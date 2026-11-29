@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { cookieFor } from "../../../tools/app/local.ts";
+import { readLocalApp, repoAt } from "../../../tools/app/state.ts";
+
+export const MADE_UP_ID = "00000000-0000-4000-8000-00000000abcd";
+const WIDE = { width: 1440, height: 900 };
+const NARROW = { width: 390, height: 844 };
+
+export function localApp() {
+	const repo = repoAt(process.cwd());
+	const app = readLocalApp(repo);
+	assert.ok(app?.phase === "ready", "No local app is up for this worktree. Run bin/app up first.");
+	return { repo, base: app.origin, outbox: join(repo.common, "evf-app", repo.name, "outbox") };
+}
+
+export function sessions(browser, { repo, base }, shots) {
+	const open = new Map();
+	return async function as(persona) {
+		if (!open.has(persona)) {
+			const context = await browser.newContext({ viewport: WIDE, reducedMotion: "reduce", ignoreHTTPSErrors: true });
+			if (persona !== "visitor") {
+				const cookie = cookieFor(repo, persona, false);
+				await context.addCookies([{ name: cookie.name, value: cookie.value, url: base, httpOnly: true }]);
+			}
+			open.set(persona, session(persona, await context.newPage(), base, shots));
+		}
+		return open.get(persona);
+	};
+}
+
+const settle = (page) => page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+
+function session(persona, page, base, shots) {
+	const s = {
+		persona,
+		page,
+		main: () => page.locator("main").first(),
+		async go(path) {
+			await page.goto(base + path);
+			await settle(page);
+			if (await page.locator("[data-product-root]").count())
+				await page.locator("[data-product-root][data-hydrated]").waitFor({ state: "attached", timeout: 30_000 });
+			return s;
+		},
+		async reload() {
+			await page.reload();
+			await settle(page);
+			return s;
+		},
+		path: () => new URL(page.url()).pathname,
+		async text() {
+			return (await s.main().innerText()).replace(/\s+/g, " ").trim();
+		},
+		async heading() {
+			return (await s.main().locator("h1").first().innerText({ timeout: 10_000 })).replace(/\s+/g, " ").trim();
+		},
+		async sees(text, timeout = 10_000) {
+			await s.main().getByText(text).filter({ visible: true }).first().waitFor({ timeout });
+		},
+		async lacks(text) {
+			const body = await s.text();
+			assert.ok(!body.includes(text), `the page shows "${text}"`);
+		},
+		async refusal(path) {
+			await s.go(path);
+			return (await s.text()).replaceAll(path.match(/[0-9a-f-]{36}/)?.[0] ?? "\0", "<id>");
+		},
+		async shot(name) {
+			if (!shots) return;
+			mkdirSync(shots, { recursive: true });
+			const file = `${persona}-${name}`.replace(/[^\w.-]+/g, "-");
+			await page.screenshot({ path: join(shots, `${file}-1440.png`) });
+			await page.setViewportSize(NARROW);
+			await settle(page);
+			await page.screenshot({ path: join(shots, `${file}-390.png`) });
+			await page.setViewportSize(WIDE);
+		},
+	};
+	return s;
+}
+
+export async function sameAsMissing(s, path) {
+	const missing = path.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/, MADE_UP_ID);
+	assert.notEqual(missing, path, `${path} holds no record id to swap`);
+	const seen = await s.refusal(path);
+	const none = await s.refusal(missing);
+	assert.equal(seen, none, `${path} differs from the page for a made-up id`);
+	return seen;
+}
