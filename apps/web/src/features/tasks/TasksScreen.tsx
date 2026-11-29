@@ -212,13 +212,13 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 	const listed = () => pageStore.getState().items;
 
 	const store = useLocalStore(() => createTasksStore({ opened: loaded.opened, report: (line) => console.error(line) }));
-	if (arrived && arrived.task.id !== store.getState().openId) store.getState().actions.arrive(arrived);
 	const details = useStore(store, (s) => s.details);
 	const openId = useStore(store, (s) => s.openId);
 	const dialogFor = useStore(store, (s) => s.dialogFor);
 	const deleting = useStore(store, (s) => s.deleting);
 	const lanes = useStore(store, (s) => s.lanes);
 	const { actions } = store.getState();
+	if (arrived && arrived.task.id !== openId) actions.arrive(arrived);
 	useSyncExternalStore(lanes.subscribe, lanes.version, lanes.version);
 	const known = () => store.getState().details;
 	const setDetails = actions.details;
