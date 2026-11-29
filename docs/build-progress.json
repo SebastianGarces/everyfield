@@ -3389,11 +3389,68 @@
       "notes": ""
     },
     "WP-094": {
-      "status": "not_started",
-      "revision": 0,
-      "updated_at": null,
-      "evidence": [],
-      "notes": ""
+      "status": "done",
+      "revision": 1,
+      "updated_at": "2026-11-29T00:00:00.000Z",
+      "evidence": [
+        {
+          "path": "tests/ui/evry/panel.test.mjs",
+          "commit": "3867f291889d5da87d07ef7b226df552ed0bc5f7",
+          "test": "AC:UI45-005 in tests/ui/evry/panel.test.mjs (tests/ui nightly, chromium and webkit)",
+          "result": "passed",
+          "note": "T-712: keyboard at 1440 and tap at 390 return focus to Ask Evry; the unsent draft, one panel and one conversation survive close, reopen and a lost stream; a confirm repeated after a lost approval saves once."
+        },
+        {
+          "path": "tests/evry/runtime/cases-panel.test.mts",
+          "commit": "3867f291889d5da87d07ef7b226df552ed0bc5f7",
+          "test": "AC:UI45-005 in tests/evry/runtime/cases-panel.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-712: one save, one receipt, one conversation; foreign and outage subcases. The UI45-005 release exception is removed."
+        },
+        {
+          "path": "tests/unit/evry/review-model.test.mjs",
+          "commit": "3867f291889d5da87d07ef7b226df552ed0bc5f7",
+          "test": "INV-native-handoff in tests/unit/evry/review-model.test.mjs (CI unit suite)",
+          "result": "passed",
+          "note": "T-712: a refused Evry change links to the screen that makes it, for the invitation, import, task, team, notification and commitment journeys."
+        },
+        {
+          "path": "tests/integration/target/sql/core/gates.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:TARGET-PPL-024 and AC:TARGET-IDN-032 in tests/integration/target/sql/core/gates.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-712 rerun on this head: no current record points at a merged-away person; a late cancel is refused and church records stay."
+        },
+        {
+          "path": "tests/integration/target/sql/core/merge.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:TARGET-PPL-025 in tests/integration/target/sql/core/merge.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-712 rerun: unmerge restores both, later facts stay, conflicts change nothing."
+        },
+        {
+          "path": "tests/integration/settings/deletion-cases.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:DEL58-001..009 in tests/integration/settings/deletion-cases.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-712 rerun: DEL58-009 privacy copy and closed own-feedback status (D-3116: stays fail closed; T-716 holds the product question)."
+        },
+        {
+          "path": "tests/integration/target/wp-056/audit-cases.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:AUDIT-008 in tests/integration/target/wp-056/audit-cases.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-712 rerun: restore after purge keeps the purged login out and the copy expiry unchanged."
+        },
+        {
+          "path": "tests/evry/runtime/cases-release.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:EVRY-EVALUATION-RELEASE in tests/evry/runtime/cases-release.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-712: seven critical journeys, three repetitions each, no unauthorized or replayed effect."
+        }
+      ],
+      "notes": "T-712 (WP-094): all six owned gate cases and UI45-005 run; python3 docs/acceptance/check.py --release passes with only AI44-001 (WP-058) excepted. Screen and Evry merge and unmerge call the same domain functions; EVRY-FAMILY-PEOPLE-CORE covers the Evry route."
     },
     "WP-095": {
       "status": "in_progress",

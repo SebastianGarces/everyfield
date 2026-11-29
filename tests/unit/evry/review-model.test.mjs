@@ -27,6 +27,7 @@ import {
 	retryable,
 	reviseInput,
 	savedText,
+	screenFor,
 	shownChanges,
 	shownNotes,
 	showsBefore,
@@ -591,4 +592,36 @@ test("an account's own document review says it is private, never that it is for 
 	}
 	assert.match(documentRefusalText("access_denied", true), /^Your account no longer allows/);
 	assert.match(documentRefusalText("access_denied"), /^Your seat no longer allows/);
+});
+
+test("INV-native-handoff: a change Evry could not make points to the screen that makes it", () => {
+	const task = { kind: "task", id: "44444444-4444-4444-8444-444444444444", label: "Order launch banners" };
+	const refused = (operation, target, receipt = { code: "conflict" }) =>
+		review({ operation, status: "approved", outcome: "refused", receipt, review: { target, changes: [] } });
+	const meeting = "55555555-5555-4555-8555-555555555555";
+	assert.deepEqual(
+		[
+			screenFor(refused("evry.prepareMeetingInvitation", null)),
+			screenFor(refused("evry.prepareMeetingInvitation", null, { code: "conflict", meetingId: meeting })),
+			screenFor(refused("people.executeBulkImport", null)),
+			screenFor(refused("tasks.complete", task)),
+			screenFor(refused("teams.assignRole", maria)),
+			screenFor(refused("notifications.markSelectedRead", null)),
+			screenFor(refused("people.createCommitment", maria)),
+		],
+		[
+			{ href: "/meetings", label: "Open Meetings" },
+			{ href: `/meetings/${meeting}`, label: "Open the meeting" },
+			{ href: "/people/import", label: "Open Import" },
+			{ href: `/tasks?task=${task.id}`, label: "Open task" },
+			{ href: "/ministries", label: "Open Ministries" },
+			{ href: "/notifications", label: "Open notifications" },
+			{ href: `/people/${maria.id}`, label: "Open Maria Santos" },
+		],
+	);
+	const hidden = {
+		...refused("people.createCommitment", maria),
+		review: { target: maria, changes: [], withheld: true },
+	};
+	assert.equal(screenFor(hidden), null, "a record the planter can no longer see names no screen");
 });

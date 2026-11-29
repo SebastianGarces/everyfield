@@ -29054,7 +29054,11 @@
         "WP-051",
         "WP-053"
       ],
-      "status": "future-not-run",
+      "status": "run",
+      "run_by": [
+        "tests/evry/runtime/cases-panel.test.mts",
+        "tests/ui/evry/panel.test.mjs"
+      ],
       "description": "Mobile/keyboard panel, opener focus, pending review and repeated confirm",
       "given": {
         "P": {
