@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createPrivateCare } from "../../../packages/domain/src/intelligence/index.ts";
 import {
+	approveProposal,
 	cancelTurn,
 	createConversation,
 	listConversations,
@@ -212,6 +213,43 @@ test("AC:UI45-002 collapsing, reopening, expanding and changing page keep the co
 	assert.equal((await w.one(sql`SELECT city FROM person WHERE id=${c.casey}`)).city, null, "and saves nothing");
 	await c.foreign(said, [reads("people.getPerson", { personId: c.casey })], { secrets: ["Denver"] });
 	await c.foreignReview(edited);
+	await c.outage(said, [reads("people.listPeople", {})], "person");
+});
+
+test("AC:UI45-005 a review confirmed twice around a reconnect saves once with one receipt, and the panel and full chat stay one conversation", async () => {
+	const c = await w.church();
+	const said = "Expand/collapse, cancel/reopen, double confirm plus reconnect";
+	const conversation = c.C;
+	const before = await threads(c.A);
+	const saves = () =>
+		w.count(sql`SELECT count(*)::int AS n FROM audit_event WHERE subject_id=${c.casey} AND action='people.updated'`);
+	const saved = await saves();
+	const asked = await w.ask(
+		c.A,
+		"Change Casey's city",
+		[proposes("people.updatePerson", { personId: c.casey, patch: { city: "Tomorrow Falls" } })],
+		{ conversation },
+	);
+	const [card] = asked.proposals;
+	const first = await approveProposal(w.db, c.Aa, card!.id, w.witness(card!), null);
+	const reconnected = await navigate(c, conversation);
+	const second = await approveProposal(w.db, c.Aa, card!.id, w.witness(card!), null);
+	assert.deepEqual([first.replayed, second.replayed], [false, true]);
+	assert.equal(await w.effect(), "completed");
+	assert.equal(await w.effect(), null, "the second confirm queued nothing");
+	assert.equal((await saves()) - saved, 1, "one save");
+	assert.equal((await w.one(sql`SELECT city FROM person WHERE id=${c.casey}`)).city, "Tomorrow Falls");
+	const { panel, full } = await navigate(c, conversation);
+	for (const page of [reconnected.panel!, reconnected.full, panel!, full]) assert.equal(page.conversation.id, conversation);
+	const receipts = [panel!, full].map((page) => page.reviews[card!.id]!);
+	assert.deepEqual(
+		receipts.map((r) => r.outcome),
+		["completed", "completed"],
+	);
+	assert.ok(receipts[0]!.receipt, "one receipt");
+	assert.deepEqual(receipts[1]!.receipt, receipts[0]!.receipt, "the same receipt in both places");
+	assert.equal(await threads(c.A), before, "no new conversation");
+	await c.foreign(said, [reads("people.getPerson", { personId: c.casey })], { secrets: ["Tomorrow Falls"] });
 	await c.outage(said, [reads("people.listPeople", {})], "person");
 });
 
