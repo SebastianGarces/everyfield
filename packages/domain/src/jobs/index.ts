@@ -46,6 +46,7 @@ export { runDueObjectCleanup } from "./object-cleanup.ts";
 export {
 	checkpoint,
 	claimDue,
+	claimInTurn,
 	claimSchema,
 	DEFAULT_LEASE_SECONDS,
 	enqueueJob,

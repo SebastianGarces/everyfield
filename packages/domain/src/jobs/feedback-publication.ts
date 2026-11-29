@@ -3,7 +3,7 @@ import { sql, type SQL } from "@everyfield/db/query";
 import { issueHash, publicIssue, type PublicIssue } from "../feedback/public.ts";
 import "server-only";
 import { z } from "zod";
-import { claimDue, finishClaim, lockClaim, recoverLease, type Claim } from "./queue.ts";
+import { claimInTurn, finishClaim, lockClaim, recoverLease, type Claim } from "./queue.ts";
 import { transaction } from "./transaction.ts";
 import type { HeldReason } from "@everyfield/contracts/feedback";
 import { logLine } from "../log.ts";
@@ -165,8 +165,9 @@ export async function runDueFeedbackPublication(
 ): Promise<number> {
 	await recoverLease(db);
 	let claimed = 0;
+	const next = claimInTurn(db, ["feedback_publication"]);
 	while (claimed < limit && Date.now() < until) {
-		const [claim] = await claimDue(db, ["feedback_publication"], 1);
+		const claim = await next();
 		if (!claim) break;
 		claimed++;
 		await publish(db, claim, config).catch(() => logLine({ component: "feedback-publication", outcome: "error" }));

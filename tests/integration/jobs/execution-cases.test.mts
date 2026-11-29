@@ -640,7 +640,11 @@ test("AC:EXEC-003 one church's endless mail and digest backlog keeps another chu
 	const firstTick = await tick(config);
 	assert.equal(await pendingMail(), 28, "the slow backlog used the tick's whole window");
 	const retained = await jobRow(digestQ);
-	assert.deepEqual([retained.state, retained.attempt_count], ["ready", 0]);
+	assert.deepEqual(
+		[retained.state, retained.attempt_count],
+		["succeeded", 1],
+		"the other church's digest takes its turn ahead of the older backlog",
+	);
 	assert.equal(["ready", "succeeded"].includes(retained.state), result.Q_job_retained);
 	assert.equal(firstTick.purged, 1);
 	assert.equal((await closing.witness()).state, "purged");

@@ -16,7 +16,7 @@ import {
 } from "@everyfield/evry";
 import "server-only";
 import { deliveryTransport, mailReady } from "../mail/transport.ts";
-import { claimDue, finishJob } from "@everyfield/domain/jobs";
+import { claimInTurn, finishJob } from "@everyfield/domain/jobs";
 import { evryNative } from "./native.ts";
 import { evryModel } from "../models.ts";
 
@@ -43,10 +43,11 @@ export async function runTurns(
 		return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
 	};
 	let ran = 0;
+	const next = claimInTurn(pool, ["assistant_turn"], LEASE_SECONDS, CLAIM_SECONDS);
 	try {
 		for (; ran < limit && Date.now() < until; ran++) {
 			const claimStart = new Date();
-			const [claim] = await claimDue(pool, ["assistant_turn"], 1, LEASE_SECONDS, CLAIM_SECONDS);
+			const claim = await next();
 			if (!claim) break;
 			switchedOff(switches, "evry-model-calls", "evry.runTurn");
 			const outcome = await runTurn(
@@ -82,8 +83,9 @@ export async function runEffects(
 	until = Infinity,
 ) {
 	let ran = 0;
+	const next = claimInTurn(pool, ["evry_effect"], EFFECT_LEASE_SECONDS, CLAIM_SECONDS);
 	for (; ran < limit && Date.now() < until; ran++) {
-		const [claim] = await claimDue(pool, ["evry_effect"], 1, EFFECT_LEASE_SECONDS, CLAIM_SECONDS);
+		const claim = await next();
 		if (!claim) break;
 		const outcome = await executeProposal(
 			pool,

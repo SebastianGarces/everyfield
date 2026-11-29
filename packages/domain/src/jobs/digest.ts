@@ -14,7 +14,7 @@ import {
 import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
-import { claimDue, finishClaim, finishJob, lockClaim, queueJobsFor, type Claim } from "./queue.ts";
+import { claimInTurn, finishClaim, finishJob, lockClaim, queueJobsFor, type Claim } from "./queue.ts";
 import { MAIL_PASSES, type AuthorizeMail, type createMailService } from "./mail.ts";
 import { transaction } from "./transaction.ts";
 import { logLine } from "../log.ts";
@@ -208,8 +208,9 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 
 	async function run(db: Database, asOf: string, limit = DIGESTS_PER_RUN, until = Infinity) {
 		let sent = 0;
+		const next = claimInTurn(db, ["digest"]);
 		for (let n = 0; n < limit && Date.now() < until; n++) {
-			const [claim] = await claimDue(db, ["digest"]);
+			const claim = await next();
 			if (!claim) break;
 			try {
 				const outcome = await transaction(db, async (tx) => {
