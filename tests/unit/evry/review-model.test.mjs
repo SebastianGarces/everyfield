@@ -619,6 +619,9 @@ test("INV-native-handoff: a change Evry could not make points to the screen that
 			{ href: `/people/${maria.id}`, label: "Open Maria Santos" },
 		],
 	);
-	const hidden = { ...refused("people.createCommitment", maria), review: { target: maria, changes: [], withheld: true } };
+	const hidden = {
+		...refused("people.createCommitment", maria),
+		review: { target: maria, changes: [], withheld: true },
+	};
 	assert.equal(screenFor(hidden), null, "a record the planter can no longer see names no screen");
 });

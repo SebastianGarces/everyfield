@@ -240,7 +240,8 @@ test("AC:UI45-005 a review confirmed twice around a reconnect saves once with on
 	assert.equal((await saves()) - saved, 1, "one save");
 	assert.equal((await w.one(sql`SELECT city FROM person WHERE id=${c.casey}`)).city, "Tomorrow Falls");
 	const { panel, full } = await navigate(c, conversation);
-	for (const page of [reconnected.panel!, reconnected.full, panel!, full]) assert.equal(page.conversation.id, conversation);
+	for (const page of [reconnected.panel!, reconnected.full, panel!, full])
+		assert.equal(page.conversation.id, conversation);
 	const receipts = [panel!, full].map((page) => page.reviews[card!.id]!);
 	assert.deepEqual(
 		receipts.map((r) => r.outcome),
