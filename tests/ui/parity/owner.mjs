@@ -126,12 +126,7 @@ export const OWNER_ROWS = [
 	}),
 	act("owner", "Wiki", "read an article to the end", "the article counts as read after a reload", async ({ as }) => {
 		const s = await (await as("owner")).go("/wiki/discovery/setting-your-initial-goals");
-		const column = s.main().locator("div.overflow-y-auto, div[class*='overflow-y-auto']").first();
-		for (let step = 0; step < 40; step += 1) {
-			await column.evaluate((el) => el.scrollBy(0, 400));
-			await s.page.waitForTimeout(80);
-		}
-		await s.page.waitForResponse((r) => r.url().includes("/api/wiki/progress"), { timeout: 5_000 }).catch(() => {});
+		await s.readToEnd();
 		await s.reload();
 		await s.main().getByRole("link", { name: "Setting Your Initial Goals , read" }).first().waitFor();
 		await s.shot("wiki-read");
@@ -161,13 +156,15 @@ export const OWNER_ROWS = [
 	}),
 	act("owner", "Plant Intelligence", "answer an attestation", "the answer shows after a reload", async ({ as }) => {
 		const s = await (await as("owner")).go("/intelligence/attestations");
-		await s.main().getByRole("button", { name: "Answer: Core values documented" }).click();
+		const answer = s.main().getByRole("button", { name: /^Answer: / }).first();
+		const label = await answer.innerText();
+		await answer.click();
 		const form = s.page.getByRole("dialog").first();
 		await form.getByRole("radio").first().click();
 		await form.getByRole("button", { name: /Save|Record/ }).last().click();
 		await form.waitFor({ state: "hidden" });
 		await s.reload();
-		assert.equal(await s.main().getByRole("button", { name: "Answer: Core values documented" }).count(), 0);
+		assert.equal(await s.main().getByRole("button", { name: `Answer: ${label.trim()}`, exact: true }).count(), 0);
 		await s.shot("attestation");
 	}),
 	act("owner", "Overview", "add a person from Quick actions", "the person is in Recent changes after a reload", async ({ as, state }) => {

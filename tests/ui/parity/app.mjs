@@ -57,7 +57,11 @@ function session(persona, page, base, shots) {
 			return (await s.main().locator("h1").first().innerText({ timeout: 10_000 })).replace(/\s+/g, " ").trim();
 		},
 		async sees(text, timeout = 10_000) {
-			await s.main().getByText(text).filter({ visible: true }).first().waitFor({ timeout });
+			const deadline = Date.now() + timeout;
+			while (!(await s.text()).includes(text)) {
+				assert.ok(Date.now() < deadline, `the page does not show "${text}"`);
+				await page.waitForTimeout(250);
+			}
 		},
 		async lacks(text) {
 			const body = await s.text();
@@ -66,6 +70,21 @@ function session(persona, page, base, shots) {
 		async refusal(path) {
 			await s.go(path);
 			return (await s.text()).replaceAll(path.match(/[0-9a-f-]{36}/)?.[0] ?? "\0", "<id>");
+		},
+		async readToEnd() {
+			for (let step = 0; step < 50; step += 1) {
+				const left = await page.evaluate(() => {
+					const column = [...document.querySelectorAll("main div")]
+						.filter((el) => getComputedStyle(el).overflowY === "auto" && el.scrollHeight > el.clientHeight + 10)
+						.sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
+					const target = column ?? document.scrollingElement;
+					target.scrollBy(0, 400);
+					return target.scrollHeight - target.scrollTop - target.clientHeight;
+				});
+				await page.waitForTimeout(80);
+				if (left <= 1) break;
+			}
+			await page.waitForResponse((r) => r.url().includes("/api/wiki/progress"), { timeout: 5_000 }).catch(() => {});
 		},
 		async shot(name) {
 			if (!shots) return;

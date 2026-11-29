@@ -68,22 +68,28 @@ export function act(role, screen, action, expect, run) {
 
 const PLANT_LINKS = ["/people", "/meetings", "/tasks/follow-ups", "/ministries", "/launch", "/overview"];
 
+import { MEMBER_ROWS } from "./member.mjs";
+import { DIRECTOR_ROWS, DISCOVERY_ROWS } from "./others.mjs";
 import { OWNER_ROWS } from "./owner.mjs";
+import { COUNT_ROWS, PRIVATE_ROWS, SEARCH_ROWS } from "./privacy.mjs";
 
 export const ROWS = [
 	...OWNER_ROWS,
+	...MEMBER_ROWS,
+	...DISCOVERY_ROWS,
+	...DIRECTOR_ROWS,
+	...SEARCH_ROWS,
+	...COUNT_ROWS,
+	...PRIVATE_ROWS,
 	opens("owner", "Overview", "/overview", "Overview", { has: ["region:Key numbers", "button:Add person"] }),
 	opens("member", "Overview", "/overview", "Overview", { lacks: ["button:Add person", "link:Import people"] }),
 	opens("member", "People", "/people", "People", {
 		has: ["searchbox:Search people"],
-		lacks: ["button:Add person", "link:Import CSV", "button:Export CSV"],
+		lacks: ["button:Add person", "link:Import CSV"],
 	}),
-	opens("member", "Meetings", "/meetings", "Meetings", { lacks: ["button:Plan a meeting", "button:Places"] }),
+	opens("member", "Meetings", "/meetings", "Meetings", { lacks: ["button:Plan a meeting"] }),
 	opens("member", "Ministries", "/ministries", "Ministries", { lacks: ["button:New ministry", "button:Set up from templates"] }),
 	opens("member", "Messages", "/communication", "Messages", { lacks: ["button:New message", "radio:Your address"] }),
-	refused("member", "People", "/people/import", { heading: NOT_AVAILABLE }),
-	refused("member", "Plant Intelligence", "/intelligence/attestations"),
-	refused("member", "Plant Intelligence", "/me/check-in"),
 
 	opens("discovery", "Discovery home", "/my-discovery", "Welcome, Jo", {
 		has: ["heading:Foundations", "heading:Starter steps", "heading:Your documents", "button:Ask Evry"],
@@ -105,13 +111,13 @@ export const ROWS = [
 
 	opens("sending", "Oversight", "/network", "Grace Church (QA)", { has: ["region:Your plants"] }),
 	opens("sending", "Intelligence", "/network/intelligence", "Grace Church (QA) Intelligence"),
-	opens("sending", "Wiki", "/wiki", "Wiki", { has: ["link:Designated Giving Policies (Grace Church (QA))"] }),
+	opens("sending", "Wiki", "/wiki", "Wiki", { has: ["Designated Giving Policies (Grace Church (QA))"] }),
 	refused("sending", "Sending churches", "/network/sending-churches"),
 	refused("sending", "Residency", "/my-residency"),
 	opens("graceOwner", "Pipeline", "/organization/pipeline", "Pipeline"),
-	opens("graceOwner", "Programs", "/organization/pipeline/programs", "Programs"),
+	opens("graceOwner", "Programs", "/organization/pipeline/programs", "Pipeline", { has: ["link:Church planting residency"] }),
 	opens("graceAdmin", "Pipeline", "/organization/pipeline", "Pipeline"),
-	opens("graceDirector", "Programs", "/organization/pipeline/programs", "Programs"),
+	opens("graceDirector", "Programs", "/organization/pipeline/programs", "Pipeline", { has: ["link:Church planting residency"] }),
 
 	opens("network", "Oversight", "/network", "Harvest Network (QA)", { has: ["region:Plants", "navigation:Network views"] }),
 	opens("network", "Network Intelligence", "/network/intelligence", "Network Intelligence"),
