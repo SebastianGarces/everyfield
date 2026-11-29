@@ -36,8 +36,15 @@ try {
 			console.log(`ok   ${index + 1} ${label(row)} → ${row.expect} (${Date.now() - started} ms)`);
 		} catch (error) {
 			failed.push(row);
-			if (values.shots) await (await as(row.role)).page.screenshot({ path: `${values.shots}/FAIL-${index + 1}.png` }).catch(() => {});
-			console.log(`FAIL ${index + 1} ${label(row)} → ${row.expect}\n     ${String(error?.message ?? error).split("\n").filter((l) => l.trim()).slice(0, 3).join(" ")}`);
+			if (values.shots)
+				await (await as(row.role)).page.screenshot({ path: `${values.shots}/FAIL-${index + 1}.png` }).catch(() => {});
+			console.log(
+				`FAIL ${index + 1} ${label(row)} → ${row.expect}\n     ${String(error?.message ?? error)
+					.split("\n")
+					.filter((l) => l.trim())
+					.slice(0, 3)
+					.join(" ")}`,
+			);
 		}
 	}
 } finally {

@@ -55,7 +55,10 @@ export function evryEntry(role, path, offered) {
 			if (offered) {
 				await button.first().waitFor({ timeout: 10_000 });
 				await button.first().click();
-				await s.page.getByRole("textbox", { name: /Ask Evry|Message Evry/i }).first().waitFor({ timeout: 10_000 });
+				await s.page
+					.getByRole("textbox", { name: /Ask Evry|Message Evry/i })
+					.first()
+					.waitFor({ timeout: 10_000 });
 				await s.page.keyboard.press("Escape");
 			} else assert.equal(await button.count(), 0, "Ask Evry is offered");
 		},
@@ -88,7 +91,9 @@ export const ROWS = [
 		lacks: ["button:Add person", "link:Import CSV"],
 	}),
 	opens("member", "Meetings", "/meetings", "Meetings", { lacks: ["button:Plan a meeting"] }),
-	opens("member", "Ministries", "/ministries", "Ministries", { lacks: ["button:New ministry", "button:Set up from templates"] }),
+	opens("member", "Ministries", "/ministries", "Ministries", {
+		lacks: ["button:New ministry", "button:Set up from templates"],
+	}),
 	opens("member", "Messages", "/communication", "Messages", { lacks: ["button:New message", "radio:Your address"] }),
 
 	opens("discovery", "Discovery home", "/my-discovery", "Welcome, Jo", {
@@ -104,7 +109,12 @@ export const ROWS = [
 		lacks: ["table:People", "searchbox:Search people"],
 	}),
 	...PLANT_LINKS.slice(1, 5).map((path) =>
-		opens("discovery", "church screens", path, { "/meetings": "Meetings", "/tasks/follow-ups": "Tasks", "/ministries": "Ministries", "/launch": "Launch" }[path]),
+		opens(
+			"discovery",
+			"church screens",
+			path,
+			{ "/meetings": "Meetings", "/tasks/follow-ups": "Tasks", "/ministries": "Ministries", "/launch": "Launch" }[path],
+		),
 	),
 	refused("discovery", "Network oversight", "/network"),
 	refused("discovery", "Pipeline", "/organization/pipeline"),
@@ -115,11 +125,17 @@ export const ROWS = [
 	refused("sending", "Sending churches", "/network/sending-churches"),
 	refused("sending", "Residency", "/my-residency"),
 	opens("graceOwner", "Pipeline", "/organization/pipeline", "Pipeline"),
-	opens("graceOwner", "Programs", "/organization/pipeline/programs", "Pipeline", { has: ["link:Church planting residency"] }),
+	opens("graceOwner", "Programs", "/organization/pipeline/programs", "Pipeline", {
+		has: ["link:Church planting residency"],
+	}),
 	opens("graceAdmin", "Pipeline", "/organization/pipeline", "Pipeline"),
-	opens("graceDirector", "Programs", "/organization/pipeline/programs", "Pipeline", { has: ["link:Church planting residency"] }),
+	opens("graceDirector", "Programs", "/organization/pipeline/programs", "Pipeline", {
+		has: ["link:Church planting residency"],
+	}),
 
-	opens("network", "Oversight", "/network", "Harvest Network (QA)", { has: ["region:Plants", "navigation:Network views"] }),
+	opens("network", "Oversight", "/network", "Harvest Network (QA)", {
+		has: ["region:Plants", "navigation:Network views"],
+	}),
 	opens("network", "Network Intelligence", "/network/intelligence", "Network Intelligence"),
 	opens("network", "Sending churches", "/network/sending-churches", "Sending churches"),
 	refused("network", "Residency", "/my-residency"),
@@ -141,7 +157,18 @@ export const ROWS = [
 	refused("owner", "Residency", "/my-residency"),
 
 	...["owner", "member", "discovery", "sending", "network", "resident"].map((role) =>
-		evryEntry(role, { owner: "/overview", member: "/people", discovery: "/my-discovery", sending: "/network", network: "/network", resident: "/my-residency" }[role], true),
+		evryEntry(
+			role,
+			{
+				owner: "/overview",
+				member: "/people",
+				discovery: "/my-discovery",
+				sending: "/network",
+				network: "/network",
+				resident: "/my-residency",
+			}[role],
+			true,
+		),
 	),
 	evryEntry("owner", "/me/check-in", false),
 	evryEntry("visitor", "/privacy", false),
