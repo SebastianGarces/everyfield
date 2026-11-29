@@ -23,7 +23,8 @@ const SAVED = {
 		return [
 			json(
 				app,
-				`SELECT stage, source, source_details, notes, adult_classification, state, household_id IS NULL, revision, commitment_state FROM person WHERE id=(${id})`,
+				`SELECT stage, source, source_details, notes, adult_classification, state, household_id IS NULL, revision, commitment_state,
+					email, phone, street, city, state_province, postal_code, country, birth_date FROM person WHERE id=(${id})`,
 			),
 			json(app, audit(id)),
 		];
@@ -67,10 +68,7 @@ const SAVED = {
 	message: (app, subject) => {
 		const id = `SELECT id FROM communication WHERE plant_id='${plant(app)}' AND subject=${quoted(subject)}`;
 		return [
-			json(
-				app,
-				`SELECT state, audience, author_id, meeting_id, template_id FROM communication WHERE id=(${id})`,
-			),
+			json(app, `SELECT state, audience, author_id, meeting_id, template_id FROM communication WHERE id=(${id})`),
 			json(
 				app,
 				`SELECT purpose, recipient_person_id, state IN ('accepted','sent','delivered') FROM mail WHERE communication_id=(${id}) ORDER BY recipient_person_id`,
