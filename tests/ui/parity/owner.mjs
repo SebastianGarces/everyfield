@@ -6,7 +6,7 @@ import { act } from "./rows.mjs";
 export const RUN = Date.now().toString(36).slice(-5);
 
 const dialog = (s, name) => s.page.getByRole("dialog", { name });
-const button = (scope, name) => scope.getByRole("button", { name, exact: true });
+export const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 
 async function pickPerson(scope, label, name) {
 	await scope.getByRole("searchbox", { name: label }).fill(name);

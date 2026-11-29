@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { cookieFor } from "../../../tools/app/local.ts";
 import { readLocalApp, repoAt } from "../../../tools/app/state.ts";
 
-export const MADE_UP_ID = "00000000-0000-4000-8000-00000000abcd";
+const MADE_UP_ID = "00000000-0000-4000-8000-00000000abcd";
 const WIDE = { width: 1440, height: 900 };
 const NARROW = { width: 390, height: 844 };
 

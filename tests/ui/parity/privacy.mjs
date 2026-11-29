@@ -170,8 +170,7 @@ export const COUNT_ROWS = [
 				overview: await keyNumbers(admin),
 				intelligence: await (await admin.go("/intelligence")).text(),
 			};
-			const sendingBefore = await plantCounts(await as("sending"));
-			state.sendingBefore = sendingBefore;
+			state.sendingBefore = await plantCounts(await as("sending"));
 			const s = await (await as("owner")).go("/me/check-in");
 			state.careNote = `Parity care note ${RUN}`;
 			for (const group of await s.main().getByRole("radiogroup").all())
@@ -330,7 +329,7 @@ export const PRIVATE_ROWS = [
 	...["owner", "member", "sending", "network", "resident"].map((role) =>
 		pasted(role, "privateDocument", "Notes on my calling"),
 	),
-	...["discovery", "sending", "network", "resident"].flatMap((role) => [
+	...["discovery", "sending", "network", "resident"].map((role) =>
 		act(
 			role,
 			"Pasted link",
@@ -348,7 +347,7 @@ export const PRIVATE_ROWS = [
 				}
 			},
 		),
-	]),
+	),
 	...["discovery", "sending", "network", "resident"].map((role) =>
 		act(
 			role,

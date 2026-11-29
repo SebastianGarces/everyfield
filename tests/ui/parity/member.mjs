@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { RUN, writeMessage } from "./owner.mjs";
+import { button, RUN, writeMessage } from "./owner.mjs";
 import { act } from "./rows.mjs";
-
-const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 
 async function guestPressed(s, meetingId, guest) {
 	await s.go(`/meetings/${meetingId}/check-in`);

@@ -32,7 +32,7 @@ try {
 	for (const [index, row] of rows.entries()) {
 		const started = Date.now();
 		try {
-			await row.run({ as, state, app, row });
+			await row.run({ as, state, app });
 			console.log(`ok   ${index + 1} ${label(row)} → ${row.expect} (${Date.now() - started} ms)`);
 		} catch (error) {
 			failed.push(row);

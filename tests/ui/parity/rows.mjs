@@ -10,7 +10,7 @@ function control(s, spec) {
 	return s.main().getByRole(kind, { name, exact: true }).filter({ visible: true });
 }
 
-export function opens(role, screen, path, heading, { has = [], lacks = [], shot } = {}) {
+export function opens(role, screen, path, heading, { has = [], lacks = [] } = {}) {
 	const parts = [`heading "${heading}"`, ...has.map((h) => `shows ${h}`), ...lacks.map((l) => `no ${l}`)];
 	return {
 		role,
@@ -22,23 +22,22 @@ export function opens(role, screen, path, heading, { has = [], lacks = [], shot 
 			assert.equal(await s.heading(), heading);
 			for (const spec of has) await control(s, spec).first().waitFor({ timeout: 10_000 });
 			for (const spec of lacks) assert.equal(await control(s, spec).count(), 0, `${spec} is offered`);
-			if (shot) await s.shot(shot);
 		},
 	};
 }
 
-export function refused(role, screen, path, { heading = NOT_AVAILABLE, lacks = [] } = {}) {
+export function refused(role, screen, path) {
 	const asMissing = /[0-9a-f]{8}-[0-9a-f]{4}-/.test(path);
 	return {
 		role,
 		screen,
 		action: `paste ${path}`,
-		expect: `refused: heading "${heading}"${asMissing ? ", same page as a made-up id" : ""}${lacks.map((l) => `, no "${l}"`).join("")}`,
+		expect: `refused: heading "${NOT_AVAILABLE}"${asMissing ? ", same page as a made-up id" : ""}`,
 		async run({ as }) {
 			const s = await as(role);
-			const text = asMissing ? await sameAsMissing(s, path) : await (await s.go(path)).text();
-			assert.equal(await s.heading(), heading);
-			for (const secret of lacks) assert.ok(!text.includes(secret), `the refusal shows "${secret}"`);
+			if (asMissing) await sameAsMissing(s, path);
+			else await s.go(path);
+			assert.equal(await s.heading(), NOT_AVAILABLE);
 		},
 	};
 }
@@ -68,8 +67,6 @@ export function evryEntry(role, path, offered) {
 export function act(role, screen, action, expect, run) {
 	return { role, screen, action, expect, run };
 }
-
-const PLANT_LINKS = ["/people", "/meetings", "/tasks/follow-ups", "/ministries", "/launch", "/overview"];
 
 import { MEMBER_ROWS } from "./member.mjs";
 import { DIRECTOR_ROWS, DISCOVERY_ROWS } from "./others.mjs";
@@ -108,14 +105,12 @@ export const ROWS = [
 		has: ["heading:People opens when you start your church"],
 		lacks: ["table:People", "searchbox:Search people"],
 	}),
-	...PLANT_LINKS.slice(1, 5).map((path) =>
-		opens(
-			"discovery",
-			"church screens",
-			path,
-			{ "/meetings": "Meetings", "/tasks/follow-ups": "Tasks", "/ministries": "Ministries", "/launch": "Launch" }[path],
-		),
-	),
+	...Object.entries({
+		"/meetings": "Meetings",
+		"/tasks/follow-ups": "Tasks",
+		"/ministries": "Ministries",
+		"/launch": "Launch",
+	}).map(([path, heading]) => opens("discovery", "church screens", path, heading)),
 	refused("discovery", "Network oversight", "/network"),
 	refused("discovery", "Pipeline", "/organization/pipeline"),
 

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { RUN } from "./owner.mjs";
+import { button, RUN } from "./owner.mjs";
 import { act } from "./rows.mjs";
-
-const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 
 export async function hrefOf(s, path, name) {
 	await s.go(path);
@@ -37,7 +35,7 @@ export const DISCOVERY_ROWS = [
 		"Documents",
 		"start a private document from the Prayer Letter template",
 		"it is in Your documents after a reload",
-		async ({ as, state }) => {
+		async ({ as }) => {
 			const s = await (await as("discovery")).go("/documents");
 			const before = await s
 				.main()
@@ -45,7 +43,6 @@ export const DISCOVERY_ROWS = [
 				.count();
 			await button(s.main(), "Use Prayer Letter").click();
 			await s.page.waitForURL(/\/documents\/written\/[0-9a-f-]{36}/);
-			state.discoveryDocument = s.path();
 			await s.go("/documents");
 			assert.equal(
 				await s
@@ -79,14 +76,13 @@ export const DIRECTOR_ROWS = [
 		"Oversight",
 		"open the linked church Harvest Point",
 		"sees its shared counts and launch date, with no names or notes",
-		async ({ as, state }) => {
+		async ({ as }) => {
 			const s = await (await as("sending")).go("/network");
 			await s
 				.main()
 				.getByRole("link", { name: /^Harvest Point \(QA\)/ })
 				.click();
 			await s.page.waitForURL(/\/network\/plants\/[0-9a-f-]{36}/);
-			state.plantView = s.path();
 			await s.sees("Counts only. Names and notes are never shared.");
 			await s.sees("Planned Launch Sunday");
 			for (const name of ["Maria Santos", "James Okafor", "Ruth Allen"]) await s.lacks(name);
