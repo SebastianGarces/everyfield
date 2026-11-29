@@ -59,13 +59,17 @@ const sources = (dir: string) =>
 		.filter((file) => /\.tsx?$/.test(file) && !file.includes(".test."))
 		.map((file) => readFileSync(new URL(`${dir}/${file}`, ROOT), "utf8"));
 const claims = (text: string) =>
-	[...text.matchAll(LITERAL)].map((m) => m[1] ?? m[2] ?? m[3]).filter((line) => CLAIM.test(line));
+	[...text.matchAll(LITERAL)].map((m) => m[1] ?? m[2] ?? m[3] ?? "").filter((line) => CLAIM.test(line));
 
 test("AC:AI44-001 the served privacy policy, the terms and the ordinary product screens state the verified provider settings: no training, no keeping after answering, and no US-only claim for the model provider", () => {
 	const settings = given["behavior-inputs"];
 	assert.deepEqual(
 		[settings.program_sharing, settings.training_use, settings.optional_response_state],
-		[CONFIRMED.programSharing !== "off", CONFIRMED.programSharing !== "off", CONFIRMED.zeroDataRetention !== "verified"],
+		[
+			CONFIRMED.programSharing !== "off",
+			CONFIRMED.programSharing !== "off",
+			CONFIRMED.zeroDataRetention !== "verified",
+		],
 		"the case's inputs are the confirmed production settings",
 	);
 	assert.equal(verified(CONFIRMED), true, "the confirmed record turns production Evry on");
