@@ -119,6 +119,7 @@ import {
 	retryable,
 	reviseInput,
 	savedText,
+	screenFor,
 	shownNotes,
 	showsBefore,
 	shownChanges,
@@ -546,6 +547,7 @@ function Footer({
 }) {
 	const who = review.review.target;
 	const open = openAfter(review);
+	const screen = screenFor(review);
 	const other = (action: string) => r.busy !== null && r.busy !== action;
 	const cancel = (
 		<Button
@@ -723,6 +725,15 @@ function Footer({
 					</Button>
 				) : null}
 			</>
+		);
+	else if (view === "refused" && screen)
+		body = (
+			<Button size="sm" variant="secondary" asChild>
+				<IntentLink href={screen.href}>
+					{screen.label}
+					<Icon icon={ArrowRight02Icon} size={16} />
+				</IntentLink>
+			</Button>
 		);
 	else if (view === "unconfirmed" && retryable(review, r.lapsed))
 		body = (
