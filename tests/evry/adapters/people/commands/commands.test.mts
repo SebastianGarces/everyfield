@@ -142,6 +142,7 @@ test("INV-budget: a proposed person is created only after approval, once, with i
 			{ field: "stage", before: null, after: "prospect" },
 			{ field: "source", before: null, after: "other" },
 			{ field: "adultClassification", before: null, after: "unknown" },
+			{ field: "country", before: null, after: "US" },
 		],
 	});
 	const count = async () =>
@@ -151,11 +152,11 @@ test("INV-budget: a proposed person is created only after approval, once, with i
 	const { outcome, statements, review } = await approveAndRun(owner, proposal);
 	assert.equal(outcome, "completed");
 	const created = await admin.execute(
-		sql`SELECT id,city,stage FROM person WHERE plant_id=${plant} AND display_name='Jamie Park'`,
+		sql`SELECT id,city,stage,country FROM person WHERE plant_id=${plant} AND display_name='Jamie Park'`,
 	);
 	assert.deepEqual(
-		created.rows.map((r) => [r.city, r.stage]),
-		[["Oak Park", "prospect"]],
+		created.rows.map((r) => [r.city, r.stage, r.country]),
+		[["Oak Park", "prospect", "US"]],
 	);
 	assert.equal(await count(), before + 1);
 	assert.deepEqual(await effectAudits(proposal.id), [
@@ -444,4 +445,18 @@ test("AC:UI45-003 a photo proposal's owner sees the exact attached photo while t
 	assert.equal(outcome, "completed");
 	assert.equal((await personRow(target)).photo_object_id, a.id, "approve saves that exact photo");
 	assert.equal(await refusal(readStagedPhoto(db, photos.storage, owner, first.id)), "not_found");
+});
+
+test("INV-screen-parity: a person added through Evry gets the Add person form's US country unless the planter names another or none", async () => {
+	const owner = await actor("owner");
+	const countryOf = async (input: object) => {
+		const proposal = await (await turn(owner)).propose("people.createPerson", input);
+		assert.ok(proposal);
+		return (proposal.review as { changes: { field: string; after: unknown }[] }).changes.find(
+			(c) => c.field === "country",
+		)?.after;
+	};
+	assert.equal(await countryOf({ displayName: "Quinn Lee" }), "US");
+	assert.equal(await countryOf({ displayName: "Quinn Lee", country: "CA" }), "CA");
+	assert.equal(await countryOf({ displayName: "Quinn Lee", country: null }), null);
 });
