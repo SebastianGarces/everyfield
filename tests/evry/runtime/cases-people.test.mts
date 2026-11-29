@@ -14,7 +14,7 @@ import {
 	type Church,
 	type Play,
 } from "./case-world.mts";
-import { bothRoutes } from "./journeys.mts";
+import { sameOnBothRoutes } from "./journeys.mts";
 
 let w: CaseWorld;
 before(async () => {
@@ -279,8 +279,5 @@ test("AC:INH-REGRESSION-CLARIFICATION-NAME which Alex is asked once, the note's 
 });
 
 test("INV-screen-parity a commitment recorded on the People screen and through an approved Evry review saves the same rows", async () => {
-	const { screen, evry } = await bothRoutes(w, "commitment");
-	assert.deepEqual(screen, { ...evry, before: true, done: true });
-	assert.deepEqual(evry.trail, screen.trail);
-	assert.ok(Array.isArray(screen.trail) && screen.trail.length > 0, "the write left no audit trail");
+	await sameOnBothRoutes(w, "commitment");
 });

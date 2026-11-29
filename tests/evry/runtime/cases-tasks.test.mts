@@ -17,7 +17,7 @@ import {
 	type Play,
 	type Reply,
 } from "./case-world.mts";
-import { bothRoutes } from "./journeys.mts";
+import { sameOnBothRoutes } from "./journeys.mts";
 
 let w: CaseWorld;
 before(async () => {
@@ -562,8 +562,5 @@ for (const mode of MODES)
 	});
 
 test("INV-screen-parity a Member's own task completed on the Tasks screen and through an approved Evry review saves the same rows", async () => {
-	const { screen, evry } = await bothRoutes(w, "own-task");
-	assert.deepEqual(screen, { ...evry, before: true, done: true });
-	assert.deepEqual(evry.trail, screen.trail);
-	assert.ok(Array.isArray(screen.trail) && screen.trail.length > 0, "the write left no audit trail");
+	await sameOnBothRoutes(w, "own-task");
 });

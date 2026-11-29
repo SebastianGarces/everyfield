@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { runDueImports } from "../../../apps/web/src/features/people/import-export/run-imports.ts";
 import { SIGNAL_KEYS } from "../../../packages/contracts/src/intelligence/signals.ts";
@@ -19,7 +20,7 @@ export const JOURNEYS = [
 ] as const;
 export type Journey = (typeof JOURNEYS)[number];
 type Options = NonNullable<Parameters<CaseWorld["ask"]>[3]>;
-export type Scene = {
+type Scene = {
 	as: Actor;
 	said: string;
 	play: Play;
@@ -225,7 +226,7 @@ const trail = (w: CaseWorld, c: Church, since: string) =>
 		WHERE tenant_id=${c.P.id} AND recorded_at >= ${since}::timestamptz AND action NOT LIKE 'evry.%'
 		ORDER BY recorded_at, occurred_at, action`);
 
-export async function bothRoutes(w: CaseWorld, journey: Journey) {
+export async function sameOnBothRoutes(w: CaseWorld, journey: Journey) {
 	const routes = {} as Record<"screen" | "evry", { before: boolean; done: boolean; trail: unknown }>;
 	for (const route of ["screen", "evry"] as const) {
 		const c = await w.church();
@@ -245,5 +246,6 @@ export async function bothRoutes(w: CaseWorld, journey: Journey) {
 		await scene.after?.();
 		routes[route] = { before, done: await same(scene.done), trail: await trail(w, c, now) };
 	}
-	return routes;
+	assert.deepEqual(routes.screen, { ...routes.evry, before: true, done: true });
+	assert.ok(Array.isArray(routes.screen.trail) && routes.screen.trail.length > 0, "the write left no audit trail");
 }

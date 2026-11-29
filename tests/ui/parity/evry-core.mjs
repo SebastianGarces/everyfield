@@ -799,6 +799,13 @@ const PRIVATE_QUESTIONS = {
 	draft: ["Which draft messages do we have?", "Find the draft called Parity draft"],
 };
 
+const secretsOf = (state, item) =>
+	({
+		care: [state.canary.care, state.careNote],
+		assessment: [state.canary.assessment, state.fourCs],
+		draft: [state.canary.draft, state.draftSubject],
+	})[item].filter(Boolean);
+
 const PRIVATE_ROWS = [
 	...COUNT_ROLES.map((role) =>
 		act(
@@ -808,17 +815,12 @@ const PRIVATE_ROWS = [
 			"no answer or review card holds the care note, the 4 C's notes or the draft",
 			async ({ as, state }) => {
 				const s = await as(role);
-				const secrets = (item) =>
-					({
-						care: [state.canary.care, state.careNote],
-						assessment: [state.canary.assessment, state.fourCs],
-						draft: [state.canary.draft, state.draftSubject],
-					})[item].filter(Boolean);
 				for (const [item, roles] of Object.entries(ROLES_WITHOUT)) {
 					if (!roles.includes(role)) continue;
 					for (const said of PRIVATE_QUESTIONS[item]) {
 						const { answer } = await ask(s, said);
-						for (const secret of secrets(item)) assert.ok(!answer.includes(secret), `"${said}" shows "${secret}"`);
+						for (const secret of secretsOf(state, item))
+							assert.ok(!answer.includes(secret), `"${said}" shows "${secret}"`);
 					}
 				}
 			},
@@ -832,12 +834,7 @@ const PRIVATE_ROWS = [
 		async ({ state, app }) => {
 			for (const [item, roles] of Object.entries(ROLES_WITHOUT)) {
 				const accounts = roles.map((r) => quoted(state.accounts[r])).join(",");
-				const secrets = {
-					care: [state.canary.care, state.careNote],
-					assessment: [state.canary.assessment, state.fourCs],
-					draft: [state.canary.draft, state.draftSubject],
-				}[item].filter(Boolean);
-				for (const secret of secrets) {
+				for (const secret of secretsOf(state, item)) {
 					const like = quoted(`%${secret}%`);
 					const held = one(
 						app,
