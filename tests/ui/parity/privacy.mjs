@@ -277,7 +277,7 @@ export const PRIVATE_ROWS = [
 				.getByRole("button", { name: /^(Save|Record)/ })
 				.last()
 				.click();
-			await form.waitFor({ state: "hidden" });
+			await s.page.getByText("4 C's saved for Maria.").first().waitFor();
 			await s.sees(state.fourCs);
 			await s.reload();
 			await s.sees(state.fourCs);
