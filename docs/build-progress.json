@@ -2828,7 +2828,7 @@
           "note": "T-714: Owner signed in and used Overview and Meetings of Harvest Point (QA) on the fresh environment."
         }
       ],
-      "notes": "T-714: fresh setup and AI44-001 done. Production backups, 7-day Neon history and the live restore drill are held by Sebastian until people are let on (D-3127), so G-SETUP and G-RECOVERY stay open.",
+      "notes": "T-714: fresh setup and AI44-001 done. Production backups, 7-day Neon history and the live restore drill are held by Sebastian until people are let on (D-3127), so G-SETUP and G-RECOVERY stay open. T-724 carries them, held for his go.",
       "owner": null,
       "revision": 1,
       "updated_at": "2026-11-29T00:00:00.000Z"

@@ -31,7 +31,7 @@ Not proven:
 - Any recovery from an outage of the one storage provider.
 - Item T-627 (the last owner step below).
 - The WP-058 live drill. Sebastian held production backups and the 7-day history until people are let on (D-3127,
-  `release-rehearsal-2026-11-29.md`), so G-SETUP and G-RECOVERY stay open.
+  `release-rehearsal-2026-11-29.md`), so G-SETUP and G-RECOVERY stay open. T-724 carries it, held for his go.
 
 Open now: restrict the existing keys, then run the probe ("Key restriction"). Until then `backup-status` fails with
 `app_key_restriction_open` and the gate stays blocked.

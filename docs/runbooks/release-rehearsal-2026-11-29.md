@@ -47,3 +47,4 @@ promise.
 
 When he says go, the remaining steps are, in order: his key, source and key-restriction steps in `recovery.md`, 7-day
 Neon history (604,800 s), the loaded schedule and `backup-status`, then the live drill with its own dated record.
+T-724 carries these steps, held for his go.
