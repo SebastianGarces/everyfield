@@ -26,6 +26,7 @@ import { assessmentStep } from "./scripted-assessments.ts";
 import { mailStep, proposesOn } from "./scripted-mail.ts";
 import { settingsStep } from "./scripted-settings.ts";
 import { peopleStep } from "./scripted-people.ts";
+import { screenStep } from "./scripted-screens.ts";
 import { phaseStep, SIGNAL } from "./scripted-phases.ts";
 import { captured, present } from "@everyfield/evry";
 
@@ -981,6 +982,8 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (options.responseFormat?.type === "json")
 		return [{ type: "text", text: JSON.stringify({ kind: classify(text) }) }];
 	if (FORMATTING.test(text)) return [{ type: "text", text: FORMATTING_ANSWER }];
+	const screen = screenStep(options, text);
+	if (screen) return screen;
 	const network = networkStep(options, text);
 	if (network) return network;
 	const account = accountTurn(options, text);

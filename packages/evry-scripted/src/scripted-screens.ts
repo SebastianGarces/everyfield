@@ -1,0 +1,171 @@
+import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
+import { counted } from "@everyfield/contracts/common";
+import { call, propose, refusedText, say, turnOf, type Content, type Output, type Row } from "./scripted-turn.ts";
+
+const ADD_PERSON = /^add (.+?) to people\.?$/i;
+const CHECK_IN = /^check in (.+?) at (?:the )?(.+?)\.?$/i;
+const APPOINT = /^appoint (.+?) as (?:the )?leader of (?:the )?(.+?)(?: ministry)?\.?$/i;
+const CREATE_MINISTRY = /^create a ministry called (.+?)\.?$/i;
+const PLAN = /^plan a vision meeting on (\d{4}-\d{2}-\d{2}) at (\d{1,2})\s*(am|pm)\.?$/i;
+const SEND_DRAFT = /^send the ["“]?(.+?)["”]? draft now\.?$/i;
+const MINISTRIES = /^what ministries do we have\??$/i;
+const MESSAGES = /^which (draft|scheduled) messages do we have\??$/i;
+const AT_PLANT = /^(?:list|show) (?:me )?the (tasks|ministries|messages) (?:at|in) (.+?)\s*[?.!]?$/i;
+
+const REVIEWED = "I prepared a review. Nothing changes until you approve it.";
+const OWNER_ONLY = "Only an Owner or Admin of this church can do that, so I didn't prepare it.";
+const COMPLETE = /^complete (.+?)\.?$/i;
+const REOPEN = /^reopen (.+?)\.?$/i;
+const IN_PROGRESS = /^mark (.+?) as in progress\.?$/i;
+const rowsOf = (out: Output | undefined, kind?: string) =>
+	(out?.rows ?? []).filter((r) => !kind || (r as Row & { kind?: string }).kind === kind);
+const named = (rows: Row[], name: string) =>
+	rows.find((r) => r.label.toLowerCase() === name.toLowerCase()) ??
+	rows.find((r) => r.label.toLowerCase().includes(name.toLowerCase()));
+const clock = (hour: string, half: string) =>
+	`${String((Number(hour) % 12) + (/^p/i.test(half) ? 12 : 0)).padStart(2, "0")}:00`;
+
+export function screenStep(options: LanguageModelV4CallOptions, text: string): Content | null {
+	const { offers, last, of } = turnOf(options);
+	const tools = options.tools ?? [];
+	const reads = (group: string) => tools.some((t) => t.name === `${group}_read`);
+	const can = (operation: string) =>
+		JSON.stringify(tools.find((t) => t.name === "propose_change") ?? {}).includes(`"${operation}"`);
+	const read = (group: string, operation: string, input: unknown) => call(`${group}_read`, { operation, input });
+	const settled = () => {
+		if (typeof last?.proposalId === "string") return say(REVIEWED);
+		if (last?.error) return say(refusedText(last));
+		return null;
+	};
+
+	const plant = AT_PLANT.exec(text);
+	if (plant && reads("oversight")) {
+		const [, what = "", where = ""] = plant;
+		if (what.toLowerCase() === "messages")
+			return say(`Oversight doesn't show a plant's messages, so I can't list ${where}'s messages.`);
+		const plants = of("oversight.listPlants");
+		if (!plants) return read("oversight", "oversight.listPlants", {});
+		const found = named(rowsOf(plants), where.replace(/^the\s+/i, ""));
+		if (!found) return say(`I can't find ${where} among your plants.`);
+		const view = of("oversight.getPlant");
+		if (!view) return read("oversight", "oversight.getPlant", { plantId: found.id });
+		const f = rowsOf(view)[0]?.fields ?? {};
+		return say(
+			what.toLowerCase() === "tasks"
+				? `**${found.label}** tasks: ${String(f.tasks)}. Oversight shows totals only, never a task's title or who has it.`
+				: `**${found.label}** ministry teams: ${String(f.ministryTeams)}. Oversight shows totals only, never who serves.`,
+		);
+	}
+
+	const person = ADD_PERSON.exec(text);
+	if (person) {
+		if (!can("people.createPerson")) return say(OWNER_ONLY);
+		return settled() ?? propose("people.createPerson", { displayName: person[1]?.trim() });
+	}
+
+	const ministry = CREATE_MINISTRY.exec(text);
+	if (ministry) {
+		if (!can("teams.create")) return say(OWNER_ONLY);
+		return settled() ?? propose("teams.create", { name: ministry[1]?.trim() });
+	}
+
+	const plan = PLAN.exec(text);
+	if (plan) {
+		if (!can("meetings.schedule")) return say(OWNER_ONLY);
+		const [, date = "", hour = "", half = ""] = plan;
+		return settled() ?? propose("meetings.schedule", { type: "vision_meeting", date, time: clock(hour, half) });
+	}
+
+	const checkIn = CHECK_IN.exec(text);
+	if (checkIn) {
+		const [, guest = "", meeting = ""] = checkIn;
+		if (!can("meetings.checkIn")) return say(OWNER_ONLY);
+		const done = settled();
+		if (done) return done;
+		const meetings = of("meetings.list");
+		if (!meetings) return read("meetings", "meetings.list", { window: "upcoming" });
+		const found = named(rowsOf(meetings, "meeting"), meeting);
+		if (!found) return say(`I can't find ${meeting} in Meetings.`);
+		const guests = of("meetings.listGuests");
+		if (!guests) return read("meetings", "meetings.listGuests", { meetingId: found.id });
+		const who = named(rowsOf(guests, "person"), guest);
+		if (!who) return say(`${guest} isn't on the guest list for ${found.label}.`);
+		return propose("meetings.checkIn", { meetingId: found.id, personId: who.id });
+	}
+
+	const appoint = APPOINT.exec(text);
+	if (appoint) {
+		const [, leader = "", team = ""] = appoint;
+		if (!can("teams.appointLeader")) return say(OWNER_ONLY);
+		const done = settled();
+		if (done) return done;
+		const teams = of("teams.list");
+		if (!teams) return read("teams", "teams.list", {});
+		const found = named(rowsOf(teams), team);
+		if (!found) return say(`I can't find a ministry called ${team}.`);
+		const people = of("people.listPeople");
+		if (!people) return read("people", "people.listPeople", { search: leader });
+		const who = named(rowsOf(people), leader);
+		if (!who) return say(`I can't find ${leader} in People.`);
+		return propose("teams.appointLeader", { teamId: found.id, personId: who.id });
+	}
+
+	if (COMPLETE.test(text) && !reads("tasks")) return say(OWNER_ONLY);
+
+	const reopen = REOPEN.exec(text) ?? IN_PROGRESS.exec(text);
+	if (reopen) {
+		const operation = REOPEN.test(text) ? "tasks.reopen" : "tasks.changeStatus";
+		if (!can(operation)) return say(OWNER_ONLY);
+		const done = settled();
+		if (done) return done;
+		const title = reopen[1]?.trim() ?? "";
+		const tasks = of("tasks.list");
+		if (!tasks)
+			return read("tasks", "tasks.list", {
+				search: title,
+				statuses: ["not_started", "in_progress", "blocked", "complete", "no_longer_needed"],
+			});
+		const found = named(rowsOf(tasks), title);
+		if (!found) return say(`I can't find a task called "${title}".`);
+		return propose(
+			operation,
+			operation === "tasks.reopen" ? { taskId: found.id } : { taskId: found.id, status: "in_progress" },
+		);
+	}
+
+	if (MINISTRIES.test(text) && reads("teams")) {
+		const teams = of("teams.list");
+		if (!teams) return read("teams", "teams.list", {});
+		const rows = rowsOf(teams);
+		return say(
+			rows.length ? `Your ministries: ${rows.map((r) => r.label).join("; ")}.` : "You have no ministries yet.",
+		);
+	}
+
+	const send = SEND_DRAFT.exec(text);
+	if (send) {
+		const subject = send[1]?.trim() ?? "";
+		if (!can("communication.sendReviewed")) return say(OWNER_ONLY);
+		const done = settled();
+		if (done) return done;
+		const drafts = of("communication.list");
+		if (!drafts) return read("communication", "communication.list", { subject, state: "draft" });
+		const found = named(rowsOf(drafts), subject);
+		if (!found) return say(`I can't find a draft called ${subject}.`);
+		return propose("communication.sendReviewed", { communicationId: found.id });
+	}
+
+	const messages = MESSAGES.exec(text);
+	if (messages && offers("communication.list")) {
+		const state = messages[1]?.toLowerCase();
+		const listed = of("communication.list");
+		if (!listed) return read("communication", "communication.list", { state, limit: 50 });
+		const rows = rowsOf(listed);
+		return say(
+			rows.length
+				? `${counted(rows.length, `${state} message`)}: ${rows.map((r) => r.label).join("; ")}.`
+				: `You have no ${state} messages.`,
+		);
+	}
+	return null;
+}

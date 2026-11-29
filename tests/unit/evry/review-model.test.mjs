@@ -608,6 +608,12 @@ test("INV-native-handoff: a change Evry could not make points to the screen that
 			screenFor(refused("teams.assignRole", maria)),
 			screenFor(refused("notifications.markSelectedRead", null)),
 			screenFor(refused("people.createCommitment", maria)),
+			screenFor(refused("people.createPerson", null)),
+			screenFor(refused("meetings.checkIn", { kind: "meeting", id: meeting, label: "Vision night" })),
+			screenFor(refused("meetings.schedule", null)),
+			screenFor(refused("communication.sendReviewed", { kind: "communication", id: "m", label: "Welcome" })),
+			screenFor(review({ operation: "communication.sendReviewed", stale: "message" })),
+			screenFor(review({ operation: "meetings.checkIn", status: "approved", outcome: "failed", receipt: null })),
 		],
 		[
 			{ href: "/meetings", label: "Open Meetings" },
@@ -617,6 +623,12 @@ test("INV-native-handoff: a change Evry could not make points to the screen that
 			{ href: "/ministries", label: "Open Ministries" },
 			{ href: "/notifications", label: "Open notifications" },
 			{ href: `/people/${maria.id}`, label: "Open Maria Santos" },
+			{ href: "/people", label: "Open People" },
+			{ href: `/meetings/${meeting}`, label: "Open the meeting" },
+			{ href: "/meetings", label: "Open Meetings" },
+			{ href: "/communication", label: "Open Messages" },
+			{ href: "/communication", label: "Open Messages" },
+			{ href: "/meetings", label: "Open Meetings" },
 		],
 	);
 	const hidden = {
