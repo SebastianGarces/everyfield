@@ -39,7 +39,7 @@ A string planted in a screen that says the provider keeps conversations fails it
 
 ## 3. Held: backups and the restore drill
 
-Asked on 2026-11-29 (D-3127), Sebastian chose to wait: "lets hold on the backup for now, we will work on it once we are
+On 2026-11-28 (D-3127), Sebastian chose to wait: "lets hold on the backup for now, we will work on it once we are
 good to let people on". So no production backup was turned on, the Neon project still keeps 86,400 s of history, and
 no live restore drill, daily-copy fallback, damaged-copy refusal or purged-church expiry check ran in this package. The
 last measured drill is `recovery-drill-2026-11-24.md`, on drill data. These are internal targets, never a customer
