@@ -70,7 +70,10 @@
         "WP-010",
         "WP-081"
       ],
-      "status": "future-not-run",
+      "status": "run",
+      "run_by": [
+        "tests/unit/marketing/provider-privacy-cases.test.mts"
+      ],
       "layers": [
         "configuration",
         "request",
@@ -126,8 +129,8 @@
         },
         "behavior-inputs": {
           "fixture_type": "test_setup",
-          "program_sharing": true,
-          "training_use": true,
+          "program_sharing": false,
+          "training_use": false,
           "optional_response_state": false
         }
       },
@@ -144,16 +147,16 @@
         "operation": "configuration.inspectProviderPrivacy",
         "arguments": {
           "subject": "P",
-          "program_sharing": true,
-          "training_use": true,
+          "program_sharing": false,
+          "training_use": false,
           "optional_response_state": false
         }
       },
       "expected": {
         "state": {},
         "result": {
-          "policy_sharing": true,
-          "policy_training": true,
+          "policy_sharing": false,
+          "policy_training": false,
           "policy_optional_state": false,
           "repeated_workflow_notices": 0
         },
