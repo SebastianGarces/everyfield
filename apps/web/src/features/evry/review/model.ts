@@ -1061,10 +1061,8 @@ export function openAfter(review: Review): { href: string; label: string } | nul
 
 export function screenFor(review: Review): { href: string; label: string } | null {
 	if (review.review.withheld) return null;
-	if (isInvitation(review.operation))
-		return review.receipt?.meetingId
-			? { href: `/meetings/${review.receipt.meetingId}`, label: "Open the meeting" }
-			: { href: "/meetings", label: "Open Meetings" };
+	if (isInvitation(review.operation) && !review.receipt?.meetingId)
+		return { href: "/meetings", label: "Open Meetings" };
 	if (review.operation === "people.executeBulkImport") return { href: "/people/import", label: "Open Import" };
 	if (review.operation.startsWith("teams.")) return { href: "/ministries", label: "Open Ministries" };
 	if (review.operation.startsWith("notifications.mark")) return { href: "/notifications", label: "Open notifications" };
