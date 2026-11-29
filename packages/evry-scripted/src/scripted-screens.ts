@@ -16,6 +16,7 @@ const REVIEWED = "I prepared a review. Nothing changes until you approve it.";
 const OWNER_ONLY = "Only an Owner or Admin of this church can do that, so I didn't prepare it.";
 const COMPLETE = /^complete (.+?)\.?$/i;
 const REOPEN = /^reopen (.+?)\.?$/i;
+const MILESTONE = /\bmilestones?\b/i;
 const IN_PROGRESS = /^mark (.+?) as in progress\.?$/i;
 const rowsOf = (out: Output | undefined, kind?: string) =>
 	(out?.rows ?? []).filter((r) => !kind || (r as Row & { kind?: string }).kind === kind);
@@ -112,7 +113,7 @@ export function screenStep(options: LanguageModelV4CallOptions, text: string): C
 
 	if (COMPLETE.test(text) && !reads("tasks")) return say(OWNER_ONLY);
 
-	const reopen = REOPEN.exec(text) ?? IN_PROGRESS.exec(text);
+	const reopen = MILESTONE.test(text) ? null : (REOPEN.exec(text) ?? IN_PROGRESS.exec(text));
 	if (reopen) {
 		const operation = REOPEN.test(text) ? "tasks.reopen" : "tasks.changeStatus";
 		if (!can(operation)) return say(OWNER_ONLY);
