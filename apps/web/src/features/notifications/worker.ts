@@ -26,7 +26,7 @@ import {
 	type createMailService,
 	type MailPass,
 	type MailTransport,
-	claimDue,
+	claimInTurn,
 	finishClaim,
 	finishJob,
 	lockClaim,
@@ -169,8 +169,9 @@ export function createNotificationWorker(config: {
 	async function run(db: Database, asOf: string, limit = NOTICES_PER_RUN, until = Infinity) {
 		await recoverLease(db);
 		let sent = 0;
+		const next = claimInTurn(db, ["notification"]);
 		for (let n = 0; n < limit && Date.now() < until; n++) {
-			const [claim] = await claimDue(db, ["notification"]);
+			const claim = await next();
 			if (!claim) break;
 			try {
 				const outcome = await transaction(db, async (tx) => {

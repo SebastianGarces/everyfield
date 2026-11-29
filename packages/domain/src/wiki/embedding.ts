@@ -15,7 +15,7 @@ import {
 } from "@everyfield/reference/wiki-embedding";
 import "server-only";
 import { z } from "zod";
-import { claimDue, deferClaim, finishClaim, finishJob, lockClaim, recoverLease, type Claim } from "../jobs/queue.ts";
+import { claimInTurn, deferClaim, finishClaim, finishJob, lockClaim, recoverLease, type Claim } from "../jobs/queue.ts";
 import { transaction } from "../jobs/index.ts";
 import { asLogWord, logLine } from "../log.ts";
 
@@ -158,8 +158,9 @@ export async function runDueWikiEmbedding(
 ): Promise<number> {
 	await recoverLease(db);
 	let claimed = 0;
+	const next = claimInTurn(db, ["wiki_embedding"]);
 	while (claimed < limit && Date.now() < until) {
-		const [claim] = await claimDue(db, ["wiki_embedding"], 1);
+		const claim = await next();
 		if (!claim) break;
 		claimed++;
 		await embed(db, claim, embedder, runCapUsd).catch(() => logLine({ component: "wiki", outcome: "embedding-error" }));

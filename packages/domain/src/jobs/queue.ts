@@ -152,12 +152,23 @@ export async function enqueueJob(tx: Transaction, input: JobInput): Promise<stri
 	return id;
 }
 
+export type Turns = Map<string, number>;
+export const turnOrder = (turns: Turns) =>
+	JSON.stringify(
+		Object.fromEntries([...turns].map(([tenant, n]) => [z.uuid().parse(tenant), z.int().min(0).parse(n)])),
+	);
+export const tookTurns = (turns: Turns, claims: Claim[]) => {
+	for (const c of claims) turns.set(c.tenant_id, (turns.get(c.tenant_id) ?? 0) + 1);
+	return claims;
+};
+
 export async function claimDue(
 	db: Database,
 	kinds: readonly JobKind[],
 	limit = 1,
 	leaseSeconds = DEFAULT_LEASE_SECONDS,
 	maxAgeSeconds?: number,
+	turns: Turns = new Map(),
 ): Promise<Claim[]> {
 	const config = z
 		.object({
@@ -168,6 +179,7 @@ export async function claimDue(
 		})
 		.parse({ kinds, limit, lease: leaseSeconds, maxAge: maxAgeSeconds });
 	const owner = z.uuid().parse(randomUUID());
+	const fair = turns.size ? `COALESCE(('${turnOrder(turns)}'::jsonb->>tenant_id::text)::int,0),` : "";
 	const pool = (db as Database & { $client: { query(text: string): Promise<unknown> } }).$client;
 	const results = (await pool.query(`SET LOCAL statement_timeout = '5s';
 WITH due AS (
@@ -179,13 +191,25 @@ WITH due AS (
   AND eligible_at>clock_timestamp()-make_interval(secs=>${config.maxAge})`
 			: ""
 	}
-  ORDER BY eligible_at,id FOR UPDATE SKIP LOCKED LIMIT ${config.limit}
+  ORDER BY ${fair}eligible_at,id FOR UPDATE SKIP LOCKED LIMIT ${config.limit}
 ) UPDATE job j SET state='claimed',attempt_count=attempt_count+1,claim_generation=claim_generation+1,
   lease_owner='${owner}',lease_until=clock_timestamp()+make_interval(secs=>${config.lease}),revision=revision+1
   FROM due WHERE j.id=due.id RETURNING j.*`)) as { rows: unknown[] }[];
 	const [, claimed] = results;
 	if (!claimed) throw Error("The claim batch returned no claimed rows result");
-	return claimed.rows.map((row) => claimSchema.parse(row));
+	return tookTurns(
+		turns,
+		claimed.rows.map((row) => claimSchema.parse(row)),
+	);
+}
+export function claimInTurn(
+	db: Database,
+	kinds: readonly JobKind[],
+	leaseSeconds = DEFAULT_LEASE_SECONDS,
+	maxAgeSeconds?: number,
+) {
+	const turns: Turns = new Map();
+	return async (): Promise<Claim | undefined> => (await claimDue(db, kinds, 1, leaseSeconds, maxAgeSeconds, turns))[0];
 }
 export async function lockClaim(tx: Transaction, claim: Claim): Promise<boolean> {
 	const r =

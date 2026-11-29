@@ -6,7 +6,7 @@ import { deleteUnreferencedObject, type PrivateStorage } from "@everyfield/db/sc
 import * as t from "@everyfield/db/tables";
 import { createLifecycleCleanup, Refusal, type DeletionRequest } from "../settings/index.ts";
 import {
-	claimDue,
+	claimInTurn,
 	DEFAULT_LEASE_SECONDS,
 	finishJob,
 	lockClaim,
@@ -106,8 +106,9 @@ export async function runDuePurges(
 ) {
 	await recoverLease(db);
 	let purged = 0;
+	const next = claimInTurn(db, ["lifecycle_purge"]);
 	for (let n = 0; n < limit && Date.now() < until; n++) {
-		const [claim] = await claimDue(db, ["lifecycle_purge"]);
+		const claim = await next();
 		if (!claim) break;
 		const result = await purge(db, cleanup, storage, claim);
 		if ((await finishJob(db, claim, result)) && result.state === "succeeded") purged++;

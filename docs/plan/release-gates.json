@@ -158,7 +158,15 @@
       "title": "Measured scheduler load and fairness",
       "owner": "Executor/assessment/operations + release owner",
       "closure": "Representative background workloads complete without starving tenants or job kinds. Operators can see failures and recover interrupted work. This applies before production schedules.",
-      "status": "future-not-run",
+      "status": "measured-passed",
+      "status_as_of": "2026-11-29",
+      "evidence": [
+        "docs/runbooks/load-measurement-2026-11-29.md",
+        "tests/integration/jobs/load.test.mts",
+        "tests/integration/jobs/load/run.mts",
+        "docs/runbooks/background-jobs.md"
+      ],
+      "production_schedules": "Off. Turning them on is a later configuration step by Sebastian, not part of this gate.",
       "work_packages": [
         "WP-031",
         "WP-043",
