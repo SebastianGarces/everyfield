@@ -537,10 +537,14 @@ const STALE_ROWS = [
 			assert.equal(asked.cards, 1, asked.answer);
 			await editProfile(s, app, "City · Optional", `Screen City ${RUN}`);
 			const panel = await reopen(s);
+			await asked.card.getByRole("button", { name: "Approve" }).click();
 			const card = panel.getByRole("region", { name: /^Review before saving/ }).last();
-			await card.getByText("Someone saved Maria Santos after Evry prepared this, so nothing was changed").waitFor({
-				timeout: 60_000,
-			});
+			await card
+				.getByText("Someone saved Maria Santos after Evry prepared this, so nothing was changed")
+				.first()
+				.waitFor({
+					timeout: 60_000,
+				});
 			await card.getByRole("link", { name: "Open Maria Santos" }).click();
 			await s.page.waitForURL(/\/people\/[0-9a-f-]{36}$/);
 			await s.shot("evry-changed-people");
