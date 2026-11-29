@@ -169,7 +169,6 @@ export async function runLoad(shape: Shape, options: { keep?: boolean; log?: (li
 		await c.release("methodology-2026.10");
 
 		const provider = new Map<string, string>();
-		const sends = { calls: 0 };
 		const refusals = { permanent: new Set<string>(), retryable: new Set<string>() };
 		const hang: { mail: Deferred | null; feedback: Deferred | null; hung: Deferred; kind: JobKind | null } = {
 			mail: null,
@@ -180,7 +179,6 @@ export async function runLoad(shape: Shape, options: { keep?: boolean; log?: (li
 		const held: Deferred[] = [];
 		const transport: MailTransport = {
 			async send(payload, key) {
-				sends.calls++;
 				const to = String((payload as { to?: unknown }).to);
 				if (refusals.permanent.has(to)) return { kind: "refused", retryable: false };
 				if (refusals.retryable.has(to)) return { kind: "refused", retryable: true };
@@ -551,7 +549,7 @@ export async function runLoad(shape: Shape, options: { keep?: boolean; log?: (li
 			await seedTurns(p, 1);
 		}
 		await seedWiki(networks.N2!, 2 * steady, T0);
-		const permanent = (await seedMail(C, 1, T0, "c-refused"))[0]!;
+		await seedMail(C, 1, T0, "c-refused");
 		const retrying = (await seedMail(B, 1, T0, "b-retrying"))[0]!;
 		refusals.permanent.add("c-refused-0@example.test");
 		refusals.retryable.add("b-retrying-0@example.test");
@@ -819,8 +817,7 @@ export async function runLoad(shape: Shape, options: { keep?: boolean; log?: (li
 			effects,
 			stale,
 			limits: LIMITS,
-			permanent,
-		} satisfies LoadResult & { permanent: string };
+		} satisfies LoadResult;
 	} finally {
 		await github.stop();
 		mock.timers.reset();

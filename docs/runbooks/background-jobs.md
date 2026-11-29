@@ -58,8 +58,7 @@ bin/dev pg up
 bin/dev pg run -- sh -c 'cd packages/domain && npx tsx --conditions=react-server ../../tests/integration/jobs/load/run.mts'
 ```
 
-Options: `--shape test` for the small shape the test uses, `--out <file>` for the full JSON, `--quiet` to print only the
-table, `--keep` to leave the schema (and its login roles, until `bin/dev pg down`) for `jobs.mts list --schema`. It runs
-in about a minute. `tests/integration/jobs/load.test.mts` runs the small shape and fails if a church waits behind another
-church's work, if a recovered job's effect happens twice, or if the operator commands stop finding the failures. The
-measured results are in [load measurement 2026-11-29](load-measurement-2026-11-29.md).
+Options: `--shape test` for the small shape the test uses, `--keep` to leave the schema (and its login roles, until
+`bin/dev pg down`) for `jobs.mts list --schema`. It runs in about a minute. `tests/integration/jobs/load.test.mts` runs
+the small shape and fails if a church waits behind another church's work, if a recovered job's effect happens twice, or
+if the operator commands stop finding the failures. The measured results are in [load measurement 2026-11-29](load-measurement-2026-11-29.md).
