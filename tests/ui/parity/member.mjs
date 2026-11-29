@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { RUN } from "./owner.mjs";
+import { RUN, writeMessage } from "./owner.mjs";
 import { act } from "./rows.mjs";
 
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
@@ -124,8 +124,7 @@ export const MEMBER_ROWS = [
 		"sent back to History, cannot edit, and the draft is unchanged",
 		async ({ as, state }) => {
 			const owner = await as("owner");
-			state.draftSubject = `Parity draft ${RUN}`;
-			state.draftId = await writeDraft(owner, state.draftSubject);
+			await draftOf(as, state);
 			const s = await (await as("member")).go(`/communication?compose=${state.draftId}&step=write`);
 			assert.equal(
 				await s.main().getByRole("textbox", { name: "Subject", exact: true }).count(),
@@ -146,10 +145,12 @@ export const MEMBER_ROWS = [
 	),
 ];
 
-async function writeDraft(s, subject) {
-	const { writeMessage } = await import("./owner.mjs");
-	const id = await writeMessage(s, subject);
-	await button(s.main(), "Save draft").click();
-	await s.page.waitForTimeout(500);
-	return id;
+export async function draftOf(as, state) {
+	if (state.draftId) return state.draftId;
+	const owner = await as("owner");
+	state.draftSubject = `Parity draft ${RUN}`;
+	state.draftId = await writeMessage(owner, state.draftSubject);
+	await button(owner.main(), "Save draft").click();
+	await owner.page.waitForLoadState("networkidle");
+	return state.draftId;
 }

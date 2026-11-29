@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { sameAsMissing } from "./app.mjs";
+import { draftOf } from "./member.mjs";
 import { hrefOf } from "./others.mjs";
 import { RUN } from "./owner.mjs";
 import { act } from "./rows.mjs";
@@ -336,6 +337,7 @@ export const PRIVATE_ROWS = [
 			"open the Owner's draft message link",
 			"the same page as a made-up id, without the draft",
 			async ({ as, state }) => {
+				await draftOf(as, state);
 				const s = await as(role);
 				for (const path of [
 					`/communication?message=${state.draftId}`,
