@@ -240,9 +240,26 @@
         "WP-057"
       ],
       "owner": "UI designer and integration verifier",
-      "status": "measurement-required",
+      "status": "measured-passed-no-fallback",
       "question": "The Overview remains responsive on a low-end laptop.",
-      "decision_before": "WP-057 final UI performance proof"
+      "decision_before": "WP-057 final UI performance proof",
+      "measurement": {
+        "task": "T-713",
+        "date": "2026-11-29",
+        "script": "tests/ui/parity/overview-speed.mjs",
+        "setup": "D-3118: Chromium (Playwright, headless) with the CPU slowed 4 times at a 1440 by 900 px window, the seeded Harvest Point (QA) Overview as its Owner on a bin/app up --mode prod build, 3 runs",
+        "limit_ms": 200,
+        "worst_ms": {
+          "scroll_activity_feed_to_next_paint": 57,
+          "open_card_to_next_paint": 16,
+          "quick_action_to_next_paint": 88,
+          "longest_main_thread_task_after_load": 70,
+          "longest_animation_frame_after_load": 75,
+          "longest_main_thread_task_during_load": 120
+        },
+        "result": "Passed. Every scroll, card open and quick action reached its next paint within 200 ms and no main-thread task ran over 200 ms.",
+        "fallback": "Not shipped. Overview renders no gradient card, so the still-image fallback in design/handoff/foundations.md is not needed for Overview."
+      }
     },
     {
       "id": "FUTURE-HELP",
