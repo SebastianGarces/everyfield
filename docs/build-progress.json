@@ -2811,12 +2811,27 @@
       "updated_at": null
     },
     "WP-058": {
-      "status": "not_started",
-      "evidence": [],
-      "notes": "",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "path": "tests/unit/marketing/provider-privacy-cases.test.mts",
+          "commit": "4af027b47f846e366edf9c4dc4dcb1fe1189ad4b",
+          "test": "AC:AI44-001 in tests/unit/marketing/provider-privacy-cases.test.mts (CI unit suite)",
+          "result": "passed",
+          "note": "T-714: /privacy, /terms and product screens match the confirmed settings (sharing off, zero data retention, region global); the AI44-001 release exception is removed."
+        },
+        {
+          "path": "docs/runbooks/release-rehearsal-2026-11-29.md",
+          "commit": "7c081e6ad99a2f9aec7802361f7243b839053670",
+          "test": "Fresh setup with bin/app up --mode prod: migrations from zero, QA seed, production build, form sign-in",
+          "result": "passed",
+          "note": "T-714: Owner signed in and used Overview and Meetings of Harvest Point (QA) on the fresh environment."
+        }
+      ],
+      "notes": "T-714: fresh setup and AI44-001 done. Production backups, 7-day Neon history and the live restore drill are held by Sebastian until people are let on (D-3127), so G-SETUP and G-RECOVERY stay open.",
       "owner": null,
-      "revision": 0,
-      "updated_at": null
+      "revision": 1,
+      "updated_at": "2026-11-29T00:00:00.000Z"
     },
     "WP-059": {
       "status": "in_progress",
