@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readLocalApp } from "../../../tools/app/state.ts";
+import { QA_LOGINS } from "../../../tools/qa/qa-guard.ts";
 
 const panelOf = (s) => s.page.getByRole("dialog", { name: "Evry" });
 
@@ -78,3 +79,9 @@ export function sql(app, query) {
 }
 
 export const quoted = (text) => `'${String(text).replaceAll("'", "''")}'`;
+
+export const accountOf = (app, persona) =>
+	sql(
+		app,
+		`SELECT a.id FROM account a JOIN auth_user u ON u.id::text=a.auth_user_id::text WHERE lower(u.email)=lower(${quoted(QA_LOGINS[persona])})`,
+	)[0]?.[0];

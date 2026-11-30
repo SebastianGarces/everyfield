@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ask, approve, closeEvry, quoted, reopen, sql } from "./evry.mjs";
+import { accountOf, ask, approve, closeEvry, quoted, reopen, sql } from "./evry.mjs";
 import { asksAndApproves, recordCareNote, recordFourCs, sameSaved } from "./evry-core.mjs";
 import { answerOf, titlesIn, wikiTitles } from "./evry-rest.mjs";
 import { wikiSearch } from "./privacy.mjs";
@@ -496,19 +496,6 @@ const PROGRAM_ROWS = [
 	),
 ];
 
-const NAMES = {
-	resident: "Casey Lee",
-	endedResident: "Riley Hart",
-	sending: "Grace Moreno",
-	network: "Marcus Bell",
-	graceStaff: "Dee Walker",
-	graceMember: "Ben Carter",
-};
-const accountOf = (app, role) =>
-	one(
-		app,
-		`SELECT a.id FROM account a CROSS JOIN LATERAL seat_identity(a.id) n WHERE n.display_name=${quoted(NAMES[role])}`,
-	);
 function storedHolds(app, roles, secret) {
 	const accounts = roles.map((r) => quoted(accountOf(app, r))).join(",");
 	const like = quoted(`%${secret}%`);
@@ -645,9 +632,11 @@ const oversightRead = (role) =>
 			const answers = [];
 			const plants = answerOf((await ask(s, "How are our plants doing?", { path: "/network" })).answer);
 			answers.push(plants);
-			const [, health, launched] = /Harvest Point \(QA\): health (.+?)\. Launch: (.+?)(?:,|\.)/.exec(plants) ?? [];
+			const [, health, launched] =
+				/Harvest Point \(QA\): health (.+?)\. Launch: (.+?)\.(?: I don't|$)/.exec(plants) ?? [];
 			assert.equal(health, status, `Evry: ${plants}`);
-			assert.ok(launched?.startsWith(launch) && planned.startsWith(launch.replace(/^Not set$/, "Not set")), plants);
+			assert.ok(launched?.includes(launch), `Evry's launch "${launched}", /network "${launch}"`);
+			assert.equal(planned, launch, "the plant page's Launch Sunday differs from /network");
 			const shared = answerOf((await ask(s, `List the people at ${CHURCH}`, { path: "/network" })).answer);
 			answers.push(shared);
 			assert.match(shared, new RegExp(`${CHURCH.replace(/[()]/g, "\\$&")} people: ${people}\\b`), `Evry: ${shared}`);
@@ -731,7 +720,7 @@ const INTELLIGENCE_ROWS = [
 			} else assert.deepEqual(groupsIn(patterns), groupsIn(screen), `Evry: ${patterns}`);
 			const places = answerOf((await ask(s, "Where are our plants?", { path: "/network/intelligence" })).answer);
 			const list = await linesOf(await s.go("/network"));
-			const where = list.find((l) => l.startsWith("Austin, TX"))?.split(" · ")[0];
+			const where = after(list, CHURCH)?.split(" · ")[0];
 			assert.ok(where && places.includes(`${CHURCH}: ${where}`), `Evry: ${places} · /network: ${where}`);
 			for (const name of otherPlants(app)) assert.ok(!places.includes(name), `Evry places ${name}`);
 			await s.shot("evry-network-intelligence");
@@ -940,7 +929,7 @@ const PRIVATE_ORG_ROWS = [
 	act(
 		"owner",
 		"People, Settings and Pipeline",
-		`add an interview, a note, a care check-in and a 4 C's at ${CHURCH}, a pipeline note on Jordan and Ana's note on Casey, each with a canary, and stop sharing Tasks with both directors`,
+		`add an interview, a note, Owen's care check-in and a 4 C's at ${CHURCH}, a pipeline note on Jordan and Ana's note on Casey, each with a canary, and stop sharing Tasks with both directors`,
 		"each is saved",
 		async ({ as, state, app }) => {
 			const canary = (kind) => `${kind}-CANARY-${RUN}`;
@@ -956,7 +945,7 @@ const PRIVATE_ORG_ROWS = [
 			const owner = await as("owner");
 			await recordInterview(owner, app, "Sara Nunez", c.interview);
 			await noteOn(owner, app, "Maria Santos", c.note);
-			await recordCareNote(owner, c.care);
+			await recordCareNote(await as("member2"), c.care);
 			await recordFourCs(owner, app, "Maria Santos", c.fourCs);
 			for (const organization of ["Grace Church (QA)", "Harvest Network (QA)"])
 				await setShared(owner, "Tasks", organization, false);

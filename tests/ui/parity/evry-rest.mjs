@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { ask, closeEvry, quoted, reopen, sql } from "./evry.mjs";
+import { accountOf, ask, closeEvry, quoted, reopen, sql } from "./evry.mjs";
 import { asksAndApproves, recordFourCs, sameSaved } from "./evry-core.mjs";
 import { cronTick } from "../../../tools/app/local.ts";
 import { button, RUN } from "./owner.mjs";
@@ -13,22 +13,6 @@ const json = (app, query) => JSON.stringify(sql(app, query));
 const one = (app, query) => sql(app, query)[0]?.[0];
 const trail = (subject, since = "") =>
 	`SELECT action, kind, subject_type, actor_id FROM audit_event WHERE subject_id=(${subject}) ${since} ORDER BY occurred_at, id`;
-
-const NAMES = {
-	owner: "Daniel Reyes",
-	admin: "Lena Park",
-	member: "Ruth Allen",
-	member2: "Owen Price",
-	riverside: "Rachel Moss",
-	discovery: "Jo Rivera",
-	sending: "Grace Moreno",
-	network: "Marcus Bell",
-};
-const accountOf = (app, role) =>
-	one(
-		app,
-		`SELECT a.id FROM account a CROSS JOIN LATERAL seat_identity(a.id) n WHERE n.display_name=${quoted(NAMES[role])}`,
-	);
 
 const TEMPLATE = "Conflict of Interest Policy";
 const WORDS = ["free of private gain", "free of private gain and favor"];
