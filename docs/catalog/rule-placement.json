@@ -4777,6 +4777,11 @@
       "requirement": "REQ-IDN-016",
       "operation": "discovery.setStep",
       "reason": "T-665: Discovery starter steps."
+    },
+    {
+      "requirement": "REQ-WIKI-013",
+      "operation": "wiki.setDefaultSource",
+      "reason": "T-734: personal default Wiki source."
     }
   ],
   "rule_additions": [
@@ -5215,6 +5220,11 @@
       "id": "discovery.setStep",
       "requirement": "REQ-IDN-016",
       "reason": "T-665: a Discovery planter checks a starter step off or opens it again."
+    },
+    {
+      "id": "wiki.setDefaultSource",
+      "requirement": "REQ-WIKI-013",
+      "reason": "T-734: a seated reader saves the Source their own Wiki articles open on."
     }
   ],
   "shared_rewrites": {

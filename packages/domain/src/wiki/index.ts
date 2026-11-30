@@ -33,6 +33,7 @@ import {
 	setMine,
 	setMineIn,
 } from "./editorial.ts";
+import { readDefaultSource, setDefaultSource } from "./defaults.ts";
 import { recordView, setBookmark, setBookmarkIn, setSourceOrder, updateProgress } from "./writes.ts";
 import { getReadingRevision, listCompletedArticles, listOrganizationNames, readEditorState } from "./page.ts";
 
@@ -68,6 +69,8 @@ export function createWikiProducer(config: WikiConfig = {}) {
 		recordView,
 		updateProgress,
 		setSourceOrder,
+		readDefaultSource,
+		setDefaultSource,
 		getMine,
 		listMine,
 		setMine,

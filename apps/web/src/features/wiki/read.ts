@@ -4,7 +4,7 @@ import type { RequestActor } from "@everyfield/domain/access";
 import { articlePath } from "@everyfield/contracts/wiki";
 import { z } from "zod";
 import { defineReads } from "../../server/platform/reads.ts";
-import type { ExportResult, GuideResult, OrderRead, OrderRow, SearchResult } from "./actions.ts";
+import type { DefaultRead, ExportResult, GuideResult, OrderRead, OrderRow, SearchResult } from "./actions.ts";
 import { parseSource, sourceInput } from "./model.ts";
 import { mountFor, plantContext, runSearch } from "./server.ts";
 import { transient } from "../../server/platform/transient.ts";
@@ -88,6 +88,18 @@ export const GET = defineReads(
 		}),
 		pdf: get(exportInput, ({ actor }, v) => exportOf(actor, v.articleId, v.source, "pdf")),
 		print: get(exportInput, ({ actor }, v) => exportOf(actor, v.articleId, v.source, "print")),
+		defaultSource: get(z.undefined(), async ({ actor }): Promise<DefaultRead> => {
+			const ready = mountFor(actor);
+			if (ready.status !== "ready") return ready;
+			return transient(
+				{ component: "wiki", outcome: "default-source-read-failed" },
+				async () => {
+					const reply = await ready.mount.producer.readDefaultSource(ready.mount.db, ready.actor);
+					return reply.status === "ok" ? { status: "ok", view: reply.value } : { status: "denied" };
+				},
+				LOST,
+			);
+		}),
 		order: get(z.undefined(), async ({ actor }): Promise<OrderRead> => {
 			const ready = mountFor(actor);
 			if (ready.status !== "ready") return ready;

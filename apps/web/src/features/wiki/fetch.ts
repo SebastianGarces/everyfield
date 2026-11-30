@@ -1,5 +1,5 @@
 import { readsFrom, type ReadFailure } from "../../components/get-reads.ts";
-import type { ExportResult, GuideResult, OrderRead, SearchResult } from "./actions.ts";
+import type { DefaultRead, ExportResult, GuideResult, OrderRead, SearchResult } from "./actions.ts";
 import type { GET } from "./read.ts";
 import { FailedRead } from "../../components/read-failed.ts";
 import { lost } from "@everyfield/contracts/common";
@@ -25,6 +25,12 @@ export async function readSourceOrder(): Promise<OrderRead> {
 	const r = await get("order");
 	if (r.status === "failed") throw new FailedRead("wiki order");
 	return r.status === "refused" ? lost : r;
+}
+
+export async function readDefaultSource(): Promise<DefaultRead> {
+	const r = await get("defaultSource");
+	if (r.status === "failed") throw new FailedRead("wiki default source");
+	return r.status === "refused" ? { status: "lost" } : r;
 }
 
 async function exported(read: ReturnType<typeof get<"pdf" | "print">>): Promise<ExportResult | ReadFailure> {

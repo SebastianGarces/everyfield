@@ -8820,6 +8820,34 @@
 			"privilege_type": "UPDATE"
 		},
 		{
+			"grantee": "everyfield_runtime",
+			"is_grantable": false,
+			"kind": "table",
+			"object": "wiki_default_source",
+			"privilege_type": "DELETE"
+		},
+		{
+			"grantee": "everyfield_runtime",
+			"is_grantable": false,
+			"kind": "table",
+			"object": "wiki_default_source",
+			"privilege_type": "INSERT"
+		},
+		{
+			"grantee": "everyfield_runtime",
+			"is_grantable": false,
+			"kind": "table",
+			"object": "wiki_default_source",
+			"privilege_type": "SELECT"
+		},
+		{
+			"grantee": "everyfield_runtime",
+			"is_grantable": false,
+			"kind": "table",
+			"object": "wiki_default_source",
+			"privilege_type": "UPDATE"
+		},
+		{
 			"grantee": "PUBLIC",
 			"is_grantable": false,
 			"kind": "function",

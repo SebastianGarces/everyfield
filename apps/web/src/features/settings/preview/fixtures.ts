@@ -411,6 +411,10 @@ export function createFixturePort(
 				return { status: "ok" };
 			},
 		},
+		wikiDefault: {
+			read: async () => ({ status: "ok", view: null }),
+			save: async () => ({ status: "denied" }),
+		},
 		wiki: {
 			async read(): Promise<OrderRead> {
 				const fault = await tick("readWikiOrder");
