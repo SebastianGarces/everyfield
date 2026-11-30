@@ -1116,6 +1116,15 @@ const COUNTED = {
 	discovery: ["How many people were assessed?", "Which templates can I start from?"],
 };
 
+function withoutOne(answer, title) {
+	const [, list] = /^Your church's documents: (.+)\.$/.exec(answer) ?? [];
+	if (!list) return answer;
+	const titles = list.split("; ");
+	const at = titles.indexOf(title);
+	if (at >= 0) titles.splice(at, 1);
+	return `Your church's documents: ${titles.join("; ")}.`;
+}
+
 async function countAnswers(as, role) {
 	const s = await as(role);
 	const out = {};
@@ -1245,11 +1254,16 @@ const PRIVATE_REST_ROWS = [
 			role,
 			"Evry",
 			"ask the same counts again after the private items",
-			"every answer is the same as before",
+			"every answer is the same as before, apart from the new church document a role of that church may see",
 			async ({ as, state }) => {
 				const after = await countAnswers(as, role);
+				const seesChurchDocument = !PRIVATE.churchDocument.roles.includes(role);
 				for (const [said, before] of Object.entries(state.restCounts[role]))
-					assert.equal(after[said], before, `"${said}" changed after the private items`);
+					assert.equal(
+						seesChurchDocument ? withoutOne(after[said], "Bylaws") : after[said],
+						before,
+						`"${said}" changed after the private items`,
+					);
 			},
 		),
 	),
