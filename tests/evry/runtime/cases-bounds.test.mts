@@ -1,7 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { cancelTurn, LIMITS, readCatalog, readReview, submitTurn } from "../../../packages/evry/src/index.ts";
+import { cancelTurn, LIMITS, readCatalog, readReview, retryTurn, submitTurn } from "../../../packages/evry/src/index.ts";
 import { compileContext, resolveReferences } from "../../../packages/evry/src/context/compile.ts";
 import { READ_DOMAINS } from "../../../packages/evry/src/catalog/catalog.ts";
 import { NETWORK_LINE, seedWiki, wikiIds } from "../adapters/wiki/corpus.mts";
@@ -255,6 +255,41 @@ test("AC:INH-REGRESSION-BUDGET ten thousand people give the exact total and stop
 	}
 	await c.foreign(said, [page(1)], { secrets: ["Member 00001"] });
 	await c.outage(said, [page(1)], "person");
+});
+
+test("a narrow question whose reads each resend a 64,500-token prompt gets its written answer, and Try again after a length stop answers", async () => {
+	const c = await w.church();
+	const said = "how many people do we have and how many families?";
+	const resent = { input: 64_500, output: 40 };
+	const answer = "You have 3 people in 1 household.";
+	const play = [reads("people.listPeople", {}), reads("people.listHouseholds", {}), () => answer];
+	const outcome = (turn: { cards: { operation: string }[]; status: Reply; text: string }) => [
+		turn.cards.map((card) => card.operation),
+		turn.status.state,
+		turn.status.reason,
+		turn.text,
+	];
+	const done = [["people.listPeople", "people.listHouseholds"], "completed", "completed", answer];
+	assert.deepEqual(outcome(await w.ask(c.A, said, play, { usage: resent })), done);
+
+	const stopped = await w.ask(c.A, said, play, { usage: { input: LIMITS.inputTokens, output: 40 } });
+	assert.deepEqual(outcome(stopped), [["people.listPeople"], "stopped", "input_budget", ""]);
+	const who = await w.actorOf(c.A);
+	await retryTurn(w.db, who, stopped.conversation, { requestKey: randomUUID() });
+	await w.work(play, { usage: resent });
+	const { events } = await w.eventsOf(who, stopped.conversation);
+	const retried = events.slice(events.findLastIndex((e) => e.kind === "user_message"));
+	assert.deepEqual(
+		outcome({
+			cards: retried.filter((e) => e.kind === "tool_result").map((e) => e.body as { operation: string }),
+			status: retried.findLast((e) => e.kind === "status")?.body,
+			text: retried
+				.filter((e) => e.kind === "assistant_text")
+				.map((e) => e.body.text)
+				.join(""),
+		}),
+		done,
+	);
 });
 
 test("AC:INH-REGRESSION-CODE-WRITE a composition runs declared reads only: an approved-plan executor, a write or a nested composition is refused, and the change still needs its review", async () => {
