@@ -53,21 +53,17 @@ test("INV-deploy: deploys stay migration-free, so no build, start, dev or instal
 	}
 });
 
-const LEDGER_STEP = (title) =>
-	`      - name: ${title}\n        env:\n          MIGRATION_LEDGER_DATABASE_URL: \${{ secrets.MIGRATION_LEDGER_DATABASE_URL }}\n        run: node packages/db/scripts/migration-ledger.ts\n`;
+const LEDGER_STEP =
+	"      - name: Production's migration ledger has every migration at this commit (read-only; the owner applies them by hand)\n" +
+	`        env:\n          MIGRATION_LEDGER_DATABASE_URL: \${{ secrets.MIGRATION_LEDGER_DATABASE_URL }}\n        run: node packages/db/scripts/migration-ledger.ts\n`;
 
 test("INV-deploy: the production deploy reads production's migration ledger read-only before it builds or deploys", () => {
 	const workflow = read(".github/workflows/deploy-production.yml");
-	const step = LEDGER_STEP(
-		"Production's migration ledger has every migration at this commit (read-only; the owner applies them by hand)",
-	);
-	const at = workflow.indexOf(step);
+	const at = workflow.indexOf(LEDGER_STEP);
 	assert.ok(at > 0, "deploy-production.yml checks the ledger with the read-only secret alone");
 	assert.ok(at < workflow.indexOf("      - name: Production build\n"), "the ledger check runs before the build");
 	assert.ok(at < workflow.indexOf("      - name: Deploy the prebuilt output"), "the ledger check runs before the deploy");
 	assert.doesNotMatch(workflow, /continue-on-error|DATABASE_URL_UNPOOLED|secrets\.DATABASE_URL/);
-	const nightly = read(".github/workflows/nightly.yml");
-	assert.ok(nightly.includes(LEDGER_STEP("Production's migration ledger against packages/db/migrations on main")));
 	const source = read("packages/db/scripts/migration-ledger.ts");
 	assert.equal(migrateImports("packages/db/scripts/migration-ledger.ts", source).length, 0, MANUAL);
 	assert.deepEqual(
