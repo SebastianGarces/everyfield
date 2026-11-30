@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { crc32, deflateSync, inflateRawSync } from "node:zlib";
 import { button, RUN } from "./owner.mjs";
-import { sql } from "./evry.mjs";
+import { cookieFor, expiredLink } from "../../../tools/app/local.ts";
+import { QA_LOGINS } from "../../../tools/qa/qa-guard.ts";
+import { quoted, sql } from "./evry.mjs";
 import { act } from "./rows.mjs";
 
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -559,12 +561,13 @@ const CHURCH_DOC_ROWS = [
 			for (const [format, file] of Object.entries(files)) {
 				const listed = saved.filter((e) => e.text.includes(FORMATS[format]) || e.href.includes(format));
 				const fetched = await Promise.all(saved.map((e) => fetchAs(s, e.href)));
-				assert.ok(
-					fetched.some((f) => f.status === 200 && sha256(f.body) === sha256(file.bytes)),
-					`no saved export gives the downloaded ${format} bytes (${listed.length} listed)`,
-				);
+				const same = fetched.findIndex((f) => f.status === 200 && sha256(f.body) === sha256(file.bytes));
+				if (format === "pdf" && same >= 0) state.savedExport = { path: saved[same].href, bytes: file.bytes };
+				assert.ok(same >= 0, `no saved export gives the downloaded ${format} bytes (${listed.length} listed)`);
 				const live = await fetchAs(s, `${state.churchDocument}/file?format=${format}&revision=1`);
 				assert.equal(live.status, 200);
+				if (format === "pdf")
+					state.churchFormat = { path: `${state.churchDocument}/file?format=pdf&revision=1`, bytes: live.body };
 				assert.equal(
 					await textOf(format, live.body),
 					file.text,
@@ -617,38 +620,46 @@ const SAVED_FILE_ROWS = [
 				.click();
 			const form = s.main();
 			await form.getByRole("textbox", { name: "Pastor name" }).fill(`Pastor ${RUN}`);
+			await s.page.waitForFunction(() =>
+				[...document.querySelectorAll("main label")].some(
+					(l) => l.textContent.trim().startsWith("Church name") && l.control?.value.trim(),
+				),
+			);
 			const values = [
 				await form.getByRole("textbox", { name: "Church name" }).inputValue(),
 				await form.getByRole("textbox", { name: "Pastor name" }).inputValue(),
 			];
 			assert.equal(values[0], await churchName(await (await as("admin")).go("/overview")));
 			const before = Number(sql(app, "SELECT count(*) FROM generated_document")[0][0]);
+			const entries = s.page.locator("#saved li").filter({ hasText: "Prayer Letter" });
+			const listedBefore = await entries.count();
 			await button(form, "Save for your church").filter({ visible: true }).first().click();
 			await s.page.waitForFunction(
-				() => document.querySelectorAll('#saved button[aria-label^="Download Prayer Letter"]').length > 0,
+				(n) => document.querySelectorAll('#saved button[aria-label^="Download Prayer Letter"]').length > n,
+				listedBefore,
 			);
 			const [[id, downloadName, tenant]] = sql(
 				app,
-				"SELECT id, download_name, tenant_id FROM generated_document WHERE saved_template_name = 'Prayer Letter' ORDER BY generated_at DESC LIMIT 1",
+				`SELECT id, download_name, tenant_id FROM generated_document WHERE inputs::text LIKE ${quoted(`%Pastor ${RUN}%`)} ORDER BY generated_at DESC LIMIT 1`,
 			);
 			assert.equal(Number(sql(app, "SELECT count(*) FROM generated_document")[0][0]), before + 1);
-			const entry = s.page.locator("#saved li").filter({ hasText: "Prayer Letter" }).first();
-			const listed = squash(await entry.innerText());
-			const opened = await storageLinkFrom(s, entry, () =>
-				entry.getByRole("button", { name: /^Download Prayer Letter/ }).click(),
-			);
-			const stored = await fetchPlain(opened.link);
-			assert.equal(stored.status, 200);
-			const text = await textOf("pdf", stored.body);
-			for (const value of values) holds(text, value, "the saved Prayer Letter");
 			const viaApp = await fetchAs(s, `/documents/files/${id}`);
 			assert.equal(viaApp.status, 303);
 			const followed = await fetchPlain(viaApp.headers.location);
-			assert.equal(
-				sha256(followed.body),
-				sha256(stored.body),
-				"the app link and the screen's link give different bytes",
-			);
+			let entry, opened, stored;
+			for (let at = 0; at < Math.min(6, await entries.count()) && !opened; at += 1) {
+				const candidate = entries.nth(at);
+				const tried = await storageLinkFrom(s, candidate, () =>
+					candidate.getByRole("button", { name: /^Download Prayer Letter/ }).click(),
+				);
+				const bytes = await fetchPlain(tried.link);
+				if (sha256(bytes.body) === sha256(followed.body)) [entry, opened, stored] = [candidate, tried, bytes];
+			}
+			assert.ok(opened, "no Prayer Letter in Saved for your church gives the bytes of the app link");
+			const listed = squash(await entry.innerText());
+			assert.equal(stored.status, 200);
+			const text = await textOf("pdf", stored.body);
+			for (const value of values) holds(text, value, "the saved Prayer Letter");
 			assert.ok(listed.includes("Prayer Letter") && listed.includes("PDF"), `the screen lists "${listed}"`);
 			assert.equal(opened.name, downloadName, `the download is named ${opened.name}, not ${downloadName}`);
 			state.savedFile = { path: `/documents/files/${id}`, bytes: stored.body, link: opened.link, tenant };
@@ -744,15 +755,22 @@ const UPLOAD_ROWS = [
 	act(
 		"owner",
 		"Commitment",
-		"record Mia Hall's commitment with a signed card PDF and download it",
+		"record an imported person's commitment with a signed card PDF and download it",
 		"the download is named signed-card.pdf and gives the uploaded bytes, with the kind and size the card shows",
-		async ({ as, state }) => {
-			const s = await (await as("owner")).go("/people");
-			await s.main().getByRole("link", { name: "Mia Hall", exact: true }).click();
+		async (ctx) => {
+			const { as, state } = ctx;
+			if (!state.imported) await IMPORT_ROWS[0].run(ctx);
+			const person = state.imported[1];
+			const s = await as("owner");
+			await s.go(`/people?q=${encodeURIComponent(person.email)}`);
+			await s
+				.main()
+				.getByRole("link", { name: `${person.first_name} ${person.last_name}`, exact: true })
+				.click();
 			await s.page.waitForURL(/\/people\/[0-9a-f-]{36}$/);
 			const bytes = await pdf(`Signed card ${RUN}`);
 			await button(s.main(), "Record commitment").click();
-			const form = s.page.getByRole("dialog", { name: "Record Mia's commitment" });
+			const form = s.page.getByRole("dialog", { name: `Record ${person.first_name}'s commitment` });
 			const [chooser] = await Promise.all([
 				s.page.waitForEvent("filechooser"),
 				form.getByRole("button", { name: "Choose a file for the signed card" }).click(),
@@ -896,13 +914,384 @@ const CORRECTION_ROWS = [
 	),
 ];
 
+const MADE_UP = ["00000000-0000-4000-8000-00000000abcd", "00000000-0000-4000-8000-00000000abce"];
+const madeUp = (path) => {
+	let n = 0;
+	return path.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, () => MADE_UP[n++ % 2]);
+};
+const anonymized = (body, path) =>
+	(path.match(/[0-9a-f-]{36}/g) ?? []).reduce((text, id) => text.replaceAll(id, "<id>"), body.toString("latin1"));
+
+export async function refusedLikeMissing(s, path, fileBytes, label) {
+	const settled = await fetchAs(s, madeUp(path));
+	assert.ok(settled.status >= 300, `${label}: a made-up id answered ${settled.status}`);
+	const seen = await fetchAs(s, path);
+	const none = await fetchAs(s, madeUp(path));
+	const result = { status: seen.status, length: seen.body.length };
+	const where = (r, p) => anonymized(Buffer.from(r.headers.location ?? ""), p);
+	assert.ok(seen.status >= 300, `${label}: ${path} answered ${seen.status}`);
+	assert.equal(seen.status, none.status, `${label}: ${path} answers ${seen.status}, a made-up id ${none.status}`);
+	assert.equal(
+		anonymized(seen.body, path),
+		anonymized(none.body, madeUp(path)),
+		`${label}: the body differs from a made-up id`,
+	);
+	assert.equal(where(seen, path), where(none, madeUp(path)), `${label}: the redirect differs from a made-up id`);
+	const storage = /X-Amz-|amazonaws|127\.0\.0\.1:\d+\/app-/;
+	assert.equal(storage.test(seen.headers.location ?? ""), false, `${label}: a storage link was issued`);
+	assert.equal(storage.test(seen.body.toString("latin1")), false, `${label}: a storage link is in the body`);
+	holdsNoSlice(seen.body, fileBytes, label);
+	return result;
+}
+
+export async function opensFile(s, path, fileBytes, label) {
+	const seen = await fetchAs(s, path);
+	const bytes = seen.status === 303 ? (await fetchPlain(seen.headers.location)).body : seen.body;
+	assert.ok(seen.status === 200 || seen.status === 303, `${label}: ${path} answered ${seen.status}`);
+	if (fileBytes) assert.equal(sha256(bytes), sha256(fileBytes), `${label}: other bytes than the file`);
+	else assert.ok(bytes.length > 0);
+	return { status: seen.status, length: bytes.length, bytes };
+}
+
+const AVATAR_ROWS = [
+	act(
+		"owner",
+		"Account photo",
+		"add an account photo in Settings",
+		"the avatar route returns the photo the settings screen shows",
+		async ({ as, state }) => {
+			const s = await (await as("owner")).go("/settings/account");
+			const pane = s.page.getByRole("dialog");
+			const shown = s.page.waitForResponse(
+				(r) =>
+					/\/api\/accounts\/[0-9a-f-]{36}\/avatar\/[0-9a-f-]{36}$/.test(new URL(r.url()).pathname) &&
+					r.status() === 200,
+				{ timeout: 30_000 },
+			);
+			const [chooser] = await Promise.all([
+				s.page.waitForEvent("filechooser"),
+				pane.getByRole("button", { name: /^(Add|Change) photo$/ }).click(),
+			]);
+			await chooser.setFiles({
+				name: "me.png",
+				mimeType: "image/png",
+				buffer: png(96, 96, [200, 90, (parseInt(RUN, 36) % 200) + 20]),
+			});
+			const response = await shown;
+			const path = new URL(response.url()).pathname;
+			const fetched = await fetchAs(s, path);
+			assert.equal(fetched.status, 200);
+			assert.equal(sha256(fetched.body), sha256(await response.body()));
+			state.avatar = { path, bytes: fetched.body };
+		},
+	),
+];
+
+const OUTSIDERS = {
+	riverside: "another church's planter",
+	discovery: "a Discovery planter",
+	resident: "a resident",
+	graceDirector: "a director outside the sharing",
+	sending: "a sending-church director",
+};
+
+const ROUTES = [
+	{ key: "savedFile", route: "/documents/files/[id]", readers: ["owner", "member"], outsiders: Object.keys(OUTSIDERS) },
+	{
+		key: "churchFormat",
+		route: "/documents/church/[id]/file",
+		readers: ["owner", "member"],
+		outsiders: Object.keys(OUTSIDERS),
+	},
+	{
+		key: "savedExport",
+		route: "/documents/church/[id]/exports/[id]",
+		readers: ["owner", "member"],
+		outsiders: Object.keys(OUTSIDERS),
+	},
+	{ key: "photo", route: "/people/[id]/photo/[id]", readers: ["owner", "member"], outsiders: Object.keys(OUTSIDERS) },
+	{
+		key: "commitment",
+		route: "/people/[id]/commitments/[id]/document",
+		readers: ["owner", "admin"],
+		outsiders: ["member", ...Object.keys(OUTSIDERS)],
+	},
+	{
+		key: "avatar",
+		route: "/api/accounts/[id]/avatar/[id]",
+		readers: ["owner", "admin", "sending", "network", "graceDirector"],
+		outsiders: ["riverside", "discovery", "resident", "hopeOversight"],
+	},
+];
+
+export function fileTarget(state, key) {
+	switch (key) {
+		case "savedFile":
+			return state.savedFile && { path: state.savedFile.path, bytes: state.savedFile.bytes };
+		case "churchFormat":
+			return state.churchFormat && { path: state.churchFormat.path, bytes: state.churchFormat.bytes };
+		case "savedExport":
+			return state.savedExport;
+		case "photo":
+			return state.photo;
+		case "commitment":
+			return state.commitment && { path: state.commitment.path, bytes: state.commitment.bytes };
+		case "avatar":
+			return state.avatar;
+	}
+}
+
+const REFUSAL_ROWS = ROUTES.flatMap(({ key, route, readers, outsiders }) => [
+	act(
+		readers[0],
+		route,
+		`open the file as ${readers.join(", ")}`,
+		"each reader gets the file's bytes",
+		async ({ as, state }) => {
+			const target = fileTarget(state, key);
+			assert.ok(target, `run the row that makes the ${key} first`);
+			for (const role of readers) await opensFile(await (await as(role)).go("/"), target.path, target.bytes, role);
+		},
+	),
+	...outsiders.map((role) =>
+		act(
+			role,
+			route,
+			`paste the ${key} link`,
+			"refused the same as a made-up id, no byte of the file and no storage link",
+			async ({ as, state }) => {
+				const target = fileTarget(state, key);
+				assert.ok(target, `run the row that makes the ${key} first`);
+				const seen = await refusedLikeMissing(await (await as(role)).go("/"), target.path, target.bytes, role);
+				console.log(`     ${role} ${route}: ${seen.status}, ${seen.length} bytes`);
+			},
+		),
+	),
+]);
+
+const rowsOf = (app, table, where) =>
+	sql(app, `SELECT to_jsonb(t)::text FROM ${table} t WHERE ${where}`).map((r) => r[0]);
+
+function putBack(app, table, rows) {
+	for (const json of rows) {
+		const columns = Object.keys(JSON.parse(json)).filter((c) => c !== "id");
+		sql(
+			app,
+			`UPDATE ${table} t SET (${columns.join(",")}) = (SELECT ${columns.join(",")} FROM jsonb_populate_record(NULL::${table}, ${quoted(json)}::jsonb)) WHERE t.id = (${quoted(json)}::jsonb->>'id')::uuid`,
+		);
+	}
+}
+
+async function confirmIn(s, opener, confirm) {
+	await opener.click();
+	const go = s.page.getByRole("button", { name: confirm, exact: true }).filter({ visible: true }).last();
+	await go.click();
+	await go.waitFor({ state: "hidden", timeout: 15_000 });
+}
+
+async function signInAgain(as, app, persona) {
+	const cookie = cookieFor(app.repo, persona, true);
+	const s = await as(persona);
+	await s.page.context().addCookies([{ name: cookie.name, value: cookie.value, url: app.base, httpOnly: true }]);
+}
+
+async function beforeAndAfter(as, role, keys, state, end) {
+	const targets = keys.map((key) => [key, fileTarget(state, key)]);
+	for (const [key, target] of targets) assert.ok(target, `run the row that makes the ${key} first`);
+	const s = await (await as(role)).go("/");
+	const before = [];
+	for (const [key, target] of targets)
+		before.push(`${key} ${(await opensFile(s, target.path, target.bytes, `${role} before`)).status}`);
+	await end();
+	const after = [];
+	for (const [key, target] of targets) {
+		const seen = await refusedLikeMissing(await s.go("/"), target.path, target.bytes, `${role} after`);
+		after.push(`${key} ${seen.status}/${seen.length} B`);
+	}
+	console.log(`     ${role} before: ${before.join(", ")}; after: ${after.join(", ")}`);
+}
+
+const ENDED_ROWS = [
+	act(
+		"member2",
+		"Saved links",
+		"open a saved file, a generated format and a person photo, then lose the seat",
+		"each link opened before; after the Owner removes the seat each is refused like a made-up id",
+		async ({ as, state, app }) => {
+			const account = `(SELECT a.id FROM account a JOIN auth_user u ON u.id = a.auth_user_id WHERE lower(u.email) = lower(${quoted(QA_LOGINS.member2)}))`;
+			const seats = rowsOf(app, "seat", `t.account_id = ${account}`);
+			await signInAgain(as, app, "member2");
+			try {
+				await beforeAndAfter(as, "member2", ["savedFile", "churchFormat", "photo"], state, async () => {
+					const owner = await (await as("owner")).go("/settings/seats");
+					await confirmIn(owner, owner.main().getByRole("button", { name: "Remove Owen Price's seat" }), "Remove seat");
+				});
+			} finally {
+				putBack(app, "seat", seats);
+				await signInAgain(as, app, "member2");
+			}
+		},
+	),
+	act(
+		"graceDirector",
+		"Saved links",
+		"open the Harvest Point Owner's photo, then Harvest Point leaves Grace Austin",
+		"the photo opened before; after the connection ends it is refused like a made-up id",
+		async ({ as, state, app }) => {
+			const links = rowsOf(app, "affiliation", "t.ended_at IS NULL");
+			try {
+				await beforeAndAfter(as, "graceDirector", ["avatar"], state, async () => {
+					const owner = await (await as("owner")).go("/settings/sharing");
+					await confirmIn(owner, owner.main().getByRole("button", { name: "Leave Grace Austin (QA)" }), "Leave");
+				});
+			} finally {
+				putBack(app, "affiliation", links);
+			}
+		},
+	),
+	act(
+		"resident",
+		"Saved links",
+		"try every file link, leave the residency, try them again",
+		"a residency opens none of these files: each is refused like a made-up id before and after",
+		async ({ as, state, app }) => {
+			const keys = ["savedFile", "churchFormat", "savedExport", "photo", "commitment", "avatar"];
+			const links = rowsOf(
+				app,
+				"residency_link",
+				`t.ended_at IS NULL AND t.account_id = (SELECT a.id FROM account a JOIN auth_user u ON u.id = a.auth_user_id WHERE lower(u.email) = lower(${quoted(QA_LOGINS.resident)}))`,
+			);
+			assert.equal(links.length, 1, "the resident has no live residency to leave");
+			const s = await (await as("resident")).go("/");
+			const before = [];
+			for (const key of keys) {
+				const target = fileTarget(state, key);
+				assert.ok(target, `run the row that makes the ${key} first`);
+				before.push(`${key} ${(await refusedLikeMissing(s, target.path, target.bytes, "resident before")).status}`);
+			}
+			try {
+				const me = await s.go("/settings/sharing");
+				await confirmIn(me, me.main().getByRole("button", { name: "Leave residency" }), "Leave residency");
+				const after = [];
+				for (const key of keys) {
+					const target = fileTarget(state, key);
+					after.push(
+						`${key} ${(await refusedLikeMissing(await s.go("/"), target.path, target.bytes, "resident after")).status}`,
+					);
+				}
+				console.log(`     resident before: ${before.join(", ")}; after: ${after.join(", ")}`);
+			} finally {
+				putBack(app, "residency_link", links);
+			}
+		},
+	),
+];
+
+const STORAGE_ROWS = ["savedFile", "commitment"].map((key) =>
+	act(
+		"owner",
+		"Storage link",
+		`open the ${key} storage link fresh, past its 300 s expiry and tampered`,
+		"the fresh link gives the file; the expired and the tampered links give 403 and none of its bytes",
+		async ({ as, state, app }) => {
+			const target = fileTarget(state, key);
+			assert.ok(target, `run the row that makes the ${key} first`);
+			const s = await (await as("owner")).go("/");
+			const issued = await fetchAs(s, target.path);
+			assert.equal(issued.status, 303);
+			const link = issued.headers.location;
+			const fresh = await fetchPlain(link);
+			assert.equal(fresh.status, 200);
+			assert.equal(sha256(fresh.body), sha256(target.bytes), "the fresh link gives other bytes");
+			const url = new URL(link);
+			const signature = url.searchParams.get("X-Amz-Signature");
+			const tampered = new URL(link);
+			tampered.searchParams.set(
+				"X-Amz-Signature",
+				signature.replace(/.$/, (c) => (c === "0" ? "1" : "0")),
+			);
+			const longer = new URL(link);
+			longer.searchParams.set("X-Amz-Expires", "604800");
+			const results = [];
+			for (const [label, href] of [
+				["expired", expiredLink(app.repo, link, new Date(Date.now() - 301_000))],
+				["tampered signature", tampered.href],
+				["longer expiry", longer.href],
+			]) {
+				const seen = await fetchPlain(href);
+				assert.equal(seen.status, 403, `${label}: ${seen.status}`);
+				holdsNoSlice(seen.body, target.bytes, label);
+				results.push(`${label} ${seen.status}/${seen.body.length} B`);
+			}
+			const nearly = await fetchPlain(expiredLink(app.repo, link, new Date(Date.now() - 290_000)));
+			assert.equal(nearly.status, 200, "a link inside its 300 s is refused");
+			console.log(`     ${key}: fresh 200/${fresh.body.length} B, ${results.join(", ")}, at 290 s 200`);
+		},
+	),
+);
+
+export function postRefused(role, path, screen, body) {
+	return act(
+		role,
+		screen,
+		`send ${path}`,
+		"refused: no upload link, preview row or saved person comes back",
+		async ({ as, app }) => {
+			const s = await (await as(role)).go("/");
+			const seen = await fetchAs(s, path, {
+				method: "POST",
+				headers: { origin: app.base, ...(typeof body === "string" ? { "content-type": "application/json" } : {}) },
+				...(typeof body === "string" ? { data: body } : { multipart: body }),
+			});
+			const text = seen.body.toString();
+			assert.ok(
+				seen.status === 403 || /"status":"refused"/.test(text),
+				`${role}: ${path} answered ${seen.status} ${text}`,
+			);
+			assert.equal(
+				/X-Amz-|"url"|"rows"|"added"|Pipeline\d|Parity/.test(text),
+				false,
+				`${role}: ${path} returned ${text}`,
+			);
+			console.log(`     ${role} ${path}: ${seen.status} ${text}`);
+		},
+	);
+}
+
+const csvUpload = () => ({
+	request: JSON.stringify({ columns: null }),
+	file: {
+		name: "pipeline.csv",
+		mimeType: "text/csv",
+		buffer: Buffer.from(`Name,Email\r\nPipeline${RUN} Outsider,out.${RUN}@example.test\r\n`),
+	},
+});
+
+const IMPORT_REFUSAL_ROWS = [
+	...["discovery", "resident", "sending", "graceDirector"].map((role) =>
+		exportRefused(role, "/api/people/import/template", "People import"),
+	),
+	...["member", "discovery", "resident", "graceOwner"].map((role) =>
+		postRefused(role, "/api/people/import/upload", "People import", JSON.stringify({ byteLength: 120 })),
+	),
+	...["graceDirector", "graceMember", "owner", "resident"].flatMap((role) => [
+		postRefused(role, "/organization/pipeline/import/preview", "Pipeline import", csvUpload()),
+		postRefused(role, "/organization/pipeline/import/save", "Pipeline import", csvUpload()),
+	]),
+];
+
 export const FILE_ROWS = [
 	...IMPORT_ROWS,
 	...["owner", "admin", "member"].map(peopleExportMatches),
 	...PIPELINE_ROWS,
+	...IMPORT_REFUSAL_ROWS,
 	...CHURCH_DOC_ROWS,
 	...SAVED_FILE_ROWS,
 	...UPLOAD_ROWS,
+	...AVATAR_ROWS,
+	...REFUSAL_ROWS,
+	...STORAGE_ROWS,
 	...CORRECTION_ROWS,
+	...ENDED_ROWS,
 	...["discovery", "resident", "sending", "graceOwner"].map((role) => exportRefused(role, "/api/people/export")),
 ];

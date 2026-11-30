@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { chromium, webkit } from "../../../apps/web/node_modules/playwright/index.mjs";
 import { localApp, sessions } from "./app.mjs";
-import { ROWS } from "./rows.mjs";
+import { FILE_ROWS, ROWS } from "./rows.mjs";
 
 const { values } = parseArgs({
 	options: {
@@ -9,12 +9,13 @@ const { values } = parseArgs({
 		shots: { type: "string" },
 		engine: { type: "string", default: "chromium" },
 		list: { type: "boolean", default: false },
+		files: { type: "boolean", default: false },
 	},
 });
 
 const label = (row) => `${row.role} · ${row.screen} · ${row.action}`;
 const only = values.only ? new RegExp(values.only, "i") : null;
-const rows = ROWS.filter((row) => !only || only.test(label(row)));
+const rows = (values.files ? FILE_ROWS : ROWS).filter((row) => !only || only.test(label(row)));
 
 if (values.list) {
 	for (const row of rows) console.log(`${label(row)} → ${row.expect}`);
