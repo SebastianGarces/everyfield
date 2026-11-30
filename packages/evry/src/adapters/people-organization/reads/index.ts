@@ -150,7 +150,7 @@ function pipelineRows(actor: EvryActor, value: z.infer<typeof pipelineResult>): 
 				stage: card.person.stage,
 				column: group.column,
 				inactivity: card.inactivity.level,
-				coverage: card.coverage,
+				coverage: card.coverage === "covered" ? "open follow-up" : "no open follow-up",
 			}),
 		),
 	);

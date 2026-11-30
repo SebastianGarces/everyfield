@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import { renderMarkdown } from "../../../apps/web/src/features/evry/conversation/view.ts";
-import { safeHref } from "../../../apps/web/src/components/markdown.ts";
+import { plainText, safeHref } from "../../../apps/web/src/components/markdown.ts";
 import { EMPTY, merge, mergeLive, turnsOf } from "../../../apps/web/src/features/evry/conversation/model.ts";
+import { CSV_HEADER, DOC_04, PIP_01 } from "./answers-fixture.mjs";
 
 const web = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
 const { renderToStaticMarkup } = web("react-dom/server");
@@ -88,6 +89,129 @@ test("INV-partial: a finished answer shows an unmatched marker as text", () => {
 	assert.equal(html("a `b").replace(/<[^>]+>/g, ""), "a `b");
 	assert.equal(html("a [b](c").replace(/<[^>]+>/g, ""), "a [b](c");
 	assert.equal(html("a \\*b\\*").replace(/<[^>]+>/g, ""), "a *b*");
+});
+
+const visible = (markup) => markup.replace(/<[^>]+>/g, "");
+
+test("INV-markdown: a heading, a table and a fenced block render as elements", () => {
+	const pip = html(PIP_01);
+	assert.match(pip, /^<h3 class="[^"]*">Pipeline — 14 people total<\/h3>/);
+	assert.doesNotMatch(visible(pip), /##|\||---/);
+	const rows = [...pip.matchAll(/<tr>(.*?)<\/tr>/g)].map(([, row]) =>
+		[...row.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g)].map(([, cell]) => visible(cell)),
+	);
+	assert.deepEqual(
+		rows.map((row) => row.slice(0, 2)),
+		[
+			["Column", "Count"],
+			["Prospect", "2"],
+			["Attendee", "2"],
+			["Following up", "1"],
+			["Interviewed", "1"],
+			["Core group*", "8"],
+		],
+	);
+	assert.equal(
+		rows[5][2],
+		"Core group (3): Lena Park, Maria Santos (Austin), Joao Santos (Austin). Launch team (1): Ana Lee. Leader (4): you, Ruth Allen, Owen Price, Tom Baker. All eight are marked uncovered.",
+	);
+	assert.match(pip, /<td class="[^"]*text-right[^"]*">2<\/td>/);
+	assert.match(pip, /<strong[^>]*>Core group \(3\):<\/strong>/);
+	assert.match(pip, /<\/table><\/div><p><span>Everyone listed/);
+	const doc = html(DOC_04);
+	assert.equal(
+		doc.replace(/ class="[^"]*"/g, ""),
+		`<p><span>Copy this as the first row of your spreadsheet:</span></p><pre data-code-block=""><code>${CSV_HEADER}</code></pre>`,
+	);
+	assert.equal(html("### Next steps"), html("#### Next steps").replace(/h4/g, "h4"));
+	assert.match(html("### Next steps"), /^<h4[^>]*>Next steps<\/h4>$/);
+	assert.match(html("# Title #"), /^<h3[^>]*>Title<\/h3>$/);
+	assert.equal(visible(html("#1 is up\n#hashtag")), "#1 is up#hashtag");
+	assert.equal(
+		visible(html("```\n  keep  indent\n\n**not bold**\n```")),
+		"  keep  indent\n\n**not bold**",
+	);
+	assert.equal(visible(html("~~~\na\n```\nb\n~~~\nafter")), "a\n```\nbafter");
+	assert.match(html("| a | b |\n|:-:|:--|\n| x \\| y | z |"), /<td class="[^"]*text-center[^"]*">x \| y<\/td><td class="[^"]*text-left/);
+	assert.equal(visible(html("| a | b |\n|---|---|---|")), "| a | b ||---|---|---|", "a delimiter that does not match is text");
+	assert.equal(visible(html("a | b\nmore text")), "a | bmore text");
+});
+
+test("INV-markdown: a table row with fewer or more cells keeps the header's columns", () => {
+	const out = html("| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 3 |");
+	assert.deepEqual(
+		[...out.matchAll(/<tr>(.*?)<\/tr>/g)].map(([, row]) => (row.match(/<t[hd]/g) ?? []).length),
+		[2, 2, 2],
+	);
+	assert.ok(!visible(out).includes("3"));
+});
+
+test("INV-markdown: HTML and unsafe links in a heading, table cell or code block stay visible text", () => {
+	const hostile = [
+		"## <img src=x onerror=alert(1)> [x](javascript:alert(1))",
+		"",
+		"| <script>alert(1)</script> | b |",
+		"|---|---|",
+		"| <iframe src=x></iframe> | [c](data:text/html,x) |",
+		"",
+		"```html",
+		"<script>alert(2)</script> [d](javascript:alert(3))",
+		"```",
+	].join("\n");
+	for (const open of [false, true]) {
+		const out = html(hostile, open);
+		for (const tag of out.match(/<[^>]*>/g) ?? []) {
+			assert.doesNotMatch(tag, /^<\/?(script|img|iframe|style|object|embed)\b/i, tag);
+			assert.doesNotMatch(tag, /\son[a-z]+\s*=/i, tag);
+		}
+		assert.ok(!out.includes("<a "), out);
+		assert.doesNotMatch(out, /href=/);
+		assert.ok(out.includes("&lt;img src=x onerror=alert(1)&gt;"));
+		assert.ok(out.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+		assert.ok(out.includes("&lt;iframe src=x&gt;&lt;/iframe&gt;"));
+		assert.ok(out.includes("[c](data:text/html,x)"));
+		assert.ok(out.includes("&lt;script&gt;alert(2)&lt;/script&gt; [d](javascript:alert(3))"));
+	}
+});
+
+test("INV-partial: a half-written heading, table or fence never shows its markup while streaming", () => {
+	for (const answer of [PIP_01, DOC_04]) {
+		for (let n = 1; n <= answer.length; n++) {
+			const partial = answer.slice(0, n);
+			const shown = visible(html(partial, true));
+			assert.doesNotMatch(shown, /#|`|\||---|\*\*/, JSON.stringify(partial));
+			if (answer === DOC_04) assert.doesNotMatch(shown, /csv(?!.)/, JSON.stringify(partial));
+		}
+	}
+	assert.equal(visible(html("## Pipel", true)), "Pipel");
+	assert.equal(visible(html("##", true)), "");
+	assert.equal(visible(html("Intro\n| Column | Co", true)), "Intro");
+	assert.equal(visible(html("a | b\n", true)), "a | b");
+	assert.match(html("| Column | Count |\n|--", true), /<th[^>]*>Column<\/th><th[^>]*>Count<\/th>/);
+	assert.match(html("| a | b |\n|---|---|\n| 1 | **tw", true), /<td[^>]*><strong[^>]*>tw<\/strong><\/td>/);
+	assert.equal(visible(html("```csv\nfirst_name,la", true)), "first_name,la");
+	assert.equal(visible(html("```csv\nfirst_name\n``", true)), "first_name");
+	assert.equal(visible(html("Copy this:\n``", true)), "Copy this:");
+});
+
+test("INV-partial: the finished answer settles into its final rendering", () => {
+	const table = PIP_01.split("\n\nEveryone")[0];
+	assert.equal(html(table, true), html(table));
+	assert.equal(html(`${table}\n`, true), html(table));
+	assert.equal(html(DOC_04, true), html(DOC_04));
+	assert.equal(visible(html("| only a pipe line")), "| only a pipe line");
+	assert.equal(visible(html("```csv\nunclosed")), "unclosed");
+});
+
+test("INV-markdown: the announced answer reads a heading, table and code block as plain text", () => {
+	assert.equal(
+		plainText(DOC_04),
+		`Copy this as the first row of your spreadsheet:\n\n${CSV_HEADER}`,
+	);
+	assert.equal(
+		plainText("## Board\n\n| Column | Count |\n|---|---:|\n| Prospect | 2 |"),
+		"Board\n\nColumn, Count\nProspect, 2",
+	);
 });
 
 const T = "11111111-1111-4111-8111-111111111111";

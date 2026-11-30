@@ -132,3 +132,15 @@ test("AC:TARGET-TSK-016 the normalizer keeps HTML and text shaped like tags exac
 		"Hello\n<b>x</b>\n\nclick [ok](https://a.org)",
 	);
 });
+
+test("INV-same-text: a heading, table and code block read the same in the panel and the list preview", () => {
+	const value = ["## Bring", "", "| Item | Who |", "|---|---|", "| Keys | Ana |", "", "```", "door code 1234", "```"].join(
+		"\n",
+	);
+	const full = html(DescriptionView, value);
+	assert.match(full, /<h3[^>]*>Bring<\/h3>/);
+	assert.match(full, /<td[^>]*>Keys<\/td><td[^>]*>Ana<\/td>/);
+	assert.match(full, /<pre[^>]*><code>door code 1234<\/code><\/pre>/);
+	assert.doesNotMatch(readable(full), /#|\||```/);
+	assert.equal(readable(html(DescriptionPreview, value)), "Bring\nItem, Who\nKeys, Ana\ndoor code 1234");
+});

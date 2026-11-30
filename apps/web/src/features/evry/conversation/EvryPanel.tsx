@@ -66,6 +66,7 @@ import {
 import { ReviewCard } from "../review/ReviewCard.tsx";
 import { ChurchChanged } from "./ChurchChanged.tsx";
 import { renderMarkdown } from "./view.ts";
+import { CodeBlock } from "./CodeBlock.tsx";
 import { ResultCard } from "./ResultCard.tsx";
 import { useRowPhotos } from "./useRowPhotos.ts";
 import { AttachButton, PhotoChip } from "./PhotoAttach.tsx";
@@ -512,7 +513,11 @@ function TurnView({
 									</p>
 								) : (
 									<div key={block.sequence} className="flex flex-col gap-3">
-										{renderMarkdown(block.text, active && !turn.end && index === turn.blocks.length - 1)}
+										{renderMarkdown(
+											block.text,
+											active && !turn.end && index === turn.blocks.length - 1,
+											CodeBlock,
+										)}
 									</div>
 								)
 							) : block.kind === "result" ? (

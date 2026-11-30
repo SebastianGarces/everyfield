@@ -7,7 +7,14 @@ export type Inline =
 	| { kind: "code"; text: string }
 	| { kind: "link"; href: string; external: boolean; children: Inline[] };
 
-export type Block = { kind: "paragraph"; lines: Inline[][] } | { kind: "list"; ordered: boolean; items: Inline[][] };
+export type Align = "left" | "center" | "right" | null;
+
+export type Block =
+	| { kind: "paragraph"; lines: Inline[][] }
+	| { kind: "list"; ordered: boolean; items: Inline[][] }
+	| { kind: "heading"; level: number; children: Inline[] }
+	| { kind: "table"; align: Align[]; head: Inline[][]; rows: Inline[][][] }
+	| { kind: "code"; text: string };
 
 export function safeHref(raw: string): { href: string; external: boolean } | null {
 	const external = safeLinkAddress(raw);
@@ -119,6 +126,33 @@ function parseInline(text: string, open = false): Inline[] {
 
 const BULLET = /^\s{0,3}[-*•]\s+(.*)$/;
 const NUMBER = /^\s{0,3}\d{1,3}[.)]\s+(.*)$/;
+const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+const FENCE = /^( {0,3})(`{3,}|~{3,})[^`]*$/;
+const DELIMITER = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const PARTIAL_DELIMITER = /^ {0,3}(?:\|[ \t:|-]*)?$/;
+
+function cells(line: string): string[] {
+	const parts: string[] = [];
+	let cell = "";
+	const row = line.trim().replace(/^\|/, "");
+	for (let i = 0; i < row.length; i++) {
+		const c = row.charAt(i);
+		if (c === "\\" && row[i + 1] === "|") {
+			cell += "|";
+			i++;
+		} else if (c === "|") {
+			parts.push(cell.trim());
+			cell = "";
+		} else cell += c;
+	}
+	if (cell.trim() || !row.endsWith("|")) parts.push(cell.trim());
+	return parts;
+}
+
+const alignOf = (cell: string): Align =>
+	cell.startsWith(":") ? (cell.endsWith(":") ? "center" : "left") : cell.endsWith(":") ? "right" : null;
+
+const startsBlock = (line: string) => HEADING.test(line) || FENCE.test(line);
 
 export function parseMarkdown(text: string, open = false): Block[] {
 	const blocks: Block[] = [];
@@ -144,7 +178,71 @@ export function parseMarkdown(text: string, open = false): Block[] {
 			});
 		list = null;
 	};
-	lines.forEach((line, index) => {
+	const endBlocks = (finalIndex: number) => {
+		endParagraph(finalIndex);
+		endList(finalIndex);
+	};
+	let index = 0;
+	while (index < lines.length) {
+		const line = lines[index] ?? "";
+		const fence = FENCE.exec(line);
+		if (fence) {
+			const [, indent = "", marker = ""] = fence;
+			endBlocks(index - 1);
+			const body: string[] = [];
+			let end = index + 1;
+			const closing = new RegExp(`^ {0,3}${marker.charAt(0)}{${marker.length},}[ \\t]*$`);
+			while (end < lines.length && !closing.test(lines[end] ?? "")) {
+				const content = lines[end] ?? "";
+				body.push(content.slice(Math.min(indent.length, content.length - content.trimStart().length)));
+				end++;
+			}
+			if (open && end >= lines.length && /^ {0,3}(`{1,2}|~{1,2})$/.test(body.at(-1) ?? "")) body.pop();
+			blocks.push({ kind: "code", text: body.join("\n") });
+			index = end + 1;
+			continue;
+		}
+		const heading = HEADING.exec(line);
+		if (heading) {
+			endBlocks(index - 1);
+			const [, marks = "", title = ""] = heading;
+			if (title.trim())
+				blocks.push({ kind: "heading", level: marks.length, children: parseInline(title.trim(), last(index)) });
+			index++;
+			continue;
+		}
+		const next = lines[index + 1];
+		const partialHead =
+			next !== undefined && last(index + 1) && line.trimStart().startsWith("|") && PARTIAL_DELIMITER.test(next);
+		if (line.includes("|") && next !== undefined && (DELIMITER.test(next) || partialHead)) {
+			const head = cells(line);
+			const align = cells(next).map(alignOf);
+			if (partialHead || align.length === head.length) {
+				endBlocks(index - 1);
+				const rows: Inline[][][] = [];
+				let end = index + 2;
+				while (end < lines.length && (lines[end] ?? "").includes("|") && !startsBlock(lines[end] ?? "")) {
+					const row = lines[end] ?? "";
+					const parts = cells(row);
+					const writing = last(end) && !row.trimEnd().endsWith("|") ? parts.length - 1 : -1;
+					if (!(last(end) && row.trim() === "|"))
+						rows.push(head.map((_, n) => parseInline(parts[n] ?? "", n === writing)));
+					end++;
+				}
+				blocks.push({
+					kind: "table",
+					align: head.map((_, n) => align[n] ?? null),
+					head: head.map((cell) => parseInline(cell, false)),
+					rows,
+				});
+				index = end;
+				continue;
+			}
+		}
+		if (last(index) && (/^ {0,3}(`{2}|~{2})$/.test(line) || line.trimStart().startsWith("|"))) {
+			index++;
+			continue;
+		}
 		const bullet = BULLET.exec(line);
 		const number = bullet ? null : NUMBER.exec(line);
 		const item = bullet ?? number;
@@ -156,24 +254,38 @@ export function parseMarkdown(text: string, open = false): Block[] {
 			if (body === undefined) throw new Error("A list item matched without its text");
 			(list ??= { ordered, items: [] }).items.push(body);
 		} else if (!line.trim()) {
-			endParagraph(index - 1);
-			endList(index - 1);
+			endBlocks(index - 1);
 		} else if (list && /^\s{2,}\S/.test(line)) {
 			list.items[list.items.length - 1] += " " + line.trim();
 		} else {
 			endList(index - 1);
 			paragraph.push(line);
 		}
-	});
-	endParagraph(lines.length - 1);
-	endList(lines.length - 1);
+		index++;
+	}
+	endBlocks(lines.length - 1);
 	return blocks;
 }
 
-const inlineText = (parts: Inline[]): string =>
+export const inlineText = (parts: Inline[]): string =>
 	parts.map((part) => (part.kind === "text" || part.kind === "code" ? part.text : inlineText(part.children))).join("");
+
+export function blockLines(block: Block): string[] {
+	switch (block.kind) {
+		case "paragraph":
+			return block.lines.map(inlineText);
+		case "list":
+			return block.items.map(inlineText);
+		case "heading":
+			return [inlineText(block.children)];
+		case "table":
+			return [block.head, ...block.rows].map((row) => row.map(inlineText).join(", "));
+		case "code":
+			return block.text.split("\n");
+	}
+}
 
 export const plainText = (text: string): string =>
 	parseMarkdown(text)
-		.map((block) => (block.kind === "paragraph" ? block.lines : block.items).map(inlineText).join("\n"))
+		.map((block) => blockLines(block).join("\n"))
 		.join("\n\n");
