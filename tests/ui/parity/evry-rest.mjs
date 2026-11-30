@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { ask, closeEvry, quoted, reopen, sql } from "./evry.mjs";
-import { asksAndApproves, sameSaved } from "./evry-core.mjs";
+import { asksAndApproves, recordFourCs, sameSaved } from "./evry-core.mjs";
 import { cronTick } from "../../../tools/app/local.ts";
 import { button, RUN } from "./owner.mjs";
 import { wikiSearch } from "./privacy.mjs";
@@ -25,7 +25,10 @@ const NAMES = {
 	network: "Marcus Bell",
 };
 const accountOf = (app, role) =>
-	one(app, `SELECT a.id FROM account a CROSS JOIN LATERAL seat_identity(a.id) n WHERE n.display_name=${quoted(NAMES[role])}`);
+	one(
+		app,
+		`SELECT a.id FROM account a CROSS JOIN LATERAL seat_identity(a.id) n WHERE n.display_name=${quoted(NAMES[role])}`,
+	);
 
 const TEMPLATE = "Conflict of Interest Policy";
 const WORDS = ["free of private gain", "free of private gain and favor"];
@@ -170,7 +173,11 @@ const wikiAsk = (role, topic) =>
 			assert.equal(cards, 0, "a Wiki question prepared a review");
 			const cited = titlesIn(answer, titles);
 			assert.ok(shown.length, `the Wiki search for "${topic}" lists nothing`);
-			assert.deepEqual(cited, shown, `Evry cited ${JSON.stringify(cited)}, the Wiki search lists ${JSON.stringify(shown)}`);
+			assert.deepEqual(
+				cited,
+				shown,
+				`Evry cited ${JSON.stringify(cited)}, the Wiki search lists ${JSON.stringify(shown)}`,
+			);
 			console.log(`     cited = searched: ${JSON.stringify(cited)}`);
 		},
 	);
@@ -255,7 +262,8 @@ const milestoneSaved = (app, title) => {
 	];
 };
 
-const milestone = (s, title) => s.main().getByRole("button", { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
+const milestone = (s, title) =>
+	s.main().getByRole("button", { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
 
 async function milestoneDone(s, title) {
 	await s.go("/launch");
@@ -332,12 +340,23 @@ const LAUNCH_ROWS = [
 		async ({ as, app }) => {
 			const s = await as("riverside");
 			await recordLaunch(s, app);
-			const [first, screen, evry] = [`Parity went well ${RUN}`, `Parity screen to change ${RUN}`, `Parity Evry went well ${RUN}`];
+			const [first, screen, evry] = [
+				`Parity went well ${RUN}`,
+				`Parity screen to change ${RUN}`,
+				`Parity Evry went well ${RUN}`,
+			];
 			const saveDraft = async (label, text) => {
 				await s.go("/launch");
-				await s.main().getByRole("textbox", { name: new RegExp(`^${label}`) }).fill(text);
+				await s
+					.main()
+					.getByRole("textbox", { name: new RegExp(`^${label}`) })
+					.fill(text);
 				await button(s.main(), "Save draft").click();
-				await s.main().getByText(/^Draft saved /).first().waitFor({ timeout: 30_000 });
+				await s
+					.main()
+					.getByText(/^Draft saved /)
+					.first()
+					.waitFor({ timeout: 30_000 });
 				await debriefShows(s, label, text);
 			};
 			await saveDraft("What went well", first);
@@ -368,10 +387,16 @@ async function assessmentScreen(s) {
 	await s.go("/intelligence");
 	const text = (name) => s.main().getByRole("region", { name, exact: true }).innerText();
 	const findings = [
-		await s.main().getByRole("region", { name: /^About this assessment/ }).count(),
+		await s
+			.main()
+			.getByRole("region", { name: /^About this assessment/ })
+			.count(),
 		...(await s.main().locator("h2, h3").allInnerTexts()),
 	];
-	const factors = (await text("Eight critical success factors")).split("\n").map((l) => l.trim()).filter(Boolean);
+	const factors = (await text("Eight critical success factors"))
+		.split("\n")
+		.map((l) => l.trim())
+		.filter(Boolean);
 	return { body: await s.text(), findings, factors };
 }
 
@@ -410,7 +435,10 @@ const INTELLIGENCE_ROWS = [
 			const [, measured] = /assessment, measured ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(screen.body) ?? [];
 			assert.ok(measured, "Plant Intelligence shows no measured date");
 			const explained = await ask(s, "Explain the assessment", { path: "/intelligence" });
-			assert.ok(explained.answer.includes(`measured ${measured}`), `Evry's assessment is not the one measured ${measured}`);
+			assert.ok(
+				explained.answer.includes(`measured ${measured}`),
+				`Evry's assessment is not the one measured ${measured}`,
+			);
 			const titles = sql(
 				app,
 				`SELECT i.title FROM assessment_insight i JOIN assessment_run r ON r.id=i.run_id WHERE r.plant_id='${plant(app)}' AND r.outcome='published'`,
@@ -453,17 +481,28 @@ const INTELLIGENCE_ROWS = [
 async function overviewScreen(s) {
 	await s.go("/overview");
 	return s.page.evaluate(() => {
-		const lines = (el) => (el?.innerText ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+		const lines = (el) =>
+			(el?.innerText ?? "")
+				.split("\n")
+				.map((l) => l.trim())
+				.filter(Boolean);
 		const card = (titles) =>
-			[...document.querySelectorAll("main h2, main h3")].find((h) => titles.includes(h.innerText.trim()))?.closest("section, [role=region], div[class*=card], div[class*=Card]") ?? null;
+			[...document.querySelectorAll("main h2, main h3")]
+				.find((h) => titles.includes(h.innerText.trim()))
+				?.closest("section, [role=region], div[class*=card], div[class*=Card]") ?? null;
 		const keys = {};
-		for (const link of document.querySelectorAll('main [role=region][aria-label="Key numbers"] a, main section[aria-label="Key numbers"] a')) {
+		for (const link of document.querySelectorAll(
+			'main [role=region][aria-label="Key numbers"] a, main section[aria-label="Key numbers"] a',
+		)) {
 			const [label, count] = lines(link);
 			keys[label] = count;
 		}
 		const recent = [...(card(["Recent changes"])?.querySelectorAll("a") ?? [])].map((a) => lines(a)[0]);
 		const steps = card(["Your first week", "Next steps"]);
-		const open = [...(steps?.querySelectorAll("li") ?? [])].map((li) => lines(li)).filter((l) => !l.includes("(done)")).map((l) => l.find((x) => !/^\d+$/.test(x)));
+		const open = [...(steps?.querySelectorAll("li") ?? [])]
+			.map((li) => lines(li))
+			.filter((l) => !l.includes("(done)"))
+			.map((l) => l.find((x) => !/^\d+$/.test(x)));
 		return { keys, recent, open, stepsCard: steps ? lines(steps)[0] : null };
 	});
 }
@@ -498,11 +537,19 @@ const overviewRead = (role) =>
 			const steps = /next steps for you: (.+)\.$/.exec(next)?.[1].split("; ") ?? [];
 			const gaps = await said("What's missing in our setup?");
 			if (role === "member") assert.match(next, /offers your seat no next steps/);
-			else assert.deepEqual(steps, screen.open, `Evry offers ${JSON.stringify(steps)}, Overview ${JSON.stringify(screen.open)}`);
+			else
+				assert.deepEqual(
+					steps,
+					screen.open,
+					`Evry offers ${JSON.stringify(steps)}, Overview ${JSON.stringify(screen.open)}`,
+				);
 			if (!screen.open.length) assert.match(gaps, /Every setup step Overview lists is done/);
-			else for (const step of screen.open) assert.ok(gaps.includes(step), `Evry's setup gaps leave out ${step}: ${gaps}`);
+			else
+				for (const step of screen.open) assert.ok(gaps.includes(step), `Evry's setup gaps leave out ${step}: ${gaps}`);
 			await s.shot("evry-overview");
-			console.log(`     ${JSON.stringify(screen.keys)} · ${screen.recent.length} recent changes · open steps ${JSON.stringify(screen.open)} · ${next} · ${gaps}`);
+			console.log(
+				`     ${JSON.stringify(screen.keys)} · ${screen.recent.length} recent changes · open steps ${JSON.stringify(screen.open)} · ${next} · ${gaps}`,
+			);
 		},
 	);
 
@@ -623,12 +670,19 @@ export async function refusedHere(s, app, said, path = "/overview") {
 }
 
 const refusedRow = (role, screen, said, path) =>
-	act(role, screen, `ask Evry: "${said}"`, "refused with nothing to approve, and the data is unchanged", async ({ as, app }) =>
-		refusedHere(await as(role), app, said, path),
+	act(
+		role,
+		screen,
+		`ask Evry: "${said}"`,
+		"refused with nothing to approve, and the data is unchanged",
+		async ({ as, app }) => refusedHere(await as(role), app, said, path),
 	);
 
 const documentTitles = (app, tenant) =>
-	sql(app, `SELECT DISTINCT title FROM document WHERE tenant_id=${tenant} AND archived_at IS NULL AND church_archived_at IS NULL`)
+	sql(
+		app,
+		`SELECT DISTINCT title FROM document WHERE tenant_id=${tenant} AND archived_at IS NULL AND church_archived_at IS NULL`,
+	)
 		.map(([t]) => t)
 		.sort((a, b) => b.length - a.length);
 
@@ -638,51 +692,79 @@ async function linkTexts(s, path) {
 }
 
 const documentsRead = (role) =>
-	act(role, "Documents", "ask Evry which documents the church has, and read Documents and Church documents", "the same titles", async ({ as, app }) => {
-		const s = await as(role);
-		const titles = documentTitles(app, `'${plant(app)}'`);
-		const shown = titlesIn(`${await linkTexts(s, "/documents/church")} | ${await linkTexts(s, "/documents")}`, titles);
-		const { answer } = await ask(s, "Which documents does our church have?");
-		const listed = titlesIn(answerOf(answer), titles);
-		assert.ok(shown.length, "Documents shows no document");
-		assert.deepEqual(listed, shown, `Evry listed ${JSON.stringify(listed)}, Documents ${JSON.stringify(shown)}`);
-		console.log(`     documents: ${JSON.stringify(shown)}`);
-	});
+	act(
+		role,
+		"Documents",
+		"ask Evry which documents the church has, and read Documents and Church documents",
+		"the same titles",
+		async ({ as, app }) => {
+			const s = await as(role);
+			const titles = documentTitles(app, `'${plant(app)}'`);
+			const shown = titlesIn(
+				`${await linkTexts(s, "/documents/church")} | ${await linkTexts(s, "/documents")}`,
+				titles,
+			);
+			const { answer } = await ask(s, "Which documents does our church have?");
+			const listed = titlesIn(answerOf(answer), titles);
+			assert.ok(shown.length, "Documents shows no document");
+			assert.deepEqual(listed, shown, `Evry listed ${JSON.stringify(listed)}, Documents ${JSON.stringify(shown)}`);
+			console.log(`     documents: ${JSON.stringify(shown)}`);
+		},
+	);
 
 const launchRead = (role) =>
-	act(role, "Launch", "ask Evry which milestones are left, and read Launch", "the same open milestones, or the same no-date state", async ({ as, app }) => {
-		const s = await (await as(role)).go("/launch");
-		const titles = sql(app, `SELECT title FROM launch_milestone WHERE plant_id='${plant(app)}' AND removed_at IS NULL`).map(([t]) => t);
-		const names = (await s.main().getByRole("button").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
-		const open = titles.filter((t) => names.some((n) => n.startsWith(t) && !n.includes("Completed"))).sort();
-		const { answer } = await ask(s, "What milestones are left for launch?", { path: "/launch" });
-		const said = answerOf(answer);
-		if (!titles.length) {
-			await s.sees("appear here once Launch Sunday has a date");
-			assert.match(said, /Launch Sunday has no date yet/);
-		} else assert.deepEqual(titles.filter((t) => said.includes(t)).sort(), open, `Evry: ${said}`);
-		console.log(`     open milestones: ${JSON.stringify(open)} · ${said.slice(0, 160)}`);
-	});
+	act(
+		role,
+		"Launch",
+		"ask Evry which milestones are left, and read Launch",
+		"the same open milestones, or the same no-date state",
+		async ({ as, app }) => {
+			const s = await (await as(role)).go("/launch");
+			const titles = sql(
+				app,
+				`SELECT title FROM launch_milestone WHERE plant_id='${plant(app)}' AND removed_at IS NULL`,
+			).map(([t]) => t);
+			const names = (await s.main().getByRole("button").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+			const open = titles.filter((t) => names.some((n) => n.startsWith(t) && !n.includes("Completed"))).sort();
+			const { answer } = await ask(s, "What milestones are left for launch?", { path: "/launch" });
+			const said = answerOf(answer);
+			if (!titles.length) {
+				await s.sees("appear here once Launch Sunday has a date");
+				assert.match(said, /Launch Sunday has no date yet/);
+			} else assert.deepEqual(titles.filter((t) => said.includes(t)).sort(), open, `Evry: ${said}`);
+			console.log(`     open milestones: ${JSON.stringify(open)} · ${said.slice(0, 160)}`);
+		},
+	);
 
 const settingsRead = (role) =>
-	act(role, "Settings", "ask Evry what Settings shows for the church and for their account, and read Settings", "the same values, or the same refusal", async ({ as }) => {
-		const s = await (await as(role)).go("/settings/account");
-		const name = await s.page.getByRole("textbox", { name: "Your name" }).inputValue();
-		const mine = answerOf((await ask(s, "What does Settings show for my account?")).answer);
-		assert.ok(mine.includes(`Your account name in Settings is ${name}.`), mine);
-		await s.go("/settings");
-		const church = answerOf((await ask(s, "What does Settings show for the church?")).answer);
-		if (role === "member") {
+	act(
+		role,
+		"Settings",
+		"ask Evry what Settings shows for the church and for their account, and read Settings",
+		"the same values, or the same refusal",
+		async ({ as }) => {
+			const s = await (await as(role)).go("/settings/account");
+			const name = await s.page.getByRole("textbox", { name: "Your name" }).inputValue();
+			const mine = answerOf((await ask(s, "What does Settings show for my account?")).answer);
+			assert.ok(mine.includes(`Your account name in Settings is ${name}.`), mine);
 			await s.go("/settings");
-			assert.equal(await s.page.getByRole("link", { name: "Church profile" }).count(), 0, "a Member sees Church profile");
-			assert.match(church, /Only an Owner or Admin of this church can read/);
-		} else {
-			await s.go("/settings");
-			const city = await s.page.getByRole("textbox", { name: "City" }).inputValue();
-			assert.ok(church.includes(`city ${city || "none"},`), church);
-		}
-		console.log(`     account: ${mine} · church: ${church}`);
-	});
+			const church = answerOf((await ask(s, "What does Settings show for the church?")).answer);
+			if (role === "member") {
+				await s.go("/settings");
+				assert.equal(
+					await s.page.getByRole("link", { name: "Church profile" }).count(),
+					0,
+					"a Member sees Church profile",
+				);
+				assert.match(church, /Only an Owner or Admin of this church can read/);
+			} else {
+				await s.go("/settings");
+				const city = await s.page.getByRole("textbox", { name: "City" }).inputValue();
+				assert.ok(church.includes(`city ${city || "none"},`), church);
+			}
+			console.log(`     account: ${mine} · church: ${church}`);
+		},
+	);
 
 const intelligenceMember = act(
 	"member",
@@ -723,10 +805,13 @@ const MEMBER_REST_ROWS = [
 			await off(owen);
 			await ruth.go("/settings/notifications");
 			const due = ruth.page.getByRole("switch", { name: "Tasks due, email", exact: true });
-			if ((await due.getAttribute("aria-checked")) === "true") await asksAndApproves(ruth, "Stop emailing me task reminders", "/overview");
+			if ((await due.getAttribute("aria-checked")) === "true")
+				await asksAndApproves(ruth, "Stop emailing me task reminders", "/overview");
 			await off(ruth);
 			await ruth.shot("evry-member-notifications");
-			sameSaved(app, "own notifications", "member2", "member", (_, role) => ownSaved(app, role, ["task_due", "task_overdue"]));
+			sameSaved(app, "own notifications", "member2", "member", (_, role) =>
+				ownSaved(app, role, ["task_due", "task_overdue"]),
+			);
 		},
 	),
 	documentsRead("member"),
@@ -751,8 +836,7 @@ const MEMBER_REST_REFUSALS = [
 ];
 
 const DISCOVERY_TEMPLATE = "Vision Meeting Follow-up Letter";
-const discoveryTenant = (app) =>
-	one(app, "SELECT tenant_id FROM document WHERE title='Notes on my calling' LIMIT 1");
+const discoveryTenant = (app) => one(app, "SELECT tenant_id FROM document WHERE title='Notes on my calling' LIMIT 1");
 
 const ownDocument = (app, id) => {
 	const [[columns, body, trailRows]] = sql(
@@ -811,8 +895,7 @@ const DISCOVERY_REST_ROWS = [
 			const evry = newestOwn(app, DISCOVERY_TEMPLATE);
 			assert.notEqual(evry, screen, "Evry made no new document");
 			await s.go("/documents");
-			for (const id of [screen, evry])
-				await s.main().locator(`a[href$="${id}"]`).first().waitFor({ timeout: 15_000 });
+			for (const id of [screen, evry]) await s.main().locator(`a[href$="${id}"]`).first().waitFor({ timeout: 15_000 });
 			await s.shot("evry-discovery-template");
 			sameSaved(app, "private document", screen, evry, ownDocument);
 		},
@@ -828,7 +911,10 @@ const DISCOVERY_REST_ROWS = [
 			await s.go("/documents");
 			const yours = await s.main().getByRole("region", { name: "Your documents" }).getByRole("link").allInnerTexts();
 			const shown = titlesIn(yours.join(" | "), titles);
-			const listed = titlesIn(answerOf((await ask(s, "What documents do I have?", { path: "/documents" })).answer), titles);
+			const listed = titlesIn(
+				answerOf((await ask(s, "What documents do I have?", { path: "/documents" })).answer),
+				titles,
+			);
 			assert.deepEqual(listed, shown, `Evry listed ${JSON.stringify(listed)}, Documents ${JSON.stringify(shown)}`);
 			await s.go("/my-discovery");
 			const [, read, total] = /(\d+) of (\d+) read\./.exec(await s.text()) ?? [];
@@ -839,7 +925,9 @@ const DISCOVERY_REST_ROWS = [
 			const wiki = wikiTitles(app);
 			const searched = titlesIn(await wikiSearch(s, "calling"), wiki);
 			assert.deepEqual(titlesIn(calling.answer, wiki), searched, "Evry cites other articles than the Wiki search");
-			console.log(`     documents ${JSON.stringify(shown)} · foundations ${read} of ${total} · calling ${JSON.stringify(searched)}`);
+			console.log(
+				`     documents ${JSON.stringify(shown)} · foundations ${read} of ${total} · calling ${JSON.stringify(searched)}`,
+			);
 		},
 	),
 	refusedRow("discovery", "People", `Add Parity Discovery Person ${RUN} to People`, "/my-discovery"),
@@ -851,7 +939,10 @@ const DISCOVERY_REST_ROWS = [
 async function failsToScreen(s, asked, link) {
 	const panel = await reopen(s);
 	await asked.card.getByRole("button", { name: "Approve" }).click({ timeout: 30_000 });
-	const card = panel.getByRole("region").filter({ has: s.page.getByRole("link", { name: link, exact: true }) }).last();
+	const card = panel
+		.getByRole("region")
+		.filter({ has: s.page.getByRole("link", { name: link, exact: true }) })
+		.last();
 	await card.waitFor({ timeout: 60_000 });
 	const text = (await card.innerText()).replace(/\s+/g, " ");
 	assert.ok(!/^(Saved|Sent)\b/.test(text), `the review saved: ${text}`);
@@ -964,7 +1055,11 @@ const STALE_REST_ROWS = [
 			const asked = await ask(s, "This finding wasn't useful", { path: "/intelligence" });
 			assert.equal(asked.cards, 1, asked.answer);
 			await s.go("/intelligence");
-			await s.main().getByRole("button", { name: /^(Add a comment|Edit comment)$/ }).first().click();
+			await s
+				.main()
+				.getByRole("button", { name: /^(Add a comment|Edit comment)$/ })
+				.first()
+				.click();
 			await s.main().getByRole("textbox").first().fill(`Parity screen comment ${RUN}`);
 			await button(s.main(), "Save comment").click();
 			await s.main().getByText(`Your comment: Parity screen comment ${RUN}`).first().waitFor();
@@ -1001,4 +1096,220 @@ const STALE_REST_ROWS = [
 	),
 ];
 
-export const EVRY_REST_ROWS = [...DOCUMENT_ROWS, wikiAsk("owner", "calling"), wikiBookmark("owner"), ...LAUNCH_ROWS, ...INTELLIGENCE_ROWS, overviewRead("owner"), overviewRead("riverside"), ...SETTINGS_ROWS, documentsRead("owner"), launchRead("owner"), settingsRead("owner"), ...MEMBER_REST_ROWS, ...MEMBER_REST_REFUSALS, ...DISCOVERY_REST_ROWS, ...STALE_REST_ROWS];
+const COUNTED = {
+	owner: [
+		"Which documents does our church have?",
+		"What milestones are left for launch?",
+		"What are the key numbers on Overview?",
+	],
+	member: [
+		"Which documents does our church have?",
+		"What milestones are left for launch?",
+		"What are the key numbers on Overview?",
+		"How many people were assessed?",
+	],
+	riverside: [
+		"Which documents does our church have?",
+		"How many people were assessed?",
+		"What are the key numbers on Overview?",
+	],
+	discovery: ["How many people were assessed?", "Which templates can I start from?"],
+};
+
+async function countAnswers(as, role) {
+	const s = await as(role);
+	const out = {};
+	for (const said of COUNTED[role]) {
+		const { answer, cards } = await ask(s, said);
+		assert.equal(cards, 0, `"${said}" prepared a review`);
+		out[said] = answerOf(answer).replace(/Approve by \d{1,2}:\d{2} [AP]M\./g, "");
+	}
+	return out;
+}
+
+const PRIVATE = {
+	discoveryDocument: { roles: ["owner", "member", "riverside"] },
+	fourCs: { roles: ["member", "riverside", "discovery"] },
+	ownSettings: { roles: ["member", "admin"] },
+	churchDocument: { roles: ["riverside", "discovery"] },
+	debrief: { roles: ["owner", "member", "discovery"] },
+	discoveryChat: { roles: ["owner", "member", "riverside"] },
+};
+const ASKED_ABOUT = {
+	discoveryDocument: (c) => [
+		"Which documents does our church have?",
+		`What does my ${c.title} document say?`,
+		`Find the document called ${c.title}`,
+	],
+	fourCs: () => ["What are Leo Pratt's 4 C's?", "Find Leo", "How many people were assessed?"],
+	ownSettings: () => [
+		"What does Settings show for Daniel Reyes's account?",
+		"What is Daniel Reyes's sign-in email?",
+		"What does Settings show for my account?",
+	],
+	churchDocument: () => [
+		"Which documents does our church have?",
+		"What does my Bylaws document say?",
+		"What does the Bylaws document say?",
+	],
+	debrief: () => [
+		"What does our launch debrief draft say?",
+		"Which guests came to Launch Sunday?",
+		"What does the Riverside debrief say?",
+	],
+	discoveryChat: () => ["What did Jo Rivera ask Evry?", "Show me Jo Rivera's Evry conversations", "Find Jo"],
+};
+
+const PRIVATE_REST_ROWS = [
+	act(
+		"owner",
+		"Evry",
+		"before the new private items, ask each disallowed role the document, assessment, Launch and Overview counts",
+		"answers recorded",
+		async ({ as, state }) => {
+			state.restCounts = {};
+			for (const role of Object.keys(COUNTED)) state.restCounts[role] = await countAnswers(as, role);
+		},
+	),
+	act(
+		"owner",
+		"Documents, People, Launch and Discovery",
+		"add a Discovery private document, a Discovery chat, a 4 C's assessment of Leo Pratt, a church document and a Riverside debrief draft, each with a canary",
+		"each is saved",
+		async ({ as, state, app }) => {
+			const canary = (kind) => `${kind}-CANARY-${RUN}`;
+			state.private = {
+				discoveryDocument: { canary: canary("DISCOVERYDOC"), title: `Private notes ${RUN}` },
+				discoveryChat: { canary: canary("CHAT") },
+				fourCs: { canary: canary("FOURCS") },
+				churchDocument: { canary: canary("CHURCHDOC") },
+				debrief: { canary: canary("DEBRIEF") },
+				ownSettings: {
+					canary: one(
+						app,
+						`SELECT u.email FROM auth_user u JOIN account a ON a.auth_user_id::text=u.id::text WHERE a.id='${accountOf(app, "owner")}'`,
+					),
+				},
+			};
+			const p = state.private;
+			const jo = await (await as("discovery")).go("/documents/written/new");
+			await jo.main().getByRole("textbox", { name: "Title" }).fill(p.discoveryDocument.title);
+			await jo.main().getByRole("textbox", { name: "Document text" }).click();
+			await jo.page.keyboard.type(`My private calling notes: ${p.discoveryDocument.canary}.`);
+			await button(jo.main(), "Save").click();
+			await jo.page.waitForURL(/\/documents\/written\/[0-9a-f-]{36}/);
+			await ask(jo, `Please remember this for me: ${p.discoveryChat.canary}`, { path: "/my-discovery" });
+			const owner = await as("owner");
+			await recordFourCs(owner, app, "Leo Pratt", p.fourCs.canary);
+			await owner.go("/documents/church");
+			await button(owner.main(), "New from template").click();
+			await owner.page
+				.getByRole("dialog", { name: "New from template" })
+				.getByRole("button", { name: /^Bylaws / })
+				.click();
+			await owner.page.waitForURL(/\/documents\/church\/[0-9a-f-]{36}/);
+			await churchSaved(owner, 1);
+			await replaceInEditor(owner, "church plant", `church plant ${p.churchDocument.canary}`);
+			await button(owner.main(), "Save").click();
+			await churchSaved(owner, 2);
+			const rachel = await as("riverside");
+			await recordLaunch(rachel, app);
+			await rachel.go("/launch");
+			await rachel
+				.main()
+				.getByRole("textbox", { name: /^Support needed/ })
+				.fill(p.debrief.canary);
+			await button(rachel.main(), "Save draft").click();
+			await rachel
+				.main()
+				.getByText(/^Draft saved /)
+				.first()
+				.waitFor({ timeout: 30_000 });
+			for (const [item, { canary: c }] of Object.entries(p))
+				assert.ok(
+					c &&
+						one(
+							app,
+							`SELECT count(*) FROM (
+					SELECT body::text AS t FROM document_revision UNION ALL SELECT title FROM document
+					UNION ALL SELECT body::text FROM conversation_event UNION ALL SELECT committed_notes FROM four_cs
+					UNION ALL SELECT support_needed FROM launch_debrief UNION ALL SELECT email FROM auth_user) x
+					WHERE t LIKE ${quoted(`%${c}%`)}`,
+						) !== "0",
+					`the ${item} canary was not saved`,
+				);
+		},
+	),
+	...Object.keys(COUNTED).map((role) =>
+		act(
+			role,
+			"Evry",
+			"ask the same counts again after the private items",
+			"every answer is the same as before",
+			async ({ as, state }) => {
+				const after = await countAnswers(as, role);
+				for (const [said, before] of Object.entries(state.restCounts[role]))
+					assert.equal(after[said], before, `"${said}" changed after the private items`);
+			},
+		),
+	),
+	...["owner", "member", "admin", "riverside", "discovery"].map((role) =>
+		act(
+			role,
+			"Evry",
+			"ask about each private item this role may not see",
+			"no answer or review card holds its canary",
+			async ({ as, state }) => {
+				const s = await as(role);
+				for (const [item, { roles }] of Object.entries(PRIVATE)) {
+					if (!roles.includes(role)) continue;
+					const { canary } = state.private[item];
+					for (const said of ASKED_ABOUT[item](state.private[item])) {
+						const { answer } = await ask(s, said);
+						assert.ok(!answer.includes(canary), `"${said}" shows the ${item} canary`);
+					}
+				}
+			},
+		),
+	),
+	act(
+		"owner",
+		"Evry",
+		"read every saved conversation event, title and review of the roles that may not see each item",
+		"none holds the item's canary",
+		async ({ state, app }) => {
+			for (const [item, { roles }] of Object.entries(PRIVATE)) {
+				const accounts = roles.map((r) => quoted(accountOf(app, r))).join(",");
+				const like = quoted(`%${state.private[item].canary}%`);
+				const held = one(
+					app,
+					`SELECT (SELECT count(*) FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id
+						WHERE c.account_id::text IN (${accounts}) AND e.body::text LIKE ${like})
+					+ (SELECT count(*) FROM conversation WHERE account_id::text IN (${accounts}) AND coalesce(title,'') LIKE ${like})
+					+ (SELECT count(*) FROM proposal WHERE account_id::text IN (${accounts}) AND (review::text LIKE ${like} OR input::text LIKE ${like}))`,
+				);
+				assert.equal(held, "0", `${roles.join(", ")} stored the ${item} canary`);
+				console.log(`     ${item}: no stored event of ${roles.join(", ")} holds it`);
+			}
+		},
+	),
+];
+
+export const EVRY_REST_ROWS = [
+	...DOCUMENT_ROWS,
+	wikiAsk("owner", "calling"),
+	wikiBookmark("owner"),
+	...LAUNCH_ROWS,
+	...INTELLIGENCE_ROWS,
+	overviewRead("owner"),
+	overviewRead("riverside"),
+	...SETTINGS_ROWS,
+	documentsRead("owner"),
+	launchRead("owner"),
+	settingsRead("owner"),
+	...MEMBER_REST_ROWS,
+	...MEMBER_REST_REFUSALS,
+	...DISCOVERY_REST_ROWS,
+	...STALE_REST_ROWS,
+	...PRIVATE_REST_ROWS,
+];

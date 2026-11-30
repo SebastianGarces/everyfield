@@ -45,9 +45,11 @@ function assessmentWrite<I>(spec: {
 			};
 			return sql`SELECT ${JSON.stringify(review)}::jsonb AS review, ${JSON.stringify(args)}::jsonb AS args`;
 		},
-		...(spec.seen && { recheck: (tx: WriteTx, context: PeopleContext, args: unknown) => changedSince(spec, tx, context, args) }),
+		...(spec.seen && {
+			recheck: (tx: WriteTx, context: PeopleContext, args: unknown) => changedSince(spec, tx, context, args),
+		}),
 		async execute(tx, _context, raw, _effectKey, _reminders, native): Promise<EffectResult> {
-			const { seen: _seen, ...args } = raw as Record<string, unknown>;
+			const args = Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter(([k]) => k !== "seen"));
 			const reply = await spec.run(tx, native.authority, args);
 			return reply.status === "ok" ? { revision: "1" } : { refused: reply.error.code };
 		},

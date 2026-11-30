@@ -654,7 +654,12 @@ test("INV-native-handoff: a Documents, Wiki, Launch, Plant Intelligence or Setti
 		label: "Conflict of Interest Policy",
 		href: "/documents/church/77777777-7777-4777-8777-777777777777",
 	};
-	const article = { kind: "article", id: "a", label: "Finding a Coach/Mentor", href: "/wiki/discovery/finding-a-coach-mentor" };
+	const article = {
+		kind: "article",
+		id: "a",
+		label: "Finding a Coach/Mentor",
+		href: "/wiki/discovery/finding-a-coach-mentor",
+	};
 	assert.deepEqual(
 		[
 			screenFor(refused("documents.saveNative", policy)),
@@ -662,7 +667,9 @@ test("INV-native-handoff: a Documents, Wiki, Launch, Plant Intelligence or Setti
 			screenFor(refused("documents.archive", { kind: "document", id: policy.id, label: policy.label })),
 			screenFor(refused("wiki.bookmarks.set", article)),
 			screenFor(refused("launch.completeMilestone", church)),
-			screenFor(review({ operation: "launch.saveDebriefDraft", stale: "launch", review: { target: church, changes: [] } })),
+			screenFor(
+				review({ operation: "launch.saveDebriefDraft", stale: "launch", review: { target: church, changes: [] } }),
+			),
 			screenFor(refused("intelligence.submitFeedback", church)),
 			screenFor(refused("plant.updateProfile", church)),
 			screenFor(refused("settings.saveSection", { kind: "account", id: "a", label: "Ruth Allen" })),

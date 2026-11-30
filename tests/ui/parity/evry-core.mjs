@@ -707,7 +707,7 @@ async function answersOf(as, role) {
 	return out;
 }
 
-async function recordFourCs(s, app, person, note) {
+export async function recordFourCs(s, app, person, note) {
 	const id = one(app, `SELECT id FROM person WHERE plant_id='${plant(app)}' AND display_name=${quoted(person)}`);
 	await s.go(`/people/${id}`);
 	const first = person.split(" ")[0];
