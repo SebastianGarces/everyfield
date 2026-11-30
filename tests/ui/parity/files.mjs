@@ -777,6 +777,125 @@ const UPLOAD_ROWS = [
 	),
 ];
 
+const exportedText = (file) => file.bytes.toString();
+
+async function editProfile(s, values) {
+	await s.main().getByRole("button", { name: "Edit profile" }).click();
+	const form = s.page.getByRole("dialog", { name: "Edit profile" });
+	for (const [label, value] of Object.entries(values))
+		await form.getByRole("textbox", { name: new RegExp(`^${label}( · Optional)?$`) }).fill(value);
+	await button(form, "Save changes").click();
+	await form.waitFor({ state: "hidden", timeout: 15_000 });
+}
+
+async function newBudget(s) {
+	await s.go("/documents/church");
+	await button(s.main(), "New from template").click();
+	await s.page.getByRole("button", { name: /^Budget Worksheet / }).click();
+	await s.page.waitForURL(/\/documents\/church\/[0-9a-f-]{36}$/);
+	return s.path();
+}
+
+const CORRECTION_ROWS = [
+	act(
+		"owner",
+		"Correction",
+		"correct an imported person's name and email on their page, then export people again",
+		"the new export holds the corrected name and email and never the old ones",
+		async (ctx) => {
+			const { as, state } = ctx;
+			if (!state.imported) await IMPORT_ROWS[0].run(ctx);
+			const [person] = state.imported;
+			const old = { name: `${person.first_name} ${person.last_name}`, email: person.email };
+			const fixed = { first: "Imara", email: `imara.${RUN}@example.test` };
+			const s = await as("owner");
+			const before = exportedText(await exportPeople(s));
+			assert.ok(before.includes(old.email) && before.includes(person.last_name), "the first export lacks the person");
+			await s.go(`/people?q=${encodeURIComponent(old.email)}`);
+			await s.main().getByRole("link", { name: old.name, exact: true }).click();
+			await s.page.waitForURL(/\/people\/[0-9a-f-]{36}$/);
+			const name = `${fixed.first} ${person.last_name}`;
+			await editProfile(s, { Name: name, "First name": fixed.first, Email: fixed.email });
+			await s.main().getByRole("heading", { level: 1, name }).waitFor();
+			const after = await exportPeople(s);
+			const row = after.rows.find((r) => r.email === fixed.email);
+			assert.ok(row, "the new export lacks the corrected email");
+			assert.equal(nameOf(row), name, "the new export holds another name than the page shows");
+			assert.equal(exportedText(after).includes(old.email), false, "the new export still holds the old email");
+			assert.equal(
+				after.rows.some((r) => nameOf(r) === old.name),
+				false,
+				"the new export still holds the old name",
+			);
+			state.corrected = { name, email: fixed.email };
+		},
+	),
+	act(
+		"graceOwner",
+		"Correction",
+		"correct a pipeline person's name and email, then export the pipeline again",
+		"the new export holds the corrected name and email and never the old ones",
+		async (ctx) => {
+			const { as, state } = ctx;
+			if (!state.pipelinePeople) await PIPELINE_ROWS[0].run(ctx);
+			const [person] = state.pipelinePeople;
+			const s = await as("graceOwner");
+			const before = exportedText(await exportPipeline(s));
+			assert.ok(before.includes(person.Email), "the first pipeline export lacks the person");
+			const screen = await pipelineScreen(s);
+			await s.go(screen.find((p) => p.name === person.Name).href);
+			const name = `Ayodele Pipeline${RUN}`;
+			const email = `ayodele.${RUN}@example.test`;
+			await button(s.main(), "Edit").first().click();
+			const form = s.page.getByRole("dialog", { name: "Edit details" });
+			await form.getByRole("textbox", { name: "Name" }).fill(name);
+			await form.getByRole("textbox", { name: /^Email/ }).fill(email);
+			await button(form, "Save").click();
+			await form.waitFor({ state: "hidden", timeout: 15_000 });
+			await s.main().getByRole("heading", { level: 1, name }).waitFor();
+			const after = await exportPipeline(s);
+			const row = after.people.find((r) => r.email === email);
+			assert.ok(row, "the new pipeline export lacks the corrected email");
+			assert.equal(row.name, name);
+			assert.equal(
+				[row.first_name, row.last_name].filter(Boolean).join(" ") || name,
+				name,
+				"the new pipeline export holds stale name parts",
+			);
+			const text = exportedText(after);
+			assert.equal(text.includes(person.Email), false, "the new pipeline export still holds the old email");
+			assert.equal(text.includes(person.Name), false, "the new pipeline export still holds the old name");
+		},
+	),
+	act(
+		"owner",
+		"Correction",
+		"correct the church's name in Settings, then make a Budget Worksheet and download its PDF, Word and Excel",
+		"each new file holds the corrected name and never the old one; the name is put back after",
+		async (ctx) => {
+			const { as, state } = ctx;
+			const s = await as("owner");
+			const old = await churchName(s);
+			const fixed = `Harvest Pointe ${RUN}`;
+			const first = await churchFormats(s, await newBudget(s));
+			for (const file of Object.values(first.files))
+				holds(file.text, `${old} Budget Worksheet`, `before: ${file.name}`);
+			await renameChurch(s, fixed);
+			try {
+				const { screen, files } = await churchFormats(s, await newBudget(s));
+				assert.equal(screen.fields.church_name, fixed, "a new document merges the old name");
+				assert.deepEqual(Object.keys(files), ["pdf", "docx", "xlsx"]);
+				for (const [format, file] of Object.entries(files)) {
+					holds(file.text, `${fixed} Budget Worksheet`, `after: ${format}`);
+					assert.equal(file.text.includes(old), false, `the new ${format} still holds "${old}"`);
+				}
+			} finally {
+				await renameChurch(s, old);
+			}
+		},
+	),
+];
+
 export const FILE_ROWS = [
 	...IMPORT_ROWS,
 	...["owner", "admin", "member"].map(peopleExportMatches),
@@ -784,5 +903,6 @@ export const FILE_ROWS = [
 	...CHURCH_DOC_ROWS,
 	...SAVED_FILE_ROWS,
 	...UPLOAD_ROWS,
+	...CORRECTION_ROWS,
 	...["discovery", "resident", "sending", "graceOwner"].map((role) => exportRefused(role, "/api/people/export")),
 ];
