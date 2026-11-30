@@ -149,6 +149,7 @@ const VIEWS: Record<string, OpView> = {
 	"people.getPersonPhoto": people("Photo"),
 	"people.checkForDuplicates": people("Possible duplicates"),
 	"people.listDuplicatePairs": people("Duplicates to review", {
+		noun: ["pair", "pairs"],
 		empty: "No import has flagged a possible duplicate that still needs review.",
 	}),
 	"people.getPipelineData": people("Pipeline"),
