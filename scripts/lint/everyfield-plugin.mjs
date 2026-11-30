@@ -4741,11 +4741,23 @@ const jsonRead = (node) => {
 		at.callee.property.name === "json"
 	);
 };
+const heldJsonRead = (context, node) => {
+	let at = node;
+	while (at?.type === "ParenthesizedExpression") at = at.expression;
+	if (at?.type !== "Identifier") return false;
+	for (let scope = context.sourceCode.getScope(at); scope; scope = scope.upper) {
+		const variable = scope.set?.get(at.name);
+		if (variable)
+			return variable.defs.some((def) => def.node?.type === "VariableDeclarator" && jsonRead(def.node.init));
+	}
+	return false;
+};
 const noJsonCast = {
 	meta: { type: "problem" },
 	create(context) {
 		const check = (node) => {
-			if (jsonRead(node.expression)) context.report({ node, message: JSON_CAST_MESSAGE });
+			if (jsonRead(node.expression) || heldJsonRead(context, node.expression))
+				context.report({ node, message: JSON_CAST_MESSAGE });
 		};
 		return { TSAsExpression: check, TSTypeAssertion: check };
 	},
