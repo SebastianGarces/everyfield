@@ -33,19 +33,18 @@ export const HOPE = {
 	graceAustin: "Grace Austin (Hope QA)",
 } as const;
 export const REDEEMER = "5b6d1f0e-0000-4000-8001-000000000001";
-export const REDEEMER_PEOPLE = [
+const REDEEMER_PEOPLE = [
 	["Redeemer Person 1", "core_group"],
 	["Redeemer Person 2", "attendee"],
 	["Redeemer Person 3", "prospect"],
 ] as const;
-export const INTEREST_FORM = new URL("fixtures/launch-interest-form.csv", import.meta.url);
 
 const LOGINS = {
-	owner: { login: QA_LOGINS.hopeOwner, name: "Nate Ellis" },
-	admin: { login: QA_LOGINS.hopeAdmin, name: "Lena Park" },
-	member: { login: QA_LOGINS.hopeMember, name: "Priya Shah" },
-	empty: { login: QA_LOGINS.hopeEmpty, name: "Owen Brooks" },
-	org: { login: QA_LOGINS.hopeOversight, name: "Grace Holt" },
+	owner: QA_LOGINS.hopeOwner,
+	admin: QA_LOGINS.hopeAdmin,
+	member: QA_LOGINS.hopeMember,
+	empty: QA_LOGINS.hopeEmpty,
+	org: QA_LOGINS.hopeOversight,
 } as const;
 const users = [
 	...Object.entries(ACTOR_SPECS).map(([who, a]) => [who, a.user] as const),
@@ -107,7 +106,7 @@ async function goldenChurch(admin: Database): Promise<boolean> {
 
 async function passwords(admin: Database): Promise<string[]> {
 	const wrote: string[] = [];
-	for (const [who, { login }] of Object.entries(LOGINS)) {
+	for (const [who, login] of Object.entries(LOGINS)) {
 		const user = ACTOR_SPECS[who as keyof typeof LOGINS].user;
 		const known = await rows(admin, sql`SELECT 1 FROM auth_account WHERE user_id=${user} AND provider_id='credential'`);
 		if (known.length) continue;
@@ -145,23 +144,18 @@ export async function seedFixture(admin: Database): Promise<string[]> {
 	return done;
 }
 
-export async function fixtureShift(admin: Pick<Database, "execute">): Promise<number> {
+async function switchJohnsons(admin: Database, state: JohnsonState): Promise<string> {
 	const [row] = await rows(
 		admin,
 		sql`SELECT round(extract(epoch FROM due_date::timestamp - ${TASKS.banners.due}::date::timestamp)/86400)::int AS days
 			FROM task WHERE id=${taskId("banners")}`,
 	);
 	if (!row) throw Error(`No ${HOPE.church} on this database; run the QA seed first.`);
-	return row.days as number;
-}
-
-export async function switchJohnsons(admin: Database, state: JohnsonState): Promise<string> {
-	const days = await fixtureShift(admin);
-	await admin.transaction((tx) => setJohnsonCall((q) => tx.execute(q), state, days));
+	await admin.transaction((tx) => setJohnsonCall((q) => tx.execute(q), state, row.days as number));
 	return `Johnson call: ${state}.`;
 }
 
-export const interestForm = () => readFileSync(INTEREST_FORM, "utf8");
+export const interestForm = () => readFileSync(new URL("fixtures/launch-interest-form.csv", import.meta.url), "utf8");
 
 if (import.meta.main) {
 	const [action, state] = process.argv.slice(2);
