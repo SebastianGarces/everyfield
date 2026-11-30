@@ -37,7 +37,7 @@ test("INV-reference-catalog: packaging refuses a changed catalog against its rev
 		const expected = (await verifySources(target)).catalog!.sha256;
 		assert.equal(
 			(await packageCheckout(pathToFileURL(target + "/"), expected)).filter((e) => e.kind === "article").length,
-			142,
+			145,
 		);
 		const index = join(target, "docs/catalog/index.json");
 		await writeFile(index, (await readFile(index, "utf8")) + "\n");
@@ -75,7 +75,7 @@ test("AC:CONTENT50-001 canonical catalogs retain topology, identity and distinct
 		].map((kind) => [kind, entries.filter((e) => e.kind === kind).length]),
 	);
 	assert.deepEqual(counts, {
-		article: 142,
+		article: 145,
 		section: 21,
 		mail_template: 7,
 		document_template: 11,
