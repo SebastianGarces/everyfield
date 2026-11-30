@@ -114,7 +114,7 @@ test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipel
 		board.rows.filter((item) => item.fields.column === "attendee").map((item) => item.label),
 		Array.from({ length: 24 }, (_, index) => `Member ${String(index + 1).padStart(3, "0")}`),
 	);
-	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.coverage, "uncovered");
+	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.coverage, "no open follow-up");
 	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.inactivity, "none");
 	assert.deepEqual(board.facts, {
 		"column.prospect": 3,

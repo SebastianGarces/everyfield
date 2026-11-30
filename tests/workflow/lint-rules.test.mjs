@@ -2504,7 +2504,7 @@ export type Outcome<T> = Other<T>;
 			"apps/web/src/features/x/plain.ts": plain,
 			"packages/domain/src/m.ts": copy,
 			"packages/contracts/src/common/values.ts": copy,
-		}),
+		}).filter((hit) => hit.endsWith(" shared-outcome")),
 		[
 			"apps/web/src/features/x/copy.ts:1 shared-outcome",
 			"apps/web/src/features/x/foreign.ts:2 shared-outcome",
@@ -3846,6 +3846,45 @@ test("INV-lint: the count-text rule allows the counted and countWord module itse
 		}).filter((hit) => hit.endsWith(" count-text")),
 		["packages/contracts/src/common/other.ts:1 count-text"],
 	);
+});
+
+test("INV-lint: a hand-built lost outcome in apps/web/src is refused, naming lost and Lost; lost itself, wider objects and status checks pass", () => {
+	const source = `import { lost } from "@everyfield/contracts/common";
+export const a = () => ({ status: "lost" });
+export const b = () => ({ status: "lost" }) as const;
+export const c = () => ({ status: "lost" as const });
+export type A = { status: "ok" } | { status: "lost" };
+export const LOST = { status: "lost" };
+export const d = () => lost;
+export const e = () => ({ status: "lost", retry: true });
+export const f = (r: { status: string }) => r.status === "lost";
+export const g = "lost" as const;
+`;
+	const hits = lint({ "apps/web/src/features/x/lost.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" lost-outcome "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[2, 3, 4, 5, 6],
+	);
+	assert.match(hits[0], /lost value.*Lost type.*@everyfield\/contracts\/common/);
+});
+
+test("INV-lint: the lost-outcome rule allows the module that defines lost", () => {
+	const dir = sandbox({
+		"packages/contracts/src/common/values.ts": `export const lost = Object.freeze({ status: "lost" });\n`,
+		"packages/contracts/src/common/other.ts": `export const lost = Object.freeze({ status: "lost" });\n`,
+	});
+	put(dir, "lost-outcome.json", { jsPlugins: [PLUGIN], rules: { "everyfield/lost-outcome": "error" } });
+	const ran = spawnSync(OXLINT, ["-c", "lost-outcome.json", "-f", "json", "packages/contracts/src/common"], {
+		cwd: dir,
+		encoding: "utf8",
+		env: env(dir),
+	});
+	const files = JSON.parse(ran.stdout.slice(ran.stdout.indexOf("{")))
+		.diagnostics.filter((d) => d.code === "everyfield(lost-outcome)")
+		.map((d) => relative(dir, resolve(dir, d.filename)));
+	assert.deepEqual(files, ["packages/contracts/src/common/other.ts"]);
 });
 
 test("INV-lint: a noon-UTC civil-day string is refused in app and package source, naming dayText, daysBetween, addDays and weekdayOf", () => {

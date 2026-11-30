@@ -2,8 +2,6 @@ import { isTransient, logFailure, type LogFields } from "@everyfield/domain/log"
 
 type Fields = Record<string, string | number | boolean | null>;
 
-export const LOST = { status: "lost" } as const;
-
 export class ServerFailure extends Error {
 	constructor() {
 		super("server_failure");

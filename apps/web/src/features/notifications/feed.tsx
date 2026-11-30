@@ -25,6 +25,7 @@ import {
 } from "./model.ts";
 import { READ_FAILED, READ_FAILED_ICON } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const STALE_MS = 60_000;
 
@@ -38,7 +39,7 @@ export function NotificationsProvider({ account, children }: { account: string; 
 type Counted = Outcome<UnreadCount> | ReadFailure;
 
 const unreadCount = createRead((account: string) => readUnreadCount(account), {
-	failed: (): Counted => ({ status: "lost" }),
+	failed: (): Counted => lost,
 	fresh: STALE_MS,
 	servedAt: (value) => (value.status === "ok" ? value.value.at : undefined),
 });
@@ -84,8 +85,6 @@ export function useReadElsewhere(): (ids: readonly string[]) => void {
 		void unreadCount.refresh(account);
 	};
 }
-
-const lost = () => ({ status: "lost" }) as const;
 
 export function useClock(): Clock | null {
 	const zone = useViewerZone();
@@ -172,12 +171,12 @@ export function useFeed(query: FeedQuery, initial: FeedPage | null) {
 	};
 
 	const deliver = async (envelope: Envelope, run: (e: Envelope) => Promise<Marked>): Promise<Marked> => {
-		const r = await run(envelope).catch(lost);
+		const r = await run(envelope).catch(() => lost);
 		if (r.status !== "refused" || r.code !== "conflict") return r;
 		const fresh = await readRevision();
 		if (fresh.status !== "ok") return r;
 		revision.current = fresh.value.revision;
-		return run({ requestKey: newRequestKey(), expectedRevision: fresh.value.revision }).catch(lost);
+		return run({ requestKey: newRequestKey(), expectedRevision: fresh.value.revision }).catch(() => lost);
 	};
 
 	const mark = (

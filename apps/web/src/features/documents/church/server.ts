@@ -1,6 +1,6 @@
 import { requestDatabase } from "@/server/database";
 import { getViewer, viewerActor } from "@/server/request-context";
-import { type Outcome, recordId } from "@everyfield/contracts/common";
+import { type Outcome, recordId, lost, type Lost } from "@everyfield/contracts/common";
 import {
 	type ArchivedChurchSummary,
 	type ChurchDocument,
@@ -220,8 +220,7 @@ export async function savedExportRoute(
 	);
 }
 
-export type ExportResult =
-	{ status: "saved"; saved: SavedExport } | { status: "refused"; message: string } | { status: "lost" };
+export type ExportResult = { status: "saved"; saved: SavedExport } | { status: "refused"; message: string } | Lost;
 const BODY_MAX = 4 * 1024;
 const answer = (result: ExportResult) => Response.json(result, { headers: NO_STORE });
 
@@ -275,7 +274,7 @@ export const saveExportRoute = mutatingRoute(async function saveExportRoute(
 				},
 			});
 		},
-		answer({ status: "lost" }),
+		answer(lost),
 	);
 });
 
