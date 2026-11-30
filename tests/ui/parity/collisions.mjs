@@ -214,7 +214,7 @@ const view = (s, record) => s.go(record.shown ?? record.path);
 
 const pageText = async (s) => (await s.page.locator("body").innerText()).replace(/\s+/g, " ");
 
-async function reloadedShows(as, k, record, values) {
+async function reloadedShows(as, record, values) {
 	for (const who of [FIRST, SECOND]) {
 		const s = await view(await as(who), record);
 		for (const value of values) {
@@ -233,7 +233,7 @@ function bothSaves(kind) {
 		`${kind} edit`,
 		`edit one ${kind} in two sessions; ${FIRST} saves first, ${SECOND} saves, picks per field and saves`,
 		`${SECOND}'s dialog stays open with each changed field's saved and own value; after a reload both sessions and the stored ${kind} hold ${FIRST}'s save with only ${SECOND}'s picked field`,
-		async ({ as, app, state }) => {
+		async ({ as, app }) => {
 			const { k, record, dialogs, typed, base } = await prepare(as, app, kind);
 			const [kept, taken] = k.fields;
 			await savedAndClosed(dialogs[FIRST], k);
@@ -253,8 +253,7 @@ function bothSaves(kind) {
 			const want = { [kept.label]: typed[FIRST][kept.label], [taken.label]: typed[SECOND][taken.label] };
 			await settled(app, kind, record.id, want, `the stored ${kind} is not the merged save`);
 			assert.equal(edits(app, record.id), base + 2, "the history does not hold both saves");
-			await reloadedShows(as, k, record, Object.values(want));
-			state.collided = { ...state.collided, [kind]: record };
+			await reloadedShows(as, record, Object.values(want));
 		},
 	);
 }
@@ -293,7 +292,7 @@ function sameMoment(kind, runs) {
 		`${kind} edit`,
 		`${FIRST} and ${SECOND} press Save on one ${kind} at the same moment, ${runs} times`,
 		"each time one save is stored and the other session shows the conflict panel; neither change disappears unseen",
-		async ({ as, app, state }) => {
+		async ({ as, app }) => {
 			const seen = [];
 			for (let n = 0; n < runs; n += 1) {
 				const { k, record, dialogs, typed, base } = await prepare(as, app, kind);
@@ -324,7 +323,6 @@ function sameMoment(kind, runs) {
 				await dialogs[loser].waitFor({ state: "hidden" });
 				seen.push(`run ${n + 1}: ${winner} stored, ${loser} saw the panel`);
 			}
-			state.races = seen;
 			console.log(`     ${seen.join("; ")}`);
 		},
 	);

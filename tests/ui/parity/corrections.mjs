@@ -49,6 +49,15 @@ async function stored(app, s, query, what) {
 	assert.fail(`${what} was not stored`);
 }
 
+const exportNames = async (s, adult) =>
+	(await exportPeople(s, `/people?adult=${adult}`)).rows.map((r) => `${r.first_name} ${r.last_name}`);
+
+const exportHeader = async (s) =>
+	(await exportPeople(s)).bytes
+		.toString()
+		.replace(/^\ufeff/, "")
+		.split(/\r?\n/)[0];
+
 function report(lines) {
 	for (const line of lines) console.log(`     ${line}`);
 }
@@ -153,8 +162,8 @@ const ADULT_ROW = act(
 			adults: await listed(s, "adult", kid.name),
 			children: await listed(s, "child", kid.name),
 			intelligence: await committedAdults(s),
-			adultExport: (await exportPeople(s, "/people?adult=adult")).rows.map((r) => `${r.first_name} ${r.last_name}`),
-			childExport: (await exportPeople(s, "/people?adult=child")).rows.map((r) => `${r.first_name} ${r.last_name}`),
+			adultExport: await exportNames(s, "adult"),
+			childExport: await exportNames(s, "child"),
 		};
 		assert.match(before.page, /Adult or child Adult/);
 		assert.equal(before.adults, true, "before: the Adult filter misses the person");
@@ -170,8 +179,8 @@ const ADULT_ROW = act(
 			adults: await listed(s, "adult", kid.name),
 			children: await listed(s, "child", kid.name),
 			intelligence: await committedAdults(s),
-			adultExport: (await exportPeople(s, "/people?adult=adult")).rows.map((r) => `${r.first_name} ${r.last_name}`),
-			childExport: (await exportPeople(s, "/people?adult=child")).rows.map((r) => `${r.first_name} ${r.last_name}`),
+			adultExport: await exportNames(s, "adult"),
+			childExport: await exportNames(s, "child"),
 		};
 		assert.match(after.page, /Adult or child Child/, "the person's page");
 		assert.match(
@@ -331,10 +340,7 @@ const ATTENDANCE_ROW = act(
 		await settleJobs(app);
 		const before = await attendanceScreens(s, meetingId, people);
 		const agendaBefore = await agendaText(s, meetingId);
-		const csvHeader = (await exportPeople(s)).bytes
-			.toString()
-			.replace(/^\ufeff/, "")
-			.split(/\r?\n/)[0];
+		const csvHeader = await exportHeader(s);
 		assert.equal(attendedCount(before.results), 2, "before: the meeting does not count two attended");
 		assert.match(
 			before.pages[people[1].name],
@@ -552,10 +558,7 @@ const TEAM_ROW = act(
 		assert.equal(after.rolesFilled, before.rolesFilled, "Ministries' Roles filled counts the ended place");
 		assert.equal(after.leaderless, before.leaderless, "Ministries' leaderless count after a move");
 		assert.deepEqual(after.directors, before.directors, "the directors' Ministry teams roles filled after a move");
-		const csvHeader = (await exportPeople(s)).bytes
-			.toString()
-			.replace(/^\ufeff/, "")
-			.split(/\r?\n/)[0];
+		const csvHeader = await exportHeader(s);
 		assert.doesNotMatch(csvHeader, /team|ministr|role/i, "the people export has a ministry column");
 		const kept = mailKept(mail, outbox(app), []);
 		report([
