@@ -1,0 +1,754 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { ask, quoted, sql } from "./evry.mjs";
+import { asksAndApproves, sameSaved } from "./evry-core.mjs";
+import { cronTick } from "../../../tools/app/local.ts";
+import { button, RUN } from "./owner.mjs";
+import { wikiSearch } from "./privacy.mjs";
+import { act } from "./rows.mjs";
+
+const CHURCH = "Harvest Point (QA)";
+const plant = (app) => sql(app, `SELECT id FROM plant WHERE name=${quoted(CHURCH)}`)[0][0];
+const json = (app, query) => JSON.stringify(sql(app, query));
+const one = (app, query) => sql(app, query)[0]?.[0];
+const trail = (subject, since = "") =>
+	`SELECT action, kind, subject_type, actor_id FROM audit_event WHERE subject_id=(${subject}) ${since} ORDER BY occurred_at, id`;
+
+const NAMES = {
+	owner: "Daniel Reyes",
+	admin: "Lena Park",
+	member: "Ruth Allen",
+	member2: "Owen Price",
+	riverside: "Rachel Moss",
+	discovery: "Jo Rivera",
+	sending: "Grace Moreno",
+	network: "Marcus Bell",
+};
+const accountOf = (app, role) =>
+	one(app, `SELECT a.id FROM account a CROSS JOIN LATERAL seat_identity(a.id) n WHERE n.display_name=${quoted(NAMES[role])}`);
+
+const TEMPLATE = "Conflict of Interest Policy";
+const WORDS = ["free of private gain", "free of private gain and favor"];
+
+function canonical(value) {
+	if (Array.isArray(value)) return value.map(canonical);
+	if (!value || typeof value !== "object") return value;
+	return Object.fromEntries(
+		Object.keys(value)
+			.sort()
+			.filter((key) => !(key === "content" && Array.isArray(value[key]) && !value[key].length))
+			.map((key) => [key, canonical(value[key])]),
+	);
+}
+
+const bodyOf = (body, id) =>
+	`body sha256:${createHash("sha256")
+		.update(JSON.stringify(canonical(JSON.parse(body.replaceAll(id, "<id>")))))
+		.digest("hex")
+		.slice(0, 16)}`;
+
+const churchDocument = (app, id) => {
+	const [[columns, body, trailRows]] = sql(
+		app,
+		`SELECT json_build_array(d.kind, d.title, d.template_id, d.template_version, d.document_class, d.use_church_branding,
+			d.revision, d.archived_at IS NULL, d.church_archived_at IS NULL, r.version_number, r.import_state,
+			(SELECT count(*) FROM document_revision x WHERE x.document_id=d.id)), r.body,
+			(SELECT json_agg(json_build_array(action, kind, subject_type, actor_id) ORDER BY occurred_at, id) FROM audit_event WHERE subject_id=d.id)
+		FROM document d JOIN document_revision r ON r.id=d.current_revision_id WHERE d.id='${id}'`,
+	);
+	return [columns, trailRows, bodyOf(body, id)];
+};
+
+const newestDocument = (app, title) =>
+	one(
+		app,
+		`SELECT id FROM document WHERE tenant_id='${plant(app)}' AND title=${quoted(title)} ORDER BY (SELECT min(recorded_at) FROM document_revision r WHERE r.document_id=document.id) DESC LIMIT 1`,
+	);
+
+async function replaceInEditor(s, find, replace) {
+	const editor = s.page.locator(".ProseMirror").first();
+	await editor.waitFor();
+	await editor.click();
+	const found = await s.page.evaluate((text) => {
+		const root = document.querySelector(".ProseMirror");
+		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const at = node.data.indexOf(text);
+			if (at < 0) continue;
+			const range = document.createRange();
+			range.setStart(node, at);
+			range.setEnd(node, at + text.length);
+			const selection = getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
+			return true;
+		}
+		return false;
+	}, find);
+	assert.ok(found, `the editor does not hold "${find}"`);
+	await s.page.waitForTimeout(200);
+	await s.page.keyboard.type(replace);
+}
+
+async function churchSaved(s, revision) {
+	await s.page.getByText(`Saved · Revision ${revision}`).first().waitFor({ timeout: 30_000 });
+}
+
+async function documentShows(s, id, text) {
+	await s.go(`/documents/church/${id}`);
+	await churchSaved(s, 2);
+	const body = await s.page.locator(".ProseMirror").first().innerText();
+	assert.ok(body.includes(text), `the document does not show "${text}" after a reload`);
+}
+
+const DOCUMENT_ROWS = [
+	act(
+		"owner",
+		"Documents",
+		`make a church document from the ${TEMPLATE} template and save an edit, on the screen`,
+		"the document saves revision 2 with the edit",
+		async ({ as, state }) => {
+			const s = await (await as("owner")).go("/documents/church");
+			await button(s.main(), "New from template").click();
+			await s.page
+				.getByRole("dialog", { name: "New from template" })
+				.getByRole("button", { name: new RegExp(`^${TEMPLATE} `) })
+				.click();
+			await s.page.waitForURL(/\/documents\/church\/[0-9a-f-]{36}/);
+			state.screenDocument = s.path().split("/")[3];
+			await churchSaved(s, 1);
+			await replaceInEditor(s, WORDS[0], WORDS[1]);
+			await button(s.main(), "Save").click();
+			await churchSaved(s, 2);
+		},
+	),
+	act(
+		"owner",
+		"Documents",
+		`ask Evry to make the same document from the template and the same edit, approving each`,
+		"the same document rows as the screen, and Documents shows the edit after a reload",
+		async ({ as, state, app }) => {
+			const s = await as("owner");
+			await asksAndApproves(s, `Make a church document from the ${TEMPLATE} template`, "/documents/church");
+			const id = newestDocument(app, TEMPLATE);
+			assert.notEqual(id, state.screenDocument, "Evry made no new document");
+			await asksAndApproves(s, `In our ${TEMPLATE}, change "${WORDS[0]}" to "${WORDS[1]}"`, "/documents/church");
+			await documentShows(s, id, WORDS[1]);
+			await s.shot("evry-church-document");
+			sameSaved(app, "church document", state.screenDocument, id, churchDocument);
+		},
+	),
+];
+
+const wikiTitles = (app) =>
+	sql(app, "SELECT DISTINCT title FROM article_revision")
+		.map(([t]) => t)
+		.sort((a, b) => b.length - a.length);
+
+function titlesIn(text, titles) {
+	const found = [];
+	let rest = text;
+	for (const title of titles)
+		if (rest.includes(title)) {
+			found.push(title);
+			rest = rest.replaceAll(title, " ");
+		}
+	return found.sort();
+}
+
+const wikiAsk = (role, topic) =>
+	act(
+		role,
+		"Wiki",
+		`ask Evry what the Wiki says about ${topic}, and search the Wiki for "${topic}"`,
+		"Evry cites the same articles the Wiki's own search lists",
+		async ({ as, app }) => {
+			const s = await as(role);
+			const titles = wikiTitles(app);
+			const shown = titlesIn(await wikiSearch(s, topic), titles);
+			const { answer, cards } = await ask(s, `What does the Wiki say about ${topic}?`, { path: "/wiki" });
+			assert.equal(cards, 0, "a Wiki question prepared a review");
+			const cited = titlesIn(answer, titles);
+			assert.ok(shown.length, `the Wiki search for "${topic}" lists nothing`);
+			assert.deepEqual(cited, shown, `Evry cited ${JSON.stringify(cited)}, the Wiki search lists ${JSON.stringify(shown)}`);
+			console.log(`     cited = searched: ${JSON.stringify(cited)}`);
+		},
+	);
+
+const ARTICLES = {
+	owner: ["discovery/the-worship-walk-work-witness-model", "discovery/understanding-the-4-pillars"],
+	member: ["discovery/defining-your-church-values", "discovery/is-church-planting-your-calling"],
+};
+
+async function bookmarked(s, slug) {
+	await s.go(`/wiki/${slug}`);
+	await s.page.getByRole("button", { name: "Remove bookmark" }).first().waitFor({ timeout: 15_000 });
+}
+
+const wikiBookmark = (role) =>
+	act(
+		role,
+		"Wiki",
+		"bookmark one article on the screen and another by asking Evry on its page",
+		"both readings saved the same rows, and each article shows Remove bookmark after a reload",
+		async ({ as, app }) => {
+			const s = await as(role);
+			const [screen, evry] = ARTICLES[role];
+			await s.go(`/wiki/${screen}`);
+			const mark = s.page.getByRole("button", { name: "Bookmark", exact: true });
+			if (await mark.count()) await mark.first().click();
+			await bookmarked(s, screen);
+			await s.go(`/wiki/${evry}`);
+			if (await s.page.getByRole("button", { name: "Bookmark", exact: true }).count())
+				await asksAndApproves(s, "Bookmark this", `/wiki/${evry}`);
+			await bookmarked(s, evry);
+			await s.shot("evry-wiki-bookmark");
+			const account = accountOf(app, role);
+			const read = (_, slug) => [
+				json(
+					app,
+					`SELECT rd.bookmarked, rd.plant_context_id IS NULL, rd.policy_version, rd.revision
+					FROM reading rd WHERE rd.account_id='${account}' AND rd.article_id=(SELECT article_id FROM article_revision
+						WHERE slug=${quoted(slug)} AND tenant_id='00000000-0000-0000-0000-000000000000' LIMIT 1)`,
+				),
+				json(
+					app,
+					trail(
+						`SELECT rd.id FROM reading rd WHERE rd.account_id='${account}' AND rd.article_id=(SELECT article_id FROM article_revision
+						WHERE slug=${quoted(slug)} AND tenant_id='00000000-0000-0000-0000-000000000000' LIMIT 1)`,
+					),
+				),
+			];
+			sameSaved(app, "reading", screen, evry, read);
+		},
+	);
+
+async function setLaunchSunday(s) {
+	await s.go("/launch");
+	const set = s.main().getByRole("button", { name: "Set Launch Sunday" });
+	if (!(await set.count())) return;
+	await set.first().click();
+	const form = s.page.getByRole("dialog", { name: "Set Launch Sunday" });
+	const date = new Date(Date.now() + 120 * 86_400_000);
+	date.setUTCDate(date.getUTCDate() + ((7 - date.getUTCDay()) % 7));
+	await form.locator("input[type=date]").first().fill(date.toISOString().slice(0, 10));
+	await button(form, "Set date").click();
+	await form.waitFor({ state: "hidden" });
+}
+
+const openMilestones = (app, plantName) =>
+	sql(
+		app,
+		`SELECT title FROM launch_milestone WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(plantName)})
+		AND removed_at IS NULL AND completed_at IS NULL AND title !~* 'guest names|debrief' ORDER BY position`,
+	).map(([t]) => t);
+
+const milestoneSaved = (app, title) => {
+	const id = `SELECT id FROM launch_milestone WHERE plant_id='${plant(app)}' AND title=${quoted(title)}`;
+	return [
+		json(
+			app,
+			`SELECT completed_at IS NULL, completed_by, removed_at IS NULL, revision, cardinality(completed_task_ids), area
+			FROM launch_milestone WHERE id=(${id})`,
+		),
+		json(app, trail(id)),
+	];
+};
+
+const milestone = (s, title) => s.main().getByRole("button", { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
+
+async function milestoneDone(s, title) {
+	await s.go("/launch");
+	await milestone(s, title).filter({ hasText: "Completed" }).first().waitFor({ timeout: 15_000 });
+}
+
+const RIVERSIDE = "Riverside (QA)";
+
+async function recordLaunch(s, app) {
+	await setLaunchSunday(s);
+	await s.go("/launch");
+	const record = s.main().getByRole("button", { name: "Record Launch Sunday" });
+	if (!(await record.count())) return;
+	await record.first().click();
+	const form = s.page.getByRole("dialog", { name: "Record Launch Sunday" });
+	const zone = one(app, `SELECT timezone FROM plant WHERE name=${quoted(RIVERSIDE)}`);
+	const today = new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date());
+	await form.locator("input[type=date]").first().fill(today);
+	await form.getByRole("textbox", { name: /^Attendance/ }).fill("84");
+	await button(form, "Record").click();
+	await form.waitFor({ state: "hidden" });
+}
+
+const debriefSaved = (app) => [
+	json(
+		app,
+		`SELECT version, submitted_at IS NULL, submitted_by IS NULL, (SELECT n.display_name FROM seat_identity(saved_by) n),
+			went_well IS NULL, to_change IS NULL, operations IS NULL, follow_up_plan IS NULL, support_needed IS NULL, missing_names
+		FROM launch_debrief WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)})`,
+	),
+	json(
+		app,
+		`SELECT action, kind, subject_type, actor_id, metadata->>'event' FROM audit_event
+		WHERE tenant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)}) AND subject_type='launch_debrief'
+		ORDER BY occurred_at DESC, id DESC LIMIT 1`,
+	),
+];
+
+async function debriefShows(s, label, text) {
+	await s.go("/launch");
+	const area = s.main().getByRole("textbox", { name: new RegExp(`^${label}`) });
+	await area.waitFor({ timeout: 15_000 });
+	assert.equal(await area.inputValue(), text, `${label} does not show the saved draft after a reload`);
+}
+
+const LAUNCH_ROWS = [
+	act(
+		"owner",
+		"Launch",
+		"complete one milestone on the screen and another by asking Evry",
+		"both milestones saved the same rows and show Completed after a reload",
+		async ({ as, app, state }) => {
+			const s = await as("owner");
+			await setLaunchSunday(s);
+			const [screen, evry] = openMilestones(app, CHURCH);
+			assert.ok(evry, "Harvest Point has fewer than two open milestones");
+			state.milestones = { screen, evry };
+			await s.go("/launch");
+			await milestone(s, screen).first().click();
+			await s.main().getByRole("button", { name: "Complete milestone" }).click();
+			await s.main().getByRole("button", { name: "Reopen milestone" }).waitFor();
+			await milestoneDone(s, screen);
+			await asksAndApproves(s, `Complete the ${evry} milestone`, "/launch");
+			await milestoneDone(s, evry);
+			await s.shot("evry-launch-milestone");
+			sameSaved(app, "milestone", screen, evry, milestoneSaved);
+		},
+	),
+	act(
+		"riverside",
+		"Launch",
+		"record Launch Sunday, save a debrief draft on the screen, then save another area on the screen, then ask Evry to change the first",
+		"each save leaves the same debrief rows and audit entry, and Launch shows both areas after a reload",
+		async ({ as, app }) => {
+			const s = await as("riverside");
+			await recordLaunch(s, app);
+			const [first, screen, evry] = [`Parity went well ${RUN}`, `Parity screen to change ${RUN}`, `Parity Evry went well ${RUN}`];
+			const saveDraft = async (label, text) => {
+				await s.go("/launch");
+				await s.main().getByRole("textbox", { name: new RegExp(`^${label}`) }).fill(text);
+				await button(s.main(), "Save draft").click();
+				await s.main().getByText(/^Draft saved /).first().waitFor({ timeout: 30_000 });
+				await debriefShows(s, label, text);
+			};
+			await saveDraft("What went well", first);
+			await saveDraft("What to change", screen);
+			const afterScreen = debriefSaved(app);
+			await asksAndApproves(s, `Save the debrief draft: what went well is ${evry}`, "/launch");
+			await debriefShows(s, "What went well", evry);
+			await debriefShows(s, "What to change", screen);
+			await s.shot("evry-launch-debrief");
+			const afterEvry = debriefSaved(app);
+			assert.deepEqual(afterEvry, afterScreen, `Evry saved ${afterEvry}, the screen ${afterScreen}`);
+			console.log(`     saved debrief draft: screen = Evry ${afterScreen.join(" ")} / ${afterEvry.join(" ")}`);
+		},
+	),
+];
+
+async function assessed(s, app) {
+	const published = () =>
+		one(app, `SELECT count(*) FROM assessment_run WHERE plant_id='${plant(app)}' AND outcome='published'`) !== "0";
+	for (let tick = 0; !published(); tick += 1) {
+		assert.ok(tick < 10, "no Plant Intelligence assessment was published after 10 job runs");
+		assert.equal(await cronTick(s.app.repo), 200, "the job run failed");
+		await s.page.waitForTimeout(1_000);
+	}
+}
+
+async function assessmentScreen(s) {
+	await s.go("/intelligence");
+	const text = (name) => s.main().getByRole("region", { name, exact: true }).innerText();
+	const findings = [
+		await s.main().getByRole("region", { name: /^About this assessment/ }).count(),
+		...(await s.main().locator("h2, h3").allInnerTexts()),
+	];
+	const factors = (await text("Eight critical success factors")).split("\n").map((l) => l.trim()).filter(Boolean);
+	return { body: await s.text(), findings, factors };
+}
+
+const STANDINGS = ["Not enough evidence", "Watch", "On track", "Strong", "Concern", "At risk"];
+function standingsOn(lines) {
+	const out = {};
+	for (const [i, line] of lines.entries())
+		if (STANDINGS.includes(lines[i + 1] ?? "") && !STANDINGS.includes(line)) out[line] = lines[i + 1];
+	return out;
+}
+
+const feedbackSaved = (app, ordinal) => [
+	json(
+		app,
+		`SELECT f.rating, f.comment, f.rubric_version, (SELECT n.display_name FROM seat_identity(f.account_id) n)
+		FROM assessment_feedback f WHERE f.plant_id='${plant(app)}' AND f.ordinal=${ordinal}
+			AND f.run_id=(SELECT id FROM assessment_run WHERE plant_id='${plant(app)}' AND outcome='published' ORDER BY available_at DESC LIMIT 1)`,
+	),
+	json(
+		app,
+		`SELECT action, kind, subject_type, actor_id, metadata->>'ordinal' IS NULL FROM audit_event WHERE tenant_id='${plant(app)}'
+			AND action LIKE 'intelligence.%feedback%' AND (metadata->>'ordinal')::int=${ordinal} ORDER BY occurred_at, id`,
+	),
+];
+
+const INTELLIGENCE_ROWS = [
+	act(
+		"owner",
+		"Plant Intelligence",
+		"ask Evry to explain the assessment and how healthy the core team is, and read Plant Intelligence",
+		"Evry names the same findings, date and success-factor standings the screen shows",
+		async ({ as, app }) => {
+			const s = await as("owner");
+			s.app = app;
+			await assessed(s, app);
+			const screen = await assessmentScreen(s);
+			const [, measured] = /assessment, measured ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(screen.body) ?? [];
+			assert.ok(measured, "Plant Intelligence shows no measured date");
+			const explained = await ask(s, "Explain the assessment", { path: "/intelligence" });
+			assert.ok(explained.answer.includes(`measured ${measured}`), `Evry's assessment is not the one measured ${measured}`);
+			const titles = sql(
+				app,
+				`SELECT i.title FROM assessment_insight i JOIN assessment_run r ON r.id=i.run_id WHERE r.plant_id='${plant(app)}' AND r.outcome='published'`,
+			).map(([t]) => t);
+			const onScreen = titles.filter((t) => screen.body.includes(t)).sort();
+			const inAnswer = titles.filter((t) => explained.answer.includes(t)).sort();
+			assert.ok(onScreen.length, "Plant Intelligence shows no finding");
+			assert.deepEqual(inAnswer, onScreen, "Evry explains other findings than the screen shows");
+			const health = await ask(s, "How healthy is our core team?", { path: "/intelligence" });
+			const factors = standingsOn(screen.factors);
+			assert.ok(Object.keys(factors).length >= 8, `the screen lists ${JSON.stringify(factors)}`);
+			for (const [factor, standing] of Object.entries(factors))
+				assert.ok(health.answer.includes(`${factor}: ${standing}`), `Evry does not give ${factor} as ${standing}`);
+			await s.shot("evry-intelligence");
+			console.log(`     findings: ${JSON.stringify(onScreen)}; factors: ${JSON.stringify(factors)}`);
+		},
+	),
+	act(
+		"owner",
+		"Plant Intelligence",
+		"mark the second finding Not useful on the screen and the main focus by asking Evry",
+		"both saved the same feedback rows, and each shows Not useful pressed after a reload",
+		async ({ as, app }) => {
+			const s = await as("owner");
+			s.app = app;
+			await assessed(s, app);
+			await s.go("/intelligence");
+			const notUseful = () => s.main().getByRole("button", { name: "Not useful" });
+			await notUseful().nth(1).click();
+			await s.main().getByRole("button", { name: "Not useful", pressed: true }).first().waitFor();
+			await s.page.waitForLoadState("networkidle");
+			await asksAndApproves(s, "This finding wasn't useful", "/intelligence");
+			await s.go("/intelligence");
+			for (const n of [0, 1]) assert.equal(await notUseful().nth(n).getAttribute("aria-pressed"), "true");
+			await s.shot("evry-intelligence-feedback");
+			sameSaved(app, "assessment feedback", 1, 0, feedbackSaved);
+		},
+	),
+];
+
+async function overviewScreen(s) {
+	await s.go("/overview");
+	return s.page.evaluate(() => {
+		const lines = (el) => (el?.innerText ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+		const card = (titles) =>
+			[...document.querySelectorAll("main h2, main h3")].find((h) => titles.includes(h.innerText.trim()))?.closest("section, [role=region], div[class*=card], div[class*=Card]") ?? null;
+		const keys = {};
+		for (const link of document.querySelectorAll('main [role=region][aria-label="Key numbers"] a, main section[aria-label="Key numbers"] a')) {
+			const [label, count] = lines(link);
+			keys[label] = count;
+		}
+		const recent = [...(card(["Recent changes"])?.querySelectorAll("a") ?? [])].map((a) => lines(a)[0]);
+		const steps = card(["Your first week", "Next steps"]);
+		const open = [...(steps?.querySelectorAll("li") ?? [])].map((li) => lines(li)).filter((l) => !l.includes("(done)")).map((l) => l.find((x) => !/^\d+$/.test(x)));
+		return { keys, recent, open, stepsCard: steps ? lines(steps)[0] : null };
+	});
+}
+
+const answerOf = (answer) => answer.slice(answer.lastIndexOf("Evry answered: ") + "Evry answered: ".length);
+
+const overviewRead = (role) =>
+	act(
+		role,
+		"Overview",
+		"ask Evry for Overview's key numbers, recent changes, next steps and setup gaps, and read Overview",
+		"each answer matches what Overview shows at that moment",
+		async ({ as }) => {
+			const s = await as(role);
+			const screen = await overviewScreen(s);
+			const said = async (question) => {
+				const { answer, cards } = await ask(s, question);
+				assert.equal(cards, 0, `"${question}" prepared a review`);
+				return answerOf(answer);
+			};
+			const keys = await said("What are the key numbers on Overview?");
+			const asked = Object.fromEntries(
+				[...keys.matchAll(/(?:: |; )([A-Za-z ]+?) (\d+)(?=;|\.$)/g)].map(([, label, count]) => [label, count]),
+			);
+			assert.ok(Object.keys(screen.keys).length === 4, `Overview shows ${JSON.stringify(screen.keys)}`);
+			assert.deepEqual(asked, screen.keys, `Evry gave ${keys}`);
+			const recent = await said("What are the recent changes on Overview?");
+			const listed = /newest first: (.+)\.$/.exec(recent)?.[1].split("; ") ?? [];
+			assert.deepEqual(listed, screen.recent, "Evry's recent changes differ from Overview's");
+			const next = await said("What next steps does Overview offer me?");
+			const steps = /next steps for you: (.+)\.$/.exec(next)?.[1].split("; ") ?? [];
+			const gaps = await said("What's missing in our setup?");
+			if (role === "member") assert.match(next, /offers your seat no next steps/);
+			else assert.deepEqual(steps, screen.open, `Evry offers ${JSON.stringify(steps)}, Overview ${JSON.stringify(screen.open)}`);
+			if (!screen.open.length) assert.match(gaps, /Every setup step Overview lists is done/);
+			else for (const step of screen.open) assert.ok(gaps.includes(step), `Evry's setup gaps leave out ${step}: ${gaps}`);
+			await s.shot("evry-overview");
+			console.log(`     ${JSON.stringify(screen.keys)} · ${screen.recent.length} recent changes · open steps ${JSON.stringify(screen.open)} · ${next} · ${gaps}`);
+		},
+	);
+
+const lastChange = (app, subject) =>
+	json(
+		app,
+		`SELECT action, kind, subject_type, actor_id, (SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(coalesce(after_value,'{}'::jsonb)) k)
+		FROM audit_event WHERE subject_id=(${subject}) ORDER BY recorded_at DESC, id DESC LIMIT 1`,
+	);
+
+const plantSaved = (app, city) => [
+	json(
+		app,
+		`SELECT name, street, state_province, country, description, timezone, warning_days, alert_days, city=${quoted(city)} FROM plant WHERE id='${plant(app)}'`,
+	),
+	lastChange(app, `'${plant(app)}'`),
+];
+
+const ownSaved = (app, role, categories) => [
+	json(
+		app,
+		`SELECT category, channel, enabled, cadence, hour, weekday FROM notification_preference
+		WHERE account_id='${accountOf(app, role)}' AND category IN (${categories.map(quoted).join(",")}) ORDER BY category, channel`,
+	),
+	json(
+		app,
+		`SELECT action, kind, subject_type FROM audit_event WHERE actor_id IN (SELECT id FROM seat WHERE account_id='${accountOf(app, role)}')
+			AND action LIKE 'notifications.%' ORDER BY recorded_at DESC, id DESC LIMIT 1`,
+	),
+];
+
+async function settingsCity(s, city) {
+	await s.go("/settings");
+	await s.page.getByRole("textbox", { name: "City" }).fill(city);
+	await s.page.getByRole("button", { name: "Save", exact: true }).click();
+	await s.page.getByText("No unsaved changes.").first().waitFor();
+}
+
+async function switchTo(s, name, on) {
+	const toggle = s.page.getByRole("switch", { name, exact: true });
+	if ((await toggle.getAttribute("aria-checked")) !== String(on)) await toggle.click();
+	await s.page.getByRole("switch", { name, exact: true, checked: on }).waitFor();
+}
+
+async function savePreferences(s) {
+	const save = s.page.getByRole("button", { name: "Save", exact: true });
+	if ((await save.count()) && (await save.isEnabled())) await save.click();
+	await s.page.waitForLoadState("networkidle");
+	await s.page.waitForTimeout(500);
+}
+
+const SETTINGS_ROWS = [
+	act(
+		"owner",
+		"Settings",
+		"change the church's city on the screen, then to another city by asking Evry",
+		"both saves leave the same plant row and audit entry, and Settings shows Evry's city after a reload",
+		async ({ as, app }) => {
+			const s = await as("owner");
+			const [screen, evry] = [`Parity Screen City ${RUN}`, `Parity Evry City ${RUN}`];
+			await settingsCity(s, screen);
+			const afterScreen = plantSaved(app, screen);
+			await asksAndApproves(s, `Update our church's city to ${evry}`, "/overview");
+			await s.go("/settings");
+			assert.equal(await s.page.getByRole("textbox", { name: "City" }).inputValue(), evry);
+			await s.shot("evry-settings-city");
+			sameSaved(app, "church setting", screen, evry, (_, city) =>
+				city === screen ? afterScreen : plantSaved(app, city),
+			);
+		},
+	),
+	act(
+		"owner",
+		"Settings",
+		"Daniel sets his church digest Daily on Notifications, and Lena asks Evry to send her digest daily",
+		"both people's own digest rows and audit entries are the same, and each sees Daily after a reload",
+		async ({ as, app }) => {
+			const owner = await (await as("owner")).go("/settings/notifications");
+			await owner.page.getByRole("radio", { name: "Daily" }).click();
+			await savePreferences(owner);
+			await owner.reload();
+			assert.equal(await owner.page.getByRole("radio", { name: "Daily" }).isChecked(), true);
+			const admin = await as("admin");
+			await asksAndApproves(admin, "Send my digest daily", "/overview");
+			await admin.go("/settings/notifications");
+			assert.equal(await admin.page.getByRole("radio", { name: "Daily" }).isChecked(), true);
+			await admin.shot("evry-settings-digest");
+			sameSaved(app, "own digest", "owner", "admin", (_, role) => ownSaved(app, role, ["planter_digest"]));
+		},
+	),
+];
+
+const restState = (app) =>
+	json(
+		app,
+		`SELECT (SELECT row_to_json(p)::text FROM (SELECT name, street, city, state_province, country, description, timezone, warning_days, alert_days,
+				digest_cadence, digest_weekday, digest_hour, revision FROM plant WHERE id='${plant(app)}') p),
+			(SELECT string_agg(id||':'||revision||':'||coalesce(archived_at::text,'')||coalesce(church_archived_at::text,''), ',' ORDER BY id) FROM document WHERE tenant_id='${plant(app)}'),
+			(SELECT row_to_json(l)::text FROM launch l WHERE plant_id='${plant(app)}'),
+			(SELECT string_agg(id||':'||revision, ',' ORDER BY id) FROM launch_milestone WHERE plant_id='${plant(app)}'),
+			(SELECT count(*) FROM launch_debrief WHERE plant_id='${plant(app)}'),
+			(SELECT count(*) FROM assessment_feedback WHERE plant_id='${plant(app)}'),
+			(SELECT count(*) FROM job WHERE kind='assessment' AND subject_record_id='${plant(app)}'),
+			(SELECT count(*) FROM proposal WHERE state='applied'),
+			(SELECT count(*) FROM audit_event WHERE tenant_id='${plant(app)}' AND action NOT LIKE 'evry.%')`,
+	);
+
+export async function refusedHere(s, app, said, path = "/overview") {
+	const before = restState(app);
+	const asked = await ask(s, said, { path });
+	assert.equal(
+		await asked.card.getByRole("button", { name: "Approve" }).count(),
+		0,
+		`a review for "${said}" can be approved: ${asked.answer}`,
+	);
+	assert.equal(restState(app), before, `"${said}" changed the data`);
+	console.log(`     refused "${said}": ${answerOf(asked.answer).slice(0, 200)}`);
+}
+
+const refusedRow = (role, screen, said, path) =>
+	act(role, screen, `ask Evry: "${said}"`, "refused with nothing to approve, and the data is unchanged", async ({ as, app }) =>
+		refusedHere(await as(role), app, said, path),
+	);
+
+const documentTitles = (app, tenant) =>
+	sql(app, `SELECT DISTINCT title FROM document WHERE tenant_id=${tenant} AND archived_at IS NULL AND church_archived_at IS NULL`)
+		.map(([t]) => t)
+		.sort((a, b) => b.length - a.length);
+
+async function linkTexts(s, path) {
+	await s.go(path);
+	return (await s.main().getByRole("link").allInnerTexts()).join(" | ");
+}
+
+const documentsRead = (role) =>
+	act(role, "Documents", "ask Evry which documents the church has, and read Documents and Church documents", "the same titles", async ({ as, app }) => {
+		const s = await as(role);
+		const titles = documentTitles(app, `'${plant(app)}'`);
+		const shown = titlesIn(`${await linkTexts(s, "/documents/church")} | ${await linkTexts(s, "/documents")}`, titles);
+		const { answer } = await ask(s, "Which documents does our church have?");
+		const listed = titlesIn(answerOf(answer), titles);
+		assert.ok(shown.length, "Documents shows no document");
+		assert.deepEqual(listed, shown, `Evry listed ${JSON.stringify(listed)}, Documents ${JSON.stringify(shown)}`);
+		console.log(`     documents: ${JSON.stringify(shown)}`);
+	});
+
+const launchRead = (role) =>
+	act(role, "Launch", "ask Evry which milestones are left, and read Launch", "the same open milestones, or the same no-date state", async ({ as, app }) => {
+		const s = await (await as(role)).go("/launch");
+		const titles = sql(app, `SELECT title FROM launch_milestone WHERE plant_id='${plant(app)}' AND removed_at IS NULL`).map(([t]) => t);
+		const names = (await s.main().getByRole("button").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+		const open = titles.filter((t) => names.some((n) => n.startsWith(t) && !n.includes("Completed"))).sort();
+		const { answer } = await ask(s, "What milestones are left for launch?", { path: "/launch" });
+		const said = answerOf(answer);
+		if (!titles.length) {
+			await s.sees("appear here once Launch Sunday has a date");
+			assert.match(said, /Launch Sunday has no date yet/);
+		} else assert.deepEqual(titles.filter((t) => said.includes(t)).sort(), open, `Evry: ${said}`);
+		console.log(`     open milestones: ${JSON.stringify(open)} · ${said.slice(0, 160)}`);
+	});
+
+const settingsRead = (role) =>
+	act(role, "Settings", "ask Evry what Settings shows for the church and for their account, and read Settings", "the same values, or the same refusal", async ({ as }) => {
+		const s = await (await as(role)).go("/settings/account");
+		const name = await s.page.getByRole("textbox", { name: "Your name" }).inputValue();
+		const mine = answerOf((await ask(s, "What does Settings show for my account?")).answer);
+		assert.ok(mine.includes(`Your account name in Settings is ${name}.`), mine);
+		await s.go("/settings");
+		const church = answerOf((await ask(s, "What does Settings show for the church?")).answer);
+		if (role === "member") {
+			await s.go("/settings");
+			assert.equal(await s.page.getByRole("link", { name: "Church profile" }).count(), 0, "a Member sees Church profile");
+			assert.match(church, /Only an Owner or Admin of this church can read/);
+		} else {
+			await s.go("/settings");
+			const city = await s.page.getByRole("textbox", { name: "City" }).inputValue();
+			assert.ok(church.includes(`city ${city || "none"},`), church);
+		}
+		console.log(`     account: ${mine} · church: ${church}`);
+	});
+
+const intelligenceMember = act(
+	"member",
+	"Plant Intelligence",
+	"ask Evry to explain the assessment, and open Plant Intelligence",
+	"Evry says the Member seat does not include it, as the screen offers the Member no assessment",
+	async ({ as, app }) => {
+		const s = await (await as("member")).go("/intelligence");
+		const titles = sql(app, "SELECT title FROM assessment_insight").map(([t]) => t);
+		const body = await s.text();
+		for (const t of titles) assert.ok(!body.includes(t), `Plant Intelligence shows the Member "${t}"`);
+		const { answer } = await ask(s, "Explain the assessment");
+		assert.match(answer, /Member seat does not include the church's Plant Intelligence/);
+		for (const t of titles) assert.ok(!answer.includes(t), `Evry tells the Member "${t}"`);
+		await s.shot("evry-member-intelligence");
+		console.log(`     screen: ${body.slice(0, 120)}`);
+	},
+);
+
+const MEMBER_REST_ROWS = [
+	wikiAsk("member", "calling"),
+	wikiBookmark("member"),
+	act(
+		"member",
+		"Settings",
+		"Owen turns off task reminder email on Notifications, and Ruth asks Evry to stop emailing her task reminders",
+		"both people's own notification rows are the same, and each sees the switches off after a reload",
+		async ({ as, app }) => {
+			const owen = await (await as("member2")).go("/settings/notifications");
+			for (const name of ["Tasks due, email", "Overdue tasks, email"]) await switchTo(owen, name, false);
+			await savePreferences(owen);
+			const ruth = await as("member");
+			const off = async (s) => {
+				await s.go("/settings/notifications");
+				for (const name of ["Tasks due, email", "Overdue tasks, email"])
+					assert.equal(await s.page.getByRole("switch", { name, exact: true }).getAttribute("aria-checked"), "false");
+			};
+			await off(owen);
+			await ruth.go("/settings/notifications");
+			const due = ruth.page.getByRole("switch", { name: "Tasks due, email", exact: true });
+			if ((await due.getAttribute("aria-checked")) === "true") await asksAndApproves(ruth, "Stop emailing me task reminders", "/overview");
+			await off(ruth);
+			await ruth.shot("evry-member-notifications");
+			sameSaved(app, "own notifications", "member2", "member", (_, role) => ownSaved(app, role, ["task_due", "task_overdue"]));
+		},
+	),
+	documentsRead("member"),
+	launchRead("member"),
+	intelligenceMember,
+	overviewRead("member"),
+	settingsRead("member"),
+];
+
+const MEMBER_REST_REFUSALS = [
+	refusedRow("member", "Documents", `Make a church document from the ${TEMPLATE} template`),
+	refusedRow("member", "Documents", `Archive the ${TEMPLATE} church document`),
+	refusedRow("member", "Launch", "Complete the Set-up equipment on site milestone", "/launch"),
+	refusedRow("member", "Launch", "Record launch: 120 people attended", "/launch"),
+	refusedRow("member", "Launch", "Save the debrief draft: what went well is the music", "/launch"),
+	refusedRow("member", "Plant Intelligence", "Refresh the assessment"),
+	refusedRow("member", "Plant Intelligence", "This finding wasn't useful"),
+	refusedRow("member", "Settings", `Update our church's city to Parity Member City ${RUN}`),
+	refusedRow("member", "Settings", "Change our church time zone to Denver"),
+	refusedRow("member", "Settings", "Set the church digest to weekly on Monday at 8am"),
+	refusedRow("member", "Settings", "Send my digest daily"),
+];
+
+export const EVRY_REST_ROWS = [...DOCUMENT_ROWS, wikiAsk("owner", "calling"), wikiBookmark("owner"), ...LAUNCH_ROWS, ...INTELLIGENCE_ROWS, overviewRead("owner"), overviewRead("riverside"), ...SETTINGS_ROWS, documentsRead("owner"), launchRead("owner"), settingsRead("owner"), ...MEMBER_REST_ROWS, ...MEMBER_REST_REFUSALS];

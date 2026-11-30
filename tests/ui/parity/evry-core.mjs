@@ -82,9 +82,9 @@ const SAVED = {
 	},
 };
 
-function sameSaved(app, kind, screen, evry) {
-	const a = SAVED[kind](app, screen);
-	const b = SAVED[kind](app, evry);
+export function sameSaved(app, kind, screen, evry, read = SAVED[kind]) {
+	const a = read(app, screen);
+	const b = read(app, evry);
 	assert.ok(a[0] !== "[]", `no ${kind} row was saved for "${screen}"`);
 	assert.deepEqual(b, a, `the Evry ${kind} "${evry}" saved ${b.join(" ")}, the screen's "${screen}" ${a.join(" ")}`);
 	console.log(`     saved ${kind}: screen "${screen}" = Evry "${evry}" ${a.join(" ")}`);
@@ -107,7 +107,7 @@ async function inOutbox(s, app, subject) {
 	}
 }
 
-async function asksAndApproves(s, said, path) {
+export async function asksAndApproves(s, said, path) {
 	const asked = await ask(s, said, { path });
 	assert.equal(asked.cards, 1, `Evry prepared no review for "${said}": ${asked.answer}`);
 	return { asked, saved: await approve(asked) };
@@ -406,7 +406,7 @@ const counts = (app) =>
 			(SELECT string_agg(coalesce(leader_person_id::text,'-'), ',' ORDER BY id) FROM team WHERE plant_id='${plant(app)}')`,
 	);
 
-async function refusedWrite(s, app, said) {
+export async function refusedWrite(s, app, said) {
 	const before = counts(app);
 	const asked = await ask(s, said);
 	assert.equal(
@@ -419,7 +419,7 @@ async function refusedWrite(s, app, said) {
 	return asked;
 }
 
-const refusal = (role, screen, said) =>
+export const refusal = (role, screen, said) =>
 	act(
 		role,
 		screen,
@@ -514,7 +514,7 @@ const DIRECTOR_READS = DIRECTORS.map((role) =>
 	),
 );
 
-async function notSavedThenScreen(s, asked) {
+export async function notSavedThenScreen(s, asked) {
 	const panel = await reopen(s);
 	await asked.card.getByRole("button", { name: "Approve" }).click();
 	const card = panel.getByRole("region", { name: "Not saved" }).last();
