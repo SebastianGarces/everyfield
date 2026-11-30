@@ -238,9 +238,9 @@ agent-browser find role button text --name "Remove bookmark" --exact
 
 #### wiki.article#suggested-tasks
 
-An Owner or Admin adds suggested steps to Tasks, never twice.
+Adds the shown version's suggested steps to Tasks, never twice.
 
-- Operations: tasks.addSteps, tasks.readStepStates, tasks.readStepOrigin
+- Operations: tasks.addSteps, tasks.readStepStates, tasks.readStepOrigin, tasks.readArticleSteps
 - Catalog: TSK-009
 - Cases: TARGET-TSK-009
 - Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more`

@@ -503,7 +503,8 @@
         "tasks.importTemplate",
         "tasks.addSteps",
         "tasks.readStepStates",
-        "tasks.readStepOrigin"
+        "tasks.readStepOrigin",
+        "tasks.readArticleSteps"
       ],
       "acceptance_ids": [
         "AC-TSK-009--TSK-009"

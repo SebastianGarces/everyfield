@@ -2248,7 +2248,8 @@
       "tasks.previewTemplate",
       "tasks.addSteps",
       "tasks.readStepStates",
-      "tasks.readStepOrigin"
+      "tasks.readStepOrigin",
+      "tasks.readArticleSteps"
     ],
     "work_packages": [
       "WP-026"

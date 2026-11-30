@@ -212,7 +212,7 @@ export function StepsEditor({
 			)}
 			{!readOnly && list.removed.length ? (
 				<div className="flex flex-col gap-2 rounded-md bg-surface-2 px-4 py-3">
-					<h3 className="text-sm font-medium text-ink">Removed from your list ({list.removed.length})</h3>
+					<p className="text-sm font-medium text-ink">Removed from your list ({list.removed.length})</p>
 					<p className="text-sm text-text-2">Church plants that already added this keep their task.</p>
 					<ul className="flex flex-col">
 						{list.removed.map((r, n) => (
@@ -296,28 +296,30 @@ function StepRow({
 					onChange={(event) => onChange({ ...step, reason: event.target.value })}
 				/>
 			</Field>
-			<div role="group" aria-labelledby={`${row.uid}-subtasks`} className="flex flex-col gap-1.5">
-				<p id={`${row.uid}-subtasks`} className="text-sm font-medium text-ink-2">
-					Subtasks <span className="font-normal text-text-3">(optional)</span>
-				</p>
-				<div className="flex flex-col gap-2">
-					{subtasks.map((text, n) => (
-						<Input
-							key={n}
-							aria-label={`Subtask ${n + 1}`}
-							value={text}
-							maxLength={STEP_LIMITS.title}
-							readOnly={readOnly}
-							placeholder="Add a subtask"
-							onChange={(event) => {
-								const next = [...step.subtasks];
-								next[n] = event.target.value;
-								onChange({ ...step, subtasks: next });
-							}}
-						/>
-					))}
+			{subtasks.length ? (
+				<div role="group" aria-labelledby={`${row.uid}-subtasks`} className="flex flex-col gap-1.5">
+					<p id={`${row.uid}-subtasks`} className="text-sm font-medium text-ink-2">
+						Subtasks <span className="font-normal text-text-3">(optional)</span>
+					</p>
+					<div className="flex flex-col gap-2">
+						{subtasks.map((text, n) => (
+							<Input
+								key={n}
+								aria-label={`Subtask ${n + 1}`}
+								value={text}
+								maxLength={STEP_LIMITS.title}
+								readOnly={readOnly}
+								placeholder="Add a subtask"
+								onChange={(event) => {
+									const next = [...step.subtasks];
+									next[n] = event.target.value;
+									onChange({ ...step, subtasks: next });
+								}}
+							/>
+						))}
+					</div>
 				</div>
-			</div>
+			) : null}
 		</fieldset>
 	);
 }

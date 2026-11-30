@@ -44358,6 +44358,10 @@
           "on_delete": "restrict"
         },
         {
+          "deletion": {
+            "action": "restrict",
+            "policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."
+          },
           "columns": [
             "step_organization_id"
           ],
