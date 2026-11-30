@@ -24,7 +24,7 @@ export async function download(s, click) {
 	return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
 }
 
-export function parseCsv(text) {
+function parseCsv(text) {
 	const rows = [];
 	let row = [];
 	let cell = "";

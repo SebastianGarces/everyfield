@@ -24,6 +24,15 @@ export async function addPerson(s, app, name) {
 	return sql(app, `SELECT id FROM person WHERE display_name=${quoted(name)}`)[0][0];
 }
 
+export async function newTeam(s, name) {
+	await s.go("/ministries");
+	await button(s.main(), "New ministry").click();
+	const form = s.page.getByRole("dialog", { name: "New ministry" });
+	await form.getByRole("textbox", { name: "Name" }).fill(name);
+	await button(form, "Create ministry").click();
+	return idOf(s, /\/ministries\/[0-9a-f-]{36}$/);
+}
+
 const KINDS = {
 	person: {
 		what: "this person",
@@ -116,12 +125,7 @@ const KINDS = {
 			{ label: "What this ministry does", column: "description" },
 		],
 		async create(s, name) {
-			await s.go("/ministries");
-			await button(s.main(), "New ministry").click();
-			const form = s.page.getByRole("dialog", { name: "New ministry" });
-			await form.getByRole("textbox", { name: "Name" }).fill(name);
-			await button(form, "Create ministry").click();
-			const id = await idOf(s, /\/ministries\/[0-9a-f-]{36}$/);
+			const id = await newTeam(s, name);
 			return { id, path: `/ministries/${id}` };
 		},
 		async open(s) {

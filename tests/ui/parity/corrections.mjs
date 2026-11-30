@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { cronTick } from "../../../tools/app/local.ts";
-import { addPerson, COLLISION_ROWS } from "./collisions.mjs";
+import { addPerson, COLLISION_ROWS, newTeam } from "./collisions.mjs";
 import { quoted, sql } from "./evry.mjs";
 import { download, exportPeople, textOf } from "./files.mjs";
 import { button, RUN } from "./owner.mjs";
@@ -266,7 +266,7 @@ async function correctAttendance(s, id, untick, reason) {
 	await form.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
-async function attendanceScreens(s, meetingId, title, people) {
+async function attendanceScreens(s, meetingId, people) {
 	await s.go(`/meetings/${meetingId}?tab=results`);
 	const results = await s.text();
 	const pages = {};
@@ -326,7 +326,7 @@ const ATTENDANCE_ROW = act(
 			people.map((p) => p.name),
 		);
 		await settleJobs(app);
-		const before = await attendanceScreens(s, meetingId, title, people);
+		const before = await attendanceScreens(s, meetingId, people);
 		const agendaBefore = await agendaText(s, meetingId);
 		const csvHeader = (await exportPeople(s)).bytes
 			.toString()
@@ -349,7 +349,7 @@ const ATTENDANCE_ROW = act(
 
 		await correctAttendance(s, meetingId, people[1].name, "Bo was on the sign-in sheet by mistake");
 		await settleJobs(app);
-		const after = await attendanceScreens(s, meetingId, title, people);
+		const after = await attendanceScreens(s, meetingId, people);
 		const agendaAfter = await agendaText(s, meetingId);
 		assert.equal(attendedCount(after.results), 1, "the meeting's attended count");
 		assert.match(after.pages[people[1].name], /No longer needed/, "Bo's follow-up on his page");
@@ -373,16 +373,6 @@ const ATTENDANCE_ROW = act(
 		]);
 	},
 );
-
-async function newTeam(s, name) {
-	await s.go("/ministries");
-	await button(s.main(), "New ministry").click();
-	const form = s.page.getByRole("dialog", { name: "New ministry" });
-	await form.getByRole("textbox", { name: "Name" }).fill(name);
-	await button(form, "Create ministry").click();
-	await s.page.waitForURL(/\/ministries\/[0-9a-f-]{36}$/, { timeout: 30_000 });
-	return s.path().split("/")[2];
-}
 
 async function leadRole(s, teamId, role) {
 	await s.go(`/ministries/${teamId}`);
