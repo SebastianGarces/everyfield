@@ -132,6 +132,25 @@
 							]
 						}
 					}
+				},
+				{
+					"id": "send-before-setup",
+					"says": "A confirmed account that has not set up a church sends feedback with church and role empty; an account whose email is not confirmed is told to confirm it first.",
+					"catalog": ["ADM-001"],
+					"operations": ["feedback.submit"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/feedback/pending-account.test.mts",
+								"name": "AC:CASE-ADM-001 a confirmed account that has not set up a church sends feedback with no church or role"
+							},
+							{
+								"file": "tests/integration/feedback/pending-account.test.mts",
+								"name": "AC:CASE-ADM-001 an account whose email is not confirmed is told to confirm it and nothing is saved"
+							}
+						],
+						"cases": ["CASE-ADM-001"]
+					}
 				}
 			]
 		},

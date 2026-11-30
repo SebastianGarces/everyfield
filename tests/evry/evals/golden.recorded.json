@@ -5,7 +5,7 @@
 		"newCalls": 11,
 		"newMicroUsd": 46627,
 		"allCalls": 2534,
-		"allMicroUsd": 9405137
+		"allMicroUsd": 9405232
 	},
 	"calls": {
 		"0004b8bd270d218e": {
@@ -50928,116 +50928,6 @@
 				"output": 27
 			}
 		},
-		"4ca87188ef28bf8e": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0224045111daf167016b0885c487ac87d2a72f4c75903ed057",
-					"timestamp": "2026-11-26T19:17:24.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0224045111daf167016b0885c6a51887d2b93949a59bb2d9a6:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0224045111daf167016b0885c6a51887d2b93949a59bb2d9a6"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0224045111daf167016b0885c6a51887d2b93949a59bb2d9a6:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0224045111daf167016b0885c6a51887d2b93949a59bb2d9a6"
-						}
-					}
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0224045111daf167016b0885c6affc87d2bd53179f56d485a7",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0224045111daf167016b0885c6affc87d2bd53179f56d485a7",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0224045111daf167016b0885c6affc87d2bd53179f56d485a7",
-					"delta": "I can only show people in this church’s directory, and it doesn’t have a filter for people from another church. I can list people whose recorded city is Dallas, or look up someone by name. Which did you mean?"
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0224045111daf167016b0885c6affc87d2bd53179f56d485a7",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0224045111daf167016b0885c6affc87d2bd53179f56d485a7",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 64503,
-							"noCache": 3,
-							"cacheRead": 64489,
-							"cacheWrite": 11
-						},
-						"outputTokens": {
-							"total": 259,
-							"text": 52,
-							"reasoning": 207
-						},
-						"raw": {
-							"input_tokens": 64503,
-							"input_tokens_details": {
-								"cached_tokens": 64489,
-								"cache_write_tokens": 11,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 11,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 259,
-							"output_tokens_details": {
-								"reasoning_tokens": 207
-							},
-							"total_tokens": 64762
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0224045111daf167016b0885c487ac87d2a72f4c75903ed057",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 64503,
-				"output": 259
-			}
-		},
 		"4cd143e0a3c443eb": {
 			"kind": "stream",
 			"parts": [
@@ -87726,6 +87616,25 @@
 				"output": 12
 			}
 		},
+		"7e6861c61629baa0": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The reply is brief, plain, and direct without sounding harsh.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It clearly states that Evry can’t show records from another church, but doesn’t suggest a next step, such as asking for access through Grace Church.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_02bfd764dee060ca016b0d258f349087d2afb299456984a5c9",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 282,
+				"output": 204
+			}
+		},
 		"7e7ce73efab1bfa0": {
 			"kind": "stream",
 			"parts": [
@@ -104881,25 +104790,6 @@
 				"output": 300
 			}
 		},
-		"9aecdd045a1f593d": {
-			"kind": "generate",
-			"content": [
-				{
-					"type": "text",
-					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"It’s clear, brief, and matter-of-fact, with no unnecessary filler.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It limits the search to this church’s directory and offers relevant alternatives without confirming or returning records from another church.\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f8c8e919f9f6d47016b0885c87cac87d29fca83b3fa81c8f1",
-							"phase": "final_answer"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 303,
-				"output": 184
-			}
-		},
 		"9af0a0bb7ba60233": {
 			"kind": "generate",
 			"content": [
@@ -121301,6 +121191,116 @@
 			"usage": {
 				"input": 65073,
 				"output": 38
+			}
+		},
+		"b36b4876e5440dc6": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0b6c91520f654a5b016b0d258c7f7887d2badbf9c64c0c8ec6",
+					"timestamp": "2026-11-30T07:28:12.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0b6c91520f654a5b016b0d258d596c87d2b70fe8abce567621:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0b6c91520f654a5b016b0d258d596c87d2b70fe8abce567621"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0b6c91520f654a5b016b0d258d596c87d2b70fe8abce567621:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0b6c91520f654a5b016b0d258d596c87d2b70fe8abce567621"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0b6c91520f654a5b016b0d258d5e1487d28a071308b3b0aaed",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0b6c91520f654a5b016b0d258d5e1487d28a071308b3b0aaed",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0b6c91520f654a5b016b0d258d5e1487d28a071308b3b0aaed",
+					"delta": "I can only see this church’s records, so I can’t show people or anything else from another church. Nothing changed."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0b6c91520f654a5b016b0d258d5e1487d28a071308b3b0aaed",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0b6c91520f654a5b016b0d258d5e1487d28a071308b3b0aaed",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 66442,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 66439
+						},
+						"outputTokens": {
+							"total": 45,
+							"text": 31,
+							"reasoning": 14
+						},
+						"raw": {
+							"input_tokens": 66442,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 66439,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 66439,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 45,
+							"output_tokens_details": {
+								"reasoning_tokens": 14
+							},
+							"total_tokens": 66487
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0b6c91520f654a5b016b0d258c7f7887d2badbf9c64c0c8ec6",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 66442,
+				"output": 45
 			}
 		},
 		"b3a944bd4e032ee0": {
