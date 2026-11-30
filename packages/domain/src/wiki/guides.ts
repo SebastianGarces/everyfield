@@ -49,8 +49,8 @@ export const GUIDE_ROUTES = [
 	},
 	{
 		route: "/intelligence",
-		slug: "getting-started/welcome-to-the-launch-playbook",
-		heading: "How to Navigate the Playbook",
+		slug: "getting-started/welcome-to-the-everyfield-wiki",
+		heading: "How to Navigate the Wiki",
 	},
 ] as const satisfies readonly GuideEntry[];
 

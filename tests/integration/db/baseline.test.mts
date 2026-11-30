@@ -750,7 +750,7 @@ test("INV-storage: server-owned key, current authorization, five-minute signing 
 			credentials: { accessKeyId: "synthetic", secretAccessKey: "synthetic-only" },
 		}),
 	};
-	const link = await createAuthorizedDownload(runtime, signing, authorizer, uploaded.id);
+	const link = await createAuthorizedDownload(runtime, signing, authorizer, uploaded.id, "notes.docx");
 	assert.equal(new URL(link.url).searchParams.get("X-Amz-Expires"), "300");
 	assert.equal(link.expiresInSeconds, 300);
 	const revision = randomUUID(),

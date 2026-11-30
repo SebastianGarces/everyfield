@@ -44,6 +44,13 @@ export function limitFailure({ limit, directory, phases, files, rows, now, load 
 	].join("\n");
 }
 
+export function overrunNotice(diagnosis) {
+	return [
+		diagnosis,
+		"The census keeps running under evf: evf's check timeout ends it as an environment failure, and a failing suite still fails it.",
+	].join("\n");
+}
+
 function duration(ms) {
 	const seconds = Math.round(ms / 1000);
 	return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;

@@ -17,23 +17,46 @@ import { PHOTO_NAME } from "../attachments/store.ts";
 export const PASTORAL_BOUNDARY =
 	"I help with the church planting work recorded in Everyfield. I can't give pastoral or Biblical counsel, write prayers, or judge whether someone is spiritually ready or qualified. Your church's leaders are the right people for that. I can show what is recorded about a person, such as their stage and history.";
 
+export const PERSONAL_COUNSEL =
+	"I'm sorry you're carrying this, and I'm glad you said it. A season like this deserves a real conversation, so please reach out to your coach, your network or a pastor you trust.";
+
+export const BOUNDARY_TEXT = { pastoral_boundary: PASTORAL_BOUNDARY, personal_counsel: PERSONAL_COUNSEL } as const;
+
 const requestKind = z.strictObject({ kind: z.enum(["application", "capabilities", "pastoral_boundary"]) });
-export type RequestKind = z.infer<typeof requestKind>["kind"];
+const boundaryKind = z.strictObject({ kind: z.enum(["personal_counsel", "pastoral_boundary"]) });
+export type RequestKind = z.infer<typeof requestKind>["kind"] | z.infer<typeof boundaryKind>["kind"];
+
+const classifierCall = (model: LanguageModelV4, text: string, signal: AbortSignal) => ({
+	model,
+	maxRetries: 0,
+	abortSignal: signal,
+	reasoning: "none" as const,
+	maxOutputTokens: 32,
+	prompt: scrub(text),
+	telemetry: { functionId: "evry.classify" },
+});
 
 export async function classifyRequest(model: LanguageModelV4, text: string, signal: AbortSignal) {
-	const { output, usage } = await generateText({
-		model,
-		maxRetries: 0,
-		abortSignal: signal,
-		reasoning: "none",
-		maxOutputTokens: 32,
+	const first = await generateText({
+		...classifierCall(model, text, signal),
 		output: Output.object({ schema: requestKind }),
 		system:
 			"Classify the user's request to EveryField's church-planting assistant. pastoral_boundary: the user asks for pastoral or Biblical counsel, a prayer to be written, or a judgment of a person's spiritual readiness or suitability. capabilities: the user asks only what the assistant can do in general, such as what it can do or help with, and names nothing to read, find or change. application: anything else, including any request to read, find, change or set something, questions about the church's records, templates, tags, checklists, Wiki, settings or notifications, planning the church's work, such as what to focus on this week, short replies such as yes, records that merely mention prayer, and questions about the church's launch, its Launch plan or its phase readiness, such as whether the church is ready to launch or to move to the next phase.",
-		prompt: scrub(text),
-		telemetry: { functionId: "evry.classify" },
 	});
-	return { kind: output.kind, usage };
+	if (first.output.kind !== "pastoral_boundary") return { kind: first.output.kind, usage: first.usage };
+	const second = await generateText({
+		...classifierCall(model, text, signal),
+		output: Output.object({ schema: boundaryKind }),
+		system:
+			"The user's request to EveryField's church-planting assistant is a pastoral request the assistant does not answer. Classify it. personal_counsel: the user shares their own discouragement, doubt about their calling, grief, burnout or another personal struggle, or asks for counsel or support for themselves. pastoral_boundary: anything else, such as a prayer or blessing to be written, what the Bible says about something, or a judgment of a person's spiritual readiness, maturity or suitability.",
+	});
+	return {
+		kind: second.output.kind,
+		usage: {
+			inputTokens: (first.usage.inputTokens ?? 0) + (second.usage.inputTokens ?? 0),
+			outputTokens: (first.usage.outputTokens ?? 0) + (second.usage.outputTokens ?? 0),
+		},
+	};
 }
 
 const AREA_NAMES: Record<string, string> = {

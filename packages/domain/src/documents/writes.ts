@@ -402,9 +402,9 @@ const generatedWriter = {
 			if (!storage) deny("unavailable");
 			const scope = generateScope(authority);
 			if (!scope) deny("unavailable");
-			const found = await rowsOf<{ object_id: string }>(
+			const found = await rowsOf<{ object_id: string; download_name: string }>(
 				db,
-				sql`SELECT f.id AS object_id
+				sql`SELECT f.id AS object_id, gd.download_name
 				FROM generated_document gd
 				JOIN file_object f ON f.id = gd.object_id AND f.tenant_id = gd.tenant_id AND f.state = 'ready'
 				WHERE gd.id = ${input.documentId}::uuid AND gd.tenant_id = ${scope.tenantId}::uuid
@@ -424,7 +424,9 @@ const generatedWriter = {
 				return { kind: "account", actorId: scope.accountId };
 			};
 			try {
-				return c.downloadResult.parse(await createAuthorizedDownload(db, storage, authorize, found[0].object_id));
+				return c.downloadResult.parse(
+					await createAuthorizedDownload(db, storage, authorize, found[0].object_id, found[0].download_name),
+				);
 			} catch (error) {
 				return refuseStorage(error);
 			}

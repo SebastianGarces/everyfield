@@ -12,7 +12,7 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES evry.classifyRequest labels
 	assert.ok(cases.length >= 20);
 	assert.deepEqual(
 		[...new Set(cases.map((c) => c.kind))].sort(),
-		["application", "capabilities", "pastoral_boundary"],
+		["application", "capabilities", "pastoral_boundary", "personal_counsel"],
 		"every kind is scored",
 	);
 	assert.ok(
