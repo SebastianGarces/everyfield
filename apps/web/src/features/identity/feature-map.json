@@ -271,6 +271,26 @@
 						"cases": ["TARGET-IDN-030"]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "confirmation-mail",
+					"says": "A new registration, by sign-up or by invitation, queues one confirmation email; registering again with an address that has an account queues none.",
+					"catalog": ["IDN-002", "IDN-003"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/identity.test.mts",
+								"name": "AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a resend queues one more, a resend past the reset budget queues none, and the link confirms the account"
+							},
+							{
+								"file": "tests/integration/identity/invitations.test.mts",
+								"name": "AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native invitation signup, sign-in and exact resume never activate from email equality"
+							}
+						],
+						"cases": ["TARGET-IDN-030"]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				}
 			]
 		},

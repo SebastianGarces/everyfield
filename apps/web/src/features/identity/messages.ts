@@ -1,6 +1,6 @@
 import type { Refusal } from "./api";
 
-export type Screen = "sign_in" | "register" | "recover" | "reset" | "session";
+export type Screen = "sign_in" | "register" | "recover" | "reset" | "session" | "confirm";
 
 function retryTime(retryAt: string, now = new Date()): string {
 	const at = new Date(retryAt);
@@ -26,7 +26,9 @@ export function refusalMessage(screen: Screen, error: Refusal): string {
 				? `Too many sign-up attempts from this network.${later}`
 				: screen === "recover"
 					? `Too many reset requests for this email.${later}`
-					: `Too many attempts.${later}`;
+					: screen === "confirm"
+						? `Too many confirmation emails for this address.${later}`
+						: `Too many attempts.${later}`;
 		case "admission_unavailable":
 			return screen === "register"
 				? "Sign-up is unavailable from this network right now. Try again in a few minutes."
