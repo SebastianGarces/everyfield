@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@everyfield/ui/controls";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { stepDone, type Entry, type StepKey } from "./model";
 import { OnboardingFrame, StepHeading, StepPills } from "./parts";
@@ -140,14 +141,44 @@ function Elsewhere({
 							title: "This account is for an organization",
 							body: "Church setup is for church planters. Your organization is set up separately.",
 						}
-					: { title: "Setup isn’t available right now", body: "We couldn’t load your setup. Try again in a moment." };
+					: entry.reason === "church_deletion"
+						? {
+								title: "Your church is scheduled for deletion",
+								body: "The church stays closed while its deletion is pending. To keep it, cancel the deletion before the cancel window ends. Your own account still works.",
+							}
+						: entry.reason === "church_closed"
+							? {
+									title: "Your church is closed",
+									body: "The church’s Owner asked to delete it, so it is closed. Your own account still works.",
+								}
+							: {
+									title: "Setup isn’t available right now",
+									body: "We couldn’t load your setup. Try again in a moment.",
+								};
+	const closed =
+		entry.kind === "elsewhere" && (entry.reason === "church_deletion" || entry.reason === "church_closed")
+			? entry.reason
+			: null;
 	return (
 		<section data-onboarding-step="elsewhere">
 			<StepHeading title={copy.title}>{copy.body}</StepHeading>
 			<div className="mx-auto mt-[30px] flex max-w-[620px] flex-col items-center gap-6">
-				<Button variant="primary" onClick={onReload}>
-					{entry.kind === "confirm_email" ? "I’ve confirmed it" : "Try again"}
-				</Button>
+				{closed ? (
+					<div className="flex flex-wrap justify-center gap-3">
+						{closed === "church_deletion" ? (
+							<Button asChild variant="primary">
+								<a href="/workspace-deletion">Review or cancel the deletion</a>
+							</Button>
+						) : null}
+						<Button asChild variant={closed === "church_deletion" ? "secondary" : "primary"}>
+							<Link href="/settings/account">Your account</Link>
+						</Button>
+					</div>
+				) : (
+					<Button variant="primary" onClick={onReload}>
+						{entry.kind === "confirm_email" ? "I’ve confirmed it" : "Try again"}
+					</Button>
+				)}
 				{account}
 			</div>
 		</section>

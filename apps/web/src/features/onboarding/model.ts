@@ -15,7 +15,7 @@ export type Entry =
 	| { kind: "start"; offer: "planter" | "discovery" | "either"; accountRevision: string }
 	| { kind: "plant"; plantName: string | null; resume: Resume }
 	| { kind: "discovery"; profile: DiscoveryProfile }
-	| { kind: "elsewhere"; reason: "member" | "organization" | "unavailable" };
+	| { kind: "elsewhere"; reason: "member" | "organization" | "unavailable" | "church_deletion" | "church_closed" };
 
 export type StepKey = "church" | "journey" | "launch" | "team" | "finish";
 export const STEPS: { key: Exclude<StepKey, "finish">; label: string }[] = [

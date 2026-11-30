@@ -16,7 +16,7 @@ export type RawEntry =
 	| { kind: "start"; offer: "planter" | "discovery" | "either"; accountRevision: string }
 	| { kind: "plant"; plantName: string | null; resume: unknown }
 	| { kind: "discovery"; profile: unknown }
-	| { kind: "elsewhere"; reason: "member" | "organization" | "unavailable" };
+	| { kind: "elsewhere"; reason: "member" | "organization" | "unavailable" | "church_deletion" | "church_closed" };
 
 export async function readOnboardingEntry(
 	db: Database,
@@ -37,17 +37,24 @@ export async function readOnboardingEntry(
 			return { kind: "elsewhere", reason: "member" };
 		return { kind: "plant", plantName: entry.value.plantName, resume: entry.value.resume };
 	}
+	let converted = false;
 	if (authority) {
 		const profile = await gatedTransaction(db, (tx) =>
 			producer.getDiscoveryProfile(tx, new OnboardingReadContext(authority), {}),
 		);
 		if (profile.status === "ok" && profile.value.status === "active")
 			return { kind: "discovery", profile: profile.value.profile };
-		if (profile.status === "ok" && profile.value.status === "converted")
-			return { kind: "elsewhere", reason: "unavailable" };
+		converted = profile.status === "ok" && profile.value.status === "converted";
 	}
 	const [row] = await db
-		.select({ state: t.account.registration_state, kind: t.account.registration_kind, revision: t.account.revision })
+		.select({
+			state: t.account.registration_state,
+			kind: t.account.registration_kind,
+			revision: t.account.revision,
+			closed: sql<string | null>`(SELECT s.role FROM seat s JOIN lifecycle_witness w ON w.kind='plant'
+				AND w.opaque_subject_id=s.plant_id AND w.state <> 'cancelled'
+				WHERE s.account_id=account.id AND s.ended_at IS NULL LIMIT 1)`,
+		})
 		.from(t.account)
 		.where(
 			and(
@@ -56,6 +63,9 @@ export async function readOnboardingEntry(
 			),
 		);
 	if (!row) return { kind: "elsewhere", reason: "unavailable" };
+	if (authority && row.closed)
+		return { kind: "elsewhere", reason: row.closed === "owner" ? "church_deletion" : "church_closed" };
+	if (converted) return { kind: "elsewhere", reason: "unavailable" };
 	if (!verified) return { kind: "confirm_email" };
 	if (row.state === "active") return { kind: "start", offer: "either", accountRevision: String(row.revision) };
 	if (row.kind === "planter") return { kind: "start", offer: "planter", accountRevision: String(row.revision) };
