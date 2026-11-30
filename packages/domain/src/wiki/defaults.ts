@@ -25,7 +25,7 @@ function plantSeat(authority: RequestActor): PlantSeat | null {
 function linksSql({ authority, plant }: PlantSeat): SQL {
 	return sql`${meSql(authority, plant)},
 		links AS (
-			SELECT o.id, o.kind, o.name
+			SELECT o.id, o.kind, o.name, f.accepted_at
 			FROM affiliation f
 			JOIN organization o ON o.id = f.organization_id
 			WHERE f.plant_id = ${plant.id}::uuid
@@ -41,6 +41,9 @@ const viewRow = z.object({
 	options: z.array(defaultSourceOption),
 	saved: z.boolean(),
 	saved_organization: z.uuid().nullable(),
+	lapsed: z.string().nullable(),
+	preferred: z.string(),
+	plant: z.string().nullable(),
 });
 
 export async function readDefaultSource(
@@ -51,29 +54,57 @@ export async function readDefaultSource(
 	if (!seat) return { status: "ok", value: null };
 	return runRead(async () => {
 		const result = await db.execute(sql`WITH ${linksSql(seat)},
-			saved AS (
+			stored AS (
 				SELECT d.organization_id
 				FROM wiki_default_source d
 				WHERE d.account_id = (SELECT account_id FROM me)
 					AND d.plant_id = ${seat.plant.id}::uuid
-					AND (d.organization_id IS NULL OR d.organization_id IN (SELECT id FROM links))
+			),
+			saved AS (
+				SELECT organization_id FROM stored
+				WHERE organization_id IS NULL OR organization_id IN (SELECT id FROM links)
+			),
+			pref AS (
+				SELECT result FROM audit_event
+				WHERE tenant_id = ${seat.plant.id}::uuid AND action = 'wiki.source_order_changed'
+				ORDER BY occurred_at DESC, id DESC
+				LIMIT 1
 			)
 			SELECT
 				EXISTS (SELECT FROM me) AS allowed,
 				CASE WHEN EXISTS (SELECT FROM links) THEN
-					COALESCE((
+					jsonb_build_array(jsonb_build_object('kind', 'global', 'organizationId', NULL, 'name', 'Everyfield'))
+					|| COALESCE((
 						SELECT json_agg(json_build_object(
 							'kind', CASE WHEN l.kind = 'sending_church' THEN 'church' ELSE 'network' END,
 							'organizationId', l.id,
 							'name', l.name
 						) ORDER BY l.kind = 'sending_network', l.name, l.id)
 						FROM links l
-					), '[]'::json)::jsonb || jsonb_build_array(
-						jsonb_build_object('kind', 'global', 'organizationId', NULL, 'name', 'Everyfield')
-					)
+					), '[]'::json)::jsonb
 				ELSE '[]'::jsonb END AS options,
 				EXISTS (SELECT FROM saved) AS saved,
-				(SELECT organization_id FROM saved) AS saved_organization`);
+				(SELECT organization_id FROM saved) AS saved_organization,
+				(
+					SELECT o.name FROM stored s JOIN organization o ON o.id = s.organization_id
+					WHERE NOT EXISTS (SELECT FROM saved)
+				) AS lapsed,
+				COALESCE((
+					SELECT l.name FROM links l LEFT JOIN pref p ON true
+					ORDER BY
+						l.kind = 'sending_network',
+						array_position(
+							ARRAY(SELECT jsonb_array_elements_text(COALESCE(
+								p.result->(CASE WHEN l.kind = 'sending_church' THEN 'churches' ELSE 'networks' END),
+								'[]'::jsonb
+							))::uuid),
+							l.id
+						) NULLS LAST,
+						l.accepted_at,
+						l.id
+					LIMIT 1
+				), 'Everyfield') AS preferred,
+				(SELECT pl.name FROM plant pl WHERE pl.id = ${seat.plant.id}::uuid AND EXISTS (SELECT FROM me)) AS plant`);
 		const row = viewRow.parse(result.rows[0]);
 		if (!row.allowed) deny("access_denied");
 		if (row.options.length === 0) return null;
@@ -84,6 +115,9 @@ export async function readDefaultSource(
 				: row.saved_organization
 					? { kind: "organization", organizationId: row.saved_organization }
 					: { kind: "global" },
+			preferred: row.preferred,
+			plant: row.plant ?? "",
+			lapsed: row.lapsed,
 		});
 	});
 }

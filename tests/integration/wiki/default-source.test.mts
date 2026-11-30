@@ -65,15 +65,21 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 
 	const member = await authority(actors.member);
 	const owner = await authority(actors.owner);
+	const plantName = ((await run(sql`SELECT name FROM plant WHERE id=${P.id}`)).rows[0] as { name: string }).name;
 	const options = [
+		{ kind: "global", organizationId: null, name: "Everyfield" },
 		{ kind: "church", organizationId: church.id, name: "Grace Church" },
 		{ kind: "network", organizationId: network.id, name: "Acts Network" },
-		{ kind: "global", organizationId: null, name: "Everyfield" },
 	];
-	assert.deepEqual(ok(await api.readDefaultSource(database.pools.runtime, member)), {
+	const view = (over: object) => ({
 		options,
 		chosen: { kind: "preferred" },
+		preferred: "Grace Church",
+		plant: plantName,
+		lapsed: null,
+		...over,
 	});
+	assert.deepEqual(ok(await api.readDefaultSource(database.pools.runtime, member)), view({}));
 
 	const historyBefore = await orderHistory(P);
 	const plantArticles = ok(await api.listArticles(database.pools.runtime, owner, { page: 1 }));
@@ -124,20 +130,39 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 	assert.deepEqual(await stored(actors.owner), []);
 
 	await run(sql`UPDATE affiliation SET share_wiki=false WHERE id=${networkLink}`);
-	assert.deepEqual(ok(await api.readDefaultSource(database.pools.runtime, member)), {
-		options: [options[0], options[2]],
-		chosen: { kind: "preferred" },
-	});
+	assert.deepEqual(
+		ok(await api.readDefaultSource(database.pools.runtime, member)),
+		view({ options: [options[0], options[1]], lapsed: "Acts Network" }),
+	);
+	assert.deepEqual(
+		ok(await api.readDefaultSource(database.pools.runtime, owner)),
+		view({ options: [options[0], options[1]] }),
+	);
 	await run(sql`UPDATE affiliation SET share_wiki=true WHERE id=${networkLink}`);
 	assert.deepEqual(await chosen(member), {
 		kind: "organization",
 		organizationId: network.id,
 	});
+	const bethel = await database.organization("sending_church", { name: "Bethel Church" });
+	await link(P, bethel);
+	assert.equal(ok(await api.readDefaultSource(database.pools.runtime, member))?.preferred, "Grace Church");
+	const order = ok(await api.listArticles(database.pools.runtime, owner, { page: 1 }));
+	ok(
+		await api.setSourceOrder(database.pools.runtime, owner, {
+			requestKey: randomUUID(),
+			expectedRevision: order.orderRevision,
+			input: { churches: [bethel.id, church.id], networks: [network.id] },
+		}),
+	);
+	assert.equal(ok(await api.readDefaultSource(database.pools.runtime, member))?.preferred, "Bethel Church");
+	await run(
+		sql`UPDATE affiliation SET ended_at=clock_timestamp() WHERE plant_id=${P.id} AND organization_id=${bethel.id}`,
+	);
 	await run(sql`UPDATE affiliation SET ended_at=clock_timestamp() WHERE id=${networkLink}`);
-	assert.deepEqual(ok(await api.readDefaultSource(database.pools.runtime, member)), {
-		options: [options[0], options[2]],
-		chosen: { kind: "preferred" },
-	});
+	assert.deepEqual(
+		ok(await api.readDefaultSource(database.pools.runtime, member)),
+		view({ options: [options[0], options[1]], lapsed: "Acts Network" }),
+	);
 
 	await run(sql`UPDATE affiliation SET ended_at=clock_timestamp() WHERE id=${churchLink}`);
 	assert.equal(ok(await api.readDefaultSource(database.pools.runtime, member)), null);

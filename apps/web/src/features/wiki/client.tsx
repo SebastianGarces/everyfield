@@ -190,6 +190,9 @@ export function SourceBar({
 	currentId,
 	preferredId,
 	defaultId,
+	personal,
+	fallbackFrom,
+	plantName,
 	canOrder,
 	order,
 }: {
@@ -197,6 +200,9 @@ export function SourceBar({
 	currentId: string;
 	preferredId: string;
 	defaultId: string | null;
+	personal: boolean;
+	fallbackFrom: string | null;
+	plantName: string | null;
 	canOrder: boolean;
 	order: SourceOrder | null;
 }) {
@@ -263,13 +269,23 @@ export function SourceBar({
 			currentId={currentId}
 			preferredId={preferredId}
 			defaultId={defaultId ?? undefined}
+			personal={personal}
+			note={
+				fallbackFrom && current
+					? `${fallbackFrom} doesn't have its own version of this article, so you're reading ${current.name}'s.`
+					: undefined
+			}
 			onChoose={(id) => {
 				setSaid(null);
 				router.push(hrefFor(id));
 			}}
 			prefer={
 				current && next && !saving && !loading
-					? { name: current.name, onSelect: () => void prefer(current.name, next) }
+					? {
+							name: current.name,
+							helper: `Changes where the Wiki opens for everyone in ${plantName ?? "your church plant"} and which steps appear in Up next.`,
+							onSelect: () => void prefer(current.name, next),
+						}
 					: undefined
 			}
 			status={canOrder ? status : undefined}

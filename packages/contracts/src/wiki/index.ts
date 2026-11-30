@@ -244,6 +244,9 @@ export const defaultSourceOption = z.strictObject({
 export const defaultSourceView = z.strictObject({
 	options: z.array(defaultSourceOption),
 	chosen: defaultSourceChoice,
+	preferred: z.string(),
+	plant: z.string(),
+	lapsed: z.string().nullable(),
 });
 export type DefaultSourceView = z.infer<typeof defaultSourceView>;
 export const exportResult = z.strictObject({

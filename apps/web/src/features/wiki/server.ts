@@ -7,6 +7,7 @@ import {
 	readCounts,
 	relatedArticles,
 	treeModel,
+	type DefaultSourceView,
 	type TreeModel,
 	type WikiArticle,
 	type WikiReply,
@@ -21,7 +22,7 @@ import {
 	copyFrom,
 	defaultCopyId,
 	listed,
-	personalSource,
+	personalDefault,
 	pdfFilename,
 	sourceInput,
 	sourceRows,
@@ -111,6 +112,9 @@ type ArticleView = {
 	currentSourceId: string;
 	preferredSourceId: string;
 	defaultSourceId: string | null;
+	personal: boolean;
+	fallbackFrom: string | null;
+	plantName: string | null;
 	readingRevision: string;
 	plantId?: string;
 	canOrder: boolean;
@@ -166,12 +170,12 @@ async function feedbackVote(
 	);
 }
 
-async function defaultSource(mount: Mount, actor: RequestActor): Promise<SourceChoice | null> {
+async function defaultSource(mount: Mount, actor: RequestActor): Promise<DefaultSourceView | null> {
 	return transient(
 		{ component: "wiki", outcome: "default-source-failed" },
 		async () => {
 			const reply = await mount.producer.readDefaultSource(mount.db, actor);
-			return reply.status === "ok" ? personalSource(reply.value?.chosen ?? null) : null;
+			return reply.status === "ok" ? reply.value : null;
 		},
 		null,
 	);
@@ -200,7 +204,7 @@ export async function loadWiki(
 	const seat = plantContext(actor);
 	const editor = editorContext(actor);
 	try {
-		const [nav, recent, marks, recommended, personal] = await Promise.all([
+		const [nav, recent, marks, recommended, defaults] = await Promise.all([
 			mount.producer.navigation(mount.db, actor, { source: { kind: "current" } }),
 			slug ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.bookmarksList(mount.db, actor, {}),
@@ -208,11 +212,12 @@ export async function loadWiki(
 			slug && seat.plantId && !editing ? defaultSource(mount, actor) : null,
 		]);
 		if (nav.status !== "ok") return "lost";
+		const personal = personalDefault(defaults);
 		const visibleIds = nav.value.groups.flatMap((group) => group.articles.map((item) => item.articleId));
 		const hit = slug
 			? nav.value.groups.flatMap((group) => group.articles).find((item) => item.slug === slug)
 			: undefined;
-		const wanted = source.kind === "current" ? personal : source;
+		const wanted = source.kind === "current" ? (personal?.source ?? null) : source;
 		const [read, currentRead, sourceRead] = await Promise.all([
 			mount.producer.listCompletedArticles(mount.db, actor, visibleIds),
 			hit ? articleOf(mount, actor, hit.articleId, { kind: "current" }) : null,
@@ -250,7 +255,9 @@ export async function loadWiki(
 			if (current.status !== "ok") return "lost";
 			const preferred = current.value.article;
 			const personalCopy =
-				source.kind === "current" && sourceRead?.status === "ok" ? copyFrom(sourceRead.value.article, personal) : null;
+				source.kind === "current" && sourceRead?.status === "ok"
+					? copyFrom(sourceRead.value.article, personal?.source ?? null)
+					: null;
 			const viewedReply = source.kind === "current" ? current : (sourceRead ?? current);
 			if (viewedReply.status !== "ok") return "lost";
 			const viewed = source.kind === "current" ? (personalCopy ?? preferred) : viewedReply.value.article;
@@ -306,7 +313,12 @@ export async function loadWiki(
 				currentSourceId: shown.sourceId,
 				preferredSourceId: preferred.sourceId,
 				defaultSourceId:
-					source.kind === "current" ? (personalCopy?.sourceId ?? null) : defaultCopyId(preferred, personal),
+					source.kind === "current"
+						? (personalCopy?.sourceId ?? null)
+						: defaultCopyId(preferred, personal?.source ?? null),
+				personal: personal !== null,
+				fallbackFrom: personal && source.kind === "current" && !personalCopy ? personal.name : null,
+				plantName: defaults?.plant ?? null,
 				readingRevision: revision,
 				plantId: seat.plantId,
 				canOrder: seat.canOrder,

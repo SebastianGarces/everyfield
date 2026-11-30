@@ -287,6 +287,8 @@ export function WikiSourceBar({
 	currentId,
 	preferredId,
 	defaultId,
+	personal = false,
+	note,
 	onChoose,
 	onSettings,
 	prefer,
@@ -299,9 +301,11 @@ export function WikiSourceBar({
 	currentId: string;
 	preferredId: string;
 	defaultId?: string;
+	personal?: boolean;
+	note?: string;
 	onChoose: (id: string) => void;
 	onSettings?: () => void;
-	prefer?: { name: string; onSelect: () => void };
+	prefer?: { name: string; helper?: string; onSelect: () => void };
 	status?: string;
 	admin?: ReactNode;
 	adminLabel?: string;
@@ -311,24 +315,20 @@ export function WikiSourceBar({
 	if (!current) return null;
 	const home = defaultId ?? preferredId;
 	const named = currentId !== home;
-	const homeName = sources.find((s) => s.id === home)?.name;
-	const mark = (id: string) =>
-		!defaultId
-			? id === preferredId
-				? " · your preferred source"
-				: ""
-			: id === defaultId
-				? " · your default source"
-				: id === preferredId
-					? " · your church's preferred source"
-					: "";
+	const fallback = note && !named ? note : null;
+	const tags = (id: string) => (
+		<>
+			{id === defaultId ? <SourceTag>Your default</SourceTag> : null}
+			{id === preferredId ? <SourceTag>Church plant's preferred source</SourceTag> : null}
+		</>
+	);
 	const bar = (
 		<div
 			data-view={named ? "named" : "default"}
 			className={cn(
 				"flex flex-wrap items-center gap-3 rounded-card bg-surface py-2.5 pr-3 pl-2.5 shadow-card",
 				named && "shadow-[var(--ef-shadow-card),inset_0_0_0_1.5px_var(--ef-blue-300)]",
-				status === undefined && className,
+				status === undefined && !fallback && className,
 			)}
 		>
 			<Menu>
@@ -356,9 +356,9 @@ export function WikiSourceBar({
 								<OrgBadge source={s} size="md" />
 								<span className="min-w-0">
 									<span className="block font-medium text-ink">{s.name}</span>
-									<span className="block text-xs text-text-2">
+									<span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-2">
 										{s.meta}
-										{mark(s.id)}
+										{tags(s.id)}
 									</span>
 								</span>
 								<DropdownMenu.ItemIndicator>
@@ -370,15 +370,16 @@ export function WikiSourceBar({
 					<MenuSeparator />
 					<MenuLabel className="text-xs font-normal">
 						Choosing a source changes only what you read now.
-						{defaultId
-							? " Your default source is set in your account settings."
+						{personal
+							? " Your default wiki source is set in your account settings."
 							: prefer
 								? null
-								: " Your church's preferred source is set in Settings."}
+								: " Your church plant's preferred source is set in Settings."}
 					</MenuLabel>
 					{prefer ? (
-						<DropdownMenu.Item onSelect={prefer.onSelect} className={MENU_ACTION}>
-							Set {prefer.name} as preferred
+						<DropdownMenu.Item onSelect={prefer.onSelect} className={cn(MENU_ACTION, "flex-col items-start gap-0.5")}>
+							<span>Make {prefer.name} the church plant's preferred source</span>
+							{prefer.helper ? <span className="text-xs text-text-2">{prefer.helper}</span> : null}
 						</DropdownMenu.Item>
 					) : null}
 					{onSettings ? (
@@ -388,13 +389,19 @@ export function WikiSourceBar({
 					) : null}
 				</MenuContent>
 			</Menu>
-			<span className="min-w-[220px] flex-1 text-sm text-text-2 max-app-sm:min-w-full">
-				{current.meta}
-				{named ? "" : mark(current.id)}
+			<span className="flex min-w-[220px] flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-2 max-app-sm:min-w-full">
+				{named ? (
+					`You're reading ${current.name}'s version. This changes only what you see.`
+				) : (
+					<>
+						{current.meta}
+						{tags(current.id)}
+					</>
+				)}
 			</span>
 			{named ? (
 				<Button variant="ghost" size="sm" onClick={() => onChoose(home)}>
-					{defaultId ? `Back to ${homeName ?? "your default source"}, your default` : "Back to your preferred source"}
+					{personal ? "Back to your default" : "Back to your church plant's preferred source"}
 				</Button>
 			) : null}
 			{admin ? (
@@ -408,14 +415,25 @@ export function WikiSourceBar({
 			) : null}
 		</div>
 	);
-	if (status === undefined) return bar;
+	if (status === undefined && !fallback) return bar;
 	return (
 		<div className={className}>
 			{bar}
-			<p role="status" className="mt-2 px-1 text-sm text-text-2 empty:mt-0">
-				{status}
-			</p>
+			{fallback ? <p className="mt-2 px-1 text-sm text-text-2">{fallback}</p> : null}
+			{status === undefined ? null : (
+				<p role="status" className="mt-2 px-1 text-sm text-text-2 empty:mt-0">
+					{status}
+				</p>
+			)}
 		</div>
+	);
+}
+
+function SourceTag({ children }: { children: ReactNode }) {
+	return (
+		<StatusBadge plain size="sm">
+			{children}
+		</StatusBadge>
 	);
 }
 

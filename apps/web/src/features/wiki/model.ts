@@ -5,7 +5,7 @@ import {
 	editorDocumentBlocks,
 	humanCredit,
 	wikiBlocks,
-	type DefaultSourceChoice,
+	type DefaultSourceView,
 	type Diagram,
 	type WikiArticle,
 	type WikiBlock,
@@ -100,8 +100,8 @@ export function sourceRows(article: WikiArticle, names: ReadonlyMap<string, stri
 	const add = (id: string, kind: SourceRow["kind"], credit: string, state: string) => {
 		if (seen.has(id)) return;
 		seen.add(id);
-		const named = kind === "global" ? "Global" : names.get(id) || humanCredit(credit);
-		const name = named || (kind === "church" ? "Church" : kind === "network" ? "Network" : "Global");
+		const named = kind === "global" ? "Everyfield" : names.get(id) || humanCredit(credit);
+		const name = named || (kind === "church" ? "Church" : kind === "network" ? "Network" : "Everyfield");
 		const meta =
 			state === "hidden"
 				? "Hidden"
@@ -124,8 +124,14 @@ export function sourceRows(article: WikiArticle, names: ReadonlyMap<string, stri
 	return rows;
 }
 
-export function personalSource(chosen: DefaultSourceChoice | null): SourceChoice | null {
-	return !chosen || chosen.kind === "preferred" ? null : chosen;
+export type PersonalDefault = { source: SourceChoice; name: string };
+
+export function personalDefault(view: DefaultSourceView | null): PersonalDefault | null {
+	const chosen = view?.chosen;
+	if (!view || !chosen || chosen.kind === "preferred") return null;
+	if (chosen.kind === "global") return { source: chosen, name: "Everyfield" };
+	const name = view.options.find((option) => option.organizationId === chosen.organizationId)?.name;
+	return name ? { source: chosen, name } : null;
 }
 
 const fromSource = (copy: Pick<WikiArticle, "sourceId" | "sourceKind">, source: SourceChoice | null) =>

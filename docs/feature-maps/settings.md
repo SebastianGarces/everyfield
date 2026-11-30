@@ -244,7 +244,7 @@ With email paused, an email change is requested and the result says the email to
 
 #### settings.account#wiki-default
 
-A seat in a church that reads a sending church or network's Wiki picks the Source its own articles open on; other seats see no setting.
+A seat in a church plant that reads a sending church or network's Wiki picks Your default wiki source under Wiki and saves it; other seats see no setting.
 
 - Operations: wiki.setDefaultSource
 - Catalog: WIKI-001

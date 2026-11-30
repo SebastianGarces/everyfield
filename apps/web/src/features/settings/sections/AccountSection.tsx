@@ -128,7 +128,6 @@ function AccountForm({
 						}}
 					/>
 				</SettingRow>
-				{viewer.context === "plant" ? <WikiDefaultSource /> : null}
 				<SettingRow label="Sessions" description="Sign out here, or on every other device at once.">
 					<SessionActions />
 				</SettingRow>
@@ -137,6 +136,7 @@ function AccountForm({
 						<AccountDeletionDialog section={account} viewer={viewer} onRequested={onDeletionRequested} />
 					)}
 				</SettingRow>
+				{viewer.context === "plant" ? <WikiDefaultSource /> : null}
 			</SectionBody>
 			<SaveFooter
 				section="account"
