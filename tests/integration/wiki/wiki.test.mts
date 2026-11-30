@@ -2173,7 +2173,7 @@ describe("AC:CASE-WIKI-008 wiki versions and the Guide", { concurrency: 1 }, () 
 					"administrative/technology/building-your-churchs-brand",
 					"Choose colors and type people can read",
 				],
-				["/intelligence", "getting-started/welcome-to-the-launch-playbook", "How to Navigate the Playbook"],
+				["/intelligence", "getting-started/welcome-to-the-everyfield-wiki", "How to Navigate the Wiki"],
 			],
 		);
 		const record = randomUUID();
@@ -2371,7 +2371,7 @@ describe("AC:CASE-WIKI-008 wiki versions and the Guide", { concurrency: 1 }, () 
 		const intelligence = await guideOf(people.outsider, "/intelligence");
 		const intelligenceBody = present(intelligence.body, "intelligence guide");
 		assert.deepEqual(intelligenceBody.split("\n").slice(-7), PHASE_ROWS);
-		assert.match(intelligenceBody, /^## How to Navigate the Playbook\n\nThe Launch Playbook is organized into phases/);
+		assert.match(intelligenceBody, /^## How to Navigate the Wiki\n\nThe wiki is organized into phases/);
 	});
 
 	test("AC:CASE-WIKI-001 AC:CASE-WIKI-003 AC:CASE-WIKI-007 an org-edited article exports, prints and searches as its visible text, never its JSON", async () => {
@@ -2554,8 +2554,8 @@ describe("AC:CASE-WIKI-008 wiki versions and the Guide", { concurrency: 1 }, () 
 
 		const phase = ok(await api.search(db, reader, { query: "Phase" }));
 		assert.equal(phase.status, "results");
-		const seeded = phase.results.find((article) => article.slug === "getting-started/welcome-to-the-launch-playbook");
-		assert.ok(seeded, "the seeded playbook welcome is a hit");
+		const seeded = phase.results.find((article) => article.slug === "getting-started/welcome-to-the-everyfield-wiki");
+		assert.ok(seeded, "the seeded wiki welcome is a hit");
 		for (const article of phase.results) {
 			const articleSnippet = present(article.snippet, article.slug);
 			plainText(articleSnippet);
