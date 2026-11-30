@@ -9,7 +9,11 @@ type Copy = "idle" | "copied" | "failed";
 
 const LABEL = { idle: "Copy", copied: "Copied", failed: "Couldn't copy" } as const;
 const ICON = { idle: Copy01Icon, copied: Tick02Icon, failed: Alert02Icon } as const;
-const SAID = { idle: "", copied: "Copied to the clipboard.", failed: "Couldn't copy. Select the text to copy it." } as const;
+const SAID = {
+	idle: "",
+	copied: "Copied to the clipboard.",
+	failed: "Couldn't copy. Select the text to copy it.",
+} as const;
 
 export async function copyText(text: string): Promise<Exclude<Copy, "idle">> {
 	try {

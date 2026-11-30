@@ -513,11 +513,7 @@ function TurnView({
 									</p>
 								) : (
 									<div key={block.sequence} className="flex flex-col gap-3">
-										{renderMarkdown(
-											block.text,
-											active && !turn.end && index === turn.blocks.length - 1,
-											CodeBlock,
-										)}
+										{renderMarkdown(block.text, active && !turn.end && index === turn.blocks.length - 1, CodeBlock)}
 									</div>
 								)
 							) : block.kind === "result" ? (
