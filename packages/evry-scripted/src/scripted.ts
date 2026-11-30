@@ -662,7 +662,7 @@ function peopleOrganizationStep(
 		return [
 			{
 				type: "text" as const,
-				text: `The import on ${String(f.importedAt).slice(0, 10)}: ${String(f.created)} created, ${String(f.skipped)} skipped and ${String(f.failed)} failed.${reasons ? ` Failed rows: ${reasons}.` : ""}`,
+				text: `The import on ${String(f.importedAt)}: ${String(f.created)} created, ${String(f.skipped)} skipped and ${String(f.failed)} failed.${reasons ? ` Failed rows: ${reasons}.` : ""}`,
 			},
 		];
 	}
