@@ -8,13 +8,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { refusedWith } from "./refusal.ts";
 import type { LogWord } from "@everyfield/domain/log";
-import { LOST, transient } from "../../../server/platform/transient.ts";
+import { transient } from "../../../server/platform/transient.ts";
+import { lost, type Lost } from "@everyfield/contracts/common";
 
 const denied = { ...refusedWith("access_denied"), code: "access_denied" } as const;
 const write = <const O extends string, T>(outcome: LogWord<O>, body: () => Promise<T>) =>
-	transient({ component: "church-documents", outcome }, body, LOST);
+	transient({ component: "church-documents", outcome }, body, lost);
 
-export type ChurchActionResult = { status: "refused"; message: string } | { status: "lost" };
+export type ChurchActionResult = { status: "refused"; message: string } | Lost;
 
 export async function createChurchDocument(
 	templateId: string,
@@ -33,7 +34,7 @@ export async function createChurchDocument(
 }
 
 export type SaveResult =
-	{ status: "saved"; revision: string } | { status: "refused"; code: string; message: string } | { status: "lost" };
+	{ status: "saved"; revision: string } | { status: "refused"; code: string; message: string } | Lost;
 
 export async function saveChurchDocument(
 	documentId: string,
@@ -59,7 +60,7 @@ export async function saveChurchDocument(
 }
 
 export type BrandingResult =
-	{ status: "saved"; useChurchBranding: boolean } | { status: "refused"; message: string } | { status: "lost" };
+	{ status: "saved"; useChurchBranding: boolean } | { status: "refused"; message: string } | Lost;
 
 export async function setChurchBranding(documentId: string, useChurchBranding: boolean): Promise<BrandingResult> {
 	const actor = await viewerActor();
@@ -109,7 +110,7 @@ export async function restoreChurchDocument(documentId: string): Promise<ChurchA
 }
 
 export type TemplateSaveResult =
-	{ status: "saved"; template: ChurchTemplateSummary } | { status: "refused"; message: string } | { status: "lost" };
+	{ status: "saved"; template: ChurchTemplateSummary } | { status: "refused"; message: string } | Lost;
 
 export async function saveChurchTemplate(input: unknown): Promise<TemplateSaveResult> {
 	const actor = await viewerActor();
@@ -124,9 +125,7 @@ export async function saveChurchTemplate(input: unknown): Promise<TemplateSaveRe
 }
 
 export type TemplateUpdateResult =
-	| { status: "updated"; template: ChurchTemplateSummary }
-	| { status: "refused"; code: string; message: string }
-	| { status: "lost" };
+	{ status: "updated"; template: ChurchTemplateSummary } | { status: "refused"; code: string; message: string } | Lost;
 
 export async function updateChurchTemplate(input: unknown): Promise<TemplateUpdateResult> {
 	const actor = await viewerActor();
@@ -141,9 +140,7 @@ export async function updateChurchTemplate(input: unknown): Promise<TemplateUpda
 }
 
 export type TemplateEditResult =
-	| { status: "saved"; template: ChurchTemplateSummary }
-	| { status: "refused"; code: string; message: string }
-	| { status: "lost" };
+	{ status: "saved"; template: ChurchTemplateSummary } | { status: "refused"; code: string; message: string } | Lost;
 
 export async function editChurchTemplate(input: unknown): Promise<TemplateEditResult> {
 	const actor = await viewerActor();
@@ -159,7 +156,7 @@ export async function editChurchTemplate(input: unknown): Promise<TemplateEditRe
 
 export async function deleteChurchTemplate(
 	templateId: string,
-): Promise<{ status: "deleted" } | { status: "refused"; message: string } | { status: "lost" }> {
+): Promise<{ status: "deleted" } | { status: "refused"; message: string } | Lost> {
 	const actor = await viewerActor();
 	if (!actor) return denied;
 	const reply = await write("template_delete_failed", () =>
@@ -171,7 +168,7 @@ export async function deleteChurchTemplate(
 	return { status: "deleted" };
 }
 
-export type DeleteExportResult = { status: "deleted" } | { status: "refused"; message: string } | { status: "lost" };
+export type DeleteExportResult = { status: "deleted" } | { status: "refused"; message: string } | Lost;
 
 export async function deleteSavedExport(documentId: string, exportId: string): Promise<DeleteExportResult> {
 	const actor = await viewerActor();
@@ -187,7 +184,7 @@ export async function deleteSavedExport(documentId: string, exportId: string): P
 export type AcceptResult =
 	| { status: "accepted"; revision: string; document: DocDocument }
 	| { status: "refused"; code: string; message: string }
-	| { status: "lost" };
+	| Lost;
 
 export async function acceptTemplateChanges(
 	documentId: string,

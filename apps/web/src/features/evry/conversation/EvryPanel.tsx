@@ -1,6 +1,6 @@
 "use client";
 
-import type { AppAssetPath } from "@everyfield/contracts/common";
+import { type AppAssetPath, lost } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
 	Cancel01Icon,
@@ -66,6 +66,7 @@ import {
 import { ReviewCard } from "../review/ReviewCard.tsx";
 import { ChurchChanged } from "./ChurchChanged.tsx";
 import { renderMarkdown } from "./view.ts";
+import { CodeBlock } from "./CodeBlock.tsx";
 import { ResultCard } from "./ResultCard.tsx";
 import { useRowPhotos } from "./useRowPhotos.ts";
 import { AttachButton, PhotoChip } from "./PhotoAttach.tsx";
@@ -76,7 +77,7 @@ import type { Church } from "../review/ReviewCard.store.ts";
 const useActions = () => Panel.useSelect((s) => s.actions);
 
 const conversations = createRead((search: string, page: number) => api.listConversations(search, page), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 	fresh: 1_000,
 });
 
@@ -512,7 +513,7 @@ function TurnView({
 									</p>
 								) : (
 									<div key={block.sequence} className="flex flex-col gap-3">
-										{renderMarkdown(block.text, active && !turn.end && index === turn.blocks.length - 1)}
+										{renderMarkdown(block.text, active && !turn.end && index === turn.blocks.length - 1, CodeBlock)}
 									</div>
 								)
 							) : block.kind === "result" ? (

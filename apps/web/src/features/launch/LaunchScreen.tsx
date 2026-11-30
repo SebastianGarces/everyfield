@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays, countWord, dayText } from "@everyfield/contracts/common";
+import { addDays, countWord, dayText, lost } from "@everyfield/contracts/common";
 import {
 	AREA_LABEL,
 	checkNote,
@@ -671,7 +671,7 @@ function TaskRow({
 				kind: next === "complete" ? "complete" : "reopen",
 			});
 		} catch {
-			r = { status: "lost" as const };
+			r = lost;
 		}
 		setSaving(false);
 		if (r.status === "ok") return onTask({ ...task, status: r.value.task.status, revision: r.value.task.revision });

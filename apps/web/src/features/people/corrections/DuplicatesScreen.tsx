@@ -1,6 +1,6 @@
 "use client";
 
-import { countWord } from "@everyfield/contracts/common";
+import { countWord, lost } from "@everyfield/contracts/common";
 import {
 	Alert02Icon,
 	ArrowLeftRightIcon,
@@ -99,9 +99,7 @@ export function DuplicatesScreen({ initial, query }: { initial: PairView; query:
 	function load(keep: string | null, then?: string) {
 		const n = ++seq.current;
 		startLoad(async () => {
-			const r: Outcome<PairView> | ReadFailure = await reviewPair({ ...query, keep }).catch(
-				() => ({ status: "lost" }) as const,
-			);
+			const r: Outcome<PairView> | ReadFailure = await reviewPair({ ...query, keep }).catch(() => lost);
 			if (n !== seq.current) return;
 			startLoad(() => {
 				if (r.status === "ok") {
@@ -642,7 +640,7 @@ function ConfirmMerge({
 		const key = intentRef.current;
 		setPending(true);
 		setProblem(null);
-		const r: Outcome<Merged> = await mergePair(sent.key, input).catch(() => ({ status: "lost" }) as const);
+		const r: Outcome<Merged> = await mergePair(sent.key, input).catch(() => lost);
 		if (r.status === "ok") return done(r.value.moved);
 		if (r.status === "lost") {
 			key.lost = true;
@@ -654,7 +652,7 @@ function ConfirmMerge({
 		}
 		key.payload = null;
 		if (key.lost) {
-			const d = await mergeDestination(review.source.personId).catch(() => ({ status: "lost" }) as const);
+			const d = await mergeDestination(review.source.personId).catch(() => lost);
 			if (d.status === "ok" && d.value.status === "merged" && d.value.destinationId === review.survivor.personId)
 				return done(moves.map(({ kind, count }) => ({ kind, count })));
 		}

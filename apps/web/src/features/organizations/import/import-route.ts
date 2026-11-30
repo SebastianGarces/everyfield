@@ -7,6 +7,7 @@ import { pipelineImportWriter, previewPipelineImport } from "@everyfield/domain/
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
 import { transient, unexpected } from "../../../server/platform/transient.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const reply = (body: unknown) => Response.json(body, { headers: NO_STORE });
@@ -42,7 +43,7 @@ async function handle(request: Request, step: "preview" | "save") {
 					? await previewPipelineImport(db, seat.authority, input)
 					: await pipelineImportWriter.importPeople(db, seat.authority, input),
 			),
-		reply({ status: "lost" }),
+		reply(lost),
 	);
 }
 

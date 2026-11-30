@@ -1,13 +1,247 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-26T20:07:26.273Z",
+	"recordedAt": "2026-11-30T09:43:49.569Z",
 	"spend": {
 		"newCalls": 2,
-		"newMicroUsd": 7400,
+		"newMicroUsd": 7484,
 		"allCalls": 15,
-		"allMicroUsd": 52845
+		"allMicroUsd": 52929
 	},
 	"calls": {
+		"2508e23226ce27fb": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0eb4a4d80216a5a7016b0d454e047487d2b443b9293d54dc7a",
+					"timestamp": "2026-11-30T09:43:42.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0eb4a4d80216a5a7016b0d455033ec87d2836a124dcc1c67b4:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0eb4a4d80216a5a7016b0d455033ec87d2836a124dcc1c67b4"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0eb4a4d80216a5a7016b0d455033ec87d2836a124dcc1c67b4:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0eb4a4d80216a5a7016b0d455033ec87d2836a124dcc1c67b4"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_bc5a7bf303bb48ff86fb85347f6ca596",
+					"toolName": "followups_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_bc5a7bf303bb48ff86fb85347f6ca596",
+					"delta": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c3\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_bc5a7bf303bb48ff86fb85347f6ca596"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_bc5a7bf303bb48ff86fb85347f6ca596",
+					"toolName": "followups_read",
+					"input": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c3\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0eb4a4d80216a5a7016b0d45504c4087d29192135ab2b57e09"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_1d13366c4495400dac9acab716872895",
+					"toolName": "communication_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_1d13366c4495400dac9acab716872895",
+					"delta": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c3\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_1d13366c4495400dac9acab716872895"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_1d13366c4495400dac9acab716872895",
+					"toolName": "communication_read",
+					"input": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c3\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0eb4a4d80216a5a7016b0d4551850887d28eda000ecd8a19de"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_97080ffc5aee467f8d07639d489c3e4b",
+					"toolName": "followups_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_97080ffc5aee467f8d07639d489c3e4b",
+					"delta": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c2\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_97080ffc5aee467f8d07639d489c3e4b"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_97080ffc5aee467f8d07639d489c3e4b",
+					"toolName": "followups_read",
+					"input": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c2\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0eb4a4d80216a5a7016b0d4551850887d2bb177b3540c7fbac"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_dd13016cc3a1466bb3732b87c47b242b",
+					"toolName": "communication_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_dd13016cc3a1466bb3732b87c47b242b",
+					"delta": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c2\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_dd13016cc3a1466bb3732b87c47b242b"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_dd13016cc3a1466bb3732b87c47b242b",
+					"toolName": "communication_read",
+					"input": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c2\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0eb4a4d80216a5a7016b0d4551850887d28276c1322a99b4fa"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_df3dad0c097648a1acd70ec6c5edcb85",
+					"toolName": "followups_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_df3dad0c097648a1acd70ec6c5edcb85",
+					"delta": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c5\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_df3dad0c097648a1acd70ec6c5edcb85"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_df3dad0c097648a1acd70ec6c5edcb85",
+					"toolName": "followups_read",
+					"input": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c5\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0eb4a4d80216a5a7016b0d4551850887d29c490c7125630f65"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_5912d7f29ecb45859a71699f67586dc2",
+					"toolName": "communication_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_5912d7f29ecb45859a71699f67586dc2",
+					"delta": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c5\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_5912d7f29ecb45859a71699f67586dc2"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_5912d7f29ecb45859a71699f67586dc2",
+					"toolName": "communication_read",
+					"input": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c5\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0eb4a4d80216a5a7016b0d4551850887d2a9a397fff99807a9"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34698,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 34695
+						},
+						"outputTokens": {
+							"total": 525,
+							"text": 308,
+							"reasoning": 217
+						},
+						"raw": {
+							"input_tokens": 34698,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 34695,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 34695,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 525,
+							"output_tokens_details": {
+								"reasoning_tokens": 217
+							},
+							"total_tokens": 35223
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0eb4a4d80216a5a7016b0d454e047487d2b443b9293d54dc7a",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34698,
+				"output": 525
+			}
+		},
 		"2652dd61edc8fa58": {
 			"kind": "stream",
 			"parts": [
@@ -958,115 +1192,6 @@
 				"output": 24
 			}
 		},
-		"c69f7cc30d9e75f0": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "other",
-							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0f61f4d79cb432cf016b08917c391c87d2bc2301c0d0cff03c",
-					"timestamp": "2026-11-26T20:07:24.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0f61f4d79cb432cf016b08917d626887d29d449851613f8fee:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f61f4d79cb432cf016b08917d626887d29d449851613f8fee"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0f61f4d79cb432cf016b08917d626887d29d449851613f8fee:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f61f4d79cb432cf016b08917d626887d29d449851613f8fee"
-						}
-					}
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0f61f4d79cb432cf016b08917d672c87d2b66f0a65b785e511",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f61f4d79cb432cf016b08917d672c87d2b66f0a65b785e511",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0f61f4d79cb432cf016b08917d672c87d2b66f0a65b785e511",
-					"delta": "The pipeline marks these people as inactive: **Lena Park** (alert), **Maria Lopez** (warning), and **Priya Shah** (warning).\n\nI found no recorded contact-log outcomes or sent emails for any of them. That doesn’t prove nobody reached out—calls, visits, or other contact may not be recorded in Everyfield."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0f61f4d79cb432cf016b08917d672c87d2b66f0a65b785e511",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f61f4d79cb432cf016b08917d672c87d2b66f0a65b785e511",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 35729,
-							"noCache": 3,
-							"cacheRead": 34685,
-							"cacheWrite": 1041
-						},
-						"outputTokens": {
-							"total": 192,
-							"text": 76,
-							"reasoning": 116
-						},
-						"raw": {
-							"input_tokens": 35729,
-							"input_tokens_details": {
-								"cached_tokens": 34685,
-								"cache_write_tokens": 1041,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 1041,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 192,
-							"output_tokens_details": {
-								"reasoning_tokens": 116
-							},
-							"total_tokens": 35921
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0f61f4d79cb432cf016b08917c391c87d2bc2301c0d0cff03c",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 35729,
-				"output": 192
-			}
-		},
 		"ca9cd64b69d732c8": {
 			"kind": "stream",
 			"parts": [
@@ -1176,240 +1301,6 @@
 			"usage": {
 				"input": 34315,
 				"output": 81
-			}
-		},
-		"d2074ae323299941": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "other",
-							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0f61f4d79cb432cf016b089178240087d2b3289280d70180a6",
-					"timestamp": "2026-11-26T20:07:20.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0f61f4d79cb432cf016b08917a474487d2a3e8a6ef4a6c0bdc:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f61f4d79cb432cf016b08917a474487d2a3e8a6ef4a6c0bdc"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0f61f4d79cb432cf016b08917a474487d2a3e8a6ef4a6c0bdc:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f61f4d79cb432cf016b08917a474487d2a3e8a6ef4a6c0bdc"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_0aa1a6f6310d4f20be2e8df2d2a2645c",
-					"toolName": "followups_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_0aa1a6f6310d4f20be2e8df2d2a2645c",
-					"delta": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c3\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_0aa1a6f6310d4f20be2e8df2d2a2645c"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_0aa1a6f6310d4f20be2e8df2d2a2645c",
-					"toolName": "followups_read",
-					"input": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c3\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0f61f4d79cb432cf016b08917a599887d2834d45dce5355621"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_ed61865fe9b647e3b2b1dbac74ab946e",
-					"toolName": "communication_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_ed61865fe9b647e3b2b1dbac74ab946e",
-					"delta": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c3\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_ed61865fe9b647e3b2b1dbac74ab946e"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_ed61865fe9b647e3b2b1dbac74ab946e",
-					"toolName": "communication_read",
-					"input": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c3\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0f61f4d79cb432cf016b08917bb4d087d2a90806dcd09b5820"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_a8aeb26e9fe94671bcb8511606d3374a",
-					"toolName": "followups_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_a8aeb26e9fe94671bcb8511606d3374a",
-					"delta": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c2\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_a8aeb26e9fe94671bcb8511606d3374a"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_a8aeb26e9fe94671bcb8511606d3374a",
-					"toolName": "followups_read",
-					"input": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c2\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0f61f4d79cb432cf016b08917bb4d087d2a6dda532c6043921"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_1ea7e5fc1aa84ef7b9ccf68451fbdc24",
-					"toolName": "communication_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_1ea7e5fc1aa84ef7b9ccf68451fbdc24",
-					"delta": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c2\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_1ea7e5fc1aa84ef7b9ccf68451fbdc24"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_1ea7e5fc1aa84ef7b9ccf68451fbdc24",
-					"toolName": "communication_read",
-					"input": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c2\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0f61f4d79cb432cf016b08917bb4d087d290b785c2ab454d90"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_d63b86e6990f4823982997c02b3c0916",
-					"toolName": "followups_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_d63b86e6990f4823982997c02b3c0916",
-					"delta": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c5\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_d63b86e6990f4823982997c02b3c0916"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_d63b86e6990f4823982997c02b3c0916",
-					"toolName": "followups_read",
-					"input": "{\"operation\": \"followups.listContactHistory\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c5\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0f61f4d79cb432cf016b08917bb4d087d2b57d32e68021fefb"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_c8e8841454764dcdabe9b5c3c5f2fbdf",
-					"toolName": "communication_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_c8e8841454764dcdabe9b5c3c5f2fbdf",
-					"delta": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c5\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_c8e8841454764dcdabe9b5c3c5f2fbdf"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_c8e8841454764dcdabe9b5c3c5f2fbdf",
-					"toolName": "communication_read",
-					"input": "{\"operation\": \"communication.forPerson\", \"input\": {\"personId\": \"5b6d1f0e-0000-4000-8000-0000000000c5\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0f61f4d79cb432cf016b08917bb4d087d2baf4d91aa788341e"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 34688,
-							"noCache": 3,
-							"cacheRead": 0,
-							"cacheWrite": 34685
-						},
-						"outputTokens": {
-							"total": 523,
-							"text": 308,
-							"reasoning": 215
-						},
-						"raw": {
-							"input_tokens": 34688,
-							"input_tokens_details": {
-								"cached_tokens": 0,
-								"cache_write_tokens": 34685,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 34685,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 523,
-							"output_tokens_details": {
-								"reasoning_tokens": 215
-							},
-							"total_tokens": 35211
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0f61f4d79cb432cf016b089178240087d2b3289280d70180a6",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 34688,
-				"output": 523
 			}
 		},
 		"d41de9f119719afc": {
@@ -1618,6 +1509,115 @@
 			"usage": {
 				"input": 34710,
 				"output": 161
+			}
+		},
+		"f17c899b8dfb0bda": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0eb4a4d80216a5a7016b0d4551e76087d28e52d706ff3a9abb",
+					"timestamp": "2026-11-30T09:43:46.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0eb4a4d80216a5a7016b0d45547fe487d299f384bd306532a4:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0eb4a4d80216a5a7016b0d45547fe487d299f384bd306532a4"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0eb4a4d80216a5a7016b0d45547fe487d299f384bd306532a4:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0eb4a4d80216a5a7016b0d45547fe487d299f384bd306532a4"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0eb4a4d80216a5a7016b0d45548ed087d285f1f06b0b417d04",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0eb4a4d80216a5a7016b0d45548ed087d285f1f06b0b417d04",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0eb4a4d80216a5a7016b0d45548ed087d285f1f06b0b417d04",
+					"delta": "The pipeline flags these people for inactivity: **Lena Park** (alert) and **Maria Lopez** and **Priya Shah** (warning). It doesn’t give an exact time since contact.\n\nMessages shows no emails sent to any of them, and there are no recorded call/contact outcomes. That doesn’t prove nobody reached them outside what’s recorded here. Lena and Maria have no open follow-up; Priya has one."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0eb4a4d80216a5a7016b0d45548ed087d285f1f06b0b417d04",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0eb4a4d80216a5a7016b0d45548ed087d285f1f06b0b417d04",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 35741,
+							"noCache": 3,
+							"cacheRead": 34695,
+							"cacheWrite": 1043
+						},
+						"outputTokens": {
+							"total": 353,
+							"text": 92,
+							"reasoning": 261
+						},
+						"raw": {
+							"input_tokens": 35741,
+							"input_tokens_details": {
+								"cached_tokens": 34695,
+								"cache_write_tokens": 1043,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 1043,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 353,
+							"output_tokens_details": {
+								"reasoning_tokens": 261
+							},
+							"total_tokens": 36094
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0eb4a4d80216a5a7016b0d4551e76087d28e52d706ff3a9abb",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 35741,
+				"output": 353
 			}
 		}
 	}

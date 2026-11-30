@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import type { IntelligenceGroup, IntelligencePattern, IntelligenceView, Level } from "@everyfield/contracts/oversight";
 import { LEVELS, patternText } from "@everyfield/contracts/oversight";
 import {
@@ -33,9 +33,7 @@ export function IntelligenceBody({ initial, words }: { initial: IntelligenceView
 	const refresh = () =>
 		startRefresh(async () => {
 			setProblem(null);
-			const answer = await refreshIntelligence(crypto.randomUUID(), view.level).catch(() => ({
-				status: "lost" as const,
-			}));
+			const answer = await refreshIntelligence(crypto.randomUUID(), view.level).catch(() => lost);
 			if (answer.status === "ok") {
 				setView(answer.view);
 				writeAddress(href(answer.view.level, null), { replace: true });
@@ -55,9 +53,7 @@ export function IntelligenceBody({ initial, words }: { initial: IntelligenceView
 		const before = pattern.rating;
 		set(rating);
 		setProblem(null);
-		const answer = await ratePattern({ runId: view.run.runId, patternKey: pattern.key, rating }).catch(() => ({
-			status: "lost" as const,
-		}));
+		const answer = await ratePattern({ runId: view.run.runId, patternKey: pattern.key, rating }).catch(() => lost);
 		if (answer.status !== "ok") {
 			set(before);
 			setProblem("Your rating wasn't saved. Try again in a moment.");

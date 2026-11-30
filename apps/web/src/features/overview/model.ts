@@ -1,10 +1,10 @@
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, type Lost } from "@everyfield/contracts/common";
 import type { ActivityEntry, PromptKey, SetupStep } from "@everyfield/contracts/dashboard";
 import { countdown, type Plan } from "@everyfield/contracts/launch";
 import { TYPE_LABEL } from "../meetings/model.ts";
 import { SHORT_NAME } from "../phases/model.ts";
 
-export type Loaded<T> = { status: "ok"; value: T } | { status: "denied" } | { status: "lost" };
+export type Loaded<T> = { status: "ok"; value: T } | { status: "denied" } | Lost;
 
 export const phaseText = (phase: number) => `Phase ${phase} · ${SHORT_NAME[phase] ?? ""}`;
 

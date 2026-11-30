@@ -1,6 +1,6 @@
 "use client";
 
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import {
 	ENROLLMENT_END_NOTES,
 	ENROLLMENT_STATUS,
@@ -24,7 +24,6 @@ import { endEnrollment } from "./actions";
 import { endProblem, formatMeeting } from "./model";
 import { Detail } from "./ProgramScreen";
 
-const lost = () => ({ status: "lost" as const });
 const MEANING: Record<EnrollmentOutcome, string> = {
 	completed: "They finished the program.",
 	withdrawn: "They left before finishing.",
@@ -73,7 +72,7 @@ function EndForm({
 				enrollmentId: enrollment.id,
 				expectedRevision: enrollment.revision,
 				outcome: pick,
-			}).catch(lost);
+			}).catch(() => lost);
 			if (answer.status === "ok") return onEnded(pick);
 			const now = await reread();
 			sending.current = false;
