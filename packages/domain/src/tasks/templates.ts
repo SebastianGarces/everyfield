@@ -14,8 +14,9 @@ import "server-only";
 import { z } from "zod";
 import { liveRead, type RequestActor } from "../access/session.ts";
 import { actorToken } from "../operations/canonical.ts";
-import { recommendForPhase } from "../wiki/reads.ts";
+import { getArticle, recommendForPhase } from "../wiki/reads.ts";
 import { CATALOG, type Catalog, type Checklist } from "./catalog.ts";
+import { STEPS, stepsOf, type SuggestedStep } from "./steps.ts";
 import {
 	administers,
 	command,
@@ -73,6 +74,10 @@ const offerTransition = (t: TransitionRow, zone: TimeZone) =>
 		occurredAt: t.occurredAt,
 		anchorDate: localDateAt(t.occurredAt, zone),
 	});
+export const stepsInTasks = (plant: SQL) =>
+	sql`(SELECT coalesce(jsonb_agg(s.step_key ORDER BY s.step_key),'[]') FROM task s
+	WHERE s.plant_id=${plant} AND s.step_key IS NOT NULL AND s.deleted_at IS NULL)`;
+const stepKeys = z.array(c.templateKey).transform((keys) => new Set(keys));
 const answerRecord = z.object({
 	answer: z.enum(["accepted", "declined"]),
 	accepted: z.array(c.templateKey),
@@ -89,7 +94,7 @@ const summary = (k: Checklist) =>
 		category: k.category,
 		taskCount: k.items.length,
 	}) satisfies z.output<typeof c.checklistSummary>;
-const preview = (k: Checklist, anchor: LocalDate) =>
+const preview = (k: Checklist, anchor: LocalDate, inTasks: ReadonlySet<string>) =>
 	c.checklistPreview.parse({
 		...summary(k),
 		tasks: k.items.map((i) => ({
@@ -98,13 +103,14 @@ const preview = (k: Checklist, anchor: LocalDate) =>
 			description: c.normalizeDescription(i.description ?? ""),
 			priority: i.priority,
 			due: addCivilDays(anchor, i.offsetDays),
+			inTasks: inTasks.has(i.key),
 		})),
 	});
 
 async function plantFacts(tx: Pick<Database, "execute">, viewer: Reader, offer?: { named: string | null }) {
 	const live = liveRead({ session: viewer.session, owner: viewer.owner, seatId: viewer.seatId }, true);
 	const named = offer?.named ?? null;
-	const r = await tx.execute(sql`SELECT g.live, pl.timezone, pl.phase${
+	const r = await tx.execute(sql`SELECT g.live, pl.timezone, pl.phase, ${stepsInTasks(sql`pl.id`)} AS in_tasks${
 		offer
 			? sql`,
 	(SELECT ${transitionJson(sql`t`)} FROM phase_transition t WHERE t.plant_id=pl.id AND t.kind='movement'
@@ -125,6 +131,7 @@ async function plantFacts(tx: Pick<Database, "execute">, viewer: Reader, offer?:
 			live: z.boolean(),
 			timezone: timeZone.nullable(),
 			phase: c.checklistSummary.shape.phase.nullable(),
+			in_tasks: stepKeys,
 			latest: transitionRow.nullish(),
 			answered: z.array(c.templateKey).optional(),
 			named: z
@@ -145,8 +152,40 @@ function adminReader(authority: RequestActor) {
 	return viewer;
 }
 
+export const articleSteps = (articleId: string): z.output<typeof c.suggestedStep>[] =>
+	stepsOf(articleId).map((s) => ({ key: s.key, title: s.title, reason: s.reason, subtasks: [...(s.subtasks ?? [])] }));
+
 export function createTemplateReader(catalog: Catalog = CATALOG) {
 	return {
+		async readStepStates(tx: Pick<Database, "execute">, authority: RequestActor, raw: unknown) {
+			return readReply(async () => {
+				const viewer = adminReader(authority);
+				const input = parse(c.stepStatesRequest, raw);
+				const keys = stepsOf(input.articleId).map((s) => s.key);
+				const live = liveRead({ session: viewer.session, owner: viewer.owner, seatId: viewer.seatId }, true);
+				const r = await tx.execute(sql`SELECT g.live, (SELECT coalesce(jsonb_agg(jsonb_build_object('key',t.step_key,
+					'taskId',t.id,'done',t.status='complete') ORDER BY t.step_key),'[]') FROM task t
+					WHERE g.live AND t.plant_id=${viewer.plantId}::uuid AND t.step_key=ANY(${sql.param(keys)}::text[])
+					AND t.deleted_at IS NULL) AS states FROM (SELECT ${live} AS live) g`);
+				const row = z.object({ live: z.boolean(), states: z.unknown() }).parse(r.rows[0]);
+				if (!row.live) deny("unavailable");
+				return c.stepStates.parse({ states: row.states });
+			});
+		},
+		async readStepOrigin(tx: Pick<Database, "execute">, authority: RequestActor, raw: unknown) {
+			return readReply(async () => {
+				readerOf(authority);
+				const input = parse(c.stepOriginRequest, raw);
+				const step = STEPS.byKey.get(input.stepKey);
+				if (!step) return null;
+				const found = await getArticle(tx as Database, authority, {
+					articleId: step.articleId,
+					source: { kind: "global" },
+				});
+				const article = found.status === "ok" ? found.value.article : null;
+				return c.stepOrigin.parse(article ? { slug: article.slug, title: article.title } : null);
+			});
+		},
 		async listTemplates(tx: Pick<Database, "execute">, authority: RequestActor, raw: unknown = {}) {
 			return readReply(async () => {
 				const viewer = adminReader(authority);
@@ -169,7 +208,7 @@ export function createTemplateReader(catalog: Catalog = CATALOG) {
 				return {
 					catalogVersion: catalog.version,
 					anchorDate: anchor,
-					checklist: preview(checklist, anchor),
+					checklist: preview(checklist, anchor, plant.in_tasks),
 				} satisfies z.output<typeof c.templatePreview>;
 			});
 		},
@@ -201,7 +240,7 @@ export function createTemplateReader(catalog: Catalog = CATALOG) {
 				const settled = new Set(plant.answered ?? []);
 				const checklists = catalog.checklists
 					.filter((k) => k.phase === latest.toPhase && !settled.has(k.key))
-					.map((k) => preview(k, transition.anchorDate));
+					.map((k) => preview(k, transition.anchorDate, plant.in_tasks));
 				if (!checklists.length) return { status: "none" } satisfies z.output<typeof c.phaseOffer>;
 				const wiki = await recommendForPhase(tx as Database, authority, { phase: latest.toPhase });
 				return c.phaseOffer.parse({
@@ -219,6 +258,45 @@ export function createTemplateReader(catalog: Catalog = CATALOG) {
 	};
 }
 
+type StepTask = Pick<SuggestedStep, "key" | "title" | "description" | "subtasks">;
+export function stepTasks(
+	zone: TimeZone,
+	step: StepTask,
+	fields: Pick<TaskRow, "category" | "priority" | "assignees"> & Partial<TaskRow>,
+): TaskRow[] {
+	const parent = newTask(zone, {
+		...fields,
+		title: step.title,
+		description: c.normalizeDescription(step.description),
+		status: "not_started",
+		step_key: step.key,
+	});
+	const children = (step.subtasks ?? []).map((title, n) =>
+		newTask(zone, {
+			title,
+			category: fields.category,
+			priority: fields.priority,
+			status: "not_started",
+			assignees: fields.assignees,
+			parent_id: parent.id,
+			created_at: new Date(parent.created_at.getTime() + n + 1),
+		}),
+	);
+	return [
+		{
+			...parent,
+			child_total: children.length,
+			checklist: children.map((k) => ({
+				id: k.id,
+				revision: k.revision,
+				title: k.title,
+				status: k.status,
+				assignees: k.assignees,
+			})),
+		},
+		...children,
+	];
+}
 function taskRows(
 	cmd: Command,
 	checklist: Checklist,
@@ -226,18 +304,16 @@ function taskRows(
 	anchor: LocalDate,
 	assignees: TaskRow["assignees"],
 ) {
-	return items.map((i) =>
-		newTask(cmd.actor.zone, {
-			title: i.title,
-			description: c.normalizeDescription(i.description ?? ""),
+	return items.flatMap((i) =>
+		stepTasks(cmd.actor.zone, i, {
 			category: checklist.category,
 			priority: i.priority,
-			status: "not_started",
 			assignees,
 			...dueColumns({ kind: "local_date", date: addCivilDays(anchor, i.offsetDays) }, cmd.actor.zone),
 		}),
 	);
 }
+const topLevel = (rows: readonly TaskRow[]) => rows.filter((r) => r.parent_id === null);
 function commandRow(
 	cmd: Command,
 	entry: { kind: "create" | "offer_answer"; subjectType: string; subjectId: string; after: Record<string, unknown> },
@@ -260,11 +336,19 @@ function commandRow(
 async function lockOffer(tx: Tx, cmd: Command, transitionId: string, importer: boolean) {
 	const r =
 		await tx.execute(sql`SELECT ${transitionJson(sql`t`)} AS transition, ${answeredKeys(sql`t.plant_id`)} AS answered,
-		${importer ? assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId]) : sql`'[]'::jsonb`} AS importer
+		${importer ? assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId]) : sql`'[]'::jsonb`} AS importer,
+		${stepsInTasks(sql`t.plant_id`)} AS in_tasks
 	FROM phase_transition t WHERE t.id=${transitionId}::uuid AND t.plant_id=${cmd.actor.plantId}::uuid AND t.kind='movement'
 	FOR UPDATE OF t`);
 	const row = r.rows[0]
-		? z.object({ transition: transitionRow, answered: z.array(c.templateKey), importer: z.unknown() }).parse(r.rows[0])
+		? z
+				.object({
+					transition: transitionRow,
+					answered: z.array(c.templateKey),
+					importer: z.unknown(),
+					in_tasks: stepKeys,
+				})
+				.parse(r.rows[0])
 		: null;
 	if (!row) deny("unavailable");
 	if (row.transition.answer !== null) deny("offer_answered");
@@ -293,7 +377,10 @@ export function templateWriter(reminders: TaskReminders, catalog: Catalog = CATA
 		const anchor = localDateAt(offer.transition.occurredAt, cmd.actor.zone);
 		const assignees = input.checklistKeys ? checkAssignees(offer.importer, false) : [];
 		const picked = offered.filter((k) => chosen.includes(k.key));
-		const rows = picked.flatMap((k) => taskRows(cmd, k, k.items, anchor, assignees));
+		const items = picked.flatMap((k) => k.items.map((i) => ({ k, i })));
+		const missing = items.filter(({ i }) => !offer.in_tasks.has(i.key));
+		const rows = missing.flatMap(({ k, i }) => taskRows(cmd, k, [i], anchor, assignees));
+		const created = topLevel(rows);
 		const at = new Date();
 		const decided = {
 			answer: chosen.length ? ("accepted" as const) : ("declined" as const),
@@ -309,7 +396,7 @@ export function templateWriter(reminders: TaskReminders, catalog: Catalog = CATA
 			kind: "offer_answer",
 			subjectType: "phase_transition",
 			subjectId: input.transitionId,
-			after: { ...decided, catalogVersion: catalog.version, taskIds: rows.map((r) => r.id) },
+			after: { ...decided, catalogVersion: catalog.version, taskIds: created.map((r) => r.id) },
 		});
 		auditCreated(cmd, rows);
 		const asOf = now();
@@ -320,11 +407,12 @@ export function templateWriter(reminders: TaskReminders, catalog: Catalog = CATA
 				answer: {
 					...decided,
 					answeredAt: at.toISOString(),
-					tasks: rows.map((r) => ({ id: r.id, title: r.title })),
+					tasks: created.map((r) => ({ id: r.id, title: r.title })),
 				},
-				created: rows.map((r) => itemOf(r, asOf)),
+				created: created.map((r) => itemOf(r, asOf)),
+				skipped: items.length - missing.length,
 			}),
-			after: remind(tx, cmd, rows),
+			after: remind(tx, cmd, created),
 		};
 	}
 	return {
@@ -338,21 +426,25 @@ export function templateWriter(reminders: TaskReminders, catalog: Catalog = CATA
 					const checklist = catalog.checklists.find((k) => k.key === v.checklistKey) ?? deny("invalid_input");
 					const items = v.itemKeys.map((key) => checklist.items.find((i) => i.key === key) ?? deny("invalid_input"));
 					const facts = await tx.execute(
-						sql`SELECT ${assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId])} AS importer`,
+						sql`SELECT ${assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId])} AS importer,
+						${stepsInTasks(sql`${cmd.actor.plantId}::uuid`)} AS in_tasks`,
 					);
+					const inTasks = stepKeys.parse(facts.rows[0]?.in_tasks);
+					const missing = items.filter((i) => !inTasks.has(i.key));
 					const rows = taskRows(
 						cmd,
 						checklist,
-						items,
+						missing,
 						localDateAt(now(), cmd.actor.zone),
 						checkAssignees(facts.rows[0]?.importer, false),
 					);
-					cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows));
+					const created = topLevel(rows);
+					if (rows.length) cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows));
 					commandRow(cmd, {
 						kind: "create",
 						subjectType: "checklist_import",
 						subjectId: cmd.actor.plantId,
-						after: { checklistKey: checklist.key, catalogVersion: catalog.version, taskIds: rows.map((r) => r.id) },
+						after: { checklistKey: checklist.key, catalogVersion: catalog.version, taskIds: created.map((r) => r.id) },
 					});
 					auditCreated(cmd, rows);
 					const asOf = now();
@@ -361,9 +453,42 @@ export function templateWriter(reminders: TaskReminders, catalog: Catalog = CATA
 							receiptId: cmd.id,
 							checklistKey: checklist.key,
 							catalogVersion: catalog.version,
-							tasks: rows.map((r) => itemOf(r, asOf)),
+							tasks: created.map((r) => itemOf(r, asOf)),
+							skipped: items.length - missing.length,
 						}),
-						after: remind(tx, cmd, rows),
+						after: remind(tx, cmd, created),
+					};
+				});
+			});
+		},
+		async addSteps(tx: Tx, context: TaskContext, raw: unknown) {
+			return reply(tx, async () => {
+				const input = parse(c.addStepsRequest, raw);
+				return command(tx, context, "tasks.addSteps", input, async (cmd) => {
+					if (!administers(cmd.actor)) deny("unavailable");
+					const v = input.input;
+					const steps = v.stepKeys.map((key) => STEPS.byKey.get(key) ?? deny("invalid_input"));
+					const facts = await tx.execute(
+						sql`SELECT ${assigneeFacts(cmd.actor.plantId, [v.assigneeId])} AS assignee,
+						${stepsInTasks(sql`${cmd.actor.plantId}::uuid`)} AS in_tasks`,
+					);
+					const [assignee] = checkAssignees(facts.rows[0]?.assignee, false);
+					if (!assignee) deny("invalid_subject");
+					const inTasks = stepKeys.parse(facts.rows[0]?.in_tasks);
+					const missing = steps.filter((s) => !inTasks.has(s.key));
+					const rows = missing.flatMap((s) =>
+						stepTasks(cmd.actor.zone, s, { category: "general", priority: "medium", assignees: [assignee] }),
+					);
+					if (rows.length) cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows));
+					auditCreated(cmd, rows);
+					const asOf = now();
+					return {
+						value: c.stepsAdded.parse({
+							receiptId: cmd.id,
+							assignee: { accountId: assignee.accountId, displayName: assignee.displayName },
+							added: topLevel(rows).map((r) => ({ stepKey: r.step_key, task: itemOf(r, asOf) })),
+							skipped: steps.filter((s) => inTasks.has(s.key)).map((s) => s.key),
+						}),
 					};
 				});
 			});

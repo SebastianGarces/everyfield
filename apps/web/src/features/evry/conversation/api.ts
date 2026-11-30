@@ -1,5 +1,12 @@
 import { refusedWith, type Outcome, lost } from "@everyfield/contracts/common";
-import type { Attachment, Conversation, ProjectedError, ReadConversation, Reference } from "./model.ts";
+import {
+	errorReply,
+	type Attachment,
+	type Conversation,
+	type ProjectedError,
+	type ReadConversation,
+	type Reference,
+} from "./model.ts";
 
 export type Reply<T> = Outcome<T, ProjectedError["code"], { error: ProjectedError }>;
 
@@ -11,13 +18,17 @@ export async function call<T>(path: string, init?: { method: "POST"; body: unkno
 				? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(init.body) }
 				: {}),
 		});
-		const json = (await r.json().catch(() => null)) as { error?: ProjectedError } | null;
+		const json: unknown = await r.json().catch(() => null);
 		if (r.ok && json) return { status: "ok", value: json as T };
-		const error = json?.error;
-		return error && error.outcome === "refused" ? refusedWith(error) : lost;
+		return refusedOrLost(json);
 	} catch {
 		return lost;
 	}
+}
+
+export function refusedOrLost(json: unknown): Exclude<Reply<never>, { status: "ok" }> {
+	const failure = errorReply.safeParse(json);
+	return failure.success && failure.data.error.outcome === "refused" ? refusedWith(failure.data.error) : lost;
 }
 
 export type Submitted = { turnId: string; sequence: number; replayed: boolean };

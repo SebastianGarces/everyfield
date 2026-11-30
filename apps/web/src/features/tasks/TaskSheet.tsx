@@ -23,6 +23,7 @@ import { loadHistory, type Loaded } from "./fetch.ts";
 import { loadHistory as loadContacts } from "../followups/fetch.ts";
 import { ContactEntries } from "../followups/parts.tsx";
 import { type Outcome as ReadOutcome, lost } from "@everyfield/contracts/common";
+import { articlePath } from "@everyfield/contracts/wiki";
 import type { ContactHistory } from "../followups/model.ts";
 import {
 	blockedText,
@@ -159,6 +160,14 @@ export function TaskSheet({
 							</span>
 						) : null}
 						{task.managed ? "Created by a meeting" : null}
+						{loaded?.origin ? (
+							<IntentLink
+								href={articlePath(loaded.origin.slug)}
+								className="basis-full text-sm text-text-2 underline decoration-green-500 decoration-2 underline-offset-[3px] hover:text-ink"
+							>
+								From “{loaded.origin.title}” · Suggested by Everyfield
+							</IntentLink>
+						) : null}
 					</span>
 				) : undefined
 			}
