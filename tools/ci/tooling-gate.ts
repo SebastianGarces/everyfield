@@ -40,7 +40,7 @@ const GATES = {
 		step: "QA preview tool",
 		paths: ["tools/qa/**", "bin/qa", "tools/prod-identity/**", "bin/prod-identity", "packages/db/migrations/**"],
 	},
-	wiki: { step: "wiki tool install, Chromium and tests", paths: ["tools/wiki/**"] },
+	wiki: { step: "wiki tool install, Chromium and tests", paths: ["tools/wiki/**", "docs/reference/wiki/**"] },
 	app: { step: "app verification tool and agent-browser", paths: ["tools/app/**", "bin/app"] },
 	stack: { step: "local stack tests", paths: ["bin/**", "scripts/**", "tests/workflow/**"] },
 } as const satisfies Record<string, { step: string; paths: readonly string[] }>;
