@@ -29,7 +29,7 @@ export async function fixture({
 }: {
 	lockTimeout?: string;
 	mailKeys?: { addressKey: Buffer; encryptionKey: Buffer } | null;
-	clock?: Date;
+	clock?: Date | "database";
 } = {}) {
 	const connections = 8;
 	const database = await testDatabase({ prefix: "wp008", max: connections, clock });

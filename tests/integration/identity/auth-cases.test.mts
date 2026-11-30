@@ -17,6 +17,7 @@ import { queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
 import { openedDeletion } from "../../support/deletion-cookie.mts";
 import type { SettingsContext } from "../../../packages/contracts/src/settings/server.ts";
 import { IDENTITY_LINK_SECONDS } from "../../../packages/contracts/src/identity/index.ts";
+import { frozenClock } from "../../support/test-database.mts";
 import { request as httpRequest } from "node:http";
 import {
 	cookie as cookieOf,
@@ -46,7 +47,7 @@ const str = (value: unknown) => (typeof value === "string" ? value : assert.fail
 let f: Fixture;
 let g: Awaited<ReturnType<typeof identityFixture>>;
 before(async () => {
-	f = await fixture({ lockTimeout: "0" });
+	f = await fixture({ lockTimeout: "0", clock: "database" });
 	g = await identityFixture();
 });
 after(async () => {
@@ -54,18 +55,7 @@ after(async () => {
 	await g?.close();
 });
 
-async function frozenAt<T>(instant: string, body: () => Promise<T>): Promise<T> {
-	const clock = `${f.schema}.clock_timestamp()`;
-	await f.admin.execute(
-		sql.raw(`CREATE FUNCTION ${clock} RETURNS timestamptz LANGUAGE sql VOLATILE PARALLEL SAFE
-			AS $$ SELECT '${new Date(instant).toISOString()}'::timestamptz $$`),
-	);
-	try {
-		return await body();
-	} finally {
-		await f.admin.execute(sql.raw(`DROP FUNCTION ${clock}`));
-	}
-}
+const frozenAt = <T,>(instant: string, body: () => Promise<T>) => frozenClock(f.admin, f.schema, instant, body);
 const PASSWORD = "Fixture-new-pass-2";
 const ORIGIN = "http://settings.example.test",
 	SECRET = randomBytes(40).toString("hex");
