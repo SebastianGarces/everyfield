@@ -20,7 +20,7 @@ export type Checklist = {
 export type Catalog = { version: number; checklists: readonly Checklist[] };
 
 export const CATALOG: Catalog = {
-	version: 3,
+	version: 4,
 	checklists: [
 		{
 			key: "discernment-and-preparation",
@@ -32,9 +32,9 @@ export const CATALOG: Catalog = {
 			items: [
 				{
 					key: "vision-summary",
-					title: "Write a one-page vision summary",
+					title: "Write your vision and core values on one page and save it in Documents",
 					description:
-						"Who this church is for, what it will be like, and why here. One page — it has to survive being read aloud.",
+						"Who this church is for, what it values, and why here. One page, saved in Documents, that survives being read aloud.",
 					priority: "high",
 					offsetDays: 3,
 				},
@@ -56,7 +56,7 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "walk-the-ground",
-					title: "Walk the neighbourhood and write down what you see",
+					title: "Walk your target area and write down what you see",
 					description:
 						"Walk it at different times of day. Note the schools, the shops, the empty buildings and who is out on the street.",
 					priority: "medium",
@@ -97,9 +97,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "invite-list",
-					title: "Write the invitation list",
+					title: "Ask each core group member to personally invite at least five people",
 					description:
-						"Everyone who might say yes, and who will invite them. Personal invitations fill the room; posters do not.",
+						"Personal invitations fill the room; posters do not. Ask each member for their five names, so you know who to expect.",
 					priority: "high",
 					offsetDays: 2,
 				},
@@ -113,17 +113,17 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "send-invitations",
-					title: "Send the invitations",
+					title: "Send a written invite to everyone who was invited in person",
 					description:
-						"Send them personally, with the date, time, place and one line on why it matters. Three weeks out is about right.",
+						"A written invite backs up the personal ask; it does not replace it. Include the date, time, place and one line on why it matters.",
 					priority: "high",
 					offsetDays: 5,
 				},
 				{
 					key: "arrange-childcare",
-					title: "Arrange childcare for the meeting",
+					title: "Decide whether the meeting needs childcare, and arrange it if so",
 					description:
-						"Parents stay home when there is nowhere for the children. Book checked volunteers and a separate room.",
+						"If parents would stay home without it, book background-checked volunteers and a separate room for the children.",
 					priority: "medium",
 					offsetDays: 9,
 				},
@@ -136,9 +136,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "print-materials",
-					title: "Print response cards and name tags",
+					title: "Print the response cards, guest sign-in sheet and name tags",
 					description:
-						"A response card on every seat is how interest gets written down. Name tags help strangers become names.",
+						"A response card on every seat is how interest gets written down. The sign-in sheet catches every name, and name tags help strangers become names.",
 					priority: "medium",
 					offsetDays: 12,
 				},
@@ -153,7 +153,7 @@ export const CATALOG: Catalog = {
 				{
 					key: "confirm-attendance",
 					title: "Confirm attendance by phone",
-					description: "A text is an invitation; a call is a commitment. Ring everyone who said yes.",
+					description: "A text is an invitation; a call is a commitment. Call everyone who said yes.",
 					priority: "high",
 					offsetDays: 13,
 				},
@@ -189,19 +189,11 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "call-the-yeses",
-					title: "Call everyone who said yes",
+					title: "Call everyone who came within 48 hours",
 					description:
-						"Within the week, while it is still warm. Thank them, answer questions and tell them the next step.",
+						"You told them you would call within 48 hours, so keep that promise. Thank them, answer questions, hear where they stand and tell them the next step.",
 					priority: "urgent",
-					offsetDays: 3,
-				},
-				{
-					key: "call-the-undecided",
-					title: "Call everyone who was undecided",
-					description:
-						"Ask what would help them decide. Listen more than you pitch, and agree when you will speak again.",
-					priority: "high",
-					offsetDays: 5,
+					offsetDays: 1,
 				},
 				{
 					key: "note-declines",
@@ -213,17 +205,17 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "book-coffees",
-					title: "Book one-to-one coffees with the interested",
+					title: "Set up a one-on-one interview with each interested person",
 					description:
-						"One to one is where interest becomes commitment. Get a date in the diary before the week is out.",
+						"The interview is where interest becomes commitment. Use the five interview criteria, and set a date before the week is out.",
 					priority: "high",
 					offsetDays: 7,
 				},
 				{
 					key: "update-pipeline",
-					title: "Move everyone to their real status in the pipeline",
+					title: "Update each person's stage in People (for example Following up or Interviewed)",
 					description:
-						"Yes, undecided or no, as it really stands after the calls. A tidy pipeline tells you who to call next.",
+						"Set each stage as it really stands after the calls and interviews. Current stages tell you who to call next.",
 					priority: "high",
 					offsetDays: 7,
 				},
@@ -238,9 +230,9 @@ export const CATALOG: Catalog = {
 			items: [
 				{
 					key: "share-vision-doc",
-					title: "Share the vision document with the core group",
+					title: "Go through the Expectations of a Core Group Member with the core group",
 					description:
-						"Everyone should be able to say what this church is for. Send it, then talk it through together.",
+						"Everyone should know what this church is for and what it asks of them. Share the document from Documents, then talk it through together.",
 					priority: "medium",
 					offsetDays: 2,
 				},
@@ -253,9 +245,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "covenant",
-					title: "Agree the core group covenant",
+					title: "Have each member sign the Core Group Commitment Card",
 					description:
-						"What members commit to: showing up, praying, giving and serving. Short enough to sign and mean.",
+						"What members commit to: showing up, praying, giving and serving. Short enough to sign and mean, and kept once signed.",
 					priority: "medium",
 					offsetDays: 10,
 				},
@@ -276,7 +268,7 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "pray-for-launch-team",
-					title: "Pray through the launch team names together",
+					title: "Pray together for the people you hope will join the core group",
 					description: "Name by name, together. It keeps people in view and shows where the gaps are.",
 					priority: "low",
 					offsetDays: 21,
@@ -286,7 +278,7 @@ export const CATALOG: Catalog = {
 		{
 			key: "ministry-team-setup",
 			name: "Ministry Team Setup",
-			description: "Deciding which teams launch day needs, and putting a name against each one.",
+			description: "Putting a leader on each of the eight ministry areas and Prayer, and getting every team meeting.",
 			phase: 2,
 			category: "ministry_team",
 			items: [
@@ -299,17 +291,17 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "decide-teams",
-					title: "Decide which ministry teams launch day needs",
+					title: "Check which of the eight ministry areas plus Prayer still need a leader",
 					description:
-						"Start from what launch Sunday needs and work back. Fewer, well-staffed teams beat many thin ones.",
+						"The areas are set: eight launch responsibilities plus Prayer. List each one with its leader or its gap, so you know who to ask.",
 					priority: "high",
 					offsetDays: 3,
 				},
 				{
 					key: "name-leaders",
-					title: "Name a leader for each ministry team",
+					title: "Name a leader for each ministry area, plus a Prayer Leader",
 					description:
-						"One name against each team, asked personally, with a clear yes. A team without a leader is a wish.",
+						"One name against each area, asked personally, with a clear yes. An area without a leader is a wish, and Prayer needs its own leader too.",
 					priority: "high",
 					offsetDays: 10,
 				},
@@ -345,8 +337,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "shared-calendar",
-					title: "Put every team meeting on the shared calendar",
-					description: "One calendar everyone can see stops clashes and missed meetings before they happen.",
+					title: "Schedule each team's meetings and send the dates to the team",
+					description:
+						"Every team knows when it meets, in writing, so nobody guesses. Check the dates against each other to avoid clashes.",
 					priority: "low",
 					offsetDays: 21,
 				},
@@ -369,9 +362,9 @@ export const CATALOG: Catalog = {
 			items: [
 				{
 					key: "pick-a-sunday",
-					title: "Pick a target launch Sunday",
+					title: "Pick a target launch Sunday with your coach and key leaders",
 					description:
-						"Allow enough runway for training, previews and promotion. Everything else counts down from this date.",
+						"Talk it through with your coach and key leaders, and pray before you commit. Allow enough runway for training, pre-launch services and promotion.",
 					priority: "urgent",
 					offsetDays: 3,
 				},
@@ -393,16 +386,17 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "work-backwards",
-					title: "Work backwards and set the preview service dates",
+					title: "Work backwards from launch and pencil in the three pre-launch service dates",
 					description:
-						"Count back from launch to set each preview service, with time between them to fix what goes wrong.",
+						"Count back from launch to place each pre-launch service, with time between them to fix what goes wrong.",
 					priority: "high",
 					offsetDays: 10,
 				},
 				{
 					key: "tell-core-group",
-					title: "Tell the core group the launch date",
-					description: "Tell them in person before anyone else hears. It is their date as much as yours.",
+					title: "Announce the launch date to the core group and welcome them as the Launch Team",
+					description:
+						"Tell them in person before anyone else hears. From this day the core group is the Launch Team, and the date is theirs as much as yours.",
 					priority: "high",
 					offsetDays: 12,
 				},
@@ -415,8 +409,8 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "publish-the-date",
-					title: "Record the launch date in Everyfield",
-					description: "The countdown, the milestones and the oversight announcement all hang off this one date.",
+					title: "Set the launch date in Everyfield",
+					description: "The countdown and the launch-readiness milestones start from this date.",
 					priority: "high",
 					offsetDays: 14,
 				},
@@ -431,9 +425,9 @@ export const CATALOG: Catalog = {
 			items: [
 				{
 					key: "list-milestones",
-					title: "List every milestone between now and launch",
+					title: "Add your own milestones alongside the nine launch-readiness milestones",
 					description:
-						"Teams staffed, classes run, previews held, invites out. Each one dated, from now to launch Sunday.",
+						"Everyfield creates nine launch-readiness milestones when the launch date is set. Add only what your plant needs beyond them, each one dated.",
 					priority: "medium",
 					offsetDays: 5,
 				},
@@ -460,9 +454,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "define-ready",
-					title: 'Write down what "ready to launch" means',
+					title: "Review the launch-readiness milestones and note anything else your plant needs",
 					description:
-						"Teams staffed, children safe, venue booked, previews done. Write the list you will check yourself against.",
+						"The readiness milestones already say what ready means, with every team trained before launch. Note anything your plant needs on top of them.",
 					priority: "high",
 					offsetDays: 15,
 				},
@@ -478,7 +472,7 @@ export const CATALOG: Catalog = {
 		{
 			key: "peak-performance-classes",
 			name: "Peak Performance Classes",
-			description: "Booking, filling and running the Peak Performance class series with the core group.",
+			description: "Booking, filling and running the Peak Performance series with the Launch Team.",
 			phase: 3,
 			category: "training",
 			items: [
@@ -486,21 +480,23 @@ export const CATALOG: Catalog = {
 					key: "book-dates",
 					title: "Book the class dates",
 					description:
-						"Book the whole series at once, so the core group can plan around it and nobody misses a session.",
+						"Book the whole series at once, so the Launch Team can plan around it and nobody misses a session.",
 					priority: "high",
 					offsetDays: 3,
 				},
 				{
 					key: "invite-core-group",
-					title: "Invite the core group to the classes",
-					description: "Every core group member, with every date. Ask for a reply so you know who is coming.",
+					title: "Invite every Launch Team member to the classes",
+					description:
+						"Every Launch Team member should complete the series. Send every date and ask for a reply so you know who is coming.",
 					priority: "medium",
 					offsetDays: 5,
 				},
 				{
 					key: "order-materials",
-					title: "Order the class materials",
-					description: "Order enough for everyone, with time to spare for delivery.",
+					title: "Prepare the slides and handouts for each session",
+					description:
+						"Peak Performance is your own class, so there is nothing to buy. Prepare simple slides and a handout for each session, with copies for everyone.",
 					priority: "medium",
 					offsetDays: 7,
 				},
@@ -513,8 +509,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "session-one",
-					title: "Run session one",
-					description: "Start on time, set the tone for the series and take attendance.",
+					title: "Run Peak Performance I, II and III",
+					description:
+						"Vision, beliefs and commitment, one session each. Start on time, set the tone and take attendance at every session.",
 					priority: "medium",
 					offsetDays: 14,
 				},
@@ -564,8 +561,8 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "safeguarding",
-					title: "Train the children's ministry team on safeguarding",
-					description: "Nothing about launch day is more expensive to get wrong. Checks and ratios included.",
+					title: "Train the children's ministry team on check-in, safety and ratios",
+					description: "Nothing about launch day is more expensive to get wrong. Background checks come first.",
 					priority: "urgent",
 					offsetDays: 14,
 				},
@@ -639,22 +636,17 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "leader-session-one",
-					title: "Run leader training session one",
-					description: "The model, the material and what a good first evening looks like.",
+					title: "Run Small Group 101 for every leader (one Saturday or five sessions)",
+					description:
+						"The model, the material, leading a discussion, handling the hard moments and when to ask for help. Run it as one Saturday intensive or five sessions.",
 					priority: "medium",
 					offsetDays: 17,
 				},
 				{
-					key: "leader-session-two",
-					title: "Run leader training session two",
-					description: "Practise leading a discussion, handling the hard moments and when to ask for help.",
-					priority: "medium",
-					offsetDays: 24,
-				},
-				{
 					key: "assign-coaches",
-					title: "Assign each leader someone to report to",
-					description: "Every leader has someone to ring when a group gets hard. Name them before the groups start.",
+					title: "Give each leader a coach to meet with regularly",
+					description:
+						"Every leader has someone to call when a group gets hard. Name each coach before the groups start.",
 					priority: "medium",
 					offsetDays: 26,
 				},
@@ -671,7 +663,7 @@ export const CATALOG: Catalog = {
 		{
 			key: "promotion-campaign",
 			name: "Promotion Campaign",
-			description: "Getting the launch Sunday in front of the neighbourhood, on paper and on screens.",
+			description: "Getting Launch Sunday in front of your community, on paper and on screens.",
 			phase: 4,
 			category: "promotion",
 			items: [
@@ -694,7 +686,7 @@ export const CATALOG: Catalog = {
 					key: "order-invites",
 					title: "Order the printed invite cards",
 					description:
-						"Enough for the neighbourhood drop and for every launch team member, with time to spare for delivery.",
+						"Enough for every Launch Team member and for the cards you deliver across your target area, with time to spare for delivery.",
 					priority: "high",
 					offsetDays: 10,
 				},
@@ -710,23 +702,22 @@ export const CATALOG: Catalog = {
 					key: "social-accounts",
 					title: "Set up the social media accounts",
 					description:
-						"Claim the church name on the platforms your neighbourhood uses, with the same picture and links on each.",
+						"Claim the church name on the platforms your community uses, with the same picture and links on each.",
 					priority: "low",
 					offsetDays: 12,
 				},
 				{
 					key: "write-posts",
-					title: "Write four weeks of social posts",
-					description:
-						"Write and schedule them in one go, counting down to launch, so promotion keeps going in the busy weeks.",
+					title: "Draft four weeks of social posts and emails",
+					description: "Draft them in one go, counting down to launch, so promotion keeps going in the busy weeks.",
 					priority: "high",
 					offsetDays: 16,
 				},
 				{
 					key: "hand-out-invites",
-					title: "Hand invite cards to the launch team",
+					title: "Give each Launch Team member invite cards and their personal invitation goal",
 					description:
-						"Personal invitations bring most first-time guests. Give each person a stack and ask who they will invite.",
+						"Personal invitations bring most first-time guests. Give each person a stack, agree on their goal and ask who they will invite.",
 					priority: "high",
 					offsetDays: 18,
 				},
@@ -742,27 +733,28 @@ export const CATALOG: Catalog = {
 		{
 			key: "pre-launch-services",
 			name: "Pre-Launch Services",
-			description: "Preview services, and the debriefs that make the next one better.",
+			description: "Three pre-launch services, and the debriefs that make the next one better.",
 			phase: 4,
 			category: "launch_prep",
 			items: [
 				{
 					key: "set-preview-dates",
-					title: "Set the preview service dates",
+					title: "Confirm the three pre-launch service dates",
 					description: "Space them so there is time to fix what each one shows before the next.",
 					priority: "high",
 					offsetDays: 2,
 				},
 				{
 					key: "preview-one",
-					title: "Run preview service one",
-					description: "Run it as if it were launch Sunday, from setup to teardown, and note what goes wrong.",
+					title: "Hold pre-launch service 1 (Launch Team only) and log it in Meetings as a pre-launch practice",
+					description:
+						"Run it as if it were Launch Sunday, from setup to teardown, and note what goes wrong. Only logged practices count toward the three.",
 					priority: "medium",
 					offsetDays: 10,
 				},
 				{
 					key: "debrief-one",
-					title: "Debrief preview service one",
+					title: "Debrief pre-launch service 1",
 					description: "Within two days, with every team leader. What worked, what broke and who fixes it.",
 					priority: "high",
 					offsetDays: 11,
@@ -770,23 +762,39 @@ export const CATALOG: Catalog = {
 				{
 					key: "fix-what-broke",
 					title: "Fix what the debrief found",
-					description: "Every item from the debrief gets an owner and a date before the next preview.",
+					description: "Every item from the debrief gets an owner and a date before the next pre-launch service.",
 					priority: "medium",
 					offsetDays: 14,
 				},
 				{
 					key: "preview-two",
-					title: "Run preview service two",
+					title: "Hold pre-launch service 2 (Launch Team only) and log it in Meetings as a pre-launch practice",
 					description: "Check the fixes held, and time every part of the morning against the run sheet.",
 					priority: "medium",
 					offsetDays: 21,
 				},
 				{
 					key: "debrief-two",
-					title: "Debrief preview service two",
-					description: "The last chance to change things before launch. Agree what changes and what is good enough.",
+					title: "Debrief pre-launch service 2",
+					description:
+						"Within two days, with every team leader. Agree what changes before the last pre-launch service.",
 					priority: "high",
 					offsetDays: 22,
+				},
+				{
+					key: "preview-three",
+					title: "Hold pre-launch service 3 (Launch Team only) and log it in Meetings as a pre-launch practice",
+					description:
+						"The full dress rehearsal. Run the whole morning to time, with every team in place as it will be on Launch Sunday.",
+					priority: "medium",
+					offsetDays: 32,
+				},
+				{
+					key: "debrief-three",
+					title: "Debrief pre-launch service 3",
+					description: "The last chance to change things before launch. Agree what changes and what is good enough.",
+					priority: "high",
+					offsetDays: 33,
 				},
 			],
 		},
@@ -837,9 +845,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "welcome-pack",
-					title: "Prepare the welcome pack for guests",
+					title: "Prepare the guest gifts for the welcome center",
 					description:
-						"A short welcome, what happens next and how to get in touch. Enough for more guests than you expect.",
+						"A small gift, a short welcome, what happens next and how to get in touch. Enough for more guests than you expect.",
 					priority: "high",
 					offsetDays: 12,
 				},
@@ -943,8 +951,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "guest-parking",
-					title: "Mark the guest parking bays",
-					description: "Keep the nearest spaces for guests, families and anyone who needs them.",
+					title: "Mark the guest and accessible parking spaces",
+					description:
+						"Keep the nearest spaces for guests and families, and mark the accessible spaces clearly for anyone who needs them.",
 					priority: "medium",
 					offsetDays: 6,
 				},
@@ -994,15 +1003,15 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "welcome-table",
-					title: "Stock and staff the welcome table",
+					title: "Stock and staff the welcome center",
 					description:
-						"Welcome packs, guest cards and a friendly face, staffed before the doors open and after the service.",
+						"Guest gifts, connection cards and a friendly face, staffed before the doors open and after the service.",
 					priority: "medium",
 					offsetDays: 6,
 				},
 				{
 					key: "guest-cards",
-					title: "Put guest cards and pens on every seat",
+					title: "Put connection cards and pens on every seat",
 					description: "One card and a pen on every seat, so every guest can tell you who they are.",
 					priority: "medium",
 					offsetDays: 6,
@@ -1017,7 +1026,7 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "hand-in-cards",
-					title: "Hand the completed guest cards to assimilation",
+					title: "Give the completed connection cards to the assimilation team",
 					description: "Every card to the assimilation team before you leave, so no guest goes without a follow-up.",
 					priority: "high",
 					offsetDays: 6,
@@ -1033,9 +1042,9 @@ export const CATALOG: Catalog = {
 			items: [
 				{
 					key: "confirm-volunteers",
-					title: "Confirm every children's volunteer and their checks",
+					title: "Confirm every children's volunteer is scheduled and knows their room",
 					description:
-						"Every volunteer confirmed for the day, with current background checks and enough people for the ratios.",
+						"Background checks were done well before today. Confirm each volunteer for the day, their room and enough people for the ratios.",
 					priority: "urgent",
 					offsetDays: 4,
 				},
@@ -1071,8 +1080,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "close-rooms",
-					title: "Clear the rooms and log the attendance",
-					description: "Every child handed back, rooms cleared, and the attendance and any incident written down.",
+					title: "Check every child out by matching tags, then clear the rooms",
+					description:
+						"Every child goes home with the adult whose tag matches. Then clear the rooms and write down any incident.",
 					priority: "high",
 					offsetDays: 6,
 				},
@@ -1139,37 +1149,34 @@ export const CATALOG: Catalog = {
 			category: "follow_up",
 			items: [
 				{
-					key: "prepare-guest-packs",
-					title: "Prepare the guest packs",
-					description: "A welcome, what happens next and how to get in touch, ready to hand to every guest.",
-					priority: "high",
-					offsetDays: 4,
-				},
-				{
 					key: "brief-team",
-					title: "Brief the assimilation team on the follow-up promise",
-					description: "What you promise every guest, by when, and who makes each call. Then keep it.",
+					title: "Brief the assimilation team on the 48-hour follow-up",
+					description:
+						"Every first-time guest hears from someone by Monday evening. Agree who makes each call or text, then keep it.",
 					priority: "high",
 					offsetDays: 5,
 				},
 				{
 					key: "collect-cards",
-					title: "Collect every guest card after the service",
-					description: "Gather every card from the seats and the welcome team before anyone goes home.",
+					title: "Collect every connection card and friendship register after the service",
+					description:
+						"Gather every card from the seats and the welcome center, and every friendship register, before anyone goes home.",
 					priority: "urgent",
 					offsetDays: 6,
 				},
 				{
 					key: "enter-guests",
-					title: "Enter each guest into Everyfield the same day",
-					description: "Every guest card in Everyfield before the day ends, so follow-up starts from a full list.",
+					title: "Enter every guest by name in Launch attendance the same day",
+					description:
+						"Each name in Launch attendance becomes a person in People, so follow-up starts from a full list before the day ends.",
 					priority: "urgent",
 					offsetDays: 6,
 				},
 				{
 					key: "thank-you-message",
-					title: "Send the thank-you message to every guest",
-					description: "Within two days, personal and short. Thank them for coming and invite them back.",
+					title: "Call or text every first-time guest by Monday evening",
+					description:
+						"Personal, short and by name, and a call works best. Thank them for coming and invite them back.",
 					priority: "urgent",
 					offsetDays: 7,
 				},
@@ -1198,9 +1205,9 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "guest-followup-standard",
-					title: "Agree the 48-hour first-time guest follow-up standard",
+					title: "Call or text every first-time guest within 48 hours, every week",
 					description:
-						"Every first-time guest hears from someone within 48 hours. Agree who does it and check it happens.",
+						"The standard you kept on Launch Sunday, now every week. Check each Tuesday that every first-time guest heard from someone.",
 					priority: "urgent",
 					offsetDays: 2,
 				},
@@ -1227,15 +1234,17 @@ export const CATALOG: Catalog = {
 				},
 				{
 					key: "next-small-group",
-					title: "Start the next small group",
-					description: "New guests need somewhere to belong. Start the next group before the first ones fill.",
+					title: "Connect new attenders to a small group, and open another group if they fill up",
+					description:
+						"New people need somewhere to belong. Invite each one to a group, and open another when a group passes twelve to fifteen people.",
 					priority: "medium",
 					offsetDays: 30,
 				},
 				{
 					key: "first-baptisms",
-					title: "Plan the first baptism service",
-					description: "Set the date, talk with each candidate and invite their family and friends.",
+					title: "Plan your church's first baptisms, following your own practice",
+					description:
+						"Decide when and how in line with your church's beliefs, then talk with each candidate and invite their family and friends.",
 					priority: "medium",
 					offsetDays: 45,
 				},
