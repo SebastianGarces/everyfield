@@ -502,7 +502,7 @@ test("INV-result-card-export: exportPeople is a count card: the export count, no
 	assert.equal(cardView("people.exportPeople", exported(1), null).summary, "1 person");
 });
 
-test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to review card: each imported person links to their page with the person they may duplicate", () => {
+test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to review card that counts pairs: each imported person links to their page with the person they may duplicate", () => {
 	const pair = (id, label, mayDuplicate) => ({
 		kind: "person",
 		id,
@@ -521,7 +521,7 @@ test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to rev
 		),
 		null,
 	);
-	assert.deepEqual([view.title, view.summary, view.icon], ["Duplicates to review", "2 people", "people"]);
+	assert.deepEqual([view.title, view.summary, view.icon], ["Duplicates to review", "2 pairs", "people"]);
 	assert.deepEqual(
 		view.rows.map((r) => [r.name, r.line, r.avatar, r.href, r.mark]),
 		[
@@ -540,12 +540,12 @@ test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to rev
 		}),
 		null,
 	);
-	assert.equal(partial.summary, "1 person");
+	assert.equal(partial.summary, "1 pair");
 	assert.equal(partial.facts[0], "Only the first matches are shown.");
 	const none = cardView("people.listDuplicatePairs", result("people.listDuplicatePairs", []), null);
 	assert.deepEqual(
 		[none.summary, none.facts],
-		["0 people", ["No import has flagged a possible duplicate that still needs review."]],
+		["0 pairs", ["No import has flagged a possible duplicate that still needs review."]],
 	);
 });
 
