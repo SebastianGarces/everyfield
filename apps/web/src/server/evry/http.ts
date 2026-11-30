@@ -36,6 +36,7 @@ import { drainEffects, drainTurns, errorResponse, evryMail, evryResponse, reques
 import { requestDatabase } from "../database";
 import { evryNative } from "./native";
 import { parseJson } from "../platform/json.ts";
+import { privateNoStoreNoTransform } from "../platform/cache-control.ts";
 
 type IdParams = { params: Promise<{ id: string }> };
 
@@ -119,7 +120,7 @@ export const conversationStreamGet = async (request: Request, { params }: IdPara
 	return new Response(stream, {
 		headers: {
 			"Content-Type": "text/event-stream; charset=utf-8",
-			"Cache-Control": "private, no-store, no-transform",
+			...privateNoStoreNoTransform,
 			"X-Content-Type-Options": "nosniff",
 			"X-Accel-Buffering": "no",
 		},

@@ -8,9 +8,9 @@ import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
 import { transient, unexpected } from "../../../server/platform/transient.ts";
 import { lost } from "@everyfield/contracts/common";
+import { privateNoStore } from "../../../server/platform/cache-control.ts";
 
-const NO_STORE = { "Cache-Control": "private, no-store" };
-const reply = (body: unknown) => Response.json(body, { headers: NO_STORE });
+const reply = (body: unknown) => Response.json(body, { headers: privateNoStore });
 const tooLarge = () => reply({ status: "refused", refusal: { code: "file_refused", problem: "file_too_large" } });
 const BODY_MAX = pipelineImportLimits.bytes + 256 * 1024;
 

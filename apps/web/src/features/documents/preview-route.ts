@@ -4,15 +4,15 @@ import { readBoundedBody } from "@everyfield/domain/operations";
 import { readPreview } from "./server.ts";
 import { mutatingRoute } from "../../server/platform/boundary.ts";
 import { parseJson } from "../../server/platform/json.ts";
+import { privateNoStore } from "../../server/platform/cache-control.ts";
 
-const NO_STORE = { "Cache-Control": "private, no-store" };
 const BODY_MAX = 64 * 1024;
-const invalid = () => Response.json({ status: "refused", code: "invalid_input" }, { headers: NO_STORE });
+const invalid = () => Response.json({ status: "refused", code: "invalid_input" }, { headers: privateNoStore });
 
 export const previewRoute = mutatingRoute(async function previewRoute(request: Request) {
 	const bytes = await readBoundedBody(request, BODY_MAX);
 	if (!bytes)
-		return Response.json({ status: "refused", code: "invalid_input", path: "overrides" }, { headers: NO_STORE });
+		return Response.json({ status: "refused", code: "invalid_input", path: "overrides" }, { headers: privateNoStore });
 	const raw = parseJson(bytes);
 	if (!raw || typeof raw !== "object") return invalid();
 	const body = raw as { templateId?: unknown; format?: unknown; overrides?: unknown; meetingId?: unknown };
@@ -31,6 +31,6 @@ export const previewRoute = mutatingRoute(async function previewRoute(request: R
 		}
 	}
 	return Response.json(await readPreview(body.templateId, body.format, overrides, body.meetingId), {
-		headers: NO_STORE,
+		headers: privateNoStore,
 	});
 });
