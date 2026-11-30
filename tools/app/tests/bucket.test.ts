@@ -26,7 +26,9 @@ before(async () => {
 		forcePathStyle: true,
 		credentials: { accessKeyId: keys.accessKey, secretAccessKey: keys.secret },
 	});
-	await client.send(new PutObjectCommand({ Bucket: "b", Key: "tenant/file", Body: BYTES }));
+	await client.send(
+		new PutObjectCommand({ Bucket: "b", Key: "tenant/file", Body: BYTES, ContentType: "application/pdf" }),
+	);
 });
 after(() => server.close());
 
@@ -49,10 +51,18 @@ async function open(link: string) {
 	return { status: response.status, body: Buffer.from(await response.arrayBuffer()) };
 }
 
-test("a fresh link the storage SDK signed returns the stored bytes", async () => {
-	const seen = await open(await download());
-	assert.equal(seen.status, 200);
-	assert.deepEqual(seen.body, BYTES);
+test("a fresh link the storage SDK signed returns the stored bytes, type and the link's disposition", async () => {
+	const response = await fetch(await download());
+	assert.equal(response.status, 200);
+	assert.deepEqual(Buffer.from(await response.arrayBuffer()), BYTES);
+	assert.equal(response.headers.get("content-type"), "application/pdf");
+	assert.equal(response.headers.get("content-disposition"), "attachment");
+});
+
+test("the server's own read gets the type the upload stored", async () => {
+	const read = await client.send(new GetObjectCommand({ Bucket: "b", Key: "tenant/file" }));
+	assert.equal(read.ContentType, "application/pdf");
+	assert.deepEqual(Buffer.from(await read.Body!.transformToByteArray()), BYTES);
 });
 
 test("a link signed more than 300 s ago returns no bytes of the file", async () => {

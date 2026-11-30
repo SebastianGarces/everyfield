@@ -106,7 +106,7 @@ const DENIED = (code: string, message: string) =>
 	`<?xml version="1.0" encoding="UTF-8"?><Error><Code>${code}</Code><Message>${message}</Message></Error>`;
 
 export function fakeBucket(origin: string, keys: BucketKeys): Server {
-	const objects = new Map<string, Buffer>();
+	const objects = new Map<string, { bytes: Buffer; type: string }>();
 	const cors = {
 		"access-control-allow-origin": origin,
 		"access-control-allow-methods": "GET,PUT,HEAD,DELETE,OPTIONS",
@@ -138,7 +138,10 @@ export function fakeBucket(origin: string, keys: BucketKeys): Server {
 			}
 			const chunks: Buffer[] = [];
 			for await (const chunk of request) chunks.push(chunk as Buffer);
-			objects.set(key, Buffer.concat(chunks));
+			objects.set(key, {
+				bytes: Buffer.concat(chunks),
+				type: request.headers["content-type"] ?? "binary/octet-stream",
+			});
 			response.setHeader("etag", '"app"');
 			return response.end();
 		}
@@ -149,10 +152,11 @@ export function fakeBucket(origin: string, keys: BucketKeys): Server {
 		}
 		const stored = objects.get(key);
 		if ((request.method === "GET" || request.method === "HEAD") && stored) {
+			response.setHeader("content-type", stored.type);
 			for (const [name, value] of new URL(request.url ?? "/", "http://bucket").searchParams)
 				if (name.startsWith("response-")) response.setHeader(name.slice("response-".length), value);
-			response.setHeader("content-length", stored.length);
-			return response.end(request.method === "GET" ? stored : undefined);
+			response.setHeader("content-length", stored.bytes.length);
+			return response.end(request.method === "GET" ? stored.bytes : undefined);
 		}
 		response.setHeader("content-type", "application/xml");
 		if (request.url?.includes("acl"))

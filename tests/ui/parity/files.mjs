@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { inflateRawSync } from "node:zlib";
+import { crc32, deflateSync, inflateRawSync } from "node:zlib";
 import { button, RUN } from "./owner.mjs";
 import { sql } from "./evry.mjs";
 import { act } from "./rows.mjs";
@@ -656,11 +656,133 @@ const SAVED_FILE_ROWS = [
 	),
 ];
 
+export function png(width, height, [r, g, b]) {
+	const chunk = (type, data) => {
+		const head = Buffer.alloc(8);
+		head.writeUInt32BE(data.length);
+		head.write(type, 4);
+		const crc = Buffer.alloc(4);
+		crc.writeUInt32BE(crc32(Buffer.concat([Buffer.from(type), data])));
+		return Buffer.concat([head, data, crc]);
+	};
+	const header = Buffer.alloc(13);
+	header.writeUInt32BE(width);
+	header.writeUInt32BE(height, 4);
+	header.set([8, 2, 0, 0, 0], 8);
+	const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, () => [r, g, b]).flat())]);
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		chunk("IHDR", header),
+		chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
+		chunk("IEND", Buffer.alloc(0)),
+	]);
+}
+
+export async function pdf(text) {
+	const { PDFDocument, StandardFonts } = await import("../../../packages/domain/node_modules/pdf-lib/cjs/index.js");
+	const doc = await PDFDocument.create();
+	const page = doc.addPage([300, 200]);
+	page.drawText(text, { x: 20, y: 100, size: 12, font: await doc.embedFont(StandardFonts.Helvetica) });
+	return Buffer.from(await doc.save({ useObjectStreams: false }));
+}
+
+const kb = (bytes) =>
+	bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+export async function addPhoto(s, name, bytes) {
+	await s
+		.main()
+		.getByRole("button", { name: new RegExp(`^(Add|Change) photo of ${name}$`) })
+		.click();
+	const [chooser] = await Promise.all([
+		s.page.waitForEvent("filechooser"),
+		s.page.getByRole("menuitem", { name: /^(Upload a|Replace) photo$/ }).click(),
+	]);
+	const shown = s.page.waitForResponse(
+		(r) => /\/people\/[0-9a-f-]{36}\/photo\/[0-9a-f-]{36}$/.test(new URL(r.url()).pathname) && r.status() === 200,
+		{ timeout: 30_000 },
+	);
+	await chooser.setFiles({ name: "photo.png", mimeType: "image/png", buffer: bytes });
+	const response = await shown;
+	const img = s
+		.main()
+		.getByRole("button", { name: `Change photo of ${name}` })
+		.locator("img")
+		.first();
+	await img.waitFor({ timeout: 30_000 });
+	const src = new URL(await img.getAttribute("src"), s.page.url()).pathname;
+	assert.equal(new URL(response.url()).pathname, src, "the page loaded a different photo than it shows");
+	return { path: src, shown: await response.body() };
+}
+
+const UPLOAD_ROWS = [
+	act(
+		"owner",
+		"Person photo",
+		"add a photo to Mia Hall",
+		"the photo route returns the exact image the person screen shows",
+		async ({ as, state }) => {
+			const s = await (await as("owner")).go("/people");
+			await s.main().getByRole("link", { name: "Mia Hall", exact: true }).click();
+			await s.page.waitForURL(/\/people\/[0-9a-f-]{36}$/);
+			const photo = await addPhoto(s, "Mia Hall", png(64, 64, [parseInt(RUN.slice(-2), 36) % 256, 120, 200]));
+			const fetched = await fetchAs(s, photo.path);
+			assert.equal(fetched.status, 200);
+			assert.equal(sha256(fetched.body), sha256(photo.shown), "the photo route and the screen differ");
+			await s.reload();
+			const again = await s
+				.main()
+				.getByRole("button", { name: "Change photo of Mia Hall" })
+				.locator("img")
+				.first()
+				.getAttribute("src");
+			assert.equal(new URL(again, s.page.url()).pathname, photo.path, "after a reload the screen shows another photo");
+			state.photo = { path: photo.path, bytes: fetched.body };
+			await s.shot("person-photo");
+		},
+	),
+	act(
+		"owner",
+		"Commitment",
+		"record Mia Hall's commitment with a signed card PDF and download it",
+		"the download is named signed-card.pdf and gives the uploaded bytes, with the kind and size the card shows",
+		async ({ as, state }) => {
+			const s = await (await as("owner")).go("/people");
+			await s.main().getByRole("link", { name: "Mia Hall", exact: true }).click();
+			await s.page.waitForURL(/\/people\/[0-9a-f-]{36}$/);
+			const bytes = await pdf(`Signed card ${RUN}`);
+			await button(s.main(), "Record commitment").click();
+			const form = s.page.getByRole("dialog", { name: "Record Mia's commitment" });
+			const [chooser] = await Promise.all([
+				s.page.waitForEvent("filechooser"),
+				form.getByRole("button", { name: "Choose a file for the signed card" }).click(),
+			]);
+			await chooser.setFiles({ name: `card-${RUN}.pdf`, mimeType: "application/pdf", buffer: bytes });
+			await button(form, "Save commitment").click();
+			await form.waitFor({ state: "hidden", timeout: 30_000 });
+			const link = s
+				.main()
+				.getByRole("link", { name: /^Download signed card/ })
+				.first();
+			await link.waitFor({ timeout: 30_000 });
+			assert.equal(squash(await link.innerText()), `Download signed card (PDF, ${kb(bytes.length)})`);
+			const href = await link.getAttribute("href");
+			const file = await download(s, () => link.click());
+			assert.equal(file.name, "signed-card.pdf");
+			assert.equal(sha256(file.bytes), sha256(bytes), "the signed card downloads other bytes than were uploaded");
+			const viaApp = await fetchAs(s, href);
+			assert.equal(viaApp.status, 303);
+			state.commitment = { path: href, bytes, link: viaApp.headers.location };
+		},
+	),
+];
+
 export const FILE_ROWS = [
 	...IMPORT_ROWS,
 	...["owner", "admin", "member"].map(peopleExportMatches),
 	...PIPELINE_ROWS,
 	...CHURCH_DOC_ROWS,
 	...SAVED_FILE_ROWS,
+	...UPLOAD_ROWS,
 	...["discovery", "resident", "sending", "graceOwner"].map((role) => exportRefused(role, "/api/people/export")),
 ];
