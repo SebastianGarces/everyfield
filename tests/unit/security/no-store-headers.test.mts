@@ -114,9 +114,7 @@ const cases: { route: string; respond: () => Promise<Response>; status: number; 
 	{
 		route: "organizations/data/export-route.ts exportRoute",
 		respond: async () =>
-			(await load("features/organizations/data/export-route.ts", "exportRoute", signedOut("organizationSeat")))(
-				get(),
-			),
+			(await load("features/organizations/data/export-route.ts", "exportRoute", signedOut("organizationSeat")))(get()),
 		status: 403,
 		headers: { "cache-control": PRIVATE },
 	},
@@ -162,8 +160,7 @@ const cases: { route: string; respond: () => Promise<Response>; status: number; 
 	},
 	{
 		route: "notifications/one-click.ts POST",
-		respond: async () =>
-			(await load("features/notifications/one-click.ts", "POST"))(post(), params({ token: "x" })),
+		respond: async () => (await load("features/notifications/one-click.ts", "POST"))(post(), params({ token: "x" })),
 		status: 400,
 		headers: { "cache-control": "no-store" },
 	},
