@@ -728,7 +728,8 @@ test("AC:EVRY-FAMILY-TASKS exact cohorts and owners, contact credit only for a c
 	assert.deepEqual(await criteria(), unmet, "a template completes no criterion");
 
 	const open = async () => rowsOf(await w.look(c.A, "tasks.readPhaseOffer")).map((r) => r.id);
-	const taskCount = () => w.count(sql`SELECT count(*)::int AS n FROM task WHERE plant_id=${c.P.id}`);
+	const taskCount = () =>
+		w.count(sql`SELECT count(*)::int AS n FROM task WHERE plant_id=${c.P.id} AND parent_id IS NULL`);
 	await w.apply(c.A, "phases.transition", { toPhase: 2, reason: "Ready" });
 	assert.equal((await open()).length, 3);
 	const n0 = await taskCount();

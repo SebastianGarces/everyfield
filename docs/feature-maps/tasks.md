@@ -275,13 +275,13 @@ agent-browser wait --text "Current phase"
 
 #### tasks.checklists#checklists
 
-Phase checklists lists the Playbook checklists by phase; an import adds exactly the previewed tasks.
+Phase checklists lists the Playbook checklists by phase; an import adds the previewed tasks not already in the list.
 
 - Operations: tasks.listTemplates, tasks.previewTemplate, tasks.importTemplate
 - Catalog: TSK-009
 - Cases: TARGET-TSK-009
 - Test: `tests/integration/tasks/templates.test.mts`: `AC:TARGET-TSK-009 an Owner or Admin browses all 20 checklists with the current phase; a Member is refused`
-- Test: `tests/integration/tasks/templates.test.mts`: `AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry replays it and a new import adds a second set`
+- Test: `tests/integration/tasks/templates.test.mts`: `AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry replays it and a new import skips every step already in the tasks`
 
 #### tasks.checklists#phase-offer
 

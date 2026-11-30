@@ -207,7 +207,7 @@
 		},
 		{
 			"id": "wiki.article",
-			"says": "One article: its church versions and their order, rating, bookmark, print and PDF.",
+			"says": "One article: versions and order, rating, bookmark, print, PDF, suggested tasks.",
 			"routes": [],
 			"endpoints": ["/api/wiki/pdf"],
 			"catalog": ["WIKI-001", "WIKI-005", "WIKI-006", "WIKI-007"],
@@ -273,6 +273,26 @@
 						{
 							"role": "button",
 							"name": "Helpful"
+						}
+					]
+				},
+				{
+					"id": "suggested",
+					"reach": {
+						"persona": "owner",
+						"open": "/wiki/discovery/is-church-planting-your-calling",
+						"path": [],
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Suggested tasks"
+						},
+						{
+							"role": "button",
+							"name": "Add to my tasks",
+							"match": "contains"
 						}
 					]
 				}
@@ -419,6 +439,39 @@
 								{
 									"role": "button",
 									"name": "Remove bookmark"
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				},
+				{
+					"id": "suggested-tasks",
+					"says": "An Owner or Admin adds suggested steps to Tasks, never twice.",
+					"catalog": ["TSK-009"],
+					"operations": ["tasks.addSteps", "tasks.readStepStates", "tasks.readStepOrigin"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/tasks/suggested-steps.test.mts",
+								"name": "AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more"
+							}
+						],
+						"cases": ["TARGET-TSK-009"],
+						"browser": {
+							"state": "suggested",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Add to my tasks",
+										"match": "contains"
+									}
+								}
+							],
+							"expect": [
+								{
+									"text": "Added to your tasks."
 								}
 							],
 							"kind": "behavior"
