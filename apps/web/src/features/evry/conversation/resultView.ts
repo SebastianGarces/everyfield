@@ -2432,11 +2432,7 @@ function templateView(operation: string, row: SourceRow, key: string): RowView {
 	return {
 		...plain,
 		name: row.label,
-		line: joined(
-			`Phase ${fields.phase}`,
-			label(CATEGORY, fields.category),
-			counted(tasks, "task"),
-		),
+		line: joined(`Phase ${fields.phase}`, label(CATEGORY, fields.category), counted(tasks, "task")),
 		mark:
 			fields.currentPhase !== undefined && fields.currentPhase === fields.phase
 				? { kind: "status", text: "Current phase", warn: false }

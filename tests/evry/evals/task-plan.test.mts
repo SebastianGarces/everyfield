@@ -6,11 +6,7 @@ import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import type { Database } from "../../../packages/db/src/client.ts";
 import { readViewer, RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/index.ts";
-import {
-	createTaskWriter,
-	taskReader,
-	withTaskWrite,
-} from "../../../packages/domain/src/tasks/index.ts";
+import { createTaskWriter, taskReader, withTaskWrite } from "../../../packages/domain/src/tasks/index.ts";
 import { followUpReader } from "../../../packages/domain/src/followups/index.ts";
 import {
 	approveProposal,

@@ -550,11 +550,7 @@ function openMeetingRule(catalog: Catalog, refs: readonly VerifiedReference[]) {
 	return "The meeting reference is the meeting the user has open. When the user asks to add a walk-in, a guest or a new person and names no other meeting, use that meeting: don't ask which one. When its started is true, propose meetings.createWalkInContact on it. When started is false the meeting is upcoming: propose meetings.createGuestContact on it without attended, and say attendance can't be recorded before the meeting starts, so the review adds them to its guest list. Use only the name and contact details the user gave: never add a surname, email or phone.";
 }
 
-export const PLAN_WRITES = [
-	"tasks.importTemplate",
-	"tasks.executeHandoff",
-	"tasks.replacePrerequisites",
-] as const;
+export const PLAN_WRITES = ["tasks.importTemplate", "tasks.executeHandoff", "tasks.replacePrerequisites"] as const;
 function planRules(catalog: Catalog) {
 	if (!catalog.reviewedWrites.some((w) => (PLAN_WRITES as readonly string[]).includes(w.operation))) return [];
 	return [

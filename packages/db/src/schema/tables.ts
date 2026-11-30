@@ -4523,7 +4523,7 @@ export const up_next_plant = pgTable(
 		dismissed_phase: integer("dismissed_phase"),
 		dismissed_at: timestamp("dismissed_at", { withTimezone: true, mode: "date" }),
 	},
-	(t): PgTableExtraConfigValue[] => [
+	(): PgTableExtraConfigValue[] => [
 		check("up_next_plant_releases", sql`releases >= 0`),
 		check("up_next_plant_dismissed", sql`(dismissed_phase IS NULL) = (dismissed_at IS NULL)`),
 	],

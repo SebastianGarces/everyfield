@@ -17,7 +17,6 @@ import { countRequest, listRequest, pageCount, type Outcome, type Suggestions, t
 import { tasksMount } from "./mount.ts";
 import { readTx, guardedWrite } from "../../server/platform/tx.ts";
 
-
 export async function write<T>(
 	viewer: PlantSeat,
 	run: (writer: TaskWriter, tx: WriteTx, context: TaskContext) => Promise<TaskReply<T>>,

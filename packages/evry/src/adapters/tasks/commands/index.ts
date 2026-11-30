@@ -4,14 +4,7 @@ import { gatedTransaction } from "@everyfield/domain/operations";
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 import { createTaskWriter, createTemplateReader, taskReader, type TaskReminders } from "@everyfield/domain/tasks";
 import type { PeopleContext } from "@everyfield/contracts/people";
-import {
-	category,
-	priority,
-	recurrenceFrequency,
-	taskStatus,
-	templateKey,
-	title,
-} from "@everyfield/contracts/tasks";
+import { category, priority, recurrenceFrequency, taskStatus, templateKey, title } from "@everyfield/contracts/tasks";
 import { z } from "zod";
 import { id, localDue, dueOf as nativeDue } from "../values.ts";
 import type { EvryActor } from "../../../context/actor.ts";
