@@ -1,5 +1,6 @@
 import type { Owner } from "@everyfield/contracts/common";
 import {
+	defaultSourceOption,
 	defaultSourceResult,
 	defaultSourceView,
 	setDefaultSourceRequest,
@@ -37,9 +38,7 @@ function linksSql({ authority, plant }: PlantSeat): SQL {
 
 const viewRow = z.object({
 	allowed: z.boolean(),
-	options: z.array(
-		z.object({ kind: z.enum(["global", "church", "network"]), organizationId: z.uuid().nullable(), name: z.string() }),
-	),
+	options: z.array(defaultSourceOption),
 	saved: z.boolean(),
 	saved_organization: z.uuid().nullable(),
 });

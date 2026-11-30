@@ -128,24 +128,22 @@ export function personalSource(chosen: DefaultSourceChoice | null): SourceChoice
 	return !chosen || chosen.kind === "preferred" ? null : chosen;
 }
 
+const fromSource = (copy: Pick<WikiArticle, "sourceId" | "sourceKind">, source: SourceChoice | null) =>
+	source != null &&
+	source.kind !== "current" &&
+	(source.kind === "global" ? copy.sourceKind === "global" : copy.sourceId === source.organizationId);
+
 export function copyFrom(article: WikiArticle | null, source: SourceChoice | null): WikiArticle | null {
-	if (!article || !source || source.kind === "current") return null;
-	if (article.hidden || article.state !== "published" || article.body == null) return null;
-	const matches =
-		source.kind === "global" ? article.sourceKind === "global" : article.sourceId === source.organizationId;
-	return matches ? article : null;
+	if (!article || article.hidden || article.state !== "published" || article.body == null) return null;
+	return fromSource(article, source) ? article : null;
 }
 
 export function defaultCopyId(article: WikiArticle, source: SourceChoice | null): string | null {
-	if (!source || source.kind === "current") return null;
 	const copies = [
 		...(article.hidden || article.state !== "published" ? [] : [article]),
 		...article.alternates.filter((alternate) => alternate.state === "published"),
 	];
-	const found = copies.find((copy) =>
-		source.kind === "global" ? copy.sourceKind === "global" : copy.sourceId === source.organizationId,
-	);
-	return found?.sourceId ?? null;
+	return copies.find((copy) => fromSource(copy, source))?.sourceId ?? null;
 }
 
 export type SourceOrder = { revision: string; churches: string[]; networks: string[] };
