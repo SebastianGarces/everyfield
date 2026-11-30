@@ -122,7 +122,7 @@ export async function prepareProposal(
 				AND q.outcome='completed' AND coalesce(q.input->'input',q.input)=coalesce(r.args->'input',r.args)
 		), kept AS (
 			SELECT q.* FROM c,r JOIN proposal q ON true WHERE q.conversation_id=c.id AND q.operation=${write.operation}
-				AND q.state='pending' AND q.outcome IS NULL AND q.expires_at>clock_timestamp() AND NOT ${sql.raw(stale("q"))}
+				AND q.state='pending' AND q.expires_at>clock_timestamp() AND NOT ${sql.raw(stale("q"))}
 				AND q.input=r.args AND q.review=r.review
 			ORDER BY q.created_at DESC,q.id LIMIT 1
 		), t AS MATERIALIZED (SELECT clock_timestamp() AS at),
