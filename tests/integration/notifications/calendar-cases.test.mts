@@ -224,7 +224,7 @@ test("AC:CASE-NTF-005 a reassigned, rescheduled and then completed task sends no
 		[w.adminActor.id, "task_due", "2026-10-14T14:00:00Z", "cancelled (withdrawn)"],
 		[w.adminActor.id, "task_overdue", "2026-10-15T14:00:00Z", "cancelled (withdrawn)"],
 	]);
-	await w.at("2026-11-01T14:59:59Z");
+	await w.at("2026-11-01T14:59:59Z", "stopped");
 	assert.deepEqual(await claimDue(w.db, ["mail"], 100), []);
 	await w.at("2026-11-01T15:00:00Z");
 	const claims = await claimDue(w.db, ["mail"], 100);

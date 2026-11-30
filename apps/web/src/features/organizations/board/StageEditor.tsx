@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import type { PipelineBoard } from "@everyfield/contracts/organizations";
 import { ArrowDown01Icon, ArrowUp01Icon, Delete02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import {
@@ -78,7 +78,7 @@ function Editor({ stages, onSaved }: { stages: Stage[]; onSaved: () => void }) {
 			const answer = await saveStages({
 				stages: rows.map((r) => ({ id: r.id, label: r.label.trim(), kind: r.kind, expectedRevision: r.revision })),
 				removed: stages.filter((s) => !kept.has(s.id)).map((s) => ({ id: s.id, expectedRevision: s.revision })),
-			}).catch(() => ({ status: "lost" as const }));
+			}).catch(() => lost);
 			if (answer.status === "ok") onSaved();
 			else setProblem(refusalText(answer));
 		});

@@ -43,6 +43,7 @@ export function sameOwner(a: Owner, b: Owner): boolean {
 export const correlationId = z.uuid().brand<"CorrelationId">();
 export type Reply<T, E> = { status: "ok"; value: T } | { status: "refused"; error: E };
 export type Lost = { status: "lost" };
+export const lost: Lost = Object.freeze({ status: "lost" });
 export type Refused<Code extends string, Extra extends object = object> = { status: "refused"; code: Code } & Extra;
 export type Outcome<T, Code extends string = string, Extra extends object = object> =
 	{ status: "ok"; value: T } | Refused<Code, Extra> | Lost;

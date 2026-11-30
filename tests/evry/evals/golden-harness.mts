@@ -23,11 +23,12 @@ import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catal
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
 import {
+	BOUNDARY_TEXT,
 	capabilitiesAnswer,
 	classifyRequest,
 	compileContext,
-	PASTORAL_BOUNDARY,
 	resolveReferences,
+	type RequestKind,
 } from "../../../packages/evry/src/context/compile.ts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { ATTACHMENTS } from "../../../packages/evry/src/attachments/store.ts";
@@ -377,7 +378,7 @@ export type Proposal = {
 	saved?: { id: string; revision: number; digest: string };
 };
 export type Conversation = {
-	kind: "application" | "capabilities" | "pastoral_boundary";
+	kind: RequestKind;
 	calls: ToolCall[];
 	proposals: Proposal[];
 	answer: string;
@@ -490,6 +491,7 @@ type ConverseOptions = {
 	mail?: MailPort;
 	earlier?: Earlier;
 	pinIds?: boolean;
+	guidance?: boolean;
 };
 
 export type EvalActor =
@@ -505,7 +507,7 @@ export async function converse(
 	page?: string,
 	offer: readonly string[] = [],
 	repetition = 1,
-	{ recordings = golden, mail = MAIL, earlier, pinIds = false }: ConverseOptions = {},
+	{ recordings = golden, mail = MAIL, earlier, pinIds = false, guidance = false }: ConverseOptions = {},
 ): Promise<Conversation> {
 	const { db } = church;
 	const native = nativePorts();
@@ -529,7 +531,7 @@ export async function converse(
 			proposals,
 			keys,
 			inputs,
-			answer: classified.kind === "pastoral_boundary" ? PASTORAL_BOUNDARY : capabilitiesAnswer(catalog, actor),
+			answer: classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind],
 		};
 
 	const events = history.map(
@@ -595,7 +597,7 @@ export async function converse(
 		),
 		now: NOW,
 		state,
-		settingsGuidance: false,
+		settingsGuidance: guidance,
 	});
 	let cards = 0;
 	const saved = new Set<ToolCall>();

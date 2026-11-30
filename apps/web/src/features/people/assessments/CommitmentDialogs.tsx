@@ -8,7 +8,7 @@ import {
 	UserRemove01Icon,
 	UserCheck01Icon,
 } from "@hugeicons/core-free-icons";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import { COMMITMENT_MAX_BYTES, commitmentMime } from "@everyfield/contracts/people";
 import {
 	Button,
@@ -282,7 +282,7 @@ const WITNESS_PAUSE_MS = 250;
 const witnesses = createRead(
 	(query: string): Promise<Outcome<{ id: string; name: string; detail: string }[]> | ReadFailure> =>
 		findWitnesses(query),
-	{ failed: () => ({ status: "lost" }) as const },
+	{ failed: () => lost },
 );
 
 function WitnessPicker({

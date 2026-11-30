@@ -13,6 +13,7 @@ flowchart LR
   x_communication_messages -- "button #quot;Send feedback#quot;" --> s0
   s0 -.- s0_st0(("open"))
   s0 --- s0_b0["send<br/>tests + cases + browser behavior"]
+  s0 --- s0_b1["send-before-setup<br/>tests + cases"]
   s1["feedback.own<br/>/feedback /feedback/[feedbackId]"]
   s1_link0 --> s1
   s1 -.- s1_st0(("empty"))
@@ -85,6 +86,16 @@ agent-browser wait --load networkidle
 agent-browser find role link text --name "Idea" --exact
 ! agent-browser find role heading text --name "You have not sent feedback yet" --exact
 ```
+
+#### feedback.dialog#send-before-setup
+
+A confirmed account that has not set up a church sends feedback with church and role empty; an account whose email is not confirmed is told to confirm it first.
+
+- Operations: feedback.submit
+- Catalog: ADM-001
+- Cases: CASE-ADM-001
+- Test: `tests/integration/feedback/pending-account.test.mts`: `AC:CASE-ADM-001 a confirmed account that has not set up a church sends feedback with no church or role`
+- Test: `tests/integration/feedback/pending-account.test.mts`: `AC:CASE-ADM-001 an account whose email is not confirmed is told to confirm it and nothing is saved`
 
 ### feedback.own
 

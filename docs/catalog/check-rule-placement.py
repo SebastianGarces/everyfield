@@ -33,6 +33,8 @@ def check(root, write=False):
     rewrites = mapping['rewrites']
     def translated(text):
         return rewrites.get(text, text)
+    authority_rewrites = {(r['operation'], r['from']): r['to'] for r in mapping.get('authority_rewrites', [])}
+    assert all(r['reason'].strip() for r in mapping.get('authority_rewrites', [])), 'Authority rewrites need a reason'
     files = requirements(root)
     current = {r['id']: r for data in files.values() for r in data.get('requirements', [])}
     before = {r['id']: r for p in files for r in original(p.relative_to(root).as_posix(), base, root).get('requirements', [])}
@@ -102,9 +104,10 @@ def check(root, write=False):
         old_rules = old_operations[op['id']]['authority']
         assert len(op['authority']) == len(old_rules), f"Lost authority: {op['id']}"
         for now, old in zip(op['authority'], old_rules):
+            rule = authority_rewrites.get((op['id'], translated(old['rule'])), translated(old['rule']))
             if write:
-                now['rule'] = translated(old['rule'])
-            assert now == {**old, 'rule': translated(old['rule'])}, f"Changed authority: {op['id']}"
+                now['rule'] = rule
+            assert now == {**old, 'rule': rule}, f"Changed authority: {op['id']}"
     if write:
         header = {k: v for k, v in operations.items() if k != 'operations'}
         text = json.dumps(header, ensure_ascii=False, indent=2)[:-2] + ',\n  "operations": [\n'

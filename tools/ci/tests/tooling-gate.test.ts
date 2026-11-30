@@ -44,6 +44,11 @@ test("INV-tooling-gate: each self-test runs on its own paths", async (t) => {
 		assert.deepEqual(ran(["tools/app/app.ts"]), { ...none, app: true });
 		assert.deepEqual(ran(["bin/app"]), { ...none, app: true, stack: true });
 	});
+	await t.test("wiki: a seed or draft change runs it, since the wiki tests lint the seed", () => {
+		assert.deepEqual(ran(["docs/reference/wiki/seed.json"]), { ...none, wiki: true });
+		assert.equal(ran(["docs/reference/wiki/drafts/new-article.json"]).wiki, true);
+		assert.equal(ran(["docs/reference/other.md"]).wiki, false);
+	});
 	await t.test("stack: bin/, scripts/ and tests/workflow/ run it; formal runs it; a domain file does not", () => {
 		assert.equal(ran(["bin/dev"]).stack, true);
 		assert.equal(ran(["scripts/nightly.ts"]).stack, true);

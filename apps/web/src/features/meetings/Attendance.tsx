@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, dateText } from "@everyfield/contracts/common";
+import { counted, dateText, lost } from "@everyfield/contracts/common";
 
 import { CheckListIcon, Clock01Icon, Edit02Icon, StarIcon } from "@hugeicons/core-free-icons";
 import { averageOf } from "@everyfield/contracts/meetings";
@@ -395,7 +395,7 @@ function SettleForm({
 	const choiceKey = JSON.stringify(choiceOf(s, meeting.id, mode));
 	const retryRef = useRef<HTMLButtonElement>(null);
 	const settled = s.effects !== null && s.effects.key === choiceKey;
-	const effects: Outcome<Finalization> = settled && s.effects ? s.effects.value : { status: "lost" };
+	const effects: Outcome<Finalization> = settled && s.effects ? s.effects.value : lost;
 	const owner = (
 		label: string,
 		value: string[],
@@ -988,7 +988,7 @@ export function useEvaluationHistory(meetingId: string) {
 		if (asked.current === revision) return;
 		asked.current = revision;
 		evaluationHistory(meetingId)
-			.catch(() => ({ status: "lost" }) as const)
+			.catch(() => lost)
 			.then((value) => {
 				if (value.status !== "ok") asked.current = null;
 				setGot({ revision, value });

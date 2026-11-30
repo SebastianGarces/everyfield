@@ -481,7 +481,7 @@ test("INV-qa-runbook: the QA runbook names articles A and B, the church and the 
 		.filter((article) => article.status === "published" && article.published_at)
 		.sort((x, y) => x.sort_order - y.sort_order || (x.slug < y.slug ? -1 : x.slug > y.slug ? 1 : 0));
 	assert.equal(devA!.title, "First Year Budget Planning");
-	assert.equal(devB!.title, "Setting Up a Not-for-Profit Corporation");
+	assert.equal(devB!.title, "Hiring Your First Staff");
 	assert.match(runbook, new RegExp(`Article A, "${devA!.title}"`));
 	assert.match(runbook, new RegExp(`Article B, "${devB!.title}"`));
 	for (const text of [
@@ -489,7 +489,7 @@ test("INV-qa-runbook: the QA runbook names articles A and B, the church and the 
 		NETWORK,
 		"Church version",
 		"Read this article from",
-		"Global",
+		"Everyfield",
 		"Updated since you read it",
 	])
 		assert.ok(runbook.includes(text), `the runbook names ${text}`);

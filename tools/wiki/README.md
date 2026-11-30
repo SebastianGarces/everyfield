@@ -43,9 +43,10 @@ Git repository for the reviewed draft. Run `bin/wiki`'s Node 24 binary with `--t
 `ascii-allowlist.json` lists the seed ASCII-art blocks that wait for a ```` ```diagram ```` migration.
 Each entry pins a slug and one fenced block: the first 16 hex digits of the SHA-256 of its info string,
 a newline and its body. Seed lint warns about a matched block and about an entry that matches no block.
-That inert entry permits nothing, so a seed promotion that migrates a block needs no tooling edit.
-Other ASCII art is an error, and draft lint never reads the list. `tests/diagram.test.ts` pins the
-original entries, so the list only shrinks.
+That inert entry permits nothing, so a seed promotion that migrates a block needs no tooling edit:
+the tests read the inert entries from the current seed. Other ASCII art is an error, and draft lint
+never reads the list. `tests/diagram.test.ts` pins the original entries, so the list only shrinks.
+A pull request that changes `docs/reference/wiki/**` runs these tests in CI.
 
 Promotion stages both JSON files before replacing them and retains the draft until validation
 succeeds. A `.wiki-promote.lock` directory prevents simultaneous seed writers. After a process

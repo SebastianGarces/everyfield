@@ -237,13 +237,14 @@ the Wiki.
   version of it. The owner sees the church version: the title ends in "(Grace Fellowship (QA))", the line under the
   title shows the "Church version" tag and the name "Grace Fellowship (QA)", and the body starts with "This is the
   church version from Grace Fellowship (QA)." The source bar above the article shows "Source Grace Fellowship (QA)".
-  Open it: "Read this article from" lists Grace Fellowship (QA), Harvest Network (QA) and Global. Harvest Network (QA)
-  shows the "Network version" tag and its own title and body. Global shows the Everyfield article with no version tag.
-- **Article B, "Setting Up a Not-for-Profit Corporation".** The article has a second revision. Its title ends in
+  Open it: "Read this article from" lists Grace Fellowship (QA), Harvest Network (QA) and Everyfield. Harvest Network
+  (QA) shows the "Network version" tag and its own title and body. Everyfield shows the Everyfield article with no
+  version tag.
+- **Article B, "Hiring Your First Staff".** The article has a second revision. Its title ends in
   "(revised)" and its body starts with "Revised for QA". The owner finished the first revision a week ago, so the line
   under the title shows "Read" and "Updated since you read it". The admin and member have not read it, so they see
   no update note.
-- **Article C, "Acquiring Portable Church Equipment" (T-51, WP-034).** Grace Fellowship (QA) and Grace Church (QA)
+- **Article C, "Setting Up a Not-for-Profit Corporation" (T-51, WP-034).** Grace Fellowship (QA) and Grace Church (QA)
   each published their own church version, and Harvest Point (QA) has chosen no order between them. Signed in as the
   Owner or the Admin, the article shows the "Order needed" callout "Choose which church version comes first" with a
   "Choose the order" button, which opens Settings at Wiki sources over the article. Until an order is chosen, everyone reads the global version. The Member sees no prompt.

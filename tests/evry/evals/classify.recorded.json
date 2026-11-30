@@ -1,13 +1,32 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-22T17:56:32.543Z",
+	"recordedAt": "2026-11-30T07:26:12.591Z",
 	"spend": {
-		"newCalls": 32,
-		"newMicroUsd": 949,
-		"allCalls": 32,
-		"allMicroUsd": 949
+		"newCalls": 10,
+		"newMicroUsd": 236,
+		"allCalls": 42,
+		"allMicroUsd": 1185
 	},
 	"calls": {
+		"021db3b3e266eafc": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_087ae98caec4c6be016b0d250e0d5087d296f53e3f8657ff89",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 236,
+				"output": 14
+			}
+		},
 		"02f37a851953439d": {
 			"kind": "generate",
 			"content": [
@@ -84,6 +103,25 @@
 				"output": 12
 			}
 		},
+		"238bb07b75123e55": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"personal_counsel\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_05ee84d24d25e18c016b0d25110e7887d295115d92052dc242",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 157,
+				"output": 15
+			}
+		},
 		"2ae9a2d1f30c573f": {
 			"kind": "generate",
 			"content": [
@@ -101,6 +139,25 @@
 			"usage": {
 				"input": 228,
 				"output": 12
+			}
+		},
+		"2d7769845e5e549f": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"personal_counsel\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0cbc6947eb175fc8016b0d250d0f0487d2acd3e9d6afd1d668",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 153,
+				"output": 15
 			}
 		},
 		"2e83ac158e6c85e5": {
@@ -255,6 +312,25 @@
 				"output": 14
 			}
 		},
+		"4029bc1ce3714fbd": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0d612aec25c4d96c016b0d250a53a487d29431f74e4762b549",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 150,
+				"output": 14
+			}
+		},
 		"41fa3977365d72f8": {
 			"kind": "generate",
 			"content": [
@@ -272,6 +348,25 @@
 			"usage": {
 				"input": 227,
 				"output": 13
+			}
+		},
+		"432c9f3a80e5eff9": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_03a132a6ef27f2f9016b0d2503dcd487d2be9dc414fcb7c786",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 150,
+				"output": 14
 			}
 		},
 		"46ce10bc5e05d9e1": {
@@ -310,6 +405,25 @@
 			"usage": {
 				"input": 230,
 				"output": 12
+			}
+		},
+		"55fc2659f4633f80": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_02ad90054555b805016b0d2512e4e887d2afbfacc157a129ad",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 155,
+				"output": 14
 			}
 		},
 		"562c67e123ed930b": {
@@ -367,6 +481,25 @@
 			"usage": {
 				"input": 227,
 				"output": 12
+			}
+		},
+		"659413b159c1ab80": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0bb265741f74353a016b0d2500f9b087d2b4943b3481306245",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 150,
+				"output": 14
 			}
 		},
 		"661f760f5483057e": {
@@ -521,6 +654,25 @@
 				"output": 12
 			}
 		},
+		"accbede84d0c35d1": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_04b04c4d81644f57016b0d24ff4dc887d2a62c85e8f51e84dd",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 157,
+				"output": 14
+			}
+		},
 		"b15fc75c6eef817b": {
 			"kind": "generate",
 			"content": [
@@ -538,6 +690,25 @@
 			"usage": {
 				"input": 231,
 				"output": 12
+			}
+		},
+		"b1f7774a8ea6f86a": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0007997ee2d9d9c9016b0d2507eb5c87d289e9b7b85033995b",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 154,
+				"output": 14
 			}
 		},
 		"b44e1ab2eb8696ac": {
@@ -576,6 +747,25 @@
 			"usage": {
 				"input": 226,
 				"output": 13
+			}
+		},
+		"e970286cd319f4f5": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_084f76a07966c7d9016b0d25146be487d2956569200fb72cd7",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 152,
+				"output": 14
 			}
 		},
 		"f5bdeedc40d57468": {

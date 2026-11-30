@@ -9,13 +9,14 @@ import { defineReads } from "../../server/platform/reads.ts";
 import { refusedWith } from "./church/refusal.ts";
 import type { CopySource, OwnedView, Resolved, SavedFile } from "./model.ts";
 import { presentOwned, presentSaved, refused, runAs, storageMissing, type DocumentOutcome } from "./outcome.ts";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 import { mineOf } from "./server.ts";
+import { lost, type Lost } from "@everyfield/contracts/common";
 
 export type CompareResult =
-	{ status: "ok"; compare: ChurchCompare } | { status: "refused"; code: string; message: string } | { status: "lost" };
+	{ status: "ok"; compare: ChurchCompare } | { status: "refused"; code: string; message: string } | Lost;
 type ChurchTemplates =
-	{ status: "ok"; templates: ChurchTemplateSummary[] } | { status: "refused"; message: string } | { status: "lost" };
+	{ status: "ok"; templates: ChurchTemplateSummary[] } | { status: "refused"; message: string } | Lost;
 
 export const GET = defineReads(
 	async () => ({ actor: await viewerActor() }),
@@ -81,7 +82,7 @@ export const GET = defineReads(
 			const reply = await transient(
 				{ component: "church-documents", outcome: "template_list_failed" },
 				() => documentsWriter.listChurch(requestDatabase(), actor, {}),
-				LOST,
+				lost,
 			);
 			if (reply.status === "lost") return reply;
 			if (reply.status !== "ok") return refusedWith(reply.error.code);
@@ -104,7 +105,7 @@ export const GET = defineReads(
 			const reply = await transient(
 				{ component: "church-documents", outcome: "compare_failed" },
 				() => documentsWriter.readTemplateCompare(requestDatabase(), actor, input),
-				LOST,
+				lost,
 			);
 			if (reply.status === "lost") return reply;
 			if (reply.status !== "ok")

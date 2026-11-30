@@ -16,12 +16,11 @@ import { applyVersions } from "./actions";
 import { reviewVersions } from "./fetch.ts";
 import { programProblem } from "./model";
 import { ReviewParts } from "./VersionReview";
-
-const lost = () => ({ status: "lost" as const });
+import { lost } from "@everyfield/contracts/common";
 
 export const versionReviews = createRead(
-	(programId: string, enrollmentIds: string[]) => reviewVersions(programId, enrollmentIds).catch(lost),
-	{ failed: lost },
+	(programId: string, enrollmentIds: string[]) => reviewVersions(programId, enrollmentIds).catch(() => lost),
+	{ failed: () => lost },
 );
 
 function names(list: string[]) {
@@ -103,7 +102,7 @@ function ApplyVersionsReview({
 				programId,
 				versionId: firstShown.versionId,
 				enrollments: shown.map((r) => ({ enrollmentId: r.enrollmentId, stageId: stageOf(r), basis: r.basis })),
-			}).catch(lost);
+			}).catch(() => lost);
 			if (answer.status === "ok") return onApplied();
 			if (answer.status === "refused" && answer.refusal.code === "stale_review") {
 				const changed = shown

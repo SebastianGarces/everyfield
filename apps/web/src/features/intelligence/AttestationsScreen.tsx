@@ -1,6 +1,6 @@
 "use client";
 
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import {
 	Coins01Icon,
 	CrownIcon,
@@ -107,7 +107,7 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 		try {
 			return await call();
 		} catch {
-			return { status: "lost" };
+			return lost;
 		}
 	};
 	const entryOf = (key: SignalKey) => {
@@ -174,7 +174,7 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 		);
 	}
 	async function reload() {
-		const result = await reloadAttestations().catch(() => ({ status: "lost" }) as const);
+		const result = await reloadAttestations().catch(() => lost);
 		if (result.status === "ok") setPage(result.value);
 		else
 			toast({ message: loadProblem(result, "Everyfield could not be reached. Try again in a moment."), tone: "error" });

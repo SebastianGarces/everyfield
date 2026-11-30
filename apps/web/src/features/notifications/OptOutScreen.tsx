@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 import { applyEmailOptOut, undoEmailOptOut } from "./actions.ts";
 import { categoryLabel, type Category, type OptOut, type Outcome } from "./model.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export type OptOutView =
 	| { state: "unavailable" }
@@ -49,7 +50,7 @@ function Choice({ token, category, emailEnabled }: { token: string; category: Ca
 	const run = (send: () => Promise<Outcome<OptOut>>, next: (r: OptOut) => Done) =>
 		start(async () => {
 			setProblem(null);
-			const r = await send().catch(() => ({ status: "lost" }) as const);
+			const r = await send().catch(() => lost);
 			if (r.status === "ok") {
 				if (r.value.expired) return setExpired(true);
 				return setDone(next(r.value));

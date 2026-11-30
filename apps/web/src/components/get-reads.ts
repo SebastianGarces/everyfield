@@ -1,4 +1,5 @@
 import type { ReadFailure, ReadRefusal, ReadsHandler } from "../server/platform/reads.ts";
+import { lost, type Lost } from "@everyfield/contracts/common";
 
 export type { ReadFailure, ReadRefusal } from "../server/platform/reads.ts";
 
@@ -6,7 +7,6 @@ type Wire<H> = H extends ReadsHandler<infer W, string> ? W : never;
 type SignedOut<H> = H extends ReadsHandler<unknown, infer C> ? C : never;
 type Entry = { input: unknown; result: unknown };
 type Args<E extends Entry> = undefined extends E["input"] ? [input?: E["input"]] : [input: E["input"]];
-type Lost = { status: "lost" };
 
 export type ReadResult<R, C extends string> = R | ReadRefusal<C> | ReadFailure | Lost;
 
@@ -31,9 +31,9 @@ export function readsFrom<H extends ReadsHandler<Record<string, Entry>, string>>
 		try {
 			const r = await fetch(`${path}?${params}`, { cache: "no-store" });
 			if (r.ok) return await r.json();
-			return r.status === 500 ? { status: "failed" } : { status: "lost" };
+			return r.status === 500 ? { status: "failed" } : lost;
 		} catch {
-			return { status: "lost" };
+			return lost;
 		}
 	};
 }
