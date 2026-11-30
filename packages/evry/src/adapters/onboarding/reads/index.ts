@@ -161,7 +161,7 @@ export const ONBOARDING_READS = [
 							.join(", ") || null,
 				},
 			}));
-			const read = new Set(profile.reading.articles.map((a) => a.articleId));
+			const read = new Set<string>(profile.reading.articles.map((a) => a.articleId));
 			const articles = FOUNDATIONS.map((a) => ({ title: a.title, read: read.has(a.id) }));
 			return result("discovery.getProfile", rows, {
 				foundationsRead: articles.filter((a) => a.read).length,
