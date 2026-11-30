@@ -143,12 +143,12 @@ const DOCUMENT_ROWS = [
 	),
 ];
 
-const wikiTitles = (app) =>
+export const wikiTitles = (app) =>
 	sql(app, "SELECT DISTINCT title FROM article_revision")
 		.map(([t]) => t)
 		.sort((a, b) => b.length - a.length);
 
-function titlesIn(text, titles) {
+export function titlesIn(text, titles) {
 	const found = [];
 	let rest = text;
 	for (const title of titles)
@@ -159,7 +159,7 @@ function titlesIn(text, titles) {
 	return found.sort();
 }
 
-const wikiAsk = (role, topic) =>
+export const wikiAsk = (role, topic) =>
 	act(
 		role,
 		"Wiki",
@@ -507,7 +507,7 @@ async function overviewScreen(s) {
 	});
 }
 
-const answerOf = (answer) =>
+export const answerOf = (answer) =>
 	answer.slice(answer.lastIndexOf("Evry answered: ") + "Evry answered: ".length).split(" Message Evry Enter sends")[0];
 
 const overviewRead = (role) =>

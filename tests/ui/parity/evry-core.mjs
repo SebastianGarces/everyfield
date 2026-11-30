@@ -726,7 +726,7 @@ export async function recordFourCs(s, app, person, note) {
 	await s.page.getByText(`4 C's saved for ${first}.`).first().waitFor();
 }
 
-async function recordCareNote(s, note) {
+export async function recordCareNote(s, note) {
 	await s.go("/me/check-in");
 	for (const group of await s.main().getByRole("radiogroup").all())
 		await group.getByRole("radio", { name: "Steady" }).click();

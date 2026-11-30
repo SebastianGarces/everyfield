@@ -356,3 +356,24 @@ test("AC:REFREL-005 AC:REFREL-006 a reviewed rollback adds one activation, needs
 	});
 	assert.equal((await history()).length, 3);
 });
+
+test("an organization's own published Wiki version stays citable by its own Evry, and never by an organization it isn't shared with", async () => {
+	const own = randomUUID();
+	await c.admin.execute(
+		sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${own},'article','s-own-copy',${S1.id})`,
+	);
+	await c.admin
+		.execute(sql`INSERT INTO article_revision(id,article_id,tenant_id,revision_number,title,slug,excerpt,body,
+		content_type,position,content_hash,meaningful,meaningful_sequence,section_id)
+		SELECT gen_random_uuid(),${own},${S1.id},1,'s-own-copy','s-own-copy','','Draft.','safe_nodes',1,${hash("Draft.")},true,1,section_id
+		FROM article_revision WHERE article_id=${read.id} LIMIT 1`);
+	await publish(S1, own, "Our own giving policy.");
+	const [state] = await c.rows<{ id: string }>(
+		sql`SELECT current_revision_id AS id FROM article_editor_state WHERE organization_id=${S1.id} AND article_id=${own}`,
+	);
+	assert.ok(state?.id);
+	const cited = [{ kind: "article" as const, id: state.id }];
+	const live = async (o: Org) => (await liveRowKeys(c.db, evryActor(await actor(o.editor)), cited)).size;
+	assert.equal(await live(S1), 1, "the sending church's own Evry loses its own published version");
+	assert.equal(await live(N1), 0, "a network that does not share it can cite it");
+});
