@@ -161,7 +161,7 @@ agent-browser find role button text --name "Helpful" --exact
 - **suggested**: heading "Suggested tasks"; button containing "Add to my tasks". As `owner`, on the QA seed:
 
 ```bash
-agent-browser open "$ORIGIN/wiki/core-group/vision-meetings/planning-your-vision-meeting"
+agent-browser open "$ORIGIN/wiki/discovery/is-church-planting-your-calling"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Suggested tasks" --exact
 agent-browser find role button text --name "Add to my tasks"
