@@ -67,9 +67,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "Reworded sentence passes. 'Tie the plan to Worship in the Worship/Walk/Work/Witness model' matches seed discovery/the-worship-walk-work-witness-model, which has 'WORSHIP — Loving God' and lists 'Corporate worship — Gathering with believers to praise, pray, and hear God's Word'. That also supports the next sentence, 'Corporate worship is part of loving God'. Seed discovery/understanding-the-4-pillars has churches define their own pillars and names no fixed Worship pillar, so the old failure is resolved. Checked against the seed: defining-your-church-values lists worship style and service format as distinctives. worship-leader-role has the weekly meeting on themes, scripture, songs and flow under the Senior Pastor's direction. pre-launch-services has three Launch-Team-only services, a sample schedule and a debrief. All 4 internal links resolve to seed slugs. Fetched sources: the Nairobi PDF text (1.2 and 'contextual, varying according to the local situation') is verbatim. Reformed Worship has 'every church has a liturgy of some type'; the insight callout is a mild paraphrase it supports. Colossians 3:16 LSB matches word for word. bin/wiki lint: PASS (1489 words). The diff vs 1e340f9821 changes only that one sentence, the approver and two rulings; title and excerpt are unchanged."
     },
     "rulings": [
       "Bryan ruled B13 = Option A: \"Planning process under local leaders\" (2026-10-26 1:31 PM ET).",

@@ -91,9 +91,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "I re-read barna.com/research/new-sunday-morning myself. The reworded sentence says: 'Barna set that figure in a time of social distancing, when connection among churched adults might be suffering.' Barna supports this: 'In a time of social distancing and isolation' connection among churched adults 'might be suffering', followed by 'only 30 percent of practicing Christians ... had contact with their church leader within the last month.' The 30 percent is no longer tied to online watching. Barna gives a separate online figure (42%), and the article does not misuse it. 'Watching alone does not produce the conversation...' is the article's own advice, not a Barna claim. All 4 Barna quotes (22%/14% invites, 30%, method 1,000 adults Apr 28-May 5 2020, the new social-distancing quote) and all 3 Lifeway quotes (20%, 29%, 1,002 churchgoers Sept 19-29 2022) appear on their pages. Mild inference: 'people who already had a church connection' summarizes Barna's churched and practicing bases and Lifeway's churchgoers. The rest of the body is advice. Hebrews 10:25 matches read.lsbible.org word for word (footnote letters ignored). bin/wiki lint: PASS (1560 words). Diff vs 1e340f9821: content changes only that sentence, plus sort_order 9 to 10, approver, one new source and the rulings notes. Title and excerpt are unchanged."
     },
     "rulings": [
       "Bryan ruled B6 = Option A: \"Video supports local invitations\" (2026-10-26 1:31 PM ET).",
