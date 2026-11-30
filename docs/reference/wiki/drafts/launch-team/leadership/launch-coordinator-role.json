@@ -35,7 +35,8 @@
 		"rulings": [
 			"Outside-tools row (Gantt): Microsoft Project, TeamGantt and Google Sheets are replaced with Everyfield tasks, prerequisites, checklists and launch readiness milestones (docs/product/tasks.md TSK-002, TSK-005, TSK-006; docs/product/launch.md LCH-003), with a note that Everyfield doesn't draw a Gantt chart.",
 			"Wording choice: 'highly recommended' becomes 'one common way' (method language).",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

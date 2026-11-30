@@ -28,9 +28,9 @@
 		"replaces_id": "f44d3fd6-3727-457a-8254-04f38487c1f3",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row: the ASCII funnel becomes a diagram stages block with the same 5 stages in the same order. The Core Group size line uses the D5 benchmark wording, not a gate. 'Track everything in your database' becomes 'Track everything in Everyfield', which is plain tracking and within the allowed feature claims. The metrics table is relabelled 'illustrative starting targets; set your own', and its 30-40%, 100%/48 h, 20-30% and 90%+ figures are unchanged imported text, now framed as targets rather than findings. Other edits: 'leverages' becomes 'draws on' and 'gatherings' becomes 'meetings'. Sources: none listed. Scripture 1 Corinthians 3:6 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: the 5-stage diagram renders as cards (and stacks at 390 px), the metrics table is readable, and the callouts render. LSB notice present."
 		},
 		"rulings": [
 			"D5 Core Group size rule, Sebastian Oct 31: 'Many church plants find 50–100 committed adults a helpful benchmark. It is not a requirement to launch or to set a launch date, and many churches start with fewer and grow.' No size number is a gate.",
@@ -39,7 +39,8 @@
 			"Wording choice: 'leverages' becomes 'draws on' to clear a lint style warning.",
 			"F54: 'Core Group meetings' replaces 'Core Group gatherings'.",
 			"Maya's review, Nov 1: '- Track everything in Everyfield' replaces '- Track everything in your database'.",
-			"Team review round 2, Nov 1: the funnel's ASCII diagram is now a ```diagram stages block (main's #399 lint rule). Same five stages in the same order; labels in title case; title from the section heading."
+			"Team review round 2, Nov 1: the funnel's ASCII diagram is now a ```diagram stages block (main's #399 lint rule). Same five stages in the same order; labels in title case; title from the section heading.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

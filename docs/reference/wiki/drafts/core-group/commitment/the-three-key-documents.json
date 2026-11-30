@@ -27,9 +27,9 @@
 		"replaces_id": "b09edc77-f872-4f06-ab56-3641a6fb423c",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row: the church commitments list is now 'A common list includes:'. Item 5 reads 'the form of church government your bylaws name' (no elder stance). Church planting ('a share of the annual budget') and network fellowship are conditional, and the 5% figure is removed. An added paragraph frames network items as examples (D1/D2/F35). 'Worship/Walk/Work/Witness' (D6) and 'Cohesion and support for leadership' (D7) are applied, and 'gatherings' becomes 'meetings'. The ASCII chart becomes a diagram flow block with the same 3 documents and quoted lines. Sources: none listed. No new claim or figure is added; 'Work with your coach or network' is unchanged and does not imply Everyfield coaching. Scripture Ecclesiastes 5:5 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: the overview and timing tables, the 5 commitment-card checkboxes, the flow diagram (stacked at 390 px) and the callouts render. LSB notice present."
 		},
 		"rulings": [
 			"D1 Elder polity, Sebastian Oct 31: 'Yes to proposed default'. Elders appear only as 'the elders or the governing body your bylaws name' or as one example.",
@@ -38,7 +38,8 @@
 			"F35: the church commitments list names 'the form of church government your bylaws name', makes church planting and network fellowship conditional examples, and adds 'Members affirm the form of church government your bylaws name.' plus the F35 'Some networks also ask…' sentence. The 5% figure is removed.",
 			"D7 Unity becomes Cohesion, Sebastian Oct 31: 'Cohesion' replaces 'Unity' where it names the core group success factor; ordinary uses of 'unity' stay. The character expectation 'Unity and support for leadership' becomes 'Cohesion and support for leadership', matching the member commitment in what-is-a-core-group.",
 			"F54: 'Core Group meetings' replaces 'Core Group gatherings'.",
-			"Team review round 2, Nov 1: the documents' ASCII diagram is now a ```diagram flow block (main's #399 lint rule). Same three documents in the same order, each with its quoted line as the detail."
+			"Team review round 2, Nov 1: the documents' ASCII diagram is now a ```diagram flow block (main's #399 lint rule). Same three documents in the same order, each with its quoted line as the detail.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

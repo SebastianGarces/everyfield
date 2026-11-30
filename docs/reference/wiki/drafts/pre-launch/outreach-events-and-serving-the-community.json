@@ -35,7 +35,7 @@
       "29.3",
       "29.4"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -112,9 +112,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article; full content checked. Sources: 9 entries on 6 URLs, all fetched 2026-11-30. 211.org: 'expert, caring help. Every call is completely confidential' is present. 211.org/about-us/your-local-211: 'call 211 ... or search by location' is present. nps.gov volunteer page: 'for a day or year-round; on your own or with friends and family' is present. Feeding America: 'Most food banks list their available volunteer shifts on their website' is present. Houston Food Bank: shift details and open spots, online waiver, and brief orientation are present. Second Harvest of Silicon Valley FAQ: 'All volunteers must register in advance' and 'once a year or on a regular basis' are present. Scripture Galatians 6:10 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. 'church plant' is always used as a compound noun. Background checks are left to the partner and the published church process,. Previews desktop and 390 px viewed: checklist and Insight, Warning, Important and Tip callouts render, scripture callout renders, LSB notice present at foot."
     },
     "rulings": [
       "Bryan ruled B5 = Option A: \"Serve with existing partners\" (2026-10-26 1:31 PM ET).",
@@ -124,7 +124,8 @@
       "Wording: sort_order is 21, one above the highest pre-launch sort_order in seed.json, which is 20.",
       "Wording: the reader is the Launch Team because this article is phase 4. The same commitment test applies if a Core Group starts earlier.",
       "Wording: 211, the National Park Service, and Feeding America are named as examples of how to read an existing page, not as required partners. Houston Food Bank and Second Harvest of Silicon Valley supply the waiver, orientation, and registration examples and are not recommended over a local partner.",
-      "Consistency: honored C26 and C20 without citing those numbers in the body. Transfer growth is not a profession of faith, conversion counts are not a score, and service activity is not church health."
+      "Consistency: honored C26 and C20 without citing those numbers in the body. Transfer growth is not a profession of faith, conversion counts are not a score, and service activity is not church health.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

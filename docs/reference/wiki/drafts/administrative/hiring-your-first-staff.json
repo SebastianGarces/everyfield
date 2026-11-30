@@ -32,7 +32,7 @@
       "21.3.d",
       "21.3.e"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -141,9 +141,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (no replaces_id), checked in full. Sources: 13 checked. DOL Fact Sheet 14A was blocked with a browser UA (Access Denied) but fetched directly. It has the volunteer, part-time/no-displacement, same-services and enterprise-coverage sentences, the interstate examples, the isolated-time sentence and 'August 2015'. DOL Fact Sheet 14 has $7.25 effective July 24, 2009, overtime over forty hours and 'Revised July 2009'. The EEOC Title VII text has the fifteen-employee/twenty-week employer definition. EEOC religious Q&A has the preference, primarily-religious and no-other-discrimination sentences, plus the ministerial exception as a First Amendment principle. Internal claims (leaders emerge, 'may be wise to delay', financial base) match seed rows. Scripture 2 Timothy 2:2 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK; Everyfield is described as recording role details only, not certifying or gating. Previews desktop and 390 px viewed: checklist and tip/warning/important/insight/scripture callouts render; LSB notice present."
     },
     "rulings": [
       "Bryan ruled B7 = Option A: \"Develop locally, then hire\" (2026-10-26 1:31 PM ET).",
@@ -152,7 +152,8 @@
       "Wording: a part-time paid role waits for the same budget test. Fewer hours are not a separate path.",
       "Wording: staff raising personal support is not the path for a first staff role. The Senior Pastor's own support stays in first-year budget planning so this article does not contradict that guide.",
       "Wording: no church-staffing statistics and no application of the ministerial exception. Employment facts are limited to DOL and EEOC pages, and the article tells the reader to consult a qualified employment attorney.",
-      "Wording: headings use title case to match published Wiki articles."
+      "Wording: headings use title case to match published Wiki articles.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

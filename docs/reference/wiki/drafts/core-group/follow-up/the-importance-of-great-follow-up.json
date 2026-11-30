@@ -28,13 +28,14 @@
 		"replaces_id": "69af4fd2-2d3f-488b-8c30-6e69dd28f13f",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 69af4fd2: 'Within 24-48 Hours' becomes 'Within 48 Hours'; 'Database entry ... your system' becomes 'Contact entry ... Everyfield'; Assignment and Personal phone call move from 'Within One Week' into the 48-hour list (now five items, One-on-one meeting alone under One Week); 'Core Group gathering' becomes 'Core Group meeting'. Title, excerpt and related slugs unchanged. Sources: 0 listed and no new figures added; the 48-hour window already appears in the seed text. Scripture 1 Corinthians 3:7 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK ('plants'/'Plant seeds' are scripture or verbs; no playbook, no he/him for the pastor, no internal ids). Previews desktop and 390 px viewed: cost and metrics tables readable, numbered process lists render, important/warning/tip/scripture callouts render, LSB notice present."
 		},
 		"rulings": [
 			"F29 follow-up window: 'Within 24-48 Hours' becomes 'Within 48 Hours', and the personal call and assignment move into that window so every follow-up window reads 'within 48 hours'. Contact entry points to Everyfield.",
-			"F54: 'Core Group meeting' replaces 'Core Group gathering'."
+			"F54: 'Core Group meeting' replaces 'Core Group gathering'.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

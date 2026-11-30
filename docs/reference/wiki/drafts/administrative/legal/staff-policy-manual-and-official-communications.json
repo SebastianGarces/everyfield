@@ -27,7 +27,7 @@
       "21.7",
       "21.8"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -112,9 +112,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (no replaces_id), checked in full. Sources: 10 checked. The EEOC harassment page has the communicate-and-complaint-process sentence, the 'being reviewed ... will be revised' banner and 'Employer Coverage 15 or more employees under Title VII and the ADA, 20 or more employees under the ADEA'. GovInfo 42 U.S.C. 2000e-1 (2023 Edition) has the 'shall not apply' religious-employer text verbatim. The NLRB jurisdictional standards page has both religious-organization sentences. RCW 49.44.200(1)(a) and the (3)(b) employer-account exception are verbatim, framed as a Washington example. Google Business Profile help has all three quotes. Seed cross-references hold: reviews article (church statement, church office), HR records (restricted access), payroll (hiring paperwork), leadership overview (share the vision). Scripture Proverbs 11:13 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: the topic table, checklist and tip/important/warning/scripture callouts render; LSB notice present."
     },
     "rulings": [
       "Bryan ruled B8 = Option A: \"Work duties and official communications\" (2026-10-26 1:31 PM ET).",
@@ -122,7 +122,8 @@
       "Wording call: phase 0 and sort_order 6, placed after HR Records and Required Forms in administrative/legal, because the manual is adopted when staff are hired, not as a launch-week task.",
       "Wording call: who adopts the manual follows the church's bylaws. The article does not assign that vote to the Senior Pastor or to elders.",
       "Wording call: belief and public-conduct expectations are mentioned only as a separate document that must cite the church's already approved statement. This draft does not supply beliefs, discipline steps, or exceptions.",
-      "Wording call: Washington RCW 49.44.200 is an example of a state personal-account rule, in the same way other legal articles use one state's statute. It is not stated as national law."
+      "Wording call: Washington RCW 49.44.200 is an example of a state personal-account rule, in the same way other legal articles use one state's statute. It is not stated as national law.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

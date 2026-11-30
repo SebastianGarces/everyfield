@@ -24,7 +24,7 @@
     "backlog_id": "R4",
     "tier": "B",
     "closes": [],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -37,9 +37,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (tier B). Sources: 1 checked, the LSB Proverbs 18:13 page. Scripture Proverbs 18:13 matches LSB word for word, including the line-break capital 'It' (read.lsbible.org, 2026-11-30). Seed references hold:\n- Growing Your Core Group lists 'People unhappy with their current church situation'.\n- The 5 Interview Criteria has Healthy Motivations and a Warning Sign table under Right Reasons.\n- Interviewing for Fit calls the interview mutual discernment, and its table covers escaping problems, position or influence, and consumer mentality.\nThe pass/fail/concern record with notes and a next step matches the internal interview-record requirement (plain tracking). Standing rules checked on full content: OK. The he/him is in scripture only, and there are no statistics. Internal links: growing-your-core-group, the-5-interview-criteria and interviewing-for-fit, all in the seed. Previews desktop and 390 px viewed: the table and insight/warning/tip/scripture callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled R4 = Option A: \"Questions before conclusions\" (2026-10-26 1:31 PM ET).",
@@ -48,7 +48,8 @@
       "Wording call: invitation and commitment stay distinct, matching Growing Your Core Group, which already lists people unhappy at their current church as possible invitees.",
       "Wording call: deferral is an existing interview outcome after a named, recognized mismatch, not a rule that concerns must be resolved before anyone joins. Bryan chose questions before conclusions, not Option B.",
       "Wording call: did not cite Stetzer and Rogers in the article or in sources. The book has no fetchable URL and its text must not be copied. Named only in the PR body as background.",
-      "Wording call: no SBC or Send Network specifics, and no claim that Everyfield judges calling, character, fitness, or spiritual health."
+      "Wording call: no SBC or Send Network specifics, and no claim that Everyfield judges calling, character, fitness, or spiritual health.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

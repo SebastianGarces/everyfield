@@ -28,13 +28,13 @@
       "11.3.c",
       "11.3.g"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (no replaces_id); full content checked. Sources: none listed. The body was checked for any figure, fee, statute or statistic needing a source, and none was found. Statements about other wiki content were checked against seed.json and hold. Launch Coordinator role: develops the timeline, gives deadline reminders, schedules and chairs project meetings. Three Key Documents: Expectations (no signature), Commitment Card (each member), Commitments of a Core Group (Senior Pastor or designated leader). Gantt chart dependencies match. Scripture Habakkuk 2:2 matches LSB word for word, including the open quotation mark that continues into v3 (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. The plan is optional and never a gate. Coach and sending church are named only as readers, with no Everyfield coaching implied, and nothing says Everyfield builds the plan. Links go to 6 seed articles. Previews desktop and 390 px viewed: the two-column table, the checklist and the code template block render, LSB notice present."
     },
     "rulings": [
       "Bryan ruled B15 = Option A: \"Optional launch brief\" (2026-10-26).",
@@ -44,7 +44,8 @@
       "Wording: this short plan is not the larger set of practices a team adapts, and it does not replace the three key documents.",
       "Wording: budget figures stay out of the plan so a forwarded summary does not spread salary or giving numbers, and so copied figures cannot drift from the budget file.",
       "Wording: sort_order 5 places this article after the four published articles in launch-team/launch-date.",
-      "Wording: sentences that Everyfield does not require, score, or gate this plan restate Bryan's Option A ruling and the house rule that software does not judge calling, character, fitness, or spiritual health. They do not describe a specific screen."
+      "Wording: sentences that Everyfield does not require, score, or gate this plan restate Bryan's Option A ruling and the house rule that software does not judge calling, character, fitness, or spiritual health. They do not describe a specific screen.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

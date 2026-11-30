@@ -27,9 +27,9 @@
 		"replaces_id": "1e1677e6-b269-45bc-8241-25801f70eac1",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 1e1677e6 (old slug getting-started/welcome-to-the-launch-playbook; id unchanged): title becomes 'Welcome to the Everyfield Wiki', the excerpt and every 'playbook'/'Launch Playbook' reference become 'wiki'/'Everyfield Wiki', the intro is reworded ('collects practical guidance for church planters'), 'best practices' becomes 'practical guidance', 'determine' becomes 'often distinguish' for the 8 factors, 'Three Goals' becomes 'How to use this wiki', and the 'Contribute Back' item is removed. No new factual claim. Sources: none listed or needed. Scripture Matthew 16:18 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: no 'playbook' or old slug anywhere in the row; 'plant' only as a verb or in 'church plant'; no he/him, size figures or ids; 'Administrative setup — Corporation, 501(c)(3), budgeting' is a topic list and does not imply Everyfield provides finance. Lint passes (warns 594 words, under 800). Previews desktop and 390 px viewed: phase table and callouts render; LSB notice present."
 		},
 		"rulings": [
 			"D3 Welcome article rename, Sebastian Oct 31: 'Rename it'. Title 'Welcome to the Everyfield Wiki', slug getting-started/welcome-to-the-everyfield-wiki, same id.",
@@ -40,7 +40,8 @@
 			"Maya's review, Nov 1: 'The 8 factors that often distinguish healthy, fruitful launches' replaces 'The 8 factors that determine healthy, fruitful launches'.",
 			"Maya's call (copy owner), Nov 1: the whole '### 3. Contribute Back' item and its two paragraphs are removed. No other heading or count needed a change.",
 			"Maya, Nov 1 8:15 AM EST review: dangling sentence removed ('The application is personal.').",
-			"Wording choice (T-5, reversible): the H2 'How to use this wiki' is in sentence case, word for word from F01, although the other H2s use title case."
+			"Wording choice (T-5, reversible): the H2 'How to use this wiki' is in sentence case, word for word from F01, although the other H2s use title case.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

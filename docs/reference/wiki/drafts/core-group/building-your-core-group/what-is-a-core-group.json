@@ -28,15 +28,16 @@
 		"replaces_id": "b66da7ce-2780-45b8-bf24-701d238f89bb",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row: 'This methodology plans on 50-100 committed adults at launch' becomes the D5 benchmark sentence ('not a requirement to launch or to set a launch date'). The next sentence now states what a strong Core Group provides, instead of 'you don't have enough people'. 'critical mass of the right people' becomes 'the right people for the roles your first services need'. 'Unity' becomes 'Cohesion' in 2 headings (D7), and 'gatherings' becomes 'meetings' twice. Title, excerpt and related slugs are unchanged and the related slugs exist in seed. Sources: none listed and none needed, since no claim is added. Scripture Hebrews 10:24 and 10:25 match LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK, with no headcount gate. Previews desktop and 390 px viewed: the Core Group vs. Launch Team table and the Insight, Important, Tip and Warning callouts render. LSB notice present."
 		},
 		"rulings": [
 			"D5 Core Group size rule, Sebastian Oct 31: 'Many church plants find 50–100 committed adults a helpful benchmark. It is not a requirement to launch or to set a launch date, and many churches start with fewer and grow.' No size number is a gate.",
 			"F09/F18: SIZE_RULE replaces 'This methodology plans on 50-100'. 'Keep building until you have critical mass' becomes 'until you have the right people for the roles your first services need'.",
 			"D7 Unity becomes Cohesion, Sebastian Oct 31: 'Cohesion' replaces 'Unity' where it names the core group success factor; ordinary uses of 'unity' stay. Applied to the member commitment heading and 'Challenge: Lack of Cohesion'; 'maintaining unity with the Senior Pastor' stays.",
-			"F54: 'Core Group meetings' replaces 'Core Group gatherings'."
+			"F54: 'Core Group meetings' replaces 'Core Group gatherings'.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

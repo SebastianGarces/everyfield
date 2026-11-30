@@ -16,7 +16,7 @@
   ],
   "section_id": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
   "slug": "pre-launch/planning-a-commissioning-service",
-  "sort_order": 9,
+  "sort_order": 11,
   "status": "draft",
   "title": "Planning a Sending Service",
   "updated_at": "2026-10-26T18:00:00.000Z",
@@ -24,7 +24,7 @@
     "backlog_id": "R7",
     "tier": "B",
     "closes": [],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -61,9 +61,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (tier B, title 'Planning a Sending Service'). Sources: 4 checked.\n- LSB Acts 13:2, 13:3 and 14:26: the body paraphrases 13:2 and 14:26 faithfully, and the 13:3 callout matches word for word (read.lsbible.org, 2026-11-30).\n- IRS Publication 517 (irs.gov, fetched 2026-11-30): the page still says 'Ministers are individuals who are duly ordained, commissioned, or licensed by a religious body constituting a church or church denomination', and the callout says no more.\nSeed cross-references hold: the night before has worship, communion, a commissioning prayer with laying on of hands and rest; Partner Organization Coordination lists 'Formal commissioning'; Pre-Launch Services are rehearsals. The host chooses the practices, so it takes no side. Standing rules: OK. The link to launch-sunday/who-to-invite-to-launch-sunday is a draft promoted in this batch (lint errors until then). Previews desktop and 390 px viewed: the table, checklist and IRS/insight/warning callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled R7 = Option A: \"Separate sending service\" (2026-10-26 1:31 PM ET).",
@@ -74,7 +74,9 @@
       "Wording call: do not prescribe laying on of hands, a charge, or communion for the sending service. The host church chooses. The night-before article already includes laying on of hands for the Launch Team prayer.",
       "Constraint carried into the draft: this service is not an added phase criterion (REQ-PHASE-008) and does not establish church health or ecclesial readiness (Bryan C20). Everyfield and Evry do not judge calling, character, fitness, or spiritual health, and do not compose the prayers (REQ-EVR-001).",
       "Wording call: a short IRS Publication 517 warning is included so the word commissioned is not read as a tax status. The article is not tax advice.",
-      "Background only, not a source: Hernandez, Churches Plant Churches (NAMB, 2026) ch. 4. Text was not copied and the book is not listed in draft.sources."
+      "Background only, not a source: Hernandez, Churches Plant Churches (NAMB, 2026) ch. 4. Text was not copied and the book is not listed in draft.sources.",
+      "Sort order 9 → 11: the next unused order in its section, so it no longer shares 9 with pre-launch/final-checklist-review after promotion",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

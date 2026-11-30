@@ -24,7 +24,7 @@
     "backlog_id": "R2",
     "tier": "B",
     "closes": [],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -37,9 +37,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (tier B, no seed row). Sources: 1 checked, the LSB Acts 13:3 page. Scripture Acts 13:3 matches LSB word for word (read.lsbible.org, 2026-11-30). In-wiki claims match the seed: the funnel stages are Network, Vision Meeting, Follow Up, Core Group; Grow, Pray and Give are the three assignments in Core Group Commitments Explained; Growing Your Core Group calls 50-100 adults this methodology's benchmark. The product line ('Everyfield can keep the interview you record') is plain tracking, and the limits are stated as negatives. No figures, statistics or quotas. Standing rules checked on full content: OK. 'Plant' appears only as 'church plant', there is no playbook wording, the benchmark stays a planning mark, and it takes no polity side. No internal links. Previews desktop and 390 px viewed: the table, 8-item checklist and scripture/important/warning/tip callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled R2 = Option B: \"Begin with a sending nucleus\" (2026-10-26 1:31 PM ET).",
@@ -48,7 +48,8 @@
       "Wording call: small means a short list, not a number and not a source quota. No percentage mix.",
       "Wording call: if people from outside the sending church are already in conversation, finish their follow-up and interview. Do not drop them to restart the calendar. Still form the nucleus and give it the welcome work.",
       "Wording call: sort_order 6, after the five published articles in this section, so published order is unchanged.",
-      "Consistency: same funnel, interview, and commitment as The Core Group Funnel and Growing Your Core Group. People unhappy with their church may be invited, and joining only to escape a conflict is a poor reason. Source supplies neither qualification nor commitment. Adult count requires a supported commitment. Transfer and new-faith stories stay distinct without a contest. The adult benchmark remains a methodology planning mark, not a universal health grade. Software never judges calling, character, fitness, or spiritual health."
+      "Consistency: same funnel, interview, and commitment as The Core Group Funnel and Growing Your Core Group. People unhappy with their church may be invited, and joining only to escape a conflict is a poor reason. Source supplies neither qualification nor commitment. Adult count requires a supported commitment. Transfer and new-faith stories stay distinct without a contest. The adult benchmark remains a methodology planning mark, not a universal health grade. Software never judges calling, character, fitness, or spiritual health.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

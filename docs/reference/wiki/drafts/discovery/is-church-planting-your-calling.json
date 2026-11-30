@@ -28,14 +28,15 @@
 		"replaces_id": "367a6c6b-7ec3-44e7-95fb-253097125e42",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 367a6c6b: one content line changes ('The Launch Playbook makes clear that successful church planting demands:' becomes 'Church planting tends to demand:', a softer claim that names no source) and related_article_slugs swaps getting-started/welcome-to-the-launch-playbook for getting-started/welcome-to-the-everyfield-wiki (a same-batch draft; same id 1e1677e6). Sources: none listed; the change adds no fact. Scripture Matthew 16:18 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: no 'playbook' or old slug anywhere in the row, 'plant' only as a verb, no he/him for the planter, no size figures or internal ids; 'Coaching and mentoring relationships' describes sending churches, not Everyfield. Lint's only error is the welcome slug, which resolves once that draft is promoted. Previews desktop and 390 px viewed: indicator table, lists and callouts render; LSB notice present."
 		},
 		"rulings": [
 			"D3 Welcome article rename, Sebastian Oct 31: related_article_slugs now names getting-started/welcome-to-the-everyfield-wiki. This draft lints against the live seed only after the welcome draft is promoted.",
 			"F07: 'Church planting tends to demand:' replaces the sentence that named the internal source.",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

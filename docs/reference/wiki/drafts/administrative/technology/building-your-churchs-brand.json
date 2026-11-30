@@ -34,7 +34,8 @@
 		},
 		"rulings": [
 			"F48: 'Asana's design-brief guidance' is replaced by a neutral description of a design brief. The seed row carries no sources, so there is no Asana source entry to drop.",
-			"Maya (Head of Growth) Nov 13 2026 copy audit: sort_order 10 → 11, the next unused order in its section, so it does not collide with a leftover seed row after promotion."
+			"Maya (Head of Growth) Nov 13 2026 copy audit: sort_order 10 → 11, the next unused order in its section, so it does not collide with a leftover seed row after promotion.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

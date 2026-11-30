@@ -28,15 +28,16 @@
 		"replaces_id": "713826f1-519e-432b-8123-b942bf045a8a",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 713826f1: 'gathering(s)' becomes 'meeting(s)' in the excerpt and body; 'Worship/Walk/Work' becomes 'Worship/Walk/Work/Witness' in the Instill list and the What to Instill table; a new line 'The time splits below are illustrative starting targets; set your own.' precedes the three phase tables, whose column is renamed 'Illustrative Share of Time'; the sample agenda becomes 'one example'. The percentages themselves are unchanged and are now framed as illustrative, not as facts. Sources: none listed or needed. Scripture Hebrews 10:24-25 matches LSB word for word, checked as two single verses (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK (no 'playbook', 'church plant' only, no size figures, ids or service claims). Lint passes. Previews desktop and 390 px viewed: objectives table, three time-share tables, agenda table and callouts render; LSB notice present."
 		},
 		"rulings": [
 			"D6 Add the 4th W, Sebastian Oct 31: Worship/Walk/Work/Witness everywhere.",
 			"F47: the time-share percentage tables are labelled 'illustrative starting targets; set your own' and the column is renamed 'Illustrative Share of Time'; the sample structure is 'one example'.",
 			"F54: 'meeting' replaces 'gathering' for Core Group and Launch Team meetings.",
-			"D7 check: 'Creates unity around shared purpose' is an ordinary use and stays."
+			"D7 check: 'Creates unity around shared purpose' is an ordinary use and stays.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

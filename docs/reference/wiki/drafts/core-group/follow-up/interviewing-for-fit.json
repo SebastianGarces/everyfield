@@ -37,14 +37,15 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "Diffed against seed row e5d25246. The only content change is one added sentence after the 2 Corinthians 6:14 callout, framing the verse as about partnership with unbelievers and not a verdict on faith. It is interpretation, not a factual claim. related_article_slugs adds frameworks/the-5-interview-criteria (in the seed). Title, excerpt and other fields are unchanged; the rest of the text is imported and outside this check. Sources: 1 checked, the LSB 2 Cor 6:14 page. Scripture 2 Corinthians 6:14 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Lint warns that read_time 9 (unchanged from seed) is about 7 minutes. Previews desktop and 390 px viewed: the concerning-reasons table and insight/tip/warning/scripture callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled X1 = Option A: \"Keep the verse and add one framing sentence\" (2026-10-26 1:31 PM ET).",
       "Wording: one sentence placed immediately after the 2 Corinthians 6:14 callout and before the existing partnership paragraph. It says the verse speaks to partnership with unbelievers, and that most fit decisions are about season, gifting or alignment, not a verdict on someone's faith.",
-      "Maya's review, Nov 1: adds 'frameworks/the-5-interview-criteria' to related_article_slugs."
+      "Maya's review, Nov 1: adds 'frameworks/the-5-interview-criteria' to related_article_slugs.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

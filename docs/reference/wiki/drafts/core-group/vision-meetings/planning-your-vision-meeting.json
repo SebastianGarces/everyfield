@@ -28,15 +28,16 @@
 		"replaces_id": "04f8fda1-3017-4329-93ef-7d8879642ce4",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 04f8fda1: 'gathering(s)' becomes 'meeting(s)' in five places (format question, insight, Informal Meeting heading, tip, smaller-meetings heading); large format heading '25+ people' becomes 'often 25-50 people', consistent with what-is-a-vision-meeting; 'into database' becomes 'into Everyfield'; personal follow-up calls move from the one-week list into the 'within 48 hours' list. Sources: 0 listed; the 25-50 range is a loosened heading, not a requirement. Scripture Luke 14:28 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK ('plant this church' is a verb; he in Luke only). Previews desktop and 390 px viewed: timeline checklists (34 boxes), evaluation and agenda tables readable at 390 px (3-column agenda checked in a crop), callouts render, LSB notice present."
 		},
 		"rulings": [
 			"F28: the large format reads 'often 25–50 people', matching what-is-a-vision-meeting.",
 			"F54: 'meeting' replaces 'gathering' for Vision Meeting formats.",
 			"Follow-up window: personal calls to first-time attendees move into the 'within 48 hours' list; contact entry points to Everyfield.",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

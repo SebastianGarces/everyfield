@@ -36,7 +36,8 @@
 		"rulings": [
 			"F53: bare 'plant' becomes 'church plant'.",
 			"F55 orphans: related_article_slugs gains administrative/technology/setting-up-the-church-office so that article has an inbound link from a related slice article.",
-			"Maya (Head of Growth) Nov 13 2026 copy audit: sort_order 8 → 10, the next unused order in its section, so it does not collide with a leftover seed row after promotion."
+			"Maya (Head of Growth) Nov 13 2026 copy audit: sort_order 8 → 10, the next unused order in its section, so it does not collide with a leftover seed row after promotion.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

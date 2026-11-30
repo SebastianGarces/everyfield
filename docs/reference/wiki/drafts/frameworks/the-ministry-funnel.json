@@ -28,9 +28,9 @@
 		"replaces_id": "bba41de1-fa77-4e4c-8dc3-a7455d51e36b",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row bba41de1: adds Witness as a fourth stage throughout: intro ('through active service and into witness'), excerpt, a diagram flow block that replaces the box-drawing funnel (Worship, Walk, Work, Witness with a 'New people enter at Worship' loop), a new pathway paragraph, an updated Insight callout, 'The Four Stages' heading, a new 'Stage 4: WITNESS — Outward Overflow' section with goals and a metrics table, plus Witness lines in the priorities table, metrics list, assimilation list, Core Group list and closing line. The new text is practical guidance with no statistic, figure or source-dependent claim. Sources: none listed or needed. Scripture Ephesians 4:11-12 matches LSB word for word, checked as two single verses (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Lint passes. Previews desktop and 390 px viewed: the 4-node diagram reads at both widths (row at 1280, stacked at 390), all metric tables and callouts render; LSB notice present."
 		},
 		"rulings": [
 			"D6 Add the 4th W, Sebastian Oct 31: Worship/Walk/Work/Witness everywhere.",
@@ -39,7 +39,8 @@
 			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
 			"D6: the depth callout names all four W's, so it does not read as a three-W set.",
 			"Maya's review, Nov 1: the funnel diagram's box borders are realigned (Worship and Work boxes widened, Small Groups, Sharing and Faith lines re-padded); no words change.",
-			"Team review round 2, Nov 1: the funnel's ASCII diagram is now a ```diagram flow block (main's #399 lint rule). Same four W's in the same order, the box text as the detail, the side annotation as the note, and 'New people enter at Worship' as the loop. This replaces the round 1 border realignment."
+			"Team review round 2, Nov 1: the funnel's ASCII diagram is now a ```diagram flow block (main's #399 lint rule). Same four W's in the same order, the box text as the detail, the side annotation as the note, and 'New people enter at Worship' as the loop. This replaces the round 1 border realignment.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

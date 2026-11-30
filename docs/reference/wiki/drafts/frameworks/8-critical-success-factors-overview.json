@@ -28,9 +28,9 @@
 		"replaces_id": "7af6cd77-a017-4bf8-a5bb-89970035edaf",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 7af6cd77: 'After observing numerous church plants' becomes 'One common framework names 8 critical success factors that often distinguish...'; the size table and 50/100 statement give way to the D5 benchmark text (not a requirement); 'Unity' becomes 'Cohesion' for the factor; 'the plant' becomes 'the church plant'; the ASCII diagram becomes a diagram flow block; new excerpt; welcome slug renamed in related_article_slugs. Sources: none listed; edits remove claims. Scripture Psalm 127:1 (first two lines) matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules on full content: OK; 50-100 only as a non-gating benchmark. Lint's only error is the pending welcome slug. Previews: 390 px renders fully, LSB notice present. Desktop shows the 8-node flow as cramped side-by-side cards with mid-word breaks, a review-renderer defect: tools/wiki/render.ts turns every flow into a row above 601 px, while the app's WikiDiagram.tsx Flow sets across = nodes.length <= 4, so 8 nodes stay a readable vertical stack at every width."
 		},
 		"rulings": [
 			"D3 Welcome article rename, Sebastian Oct 31: related_article_slugs now names getting-started/welcome-to-the-everyfield-wiki. This draft lints against the live seed only after the welcome draft is promoted.",
@@ -41,7 +41,8 @@
 			"Wording choice: the unsourced 'After observing numerous church plants' becomes 'One common framework names 8 critical success factors that often distinguish…'.",
 			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
 			"Team review round 2, Nov 1: the factors' ASCII diagram is now a ```diagram flow block (main's #399 lint rule). Same eight factors in the same order, each with its effect as the detail.",
-			"Maya (Head of Growth) Nov 13 2026 copy audit: new excerpt."
+			"Maya (Head of Growth) Nov 13 2026 copy audit: new excerpt.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

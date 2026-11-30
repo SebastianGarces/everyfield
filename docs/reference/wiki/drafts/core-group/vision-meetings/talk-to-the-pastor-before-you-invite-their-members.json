@@ -24,7 +24,7 @@
     "backlog_id": "R11",
     "tier": "B",
     "closes": [],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -37,9 +37,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (tier B, title 'Agree on Sending Before You Recruit'). Sources: 1 checked, the LSB Acts 13:3 page. Scripture Acts 13:3 matches LSB word for word (read.lsbible.org, 2026-11-30). Seed references hold:\n- Growing Your Core Group lists people unhappy with their current church.\n- Invitation Strategies says to be direct, not criticize other churches and not argue or pressure, and lists former church members or ministry connections.\nThe mailing-list sentence is advice, not attributed to a source. Product statements are only limits (no vote or record access for another pastor). The article states it makes no ruling on whether a pastor may permit a departure, so it takes no polity side. Standing rules checked on full content: OK. Internal links: growing-your-core-group, invitation-strategies, interviewing-for-fit and the-5-interview-criteria, all in the seed. Previews desktop and 390 px viewed: the 4-row table, 8-item checklist and callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled R11 = Option B: \"Agree on sending before recruiting\" (2026-10-26 1:31 PM ET).",
@@ -48,7 +48,8 @@
       "Wording: dissatisfaction named in Growing Your Core Group is not a license to target that church's members before a sending agreement, and it is not a reason to refuse someone who asks on their own.",
       "Wording: this article makes no theological claim that a pastor may permit or refuse someone's departure. Unsafe or disputed cases are handled by a person, not routed through the other church as a recruitment step, and not scored by software.",
       "Wording: sort_order 9 is the next integer after the published vision-meetings articles in seed.json, whose highest sort_order in that section is 8.",
-      "Background only: Stetzer and Rogers, Building Your Core Team (Send Network, 2022), is not listed in sources. NAMB holds the copyright, the book was not copied, and there is no fetchable page for an exact quote."
+      "Background only: Stetzer and Rogers, Building Your Core Team (Send Network, 2022), is not listed in sources. NAMB holds the copyright, the book was not copied, and there is no fetchable page for an exact quote.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

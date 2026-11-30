@@ -27,15 +27,16 @@
 		"replaces_id": "d88963bf-1eef-455e-a573-c644ec775686",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row d88963bf: formal presentations '30-50 attendees' becomes 'often 25-50 people' (matches planning-your-vision-meeting); 'critical mass ... This methodology's benchmark ... 50-100 adults' replaced by the D5 size rule text ('Many church plants find 50-100 committed adults a helpful benchmark. It is not a requirement to launch or to set a launch date, and many churches start with fewer and grow.'); 'in this playbook' becomes 'in this wiki'. Sources: 0 listed; size wording matches the D5 ruling verbatim. Scripture Proverbs 16:3 matches LSB word for word including the capital 'And' (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK (50-100 only as a benchmark, playbook gone, 'church plant'/'plant' verb only). Previews desktop and 390 px viewed: funnel table readable, insight/important/scripture callouts render, LSB notice present."
 		},
 		"rulings": [
 			"D5 Core Group size rule, Sebastian Oct 31: 'Many church plants find 50–100 committed adults a helpful benchmark. It is not a requirement to launch or to set a launch date, and many churches start with fewer and grow.' No size number is a gate.",
 			"F08: 'in this wiki' replaces the internal-source name; SIZE_RULE replaces 'This methodology's benchmark'.",
 			"F28: formal presentations are 'Larger presentations, often 25–50 people', matching planning-your-vision-meeting.",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

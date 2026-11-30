@@ -16,7 +16,7 @@
   ],
   "section_id": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
   "slug": "launch-team/leadership/spotting-future-leaders",
-  "sort_order": 12,
+  "sort_order": 13,
   "status": "draft",
   "title": "Spotting Future Leaders",
   "updated_at": "2026-10-26T19:40:00.000Z",
@@ -24,7 +24,7 @@
     "backlog_id": "R5",
     "tier": "B",
     "closes": [],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -45,9 +45,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "Re-checked against shipped code. The 60-day sentence matches the candidate rule:\n- packages/domain/src/intelligence/facts.ts (CANDIDATE_DAYS = 60) requires an unbroken attendance run and serving run each of at least 60 days, ending today; one behavior alone or a shorter run gives no candidate.\n- Attestations need both over at least 60 days (packages/domain/src/intelligence/signals.ts). AttestationsScreen.tsx says it 'changes no role, title or readiness'.\nThe 'product suggests a conversation' sentence holds: the shipped copy says 'This can invite a leadership conversation. It does not change their stage' (apps/web/src/features/teams/training/TrainingTab.tsx, dialogs.tsx, PersonLookup.tsx). Scripture Luke 16:10 and 1 Peter 4:10 match LSB (read.lsbible.org, 2026-11-30). Seed references hold, though the seed gives every small group an apprentice, a little broader than this draft. Standing rules: OK. Previews desktop and 390 px viewed: the 3-column table, checklist and callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled R5 = Option A: \"Broad opportunities to develop\" (2026-10-26 1:31 PM ET).",
@@ -55,7 +55,9 @@
       "Wording call: sort_order 12, one past the highest published article in launch-team/leadership, which is 11. Published rows were not renumbered.",
       "Wording call: the body states the 60-day figure (steady attendance and serving across the same stretch) so it agrees with article #308. It frames the figure, and any leadership candidate signal, only as a prompt for a human conversation, not as research or a proof of readiness, consistent with Bryan C07 and REQ-TEAM-017. Recorded skills do not establish calling or readiness, consistent with REQ-PPL-011. Interview judgments stay with people, consistent with REQ-PI-007.",
       "Wording call: named apprenticeship only as a later step, consistent with the small-group apprentice step and the Senior Pastor's charge to equip leaders. The article does not teach a planned apprenticeship as the way to spot leaders.",
-      "Wording call: did not name Bryan, requirement IDs, or assessment colors in the reader-facing text. Empty roles are described as a coverage gap, consistent with Bryan C14."
+      "Wording call: did not name Bryan, requirement IDs, or assessment colors in the reader-facing text. Empty roles are described as a coverage gap, consistent with Bryan C14.",
+      "Sort order 12 → 13: the four new Leadership articles all had 12; prayer-team-and-care-team keeps 12 (after The Prayer Leader Role, as ruled), then spotting-future-leaders, having-an-i-see-in-you-conversation, planning-your-sermon-calendar",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

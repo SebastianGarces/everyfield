@@ -27,14 +27,15 @@
 		"replaces_id": "c0b4bdf5-961c-4bbb-989b-6dae470c98d7",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row c0b4bdf5: excerpt now names Everyfield; intro reworded; the three-option 'Choosing a System' section (spreadsheet, ACT!/Goldmine/HubSpot, Planning Center etc.) and the 'Sample Spreadsheet Setup' tables removed; new 'Tracking Follow-Up in Everyfield' list (People, meeting guests with invited-by, attendance and response cards, auto follow-up task per first-time guest, contact log, five-criteria interview, spreadsheet import); tip and lead-ins reworded. Sources: 0 listed; feature lines checked against the codebase instead (first_vision_follow_up task due meeting date + 2 days, interview criteria maturity/gifted/chemistry/rightReasons/season, people CSV import, Invited by on guests) and hold; says Everyfield doesn't handle giving or children's check-in. Scripture Ephesians 5:15-16 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: four field/status tables readable, insight/tip/important/scripture callouts render, LSB notice present."
 		},
 		"rulings": [
 			"F50: opens with 'Track people, interviews and follow-up tasks in Everyfield.' The spreadsheet, contact-manager (ACT!, Goldmine, HubSpot) and church-software options and the sample spreadsheet are removed; a 'Tracking Follow-Up in Everyfield' section names People, meeting guests, follow-up tasks, the contact log, interviews and import. The field list and status table stay.",
 			"Wording choice: one line says a church may later choose church management software for check-in and giving, which Everyfield doesn't handle. No claim of finance, SMS, coaching, background checks or kids check-in.",
-			"Maya's review, Nov 1: the excerpt now names Everyfield ('How to track Vision Meeting guests, interviews and follow-up in Everyfield, and what information to keep.') instead of a generic database system."
+			"Maya's review, Nov 1: the excerpt now names Everyfield ('How to track Vision Meeting guests, interviews and follow-up in Everyfield, and what information to keep.') instead of a generic database system.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

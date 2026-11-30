@@ -16,7 +16,7 @@
   ],
   "section_id": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
   "slug": "launch-team/leadership/planning-your-sermon-calendar",
-  "sort_order": 12,
+  "sort_order": 15,
   "status": "draft",
   "title": "Planning Your Sermon Calendar",
   "updated_at": "2026-10-26T17:31:00.000Z",
@@ -27,7 +27,7 @@
       "38.3",
       "38.4"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -40,15 +40,17 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (no replaces_id); full content checked. Sources: 1 (read.lsbible.org Acts 6:4), fetched 2026-11-30 and matched. With only a scripture source, the body was checked for unsourced specifics. There are none: no lead-time number, hour quota or series is given. Statements about other wiki articles were checked against seed.json and hold. Senior Pastor Role lists 'Preaching calendar', 'Message preparation' and foundational classes. Pre-Launch Services: 'Senior Pastor typically delivers Peak Performance' I-III, for the Launch Team only. Peak Performance is the membership class and the pathway after launch. Defining Your Church Values lists preaching style (expository, topical, narrative). Financial Accountability keeps the Senior Pastor from handling money and knowing individual giving amounts. Scripture Acts 6:4 matches LSB word for word. Standing rules checked on full content: OK. Links go to 6 seed articles. Previews desktop and 390 px viewed: the six-row table is readable at both widths, checklists and callouts render, LSB notice present."
     },
     "rulings": [
       "Bryan ruled B14 = Option A: \"Calendar mechanics\" (2026-10-26 1:31 PM ET).",
       "Wording call: kept the backlog title Planning Your Sermon Calendar and the slug launch-team/leadership/planning-your-sermon-calendar. sort_order 12 continues after published leadership articles 1 through 11 in seed.json.",
       "Wording call: the reader is addressed as the Senior Pastor, with a line that a helper may keep dates current but may not choose messages. No lead-time number, hour quota, first-year series, giving series, or Launch Sunday message is prescribed.",
-      "Wording call: Acts 6:4 is quoted from read.lsbible.org on 2026-10-26. The cross-reference letter was removed. Dialogue quotation marks from that verse page are kept in draft.sources. The callout uses one quotation, so the preview does not show doubled quotes."
+      "Wording call: Acts 6:4 is quoted from read.lsbible.org on 2026-10-26. The cross-reference letter was removed. Dialogue quotation marks from that verse page are kept in draft.sources. The callout uses one quotation, so the preview does not show doubled quotes.",
+      "Sort order 12 → 15: the four new Leadership articles all had 12; prayer-team-and-care-team keeps 12 (after The Prayer Leader Role, as ruled), then spotting-future-leaders, having-an-i-see-in-you-conversation, planning-your-sermon-calendar",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

@@ -28,9 +28,9 @@
 		"replaces_id": "c35ac668-35b1-411c-b724-e54faa772c5f",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row: 'Commitment to Elder Governance' becomes 'Commitment to Church Government' ('the form of church government your bylaws name'), and the line saying elder-governance dissenters shouldn't join is replaced. That removes the earlier polity stance (D1/F35). Network items are now conditional examples under a new 'Some networks also ask...' sentence (D2). The 5% church-planting figure is removed. 'Elder Partnership' becomes 'Partner Oversight'. 'Unity' becomes 'Cohesion' (D7). The 4 W's line matches the seed's canonical wording in discovery/the-worship-walk-work-witness-model. Sources: none listed. The edit only removes or softens claims; the 'minimum 5 invitations' and 'first five years' lines are unchanged imported text. Scripture Acts 2:42 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: the healthy/concerning table and the callouts render. LSB notice present."
 		},
 		"rulings": [
 			"D1 Elder polity, Sebastian Oct 31: 'Yes to proposed default'. Elders appear only as 'the elders or the governing body your bylaws name' or as one example.",
@@ -39,7 +39,8 @@
 			"F35: 'Commitment to Church Government' reads 'Members affirm the form of church government your bylaws name.' The sentence about people who disagree with elder governance is removed. The F35 'Some networks also ask Core Group members to affirm items such as…' sentence introduces the network items, which are now conditional examples; the 5% figure is removed; 'Elder Partnership' becomes 'Partner Oversight'.",
 			"D7 Unity becomes Cohesion, Sebastian Oct 31: 'Cohesion' replaces 'Unity' where it names the core group success factor; ordinary uses of 'unity' stay. Applied to the 'Commitment to Cohesion and Process' heading and the healthy-commitment table row; 'creates unity' and 'Doctrinal unity' stay.",
 			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
-			"Maya (Head of Growth) Nov 13 2026 copy audit: the 4 W's line now matches the canonical wording in discovery/the-worship-walk-work-witness-model ('Walk with believers, Work in service')."
+			"Maya (Head of Growth) Nov 13 2026 copy audit: the 4 W's line now matches the canonical wording in discovery/the-worship-walk-work-witness-model ('Walk with believers, Work in service').",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

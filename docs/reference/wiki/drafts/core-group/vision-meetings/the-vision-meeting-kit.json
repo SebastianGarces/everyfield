@@ -27,15 +27,16 @@
 		"replaces_id": "f92e3370-8236-42a9-9b2b-9cc6586e923a",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row f92e3370: banner becomes 'Worship/Walk/Work/Witness' in the branding table and checklist (D6 4th W); 'Phase 1-3' becomes 'Stage 1-3'; new paragraph says Everyfield can generate a printable sign-in sheet and response card and responses are entered against each person; after-meeting item now enters cards in Everyfield before filing paper; checklist intro adds Everyfield's per-meeting kit checklist with assignable, checkable items. Sources: 0 listed; feature claims checked against the codebase (Kit.tsx sign-in sheet/response card templates, meeting_kit_item with assignee_person_id and checked) and hold. Scripture Ecclesiastes 9:10a matches LSB word for word to the semicolon (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: five supply tables readable at 390 px (crop checked), 37-item checklist renders, callouts render, LSB notice present."
 		},
 		"rulings": [
 			"D6 Add the 4th W, Sebastian Oct 31: Worship/Walk/Work/Witness everywhere.",
 			"F26: the kit banner line reads 'Worship/Walk/Work/Witness banner'.",
 			"F29: 'Stage 1–3' replaces 'Phase 1–3' for kit build-up.",
-			"Outside-tools row: the sign-in sheet and response cards point to Everyfield, which generates both and records responses; the kit checklist notes Everyfield's per-meeting kit checklist."
+			"Outside-tools row: the sign-in sheet and response cards point to Everyfield, which generates both and records responses; the kit checklist notes Everyfield's per-meeting kit checklist.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

@@ -33,7 +33,8 @@
 			"notes": "Diffed against seed row: weekly fasting presented as 'One Pattern' (D-217). No new facts needing sources. The 8 Critical Success Factors quote matches the published frameworks/8-critical-success-factors-overview row. Scripture Colossians 4:2 byte-identical to seed and matches lsbible.org word for word. Lint: PASS, 0 errors. No preview supplied; I rendered desktop and mobile with bin/wiki shot and viewed them: content complete, tables/checklists readable, LSB notice present. Unchanged seed sentence noted, non-blocking: the insight 'Every successful church plant can point to a foundation of prayer.' is a devotional generalization, not a method claim."
 		},
 		"rulings": [
-			"Method presented as universal (fasting, ruling D-217): weekly fasting is presented as one pattern: 'A pattern that works for some teams is a weekly day of fasting.' The heading 'Recommended: Fasting Leading Up to Launch' becomes 'One Pattern: Fasting Leading Up to Launch'."
+			"Method presented as universal (fasting, ruling D-217): weekly fasting is presented as one pattern: 'A pattern that works for some teams is a weekly day of fasting.' The heading 'Recommended: Fasting Leading Up to Launch' becomes 'One Pattern: Fasting Leading Up to Launch'.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

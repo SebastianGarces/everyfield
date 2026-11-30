@@ -28,14 +28,15 @@
 		"replaces_id": "e4ce364f-dd3c-4456-84b1-4c1cc2b39aa1",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row e4ce364f: two lines changed, 'The Worship/Walk/Work model' becomes 'The Worship/Walk/Work/Witness model' (D6) and 'Enter all contact information into your database' becomes 'into Everyfield'; read time recomputed (9). Title, excerpt and related slugs unchanged. Sources: 0 listed; neither change adds a figure or external claim. Scripture 1 Corinthians 14:40 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK ('plant this church' is a verb; no playbook, no he/him for the pastor, no internal ids, no 'research shows'). Previews desktop and 390 px viewed: do/don't presentation table readable, section timings and lists render, tip/warning/insight/important/scripture callouts render, LSB notice present at the foot."
 		},
 		"rulings": [
 			"D6 Add the 4th W, Sebastian Oct 31: Worship/Walk/Work/Witness everywhere.",
 			"Contact entry points to Everyfield.",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

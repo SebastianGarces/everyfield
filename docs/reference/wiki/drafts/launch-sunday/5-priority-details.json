@@ -39,7 +39,8 @@
 			"F33: What to Include reads 'Launch Sunday date, so they can pray for it' instead of 'Launch Sunday date and time', and adds 'An invitation to visit on the second or third Sunday, with those dates'. The partner coordination step invites one partner representative 6–8 weeks ahead, matching launch-sunday/partner-organization-coordination.",
 			"Wording choice: 'Integrate seamlessly' becomes 'Fit their part smoothly' to clear a lint style warning.",
 			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
-			"Maya (Head of Growth) Nov 13 2026 copy audit: related_article_slugs adds launch-sunday/who-to-invite-to-launch-sunday, as Maya asked once that article is expanded. Lint resolves it only after that tier C draft is promoted, so this draft cannot be promoted before it."
+			"Maya (Head of Growth) Nov 13 2026 copy audit: related_article_slugs adds launch-sunday/who-to-invite-to-launch-sunday, as Maya asked once that article is expanded. Lint resolves it only after that tier C draft is promoted, so this draft cannot be promoted before it.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

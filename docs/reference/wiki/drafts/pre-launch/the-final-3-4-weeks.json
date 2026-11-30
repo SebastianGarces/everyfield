@@ -43,7 +43,8 @@
 			"Method presented as universal (fasting, ruling D-217): weekly fasting is presented as one pattern: 'A pattern that works for some teams is a weekly day of fasting.'",
 			"Method presented as universal (portable church): the article now opens the portable-church content with 'If you meet in a rented space…' instead of assuming every church plant is portable. Applied to the equipment line.",
 			"Method presented as universal (pre-launch services): 'Three services (typically Sunday evenings)' becomes 'One common approach is three practice services, often on Sunday evenings', consistent with one Peak Performance part per service.",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

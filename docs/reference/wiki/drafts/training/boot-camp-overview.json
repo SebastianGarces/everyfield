@@ -40,7 +40,8 @@
 			"F41: the pipeline's last step reads 'Elder, deacon or staff candidate, as your bylaws define'; 'Experienced elders or leaders' becomes 'Experienced leaders in your church'.",
 			"ASCII diagram: the leadership pipeline code block is now a ```diagram flow block (main's #399 lint rule; drafts never read the ASCII allowlist). Same four steps in the same order. After promotion, tools/wiki/ascii-allowlist.json keeps an inert entry for this slug, which lint reports as a warning until OPS-97 removes it.",
 			"Wording choice: 'The hybrid approach often works best' becomes 'Many teams find the hybrid approach works well' (method language).",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

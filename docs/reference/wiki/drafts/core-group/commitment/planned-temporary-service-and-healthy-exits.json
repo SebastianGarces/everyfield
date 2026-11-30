@@ -24,7 +24,7 @@
     "backlog_id": "R8",
     "tier": "B",
     "closes": [],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -37,9 +37,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (tier B). Sources: 1 checked, the LSB 3 John 1:6 page. Scripture 3 John 1:6 matches LSB word for word, including the lowercase 'and' opening (read.lsbible.org, 2026-11-30). Seed cross-references hold: The Three Key Documents asks how long the Core Group phase lasts and quotes 'for the duration of the Core Group phase'. Core Group Commitments Explained says to 'consider having members re-affirm', so reaffirmation is optional. The product statements are plain record-keeping and match the internal product requirements: an optional commitment note; active/withdrawn/unknown states that change only by a dated withdrawal or reactivation; withdrawal lowers the current count but keeps the history; a stage change offers a handoff and never withdraws. No statistics; the dates are worked examples. Standing rules checked on full content: OK. Previews desktop and 390 px viewed: the 5-row table, 6-item checklist and four callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled R8 = Option B: \"Planned temporary service\" (2026-10-26 1:31 PM ET).",
@@ -47,7 +47,8 @@
       "Wording: sort_order 4 follows the published articles in core-group/commitment, which use 1, 2, and 3.",
       "Wording: a planned last day may be written in human notes or an optional commitment note. That text is a plan only. It is not an enforced end date, and passing it does not withdraw anyone.",
       "Wording: quoted 3 John 1:6 exactly as shown on read.lsbible.org on 2026-10-26, including the lowercase opening. Superscript cross-reference letters were not part of the prose and were omitted.",
-      "Left out of draft.sources: Stetzer and Rogers, Building Your Core Team (Send Network, 2022) pp. 23-24. Background only. No fetchable page for an exact quote, and the text was not copied."
+      "Left out of draft.sources: Stetzer and Rogers, Building Your Core Team (Send Network, 2022) pp. 23-24. Background only. No fetchable page for an exact quote, and the text was not copied.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

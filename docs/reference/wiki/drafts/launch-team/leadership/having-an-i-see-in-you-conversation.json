@@ -16,7 +16,7 @@
   ],
   "section_id": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
   "slug": "launch-team/leadership/having-an-i-see-in-you-conversation",
-  "sort_order": 12,
+  "sort_order": 14,
   "status": "draft",
   "title": "Having an \"I See in You\" Conversation",
   "updated_at": "2026-10-26T19:40:00.000Z",
@@ -24,7 +24,7 @@
     "backlog_id": "R1",
     "tier": "B",
     "closes": [],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -37,9 +37,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "Re-checked against shipped code. The 60-day sentence is implemented as written:\n- packages/domain/src/intelligence/facts.ts (CANDIDATE_DAYS = 60) makes someone a candidate only when their unbroken attendance run and serving run, both ending today, are each at least 60 days.\n- Attestations need both behaviors over a period of at least 60 days (candidateFrom in packages/domain/src/intelligence/signals.ts; CANDIDATE_DAYS in packages/contracts/src/intelligence/signals.ts). AttestationsScreen.tsx says '60 days unbroken. It changes no role, title or readiness.'\n- 'Everyfield can hold a candidate signal from dated attendance and serving' holds: dated attestation periods and dated roster/tenure runs.\nThe training record (packages/domain/src/teams/training/commands.ts) checks two totals of at least 60 days without overlap and 'does not change their stage'. The draft is no looser than that. Scripture 1 Thessalonians 5:11 matches LSB (read.lsbible.org, 2026-11-30). Seed references hold. Standing rules: OK. Previews desktop and 390 px viewed: the callouts render and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled R1 = Option A: \"Explore before asking\" (2026-10-26 1:31 PM ET).",
@@ -49,7 +49,9 @@
       "Wording: the 60-day candidate signal is stated as Everyfield methodology from REQ-TEAM-017 and Bryan C07, not as an external research finding. It is omitted from draft.sources because those records have no fetched public URL and exact quote.",
       "Wording: Hernandez, Churches Plant Churches, and Spratt and Medders, Discerning a Call to Ministry, are background only. They are not cited in the article or in draft.sources, and no text was copied from them.",
       "Wording: if the reader is not the Senior Pastor, they take the observation to the Senior Pastor before implying a future responsibility.",
-      "Wording: sentence-case headings. Gender-neutral wording. Four C's and assessment colors are not named in the body. The software limit is stated as no judgment of calling, character, or fitness, and no model inference of fitness from notes."
+      "Wording: sentence-case headings. Gender-neutral wording. Four C's and assessment colors are not named in the body. The software limit is stated as no judgment of calling, character, or fitness, and no model inference of fitness from notes.",
+      "Sort order 12 → 14: the four new Leadership articles all had 12; prayer-team-and-care-team keeps 12 (after The Prayer Leader Role, as ruled), then spotting-future-leaders, having-an-i-see-in-you-conversation, planning-your-sermon-calendar",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

@@ -28,9 +28,9 @@
 		"replaces_id": "eded80bd-e505-4a56-91d6-67b8d071ef73",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row eded80bd: adds the opening line 'Your network may already define your pillars. If it doesn't, Acts 2:42 is one common model, and this article shows several others.' (framing only, no factual claim); excerpt 'your plant' becomes 'your church plant'; related_article_slugs swaps the old welcome slug for getting-started/welcome-to-the-everyfield-wiki (same-batch draft) and 8-critical-success-factors-overview for frameworks/the-4-pillars. Sources: none listed or needed. Scripture Acts 2:42 (quoted twice) matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: no 'playbook' or old slug, no bare 'plant', no he/him, no size figures or ids; the Five Solas table is one example framework among four, not an endorsement. Lint's only error is the welcome slug, pending its promotion. Previews desktop and 390 px viewed: function, framework and application tables and callouts render; LSB notice present."
 		},
 		"rulings": [
 			"D3 Welcome article rename, Sebastian Oct 31: related_article_slugs now names getting-started/welcome-to-the-everyfield-wiki. This draft lints against the live seed only after the welcome draft is promoted.",
@@ -38,7 +38,8 @@
 			"F55: related_article_slugs now names frameworks/the-4-pillars (it had no inbound link) in place of frameworks/8-critical-success-factors-overview, which keeps other inbound links.",
 			"F53: excerpt says 'church plant' instead of a bare 'plant'.",
 			"D7 check: 'Unity' in the pillar functions table and 'Unity becomes difficult' are ordinary uses and stay.",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

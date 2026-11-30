@@ -35,7 +35,8 @@
 		"rulings": [
 			"Everyfield instead of outside tools (Page table 'Outside tools where Everyfield already helps'): feature claims match docs/product (people.md, meetings-follow-up.md, tasks.md). Slice 1's wording is reused: 'Everyfield doesn't handle giving or children's check-in.' Here: contact history points to Everyfield's people, contact log and follow-up tasks instead of 'Church Management Software'.",
 			"The ASCII-art code block becomes a ```diagram flow block with the same steps in the same order (main's lint rule fails ASCII art in drafts; slice 1 did the same).",
-			"F58 read time: read_time_minutes recomputed from lint's word count (rounded words / 200)."
+			"F58 read time: read_time_minutes recomputed from lint's word count (rounded words / 200).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

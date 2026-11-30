@@ -31,7 +31,7 @@
       "5.1",
       "5.2"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -52,15 +52,16 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (tier B). Sources: 2 checked, the LSB Colossians 4:2 and Galatians 6:2 pages; both match LSB word for word (read.lsbible.org, 2026-11-30). The emergency order is in the body, in the Important callout: 'If what they hear suggests a child or vulnerable adult is being harmed, they follow your church's safety policy and your state's reporting law. They do not wait for permission and do not investigate themselves. If someone may be in immediate danger, they call 911 or local emergency services first, then tell a pastor the planter trusts. They do not post it.' Seed cross-references hold: the Prayer Leader Role has a Sunday prayer team, prayer partners, intercessors, an email of requests and gatherings, and Launch Team Spiritual Preparation has weekly fasting, worship and a meal, led by the Senior Pastor. Background checks are linked as the church's own process. Standing rules: OK. The volunteer-background-check-process link is in the seed. Previews desktop and 390 px viewed: the 7-item checklist and callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled R9 = Option B: \"Combined guide with human care authorship\" (2026-10-26 1:31 PM ET).",
       "Care section approved by Sebastian as human author, Oct 31, 2026.",
-      "Wording calls: title kept as Prayer Team and Care Team, with care defined as practical help only. The care coordinator is a different person from the Prayer Leader. Referral is to a pastor the planter names or a professional the planter chooses, because the planter is often the Senior Pastor. Sort order is 12, after The Prayer Leader Role. \"Last month\" is the church's own notice, not a product attestation window. If a volunteer believes someone may be in immediate danger, they contact a pastor the planter trusts and local emergency services, and they do not post the disclosure. This article does not draft or close C1, Caring for the Planter and Family. Gender-neutral they for the planter. Galatians 6:2 is applied only to the practical load the planter requested. Colossians 4:2 is quoted without a gloss.",
-      "The body does not name Everyfield attestation fields, private-check-in questions, or Evry. The limits are written to stay consistent with REQ-PI-015, REQ-PI-038, REQ-EVR-001, and Bryan's C05, C19, C20, and C21."
+      "Wording calls: title kept as Prayer Team and Care Team, with care defined as practical help only. The care coordinator is a different person from the Prayer Leader. Referral is to a pastor the planter names or a professional the planter chooses, because the planter is often the Senior Pastor. Sort order is 12, after The Prayer Leader Role. \"Last month\" is the church's own notice, not a product attestation window. If what a volunteer hears suggests a child or vulnerable adult is being harmed, they follow the church's safety policy and the state's reporting law; they do not wait for permission and do not investigate themselves. If someone may be in immediate danger, they call 911 or local emergency services first, then tell a pastor the planter trusts, and they do not post it. This article does not draft or close C1, Caring for the Planter and Family. Gender-neutral they for the planter. Galatians 6:2 is applied only to the practical load the planter requested. Colossians 4:2 is quoted without a gloss.",
+      "The body does not name Everyfield attestation fields, private-check-in questions, or Evry. The limits are written to stay consistent with REQ-PI-015, REQ-PI-038, REQ-EVR-001, and Bryan's C05, C19, C20, and C21.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

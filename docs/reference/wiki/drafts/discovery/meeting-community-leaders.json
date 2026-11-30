@@ -15,7 +15,7 @@
   ],
   "section_id": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
   "slug": "discovery/meeting-community-leaders",
-  "sort_order": 9,
+  "sort_order": 12,
   "status": "draft",
   "title": "Meeting Community Leaders",
   "updated_at": "2026-10-26T16:00:00.000Z",
@@ -31,7 +31,7 @@
       "24.2",
       "24.5"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -132,9 +132,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article. Sources: 12 checked, fetched 2026-11-30. USAGov elected-officials page has the federal/state/local contacts line, the city, county and town line and LAST UPDATED: March 2, 2026; USAGov local-governments has contacts by state. NCES CCD school search has the no-endorsement/accreditation note and the source line for the 2024-2025 and 2025-2026 school years. IRS disclosure page has the public-inspection text and Last Reviewed 03-Jul-2026. IRS Form 990-series page: most organizations file, and the form depends on financial activity. i990 Part III: program service accomplishments, and line 1 mission as articulated or adopted by the governing body. Note: 'it does not name the current principal' is a practical remark with no source. Scripture James 1:19 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: the table, lists, checklist and callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled B3 = Option A: \"Listen before proposing\" (2026-10-26).",
@@ -143,7 +143,9 @@
       "Wording call: scripture is James 1:19 (LSB), looked up individually on read.lsbible.org, rather than repeating Proverbs 18:13, which the published demographic article already quotes for a related listening point.",
       "Wording call: the article does not state state-by-state recording-consent rules. It tells the reader not to record unless they know the rule where they are meeting.",
       "Wording call: congregation research starts with the church's own public materials. The article does not tell readers to pull Form 990 filings on churches.",
-      "Wording call: sort_order 9 places the new discovery article after mapping-your-target-area."
+      "Wording call: sort_order 9 places the new discovery article after mapping-your-target-area.",
+      "Sort order 9 → 12: the six new Discovery articles all had 9; they now follow the seed rows at 7 and 8 in this order: planter-assessment-what-to-expect, training-options-for-planters, your-partnership-agreement-with-a-sending-church, meeting-community-leaders, running-a-community-needs-survey, writing-a-target-area-report",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

@@ -28,15 +28,16 @@
 		"replaces_id": "4642b9be-89a3-47f5-829a-0636c644f6d6",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 4642b9be: three sentences change. 'Acts 2:42 (LSB) provides the foundational model' becomes 'Your network may already define your pillars. If it doesn't, Acts 2:42 (LSB) is one common model'; 'four pillars emerge' becomes 'many churches draw four pillars'; 'several proven frameworks' becomes 'several other common frameworks'. All three narrow claims and add none. Title, excerpt and related_article_slugs are unchanged. Sources: none listed or needed. Scripture Acts 2:42 (two callouts) matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: no 'playbook', 'church plants' only in the plural, no he/him, no size figures or ids; the Five Solas are listed as one alternative framework without taking a side. Lint passes. Previews desktop and 390 px viewed: function and three framework tables, callouts and both Acts 2:42 callouts render; LSB notice present."
 		},
 		"rulings": [
 			"F27: the Acts 2:42 section now opens with 'Your network may already define your pillars. If it doesn't, Acts 2:42 (LSB) is one common model' and says 'many churches draw four pillars' instead of 'four pillars emerge'. The Acts 2:42 quotations are unchanged. A full merge is deferred because promotion cannot delete an article or add a redirect.",
 			"Wording choice: 'several proven frameworks' becomes 'several other common frameworks' (no evidence for 'proven').",
 			"D7 check: 'Unity fragments', the 'Unity' function row and 'Unity in diversity' are ordinary uses and stay.",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

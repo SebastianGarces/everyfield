@@ -28,9 +28,9 @@
 		"replaces_id": "3e411a4a-1274-4817-8607-5009acd90b7a",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 3e411a4a: the 50-100 figures are removed from Objective 1, the '50-100 adults' table row (now 'Critical mass | A larger group creates momentum and spreads the work'), the 'Grow the Launch Team' heading, the diagram and the checklist ('Launch Team size goal reviewed with your coach'); the methodology sentence becomes the D5 text 'Many church plants find 50-100 committed adults a helpful benchmark. It is not a requirement to launch or to set a launch date...'; 'Unity' becomes 'Cohesion' in the Cohesive row; the ASCII diagram becomes a 5-node diagram flow block; welcome slug renamed in related_article_slugs. Sources: none listed; edits remove figures. Scripture Luke 14:28 matches LSB word for word (read.lsbible.org, 2026-11-30); its he is scripture. Standing rules checked on full content: size only as a non-gating benchmark; the coach checklist item assumes an outside coach, not Everyfield coaching. Lint's only error is the pending welcome slug. Previews desktop and 390 px viewed: tables, diagram (readable at both widths), checklist render; LSB notice present."
 		},
 		"rulings": [
 			"D3 Welcome article rename, Sebastian Oct 31: related_article_slugs now names getting-started/welcome-to-the-everyfield-wiki. This draft lints against the live seed only after the welcome draft is promoted.",
@@ -38,7 +38,8 @@
 			"D5 applied: the 50-100 figures in the objective, heading, diagram and checklist are removed; SIZE_RULE replaces 'the benchmarks of this planting methodology'; the checklist item now reads 'Launch Team size goal reviewed with your coach'.",
 			"D7 applied: the 'Cohesive' row explains itself with 'Cohesion' instead of 'Unity'.",
 			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
-			"Team review round 2, Nov 1: the objectives' ASCII diagram is now a ```diagram flow block (main's #399 lint rule). Same nodes in the same order; 'enables' and 'supported by' move into the details of People and of the support row."
+			"Team review round 2, Nov 1: the objectives' ASCII diagram is now a ```diagram flow block (main's #399 lint rule). Same nodes in the same order; 'enables' and 'supported by' move into the details of People and of the support row.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

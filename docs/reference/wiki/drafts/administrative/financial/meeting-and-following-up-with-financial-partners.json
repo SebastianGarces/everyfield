@@ -16,7 +16,7 @@
   ],
   "section_id": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
   "slug": "administrative/financial/meeting-and-following-up-with-financial-partners",
-  "sort_order": 11,
+  "sort_order": 12,
   "status": "draft",
   "title": "Asking Financial Partners and Following Up",
   "updated_at": "2026-10-26T21:50:00.000Z",
@@ -36,7 +36,7 @@
       "16.9",
       "16.10"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -97,9 +97,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (no replaces_id), checked in full. Sources: 7 checked; IRS Publication 1771 (Rev. 11-2023 PDF) contains the date-of-contribution sentence, the $250 contemporaneous-acknowledgment rule, 'the amount of any monetary contribution', the no-goods-or-services statement and the $300 sample received on December 12, 2015; its pledge-card text is limited to payroll deductions, as the draft's ruling says. IRS Publication 526 (2025) has 'unconditional delivery' and the promissory-note sentence, so the 'Publication 526 for 2025' callout holds. The meal sentence is supported by the goods-or-services rule. Scripture 2 Corinthians 9:7 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK ('church plant' throughout, he/his only inside the verse, coach is the reader's own coach, and 'Everyfield does not store this meeting' claims no finance feature). Links: 4 seed financial articles. Previews desktop and 390 px viewed: both checklists, the two-column ask-log table and the warning/insight/important/scripture callouts render; LSB notice present."
     },
     "rulings": [
       "Bryan ruled B2 = Option A: \"A specific request\" (2026-10-26 1:31 PM ET).",
@@ -110,7 +110,9 @@
       "Wording call on ownership: the planter owns this follow-up because the planter owns the ask. Do not assign the amount conversation to a Core Group member. C01 and C13 still apply. The owner is written on the row so a stale partner follow-up is not treated as proof the planter is behind on follow-ups they do not own.",
       "Wording call on Publication 1771: its pledge-card language is for payroll-deduction records, not a partner's spoken commitment. This draft does not use that payroll rule as the meeting rule. A promise stays off the acknowledgment because Publication 1771 describes a contribution received, and Publication 526 times a contribution at unconditional delivery. A promissory note is cited only as the closest IRS statement that a written promise is not yet a gift. A spoken yes is recorded as a commitment, not described as a promissory note.",
       "Wording call on news: permission to hear church plant news, with no amounts, is separate from permission to reconnect about the request. A no to the money follow-up can still allow news. No contact at all means stop.",
-      "Applied Bryan's C06 ruling: partner commitments are outside support, not Core Group generosity. Applied the published boundary that the Senior Pastor does not receive individual gift amounts. A single-partner budget line can still reveal a household, so you do not use that inference."
+      "Applied Bryan's C06 ruling: partner commitments are outside support, not Core Group generosity. Applied the published boundary that the Senior Pastor does not receive individual gift amounts. A single-partner budget line can still reveal a household, so you do not use that inference.",
+      "Sort order 11 → 12: church-insurance-basics already moved to 10, so the two new fundraising articles take the next unused orders",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

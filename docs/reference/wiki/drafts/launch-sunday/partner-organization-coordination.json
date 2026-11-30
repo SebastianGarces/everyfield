@@ -36,7 +36,8 @@
 			"D9 Launch Sunday invitations, Sebastian Oct 31: 'partner leader on Launch Sunday, other supporters visit weeks 2–3'.",
 			"F32: Step 1 reads 'Invite a partner representative 6–8 weeks ahead to take part in the Launch Sunday service, for example a greeting or a prayer.' The email for church leaders carries 'Ask your congregation to pray for us on Launch Sunday. If people would like to visit, the second or third Sunday is the best time to come.', and the sample email asks the same with blanks for the two dates. The slide keeps the date and adds 'Pray with us on [date]'; it drops the service time, so the slide asks for prayer rather than attendance.",
 			"No line invites partner congregations in general to attend Launch Sunday. A link to the C9 article launch-sunday/who-to-invite-to-launch-sunday waits until that tier C article is published, because lint rejects unknown slugs.",
-			"Maya (Head of Growth) Nov 13 2026 copy audit: sample email subject, salutation and sign-off use Maya's polish; the weeks 2–3 body is unchanged. related_article_slugs adds launch-sunday/who-to-invite-to-launch-sunday; lint resolves it only after that tier C draft is promoted, so this draft cannot be promoted before it."
+			"Maya (Head of Growth) Nov 13 2026 copy audit: sample email subject, salutation and sign-off use Maya's polish; the weeks 2–3 body is unchanged. related_article_slugs adds launch-sunday/who-to-invite-to-launch-sunday; lint resolves it only after that tier C draft is promoted, so this draft cannot be promoted before it.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

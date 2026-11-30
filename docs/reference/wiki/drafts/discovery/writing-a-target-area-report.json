@@ -15,7 +15,7 @@
   ],
   "section_id": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
   "slug": "discovery/writing-a-target-area-report",
-  "sort_order": 9,
+  "sort_order": 14,
   "status": "draft",
   "title": "Writing a Target Area Report",
   "updated_at": "2026-10-26T19:25:05Z",
@@ -30,7 +30,7 @@
       "9.4.i",
       "9.4.j"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -147,9 +147,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article. Sources: 14 checked, fetched 2026-11-30. The ACS General Handbook 2020 PDF has the nationwide survey, sampling error and margin of error for each estimate. The Census ACS-and-census page has the shorter question set and the ACS topics. The 2020 DI-Q1 questionnaire PDF asks for the people count, tenure (owned/rented), sex, age, Hispanic origin, race and relationship, and has no religion question. Pew 2023 says the census has never directly asked about religion and has gathered it by other means. NARA state archives 'as of April 2022', AASLH 'preserve and interpret', NHGIS 1790 to present with tracts and blocks, the HUD Consolidated Plan text, and Lausanne CTC on partnership as shared submission and 'preferences'. The launch-date factor sentence matches the seed article variables-that-drive-your-launch-date. Scripture Proverbs 18:17 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: the table, lists, checklist and callouts render, and the LSB notice is present."
     },
     "rulings": [
       "Bryan ruled B17 = Option B: \"Community-informed ministry report\" (2026-10-26).",
@@ -158,7 +158,9 @@
       "No minimum number of conversations, no score or grade for other churches, and no average household profile.",
       "Ministry priorities stay with the Senior Pastor and the other leaders who share the work. The report lists needs and possible partnerships as considerations, not decisions.",
       "Scripture is Proverbs 18:17 LSB, checked one verse at a time on read.lsbible.org on 2026-10-26, rather than repeating Proverbs 18:13 from the two data guides.",
-      "sort_order 9 places this article after Mapping Your Target Area in the discovery section."
+      "sort_order 9 places this article after Mapping Your Target Area in the discovery section.",
+      "Sort order 9 → 14: the six new Discovery articles all had 9; they now follow the seed rows at 7 and 8 in this order: planter-assessment-what-to-expect, training-options-for-planters, your-partnership-agreement-with-a-sending-church, meeting-community-leaders, running-a-community-needs-survey, writing-a-target-area-report",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

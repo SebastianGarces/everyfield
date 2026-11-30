@@ -28,12 +28,13 @@
 		"replaces_id": "07cd0a33-3344-4602-9939-ac46bb4301c0",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row: one paragraph changed (F45). The unsourced 'Research consistently shows that written commitments are more powerful than verbal ones' becomes 'Writing a commitment down often makes it clearer and easier to keep', a hedged claim with no research appeal. 'activates a deeper level of commitment' becomes 'marks a clear moment of decision'. Title, excerpt and related slugs are unchanged and the related slugs exist in seed. Sources: none listed and none needed now that the research claim is gone; no 'research shows' or 'studies show' remains in the content. Scripture James 5:12 (the 'But let your yes be yes...' clause) matches LSB word for word as an exact substring of the verse (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: the Insight, Important and Tip callouts and the scripture callout render, nothing is cut off, and there are no tables. LSB notice present at the foot."
 		},
 		"rulings": [
-			"F45: the unsourced research claim becomes 'Writing a commitment down often makes it clearer and easier to keep.' 'activates a deeper level of commitment' becomes 'marks a clear moment of decision'."
+			"F45: the unsourced research claim becomes 'Writing a commitment down often makes it clearer and easier to keep.' 'activates a deeper level of commitment' becomes 'marks a clear moment of decision'.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

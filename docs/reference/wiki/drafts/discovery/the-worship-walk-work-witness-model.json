@@ -29,16 +29,17 @@
 		"replaces_id": "e4bb0e6f-5019-48d3-a1bd-b7365790e56d",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row e4bb0e6f: the article's own 'The Ministry Funnel' section (diagram, four stage lists, tip) is removed; a new sentence 'The funnel is a common pathway into the church; all four W's grow together in a disciple's life.' links to /wiki/frameworks/the-ministry-funnel, which is added to related_article_slugs; the H2 becomes 'Why the 4 W's Matter for Church Planting'; 'gatherings' becomes 'meetings'; the Launch Team Worship line drops 'Peak Performance'. No new factual claim. Sources: none listed or needed. Scripture Acts 1:8 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK (no 'playbook', 'church plant' only, no size figures, ids or service claims). Lint passes. Previews desktop and 390 px viewed: tables, callouts and the new link render; LSB notice present. Note: at 390 px the unchanged seed title 'Worship/Walk/Work/Witness' does not wrap, so the capture is 463 px wide (horizontal scroll); this exists in the published row too and is not introduced by this edit."
 		},
 		"rulings": [
 			"D6 Add the 4th W, Sebastian Oct 31: Worship/Walk/Work/Witness everywhere.",
 			"F25: the article's own funnel section is removed; the opening section now says 'The funnel is a common pathway into the church; all four W's grow together in a disciple's life.' and links to frameworks/the-ministry-funnel, which is added to related_article_slugs (F55).",
 			"F20 seed half: the Launch Team training line reads 'Worship — teaching on your worship philosophy' with no Peak Performance reference.",
 			"Wording choice: the heading 'Why This Model Matters' becomes 'Why the 4 W's Matter' to drop internal-method wording (F09); 'Core Group gatherings' becomes 'Core Group meetings' (F54).",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58)."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

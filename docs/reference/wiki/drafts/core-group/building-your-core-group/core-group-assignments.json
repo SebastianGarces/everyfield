@@ -28,13 +28,14 @@
 		"replaces_id": "7d84e91e-3473-494b-8518-bb0087c91d2b",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row: one line changed, 'Collecting offerings during Core Group gatherings' becomes '...Core Group meetings' (F54); title, excerpt and related_article_slugs unchanged; read time 6. Sources: none listed and none needed, since the edit adds no factual claim. Scripture 1 Peter 4:10 matches LSB word for word, including the closing dash (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Finance appears only as the Core Group's own giving and money handling, not as an Everyfield service; no playbook, no bare 'plant' noun, no he/him for the pastor, no internal ids, no size gate. Related slugs (what-is-a-core-group, core-group-meeting-format, growing-your-core-group, frameworks/the-4-cs) all exist in seed. Previews desktop and 390 px viewed: the 'Why These Three?' table, the Important, Insight, Warning and Tip callouts and the scripture callout render; LSB notice present at the foot."
 		},
 		"rulings": [
 			"F54: 'Core Group meetings' replaces 'Core Group gatherings'.",
-			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58), so the draft has no read-time warning."
+			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58), so the draft has no read-time warning.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

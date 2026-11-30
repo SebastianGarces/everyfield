@@ -28,15 +28,16 @@
     "replaces_id": "5e8e4b82-905a-4110-ac3a-a45cb0155365",
     "sources": [],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "Diffed against seed row 5e8e4b82:\n- Two 'Launch Playbook' sentences rewritten or cut.\n- 'Research on effective mentoring relationships identifies' replaced with 'Five habits that help'.\n- 'your plant' becomes 'your church plant', and 'Don't plant alone' becomes 'Don't plant a church alone'.\n- 'Leverage' becomes 'Ask Your Network'.\n- Two new paragraphs under Experienced Planter (advice, no figures or statistics).\n- read_time 9 becomes 7.\nThe draft has no 'playbook'/'Launch Playbook' wording in title, excerpt or content. Related slug getting-started/welcome-to-the-launch-playbook is replaced by getting-started/welcome-to-the-everyfield-wiki, a draft promoted in this batch (lint errors on it until then); no link to the old slug remains. Sources: none; added text makes no factual claim. Scripture Proverbs 15:22 and 27:17 match LSB word for word (read.lsbible.org, 2026-11-30). Standing rules: OK; coaching is people or networks, not Everyfield. Previews desktop and 390 px viewed: both tables, callouts and LSB notice render; 390 px Benefit table words split mid-word but stay legible."
     },
     "rulings": [
       "R13 = Option A: \"Small examples in place\" (recorded in Bryan's 2026-10-26 answers; \"Who decides\" for R13 is Sebastian, and Sebastian approved writing it on 2026-10-26).",
       "Wording: placed the planter-a-few-years-ahead suggestion inside the existing Experienced Planter role, not as a new mentor type. The conversation is practical learning. It does not make calling confirmation the mentor's job, and it does not grant access to personal check-in records.",
       "Wording: set read_time_minutes from 9 to 7 so it matches the edited length. Left title, slug, excerpt, roles, and related articles unchanged.",
-      "Sources: left draft.sources empty. The published row had no source metadata. NAMB book titles stay out of sources because lint requires a URL and an exact quote, and the books were not copied."
+      "Sources: left draft.sources empty. The published row had no source metadata. NAMB book titles stay out of sources because lint requires a URL and an exact quote, and the books were not copied.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

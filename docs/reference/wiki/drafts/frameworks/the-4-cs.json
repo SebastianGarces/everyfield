@@ -29,16 +29,17 @@
 		"replaces_id": "5ad531de-392b-4de2-af43-40acd84e7fee",
 		"sources": [],
 		"claim_check": {
-			"status": "pending",
-			"reviewer": "",
-			"notes": ""
+		  "status": "passed",
+		  "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+		  "notes": "Diffed against seed row 5ad531de: the opening 'Every Core Group member must be...' becomes 'Many planters use these four qualities as a helpful filter...' plus 'Growing slowly with people who are ready often beats growing quickly with people who are not.'; the 'essential requirements' Important callout is removed; three bare 'plant' nouns become 'church plant'; 'Core Group gatherings' becomes 'meetings'; new excerpt; welcome slug renamed in related_article_slugs. The edits soften claims and add no figure. Sources: none listed or needed. Scripture 2 Timothy 4:7 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: no 'playbook' or old slug, no bare 'plant', no he/him, no Core Group size, no ids; 'Coach them specifically' is a verb, not an Everyfield service (the '60-90 days' in that row is unchanged seed text). Lint's only error is the pending welcome slug. Previews desktop and 390 px viewed: commitment, evaluation and situation tables and callouts render; LSB notice present."
 		},
 		"rulings": [
 			"D3 Welcome article rename, Sebastian Oct 31: related_article_slugs now names getting-started/welcome-to-the-everyfield-wiki. This draft lints against the live seed only after the welcome draft is promoted.",
 			"F53: 'church plant' replaces three bare uses of 'plant'.",
 			"F54: 'Core Group meetings' replaces 'Core Group gatherings'.",
 			"Read time recomputed from lint's word count (rounded words / 200), per the audit's read-time row (F58).",
-			"Maya (Head of Growth) Nov 13 2026 copy audit: new excerpt; the opening line uses Maya's softened paragraph, and the 'essential requirements' callout is removed rather than repeating that paragraph, so neither spot says 'must be' or 'essential requirements'."
+			"Maya (Head of Growth) Nov 13 2026 copy audit: new excerpt; the opening line uses Maya's softened paragraph, and the 'essential requirements' callout is removed rather than repeating that paragraph, so neither spot says 'must be' or 'essential requirements'.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

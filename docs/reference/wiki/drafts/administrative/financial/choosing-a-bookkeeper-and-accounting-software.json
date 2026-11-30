@@ -35,7 +35,8 @@
 		},
 		"rulings": [
 			"D1 elder polity, Sebastian Oct 31: each place that named the elders now says 'the elders or the governing body your bylaws name'; later mentions in the same passage say 'that body' or 'they'. Every control (two signatures, approval thresholds, designated funds only, reporting) is unchanged.",
-			"F55 orphans: related_article_slugs gains administrative/legal/hr-records-and-required-forms so that article has an inbound link from a related slice article."
+			"F55 orphans: related_article_slugs gains administrative/legal/hr-records-and-required-forms so that article has an inbound link from a related slice article.",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

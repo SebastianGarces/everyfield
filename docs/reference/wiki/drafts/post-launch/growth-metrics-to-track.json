@@ -33,7 +33,8 @@
 		},
 		"rulings": [
 			"F47 unsourced benchmarks: each unsourced figure is labelled 'illustrative starting targets; set your own' (wording choice: label rather than remove, so readers keep a starting point). Revert by removing the figures. Here: the four 'Healthy benchmark' rows become 'Illustrative target', and the sample dashboard targets are labelled.",
-			"Wording choice: the unsourced 'Follow-up directly correlates with return rate' becomes F44's hedged wording ('Many churches find that quick follow-up makes a return visit more likely')."
+			"Wording choice: the unsourced 'Follow-up directly correlates with return rate' becomes F44's hedged wording ('Many churches find that quick follow-up makes a return visit more likely').",
+			"Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
 		]
 	}
 }

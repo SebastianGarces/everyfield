@@ -16,7 +16,7 @@
   ],
   "section_id": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
   "slug": "administrative/financial/raising-outside-support-your-fundraising-strategy",
-  "sort_order": 10,
+  "sort_order": 11,
   "status": "draft",
   "title": "Raising Outside Support",
   "updated_at": "2026-10-26T20:40:00.000Z",
@@ -30,7 +30,7 @@
       "8.3.b",
       "8.3.c"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -107,9 +107,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article (no replaces_id), checked in full. Sources: 9 checked; IRS Publication 526 (2025) lists 'Payments to a member of the clergy that can be spent as they wish' under Contributions to Individuals, with the 'specific individuals' and 'even if you make them to a qualified organization' sentences. These support the clergy callout and the earmarking sentence. ECFA Standards page (content embedded in page JSON) has 7.1 truthfulness plus dating past events, 7.2 honoring appeals and no unrealistic expectations, 7.3 timely acknowledgments, 7.4 hardship and 7.5 no percentage compensation, all verbatim. Scripture Philippians 4:17 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK; Everyfield is said not to store gifts or score generosity. Links to 5 seed articles; the Financial Sustainability and First Year Budget Planning references match those seed rows. Previews desktop and 390 px viewed: bullet list, checklist, the four-row report table and all callouts render; LSB notice present."
     },
     "rulings": [
       "Bryan ruled B1 = Option B: \"Planter-led support raising\" (2026-10-26 1:31 PM ET).",
@@ -117,7 +117,9 @@
       "Wording call on confidentiality: Bryan's Option B ruling assigns the ask to the planter and gift receipt and the books to the Financial Leader. It did not authorize the Senior Pastor to see individual giving records. This draft keeps the published boundary in Principles of Financial Accountability. You may know the amount you requested because you named it. You do not receive gift records, payment confirmations, or household amounts. Reports are budget-line totals only. A single-partner line can reveal a payment by inference. The draft says not to chase that amount or use it when preaching, praying in public, or deciding how to treat the partner.",
       "Wording call on how hard to ask: Bryan did not rule a repeated-ask or percentage model. This draft teaches one specific budget-line request and one follow-up if the person asked for time. A no ends the ask. No one is paid a percentage of gifts raised. The percentage limit follows ECFA Standard 7.5, fetched 2026-10-26, not a new Everyfield rule.",
       "Wording call on primary funding: the planting guidance still assigns primary funding to the Core Group. This draft does not replace that with partner funding as the ongoing base, and it does not adopt the unchosen option of a smaller launch paced mainly by local giving. Outside support is planter-led money for named launch budget lines, including operating costs, tracked apart from Core Group generosity. Local giving remains the post-launch path in Financial Sustainability. This draft does not revise the Core Group assignments article, which says no outside organization writes checks. It follows the named budget, accountability, and sustainability articles.",
-      "Applied Bryan's C06 ruling: outside support is funds available to launch, not evidence that the Core Group is giving sacrificially. Generosity and financial readiness stay separate questions, including C21's question of whether people are learning to give sacrificially."
+      "Applied Bryan's C06 ruling: outside support is funds available to launch, not evidence that the Core Group is giving sacrificially. Generosity and financial readiness stay separate questions, including C21's question of whether people are learning to give sacrificially.",
+      "Sort order 10 → 11: church-insurance-basics already moved to 10, so the two new fundraising articles take the next unused orders",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }
