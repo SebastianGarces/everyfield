@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { ask, quoted, sql } from "./evry.mjs";
+import { ask, closeEvry, quoted, reopen, sql } from "./evry.mjs";
 import { asksAndApproves, sameSaved } from "./evry-core.mjs";
 import { cronTick } from "../../../tools/app/local.ts";
 import { button, RUN } from "./owner.mjs";
@@ -359,7 +359,7 @@ async function assessed(s, app) {
 		one(app, `SELECT count(*) FROM assessment_run WHERE plant_id='${plant(app)}' AND outcome='published'`) !== "0";
 	for (let tick = 0; !published(); tick += 1) {
 		assert.ok(tick < 10, "no Plant Intelligence assessment was published after 10 job runs");
-		assert.equal(await cronTick(s.app.repo), 200, "the job run failed");
+		assert.equal(await cronTick(app.repo), 200, "the job run failed");
 		await s.page.waitForTimeout(1_000);
 	}
 }
@@ -405,7 +405,6 @@ const INTELLIGENCE_ROWS = [
 		"Evry names the same findings, date and success-factor standings the screen shows",
 		async ({ as, app }) => {
 			const s = await as("owner");
-			s.app = app;
 			await assessed(s, app);
 			const screen = await assessmentScreen(s);
 			const [, measured] = /assessment, measured ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(screen.body) ?? [];
@@ -436,7 +435,6 @@ const INTELLIGENCE_ROWS = [
 		"both saved the same feedback rows, and each shows Not useful pressed after a reload",
 		async ({ as, app }) => {
 			const s = await as("owner");
-			s.app = app;
 			await assessed(s, app);
 			await s.go("/intelligence");
 			const notUseful = () => s.main().getByRole("button", { name: "Not useful" });
@@ -470,7 +468,8 @@ async function overviewScreen(s) {
 	});
 }
 
-const answerOf = (answer) => answer.slice(answer.lastIndexOf("Evry answered: ") + "Evry answered: ".length);
+const answerOf = (answer) =>
+	answer.slice(answer.lastIndexOf("Evry answered: ") + "Evry answered: ".length).split(" Message Evry Enter sends")[0];
 
 const overviewRead = (role) =>
 	act(
@@ -751,4 +750,255 @@ const MEMBER_REST_REFUSALS = [
 	refusedRow("member", "Settings", "Send my digest daily"),
 ];
 
-export const EVRY_REST_ROWS = [...DOCUMENT_ROWS, wikiAsk("owner", "calling"), wikiBookmark("owner"), ...LAUNCH_ROWS, ...INTELLIGENCE_ROWS, overviewRead("owner"), overviewRead("riverside"), ...SETTINGS_ROWS, documentsRead("owner"), launchRead("owner"), settingsRead("owner"), ...MEMBER_REST_ROWS, ...MEMBER_REST_REFUSALS];
+const DISCOVERY_TEMPLATE = "Vision Meeting Follow-up Letter";
+const discoveryTenant = (app) =>
+	one(app, "SELECT tenant_id FROM document WHERE title='Notes on my calling' LIMIT 1");
+
+const ownDocument = (app, id) => {
+	const [[columns, body, trailRows]] = sql(
+		app,
+		`SELECT json_build_array(d.kind, d.title, d.template_id, d.template_version, d.document_class, d.revision,
+			d.archived_at IS NULL, r.version_number, r.import_state, (SELECT count(*) FROM document_revision x WHERE x.document_id=d.id)),
+			r.body,
+			(SELECT json_agg(json_build_array(action, kind, subject_type, actor_id) ORDER BY occurred_at, id) FROM audit_event WHERE subject_id=d.id)
+		FROM document d JOIN document_revision r ON r.id=d.current_revision_id WHERE d.id='${id}'`,
+	);
+	return [columns, trailRows, bodyOf(body, id)];
+};
+
+const newestOwn = (app, title) =>
+	one(
+		app,
+		`SELECT id FROM document WHERE tenant_id='${discoveryTenant(app)}' AND title=${quoted(title)}
+		ORDER BY (SELECT min(recorded_at) FROM document_revision r WHERE r.document_id=document.id) DESC LIMIT 1`,
+	);
+
+const DISCOVERY_REST_ROWS = [
+	act(
+		"discovery",
+		"Documents",
+		"ask Evry which templates they can start from, and read Documents",
+		"the same five Discovery templates",
+		async ({ as }) => {
+			const s = await (await as("discovery")).go("/documents");
+			const shown = (
+				await s
+					.main()
+					.getByRole("button", { name: /^Use / })
+					.evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label") ?? b.innerText))
+			)
+				.map((t) => t.replace(/^Use /, "").trim())
+				.sort();
+			assert.equal(shown.length, 5, `Documents offers ${JSON.stringify(shown)}`);
+			const said = answerOf((await ask(s, "Which templates can I start from?", { path: "/documents" })).answer);
+			const titles = shown.filter((t) => said.includes(`${t}:`));
+			assert.deepEqual(titles, shown, `Evry listed ${said}`);
+			assert.match(said, /these 5 templates/);
+			console.log(`     templates: ${JSON.stringify(shown)}`);
+		},
+	),
+	act(
+		"discovery",
+		"Documents",
+		`start a private document from the ${DISCOVERY_TEMPLATE} template on Documents and by asking Evry`,
+		"both saved the same document rows, and Your documents lists both after a reload",
+		async ({ as, app }) => {
+			const s = await (await as("discovery")).go("/documents");
+			await button(s.main(), `Use ${DISCOVERY_TEMPLATE}`).click();
+			await s.page.waitForURL(/\/documents\/written\/[0-9a-f-]{36}/);
+			const screen = s.path().split("/")[3];
+			await asksAndApproves(s, `Start a document from the ${DISCOVERY_TEMPLATE} template`, "/documents");
+			const evry = newestOwn(app, DISCOVERY_TEMPLATE);
+			assert.notEqual(evry, screen, "Evry made no new document");
+			await s.go("/documents");
+			for (const id of [screen, evry])
+				await s.main().locator(`a[href$="${id}"]`).first().waitFor({ timeout: 15_000 });
+			await s.shot("evry-discovery-template");
+			sameSaved(app, "private document", screen, evry, ownDocument);
+		},
+	),
+	act(
+		"discovery",
+		"Documents and Wiki",
+		"ask Evry what documents they have and what their Discovery space holds, and read Documents and Discovery home",
+		"the same document titles and the same foundations count",
+		async ({ as, app }) => {
+			const s = await as("discovery");
+			const titles = documentTitles(app, `'${discoveryTenant(app)}'`);
+			await s.go("/documents");
+			const yours = await s.main().getByRole("region", { name: "Your documents" }).getByRole("link").allInnerTexts();
+			const shown = titlesIn(yours.join(" | "), titles);
+			const listed = titlesIn(answerOf((await ask(s, "What documents do I have?", { path: "/documents" })).answer), titles);
+			assert.deepEqual(listed, shown, `Evry listed ${JSON.stringify(listed)}, Documents ${JSON.stringify(shown)}`);
+			await s.go("/my-discovery");
+			const [, read, total] = /(\d+) of (\d+) read\./.exec(await s.text()) ?? [];
+			assert.ok(read, "Discovery home shows no foundations count");
+			const space = answerOf((await ask(s, "What's in my Discovery space?", { path: "/my-discovery" })).answer);
+			assert.ok(space.includes(`you have read ${read} of ${total} foundation articles`), space);
+			const calling = await ask(s, "What does the Wiki say about calling?", { path: "/wiki" });
+			const wiki = wikiTitles(app);
+			const searched = titlesIn(await wikiSearch(s, "calling"), wiki);
+			assert.deepEqual(titlesIn(calling.answer, wiki), searched, "Evry cites other articles than the Wiki search");
+			console.log(`     documents ${JSON.stringify(shown)} · foundations ${read} of ${total} · calling ${JSON.stringify(searched)}`);
+		},
+	),
+	refusedRow("discovery", "People", `Add Parity Discovery Person ${RUN} to People`, "/my-discovery"),
+	refusedRow("discovery", "Meetings", "Plan a vision meeting on 2027-01-14 at 7pm", "/my-discovery"),
+	refusedRow("discovery", "Launch", "Complete the Set-up equipment on site milestone", "/my-discovery"),
+	refusedRow("discovery", "Settings", `Update our church's city to Parity Discovery City ${RUN}`, "/my-discovery"),
+];
+
+async function failsToScreen(s, asked, link) {
+	const panel = await reopen(s);
+	await asked.card.getByRole("button", { name: "Approve" }).click({ timeout: 30_000 });
+	const card = panel.getByRole("region").filter({ has: s.page.getByRole("link", { name: link, exact: true }) }).last();
+	await card.waitFor({ timeout: 60_000 });
+	const text = (await card.innerText()).replace(/\s+/g, " ");
+	assert.ok(!/^(Saved|Sent)\b/.test(text), `the review saved: ${text}`);
+	console.log(`     card: ${text.slice(0, 260)}`);
+	await card.getByRole("link", { name: link, exact: true }).click();
+	await closeEvry(s);
+	await s.page.waitForLoadState("networkidle").catch(() => {});
+	await s.page.locator("[data-product-root][data-hydrated]").waitFor({ state: "attached", timeout: 30_000 });
+	return text;
+}
+
+const latestDocument = (app, title) =>
+	one(
+		app,
+		`SELECT id FROM document WHERE tenant_id='${plant(app)}' AND title=${quoted(title)} AND church_archived_at IS NULL
+		ORDER BY (SELECT max(recorded_at) FROM document_revision r WHERE r.document_id=document.id) DESC LIMIT 1`,
+	);
+
+const STALE_REST_ROWS = [
+	act(
+		"owner",
+		"Documents",
+		"ask Evry to change a church document's words, save another edit on the screen first, then approve",
+		"the review names why nothing was saved and opens the document, where the same edit saves",
+		async ({ as, app }) => {
+			const s = await as("owner");
+			const id = latestDocument(app, TEMPLATE);
+			assert.ok(id, `no ${TEMPLATE} to edit`);
+			const [find, replace] = ["for the whole church plant", `for the whole church plant ${RUN}`];
+			const asked = await ask(s, `In our ${TEMPLATE}, change "${find}" to "${replace}"`, { path: "/documents/church" });
+			assert.equal(asked.cards, 1, asked.answer);
+			await s.go(`/documents/church/${id}`);
+			const revision = Number(one(app, `SELECT revision FROM document WHERE id='${id}'`));
+			await replaceInEditor(s, "board member", "board member (screen)");
+			await button(s.main(), "Save").click();
+			await churchSaved(s, revision + 1);
+			await failsToScreen(s, asked, `Open ${TEMPLATE}`);
+			await s.page.waitForURL(new RegExp(`/documents/church/${id}$`));
+			await s.shot("evry-stale-document");
+			await churchSaved(s, revision + 1);
+			await replaceInEditor(s, find, replace);
+			await button(s.main(), "Save").click();
+			await churchSaved(s, revision + 2);
+		},
+	),
+	act(
+		"owner",
+		"Wiki",
+		"ask Evry to bookmark an article, bookmark and unbookmark it on the screen first, then approve",
+		"the review names why and opens the article, where Bookmark works",
+		async ({ as }) => {
+			const s = await as("owner");
+			const slug = "discovery/finding-a-coach-mentor";
+			await s.go(`/wiki/${slug}`);
+			const remove = s.page.getByRole("button", { name: "Remove bookmark" });
+			if (await remove.count()) await remove.first().click();
+			const asked = await ask(s, "Bookmark this", { path: `/wiki/${slug}` });
+			assert.equal(asked.cards, 1, asked.answer);
+			await s.go(`/wiki/${slug}`);
+			await s.page.getByRole("button", { name: "Bookmark", exact: true }).first().click();
+			await s.page.getByRole("button", { name: "Remove bookmark" }).first().click();
+			await s.page.getByRole("button", { name: "Bookmark", exact: true }).first().waitFor();
+			await s.page.waitForLoadState("networkidle");
+			await failsToScreen(s, asked, "Open Finding a Coach/Mentor");
+			await s.page.waitForURL(new RegExp(`/wiki/${slug}$`));
+			await s.shot("evry-stale-wiki");
+			await s.page.getByRole("button", { name: "Bookmark", exact: true }).first().click();
+			await bookmarked(s, slug);
+		},
+	),
+	act(
+		"owner",
+		"Launch",
+		"ask Evry to complete a milestone, complete and reopen it on the screen first, then approve",
+		"the review names why and opens Launch, where Complete milestone saves",
+		async ({ as, app }) => {
+			const s = await as("owner");
+			await setLaunchSunday(s);
+			const [title] = openMilestones(app, CHURCH);
+			const asked = await ask(s, `Complete the ${title} milestone`, { path: "/launch" });
+			assert.equal(asked.cards, 1, asked.answer);
+			await s.go("/launch");
+			await milestone(s, title).first().click();
+			await s.main().getByRole("button", { name: "Complete milestone" }).click();
+			await s.main().getByRole("button", { name: "Reopen milestone" }).click();
+			await s.main().getByRole("button", { name: "Complete milestone" }).waitFor();
+			await s.page.waitForLoadState("networkidle");
+			await failsToScreen(s, asked, "Open Launch");
+			await s.page.waitForURL(/\/launch$/);
+			await s.shot("evry-stale-launch");
+			const complete = s.main().getByRole("button", { name: "Complete milestone" });
+			if (!(await complete.isVisible())) await milestone(s, title).first().click();
+			await complete.click();
+			await s.main().getByRole("button", { name: "Reopen milestone" }).waitFor({ timeout: 15_000 });
+			await milestoneDone(s, title);
+		},
+	),
+	act(
+		"owner",
+		"Plant Intelligence",
+		"ask Evry to mark the main focus not useful, comment on it on the screen first, then approve",
+		"the review names why and opens Plant Intelligence, where Not useful saves",
+		async ({ as, app }) => {
+			const s = await as("owner");
+			await assessed(s, app);
+			await s.go("/intelligence");
+			await s.main().getByRole("button", { name: "Useful", exact: true }).first().click();
+			await s.main().getByRole("button", { name: "Useful", exact: true, pressed: true }).first().waitFor();
+			await s.page.waitForLoadState("networkidle");
+			const asked = await ask(s, "This finding wasn't useful", { path: "/intelligence" });
+			assert.equal(asked.cards, 1, asked.answer);
+			await s.go("/intelligence");
+			await s.main().getByRole("button", { name: /^(Add a comment|Edit comment)$/ }).first().click();
+			await s.main().getByRole("textbox").first().fill(`Parity screen comment ${RUN}`);
+			await button(s.main(), "Save comment").click();
+			await s.main().getByText(`Your comment: Parity screen comment ${RUN}`).first().waitFor();
+			await s.page.waitForLoadState("networkidle");
+			await failsToScreen(s, asked, "Open Plant Intelligence");
+			await s.page.waitForURL(/\/intelligence$/);
+			await s.shot("evry-stale-intelligence");
+			await s.main().getByRole("button", { name: "Not useful" }).first().click();
+			await s.reload();
+			await s.main().getByRole("button", { name: "Not useful", pressed: true }).first().waitFor();
+		},
+	),
+	act(
+		"owner",
+		"Settings",
+		"ask Evry to change the church's city, change it on the screen first, then approve",
+		"the review names why and opens Church settings, where the city saves",
+		async ({ as }) => {
+			const s = await as("owner");
+			const city = `Parity Stale City ${RUN}`;
+			const asked = await ask(s, `Update our church's city to ${city}`);
+			assert.equal(asked.cards, 1, asked.answer);
+			await settingsCity(s, `Parity Screen First ${RUN}`);
+			await s.go("/overview");
+			await failsToScreen(s, asked, "Open Church settings");
+			await s.page.waitForURL(/\/settings\/church$/);
+			await s.shot("evry-stale-settings");
+			await s.page.getByRole("textbox", { name: "City" }).fill(city);
+			await s.page.getByRole("button", { name: "Save", exact: true }).click();
+			await s.page.getByText("No unsaved changes.").first().waitFor();
+			await s.reload();
+			assert.equal(await s.page.getByRole("textbox", { name: "City" }).inputValue(), city);
+		},
+	),
+];
+
+export const EVRY_REST_ROWS = [...DOCUMENT_ROWS, wikiAsk("owner", "calling"), wikiBookmark("owner"), ...LAUNCH_ROWS, ...INTELLIGENCE_ROWS, overviewRead("owner"), overviewRead("riverside"), ...SETTINGS_ROWS, documentsRead("owner"), launchRead("owner"), settingsRead("owner"), ...MEMBER_REST_ROWS, ...MEMBER_REST_REFUSALS, ...DISCOVERY_REST_ROWS, ...STALE_REST_ROWS];

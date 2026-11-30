@@ -23,7 +23,9 @@ const OVERVIEW: Record<string, RegExp> = {
 const AT_PLANT = /^(?:list|show) (?:me )?the (tasks|ministries|messages) (?:at|in) (.+?)\s*[?.!]?$/i;
 
 const REVIEWED = "I prepared a review. Nothing changes until you approve it.";
-const OWNER_ONLY = "Only an Owner or Admin of this church can do that, so I didn't prepare it.";
+const CHURCH_ONLY = "Only an Owner or Admin of this church can do that, so I didn't prepare it.";
+const DISCOVERY_ONLY =
+	"That is church work: People, Meetings, Launch and church settings open when you start your church, so I didn't prepare it.";
 const COMPLETE = /^complete (.+?)\.?$/i;
 const REOPEN = /^reopen (.+?)\.?$/i;
 const MILESTONE = /\bmilestones?\b/i;
@@ -43,6 +45,7 @@ export function screenStep(options: LanguageModelV4CallOptions, text: string): C
 	const can = (operation: string) =>
 		JSON.stringify(tools.find((t) => t.name === "propose_change") ?? {}).includes(`"${operation}"`);
 	const read = (group: string, operation: string, input: unknown) => call(`${group}_read`, { operation, input });
+	const OWNER_ONLY = offers("discovery.getProfile") ? DISCOVERY_ONLY : CHURCH_ONLY;
 	const settled = () => {
 		if (typeof last?.proposalId === "string") return say(REVIEWED);
 		if (last?.error) return say(refusedText(last));

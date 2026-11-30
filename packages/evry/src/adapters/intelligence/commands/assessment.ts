@@ -1,6 +1,8 @@
 import { dayText } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/intelligence";
 import { sql } from "@everyfield/db/query";
+import type { PeopleContext } from "@everyfield/contracts/people";
+import { RequestActor, type WriteTx } from "@everyfield/domain/access";
 import { createAssessments } from "@everyfield/domain/intelligence";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -17,6 +19,7 @@ function assessmentWrite<I>(spec: {
 	description: string;
 	input: z.ZodType<I>;
 	prepare(view: c.AssessmentView, input: I): { card: Card; refusal?: string | null; args: object } | null;
+	seen?(view: c.AssessmentView, args: Record<string, unknown>): unknown;
 	run(
 		tx: Parameters<ReviewedWrite<I>["execute"]>[0],
 		authority: Parameters<ReviewedWrite<I>["execute"]>[5]["authority"],
@@ -33,19 +36,36 @@ function assessmentWrite<I>(spec: {
 			if (reply.status !== "ok") return null;
 			const p = spec.prepare(reply.value, input);
 			if (!p) return null;
+			const args = spec.seen ? { ...p.args, seen: spec.seen(reply.value, p.args as Record<string, unknown>) } : p.args;
 			const review = {
 				target: { kind: "church", id: actor.owner.id, label: p.card.label },
 				changes: p.card.changes,
 				notes: p.card.notes,
 				...(p.refusal && { refusal: p.refusal }),
 			};
-			return sql`SELECT ${JSON.stringify(review)}::jsonb AS review, ${JSON.stringify(p.args)}::jsonb AS args`;
+			return sql`SELECT ${JSON.stringify(review)}::jsonb AS review, ${JSON.stringify(args)}::jsonb AS args`;
 		},
-		async execute(tx, _context, args, _effectKey, _reminders, native): Promise<EffectResult> {
-			const reply = await spec.run(tx, native.authority, args as Record<string, unknown>);
+		...(spec.seen && { recheck: (tx: WriteTx, context: PeopleContext, args: unknown) => changedSince(spec, tx, context, args) }),
+		async execute(tx, _context, raw, _effectKey, _reminders, native): Promise<EffectResult> {
+			const { seen: _seen, ...args } = raw as Record<string, unknown>;
+			const reply = await spec.run(tx, native.authority, args);
 			return reply.status === "ok" ? { revision: "1" } : { refused: reply.error.code };
 		},
 	};
+}
+
+async function changedSince(
+	spec: { seen?(view: c.AssessmentView, args: Record<string, unknown>): unknown },
+	tx: WriteTx,
+	context: PeopleContext,
+	raw: unknown,
+): Promise<string | null> {
+	const { seen, ...args } = raw as Record<string, unknown>;
+	const claimed = await RequestActor.claimWrite(tx, context.session, context.selected);
+	if (!claimed) return "access_denied";
+	const reply = await assessments.readAssessment(tx, claimed.authority, {});
+	if (reply.status !== "ok") return reply.error.code;
+	return JSON.stringify(spec.seen?.(reply.value, args)) === JSON.stringify(seen) ? null : "revision_conflict";
 }
 
 export const requestRefresh = assessmentWrite({
@@ -105,6 +125,10 @@ export const submitFeedback = assessmentWrite({
 			refusal: same ? "You already rated this finding that way, so nothing would change." : null,
 			args: { runId: a.runId, ordinal: input.ordinal, rating: input.rating, comment },
 		};
+	},
+	seen(view, args) {
+		const mine = view.feedback.find((f) => f.ordinal === args.ordinal);
+		return { runId: view.current?.runId ?? null, rating: mine?.rating ?? null, comment: mine?.comment ?? null };
 	},
 	run: (tx, authority, args) => assessments.submitFeedback(tx, authority, args),
 });
