@@ -4269,11 +4269,6 @@
       "reason": "Attach the preserved operation rules to their matching requirement."
     },
     {
-      "requirement": "REQ-TSK-010",
-      "operation": "tasks.acceptPhaseOffer",
-      "reason": "Attach the preserved operation rules to their matching requirement."
-    },
-    {
       "requirement": "REQ-TSK-012",
       "operation": "tasks.eligibleAssignees",
       "reason": "Attach the preserved operation rules to their matching requirement."
@@ -5285,6 +5280,22 @@
     {
       "id": "notifications.cancelForEntity",
       "reason": "T-229 (later slice 2 of T-152): meeting announcements and reminders are sent by the notification worker, which claims each slot's job, reads meetings.planNotifications and writes the notices through notifications.enqueue. Meeting writes queue and supersede the slot jobs; task reminders are replaced and cancelled by notifications.syncTaskReminders."
+    },
+    {
+      "id": "tasks.readPhaseOffer",
+      "reason": "T-736 (2026-11-30): Up next replaces the one-time phase checklist offer; Phase checklists stay addable from Tasks (REQ-TSK-009), and Up next is REQ-TSK-010."
+    },
+    {
+      "id": "tasks.acceptPhaseOffer",
+      "reason": "T-736 (2026-11-30): Up next replaces the one-time phase checklist offer; Phase checklists stay addable from Tasks (REQ-TSK-009), and Up next is REQ-TSK-010."
+    },
+    {
+      "id": "tasks.answerPhaseOffer",
+      "reason": "T-736 (2026-11-30): Up next replaces the one-time phase checklist offer; Phase checklists stay addable from Tasks (REQ-TSK-009), and Up next is REQ-TSK-010."
+    },
+    {
+      "id": "tasks.declinePhaseOffer",
+      "reason": "T-736 (2026-11-30): Up next replaces the one-time phase checklist offer; Phase checklists stay addable from Tasks (REQ-TSK-009), and Up next is REQ-TSK-010."
     }
   ],
   "authority_rewrites": [

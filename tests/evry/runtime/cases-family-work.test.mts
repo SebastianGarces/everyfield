@@ -727,22 +727,11 @@ test("AC:EVRY-FAMILY-TASKS exact cohorts and owners, contact credit only for a c
 	assert.equal((await taskRow(edited)).title, "Our own words", "importing again overwrites no edit");
 	assert.deepEqual(await criteria(), unmet, "a template completes no criterion");
 
-	const open = async () => rowsOf(await w.look(c.A, "tasks.readPhaseOffer")).map((r) => r.id);
 	const taskCount = () =>
 		w.count(sql`SELECT count(*)::int AS n FROM task WHERE plant_id=${c.P.id} AND parent_id IS NULL`);
-	await w.apply(c.A, "phases.transition", { toPhase: 2, reason: "Ready" });
-	assert.equal((await open()).length, 3);
 	const n0 = await taskCount();
-	await w.apply(c.A, "tasks.answerPhaseOffer", { accept: ["launch-date-planning"] });
-	assert.equal(await taskCount(), n0 + 7, "only the accepted checklist is copied");
-	await w.apply(c.A, "phases.transition", { toPhase: 3, reason: "Ready" });
-	const n1 = await taskCount();
-	await w.apply(c.A, "tasks.declinePhaseOffer", {});
-	assert.equal(await taskCount(), n1);
-	await w.apply(c.A, "phases.transition", { toPhase: 4, reason: "Ready" });
-	const offered = rowsOf(await w.look(c.A, "tasks.readPhaseOffer")).reduce((n, r) => n + r.fields.taskCount, 0);
-	await w.apply(c.A, "tasks.acceptPhaseOffer", {});
-	assert.equal(await taskCount(), n1 + offered);
+	await w.apply(c.A, "phases.transition", { toPhase: 2, reason: "Ready" });
+	assert.equal(await taskCount(), n0, "a phase move adds no task");
 
 	const card = await w.prepare(c.A, "tasks.complete", { taskId: S });
 	await c.foreignReview(card);

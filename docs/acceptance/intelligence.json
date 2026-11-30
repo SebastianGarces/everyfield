@@ -50513,7 +50513,7 @@
       "run_by": [
         "tests/integration/tasks/templates.test.mts"
       ],
-      "description": "phase-offer-declined-task-never-resurrected",
+      "description": "phase-move-creates-no-task-and-keeps-imported-choices",
       "given": {
         "P": {
           "fixture_type": "plant",
@@ -50583,7 +50583,7 @@
         "zone": "America/Chicago"
       },
       "action": {
-        "operation": "tasks.readPhaseOffer",
+        "operation": "tasks.listTemplates",
         "arguments": {
           "subject": "P",
           "phase": 2,
@@ -50601,7 +50601,6 @@
         "state": {},
         "result": {
           "read_creates_tasks": 0,
-          "declined_T2_present": false,
           "deleted_T3_present": false,
           "edited_T1_preserved": true
         },

@@ -2867,11 +2867,7 @@
       "REQ-TSK-010"
     ],
     "operations": [
-      "tasks.acceptPhaseOffer",
-      "tasks.answerPhaseOffer",
-      "tasks.declinePhaseOffer",
-      "tasks.importReceipt",
-      "tasks.readPhaseOffer"
+      "tasks.importReceipt"
     ],
     "acceptance_ids": [
       "AC-TSK-010--TSK-010"
@@ -8287,13 +8283,12 @@
     "id": "PHASE-006",
     "title": "Phase-driven task-template prompt and Wiki recommendations",
     "module": "phases",
-    "behavior": "Actual phase context offers existing task templates and relevant Wiki content under current entitlement; reads/offers create no tasks, acceptance reviewed and preserves declined/edited/deleted choices.",
+    "behavior": "Actual phase context lists existing task templates and relevant Wiki content under current entitlement; reads create no tasks, and an import preserves edited and deleted choices.",
     "spec_file": "docs/product/methodology-intelligence.md",
     "requirement_ids": [
       "REQ-PHASE-006"
     ],
     "operations": [
-      "tasks.readPhaseOffer",
       "wiki.recommendForPhase"
     ],
     "acceptance_ids": [

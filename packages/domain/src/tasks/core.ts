@@ -90,7 +90,6 @@ export type AuditCommand = AuditWrite & { actor: { accountId: string; plantId: s
 type TaskWrite =
 	| "followups.correctOutcome"
 	| "followups.recordOutcome"
-	| "tasks.acceptPhaseOffer"
 	| "tasks.addSteps"
 	| "tasks.answerUpNext"
 	| "tasks.assignFollowUp"
@@ -103,7 +102,6 @@ type TaskWrite =
 	| "tasks.create"
 	| "tasks.createFollowUp"
 	| "tasks.createSubtask"
-	| "tasks.declinePhaseOffer"
 	| "tasks.delete"
 	| "tasks.dismissPhaseReady"
 	| "tasks.edit"

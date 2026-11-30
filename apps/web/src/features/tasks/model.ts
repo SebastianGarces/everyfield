@@ -27,9 +27,6 @@ export type TemplateCatalog = z.infer<typeof c.templateCatalog>;
 type ChecklistSummary = TemplateCatalog["checklists"][number];
 export type TemplatePreview = z.infer<typeof c.templatePreview>;
 export type TemplateImport = z.infer<typeof c.templateImport>;
-export type PhaseOffer = z.infer<typeof c.phaseOffer>;
-export type OpenOffer = Extract<PhaseOffer, { status: "open" }>;
-export type OfferAnswered = z.infer<typeof c.offerAnswered>;
 export type StepsAdded = z.infer<typeof c.stepsAdded>;
 export type SuggestedStep = z.infer<typeof c.suggestedStep>;
 export type StepState = z.infer<typeof c.stepStates>["states"][number];
@@ -496,8 +493,6 @@ export function problemText(
 			return "This task is no longer here, or your seat cannot change it. Reload the page.";
 		case "stale_catalog":
 			return "The checklists were updated since you opened them. We loaded the current version; check it and try again.";
-		case "offer_answered":
-			return "This phase offer was already answered, on another device or by someone else.";
 		default:
 			return "You cannot make this change. Your seat may have changed; reload the page.";
 	}

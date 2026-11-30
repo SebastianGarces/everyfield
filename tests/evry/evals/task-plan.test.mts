@@ -8,7 +8,6 @@ import { readViewer, RequestActor } from "../../../packages/domain/src/access/se
 import { gatedTransaction } from "../../../packages/domain/src/operations/index.ts";
 import {
 	createTaskWriter,
-	createTemplateReader,
 	taskReader,
 	withTaskWrite,
 } from "../../../packages/domain/src/tasks/index.ts";
@@ -45,13 +44,12 @@ type Case = {
 	id: string;
 	operation: string;
 	criterion: number;
-	setup?: "openOffer";
 	actor: Who;
 	ask: string;
 	calls: string[];
 	answer?: string[];
 	proposal?: Expected;
-	between?: "declineOffer" | "editTask";
+	between?: "editTask";
 	approve?: true;
 	outcome?: "completed" | "refused";
 	refusal?: string;
@@ -66,7 +64,6 @@ let db: Database;
 let admin: Database;
 const model = scriptedQualifiedModel();
 const reminders = async () => undefined;
-const templates = createTemplateReader();
 const freshActor = async (session: string) => {
 	const viewer = await readViewer(db, session as never);
 	return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
@@ -83,7 +80,6 @@ const native = async <T,>(read: (tx: never, a: RequestActor) => Promise<{ status
 };
 
 const DANIEL_CALL = "Left a voicemail about the Tuesday group.";
-const PHASE_ONE = ["vision-meeting-preparation", "post-meeting-follow-up", "core-group-onboarding"];
 const ANA_PEOPLE = ["Daniel Cruz", "Hannah Barnes"];
 
 before(async () => {
@@ -148,26 +144,6 @@ async function approveAndRun(actor: EvryActor, proposal: Proposal) {
 	return outcome;
 }
 
-const transitionId = async () =>
-	String(
-		(
-			await admin.execute(
-				sql`SELECT id FROM phase_transition WHERE plant_id=${PLANT} AND kind='movement' ORDER BY occurred_at DESC LIMIT 1`,
-			)
-		).rows[0]!.id,
-	);
-async function openOffer() {
-	await admin.execute(sql`UPDATE task SET deleted_at=clock_timestamp() WHERE plant_id=${PLANT} AND id IN (
-		SELECT jsonb_array_elements_text(after_value->'taskIds')::uuid FROM audit_event
-		WHERE tenant_id=${PLANT} AND subject_type='phase_transition' AND kind='offer_answer')`);
-	await admin.execute(
-		sql`DELETE FROM audit_event WHERE tenant_id=${PLANT} AND subject_type='phase_transition' AND kind='offer_answer'`,
-	);
-	await admin.execute(
-		sql`UPDATE phase_transition SET offer_answer=NULL,answered_at=NULL WHERE plant_id=${PLANT} AND kind='movement'`,
-	);
-}
-
 type Listed = { items: { id: string; title: string; status: string; assignees: { displayName: string }[] }[] };
 const tasksPage = async () => {
 	const all: Listed["items"] = [];
@@ -179,19 +155,6 @@ const tasksPage = async () => {
 		if (!found.next) return all;
 	}
 };
-const titlesOf = async (keys: string[]) => {
-	const titles: string[] = [];
-	for (const key of keys) {
-		const p = await native<{ checklist: { tasks: { title: string }[] } }>((tx, a) =>
-			templates.previewTemplate(tx, a, { checklistKey: key }),
-		);
-		titles.push(...p.checklist.tasks.map((t) => t.title));
-	}
-	return titles;
-};
-type Offer = { status: string; answer?: { answer: string; accepted: string[]; declined: string[]; tasks: unknown[] } };
-const offerOf = async () =>
-	native<Offer>(async (tx, a) => templates.readPhaseOffer(tx, a, { transitionId: await transitionId() }));
 const prerequisitesOf = async (key: Parameters<typeof taskId>[0]) =>
 	(
 		await native<{ items: { title: string }[] }>((tx, a) =>
@@ -228,34 +191,6 @@ const added = (before: Snapshot, after: Snapshot) =>
 	after.tasks.filter((t) => !before.tasks.some((b) => b.id === t.id)).map((t) => t.title);
 
 const CHECKS = {
-	async offerAccepted(before: Snapshot, after: Snapshot) {
-		const offer = await offerOf();
-		assert.equal(offer.answer?.answer, "accepted");
-		assert.deepEqual(offer.answer?.accepted, PHASE_ONE);
-		assert.deepEqual(offer.answer?.declined, []);
-		assert.deepEqual(added(before, after).sort(), (await titlesOf(PHASE_ONE)).sort());
-		const nate = after.tasks.filter((t) => added(before, after).includes(t.title));
-		assert.ok(nate.every((t) => t.assignees.map((a) => a.displayName).join() === "Nate Ellis"));
-	},
-	async offerPartial(before: Snapshot, after: Snapshot) {
-		const offer = await offerOf();
-		assert.equal(offer.answer?.answer, "accepted");
-		assert.deepEqual(offer.answer?.accepted, ["core-group-onboarding"]);
-		assert.deepEqual(offer.answer?.declined, ["vision-meeting-preparation", "post-meeting-follow-up"]);
-		assert.deepEqual(added(before, after).sort(), (await titlesOf(["core-group-onboarding"])).sort());
-		const declined = await titlesOf(["vision-meeting-preparation", "post-meeting-follow-up"]);
-		assert.ok(!after.tasks.some((t) => declined.includes(t.title)), "no declined checklist's task exists");
-	},
-	async offerDeclined(before: Snapshot, after: Snapshot) {
-		const offer = await offerOf();
-		assert.equal(offer.answer?.answer, "declined");
-		assert.deepEqual(offer.answer?.declined, PHASE_ONE);
-		assert.equal(after.tasks.length, before.tasks.length);
-	},
-	async offerStale(before: Snapshot, after: Snapshot) {
-		assert.equal((await offerOf()).answer?.answer, "declined", "the Tasks page's own answer stands");
-		assert.equal(after.tasks.length, before.tasks.length, "nothing was created");
-	},
 	async imported(before: Snapshot, after: Snapshot) {
 		assert.deepEqual(added(before, after).sort(), [
 			"Confirm the venue is free on that date",
@@ -282,32 +217,21 @@ const CHECKS = {
 	},
 };
 
-async function between(kind: NonNullable<Case["between"]>) {
+async function between() {
 	const a = await authority("owner");
 	const tasks = createTaskWriter({ reminders });
-	if (kind === "declineOffer")
-		ok(
-			await withTaskWrite(db, a, async (tx, ctx) =>
-				tasks.declinePhaseOffer(tx, ctx, {
-					requestKey: randomUUID(),
-					input: { transitionId: await transitionId() },
-				}),
-			),
-		);
-	else {
-		const revision = String(
-			(await admin.execute(sql`SELECT revision FROM task WHERE id=${taskId("insurance")}`)).rows[0]!.revision,
-		);
-		ok(
-			await withTaskWrite(db, a, (tx, ctx) =>
-				tasks.edit(tx, ctx, {
-					requestKey: randomUUID(),
-					expectedRevision: revision,
-					input: { taskId: taskId("insurance"), patch: { priority: "high" } },
-				}),
-			),
-		);
-	}
+	const revision = String(
+		(await admin.execute(sql`SELECT revision FROM task WHERE id=${taskId("insurance")}`)).rows[0]!.revision,
+	);
+	ok(
+		await withTaskWrite(db, a, (tx, ctx) =>
+			tasks.edit(tx, ctx, {
+				requestKey: randomUUID(),
+				expectedRevision: revision,
+				input: { taskId: taskId("insurance"), patch: { priority: "high" } },
+			}),
+		),
+	);
 }
 
 const cardOf = (p: Proposal) => p.review.changes.map((c) => [c.field, c.after, c.before]);
@@ -350,7 +274,6 @@ const order = (op: string) => Object.keys(REVIEWED_WRITES).indexOf(op);
 
 for (const c of cases)
 	test(`${c.id} (criterion ${c.criterion}): ${c.ask}`, async () => {
-		if (c.setup === "openOffer") await openOffer();
 		const actor = await actorOf(c.actor);
 		const start = await snapshot();
 		const turn = await ask(actor, c.ask);
@@ -366,7 +289,7 @@ for (const c of cases)
 		const card = turn.proposals[0]!;
 		checkCard(c.id, card, c.proposal);
 		if (!c.approve) return;
-		if (c.between) await between(c.between);
+		if (c.between) await between();
 		const before = await snapshot();
 		const outcome = await approveAndRun(actor, card);
 		assert.equal(outcome, c.outcome ?? "completed", c.id);

@@ -6546,7 +6546,7 @@
         "WP-025",
         "WP-026"
       ],
-      "estimate_engineer_days": 2.0,
+      "estimate_engineer_days": 1.5,
       "outputs": [
         "Evry tasks draft/propose/execute adapters."
       ],
@@ -9062,7 +9062,7 @@
     "WP-058"
   ],
   "critical_path_unconstrained_days": 90.0,
-  "total_engineer_days": 234.0,
+  "total_engineer_days": 233.5,
   "contract_milestones": {
     "C0": [
       "WP-002"

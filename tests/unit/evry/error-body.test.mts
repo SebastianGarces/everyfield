@@ -31,7 +31,6 @@ const CODES = Object.keys({
 	not_assigned: 1,
 	assignee_ineligible: 1,
 	owner_ineligible: 1,
-	offer_answered: 1,
 	invalid_subject: 1,
 	dependency_cycle: 1,
 	protected_owner: 1,

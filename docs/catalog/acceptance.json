@@ -2266,11 +2266,7 @@
       "TARGET-TSK-010"
     ],
     "operations": [
-      "tasks.acceptPhaseOffer",
-      "tasks.answerPhaseOffer",
-      "tasks.declinePhaseOffer",
-      "tasks.importReceipt",
-      "tasks.readPhaseOffer"
+      "tasks.importReceipt"
     ],
     "work_packages": [
       "WP-026"
@@ -6552,7 +6548,6 @@
       "PHASE-CASE-006"
     ],
     "operations": [
-      "tasks.readPhaseOffer",
       "wiki.recommendForPhase"
     ],
     "work_packages": [
@@ -11698,9 +11693,7 @@
     "case_ids": [
       "EVRY-FAMILY-TASKS"
     ],
-    "operations": [
-      "tasks.declinePhaseOffer"
-    ],
+    "operations": [],
     "work_packages": [
       "WP-068",
       "WP-053",
@@ -11717,9 +11710,7 @@
     "case_ids": [
       "EVRY-FAMILY-TASKS"
     ],
-    "operations": [
-      "tasks.declinePhaseOffer"
-    ],
+    "operations": [],
     "work_packages": [
       "WP-068",
       "WP-053",
@@ -11736,9 +11727,7 @@
     "case_ids": [
       "EVRY-FAMILY-TASKS"
     ],
-    "operations": [
-      "tasks.acceptPhaseOffer"
-    ],
+    "operations": [],
     "work_packages": [
       "WP-068",
       "WP-053",
@@ -11755,9 +11744,7 @@
     "case_ids": [
       "EVRY-FAMILY-TASKS"
     ],
-    "operations": [
-      "tasks.acceptPhaseOffer"
-    ],
+    "operations": [],
     "work_packages": [
       "WP-068",
       "WP-053",
@@ -11970,9 +11957,7 @@
     "case_ids": [
       "EVRY-FAMILY-TASKS"
     ],
-    "operations": [
-      "tasks.readPhaseOffer"
-    ],
+    "operations": [],
     "work_packages": [
       "WP-067",
       "WP-051"
@@ -11988,9 +11973,7 @@
     "case_ids": [
       "EVRY-FAMILY-TASKS"
     ],
-    "operations": [
-      "tasks.readPhaseOffer"
-    ],
+    "operations": [],
     "work_packages": [
       "WP-067",
       "WP-051"

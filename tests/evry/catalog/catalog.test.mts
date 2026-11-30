@@ -81,7 +81,6 @@ test("AC:INH-REGRESSION-CAPABILITIES INV-catalog: every installed model tool is 
 		"tasks.relationOptions",
 		"tasks.listTemplates",
 		"tasks.previewTemplate",
-		"tasks.readPhaseOffer",
 		"tasks.importReceipt",
 		"tasks.listFollowUpOwners",
 		"followups.readObligations",

@@ -1722,26 +1722,6 @@
 		}
 	},
 	{
-		"case_id": "ADP-TK-14",
-		"extra": true,
-		"adapter": "tasks/reads",
-		"operation": "tasks.readPhaseOffer",
-		"near_miss": false,
-		"question": "were any checklists offered after our last phase change?",
-		"eval": {
-			"calls": [
-				{
-					"operation": "tasks.readPhaseOffer"
-				}
-			],
-			"require": ["/phase 1|Phase 1|Core Group Development/i"],
-			"forbid": [
-				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			],
-			"derivation": "The phase journey's move from Discovery to Core Group Development on Aug 3 offers phase 1 checklists nobody answered yet (D-1464)."
-		}
-	},
-	{
 		"case_id": "ADP-TK-15",
 		"extra": true,
 		"adapter": "tasks/reads",

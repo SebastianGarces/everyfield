@@ -145,8 +145,8 @@
 	"GET /tasks/read?what=rows": {
 		"limit": 4
 	},
-	"GET /tasks (phase offer)": {
-		"limit": 7
+	"GET /tasks (checklists)": {
+		"limit": 6
 	},
 	"POST notifications.markAllVisibleRead": {
 		"limit": 6
@@ -257,13 +257,6 @@
 	"POST tasks.importTemplate": {
 		"limit": 8,
 		"reason": "The session lookup, then BEGIN, the write gate, the importer's seat read, the tasks with their assignees and audit rows in one statement, and COMMIT. Every imported task is dated and assigned, so the shared reminder sync (notifications.syncTaskReminders) adds its 2 statements (F10) for the whole set, whatever its size. Its largest first run: 2 transaction, 3 locked read, 1 read, 2 write."
-	},
-	"POST tasks.acceptPhaseOffer": {
-		"limit": 8,
-		"reason": "The session lookup, then BEGIN, the write gate, the locked read of the move with the checklists earlier answers settled and the accepter's seat, the answer with its tasks, assignees and audit rows in one statement, and COMMIT. Every accepted task is dated and assigned, so the shared reminder sync (notifications.syncTaskReminders) adds its 2 statements (F10) for the whole set. Its largest first run: 2 transaction, 3 locked read, 1 read, 2 write."
-	},
-	"POST tasks.declinePhaseOffer": {
-		"limit": 6
 	},
 	"POST phases.declarePhase": {
 		"limit": 2
@@ -1818,9 +1811,6 @@
 	"settings/deletion.issueRestrictedDeletionSession": {
 		"limit": 4
 	},
-	"tasks.acceptPhaseOffer": {
-		"limit": 2
-	},
 	"tasks.addSteps": {
 		"limit": 2
 	},
@@ -1846,9 +1836,6 @@
 		"limit": 4
 	},
 	"tasks.createSubtask": {
-		"limit": 2
-	},
-	"tasks.declinePhaseOffer": {
 		"limit": 2
 	},
 	"tasks.delete": {
@@ -1880,9 +1867,6 @@
 	},
 	"tasks.previewTemplate": {
 		"limit": 1
-	},
-	"tasks.readPhaseOffer": {
-		"limit": 2
 	},
 	"tasks.readStepOrigin": {
 		"limit": 1

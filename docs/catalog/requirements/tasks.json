@@ -541,11 +541,7 @@
       ],
       "text": "Latest unanswered actual transition ID offers current phase valid templates; phase event alone creates no tasks. Human may decline or accept any explicit valid subset, which answers that transition. Allow only one answer to each transition; selected tasks+answer/history and recorded outcome commit atomically, anchored to actual transition LocalDate. Stale transition/forged keys/authority refuses zero effects. Concurrent devices one winner; response loss returns durable actual inserted IDs, not temporary cookie-only receipt. Optional atomic bounded import failure leaves offer unanswered; no hidden partial claim strands selected templates.",
       "spec": "docs/product/tasks.md#req-tsk-010",
-      "operations": [
-        "tasks.readPhaseOffer",
-        "tasks.answerPhaseOffer",
-        "tasks.acceptPhaseOffer"
-      ],
+      "operations": [],
       "acceptance_ids": [
         "AC-TSK-010--TSK-010"
       ],
@@ -559,31 +555,9 @@
       "work_packages": [
         "WP-026"
       ],
-      "behavior_rules": [
-        {
-          "operation": "tasks.acceptPhaseOffer",
-          "rule": "Actual transition anchor from server, selected task set+answer+durable receipt atomic; no client forged date or partial claimed template list."
-        },
-        {
-          "operation": "tasks.acceptPhaseOffer",
-          "rule": "Checklist means actual one-level child Task rows with optional assignee and own status/history, no child deadlines/recurrence/obligation/contact hooks. No separate public bare checkbox command or competing completion state. Template/editor definitions are inert before reviewed instantiation; recurring parent creates fresh/reset real children only."
-        },
-        {
-          "operation": "tasks.answerPhaseOffer",
-          "rule": "Unique actual transition answer+selected tasks anchored to stored actual transition local date commit together; no client-selected false anchor, decline no tasks, no partial claim/cookie-only recovery."
-        },
-        {
-          "operation": "tasks.answerPhaseOffer",
-          "rule": "one durable answer+exact created task ids or rollback"
-        }
-      ],
+      "behavior_rules": [],
       "title": "Review a phase-transition task offer",
-      "operation_refs": [
-        {
-          "operation_id": "tasks.acceptPhaseOffer",
-          "catalog": "docs/catalog/operations.json"
-        }
-      ]
+      "operation_refs": []
     },
     {
       "id": "REQ-TSK-011",

@@ -213,6 +213,5 @@ export const taskError = z.discriminatedUnion("code", [
 	defineSafeError("dependency_cycle", {}, "refresh"),
 	defineSafeError("owner_ineligible", { accountId: accountId.optional() }, "refresh"),
 	defineSafeError("stale_catalog", {}, "refresh"),
-	defineSafeError("offer_answered", {}, "refresh"),
 ]);
 export type TaskError = z.infer<typeof taskError>;

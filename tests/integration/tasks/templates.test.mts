@@ -17,14 +17,11 @@ import {
 	withTaskWrite,
 } from "../../../packages/domain/src/tasks/index.ts";
 import { createPhaseWriter } from "../../../packages/domain/src/phases/index.ts";
-import { recommendForPhase } from "../../../packages/domain/src/wiki/reads.ts";
 import type { RequestActor, WriteTx } from "../../../packages/domain/src/access/session.ts";
-import { type Workspace, ok, raced, refused } from "../../support/fixture.mts";
+import { type Workspace, ok, refused } from "../../support/fixture.mts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import { DESCRIPTION_EXCERPT } from "../../../packages/contracts/src/tasks/index.ts";
-import { failingWrite, recorded, untouched } from "../../support/recorded.mts";
-import { rejectsWithFault } from "./world.mts";
-import { caseOf } from "../target/sql/core/support.mts";
+import { recorded, untouched } from "../../support/recorded.mts";
 
 type Who = { actor: RequestActor };
 type Row = Record<string, unknown>;
@@ -50,10 +47,6 @@ const write = <K extends keyof Writes>(who: Who, op: K, input: object, w: Writes
 	withTaskWrite(f.db, who.actor, (tx, ctx) => w[op](tx, ctx, input));
 const read = <K extends keyof Reads>(who: Who, op: K, input: object, r: Reads = templates) =>
 	gatedTransaction(f.db, (tx) => r[op](tx, who.actor, input));
-const openOffer = (offer: Extract<Answer<Templates["readPhaseOffer"]>, { status: "ok" }>["value"]) => {
-	if (offer.status !== "open") assert.fail(offer.status);
-	return offer;
-};
 const importing = (who: Who, checklistKey: string, requestKey: string = randomUUID(), extra: object = {}) => {
 	const checklist = CATALOG.checklists.find((k) => k.key === checklistKey);
 	return write(who, "importTemplate", {
@@ -66,21 +59,13 @@ const importing = (who: Who, checklistKey: string, requestKey: string = randomUU
 		},
 	});
 };
-const accept = (who: Who, transitionId: string, checklistKeys: readonly string[], requestKey: string = randomUUID()) =>
-	write(who, "acceptPhaseOffer", {
-		requestKey,
-		input: { transitionId, catalogVersion: CATALOG.version, checklistKeys },
-	});
-const decline = (who: Who, transitionId: string, requestKey: string = randomUUID()) =>
-	write(who, "declinePhaseOffer", { requestKey, input: { transitionId } });
 const footprint = async (w: { id: string }) =>
 	(
 		await rows<
-			Record<"tasks" | "assignees" | "audits" | "answered", number>
+			Record<"tasks" | "assignees" | "audits", number>
 		>(sql`SELECT (SELECT count(*)::int FROM task WHERE plant_id=${w.id}) tasks,
 		(SELECT count(*)::int FROM task_assignee WHERE plant_id=${w.id}) assignees,
-		(SELECT count(*)::int FROM audit_event WHERE tenant_id=${w.id}) audits,
-		(SELECT count(*)::int FROM phase_transition WHERE plant_id=${w.id} AND offer_answer IS NOT NULL) answered`)
+		(SELECT count(*)::int FROM audit_event WHERE tenant_id=${w.id}) audits`)
 	)[0]!;
 let statements = 0;
 async function counted(body: () => Promise<unknown>) {
@@ -106,7 +91,6 @@ async function church() {
 	await f.admin.execute(sql`UPDATE plant SET timezone='America/Chicago' WHERE id=${w.id}`);
 	return { w, owner: await seated(w, "owner"), admin: await seated(w, "admin"), member: await seated(w, "member") };
 }
-const catalogTitles = (key: string) => CATALOG.checklists.find((k) => k.key === key)!.items.map((i) => i.title);
 const revisionOf = async (w: { id: string }) =>
 	(await rows(sql`SELECT revision::text r FROM plant WHERE id=${w.id}`))[0]!.r;
 async function move(c: Pick<Church, "owner" | "w">, toPhase: number) {
@@ -404,7 +388,6 @@ test("AC:TARGET-TSK-009 an Owner or Admin browses all 20 checklists with the cur
 	}
 	refused(await read(member, "listTemplates", {}), "unavailable");
 	refused(await read(member, "previewTemplate", { checklistKey: "vision-meeting-preparation" }), "unavailable");
-	refused(await read(member, "readPhaseOffer", {}), "unavailable");
 });
 
 test("AC:TARGET-TSK-009 a preview lists each task due from the plant-local date today and creates nothing", async () => {
@@ -563,289 +546,9 @@ test("AC:TARGET-TSK-009 a stale version, an unknown key or an actor without Owne
 	assert.deepEqual(await footprint(c.w), before);
 });
 
-test("AC:PHASE-CASE-006 AC:TARGET-TSK-010 a real move offers the new phase's checklists and reading it creates nothing", async () => {
-	const c = await church();
-	assert.deepEqual(ok(await read(c.owner, "readPhaseOffer", {})), { status: "none" });
-	const declared = await church();
-	ok(
-		await phases.declare(f.db, declared.owner.actor, {
-			requestKey: randomUUID(),
-			expectedRevision: await revisionOf(declared.w),
-			input: { phase: 2 },
-		}),
-	);
-	assert.deepEqual(ok(await read(declared.owner, "readPhaseOffer", {})), { status: "none" });
-	const noop = await move(c, 1);
-	assert.equal(noop.kind, "noop");
-	assert.deepEqual(ok(await read(c.owner, "readPhaseOffer", {})), { status: "none" });
-
-	const moved = await move(c, 2);
-	assert.equal(moved.kind, "movement");
-	const before = await footprint(c.w);
-	const offer = ok(await read(c.admin, "readPhaseOffer", {}));
-	assert.equal(offer.status, "open");
-	assert.equal(offer.transition.id, moved.id);
-	assert.equal(offer.transition.toPhase, 2);
-	assert.equal(offer.transition.anchorDate, moved.local_date);
-	assert.deepEqual(
-		offer.checklists.map((k) => k.key),
-		["ministry-team-setup", "launch-date-planning", "project-timeline-creation"],
-	);
-	const wiki = ok(await recommendForPhase(f.db, c.admin.actor, { phase: 2 }));
-	assert.deepEqual(
-		offer.recommendations.map((a) => a.slug),
-		wiki.articles.map((a) => a.slug),
-	);
-	ok(await read(c.owner, "readPhaseOffer", {}));
-	ok(await read(c.owner, "previewTemplate", { checklistKey: "launch-date-planning" }));
-	assert.deepEqual(await footprint(c.w), before);
-});
-
-test("AC:PHASE-CASE-006 AC:TARGET-TSK-010 the Owner accepts a subset dated from the move, and the offer is gone", async () => {
-	const c = await church();
-	const moved = await move(c, 2);
-	const offer = openOffer(ok(await read(c.owner, "readPhaseOffer", {})));
-	const before = await footprint(c.w);
-	const answered = ok(await accept(c.owner, moved.id, ["ministry-team-setup", "launch-date-planning"]));
-	const anchor = moved.local_date;
-	const expected = ["ministry-team-setup", "launch-date-planning"].flatMap((key) =>
-		CATALOG.checklists
-			.find((k) => k.key === key)!
-			.items.map((i) => [i.title, { kind: "local_date", date: plus(anchor, i.offsetDays) }]),
-	);
-	assert.deepEqual(
-		answered.created.map((t) => [t.title, t.due]),
-		expected,
-	);
-	assert.deepEqual(answered.answer.accepted, ["ministry-team-setup", "launch-date-planning"]);
-	assert.deepEqual(answered.answer.declined, ["project-timeline-creation"]);
-	for (const t of answered.created)
-		assert.deepEqual(
-			t.assignees.map((a) => a.accountId),
-			[c.owner.id],
-		);
-	const after = await footprint(c.w);
-	assert.equal(after.tasks - before.tasks, expected.length);
-	assert.equal(after.answered, 1);
-	const record = await rows<{
-		after_value: { taskIds: string[] };
-	}>(sql`SELECT after_value FROM audit_event WHERE tenant_id=${c.w.id}
-		AND subject_type='phase_transition' AND kind='offer_answer'`);
-	assert.equal(record.length, 1);
-	assert.deepEqual(
-		record[0]!.after_value.taskIds,
-		answered.created.map((t) => t.id),
-	);
-	assert.equal(offer.checklists.length, 3);
-	assert.deepEqual(ok(await read(c.owner, "readPhaseOffer", {})), { status: "none" });
-
-	const d = await church();
-	const dm = await move(d, 2);
-	const dBefore = await footprint(d.w);
-	const declined = ok(await decline(d.owner, dm.id));
-	assert.equal(declined.answer.answer, "declined");
-	assert.deepEqual(declined.created, []);
-	assert.deepEqual(declined.answer.declined, [
-		"ministry-team-setup",
-		"launch-date-planning",
-		"project-timeline-creation",
-	]);
-	const dAfter = await footprint(d.w);
-	assert.equal(dAfter.tasks, dBefore.tasks);
-	assert.equal(dAfter.answered, 1);
-	assert.deepEqual(ok(await read(d.owner, "readPhaseOffer", {})), { status: "none" });
-});
-
-test("AC:PHASE-CASE-006 a declined or accepted checklist never comes back in a later offer, a deleted task stays deleted, an edited one keeps its edits, and browse still lists it", async () => {
-	const k = caseOf("intelligence", "PHASE-CASE-006") as unknown as {
-		given: Record<string, { value: unknown }>;
-		expected: { result: Record<string, unknown> };
-	};
-	const given = <T,>(name: string) => k.given[name]!.value as T;
-	const expected = k.expected.result;
-	const phase = given<number>("phase");
-	const template = given<string>("offered_template");
-	assert.equal(given<string>("reading_source_entitlement"), "current");
-	const c = await church();
-	const first = await move(c, phase);
-	const before = await footprint(c.w);
-	const offered = openOffer(ok(await read(c.owner, "readPhaseOffer", {})));
-	assert.equal(offered.checklists.length, given<number>("offered_rows"));
-	assert.ok(offered.checklists.some((x) => x.key === template));
-	assert.equal((await footprint(c.w)).tasks - before.tasks, expected.read_creates_tasks);
-	const answered = ok(await accept(c.owner, first.id, [template]));
-	const declined = answered.answer.declined;
-	assert.deepEqual(
-		declined,
-		offered.checklists.map((x) => x.key).filter((key) => key !== template),
-	);
-	const [t1, , t3] = answered.created;
-	assert.ok(t1 && t3);
-	ok(
-		await write(c.owner, "edit", {
-			requestKey: randomUUID(),
-			expectedRevision: t1.revision,
-			input: { taskId: t1.id, patch: { title: "Keep my edits" } },
-		}),
-	);
-	ok(
-		await write(c.owner, "delete", {
-			requestKey: randomUUID(),
-			expectedRevision: t3.revision,
-			input: { taskId: t3.id },
-		}),
-	);
-	await move(c, 3);
-	const third = ok(await read(c.owner, "readPhaseOffer", {}));
-	assert.equal(third.status, "open");
-	ok(await decline(c.owner, third.transition.id));
-	await move(c, phase);
-	const snapshot = () =>
-		rows<{ id: string; title: string; deleted_at: string | Date | null }>(
-			sql`SELECT id,title,deleted_at,revision::text FROM task WHERE plant_id=${c.w.id} ORDER BY id`,
-		);
-	const kept = await snapshot();
-	const again = ok(await read(c.owner, "readPhaseOffer", {}));
-	assert.deepEqual(again, { status: "none" });
-	assert.equal(JSON.stringify(again).includes(declined[0]!), expected.declined_T2_present);
-	assert.deepEqual(await snapshot(), kept);
-	assert.equal(kept.length - answered.created.length, expected.read_creates_tasks);
-	assert.equal(kept.find((r) => r.id === t1.id)?.title === "Keep my edits", expected.edited_T1_preserved);
-	assert.notEqual(kept.find((r) => r.id === t3.id)?.deleted_at, null);
-	const listed = ok(await gatedTransaction(f.db, (tx) => taskReader.list(tx, c.owner.actor, { limit: 100 })));
-	assert.equal(
-		listed.items.some((t) => t.id === t3.id),
-		expected.deleted_T3_present,
-	);
-	assert.equal(listed.items.find((t) => t.id === t1.id)?.title, "Keep my edits");
-	await move(c, 3);
-	assert.deepEqual(ok(await read(c.owner, "readPhaseOffer", {})), { status: "none" });
-	await move(c, 4);
-	assert.deepEqual(
-		openOffer(ok(await read(c.owner, "readPhaseOffer", {}))).checklists.map((x) => x.key),
-		["promotion-campaign", "pre-launch-services", "final-preparation"],
-	);
-	assert.equal(ok(await read(c.owner, "listTemplates", {})).checklists.length, 20);
-	assert.equal(ok(await importing(c.owner, "project-timeline-creation")).tasks.length, 6);
-});
-
-test("AC:TARGET-TSK-010 INV-one-answer two devices answer at once: one answer commits, the other reads what it decided and a lost reply returns the same tasks", async () => {
-	const picked = ["ministry-team-setup", "launch-date-planning"];
-	for (const winner of ["accepted", "declined"] as const) {
-		const c = await church();
-		const moved = await move(c, 2);
-		const before = await footprint(c.w);
-		const keys = { accepted: randomUUID(), declined: randomUUID() };
-		const answer = {
-			accepted: () => accept(c.owner, moved.id, picked, keys.accepted),
-			declined: () => decline(c.admin, moved.id, keys.declined),
-		};
-		const loser = winner === "accepted" ? "declined" : "accepted";
-		const [first, second] = await raced(
-			f.admin,
-			f.db,
-			sql`SELECT FROM phase_transition WHERE id=${moved.id} FOR UPDATE`,
-			[answer[winner], answer[loser]],
-		);
-		const won = ok(first!);
-		refused(second, "offer_answered");
-		assert.equal(won.answer.answer, winner);
-		const created = winner === "accepted" ? picked.flatMap((key) => catalogTitles(key)) : [];
-		const after = await footprint(c.w);
-		assert.deepEqual(
-			[after.answered, after.tasks - before.tasks, after.audits - before.audits],
-			[1, created.length, 1 + created.length],
-		);
-		assert.deepEqual(
-			won.created.map((t) => t.title),
-			created,
-		);
-		const decided = ok(
-			await read(winner === "accepted" ? c.admin : c.owner, "readPhaseOffer", { transitionId: moved.id }),
-		);
-		assert.ok(decided.status === "answered");
-		assert.deepEqual(
-			[decided.answer.answer, decided.answer.tasks.map((t) => t.id)],
-			[winner, won.created.map((t) => t.id)],
-		);
-		assert.deepEqual(
-			(await rows(sql`SELECT id FROM task WHERE plant_id=${c.w.id} ORDER BY id`)).map((t) => t.id),
-			won.created.map((t) => t.id).sort(),
-		);
-		assert.deepEqual(await untouched(f.admin, async () => ok(await answer[winner]())), won);
-		refused(await untouched(f.admin, answer[loser]), "offer_answered");
-	}
-});
-
-test("AC:TARGET-TSK-010 a stale move, a forged key, a lost seat or a failed insert leaves the offer as it was", async () => {
-	const c = await church();
-	const old = await move(c, 2);
-	const latest = await move(c, 3);
-	const before = await footprint(c.w);
-	for (const keys of [
-		["launch-date-planning"],
-		["no-such-checklist"],
-		["peak-performance-classes", "no-such-checklist"],
-	])
-		refused(await untouched(f.admin, () => accept(c.owner, latest.id, keys)), "invalid_input");
-	refused(await untouched(f.admin, () => accept(c.owner, old.id, ["launch-date-planning"])), "conflict");
-	refused(await untouched(f.admin, () => decline(c.owner, old.id)), "conflict");
-	refused(await untouched(f.admin, () => decline(c.owner, randomUUID())), "unavailable");
-	refused(
-		await write(c.owner, "acceptPhaseOffer", {
-			requestKey: randomUUID(),
-			input: {
-				transitionId: latest.id,
-				catalogVersion: CATALOG.version + 1,
-				checklistKeys: ["peak-performance-classes"],
-			},
-		}),
-		"stale_catalog",
-	);
-	refused(
-		await write(c.owner, "acceptPhaseOffer", {
-			requestKey: randomUUID(),
-			input: { transitionId: latest.id, catalogVersion: 3, checklistKeys: ["peak-performance-classes"] },
-		}),
-		"stale_catalog",
-	);
-	refused(await accept(c.member, latest.id, ["peak-performance-classes"]), "unavailable");
-	refused(await decline(c.member, latest.id), "unavailable");
-	await f.admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE id=${c.admin.seatId}`);
-	refused(await decline(c.admin, latest.id), "unavailable");
-	refused(await decline(owner, latest.id), "unavailable");
-	assert.deepEqual(await footprint(c.w), before);
-
-	const titles = catalogTitles("peak-performance-classes");
-	assert.equal(titles.length, 7);
-	const requestKey = randomUUID();
-	await untouched(f.admin, () =>
-		failingWrite(
-			f.admin,
-			{ on: "task", event: "INSERT", when: `NEW.plant_id='${c.w.id}' AND NEW.title=$t$${titles[3]}$t$` },
-			() => rejectsWithFault(accept(c.owner, latest.id, ["peak-performance-classes"], requestKey)),
-		),
-	);
-	assert.deepEqual(await footprint(c.w), before);
-	assert.equal(ok(await read(c.owner, "readPhaseOffer", {})).status, "open");
-	await untouched(f.admin, () => read(c.owner, "readPhaseOffer", {}));
-	const answered = await recorded(f.admin, () => accept(c.owner, latest.id, ["peak-performance-classes"], requestKey));
-	const { created } = ok(answered.value);
-	assert.deepEqual(
-		created.map((t) => t.title),
-		titles,
-	);
-	assert.deepEqual(answered.added, { audits: Array<string>(8).fill("tasks.changed"), jobs: [], notices: 0, mail: 0 });
-	assert.deepEqual(
-		await untouched(f.admin, () => accept(c.owner, latest.id, ["peak-performance-classes"], requestKey)),
-		answered.value,
-	);
-});
-
 test("AC:PHASE-CASE-006 AC:TARGET-TSK-009 a new catalog version never changes edited or deleted imported tasks", async () => {
 	const c = await church();
-	const moved = await move(c, 2);
-	const accepted = ok(await accept(c.owner, moved.id, ["launch-date-planning"])).created;
+	const accepted = ok(await importing(c.owner, "launch-date-planning")).tasks;
 	const imported = ok(await importing(c.owner, "vision-meeting-preparation")).tasks;
 	const [edited, deleted] = [accepted[0], accepted[1]];
 	ok(
@@ -1023,17 +726,16 @@ test("AC:TARGET-TSK-016 a description with a script and an unsafe link is stored
 	assert.deepEqual(await shown(), { full: "", preview: "" });
 });
 
-test("AC:TARGET-TSK-009 AC:TARGET-TSK-010 browse, preview and offer reads send a fixed statement count as tasks grow", async () => {
+test("AC:TARGET-TSK-009 browse and preview reads send a fixed statement count as tasks grow", async () => {
 	const c = await church();
 	await move(c, 2);
 	const measure = async () => [
 		await counted(async () => ok(await read(c.owner, "listTemplates", {}))),
 		await counted(async () => ok(await read(c.owner, "previewTemplate", { checklistKey: "final-preparation" }))),
-		await counted(async () => ok(await read(c.owner, "readPhaseOffer", {}))),
 	];
 	const few = await measure();
 	for (const key of ["vision-meeting-preparation", "final-preparation", "promotion-campaign"])
 		ok(await importing(c.owner, key));
 	assert.deepEqual(await measure(), few);
-	assert.deepEqual(few, [3, 3, 4]);
+	assert.deepEqual(few, [3, 3]);
 });
