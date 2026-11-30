@@ -6,12 +6,13 @@ import { createRead, useRead } from "../../components/read.tsx";
 import { assigneeOptions } from "./fetch.ts";
 import { assigneeName } from "./model.ts";
 import { loadProblem } from "../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Purpose = "any" | "committed_follow_up";
 export type Held = { accountId: string; displayName: string; warning?: string | null };
 
 const seats = createRead((purpose: Purpose) => assigneeOptions(purpose), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 	fresh: Infinity,
 });
 export const warmAssignees = (purpose: Purpose = "any") => seats.get(purpose);

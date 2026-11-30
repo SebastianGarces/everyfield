@@ -59,13 +59,13 @@ test("AC:EVRY-CONTEXT-BOUNDS the seeded church has 5 live people; Daniel and Len
 				.map((r) => [r.label, r.fields.inactivity, r.fields.coverage])
 				.sort(),
 			[
-				["Daniel Reyes", "alert", "uncovered"],
-				["Lena Park", "alert", "uncovered"],
+				["Daniel Reyes", "alert", "no open follow-up"],
+				["Lena Park", "alert", "no open follow-up"],
 			],
 		);
 		assert.deepEqual(
 			board.rows
-				.filter((r) => r.fields.coverage === "covered")
+				.filter((r) => r.fields.coverage === "open follow-up")
 				.map((r) => r.label)
 				.sort(),
 			["Priya Shah", "Tom Baker"],

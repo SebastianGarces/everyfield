@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord, dayText } from "@everyfield/contracts/common";
+import { counted, countWord, dayText, lost } from "@everyfield/contracts/common";
 import type {
 	Assessment,
 	AssessmentView,
@@ -103,7 +103,7 @@ export function AssessmentScreen({ view, facts, outOfDate, catalog }: Props) {
 }
 
 const citations = createRead((runId: string, key: string) => resolveAssessmentCitation(runId, key), {
-	failed: (): ActionOutcome<CitationView> | ReadFailure => ({ status: "lost" }),
+	failed: (): ActionOutcome<CitationView> | ReadFailure => lost,
 });
 
 function Current({
@@ -333,7 +333,7 @@ function Feedback({
 			ordinal,
 			rating,
 			comment,
-		}).catch(() => ({ status: "lost" as const }));
+		}).catch(() => lost);
 		setBusy(false);
 		if (r.status === "ok" && r.value.feedback) {
 			setSaved(r.value.feedback);

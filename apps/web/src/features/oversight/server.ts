@@ -11,8 +11,9 @@ import "server-only";
 import type { OrganizationSeat } from "../../server/request-context";
 import { logFailure } from "@everyfield/domain/log";
 import { readDb } from "../../server/platform/tx.ts";
+import type { Lost } from "@everyfield/contracts/common";
 
-export type Loaded<T> = { status: "ok"; value: T } | { status: "missing" } | { status: "lost" };
+export type Loaded<T> = { status: "ok"; value: T } | { status: "missing" } | Lost;
 
 function load<T>(read: (db: Database) => Promise<T | null>): Promise<Loaded<T>> {
 	return readDb("oversight", async (db) => {

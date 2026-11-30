@@ -251,6 +251,12 @@
 			"rules": {
 				"everyfield/no-double-cast": "error"
 			}
+		},
+		{
+			"files": ["apps/web/src/**"],
+			"rules": {
+				"everyfield/lost-outcome": "error"
+			}
 		}
 	]
 }

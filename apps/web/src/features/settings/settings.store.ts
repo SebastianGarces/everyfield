@@ -2,7 +2,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { createRead, type Read } from "../../components/read.tsx";
 import { ASSET_FLOW, EMPTY_FLOW, hasPicks, releaseAll } from "./brand/picks";
 import { begin, discard, edit, emptyBook, finish, isDirty, rebase, same, type Book } from "./drafts";
-import { LOST, refusalFor, type Outcome, type Refusal } from "./save";
+import { refusalFor, type Outcome, type Refusal } from "./save";
 import { thrownRead } from "../../components/read-failed.ts";
 import type {
 	BrandReply,
@@ -21,7 +21,7 @@ import type {
 	SettingsPort,
 } from "./port";
 import type { ReadFailure } from "../../components/get-reads.ts";
-import type { Lost } from "@everyfield/contracts/common";
+import { type Lost, lost } from "@everyfield/contracts/common";
 
 export type SectionReply = Reply<SectionResult> | Lost;
 export type BrandRead = BrandReply<BrandView> | Lost;
@@ -50,7 +50,7 @@ export type SettingsState = {
 			key: SectionKey,
 			server: unknown,
 			work: (sent: unknown) => Promise<Outcome<unknown>>,
-			lost: Refusal,
+			whenLost: Refusal,
 		) => Promise<void>;
 		clear: () => void;
 		setFlow: (key: string, update: (prev: unknown) => unknown) => void;
@@ -136,14 +136,14 @@ export function createSettingsStore({ port, seed }: { port: SettingsPort; seed: 
 					remember(key, server);
 					set({ book: edit(get().book, key, value, server) });
 				},
-				save: async (key, server, work, lost) => {
+				save: async (key, server, work, whenLost) => {
 					remember(key, server);
 					const started = begin(get().book, key, server);
 					if (!started) return;
 					set({ book: started.book });
-					const outcome = await work(started.sent).catch(() => LOST);
+					const outcome = await work(started.sent).catch(() => lost);
 					if (outcome.status === "ok") observe(key, outcome.value);
-					const refusal = outcome.status === "ok" ? null : refusalFor(outcome, lost);
+					const refusal = outcome.status === "ok" ? null : refusalFor(outcome, whenLost);
 					set({ book: finish(get().book, key, refusal, get().servers[key]) });
 				},
 				clear: () => {

@@ -8,6 +8,7 @@ import type { ReadFailure } from "../../../components/get-reads.ts";
 import { newRequestKey, type DefaultRead, type DefaultSave } from "../port";
 import { SettingRow } from "../SectionParts";
 import { useReads, useSettings } from "../store";
+import { lost } from "@everyfield/contracts/common";
 
 type Loaded = DefaultRead | ReadFailure;
 
@@ -66,7 +67,7 @@ function DefaultSourceSetting({
 		try {
 			reply = await port.wikiDefault.save(newRequestKey("wiki-default"), chosen);
 		} catch {
-			reply = { status: "lost" };
+			reply = lost;
 		}
 		setSaving(false);
 		if (reply.status !== "ok") {

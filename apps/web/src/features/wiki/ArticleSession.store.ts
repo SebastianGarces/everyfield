@@ -5,6 +5,7 @@ import type { ExportResult, WriteResult } from "./actions.ts";
 import { fractionText, pdfFilename } from "./model.ts";
 import { loadProblem } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type ReadingKey = { requestKey: string; articleId: string; plantId?: string };
 
@@ -87,7 +88,7 @@ export function createArticleSessionStore(seed: SessionSeed, port: SessionPort):
 	return createStore<SessionState>()((set, get) => {
 		const enqueue = (task: (rev: string) => Promise<WriteResult>): Promise<WriteResult> => {
 			const next = chain.then(async (): Promise<WriteResult> => {
-				const result = await task(revision).catch((): WriteResult => ({ status: "lost" }));
+				const result = await task(revision).catch((): WriteResult => lost);
 				if (result.status === "ok") {
 					revision = result.revision;
 					set({
@@ -173,7 +174,7 @@ export function createArticleSessionStore(seed: SessionSeed, port: SessionPort):
 					printFallback = null;
 					const result = await port
 						.downloadPdf(seed.articleId, seed.source)
-						.catch((): ExportResult | ReadFailure => ({ status: "lost" }));
+						.catch((): ExportResult | ReadFailure => lost);
 					if (result.status === "pdf") {
 						try {
 							saveFile(pdfFilename(seed.slug), result.bytes);
@@ -197,9 +198,7 @@ export function createArticleSessionStore(seed: SessionSeed, port: SessionPort):
 				async print() {
 					const result: ExportResult | ReadFailure = printFallback
 						? { status: "print", html: printFallback, fallback: true }
-						: await port
-								.printCopy(seed.articleId, seed.source)
-								.catch((): ExportResult | ReadFailure => ({ status: "lost" }));
+						: await port.printCopy(seed.articleId, seed.source).catch((): ExportResult | ReadFailure => lost);
 					if (result.status === "print") {
 						if (!openPrint(result.html)) set({ note: "Allow pop-up windows to print this article." });
 						return;

@@ -29,6 +29,7 @@ import { useOpenSettings, useSettingsLink } from "../settings/opener.tsx";
 import { ARTICLE_FIXED, BELOW_WIDE_ONLY, GRID, GRID_FIXED, RAIL_FIXED, RAIL_STICKY, RAIL_TOC_PAD } from "./layout.ts";
 import { type ArticleVersion, preferredOrder, type SourceOrder, type SourceRow } from "./model.ts";
 import { preloadOverlays, useWikiChrome } from "./chrome.tsx";
+import { lost } from "@everyfield/contracts/common";
 
 export function WikiSearchButton() {
 	const wiki = useWikiChrome();
@@ -231,7 +232,7 @@ export function SourceBar({
 		try {
 			reply = await saveSourceOrder(crypto.randomUUID(), change.revision, change.churches, change.networks);
 		} catch {
-			reply = { status: "lost" };
+			reply = lost;
 		}
 		setSaving(false);
 		if (reply.status !== "ok") {

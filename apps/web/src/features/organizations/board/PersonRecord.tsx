@@ -27,7 +27,7 @@ import { useActionState, useState, useTransition, type FormEvent, type ReactNode
 import { addNote, editNote, movePerson, recordAssessment, removeNote, restorePerson, retirePerson } from "./actions";
 import { readPerson } from "./fetch.ts";
 import { ConversationsCard } from "./Conversations";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import { changedText, PIPELINE_PATH, refusalText } from "./model";
 import { PersonDialog } from "./PersonDialog";
 import { RemoveDialog } from "../data/RemoveDialog";
@@ -65,7 +65,7 @@ export function PersonRecord({
 		await latest();
 	}
 	async function change(run: () => Promise<Answer | Failure>): Promise<string | null> {
-		const answer = await run().catch((): Failure => ({ status: "lost" }));
+		const answer = await run().catch((): Failure => lost);
 		if (answer.status === "refused" && answer.refusal.code === "conflict") {
 			const now = await latest();
 			if (now) return changedText(now.name, now.stage.label);
@@ -419,9 +419,7 @@ function Notes({
 		event.preventDefault();
 		if (!draft.trim()) return;
 		setSaving(true);
-		const answer = await addNote({ personId: record.personId, noteId, body: draft.trim() }).catch((): Failure => ({
-			status: "lost",
-		}));
+		const answer = await addNote({ personId: record.personId, noteId, body: draft.trim() }).catch((): Failure => lost);
 		setSaving(false);
 		if (answer.status !== "ok") {
 			setProblem(refusalText(answer));
@@ -527,7 +525,7 @@ function NoteItem({
 		if (!text.trim()) return;
 		startSaving(async () => {
 			const answer = await editNote({ noteId: note.id, expectedRevision: note.revision, body: text.trim() }).catch(
-				(): Failure => ({ status: "lost" }),
+				(): Failure => lost,
 			);
 			if (answer.status !== "ok") return setProblem(refusalText(answer));
 			setEditing(false);
@@ -586,7 +584,7 @@ function NoteItem({
 									confirmLabel="Remove note"
 									onConfirm={async () => {
 										const answer = await removeNote({ noteId: note.id, expectedRevision: note.revision }).catch(
-											(): Failure => ({ status: "lost" }),
+											(): Failure => lost,
 										);
 										if (answer.status !== "ok") setProblem(refusalText(answer));
 										else await onChanged();
