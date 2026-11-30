@@ -35,13 +35,6 @@ permission.
 
 A variable change takes effect only in a new deployment: redeploy production after any change below.
 
-## Check after going live
-
-When the triager's feedback screens no longer show "Not configured", send one harmless feedback (for example category
-Bug from Documents). Within a few cron ticks the repository has exactly one issue with the serializer's title and body,
-no labels, assignees or comments; the inbox has one email with the same title, sentence, reference, issue link and
-triage link; the triage item shows the issue as published and the email as sent.
-
 ## Pause publication
 
 Remove `FEEDBACK_GITHUB_TOKEN` from production and redeploy. `feedback-publication` then reports `skipped`: nothing is
@@ -53,6 +46,3 @@ resume; the pending feedback publishes on the next ticks.
 1. Create a new fine-grained token with the same scope as above.
 2. Replace `FEEDBACK_GITHUB_TOKEN` in production with it and redeploy.
 3. Once a cron tick reports `feedback-publication` as `ok`, revoke the old token in GitHub.
-
-A feedback whose publication answered unknown is retried against the repository it saved, so rotation never moves it.
-Changing the repository applies only to feedback not yet sent.
