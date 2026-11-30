@@ -33,16 +33,21 @@ function parseCsv(text) {
 	for (let i = 0; i < body.length; i += 1) {
 		const ch = body[i];
 		if (quoted) {
-			if (ch === '"' && body[i + 1] === '"') ((cell += '"'), (i += 1));
-			else if (ch === '"') quoted = false;
+			if (ch === '"' && body[i + 1] === '"') {
+				cell += '"';
+				i += 1;
+			} else if (ch === '"') quoted = false;
 			else cell += ch;
 		} else if (ch === '"') quoted = true;
-		else if (ch === ",") (row.push(cell), (cell = ""));
-		else if (ch === "\n" || ch === "\r") {
+		else if (ch === ",") {
+			row.push(cell);
+			cell = "";
+		} else if (ch === "\n" || ch === "\r") {
 			if (ch === "\r" && body[i + 1] === "\n") i += 1;
 			row.push(cell);
 			rows.push(row);
-			((row = []), (cell = ""));
+			row = [];
+			cell = "";
 		} else cell += ch;
 	}
 	if (cell || row.length) rows.push([...row, cell]);
@@ -890,8 +895,7 @@ const CORRECTION_ROWS = [
 		"Correction",
 		"correct the church's name in Settings, then make a Budget Worksheet and download its PDF, Word and Excel",
 		"each new file holds the corrected name and never the old one; the name is put back after",
-		async (ctx) => {
-			const { as, state } = ctx;
+		async ({ as }) => {
 			const s = await as("owner");
 			const old = await churchName(s);
 			const fixed = `Harvest Pointe ${RUN}`;
