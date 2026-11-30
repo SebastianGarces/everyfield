@@ -333,6 +333,7 @@ export type Review = {
 			label: string;
 			articleId?: string;
 			href?: string;
+			when?: string;
 		} | null;
 		changes: Change[];
 		people?: ReviewedPerson[];

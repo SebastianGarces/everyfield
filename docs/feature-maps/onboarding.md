@@ -18,10 +18,12 @@ flowchart LR
   s0 -.- s0_st2(("member"))
   s0 -.- s0_st3(("organization"))
   s0 -.- s0_st4(("signed-out"))
-  s0 -.- s0_st5(("mail-delayed (manual)"))
+  s0 -.- s0_st5(("confirm-email (manual)"))
+  s0 -.- s0_st6(("mail-delayed (manual)"))
   s0 --- s0_b0["create-church<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["discovery<br/>tests + cases + browser behavior"]
-  s0 --- s0_b2["mail-delayed<br/>tests"]
+  s0 --- s0_b2["confirm-resend<br/>tests"]
+  s0 --- s0_b3["mail-delayed<br/>tests"]
   s1["onboarding.steps<br/>no page"]
   s0 -- "path" --> s1
   s1 -.- s1_st0(("journey (setup)"))
@@ -114,6 +116,7 @@ agent-browser wait --load networkidle
 agent-browser wait --url "**/signin?returnTo=%2Fonboarding"
 ```
 
+- **confirm-email**: heading "Confirm your email first"; button "I’ve confirmed it"; button "Send the link again". Not scripted: sign up on /register, sign in and open /onboarding before opening the confirmation link.
 - **mail-delayed**: text containing "Confirmation email is delayed.". Not scripted: sign up with an unconfirmed address and open /onboarding with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
 
 #### onboarding.setup#create-church
@@ -162,6 +165,14 @@ agent-browser wait --load networkidle
 agent-browser find role heading text --name "Discovery" --exact
 agent-browser find role button text --name "Start your church" --exact
 ```
+
+#### onboarding.setup#confirm-resend
+
+Confirm your email first names the address and sends the link again, under the limit of other identity mail.
+
+- No operation: the resend runs through the Better Auth handler at /api/auth
+- Catalog: IDN-013
+- Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a resend queues one more, a resend past the reset budget queues none, and the link confirms the account`
 
 #### onboarding.setup#mail-delayed
 

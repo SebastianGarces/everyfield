@@ -133,6 +133,17 @@ test("AC:UI45-006 INV-page: a page offers its record and its known route, and on
 	assert.deepEqual(pageReferences(null, true), []);
 });
 
+test("INV-page-meeting: an open meeting's page offers the page and that meeting, and only in a church", () => {
+	const id = "5B6D1F0E-0000-4000-8000-000000000A28";
+	assert.deepEqual(pageReferences(`/meetings/${id}`, true), [
+		{ kind: "page", route: "/meetings/[meetingId]" },
+		{ kind: "meeting", id: id.toLowerCase() },
+	]);
+	assert.deepEqual(pageReferences(`/meetings/${id}`, false), []);
+	assert.deepEqual(pageReferences("/meetings", true), [{ kind: "page", route: "/meetings" }]);
+	assert.deepEqual(pageReferences(`/meetings/${id}/edit`, true), []);
+});
+
 test("INV-turns: live text of a turn with a withheld text is never shown", () => {
 	const withheld = [ask(1), say(2, "Saved. "), say(3, "x", { withheld: true })];
 	const ended = end(4, { state: "completed", reason: "completed" });
