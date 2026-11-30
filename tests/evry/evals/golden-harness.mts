@@ -490,7 +490,6 @@ type ConverseOptions = {
 	mail?: MailPort;
 	earlier?: Earlier;
 	pinIds?: boolean;
-	/** Sends the seat and Settings guidance the product sends. The other recorded cases leave it out (D-1248). */
 	guidance?: boolean;
 };
 
