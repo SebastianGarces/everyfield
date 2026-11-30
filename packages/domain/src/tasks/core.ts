@@ -91,6 +91,7 @@ type TaskWrite =
 	| "followups.correctOutcome"
 	| "followups.recordOutcome"
 	| "tasks.acceptPhaseOffer"
+	| "tasks.addSteps"
 	| "tasks.assignFollowUp"
 	| "tasks.bulkComplete"
 	| "tasks.bulkReschedule"

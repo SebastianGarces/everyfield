@@ -188,7 +188,7 @@ const convert = async (p: Account, q?: object) =>
 	gatedTransaction(db, async (tx) => api.convertDiscovery(tx, ctx(p), q ?? (await conversion(p))));
 const tasksOf = async (plant: string) =>
 	(
-		await admin.execute(sql`SELECT t.id, t.title, t.description, t.status, t.priority, t.category, t.due_kind,
+		await admin.execute(sql`SELECT t.id, t.title, t.description, t.status, t.priority, t.category, t.due_kind, t.step_key,
 		to_char(t.completed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS completed_at, t.revision::text AS revision, array_agg(a.account_id::text) AS assignees
 		FROM task t LEFT JOIN task_assignee a ON a.task_id=t.id WHERE t.plant_id=${plant}::uuid
 		GROUP BY t.id ORDER BY t.title`)
@@ -200,6 +200,7 @@ const tasksOf = async (plant: string) =>
 		priority: string;
 		category: string;
 		due_kind: string;
+		step_key: string | null;
 		completed_at: string | null;
 		revision: string;
 		assignees: string[];
@@ -229,6 +230,11 @@ test("AC:TARGET-IDN-016 AC:TARGET-TSK-015 conversion carries every step into the
 			]),
 	);
 	for (const r of carried) assert.equal(r.completed_at, doneAt.get(r.title));
+	assert.deepEqual(
+		carried.map((r) => r.step_key).sort(),
+		STARTER.items.map((i) => i.key).sort(),
+		"each carried task remembers its suggested step, so its article shows it as in the tasks",
+	);
 
 	const replay = ok(await convert(p, q));
 	assert.equal(replay.status, "existing");

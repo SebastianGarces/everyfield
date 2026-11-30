@@ -71,7 +71,7 @@
   "as_of": "2026-10-17",
   "implementation_authorized": false,
   "table_count": 130,
-  "column_count": 1451,
+  "column_count": 1452,
   "foreign_key_count": 419,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
@@ -44217,6 +44217,12 @@
           "name": "launch_task_key",
           "type": "text",
           "nullable": true
+        },
+        {
+          "note": "Suggested Wiki step this top-level task was added from (docs/reference/wiki/steps.json); writes under the plant write gate keep one live task per step per plant, and a deleted one frees it.",
+          "name": "step_key",
+          "type": "text",
+          "nullable": true
         }
       ],
       "primary_key": [
@@ -44463,6 +44469,7 @@
         "status in ('not_started', 'in_progress', 'blocked', 'complete', 'no_longer_needed')",
         "((launch_id IS NULL) OR (launch_id = plant_id))",
         "((cardinality(prerequisite_ids) <= 50) AND (NOT (id = ANY (prerequisite_ids))) AND ((parent_id IS NULL) OR (cardinality(prerequisite_ids) = 0)))",
+        "((step_key IS NULL) OR (parent_id IS NULL))",
         "priority in ('low', 'medium', 'high', 'urgent')",
         "due_kind in ('undated', 'date_only', 'timed')",
         "(num_nonnulls(person_id, meeting_id, team_id, launch_id) <= 1)",
@@ -44798,6 +44805,7 @@
           "task_ck_8",
           "task_ck_9",
           "task_ck_11",
+          "task_ck_12",
           "task_timezone_iana"
         ]
       },

@@ -332,7 +332,7 @@ test("AC:TARGET-TSK-009 the catalog keeps the 20 reference checklists item by it
 	assert.equal(CATALOG.version, 4);
 	assert.equal(reference.flatMap((k) => k.items).length, 140);
 	assert.deepEqual(
-		CATALOG.checklists.map((k) => ({ ...k, items: k.items.map(({ description: _, ...i }) => i) })),
+		CATALOG.checklists.map((k) => ({ ...k, items: k.items.map(({ description: _, subtasks: __, ...i }) => i) })),
 		reference.map((k) => ({
 			key: k.key,
 			name: k.name,
@@ -425,7 +425,7 @@ test("AC:TARGET-TSK-009 a preview lists each task due from the plant-local date 
 	refused(await read(admin, "previewTemplate", { checklistKey: "no-such-checklist" }), "invalid_input");
 });
 
-test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry replays it and a new import adds a second set", async () => {
+test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry replays it and a new import skips every step already in the tasks", async () => {
 	const c = await church();
 	const preview = ok(await read(c.admin, "previewTemplate", { checklistKey: "vision-meeting-preparation" }));
 	const key = randomUUID();
@@ -448,7 +448,7 @@ test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry repl
 		);
 	const listed = ok(await gatedTransaction(f.db, (tx) => taskReader.list(tx, c.admin.actor, { limit: 100 })));
 	assert.deepEqual(listed.items.map((t) => t.id).sort(), first.tasks.map((t) => t.id).sort());
-	const stored = await rows(sql`SELECT title, description FROM task WHERE plant_id=${c.w.id}`);
+	const stored = await rows(sql`SELECT title, description FROM task WHERE plant_id=${c.w.id} AND parent_id IS NULL`);
 	assert.deepEqual(
 		stored.map((t) => [t.title, t.description]).sort(),
 		CATALOG.checklists
@@ -457,8 +457,12 @@ test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry repl
 			.sort(),
 	);
 	const once = await footprint(c.w);
-	assert.equal(once.tasks, 10);
-	assert.equal(once.assignees, 10);
+	const subtasks = CATALOG.checklists
+		.find((k) => k.key === "vision-meeting-preparation")!
+		.items.flatMap((i) => i.subtasks ?? []);
+	assert.equal(subtasks.length, 4);
+	assert.equal(once.tasks, 10 + subtasks.length);
+	assert.equal(once.assignees, 10 + subtasks.length);
 	const imports = await rows<{
 		subject_id: string;
 		after_value: { taskIds: string[]; checklistKey: string };
@@ -479,15 +483,33 @@ test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry repl
 		first.tasks.map((t) => t.id),
 	);
 	assert.deepEqual(await footprint(c.w), once);
+	assert.equal(first.skipped, 0);
+	const again = ok(await read(c.admin, "previewTemplate", { checklistKey: "vision-meeting-preparation" }));
+	assert.deepEqual(
+		again.checklist.tasks.map((t) => t.inTasks),
+		again.checklist.tasks.map(() => true),
+	);
 	const second = ok(await importing(c.owner, "vision-meeting-preparation"));
-	assert.equal(second.tasks.length, 10);
-	assert.equal(second.tasks.filter((t) => first.tasks.some((x) => x.id === t.id)).length, 0);
-	assert.equal((await footprint(c.w)).tasks, 20);
-	for (const t of second.tasks)
-		assert.deepEqual(
-			t.assignees.map((a) => a.accountId),
-			[c.owner.id],
-		);
+	assert.deepEqual([second.tasks.length, second.skipped], [0, 10]);
+	assert.equal((await footprint(c.w)).tasks, 14);
+	const gone = first.tasks[3]!;
+	ok(
+		await write(c.admin, "delete", {
+			requestKey: randomUUID(),
+			expectedRevision: gone.revision,
+			input: { taskId: gone.id },
+		}),
+	);
+	const third = ok(await importing(c.owner, "vision-meeting-preparation"));
+	assert.deepEqual([third.tasks.map((t) => t.title), third.skipped], [[gone.title], 9]);
+	assert.deepEqual(
+		third.tasks[0]!.assignees.map((a) => a.accountId),
+		[c.owner.id],
+	);
+	assert.equal(
+		(await rows(sql`SELECT id FROM task WHERE plant_id=${c.w.id} AND parent_id IS NULL AND deleted_at IS NULL`)).length,
+		10,
+	);
 });
 
 test("AC:TARGET-TSK-009 an imported follow-up calls everyone who came within 48 hours, and pre-launch services hold and debrief three services", async () => {

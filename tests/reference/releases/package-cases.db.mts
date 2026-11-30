@@ -660,7 +660,10 @@ test("AC:REF-CASE-004 twenty checklists and nine Launch milestones with twenty-t
 	const importKey = randomUUID();
 	const first = ok(await importing(importKey)).tasks;
 	const imported = await footprint();
-	assert.equal(imported.tasks - replayed.tasks, checklist.items.length);
+	assert.equal(
+		imported.tasks - replayed.tasks,
+		checklist.items.length + checklist.items.flatMap((i) => i.subtasks ?? []).length,
+	);
 	assert.deepEqual(ok(await importing(importKey)).tasks, first);
 	assert.equal((await footprint()).tasks - imported.tasks, expected.result.replay_duplicate_rows);
 
