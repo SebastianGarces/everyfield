@@ -263,7 +263,7 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-0
 			"",
 			"I can also prepare changes for your approval: people, stage moves, emails, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
 			approve,
-			"Coming later: finding who was added in a given week or month and inviting a whole household to a meeting at once.",
+			"Coming later: finding who was added in a given week or month.",
 			noCounsel,
 		].join("\n"),
 	);

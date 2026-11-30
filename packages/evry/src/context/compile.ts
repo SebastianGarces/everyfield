@@ -411,10 +411,7 @@ const MEMBER_CHANGES: [operation: string, text: string][] = [
 	["wiki.bookmarks.set", "Wiki bookmarks"],
 	["notifications.setPreferences", "your own notifications"],
 ];
-const CHURCH_COMING_LATER: { text: string; seatMakes?: string }[] = [
-	{ text: "finding who was added in a given week or month" },
-	{ text: "inviting a whole household to a meeting at once", seatMakes: "meetings.inviteGuest" },
-];
+const CHURCH_COMING_LATER = "finding who was added in a given week or month";
 const spoken = (items: string[]) =>
 	items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? "");
 
@@ -423,7 +420,6 @@ function churchCapabilities(catalog: Catalog, actor: Pick<EvryActor, "role">) {
 	const writes = new Set(catalog.reviewedWrites.map((w) => w.operation));
 	const member = actor.role === "member";
 	const changes = (member ? MEMBER_CHANGES : OWNER_CHANGES).filter(([op]) => writes.has(op)).map(([, t]) => t);
-	const later = CHURCH_COMING_LATER.filter((c) => !c.seatMakes || writes.has(c.seatMakes)).map((c) => c.text);
 	return [
 		"I help with the church planting work recorded in Everyfield for this church:",
 		...CHURCH_AREAS.filter(([ops]) => ops.every((op) => reads.has(op))).map(([, line]) => "- " + line),
@@ -437,7 +433,7 @@ function churchCapabilities(catalog: Catalog, actor: Pick<EvryActor, "role">) {
 			: []),
 		...(member ? ["Changes to people, emails and imports are made by an Owner or Admin of this church."] : []),
 		...(writes.size ? ["Nothing changes until you approve it in the app."] : []),
-		`Coming later: ${spoken(later)}.`,
+		`Coming later: ${CHURCH_COMING_LATER}.`,
 		"I don't give pastoral counsel or judge anyone's spiritual readiness.",
 	].join("\n");
 }

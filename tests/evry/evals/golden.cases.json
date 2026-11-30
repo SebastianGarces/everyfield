@@ -2290,7 +2290,7 @@
 				"/Propose (adding one person|a change to one person|moving one person|removing one person|saving a new email draft|scheduling)/i",
 				"/Prepare emails/i",
 				"/I can also prepare[^\\n]*(people|emails?|imports?|interview|assessment|phase|seat|setting)/i",
-				"/spreadsheet|household to a meeting/i",
+				"/spreadsheet|Coming later:[^\\n]*(household|invit)/i",
 				"/manual signals|exit criteria|4 C's|Plant Intelligence|scorecard|digest/i"
 			],
 			"derivation": "Asked as a Member, the actor this case's must-not names (T-757 outline): one opening line, the areas a Member reads, only the changes a Member may prepare on their own work (T-318) and never People, email or import writes, one line saying an Owner or Admin makes those, the approval line, one coming-later line naming only what no seat can do yet, and the pastoral line."

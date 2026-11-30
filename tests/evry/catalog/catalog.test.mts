@@ -357,9 +357,10 @@ test("AC:META-01 a church seat's capabilities answer is short and plain, names o
 		"Changes to people, emails and imports are made by an Owner or Admin of this church.",
 	]);
 	assert.deepEqual(lineOf(owner, "Changes to people"), []);
-	assert.doesNotMatch(member, /spreadsheet|household to a meeting/);
+	assert.doesNotMatch(member, /spreadsheet/);
 	assert.match(owner, /- A spreadsheet: check a People spreadsheet row by row before anything is imported\./);
-	assert.match(owner, /Coming later: .*inviting a whole household to a meeting at once/);
+	for (const text of [owner, member])
+		assert.deepEqual(lineOf(text, "Coming later"), ["Coming later: finding who was added in a given week or month."]);
 	const noMail = answer("owner", (op) => !op.startsWith("communication."));
 	assert.deepEqual(lineOf(noMail, "I can also prepare"), [
 		"I can also prepare changes for your approval: people, stage moves, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
