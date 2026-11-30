@@ -106,7 +106,11 @@ test("INV-meetings-walk-in: a walk-in named only Luis is reviewed with the meeti
 	const [peopleBefore, guestsBefore] = [await people(), await guests()];
 	const proposal = await propose("meetings.createWalkInContact", { meetingId: seeded.vision.id, displayName: "Luis" });
 	assert.ok(proposal);
-	assert.deepEqual(proposal.review.target, { kind: "meeting", id: seeded.vision.id, label: "Vision night" });
+	assert.deepEqual(
+		{ ...proposal.review.target, when: undefined },
+		{ kind: "meeting", id: seeded.vision.id, label: "Vision night", when: undefined },
+	);
+	assert.match(String(proposal.review.target?.when), /, 7:00 PM C[DS]T$/);
 	assert.equal(field(proposal, "newPerson"), "Luis");
 	assert.deepEqual(field(proposal, "possibleDuplicates"), ["Luis (same name)"]);
 	assert.equal(field(proposal, "attendance"), "attended (walk-in)");

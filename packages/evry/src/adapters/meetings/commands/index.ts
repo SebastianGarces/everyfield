@@ -30,7 +30,7 @@ import { day, id, inPlant, meeting, meetingId, ownerOrAdmin, personId, RSVP, val
 import type { WriteTx } from "@everyfield/domain/access";
 
 type Reader = Pick<Transaction, "execute">;
-type Target = { kind: "meeting" | "venue"; id: string; label: string };
+type Target = { kind: "meeting" | "venue"; id: string; label: string; when?: string };
 type Change = { field: string; before: unknown; after: unknown };
 type Writers = {
 	meetings: typeof meetingsWriter;
@@ -607,7 +607,7 @@ async function onContact(db: Reader, actor: EvryActor, i: Contact & { meetingId:
 			? hints.value.items.map((h) => `${h.displayName} (${h.match === "exact" ? "same email or phone" : "same name"})`)
 			: [];
 	return {
-		target: meetingTarget(m),
+		target: { ...meetingTarget(m), when: localWhen(m.startsAt, m.zone) },
 		args: {
 			input: { meetingId: m.id, displayName: i.displayName, email: i.email ?? null, phone: i.phone ?? null, ...extra },
 		},
