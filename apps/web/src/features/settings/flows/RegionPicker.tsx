@@ -22,6 +22,7 @@ import { newRequestKey } from "../port";
 import { SaveError } from "../SaveError";
 import { useReads, useSettings } from "../store";
 import { loadProblem } from "../../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Ready = Extract<RegionRead, { status: "ok" }>;
 const UNRESOLVED = "unresolved";
@@ -151,7 +152,7 @@ function RegionDialog({
 					referenceVersionId,
 					regionItemId: chosen === UNRESOLVED ? null : chosen,
 				})
-				.catch(() => ({ status: "lost" }) as const);
+				.catch(() => lost);
 			if (r.status === "ok") return onSaved();
 			setProblem(SAVE_PROBLEM[r.status]);
 		});

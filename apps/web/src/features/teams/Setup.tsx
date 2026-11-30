@@ -1,5 +1,5 @@
 "use client";
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import { ArrowLeft01Icon, CrownIcon, LayoutGridIcon } from "@hugeicons/core-free-icons";
@@ -36,7 +36,7 @@ type SetupInto = {
 const NONE: ReadonlySet<string> = new Set();
 
 const catalogs = createRead(() => templateCatalog(), {
-	failed: (): Outcome<Catalog> | ReadFailure => ({ status: "lost" }),
+	failed: (): Outcome<Catalog> | ReadFailure => lost,
 	fresh: Infinity,
 });
 

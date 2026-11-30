@@ -21,8 +21,9 @@ import type { MeetingsReply, rsvpTokenView } from "@everyfield/contracts/meeting
 import { z } from "zod";
 import type { Finalization, Outcome } from "./model.ts";
 import { outcome, read, readAnalytics, write } from "./server.ts";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 import type { WriteTx } from "@everyfield/domain/access";
+import { lost } from "@everyfield/contracts/common";
 
 type Run<T> = (tx: WriteTx, ctx: MeetingsContext) => Promise<MeetingsReply<T>>;
 
@@ -226,7 +227,7 @@ export async function previewSettlement(
 					),
 				);
 			},
-			LOST,
+			lost,
 		);
 	});
 }
@@ -257,7 +258,7 @@ export async function answerRsvp(token: unknown, rsvp: unknown): Promise<Outcome
 			const r = await answerRsvpToken(db, { token, rsvp });
 			return r.status === "ok" ? r : { status: "refused", code: r.error.code };
 		},
-		LOST,
+		lost,
 	);
 }
 export async function readRsvpLink(token: unknown): Promise<Outcome<z.infer<typeof rsvpTokenView>>> {
@@ -267,6 +268,6 @@ export async function readRsvpLink(token: unknown): Promise<Outcome<z.infer<type
 		async () => {
 			return { status: "ok", value: await describeRsvpToken(db, { token }) };
 		},
-		LOST,
+		lost,
 	);
 }

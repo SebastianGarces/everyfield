@@ -6,6 +6,7 @@ import type { RegionArea } from "@everyfield/contracts/oversight";
 import { plantSeat } from "@/server/request-context";
 import { z } from "zod";
 import { locality } from "./region-reads";
+import type { Lost } from "@everyfield/contracts/common";
 
 export type Locality = { city: string | null; stateProvince: string | null; country: string | null };
 export type RegionRead =
@@ -18,7 +19,7 @@ export type RegionRead =
 			referenceVersionId: string | null;
 	  }
 	| { status: "denied" }
-	| { status: "lost" };
+	| Lost;
 export type RegionSuggestion = { regionItemId: string; area: RegionArea };
 
 export type RegionSave = { status: "ok" } | { status: "conflict" } | { status: "refused"; code: string };

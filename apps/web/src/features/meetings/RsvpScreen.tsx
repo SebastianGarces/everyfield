@@ -1,6 +1,6 @@
 "use client";
 
-import { timeText } from "@everyfield/contracts/common";
+import { timeText, lost } from "@everyfield/contracts/common";
 
 import { Alert02Icon, Calendar03Icon, Location01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import type * as c from "@everyfield/contracts/meetings";
@@ -40,7 +40,7 @@ function Invitation({ token, view }: { token: string; view: Open }) {
 	const { meeting: m, guestFirstName: name } = view;
 
 	async function settle() {
-		const r = await readRsvpLink(token).catch(() => ({ status: "lost" }) as const);
+		const r = await readRsvpLink(token).catch(() => lost);
 		if (r.status !== "ok") return setProblem("unknown");
 		setAsked(null);
 		const v = r.value;
@@ -52,7 +52,7 @@ function Invitation({ token, view }: { token: string; view: Open }) {
 		startTransition(async () => {
 			setProblem(null);
 			show({ state: "answered", rsvp });
-			const r = await answerRsvp(token, rsvp).catch(() => ({ status: "lost" }) as const);
+			const r = await answerRsvp(token, rsvp).catch(() => lost);
 			if (r.status === "ok") return startTransition(() => setSaved({ state: "answered", rsvp }));
 			if (r.status === "refused" && r.code !== "token_closed") return setProblem(r.code);
 			setAsked(rsvp);

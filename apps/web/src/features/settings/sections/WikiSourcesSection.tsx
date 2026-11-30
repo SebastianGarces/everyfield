@@ -10,7 +10,7 @@ import type { OrderRead, OrderRow } from "../port";
 import { newRequestKey } from "../port";
 import { SaveFooter, SectionBody } from "../SectionParts";
 import { SaveError } from "../SaveError";
-import { LOST, refused } from "../save";
+import { refused } from "../save";
 import { useDraft, useReads, useSettings } from "../store";
 import {
 	moved,
@@ -24,6 +24,7 @@ import {
 	type WikiOrderView,
 } from "./wikiOrder";
 import { READ_FAILED, READ_FAILED_ICON } from "../../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const LIST: Record<OrderKind, { title: string; description: string; empty: string }> = {
 	churches: {
@@ -114,7 +115,7 @@ function OrderEditor({ view }: { view: WikiOrderView }) {
 			setSaved(false);
 			const reply = await port.wiki
 				.save(newRequestKey("wiki-order"), view.revision, sent.churches, sent.networks)
-				.catch(() => LOST);
+				.catch(() => lost);
 			if (reply.status === "lost") return reply;
 			if (reply.status !== "ok") return refused(saveRefusal(reply));
 			setView(savedView(view, sent, reply.revision));
@@ -122,11 +123,11 @@ function OrderEditor({ view }: { view: WikiOrderView }) {
 			setAnnouncement("");
 			body.current?.closest("[role=region]")?.scrollTo({ top: 0 });
 			return { status: "ok", value: sent };
-		}, saveRefusal(LOST));
+		}, saveRefusal(lost));
 
 	const loadCurrent = async () => {
 		setLoading(true);
-		const current = await port.wiki.read().catch((): OrderRead => ({ status: "lost" }));
+		const current = await port.wiki.read().catch((): OrderRead => lost);
 		setLoading(false);
 		if (current.status !== "ok") return;
 		setView(current);

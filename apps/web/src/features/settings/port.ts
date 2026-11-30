@@ -1,5 +1,5 @@
 import type * as B from "@everyfield/contracts/branding";
-import type { AppAssetPath } from "@everyfield/contracts/common";
+import type { AppAssetPath, Lost } from "@everyfield/contracts/common";
 import type * as S from "@everyfield/contracts/settings";
 import type * as N from "@everyfield/contracts/settings/native";
 import type { DefaultSourceChoice } from "@everyfield/contracts/wiki";
@@ -35,7 +35,7 @@ export type AvatarMime = z.infer<typeof S.avatarMime>;
 export type PlantTimezonePreview = z.infer<typeof S.plantTimezonePreview>;
 export type PlantTimezoneResult = z.infer<typeof S.plantTimezoneResult>;
 export type LeadSaved = z.infer<typeof S.leadPlanterResult>;
-export type LeadRead = ({ status: "ok" } & S.LeadPlanterRead) | { status: "denied" } | { status: "lost" };
+export type LeadRead = ({ status: "ok" } & S.LeadPlanterRead) | { status: "denied" } | Lost;
 export type TimezonePreference = z.infer<typeof S.timezonePreference>;
 export type PersonalTimezonePreview = z.infer<typeof N.personalTimezonePreview>;
 export type PersonalTimezoneResult = z.infer<typeof N.personalTimezoneResult>;

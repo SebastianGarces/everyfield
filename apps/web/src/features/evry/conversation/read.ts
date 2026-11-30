@@ -1,4 +1,4 @@
-import type { AppAssetPath } from "@everyfield/contracts/common";
+import { type AppAssetPath, lost } from "@everyfield/contracts/common";
 import { requestDatabase } from "@/server/database";
 import { getViewer } from "@/server/request-context";
 import { listPhotoRoute, personPhotosRequest } from "@everyfield/contracts/people";
@@ -8,7 +8,7 @@ import "server-only";
 import { z } from "zod";
 import { readSection } from "../../settings/server.ts";
 import { defineReads } from "../../../server/platform/reads.ts";
-import { LOST, transient } from "../../../server/platform/transient.ts";
+import { transient } from "../../../server/platform/transient.ts";
 
 export const GET = defineReads(
 	async () => ({ viewer: await getViewer() }),
@@ -16,7 +16,7 @@ export const GET = defineReads(
 	(get) => ({
 		ownPhoto: get(z.undefined(), async ({ viewer }) => {
 			const reply = await readSection(viewer, { section: "account" });
-			if (reply.status !== "ok") return LOST;
+			if (reply.status !== "ok") return lost;
 			const account = reply.value.section === "account" ? reply.value.avatar : null;
 			return { status: "ok", value: account?.status === "available" ? avatarRoute(account.avatar) : null } as const;
 		}),
@@ -35,7 +35,7 @@ export const GET = defineReads(
 					);
 					return { status: "ok", value: photos } as const;
 				},
-				LOST,
+				lost,
 			);
 		}),
 	}),

@@ -1,4 +1,4 @@
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 import "server-only";
 
 import { requestDatabase } from "../../server/database.ts";
@@ -7,7 +7,7 @@ import type { CommunicationReply } from "@everyfield/domain/communication";
 import { parseKeyRing, type OptOutKeyRing } from "@everyfield/domain/notifications";
 
 import { serverEnv } from "../../server/config.ts";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 
 type UnsubscribeMount = { db: Database; ring: OptOutKeyRing };
 
@@ -27,6 +27,6 @@ export async function unsubscribeCall<T>(
 			const reply = await run(mount);
 			return reply.status === "ok" ? reply : { status: "refused", code: reply.error.code };
 		},
-		LOST,
+		lost,
 	);
 }

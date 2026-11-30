@@ -1,6 +1,5 @@
 "use client";
-import { counted, countWord } from "@everyfield/contracts/common";
-import type { Outcome } from "@everyfield/contracts/common";
+import { counted, countWord, lost } from "@everyfield/contracts/common";
 
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Alert, Button, ConfirmDialog, Field, Select, TextButton } from "@everyfield/ui/controls";
@@ -23,9 +22,7 @@ import {
 	outcomeText,
 	scheduledNotSentText,
 	templateBinding,
-	type Draft,
 	type Handoff,
-	type MeetingContext,
 	type PageData,
 	type Step,
 } from "./model.ts";
@@ -48,8 +45,6 @@ function meetingWhen(date: string, time: string): string {
 		new Date(y, m - 1, d, h, min),
 	);
 }
-
-const lost = <T,>(): Outcome<T> => ({ status: "lost" });
 
 async function open(id: string, handoff: Handoff | null): Promise<Opening> {
 	if (id !== "new") {
@@ -87,7 +82,7 @@ const openings = createRead(open, {
 	keep: (opening) => opening.kind !== "unreachable",
 });
 const meetingContexts = createRead((meetingId: string) => readMeetingContext(meetingId), {
-	failed: lost<MeetingContext>,
+	failed: () => lost,
 });
 
 const SAMPLE = pickSampleName("compose");
@@ -250,7 +245,7 @@ function ComposeForm({
 
 	const persist = async (target: Step): Promise<Form | null> => {
 		if (locked) return form;
-		const result = await saveDraft(keys.take("save"), form.revision, draftPayload(form)).catch(lost<Draft>);
+		const result = await saveDraft(keys.take("save"), form.revision, draftPayload(form)).catch(() => lost);
 		keys.settle("save", result);
 		if (result.status !== "ok") {
 			actions.fail(outcomeText(result));
@@ -292,7 +287,7 @@ function ComposeForm({
 
 	const removeDraft = async () => {
 		if (!form.communicationId || !form.revision) return { refused: "Save the message before you delete it." };
-		const result = await deleteDraft(keys.take("delete"), form.revision, form.communicationId).catch(lost<Draft>);
+		const result = await deleteDraft(keys.take("delete"), form.revision, form.communicationId).catch(() => lost);
 		keys.settle("delete", result);
 		if (result.status !== "ok") {
 			return {

@@ -44,6 +44,7 @@ import {
 	type Viewer,
 } from "./model.ts";
 import { loadProblem } from "../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type RelationKind = "person" | "meeting" | "team";
 type Relation = { kind: RelationKind; id: string; label: string } | null;
@@ -68,7 +69,7 @@ type Choices = Extract<TaskError, { code: "ambiguous_local_time" }>["details"]["
 type TimeQuestion = { kind: "skipped" } | { kind: "repeated"; choices: Choices } | null;
 const RELATION_PLURAL = { person: "people", meeting: "meetings", team: "teams" } as const;
 const relations = createRead((kind: RelationKind, search: string) => relationOptions(kind, search), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 });
 
 function draftOf(task: TaskDetail | null, viewer: Viewer): Draft {

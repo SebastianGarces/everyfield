@@ -1,5 +1,5 @@
 "use client";
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 
 import {
 	Button,
@@ -16,16 +16,15 @@ import { useRef, useState, useTransition } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { restoreOwnSuppression } from "./actions.ts";
 import { readOwnSuppression } from "./fetch.ts";
-import { outcomeText, restoreText, type RestoreReport, type SuppressionReport } from "./model.ts";
+import { outcomeText, restoreText, type SuppressionReport } from "./model.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 
-const lost = <T,>(): Outcome<T> => ({ status: "lost" });
 import { useKeys } from "./useKeys.ts";
 
 type Notice = { text: string; tone: "alert" | "status" };
 
 export const ownSuppression = createRead(() => readOwnSuppression(), {
-	failed: (): Outcome<SuppressionReport> | ReadFailure => ({ status: "lost" }),
+	failed: (): Outcome<SuppressionReport> | ReadFailure => lost,
 });
 
 export function Address() {
@@ -54,7 +53,7 @@ export function Address() {
 		}
 		setReasonError(undefined);
 		start(async () => {
-			const result = await restoreOwnSuppression(keys.take("restore"), trimmed).catch(lost<RestoreReport>);
+			const result = await restoreOwnSuppression(keys.take("restore"), trimmed).catch(() => lost);
 			keys.settle("restore", result);
 			if (result.status !== "ok") {
 				setRestored({ text: outcomeText(result) ?? "Unable to restore this address.", tone: "alert" });
@@ -67,7 +66,7 @@ export function Address() {
 				);
 				setReason("");
 				void readOwnSuppression()
-					.catch(lost<SuppressionReport>)
+					.catch(() => lost)
 					.then((fresh) => {
 						if (fresh.status === "ok") ownSuppression.patch(() => fresh);
 					});

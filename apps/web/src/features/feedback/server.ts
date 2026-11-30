@@ -1,6 +1,6 @@
 import "server-only";
 import type { z } from "zod";
-import { outcomeOf, type Outcome } from "@everyfield/contracts/common";
+import { outcomeOf, type Outcome, lost } from "@everyfield/contracts/common";
 import type { FeedbackReply, feedbackErrorCode } from "@everyfield/contracts/feedback";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
@@ -10,7 +10,7 @@ import { githubConfig } from "@/server/jobs/github";
 import { getViewer } from "@/server/request-context";
 import type { PublicationSetup } from "./model.ts";
 import { operatorMailConfigured } from "./mail.ts";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 
 export { appVersion } from "../../server/app-version.ts";
 
@@ -44,7 +44,7 @@ async function runWith<T, A>(authority: A | null, operation: Operation<T, A>): P
 	return transient(
 		{ component: "feedback", outcome: "failed" },
 		async () => outcomeOf(await operation(db, authority)),
-		LOST,
+		lost,
 	);
 }
 

@@ -1,16 +1,16 @@
 import type { FocusEvent, PointerEvent } from "react";
 import { createRead } from "../../../components/read.tsx";
 import { loadRecords, unmergePreview } from "../fetch.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const INTENT_FRESH_MS = 15_000;
-const lost = () => ({ status: "lost" }) as const;
 
 export const recordsRead = createRead((personId: string) => loadRecords(personId), {
-	failed: lost,
+	failed: () => lost,
 	fresh: INTENT_FRESH_MS,
 });
 export const unmergeRead = createRead((mergeId: string) => unmergePreview(mergeId), {
-	failed: lost,
+	failed: () => lost,
 	fresh: INTENT_FRESH_MS,
 });
 
