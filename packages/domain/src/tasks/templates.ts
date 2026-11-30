@@ -248,17 +248,13 @@ export function createTemplateReader(catalog: Catalog = CATALOG) {
 				const articleId = STEPS.byKey.get(row.step_key)?.articleId ?? row.listed_on ?? null;
 				if (!articleId) return null;
 				if (organizationId) {
-					const list = await sourceList(tx, { authority, owner: viewer.owner }, articleId, {
+					const picked = await pickedSteps(tx, { authority, owner: viewer.owner }, articleId, {
 						kind: "organization",
 						organizationId,
 					});
-					if (list?.source.kind !== "organization" || list.source.organizationId !== organizationId) return null;
-					const found = await getArticle(tx as Database, authority, {
-						articleId,
-						source: { kind: "organization", organizationId },
-					});
-					const article = found.status === "ok" ? found.value.article : null;
-					return c.stepOrigin.parse(article ? { slug: article.slug, title: article.title, source: list.source } : null);
+					return picked?.source.kind === "organization" && picked.source.organizationId === organizationId
+						? c.stepOrigin.parse({ slug: picked.slug, title: picked.title, source: picked.source })
+						: null;
 				}
 				const found = await getArticle(tx as Database, authority, { articleId, source: { kind: "global" } });
 				const article = found.status === "ok" ? found.value.article : null;
