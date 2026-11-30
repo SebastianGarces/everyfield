@@ -1,18 +1,17 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
+import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
-import {
-	GetObjectCommand,
-	PutObjectCommand,
-	S3Client,
-} from "../../../packages/db/node_modules/@aws-sdk/client-s3/dist-cjs/index.js";
-import { getSignedUrl } from "../../../packages/db/node_modules/@aws-sdk/s3-request-presigner/dist-cjs/index.js";
 import { fakeBucket, resignLink } from "../bucket.ts";
+
+const fromDb = createRequire(new URL("../../../packages/db/package.json", import.meta.url));
+const { GetObjectCommand, PutObjectCommand, S3Client } = fromDb("@aws-sdk/client-s3");
+const { getSignedUrl } = fromDb("@aws-sdk/s3-request-presigner");
 
 const keys = { accessKey: "app-test", secret: "bucket-secret", region: "auto" };
 const server = fakeBucket("http://127.0.0.1", keys);
-let client: S3Client;
+let client: InstanceType<typeof S3Client>;
 let endpoint = "";
 const BYTES = Buffer.from("%PDF-1.7 the stored bytes of a private file");
 

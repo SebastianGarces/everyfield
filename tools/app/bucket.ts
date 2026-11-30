@@ -98,7 +98,8 @@ export function resignLink(keys: BucketKeys, link: string, signedAt: Date): stri
 		return [key, value];
 	});
 	const sig = signature(keys.secret, "GET", url.pathname, next, { host: url.host });
-	const query = [...next, ["X-Amz-Signature", sig]].map(([key, value]) => `${strict(key)}=${strict(value)}`).join("&");
+	const signed: [string, string][] = [...next, ["X-Amz-Signature", sig]];
+	const query = signed.map(([key, value]) => `${strict(key)}=${strict(value)}`).join("&");
 	return `${url.origin}${url.pathname}?${query}`;
 }
 
