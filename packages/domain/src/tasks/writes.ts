@@ -172,7 +172,13 @@ export function syncAll(reminders: TaskReminders, tx: Tx, changes: readonly (Rem
 	return all.length ? () => reminders(tx, all) : undefined;
 }
 
-export function insertTasks(plantId: string, creatorId: string, rows: readonly TaskRow[], after?: SQLWrapper): SQL[] {
+export function insertTasks(
+	plantId: string,
+	creatorId: string,
+	rows: readonly TaskRow[],
+	after?: SQLWrapper,
+	stepOrganizationId: string | null = null,
+): SQL[] {
 	const values = rows.map((r) => ({
 		id: r.id,
 		title: r.title,
@@ -197,19 +203,21 @@ export function insertTasks(plantId: string, creatorId: string, rows: readonly T
 		obligation_id: r.obligation_id,
 		completed_at: r.completed_at?.toISOString() ?? null,
 		step_key: r.step_key,
+		step_organization_id: r.step_key ? stepOrganizationId : null,
 	}));
 	const members = rows.flatMap((r) => r.assignees.map((a) => ({ task_id: r.id, account_id: a.accountId })));
 	const insert = sql`INSERT INTO task (id, plant_id, title, description, category, priority, status, creator_id, created_at,
 		due_kind, due_date, due_time, timezone, due_at, resolver_version, person_id, meeting_id, team_id,
-		parent_id, series_id, occurrence_key, predecessor_id, obligation_id, completed_at, step_key)
+		parent_id, series_id, occurrence_key, predecessor_id, obligation_id, completed_at, step_key, step_organization_id)
 	SELECT r.id, ${plantId}::uuid, r.title, r.description, r.category, r.priority, r.status, ${creatorId}::uuid,
 		r.created_at, r.due_kind, r.due_date, r.due_time, r.timezone, r.due_at, r.resolver_version,
 		r.person_id, r.meeting_id, r.team_id, r.parent_id, r.series_id, r.occurrence_key, r.predecessor_id, r.obligation_id,
-		r.completed_at, r.step_key
+		r.completed_at, r.step_key, r.step_organization_id
 	FROM jsonb_to_recordset(${JSON.stringify(values)}::jsonb) AS r(id uuid, title text, description text, category text,
 		priority text, status text, created_at timestamptz, due_kind text, due_date date, due_time time,
 		timezone text, due_at timestamptz, resolver_version text, person_id uuid, meeting_id uuid, team_id uuid,
-		parent_id uuid, series_id uuid, occurrence_key text, predecessor_id uuid, obligation_id uuid, completed_at timestamptz, step_key text)
+		parent_id uuid, series_id uuid, occurrence_key text, predecessor_id uuid, obligation_id uuid, completed_at timestamptz, step_key text,
+		step_organization_id uuid)
 	${after ? sql`WHERE EXISTS(SELECT FROM ${after})` : sql``}`;
 	return members.length
 		? [

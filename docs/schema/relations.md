@@ -385,6 +385,7 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `task(creator_id)` | `account(id)` | restrict |  |
 | `task(obligation_id, plant_id)` | `obligation(id, plant_id)` | restrict |  |
 | `task(id, plant_id)` | `record(id, tenant_id)` | restrict |  |
+| `task(step_organization_id)` | `organization(id)` | restrict |  |
 | `task(person_id, plant_id)` | `person(id, tenant_id)` | restrict |  |
 | `task(meeting_id, plant_id)` | `meeting(id, plant_id)` | restrict |  |
 | `task(team_id, plant_id)` | `team(id, plant_id)` | restrict |  |

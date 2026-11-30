@@ -1235,6 +1235,12 @@
           "type": "tsvector",
           "primaryKey": false,
           "notNull": true
+        },
+        "steps": {
+          "name": "steps",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -1489,6 +1495,10 @@
         "article_revision_ck_3": {
           "name": "article_revision_ck_3",
           "value": "((tenant_id = '00000000-0000-0000-0000-000000000000'::uuid) = (release_id IS NOT NULL))"
+        },
+        "article_revision_ck_4": {
+          "name": "article_revision_ck_4",
+          "value": "((steps IS NULL) OR ((tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid) AND (jsonb_typeof(steps) = 'array'::text)))"
         }
       },
       "isRLSEnabled": false
@@ -24177,6 +24187,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "step_organization_id": {
+          "name": "step_organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -24472,6 +24488,19 @@
         }
       },
       "foreignKeys": {
+        "task_fk_15": {
+          "name": "task_fk_15",
+          "tableFrom": "task",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "step_organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "task_fk_0": {
           "name": "task_fk_0",
           "tableFrom": "task",
@@ -24703,6 +24732,10 @@
         "task_ck_12": {
           "name": "task_ck_12",
           "value": "((step_key IS NULL) OR (parent_id IS NULL))"
+        },
+        "task_ck_13": {
+          "name": "task_ck_13",
+          "value": "((step_organization_id IS NULL) OR (step_key IS NOT NULL))"
         },
         "task_timezone_iana": {
           "name": "task_timezone_iana",

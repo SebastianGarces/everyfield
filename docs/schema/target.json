@@ -71,8 +71,8 @@
   "as_of": "2026-10-17",
   "implementation_authorized": false,
   "table_count": 130,
-  "column_count": 1452,
-  "foreign_key_count": 419,
+  "column_count": 1454,
+  "foreign_key_count": 420,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
     "date": "YYYY-MM-DD local calendar date, never UTC midnight instant.",
@@ -9298,7 +9298,12 @@
       "domain": "wiki",
       "purpose": "Immutable global or exact-organization published and draft content revision.",
       "library_owned": false,
-      "jsonb_keys": {},
+      "jsonb_keys": {
+        "steps": [
+          "key: an Everyfield step key kept by a reworded row, or org-{organization id}-{suffix} for a row the organization added (D-3320)",
+          "title, description, reason, subtasks: the row text a church plant adds as a task"
+        ]
+      },
       "capabilities": [
         "CAP-C-001",
         "CAP-C-003"
@@ -9576,6 +9581,12 @@
           "name": "search_vector",
           "type": "tsvector",
           "nullable": false
+        },
+        {
+          "note": "Organization revisions only: the suggested-task list this version carries (key, title, description, reason, subtasks per row). Null means the version follows Everyfield's list for the article; a published row set never changes with Everyfield's (D-3319).",
+          "name": "steps",
+          "type": "jsonb",
+          "nullable": true
         }
       ],
       "primary_key": [
@@ -9738,7 +9749,8 @@
         "content_type in ('safe_mdx', 'safe_nodes')",
         "((phase IS NULL) OR ((phase >= 0) AND (phase <= 6)))",
         "((tenant_id = '00000000-0000-0000-0000-000000000000'::uuid) OR (content_type = 'safe_nodes'::text))",
-        "((tenant_id = '00000000-0000-0000-0000-000000000000'::uuid) = (release_id IS NOT NULL))"
+        "((tenant_id = '00000000-0000-0000-0000-000000000000'::uuid) = (release_id IS NOT NULL))",
+        "((steps IS NULL) OR ((tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid) AND (jsonb_typeof(steps) = 'array'::text)))"
       ],
       "indexes": {
         "article_revision_ref_1": {
@@ -9860,7 +9872,8 @@
           "article_revision_ck_0",
           "article_revision_ck_1",
           "article_revision_ck_2",
-          "article_revision_ck_3"
+          "article_revision_ck_3",
+          "article_revision_ck_4"
         ]
       },
       "policies": {},
@@ -44223,6 +44236,12 @@
           "name": "step_key",
           "type": "text",
           "nullable": true
+        },
+        {
+          "note": "Sending church or network whose article list the step was added from; null means Everyfield's list. The task keeps it after the plant leaves the organization or stops sharing Wiki.",
+          "name": "step_organization_id",
+          "type": "uuid",
+          "nullable": true
         }
       ],
       "primary_key": [
@@ -44334,6 +44353,18 @@
             "columns": [
               "id",
               "tenant_id"
+            ]
+          },
+          "on_delete": "restrict"
+        },
+        {
+          "columns": [
+            "step_organization_id"
+          ],
+          "references": {
+            "table": "organization",
+            "columns": [
+              "id"
             ]
           },
           "on_delete": "restrict"
@@ -44470,6 +44501,7 @@
         "((launch_id IS NULL) OR (launch_id = plant_id))",
         "((cardinality(prerequisite_ids) <= 50) AND (NOT (id = ANY (prerequisite_ids))) AND ((parent_id IS NULL) OR (cardinality(prerequisite_ids) = 0)))",
         "((step_key IS NULL) OR (parent_id IS NULL))",
+        "((step_organization_id IS NULL) OR (step_key IS NOT NULL))",
         "priority in ('low', 'medium', 'high', 'urgent')",
         "due_kind in ('undated', 'date_only', 'timed')",
         "(num_nonnulls(person_id, meeting_id, team_id, launch_id) <= 1)",
@@ -44780,6 +44812,7 @@
           "task_uq_0"
         ],
         "foreign": [
+          "task_fk_15",
           "task_fk_0",
           "task_fk_1",
           "task_fk_10",
@@ -44806,6 +44839,7 @@
           "task_ck_9",
           "task_ck_11",
           "task_ck_12",
+          "task_ck_13",
           "task_timezone_iana"
         ]
       },

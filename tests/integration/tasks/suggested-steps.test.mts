@@ -39,7 +39,9 @@ const write = <K extends keyof Writes>(who: Who, op: K, input: object) =>
 const adding = (who: Who, stepKeys: string[], assigneeId: string = who.id, requestKey: string = randomUUID()) =>
 	write(who, "addSteps", { requestKey, input: { stepKeys, assigneeId } });
 const states = (who: Who, articleId: string) =>
-	gatedTransaction(f.db, (tx) => templates.readStepStates(tx, who.actor, { articleId }));
+	gatedTransaction(f.db, (tx) =>
+		templates.readStepStates(tx, who.actor, { stepKeys: articleSteps(articleId).map((s) => s.key) }),
+	);
 const live = (w: Workspace) =>
 	rows<{ id: string; title: string; step_key: string | null; parent_id: string | null; due_kind: string }>(
 		sql`SELECT id, title, step_key, parent_id, due_kind FROM task WHERE plant_id=${w.id} AND deleted_at IS NULL
@@ -326,9 +328,9 @@ test("AC:TARGET-TSK-009 a task added from a step names its Everyfield article", 
 	assert.deepEqual(
 		ok(
 			await gatedTransaction(f.db, (tx) =>
-				templates.readStepOrigin(tx, c.member.actor, { stepKey: "first-year-budget" }),
+				templates.readStepOrigin(tx, c.member.actor, { taskId: task.id }),
 			),
 		),
-		{ slug: budget.slug, title: "First-Year Budget Planning" },
+		{ slug: budget.slug, title: "First-Year Budget Planning", source: { kind: "global" } },
 	);
 });
