@@ -4792,6 +4792,21 @@
       "requirement": "REQ-TSK-009",
       "operation": "tasks.readStepOrigin",
       "reason": "T-735: suggested tasks on Wiki articles."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.readUpNext",
+      "reason": "T-736: Up next replaces the phase offer."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.answerUpNext",
+      "reason": "T-736: Up next replaces the phase offer."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.dismissPhaseReady",
+      "reason": "T-736: Up next replaces the phase offer."
     }
   ],
   "rule_additions": [
@@ -4848,6 +4863,30 @@
       "operation": "people.removeFromHousehold",
       "rule": "Leaving a household removes the parent or guardian contacts the person had there, as a child or as an adult.",
       "reason": "T-487 (WP-012): parent or guardian contacts on the Household card (D-2336)."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.readUpNext",
+      "rule": "Visible to plant_owner and plant_admin only: released steps, their reason, the article on the plant's preferred source, the Later count and the phase-ready card; no dates.",
+      "reason": "T-736: Up next replaces the phase offer."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.answerUpNext",
+      "rule": "Add creates one undated task for the caller per request key; Later and Not for us hold across phases; a Member is refused with nothing changed.",
+      "reason": "T-736: Up next replaces the phase offer."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.dismissPhaseReady",
+      "rule": "Hides the phase-ready card for every Owner and Admin until a sign of the phase is seen not Met.",
+      "reason": "T-736: Up next replaces the phase offer."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.answerUpNext",
+      "rule": "Checklist means actual one-level child Task rows with optional assignee and own status/history, no child deadlines/recurrence/obligation/contact hooks. No separate public bare checkbox command or competing completion state. Template/editor definitions are inert before reviewed instantiation; recurring parent creates fresh/reset real children only.",
+      "reason": "T-736: Add makes a task with the step's subtasks as one-level child tasks."
     }
   ],
   "operation_additions": [
@@ -5250,6 +5289,21 @@
       "id": "tasks.readStepOrigin",
       "requirement": "REQ-TSK-009",
       "reason": "T-735: a task added from a Wiki step names the article it came from."
+    },
+    {
+      "id": "tasks.readUpNext",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-736: Owners and Admins read the released Up next steps, the Later count and the phase-ready card."
+    },
+    {
+      "id": "tasks.answerUpNext",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-736: Add, Later, Not for us and undo on an Up next step."
+    },
+    {
+      "id": "tasks.dismissPhaseReady",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-736: an Owner or Admin dismisses the phase-ready card until a sign changes."
     }
   ],
   "shared_rewrites": {

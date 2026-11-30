@@ -539,9 +539,13 @@
       "feature_ids": [
         "TSK-010"
       ],
-      "text": "Latest unanswered actual transition ID offers current phase valid templates; phase event alone creates no tasks. Human may decline or accept any explicit valid subset, which answers that transition. Allow only one answer to each transition; selected tasks+answer/history and recorded outcome commit atomically, anchored to actual transition LocalDate. Stale transition/forged keys/authority refuses zero effects. Concurrent devices one winner; response loss returns durable actual inserted IDs, not temporary cookie-only receipt. Optional atomic bounded import failure leaves offer unanswered; no hidden partial claim strands selected templates.",
+      "text": "Owners and Admins see an \"Up next\" list on the Overview home: suggested Wiki steps of the phase the church plant is in, released a few at a time as real things happen. A release puts at most 3 new steps into Up next in any 7 days, across every cause together, in article order (steps.json order within the phase); the rest wait for later weeks. A step is released at phase entry by default, or when its `release` cause in `docs/reference/wiki/steps.json` holds: Launch Sunday set for the first time, the first Vision Meeting finalized, another step finished (its task completed) or marked Not for us, or a sign of the current phase showing Met. Changing the Launch Sunday date later, or finalizing a second Vision Meeting, releases nothing new. Up next releases only the current phase's steps, never earlier phases'. Nothing in Up next is dated, overdue or behind; no task is created and no phase moves on their own.",
       "spec": "docs/product/tasks.md#req-tsk-010",
-      "operations": [],
+      "operations": [
+        "tasks.readUpNext",
+        "tasks.answerUpNext",
+        "tasks.dismissPhaseReady"
+      ],
       "acceptance_ids": [
         "AC-TSK-010--TSK-010"
       ],
@@ -555,9 +559,39 @@
       "work_packages": [
         "WP-026"
       ],
-      "behavior_rules": [],
-      "title": "Review a phase-transition task offer",
-      "operation_refs": []
+      "behavior_rules": [
+        {
+          "operation": "tasks.readUpNext",
+          "rule": "Visible to plant_owner and plant_admin only: released steps, their reason, the article on the plant's preferred source, the Later count and the phase-ready card; no dates."
+        },
+        {
+          "operation": "tasks.answerUpNext",
+          "rule": "Add creates one undated task for the caller per request key; Later and Not for us hold across phases; a Member is refused with nothing changed."
+        },
+        {
+          "operation": "tasks.dismissPhaseReady",
+          "rule": "Hides the phase-ready card for every Owner and Admin until a sign of the phase is seen not Met."
+        },
+        {
+          "operation": "tasks.answerUpNext",
+          "rule": "Checklist means actual one-level child Task rows with optional assignee and own status/history, no child deadlines/recurrence/obligation/contact hooks. No separate public bare checkbox command or competing completion state. Template/editor definitions are inert before reviewed instantiation; recurring parent creates fresh/reset real children only."
+        }
+      ],
+      "title": "Up next: suggested steps released by phase and real signals",
+      "operation_refs": [
+        {
+          "operation_id": "tasks.readUpNext",
+          "catalog": "docs/catalog/operations.json"
+        },
+        {
+          "operation_id": "tasks.answerUpNext",
+          "catalog": "docs/catalog/operations.json"
+        },
+        {
+          "operation_id": "tasks.dismissPhaseReady",
+          "catalog": "docs/catalog/operations.json"
+        }
+      ]
     },
     {
       "id": "REQ-TSK-011",

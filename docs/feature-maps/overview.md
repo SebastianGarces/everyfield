@@ -19,17 +19,18 @@ flowchart LR
   s0 --- s0_b1["add-person<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["home-routing<br/>tests + cases"]
   s0 --- s0_b3["dismiss-prompt<br/>tests + cases"]
+  s0 --- s0_b4["up-next<br/>tests + cases + browser presence"]
 ```
 
 ## Surfaces
 
 ### overview.home
 
-A seated church's home: the first week's steps, four key numbers, recent changes, the Launch Sunday card and quick actions.
+A seated church's home: the first week's steps, Up next for Owners and Admins, four key numbers, recent changes, the Launch Sunday card and quick actions.
 
 - Routes: `/overview`
 - Personas: `owner` write, `admin` write, `member` read, `signup` none, `visitor` none
-- Catalog: ADM-004, ADM-005, LCH-008
+- Catalog: ADM-004, ADM-005, LCH-008, TSK-010
 
 Reach:
 
@@ -38,24 +39,26 @@ Reach:
 
 States:
 
-- **owner**: heading "Your first week"; region "Key numbers"; heading "Recent changes"; heading "Quick actions". As `owner`, on the QA seed:
+- **owner**: heading "Your first week"; heading "Up next"; region "Key numbers"; heading "Recent changes"; heading "Quick actions". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/overview"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Your first week" --exact
+agent-browser find role heading text --name "Up next" --exact
 agent-browser find role region text --name "Key numbers" --exact
 agent-browser find role heading text --name "Recent changes" --exact
 agent-browser find role heading text --name "Quick actions" --exact
 ```
 
-- **member**: region "Key numbers"; no text "Quick actions". As `member`, on the QA seed:
+- **member**: region "Key numbers"; no text "Quick actions"; no text "Up next". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/overview"
 agent-browser wait --load networkidle
 agent-browser find role region text --name "Key numbers" --exact
 agent-browser wait --fn "!document.body.innerText.includes(\"Quick actions\")"
+agent-browser wait --fn "!document.body.innerText.includes(\"Up next\")"
 ```
 
 - **no-church**: URL `/onboarding?step=church`. As `signup`, on the QA seed:
@@ -130,3 +133,19 @@ After the first week, an optional prompt can be dismissed for this person in eve
 - Catalog: ADM-005
 - Cases: CASE-ADM-005
 - Test: `tests/integration/dashboard/dashboard.test.mts`: `AC:CASE-ADM-005 a dismissed prompt stays dismissed for that person and changes no number or setup step`
+
+#### overview.home#up-next
+
+Up next lists the released suggested steps with their reason and article; Add, Later and Not for us answer one, and a phase-ready card links the Journey page.
+
+- Operations: tasks.readUpNext, tasks.answerUpNext, tasks.dismissPhaseReady
+- Catalog: TSK-010
+- Cases: TARGET-TSK-010
+- Test: `tests/integration/tasks/up-next.test.mts`: `AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article order, never more than 3 new in 7 days, and each Owner and Admin one notice per release`
+- Test: `tests/integration/tasks/up-next.test.mts`: `AC:TARGET-TSK-010 INV-idempotency Add makes one undated task for whoever clicked, and Add, Not for us or a deleted task keep a step out of Up next for good`
+- Test: `tests/integration/tasks/up-next.test.mts`: `AC:TARGET-TSK-010 a Member sees no Up next and every Up next command refuses them with nothing changed`
+- Browser, presence proof only (the control is there; the tests prove the outcome), from state owner:
+
+```bash
+agent-browser find role heading text --name "Up next" --exact
+```

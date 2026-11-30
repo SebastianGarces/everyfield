@@ -47153,7 +47153,7 @@
       "library_owned": false,
       "jsonb_keys": {},
       "capabilities": [
-        "CAP-B-018"
+        "CAP-B-019"
       ],
       "replaces": [],
       "producer_work_packages": [
@@ -47167,6 +47167,8 @@
         "rule": "T-736 Up next through Drizzle Kit."
       },
       "feature_ids": [
+        "PHASE-006",
+        "TSK-009",
         "TSK-010"
       ],
       "acceptance_ids": [],
@@ -47260,7 +47262,7 @@
       "library_owned": false,
       "jsonb_keys": {},
       "capabilities": [
-        "CAP-B-018"
+        "CAP-B-019"
       ],
       "replaces": [],
       "producer_work_packages": [
@@ -47274,6 +47276,8 @@
         "rule": "T-736 Up next through Drizzle Kit."
       },
       "feature_ids": [
+        "PHASE-006",
+        "TSK-009",
         "TSK-010"
       ],
       "acceptance_ids": [],

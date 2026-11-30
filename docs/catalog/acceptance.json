@@ -2266,7 +2266,10 @@
       "TARGET-TSK-010"
     ],
     "operations": [
-      "tasks.importReceipt"
+      "tasks.answerUpNext",
+      "tasks.dismissPhaseReady",
+      "tasks.importReceipt",
+      "tasks.readUpNext"
     ],
     "work_packages": [
       "WP-026"

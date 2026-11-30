@@ -20388,7 +20388,7 @@
 				"purpose": "Per church plant Up next bookkeeping: how many releases it has had, when the release sweep last looked at it, and the phase whose ready card an Owner or Admin dismissed (T-736).",
 				"library_owned": false,
 				"jsonb_keys": {},
-				"capabilities": ["CAP-B-018"],
+				"capabilities": ["CAP-B-019"],
 				"replaces": [],
 				"producer_work_packages": ["WP-026"],
 				"producer_derivation": {
@@ -20396,7 +20396,7 @@
 					"additional_producers": ["WP-026"],
 					"rule": "T-736 Up next through Drizzle Kit."
 				},
-				"feature_ids": ["TSK-010"],
+				"feature_ids": ["PHASE-006", "TSK-009", "TSK-010"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "tasks",
@@ -20439,7 +20439,7 @@
 				"purpose": "One row per suggested Wiki step released into a church plant's Up next, with what released it and the Owner or Admin answer Later or Not for us (T-736).",
 				"library_owned": false,
 				"jsonb_keys": {},
-				"capabilities": ["CAP-B-018"],
+				"capabilities": ["CAP-B-019"],
 				"replaces": [],
 				"producer_work_packages": ["WP-026"],
 				"producer_derivation": {
@@ -20447,7 +20447,7 @@
 					"additional_producers": ["WP-026"],
 					"rule": "T-736 Up next through Drizzle Kit."
 				},
-				"feature_ids": ["TSK-010"],
+				"feature_ids": ["PHASE-006", "TSK-009", "TSK-010"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "tasks",
