@@ -18756,7 +18756,7 @@
 					"additional_producers": ["WP-034"],
 					"rule": "T-734 personal default Wiki source through Drizzle Kit."
 				},
-				"feature_ids": ["WIKI-008"],
+				"feature_ids": ["WIKI-001", "WIKI-004"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "wiki",

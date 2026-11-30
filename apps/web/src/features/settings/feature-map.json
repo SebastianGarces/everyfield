@@ -1,7 +1,7 @@
 {
 	"$schema": "../../../feature-map.schema.json",
 	"feature": "settings",
-	"catalog": ["IDN-006", "IDN-007", "IDN-010", "IDN-011", "IDN-026", "BRD-001", "BRD-003"],
+	"catalog": ["IDN-006", "IDN-007", "IDN-010", "IDN-011", "IDN-026", "BRD-001", "BRD-003", "WIKI-001"],
 	"surfaces": [
 		{
 			"id": "settings.dialog",
@@ -260,7 +260,7 @@
 			"says": "Your account: your name, photo, email, password and sessions, and deleting the account.",
 			"routes": [],
 			"endpoints": ["/api/accounts/[accountId]/avatar/[versionId]"],
-			"catalog": ["IDN-006", "IDN-007", "IDN-010"],
+			"catalog": ["IDN-006", "IDN-007", "IDN-010", "WIKI-001"],
 			"reach": [
 				{
 					"from": "settings.dialog",
@@ -416,6 +416,24 @@
 						]
 					},
 					"noOperation": "the email change runs through the credential service, which is no catalog command"
+				},
+				{
+					"id": "wiki-default",
+					"says": "A seat in a church that reads a sending church or network's Wiki picks the Source its own articles open on; other seats see no setting.",
+					"catalog": ["WIKI-001"],
+					"operations": ["wiki.setDefaultSource"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: a seat saves its own default among Everyfield and the organizations sharing Wiki, refusals store nothing, and the plant's order is untouched"
+							},
+							{
+								"file": "tests/integration/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: one account keeps a separate default in each plant it joins, and an account with no plant seat has none"
+							}
+						]
+					}
 				}
 			]
 		},
