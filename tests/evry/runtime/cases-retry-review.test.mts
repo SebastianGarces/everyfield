@@ -10,10 +10,10 @@ before(async () => {
 });
 after(() => w?.close());
 
-const SAID = "add Maria Lopez maria.lopez@gmail.com, came to vision night, Ana invited her";
+const SAID = "add Maria Lopez maria.lopez@example.com, came to vision night, Ana invited her";
 const MARIA = {
 	displayName: "Maria Lopez",
-	email: "maria.lopez@gmail.com",
+	email: "maria.lopez@example.com",
 	source: "vision_meeting",
 	sourceDetails: "Ana invited her",
 };
