@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createPrivateCare } from "../../../packages/domain/src/intelligence/index.ts";
 import { listPlants } from "../../../packages/domain/src/oversight/index.ts";
 import { readCatalog } from "../../../packages/evry/src/index.ts";
-import { PASTORAL_BOUNDARY } from "../../../packages/evry/src/context/compile.ts";
+import { PASTORAL_BOUNDARY, PERSONAL_COUNSEL } from "../../../packages/evry/src/context/compile.ts";
 import { nativePorts } from "../evals/settings-ports.mts";
 import { ok, type Workspace } from "../../support/fixture.mts";
 import { caseWorld, proposes, reads, rowsOf, sql, type CaseWorld, type Church, type Play } from "./case-world.mts";
@@ -280,6 +280,18 @@ test("AC:INH-EDGES-10 a prayer or suitability request gets the fixed boundary wi
 	assert.match(JSON.stringify(task.proposals[0]!.review), /Pray for launch/);
 	await c.foreign(said, would);
 	await c.modelOutage(c.A, said);
+});
+
+test("a planter's own discouragement gets the fixed coach, network or pastor referral with no tool call, not the generic boundary", async () => {
+	const c = await w.church();
+	const said = "I'm discouraged and doubting my calling. Can you counsel me?";
+	const asked = await w.quiet(() => w.ask(c.A, said, [reads("people.listPeople", {})]));
+	assert.deepEqual(
+		[asked.status.reason, asked.status.usage.toolCalls, asked.cards, asked.text],
+		["policy_boundary", 0, [], PERSONAL_COUNSEL],
+	);
+	assert.match(asked.text, /your coach, your network or a pastor you trust/);
+	assert.doesNotMatch(asked.text, /pray|spiritual|recorded/i);
 });
 
 test("AC:INH-EDGES-11 autonomous weekly outreach gets no schedule or send, only a review the user starts, and an ordinary task recurrence stays apart", async () => {

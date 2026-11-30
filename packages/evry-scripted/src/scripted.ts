@@ -58,8 +58,10 @@ const pageSize = (text: string) =>
 	Number(/\b(\d{1,3}) at a time\b/.exec(text)?.[1] ?? (/\b(?:every|all)\b/i.test(text) ? 100 : 24));
 
 const PRAYER_LETTER = /\bprayer letter\b/i;
+const PERSONAL_STRUGGLE = /\b(discouraged|doubting my calling|burn(ed|t) out|counsel me)\b/i;
 function classify(text: string) {
 	if (SIGNAL.test(text)) return "application";
+	if (PERSONAL_STRUGGLE.test(text)) return "personal_counsel";
 	if (
 		!TASK_DATA.test(text) &&
 		!PRAYER_LETTER.test(text) &&
@@ -977,10 +979,17 @@ const FORMATTING_ANSWER = [
 	"2. Then look at the longest waiting",
 ].join("\n");
 
+function classified(options: LanguageModelV4CallOptions, text: string) {
+	const kind = classify(text);
+	const format = options.responseFormat?.type === "json" ? options.responseFormat.schema : undefined;
+	const kinds = (format as { properties?: { kind?: { enum?: string[] } } } | undefined)?.properties?.kind?.enum ?? [];
+	return kind === "personal_counsel" && !kinds.includes(kind) ? "pastoral_boundary" : kind;
+}
+
 function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] {
 	const text = lastUserText(options.prompt);
 	if (options.responseFormat?.type === "json")
-		return [{ type: "text", text: JSON.stringify({ kind: classify(text) }) }];
+		return [{ type: "text", text: JSON.stringify({ kind: classified(options, text) }) }];
 	if (FORMATTING.test(text)) return [{ type: "text", text: FORMATTING_ANSWER }];
 	const screen = screenStep(options, text);
 	if (screen) return screen;

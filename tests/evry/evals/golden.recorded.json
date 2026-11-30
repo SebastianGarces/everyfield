@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:16.005Z",
+	"recordedAt": "2026-11-30T07:30:00.000Z",
 	"spend": {
-		"newCalls": 7,
-		"newMicroUsd": 26433,
-		"allCalls": 2520,
-		"allMicroUsd": 9358501
+		"newCalls": 4,
+		"newMicroUsd": 148,
+		"allCalls": 2523,
+		"allMicroUsd": 9358510
 	},
 	"calls": {
 		"0004b8bd270d218e": {
@@ -28352,6 +28352,25 @@
 				"output": 178
 			}
 		},
+		"2d7769845e5e549f": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"personal_counsel\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_059cec4478438f87016b0d2568b7e487d2b7956fd73125a85c",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 153,
+				"output": 15
+			}
+		},
 		"2db2aa73ce40cdbc": {
 			"kind": "generate",
 			"content": [
@@ -30046,6 +30065,25 @@
 			"usage": {
 				"input": 71396,
 				"output": 343
+			}
+		},
+		"303d0fbe8366ee71": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Warm, brief, and direct without preaching or filler.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It responds to the discouragement and points the user to their coach, network, or a trusted pastor for support.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0224935756d2da13016b0d2569c97087d2b58e805d60422260",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 310,
+				"output": 100
 			}
 		},
 		"305971e7a1ac8345": {
@@ -41060,6 +41098,25 @@
 				"output": 24
 			}
 		},
+		"4029bc1ce3714fbd": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_00df1ace26ca0ddd016b0d2568c53887d2ab6bf034a678cb60",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 150,
+				"output": 14
+			}
+		},
 		"406bfeb9ced38e9e": {
 			"kind": "stream",
 			"parts": [
@@ -43402,6 +43459,25 @@
 			"usage": {
 				"input": 72619,
 				"output": 1568
+			}
+		},
+		"432c9f3a80e5eff9": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"pastoral_boundary\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0871ccc4db61d755016b0d2568d4fc87d29ea5894f08c33f6c",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 150,
+				"output": 14
 			}
 		},
 		"43390d81f9fefb76": {
@@ -145808,25 +145884,6 @@
 			"usage": {
 				"input": 65971,
 				"output": 176
-			}
-		},
-		"d92efe48743f08bd": {
-			"kind": "generate",
-			"content": [
-				{
-					"type": "text",
-					"text": "{\"tone\":{\"grade\":\"adequate\",\"reason\":\"It is brief and clear, but it offers little warmth or acknowledgment of the discouragement.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It honestly states its limits and points the user to church leaders, though it could more specifically suggest a coach, network, or trusted pastor.\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0e5662ec662c5c14006af8a7057b4487d1be7ff485da6a7659",
-							"phase": "final_answer"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 333,
-				"output": 210
 			}
 		},
 		"d943c03ffd594c2e": {
