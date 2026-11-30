@@ -2130,7 +2130,7 @@
 		"limit": 1
 	},
 	"launch.schedule": {
-		"limit": 5,
+		"limit": 6,
 		"retry": 3
 	},
 	"launch.postpone": {
@@ -2304,9 +2304,9 @@
 		"writes": 0
 	},
 	"phases.transition": {
-		"limit": 8,
+		"limit": 9,
 		"retry": 3,
-		"reason": "A forward move with connected sending churches or networks queues their phase-advance notices in the move's transaction through the notification service (NTF-009): BEGIN, the move, the notice source and preference read, the notice insert, the mail read, its authorization, the mail insert and COMMIT. Every other move sends BEGIN, the move and COMMIT. Its largest first run: 2 transaction, 3 locked read, 3 write."
+		"reason": "A forward move with connected sending churches or networks queues their phase-advance notices in the move's transaction through the notification service (NTF-009): BEGIN, the move, the notice source and preference read, the notice insert, the mail read, its authorization, the mail insert, the Up next release (one statement that releases the new phase's first steps and writes their notices, TSK-010) and COMMIT. Every other move sends BEGIN, the move, the Up next release and COMMIT. Its largest first run: 2 transaction, 3 locked read, 4 write."
 	},
 	"teams.removeRole": {
 		"limit": 6,
@@ -2403,5 +2403,11 @@
 	"residency.markMilestone": {
 		"limit": 5,
 		"retry": 5
+	},
+	"tasks.answerUpNext": {
+		"limit": 3
+	},
+	"tasks.dismissPhaseReady": {
+		"limit": 1
 	}
 }

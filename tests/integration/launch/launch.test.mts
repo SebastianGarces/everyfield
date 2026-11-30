@@ -435,7 +435,8 @@ test("AC:CASE-NTF-009 completing a milestone tells each other Owner and Admin on
 	ok(await complete(c.owner, promo, key));
 	const notices = () =>
 		rows<{ recipient_id: string; category: string; purpose: string; title: string }>(
-			sql`SELECT recipient_id,category,purpose,title FROM notice WHERE tenant_id=${c.w.id} ORDER BY recipient_id`,
+			sql`SELECT recipient_id,category,purpose,title FROM notice WHERE tenant_id=${c.w.id} AND purpose<>'up_next'
+			ORDER BY recipient_id`,
 		);
 	const sent = await notices();
 	assert.deepEqual(
@@ -457,7 +458,11 @@ test("AC:CASE-NTF-009 completing a milestone tells each other Owner and Admin on
 		VALUES(${c.admin.id},'launch_milestone','in_app',false,1),(${c.admin.id},'launch_milestone','email',false,1)`);
 	ok(await complete(c.owner, milestone(await plan(c.owner), "promotion.plan")));
 	assert.deepEqual(
-		(await rows(sql`SELECT recipient_id FROM notice WHERE tenant_id=${c.w.id} AND archived_at IS NULL`))
+		(
+			await rows(
+				sql`SELECT recipient_id FROM notice WHERE tenant_id=${c.w.id} AND archived_at IS NULL AND purpose<>'up_next'`,
+			)
+		)
 			.map((n) => n.recipient_id)
 			.filter((id) => id === c.admin.id).length,
 		1,

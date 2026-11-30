@@ -1,7 +1,7 @@
 import { instant, type Owner } from "@everyfield/contracts/common";
 import { type CriterionStatus, type PhaseNumber } from "@everyfield/contracts/phases";
 import * as c from "@everyfield/contracts/tasks";
-import type { Database, Transaction } from "@everyfield/db/client";
+import type { Database } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
@@ -28,166 +28,95 @@ import { STEPS, type SuggestedStep } from "./steps.ts";
 import { stepTasks } from "./templates.ts";
 import { assigneeFacts, auditCreated, checkAssignees, insertTasks } from "./writes.ts";
 
-type Cause = c.ReleaseCause;
 type Signs = Partial<Record<string, CriterionStatus>>;
 
 const PHASE_OF: ReadonlyMap<string, number> = new Map(
 	CATALOG.checklists.flatMap((k) => k.items.map((i) => [i.key, k.phase] as const)),
 );
 const ORDERED = [...STEPS.byKey.values()].sort((a, b) => a.order - b.order);
-const causeOf = (s: SuggestedStep): Cause => s.release?.on ?? "phase";
 export const WAITED_ON: ReadonlySet<string> = new Set(
 	ORDERED.flatMap((s) => (s.release?.on === "step" ? [s.release.step] : [])),
 );
 export const stepsOfPhase = (phase: number) => ORDERED.filter((s) => PHASE_OF.get(s.key) === phase);
-
-type Facts = {
-	launchSet: boolean;
-	vision: boolean;
-	done: ReadonlySet<string>;
-	declined: ReadonlySet<string>;
-	signs: Signs | null;
-};
-function ready(s: SuggestedStep, f: Facts): boolean {
-	const r = s.release;
-	if (!r) return true;
-	switch (r.on) {
-		case "launch_sunday":
-			return f.launchSet;
-		case "first_vision_meeting":
-			return f.vision;
-		case "step":
-			return f.done.has(r.step) || f.declined.has(r.step);
-		case "sign":
-			return f.signs?.[r.sign] === "met";
-	}
-}
-export function releasable(
-	phase: number,
-	known: ReadonlySet<string>,
-	recent: number,
-	facts: Facts,
-): readonly SuggestedStep[] {
-	const room = Math.max(0, c.UP_NEXT_WEEKLY - recent);
-	return stepsOfPhase(phase)
-		.filter((s) => !known.has(s.key) && ready(s, facts))
-		.slice(0, room);
-}
-
+const PLAN = JSON.stringify(
+	ORDERED.flatMap((s) => {
+		const phase = PHASE_OF.get(s.key);
+		const r = s.release;
+		return phase === undefined
+			? []
+			: [
+					{
+						key: s.key,
+						ord: s.order,
+						phase,
+						cause: r?.on ?? "phase",
+						dep: r?.on === "step" ? r.step : null,
+						sign: r?.on === "sign" ? r.sign : null,
+					},
+				];
+	}),
+);
 const NOTICE_BODY = "A few suggested steps are ready in Up next. Add what fits.";
-export function releaseNotice(causes: ReadonlySet<Cause>, plantName: string, phaseName: string) {
-	const [only, ...more] = [...causes];
-	if (!only || more.length) return { title: `New steps for ${plantName}`, text: NOTICE_BODY };
-	switch (only) {
-		case "phase":
-			return { title: `New steps for ${phaseName}`, text: NOTICE_BODY };
-		case "launch_sunday":
-			return { title: "New steps now that Launch Sunday is set", text: NOTICE_BODY };
-		case "first_vision_meeting":
-			return { title: "New steps after your first Vision Meeting", text: NOTICE_BODY };
-		case "step":
-			return {
-				title: "New steps are ready",
-				text: "Something you finished opened up a few new steps in Up next.",
-			};
-		case "sign":
-			return { title: "New steps are ready", text: NOTICE_BODY };
-	}
-}
+const NOTICES = JSON.stringify({
+	many: { title: "New steps for {plant}", body: NOTICE_BODY },
+	phase: { title: "New steps for {phase}", body: NOTICE_BODY },
+	launch_sunday: { title: "New steps now that Launch Sunday is set", body: NOTICE_BODY },
+	first_vision_meeting: { title: "New steps after your first Vision Meeting", body: NOTICE_BODY },
+	step: { title: "New steps are ready", body: "Something you finished opened up a few new steps in Up next." },
+	sign: { title: "New steps are ready", body: NOTICE_BODY },
+} satisfies Record<c.ReleaseCause | "many", { title: string; body: string }>);
 
-const keys = z.array(z.string()).transform((k) => new Set(k));
-const releaseRow = z.object({
-	name: z.string(),
-	phase: z.number().int(),
-	launch_set: z.boolean(),
-	vision: z.boolean(),
-	ever: keys,
-	done: keys,
-	released: z.array(z.object({ key: z.string(), answer: z.enum(["later", "declined"]).nullable() })),
-	recent: z.number().int(),
-	releases: z.number().int(),
-	recipients: z.array(z.uuid()),
-	dismissed: z.number().int().nullable(),
-});
-
-async function signsOf(tx: Pick<Database, "execute">, plantId: string): Promise<Signs | null> {
-	const { captureFacts } = await import("../intelligence/facts.ts");
-	return (await captureFacts(tx, plantId, null))?.criteria ?? null;
-}
+const releaseRow = z.object({ phase: z.number().int(), released: z.array(z.string()) });
 
 export async function releaseUpNext(
-	tx: Transaction,
+	tx: Pick<Database, "execute">,
 	plantId: string,
-	trigger: { moved?: boolean; sweep?: boolean } = {},
-): Promise<{ released: readonly string[] }> {
-	const r = await tx.execute(sql`SELECT pl.name, pl.phase,
-	coalesce(l.target_date IS NOT NULL,false) AS launch_set,
-	EXISTS(SELECT FROM meeting m WHERE m.plant_id=pl.id AND m.type='vision_meeting' AND m.finalized_at IS NOT NULL
-		AND m.retired_at IS NULL) AS vision,
-	(SELECT coalesce(jsonb_agg(DISTINCT t.step_key),'[]') FROM task t WHERE t.plant_id=pl.id AND t.step_key IS NOT NULL) AS ever,
-	(SELECT coalesce(jsonb_agg(DISTINCT t.step_key),'[]') FROM task t WHERE t.plant_id=pl.id AND t.step_key IS NOT NULL
-		AND t.deleted_at IS NULL AND t.status='complete') AS done,
-	(SELECT coalesce(jsonb_agg(jsonb_build_object('key',u.step_key,'answer',u.answer)),'[]') FROM up_next_step u
-		WHERE u.plant_id=pl.id) AS released,
-	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id
-		AND u.released_at>clock_timestamp()-interval '7 days') AS recent,
-	coalesce(up.releases,0) AS releases, up.dismissed_phase AS dismissed,
-	(SELECT coalesce(jsonb_agg(DISTINCT s.account_id),'[]') FROM seat s WHERE s.plant_id=pl.id
-		AND s.role IN ('owner','admin') AND ${seatHeld("s")}) AS recipients
-	FROM plant pl LEFT JOIN launch l ON l.plant_id=pl.id LEFT JOIN up_next_plant up ON up.plant_id=pl.id
-	WHERE pl.id=${plantId}::uuid FOR UPDATE OF pl`);
-	if (!r.rows[0]) return { released: [] };
-	const row = releaseRow.parse(r.rows[0]);
-	const known = new Set([...row.ever, ...row.released.map((x) => x.key)]);
-	const waiting = stepsOfPhase(row.phase).filter((s) => !known.has(s.key));
-	const needSigns = trigger.sweep || waiting.some((s) => s.release?.on === "sign");
-	const signs = needSigns ? await signsOf(tx, plantId) : null;
-	const facts: Facts = {
-		launchSet: row.launch_set,
-		vision: row.vision,
-		done: row.done,
-		declined: new Set(row.released.filter((x) => x.answer === "declined").map((x) => x.key)),
-		signs,
-	};
-	const take = releasable(row.phase, known, row.recent, facts);
-	const catalog = await readCatalog();
-	const current = catalog.phases[row.phase];
-	const signChanged =
-		row.dismissed === row.phase &&
-		signs !== null &&
-		current !== undefined &&
-		readinessOf(current, signs).verdict !== "ready";
-	if (trigger.sweep || signChanged)
-		await tx.execute(sql`INSERT INTO up_next_plant(plant_id,releases,swept_at) VALUES (${plantId}::uuid,0,clock_timestamp())
-		ON CONFLICT (plant_id) DO UPDATE SET
-		swept_at=CASE WHEN ${trigger.sweep ?? false} THEN excluded.swept_at ELSE up_next_plant.swept_at END,
-		dismissed_phase=CASE WHEN ${signChanged} THEN NULL ELSE up_next_plant.dismissed_phase END,
-		dismissed_at=CASE WHEN ${signChanged} THEN NULL ELSE up_next_plant.dismissed_at END`);
-	if (!take.length) return { released: [] };
-	const number = row.releases + 1;
-	const steps = take.map((s) => ({ key: s.key, cause: causeOf(s) }));
-	await tx.execute(sql`WITH n AS (INSERT INTO up_next_plant(plant_id,releases) VALUES (${plantId}::uuid,${number})
-		ON CONFLICT (plant_id) DO UPDATE SET releases=excluded.releases RETURNING releases)
-	INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at)
-	SELECT ${plantId}::uuid,s.key,${row.phase},s.cause,(SELECT releases FROM n),${trigger.moved ?? false},clock_timestamp()
-	FROM jsonb_to_recordset(${JSON.stringify(steps)}::jsonb) s(key text,cause text) ON CONFLICT DO NOTHING`);
-	if (row.recipients.length) {
-		const phaseName = current?.name ?? `Phase ${row.phase}`;
-		const notice = releaseNotice(new Set(steps.map((s) => s.cause)), row.name, phaseName);
-		const { upNextNotices } = await import("../jobs/index.ts");
-		await upNextNotices(tx, {
-			plantId,
-			release: number,
-			recipients: row.recipients,
-			eligibleAt: new Date().toISOString(),
-			...notice,
-		});
-	}
-	return { released: take.map((s) => s.key) };
+	trigger: { moved?: boolean; met?: readonly string[] } = {},
+): Promise<{ phase: number; released: readonly string[] } | null> {
+	const names = JSON.stringify(Object.fromEntries((await readCatalog()).phases.map((p) => [p.phase, p.name])));
+	const r = await tx.execute(sql`WITH pl AS MATERIALIZED (SELECT p.id,p.name,p.phase FROM plant p
+		WHERE p.id=${plantId}::uuid FOR UPDATE),
+	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text)),
+	known AS (SELECT u.step_key AS key,u.answer FROM up_next_step u WHERE u.plant_id=${plantId}::uuid),
+	cand AS (SELECT s.key,s.ord,s.cause FROM plan s JOIN pl ON s.phase=pl.phase
+		WHERE NOT EXISTS(SELECT FROM known k WHERE k.key=s.key)
+		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=s.key)
+		AND CASE s.cause WHEN 'phase' THEN true
+			WHEN 'launch_sunday' THEN EXISTS(SELECT FROM launch l WHERE l.plant_id=pl.id AND l.target_date IS NOT NULL)
+			WHEN 'first_vision_meeting' THEN EXISTS(SELECT FROM meeting m WHERE m.plant_id=pl.id AND m.type='vision_meeting'
+				AND m.finalized_at IS NOT NULL AND m.retired_at IS NULL)
+			WHEN 'step' THEN EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=s.dep AND t.deleted_at IS NULL
+				AND t.status='complete') OR EXISTS(SELECT FROM known k WHERE k.key=s.dep AND k.answer='declined')
+			WHEN 'sign' THEN coalesce(s.sign=ANY(${trigger.met ? sql.param([...trigger.met]) : null}::text[]),false)
+			ELSE false END),
+	room AS (SELECT greatest(0,${c.UP_NEXT_WEEKLY}-(SELECT count(*) FROM up_next_step u WHERE u.plant_id=${plantId}::uuid
+		AND u.released_at>clock_timestamp()-interval '7 days'))::int AS n),
+	take AS (SELECT * FROM cand ORDER BY ord LIMIT (SELECT n FROM room)),
+	num AS (INSERT INTO up_next_plant(plant_id,releases) SELECT ${plantId}::uuid,1 WHERE EXISTS(SELECT FROM take)
+		ON CONFLICT (plant_id) DO UPDATE SET releases=up_next_plant.releases+1 RETURNING releases),
+	ins AS (INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at)
+		SELECT pl.id,t.key,pl.phase,t.cause,num.releases,${trigger.moved ?? false},clock_timestamp() FROM take t,pl,num
+		RETURNING step_key,cause),
+	kind AS (SELECT CASE WHEN count(DISTINCT cause)>1 THEN 'many' ELSE min(cause) END AS k FROM ins),
+	words AS (SELECT replace(replace(${NOTICES}::jsonb->(SELECT k FROM kind)->>'title','{plant}',pl.name),'{phase}',
+		coalesce(${names}::jsonb->>pl.phase::text,'Phase '||pl.phase)) AS title,
+		${NOTICES}::jsonb->(SELECT k FROM kind)->>'body' AS body FROM pl),
+	told AS (INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,
+		title,safe_body,eligible_at,created_at)
+		SELECT gen_random_uuid(),pl.id,s.account_id,'task','up_next',pl.id||'/up_next/'||pl.id||'/'||num.releases||'/release',
+		pl.id,num.releases,w.title,w.body,clock_timestamp(),clock_timestamp()
+		FROM (SELECT DISTINCT s.account_id FROM seat s WHERE s.plant_id=${plantId}::uuid AND s.role IN ('owner','admin')
+			AND ${seatHeld("s")}) s, pl, num, words w
+		WHERE EXISTS(SELECT FROM ins) AND coalesce((SELECT np.enabled FROM notification_preference np
+			WHERE np.account_id=s.account_id AND np.category='up_next' AND np.channel='in_app'),true)
+		ON CONFLICT (recipient_id,logical_key) DO NOTHING RETURNING id)
+	SELECT pl.phase,coalesce((SELECT jsonb_agg(step_key) FROM ins),'[]') AS released,(SELECT count(*) FROM told) AS told
+	FROM pl`);
+	return r.rows[0] ? releaseRow.parse(r.rows[0]) : null;
 }
 
 export function releaseAfter(
-	tx: Transaction,
+	tx: Pick<Database, "execute">,
 	plantId: string,
 	rows: readonly { step_key: string | null; status: string }[],
 	after?: () => Promise<unknown>,
@@ -199,12 +128,28 @@ export function releaseAfter(
 	};
 }
 
+async function sweepPlant(tx: Pick<Database, "execute">, plantId: string) {
+	const { captureFacts } = await import("../intelligence/facts.ts");
+	const signs: Signs = (await captureFacts(tx, plantId, null))?.criteria ?? {};
+	const met = Object.entries(signs).flatMap(([key, status]) => (status === "met" ? [key] : []));
+	const done = await releaseUpNext(tx, plantId, { met });
+	if (!done) return;
+	const current = (await readCatalog()).phases[done.phase];
+	const changed = current !== undefined && readinessOf(current, signs).verdict !== "ready";
+	await tx.execute(sql`INSERT INTO up_next_plant(plant_id,releases,swept_at) VALUES (${plantId}::uuid,0,clock_timestamp())
+	ON CONFLICT (plant_id) DO UPDATE SET swept_at=excluded.swept_at,
+	dismissed_phase=CASE WHEN ${changed} AND up_next_plant.dismissed_phase=${done.phase} THEN NULL
+		ELSE up_next_plant.dismissed_phase END,
+	dismissed_at=CASE WHEN ${changed} AND up_next_plant.dismissed_phase=${done.phase} THEN NULL
+		ELSE up_next_plant.dismissed_at END`);
+}
+
 export async function sweepUpNext(db: Database, limit = 25): Promise<number> {
 	const due = await db.execute(sql`SELECT p.id FROM plant p LEFT JOIN up_next_plant u ON u.plant_id=p.id
 	WHERE u.swept_at IS NULL OR u.swept_at<=clock_timestamp()-interval '1 day'
 	ORDER BY u.swept_at NULLS FIRST, p.id LIMIT ${limit}`);
 	const ids = z.array(z.object({ id: z.uuid() })).parse(due.rows);
-	for (const { id } of ids) await db.transaction((tx) => releaseUpNext(tx, id, { sweep: true }));
+	for (const { id } of ids) await db.transaction((tx) => sweepPlant(tx, id));
 	return ids.length;
 }
 

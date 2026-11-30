@@ -581,6 +581,7 @@ test("AC:PHASE-CASE-003 the same phase returns a noop receipt and changes nothin
 		await connect(plant);
 		const inputs = async () => ok(await facts.readFacts(f.db, owner.actor, {})).sourceRevision;
 		const before = await footprint(plant);
+		const released = (await one(sql`SELECT count(*)::int n FROM up_next_step WHERE plant_id=${plant.id}`)).n;
 		const sourceBefore = await inputs();
 		const entries = (await historyOf(owner)).entries;
 		const key = randomUUID();
@@ -600,7 +601,7 @@ test("AC:PHASE-CASE-003 the same phase returns a noop receipt and changes nothin
 		assert.deepEqual((await historyOf(owner)).entries, entries);
 		assert.equal(await inputs(), sourceBefore);
 		assert.equal(
-			(await one(sql`SELECT count(*)::int n FROM up_next_step WHERE plant_id=${plant.id}`)).n,
+			(await one(sql`SELECT count(*)::int n FROM up_next_step WHERE plant_id=${plant.id}`)).n - released,
 			k.expected.result.new_offers,
 		);
 		assert.equal((await one(sql`SELECT count(*)::int n FROM task WHERE plant_id=${plant.id}`)).n, 0);

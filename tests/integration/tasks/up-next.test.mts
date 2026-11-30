@@ -14,7 +14,7 @@ import {
 	type TaskWriter,
 	withTaskWrite,
 } from "../../../packages/domain/src/tasks/index.ts";
-import { releasable, stepsOfPhase } from "../../../packages/domain/src/tasks/upnext.ts";
+import { stepsOfPhase } from "../../../packages/domain/src/tasks/upnext.ts";
 import { STEPS } from "../../../packages/domain/src/tasks/steps.ts";
 import { createPhaseWriter, readCatalog } from "../../../packages/domain/src/phases/index.ts";
 import { createLaunchWriter } from "../../../packages/domain/src/launch/index.ts";
@@ -302,16 +302,24 @@ test("AC:TARGET-TSK-010 a step that waits on another is released only once that 
 	assert.deepEqual(titles.slice(-2), ["New steps are ready", "New steps are ready"]);
 });
 
-test("AC:TARGET-TSK-010 a step that waits on a phase sign is released once the sign shows Met", () => {
+test("AC:TARGET-TSK-010 a step that waits on a phase sign is released once the sign shows Met", async () => {
+	const c = await church(1);
 	const gated = stepsOfPhase(1).find(waitingOn("sign"))!;
-	const known = new Set(phaseKeys(1).filter((k) => k !== gated.key));
-	const facts = { launchSet: false, vision: false, done: new Set<string>(), declined: new Set<string>() };
-	assert.deepEqual(releasable(1, known, 0, { ...facts, signs: { committed_adults: "not_met" } }), []);
-	assert.deepEqual(
-		releasable(1, known, 0, { ...facts, signs: { committed_adults: "met" } }).map((s) => s.key),
-		[gated.key],
+	assert.equal(gated.release?.on === "sign" && gated.release.sign, "committed_adults");
+	await handled(
+		c.w,
+		phaseKeys(1).filter((k) => k !== gated.key),
 	);
-	assert.deepEqual(releasable(1, known, 3, { ...facts, signs: { committed_adults: "met" } }), []);
+	const withSigns = (met: string[]) => f.db.transaction((tx) => releaseUpNext(tx, c.w.id, { met }));
+	await withSigns(["growth_trajectory"]);
+	await release(c.w);
+	assert.deepEqual(await shown(c.owner), []);
+	await withSigns(["committed_adults"]);
+	assert.deepEqual(await shown(c.owner), [gated.key]);
+	assert.deepEqual(
+		(await notices(c.w)).map((n) => n.title),
+		["New steps are ready", "New steps are ready"],
+	);
 });
 
 test("AC:TARGET-TSK-010 INV-idempotency Add makes one undated task for whoever clicked, and Add, Not for us or a deleted task keep a step out of Up next for good", async () => {

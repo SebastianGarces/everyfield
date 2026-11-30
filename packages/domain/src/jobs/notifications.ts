@@ -18,7 +18,6 @@ const sourceSchema = z.strictObject({
 		"article_editor_state",
 		"development_enrollment",
 		"answer_review",
-		"plant",
 	]),
 	id: z.uuid(),
 	revision: z.string().regex(/^[1-9]\d*$/),
@@ -91,10 +90,10 @@ const policy = {
 	residency_feedback: { category: "residency", purpose: "residency_feedback", source: "development_enrollment" },
 	answer_review: { category: "review", purpose: "answer_review", source: "answer_review" },
 	scheduled_email_unsubscribe: { category: "communication", purpose: "communication_unsubscribed", source: null },
-	up_next: { category: "task", purpose: "up_next", source: "plant" },
+	up_next: { category: "task", purpose: "up_next", source: null },
 } as const;
 export function createNotificationService(config: {
-	mail: ReturnType<typeof createMailService> | null;
+	mail: ReturnType<typeof createMailService>;
 	eligible: (tx: Transaction, input: readonly NoticeInput[]) => Promise<readonly ({ address: string | null } | null)[]>;
 }) {
 	async function enqueueMany(tx: Transaction, inputs: readonly NoticeInput[]) {
@@ -135,8 +134,7 @@ export function createNotificationService(config: {
  WHEN 'launch_milestone' THEN EXISTS(SELECT FROM launches s WHERE s.id=i.source AND s.plant_id=i.owner AND s.revision=i.revision)
  WHEN 'article_editor_state' THEN EXISTS(SELECT FROM editors s WHERE s.id=i.source AND s.organization_id=i.owner AND s.revision=i.revision)
  WHEN 'development_enrollment' THEN EXISTS(SELECT FROM enrollments s WHERE s.id=i.source AND s.organization_id=i.owner)
- WHEN 'answer_review' THEN EXISTS(SELECT FROM reviews s WHERE s.id=i.source AND s.organization_id=i.owner)
- WHEN 'plant' THEN i.source=i.owner AND EXISTS(SELECT FROM plant s WHERE s.id=i.source) ELSE false END AS source_live,
+ WHEN 'answer_review' THEN EXISTS(SELECT FROM reviews s WHERE s.id=i.source AND s.organization_id=i.owner) ELSE false END AS source_live,
  CASE i."sourceKind" WHEN 'task' THEN EXISTS(SELECT FROM tasks s WHERE s.id=i.source AND EXISTS(SELECT FROM task_assignee ta WHERE ta.task_id=s.id AND ta.account_id=i.recipient) AND s.deleted_at IS NULL AND s.status NOT IN ('complete','no_longer_needed'))
  WHEN 'meeting' THEN EXISTS(SELECT FROM meetings s WHERE s.id=i.source AND s.status NOT IN ('cancelled','completed') AND s.starts_at>clock_timestamp())
  WHEN 'launch_milestone' THEN EXISTS(SELECT FROM launches s WHERE s.id=i.source AND s.completed_at IS NOT NULL AND s.removed_at IS NULL)
@@ -251,8 +249,7 @@ export function createNotificationService(config: {
 				});
 			}
 		}
-		if (mailInput.length && !config.mail) throw Error("notification_mail_unconfigured");
-		const mail = config.mail && mailInput.length ? await config.mail.enqueueMany(tx, mailInput) : [];
+		const mail = await config.mail.enqueueMany(tx, mailInput);
 		mail.forEach((id, n) => {
 			const slot = mailSlots[n];
 			if (!slot) throw Error("notification_mail_unmatched");
@@ -413,7 +410,6 @@ export function createNotificationService(config: {
 			}
 		}
 		if (!sources.length && !fresh.length) return output;
-		if (!config.mail) throw Error("notification_mail_unconfigured");
 		const queued = config.mail.queued(mail);
 		queued.ids.forEach((id, n) => {
 			const slot = output.find((o) => o.notice === mail[n]?.notice);
@@ -559,36 +555,5 @@ export async function sendOnboardingRelationships(
 				eligibleAt: new Date().toISOString(),
 			};
 		}),
-	);
-}
-
-const upNextService = createNotificationService({
-	mail: null,
-	eligible: async (_tx, inputs) => inputs.map(() => ({ address: null })),
-});
-export function upNextNotices(
-	tx: Transaction,
-	release: {
-		plantId: string;
-		release: number;
-		recipients: readonly string[];
-		eligibleAt: string;
-		title: string;
-		text: string;
-	},
-) {
-	return upNextService.enqueueMany(
-		tx,
-		release.recipients.map((recipient) => ({
-			owner: { kind: "plant" as const, id: release.plantId },
-			source: { kind: "plant" as const, id: release.plantId, revision: String(release.release) },
-			recipient,
-			category: "up_next" as const,
-			occurrence: "release",
-			eligibleAt: release.eligibleAt,
-			title: release.title,
-			text: release.text,
-			operation: null,
-		})),
 	);
 }

@@ -37,7 +37,6 @@ export {
 } from "./mail.ts";
 export {
 	createNotificationService,
-	upNextNotices,
 	sendDiscoveryAssociationReceipt,
 	sendOnboardingRelationships,
 	type NoticeInput,
