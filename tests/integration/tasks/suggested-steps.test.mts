@@ -1,6 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { sql, type SQL } from "../../../packages/db/src/query.ts";
 import { fixture } from "../identity/invitations-support.mts";
 import {
@@ -70,6 +71,10 @@ before(async () => {
 after(() => f.close());
 
 test("AC:TARGET-TSK-009 every checklist item is a suggested step on an Everyfield article of its own phase, and the checklists hold only step references", () => {
+	const seed: { articles: { id: string; slug: string; phase: number }[] } = JSON.parse(
+		readFileSync(new URL("../../../docs/reference/wiki/seed.json", import.meta.url), "utf8"),
+	);
+	const published = new Map(seed.articles.map((a) => [a.id, a]));
 	const items = CATALOG.checklists.flatMap((k) => k.items.map((i) => ({ k, i })));
 	assert.equal(items.length, 139);
 	assert.equal(STEPS.byKey.size, 139);
@@ -79,7 +84,8 @@ test("AC:TARGET-TSK-009 every checklist item is a suggested step on an Everyfiel
 		assert.deepEqual([i.title, i.description, i.subtasks], [step.title, step.description, step.subtasks]);
 		assert.doesNotMatch(`${step.title} ${step.reason} ${(step.subtasks ?? []).join(" ")}`, /required/i, i.key);
 		assert.ok(step.reason.length <= 120 && !step.reason.includes("\n"), i.key);
-		assert.ok(k.phase >= 0, i.key);
+		const page = published.get(step.articleId);
+		assert.deepEqual([page?.slug, page?.phase], [step.slug, k.phase], i.key);
 	}
 	assert.deepEqual(onArticle, ["first-year-budget"]);
 	assert.deepEqual(articleSteps(randomUUID()), []);
