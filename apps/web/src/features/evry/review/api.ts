@@ -1,6 +1,5 @@
-import { refusedWith, lost } from "@everyfield/contracts/common";
-import { call, type Reply } from "../conversation/api.ts";
-import type { ProjectedError } from "../conversation/model.ts";
+import { lost } from "@everyfield/contracts/common";
+import { call, refusedOrLost, type Reply } from "../conversation/api.ts";
 import type { Operation, Review } from "./model.ts";
 
 export const readReview = (id: string) => call<Review>(`proposals/${id}`);
@@ -24,8 +23,7 @@ export async function readStagedPhoto(id: string): Promise<Reply<Blob>> {
 	try {
 		const r = await fetch(`/api/evry/proposals/${id}/photo`, { cache: "no-store" });
 		if (r.ok) return { status: "ok", value: await r.blob() };
-		const json = (await r.json().catch(() => null)) as { error?: ProjectedError } | null;
-		return json?.error?.outcome === "refused" ? refusedWith(json.error) : lost;
+		return refusedOrLost(await r.json().catch(() => null));
 	} catch {
 		return lost;
 	}

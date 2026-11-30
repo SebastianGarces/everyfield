@@ -1,7 +1,7 @@
 "use client";
 
-import { counted, countWord, lost } from "@everyfield/contracts/common";
-import type { PipelineBoard, PipelineColumnChoice, PipelineImportRefusal } from "@everyfield/contracts/organizations";
+import { counted, countWord } from "@everyfield/contracts/common";
+import type { PipelineBoard, PipelineColumnChoice } from "@everyfield/contracts/organizations";
 import { Alert02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -25,19 +25,17 @@ import {
 	afterImport,
 	CHOICE_LABEL,
 	CHOICES,
-	importRequest,
 	NOBODY,
 	problemText,
 	refusalNotice,
 	revised,
-	type Answer,
 	type Decision,
 	type Notice,
-	type Preview,
 	type Result,
 	type Review,
 	type Row,
 } from "./model";
+import { previewOf, saveImport } from "./import-client";
 
 type Stages = PipelineBoard["stages"];
 type Staff = PipelineBoard["staff"];
@@ -47,23 +45,8 @@ type State =
 	| { step: "import"; review: Review }
 	| { step: "done"; review: Review; result: Result };
 
-async function send<T>(path: string, file: File, request: object): Promise<Answer<T>> {
-	const form = new FormData();
-	form.set("file", file);
-	form.set("request", JSON.stringify(request));
-	try {
-		const res = await fetch(`${PIPELINE_PATH}/import/${path}`, { method: "POST", body: form, cache: "no-store" });
-		const body = (await res.json().catch(() => null)) as
-			{ status: "ok"; value: T } | { status: "refused"; refusal: PipelineImportRefusal } | null;
-		if (body?.status === "refused") return { ...body, code: body.refusal.code };
-		return body?.status === "ok" ? body : lost;
-	} catch {
-		return lost;
-	}
-}
 const problemOrHeading = (step: HTMLElement) =>
 	step.querySelector<HTMLElement>("[data-import-problem]") ?? step.querySelector<HTMLElement>("h2[tabindex]");
-const previewOf = (file: File, columns: PipelineColumnChoice[] | null) => send<Preview>("preview", file, { columns });
 
 export function PipelineImportScreen({ stages, staff }: { stages: Stages; staff: Staff }) {
 	const [state, setState] = useState<State>({ step: "upload", checking: null, error: null });
@@ -122,7 +105,7 @@ export function PipelineImportScreen({ stages, staff }: { stages: Stages; staff:
 
 	const run = async (review: Review) => {
 		setState({ step: "import", review });
-		setState(afterImport(review, await send<Result>("save", review.file, importRequest(review))));
+		setState(afterImport(review, await saveImport(review)));
 	};
 
 	const review = state.step === "upload" ? null : state.review;
