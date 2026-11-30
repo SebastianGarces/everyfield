@@ -846,6 +846,24 @@ async function setShared(s, category, organization, on) {
 	}
 }
 
+async function checkInZone(s) {
+	await s.go("/me/check-in");
+	const use = s.main().getByRole("button", { name: "Use this time zone" });
+	if (!(await use.count())) return s;
+	await s.main().getByRole("combobox", { name: "Your time zone" }).click();
+	await s.page.keyboard.type("Chicago");
+	await s.page
+		.getByRole("option", { name: /America\/Chicago/ })
+		.first()
+		.click();
+	await use.click();
+	await s
+		.main()
+		.getByRole("textbox", { name: /^A note for yourself/ })
+		.waitFor();
+	return s;
+}
+
 async function recordInterview(s, app, name, note) {
 	const id = one(
 		app,
@@ -929,7 +947,7 @@ const PRIVATE_ORG_ROWS = [
 	act(
 		"owner",
 		"People, Settings and Pipeline",
-		`add an interview, a note, Owen's care check-in and a 4 C's at ${CHURCH}, a pipeline note on Jordan and Ana's note on Casey, each with a canary, and stop sharing Tasks with both directors`,
+		`add an interview, a note, Lena's care check-in and a 4 C's at ${CHURCH}, a pipeline note on Jordan and Ana's note on Casey, each with a canary, and stop sharing Tasks with both directors`,
 		"each is saved",
 		async ({ as, state, app }) => {
 			const canary = (kind) => `${kind}-CANARY-${RUN}`;
@@ -945,7 +963,7 @@ const PRIVATE_ORG_ROWS = [
 			const owner = await as("owner");
 			await recordInterview(owner, app, "Sara Nunez", c.interview);
 			await noteOn(owner, app, "Maria Santos", c.note);
-			await recordCareNote(await as("member2"), c.care);
+			await recordCareNote(await checkInZone(await as("admin")), c.care);
 			await recordFourCs(owner, app, "Maria Santos", c.fourCs);
 			for (const organization of ["Grace Church (QA)", "Harvest Network (QA)"])
 				await setShared(owner, "Tasks", organization, false);
