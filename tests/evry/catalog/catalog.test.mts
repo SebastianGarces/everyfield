@@ -343,9 +343,7 @@ test("AC:META-01 a church seat's capabilities answer is short and plain, names o
 		assert.doesNotMatch(text, /manual signals|exit criteria|4 C's|Plant Intelligence|scorecard|digest/i);
 		assert.equal(lineOf(text, "Nothing changes until you approve it in the app.").length, 1);
 		assert.equal(text.split("\n").at(-1), "I don't give pastoral counsel or judge anyone's spiritual readiness.");
-		const later = lineOf(text, "Coming later: ");
-		assert.equal(later.length, 1);
-		assert.doesNotMatch(later[0]!, /tag|repeat|recurr|merg|duplicate|\d/i);
+		assert.deepEqual(lineOf(text, "Coming later"), ["Coming later: finding who was added in a given week or month."]);
 	}
 	assert.deepEqual(lineOf(owner, "I can also prepare"), [
 		"I can also prepare changes for your approval: people, stage moves, emails, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
@@ -359,8 +357,6 @@ test("AC:META-01 a church seat's capabilities answer is short and plain, names o
 	assert.deepEqual(lineOf(owner, "Changes to people"), []);
 	assert.doesNotMatch(member, /spreadsheet/);
 	assert.match(owner, /- A spreadsheet: check a People spreadsheet row by row before anything is imported\./);
-	for (const text of [owner, member])
-		assert.deepEqual(lineOf(text, "Coming later"), ["Coming later: finding who was added in a given week or month."]);
 	const noMail = answer("owner", (op) => !op.startsWith("communication."));
 	assert.deepEqual(lineOf(noMail, "I can also prepare"), [
 		"I can also prepare changes for your approval: people, stage moves, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
