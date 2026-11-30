@@ -49,7 +49,7 @@ const errorCode = z.enum([
 ]);
 type ErrorCode = z.infer<typeof errorCode>;
 
-export const projectedError = z.object({
+const projectedError = z.object({
 	code: errorCode,
 	correlationId: z.string().min(1),
 	retry: z.enum(["never", "same_request", "new_turn"]),

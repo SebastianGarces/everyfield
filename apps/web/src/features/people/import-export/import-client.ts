@@ -9,7 +9,7 @@ const refused = z.object({ status: z.literal("refused"), code: z.string(), line:
 const answerOf = <T>(value: z.ZodType<T>) =>
 	z.discriminatedUnion("status", [z.object({ status: z.literal("ok"), value }), refused]);
 
-export async function call<T>(value: z.ZodType<T>, input: string, init?: RequestInit): Promise<Answer<T>> {
+async function call<T>(value: z.ZodType<T>, input: string, init?: RequestInit): Promise<Answer<T>> {
 	try {
 		const res = await fetch(input, { ...init, cache: "no-store" });
 		const parsed = answerOf(value).safeParse(await res.json().catch(() => null));
