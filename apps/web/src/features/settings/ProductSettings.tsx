@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { currentAddress, onTraversal, usePath, writeAddress } from "../../components/location.ts";
 import { loadPage } from "../identity/api";
-import { saveSourceOrder } from "../wiki/actions";
-import { readSourceOrder } from "../wiki/fetch.ts";
+import { saveDefaultSource, saveSourceOrder } from "../wiki/actions";
+import { readDefaultSource, readSourceOrder } from "../wiki/fetch.ts";
 import { saveRegion } from "./region";
 import { SettingsGuide } from "../wiki/chrome.tsx";
 import { finalizeAssetUpload, requestAssetUpload, resetBrand, saveBrand } from "./brand/actions";
@@ -54,6 +54,7 @@ const PORT: SettingsPort = {
 		assetSrc: brandAssetPath,
 	},
 	wiki: { read: readSourceOrder, save: saveSourceOrder },
+	wikiDefault: { read: readDefaultSource, save: saveDefaultSource },
 	region: { read: readRegion, suggest: suggestRegion, save: saveRegion },
 	lead: { read: readLead, save: setLeadPlanter },
 	flows: {
@@ -102,6 +103,7 @@ export function useProductSettings(viewer: SettingsViewer | null, seedFits: bool
 		...PORT,
 		saveChurch: refreshOnClose(PORT.saveChurch),
 		wiki: { ...PORT.wiki, save: refreshOnClose(PORT.wiki.save) },
+		wikiDefault: { ...PORT.wikiDefault, save: refreshOnClose(PORT.wikiDefault.save) },
 	}));
 
 	const navigate = useCallback(

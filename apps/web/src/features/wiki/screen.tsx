@@ -202,6 +202,10 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 						sources={article.sources}
 						currentId={article.currentSourceId}
 						preferredId={article.preferredSourceId}
+						defaultId={article.defaultSourceId}
+						personal={article.personal}
+						fallbackFrom={article.fallbackFrom}
+						plantName={article.plantName}
 						canOrder={article.canOrder}
 						order={article.order}
 					/>

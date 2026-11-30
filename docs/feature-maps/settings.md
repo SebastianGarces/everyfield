@@ -29,6 +29,7 @@ flowchart LR
   s1 --- s1_b0["rename<br/>tests + browser behavior"]
   s1 --- s1_b1["photo<br/>tests + cases + browser presence"]
   s1 --- s1_b2["mail-delayed<br/>tests"]
+  s1 --- s1_b3["wiki-default<br/>tests"]
   s2["settings.brand<br/>no page"]
   s0 -- "link #quot;Brand kit#quot;" --> s2
   s2 -.- s2_st0(("kit"))
@@ -172,7 +173,7 @@ Your account: your name, photo, email, password and sessions, and deleting the a
 - Routes: none
 - Endpoints: `/api/accounts/[accountId]/avatar/[versionId]`
 - Personas: `owner` write, `admin` write, `member` write, `resident` write
-- Catalog: IDN-006, IDN-007, IDN-010
+- Catalog: IDN-006, IDN-007, IDN-010, WIKI-001
 
 Reach:
 
@@ -240,6 +241,15 @@ With email paused, an email change is requested and the result says the email to
 - No operation: the email change runs through the credential service, which is no catalog command
 - Catalog: IDN-010
 - Test: `tests/integration/flags/mail-delay.test.mts`: `an email change with mail off says delayed and queues the mail with the same proof; back on it answers as before`
+
+#### settings.account#wiki-default
+
+A seat in a church plant that reads a sending church or network's Wiki picks Your default wiki source under Wiki and saves it; other seats see no setting.
+
+- Operations: wiki.setDefaultSource
+- Catalog: WIKI-001
+- Test: `tests/integration/wiki/default-source.test.mts`: `INV-wiki-default-source: a seat saves its own default among Everyfield and the organizations sharing Wiki, refusals store nothing, and the plant's order is untouched`
+- Test: `tests/integration/wiki/default-source.test.mts`: `INV-wiki-default-source: one account keeps a separate default in each plant it joins, and an account with no plant seat has none`
 
 ### settings.brand
 
