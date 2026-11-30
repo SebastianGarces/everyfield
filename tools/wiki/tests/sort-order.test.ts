@@ -29,8 +29,7 @@ const read = async (seed: string) => ({
 	manifest: await readFile(join(seed, "manifest.json")),
 });
 
-// Plants a collision with consistent hashes, so check-seed's only finding is the shared sort_order.
-function plant(seed: string, slug: string, number: number) {
+function plantCollisionWithConsistentHashes(seed: string, slug: string, number: number) {
 	const script = [
 		"import json, sys",
 		"sys.path.insert(0, sys.argv[1])",
@@ -53,7 +52,7 @@ test("INV-wiki: check-seed refuses two published articles sharing a sort_order i
 		const clean = wiki("check-seed", "--seed-dir", seed);
 		assert.equal(clean.status, 0, clean.output);
 		assert.match(clean.output, /no two published articles in a section share a sort_order/);
-		plant(seed, `${legal}/setting-up-501c3`, 1);
+		plantCollisionWithConsistentHashes(seed, `${legal}/setting-up-501c3`, 1);
 		const bad = wiki("check-seed", "--seed-dir", seed);
 		assert.equal(bad.status, 1, bad.output);
 		assert.match(
@@ -109,7 +108,7 @@ test("INV-wiki: sort-order rewrites one row's sort_order and its hashes, nothing
 test("INV-wiki: sort-order reports collisions that remain after its write", async () => {
 	const { dir, seed } = await copy();
 	try {
-		plant(seed, `${legal}/setting-up-501c3`, 1);
+		plantCollisionWithConsistentHashes(seed, `${legal}/setting-up-501c3`, 1);
 		const result = wiki("sort-order", `${legal}/getting-your-churchs-ein`, "40", "--seed-dir", seed);
 		assert.equal(result.status, 0, result.output);
 		assert.match(result.output, new RegExp(`Still to fix: sort_order collision in ${legal} at 1:`));
@@ -132,7 +131,11 @@ test("INV-wiki: sort-order refuses an unknown slug, a bad number, a used number 
 			["negative number", [slug, "-1"], /must be a nonnegative integer/],
 			["fraction", [slug, "1.5"], /must be a nonnegative integer/],
 			["not a number", [slug, "five"], /must be a nonnegative integer/],
-			["used number", [slug, "1"], new RegExp(`already used in this section by ${legal}/setting-up-nonprofit-corporation`)],
+			[
+				"used number",
+				[slug, "1"],
+				new RegExp(`already used in this section by ${legal}/setting-up-nonprofit-corporation`),
+			],
 			["own number", [slug, "4"], new RegExp(`already used in this section by ${slug}`)],
 			["missing number", [slug], /Use wiki sort-order <seed-slug> <n>/],
 		];
