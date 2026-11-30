@@ -1,4 +1,5 @@
 import { localDate, timeZone } from "@everyfield/contracts/common";
+import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import { defaultChannelEnabled, defaultDigestCadence } from "@everyfield/contracts/settings";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
@@ -148,7 +149,13 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 		);
 		if (!period) return "nothing" as const;
 		const digest = plant
-			? await compilePlanterDigest(tx, { plant: tenant, recipient, asOf, through: period.next }).then((d) => ({
+			? await compilePlanterDigest(tx, {
+					plant: tenant,
+					recipient,
+					asOf,
+					through: period.next,
+					since: period.start,
+				}).then((d) => ({
 					...d,
 					text: renderPlanterDigest({ ...period, ...d }),
 				}))
@@ -159,7 +166,8 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 		if (!digest.live) return "nothing" as const;
 		const inApp = row.in_app ?? defaultChannelEnabled(category, "in_app");
 		const email = (row.email ?? defaultChannelEnabled(category, "email")) && row.address !== null;
-		const send = digest.total > 0 && (inApp || email);
+		const upNext = "upNext" in digest && digest.upNext !== null;
+		const send = (digest.total > 0 || upNext) && (inApp || email);
 		const { text } = digest;
 		const key = digestKey(tenant, category, row.coverage, period.start, period.end);
 		const notice = randomUUID();
@@ -179,7 +187,14 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 							eligibleAt: new Date().toISOString(),
 							content: {
 								subject: text.title,
-								text: [text.title, "", ...text.lines, "", `Open Everyfield: ${origin}/notifications`].join("\n"),
+								text: [
+									text.title,
+									"",
+									...text.lines,
+									"",
+									...(upNext ? [`Open Up next: ${origin}${UP_NEXT_PATH}`] : []),
+									`Open Everyfield: ${origin}/notifications`,
+								].join("\n"),
 							},
 						},
 					]

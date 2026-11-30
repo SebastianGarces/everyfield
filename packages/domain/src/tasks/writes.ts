@@ -27,6 +27,7 @@ import { successorOf } from "./recurrence.ts";
 import { structureWriter } from "./structure.ts";
 import type { Catalog } from "./catalog.ts";
 import { templateWriter } from "./templates.ts";
+import { releaseAfter, upNextWriter } from "./upnext.ts";
 
 export type ReminderSource = {
 	plantId: string;
@@ -414,7 +415,10 @@ export function changeTo(
 	input: Parameters<typeof setStatus>[3],
 ) {
 	const r = setStatus(tx, cmd, row, input);
-	return { value: mutation(cmd, r.row, r.outcome, r.recounted), after: syncAll(reminders, tx, r.changes) };
+	return {
+		value: mutation(cmd, r.row, r.outcome, r.recounted),
+		after: releaseAfter(tx, cmd.actor.plantId, [r.row], syncAll(reminders, tx, r.changes)),
+	};
 }
 export function newTask(
 	zone: TimeZone,
@@ -474,6 +478,7 @@ export function createTaskWriter(deps: { reminders: TaskReminders; catalog?: Cat
 	return {
 		...structureWriter(reminders),
 		...templateWriter(reminders, deps.catalog),
+		...upNextWriter(),
 		async create(tx: Tx, context: TaskContext, raw: unknown) {
 			return reply(tx, async () => {
 				const input = parse(c.createTaskRequest, raw);

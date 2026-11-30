@@ -2847,6 +2847,7 @@ export const notice = pgTable(
 				"residency_feedback",
 				"task_assignment",
 				"task_due",
+				"up_next",
 			],
 		}).notNull(),
 		logical_key: text("logical_key").notNull(),
@@ -2893,7 +2894,7 @@ export const notice = pgTable(
 		),
 		check(
 			"notice_ck_2",
-			sql`(purpose = ANY (ARRAY['answer_review'::text, 'communication_unsubscribed'::text, 'insight_available'::text, 'launch_milestone'::text, 'meeting_evaluation'::text, 'meeting_invitation'::text, 'meeting_reminder'::text, 'oversight_digest'::text, 'phase_offer'::text, 'phase_transition'::text, 'planter_digest'::text, 'reference_update'::text, 'relationship_decision'::text, 'relationship_invitation'::text, 'residency_confirmation'::text, 'residency_feedback'::text, 'task_assignment'::text, 'task_due'::text]))`,
+			sql`(purpose = ANY (ARRAY['answer_review'::text, 'communication_unsubscribed'::text, 'insight_available'::text, 'launch_milestone'::text, 'meeting_evaluation'::text, 'meeting_invitation'::text, 'meeting_reminder'::text, 'oversight_digest'::text, 'phase_offer'::text, 'phase_transition'::text, 'planter_digest'::text, 'reference_update'::text, 'relationship_decision'::text, 'relationship_invitation'::text, 'residency_confirmation'::text, 'residency_feedback'::text, 'task_assignment'::text, 'task_due'::text, 'up_next'::text]))`,
 		),
 		check("notice_ck_3", sql`(tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid)`),
 		check("notice_timezone_iana", sql`(timezone = ANY (${canonicalZones7}))`),
@@ -2925,6 +2926,7 @@ export const notification_preference = pgTable(
 				"residency_confirmation",
 				"residency_feedback",
 				"answer_review",
+				"up_next",
 			],
 		}).notNull(),
 		channel: text("channel", { enum: ["email", "in_app"] }).notNull(),
@@ -2954,7 +2956,7 @@ export const notification_preference = pgTable(
 		check("notification_preference_ck_0", sql`(revision >= 1)`),
 		check(
 			"notification_preference_ck_1",
-			sql`category IN ('task_due','task_overdue','meeting_announcement','meeting_reminder','planter_digest','oversight_digest','relationship_milestone','sharing_milestone','phase_milestone','launch_milestone','wiki_upstream_review','scheduled_email_unsubscribe','residency_confirmation','residency_feedback','answer_review')`,
+			sql`category IN ('task_due','task_overdue','meeting_announcement','meeting_reminder','planter_digest','oversight_digest','relationship_milestone','sharing_milestone','phase_milestone','launch_milestone','wiki_upstream_review','scheduled_email_unsubscribe','residency_confirmation','residency_feedback','answer_review','up_next')`,
 		),
 		check("notification_preference_ck_2", sql`(channel = ANY (ARRAY['email'::text, 'in_app'::text]))`),
 		check("notification_preference_ck_3", sql`(cadence = ANY (ARRAY['daily'::text, 'weekly'::text]))`),
@@ -4508,6 +4510,58 @@ export const wiki_default_source = pgTable(
 		unique("wiki_default_source_key").on(t.account_id, t.plant_id),
 		index("wiki_default_source_plant").using("btree", t.plant_id.asc().nullsLast()),
 		index("wiki_default_source_organization").using("btree", t.organization_id.asc().nullsLast()),
+	],
+);
+export const up_next_plant = pgTable(
+	"up_next_plant",
+	{
+		plant_id: uuid("plant_id")
+			.primaryKey()
+			.references(() => plant.id, { onDelete: "cascade" }),
+		releases: integer("releases").notNull(),
+		swept_at: timestamp("swept_at", { withTimezone: true, mode: "date" }),
+		dismissed_phase: integer("dismissed_phase"),
+		dismissed_at: timestamp("dismissed_at", { withTimezone: true, mode: "date" }),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		check("up_next_plant_releases", sql`releases >= 0`),
+		check("up_next_plant_dismissed", sql`(dismissed_phase IS NULL) = (dismissed_at IS NULL)`),
+	],
+);
+export const up_next_step = pgTable(
+	"up_next_step",
+	{
+		plant_id: uuid("plant_id")
+			.notNull()
+			.references(() => plant.id, { onDelete: "cascade" }),
+		step_key: text("step_key").notNull(),
+		phase: integer("phase").notNull(),
+		cause: text("cause", {
+			enum: ["phase", "launch_sunday", "first_vision_meeting", "step", "sign"],
+		}).notNull(),
+		release_number: integer("release_number").notNull(),
+		after_move: boolean("after_move").notNull(),
+		released_at: timestamp("released_at", { withTimezone: true, mode: "date" }).notNull(),
+		answer: text("answer", { enum: ["later", "declined"] }),
+		answered_at: timestamp("answered_at", { withTimezone: true, mode: "date" }),
+		answered_phase: integer("answered_phase"),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "up_next_step_pkey", columns: [t.plant_id, t.step_key] }),
+		check(
+			"up_next_step_cause",
+			sql`cause IN ('phase','launch_sunday','first_vision_meeting','step','sign')`,
+		),
+		check("up_next_step_answer", sql`answer IS NULL OR answer IN ('later','declined')`),
+		check(
+			"up_next_step_answered",
+			sql`(answer IS NULL) = (answered_at IS NULL) AND (answer IS NULL) = (answered_phase IS NULL)`,
+		),
+		index("up_next_step_release").using(
+			"btree",
+			t.plant_id.asc().nullsLast(),
+			t.released_at.asc().nullsLast(),
+		),
 	],
 );
 export const record = pgTable(

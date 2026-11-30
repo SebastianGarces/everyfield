@@ -17,6 +17,7 @@ import {
 	type Tx,
 } from "./core.ts";
 import { detailOf, loadTasks, lockTaskWith, type LockedTask, type TaskRow } from "./queries.ts";
+import { releaseAfter } from "./upnext.ts";
 import {
 	assigneeFacts,
 	audited,
@@ -240,7 +241,7 @@ export function structureWriter(reminders: TaskReminders) {
 							...mutation(cmd, r.row, r.outcome, r.recounted),
 							successor: r.successor && detailOf(r.successor, now()),
 						}),
-						after: syncAll(reminders, tx, r.changes),
+						after: releaseAfter(tx, cmd.actor.plantId, [r.row], syncAll(reminders, tx, r.changes)),
 					};
 				});
 			});
@@ -308,6 +309,7 @@ export function structureWriter(reminders: TaskReminders) {
 		);
 		const pending: ReturnType<typeof reminderChange>[] = [];
 		const moves: Parameters<typeof recount>[0][number][] = [];
+		const changed: TaskRow[] = [];
 		const remaining: string[] = [];
 		const asOf = now();
 		const results = selected.map((item) => {
@@ -327,6 +329,7 @@ export function structureWriter(reminders: TaskReminders) {
 			if (typeof r === "string") return done(r);
 			pending.push(...r.changes);
 			moves.push({ from: row, to: r.row });
+			changed.push(r.row);
 			return done("changed", r.row.revision, r.successor ?? null);
 		});
 		return {
@@ -337,7 +340,12 @@ export function structureWriter(reminders: TaskReminders) {
 				remaining,
 				recounted: recount(moves),
 			}),
-			after: syncAll(reminders, tx, pending),
+			after: releaseAfter(
+				tx,
+				cmd.actor.plantId,
+				changed,
+				syncAll(reminders, tx, pending),
+			),
 		};
 	}
 }

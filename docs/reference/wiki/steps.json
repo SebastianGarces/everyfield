@@ -105,7 +105,11 @@
 					"key": "set-the-room",
 					"title": "Set the room up and rehearse the talk",
 					"description": "Set it the way you want it on the night, then give the talk once out loud in that room.",
-					"reason": "A rehearsal in the real room catches problems before guests arrive"
+					"reason": "A rehearsal in the real room catches problems before guests arrive",
+					"release": {
+						"on": "step",
+						"step": "prepare-talk"
+					}
 				}
 			]
 		},
@@ -123,13 +127,21 @@
 					"key": "send-invitations",
 					"title": "Send a written invite to everyone who was invited in person",
 					"description": "A written invite backs up the personal ask; it does not replace it. Include the date, time, place and one line on why it matters.",
-					"reason": "A written follow-up helps people remember the date they said yes to"
+					"reason": "A written follow-up helps people remember the date they said yes to",
+					"release": {
+						"on": "step",
+						"step": "invite-list"
+					}
 				},
 				{
 					"key": "confirm-attendance",
 					"title": "Confirm attendance by phone",
 					"description": "A text is an invitation; a call is a commitment. Call everyone who said yes.",
-					"reason": "A personal call a few days out tends to lift turnout noticeably"
+					"reason": "A personal call a few days out tends to lift turnout noticeably",
+					"release": {
+						"on": "step",
+						"step": "send-invitations"
+					}
 				}
 			]
 		},
@@ -165,13 +177,19 @@
 					"key": "record-attendance",
 					"title": "Record attendance and response cards",
 					"description": "Enter every name and every response card within a day, while you still remember who said what.",
-					"reason": "Names entered quickly keep follow-up accurate and nobody slips through"
+					"reason": "Names entered quickly keep follow-up accurate and nobody slips through",
+					"release": {
+						"on": "first_vision_meeting"
+					}
 				},
 				{
 					"key": "update-pipeline",
 					"title": "Update each person's stage in People (for example Following up or Interviewed)",
 					"description": "Set each stage as it really stands after the calls and interviews. Current stages tell you who to call next.",
-					"reason": "Accurate stages make it easy to see who needs a call next"
+					"reason": "Accurate stages make it easy to see who needs a call next",
+					"release": {
+						"on": "first_vision_meeting"
+					}
 				}
 			]
 		},
@@ -183,19 +201,28 @@
 					"key": "thank-you",
 					"title": "Send a thank-you message to everyone who came",
 					"description": "Within two days, short and personal. Thank them for coming and say what happens next.",
-					"reason": "A quick thank-you shows guests their time mattered to you"
+					"reason": "A quick thank-you shows guests their time mattered to you",
+					"release": {
+						"on": "first_vision_meeting"
+					}
 				},
 				{
 					"key": "call-the-yeses",
 					"title": "Call everyone who came within 48 hours",
 					"description": "You told them you would call within 48 hours, so keep that promise. Thank them, answer questions, hear where they stand and tell them the next step.",
-					"reason": "Interest fades fast, and a prompt call is the clearest sign you meant it"
+					"reason": "Interest fades fast, and a prompt call is the clearest sign you meant it",
+					"release": {
+						"on": "first_vision_meeting"
+					}
 				},
 				{
 					"key": "note-declines",
 					"title": "Note why anyone declined",
 					"description": "A no is information. Write down the reason so you can see a pattern and know who to stay friends with.",
-					"reason": "Patterns in the reasons can sharpen the next vision meeting"
+					"reason": "Patterns in the reasons can sharpen the next vision meeting",
+					"release": {
+						"on": "first_vision_meeting"
+					}
 				}
 			]
 		},
@@ -207,7 +234,10 @@
 					"key": "book-coffees",
 					"title": "Set up a one-on-one interview with each interested person",
 					"description": "The interview is where interest becomes commitment. Use the five interview criteria, and set a date before the week is out.",
-					"reason": "A personal conversation is the best way to judge fit before commitment"
+					"reason": "A personal conversation is the best way to judge fit before commitment",
+					"release": {
+						"on": "first_vision_meeting"
+					}
 				}
 			]
 		},
@@ -225,7 +255,11 @@
 					"key": "covenant",
 					"title": "Have each member sign the Core Group Commitment Card",
 					"description": "What members commit to: showing up, praying, giving and serving. Short enough to sign and mean, and kept once signed.",
-					"reason": "A signed commitment tends to turn general interest into steady participation"
+					"reason": "A signed commitment tends to turn general interest into steady participation",
+					"release": {
+						"on": "step",
+						"step": "share-vision-doc"
+					}
 				}
 			]
 		},
@@ -255,7 +289,11 @@
 					"key": "giving-conversation",
 					"title": "Start the giving conversation with the core group",
 					"description": "Be plain about the budget and what giving makes possible. A group that gives early owns the plant.",
-					"reason": "Early givers usually become the most invested members of a church plant"
+					"reason": "Early givers usually become the most invested members of a church plant",
+					"release": {
+						"on": "sign",
+						"sign": "committed_adults"
+					}
 				},
 				{
 					"key": "pray-for-launch-team",
@@ -279,7 +317,11 @@
 					"key": "first-leaders-meeting",
 					"title": "Hold the first ministry team leaders meeting",
 					"description": "Share the timeline, the team descriptions and what launch day looks like. Leave with next steps for each team.",
-					"reason": "A shared picture of launch day helps every leader plan from the same page"
+					"reason": "A shared picture of launch day helps every leader plan from the same page",
+					"release": {
+						"on": "sign",
+						"sign": "all_team_leaders"
+					}
 				},
 				{
 					"key": "meeting-rhythm",
@@ -357,7 +399,10 @@
 					"key": "work-backwards",
 					"title": "Work backwards from launch and pencil in the three pre-launch service dates",
 					"description": "Count back from launch to place each pre-launch service, with time between them to fix what goes wrong.",
-					"reason": "Spacing pre-launch services early leaves room to fix what they reveal"
+					"reason": "Spacing pre-launch services early leaves room to fix what they reveal",
+					"release": {
+						"on": "launch_sunday"
+					}
 				},
 				{
 					"key": "publish-the-date",
@@ -375,13 +420,19 @@
 					"key": "tell-core-group",
 					"title": "Announce the launch date to the core group and welcome them as the Launch Team",
 					"description": "Tell them in person before anyone else hears. From this day the core group is the Launch Team, and the date is theirs as much as yours.",
-					"reason": "Hearing it first from you builds trust and marks a clear new season"
+					"reason": "Hearing it first from you builds trust and marks a clear new season",
+					"release": {
+						"on": "launch_sunday"
+					}
 				},
 				{
 					"key": "tell-oversight",
 					"title": "Tell the sending church and network",
 					"description": "The sending church and network plan their support around it. Tell them early and in writing.",
-					"reason": "Partners can plan prayer, people and funds once they know the date"
+					"reason": "Partners can plan prayer, people and funds once they know the date",
+					"release": {
+						"on": "launch_sunday"
+					}
 				}
 			]
 		},
@@ -399,7 +450,11 @@
 					"key": "milestone-owners",
 					"title": "Put an owner on each milestone",
 					"description": "One name per milestone. Shared ownership usually means nobody owns it.",
-					"reason": "A single owner makes it clear who to ask when a milestone slips"
+					"reason": "A single owner makes it clear who to ask when a milestone slips",
+					"release": {
+						"on": "step",
+						"step": "list-milestones"
+					}
 				}
 			]
 		},
@@ -471,13 +526,21 @@
 					"key": "collect-feedback",
 					"title": "Collect feedback after the first session",
 					"description": "Ask what worked and what did not while it is fresh, and adjust the next sessions.",
-					"reason": "Early feedback lets you improve the series while it is still running"
+					"reason": "Early feedback lets you improve the series while it is still running",
+					"release": {
+						"on": "step",
+						"step": "session-one"
+					}
 				},
 				{
 					"key": "chase-absentees",
 					"title": "Follow up with anyone who missed a session",
 					"description": "A personal call the same week, with what they missed. One missed session easily becomes two.",
-					"reason": "A quick personal call keeps one absence from becoming a pattern"
+					"reason": "A quick personal call keeps one absence from becoming a pattern",
+					"release": {
+						"on": "step",
+						"step": "session-one"
+					}
 				}
 			]
 		},
@@ -567,7 +630,11 @@
 					"key": "leader-session-one",
 					"title": "Run Small Group 101 for every leader (one Saturday or five sessions)",
 					"description": "The model, the material, leading a discussion, handling the hard moments and when to ask for help. Run it as one Saturday intensive or five sessions.",
-					"reason": "Shared training gives every leader the same foundation and language"
+					"reason": "Shared training gives every leader the same foundation and language",
+					"release": {
+						"on": "step",
+						"step": "identify-leaders"
+					}
 				},
 				{
 					"key": "assign-coaches",
@@ -609,13 +676,21 @@
 					"key": "order-invites",
 					"title": "Order the printed invite cards",
 					"description": "Enough for every Launch Team member and for the cards you deliver across your target area, with time to spare for delivery.",
-					"reason": "Printing early leaves time to fix errors before invites go out"
+					"reason": "Printing early leaves time to fix errors before invites go out",
+					"release": {
+						"on": "step",
+						"step": "design-invite"
+					}
 				},
 				{
 					"key": "hand-out-invites",
 					"title": "Give each Launch Team member invite cards and their personal invitation goal",
 					"description": "Personal invitations bring most first-time guests. Give each person a stack, agree on their goal and ask who they will invite.",
-					"reason": "Personal goals tend to turn good intentions into actual invitations"
+					"reason": "Personal goals tend to turn good intentions into actual invitations",
+					"release": {
+						"on": "step",
+						"step": "order-invites"
+					}
 				},
 				{
 					"key": "final-reminder",
@@ -669,13 +744,21 @@
 					"key": "debrief-one",
 					"title": "Debrief pre-launch service 1",
 					"description": "Within two days, with every team leader. What worked, what broke and who fixes it.",
-					"reason": "A prompt debrief captures details before people forget them"
+					"reason": "A prompt debrief captures details before people forget them",
+					"release": {
+						"on": "step",
+						"step": "preview-one"
+					}
 				},
 				{
 					"key": "fix-what-broke",
 					"title": "Fix what the debrief found",
 					"description": "Every item from the debrief gets an owner and a date before the next pre-launch service.",
-					"reason": "Owners and dates turn a list of problems into finished fixes"
+					"reason": "Owners and dates turn a list of problems into finished fixes",
+					"release": {
+						"on": "step",
+						"step": "debrief-one"
+					}
 				},
 				{
 					"key": "preview-two",
@@ -687,7 +770,11 @@
 					"key": "debrief-two",
 					"title": "Debrief pre-launch service 2",
 					"description": "Within two days, with every team leader. Agree what changes before the last pre-launch service.",
-					"reason": "Agreeing changes early keeps the final run free of surprises"
+					"reason": "Agreeing changes early keeps the final run free of surprises",
+					"release": {
+						"on": "step",
+						"step": "preview-two"
+					}
 				},
 				{
 					"key": "preview-three",
@@ -699,7 +786,11 @@
 					"key": "debrief-three",
 					"title": "Debrief pre-launch service 3",
 					"description": "The last chance to change things before launch. Agree what changes and what is good enough.",
-					"reason": "Deciding what is good enough protects the team from last-minute churn"
+					"reason": "Deciding what is good enough protects the team from last-minute churn",
+					"release": {
+						"on": "step",
+						"step": "preview-three"
+					}
 				}
 			]
 		},
@@ -711,7 +802,11 @@
 					"key": "team-gaps",
 					"title": "Confirm every team has the people it needs",
 					"description": "Check every team's Sunday rota against the names it has, and fill the gaps now, not on the morning.",
-					"reason": "Gaps filled in advance keep launch morning calm for every team"
+					"reason": "Gaps filled in advance keep launch morning calm for every team",
+					"release": {
+						"on": "sign",
+						"sign": "prelaunch_services"
+					}
 				},
 				{
 					"key": "venue-contract",
@@ -842,13 +937,21 @@
 					"key": "thank-you-message",
 					"title": "Call or text every first-time guest by Monday evening",
 					"description": "Personal, short and by name, and a call works best. Thank them for coming and invite them back.",
-					"reason": "A personal thank-you often decides whether a guest comes back"
+					"reason": "A personal thank-you often decides whether a guest comes back",
+					"release": {
+						"on": "sign",
+						"sign": "first_service_complete"
+					}
 				},
 				{
 					"key": "invite-to-next-step",
 					"title": "Invite each guest to a next step",
 					"description": "A small group, a team or a coffee. One clear next step, offered personally.",
-					"reason": "One clear invitation helps guests move from visiting to belonging"
+					"reason": "One clear invitation helps guests move from visiting to belonging",
+					"release": {
+						"on": "sign",
+						"sign": "first_service_complete"
+					}
 				}
 			]
 		},

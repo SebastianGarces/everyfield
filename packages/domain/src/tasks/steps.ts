@@ -1,3 +1,4 @@
+import { criterionKey } from "@everyfield/contracts/phases";
 import { templateKey } from "@everyfield/contracts/tasks";
 import { z } from "zod";
 import source from "../../../../docs/reference/wiki/steps.json" with { type: "json" };
@@ -9,12 +10,19 @@ const line = (max: number) =>
 		.max(max)
 		.regex(/^[^\n]+$/)
 		.refine((text) => !/\brequired\b/i.test(text), "Steps are benchmarks, never requirements");
+const release = z.discriminatedUnion("on", [
+	z.strictObject({ on: z.literal("launch_sunday") }),
+	z.strictObject({ on: z.literal("first_vision_meeting") }),
+	z.strictObject({ on: z.literal("step"), step: templateKey }),
+	z.strictObject({ on: z.literal("sign"), sign: criterionKey }),
+]);
 const step = z.strictObject({
 	key: templateKey,
 	title: line(200),
 	description: z.string().max(1000),
 	reason: line(120),
 	subtasks: z.array(line(200)).min(1).max(10).optional(),
+	release: release.optional(),
 });
 const stepFile = z.strictObject({
 	version: z.literal(1),
@@ -23,7 +31,8 @@ const stepFile = z.strictObject({
 	),
 });
 
-export type SuggestedStep = z.infer<typeof step> & { articleId: string; slug: string };
+export type SuggestedStep = z.infer<typeof step> & { articleId: string; slug: string; order: number };
+export type StepRelease = z.infer<typeof release>;
 
 function index(raw: unknown) {
 	const file = stepFile.parse(raw);
@@ -31,13 +40,21 @@ function index(raw: unknown) {
 	const byArticle = new Map<string, readonly SuggestedStep[]>();
 	for (const article of file.articles) {
 		if (byArticle.has(article.articleId)) throw Error(`steps.json lists article ${article.articleId} twice`);
-		const steps = article.steps.map((s) => ({ ...s, articleId: article.articleId, slug: article.slug }));
+		const steps = article.steps.map((s) => ({
+			...s,
+			articleId: article.articleId,
+			slug: article.slug,
+			order: byKey.size + article.steps.indexOf(s),
+		}));
 		for (const s of steps) {
 			if (byKey.has(s.key)) throw Error(`steps.json repeats step ${s.key}`);
 			byKey.set(s.key, s);
 		}
 		byArticle.set(article.articleId, steps);
 	}
+	for (const s of byKey.values())
+		if (s.release?.on === "step" && (!byKey.has(s.release.step) || s.release.step === s.key))
+			throw Error(`steps.json: step ${s.key} waits on an unknown step`);
 	return { byKey, byArticle };
 }
 

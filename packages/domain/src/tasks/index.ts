@@ -7,3 +7,4 @@ export { authorizeTaskReminders, reminderRecipients, reminderSeats } from "./rem
 export { createTaskWriter, type ReminderSource, type TaskReminders, type TaskWriter } from "./writes.ts";
 export { CATALOG } from "./catalog.ts";
 export { articleSteps, createTemplateReader } from "./templates.ts";
+export { createUpNextReader, releaseUpNext, sweepUpNext } from "./upnext.ts";
