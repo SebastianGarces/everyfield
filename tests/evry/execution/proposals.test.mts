@@ -1,4 +1,4 @@
-import test, { before, after } from "node:test";
+import test, { before, after, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { wrapLanguageModel } from "../../../packages/evry/node_modules/ai/dist/index.js";
@@ -23,6 +23,7 @@ import {
 	type EvryActor,
 } from "../../../packages/evry/src/index.ts";
 import { waitingOnLock } from "../../support/fixture.mts";
+import { pinSchemaClock } from "../../support/test-database.mts";
 import type { SQL } from "../../../packages/db/src/query.ts";
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
 import { evryActor } from "../../../packages/evry/src/context/actor.ts";
@@ -83,25 +84,23 @@ async function backendPid(tx: Parameters<Parameters<typeof admin.transaction>[0]
 	return row.pid;
 }
 
-const CLOCKS = ["clock_timestamp", "statement_timestamp", "transaction_timestamp", "now"];
 async function passTime(to: SQL) {
 	const [row] = (
-		await admin.execute<{ schema: string; shift: string }>(
-			sql`SELECT current_schema() AS schema,greatest(interval '0',(${to})-pg_catalog.clock_timestamp()+interval '1 millisecond')::text AS shift`,
+		await admin.execute<{ schema: string; at: number }>(
+			sql`SELECT current_schema() AS schema,ceil(extract(epoch FROM greatest(${to},pg_catalog.clock_timestamp()))*1000)::float8+1 AS at`,
 		)
 	).rows;
-	assert.ok(row && /^[a-z0-9_]+$/.test(row.schema) && /^[-0-9:. a-z]+$/.test(row.shift));
-	await admin.execute(
-		sql.raw(
-			CLOCKS.map(
-				(fn) =>
-					`CREATE OR REPLACE FUNCTION ${row.schema}.${fn}() RETURNS timestamptz LANGUAGE sql ${fn === "clock_timestamp" ? "VOLATILE" : "STABLE"} PARALLEL SAFE AS $$ SELECT pg_catalog.${fn}()+'${row.shift}'::interval $$`,
-			).join(";"),
-		),
-	);
+	assert.ok(row);
+	await pinSchemaClock(admin, row.schema, new Date(Number(row.at)));
+	return row.schema;
+}
+async function resetClock(schema: string) {
+	for (const fn of ["clock_timestamp", "statement_timestamp", "transaction_timestamp", "now"])
+		await admin.execute(sql.raw(`DROP FUNCTION IF EXISTS "${schema}".${fn}()`));
 }
 
 async function stalledEffect(
+	t: TestContext,
 	{ leaseSeconds, lapse }: { leaseSeconds: number; lapse: (claim: Claim) => SQL },
 	during: (claim: Claim, stillWaiting: () => Promise<void>) => Promise<void> = async () => {},
 ) {
@@ -121,7 +120,8 @@ async function stalledEffect(
 				);
 		};
 		await stillWaiting();
-		await passTime(lapse(claim));
+		const schema = await passTime(lapse(claim));
+		t.after(() => resetClock(schema));
 		const [row] = (await tx.execute<{ passed: boolean }>(sql`SELECT ${lapse(claim)}<=clock_timestamp() AS passed`))
 			.rows;
 		assert.equal(row?.passed, true, "the lapse happens while the executor waits");
@@ -268,7 +268,7 @@ test("AC:UI45-004 AC:UI45-003 AC:INH-REGRESSION-REVISED-APPROVAL AC:INH-REGRESSI
 	assert.deepEqual([(await effectAudits(proposal.id)).length, await effectJobs(proposal.id)], [1, ["succeeded"]]);
 });
 
-test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or after expiry, even one that lapses while the effect waits, or a cancelled one, starts nothing", async () => {
+test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or after expiry, even one that lapses while the effect waits, or a cancelled one, starts nothing", async (t) => {
 	const owner = await actor("owner");
 	const before = await person(people.casey);
 	const { proposal } = await propose(owner, "Change Casey's phone to 555-0100");
@@ -300,7 +300,7 @@ test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or
 	await admin.execute(
 		sql`UPDATE proposal SET expires_at=clock_timestamp()+interval '1 minute' WHERE id=${proposal.id}`,
 	);
-	const outcome = await stalledEffect({
+	const outcome = await stalledEffect(t, {
 		leaseSeconds: 300,
 		lapse: () => sql`(SELECT expires_at FROM proposal WHERE id=${proposal.id})`,
 	});
@@ -394,13 +394,14 @@ test("AC:INH-REGRESSION-REVOKED-SEAT AC:SEC-02 AC:B03-036 AC:SEC-12 INV-tenancy:
 	);
 });
 
-test("AC:EVRY-LEASE-FENCE AC:INH-REGRESSION-RETRY AC:INH-EDGES-12: an executor stalled before or after its first check cannot publish once its claim is replaced; a retry never repeats a completed effect", async () => {
+test("AC:EVRY-LEASE-FENCE AC:INH-REGRESSION-RETRY AC:INH-EDGES-12: an executor stalled before or after its first check cannot publish once its claim is replaced; a retry never repeats a completed effect", async (t) => {
 	const owner = await actor("owner");
 	const { proposal } = await propose(owner, "Change Rivera's city to Naperville");
 	await approveProposal(db, owner, proposal.id, witness(proposal), null);
 	assert.equal((await readReview(db, owner, proposal.id)).executing, true);
 	let stalled: Claim | undefined;
 	const outcome = await stalledEffect(
+		t,
 		{ leaseSeconds: 60, lapse: (claim) => sql`(SELECT lease_until FROM job WHERE id=${claim.id})` },
 		async (claim, stillWaiting) => {
 			stalled = claim;
