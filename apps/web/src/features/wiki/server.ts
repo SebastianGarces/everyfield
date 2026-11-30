@@ -35,6 +35,7 @@ import { isTransient, logFailure, logLine, type LogWord } from "@everyfield/doma
 import { parseJson } from "../../server/platform/json.ts";
 import { mutatingRoute } from "../../server/platform/boundary.ts";
 import { transient, unexpected } from "../../server/platform/transient.ts";
+import { privateNoStore } from "../../server/platform/cache-control.ts";
 
 type Producer = ReturnType<typeof createWikiProducer>;
 type Mount = { db: Database; producer: Producer };
@@ -502,17 +503,18 @@ export async function pdfRoute(request: Request): Promise<Response> {
 		]);
 		const article = shown.status === "ok" ? shown.value.article : null;
 		if (!article || made.status !== "ok" || made.value.errorCode) return new Response(null, { status: 404 });
-		const headers = { "cache-control": "private, no-store" };
 		if (made.value.bytes)
 			return new Response(Buffer.from(made.value.bytes, "base64"), {
 				headers: {
-					...headers,
+					...privateNoStore,
 					"content-type": "application/pdf",
 					"content-disposition": `attachment; filename="${pdfFilename(article.slug)}"`,
 				},
 			});
 		if (made.value.html)
-			return new Response(made.value.html, { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+			return new Response(made.value.html, {
+				headers: { ...privateNoStore, "content-type": "text/html; charset=utf-8" },
+			});
 		return new Response(null, { status: 404 });
 	} catch (error) {
 		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "pdf-route-failed" }, error);

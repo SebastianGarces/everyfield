@@ -1,6 +1,7 @@
 import { isTestDeployment } from "@everyfield/db/deployment";
 import { readOutbox } from "./outbox.ts";
 import { serverEnv } from "../../server/config.ts";
+import { noStore } from "../../server/platform/cache-control.ts";
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const html = (body: string) =>
@@ -8,7 +9,7 @@ const html = (body: string) =>
 		headers: {
 			"Content-Type": "text/html; charset=utf-8",
 			"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:",
-			"Cache-Control": "no-store",
+			...noStore,
 		},
 	});
 

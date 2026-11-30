@@ -1,8 +1,9 @@
 import "server-only";
 import { call, optOutReady } from "./server.ts";
 import { tokenRoute } from "../../server/platform/boundary.ts";
+import { noStore } from "../../server/platform/cache-control.ts";
 
-const reply = (status: number) => new Response(null, { status, headers: { "cache-control": "no-store" } });
+const reply = (status: number) => new Response(null, { status, headers: noStore });
 
 export const POST = tokenRoute(async function POST(
 	request: Request,
