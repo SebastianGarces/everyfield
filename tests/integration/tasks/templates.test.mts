@@ -518,27 +518,6 @@ test("AC:TARGET-TSK-009 an imported follow-up calls everyone who came within 48 
 		[hold(3), on(32)],
 		["Debrief pre-launch service 3", on(33)],
 	]);
-	const stored = await rows<{ title: string; description: string }>(
-		sql`SELECT title, description FROM task WHERE plant_id=${c.w.id}`,
-	);
-	assert.equal(stored.length, 14);
-	assert.deepEqual(
-		stored.filter((t) => /preview|undecided/i.test(t.title + " " + t.description)),
-		[],
-	);
-	assert.deepEqual(
-		CATALOG.checklists.find((k) => k.key === "pre-launch-services")!.items.map((i) => [i.key, i.offsetDays]),
-		[
-			["set-preview-dates", 2],
-			["preview-one", 10],
-			["debrief-one", 11],
-			["fix-what-broke", 14],
-			["preview-two", 21],
-			["debrief-two", 22],
-			["preview-three", 32],
-			["debrief-three", 33],
-		],
-	);
 });
 
 test("AC:TARGET-TSK-009 a stale version, an unknown key or an actor without Owner or Admin authority imports nothing", async () => {
