@@ -1055,3 +1055,26 @@ test("a Discovery template's blanks read as left for the planter, and a church t
 		"Required · Filled from church details",
 	);
 });
+
+test("INV-result-card-tasks: an empty task list names the filter that matched none and never says Not found; a missing task still does", () => {
+	const empty = (facts) =>
+		cardView("tasks.list", result("tasks.list", [], { total: 0, exclusions: ["deleted tasks"], facts }), null);
+	const base = { mine: false, due: "any", search: null, narrowed: false };
+	const cases = [
+		[{ ...base, mine: true }, "None assigned to you."],
+		[{ ...base, due: "this_week" }, "None due in the next 7 days or overdue."],
+		[{ ...base, mine: true, due: "today" }, "None assigned to you and due today or overdue."],
+		[{ ...base, search: "budget" }, "None matching “budget”."],
+		[{ ...base, narrowed: true }, "None with the status, category or follow-up filter asked for."],
+		[base, "This church has no open tasks."],
+	];
+	for (const [facts, said] of cases) {
+		const view = empty(facts);
+		assert.equal(view.summary, "0 tasks");
+		assert.deepEqual(view.facts, [said, "Not included: deleted tasks."]);
+		assert.doesNotMatch(JSON.stringify(view), /Not found|No task in this church matches/);
+	}
+	const missing = cardView("tasks.get", result("tasks.get", [], { status: "not_found" }), null);
+	assert.equal(missing.summary, "Not found");
+	assert.deepEqual(missing.facts, ["This task is not available, or you can't see it."]);
+});

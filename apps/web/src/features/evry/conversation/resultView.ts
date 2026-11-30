@@ -1210,7 +1210,23 @@ function wikiLine(operation: string, { label, fields }: SourceRow): string | nul
 		);
 	return null;
 }
+const TASK_DUE: Record<string, string> = {
+	overdue: "overdue",
+	today: "due today or overdue",
+	this_week: "due in the next 7 days or overdue",
+	undated: "without a due date",
+};
+function noTasks(facts: Record<string, unknown>) {
+	const filters = [
+		facts.mine === true ? "assigned to you" : null,
+		typeof facts.due === "string" ? (TASK_DUE[facts.due] ?? null) : null,
+		typeof facts.search === "string" ? `matching “${facts.search}”` : null,
+		facts.narrowed === true ? "with the status, category or follow-up filter asked for" : null,
+	].filter((f) => f !== null);
+	return filters.length ? `None ${filters.join(" and ")}.` : "This church has no open tasks.";
+}
 function emptyText(view: OpView, operation: string, facts: Record<string, unknown>): string {
+	if (operation === "tasks.list") return noTasks(facts);
 	if (operation === "wiki.contextGuide" && text(facts.page)) return `${String(facts.page)} has no guide.`;
 	if (operation === "wiki.articles.list" && text(facts.section))
 		return facts.sectionFound === false
