@@ -547,7 +547,9 @@ async function restricted(a: { id: string }, subject: DeletionSubject, status: {
 		gatedTransaction(admin, (tx) =>
 			issueRestrictedDeletionSession(tx, { subject, requestId: status.requestId }, async () => ({
 				accountId: a.id,
-				provenAt: new Date(),
+				provenAt: z
+					.object({ at: z.coerce.date() })
+					.parse((await tx.execute(sql`SELECT clock_timestamp() AS at`)).rows[0]).at,
 			})),
 		),
 		{ subject, requestId: status.requestId },
