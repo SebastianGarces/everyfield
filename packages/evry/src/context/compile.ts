@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { verifyArticles, verifyPage } from "../adapters/wiki/reads/index.ts";
+import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
 import type { ConversationEvent, ConversationState, Reference, ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "./actor.ts";
 import { scrub } from "./errors.ts";
@@ -461,7 +462,9 @@ export function capabilitiesAnswer(catalog: Catalog, actor: Pick<EvryActor, "rol
 	lines.push("", "I can't give pastoral counsel, write prayers or judge anyone's spiritual readiness.");
 	return lines.join("\n");
 }
-export type VerifiedReference = { kind: "person" | "photo" | "article" | "page"; id: string; label: string };
+export type VerifiedReference =
+	| { kind: "person" | "photo" | "article" | "page"; id: string; label: string }
+	| { kind: "meeting"; id: string; label: string; started: boolean };
 
 export async function resolveReferences(
 	db: Database,
@@ -488,7 +491,9 @@ export async function resolveReferences(
 		actor,
 		bounded.flatMap((r) => (r.kind === "page" ? [r.route] : [])),
 	);
-	return [...people, ...attached, ...(await verifyArticles(db, actor, slugs)), ...pages];
+	const meeting = bounded.flatMap((r) => (r.kind === "meeting" ? [r.id] : []))[0];
+	const meetings = await verifyMeeting(db, actor, meeting, new Date());
+	return [...people, ...attached, ...(await verifyArticles(db, actor, slugs)), ...pages, ...meetings];
 }
 
 function taskRules(catalog: Catalog) {
@@ -508,6 +513,13 @@ function taskRules(catalog: Catalog) {
 		`For what to focus on this week, read ${dashboard ? "the next steps Overview offers (dashboard.availableActions), " : ""}the tasks due this week (tasks.list due this_week), ${meetings ? "the upcoming meetings (meetings.list window upcoming), " : ""}the open follow-ups (tasks.listFollowUpOwners) and the pipeline board, then list items from each with where it came from and its owner and date where recorded${meetings ? "" : ", and name meetings as an area you couldn't read"}. Never rank people by spiritual judgment or invent priorities or items. End with this line as it is: ${WEEK_COVERAGE}`,
 		...planRules(catalog),
 	];
+}
+
+const CONTACT_WRITES = ["meetings.createGuestContact", "meetings.createWalkInContact"];
+function openMeetingRule(catalog: Catalog, refs: readonly VerifiedReference[]) {
+	if (!refs.some((r) => r.kind === "meeting")) return "";
+	if (!CONTACT_WRITES.every((op) => catalog.reviewedWrites.some((w) => w.operation === op))) return "";
+	return "The meeting reference is the meeting the user has open. When the user asks to add a walk-in, a guest or a new person and names no other meeting, use that meeting: don't ask which one. When its started is true, propose meetings.createWalkInContact on it. When started is false the meeting is upcoming: propose meetings.createGuestContact on it without attended, and say attendance can't be recorded before the meeting starts, so the review adds them to its guest list. Use only the name and contact details the user gave: never add a surname, email or phone.";
 }
 
 export const PLAN_WRITES = [
@@ -718,6 +730,7 @@ export function compileContext(input: {
 			? "When asked about something this seat does not include, say that sentence as written and never answer it from other records."
 			: "",
 		refs.length ? "Verified references on the user's page: " + scrub(JSON.stringify(refs)) : "",
+		openMeetingRule(input.catalog, refs),
 	];
 	const join = (parts: string[]) => parts.filter(Boolean).join("\n\n");
 	const current: ModelMessage = { role: "user", content: scrub(input.text) };

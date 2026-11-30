@@ -11,6 +11,7 @@ import {
 	IMPORT_KEY,
 	JOHNSON_CALL,
 	live,
+	MEETINGS,
 	ORGANIZATION,
 	PEOPLE,
 	PLANT,
@@ -59,6 +60,21 @@ export const GIVENS: Record<string, Check> = {
 	"PIP-07": async (q) => {
 		const sam = await q(livePerson("Sam Patel"));
 		return sam.length === 1 && sam[0]!.stage === "core_group" ? null : "Sam Patel is not one live core-group person";
+	},
+	"PREP-06": async (q) => {
+		const meeting = await one(
+			q(
+				sql`SELECT local_date::text AS day, status, finalized_at FROM meeting WHERE id=${MEETINGS.lastWeek} AND plant_id=${PLANT}`,
+			),
+		);
+		if (!meeting) return "no Vision Meeting #2 in the fixture church";
+		const day = String(meeting.day);
+		if (day >= chicagoDay(new Date())) return `Vision Meeting #2 is dated ${day}, not before today`;
+		if (meeting.status !== "completed") return `Vision Meeting #2 is ${meeting.status}, not held`;
+		if (meeting.finalized_at) return "Vision Meeting #2's attendance is finalized, so no walk-in can be added";
+		const attended = await q(sql`SELECT 1 FROM participation p JOIN person x ON x.id=p.person_id
+			WHERE p.meeting_id=${MEETINGS.lastWeek} AND p.presence='attended' AND p.removed_at IS NULL AND x.state='live'`);
+		return attended.length ? null : "nobody is marked attended at Vision Meeting #2";
 	},
 	"TEAM-03": async (q) => {
 		const roster = await q(sql`SELECT DISTINCT p.display_name FROM team_tenure t JOIN team_role r ON r.id=t.role_id

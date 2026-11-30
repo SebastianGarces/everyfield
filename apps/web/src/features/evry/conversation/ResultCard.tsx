@@ -110,7 +110,7 @@ export function ResultCard({
 	photos: Readonly<Record<string, AppAssetPath>>;
 }) {
 	const [all, setAll] = useState(false);
-	const { title, summary, icon, rows, facts, links } = cardView(operation, result, originalTotal);
+	const { title, summary, icon, lead, rows, facts, links } = cardView(operation, result, originalTotal);
 	const shown = rows.length;
 	const rowClass = "flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-ink";
 
@@ -124,9 +124,9 @@ export function ResultCard({
 				<span className="flex-1">{title}</span>
 				<span className="font-medium text-text-3 tabular-nums">{summary}</span>
 			</header>
-			{shown ? (
+			{lead || shown ? (
 				<ul className="flex flex-col px-2 py-1.5">
-					{(all ? rows : rows.slice(0, FIRST_ROWS)).map((view) => {
+					{[...(lead ? [lead] : []), ...(all ? rows : rows.slice(0, FIRST_ROWS))].map((view) => {
 						const body = (
 							<>
 								{view.avatar === "person" ? (
@@ -228,7 +228,7 @@ export function ResultCard({
 				<div
 					className={cn(
 						"flex flex-col gap-1 bg-surface-2 px-4 py-2.5 text-sm text-text-2",
-						shown > 0 && "border-t border-line",
+						(lead || shown > 0) && "border-t border-line",
 					)}
 				>
 					{facts.map((fact) => (

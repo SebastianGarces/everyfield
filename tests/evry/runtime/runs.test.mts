@@ -58,14 +58,14 @@ function recorded() {
 	}) as LanguageModelV4;
 	return { calls, model: qualified(model) };
 }
-function lean() {
+function reporting(inputOf: (prompt: LanguageModelV4CallOptions["prompt"]) => number) {
 	const model = wrapLanguageModel({
 		model: scriptedModel(),
 		middleware: {
 			specificationVersion: "v4",
 			wrapStream: async ({ doStream, params }) => {
 				const result = await doStream();
-				const input = Math.ceil(JSON.stringify(params.prompt.filter((m) => m.role !== "system")).length / 4);
+				const input = inputOf(params.prompt);
 				const stream = result.stream.pipeThrough(
 					new TransformStream<LanguageModelV4StreamPart, LanguageModelV4StreamPart>({
 						transform: (part, controller) =>
@@ -88,6 +88,9 @@ function lean() {
 	}) as LanguageModelV4;
 	return qualified(model);
 }
+const tokensOf = (prompt: LanguageModelV4CallOptions["prompt"]) => Math.ceil(JSON.stringify(prompt).length / 4);
+const lean = () => reporting((prompt) => tokensOf(prompt.filter((m) => m.role !== "system")));
+const withToolSchemas = () => reporting((prompt) => tokensOf(prompt) + 64_500);
 async function ask(who: EvryActor, text: string, references: { kind: "person"; id: string }[] = []) {
 	const c = await createConversation(db, who, { requestKey: randomUUID() });
 	await submitTurn(db, who, c.id, { requestKey: randomUUID(), text, references });
@@ -150,7 +153,7 @@ test("AC:INH-CROSS-06 AC:INH-REGRESSION-BUDGET AC:EVRY-RETRY-CANCEL bounded page
 	const all = (await admin.execute<{ n: number }>(sql`SELECT count(*)::int n FROM person WHERE plant_id=${otherPlant}`))
 		.rows[0]!.n;
 	const wide = await ask(foreign, "Read every detail for all people.");
-	assert.equal(await work(), "succeeded");
+	assert.equal(await work(withToolSchemas()), "succeeded");
 	const input = await events(foreign, wide);
 	assert.deepEqual([input.status.state, input.status.reason], ["stopped", "input_budget"]);
 	assert.ok(input.status.usage && input.status.usage.inputTokens >= 128_000 && input.status.usage.toolCalls < 24);
