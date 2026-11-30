@@ -329,6 +329,6 @@ test("AC:TARGET-TSK-009 a task added from a step names its Everyfield article", 
 				templates.readStepOrigin(tx, c.member.actor, { stepKey: "first-year-budget" }),
 			),
 		),
-		{ articleId: article, slug: budget.slug, title: "First-Year Budget Planning" },
+		{ slug: budget.slug, title: "First-Year Budget Planning" },
 	);
 });

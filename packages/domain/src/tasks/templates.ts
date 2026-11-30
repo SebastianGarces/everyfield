@@ -183,9 +183,7 @@ export function createTemplateReader(catalog: Catalog = CATALOG) {
 					source: { kind: "global" },
 				});
 				const article = found.status === "ok" ? found.value.article : null;
-				return c.stepOrigin.parse(
-					article ? { articleId: article.articleId, slug: article.slug, title: article.title } : null,
-				);
+				return c.stepOrigin.parse(article ? { slug: article.slug, title: article.title } : null);
 			});
 		},
 		async listTemplates(tx: Pick<Database, "execute">, authority: RequestActor, raw: unknown = {}) {

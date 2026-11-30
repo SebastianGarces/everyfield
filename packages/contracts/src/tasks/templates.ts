@@ -130,4 +130,4 @@ export const stepStates = z.strictObject({
 	states: z.array(z.strictObject({ key: templateKey, taskId: recordId, done: z.boolean() })).max(MAX_STEPS_ADDED),
 });
 export const stepOriginRequest = z.strictObject({ stepKey: templateKey });
-export const stepOrigin = z.strictObject({ articleId: recordId, slug: z.string(), title: z.string() }).nullable();
+export const stepOrigin = z.strictObject({ slug: z.string(), title: z.string() }).nullable();
