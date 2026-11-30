@@ -108,7 +108,13 @@ function DefaultSourceSetting({
 								disabled={saving}
 								onValueChange={setPicked}
 							/>
-							<Button variant="secondary" onClick={() => void save()} loading={saving} disabled={picked === saved}>
+							<Button
+								variant="secondary"
+								aria-label="Save your default wiki source"
+								onClick={() => void save()}
+								loading={saving}
+								disabled={picked === saved}
+							>
 								Save
 							</Button>
 						</div>
