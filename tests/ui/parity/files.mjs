@@ -8,9 +8,9 @@ import { QA_LOGINS } from "../../../tools/qa/qa-guard.ts";
 import { quoted, sql } from "./evry.mjs";
 import { act } from "./rows.mjs";
 
-export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-export async function fetchAs(s, path, options = {}) {
+async function fetchAs(s, path, options = {}) {
 	const response = await s.page.context().request.fetch(new URL(path, s.page.url()).href, {
 		maxRedirects: 0,
 		failOnStatusCode: false,
@@ -19,12 +19,12 @@ export async function fetchAs(s, path, options = {}) {
 	return { status: response.status(), headers: response.headers(), body: await response.body() };
 }
 
-export async function download(s, click) {
+async function download(s, click) {
 	const [file] = await Promise.all([s.page.waitForEvent("download", { timeout: 30_000 }), click()]);
 	return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
 }
 
-export function parseCsv(text) {
+function parseCsv(text) {
 	const rows = [];
 	let row = [];
 	let cell = "";
@@ -50,12 +50,12 @@ export function parseCsv(text) {
 	return records.map((r) => Object.fromEntries(header.map((key, at) => [key, r[at] ?? ""])));
 }
 
-export const csvOf = (header, records) =>
+const csvOf = (header, records) =>
 	[header, ...records.map((r) => header.map((key) => r[key] ?? ""))]
 		.map((r) => r.map((v) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v)).join(","))
 		.join("\r\n") + "\r\n";
 
-export function unzip(bytes) {
+function unzip(bytes) {
 	const files = new Map();
 	let end = bytes.length - 22;
 	while (end >= 0 && bytes.readUInt32LE(end) !== 0x06054b50) end -= 1;
@@ -87,7 +87,7 @@ const xmlText = (xml) =>
 		.replaceAll("&quot;", '"')
 		.replaceAll("&apos;", "'");
 
-export async function textOf(format, bytes) {
+async function textOf(format, bytes) {
 	if (format === "docx") {
 		const files = unzip(bytes);
 		const parts = [...files.keys()].filter((k) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(k)).sort();
@@ -109,9 +109,9 @@ export async function textOf(format, bytes) {
 	return squash(pages.join("\n"));
 }
 
-export const squash = (text) => text.replace(/\s+/g, " ").trim();
+const squash = (text) => text.replace(/\s+/g, " ").trim();
 
-export function holdsNoSlice(body, bytes, label) {
+function holdsNoSlice(body, bytes, label) {
 	if (!bytes?.length) return;
 	const size = Math.min(16, bytes.length);
 	for (let at = 0; at + size <= bytes.length; at += Math.max(1, Math.floor(bytes.length / 64))) {
@@ -275,7 +275,7 @@ async function screenValues(s, href) {
 	return { text: await s.text(), email: await link("mailto"), phone: await link("tel") };
 }
 
-export async function exportPeople(s) {
+async function exportPeople(s) {
 	await s.go("/people");
 	await button(s.main(), "Export CSV").click();
 	const dialog = s.page.getByRole("dialog", { name: "Export people" });
@@ -286,7 +286,7 @@ export async function exportPeople(s) {
 	return { ...file, rows: parseCsv(file.bytes.toString()) };
 }
 
-export function peopleExportMatches(role) {
+function peopleExportMatches(role) {
 	return act(
 		role,
 		"People export",
@@ -345,7 +345,7 @@ export function peopleExportMatches(role) {
 	);
 }
 
-export function exportRefused(role, path, screen = "People export", expectStatus = 403) {
+function exportRefused(role, path, screen = "People export", expectStatus = 403) {
 	return act(role, screen, `fetch ${path}`, `refused ${expectStatus} with an empty body`, async ({ as }) => {
 		const s = await (await as(role)).go("/");
 		const seen = await fetchAs(s, path);
@@ -354,14 +354,14 @@ export function exportRefused(role, path, screen = "People export", expectStatus
 	});
 }
 
-export function pipelineRows(text) {
+function pipelineRows(text) {
 	const lines = text.replace(/^﻿/, "").split("\r\n");
 	const at = lines.findIndex((l) => l.startsWith("record,"));
 	assert.ok(at > 0, "the pipeline export has no header row");
 	return parseCsv(lines.slice(at).join("\r\n"));
 }
 
-export async function exportPipeline(s) {
+async function exportPipeline(s) {
 	await s.go("/organization/pipeline");
 	await button(s.main(), "Export").click();
 	const dialog = s.page.getByRole("dialog", { name: "Export pipeline" });
@@ -469,7 +469,7 @@ const PIPELINE_ROWS = [
 
 const FORMATS = { pdf: "PDF", docx: "Word", xlsx: "Excel" };
 
-export async function documentScreen(s) {
+async function documentScreen(s) {
 	const editor = s.main().locator(".ProseMirror").first();
 	await editor.waitFor();
 	return editor.evaluate((root) => {
@@ -498,7 +498,7 @@ export async function documentScreen(s) {
 const holds = (text, line, label) =>
 	assert.ok(squash(text).toLowerCase().includes(squash(line).toLowerCase()), `${label} lacks "${line}"`);
 
-export async function churchFormats(s, documentPath) {
+async function churchFormats(s, documentPath) {
 	await s.go(documentPath);
 	const screen = await documentScreen(s);
 	const files = {};
@@ -514,14 +514,14 @@ export async function churchFormats(s, documentPath) {
 const settings = (s) =>
 	s.page.getByRole("dialog").filter({ has: s.page.getByRole("heading", { name: "Church profile" }) });
 
-export async function churchName(s) {
+async function churchName(s) {
 	await s.go("/settings/church");
 	const box = settings(s).getByRole("textbox", { name: "Church name" });
 	await box.waitFor();
 	return box.inputValue();
 }
 
-export async function renameChurch(s, name) {
+async function renameChurch(s, name) {
 	await s.go("/settings/church");
 	const box = settings(s).getByRole("textbox", { name: "Church name" });
 	await box.fill(name);
@@ -579,7 +579,7 @@ const CHURCH_DOC_ROWS = [
 	),
 ];
 
-export async function storageLinkFrom(s, scope, click) {
+async function storageLinkFrom(s, scope, click) {
 	const popups = [];
 	const opened = (page) => popups.push(page);
 	s.page.context().on("page", opened);
@@ -600,7 +600,7 @@ export async function storageLinkFrom(s, scope, click) {
 	return { link, name: file.suggestedFilename() };
 }
 
-export async function fetchPlain(url) {
+async function fetchPlain(url) {
 	const response = await fetch(url, { redirect: "manual" });
 	return { status: response.status, headers: response.headers, body: Buffer.from(await response.arrayBuffer()) };
 }
@@ -667,7 +667,7 @@ const SAVED_FILE_ROWS = [
 	),
 ];
 
-export function png(width, height, [r, g, b]) {
+function png(width, height, [r, g, b]) {
 	const chunk = (type, data) => {
 		const head = Buffer.alloc(8);
 		head.writeUInt32BE(data.length);
@@ -689,7 +689,7 @@ export function png(width, height, [r, g, b]) {
 	]);
 }
 
-export async function pdf(text) {
+async function pdf(text) {
 	const { PDFDocument, StandardFonts } = await import("../../../packages/domain/node_modules/pdf-lib/cjs/index.js");
 	const doc = await PDFDocument.create();
 	const page = doc.addPage([300, 200]);
@@ -700,7 +700,7 @@ export async function pdf(text) {
 const kb = (bytes) =>
 	bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-export async function addPhoto(s, name, bytes) {
+async function addPhoto(s, name, bytes) {
 	await s
 		.main()
 		.getByRole("button", { name: new RegExp(`^(Add|Change) photo of ${name}$`) })
@@ -922,7 +922,7 @@ const madeUp = (path) => {
 const anonymized = (body, path) =>
 	(path.match(/[0-9a-f-]{36}/g) ?? []).reduce((text, id) => text.replaceAll(id, "<id>"), body.toString("latin1"));
 
-export async function refusedLikeMissing(s, path, fileBytes, label) {
+async function refusedLikeMissing(s, path, fileBytes, label) {
 	const settled = await fetchAs(s, madeUp(path));
 	assert.ok(settled.status >= 300, `${label}: a made-up id answered ${settled.status}`);
 	const seen = await fetchAs(s, path);
@@ -944,7 +944,7 @@ export async function refusedLikeMissing(s, path, fileBytes, label) {
 	return result;
 }
 
-export async function opensFile(s, path, fileBytes, label) {
+async function opensFile(s, path, fileBytes, label) {
 	const seen = await fetchAs(s, path);
 	const bytes = seen.status === 303 ? (await fetchPlain(seen.headers.location)).body : seen.body;
 	assert.ok(seen.status === 200 || seen.status === 303, `${label}: ${path} answered ${seen.status}`);
@@ -1024,7 +1024,7 @@ const ROUTES = [
 	},
 ];
 
-export function fileTarget(state, key) {
+function fileTarget(state, key) {
 	switch (key) {
 		case "savedFile":
 			return state.savedFile && { path: state.savedFile.path, bytes: state.savedFile.bytes };
@@ -1230,7 +1230,7 @@ const STORAGE_ROWS = ["savedFile", "commitment"].map((key) =>
 	),
 );
 
-export function postRefused(role, path, screen, body) {
+function postRefused(role, path, screen, body) {
 	return act(
 		role,
 		screen,

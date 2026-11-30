@@ -76,8 +76,6 @@ import { OWNER_ROWS } from "./owner.mjs";
 import { COUNT_ROWS, PRIVATE_ROWS, SEARCH_ROWS } from "./privacy.mjs";
 import { FILE_ROWS } from "./files.mjs";
 
-export { FILE_ROWS };
-
 export const ROWS = [
 	...OWNER_ROWS,
 	...MEMBER_ROWS,

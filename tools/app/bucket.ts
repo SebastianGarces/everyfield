@@ -59,9 +59,9 @@ function signature(
 	return hmac(key, toSign).toString("hex");
 }
 
-export type LinkCheck = "ok" | "unsigned" | "expired" | "bad_signature";
+type LinkCheck = "ok" | "unsigned" | "expired" | "bad_signature";
 
-export function checkLink(
+function checkLink(
 	keys: BucketKeys,
 	method: string,
 	url: string,

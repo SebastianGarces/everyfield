@@ -1,7 +1,8 @@
 import { parseArgs } from "node:util";
 import { chromium, webkit } from "../../../apps/web/node_modules/playwright/index.mjs";
 import { localApp, sessions } from "./app.mjs";
-import { FILE_ROWS, ROWS } from "./rows.mjs";
+import { ROWS } from "./rows.mjs";
+import { FILE_ROWS } from "./files.mjs";
 
 const { values } = parseArgs({
 	options: {
