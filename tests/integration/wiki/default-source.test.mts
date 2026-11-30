@@ -67,9 +67,9 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 	const owner = await authority(actors.owner);
 	const plantName = ((await run(sql`SELECT name FROM plant WHERE id=${P.id}`)).rows[0] as { name: string }).name;
 	const options = [
-		{ kind: "global", organizationId: null, name: "Everyfield" },
-		{ kind: "church", organizationId: church.id, name: "Grace Church" },
-		{ kind: "network", organizationId: network.id, name: "Acts Network" },
+		{ organizationId: null, name: "Everyfield" },
+		{ organizationId: church.id, name: "Grace Church" },
+		{ organizationId: network.id, name: "Acts Network" },
 	];
 	const view = (over: object) => ({
 		options,
@@ -91,7 +91,7 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 				keyed({ kind: "organization", organizationId: network.id }),
 			),
 		),
-		{ errorCode: null, written: true },
+		{ errorCode: null },
 	);
 	assert.deepEqual(await chosen(member), {
 		kind: "organization",
@@ -114,18 +114,16 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 					keyed({ kind: "organization", organizationId: refusedId }),
 				),
 			),
-			{ errorCode: "source_unavailable", written: false },
+			{ errorCode: "source_unavailable" },
 		);
 	assert.deepEqual(await stored(actors.member), [{ plant_id: P.id, organization_id: network.id }]);
 
 	assert.deepEqual(ok(await api.setDefaultSource(database.pools.runtime, owner, keyed({ kind: "global" }))), {
 		errorCode: null,
-		written: true,
 	});
 	assert.deepEqual(await chosen(owner), { kind: "global" });
 	assert.deepEqual(ok(await api.setDefaultSource(database.pools.runtime, owner, keyed({ kind: "preferred" }))), {
 		errorCode: null,
-		written: true,
 	});
 	assert.deepEqual(await stored(actors.owner), []);
 
@@ -169,7 +167,6 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 	assert.equal(ok(await api.readDefaultSource(database.pools.runtime, member)), null);
 	assert.deepEqual(ok(await api.setDefaultSource(database.pools.runtime, member, keyed({ kind: "global" }))), {
 		errorCode: "source_unavailable",
-		written: false,
 	});
 });
 
@@ -226,6 +223,5 @@ test("INV-wiki-default-source: one account keeps a separate default in each plan
 	assert.equal(ok(await api.readDefaultSource(database.pools.runtime, seatless)), null);
 	assert.deepEqual(ok(await api.setDefaultSource(database.pools.runtime, seatless, keyed({ kind: "global" }))), {
 		errorCode: "access_denied",
-		written: false,
 	});
 });

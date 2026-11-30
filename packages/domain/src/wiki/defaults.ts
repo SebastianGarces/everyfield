@@ -73,13 +73,9 @@ export async function readDefaultSource(
 			SELECT
 				EXISTS (SELECT FROM me) AS allowed,
 				CASE WHEN EXISTS (SELECT FROM links) THEN
-					jsonb_build_array(jsonb_build_object('kind', 'global', 'organizationId', NULL, 'name', 'Everyfield'))
+					jsonb_build_array(jsonb_build_object('organizationId', NULL, 'name', 'Everyfield'))
 					|| COALESCE((
-						SELECT json_agg(json_build_object(
-							'kind', CASE WHEN l.kind = 'sending_church' THEN 'church' ELSE 'network' END,
-							'organizationId', l.id,
-							'name', l.name
-						) ORDER BY l.kind = 'sending_network', l.name, l.id)
+						SELECT json_agg(json_build_object('organizationId', l.id, 'name', l.name) ORDER BY l.kind = 'sending_network', l.name, l.id)
 						FROM links l
 					), '[]'::json)::jsonb
 				ELSE '[]'::jsonb END AS options,
@@ -127,7 +123,7 @@ type Saved = z.infer<typeof defaultSourceResult>;
 export async function setDefaultSource(db: Database, authority: RequestActor, raw: unknown): Promise<WikiReply<Saved>> {
 	const input = parse(setDefaultSourceRequest, raw);
 	const seat = plantSeat(authority);
-	if (!seat) return { status: "ok", value: { errorCode: "access_denied", written: false } };
+	if (!seat) return { status: "ok", value: { errorCode: "access_denied" } };
 	const source = input.input.source;
 	const organizationId = source.kind === "organization" ? source.organizationId : null;
 	const account: Owner = { kind: "account", id: authority.actor.accountId };
@@ -143,7 +139,6 @@ export async function setDefaultSource(db: Database, authority: RequestActor, ra
 					AND (SELECT ok FROM permitted)
 					AND d.account_id = (SELECT account_id FROM me)
 					AND d.plant_id = ${seat.plant.id}::uuid
-				RETURNING 1
 			),
 			saved AS (
 				INSERT INTO wiki_default_source (account_id, plant_id, organization_id, updated_at)
@@ -153,15 +148,11 @@ export async function setDefaultSource(db: Database, authority: RequestActor, ra
 				ON CONFLICT (account_id, plant_id) DO UPDATE SET
 					organization_id = EXCLUDED.organization_id,
 					updated_at = EXCLUDED.updated_at
-				RETURNING 1
 			)
-			SELECT
-				EXISTS (SELECT FROM me) AS allowed,
-				(SELECT ok FROM permitted) AS ok,
-				(SELECT count(*) FROM cleared) + (SELECT count(*) FROM saved) > 0 AS written`);
-		const row = z.object({ allowed: z.boolean(), ok: z.boolean(), written: z.boolean() }).parse(result.rows[0]);
-		if (!row.allowed) throw new WikiOutcome({ errorCode: "access_denied", written: false });
-		if (!row.ok) throw new WikiOutcome({ errorCode: "source_unavailable", written: false });
-		return { errorCode: null, written: row.written };
+			SELECT EXISTS (SELECT FROM me) AS allowed, (SELECT ok FROM permitted) AS ok`);
+		const row = z.object({ allowed: z.boolean(), ok: z.boolean() }).parse(result.rows[0]);
+		if (!row.allowed) throw new WikiOutcome({ errorCode: "access_denied" });
+		if (!row.ok) throw new WikiOutcome({ errorCode: "source_unavailable" });
+		return { errorCode: null };
 	});
 }

@@ -234,10 +234,8 @@ export const setDefaultSourceRequest = z.strictObject({
 });
 export const defaultSourceResult = z.strictObject({
 	errorCode: z.enum(["access_denied", "source_unavailable"]).nullable(),
-	written: z.boolean(),
 });
 export const defaultSourceOption = z.strictObject({
-	kind: z.enum(["global", "church", "network"]),
 	organizationId: z.uuid().nullable(),
 	name: z.string(),
 });

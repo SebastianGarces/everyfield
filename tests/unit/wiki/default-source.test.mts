@@ -29,8 +29,8 @@ test("INV-wiki-default-source: only a saved organization or Everyfield picks a S
 	const view = (chosen: object) =>
 		({
 			options: [
-				{ kind: "global", organizationId: null, name: "Everyfield" },
-				{ kind: "network", organizationId: NETWORK, name: "Acts Network" },
+				{ organizationId: null, name: "Everyfield" },
+				{ organizationId: NETWORK, name: "Acts Network" },
 			],
 			chosen,
 			preferred: "Everyfield",

@@ -318,8 +318,16 @@ export function WikiSourceBar({
 	const fallback = note && !named ? note : null;
 	const tags = (id: string) => (
 		<>
-			{id === defaultId ? <SourceTag>Your default</SourceTag> : null}
-			{id === preferredId ? <SourceTag>Church plant's preferred source</SourceTag> : null}
+			{id === defaultId ? (
+				<StatusBadge plain size="sm">
+					Your default
+				</StatusBadge>
+			) : null}
+			{id === preferredId ? (
+				<StatusBadge plain size="sm">
+					Church plant's preferred source
+				</StatusBadge>
+			) : null}
 		</>
 	);
 	const bar = (
@@ -426,14 +434,6 @@ export function WikiSourceBar({
 				</p>
 			)}
 		</div>
-	);
-}
-
-function SourceTag({ children }: { children: ReactNode }) {
-	return (
-		<StatusBadge plain size="sm">
-			{children}
-		</StatusBadge>
 	);
 }
 
