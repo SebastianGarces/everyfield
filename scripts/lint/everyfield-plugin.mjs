@@ -4718,6 +4718,39 @@ const lostOutcome = {
 	},
 };
 
+const JSON_CAST_MESSAGE =
+	"This asserts a type on a fetched .json() body. Read it as unknown and parse it with the route's schema (schema.safeParse), returning lost when it does not parse.";
+const jsonRead = (node) => {
+	let at = node;
+	for (;;) {
+		if (at?.type === "AwaitExpression") at = at.argument;
+		else if (at?.type === "ParenthesizedExpression" || at?.type === "ChainExpression") at = at.expression;
+		else if (
+			at?.type === "CallExpression" &&
+			at.callee.type === "MemberExpression" &&
+			!at.callee.computed &&
+			at.callee.property.name === "catch"
+		)
+			at = at.callee.object;
+		else break;
+	}
+	return (
+		at?.type === "CallExpression" &&
+		at.callee.type === "MemberExpression" &&
+		!at.callee.computed &&
+		at.callee.property.name === "json"
+	);
+};
+const noJsonCast = {
+	meta: { type: "problem" },
+	create(context) {
+		const check = (node) => {
+			if (jsonRead(node.expression)) context.report({ node, message: JSON_CAST_MESSAGE });
+		};
+		return { TSAsExpression: check, TSTypeAssertion: check };
+	},
+};
+
 const CIVIL_DAY_HOME = "packages/contracts/src/common/day.ts";
 const UTC_DAY = /T(?:12|00):00:00(?:\.000)?Z/;
 const civilDay = {
@@ -5027,6 +5060,7 @@ export default {
 		"no-default-database": noDefaultDatabase,
 		"count-text": countText,
 		"lost-outcome": lostOutcome,
+		"no-json-cast": noJsonCast,
 		"civil-day": civilDay,
 		"stable-ref": stableRef,
 		"server-clock": serverClock,

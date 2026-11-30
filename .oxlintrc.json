@@ -257,6 +257,16 @@
 			"rules": {
 				"everyfield/lost-outcome": "error"
 			}
+		},
+		{
+			"files": [
+				"apps/web/src/features/organizations/import/**",
+				"apps/web/src/features/people/import-export/**",
+				"apps/web/src/features/settings/brand/**"
+			],
+			"rules": {
+				"everyfield/no-json-cast": "error"
+			}
 		}
 	]
 }

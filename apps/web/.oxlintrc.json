@@ -1403,6 +1403,16 @@
 		},
 		{
 			"files": [
+				"src/features/organizations/import/**",
+				"src/features/people/import-export/**",
+				"src/features/settings/brand/**"
+			],
+			"rules": {
+				"everyfield/no-json-cast": "error"
+			}
+		},
+		{
+			"files": [
 				"src/**/model.ts",
 				"src/**/*-model.ts",
 				"src/**/page-state.ts",
