@@ -168,9 +168,8 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 			const valid = stored
 				? await context.password.verify({ hash: stored, password: v.password })
 				: !(await context.password.hash(v.password));
-			await budget.finish(reservation, valid);
-			if (!found || !valid) deny("proof_invalid");
-			const provenAt = new Date();
+			const provenAt = await budget.finish(reservation, valid);
+			if (!found || !provenAt) deny("proof_invalid");
 			const opened = await gatedTransaction(config.db, async (tx) => {
 				if (kind === "account") return issueAccountDeletionSession(tx, found.user.id, provenAt);
 				const w = t.lifecycle_witness;
