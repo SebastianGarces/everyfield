@@ -344,7 +344,12 @@ async function lockOffer(tx: Tx, cmd: Command, transitionId: string, importer: b
 	FOR UPDATE OF t`);
 	const row = r.rows[0]
 		? z
-				.object({ transition: transitionRow, answered: z.array(c.templateKey), importer: z.unknown(), in_tasks: stepKeys })
+				.object({
+					transition: transitionRow,
+					answered: z.array(c.templateKey),
+					importer: z.unknown(),
+					in_tasks: stepKeys,
+				})
 				.parse(r.rows[0])
 		: null;
 	if (!row) deny("unavailable");

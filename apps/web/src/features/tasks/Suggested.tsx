@@ -19,7 +19,14 @@ import { useId, useRef, useState } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { addSuggestedSteps } from "./actions.ts";
 import { assigneeOptions } from "./fetch.ts";
-import { firstName, type Outcome, type StepState, type StepsAdded, type SuggestedStep, type Suggestions } from "./model.ts";
+import {
+	firstName,
+	type Outcome,
+	type StepState,
+	type StepsAdded,
+	type SuggestedStep,
+	type Suggestions,
+} from "./model.ts";
 
 const NOTE = {
 	admin:
@@ -31,7 +38,10 @@ const NOTE = {
 } as const;
 const FAILED = "Couldn't add that. Try again.";
 const taskHref = (taskId: string) => `/tasks?task=${encodeURIComponent(taskId)}`;
-const seats = createRead(() => assigneeOptions("any"), { failed: () => ({ status: "lost" }) as const, fresh: Infinity });
+const seats = createRead(() => assigneeOptions("any"), {
+	failed: () => ({ status: "lost" }) as const,
+	fresh: Infinity,
+});
 
 type Assignee = { accountId: string; name: string };
 type Admin = Extract<Suggestions["viewer"], { kind: "admin" }>;

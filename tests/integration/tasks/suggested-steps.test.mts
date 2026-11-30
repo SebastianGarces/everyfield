@@ -22,7 +22,11 @@ import { type Workspace, ok, refused } from "../../support/fixture.mts";
 type Who = { id: string; actor: RequestActor };
 type Value<F> = F extends (...args: never[]) => Promise<TaskReply<infer V>> ? V : never;
 type Writes = {
-	[K in keyof TaskWriter]: (tx: WriteTx, context: TaskContext, raw: unknown) => Promise<TaskReply<Value<TaskWriter[K]>>>;
+	[K in keyof TaskWriter]: (
+		tx: WriteTx,
+		context: TaskContext,
+		raw: unknown,
+	) => Promise<TaskReply<Value<TaskWriter[K]>>>;
 };
 const GLOBAL = "00000000-0000-0000-0000-000000000000";
 let f: Awaited<ReturnType<typeof fixture>>;
@@ -41,7 +45,9 @@ const live = (w: Workspace) =>
 		ORDER BY created_at, id`,
 	);
 const assigned = async (taskId: string) =>
-	(await rows<{ a: string }>(sql`SELECT account_id::text a FROM task_assignee WHERE task_id=${taskId}`)).map((r) => r.a);
+	(await rows<{ a: string }>(sql`SELECT account_id::text a FROM task_assignee WHERE task_id=${taskId}`)).map(
+		(r) => r.a,
+	);
 
 async function seated(w: Workspace, role: "owner" | "admin" | "member") {
 	const a = await f.account();
@@ -104,7 +110,9 @@ test("AC:TARGET-TSK-009 an Owner or Admin adds one step: an undated task for the
 	const again = ok(await adding(c.owner, ["first-year-budget"]));
 	assert.deepEqual([again.added, again.skipped], [[], ["first-year-budget"]]);
 	assert.equal((await live(c.w)).length, 5);
-	assert.deepEqual(ok(await states(c.owner, article)).states, [{ key: "first-year-budget", taskId: task.id, done: false }]);
+	assert.deepEqual(ok(await states(c.owner, article)).states, [
+		{ key: "first-year-budget", taskId: task.id, done: false },
+	]);
 });
 
 test("AC:TARGET-TSK-009 several steps are added together, one task per step, each with its own subtasks", async () => {
@@ -150,9 +158,15 @@ test("AC:TARGET-TSK-009 a done step reads Done, a deleted one can be added again
 	const c = await church();
 	const task = ok(await adding(c.owner, ["first-year-budget", "vision-summary"])).added[0]!.task;
 	const completed = ok(
-		await write(c.owner, "complete", { requestKey: randomUUID(), expectedRevision: task.revision, input: { taskId: task.id } }),
+		await write(c.owner, "complete", {
+			requestKey: randomUUID(),
+			expectedRevision: task.revision,
+			input: { taskId: task.id },
+		}),
 	);
-	assert.deepEqual(ok(await states(c.owner, article)).states, [{ key: "first-year-budget", taskId: task.id, done: true }]);
+	assert.deepEqual(ok(await states(c.owner, article)).states, [
+		{ key: "first-year-budget", taskId: task.id, done: true },
+	]);
 	ok(
 		await write(c.owner, "delete", {
 			requestKey: randomUUID(),
@@ -174,7 +188,11 @@ test("AC:TARGET-TSK-009 a done step reads Done, a deleted one can be added again
 	const imported = ok(
 		await write(c.owner, "importTemplate", {
 			requestKey: randomUUID(),
-			input: { catalogVersion: CATALOG.version, checklistKey: checklist.key, itemKeys: checklist.items.map((i) => i.key) },
+			input: {
+				catalogVersion: CATALOG.version,
+				checklistKey: checklist.key,
+				itemKeys: checklist.items.map((i) => i.key),
+			},
 		}),
 	);
 	assert.deepEqual([imported.tasks.length, imported.skipped], [4, 2]);
@@ -208,13 +226,27 @@ test("AC:TARGET-TSK-009 a task added from a step is an ordinary task: edit, reas
 	).task;
 	assert.deepEqual(
 		[edited.title, edited.description, edited.assignees.map((a) => a.accountId), edited.due, edited.stepKey],
-		["Our first budget", "Rough numbers first", [c.member.id], { kind: "local_date", date: "2027-01-15" }, "first-year-budget"],
+		[
+			"Our first budget",
+			"Rough numbers first",
+			[c.member.id],
+			{ kind: "local_date", date: "2027-01-15" },
+			"first-year-budget",
+		],
 	);
 	const done = ok(
-		await write(c.member, "complete", { requestKey: randomUUID(), expectedRevision: edited.revision, input: { taskId: task.id } }),
+		await write(c.member, "complete", {
+			requestKey: randomUUID(),
+			expectedRevision: edited.revision,
+			input: { taskId: task.id },
+		}),
 	).task;
 	const reopened = ok(
-		await write(c.member, "reopen", { requestKey: randomUUID(), expectedRevision: done.revision, input: { taskId: task.id } }),
+		await write(c.member, "reopen", {
+			requestKey: randomUUID(),
+			expectedRevision: done.revision,
+			input: { taskId: task.id },
+		}),
 	).task;
 	assert.equal(reopened.status, "not_started");
 	const child = reopened.checklistItems[0]!;
@@ -269,18 +301,25 @@ test("AC:TARGET-TSK-009 a task added from a step names its Everyfield article", 
 		sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${section},'section','steps-section',${GLOBAL}),
 		(${article},'article',${budget.slug},${GLOBAL}) ON CONFLICT DO NOTHING`,
 	);
-	await f.admin.execute(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,complete_at,validated_at,approval_locator,approval_hash,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
+	await f.admin
+		.execute(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,complete_at,validated_at,approval_locator,approval_hash,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
 		VALUES(${release},${`steps-${release}`},'memory://synthetic',${hash()},'validated',clock_timestamp(),clock_timestamp(),'memory://approval',${hash()},'v','profile',1,${GLOBAL},0)`);
-	await f.admin.execute(sql`INSERT INTO reference_activation(id,release_id,activation_number,activated_at,actor_tombstone,reason,expected_prior_number)
+	await f.admin
+		.execute(sql`INSERT INTO reference_activation(id,release_id,activation_number,activated_at,actor_tombstone,reason,expected_prior_number)
 		SELECT gen_random_uuid(),${release},coalesce(max(activation_number),0)+1,clock_timestamp(),'synthetic','steps',coalesce(max(activation_number),0)
 		FROM reference_activation`);
-	await f.admin.execute(sql`INSERT INTO article_revision(id,article_id,tenant_id,release_id,revision_number,title,slug,excerpt,body,content_type,phase,position,content_hash,published_at,meaningful,meaningful_sequence,section_id,parent_article_id,related_slugs)
+	await f.admin
+		.execute(sql`INSERT INTO article_revision(id,article_id,tenant_id,release_id,revision_number,title,slug,excerpt,body,content_type,phase,position,content_hash,published_at,meaningful,meaningful_sequence,section_id,parent_article_id,related_slugs)
 		VALUES(${randomUUID()},${article},${GLOBAL},${release},1,'First-Year Budget Planning',${budget.slug},'Budget','Plan the first year.','safe_mdx',0,1,${hash()},clock_timestamp(),true,1,${section},null,'{}')`);
 	const task = ok(await adding(c.owner, ["first-year-budget"])).added[0]!.task;
 	const detail = ok(await gatedTransaction(f.db, (tx) => taskReader.get(tx, c.owner.actor, { taskId: task.id })));
 	assert.equal(detail.status === "available" && detail.task.stepKey, "first-year-budget");
 	assert.deepEqual(
-		ok(await gatedTransaction(f.db, (tx) => templates.readStepOrigin(tx, c.member.actor, { stepKey: "first-year-budget" }))),
+		ok(
+			await gatedTransaction(f.db, (tx) =>
+				templates.readStepOrigin(tx, c.member.actor, { stepKey: "first-year-budget" }),
+			),
+		),
 		{ articleId: article, slug: budget.slug, title: "First-Year Budget Planning" },
 	);
 });

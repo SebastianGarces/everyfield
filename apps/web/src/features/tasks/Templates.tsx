@@ -263,8 +263,10 @@ function PreviewBody({
 		<div className="flex flex-col gap-4">
 			<p className="text-md text-ink">{k.description}</p>
 			<p className="text-sm text-text-2" role="status">
-				Adds {counted(missing, "task")} to your list, assigned to you, due from today ({dateText(shown.anchorDate, year)}
-				). Tasks already in your list are skipped, so nothing is added twice.
+				{missing
+					? `Adds ${counted(missing, "task")} to your list, assigned to you, due from today (${dateText(shown.anchorDate, year)}). `
+					: null}
+				Tasks already in your list are skipped, so nothing is added twice.
 			</p>
 			{problem ? (
 				<Alert tone="neutral" role="alert">

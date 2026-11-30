@@ -493,7 +493,13 @@ test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry repl
 	assert.deepEqual([second.tasks.length, second.skipped], [0, 10]);
 	assert.equal((await footprint(c.w)).tasks, 14);
 	const gone = first.tasks[3]!;
-	ok(await write(c.admin, "delete", { requestKey: randomUUID(), expectedRevision: gone.revision, input: { taskId: gone.id } }));
+	ok(
+		await write(c.admin, "delete", {
+			requestKey: randomUUID(),
+			expectedRevision: gone.revision,
+			input: { taskId: gone.id },
+		}),
+	);
 	const third = ok(await importing(c.owner, "vision-meeting-preparation"));
 	assert.deepEqual([third.tasks.map((t) => t.title), third.skipped], [[gone.title], 9]);
 	assert.deepEqual(

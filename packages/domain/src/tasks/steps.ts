@@ -18,7 +18,9 @@ const step = z.strictObject({
 });
 const stepFile = z.strictObject({
 	version: z.literal(1),
-	articles: z.array(z.strictObject({ articleId: z.uuid(), slug: z.string().min(1), steps: z.array(step).min(1).max(30) })),
+	articles: z.array(
+		z.strictObject({ articleId: z.uuid(), slug: z.string().min(1), steps: z.array(step).min(1).max(30) }),
+	),
 });
 
 export type SuggestedStep = z.infer<typeof step> & { articleId: string; slug: string };
