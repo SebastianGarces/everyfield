@@ -370,10 +370,11 @@ test("AC:INH-REGRESSION-CAPABILITIES what Evry can do follows the current catalo
 		);
 		assert.doesNotMatch(asked.text, /coach|run code|private care/i);
 	}
-	assert.match(texts.get("owner")!, /Find and count the people[\s\S]*review and approve/);
-	assert.match(texts.get("owner")!, /can't give pastoral counsel, write prayers or judge anyone's spiritual readiness/);
+	assert.match(texts.get("owner")!, /People and households: find anyone[\s\S]*Nothing changes until you approve it/);
+	assert.match(texts.get("owner")!, /Coming later: finding who was added in a given week or month/);
+	assert.match(texts.get("owner")!, /I don't give pastoral counsel or judge anyone's spiritual readiness/);
 	assert.notEqual(texts.get("owner"), texts.get("member"));
-	assert.doesNotMatch(texts.get("member")!, /Find and count the people/);
+	assert.doesNotMatch(texts.get("member")!, /People and households/);
 	await c.foreign(said, []);
 	await c.modelOutage(owner, said);
 });
