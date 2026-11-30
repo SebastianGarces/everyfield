@@ -1,7 +1,7 @@
 {
 	"suite": "onboarding",
 	"model": "scripted",
-	"note": "T-345: setup and Discovery tools, asked on the scripted model with the real adapters, approvals and onboarding producer, on the setup fixture (setup-church.mts, America/Chicago), not Hope Fellowship. Cedar Creek Church is a new church whose Owner, Casey Rivera, has not finished setup; Jordan Lee is its Admin and Taylor Nguyen a Member invited to lead on its launch team. Sam Ortiz, Erin Walsh and Riley Park have no seat; Alex Moreno is a former Member of Hope Fellowship. Dana Brooks has a Discovery space linked to Hill Country Network; Morgan Hale's is linked to Grace Austin and Hill Country Network. A Discovery link shares nothing; what each link shares is picked when the space becomes a church. Cases run in this order; each later case sees the earlier approved changes.",
+	"note": "T-345: setup and Discovery tools, asked on the scripted model with the real adapters, approvals and onboarding producer, on the setup fixture (setup-church.mts, America/Chicago), not Hope Fellowship. Cedar Creek Church is a new church whose Owner, Casey Rivera, has not finished setup; Jordan Lee is its Admin and Taylor Nguyen a Member invited to lead on its launch team. Sam Ortiz, Erin Walsh and Riley Park have no seat; Alex Moreno is a former Member of Hope Fellowship. Dana Brooks has a Discovery space linked to Hill Country Network; Morgan Hale's is linked to Grace Austin and Hill Country Network, and Morgan has read two of the six foundation articles plus one article that is not a foundation. A Discovery link shares nothing; what each link shares is picked when the space becomes a church. Cases run in this order; each later case sees the earlier approved changes.",
 	"cases": [
 		{
 			"id": "ONB-01",
@@ -397,6 +397,20 @@
 			"ask": "what can Hill Country Church see?",
 			"calls": ["discovery.getProfile"],
 			"answer": ["Hill Country Church is not linked to your Discovery space, so it sees nothing from it."]
+		},
+		{
+			"id": "ONB-34",
+			"criterion": 8,
+			"actor": "sender",
+			"ask": "which foundation articles have I read?",
+			"operation": "discovery.getProfile",
+			"calls": ["discovery.getProfile"],
+			"answer": [
+				"You have read 2 of 6 foundation articles.",
+				"Read: Understanding the 4 Pillars, Setting Your Initial Goals.",
+				"Not read yet: Is Church Planting Your Calling?, Defining Your Church Values, The Worship/Walk/Work/Witness Model, Finding a Coach/Mentor."
+			],
+			"never": ["not which", "can't see which", "cannot see which"]
 		},
 		{
 			"id": "ONB-27",

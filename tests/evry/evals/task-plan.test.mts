@@ -258,8 +258,8 @@ const CHECKS = {
 	},
 	async imported(before: Snapshot, after: Snapshot) {
 		assert.deepEqual(added(before, after).sort(), [
-			"Pick a target launch Sunday",
-			"Tell the core group the launch date",
+			"Confirm the venue is free on that date",
+			"Set the launch date in Everyfield",
 		]);
 	},
 	async handedOff(before: Snapshot, after: Snapshot) {
