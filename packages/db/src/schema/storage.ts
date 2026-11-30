@@ -307,11 +307,17 @@ async function fetchAuthorized(
 	await authorized(db, authorize, file.id, "read");
 	return bytes;
 }
+function attachmentNamed(name: string) {
+	const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
+	const encoded = encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+	return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
 export async function createAuthorizedDownload(
 	db: Database,
 	storage: PrivateStorage,
 	authorize: ResourceAuthorizer,
 	id: string,
+	downloadName: string,
 ) {
 	const file = await authorized(db, authorize, id, "read");
 	const issuedAt = new Date();
@@ -321,7 +327,7 @@ export async function createAuthorizedDownload(
 			Bucket: storage.bucket,
 			Key: file.opaque_key,
 			ResponseCacheControl: "private, no-store",
-			ResponseContentDisposition: "attachment",
+			ResponseContentDisposition: attachmentNamed(downloadName),
 		}),
 		{ expiresIn: 300, signingDate: issuedAt },
 	).catch(providerFailure);
