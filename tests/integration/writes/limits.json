@@ -81,7 +81,7 @@
 		"limit": 2
 	},
 	"GET /overview": {
-		"limit": 8,
+		"limit": 10,
 		"writes": 0
 	},
 	"GET /overview (member)": {
@@ -262,7 +262,7 @@
 		"limit": 2
 	},
 	"POST phases.movePhase": {
-		"limit": 4
+		"limit": 5
 	},
 	"POST intelligence.attestSignal": {
 		"limit": 2

@@ -1,4 +1,4 @@
-import { instant, type Owner } from "@everyfield/contracts/common";
+import { instant } from "@everyfield/contracts/common";
 import { type CriterionStatus, type PhaseNumber } from "@everyfield/contracts/phases";
 import * as c from "@everyfield/contracts/tasks";
 import type { Database } from "@everyfield/db/client";
@@ -24,7 +24,7 @@ import {
 	type Tx,
 } from "./core.ts";
 import { itemOf } from "./queries.ts";
-import { STEPS, type SuggestedStep } from "./steps.ts";
+import { STEPS } from "./steps.ts";
 import { stepTasks } from "./templates.ts";
 import { assigneeFacts, auditCreated, checkAssignees, insertTasks } from "./writes.ts";
 
@@ -56,6 +56,7 @@ const PLAN = JSON.stringify(
 				];
 	}),
 );
+const ARTICLES = JSON.stringify(ORDERED.map((s) => ({ key: s.key, article: s.articleId })));
 const NOTICE_BODY = "A few suggested steps are ready in Up next. Add what fits.";
 const NOTICES = JSON.stringify({
 	many: { title: "New steps for {plant}", body: NOTICE_BODY },
@@ -164,6 +165,7 @@ const readRow = z.object({
 	recent: z.number().int().nullable(),
 	moved: z.boolean().nullable(),
 	dismissed: z.number().int().nullable(),
+	articles: z.array(z.unknown()),
 });
 const sourceRow = z.object({
 	article_id: z.uuid(),
@@ -184,29 +186,42 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				if (!administers(viewer)) deny("unavailable");
 				parse(c.readUpNextRequest, raw);
 				const live = liveRead({ session: viewer.session, owner: viewer.owner, seatId: viewer.seatId }, true);
-				const r = await db.execute(sql`SELECT g.live, pl.name, pl.phase,
-	(SELECT jsonb_agg(u.step_key) FROM up_next_step u WHERE u.plant_id=pl.id AND ${VISIBLE}
-		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)) AS visible,
+				const r = await db.execute(sql`WITH ${corpusCtes({ authority, owner: viewer.owner }, { kind: "current" })},
+	g AS (SELECT ${live} AS live),
+	pl AS (SELECT p.id,p.name,p.phase FROM plant p,g WHERE g.live AND p.id=${viewer.plantId}::uuid),
+	vis AS (SELECT u.step_key FROM up_next_step u,pl WHERE u.plant_id=pl.id AND ${VISIBLE}
+		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)),
+	best AS (SELECT DISTINCT ON (c.article_id) c.article_id,c.slug,c.title,c.source_kind,c.source_id FROM candidates c
+		WHERE c.article_id IN (SELECT s.article FROM jsonb_to_recordset(${ARTICLES}::jsonb) s(key text,article uuid)
+			JOIN vis v ON v.step_key=s.key) AND NOT c.hidden AND c.state='published'
+		ORDER BY c.article_id,c.rank,c.accepted_at,c.source_id)
+	SELECT g.live, pl.name, pl.phase, (SELECT jsonb_agg(step_key) FROM vis) AS visible,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id AND u.answer='later' AND NOT ${VISIBLE}
 		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)) AS later,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.released_at>clock_timestamp()-interval '7 days') AS recent,
 	(SELECT bool_and(u.after_move AND u.phase=pl.phase) FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.release_number=up.releases) AS moved,
-	up.dismissed_phase AS dismissed
-	FROM (SELECT ${live} AS live) g LEFT JOIN plant pl ON g.live AND pl.id=${viewer.plantId}::uuid
-	LEFT JOIN up_next_plant up ON up.plant_id=pl.id`);
+	up.dismissed_phase AS dismissed,
+	(SELECT coalesce(jsonb_agg(jsonb_build_object('article_id',b.article_id,'slug',b.slug,'title',b.title,
+		'source_kind',b.source_kind,'source_id',b.source_id,'org_name',o.name)),'[]')
+		FROM best b LEFT JOIN organization o ON o.id=b.source_id WHERE EXISTS(SELECT FROM me)) AS articles
+	FROM g LEFT JOIN pl ON true LEFT JOIN up_next_plant up ON up.plant_id=pl.id`);
 				const row = readRow.parse(r.rows[0]);
 				if (!row.live || row.phase === null || row.name === null) deny("unavailable");
 				const phase = row.phase;
 				const shown = new Set(row.visible ?? []);
 				const steps = ORDERED.filter((s) => shown.has(s.key));
-				const articles = steps.length ? await articleSources(db, authority, viewer.owner, steps) : new Map();
+				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 				const catalog = await readCatalog();
 				const current = catalog.phases[phase] ?? deny("unavailable");
 				const next = catalog.phases[phase + 1];
-				const criteria = next && row.dismissed !== phase ? await config.criteria(db, authority) : null;
-				const isReady = criteria !== null && readinessOf(current, criteria).verdict === "ready";
+				const criteria = await config.criteria(db, authority);
+				const isReady =
+					next !== undefined &&
+					row.dismissed !== phase &&
+					criteria !== null &&
+					readinessOf(current, criteria).verdict === "ready";
 				return c.upNext.parse({
 					plantName: row.name,
 					phase: { phase, name: current.name },
@@ -227,20 +242,7 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 	};
 }
 
-async function articleSources(
-	db: Pick<Database, "execute">,
-	authority: RequestActor,
-	owner: Owner,
-	steps: readonly SuggestedStep[],
-) {
-	const ids = [...new Set(steps.map((s) => s.articleId))];
-	const r = await db.execute(sql`WITH ${corpusCtes({ authority, owner }, { kind: "current" })},
-	best AS (SELECT DISTINCT ON (c.article_id) c.article_id,c.slug,c.title,c.source_kind,c.source_id FROM candidates c
-		WHERE c.article_id=ANY(${sql.param(ids)}::uuid[]) AND NOT c.hidden AND c.state='published'
-		ORDER BY c.article_id,c.rank,c.accepted_at,c.source_id)
-	SELECT b.*, o.name AS org_name FROM best b LEFT JOIN organization o ON o.id=b.source_id
-	WHERE EXISTS(SELECT FROM me)`);
-	const found = z.array(sourceRow).parse(r.rows);
+function sourcesOf(found: z.infer<typeof sourceRow>[]) {
 	return new Map(
 		found.map((a) => [
 			a.article_id,
