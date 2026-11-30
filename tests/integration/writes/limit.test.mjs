@@ -173,7 +173,6 @@ test(
 		const { directory, exit, signal, log, pids } = await census(t, "census-hanging.mjs,census-released.mjs", 3_000, {
 			evf: true,
 			onNotice(directory, child) {
-				// Once a suite finishes after the limit, the census has outlived it; evf's timeout stops the whole group.
 				const watcher = watch(join(directory, "progress.jsonl"), () => {
 					if (!finished(directory)) return;
 					watcher.close();

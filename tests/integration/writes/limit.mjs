@@ -54,18 +54,17 @@ export function censusPhases({ directory, cwd, env, files }) {
 			return limitFailure({ limit, directory, phases, files, rows: this.rows(), now: Date.now(), load: loadavg() });
 		},
 		watch(change, signal) {
-			// A folder watch reports new files only, not appends, so the progress file gets its own watch once it exists.
-			let watched = false;
-			const follow = () => {
-				if (watched || !existsSync(progress)) return;
-				watched = true;
+			let appendsWatched = false;
+			const watchAppendsOnceCreated = () => {
+				if (appendsWatched || !existsSync(progress)) return;
+				appendsWatched = true;
 				watch(progress, { signal }, change);
 			};
 			watch(directory, { signal }, () => {
-				follow();
+				watchAppendsOnceCreated();
 				change();
 			});
-			follow();
+			watchAppendsOnceCreated();
 		},
 		failed() {
 			return [...new Set(this.rows().flatMap((row) => (row.event === "fail" ? [row.file] : [])))];
@@ -79,9 +78,6 @@ export function censusPhases({ directory, cwd, env, files }) {
 	};
 }
 
-// Outside evf the limit fails the census. Under an evf check (`overrun`), a census past its limit with no failing test
-// prints the same diagnosis and keeps running: evf's own check timeout then ends it as an environment failure, which evf
-// retries by itself, while a suite that fails past the limit still stops it as a change failure (D-3255).
 export async function withinLimit({ limit, phases, overrun = false }, body) {
 	const deadline = AbortSignal.timeout(limit);
 	const watching = new AbortController();
@@ -111,7 +107,6 @@ export async function withinLimit({ limit, phases, overrun = false }, body) {
 	try {
 		const stopped = limited.then(() => phases.stop()).then(() => (overrun ? work : {}));
 		const outcome = await Promise.race([work, stopped]);
-		// Stopped at the limit outside evf, the body's own error is only the stop's echo, and it may never settle.
 		if (reached && !overrun) throw Error(reached);
 		if (outcome.error && failed.length) outcome.error.message += "\nFailed suite files:\n  " + failed.join("\n  ");
 		if (outcome.error) throw outcome.error;

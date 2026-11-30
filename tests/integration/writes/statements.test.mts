@@ -763,9 +763,8 @@ test("INV-census: every request and write stays within its statement budget", as
 	const envFile = "--env-file-if-exists=" + join(root, "apps/web/.env.local");
 	const run = (label: string, args: string[], nodeOptions: string[]) =>
 		phases.run(label, [envFile, ...args], nodeOptions);
-	// Only an evf check sets EVF_EVIDENCE_DIR; there evf's own check timeout bounds the census.
-	const overrun = Boolean(process.env.EVF_EVIDENCE_DIR);
-	await withinLimit({ limit: LIMIT, phases, overrun }, async () => {
+	const evfCheckTimesTheCensus = Boolean(process.env.EVF_EVIDENCE_DIR);
+	await withinLimit({ limit: LIMIT, phases, overrun: evfCheckTimesTheCensus }, async () => {
 		if (part.index === 1) {
 			const requests = await run("requests", [requestsScript], typescript);
 			assert.equal(
