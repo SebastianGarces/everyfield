@@ -155,6 +155,7 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 		}),
 	);
 	assert.equal(ok(await api.readDefaultSource(database.pools.runtime, member))?.preferred, "Bethel Church");
+	assert.deepEqual(await chosen(member), { kind: "organization", organizationId: network.id });
 	await run(
 		sql`UPDATE affiliation SET ended_at=clock_timestamp() WHERE plant_id=${P.id} AND organization_id=${bethel.id}`,
 	);
