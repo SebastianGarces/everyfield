@@ -104,9 +104,9 @@ export const checks = {
 		assert.equal(
 			excerpt,
 			[
-				"## How to Navigate the Playbook",
+				"## How to Navigate the Wiki",
 				"",
-				"The Launch Playbook is organized into phases that follow the natural progression of a church plant:",
+				"The wiki is organized into phases that follow the natural progression of a church plant:",
 				"",
 				"| Phase | Focus | Key Activities |",
 				"|-------|-------|----------------|",
