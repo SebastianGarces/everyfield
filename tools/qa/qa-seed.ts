@@ -29,6 +29,7 @@ import { accountPersonProducer, peopleWriter, personFields } from "../../package
 import { createTaskWriter } from "../../packages/domain/src/tasks/index.ts";
 import { teamsWriter } from "../../packages/domain/src/teams/index.ts";
 import { resendWebhook } from "../../apps/web/src/server/jobs/webhook-route.ts";
+import { seedFixture } from "./fixture.ts";
 import { FULL_ADDRESS, QA_LOGINS, QA_PASSWORD, QA_ROLES as ROLES, roleUrl, seedRefusal } from "./qa-guard.ts";
 import { gatedTransaction } from "../../packages/domain/src/operations/writes.ts";
 import { errorClass } from "../../packages/domain/src/log.ts";
@@ -646,6 +647,7 @@ async function fill(
 	if (await ministryTemplates(admin)) done.push("ministry templates");
 	done.push(...(await checkIns(admin, runtime, owner, plantId, ownerSession)));
 	await discoveryPlanter(m, onboarding, proofs);
+	done.push(...(await seedFixture(admin)));
 
 	for (const id of sessions.values()) await admin.execute(sql`DELETE FROM auth_session WHERE id=${id}`);
 	const summary = done.length ? `QA seed wrote: ${done.join(", ")}.` : "QA seed: the branch is already complete.";

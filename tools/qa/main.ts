@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { drive } from "./cron-driver.ts";
-import { parseTestRecipients, qaDown, qaList, qaUp } from "./qa.ts";
+import { parseTestRecipients, qaDown, qaJohnsons, qaList, qaUp } from "./qa.ts";
 import { fail, QaError } from "./store.ts";
 
 const HELP = `QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebastian's Mac with neonctl and vercel logged in.
@@ -13,6 +13,8 @@ const HELP = `QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebasti
                    Jonah starts it in a terminal outside any seat (a seat's processes end with its turn);
                    seats never start it. One per repository; previews that qa up adds join without a restart
   qa list          open QA previews: id, branch, URL, Neon branch, age, head
+  qa johnsons <id> contacted|attempted|admin|none
+                   Hope Fellowship (QA) only: record Ana Rivera's call with Beth Johnson as that outcome, or remove it
   qa down <id>     remove the cron secret (qa drive stops calling it within a minute), the alias, the deployment and the
                    Neon branch; a second run does nothing and succeeds`;
 
@@ -40,6 +42,7 @@ function main(args: string[]): number {
 	if (top.status !== 0) fail("qa must run inside the everyfield repository.");
 	const root = top.stdout.trim();
 	if (sub === "up" && arg && !arg.startsWith("-")) return qaUp(root, arg, recipients);
+	if (sub === "johnsons" && arg && rest.length === 1) return qaJohnsons(root, arg, rest[0]!);
 	if (!rest.length) {
 		if (sub === "down" && arg) return qaDown(root, arg);
 		if (sub === "list" && !arg) return qaList(root);
