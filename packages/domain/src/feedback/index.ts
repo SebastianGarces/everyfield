@@ -39,7 +39,7 @@ async function rows(db: Pick<Database, "execute">, query: SQL) {
 const ownAccount = (authority: RequestActor) =>
 	liveRead({ session: authority.session, owner: { kind: "account", id: authority.actor.accountId } });
 
-export type PendingSender = {
+type PendingSender = {
 	readonly status: "pending_domain";
 	readonly session: z.infer<typeof sessionId>;
 	readonly accountId: z.infer<typeof accountId>;
@@ -226,7 +226,7 @@ FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT * FROM saved LIMIT 1) f ON true`,
 				sql`SELECT g.state, (SELECT email FROM access_account_contact(${senderAccount(sender)}::uuid)) AS email, s.church, s.role
  FROM (${sendGate(sender)}) g LEFT JOIN LATERAL (${seatLabels(sender)}) s ON true`,
 			);
-			if (!row) return deny("access_denied");
+			if (!row) deny("access_denied");
 			gateRefusal(row.state);
 			return c.sendContext.parse({ church: row.church ?? null, role: row.role ?? null, replyTo: row.email });
 		});
