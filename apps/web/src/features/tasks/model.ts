@@ -42,7 +42,6 @@ export type Suggestions = {
 		| { kind: "organization" }
 		| { kind: "discovery" };
 };
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 export const alreadySkipped = (added: number, skipped: number) =>
 	added === 0
 		? "Everything in this checklist is already in your tasks."

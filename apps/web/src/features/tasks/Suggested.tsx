@@ -19,14 +19,7 @@ import { useId, useRef, useState } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { addSuggestedSteps } from "./actions.ts";
 import { assigneeOptions } from "./fetch.ts";
-import {
-	firstName,
-	type Outcome,
-	type StepState,
-	type StepsAdded,
-	type SuggestedStep,
-	type Suggestions,
-} from "./model.ts";
+import { type Outcome, type StepState, type StepsAdded, type SuggestedStep, type Suggestions } from "./model.ts";
 
 const NOTE = {
 	admin:
@@ -37,6 +30,7 @@ const NOTE = {
 	discovery: "You can add these once you start your church plant.",
 } as const;
 const FAILED = "Couldn't add that. Try again.";
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 const taskHref = (taskId: string) => `/tasks?task=${encodeURIComponent(taskId)}`;
 const seats = createRead(() => assigneeOptions("any"), {
 	failed: () => ({ status: "lost" }) as const,
@@ -62,7 +56,9 @@ export function SuggestedTasks({ data }: { data: Suggestions }) {
 				<ul className="mt-4 flex flex-col">
 					{data.steps.map((s) => (
 						<li key={s.key} className="border-t border-line py-3 first:border-t-0">
-							<StepText step={s} />
+							<p className="font-medium text-ink">
+								<StepLine step={s} />
+							</p>
 							<Subtasks step={s} />
 						</li>
 					))}
@@ -231,14 +227,6 @@ function StepLine({ step }: { step: SuggestedStep }) {
 			{step.title}
 			<span className="font-normal text-text-2"> · {step.reason}</span>
 		</>
-	);
-}
-
-function StepText({ step }: { step: SuggestedStep }) {
-	return (
-		<p className="font-medium text-ink">
-			<StepLine step={step} />
-		</p>
 	);
 }
 

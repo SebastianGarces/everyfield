@@ -105,7 +105,7 @@ export const offerAnswered = z.strictObject({
 	skipped: z.int().min(0),
 });
 
-export const MAX_STEPS_ADDED = 30;
+const MAX_STEPS_ADDED = 30;
 export const addStepsRequest = z.strictObject({
 	requestKey,
 	input: z.strictObject({
