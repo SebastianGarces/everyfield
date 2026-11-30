@@ -9,12 +9,8 @@ import { download, exportPeople, textOf } from "./files.mjs";
 import { button, RUN } from "./owner.mjs";
 import { act } from "./rows.mjs";
 
-const today = () =>
-	sql(
-		localAppOf.app,
-		"SELECT to_char(now() AT TIME ZONE timezone,'YYYY-MM-DD') FROM plant WHERE name='Harvest Point (QA)'",
-	)[0][0];
-const localAppOf = {};
+const today = (app) =>
+	sql(app, "SELECT to_char(now() AT TIME ZONE timezone,'YYYY-MM-DD') FROM plant WHERE name='Harvest Point (QA)'")[0][0];
 
 function outbox(app) {
 	const files = new Map();
@@ -45,9 +41,9 @@ async function settleJobs(app) {
 	for (let n = 0; n < 3; n += 1) assert.equal(await cronTick(app.repo), 200, "the job run failed");
 }
 
-async function stored(s, query, what) {
+async function stored(app, s, query, what) {
 	for (let n = 0; n < 80; n += 1) {
-		if (sql(localAppOf.app, query).length) return;
+		if (sql(app, query).length) return;
 		await s.page.waitForTimeout(250);
 	}
 	assert.fail(`${what} was not stored`);
@@ -68,33 +64,34 @@ async function menuItem(s, menu, item) {
 	await s.page.getByRole("menuitem", { name: item }).click();
 }
 
-async function classify(s, id, value, reason) {
+async function classify(app, s, id, value, reason) {
 	await s.go(`/people/${id}`);
 	await menuItem(s, "More actions", /^(Record|Correct) adult or child$/);
 	const form = s.page.getByRole("dialog", { name: /adult or child$/ });
 	await form.getByRole("combobox", { name: "Adult or child" }).click();
 	await s.page.getByRole("option", { name: value, exact: true }).click();
-	await form.getByLabel("As of").fill(today());
+	await form.getByLabel("As of").fill(today(app));
 	await form.getByRole("textbox", { name: "Reason" }).fill(reason);
 	await button(form, "Save correction").or(button(form, "Record")).first().click();
 	await form.waitFor({ state: "hidden", timeout: 30_000 });
 	await stored(
+		app,
 		s,
 		`SELECT 1 FROM person WHERE id=${quoted(id)} AND adult_classification=${quoted(value.toLowerCase())}`,
 		`${value} for the person`,
 	);
 }
 
-async function commit(s, id) {
+async function commit(app, s, id) {
 	await s.go(`/people/${id}`);
 	await button(s.main(), "Record commitment").click();
 	const form = s.page.getByRole("dialog", { name: /commitment$/ });
 	await button(form, "Save commitment").click();
 	await form.waitFor({ state: "hidden", timeout: 30_000 });
-	await stored(s, `SELECT 1 FROM person WHERE id=${quoted(id)} AND stage='core_group'`, "the commitment");
+	await stored(app, s, `SELECT 1 FROM person WHERE id=${quoted(id)} AND stage='core_group'`, "the commitment");
 }
 
-async function household(s, headId, memberId, memberFirst, name) {
+async function household(app, s, headId, memberId, memberFirst, name) {
 	await s.go(`/people/${headId}`);
 	await button(s.main(), "Start a household").click();
 	const start = s.page.getByRole("dialog", { name: "Start a household" });
@@ -110,7 +107,12 @@ async function household(s, headId, memberId, memberFirst, name) {
 	await s.page.getByRole("option", { name: "Other", exact: true }).click();
 	await button(join, "Add to household").click();
 	await join.waitFor({ state: "hidden", timeout: 30_000 });
-	await stored(s, `SELECT 1 FROM person WHERE id=${quoted(memberId)} AND household_id IS NOT NULL`, "the household");
+	await stored(
+		app,
+		s,
+		`SELECT 1 FROM person WHERE id=${quoted(memberId)} AND household_id IS NOT NULL`,
+		"the household",
+	);
 }
 
 async function listed(s, filter, name) {
@@ -135,16 +137,15 @@ const ADULT_ROW = act(
 	"correct a person recorded as an adult to a child",
 	"People lists and filters, the person's page, the household, Plant Intelligence's committed adults and the people export CSV show a child; sent mail keeps its bytes",
 	async ({ as, app }) => {
-		localAppOf.app = app;
 		const s = await as("admin");
 		const kid = { first: "Kit", name: `Kit Parity${RUN}` };
 		const head = { name: `Pat Parity${RUN}` };
 		kid.id = await addPerson(s, app, kid.name);
 		head.id = await addPerson(s, app, head.name);
-		await commit(s, kid.id);
-		await classify(s, kid.id, "Adult", "Entered from the sign-up card");
-		await classify(s, head.id, "Adult", "Leads the household");
-		await household(s, head.id, kid.id, kid.first, `Parity${RUN} household`);
+		await commit(app, s, kid.id);
+		await classify(app, s, kid.id, "Adult", "Entered from the sign-up card");
+		await classify(app, s, head.id, "Adult", "Leads the household");
+		await household(app, s, head.id, kid.id, kid.first, `Parity${RUN} household`);
 		await settleJobs(app);
 
 		const before = {
@@ -161,7 +162,7 @@ const ADULT_ROW = act(
 		assert.ok(before.adultExport.includes(kid.name) && !before.childExport.includes(kid.name));
 		const mail = outbox(app);
 
-		await classify(s, kid.id, "Child", "Kit is nine; the card was a parent's");
+		await classify(app, s, kid.id, "Child", "Kit is nine; the card was a parent's");
 		await settleJobs(app);
 
 		const after = {
@@ -195,7 +196,7 @@ const ADULT_ROW = act(
 	},
 );
 
-async function planMeeting(s, title, guests, at) {
+async function planMeeting(app, s, title, guests, at) {
 	await s.go("/meetings");
 	await button(s.main(), "Plan a meeting").click();
 	const form = s.page.getByRole("dialog", { name: "Plan a meeting" });
@@ -216,6 +217,7 @@ async function planMeeting(s, title, guests, at) {
 	await button(add, guests.length > 1 ? `Add ${guests.length} guests` : "Add guest").click();
 	await add.waitFor({ state: "hidden", timeout: 30_000 });
 	await stored(
+		app,
 		s,
 		`SELECT 1 FROM participation WHERE meeting_id=${quoted(id)} HAVING count(*)=${guests.length}`,
 		"the guests",
@@ -223,7 +225,7 @@ async function planMeeting(s, title, guests, at) {
 	return id;
 }
 
-async function markAttended(s, id, names) {
+async function markAttended(app, s, id, names) {
 	await s.go(`/meetings/${id}`);
 	for (const name of names) {
 		await button(s.main(), `Actions for ${name}`).click();
@@ -237,7 +239,7 @@ async function markAttended(s, id, names) {
 	await form.waitFor({ state: "hidden", timeout: 30_000 });
 	await s.main().getByText(`${names.length} attended`).first().waitFor();
 	for (const step of ["Mark as completed", "Start the meeting", "Mark as completed"]) {
-		if (sql(localAppOf.app, `SELECT 1 FROM meeting WHERE id=${quoted(id)} AND status='completed'`).length) return;
+		if (sql(app, `SELECT 1 FROM meeting WHERE id=${quoted(id)} AND status='completed'`).length) return;
 		await s.go(`/meetings/${id}`);
 		await s
 			.main()
@@ -253,7 +255,7 @@ async function markAttended(s, id, names) {
 		if (await confirm.isVisible().catch(() => false)) await confirm.getByRole("button").last().click();
 		await s.page.waitForTimeout(1000);
 	}
-	await stored(s, `SELECT 1 FROM meeting WHERE id=${quoted(id)} AND status='completed'`, "the held meeting");
+	await stored(app, s, `SELECT 1 FROM meeting WHERE id=${quoted(id)} AND status='completed'`, "the held meeting");
 }
 
 async function correctAttendance(s, id, untick, reason) {
@@ -284,9 +286,9 @@ async function attendanceScreens(s, meetingId, people) {
 
 const attendedCount = (text) => Number(/(\d+) attended/.exec(text)?.[1]);
 
-const minutesAgo = (minutes) => {
+const minutesAgo = (app, minutes) => {
 	const [date, time] = sql(
-		localAppOf.app,
+		app,
 		`SELECT to_char(now() AT TIME ZONE p.timezone - interval '${minutes} minutes','YYYY-MM-DD HH24:MI') FROM plant p WHERE p.name='Harvest Point (QA)'`,
 	)[0][0].split(" ");
 	return { date, time };
@@ -307,20 +309,21 @@ const ATTENDANCE_ROW = act(
 	"correct a wrong attendance mark on the latest held Vision meeting",
 	"the meeting, the person's page, follow-ups, Overview, Plant Intelligence and the Vision meeting report show the corrected mark; no file carries a mark; sent mail keeps its bytes",
 	async ({ as, app }) => {
-		localAppOf.app = app;
 		const s = await as("admin");
 		const title = `Parity vision ${RUN}`;
 		const people = [{ name: `Ada Attend${RUN}` }, { name: `Bo Absent${RUN}` }];
 		for (const p of people) p.id = await addPerson(s, app, p.name);
-		const earlier = await planMeeting(s, `Parity first vision ${RUN}`, [people[0].name], minutesAgo(3));
-		await markAttended(s, earlier, [people[0].name]);
+		const earlier = await planMeeting(app, s, `Parity first vision ${RUN}`, [people[0].name], minutesAgo(app, 3));
+		await markAttended(app, s, earlier, [people[0].name]);
 		const meetingId = await planMeeting(
+			app,
 			s,
 			title,
 			people.map((p) => p.name),
-			minutesAgo(2),
+			minutesAgo(app, 2),
 		);
 		await markAttended(
+			app,
 			s,
 			meetingId,
 			people.map((p) => p.name),
@@ -374,7 +377,7 @@ const ATTENDANCE_ROW = act(
 	},
 );
 
-async function leadRole(s, teamId, role) {
+async function leadRole(app, s, teamId, role) {
 	await s.go(`/ministries/${teamId}`);
 	await button(s.main(), "Add role").click();
 	await s.page.getByRole("menuitem", { name: "New blank role" }).click();
@@ -383,13 +386,13 @@ async function leadRole(s, teamId, role) {
 	await form.getByRole("checkbox", { name: /Leadership role/ }).check();
 	await button(form, "Add role").click();
 	await form.waitFor({ state: "hidden", timeout: 30_000 });
-	await stored(s, `SELECT 1 FROM team_role WHERE team_id=${quoted(teamId)} AND name=${quoted(role)}`, "the role");
+	await stored(app, s, `SELECT 1 FROM team_role WHERE team_id=${quoted(teamId)} AND name=${quoted(role)}`, "the role");
 }
 
 const tenure = (teamId, person, ended) =>
 	`SELECT 1 FROM team_tenure t JOIN team_role r ON r.id=t.role_id WHERE r.team_id=${quoted(teamId)} AND t.person_id=${quoted(person.id)} AND t.ended_on ${ended}`;
 
-async function fillRole(s, teamId, role, person) {
+async function fillRole(app, s, teamId, role, person) {
 	await s.go(`/ministries/${teamId}`);
 	await s
 		.main()
@@ -400,10 +403,10 @@ async function fillRole(s, teamId, role, person) {
 	await form.getByRole("radio", { name: person.name }).click();
 	await button(form, "Fill role").click();
 	await form.waitFor({ state: "hidden", timeout: 30_000 });
-	await stored(s, tenure(teamId, person, "IS NULL"), `${person.name} in ${role}`);
+	await stored(app, s, tenure(teamId, person, "IS NULL"), `${person.name} in ${role}`);
 }
 
-async function removeFromTeam(s, teamId, person) {
+async function removeFromTeam(app, s, teamId, person) {
 	await s.go(`/ministries/${teamId}`);
 	await s
 		.main()
@@ -416,7 +419,7 @@ async function removeFromTeam(s, teamId, person) {
 	const confirm = s.page.getByRole("alertdialog").or(s.page.getByRole("dialog", { name: /^Remove / }));
 	await button(confirm, "Remove from ministry").click();
 	await confirm.waitFor({ state: "hidden", timeout: 30_000 });
-	await stored(s, tenure(teamId, person, "IS NOT NULL"), `${person.name}'s ended place`);
+	await stored(app, s, tenure(teamId, person, "IS NOT NULL"), `${person.name}'s ended place`);
 }
 
 async function teamPage(s, teamId) {
@@ -445,15 +448,38 @@ async function orgChartFiles(s) {
 	return { svg: svgText, pdf: await textOf("pdf", pdf.bytes), screen: await s.text() };
 }
 
+async function ministryCounts(s, teams) {
+	await s.go("/ministries");
+	const list = await s.text();
+	const serving = {};
+	for (const team of teams) {
+		const card = (await s.main().locator(`a[href="/ministries/${team.id}"]`).first().innerText()).replace(/\s+/g, " ");
+		serving[team.name] = Number(/Serving (\d+) (person|people)/.exec(card)?.[1]);
+	}
+	const leaderless = /(\d+) ministries have no leader/.exec(list)?.[1] ?? (/ has no leader/.test(list) ? 1 : 0);
+	return { list, serving, rolesFilled: Number(/Roles filled (\d+)/.exec(list)?.[1]), leaderless: Number(leaderless) };
+}
+
+async function directorTeamCounts(app, as) {
+	const counts = {};
+	for (const who of ["sending", "network"]) {
+		const d = await as(who);
+		await d.go(`/network/plants/${harvestId(app)}`);
+		await d.main().getByRole("heading", { level: 1 }).waitFor();
+		counts[who] = /(\d+ of \d+) roles filled/.exec(await d.text())?.[1];
+		assert.ok(counts[who], `${who}'s plant view shows no Ministry teams roles filled count`);
+	}
+	return counts;
+}
+
 const leads = (text, team, person) => new RegExp(`${team} (Forming )?(\\S+ )?Leader: ${person}`).test(text);
 
 const TEAM_ROW = act(
 	"admin",
 	"Ministries",
 	"move a person off the wrong ministry: remove them from one leadership role and fill the right one",
-	"both ministries' pages, the person's Ministry roles, the Ministries list and organization view, and the organization chart SVG and PDF downloaded before and after show the corrected placement; sent mail keeps its bytes",
+	"both ministries' pages, the person's Ministry roles, the Ministries list and its counts, the directors' Ministry teams counts, the organization view, and the organization chart SVG and PDF downloaded before and after show the corrected placement; no other file carries it; sent mail keeps its bytes",
 	async ({ as, app }) => {
-		localAppOf.app = app;
 		const s = await as("admin");
 		const person = { name: `Tia Teams${RUN}` };
 		person.id = await addPerson(s, app, person.name);
@@ -462,17 +488,19 @@ const TEAM_ROW = act(
 		const right = { name: `Parity Blue ${RUN}` };
 		for (const team of [wrong, right]) {
 			team.id = await newTeam(s, team.name);
-			await leadRole(s, team.id, role);
+			await leadRole(app, s, team.id, role);
 		}
-		await fillRole(s, wrong.id, role, person);
+		await fillRole(app, s, wrong.id, role, person);
 		const read = async () => ({
 			wrong: await teamPage(s, wrong.id),
 			right: await teamPage(s, right.id),
 			person: await personPage(s, person.id),
-			list: await (await s.go("/ministries")).text(),
+			...(await ministryCounts(s, [wrong, right])),
+			directors: await directorTeamCounts(app, as),
 			chart: await orgChartFiles(s),
 		});
 		const before = await read();
+		assert.deepEqual(before.serving, { [wrong.name]: 1, [right.name]: 0 }, "before: the ministry cards' people counts");
 		assert.match(
 			before.wrong,
 			new RegExp(`Serving now.*${person.name}`),
@@ -491,8 +519,8 @@ const TEAM_ROW = act(
 			);
 		const mail = outbox(app);
 
-		await removeFromTeam(s, wrong.id, person);
-		await fillRole(s, right.id, role, person);
+		await removeFromTeam(app, s, wrong.id, person);
+		await fillRole(app, s, right.id, role, person);
 		await settleJobs(app);
 		const after = await read();
 		assert.doesNotMatch(
@@ -520,20 +548,31 @@ const TEAM_ROW = act(
 				`${where} does not name the person leader of ${right.name}`,
 			);
 		}
+		assert.deepEqual(after.serving, { [wrong.name]: 0, [right.name]: 1 }, "the ministry cards' people counts");
+		assert.equal(after.rolesFilled, before.rolesFilled, "Ministries' Roles filled counts the ended place");
+		assert.equal(after.leaderless, before.leaderless, "Ministries' leaderless count after a move");
+		assert.deepEqual(after.directors, before.directors, "the directors' Ministry teams roles filled after a move");
+		const csvHeader = (await exportPeople(s)).bytes
+			.toString()
+			.replace(/^\ufeff/, "")
+			.split(/\r?\n/)[0];
+		assert.doesNotMatch(csvHeader, /team|ministr|role/i, "the people export has a ministry column");
 		const kept = mailKept(mail, outbox(app), []);
 		report([
 			"screens: both ministries' pages (roles, Serving now, Served before), the person's Ministry roles, Ministries list, Organization view",
+			`counts: ministry cards' Serving 1/0 -> 0/1; Ministries' Roles filled ${after.rolesFilled} and leaderless ${after.leaderless}, unchanged by a move; directors' Ministry teams roles filled sending ${after.directors.sending}, network ${after.directors.network}, unchanged`,
 			"files: organization chart SVG and PDF downloaded before and after",
+			"not carried: the people export CSV has no ministry column (header read); a generated document's pastor reads only the Senior pastor template role (documents/access.ts seniorPastorName), which this custom role is not; the agenda's role column lists roles only for a team meeting's attendees (documents/meeting-read.ts), and the person attends no meeting",
 			kept,
 		]);
 	},
 );
 
 const HARVEST = "Harvest Point (QA)";
-const harvestId = () => sql(localAppOf.app, `SELECT id FROM plant WHERE name=${quoted(HARVEST)}`)[0][0];
+const harvestId = (app) => sql(app, `SELECT id FROM plant WHERE name=${quoted(HARVEST)}`)[0][0];
 const launchCard = (s) => s.main().locator('[aria-labelledby="launch-outcome"]');
 
-async function launchOutcome(s, attendance, reason) {
+async function launchOutcome(app, s, attendance, reason) {
 	await s.go("/launch");
 	const set = button(s.main(), "Set Launch Sunday");
 	if (await set.count()) {
@@ -545,8 +584,9 @@ async function launchOutcome(s, attendance, reason) {
 		await button(form, "Set date").click();
 		await form.waitFor({ state: "hidden" });
 		await stored(
+			app,
 			s,
-			`SELECT 1 FROM launch WHERE plant_id=${quoted(harvestId())} AND target_date IS NOT NULL`,
+			`SELECT 1 FROM launch WHERE plant_id=${quoted(harvestId(app))} AND target_date IS NOT NULL`,
 			"Launch Sunday",
 		);
 		await s.go("/launch");
@@ -554,19 +594,20 @@ async function launchOutcome(s, attendance, reason) {
 	const correcting = (await button(launchCard(s), "Correct").count()) > 0;
 	await button(launchCard(s), correcting ? "Correct" : "Record Launch Sunday").click();
 	const form = s.page.getByRole("dialog", { name: correcting ? "Correct Launch Sunday" : "Record Launch Sunday" });
-	if (!correcting) await form.getByLabel("Date held").fill(today());
+	if (!correcting) await form.getByLabel("Date held").fill(today(app));
 	await form.getByRole("textbox", { name: /^Attendance/ }).fill(String(attendance));
 	if (correcting) await form.getByRole("textbox", { name: /^Reason/ }).fill(reason);
 	await button(form, correcting ? "Save correction" : "Record").click();
 	await form.waitFor({ state: "hidden", timeout: 30_000 });
 	await stored(
+		app,
 		s,
-		`SELECT 1 FROM launch WHERE plant_id=${quoted(harvestId())} AND attendance=${attendance}`,
+		`SELECT 1 FROM launch WHERE plant_id=${quoted(harvestId(app))} AND attendance=${attendance}`,
 		"the attendance",
 	);
 }
 
-async function debrief(s, missing, note) {
+async function debrief(app, s, missing, note) {
 	await s.go("/launch");
 	const correct = button(s.main(), "Correct debrief");
 	if (await correct.count()) await correct.click();
@@ -585,14 +626,15 @@ async function debrief(s, missing, note) {
 	const submit = button(form, "Submit correction").or(button(form, "Submit debrief"));
 	await submit.first().click();
 	await stored(
+		app,
 		s,
-		`SELECT 1 FROM launch_debrief WHERE plant_id=${quoted(harvestId())} AND submitted_at IS NOT NULL AND went_well=${quoted(note)}
+		`SELECT 1 FROM launch_debrief WHERE plant_id=${quoted(harvestId(app))} AND submitted_at IS NOT NULL AND went_well=${quoted(note)}
 		AND missing_names=${quoted(missing ? "yes" : "no")}`,
 		"the debrief",
 	);
 }
 
-async function launchScreens(as) {
+async function launchScreens(app, as) {
 	const owner = await as("owner");
 	await owner.go("/launch");
 	const launch = await owner.text();
@@ -603,14 +645,14 @@ async function launchScreens(as) {
 	const oversight = {};
 	for (const who of ["sending", "network"]) {
 		const d = await as(who);
-		await d.go(`/network/plants/${harvestId()}`);
+		await d.go(`/network/plants/${harvestId(app)}`);
 		await d.main().getByRole("heading", { level: 1 }).waitFor();
 		oversight[who] = await d.text();
 	}
 	const [guests, missing] = sql(
-		localAppOf.app,
+		app,
 		`SELECT facts->'criteria'->>'guest_data_entered', coalesce(facts->'debrief'->>'missingCount','') FROM assessment_run
-		WHERE plant_id=${quoted(harvestId())} AND outcome='published' ORDER BY recorded_at DESC LIMIT 1`,
+		WHERE plant_id=${quoted(harvestId(app))} AND outcome='published' ORDER BY recorded_at DESC LIMIT 1`,
 	)[0];
 	return { launch, journey, intelligence, oversight, assessed: { guests, missing: missing ? Number(missing) : null } };
 }
@@ -621,24 +663,23 @@ const LAUNCH_ROW = act(
 	"correct a wrong Launch debrief answer (guests not yet in People) and the Launch Sunday attendance",
 	"Launch, Plant Intelligence and the sending-church and network directors' plant views show the corrected answers; no file carries them; sent mail keeps its bytes",
 	async ({ as, app }) => {
-		localAppOf.app = app;
 		const s = await as("owner");
 		const wrong = 40 + (parseInt(RUN, 36) % 40);
 		const right = wrong + 7;
-		await launchOutcome(s, wrong, "Recount from the door tally");
-		await debrief(s, 3, `Went well ${RUN}`);
+		await launchOutcome(app, s, wrong, "Recount from the door tally");
+		await debrief(app, s, 3, `Went well ${RUN}`);
 		await settleJobs(app);
-		const before = await launchScreens(as);
+		const before = await launchScreens(app, as);
 		assert.match(before.launch, /3 remaining, as the debrief says/, "before: Launch evidence");
 		assert.match(before.launch, /Yes, 3/, "before: Launch's submitted debrief");
 		for (const who of ["sending", "network"])
 			assert.match(before.oversight[who], new RegExp(`Attendance ${wrong}\\b`), `before: ${who}'s plant view`);
 		const mail = outbox(app);
 
-		await debrief(s, 0, `Went well ${RUN}`);
-		await launchOutcome(s, right, "Counted the nursery");
+		await debrief(app, s, 0, `Went well ${RUN}`);
+		await launchOutcome(app, s, right, "Counted the nursery");
 		await settleJobs(app);
-		const after = await launchScreens(as);
+		const after = await launchScreens(app, as);
 		assert.match(after.launch, /The debrief says every guest is in People/, "Launch evidence");
 		assert.doesNotMatch(after.launch, /Yes, 3/, "Launch's submitted debrief");
 		assert.match(after.launch, new RegExp(`Attendance ${right}\\b`), "Launch's outcome");
@@ -659,7 +700,7 @@ const LAUNCH_ROW = act(
 	},
 );
 
-async function setRegion(s, city, area) {
+async function setRegion(app, s, city, area) {
 	await s.go("/settings");
 	await s
 		.main()
@@ -674,19 +715,20 @@ async function setRegion(s, city, area) {
 	await button(form, "Save Region").click();
 	await form.waitFor({ state: "hidden", timeout: 30_000 });
 	await stored(
+		app,
 		s,
-		`SELECT 1 FROM plant_geography g WHERE g.plant_id=${quoted(harvestId())} AND g.city=${quoted(city)}
+		`SELECT 1 FROM plant_geography g WHERE g.plant_id=${quoted(harvestId(app))} AND g.city=${quoted(city)}
 		AND g.id=(SELECT x.id FROM plant_geography x WHERE x.plant_id=g.plant_id ORDER BY x.effective_at DESC, x.id DESC LIMIT 1)`,
 		`the ${city} Region`,
 	);
 }
 
-async function networkRun(s) {
+async function networkRun(app, s) {
 	await s.go("/network/intelligence");
 	const refresh = button(s.main(), "Refresh");
 	if (await refresh.count()) {
 		await refresh.click();
-		await settleJobs(localAppOf.app);
+		await settleJobs(app);
 		await s.go("/network/intelligence");
 	}
 	await s
@@ -699,7 +741,7 @@ async function networkRun(s) {
 	return s.text();
 }
 
-async function regionScreens(as) {
+async function regionScreens(app, as) {
 	const owner = await (await as("owner")).go("/settings");
 	const settings = await owner.text();
 	const views = {};
@@ -707,9 +749,9 @@ async function regionScreens(as) {
 		const d = await as(who);
 		await d.go("/network");
 		const directory = await d.text();
-		await d.go(`/network/plants/${harvestId()}`);
+		await d.go(`/network/plants/${harvestId(app)}`);
 		await d.main().getByRole("heading", { level: 1 }).waitFor();
-		views[who] = { directory, plant: await d.text(), intelligence: await networkRun(d) };
+		views[who] = { directory, plant: await d.text(), intelligence: await networkRun(app, d) };
 	}
 	return { settings, views };
 }
@@ -724,17 +766,16 @@ const REGION_ROW = act(
 	"correct the church's wrong Reporting Region",
 	"Settings, the sending-church and network directors' directory and plant views, and Network Intelligence's regional results show the corrected Region; no file carries it; sent mail keeps its bytes",
 	async ({ as, app }) => {
-		localAppOf.app = app;
 		const s = await as("owner");
-		await setRegion(s, "Dallas", DALLAS);
+		await setRegion(app, s, "Dallas", DALLAS);
 		await settleJobs(app);
-		const before = await regionScreens(as);
+		const before = await regionScreens(app, as);
 		assert.match(before.settings, new RegExp(`Reporting Region .*${DALLAS.split(",")[0]}`), "before: Settings");
 		const mail = outbox(app);
 
-		await setRegion(s, "Austin", AUSTIN);
+		await setRegion(app, s, "Austin", AUSTIN);
 		await settleJobs(app);
-		const after = await regionScreens(as);
+		const after = await regionScreens(app, as);
 		assert.ok(after.settings.includes(AUSTIN.split(" (")[0]), "Settings");
 		assert.ok(!after.settings.includes("Dallas"), "Settings still shows Dallas");
 		for (const who of ["sending", "network"])
