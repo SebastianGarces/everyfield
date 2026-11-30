@@ -406,7 +406,7 @@ const counts = (app) =>
 			(SELECT string_agg(coalesce(leader_person_id::text,'-'), ',' ORDER BY id) FROM team WHERE plant_id='${plant(app)}')`,
 	);
 
-export async function refusedWrite(s, app, said) {
+async function refusedWrite(s, app, said) {
 	const before = counts(app);
 	const asked = await ask(s, said);
 	assert.equal(
@@ -419,7 +419,7 @@ export async function refusedWrite(s, app, said) {
 	return asked;
 }
 
-export const refusal = (role, screen, said) =>
+const refusal = (role, screen, said) =>
 	act(
 		role,
 		screen,
@@ -514,7 +514,7 @@ const DIRECTOR_READS = DIRECTORS.map((role) =>
 	),
 );
 
-export async function notSavedThenScreen(s, asked) {
+async function notSavedThenScreen(s, asked) {
 	const panel = await reopen(s);
 	await asked.card.getByRole("button", { name: "Approve" }).click();
 	const card = panel.getByRole("region", { name: "Not saved" }).last();

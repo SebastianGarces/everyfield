@@ -62,10 +62,10 @@ const churchDocument = (app, id) => {
 	return [columns, trailRows, bodyOf(body, id)];
 };
 
-const newestDocument = (app, title) =>
+const newestDocument = (app, title, tenant = plant(app)) =>
 	one(
 		app,
-		`SELECT id FROM document WHERE tenant_id='${plant(app)}' AND title=${quoted(title)} ORDER BY (SELECT min(recorded_at) FROM document_revision r WHERE r.document_id=document.id) DESC LIMIT 1`,
+		`SELECT id FROM document WHERE tenant_id='${tenant}' AND title=${quoted(title)} ORDER BY (SELECT min(recorded_at) FROM document_revision r WHERE r.document_id=document.id) DESC LIMIT 1`,
 	);
 
 async function replaceInEditor(s, find, replace) {
@@ -657,7 +657,7 @@ const restState = (app) =>
 			(SELECT count(*) FROM audit_event WHERE tenant_id='${plant(app)}' AND action NOT LIKE 'evry.%')`,
 	);
 
-export async function refusedHere(s, app, said, path = "/overview") {
+async function refusedHere(s, app, said, path = "/overview") {
 	const before = restState(app);
 	const asked = await ask(s, said, { path });
 	assert.equal(
@@ -850,13 +850,6 @@ const ownDocument = (app, id) => {
 	return [columns, trailRows, bodyOf(body, id)];
 };
 
-const newestOwn = (app, title) =>
-	one(
-		app,
-		`SELECT id FROM document WHERE tenant_id='${discoveryTenant(app)}' AND title=${quoted(title)}
-		ORDER BY (SELECT min(recorded_at) FROM document_revision r WHERE r.document_id=document.id) DESC LIMIT 1`,
-	);
-
 const DISCOVERY_REST_ROWS = [
 	act(
 		"discovery",
@@ -892,7 +885,7 @@ const DISCOVERY_REST_ROWS = [
 			await s.page.waitForURL(/\/documents\/written\/[0-9a-f-]{36}/);
 			const screen = s.path().split("/")[3];
 			await asksAndApproves(s, `Start a document from the ${DISCOVERY_TEMPLATE} template`, "/documents");
-			const evry = newestOwn(app, DISCOVERY_TEMPLATE);
+			const evry = newestDocument(app, DISCOVERY_TEMPLATE, discoveryTenant(app));
 			assert.notEqual(evry, screen, "Evry made no new document");
 			await s.go("/documents");
 			for (const id of [screen, evry]) await s.main().locator(`a[href$="${id}"]`).first().waitFor({ timeout: 15_000 });

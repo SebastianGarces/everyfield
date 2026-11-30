@@ -1090,7 +1090,6 @@ function areaScreen({ operation, review }: Review): { href: string; label: strin
 		return who?.href ? { href: who.href, label: `Open ${who.label}` } : { href: "/wiki", label: "Open the Wiki" };
 	if (isLaunch(operation)) return { href: "/launch", label: "Open Launch" };
 	if (operation.startsWith("intelligence.")) return { href: "/intelligence", label: "Open Plant Intelligence" };
-	if (isIntelligence(operation)) return intelligencePage(operation);
 	if (isNotification(operation)) return { href: "/settings/notifications", label: "Open Notifications settings" };
 	if (isSettings(operation) && !operation.startsWith("seats.")) return settingsLink(operation, who);
 	return null;
