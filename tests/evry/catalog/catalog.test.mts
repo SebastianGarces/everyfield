@@ -355,7 +355,7 @@ test("INV-catalog: the phase and signal tools follow the context: Owner and Admi
 			readCatalog(actor)
 				.domains.filter((d) => [...plantDomains, ...shared].includes(d.domain))
 				.map((d) => d.domain),
-			actor.contextKind === "account" ? shared : [],
+			actor.contextKind === "account" ? shared : ["wiki"],
 			actor.contextKind,
 		);
 	}
@@ -436,7 +436,7 @@ test("INV-member-capabilities: a Member who may change only their own notificati
 	assert.doesNotMatch(describeCatalog(catalog(["people.updatePerson"])), /Owner or Admin/);
 });
 
-test("INV-organization-catalog: only an organization Owner or Admin gets the two oversight digest tools, the organization profile change, the link invitation changes, the stage, goal and program writes, the Network Intelligence writes and the four organization Wiki writes; every seat reads its pipeline and programs and may propose a next version or an enrollment change, which only a program's director gets a card for, and only a network seat reads its sending churches", () => {
+test("INV-organization-catalog: only an organization Owner or Admin gets the two oversight digest tools, the organization profile change, the link invitation changes, the stage, goal and program writes, the Network Intelligence writes and the four organization Wiki writes; every seat reads its pipeline, programs and Wiki and may propose a next version or an enrollment change, which only a program's director gets a card for, and only a network seat reads its sending churches", () => {
 	const id = "00000000-0000-4000-8000-0000000000a1";
 	const actor = (owner: EvryActor["owner"], contextKind: EvryActor["contextKind"], role: EvryActor["role"]) =>
 		({
@@ -476,6 +476,13 @@ test("INV-organization-catalog: only an organization Owner or Admin gets the two
 		"development.confirmMilestone",
 		"development.completeMilestone",
 	];
+	const wikiReads = [
+		"wiki.search",
+		"wiki.referenceExcerpt",
+		"wiki.navigation",
+		"wiki.articles.list",
+		"wiki.tableOfContents",
+	];
 	const ownReads = ["associations.listInvitations", "associations.getHistory", "settings.getSection"];
 	const orgWiki = [
 		"wiki.organizationArticles.add",
@@ -489,6 +496,7 @@ test("INV-organization-catalog: only an organization Owner or Admin gets the two
 			[
 				oversight[0],
 				...pipeline,
+				...wikiReads,
 				...ownReads,
 				"organizations.getProfile",
 				"account.getAvatar",
@@ -515,6 +523,7 @@ test("INV-organization-catalog: only an organization Owner or Admin gets the two
 		);
 	assert.deepEqual(tools(actor(organization, "sending_church", "member")), [
 		...pipeline,
+		...wikiReads,
 		...ownReads,
 		"organizations.getProfile",
 		"account.getAvatar",
@@ -536,6 +545,7 @@ test("INV-organization-catalog: only an organization Owner or Admin gets the two
 			...pipeline,
 			"oversight.listSendingChurches",
 			"oversight.getSendingChurch",
+			...wikiReads,
 			...ownReads,
 			"organizations.getProfile",
 			"account.getAvatar",
