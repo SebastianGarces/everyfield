@@ -23,7 +23,7 @@ async function peopleSearch(s, query) {
 	return (await s.text()).replaceAll(query, "<query>");
 }
 
-async function wikiSearch(s, query) {
+export async function wikiSearch(s, query) {
 	await s.go("/wiki");
 	await s.page.getByRole("searchbox", { name: "Search the wiki" }).click();
 	const results = s.page.getByRole("dialog", { name: "Search the wiki" });
