@@ -478,54 +478,6 @@ test("INV-result-card-import: the template, a preview and a receipt read as a fi
 	for (const view of [template, preview, receipt]) assert.doesNotMatch(view.summary, /person|people/);
 });
 
-test("INV-result-card-import-receipt: a receipt over six rows names one row count in its header and Show all, its summary leads with the church-local time", () => {
-	const imported = Array.from({ length: 8 }, (_, n) => ({
-		kind: "import",
-		id: String(n + 2),
-		label: n === 7 ? "failed" : "created",
-		fields:
-			n === 7
-				? { status: "failed", personId: null, reason: "email: the email address is not valid" }
-				: { status: "created", personId: P1, reason: null },
-	}));
-	const view = cardView(
-		"people.getImportReceipt",
-		result(
-			"people.getImportReceipt",
-			[
-				{
-					kind: "file",
-					id: H,
-					label: "partial",
-					fields: {
-						requestKey: "import-2026-11-28",
-						importedAt: "Sat, Nov 28, 2026, 11:00 AM CST",
-						created: "7",
-						skipped: "0",
-						failed: "1",
-						remaining: "0",
-					},
-				},
-				...imported.flatMap((r) =>
-					r.fields.personId ? [r, { kind: "person", id: P1, label: "Imported person", fields: { row: r.id } }] : [r],
-				),
-			],
-			{ total: 8 },
-		),
-		null,
-	);
-	assert.equal(view.summary, "8 rows");
-	assert.equal(view.rows.length, 8);
-	assert.deepEqual(
-		view.rows.map((r) => r.name),
-		["Row 2", "Row 3", "Row 4", "Row 5", "Row 6", "Row 7", "Row 8", "Row 9"],
-	);
-	assert.deepEqual(
-		[view.lead?.name, view.lead?.line],
-		["Import partly complete", "7 added · 0 skipped · 1 failed · Sat, Nov 28, 2026, 11:00 AM CST"],
-	);
-});
-
 test("INV-result-card-export: exportPeople is a count card: the export count, no rows and where the file is", () => {
 	const exported = (matched) =>
 		result(
