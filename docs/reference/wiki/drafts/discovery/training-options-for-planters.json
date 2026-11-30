@@ -16,7 +16,7 @@
   ],
   "section_id": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
   "slug": "discovery/training-options-for-planters",
-  "sort_order": 9,
+  "sort_order": 10,
   "status": "draft",
   "title": "Training Options for Planters",
   "updated_at": "2026-10-26T19:40:00.000Z",
@@ -29,7 +29,7 @@
       "2.4",
       "2.5"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -146,9 +146,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article. Sources: 14 entries across 7 URLs checked, fetched 2026-11-30, all reachable, every quote on its page word for word. ATS Standards of Accreditation PDF (June 2026 revision): MDiv supervised practical experiences of sufficient duration, independent study but not an entire degree, qualified instructors evaluating student work (quote spans a page break), tuition stated publicly. ATS Terms and Definitions: credit hour equivalent work over a different period. Made to Flourish residency page: responsibility, mentoring, employment, minimum two years, local church. Acts 29 home page lists 02 Prepare (apprenticeships and residencies) before 03 Assess and Plant. Exponential 2025 Global page: what a digital ticket includes. ICF archived page (2025-01-07): its coaching definition. Note: \"Some outside planter courses use the words boot camp\" is an unsourced framing remark; the Boot Camp and Launch Team lines match training/boot-camp-overview and training/training-programs-overview. Scripture 2 Timothy 2:2 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK (\"plant\" only as a verb). Previews desktop and 390 px viewed: all sections, callouts, scripture block, checklist and LSB notice render."
     },
     "rulings": [
       "Bryan ruled B12 = Option A: \"Choose by learning need\" (2026-10-26).",
@@ -156,7 +156,9 @@
       "Wording: Acts 29, Made to Flourish, Exponential, the ATS Commission on Accrediting, and the International Coaching Federation are named only to define a format or a standard. They are not a recommended list, and no network sequence is adopted.",
       "Wording: outside planter courses that use the words boot camp are distinguished from the Wiki Boot Camp in training/boot-camp-overview and from Launch Team training in training/training-programs-overview.",
       "Wording: finished means observed practice, not attendance, so course completion is not treated as proof of readiness.",
-      "Wording: sort_order 9 is the next unused discovery order. Related slugs are discovery/finding-a-coach-mentor, the two training articles this piece must not be confused with, and discovery/is-church-planting-your-calling."
+      "Wording: sort_order 9 is the next unused discovery order. Related slugs are discovery/finding-a-coach-mentor, the two training articles this piece must not be confused with, and discovery/is-church-planting-your-calling.",
+      "Sort order 9 → 10: the six new Discovery articles all had 9; they follow the seed rows at 7 and 8 in this order: planter-assessment-what-to-expect, training-options-for-planters, your-partnership-agreement-with-a-sending-church, meeting-community-leaders, running-a-community-needs-survey, writing-a-target-area-report",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }

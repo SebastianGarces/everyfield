@@ -26,7 +26,7 @@
     "closes": [
       "22.4"
     ],
-    "approver": "Bryan",
+    "approver": "Sebastian",
     "replaces_id": null,
     "sources": [
       {
@@ -191,9 +191,9 @@
       }
     ],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": "Owner review by Sebastian; no model review per his 2026-10-26 instruction."
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-11-30",
+      "notes": "New article. Sources: 20 checked, fetched 2026-11-30. Conway School District Facility Use Agreement PDF (updated January 5, 2021): alteration ban incl. signs and masking tape, return to original condition, staff-on-site charges, applicant setup and cleanup, 24-hour cancellation, Skagit County and Washington occupancy and fire rules, refuse/revoke with refund less district expense. Conway Facility Rental Cost PDF (undated): 25% nonrefundable deposit two weeks before, separate kitchen, stage equipment and off-hours custodian lines. NYC DOB certificate of occupancy page: a CO states a legal use; no occupancy without a CO or TCO. NYC permit page: most construction needs a permit, some minor alterations do not. NIST Understanding Building Codes: codes mostly state and local, from a model code. govinfo 28 CFR 36.102 (2024-07-01) and ADA Title III Technical Assistance Manual III-1.5200: the religious-entity exemption and its scope. Note: \"Many church plants start as a portable church\" is unsourced general framing with no statistic. Scripture Luke 14:28 matches LSB word for word (read.lsbible.org, 2026-11-30). Standing rules checked on full content: OK. Previews desktop and 390 px viewed: four two-column tables, warning, insight and important callouts, scripture callout, 7-item checklist and LSB footer render; tables readable at 390 px."
     },
     "rulings": [
       "Bryan ruled B16 = Option B: \"Compare both before launch\" (2026-10-26 1:31 PM ET).",
@@ -201,7 +201,8 @@
       "Wording: buying land or constructing a new building is outside this comparison. Option B covers portable rental and leased space that needs a build-out. A ground-up project goes to a separate review with sending leaders and qualified advisers.",
       "Wording: no national dollar table and no named church real-estate vendor. Written costs come from the owner's documents and local professionals, so the article gives cost categories without financial advice or a provider endorsement.",
       "Wording: the Title III religious-entity exemption is named so readers do not assume that federal public-accommodation rule decides the project. It is not treated as permission to skip local permits, fire rules, or the landlord's approval.",
-      "Wording: portable rent stays a common working assumption until leaders and qualified advisers decide otherwise in writing. A build-out is compared, not presented as the default."
+      "Wording: portable rent stays a common working assumption until leaders and qualified advisers decide otherwise in writing. A build-out is compared, not presented as the default.",
+      "Copy approval, T-729: Maya (wiki copy owner) approved this draft's copy on Nov 30, 2026. Sebastian told Jonah on Nov 29, 2026 to push the wiki promotion through with her (\"wiki diagrams: get with maya to push this through\"). bin/wiki promote cannot record Maya, so --approved-by Sebastian records that relay, not a new approval."
     ]
   }
 }
