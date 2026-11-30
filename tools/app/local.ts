@@ -398,6 +398,17 @@ export function cookieFor(repo: Repo, persona: Persona, fresh: boolean): { name:
 	return readJson<Cookies>(cookiesPath(repo))![persona]!;
 }
 
+export async function cronTick(repo: Repo): Promise<number> {
+	const app = readLocalApp(repo);
+	const secrets = readJson<Secrets>(secretsPath(repo));
+	if (!app || !serving(app) || !secrets) throw new AppError(EXIT.noTarget, "no local app is up for this worktree");
+	const reply = await fetch(`${app.origin}/api/cron/jobs`, {
+		headers: { authorization: `Bearer ${secrets.cronSecret}` },
+	});
+	await reply.body?.cancel();
+	return reply.status;
+}
+
 export function down(repo: Repo): string {
 	const app = readLocalApp(repo);
 	if (!app) return "no local app was up";
