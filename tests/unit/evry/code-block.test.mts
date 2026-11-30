@@ -17,8 +17,6 @@ function clipboard(writeText: (text: string) => Promise<void>) {
 
 test("INV-markdown: Evry's fenced block carries a Copy button and an empty status for the announcement", () => {
 	const blocks = renderMarkdown(DOC_04, false, CodeBlock);
-	const code = blocks.find((block: { type?: unknown }) => block.type === CodeBlock);
-	assert.equal(code.props.text, CSV_HEADER);
 	const out = renderToStaticMarkup(createElement(Fragment, null, ...blocks));
 	assert.match(out, /<button[^>]*>.*Copy<\/button><span role="status" class="sr-only"><\/span>/);
 	assert.ok(out.includes(`<code>${CSV_HEADER}</code>`));

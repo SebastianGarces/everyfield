@@ -7,13 +7,11 @@ export type Inline =
 	| { kind: "code"; text: string }
 	| { kind: "link"; href: string; external: boolean; children: Inline[] };
 
-export type Align = "left" | "center" | "right" | null;
-
 export type Block =
 	| { kind: "paragraph"; lines: Inline[][] }
 	| { kind: "list"; ordered: boolean; items: Inline[][] }
 	| { kind: "heading"; level: number; children: Inline[] }
-	| { kind: "table"; align: Align[]; head: Inline[][]; rows: Inline[][][] }
+	| { kind: "table"; head: Inline[][]; rows: Inline[][][] }
 	| { kind: "code"; text: string };
 
 export function safeHref(raw: string): { href: string; external: boolean } | null {
@@ -149,9 +147,6 @@ function cells(line: string): string[] {
 	return parts;
 }
 
-const alignOf = (cell: string): Align =>
-	cell.startsWith(":") ? (cell.endsWith(":") ? "center" : "left") : cell.endsWith(":") ? "right" : null;
-
 const startsBlock = (line: string) => HEADING.test(line) || FENCE.test(line);
 
 export function parseMarkdown(text: string, open = false): Block[] {
@@ -216,8 +211,7 @@ export function parseMarkdown(text: string, open = false): Block[] {
 			next !== undefined && last(index + 1) && line.trimStart().startsWith("|") && PARTIAL_DELIMITER.test(next);
 		if (line.includes("|") && next !== undefined && (DELIMITER.test(next) || partialHead)) {
 			const head = cells(line);
-			const align = cells(next).map(alignOf);
-			if (partialHead || align.length === head.length) {
+			if (partialHead || cells(next).length === head.length) {
 				endBlocks(index - 1);
 				const rows: Inline[][][] = [];
 				let end = index + 2;
@@ -231,7 +225,6 @@ export function parseMarkdown(text: string, open = false): Block[] {
 				}
 				blocks.push({
 					kind: "table",
-					align: head.map((_, n) => align[n] ?? null),
 					head: head.map((cell) => parseInline(cell, false)),
 					rows,
 				});

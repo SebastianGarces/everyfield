@@ -1,13 +1,11 @@
 import { createElement as h, Fragment, type ComponentType, type ReactNode } from "react";
-import { parseMarkdown, type Align, type Inline } from "../../../components/markdown.ts";
+import { parseMarkdown, type Inline } from "../../../components/markdown.ts";
 
 const CODE = "rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[0.9em] text-ink";
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
-export const PRE =
-	"px-3 pb-3 font-mono text-sm leading-[1.5] whitespace-pre-wrap text-ink [overflow-wrap:anywhere]";
+export const PRE = "px-3 pb-3 font-mono text-sm leading-[1.5] whitespace-pre-wrap text-ink [overflow-wrap:anywhere]";
 const HEADING = "font-body text-md font-semibold text-ink";
 const CELL = "border-b border-line px-2 py-1.5 align-top break-words first:pl-0 last:pr-0";
-const ALIGN = { left: "text-left", center: "text-center", right: "text-right" } as const;
 
 function pieces(parts: Inline[]): ReactNode[] {
 	return parts.map((part, key) => {
@@ -40,12 +38,8 @@ export type CodeView = ComponentType<{ text: string }>;
 const PlainCode: CodeView = ({ text }) =>
 	h("pre", { className: `rounded-md bg-surface-2 pt-3 ${PRE}`, "data-code-block": "" }, h("code", null, text));
 
-const cell = (tag: "th" | "td", align: Align, content: Inline[], key: number) =>
-	h(
-		tag,
-		{ key, className: `${CELL} ${ALIGN[align ?? "left"]}${tag === "th" ? " font-medium text-ink" : ""}` },
-		...pieces(content),
-	);
+const cell = (tag: "th" | "td", content: Inline[], key: number) =>
+	h(tag, { key, className: tag === "th" ? `${CELL} text-left font-medium text-ink` : CELL }, ...pieces(content));
 
 export function renderMarkdown(text: string, open = false, Code: CodeView = PlainCode): ReactNode[] {
 	return parseMarkdown(text, open).map((block, key) => {
@@ -80,7 +74,7 @@ export function renderMarkdown(text: string, open = false, Code: CodeView = Plai
 							h(
 								"tr",
 								null,
-								block.head.map((content, n) => cell("th", block.align[n] ?? null, content, n)),
+								block.head.map((content, n) => cell("th", content, n)),
 							),
 						),
 						h(
@@ -90,7 +84,7 @@ export function renderMarkdown(text: string, open = false, Code: CodeView = Plai
 								h(
 									"tr",
 									{ key: r },
-									row.map((content, n) => cell("td", block.align[n] ?? null, content, n)),
+									row.map((content, n) => cell("td", content, n)),
 								),
 							),
 						),
