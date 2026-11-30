@@ -222,6 +222,30 @@ export const sourceOrderResult = z.strictObject({
 	revision: z.string(),
 	orderUnchanged: z.boolean(),
 });
+export const defaultSourceChoice = z.discriminatedUnion("kind", [
+	z.strictObject({ kind: z.literal("preferred") }),
+	z.strictObject({ kind: z.literal("global") }),
+	z.strictObject({ kind: z.literal("organization"), organizationId: z.uuid() }),
+]);
+export type DefaultSourceChoice = z.infer<typeof defaultSourceChoice>;
+export const setDefaultSourceRequest = z.strictObject({
+	requestKey,
+	input: z.strictObject({ source: defaultSourceChoice }),
+});
+export const defaultSourceResult = z.strictObject({
+	errorCode: z.enum(["access_denied", "source_unavailable"]).nullable(),
+	written: z.boolean(),
+});
+export const defaultSourceOption = z.strictObject({
+	kind: z.enum(["global", "church", "network"]),
+	organizationId: z.uuid().nullable(),
+	name: z.string(),
+});
+export const defaultSourceView = z.strictObject({
+	options: z.array(defaultSourceOption),
+	chosen: defaultSourceChoice,
+});
+export type DefaultSourceView = z.infer<typeof defaultSourceView>;
 export const exportResult = z.strictObject({
 	bytes: z.string().nullable(),
 	html: z.string().nullable(),

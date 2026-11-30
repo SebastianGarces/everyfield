@@ -9,6 +9,7 @@ import { AccountDeletionDialog } from "../flows/DeletionDialogs";
 import { EmailChange } from "../flows/EmailChange";
 import { PasswordDialog } from "../flows/PasswordDialog";
 import { PersonalTimezone } from "../flows/PersonalTimezone";
+import { WikiDefaultSource } from "../flows/WikiDefaultSource";
 import type { DeletionStatus, SectionResult, SettingsViewer } from "../port";
 import { attempt } from "../save";
 import { SaveFooter, SectionBody, SettingRow } from "../SectionParts";
@@ -127,6 +128,7 @@ function AccountForm({
 						}}
 					/>
 				</SettingRow>
+				{viewer.context === "plant" ? <WikiDefaultSource /> : null}
 				<SettingRow label="Sessions" description="Sign out here, or on every other device at once.">
 					<SessionActions />
 				</SettingRow>

@@ -5,6 +5,7 @@ import {
 	editorDocumentBlocks,
 	humanCredit,
 	wikiBlocks,
+	type DefaultSourceChoice,
 	type Diagram,
 	type WikiArticle,
 	type WikiBlock,
@@ -121,6 +122,18 @@ export function sourceRows(article: WikiArticle, names: ReadonlyMap<string, stri
 	add(article.sourceId, article.sourceKind, article.credit, article.state);
 	for (const alternate of article.alternates) add(alternate.sourceId, alternate.sourceKind, "", alternate.state);
 	return rows;
+}
+
+export function personalSource(chosen: DefaultSourceChoice | null): SourceChoice | null {
+	return !chosen || chosen.kind === "preferred" ? null : chosen;
+}
+
+export function copyFrom(article: WikiArticle | null, source: SourceChoice | null): WikiArticle | null {
+	if (!article || !source || source.kind === "current") return null;
+	if (article.hidden || article.state !== "published" || article.body == null) return null;
+	const matches =
+		source.kind === "global" ? article.sourceKind === "global" : article.sourceId === source.organizationId;
+	return matches ? article : null;
 }
 
 export type SourceOrder = { revision: string; churches: string[]; networks: string[] };

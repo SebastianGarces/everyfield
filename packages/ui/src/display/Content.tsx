@@ -286,6 +286,7 @@ export function WikiSourceBar({
 	sources,
 	currentId,
 	preferredId,
+	defaultId,
 	onChoose,
 	onSettings,
 	prefer,
@@ -297,6 +298,7 @@ export function WikiSourceBar({
 	sources: WikiSource[];
 	currentId: string;
 	preferredId: string;
+	defaultId?: string;
 	onChoose: (id: string) => void;
 	onSettings?: () => void;
 	prefer?: { name: string; onSelect: () => void };
@@ -307,7 +309,19 @@ export function WikiSourceBar({
 }) {
 	const current = sources.find((s) => s.id === currentId) ?? sources[0];
 	if (!current) return null;
-	const named = currentId !== preferredId;
+	const home = defaultId ?? preferredId;
+	const named = currentId !== home;
+	const homeName = sources.find((s) => s.id === home)?.name;
+	const mark = (id: string) =>
+		!defaultId
+			? id === preferredId
+				? " · your preferred source"
+				: ""
+			: id === defaultId
+				? " · your default source"
+				: id === preferredId
+					? " · your church's preferred source"
+					: "";
 	const bar = (
 		<div
 			data-view={named ? "named" : "default"}
@@ -344,7 +358,7 @@ export function WikiSourceBar({
 									<span className="block font-medium text-ink">{s.name}</span>
 									<span className="block text-xs text-text-2">
 										{s.meta}
-										{s.id === preferredId ? " · your preferred source" : ""}
+										{mark(s.id)}
 									</span>
 								</span>
 								<DropdownMenu.ItemIndicator>
@@ -356,7 +370,11 @@ export function WikiSourceBar({
 					<MenuSeparator />
 					<MenuLabel className="text-xs font-normal">
 						Choosing a source changes only what you read now.
-						{prefer ? null : " Your church's preferred source is set in Settings."}
+						{defaultId
+							? " Your default source is set in your account settings."
+							: prefer
+								? null
+								: " Your church's preferred source is set in Settings."}
 					</MenuLabel>
 					{prefer ? (
 						<DropdownMenu.Item onSelect={prefer.onSelect} className={MENU_ACTION}>
@@ -372,11 +390,11 @@ export function WikiSourceBar({
 			</Menu>
 			<span className="min-w-[220px] flex-1 text-sm text-text-2 max-app-sm:min-w-full">
 				{current.meta}
-				{named ? "" : " · your preferred source"}
+				{named ? "" : mark(current.id)}
 			</span>
 			{named ? (
-				<Button variant="ghost" size="sm" onClick={() => onChoose(preferredId)}>
-					Back to your preferred source
+				<Button variant="ghost" size="sm" onClick={() => onChoose(home)}>
+					{defaultId ? `Back to ${homeName ?? "your default source"}, your default` : "Back to your preferred source"}
 				</Button>
 			) : null}
 			{admin ? (

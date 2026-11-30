@@ -70,9 +70,9 @@
   "contract_status": "Reviewed starting design; builders may change it through a reviewed migration.",
   "as_of": "2026-10-17",
   "implementation_authorized": false,
-  "table_count": 129,
-  "column_count": 1446,
-  "foreign_key_count": 416,
+  "table_count": 130,
+  "column_count": 1451,
+  "foreign_key_count": 419,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
     "date": "YYYY-MM-DD local calendar date, never UTC midnight instant.",
@@ -47332,6 +47332,182 @@
           "venue_ck_0",
           "venue_ck_1"
         ]
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "wiki_default_source",
+      "domain": "wiki",
+      "purpose": "The Source one person's Wiki articles open on in one church plant, chosen in their own settings; no row means the plant's preferred source (T-734, D-3159).",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-C-004"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-034"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "additional_producers": [
+          "WP-034"
+        ],
+        "rule": "T-734 personal default Wiki source through Drizzle Kit."
+      },
+      "feature_ids": [
+        "WIKI-008"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "wiki",
+      "invariants": [
+        "A null organization_id is Everyfield's version; an organization is stored only while the plant has a live affiliation with it that shares Wiki.",
+        "Reads honor the row only while that affiliation still shares Wiki, so an ended or unshared link falls back to the plant's order."
+      ],
+      "revision": "One row per account and plant; a save replaces it in one statement, and choosing the plant's preferred source deletes it.",
+      "idempotency": "Saving the same choice again leaves the same row.",
+      "deletion": "Holds a reading preference only; goes with its account, plant or organization row.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "note": "",
+          "name": "account_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "plant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "organization_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "note": "",
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        {
+          "columns": [
+            "account_id",
+            "plant_id"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "A reading preference goes with its account."
+          },
+          "columns": [
+            "account_id"
+          ],
+          "references": {
+            "table": "account",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "A preference for a deleted organization is dropped."
+          },
+          "columns": [
+            "organization_id"
+          ],
+          "references": {
+            "table": "organization",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "A reading preference goes with its plant."
+          },
+          "columns": [
+            "plant_id"
+          ],
+          "references": {
+            "table": "plant",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {
+        "wiki_default_source_plant": {
+          "name": "wiki_default_source_plant",
+          "isUnique": false,
+          "columns": [
+            {
+              "expression": "plant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wiki_default_source_organization": {
+          "name": "wiki_default_source_organization",
+          "isUnique": false,
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "constraint_names": {
+        "primary": [],
+        "unique": [
+          "wiki_default_source_key"
+        ],
+        "foreign": [
+          "wiki_default_source_account_id_account_id_fk",
+          "wiki_default_source_plant_id_plant_id_fk",
+          "wiki_default_source_organization_id_organization_id_fk"
+        ],
+        "checks": []
       },
       "policies": {},
       "rls": false

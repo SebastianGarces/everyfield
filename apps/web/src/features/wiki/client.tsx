@@ -189,12 +189,14 @@ export function SourceBar({
 	sources,
 	currentId,
 	preferredId,
+	defaultId,
 	canOrder,
 	order,
 }: {
 	sources: SourceRow[];
 	currentId: string;
 	preferredId: string;
+	defaultId: string | null;
 	canOrder: boolean;
 	order: SourceOrder | null;
 }) {
@@ -207,7 +209,7 @@ export function SourceBar({
 	const [loading, startLoading] = useTransition();
 	const hrefFor = (id: string) => {
 		const params = new URLSearchParams(search.toString());
-		if (id === preferredId) params.delete("source");
+		if (id === (defaultId ?? preferredId)) params.delete("source");
 		else {
 			const row = sources.find((source) => source.id === id);
 			params.set("source", row?.kind === "global" ? "global" : id);
@@ -235,7 +237,7 @@ export function SourceBar({
 		params.delete("source");
 		const query = params.toString();
 		startLoading(() => {
-			if (search.has("source")) router.push(query ? `${pathname}?${query}` : pathname);
+			if (search.has("source") && !defaultId) router.push(query ? `${pathname}?${query}` : pathname);
 			else router.refresh();
 		});
 	};
@@ -260,6 +262,7 @@ export function SourceBar({
 			}))}
 			currentId={currentId}
 			preferredId={preferredId}
+			defaultId={defaultId ?? undefined}
 			onChoose={(id) => {
 				setSaid(null);
 				router.push(hrefFor(id));
