@@ -68,7 +68,8 @@ export const GIVENS: Record<string, Check> = {
 			),
 		);
 		if (!meeting) return "no Vision Meeting #2 in the fixture church";
-		if (meeting.day >= chicagoDay(new Date())) return `Vision Meeting #2 is dated ${meeting.day}, not before today`;
+		const day = String(meeting.day);
+		if (day >= chicagoDay(new Date())) return `Vision Meeting #2 is dated ${day}, not before today`;
 		if (meeting.status !== "completed") return `Vision Meeting #2 is ${meeting.status}, not held`;
 		if (meeting.finalized_at) return "Vision Meeting #2's attendance is finalized, so no walk-in can be added";
 		const attended = await q(sql`SELECT 1 FROM participation p JOIN person x ON x.id=p.person_id
