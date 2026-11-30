@@ -143,6 +143,44 @@ test("AC:TARGET-IDN-001 INV-identity: normalized login and reset budgets reserve
 	);
 });
 
+test("AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a resend queues one more, a resend past the reset budget queues none, and the link confirms the account", async () => {
+	const email = "confirm-on-signup@example.test";
+	const confirmations = async () => {
+		await f.runDeliveryRequests();
+		return (
+			await f.db.execute(
+				querySql`SELECT count(*)::int n FROM mail m JOIN account a ON a.id=m.tenant_id JOIN auth_user u ON u.id=a.auth_user_id
+					WHERE u.email=${email} AND m.purpose='email_verification'`,
+			)
+		).rows[0]!.n;
+	};
+	f.setIp("127.0.0.34");
+	assert.deepEqual(await (await register(f, email)).json(), { status: "continue_identity_proof" });
+	assert.equal(await confirmations(), 1);
+	assert.deepEqual(await (await register(f, email)).json(), { status: "continue_identity_proof" });
+	assert.equal(await confirmations(), 1);
+	f.setIp("127.0.0.35");
+	assert.equal((await f.req("send-verification-email", { email })).status, 200);
+	assert.equal(await confirmations(), 2);
+	for (let n = 0; n < 2; n++) assert.equal((await f.req("send-verification-email", { email })).status, 200);
+	assert.equal(await confirmations(), 4);
+	const refused = await f.req("send-verification-email", { email });
+	assert.equal(refused.status, 429);
+	assert.equal(((await refused.json()) as { code: string }).code, "rate_limited");
+	assert.equal(await confirmations(), 4);
+	await f.dispatch();
+	const link = f.effects.find((v) => v.to === email && v.text.startsWith("Verify your email"));
+	assert.ok(link);
+	const proof = new URL(link.text.split("\n")[2]!).searchParams.get("token");
+	assert.ok(proof);
+	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
+	assert.equal(
+		(await f.db.execute(querySql`SELECT email_verified FROM auth_user WHERE email=${email}`)).rows[0]!.email_verified,
+		true,
+	);
+	f.setIp(null);
+});
+
 test("INV-identity: a rate-limited refusal names the end of the budget window it hit", async () => {
 	const minutesOut = async (response: Response) => {
 		assert.equal(response.status, 429);
@@ -560,7 +598,7 @@ test("INV-identity: existing and missing recovery/verification requests perform 
 		}
 	assert.equal(f.pendingDeliveryCount(), 4);
 	await f.dispatch();
-	assert.equal(f.effects.filter((e) => e.to === "deferred@example.test").length, 2);
+	assert.equal(f.effects.filter((e) => e.to === "deferred@example.test").length, 3);
 });
 
 test("BUG-PR94: killing post-response recovery work leaves no stuck state and permits the next budgeted request", async () => {
@@ -630,7 +668,8 @@ test("BUG-PR94: killing post-response recovery work leaves no stuck state and pe
 		assert.equal((await signIn(f, email)).status, 200);
 		assert.deepEqual(await (await f.req(path, { email })).json(), { status: "accepted" });
 		await f.dispatch();
-		assert.equal(f.effects.filter((e) => e.to === email).length, 1);
+		const subject = path === "request-password-reset" ? "Reset your password" : "Verify your email";
+		assert.equal(f.effects.filter((e) => e.to === email && e.text.startsWith(subject)).length, i + 1);
 		assert.equal(
 			(
 				await f.db.execute(

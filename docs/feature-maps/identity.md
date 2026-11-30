@@ -28,6 +28,7 @@ flowchart LR
   s0 -- "link #quot;Start your church#quot;" --> s2
   s2 -.- s2_st0(("form"))
   s2 --- s2_b0["register<br/>tests + cases"]
+  s2 --- s2_b1["confirmation-mail<br/>tests + cases"]
   s3["identity.recover<br/>/recover-password"]
   s3_link0 --> s3
   s3 -.- s3_st0(("form"))
@@ -208,6 +209,16 @@ Registration reveals no account or church, and a repeated registration ends in o
 - Catalog: IDN-002
 - Cases: TARGET-IDN-030
 - Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 AC:WP005-API-STAGED INV-nonenumeration: pending credentials reveal no account or tenant authority, duplicate registration converges, authenticated self resumes`
+
+#### identity.register#confirmation-mail
+
+A new registration, by sign-up or by invitation, queues one confirmation email; registering again with an address that has an account queues none.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002, IDN-003
+- Cases: TARGET-IDN-030
+- Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a resend queues one more, a resend past the reset budget queues none, and the link confirms the account`
+- Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native invitation signup, sign-in and exact resume never activate from email equality`
 
 ### identity.recover
 
