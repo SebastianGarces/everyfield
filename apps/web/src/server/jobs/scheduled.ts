@@ -5,6 +5,7 @@ import { documentsWriter } from "@everyfield/domain/documents";
 import { createAssessmentJob, createRelease, runAssessmentBatch, type Drafter } from "@everyfield/domain/intelligence";
 import { runIntelligenceRefreshBatch, scheduleIntelligenceRefresh } from "@everyfield/domain/oversight";
 import { deleteExpiredImportFiles } from "@everyfield/domain/people";
+import { sweepUpNext } from "@everyfield/domain/tasks";
 import { closeLostJobs, type EffectPorts } from "@everyfield/evry";
 import {
 	cancelUnsubscribedHeld,
@@ -97,6 +98,7 @@ export function scheduledJobs(config: {
 			["lifecycle-purge", "purged", cleanup && storage && (() => runDuePurges(db, cleanup, storage, 2, until))],
 			["evry-effect", "effects", effects && (() => runEffects(db, switches, effects, 4, until))],
 			["assistant-turn", "turns", () => runTurns(db, switches, 4, until)],
+			["up-next", null, () => sweepUpNext(db)],
 			["digest-planning", "planned", digests && (() => planDigests(db, asOf))],
 			["digest-delivery", "digests", digests && (() => digests.run(db, asOf, undefined, until))],
 			["notification", "notified", notifications && (() => notifications.run(db, asOf, undefined, until))],
