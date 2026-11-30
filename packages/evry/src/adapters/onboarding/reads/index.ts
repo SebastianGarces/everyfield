@@ -13,6 +13,8 @@ import { liveAuthority } from "../../../context/authority.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { accountContext, plantOwner } from "../../native.ts";
 
+const FOUNDATIONS = [...foundations.articles].sort((a, b) => a.sort_order - b.sort_order);
+
 type Resume = Extract<z.infer<typeof resumeResult>, { status: "available" }>;
 type Profile = Extract<z.infer<typeof discoveryProfileResult>, { status: "active" }>["profile"];
 
@@ -130,7 +132,7 @@ export const ONBOARDING_READS = [
 	{
 		operation: "discovery.getProfile",
 		description:
-			"The signed-in account's own Discovery space: the sending churches and networks it is linked to, what each link shares, and how many foundation articles it has read. It never shows another account's space",
+			"The signed-in account's own Discovery space: the sending churches and networks it is linked to, what each link shares, and each foundation article in the Discovery home's order, marked read or not read yet. It never shows another account's space",
 		input: z.strictObject({}),
 		allowed: accountContext,
 		async invoke(tx, actor, _input, native): Promise<SourceResult> {
@@ -159,9 +161,12 @@ export const ONBOARDING_READS = [
 							.join(", ") || null,
 				},
 			}));
+			const read = new Set(profile.reading.articles.map((a) => a.articleId));
+			const articles = FOUNDATIONS.map((a) => ({ title: a.title, read: read.has(a.id) }));
 			return result("discovery.getProfile", rows, {
-				foundationsRead: profile.reading.articles.length,
-				foundationsTotal: foundations.article_count,
+				foundationsRead: articles.filter((a) => a.read).length,
+				foundationsTotal: articles.length,
+				foundations: articles.map((a) => `${a.title} (${a.read ? "read" : "not read yet"})`).join("; "),
 			});
 		},
 	} satisfies ReadAdapter<Record<string, never>>,
