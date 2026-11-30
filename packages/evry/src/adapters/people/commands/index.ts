@@ -78,12 +78,14 @@ const personId = z.uuid();
 const reason = changeStatusRequest.shape.input.shape.reason;
 
 const createInput = createPersonRequest.shape.input;
+const QUICK_COUNTRY = "US";
 const createPerson = reviewed({
 	operation: "people.createPerson",
 	description:
 		"Propose adding one person to this church with their name, contact, address, stage, source and notes. When the user says how they came, such as to vision night, set source to match (vision_meeting) and keep the rest, such as who invited them, in sourceDetails: it needs no meeting, so don't ask which one. Nothing changes until the user approves the exact review.",
 	input: createInput,
-	review(_actor, value) {
+	review(_actor, asked) {
+		const value = { ...asked, country: asked.country === undefined ? QUICK_COUNTRY : asked.country };
 		const changes = Object.entries(value).flatMap(([field, after]) =>
 			after === undefined ? [] : [{ field, before: null, after }],
 		);

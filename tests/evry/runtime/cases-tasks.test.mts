@@ -17,6 +17,7 @@ import {
 	type Play,
 	type Reply,
 } from "./case-world.mts";
+import { sameOnBothRoutes } from "./journeys.mts";
 
 let w: CaseWorld;
 before(async () => {
@@ -559,3 +560,7 @@ for (const mode of MODES)
 		assert.deepEqual(await w.rows(sql`SELECT * FROM task WHERE plant_id=${c.P.id} ORDER BY id`), held);
 		assert.equal(await told(), sent);
 	});
+
+test("INV-screen-parity a Member's own task completed on the Tasks screen and through an approved Evry review saves the same rows", async () => {
+	await sameOnBothRoutes(w, "own-task");
+});

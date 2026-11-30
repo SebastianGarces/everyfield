@@ -198,6 +198,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 	const [, startAction] = useTransition();
 
 	const [list, setList] = useState(() => ({ answer: loaded, store: createTasksPageStore(loaded) }));
+	const arrived = list.answer === loaded ? null : loaded.opened;
 	if (list.answer !== loaded) setList({ answer: loaded, store: createTasksPageStore(loaded) });
 	const pageStore = list.store;
 	const { items, counts, total, selected, report } = useStore(pageStore, useShallow(pageFields));
@@ -217,6 +218,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 	const deleting = useStore(store, (s) => s.deleting);
 	const lanes = useStore(store, (s) => s.lanes);
 	const { actions } = store.getState();
+	if (arrived && arrived.task.id !== openId) actions.arrive(arrived);
 	useSyncExternalStore(lanes.subscribe, lanes.version, lanes.version);
 	const known = () => store.getState().details;
 	const setDetails = actions.details;

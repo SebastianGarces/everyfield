@@ -586,6 +586,9 @@ function Footer({
 						Revise
 					</Button>
 				) : null}
+				{(review.stale || review.review.earlier || review.review.refusal) && screen ? (
+					<ScreenLink screen={screen} />
+				) : null}
 				<span className="flex-1" />
 				{cancel}
 				{r.busy ? (
@@ -726,20 +729,17 @@ function Footer({
 				) : null}
 			</>
 		);
-	else if (view === "refused" && screen)
+	else if (view === "refused" && screen) body = <ScreenLink screen={screen} />;
+	else if (view === "unconfirmed" && (screen || retryable(review, r.lapsed)))
 		body = (
-			<Button size="sm" variant="secondary" asChild>
-				<IntentLink href={screen.href}>
-					{screen.label}
-					<Icon icon={ArrowRight02Icon} size={16} />
-				</IntentLink>
-			</Button>
-		);
-	else if (view === "unconfirmed" && retryable(review, r.lapsed))
-		body = (
-			<Button size="sm" variant="secondary" loading={r.busy === "retry"} onClick={() => void r.retry()}>
-				Try again
-			</Button>
+			<>
+				{retryable(review, r.lapsed) ? (
+					<Button size="sm" variant="secondary" loading={r.busy === "retry"} onClick={() => void r.retry()}>
+						Try again
+					</Button>
+				) : null}
+				{screen ? <ScreenLink screen={screen} /> : null}
+			</>
 		);
 	else if (view === "expired" && review.outcome === null && reviseInput(review) !== null)
 		body = (
@@ -752,6 +752,17 @@ function Footer({
 			{body}
 		</div>
 	) : null;
+}
+
+function ScreenLink({ screen }: { screen: { href: string; label: string } }) {
+	return (
+		<Button size="sm" variant="secondary" asChild>
+			<IntentLink href={screen.href}>
+				{screen.label}
+				<Icon icon={ArrowRight02Icon} size={16} />
+			</IntentLink>
+		</Button>
+	);
 }
 
 function DocumentLink({ review }: { review: Review }) {

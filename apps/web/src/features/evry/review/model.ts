@@ -1061,12 +1061,20 @@ export function openAfter(review: Review): { href: string; label: string } | nul
 
 export function screenFor(review: Review): { href: string; label: string } | null {
 	if (review.review.withheld) return null;
+	const who = review.review.target;
 	if (isInvitation(review.operation) && !review.receipt?.meetingId)
 		return { href: "/meetings", label: "Open Meetings" };
+	if (isMeetings(review.operation))
+		return who?.kind === "meeting"
+			? { href: `/meetings/${who.id}`, label: "Open the meeting" }
+			: { href: "/meetings", label: "Open Meetings" };
 	if (review.operation === "people.executeBulkImport") return { href: "/people/import", label: "Open Import" };
 	if (review.operation.startsWith("teams.")) return { href: "/ministries", label: "Open Ministries" };
+	if (isMail(review.operation)) return { href: "/communication", label: "Open Messages" };
 	if (review.operation.startsWith("notifications.mark")) return { href: "/notifications", label: "Open notifications" };
-	return openAfter(review);
+	return (
+		openAfter(review) ?? (review.operation.startsWith("people.") ? { href: "/people", label: "Open People" } : null)
+	);
 }
 
 export const approvable = (review: Pick<Review, "operation">, uploadShown: boolean) =>
