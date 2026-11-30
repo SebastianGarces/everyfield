@@ -962,6 +962,11 @@ test("AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native inv
 	});
 	assert.deepEqual(await duplicate.json(), { status: "continue_identity_proof" });
 	assert.equal(duplicate.headers.get("set-cookie"), null);
+	const confirmations = async (email: string) => {
+		await native.deliver();
+		return native.identityMail.filter((m) => m.address === email && m.purpose === "email_verification").length;
+	};
+	assert.equal(await confirmations(s.recipient.email), 0);
 	const s2 = await f.setup(),
 		newEmail = key() + "@example.test";
 	s2.recipient.email = newEmail;
@@ -973,6 +978,10 @@ test("AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native inv
 		{ "x-test-ip": "127.0.0.22" },
 	);
 	assert.deepEqual(await created.json(), { status: "continue_identity_proof" });
+	assert.equal(await confirmations(newEmail), 1);
+	const resent = await native("send-verification-email", { email: newEmail }, undefined, { "x-test-ip": "127.0.0.22" });
+	assert.equal(resent.status, 200);
+	assert.equal(await confirmations(newEmail), 2);
 	const user = (await f.admin.select().from(t.auth_user).where(eq(t.auth_user.email, newEmail)))[0]!;
 	const account = (await f.admin.select().from(t.account).where(eq(t.account.auth_user_id, user.id)))[0]!;
 	assert.equal(account.registration_state, "pending_domain");

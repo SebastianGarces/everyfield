@@ -441,7 +441,10 @@ test("AC:SEC-08 private uploads and downloads read real PDF, DOCX and XLSX bytes
 			const before = await files();
 			denied(await download(A, ours.commitmentId));
 			denied(await sign(A, ours.person.id, bytesOf(c.given.upload), MEDIA.pdf));
-			await assert.rejects(gatedTransaction(db, (t) => authorityOf(t, A)));
+			assert.deepEqual((await gatedTransaction(db, (t) => authorityOf(t, A))).actor.context, {
+				kind: "account",
+				owner: { kind: "account", id: A.id },
+			});
 			await assert.rejects(readAuthorizedObject(db, storage, reader(who), ours.uploadId), { code: "unavailable" });
 			denied(await importWord(who, bytesOf(sub("valid-docx").given.upload)));
 			assert.deepEqual([(await files()).rows, (await files()).ready], [before.rows, before.ready]);

@@ -130,7 +130,7 @@ export function createIdentityService(config: IdentityConfig) {
 					accountId: a.id,
 					address: user.email,
 					purpose,
-					logicalKey: `${purpose}/${digest(token)}`,
+					logicalKey: `${purpose}/${correlationId}`,
 					subject,
 					text: `${subject}\n\n${url.href}\n\nIf you did not request this, you can ignore this email.`,
 				}),
@@ -154,6 +154,26 @@ export function createIdentityService(config: IdentityConfig) {
 		} catch (error) {
 			logFailure({ component: "identity", event: "auth_request_failed" }, error);
 			return new Response(null, { status: 500 });
+		}
+	}
+	function later(path: "request-password-reset" | "send-verification-email", email: string, correlationId: string) {
+		try {
+			config.scheduleDelivery(async () => {
+				try {
+					const result = await call(new Request(`${origin}/api/auth/${path}`), path, {
+						email,
+						...(path === "request-password-reset"
+							? { redirectTo: `${origin}/reset-password` }
+							: { callbackURL: LANDING_ROUTE }),
+					});
+					await result.body?.cancel();
+					if (!result.ok) config.diagnostic({ correlationId, outcome: "delivery_failed" });
+				} catch {
+					config.diagnostic({ correlationId, outcome: "delivery_failed" });
+				}
+			});
+		} catch {
+			config.diagnostic({ correlationId, outcome: "delivery_failed" });
 		}
 	}
 	async function session(request: Request) {
@@ -303,6 +323,7 @@ export function createIdentityService(config: IdentityConfig) {
 				}
 				const result = await call(request, "sign-up/email", { email: v.email, name: v.name, password: v.password });
 				if (result.ok) {
+					const created = z.object({ user: z.object({ id: z.uuid() }) }).safeParse(await result.json());
 					const row = await config.authDb
 						.select({ id: tables.auth_user.id })
 						.from(tables.auth_user)
@@ -310,6 +331,8 @@ export function createIdentityService(config: IdentityConfig) {
 					if (row[0]) {
 						try {
 							await pending(z.uuid().parse(row[0].id), kind, intent);
+							if (created.success && created.data.user.id === row[0].id)
+								later("send-verification-email", v.email, correlationId);
 						} catch {
 							config.diagnostic({ correlationId, outcome: "reporting_pending" });
 						}
@@ -357,25 +380,7 @@ export function createIdentityService(config: IdentityConfig) {
 				const v = passwordRecoveryRequest.parse(input);
 				const reservation = await budget.reserve("reset", v.email, ip);
 				await budget.finish(reservation, true);
-				try {
-					config.scheduleDelivery(async () => {
-						try {
-							const deliveryRequest = new Request(`${origin}/api/auth/${path}`);
-							const result = await call(deliveryRequest, path, {
-								email: v.email,
-								...(path === "request-password-reset"
-									? { redirectTo: `${origin}/reset-password` }
-									: { callbackURL: LANDING_ROUTE }),
-							});
-							await result.body?.cancel();
-							if (!result.ok) config.diagnostic({ correlationId, outcome: "delivery_failed" });
-						} catch {
-							config.diagnostic({ correlationId, outcome: "delivery_failed" });
-						}
-					});
-				} catch {
-					config.diagnostic({ correlationId, outcome: "delivery_failed" });
-				}
+				later(path, v.email, correlationId);
 				return json({
 					status: "accepted",
 					...(await mailDelay(() => readSwitches(config.db))),

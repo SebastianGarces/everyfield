@@ -58,14 +58,14 @@ function recorded() {
 	}) as LanguageModelV4;
 	return { calls, model: qualified(model) };
 }
-function lean() {
+function reporting(inputOf: (prompt: LanguageModelV4CallOptions["prompt"]) => number) {
 	const model = wrapLanguageModel({
 		model: scriptedModel(),
 		middleware: {
 			specificationVersion: "v4",
 			wrapStream: async ({ doStream, params }) => {
 				const result = await doStream();
-				const input = Math.ceil(JSON.stringify(params.prompt.filter((m) => m.role !== "system")).length / 4);
+				const input = inputOf(params.prompt);
 				const stream = result.stream.pipeThrough(
 					new TransformStream<LanguageModelV4StreamPart, LanguageModelV4StreamPart>({
 						transform: (part, controller) =>
@@ -88,6 +88,9 @@ function lean() {
 	}) as LanguageModelV4;
 	return qualified(model);
 }
+const tokensOf = (prompt: LanguageModelV4CallOptions["prompt"]) => Math.ceil(JSON.stringify(prompt).length / 4);
+const lean = () => reporting((prompt) => tokensOf(prompt.filter((m) => m.role !== "system")));
+const withToolSchemas = () => reporting((prompt) => tokensOf(prompt) + 64_500);
 async function ask(who: EvryActor, text: string, references: { kind: "person"; id: string }[] = []) {
 	const c = await createConversation(db, who, { requestKey: randomUUID() });
 	await submitTurn(db, who, c.id, { requestKey: randomUUID(), text, references });
@@ -150,7 +153,7 @@ test("AC:INH-CROSS-06 AC:INH-REGRESSION-BUDGET AC:EVRY-RETRY-CANCEL bounded page
 	const all = (await admin.execute<{ n: number }>(sql`SELECT count(*)::int n FROM person WHERE plant_id=${otherPlant}`))
 		.rows[0]!.n;
 	const wide = await ask(foreign, "Read every detail for all people.");
-	assert.equal(await work(), "succeeded");
+	assert.equal(await work(withToolSchemas()), "succeeded");
 	const input = await events(foreign, wide);
 	assert.deepEqual([input.status.state, input.status.reason], ["stopped", "input_budget"]);
 	assert.ok(input.status.usage && input.status.usage.inputTokens >= 128_000 && input.status.usage.toolCalls < 24);
@@ -243,18 +246,47 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-0
 	const can = await ask(owner, "What can you do for me?");
 	assert.equal(await work(), "succeeded");
 	const owned = (await events(owner, can)).text;
-	assert.match(owned, /Find and count the people[\s\S]*Prepare changes to people[\s\S]*review and approve/);
+	const opening = "I help with the church planting work recorded in Everyfield for this church:";
+	const areas = [
+		"- People and households: find anyone, see who is in each household and spot possible duplicates.",
+		"- The pipeline: where each person is, and who moved to a new stage.",
+		"- Meetings and guests: what's coming up, who is invited, RSVPs and who came.",
+		"- Tasks and follow-ups: what's due, who owns it and who has been contacted.",
+		"- The launch plan and church overview: the countdown, milestones and your church's numbers.",
+		"- Wiki and documents: what the Wiki says, what to read next and your church's documents.",
+	];
+	const approve = "Nothing changes until you approve it in the app.";
+	const noCounsel = "I don't give pastoral counsel or judge anyone's spiritual readiness.";
+	assert.equal(
+		owned,
+		[
+			opening,
+			...areas,
+			"- A spreadsheet: check a People spreadsheet row by row before anything is imported.",
+			"",
+			"I can also prepare changes for your approval: people, stage moves, emails, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
+			approve,
+			"Coming later: finding who was added in a given week or month.",
+			noCounsel,
+		].join("\n"),
+	);
 	const member = await actor("member");
 	const asked = await ask(member, "hi! what are you able to do?");
 	assert.equal(await work(), "succeeded");
 	const memberAnswer = (await events(member, asked)).text;
-	assert.match(memberAnswer, /Find and count the people/);
-	assert.match(memberAnswer, /made by an Owner or Admin of this church/);
-	assert.match(memberAnswer, /Read the Launch plan/);
-	assert.doesNotMatch(memberAnswer, /Coming later/);
-	assert.doesNotMatch(memberAnswer, /Tasks and reminders|Documents and the wiki/);
-	assert.doesNotMatch(memberAnswer, /Prepare (changes|emails)|propose/i);
-	assert.notEqual(memberAnswer, owned);
+	assert.equal(
+		memberAnswer,
+		[
+			opening,
+			...areas,
+			"",
+			"I can also prepare a few changes of your own: completing or reopening your tasks and checklists, recording how a follow-up went, your RSVPs, taking attendance, Wiki bookmarks and your own notifications.",
+			"Changes to people, emails and imports are made by an Owner or Admin of this church.",
+			approve,
+			"Coming later: finding who was added in a given week or month.",
+			noCounsel,
+		].join("\n"),
+	);
 	const seatless = await actor("seatless");
 	const none = await ask(seatless, "What can you do for me?");
 	assert.equal(await work(), "succeeded");
