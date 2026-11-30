@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import type { Database } from "../../../packages/db/src/client.ts";
+import foundations from "../../../docs/reference/discovery-foundations.json" with { type: "json" };
 import { createPersonRequest, updatePersonRequest } from "../../../packages/contracts/src/people/requests.ts";
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
 import { feedbackWriter } from "../../../packages/domain/src/feedback/index.ts";
@@ -276,4 +277,27 @@ export async function sinceLastMonth(
 		title: "Vision night",
 		date: await localDay(admin, plant, 2),
 	});
+}
+
+const GLOBAL_TENANT = "00000000-0000-0000-0000-000000000000";
+export async function seedFoundationReading(admin: Database, who: SetupName, read: readonly string[]) {
+	const release = randomUUID();
+	const section = randomUUID();
+	const other = { id: randomUUID(), slug: "discovery/not-a-foundation", title: "Not a Foundation" };
+	await admin.execute(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,complete_at,validated_at,approval_locator,approval_hash,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
+		VALUES(${release},'foundation-reading','memory://f',md5('f'),'validated',clock_timestamp(),clock_timestamp(),'memory://a',md5('f'),'v','profile',1,${GLOBAL_TENANT},0)`);
+	await admin.execute(
+		sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${section},'section','discovery/start',${GLOBAL_TENANT})`,
+	);
+	for (const [n, a] of [...foundations.articles, other].entries()) {
+		const revision = randomUUID();
+		await admin.execute(
+			sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${a.id},'article',${a.slug},${GLOBAL_TENANT})`,
+		);
+		await admin.execute(sql`INSERT INTO article_revision(id,article_id,tenant_id,release_id,revision_number,title,slug,excerpt,body,content_type,phase,position,content_hash,published_at,meaningful,meaningful_sequence,section_id,related_slugs)
+			VALUES(${revision},${a.id},${GLOBAL_TENANT},${release},1,${a.title},${a.slug},${a.title},${"Words of " + a.title},'safe_mdx',0,${n + 1},md5(${a.id}),clock_timestamp(),true,1,${section},ARRAY[]::text[])`);
+		if (read.includes(a.title) || a === other)
+			await admin.execute(sql`INSERT INTO reading(id,account_id,article_id,last_revision_id,observed_fraction,last_viewed_at,completed_at,completed_revision_id,completed_fraction,policy_version,last_read_meaningful_sequence,bookmarked,revision)
+				VALUES(gen_random_uuid(),${SETUP_SPECS[who].account},${a.id},${revision},0.9,clock_timestamp(),clock_timestamp(),${revision},0.9,'wiki-reading-v1',1,false,1)`);
+	}
 }
