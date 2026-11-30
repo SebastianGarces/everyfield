@@ -19,7 +19,11 @@ const keyOf = (choice: DefaultSourceChoice) =>
 	choice.kind === "organization" ? choice.organizationId : choice.kind === "global" ? GLOBAL : PREFERRED;
 
 const choiceOf = (key: string): DefaultSourceChoice =>
-	key === PREFERRED ? { kind: "preferred" } : key === GLOBAL ? { kind: "global" } : { kind: "organization", organizationId: key };
+	key === PREFERRED
+		? { kind: "preferred" }
+		: key === GLOBAL
+			? { kind: "global" }
+			: { kind: "organization", organizationId: key };
 
 function refusalText(reply: Exclude<DefaultSave, { status: "ok" }>): string {
 	if (reply.status === "unavailable")

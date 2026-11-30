@@ -38,7 +38,9 @@ async function link(plant: { id: string }, org: { id: string }, shareWiki = true
 
 async function stored(who: Actor) {
 	return (
-		await run(sql`SELECT plant_id, organization_id FROM wiki_default_source WHERE account_id=${who.id} ORDER BY plant_id`)
+		await run(
+			sql`SELECT plant_id, organization_id FROM wiki_default_source WHERE account_id=${who.id} ORDER BY plant_id`,
+		)
 	).rows as { plant_id: string; organization_id: string | null }[];
 }
 
@@ -85,18 +87,17 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 		),
 		{ errorCode: null, written: true },
 	);
-	assert.deepEqual((await chosen(member)), {
+	assert.deepEqual(await chosen(member), {
 		kind: "organization",
 		organizationId: network.id,
 	});
-	assert.deepEqual((await chosen(owner)), { kind: "preferred" });
+	assert.deepEqual(await chosen(owner), { kind: "preferred" });
 	assert.deepEqual(await orderHistory(P), historyBefore);
 	const after = ok(await api.listArticles(database.pools.runtime, owner, { page: 1 }));
-	assert.deepEqual([after.churches, after.networks, after.orderRevision], [
-		plantArticles.churches,
-		plantArticles.networks,
-		plantArticles.orderRevision,
-	]);
+	assert.deepEqual(
+		[after.churches, after.networks, after.orderRevision],
+		[plantArticles.churches, plantArticles.networks, plantArticles.orderRevision],
+	);
 
 	for (const refusedId of [foreign.id, unshared.id, randomUUID()])
 		assert.deepEqual(
@@ -115,7 +116,7 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 		errorCode: null,
 		written: true,
 	});
-	assert.deepEqual((await chosen(owner)), { kind: "global" });
+	assert.deepEqual(await chosen(owner), { kind: "global" });
 	assert.deepEqual(ok(await api.setDefaultSource(database.pools.runtime, owner, keyed({ kind: "preferred" }))), {
 		errorCode: null,
 		written: true,
@@ -128,7 +129,7 @@ test("INV-wiki-default-source: a seat saves its own default among Everyfield and
 		chosen: { kind: "preferred" },
 	});
 	await run(sql`UPDATE affiliation SET share_wiki=true WHERE id=${networkLink}`);
-	assert.deepEqual((await chosen(member)), {
+	assert.deepEqual(await chosen(member), {
 		kind: "organization",
 		organizationId: network.id,
 	});
@@ -170,14 +171,20 @@ test("INV-wiki-default-source: one account keeps a separate default in each plan
 		),
 	);
 	const inSecond = await move(second);
-	assert.deepEqual((await chosen(inSecond)), { kind: "preferred" });
-	ok(await api.setDefaultSource(database.pools.runtime, inSecond, keyed({ kind: "organization", organizationId: net.id })));
-	assert.deepEqual((await chosen(inSecond)), {
+	assert.deepEqual(await chosen(inSecond), { kind: "preferred" });
+	ok(
+		await api.setDefaultSource(
+			database.pools.runtime,
+			inSecond,
+			keyed({ kind: "organization", organizationId: net.id }),
+		),
+	);
+	assert.deepEqual(await chosen(inSecond), {
 		kind: "organization",
 		organizationId: net.id,
 	});
 	const back = await move(first);
-	assert.deepEqual((await chosen(back)), {
+	assert.deepEqual(await chosen(back), {
 		kind: "organization",
 		organizationId: shared.id,
 	});
