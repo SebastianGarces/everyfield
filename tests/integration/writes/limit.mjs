@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, watch } from "node:fs";
 import { loadavg } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,6 +53,20 @@ export function censusPhases({ directory, cwd, env, files }) {
 		failure(limit) {
 			return limitFailure({ limit, directory, phases, files, rows: this.rows(), now: Date.now(), load: loadavg() });
 		},
+		watch(change, signal) {
+			// A folder watch reports new files only, not appends, so the progress file gets its own watch once it exists.
+			let watched = false;
+			const follow = () => {
+				if (watched || !existsSync(progress)) return;
+				watched = true;
+				watch(progress, { signal }, change);
+			};
+			watch(directory, { signal }, () => {
+				follow();
+				change();
+			});
+			follow();
+		},
 		failed() {
 			return [...new Set(this.rows().flatMap((row) => (row.event === "fail" ? [row.file] : [])))];
 		},
@@ -65,27 +79,30 @@ export function censusPhases({ directory, cwd, env, files }) {
 	};
 }
 
-const WATCH_MS = 1000;
-
 // Outside evf the limit fails the census. Under an evf check (`overrun`), a census past its limit with no failing test
 // prints the same diagnosis and keeps running: evf's own check timeout then ends it as an environment failure, which evf
-// retries by itself, while a suite that fails past the limit still stops it as a change failure (T-770, D-3255).
+// retries by itself, while a suite that fails past the limit still stops it as a change failure (D-3255).
 export async function withinLimit({ limit, phases, overrun = false }, body) {
+	const deadline = AbortSignal.timeout(limit);
+	const watching = new AbortController();
 	let reached;
 	let failed = [];
-	let watch;
 	const limited = new Promise((resolve) => {
 		const stopOnFailure = () => {
 			failed = phases.failed();
 			if (failed.length) resolve();
 			return failed.length > 0;
 		};
-		watch = setTimeout(() => {
-			reached = phases.failure(limit);
-			if (!overrun || stopOnFailure()) return resolve();
-			console.log(overrunNotice(reached));
-			watch = setInterval(stopOnFailure, WATCH_MS);
-		}, limit);
+		deadline.addEventListener(
+			"abort",
+			() => {
+				reached = phases.failure(limit);
+				if (!overrun || stopOnFailure()) return resolve();
+				console.log(overrunNotice(reached));
+				phases.watch(stopOnFailure, watching.signal);
+			},
+			{ once: true },
+		);
 	});
 	const work = body().then(
 		(value) => ({ value }),
@@ -100,8 +117,7 @@ export async function withinLimit({ limit, phases, overrun = false }, body) {
 		if (outcome.error) throw outcome.error;
 		return outcome.value;
 	} finally {
-		clearTimeout(watch);
-		clearInterval(watch);
+		watching.abort();
 		await phases.stop();
 	}
 }
