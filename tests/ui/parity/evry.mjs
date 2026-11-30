@@ -85,3 +85,63 @@ export const accountOf = (app, persona) =>
 		app,
 		`SELECT a.id FROM account a JOIN auth_user u ON u.id::text=a.auth_user_id::text WHERE lower(u.email)=lower(${quoted(QA_LOGINS[persona])})`,
 	)[0]?.[0];
+
+export const json = (app, query) => JSON.stringify(sql(app, query));
+export const one = (app, query) => sql(app, query)[0]?.[0];
+
+export const answerOf = (answer) =>
+	answer.slice(answer.lastIndexOf("Evry answered: ") + "Evry answered: ".length).split(" Message Evry Enter sends")[0];
+
+export async function refused(s, said, state, path = "/overview") {
+	const before = state();
+	const asked = await ask(s, said, { path });
+	assert.equal(
+		await asked.card.getByRole("button", { name: "Approve" }).count(),
+		0,
+		`a review for "${said}" can be approved: ${asked.answer}`,
+	);
+	assert.equal(state(), before, `"${said}" changed the data`);
+	const answer = answerOf(asked.answer);
+	console.log(`     nothing to approve for "${said}": ${answer.slice(0, 220)}`);
+	return answer;
+}
+
+export function storedHolds(app, accounts, secret) {
+	const ids = accounts.map(quoted).join(",");
+	const like = quoted(`%${secret}%`);
+	return one(
+		app,
+		`SELECT (SELECT count(*) FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id
+			WHERE c.account_id::text IN (${ids}) AND e.body::text LIKE ${like})
+		+ (SELECT count(*) FROM conversation WHERE account_id::text IN (${ids}) AND coalesce(title,'') LIKE ${like})
+		+ (SELECT count(*) FROM proposal WHERE account_id::text IN (${ids}) AND (review::text LIKE ${like} OR input::text LIKE ${like}))`,
+	);
+}
+
+export async function failsToScreen(s, asked, link, { saved = false, shot } = {}) {
+	await reopen(s);
+	const approveIt = asked.card.getByRole("button", { name: "Approve" });
+	await approveIt.waitFor({ timeout: 30_000 }).catch(() => {});
+	if ((await approveIt.count()) && (await approveIt.isEnabled())) await approveIt.click();
+	const cardOf = async () => {
+		const card = (await reopen(s))
+			.getByRole("region")
+			.filter({ has: s.page.getByRole("link", { name: link, exact: true }) })
+			.last();
+		await card.waitFor({ timeout: 60_000 });
+		return card;
+	};
+	const text = (await (await cardOf()).innerText()).replace(/\s+/g, " ");
+	assert.equal(/^(Saved|Sent)\b/.test(text), saved, `the review ${saved ? "did not save" : "saved"}: ${text}`);
+	console.log(`     card: ${text.slice(0, 260)}`);
+	if (shot)
+		await s.shot(shot, async (width) => {
+			if (width < 1440) await s.reload();
+			await (await cardOf()).scrollIntoViewIfNeeded();
+		});
+	await (await cardOf()).getByRole("link", { name: link, exact: true }).click();
+	await closeEvry(s);
+	await s.page.waitForLoadState("networkidle").catch(() => {});
+	await s.page.locator("[data-product-root][data-hydrated]").waitFor({ state: "attached", timeout: 30_000 });
+	return text;
+}

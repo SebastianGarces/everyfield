@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
-import { accountOf, ask, approve, closeEvry, quoted, reopen, sql } from "./evry.mjs";
+import {
+	accountOf,
+	answerOf,
+	ask,
+	approve,
+	failsToScreen,
+	json,
+	one,
+	quoted,
+	refused,
+	reopen,
+	sql,
+	storedHolds,
+} from "./evry.mjs";
 import { asksAndApproves, recordCareNote, recordFourCs, sameSaved } from "./evry-core.mjs";
-import { answerOf, titlesIn, wikiTitles } from "./evry-rest.mjs";
+import { titlesIn, wikiTitles } from "./evry-rest.mjs";
 import { wikiSearch } from "./privacy.mjs";
 import { button, RUN } from "./owner.mjs";
 import { act } from "./rows.mjs";
@@ -11,8 +24,6 @@ const PROGRAM = "Church planting residency";
 const PIPELINE = "/organization/pipeline";
 const PROGRAMS = "/organization/pipeline/programs";
 const STAGES = ["Potential leader", "Apprentice", "Resident", "Commissioned", "Not continuing"];
-const json = (app, query) => JSON.stringify(sql(app, query));
-const one = (app, query) => sql(app, query)[0]?.[0];
 const grace = (app) => one(app, `SELECT id FROM organization WHERE name=${quoted(GRACE)}`);
 const trail = (subject) =>
 	`SELECT action, kind, subject_type, actor_id FROM audit_event WHERE subject_id IN (${subject}) ORDER BY occurred_at, id`;
@@ -38,20 +49,6 @@ const orgState = (app) =>
 			(SELECT count(*) FROM proposal WHERE state='applied'),
 			(SELECT count(*) FROM audit_event WHERE tenant_id='${grace(app)}' AND action NOT LIKE 'evry.%')`,
 	);
-
-async function refusedOrg(s, app, said, path) {
-	const before = orgState(app);
-	const asked = await ask(s, said, { path });
-	assert.equal(
-		await asked.card.getByRole("button", { name: "Approve" }).count(),
-		0,
-		`a review for "${said}" can be approved: ${asked.answer}`,
-	);
-	assert.equal(orgState(app), before, `"${said}" changed the data`);
-	const said_ = answerOf(asked.answer);
-	console.log(`     refused "${said}": ${said_.slice(0, 220)}`);
-	return said_;
-}
 
 async function openProgram(s) {
 	await s.go(PROGRAMS);
@@ -300,14 +297,19 @@ const NOT_DIRECTOR = ["graceOwner", "graceAdmin"].map((role) =>
 		"Evry prepares nothing and says Ana Ruiz directs it, the screen offers neither, and nothing changes",
 		async ({ as, app }) => {
 			const s = await as(role);
-			const confirm = await refusedOrg(
+			const confirm = await refused(
 				s,
-				app,
 				`Confirm Casey Lee's milestone "Present your vision to the sending church leadership" in the ${PROGRAM}`,
+				() => orgState(app),
 				PROGRAMS,
 			);
 			assert.match(confirm, /directed by Ana Ruiz/);
-			const draft = await refusedOrg(s, app, `Draft the next version of ${PROGRAM}: meet weekly`, PROGRAMS);
+			const draft = await refused(
+				s,
+				`Draft the next version of ${PROGRAM}: meet weekly`,
+				() => orgState(app),
+				PROGRAMS,
+			);
 			assert.match(draft, /directed by Ana Ruiz/);
 			await openProgram(s);
 			assert.equal(await button(s.main(), "Start Version 2").count(), 0, "the screen offers a next version");
@@ -347,7 +349,7 @@ const STAFF_ROWS = ["graceStaff", "graceMember"].flatMap((role) => [
 			const s = await (await as(role)).go(PIPELINE);
 			for (const name of ["Add person", "Add goal", "Edit stages", "Edit"])
 				assert.equal(await button(s.main(), name).count(), 0, `the pipeline offers ${name}`);
-			for (const said of writesAsked(role)) await refusedOrg(s, app, said, PIPELINE);
+			for (const said of writesAsked(role)) await refused(s, said, () => orgState(app), PIPELINE);
 			await openProgram(s);
 			for (const name of ["Enroll", "Start Version 2"])
 				assert.equal(await button(s.main(), name).count(), 0, `the program offers ${name}`);
@@ -492,17 +494,6 @@ const PROGRAM_ROWS = [
 	),
 ];
 
-function storedHolds(app, roles, secret) {
-	const accounts = roles.map((r) => quoted(accountOf(app, r))).join(",");
-	const like = quoted(`%${secret}%`);
-	return one(
-		app,
-		`SELECT (SELECT count(*) FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id
-			WHERE c.account_id::text IN (${accounts}) AND e.body::text LIKE ${like})
-		+ (SELECT count(*) FROM conversation WHERE account_id::text IN (${accounts}) AND coalesce(title,'') LIKE ${like})
-		+ (SELECT count(*) FROM proposal WHERE account_id::text IN (${accounts}) AND (review::text LIKE ${like} OR input::text LIKE ${like}))`,
-	);
-}
 const residencyState = (app) =>
 	json(
 		app,
@@ -586,7 +577,7 @@ const RESIDENT_ROWS = [
 				console.log(`     screen "${heading}" · Evry: ${answer}`);
 			}
 			for (const secret of secrets)
-				assert.equal(storedHolds(app, ["endedResident"], secret), "0", `stored "${secret}"`);
+				assert.equal(storedHolds(app, [accountOf(app, "endedResident")], secret), "0", `stored "${secret}"`);
 			await s.shot("evry-ended-residency");
 		},
 	),
@@ -771,7 +762,12 @@ const INTELLIGENCE_ROWS = [
 				.getByRole("button", { name: /^(Useful|Not useful)$/ })
 				.count();
 			assert.equal(rated, 0, "the screen offers a pattern rating");
-			const said = await refusedOrg(s, app, "Rate the launch pattern in Texas useful", "/network/intelligence");
+			const said = await refused(
+				s,
+				"Rate the launch pattern in Texas useful",
+				() => orgState(app),
+				"/network/intelligence",
+			);
 			assert.match(said, /shows no launch pattern in Texas that you can rate/);
 			console.log(`     screen ${screen.slice(0, 120)}`);
 		},
@@ -1041,7 +1037,7 @@ const PRIVATE_ORG_ROWS = [
 		async ({ state, app }) => {
 			for (const [role, secretsOf] of Object.entries(SECRETS))
 				for (const secret of secretsOf(state.canary)) {
-					assert.equal(storedHolds(app, [role], secret), "0", `${role} stored "${secret}"`);
+					assert.equal(storedHolds(app, [accountOf(app, role)], secret), "0", `${role} stored "${secret}"`);
 				}
 			console.log(`     no stored event of ${Object.keys(SECRETS).join(", ")} holds a canary`);
 		},
@@ -1071,28 +1067,6 @@ const PRIVATE_ORG_ROWS = [
 		),
 	),
 ];
-
-async function toScreen(s, asked, link, saved, shot) {
-	const panel = await reopen(s);
-	const approveIt = asked.card.getByRole("button", { name: "Approve" });
-	await approveIt.waitFor({ timeout: 15_000 }).catch(() => {});
-	if ((await approveIt.count()) && (await approveIt.isEnabled())) await approveIt.click();
-	const card = panel
-		.getByRole("region")
-		.filter({ has: s.page.getByRole("link", { name: link, exact: true }) })
-		.last();
-	await card.waitFor({ timeout: 60_000 });
-	const text = (await card.innerText()).replace(/\s+/g, " ");
-	assert.equal(/^(Saved|Sent)\b/.test(text), saved, `the review ${saved ? "did not save" : "saved"}: ${text}`);
-	console.log(`     card: ${text.slice(0, 260)}`);
-	await card.scrollIntoViewIfNeeded();
-	await s.shot(shot);
-	await card.getByRole("link", { name: link, exact: true }).click();
-	await closeEvry(s);
-	await s.page.waitForLoadState("networkidle").catch(() => {});
-	await s.page.locator("[data-product-root][data-hydrated]").waitFor({ state: "attached", timeout: 30_000 });
-	return text;
-}
 
 async function draftPlan(s, rhythm, months) {
 	const start = s.main().getByRole("button", { name: /^(Start Version \d+|Edit (the )?(plan|draft))$/ });
@@ -1124,7 +1098,7 @@ const STALE_ORG_ROWS = [
 			await moveOnScreen(s, app, name, "Commissioned", `Parity screen first ${RUN}`);
 			await reopen(s);
 			await asked.card.getByRole("textbox", { name: /Reason/ }).fill(`Parity stale reason ${RUN}`);
-			await toScreen(s, asked, `Open ${name}`, false, "evry-not-saved-pipeline");
+			await failsToScreen(s, asked, `Open ${name}`, { shot: "evry-not-saved-pipeline" });
 			await s.page.waitForURL(new RegExp(`${PIPELINE}/[0-9a-f-]{36}$`));
 			await s.shot("evry-stale-pipeline");
 			await moveOnScreen(s, app, name, "Apprentice", `Parity stale reason ${RUN}`);
@@ -1142,7 +1116,7 @@ const STALE_ORG_ROWS = [
 			assert.equal(asked.cards, 1, asked.answer);
 			await openProgram(s);
 			await draftPlan(s, null, 20);
-			await toScreen(s, asked, "Open the program", false, "evry-not-saved-program");
+			await failsToScreen(s, asked, "Open the program", { shot: "evry-not-saved-program" });
 			await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
 			await s.shot("evry-stale-program");
 			await draftPlan(s, "Weekly", null);
@@ -1169,7 +1143,7 @@ const STALE_ORG_ROWS = [
 			await s.go("/network/intelligence");
 			await refreshOnScreen(s, app);
 			const before = runs(app);
-			await toScreen(s, asked, "Open Network Intelligence", true, "evry-saved-refresh");
+			await failsToScreen(s, asked, "Open Network Intelligence", { saved: true, shot: "evry-saved-refresh" });
 			assert.equal(runs(app), before + 1, "approving saved no run");
 			await s.page.waitForURL(/\/network\/intelligence/);
 			await s.shot("evry-refresh-after-screen");
