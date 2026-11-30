@@ -7,7 +7,7 @@ import {
 	type PrivateStorage,
 	type ResourceAuthorizer,
 } from "@everyfield/db/schema";
-import { claimDue, finishJob, recoverLease, type JobResult } from "./queue.ts";
+import { claimInTurn, finishJob, recoverLease, type JobResult } from "./queue.ts";
 
 const cleanable =
 	(tenant: string): ResourceAuthorizer =>
@@ -25,8 +25,9 @@ const cleanable =
 export async function runDueObjectCleanup(db: Database, storage: PrivateStorage, limit: number, until = Infinity) {
 	await recoverLease(db);
 	let removed = 0;
+	const next = claimInTurn(db, ["object_cleanup"]);
 	for (let n = 0; n < limit && Date.now() < until; n++) {
-		const [claim] = await claimDue(db, ["object_cleanup"]);
+		const claim = await next();
 		if (!claim) break;
 		const fileId = claim.subject_record_id;
 		const outcome = fileId

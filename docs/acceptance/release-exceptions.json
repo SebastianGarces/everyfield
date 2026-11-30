@@ -1,9 +1,3 @@
 {
-  "exceptions": [
-    {
-      "id": "AI44-001",
-      "package": "WP-058",
-      "reason": "It compares the privacy policy with verified provider settings, so it waits for those settings and T-351's privacy text with Maya's OK."
-    }
-  ]
+  "exceptions": []
 }

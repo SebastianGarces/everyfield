@@ -16,7 +16,10 @@ import {
 	claimSchema,
 	DEFAULT_LEASE_SECONDS,
 	queueJobsFor,
+	tookTurns,
+	turnOrder,
 	type Claim,
+	type Turns,
 } from "./queue.ts";
 import { transaction } from "./transaction.ts";
 import { logFailure, logLine } from "../log.ts";
@@ -762,7 +765,12 @@ export async function expireStaleMail(db: Database): Promise<number> {
 	return z.number().parse(rows.rows[0]?.count);
 }
 
-export async function claimUnknownMail(db: Database, prefixes: readonly string[], limit = 1): Promise<Claim[]> {
+export async function claimUnknownMail(
+	db: Database,
+	prefixes: readonly string[],
+	limit = 1,
+	turns: Turns = new Map(),
+): Promise<Claim[]> {
 	z.number().int().min(1).max(100).parse(limit);
 	const rows = await db.execute(sql`WITH due AS (
     SELECT j.id FROM job j JOIN mail m ON m.id=j.subject_record_id
@@ -771,24 +779,33 @@ export async function claimUnknownMail(db: Database, prefixes: readonly string[]
     AND r.first_dispatched_at+interval '23 hours 55 minutes'>clock_timestamp()
     AND (j.next_attempt_at IS NULL OR j.next_attempt_at<=clock_timestamp())
     AND split_part(m.logical_key,'/',1)||'/'=ANY(${sql.param(prefixes)}::text[]) AND NOT ${stale}
-    ORDER BY j.eligible_at,j.id FOR UPDATE OF j SKIP LOCKED LIMIT ${limit})
+    ORDER BY ${inTurn(turns)}j.eligible_at,j.id FOR UPDATE OF j SKIP LOCKED LIMIT ${limit})
     UPDATE job j SET state='claimed',attempt_count=attempt_count+1,claim_generation=claim_generation+1,
     lease_owner=${randomUUID()},lease_until=clock_timestamp()+make_interval(secs=>${DEFAULT_LEASE_SECONDS}),revision=revision+1
     FROM due WHERE j.id=due.id RETURNING j.*`);
-	return rows.rows.map((row) => claimSchema.parse(row));
+	return tookTurns(
+		turns,
+		rows.rows.map((row) => claimSchema.parse(row)),
+	);
 }
 
-async function claimDueMail(db: Database, prefixes: readonly string[]): Promise<Claim | undefined> {
+const inTurn = (turns: Turns) =>
+	turns.size ? sql`COALESCE((${turnOrder(turns)}::jsonb->>j.tenant_id::text)::int,0),` : sql``;
+
+async function claimDueMail(db: Database, prefixes: readonly string[], turns: Turns): Promise<Claim | undefined> {
 	const rows = await db.execute(sql`WITH due AS (
     SELECT j.id FROM job j JOIN mail m ON m.id=j.subject_record_id
     WHERE j.kind='mail' AND j.state IN ('ready','retry_wait') AND j.attempt_count<j.max_attempts
     AND j.eligible_at<=clock_timestamp() AND (j.next_attempt_at IS NULL OR j.next_attempt_at<=clock_timestamp())
     AND split_part(m.logical_key,'/',1)||'/'=ANY(${sql.param(prefixes)}::text[]) AND NOT ${stale}
-    ORDER BY j.eligible_at,j.id FOR UPDATE OF j SKIP LOCKED LIMIT 1)
+    ORDER BY ${inTurn(turns)}j.eligible_at,j.id FOR UPDATE OF j SKIP LOCKED LIMIT 1)
     UPDATE job j SET state='claimed',attempt_count=attempt_count+1,claim_generation=claim_generation+1,
     lease_owner=${randomUUID()},lease_until=clock_timestamp()+make_interval(secs=>${DEFAULT_LEASE_SECONDS}),revision=revision+1
     FROM due WHERE j.id=due.id RETURNING j.*`);
-	return rows.rows.map((row) => claimSchema.parse(row))[0];
+	return tookTurns(
+		turns,
+		rows.rows.map((row) => claimSchema.parse(row)),
+	)[0];
 }
 
 export type MailPass = (limit: number, until: number) => Promise<number>;
@@ -801,17 +818,18 @@ export async function runDueMail(
 	until: number,
 ): Promise<number> {
 	let claimed = 0;
+	const turns: Turns = new Map();
 	const run = async (claim: Claim) => {
 		claimed++;
 		await mail.dispatch(claim).catch(() => logLine({ component: "mail", outcome: "error" }));
 	};
 	while (claimed < limit && Date.now() < until) {
-		const [claim] = await claimUnknownMail(db, prefixes);
+		const [claim] = await claimUnknownMail(db, prefixes, 1, turns);
 		if (!claim) break;
 		await run(claim);
 	}
 	while (claimed < limit && Date.now() < until) {
-		const claim = await claimDueMail(db, prefixes);
+		const claim = await claimDueMail(db, prefixes, turns);
 		if (!claim) break;
 		await run(claim);
 	}

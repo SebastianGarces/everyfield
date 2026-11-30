@@ -40,6 +40,7 @@
 	"tests/integration/access/*.test.mts",
 	"tests/integration/jobs/execution-cases.test.mts",
 	"tests/integration/jobs/lifecycle-purge.test.mts",
+	"tests/integration/jobs/load.test.mts",
 	"tests/integration/jobs/mail.test.mts",
 	"tests/integration/jobs/mount-mail.test.mts",
 	"tests/integration/jobs/notifications.test.mts",
