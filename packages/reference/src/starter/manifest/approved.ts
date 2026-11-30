@@ -10,11 +10,11 @@ export interface WikiSource {
 }
 
 const approvedSource = {
-	version: "wiki-seed-86ad652f16fa",
+	version: "wiki-seed-4bb65ff5bd37",
 	manifestPath: "docs/reference/wiki/manifest.json",
 	payloadPath: "docs/reference/wiki/seed.json",
-	manifestSha256: "eb0cb2a753addda564940878bb78a26ed5e17b9a101a31c9360781a4b36b4104",
-	payloadSha256: "86ad652f16fa4123d534290a171d2cdb50a96947cdb892d409c2d66d4c81d745",
+	manifestSha256: "cbe1cd82c75b3c0a4675ab2621cc402e36f2b3354d017e651b2222ef7fa82b78",
+	payloadSha256: "4bb65ff5bd379f88cb930def508086a669a907ae995ea716146b5f12f4ffab76",
 	articles: 145,
 	sections: 21,
 	systemTemplates: 7,
