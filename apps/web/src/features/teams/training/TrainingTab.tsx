@@ -1,5 +1,5 @@
 "use client";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import {
@@ -70,7 +70,7 @@ const loadShown = (teamId: string): Promise<ShownRead> =>
 		result.status === "ok" ? { status: "ok", value: toShown(result.value, teamId) } : result,
 	);
 
-const trainings = createRead(loadShown, { failed: (): ShownRead => ({ status: "lost" }) });
+const trainings = createRead(loadShown, { failed: (): ShownRead => lost });
 
 export function TrainingTab({
 	teamId,
@@ -101,7 +101,7 @@ export function TrainingTab({
 		if (busy || pending) return;
 		const shown = programs !== null;
 		startReload(async () => {
-			const result = await loadShown(teamId).catch((): ShownRead => ({ status: "lost" }));
+			const result = await loadShown(teamId).catch((): ShownRead => lost);
 			if (result.status === "ok" || !shown) training.patch(() => result);
 		});
 	}

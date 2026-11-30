@@ -1,4 +1,4 @@
-import type { AppAssetPath } from "@everyfield/contracts/common";
+import { type AppAssetPath, lost } from "@everyfield/contracts/common";
 import * as S from "@everyfield/contracts/settings";
 import * as N from "@everyfield/contracts/settings/native";
 import type { z } from "zod";
@@ -387,7 +387,7 @@ export function createFixturePort(
 		},
 		region: {
 			async read() {
-				if (await tick("readRegion")) return { status: "lost" };
+				if (await tick("readRegion")) return lost;
 				return {
 					status: "ok",
 					revision: region.revision,
@@ -418,7 +418,7 @@ export function createFixturePort(
 		wiki: {
 			async read(): Promise<OrderRead> {
 				const fault = await tick("readWikiOrder");
-				if (fault) return { status: "lost" };
+				if (fault) return lost;
 				return canAdminPlant ? { status: "ok", ...wikiOrder } : { status: "denied" };
 			},
 			async save(_requestKey, expectedRevision, churches, networks): Promise<OrderSave> {
@@ -427,7 +427,7 @@ export function createFixturePort(
 					wikiOrder = { ...wikiOrder, revision: bump(wikiOrder.revision), churches: [...wikiOrder.churches].reverse() };
 					return { status: "conflict", revision: wikiOrder.revision };
 				}
-				if (fault) return { status: "lost" };
+				if (fault) return lost;
 				if (!canAdminPlant) return { status: "denied" };
 				if (expectedRevision !== wikiOrder.revision) return { status: "conflict", revision: wikiOrder.revision };
 				wikiOrder = {

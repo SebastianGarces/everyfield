@@ -23,7 +23,7 @@ import { changeVenue, createVenue } from "./actions.ts";
 import { getVenue, listVenues } from "./fetch.ts";
 import { problemText, type Outcome, type Venue } from "./model.ts";
 import { SaveButton, SaveNotice, useSaveIntent } from "../../components/save/parts.tsx";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import { loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 
@@ -93,7 +93,7 @@ const PLACES_SEARCH_PAUSE_MS = 300;
 export const places = createRead(
 	(archived: boolean, query: string) =>
 		listVenues({ archived: archived ? "include" : "exclude", ...(query ? { search: query } : {}), limit: 100 }),
-	{ failed: () => ({ status: "lost" }) as const },
+	{ failed: () => lost },
 );
 
 function Places({ canWrite, onOpen, onAdd }: { canWrite: boolean; onOpen: (id: string) => void; onAdd: () => void }) {
@@ -195,7 +195,7 @@ function Places({ canWrite, onOpen, onAdd }: { canWrite: boolean; onOpen: (id: s
 }
 
 const placeDetails = createRead((id: string) => getVenue(id), {
-	failed: (): Outcome<History> | ReadFailure => ({ status: "lost" }),
+	failed: (): Outcome<History> | ReadFailure => lost,
 });
 
 function Place({

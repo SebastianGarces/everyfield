@@ -8,6 +8,7 @@ import { startFromTemplate } from "./actions.ts";
 import { documentProblem } from "./model.ts";
 import { NativeDocuments } from "./native.tsx";
 import { ONLY_YOU } from "./written/notes.tsx";
+import { lost } from "@everyfield/contracts/common";
 
 type DiscoveryTemplate = { id: string; title: string; description: string };
 
@@ -33,7 +34,7 @@ function TemplateList({ templates }: { templates: DiscoveryTemplate[] }) {
 		keys.current.set(id, key);
 		setBusy(id);
 		setProblem(null);
-		const result = await startFromTemplate(id, key).catch(() => ({ status: "lost" }) as const);
+		const result = await startFromTemplate(id, key).catch(() => lost);
 		if (result.status === "ok") {
 			router.push(`/documents/written/${result.value.id}`);
 			return;

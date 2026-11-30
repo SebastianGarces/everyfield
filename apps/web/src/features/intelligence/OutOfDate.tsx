@@ -1,6 +1,6 @@
 "use client";
 
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import type { Assessment, NewestRun } from "@everyfield/contracts/intelligence";
 import { Alert, Button, InlineAlert } from "@everyfield/ui/controls";
 import { useRouter } from "next/navigation";
@@ -18,9 +18,7 @@ export function OutOfDate({ assessment, newest }: { assessment: Assessment; newe
 	const refresh = () =>
 		start(async () => {
 			setProblem(null);
-			const sent: ActionOutcome<unknown> = await requestAssessmentRefresh(requestId).catch(() => ({
-				status: "lost" as const,
-			}));
+			const sent: ActionOutcome<unknown> = await requestAssessmentRefresh(requestId).catch(() => lost);
 			setProblem(refreshProblem(sent));
 			if (sent.status !== "ok") return;
 			setRequestId(crypto.randomUUID());

@@ -22,6 +22,7 @@ import { RecordDialog } from "../../components/save/parts.tsx";
 import type { Outcome } from "./model.ts";
 import { loadProblem } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export function ReasonDialog({
 	title,
@@ -86,7 +87,7 @@ export type PickedPerson = { id: string; name: string };
 const PERSON_SEARCH_PAUSE_MS = 250;
 
 const people = createRead((query: string) => searchPeople(query), {
-	failed: (): Outcome<PersonHit[]> | ReadFailure => ({ status: "lost" }),
+	failed: (): Outcome<PersonHit[]> | ReadFailure => lost,
 });
 
 function usePersonSearch() {

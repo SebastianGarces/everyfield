@@ -1,4 +1,5 @@
 import { ServerStack01Icon } from "@hugeicons/core-free-icons";
+import { lost } from "@everyfield/contracts/common";
 
 export const READ_FAILED =
 	"Everyfield ran into a problem loading this. Your connection is fine. Try again in a moment.";
@@ -18,5 +19,4 @@ export class FailedRead extends Error {
 	}
 }
 
-export const thrownRead = (error: unknown) =>
-	error instanceof FailedRead ? ({ status: "failed" } as const) : ({ status: "lost" } as const);
+export const thrownRead = (error: unknown) => (error instanceof FailedRead ? ({ status: "failed" } as const) : lost);

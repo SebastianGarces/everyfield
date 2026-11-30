@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
 	Alert02Icon,
@@ -67,7 +67,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 	const [refreshing, startRefresh] = useTransition();
 	const refresh = () =>
 		startRefresh(async () => {
-			const r = await reloadTeams().catch(() => ({ status: "lost" }) as const);
+			const r = await reloadTeams().catch(() => lost);
 			if (r.status === "ok") setLocal({ from: initial, value: r.value });
 			else
 				toast({

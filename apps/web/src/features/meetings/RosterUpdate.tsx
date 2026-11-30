@@ -25,6 +25,7 @@ import { problemText, type Detail, type Guest, type Outcome } from "./model.ts";
 import { PENDING, type Change, type PendingGuest } from "./page-state.ts";
 import { loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Preview = z.infer<typeof c.rosterPreview>;
 type Person = Preview["add"][number];
@@ -51,7 +52,7 @@ export function RosterUpdate({
 	function review() {
 		setPreview(null);
 		setOpen(true);
-		previewRoster(meeting.id).then(setPreview, () => setPreview({ status: "lost" }));
+		previewRoster(meeting.id).then(setPreview, () => setPreview(lost));
 	}
 	function confirm(p: Preview) {
 		setOpen(false);

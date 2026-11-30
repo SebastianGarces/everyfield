@@ -13,6 +13,7 @@ import {
 	TextButton,
 	toast,
 } from "@everyfield/ui/controls";
+import { lost } from "@everyfield/contracts/common";
 import { Icon } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
@@ -33,7 +34,7 @@ const FAILED = "Couldn't add that. Try again.";
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 const taskHref = (taskId: string) => `/tasks?task=${encodeURIComponent(taskId)}`;
 const seats = createRead(() => assigneeOptions("any"), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 	fresh: Infinity,
 });
 
@@ -86,7 +87,7 @@ function AdminSteps({ steps, viewer }: { steps: SuggestedStep[]; viewer: Admin }
 		if (intent.current?.signature !== signature) intent.current = { signature, key: crypto.randomUUID() };
 		setBusy(busyKey);
 		const r = await addSuggestedSteps(intent.current.key, { stepKeys: keys, assigneeId: who }).catch(
-			(): Outcome<StepsAdded> => ({ status: "lost" }),
+			(): Outcome<StepsAdded> => lost,
 		);
 		setBusy(null);
 		if (r.status === "lost") return void toast({ tone: "error", message: FAILED });

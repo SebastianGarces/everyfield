@@ -5,7 +5,8 @@ import { safeBoundary, safeResponse } from "../../../apps/web/src/server/platfor
 import { DrizzleQueryError } from "../../../packages/db/src/query.ts";
 import { asLogHost, asLogId, asLogWord, logFailure, logLine } from "../../../packages/domain/src/log.ts";
 import { createRequire } from "node:module";
-import { LOST, transient } from "../../../apps/web/src/server/platform/transient.ts";
+import { transient } from "../../../apps/web/src/server/platform/transient.ts";
+import { lost } from "../../../packages/contracts/src/common/index.ts";
 
 const { DatabaseError } = createRequire(new URL("../../../packages/db/package.json", import.meta.url))("pg");
 
@@ -79,7 +80,7 @@ test("INV-privacy: a failure that is not transient leaves the server without its
 	const thrown = await transient(
 		{ component: "people", outcome: "write_failed" },
 		() => Promise.reject(new DrizzleQueryError(statement, [canary], cause)),
-		LOST,
+		lost,
 	).then(
 		() => assert.fail("a permission failure is not answered as lost"),
 		(error: unknown) => error,
@@ -95,8 +96,8 @@ test("INV-privacy: a failure that is not transient leaves the server without its
 	);
 	const transientCause = Object.assign(new DatabaseError("terminating connection", 0, "error"), { code: "57P01" });
 	assert.deepEqual(
-		await transient({ component: "people", outcome: "write_failed" }, () => Promise.reject(transientCause), LOST),
-		LOST,
+		await transient({ component: "people", outcome: "write_failed" }, () => Promise.reject(transientCause), lost),
+		lost,
 	);
 	assert.equal([...lines, String(Object.keys(thrown))].join("\n").includes(canary), false);
 	assert.equal(lines.join("\n").includes("insert into"), false);

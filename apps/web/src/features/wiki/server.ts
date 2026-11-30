@@ -1,6 +1,6 @@
 import { getViewer, organizationSeatOf, viewerActor } from "@/server/request-context";
 import { requestDatabase } from "@/server/database";
-import type { Lost } from "@everyfield/contracts/common";
+import { type Lost, lost } from "@everyfield/contracts/common";
 import {
 	articlePath,
 	humanCredit,
@@ -34,7 +34,7 @@ import {
 import { isTransient, logFailure, logLine, type LogWord } from "@everyfield/domain/log";
 import { parseJson } from "../../server/platform/json.ts";
 import { mutatingRoute } from "../../server/platform/boundary.ts";
-import { LOST, transient, unexpected } from "../../server/platform/transient.ts";
+import { transient, unexpected } from "../../server/platform/transient.ts";
 import type { Suggestions } from "../tasks/model.ts";
 import { articleSuggestions } from "../tasks/server.ts";
 
@@ -102,7 +102,7 @@ async function articleOf(
 		async () => {
 			return await mount.producer.getArticle(mount.db, actor, { articleId, source: sourceInput(source) });
 		},
-		LOST,
+		lost,
 	);
 }
 

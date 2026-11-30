@@ -4,7 +4,8 @@ import { readReportingLocation, suggestRegions } from "@everyfield/domain/organi
 import "server-only";
 import { z } from "zod";
 import type { RegionRead, RegionSuggestion } from "./region";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export async function readRegion(session: Viewer): Promise<RegionRead> {
 	const seat = seatOf(session);
@@ -16,7 +17,7 @@ export async function readRegion(session: Viewer): Promise<RegionRead> {
 			const r = await readReportingLocation(db, seat.authority);
 			return r ? { status: "ok", ...r } : { status: "denied" };
 		},
-		LOST,
+		lost,
 	);
 }
 

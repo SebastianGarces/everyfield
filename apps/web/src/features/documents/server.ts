@@ -1,7 +1,7 @@
 import { requestDatabase } from "@/server/database";
 import { viewerActor } from "@/server/request-context";
 import type { Database } from "@everyfield/db/client";
-import type { Lost, Outcome } from "@everyfield/contracts/common";
+import { type Lost, type Outcome, lost } from "@everyfield/contracts/common";
 import type { DocumentsError } from "@everyfield/contracts/documents";
 import type { RequestActor } from "@everyfield/domain/access";
 import { privateStorage } from "@everyfield/db/schema";
@@ -19,7 +19,7 @@ import {
 } from "./model.ts";
 import { presentOwned, refused, type DocumentOutcome } from "./outcome.ts";
 import { logLine } from "@everyfield/domain/log";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 import { readDb } from "../../server/platform/tx.ts";
 
 export type DocumentsLoad =
@@ -52,7 +52,7 @@ export async function readPreview(
 		{ component: "documents", outcome: "action_failed" },
 		() =>
 			documentsReader.preview(requestDatabase(), actor, { templateId, format, overrides, meetingId }, privateStorage()),
-		LOST,
+		lost,
 	);
 	if (reply.status === "lost") return reply;
 	if (reply.status === "refused") {
@@ -112,7 +112,7 @@ export async function loadDocuments(authority: RequestActor, query: DocumentsQue
 		if (resolved.status === "ok") return { ...loaded, context: present(resolved.value), canPreview };
 		if (resolved.error.code === "unavailable") return { ...loaded, context: null, canPreview: false };
 		logLine({ component: "documents", outcome: "resolve_refused", code: resolved.error.code });
-		return LOST;
+		return lost;
 	});
 }
 

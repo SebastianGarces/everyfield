@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord, dayText } from "@everyfield/contracts/common";
+import { counted, countWord, dayText, lost } from "@everyfield/contracts/common";
 import { goalHeadline, type PipelineGoals } from "@everyfield/contracts/organizations";
 import { Delete02Icon, Edit02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import {
@@ -380,7 +380,7 @@ function GoalForm({
 				rationale: values.reason.trim(),
 				countingFrom: values.from,
 				counts: counts.map((c) => ({ kind: c.kind, label: c.label.trim() })),
-			}).catch(() => ({ status: "lost" as const }));
+			}).catch(() => lost);
 			if (answer.status !== "ok") return { ...checked, problem: refusalText(answer) };
 			onSaved();
 			return { ...checked, problem: null };

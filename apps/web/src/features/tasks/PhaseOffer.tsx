@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, dateText } from "@everyfield/contracts/common";
+import { counted, dateText, lost } from "@everyfield/contracts/common";
 import { BookOpen01Icon, CheckListIcon } from "@hugeicons/core-free-icons";
 import { Alert, Button, Card, CardTitle, Checkbox, IntentLink, toast } from "@everyfield/ui/controls";
 import { Icon } from "@everyfield/ui/foundations";
@@ -49,7 +49,7 @@ export function PhaseOffer({
 			transitionId: offer.transition.id,
 			catalogVersion: offer.catalogVersion,
 			checklistKeys: keys,
-		}).catch((): Outcome<OfferAnswered> => ({ status: "lost" }));
+		}).catch((): Outcome<OfferAnswered> => lost);
 		setSaving(null);
 		if (r.status === "lost") return setProblem(problemText("lost"));
 		intent.current = null;

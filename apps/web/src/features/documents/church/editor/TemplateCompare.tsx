@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import { ArrowLeft01Icon, CheckmarkCircle02Icon, Refresh01Icon } from "@hugeicons/core-free-icons";
 import {
 	wordChanges,
@@ -38,8 +38,8 @@ type Props = {
 };
 
 export const templateCompares = createRead(
-	(docId: string) => compareWithTemplate(docId).catch((): CompareResult | ReadFailure => ({ status: "lost" })),
-	{ failed: (): CompareResult | ReadFailure => ({ status: "lost" }) },
+	(docId: string) => compareWithTemplate(docId).catch((): CompareResult | ReadFailure => lost),
+	{ failed: (): CompareResult | ReadFailure => lost },
 );
 
 type Load = { kind: "loading" } | { kind: "ready"; compare: ChurchCompare } | { kind: "failed"; message: string };
@@ -142,7 +142,7 @@ export function TemplateCompare({ docId, brand, onBack, onAccepted, revision }: 
 		setBusy(which === "all" ? "all" : "chosen");
 		setNotice(null);
 		const result = await acceptTemplateChanges(docId, compare.revision, compare.templateHash, view, key, which).catch(
-			() => ({ status: "lost" }) as const,
+			() => lost,
 		);
 		setBusy(null);
 		if (result.status === "accepted") {

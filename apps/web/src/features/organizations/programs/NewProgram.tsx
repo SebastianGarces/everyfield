@@ -19,6 +19,7 @@ import { PIPELINE_PATH } from "../board/model";
 import { createProgram } from "./actions";
 import { programHref, programProblem, PROGRAMS_PATH } from "./model";
 import { PlanEditor, planFrom, type PlanDraft } from "./PlanEditor";
+import { lost } from "@everyfield/contracts/common";
 
 type Start = "template" | "blank";
 type NewState = {
@@ -80,7 +81,7 @@ export function NewProgram({ list }: { list: ProgramList }) {
 				name: values.name.trim(),
 				directorSeatId: values.director,
 				plan: built.plan,
-			}).catch(() => ({ status: "lost" as const }));
+			}).catch(() => lost);
 			if (answer.status !== "ok") return { ...checked, problem: programProblem(answer) };
 			router.push(programHref(programId));
 			return { ...checked, problem: null };
