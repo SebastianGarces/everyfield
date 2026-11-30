@@ -464,9 +464,12 @@ test("INV-result-card-import: the template, a preview and a receipt read as a fi
 	);
 	assert.deepEqual([receipt.title, receipt.summary], ["Import results", "3 rows"]);
 	assert.deepEqual(
+		[receipt.lead?.name, receipt.lead?.line, receipt.lead?.href, receipt.lead?.mark],
+		["Import partly complete", "1 added · 1 skipped · 1 failed", null, null],
+	);
+	assert.deepEqual(
 		receipt.rows.map((r) => [r.name, r.line, r.href, r.mark]),
 		[
-			["Import partly complete", "1 added · 1 skipped · 1 failed", null, null],
 			["Row 2", null, `/people/${P1}`, { kind: "status", text: "Added", warn: false }],
 			["Row 3", null, null, { kind: "status", text: "Skipped", warn: false }],
 			["Row 4", "email: the email address is not valid", null, { kind: "status", text: "Failed", warn: true }],

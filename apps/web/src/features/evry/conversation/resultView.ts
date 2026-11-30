@@ -22,6 +22,7 @@ type OpView = {
 	quiet?: true;
 	countIf?: (row: SourceRow) => boolean;
 	headed?: true;
+	lead?: Kind;
 	beside?: (row: SourceRow) => boolean;
 	empty: string;
 	countAnswer?: string;
@@ -203,7 +204,7 @@ const VIEWS: Record<string, OpView> = {
 		empty: "The import template is not available.",
 	},
 	"people.previewImport": rows("Import preview"),
-	"people.getImportReceipt": rows("Import results", { empty: "No import found, or you can't see it." }),
+	"people.getImportReceipt": rows("Import results", { lead: "file", empty: "No import found, or you can't see it." }),
 	"people.exportPeople": people("Directory export", {
 		icon: "file",
 		countAnswer: "Download the file from the People page.",
@@ -1190,6 +1191,7 @@ export type CardView = {
 	title: string;
 	summary: string;
 	icon: Glyph;
+	lead: RowView | null;
 	rows: RowView[];
 	facts: string[];
 	links: { href: string; label: string }[];
@@ -1488,6 +1490,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 						`${num(fields.skipped) || 0} skipped`,
 						`${num(fields.failed) || 0} failed`,
 						num(fields.remaining) > 0 ? `${num(fields.remaining)} not added yet` : null,
+						text(fields.importedAt),
 					),
 					avatar: "file",
 				};
@@ -2652,7 +2655,9 @@ export function cardView(operation: string, result: SourceResult, originalTotal:
 			? NEVER_EMAILED
 			: (VIEWS[operation] ?? fallback);
 	const [one, many] = view.noun;
-	const rows = shownRows(operation, view, result);
+	const listed = shownRows(operation, view, result);
+	const lead = listed.find((r) => r.kind === view.lead) ?? null;
+	const rows = listed.filter((r) => r !== lead);
 	const rowCount = view.countAnswer
 		? 0
 		: rows.filter(
@@ -2730,6 +2735,7 @@ export function cardView(operation: string, result: SourceResult, originalTotal:
 		title: view.title,
 		summary,
 		icon: view.icon === "person" && rows.length > 1 ? "people" : view.icon,
+		lead: lead && rowView(operation, lead),
 		rows: rows.map((row) => rowView(operation, row)),
 		facts,
 		links: missing || !result.rows.length ? [...(view.emptyLinks ?? [])] : [],
