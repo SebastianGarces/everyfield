@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, dateText } from "@everyfield/contracts/common";
+import { counted, dateText, lost } from "@everyfield/contracts/common";
 import { ArrowLeft01Icon, CheckListIcon } from "@hugeicons/core-free-icons";
 import { Alert, Button, Sheet, Skeleton, StatePanel, toast } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
@@ -37,7 +37,7 @@ const loadFailed = (r: Exclude<Outcome<unknown> | ReadFailure, { status: "ok" }>
 			: problemText(r.status === "refused" ? r.code : r.status),
 });
 export const phaseName = (phase: number) => `Phase ${phase} · ${SHORT_NAME[phase] ?? ""}`;
-const previews = createRead((key: string) => loadPreview(key), { failed: () => ({ status: "lost" }) as const });
+const previews = createRead((key: string) => loadPreview(key), { failed: () => lost });
 
 export function Templates({ year, onImported }: { year: number; onImported: (tasks: TaskItem[]) => void }) {
 	const [open, setOpen] = useState(false);
@@ -81,7 +81,7 @@ export function Templates({ year, onImported }: { year: number; onImported: (tas
 				catalogVersion: p.catalogVersion,
 				checklistKey: p.checklist.key,
 				itemKeys: p.checklist.tasks.map((t) => t.key),
-			}).catch((): Outcome<never> => ({ status: "lost" }));
+			}).catch((): Outcome<never> => lost);
 			if (r.status === "lost") {
 				setProblem(problemText("lost"));
 				return;

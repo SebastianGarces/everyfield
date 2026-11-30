@@ -1,4 +1,4 @@
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 import { createDebouncer } from "@everyfield/ui/foundations";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { createRead } from "../../components/read.tsx";
@@ -32,7 +32,7 @@ export type Undo = {
 };
 
 export const recipientSearches = createRead((text: string) => searchRecipients(text), {
-	failed: (): Outcome<{ people: Recipient[] }> | ReadFailure => ({ status: "lost" }),
+	failed: (): Outcome<{ people: Recipient[] }> | ReadFailure => lost,
 });
 
 export type PersonSearch = { query: string; searched: string; open: boolean };

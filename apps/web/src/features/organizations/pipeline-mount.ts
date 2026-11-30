@@ -1,4 +1,4 @@
-import type { Lost } from "@everyfield/contracts/common";
+import { type Lost, lost } from "@everyfield/contracts/common";
 import type { PipelineReply } from "@everyfield/contracts/organizations";
 import type { PeopleContext, PeopleReply, PeopleWriteContext } from "@everyfield/contracts/people";
 import type { RequestActor, WriteTx } from "@everyfield/domain/access";
@@ -16,13 +16,13 @@ import { PeopleReadContext, peopleMerge, withPeopleWrite } from "@everyfield/dom
 import "server-only";
 import { requestDatabase } from "../../server/database";
 import { organizationSeat } from "../../server/request-context";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 import { gatedTransaction } from "@everyfield/domain/operations";
 
 export type PipelineAnswer<T> = PipelineReply<T> | Lost;
 
 async function guarded<R>(run: () => Promise<R>): Promise<R | Lost> {
-	return transient({ component: "pipeline", outcome: "failed" }, () => run(), LOST);
+	return transient({ component: "pipeline", outcome: "failed" }, () => run(), lost);
 }
 
 export async function loadPipelineBoard(authority: RequestActor, query: unknown) {

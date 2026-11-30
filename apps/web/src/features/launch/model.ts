@@ -1,4 +1,4 @@
-import { counted, dayText } from "@everyfield/contracts/common";
+import { counted, dayText, lost, type Lost } from "@everyfield/contracts/common";
 import {
 	countdown,
 	type Countdown,
@@ -20,11 +20,11 @@ import type { ReadFailure } from "../../components/get-reads.ts";
 
 export type Outcome<T> = Shared<T, LaunchError["code"], { error: LaunchError }>;
 
-export async function sent<R extends { status: string }>(call: () => Promise<R>): Promise<R | { status: "lost" }> {
+export async function sent<R extends { status: string }>(call: () => Promise<R>): Promise<R | Lost> {
 	try {
 		return await call();
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 

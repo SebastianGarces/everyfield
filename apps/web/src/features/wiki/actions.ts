@@ -6,7 +6,8 @@ import { z } from "zod";
 import { viewerActor } from "@/server/request-context";
 import { editorContext, plantContext, mountFor } from "./server.ts";
 import { isTransient, logFailure } from "@everyfield/domain/log";
-import { LOST, transient, unexpected } from "../../server/platform/transient.ts";
+import { transient, unexpected } from "../../server/platform/transient.ts";
+import { lost, type Lost } from "@everyfield/contracts/common";
 
 type WriteOk = {
 	status: "ok";
@@ -16,7 +17,7 @@ type WriteOk = {
 	completed: boolean;
 	updated: boolean;
 };
-export type WriteResult = WriteOk | { status: "denied" } | { status: "conflict" } | { status: "lost" };
+export type WriteResult = WriteOk | { status: "denied" } | { status: "conflict" } | Lost;
 
 const readingKey = z.object({ requestKey: z.string(), articleId: z.string(), plantId: z.string().optional() });
 const bookmarkKey = readingKey.extend({ expectedRevision: z.string() });
@@ -59,7 +60,7 @@ export async function recordArticleView(raw: unknown): Promise<WriteResult> {
 			if (reply.status !== "ok") return reply.error.code === "conflict" ? { status: "conflict" } : { status: "denied" };
 			return mapReading(reply.value);
 		},
-		LOST,
+		lost,
 	);
 }
 
@@ -83,7 +84,7 @@ export async function saveProgress(raw: unknown, fraction: unknown): Promise<Wri
 			if (reply.status !== "ok") return reply.error.code === "conflict" ? { status: "conflict" } : { status: "denied" };
 			return mapReading(reply.value);
 		},
-		LOST,
+		lost,
 	);
 }
 
@@ -104,7 +105,7 @@ export async function saveBookmark(raw: unknown, desired: unknown): Promise<Writ
 			if (reply.status !== "ok") return reply.error.code === "conflict" ? { status: "conflict" } : { status: "denied" };
 			return mapReading(reply.value);
 		},
-		LOST,
+		lost,
 	);
 }
 
@@ -124,7 +125,7 @@ export type SearchResult =
 	| { status: "empty" }
 	| { status: "unavailable" }
 	| { status: "denied" }
-	| { status: "lost" };
+	| Lost;
 
 export type GuideResult =
 	| { status: "found"; title: string; section: string | null; excerpt: string; href: string }
@@ -133,16 +134,11 @@ export type GuideResult =
 	| { status: "unavailable" };
 
 export type ExportResult =
-	| { status: "pdf"; bytes: string }
-	| { status: "print"; html: string; fallback: boolean }
-	| { status: "denied" }
-	| { status: "lost" };
+	{ status: "pdf"; bytes: string } | { status: "print"; html: string; fallback: boolean } | { status: "denied" } | Lost;
 
 export type OrderRow = { id: string; name: string };
 export type OrderRead =
-	| { status: "ok"; revision: string; churches: OrderRow[]; networks: OrderRow[] }
-	| { status: "denied" }
-	| { status: "lost" };
+	{ status: "ok"; revision: string; churches: OrderRow[]; networks: OrderRow[] } | { status: "denied" } | Lost;
 
 export type OrderSave =
 	| { status: "ok"; revision: string }
@@ -150,7 +146,7 @@ export type OrderSave =
 	| { status: "invalid" }
 	| { status: "conflict"; revision: string }
 	| { status: "required" }
-	| { status: "lost" };
+	| Lost;
 
 export async function saveSourceOrder(
 	requestKey: string,
@@ -170,21 +166,19 @@ export async function saveSourceOrder(
 				input: { churches, networks },
 			});
 			if (reply.status !== "ok")
-				return reply.error.code === "conflict"
-					? { status: "conflict", revision: expectedRevision }
-					: { status: "lost" };
+				return reply.error.code === "conflict" ? { status: "conflict", revision: expectedRevision } : lost;
 			if (reply.value.errorCode === "revision_conflict") return { status: "conflict", revision: reply.value.revision };
 			if (reply.value.errorCode === "source_order_required") return { status: "required" };
 			if (reply.value.errorCode === "invalid_source_order") return { status: "invalid" };
 			if (reply.value.errorCode) return { status: "denied" };
 			return { status: "ok", revision: reply.value.revision };
 		},
-		LOST,
+		lost,
 	);
 }
 
 export type FeedbackResult =
-	{ status: "ok"; vote: "helpful" | "unhelpful" } | { status: "denied" } | { status: "conflict" } | { status: "lost" };
+	{ status: "ok"; vote: "helpful" | "unhelpful" } | { status: "denied" } | { status: "conflict" } | Lost;
 
 const feedbackVote = z.object({ requestKey: z.string(), articleId: z.string(), vote: z.unknown() });
 
@@ -205,10 +199,10 @@ export async function setFeedback(raw: unknown): Promise<FeedbackResult> {
 			});
 			if (reply.status !== "ok") return reply.error.code === "conflict" ? { status: "conflict" } : { status: "denied" };
 			const vote = reply.value.currentVote;
-			if (vote !== "helpful" && vote !== "unhelpful") return { status: "lost" };
+			if (vote !== "helpful" && vote !== "unhelpful") return lost;
 			return { status: "ok", vote };
 		},
-		LOST,
+		lost,
 	);
 }
 
@@ -218,7 +212,7 @@ export type OrgResult =
 	| { status: "invalid" }
 	| { status: "conflict" }
 	| { status: "review" }
-	| { status: "lost" };
+	| Lost;
 
 const orgCommand = z.object({
 	requestKey: z.string(),
@@ -273,12 +267,12 @@ async function orgWrite(mode: "add" | "edit" | "publish" | "hide", command: OrgC
 			if (reply.error.code === "conflict") return { status: "conflict" };
 			if (reply.error.code === "invalid_input" || reply.error.code === "invalid_subject") return { status: "invalid" };
 			if (reply.error.code === "access_denied") return { status: "denied" };
-			return { status: "lost" };
+			return lost;
 		}
 		if (reply.value.errorCode === "editorial_access_denied") return { status: "denied" };
 		if (reply.value.errorCode === "review_required") return { status: "review" };
 		if (reply.value.errorCode === "revision_conflict") return { status: "conflict" };
-		if (reply.value.errorCode) return { status: "lost" };
+		if (reply.value.errorCode) return lost;
 		try {
 			refreshWiki(cachePath);
 		} catch (refreshError) {
@@ -288,7 +282,7 @@ async function orgWrite(mode: "add" | "edit" | "publish" | "hide", command: OrgC
 	} catch (error) {
 		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "organization-write-failed" }, error);
 		logFailure({ component: "wiki", outcome: "organization-write-failed" }, error);
-		return { status: "lost" };
+		return lost;
 	}
 }
 

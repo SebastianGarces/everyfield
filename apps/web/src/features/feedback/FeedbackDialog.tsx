@@ -27,6 +27,7 @@ import { createRead, useRead } from "../../components/read.tsx";
 import { sendFeedback, type DialogContext } from "./actions.ts";
 import { loadSendContext } from "./fetch.ts";
 import { CATEGORIES, counter, pageDetails, PROMPT, timeLabel, type PageDetails } from "./model.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const ICON: Record<FeedbackCategory, IconSvgElement> = {
 	bug: Bug01Icon,
@@ -65,7 +66,7 @@ const readPageDetails = (): PageDetails =>
 	});
 
 const sendContexts = createRead(() => loadSendContext(), {
-	failed: () => ({ status: "lost" as const }),
+	failed: () => lost,
 });
 
 function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void }) {
@@ -153,7 +154,7 @@ function FeedbackForm({
 				screenWidth: details.screenWidth,
 				screenHeight: details.screenHeight,
 				theme: details.theme,
-			}).catch(() => ({ status: "lost" as const }));
+			}).catch(() => lost);
 			if (r.status === "ok") onSent(r.value);
 			else setFailure(r.status === "lost" ? "lost" : "refused");
 		});

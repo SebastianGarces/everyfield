@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord } from "@everyfield/contracts/common";
+import { counted, countWord, lost } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
 	Delete02Icon,
@@ -148,7 +148,6 @@ const GROUP: Record<Group["key"], { label: string; tone: "risk" | "measured" | "
 	settled: { label: "Closed", tone: "positive" },
 	all: null,
 };
-const lost = { status: "lost" } as const;
 type BulkChange = { kind: "complete" } | { kind: "reschedule"; due: DueInput };
 const changedRevision = (item: BulkResult["items"][number] | undefined): string | null => {
 	if (item?.outcome !== "changed") return null;

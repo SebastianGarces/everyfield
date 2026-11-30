@@ -57,6 +57,7 @@ import {
 	takeMoved,
 	toEditor,
 } from "./NativeEditor.store.ts";
+import { lost } from "@everyfield/contracts/common";
 
 async function importWritten(file: File, params: Record<string, string>): Promise<DocumentOutcome<WrittenView>> {
 	try {
@@ -65,10 +66,10 @@ async function importWritten(file: File, params: Record<string, string>): Promis
 			headers: { "content-type": "application/octet-stream" },
 			body: file,
 		});
-		if (!response.ok) return { status: "lost" };
+		if (!response.ok) return lost;
 		return (await response.json()) as DocumentOutcome<WrittenView>;
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 

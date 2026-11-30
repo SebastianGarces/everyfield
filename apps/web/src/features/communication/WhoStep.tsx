@@ -1,6 +1,5 @@
 "use client";
-import { counted, countWord } from "@everyfield/contracts/common";
-import type { Outcome } from "@everyfield/contracts/common";
+import { counted, countWord, lost } from "@everyfield/contracts/common";
 import { listText } from "@everyfield/contracts/people";
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -37,17 +36,15 @@ const reachable = (person: Recipient) =>
 const leftOutCount = (summary: AudienceSummary) =>
 	summary.childExclusions.length + summary.missingEmailExclusions.length + summary.unsubscribedExclusions.length;
 
-const lost = <T,>(): Outcome<T> => ({ status: "lost" });
-
 const audienceSummaries = createRead((audience: Audience) => resolveAudience(audience), {
-	failed: lost<AudienceSummary>,
+	failed: () => lost,
 });
 const chipAudience = (value: string): Audience => {
 	const [kind, id] = value.split(":") as [string, string];
 	return { groups: kind === "group" ? [id] : [], teamIds: kind === "team" ? [id] : [], personIds: [] };
 };
 const chipCounts = createRead((value: string) => resolveAudience(chipAudience(value)), {
-	failed: lost<AudienceSummary>,
+	failed: () => lost,
 });
 
 export function useAudienceSummary(audience: Audience, counted: Audience) {

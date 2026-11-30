@@ -1,5 +1,5 @@
 "use client";
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 
 import { Certificate01Icon, FileEditIcon, Undo02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { Alert, Button, Checkbox, Field, Input, ProblemText, Spinner, Textarea } from "@everyfield/ui/controls";
@@ -234,7 +234,7 @@ type Check = { state: "checking" } | { state: "ready" } | { state: "failed"; mes
 type RosterKey = { programId: string; ids: string[] };
 
 const rosterChecks = createRead(({ programId, ids }: RosterKey) => previewRoster(programId, ids), {
-	failed: (): RosterPreview => ({ status: "lost" }),
+	failed: (): RosterPreview => lost,
 });
 
 const selectionOf = (personIds: readonly string[]) => [...personIds].sort();

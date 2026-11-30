@@ -1,6 +1,6 @@
 "use client";
 
-import { dateText } from "@everyfield/contracts/common";
+import { dateText, lost } from "@everyfield/contracts/common";
 
 import { Button, Card, CardDescription, CardHeader, CardHeading, CardTitle, Skeleton } from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList } from "@everyfield/ui/display";
@@ -20,7 +20,7 @@ const ORDER: Classification[] = ["core_group", "returning", "first_time"];
 const scoreCell = (point: { average: number } | undefined) => (point ? scoreText(point.average) : "None");
 
 const visionReports = createRead(() => visionReport(), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 });
 
 export function VisionReport({ thisYear }: { thisYear: number }) {

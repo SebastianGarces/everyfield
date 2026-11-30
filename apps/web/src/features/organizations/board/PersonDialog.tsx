@@ -16,6 +16,7 @@ import {
 import { useActionState, useState } from "react";
 import { addPerson, editPerson } from "./actions";
 import { refusalText } from "./model";
+import { lost } from "@everyfield/contracts/common";
 
 type Staff = PipelineChoices["staff"];
 type Stages = PipelineChoices["stages"];
@@ -90,10 +91,8 @@ function Form({
 				responsibleSeatId: values.responsible === NOBODY ? null : values.responsible,
 			};
 			const answer = editing
-				? await editPerson({ personId, expectedRevision: editing.revision, ...sent }).catch(() => ({
-						status: "lost" as const,
-					}))
-				: await addPerson({ personId, stageId: values.stageId, ...sent }).catch(() => ({ status: "lost" as const }));
+				? await editPerson({ personId, expectedRevision: editing.revision, ...sent }).catch(() => lost)
+				: await addPerson({ personId, stageId: values.stageId, ...sent }).catch(() => lost);
 			if (answer.status !== "ok") return { ...checked, problem: refusalText(answer) };
 			onSaved({
 				personId,
