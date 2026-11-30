@@ -24394,28 +24394,6 @@
           "method": "btree",
           "with": {}
         },
-        "task_uq_6": {
-          "name": "task_uq_6",
-          "columns": [
-            {
-              "expression": "plant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "step_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "((step_key IS NOT NULL) AND (deleted_at IS NULL))",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "task_uq_1": {
           "name": "task_uq_1",
           "columns": [

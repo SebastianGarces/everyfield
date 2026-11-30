@@ -44219,7 +44219,7 @@
           "nullable": true
         },
         {
-          "note": "Suggested Wiki step this top-level task was added from (docs/reference/wiki/steps.json); one live task per step per plant, a deleted one frees it.",
+          "note": "Suggested Wiki step this top-level task was added from (docs/reference/wiki/steps.json); writes under the plant write gate keep one live task per step per plant, and a deleted one frees it.",
           "name": "step_key",
           "type": "text",
           "nullable": true
@@ -44241,13 +44241,6 @@
             "launch_task_key"
           ],
           "where": "(launch_task_key IS NOT NULL)"
-        },
-        {
-          "columns": [
-            "plant_id",
-            "step_key"
-          ],
-          "where": "((step_key IS NOT NULL) AND (deleted_at IS NULL))"
         },
         {
           "columns": [
@@ -44693,28 +44686,6 @@
             },
             {
               "expression": "launch_task_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "task_uq_6": {
-          "name": "task_uq_6",
-          "isUnique": true,
-          "where": "((step_key IS NOT NULL) AND (deleted_at IS NULL))",
-          "columns": [
-            {
-              "expression": "plant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "step_key",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

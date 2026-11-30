@@ -231,7 +231,7 @@ An Owner or Admin adds an article's suggested steps to Tasks, one or several; a 
 - Operations: tasks.addSteps, tasks.readStepStates, tasks.readStepOrigin
 - Catalog: TSK-009
 - Cases: TARGET-TSK-009
-- Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry or a second click adds nothing more`
+- Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more`
 - Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 INV-tenancy a Member sees no states and cannot add a step; an unknown step adds nothing`
 - Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 a done step reads Done, a deleted one can be added again, and a checklist import skips steps added from the article`
 - Browser, behavior proof (acts and checks the result), from state suggested:

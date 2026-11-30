@@ -5343,9 +5343,6 @@ export const task = pgTable(
 		uniqueIndex("task_uq_5")
 			.using("btree", table.plant_id.asc().nullsLast(), table.launch_task_key.asc().nullsLast())
 			.where(sql`(launch_task_key IS NOT NULL)`),
-		uniqueIndex("task_uq_6")
-			.using("btree", table.plant_id.asc().nullsLast(), table.step_key.asc().nullsLast())
-			.where(sql`((step_key IS NOT NULL) AND (deleted_at IS NULL))`),
 		uniqueIndex("task_uq_1")
 			.using("btree", table.series_id.asc().nullsLast(), table.occurrence_key.asc().nullsLast())
 			.where(sql`((series_id IS NOT NULL) AND (deleted_at IS NULL))`),

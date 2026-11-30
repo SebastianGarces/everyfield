@@ -427,7 +427,7 @@
 						"tests": [
 							{
 								"file": "tests/integration/tasks/suggested-steps.test.mts",
-								"name": "AC:TARGET-TSK-009 an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry or a second click adds nothing more"
+								"name": "AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more"
 							},
 							{
 								"file": "tests/integration/tasks/suggested-steps.test.mts",

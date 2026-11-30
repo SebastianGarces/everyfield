@@ -91,7 +91,7 @@ test("AC:TARGET-TSK-009 every checklist item is a suggested step on an Everyfiel
 	assert.deepEqual(articleSteps(randomUUID()), []);
 });
 
-test("AC:TARGET-TSK-009 an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry or a second click adds nothing more", async () => {
+test("AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more", async () => {
 	const c = await church();
 	const key = randomUUID();
 	const first = ok(await adding(c.admin, ["first-year-budget"], c.admin.id, key));
@@ -116,6 +116,9 @@ test("AC:TARGET-TSK-009 an Owner or Admin adds one step: an undated task for the
 	const again = ok(await adding(c.owner, ["first-year-budget"]));
 	assert.deepEqual([again.added, again.skipped], [[], ["first-year-budget"]]);
 	assert.equal((await live(c.w)).length, 5);
+	const racing = await Promise.all([adding(c.admin, ["meet-a-coach"]), adding(c.owner, ["meet-a-coach"])]);
+	assert.deepEqual(racing.map((r) => ok(r).added.length).sort(), [0, 1], "two clicks at once add one task");
+	assert.equal((await live(c.w)).filter((r) => r.step_key === "meet-a-coach").length, 1);
 	assert.deepEqual(ok(await states(c.owner, article)).states, [
 		{ key: "first-year-budget", taskId: task.id, done: false },
 	]);
