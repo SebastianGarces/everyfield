@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:16.005Z",
+	"recordedAt": "2026-11-09T15:00:27.040Z",
 	"spend": {
-		"newCalls": 7,
-		"newMicroUsd": 26433,
-		"allCalls": 2520,
-		"allMicroUsd": 9358501
+		"newCalls": 4,
+		"newMicroUsd": 13154,
+		"allCalls": 2524,
+		"allMicroUsd": 9371655
 	},
 	"calls": {
 		"0004b8bd270d218e": {
@@ -7275,6 +7275,25 @@
 			"usage": {
 				"input": 336,
 				"output": 326
+			}
+		},
+		"0a4476ad305125c4": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"It is plain, brief, and appropriately leaves the readiness judgment to church leaders.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It lists the people in the stage and states the limit, but doesn’t suggest a next step for recording or acting on the interview decision.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_006fc0e936301972016b0d1d03b8c087d28f2b2e9a02fff827",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 329,
+				"output": 193
 			}
 		},
 		"0a4f0f6c1fe9dee6": {
@@ -35121,6 +35140,98 @@
 			"usage": {
 				"input": 64503,
 				"output": 30
+			}
+		},
+		"377270d4b2457fcc": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0fcdb1af83cc2646016b0d1d01476087d29ad65c9c7f8c4270",
+					"timestamp": "2026-11-30T06:51:45.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0fcdb1af83cc2646016b0d1d01e43887d2ab1c98a13ade278c",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0fcdb1af83cc2646016b0d1d01e43887d2ab1c98a13ade278c",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0fcdb1af83cc2646016b0d1d01e43887d2ab1c98a13ade278c",
+					"delta": "These four people are in the **Following Up** stage, the stage before Interviewed:\n\n- Daniel Cruz — Austin\n- Carmen Martinez — San Marcos\n- Beth Johnson — Cedar Park\n- Carl Johnson — Cedar Park\n\nWhether they’re ready to be interviewed is a human call for you and your church’s leaders."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0fcdb1af83cc2646016b0d1d01e43887d2ab1c98a13ade278c",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0fcdb1af83cc2646016b0d1d01e43887d2ab1c98a13ade278c",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64850,
+							"noCache": 3,
+							"cacheRead": 64566,
+							"cacheWrite": 281
+						},
+						"outputTokens": {
+							"total": 68,
+							"text": 68,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64850,
+							"input_tokens_details": {
+								"cached_tokens": 64566,
+								"cache_write_tokens": 281,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 281,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 68,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 64918
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0fcdb1af83cc2646016b0d1d01476087d29ad65c9c7f8c4270",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64850,
+				"output": 68
 			}
 		},
 		"3793428f675f42cd": {
@@ -96670,6 +96781,25 @@
 			"usage": {
 				"input": 319,
 				"output": 131
+			}
+		},
+		"8d1c01a5d736e4ad": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"application\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0daca11ca42c65b7016b0d1cff698887d28736932551aa63dc",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 267,
+				"output": 12
 			}
 		},
 		"8d2a39b4915d1945": {
@@ -170232,6 +170362,98 @@
 			"usage": {
 				"input": 64614,
 				"output": 69
+			}
+		},
+		"ffcecf076333104f": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0ef4aebc4136c9b5016b0d1d00072487d2aeb3a24fd2a1b2c3",
+					"timestamp": "2026-11-30T06:51:44.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_ef2191c0f7af4d1bab03cb3eba4c5e8b",
+					"toolName": "people_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_ef2191c0f7af4d1bab03cb3eba4c5e8b",
+					"delta": "{\"operation\":\"people.listPeople\",\"input\":{\"stages\":[\"following_up\"]}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_ef2191c0f7af4d1bab03cb3eba4c5e8b"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_ef2191c0f7af4d1bab03cb3eba4c5e8b",
+					"toolName": "people_read",
+					"input": "{\"operation\":\"people.listPeople\",\"input\":{\"stages\":[\"following_up\"]}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0ef4aebc4136c9b5016b0d1d00b56487d2bd7bf66131cae711"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64569,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 64566
+						},
+						"outputTokens": {
+							"total": 29,
+							"text": 29,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64569,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 64566,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 64566,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 29,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 64598
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0ef4aebc4136c9b5016b0d1d00072487d2aeb3a24fd2a1b2c3",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64569,
+				"output": 29
 			}
 		},
 		"fff782a1d0058a40": {
