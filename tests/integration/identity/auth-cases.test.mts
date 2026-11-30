@@ -783,6 +783,37 @@ const witnessOf = (subject: string) =>
 		sql`SELECT id,state,request_id,request_revision::text AS revision,cancel_until FROM lifecycle_witness WHERE opaque_subject_id=${subject}`,
 	);
 
+test("INV-clock: a frozen database clock reaches every pooled session, also those that read a live session before the freeze", async () => {
+	const owner = await credentialAccount();
+	const { expires } = await one<{ expires: Date }>(
+		sql`SELECT expires_at AS expires FROM auth_session WHERE id=${owner.session}`,
+	);
+	const afterExpiry = new Date(new Date(expires).getTime() + 86_400_000).toISOString();
+	const onEveryConnection = async () => {
+		let reached = 0,
+			release!: () => void;
+		const all = new Promise<void>((resolve) => (release = resolve));
+		return Promise.all(
+			Array.from({ length: f.connections }, () =>
+				f.db.transaction(async (tx) => {
+					try {
+						return (await readViewer(tx, sessionId.parse(owner.session)))?.accountId ?? null;
+					} finally {
+						if (++reached === f.connections) release();
+						await all;
+					}
+				}),
+			),
+		);
+	};
+	assert.deepEqual(await onEveryConnection(), Array(f.connections).fill(owner.id), "every connection reads it live");
+	assert.deepEqual(
+		await frozenAt(afterExpiry, onEveryConnection),
+		Array(f.connections).fill(null),
+		"after its expiry no connection reads it",
+	);
+});
+
 test("AC:AUTH-006 a pending account or church deletion cancels only with a native fresh proof before the deadline; at and after it, and with the old request, nothing cancels and ordinary data stays closed", async (context) => {
 	const c = caseOf("AUTH-006");
 	const steps = [c, ...c.subcases!];
