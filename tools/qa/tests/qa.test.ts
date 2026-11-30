@@ -659,6 +659,20 @@ const DISCOVERY_PLANTER = [
 	"starter step vision-summary done by Jo Rivera",
 	"starter step meet-a-coach done by Jo Rivera",
 ].join(", ");
+const HOPE_LOGINS = [
+	QA_LOGINS.hopeOwner,
+	QA_LOGINS.hopeAdmin,
+	QA_LOGINS.hopeMember,
+	QA_LOGINS.hopeEmpty,
+	QA_LOGINS.hopeOversight,
+];
+const FIXTURE = [
+	"fixture church Hope Fellowship (QA)",
+	"New Hope (QA)",
+	"Grace Point (QA)",
+	"Redeemer Church (QA) overseen by Hill Country Church (Hope QA)",
+	...HOPE_LOGINS.map((login) => `login ${login}`),
+].join(", ");
 const NOV4_MAIL =
 	"suppressed address of Leo Pratt, message QA delivery check, suppressed admin address, past restore of the admin address";
 
@@ -696,7 +710,7 @@ const NOTES = [
 test("INV-qa-seed: the QA seed fills a fresh database, and a second run changes no table's row count", async () => {
 	const { first, second, seeded, after, before, query } = await fresh();
 	assert.ok(
-		first.includes(`wiki, ministry templates, owner timezone, 13 check-in weeks, ${DISCOVERY_PLANTER}.`),
+		first.includes(`wiki, ministry templates, owner timezone, 13 check-in weeks, ${DISCOVERY_PLANTER}, ${FIXTURE}.`),
 		first,
 	);
 	assert.equal(second, "QA seed: the branch is already complete.");
@@ -732,7 +746,7 @@ test("INV-qa-seed: the QA seed fills a fresh database, and a second run changes 
 	);
 });
 
-test("INV-qa-seed: nineteen QA logins; the seed makes both organization logins verified and active, and each signs in", async () => {
+test("INV-qa-seed: twenty-four QA logins; the seed makes both organization logins verified and active, and each signs in", async () => {
 	assert.deepEqual(QA_LOGINS, {
 		owner: "delivered+qa-owner@resend.dev",
 		admin: "delivered+qa-admin@resend.dev",
@@ -753,6 +767,11 @@ test("INV-qa-seed: nineteen QA logins; the seed makes both organization logins v
 		hillOwner: "delivered+qa-hill-owner@resend.dev",
 		discoverySender: "delivered+qa-discovery-sender@resend.dev",
 		discovery: "delivered+qa-discovery@resend.dev",
+		hopeOwner: "delivered+qa-hope-owner@resend.dev",
+		hopeAdmin: "delivered+qa-hope-admin@resend.dev",
+		hopeMember: "delivered+qa-hope-member@resend.dev",
+		hopeEmpty: "delivered+qa-hope-empty@resend.dev",
+		hopeOversight: "delivered+qa-hope-org@resend.dev",
 	});
 	const { first, query, seen } = await fresh();
 	for (const email of [QA_LOGINS.network, QA_LOGINS.sending]) assert.ok(first.includes(`login ${email},`), first);
@@ -974,7 +993,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 			`login ${QA_LOGINS.riverside}, church Riverside (QA), onboarding Riverside (QA), person Ana Lee in Riverside (QA), ` +
 			`${MULTIPLICATION}, ` +
 			"sending church Grace Fellowship (QA), affiliation with Grace Fellowship (QA), ",
-		`, ministry templates, owner timezone, 13 check-in weeks, ${DISCOVERY_PLANTER}.`,
+		`, ministry templates, owner timezone, 13 check-in weeks, ${DISCOVERY_PLANTER}, ${FIXTURE}.`,
 	]);
 	assert.deepEqual(
 		await old.query(`SELECT count(DISTINCT i.id)::int AS items, count(v.id)::int AS versions FROM reference_item i
@@ -1002,7 +1021,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 						QA_LOGINS.discoverySender,
 						QA_LOGINS.discovery,
 					] as string[]
-				).includes(String(l.email)),
+				).includes(String(l.email)) && !String(l.email).startsWith("delivered+qa-hope-"),
 		),
 		beforeLogins,
 	);
@@ -1059,6 +1078,11 @@ test("INV-qa-runbook: the runbook's login table lists exactly the QA logins and 
 			"Hill Country Owner",
 			"Discovery sender",
 			"Discovery planter",
+			"Hope Owner",
+			"Hope Admin",
+			"Hope Member",
+			"New Hope Owner",
+			"Hope oversight Owner",
 		],
 	);
 	for (const words of [

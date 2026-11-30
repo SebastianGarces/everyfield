@@ -407,6 +407,7 @@ export const UNCHECKED_KIT = ["Name tags (50+)", "Response cards (50+)"];
 export async function seedHope(admin: Database, options: SeedOptions = {}) {
 	const seatNames = options.seatNames ?? true;
 	const run = (q: ReturnType<typeof sql>) => admin.execute(q);
+	const at = (value: string) => (options.shiftHistory ? shifted(value, options.shiftDays) : value);
 	for (const [plant, name, weekday, hour] of [
 		[PLANT, "Hope Fellowship", 0, 16],
 		[EMPTY_PLANT, "New Hope", 1, 8],
@@ -467,7 +468,7 @@ export async function seedHope(admin: Database, options: SeedOptions = {}) {
 	for (const [i, p] of PEOPLE.entries()) {
 		await run(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,email,phone,street,city,source,created_at,stage,
 				adult_classification,commitment_state,pipeline_position,state,retired_at,household_id,household_role,linked_account_id)
-			VALUES(${p.id},${PLANT},${PLANT},${p.name},${p.email},${p.phone},${p.street ?? null},${p.city},'other',${p.createdAt},${p.stage},'unknown',
+			VALUES(${p.id},${PLANT},${PLANT},${p.name},${p.email},${p.phone},${p.street ?? null},${p.city},'other',${at(p.createdAt)},${p.stage},'unknown',
 				'unknown',${i + 1},${p.state},${p.state === "retired" ? "2026-10-01T12:00:00.000Z" : null},
 				${p.household?.id ?? null},${p.household?.role ?? null},${linked.get(p.id) ?? null})`);
 		if (p.photo) {
@@ -484,13 +485,13 @@ export async function seedHope(admin: Database, options: SeedOptions = {}) {
 			await run(sql`INSERT INTO person_skill(id,plant_id,person_id,name,category,proficiency)
 				VALUES(${id(++skill)},${PLANT},${p.id},${s.name},${s.category},${s.proficiency})`);
 		for (const [k, body] of (p.noteBodies ?? []).entries()) {
-			const at = `2026-10-1${k}T18:00:00.000Z`;
+			const written = at(`2026-10-1${k}T18:00:00.000Z`);
 			await run(sql`INSERT INTO person_note(id,tenant_id,plant_id,person_id,author_id,body,occurred_at,recorded_at)
-				VALUES(${id(++note)},${PLANT},${PLANT},${p.id},${owner},${body},${at},${at})`);
+				VALUES(${id(++note)},${PLANT},${PLANT},${p.id},${owner},${body},${written},${written})`);
 		}
 		for (let k = 0; k < (p.openTasks ?? 0); k++) {
 			await run(sql`INSERT INTO task(id,plant_id,title,category,priority,status,creator_id,created_at,due_kind,person_id)
-				VALUES(${id(++task)},${PLANT},${`Follow up with ${p.name}`},'follow_up','medium','not_started',${owner},'2026-11-02T15:00:00.000Z','undated',${p.id})`);
+				VALUES(${id(++task)},${PLANT},${`Follow up with ${p.name}`},'follow_up','medium','not_started',${owner},${at("2026-11-02T15:00:00.000Z")},'undated',${p.id})`);
 			await run(sql`INSERT INTO task_assignee(plant_id,task_id,account_id) VALUES(${PLANT},${id(task)},${owner})`);
 		}
 		if (p.state === "live" && p.inactivity !== "alert" && !p.uncontacted)
@@ -507,8 +508,10 @@ export async function seedHope(admin: Database, options: SeedOptions = {}) {
 
 	await run(sql`INSERT INTO person_note(id,tenant_id,plant_id,person_id,author_id,body,occurred_at,recorded_at)
 		VALUES(${MARIA_NOTE},${PLANT},${PLANT},${byName("Maria Santos").id},${ACTOR_SPECS.admin.account},
-			'Met us at the fall picnic and asked about small groups.','2026-10-28T18:00:00.000Z','2026-10-28T18:00:00.000Z')`);
+			'Met us at the fall picnic and asked about small groups.',${at("2026-10-28T18:00:00.000Z")},${at("2026-10-28T18:00:00.000Z")})`);
 
+	const importedAt = at(IMPORT.at),
+		reviewedAt = at(REVIEW_IMPORT.at);
 	const plan = {
 		rows: 8,
 		skip: [6],
@@ -519,16 +522,16 @@ export async function seedHope(admin: Database, options: SeedOptions = {}) {
 		create: IMPORT.people.map((_, i) => ({ row: i + 1, reviewWith: null })),
 	};
 	await run(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_type,subject_id,occurred_at,recorded_at,request_key,request_identity)
-		VALUES(${IMPORT.id},${PLANT},${owner},'people.updated','edit','command',${PLANT},${IMPORT.at},${IMPORT.at},${IMPORT_KEY},
+		VALUES(${IMPORT.id},${PLANT},${owner},'people.updated','edit','command',${PLANT},${importedAt},${importedAt},${IMPORT_KEY},
 			${JSON.stringify({ owner: { kind: "plant", id: PLANT }, actorId: owner, operation: "people.executeBulkImport", requestKey: IMPORT_KEY, digest: "golden" })}::jsonb)`);
 	await run(sql`INSERT INTO job(id,tenant_id,kind,subject_record_id,producer_key,state,eligible_at,attempt_count,max_attempts,claim_generation,finished_at)
-		VALUES(${IMPORT.job},${PLANT},'people_import',${PLANT},${`people-import/${IMPORT.id}`},'succeeded',${IMPORT.at},1,4,1,${IMPORT.at})`);
+		VALUES(${IMPORT.job},${PLANT},'people_import',${PLANT},${`people-import/${IMPORT.id}`},'succeeded',${importedAt},1,4,1,${importedAt})`);
 	await run(
 		sql`INSERT INTO person_import(id,tenant_id,job_id,actor_id,plan) VALUES(${IMPORT.id},${PLANT},${IMPORT.job},${owner},${JSON.stringify(plan)}::jsonb)`,
 	);
 	for (const [i, p] of IMPORT.people.entries())
 		await run(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_id,occurred_at,recorded_at,after_revision,command_id,metadata)
-			VALUES(${id(0xe10 + i)},${PLANT},${owner},'people.created','create',${p.id},${IMPORT.at},${IMPORT.at},1,${IMPORT.id},
+			VALUES(${id(0xe10 + i)},${PLANT},${owner},'people.created','create',${p.id},${importedAt},${importedAt},1,${IMPORT.id},
 				${JSON.stringify({ import: { row: i + 1, reviewWith: null } })}::jsonb)`);
 
 	const review = REVIEW_IMPORT;
@@ -539,24 +542,24 @@ export async function seedHope(admin: Database, options: SeedOptions = {}) {
 		create: review.rows.map((r, i) => ({ row: i + 1, reviewWith: byName(r.reviewWith).id })),
 	};
 	await run(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_type,subject_id,occurred_at,recorded_at,request_key,request_identity)
-		VALUES(${review.id},${PLANT},${owner},'people.updated','edit','command',${PLANT},${review.at},${review.at},${review.key},
+		VALUES(${review.id},${PLANT},${owner},'people.updated','edit','command',${PLANT},${reviewedAt},${reviewedAt},${review.key},
 			${JSON.stringify({ owner: { kind: "plant", id: PLANT }, actorId: owner, operation: "people.executeBulkImport", requestKey: review.key, digest: "golden-review" })}::jsonb)`);
 	await run(sql`INSERT INTO job(id,tenant_id,kind,subject_record_id,producer_key,state,eligible_at,attempt_count,max_attempts,claim_generation,finished_at)
-		VALUES(${review.job},${PLANT},'people_import',${PLANT},${`people-import/${review.id}`},'succeeded',${review.at},1,4,1,${review.at})`);
+		VALUES(${review.job},${PLANT},'people_import',${PLANT},${`people-import/${review.id}`},'succeeded',${reviewedAt},1,4,1,${reviewedAt})`);
 	await run(
 		sql`INSERT INTO person_import(id,tenant_id,job_id,actor_id,plan) VALUES(${review.id},${PLANT},${review.job},${owner},${JSON.stringify(reviewPlan)}::jsonb)`,
 	);
 	for (const [i, r] of review.rows.entries()) {
 		const p = byName(r.person);
 		await run(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_type,subject_id,occurred_at,recorded_at,after_revision,after_value,command_id,metadata)
-			VALUES(${id(0xe20 + i)},${PLANT},${owner},'people.created','create','person',${p.id},${review.at},${review.at},1,
+			VALUES(${id(0xe20 + i)},${PLANT},${owner},'people.created','create','person',${p.id},${reviewedAt},${reviewedAt},1,
 				${JSON.stringify({ stage: p.stage })}::jsonb,${review.id},
 				${JSON.stringify({ import: { row: i + 1, reviewWith: byName(r.reviewWith).id } })}::jsonb)`);
 		if (r.dismissed)
 			await run(sql`INSERT INTO person_duplicate_dismissal(id,plant_id,person_id,with_person_id,dismissed_at)
-				VALUES(${id(0xe30 + i)},${PLANT},${p.id},${byName(r.reviewWith).id},'2026-11-06T16:00:00.000Z')`);
+				VALUES(${id(0xe30 + i)},${PLANT},${p.id},${byName(r.reviewWith).id},${at("2026-11-06T16:00:00.000Z")})`);
 	}
-	await seedPersonChanges(run, owner);
+	await seedPersonChanges(run, owner, at);
 	await seedJudgments(admin, owner);
 	for (const [n, doc] of Object.values(DOCS).entries()) {
 		const policy = docTemplateById("conflict-of-interest-policy")!;
@@ -829,7 +832,13 @@ export const taskId = (key: keyof typeof TASKS | `guest${number}`) => {
 export const NEW_GUESTS = generated.slice(0, 6).map((p) => p.name);
 export const JOHNSON_CALL = { id: id(0x8f01), at: "2026-11-05T21:30:00.000Z" };
 
-export type SeedOptions = { shiftDays?: number; preview?: boolean; seatNames?: boolean };
+export type SeedOptions = {
+	shiftDays?: number;
+	preview?: boolean;
+	seatNames?: boolean;
+	shiftHistory?: boolean;
+	templateVersion?: string;
+};
 const shifted = (value: string, days = 0) => {
 	const at = new Date(Date.parse(value.length === 10 ? `${value}T00:00:00Z` : value) + days * 86_400_000).toISOString();
 	return value.length === 10 ? at.slice(0, 10) : at;
@@ -881,6 +890,29 @@ async function seedTasks(admin: Database, options: SeedOptions) {
 	);
 	await run(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,city,source,created_at,stage,adult_classification,commitment_state,pipeline_position,state)
 		VALUES(${PREVIEW.otherAlex},${PLANT},${PLANT},'Alex Rivera','Round Rock','other',${at("2026-11-02T15:00:00.000Z")},'prospect','unknown','unknown',900,'live')`);
+}
+export const JOHNSON_STATES = ["contacted", "attempted", "admin", "none"] as const;
+export type JohnsonState = (typeof JOHNSON_STATES)[number];
+export async function setJohnsonCall(run: Run, state: JohnsonState, shiftDays = 0) {
+	if (state === "none") {
+		await run(sql`DELETE FROM audit_event WHERE subject_id=${JOHNSON_CALL.id}`);
+		await run(sql`DELETE FROM contact_outcome WHERE id=${JOHNSON_CALL.id}`);
+		await run(sql`UPDATE task SET status='not_started',completed_at=NULL WHERE id=${taskId("beth")}`);
+		return;
+	}
+	const outcome = { contacted: "contacted", attempted: "attempted_no_contact", admin: "administrative_completion" }[
+		state
+	];
+	const at = shifted(JOHNSON_CALL.at, shiftDays);
+	await run(sql`INSERT INTO contact_outcome(id,plant_id,person_id,task_id,outcome,occurred_at,recorded_at,contact_channel,completes_task)
+		SELECT ${JOHNSON_CALL.id},${PLANT},t.person_id,t.id,${outcome},${at},${at},'phone',true FROM task t WHERE t.id=${taskId("beth")}
+		ON CONFLICT (id) DO NOTHING`);
+	await run(sql`INSERT INTO audit_event(tenant_id,actor_id,action,kind,subject_type,subject_id,occurred_at,recorded_at,after_revision)
+		SELECT ${PLANT},${SEATS.ana.account},'followup.recorded','outcome','contact_outcome',${JOHNSON_CALL.id},${at},${at},1
+		WHERE NOT EXISTS(SELECT FROM audit_event WHERE subject_id=${JOHNSON_CALL.id})`);
+	await run(sql`UPDATE task SET status='complete',completed_at=${at} WHERE id=${taskId("beth")}`);
+	await run(sql`UPDATE contact_outcome SET outcome=${outcome},
+		contact_channel=${outcome === "administrative_completion" ? null : "phone"} WHERE id=${JOHNSON_CALL.id}`);
 }
 type MeetingFollowUp = {
 	meeting: string;
@@ -950,7 +982,7 @@ export const PREVIEW = { memberTask: id(0x8f20), otherAlex: id(0x8f21) };
 
 export async function seedGolden(admin: Database, options: SeedOptions = {}) {
 	await seedHope(admin, options);
-	await seedMinistries(admin);
+	await seedMinistries(admin, options.templateVersion);
 	await seedMeetings((q) => admin.execute(q), ACTOR_SPECS.owner.account, options.shiftDays);
 	await seedTasks(admin, options);
 	await seedLaunchPlan(admin, options);
@@ -981,7 +1013,11 @@ async function seedLaunchPlan(admin: Database, options: SeedOptions) {
 		await admin.execute(sql`UPDATE task SET launch_task_key=${key} WHERE id=${taskId(task)}`);
 }
 
-async function seedPersonChanges(run: (q: ReturnType<typeof sql>) => Promise<unknown>, owner: string) {
+async function seedPersonChanges(
+	run: (q: ReturnType<typeof sql>) => Promise<unknown>,
+	owner: string,
+	at: (value: string) => string,
+) {
 	const changes = [
 		...RECORDED_CHILDREN.map((name) => ({
 			name,
@@ -1005,7 +1041,7 @@ async function seedPersonChanges(run: (q: ReturnType<typeof sql>) => Promise<unk
 		await run(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_type,subject_id,before_value,after_value,
 				before_revision,after_revision,occurred_at,recorded_at,reason)
 			VALUES(${id(0x6100 + n)},${PLANT},${owner},${c.action},'edit','person',${personId},${JSON.stringify(c.before)}::jsonb,
-				${JSON.stringify(c.after)}::jsonb,1,2,${c.at},${c.at},${c.reason})`);
+				${JSON.stringify(c.after)}::jsonb,1,2,${at(c.at)},${at(c.at)},${c.reason})`);
 		await run(sql`UPDATE person SET revision=2 WHERE id=${personId}`);
 	}
 	for (const name of RECORDED_CHILDREN)
@@ -1395,7 +1431,7 @@ export const roleId = (team: string, role: string) => {
 };
 export const programId = (name: string) => id(0x7800 + PROGRAMS.findIndex((g) => g.name === name));
 
-async function seedMinistries(admin: Database) {
+async function seedMinistries(admin: Database, templateVersion?: string) {
 	const run = (q: ReturnType<typeof sql>) => admin.execute(q);
 	let tenure = 0x7400;
 	for (const [i, m] of MINISTRIES.entries()) {
@@ -1419,15 +1455,17 @@ async function seedMinistries(admin: Database) {
 			await run(sql`UPDATE team SET leader_person_id=${leader},leader_source=${m.leader!.source},leader_role_id=${leaderRole}
 				WHERE id=${team}`);
 	}
-	const [release, item, version] = [id(0x7c00), id(0x7c01), id(0x7c02)];
+	const [release, item, version] = [id(0x7c00), id(0x7c01), templateVersion ?? id(0x7c02)];
 	const GLOBAL = "00000000-0000-0000-0000-000000000000";
-	await run(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
-		VALUES(${release},'golden','memory','golden','validated','0','none',1,${GLOBAL},0)`);
-	await run(
-		sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${item},'ministry_template','worship',${GLOBAL})`,
-	);
-	await run(sql`INSERT INTO reference_version(id,item_id,release_id,version_number,artifact_path,content_hash,source_credit)
-		VALUES(${version},${item},${release},1,'lines','golden','golden')`);
+	if (!templateVersion) {
+		await run(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
+			VALUES(${release},'golden','memory','golden','validated','0','none',1,${GLOBAL},0)`);
+		await run(
+			sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${item},'ministry_template','worship',${GLOBAL})`,
+		);
+		await run(sql`INSERT INTO reference_version(id,item_id,release_id,version_number,artifact_path,content_hash,source_credit)
+			VALUES(${version},${item},${release},1,'lines','golden','golden')`);
+	}
 	for (const [k, line] of RESPONSIBILITIES.entries())
 		await run(sql`INSERT INTO responsibility(id,plant_id,team_id,source_version_id,source_line,text,sort_order,completed_on)
 			VALUES(${id(0x7d00 + k)},${PLANT},${teamId("Worship")},${version},${"custom:" + id(0x7d00 + k)},${line.text},${k + 1},${line.done})`);

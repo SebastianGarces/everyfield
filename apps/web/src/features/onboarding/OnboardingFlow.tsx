@@ -2,6 +2,9 @@
 
 import { Button } from "@everyfield/ui/controls";
 import { useState, type ReactNode } from "react";
+import { identityApi } from "../identity/api";
+import { refusalMessage } from "../identity/messages";
+import { FormMessage } from "../identity/parts";
 import { stepDone, type Entry, type StepKey } from "./model";
 import { OnboardingFrame, StepHeading, StepPills } from "./parts";
 import type { OnboardingPort } from "./port";
@@ -48,7 +51,14 @@ function Screens({
 	const [paused, setPaused] = useState(false);
 	const { entry } = state;
 
-	if (entry.kind === "confirm_email" || entry.kind === "elsewhere")
+	if (entry.kind === "confirm_email")
+		return (
+			<OnboardingFrame>
+				<ConfirmEmail entry={entry} onReload={() => void actions.refresh()} account={account} />
+			</OnboardingFrame>
+		);
+
+	if (entry.kind === "elsewhere")
 		return (
 			<OnboardingFrame>
 				<Elsewhere entry={entry} onReload={() => void actions.refresh()} account={account} />
@@ -113,40 +123,85 @@ function Screens({
 	);
 }
 
+type Resend = { status: "idle" | "sending" | "sent" | "delayed" } | { status: "failed"; message: string };
+
+export function ConfirmEmail({
+	entry,
+	onReload,
+	account,
+}: {
+	entry: Extract<Entry, { kind: "confirm_email" }>;
+	onReload: () => void;
+	account?: ReactNode;
+}) {
+	const { email } = entry;
+	const [resend, setResend] = useState<Resend>({ status: "idle" });
+	const send = async () => {
+		setResend({ status: "sending" });
+		const r = await identityApi.sendVerification(email);
+		setResend(
+			r.status !== "ok"
+				? { status: "failed", message: refusalMessage("confirm", r) }
+				: { status: r.value.mailDelayed ? "delayed" : "sent" },
+		);
+	};
+	return (
+		<section data-onboarding-step="elsewhere">
+			<StepHeading title="Confirm your email first">
+				{entry.mailDelayed
+					? `Confirmation email is delayed. If a link arrives at ${email}, open it, then come back to this page. If none arrives within an hour, send the link again.`
+					: `We sent a confirmation link to ${email}. Open it, then come back to this page.`}
+			</StepHeading>
+			<div className="mx-auto mt-[30px] flex w-full max-w-[420px] flex-col items-stretch gap-3">
+				<FormMessage tone={resend.status === "delayed" ? "neutral" : "success"}>
+					{resend.status === "sent"
+						? `We sent a new link to ${email}. Open it, then select I’ve confirmed it.`
+						: resend.status === "delayed"
+							? `The confirmation email to ${email} is delayed. You do not need to send it again yet. If no link arrives within an hour, ask for a new one.`
+							: null}
+				</FormMessage>
+				<FormMessage tone="error">
+					{resend.status === "failed" ? `The link to ${email} was not sent. ${resend.message}` : null}
+				</FormMessage>
+				<Button variant="primary" onClick={onReload}>
+					I’ve confirmed it
+				</Button>
+				<Button variant="secondary" loading={resend.status === "sending"} onClick={() => void send()}>
+					Send the link again
+				</Button>
+			</div>
+			<div className="mt-6 flex justify-center">{account}</div>
+		</section>
+	);
+}
+
 function Elsewhere({
 	entry,
 	onReload,
 	account,
 }: {
-	entry: Extract<Entry, { kind: "confirm_email" | "elsewhere" }>;
+	entry: Extract<Entry, { kind: "elsewhere" }>;
 	onReload: () => void;
 	account?: ReactNode;
 }) {
 	const copy =
-		entry.kind === "confirm_email"
+		entry.reason === "member"
 			? {
-					title: "Confirm your email first",
-					body: entry.mailDelayed
-						? "Confirmation email is delayed. If a link arrives, open it, then come back to this page. If you have an invitation and no link arrives within an hour, go back to the invitation page to ask for a new one."
-						: "We sent a confirmation link to your inbox. Open it, then come back to this page.",
+					title: "Setup belongs to the Owner",
+					body: "Only the church’s Owner sets it up. You can use the church as it is.",
 				}
-			: entry.reason === "member"
+			: entry.reason === "organization"
 				? {
-						title: "Setup belongs to the Owner",
-						body: "Only the church’s Owner sets it up. You can use the church as it is.",
+						title: "This account is for an organization",
+						body: "Church setup is for church planters. Your organization is set up separately.",
 					}
-				: entry.reason === "organization"
-					? {
-							title: "This account is for an organization",
-							body: "Church setup is for church planters. Your organization is set up separately.",
-						}
-					: { title: "Setup isn’t available right now", body: "We couldn’t load your setup. Try again in a moment." };
+				: { title: "Setup isn’t available right now", body: "We couldn’t load your setup. Try again in a moment." };
 	return (
 		<section data-onboarding-step="elsewhere">
 			<StepHeading title={copy.title}>{copy.body}</StepHeading>
 			<div className="mx-auto mt-[30px] flex max-w-[620px] flex-col items-center gap-6">
 				<Button variant="primary" onClick={onReload}>
-					{entry.kind === "confirm_email" ? "I’ve confirmed it" : "Try again"}
+					Try again
 				</Button>
 				{account}
 			</div>

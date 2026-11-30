@@ -32,6 +32,7 @@ const VERCEL = { orgId: "team_JKEPRxDWACtp9hugEthW215I", projectId: "prj_N6MhFGq
 const QA_ID = /^qa-[a-z0-9]+(-[a-z0-9]+)*$/;
 const aliasHost = (id: string) => `everyfield-${id}.vercel.app`;
 const SEED_PATHS = ["tools/qa/qa-seed.ts"];
+const FIXTURE = "../../tools/qa/fixture.ts";
 
 type Result = { code: number; stdout: string; stderr: string };
 
@@ -311,6 +312,34 @@ export function qaList(root: string): number {
 		console.log(
 			[r.id, r.branch, r.url, `neon:${r.neon_branch}`, `age ${age(r.created_at)}`, r.head.slice(0, 12)].join("  "),
 		);
+	return 0;
+}
+
+const JOHNSON_STATES = ["contacted", "attempted", "admin", "none"];
+
+export function qaJohnsons(root: string, id: string, state: string): number {
+	if (!QA_ID.test(id)) fail(`${id} is not a QA preview id (qa-...). See bin/qa list.`);
+	if (!JOHNSON_STATES.includes(state)) fail(`qa johnsons takes ${JOHNSON_STATES.join(", ")}, not ${state}.`);
+	const redactor = new Redactor();
+	const branch = neonBranches(redactor).find((b) => b.name === id);
+	if (!branch) fail(`No Neon branch for QA preview ${id}. See bin/qa list.`);
+	const direct = neon(
+		redactor,
+		"connection-string",
+		branch.id,
+		"--role-name",
+		"neondb_owner",
+		"--database-name",
+		"neondb",
+	).stdout.trim();
+	redactor.add(direct, new URL(direct).password);
+	const r = tool(
+		redactor,
+		"corepack",
+		["pnpm", "--filter", "@everyfield/domain", "exec", "tsx", "--conditions=react-server", FIXTURE, "johnsons", state],
+		{ cwd: root, env: { DATABASE_URL: direct, NODE_ENV: undefined } },
+	);
+	console.log(redactor.clean(r.stdout.trim().split("\n").pop() ?? ""));
 	return 0;
 }
 

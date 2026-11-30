@@ -57,6 +57,12 @@ export const PERSONAS: Record<Persona, string> = {
 		"Jo Rivera, Discovery planter with no seat: Discovery home, two private documents, foundations read, an ordinary link to Grace Church (QA)",
 	discoverySender:
 		"Nico Alvarez, Discovery account with no seat: an expired connection request to Hill Country Network (QA)",
+	hopeOwner:
+		"Nate Ellis, Owner of Hope Fellowship (QA): the Evry golden-set fixture church (docs/runbooks/qa-preview.md)",
+	hopeAdmin: "Lena Park, Admin of Hope Fellowship (QA): fixture households, imports and duplicate pairs",
+	hopeMember: "Priya Shah, Member of Hope Fellowship (QA): the fixture church as a Member",
+	hopeEmpty: "Owen Brooks, Owner of New Hope (QA): a church with no people",
+	hopeOversight: "Grace Holt, Owner of Hill Country Church (Hope QA): oversees Redeemer Church (QA)",
 };
 
 export function personaKey(raw: string): Persona {

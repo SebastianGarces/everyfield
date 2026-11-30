@@ -179,6 +179,7 @@ const review = z.strictObject({
 			label: z.string(),
 			articleId: z.uuid().optional(),
 			href: z.string().optional(),
+			when: z.string().optional(),
 		})
 		.nullable(),
 	changes: z.array(change),

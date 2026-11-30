@@ -430,7 +430,8 @@ test("INV-qa-seed: the new organizations add no login, seat or outside address; 
 	const b = await fresh();
 	assert.deepEqual(
 		await b.query(`SELECT u.email, o.name FROM seat s JOIN organization o ON o.id = s.organization_id
-			JOIN account a ON a.id = s.account_id JOIN auth_user u ON u.id = a.auth_user_id ORDER BY o.name, u.email`),
+			JOIN account a ON a.id = s.account_id JOIN auth_user u ON u.id = a.auth_user_id
+			WHERE u.email NOT LIKE 'delivered+qa-hope-%' ORDER BY o.name, u.email`),
 		[
 			...["admin", "director", "member", "owner", "staff"].map((label) => ({
 				email: `delivered+qa-grace-${label}@resend.dev`,
@@ -447,7 +448,8 @@ test("INV-qa-seed: the new organizations add no login, seat or outside address; 
 	assert.deepEqual(await b.query(`SELECT email FROM auth_user WHERE email NOT LIKE 'delivered+%@resend.dev'`), []);
 	assert.deepEqual(
 		await b.query(`SELECT u.email, p.name, s.role FROM seat s JOIN account a ON a.id = s.account_id
-			JOIN auth_user u ON u.id = a.auth_user_id JOIN plant p ON p.id = s.plant_id ORDER BY u.email`),
+			JOIN auth_user u ON u.id = a.auth_user_id JOIN plant p ON p.id = s.plant_id
+			WHERE u.email NOT LIKE 'delivered+qa-hope-%' ORDER BY u.email`),
 		[
 			{ email: "delivered+qa-admin@resend.dev", name: "Harvest Point (QA)", role: "admin" },
 			{ email: "delivered+qa-member-2@resend.dev", name: "Harvest Point (QA)", role: "member" },
