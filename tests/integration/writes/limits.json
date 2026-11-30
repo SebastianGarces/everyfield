@@ -1818,6 +1818,9 @@
 	"tasks.acceptPhaseOffer": {
 		"limit": 2
 	},
+	"tasks.addSteps": {
+		"limit": 2
+	},
 	"tasks.bulkComplete": {
 		"limit": 5
 	},
@@ -1877,6 +1880,12 @@
 	},
 	"tasks.readPhaseOffer": {
 		"limit": 2
+	},
+	"tasks.readStepOrigin": {
+		"limit": 1
+	},
+	"tasks.readStepStates": {
+		"limit": 1
 	},
 	"tasks/core.withTaskWrite": {
 		"limit": 7,

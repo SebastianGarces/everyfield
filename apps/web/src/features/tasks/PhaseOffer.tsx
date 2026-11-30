@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { answerOffer } from "./actions.ts";
 import { loadOffer } from "./fetch.ts";
 import {
+	alreadySkipped,
 	CATEGORY_LABEL,
 	problemText,
 	type OfferAnswered,
@@ -57,9 +58,11 @@ export function PhaseOffer({
 			setCard(NONE);
 			toast({
 				tone: "success",
-				message: r.value.created.length
-					? `Added ${counted(r.value.created.length, "task")} for ${phaseName(offer.transition.toPhase)}.`
-					: "Declined. These checklists will not be offered again.",
+				message: r.value.skipped
+					? alreadySkipped(r.value.created.length, r.value.skipped)
+					: r.value.created.length
+						? `Added ${counted(r.value.created.length, "task")} for ${phaseName(offer.transition.toPhase)}.`
+						: "Declined. These checklists will not be offered again.",
 			});
 			return;
 		}
@@ -91,7 +94,9 @@ export function PhaseOffer({
 			if (!n.delete(key)) n.add(key);
 			return n;
 		});
-	const count = offer.checklists.filter((k) => chosen.has(k.key)).reduce((n, k) => n + k.tasks.length, 0);
+	const count = offer.checklists
+		.filter((k) => chosen.has(k.key))
+		.reduce((n, k) => n + k.tasks.filter((t) => !t.inTasks).length, 0);
 	const titleId = `phase-offer-${offer.transition.id}`;
 	return (
 		<Card as="section" aria-labelledby={titleId} className="mb-5 gap-4">
@@ -101,7 +106,8 @@ export function PhaseOffer({
 					Checklists for {phaseName(offer.transition.toPhase)}
 				</CardTitle>
 				<p className="mt-1 text-md text-text-2">
-					Choose the ones you want. Nothing is added until you do, and tasks are due from the day of the move.
+					Choose the ones you want. Nothing is added until you do, and tasks are due from the day of the move. Tasks
+					already in your list are skipped, so nothing is added twice.
 				</p>
 			</div>
 			<ul aria-label="Offered checklists" className="flex flex-col">
@@ -122,7 +128,9 @@ export function PhaseOffer({
 								{k.tasks.map((t) => (
 									<li key={t.key} className="flex flex-wrap justify-between gap-x-3 text-sm">
 										<span className="text-ink">{t.title}</span>
-										<span className="whitespace-nowrap text-text-3">Due {dateText(t.due, year)}</span>
+										<span className="whitespace-nowrap text-text-3">
+											{t.inTasks ? "Already in your tasks" : `Due ${dateText(t.due, year)}`}
+										</span>
 									</li>
 								))}
 							</ol>
@@ -163,7 +171,7 @@ export function PhaseOffer({
 					loading={saving === "accept"}
 					onClick={() => void answer("accept")}
 				>
-					{chosen.size ? `Add ${counted(count, "task")}` : "Choose a checklist"}
+					{chosen.size ? (count ? `Add ${counted(count, "task")}` : "Add tasks") : "Choose a checklist"}
 				</Button>
 				<Button
 					variant="ghost"

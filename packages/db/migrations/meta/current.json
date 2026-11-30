@@ -24171,6 +24171,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "step_key": {
+          "name": "step_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -24384,6 +24390,28 @@
           ],
           "isUnique": true,
           "where": "(launch_task_key IS NOT NULL)",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "task_uq_6": {
+          "name": "task_uq_6",
+          "columns": [
+            {
+              "expression": "plant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "step_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "((step_key IS NOT NULL) AND (deleted_at IS NULL))",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -24693,6 +24721,10 @@
         "task_ck_11": {
           "name": "task_ck_11",
           "value": "((cardinality(prerequisite_ids) <= 50) AND (NOT (id = ANY (prerequisite_ids))) AND ((parent_id IS NULL) OR (cardinality(prerequisite_ids) = 0)))"
+        },
+        "task_ck_12": {
+          "name": "task_ck_12",
+          "value": "((step_key IS NULL) OR (parent_id IS NULL))"
         },
         "task_timezone_iana": {
           "name": "task_timezone_iana",

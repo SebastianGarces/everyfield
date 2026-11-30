@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { instant, localDate } from "../common/time.ts";
-import { operationId, recordId, requestKey } from "../common/values.ts";
+import { accountId, operationId, recordId, requestKey } from "../common/values.ts";
 import { phaseNumber } from "../phases/index.ts";
 import { taskItem } from "./results.ts";
 import { category, priority } from "./values.ts";
@@ -26,6 +26,7 @@ export const templateTask = z.strictObject({
 	description: z.string(),
 	priority,
 	due: localDate,
+	inTasks: z.boolean(),
 });
 export const checklistPreview = checklistSummary.extend({ tasks: z.array(templateTask).min(1).max(100) });
 
@@ -49,7 +50,8 @@ export const templateImport = z.strictObject({
 	receiptId: operationId,
 	checklistKey: templateKey,
 	catalogVersion,
-	tasks: z.array(taskItem).min(1).max(100),
+	tasks: z.array(taskItem).max(100),
+	skipped: z.int().min(0),
 });
 
 export const readPhaseOfferRequest = z.strictObject({ transitionId: recordId.optional() });
@@ -100,4 +102,32 @@ export const offerAnswered = z.strictObject({
 	transitionId: recordId,
 	answer: offerAnswer,
 	created: z.array(taskItem).max(200),
+	skipped: z.int().min(0),
 });
+
+export const MAX_STEPS_ADDED = 30;
+export const addStepsRequest = z.strictObject({
+	requestKey,
+	input: z.strictObject({
+		stepKeys: z.array(templateKey).min(1).max(MAX_STEPS_ADDED).refine(unique),
+		assigneeId: accountId,
+	}),
+});
+export const stepsAdded = z.strictObject({
+	receiptId: operationId,
+	assignee: z.strictObject({ accountId, displayName: z.string() }),
+	added: z.array(z.strictObject({ stepKey: templateKey, task: taskItem })).max(MAX_STEPS_ADDED),
+	skipped: z.array(templateKey).max(MAX_STEPS_ADDED),
+});
+export const suggestedStep = z.strictObject({
+	key: templateKey,
+	title: z.string(),
+	reason: z.string(),
+	subtasks: z.array(z.string()).max(10),
+});
+export const stepStatesRequest = z.strictObject({ articleId: recordId });
+export const stepStates = z.strictObject({
+	states: z.array(z.strictObject({ key: templateKey, taskId: recordId, done: z.boolean() })).max(MAX_STEPS_ADDED),
+});
+export const stepOriginRequest = z.strictObject({ stepKey: templateKey });
+export const stepOrigin = z.strictObject({ articleId: recordId, slug: z.string(), title: z.string() }).nullable();

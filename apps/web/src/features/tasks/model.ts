@@ -1,5 +1,5 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { counted, dateText, recordId } from "@everyfield/contracts/common";
+import { counted, countWord, dateText, recordId } from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/tasks";
 import type { z } from "zod";
 import { READ_FAILED } from "../../components/read-failed.ts";
@@ -30,6 +30,23 @@ export type TemplateImport = z.infer<typeof c.templateImport>;
 export type PhaseOffer = z.infer<typeof c.phaseOffer>;
 export type OpenOffer = Extract<PhaseOffer, { status: "open" }>;
 export type OfferAnswered = z.infer<typeof c.offerAnswered>;
+export type StepsAdded = z.infer<typeof c.stepsAdded>;
+export type SuggestedStep = z.infer<typeof c.suggestedStep>;
+export type StepState = z.infer<typeof c.stepStates>["states"][number];
+export type StepOrigin = z.infer<typeof c.stepOrigin>;
+export type Suggestions = {
+	steps: SuggestedStep[];
+	viewer:
+		| { kind: "admin"; accountId: string; states: StepState[] }
+		| { kind: "member" }
+		| { kind: "organization" }
+		| { kind: "discovery" };
+};
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
+export const alreadySkipped = (added: number, skipped: number) =>
+	added === 0
+		? "Everything in this checklist is already in your tasks."
+		: `Added ${counted(added, "task")}. ${skipped} ${countWord(skipped, "was", "were")} already in your tasks.`;
 export type Recount = z.infer<typeof c.recounted>[number];
 export type Saved = {
 	task: TaskDetail;

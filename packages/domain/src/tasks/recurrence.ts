@@ -74,6 +74,7 @@ export function successorOf(row: LockedTask, at: Date): TaskRow[] | null {
 		...(keep ? {} : { person_id: null, meeting_id: null, team_id: null, relation_label: null }),
 		occurrence_key: String(Number(row.occurrence_key ?? "1") + 1),
 		predecessor_id: row.id,
+		step_key: null,
 		child_total: children.length,
 		checklist: children.map((k) => ({
 			id: k.id,

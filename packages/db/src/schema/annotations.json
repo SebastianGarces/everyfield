@@ -7246,6 +7246,9 @@
 				"launch_task_key": {
 					"note": "Launch readiness seed identity <milestone key>/<n>, unique per plant; a deleted task keeps it as the tombstone repair respects (LCH-009)."
 				},
+				"step_key": {
+					"note": "Suggested Wiki step this top-level task was added from (docs/reference/wiki/steps.json); one live task per step per plant, a deleted one frees it."
+				},
 				"parent_id": {
 					"note": "Real FK; enforce the serialized owner/context and target-kind rule in README where a compound tenant FK does not apply."
 				},

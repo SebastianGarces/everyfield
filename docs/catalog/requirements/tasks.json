@@ -500,7 +500,10 @@
       "operations": [
         "tasks.listTemplates",
         "tasks.previewTemplate",
-        "tasks.importTemplate"
+        "tasks.importTemplate",
+        "tasks.addSteps",
+        "tasks.readStepStates",
+        "tasks.readStepOrigin"
       ],
       "acceptance_ids": [
         "AC-TSK-009--TSK-009"

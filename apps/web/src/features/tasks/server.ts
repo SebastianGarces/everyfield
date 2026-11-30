@@ -1,7 +1,8 @@
 import type { PlantSeat } from "@/server/request-context";
-import type { WriteTx } from "@everyfield/domain/access";
+import type { RequestActor, WriteTx } from "@everyfield/domain/access";
 import { followUpReader } from "@everyfield/domain/followups";
 import {
+	articleSteps,
 	createTemplateReader,
 	taskReader,
 	withTaskWrite,
@@ -12,7 +13,7 @@ import {
 import "server-only";
 import { outcomeOf, withError } from "@everyfield/contracts/common";
 import { HISTORY_PAGE } from "../followups/model.ts";
-import { countRequest, listRequest, pageCount, type Outcome, type TaskQuery } from "./model.ts";
+import { countRequest, listRequest, pageCount, type Outcome, type Suggestions, type TaskQuery } from "./model.ts";
 import { tasksMount } from "./mount.ts";
 import { readTx, guardedWrite } from "../../server/platform/tx.ts";
 
@@ -41,6 +42,24 @@ export const reader = {
 		taskReader.statusHistory(tx, v.authority, { taskId, page, limit: 50 }).then(withError),
 };
 
+export async function articleSuggestions(
+	authority: RequestActor,
+	articleId: string,
+	discovery: boolean,
+): Promise<Suggestions | null> {
+	const steps = articleSteps(articleId);
+	if (!steps.length) return null;
+	const context = authority.actor.context;
+	if (context.kind !== "seat") return discovery ? { steps, viewer: { kind: "discovery" } } : null;
+	if (context.owner.kind !== "plant") return { steps, viewer: { kind: "organization" } };
+	if (context.role === "member") return { steps, viewer: { kind: "member" } };
+	const read = await readTx("tasks", async (tx) =>
+		withError(await templates.readStepStates(tx, authority, { articleId })),
+	);
+	if (read.status !== "ok") return null;
+	return { steps, viewer: { kind: "admin", accountId: authority.actor.accountId, states: read.value.states } };
+}
+
 export async function loadTask(tx: WriteTx, viewer: PlantSeat, taskId: string) {
 	const found = await reader.get(tx, viewer, taskId);
 	if (found.status !== "ok") return found;
@@ -49,6 +68,9 @@ export async function loadTask(tx: WriteTx, viewer: PlantSeat, taskId: string) {
 	const history = await reader.history(tx, viewer, taskId);
 	const prerequisites = task.prerequisiteIds.length
 		? await taskReader.listPrerequisites(tx, viewer.authority, { taskId }).then(withError)
+		: null;
+	const origin = task.stepKey
+		? await templates.readStepOrigin(tx, viewer.authority, { stepKey: task.stepKey }).then(withError)
 		: null;
 	const occurrence = task.recurrence
 		? await taskReader.findOpenOccurrence(tx, viewer.authority, { taskId }).then(withError)
@@ -73,6 +95,7 @@ export async function loadTask(tx: WriteTx, viewer: PlantSeat, taskId: string) {
 			contacts,
 			prerequisites: task.prerequisiteIds.length ? ok(prerequisites) : { taskId: task.id, items: [], blocked: false },
 			occurrence: ok(occurrence),
+			origin: ok(origin),
 		},
 	} as const;
 }

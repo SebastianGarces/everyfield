@@ -2839,7 +2839,10 @@
     "operations": [
       "tasks.importTemplate",
       "tasks.listTemplates",
-      "tasks.previewTemplate"
+      "tasks.previewTemplate",
+      "tasks.addSteps",
+      "tasks.readStepStates",
+      "tasks.readStepOrigin"
     ],
     "acceptance_ids": [
       "AC-TSK-009--TSK-009"

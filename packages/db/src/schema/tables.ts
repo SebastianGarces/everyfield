@@ -5231,6 +5231,7 @@ export const task = pgTable(
 			.notNull()
 			.default(sql`'{}'::uuid[]`),
 		launch_task_key: text("launch_task_key"),
+		step_key: text("step_key"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "task_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })
@@ -5327,6 +5328,7 @@ export const task = pgTable(
 			"task_ck_11",
 			sql`((cardinality(prerequisite_ids) <= 50) AND (NOT (id = ANY (prerequisite_ids))) AND ((parent_id IS NULL) OR (cardinality(prerequisite_ids) = 0)))`,
 		),
+		check("task_ck_12", sql`((step_key IS NULL) OR (parent_id IS NULL))`),
 		check("task_timezone_iana", sql`(timezone = ANY (${canonicalZones7}))`),
 		index("task_ref_0").using("btree", table.plant_id.asc().nullsLast()),
 		index("task_ref_1").using("btree", table.creator_id.asc().nullsLast()),
@@ -5341,6 +5343,9 @@ export const task = pgTable(
 		uniqueIndex("task_uq_5")
 			.using("btree", table.plant_id.asc().nullsLast(), table.launch_task_key.asc().nullsLast())
 			.where(sql`(launch_task_key IS NOT NULL)`),
+		uniqueIndex("task_uq_6")
+			.using("btree", table.plant_id.asc().nullsLast(), table.step_key.asc().nullsLast())
+			.where(sql`((step_key IS NOT NULL) AND (deleted_at IS NULL))`),
 		uniqueIndex("task_uq_1")
 			.using("btree", table.series_id.asc().nullsLast(), table.occurrence_key.asc().nullsLast())
 			.where(sql`((series_id IS NOT NULL) AND (deleted_at IS NULL))`),

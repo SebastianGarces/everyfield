@@ -4777,6 +4777,21 @@
       "requirement": "REQ-IDN-016",
       "operation": "discovery.setStep",
       "reason": "T-665: Discovery starter steps."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.addSteps",
+      "reason": "T-735: suggested tasks on Wiki articles."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.readStepStates",
+      "reason": "T-735: suggested tasks on Wiki articles."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.readStepOrigin",
+      "reason": "T-735: suggested tasks on Wiki articles."
     }
   ],
   "rule_additions": [
@@ -5215,6 +5230,21 @@
       "id": "discovery.setStep",
       "requirement": "REQ-IDN-016",
       "reason": "T-665: a Discovery planter checks a starter step off or opens it again."
+    },
+    {
+      "id": "tasks.addSteps",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: an Owner or Admin adds suggested Wiki steps as tasks, skipping steps already in the tasks."
+    },
+    {
+      "id": "tasks.readStepStates",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: an Owner or Admin sees which steps of a Wiki article are already in the tasks."
+    },
+    {
+      "id": "tasks.readStepOrigin",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: a task added from a Wiki step names the article it came from."
     }
   ],
   "shared_rewrites": {
