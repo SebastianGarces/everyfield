@@ -5003,8 +5003,8 @@ const fetchCacheOption = (node) => {
 		property?.type === "Property" &&
 		property.value === node &&
 		!property.computed &&
-		((property.key.type === "Identifier" && property.key.name === "cache") ||
-			(property.key.type === "Literal" && property.key.value === "cache")) &&
+		property.key.type === "Identifier" &&
+		property.key.name === "cache" &&
 		options.type === "ObjectExpression" &&
 		call?.type === "CallExpression" &&
 		call.callee.type === "Identifier" &&
