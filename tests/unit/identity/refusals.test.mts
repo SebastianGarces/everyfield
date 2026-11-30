@@ -13,7 +13,14 @@ const { RegisterScreen } = await import(`${feature}RegisterScreen.tsx`);
 const { RecoverScreen, ResetPasswordScreen, VerifyEmailScreen } = await import(`${feature}RecoveryScreens.tsx`);
 const { SessionActions } = await import(`${feature}SessionActions.tsx`);
 
-const SCREENS: Record<Screen, true> = { sign_in: true, register: true, recover: true, reset: true, session: true, confirm: true };
+const SCREENS: Record<Screen, true> = {
+	sign_in: true,
+	register: true,
+	recover: true,
+	reset: true,
+	session: true,
+	confirm: true,
+};
 const screens = Object.keys(SCREENS) as Screen[];
 
 test("INV-account-privacy: wrong credentials and no session read the same on every sign-in, sign-up and recovery screen", () => {
