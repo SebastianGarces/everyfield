@@ -375,35 +375,23 @@ const comingLater = (catalog: Catalog) =>
 	catalog.context === "account" ? [] : COMING_LATER.filter((c) => !catalog.domains.some((d) => d.domain === c.domain));
 const ROLE_NAME = { owner: "an Owner", admin: "an Admin", member: "a Member" } as const;
 
-type Offers = (operation: string) => boolean;
-const CHURCH_AREAS: ((offers: Offers) => string | null)[] = [
-	(o) =>
-		o("people.listHouseholds")
-			? "People and households: find anyone, see who is in each household and spot possible duplicates."
-			: null,
-	(o) => (o("people.getPipelineData") ? "The pipeline: where each person is, and who moved to a new stage." : null),
-	(o) => (o("meetings.list") ? "Meetings and guests: what's coming up, who is invited, RSVPs and who came." : null),
-	(o) => (o("tasks.list") ? "Tasks and follow-ups: what's due, who owns it and who has been contacted." : null),
-	(o) =>
-		o("launch.readWorkspace") && o("dashboard.metrics")
-			? "The launch plan and church overview: the countdown, milestones and your church's numbers."
-			: o("launch.readWorkspace")
-				? "The launch plan: the countdown and milestones."
-				: o("dashboard.metrics")
-					? "The church overview: your church's numbers and recent activity."
-					: null,
-	(o) =>
-		o("wiki.search") && o("documents.listOwned")
-			? "Wiki and documents: what the Wiki says, what to read next and your church's documents."
-			: o("wiki.search")
-				? "The Wiki: what it says and what to read next."
-				: o("documents.listOwned")
-					? "Documents: your church's documents and templates."
-					: null,
-	(o) =>
-		o("people.previewImport")
-			? "A spreadsheet: check a People spreadsheet row by row before anything is imported."
-			: null,
+const CHURCH_AREAS: [operations: string[], text: string][] = [
+	[
+		["people.listHouseholds"],
+		"People and households: find anyone, see who is in each household and spot possible duplicates.",
+	],
+	[["people.getPipelineData"], "The pipeline: where each person is, and who moved to a new stage."],
+	[["meetings.list"], "Meetings and guests: what's coming up, who is invited, RSVPs and who came."],
+	[["tasks.list"], "Tasks and follow-ups: what's due, who owns it and who has been contacted."],
+	[
+		["launch.readWorkspace", "dashboard.metrics"],
+		"The launch plan and church overview: the countdown, milestones and your church's numbers.",
+	],
+	[
+		["wiki.search", "documents.listOwned"],
+		"Wiki and documents: what the Wiki says, what to read next and your church's documents.",
+	],
+	[["people.previewImport"], "A spreadsheet: check a People spreadsheet row by row before anything is imported."],
 ];
 const OWNER_CHANGES: [operation: string, text: string][] = [
 	["people.createPerson", "people"],
@@ -433,13 +421,12 @@ const spoken = (items: string[]) =>
 function churchCapabilities(catalog: Catalog, actor: Pick<EvryActor, "role">) {
 	const reads = new Set(catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
 	const writes = new Set(catalog.reviewedWrites.map((w) => w.operation));
-	const offers = (operation: string) => reads.has(operation) || writes.has(operation);
 	const member = actor.role === "member";
 	const changes = (member ? MEMBER_CHANGES : OWNER_CHANGES).filter(([op]) => writes.has(op)).map(([, t]) => t);
 	const later = CHURCH_COMING_LATER.filter((c) => !c.seatMakes || writes.has(c.seatMakes)).map((c) => c.text);
 	return [
 		"I help with the church planting work recorded in Everyfield for this church:",
-		...CHURCH_AREAS.flatMap((area) => area(offers) ?? []).map((line) => "- " + line),
+		...CHURCH_AREAS.filter(([ops]) => ops.every((op) => reads.has(op))).map(([, line]) => "- " + line),
 		"",
 		...(changes.length
 			? [
