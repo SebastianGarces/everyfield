@@ -24,6 +24,7 @@ import {
 	type Play,
 	type Reply,
 } from "./case-world.mts";
+import { sameOnBothRoutes } from "./journeys.mts";
 
 let w: CaseWorld;
 before(async () => {
@@ -517,4 +518,8 @@ test("AC:INH-TRAINING-05 a reviewed completion records the exact person, program
 		},
 	);
 	await c.outage(said, play, "training_program");
+});
+
+test("INV-screen-parity a role filled on the Ministries screen and through an approved Evry review saves the same rows", async () => {
+	await sameOnBothRoutes(w, "team");
 });

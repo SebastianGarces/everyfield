@@ -68,6 +68,7 @@ export function act(role, screen, action, expect, run) {
 	return { role, screen, action, expect, run };
 }
 
+import { EVRY_CORE_ROWS } from "./evry-core.mjs";
 import { MEMBER_ROWS } from "./member.mjs";
 import { DIRECTOR_ROWS, DISCOVERY_ROWS } from "./others.mjs";
 import { OWNER_ROWS } from "./owner.mjs";
@@ -167,4 +168,5 @@ export const ROWS = [
 	),
 	evryEntry("owner", "/me/check-in", false),
 	evryEntry("visitor", "/privacy", false),
+	...EVRY_CORE_ROWS,
 ];

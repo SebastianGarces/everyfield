@@ -72,6 +72,7 @@ export type TasksState = {
 	actions: {
 		details: (change: (details: Record<string, DetailState>) => Record<string, DetailState>) => void;
 		show: (id: string | null) => void;
+		arrive: (opened: NonNullable<TasksAnswer["opened"]>) => void;
 		dialog: (id: string | null) => void;
 		confirmDelete: (task: TaskItem | null) => void;
 		startLoading: (id: string) => boolean;
@@ -120,6 +121,10 @@ export function createTasksStore(init: {
 			actions: {
 				details: (change) => set({ details: change(get().details) }),
 				show: (id) => set({ openId: id }),
+				arrive: (opened) => {
+					leaveForm(opened.task.id);
+					set({ details: { ...get().details, [opened.task.id]: { status: "ok", ...opened } }, openId: opened.task.id });
+				},
 				dialog: (id) => set({ dialogFor: id }),
 				confirmDelete: (task) => set({ deleting: task }),
 				startLoading: (id) => {

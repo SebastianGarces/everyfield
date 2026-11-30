@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:17.390Z",
+	"recordedAt": "2026-11-09T15:00:16.005Z",
 	"spend": {
-		"newCalls": 2,
-		"newMicroUsd": 7112,
-		"allCalls": 2513,
-		"allMicroUsd": 9332068
+		"newCalls": 7,
+		"newMicroUsd": 26433,
+		"allCalls": 2520,
+		"allMicroUsd": 9358501
 	},
 	"calls": {
 		"0004b8bd270d218e": {
@@ -15527,6 +15527,102 @@
 				"output": 47
 			}
 		},
+		"17dcadaeceac3c01": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0f780990b691c61f016b0cebbf5d7c87d28933111c17dd77e0",
+					"timestamp": "2026-11-30T03:21:35.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0f780990b691c61f016b0cebc068a487d2a8761a819252b153",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0f780990b691c61f016b0cebc068a487d2a8761a819252b153",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0f780990b691c61f016b0cebc068a487d2a8761a819252b153",
+					"delta": "The review card is ready for adding Jordan Lee with jordan@example.com as a prospect. No matching people were found. Review and approve the card in the app; nothing changes until you approve it."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0f780990b691c61f016b0cebc068a487d2a8761a819252b153",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0f780990b691c61f016b0cebc068a487d2a8761a819252b153",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64806,
+							"noCache": 3,
+							"cacheRead": 64489,
+							"cacheWrite": 314
+						},
+						"outputTokens": {
+							"total": 43,
+							"text": 43,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64806,
+							"input_tokens_details": {
+								"cached_tokens": 64489,
+								"cache_write_tokens": 314,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 314,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 43,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 64849
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0f780990b691c61f016b0cebbf5d7c87d28933111c17dd77e0",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64806,
+				"output": 43
+			}
+		},
 		"17e5c509ecf7c345": {
 			"kind": "stream",
 			"parts": [
@@ -23208,6 +23304,102 @@
 			"usage": {
 				"input": 65505,
 				"output": 37
+			}
+		},
+		"25a3aaf0f5f6bc29": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0761f54e5116dc97016b0cebbf32cc87d2b141f3e217881d96",
+					"timestamp": "2026-11-30T03:21:35.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0761f54e5116dc97016b0cebc0691887d29cffd88b5f6cc4fd",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0761f54e5116dc97016b0cebc0691887d29cffd88b5f6cc4fd",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0761f54e5116dc97016b0cebc0691887d29cffd88b5f6cc4fd",
+					"delta": "I prepared a review to add Maria Lopez as a prospect, with the source recorded as “vision meeting” and “Ana invited her” in the source details. The review also shows country as US. Nothing changes unless you approve the review in the app."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0761f54e5116dc97016b0cebc0691887d29cffd88b5f6cc4fd",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0761f54e5116dc97016b0cebc0691887d29cffd88b5f6cc4fd",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64881,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 64878
+						},
+						"outputTokens": {
+							"total": 55,
+							"text": 55,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64881,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 64878,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 64878,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 55,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 64936
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0761f54e5116dc97016b0cebbf32cc87d2b141f3e217881d96",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64881,
+				"output": 55
 			}
 		},
 		"25a536b9a1b7cb1f": {
@@ -54660,6 +54852,102 @@
 				"output": 336
 			}
 		},
+		"5200e85424ac0dd1": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0900fa5c4581c06c016b0cebc127e487d29b5abce9b107619d",
+					"timestamp": "2026-11-30T03:21:37.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0900fa5c4581c06c016b0cebc1d84887d29ee75099e6c59492",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0900fa5c4581c06c016b0cebc1d84887d29ee75099e6c59492",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0900fa5c4581c06c016b0cebc1d84887d29ee75099e6c59492",
+					"delta": "I’ve prepared review cards for Jordan Lee and Priscilla Lee. They’re not added yet; each card needs approval in the app before the change takes effect. Both are set to the default prospect stage."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0900fa5c4581c06c016b0cebc1d84887d29ee75099e6c59492",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0900fa5c4581c06c016b0cebc1d84887d29ee75099e6c59492",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65198,
+							"noCache": 3,
+							"cacheRead": 64984,
+							"cacheWrite": 211
+						},
+						"outputTokens": {
+							"total": 46,
+							"text": 46,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65198,
+							"input_tokens_details": {
+								"cached_tokens": 64984,
+								"cache_write_tokens": 211,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 211,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 46,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65244
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0900fa5c4581c06c016b0cebc127e487d29b5abce9b107619d",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65198,
+				"output": 46
+			}
+		},
 		"5203123beb46f339": {
 			"kind": "generate",
 			"content": [
@@ -80739,6 +81027,25 @@
 			"usage": {
 				"input": 296,
 				"output": 96
+			}
+		},
+		"75d4e59c1ec857f5": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The wording is brief, plain, and appropriately neutral.\"},\"usefulness\":{\"grade\":\"weak\",\"reason\":\"It omits the email and duplicate-check result, and changes “came to vision night” to “vision meeting” instead of preserving the details as given.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0cfbb319aabce55c016b0cebc2e18c87d2bcb19548cd5273f3",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 334,
+				"output": 224
 			}
 		},
 		"764cdead4060bb0e": {
@@ -116437,6 +116744,25 @@
 				"output": 102
 			}
 		},
+		"ae6d14f489760bc9": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The response is clear, brief, and matter-of-fact.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It explains that the person is queued as a prospect, confirms no match was found, and tells the user to approve the card in the app before changes take effect.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_055ea17e6db0cbef016b0cebc2518087d288666901032503a3",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 293,
+				"output": 134
+			}
+		},
 		"ae7511766ec6bbf6": {
 			"kind": "generate",
 			"content": [
@@ -128972,6 +129298,25 @@
 			"usage": {
 				"input": 65291,
 				"output": 52
+			}
+		},
+		"c0d1a506b86a4890": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The reply is brief, clear, and matter-of-fact without sounding harsh.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It explains that the people are not added until each card is approved in the app and says what stage they’re set to.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_04a88a8598449a1e016b0cebc3cec087d2b99ab80e801405eb",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 298,
+				"output": 141
 			}
 		},
 		"c0d745bc40d8ed29": {
@@ -158226,6 +158571,102 @@
 			"usage": {
 				"input": 234,
 				"output": 12
+			}
+		},
+		"eb47bd4e67837790": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_068096ba5629d98c016b0cebbf618487d29fa503f8353723b8",
+					"timestamp": "2026-11-30T03:21:35.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_762ed32d14d9414992e63656d921eec5",
+					"toolName": "propose_change"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_762ed32d14d9414992e63656d921eec5",
+					"delta": "{\"operation\":\"people.createPerson\",\"input\":{\"displayName\":\"Priscilla Lee\",\"email\":\"priscilla.lee@gmail.com\",\"stage\":\"prospect\",\"source\":\"other\",\"adultClassification\":\"unknown\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_762ed32d14d9414992e63656d921eec5"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_762ed32d14d9414992e63656d921eec5",
+					"toolName": "propose_change",
+					"input": "{\"operation\":\"people.createPerson\",\"input\":{\"displayName\":\"Priscilla Lee\",\"email\":\"priscilla.lee@gmail.com\",\"stage\":\"prospect\",\"source\":\"other\",\"adultClassification\":\"unknown\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_068096ba5629d98c016b0cebc07ae887d2bf5f484400775c43"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64987,
+							"noCache": 3,
+							"cacheRead": 64489,
+							"cacheWrite": 495
+						},
+						"outputTokens": {
+							"total": 55,
+							"text": 55,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64987,
+							"input_tokens_details": {
+								"cached_tokens": 64489,
+								"cache_write_tokens": 495,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 495,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 55,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65042
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_068096ba5629d98c016b0cebbf618487d29fa503f8353723b8",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64987,
+				"output": 55
 			}
 		},
 		"eb59b0466725cda0": {
