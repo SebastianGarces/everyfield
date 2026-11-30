@@ -603,6 +603,7 @@ const USING: Record<Reference["kind"], string> = {
 	article: "Using the article on this page",
 	person: "Using the person on this page",
 	photo: "Using this page",
+	meeting: "Using this page",
 	page: "Using this page",
 };
 

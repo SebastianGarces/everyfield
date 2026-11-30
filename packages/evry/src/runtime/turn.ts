@@ -393,7 +393,7 @@ async function run(
 
 		const before = { ...usage };
 		const budget: StopCondition<ToolSet> = ({ steps }) => {
-			const input = before.inputTokens + steps.reduce((n, s) => n + (s.usage.inputTokens ?? 0), 0);
+			const input = before.inputTokens + Math.max(0, ...steps.map((s) => s.usage.inputTokens ?? 0));
 			const output = before.outputTokens + steps.reduce((n, s) => n + (s.usage.outputTokens ?? 0), 0);
 			if (stop !== "completed") return true;
 			if (toolCalls >= LIMITS.toolCalls) stop = "tool_budget";

@@ -28,7 +28,8 @@ import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import { claimDue, finishClaim } from "../../../packages/domain/src/jobs/queue.ts";
 import { nativePorts } from "./settings-ports.mts";
 import { evalDatabase, GRACE_AUSTIN, NETWORK, seedHope } from "./golden-church.mts";
-import { seedSetup, SETUP_SPECS, type SetupName } from "./setup-church.mts";
+import { seedFoundationReading, seedSetup, SETUP_SPECS, type SetupName } from "./setup-church.mts";
+import { FOUNDATION_ARTICLES } from "../../../apps/web/src/features/onboarding/foundations.ts";
 
 type Change = { field: string; before: unknown; after: unknown };
 type Case = {
@@ -38,6 +39,7 @@ type Case = {
 	ask: string;
 	calls: string[];
 	answer?: string[];
+	never?: string[];
 	proposal?: { operation: string; target: string; changes?: Change[]; notes?: string[]; refusal?: string | null };
 	revise?: { input: unknown; changes: Change[] };
 	approve?: true;
@@ -69,6 +71,7 @@ before(async () => {
 	db = database.pools.runtime;
 	await seedHope(database.admin, { seatNames: true });
 	await seedSetup(database.admin, db, native);
+	await seedFoundationReading(database.admin, "sender", ["Understanding the 4 Pillars", "Setting Your Initial Goals"]);
 	mail.length = 0;
 });
 after(() => close?.());
@@ -288,6 +291,20 @@ const SETTLED: Record<string, { before?: () => Promise<void>; after?: () => Prom
 			assert.deepEqual(await seatsOf("sender"), []);
 		},
 	},
+	"ONB-34": {
+		after: async () => {
+			const screen = await onboardingScreen("sender");
+			assert.ok(screen.kind === "discovery");
+			const read = new Set(
+				(screen.profile as { reading: { articles: { articleId: string }[] } }).reading.articles.map((a) => a.articleId),
+			);
+			assert.deepEqual(
+				FOUNDATION_ARTICLES.filter((a) => read.has(a.id)).map((a) => a.title),
+				["Understanding the 4 Pillars", "Setting Your Initial Goals"],
+				"the Discovery home marks the same two read",
+			);
+		},
+	},
 	"ONB-30": { after: async () => assert.equal((await resume("setupOwner")).lead.answer, "yes") },
 	"ONB-31": { after: async () => assert.equal((await resume("setupOwner")).lead.answer, "yes") },
 	"ONB-28": {
@@ -322,6 +339,8 @@ test("INV-evry-onboarding: every setup and Discovery case passes on the scripted
 		assert.deepEqual(turn.reads, c.calls, `${c.id} reads`);
 		for (const text of c.answer ?? [])
 			assert.ok(turn.answer.includes(text), `${c.id} answer ${JSON.stringify(turn.answer)} has ${text}`);
+		for (const text of c.never ?? [])
+			assert.ok(!turn.answer.includes(text), `${c.id} answer ${JSON.stringify(turn.answer)} never says ${text}`);
 		if (!c.proposal) {
 			assert.equal(turn.proposals.length, 0, `${c.id} prepares no review`);
 			await SETTLED[c.id]?.after?.();

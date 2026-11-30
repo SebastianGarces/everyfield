@@ -333,6 +333,7 @@ export type Review = {
 			label: string;
 			articleId?: string;
 			href?: string;
+			when?: string;
 		} | null;
 		changes: Change[];
 		people?: ReviewedPerson[];
@@ -1073,8 +1074,26 @@ export function screenFor(review: Review): { href: string; label: string } | nul
 	if (isMail(review.operation)) return { href: "/communication", label: "Open Messages" };
 	if (review.operation.startsWith("notifications.mark")) return { href: "/notifications", label: "Open notifications" };
 	return (
-		openAfter(review) ?? (review.operation.startsWith("people.") ? { href: "/people", label: "Open People" } : null)
+		openAfter(review) ??
+		(review.operation.startsWith("people.") ? { href: "/people", label: "Open People" } : areaScreen(review))
 	);
+}
+
+function areaScreen({ operation, review }: Review): { href: string; label: string } | null {
+	const who = review.target;
+	if (isDocument(operation))
+		return who?.href
+			? { href: who.href, label: `Open ${who.label}` }
+			: operation === "documents.createFromTemplate"
+				? { href: "/documents/church", label: "Open Church documents" }
+				: { href: "/documents", label: "Open Documents" };
+	if (isWiki(operation))
+		return who?.href ? { href: who.href, label: `Open ${who.label}` } : { href: "/wiki", label: "Open the Wiki" };
+	if (isLaunch(operation)) return { href: "/launch", label: "Open Launch" };
+	if (operation.startsWith("intelligence.")) return { href: "/intelligence", label: "Open Plant Intelligence" };
+	if (isNotification(operation)) return { href: "/settings/notifications", label: "Open Notifications settings" };
+	if (isSettings(operation) && !operation.startsWith("seats.")) return settingsLink(operation, who);
+	return null;
 }
 
 export const approvable = (review: Pick<Review, "operation">, uploadShown: boolean) =>

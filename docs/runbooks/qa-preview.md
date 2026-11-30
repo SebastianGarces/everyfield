@@ -237,8 +237,9 @@ the Wiki.
   version of it. The owner sees the church version: the title ends in "(Grace Fellowship (QA))", the line under the
   title shows the "Church version" tag and the name "Grace Fellowship (QA)", and the body starts with "This is the
   church version from Grace Fellowship (QA)." The source bar above the article shows "Source Grace Fellowship (QA)".
-  Open it: "Read this article from" lists Grace Fellowship (QA), Harvest Network (QA) and Global. Harvest Network (QA)
-  shows the "Network version" tag and its own title and body. Global shows the Everyfield article with no version tag.
+  Open it: "Read this article from" lists Grace Fellowship (QA), Harvest Network (QA) and Everyfield. Harvest Network
+  (QA) shows the "Network version" tag and its own title and body. Everyfield shows the Everyfield article with no
+  version tag.
 - **Article B, "Hiring Your First Staff".** The article has a second revision. Its title ends in
   "(revised)" and its body starts with "Revised for QA". The owner finished the first revision a week ago, so the line
   under the title shows "Read" and "Updated since you read it". The admin and member have not read it, so they see
@@ -323,8 +324,9 @@ states are the ones the golden UI seed uses (`tests/ui/evry/golden-seed.mts john
 | Case | Sign in as | Records that set up the Given |
 |---|---|---|
 | GST-04 | Hope Owner | Beth and Carl Johnson in the Johnson household (Cedar Park); Ana Rivera's recorded phone call with Beth, 4 days before seeding. Carl has no recorded call. Switch it with `bin/qa johnsons` (above). |
-| GST-09 | Hope Owner | 58 live prospects; 13 in Austin (Maria Delgado, Jon Smith, John Smith, Elena and Roberto Garcia and eight others), the rest in Round Rock, Pflugerville, Georgetown, Kyle and Leander. Two prospects (asdf and one more) have no city. |
-| PIP-07 | Hope Owner | Sam Patel, live, core group. |
+| GST-09 | Hope Owner | 58 live prospects; 13 in Austin: Maria Delgado, Jon Smith, John Smith, Elena Garcia, Roberto Garcia, Aaron and Gavin Abbott, Aaron and Gavin Barnes, Aaron and Gavin Coleman, Aaron and Gavin Dawson. The rest are in Round Rock, Pflugerville, Georgetown, Kyle and Leander, and two (asdf and one more) have no city. The People list has no city column, so check cities in the export: People › Stage: Prospect (`/people?stage=prospect`) › Export CSV › Download CSV gives one row per prospect with a `city` column. Each person's page also shows the city under Details › Address. |
+| PIP-07 | Hope Owner | Sam Patel, live, core group, in Austin. People › search "Sam Patel" lists him; open his page (`/people/5b6d1f0e-0000-4000-8000-000000000108`), which shows the Core group badge. |
+| PREP-06 | Hope Owner | Vision Meeting #2, 4 days before seeding, 7:00 PM at the Coffee shop: held (Completed), attendance not finalized, so a walk-in can still be added. Casey Morgan is marked Attended; Alex Rivera and Maria Santos said yes and are not marked. Open Meetings › Past › Vision Meeting #2 (`/meetings/5b6d1f0e-0000-4000-8000-000000000a28?tab=guests`), then ask Evry "add a walk-in, Luis, no last name". Finalizing its attendance ends the case on this preview; make a new one to repeat it. |
 | TEAM-03 | Hope Owner | Worship: Mark Thompson (Worship leader), Jen Thompson (Vocals), Ana Rivera (Keys), Alex Rivera (Video). Ruth Allen has the "Worship team" tag and is not on the team. |
 | HH-01 | Hope Admin | Rivera household: Alex (Head), Ana (Spouse), Mateo (Child). Rosa Rivera is removed and not a member. A second, unrelated Alex Rivera (Round Rock) has no household. Open Alex Rivera's page for the Household card. |
 | HH-05 | Hope Admin or Hope Owner | Nguyen household at 2200 Pecan Dr, Austin: Minh, Linh, Bao and Thao Nguyen, each with that street. |

@@ -134,6 +134,26 @@
 					]
 				},
 				{
+					"id": "confirm-email",
+					"reach": {
+						"manual": "sign up on /register, sign in and open /onboarding before opening the confirmation link"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Confirm your email first"
+						},
+						{
+							"role": "button",
+							"name": "I’ve confirmed it"
+						},
+						{
+							"role": "button",
+							"name": "Send the link again"
+						}
+					]
+				},
+				{
 					"id": "mail-delayed",
 					"reach": {
 						"manual": "sign up with an unconfirmed address and open /onboarding with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards)"
@@ -264,6 +284,21 @@
 					}
 				},
 				{
+					"id": "confirm-resend",
+					"says": "Confirm your email first names the address and sends the link again, under the limit of other identity mail.",
+					"catalog": ["IDN-013"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/identity.test.mts",
+								"name": "AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a resend queues one more, a resend past the reset budget queues none, and the link confirms the account"
+							}
+						]
+					},
+					"noOperation": "the resend runs through the Better Auth handler at /api/auth"
+				},
+				{
 					"id": "mail-delayed",
 					"says": "With email paused, Confirm your email first says confirmation email is delayed.",
 					"catalog": ["IDN-013"],
@@ -277,6 +312,59 @@
 						]
 					},
 					"noOperation": "reads the mail switch while it renders; no command runs"
+				}
+			]
+		},
+		{
+			"id": "onboarding.closed-church",
+			"says": "On the same page, an account whose only church is pending deletion or closed: no setup, only Your account and, while the deletion can be cancelled, the cancel page.",
+			"routes": [],
+			"reach": [
+				{
+					"link": "/onboarding"
+				}
+			],
+			"personas": {
+				"owner": "none",
+				"visitor": "none"
+			},
+			"states": [
+				{
+					"id": "church-deletion",
+					"reach": {
+						"manual": "as an Owner, delete the church in Settings > Church profile, then sign in again"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Your church is scheduled for deletion"
+						},
+						{
+							"role": "link",
+							"name": "Review or cancel the deletion"
+						},
+						{
+							"role": "link",
+							"name": "Your account"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "signs-in-to-account",
+					"says": "A seat on a church pending deletion signs in to its own account, with Your account and the cancel page.",
+					"catalog": ["IDN-013"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/settings/deletion-cases.test.mts",
+								"name": "an Owner whose church is pending deletion signs back in to their own account and deletes it, with no way back into the church"
+							}
+						]
+					},
+					"noOperation": "reads the entry while it renders; no command runs"
 				}
 			]
 		},

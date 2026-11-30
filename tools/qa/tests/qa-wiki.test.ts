@@ -489,7 +489,7 @@ test("INV-qa-runbook: the QA runbook names articles A and B, the church and the 
 		NETWORK,
 		"Church version",
 		"Read this article from",
-		"Global",
+		"Everyfield",
 		"Updated since you read it",
 	])
 		assert.ok(runbook.includes(text), `the runbook names ${text}`);

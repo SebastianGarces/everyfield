@@ -1,6 +1,6 @@
 "use server";
 
-import { organizationBodyFits } from "@everyfield/contracts/wiki";
+import { organizationBodyFits, type DefaultSourceView } from "@everyfield/contracts/wiki";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { viewerActor } from "@/server/request-context";
@@ -178,6 +178,30 @@ export async function saveSourceOrder(
 			if (reply.value.errorCode === "invalid_source_order") return { status: "invalid" };
 			if (reply.value.errorCode) return { status: "denied" };
 			return { status: "ok", revision: reply.value.revision };
+		},
+		LOST,
+	);
+}
+
+export type DefaultRead = { status: "ok"; view: DefaultSourceView | null } | { status: "denied" } | { status: "lost" };
+export type DefaultSave = { status: "ok" } | { status: "unavailable" } | { status: "denied" } | { status: "lost" };
+
+export async function saveDefaultSource(requestKey: string, source: unknown): Promise<DefaultSave> {
+	const ready = await actorMount();
+	if (ready.status !== "ready") return ready;
+	if (!plantContext(ready.actor).plantId) return { status: "denied" };
+	return transient(
+		{ component: "wiki", outcome: "default-source-save-failed" },
+		async () => {
+			const reply = await ready.mount.producer.setDefaultSource(ready.mount.db, ready.actor, {
+				requestKey,
+				input: { source },
+			});
+			if (reply.status !== "ok")
+				return reply.error.code === "invalid_input" ? { status: "unavailable" } : { status: "lost" };
+			if (reply.value.errorCode === "source_unavailable") return { status: "unavailable" };
+			if (reply.value.errorCode) return { status: "denied" };
+			return { status: "ok" };
 		},
 		LOST,
 	);

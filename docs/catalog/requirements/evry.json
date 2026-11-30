@@ -1126,7 +1126,7 @@
       "feature_ids": [
         "EVR-029"
       ],
-      "text": "Bound a turn to 24 tool calls, 8,000 output tokens per model call, 128,000 cumulative input tokens, 16,000 cumulative output tokens and 180 seconds wall time; a read timeout is 30 seconds. Permit one transient read retry and two model retries with 1- then 3-second backoff inside the budget. Stop truthfully at the first limit, retain drafts/receipts and continue only on a later explicit turn with fresh authorization.",
+      "text": "Bound a turn to 24 tool calls, 8,000 output tokens per model call, 128,000 input tokens (the prompt each step sends again counts once, at its largest), 16,000 cumulative output tokens and 180 seconds wall time; a read timeout is 30 seconds. Permit one transient read retry and two model retries with 1- then 3-second backoff inside the budget. Stop truthfully at the first limit, retain drafts/receipts and continue only on a later explicit turn with fresh authorization.",
       "operations": [
         "evry.cancelTurn",
         "evry.compileContext",

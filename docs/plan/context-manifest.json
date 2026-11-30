@@ -2725,7 +2725,8 @@
         "task_assignee",
         "training_assignment",
         "training_credit",
-        "training_program"
+        "training_program",
+        "wiki_default_source"
       ],
       "proof_stage": "producer or adapter portions, with downstream native/assistant integration owned separately",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -10727,6 +10728,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -11044,6 +11046,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -11080,7 +11083,8 @@
         "audit_event",
         "reading",
         "record",
-        "reference_item"
+        "reference_item",
+        "wiki_default_source"
       ],
       "consumer_table_names": [
         "article_editor_state",
@@ -11409,6 +11413,7 @@
         "wiki.reading.resume",
         "wiki.reading.stats",
         "wiki.reading.updateProgress",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "acceptance_ids": [
@@ -11606,6 +11611,7 @@
         "wiki.reading.updateProgress",
         "wiki.referenceExcerpt",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "shared_operation_ids": [
@@ -11625,6 +11631,7 @@
         "wiki.reading.updateProgress",
         "wiki.referenceExcerpt",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "shared_contract_ids": [
@@ -11652,7 +11659,8 @@
         "mail",
         "notice",
         "reading",
-        "reference_item"
+        "reference_item",
+        "wiki_default_source"
       ],
       "proof_stage": "producer or adapter portions, with downstream native/assistant integration owned separately",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -23028,6 +23036,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -25701,6 +25710,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -26434,6 +26444,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -26593,7 +26604,8 @@
         "training_assignment",
         "training_credit",
         "training_program",
-        "venue"
+        "venue",
+        "wiki_default_source"
       ],
       "proof_stage": "whole-target integration; no deferred portions",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -29220,6 +29232,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -31893,6 +31906,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -32626,6 +32640,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -32776,7 +32791,8 @@
         "training_assignment",
         "training_credit",
         "training_program",
-        "venue"
+        "venue",
+        "wiki_default_source"
       ],
       "proof_stage": "whole-target integration; no deferred portions",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -38249,6 +38265,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -38260,6 +38277,7 @@
         "wiki.feedback.setMine",
         "wiki.reading.recordView",
         "wiki.reading.updateProgress",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "shared_contract_ids": [
@@ -38505,6 +38523,7 @@
         "wiki.reading.resume",
         "wiki.reading.stats",
         "wiki.reading.updateProgress",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "shared_operation_ids": [
@@ -38519,7 +38538,8 @@
         "wiki.feedback.getMine",
         "wiki.reading.recent",
         "wiki.reading.resume",
-        "wiki.reading.stats"
+        "wiki.reading.stats",
+        "wiki.setDefaultSource"
       ],
       "shared_contract_ids": [
         "C0-DOMAIN-TRANSACTION",

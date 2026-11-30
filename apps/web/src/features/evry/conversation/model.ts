@@ -45,7 +45,9 @@ export type ProjectedError = {
 };
 
 export type Reference =
-	{ kind: "person" | "photo"; id: string } | { kind: "article"; slug: string } | { kind: "page"; route: string };
+	| { kind: "person" | "photo" | "meeting"; id: string }
+	| { kind: "article"; slug: string }
+	| { kind: "page"; route: string };
 export type SourceRow = {
 	kind:
 		| "person"
@@ -445,6 +447,7 @@ export const resendable = (send: Send) =>
 	(send.state === "refused" && send.error?.retry !== "never");
 
 const PERSON_PAGE = /^\/people\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
+const MEETING_PAGE = /^\/meetings\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
 const ARTICLE_PAGE = /^\/wiki\/(.+?)\/?$/;
 
 export function pageReferences(pathname: string | null, inPlant: boolean): Reference[] {
@@ -452,6 +455,8 @@ export function pageReferences(pathname: string | null, inPlant: boolean): Refer
 	const page: Reference[] = route ? [{ kind: "page", route }] : [];
 	const id = pathname ? PERSON_PAGE.exec(pathname)?.[1] : undefined;
 	if (id) return [{ kind: "person", id: id.toLowerCase() }, ...page];
+	const meeting = route ? MEETING_PAGE.exec(pathname ?? "")?.[1] : undefined;
+	if (meeting) return [...page, { kind: "meeting", id: meeting.toLowerCase() }];
 	const path = pathname ? ARTICLE_PAGE.exec(pathname)?.[1] : undefined;
 	if (!path || path.endsWith("/edit")) return page;
 	try {

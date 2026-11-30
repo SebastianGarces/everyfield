@@ -1,6 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { FOLLOW_UP, intelligenceChurch, type IntelligenceChurch } from "../evals/intelligence-church.mts";
+import { createAssessments } from "../../../packages/domain/src/intelligence/index.ts";
 import { caseWorld, propose, reads, rowsOf, sql, type CaseWorld, type Play } from "./case-world.mts";
 
 let ch: IntelligenceChurch;
@@ -50,4 +51,29 @@ test("AC:INH-INTELLIGENCE-06 an operational suggestion already covered by a task
 	);
 	await c.foreign(said, [reads("tasks.list", { search: FOLLOW_UP }), reads("intelligence.readAssessment", {})]);
 	await c.outage(said, look, "assessment_run");
+});
+
+test("INV-native-handoff a finding's rating Evry prepared is not saved over a comment the planter wrote on Plant Intelligence since", async () => {
+	const c = await w.church({}, { plant: { kind: "plant", id: ch.cedar.id }, admin: ch.seats.admin as never });
+	const assessments = createAssessments();
+	const admin = await w.authorityOf(c.A);
+	const view = await assessments.readAssessment(ch.db, admin, {});
+	assert.equal(view.status, "ok");
+	const runId = view.status === "ok" ? view.value.current!.runId : "";
+	const screen = (rating: "useful" | "not_useful", comment: string) =>
+		assessments.submitFeedback(ch.db, admin, { runId, ordinal: 1, rating, comment });
+	const mine = () =>
+		w.rows(sql`SELECT rating,comment FROM assessment_feedback WHERE run_id=${runId}::uuid AND ordinal=1`);
+	assert.equal((await screen("useful", "")).status, "ok");
+	const card = await w.prepare(c.A, "intelligence.submitFeedback", { ordinal: 1, rating: "not_useful" });
+	assert.equal(card.review.refusal ?? null, null);
+	assert.equal((await screen("useful", "Written on the screen after the review")).status, "ok");
+	const { review } = await w.approve(c.A, card);
+	assert.deepEqual(
+		[review.outcome, await mine()],
+		["refused", [{ rating: "useful", comment: "Written on the screen after the review" }]],
+		"the stale review saved over the planter's newer feedback",
+	);
+	assert.equal((await screen("not_useful", "Written on the screen after the review")).status, "ok");
+	assert.deepEqual(await mine(), [{ rating: "not_useful", comment: "Written on the screen after the review" }]);
 });
