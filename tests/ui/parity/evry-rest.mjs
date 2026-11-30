@@ -143,7 +143,7 @@ export function titlesIn(text, titles) {
 	return found.sort();
 }
 
-export const wikiAsk = (role, topic) =>
+const wikiAsk = (role, topic) =>
 	act(
 		role,
 		"Wiki",

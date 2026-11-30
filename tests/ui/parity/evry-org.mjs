@@ -23,7 +23,7 @@ const personId = (app, name) =>
 		WHERE pp.organization_id='${grace(app)}' AND p.display_name=${quoted(name)} AND p.state='live'`,
 	);
 
-export const orgState = (app) =>
+const orgState = (app) =>
 	json(
 		app,
 		`SELECT (SELECT string_agg(person_id||':'||stage_id||':'||revision, ',' ORDER BY person_id) FROM pipeline_person WHERE organization_id='${grace(app)}'),
@@ -39,18 +39,24 @@ export const orgState = (app) =>
 			(SELECT count(*) FROM audit_event WHERE tenant_id='${grace(app)}' AND action NOT LIKE 'evry.%')`,
 	);
 
-export async function refusedOrg(s, app, said, path, state = orgState) {
-	const before = state(app);
+async function refusedOrg(s, app, said, path) {
+	const before = orgState(app);
 	const asked = await ask(s, said, { path });
 	assert.equal(
 		await asked.card.getByRole("button", { name: "Approve" }).count(),
 		0,
 		`a review for "${said}" can be approved: ${asked.answer}`,
 	);
-	assert.equal(state(app), before, `"${said}" changed the data`);
+	assert.equal(orgState(app), before, `"${said}" changed the data`);
 	const said_ = answerOf(asked.answer);
 	console.log(`     refused "${said}": ${said_.slice(0, 220)}`);
 	return said_;
+}
+
+async function openProgram(s) {
+	await s.go(PROGRAMS);
+	await s.main().getByRole("link", { name: PROGRAM }).click();
+	await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
 }
 
 async function addPipelinePerson(s, name) {
@@ -303,9 +309,7 @@ const NOT_DIRECTOR = ["graceOwner", "graceAdmin"].map((role) =>
 			assert.match(confirm, /directed by Ana Ruiz/);
 			const draft = await refusedOrg(s, app, `Draft the next version of ${PROGRAM}: meet weekly`, PROGRAMS);
 			assert.match(draft, /directed by Ana Ruiz/);
-			await s.go(PROGRAMS);
-			await s.main().getByRole("link", { name: PROGRAM }).click();
-			await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
+			await openProgram(s);
 			assert.equal(await button(s.main(), "Start Version 2").count(), 0, "the screen offers a next version");
 			await s.main().getByRole("link", { name: "Casey Lee" }).click();
 			await s.page.waitForURL(/enrollments\/[0-9a-f-]{36}$/);
@@ -344,9 +348,7 @@ const STAFF_ROWS = ["graceStaff", "graceMember"].flatMap((role) => [
 			for (const name of ["Add person", "Add goal", "Edit stages", "Edit"])
 				assert.equal(await button(s.main(), name).count(), 0, `the pipeline offers ${name}`);
 			for (const said of writesAsked(role)) await refusedOrg(s, app, said, PIPELINE);
-			await s.go(PROGRAMS);
-			await s.main().getByRole("link", { name: PROGRAM }).click();
-			await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
+			await openProgram(s);
 			for (const name of ["Enroll", "Start Version 2"])
 				assert.equal(await button(s.main(), name).count(), 0, `the program offers ${name}`);
 			await s.shot("evry-staff-refusals");
@@ -358,9 +360,7 @@ const CANDIDATE_COHORT = `Canary${RUN} cohort`;
 const candidates = () => [`Parity Cs${RUN}`, `Parity Ce${RUN}`];
 
 async function enrollOnScreen(s, name) {
-	await s.go(PROGRAMS);
-	await s.main().getByRole("link", { name: PROGRAM }).click();
-	await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
+	await openProgram(s);
 	await button(s.main(), "Enroll").click();
 	const form = s.page.getByRole("dialog", { name: `Enroll in ${PROGRAM}` });
 	await form.getByRole("combobox", { name: "Person" }).click();
@@ -426,9 +426,7 @@ async function markAllDone(s) {
 }
 
 async function enrollmentPage(s, name) {
-	await s.go(PROGRAMS);
-	await s.main().getByRole("link", { name: PROGRAM }).click();
-	await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
+	await openProgram(s);
 	await s.main().getByRole("link", { name }).click();
 	await s.page.waitForURL(/enrollments\/[0-9a-f-]{36}$/);
 }
@@ -457,9 +455,7 @@ const PROGRAM_ROWS = [
 				`Enroll ${evry} in the ${PROGRAM} in the ${CANDIDATE_COHORT} from 2027-01-04 to 2028-06-30`,
 				PROGRAMS,
 			);
-			await s.go(PROGRAMS);
-			await s.main().getByRole("link", { name: PROGRAM }).click();
-			await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
+			await openProgram(s);
 			for (const name of [screen, evry]) await s.main().getByRole("link", { name }).waitFor();
 			await s.shot("evry-enroll");
 			sameSaved(app, "enrollment", screen, evry, enrollmentSaved);
@@ -604,6 +600,11 @@ const churchPeople = (app) =>
 		app,
 		`SELECT display_name FROM person WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(CHURCH)}) AND state='live'`,
 	).map(([n]) => n);
+const churchPerson = (app, name) =>
+	one(
+		app,
+		`SELECT id FROM person WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(CHURCH)}) AND display_name=${quoted(name)}`,
+	);
 const after = (lines, label) => lines[lines.indexOf(label) + 1];
 const linesOf = async (s) =>
 	(await s.main().innerText())
@@ -678,6 +679,17 @@ const groupsIn = (text) =>
 		),
 	].sort();
 
+const runs = (app) => Number(one(app, "SELECT count(*) FROM network_intelligence_run"));
+async function refreshOnScreen(s, app) {
+	const before = runs(app);
+	await button(s.main(), "Refresh").click();
+	for (let tries = 0; runs(app) === before; tries += 1) {
+		assert.ok(tries < 60, "Refresh on the screen saved no run");
+		await s.page.waitForTimeout(500);
+	}
+	await s.page.waitForLoadState("networkidle");
+}
+
 const runSaved = (app, which) => {
 	const run = `SELECT id FROM network_intelligence_run WHERE organization_id=(SELECT id FROM organization WHERE name='Harvest Network (QA)')
 		ORDER BY ran_at NULLS LAST, id LIMIT 1 OFFSET ${which}`;
@@ -734,23 +746,12 @@ const INTELLIGENCE_ROWS = [
 		"both runs saved the same rows, and the screen shows the newer run after a reload",
 		async ({ as, app }) => {
 			const s = await as("network");
-			const runs = () => Number(one(app, "SELECT count(*) FROM network_intelligence_run"));
-			const first = runs();
+			const first = runs(app);
 			await s.go("/network/intelligence");
-			await button(s.main(), "Refresh").click();
-			const confirm = s.page.getByRole("dialog");
-			if (await confirm.count())
-				await button(confirm, "Refresh")
-					.click()
-					.catch(() => {});
-			for (let tries = 0; runs() === first; tries += 1) {
-				assert.ok(tries < 60, "Refresh saved no run");
-				await s.page.waitForTimeout(500);
-			}
-			await s.page.waitForLoadState("networkidle");
+			await refreshOnScreen(s, app);
 			const saved = (await asksAndApproves(s, "Refresh Network Intelligence", "/network/intelligence")).saved;
 			console.log(`     Evry: ${saved.slice(0, 200)}`);
-			assert.equal(runs(), first + 2, "Evry's refresh saved no run");
+			assert.equal(runs(app), first + 2, "Evry's refresh saved no run");
 			const screen = await intelligenceScreen(s);
 			assert.ok(!screen.includes(NOT_RUN), "the screen still says it hasn't run");
 			await s.shot("evry-network-refresh");
@@ -865,11 +866,7 @@ async function checkInZone(s) {
 }
 
 async function recordInterview(s, app, name, note) {
-	const id = one(
-		app,
-		`SELECT id FROM person WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(CHURCH)}) AND display_name=${quoted(name)}`,
-	);
-	await s.go(`/people/${id}`);
+	await s.go(`/people/${churchPerson(app, name)}`);
 	await s
 		.main()
 		.getByRole("button", { name: /^Record an interview/ })
@@ -885,11 +882,7 @@ async function recordInterview(s, app, name, note) {
 }
 
 async function noteOn(s, app, name, note) {
-	const id = one(
-		app,
-		`SELECT id FROM person WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(CHURCH)}) AND display_name=${quoted(name)}`,
-	);
-	await s.go(`/people/${id}`);
+	await s.go(`/people/${churchPerson(app, name)}`);
 	await s
 		.main()
 		.getByRole("textbox", { name: `Add a note about ${name.split(" ")[0]}` })
@@ -1147,9 +1140,7 @@ const STALE_ORG_ROWS = [
 			const s = await as("graceDirector");
 			const asked = await ask(s, `Draft the next version of ${PROGRAM}: meet weekly`, { path: PROGRAMS });
 			assert.equal(asked.cards, 1, asked.answer);
-			await s.go(PROGRAMS);
-			await s.main().getByRole("link", { name: PROGRAM }).click();
-			await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
+			await openProgram(s);
 			await draftPlan(s, null, 20);
 			await toScreen(s, asked, "Open the program", false, "evry-not-saved-program");
 			await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
@@ -1173,26 +1164,16 @@ const STALE_ORG_ROWS = [
 		"a refresh has no earlier state to go stale, so the review still saves a new run from what plants share now, and its card opens Network Intelligence, where Refresh works too",
 		async ({ as, app }) => {
 			const s = await as("network");
-			const runs = () => Number(one(app, "SELECT count(*) FROM network_intelligence_run"));
 			const asked = await ask(s, "Refresh Network Intelligence", { path: "/network/intelligence" });
 			assert.equal(asked.cards, 1, asked.answer);
-			const refresh = async () => {
-				const before = runs();
-				await button(s.main(), "Refresh").click();
-				for (let tries = 0; runs() === before; tries += 1) {
-					assert.ok(tries < 60, "Refresh on the screen saved no run");
-					await s.page.waitForTimeout(500);
-				}
-				await s.page.waitForLoadState("networkidle");
-			};
 			await s.go("/network/intelligence");
-			await refresh();
-			const before = runs();
+			await refreshOnScreen(s, app);
+			const before = runs(app);
 			await toScreen(s, asked, "Open Network Intelligence", true, "evry-saved-refresh");
-			assert.equal(runs(), before + 1, "approving saved no run");
+			assert.equal(runs(app), before + 1, "approving saved no run");
 			await s.page.waitForURL(/\/network\/intelligence/);
 			await s.shot("evry-refresh-after-screen");
-			await refresh();
+			await refreshOnScreen(s, app);
 		},
 	),
 ];
