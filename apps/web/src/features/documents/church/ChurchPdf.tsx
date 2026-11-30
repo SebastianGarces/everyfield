@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost, type Lost } from "@everyfield/contracts/common";
 import { Skeleton, StatePanel } from "@everyfield/ui/controls";
 import { observeIntersection, observeSize } from "@everyfield/ui/foundations";
 import type { PDFDocumentProxy } from "pdfjs-dist";
@@ -10,16 +10,16 @@ import { closePdf, drawPage, openPdf } from "../pdf.ts";
 
 type Props = { title: string; src: string; page: { width: number; height: number } };
 
-type PdfFile = { status: "ok"; bytes: Uint8Array } | { status: "lost" };
+type PdfFile = { status: "ok"; bytes: Uint8Array } | Lost;
 
 const pdfFiles = createRead(
 	(src: string) =>
 		fetch(src, { cache: "no-store" }).then((response): Promise<PdfFile> | PdfFile =>
 			response.ok
 				? response.arrayBuffer().then((buffer): PdfFile => ({ status: "ok", bytes: new Uint8Array(buffer) }))
-				: { status: "lost" },
+				: lost,
 		),
-	{ failed: (): PdfFile => ({ status: "lost" }) },
+	{ failed: (): PdfFile => lost },
 );
 
 function pdfPages(bytes: Uint8Array, events: { opened: (pages: number) => void; failed: () => void }) {

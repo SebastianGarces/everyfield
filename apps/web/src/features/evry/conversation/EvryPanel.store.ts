@@ -30,6 +30,7 @@ import {
 	type State,
 } from "./model.ts";
 import type { Attached } from "./PhotoAttach.tsx";
+import { lost } from "@everyfield/contracts/common";
 
 export type Load = "idle" | "loading" | "ready" | "failed";
 export type Stream = "idle" | "live" | "reconnecting" | "lost";
@@ -119,7 +120,7 @@ async function readAll(
 		read = r.value;
 	}
 	while (read.more) {
-		if (!wanted()) return { status: "lost" };
+		if (!wanted()) return lost;
 		const next = await port.readConversation(id, read.events.at(-1)?.sequence ?? 0);
 		if (next.status !== "ok") return next;
 		read.events.push(...next.value.events);

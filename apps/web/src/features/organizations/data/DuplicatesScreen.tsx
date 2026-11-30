@@ -24,6 +24,7 @@ import { PIPELINE_PATH } from "../board/model";
 import { mergePeople, undoMerge } from "./actions";
 import { reviewMerge } from "../board/fetch";
 import { READ_FAILED } from "../../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Pairs = z.infer<typeof organizationDuplicatePairs>;
 type Pair = Pairs["items"][number];
@@ -100,9 +101,8 @@ function PairCard({ pair, open, onOpen }: { pair: Pair; open: boolean; onOpen: (
 }
 
 const mergeReviews = createRead(
-	(sourceId: string, survivorId: string) =>
-		reviewMerge({ sourceId, survivorId }).catch(() => ({ status: "lost" }) as const),
-	{ failed: () => ({ status: "lost" }) as const },
+	(sourceId: string, survivorId: string) => reviewMerge({ sourceId, survivorId }).catch(() => lost),
+	{ failed: () => lost },
 );
 
 function MergeReview({ pair }: { pair: Pair }) {
@@ -142,7 +142,7 @@ function MergeReview({ pair }: { pair: Pair }) {
 					reviewDigest: review.reviewDigest,
 					fieldChoices: choices,
 				},
-			}).catch(() => ({ status: "lost" }) as const);
+			}).catch(() => lost);
 			if (answer.status === "ok") setMerged(answer.value);
 			else if (answer.status === "refused" && answer.error.code === "merge_blocked")
 				void mergeReviews.retry(sourceId, keep);
@@ -273,7 +273,7 @@ function MergeDone({ merged, people }: { merged: Merged; people: Pair["person"][
 								requestKey: undoKey,
 								expectedRevision: merged.survivorRevision,
 								input: { mergeId: merged.mergeId },
-							}).catch(() => ({ status: "lost" }) as const);
+							}).catch(() => lost);
 							if (answer.status === "ok") setUndone(true);
 							else setProblem(problemText(answer));
 						})

@@ -8,7 +8,7 @@ import {
 	registrationResult,
 	signedOutResult,
 } from "@everyfield/contracts/identity";
-import type { Outcome as Shared } from "@everyfield/contracts/common";
+import { type Outcome as Shared, lost } from "@everyfield/contracts/common";
 import { z } from "zod";
 
 export type Outcome<T> = Shared<T, z.infer<typeof identityError>["code"], { retryAt: string | null }>;
@@ -28,7 +28,7 @@ async function call<T>(path: string, schema: z.ZodType<T>, body?: unknown): Prom
 			...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
 		});
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 	const raw: unknown = await response.json().catch(() => null);
 	if (response.ok) {

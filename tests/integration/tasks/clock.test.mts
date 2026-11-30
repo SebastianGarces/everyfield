@@ -307,7 +307,7 @@ test("AC:TARGET-TSK-009 an import takes the chosen items at their catalog offset
 	const importing = (
 		itemKeys: readonly string[],
 		requestKey: string = randomUUID(),
-		catalogVersion = 3,
+		catalogVersion = 4,
 		writer?: Parameters<World["write"]>[3],
 	) =>
 		w.write(
@@ -319,10 +319,10 @@ test("AC:TARGET-TSK-009 an import takes the chosen items at their catalog offset
 	const chosen = ["set-date", "invite-list", "prepare-talk"];
 	const expected = [
 		["Set the vision meeting date and time", "high", day("2026-10-13")],
-		["Write the invitation list", "high", day("2026-10-15")],
+		["Ask each core group member to personally invite at least five people", "high", day("2026-10-15")],
 		["Prepare the vision talk", "medium", day("2026-10-23")],
 	];
-	refused(await untouched(w.admin, () => importing(chosen, randomUUID(), 2)), "stale_catalog");
+	refused(await untouched(w.admin, () => importing(chosen, randomUUID(), 3)), "stale_catalog");
 	refused(await untouched(w.admin, () => importing([...chosen, "no-such-item"])), "invalid_input");
 	const receipts = async () =>
 		(

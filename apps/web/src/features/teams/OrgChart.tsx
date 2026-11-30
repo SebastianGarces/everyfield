@@ -8,6 +8,7 @@ import { exportChart } from "./fetch.ts";
 import type { ChartNode } from "./model.ts";
 import { LeaderLine, TeamIcon } from "./parts.tsx";
 import { loadProblem } from "../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Tree = { root: ChartNode | null; children: ChartNode[] };
 function tree(nodes: readonly ChartNode[]): Tree {
@@ -177,7 +178,7 @@ function Exports({ archived, disabled }: { archived: boolean; disabled: boolean 
 	const [busy, setBusy] = useState<"svg" | "pdf" | null>(null);
 	async function download(kind: "svg" | "pdf") {
 		setBusy(kind);
-		const r = await exportChart(archived).catch(() => ({ status: "lost" }) as const);
+		const r = await exportChart(archived).catch(() => lost);
 		setBusy(null);
 		if (r.status !== "ok") {
 			toast({

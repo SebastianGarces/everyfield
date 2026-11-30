@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
 	Archive02Icon,
@@ -186,7 +186,7 @@ function TemplatePicker({
 		start(async () => {
 			choosing(id);
 			const result: ChurchActionResult | undefined = await createChurchDocument(id, key).catch(
-				(): ChurchActionResult => ({ status: "lost" }),
+				(): ChurchActionResult => lost,
 			);
 			if (!result) return;
 			setMessage(result.status === "refused" ? result.message : "The connection dropped. Nothing was made. Try again.");

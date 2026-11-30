@@ -10,6 +10,7 @@ import {
 } from "@everyfield/contracts/intelligence";
 import type { z } from "zod";
 import { refusalText, type SignalOutcome } from "./signals-model.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export type ReadinessWriteResult = z.output<typeof readinessWriteResult>;
 
@@ -228,7 +229,7 @@ export async function settleWrite(
 	apply: (change: (view: ReadinessView) => ReadinessView) => void,
 ): Promise<Failure | null> {
 	apply((v) => withReadiness(v, optimistic));
-	const result = await send().catch(() => ({ status: "lost" }) as const);
+	const result = await send().catch(() => lost);
 	if (result.status !== "ok") {
 		apply((v) => withReadiness(v, entry));
 		const error = result.status === "refused" ? result.error : null;

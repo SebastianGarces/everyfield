@@ -18741,6 +18741,72 @@
 				}
 			}
 		},
+		"wiki_default_source": {
+			"table": {
+				"name": "wiki_default_source",
+				"domain": "wiki",
+				"purpose": "The Source one person's Wiki articles open on in one church plant, chosen in their own settings; no row means the plant's preferred source (T-734, D-3159).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-004"],
+				"replaces": [],
+				"producer_work_packages": ["WP-034"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-034"],
+					"rule": "T-734 personal default Wiki source through Drizzle Kit."
+				},
+				"feature_ids": ["WIKI-001", "WIKI-004"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "wiki",
+				"invariants": [
+					"A null organization_id is Everyfield's version; an organization is stored only while the plant has a live affiliation with it that shares Wiki.",
+					"Reads honor the row only while that affiliation still shares Wiki, so an ended or unshared link falls back to the plant's order."
+				],
+				"revision": "One row per account and plant; a save replaces it in one statement, and choosing the plant's preferred source deletes it.",
+				"idempotency": "Saving the same choice again leaves the same row.",
+				"deletion": "Holds a reading preference only; goes with its account, plant or organization row.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": ""
+				},
+				"plant_id": {
+					"note": ""
+				},
+				"organization_id": {
+					"note": ""
+				},
+				"updated_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A reading preference goes with its account."
+					}
+				},
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A reading preference goes with its plant."
+					}
+				},
+				"organization_id->organization(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A preference for a deleted organization is dropped."
+					}
+				}
+			}
+		},
 		"embedding_spend": {
 			"table": {
 				"name": "embedding_spend",

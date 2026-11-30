@@ -1,6 +1,6 @@
 "use client";
 
-import type { Lost, Outcome as Shared } from "@everyfield/contracts/common";
+import { type Outcome as Shared, lost } from "@everyfield/contracts/common";
 import { useRef, useState } from "react";
 import { errorReference, errorText, same } from "./model";
 import { newRequestKey, type BrandError, type Reply, type SettingsError } from "./port";
@@ -15,8 +15,6 @@ export type Outcome<T> = Shared<T, Code, Omit<Refusal, "code">>;
 
 export type Unsaved = Exclude<Outcome<unknown>, { status: "ok" }>;
 
-export const LOST: Lost = { status: "lost" };
-
 export const OFFLINE: Refusal = {
 	message: "Everyfield could not be reached, so this may not have saved. Load the latest version to check.",
 	reference: OFFLINE_REFERENCE,
@@ -29,8 +27,8 @@ export function refusalOf(error: SettingsError): Refusal {
 
 export const refused = (refusal: Refusal): Unsaved => ({ status: "refused", ...refusal });
 
-export function refusalFor(outcome: Unsaved, lost: Refusal = OFFLINE): Refusal {
-	if (outcome.status === "lost") return lost;
+export function refusalFor(outcome: Unsaved, whenLost: Refusal = OFFLINE): Refusal {
+	if (outcome.status === "lost") return whenLost;
 	return { message: outcome.message, reference: outcome.reference, code: outcome.code };
 }
 
@@ -65,7 +63,7 @@ export function useWrite(prefix: string) {
 			return refused(shown);
 		} catch {
 			setRefusal(OFFLINE);
-			return LOST;
+			return lost;
 		} finally {
 			setPending(false);
 		}

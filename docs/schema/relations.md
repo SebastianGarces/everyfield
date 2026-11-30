@@ -420,6 +420,9 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `training_program(team_id, plant_id)` | `team(id, plant_id)` | restrict |  |
 | `venue(plant_id)` | `plant(id)` | restrict |  |
 | `venue(id, plant_id)` | `record(id, tenant_id)` | restrict |  |
+| `wiki_default_source(account_id)` | `account(id)` | cascade |  |
+| `wiki_default_source(organization_id)` | `organization(id)` | cascade |  |
+| `wiki_default_source(plant_id)` | `plant(id)` | cascade |  |
 
 ## Person references
 

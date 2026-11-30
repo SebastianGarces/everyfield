@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord } from "@everyfield/contracts/common";
+import { counted, countWord, lost } from "@everyfield/contracts/common";
 import type { PipelineBoard, PipelineColumnChoice, PipelineImportRefusal } from "@everyfield/contracts/organizations";
 import { Alert02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import {
@@ -56,9 +56,9 @@ async function send<T>(path: string, file: File, request: object): Promise<Answe
 		const body = (await res.json().catch(() => null)) as
 			{ status: "ok"; value: T } | { status: "refused"; refusal: PipelineImportRefusal } | null;
 		if (body?.status === "refused") return { ...body, code: body.refusal.code };
-		return body?.status === "ok" ? body : { status: "lost" };
+		return body?.status === "ok" ? body : lost;
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 const problemOrHeading = (step: HTMLElement) =>

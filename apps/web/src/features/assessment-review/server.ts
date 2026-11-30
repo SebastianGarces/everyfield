@@ -1,12 +1,12 @@
 import "server-only";
-import { outcomeOf, type Outcome } from "@everyfield/contracts/common";
+import { outcomeOf, type Outcome, lost } from "@everyfield/contracts/common";
 import type { AssessmentError, AssessmentReply } from "@everyfield/contracts/intelligence";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
 import { createAssessments } from "@everyfield/domain/intelligence";
 import { requestDatabase } from "@/server/database";
 import { viewerActor } from "@/server/request-context";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 
 export const assessments = createAssessments();
 
@@ -21,6 +21,6 @@ export async function run<T>(
 	return transient(
 		{ component: "assessment-review", outcome: "failed" },
 		async () => outcomeOf(await operation(db, authority)),
-		LOST,
+		lost,
 	);
 }

@@ -7,6 +7,7 @@ import { useId, useState, type ReactNode } from "react";
 import { findReadings } from "./fetch.ts";
 import { RHYTHM } from "./model";
 import { loadProblem } from "../../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export type PlanDraft = {
 	rhythm: ProgramRhythm;
@@ -288,7 +289,7 @@ function Readings({
 	async function search() {
 		setSearching(true);
 		setProblem(null);
-		const answer = await findReadings(q.trim()).catch(() => ({ status: "lost" as const }));
+		const answer = await findReadings(q.trim()).catch(() => lost);
 		setSearching(false);
 		if (answer.status === "ok") setFound(answer.value);
 		else setProblem(loadProblem(answer, "We couldn’t search the Wiki. Try again."));
