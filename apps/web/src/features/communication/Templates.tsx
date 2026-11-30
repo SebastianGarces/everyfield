@@ -1,5 +1,5 @@
 "use client";
-import type { Outcome } from "@everyfield/contracts/common";
+import { lost } from "@everyfield/contracts/common";
 
 import { ArrowLeft01Icon, Mail01Icon } from "@hugeicons/core-free-icons";
 import { Alert, Button, ConfirmDialog, EmptyState, Field, Input, Select } from "@everyfield/ui/controls";
@@ -24,8 +24,6 @@ import {
 } from "./model.ts";
 import { createTemplateEditorStore, type Issues } from "./Templates.store.ts";
 import { useKeys } from "./useKeys.ts";
-
-const lost = <T,>(): Outcome<T> => ({ status: "lost" });
 
 export function Templates({
 	templates,
@@ -210,7 +208,7 @@ function Editor({
 			actions.flag(found);
 			if (found.name || found.subject || found.body || found.meetingType) return;
 			if (!current) {
-				const result = await createTemplate(keys.take("template"), payload()).catch(lost<Template>);
+				const result = await createTemplate(keys.take("template"), payload()).catch(() => lost);
 				keys.settle("template", result);
 				if (result.status !== "ok") return actions.flag({ form: outcomeText(result) ?? undefined });
 				keep(result.value);
@@ -218,7 +216,7 @@ function Editor({
 				return;
 			}
 			const result = await updateTemplate(keys.take("template"), current.revision, current.templateId, payload()).catch(
-				lost<Template>,
+				() => lost,
 			);
 			keys.settle("template", result);
 			if (result.status !== "ok") return actions.flag({ form: outcomeText(result) ?? undefined });
@@ -230,7 +228,7 @@ function Editor({
 		run(async () => {
 			if (!current?.sourceKey) return;
 			actions.flag({});
-			const result = await forkTemplate(keys.take("fork"), current.sourceKey).catch(lost<Template>);
+			const result = await forkTemplate(keys.take("fork"), current.sourceKey).catch(() => lost);
 			keys.settle("fork", result);
 			if (result.status !== "ok") return actions.flag({ form: outcomeText(result) ?? undefined });
 			keep(result.value);

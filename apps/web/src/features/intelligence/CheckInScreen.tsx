@@ -1,6 +1,6 @@
 "use client";
 
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import { ArrowLeft01Icon, ArrowRight01Icon, Edit02Icon, LockKeyIcon } from "@hugeicons/core-free-icons";
 import {
 	CARE_AREAS,
@@ -123,7 +123,7 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 				? await correctCheckIn(key, revision, week.id, answers, sentDraft.note)
 				: await saveCheckIn(key, revision, answers, sentDraft.note);
 		} catch {
-			result = { status: "lost" };
+			result = lost;
 		}
 		if (result.status !== "ok")
 			return { origin: sentDraft.origin, status: null, failure: failureOf(result), incomplete: false };
@@ -180,7 +180,7 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 	const load = (page: number) => {
 		const origin = draft.origin;
 		startPaging(async () => {
-			const result = await readCheckInHistory(page).catch((): Outcome<CarePage> | ReadFailure => ({ status: "lost" }));
+			const result = await readCheckInHistory(page).catch((): Outcome<CarePage> | ReadFailure => lost);
 			if (result.status !== "ok") {
 				startTransition(() => act({ kind: "failed", origin, failure: failureOf(result) }));
 				return;

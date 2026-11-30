@@ -3,6 +3,7 @@
 import { Button } from "@everyfield/ui/controls";
 import { useOptimistic, useState, useTransition } from "react";
 import { setFeedback, type FeedbackResult } from "./actions.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Vote = "helpful" | "unhelpful";
 
@@ -24,7 +25,7 @@ export function ArticleFeedback({ articleId, vote }: { articleId: string; vote: 
 		startVote(async () => {
 			showVote(next);
 			const result = await setFeedback({ requestKey: crypto.randomUUID(), articleId, vote: next }).catch(
-				(): FeedbackResult => ({ status: "lost" }),
+				(): FeedbackResult => lost,
 			);
 			if (result.status !== "ok") {
 				setMessage(refusal(result));

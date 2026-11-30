@@ -20,6 +20,7 @@ import {
 } from "@everyfield/ui/controls";
 import { useRef, useState } from "react";
 import { editChurchTemplate } from "./actions.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export type TemplateDetails = Pick<ChurchTemplateSummary, "title" | "description">;
 
@@ -54,9 +55,7 @@ export function EditTemplateDialog({
 		keys.current.set(id, requestKey);
 		setPending(true);
 		setError(null);
-		const result = await editChurchTemplate({ templateId, ...values, requestKey }).catch(
-			() => ({ status: "lost" }) as const,
-		);
+		const result = await editChurchTemplate({ templateId, ...values, requestKey }).catch(() => lost);
 		setPending(false);
 		if (result.status === "saved") {
 			onOpenChange(false);

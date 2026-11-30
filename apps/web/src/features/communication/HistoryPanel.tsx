@@ -1,5 +1,5 @@
 "use client";
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import { Mail01Icon } from "@hugeicons/core-free-icons";
@@ -55,7 +55,6 @@ import {
 	type MessageView,
 	type PersonHistory,
 	type ResendReview,
-	type TrackingRow,
 } from "./model.ts";
 import { pickSampleName } from "./fields.ts";
 import { insideWindow, windowBounds } from "./scheduleWindow.ts";
@@ -90,8 +89,6 @@ export type ListQuery =
 
 type MoreItems = { items: HistoryItem[]; page: HistoryPage };
 
-const lost = <T,>(): Outcome<T> => ({ status: "lost" });
-
 function loadPage(list: ListQuery, cursor: string | null): Promise<Outcome<HistoryPage | PersonHistory> | ReadFailure> {
 	if (list.kind === "person") return readPersonHistory(list.personId, cursor ?? undefined);
 	if (list.kind === "meeting") return readMeetingHistory(list.meetingId, cursor ?? undefined);
@@ -105,11 +102,11 @@ function loadPage(list: ListQuery, cursor: string | null): Promise<Outcome<Histo
 }
 
 const firstPages = createRead((list: ListQuery) => loadPage(list, null), {
-	failed: lost<HistoryPage | PersonHistory>,
+	failed: () => lost,
 });
-const messages = createRead((id: string) => openMessage(id), { failed: lost<MessageView> });
+const messages = createRead((id: string) => openMessage(id), { failed: () => lost });
 const meetingTrackings = createRead((meetingId: string) => readMeetingTracking(meetingId), {
-	failed: lost<{ items: TrackingRow[] }>,
+	failed: () => lost,
 });
 
 const patchItems = (items: HistoryItem[], id: string, view: MessageView) =>
@@ -144,7 +141,7 @@ function useHistory(list: ListQuery) {
 		const cursor = page.nextCursor;
 		setLoadingMore(true);
 		void loadPage(list, cursor)
-			.catch(lost<HistoryPage>)
+			.catch(() => lost)
 			.then((result) => {
 				setLoadingMore(false);
 				if (result.status !== "ok") {
@@ -726,7 +723,7 @@ function Browser({
 	};
 
 	const refresh = async (id: string) => {
-		const fresh = await openMessage(id).catch(lost<MessageView>);
+		const fresh = await openMessage(id).catch(() => lost);
 		if (fresh.status !== "ok") return;
 		messages.patch(() => fresh, id);
 		history.patch(id, fresh.value);
@@ -742,7 +739,7 @@ function Browser({
 		setActing(name);
 		setNotice(id, null);
 		try {
-			const result = await call().catch(lost<T>);
+			const result = await call().catch(() => lost);
 			keys.settle(name, result);
 			if (result.status !== "ok") {
 				setNotice(id, { text: outcomeText(result) ?? "Unable to finish. Try again.", tone: "alert" });

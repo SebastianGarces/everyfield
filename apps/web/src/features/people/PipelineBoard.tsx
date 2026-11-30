@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import type * as people from "@everyfield/contracts/people";
 import {
@@ -233,7 +233,7 @@ function Column({
 	async function more() {
 		if (!more_.next || loading) return;
 		setLoading(true);
-		const r = await loadColumn(listRequest(query), group.column, more_.next).catch(() => ({ status: "lost" }) as const);
+		const r = await loadColumn(listRequest(query), group.column, more_.next).catch(() => lost);
 		setLoading(false);
 		setExtra(
 			r.status === "ok"

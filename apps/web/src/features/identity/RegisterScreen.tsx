@@ -11,6 +11,7 @@ import { AuthFooter, AuthHeading, AuthLink } from "./AuthFrame";
 import { refusalMessage } from "./messages";
 import { FormMessage, Outcome, PasswordInput } from "./parts";
 import { AFTER_SIGN_IN, SignInForm } from "./SignInScreen";
+import { lost, type Lost } from "@everyfield/contracts/common";
 
 type Kind = z.infer<typeof accountKind>;
 type Options = z.infer<typeof registrationOptions>;
@@ -37,16 +38,14 @@ const KINDS: Record<Kind, { label: string; description: string; organization?: s
 };
 const ORDER: Kind[] = ["plant_precreation", "sending_church", "sending_network", "discovery"];
 
-type Loaded = { status: "lost" } | { status: "ok"; options: Options };
+type Loaded = Lost | { status: "ok"; options: Options };
 
 const registration = createRead(
 	() =>
 		identityApi
 			.registrationOptions()
-			.then((result): Loaded =>
-				result.status === "ok" ? { status: "ok", options: result.value } : { status: "lost" },
-			),
-	{ failed: (): Loaded => ({ status: "lost" }) },
+			.then((result): Loaded => (result.status === "ok" ? { status: "ok", options: result.value } : lost)),
+	{ failed: (): Loaded => lost },
 );
 
 export function RegisterScreen() {

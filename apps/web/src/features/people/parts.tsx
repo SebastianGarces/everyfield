@@ -14,6 +14,7 @@ import { useLocalStore } from "../../components/store.ts";
 import { createPersonStore, withServer, type PersonState, type PersonStore, type Saved } from "./person.store.ts";
 import { READ_FAILED } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export function problemText(code: string): string {
 	switch (code) {
@@ -77,7 +78,7 @@ export function LocalDay({ day }: { day: string }) {
 
 type Warnings = Outcome<z.infer<typeof people.statusWarningsResult>> | ReadFailure;
 const warningsRead = createRead<[personId: string, round: number], Warnings>((personId) => statusWarnings(personId), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 });
 
 export const prefetchWarnings = (personId: string) => warningsRead.prefetch(personId, 0);

@@ -495,6 +495,6 @@ test("AC:GAP-EVR-418 a network version's headings are withheld from an earlier a
 	assert.deepEqual(await allowed("seatless"), searchAndBrowse);
 	assert.match(
 		capabilitiesAnswer(readCatalog(owner), owner),
-		/Browse and search the Wiki, show the guide for the page you're on/,
+		/- Wiki and documents: what the Wiki says, what to read next and your church's documents\./,
 	);
 });

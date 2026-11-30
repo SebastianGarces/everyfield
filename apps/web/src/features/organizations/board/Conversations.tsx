@@ -22,7 +22,7 @@ import {
 } from "@everyfield/ui/controls";
 import { useActionState, useState } from "react";
 import { correctConversation, logConversation } from "./actions";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import { refusalText } from "./model";
 
 type Record = PipelinePersonRecord;
@@ -149,7 +149,7 @@ function ConversationForm({
 				conversation
 					? correctConversation({ conversationId, expectedRevision: conversation.revision, ...values })
 					: logConversation({ conversationId, personId: record.personId, ...values })
-			).catch(() => ({ status: "lost" as const }));
+			).catch(() => lost);
 			if (answer.status !== "ok") return { error: null, problem: refusalText(answer) };
 			await onSaved();
 			return { error: null, problem: null };

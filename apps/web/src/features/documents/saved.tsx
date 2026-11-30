@@ -10,9 +10,10 @@ import { downloadSavedDocument, listSavedDocuments } from "./fetch.ts";
 import { FORMAT_LABEL, documentProblem, savedWhen, type SavedFile } from "./model.ts";
 import { loadProblem } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export const savedDocuments = createRead(() => listSavedDocuments(), {
-	failed: (): DocumentOutcome<SavedFile[]> | ReadFailure => ({ status: "lost" }),
+	failed: (): DocumentOutcome<SavedFile[]> | ReadFailure => lost,
 });
 
 export function SavedHistory({ enabled }: { enabled: boolean }) {
@@ -25,7 +26,7 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 		setBusyId(entry.id);
 		setNote(null);
 		setLink(null);
-		const result = await downloadSavedDocument(entry.id).catch(() => ({ status: "lost" }) as const);
+		const result = await downloadSavedDocument(entry.id).catch(() => lost);
 		setBusyId(null);
 		if (result.status === "lost" || result.status === "failed") {
 			setNote(loadProblem(result, "The connection dropped, so the download did not start. Try again."));

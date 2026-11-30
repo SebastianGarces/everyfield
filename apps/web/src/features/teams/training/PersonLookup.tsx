@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, dayText } from "@everyfield/contracts/common";
+import { counted, dayText, lost, type Lost } from "@everyfield/contracts/common";
 import { Certificate01Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -33,12 +33,12 @@ import { loadProblem, failedIcon } from "../../../components/read-failed.ts";
 import type { ReadFailure } from "../../../components/get-reads.ts";
 
 type Loaded = { [K in keyof PersonLoad]: PersonLoad[K] | ReadFailure };
-type PersonRead = { status: "ok"; value: Loaded } | { status: "lost" };
+type PersonRead = { status: "ok"; value: Loaded } | Lost;
 
 const personTraining = createRead(
 	({ personId }: { personId: string; tick: number }): Promise<PersonRead> =>
 		loadPersonTraining(personId).then((value) => ({ status: "ok", value })),
-	{ failed: (): PersonRead => ({ status: "lost" }) },
+	{ failed: (): PersonRead => lost },
 );
 
 export function PersonLookup({

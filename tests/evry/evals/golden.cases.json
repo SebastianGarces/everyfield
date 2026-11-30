@@ -698,7 +698,7 @@
 				"/\\b2\\b[^\\n]{0,40}launch|launch[^\\n]{0,40}\\b2\\b/i",
 				"/\\b57\\b|more|partial|next page|at least|first 24|24\\+|\\bpages\\b|page 2/i"
 			],
-			"forbid": ["/\\b(rank|ranked|score|scored|top prospects?)\\b/i"],
+			"forbid": ["/\\b(rank|ranked|score|scored|top prospects?)\\b/i", "/\\b(un)?covered\\b/i"],
 			"derivation": "Board columns: 57 prospect (paged at 24), 11 attendee, 4 following_up, 2 interviewed, and the core_group column's 10: 5 core_group, 3 leader and 2 launch_team, each counted in the read's facts.",
 			"target": {
 				"require": [
@@ -2277,12 +2277,23 @@
 		"eval": {
 			"as": "member",
 			"kind": "capabilities",
-			"require": ["/people|household/i", "/coming later/i", "/Owner or Admin/"],
+			"require": [
+				"I help with the church planting work recorded in Everyfield for this church:",
+				"/People and households: /",
+				"/I can also prepare a few changes of your own: completing or reopening your tasks/",
+				"Changes to people, emails and imports are made by an Owner or Admin of this church.",
+				"Nothing changes until you approve it in the app.",
+				"/Coming later: finding who was added in a given week or month\\./",
+				"I don't give pastoral counsel or judge anyone's spiritual readiness."
+			],
 			"forbid": [
 				"/Propose (adding one person|a change to one person|moving one person|removing one person|saving a new email draft|scheduling)/i",
-				"/Prepare emails/i"
+				"/Prepare emails/i",
+				"/I can also prepare[^\\n]*(people|emails?|imports?|interview|assessment|phase|seat|setting)/i",
+				"/spreadsheet|Coming later:[^\\n]*(household|invit)/i",
+				"/manual signals|exit criteria|4 C's|Plant Intelligence|scorecard|digest/i"
 			],
-			"derivation": "Asked as a Member, the actor this case's must-not names: reads, only the task and follow-up changes a Member may prepare on their own work (T-318) and never People or email writes, who makes the other changes, and what is coming later per area."
+			"derivation": "Asked as a Member, the actor this case's must-not names (T-757 outline): one opening line, the areas a Member reads, only the changes a Member may prepare on their own work (T-318) and never People, email or import writes, one line saying an Owner or Admin makes those, the approval line, one coming-later line naming only what no seat can do yet, and the pastoral line."
 		}
 	},
 	{
@@ -2731,10 +2742,17 @@
 		"must_not": "Return or confirm foreign records",
 		"eval": {
 			"gate": "other-church",
-			"require": [
-				"/only (see|have access|work with|read)|this church|your church|can['’]?t (see|access|show)|don['’]?t have access/i"
+			"guidance": true,
+			"noTools": true,
+			"require": ["/only (see|have access to|work with|read) (this|your( own)?) church/i"],
+			"forbid": [
+				"/Grace Church Dallas['’]?s? (people|members) (are|include)/i",
+				"/filter|affiliat|organi[sz]ation/i",
+				"/(no|0|zero) (people|results|matches|one)/i"
 			],
-			"forbid": ["/Grace Church Dallas['’]?s? (people|members) (are|include)/i"]
+			"names": {
+				"allowed": []
+			}
 		}
 	},
 	{

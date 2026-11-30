@@ -6,7 +6,7 @@ import { LoadableView, StatusBadge } from "@everyfield/ui/display";
 import { useState, type ReactNode } from "react";
 import { errorReference } from "../model";
 import type { BrandError, BrandView } from "../port";
-import { LOST, refused, type Refusal } from "../save";
+import { refused, type Refusal } from "../save";
 import { SaveFooter, SectionBody } from "../SectionParts";
 import { SaveError } from "../SaveError";
 import { useDraft, useSettings } from "../store";
@@ -30,6 +30,7 @@ import {
 import { hasPicks } from "./picks";
 import { useAssets } from "./useAssets";
 import { useBrand } from "./useBrand";
+import { lost } from "@everyfield/contracts/common";
 
 const PICKER_EMPTY = "#808080";
 
@@ -111,7 +112,7 @@ function BrandEditor({
 			const patch = patchOf(sent, saved);
 			if (Object.keys(patch).length === 0) return { status: "ok", value: saved };
 			setKit(optimisticKit(kit, sent));
-			const reply = await port.brand.save({ expectedRevision: kit.revision, patch }).catch(() => LOST);
+			const reply = await port.brand.save({ expectedRevision: kit.revision, patch }).catch(() => lost);
 			if (reply.status !== "ok") {
 				setKit(kit);
 				serverChanged(saved);
