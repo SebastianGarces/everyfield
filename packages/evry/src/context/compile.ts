@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { verifyArticles, verifyPage } from "../adapters/wiki/reads/index.ts";
-import { verifyMeetings } from "../adapters/meetings/reads/index.ts";
+import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
 import type { ConversationEvent, ConversationState, Reference, ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "./actor.ts";
 import { scrub } from "./errors.ts";
@@ -514,12 +514,8 @@ export async function resolveReferences(
 		actor,
 		bounded.flatMap((r) => (r.kind === "page" ? [r.route] : [])),
 	);
-	const meetings = await verifyMeetings(
-		db,
-		actor,
-		[...new Set(bounded.flatMap((r) => (r.kind === "meeting" ? [r.id] : [])))],
-		new Date(),
-	);
+	const meeting = bounded.flatMap((r) => (r.kind === "meeting" ? [r.id] : []))[0];
+	const meetings = await verifyMeeting(db, actor, meeting, new Date());
 	return [...people, ...attached, ...(await verifyArticles(db, actor, slugs)), ...pages, ...meetings];
 }
 

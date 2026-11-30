@@ -654,26 +654,16 @@ export const venuesHistory = read({
 	},
 });
 
-export async function verifyMeetings(
+export async function verifyMeeting(
 	db: Pick<Transaction, "execute">,
 	actor: EvryActor,
-	ids: readonly string[],
+	id: string | undefined,
 	now: Date,
 ) {
-	if (!inPlant(actor)) return [];
-	const found = await Promise.all(ids.slice(0, 1).map((id) => meeting(db, actor, id)));
-	return found.flatMap((m) =>
-		m
-			? [
-					{
-						kind: "meeting" as const,
-						id: m.id,
-						label: `${m.displayTitle}, ${localWhen(m.startsAt, m.zone)}`,
-						started: Date.parse(m.startsAt) <= now.getTime(),
-					},
-				]
-			: [],
-	);
+	const m = id && inPlant(actor) ? await meeting(db, actor, id) : null;
+	if (!m) return [];
+	const label = `${m.displayTitle}, ${localWhen(m.startsAt, m.zone)}`;
+	return [{ kind: "meeting" as const, id: m.id, label, started: Date.parse(m.startsAt) <= now.getTime() }];
 }
 
 export const MEETINGS_READS = [
