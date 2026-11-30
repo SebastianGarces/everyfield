@@ -1,0 +1,440 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { inflateRawSync } from "node:zlib";
+import { button, RUN } from "./owner.mjs";
+import { act } from "./rows.mjs";
+
+export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+export async function fetchAs(s, path, options = {}) {
+	const response = await s.page.context().request.fetch(new URL(path, s.page.url()).href, {
+		maxRedirects: 0,
+		failOnStatusCode: false,
+		...options,
+	});
+	return { status: response.status(), headers: response.headers(), body: await response.body() };
+}
+
+export async function download(s, click) {
+	const [file] = await Promise.all([s.page.waitForEvent("download", { timeout: 30_000 }), click()]);
+	return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
+}
+
+export function parseCsv(text) {
+	const rows = [];
+	let row = [];
+	let cell = "";
+	let quoted = false;
+	const body = text.replace(/^\ufeff/, "");
+	for (let i = 0; i < body.length; i += 1) {
+		const ch = body[i];
+		if (quoted) {
+			if (ch === '"' && body[i + 1] === '"') (cell += '"'), (i += 1);
+			else if (ch === '"') quoted = false;
+			else cell += ch;
+		} else if (ch === '"') quoted = true;
+		else if (ch === ",") row.push(cell), (cell = "");
+		else if (ch === "\n" || ch === "\r") {
+			if (ch === "\r" && body[i + 1] === "\n") i += 1;
+			row.push(cell);
+			rows.push(row);
+			(row = []), (cell = "");
+		} else cell += ch;
+	}
+	if (cell || row.length) rows.push([...row, cell]);
+	const [header, ...records] = rows;
+	return records.map((r) => Object.fromEntries(header.map((key, at) => [key, r[at] ?? ""])));
+}
+
+export const csvOf = (header, records) =>
+	[header, ...records.map((r) => header.map((key) => r[key] ?? ""))]
+		.map((r) => r.map((v) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v)).join(","))
+		.join("\r\n") + "\r\n";
+
+export function unzip(bytes) {
+	const files = new Map();
+	let end = bytes.length - 22;
+	while (end >= 0 && bytes.readUInt32LE(end) !== 0x06054b50) end -= 1;
+	assert.ok(end >= 0, "not a zip file");
+	let at = bytes.readUInt32LE(end + 16);
+	for (let n = bytes.readUInt16LE(end + 10); n > 0; n -= 1) {
+		const method = bytes.readUInt16LE(at + 10);
+		const size = bytes.readUInt32LE(at + 20);
+		const nameLength = bytes.readUInt16LE(at + 28);
+		const skip = nameLength + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32);
+		const name = bytes.subarray(at + 46, at + 46 + nameLength).toString();
+		const local = bytes.readUInt32LE(at + 42);
+		const start = local + 30 + bytes.readUInt16LE(local + 26) + bytes.readUInt16LE(local + 28);
+		const raw = bytes.subarray(start, start + size);
+		files.set(name, method === 8 ? inflateRawSync(raw) : raw);
+		at += 46 + skip;
+	}
+	return files;
+}
+
+const xmlText = (xml) =>
+	xml
+		.replace(/<\/w:p>|<\/a:p>|<\/si>|<\/c>/g, "\n")
+		.replace(/<w:tab\/>/g, " ")
+		.replace(/<[^>]+>/g, "")
+		.replaceAll("&amp;", "&")
+		.replaceAll("&lt;", "<")
+		.replaceAll("&gt;", ">")
+		.replaceAll("&quot;", '"')
+		.replaceAll("&apos;", "'");
+
+export async function textOf(format, bytes) {
+	if (format === "docx") return squash(xmlText(unzip(bytes).get("word/document.xml").toString()));
+	if (format === "xlsx") {
+		const files = unzip(bytes);
+		const parts = [...files.keys()].filter((k) => /^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/.test(k));
+		return squash(parts.map((k) => xmlText(files.get(k).toString())).join("\n"));
+	}
+	assert.equal(bytes.subarray(0, 5).toString(), "%PDF-", "not a PDF");
+	const pdfjs = await import("../../../apps/web/node_modules/pdfjs-dist/legacy/build/pdf.mjs");
+	const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: false, isEvalSupported: false })
+		.promise;
+	const pages = [];
+	for (let n = 1; n <= doc.numPages; n += 1)
+		pages.push((await (await doc.getPage(n)).getTextContent()).items.map((i) => i.str).join(" "));
+	await doc.destroy();
+	return squash(pages.join("\n"));
+}
+
+export const squash = (text) => text.replace(/\s+/g, " ").trim();
+
+export function holdsNoSlice(body, bytes, label) {
+	if (!bytes?.length) return;
+	const size = Math.min(16, bytes.length);
+	for (let at = 0; at + size <= bytes.length; at += Math.max(1, Math.floor(bytes.length / 64))) {
+		const slice = bytes.subarray(at, at + size);
+		if (/^[\s\x00]*$/.test(slice.toString("latin1"))) continue;
+		assert.equal(body.includes(slice), false, `${label}: the refused body holds bytes ${at}..${at + size} of the file`);
+	}
+}
+
+async function personDetail(s, name) {
+	await s.go(`/people?q=${encodeURIComponent(name)}`);
+	await s.main().getByRole("link", { name, exact: true }).first().click();
+	await s.page.waitForURL(/\/people\/[0-9a-f-]{36}$/);
+	await s.main().getByRole("heading", { level: 1, name }).waitFor();
+	return s.text();
+}
+
+const phoneOf = (run, n) => `(512) ${300 + n}-${String(parseInt(run, 36) % 10000).padStart(4, "0")}`;
+
+const IMPORTED = (run) => [
+	{
+		first_name: "Imani",
+		last_name: `Parity${run}`,
+		email: `imani.${run}@example.test`,
+		phone: phoneOf(run, 1),
+		street: "14 Elm St",
+		city: "Austin",
+		state: "TX",
+		postal_code: "78701",
+		country: "US",
+		source: "website",
+		source_details: `Signed up online ${run}`,
+		notes: `Wants to serve with kids ${run}`,
+	},
+	{
+		first_name: "Tomas",
+		last_name: `Parity${run}`,
+		email: `tomas.${run}@example.test`,
+		phone: phoneOf(run, 2),
+		street: "",
+		city: "Round Rock",
+		state: "TX",
+		postal_code: "",
+		country: "US",
+		source: "personal_referral",
+		source_details: "",
+		notes: "",
+	},
+	{ first_name: "", last_name: "", email: `nobody.${run}@example.test`, source: "website" },
+];
+
+const IMPORT_ROWS = [
+	act(
+		"owner",
+		"People import",
+		"download the template, fill three rows (one without a name), preview and import",
+		"the preview names row 3 as needing a name; the two good rows show on People and their pages with the file's values; row 3 is not saved",
+		async ({ as, state }) => {
+			const s = await (await as("owner")).go("/people/import");
+			const template = await download(s, () => s.main().getByRole("link", { name: "Download template" }).click());
+			const header = template.bytes.toString().replace(/^\ufeff/, "").trim().split(",");
+			assert.deepEqual(header, [
+				"first_name",
+				"last_name",
+				"email",
+				"phone",
+				"street",
+				"city",
+				"state",
+				"postal_code",
+				"country",
+				"source",
+				"source_details",
+				"notes",
+			]);
+			const rows = IMPORTED(RUN);
+			state.imported = rows.slice(0, 2);
+			await s.main().locator('input[type="file"]').setInputFiles({
+				name: `parity-${RUN}.csv`,
+				mimeType: "text/csv",
+				buffer: Buffer.from(csvOf(header, rows)),
+			});
+			await s.sees("Need a fix", 30_000);
+			await s.shot("import-preview");
+			const preview = await s.text();
+			assert.match(preview, /Ready\s*2/);
+			assert.match(preview, /Need a fix\s*1/);
+			assert.match(preview, /Row 3 Not imported Add a first or last name/);
+			await button(s.page.locator("main"), "Import 2 people").click();
+			await s.sees("Added", 60_000);
+			assert.match(await s.text(), /Added\s*2/);
+			for (const row of state.imported) {
+				const page = await personDetail(s, `${row.first_name} ${row.last_name}`);
+				for (const value of [row.email, row.phone, row.city, row.state, row.source_details, row.notes].filter(Boolean))
+					assert.ok(page.includes(value), `${row.first_name}'s page lacks ${value}`);
+				if (row.street) assert.ok(page.includes(`${row.street}`), `${row.first_name}'s page lacks the street`);
+				assert.ok(page.includes(row.source === "website" ? "Website" : "Personal referral"));
+			}
+			await s.go(`/people?q=${encodeURIComponent(`nobody.${RUN}`)}`);
+			await s.lacks(`nobody.${RUN}`);
+			assert.equal(await s.main().getByRole("link", { name: new RegExp(`Parity${RUN}`) }).count(), 0);
+		},
+	),
+];
+
+const SOURCE_LABEL = {
+	personal_referral: "Personal referral",
+	social_media: "Social media",
+	vision_meeting: "Vision meeting",
+	website: "Website",
+	event: "Event",
+	partner_church: "Partner church",
+	meeting_guest_list: "Meeting guest list",
+	other: "Other",
+};
+const stageLabel = (key) => key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ");
+const nameOf = (row) => [row.first_name, row.last_name].filter(Boolean).join(" ");
+
+async function peopleList(s) {
+	await s.go("/people");
+	await s.main().getByRole("link", { name: /\S/ }).first().waitFor();
+	const text = await s.text();
+	const total = Number(/Showing \d+–\d+ of (\d+) /.exec(text)?.[1]);
+	const links = await s
+		.main()
+		.locator('a[href^="/people/"]')
+		.evaluateAll((as) =>
+			as
+				.filter((a) => /^\/people\/[0-9a-f-]{36}$/.test(a.getAttribute("href")))
+				.map((a) => ({ name: a.textContent.trim(), href: a.getAttribute("href") })),
+		);
+	assert.equal(links.length, total, `the People list shows ${links.length} links of ${total} people`);
+	return links;
+}
+
+async function screenValues(s, href) {
+	await s.go(href);
+	await s.main().getByRole("heading", { level: 1 }).waitFor();
+	const link = async (scheme) =>
+		(await s.main().locator(`a[href^="${scheme}:"]`).first().getAttribute("href", { timeout: 1000 }).catch(() => null))
+			?.slice(scheme.length + 1) ?? "";
+	return { text: await s.text(), email: await link("mailto"), phone: await link("tel") };
+}
+
+export async function exportPeople(s) {
+	await s.go("/people");
+	await button(s.main(), "Export CSV").click();
+	const dialog = s.page.getByRole("dialog", { name: "Export people" });
+	const file = await download(s, () => button(dialog, "Download CSV").click());
+	await button(dialog, "Close").click().catch(() => s.page.keyboard.press("Escape"));
+	return { ...file, rows: parseCsv(file.bytes.toString()) };
+}
+
+export function peopleExportMatches(role) {
+	return act(
+		role,
+		"People export",
+		"export people and read every person on People",
+		"the file holds exactly the people People lists, and each value matches their page",
+		async ({ as, state }) => {
+			const s = await as(role);
+			const listed = await peopleList(s);
+			const file = await exportPeople(s);
+			assert.match(file.name, /^people-\d{4}-\d{2}-\d{2}\.csv$/);
+			assert.deepEqual(
+				file.rows.map(nameOf).sort(),
+				listed.map((l) => l.name).sort(),
+				"the export and the People list hold different people",
+			);
+			assert.deepEqual(Object.keys(file.rows[0]), [
+				"first_name",
+				"last_name",
+				"email",
+				"phone",
+				"street",
+				"city",
+				"state",
+				"postal_code",
+				"country",
+				"status",
+				"source",
+				"source_details",
+				"notes",
+				"tags",
+				"created_at",
+			]);
+			for (const row of file.rows) {
+				const person = listed.find((l) => l.name === nameOf(row));
+				const screen = await screenValues(s, person.href);
+				const who = `${role}: ${person.name}`;
+				assert.equal(row.email, screen.email, `${who} email`);
+				assert.equal(row.phone.replace(/\D/g, ""), screen.phone.replace(/\D/g, ""), `${who} phone`);
+				const shown = [
+					row.street,
+					[row.city, row.state].filter(Boolean).join(", "),
+					row.postal_code,
+					row.country,
+					row.source_details,
+					row.notes,
+					SOURCE_LABEL[row.source],
+					stageLabel(row.status),
+					...row.tags.split(";").filter(Boolean),
+				].filter(Boolean);
+				for (const value of shown) assert.ok(screen.text.includes(value), `${who}: the page does not show "${value}"`);
+				if (!row.notes) assert.equal(/\bSummary\b/.test(screen.text), false, `${who}: the page shows a summary the file lacks`);
+			}
+			state.exports = { ...state.exports, [role]: file };
+		},
+	);
+}
+
+export function exportRefused(role, path, screen = "People export", expectStatus = 403) {
+	return act(role, screen, `fetch ${path}`, `refused ${expectStatus} with an empty body`, async ({ as }) => {
+		const s = await (await as(role)).go("/");
+		const seen = await fetchAs(s, path);
+		assert.equal(seen.status, expectStatus);
+		assert.equal(seen.body.length, 0, `the refusal holds ${seen.body.length} bytes`);
+	});
+}
+
+export function pipelineRows(text) {
+	const lines = text.replace(/^﻿/, "").split("\r\n");
+	const at = lines.findIndex((l) => l.startsWith("record,"));
+	assert.ok(at > 0, "the pipeline export has no header row");
+	return parseCsv(lines.slice(at).join("\r\n"));
+}
+
+export async function exportPipeline(s) {
+	await s.go("/organization/pipeline");
+	await button(s.main(), "Export").click();
+	const dialog = s.page.getByRole("dialog", { name: "Export pipeline" });
+	const file = await download(s, () => button(dialog, "Download CSV").click());
+	await s.page.keyboard.press("Escape");
+	return { ...file, people: pipelineRows(file.bytes.toString()).filter((r) => r.record === "person") };
+}
+
+async function pipelineScreen(s) {
+	const people = [];
+	for (const view of ["", "?view=retired"]) {
+		await s.go(`/organization/pipeline${view}`);
+		await s.main().getByRole("link", { name: /^Retired \(\d+\)$/ }).waitFor();
+		people.push(
+			...(await s
+				.main()
+				.locator('a[href^="/organization/pipeline/"]')
+				.evaluateAll((as) =>
+					as
+						.filter((a) => /^\/organization\/pipeline\/[0-9a-f-]{36}$/.test(a.getAttribute("href")))
+						.map((a) => ({ name: a.textContent.trim(), href: a.getAttribute("href") })),
+				)),
+		);
+	}
+	return people;
+}
+
+const pipelinePerson = (run) => [
+	{ Name: `Ayo Pipeline${run}`, Email: `ayo.${run}@example.test`, Stage: "Potential leader" },
+	{ Name: `Bea Pipeline${run}`, Email: `bea.${run}@example.test`, Stage: "Apprentice" },
+	{ Name: `Cy Pipeline${run}`, Email: "not-an-email", Stage: "Apprentice" },
+];
+
+const PIPELINE_ROWS = [
+	act(
+		"graceOwner",
+		"Pipeline import",
+		"upload a CSV of three people (one with a bad email), preview and import",
+		"row 3 is refused; the two good rows show on the pipeline at their stage with the file's email",
+		async ({ as, state }) => {
+			const s = await (await as("graceOwner")).go("/organization/pipeline/import");
+			const rows = pipelinePerson(RUN);
+			await s.main().locator('input[type="file"]').setInputFiles({
+				name: `pipeline-${RUN}.csv`,
+				mimeType: "text/csv",
+				buffer: Buffer.from(csvOf(["Name", "Email", "Stage"], rows)),
+			});
+			await s.sees("Need a fix", 30_000);
+			await s.shot("pipeline-import-preview");
+			const preview = await s.text();
+			assert.match(preview, /Ready\s*2/);
+			assert.match(preview, /Need a fix\s*1/);
+			await button(s.main(), "Import 2 people").click();
+			await s.sees("Added", 60_000);
+			assert.match(await s.text(), /Added\s*2/);
+			const screen = await pipelineScreen(s);
+			for (const row of rows.slice(0, 2)) {
+				const person = screen.find((p) => p.name === row.Name);
+				assert.ok(person, `${row.Name} is not on the pipeline`);
+				await s.go(person.href);
+				const text = await s.text();
+				assert.ok(text.includes(`Stage ${row.Stage}`), `${row.Name} is not at ${row.Stage}`);
+				assert.ok(text.includes(`Email ${row.Email}`), `${row.Name}'s page lacks ${row.Email}`);
+			}
+			assert.equal(screen.filter((p) => p.name === rows[2].Name).length, 0, "the refused row was saved");
+			state.pipelinePeople = rows.slice(0, 2);
+		},
+	),
+	act(
+		"graceOwner",
+		"Pipeline export",
+		"export the pipeline and read every person on the board and retired list",
+		"the file holds exactly the pipeline's people, each at the stage and with the contact details their page shows",
+		async ({ as }) => {
+			const s = await as("graceOwner");
+			const screen = await pipelineScreen(s);
+			const file = await exportPipeline(s);
+			assert.match(file.name, /^pipeline-\d{4}-\d{2}-\d{2}\.csv$/);
+			assert.deepEqual(file.people.map((p) => p.name).sort(), screen.map((p) => p.name).sort());
+			for (const row of file.people) {
+				const person = screen.find((p) => p.name === row.name);
+				await s.go(person.href);
+				const text = await s.text();
+				assert.ok(text.includes(`Stage ${row.stage}`), `${row.name}: the page is not at ${row.stage}`);
+				const email = /Email (\S+@\S+)/.exec(text)?.[1] ?? "";
+				assert.equal(row.email, email, `${row.name} email`);
+				const phone = /Phone ([\d()+\- ]{7,})/.exec(text)?.[1]?.trim() ?? "";
+				assert.equal(row.phone.replace(/\D/g, ""), phone.replace(/\D/g, ""), `${row.name} phone`);
+				for (const value of [row.street, row.city, row.state_province, row.postal_code].filter(Boolean))
+					assert.ok(text.includes(value), `${row.name}: the page does not show "${value}"`);
+			}
+		},
+	),
+	exportRefused("graceDirector", "/organization/pipeline/export", "Pipeline export"),
+	exportRefused("graceMember", "/organization/pipeline/export", "Pipeline export"),
+	exportRefused("owner", "/organization/pipeline/export", "Pipeline export"),
+	exportRefused("resident", "/organization/pipeline/export", "Pipeline export"),
+];
+
+export const FILE_ROWS = [
+	...IMPORT_ROWS,
+	...["owner", "admin", "member"].map(peopleExportMatches),
+	...PIPELINE_ROWS,
+	...["discovery", "resident", "sending", "graceOwner"].map((role) => exportRefused(role, "/api/people/export")),
+];
