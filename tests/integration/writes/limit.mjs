@@ -1,9 +1,9 @@
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, watch } from "node:fs";
 import { loadavg } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { limitFailure } from "./failures.mjs";
+import { limitFailure, overrunNotice } from "./failures.mjs";
 
 const reporter = fileURLToPath(new URL("./progress.mjs", import.meta.url));
 
@@ -43,13 +43,31 @@ export function censusPhases({ directory, cwd, env, files }) {
 			"--test-reporter=" + reporter,
 			"--test-reporter-destination=" + progress,
 		],
-		failure(limit) {
+		rows() {
 			const log = existsSync(progress) ? readFileSync(progress, "utf8") : "";
-			const rows = log
+			return log
 				.split("\n")
 				.slice(0, -1)
 				.map((line) => JSON.parse(line));
-			return limitFailure({ limit, directory, phases, files, rows, now: Date.now(), load: loadavg() });
+		},
+		failure(limit) {
+			return limitFailure({ limit, directory, phases, files, rows: this.rows(), now: Date.now(), load: loadavg() });
+		},
+		watch(change, signal) {
+			let appendsWatched = false;
+			const watchAppendsOnceCreated = () => {
+				if (appendsWatched || !existsSync(progress)) return;
+				appendsWatched = true;
+				watch(progress, { signal }, change);
+			};
+			watch(directory, { signal }, () => {
+				watchAppendsOnceCreated();
+				change();
+			});
+			watchAppendsOnceCreated();
+		},
+		failed() {
+			return [...new Set(this.rows().flatMap((row) => (row.event === "fail" ? [row.file] : [])))];
 		},
 		async stop() {
 			stopped = true;
@@ -60,22 +78,43 @@ export function censusPhases({ directory, cwd, env, files }) {
 	};
 }
 
-export async function withinLimit(t, limit, phases, body) {
-	let outcome;
-	let failure;
-	await t.test("the census run, stopped at its time limit", { timeout: limit }, async (run) => {
-		run.signal.addEventListener("abort", () => {
-			if (!outcome) failure = phases.failure(limit);
-		});
-		run.after(() => phases.stop());
-		outcome = await body().then(
-			(value) => ({ value }),
-			(error) => ({ error }),
+export async function withinLimit({ limit, phases, overrun = false }, body) {
+	const deadline = AbortSignal.timeout(limit);
+	const watching = new AbortController();
+	let reached;
+	let failed = [];
+	const limited = new Promise((resolve) => {
+		const stopOnFailure = () => {
+			failed = phases.failed();
+			if (failed.length) resolve();
+			return failed.length > 0;
+		};
+		deadline.addEventListener(
+			"abort",
+			() => {
+				reached = phases.failure(limit);
+				if (!overrun || stopOnFailure()) return resolve();
+				console.log(overrunNotice(reached));
+				phases.watch(stopOnFailure, watching.signal);
+			},
+			{ once: true },
 		);
 	});
-	if (failure) throw Error(failure);
-	if (outcome.error) throw outcome.error;
-	return outcome.value;
+	const work = body().then(
+		(value) => ({ value }),
+		(error) => ({ error }),
+	);
+	try {
+		const stopped = limited.then(() => phases.stop()).then(() => (overrun ? work : {}));
+		const outcome = await Promise.race([work, stopped]);
+		if (reached && !overrun) throw Error(reached);
+		if (outcome.error && failed.length) outcome.error.message += "\nFailed suite files:\n  " + failed.join("\n  ");
+		if (outcome.error) throw outcome.error;
+		return outcome.value;
+	} finally {
+		watching.abort();
+		await phases.stop();
+	}
 }
 
 function killTree(root) {

@@ -330,10 +330,15 @@ test("AC:PLATFORM-002 a private file is one fixed object, opened by a short sign
 
 	const link = ok(await download(author));
 	const url = new URL(link.url);
-	await t.test("the link names exactly that object and forbids a cached copy", () => {
+	await t.test("the link names exactly that object and its file, and forbids a cached copy", async () => {
 		assert.ok(url.pathname.endsWith("/" + key));
 		assert.equal(url.searchParams.get("response-cache-control"), result.cache_control);
-		assert.equal(url.searchParams.get("response-content-disposition"), "attachment");
+		const name = str((await one(sql`SELECT download_name FROM generated_document WHERE id=${made.id}`)).download_name);
+		assert.match(name, /^commitment-card[\w-]*\.(pdf|docx|xlsx)$/);
+		assert.equal(
+			url.searchParams.get("response-content-disposition"),
+			`attachment; filename="${name}"; filename*=UTF-8''${name}`,
+		);
 		assert.ok(url.searchParams.get("X-Amz-Signature"));
 		assert.equal(JSON.stringify(link).includes("STORAGE-SECRET"), false);
 	});
