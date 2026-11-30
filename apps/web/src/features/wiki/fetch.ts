@@ -30,7 +30,7 @@ export async function readSourceOrder(): Promise<OrderRead> {
 export async function readDefaultSource(): Promise<DefaultRead> {
 	const r = await get("defaultSource");
 	if (r.status === "failed") throw new FailedRead("wiki default source");
-	return r.status === "refused" ? { status: "lost" } : r;
+	return r.status === "refused" ? lost : r;
 }
 
 async function exported(read: ReturnType<typeof get<"pdf" | "print">>): Promise<ExportResult | ReadFailure> {

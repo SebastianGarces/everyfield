@@ -97,7 +97,7 @@ export const GET = defineReads(
 					const reply = await ready.mount.producer.readDefaultSource(ready.mount.db, ready.actor);
 					return reply.status === "ok" ? { status: "ok", view: reply.value } : { status: "denied" };
 				},
-				LOST,
+				lost,
 			);
 		}),
 		order: get(z.undefined(), async ({ actor }): Promise<OrderRead> => {
