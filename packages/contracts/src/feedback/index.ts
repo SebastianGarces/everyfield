@@ -148,6 +148,6 @@ export const statusChange = z.strictObject({
 });
 export type StatusChange = z.infer<typeof statusChange>;
 
-export const feedbackErrorCode = z.enum(["invalid_input", "access_denied", "unavailable"]);
+export const feedbackErrorCode = z.enum(["invalid_input", "access_denied", "unavailable", "email_unconfirmed"]);
 export type FeedbackReply<T> =
 	{ status: "ok"; value: T } | { status: "refused"; error: { code: z.infer<typeof feedbackErrorCode> } };

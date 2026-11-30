@@ -24,7 +24,7 @@ import { cn, EvryBot, Icon, type IconSvgElement } from "@everyfield/ui/foundatio
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
-import { sendFeedback, type DialogContext } from "./actions.ts";
+import { sendFeedback, type DialogContext, type Run } from "./actions.ts";
 import { loadSendContext } from "./fetch.ts";
 import { CATEGORIES, counter, pageDetails, PROMPT, timeLabel, type PageDetails } from "./model.ts";
 
@@ -35,7 +35,18 @@ const ICON: Record<FeedbackCategory, IconSvgElement> = {
 	other: Comment01Icon,
 };
 
-type Failure = "lost" | "refused" | null;
+type Failure =
+	| Exclude<Run<unknown>, { status: "ok" } | { status: "refused" }>["status"]
+	| Extract<Run<unknown>, { status: "refused" }>["code"];
+
+const FAILURE: Record<Failure, string> = {
+	lost: "We could not confirm it was sent. Send again: it is saved only once.",
+	signed_out: "You are signed out. Sign in again to send your feedback.",
+	email_unconfirmed: "Confirm your email address first: open the link we sent you, then send your feedback.",
+	access_denied: "This account cannot send feedback. Email hello@everyfield.app and we will look into it.",
+	invalid_input: "Part of this message could not be saved. Check what you wrote and send again.",
+	unavailable: "We could not save your feedback just now. Send again, or email hello@everyfield.app.",
+};
 
 export function FeedbackDialog({
 	open,
@@ -74,6 +85,8 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 	const [sent, setSent] = useState<SubmittedFeedback | null>(null);
 	const loaded = useRead(sendContexts).value;
 	const context = loaded?.status === "ok" ? loaded.value : null;
+	const blocked: Failure | null =
+		loaded?.status === "refused" ? loaded.code : loaded?.status === "signed_out" ? "signed_out" : null;
 	const page = details.page ?? "this page";
 	const first = name.split(/\s+/)[0] || name;
 
@@ -103,6 +116,7 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 		<FeedbackForm
 			details={details}
 			context={context}
+			blocked={blocked}
 			category={category}
 			onCategory={setCategory}
 			onSent={setSent}
@@ -114,6 +128,7 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 function FeedbackForm({
 	details,
 	context,
+	blocked,
 	category,
 	onCategory,
 	onSent,
@@ -121,6 +136,7 @@ function FeedbackForm({
 }: {
 	details: PageDetails;
 	context: DialogContext | null;
+	blocked: Failure | null;
 	category: FeedbackCategory;
 	onCategory: (category: FeedbackCategory) => void;
 	onSent: (sent: SubmittedFeedback) => void;
@@ -128,7 +144,7 @@ function FeedbackForm({
 }) {
 	const [text, setText] = useState("");
 	const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
-	const [failure, setFailure] = useState<Failure>(null);
+	const [failure, setFailure] = useState<Failure | null>(null);
 	const [pending, start] = useTransition();
 	const count = counter(text);
 	const ids = { count: useId() };
@@ -140,7 +156,7 @@ function FeedbackForm({
 	}
 
 	function send() {
-		if (count.problem || pending) return;
+		if (count.problem || blocked || pending) return;
 		setFailure(null);
 		start(async () => {
 			const r = await sendFeedback({
@@ -154,18 +170,22 @@ function FeedbackForm({
 				screenHeight: details.screenHeight,
 				theme: details.theme,
 			}).catch(() => ({ status: "lost" as const }));
-			if (r.status === "ok") onSent(r.value);
-			else setFailure(r.status === "lost" ? "lost" : "refused");
+			if (r.status === "ok") return onSent(r.value);
+			const next = r.status === "refused" ? r.code : r.status;
+			if (next === "unavailable") setRequestKey(crypto.randomUUID());
+			setFailure(next);
 		});
 	}
 
 	const page = details.page ?? "this page";
+	const shown = failure ?? blocked;
 
-	const rows: [string, string | null][] = [
+	const none = context ? "None" : "Unknown";
+	const rows: [string, string | null, string?][] = [
 		["Page", details.page],
 		["Address", details.address],
-		["Church", context ? context.church : null],
-		["Your role", context ? context.role : null],
+		["Church", context?.church ?? null, none],
+		["Your role", context?.role ?? null, none],
 		["Browser", details.browser],
 		["Screen", details.screenWidth && details.screenHeight ? `${details.screenWidth} × ${details.screenHeight}` : null],
 		["Theme", details.theme === "dark" ? "Dark" : details.theme === "light" ? "Light" : null],
@@ -247,30 +267,30 @@ function FeedbackForm({
 						/>
 					</summary>
 					<dl className="mt-0 mb-3.5 grid grid-cols-[130px_minmax(0,1fr)] gap-x-3.5 gap-y-[7px] text-sm">
-						{rows.map(([k, v]) => (
+						{rows.map(([k, v, empty = "Unknown"]) => (
 							<div key={k} className="contents">
 								<dt className="text-text-2">{k}</dt>
 								<dd className={cn("m-0 [overflow-wrap:anywhere]", v ? "text-ink" : "text-text-3")}>
-									{k === "Address" && v ? <code className="text-[12.5px]">{v}</code> : (v ?? "Unknown")}
+									{k === "Address" && v ? <code className="text-[12.5px]">{v}</code> : (v ?? empty)}
 								</dd>
 							</div>
 						))}
 					</dl>
 				</details>
-				<InlineAlert>
-					{failure === "lost"
-						? "We could not confirm it was sent. Send again: it is saved only once."
-						: failure
-							? "Your feedback could not be sent from this account."
-							: null}
-				</InlineAlert>
+				<InlineAlert>{shown ? FAILURE[shown] : null}</InlineAlert>
 			</DialogBody>
 			<DialogFooter>
 				<span className="grow text-sm text-text-3">No screenshot is sent.</span>
 				<Button variant="ghost" onClick={onClose}>
 					Cancel
 				</Button>
-				<Button variant="primary" icon={SentIcon} onClick={send} disabled={count.problem !== null} loading={pending}>
+				<Button
+					variant="primary"
+					icon={SentIcon}
+					onClick={send}
+					disabled={count.problem !== null || blocked !== null}
+					loading={pending}
+				>
 					Send
 				</Button>
 			</DialogFooter>
