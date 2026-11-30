@@ -712,7 +712,9 @@ test("AC:EVRY-INTERNAL-RESTOREWITHCURRENTMANIFEST a stored copy restores only wi
 				{
 					normalAccessEligible: opened.opened && (await readViewer(runtime, sessions.g))?.accountId === gOwner.id,
 					A_body: bodies!.bodies === 0 && (await readViewer(runtime, sessions.a)) === null ? null : "restored",
-					P_access: (await RequestActor.resolve(runtime, sessions.p)) instanceof RequestActor,
+					P_access: await RequestActor.resolve(runtime, sessions.p).then(
+						(r) => r instanceof RequestActor && r.actor.context.kind === "seat" && r.actor.context.owner.id === p.id,
+					),
 					X_active: await xActive(runtime, await signIn(target, oOwner), o),
 					sendE_replayed: sent.mail.includes("send-e@example.test"),
 					scheduledF: f!.state,

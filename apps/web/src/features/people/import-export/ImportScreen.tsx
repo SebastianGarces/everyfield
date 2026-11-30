@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 import { Button, buttonVariants, IntentLink, PageHeader } from "@everyfield/ui/controls";
 import { useFocusRequest } from "@everyfield/ui/foundations";
@@ -60,9 +60,9 @@ async function call<T>(input: string, init?: RequestInit): Promise<Answer<T>> {
 	try {
 		const res = await fetch(input, { ...init, cache: "no-store" });
 		const body = (await res.json().catch(() => null)) as Answer<T> | null;
-		return body && (body.status === "ok" || body.status === "refused") ? body : { status: "lost" };
+		return body && (body.status === "ok" || body.status === "refused") ? body : lost;
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 const post = (body: unknown): RequestInit => ({
@@ -75,9 +75,9 @@ async function stage(file: File): Promise<Answer<string>> {
 	if (signed.status !== "ok") return signed;
 	try {
 		const res = await fetch(signed.value.url, { method: "PUT", headers: signed.value.headers, body: file });
-		return res.ok ? { status: "ok", value: signed.value.uploadId } : { status: "lost" };
+		return res.ok ? { status: "ok", value: signed.value.uploadId } : lost;
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 const readReceipt = (key: string) => call<ImportReceipt>(`/api/people/import?key=${encodeURIComponent(key)}`);

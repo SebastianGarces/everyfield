@@ -547,7 +547,9 @@ async function restricted(a: { id: string }, subject: DeletionSubject, status: {
 		gatedTransaction(admin, (tx) =>
 			issueRestrictedDeletionSession(tx, { subject, requestId: status.requestId }, async () => ({
 				accountId: a.id,
-				provenAt: new Date(),
+				provenAt: z
+					.object({ at: z.coerce.date() })
+					.parse((await tx.execute(sql`SELECT clock_timestamp() AS at`)).rows[0]).at,
 			})),
 		),
 		{ subject, requestId: status.requestId },
@@ -733,7 +735,10 @@ test("AC:DEL58-007 AC:DEL58-005 workspace purge hides and removes only its conte
 		other = await plant();
 	const subject = { kind: "plant" as const, id: f.p.id };
 	const p = await overdue(f.a, subject);
-	assert.equal(await viewerOf(f.a), null);
+	assert.deepEqual((await viewerOf(f.a))?.authority.actor.context, {
+		kind: "account",
+		owner: { kind: "account", id: f.a.id },
+	});
 	assert.equal(ok(await section(other.a, { section: "plant", plant: other.p })).values.profile.name, "Harvest Point");
 	const purge = createLifecycleCleanup(cleanupDb, {
 		authorize: async () => true,
@@ -1185,7 +1190,10 @@ test("AC:TARGET-IDN-026 AC:TARGET-IDN-032: only the Owner requests workspace del
 		.where(and(eq(t.lifecycle_witness.kind, "plant"), eq(t.lifecycle_witness.opaque_subject_id, f.p.id)));
 	assert.equal(w!.cancel_until!.toISOString(), pending.cancelUntil);
 	for (const a of [owner, member, seatedAdmin]) assert.equal(await viewerOf(a), null);
-	assert.equal(await viewerOf(await login(member)), null);
+	assert.deepEqual((await viewerOf(await login(member)))?.authority.actor.context, {
+		kind: "account",
+		owner: { kind: "account", id: member.id },
+	});
 
 	assert.deepEqual(await openWorkspace(owner, "Wrong secret 1234!"), PROOF_REFUSED);
 	assert.deepEqual(await openWorkspace(member), PROOF_REFUSED);
@@ -2516,6 +2524,85 @@ test("AC:DEL58-002 INV-performance: a fresh password proof opens only the accoun
 	const fresh = await login(a);
 	assert.notEqual(await viewerOf(fresh), null);
 	ok(await section(fresh, { section: "account" }));
+});
+
+async function appClockOff<V>(ms: number, body: () => Promise<V>) {
+	const Host = Date;
+	const now = () => Host.now() + ms;
+	globalThis.Date = new Proxy(Host, {
+		construct: (target, args, newTarget) => Reflect.construct(target, args.length ? args : [now()], newTarget),
+		apply: () => new Host(now()).toString(),
+		get: (target, property, receiver) => (property === "now" ? now : Reflect.get(target, property, receiver)),
+	});
+	try {
+		return await body();
+	} finally {
+		globalThis.Date = Host;
+	}
+}
+test("AC:DEL58-002 AC:TARGET-IDN-026: a fresh password proof opens the current request when the app clock runs ahead of or behind the database", async () => {
+	const a = await credentialActor();
+	const [row] = await admin.select().from(t.account).where(eq(t.account.id, a.id));
+	const account = ok(await call("requestAccountDeletion", a, command({ confirmed: true }, row!.revision)));
+	const owner = await credentialActor();
+	const f = await plant(owner);
+	const [church] = await admin.select().from(t.plant).where(eq(t.plant.id, f.p.id));
+	const workspace = ok(
+		await call("requestWorkspaceDeletion", owner, command({ plant: f.p, confirmed: true }, church!.revision), f.p),
+	);
+	for (const skew of [10 * 60_000, -10 * 60_000]) {
+		const openedAccount = await appClockOff(skew, () =>
+			producerDeps.credentials.openAccountDeletion({ email: a.email, password: a.password }, null),
+		);
+		assert.ok(openedAccount.status === "ok", `${skew} ms: ${JSON.stringify(openedAccount)}`);
+		const accountRequest = { subject: { kind: "account" as const, id: a.id }, requestId: account.requestId };
+		assert.deepEqual(
+			{ subject: openedAccount.value.subject, requestId: openedAccount.value.requestId },
+			accountRequest,
+		);
+		const accountProof = await openedDeletion(openedAccount.value.session, accountRequest);
+		assert.deepEqual(
+			ok(await gatedTransaction(db, (tx) => api.getAccountDeletionStatus(tx, accountProof, accountRequest))),
+			account,
+		);
+
+		const openedWorkspace = await appClockOff(skew, () => openWorkspace(owner));
+		assert.ok(openedWorkspace.status === "ok", `${skew} ms: ${JSON.stringify(openedWorkspace)}`);
+		const workspaceRequest = { subject: { kind: "plant" as const, id: f.p.id }, requestId: workspace.requestId };
+		assert.deepEqual(
+			{ subject: openedWorkspace.value.subject, requestId: openedWorkspace.value.requestId },
+			workspaceRequest,
+		);
+		const workspaceProof = await openedDeletion(openedWorkspace.value.session, workspaceRequest);
+		assert.deepEqual(
+			ok(await gatedTransaction(db, (tx) => api.getWorkspaceDeletionStatus(tx, workspaceProof, workspaceRequest))),
+			workspace,
+		);
+	}
+});
+
+test("AC:DEL58-002: a proof older than five minutes or stamped after the database's mint time mints no cancel proof", async () => {
+	const a = await credentialActor();
+	const [row] = await admin.select().from(t.account).where(eq(t.account.id, a.id));
+	const pending = ok(await call("requestAccountDeletion", a, command({ confirmed: true }, row!.revision)));
+	const request = { subject: { kind: "account" as const, id: a.id }, requestId: pending.requestId };
+	const mintAs = (provenAt: Date) =>
+		gatedTransaction(admin, (tx) =>
+			issueRestrictedDeletionSession(tx, request, async () => ({ accountId: a.id, provenAt })),
+		);
+	const cancelProofs = () =>
+		admin
+			.select({ id: t.identity_proof.id })
+			.from(t.identity_proof)
+			.where(and(eq(t.identity_proof.account_id, a.id), eq(t.identity_proof.purpose, "deletion_cancel")));
+	const { at } = z
+		.object({ at: z.coerce.date() })
+		.parse((await admin.execute(sql`SELECT clock_timestamp() AS at`)).rows[0]);
+	await assert.rejects(mintAs(new Date(at.getTime() - 5 * 60_000 - 1_000)), { code: "proof_invalid" });
+	await assert.rejects(mintAs(new Date(at.getTime() + 60_000)), { code: "proof_invalid" });
+	assert.deepEqual(await cancelProofs(), []);
+	await mintAs(at);
+	assert.equal((await cancelProofs()).length, 1);
 });
 
 test("INV-statements: settings writes lock their related rows in one statement each", async () => {

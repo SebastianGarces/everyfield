@@ -1,16 +1,13 @@
 import { createElement as h, type ReactNode } from "react";
-import { parseMarkdown, type Inline } from "../../components/markdown.ts";
+import { blockLines, inlineText, parseMarkdown } from "../../components/markdown.ts";
 import { renderMarkdown } from "../evry/conversation/view.ts";
-
-const plain = (parts: Inline[]): string =>
-	parts.map((p) => (p.kind === "text" || p.kind === "code" ? p.text : plain(p.children))).join("");
 
 function descriptionText(value: string): string {
 	return parseMarkdown(value)
 		.flatMap((block) =>
-			block.kind === "paragraph"
-				? block.lines.map(plain)
-				: block.items.map((item, n) => `${block.ordered ? `${n + 1}.` : "•"} ${plain(item)}`),
+			block.kind === "list"
+				? block.items.map((item, n) => `${block.ordered ? `${n + 1}.` : "•"} ${inlineText(item)}`)
+				: blockLines(block),
 		)
 		.join("\n");
 }

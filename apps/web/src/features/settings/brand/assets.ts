@@ -5,7 +5,7 @@ import {
 	type BrandKitData,
 	type HexColor,
 } from "@everyfield/contracts/branding";
-import { refusedWith, withError, type Outcome } from "@everyfield/contracts/common";
+import { refusedWith, withError, type Outcome, lost } from "@everyfield/contracts/common";
 import type { BrandError, BrandKit, BrandPort, SuggestedColors } from "../port";
 import { BRAND_ERROR_TEXT } from "./model.ts";
 
@@ -96,7 +96,7 @@ export async function uploadAsset(
 		});
 		return withError(done);
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 
@@ -110,7 +110,7 @@ export async function removeAsset(port: BrandPort, slot: AssetSlot, revision: st
 		const reply = await port.save({ expectedRevision: revision, patch: { assets: { [slot]: null } } });
 		return withError(reply);
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 

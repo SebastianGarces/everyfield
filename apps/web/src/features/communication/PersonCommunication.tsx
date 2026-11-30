@@ -1,5 +1,5 @@
 "use client";
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 
 import { Alert } from "@everyfield/ui/controls";
 import { useState } from "react";
@@ -10,9 +10,7 @@ import { loadProblem } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 
 const previewContexts = createRead(() => readPreviewContext(), {
-	failed: (): Outcome<{ churchName: string; mailingAddress: string | null; origin: string }> | ReadFailure => ({
-		status: "lost",
-	}),
+	failed: (): Outcome<{ churchName: string; mailingAddress: string | null; origin: string }> | ReadFailure => lost,
 });
 
 export function PersonCommunication({ personId, canWrite }: { personId: string; canWrite: boolean }) {

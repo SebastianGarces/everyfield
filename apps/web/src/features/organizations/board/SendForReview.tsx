@@ -17,12 +17,10 @@ import {
 } from "@everyfield/ui/controls";
 import { useActionState, useState } from "react";
 import { sendAnswers, withdrawReview } from "./actions";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import { refusalText } from "./model";
 
 type Staff = PipelineBoard["staff"];
-type Answer = Awaited<ReturnType<typeof sendAnswers>>;
-const lost = (): Answer => ({ status: "lost" });
 
 export function SendForReviewDialog({
 	open,
@@ -82,7 +80,7 @@ function SendForm({
 			groupName: groupName.trim(),
 			questions: questions.filter((q) => chosen.has(q)),
 			reviewerSeatId: reviewer,
-		}).catch(lost);
+		}).catch(() => lost);
 		if (answer.status !== "ok") return refusalText(answer);
 		await onSent();
 		return null;
@@ -180,7 +178,7 @@ function ReviewItem({
 				description={`${review.reviewer} can no longer read these answers. The send stays in the history.`}
 				confirmLabel="Withdraw"
 				onConfirm={async () => {
-					const answer = await withdrawReview({ reviewId: review.id }).catch(lost);
+					const answer = await withdrawReview({ reviewId: review.id }).catch(() => lost);
 					if (answer.status !== "ok") setProblem(refusalText(answer));
 					else await onChanged();
 				}}

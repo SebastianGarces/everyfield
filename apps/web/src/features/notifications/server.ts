@@ -1,4 +1,4 @@
-import { outcomeOf } from "@everyfield/contracts/common";
+import { outcomeOf, lost } from "@everyfield/contracts/common";
 import { requestDatabase } from "@/server/database";
 import { serverEnv } from "@/server/config";
 import type { Database } from "@everyfield/db/client";
@@ -7,7 +7,7 @@ import { createNotificationProducer, parseKeyRing } from "@everyfield/domain/not
 import { randomBytes } from "node:crypto";
 import "server-only";
 import { stamped, type FeedPage, type FeedQuery, type Outcome, type Reply } from "./model.ts";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 
 type Producer = ReturnType<typeof createNotificationProducer>;
 export type Mount = { db: Database; producer: Producer; optOut: boolean };
@@ -27,7 +27,7 @@ export function notificationsMount(): Mount {
 
 export async function call<T>(run: (m: Mount) => Promise<Reply<T>>): Promise<Outcome<T>> {
 	const mount = notificationsMount();
-	return transient({ component: "notifications", outcome: "failed" }, async () => outcomeOf(await run(mount)), LOST);
+	return transient({ component: "notifications", outcome: "failed" }, async () => outcomeOf(await run(mount)), lost);
 }
 
 export async function loadFeedPage(actor: RequestActor, query: FeedQuery): Promise<Outcome<FeedPage>> {

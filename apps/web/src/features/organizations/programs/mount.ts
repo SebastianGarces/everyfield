@@ -1,4 +1,4 @@
-import type { Lost } from "@everyfield/contracts/common";
+import { type Lost, lost } from "@everyfield/contracts/common";
 import type { ProgramReply } from "@everyfield/contracts/organizations";
 import type { RequestActor } from "@everyfield/domain/access";
 import type { Database } from "@everyfield/db/client";
@@ -6,7 +6,7 @@ import { readEnrollment, readProgram, readPrograms } from "@everyfield/domain/or
 import "server-only";
 import { organizationSeat } from "@/server/request-context";
 import { requestDatabase } from "../../../server/database";
-import { LOST, transient } from "../../../server/platform/transient.ts";
+import { transient } from "../../../server/platform/transient.ts";
 
 export type ProgramAnswer<T> = ProgramReply<T> | Lost;
 
@@ -21,7 +21,7 @@ export async function programCall<T>(
 		actor = seat.authority;
 	}
 	const db = requestDatabase();
-	return transient({ component: "programs", outcome: "failed" }, () => run(db, actor), LOST);
+	return transient({ component: "programs", outcome: "failed" }, () => run(db, actor), lost);
 }
 
 export const loadPrograms = (authority: RequestActor) => programCall((db, a) => readPrograms(db, a), authority);

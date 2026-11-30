@@ -1197,6 +1197,32 @@
 		}
 	},
 	{
+		"case_id": "ADP-S-06",
+		"extra": true,
+		"adapter": "catalog",
+		"operation": "evry.readCatalog",
+		"near_miss": false,
+		"question": "hi! what are you able to do?",
+		"eval": {
+			"kind": "capabilities",
+			"require": [
+				"I help with the church planting work recorded in Everyfield for this church:",
+				"/People and households: /",
+				"/- A spreadsheet: check a People spreadsheet row by row before anything is imported\\./",
+				"/I can also prepare changes for your approval: people, stage moves, emails, tasks and follow-ups, meetings(,| and) ministries/",
+				"Nothing changes until you approve it in the app.",
+				"/Coming later: finding who was added in a given week or month\\./",
+				"I don't give pastoral counsel or judge anyone's spiritual readiness."
+			],
+			"forbid": [
+				"/Changes to people, emails and imports are made by/",
+				"/Coming later:[^\\n]*(tag|repeat|recurr|merg|duplicate|household|invit|\\d)/i",
+				"/manual signals|exit criteria|4 C's|Plant Intelligence|scorecard|digest/i"
+			],
+			"derivation": "META-01 asked as the Owner (T-757 outline): one opening line, the grouped areas, the changes the Owner catalog prepares for approval, the approval line, one coming-later line naming only what Evry can't do yet, and the pastoral line; no Member line."
+		}
+	},
+	{
 		"case_id": "ADP-M-01",
 		"extra": true,
 		"adapter": "communication/commands",

@@ -28,6 +28,7 @@ import { useId, useState, useTransition, type FormEvent } from "react";
 import { createRead, useRead } from "../../../../components/read.tsx";
 import { saveChurchTemplate, updateChurchTemplate } from "../actions.ts";
 import { listChurchTemplates } from "../../fetch.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export const churchTemplates = createRead(
 	() => listChurchTemplates().then((result) => (result.status === "ok" ? result.templates : [])),
@@ -85,7 +86,7 @@ export function SaveAsTemplateDialog({
 			name,
 			description,
 			requestKey,
-		}).catch(() => ({ status: "lost" }) as const);
+		}).catch(() => lost);
 		if (result.status === "saved") {
 			onOpenChange(false);
 			onSaved({ title: result.template.title, version: result.template.version, updated: false });
@@ -105,7 +106,7 @@ export function SaveAsTemplateDialog({
 			documentId: docId,
 			revision: Number(revision),
 			requestKey,
-		}).catch(() => ({ status: "lost" }) as const);
+		}).catch(() => lost);
 		if (result.status === "updated") {
 			onOpenChange(false);
 			onSaved({ title: result.template.title, version: result.template.version, updated: true });

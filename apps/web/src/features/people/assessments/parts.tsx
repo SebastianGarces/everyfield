@@ -9,6 +9,7 @@ import { problemText } from "../parts.tsx";
 import { withCorrections, withRecord } from "./model.ts";
 import { READ_FAILED } from "../../../components/read-failed.ts";
 import type { ReadFailure } from "../../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export function recordProblem(code: string): string {
 	switch (code) {
@@ -122,7 +123,7 @@ export function useHistory<R extends Dated & { revision: string }>(
 		const next = page.next;
 		if (next === null || state === "loading") return;
 		setState("loading");
-		const r = await load(next).catch((): Outcome<Page<R>> => ({ status: "lost" }));
+		const r = await load(next).catch((): Outcome<Page<R>> => lost);
 		if (r.status !== "ok") return setState(r.status === "failed" ? "failed" : "lost");
 		setState("idle");
 		setPage((p) => ({

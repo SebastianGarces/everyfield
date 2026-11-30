@@ -31,6 +31,7 @@ import { runSave, type PersonStore } from "./person.store.ts";
 import type { Outcome } from "../../components/save/model.ts";
 import { FormProblem, fresh, isConflict, problemOf, usePersonState, When } from "./parts.tsx";
 import type { PersonDraft } from "./StageDialog.tsx";
+import { lost } from "@everyfield/contracts/common";
 
 type PlantPerson = z.infer<typeof people.plantPerson>;
 export type Activities = z.infer<typeof people.activitiesResult>;
@@ -82,13 +83,13 @@ export function ActivityCard({
 	);
 
 	async function reload() {
-		const fresh = await loadActivities(person.id).catch(() => ({ status: "lost" }) as const);
+		const fresh = await loadActivities(person.id).catch(() => lost);
 		if (fresh.status === "ok") setActivities(fresh);
 	}
 	async function loadMore() {
 		if (activities.status !== "ok" || !activities.value.next) return;
 		setMore({ loading: true });
-		const r = await loadActivities(person.id, activities.value.next).catch(() => ({ status: "lost" }) as const);
+		const r = await loadActivities(person.id, activities.value.next).catch(() => lost);
 		if (r.status === "ok") {
 			const shown = new Set(activities.value.items.map((i) => i.id));
 			setActivities({

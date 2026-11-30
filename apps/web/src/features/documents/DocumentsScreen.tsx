@@ -64,6 +64,7 @@ import { MyDocuments, NativeDocuments } from "./native.tsx";
 import { SavedHistory, savedDocuments } from "./saved.tsx";
 import { READ_FAILED, READ_FAILED_ICON } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost, type Lost } from "@everyfield/contracts/common";
 
 type PreviewState =
 	| { kind: "idle" }
@@ -90,7 +91,7 @@ function failureText(code: string, path?: string) {
 	return RENDER_FAILED;
 }
 
-const problemText = (reply: { status: "refused"; code: string; path?: string } | { status: "lost" } | ReadFailure) =>
+const problemText = (reply: { status: "refused"; code: string; path?: string } | Lost | ReadFailure) =>
 	reply.status === "refused"
 		? failureText(reply.code, reply.path)
 		: reply.status === "failed"
@@ -119,14 +120,14 @@ type Job = {
 
 const resolutionsOfVisit = () =>
 	createRead((templateId: string, format: Format) => resolveDocument(templateId, format), {
-		failed: (): DocumentOutcome<Resolved> | ReadFailure => ({ status: "lost" }),
+		failed: (): DocumentOutcome<Resolved> | ReadFailure => lost,
 		fresh: Infinity,
 	});
 
 const previews = createRead(
 	(templateId: string, format: Format, overrides: Record<string, string>, key: string, alias: PreviewAlias | null) =>
 		sharedPreview(key, templateId, format, overrides, alias),
-	{ failed: (): PreviewReply => ({ status: "lost" }), limit: 1 },
+	{ failed: (): PreviewReply => lost, limit: 1 },
 );
 
 const signatureOf = (templateId: string, format: Format, overrides: Record<string, string>, resolved: Resolved) =>
@@ -266,9 +267,7 @@ export function DocumentsScreen({
 								: { kind: "pdf", bytes, key: shown.signature, brandKit: reply.value.value.brandKit };
 
 	const [saveNote, save, saving] = useActionState(async (_: Note | null, job: Job): Promise<Note> => {
-		const result = await generateDocument(job.templateId, job.format, job.overrides, job.key).catch(
-			() => ({ status: "lost" }) as const,
-		);
+		const result = await generateDocument(job.templateId, job.format, job.overrides, job.key).catch(() => lost);
 		if (result.status !== "ok") {
 			if (result.status === "refused" && result.code === "conflict") saveKeys.current?.delete(job.signature);
 			return {
@@ -291,7 +290,7 @@ export function DocumentsScreen({
 				job.templateId,
 				job.key,
 				job.overrides,
-			).catch(() => ({ status: "lost" }) as const);
+			).catch(() => lost);
 			if (!result) return previous;
 			return {
 				edits: job.edits,

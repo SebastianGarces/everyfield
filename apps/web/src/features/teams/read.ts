@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { defineReads } from "../../server/platform/reads.ts";
 import { listResponsibilities, previewResponsibilities } from "./responsibilities/server.ts";
-import { outcomeOf } from "@everyfield/contracts/common";
+import { outcomeOf, lost } from "@everyfield/contracts/common";
 import { loadTeam, loadTeams, readCatalog, readExport, readHistory, readRevision } from "./server.ts";
 import { loadPersonTraining, loadTraining, readAssignmentHistory } from "./training/server.ts";
 
@@ -12,7 +12,7 @@ const team = z.strictObject({ teamId: z.string() });
 export const GET = defineReads(plantSeat, "unavailable", (get) => ({
 	team: get(team, async (v, { teamId }) => {
 		const view = await loadTeam(v, teamId);
-		if (view.status === "failed") return { status: "lost" } as const;
+		if (view.status === "failed") return lost;
 		return { status: "ok", value: view.status === "found" ? view : null } as const;
 	}),
 	history: get(team, async (v, { teamId }) => {

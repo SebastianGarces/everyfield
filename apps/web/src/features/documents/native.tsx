@@ -26,6 +26,7 @@ import { documentProblem, type CopySource, type OwnedView } from "./model.ts";
 import { ONLY_YOU, SECTION } from "./written/notes.tsx";
 import { loadProblem } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Scope = "church" | "account";
 
@@ -39,13 +40,11 @@ const ROW =
 	"flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-md bg-surface-raised px-4 py-3 text-left shadow-[0_0_0_1px_var(--ef-line)] transition-shadow duration-150 hover:bg-surface focus-visible:shadow-[0_0_0_2px_var(--ef-ink),0_0_0_5px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)] focus-visible:outline-none disabled:opacity-60";
 
 const writtenDocuments = createRead(() => loadWrittenDocuments(), {
-	failed: (): DocumentOutcome<{ documents: OwnedView[]; evidence: string | null }> | ReadFailure => ({
-		status: "lost",
-	}),
+	failed: (): DocumentOutcome<{ documents: OwnedView[]; evidence: string | null }> | ReadFailure => lost,
 });
 
 const copySources = createRead(() => loadCopySources(), {
-	failed: (): DocumentOutcome<CopySource[]> | ReadFailure => ({ status: "lost" }),
+	failed: (): DocumentOutcome<CopySource[]> | ReadFailure => lost,
 });
 
 function DocumentRows({ documents }: { documents: OwnedView[] }) {
@@ -73,7 +72,7 @@ export function MyDocuments({ initial }: { initial: DocumentOutcome<OwnedView[]>
 	const listed = useLocalRead(loadMyDocuments, {
 		initial,
 		fresh: Infinity,
-		failed: (): DocumentOutcome<OwnedView[]> | ReadFailure => ({ status: "lost" }),
+		failed: (): DocumentOutcome<OwnedView[]> | ReadFailure => lost,
 	});
 	const result = listed.value;
 	if (!result || (result.status === "ok" && result.value.length === 0)) return null;
@@ -231,7 +230,7 @@ function UseForChurch({ onClose }: { onClose: () => void }) {
 		setCopying(source.id);
 		setProblem(null);
 		const result = await copyToChurch({ documentId: source.id, revisionId: source.revisionId, requestKey: key }).catch(
-			() => ({ status: "lost" }) as const,
+			() => lost,
 		);
 		if (result.status === "ok") {
 			attempt.current = null;

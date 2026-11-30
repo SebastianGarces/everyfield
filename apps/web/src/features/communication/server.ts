@@ -1,4 +1,4 @@
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 import { requestDatabase } from "@/server/database";
 import { getViewer, seatOf, type PlantSeat } from "@/server/request-context";
 import { outcomeOf } from "@everyfield/contracts/common";
@@ -12,7 +12,7 @@ import "server-only";
 import type { PageData } from "./model.ts";
 import { appOrigin, mailReady, type MailReady } from "../../server/mail/transport.ts";
 import { canWrite } from "../../components/seat-role.ts";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 import { readTx, guardedWrite } from "../../server/platform/tx.ts";
 import type { WriteTx } from "@everyfield/domain/access";
 
@@ -72,7 +72,7 @@ export async function deliverAs<T>(
 	return transient(
 		{ component: "communication", outcome: "delivery_failed" },
 		async () => outcomeOf(await run(db, viewer, mail)),
-		LOST,
+		lost,
 	);
 }
 
