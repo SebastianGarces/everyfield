@@ -624,6 +624,10 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:PROVIDER48-002 AC:PROVIDER48-003 the b
 	assert.ok(link.url.includes(keyOf(signed.uploadId)) && link.expiresInSeconds === 300, link.url);
 	const signedQuery = new URL(link.url).searchParams;
 	assert.equal(signedQuery.get("X-Amz-Expires"), "300");
+	assert.equal(
+		signedQuery.get("response-content-disposition"),
+		`attachment; filename="signed-card.png"; filename*=UTF-8''signed-card.png`,
+	);
 	const signedAt = Date.parse(
 		(signedQuery.get("X-Amz-Date") ?? "").replace(
 			/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/,

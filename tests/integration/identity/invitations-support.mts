@@ -29,9 +29,10 @@ export async function fixture({
 }: {
 	lockTimeout?: string;
 	mailKeys?: { addressKey: Buffer; encryptionKey: Buffer } | null;
-	clock?: Date;
+	clock?: Date | "database";
 } = {}) {
-	const database = await testDatabase({ prefix: "wp008", max: 8, clock });
+	const connections = 8;
+	const database = await testDatabase({ prefix: "wp008", max: connections, clock });
 	const { admin, schema } = database;
 	const db = database.connect("runtime", { options: `-c lock_timeout=${lockTimeout}` });
 	const runtimeUrl = database.logins.runtime.url;
@@ -228,6 +229,7 @@ export async function fixture({
 		native,
 		admin,
 		db,
+		connections,
 		runtimeUrl: runtimeUrl.href,
 		invitations,
 		seats: createSeatService(db),
