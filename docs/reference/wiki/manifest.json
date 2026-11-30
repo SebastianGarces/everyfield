@@ -993,6 +993,27 @@
       "recordSHA256": "67b5aeb3915f4841962fceeec8fd73ecabc41045b0aa2791f19461e54f7dcfcb",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/planning-a-commissioning-service"
+    },
+    {
+      "contentSHA256": "aa7d285bc5219a39263a0027b7438ed37f0d315e3b055db66bf7c5403ae89fde",
+      "id": "1dbe3ed0-de68-4bfd-826e-3405f5681459",
+      "recordSHA256": "ecddb41f728f9a5d74557afe111f5ed63bc32b805cae26fdf8b57d3703c13aea",
+      "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
+      "slug": "discovery/planter-assessment-what-to-expect"
+    },
+    {
+      "contentSHA256": "a06351da21ba44f99f563c9bbc499c79c8720cd1b1046413699d9ec2dcc00a4d",
+      "id": "b2683701-5be0-4e7a-a8ff-66429f375e9f",
+      "recordSHA256": "3faf3ef2eb283cd3b1d10a562c1edbd1a718bf6cb9abc02d1deab17cd87fcad0",
+      "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
+      "slug": "discovery/training-options-for-planters"
+    },
+    {
+      "contentSHA256": "bef52ba5006412acc5744053d7bfbc529093b013e3afa701ff4b48691188db0c",
+      "id": "18f45383-02b3-451b-9e2a-c72b467132e8",
+      "recordSHA256": "9c392b8888763af8d95d38e0ec949bac6d8915e247bf03c0146eb50965bcdf07",
+      "sectionId": "4ece2273-e203-4365-9c64-c48cffd0efe9",
+      "slug": "launch-team/choosing-rent-or-build-out"
     }
   ],
   "derivedFrom": {
@@ -6078,6 +6099,33 @@
       "previousRecordSHA256": "7a1ce2ca060510e1c4c45e2dfff4c189bf4571870e76de32c5fb9837d70a4d0e",
       "recordSHA256": "ba10f2715b962b31117432499050d4562500e687d162b75e8febae3be9048ac4",
       "slug": "launch-sunday/partner-organization-coordination"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T17:40:31.297Z",
+      "id": "1dbe3ed0-de68-4bfd-826e-3405f5681459",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "ecddb41f728f9a5d74557afe111f5ed63bc32b805cae26fdf8b57d3703c13aea",
+      "slug": "discovery/planter-assessment-what-to-expect"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T17:40:31.843Z",
+      "id": "b2683701-5be0-4e7a-a8ff-66429f375e9f",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "3faf3ef2eb283cd3b1d10a562c1edbd1a718bf6cb9abc02d1deab17cd87fcad0",
+      "slug": "discovery/training-options-for-planters"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T17:40:32.402Z",
+      "id": "18f45383-02b3-451b-9e2a-c72b467132e8",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "9c392b8888763af8d95d38e0ec949bac6d8915e247bf03c0146eb50965bcdf07",
+      "slug": "launch-team/choosing-rent-or-build-out"
     }
   ],
   "revision": "2107df58885c883960422ce7e60719f0adbac0e4",
@@ -6210,7 +6258,7 @@
       "slug": "training"
     }
   ],
-  "seedPayloadSHA256": "49ee2d1e8c12c25f4a8528bc4d593721704bb8770be57bc7af4fbca4e3256945",
+  "seedPayloadSHA256": "86ad652f16fa4123d534290a171d2cdb50a96947cdb892d409c2d66d4c81d745",
   "sourceBranch": "br-autumn-mud-ah4urw7t",
   "templates": [
     {
