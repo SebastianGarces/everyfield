@@ -229,7 +229,6 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 						key: s.key,
 						title: s.title,
 						reason: s.reason,
-						subtasks: [...(s.subtasks ?? [])],
 						article: articles.get(s.articleId) ?? null,
 					})),
 					later: row.later ?? 0,

@@ -16,7 +16,6 @@ const upNextStep = z.strictObject({
 	key: templateKey,
 	title: z.string(),
 	reason: z.string(),
-	subtasks: z.array(z.string()).max(10),
 	article: z.strictObject({ slug: z.string(), title: z.string(), source: upNextSource }).nullable(),
 });
 export const readUpNextRequest = z.strictObject({});
