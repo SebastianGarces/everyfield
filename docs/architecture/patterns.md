@@ -12,6 +12,8 @@ One cached statement per request reads the session, its user and the viewer, key
 
 The cached viewer names the actor. It does not prove access at the time of a later read. A read that returns tenant data puts the live check in its own statement as a predicate: the session is live, the seat in the selected plant or organization has not ended, the seat's role still permits the read and no lifecycle witness hides the account, owner or seat. The check adds no statement. When it fails, the read returns no tenant data. A stream or worker repeats the check in each statement it runs. The access.liveRead fragment in packages/domain/src/access/session.ts is that check as one condition (C13).
 
+A route handler in apps/web takes its no-store Cache-Control header from apps/web/src/server/platform/cache-control.ts; the everyfield/no-store-header lint rule refuses a hand-spelled one.
+
 ## Writes and concurrency
 
 Include tenant and active-seat authority in the write statement. Zero changed rows means refused or not found. Normal writes need no separate authorize call or advisory lock. Use a revision column checked in the same update only where people can actually edit the same record concurrently. A pipeline move updates one row's sortable position key.
