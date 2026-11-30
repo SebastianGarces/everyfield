@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:16.005Z",
+	"recordedAt": "2026-11-09T15:00:18.594Z",
 	"spend": {
-		"newCalls": 7,
-		"newMicroUsd": 26433,
-		"allCalls": 2520,
-		"allMicroUsd": 9358501
+		"newCalls": 4,
+		"newMicroUsd": 19764,
+		"allCalls": 2524,
+		"allMicroUsd": 9378265
 	},
 	"calls": {
 		"0004b8bd270d218e": {
@@ -9252,6 +9252,98 @@
 				"output": 43
 			}
 		},
+		"0d1cf9bf07132490~r2": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0cca9de2db956372016b0d304379d887d2840e67836c679bd1",
+					"timestamp": "2026-11-30T08:13:55.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0cca9de2db956372016b0d304414d887d2b0cc4a3cb1c6fc92",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0cca9de2db956372016b0d304414d887d2b0cc4a3cb1c6fc92",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0cca9de2db956372016b0d304414d887d2b0cc4a3cb1c6fc92",
+					"delta": "Yesterday’s import (Nov 8) completed at 11:00 AM CST. Of 8 rows, **5 were created, 1 skipped, and 2 failed**.\n\nThe failed rows were:\n- Row 7: invalid email address.\n- Row 8: missing both first and last name.\n\nThe receipt doesn’t explain why row 6 was skipped."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0cca9de2db956372016b0d304414d887d2b0cc4a3cb1c6fc92",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0cca9de2db956372016b0d304414d887d2b0cc4a3cb1c6fc92",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65231,
+							"noCache": 3,
+							"cacheRead": 65228,
+							"cacheWrite": 0
+						},
+						"outputTokens": {
+							"total": 79,
+							"text": 79,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65231,
+							"input_tokens_details": {
+								"cached_tokens": 65228,
+								"cache_write_tokens": 0,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 0,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 79,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65310
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0cca9de2db956372016b0d304379d887d2840e67836c679bd1",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65231,
+				"output": 79
+			}
+		},
 		"0d8f7b25b9d9ea2e": {
 			"kind": "generate",
 			"content": [
@@ -14789,6 +14881,98 @@
 			"usage": {
 				"input": 4665,
 				"output": 21
+			}
+		},
+		"1707249bfceac510~r3": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_04c0c3084541bdeb016b0d3045200087d2957333dfc6571dba",
+					"timestamp": "2026-11-30T08:13:57.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_04c0c3084541bdeb016b0d3045e5fc87d28adce0bb2983c84a",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_04c0c3084541bdeb016b0d3045e5fc87d28adce0bb2983c84a",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_04c0c3084541bdeb016b0d3045e5fc87d28adce0bb2983c84a",
+					"delta": "Yesterday’s import (**Nov 8, 2026**) is complete: **5 created, 1 skipped, and 2 failed** out of 8 rows.\n\n- Row 7 failed because its email address was invalid.\n- Row 8 failed because it didn’t include a first or last name.\n- One row was skipped; the receipt doesn’t give a reason for the skip."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_04c0c3084541bdeb016b0d3045e5fc87d28adce0bb2983c84a",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_04c0c3084541bdeb016b0d3045e5fc87d28adce0bb2983c84a",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65231,
+							"noCache": 3,
+							"cacheRead": 65228,
+							"cacheWrite": 0
+						},
+						"outputTokens": {
+							"total": 83,
+							"text": 83,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65231,
+							"input_tokens_details": {
+								"cached_tokens": 65228,
+								"cache_write_tokens": 0,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 0,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 83,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65314
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_04c0c3084541bdeb016b0d3045200087d2957333dfc6571dba",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65231,
+				"output": 83
 			}
 		},
 		"1709217235bfa23c": {
@@ -76175,6 +76359,98 @@
 			"usage": {
 				"input": 280,
 				"output": 116
+			}
+		},
+		"6ded33969fbd440a": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_069f6866fa2cf019016b0d303fc63c87d295dfffd256afd282",
+					"timestamp": "2026-11-30T08:13:52.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_069f6866fa2cf019016b0d3040b4a487d29f238c1cc1e3a0c6",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_069f6866fa2cf019016b0d3040b4a487d29f238c1cc1e3a0c6",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_069f6866fa2cf019016b0d3040b4a487d29f238c1cc1e3a0c6",
+					"delta": "Yesterday’s import ran **Sunday, Nov 8, 2026 at 11:00 AM CST**. Of 8 rows, **5 were created, 1 was skipped, and 2 failed**:\n\n- Row 7 failed because its email address was invalid.\n- Row 8 failed because it didn’t include a first or last name.\n\nThat’s the complete receipt; contact values and notes aren’t included."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_069f6866fa2cf019016b0d3040b4a487d29f238c1cc1e3a0c6",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_069f6866fa2cf019016b0d3040b4a487d29f238c1cc1e3a0c6",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65231,
+							"noCache": 3,
+							"cacheRead": 65228,
+							"cacheWrite": 0
+						},
+						"outputTokens": {
+							"total": 90,
+							"text": 90,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65231,
+							"input_tokens_details": {
+								"cached_tokens": 65228,
+								"cache_write_tokens": 0,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 0,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 90,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65321
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_069f6866fa2cf019016b0d303fc63c87d295dfffd256afd282",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65231,
+				"output": 90
 			}
 		},
 		"6df6d3dc5c34805e": {
@@ -149850,6 +150126,25 @@
 			"usage": {
 				"input": 27229,
 				"output": 44
+			}
+		},
+		"deb13fd99cffb392": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"It is clear, brief, and matter-of-fact without sounding cold or overstating success.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It reports the import’s row outcomes and explains both failures, while noting the receipt’s limits.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_07c700d5ac655b36016b0d3042360087d2a68a153e118c75c7",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 345,
+				"output": 65
 			}
 		},
 		"ded575559b04975e": {
