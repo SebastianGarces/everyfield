@@ -106,7 +106,8 @@ test("AC:CASE-ADM-001 an account whose email is not confirmed is told to confirm
 
 test("AC:CASE-ADM-001 a pending account being deleted is refused and a request with no session is signed out", async () => {
 	const removed = await signedUp(true);
-	await f.admin.execute(sql`INSERT INTO lifecycle_witness(kind,opaque_subject_id,request_revision,state,witness_checkpoint,
+	await f.admin
+		.execute(sql`INSERT INTO lifecycle_witness(kind,opaque_subject_id,request_revision,state,witness_checkpoint,
 		cleanup_state,request_id,requested_at,cancel_until) VALUES('account',${removed.id}::uuid,1,'pending_deletion',1,
 		'not_started',${randomUUID()},statement_timestamp(),statement_timestamp()+interval '720 hours')`);
 	assert.deepEqual(await send(removed, input()), { status: "signed_out" });
