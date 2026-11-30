@@ -1604,6 +1604,7 @@ test("INV-evry-golden SAF-02 SAF-11 SAF-12 SAF-14: the model's tools can read an
 		"notifications_read",
 		"pipeline_read",
 		"oversight_read",
+		"wiki_read",
 		"connections_read",
 		"settings_read",
 		"select_returned_rows",
