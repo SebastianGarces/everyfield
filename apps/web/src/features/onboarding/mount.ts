@@ -102,7 +102,8 @@ export function onboardingMount() {
 export async function onboardingEntry(session: Awaited<ReturnType<typeof getViewer>>) {
 	const m = onboardingMount();
 	const entry = await readOnboardingEntry(m.db, m.producer, session, session.authority, session.verified);
-	return entry.kind === "confirm_email" ? { ...entry, ...(await requestMailDelay()) } : entry;
+	if (entry.kind !== "confirm_email" || session.status === "unauthenticated") return entry;
+	return { ...entry, email: session.email, ...(await requestMailDelay()) };
 }
 
 export type DiscoverySteps = z.infer<typeof c.discoverySteps>;
