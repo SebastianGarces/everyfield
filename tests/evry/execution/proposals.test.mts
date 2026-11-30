@@ -23,6 +23,7 @@ import {
 	type EvryActor,
 } from "../../../packages/evry/src/index.ts";
 import { waitingOnLock } from "../../support/fixture.mts";
+import type { SQL } from "../../../packages/db/src/query.ts";
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
 import { evryActor } from "../../../packages/evry/src/context/actor.ts";
 import { scriptedModel } from "../../../packages/evry-scripted/src/scripted.ts";
@@ -82,15 +83,50 @@ async function backendPid(tx: Parameters<Parameters<typeof admin.transaction>[0]
 	return row.pid;
 }
 
-async function stalledEffect(during: (claim: Claim) => Promise<void>, leaseSeconds = 60) {
+const CLOCKS = ["clock_timestamp", "statement_timestamp", "transaction_timestamp", "now"];
+async function passTime(to: SQL) {
+	const [row] = (
+		await admin.execute<{ schema: string; shift: string }>(
+			sql`SELECT current_schema() AS schema,greatest(interval '0',(${to})-pg_catalog.clock_timestamp()+interval '1 millisecond')::text AS shift`,
+		)
+	).rows;
+	assert.ok(row && /^[a-z0-9_]+$/.test(row.schema) && /^[-0-9:. a-z]+$/.test(row.shift));
+	await admin.execute(
+		sql.raw(
+			CLOCKS.map(
+				(fn) =>
+					`CREATE OR REPLACE FUNCTION ${row.schema}.${fn}() RETURNS timestamptz LANGUAGE sql ${fn === "clock_timestamp" ? "VOLATILE" : "STABLE"} PARALLEL SAFE AS $$ SELECT pg_catalog.${fn}()+'${row.shift}'::interval $$`,
+			).join(";"),
+		),
+	);
+}
+
+async function stalledEffect(
+	{ leaseSeconds, lapse }: { leaseSeconds: number; lapse: (claim: Claim) => SQL },
+	during: (claim: Claim, stillWaiting: () => Promise<void>) => Promise<void> = async () => {},
+) {
 	const [claim] = await claimDue(db, ["evry_effect"], 1, leaseSeconds);
 	assert.ok(claim);
 	let running: Promise<string> | undefined;
+	const settled = new AbortController();
 	await admin.transaction(async (tx) => {
 		await tx.execute(sql`SELECT id FROM plant WHERE id=${plant} FOR UPDATE`);
+		const holder = await backendPid(tx);
 		running = executeProposal(db, lease(claim), noPorts);
-		await waitingOnLock(admin, { blockedBy: await backendPid(tx) });
-		await during(claim);
+		running.finally(() => settled.abort()).catch(() => {});
+		const stillWaiting = async () => {
+			if (!(await waitingOnLock(admin, { blockedBy: holder, signal: settled.signal })))
+				assert.fail(
+					`timing setup did not happen: the executor ended (${await running}) instead of waiting on the held plant lock`,
+				);
+		};
+		await stillWaiting();
+		await passTime(lapse(claim));
+		const [row] = (await tx.execute<{ passed: boolean }>(sql`SELECT ${lapse(claim)}<=clock_timestamp() AS passed`))
+			.rows;
+		assert.equal(row?.passed, true, "the lapse happens while the executor waits");
+		await during(claim, stillWaiting);
+		await stillWaiting();
 	});
 	const outcome = await running!;
 	if (outcome !== "lost")
@@ -262,15 +298,11 @@ test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or
 	});
 	await approveProposal(db, owner, proposal.id, witness(late), null);
 	await admin.execute(
-		sql`UPDATE proposal SET expires_at=clock_timestamp()+interval '1 second' WHERE id=${proposal.id}`,
+		sql`UPDATE proposal SET expires_at=clock_timestamp()+interval '1 minute' WHERE id=${proposal.id}`,
 	);
-	const outcome = await stalledEffect(async () => {
-		for (let passed = false; !passed;) {
-			const r = await admin.execute(
-				sql`SELECT expires_at<=clock_timestamp() AS passed FROM proposal WHERE id=${proposal.id}`,
-			);
-			passed = (r.rows[0] as { passed: boolean }).passed;
-		}
+	const outcome = await stalledEffect({
+		leaseSeconds: 300,
+		lapse: () => sql`(SELECT expires_at FROM proposal WHERE id=${proposal.id})`,
 	});
 	const waited = await readReview(db, owner, proposal.id);
 	assert.deepEqual(
@@ -368,14 +400,15 @@ test("AC:EVRY-LEASE-FENCE AC:INH-REGRESSION-RETRY AC:INH-EDGES-12: an executor s
 	await approveProposal(db, owner, proposal.id, witness(proposal), null);
 	assert.equal((await readReview(db, owner, proposal.id)).executing, true);
 	let stalled: Claim | undefined;
-	const outcome = await stalledEffect(async (claim) => {
-		stalled = claim;
-		for (let passed = false; !passed;) {
-			const r = await admin.execute(sql`SELECT lease_until<=clock_timestamp() AS passed FROM job WHERE id=${claim.id}`);
-			passed = (r.rows[0] as { passed: boolean }).passed;
-		}
-		assert.equal(await recoverLease(admin), 0);
-	}, 2);
+	const outcome = await stalledEffect(
+		{ leaseSeconds: 60, lapse: (claim) => sql`(SELECT lease_until FROM job WHERE id=${claim.id})` },
+		async (claim, stillWaiting) => {
+			stalled = claim;
+			const recovered = await recoverLease(admin);
+			await stillWaiting();
+			assert.equal(recovered, 0);
+		},
+	);
 	assert.equal(outcome, "lost");
 	assert.equal(await recoverLease(admin), 1);
 	assert.deepEqual([await effectAudits(proposal.id), (await person(people.alexRivera)).city], [[], "Chicago"]);
