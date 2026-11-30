@@ -134,7 +134,14 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 	assert.deepEqual(due.body.steps["documents-orphans"], { status: "ok", count: { purged: 0, unknown: 0 } });
 	assert.deepEqual(
 		logged.map((line) => JSON.parse(line)),
-		[{ component: "object-cleanup", runner: "scheduled-jobs", outcome: "error" }],
+		[
+			{
+				component: "object-cleanup",
+				runner: "scheduled-jobs",
+				outcome: "error",
+				error: { name: "DrizzleQueryError", code: "55P03" },
+			},
+		],
 	);
 	assert.deepEqual(due.body.steps["digest-planning"]?.status, "ok");
 	assert.equal(due.body.planned?.queued, 1);
@@ -193,8 +200,57 @@ test("INV-scheduled-steps: a throwing notification step names itself and the lat
 	assert.deepEqual([body.steps.messages, body.messages, messages], [{ status: "ok", count: 1 }, 1, 1]);
 	assert.deepEqual(
 		logged.map((line) => JSON.parse(line)),
-		[{ component: "notification", runner: "scheduled-jobs", outcome: "error" }],
+		[
+			{
+				component: "notification",
+				runner: "scheduled-jobs",
+				outcome: "error",
+				error: { name: "Error", code: null },
+			},
+		],
 	);
+});
+
+test("INV-scheduled-steps: a step that hits a missing table logs its error class and Postgres code with no message text, and the later steps still run", async () => {
+	let embedded = 0;
+	const tick = scheduledJobs({
+		db: f.db,
+		storage: null,
+		cleanup: null,
+		effects: null,
+		digests: null,
+		mail: null,
+		feedbackPublication: async () => (await f.db.execute(sql`SELECT 1 FROM missing_step_relation`)).rows.length,
+		wikiEmbedding: async () => ++embedded,
+	});
+	const logged: string[] = [];
+	const error = console.error;
+	console.error = (...args: unknown[]) => void logged.push(args.map(String).join(" "));
+	let response: Response;
+	try {
+		response = await tick();
+	} finally {
+		console.error = error;
+	}
+	const body = (await response.json()) as Body;
+	assert.equal(response.status, 500);
+	assert.deepEqual(
+		[body.status, body.failed, body.steps["feedback-publication"]],
+		["failed", ["feedback-publication"], { status: "failed" }],
+	);
+	assert.deepEqual([body.steps["wiki-embedding"], embedded], [{ status: "ok", count: 1 }, 1]);
+	assert.deepEqual(
+		logged.map((line) => JSON.parse(line)),
+		[
+			{
+				component: "feedback-publication",
+				runner: "scheduled-jobs",
+				outcome: "error",
+				error: { name: "DrizzleQueryError", code: "42P01" },
+			},
+		],
+	);
+	assert.doesNotMatch(logged.join("\n"), /missing_step_relation|SELECT|does not exist/);
 });
 
 test("INV-scheduled-steps: each tick sweeps an unreferenced documents file whose staging window has passed", async () => {
