@@ -15,6 +15,7 @@ const { Refusal } = identityRefusals;
 export const deny: Deny<typeof identityError> = identityRefusals.deny;
 export const timeouts = sql`set_config('statement_timeout','10s',true)||set_config('lock_timeout','5s',true)`;
 const lockedBatch = z.array(z.object({ rows: z.array(z.unknown()) }));
+const clearedAt = z.object({ at: z.coerce.date() });
 
 export function transaction<T>(db: Database | Transaction, body: (tx: WriteTx) => Promise<T>): Promise<T> {
 	return timedTransaction(db, async (tx) => {
@@ -103,11 +104,13 @@ WITH expired AS (DELETE FROM admission_attempt WHERE expires_at<=clock_timestamp
 				})
 				.where(eq(tables.admission_attempt.id, r.id));
 		if (!clears) return void (await settle(db));
-		await locked(
+		const [row] = await locked(
 			sql.raw(`${lockPrefix([`${r.kind}/id/${r.identifierHash}`])}
-WITH cleared AS (UPDATE admission_attempt SET state='cleared' WHERE kind=${literal(r.kind)} AND identifier_hash=${literal(r.identifierHash)} AND state='failed' AND reserved_at>clock_timestamp()-interval '15 minutes' RETURNING 1)
- UPDATE admission_attempt SET state='cleared',trusted_ip_hash=NULL WHERE id=${literal(r.id)}::uuid`),
+WITH cleared AS (UPDATE admission_attempt SET state='cleared' WHERE kind=${literal(r.kind)} AND identifier_hash=${literal(r.identifierHash)} AND state='failed' AND reserved_at>clock_timestamp()-interval '15 minutes' RETURNING 1),
+ settled AS (UPDATE admission_attempt SET state='cleared',trusted_ip_hash=NULL WHERE id=${literal(r.id)}::uuid RETURNING 1)
+ SELECT clock_timestamp() AS at`),
 		);
+		return clearedAt.parse(row).at;
 	}
 	async function release(reservation: Awaited<ReturnType<typeof reserve>>) {
 		await db.delete(tables.admission_attempt).where(eq(tables.admission_attempt.id, reservation.id));
