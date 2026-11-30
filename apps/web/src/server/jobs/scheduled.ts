@@ -27,7 +27,7 @@ import {
 	type DigestWorker,
 } from "@everyfield/domain/jobs";
 import type { NotificationWorker } from "../../features/notifications/worker.ts";
-import { asLogWord, logLine } from "@everyfield/domain/log";
+import { asLogWord, logFailure } from "@everyfield/domain/log";
 import { readSwitches, switchedOff, type KillSwitch } from "@everyfield/domain/flags";
 
 const START_MS = 60_000;
@@ -154,8 +154,8 @@ export function scheduledJobs(config: {
 				const count = await run();
 				report[component] = { status: "ok", count: count ?? null };
 				if (key) counts[key] = count;
-			} catch {
-				logLine({ component: asLogWord(component), runner: "scheduled-jobs", outcome: "error" });
+			} catch (error) {
+				logFailure({ component: asLogWord(component), runner: "scheduled-jobs", outcome: "error" }, error);
 				report[component] = { status: "failed" };
 			}
 		}
