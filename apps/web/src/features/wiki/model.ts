@@ -136,6 +136,18 @@ export function copyFrom(article: WikiArticle | null, source: SourceChoice | nul
 	return matches ? article : null;
 }
 
+export function defaultCopyId(article: WikiArticle, source: SourceChoice | null): string | null {
+	if (!source || source.kind === "current") return null;
+	const copies = [
+		...(article.hidden || article.state !== "published" ? [] : [article]),
+		...article.alternates.filter((alternate) => alternate.state === "published"),
+	];
+	const found = copies.find((copy) =>
+		source.kind === "global" ? copy.sourceKind === "global" : copy.sourceId === source.organizationId,
+	);
+	return found?.sourceId ?? null;
+}
+
 export type SourceOrder = { revision: string; churches: string[]; networks: string[] };
 
 export const toHead = (ids: readonly string[], id: string): string[] => [id, ...ids.filter((item) => item !== id)];

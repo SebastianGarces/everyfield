@@ -19,6 +19,7 @@ import "server-only";
 import {
 	type ArticleVersion,
 	copyFrom,
+	defaultCopyId,
 	listed,
 	personalSource,
 	pdfFilename,
@@ -204,7 +205,7 @@ export async function loadWiki(
 			slug ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.bookmarksList(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.recommendForPhase(mount.db, actor, {}),
-			slug && seat.plantId && source.kind === "current" && !editing ? defaultSource(mount, actor) : null,
+			slug && seat.plantId && !editing ? defaultSource(mount, actor) : null,
 		]);
 		if (nav.status !== "ok") return "lost";
 		const visibleIds = nav.value.groups.flatMap((group) => group.articles.map((item) => item.articleId));
@@ -304,7 +305,8 @@ export async function loadWiki(
 				sources: sourceRows(preferred, names),
 				currentSourceId: shown.sourceId,
 				preferredSourceId: preferred.sourceId,
-				defaultSourceId: personalCopy?.sourceId ?? null,
+				defaultSourceId:
+					source.kind === "current" ? (personalCopy?.sourceId ?? null) : defaultCopyId(preferred, personal),
 				readingRevision: revision,
 				plantId: seat.plantId,
 				canOrder: seat.canOrder,
