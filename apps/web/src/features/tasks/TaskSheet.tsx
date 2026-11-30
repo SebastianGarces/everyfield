@@ -162,10 +162,15 @@ export function TaskSheet({
 						{task.managed ? "Created by a meeting" : null}
 						{loaded?.origin ? (
 							<IntentLink
-								href={articlePath(loaded.origin.slug)}
+								href={
+									loaded.origin.source.kind === "organization"
+										? `${articlePath(loaded.origin.slug)}?source=${loaded.origin.source.organizationId}`
+										: articlePath(loaded.origin.slug)
+								}
 								className="basis-full text-sm text-text-2 underline decoration-green-500 decoration-2 underline-offset-[3px] hover:text-ink"
 							>
-								From “{loaded.origin.title}” · Suggested by Everyfield
+								From “{loaded.origin.title}” · Suggested by{" "}
+								{loaded.origin.source.kind === "organization" ? loaded.origin.source.name : "Everyfield"}
 							</IntentLink>
 						) : null}
 					</span>

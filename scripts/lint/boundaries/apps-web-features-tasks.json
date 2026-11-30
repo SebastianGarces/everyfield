@@ -8,6 +8,6 @@
 		"model.ts": "task due, owner and warning texts that follow-ups and meetings show, and the Suggestions type the Wiki reads",
 		"mount.ts": "tasksMount, the task writer that follow-ups, meetings, people, seats, Evry and the cron route call",
 		"parts.tsx": "DoneBox, which the launch screen shows",
-		"server.ts": "taskViewer, the task server entry follow-ups use, and articleSuggestions, which the Wiki article page loads"
+		"server.ts": "taskViewer, the task server entry follow-ups use, and articleSuggestions and everyfieldSteps, which the Wiki article page and its editor load"
 	}
 }

@@ -24,6 +24,7 @@ import {
 import { FixedFrame } from "../../components/frame/FixedFrame.tsx";
 import { FRAME, HEADER_GAP, SOURCE_BAR_GAP } from "./layout.ts";
 import { WikiEditor } from "./editor.tsx";
+import { ReadOnlySteps } from "./steps-editor.tsx";
 import { ArticleFeedback } from "./feedback.tsx";
 import { type ArticleVersion, articleBlocks, editPath, percentLabel, type Listed } from "./model.ts";
 import { ArticleBody } from "./prose.tsx";
@@ -264,13 +265,17 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 						initialContentType={data.draft.initialContentType}
 						baselineBody={data.draft.baselineBody}
 						baselineContentType={data.draft.baselineContentType}
+						steps={data.draft.steps}
 					/>
 				) : data.editing ? (
-					<Card>
-						<StatePanel tone="lock" title="You cannot edit this article" headingLevel="h2">
-							An Owner or Admin of this organization can edit it.
-						</StatePanel>
-					</Card>
+					<>
+						<Card>
+							<StatePanel tone="lock" title="You cannot edit this article" headingLevel="h2">
+								An Owner or Admin of this organization can edit it.
+							</StatePanel>
+						</Card>
+						{data.readOnlySteps ? <ReadOnlySteps view={data.readOnlySteps} /> : null}
+					</>
 				) : article?.block === "order" ? (
 					<Card>
 						<StatePanel tone="neutral" title="Choose a source order" headingLevel="h2">
