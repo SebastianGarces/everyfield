@@ -91,9 +91,14 @@ const LEAD_RULE =
 
 const WEEK_COVERAGE =
 	"Not covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too.";
+export const CHURCH_RULES = {
+	ownChurch:
+		"I can only see this church's records, so I can't show people or anything else from another church. Nothing changed.",
+} as const;
 function churchRule(actor: EvryActor) {
 	if (actor.contextKind !== "plant" || actor.role === null) return "";
 	return [
+		`When the user asks to see, find, list or change people or other records from another church, call no tool, prepare nothing and reply: ${CHURCH_RULES.ownChurch}`,
 		"When the user asks what to focus on, answer only with what the Overview, Meetings, People, Tasks and follow-up reads returned, say where each item came from, rank no one, name any read that failed, and end with this line as it is:",
 		WEEK_COVERAGE,
 		"Feedback you prepare goes to the Everyfield team as the user's own words and does nothing else: never offer or promise any change to Everyfield itself.",

@@ -490,6 +490,8 @@ type ConverseOptions = {
 	mail?: MailPort;
 	earlier?: Earlier;
 	pinIds?: boolean;
+	/** Sends the seat and Settings guidance the product sends. The other recorded cases leave it out (D-1248). */
+	guidance?: boolean;
 };
 
 export type EvalActor =
@@ -505,7 +507,7 @@ export async function converse(
 	page?: string,
 	offer: readonly string[] = [],
 	repetition = 1,
-	{ recordings = golden, mail = MAIL, earlier, pinIds = false }: ConverseOptions = {},
+	{ recordings = golden, mail = MAIL, earlier, pinIds = false, guidance = false }: ConverseOptions = {},
 ): Promise<Conversation> {
 	const { db } = church;
 	const native = nativePorts();
@@ -595,7 +597,7 @@ export async function converse(
 		),
 		now: NOW,
 		state,
-		settingsGuidance: false,
+		settingsGuidance: guidance,
 	});
 	let cards = 0;
 	const saved = new Set<ToolCall>();
