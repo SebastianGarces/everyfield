@@ -4,18 +4,15 @@ import { phaseNumber } from "../phases/index.ts";
 import { taskItem } from "./results.ts";
 import { templateKey } from "./templates.ts";
 
-export const RELEASE_CAUSES = ["phase", "launch_sunday", "first_vision_meeting", "step", "sign"] as const;
-export const releaseCause = z.enum(RELEASE_CAUSES);
-export type ReleaseCause = z.infer<typeof releaseCause>;
 export const UP_NEXT_WEEKLY = 3;
 export const LATER_DAYS = 14;
 export const UP_NEXT_PATH = "/overview#up-next";
 
-export const upNextSource = z.discriminatedUnion("kind", [
+const upNextSource = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("global"), name: z.string() }),
 	z.strictObject({ kind: z.literal("organization"), organizationId: recordId, name: z.string() }),
 ]);
-export const upNextStep = z.strictObject({
+const upNextStep = z.strictObject({
 	key: templateKey,
 	title: z.string(),
 	reason: z.string(),
@@ -34,7 +31,7 @@ export const upNext = z.strictObject({
 	ready: z.strictObject({ next: phaseRef }).nullable(),
 });
 
-export const upNextAnswer = z.enum(["add", "later", "decline", "restore"]);
+const upNextAnswer = z.enum(["add", "later", "decline", "restore"]);
 export const answerUpNextRequest = z.strictObject({
 	requestKey,
 	input: z.strictObject({ stepKey: templateKey, answer: upNextAnswer }),

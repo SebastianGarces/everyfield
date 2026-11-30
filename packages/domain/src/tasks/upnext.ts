@@ -24,7 +24,7 @@ import {
 	type Tx,
 } from "./core.ts";
 import { itemOf } from "./queries.ts";
-import { STEPS } from "./steps.ts";
+import { STEPS, type StepRelease } from "./steps.ts";
 import { stepTasks } from "./templates.ts";
 import { assigneeFacts, auditCreated, checkAssignees, insertTasks } from "./writes.ts";
 
@@ -34,7 +34,7 @@ const PHASE_OF: ReadonlyMap<string, number> = new Map(
 	CATALOG.checklists.flatMap((k) => k.items.map((i) => [i.key, k.phase] as const)),
 );
 const ORDERED = [...STEPS.byKey.values()].sort((a, b) => a.order - b.order);
-export const WAITED_ON: ReadonlySet<string> = new Set(
+const WAITED_ON: ReadonlySet<string> = new Set(
 	ORDERED.flatMap((s) => (s.release?.on === "step" ? [s.release.step] : [])),
 );
 export const stepsOfPhase = (phase: number) => ORDERED.filter((s) => PHASE_OF.get(s.key) === phase);
@@ -65,7 +65,7 @@ const NOTICES = JSON.stringify({
 	first_vision_meeting: { title: "New steps after your first Vision Meeting", body: NOTICE_BODY },
 	step: { title: "New steps are ready", body: "Something you finished opened up a few new steps in Up next." },
 	sign: { title: "New steps are ready", body: NOTICE_BODY },
-} satisfies Record<c.ReleaseCause | "many", { title: string; body: string }>);
+} satisfies Record<StepRelease["on"] | "phase" | "many", { title: string; body: string }>);
 
 const releaseRow = z.object({ phase: z.number().int(), released: z.array(z.string()) });
 
