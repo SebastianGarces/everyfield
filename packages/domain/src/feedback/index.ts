@@ -62,10 +62,10 @@ function gateRefusal(state: unknown): void {
 
 function seatLabels(sender: FeedbackSender): SQL {
 	const context = sender.status === "active" ? sender.actor.context : null;
-	return sender.status === "active" && context?.kind === "seat"
+	return context?.kind === "seat"
 		? sql`SELECT coalesce(p.name, o.name) AS church, initcap(s.role) AS role FROM seat s
  LEFT JOIN plant p ON p.id=s.plant_id LEFT JOIN organization o ON o.id=s.organization_id
- WHERE s.id=${context.seatId}::uuid AND s.account_id=${sender.actor.accountId}::uuid AND s.ended_at IS NULL`
+ WHERE s.id=${context.seatId}::uuid AND s.account_id=${senderAccount(sender)}::uuid AND s.ended_at IS NULL`
 		: sql`SELECT NULL::text AS church, NULL::text AS role WHERE false`;
 }
 

@@ -35,8 +35,9 @@ const ICON: Record<FeedbackCategory, IconSvgElement> = {
 	other: Comment01Icon,
 };
 
-type Failure = Exclude<Run<unknown>, { status: "ok" } | { status: "refused" }>["status"] | Refusal;
-type Refusal = Extract<Run<unknown>, { status: "refused" }>["code"];
+type Failure =
+	| Exclude<Run<unknown>, { status: "ok" } | { status: "refused" }>["status"]
+	| Extract<Run<unknown>, { status: "refused" }>["code"];
 
 const FAILURE: Record<Failure, string> = {
 	lost: "We could not confirm it was sent. Send again: it is saved only once.",
@@ -46,8 +47,6 @@ const FAILURE: Record<Failure, string> = {
 	invalid_input: "Part of this message could not be saved. Check what you wrote and send again.",
 	unavailable: "We could not save your feedback just now. Send again, or email hello@everyfield.app.",
 };
-
-const failureOf = (r: Exclude<Run<unknown>, { status: "ok" }>): Failure => (r.status === "refused" ? r.code : r.status);
 
 export function FeedbackDialog({
 	open,
@@ -172,7 +171,7 @@ function FeedbackForm({
 				theme: details.theme,
 			}).catch(() => ({ status: "lost" as const }));
 			if (r.status === "ok") return onSent(r.value);
-			const next = failureOf(r);
+			const next = r.status === "refused" ? r.code : r.status;
 			if (next === "unavailable") setRequestKey(crypto.randomUUID());
 			setFailure(next);
 		});
