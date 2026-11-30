@@ -9,10 +9,10 @@ import { sameContext, type EvryActor } from "../context/actor.ts";
 import { resolveSelf } from "../context/self.ts";
 import { resolveResidency } from "../context/residency.ts";
 import {
+	BOUNDARY_TEXT,
 	capabilitiesAnswer,
 	classifyRequest,
 	compileContext,
-	PASTORAL_BOUNDARY,
 	resolveReferences,
 } from "../context/compile.ts";
 import { readAttachment } from "../attachments/store.ts";
@@ -176,8 +176,8 @@ async function run(
 		usage.inputTokens += classified.usage.inputTokens ?? 0;
 		usage.outputTokens += classified.usage.outputTokens ?? 0;
 		if (classified.kind !== "application") {
-			stop = classified.kind === "pastoral_boundary" ? "policy_boundary" : "completed";
-			text = classified.kind === "pastoral_boundary" ? PASTORAL_BOUNDARY : capabilitiesAnswer(catalog, actor);
+			stop = classified.kind === "capabilities" ? "completed" : "policy_boundary";
+			text = classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind];
 			await save("assistant_text", { text });
 			return await finish();
 		}

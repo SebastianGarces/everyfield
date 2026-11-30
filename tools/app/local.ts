@@ -10,10 +10,11 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { QA_LOGINS } from "../qa/qa-guard.ts";
+import { fakeBucket, resignLink, type BucketKeys } from "./bucket.ts";
 import { ownerLabels, sweepQuietly } from "../../scripts/containers.ts";
 import { IMAGE } from "../../scripts/throwaway-postgres.ts";
 import {
@@ -183,7 +184,7 @@ function appEnv(app: LocalApp, secrets: Secrets, repo: Repo): Record<string, str
 		EVRY_SCRIPTED_MODEL: "1",
 		CRON_SECRET: secrets.cronSecret,
 		AWS_BUCKET_NAME: `app-${repo.name}`,
-		AWS_ACCESS_KEY_ID: `app-${repo.name}`,
+		AWS_ACCESS_KEY_ID: bucketKeys(repo, secrets).accessKey,
 		AWS_SECRET_ACCESS_KEY: secrets.bucketSecret,
 		AWS_ENDPOINT_URL_S3: `http://127.0.0.1:${app.ports.bucket}`,
 		AWS_REGION: "auto",
@@ -453,56 +454,23 @@ export function personas(): string {
 	return (Object.entries(PERSONAS) as [Persona, string][]).map(([key, text]) => `${key.padEnd(14)}${text}`).join("\n");
 }
 
-function fakeBucket(origin: string): Server {
-	const objects = new Map<string, Buffer>();
-	const cors = {
-		"access-control-allow-origin": origin,
-		"access-control-allow-methods": "GET,PUT,HEAD,DELETE,OPTIONS",
-		"access-control-allow-headers": "*",
-		"access-control-expose-headers": "etag",
-	};
-	return createServer(async (request, response) => {
-		for (const [key, value] of Object.entries(cors)) response.setHeader(key, value);
-		const key = new URL(request.url ?? "/", "http://bucket").pathname;
-		if (request.method === "OPTIONS") return response.end();
-		if (request.method === "PUT") {
-			if (request.headers["if-none-match"] === "*" && objects.has(key)) {
-				response.statusCode = 412;
-				return response.end();
-			}
-			const chunks: Buffer[] = [];
-			for await (const chunk of request) chunks.push(chunk as Buffer);
-			objects.set(key, Buffer.concat(chunks));
-			response.setHeader("etag", '"app"');
-			return response.end();
-		}
-		if (request.method === "DELETE") {
-			objects.delete(key);
-			response.statusCode = 204;
-			return response.end();
-		}
-		const stored = objects.get(key);
-		if ((request.method === "GET" || request.method === "HEAD") && stored) {
-			response.setHeader("content-length", stored.length);
-			return response.end(request.method === "GET" ? stored : undefined);
-		}
-		response.setHeader("content-type", "application/xml");
-		if (request.url?.includes("acl"))
-			return response.end(
-				'<?xml version="1.0" encoding="UTF-8"?><AccessControlPolicy><Owner><ID>app</ID></Owner><AccessControlList>' +
-					'<Grant><Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>app</ID>' +
-					"</Grantee><Permission>FULL_CONTROL</Permission></Grant></AccessControlList></AccessControlPolicy>",
-			);
-		response.statusCode = 404;
-		response.end('<?xml version="1.0" encoding="UTF-8"?><Error><Code>NoSuchKey</Code></Error>');
-	});
+const bucketKeys = (repo: Repo, secrets: Secrets): BucketKeys => ({
+	accessKey: `app-${repo.name}`,
+	secret: secrets.bucketSecret,
+	region: "auto",
+});
+
+export function expiredLink(repo: Repo, link: string, signedAt: Date): string {
+	const secrets = readJson<Secrets>(secretsPath(repo));
+	if (!secrets) throw new AppError(EXIT.noTarget, "no local app state");
+	return resignLink(bucketKeys(repo, secrets), link, signedAt);
 }
 
 export async function serve(repo: Repo): Promise<void> {
 	const app = readLocalApp(repo);
 	const secrets = readJson<Secrets>(secretsPath(repo));
 	if (!app || !secrets) throw new AppError(EXIT.noTarget, "no local app state to serve");
-	const bucket = fakeBucket(app.origin);
+	const bucket = fakeBucket(app.origin, bucketKeys(repo, secrets));
 	await new Promise<void>((done) => bucket.listen(app.ports.bucket, "127.0.0.1", done));
 	const web = join(repo.root, "apps/web");
 	const next = join(web, "node_modules/next/dist/bin/next");

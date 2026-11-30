@@ -75,6 +75,7 @@ import { MEMBER_ROWS } from "./member.mjs";
 import { DIRECTOR_ROWS, DISCOVERY_ROWS } from "./others.mjs";
 import { OWNER_ROWS } from "./owner.mjs";
 import { COUNT_ROWS, PRIVATE_ROWS, SEARCH_ROWS } from "./privacy.mjs";
+import { FILE_ROWS } from "./files.mjs";
 
 export const ROWS = [
 	...OWNER_ROWS,
@@ -173,4 +174,5 @@ export const ROWS = [
 	...EVRY_CORE_ROWS,
 	...EVRY_REST_ROWS,
 	...EVRY_ORG_ROWS,
+	...FILE_ROWS,
 ];
