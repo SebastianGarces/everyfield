@@ -3,7 +3,8 @@ import type { Database } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
-import { liveRead, type RequestActor } from "../access/session.ts";
+import type { accountId, sessionId } from "@everyfield/contracts/common";
+import { liveRead, writeVisibility, type RequestActor } from "../access/session.ts";
 import { queueJobsFor } from "../jobs/queue.ts";
 
 export { authorizeOperatorMail } from "./operator-mail.ts";
@@ -38,12 +39,33 @@ async function rows(db: Pick<Database, "execute">, query: SQL) {
 const ownAccount = (authority: RequestActor) =>
 	liveRead({ session: authority.session, owner: { kind: "account", id: authority.actor.accountId } });
 
-function seatLabels(authority: RequestActor): SQL {
-	const context = authority.actor.context;
-	return context.kind === "seat"
+type PendingSender = {
+	readonly status: "pending_domain";
+	readonly session: z.infer<typeof sessionId>;
+	readonly accountId: z.infer<typeof accountId>;
+};
+export type FeedbackSender = RequestActor | PendingSender;
+const senderAccount = (sender: FeedbackSender) =>
+	sender.status === "active" ? sender.actor.accountId : sender.accountId;
+
+function sendGate(sender: FeedbackSender): SQL {
+	const account = senderAccount(sender);
+	return sql`SELECT CASE WHEN i.registration_state='active' OR c.verified THEN 'ok' ELSE 'email_unconfirmed' END AS state
+ FROM live_session(${sender.session}::uuid) i CROSS JOIN LATERAL access_account_contact(i.account_id) c
+ WHERE i.account_id=${account}::uuid AND i.registration_state IN ('active','pending_domain')
+ AND ${writeVisibility(sql`i.account_id`, { kind: "account", id: account })}`;
+}
+function gateRefusal(state: unknown): void {
+	if (state === "email_unconfirmed") deny("email_unconfirmed");
+	if (state !== "ok") deny("access_denied");
+}
+
+function seatLabels(sender: FeedbackSender): SQL {
+	const context = sender.status === "active" ? sender.actor.context : null;
+	return context?.kind === "seat"
 		? sql`SELECT coalesce(p.name, o.name) AS church, initcap(s.role) AS role FROM seat s
  LEFT JOIN plant p ON p.id=s.plant_id LEFT JOIN organization o ON o.id=s.organization_id
- WHERE s.id=${context.seatId}::uuid AND s.account_id=${authority.actor.accountId}::uuid AND s.ended_at IS NULL`
+ WHERE s.id=${context.seatId}::uuid AND s.account_id=${senderAccount(sender)}::uuid AND s.ended_at IS NULL`
 		: sql`SELECT NULL::text AS church, NULL::text AS role WHERE false`;
 }
 
@@ -134,12 +156,13 @@ const TRIAGE_COLUMNS = sql`f.id, f.category, f.description, f.status, f.revision
  f.held_reason, f.issue_url, (SELECT m.state FROM mail m WHERE m.tenant_id=f.account_id
   AND m.logical_key='feedback/'||f.id::text) AS mail_state`;
 
-async function replay(db: Pick<Database, "execute">, authority: RequestActor, requestKey: string) {
+async function replay(db: Pick<Database, "execute">, sender: FeedbackSender, requestKey: string) {
 	const [row] = await rows(
 		db,
 		sql`SELECT f.id, f.category, f.page_label, ${AT} AS at,
  (SELECT email FROM access_account_contact(f.account_id)) AS email FROM feedback f
- WHERE ${ownAccount(authority)} AND f.account_id=${authority.actor.accountId}::uuid AND f.request_key=${requestKey}::uuid`,
+ WHERE EXISTS(SELECT FROM (${sendGate(sender)}) g WHERE g.state='ok') AND f.account_id=${senderAccount(sender)}::uuid
+ AND f.request_key=${requestKey}::uuid`,
 	);
 	if (!row) deny("unavailable");
 	return submitted(row);
@@ -156,16 +179,17 @@ const submitted = (row: Record<string, unknown>) =>
 export const feedbackWriter = {
 	async submit(
 		db: Pick<Database, "execute">,
-		authority: RequestActor,
+		sender: FeedbackSender,
 		raw: unknown,
 		server: { appVersion: string | null },
 	) {
 		return settle(async () => {
 			const input = parse(c.submitFeedbackRequest, raw);
-			const account = authority.actor.accountId;
+			const account = senderAccount(sender);
 			const [row] = await rows(
 				db,
-				sql`WITH gate AS (SELECT ${ownAccount(authority)} AS ok), seat AS (${seatLabels(authority)}),
+				sql`WITH found AS (${sendGate(sender)}), gate AS (SELECT coalesce((SELECT state='ok' FROM found), false) AS ok),
+seat AS (${seatLabels(sender)}),
 ins AS (
  INSERT INTO feedback (account_id, request_key, category, description, page_label, page_address, church_label, role_label,
   browser, screen_width, screen_height, theme, app_version)
@@ -185,24 +209,25 @@ ins AS (
  SELECT f.id, f.category, f.page_label, f.submitted_at FROM feedback f JOIN gate ON gate.ok
  WHERE f.account_id=${account}::uuid AND f.request_key=${input.requestKey}::uuid
 )
-SELECT (SELECT ok FROM gate) AS ok, f.id, f.category, f.page_label, ${AT} AS at,
+SELECT (SELECT state FROM found) AS state, f.id, f.category, f.page_label, ${AT} AS at,
  (SELECT email FROM access_account_contact(${account}::uuid)) AS email
 FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT * FROM saved LIMIT 1) f ON true`,
 			);
-			if (row?.ok !== true) deny("access_denied");
-			if (!row.id) return replay(db, authority, input.requestKey);
+			gateRefusal(row?.state);
+			if (!row?.id) return replay(db, sender, input.requestKey);
 			return submitted(row);
 		});
 	},
 
-	async getSendContext(db: Database, authority: RequestActor) {
+	async getSendContext(db: Pick<Database, "execute">, sender: FeedbackSender) {
 		return settle(async () => {
 			const [row] = await rows(
 				db,
-				sql`SELECT (SELECT email FROM access_account_contact(${authority.actor.accountId}::uuid)) AS email, s.church, s.role
- FROM (SELECT 1) one LEFT JOIN LATERAL (${seatLabels(authority)}) s ON true WHERE ${ownAccount(authority)}`,
+				sql`SELECT g.state, (SELECT email FROM access_account_contact(${senderAccount(sender)}::uuid)) AS email, s.church, s.role
+ FROM (${sendGate(sender)}) g LEFT JOIN LATERAL (${seatLabels(sender)}) s ON true`,
 			);
 			if (!row) deny("access_denied");
+			gateRefusal(row.state);
 			return c.sendContext.parse({ church: row.church ?? null, role: row.role ?? null, replyTo: row.email });
 		});
 	},
