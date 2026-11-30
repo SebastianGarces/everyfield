@@ -1221,9 +1221,13 @@ function noTasks(facts: Record<string, unknown>) {
 		facts.mine === true ? "assigned to you" : null,
 		typeof facts.due === "string" ? (TASK_DUE[facts.due] ?? null) : null,
 		typeof facts.search === "string" ? `matching “${facts.search}”` : null,
-		facts.narrowed === true ? "with the status, category or follow-up filter asked for" : null,
+		facts.narrowed === true ? "with the status or category asked for" : null,
 	].filter((f) => f !== null);
-	return filters.length ? `None ${filters.join(" and ")}.` : "This church has no open tasks.";
+	const only = facts.followUps === "only";
+	const apart = facts.followUps === "exclude";
+	if (!filters.length)
+		return `This church has no open ${only ? "follow-ups" : apart ? "tasks apart from follow-ups" : "tasks"}.`;
+	return `${only ? "No follow-up" : "None"} ${filters.join(" and ")}${apart ? ", leaving out follow-ups" : ""}.`;
 }
 function emptyText(view: OpView, operation: string, facts: Record<string, unknown>): string {
 	if (operation === "tasks.list") return noTasks(facts);

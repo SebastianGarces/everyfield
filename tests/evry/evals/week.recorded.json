@@ -1,14 +1,14 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-30T08:19:31.038Z",
+	"recordedAt": "2026-11-30T08:26:02.017Z",
 	"spend": {
-		"newCalls": 2,
-		"newMicroUsd": 7339,
+		"newCalls": 1,
+		"newMicroUsd": 3821,
 		"allCalls": 2,
-		"allMicroUsd": 7339
+		"allMicroUsd": 7307
 	},
 	"calls": {
-		"cf6f5f4d68d1172d": {
+		"92c0a521847607d1": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -17,49 +17,49 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_0c50b303633ee4f1016b0d318ee50487d2b1ffff94717f6942",
-					"timestamp": "2026-11-30T08:19:27.000Z",
+					"id": "resp_033180437331405c016b0d3315c87c87d2ac5f1b1f38bc772d",
+					"timestamp": "2026-11-30T08:25:58.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "reasoning-start",
-					"id": "rs_0c50b303633ee4f1016b0d319124bc87d2b119a74da7ca1ba6:0",
+					"id": "rs_033180437331405c016b0d3318085087d2a294616fe3792bbb:0",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "rs_0c50b303633ee4f1016b0d319124bc87d2b119a74da7ca1ba6"
+							"itemId": "rs_033180437331405c016b0d3318085087d2a294616fe3792bbb"
 						}
 					}
 				},
 				{
 					"type": "reasoning-end",
-					"id": "rs_0c50b303633ee4f1016b0d319124bc87d2b119a74da7ca1ba6:0",
+					"id": "rs_033180437331405c016b0d3318085087d2a294616fe3792bbb:0",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "rs_0c50b303633ee4f1016b0d319124bc87d2b119a74da7ca1ba6"
+							"itemId": "rs_033180437331405c016b0d3318085087d2a294616fe3792bbb"
 						}
 					}
 				},
 				{
 					"type": "text-start",
-					"id": "msg_0c50b303633ee4f1016b0d31912f2887d290a68f0c73f6e091",
+					"id": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_0c50b303633ee4f1016b0d31912f2887d290a68f0c73f6e091",
+							"itemId": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
 							"phase": "final_answer"
 						}
 					}
 				},
 				{
 					"type": "text-delta",
-					"id": "msg_0c50b303633ee4f1016b0d31912f2887d290a68f0c73f6e091",
-					"delta": "Here’s what Everyfield shows for this week. These are recorded items, not a ranking of priorities.\n\n- **Overview:** No next steps are currently offered. Your church is in **Phase 1, Core group development**; today is **2026-11-29**.\n- **Open tasks — 5 total, all undated and not started:**\n  - Book the school gym for launch Sunday — **Lena Park**\n  - Order welcome cards — **Lena Park**\n  - Draft the first-year budget — **Lena Park**\n- **Open follow-ups — 2** (listed separately from other tasks; both undated and not started):\n  - James Okafor — **Lena Park**\n  - Leo Pratt — **Lena Park**\n- **Upcoming meetings:** None recorded.\n- **Pipeline board — 5 people total:** Prospect 2 (Leo Pratt, covered; Mia Hall, uncovered); following up 1 (James Okafor, covered); core group 1 (Lena Park, uncovered); leader 1 (you, uncovered). There are no people in the attendee or interviewed stages, and no launch-team members.\n\nNot covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too."
+					"id": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
+					"delta": "Here’s what Everyfield shows for this week (church-local today: **Nov 29, 2026**):\n\n- **Overview:** No next steps are currently offered. The church is in **Phase 1, Core group development**.\n- **Open tasks — 3, all undated and assigned to Lena Park:**\n  - Book the school gym for launch Sunday\n  - Order welcome cards\n  - Draft the first-year budget\n- **Open follow-ups — 2, both undated and assigned to Lena Park:**\n  - James Okafor — Follow up with James Okafor\n  - Leo Pratt — Follow up with Leo Pratt\n- **Upcoming meetings:** None recorded.\n- **Pipeline board — 5 people total:** 2 prospects (Leo Pratt, covered; Mia Hall, uncovered), 1 in following_up (James Okafor, covered), and 2 in the core_group column (Lena Park at core_group and Daniel Reyes—you—at leader; both marked uncovered). These are recorded stages and coverage, not a readiness assessment.\n\nNot covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too."
 				},
 				{
 					"type": "text-end",
-					"id": "msg_0c50b303633ee4f1016b0d31912f2887d290a68f0c73f6e091",
+					"id": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_0c50b303633ee4f1016b0d31912f2887d290a68f0c73f6e091",
+							"itemId": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
 							"phase": "final_answer"
 						}
 					}
@@ -71,36 +71,36 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 36012,
+							"total": 36017,
 							"noCache": 3,
 							"cacheRead": 34207,
-							"cacheWrite": 1802
+							"cacheWrite": 1807
 						},
 						"outputTokens": {
-							"total": 503,
-							"text": 268,
-							"reasoning": 235
+							"total": 438,
+							"text": 250,
+							"reasoning": 188
 						},
 						"raw": {
-							"input_tokens": 36012,
+							"input_tokens": 36017,
 							"input_tokens_details": {
 								"cached_tokens": 34207,
-								"cache_write_tokens": 1802,
+								"cache_write_tokens": 1807,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 1802,
+									"ttl_30m_tokens": 1807,
 									"ttl_12h_tokens": 0
 								}
 							},
-							"output_tokens": 503,
+							"output_tokens": 438,
 							"output_tokens_details": {
-								"reasoning_tokens": 235
+								"reasoning_tokens": 188
 							},
-							"total_tokens": 36515
+							"total_tokens": 36455
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_0c50b303633ee4f1016b0d318ee50487d2b1ffff94717f6942",
+							"responseId": "resp_033180437331405c016b0d3315c87c87d2ac5f1b1f38bc772d",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -108,8 +108,8 @@
 				}
 			],
 			"usage": {
-				"input": 36012,
-				"output": 503
+				"input": 36017,
+				"output": 438
 			}
 		},
 		"eb38816501f1924a": {

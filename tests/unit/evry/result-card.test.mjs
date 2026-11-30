@@ -1059,13 +1059,16 @@ test("a Discovery template's blanks read as left for the planter, and a church t
 test("INV-result-card-tasks: an empty task list names the filter that matched none and never says Not found; a missing task still does", () => {
 	const empty = (facts) =>
 		cardView("tasks.list", result("tasks.list", [], { total: 0, exclusions: ["deleted tasks"], facts }), null);
-	const base = { mine: false, due: "any", search: null, narrowed: false };
+	const base = { mine: false, due: "any", search: null, followUps: "include", narrowed: false };
 	const cases = [
 		[{ ...base, mine: true }, "None assigned to you."],
 		[{ ...base, due: "this_week" }, "None due in the next 7 days or overdue."],
 		[{ ...base, mine: true, due: "today" }, "None assigned to you and due today or overdue."],
 		[{ ...base, search: "budget" }, "None matching “budget”."],
-		[{ ...base, narrowed: true }, "None with the status, category or follow-up filter asked for."],
+		[{ ...base, narrowed: true }, "None with the status or category asked for."],
+		[{ ...base, mine: true, followUps: "exclude" }, "None assigned to you, leaving out follow-ups."],
+		[{ ...base, mine: true, followUps: "only" }, "No follow-up assigned to you."],
+		[{ ...base, followUps: "exclude" }, "This church has no open tasks apart from follow-ups."],
 		[base, "This church has no open tasks."],
 	];
 	for (const [facts, said] of cases) {

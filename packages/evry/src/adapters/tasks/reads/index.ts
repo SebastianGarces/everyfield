@@ -226,7 +226,8 @@ export const listTasks: ReadAdapter<z.infer<typeof listInput>> = {
 				mine: input.mine === true,
 				due: input.due ?? "any",
 				search: input.search ?? null,
-				narrowed: Boolean(input.statuses || input.categories?.length || split !== "include"),
+				followUps: split,
+				narrowed: Boolean(input.statuses || input.categories?.length),
 			},
 		};
 	},
