@@ -4683,7 +4683,7 @@ const lostKey = (key, computed) =>
 	((key.type === "Identifier" && key.name === "status") || (key.type === "Literal" && key.value === "status"));
 const lostText = (node) => {
 	let at = node;
-	while (at?.type === "TSAsExpression" || at?.type === "ParenthesizedExpression") at = at.expression;
+	while (at?.type === "TSAsExpression") at = at.expression;
 	return at?.type === "Literal" && at.value === "lost";
 };
 const lostOutcome = {
