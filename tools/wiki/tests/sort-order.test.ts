@@ -105,22 +105,6 @@ test("INV-wiki: sort-order rewrites one row's sort_order and its hashes, nothing
 	}
 });
 
-test("INV-wiki: sort-order reports collisions that remain after its write", async () => {
-	const { dir, seed } = await copy();
-	try {
-		plantCollisionWithConsistentHashes(seed, `${legal}/setting-up-501c3`, 1);
-		const result = wiki("sort-order", `${legal}/getting-your-churchs-ein`, "40", "--seed-dir", seed);
-		assert.equal(result.status, 0, result.output);
-		assert.match(result.output, new RegExp(`Still to fix: sort_order collision in ${legal} at 1:`));
-		const moved = wiki("sort-order", `${legal}/setting-up-501c3`, "2", "--seed-dir", seed);
-		assert.equal(moved.status, 0, moved.output);
-		assert.doesNotMatch(moved.output, /Still to fix/);
-		assert.equal(wiki("check-seed", "--seed-dir", seed).status, 0);
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
-});
-
 test("INV-wiki: sort-order refuses an unknown slug, a bad number, a used number and a held lock without writing", async () => {
 	const { dir, seed } = await copy();
 	try {

@@ -93,12 +93,11 @@ def check(directory, playbook, bootstrap, allow_collisions=False):
         section = sections.get(article["section_id"])
         if not section or not article["slug"].startswith(section["slug"] + "/"):
             errors.append(f"article section path mismatch: {article['slug']}")
-    remaining = collisions(payload)
     if not allow_collisions:
-        errors.extend(remaining)
+        errors.extend(collisions(payload))
     if errors:
         raise ValueError("\n".join(errors))
-    return len(payload["articles"]), remaining
+    return len(payload["articles"])
 
 
 def write_pair(pp, mp, payload, manifest):
@@ -138,10 +137,8 @@ def sort_order(args):
     entry = next(a for a in manifest["articles"] if a["id"] == row["id"])
     entry["recordSHA256"] = record(row)
     write_pair(pp, mp, payload, manifest)
-    _, remaining = check(directory, Path(args.playbook), Path(args.bootstrap), allow_collisions=True)
+    check(directory, Path(args.playbook), Path(args.bootstrap), allow_collisions=True)
     print(f"Moved {row['slug']} from sort_order {previous} to {number}")
-    for line in remaining:
-        print(f"Still to fix: {line}")
 
 
 def promote(args):
@@ -205,8 +202,7 @@ def main():
             raise ValueError("Payload round trip changed bytes")
         print(f"PASS byte-identical round trip: {len(before)} bytes, SHA-256 {digest(before)}")
     else:
-        count, _ = check(Path(args.seed_dir), Path(args.playbook), Path(args.bootstrap))
-        print(f"PASS check-seed: {count} articles; article, section, template, Playbook and payload hashes match; no two published articles in a section share a sort_order")
+        print(f"PASS check-seed: {check(Path(args.seed_dir), Path(args.playbook), Path(args.bootstrap))} articles; article, section, template, Playbook and payload hashes match; no two published articles in a section share a sort_order")
 
 
 if __name__ == "__main__":
