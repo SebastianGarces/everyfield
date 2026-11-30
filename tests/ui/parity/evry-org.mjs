@@ -1079,7 +1079,7 @@ const PRIVATE_ORG_ROWS = [
 	),
 ];
 
-async function toScreen(s, asked, link, saved = false) {
+async function toScreen(s, asked, link, saved, shot) {
 	const panel = await reopen(s);
 	const approveIt = asked.card.getByRole("button", { name: "Approve" });
 	await approveIt.waitFor({ timeout: 15_000 }).catch(() => {});
@@ -1092,6 +1092,8 @@ async function toScreen(s, asked, link, saved = false) {
 	const text = (await card.innerText()).replace(/\s+/g, " ");
 	assert.equal(/^(Saved|Sent)\b/.test(text), saved, `the review ${saved ? "did not save" : "saved"}: ${text}`);
 	console.log(`     card: ${text.slice(0, 260)}`);
+	await card.scrollIntoViewIfNeeded();
+	await s.shot(shot);
 	await card.getByRole("link", { name: link, exact: true }).click();
 	await closeEvry(s);
 	await s.page.waitForLoadState("networkidle").catch(() => {});
@@ -1129,7 +1131,7 @@ const STALE_ORG_ROWS = [
 			await moveOnScreen(s, app, name, "Commissioned", `Parity screen first ${RUN}`);
 			await reopen(s);
 			await asked.card.getByRole("textbox", { name: /Reason/ }).fill(`Parity stale reason ${RUN}`);
-			await toScreen(s, asked, `Open ${name}`);
+			await toScreen(s, asked, `Open ${name}`, false, "evry-not-saved-pipeline");
 			await s.page.waitForURL(new RegExp(`${PIPELINE}/[0-9a-f-]{36}$`));
 			await s.shot("evry-stale-pipeline");
 			await moveOnScreen(s, app, name, "Apprentice", `Parity stale reason ${RUN}`);
@@ -1149,7 +1151,7 @@ const STALE_ORG_ROWS = [
 			await s.main().getByRole("link", { name: PROGRAM }).click();
 			await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
 			await draftPlan(s, null, 20);
-			await toScreen(s, asked, "Open the program");
+			await toScreen(s, asked, "Open the program", false, "evry-not-saved-program");
 			await s.page.waitForURL(/programs\/[0-9a-f-]{36}$/);
 			await s.shot("evry-stale-program");
 			await draftPlan(s, "Weekly", null);
@@ -1186,7 +1188,7 @@ const STALE_ORG_ROWS = [
 			await s.go("/network/intelligence");
 			await refresh();
 			const before = runs();
-			await toScreen(s, asked, "Open Network Intelligence", true);
+			await toScreen(s, asked, "Open Network Intelligence", true, "evry-saved-refresh");
 			assert.equal(runs(), before + 1, "approving saved no run");
 			await s.page.waitForURL(/\/network\/intelligence/);
 			await s.shot("evry-refresh-after-screen");
