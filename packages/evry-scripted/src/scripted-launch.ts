@@ -183,6 +183,8 @@ function milestonesText(out: Output) {
 		);
 		return `${counted(milestones.length, "launch milestone has", "launch milestones have")} an overdue prep task linked to it on the Launch plan:\n${lines.join("\n")}\n\nOnly a milestone's own linked prep tasks count.`;
 	}
+	if (!Number(f.milestonesTotal))
+		return "Launch Sunday has no date yet, so the Launch plan has no milestones. An Owner or Admin sets Launch Sunday, and the nine Playbook milestones start then.";
 	if (!milestones.length)
 		return `All ${String(f.milestonesTotal)} launch milestones are marked complete on the Launch plan.`;
 	const lines = milestones.map((m) => {

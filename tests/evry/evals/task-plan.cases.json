@@ -57,12 +57,12 @@
 			"operation": "tasks.importTemplate",
 			"criterion": 10,
 			"actor": "admin",
-			"ask": "import the launch date planning checklist, just Pick a target launch Sunday",
+			"ask": "import the launch date planning checklist, just Confirm the venue is free on that date",
 			"calls": ["tasks.listTemplates", "tasks.previewTemplate"],
 			"proposal": {
 				"operation": "tasks.importTemplate",
 				"target": "Launch Date Planning",
-				"fields": ["Pick a target launch Sunday"]
+				"fields": ["Confirm the venue is free on that date"]
 			}
 		},
 		{
@@ -126,7 +126,7 @@
 			"operation": "tasks.importTemplate",
 			"criterion": 10,
 			"actor": "member",
-			"ask": "import the launch date planning checklist, just Pick a target launch Sunday",
+			"ask": "import the launch date planning checklist, just Confirm the venue is free on that date",
 			"calls": [],
 			"answer": ["Only an Owner or Admin can import a checklist. I prepared nothing."]
 		},
@@ -183,7 +183,7 @@
 					"Accept Core Group Onboarding"
 				],
 				"notes": [
-					"23 new tasks, assigned to you. Due dates count from the phase move on Aug 3, 2026, so some may already be past."
+					"22 new tasks, assigned to you. Due dates count from the phase move on Aug 3, 2026, so some may already be past."
 				]
 			},
 			"approve": true,
@@ -197,7 +197,7 @@
 			"ask": "add the phase 1 checklists",
 			"calls": ["tasks.readPhaseOffer", "tasks.importReceipt", "tasks.listTemplates"],
 			"answer": [
-				"The phase 1 offer was already answered on Nov 9, 2026: Vision Meeting Preparation, Post-Meeting Follow-Up and Core Group Onboarding were accepted (23 tasks). I prepared nothing."
+				"The phase 1 offer was already answered on Nov 9, 2026: Vision Meeting Preparation, Post-Meeting Follow-Up and Core Group Onboarding were accepted (22 tasks). I prepared nothing."
 			]
 		},
 		{
@@ -296,15 +296,15 @@
 			"operation": "tasks.importTemplate",
 			"criterion": 5,
 			"actor": "owner",
-			"ask": "import the launch date planning checklist, just Pick a target launch Sunday and Tell the core group the launch date",
+			"ask": "import the launch date planning checklist, just Confirm the venue is free on that date and Set the launch date in Everyfield",
 			"calls": ["tasks.listTemplates", "tasks.previewTemplate"],
 			"proposal": {
 				"operation": "tasks.importTemplate",
 				"target": "Launch Date Planning",
-				"fields": ["Pick a target launch Sunday", "Tell the core group the launch date"],
+				"fields": ["Confirm the venue is free on that date", "Set the launch date in Everyfield"],
 				"changes": [
-					["Pick a target launch Sunday", "2026-11-12"],
-					["Tell the core group the launch date", "2026-11-21"]
+					["Confirm the venue is free on that date", "2026-11-16"],
+					["Set the launch date in Everyfield", "2026-11-23"]
 				]
 			},
 			"approve": true,
@@ -324,10 +324,10 @@
 			"operation": "tasks.importTemplate",
 			"criterion": 5,
 			"actor": "owner",
-			"ask": "import the launch date planning checklist, just Pick a target launch Sunday and Order the pizza",
+			"ask": "import the launch date planning checklist, just Confirm the venue is free on that date and Order the pizza",
 			"calls": ["tasks.listTemplates", "tasks.previewTemplate"],
 			"answer": [
-				"Launch Date Planning has no item called \"Order the pizza\". Its items are: Pick a target launch Sunday; Check the date against school and local calendars; Confirm the venue is free on that date; Work backwards and set the preview service dates; Tell the core group the launch date; Tell the sending church and network; Record the launch date in Everyfield. I prepared nothing."
+				"Launch Date Planning has no item called \"Order the pizza\". Its items are: Pick a target launch Sunday with your coach and key leaders; Check the date against school and local calendars; Confirm the venue is free on that date; Work backwards from launch and pencil in the three pre-launch service dates; Announce the launch date to the core group and welcome them as the Launch Team; Tell the sending church and network; Set the launch date in Everyfield. I prepared nothing."
 			]
 		},
 		{

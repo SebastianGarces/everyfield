@@ -82,9 +82,9 @@ const SAVED = {
 	},
 };
 
-function sameSaved(app, kind, screen, evry) {
-	const a = SAVED[kind](app, screen);
-	const b = SAVED[kind](app, evry);
+export function sameSaved(app, kind, screen, evry, read = SAVED[kind]) {
+	const a = read(app, screen);
+	const b = read(app, evry);
 	assert.ok(a[0] !== "[]", `no ${kind} row was saved for "${screen}"`);
 	assert.deepEqual(b, a, `the Evry ${kind} "${evry}" saved ${b.join(" ")}, the screen's "${screen}" ${a.join(" ")}`);
 	console.log(`     saved ${kind}: screen "${screen}" = Evry "${evry}" ${a.join(" ")}`);
@@ -107,7 +107,7 @@ async function inOutbox(s, app, subject) {
 	}
 }
 
-async function asksAndApproves(s, said, path) {
+export async function asksAndApproves(s, said, path) {
 	const asked = await ask(s, said, { path });
 	assert.equal(asked.cards, 1, `Evry prepared no review for "${said}": ${asked.answer}`);
 	return { asked, saved: await approve(asked) };
@@ -707,7 +707,7 @@ async function answersOf(as, role) {
 	return out;
 }
 
-async function recordFourCs(s, app, person, note) {
+export async function recordFourCs(s, app, person, note) {
 	const id = one(app, `SELECT id FROM person WHERE plant_id='${plant(app)}' AND display_name=${quoted(person)}`);
 	await s.go(`/people/${id}`);
 	const first = person.split(" ")[0];
