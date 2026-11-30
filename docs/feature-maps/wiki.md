@@ -24,7 +24,8 @@ flowchart LR
   s1 --- s1_b0["rate<br/>tests + cases + browser behavior"]
   s1 --- s1_b1["export<br/>tests + cases + browser presence"]
   s1 --- s1_b2["versions<br/>tests + cases"]
-  s1 --- s1_b3["bookmark<br/>tests + browser behavior"]
+  s1 --- s1_b3["default-source<br/>tests"]
+  s1 --- s1_b4["bookmark<br/>tests + browser behavior"]
 ```
 
 ## Surfaces
@@ -196,6 +197,18 @@ Churches and networks sharing the wiki publish their own versions; the reader pi
 - Cases: CASE-WIKI-001
 - Test: `tests/integration/wiki/wiki.test.mts`: `AC:CASE-WIKI-001 organization draft edit and hide keep every prior revision`
 - Test: `tests/unit/wiki/preferred-source.test.mts`: `INV-wiki-prefer-head: setting church C preferred stores C, A, B and leaves the networks as they were`
+
+#### wiki.article#default-source
+
+A reader's own default wiki source opens each article that has its copy, a line names it when the article falls back, and Back to your default returns to it; other readers keep the church plant's order.
+
+- Operations: wiki.setDefaultSource
+- Catalog: WIKI-001
+- Test: `tests/unit/wiki/default-source.test.mts`: `INV-wiki-default-source: an article opens on the default only when that Source has a published copy`
+- Test: `tests/unit/wiki/default-source.test.mts`: `INV-wiki-default-source: a named Source still marks the default when the article has its copy`
+- Test: `tests/unit/wiki/source-bar.test.mts`: `INV-wiki-default-source: the bar tags the reader's default and returns to it after a switch`
+- Test: `tests/unit/wiki/source-bar.test.mts`: `INV-wiki-default-source: the fallback line shows only while the reader is on the Source their default fell back to`
+- Test: `tests/integration/wiki/default-source.test.mts`: `INV-wiki-default-source: a seat saves its own default among Everyfield and the organizations sharing Wiki, refusals store nothing, and the plant's order is untouched`
 
 #### wiki.article#bookmark
 

@@ -364,6 +364,36 @@
 					}
 				},
 				{
+					"id": "default-source",
+					"says": "A reader's own default wiki source opens each article that has its copy, a line names it when the article falls back, and Back to your default returns to it; other readers keep the church plant's order.",
+					"catalog": ["WIKI-001"],
+					"operations": ["wiki.setDefaultSource"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: an article opens on the default only when that Source has a published copy"
+							},
+							{
+								"file": "tests/unit/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: a named Source still marks the default when the article has its copy"
+							},
+							{
+								"file": "tests/unit/wiki/source-bar.test.mts",
+								"name": "INV-wiki-default-source: the bar tags the reader's default and returns to it after a switch"
+							},
+							{
+								"file": "tests/unit/wiki/source-bar.test.mts",
+								"name": "INV-wiki-default-source: the fallback line shows only while the reader is on the Source their default fell back to"
+							},
+							{
+								"file": "tests/integration/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: a seat saves its own default among Everyfield and the organizations sharing Wiki, refusals store nothing, and the plant's order is untouched"
+							}
+						]
+					}
+				},
+				{
 					"id": "bookmark",
 					"says": "Bookmark keeps an article in Bookmarks; Remove bookmark takes it out.",
 					"catalog": ["WIKI-005"],

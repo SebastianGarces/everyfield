@@ -316,6 +316,59 @@
 			]
 		},
 		{
+			"id": "onboarding.closed-church",
+			"says": "On the same page, an account whose only church is pending deletion or closed: no setup, only Your account and, while the deletion can be cancelled, the cancel page.",
+			"routes": [],
+			"reach": [
+				{
+					"link": "/onboarding"
+				}
+			],
+			"personas": {
+				"owner": "none",
+				"visitor": "none"
+			},
+			"states": [
+				{
+					"id": "church-deletion",
+					"reach": {
+						"manual": "as an Owner, delete the church in Settings > Church profile, then sign in again"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Your church is scheduled for deletion"
+						},
+						{
+							"role": "link",
+							"name": "Review or cancel the deletion"
+						},
+						{
+							"role": "link",
+							"name": "Your account"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "signs-in-to-account",
+					"says": "A seat on a church pending deletion signs in to its own account, with Your account and the cancel page.",
+					"catalog": ["IDN-013"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/settings/deletion-cases.test.mts",
+								"name": "an Owner whose church is pending deletion signs back in to their own account and deletes it, with no way back into the church"
+							}
+						]
+					},
+					"noOperation": "reads the entry while it renders; no command runs"
+				}
+			]
+		},
+		{
 			"id": "onboarding.steps",
 			"says": "After the church exists, the Owner's setup steps on the same page: where the church is today, when it launches, who leads it, then Finish.",
 			"routes": [],
