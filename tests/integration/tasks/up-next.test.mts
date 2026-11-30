@@ -57,8 +57,7 @@ const released = async (w: Workspace) =>
 const aWeekPasses = (w: Workspace) =>
 	f.admin.execute(sql`UPDATE up_next_step SET released_at=released_at-interval '7 days',
 	answered_at=answered_at-interval '7 days' WHERE plant_id=${w.id}`);
-const inPhase = (w: Workspace, phase: number) =>
-	f.admin.execute(sql`UPDATE plant SET phase=${phase} WHERE id=${w.id}`);
+const inPhase = (w: Workspace, phase: number) => f.admin.execute(sql`UPDATE plant SET phase=${phase} WHERE id=${w.id}`);
 const handled = (w: Workspace, keys: readonly string[]) =>
 	f.admin.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
 	answer,answered_at,answered_phase)
@@ -70,7 +69,8 @@ const notices = (w: Workspace) =>
 		ORDER BY created_at, recipient_id`,
 	);
 const phaseKeys = (phase: number) => stepsOfPhase(phase).map((s) => s.key);
-const waitingOn = (on: string) => (s: (typeof STEPS.byKey extends Map<string, infer V> ? V : never)) => s.release?.on === on;
+const waitingOn = (on: string) => (s: typeof STEPS.byKey extends Map<string, infer V> ? V : never) =>
+	s.release?.on === on;
 
 async function seated(w: Workspace, role: "owner" | "admin" | "member") {
 	const a = await f.account();
@@ -119,8 +119,17 @@ test("AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article or
 	const c = await church(1);
 	const open = stepsOfPhase(1).filter((s) => !s.release);
 	await release(c.w);
-	assert.deepEqual(await released(c.w), open.slice(0, 3).map((s) => s.key).sort());
-	assert.deepEqual(await shown(c.owner), open.slice(0, 3).map((s) => s.key));
+	assert.deepEqual(
+		await released(c.w),
+		open
+			.slice(0, 3)
+			.map((s) => s.key)
+			.sort(),
+	);
+	assert.deepEqual(
+		await shown(c.owner),
+		open.slice(0, 3).map((s) => s.key),
+	);
 	await release(c.w);
 	assert.equal((await released(c.w)).length, 3, "no fourth step inside the same 7 days");
 	const name = (await readCatalog()).phases[1]!.name;
@@ -133,7 +142,10 @@ test("AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article or
 	await aWeekPasses(c.w);
 	await release(c.w);
 	assert.deepEqual((await released(c.w)).length, 6);
-	assert.deepEqual(await shown(c.admin), open.slice(0, 6).map((s) => s.key));
+	assert.deepEqual(
+		await shown(c.admin),
+		open.slice(0, 6).map((s) => s.key),
+	);
 	assert.equal((await notices(c.w)).length, 4, "one more notice each for the second release");
 	const view = ok(await upNext(c.owner));
 	assert.deepEqual([view.phase, view.later, view.handled, view.ready], [{ phase: 1, name }, 0, false, null]);
@@ -151,7 +163,9 @@ test("AC:TARGET-TSK-010 each step links its article on the plant's preferred sou
 	VALUES(gen_random_uuid(),${c.w.id},${network.id},clock_timestamp(),false,false,false,false,true,false,false)`);
 	const wiki = randomUUID(),
 		section = randomUUID();
-	await run(sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${section},'section',${section},${GLOBAL})`);
+	await run(
+		sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${section},'section',${section},${GLOBAL})`,
+	);
 	await run(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,complete_at,validated_at,
 	approval_locator,approval_hash,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
 	VALUES(${wiki},${wiki},'memory://up-next',${hash()},'validated',clock_timestamp(),clock_timestamp(),'memory://approval',
@@ -192,7 +206,10 @@ test("AC:TARGET-TSK-010 each step links its article on the plant's preferred sou
 test("AC:TARGET-TSK-010 a phase move releases that phase's first steps at once and marks them as after the move", async () => {
 	const c = await church(1);
 	await movePhase(c.owner, c.w, 3);
-	const firstThree = stepsOfPhase(3).filter((s) => !s.release).slice(0, 3).map((s) => s.key);
+	const firstThree = stepsOfPhase(3)
+		.filter((s) => !s.release)
+		.slice(0, 3)
+		.map((s) => s.key);
 	const view = ok(await upNext(c.owner));
 	assert.deepEqual([view.steps.map((s) => s.key), view.moved], [firstThree, true]);
 	assert.equal(view.phase.phase, 3);
@@ -200,7 +217,9 @@ test("AC:TARGET-TSK-010 a phase move releases that phase's first steps at once a
 
 test("AC:TARGET-TSK-010 Launch Sunday set the first time releases the steps that wait on it, and a later date change releases nothing", async () => {
 	const c = await church(2);
-	const gated = stepsOfPhase(2).filter(waitingOn("launch_sunday")).map((s) => s.key);
+	const gated = stepsOfPhase(2)
+		.filter(waitingOn("launch_sunday"))
+		.map((s) => s.key);
 	await handled(
 		c.w,
 		phaseKeys(2).filter((k) => !gated.includes(k)),
@@ -228,7 +247,9 @@ test("AC:TARGET-TSK-010 Launch Sunday set the first time releases the steps that
 
 test("AC:TARGET-TSK-010 the first finalized Vision Meeting releases the steps that wait on it", async () => {
 	const c = await church(1);
-	const gated = stepsOfPhase(1).filter(waitingOn("first_vision_meeting")).map((s) => s.key);
+	const gated = stepsOfPhase(1)
+		.filter(waitingOn("first_vision_meeting"))
+		.map((s) => s.key);
 	await handled(
 		c.w,
 		phaseKeys(1).filter((k) => !gated.includes(k)),
@@ -236,7 +257,8 @@ test("AC:TARGET-TSK-010 the first finalized Vision Meeting releases the steps th
 	await release(c.w);
 	assert.deepEqual(await shown(c.owner), []);
 	const meeting = (n: number) =>
-		f.admin.execute(sql`INSERT INTO meeting(id,plant_id,type,title,local_date,local_time,timezone,starts_at,resolver_version,
+		f.admin
+			.execute(sql`INSERT INTO meeting(id,plant_id,type,title,local_date,local_time,timezone,starts_at,resolver_version,
 		status,attendance_revision,vision_number,finalized_at) VALUES(gen_random_uuid(),${c.w.id},'vision_meeting',${`Vision Meeting ${n}`},
 		'2026-11-10','18:00','America/Chicago','2026-11-10T23:00:00Z','1','completed',1,${n},clock_timestamp())`);
 	await meeting(1);
@@ -244,7 +266,11 @@ test("AC:TARGET-TSK-010 the first finalized Vision Meeting releases the steps th
 	assert.deepEqual(await shown(c.owner), gated.slice(0, 3));
 	await meeting(2);
 	await release(c.w);
-	assert.equal((await released(c.w)).length, phaseKeys(1).length - gated.length + 3, "a second meeting releases nothing");
+	assert.equal(
+		(await released(c.w)).length,
+		phaseKeys(1).length - gated.length + 3,
+		"a second meeting releases nothing",
+	);
 });
 
 test("AC:TARGET-TSK-010 a step that waits on another is released only once that step's task is completed or marked Not for us", async () => {
@@ -261,7 +287,13 @@ test("AC:TARGET-TSK-010 a step that waits on another is released only once that 
 	await release(c.w);
 	assert.deepEqual(await shown(c.owner), ["invite-list"], "set-the-room waits until prepare-talk is done");
 	const [t] = await rows<{ revision: string }>(sql`SELECT revision::text FROM task WHERE id=${added.task!.id}`);
-	ok(await write(c.admin, "complete", { requestKey: randomUUID(), expectedRevision: t!.revision, input: { taskId: added.task!.id } }));
+	ok(
+		await write(c.admin, "complete", {
+			requestKey: randomUUID(),
+			expectedRevision: t!.revision,
+			input: { taskId: added.task!.id },
+		}),
+	);
 	assert.deepEqual(await shown(c.owner), ["set-the-room", "invite-list"]);
 	await aWeekPasses(c.w);
 	ok(await answer(c.owner, "invite-list", "decline"));
@@ -294,15 +326,29 @@ test("AC:TARGET-TSK-010 INV-idempotency Add makes one undated task for whoever c
 		sql`SELECT t.id, t.due_kind, ta.account_id::text a FROM task t JOIN task_assignee ta ON ta.task_id=t.id
 		WHERE t.plant_id=${c.w.id} AND t.step_key=${a!}`,
 	);
-	assert.deepEqual(tasks.map((t) => [t.due_kind, t.a]), [["undated", c.admin.id]]);
+	assert.deepEqual(
+		tasks.map((t) => [t.due_kind, t.a]),
+		[["undated", c.admin.id]],
+	);
 	ok(await answer(c.owner, b!, "decline"));
 	ok(await answer(c.owner, d!, "add"));
 	const [gone] = await rows<{ id: string; revision: string }>(
 		sql`SELECT id, revision::text FROM task WHERE plant_id=${c.w.id} AND step_key=${d!}`,
 	);
-	ok(await write(c.owner, "delete", { requestKey: randomUUID(), expectedRevision: gone!.revision, input: { taskId: gone!.id } }));
+	ok(
+		await write(c.owner, "delete", {
+			requestKey: randomUUID(),
+			expectedRevision: gone!.revision,
+			input: { taskId: gone!.id },
+		}),
+	);
 	const fromArticle = stepsOfPhase(2).filter((s) => !s.release)[0]!.key;
-	ok(await write(c.owner, "addSteps", { requestKey: randomUUID(), input: { stepKeys: [fromArticle], assigneeId: c.owner.id } }));
+	ok(
+		await write(c.owner, "addSteps", {
+			requestKey: randomUUID(),
+			input: { stepKeys: [fromArticle], assigneeId: c.owner.id },
+		}),
+	);
 	await movePhase(c.owner, c.w, 2);
 	await aWeekPasses(c.w);
 	await release(c.w);
@@ -327,7 +373,10 @@ test("AC:TARGET-TSK-010 Later hides a step until 14 days pass or the next phase 
 	await f.admin.execute(sql`UPDATE up_next_step SET answered_at=answered_at-interval '14 days'
 	WHERE plant_id=${c.w.id} AND step_key=${a!}`);
 	view = ok(await upNext(c.owner));
-	assert.deepEqual([view.steps.map((s) => s.key).includes(a!), view.steps.map((s) => s.key).includes(b!), view.later], [true, false, 1]);
+	assert.deepEqual(
+		[view.steps.map((s) => s.key).includes(a!), view.steps.map((s) => s.key).includes(b!), view.later],
+		[true, false, 1],
+	);
 	await movePhase(c.owner, c.w, 2);
 	assert.ok((await shown(c.owner)).includes(b!), "the next phase move brings it back");
 	const counted = await rows<{ n: number }>(

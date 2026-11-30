@@ -109,7 +109,8 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				<CardHeading>
 					<CardTitle>Up next</CardTitle>
 					<CardDescription>
-						Suggested steps for where {plant} is now. Add what fits and skip what doesn't. Nothing here has a due date.
+						Suggested steps for where {plant} is now. Add what fits and skip what doesn&apos;t. Nothing here has a due
+						date.
 					</CardDescription>
 				</CardHeading>
 			</CardHeader>
@@ -133,7 +134,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 			{data.moved && steps.length ? (
 				<div className="mb-2 text-md">
 					<p className="font-medium text-ink">
-						You're now in {data.phase.name}. Here are the first steps for this phase.
+						You&apos;re now in {data.phase.name}. Here are the first steps for this phase.
 					</p>
 					<IntentLink href="/tasks" className={`mt-0.5 inline-block text-sm ${LINK}`}>
 						Want the whole list at once? Add a phase checklist from Tasks.
@@ -201,7 +202,11 @@ export function UpNextCard({ data }: { data: UpNext }) {
 						: `Nothing new right now. New steps show up as ${plant} moves forward.`}
 				</p>
 			)}
-			{later ? <p className="mt-3 border-t border-line pt-3 text-sm text-text-3">{counted(later, "saved for later", "saved for later")}</p> : null}
+			{later ? (
+				<p className="mt-3 border-t border-line pt-3 text-sm text-text-3">
+					{counted(later, "saved for later", "saved for later")}
+				</p>
+			) : null}
 		</Card>
 	);
 }

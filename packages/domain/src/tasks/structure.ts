@@ -340,12 +340,7 @@ export function structureWriter(reminders: TaskReminders) {
 				remaining,
 				recounted: recount(moves),
 			}),
-			after: releaseAfter(
-				tx,
-				cmd.actor.plantId,
-				changed,
-				syncAll(reminders, tx, pending),
-			),
+			after: releaseAfter(tx, cmd.actor.plantId, changed, syncAll(reminders, tx, pending)),
 		};
 	}
 }

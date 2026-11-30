@@ -153,7 +153,10 @@ export async function releaseUpNext(
 	const catalog = await readCatalog();
 	const current = catalog.phases[row.phase];
 	const signChanged =
-		row.dismissed === row.phase && signs !== null && current !== undefined && readinessOf(current, signs).verdict !== "ready";
+		row.dismissed === row.phase &&
+		signs !== null &&
+		current !== undefined &&
+		readinessOf(current, signs).verdict !== "ready";
 	if (trigger.sweep || signChanged)
 		await tx.execute(sql`INSERT INTO up_next_plant(plant_id,releases,swept_at) VALUES (${plantId}::uuid,0,clock_timestamp())
 		ON CONFLICT (plant_id) DO UPDATE SET
@@ -171,7 +174,7 @@ export async function releaseUpNext(
 	if (row.recipients.length) {
 		const phaseName = current?.name ?? `Phase ${row.phase}`;
 		const notice = releaseNotice(new Set(steps.map((s) => s.cause)), row.name, phaseName);
-		const { upNextNotices } = await import("../jobs/notifications.ts");
+		const { upNextNotices } = await import("../jobs/index.ts");
 		await upNextNotices(tx, {
 			plantId,
 			release: number,
@@ -226,10 +229,7 @@ const sourceRow = z.object({
 	org_name: z.string().nullable(),
 });
 
-type CriteriaReader = (
-	db: Pick<Database, "execute">,
-	authority: RequestActor,
-) => Promise<Signs | null>;
+type CriteriaReader = (db: Pick<Database, "execute">, authority: RequestActor) => Promise<Signs | null>;
 
 export function createUpNextReader(config: { criteria: CriteriaReader }) {
 	return {
@@ -335,8 +335,7 @@ export function upNextWriter() {
 	WHERE u.plant_id=${cmd.actor.plantId}::uuid AND u.step_key=${stepKey}`);
 					const row = r.rows[0] ? answerRow.parse(r.rows[0]) : deny("conflict");
 					if (row.in_tasks) deny("conflict");
-					const done = (task: unknown) =>
-						c.upNextAnswered.parse({ receiptId: cmd.id, stepKey, answer, task });
+					const done = (task: unknown) => c.upNextAnswered.parse({ receiptId: cmd.id, stepKey, answer, task });
 					if (answer === "restore") {
 						if (row.answer === null) deny("conflict");
 						cmd.writes.push(sql`UPDATE up_next_step SET answer=NULL,answered_at=NULL,answered_phase=NULL
@@ -398,12 +397,7 @@ export function upNextWriter() {
 	};
 }
 
-function auditAnswer(
-	cmd: Command,
-	stepKey: string,
-	before: Record<string, unknown>,
-	after: Record<string, unknown>,
-) {
+function auditAnswer(cmd: Command, stepKey: string, before: Record<string, unknown>, after: Record<string, unknown>) {
 	cmd.events.unshift({
 		id: cmd.id,
 		tenant_id: cmd.actor.plantId,
