@@ -40,7 +40,8 @@ const migratingCommands = (config) =>
 const migratingLines = (workflow) =>
 	workflow.split("\n").flatMap((line, i) => (!/^\s*#/.test(line) && MIGRATES.test(line) ? [`line ${i + 1}`] : []));
 
-const MANUAL = "deploys stay migration-free: production migrations are a manual owner step (docs/runbooks/release.md, D111)";
+const MANUAL =
+	"deploys stay migration-free: production migrations are a manual owner step (docs/runbooks/release.md, D111)";
 
 test("INV-deploy: deploys stay migration-free, so no build, start, dev or install script, Vercel command or deploy workflow runs a migration", () => {
 	for (const path of ["package.json", "apps/web/package.json"])
@@ -62,7 +63,10 @@ test("INV-deploy: the production deploy reads production's migration ledger read
 	const at = workflow.indexOf(LEDGER_STEP);
 	assert.ok(at > 0, "deploy-production.yml checks the ledger with the read-only secret alone");
 	assert.ok(at < workflow.indexOf("      - name: Production build\n"), "the ledger check runs before the build");
-	assert.ok(at < workflow.indexOf("      - name: Deploy the prebuilt output"), "the ledger check runs before the deploy");
+	assert.ok(
+		at < workflow.indexOf("      - name: Deploy the prebuilt output"),
+		"the ledger check runs before the deploy",
+	);
 	assert.doesNotMatch(workflow, /continue-on-error|DATABASE_URL_UNPOOLED|secrets\.DATABASE_URL/);
 	const source = read("packages/db/scripts/migration-ledger.ts");
 	assert.equal(migrateImports("packages/db/scripts/migration-ledger.ts", source).length, 0, MANUAL);

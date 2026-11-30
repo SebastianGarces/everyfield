@@ -75,18 +75,24 @@ export async function run({
 	};
 	const raw = env[LEDGER_ENV]?.trim();
 	if (!raw) {
-		say(`migration ledger: skipped, ${LEDGER_ENV} is not set. Nothing compared until the owner creates it (${RUNBOOK}).`);
+		say(
+			`migration ledger: skipped, ${LEDGER_ENV} is not set. Nothing compared until the owner creates it (${RUNBOOK}).`,
+		);
 		return finish(0);
 	}
 	let ledger: string[];
 	try {
 		ledger = await read(raw);
 	} catch (error) {
-		say(`migration ledger: ${error instanceof LedgerError ? error.message : "could not read the production ledger. Nothing read."}`);
+		say(
+			`migration ledger: ${error instanceof LedgerError ? error.message : "could not read the production ledger. Nothing read."}`,
+		);
 		return finish(1);
 	}
 	const { applied, expected, missing } = compareLedger(files, ledger);
-	say(`migration ledger: ${applied} applied on production, ${expected} expected at this commit, ${missing.length} missing.`);
+	say(
+		`migration ledger: ${applied} applied on production, ${expected} expected at this commit, ${missing.length} missing.`,
+	);
 	for (const name of missing) say(`missing: ${name}`);
 	if (missing.length)
 		say(`Production is behind this commit. The owner migrates it by hand (${RUNBOOK}), then re-runs this workflow.`);

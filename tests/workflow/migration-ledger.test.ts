@@ -14,7 +14,11 @@ async function check(ledger: string[] | (() => Promise<string[]>), env: Record<s
 		const summary = join(dir, "summary.md");
 		const lines: string[] = [];
 		const code = await run({
-			env: { [LEDGER_ENV]: "postgres://ledger_user:hunter2pw@127.0.0.1:5432/ledgerdb", GITHUB_STEP_SUMMARY: summary, ...env },
+			env: {
+				[LEDGER_ENV]: "postgres://ledger_user:hunter2pw@127.0.0.1:5432/ledgerdb",
+				GITHUB_STEP_SUMMARY: summary,
+				...env,
+			},
 			files: FILES,
 			read: async () => (typeof ledger === "function" ? ledger() : ledger),
 			out: (line) => lines.push(line),
@@ -88,10 +92,18 @@ test("a connection failure fails the check without printing any part of the URL"
 		"not a url ledger_user:hunter2pw@secret-host",
 	]) {
 		const lines: string[] = [];
-		const code = await run({ env: { [LEDGER_ENV]: url }, files: FILES, read: readLedger, out: (line) => lines.push(line) });
+		const code = await run({
+			env: { [LEDGER_ENV]: url },
+			files: FILES,
+			read: readLedger,
+			out: (line) => lines.push(line),
+		});
 		assert.equal(code, 1, url);
 		assert.equal(lines.length, 1, url);
-		assert.match(lines[0]!, /^migration ledger: (could not read the production ledger|MIGRATION_LEDGER_DATABASE_URL is not a URL)/);
+		assert.match(
+			lines[0]!,
+			/^migration ledger: (could not read the production ledger|MIGRATION_LEDGER_DATABASE_URL is not a URL)/,
+		);
 		for (const part of URL_PARTS) assert.ok(!lines[0]!.includes(part), `${lines[0]} leaks ${part}`);
 	}
 });

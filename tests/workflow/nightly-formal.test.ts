@@ -212,10 +212,7 @@ function nightlyJob(workflow: string, name: string): string {
 
 test("T-532 the nightly's only secrets are two read-only production URLs, each passed to its one command in its own job", () => {
 	const workflow = readFileSync(join(root, ".github/workflows/nightly.yml"), "utf8");
-	assert.deepEqual(secretUses(workflow), [
-		"secrets.MIGRATION_LEDGER_DATABASE_URL",
-		"secrets.FLAG_READER_DATABASE_URL",
-	]);
+	assert.deepEqual(secretUses(workflow), ["secrets.MIGRATION_LEDGER_DATABASE_URL", "secrets.FLAG_READER_DATABASE_URL"]);
 	const flags = nightlyJob(workflow, "flag-cleanup");
 	assert.match(
 		flags,
