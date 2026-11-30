@@ -8,6 +8,7 @@ import type {
 	BrandReply,
 	BrandView,
 	GetSectionRequest,
+	DefaultRead,
 	LeadRead,
 	Locality,
 	OrderRead,
@@ -29,6 +30,7 @@ export type SettingsReads = {
 	section: Read<[GetSectionRequest], SectionReply | ReadFailure>;
 	brand: Read<[], BrandRead | ReadFailure>;
 	wiki: Read<[], OrderRead | ReadFailure>;
+	wikiDefault: Read<[], DefaultRead | ReadFailure>;
 	region: Read<[], RegionRead | ReadFailure>;
 	lead: Read<[], LeadRead | ReadFailure>;
 	regionMatches: Read<[Locality], RegionSuggestion[] | null>;
@@ -92,6 +94,10 @@ export function createSettingsStore({ port, seed }: { port: SettingsPort; seed: 
 			fresh: Infinity,
 		}),
 		wiki: createRead((): Promise<OrderRead | ReadFailure> => port.wiki.read(), { failed: thrownRead, fresh: Infinity }),
+		wikiDefault: createRead((): Promise<DefaultRead | ReadFailure> => port.wikiDefault.read(), {
+			failed: thrownRead,
+			fresh: Infinity,
+		}),
 		region: createRead((): Promise<RegionRead | ReadFailure> => port.region.read(), { failed: thrownRead }),
 		lead: createRead((): Promise<LeadRead | ReadFailure> => port.lead.read(), { failed: thrownRead }),
 		regionMatches: createRead((locality: Locality) => port.region.suggest(locality), {

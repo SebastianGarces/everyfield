@@ -119,7 +119,10 @@
 		"limit": 6
 	},
 	"GET /wiki/[slug]": {
-		"limit": 7
+		"limit": 8
+	},
+	"GET /wiki/[slug] (default source)": {
+		"limit": 8
 	},
 	"GET /wiki/[slug] (crawler)": {
 		"limit": 1
@@ -2079,6 +2082,13 @@
 	"wiki.setSourceOrder": {
 		"limit": 5,
 		"retry": 9
+	},
+	"wiki.setDefaultSource": {
+		"limit": 5,
+		"retry": 9
+	},
+	"wiki.readDefaultSource": {
+		"limit": 1
 	},
 	"wiki.tableOfContents": {
 		"limit": 1
