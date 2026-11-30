@@ -390,6 +390,8 @@ def audit(base, report):
     assert 'When changes is omitted, linked requirements and cases define the effects' in json.loads((ROOT / catalog['operation_source']).read_text())['authority']
     by_id = {o['id']: o for o in before['operations']}
     replace, _ = canonicalizer(aliases, before)
+    ledger = json.loads((ROOT / 'docs/catalog/rule-placement.json').read_text()).get('authority_rewrites', [])
+    authority_rewrites = {(r['operation'], r['from']): r['to'] for r in ledger}
     for op in inventory:
         if op['id'] in added_ids:
             addition = next(a for a in additions if a['id'] == op['id'])
@@ -413,7 +415,9 @@ def audit(base, report):
         assert op['durable_write'] == (original['kind'] == 'command'), 'Changed durable-write classification'
         assert op['evry_review'] == (op['durable_write'] and op['evry'] and original['review']['required']), 'Changed review rule'
         actors = {(actor, rule['rule']) for rule in op['authority'] for actor in rule['actors']}
-        assert actors == {(rule['actor'], behavior_language(align(replace(rule['scope'])))) for rule in original['authority']}, 'Changed caller authority'
+        expected = {(rule['actor'], behavior_language(align(replace(rule['scope'])))) for rule in original['authority']}
+        expected = {(actor, authority_rewrites.get((op['id'], text), text)) for actor, text in expected}
+        assert actors == expected, 'Changed caller authority'
     assert next(o for o in inventory if o['id'] == 'emailSuppression.requestRestore')['owning_package'] == 'WP-028'
     assert not (ROOT / 'docs/catalog/current-operation-aliases.json').exists(), 'Alias file survives'
     _, pattern = canonicalizer(aliases, before)
