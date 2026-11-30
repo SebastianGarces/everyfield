@@ -4,7 +4,7 @@ import { outcomeOf, type Outcome } from "@everyfield/contracts/common";
 import type { FeedbackReply, feedbackErrorCode } from "@everyfield/contracts/feedback";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
-import { feedbackWriter } from "@everyfield/domain/feedback";
+import { feedbackWriter, type FeedbackSender } from "@everyfield/domain/feedback";
 import { requestDatabase } from "@/server/database";
 import { githubConfig } from "@/server/jobs/github";
 import { getViewer } from "@/server/request-context";
@@ -21,15 +21,24 @@ export const publicationSetup = (): PublicationSetup => ({
 
 export type Run<T> = Outcome<T, z.infer<typeof feedbackErrorCode>> | { status: "signed_out" };
 
-type Operation<T> = (db: Database, authority: RequestActor) => Promise<FeedbackReply<T>>;
+type Viewer = Awaited<ReturnType<typeof getViewer>>;
+type Operation<T, A> = (db: Database, authority: A) => Promise<FeedbackReply<T>>;
 
-export const run = async <T>(operation: Operation<T>) => runAs(await getViewer(), operation);
+export const run = async <T>(operation: Operation<T, RequestActor>) => runAs(await getViewer(), operation);
+export const send = async <T>(operation: Operation<T, FeedbackSender>) => sendAs(await getViewer(), operation);
 
-export async function runAs<T>(
-	viewer: Awaited<ReturnType<typeof getViewer>>,
-	operation: Operation<T>,
-): Promise<Run<T>> {
-	const authority = viewer.authority;
+export const runAs = <T>(viewer: Viewer, operation: Operation<T, RequestActor>) => runWith(viewer.authority, operation);
+
+export const sendAs = <T>(viewer: Viewer, operation: Operation<T, FeedbackSender>) =>
+	runWith(
+		viewer.authority ??
+			(viewer.status === "pending_domain"
+				? { status: "pending_domain", session: viewer.sessionId, accountId: viewer.accountId }
+				: null),
+		operation,
+	);
+
+async function runWith<T, A>(authority: A | null, operation: Operation<T, A>): Promise<Run<T>> {
 	if (!authority) return { status: "signed_out" };
 	const db = requestDatabase();
 	return transient(

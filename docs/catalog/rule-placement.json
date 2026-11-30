@@ -5246,5 +5246,13 @@
       "id": "notifications.cancelForEntity",
       "reason": "T-229 (later slice 2 of T-152): meeting announcements and reminders are sent by the notification worker, which claims each slot's job, reads meetings.planNotifications and writes the notices through notifications.enqueue. Meeting writes queue and supersede the slot jobs; task reminders are replaced and cancelled by notifications.syncTaskReminders."
     }
+  ],
+  "authority_rewrites": [
+    {
+      "operation": "feedback.submit",
+      "from": "Current active authenticated account, including explicit no-seat Discovery or organization account profile. owner account id is trusted self, never submitted.",
+      "to": "Current active authenticated account, including explicit no-seat Discovery or organization account profile, or a confirmed account before church setup. owner account id is trusted self, never submitted.",
+      "reason": "T-732 (D-3153): a confirmed account sends dialog feedback before it sets up a church."
+    }
   ]
 }
