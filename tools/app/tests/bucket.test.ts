@@ -76,7 +76,8 @@ test("a fresh link moved to an old signing time is refused as expired", async ()
 	const seen = await open(moved);
 	assert.equal(seen.status, 403);
 	assert.match(seen.body.toString(), /Request has expired/);
-	assert.equal((await open(resignLink(keys, await download(), new Date(Date.now() - 200_000)))).status, 200);
+	const inside = await open(resignLink(keys, await download(), new Date(Date.now() - 200_000)));
+	assert.equal(inside.status, 200);
 });
 
 test("a tampered, unsigned or wrongly keyed link returns no bytes", async () => {
