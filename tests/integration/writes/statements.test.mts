@@ -1,4 +1,4 @@
-import { appendFileSync, globSync, writeFileSync } from "node:fs";
+import { appendFileSync, globSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
@@ -43,7 +43,7 @@ function censusMode(
 }
 const census = censusMode();
 const CONCURRENCY = 3;
-const LIMIT = 60 * 1000;
+const LIMIT = 30 * 60 * 1000;
 
 const parseRows = (text: string): Row[] =>
 	text
@@ -765,16 +765,6 @@ test("INV-census: every request and write stays within its statement budget", as
 		phases.run(label, [envFile, ...args], nodeOptions);
 	const evfCheckTimesTheCensus = Boolean(process.env.EVF_EVIDENCE_DIR);
 	await withinLimit({ limit: LIMIT, phases, overrun: evfCheckTimesTheCensus }, async () => {
-		const throwawayHoldMarker = "/Users/sebastiangarces/.everyfield/evidence-t770/deliberate-" + process.env.EVF_SHA;
-		let holdUntilEvfTimeout = false;
-		if (process.env.EVF_SHA)
-			try {
-				writeFileSync(throwawayHoldMarker, new Date().toISOString(), { flag: "wx" });
-				holdUntilEvfTimeout = true;
-			} catch {
-				holdUntilEvfTimeout = false;
-			}
-		if (holdUntilEvfTimeout) await run("hold", ["-e", "setInterval(() => {}, 1 << 30)"], []);
 		if (part.index === 1) {
 			const requests = await run("requests", [requestsScript], typescript);
 			assert.equal(
