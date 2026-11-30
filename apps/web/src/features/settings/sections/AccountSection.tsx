@@ -9,6 +9,7 @@ import { AccountDeletionDialog } from "../flows/DeletionDialogs";
 import { EmailChange } from "../flows/EmailChange";
 import { PasswordDialog } from "../flows/PasswordDialog";
 import { PersonalTimezone } from "../flows/PersonalTimezone";
+import { WikiDefaultSource } from "../flows/WikiDefaultSource";
 import type { DeletionStatus, SectionResult, SettingsViewer } from "../port";
 import { attempt } from "../save";
 import { SaveFooter, SectionBody, SettingRow } from "../SectionParts";
@@ -135,6 +136,7 @@ function AccountForm({
 						<AccountDeletionDialog section={account} viewer={viewer} onRequested={onDeletionRequested} />
 					)}
 				</SettingRow>
+				{viewer.context === "plant" ? <WikiDefaultSource /> : null}
 			</SectionBody>
 			<SaveFooter
 				section="account"

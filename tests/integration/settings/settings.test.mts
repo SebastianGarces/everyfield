@@ -733,7 +733,10 @@ test("AC:DEL58-007 AC:DEL58-005 workspace purge hides and removes only its conte
 		other = await plant();
 	const subject = { kind: "plant" as const, id: f.p.id };
 	const p = await overdue(f.a, subject);
-	assert.equal(await viewerOf(f.a), null);
+	assert.deepEqual((await viewerOf(f.a))?.authority.actor.context, {
+		kind: "account",
+		owner: { kind: "account", id: f.a.id },
+	});
 	assert.equal(ok(await section(other.a, { section: "plant", plant: other.p })).values.profile.name, "Harvest Point");
 	const purge = createLifecycleCleanup(cleanupDb, {
 		authorize: async () => true,
@@ -1185,7 +1188,10 @@ test("AC:TARGET-IDN-026 AC:TARGET-IDN-032: only the Owner requests workspace del
 		.where(and(eq(t.lifecycle_witness.kind, "plant"), eq(t.lifecycle_witness.opaque_subject_id, f.p.id)));
 	assert.equal(w!.cancel_until!.toISOString(), pending.cancelUntil);
 	for (const a of [owner, member, seatedAdmin]) assert.equal(await viewerOf(a), null);
-	assert.equal(await viewerOf(await login(member)), null);
+	assert.deepEqual((await viewerOf(await login(member)))?.authority.actor.context, {
+		kind: "account",
+		owner: { kind: "account", id: member.id },
+	});
 
 	assert.deepEqual(await openWorkspace(owner, "Wrong secret 1234!"), PROOF_REFUSED);
 	assert.deepEqual(await openWorkspace(member), PROOF_REFUSED);

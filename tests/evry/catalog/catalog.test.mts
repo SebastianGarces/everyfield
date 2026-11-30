@@ -327,6 +327,44 @@ const PHASE_TOOLS = {
 	writes: ["phases.declare", "phases.transition", "signals.attest", "signals.correct", "signals.reaffirm"],
 };
 
+test("AC:META-01 a church seat's capabilities answer is short and plain, names only the changes its catalog offers, and names what is coming later", () => {
+	const answer = (role: EvryActor["role"], offered?: (op: string) => boolean) => {
+		const seat = as("plant", role);
+		return capabilitiesAnswer(offered ? readCatalog(seat, offered) : readCatalog(seat), seat);
+	};
+	const lineOf = (text: string, start: string) => text.split("\n").filter((l) => l.startsWith(start));
+	const owner = answer("owner");
+	const member = answer("member");
+	assert.equal(answer("admin"), owner);
+	assert.notEqual(member, owner);
+	for (const text of [owner, member]) {
+		assert.equal(text.split("\n")[0], "I help with the church planting work recorded in Everyfield for this church:");
+		assert.ok(text.split("\n").filter((l) => l.trim()).length <= 14, text);
+		assert.doesNotMatch(text, /manual signals|exit criteria|4 C's|Plant Intelligence|scorecard|digest/i);
+		assert.equal(lineOf(text, "Nothing changes until you approve it in the app.").length, 1);
+		assert.equal(text.split("\n").at(-1), "I don't give pastoral counsel or judge anyone's spiritual readiness.");
+		assert.deepEqual(lineOf(text, "Coming later"), ["Coming later: finding who was added in a given week or month."]);
+	}
+	assert.deepEqual(lineOf(owner, "I can also prepare"), [
+		"I can also prepare changes for your approval: people, stage moves, emails, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
+	]);
+	assert.deepEqual(lineOf(member, "I can also prepare"), [
+		"I can also prepare a few changes of your own: completing or reopening your tasks and checklists, recording how a follow-up went, your RSVPs, taking attendance, Wiki bookmarks and your own notifications.",
+	]);
+	assert.deepEqual(lineOf(member, "Changes to people"), [
+		"Changes to people, emails and imports are made by an Owner or Admin of this church.",
+	]);
+	assert.deepEqual(lineOf(owner, "Changes to people"), []);
+	assert.doesNotMatch(member, /spreadsheet/);
+	assert.match(owner, /- A spreadsheet: check a People spreadsheet row by row before anything is imported\./);
+	const noMail = answer("owner", (op) => !op.startsWith("communication."));
+	assert.deepEqual(lineOf(noMail, "I can also prepare"), [
+		"I can also prepare changes for your approval: people, stage moves, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
+	]);
+	const readOnly = answer("owner", (op) => !(op in REVIEWED_WRITES));
+	assert.deepEqual([lineOf(readOnly, "I can also prepare"), lineOf(readOnly, "Nothing changes")], [[], []]);
+});
+
 test("INV-catalog: the phase and signal tools follow the context: Owner and Admin get them, a Member, an organization seat and an account get none", () => {
 	const phaseTools = (actor: EvryActor) => {
 		const catalog = readCatalog(actor);
