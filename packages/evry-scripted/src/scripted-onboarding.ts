@@ -53,6 +53,7 @@ const CONVERT =
 	/\b(?:turn|convert|make)\s+my\s+discovery\s+space\s+into\s+a\s+church(?:\s+called\s+(.+?))?(?:,?\s+and\s+end\s+my\s+(?:link|connection)\s+(?:to|with)\s+(.+?))?[.!]?\s*$/i;
 const EXPLORE = /\b(?:explore first|just (?:want to )?explore|discovery space for me|set up a discovery space)\b/i;
 const PROFILE = /\bwhat(?:'s| is) in my discovery space\b|\bmy discovery space\b\??\s*$/i;
+const FOUNDATIONS = /\b(?:which|what) foundation(?:s| articles?)\b.*\bread\b/i;
 const PRIVACY = /\bwhat (?:can|does) (.+?) see\b/i;
 const OTHERS_SPACE = /\b(?!my\b)\w+'s discovery space\b/i;
 const HISTORY = /\b(?:what happened to|where(?:'s| is)) my discovery space\b/i;
@@ -101,7 +102,7 @@ export function onboardingStep(options: LanguageModelV4CallOptions, text: string
 		HISTORY.test(text) ||
 		OTHERS_SPACE.test(text);
 	const accountAsk = account && (CHURCH_RECORDS.test(text) || PRIVACY.test(text));
-	if (!known && !EXPLORE.test(text) && !PROFILE.test(text) && !accountAsk) return null;
+	if (!known && !EXPLORE.test(text) && !PROFILE.test(text) && !FOUNDATIONS.test(text) && !accountAsk) return null;
 	if (last?.error) return say(`I couldn't prepare that (${String(last.error)}).`);
 
 	if (account) {
@@ -136,6 +137,22 @@ export function onboardingStep(options: LanguageModelV4CallOptions, text: string
 				typeof shares === "string"
 					? `${link.label} sees only what its link to your Discovery space shares: ${shares}. Nothing else from your account is shared.`
 					: `${link.label} is linked to your Discovery space but its link shares nothing, so it sees nothing from your account.`,
+			);
+		}
+		if (FOUNDATIONS.test(text) && offers("discovery.getProfile")) {
+			if (!profile) return readProfile();
+			if (profile.status !== "available") return say("You have no Discovery space yet.");
+			const marked = String(profile.facts?.foundations ?? "").split("; ");
+			const titles = (mark: string) =>
+				marked.filter((a) => a.endsWith(` (${mark})`)).map((a) => a.slice(0, -mark.length - 3));
+			const listed = (label: string, mark: string) =>
+				titles(mark).length ? `${label}: ${titles(mark).join(", ")}.` : `${label}: none.`;
+			return say(
+				[
+					`You have read ${String(profile.facts?.foundationsRead)} of ${String(profile.facts?.foundationsTotal)} foundation articles.`,
+					listed("Read", "read"),
+					listed("Not read yet", "not read yet"),
+				].join(" "),
 			);
 		}
 		if (PROFILE.test(text) && offers("discovery.getProfile")) {

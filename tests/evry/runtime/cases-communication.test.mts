@@ -196,7 +196,7 @@ test("AC:INH-REGRESSION-EXPIRED-APPROVAL at exactly its fifteen-minute expiry an
 	await w.at("2026-10-13T15:45:00Z");
 	const input = invitation(v.northHall, [c.rivera, c.casey]);
 	const [waiting, agreed] = await frozenClock(w.admin, w.schema, made, async () => {
-		const one = await prepared(c, "Invite Alex and Casey", input);
+		const one = await prepared(c, "Invite Alex and Casey", input, [], await w.converse(c.Aa));
 		const two = await prepared(c, "Invite Alex and Casey", input);
 		await approveProposal(w.db, c.Aa, two.id, w.witness(two), null);
 		return [one, two] as const;
@@ -296,8 +296,9 @@ test("AC:INH-REGRESSION-REVISED-APPROVAL replacing a recipient voids the earlier
 	);
 	assert.match(JSON.stringify(asked.replies), /waiting for the user's review/);
 	assert.deepEqual(
-		[asked.proposals[0]?.status, await w.effect(email.port), await footprint(c)],
-		["pending", null, NONE],
+		[asked.proposals[0]?.id, asked.proposals[0]?.status, await w.effect(email.port), await footprint(c)],
+		[edited.id, "pending", null, NONE],
+		"proposing the changed invitation again refers to the same pending review",
 	);
 
 	const ran = await w.approve(c.A, edited, email.port);
@@ -309,7 +310,7 @@ test("AC:INH-REGRESSION-REVISED-APPROVAL replacing a recipient voids the earlier
 	await boundary(
 		c,
 		said[0]!,
-		asked.proposals[0]!,
+		await prepared(c, said[0]!, changed, [], await w.converse(c.Aa)),
 		[reads("meetings.list"), () => proposeAgain(changed)],
 		"meeting",
 		email,
