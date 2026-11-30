@@ -47,6 +47,7 @@ export function writeAction(operation: string): string {
 	if (domain === "notifications") return "settings.changed";
 	if (domain === "wiki") {
 		if (verb === "setSourceOrder") return "wiki.source_order_changed";
+		if (verb === "setDefaultSource") return "settings.changed";
 		if (verb === "bookmarks") return "wiki.bookmark_changed";
 		if (verb === "reading") return "wiki.reading_recorded";
 		if (verb === "feedback") return "feedback.received";

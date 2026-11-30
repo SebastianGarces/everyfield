@@ -4491,6 +4491,25 @@ export const reading = pgTable(
 		index("reading_ref_4").using("btree", table.completed_revision_id.asc().nullsLast()),
 	],
 );
+export const wiki_default_source = pgTable(
+	"wiki_default_source",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		account_id: uuid("account_id")
+			.notNull()
+			.references(() => account.id, { onDelete: "cascade" }),
+		plant_id: uuid("plant_id")
+			.notNull()
+			.references(() => plant.id, { onDelete: "cascade" }),
+		organization_id: uuid("organization_id").references(() => organization.id, { onDelete: "cascade" }),
+		updated_at: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		unique("wiki_default_source_key").on(t.account_id, t.plant_id),
+		index("wiki_default_source_plant").using("btree", t.plant_id.asc().nullsLast()),
+		index("wiki_default_source_organization").using("btree", t.organization_id.asc().nullsLast()),
+	],
+);
 export const record = pgTable(
 	"record",
 	{

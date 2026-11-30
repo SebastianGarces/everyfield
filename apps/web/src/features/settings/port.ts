@@ -2,7 +2,8 @@ import type * as B from "@everyfield/contracts/branding";
 import type { AppAssetPath } from "@everyfield/contracts/common";
 import type * as S from "@everyfield/contracts/settings";
 import type * as N from "@everyfield/contracts/settings/native";
-import type { OrderRead, OrderSave } from "../wiki/actions";
+import type { DefaultSourceChoice } from "@everyfield/contracts/wiki";
+import type { DefaultRead, DefaultSave, OrderRead, OrderSave } from "../wiki/actions";
 import type { Locality, RegionRead, RegionSave, RegionSuggestion } from "./region";
 import type { z } from "zod";
 
@@ -78,6 +79,7 @@ export interface SettingsPort {
 	flows: FlowPort;
 	brand: BrandPort;
 	wiki: WikiOrderPort;
+	wikiDefault: WikiDefaultPort;
 	region: RegionPort;
 	lead: LeadPort;
 }
@@ -100,7 +102,12 @@ export interface RegionPort {
 	}): Promise<RegionSave>;
 }
 
-export type { OrderRead, OrderRow, OrderSave } from "../wiki/actions";
+export type { DefaultRead, DefaultSave, OrderRead, OrderRow, OrderSave } from "../wiki/actions";
+
+export interface WikiDefaultPort {
+	read(): Promise<DefaultRead>;
+	save(requestKey: string, source: DefaultSourceChoice): Promise<DefaultSave>;
+}
 
 export interface WikiOrderPort {
 	read(): Promise<OrderRead>;

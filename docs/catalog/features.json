@@ -5189,7 +5189,8 @@
     "operations": [
       "wiki.articles.get",
       "wiki.articles.list",
-      "wiki.setSourceOrder"
+      "wiki.setSourceOrder",
+      "wiki.setDefaultSource"
     ],
     "acceptance_ids": [
       "AC-WIKI-001--WIKI-001"

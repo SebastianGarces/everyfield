@@ -276,6 +276,9 @@ try {
 			VALUES(${randomUUID()},${article},${release},1,${"wiki/" + slug},${hash()},'Census credit')`);
 	};
 	await wikiArticle("census-lead", 1);
+	await admin.execute(
+		sql`INSERT INTO wiki_default_source(account_id,plant_id,organization_id,updated_at) VALUES(${member.accountId},${plant.id},NULL,clock_timestamp())`,
+	);
 	await admin.execute(sql`INSERT INTO reference_activation(id,release_id,activation_number,activated_at,actor_tombstone,reason,expected_prior_number)
 		VALUES(${randomUUID()},${release},1,clock_timestamp(),'census','census',0)`);
 
@@ -446,6 +449,7 @@ try {
 		["GET /tasks/read?what=rows", `/tasks/read?what=rows&in=${readInput({ taskIds: [followUpId] })}`, owner.cookie],
 		["GET /wiki", "/wiki", owner.cookie],
 		["GET /wiki/[slug]", "/wiki/census-lead", owner.cookie],
+		["GET /wiki/[slug] (default source)", "/wiki/census-lead", member.cookie],
 		["GET /wiki/[slug] (crawler)", "/wiki/census-lead", "", 200, { "user-agent": "Googlebot/2.1" }],
 		["GET /api/evry/open", "/api/evry/open", owner.cookie],
 		["GET /api/evry/conversations/[id]", `/api/evry/conversations/${census}`, owner.cookie],

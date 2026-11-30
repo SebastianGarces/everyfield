@@ -2,7 +2,7 @@
 
 [target.json](target.json) is generated from the Drizzle declarations in [tables.ts](../../packages/db/src/schema/tables.ts). Those declarations own modeled structure; reviewed custom migrations and supplemental catalog expectations own triggers, functions and privileges. Applied SQL remains immutable.
 
-The schema has 129 tables, 1447 columns, 416 declared FKs and 37 JSONB columns. These are counts of definitions, including compound FKs as one constraint. They exclude indexes, triggers, packaged artifacts and external backups.
+The schema has 130 tables, 1452 columns, 419 declared FKs and 37 JSONB columns. These are counts of definitions, including compound FKs as one constraint. They exclude indexes, triggers, packaged artifacts and external backups.
 
 Run documentation/tooling checks from the repository root:
 
@@ -108,6 +108,7 @@ Each replaced table inherits the union of producer packages from its previous ta
 | `training_assignment` | WP-019 saved training applicability. | WP-019 |
 | `training_credit` | WP-019 training evidence. Historical completion stays on the person who earned it. | WP-019 |
 | `training_program` | WP-019 training program storage. The dropped training tables are not the contract (D72). | WP-019 |
+| `wiki_default_source` | T-734 personal default Wiki source through Drizzle Kit. | WP-034 |
 
 `assessment_fact` also adds WP-040, which owns deterministic fact capture. Its remaining producers inherit the replaced assessment stores. Original-author care excludes generic record/history movement. The Person registry is rebuilt from all adopted Person FKs; generic person-kind record references and frozen opaque inputs are separately registered as immutable evidence.
 
