@@ -98,26 +98,23 @@ function DefaultSourceSetting({
 					htmlFor={id}
 					description="Choose which source the wiki opens on by default, so you don't have to switch it on every article. This changes only what you read. Your church plant's preferred source and Up next stay the same for everyone."
 				>
-					<div className="flex flex-col gap-3">
-						<div className="flex flex-wrap items-center gap-3">
-							<Select
-								id={id}
-								className="min-w-0 flex-1 basis-60"
-								value={picked}
-								options={options}
-								disabled={saving}
-								onValueChange={setPicked}
-							/>
-							<Button
-								variant="secondary"
-								aria-label="Save your default wiki source"
-								onClick={() => void save()}
-								loading={saving}
-								disabled={picked === saved}
-							>
-								Save
-							</Button>
-						</div>
+					<div className="flex flex-col items-start gap-3">
+						<Select
+							id={id}
+							value={picked}
+							options={options}
+							disabled={saving}
+							onValueChange={setPicked}
+						/>
+						<Button
+							variant="secondary"
+							aria-label="Save your default wiki source"
+							onClick={() => void save()}
+							loading={saving}
+							disabled={picked === saved}
+						>
+							Save
+						</Button>
 						{view.lapsed && picked === saved ? (
 							<p className="text-sm text-text-2">
 								{view.lapsed} is no longer connected to your church plant, so Wiki articles open on your church plant's
