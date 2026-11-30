@@ -1,4 +1,3 @@
-/** Closed domain change families. Operation names belong only to retry identity. */
 export function writeAction(operation: string): string {
 	const [domain, verb = ""] = operation.split(".");
 	if (domain === "people") return "people.updated";
@@ -32,7 +31,12 @@ export function writeAction(operation: string): string {
 	if (domain === "churches")
 		return verb === "requestWorkspaceDeletion" ? "plant.deletion_requested" : "deletion.cancelled";
 	if (domain === "plant") return verb === "setDigestSchedule" ? "church.digestSchedule.set" : "plant.profile_changed";
-	if (domain === "discovery") return verb === "convertToPlant" ? "plant.created" : "identity.domain_accepted";
+	if (domain === "discovery")
+		return verb === "convertToPlant"
+			? "plant.created"
+			: verb === "setStep"
+				? "tasks.changed"
+				: "identity.domain_accepted";
 	if (domain === "onboarding")
 		return verb === "createPlant"
 			? "plant.created"
@@ -43,12 +47,10 @@ export function writeAction(operation: string): string {
 	if (domain === "notifications") return "settings.changed";
 	if (domain === "wiki") {
 		if (verb === "setSourceOrder") return "wiki.source_order_changed";
+		if (verb === "setDefaultSource") return "settings.changed";
 		if (verb === "bookmarks") return "wiki.bookmark_changed";
 		if (verb === "reading") return "wiki.reading_recorded";
 		if (verb === "feedback") return "feedback.received";
-		// The audit check has no wiki.draft and no upstream action.
-		// Draft add/edit and upstream review record wiki.published.
-		// Hide records wiki.hidden. The stored result carries the real state.
 		if (operation === "wiki.organizationArticles.hide") return "wiki.hidden";
 		if (
 			operation === "wiki.organizationArticles.publish" ||

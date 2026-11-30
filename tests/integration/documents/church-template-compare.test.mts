@@ -1,36 +1,29 @@
-// T-80 "Compare with template" for a document made from the church's own saved template (T-18): the compare names
-// the church template, says it is the church's own and accepts changes as one revision recording its current version.
-// Version 2 of the church template exists only in this file: it is written through "Update a church template" (T-79)
-// from a test document. No built-in template file changes. Runs on a fresh schema of the shared development database.
-//   Criterion 1: the editor read says "behind" when the church template changed, "current" when it matches.
-//   Criterion 2: a deleted paragraph, a reworded heading and a new margin are each listed once; the name shows.
-//   Criterion 3: a fresh document has no differences.
-//   Criteria 4, 5, 6, 12: accepting some changes of version 2 writes one revision with the exact body and origin; a
-//     new field prints the church's value or the template's fallback; accept all gives version 2's body.
-//   Criterion 7: the legal notice is never a difference, and accept all keeps it in the PDF and the Word file.
-//   Criterion 8: an accept after another save, or after the church template changed, is a conflict and writes nothing.
-//   Criterion 9: a deleted church template offers no compare; the document still opens, saves and exports.
-//   Criterion 10: a Member, another church's seat and a forged origin are refused, write nothing and reveal nothing.
-import { fixture, ok, refused } from "../../support/fixture.mts";
+import { fixture, ok, refused, type Actor } from "../../support/fixture.mts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { documentsWriter } from "../../../packages/domain/src/documents/index.ts";
-import { LEGAL_NOTICE, docTemplate, templateHash } from "../../../packages/contracts/src/documents/index.ts";
+import {
+	LEGAL_NOTICE,
+	docTemplate,
+	templateHash,
+	type ChurchTemplateSummary,
+	type DocDifference,
+} from "../../../packages/contracts/src/documents/index.ts";
 import { pdfPages, docxParts, wordText } from "./fixtures/readers.mts";
+import { asKind, blocksOf, firstText, para, present } from "./support.mts";
 import test, { after, before, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 const POLICY = "conflict-of-interest-policy";
-const para = (text) => ({ type: "paragraph", content: [{ type: "text", text }] });
-const shape = (differences) => differences.map((d) => [d.id, d.part, d.kind]);
+const shape = (differences: DocDifference[]) => differences.map((d) => [d.id, d.part, d.kind]);
 
 const database = await fixture({ prefix: "t80cmp", plant: { name: "Harvest Point" } });
 const { admin } = database;
 const db = database.pools.runtime;
 const P = database.tenant.id;
 const Q = (await database.plant({ name: "Other Church", timezone: "America/New_York" })).id;
-const actors = [
+const actors: [Actor, Actor, Actor, Actor] = [
 	database.actors.owner,
 	database.actors.member,
 	database.actors.admin,
@@ -41,25 +34,26 @@ const MEMBER = 1;
 const ADMIN = 2;
 const OTHER = 3;
 
-const authority = async (who) => {
-	const actor = await RequestActor.resolve(db, actors[who].session);
+const authority = async (who: number) => {
+	const actor = await RequestActor.resolve(db, present(actors[who]).session);
 	assert.ok(actor instanceof RequestActor, JSON.stringify(actor));
 	return actor;
 };
-const create = async (who, templateId) =>
+const create = async (who: number, templateId: string) =>
 	ok(await documentsWriter.createFromTemplate(db, await authority(who), { templateId, requestKey: randomUUID() }));
-const save = async (who, documentId, expectedRevision, body) =>
+const save = async (who: number, documentId: string, expectedRevision: string, body: unknown) =>
 	documentsWriter.saveNative(db, await authority(who), { documentId, expectedRevision, body });
-const compare = async (who, documentId) =>
+const compare = async (who: number, documentId: string) =>
 	documentsWriter.readTemplateCompare(db, await authority(who), { documentId });
-const accept = async (who, request) => documentsWriter.acceptTemplateChanges(db, await authority(who), request);
-const status = async (who, documentId) =>
+const accept = async (who: number, request: unknown) =>
+	documentsWriter.acceptTemplateChanges(db, await authority(who), request);
+const status = async (who: number, documentId: string) =>
 	ok(await documentsWriter.readChurchForEdit(db, await authority(who), { documentId })).template;
-const history = async (who, documentId) =>
+const history = async (who: number, documentId: string) =>
 	ok(await documentsWriter["history.list"](db, await authority(who), { documentId }));
-const revisionBody = async (documentId, revision) =>
+const revisionBody = async (documentId: string, revision: number) =>
 	ok(await documentsWriter["history.get"](db, await authority(MEMBER), { documentId, revision })).body;
-const file = async (who, documentId, format, revision?) =>
+const file = async (who: number, documentId: string, format: string, revision?: number) =>
 	ok(
 		await documentsWriter.readChurchFile(
 			db,
@@ -68,23 +62,22 @@ const file = async (who, documentId, format, revision?) =>
 			null,
 		),
 	);
-const pdfText = async (f) => (await pdfPages(Buffer.from(f.bytes, "base64"))).join(" ").replace(/\s+/g, " ");
-/** The words of the Word file: its body, headers and footers. */
-const docxText = (f) =>
+const pdfText = async (f: { bytes: string }) =>
+	(await pdfPages(Buffer.from(f.bytes, "base64"))).join(" ").replace(/\s+/g, " ");
+const docxText = (f: { bytes: string }) =>
 	Object.entries(docxParts(Buffer.from(f.bytes, "base64")))
 		.filter(([name]) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(name))
 		.map(([, xml]) => wordText(xml))
 		.join(" ");
-const countOf = async (table, where = "") =>
-	Number((await admin.execute(sql.raw(`SELECT count(*)::int AS n FROM ${table} ${where}`))).rows[0].n);
+const countOf = async (table: string, where = "") =>
+	Number(present((await admin.execute(sql.raw(`SELECT count(*)::int AS n FROM ${table} ${where}`))).rows[0]).n);
 const counts = async () => ({
 	documents: await countOf("document"),
 	revisions: await countOf("document_revision"),
 	audits: await countOf("audit_event"),
 });
 
-/** A church template saved from a fresh copy of the built-in policy, as "Save as template" makes it. */
-async function churchTemplate(who, name) {
+async function churchTemplate(who: number, name: string) {
 	const base = await create(who, POLICY);
 	return ok(
 		await documentsWriter.saveChurchTemplate(db, await authority(who), {
@@ -96,25 +89,21 @@ async function churchTemplate(who, name) {
 		}),
 	);
 }
-/** The church template's current version, as stored. */
-const storedTemplate = async (recordId) =>
+const storedTemplate = async (recordId: string) =>
 	docTemplate.parse(
 		JSON.parse(
-			(
-				await admin.execute(
-					sql`SELECT r.body FROM document t JOIN document_revision r ON r.id = t.current_revision_id
+			present(
+				(
+					await admin.execute<{ body: string }>(
+						sql`SELECT r.body FROM document t JOIN document_revision r ON r.id = t.current_revision_id
 					WHERE t.id = ${recordId}::uuid`,
-				)
-			).rows[0].body,
+					)
+				).rows[0],
+			).body,
 		),
 	);
 
-/**
- * The test-only version 2 of a church template, written through "Update a church template" from a document made from
- * it: block 4 ("Purpose") is reworded, block 5 (its paragraph) is gone, and a new paragraph after block 7 prints a
- * field the version 1 document does not have.
- */
-async function versionTwo(template) {
+async function versionTwo(template: ChurchTemplateSummary) {
 	const doc = await create(OWNER, template.templateId);
 	const body = structuredClone(doc.body);
 	body.fields.push({
@@ -124,8 +113,8 @@ async function versionTwo(template) {
 		source: "church.pastor",
 		fallback: "our pastor",
 	});
-	const blocks = body.body.content;
-	blocks[4] = { ...blocks[4], content: [{ type: "text", text: "Why this policy exists" }] };
+	const blocks = blocksOf(body);
+	blocks[4] = { ...asKind(blocks[4], "heading"), content: [{ type: "text", text: "Why this policy exists" }] };
 	blocks.splice(7, 0, {
 		type: "paragraph",
 		content: [
@@ -150,7 +139,6 @@ async function versionTwo(template) {
 }
 
 before(async () => {
-	// Harvest Point has a senior pastor, so the pastor field prints the church's value; Other Church has none.
 	const pastor = randomUUID();
 	const team = randomUUID();
 	const role = randomUUID();
@@ -176,7 +164,7 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 	test("INV-doc-compare: a fresh document matches its church template; the compare names it as the church's own", async () => {
 		const template = await churchTemplate(ADMIN, "Board policy");
 		const doc = await create(ADMIN, template.templateId);
-		assert.equal(doc.body.origin.template, template.templateId);
+		assert.equal(doc.body.origin?.template, template.templateId);
 		assert.equal(await status(ADMIN, doc.id), "current");
 		const found = ok(await compare(ADMIN, doc.id));
 		assert.equal(found.templateTitle, "Board policy");
@@ -184,7 +172,6 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 		assert.equal(found.templateVersion, 1);
 		assert.equal(found.behind, false);
 		assert.deepEqual(found.differences, []);
-		// A rename shows in the compare: the name is the template row's (D-171).
 		ok(
 			await documentsWriter.editChurchTemplate(db, await authority(ADMIN), {
 				templateId: template.id,
@@ -194,7 +181,6 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 			}),
 		);
 		assert.equal(ok(await compare(ADMIN, doc.id)).templateTitle, "Board conflict policy");
-		// A built-in template is not the church's own.
 		const builtIn = ok(await compare(ADMIN, (await create(ADMIN, POLICY)).id));
 		assert.equal(builtIn.churchTemplate, false);
 	});
@@ -205,8 +191,11 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 		const doc = await create(OWNER, template.templateId);
 		const edited = structuredClone(doc.body);
 		edited.page.margin.left = 72;
-		edited.body.content[4] = { ...edited.body.content[4], content: [{ type: "text", text: "Our purpose" }] };
-		edited.body.content.splice(7, 1);
+		blocksOf(edited)[4] = {
+			...asKind(blocksOf(edited)[4], "heading"),
+			content: [{ type: "text", text: "Our purpose" }],
+		};
+		blocksOf(edited).splice(7, 1);
 		ok(await save(OWNER, doc.id, "1", edited));
 		const found = ok(await compare(OWNER, doc.id));
 		assert.equal(found.templateTitle, "Margins policy");
@@ -216,20 +205,21 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 			[1, "body", "changed"],
 			[2, "body", "template-only"],
 		]);
-		assert.equal(found.differences[0].document.margin.left, 72);
-		assert.equal(found.differences[0].template.margin.left, v1.page.margin.left);
-		assert.equal(found.differences[1].document.content[0].text, "Our purpose");
-		assert.equal(found.differences[1].template.content[0].text, "Purpose");
-		assert.deepEqual(found.differences[2].template, v1.body.content[7]);
+		const [page] = found.differences;
+		assert.ok(page?.part === "page");
+		assert.equal(page.document.margin.left, 72);
+		assert.equal(page.template.margin.left, v1.page.margin.left);
+		assert.equal(firstText(found.differences[1]?.document), "Our purpose");
+		assert.equal(firstText(found.differences[1]?.template), "Purpose");
+		assert.deepEqual(found.differences[2]?.template, blocksOf(v1)[7]);
 	});
 
 	test("INV-doc-compare: accepting some changes of version 2 writes one revision with the exact body and origin", async () => {
 		const template = await churchTemplate(OWNER, "Our conflict policy");
 		const doc = await create(ADMIN, template.templateId);
 		const other = await create(ADMIN, template.templateId);
-		// The church's own edit on the document: its lead paragraph.
 		const edited = structuredClone(doc.body);
-		edited.body.content[3] = para("Our board keeps this policy so every decision serves the church.");
+		blocksOf(edited)[3] = para("Our board keeps this policy so every decision serves the church.");
 		const r2 = ok(await save(ADMIN, doc.id, "1", edited));
 		const rev1Pdf = await file(MEMBER, doc.id, "pdf", 1);
 		const rev2Body = await revisionBody(doc.id, 2);
@@ -250,8 +240,7 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 			[2, "body", "document-only"],
 			[3, "body", "template-only"],
 		]);
-		assert.equal(found.differences[1].template.content[0].text, "Why this policy exists");
-		// The new field shows what it would print: the church's pastor, never a raw key or a blank.
+		assert.equal(firstText(found.differences[1]?.template), "Why this policy exists");
 		assert.equal(found.values.pastor_name, "Pastor Ada");
 		assert.equal(found.values.church_name, "Harvest Point");
 
@@ -269,10 +258,9 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 		assert.deepEqual(await counts(), { ...before, revisions: before.revisions + 1, audits: before.audits + 1 });
 		assert.equal(accepted.revision, "3");
 		assert.equal(accepted.templateVersion, 2);
-		// The document's own lead paragraph stays; the reworded heading, the removal and the new paragraph come in.
-		const expected = structuredClone(r2.body.body.content);
-		expected[4] = v2.body.content[4];
-		expected.splice(7, 0, v2.body.content[6]);
+		const expected = structuredClone(blocksOf(r2.body));
+		expected[4] = present(blocksOf(v2)[4]);
+		expected.splice(7, 0, present(blocksOf(v2)[6]));
 		expected.splice(5, 1);
 		assert.deepEqual(accepted.body.body.content, expected, "only the accepted blocks take the template's version");
 		assert.deepEqual(accepted.body.origin, { template: template.templateId, version: 2, hash: await templateHash(v2) });
@@ -280,10 +268,9 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 			accepted.body.fields.map((f) => f.key),
 			["church_name", "church_legal_name", "pastor_name"],
 		);
-		assert.equal(accepted.body.data.pastor_name, "Pastor Ada");
+		assert.equal(accepted.body.data?.pastor_name, "Pastor Ada");
 		assert.equal(await status(ADMIN, doc.id), "current", "the notice is gone");
 
-		// Exactly one new revision; the earlier ones are unchanged and still render the same file.
 		assert.deepEqual(
 			(await history(MEMBER, doc.id)).revisions.map((r) => r.number),
 			[1, 2, 3],
@@ -299,10 +286,8 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 			assert.ok(text.includes("Our board keeps this policy"), "the kept edit prints");
 			assert.ok(!text.includes("pastor_name"), "no raw key prints");
 		}
-		// The kept edit is still a difference; nothing else is.
 		assert.deepEqual(shape(ok(await compare(ADMIN, doc.id)).differences), [[0, "body", "changed"]]);
 
-		// Accept all on another document gives version 2's body.
 		const otherFound = ok(await compare(OWNER, other.id));
 		const all = ok(
 			await accept(OWNER, {
@@ -322,10 +307,8 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 	test("INV-doc-compare: a church with no value for a new field prints the template's fallback; a value is not a difference", async () => {
 		const template = await churchTemplate(OTHER, "Other policy");
 		const doc = await create(OTHER, template.templateId);
-		// Other Church's details change: a frozen value that differs is not a difference.
 		await admin.execute(sql`UPDATE plant SET name = 'Other Church Renamed' WHERE id = ${Q}::uuid`);
 		assert.deepEqual(ok(await compare(OTHER, doc.id)).differences, []);
-		// Version 2, written by Other Church's admin from its own document.
 		const source = await create(OTHER, template.templateId);
 		const body = structuredClone(source.body);
 		body.fields.push({
@@ -335,7 +318,7 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 			source: "church.pastor",
 			fallback: "our pastor",
 		});
-		body.body.content.push({
+		blocksOf(body).push({
 			type: "paragraph",
 			content: [
 				{ type: "text", text: "Questions go to " },
@@ -365,7 +348,7 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 				accept: "all",
 			}),
 		);
-		assert.equal(accepted.body.data.pastor_name, "our pastor");
+		assert.equal(accepted.body.data?.pastor_name, "our pastor");
 		assert.ok((await pdfText(await file(OTHER, doc.id, "pdf"))).includes("Questions go to our pastor"));
 	});
 
@@ -404,10 +387,9 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 		const template = await churchTemplate(OWNER, "Conflict policy");
 		const doc = await create(ADMIN, template.templateId);
 		const edited = structuredClone(doc.body);
-		edited.body.content.splice(5, 1);
+		blocksOf(edited).splice(5, 1);
 		ok(await save(ADMIN, doc.id, "1", edited));
 		const found = ok(await compare(ADMIN, doc.id));
-		// Another tab saves revision 3 after the compare opened.
 		ok(await save(OWNER, doc.id, "2", { ...edited, title: "Saved elsewhere" }));
 		const request = {
 			documentId: doc.id,
@@ -420,7 +402,6 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 		let before = await counts();
 		refused(await accept(ADMIN, request), "conflict");
 		assert.deepEqual(await counts(), before);
-		// The compare reloads on revision 3; then the church template changes before the accept.
 		const reloaded = ok(await compare(ADMIN, doc.id));
 		assert.equal(reloaded.revision, "3");
 		await versionTwo(template);
@@ -480,14 +461,12 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 		};
 		const before = await counts();
 
-		// A Member: no editor read (so no notice), no compare, no accept.
 		refused(
 			await documentsWriter.readChurchForEdit(db, await authority(MEMBER), { documentId: doc.id }),
 			"access_denied",
 		);
 		refused(await compare(MEMBER, doc.id), "access_denied");
 		refused(await accept(MEMBER, request), "access_denied");
-		// Another church plant's Admin naming this church's document.
 		const theirs = [await compare(OTHER, doc.id), await accept(OTHER, request)];
 		for (const reply of theirs) {
 			refused(reply, "unavailable");
@@ -495,7 +474,6 @@ describe("INV-doc-compare: compare a document with the church's own template", {
 		}
 		assert.deepEqual(await counts(), before);
 
-		// Another church's document whose origin names this church's template: nothing to compare with.
 		const own = await create(OTHER, POLICY);
 		const forged = ok(
 			await save(OTHER, own.id, "1", { ...own.body, origin: { ...own.body.origin, template: template.templateId } }),

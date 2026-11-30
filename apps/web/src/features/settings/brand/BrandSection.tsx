@@ -6,8 +6,9 @@ import { LoadableView, StatusBadge } from "@everyfield/ui/display";
 import { useState, type ReactNode } from "react";
 import { errorReference } from "../model";
 import type { BrandError, BrandView } from "../port";
-import { OFFLINE_REFERENCE, type Refusal } from "../save";
-import { SaveError, SaveFooter, SectionBody } from "../SettingsDialog";
+import { refused, type Refusal } from "../save";
+import { SaveFooter, SectionBody } from "../SectionParts";
+import { SaveError } from "../SaveError";
 import { useDraft, useSettings } from "../store";
 import { AssetsGroup } from "./AssetsGroup";
 import { BrandPreview } from "./BrandPreview";
@@ -29,8 +30,8 @@ import {
 import { hasPicks } from "./picks";
 import { useAssets } from "./useAssets";
 import { useBrand } from "./useBrand";
+import { lost } from "@everyfield/contracts/common";
 
-/** What the color picker shows while the typed color is empty or not `#RRGGBB`. */
 const PICKER_EMPTY = "#808080";
 
 const FONT_OPTIONS = FONTS.map((font) => ({ value: font.id, label: font.id }));
@@ -52,12 +53,6 @@ const brandRefusal = (error: BrandError): Refusal => ({
 	reference: errorReference(error),
 	code: error.code,
 });
-/** The reply never arrived, so the save may or may not have been applied. Load latest shows which. */
-const OFFLINE: Refusal = {
-	message: "Everyfield could not be reached, so this may not have saved. Load the latest version to check.",
-	reference: OFFLINE_REFERENCE,
-	code: "unknown",
-};
 
 export function BrandSection() {
 	const { state, setKit, reload } = useBrand();
@@ -88,20 +83,20 @@ function BrandEditor({
 }: {
 	view: BrandView;
 	setKit: ReturnType<typeof useBrand>["setKit"];
-	reload: () => void;
+	reload: ReturnType<typeof useBrand>["reload"];
 }) {
 	const { port } = useSettings();
 	const { kit, churchName } = view;
 	const saved = formOf(kit);
-	const { draft, setDraft, dirty, saving, refusal, save: runSave } = useDraft<BrandForm>("brand", saved);
+	const { draft, setDraft, dirty, saving, refusal, save: runSave, serverChanged } = useDraft<BrandForm>("brand", saved);
+	const reloadKit = () => void reload().then((latest) => latest && serverChanged(formOf(latest.kit)));
 	const [showErrors, setShowErrors] = useState(false);
 	const [confirmingReset, setConfirmingReset] = useState(false);
 	const [pickedHint, setPickedHint] = useState(false);
 	const set = <K extends keyof BrandForm>(key: K, value: BrandForm[K]) => setDraft({ ...draft, [key]: value });
-	const assets = useAssets({ port: port.brand, kit, setKit, reload });
+	const assets = useAssets({ port: port.brand, kit, setKit, reload: reloadKit });
 	const picked = hasPicks({ picks: assets.picks });
 
-	// Field errors: the contract's rules, plus the field a refusal names. A refusal clears with the next edit.
 	const errors = {
 		...validate(draft, { required: showErrors }),
 		...(refusal?.code === "invalid_ein" ? { ein: BRAND_ERROR_TEXT.invalid_ein } : {}),
@@ -109,40 +104,31 @@ function BrandEditor({
 	};
 	const blocked = Object.keys(validate(draft, { required: true })).length > 0;
 
-	// One brand.saveSettings with the expected revision. The screen shows the kit as saved at once; the reply confirms
-	// it, or the kit goes back to what the server holds and the refusal says why.
 	const save = () => {
-		// A picked file is not part of Save: it uploads from its own slot. Say so instead of saving nothing.
 		if (!dirty && picked) return setPickedHint(true);
 		setShowErrors(true);
 		if (blocked) return;
 		void runSave(async (sent) => {
 			const patch = patchOf(sent, saved);
-			if (Object.keys(patch).length === 0) return { ok: true, server: saved };
+			if (Object.keys(patch).length === 0) return { status: "ok", value: saved };
 			setKit(optimisticKit(kit, sent));
-			const reply = await port.brand.save({ expectedRevision: kit.revision, patch }).catch(() => null);
-			// A rollback names the server value it returns to, so the draft is compared with that, not with the
-			// optimistic kit that is still on screen for one more render.
-			if (reply === null) {
+			const reply = await port.brand.save({ expectedRevision: kit.revision, patch }).catch(() => lost);
+			if (reply.status !== "ok") {
 				setKit(kit);
-				return { ok: false, refusal: OFFLINE, server: saved };
-			}
-			if (reply.status === "refused") {
-				setKit(kit);
-				return { ok: false, refusal: brandRefusal(reply.error), server: saved };
+				serverChanged(saved);
+				return reply.status === "lost" ? reply : refused(brandRefusal(reply.error));
 			}
 			setKit(reply.value);
-			return { ok: true, server: formOf(reply.value) };
+			return { status: "ok", value: formOf(reply.value) };
 		});
 	};
 
-	// Reset deletes the kit: the controls show the defaults and every preview tab shows the neutral theme.
 	const reset = () =>
 		runSave(async () => {
 			const reply = await port.brand.reset({ expectedRevision: kit.revision });
-			if (reply.status === "refused") return { ok: false, refusal: brandRefusal(reply.error) };
+			if (reply.status === "refused") return refused(brandRefusal(reply.error));
 			setKit(reply.value);
-			return { ok: true, server: formOf(reply.value) };
+			return { status: "ok", value: formOf(reply.value) };
 		});
 
 	const loadLatest =
@@ -151,9 +137,8 @@ function BrandEditor({
 				size="sm"
 				variant="secondary"
 				onClick={() => {
-					// Reading the kit again clears the refusal; the draft stays, and a change under it rebases.
 					setDraft(draft);
-					reload();
+					reloadKit();
 				}}
 			>
 				Load latest
@@ -302,10 +287,6 @@ function FontField({ label, value, onChange }: { label: string; value: FontId; o
 	);
 }
 
-/**
- * A color as hex text and a picker that stay in step, with its contrast against white paper: the WCAG ratio, the badge
- * and the text color the documents set on it. The values come from the server's own colorView function.
- */
 function ColorField({
 	label,
 	value,
@@ -331,7 +312,7 @@ function ColorField({
 						aria-label={`${label} picker`}
 						value={view ? view.hex.toLowerCase() : PICKER_EMPTY}
 						onChange={(e) => onChange(normalizeHex(e.target.value))}
-						className="size-11 flex-none cursor-pointer rounded-md border-0 bg-transparent p-0"
+						className="size-11 flex-none rounded-md border-0 bg-transparent p-0"
 					/>
 					<Input
 						value={value}

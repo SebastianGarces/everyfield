@@ -1,15 +1,10 @@
-"use client";
-
+import { counted } from "@everyfield/contracts/common";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { ToneTag, type TagTone } from "@everyfield/ui/display";
 import { Icon, cn } from "@everyfield/ui/foundations";
 import { ROW_OUTCOME, emptyText, fieldLabel, valueText, type Change, type Review, type ReviewedRow } from "./model.ts";
 
-// What a change that reaches several people does to each of them (WP-064): every household member's address, every
-// person being tagged, every row of an import. Before approval the card lists what will happen; after it, what did,
-// person by person, so a change that left anyone out never reads as done for everyone.
-
 function Before({ change }: { change: Change }) {
-	// A tag on many people: each line says only whether this person gets it or loses it.
 	if (change.field === "tag")
 		return <span className="text-sm text-text-2">{change.after ? "Gets the tag" : "Loses the tag"}</span>;
 	const before = valueText(change.field, change.before);
@@ -29,7 +24,6 @@ function Before({ change }: { change: Change }) {
 	);
 }
 
-/** One line per person: their name, then their change, or why they will not or did not change. */
 function Row({ name, children }: { name: string; children: React.ReactNode }) {
 	return (
 		<li className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0">
@@ -39,15 +33,12 @@ function Row({ name, children }: { name: string; children: React.ReactNode }) {
 	);
 }
 
-/** The people a pending review reaches, each with what will change for them. */
 export function ReviewedPeople({ review }: { review: Review }) {
 	const people = review.review.people;
 	if (!people?.length) return null;
 	return (
 		<section aria-label="People this changes" className="flex flex-col gap-1.5">
-			<h4 className="text-xs font-medium text-text-2">
-				{people.length === 1 ? "1 person" : `${people.length} people`}
-			</h4>
+			<h4 className="text-xs font-medium text-text-2">{counted(people.length, "person", "people")}</h4>
 			<ul className="divide-y divide-line rounded-md bg-surface-2 px-3 py-2.5">
 				{people.map((p) => (
 					<Row key={p.id} name={p.label}>
@@ -63,7 +54,6 @@ export function ReviewedPeople({ review }: { review: Review }) {
 	);
 }
 
-/** After approval: who changed and who did not, and why. */
 export function PeopleResult({ review }: { review: Review }) {
 	const people = review.receipt?.people;
 	if (!people?.length) return null;
@@ -82,7 +72,6 @@ export function PeopleResult({ review }: { review: Review }) {
 	);
 }
 
-/** A refusal because a record changed: the records as they are now. */
 export function CurrentState({ review }: { review: Review }) {
 	const current = review.receipt?.current;
 	if (!current?.length) return null;
@@ -102,14 +91,13 @@ export function CurrentState({ review }: { review: Review }) {
 	);
 }
 
-const OUTCOME_TONE: Record<ReviewedRow["outcome"], string> = {
-	create: "bg-green-50 text-green-700",
-	create_and_review: "bg-green-50 text-green-700",
-	skip: "bg-surface-raised text-text-2 shadow-[inset_0_0_0_1px_var(--ef-line)]",
-	fail: "bg-magenta-50 text-magenta-600",
+const OUTCOME_TONE: Record<ReviewedRow["outcome"], TagTone> = {
+	create: "positive",
+	create_and_review: "positive",
+	skip: "muted",
+	fail: "error",
 };
 
-/** Each row of a reviewed import with what will happen to it. */
 export function ImportRows({ review }: { review: Review }) {
 	const rows = review.review.rows;
 	if (!rows?.length) return null;
@@ -120,9 +108,7 @@ export function ImportRows({ review }: { review: Review }) {
 					<span className="text-xs text-text-3 tabular-nums">Row {r.row}</span>
 					<span className="flex min-w-0 flex-col gap-0.5">
 						<span className="flex flex-wrap items-center gap-2">
-							<span className={cn("rounded-sm px-1.5 py-0.5 text-xs font-medium", OUTCOME_TONE[r.outcome])}>
-								{ROW_OUTCOME[r.outcome]}
-							</span>
+							<ToneTag tone={OUTCOME_TONE[r.outcome]}>{ROW_OUTCOME[r.outcome]}</ToneTag>
 							{r.label ? <span className="min-w-0 font-medium break-words text-ink">{r.label}</span> : null}
 						</span>
 						{r.reason ? <span className="text-text-2">{r.reason}</span> : null}
@@ -133,7 +119,6 @@ export function ImportRows({ review }: { review: Review }) {
 	);
 }
 
-/** After approval: the saved import's counts and each failed row's reason. The rows are written in the background. */
 export function ImportResult({ review }: { review: Review }) {
 	const result = review.receipt?.import;
 	if (!result) return null;

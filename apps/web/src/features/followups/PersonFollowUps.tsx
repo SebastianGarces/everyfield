@@ -1,4 +1,5 @@
 "use client";
+import type { Outcome } from "@everyfield/contracts/common";
 
 import {
 	Add01Icon,
@@ -57,24 +58,21 @@ import {
 	type ObligationItem,
 	type OutcomeItem,
 	type OutcomeMutation,
-	type Outcome,
 } from "./model.ts";
-import { actorName, EntryFacts, LastContact, OutcomeBadge, useOpener } from "./parts.tsx";
+import { actorName, EntryFacts, LastContact, OutcomeBadge } from "./parts.tsx";
 import {
 	DialogNotice,
-	focusFirstProblem,
 	NoticeInDialog,
 	SaveButton,
 	SaveNotice,
+	useProblemFocus,
 	useSaveIntent,
 	type SaveIntent,
 } from "../../components/save/parts.tsx";
 import type { PersonFollowUps } from "./server.ts";
+import { READ_FAILED } from "../../components/read-failed.ts";
+import type { ReadFailure } from "../../components/get-reads.ts";
 
-/**
- * The Person page's follow-up part (REQ-MTG-021, REQ-MTG-022, REQ-PPL-022, REQ-TSK-012): their open follow-ups with
- * owners, their Vision follow-ups with the 48-hour result, and the contact log. Each card has its own save lane.
- */
 export function PersonFollowUps({
 	initial,
 	person,
@@ -86,7 +84,6 @@ export function PersonFollowUps({
 	person: { id: string; label: string };
 	accountId: string;
 	admin: boolean;
-	/** The person is live; a retired person keeps their history and takes no new follow-up or outcome. */
 	live: boolean;
 }) {
 	return (
@@ -119,7 +116,6 @@ function FollowUpsCard({
 	const [duties, setDuties] = useState<DutyItem[]>(initial.duties?.items ?? []);
 	const [obligations, setObligations] = useState(initial.obligations?.items ?? []);
 	const [adding, setAdding] = useState(false);
-	const addOpener = useOpener();
 	const lane = useSaveIntent({ explain: problemText });
 	const failed = initial.duties === null;
 	const moreDuties = useMore(
@@ -133,10 +129,6 @@ function FollowUpsCard({
 		(items) => setObligations((all) => [...all, ...items.filter((x) => !all.some((y) => y.id === x.id))]),
 	);
 	const change = (d: DutyItem) => setDuties((all) => all.map((x) => (x.taskId === d.taskId ? d : x)));
-	/**
-	 * After a refusal because a follow-up was out of date: both lists start again from their first page as the server has
-	 * them now, each with its own "Show more" position, so nothing loaded earlier is shown stale or skipped (C58 rule 6).
-	 */
 	async function reload() {
 		const r = await loadPersonFollowUps(person.id);
 		if (r.status !== "ok") return;
@@ -153,7 +145,7 @@ function FollowUpsCard({
 	const vision = obligations.filter((o) => o.kind === "first_vision_follow_up");
 	return (
 		<Card as="section" aria-labelledby="followups-title">
-			<CardHeader className="mb-2">
+			<CardHeader>
 				<CardHeading>
 					<CardTitle size="sm" id="followups-title">
 						Follow-ups
@@ -165,8 +157,7 @@ function FollowUpsCard({
 						variant="secondary"
 						icon={Add01Icon}
 						disabled={lane.wait !== null}
-						onClick={(e) => {
-							addOpener.mark(e);
+						onClick={() => {
 							setAdding(true);
 						}}
 						{...warmOn(prefetchOwners)}
@@ -263,7 +254,6 @@ function FollowUpsCard({
 			) : null}
 			{adding ? (
 				<AddFollowUpDialog
-					returnFocus={addOpener.returnFocus}
 					person={person}
 					lane={lane}
 					onClose={() => setAdding(false)}
@@ -291,8 +281,7 @@ function ContactLogCard({
 }) {
 	const [log, setLog] = useState(initial);
 	const [editing, setEditing] = useState<Editing | null>(null);
-	const opener = useOpener();
-	const [more, setMore] = useState<"idle" | "loading" | "failed">("idle");
+	const [more, setMore] = useState<"idle" | "loading" | "lost" | "failed">("idle");
 	const lane = useSaveIntent({ explain: problemText });
 	const first = person.label.split(" ")[0] || person.label;
 	const saved = (m: OutcomeMutation) =>
@@ -306,7 +295,6 @@ function ContactLogCard({
 					}
 				: l,
 		);
-	/** The log again from its first page, after a refusal because it was out of date. Returns the fresh entries. */
 	async function reload(): Promise<OutcomeItem[] | null> {
 		const r = await loadHistory(person.id, 1);
 		if (r.status !== "ok") return null;
@@ -321,7 +309,7 @@ function ContactLogCard({
 		if (!next || more === "loading") return;
 		setMore("loading");
 		const r = await loadHistory(person.id, next);
-		if (r.status !== "ok") return setMore("failed");
+		if (r.status !== "ok") return setMore(r.status === "failed" ? "failed" : "lost");
 		setMore("idle");
 		setLog((l) =>
 			l
@@ -340,7 +328,7 @@ function ContactLogCard({
 
 	return (
 		<Card as="section" aria-labelledby="contact-log-title" id="contact-log" className="scroll-mt-24">
-			<CardHeader className="mb-1">
+			<CardHeader>
 				<CardHeading>
 					<CardTitle size="sm" id="contact-log-title">
 						Contact log
@@ -352,8 +340,7 @@ function ContactLogCard({
 						variant="secondary"
 						icon={Call02Icon}
 						disabled={lane.wait !== null}
-						onClick={(e) => {
-							opener.mark(e);
+						onClick={() => {
 							setEditing({ kind: "record" });
 						}}
 					>
@@ -409,8 +396,6 @@ function ContactLogCard({
 												<IconButton
 													icon={MoreHorizontalIcon}
 													label="Change this entry"
-													onPointerDown={opener.mark}
-													onKeyDown={opener.mark}
 													size="sm"
 													disabled={lane.wait !== null}
 												/>
@@ -434,8 +419,8 @@ function ContactLogCard({
 							<Button size="sm" variant="ghost" loading={more === "loading"} onClick={showEarlier}>
 								Show earlier
 							</Button>
-							<span aria-live="polite" className="text-xs text-text-3 empty:hidden">
-								{more === "failed" ? "Earlier entries did not load. Try again." : ""}
+							<span aria-live="polite" className="text-xs text-text-3 empty:sr-only">
+								{more === "failed" ? READ_FAILED : more === "lost" ? "Earlier entries did not load. Try again." : ""}
 							</span>
 						</div>
 					) : null}
@@ -443,7 +428,6 @@ function ContactLogCard({
 			)}
 			{editing ? (
 				<OutcomeDialog
-					returnFocus={opener.returnFocus}
 					editing={editing}
 					personId={person.id}
 					first={first}
@@ -464,11 +448,6 @@ function ContactLogCard({
 
 const TITLE = { record: "Record a contact", correct: "Correct this entry", withdraw: "Withdraw this entry" } as const;
 
-/**
- * Record a contact with no follow-up task, correct an entry or withdraw it (REQ-MTG-022). A correction or withdrawal
- * needs a reason and keeps the earlier entry in the log. The form keeps its answers while it saves, after a refusal and
- * after a reload because the entry changed; the save's notice is inside the dialog.
- */
 function OutcomeDialog({
 	editing,
 	personId,
@@ -477,11 +456,8 @@ function OutcomeDialog({
 	onClose,
 	onSaved,
 	onConflict,
-	returnFocus,
 }: {
 	editing: Editing;
-	/** Focus back to the button that opened the dialog, or its menu's button (useOpener). */
-	returnFocus: (e: Event) => void;
 	personId: string;
 	first: string;
 	lane: SaveIntent;
@@ -492,20 +468,21 @@ function OutcomeDialog({
 	const [draft, setDraft] = useState<Draft>(() => (editing.kind === "correct" ? draftOf(editing.item) : emptyDraft()));
 	const [reason, setReason] = useState("");
 	const [errors, setErrors] = useState<DraftErrors & { reason?: string }>({});
+	const [focusProblem, refuseProblem] = useProblemFocus();
 	const outcomes =
 		editing.kind === "correct" && editing.item.taskId !== null
 			? OUTCOMES
 			: OUTCOMES.filter((o) => o !== "no_longer_needed");
 
-	async function submit(form: HTMLFormElement) {
+	async function submit() {
 		const why = editing.kind === "record" ? null : reasonOf(reason);
-		const parsed = editing.kind === "withdraw" ? null : outcomeInput(draft, { completable: false });
+		const parsed = editing.kind === "withdraw" ? null : outcomeInput(draft, { completable: false, now: new Date() });
 		const next: typeof errors = {
 			...(parsed && !parsed.ok ? parsed.errors : {}),
 			...(why && !why.ok ? { reason: why.error } : {}),
 		};
 		setErrors(next);
-		if (Object.keys(next).length) return focusFirstProblem(form);
+		if (Object.keys(next).length) return refuseProblem();
 		const reasonText = why?.ok ? why.reason : "";
 		let send: (key: string) => Promise<Awaited<ReturnType<typeof recordOutcome>>>;
 		if (editing.kind === "record") {
@@ -548,13 +525,14 @@ function OutcomeDialog({
 	return (
 		<NoticeInDialog {...lane.noticeProps}>
 			<Dialog open onOpenChange={(open) => !open && onClose()}>
-				<DialogContent size="md" onCloseAutoFocus={returnFocus}>
+				<DialogContent size="md">
 					<form
+						ref={focusProblem}
 						noValidate
 						className="contents"
 						onSubmit={(e) => {
 							e.preventDefault();
-							if (!lane.wait) void submit(e.currentTarget);
+							if (!lane.wait) void submit();
 						}}
 					>
 						<DialogHeader
@@ -588,13 +566,7 @@ function OutcomeDialog({
 							)}
 							{editing.kind !== "record" ? (
 								<Field label="Reason" error={errors.reason} hint="Kept in the log with your name.">
-									<Textarea
-										value={reason}
-										maxLength={500}
-										rows={2}
-										className="min-h-16"
-										onChange={(e) => setReason(e.target.value)}
-									/>
+									<Textarea value={reason} maxLength={500} rows={2} onChange={(e) => setReason(e.target.value)} />
 								</Field>
 							) : null}
 						</DialogBody>
@@ -624,38 +596,41 @@ function OutcomeDialog({
 type More = {
 	next: number | null;
 	loading: boolean;
-	failed: boolean;
+	missed: "lost" | "failed" | null;
 	more: () => void;
 	reset: (next: number | null) => void;
 };
-/** The next page of a list on "Show more": its items join the list once, and a failed read can be tried again. */
 function useMore<T>(
 	first: number | null,
-	load: (page: number) => Promise<Outcome<{ items: T[]; next: number | null }>>,
+	load: (page: number) => Promise<Outcome<{ items: T[]; next: number | null }> | ReadFailure>,
 	add: (items: T[]) => void,
 ): More {
 	const [next, setNext] = useState(first);
 	const generation = useRef(0);
-	const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+	const [state, setState] = useState<"idle" | "loading" | "lost" | "failed">("idle");
 	async function more() {
 		if (next === null || state === "loading") return;
 		setState("loading");
 		const started = generation.current;
 		const r = await load(next);
-		// A page that arrives after the list started again belongs to the old list: drop it.
 		if (started !== generation.current) return;
-		if (r.status !== "ok") return setState("failed");
+		if (r.status !== "ok") return setState(r.status === "failed" ? "failed" : "lost");
 		add(r.value.items);
 		setNext(r.value.next);
 		setState("idle");
 	}
-	/** Starts the list again: its first page was just replaced, and `next` is that page's continuation. */
 	function reset(first: number | null) {
 		generation.current++;
 		setNext(first);
 		setState("idle");
 	}
-	return { next, loading: state === "loading", failed: state === "failed", more, reset };
+	return {
+		next,
+		loading: state === "loading",
+		missed: state === "lost" || state === "failed" ? state : null,
+		more,
+		reset,
+	};
 }
 function ShowMore({ more, what }: { more: More; what: string }) {
 	if (more.next === null) return null;
@@ -664,8 +639,8 @@ function ShowMore({ more, what }: { more: More; what: string }) {
 			<Button size="sm" variant="ghost" loading={more.loading} onClick={more.more}>
 				Show more {what}
 			</Button>
-			<span aria-live="polite" className="text-xs text-text-3 empty:hidden">
-				{more.failed ? `More ${what} did not load. Try again.` : ""}
+			<span aria-live="polite" className="text-xs text-text-3 empty:sr-only">
+				{more.missed === "failed" ? READ_FAILED : more.missed ? `More ${what} did not load. Try again.` : ""}
 			</span>
 		</div>
 	);

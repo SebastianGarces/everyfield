@@ -1,4 +1,4 @@
-import { accountId, owner, revision as revisionId, tenantId } from "@everyfield/contracts/common";
+import { accountId, owner, revision as revisionId, tenantId, timeZone } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/onboarding";
 import { organizationOwner, plantOwner, sharingChoices } from "@everyfield/contracts/organizations";
 import { and, eq, isNull, sql } from "@everyfield/db/query";
@@ -7,9 +7,18 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { currentActor, liveOwner } from "../access/session.ts";
 import { setAuditDetails, type AuditWrite } from "../operations/writes.ts";
-import { choices, loadAffiliations, pairOf, type RelationshipNotice } from "../organizations/core.ts";
+import {
+	affiliationJson,
+	choices,
+	loadAffiliations,
+	lockingAffiliations,
+	pairOf,
+	type RelationshipNotice,
+} from "../organizations/core.ts";
 import { accountPersonProducer } from "../people/index.ts";
 import { creationEntry } from "../phases/creation-entry/index.ts";
+import { normalizeDescription } from "@everyfield/contracts/tasks";
+import { carryTasks } from "../tasks/writes.ts";
 import {
 	actor,
 	begin,
@@ -26,11 +35,10 @@ import {
 	type WriteContext,
 } from "./core.ts";
 import { ownReading } from "./reading.ts";
+import { doneSteps, starter } from "./steps.ts";
 
 export interface OnboardingEffects {
 	relationships(tx: Tx, inputs: readonly RelationshipNotice[]): Promise<void>;
-	// Required durable mail/notice writers share Tx. They enqueue only; providers
-	// run after commit. No default noop can silently drop a required consequence.
 	enqueue(
 		tx: Tx,
 		input: {
@@ -44,7 +52,7 @@ export interface OnboardingEffects {
 	): Promise<void>;
 }
 
-const off = sharingChoices.parse({
+const off = {
 	people: false,
 	meetings: false,
 	tasks: false,
@@ -52,26 +60,34 @@ const off = sharingChoices.parse({
 	wiki: false,
 	activity: false,
 	shared_findings: false,
-});
+} satisfies z.output<typeof sharingChoices>;
 export const pending = { status: "pending" } as const;
+const ZONE = timeZone.parse("America/Chicago");
 const startRow = z.object({ seats: z.number().int(), setup: z.boolean(), discovery: z.boolean() });
+const conversionStart = z.object({
+	seats: z.number().int(),
+	discovery: z.object({ id: z.uuid(), revision: revisionId, converted: z.boolean(), steps: z.unknown() }).nullable(),
+	links: z.array(affiliationJson),
+});
+function liveAffiliationsOf(accountId: string) {
+	const where = and(eq(t.affiliation.account_id, accountId), isNull(t.affiliation.ended_at));
+	if (!where) throw Error("An affiliation filter has no condition");
+	return where;
+}
 export async function profile(tx: Tx, accountId: string, d: typeof t.discovery.$inferSelect) {
-	const links = await loadAffiliations(
-		tx,
-		and(eq(t.affiliation.account_id, accountId), isNull(t.affiliation.ended_at))!,
-	);
+	const links = await loadAffiliations(tx, liveAffiliationsOf(accountId));
 	const relationships = links
 		.filter((a) => a.active)
-		.map((a) =>
-			c.conversionRelationship.parse({
-				relationshipId: a.id,
-				organization: organizationOwner.parse(pairOf(a).organization),
-				revision: a.revision,
-				consentRevision: a.consent_revision,
-				choices: choices(a),
-			}),
+		.map(
+			(a) =>
+				({
+					relationshipId: a.id,
+					organization: organizationOwner.parse(pairOf(a).organization),
+					revision: a.revision,
+					consentRevision: a.consent_revision,
+					choices: choices(a),
+				}) satisfies z.output<typeof c.conversionRelationship>,
 		);
-	// Documents stay private. Creation never copies bodies or selects all drafts.
 	return {
 		discoveryId: d.id,
 		revision: d.revision,
@@ -81,11 +97,23 @@ export async function profile(tx: Tx, accountId: string, d: typeof t.discovery.$
 	};
 }
 async function eligible(tx: Tx, ctx: WriteContext, kind: "planter" | "discovery") {
-	if (ctx.selected.kind !== "account") deny();
+	if (ctx.selected.kind !== "account") deny("unavailable");
 	const a = await actor(tx, ctx, true, true);
-	if (a.account.registration_state === "pending_domain" && a.account.registration_kind !== kind) deny();
-	if (!a.principal?.verified) deny();
+	if (a.account.registration_state === "pending_domain" && a.account.registration_kind !== kind) deny("unavailable");
+	if (!a.principal?.verified) deny("unavailable");
 	return { ...a, principal: a.principal };
+}
+function leadRole(cx: NewCommand, plantId: string, personId: string) {
+	const lead = { teamId: randomUUID(), roleId: randomUUID(), personId };
+	cx.writes.push(
+		sql`INSERT INTO team(id,plant_id,name,state,sort_order,leader_person_id,leader_source,leader_role_id)
+ VALUES (${lead.teamId}::uuid,${plantId}::uuid,'Leadership','forming',0,${personId}::uuid,'role_derived',${lead.roleId}::uuid)`,
+		sql`INSERT INTO team_role(id,plant_id,team_id,name,leadership,sort_order)
+ VALUES (${lead.roleId}::uuid,${plantId}::uuid,${lead.teamId}::uuid,'Lead pastor',true,0)`,
+		sql`INSERT INTO team_tenure(plant_id,role_id,person_id,started_on) SELECT ${plantId}::uuid,${lead.roleId}::uuid,
+ ${personId}::uuid,(clock_timestamp() AT TIME ZONE timezone)::date FROM plant WHERE id=${plantId}::uuid`,
+	);
+	return lead;
 }
 async function provision(
 	tx: Tx,
@@ -93,18 +121,17 @@ async function provision(
 	account: typeof t.account.$inferSelect,
 	input: z.infer<typeof c.plantBasics>,
 	displayName: string,
+	leads: boolean,
 ) {
 	const plantId = randomUUID(),
 		seatId = randomUUID(),
 		entry = creationEntry(tx, cx, plantId);
-	// One statement creates the plant, then its owner seat and its creation entry, which read the new plant's row so
-	// they run after it (their record bindings need the plant's tenant row).
 	const placed = await tx.execute(sql`WITH p AS (${tx
 		.insert(t.plant)
 		.values({
 			id: plantId,
 			name: input.name,
-			timezone: "America/Chicago",
+			timezone: ZONE,
 			warning_days: 7,
 			alert_days: 14,
 			digest_weekday: 0,
@@ -114,27 +141,29 @@ async function provision(
 			city: input.locality?.city ?? null,
 			state_province: input.locality?.stateProvince ?? null,
 			country: input.locality?.country ?? null,
+			lead_answer: leads ? "yes" : null,
 		})
 		.getSQL()} RETURNING id),
  s AS (INSERT INTO seat(id,account_id,plant_id,role,accepted_at) SELECT ${seatId}::uuid, ${account.id}::uuid, p.id, 'owner', clock_timestamp() FROM p RETURNING id),
  e AS (${entry.insert(sql`p`)})
  SELECT (SELECT count(*) FROM s)::int AS seats, (extract(epoch FROM (SELECT recorded_at FROM e))*1000)::float8 AS recorded`);
 	const row = z.object({ seats: z.literal(1), recorded: z.number() }).parse(placed.rows[0]);
-	// The plant is new in this transaction and the gate holds the account's lock, so the account's Person is the first.
 	const linked = await accountPersonProducer.ensureAccountPerson(tx, {
 		accountId: accountId.parse(account.id),
 		owner: { kind: "plant", id: tenantId.parse(plantId) },
 		selection: { kind: "first", displayName },
 	});
-	if (linked.status !== "ok" || linked.value.status !== "linked") deny();
+	if (linked.status !== "ok" || linked.value.status !== "linked") deny("unavailable");
 	const creation = await entry.recorded(new Date(row.recorded));
-	// The setup row and the account's activation go in the command's final statement with its audit rows.
+	const assignment = leads ? leadRole(cx, plantId, linked.value.personId) : null;
 	cx.writes.push(
 		tx.insert(t.onboarding_setup).values({
 			plant_id: plantId,
 			account_id: account.id,
 			creation_operation_id: cx.id,
-			lead: { answer: "pending" },
+			lead: assignment
+				? { answer: "yes", assignment, savedAt: new Date(row.recorded).toISOString() }
+				: { answer: "pending" },
 			journey: pending,
 			launch: pending,
 			people_step: "pending",
@@ -146,6 +175,7 @@ async function provision(
 	);
 	await event(tx, cx, plantId, "plant.created", "create");
 	await event(tx, cx, seatId, "membership.created", "create");
+	if (assignment) await event(tx, cx, plantId, "roles.changed", "assign", tenantId.parse(plantId));
 	return {
 		plant: plantOwner.parse({ kind: "plant", id: plantId }),
 		revision: "1",
@@ -158,11 +188,12 @@ async function provision(
 async function currentCreation<
 	T extends { plant: { id: string }; currentPhase: number; revision: string; materialRevision: string },
 >(tx: Tx, ctx: WriteContext, value: T) {
-	if (!(await liveOwner(tx, owner.parse({ kind: "plant", id: value.plant.id })))) deny();
+	if (!(await liveOwner(tx, owner.parse({ kind: "plant", id: value.plant.id })))) deny("unavailable");
 	const [plant] = await tx.select().from(t.plant).where(eq(t.plant.id, value.plant.id));
-	if (!plant) deny();
+	if (!plant) deny("unavailable");
 	const current = await currentActor(tx, ctx.session, { kind: "plant", id: tenantId.parse(plant.id) });
-	if (current.status !== "active" || current.context.kind !== "seat" || current.context.role !== "owner") deny();
+	if (current.status !== "active" || current.context.kind !== "seat" || current.context.role !== "owner")
+		deny("unavailable");
 	return {
 		...value,
 		status: "existing",
@@ -173,15 +204,13 @@ async function currentCreation<
 }
 export function creation(effects: OnboardingEffects) {
 	return {
-		async createPlant(tx: Tx, ctx: WriteContext, raw: z.infer<typeof c.createPlantRequest>) {
+		async createPlant(tx: Tx, ctx: WriteContext, raw: unknown) {
 			return reply(tx, async () => {
 				const q = parse(c.createPlantRequest, raw),
 					a = await eligible(tx, ctx, "planter");
 				const cx = await begin(tx, ctx, a.account.id, "onboarding.createPlant", q);
 				if (cx.kind === "replay")
 					return c.createPlantResult.parse(await currentCreation(tx, ctx, c.createPlantResult.parse(cx.value)));
-				// One statement locks the account's active seats and reads its setup and discovery; the gate already holds the
-				// account's lock, which every writer of these rows takes first.
 				const state = startRow.parse(
 					(
 						await tx.execute(sql`SELECT (SELECT count(*) FROM (SELECT id FROM seat WHERE account_id=${a.account.id}::uuid
@@ -192,7 +221,7 @@ export function creation(effects: OnboardingEffects) {
 				if (state.seats || state.setup) deny("active_seat_conflict");
 				if (state.discovery) deny("association_resolution_required");
 				revision(q.expectedRevision, a.account.revision);
-				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name);
+				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name, false);
 				await effects.enqueue(
 					tx,
 					{
@@ -212,14 +241,14 @@ export function creation(effects: OnboardingEffects) {
 				}));
 			});
 		},
-		async createDiscovery(tx: Tx, ctx: WriteContext, raw: z.infer<typeof c.createDiscoveryRequest>) {
+		async createDiscovery(tx: Tx, ctx: WriteContext, raw: unknown) {
 			return reply(tx, async () => {
 				const q = parse(c.createDiscoveryRequest, raw),
 					a = await eligible(tx, ctx, "discovery");
 				const cx = await begin(tx, ctx, a.account.id, "discovery.create", q);
 				if (cx.kind === "replay") {
 					const [current] = await tx.select().from(t.discovery).where(eq(t.discovery.account_id, a.account.id));
-					if (!current || current.converted_at) deny();
+					if (!current || current.converted_at) deny("unavailable");
 					await seatless(tx, a.account.id);
 					return c.createDiscoveryResult.parse(cx.value);
 				}
@@ -239,6 +268,8 @@ export function creation(effects: OnboardingEffects) {
 					converted_at: null,
 					converted_plant_id: null,
 					conversion_operation_id: null,
+					steps: [],
+					steps_revision: "1",
 				};
 				cx.writes.push(
 					tx.insert(t.discovery).values(d),
@@ -247,7 +278,7 @@ export function creation(effects: OnboardingEffects) {
 						.set({ registration_state: "active", revision: sql`${t.account.revision}+1` })
 						.where(eq(t.account.id, a.account.id)),
 				);
-				await event(tx, cx, d!.id, "identity.domain_accepted", "create");
+				await event(tx, cx, d.id, "identity.domain_accepted", "create");
 				await effects.enqueue(
 					tx,
 					{
@@ -259,14 +290,20 @@ export function creation(effects: OnboardingEffects) {
 					},
 					cx,
 				);
-				const savedProfile = await profile(tx, a.account.id, d!);
+				const savedProfile = {
+					discoveryId: d.id,
+					revision: d.revision,
+					relationships: [],
+					reading: await ownReading(tx, a.account.id),
+					documentProposals: [],
+				};
 				return finish(tx, cx, c.createDiscoveryResult, () => ({
 					status: "active",
 					profile: savedProfile,
 				}));
 			});
 		},
-		async convertDiscovery(tx: Tx, ctx: WriteContext, raw: z.infer<typeof c.convertDiscoveryRequest>) {
+		async convertDiscovery(tx: Tx, ctx: WriteContext, raw: unknown) {
 			return reply(tx, async () => {
 				const q = parse(c.convertDiscoveryRequest, raw),
 					a = await eligible(tx, ctx, "discovery");
@@ -275,31 +312,29 @@ export function creation(effects: OnboardingEffects) {
 					return c.convertDiscoveryResult.parse(
 						await currentCreation(tx, ctx, c.convertDiscoveryResult.parse(cx.value)),
 					);
-				await seatless(tx, a.account.id);
-				// Lock order shared with organization writes, whose gate locks the actor account, then the organization,
-				// then the link. With the profile, this statement locks the owners' accounts the notices share-lock, then
-				// the linked organizations, before any link.
 				const linked = sql`SELECT organization_id FROM affiliation WHERE account_id=${a.account.id}::uuid AND ended_at IS NULL`;
 				const organizationsLocked = sql`(SELECT count(*) FROM (WITH owners AS MATERIALIZED (SELECT o.id FROM account o WHERE o.id IN (SELECT account_id FROM seat WHERE organization_id IN (${linked}) AND role='owner' AND ended_at IS NULL) ORDER BY o.id FOR SHARE)
 	SELECT o.id FROM organization o WHERE o.id IN (${linked}) AND (SELECT count(*) FROM owners)>=0 ORDER BY o.id FOR NO KEY UPDATE) locked)>=0`;
-				const [d] = await tx
-					.select()
-					.from(t.discovery)
-					.where(
-						and(eq(t.discovery.id, q.input.discoveryId), eq(t.discovery.account_id, a.account.id), organizationsLocked),
-					)
-					.for("update");
-				if (!d || d.converted_at) deny();
-				revision(q.expectedRevision, d.revision);
-				const links = await loadAffiliations(
-					tx,
-					and(eq(t.affiliation.account_id, a.account.id), isNull(t.affiliation.ended_at))!,
-					true,
+				const held = conversionStart.parse(
+					(
+						await tx.execute(sql`WITH held_seats AS MATERIALIZED (SELECT id FROM seat WHERE account_id=${a.account.id}::uuid
+ AND ended_at IS NULL FOR UPDATE),
+ held_discovery AS MATERIALIZED (SELECT x.id, x.revision::text AS revision, x.converted_at IS NOT NULL AS converted,
+  x.steps FROM discovery x WHERE x.id=${q.input.discoveryId}::uuid AND x.account_id=${a.account.id}::uuid
+  AND CASE WHEN EXISTS(SELECT FROM held_seats) THEN false ELSE ${organizationsLocked} END FOR UPDATE),
+ held_links AS MATERIALIZED (${lockingAffiliations(sql`l.account_id=${a.account.id}::uuid AND l.ended_at IS NULL
+  AND EXISTS(SELECT FROM held_discovery WHERE NOT converted AND revision=${q.expectedRevision})`)})
+ SELECT (SELECT count(*) FROM held_seats)::int AS seats, (SELECT row_to_json(held_discovery) FROM held_discovery) AS discovery,
+  (SELECT coalesce(json_agg(held_links ORDER BY held_links.id),'[]') FROM held_links) AS links`)
+					).rows[0],
 				);
+				if (held.seats) deny("active_seat_conflict");
+				const d = held.discovery;
+				if (!d || d.converted) deny("unavailable");
+				revision(q.expectedRevision, d.revision);
+				const links = held.links;
 				const selected = [];
-				for (const selection of [...q.input.relationships].sort((a, b) =>
-					a.relationshipId.localeCompare(b.relationshipId),
-				)) {
+				const matched = (selection: { relationshipId: string; organization: z.output<typeof organizationOwner> }) => {
 					const old = links.find((link) => link.id === selection.relationshipId);
 					if (
 						!old ||
@@ -307,12 +342,38 @@ export function creation(effects: OnboardingEffects) {
 						old.organization_id !== selection.organization.id ||
 						old.organization_kind !== selection.organization.organizationKind
 					)
-						deny();
+						deny("unavailable");
+					return old;
+				};
+				for (const selection of [...q.input.relationships].sort((a, b) =>
+					a.relationshipId.localeCompare(b.relationshipId),
+				)) {
+					const old = matched(selection);
 					revision(selection.expectedRelationshipRevision, old.revision);
 					revision(selection.expectedConsentRevision, old.consent_revision);
+					const before = choices(old);
+					if (Object.entries(selection.choices).some(([k, on]) => on && !before[k as keyof typeof before]))
+						deny("unavailable");
 					selected.push({ old, selection });
 				}
-				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name);
+				for (const ending of q.input.ended) revision(ending.expectedRelationshipRevision, matched(ending).revision);
+				const decided = new Set([...q.input.relationships, ...q.input.ended].map((r) => r.relationshipId));
+				if (links.some((link) => link.active && !decided.has(link.id))) deny("conflict");
+				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name, true);
+				const done = doneSteps(d.steps);
+				carryTasks(
+					{ ...cx, actor: { accountId: a.account.id, plantId: result.plant.id } },
+					ZONE,
+					{ accountId: accountId.parse(a.account.id), displayName: a.principal.display_name, seated: true },
+					starter.items.map((i) => ({
+						title: i.title,
+						description: normalizeDescription(i.description),
+						category: starter.category,
+						priority: i.priority,
+						step_key: i.key,
+						doneAt: done.get(i.key) ?? null,
+					})),
+				);
 				const relationships: z.infer<typeof c.conversionRelationship>[] = [];
 
 				const notices: RelationshipNotice[] = [];
@@ -337,8 +398,9 @@ export function creation(effects: OnboardingEffects) {
 							.returning()
 					: [];
 				for (const { old, selection } of selected) {
-					const link = newLinks.find((link) => link.organization_id === old.organization_id)!;
-					const id = await event(tx, cx, link!.id, "affiliation.approved", "accept");
+					const link = newLinks.find((link) => link.organization_id === old.organization_id);
+					if (!link) throw Error(`Conversion wrote no relationship for organization ${old.organization_id}`);
+					const id = await event(tx, cx, link.id, "affiliation.approved", "accept");
 
 					setAuditDetails(
 						cx,
@@ -352,18 +414,18 @@ export function creation(effects: OnboardingEffects) {
 					notices.push({
 						eventId: id,
 						actorId: a.account.id,
-						relationshipId: link!.id,
+						relationshipId: link.id,
 						pair: { kind: "plant", subject: result.plant, organization: selection.organization },
 						kind: "relationship_approved",
-						revision: link!.revision,
+						revision: link.revision,
 						operationId: cx.id,
 					});
 					relationships.push(
 						c.conversionRelationship.parse({
-							relationshipId: link!.id,
+							relationshipId: link.id,
 							organization: selection.organization,
-							revision: link!.revision,
-							consentRevision: link!.consent_revision,
+							revision: link.revision,
+							consentRevision: link.consent_revision,
 							choices: selection.choices,
 						}),
 					);
@@ -374,6 +436,7 @@ export function creation(effects: OnboardingEffects) {
 							.update(t.affiliation)
 							.set({
 								ended_at: now,
+								share_foundations: false,
 								revision: sql`${t.affiliation.revision}+1`,
 								consent_revision: sql`${t.affiliation.consent_revision}+1`,
 							})
@@ -415,6 +478,8 @@ export function creation(effects: OnboardingEffects) {
 					})
 					.where(eq(t.discovery.id, d.id))
 					.returning();
+				const convertedAt = converted?.converted_at;
+				if (!convertedAt) throw Error(`Discovery ${d.id} was converted without a conversion time`);
 				await event(tx, cx, d.id, "identity.domain_accepted", "retire");
 				await effects.enqueue(
 					tx,
@@ -433,7 +498,7 @@ export function creation(effects: OnboardingEffects) {
 					status: "converted",
 					...facts,
 					discoveryId: d.id,
-					convertedAt: converted!.converted_at!.toISOString(),
+					convertedAt: convertedAt.toISOString(),
 					relationships,
 					documentProposals: [],
 				}));

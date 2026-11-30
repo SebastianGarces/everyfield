@@ -1,12 +1,9 @@
-// The phases reads of INV-tenancy (tenancy.test.mts): church A's phase journey, declared and moved through the phase
-// writes as its owner, and its one read.
 import { createPhaseWriter, phaseReader } from "../../../packages/domain/src/phases/index.ts";
+import { tenancyCase, type Tenancy, type TenancyOwner } from "./tenancy-case.mts";
 
-/** The phase notice port as a local fake that sends nothing: no notice is read back here. */
 const phases = createPhaseWriter({ notices: async () => {} });
 
-/** Church A declares the phase it joined in, then moves to the next with a reason, which leaves two history entries. */
-export async function seedPhases(t) {
+export async function seedPhases(t: Tenancy) {
 	const { MARK, key, ok } = t;
 	const db = t.f.db;
 	const state = async () => ok(await phaseReader.readHistory(db, t.ownerA.actor)).state;
@@ -27,22 +24,15 @@ export async function seedPhases(t) {
 	);
 }
 
-export function phasesCases(t, who) {
+export function phasesCases(t: Tenancy, who: TenancyOwner) {
 	return [
-		[
-			"phases:phaseReader.readHistory",
-			{
-				run: () => phaseReader.readHistory(t.f.db, who.actor),
-				// It reads the caller's own church only: church B's untouched journey.
-				expected: {
-					value: {
-						state: { phase: 1, revision: "1", declarable: true },
-						plantName: "Synthetic plant",
-						timeZone: "UTC",
-						entries: [],
-					},
-				},
+		tenancyCase("phases:phaseReader.readHistory", () => phaseReader.readHistory(t.f.db, who.actor), {
+			value: {
+				state: { phase: 1, revision: "1", declarable: true },
+				plantName: "Synthetic plant",
+				timeZone: "UTC",
+				entries: [],
 			},
-		],
+		}),
 	];
 }

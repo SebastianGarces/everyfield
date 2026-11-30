@@ -1,4 +1,4 @@
-import { requestIdentity, type Clock, type RequestIdentity } from "@everyfield/contracts/common";
+import { type Clock, type RequestIdentity } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/launch";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -6,13 +6,13 @@ import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
 import { seatHeld, type RequestActor } from "../access/session.ts";
-import { hash } from "../operations/canonical.ts";
 import { auditTransaction } from "../operations/writes.ts";
 import { SEED } from "./catalog.ts";
-import { deny, parse, scopeOf, settle, type Scope } from "./core.ts";
-import { heldPractices, milestoneJson, milestoneOf, planColumns, planOf, systemClock } from "./reads.ts";
+import { deny, identityOf, keyed, parse, priorKey, priorRow, replay, scopeOf, settle, type Scope } from "./core.ts";
+import { heldPractices, milestoneJson, milestoneOf, planAfter, systemClock } from "./reads.ts";
+import { gatheringCommands } from "./gathering.ts";
+import { outcomeCommands } from "./outcome.ts";
 
-/** A milestone a person just completed, and the church's other current Owners and Admins to tell (NTF-009). */
 export type MilestoneCompleted = {
 	plantId: string;
 	plantName: string;
@@ -23,42 +23,7 @@ export type MilestoneCompleted = {
 	operationId: string;
 	recipients: string[];
 };
-/** Queues the Launch notifications in the completion's transaction: the notification service's port. */
 export type LaunchNotices = (tx: Transaction, completed: MilestoneCompleted) => Promise<unknown>;
-
-type Operation = "launch.schedule" | "launch.postpone" | "launch.completeMilestone" | "launch.reopenMilestone";
-const priorRow = z.object({ request_identity: z.unknown(), result: z.unknown() }).nullable();
-/** The stored answer of an earlier request with this key, as a CTE named `prior`. */
-const priorKey = (scope: Scope, key: string) =>
-	sql`prior AS (SELECT a.request_identity,a.result FROM audit_event a WHERE a.tenant_id=${scope.plantId}::uuid AND a.request_key=${key})`;
-function identityOf(
-	scope: Scope,
-	operation: Operation,
-	q: { requestKey: string; expectedRevision: string; input: unknown },
-) {
-	return requestIdentity.parse({
-		owner: { kind: "plant", id: scope.plantId },
-		actorId: scope.accountId,
-		operation,
-		requestKey: q.requestKey,
-		digest: hash({ operation, expectedRevision: q.expectedRevision, input: q.input }),
-	});
-}
-/** The same request replays its stored answer; another request with the key is refused. */
-function replay(prior: NonNullable<z.infer<typeof priorRow>>, identity: RequestIdentity) {
-	const stored = requestIdentity.safeParse(prior.request_identity);
-	if (
-		!stored.success ||
-		stored.data.actorId !== identity.actorId ||
-		stored.data.operation !== identity.operation ||
-		stored.data.digest !== identity.digest
-	)
-		deny("idempotency_conflict");
-	return prior.result;
-}
-/** The command's own audit columns: the request key, its identity and the stored answer. */
-const keyed = (identity: RequestIdentity, result: unknown) =>
-	sql`${identity.requestKey},${JSON.stringify(identity)}::jsonb,${JSON.stringify(result)}::jsonb`;
 
 const SEED_ROWS = JSON.stringify(
 	SEED.map((m) => ({ key: m.key, area: m.area, title: m.title, description: m.description, position: m.position })),
@@ -72,12 +37,6 @@ const SEED_TASKS = JSON.stringify(
 		})),
 	),
 );
-/**
- * LCH-003/009: every fixed milestone and prep task the church does not have yet, as CTEs `ms` and `tk`, with their
- * history rows in `seeded`. Seed identity is the unique (plant, template key) of a milestone and (plant, launch task
- * key) of a task. A task a person deleted keeps its key, and one they renamed keeps it too, so a later repair inserts
- * neither again. Prep tasks are ordinary undated, unassigned Launch prep tasks; Tasks owns every later change.
- */
 const seedCtes = (
 	scope: Scope,
 	op: string,
@@ -105,7 +64,6 @@ const lockRow = z.object({
 	prior: priorRow,
 	launch: launchRow.nullable(),
 });
-/** The command's first statement: its gate, its stored answer if any, and the church's launch row locked. */
 async function lockLaunch(tx: Transaction, scope: Scope, key: string, create: boolean) {
 	const { rows } = await tx.execute(sql`WITH gate AS (SELECT ${scope.admin} AS ok), ${priorKey(scope, key)},
  cur AS (${
@@ -118,11 +76,6 @@ async function lockLaunch(tx: Transaction, scope: Scope, key: string, create: bo
  })
  SELECT (SELECT ok FROM gate) AS ok,(SELECT to_jsonb(prior) FROM prior) AS prior,(SELECT to_jsonb(cur) FROM cur) AS launch`);
 	return lockRow.parse(rows[0]);
-}
-/** The plan after a write, in the write's transaction. */
-async function planAfter(tx: Transaction, scope: Scope, clock: Clock) {
-	const { rows } = await tx.execute(sql`SELECT ${planColumns(sql`${scope.plantId}::uuid`)}`);
-	return planOf(rows[0], clock).plan;
 }
 
 const dateAnswer = z.object({ outcome: z.enum(["changed", "noop"]) });
@@ -140,12 +93,8 @@ const milestoneLock = z.object({
 export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clock }) {
 	const clock = config.clock ?? systemClock;
 
-	/**
-	 * One date command: the locked launch row, the decided change, then one write statement with the launch row, any
-	 * missing readiness and the history row, then the plan. A refusal rolls everything back.
-	 */
 	async function dateCommand(
-		db: Database,
+		db: Database | Transaction,
 		authority: RequestActor,
 		operation: "launch.schedule" | "launch.postpone",
 		q: { requestKey: string; expectedRevision: string; input: unknown },
@@ -187,12 +136,8 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 		});
 	}
 
-	/**
-	 * One milestone command on the locked milestone, with its live linked tasks, the held-practice count, the actor's
-	 * name and the other current Owners and Admins.
-	 */
 	async function milestoneCommand(
-		db: Database,
+		db: Database | Transaction,
 		authority: RequestActor,
 		operation: "launch.completeMilestone" | "launch.reopenMilestone",
 		q: { requestKey: string; expectedRevision: string; input: { milestoneId: string } },
@@ -207,6 +152,11 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 		const scope = scopeOf(authority);
 		const identity = identityOf(scope, operation, q);
 		return auditTransaction(db, async (tx) => {
+			await tx.execute(sql`WITH m AS (SELECT id,plant_id,template_key FROM launch_milestone WHERE id=${q.input.milestoneId}::uuid
+	AND plant_id=${scope.plantId}::uuid AND removed_at IS NULL AND ${scope.admin} FOR UPDATE),
+ k AS (SELECT k.id FROM task k JOIN m ON m.plant_id=k.plant_id AND split_part(k.launch_task_key,'/',1)=m.template_key
+	WHERE k.deleted_at IS NULL FOR SHARE OF k)
+ SELECT (SELECT count(*) FROM m) AS milestones_locked,(SELECT count(*) FROM k) AS linked_tasks_share_locked`);
 			const { rows } =
 				await tx.execute(sql`WITH gate AS (SELECT ${scope.admin} AS ok), ${priorKey(scope, q.requestKey)},
  m AS (SELECT * FROM launch_milestone WHERE id=${q.input.milestoneId}::uuid AND plant_id=${scope.plantId}::uuid
@@ -221,10 +171,10 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 			const lock = milestoneLock.parse(rows[0]);
 			if (lock.prior) {
 				const stored = storedMilestone.parse(replay(lock.prior, identity));
-				return c.milestoneResult.parse({
+				return {
 					outcome: stored.outcome,
 					milestone: milestoneOf(stored.milestone, stored.practices),
-				});
+				} satisfies z.output<typeof c.milestoneResult>;
 			}
 			if (!lock.ok || !lock.milestone) deny("access_denied");
 			const m = milestoneOf(lock.milestone, lock.practices);
@@ -232,10 +182,6 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 			return c.milestoneResult.parse(await decide(tx, scope, m, lock, identity));
 		});
 	}
-	/**
-	 * Changes the locked milestone and writes its history row with the stored answer, in one statement. The answer keeps
-	 * the milestone as saved, so a replay returns it unchanged.
-	 */
 	async function saveMilestone(
 		tx: Transaction,
 		scope: Scope,
@@ -260,14 +206,15 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 		return { op, result: { outcome: "changed" as const, milestone: saved } };
 	}
 
+	const manual = (id: string) => {
+		if (c.derivedMilestone.safeParse(id).success) deny("derived_evidence_only");
+		return id;
+	};
+
 	return {
-		/**
-		 * launch.schedule (LCH-001, LCH-003): set, move or recommit Launch Sunday. The first date, and any date while
-		 * readiness is incomplete, also creates the missing milestones and prep tasks in the same change. The same date
-		 * again changes nothing and records nothing. A move keeps every task's assignee, due date and status, and never
-		 * moves the phase.
-		 */
-		async schedule(db: Database, authority: RequestActor, raw: unknown) {
+		...outcomeCommands(clock),
+		...gatheringCommands(clock),
+		async schedule(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 			return settle(async () => {
 				const q = parse(c.scheduleRequest, raw);
 				return dateCommand(db, authority, "launch.schedule", q, (current) => {
@@ -288,8 +235,7 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 				});
 			});
 		},
-		/** launch.postpone (LCH-001): clears the active date with a reason. History keeps the former date. */
-		async postpone(db: Database, authority: RequestActor, raw: unknown) {
+		async postpone(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 			return settle(async () => {
 				const q = parse(c.postponeRequest, raw);
 				return dateCommand(db, authority, "launch.postpone", q, (current) => {
@@ -301,13 +247,7 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 				});
 			});
 		},
-		/**
-		 * launch.ensureReadiness (LCH-009): when an Owner or Admin opens a dated plan whose readiness is incomplete (a date
-		 * saved in onboarding, or an interrupted seed), create only the missing milestones and prep tasks. The locked
-		 * launch row serializes two tabs; the seed identities make a repeat create nothing. Never resets, deletes or
-		 * completes anything. Returns how many it created.
-		 */
-		async ensureReadiness(db: Database, authority: RequestActor) {
+		async ensureReadiness(db: Database | Transaction, authority: RequestActor) {
 			return settle(async () => {
 				const scope = scopeOf(authority);
 				return db.transaction(async (tx) => {
@@ -325,15 +265,10 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 				});
 			});
 		},
-		/**
-		 * launch.completeMilestone (LCH-004, NTF-009): a person marks the milestone complete, open tasks allowed. The page's
-		 * linked-task digest must still match: if someone changed the tasks since, nothing saves and the refusal carries
-		 * the current milestone to review. Completing a completed milestone that needs no review changes nothing and
-		 * tells no one; otherwise each other current Owner and Admin gets one Launch notification.
-		 */
-		async completeMilestone(db: Database, authority: RequestActor, raw: unknown) {
+		async completeMilestone(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 			return settle(async () => {
 				const q = parse(c.completeMilestoneRequest, raw);
+				manual(q.input.milestoneId);
 				return milestoneCommand(db, authority, "launch.completeMilestone", q, async (tx, scope, m, lock, identity) => {
 					if (c.reviewedOf(m.tasks) !== q.input.reviewed) deny("stale_review", { milestone: m });
 					if (m.completion && !m.needsReview) return { outcome: "noop", milestone: m };
@@ -359,10 +294,10 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 				});
 			});
 		},
-		/** launch.reopenMilestone (LCH-004): a person reopens a completed milestone; its tasks stay as they are. */
-		async reopenMilestone(db: Database, authority: RequestActor, raw: unknown) {
+		async reopenMilestone(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 			return settle(async () => {
 				const q = parse(c.reopenMilestoneRequest, raw);
+				manual(q.input.milestoneId);
 				return milestoneCommand(db, authority, "launch.reopenMilestone", q, async (tx, scope, m, _lock, identity) => {
 					if (!m.completion) return { outcome: "noop", milestone: m };
 					const { result } = await saveMilestone(tx, scope, m, identity, {

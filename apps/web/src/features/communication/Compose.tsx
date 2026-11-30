@@ -1,48 +1,35 @@
 "use client";
+import { counted, countWord, lost } from "@everyfield/contracts/common";
 
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { Button, ConfirmDialog, Field, Select } from "@everyfield/ui/controls";
-import { Icon } from "@everyfield/ui/foundations";
-import { useEffect, useRef, useState } from "react";
-import { deleteDraft, readDraft, readMeetingContext, readMeetingTemplate, saveDraft, handOff } from "./actions.ts";
+import { Alert, Button, ConfirmDialog, Field, Select, TextButton } from "@everyfield/ui/controls";
+import { Icon, useFocusOnChange } from "@everyfield/ui/foundations";
+import { useState, type ComponentProps } from "react";
+import { createRead, useRead } from "../../components/read.tsx";
+import { useLocalStore, useShallow, useStore } from "../../components/store.ts";
+import { unsavedMark } from "../../components/save/leave.ts";
+import { deleteDraft, saveDraft, handOff } from "./actions.ts";
+import { readDraft, readMeetingContext, readMeetingTemplate } from "./fetch.ts";
 import { bodyToTextResult, textToBody } from "./body.ts";
-import {
-	audienceSize,
-	blankForm,
-	draftPayload,
-	formFrom,
-	formatWhen,
-	isLocked,
-	listed,
-	plural,
-	writeReason,
-	type Form,
-} from "./composeModel.ts";
+import { audienceSize, draftPayload, formatWhen, isLocked, listed, writeReason, type Form } from "./composeModel.ts";
 import { PreviewStage } from "./EmailFrame.tsx";
 import { pickSampleName } from "./fields.ts";
 import { MessageEditor } from "./MessageEditor.tsx";
 import {
 	deliveryText,
+	noRecipientReason,
 	scheduleText,
 	outcomeText,
 	scheduledNotSentText,
 	templateBinding,
-	type Draft,
 	type Handoff,
-	type MeetingContext,
-	type Outcome,
 	type PageData,
 	type Step,
-	type Template,
 } from "./model.ts";
+import { createComposeStore, type Opened, type Opening } from "./Compose.store.ts";
 import { useKeys } from "./useKeys.ts";
-import { ReviewStep, type SendPlan } from "./ReviewStep.tsx";
+import { ReviewStep } from "./ReviewStep.tsx";
 import { useAudienceSummary, WhoStep } from "./WhoStep.tsx";
-
-// The guided compose flow: Who, Write, Review and send. The address names the step, so Back and reload work. A new
-// message lives in this form until the planter saves it on purpose: Save draft, the move to Review, or a send. That
-// keeps a message the planter started and left from piling up as a "No subject" draft. Review always works on a saved
-// revision. A saved draft can be deleted.
 
 const STEPS: { value: Step; label: string }[] = [
 	{ value: "who", label: "Who" },
@@ -50,7 +37,6 @@ const STEPS: { value: Step; label: string }[] = [
 	{ value: "review", label: "Review and send" },
 ];
 
-/** The meeting's own local date and time, as words. The parts are not shifted by the viewer's zone. */
 function meetingWhen(date: string, time: string): string {
 	const [y, m, d] = date.split("-").map(Number);
 	const [h, min] = time.split(":").map(Number);
@@ -60,164 +46,183 @@ function meetingWhen(date: string, time: string): string {
 	);
 }
 
-type Loaded = { status: "loading" } | { status: "ready" } | { status: "failed"; text: string };
+async function open(id: string, handoff: Handoff | null): Promise<Opening> {
+	if (id !== "new") {
+		const draft = await readDraft(id);
+		if (draft.status === "lost" || draft.status === "failed") return { kind: "unreachable", read: draft.status };
+		return draft.status === "ok" ? { kind: "draft", draft: draft.value } : { kind: "missing" };
+	}
+	if (!handoff) return { kind: "new", meeting: null, template: null, guests: false, notes: [] };
+	const context = await readMeetingContext(handoff.meeting);
+	if (context.status === "lost" || context.status === "failed") return { kind: "unreachable", read: context.status };
+	if (context.status !== "ok")
+		return {
+			kind: "new",
+			meeting: null,
+			template: null,
+			guests: false,
+			notes: ["That meeting is not available. The message has no meeting."],
+		};
+	const found = handoff.template ? await readMeetingTemplate(context.value.type) : null;
+	if (found?.status === "lost" || found?.status === "failed") return { kind: "unreachable", read: found.status };
+	return {
+		kind: "new",
+		meeting: context.value,
+		template: found?.status === "ok" ? found.value : null,
+		guests: handoff.recipients === "guests",
+		notes:
+			found && found.status !== "ok"
+				? ["No invitation template for this meeting type. Write the message, or start from another template."]
+				: [],
+	};
+}
 
-export function Compose({
-	data,
-	id,
-	step,
-	handoff,
-	onStep,
-	onSaved,
-	onLeave,
-	onDeleted,
-	onDone,
-}: {
+const openings = createRead(open, {
+	failed: (): Opening => ({ kind: "unreachable", read: "lost" }),
+	keep: (opening) => opening.kind !== "unreachable",
+});
+const meetingContexts = createRead((meetingId: string) => readMeetingContext(meetingId), {
+	failed: () => lost,
+});
+
+const SAMPLE = pickSampleName("compose");
+
+type Shown = { id: string; handoff: Handoff | null; held: string | null };
+
+const stillShown = (shown: Shown, id: string, handoff: Handoff | null) =>
+	id === shown.held ||
+	(id === shown.id && JSON.stringify(handoff) === JSON.stringify(shown.handoff)) ||
+	(id === "new" && handoff === null && shown.id === "new");
+
+type ComposeProps = {
 	data: PageData;
 	id: string;
 	step: Step;
 	handoff: Handoff | null;
 	onStep: (step: Step) => void;
-	/** The draft has an id now. The address changes to it by replace. */
 	onSaved: (id: string, step: Step) => void;
 	onLeave: () => void;
-	/** The draft was deleted. The screen returns to Messages. */
 	onDeleted: () => void;
 	onDone: (messageId: string, text: string) => void;
-}) {
+};
+
+export function Compose(props: ComposeProps) {
+	const [shown, setShown] = useState<Shown>({ id: props.id, handoff: props.handoff, held: null });
+	const next = stillShown(shown, props.id, props.handoff)
+		? shown
+		: { id: props.id, handoff: props.handoff, held: null };
+	if (next !== shown) setShown(next);
+	const openId = next.id;
+	const openHandoff = next.handoff;
+	const opening = useRead(openings, openId, openHandoff);
+	const opened = opening.value;
+	if (opened === undefined) {
+		return (
+			<p role="status" className="text-md text-text-2">
+				Opening the message.
+			</p>
+		);
+	}
+	if (opened.kind === "unreachable") {
+		return (
+			<Alert
+				role="alert"
+				actions={
+					<>
+						<Button variant="secondary" onClick={opening.retry}>
+							Try again
+						</Button>
+						<Button variant="ghost" onClick={props.onLeave}>
+							Back to messages
+						</Button>
+					</>
+				}
+			>
+				{outcomeText({ status: opened.read })}
+			</Alert>
+		);
+	}
+	if (opened.kind === "missing") {
+		return (
+			<Alert
+				role="alert"
+				actions={
+					<Button variant="secondary" onClick={props.onLeave}>
+						Back to messages
+					</Button>
+				}
+			>
+				That message is not here. It may have been deleted.
+			</Alert>
+		);
+	}
+	return (
+		<ComposeForm
+			key={openings.key(openId, openHandoff)}
+			{...props}
+			opening={opened}
+			onHeld={(id) => setShown((current) => ({ ...current, held: id }))}
+		/>
+	);
+}
+
+function ComposeForm({
+	data,
+	id,
+	step,
+	opening,
+	onHeld,
+	onStep,
+	onSaved,
+	onLeave,
+	onDeleted,
+	onDone,
+}: ComposeProps & { opening: Opened; onHeld: (id: string) => void }) {
 	const keys = useKeys();
-	const busy = useRef(false);
-	const [form, setForm] = useState<Form>(blankForm);
-	const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
-	const [saved, setSaved] = useState(() => JSON.stringify(draftPayload(blankForm())));
-	const [extra, setExtra] = useState<Template[]>([]);
-	const [meeting, setMeeting] = useState<MeetingContext | null>(null);
-	const [notes, setNotes] = useState<string[]>([]);
-	const [undo, setUndo] = useState<{
-		subject: string;
-		text: string;
-		templateKey: string;
-		binding: Pick<Form, "templateId" | "templateSource">;
-	} | null>(null);
-	const [pending, setPending] = useState<string | null>(null);
-	const [problem, setProblem] = useState<string | null>(null);
-	const [plan, setPlan] = useState<SendPlan | null>(null);
-	const [leaving, setLeaving] = useState(false);
-	const [deleting, setDeleting] = useState(false);
-	const [scheduledId, setScheduledId] = useState<string | null>(null);
-	const [sample] = useState(() => pickSampleName("compose"));
-	/** The id this form already holds, set the moment a save returns, before the address changes to it. */
-	const heldId = useRef<string | null>(null);
-	const heading = useRef<HTMLHeadingElement>(null);
-	const { summary, failed, ready } = useAudienceSummary(form.audience);
+	const store = useLocalStore(() => createComposeStore({ opening, templates: data.templates }));
+	const {
+		form,
+		saved,
+		extra,
+		notes,
+		undo,
+		pending,
+		problem,
+		plan,
+		scheduledId,
+		counted: audienceCounted,
+		previewed,
+		actions,
+	} = useStore(
+		store,
+		useShallow((state) => ({
+			form: state.form,
+			saved: state.saved,
+			extra: state.extra,
+			notes: state.notes,
+			undo: state.undo,
+			pending: state.pending,
+			problem: state.problem,
+			plan: state.plan,
+			scheduledId: state.scheduledId,
+			counted: state.counted,
+			previewed: state.previewed,
+			actions: state.actions,
+		})),
+	);
+	const heading = useFocusOnChange<HTMLHeadingElement>(step);
+	const openedMeeting = opening.kind === "new" ? opening.meeting : null;
+	const meetingRead = useRead(!openedMeeting && form.meetingId ? meetingContexts : null, form.meetingId ?? "");
+	const meeting = openedMeeting ?? (meetingRead.value?.status === "ok" ? meetingRead.value.value : null);
+	const { summary, failed, ready } = useAudienceSummary(form.audience, audienceCounted);
 	const templates = [
 		...data.templates,
 		...extra.filter((t) => !data.templates.some((d) => d.templateId === t.templateId)),
 	];
 	const locked = isLocked(form);
 
-	// Open: a new message, the meeting handoff, or a saved draft.
-	useEffect(() => {
-		let live = true;
-		const fail = (text: string) => live && setLoaded({ status: "failed", text });
-		const open = async () => {
-			// The address moves from "new" to the saved id after the first save. The form already holds it.
-			if (id !== "new" && heldId.current === id) return;
-			if (id !== "new") {
-				// Always the stored draft: a copy held by the page can carry old text and an old revision.
-				const draft = await readDraft(id).then((r) => (r.status === "ok" ? r.value : null));
-				if (!draft) return fail("That message is not here. It may have been deleted.");
-				if (!live) return;
-				const next = formFrom(draft, data.templates);
-				heldId.current = draft.communicationId;
-				setForm(next);
-				setSaved(JSON.stringify(draftPayload(next)));
-				setLoaded({ status: "ready" });
-				return;
-			}
-			if (!handoff) {
-				setLoaded({ status: "ready" });
-				return;
-			}
-			const context = await readMeetingContext(handoff.meeting);
-			if (!live) return;
-			if (context.status !== "ok") {
-				setNotes(["That meeting is not available. The message has no meeting."]);
-				setLoaded({ status: "ready" });
-				return;
-			}
-			setMeeting(context.value);
-			let next = { ...blankForm(), meetingId: context.value.id };
-			const notesNext: string[] = [];
-			if (handoff.template) {
-				const found = await readMeetingTemplate(context.value.type);
-				if (!live) return;
-				if (found.status === "ok") {
-					const t = found.value;
-					setExtra([t]);
-					next = {
-						...next,
-						subject: t.subject,
-						text: bodyToTextResult(t.bodyHtml).text,
-						templateKey: t.templateId,
-						...templateBinding(t),
-					};
-				} else {
-					notesNext.push(
-						"No invitation template for this meeting type. Write the message, or start from another template.",
-					);
-				}
-			}
-			if (handoff.recipients === "guests") {
-				const people = context.value.guests.map((g) => ({ id: g.id, displayName: g.displayName, email: null }));
-				next = {
-					...next,
-					people,
-					audience: { ...next.audience, personIds: people.map((p) => p.id) },
-				};
-			}
-			setNotes(notesNext);
-			setForm(next);
-			setLoaded({ status: "ready" });
-		};
-		void open();
-		return () => {
-			live = false;
-		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [id, handoff?.meeting]);
-
-	// A new message that is not saved lives only in this page. A reload of Write or Review has nothing to show, so it
-	// opens at Who. The meeting handoff opens at Write on purpose.
-	useEffect(() => {
-		if (id === "new" && step !== "who" && !handoff) onStep("who");
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
-
-	// A saved draft that belongs to a meeting shows the meeting's context line.
-	useEffect(() => {
-		if (!form.meetingId || meeting?.id === form.meetingId) return;
-		let live = true;
-		void readMeetingContext(form.meetingId).then((result) => {
-			if (live && result.status === "ok") setMeeting(result.value);
-		});
-		return () => {
-			live = false;
-		};
-	}, [form.meetingId, meeting?.id]);
-
-	useEffect(() => {
-		heading.current?.focus();
-	}, [step]);
-
 	const payload = JSON.stringify(draftPayload(form));
 	const dirty = !locked && payload !== saved;
-	useEffect(() => {
-		if (!dirty) return;
-		const guard = (event: BeforeUnloadEvent) => event.preventDefault();
-		window.addEventListener("beforeunload", guard);
-		return () => window.removeEventListener("beforeunload", guard);
-	}, [dirty]);
 
 	const hasMeeting = form.meetingId !== null;
 	const write = writeReason(form, hasMeeting);
@@ -225,42 +230,36 @@ export function Compose({
 	const whoReason = !ready
 		? "Counting who can get email."
 		: eligible === 0
-			? "Choose at least one person who can get email"
+			? noRecipientReason(summary, "Choose at least one person who can get email")
 			: null;
 	const reason = step === "who" ? whoReason : step === "write" ? (locked ? null : (write?.reason ?? null)) : null;
 
 	const guard = async (name: string, body: () => Promise<void>) => {
-		if (busy.current) return;
-		busy.current = true;
-		setPending(name);
-		setProblem(null);
+		if (!actions.begin(name)) return;
 		try {
 			await body();
 		} finally {
-			busy.current = false;
-			setPending(null);
+			actions.end();
 		}
 	};
 
-	/** Save through saveDraft. Returns the saved form, or null when the save was refused. */
 	const persist = async (target: Step): Promise<Form | null> => {
 		if (locked) return form;
-		const result = await saveDraft(keys.take("save"), form.revision, draftPayload(form));
+		const result = await saveDraft(keys.take("save"), form.revision, draftPayload(form)).catch(() => lost);
 		keys.settle("save", result);
 		if (result.status !== "ok") {
-			setProblem(outcomeText(result));
+			actions.fail(outcomeText(result));
 			return null;
 		}
 		const draft = result.value;
-		heldId.current = draft.communicationId;
 		const next: Form = {
 			...form,
 			communicationId: draft.communicationId,
 			revision: draft.revision,
 			state: draft.state,
 		};
-		setForm(next);
-		setSaved(JSON.stringify(draftPayload(next)));
+		actions.hold(next);
+		onHeld(draft.communicationId);
 		onSaved(draft.communicationId, target);
 		return next;
 	};
@@ -274,8 +273,6 @@ export function Compose({
 				if (step === "write" && !locked && write) return;
 			}
 			if (order === current) return;
-			// A save moves the address to the draft and the step in one replace. A locked message has nothing to save.
-			// A new message stays in the form until Review needs a saved revision.
 			if (locked || (!form.communicationId && target !== "review")) onStep(target);
 			else await persist(target);
 		});
@@ -283,20 +280,19 @@ export function Compose({
 	const saveOnly = () =>
 		guard("save", async () => {
 			const next = await persist(step);
-			if (next) setNotes(["Draft saved."]);
+			if (next) actions.note(["Draft saved."]);
 		});
 
 	const canDelete = form.state === "draft" && form.communicationId !== null && form.revision !== null;
 
 	const removeDraft = async () => {
-		if (!form.communicationId || !form.revision) throw new Error("Save the message before you delete it.");
-		// A request that never reaches the server rejects. Report it as a lost write: the key stays, so a retry replays.
-		const result = await deleteDraft(keys.take("delete"), form.revision, form.communicationId).catch(
-			(): Outcome<Draft> => ({ status: "lost" }),
-		);
+		if (!form.communicationId || !form.revision) return { refused: "Save the message before you delete it." };
+		const result = await deleteDraft(keys.take("delete"), form.revision, form.communicationId).catch(() => lost);
 		keys.settle("delete", result);
 		if (result.status !== "ok") {
-			throw new Error(`${outcomeText(result) ?? "The draft was not deleted."} The draft is still in your list.`);
+			return {
+				refused: `${outcomeText(result) ?? "The draft was not deleted."} The draft is still in your list.`,
+			};
 		}
 		onDeleted();
 	};
@@ -310,7 +306,7 @@ export function Compose({
 			previous &&
 			previous.subject === form.subject &&
 			textToBody(form.text) === textToBody(bodyToTextResult(previous.bodyHtml).text);
-		setUndo(
+		actions.offerUndo(
 			changed && !same
 				? {
 						subject: form.subject,
@@ -320,7 +316,7 @@ export function Compose({
 					}
 				: null,
 		);
-		setForm((current) => ({
+		actions.edit((current) => ({
 			...current,
 			subject: template.subject,
 			text: bodyToTextResult(template.bodyHtml).text,
@@ -331,27 +327,26 @@ export function Compose({
 
 	const confirm = async () => {
 		if (!plan) return;
-		// Review always works on a saved revision, so the form is what the server holds.
-		if (!form.communicationId || !form.revision) throw new Error("Save the message before you send it.");
+		if (!form.communicationId || !form.revision) return { refused: "Save the message before you send it." };
 		const target =
 			form.state === "reviewed"
 				? ({ kind: "reviewed", communicationId: form.communicationId } as const)
 				: ({ kind: "draft", input: draftPayload(form) } as const);
 		const steps = { save: keys.take("save"), schedule: keys.take("schedule"), send: keys.take("send") };
-		// Send now hands off at once; Schedule keeps the email in Everyfield until the minute runner sends it at its time.
 		const result = await handOff(steps, form.revision, target, plan.kind === "now" ? null : plan.at.toISOString());
 		keys.settle("save", result);
 		keys.settle("schedule", result);
 		if (result.status !== "ok")
-			throw new Error(
-				outcomeText(result) ?? (plan.kind === "now" ? "The email was not sent." : "The email was not scheduled."),
-			);
+			return {
+				refused:
+					outcomeText(result) ?? (plan.kind === "now" ? "The email was not sent." : "The email was not scheduled."),
+			};
 		keys.settle("send", { status: "ok", value: null });
 		const { report, communicationId } = result.value;
 		if (report === null) {
-			setForm({ ...form, communicationId, revision: result.value.revision, state: "scheduled" });
-			setScheduledId(communicationId);
-			throw new Error(scheduledNotSentText);
+			actions.edit(() => ({ ...form, communicationId, revision: result.value.revision, state: "scheduled" }));
+			actions.scheduled(communicationId);
+			return { refused: scheduledNotSentText };
 		}
 		onDone(
 			communicationId,
@@ -360,47 +355,45 @@ export function Compose({
 	};
 
 	const names = summary?.missingEmailExclusions ?? [];
+	const children = (summary?.childExclusions ?? []).map((person) => person.displayName);
+	const routed = summary?.guardianRoutes ?? [];
 	const consequences = (when: string) => [
-		`${plural(eligible, "person gets", "people get")} this email ${when}.`,
-		...(names.length ? [`${listed(names)} ${names.length === 1 ? "has" : "have"} no email and will be skipped.`] : []),
+		`${counted(eligible, "person gets", "people get")} this email ${when}.`,
+		...(children.length
+			? [`${listed(children)} ${countWord(children.length, "is", "are")} marked as a child and will be skipped.`]
+			: []),
+		...(names.length
+			? [`${listed(names)} ${countWord(names.length, "has", "have")} no email and will be skipped.`]
+			: []),
+		...routed.map(
+			(route) =>
+				`${route.displayName}'s email goes to ${listed(route.guardians.map((guardian) => guardian.displayName))} instead.`,
+		),
 		"You cannot unsend it once it leaves.",
 	];
 
-	if (loaded.status === "loading") {
-		return (
-			<p role="status" className="text-md text-text-2">
-				Opening the message.
-			</p>
-		);
-	}
-	if (loaded.status === "failed") {
-		return (
-			<div className="flex flex-col items-start gap-3">
-				<p role="alert" className="text-md font-medium text-magenta-600">
-					{loaded.text}
-				</p>
-				<Button variant="secondary" onClick={onLeave}>
-					Back to messages
-				</Button>
-			</div>
-		);
-	}
-
 	const stepIndex = STEPS.findIndex((s) => s.value === step);
-	const previewName = summary?.recipients[0]?.displayName ?? sample;
+	const previousStep = STEPS[stepIndex - 1];
+	const nextStep = STEPS[stepIndex + 1];
+	const previewName = summary?.recipients[0]?.displayName ?? SAMPLE;
 	const chrome = { from: data.churchName, to: previewName, subject: form.subject };
 
 	return (
-		<div className="flex flex-col gap-6">
+		<div {...unsavedMark(dirty)} data-compose-draft={id} className="flex flex-col gap-6">
 			<div className="flex flex-wrap items-center justify-between gap-4">
-				<button
-					type="button"
-					onClick={() => (dirty ? setLeaving(true) : onLeave())}
-					className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-md font-medium text-ink-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)]"
-				>
-					<Icon icon={ArrowLeft01Icon} size={16} />
-					Back to messages
-				</button>
+				{dirty ? (
+					<ConfirmDialog
+						trigger={<BackToMessages />}
+						title="Leave without saving?"
+						description="This message has changes that are not saved."
+						consequences={["Your changes to this message are lost."]}
+						confirmLabel="Leave"
+						tone="danger"
+						onConfirm={() => onLeave()}
+					/>
+				) : (
+					<BackToMessages onClick={onLeave} />
+				)}
 				<nav aria-label="Steps">
 					<ol className="flex items-center gap-2">
 						{STEPS.map((s, i) => (
@@ -409,7 +402,7 @@ export function Compose({
 									type="button"
 									aria-current={s.value === step ? "step" : undefined}
 									onClick={() => void go(s.value)}
-									className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-md font-medium text-text-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ef-focus)] aria-[current=step]:bg-surface-2 aria-[current=step]:text-ink"
+									className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-md font-medium text-text-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ef-focus)] aria-[current=step]:bg-surface-2 aria-[current=step]:text-ink"
 								>
 									<span className="grid size-5 place-items-center rounded-full bg-surface-2 text-xs tabular-nums">
 										{i < stepIndex ? <Icon icon={Tick02Icon} size={16} /> : i + 1}
@@ -435,11 +428,7 @@ export function Compose({
 					{note}
 				</p>
 			))}
-			{problem ? (
-				<p role="alert" className="text-sm font-medium text-magenta-600">
-					{problem}
-				</p>
-			) : null}
+			{problem ? <Alert role="alert">{problem}</Alert> : null}
 
 			<h2
 				ref={heading}
@@ -450,16 +439,16 @@ export function Compose({
 			</h2>
 
 			{step === "who" ? (
-				<WhoStep form={form} setForm={setForm} teams={data.teams} locked={locked} summary={summary} failed={failed} />
+				<WhoStep store={store} teams={data.teams} locked={locked} summary={summary} failed={failed} />
 			) : null}
 
 			{step === "write" ? (
 				<div className="grid items-start gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
 					<MessageEditor
 						subject={form.subject}
-						onSubject={(subject) => setForm((c) => ({ ...c, subject }))}
+						onSubject={(subject) => actions.edit((c) => ({ ...c, subject }))}
 						text={form.text}
-						onText={(text) => setForm((c) => ({ ...c, text }))}
+						onText={(text) => actions.edit((c) => ({ ...c, text }))}
 						subjectError={!locked ? write?.subject : undefined}
 						bodyError={!locked ? write?.body : undefined}
 						hasMeeting={hasMeeting}
@@ -486,34 +475,36 @@ export function Compose({
 								{undo ? (
 									<p role="status" className="text-sm text-text-2">
 										Template applied.{" "}
-										<button
-											type="button"
-											className="cursor-pointer font-medium text-ink underline underline-offset-[3px]"
+										<TextButton
+											className="text-ink"
 											onClick={() => {
-												setForm((c) => ({
+												actions.edit((c) => ({
 													...c,
 													subject: undo.subject,
 													text: undo.text,
 													templateKey: undo.templateKey,
 													...undo.binding,
 												}));
-												setUndo(null);
+												actions.offerUndo(null);
 											}}
 										>
 											Undo
-										</button>
+										</TextButton>
 									</p>
 								) : null}
 							</div>
 						)}
 					</MessageEditor>
 					<PreviewStage
+						live={textToBody(form.text)}
 						input={{
-							bodyHtml: textToBody(form.text),
+							bodyHtml: textToBody(previewed),
 							name: previewName,
 							hasMeeting,
 							origin: data.origin,
 							churchName: data.churchName,
+							mailingAddress: data.mailingAddress,
+							guardianOf: summary?.recipients[0]?.guardianOf,
 						}}
 						chrome={chrome}
 					/>
@@ -528,37 +519,43 @@ export function Compose({
 					summary={summary}
 					meeting={meeting}
 					churchName={data.churchName}
+					mailingAddress={data.mailingAddress}
 					origin={data.origin}
-					sampleName={sample}
+					sampleName={SAMPLE}
 					canSend={eligible > 0 && audienceSize(form.audience) > 0}
 					busy={pending !== null}
-					onPlan={setPlan}
+					onPlan={actions.plan}
 					onSaveDraft={saveOnly}
 					onBack={() => void go("write")}
 				/>
 			) : null}
 
 			<div
-				// Review ends in the Send now button. A sticky bar would sit over it at first paint.
 				className={`flex flex-wrap items-center justify-between gap-3 border-t border-line bg-[var(--ef-frame)] py-4 ${step === "review" ? "" : "sticky bottom-0"}`}
 			>
 				<p id="step-reason" className="text-sm text-text-2" role={reason ? "status" : undefined}>
 					{reason ?? ""}
 				</p>
 				<div className="flex items-center gap-2">
-					{stepIndex > 0 ? (
-						<Button
-							variant="secondary"
-							onClick={() => void go(STEPS[stepIndex - 1]!.value)}
-							disabled={pending !== null}
-						>
+					{previousStep ? (
+						<Button variant="secondary" onClick={() => void go(previousStep.value)} disabled={pending !== null}>
 							Back
 						</Button>
 					) : null}
 					{canDelete ? (
-						<Button variant="ghost" onClick={() => setDeleting(true)} disabled={pending !== null}>
-							Delete draft
-						</Button>
+						<ConfirmDialog
+							trigger={
+								<Button variant="ghost" disabled={pending !== null}>
+									Delete draft
+								</Button>
+							}
+							title="Delete this draft?"
+							description={`"${form.subject.trim() || "No subject"}"`}
+							consequences={["The draft is removed for good.", "You cannot undo this. No email was sent."]}
+							confirmLabel="Delete draft"
+							tone="danger"
+							onConfirm={removeDraft}
+						/>
 					) : null}
 					{!locked ? (
 						<Button
@@ -570,13 +567,13 @@ export function Compose({
 							Save draft
 						</Button>
 					) : null}
-					{stepIndex < STEPS.length - 1 ? (
+					{nextStep ? (
 						<Button
 							variant="primary"
 							aria-describedby="step-reason"
 							disabled={reason !== null || pending !== null}
 							loading={pending === "step"}
-							onClick={() => void go(STEPS[stepIndex + 1]!.value)}
+							onClick={() => void go(nextStep.value)}
 						>
 							Next
 						</Button>
@@ -588,39 +585,32 @@ export function Compose({
 				open={plan !== null}
 				onOpenChange={(open) => {
 					if (open) return;
-					setPlan(null);
+					actions.plan(null);
 					if (scheduledId) onDone(scheduledId, scheduledNotSentText);
 				}}
 				title={
 					plan?.kind === "at"
 						? `Schedule for ${formatWhen(plan.at.toISOString())}?`
-						: `Send to ${plural(eligible, "person", "people")} now?`
+						: `Send to ${counted(eligible, "person", "people")} now?`
 				}
 				description={`"${form.subject}"`}
 				consequences={consequences(plan?.kind === "at" ? `on ${formatWhen(plan.at.toISOString())}` : "right away")}
 				confirmLabel={plan?.kind === "at" ? "Schedule email" : "Send now"}
 				onConfirm={confirm}
 			/>
-			<ConfirmDialog
-				open={deleting}
-				onOpenChange={setDeleting}
-				title="Delete this draft?"
-				description={`"${form.subject.trim() || "No subject"}"`}
-				consequences={["The draft is removed for good.", "You cannot undo this. No email was sent."]}
-				confirmLabel="Delete draft"
-				tone="danger"
-				onConfirm={removeDraft}
-			/>
-			<ConfirmDialog
-				open={leaving}
-				onOpenChange={setLeaving}
-				title="Leave without saving?"
-				description="This message has changes that are not saved."
-				consequences={["Your changes to this message are lost."]}
-				confirmLabel="Leave"
-				tone="danger"
-				onConfirm={() => onLeave()}
-			/>
 		</div>
+	);
+}
+
+function BackToMessages(props: ComponentProps<"button">) {
+	return (
+		<button
+			type="button"
+			{...props}
+			className="inline-flex items-center gap-1.5 rounded-sm text-md font-medium text-ink-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)]"
+		>
+			<Icon icon={ArrowLeft01Icon} size={16} />
+			Back to messages
+		</button>
 	);
 }

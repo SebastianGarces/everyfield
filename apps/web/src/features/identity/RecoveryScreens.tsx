@@ -9,7 +9,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { nativePassword, normalizedEmail } from "@everyfield/contracts/identity";
 import { Button, Field, Input } from "@everyfield/ui/controls";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { identityApi } from "./api";
 import { AuthFooter, AuthHeading, AuthLink } from "./AuthFrame";
 import { refusalMessage } from "./messages";
@@ -23,18 +23,6 @@ function SignInButton({ label = "Sign in" }: { label?: string }) {
 	);
 }
 
-/**
- * A proof arrives in the link's query string. Keep it in memory and drop it from the address bar and history, so it
- * is not left in the browser history or shown on screen.
- */
-function useProofFromLink(proof: string | null): string | null {
-	const [kept] = useState(proof);
-	useEffect(() => {
-		if (kept) window.history.replaceState(null, "", window.location.pathname);
-	}, [kept]);
-	return kept;
-}
-
 function IncompleteLink({ action }: { action: ReactNode }) {
 	return (
 		<Outcome icon={UnlinkIcon} tone="amber" title="This link is incomplete" actions={action}>
@@ -43,27 +31,24 @@ function IncompleteLink({ action }: { action: ReactNode }) {
 	);
 }
 
-/** Password recovery request (auth.requestPasswordRecovery). Every address gets the same answer (REQ-IDN-009). */
 export function RecoverScreen() {
-	const [sentTo, setSentTo] = useState<string | null>(null);
+	const [sent, setSent] = useState<{ to: string; again: boolean; delayed: boolean } | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [refusal, setRefusal] = useState<string | null>(null);
-	const [resent, setResent] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const emailRef = useRef<HTMLInputElement>(null);
 
 	async function send(email: string) {
 		setBusy(true);
 		setRefusal(null);
-		setResent(false);
+		if (sent) setSent({ ...sent, again: false });
 		const result = await identityApi.requestPasswordRecovery(email);
 		setBusy(false);
-		if (!result.ok) {
-			setRefusal(refusalMessage("recover", result.error));
+		if (result.status !== "ok") {
+			setRefusal(refusalMessage("recover", result));
 			return;
 		}
-		if (sentTo) setResent(true);
-		setSentTo(email);
+		setSent({ to: email, again: sent !== null, delayed: result.value.mailDelayed === true });
 	}
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
@@ -78,25 +63,41 @@ export function RecoverScreen() {
 		await send(email.data);
 	}
 
-	if (sentTo)
+	if (sent)
 		return (
 			<Outcome
 				icon={MailOpen01Icon}
 				tone="blue"
-				title="Check your email"
+				title={sent.delayed ? "Reset emails are delayed" : "Check your email"}
 				actions={
 					<>
 						<FormMessage tone="error">{refusal}</FormMessage>
-						<FormMessage tone="success">{resent ? "Another link is on its way." : null}</FormMessage>
+						<FormMessage tone={sent.delayed ? "neutral" : "success"}>
+							{sent.again
+								? sent.delayed
+									? "Your new request was received. Reset emails are delayed."
+									: "Another link is on its way."
+								: null}
+						</FormMessage>
 						<SignInButton label="Back to sign in" />
-						<Button variant="ghost" loading={busy} onClick={() => void send(sentTo)} className="w-full">
+						<Button variant="ghost" loading={busy} onClick={() => void send(sent.to)} className="w-full">
 							Send another link
 						</Button>
 					</>
 				}
 			>
-				If an account uses <span className="font-medium text-ink">{sentTo}</span>, it gets a link to reset the password.
-				The link works once and expires after 1 hour.
+				{sent.delayed ? (
+					<>
+						If an account uses <span className="font-medium text-ink">{sent.to}</span>, its reset link is waiting to be
+						sent. The link expires 1 hour after you ask, so if none arrives within an hour, ask for a new one. Until
+						then, you do not need to ask again.
+					</>
+				) : (
+					<>
+						If an account uses <span className="font-medium text-ink">{sent.to}</span>, it gets a link to reset the
+						password. The link works once and expires after 1 hour.
+					</>
+				)}
 			</Outcome>
 		);
 
@@ -132,9 +133,7 @@ export function RecoverScreen() {
 
 type ResetState = "form" | "done" | "expired";
 
-/** Choose a new password from a reset link (auth.recoverPassword). It never signs in by itself (REQ-IDN-009). */
-export function ResetPasswordScreen({ proof: linkProof }: { proof: string | null }) {
-	const proof = useProofFromLink(linkProof);
+export function ResetPasswordScreen({ linked }: { linked: boolean }) {
 	const [state, setState] = useState<ResetState>("form");
 	const [errors, setErrors] = useState<{ newPassword?: string; confirmPassword?: string }>({});
 	const [refusal, setRefusal] = useState<string | null>(null);
@@ -142,7 +141,7 @@ export function ResetPasswordScreen({ proof: linkProof }: { proof: string | null
 	const newRef = useRef<HTMLInputElement>(null);
 	const confirmRef = useRef<HTMLInputElement>(null);
 
-	if (!proof)
+	if (!linked)
 		return (
 			<IncompleteLink
 				action={
@@ -178,7 +177,7 @@ export function ResetPasswordScreen({ proof: linkProof }: { proof: string | null
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (busy || !proof) return;
+		if (busy) return;
 		const data = new FormData(event.currentTarget);
 		const newPassword = String(data.get("newPassword") ?? "");
 		const confirmPassword = String(data.get("confirmPassword") ?? "");
@@ -198,16 +197,16 @@ export function ResetPasswordScreen({ proof: linkProof }: { proof: string | null
 			return;
 		}
 		setBusy(true);
-		const result = await identityApi.recoverPassword({ proof, newPassword, confirmPassword });
+		const result = await identityApi.recoverPassword({ newPassword, confirmPassword });
 		setBusy(false);
-		if (result.ok) return setState("done");
-		if (result.error.code === "invalid_proof") return setState("expired");
-		if (result.error.code === "invalid_input") {
-			setErrors({ newPassword: refusalMessage("reset", result.error) });
+		if (result.status === "ok") return setState("done");
+		if (result.status === "refused" && result.code === "invalid_proof") return setState("expired");
+		if (result.status === "refused" && result.code === "invalid_input") {
+			setErrors({ newPassword: refusalMessage("reset", result) });
 			newRef.current?.focus();
 			return;
 		}
-		setRefusal(refusalMessage("reset", result.error));
+		setRefusal(refusalMessage("reset", result));
 	}
 
 	return (
@@ -233,17 +232,12 @@ export function ResetPasswordScreen({ proof: linkProof }: { proof: string | null
 
 type VerifyState = "ready" | "done" | "expired";
 
-/**
- * Confirm an email address from its link. The proof is spent only when the person presses the button: mail scanners
- * open links on their own, and a GET must never use up the proof.
- */
-export function VerifyEmailScreen({ proof: linkProof }: { proof: string | null }) {
-	const proof = useProofFromLink(linkProof);
+export function VerifyEmailScreen({ linked }: { linked: boolean }) {
 	const [state, setState] = useState<VerifyState>("ready");
 	const [refusal, setRefusal] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 
-	if (!proof) return <IncompleteLink action={<SignInButton />} />;
+	if (!linked) return <IncompleteLink action={<SignInButton />} />;
 	if (state === "done")
 		return (
 			<Outcome icon={CheckmarkCircle02Icon} tone="green" title="Your email is confirmed" actions={<SignInButton />}>
@@ -258,14 +252,14 @@ export function VerifyEmailScreen({ proof: linkProof }: { proof: string | null }
 		);
 
 	async function verify() {
-		if (busy || !proof) return;
+		if (busy) return;
 		setBusy(true);
 		setRefusal(null);
-		const result = await identityApi.verifyEmail(proof);
+		const result = await identityApi.verifyEmail();
 		setBusy(false);
-		if (result.ok) return setState("done");
-		if (result.error.code === "invalid_proof") return setState("expired");
-		setRefusal(refusalMessage("session", result.error));
+		if (result.status === "ok") return setState("done");
+		if (result.status === "refused" && result.code === "invalid_proof") return setState("expired");
+		setRefusal(refusalMessage("session", result));
 	}
 
 	return (

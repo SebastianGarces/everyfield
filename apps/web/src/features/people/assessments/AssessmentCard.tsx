@@ -12,19 +12,21 @@ import {
 	IconButton,
 	Input,
 	Textarea,
-	useToast,
+	TextButton,
+	toast,
 } from "@everyfield/ui/controls";
 import { startTransition, useOptimistic, useState, useTransition } from "react";
 import type { Wait } from "../../../components/save/model.ts";
+import { localToday } from "../../../components/clock.ts";
 import { NoticeInDialog, RecordDialog, SaveNotice, useSaveIntent } from "../../../components/save/parts.tsx";
-import { throughStore } from "../model.ts";
-import { LocalDay, useStore } from "../parts.tsx";
-import { loadAssessments, recordAssessment } from "./actions.ts";
+import { throughStore } from "../person.store.ts";
+import { LocalDay, usePersonState } from "../parts.tsx";
+import { recordAssessment } from "./actions.ts";
+import { loadAssessments } from "../fetch.ts";
 import {
 	firstName,
 	LENS_LABEL,
 	LENSES,
-	today,
 	totalOf,
 	withRecord,
 	type Assessment,
@@ -38,18 +40,13 @@ type Draft = { occurredOn: string } & Record<Lens, { score: string; notes: strin
 type Editing = { draft: Draft; problem?: string };
 const SCORES = ["1", "2", "3", "4", "5"].map((v) => ({ value: v, label: v }));
 const blank = (): Draft => ({
-	occurredOn: today(),
+	occurredOn: localToday(),
 	committed: { score: "", notes: "" },
 	compelled: { score: "", notes: "" },
 	contagious: { score: "", notes: "" },
 	courageous: { score: "", notes: "" },
 });
 
-/**
- * The 4 C's (REQ-PPL-012): the latest human assessment, four scores from 1 to 5 and their total, with earlier ones
- * below. Recording one never changes the stage. A new assessment shows at once while it saves; a refusal takes it away
- * and opens the form again with the answers kept and the reason.
- */
 export function AssessmentCard({
 	personId,
 	personName,
@@ -60,7 +57,6 @@ export function AssessmentCard({
 	onSaved,
 	corrected,
 }: RecordProps<Assessments>) {
-	const toast = useToast();
 	const history = useHistory(
 		initial,
 		(page) => loadAssessments(personId, page),
@@ -68,9 +64,8 @@ export function AssessmentCard({
 	);
 	const [shown, expect] = useOptimistic(history.items, withRecord<Assessment>);
 	const [, start] = useTransition();
-	// Another change to this person is saving: the card waits, and Check again waits for it (C65, C68).
-	useStore(store);
-	const form = useSaveIntent<Editing>({ explain: recordProblem, busy: () => store.get().pending !== null });
+	usePersonState(store);
+	const form = useSaveIntent<Editing>({ explain: recordProblem, busy: () => store.getState().pending !== null });
 	const wait = form.wait;
 	const [open, setOpen] = useState(false);
 	const first = firstName(personName);
@@ -105,7 +100,7 @@ export function AssessmentCard({
 					store,
 					"assessment",
 					(v: { person: { stage: PlantPerson["stage"]; revision: string } }) =>
-						({ ...store.get().saved, stage: v.person.stage, revision: v.person.revision }) as PlantPerson,
+						({ ...store.getState().saved, stage: v.person.stage, revision: v.person.revision }) as PlantPerson,
 				),
 				ok: (value) => {
 					startTransition(() => history.add(value.assessment));
@@ -118,10 +113,10 @@ export function AssessmentCard({
 
 	return (
 		<Card className="min-w-0">
-			<CardHeader className="mb-4">
+			<CardHeader>
 				<CardHeading>
 					<CardTitle size="sm">The 4 C&rsquo;s</CardTitle>
-					<CardDescription className="text-sm">
+					<CardDescription className="leading-(--text-sm--line-height)">
 						{latest ? (
 							<>
 								<LocalDay day={latest.occurredOn} /> · {pendingOr(latest, `by ${recorder(latest.actor, accountId)}`)}
@@ -164,16 +159,16 @@ export function AssessmentCard({
 					<Scores assessment={latest} />
 					{earlier.length > 0 || history.next !== null ? (
 						<div className="mt-4 border-t border-line pt-3">
-							<button
-								type="button"
+							<TextButton
 								aria-expanded={open}
 								onClick={() => setOpen(!open)}
-								className="cursor-pointer rounded-xs text-sm font-medium text-ink-2 underline-offset-[3px] hover:underline"
+								underline="hover"
+								className="text-sm text-ink-2"
 							>
 								{open
 									? "Hide earlier assessments"
 									: `Earlier assessments (${Math.max(history.total - 1, earlier.length)})`}
-							</button>
+							</TextButton>
 							{open ? (
 								<>
 									<ul className="mt-2 flex flex-col">
@@ -265,7 +260,6 @@ function AssessmentDialog({
 	onClose,
 	onSubmit,
 }: {
-	/** The card's last save is in flight or unknown (C68): saving waits, and the form keeps its answers. */
 	wait: Wait;
 	editing: Editing;
 	personName: string;
@@ -277,7 +271,6 @@ function AssessmentDialog({
 	const setLens = (l: Lens, patch: Partial<Draft[Lens]>) => setDraft((d) => ({ ...d, [l]: { ...d[l], ...patch } }));
 	const total = totalOf(LENSES.map((l) => (draft[l].score ? Number(draft[l].score) : null)));
 	const complete = draft.occurredOn !== "" && LENSES.every((l) => draft[l].score !== "");
-	// The refusal stays until the refused date changes, so the same date is not sent again.
 	const futureDate = editing.problem === "future_date" && draft.occurredOn === editing.draft.occurredOn;
 	return (
 		<RecordDialog
@@ -309,7 +302,7 @@ function AssessmentDialog({
 				<Input
 					type="date"
 					value={draft.occurredOn}
-					max={today()}
+					max={localToday()}
 					onChange={(e) => setDraft((d) => ({ ...d, occurredOn: e.target.value }))}
 				/>
 			</Field>

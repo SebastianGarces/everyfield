@@ -12,8 +12,20 @@ export {
 	deleteUnreferencedObject,
 	privateStorage,
 	privateStorageFrom,
+	privateObjectPath,
+	toUploadKey,
 } from "./storage.ts";
-export type { PrivateStorage, ResourceAuthorizer, FileAuthorization, FilePurpose, FileIdentity } from "./storage.ts";
+export type {
+	ObjectPath,
+	UploadKey,
+	PrivateStorage,
+	ResourceAuthorizer,
+	FileAuthorization,
+	FilePurpose,
+	FileIdentity,
+} from "./storage.ts";
+export { StorageError } from "./storage-error.ts";
+export type { StorageErrorCode } from "./storage-error.ts";
 export { authStorage } from "./auth-storage.ts";
 export { validateAvatar, validateCommitment, warmCommitmentParser } from "./validate-file.ts";
 export { dominantColors, processBrandAsset } from "./brand-asset.ts";

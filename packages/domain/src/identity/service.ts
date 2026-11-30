@@ -3,6 +3,7 @@ import {
 	invalidSessionReturn,
 	LANDING_ROUTE,
 	passwordRecoveryRequest,
+	passwordRecoveryResult,
 	recoverPasswordRequest,
 	registrationOptions,
 	registrationRequest,
@@ -25,11 +26,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import "server-only";
 import { z } from "zod";
+import { mailDelay, readSwitches } from "../flags/index.ts";
+import { logFailure } from "../log.ts";
+import { readBoundedBody } from "../operations/body.ts";
 import { identityAuth } from "./auth.ts";
-import { attemptBudget, IdentityRefusal, RateLimited, transaction } from "./budget.ts";
-import { InvitationRefusal } from "./invitation-core.ts";
+import { attemptBudget, deny, identityRefusals, transaction } from "./budget.ts";
+import { invitationRefusals } from "./invitation-core.ts";
 import type { createInvitationService } from "./invitations.ts";
-import { readIdentityAccount, readIdentitySession, userRow } from "./reads.ts";
+import { lookupIdentityAccount, readIdentityAccount, readIdentitySession, userRow } from "./reads.ts";
 
 export type IdentityMail = {
 	accountId: string;
@@ -46,13 +50,13 @@ export type IdentityConfig = {
 	origin: string;
 	secret: string;
 	scheduleDelivery: (work: () => Promise<void>) => void;
-	// The host adapter must overwrite ingress headers. Null means no trustworthy IP.
 	trustedIp: (request: Request) => string | null;
 	enqueueMail: (tx: Transaction, mail: IdentityMail) => Promise<string>;
 	diagnostic: (value: { correlationId: string; outcome: "unknown" | "reporting_pending" | "delivery_failed" }) => void;
 	invitations?: ReturnType<typeof createInvitationService>;
 	plugins?: BetterAuthPlugin[];
 	registrationMode?: "open" | "invitation_only" | "closed";
+	registrationCode?: string;
 };
 
 const headers = {
@@ -62,12 +66,35 @@ const headers = {
 };
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers });
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+const HTTP_STATUS = {
+	invalid_input: 422,
+	access_denied: 403,
+	unavailable: 503,
+	invalid_subject: 422,
+	conflict: 409,
+	temporary: 503,
+	unknown: 503,
+	unauthenticated: 401,
+	invalid_credentials: 401,
+	invalid_proof: 400,
+	rate_limited: 429,
+	admission_unavailable: 503,
+	idempotency_conflict: 409,
+} satisfies Record<z.output<typeof identityError>["code"], number>;
 
 export function createIdentityService(config: IdentityConfig) {
 	const origin = new URL(config.origin).origin;
 	if (origin !== config.origin) throw Error("canonical_origin_required");
 	const budget = attemptBudget(config.admissionDb, config.secret);
 	const auth = identityAuth({ db: config.authDb, origin, secret: config.secret, deliver, plugins: config.plugins });
+
+	const registrationMode = (code: string | null | undefined) =>
+		config.registrationMode === "invitation_only" &&
+		config.registrationCode &&
+		code &&
+		digest(code) === digest(config.registrationCode)
+			? "open"
+			: (config.registrationMode ?? "open");
 
 	const account = (authUser: string) => readIdentityAccount(config.db, authUser);
 
@@ -103,7 +130,7 @@ export function createIdentityService(config: IdentityConfig) {
 					accountId: a.id,
 					address: user.email,
 					purpose,
-					logicalKey: `${purpose}/${digest(token)}`,
+					logicalKey: `${purpose}/${correlationId}`,
 					subject,
 					text: `${subject}\n\n${url.href}\n\nIf you did not request this, you can ignore this email.`,
 				}),
@@ -116,20 +143,49 @@ export function createIdentityService(config: IdentityConfig) {
 		const h = new Headers({ origin, "content-type": "application/json" });
 		const cookie = request.headers.get("cookie");
 		if (cookie) h.set("cookie", cookie);
-		return auth.handler(
-			new Request(`${origin}/api/auth/${path}`, {
-				method: body === undefined ? "GET" : "POST",
-				headers: h,
-				...(body === undefined ? {} : { body: JSON.stringify(body) }),
-			}),
-		);
+		try {
+			return await auth.handler(
+				new Request(`${origin}/api/auth/${path}`, {
+					method: body === undefined ? "GET" : "POST",
+					headers: h,
+					...(body === undefined ? {} : { body: JSON.stringify(body) }),
+				}),
+			);
+		} catch (error) {
+			logFailure({ component: "identity", event: "auth_request_failed" }, error);
+			return new Response(null, { status: 500 });
+		}
+	}
+	function later(path: "request-password-reset" | "send-verification-email", email: string, correlationId: string) {
+		try {
+			config.scheduleDelivery(async () => {
+				try {
+					const result = await call(new Request(`${origin}/api/auth/${path}`), path, {
+						email,
+						...(path === "request-password-reset"
+							? { redirectTo: `${origin}/reset-password` }
+							: { callbackURL: LANDING_ROUTE }),
+					});
+					await result.body?.cancel();
+					if (!result.ok) config.diagnostic({ correlationId, outcome: "delivery_failed" });
+				} catch {
+					config.diagnostic({ correlationId, outcome: "delivery_failed" });
+				}
+			});
+		} catch {
+			config.diagnostic({ correlationId, outcome: "delivery_failed" });
+		}
 	}
 	async function session(request: Request) {
-		// The handler propagates renewal cookies. Never forward its user/token payload.
 		const response = await call(request, "get-session");
-		if (!response.ok) throw new IdentityRefusal("unavailable", 503);
+		if (!response.ok) deny("unavailable");
 		const raw: unknown = await response.json();
-		if (!raw) return { response, authUser: null, value: sessionResult.parse({ status: "unauthenticated" }) };
+		if (!raw)
+			return {
+				response,
+				authUser: null,
+				value: { status: "unauthenticated" } satisfies z.output<typeof sessionResult>,
+			};
 		const s = z
 			.object({ user: z.object({ id: z.uuid() }), session: z.object({ id: z.uuid(), expiresAt: z.coerce.date() }) })
 			.parse(raw);
@@ -139,27 +195,16 @@ export function createIdentityService(config: IdentityConfig) {
 		for (const value of source.headers.getSetCookie()) result.headers.append("set-cookie", value);
 		return result;
 	}
-	async function boundedBody(request: Request): Promise<unknown> {
-		if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
-			throw new IdentityRefusal("invalid_input", 422);
-		const reader = request.body?.getReader();
-		if (!reader) throw new IdentityRefusal("invalid_input", 422);
-		const chunks: Uint8Array[] = [];
-		let size = 0;
+	async function bodyBytes(request: Request) {
+		if (request.headers.get("content-type")?.split(";")[0] !== "application/json" || !request.body)
+			deny("invalid_input");
+		return readBoundedBody(request, 24576).catch(() => deny("invalid_input"));
+	}
+	function jsonBody(bytes: Uint8Array): unknown {
 		try {
-			for (;;) {
-				const part = await reader.read();
-				if (part.done) break;
-				size += part.value.length;
-				if (size > 24576) throw new IdentityRefusal("invalid_input", 413);
-				chunks.push(part.value);
-			}
-			return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-		} catch (e) {
-			if (e instanceof IdentityRefusal) throw e;
-			throw new IdentityRefusal("invalid_input", 422);
-		} finally {
-			await reader.cancel();
+			return JSON.parse(Buffer.from(bytes).toString("utf8"));
+		} catch {
+			deny("invalid_input");
 		}
 	}
 	async function handle(request: Request): Promise<Response> {
@@ -167,8 +212,7 @@ export function createIdentityService(config: IdentityConfig) {
 		try {
 			const url = new URL(request.url),
 				path = url.pathname.replace(/^\/api\/auth\//, "");
-			// Next uses its private listener URL behind a proxy. Validate Host against the fixed public authority; ignore forwarded host/protocol.
-			if (request.headers.get("host") !== new URL(origin).host) throw new IdentityRefusal("origin_denied", 403);
+			if (request.headers.get("host") !== new URL(origin).host) deny("access_denied");
 			const gets = ["get-session", "registration-status", "registration-options", "recover-invalid-session"];
 			const posts = [
 				"register",
@@ -196,38 +240,39 @@ export function createIdentityService(config: IdentityConfig) {
 									? "sending_network"
 									: "sending_church"
 							: "discovery";
-					return json(
-						registrationOptions.parse({
-							mode: config.registrationMode ?? "open",
-							kinds:
-								invitation?.status === "pending"
-									? [kind]
-									: ["plant_precreation", "discovery", "sending_church", "sending_network"],
-							invitation:
-								invitation?.status === "pending"
-									? { status: "invitation", kind, organizationName: invitation.workspaceName }
-									: { status: "unavailable" },
-						}),
-					);
+					return json({
+						mode: registrationMode(url.searchParams.get("code")),
+						kinds:
+							invitation?.status === "pending"
+								? [kind]
+								: ["plant_precreation", "discovery", "sending_church", "sending_network"],
+						invitation:
+							invitation?.status === "pending"
+								? { status: "invitation", kind, organizationName: invitation.workspaceName }
+								: { status: "unavailable" },
+					} satisfies z.output<typeof registrationOptions>);
 				}
 				if (path === "recover-invalid-session")
 					return json({ next: invalidSessionReturn(url.searchParams.get("returnTo")) });
 				const s = await session(request);
 				if (path === "registration-status") {
-					if (s.value.status === "unauthenticated") throw new IdentityRefusal("unauthenticated", 401);
+					if (s.value.status === "unauthenticated") deny("unauthenticated");
 					return cookies(
-						json(registrationStatus.parse({ status: s.value.status, accountId: s.value.accountId })),
+						json({ status: s.value.status, accountId: s.value.accountId } satisfies z.output<
+							typeof registrationStatus
+						>),
 						s.response,
 					);
 				}
 				return cookies(json(s.value), s.response);
 			}
-			if (request.headers.get("origin") !== origin) throw new IdentityRefusal("origin_denied", 403);
+			if (request.headers.get("origin") !== origin) deny("access_denied");
 			const suppliedIp = config.trustedIp(request),
 				ip = suppliedIp && isIP(suppliedIp) ? suppliedIp : null;
-			// Registration charges even malformed, duplicate and closed-mode submissions.
 			const registration = path === "register" ? await budget.reserve("registration", null, ip) : null;
-			const input = await boundedBody(request);
+			const bytes = await bodyBytes(request);
+			if (!bytes) return json(identityRefusals.refused("invalid_input", {}, correlationId).error, 413);
+			const input = jsonBody(bytes);
 			if (path === "register") {
 				const v = registrationRequest.parse(input);
 				const invitation =
@@ -240,7 +285,7 @@ export function createIdentityService(config: IdentityConfig) {
 						!(await config.invitations?.registrationEligible(v.invitationProof, v.email)))
 				)
 					return json({ status: "continue_identity_proof" });
-				if ((config.registrationMode ?? "open") !== "open" && invitation?.status !== "pending")
+				if (registrationMode(v.registrationCode) !== "open" && invitation?.status !== "pending")
 					return json({ status: "continue_identity_proof" });
 				const kind =
 					v.kind === "invitation"
@@ -277,9 +322,8 @@ export function createIdentityService(config: IdentityConfig) {
 					return json({ status: "continue_identity_proof" });
 				}
 				const result = await call(request, "sign-up/email", { email: v.email, name: v.name, password: v.password });
-				// No caller credential, email equality, synthetic BA ID or returned cookie grants domain access.
-				// Querying this credential is safe only to create a pending, unprivileged app row.
 				if (result.ok) {
+					const created = z.object({ user: z.object({ id: z.uuid() }) }).safeParse(await result.json());
 					const row = await config.authDb
 						.select({ id: tables.auth_user.id })
 						.from(tables.auth_user)
@@ -287,6 +331,8 @@ export function createIdentityService(config: IdentityConfig) {
 					if (row[0]) {
 						try {
 							await pending(z.uuid().parse(row[0].id), kind, intent);
+							if (created.success && created.data.user.id === row[0].id)
+								later("send-verification-email", v.email, correlationId);
 						} catch {
 							config.diagnostic({ correlationId, outcome: "reporting_pending" });
 						}
@@ -299,60 +345,46 @@ export function createIdentityService(config: IdentityConfig) {
 				const v = signInRequest.parse(input),
 					reservation = await budget.reserve("login", v.email, ip);
 				const result = await call(request, path, { email: v.email, password: v.password });
-				await budget.finish(reservation, result.ok);
-				if (!result.ok) throw new IdentityRefusal("invalid_credentials", 401);
-				const resultBody = z.object({ user: z.object({ id: z.uuid() }) }).parse(await result.json());
-				// Repairs interruption after credential creation. Authentication is the proof; no grants are created.
-				if (!(await account(resultBody.user.id))) {
-					const exists = await config.db
-						.select({ id: tables.account.id })
-						.from(tables.account)
-						.where(eq(tables.account.auth_user_id, resultBody.user.id));
-					if (exists.length) throw new IdentityRefusal("unauthenticated", 401);
-					const native = await config.authDb
-						.select({ email: tables.auth_user.email, created_at: tables.auth_user.created_at })
-						.from(tables.auth_user)
-						.where(eq(tables.auth_user.id, resultBody.user.id));
-					const u = z.object({ email: z.email(), created_at: z.date() }).parse(native[0]);
-					const saved = await budget.registrationIntent(u.email, u.created_at);
-					// Expired throttle records must not destroy a valid identity. A fresh native self registration supplies its intent again.
-					if (!saved) return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
-					const intent = z
-						.object({
-							kind: z.enum(["planter", "discovery", "sending_church", "network"]),
-							intent: z.string().regex(/^[a-f0-9]{64}$/),
-						})
-						.parse(JSON.parse(saved));
-					await pending(resultBody.user.id, intent.kind, intent.intent);
+				if (!result.ok) {
+					await budget.finish(reservation, false);
+					deny("invalid_credentials");
 				}
-				return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
+				const resultBody = z.object({ token: z.string(), user: z.object({ id: z.uuid() }) }).parse(await result.json());
+				try {
+					await budget.finish(reservation, true);
+					const found = await lookupIdentityAccount(config.db, resultBody.user.id);
+					if (found?.blocked) deny("unauthenticated");
+					if (!found) {
+						const native = await config.authDb
+							.select({ email: tables.auth_user.email, created_at: tables.auth_user.created_at })
+							.from(tables.auth_user)
+							.where(eq(tables.auth_user.id, resultBody.user.id));
+						const u = z.object({ email: z.email(), created_at: z.date() }).parse(native[0]);
+						const saved = await budget.registrationIntent(u.email, u.created_at);
+						if (!saved) return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
+						const intent = z
+							.object({
+								kind: z.enum(["planter", "discovery", "sending_church", "network"]),
+								intent: z.string().regex(/^[a-f0-9]{64}$/),
+							})
+							.parse(JSON.parse(saved));
+						await pending(resultBody.user.id, intent.kind, intent.intent);
+					}
+					return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
+				} catch (error) {
+					await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
+					throw error;
+				}
 			}
 			if (path === "request-password-reset" || path === "send-verification-email") {
 				const v = passwordRecoveryRequest.parse(input);
 				const reservation = await budget.reserve("reset", v.email, ip);
 				await budget.finish(reservation, true);
-				// Both addresses perform only admission work before responding. The host
-				// schedules proof issuance in the response lifecycle, with no cookie or secret.
-				try {
-					config.scheduleDelivery(async () => {
-						try {
-							const deliveryRequest = new Request(`${origin}/api/auth/${path}`);
-							const result = await call(deliveryRequest, path, {
-								email: v.email,
-								...(path === "request-password-reset"
-									? { redirectTo: `${origin}/reset-password` }
-									: { callbackURL: LANDING_ROUTE }),
-							});
-							await result.body?.cancel();
-							if (!result.ok) config.diagnostic({ correlationId, outcome: "delivery_failed" });
-						} catch {
-							config.diagnostic({ correlationId, outcome: "delivery_failed" });
-						}
-					});
-				} catch {
-					config.diagnostic({ correlationId, outcome: "delivery_failed" });
-				}
-				return json({ status: "accepted" });
+				later(path, v.email, correlationId);
+				return json({
+					status: "accepted",
+					...(await mailDelay(() => readSwitches(config.db))),
+				} satisfies z.output<typeof passwordRecoveryResult>);
 			}
 			if (path === "reset-password") {
 				const v = recoverPasswordRequest.parse(input);
@@ -368,31 +400,31 @@ export function createIdentityService(config: IdentityConfig) {
 							),
 						),
 					);
-				if (!proof.length) throw new IdentityRefusal("invalid_proof", 400);
-				const authUser = z.uuid().parse(proof[0]!.value),
+				const [found] = proof;
+				if (!found) deny("invalid_proof");
+				const authUser = z.uuid().parse(found.value),
 					a = await account(authUser);
-				if (!a) throw new IdentityRefusal("invalid_proof", 400);
+				if (!a) deny("invalid_proof");
 				const credential = await config.authDb
 					.select({ password_hash: tables.auth_account.password_hash })
 					.from(tables.auth_account)
 					.where(and(eq(tables.auth_account.user_id, authUser), eq(tables.auth_account.provider_id, "credential")));
 				const hash = z.string().parse(credential[0]?.password_hash);
-				if (await verifyPassword({ hash, password: v.newPassword })) throw new IdentityRefusal("invalid_input", 422);
-				// A durable content-free attempt survives a failure to append the later outcome.
+				if (await verifyPassword({ hash, password: v.newPassword })) deny("invalid_input");
 				await event(a.id, correlationId, "identity.credential_observed");
 				let result: Response;
 				try {
 					result = await call(request, path, { token: v.proof, newPassword: v.newPassword });
 				} catch {
 					config.diagnostic({ correlationId, outcome: "unknown" });
-					throw new IdentityRefusal("unavailable", 503);
+					deny("unavailable");
 				}
 				if (!result.ok) {
 					if (result.status >= 500) {
 						config.diagnostic({ correlationId, outcome: "unknown" });
-						throw new IdentityRefusal("unavailable", 503);
+						deny("unavailable");
 					}
-					throw new IdentityRefusal("invalid_proof", 400);
+					deny("invalid_proof");
 				}
 				try {
 					const user = await config.authDb
@@ -418,66 +450,52 @@ export function createIdentityService(config: IdentityConfig) {
 			if (path === "verify-email") {
 				const v = verifyEmailRequest.parse(input),
 					response = await call(request, `verify-email?token=${encodeURIComponent(v.proof)}`);
-				if (!response.ok) throw new IdentityRefusal("invalid_proof", 400);
+				if (!response.ok) deny("invalid_proof");
 				return json({ status: "email_verified" });
 			}
 			if (path === "sign-out") {
 				selfSessionRequest.parse(input);
 				const response = await call(request, path, {});
-				if (!response.ok) throw new IdentityRefusal("unavailable", 503);
+				if (!response.ok) deny("unavailable");
 				return cookies(json({ status: "signed_out" }), response);
 			}
 			const s = await session(request);
-			if (s.value.status === "unauthenticated") throw new IdentityRefusal("unauthenticated", 401);
+			if (s.value.status === "unauthenticated") deny("unauthenticated");
 			if (path === "revoke-other-sessions") {
 				selfSessionRequest.parse(input);
 				const response = await call(request, path, {});
-				if (!response.ok) throw new IdentityRefusal("unauthenticated", 401);
+				if (!response.ok) deny("unauthenticated");
 				return cookies(json({ status: "other_sessions_revoked" }), s.response);
 			}
 			const v = resumeRegistrationRequest.parse(input);
-			// The producer rechecks the exact native identity, mailbox and source in its transaction.
 			if (v.invitationProof) {
-				if (!config.invitations) throw new IdentityRefusal("unavailable", 503);
+				if (!config.invitations) deny("unavailable");
 				const accepted = seatInvitationAcceptedResult.parse(
 					await config.invitations.resume(s.value.sessionId, v.invitationProof, v.requestKey),
 				);
 				return cookies(
-					json(
-						registrationResult.parse({
-							status: "active",
-							accountId: accepted.accountId,
-						}),
-					),
+					json({
+						status: "active",
+						accountId: accepted.accountId,
+					} satisfies z.output<typeof registrationResult>),
 					s.response,
 				);
 			}
 			return cookies(
-				json(registrationStatus.parse({ status: s.value.status, accountId: s.value.accountId })),
+				json({ status: s.value.status, accountId: s.value.accountId } satisfies z.output<typeof registrationStatus>),
 				s.response,
 			);
 		} catch (error) {
-			if (error instanceof InvitationRefusal) return json(error.value, error.value.code === "temporary" ? 503 : 400);
-			const refusal =
-				error instanceof IdentityRefusal
-					? error
-					: error instanceof z.ZodError
-						? new IdentityRefusal("invalid_input", 422)
-						: new IdentityRefusal("unavailable", 503);
+			if (error instanceof invitationRefusals.Refusal) {
+				const refusal = invitationRefusals.refusalOf(error).error;
+				return json(refusal, refusal.code === "temporary" ? 503 : 400);
+			}
+			const { error: refusal } =
+				error instanceof identityRefusals.Refusal
+					? identityRefusals.refused(error.code, error.details, correlationId)
+					: identityRefusals.refused(error instanceof z.ZodError ? "invalid_input" : "unavailable", {}, correlationId);
 			if (refusal.code === "unavailable") config.diagnostic({ correlationId, outcome: "unknown" });
-			const code = refusal.code === "origin_denied" ? "access_denied" : refusal.code;
-			return json(
-				identityError.parse({
-					code,
-					details:
-						refusal instanceof RateLimited
-							? { retryAt: new Date(Date.now() + refusal.windowMinutes * 60_000).toISOString() }
-							: {},
-					correlationId,
-					retry: code === "rate_limited" || code === "admission_unavailable" ? "same_request" : "never",
-				}),
-				refusal.status,
-			);
+			return json(refusal, HTTP_STATUS[refusal.code]);
 		}
 	}
 	async function event(

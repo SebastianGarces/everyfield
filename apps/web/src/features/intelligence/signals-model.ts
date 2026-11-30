@@ -1,10 +1,11 @@
+import { counted, dayText, daysBetween } from "@everyfield/contracts/common";
 import {
 	CANDIDATE_DAYS,
 	CANDIDATE_QUESTION_VERSION,
 	countsOf,
-	daysBetween,
 	renewalOf,
 	SIGNAL_DEFINITIONS,
+	SIGNAL_GROUPS,
 	SIGNAL_QUESTION_VERSION,
 	type AttestationsPage,
 	type CandidateEntry,
@@ -16,32 +17,43 @@ import {
 	type SignalKey,
 	type SignalValue,
 } from "@everyfield/contracts/intelligence";
-import { shortDate } from "./model.ts";
+import type { Outcome } from "@everyfield/contracts/common";
 
-// The Attestations page's pure model: labels, dates, messages and the optimistic page. No React and no server code, so
-// the UI tests call it directly.
-
-/** A server action's answer: the operation's reply, or "lost" when no database answer came back. */
-export type SignalOutcome<T> =
-	{ status: "ok"; value: T } | { status: "refused"; error: SignalError } | { status: "lost" };
+export type SignalOutcome<T> = Outcome<T, SignalError["code"], { error: SignalError }>;
 
 export const VALUE_LABEL: Record<SignalValue, string> = { yes: "Yes", not_yet: "Not yet" };
-export const definitionOf = (key: SignalKey) => SIGNAL_DEFINITIONS.find((d) => d.key === key)!;
+export function definitionOf(key: SignalKey) {
+	const definition = SIGNAL_DEFINITIONS.find((d) => d.key === key);
+	if (!definition) throw new Error(`No signal definition for ${key}`);
+	return definition;
+}
+export function groupOf(key: SignalKey) {
+	const { group } = definitionOf(key);
+	const found = SIGNAL_GROUPS.find((g) => g.id === group);
+	if (!found) throw new Error(`No signal group ${group}`);
+	return found;
+}
+export function answerOf(entry: SignalEntry) {
+	if (entry.state !== "answered" || entry.value === null || entry.asOf === null || entry.ageDays === null)
+		throw new Error(`The ${entry.key} signal has no answer`);
+	return { value: entry.value, asOf: entry.asOf, ageDays: entry.ageDays };
+}
+export function recordOf(entry: SignalEntry) {
+	if (entry.asOf === null || entry.recordedAt === null) throw new Error(`The ${entry.key} signal was never recorded`);
+	return { asOf: entry.asOf, recordedAt: entry.recordedAt };
+}
 export const signalsIn = (page: AttestationsPage, group: string) =>
 	page.signals.filter((s) => definitionOf(s.key).group === group);
 
-/** "Yes", "Not yet", "Retracted" or "Not answered". Retracted and Not answered are both Unknown, never no. */
 export function answerLabel(entry: SignalEntry) {
-	if (entry.state === "answered") return VALUE_LABEL[entry.value!];
+	if (entry.state === "answered") return VALUE_LABEL[answerOf(entry).value];
 	return entry.state === "retracted" ? "Retracted" : "Not answered";
 }
-/** "today", "1 day ago" or "34 days ago". */
-export const agoText = (days: number) => (days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`);
-/** The renewal badge text: how many days remain, or that the answer needs renewing or never expires. */
+export const agoText = (days: number) => (days === 0 ? "today" : `${counted(days, "day")} ago`);
 export function renewalLabel(renewal: Renewal) {
 	switch (renewal.status) {
 		case "current":
-			return `Current for ${renewal.daysLeft} more day${renewal.daysLeft === 1 ? "" : "s"}`;
+			return `Current for ${counted(renewal.daysLeft, "more day")}`;
 		case "needs_renewing":
 			return "Needs renewing";
 		case "does_not_expire":
@@ -54,19 +66,17 @@ export const renewalStatus = (renewal: Renewal) =>
 	({ current: "positive", needs_renewing: "attention", does_not_expire: "plain", unknown: "unknown" })[
 		renewal.status
 	] as "positive" | "attention" | "plain" | "unknown";
-/** What a row's button says: answer it, update it or renew it. */
 export function actionLabel(entry: SignalEntry) {
 	if (entry.state !== "answered") return "Answer";
 	return entry.renewal.status === "needs_renewing" ? "Renew" : "Update";
 }
-/** The attention count on the Attestations tab: answers to renew and signals nobody answered. */
 export const attentionCount = (page: AttestationsPage) => page.counts.needsRenewing + page.counts.notAnswered;
 
-/** An entry as the admin has just stated it, before the server confirms. */
 export function stated(
 	entry: SignalEntry,
 	change: { value: SignalValue; asOf: string; detail: string; reference: string },
 	today: string,
+	recordedAt: string,
 	authorName: string | null,
 ): SignalEntry {
 	const age = Math.max(0, daysBetween(change.asOf, today));
@@ -78,14 +88,13 @@ export function stated(
 		detail: change.detail.trim() || null,
 		reference: change.reference.trim() || null,
 		authorName,
-		recordedAt: new Date().toISOString() as SignalEntry["recordedAt"],
+		recordedAt: recordedAt as SignalEntry["recordedAt"],
 		revision: String(BigInt(entry.revision) + 1n) as SignalEntry["revision"],
 		ageDays: age,
 		renewal: renewalOf(entry.key, "answered", age),
 	};
 }
-/** An entry as a retraction leaves it: Retracted, which reads as Unknown. */
-export function retracted(entry: SignalEntry, authorName: string | null): SignalEntry {
+export function retracted(entry: SignalEntry, recordedAt: string, authorName: string | null): SignalEntry {
 	return {
 		...entry,
 		state: "retracted",
@@ -93,36 +102,40 @@ export function retracted(entry: SignalEntry, authorName: string | null): Signal
 		detail: null,
 		reference: null,
 		authorName,
-		recordedAt: new Date().toISOString() as SignalEntry["recordedAt"],
+		recordedAt: recordedAt as SignalEntry["recordedAt"],
 		revision: String(BigInt(entry.revision) + 1n) as SignalEntry["revision"],
 		ageDays: null,
 		renewal: { status: "unknown" },
 	};
 }
-/** An entry after "Still true": the same answer, as of today. */
-export function reaffirmed(entry: SignalEntry, today: string, authorName: string | null): SignalEntry {
+export function reaffirmed(
+	entry: SignalEntry,
+	today: string,
+	recordedAt: string,
+	authorName: string | null,
+): SignalEntry {
 	return stated(
 		entry,
-		{ value: entry.value!, asOf: today, detail: entry.detail ?? "", reference: entry.reference ?? "" },
+		{ value: answerOf(entry).value, asOf: today, detail: entry.detail ?? "", reference: entry.reference ?? "" },
 		today,
+		recordedAt,
 		authorName,
 	);
 }
 
-/** The page with one signal replaced and the counts recomputed. */
 export function withSignal(page: AttestationsPage, entry: SignalEntry): AttestationsPage {
 	const signals = page.signals.map((s) => (s.key === entry.key ? entry : s));
 	return { ...page, signals, counts: countsOf(signals) };
 }
-/** The history line a confirmed write adds at the top. */
 export function historyLine(entry: SignalEntry, kind: HumanRevision["kind"], value: SignalValue | null): HumanRevision {
+	const { asOf, recordedAt } = recordOf(entry);
 	return {
 		id: crypto.randomUUID() as HumanRevision["id"],
 		key: entry.key,
 		revision: Number(entry.revision),
 		kind,
 		value,
-		asOf: entry.asOf!,
+		asOf,
 		detail: entry.detail,
 		reference: entry.reference,
 		personId: null,
@@ -132,7 +145,7 @@ export function historyLine(entry: SignalEntry, kind: HumanRevision["kind"], val
 		attended: null,
 		volunteered: null,
 		authorName: entry.authorName,
-		recordedAt: entry.recordedAt!,
+		recordedAt,
 		questionVersion: SIGNAL_QUESTION_VERSION,
 	};
 }
@@ -149,11 +162,12 @@ const KIND_LABEL: Record<HumanRevision["kind"], string> = {
 	retracted: "Retracted",
 	reaffirmed: "Still true",
 };
-/** "Yes · Weekly, Thursday evenings" for a history line; a retraction names itself. */
 export function historyText(line: HumanRevision) {
 	if (line.key === "leadership_candidate") {
-		const days = daysBetween(line.periodStart!, line.periodEnd!) + 1;
-		return `${KIND_LABEL[line.kind]} · ${shortDate(line.periodStart!)} to ${shortDate(line.periodEnd!)} · ${days} days`;
+		const { periodStart, periodEnd } = line;
+		if (periodStart === null || periodEnd === null) throw new Error("A leadership candidate revision has no period");
+		const days = daysBetween(periodStart, periodEnd) + 1;
+		return `${KIND_LABEL[line.kind]} · ${dayText(periodStart, { year: "never" })} to ${dayText(periodEnd, { year: "never" })} · ${days} days`;
 	}
 	if (line.kind === "retracted") return "Retracted";
 	const head = line.kind === "reaffirmed" ? "Still true" : line.kind === "corrected" ? "Corrected to" : "Answered";
@@ -163,7 +177,6 @@ export function historyText(line: HumanRevision) {
 		.join(" · ");
 }
 
-/** A dialog draft. `asOf` stays a LocalDate string so the date input and the request agree. */
 export type Draft = { value: SignalValue | null; asOf: string; detail: string; reference: string };
 export const draftOf = (entry: SignalEntry, today: string): Draft => ({
 	value: entry.value,
@@ -171,9 +184,7 @@ export const draftOf = (entry: SignalEntry, today: string): Draft => ({
 	detail: entry.detail ?? "",
 	reference: entry.reference ?? "",
 });
-/** The date a draft states: the typed one, or today when the field is cleared, as the server dates it. */
 export const statedAsOf = (draft: Draft, today: string) => draft.asOf || today;
-/** A signal answer's request input. A cleared date is left out, never sent as "", so the server dates it today. */
 export const signalInput = (key: SignalKey, value: SignalValue, draft: Draft) => ({
 	key,
 	value,
@@ -181,14 +192,12 @@ export const signalInput = (key: SignalKey, value: SignalValue, draft: Draft) =>
 	detail: draft.detail,
 	reference: draft.reference,
 });
-/** What saving a draft would do for this entry, or why it cannot yet. */
 export function intent(entry: SignalEntry, draft: Draft): "attest" | "correct" | "none" {
 	if (!draft.value) return "none";
 	if (entry.state !== "answered") return "attest";
 	return draft.value === entry.value ? "none" : "correct";
 }
 
-/** What a refusal means for the admin, in words. */
 export function refusalText(error: SignalError | null): string {
 	switch (error?.code) {
 		case "revision_conflict":
@@ -212,12 +221,10 @@ export function refusalText(error: SignalError | null): string {
 	}
 }
 
-/** Days a candidate period covers, both ends included; 0 while a date is missing or the order is wrong. */
 export function periodDays(start: string, end: string) {
 	if (!start || !end || start > end) return 0;
 	return daysBetween(start, end) + 1;
 }
-/** Why a candidate is or is not established, as the draft stands. */
 export function draftReasons(d: { start: string; end: string; attended: boolean; volunteered: boolean }) {
 	const reasons: CandidateReason[] = [];
 	if (!d.attended) reasons.push("attendance_not_attested");
@@ -230,11 +237,9 @@ export const REASON_TEXT: Record<CandidateReason, string> = {
 	volunteering_not_attested: "Volunteering is not attested",
 	period_too_short: `The period is shorter than ${CANDIDATE_DAYS} days`,
 };
-/** "Aug 15 to Oct 13 · 60 days" */
 export const periodText = (c: Pick<CandidateEntry, "periodStart" | "periodEnd" | "days">) =>
-	`${shortDate(c.periodStart)} to ${shortDate(c.periodEnd)} · ${c.days} days`;
+	`${dayText(c.periodStart, { year: "never" })} to ${dayText(c.periodEnd, { year: "never" })} · ${c.days} days`;
 
-/** The page with one candidate replaced, added or (when retracted) kept as Retracted. */
 export function withCandidate(page: AttestationsPage, entry: CandidateEntry): AttestationsPage {
 	const known = page.candidates.some((c) => c.personId === entry.personId);
 	const candidates = known

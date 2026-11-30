@@ -1,9 +1,9 @@
-// The shapes the Messages screens share. They match the WP-027 contract results. This module imports only a contract
-// type and `@everyfield/contracts/communication/values`, which loads no sanitizer; the client's preview (preview.ts)
-// imports the contract renderer, which runs the sanitizer in the browser.
-
+import { counted } from "@everyfield/contracts/common";
+import type { Outcome } from "@everyfield/contracts/common";
 import type { hubStates as contractHubStates } from "@everyfield/contracts/communication";
 import { audienceGroups } from "@everyfield/contracts/communication/values";
+import { READ_FAILED } from "../../components/read-failed.ts";
+import type { ReadFailure } from "../../components/get-reads.ts";
 
 type ContractHubState = (typeof contractHubStates)[number];
 
@@ -67,30 +67,45 @@ export type Template = {
 };
 
 export type Team = { id: string; name: string };
-/** `unsubscribedAt`: when they unsubscribed from this church's Messages email. They cannot be added then. */
-export type Recipient = { id: string; displayName: string; email: string | null; unsubscribedAt: string | null };
+export type Recipient = {
+	id: string;
+	displayName: string;
+	email: string | null;
+	unsubscribedAt: string | null;
+	guardians: string[];
+};
 export type AudienceSummary = {
 	resolvedDistinctPeople: number;
 	eligibleRecipients: number;
 	missingEmailExclusions: string[];
 	duplicateAddressesRemoved: number;
-	recipients: { id: string; displayName: string; email: string }[];
+	recipients: { id: string; displayName: string; email: string; guardianOf: string[] }[];
 	complete: boolean;
-	/** People who unsubscribed from this church's email. Not in eligibleRecipients; they get nothing. */
 	unsubscribedExclusions: { id: string; displayName: string; unsubscribedAt: string }[];
+	childExclusions: { id: string; displayName: string }[];
+	guardianRoutes: { id: string; displayName: string; guardians: { id: string; displayName: string }[] }[];
 };
+
+export const CHILD_RULE = "Messages are not sent to people marked as a child.";
+
+export function noRecipientReason(summary: AudienceSummary | null, fallback: string): string {
+	const children = summary?.childExclusions ?? [];
+	const [only] = children;
+	if (summary && summary.eligibleRecipients === 0 && only)
+		return children.length === 1 && summary.resolvedDistinctPeople === 1
+			? `${only.displayName} is marked as a child. ${CHILD_RULE}`
+			: `No one here can get this email. ${CHILD_RULE}`;
+	return fallback;
+}
 
 export type PageData = {
 	templates: Template[];
 	teams: Team[];
 	churchName: string;
-	/** The app origin, for the RSVP preview link. */
+	mailingAddress: string | null;
 	origin: string;
 };
 
-export type Outcome<T> = { status: "ok"; value: T } | { status: "refused"; code: string } | { status: "lost" };
-
-/** What the person can do about a refusal. The code stays the server's word. */
 function refusalText(code: string): string {
 	switch (code) {
 		case "access_denied":
@@ -111,16 +126,21 @@ function refusalText(code: string): string {
 			return "That meeting or template is not in this church.";
 		case "invalid_input":
 			return "Check the subject, the message, and that at least one person can receive it.";
+		case "children_only":
+			return `Not sent. Everyone you chose who has an email address is marked as a child. ${CHILD_RULE}`;
 		case "rsvp_needs_meeting":
 			return "This message has an RSVP link. Start it from the meeting, or remove the RSVP line.";
+		case "mailing_address_missing":
+			return "Sending is held. Add your church's mailing address in Church profile, then send again. Nothing was sent.";
 		case "unavailable":
 			return "Email delivery is not set up on this server. Nothing was sent.";
+		case "mail_paused":
+			return "Sending email is paused for now. Nothing was sent, and this message did not change. Try again later.";
 		default:
 			return "Unable to save. Try again in a moment.";
 	}
 }
 
-/** A system template is code. Its id is not a church row, so a draft stores the source key instead. */
 export function templateBinding(template: Template): { templateId: string | null; templateSource: string | null } {
 	if (template.origin === "system") return { templateId: null, templateSource: template.sourceKey };
 	return { templateId: template.templateId, templateSource: template.sourceKey };
@@ -132,8 +152,9 @@ export function originLabel(template: Template): string {
 	return "Church template";
 }
 
-export function outcomeText<T>(result: Outcome<T>): string | null {
+export function outcomeText<T>(result: Outcome<T> | ReadFailure): string | null {
 	if (result.status === "ok") return null;
+	if (result.status === "failed") return READ_FAILED;
 	if (result.status === "lost") return "Unable to reach the church records. Try again in a moment.";
 	return refusalText(result.code);
 }
@@ -143,11 +164,11 @@ export type DeliveryReport = {
 	acceptedCount: number;
 	rejectedCount: number;
 	unknownCount: number;
-	/** Refused by Everyfield because the person unsubscribed from this church's email. Not in rejectedCount. */
 	unsubscribedCount: number;
+	childCount: number;
+	guardianCount: number;
 };
 
-/** Per recipient, what the email service confirmed for a cancel or time change. */
 type ProviderTally = { confirmedCount: number; sentCount: number; openCount: number };
 export type CancelReport = ProviderTally & { scheduledCancel: "reconcile" | "confirmed" | "none" };
 export type ReplaceReport = { replacementAllowed: boolean };
@@ -160,27 +181,30 @@ type Restore = { at: string; actorName: string | null; reason: string };
 export type SuppressionReport = { address: string; active: boolean; restores: Restore[] };
 export type RestoreReport = { suppressionClears: number };
 
-/** The counts every handoff result names. */
 const counts = (report: DeliveryReport) =>
 	`Accepted ${report.acceptedCount}. Refused ${report.rejectedCount}. No answer ${report.unknownCount}.` +
-	unsubscribedNote(report.unsubscribedCount);
+	leftOutNote(report.unsubscribedCount, report.childCount) +
+	guardianNote(report.guardianCount);
 
-const people = (n: number) => (n === 1 ? "1 person" : `${n} people`);
+export const leftOutNote = (unsubscribed: number, child: number) =>
+	(unsubscribed > 0 ? ` Unsubscribed ${unsubscribed}.` : "") + (child > 0 ? ` Marked as a child ${child}.` : "");
 
-/** The count of people who unsubscribed from this church's email, when there are any. */
-export const unsubscribedNote = (count: number) => (count > 0 ? ` Unsubscribed ${count}.` : "");
+export const GUARDIAN_LABEL = "Sent to a parent or guardian instead";
+export const guardianNote = (count: number) => (count > 0 ? ` ${GUARDIAN_LABEL} ${count}.` : "");
 
-/** Why nobody got it: the email service refused them, they unsubscribed from this church's email, or both. */
-export function refusedAllText(unsubscribed: number, refused: number): string {
+export function refusedAllText(unsubscribed: number, refused: number, child: number): string {
+	if (child > 0)
+		return unsubscribed + refused === 0
+			? `Every recipient is marked as a child. ${CHILD_RULE}`
+			: `Some recipients are marked as a child. ${CHILD_RULE} The rest unsubscribed or the email service refused them.`;
 	if (unsubscribed === 0) return `The email service refused all ${refused}.`;
 	if (refused === 0) return "Every recipient unsubscribed from this church's email.";
 	return "Some recipients unsubscribed from this church's email and the email service refused the rest.";
 }
 
 const refusedAll = (report: DeliveryReport, outcome: "sent" | "scheduled") =>
-	`Not ${outcome}. ${refusedAllText(report.unsubscribedCount, report.rejectedCount)}`;
+	`Not ${outcome}. ${refusedAllText(report.unsubscribedCount, report.rejectedCount, report.childCount)}`;
 
-/** A send-now result. Acceptance is not arrival, and an answer that never came is not a success. */
 export function deliveryText(report: DeliveryReport): string {
 	if (report.acceptedCount > 0) return `The email service accepted it and sends it now. ${counts(report)}`;
 	if (report.unknownCount > 0)
@@ -188,20 +212,15 @@ export function deliveryText(report: DeliveryReport): string {
 	return `${refusedAll(report, "sent")} ${counts(report)} The message stays saved in Messages.`;
 }
 
-/**
- * A scheduled handoff result. Everyfield keeps a scheduled email until its send time, so "Scheduled" counts the people
- * it goes to then; anyone who unsubscribes before then gets nothing. "Not scheduled" is a refusal for everyone.
- */
 export function scheduleText(report: DeliveryReport, when: string): string {
 	if (report.acceptedCount > 0)
-		return `Scheduled for ${when}. It goes to ${people(report.acceptedCount)} then.${unsubscribedNote(report.unsubscribedCount)}`;
+		return `Scheduled for ${when}. It goes to ${counted(report.acceptedCount, "person", "people")} then.${leftOutNote(report.unsubscribedCount, report.childCount)}${guardianNote(report.guardianCount)}`;
 	if (report.unknownCount > 0)
 		return `Not confirmed. The email service gave no answer. ${counts(report)} Check result to ask it again.`;
 	return `${refusedAll(report, "scheduled")} ${counts(report)} The message stays saved in Messages.`;
 }
 
 const wentOut = (count: number) => `${count} already went out and cannot be recalled.`;
-/** The note a not-confirmed cancel or time change adds when some email already went out, else nothing. */
 export const sentNote = (count: number) => (count > 0 ? ` ${wentOut(count)}` : "");
 
 export function cancelText(report: CancelReport): string {
@@ -209,13 +228,12 @@ export function cancelText(report: CancelReport): string {
 	const sent = sentNote(report.sentCount);
 	if (report.scheduledCancel === "reconcile")
 		return `Cancel not confirmed. Confirmed ${report.confirmedCount}. Not confirmed ${report.openCount}.${sent} Check again to ask the email service.`;
-	// Email that already went out leads: the message is not cancelled while any of it went out (criterion 7).
 	if (report.sentCount > 0)
 		return report.confirmedCount === 0
 			? `${wentOut(report.sentCount)} Nothing was cancelled.`
 			: `${wentOut(report.sentCount)} The email service stopped the other ${report.confirmedCount}.`;
 	if (report.confirmedCount === 0) return "Not cancelled.";
-	return `Cancelled for ${people(report.confirmedCount)}. No email went out.`;
+	return `Cancelled for ${counted(report.confirmedCount, "person", "people")}. No email went out.`;
 }
 
 export function replaceText(report: ReplaceReport): string {
@@ -243,8 +261,10 @@ export function restoreText(report: RestoreReport): string {
 export const hubStates = [
 	"draft",
 	"scheduled",
+	"held",
 	"not_scheduled",
 	"unsubscribed",
+	"child",
 	"sending",
 	"sent",
 	"logged",
@@ -258,8 +278,10 @@ export type HubState = (typeof hubStates)[number];
 export const hubLabel: Record<HubState, string> = {
 	draft: "Draft",
 	scheduled: "Scheduled",
+	held: "Held: no mailing address",
 	not_scheduled: "Not scheduled",
 	unsubscribed: "Not sent: unsubscribed",
+	child: "Not sent: marked as a child",
 	sending: "Sending",
 	sent: "Sent",
 	logged: "Logged",
@@ -310,8 +332,9 @@ export type DeliveryTotals = {
 	bounced: number;
 	failed: number;
 	suppressed: number;
-	/** Refused because the person unsubscribed from this church's email. Not in failed. */
 	unsubscribed: number;
+	child: number;
+	guardian: number;
 	unknown: number;
 	cancelled: number;
 	cancelOpen: number;
@@ -326,6 +349,7 @@ export type DetailRecipient = {
 	deliveryAddress: string | null;
 	currentPersonAddress: string | null;
 	deliveryStatus: string;
+	sentTo: string | null;
 	sentAt: string | null;
 	deliveredAt: string | null;
 	openedAt: string | null;
@@ -340,9 +364,7 @@ export type MessageDetail = {
 	bodyHtml: string | null;
 	bodyText: string | null;
 	meetingId: string | null;
-	/** The time the email service holds once it holds the message, else the saved time. */
 	scheduledAt: string | null;
-	/** A requested time the email service has not confirmed for every recipient. */
 	requestedAt: string | null;
 	sentAt: string | null;
 	senderName: string | null;
@@ -399,7 +421,6 @@ export type ContactRow = {
 export type PersonHistory = HistoryPage & {
 	personId: string;
 	lastConfirmedContactAt: string | null;
-	/** When the person unsubscribed from this church's email. Only an Owner or Admin sees it. */
 	emailOptOutAt: string | null;
 	contacts: ContactRow[];
 };
@@ -408,7 +429,6 @@ export type MeetingHistory = HistoryPage & { meetingId: string };
 
 export type TrackingRow = { personId: string; name: string; deliveryStatus: string };
 
-/** Delivered divided by reachable. A zero reachable count has no rate. */
 export function rateText(delivered: number, reachable: number, rate: number | null): string {
 	if (rate === null || reachable === 0) return "No reachable recipients, so there is no delivery rate.";
 	const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(rate);
@@ -425,7 +445,6 @@ export type MeetingContext = {
 	guests: { id: string; displayName: string }[];
 };
 
-/** What one Send now or Schedule did. `report` is null when the email was saved but the handoff did not finish. */
 export type HandoffResult = {
 	communicationId: string;
 	revision: string;
@@ -437,7 +456,6 @@ export type HandoffResult = {
 export const scheduledNotSentText =
 	"The email is saved, but the email service did not receive it. Open it from Messages to send it again.";
 
-/** The Messages address. Every state the page can show is one of these. */
 export type Route =
 	| { kind: "history"; message: string | null; meeting: string | null; person: string | null }
 	| { kind: "compose"; id: string | "new"; step: Step; handoff: Handoff | null }
@@ -449,7 +467,6 @@ export type Handoff = { meeting: string; template: string | null; recipients: "g
 
 type Query = Record<string, string | null | undefined>;
 
-/** Reads the address. Unknown values fall back to the history list. */
 export function parseRoute(q: Query): Route {
 	const step = steps.find((value) => value === q.step) ?? "who";
 	if (q.compose) return { kind: "compose", id: q.compose, step, handoff: null };
@@ -466,7 +483,6 @@ export function parseRoute(q: Query): Route {
 	return { kind: "history", message: q.message ?? null, meeting: q.meeting ?? null, person: q.person ?? null };
 }
 
-/** The address for a route. It round-trips with parseRoute. */
 export function routeHref(route: Route): string {
 	const params = new URLSearchParams();
 	if (route.kind === "compose") {

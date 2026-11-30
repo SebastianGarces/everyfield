@@ -301,9 +301,12 @@
 				"reference_update",
 				"digest",
 				"launch",
-				"communication"
+				"communication",
+				"residency",
+				"review"
 			],
 			"notice.purpose": [
+				"answer_review",
 				"communication_unsubscribed",
 				"insight_available",
 				"launch_milestone",
@@ -317,6 +320,8 @@
 				"reference_update",
 				"relationship_decision",
 				"relationship_invitation",
+				"residency_confirmation",
+				"residency_feedback",
 				"task_assignment",
 				"task_due"
 			],
@@ -1505,13 +1510,14 @@
 				"evry_effect"
 			],
 			"job.state": ["ready", "claimed", "retry_wait", "reconcile", "succeeded", "failed", "cancelled", "superseded"],
-			"lifecycle_witness.kind": ["account", "plant", "seat", "affiliation"],
-			"lifecycle_witness.state": ["active", "pending_deletion", "purging", "purged", "cancelled", "revoked"],
+			"lifecycle_witness.kind": ["account", "plant"],
+			"lifecycle_witness.state": ["pending_deletion", "purging", "purged", "cancelled"],
 			"lifecycle_witness.cleanup_state": ["not_started", "in_progress", "inaccessible", "confirmed"],
 			"tenant.kind": ["account", "plant", "organization", "global"],
 			"record.kind": [
 				"account",
 				"affiliation",
+				"answer_review",
 				"article_editor_state",
 				"article_revision",
 				"assessment",
@@ -1639,6 +1645,7 @@
 				"people.updated",
 				"people.retired",
 				"people.restored",
+				"people.removed",
 				"people.stage_changed",
 				"people.merged",
 				"people.unmerged",
@@ -1667,6 +1674,10 @@
 				"attestation.recorded",
 				"attestation.corrected",
 				"launch.changed",
+				"launch.corrected",
+				"launch.debrief_submitted",
+				"launch.outcome_recorded",
+				"launch.summary_published",
 				"wiki.published",
 				"wiki.hidden",
 				"wiki.source_order_changed",
@@ -1924,6 +1935,26 @@
 				"future_case_ids": ["ADR1-001", "ADR1-005", "ADR1-017"]
 			},
 			{
+				"table": "launch_guest",
+				"columns": ["person_id", "plant_id"],
+				"target_columns": ["id", "tenant_id"],
+				"consumer_work_packages": ["WP-046"],
+				"meaning": "A Person of the church named as a Launch Sunday guest (LCH-007).",
+				"lock_order": "Lock the church's launch row first; the link reads the Person as live in the same statement. Merge and Unmerge lock both Persons in UUID order.",
+				"merge_policy": "Move the link to the survivor. When the survivor is already a guest, the source's link stays on the source as history, so the roster names the survivor once.",
+				"inverse_policy": "Unmerge moves back exactly the links the merge moved.",
+				"retirement_policy": "A retired Person leaves the current roster and cannot be named again; the link stays as history.",
+				"privacy_policy": "Names only the Person. Guest names show to the church's Owners and Admins and never reach an organization or the published summary.",
+				"immutable_evidence_policy": "The link keeps when and by whom it was named; the reported aggregate attendance and missing-guest count never change with it.",
+				"future_case_ids": [
+					"LAUNCH46-022",
+					"PERSONREF-LAUNCH-NAMED-GUEST-CONFLICT",
+					"PERSONREF-LAUNCH-NAMED-GUEST-MERGE",
+					"PERSONREF-LAUNCH-NAMED-GUEST-RETIRE",
+					"PERSONREF-LAUNCH-NAMED-GUEST-UNMERGE"
+				]
+			},
+			{
 				"table": "person",
 				"columns": ["merged_into_person_id", "tenant_id"],
 				"target_columns": ["id", "tenant_id"],
@@ -1931,7 +1962,7 @@
 				"meaning": "Organization or plant Person reference under exact immutable owner; linked account grants are separate.",
 				"lock_order": "Lock owner and live same-owner source/survivor Persons in UUID order, then consumer row; new references take the same lifecycle locks.",
 				"merge_policy": "Preserve original historical endpoints; refuse conflicting linked accounts, duplicate active same-program enrollments or cross-owner collisions. Never transfer consent, private content or authorship.",
-				"inverse_policy": "Guard exact prior/result revisions and refuse new reference, changed feedback/completion or irreversible disclosure; no partial inverse.",
+				"inverse_policy": "Clear the source's redirect and return earlier merged Persons the merge repointed. Refuse with no write while a later merge of the survivor stands, or when the survivor is retired. An organization keeps the REQ-MUL-017 refusals.",
 				"retirement_policy": "Stop new current references after retirement, merge or removal. Active duties and enrollments require reviewed resolution; retain only necessary facts under removal policy.",
 				"privacy_policy": "No transfer of account grants, private reading/documents/care or staff-note visibility.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -1945,7 +1976,7 @@
 				"meaning": "Organization or plant Person reference under exact immutable owner; linked account grants are separate.",
 				"lock_order": "Lock owner and live same-owner source/survivor Persons in UUID order, then consumer row; new references take the same lifecycle locks.",
 				"merge_policy": "Preserve original historical endpoints; refuse conflicting linked accounts, duplicate active same-program enrollments or cross-owner collisions. Never transfer consent, private content or authorship.",
-				"inverse_policy": "Guard exact prior/result revisions and refuse new reference, changed feedback/completion or irreversible disclosure; no partial inverse.",
+				"inverse_policy": "In a church: return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship. An organization note keeps the REQ-MUL-017 refusals.",
 				"retirement_policy": "Stop new current references after retirement, merge or removal. Active duties and enrollments require reviewed resolution; retain only necessary facts under removal policy.",
 				"privacy_policy": "No transfer of account grants, private reading/documents/care or staff-note visibility.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -1958,8 +1989,8 @@
 				"consumer_work_packages": ["WP-004", "WP-012"],
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
-				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"merge_policy": "Move the skill to the survivor. A skill the survivor already has by the same name stays on the source as history, so the survivor shows it once.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -1973,7 +2004,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -1987,7 +2018,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2001,7 +2032,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2015,7 +2046,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2029,7 +2060,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2043,7 +2074,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2057,7 +2088,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2071,7 +2102,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2085,7 +2116,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return the inviter on each guest the merge repointed and keep the guest's later RSVP or attendance. Refuse with no write when the guest's inviter changed after the merge.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2099,7 +2130,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2112,8 +2143,8 @@
 				"consumer_work_packages": ["WP-004", "WP-024"],
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
-				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"merge_policy": "Move the follow-up, its task and its outcomes to the survivor. When both have one for the same meeting, the survivor's stays current with the better state of the two (finished, then open) and both owners while open. The source's is superseded and stays on the source with its task closed; its outcomes move and count on the survivor's.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2127,7 +2158,7 @@
 				"meaning": "Current relation with immutable original provenance",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2141,7 +2172,7 @@
 				"meaning": "Current candidate attestation. It follows the Person on merge; a survivor that already holds one keeps it and the source's stays on the source.",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2210,8 +2241,8 @@
 				"consumer_work_packages": ["WP-004", "WP-028", "WP-031"],
 				"meaning": "Organization or plant Person reference under exact immutable owner; linked account grants are separate.",
 				"lock_order": "Lock owner and live same-owner source/survivor Persons in UUID order, then consumer row; new references take the same lifecycle locks.",
-				"merge_policy": "Preserve original historical endpoints; refuse conflicting linked accounts, duplicate active same-program enrollments or cross-owner collisions. Never transfer consent, private content or authorship.",
-				"inverse_policy": "Guard exact prior/result revisions and refuse new reference, changed feedback/completion or irreversible disclosure; no partial inverse.",
+				"merge_policy": "Sent email stays on the Person it was sent to, and Messages reads the merge lineage, so it also shows in the survivor's history. Email not yet sent moves to the survivor with its frozen address. Never resend or rewrite.",
+				"inverse_policy": "Each Person keeps the email sent to them, as sent. Email the merge moved goes back to its original recipient; nothing is unsent or resent. An organization keeps the REQ-MUL-017 refusals.",
 				"retirement_policy": "Stop new current references after retirement, merge or removal. Active duties and enrollments require reviewed resolution; retain only necessary facts under removal policy.",
 				"privacy_policy": "No transfer of account grants, private reading/documents/care or staff-note visibility.",
 				"immutable_evidence_policy": "Preserve earned credit and reviewed recipient/delivery/attendance provenance; no silent rewrite.",
@@ -2267,7 +2298,7 @@
 				"meaning": "Current kit-item assignee; a retired or merged Person drops out of operational selection while history keeps the original reference.",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then consumer row and owner; reference inserts take the same Person locks.",
 				"merge_policy": "Preview same-parent uniqueness collisions; apply only the reviewed canonical identity choice with exact pre/post revision witnesses. Preserve immutable evidence.",
-				"inverse_policy": "Refuse inverse after conflicting edits, private-author transfer or irreversible delivery/disclosure; exact guarded prior/result witnesses only.",
+				"inverse_policy": "Return exactly the records the merge moved or combined. A record added after the merge stays with the Person it was added to. Refuse with no write when a moved or combined record was edited or removed after the merge, or a later record depends on one. Never transfer private authorship.",
 				"retirement_policy": "No new current references to retired or merged Persons; historical evidence remains under current permission.",
 				"privacy_policy": "Person movement never transfers account grants, private note authorship, private care, or conversation ownership.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2280,7 +2311,7 @@
 				"consumer_work_packages": ["WP-015"],
 				"meaning": "Merge lineage: the source and survivor of one reviewed merge.",
 				"lock_order": "Lock owner and live same-owner source/survivor Persons in UUID order, then consumer rows; reference inserts take the same Person locks.",
-				"merge_policy": "Immutable lineage of an earlier merge; never moved. A chained merge changes the survivor revision, so the earlier Unmerge is refused.",
+				"merge_policy": "Immutable lineage of an earlier merge; never moved. While a later merge of the survivor stands, the earlier Unmerge is refused.",
 				"inverse_policy": "Unmerge marks the row reversed; it is never rewritten to another Person.",
 				"retirement_policy": "Lineage stays while either Person exists and goes with it on purge.",
 				"privacy_policy": "Holds reviewed Person field values for Owners and Admins only; never in central audit.",
@@ -2294,7 +2325,7 @@
 				"consumer_work_packages": ["WP-015"],
 				"meaning": "Merge lineage: the source and survivor of one reviewed merge.",
 				"lock_order": "Lock owner and live same-owner source/survivor Persons in UUID order, then consumer rows; reference inserts take the same Person locks.",
-				"merge_policy": "Immutable lineage of an earlier merge; never moved. A chained merge changes the survivor revision, so the earlier Unmerge is refused.",
+				"merge_policy": "Immutable lineage of an earlier merge; never moved. While a later merge of the survivor stands, the earlier Unmerge is refused.",
 				"inverse_policy": "Unmerge marks the row reversed; it is never rewritten to another Person.",
 				"retirement_policy": "Lineage stays while either Person exists and goes with it on purge.",
 				"privacy_policy": "Holds reviewed Person field values for Owners and Admins only; never in central audit.",
@@ -2309,7 +2340,7 @@
 				"meaning": "Correction history of a record of this Person.",
 				"lock_order": "Lock owner and live same-owner source/survivor Persons in UUID order, then consumer rows; reference inserts take the same Person locks.",
 				"merge_policy": "Moves with its record to the survivor; the correction keeps its original corrector and values.",
-				"inverse_policy": "Moves back with its record on a guarded Unmerge.",
+				"inverse_policy": "Moves back with its record on Unmerge.",
 				"retirement_policy": "History stays under current permission and goes with the Person on purge.",
 				"privacy_policy": "Private qualification values stay in plant history; never in central audit.",
 				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
@@ -2337,7 +2368,7 @@
 				"meaning": "Saved person and program applicability. A merge moves every episode to the survivor.",
 				"lock_order": "Lock live same-plant source and survivor in UUID order, then the assignment row.",
 				"merge_policy": "Move the assignment to the survivor. Do not put both people on one active episode of the same program.",
-				"inverse_policy": "Unmerge moves the assignment back when the reviewed survivor revision still matches.",
+				"inverse_policy": "Unmerge moves the assignment back and reopens one the merge closed because both people held it. Refuse with no write when it was edited after the merge. An assignment added after the merge stays with the survivor.",
 				"retirement_policy": "Operational rosters list live people only. The episode row remains.",
 				"privacy_policy": "Assignment movement never transfers account grants, private care, or mail.",
 				"immutable_evidence_policy": "Ended episodes keep their dates. A merge moves the row. It does not rewrite the dates.",
@@ -2350,12 +2381,54 @@
 				"consumer_work_packages": ["WP-019"],
 				"meaning": "Append-only earned, revoked, or service evidence. A merge leaves it on the source person.",
 				"lock_order": "Lock live same-plant source and survivor in UUID order. Do not rewrite the credit.",
-				"merge_policy": "Keep the credit on the source person. Do not move historical completion.",
+				"merge_policy": "Keep the credit on the source person. Training reads the merge lineage, so the survivor's completion counts it; the date and verifier never change.",
 				"inverse_policy": "Unmerge does not move the credit, because the merge did not move it.",
 				"retirement_policy": "Operational selectors omit a retired person. The credit row remains under that person.",
 				"privacy_policy": "Credit evidence never transfers account grants, private care, or organization person evidence.",
 				"immutable_evidence_policy": "Verifier, earned date, and kind stay as written. Revoke and redo append rows.",
 				"future_case_ids": ["SCHEMA-009", "PERSONREF-TRAINING-APPLICABILITY-COMPLETION-MERGE"]
+			},
+			{
+				"table": "answer_review",
+				"columns": ["person_id", "organization_id"],
+				"target_columns": ["id", "tenant_id"],
+				"consumer_work_packages": ["WP-102"],
+				"meaning": "The pipeline person whose kept answers were sent for review (T-385).",
+				"lock_order": "Lock owner and live same-owner source/survivor Persons in UUID order, then consumer row; new references take the same lifecycle locks.",
+				"merge_policy": "Preserve original historical endpoints; refuse conflicting linked accounts, duplicate active same-program enrollments or cross-owner collisions. Never transfer consent, private content or authorship.",
+				"inverse_policy": "Guard exact prior/result revisions and refuse new reference, changed feedback/completion or irreversible disclosure; no partial inverse.",
+				"retirement_policy": "A retired person's sends stay shared; removal on request ends sharing and keeps the send with no note.",
+				"privacy_policy": "Names only the person; the reviewer reads the chosen live answers and nothing else of the person's record.",
+				"immutable_evidence_policy": "Original actor, occurrence and correction evidence stays immutable.",
+				"future_case_ids": ["ADR1-001", "ADR1-005", "ADR1-017"]
+			},
+			{
+				"table": "guardian_contact",
+				"columns": ["child_person_id", "plant_id"],
+				"target_columns": ["id", "tenant_id"],
+				"consumer_work_packages": ["WP-012", "WP-021"],
+				"meaning": "The child whose Messages email goes to a parent or guardian contact instead (D-2336, D-2337).",
+				"lock_order": "Lock the owner first; add and remove lock the child's Person row through its revision, after the lifecycle writers' locks.",
+				"merge_policy": "Keep the link on the people it names. A merge leaves one side not live, so the link is ignored; Unmerge brings it back as it was.",
+				"inverse_policy": "Unmerge does not move a link, because the merge did not move it.",
+				"retirement_policy": "A retired side makes the link count for nothing; the row stays until a household leave or a remove deletes it.",
+				"privacy_policy": "Names no content. Who added or removed it comes from the audit row on the child.",
+				"immutable_evidence_policy": "Each add and remove writes its own audit row on the child; remove and household leave delete the row.",
+				"future_case_ids": ["TARGET-PPL-009"]
+			},
+			{
+				"table": "guardian_contact",
+				"columns": ["guardian_person_id", "plant_id"],
+				"target_columns": ["id", "tenant_id"],
+				"consumer_work_packages": ["WP-012", "WP-021"],
+				"meaning": "The adult in the child's household who receives the child's Messages email (D-2336, D-2337).",
+				"lock_order": "Lock the owner first; add and remove lock the child's Person row through its revision, after the lifecycle writers' locks.",
+				"merge_policy": "Keep the link on the people it names. A merge leaves one side not live, so the link is ignored; Unmerge brings it back as it was.",
+				"inverse_policy": "Unmerge does not move a link, because the merge did not move it.",
+				"retirement_policy": "A retired side makes the link count for nothing; the row stays until a household leave or a remove deletes it.",
+				"privacy_policy": "Names no content. Who added or removed it comes from the audit row on the child.",
+				"immutable_evidence_policy": "Each add and remove writes its own audit row on the child; remove and household leave delete the row.",
+				"future_case_ids": ["TARGET-PPL-009"]
 			}
 		],
 		"person_snapshot_references": [
@@ -3793,7 +3866,12 @@
 				"domain": "tenancy",
 				"purpose": "Immutable sending-church or network identity and editable contact profile.",
 				"library_owned": false,
-				"jsonb_keys": {},
+				"jsonb_keys": {
+					"pipeline_import_columns": [
+						"key: a column title with case, spacing and punctuation removed",
+						"value: name, first_name, last_name, email, stage, answer or skip"
+					]
+				},
 				"capabilities": ["CAP-A-004", "CAP-A-007"],
 				"replaces": ["organization"],
 				"producer_work_packages": ["WP-004", "WP-007"],
@@ -3925,6 +4003,18 @@
 				},
 				"statement_of_faith": {
 					"note": "A sending network's plain-text statement of faith. It fills the statement-of-faith slot of Church Documents its plants create from a template (DOC-020, D-107). Null on a sending church."
+				},
+				"pipeline_import_columns": {
+					"note": "The pipeline import's remembered column choices (T-363): normalized column title to the field, answer or skip an Owner or Admin last chose for it. Titles only, never an answer."
+				},
+				"gathering_milestone_offered": {
+					"note": "Whether the organization's plants may end the gathering phase with its milestone instead of Launch Sunday (T-296). Turning it off keeps the name and description."
+				},
+				"gathering_milestone_name": {
+					"note": "The milestone's name, at most 120 characters; required while it is offered."
+				},
+				"gathering_milestone_description": {
+					"note": "What the milestone means, at most 2,000 characters, shown on its plants' Launch plans."
 				}
 			},
 			"foreignKeys": {
@@ -3949,7 +4039,13 @@
 				"domain": "tenancy",
 				"purpose": "Explicit account-owned preplant profile and conversion lineage.",
 				"library_owned": false,
-				"jsonb_keys": {},
+				"jsonb_keys": {
+					"steps": [
+						"key: a step key of the Phase 0 checklist in the tasks catalog",
+						"catalog_version: the tasks catalog version the step was checked off under",
+						"done_at: when the planter checked it off"
+					]
+				},
 				"capabilities": ["CAP-A-008"],
 				"replaces": ["discovery_profile"],
 				"producer_work_packages": ["WP-004", "WP-007"],
@@ -3998,6 +4094,12 @@
 				},
 				"revision": {
 					"note": ""
+				},
+				"steps": {
+					"note": "The starter steps the planter checked off, one entry per done step; an open step has no entry. Conversion carries them into the church as tasks."
+				},
+				"steps_revision": {
+					"note": "Fences step changes on their own, so checking a step off never makes a pending conversion stale."
 				}
 			},
 			"foreignKeys": {
@@ -4212,25 +4314,57 @@
 				"physical_verified": false
 			},
 			"columns": {
-				"id": { "note": "Feedback identity, bound to a record of kind feedback owned by the author's account." },
-				"account_id": { "note": "The author's account, from the session; never changes." },
-				"request_key": { "note": "The dialog's send key; a resend with the same key returns the saved row." },
-				"category": { "note": "bug, suggestion, question or other." },
-				"description": { "note": "The author's words, trimmed, 1 to 5,000 characters. Private." },
-				"page_label": { "note": "The page name the author saw. Private." },
-				"page_address": { "note": "The internal path with query, fragment and tokens removed. Private." },
+				"id": {
+					"note": "Feedback identity, bound to a record of kind feedback owned by the author's account."
+				},
+				"account_id": {
+					"note": "The author's account, from the session; never changes."
+				},
+				"request_key": {
+					"note": "The dialog's send key; a resend with the same key returns the saved row."
+				},
+				"category": {
+					"note": "bug, suggestion, question or other."
+				},
+				"description": {
+					"note": "The author's words, trimmed, 1 to 5,000 characters. Private."
+				},
+				"page_label": {
+					"note": "The page name the author saw. Private."
+				},
+				"page_address": {
+					"note": "The internal path with query, fragment and tokens removed. Private."
+				},
 				"church_label": {
 					"note": "The church or organization of the author's seat when sent, from the server. Private."
 				},
-				"role_label": { "note": "The author's seat role when sent, from the server. Private." },
-				"browser": { "note": "Browser and system as the browser reports them, or null. Private." },
-				"screen_width": { "note": "Viewport width in CSS pixels, or null. Private." },
-				"screen_height": { "note": "Viewport height in CSS pixels, or null. Private." },
-				"theme": { "note": "light or dark, or null when the page did not say. Private." },
-				"app_version": { "note": "The deployed app version from the server, or null. Private." },
-				"submitted_at": { "note": "When the server saved it." },
-				"status": { "note": "new, reviewed, resolved or dismissed; only a triager changes it." },
-				"revision": { "note": "Rises with each status change." },
+				"role_label": {
+					"note": "The author's seat role when sent, from the server. Private."
+				},
+				"browser": {
+					"note": "Browser and system as the browser reports them, or null. Private."
+				},
+				"screen_width": {
+					"note": "Viewport width in CSS pixels, or null. Private."
+				},
+				"screen_height": {
+					"note": "Viewport height in CSS pixels, or null. Private."
+				},
+				"theme": {
+					"note": "light or dark, or null when the page did not say. Private."
+				},
+				"app_version": {
+					"note": "The deployed app version from the server, or null. Private."
+				},
+				"submitted_at": {
+					"note": "When the server saved it."
+				},
+				"status": {
+					"note": "new, reviewed, resolved or dismissed; only a triager changes it."
+				},
+				"revision": {
+					"note": "Rises with each status change."
+				},
 				"reference": {
 					"note": "The opaque public marker the issue and the operator email carry (FB- and 12 random hex digits); never the feedback id."
 				},
@@ -4240,15 +4374,27 @@
 				"held_reason": {
 					"note": "Why it is held: unsafe_fields, github_refused, search_failed, ambiguous or unresolved; null unless held."
 				},
-				"publication_payload": { "note": "The frozen public title and body, saved before the first GitHub call." },
-				"publication_hash": { "note": "SHA-256 of the frozen payload." },
-				"repository_id": { "note": "The numeric id of the repository the intent targets, frozen with the payload." },
+				"publication_payload": {
+					"note": "The frozen public title and body, saved before the first GitHub call."
+				},
+				"publication_hash": {
+					"note": "SHA-256 of the frozen payload."
+				},
+				"repository_id": {
+					"note": "The numeric id of the repository the intent targets, frozen with the payload."
+				},
 				"repository_name": {
 					"note": "That repository's owner/name when the intent was saved; reconciliation searches it, never today's configuration."
 				},
-				"issue_number": { "note": "The public issue's number, once published." },
-				"issue_url": { "note": "The public issue's address as GitHub returned it; links never rebuild it." },
-				"published_at": { "note": "When the issue was created or found." }
+				"issue_number": {
+					"note": "The public issue's number, once published."
+				},
+				"issue_url": {
+					"note": "The public issue's address as GitHub returned it; links never rebuild it."
+				},
+				"published_at": {
+					"note": "When the issue was created or found."
+				}
 			},
 			"foreignKeys": {
 				"account_id->account(id)": {
@@ -4745,6 +4891,9 @@
 				},
 				"consent_revision": {
 					"note": "Independent exact-pair consent revision; rejoin preserves it."
+				},
+				"share_foundations": {
+					"note": "A Discovery planter's one sharing choice on an ordinary link: the director sees which foundations they completed. Off by default; it never applies to a plant or sending-church link."
 				}
 			},
 			"foreignKeys": {
@@ -5426,6 +5575,9 @@
 				},
 				"revision": {
 					"note": ""
+				},
+				"questions": {
+					"note": "The kept question titles of a pipeline import's note (T-385), in file order; null on any other note. A send for review names some of them."
 				}
 			},
 			"foreignKeys": {
@@ -7094,6 +7246,9 @@
 				"launch_task_key": {
 					"note": "Launch readiness seed identity <milestone key>/<n>, unique per plant; a deleted task keeps it as the tombstone repair respects (LCH-009)."
 				},
+				"step_key": {
+					"note": "Suggested Wiki step this top-level task was added from (docs/reference/wiki/steps.json); writes under the plant write gate keep one live task per step per plant, and a deleted one frees it."
+				},
 				"parent_id": {
 					"note": "Real FK; enforce the serialized owner/context and target-kind rule in README where a compound tenant FK does not apply."
 				},
@@ -8069,6 +8224,30 @@
 				},
 				"revision": {
 					"note": ""
+				},
+				"outcome_note": {
+					"note": "The planter's note on what happened on Launch Sunday, at most 10,000 characters."
+				},
+				"outcome_recorded_at": {
+					"note": "When the actual Launch Sunday was first recorded; a correction keeps it."
+				},
+				"outcome_recorded_by": {
+					"note": "The account that first recorded the actual Launch Sunday."
+				},
+				"gathering_path": {
+					"note": "How the church ends its gathering phase (T-296): launch_sunday, or milestone, a milestone an organization it is affiliated with offers. Choosing never changes the date, readiness, tasks or phase."
+				},
+				"gathering_organization_id": {
+					"note": "The organization whose milestone the church uses. Null on Launch Sunday, or once that organization is gone."
+				},
+				"gathering_reached_on": {
+					"note": "The church-local day the milestone was reached; null until recorded or once cleared."
+				},
+				"gathering_reached_name": {
+					"note": "The milestone's name when it was reached, at most 120 characters. A later rename by the organization never changes it."
+				},
+				"gathering_note": {
+					"note": "The planter's note on reaching the milestone, at most 2,000 characters."
 				}
 			},
 			"foreignKeys": {
@@ -8082,6 +8261,300 @@
 					"deletion": {
 						"action": "restrict",
 						"policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."
+					}
+				},
+				"outcome_recorded_by->account(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Deleting the account clears who recorded the outcome; the fact, its time and its audit history stay."
+					}
+				},
+				"gathering_organization_id->organization(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Removing the organization leaves the church on the milestone path with no offer, which reads as no longer offered; a reached record and its audit history stay."
+					}
+				}
+			}
+		},
+		"launch_debrief": {
+			"table": {
+				"name": "launch_debrief",
+				"domain": "launch",
+				"purpose": "One version of the six-area Launch debrief (LCH-010): five written areas and the single missing-guest answer. The first area is the recorded Launch Sunday on launch, never a copy.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-025", "CAP-B-026"],
+				"replaces": [],
+				"producer_work_packages": ["WP-046"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-046"],
+					"rule": "WP-046 Launch outcomes, guests, debrief and history."
+				},
+				"feature_ids": ["LCH-006", "LCH-007", "LCH-008"],
+				"acceptance_ids": ["AC-LCH-006--LCH-006", "AC-LCH-007--LCH-007", "AC-LCH-008--LCH-008"],
+				"future_case_ids": [
+					"B02-019",
+					"B02-020",
+					"B02-021",
+					"B02-025",
+					"LAUNCH46-006",
+					"LAUNCH46-007",
+					"LAUNCH46-008",
+					"LAUNCH46-009",
+					"LAUNCH46-010",
+					"LAUNCH46-011",
+					"LAUNCH46-013",
+					"LAUNCH46-014",
+					"LAUNCH46-021"
+				],
+				"scope": "launch",
+				"invariants": [
+					"At most one draft per church.",
+					"A submitted version is never rewritten; a correction is the next submitted version.",
+					"The latest submitted version alone decides guest_data_entered and debrief_done; a later draft never replaces it.",
+					"No answer has a minimum length; Yes carries a positive count and No carries none."
+				],
+				"revision": "The draft's revision fences concurrent saves.",
+				"idempotency": "Saving or submitting the same answers again changes nothing; a replayed request key returns its stored answer.",
+				"deletion": "Plant-owned facts and history survive personal account deletion with minimum necessary attribution. Plant deletion hides them immediately, holds eligible content only for 30-day cancellation, then purges live content; recovery copies expire within seven days of coherent live purge. No additional fixed history limit is specified. Plant-owned operational records follow the plant deletion policy. Account deletion preserves legitimate shared history with minimal scrubbed actor attribution. Soft deletion, retirement and correction preserve performed evidence; history is not a retention exemption. Tenant-owned content survives creator-account deletion with minimal attribution. Workspace deletion follows immediate access suspension, private 30-day cancellation hold, eligible live purge and seven-day recovery-copy horizon; restore reapplies current deletion/access witnesses.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Debrief version identity."
+				},
+				"plant_id": {
+					"note": "The church."
+				},
+				"version": {
+					"note": "1, 2, 3 in the order versions were started, unique per church."
+				},
+				"went_well": {
+					"note": "What went well."
+				},
+				"to_change": {
+					"note": "What to change."
+				},
+				"operations": {
+					"note": "Welcoming, children, worship and logistics."
+				},
+				"follow_up_plan": {
+					"note": "The guest follow-up plan; a plan, not contact."
+				},
+				"support_needed": {
+					"note": "Support needed from sending churches and networks."
+				},
+				"missing_names": {
+					"note": "Was there a guest not yet entered by name: yes or no; null while a draft leaves it unanswered."
+				},
+				"missing_count": {
+					"note": "How many guests are not entered by name, when the answer is yes."
+				},
+				"saved_at": {
+					"note": "When the version was last saved."
+				},
+				"saved_by": {
+					"note": "Who last saved it."
+				},
+				"submitted_at": {
+					"note": "When it was submitted; null for the draft."
+				},
+				"submitted_by": {
+					"note": "Who submitted it."
+				},
+				"revision": {
+					"note": "Advances on each draft save."
+				}
+			},
+			"foreignKeys": {
+				"plant_id->launch(plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the church's launch row in the church purge."
+					}
+				},
+				"saved_by->account(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Deleting the account clears who saved the version; the fact, its time and its audit history stay."
+					}
+				},
+				"submitted_by->account(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Deleting the account clears who submitted the version; the fact, its time and its audit history stay."
+					}
+				}
+			}
+		},
+		"launch_guest": {
+			"table": {
+				"name": "launch_guest",
+				"domain": "launch",
+				"purpose": "A real Person of the church named as a Launch Sunday guest (LCH-007). Aggregate attendance on launch can count more people than are named; no placeholder Person fills the difference.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-025", "CAP-B-026"],
+				"replaces": [],
+				"producer_work_packages": ["WP-046"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-046"],
+					"rule": "WP-046 Launch outcomes, guests, debrief and history."
+				},
+				"feature_ids": ["LCH-006", "LCH-007", "LCH-008"],
+				"acceptance_ids": ["AC-LCH-006--LCH-006", "AC-LCH-007--LCH-007", "AC-LCH-008--LCH-008"],
+				"future_case_ids": [
+					"LAUNCH46-002",
+					"LAUNCH46-003",
+					"LAUNCH46-004",
+					"LAUNCH46-005",
+					"LAUNCH46-022",
+					"PERSONREF-LAUNCH-NAMED-GUEST-CONFLICT",
+					"PERSONREF-LAUNCH-NAMED-GUEST-MERGE",
+					"PERSONREF-LAUNCH-NAMED-GUEST-RETIRE",
+					"PERSONREF-LAUNCH-NAMED-GUEST-UNMERGE"
+				],
+				"scope": "launch",
+				"invariants": [
+					"The guest is a live Person of the same church when linked; typing a name creates a new Person, never links by name.",
+					"One link per church and Person.",
+					"A merge moves the link to the survivor unless the survivor is already a guest; Unmerge moves it back; a retired Person leaves the current roster and keeps the link as history."
+				],
+				"revision": "A merge or Unmerge that moves the link advances it.",
+				"idempotency": "Linking a Person who is already a guest changes nothing; a replayed request key returns its stored answer.",
+				"deletion": "Plant-owned facts and history survive personal account deletion with minimum necessary attribution. Plant deletion hides them immediately, holds eligible content only for 30-day cancellation, then purges live content; recovery copies expire within seven days of coherent live purge. No additional fixed history limit is specified. Plant-owned operational records follow the plant deletion policy. Account deletion preserves legitimate shared history with minimal scrubbed actor attribution. Soft deletion, retirement and correction preserve performed evidence; history is not a retention exemption. Tenant-owned content survives creator-account deletion with minimal attribution. Workspace deletion follows immediate access suspension, private 30-day cancellation hold, eligible live purge and seven-day recovery-copy horizon; restore reapplies current deletion/access witnesses.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Guest link identity."
+				},
+				"plant_id": {
+					"note": "The church whose Launch Sunday the guest attended."
+				},
+				"person_id": {
+					"note": "The named guest; moves with merge and Unmerge."
+				},
+				"recorded_at": {
+					"note": "When the guest was named."
+				},
+				"recorded_by": {
+					"note": "The account that named the guest."
+				},
+				"revision": {
+					"note": "Advances when a merge or Unmerge moves the link."
+				}
+			},
+			"foreignKeys": {
+				"plant_id->launch(plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the church's launch row in the church purge."
+					}
+				},
+				"person_id,plant_id->person(id,tenant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The link goes with its Person in the church purge."
+					}
+				},
+				"recorded_by->account(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Deleting the account clears who named the guest; the fact, its time and its audit history stay."
+					}
+				}
+			}
+		},
+		"launch_summary": {
+			"table": {
+				"name": "launch_summary",
+				"domain": "launch",
+				"purpose": "One version of the short summary a planter writes and publishes for their sending church or network (LCH-010, REQ-KNOW-112). Organizations read only the latest published version, under shared_findings and every source category.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-025", "CAP-B-026"],
+				"replaces": [],
+				"producer_work_packages": ["WP-046"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-046"],
+					"rule": "WP-046 Launch outcomes, guests, debrief and history."
+				},
+				"feature_ids": ["LCH-006", "LCH-007", "LCH-008"],
+				"acceptance_ids": ["AC-LCH-006--LCH-006", "AC-LCH-007--LCH-007", "AC-LCH-008--LCH-008"],
+				"future_case_ids": [
+					"B02-030",
+					"B02-031",
+					"LAUNCH46-015",
+					"LAUNCH46-016",
+					"LAUNCH46-017",
+					"LAUNCH46-018",
+					"LAUNCH46-019"
+				],
+				"scope": "launch",
+				"invariants": [
+					"At most one draft per church; a published version is never rewritten and a later edit publishes the next version.",
+					"Submitting the debrief publishes nothing and copies nothing into the summary.",
+					"Source categories are explicit; a Launch-only summary has Meetings, and an unknown category denies the read."
+				],
+				"revision": "The draft's revision fences concurrent saves.",
+				"idempotency": "Publishing the same text again changes nothing; a replayed request key returns its stored answer.",
+				"deletion": "Plant-owned facts and history survive personal account deletion with minimum necessary attribution. Plant deletion hides them immediately, holds eligible content only for 30-day cancellation, then purges live content; recovery copies expire within seven days of coherent live purge. No additional fixed history limit is specified. Plant-owned operational records follow the plant deletion policy. Account deletion preserves legitimate shared history with minimal scrubbed actor attribution. Soft deletion, retirement and correction preserve performed evidence; history is not a retention exemption. Tenant-owned content survives creator-account deletion with minimal attribution. Workspace deletion follows immediate access suspension, private 30-day cancellation hold, eligible live purge and seven-day recovery-copy horizon; restore reapplies current deletion/access witnesses.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Summary version identity."
+				},
+				"plant_id": {
+					"note": "The church."
+				},
+				"version": {
+					"note": "1, 2, 3 in the order versions were started, unique per church."
+				},
+				"body": {
+					"note": "The planter's own text, exactly as previewed."
+				},
+				"source_categories": {
+					"note": "The sharing categories an organization must hold to read this version."
+				},
+				"saved_at": {
+					"note": "When the version was last saved."
+				},
+				"saved_by": {
+					"note": "Who last saved it."
+				},
+				"published_at": {
+					"note": "When it was published; null for the draft."
+				},
+				"published_by": {
+					"note": "Who published it."
+				},
+				"revision": {
+					"note": "Advances on each draft save."
+				}
+			},
+			"foreignKeys": {
+				"plant_id->launch(plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the church's launch row in the church purge."
+					}
+				},
+				"saved_by->account(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Deleting the account clears who saved the version; the fact, its time and its audit history stay."
+					}
+				},
+				"published_by->account(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Deleting the account clears who published the version; the fact, its time and its audit history stay."
 					}
 				}
 			}
@@ -9869,7 +10342,7 @@
 			"table": {
 				"name": "passage",
 				"domain": "reference",
-				"purpose": "Rebuildable exact source passage with complete embedding provenance. Model, dimensions and chunker are pinned by release; organization rights inherit the source revision.",
+				"purpose": "Rebuildable exact source passage with complete embedding provenance. Model, dimensions and chunker are pinned by release; organization rights inherit the source revision. An organization's published version has release-free rows its publish job embeds with the active release's profile (T-552).",
 				"library_owned": false,
 				"jsonb_keys": {},
 				"capabilities": ["CAP-C-009"],
@@ -9915,7 +10388,7 @@
 					"note": ""
 				},
 				"release_id": {
-					"note": "Real FK; enforce the serialized owner/context and target-kind rule in README where a compound tenant FK does not apply."
+					"note": "Real FK for global passages; NULL exactly for an organization version's passages, which carry no release (passage_release_owner)."
 				},
 				"revision_id": {
 					"note": "Real FK; enforce the serialized owner/context and target-kind rule in README where a compound tenant FK does not apply."
@@ -10205,24 +10678,54 @@
 				"physical_verified": false
 			},
 			"columns": {
-				"id": { "note": "" },
-				"tenant_id": { "note": "Plant owner. A generated row is never account-owned." },
-				"creator_account_id": { "note": "Attribution only. Account deletion nulls it and keeps the plant file." },
-				"template_id": { "note": "Catalog template id frozen at generation." },
-				"template_version": { "note": "Catalog version frozen at generation." },
-				"saved_template_name": { "note": "Template name frozen so a retired catalog entry still has a label." },
-				"renderer_version": { "note": "Render engine version that produced the bytes." },
-				"format": { "note": "" },
-				"object_id": { "note": "Ready private file that holds the exact bytes." },
-				"inputs": { "note": "Frozen merge fields. Each entry has key, value and source." },
-				"download_name": { "note": "" },
-				"generated_at": { "note": "" },
-				"request_key": { "note": "Repeat of the same key returns this row." },
-				"revision": { "note": "" },
+				"id": {
+					"note": ""
+				},
+				"tenant_id": {
+					"note": "Plant owner. A generated row is never account-owned."
+				},
+				"creator_account_id": {
+					"note": "Attribution only. Account deletion nulls it and keeps the plant file."
+				},
+				"template_id": {
+					"note": "Catalog template id frozen at generation."
+				},
+				"template_version": {
+					"note": "Catalog version frozen at generation."
+				},
+				"saved_template_name": {
+					"note": "Template name frozen so a retired catalog entry still has a label."
+				},
+				"renderer_version": {
+					"note": "Render engine version that produced the bytes."
+				},
+				"format": {
+					"note": ""
+				},
+				"object_id": {
+					"note": "Ready private file that holds the exact bytes."
+				},
+				"inputs": {
+					"note": "Frozen merge fields. Each entry has key, value and source."
+				},
+				"download_name": {
+					"note": ""
+				},
+				"generated_at": {
+					"note": ""
+				},
+				"request_key": {
+					"note": "Repeat of the same key returns this row."
+				},
+				"revision": {
+					"note": ""
+				},
 				"source_document_id": {
 					"note": "Church Document exports only. The document this export was made from, frozen with the row."
 				},
-				"source_revision_id": { "note": "Church Document exports only. The exact revision that was exported." },
+				"source_revision_id": {
+					"note": "Church Document exports only. The exact revision that was exported."
+				},
 				"theme_kind": {
 					"note": "Church Document exports only. church or everyfield-neutral: the theme that painted the saved bytes."
 				},
@@ -11139,10 +11642,16 @@
 					"note": ""
 				},
 				"refusal": {
-					"note": "unsubscribed when Everyfield refused this Messages recipient because the person opted out of the church's email; null otherwise. A blocked address keeps its suppression row instead."
+					"note": "unsubscribed when Everyfield refused this Messages recipient because the person opted out of the church's email; child when the person was marked as a child at send time and no parent or guardian contact could be emailed (no override); guardian when the child's email went to a parent or guardian contact instead; null otherwise. A blocked address keeps its suppression row instead."
 				},
 				"communication_id": {
 					"note": "The Messages message this recipient send belongs to, set on every communication mail insert; null for other purposes. History, delivery and meeting reads join on it instead of a logical_key prefix."
+				},
+				"guardian_mail_ids": {
+					"note": "For a child's Messages row with refusal guardian: the mail rows of the parent or guardian contacts who received the email instead. Each is that adult's one copy of the send. Null otherwise."
+				},
+				"guardian_copy": {
+					"note": "True on a Messages row sent to an adult only as a child's parent or guardian contact, not as a person in the audience. The Selected total of a send leaves these rows out."
 				}
 			},
 			"foreignKeys": {
@@ -12856,7 +13365,7 @@
 			"table": {
 				"name": "lifecycle_witness",
 				"domain": "operations",
-				"purpose": "Body-free independently synchronized deletion, credential and access witness with stable opaque subject key after live-root purge. A body-free affiliation witness may retain its independently legitimate organization counterparty. Restricted backup/restore inventory and checksummed receipts live solely in the external recovery artifact, not the live database.",
+				"purpose": "Body-free account and church workspace deletion witness with stable opaque subject key after live-root purge. Restricted backup/restore inventory and checksummed receipts live solely in the external recovery artifact, not the live database.",
 				"library_owned": false,
 				"jsonb_keys": {},
 				"capabilities": ["CAP-A-015", "CAP-A-052"],
@@ -12984,12 +13493,6 @@
 				"cleanup_state": {
 					"note": ""
 				},
-				"seat_id": {
-					"note": "Real FK; enforce the serialized owner/context and target-kind rule in README where a compound tenant FK does not apply."
-				},
-				"affiliation_id": {
-					"note": "Real FK; enforce the serialized owner/context and target-kind rule in README where a compound tenant FK does not apply."
-				},
 				"requester_opaque_id": {
 					"note": "Historical non-content subject key; retained after the live requester FK is cleared."
 				},
@@ -13014,20 +13517,6 @@
 					}
 				},
 				"requester_id->account(id)": {
-					"deletion": {
-						"action": "restrict",
-						"policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."
-					}
-				},
-				"seat_id->seat(id)": {
-					"scope_exception": "Body-free revocation witness identifies a seat endpoint; synchronized witness writer validates exact seat kind and original identity before clearing live linkage on purge.",
-					"deletion": {
-						"action": "restrict",
-						"policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."
-					}
-				},
-				"affiliation_id->affiliation(id)": {
-					"scope_exception": "Body-free revocation witness identifies a relationship endpoint; synchronized witness writer validates exact affiliation identity and permitted counterparty before clearing live linkage on purge.",
 					"deletion": {
 						"action": "restrict",
 						"policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."
@@ -13828,7 +14317,7 @@
 					"Both Persons and moved current references are same plant; two account-linked Persons cannot merge and linked Person must survive.",
 					"Current reference writers validate live Person so no new reference races onto retired source.",
 					"Source-to-survivor lineage is acyclic and retries do not create duplicate merge or inverse.",
-					"Unmerge requires unchanged recorded facts/reference revisions and all inverse checks; no discarded later facts, transferred private author identity or unsent mail.",
+					"Unmerge keeps every later fact with the Person it was added to and refuses, with no write, a later change it cannot split; no discarded later facts, transferred private author identity or unsent mail.",
 					"Server reparses original bytes, caps 10 MiB and 10000 rows, and checks frozen reviewed digest.",
 					"Each import-intent/row key commits at most one successful creation; retries resume only unfinished rows.",
 					"Stale authority/review refuses effects; partial outcomes remain factual and named.",
@@ -14265,12 +14754,14 @@
 					}
 				},
 				"article_id->reference_item(id)": {
+					"scope_exception": "A reading pins an article of the global library or of the organization's own Wiki, never another owner's. The program-plan save in programs.ts takes the article from a published revision whose tenant_id is the global library or the organization. The row grants no library access.",
 					"deletion": {
 						"action": "restrict",
 						"policy": "Explicit dependency-ordered removal or authorized minimal-attribution detachment. Current grants and removal witnesses apply to retained facts and recovery; a foreign key grants no access."
 					}
 				},
 				"revision_id->article_revision(id)": {
+					"scope_exception": "A reading pins a published revision of the global library or of the organization's own Wiki, never another owner's. The program-plan save in programs.ts accepts a revision only when its tenant_id is the global library or the organization. The row grants no library access.",
 					"deletion": {
 						"action": "restrict",
 						"policy": "Explicit dependency-ordered removal or authorized minimal-attribution detachment. Current grants and removal witnesses apply to retained facts and recovery; a foreign key grants no access."
@@ -14282,7 +14773,7 @@
 			"table": {
 				"name": "enrollment_milestone",
 				"domain": "people",
-				"purpose": "A finished milestone of one enrollment (REQ-MUL-012): the day it was finished, who recorded and who confirmed it, when it was confirmed, and its source. Today only the program director records and confirms an unlinked enrollee's milestone in one step (source program_leader).",
+				"purpose": "A finished milestone of one enrollment (REQ-MUL-012): the day it was finished, who recorded and who confirmed it, when it was confirmed, and its source. The program director records and confirms an unlinked enrollee's milestone in one step (source program_leader); a linked resident marks their own milestone done (source resident) and it waits for the director's confirmation.",
 				"library_owned": false,
 				"jsonb_keys": {},
 				"capabilities": ["CAP-A-057"],
@@ -14302,7 +14793,7 @@
 					"At most one row per enrollment and milestone.",
 					"Never commissions anyone or creates a plant."
 				],
-				"revision": "Append-only; a row never changes.",
+				"revision": "A row never changes, except that the director confirms a resident's waiting row once.",
 				"idempotency": "A repeat for the same milestone writes nothing.",
 				"deletion": "Removed with the enrollment under REQ-MUL-005.",
 				"physical_verified": false
@@ -14518,6 +15009,106 @@
 				}
 			}
 		},
+		"answer_review": {
+			"table": {
+				"name": "answer_review",
+				"domain": "people",
+				"purpose": "Part of an organization pipeline person's kept answers sent to a named reviewer (T-385, D-1507): one kept-answers note, the chosen question titles and a group name, sent by an Owner or Admin to a current seat of the same organization. The reviewer reads the note's live answers to those questions only (D-1509) and gets no other duty (D-1511).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-056"],
+				"replaces": [],
+				"producer_work_packages": ["WP-102"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-102"],
+					"rule": "WP-102 (T-385) sends chosen kept answers for review."
+				},
+				"feature_ids": ["MUL-007", "MUL-008", "MUL-009"],
+				"acceptance_ids": ["AC-MUL-009--MUL-009"],
+				"future_case_ids": ["ADR1-009"],
+				"scope": "people",
+				"invariants": [
+					"Sent only by a current Owner or Admin, only to a current seat of the same organization, and only from a note that holds kept answers.",
+					"Holds question titles and a group name, never an answer: the reviewer reads the note's current answers, and a question the note no longer holds reads as no longer available.",
+					"Shared only while not withdrawn, the reviewer's seat is current, the note is not removed and the person is not removed on request; otherwise the reviewer sees no question or answer text.",
+					"Never enters Evry, model input, search or the pipeline export; its audit rows hold ids, actor and change kind only."
+				],
+				"revision": "Withdrawal advances it once; a repeated withdrawal changes nothing.",
+				"idempotency": "The browser names the send id, so a repeated send writes one send.",
+				"deletion": "Kept with no note when the note is removed or deleted with a removal on request (REQ-MUL-005), so the reviewer sees it as no longer shared; deleted with the person record.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"organization_id": {
+					"note": ""
+				},
+				"person_id": {
+					"note": ""
+				},
+				"note_id": {
+					"note": ""
+				},
+				"reviewer_seat_id": {
+					"note": ""
+				},
+				"sender_id": {
+					"note": ""
+				},
+				"group_name": {
+					"note": ""
+				},
+				"questions": {
+					"note": ""
+				},
+				"sent_at": {
+					"note": ""
+				},
+				"withdrawn_at": {
+					"note": ""
+				},
+				"revision": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"organization_id->organization(id)": {
+					"deletion": {
+						"action": "restrict",
+						"policy": "Explicit dependency-ordered removal or authorized minimal-attribution detachment. Current grants and removal witnesses apply to retained facts and recovery; a foreign key grants no access."
+					}
+				},
+				"person_id,organization_id->person(id,tenant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Explicit dependency-ordered removal or authorized minimal-attribution detachment. Current grants and removal witnesses apply to retained facts and recovery; a foreign key grants no access."
+					}
+				},
+				"note_id->person_note(id)": {
+					"scope_exception": "The send's note is a person_note of the same organization: the send's write reads it by note, organization and live pipeline person in the same statement. Deleting the note leaves the send with no note, so it reads as no longer shared.",
+					"deletion": {
+						"action": "set null",
+						"policy": "Removing or deleting the note leaves the send with no note: the reviewer sees it as no longer shared."
+					}
+				},
+				"reviewer_seat_id->seat(id)": {
+					"scope_exception": "Current reviewer seat belongs to the exact organization. The send's write checks the seat's organization and that it is current; each read checks it again and grants nothing beyond the send.",
+					"deletion": {
+						"action": "restrict",
+						"policy": "Explicit dependency-ordered removal or authorized minimal-attribution detachment. Current grants and removal witnesses apply to retained facts and recovery; a foreign key grants no access."
+					}
+				},
+				"sender_id->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "Account deletion keeps the send with no sender attribution."
+					}
+				}
+			}
+		},
 		"leadership_conversation": {
 			"table": {
 				"name": "leadership_conversation",
@@ -14577,7 +15168,7 @@
 						"policy": "Explicit dependency-ordered removal or authorized minimal-attribution detachment. Current grants and removal witnesses apply to retained facts and recovery; a foreign key grants no access."
 					}
 				},
-				"staff_seat_id->seat(id)": {
+				"staff_seat_id,organization_id->seat(id,organization_id)": {
 					"deletion": {
 						"action": "restrict",
 						"policy": "Explicit dependency-ordered removal or authorized minimal-attribution detachment. Current grants and removal witnesses apply to retained facts and recovery; a foreign key grants no access."
@@ -17658,6 +18249,83 @@
 				}
 			}
 		},
+		"guardian_contact": {
+			"table": {
+				"name": "guardian_contact",
+				"domain": "people",
+				"purpose": "An adult in a child's household whom staff named as that child's parent or guardian contact (D-2336). A Messages email that includes the child goes to the contact instead (D-2337). The link counts only while both people are live and in the household it names and the contact is marked as an adult.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-022"],
+				"replaces": [],
+				"producer_work_packages": ["WP-012"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-012"],
+					"rule": "WP-012 People households records a parent or guardian contact from an Owner or Admin."
+				},
+				"feature_ids": ["PPL-009"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tenant",
+				"invariants": [
+					"At most one link per church, child and adult.",
+					"The child and the adult are different people in the same household when the link is written, and the adult is marked as an adult.",
+					"A link whose people are no longer both live, both in its household, or whose adult is no longer marked as an adult is ignored by every read and send.",
+					"Each add and remove writes one audit row on the child in the same statement."
+				],
+				"revision": "No revision column; adding and removing a link bump the child's revision.",
+				"idempotency": "Adding a link that exists or removing one that does not changes nothing and writes a noop audit row.",
+				"deletion": "Plant-owned facts and history survive personal account deletion with minimum necessary attribution. Plant deletion hides them immediately, holds eligible content only for 30-day cancellation, then purges live content; recovery copies expire within seven days of coherent live purge. No additional fixed history limit is specified. Plant-owned operational records follow the plant deletion policy. Account deletion preserves legitimate shared history with minimal scrubbed actor attribution. Soft deletion, retirement and correction preserve performed evidence; history is not a retention exemption. Tenant-owned content survives creator-account deletion with minimal attribution. Workspace deletion follows immediate access suspension, private 30-day cancellation hold, eligible live purge and seven-day recovery-copy horizon; restore reapplies current deletion/access witnesses.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Link identity."
+				},
+				"plant_id": {
+					"note": "The church both people belong to."
+				},
+				"child_person_id": {
+					"note": "The person marked as a child. Not moved by a merge."
+				},
+				"guardian_person_id": {
+					"note": "The adult who receives the child's Messages email. Not moved by a merge."
+				},
+				"household_id": {
+					"note": "The household both people were in when the link was written; the link counts only while both are still in it."
+				},
+				"created_at": {
+					"note": "When the link was written."
+				}
+			},
+			"foreignKeys": {
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "restrict",
+						"policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."
+					}
+				},
+				"child_person_id,plant_id->person(id,tenant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The link goes with either Person in the church purge."
+					}
+				},
+				"guardian_person_id,plant_id->person(id,tenant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The link goes with either Person in the church purge."
+					}
+				},
+				"household_id,plant_id->household(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The link goes with its household."
+					}
+				}
+			}
+		},
 		"person_duplicate_dismissal": {
 			"table": {
 				"name": "person_duplicate_dismissal",
@@ -17812,7 +18480,7 @@
 				"invariants": [
 					"Source and survivor share the owner.",
 					"At most one open merge names a source.",
-					"Unmerge proceeds only while both revisions and the survivor reference digest are unchanged."
+					"In a church, Unmerge keeps later additions with the Person they were added to and refuses, with no write, a chained merge, an edited moved record or a merged field edited again. An organization Unmerge proceeds only while both revisions and the survivor reference digest are unchanged."
 				],
 				"revision": "Unmerge sets unmerged_at once.",
 				"idempotency": "The merge audit row's request key returns the recorded result.",
@@ -18020,6 +18688,167 @@
 					"note": ""
 				},
 				"charged_micro_usd": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {}
+		},
+		"evry_question_day": {
+			"table": {
+				"name": "evry_question_day",
+				"domain": "assistant",
+				"purpose": "Evry questions each open Discovery account asked per day, the day starting at 00:00 in the account's personal time zone (00:00 UTC without one), checked against EVRY_DISCOVERY_DAILY_QUESTIONS before a question is accepted (T-710, D-3098, D-3099, D-3100).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-035"],
+				"replaces": [],
+				"producer_work_packages": ["WP-051"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-051"],
+					"rule": "T-710 Discovery daily Evry question limit through Drizzle Kit."
+				},
+				"feature_ids": ["EVR-004", "EVR-019", "EVR-027", "EVR-030"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "assistant",
+				"invariants": [
+					"A question reserves its count in one conditional upsert before its turn is queued; the count never passes the configured daily limit.",
+					"A replay, a retry and a message refused for any reason leave the count unchanged."
+				],
+				"revision": "One row per account and day; each accepted question adds one in a single statement, and a refused submit gives its reservation back in one statement.",
+				"idempotency": "A repeated request key is a replay and reserves nothing.",
+				"deletion": "Holds counts only, no message content; goes with its account row, and account purges leave it for spend measurement.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": ""
+				},
+				"day": {
+					"note": ""
+				},
+				"questions": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Usage counts go with their account."
+					}
+				}
+			}
+		},
+		"wiki_default_source": {
+			"table": {
+				"name": "wiki_default_source",
+				"domain": "wiki",
+				"purpose": "The Source one person's Wiki articles open on in one church plant, chosen in their own settings; no row means the plant's preferred source (T-734, D-3159).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-004"],
+				"replaces": [],
+				"producer_work_packages": ["WP-034"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-034"],
+					"rule": "T-734 personal default Wiki source through Drizzle Kit."
+				},
+				"feature_ids": ["WIKI-001", "WIKI-004"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "wiki",
+				"invariants": [
+					"A null organization_id is Everyfield's version; an organization is stored only while the plant has a live affiliation with it that shares Wiki.",
+					"Reads honor the row only while that affiliation still shares Wiki, so an ended or unshared link falls back to the plant's order."
+				],
+				"revision": "One row per account and plant; a save replaces it in one statement, and choosing the plant's preferred source deletes it.",
+				"idempotency": "Saving the same choice again leaves the same row.",
+				"deletion": "Holds a reading preference only; goes with its account, plant or organization row.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": ""
+				},
+				"plant_id": {
+					"note": ""
+				},
+				"organization_id": {
+					"note": ""
+				},
+				"updated_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A reading preference goes with its account."
+					}
+				},
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A reading preference goes with its plant."
+					}
+				},
+				"organization_id->organization(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A preference for a deleted organization is dropped."
+					}
+				}
+			}
+		},
+		"embedding_spend": {
+			"table": {
+				"name": "embedding_spend",
+				"domain": "reference",
+				"purpose": "Paid Wiki embedding tokens used per UTC day in this database, one row each for search questions, release rebuilds and organization publish jobs (T-339, D-2042, T-552). Search and publish embedding each stop calling the provider once their own day's tokens pass the daily limit; each rebuild adds the tokens its run reported.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-009"],
+				"replaces": [],
+				"producer_work_packages": ["WP-033"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-033"],
+					"rule": "T-339 meaning-based Wiki search spend ledger through Drizzle Kit."
+				},
+				"feature_ids": ["PI-017", "REF-007"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "reference",
+				"invariants": [
+					"Usage only grows: each provider call adds the tokens it reported in one upsert.",
+					"A search reads the day's query tokens before calling the provider and calls it only while they are under the daily limit."
+				],
+				"revision": "One row per day and purpose; each recorded call adds its tokens in one statement.",
+				"idempotency": "Each provider call is recorded once, after it returns.",
+				"deletion": "Holds no personal or tenant data; account and tenant purges leave it unchanged.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"day": {
+					"note": ""
+				},
+				"purpose": {
+					"note": ""
+				},
+				"usage": {
 					"note": ""
 				}
 			},
@@ -18365,14 +19194,30 @@
 				"physical_verified": false
 			},
 			"columns": {
-				"id": { "note": "" },
-				"plant_id": { "note": "" },
-				"team_id": { "note": "Null means churchwide. Archiving the team does not null this." },
-				"name": { "note": "" },
-				"required": { "note": "Required programs count only people with a saved active assignment." },
-				"version": { "note": "Content generation. A credit names the version it was earned against." },
-				"revision": { "note": "" },
-				"archived_at": { "note": "" }
+				"id": {
+					"note": ""
+				},
+				"plant_id": {
+					"note": ""
+				},
+				"team_id": {
+					"note": "Null means churchwide. Archiving the team does not null this."
+				},
+				"name": {
+					"note": ""
+				},
+				"required": {
+					"note": "Required programs count only people with a saved active assignment."
+				},
+				"version": {
+					"note": "Content generation. A credit names the version it was earned against."
+				},
+				"revision": {
+					"note": ""
+				},
+				"archived_at": {
+					"note": ""
+				}
 			},
 			"foreignKeys": {
 				"plant_id->plant(id)": {
@@ -18419,22 +19264,46 @@
 				"physical_verified": false
 			},
 			"columns": {
-				"id": { "note": "" },
-				"plant_id": { "note": "" },
-				"program_id": { "note": "" },
-				"person_id": { "note": "Moves to the survivor on merge." },
-				"version": { "note": "Program version when the episode was saved." },
-				"state": { "note": "" },
-				"effective_on": { "note": "" },
-				"ended_on": { "note": "Null exactly while the episode is active." },
-				"revision": { "note": "" }
+				"id": {
+					"note": ""
+				},
+				"plant_id": {
+					"note": ""
+				},
+				"program_id": {
+					"note": ""
+				},
+				"person_id": {
+					"note": "Moves to the survivor on merge."
+				},
+				"version": {
+					"note": "Program version when the episode was saved."
+				},
+				"state": {
+					"note": ""
+				},
+				"effective_on": {
+					"note": ""
+				},
+				"ended_on": {
+					"note": "Null exactly while the episode is active."
+				},
+				"revision": {
+					"note": ""
+				}
 			},
 			"foreignKeys": {
 				"plant_id->plant(id)": {
-					"deletion": { "action": "restrict", "policy": "Church purge deletes assignments before programs." }
+					"deletion": {
+						"action": "restrict",
+						"policy": "Church purge deletes assignments before programs."
+					}
 				},
 				"program_id,plant_id->training_program(id,plant_id)": {
-					"deletion": { "action": "restrict", "policy": "Delete assignments before the program." }
+					"deletion": {
+						"action": "restrict",
+						"policy": "Delete assignments before the program."
+					}
 				},
 				"person_id,plant_id->person(id,tenant_id)": {
 					"deletion": {
@@ -18474,24 +19343,49 @@
 				"physical_verified": false
 			},
 			"columns": {
-				"id": { "note": "" },
-				"plant_id": { "note": "" },
-				"person_id": { "note": "Stays on the source person through merge and unmerge." },
-				"program_id": { "note": "Null for a service span." },
-				"kind": { "note": "" },
-				"version": { "note": "Program version for earned and revoked rows. Null for service." },
-				"earned_on": { "note": "Set on earned rows only. The original date is not rewritten." },
+				"id": {
+					"note": ""
+				},
+				"plant_id": {
+					"note": ""
+				},
+				"person_id": {
+					"note": "Stays on the source person through merge and unmerge."
+				},
+				"program_id": {
+					"note": "Null for a service span."
+				},
+				"kind": {
+					"note": ""
+				},
+				"version": {
+					"note": "Program version for earned and revoked rows. Null for service."
+				},
+				"earned_on": {
+					"note": "Set on earned rows only. The original date is not rewritten."
+				},
 				"verifier_account_id": {
 					"note": "The session account that recorded the row. Null after that account is deleted."
 				},
-				"attendance_days": { "note": "Service spans only." },
-				"volunteer_days": { "note": "Service spans only." },
-				"recorded_at": { "note": "" },
-				"revision": { "note": "" }
+				"attendance_days": {
+					"note": "Service spans only."
+				},
+				"volunteer_days": {
+					"note": "Service spans only."
+				},
+				"recorded_at": {
+					"note": ""
+				},
+				"revision": {
+					"note": ""
+				}
 			},
 			"foreignKeys": {
 				"plant_id->plant(id)": {
-					"deletion": { "action": "restrict", "policy": "Church purge deletes credits first." }
+					"deletion": {
+						"action": "restrict",
+						"policy": "Church purge deletes credits first."
+					}
 				},
 				"person_id,plant_id->person(id,tenant_id)": {
 					"deletion": {
@@ -18506,9 +19400,986 @@
 					}
 				},
 				"verifier_account_id->account(id)": {
-					"deletion": { "action": "set_null", "policy": "Account deletion keeps the credit and clears the verifier." }
+					"deletion": {
+						"action": "set_null",
+						"policy": "Account deletion keeps the credit and clears the verifier."
+					}
 				}
 			}
+		},
+		"network_intelligence_run": {
+			"table": {
+				"name": "network_intelligence_run",
+				"domain": "intelligence",
+				"purpose": "One Network Intelligence run of a sending church or network (REQ-PI-043): a claimed, leased refresh that captures its plant contributions and settles once as published, deferred, degraded, failed or superseded under the active network reference. Patterns are recomputed at read time from its plant rows that still share with the organization; reads show the latest published run.",
+				"library_owned": false,
+				"jsonb_keys": {
+					"violations": [
+						"an array of violation codes: unsupported_numeric_value, prohibited_fields or invalid_reference_citation"
+					]
+				},
+				"capabilities": ["CAP-C-024"],
+				"replaces": [],
+				"producer_work_packages": ["WP-047"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-047"],
+					"rule": "WP-047 records each Network Intelligence run, its plant contributions and each seat's own pattern rating."
+				},
+				"feature_ids": ["PI-043"],
+				"acceptance_ids": ["AC-PI-043--PI-043"],
+				"future_case_ids": ["NEX-019", "NI-041", "NI-044"],
+				"scope": "intelligence",
+				"invariants": [
+					"Its captured plant rows never change; only its outcome, claim and lease move, and a settled run never changes again.",
+					"Holds no person, note, assessment text, street or coordinate."
+				],
+				"revision": "claim_generation fences each claim; outcome settles once.",
+				"idempotency": "Each refresh names its run id and its audit row's request key, so a repeated press records one run.",
+				"deletion": "Organization-owned derived facts. A plant's rows go with the plant in the church purge; a run goes only with its organization. Account deletion clears who requested a run and removes that account's own ratings.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Run identity."
+				},
+				"organization_id": {
+					"note": "The organization whose portfolio was read."
+				},
+				"requested_by": {
+					"note": "The Owner or Admin who pressed Refresh; null after their account is deleted."
+				},
+				"ran_at": {
+					"note": "When the run read the portfolio."
+				},
+				"rubric_version": {
+					"note": "The network rubric the run applies (everyfield-network/v1)."
+				},
+				"outcome": {
+					"note": "pending while claimed, then published, deferred, degraded, failed or superseded."
+				},
+				"claim_generation": {
+					"note": "The live claim; a publication from an older claim is refused."
+				},
+				"lease_owner": {
+					"note": "The worker holding the claim."
+				},
+				"lease_until": {
+					"note": "When the claim's lease ends."
+				},
+				"reference_activation": {
+					"note": "The network reference activation the run applies."
+				},
+				"violations": {
+					"note": "The publication validator's violation codes for a failed run."
+				},
+				"settled_at": {
+					"note": "When the run settled."
+				}
+			},
+			"foreignKeys": {
+				"organization_id->organization(id)": {
+					"deletion": {
+						"action": "restrict",
+						"policy": "Explicit dependency-ordered removal with the organization; a foreign key grants no access."
+					}
+				},
+				"requested_by->account(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Deleting the account clears who requested the run; the run stays."
+					}
+				}
+			}
+		},
+		"network_intelligence_plant": {
+			"table": {
+				"name": "network_intelligence_plant",
+				"domain": "intelligence",
+				"purpose": "One sharing plant's contribution to a Network Intelligence run (REQ-PI-043, REQ-PI-044): its launch preparation counts and reporting location as of the run. A read keeps a row only while the plant still shares Plant Intelligence findings and Ministry teams with the run's organization.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-024", "CAP-C-025"],
+				"replaces": [],
+				"producer_work_packages": ["WP-047"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-047"],
+					"rule": "WP-047 records each Network Intelligence run, its plant contributions and each seat's own pattern rating."
+				},
+				"feature_ids": ["PI-043", "PI-044"],
+				"acceptance_ids": ["AC-PI-043--PI-043", "AC-PI-044--PI-044"],
+				"future_case_ids": ["NEX-019", "NI-041", "NI-044"],
+				"scope": "intelligence",
+				"invariants": [
+					"Only plants sharing findings and Ministry teams at the run contribute.",
+					"A missing count is null (Unknown), never 0.",
+					"City and street are never stored; only state, country and the official Region item."
+				],
+				"revision": "Immutable; no revision.",
+				"idempotency": "Written in the same statement as its run.",
+				"deletion": "Organization-owned derived facts. A plant's rows go with the plant in the church purge; a run goes only with its organization. Account deletion clears who requested a run and removes that account's own ratings.",
+				"physical_verified": false
+			},
+			"columns": {
+				"run_id": {
+					"note": "The run."
+				},
+				"plant_id": {
+					"note": "The contributing plant."
+				},
+				"launched": {
+					"note": "Launch Sunday was recorded at the run."
+				},
+				"days_to_launch": {
+					"note": "Plant-local days to an uncompleted dated Launch Sunday; null without one."
+				},
+				"unfilled_roles": {
+					"note": "Live roles with a Playbook responsibility and no current occupant; null when none is mapped."
+				},
+				"outstanding_training": {
+					"note": "Active required-training assignments not complete; null when none is assigned."
+				},
+				"region_item_id": {
+					"note": "The official OMB 23-01 area the plant chose as its reporting Region; null when unresolved."
+				},
+				"state_province": {
+					"note": "Two-letter US state, or the state or province as written; null when blank."
+				},
+				"country": {
+					"note": "US, or the country as written; null when blank."
+				},
+				"overdue_followups": {
+					"note": "Open follow-ups past due at the run (NIR-04); null when Meetings or Tasks was not shared, or the run predates it."
+				},
+				"unowned_followups": {
+					"note": "Of the overdue follow-ups, those with no eligible owner; null with overdue_followups."
+				},
+				"growth_days": {
+					"note": "Plant-local days since the newest first-time committed adult (NIR-05); null when growth reads Unknown or People was not shared."
+				},
+				"required_training": {
+					"note": "Saved required-training obligations (NIR-06); null when none is assigned or Ministry teams was not shared."
+				},
+				"affiliation_revision": {
+					"note": "The plant's affiliation revision when captured: its sharing contributor revision."
+				},
+				"released_run_id": {
+					"note": "The plant's assessment released to oversight when captured, if any."
+				}
+			},
+			"foreignKeys": {
+				"run_id->network_intelligence_run(id)": {
+					"scope_exception": "A run's plant rows and ratings belong to the run's organization. Each read joins the run on its organization and rechecks the plant's current link and sharing; the relation grants no plant access.",
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with its run."
+					}
+				},
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the plant in the church purge."
+					}
+				},
+				"region_item_id->reference_item(id)": {
+					"scope_exception": "The Region is a global official reference item (OMB 23-01), not a tenant body; it grants nothing.",
+					"deletion": {
+						"action": "restrict",
+						"policy": "Official reference rows are never removed while a run cites them."
+					}
+				},
+				"released_run_id->assessment_run(id)": {
+					"scope_exception": "The released result a run captured belongs to the plant; each read rechecks the plant's current link and sharing, so the relation grants no plant access.",
+					"deletion": {
+						"action": "set_null",
+						"policy": "A purged run clears the captured release; the network run stays."
+					}
+				}
+			}
+		},
+		"network_intelligence_feedback": {
+			"table": {
+				"name": "network_intelligence_feedback",
+				"domain": "intelligence",
+				"purpose": "One seat's own rating of one pattern in one Network Intelligence run (REQ-PI-043): useful or not useful. Only that account reads it; it never changes a pattern, a rule or a run.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-023"],
+				"replaces": [],
+				"producer_work_packages": ["WP-047"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-047"],
+					"rule": "WP-047 records each Network Intelligence run, its plant contributions and each seat's own pattern rating."
+				},
+				"feature_ids": ["PI-033", "PI-043"],
+				"acceptance_ids": ["AC-PI-033--PI-033", "AC-PI-043--PI-043"],
+				"future_case_ids": ["NEX-019", "NI-041", "NI-044"],
+				"scope": "intelligence",
+				"invariants": ["Read only by the account that wrote it.", "Never changes any pattern, rule, run or plant."],
+				"revision": "The latest rating replaces the earlier one for the same run, account and pattern.",
+				"idempotency": "Setting the same rating again changes nothing.",
+				"deletion": "Organization-owned derived facts. A plant's rows go with the plant in the church purge; a run goes only with its organization. Account deletion clears who requested a run and removes that account's own ratings.",
+				"physical_verified": false
+			},
+			"columns": {
+				"run_id": {
+					"note": "The run."
+				},
+				"account_id": {
+					"note": "The rating's author, the only reader."
+				},
+				"pattern_key": {
+					"note": "The pattern: rule, level and group, such as NIR-03:state:US:TX."
+				},
+				"rating": {
+					"note": "useful or not_useful."
+				},
+				"recorded_at": {
+					"note": "When the rating was last set."
+				}
+			},
+			"foreignKeys": {
+				"run_id->network_intelligence_run(id)": {
+					"scope_exception": "A rating belongs to its author's account inside the run's organization. Reads and writes check the author's current seat in that organization; the relation grants no plant access.",
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with its run."
+					}
+				},
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A deleted account's own ratings go with it."
+					}
+				}
+			}
+		},
+		"assessment_run": {
+			"table": {
+				"name": "assessment_run",
+				"domain": "intelligence",
+				"purpose": "One Plant Intelligence assessment run of a plant (REQ-PI-016 to REQ-PI-019, REQ-PI-026): the exact captured fact snapshot and model input, the reference and rubric versions it read, each draft with the rules it broke, the usage, and the published assessment with its citations when a draft passed every check.",
+				"library_owned": false,
+				"jsonb_keys": {
+					"facts": "The intelligence.readFacts result at the run's as-of instant (plant-facts/1), exactly as captured.",
+					"model_input": "The model-purpose input: phase, as-of, rubric, citable fact entries (counts, statuses and dates only) and the offered methodology passages. Null when guidance couldn't be read.",
+					"drafts": "Each draft in order: ordinal, provider attempts, the model's output and its violations (rule, where, detail).",
+					"result": "`draft`, the published draft (summary, focus, two supporting points, positives), and `citations`, each cited fact (key, label, value) or passage (article, revision, source, section, phase, text, text hash, version).",
+					"delta": "`previousRunId`, `previousAsOf` and `changed`: each citable fact whose value moved since the previous published run (key, label, before, after)."
+				},
+				"capabilities": ["CAP-C-020", "CAP-C-021", "CAP-C-026"],
+				"replaces": [],
+				"producer_work_packages": ["WP-041", "WP-042", "WP-043"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-041", "WP-042", "WP-043"],
+					"rule": "WP-041 and WP-042 record each assessment run with its captured input, versions, drafts, usage and published result."
+				},
+				"feature_ids": [
+					"PI-016",
+					"PI-017",
+					"PI-018",
+					"PI-019",
+					"PI-020",
+					"PI-022",
+					"PI-023",
+					"PI-024",
+					"PI-025",
+					"PI-026",
+					"PI-027",
+					"PI-028",
+					"PI-029",
+					"PI-030",
+					"PI-031",
+					"PI-034",
+					"PI-035",
+					"PI-036",
+					"PI-042"
+				],
+				"acceptance_ids": [
+					"AC-PI-016--PI-016",
+					"AC-PI-017--PI-017",
+					"AC-PI-018--PI-018",
+					"AC-PI-019--PI-019",
+					"AC-PI-020--PI-020",
+					"AC-PI-022--PI-022",
+					"AC-PI-023--PI-023",
+					"AC-PI-024--PI-024",
+					"AC-PI-025--PI-025",
+					"AC-PI-026--PI-026",
+					"AC-PI-027--PI-027",
+					"AC-PI-028--PI-028",
+					"AC-PI-029--PI-029",
+					"AC-PI-030--PI-030",
+					"AC-PI-031--PI-031",
+					"AC-PI-034--PI-034",
+					"AC-PI-035--PI-035",
+					"AC-PI-036--PI-036",
+					"AC-PI-042--PI-042"
+				],
+				"future_case_ids": ["PI-CASE-011", "PI-CASE-018", "ASMT-011", "ASMT-012"],
+				"scope": "intelligence",
+				"invariants": [
+					"The captured snapshot (facts, model input, versions, demand) never changes after capture; only progress and outcome advance, and a settled run never changes again.",
+					"Only an outcome of published holds a result and an available_at; a degraded run holds no model input or drafts.",
+					"The model input holds no person, name, note, score, interview result or private check-in.",
+					"The current assessment is the latest published run by available_at and id; no pointer is stored."
+				],
+				"revision": "The snapshot is frozen by trigger; the outcome moves from pending or deferred to one settled outcome, fenced on the job's current claim.",
+				"idempotency": "One run per plant and demand key (the job's producer key), so a retried or reclaimed job resumes the same run.",
+				"deletion": "Plant-owned derived facts. Runs go with the plant in the church purge; account deletion clears who requested a run.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Run identity."
+				},
+				"plant_id": {
+					"note": "The assessed plant."
+				},
+				"requested_by": {
+					"note": "The Owner or Admin who asked for the run; null after their account is deleted."
+				},
+				"as_of": {
+					"note": "The run's one as-of instant, the facts' own."
+				},
+				"phase": {
+					"note": "The plant's phase at the run; its methodology passages are for this phase or general."
+				},
+				"source_revision": {
+					"note": "The facts' source revision digest at capture."
+				},
+				"formula_version": {
+					"note": "The fact formula version (plant-facts/1)."
+				},
+				"rubric_version": {
+					"note": "The plant rubric version the run applies (v1)."
+				},
+				"rubric_sha256": {
+					"note": "SHA-256 of the rubric's preserved bytes."
+				},
+				"reference_release": {
+					"note": "The activated reference release the run read; null when none was readable."
+				},
+				"reference_activation": {
+					"note": "That activation's number; null when none was readable."
+				},
+				"model": {
+					"note": "The drafter id, such as assessment-scripted."
+				},
+				"outcome": {
+					"note": "pending, deferred (waiting for the provider until retry_at), published, failed, degraded (guidance couldn't be read) or superseded (an input or the reference changed first)."
+				},
+				"grounding": {
+					"note": "grounded, or degraded when the methodology sources couldn't be read."
+				},
+				"reason": {
+					"note": "Why the run did not publish; null when it did."
+				},
+				"facts": {
+					"note": "The captured fact snapshot."
+				},
+				"model_input": {
+					"note": "The exact model input."
+				},
+				"drafts": {
+					"note": "Every draft with its violations."
+				},
+				"result": {
+					"note": "The published assessment and its citations."
+				},
+				"attempts": {
+					"note": "Provider attempts across drafts."
+				},
+				"input_tokens": {
+					"note": "Input tokens counted against the run budget."
+				},
+				"output_tokens": {
+					"note": "Output tokens counted against the run budget."
+				},
+				"recorded_at": {
+					"note": "When the run row was stored, at capture."
+				},
+				"demand": {
+					"note": "What asked for the run: change, time, manual or followup."
+				},
+				"demand_key": {
+					"note": "The demand identity, the job's producer key; unique per plant."
+				},
+				"captured_at": {
+					"note": "The snapshot's database instant; a write audited after it is a change the run did not see."
+				},
+				"deadline_at": {
+					"note": "When the run gives up; a deferral never waits past it."
+				},
+				"pending_attempts": {
+					"note": "Provider attempts spent on the draft in progress."
+				},
+				"retry_at": {
+					"note": "When a deferred run tries the provider again; set exactly when deferred."
+				},
+				"settled_at": {
+					"note": "When the run reached its final outcome; null while pending or deferred."
+				},
+				"available_at": {
+					"note": "When a published run became current; set exactly when published."
+				},
+				"delta": {
+					"note": "The facts that moved since the previous published run."
+				}
+			},
+			"foreignKeys": {
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the plant in the church purge."
+					}
+				},
+				"requested_by->account(id)": {
+					"deletion": {
+						"action": "set_null",
+						"policy": "Deleting the account clears who requested the run; the run stays."
+					}
+				}
+			}
+		},
+		"assessment_feedback": {
+			"table": {
+				"name": "assessment_feedback",
+				"domain": "intelligence",
+				"purpose": "A reader's own rating of one point of one published Plant Intelligence assessment (REQ-PI-033): useful or not useful with an optional comment, bound to the exact insight, run and rubric version.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-020", "CAP-C-021", "CAP-C-026"],
+				"replaces": [],
+				"producer_work_packages": ["WP-044"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-044"],
+					"rule": "WP-044 writes it from intelligence.submitFeedback."
+				},
+				"feature_ids": [
+					"PI-016",
+					"PI-017",
+					"PI-018",
+					"PI-019",
+					"PI-020",
+					"PI-022",
+					"PI-023",
+					"PI-024",
+					"PI-025",
+					"PI-026",
+					"PI-027",
+					"PI-028",
+					"PI-029",
+					"PI-030",
+					"PI-031",
+					"PI-034",
+					"PI-035",
+					"PI-036",
+					"PI-042"
+				],
+				"acceptance_ids": [
+					"AC-PI-016--PI-016",
+					"AC-PI-017--PI-017",
+					"AC-PI-018--PI-018",
+					"AC-PI-019--PI-019",
+					"AC-PI-020--PI-020",
+					"AC-PI-022--PI-022",
+					"AC-PI-023--PI-023",
+					"AC-PI-024--PI-024",
+					"AC-PI-025--PI-025",
+					"AC-PI-026--PI-026",
+					"AC-PI-027--PI-027",
+					"AC-PI-028--PI-028",
+					"AC-PI-029--PI-029",
+					"AC-PI-030--PI-030",
+					"AC-PI-031--PI-031",
+					"AC-PI-034--PI-034",
+					"AC-PI-035--PI-035",
+					"AC-PI-036--PI-036",
+					"AC-PI-042--PI-042"
+				],
+				"future_case_ids": [],
+				"scope": "intelligence",
+				"invariants": [
+					"Only its author writes or reads it.",
+					"It never changes the run, its insights, scores or the rubric."
+				],
+				"revision": "The author's latest rating and comment replace the earlier ones; each change writes an intelligence.feedback_saved audit row.",
+				"idempotency": "Saving the same rating and comment again changes nothing and writes no audit row.",
+				"deletion": "Goes with its insight, run, plant or author account.",
+				"physical_verified": false
+			},
+			"columns": {
+				"run_id": {
+					"note": "The published run."
+				},
+				"ordinal": {
+					"note": "The rated point: its insight ordinal."
+				},
+				"plant_id": {
+					"note": "The assessed plant."
+				},
+				"account_id": {
+					"note": "The author: the only account that reads or changes it."
+				},
+				"rubric_version": {
+					"note": "The run's rubric version when the feedback was given."
+				},
+				"rating": {
+					"note": "useful or not_useful."
+				},
+				"comment": {
+					"note": "The optional comment, 1 to 1000 characters; null when blank."
+				},
+				"recorded_at": {
+					"note": "When the latest rating or comment was saved."
+				}
+			},
+			"foreignKeys": {
+				"run_id,plant_id->assessment_run(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with its run."
+					}
+				},
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the plant in the church purge."
+					}
+				},
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with its author's account."
+					}
+				}
+			}
+		},
+		"assessment_seen": {
+			"table": {
+				"name": "assessment_seen",
+				"domain": "intelligence",
+				"purpose": "An Owner's or Admin's explicit first open of one published Plant Intelligence assessment (REQ-PI-024, REQ-PI-032). The earliest open, or 72 hours after the run became available, releases it to the plant's organizations.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-020", "CAP-C-021", "CAP-C-026"],
+				"replaces": [],
+				"producer_work_packages": ["WP-044"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-044"],
+					"rule": "WP-044 writes it from intelligence.markAssessmentSeen."
+				},
+				"feature_ids": [
+					"PI-016",
+					"PI-017",
+					"PI-018",
+					"PI-019",
+					"PI-020",
+					"PI-022",
+					"PI-023",
+					"PI-024",
+					"PI-025",
+					"PI-026",
+					"PI-027",
+					"PI-028",
+					"PI-029",
+					"PI-030",
+					"PI-031",
+					"PI-034",
+					"PI-035",
+					"PI-036",
+					"PI-042"
+				],
+				"acceptance_ids": [
+					"AC-PI-016--PI-016",
+					"AC-PI-017--PI-017",
+					"AC-PI-018--PI-018",
+					"AC-PI-019--PI-019",
+					"AC-PI-020--PI-020",
+					"AC-PI-022--PI-022",
+					"AC-PI-023--PI-023",
+					"AC-PI-024--PI-024",
+					"AC-PI-025--PI-025",
+					"AC-PI-026--PI-026",
+					"AC-PI-027--PI-027",
+					"AC-PI-028--PI-028",
+					"AC-PI-029--PI-029",
+					"AC-PI-030--PI-030",
+					"AC-PI-031--PI-031",
+					"AC-PI-034--PI-034",
+					"AC-PI-035--PI-035",
+					"AC-PI-036--PI-036",
+					"AC-PI-042--PI-042"
+				],
+				"future_case_ids": [],
+				"scope": "intelligence",
+				"invariants": [
+					"Written by an explicit open from an eligible Owner or Admin, never by rendering or by an organization seat.",
+					"Never changed after it is written."
+				],
+				"revision": "Immutable; no revision.",
+				"idempotency": "One row per run and account; a repeated open writes nothing.",
+				"deletion": "Goes with its run, plant or account.",
+				"physical_verified": false
+			},
+			"columns": {
+				"run_id": {
+					"note": "The opened run."
+				},
+				"account_id": {
+					"note": "The Owner or Admin who opened it."
+				},
+				"plant_id": {
+					"note": "The assessed plant."
+				},
+				"seen_at": {
+					"note": "When they first opened it."
+				}
+			},
+			"foreignKeys": {
+				"run_id,plant_id->assessment_run(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with its run."
+					}
+				},
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the plant in the church purge."
+					}
+				},
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the account."
+					}
+				}
+			}
+		},
+		"assessment_insight": {
+			"table": {
+				"name": "assessment_insight",
+				"domain": "intelligence",
+				"purpose": "The insights of a published Plant Intelligence assessment (REQ-PI-023): one per point (focus, supporting, positive) with the severity its model urgency maps to, written in the statement that publishes the run.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-020", "CAP-C-021", "CAP-C-026"],
+				"replaces": [],
+				"producer_work_packages": ["WP-043"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-043"],
+					"rule": "WP-043 writes each published assessment's insights with its run."
+				},
+				"feature_ids": [
+					"PI-016",
+					"PI-017",
+					"PI-018",
+					"PI-019",
+					"PI-020",
+					"PI-022",
+					"PI-023",
+					"PI-024",
+					"PI-025",
+					"PI-026",
+					"PI-027",
+					"PI-028",
+					"PI-029",
+					"PI-030",
+					"PI-031",
+					"PI-034",
+					"PI-035",
+					"PI-036",
+					"PI-042"
+				],
+				"acceptance_ids": [
+					"AC-PI-016--PI-016",
+					"AC-PI-017--PI-017",
+					"AC-PI-018--PI-018",
+					"AC-PI-019--PI-019",
+					"AC-PI-020--PI-020",
+					"AC-PI-022--PI-022",
+					"AC-PI-023--PI-023",
+					"AC-PI-024--PI-024",
+					"AC-PI-025--PI-025",
+					"AC-PI-026--PI-026",
+					"AC-PI-027--PI-027",
+					"AC-PI-028--PI-028",
+					"AC-PI-029--PI-029",
+					"AC-PI-030--PI-030",
+					"AC-PI-031--PI-031",
+					"AC-PI-034--PI-034",
+					"AC-PI-035--PI-035",
+					"AC-PI-036--PI-036",
+					"AC-PI-042--PI-042"
+				],
+				"future_case_ids": ["ASMT-006"],
+				"scope": "intelligence",
+				"invariants": [
+					"Written with its published run in one statement, never changed.",
+					"Severity is info, low, medium or high; critical is never produced."
+				],
+				"revision": "Immutable; no revision.",
+				"idempotency": "Written once with its run.",
+				"deletion": "Goes with its run and its plant.",
+				"physical_verified": false
+			},
+			"columns": {
+				"run_id": {
+					"note": "The published run."
+				},
+				"ordinal": {
+					"note": "The point's order: focus, the supporting points, then positives."
+				},
+				"plant_id": {
+					"note": "The assessed plant."
+				},
+				"role": {
+					"note": "focus, supporting or positive."
+				},
+				"severity": {
+					"note": "info, low, medium or high, from the model urgency positive, info, watch or urgent."
+				},
+				"title": {
+					"note": "The point's title as published."
+				}
+			},
+			"foreignKeys": {
+				"run_id,plant_id->assessment_run(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with its run."
+					}
+				},
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the plant in the church purge."
+					}
+				}
+			}
+		},
+		"feature_flag": {
+			"table": {
+				"name": "feature_flag",
+				"domain": "operations",
+				"purpose": "One stored value of a feature flag declared in the code registry (packages/domain/src/flags/registry.ts, T-470): the global value on the global tenant, a workspace override on a plant or organization, or an account override on an account. A read takes the account override, then the workspace override, then the global value, then the registry default. A cleared value stays as a row with no value, so its audit history keeps one subject.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-053"],
+				"replaces": [],
+				"producer_work_packages": ["WP-050"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-050"],
+					"rule": "WP-050 engineering tooling: the T-470 feature-flag foundation for trunk-based landing."
+				},
+				"feature_ids": [
+					"OPS-002",
+					"OPS-003",
+					"OPS-005",
+					"OPS-006",
+					"OPS-007",
+					"OPS-008",
+					"OPS-009",
+					"OPS-010",
+					"OPS-011"
+				],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "operations",
+				"invariants": [
+					"At most one row per flag and scope (tenant).",
+					"A read of a workspace or account override carries the live-access check; another tenant's override is never read.",
+					"Each value change writes one flags.changed audit row in the same statement; setting the current value writes nothing."
+				],
+				"revision": "No revision column; a set replaces the value and a clear leaves the row with no value.",
+				"idempotency": "Setting a flag to the value it already holds, or clearing a cleared flag, changes nothing and writes no audit row.",
+				"deletion": "Flag values hold a flag name and a boolean only. Rows stay with their tenant; the registry entry's removal leaves any stored value unread.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Flag value identity and its audit subject."
+				},
+				"name": {
+					"note": "The flag's registry name, in kebab case."
+				},
+				"tenant_id": {
+					"note": "The scope: the global tenant, a plant or organization (workspace) or an account."
+				},
+				"value": {
+					"note": "The stored value; null once cleared, so the read falls through to the next scope."
+				}
+			},
+			"foreignKeys": {
+				"tenant_id->tenant(id)": {
+					"deletion": {
+						"action": "restrict",
+						"policy": "A tenant with flag values keeps them; they carry no personal data."
+					}
+				}
+			}
+		},
+		"assessment_release": {
+			"table": {
+				"name": "assessment_release",
+				"domain": "intelligence",
+				"purpose": "The one persisted release of a published Plant Intelligence assessment to the plant's organizations (REQ-PI-024, REQ-PI-032, REQ-PI-037): written by the first eligible Owner or Admin open, or by the 72-hour release. The oversight plant view, the plant list, Network Intelligence and the 72-hour rule read only this record.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-020", "CAP-C-021", "CAP-C-026"],
+				"replaces": [],
+				"producer_work_packages": ["WP-044"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-044"],
+					"rule": "WP-044 writes it from intelligence.markAssessmentSeen and intelligence.releaseAssessmentToOversight."
+				},
+				"feature_ids": [
+					"PI-016",
+					"PI-017",
+					"PI-018",
+					"PI-019",
+					"PI-020",
+					"PI-022",
+					"PI-023",
+					"PI-024",
+					"PI-025",
+					"PI-026",
+					"PI-027",
+					"PI-028",
+					"PI-029",
+					"PI-030",
+					"PI-031",
+					"PI-034",
+					"PI-035",
+					"PI-036",
+					"PI-042"
+				],
+				"acceptance_ids": [
+					"AC-PI-016--PI-016",
+					"AC-PI-017--PI-017",
+					"AC-PI-018--PI-018",
+					"AC-PI-019--PI-019",
+					"AC-PI-020--PI-020",
+					"AC-PI-022--PI-022",
+					"AC-PI-023--PI-023",
+					"AC-PI-024--PI-024",
+					"AC-PI-025--PI-025",
+					"AC-PI-026--PI-026",
+					"AC-PI-027--PI-027",
+					"AC-PI-028--PI-028",
+					"AC-PI-029--PI-029",
+					"AC-PI-030--PI-030",
+					"AC-PI-031--PI-031",
+					"AC-PI-034--PI-034",
+					"AC-PI-035--PI-035",
+					"AC-PI-036--PI-036",
+					"AC-PI-042--PI-042"
+				],
+				"future_case_ids": [],
+				"scope": "intelligence",
+				"invariants": [
+					"Written once per run, by an eligible open or by the 72-hour release, never by rendering or by an organization seat.",
+					"Never changed after it is written."
+				],
+				"revision": "Immutable; no revision.",
+				"idempotency": "One row per run; a repeated open or release writes nothing and replays the recorded release.",
+				"deletion": "Goes with its run or plant.",
+				"physical_verified": false
+			},
+			"columns": {
+				"run_id": {
+					"note": "The released run."
+				},
+				"plant_id": {
+					"note": "The assessed plant."
+				},
+				"released_at": {
+					"note": "When the run was released to oversight."
+				},
+				"cause": {
+					"note": "opened (an eligible first open) or elapsed_72_hours (the 72-hour release)."
+				},
+				"request_key": {
+					"note": "The release write's request key; null for a release by an open."
+				}
+			},
+			"foreignKeys": {
+				"run_id,plant_id->assessment_run(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with its run."
+					}
+				},
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Goes with the plant in the church purge."
+					}
+				}
+			}
+		},
+		"network_reference": {
+			"table": {
+				"name": "network_reference",
+				"domain": "reference",
+				"purpose": "A written Network Intelligence rubric reference (REQ-PI-043) and its activation. Network Intelligence publishes only under the highest activated, validated reference; a building or failed candidate is never a fallback.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-C-024"],
+				"replaces": [],
+				"producer_work_packages": ["WP-041"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-041"],
+					"rule": "WP-041 writes, validates and activates the network rubric reference."
+				},
+				"feature_ids": ["PI-043"],
+				"acceptance_ids": ["AC-PI-043--PI-043"],
+				"future_case_ids": [],
+				"scope": "reference",
+				"invariants": [
+					"Only a validated reference is activated; activation numbers only grow.",
+					"The active reference is the one with the highest activation number."
+				],
+				"revision": "State moves building to validated or failed once; activation is set once.",
+				"idempotency": "Activation takes the next number; a candidate is activated at most once.",
+				"deletion": "Global reference rows are never deleted.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Reference identity."
+				},
+				"rubric_version": {
+					"note": "The network rubric the reference holds (everyfield-network/v1)."
+				},
+				"content_hash": {
+					"note": "SHA-256 of the rubric's canonical JSON."
+				},
+				"state": {
+					"note": "building, validated or failed."
+				},
+				"written_at": {
+					"note": "When the candidate was written."
+				},
+				"activation_number": {
+					"note": "Its activation number once activated; null for a candidate."
+				},
+				"activated_at": {
+					"note": "When it was activated."
+				}
+			},
+			"foreignKeys": {}
 		}
 	}
 }

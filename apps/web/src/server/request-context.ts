@@ -1,32 +1,27 @@
 import "server-only";
-import { readRequestViewer } from "@everyfield/domain/access";
+import {
+	organizationSeatContext,
+	readRequestViewer,
+	type OrganizationSeatContext,
+	type RequestActor,
+} from "@everyfield/domain/access";
 import { signedSessionToken } from "@everyfield/domain/identity";
 import { peopleViewer } from "@everyfield/domain/people";
 import { sessionResult } from "@everyfield/contracts/identity";
 import { avatarReference } from "@everyfield/contracts/settings";
+import type { Refused } from "@everyfield/contracts/common";
 import { requestDatabase } from "./database";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { requestAuth } from "./identity";
 
-// Better Auth's own session read: two statements (session row, then user row). The request viewer calls it only when
-// the session needs Better Auth's own handling: a missing or expired session (Better Auth deletes it and clears the
-// cookie) or a session due for its expiry extension. The cookie comes from cookies(), which includes the cookies a
-// server action set: after a password change replaces the session, the page that action renders must read the new
-// session, not the revoked one in the request's Cookie header.
 const getSession = cache(async () => {
 	const request = new Headers(await headers());
 	request.set("cookie", (await cookies()).toString());
 	return requestAuth().api.getSession({ headers: request });
 });
 
-/**
- * One identity, actor and own-Person observation shared by every mount in this request: one statement reads the
- * session, its user and the viewer (RT-1). Cookie cache stays off (D64), so a revoked session fails on the next request.
- */
 export const getViewer = cache(async () => {
-	const db = requestDatabase();
-	if (!db) return null;
 	const unauthenticated = {
 		status: "unauthenticated",
 		authority: null,
@@ -37,18 +32,17 @@ export const getViewer = cache(async () => {
 		email: null,
 		avatar: null,
 	} as const;
-	const auth = await requestAuth().$context;
 	const jar = await cookies();
+	const db = requestDatabase();
+	const auth = await requestAuth().$context;
 	const token = signedSessionToken(jar.get(auth.authCookies.sessionToken.name)?.value, auth.secret);
 	if (!token) return unauthenticated;
 	const found = await readRequestViewer(db, token);
 	if (!found) {
-		// Let Better Auth delete an expired session and clear its cookie, as before.
 		await getSession();
 		return unauthenticated;
 	}
 	let expiresAt = found.session.expiresAt;
-	// Better Auth extends a session once updateAge has passed since its last extension, unless it is not remembered.
 	const { expiresIn, updateAge } = auth.sessionConfig;
 	if (
 		expiresAt.valueOf() - (expiresIn - updateAge) * 1000 <= Date.now() &&
@@ -80,3 +74,41 @@ export const getViewer = cache(async () => {
 		avatar: v.avatar && avatarReference.parse({ accountId: v.accountId, versionId: v.avatar }),
 	};
 });
+
+export type Viewer = Awaited<ReturnType<typeof getViewer>>;
+export type PlantSeat = NonNullable<Viewer["people"]> & { accountName: string };
+
+export const seatOf = (v: Viewer): PlantSeat | null => v.people && { ...v.people, accountName: v.displayName ?? "" };
+
+export type OrganizationSeat = {
+	authority: RequestActor;
+	organization: OrganizationSeatContext["owner"];
+	role: OrganizationSeatContext["role"];
+};
+
+export function organizationSeatOf(authority: RequestActor | null): OrganizationSeat | null {
+	if (!authority) return null;
+	const context = organizationSeatContext(authority);
+	if (!context) return null;
+	return { authority, organization: context.owner, role: context.role };
+}
+
+export async function viewerActor(): Promise<RequestActor | null> {
+	return (await getViewer()).authority;
+}
+
+export const organizationSeat = cache(async (): Promise<OrganizationSeat | null> =>
+	organizationSeatOf(await viewerActor()),
+);
+
+export async function plantSeat(): Promise<PlantSeat | null> {
+	return seatOf(await getViewer());
+}
+
+export async function seated<const C extends string, R>(
+	refusal: C,
+	run: (seat: PlantSeat) => Promise<R>,
+): Promise<R | Refused<C>> {
+	const seat = await plantSeat();
+	return seat ? run(seat) : { status: "refused", code: refusal };
+}

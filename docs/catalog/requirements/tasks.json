@@ -495,12 +495,15 @@
       "feature_ids": [
         "TSK-009"
       ],
-      "text": "Keep canonical phase/category template keys, descriptions, priorities and relative LocalDate offsets through immutable versioned reference. Preview exact selected count and normalized safe markdown; import ordinary top-level tasks assigned current importer unless explicit reviewed eligible assignee. Reviewed operation ID makes transport retry idempotent; deliberate new import ID intentionally creates another set. Existing task text/dates never change from reference update. Reject stale version/invalid keys whole import; no source-row count substitute for reference content fidelity.",
+      "text": "Keep canonical phase/category template keys, descriptions, priorities and relative LocalDate offsets through immutable versioned reference. Preview exact selected count and normalized safe markdown; import ordinary top-level tasks assigned current importer unless explicit reviewed eligible assignee. Reviewed operation ID makes transport retry idempotent; a step already live in the plant's tasks is skipped, so a new import adds only missing steps. Existing task text/dates never change from reference update. Reject stale version/invalid keys whole import; no source-row count substitute for reference content fidelity.",
       "spec": "docs/product/tasks.md#req-tsk-009",
       "operations": [
         "tasks.listTemplates",
         "tasks.previewTemplate",
-        "tasks.importTemplate"
+        "tasks.importTemplate",
+        "tasks.addSteps",
+        "tasks.readStepStates",
+        "tasks.readStepOrigin"
       ],
       "acceptance_ids": [
         "AC-TSK-009--TSK-009"

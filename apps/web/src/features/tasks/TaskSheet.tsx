@@ -1,7 +1,8 @@
 "use client";
 
-import { Alert02Icon, ArrowDown01Icon, Delete02Icon, Link04Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Delete02Icon, Link04Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import {
+	Alert,
 	Button,
 	buttonVariants,
 	IntentLink,
@@ -21,7 +22,9 @@ import type { StatusAction } from "./actions.ts";
 import { loadHistory, type Loaded } from "./fetch.ts";
 import { loadHistory as loadContacts } from "../followups/fetch.ts";
 import { ContactEntries } from "../followups/parts.tsx";
-import type { ContactHistory, Outcome as ReadOutcome } from "../followups/model.ts";
+import { type Outcome as ReadOutcome, lost } from "@everyfield/contracts/common";
+import { articlePath } from "@everyfield/contracts/wiki";
+import type { ContactHistory } from "../followups/model.ts";
 import {
 	blockedText,
 	CATEGORY_LABEL,
@@ -43,18 +46,17 @@ import {
 } from "./model.ts";
 import { DescriptionView } from "./description.ts";
 import { DueLine, STATUS_TONE, StatusItems } from "./parts.tsx";
-import { BlockedBy, Repeats, Section, Steps, type StepAssignee } from "./structure.tsx";
+import { BlockedBy, closeInlineFormOnEscape, Repeats, Section, Steps, type StepAssignee } from "./structure.tsx";
+import { READ_FAILED, READ_FAILED_ICON } from "../../components/read-failed.ts";
+import type { ReadFailure } from "../../components/get-reads.ts";
 
 export type DetailState = { status: "loading" } | { status: "failed"; code: string } | ({ status: "ok" } & Loaded);
-/**
- * The panel section being edited, with the person's choice and the refusal code from a refused save to show again.
- */
 export type PanelEdit =
 	| { kind: "prerequisites"; draft?: Prerequisite[]; problem?: string }
 	| { kind: "repeat"; draft?: Rule | null; problem?: string };
 type Entry = TaskHistory["items"][number];
 
-const SOURCE: Record<Entry["source"], string> = {
+const SOURCE: Record<Exclude<Entry["source"], "merge" | "unmerge">, string> = {
 	person: "",
 	evry: " through Evry",
 	bulk: " in a bulk change",
@@ -66,7 +68,6 @@ const MANAGED = {
 	first_vision_follow_up: "A meeting created this follow-up for a first-time guest.",
 	meeting_evaluation: "A meeting created this evaluation task.",
 } as const;
-/** Who made a change. A system cause is never shown as a person (REQ-TSK-015). */
 function actorText(a: Entry["actor"]): string {
 	if (a.kind === "system") {
 		const words = a.cause.replaceAll(/[_.]+/g, " ").trim();
@@ -75,11 +76,13 @@ function actorText(a: Entry["actor"]): string {
 	if (a.kind === "former_account") return "A former member";
 	return a.displayName ?? "A former member";
 }
+function bylineOf({ actor, source }: Entry): string {
+	const by = actorText(actor);
+	if (source === "merge") return `Merge of two people by ${by}`;
+	if (source === "unmerge") return `Unmerge of two people by ${by}`;
+	return `${by}${SOURCE[source]}`;
+}
 
-/**
- * The task panel: what the task is, its steps and its status history (REQ-TSK-015), with the status actions the
- * viewer may take. It opens at once with the row's facts and fills in the rest from one read.
- */
 export function TaskSheet({
 	task: row,
 	state,
@@ -113,13 +116,11 @@ export function TaskSheet({
 	year: number;
 	viewer: Viewer;
 	canAct: boolean;
-	/** The task's last save is in flight or unknown: its status actions and Delete wait (C68). */
 	wait: Wait;
 	onAction: (a: StatusAction) => void;
 	onEdit: () => void;
 	onDelete: () => void;
 	onRetry: () => void;
-	/** Changes still in flight, shown before they are confirmed. */
 	pending: Pending;
 	canActStep: (step: Step) => boolean;
 	stepWait: (id: string) => Wait;
@@ -131,7 +132,6 @@ export function TaskSheet({
 	onPrerequisites: (items: Prerequisite[]) => void;
 	onRepeat: (rule: Rule | null) => void;
 	onOpenTask: (id: string) => void;
-	/** The cards' notices: while the panel is open, they show here (C69). */
 	notices: ReactNode;
 }) {
 	const hint = useId();
@@ -139,13 +139,13 @@ export function TaskSheet({
 	const loaded = state?.status === "ok" ? state : null;
 	const detail = loaded ? loaded.task : null;
 	const panel = detail ? pending.panel[detail.id] : undefined;
-	// The row is the latest confirmed or optimistic state; the detail adds description, steps and history.
 	const task: TaskItem | null = row ?? detail;
 	const admin = viewer.role !== "member";
 	return (
 		<Sheet
 			open={open}
 			onOpenChange={(o) => !o && onClose()}
+			onEscapeKeyDown={closeInlineFormOnEscape}
 			title={task?.title ?? "Task"}
 			description={
 				task ? (
@@ -160,6 +160,14 @@ export function TaskSheet({
 							</span>
 						) : null}
 						{task.managed ? "Created by a meeting" : null}
+						{loaded?.origin ? (
+							<IntentLink
+								href={articlePath(loaded.origin.slug)}
+								className="basis-full text-sm text-text-2 underline decoration-green-500 decoration-2 underline-offset-[3px] hover:text-ink"
+							>
+								From “{loaded.origin.title}” · Suggested by Everyfield
+							</IntentLink>
+						) : null}
 					</span>
 				) : undefined
 			}
@@ -189,6 +197,7 @@ export function TaskSheet({
 				<StatePanel
 					tone="error"
 					title="This task did not load"
+					icon={state.code === "failed" ? READ_FAILED_ICON : undefined}
 					headingLevel="h3"
 					actions={
 						<Button variant="primary" size="sm" onClick={onRetry}>
@@ -205,15 +214,11 @@ export function TaskSheet({
 					<div className="empty:hidden">
 						{notices}
 						{edit?.problem ? (
-							<p
-								role="alert"
-								className="flex items-start gap-2 rounded-md bg-magenta-50 px-3.5 py-2.5 text-sm text-magenta-600"
-							>
-								<Icon icon={Alert02Icon} size={16} className="mt-px flex-none" />
+							<Alert role="alert">
 								{edit.kind === "prerequisites"
 									? `What this task waits for was not saved. ${problemText(edit.problem as never)}`
 									: `How this task repeats was not saved. ${problemText(edit.problem as never)}`}
-							</p>
+							</Alert>
 						) : null}
 					</div>
 					{canAct ? (
@@ -251,7 +256,6 @@ export function TaskSheet({
 					{task.managed ? (
 						<p className="rounded-md bg-surface px-3.5 py-2.5 text-sm">{MANAGED[task.managed.kind]}</p>
 					) : null}
-					{/* A follow-up with a person records what happened, not just a tick (WP-023, REQ-MTG-022). */}
 					{task.relation?.kind === "person" && !task.parentId && !task.deleted ? (
 						<IntentLink
 							href={`/follow-ups/${task.id}`}
@@ -396,6 +400,7 @@ export function TaskSheet({
 						<StatePanel
 							tone="error"
 							title="The rest of this task did not load"
+							icon={state.code === "failed" ? READ_FAILED_ICON : undefined}
 							headingLevel="h3"
 							actions={
 								<Button variant="secondary" size="sm" onClick={onRetry}>
@@ -427,11 +432,6 @@ function Loading() {
 	);
 }
 
-/**
- * What was recorded on a follow-up, newest first: the outcome, how, the note, who and when, with corrected and withdrawn
- * entries kept (REQ-MTG-022). The first page comes with the panel's own read, so it paints with the rest of the panel.
- * A page that did not load is read again on request, so the panel never needs closing.
- */
 function ContactHistorySection({
 	personId,
 	taskId,
@@ -444,14 +444,18 @@ function ContactHistorySection({
 	accountId: string;
 }) {
 	const [loading, setLoading] = useState(false);
-	// A newer first page from the panel replaces the one read here.
-	const [read, setRead] = useState({ from: first, page: first });
+	const [read, setRead] = useState<{ from: typeof first; page: ReadOutcome<ContactHistory> | ReadFailure }>({
+		from: first,
+		page: first,
+	});
 	const log = read.from === first ? read.page : first;
 	return (
 		<Section title="What happened">
 			{log.status !== "ok" ? (
 				<>
-					<p className="text-sm text-text-3">What was recorded did not load.</p>
+					<p className="text-sm text-text-3">
+						{log.status === "failed" ? READ_FAILED : "What was recorded did not load."}
+					</p>
 					<Button
 						variant="ghost"
 						size="sm"
@@ -476,18 +480,18 @@ function ContactHistorySection({
 	);
 }
 
-/** Every status change, oldest first, with who or what made it and when. Later pages load on request. */
 function History({ taskId, first }: { taskId: string; first: Outcome<TaskHistory> }) {
 	const [more, setMore] = useState<{ items: Entry[]; next: number | null; problem?: string } | null>(null);
 	const [loading, setLoading] = useState(false);
-	// A first page that did not load is read again on request, so a failed read never needs the panel closed. A newer
-	// first page from the panel replaces the one read here.
-	const [read, setRead] = useState({ from: first, page: first });
+	const [read, setRead] = useState<{ from: typeof first; page: Outcome<TaskHistory> | ReadFailure }>({
+		from: first,
+		page: first,
+	});
 	const page = read.from === first ? read.page : first;
 	if (page.status !== "ok")
 		return (
 			<Section title="Status history">
-				<p className="text-sm text-text-3">The history did not load.</p>
+				<p className="text-sm text-text-3">{page.status === "failed" ? READ_FAILED : "The history did not load."}</p>
 				<Button
 					variant="ghost"
 					size="sm"
@@ -527,8 +531,7 @@ function History({ taskId, first }: { taskId: string; first: Outcome<TaskHistory
 								{e.from === null ? `Created as ${STATUS_LABEL[e.to].toLowerCase()}` : STATUS_LABEL[e.to]}
 							</div>
 							<div className="text-xs text-text-3">
-								{actorText(e.actor)}
-								{SOURCE[e.source]} · <When at={e.occurredAt} withTime />
+								{bylineOf(e)} · <When at={e.occurredAt} withTime />
 							</div>
 						</div>
 					</li>
@@ -543,12 +546,12 @@ function History({ taskId, first }: { taskId: string; first: Outcome<TaskHistory
 					className="self-start"
 					onClick={async () => {
 						setLoading(true);
-						const r = await loadHistory(taskId, next).catch(() => ({ status: "lost" }) as const);
+						const r = await loadHistory(taskId, next).catch(() => lost);
 						setLoading(false);
 						setMore((m) =>
 							r.status === "ok"
 								? { items: [...(m?.items ?? []), ...r.value.items], next: r.value.next }
-								: { items: m?.items ?? [], next, problem: problemText(r.status === "lost" ? "lost" : r.code) },
+								: { items: m?.items ?? [], next, problem: problemText(r.status === "refused" ? r.code : r.status) },
 						);
 					}}
 				>

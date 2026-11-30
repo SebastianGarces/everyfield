@@ -4,16 +4,19 @@ import { recordId, revision } from "../common/values.ts";
 import { commandEnvelope } from "../common/writes.ts";
 import { organizationOwner, sharingChoices } from "../organizations/subjects.ts";
 import { phaseNumber } from "../phases/index.ts";
+import { templateKey } from "../tasks/index.ts";
 
 const name = z.string().trim().min(1).max(200);
 const localityPart = z.string().trim().max(200).nullable().optional();
 export const locality = z.strictObject({ city: localityPart, stateProvince: localityPart, country: localityPart });
-// Confirmation belongs to the account owner. No resident prefill, organization
-// actor, phase, inferred geography, readiness or seat-transfer input exists.
 export const plantBasics = z.strictObject({ name, locality: locality.optional(), confirmed: z.literal(true) });
 export const createPlantRequest = commandEnvelope(plantBasics);
 export const createDiscoveryRequest = commandEnvelope(z.strictObject({}));
 export const getDiscoveryProfileRequest = z.strictObject({});
+export const getDiscoveryStepsRequest = z.strictObject({});
+export const setDiscoveryStepRequest = commandEnvelope(
+	z.strictObject({ discoveryId: recordId, stepKey: templateKey, done: z.boolean() }),
+);
 export const getResumeRequest = z.strictObject({});
 export const completeOnboardingRequest = commandEnvelope(z.strictObject({}));
 
@@ -24,21 +27,26 @@ export const selectedRelationship = z.strictObject({
 	expectedConsentRevision: revision,
 	choices: sharingChoices,
 });
+const endedRelationship = z.strictObject({
+	relationshipId: recordId,
+	organization: organizationOwner,
+	expectedRelationshipRevision: revision,
+});
 export const convertDiscoveryRequest = commandEnvelope(
-	plantBasics.extend({
-		discoveryId: recordId,
-		relationships: z
-			.array(selectedRelationship)
-			.max(100)
-			.refine(
-				(rows) =>
-					new Set(rows.map((r) => r.relationshipId)).size === rows.length &&
-					new Set(rows.map((r) => r.organization.id)).size === rows.length,
-			),
-	}),
+	plantBasics
+		.extend({
+			discoveryId: recordId,
+			relationships: z.array(selectedRelationship).max(100),
+			ended: z.array(endedRelationship).max(100),
+		})
+		.refine((input) => {
+			const rows = [...input.relationships, ...input.ended];
+			return (
+				new Set(rows.map((r) => r.relationshipId)).size === rows.length &&
+				new Set(rows.map((r) => r.organization.id)).size === rows.length
+			);
+		}),
 );
-// References are a proposal only. WP-037 rechecks private self ownership and
-// target authority and copies the exact revision; creation never copies bodies.
 export const documentCarryForwardProposal = z.strictObject({
 	documentId: recordId,
 	revisionId: recordId,
@@ -67,7 +75,6 @@ export const answerLeadRequest = commandEnvelope(
 		z.strictObject({
 			answer: z.literal("yes"),
 			assignment: leadAssignmentSelection,
-			// The optional Senior pastor fill: the lead role becomes Leadership's vacant Senior pastor role. Off by default.
 			seniorPastor: z.boolean().default(false),
 		}),
 		z.strictObject({ answer: z.literal("no") }),
@@ -80,10 +87,12 @@ export const journeyAnswer = z.discriminatedUnion("answer", [
 	z.strictObject({ answer: z.literal("discerning") }),
 	z.strictObject({ answer: z.literal("skip") }),
 ]);
-// no_date and skip preserve any current schedule. Clearing is not onboarding.
 export const launchAnswer = z.discriminatedUnion("answer", [
 	z.strictObject({ answer: z.literal("planned"), date: localDate, expectedScheduleRevision: revision }),
 	z.strictObject({ answer: z.literal("no_date") }),
 	z.strictObject({ answer: z.literal("skip") }),
 ]);
 export const declareJourneyRequest = commandEnvelope(z.strictObject({ journey: journeyAnswer, launch: launchAnswer }));
+
+export const DISCOVERY_CHATS_STAY =
+	"Your Evry chats from Discovery stay in Discovery. You can still read them in Evry's History after you start the church.";

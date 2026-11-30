@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppAssetPath } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
 	CheckmarkCircle02Icon,
@@ -33,14 +34,15 @@ import {
 	SegmentedControl,
 	StatePanel,
 	Textarea,
-	useToast,
+	toast,
+	ProblemText,
 } from "@everyfield/ui/controls";
-import { instant } from "@everyfield/contracts/common";
+import { counted, countWord, instant } from "@everyfield/contracts/common";
 import { answeringStatuses } from "@everyfield/contracts/meetings";
 import { listPhotoRoute, type PersonPhoto } from "@everyfield/contracts/people";
 import { Avatar, DataTable, StatusBadge, type Column } from "@everyfield/ui/display";
-import { flushSync } from "react-dom";
-import { startTransition, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useFocusRequest } from "@everyfield/ui/foundations";
+import { startTransition, useRef, useState, type KeyboardEvent } from "react";
 import { NoticeInDialog, RecordDialog, RowNotices, SaveNotice, useSaveIntent } from "../../components/save/parts.tsx";
 import { addAttendeeNote, addGuests, clearCard, correctRsvp, recordCard, removeGuest, setInviter } from "./actions.ts";
 import { PresenceCell, type usePresence } from "./Attendance.tsx";
@@ -74,25 +76,16 @@ import { isPending, PENDING, type CardEntry, type Change, type GuestRow, type Pe
 import { IntentLink, TabStack } from "./parts.tsx";
 
 type Filter = "all" | Rsvp;
-/** Someone new on the Chosen list: their Person and guest row are made in one write when the form is added. */
 type NewGuest = { key: string; displayName: string; email: string; phone: string };
 type Contact = { displayName: string; email: string; phone: string };
 type AddDraft = {
 	mode: "existing" | "new";
-	/** Everyone chosen in "Someone in People", across searches. */
 	people: PickedPerson[];
-	/** Everyone added in "Someone new". Both lists make the one Chosen list. */
 	fresh: NewGuest[];
-	/** What is typed in "Someone new" and not yet on the list. */
 	contact: Contact;
-	/** Names of people an earlier add did not reach: the form opens again with only them chosen. */
 	notAdded?: string[];
 };
-/**
- * The card's open form with what was entered. A save closes it; a refusal opens it again with the same values and the
- * reason, while it is still the latest form (components/save).
- */
-type Form = (
+export type GuestForm = (
 	| { kind: "add"; draft: AddDraft }
 	| { kind: "inviter"; guest: Guest; inviter: PickedPerson | null }
 	| { kind: "card"; guest: Guest; response: CardResponse | null; notes: string }
@@ -108,18 +101,12 @@ const EMPTY_ADD: AddDraft = {
 	fresh: [],
 	contact: { displayName: "", email: "", phone: "" },
 };
+export const ADD_GUEST: GuestForm = { kind: "add", draft: EMPTY_ADD };
 
-/**
- * The guest list (REQ-MTG-007, REQ-MTG-019): each guest's RSVP, who invited them and, for Vision meetings, their
- * response card. Owners and Admins correct an RSVP from the row menu (REQ-MTG-008, not drawn: composed from Menu).
- * Every change shows at once in the row and the page's counts; the answer confirms it, or the page goes back and says
- * why. A form that fails reopens with what was entered. Before attendance is final, the row menu marks each guest
- * attended, excused or absent (REQ-MTG-010); an attended guest can get a note in their history (REQ-MTG-017).
- */
-/** Room the Email column adds to the table, so "No open recorded" and an open's time stay on one line each. */
+export const useGuestLane = () => useSaveIntent<GuestForm>({ explain: problemText });
+
 const EMAIL_COLUMN_WIDTH = 140;
 
-/** The open time on the meeting's clock, as the rest of the meeting page shows times. */
 function openedText(iso: string, zone: string | undefined): string {
 	return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: zone }).format(
 		new Date(iso),
@@ -141,64 +128,42 @@ export function GuestList({
 	onRemoved,
 	onCard,
 	onStale,
-	request,
+	lane,
+	cardsRequest,
 	invitesHref,
 }: {
-	/** The page header asks for the add form or for the first card still to record; each new `n` is one request. */
-	request?: { kind: "add" | "cards"; n: number };
-	/** Send invites as a link beside the filter, when the header's main action is another one. */
+	lane: ReturnType<typeof useGuestLane>;
+	cardsRequest: number;
 	invitesHref?: string;
 	meeting: Detail;
 	guests: GuestRow[] | null;
-	/** When a guest first opened an email of this meeting, from the email service. Never an RSVP or attendance. */
 	emailOpens: readonly { personId: string; openedAt: string }[];
-	/** Each guest's photo as the People list shows it; a guest with none keeps the initials. */
 	photos: readonly PersonPhoto[];
 	cards: CardEntry[] | null;
 	attendance: Attendance | null;
 	presence: ReturnType<typeof usePresence>;
-	/** Presence may change: an Owner or Admin, before attendance is final, on a meeting that is not cancelled. */
 	canMark: boolean;
 	canWrite: boolean;
 	project: (change: Change) => void;
-	/** A saved guest; a guest result also names the meeting's attendance revision after it, which the page keeps. */
 	onGuest: (guest: Guest, attendanceRevision?: string) => void;
 	onRemoved: (guestId: string, attendanceRevision: string) => void;
 	onCard: (personId: string, card: CardEntry | null) => void;
 	onStale: () => void;
 }) {
-	const toast = useToast();
-	const [filter, setFilter] = useState<Filter>("all");
+	const [chosenFilter, setChosenFilter] = useState<{ value: Filter; at: number }>({ value: "all", at: cardsRequest });
+	const filter = chosenFilter.at === cardsRequest ? chosenFilter.value : "all";
 	const [removing, setRemoving] = useState<Guest | null>(null);
-	// One save at a time for the whole guest list (C68): RSVP corrections, cards, inviters, adds and removals.
-	const lane = useSaveIntent<Form>({ explain: problemText });
 	const shown = guests ?? [];
 	const vision = meeting.type === "vision_meeting";
 	const counts = rsvpCounts(shown);
 	const cardOf = new Map((cards ?? []).map((c) => [c.personId, c]));
 	const openedOf = new Map<string | null, string>(emailOpens.map((o) => [o.personId, o.openedAt]));
-	const photoOf = new Map<string | null, string>(photos.map((p) => [p.personId, listPhotoRoute(p.photo)]));
-	/** Owners and Admins see the Email column; until a guest has an open, a note says when opens appear. */
+	const photoOf = new Map<string | null, AppAssetPath>(photos.map((p) => [p.personId, listPhotoRoute(p.photo)]));
 	const noOpensYet = canWrite && shown.length > 0 && !shown.some((g) => openedOf.has(g.person.personId));
-	const table = useRef<HTMLDivElement>(null);
-	const seen = useRef(request?.n);
-	useEffect(() => {
-		if (!request || seen.current === request.n) return;
-		seen.current = request.n;
-		if (request.kind === "add") {
-			if (canWrite && lane.wait === null) lane.open({ kind: "add", draft: EMPTY_ADD });
-			return;
-		}
-		// The first attended guest with no card: their row menu holds the card action.
-		const target = shown.find((g) => g.presence === "attended" && !isPending(g) && !cardOf.has(g.person.personId));
-		// The filter can hide that guest, so show everyone first and focus once the row exists.
-		const timer = setTimeout(() => {
-			flushSync(() => setFilter("all"));
-			table.current?.querySelector<HTMLElement>(`[data-guest-menu="${target?.id}"]`)?.focus();
-		});
-		return () => clearTimeout(timer);
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- one run for each request
-	}, [request?.n]);
+	const cardTarget = shown.find((g) => g.presence === "attended" && !isPending(g) && !cardOf.has(g.person.personId));
+	const focusCardTarget = useFocusRequest<HTMLDivElement>(cardsRequest, (table) =>
+		table.querySelector<HTMLElement>(`[data-guest-menu="${cardTarget?.id}"]`),
+	);
 	const marker = attendance?.viewerCanMarkAttendance === true;
 	const final = attendance?.finalized != null;
 	const classOf = new Map((attendance?.items ?? []).map((a) => [a.person.personId, a.classification]));
@@ -206,16 +171,11 @@ export function GuestList({
 	const open = answeringStatuses.includes(meeting.status);
 	const busy = lane.wait !== null;
 
-	/**
-	 * One save through the card's lane: `changes` show at once, the answer confirms them, and the lane replays a lost
-	 * answer once with the same request key or offers Check again. A refusal puts the page back and says why; out of
-	 * date also reads the meeting again.
-	 */
 	function write<T>(save: {
 		what: string;
 		done: string;
 		changes: Change[];
-		form?: Form;
+		form?: GuestForm;
 		send: (key: string) => Promise<Outcome<T>>;
 		ok: (value: T) => void;
 	}) {
@@ -243,16 +203,12 @@ export function GuestList({
 			},
 		});
 	}
-	/**
-	 * Everyone on Chosen, added together in one meetings.addGuests write: people from People and new people (their
-	 * Person and guest row). The request key is made once per click, so the lane's replay of a lost answer never adds
-	 * anyone twice. People no longer live are not added: the others stay and the form opens again with only them chosen.
-	 */
 	function add(draft: AddDraft) {
 		const names = new Map(draft.people.map((p) => [p.id, p.name]));
-		const count = draft.people.length + draft.fresh.length;
+		const named = [...draft.people.map((p) => p.name), ...draft.fresh.map((n) => n.displayName)];
+		const [only] = named;
 		write({
-			what: count === 1 ? (draft.people[0]?.name ?? draft.fresh[0]!.displayName) : `${count} guests`,
+			what: only !== undefined && named.length === 1 ? only : `${named.length} guests`,
 			done: "added",
 			form: { kind: "add", draft },
 			changes: [
@@ -272,11 +228,12 @@ export function GuestList({
 				}),
 			ok: ({ guests: added, notAdded, attendanceRevision }) => {
 				for (const g of added) onGuest(g, attendanceRevision);
+				const [first] = added;
 				if (!notAdded.length)
 					return toast({
 						message:
-							added.length === 1
-								? `${added[0]!.person.displayName} is on the guest list.`
+							first && added.length === 1
+								? `${first.person.displayName} is on the guest list.`
 								: `${added.length} guests are on the guest list.`,
 						tone: "success",
 					});
@@ -366,7 +323,6 @@ export function GuestList({
 			},
 		});
 	}
-	/** A note about an attendee, kept in their history with this meeting as its source (REQ-MTG-017). */
 	function note(guest: Guest, text: string) {
 		write({
 			what: `The note about ${guest.person.displayName}`,
@@ -436,8 +392,6 @@ export function GuestList({
 				</div>
 			),
 		},
-		// Opens sit in their own column for Owners and Admins, the only viewers who get opens: an open is not an answer
-		// and not attendance. No open claims nothing about delivery, so the row says only that none is recorded.
 		...(canWrite
 			? [
 					{
@@ -483,7 +437,6 @@ export function GuestList({
 					},
 				]
 			: []),
-		// An Owner or Admin gets the whole menu; the leader of a team meeting gets only attendance (C74).
 		...(canWrite || marker
 			? [
 					{
@@ -579,7 +532,6 @@ export function GuestList({
 														) : null}
 													</>
 												) : null}
-												{/* After finalization only Correct attendance changes who attended (R3-2). */}
 												{final && g.presence === "attended" ? null : (
 													<>
 														<MenuSeparator />
@@ -601,7 +553,7 @@ export function GuestList({
 	const form = lane.editing;
 	return (
 		<Card as="section" aria-labelledby="guests-title">
-			<CardHeader className="flex-wrap items-center">
+			<CardHeader className="flex-wrap">
 				<CardHeading>
 					<CardTitle id="guests-title">Guest list</CardTitle>
 				</CardHeading>
@@ -616,7 +568,7 @@ export function GuestList({
 							label="Show guests"
 							size="sm"
 							value={filter}
-							onValueChange={setFilter}
+							onValueChange={(value: Filter) => setChosenFilter({ value, at: cardsRequest })}
 							options={[
 								{ value: "all", label: "All", count: shown.length },
 								{ value: "confirmed", label: "Yes", count: counts.confirmed },
@@ -630,11 +582,11 @@ export function GuestList({
 			<SaveNotice {...lane.noticeProps} dialogOpen={form !== null} className="mb-3" />
 			<RowNotices lanes={presence.lanes} className="mb-3" />
 			{guests === null ? (
-				<StatePanel tone="error" title="Guests did not load" headingLevel="h3" className="py-8">
+				<StatePanel tone="error" title="Guests did not load" headingLevel="h3">
 					Nothing was changed. Reload the page in a moment.
 				</StatePanel>
 			) : (
-				<div ref={table}>
+				<div ref={focusCardTarget}>
 					<DataTable
 						caption="Guests"
 						columns={columns}
@@ -662,18 +614,12 @@ export function GuestList({
 			)}
 			{canWrite && guests ? (
 				<div className="mt-4 flex items-center justify-between gap-3">
-					<Button
-						variant="ghost"
-						size="sm"
-						icon={UserAdd01Icon}
-						disabled={busy}
-						onClick={() => lane.open({ kind: "add", draft: EMPTY_ADD })}
-					>
+					<Button variant="ghost" size="sm" icon={UserAdd01Icon} disabled={busy} onClick={() => lane.open(ADD_GUEST)}>
 						Add guest
 					</Button>
 					<span className="text-sm text-text-3">
 						{rows.length === shown.length
-							? `${shown.length} ${shown.length === 1 ? "guest" : "guests"}`
+							? counted(shown.length, "guest")
 							: `Showing ${rows.length} of ${shown.length}`}
 					</span>
 				</div>
@@ -753,7 +699,6 @@ export function GuestList({
 	);
 }
 
-/** A guest row shown while its add is saved: no link, no actions, Pending, absent. */
 function pendingGuest(person: PickedPerson | null, name: string, key = crypto.randomUUID()): PendingGuest {
 	return {
 		id: `${PENDING}${person?.id ?? key}`,
@@ -770,7 +715,6 @@ function pendingGuest(person: PickedPerson | null, name: string, key = crypto.ra
 
 type FormProps<T> = {
 	initial: T;
-	/** Why the last save of this form was refused, in words. */
 	problem: string | undefined;
 	wait: Wait;
 	onClose: () => void;
@@ -778,13 +722,6 @@ type FormProps<T> = {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/**
- * Add guest (REQ-MTG-011): one Chosen list for both tabs. "Someone in People" checks people already in People, across
- * searches. "Someone new" adds each new person to the same list with a name and optional contact details; a new person
- * starts as a prospect from this meeting, in the United States by default. One submit adds everyone on Chosen.
- * Nothing here gives them a login, and a guest added here has no inviter: "Who invited them?" on the guest row sets one
- * later.
- */
 function AddGuestForm({
 	initial,
 	problem,
@@ -795,7 +732,6 @@ function AddGuestForm({
 	onSubmit,
 }: FormProps<AddDraft> & { meeting: Detail; guestIds: string[]; onSubmit: (draft: AddDraft) => void }) {
 	const [draft, setDraft] = useState(initial);
-	// `adding`: Add to list was pressed. `submitted`: the primary button was pressed. Each shows its own messages.
 	const [adding, setAdding] = useState(false);
 	const [submitted, setSubmitted] = useState(false);
 	const root = useRef<HTMLDivElement>(null);
@@ -818,7 +754,7 @@ function AddGuestForm({
 			? "Add this person to the list, or clear the name."
 			: null;
 	const partial = initial.notAdded?.length
-		? `${initial.notAdded.join(", ")} ${initial.notAdded.length === 1 ? "was" : "were"} not added. The others are on the guest list. Choose ${count === 1 ? "Add guest" : `Add ${count} guests`} to try again.`
+		? `${initial.notAdded.join(", ")} ${countWord(initial.notAdded.length, "was", "were")} not added. The others are on the guest list. Choose ${count === 1 ? "Add guest" : `Add ${count} guests`} to try again.`
 		: undefined;
 	const chips: ChosenChip[] = [
 		...people.map((p) => ({ key: `p:${p.id}`, name: p.name, isNew: false })),
@@ -853,18 +789,15 @@ function AddGuestForm({
 			onClose={onClose}
 			onSubmit={() => {
 				setSubmitted(true);
-				// Text typed and not added is never lost or added for them: show the "Someone new" panel and say so.
 				if (typed) {
-					set({ mode: "new" });
-					requestAnimationFrame(() => nameInput.current?.focus());
+					if (mode === "new") nameInput.current?.focus();
+					else set({ mode: "new" });
 					return false;
 				}
 				if (count === 0) {
-					requestAnimationFrame(() =>
-						root.current
-							?.querySelector<HTMLElement>(`[data-panel="${mode}"] :is(input, button):not([disabled])`)
-							?.focus(),
-					);
+					root.current
+						?.querySelector<HTMLElement>(`[data-panel="${mode}"] :is(input, button):not([disabled])`)
+						?.focus();
 					return false;
 				}
 				onSubmit(draft);
@@ -971,7 +904,6 @@ function AddGuestForm({
 	);
 }
 
-/** Who invited a guest (REQ-MTG-019). A guest cannot be their own inviter. */
 function InviterForm({
 	initial,
 	problem,
@@ -1007,10 +939,6 @@ function InviterForm({
 	);
 }
 
-/**
- * A guest's Vision response card (REQ-MTG-013): one response and optional prayer or question notes. Notes are private
- * to Owners and Admins. A card records what the guest wrote; it does not mark them as attended.
- */
 function CardForm({
 	initial,
 	problem,
@@ -1021,7 +949,6 @@ function CardForm({
 	onSubmit,
 }: FormProps<{ response: CardResponse | null; notes: string }> & {
 	guest: Guest;
-	/** The guest already has a card: this corrects it. */
 	corrects: boolean;
 	onSubmit: (response: CardResponse, notes: string) => void;
 }) {
@@ -1057,11 +984,7 @@ function CardForm({
 						<Radio key={r} value={r} label={CARD_LABEL[r]} />
 					))}
 				</RadioGroup>
-				{touched && !response ? (
-					<p className="text-xs font-medium text-magenta-600" role="alert">
-						Choose what they marked on the card.
-					</p>
-				) : null}
+				{touched && !response ? <ProblemText>Choose what they marked on the card.</ProblemText> : null}
 			</fieldset>
 			<Field label="Prayer requests or questions" optional hint="Only Owners and Admins see these notes.">
 				<Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} rows={3} />
@@ -1070,7 +993,6 @@ function CardForm({
 	);
 }
 
-/** A note about one attendee (REQ-MTG-017). It goes to their history with this meeting as its source. */
 function NoteForm({
 	initial,
 	problem,

@@ -1,64 +1,28 @@
-// T-261: no real sleep, clock poll or wall-clock assertion under tests/integration (test-standard, "Pick the layer").
-// T-249 removed them; this guard keeps them out. It matches shapes in the source, not data flow: a clock read that
-// places seeded data passes, and so does any word in a comment or string, except pg_sleep, which lives in SQL strings.
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { globSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { decide, testFiles } from "../../tools/ci/tooling-gate.ts";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
-const ROOT = "tests/integration";
+const ROOTS = [
+	"tests/integration",
+	"tests/evry/adapters",
+	"tests/evry/catalog",
+	"tests/evry/execution",
+	"tests/evry/runtime",
+	"tests/unit",
+	"tools/app/tests",
+	"tools/ci/tests",
+	"tools/wiki/tests",
+	"ops/actionable-watch/test",
+];
+const FILES = ["tests/evry/evals/*.test.mts", "tests/reference/**/*.db.mts", "tests/ui/seed-env.mts"];
 const SOURCE = /\.(mts|mjs|ts|js)$/;
 
-/**
- * The only real-time uses the test standard allows. Each is bound to its file and to the source lines it hits today,
- * so another sleep or clock read in the same file still fails. A new entry needs the owner's agreement.
- */
-const EXEMPT = {
-	"tests/integration/identity/timing.production.mts": {
-		why: "the production latency proof: its pg_sleep stall, performance.now timings and polling deadline are the measurement",
-		hits: [
-			[
-				"pg_sleep",
-				"querySql`CREATE FUNCTION slow_identity_mail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(1.5);RETURN NEW;END $$`,",
-			],
-			["clock loop", 'for (const path of ["request-password-reset", "send-verification-email"]) {'],
-			["clock loop", "for (let i = 0; i < 22; i++) {"],
-			["performance.now", "const start = performance.now();"],
-			["performance.now", "row[kind] = performance.now() - start;"],
-			["performance.now", "const deadline = performance.now() + 15000;"],
-			["clock loop", "while ((await f.db.execute(querySql`SELECT count(*)::int n FROM mail`)).rows[0].n === before) {"],
-			[
-				"performance.now",
-				'assert.ok(performance.now() < deadline, "post-response proof mail must reach the real outbox");',
-			],
-			[
-				"clock assertion",
-				'assert.ok(performance.now() < deadline, "post-response proof mail must reach the real outbox");',
-			],
-			[
-				"clock comparison",
-				'assert.ok(performance.now() < deadline, "post-response proof mail must reach the real outbox");',
-			],
-			["timer", "await new Promise((r) => setTimeout(r, 50));"],
-		],
-	},
-	"tests/integration/writes/counter.mjs": {
-		why: "the census sample's ms field reports real time, which is its job; nothing asserts on it",
-		hits: [
-			["performance.now", "const started = performance.now();"],
-			[
-				"performance.now",
-				'emit({ kind: "sample", ...counts, name: label, status, ms: Math.round(performance.now() - started) });',
-			],
-		],
-	},
-	"tests/integration/identity/invitations.test.mts": {
-		why: "INV-expiry: only elapsed time shows the expiry check reads the clock after the root lock wait (D-704)",
-		hits: [["timer", "await new Promise((resolve) => setTimeout(resolve, 3000));"]],
-	},
-};
+const EXEMPT_FILE = "tests/workflow/integration-timing-exempt.json";
+const EXEMPT = JSON.parse(readFileSync(join(repo, EXEMPT_FILE), "utf8"));
 
 const RULE_TEXT = {
 	timer: "a setTimeout or setInterval call is a real delay or watchdog",
@@ -71,20 +35,15 @@ const RULE_TEXT = {
 	"clock subtraction": "subtracting the wall clock measures elapsed real time",
 };
 
-/**
- * Two views of `source`, the same length with the same newlines: `code` blanks comments, strings, template text and
- * regex literals; `sql` blanks only comments.
- */
 function lex(source) {
 	const code = [...source];
 	const sql = [...source];
 	const n = source.length;
 	const blankCode = (i) => source[i] !== "\n" && (code[i] = " ");
 	const blankBoth = (i) => source[i] !== "\n" && (code[i] = sql[i] = " ");
-	const templates = []; // brace depth inside each open `${`
-	let prev = ""; // the last code token, to tell a regex literal from division
+	const templates = [];
+	let prev = "";
 	let i = 0;
-	// Template text from i up to its closing backtick or the next `${`.
 	const templateText = () => {
 		while (i < n) {
 			if (source[i] === "\\") {
@@ -153,7 +112,6 @@ function lex(source) {
 	return { code: code.join(""), sql: sql.join("") };
 }
 
-/** The index just past the bracket that closes the one at `open` in `code`. */
 function closing(code, open) {
 	const pair = { "(": ")", "{": "}", "[": "]" };
 	const stack = [];
@@ -168,7 +126,6 @@ const CLOCK = String.raw`(?:Date|performance)\.now\s*\(\s*\)`;
 const CLOCK_READ = String.raw`(?:${CLOCK}|\bnew\s+Date\s*\(\s*\))(?:\.\w+\s*\(\s*\))?`;
 const READS_CLOCK = new RegExp(CLOCK_READ);
 const COMPARES_CLOCK = new RegExp(String.raw`(?<![=<>])[<>]=?\s*${CLOCK_READ}|${CLOCK_READ}\s*[<>](?![<>])`);
-/** Whether a loop body checks the clock: compares a clock read, or reads it in an `if` test. */
 function checksClock(body) {
 	if (COMPARES_CLOCK.test(body)) return true;
 	for (const match of body.matchAll(/\bif\s*\(/g)) {
@@ -177,7 +134,6 @@ function checksClock(body) {
 	}
 	return false;
 }
-/** Whether a `for` head has a test (`init; test; update`) rather than iterating (`of`, `in`). */
 function counting(head) {
 	let depth = 0;
 	for (const c of head) {
@@ -192,7 +148,6 @@ const PATTERNS = [
 	["sleep", /\bsleep\s*\(/g, "code"],
 	["pg_sleep", /\bpg_sleep(?:_for|_until)?\s*\(/g, "sql"],
 	["performance.now", /\bperformance\.now\s*\(/g, "code"],
-	// `<`, `<=`, `>`, `>=` on either side of a clock read; `=>`, `<<` and `>>` are not comparisons.
 	[
 		"clock comparison",
 		new RegExp(String.raw`(?<=(?<![=<>])[<>]=?\s*)${CLOCK}|${CLOCK}(?=\s*[<>](?![<>]))`, "g"),
@@ -201,7 +156,6 @@ const PATTERNS = [
 	["clock subtraction", new RegExp(String.raw`(?<=[\w$)\]]\s*-\s*)${CLOCK}`, "g"), "code"],
 ];
 
-/** Every real-time shape in one file's source, as `{ line, rule }` in source order. */
 function scan(source) {
 	const views = lex(source);
 	const { code } = views;
@@ -215,8 +169,6 @@ function scan(source) {
 		for (const clock of args.matchAll(new RegExp(CLOCK, "g")))
 			found.push({ at: open + clock.index, rule: "clock assertion" });
 	}
-	// A loop polls when its condition reads the clock or its body checks it. A body that only stamps rows with the
-	// time it runs, such as `created_at: new Date()`, seeds data and passes.
 	for (const match of code.matchAll(/\b(while|for)\s*\(|\bdo\s*\{/g)) {
 		const open = match.index + match[0].length - 1;
 		let head = "";
@@ -235,7 +187,6 @@ function scan(source) {
 		.map(({ at, rule }) => ({ line: lineOf(at), rule }));
 }
 
-/** The findings no exemption covers, and the exemptions no finding uses, across `files` (`{ path, source }`). */
 function check(files, exempt = EXEMPT) {
 	const violations = [];
 	const stale = [];
@@ -255,15 +206,50 @@ function check(files, exempt = EXEMPT) {
 	return { violations, stale };
 }
 
-function integrationFiles() {
-	return readdirSync(join(repo, ROOT), { recursive: true })
-		.filter((name) => SOURCE.test(name))
-		.sort()
-		.map((name) => ({ path: `${ROOT}/${name}`, source: readFileSync(join(repo, ROOT, name), "utf8") }));
+function scannedFiles() {
+	const paths = [
+		...ROOTS.flatMap((root) =>
+			readdirSync(join(repo, root), { recursive: true })
+				.filter((name) => SOURCE.test(name))
+				.sort()
+				.map((name) => `${root}/${name}`),
+		),
+		...globSync(FILES, { cwd: repo }).sort(),
+	];
+	return paths.map((path) => ({ path, source: readFileSync(join(repo, path), "utf8") }));
 }
 
-test("T-261: no file under tests/integration sleeps, polls the clock or asserts on wall-clock time", () => {
-	const files = integrationFiles();
+test("T-261: no file under tests/integration, tests/unit, the Evry adapter, catalog, execution, runtime and eval tests, the reference database tests, the UI seed, or the tools and ops tests sleeps, polls the clock or asserts on wall-clock time", () => {
+	const files = scannedFiles();
+	assert.ok(
+		files.some((file) => file.path === "tests/evry/runtime/streaming.test.mts"),
+		"the scan reaches the Evry runtime tests",
+	);
+	assert.ok(
+		files.some((file) => file.path === "tests/evry/execution/proposals.test.mts"),
+		"the scan reaches the Evry execution tests",
+	);
+	assert.ok(
+		files.some((file) => file.path === "tests/unit/save/model.test.mjs"),
+		"the scan reaches the unit tests",
+	);
+	assert.ok(
+		files.some((file) => file.path === "tools/ci/tests/typecheck.test.ts"),
+		"the scan reaches the tools tests",
+	);
+	assert.ok(
+		files.some((file) => file.path === "ops/actionable-watch/test/provision.test.mts"),
+		"the scan reaches the ops tests",
+	);
+	for (const path of [
+		"tests/evry/evals/golden.test.mts",
+		"tests/reference/starter/install.db.mts",
+		"tests/ui/seed-env.mts",
+	])
+		assert.ok(
+			files.some((file) => file.path === path),
+			`the scan reaches the database test ${path}`,
+		);
 	assert.ok(
 		files.some((file) => file.path === "tests/integration/writes/counter.mjs"),
 		"the scan reaches writes/*.mjs",
@@ -274,29 +260,29 @@ test("T-261: no file under tests/integration sleeps, polls the clock or asserts 
 	);
 	const { violations, stale } = check(files);
 	assert.deepEqual(violations, [], "replace each with a data control: set the row's time or wait with waitingOnLock");
-	assert.deepEqual(stale, [], "an exemption whose hit is gone comes out of EXEMPT");
+	assert.deepEqual(stale, [], `an exemption whose hit is gone comes out of ${EXEMPT_FILE}`);
 });
 
 test("T-261: the scanner names each real wait and wall-clock assertion by line and rule", () => {
 	const source = [
-		/* 1 */ "await new Promise((r) => setTimeout(r, 100));",
-		/* 2 */ "const watchdog = setInterval(() => controller.abort(), 5000);",
-		/* 3 */ "await sleep(250);",
-		/* 4 */ "await db.execute(sql`SELECT pg_sleep(0.2)`);",
-		/* 5 */ "const started = performance.now();",
-		/* 6 */ "while (Date.now() < deadline) await tick();",
-		/* 7 */ "for (;;) {",
-		/* 8 */ "  if (new Date() > until) break;",
-		/* 9 */ "}",
-		/* 10 */ "do { await tick(); } while (!done && clock());",
-		/* 11 */ "assert.ok(expiresAt - Date.now() <= 300000);",
-		/* 12 */ "const wait = retryAt - Date.now();",
-		/* 13 */ "assert.equal(Math.round(Date.now() / 1000), stamp);",
-		/* 14 */ "if (Date.now() >= cutoff) fail();",
-		/* 15 */ "const late = 0 > performance.now();",
-		/* 16 */ "do {",
-		/* 17 */ "  attempts++;",
-		/* 18 */ "} while (Date.now() - start < 1000);",
+		"await new Promise((r) => setTimeout(r, 100));",
+		"const watchdog = setInterval(() => controller.abort(), 5000);",
+		"await sleep(250);",
+		"await db.execute(sql`SELECT pg_sleep(0.2)`);",
+		"const started = performance.now();",
+		"while (Date.now() < deadline) await tick();",
+		"for (;;) {",
+		"  if (new Date() > until) break;",
+		"}",
+		"do { await tick(); } while (!done && clock());",
+		"assert.ok(expiresAt - Date.now() <= 300000);",
+		"const wait = retryAt - Date.now();",
+		"assert.equal(Math.round(Date.now() / 1000), stamp);",
+		"if (Date.now() >= cutoff) fail();",
+		"const late = 0 > performance.now();",
+		"do {",
+		"  attempts++;",
+		"} while (Date.now() - start < 1000);",
 	].join("\n");
 	assert.deepEqual(scan(source), [
 		{ line: 1, rule: "timer" },
@@ -344,7 +330,6 @@ test("T-261: seeded times, mock timers, waitingOnLock and words in comments or s
 		"const half = total / 2, slept = `${(Date.now() - 0) && name}`;",
 	].join("\n");
 	assert.deepEqual(scan(source), []);
-	// A template expression is code, not string text.
 	assert.deepEqual(scan("const t = `${retryAt - Date.now()}`;"), [{ line: 1, rule: "clock subtraction" }]);
 });
 
@@ -357,6 +342,9 @@ test("T-261: an exempt file holds only the hits it has today", () => {
 		{ ...invitations, source: invitations.source + "\nawait new Promise((resolve) => setTimeout(resolve, 3000));\n" },
 		{ ...counter, source: counter.source + "\nassert.ok(performance.now() - started < 50);\n" },
 		real("tests/integration/identity/timing.production.mts"),
+		real("tests/evry/evals/clock.test.mts"),
+		real("tests/evry/evals/invitations.test.mts"),
+		real("tests/evry/evals/overview.test.mts"),
 	]);
 	const counterLine = counter.source.split("\n").length + 1;
 	assert.deepEqual(violations, [
@@ -365,4 +353,11 @@ test("T-261: an exempt file holds only the hits it has today", () => {
 		`tests/integration/writes/counter.mjs:${counterLine} performance.now: ${RULE_TEXT["performance.now"]}`,
 	]);
 	assert.deepEqual(stale, []);
+});
+
+test("a pull request that changes only the exemption file runs this test in CI", () => {
+	const decisions = decide("pull_request", [EXEMPT_FILE]);
+	assert.equal(decisions.stack.run, true, decisions.stack.reason);
+	const self = "tests/workflow/integration-timing.test.mjs";
+	assert.deepEqual(testFiles(decisions, [], [self]).workflow, [self]);
 });

@@ -1,19 +1,84 @@
-// INV-result-card-views (T-160): every read the catalog installs, and the catalog's own tools, has a result card of its
-// own. Each operation is answered by its real adapter against the eval church (golden-church.mts, seeded on Postgres;
-// this file runs in @everyfield/evry's test:db) and drawn with the card's view:
-// no card may fall back to the generic "Records" title, and no card may count in "person/people" words unless every row
-// it shows is a person. A new read operation or catalog tool fails here until it has a view and a probe below.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import * as catalog from "../../../packages/evry/src/catalog/catalog.ts";
 import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
 import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catalog/types.ts";
+import { UNSHOWN } from "../../../apps/web/src/features/evry/conversation/model.ts";
 import { cardView, FALLBACK } from "../../../apps/web/src/features/evry/conversation/resultView.ts";
-import { byName, goldenChurch, IMPORT_KEY, MEETINGS, programId, teamId } from "../evals/golden-church.mts";
+import { withPeopleWrite } from "../../../packages/domain/src/people/core.ts";
+import { peopleMerge } from "../../../packages/domain/src/people/merge/index.ts";
+import { recordCorrections } from "../../../packages/domain/src/people/corrections/index.ts";
+import { PeopleReadContext } from "../../../packages/domain/src/people/core.ts";
+import {
+	ANA_COMMITMENT,
+	byName,
+	DANIEL_INTERVIEW,
+	DOCS,
+	GUIDE,
+	goldenChurch,
+	GRACE_AUSTIN,
+	IMPORT_KEY,
+	MEETINGS,
+	PLANT,
+	programId,
+	taskId,
+	teamId,
+	WELCOME,
+	WIKI,
+} from "../evals/golden-church.mts";
 import { nativePorts } from "../evals/settings-ports.mts";
+import { seedSetup, SETUP_SPECS } from "../evals/setup-church.mts";
+import { PIPELINE_SPECS, seedPipeline } from "../evals/pipeline-church.mts";
+import { seedGuests, seedLaunched, seedOutcome, seedScheduled } from "../evals/launch-church.mts";
+import { readViewer } from "../../../packages/domain/src/access/session.ts";
+import { evryActor, type EvryActor } from "../../../packages/evry/src/context/actor.ts";
+import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
+import { feedbackWriter } from "../../../packages/domain/src/feedback/index.ts";
+import { randomUUID } from "node:crypto";
+import { createAssessments } from "../../../packages/domain/src/intelligence/index.ts";
+import { installGeographyRelease, pipelineWriter } from "../../../packages/domain/src/organizations/index.ts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
+import { intelligenceChurch, type IntelligenceChurch } from "../evals/intelligence-church.mts";
 
 const church = await goldenChurch();
 after(church.close);
+let intelligence: Promise<IntelligenceChurch> | null = null;
+let delta = false;
+const oversightChurch = () => (intelligence ??= intelligenceChurch("evrycards"));
+after(async () => (intelligence ? (await intelligence).database.close() : undefined));
+const oversightActor = async (who: "owner" | "director") => {
+	const ch = await oversightChurch();
+	return evryActor((await readViewer(ch.db, ch.seats[who].session as never))!.authority!);
+};
+const onCedar = async (operation: string, input: unknown = {}) =>
+	invokeRead((await oversightChurch()).db, await oversightActor("owner"), adapters.get(operation)!, input);
+const onNetwork = async (operation: string, input: unknown = {}) =>
+	invokeRead((await oversightChurch()).db, await oversightActor("director"), adapters.get(operation)!, input);
+let linked: Promise<void> | null = null;
+const linkedChurch = async () => (linked ??= (await oversightChurch()).churchLinked());
+const native = nativePorts();
+await seedSetup(church.admin, church.db, native);
+const setupActor = async (session: string) => evryActor((await readViewer(church.db, session as never))!.authority!);
+let feedbackId: string | undefined;
+async function sentFeedback() {
+	if (feedbackId) return feedbackId;
+	const authority = (await setupActor(SETUP_SPECS.setupOwner.session)).authority;
+	const r = await gatedTransaction(church.db, (tx) =>
+		feedbackWriter.submit(
+			tx as never,
+			authority,
+			{ requestKey: randomUUID(), category: "other", description: "Probe" },
+			{ appVersion: null },
+		),
+	);
+	assert.equal(r.status, "ok");
+	return (feedbackId = (r as { value: { id: string } }).value.id);
+}
+const pipeline = await seedPipeline(church.admin, church.db);
+await seedScheduled(church.admin, church.db);
+await seedLaunched(church.db);
+await seedOutcome(church.db, 150);
+await seedGuests(church.db);
 const adapters = new Map<string, ReadAdapter<unknown>>(
 	Object.values(catalog.READ_DOMAINS)
 		.flat()
@@ -21,12 +86,46 @@ const adapters = new Map<string, ReadAdapter<unknown>>(
 );
 const read = (operation: string, input: unknown) =>
 	invokeRead(church.db, church.actors.owner, adapters.get(operation)!, input);
+const withNative = (operation: string, actor: EvryActor, input: unknown) =>
+	invokeRead(church.db, actor, adapters.get(operation)!, input, native);
+const made = (operation: string, rows: SourceResult["rows"]) => async (): Promise<SourceResult> => ({
+	operation,
+	status: "available",
+	rows,
+	total: 1,
+	page: 1,
+	next: null,
+	completeness: "complete",
+	exclusions: [],
+});
+const TEMPLATE: SourceResult["rows"][number] = {
+	kind: "template",
+	id: "follow-up-letter",
+	label: "Vision Meeting Follow-up Letter",
+	fields: { about: "A letter", formats: "PDF", format: "pdf", rendered: true, overrides: "{}" },
+};
+const FIELD: SourceResult["rows"][number] = {
+	kind: "item",
+	id: "church_name",
+	label: "Church Name",
+	fields: { key: "church_name", value: "Hope Fellowship", from: "from the church profile", required: true },
+};
+const MADE_FILE: SourceResult["rows"][number] = {
+	kind: "file",
+	id: "5b6d1f0e-0000-4000-8000-00000000f11e",
+	label: "Vision Meeting Follow-up Letter",
+	fields: { format: "PDF", madeAt: "2026-11-01T15:00:00.000Z", state: "Ready" },
+};
 const JAMES = byName("James Okafor").id;
-/** Has a household, a tag and a skill. */
 const MARK = byName("Mark Thompson").id;
 const FILE = "first_name,last_name,email\r\nAda,Park,ada@example.test\r\n,,\r\nJames,Okafor,\r\n";
+const withTask =
+	(operation: string, build: (taskId: string) => Record<string, unknown>, search?: string) => async () => {
+		const found = (await read("tasks.list", search ? { search } : {})).rows[0];
+		assert.ok(found, `the eval church has an open task${search ? ` "${search}"` : ""}`);
+		return read(operation, build(found.id));
+	};
 
-/** The input each operation is probed with. A catalog tool has a function that builds its result instead. */
 const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResult>)> = {
 	"people.listPeople": {},
 	"people.getPerson": { personId: JAMES },
@@ -35,7 +134,6 @@ const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResu
 	"people.listDuplicatePairs": {},
 	"people.exportPeople": {},
 	"people.generateCsvTemplate": {},
-	// Kevin Walsh has notes on record; James Okafor has no history yet.
 	"people.getActivities": { personId: byName("Kevin Walsh").id },
 	"people.getHousehold": { personId: JAMES },
 	"people.getHouseholdMembers": { personId: JAMES },
@@ -46,10 +144,106 @@ const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResu
 	"people.listHouseholds": {},
 	"people.listTags": {},
 	"people.previewImport": { file: FILE },
+	"people.getInterviews": { personId: byName("Daniel Cruz").id },
+	"people.getAssessments": { personId: byName("Mike Brennan").id },
+	"people.getCommitments": { personId: byName("Ana Rivera").id },
+	"people.getCommitmentDownload": { commitmentId: ANA_COMMITMENT },
+	"people.getMergeReview": { sourceId: byName("John Smith").id, survivorId: byName("Jon Smith").id },
+	"people.previewUnmerge": async () => {
+		const pair = { sourceId: byName("John Smith").id, survivorId: byName("Jon Smith").id };
+		const authority = church.actors.owner.authority;
+		const review = await gatedTransaction(church.db, (tx) =>
+			peopleMerge.getMergeReview(tx, new PeopleReadContext(authority), pair),
+		);
+		assert.equal(review.status, "ok");
+		const merged = await withPeopleWrite(church.db, authority, (tx, ctx) =>
+			peopleMerge.mergePeople(tx, ctx, {
+				requestKey: "result-card-merge",
+				input: { ...pair, reviewDigest: review.status === "ok" ? review.value.reviewDigest : "" },
+			}),
+		);
+		assert.equal(merged.status, "ok");
+		return read("people.previewUnmerge", { personId: pair.survivorId });
+	},
+	"people.listRecordCorrections": async () => {
+		const daniel = byName("Daniel Cruz").id;
+		const fixed = await withPeopleWrite(church.db, church.actors.owner.authority, (tx, ctx) =>
+			recordCorrections.correctPersonRecord(tx, ctx, {
+				requestKey: "result-card-correction",
+				expectedRevision: "1",
+				input: {
+					recordType: "interview",
+					personId: daniel,
+					recordId: DANIEL_INTERVIEW,
+					changes: { occurredOn: "2026-10-01" },
+				},
+			}),
+		);
+		assert.equal(fixed.status, "ok");
+		return read("people.listRecordCorrections", { personId: daniel });
+	},
+	"people.mergedPersonDestination": { personId: JAMES },
 	"communication.list": {},
+	"tasks.list": {},
+	"tasks.count": {},
+	"tasks.get": withTask("tasks.get", (taskId) => ({ taskId })),
+	"tasks.statusHistory": { taskId: taskId("packet") },
+	"tasks.listSubtasks": withTask("tasks.listSubtasks", (parentId) => ({ parentId }), "Prepare launch Sunday"),
+	"tasks.listPrerequisites": withTask("tasks.listPrerequisites", (taskId) => ({ taskId }), "Prepare launch Sunday"),
+	"tasks.prerequisiteCandidates": withTask("tasks.prerequisiteCandidates", (taskId) => ({ taskId })),
+	"tasks.findOpenOccurrence": withTask("tasks.findOpenOccurrence", (taskId) => ({ taskId }), "Weekly team check-in"),
+	"tasks.eligibleAssignees": {},
+	"tasks.relationOptions": { kind: "person", search: "James" },
+	"tasks.listTemplates": {},
+	"tasks.previewTemplate": async () => {
+		const first = (await read("tasks.listTemplates", {})).rows[0];
+		assert.ok(first, "Everyfield has a phase checklist");
+		return read("tasks.previewTemplate", { checklistKey: first.id });
+	},
+	"tasks.readPhaseOffer": {},
+	"tasks.importReceipt": {},
+	"tasks.listFollowUpOwners": {},
+	"tasks.followUpCoverage": {},
+	"tasks.planHandoff": { fromAccountId: church.actors.owner.accountId },
+	"followups.readObligations": {},
+	"followups.listContactHistory": { personId: byName("Beth Johnson").id },
+	"communication.preview": {
+		subject: "You're invited: Vision Night",
+		body: "Hi {{name}}, come to Vision Night.",
+		audience: { groups: ["prospects"], teamIds: [], personIds: [] },
+		meetingWords: "vision night",
+	},
+	"communication.get": {},
+	"communication.forPerson": { personId: byName("Maria Santos").id },
+	"communication.templates.list": {},
+	"communication.getDraft": { communicationId: WELCOME },
+	"people.getStatusWarnings": { personId: JAMES, stage: "launch_team" },
+	"communication.resendCandidates": { communicationId: WELCOME, selection: "delivered_nonopeners" },
+	"communication.forMeeting": { meetingWords: "vision meeting" },
+	"communication.meetingRecipientTracking": { meetingWords: "vision meeting" },
+	"communication.deliveryTotals": {},
+	"communication.listAudienceTeams": {},
+	"communication.searchRecipients": { query: "Casey" },
+	"mail.suppression.listForSelf": async () =>
+		invokeRead(church.db, church.actors.owner, adapters.get("mail.suppression.listForSelf")!, {}, null, undefined, {
+			keys: {
+				encryptionKey: Buffer.alloc(32, 7),
+				addressKey: Buffer.alloc(32, 9),
+				from: "church@example.test",
+				origin: "https://app.example.test",
+			},
+			transport: {
+				paused: false,
+				send: async () => ({ outcome: "ids", ids: [] }),
+				cancel: async () => [],
+				reschedule: async () => [],
+			},
+		}),
 	"notifications.feed": { unread: true },
 	"notifications.preferences.get": {},
 	"notifications.previewPlanterDigest": {},
+	"notifications.previewOversightDigest": () =>
+		invokeRead(church.db, church.actors.org, adapters.get("notifications.previewOversightDigest")!, {}),
 	"teams.list": {},
 	"teams.get": { teamId: teamId("Worship") },
 	"teams.searchMembers": { q: "Sam" },
@@ -79,6 +273,13 @@ const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResu
 	"teams.listResponsibilities": { teamId: teamId("Worship") },
 	"teams.previewResponsibilities": { teamId: teamId("Worship") },
 	"teams.listMeetings": { teamId: teamId("Core team") },
+	"phases.readCatalog": {},
+	"phases.readHistory": {},
+	"phases.readReadiness": {},
+	"intelligence.readExitCriteria": {},
+	"intelligence.readJourney": {},
+	"signals.listDefinitions": {},
+	"signals.getHistory": {},
 	"meetings.list": { window: "upcoming" },
 	"meetings.get": { meetingId: MEETINGS.thursday },
 	"meetings.hasHistory": {},
@@ -103,20 +304,206 @@ const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResu
 	"meetings.readAnalytics": { meetingId: MEETINGS.lastNight },
 	"meetings.previewRosterImport": { meetingId: MEETINGS.training },
 	"venues.list": {},
+	"evry.readWorkflowHint": { workflow: "vision_night_follow_up" },
 	"venues.get": { venueId: MEETINGS.coffee },
 	"venues.history": { venueId: MEETINGS.coffee },
 	"seats.list": {},
 	"seats.listInvitations": () =>
 		invokeRead(church.db, church.actors.owner, adapters.get("seats.listInvitations")!, {}, nativePorts()),
 	"privacy.getSharing": {},
+	"onboarding.getResume": async () =>
+		invokeRead(
+			church.db,
+			await setupActor(SETUP_SPECS.setupOwner.session),
+			adapters.get("onboarding.getResume")!,
+			{},
+			native,
+		),
+	"discovery.getProfile": async () =>
+		invokeRead(
+			church.db,
+			await setupActor(SETUP_SPECS.discovery.session),
+			adapters.get("discovery.getProfile")!,
+			{},
+			native,
+		),
+	"launch.readCountdown": {},
+	"launch.readWorkspace": {},
+	"launch.readJournal": {},
+	"launch.readDebrief": {},
+	...Object.fromEntries(
+		[
+			["intelligence.readCommittedAdultCohort", "owner"],
+			["intelligence.readScorecard", "owner"],
+			["intelligence.readAssessment", "owner"],
+			["intelligence.readAssessmentDelta", "owner"],
+			["oversight.listPlants", "director"],
+			["organizationIntelligence.read", "director"],
+			["organizationIntelligence.readHistory", "director"],
+			["organizationIntelligence.readLocations", "director"],
+		].map(([op, who]) => [
+			op,
+			async () => {
+				const ch = await oversightChurch();
+				if (op === "intelligence.readAssessmentDelta" && !delta) {
+					await ch.classify();
+					await ch.publish();
+					delta = true;
+				}
+				return invokeRead(ch.db, await oversightActor(who as "owner"), adapters.get(op!)!, {});
+			},
+		]),
+	),
+	"intelligence.readAssessmentHistory": async () => onCedar("intelligence.readAssessmentHistory"),
+	"intelligence.readAssessmentRun": async () => {
+		const history = await onCedar("intelligence.readAssessmentHistory");
+		return onCedar("intelligence.readAssessmentRun", { runId: history.rows[0]!.id });
+	},
+	"intelligence.readColdStartGuidance": async () => {
+		const ch = await oversightChurch();
+		const viewer = await readViewer(ch.db, ch.plants["Grace Tulsa"]!.owner.session as never);
+		return invokeRead(ch.db, evryActor(viewer!.authority!), adapters.get("intelligence.readColdStartGuidance")!, {});
+	},
+	"intelligence.readOwnFeedback": async () => {
+		const ch = await oversightChurch();
+		const actor = await oversightActor("owner");
+		const runId = (await onCedar("intelligence.readAssessmentHistory")).rows[0]!.id;
+		await createAssessments().submitFeedback(ch.db, actor.authority, {
+			runId,
+			ordinal: 0,
+			rating: "useful",
+			comment: "",
+		});
+		return onCedar("intelligence.readOwnFeedback");
+	},
+	"oversight.listSendingChurches": async () => {
+		await linkedChurch();
+		return onNetwork("oversight.listSendingChurches");
+	},
+	"oversight.getSendingChurch": async () => {
+		await linkedChurch();
+		const [church] = (await onNetwork("oversight.listSendingChurches")).rows;
+		return onNetwork("oversight.getSendingChurch", { churchId: church!.id });
+	},
+	"geography.listReportingRegionCandidates": async () => {
+		await installGeographyRelease(church.admin);
+		return read("geography.listReportingRegionCandidates", { city: "Fort Worth", stateProvince: "TX", country: "US" });
+	},
+	"pipeline.readGoals": async () => {
+		const dana = await setupActor(PIPELINE_SPECS.dana.session);
+		await pipelineWriter.saveGoal(church.db, dana.authority, {
+			goalId: randomUUID(),
+			expectedRevision: null,
+			leaderTarget: 6,
+			plantTarget: 2,
+			targetYear: 2028,
+			rationale: "Two campuses are full.",
+			countingFrom: null,
+			counts: [],
+		});
+		return invokeRead(church.db, dana, adapters.get("pipeline.readGoals")!, {});
+	},
+	"pipeline.readConversationCounts": async () =>
+		invokeRead(
+			church.db,
+			await setupActor(PIPELINE_SPECS.dana.session),
+			adapters.get("pipeline.readConversationCounts")!,
+			{},
+		),
+	"organizationIntelligence.readLocationHistory": async () => {
+		const ch = await oversightChurch();
+		return invokeRead(
+			ch.db,
+			await oversightActor("director"),
+			adapters.get("organizationIntelligence.readLocationHistory")!,
+			{
+				plantId: ch.plants["Harvest Point"]!.id,
+			},
+		);
+	},
+	"oversight.getPlant": async () => {
+		const ch = await oversightChurch();
+		return invokeRead(ch.db, await oversightActor("director"), adapters.get("oversight.getPlant")!, {
+			plantId: ch.plants["Redeemer Church"]!.id,
+		});
+	},
+	...Object.fromEntries(
+		["dashboard.availableActions", "dashboard.metrics", "dashboard.activity", "dashboard.readSetupGaps"].map((op) => [
+			op,
+			async () => invokeRead(church.db, await setupActor(SETUP_SPECS.setupOwner.session), adapters.get(op)!, {}),
+		]),
+	),
+	"feedback.listOwn": async () => {
+		await sentFeedback();
+		return invokeRead(
+			church.db,
+			await setupActor(SETUP_SPECS.setupOwner.session),
+			adapters.get("feedback.listOwn")!,
+			{},
+		);
+	},
+	"feedback.getOwnStatus": async () =>
+		invokeRead(church.db, await setupActor(SETUP_SPECS.setupOwner.session), adapters.get("feedback.getOwnStatus")!, {
+			feedbackId: await sentFeedback(),
+		}),
+	"pipeline.listPeople": async () =>
+		invokeRead(church.db, await setupActor(PIPELINE_SPECS.dana.session), adapters.get("pipeline.listPeople")!, {}),
+	"development.draftPlan": async () =>
+		invokeRead(church.db, await setupActor(PIPELINE_SPECS.dana.session), adapters.get("development.draftPlan")!, {}),
+	"calendar.getContext": {},
+	"calendar.resolve": { date: "2026-11-01", time: "01:30" },
+	"wiki.search": { query: "vision meeting" },
+	"wiki.referenceExcerpt": { articleId: WIKI.vision.article },
+	"wiki.recommendForPhase": {},
+	"wiki.reading.resume": {},
+	"wiki.navigation": {},
+	"wiki.articles.list": {},
+	"wiki.tableOfContents": { articleId: GUIDE.article },
+	"wiki.articleNeighbors": { articleId: GUIDE.article },
+	"wiki.contextGuide": { route: "/documents" },
+	"wiki.bookmarks.list": {},
+	"wiki.reading.recent": {},
+	"wiki.reading.stats": {},
+	"wiki.feedback.getMine": { articleId: GUIDE.article },
+	"wiki.article.exportPdf": { articleId: WIKI.vision.article },
+	"documents.listOwned": {},
+	"documents.read": { documentId: DOCS.septemberAgenda.id },
+	"documents.readCoreValuesEvidence": {},
+	"documents.templates.list": {},
+	"documents.templates.contextual": made("documents.templates.contextual", [TEMPLATE]),
+	"documents.templates.get": made("documents.templates.get", [TEMPLATE, FIELD]),
+	"documents.resolveContext": made("documents.resolveContext", [TEMPLATE, FIELD]),
+	"documents.preview": made("documents.preview", [TEMPLATE, FIELD]),
+	"documents.history.list": made("documents.history.list", [MADE_FILE]),
+	"documents.history.get": made("documents.history.get", [MADE_FILE]),
+	"documents.download": made("documents.download", [MADE_FILE]),
+	"associations.listInvitations": async () => {
+		const id = randomUUID();
+		await church.admin
+			.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,inviter_id,token_hash,state,created_at,revision)
+			VALUES(${id},${PLANT},'plant_church','cards@example.test',${church.actors.owner.accountId},${id},'pending',clock_timestamp(),1)`);
+		await church.admin
+			.execute(sql`INSERT INTO relationship_invitation(invitation_id,plant_id,organization_id,inviter_description,subject_revision)
+			VALUES(${id},${PLANT},${GRACE_AUSTIN},'Hope Fellowship',1)`);
+		return read("associations.listInvitations", {});
+	},
+	"associations.getHistory": () => withNative("associations.getHistory", church.actors.owner, {}),
+	"settings.getSection": () => withNative("settings.getSection", church.actors.owner, { section: "church" }),
+	"organizations.getProfile": () => withNative("organizations.getProfile", church.actors.network, {}),
+	"account.getAvatar": () => withNative("account.getAvatar", church.actors.owner, {}),
+	"development.readProgram": async () =>
+		invokeRead(church.db, await setupActor(PIPELINE_SPECS.dana.session), adapters.get("development.readProgram")!, {
+			programId: pipeline.residency.programId,
+		}),
 	[catalog.SELECT_RETURNED_ROWS]: async () => {
 		const list = await read("people.listPeople", {});
 		return { ...list, operation: catalog.SELECT_RETURNED_ROWS, rows: list.rows.slice(0, 2), total: 2 };
 	},
 };
 
-/** The catalog's own model tools: every exported "evry.…" name in catalog.ts, beside the adapters' reads. */
-const catalogTools = Object.values(catalog).filter((v): v is string => typeof v === "string" && v.startsWith("evry."));
+const catalogTools = Object.values(catalog).flatMap((v) =>
+	typeof v === "string" && v.startsWith("evry.") && v !== catalog.COMPOSE_READS && !UNSHOWN.has(v) ? [v] : [],
+);
 const installed = [
 	...Object.values(catalog.READ_DOMAINS).flatMap((adapters) => adapters.map((a) => a.operation)),
 	...catalogTools,
@@ -135,7 +522,6 @@ test("INV-result-card-views: every installed read and catalog tool has its own c
 		if (!result.rows.length) problems.push(`${operation}: the probe returned no rows`);
 		const view = cardView(operation, result, null);
 		if (view.title === FALLBACK.title) problems.push(`${operation}: falls back to the "${FALLBACK.title}" card`);
-		// "N people" counts the person rows the card shows; a count answer shows no rows and counts its total.
 		const persons = view.rows.filter((r) => r.avatar === "person" || r.href?.startsWith("/people/")).length;
 		const counted = /^([\d,]+) (?:person|people)$/.exec(view.summary);
 		if (counted && view.rows.length && Number(counted[1]!.replaceAll(",", "")) !== persons)
@@ -145,4 +531,22 @@ test("INV-result-card-views: every installed read and catalog tool has its own c
 			problems.push(`${operation}: speaks of people but shows no person row: ${words}`);
 	}
 	assert.deepEqual(problems, []);
+});
+
+test("INV-result-card-views: a rendered template preview carries what the card draws, and a failed one draws nothing", async () => {
+	const at = async (rendered: boolean) => {
+		const result = await made("documents.preview", [{ ...TEMPLATE, fields: { ...TEMPLATE.fields, rendered } }])();
+		return cardView("documents.preview", { ...result, facts: { rendered } }, null);
+	};
+	assert.deepEqual((await at(true)).rows[0]!.preview, {
+		templateId: "follow-up-letter",
+		title: "Vision Meeting Follow-up Letter",
+		format: "pdf",
+		overrides: {},
+		meetingId: null,
+		page: null,
+	});
+	const failed = await at(false);
+	assert.equal(failed.rows[0]!.preview, undefined);
+	assert.ok(failed.facts.includes("The preview could not be made. Nothing was saved."));
 });

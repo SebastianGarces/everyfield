@@ -24,22 +24,19 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuTrigger,
-	useToast,
+	toast,
 } from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { startTransition, useOptimistic, useRef, useState, useTransition } from "react";
 import type { Outcome } from "../../../components/save/model.ts";
+import { localToday } from "../../../components/clock.ts";
 import { NoticeInDialog, SaveNotice, useSaveIntent } from "../../../components/save/parts.tsx";
-import { newerRevision, STAGE_LABEL, throughStore } from "../model.ts";
-import { LocalDay, useStore } from "../parts.tsx";
-import {
-	changeCommitment,
-	correctCommitment,
-	loadCommitments,
-	recordCommitment,
-	type CommitmentSaved,
-} from "./actions.ts";
+import { newerRevision, STAGE_LABEL } from "../model.ts";
+import { throughStore } from "../person.store.ts";
+import { LocalDay, usePersonState } from "../parts.tsx";
+import { changeCommitment, correctCommitment, recordCommitment, type CommitmentSaved } from "./actions.ts";
+import { loadCommitments } from "../fetch.ts";
 import {
 	blankCommitment,
 	CorrectionDialog,
@@ -55,7 +52,6 @@ import {
 	advancedStage,
 	firstName,
 	KIND_LABEL,
-	today,
 	withCard,
 	withRecord,
 	type Commitment,
@@ -71,7 +67,6 @@ type Editing =
 	| { form: "record"; draft: CommitmentDraft; problem?: string }
 	| { form: "withdraw" | "reactivate"; draft: LifecycleDraft; problem?: string }
 	| { form: "correct"; card: Commitment; draft: CorrectionDraft; problem?: string };
-/** What the card shows while a save runs: a new card, a state change or a corrected card. */
 type Expected = { card: Commitment } | { current: CommitmentStatus };
 
 const STATE_BADGE = {
@@ -80,12 +75,6 @@ const STATE_BADGE = {
 	unknown: { status: "unknown", label: "Not recorded" },
 } as const;
 
-/**
- * The commitment (REQ-PPL-014, 020, 026): the current state, the first commitment date and every signed card with its
- * witness and private document. Recording a card moves an earlier stage to Core group in the same save. A withdrawal or
- * reactivation changes only the current state; a correction or void keeps the old values in the history. Each change
- * shows at once while it saves; a refusal takes it back and opens the form again with the values and the reason.
- */
 export function CommitmentCard({
 	personId,
 	personName,
@@ -100,14 +89,12 @@ export function CommitmentCard({
 	documentsEnabled,
 	corrected,
 }: RecordProps<Commitments> & { documentsEnabled: boolean }) {
-	const toast = useToast();
 	const history = useHistory(
 		initial,
 		(page) => loadCommitments(personId, page),
 		corrected?.flatMap((c) => (c.type === "commitment" ? [c.record] : [])),
 	);
 	const [current, setCurrent] = useState<CommitmentStatus | null>(initial?.current ?? null);
-	/** Takes a commitment state from an answer only when it is newer: a late or replayed answer never undoes a later one. */
 	const setLatest = (next: CommitmentStatus) =>
 		setCurrent((now) => (now && newerRevision(now.personRevision, next.personRevision) ? now : next));
 	const [firstOn, setFirstOn] = useState<FirstAcquisition>(initial?.firstAcquisition ?? { status: "unknown" });
@@ -116,25 +103,20 @@ export function CommitmentCard({
 		"card" in e ? { ...v, items: withRecord(v.items, e.card) } : { ...v, current: e.current },
 	);
 	const [, start] = useTransition();
-	// Another change to this person is saving: the card waits, and Check again waits for it (C65, C68).
-	useStore(store);
-	const dialog = useSaveIntent<Editing>({ explain: recordProblem, busy: () => store.get().pending !== null });
-	/** How much of the pending card's document the bucket has received, 0 to 1, or null when no bytes are moving. */
+	usePersonState(store);
+	const dialog = useSaveIntent<Editing>({ explain: recordProblem, busy: () => store.getState().pending !== null });
 	const [progress, setProgress] = useState<number | null>(null);
-	/** Uploads a refused save left pending, by file: a corrected form with the same file does not send it again. */
 	const uploads = useRef(new WeakMap<File, DocumentUpload>());
 	const wait = dialog.wait;
 	const editing = dialog.editing;
 	const first = firstName(personName);
 	const moves = advancedStage(stage, "core_group") !== stage;
 	const state = view.current?.state ?? "unknown";
-	/** A refused save opens its form with the server's reason; a conflict also reads the person again. */
 	const refused = (code: string) => {
 		if (code === "conflict") onConflict();
 	};
-	/** The person as the write left them: its revision and, for a card, the stage it advanced to. */
-	const personAfter = (revision: string, stageNow = store.get().saved.stage): PlantPerson =>
-		({ ...store.get().saved, stage: stageNow, revision }) as PlantPerson;
+	const personAfter = (revision: string, stageNow = store.getState().saved.stage): PlantPerson =>
+		({ ...store.getState().saved, stage: stageNow, revision }) as PlantPerson;
 
 	function record(draft: CommitmentDraft) {
 		start(async () => {
@@ -181,12 +163,6 @@ export function CommitmentCard({
 		});
 	}
 
-	/**
-	 * One card save of one intent. The document moves inside the save, so the card counts as saving from the first byte
-	 * (C68). Check again keeps the intent's upload, so it never signs or sends the file again before the save has checked
-	 * it (upload.ts, C97); that upload replays on its own, so the lane does not. A refused save keeps the upload pending
-	 * for a corrected form with the same file; a saved card takes it.
-	 */
 	async function commitCard(
 		base: { personId: string } & Record<string, unknown>,
 		upload: DocumentUpload | null,
@@ -243,7 +219,7 @@ export function CommitmentCard({
 					effectiveOn: draft.effectiveOn as CommitmentStatus["effectiveOn"],
 				},
 			});
-			const revision = store.get().saved.revision;
+			const revision = store.getState().saved.revision;
 			const input = { personId, effectiveOn: draft.effectiveOn, reason: draft.reason || null };
 			const what = change === "withdraw" ? "Your withdrawal" : "Your reactivation";
 			await dialog.save({
@@ -262,7 +238,6 @@ export function CommitmentCard({
 					});
 					toast({
 						tone: "success",
-						// A checked-again save may land after a later change moved the state on, so it names the change only.
 						message: checked
 							? `${what} is saved.`
 							: change === "withdraw"
@@ -316,7 +291,7 @@ export function CommitmentCard({
 	const badge = STATE_BADGE[state];
 	return (
 		<Card className="min-w-0">
-			<CardHeader className="mb-3">
+			<CardHeader>
 				<CardHeading>
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
 						<CardTitle size="sm">Commitment</CardTitle>
@@ -326,7 +301,7 @@ export function CommitmentCard({
 							</StatusBadge>
 						) : null}
 					</div>
-					<CardDescription className="text-sm">
+					<CardDescription className="leading-(--text-sm--line-height)">
 						{initial === null ? (
 							"Did not load"
 						) : state === "unknown" ? (
@@ -364,14 +339,18 @@ export function CommitmentCard({
 										<MenuItem
 											icon={UserRemove01Icon}
 											danger
-											onSelect={() => dialog.open({ form: "withdraw", draft: { effectiveOn: today(), reason: "" } })}
+											onSelect={() =>
+												dialog.open({ form: "withdraw", draft: { effectiveOn: localToday(), reason: "" } })
+											}
 										>
 											Withdraw commitment
 										</MenuItem>
 									) : (
 										<MenuItem
 											icon={UserCheck01Icon}
-											onSelect={() => dialog.open({ form: "reactivate", draft: { effectiveOn: today(), reason: "" } })}
+											onSelect={() =>
+												dialog.open({ form: "reactivate", draft: { effectiveOn: localToday(), reason: "" } })
+											}
 										>
 											Reactivate commitment
 										</MenuItem>
@@ -506,7 +485,6 @@ function CardRow({
 	witnessName: string | undefined;
 	by: string;
 	canEdit: boolean;
-	/** The pending card's upload, 0 to 1, while its bytes move; null before and after. */
 	progress: number | null;
 	onCorrect: (action: "correct" | "void") => void;
 }) {
@@ -519,7 +497,6 @@ function CardRow({
 				className={cn(
 					"mt-0.5 grid size-8 flex-none place-items-center rounded-md",
 					voided ? "bg-surface-2 text-text-3" : "bg-green-100 text-green-700",
-					// Only the decorative tile fades while the card saves; text keeps full contrast (WCAG 1.4.3).
 					pending && "opacity-60",
 				)}
 			>

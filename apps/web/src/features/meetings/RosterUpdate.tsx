@@ -14,24 +14,23 @@ import {
 	IntentLink,
 	Spinner,
 	StatePanel,
-	useToast,
+	toast,
 } from "@everyfield/ui/controls";
 import { useState, useTransition } from "react";
 import type { z } from "zod";
 import { SaveNotice, useSaveIntent } from "../../components/save/parts.tsx";
-import { previewRoster, updateRoster } from "./actions.ts";
+import { updateRoster } from "./actions.ts";
+import { previewRoster } from "./fetch.ts";
 import { problemText, type Detail, type Guest, type Outcome } from "./model.ts";
 import { PENDING, type Change, type PendingGuest } from "./page-state.ts";
+import { loadProblem, failedIcon } from "../../components/read-failed.ts";
+import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Preview = z.infer<typeof c.rosterPreview>;
 type Person = Preview["add"][number];
 const names = (people: Person[]) => people.map((p) => p.displayName);
 
-/**
- * A team meeting's guest list came from its ministry when the meeting was made, and does not follow later changes
- * (REQ-MTG-007). An Owner or Admin can review an update from the ministry: who would be added, removed and kept. Cancel
- * changes nothing; Update applies exactly that review, shown at once and confirmed by the answer.
- */
 export function RosterUpdate({
 	meeting,
 	canWrite,
@@ -44,17 +43,16 @@ export function RosterUpdate({
 	onUpdated: (added: Guest[], removedPersonIds: string[]) => void;
 }) {
 	const team = meeting.team;
-	const toast = useToast();
 	const lane = useSaveIntent({ explain: rosterProblem });
 	const [, startTransition] = useTransition();
 	const [open, setOpen] = useState(false);
-	const [preview, setPreview] = useState<Outcome<Preview> | null>(null);
+	const [preview, setPreview] = useState<Outcome<Preview> | ReadFailure | null>(null);
 	if (!team) return null;
 
 	function review() {
 		setPreview(null);
 		setOpen(true);
-		previewRoster(meeting.id).then(setPreview, () => setPreview({ status: "lost" }));
+		previewRoster(meeting.id).then(setPreview, () => setPreview(lost));
 	}
 	function confirm(p: Preview) {
 		setOpen(false);
@@ -95,7 +93,7 @@ export function RosterUpdate({
 				<CardIcon icon={UserGroupIcon} tone="violet" size={36} />
 				<p className="min-w-[220px] flex-1 text-sm text-text-2">
 					The guest list was copied from{" "}
-					<IntentLink href={`/ministries/${team.id}`} className="cursor-pointer font-medium text-ink underline">
+					<IntentLink href={`/ministries/${team.id}`} className="font-medium text-ink underline">
 						{team.name}
 					</IntentLink>{" "}
 					when this meeting was made. It does not follow later changes to the ministry.
@@ -129,7 +127,7 @@ function RosterDialog({
 	onConfirm,
 }: {
 	teamName: string;
-	preview: Outcome<Preview> | null;
+	preview: Outcome<Preview> | ReadFailure | null;
 	onRetry: () => void;
 	onCancel: () => void;
 	onConfirm: (p: Preview) => void;
@@ -154,23 +152,25 @@ function RosterDialog({
 						<Spinner size={16} /> Comparing with {teamName}…
 					</p>
 				) : preview.status !== "ok" ? (
-					<StatePanel tone="error" title="The comparison did not load" headingLevel="h3">
-						{preview.status === "refused" ? rosterProblem(preview.code) : "Nothing was changed. Try again."}
+					<StatePanel tone="error" title="The comparison did not load" icon={failedIcon(preview)} headingLevel="h3">
+						{preview.status === "refused"
+							? rosterProblem(preview.code)
+							: loadProblem(preview, "Nothing was changed. Try again.")}
 					</StatePanel>
 				) : (
 					<>
-						{p!.add.length ? (
-							<Group title={`Add ${p!.add.length}`} people={names(p!.add)}>
+						{preview.value.add.length ? (
+							<Group title={`Add ${preview.value.add.length}`} people={names(preview.value.add)}>
 								They serve in {teamName} now. They join as invited, absent, RSVP pending.
 							</Group>
 						) : null}
-						{p!.remove.length ? (
-							<Group title={`Remove ${p!.remove.length}`} people={names(p!.remove)}>
+						{preview.value.remove.length ? (
+							<Group title={`Remove ${preview.value.remove.length}`} people={names(preview.value.remove)}>
 								They no longer serve in {teamName}. Their RSVP links close and their history stays.
 							</Group>
 						) : null}
-						{p!.kept.length ? (
-							<Group title={`Keep ${p!.kept.length}`} people={names(p!.kept)}>
+						{preview.value.kept.length ? (
+							<Group title={`Keep ${preview.value.kept.length}`} people={names(preview.value.kept)}>
 								They no longer serve in {teamName}, but they are marked present, so they stay.
 							</Group>
 						) : null}
@@ -226,7 +226,6 @@ function Group({ title, people, children }: { title: string; people: string[]; c
 	);
 }
 
-/** A person the update adds, as the guest list shows them before the answer. */
 function pending(p: Person): PendingGuest {
 	return {
 		id: `${PENDING}${p.personId}`,

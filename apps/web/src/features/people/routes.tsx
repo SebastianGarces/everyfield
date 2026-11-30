@@ -1,4 +1,6 @@
-import { getViewer } from "@/server/request-context";
+import type { PlantSeat } from "@/server/request-context";
+import { requireSeat } from "@/server/sign-in";
+import type { SitePath } from "@everyfield/contracts/identity";
 import { privateStorage } from "@everyfield/db/schema";
 import { LockKeyIcon, UserSearch01Icon } from "@hugeicons/core-free-icons";
 import { personRequest } from "@everyfield/contracts/people";
@@ -11,34 +13,23 @@ import type { ReactNode } from "react";
 import { parseQuery, querySearch } from "./model.ts";
 import { PeopleScreen } from "./PeopleScreen.tsx";
 import { PersonScreen } from "./PersonScreen.tsx";
-import { canWrite } from "../shared/seat-role.ts";
-import { loadPeople, loadPerson, type Viewer } from "./server.ts";
-import { params } from "../shared/search-params.ts";
-
-// The People routes. The files under apps/web/src/app/(product)/(frame)/people/ only re-export these, so the screens, their
-// data loading and their states stay in this feature folder.
+import { canWrite } from "../../components/seat-role.ts";
+import { loadPeople, loadPerson } from "./server.ts";
+import { params } from "../../components/search-params.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
-/** Signed out goes to sign-in and comes back; no seat in a plant sees a lock; a broken setup sees an error. */
-export async function gate(returnTo: string): Promise<{ viewer: Viewer } | { blocked: ReactNode }> {
-	const v = await getViewer();
-	if (v?.status === "unauthenticated") redirect(`/signin?returnTo=${encodeURIComponent(returnTo)}`);
-	if (v?.people) return { viewer: v.people };
+export async function gate(returnTo: SitePath): Promise<{ viewer: PlantSeat } | { blocked: ReactNode }> {
+	const viewer = await requireSeat(returnTo);
+	if (viewer) return { viewer };
 	return {
 		blocked: (
 			<>
 				<PageHeader size="xl" title="People" />
 				<Card>
-					{v && !v.people ? (
-						<StatePanel tone="lock" icon={LockKeyIcon} title="People is not part of your seat" headingLevel="h2">
-							People belongs to a church plant workspace. Your account has no current seat in one, so there is nothing
-							to show here.
-						</StatePanel>
-					) : (
-						<StatePanel tone="error" title="We could not load your people" headingLevel="h2">
-							This is a loading problem, not an empty list. Your people are safe. Try again in a moment.
-						</StatePanel>
-					)}
+					<StatePanel tone="lock" icon={LockKeyIcon} title="People is not part of your seat" headingLevel="h2">
+						People belongs to a church plant account. You have no current seat in one, so there is nothing to show here.
+					</StatePanel>
 				</Card>
 			</>
 		),
@@ -48,7 +39,7 @@ export async function gate(returnTo: string): Promise<{ viewer: Viewer } | { blo
 export const peopleMetadata: Metadata = { title: "People", robots: { index: false, follow: false } };
 export async function PeoplePage({ searchParams }: { searchParams: Search }) {
 	const query = parseQuery(params(await searchParams));
-	const g = await gate("/people" + querySearch(query));
+	const g = await gate(`/people${querySearch(query)}`);
 	if ("blocked" in g) return g.blocked;
 	const { viewer } = g;
 
@@ -74,7 +65,7 @@ export async function PersonPage({
 	const { personId } = parsed.data;
 
 	const loaded = await loadPerson(viewer, personId);
-	if (loaded.status === "failed") return failed();
+	if (loaded.status === "lost") return failed();
 	if (loaded.status === "refused") {
 		if (loaded.error.code !== "unavailable" && loaded.error.code !== "invalid_input") return failed();
 		notFound();
@@ -82,7 +73,6 @@ export async function PersonPage({
 	const { found, activities, link, survivor } = loaded.value;
 	if (found.status !== "available" || !("stage" in found.person)) notFound();
 	const person = found.person;
-	// REQ-PPL-025: a merged person's links open the survivor, which holds all of its history now.
 	if (person.lifecycle.state === "merged" && survivor?.status === "ok" && survivor.value.status === "available")
 		redirect(`/people/${survivor.value.person.id}?merged`);
 
@@ -95,7 +85,7 @@ export async function PersonPage({
 					? { status: "ok", value: activities.value }
 					: activities?.status === "refused"
 						? { status: "refused", code: activities.error.code }
-						: { status: "lost" }
+						: lost
 			}
 			linked={link?.status === "ok" && link.value.status === "linked"}
 			isYou={viewer.ownPersonId === person.id}
@@ -131,7 +121,6 @@ function failed() {
 	);
 }
 
-/** A person who is not here: missing, retired out of reach, in another church or a malformed link all read the same. */
 export function PersonNotFound() {
 	return (
 		<>
@@ -157,19 +146,18 @@ export function PersonNotFound() {
 	);
 }
 
-/** The first paint while a People page loads: the list's shape, not a spinner. */
 export function PeopleLoading() {
 	return (
 		<div aria-busy="true" className="flex flex-col gap-6">
 			<span className="sr-only" role="status">
 				Loading people
 			</span>
-			<Skeleton className="h-14 w-60 rounded-card" />
+			<Skeleton className="h-14 w-60" />
 			<Card className="gap-4">
 				<div className="flex flex-wrap gap-3">
-					<Skeleton className="h-11 w-[320px] max-w-full rounded-card" />
-					<Skeleton className="h-11 w-28 rounded-card" />
-					<Skeleton className="h-11 w-28 rounded-card" />
+					<Skeleton className="h-11 w-[320px] max-w-full" />
+					<Skeleton className="h-11 w-28" />
+					<Skeleton className="h-11 w-28" />
 				</div>
 				<TableSkeleton rows={6} />
 			</Card>

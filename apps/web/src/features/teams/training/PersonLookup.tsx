@@ -1,5 +1,6 @@
 "use client";
 
+import { counted, dayText, lost, type Lost } from "@everyfield/contracts/common";
 import { Certificate01Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -13,10 +14,11 @@ import {
 	StatePanel,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { localToday } from "../../../components/clock.ts";
+import { createRead, useRead } from "../../../components/read.tsx";
 import { PersonPicker } from "../../meetings/dialogs.tsx";
-import { dayText, plural } from "../model.ts";
-import { loadPersonTraining } from "./actions.ts";
+import { loadPersonTraining } from "../fetch.ts";
 import {
 	latestByProgram,
 	personForm,
@@ -27,8 +29,17 @@ import {
 	type PersonLoad,
 	type ShownProgram,
 } from "./model.ts";
+import { loadProblem, failedIcon } from "../../../components/read-failed.ts";
+import type { ReadFailure } from "../../../components/get-reads.ts";
 
-// One person's training, looked up from the ministry tab. The person page does not show this yet.
+type Loaded = { [K in keyof PersonLoad]: PersonLoad[K] | ReadFailure };
+type PersonRead = { status: "ok"; value: Loaded } | Lost;
+
+const personTraining = createRead(
+	({ personId }: { personId: string; tick: number }): Promise<PersonRead> =>
+		loadPersonTraining(personId).then((value) => ({ status: "ok", value })),
+	{ failed: (): PersonRead => lost },
+);
 
 export function PersonLookup({
 	programs,
@@ -42,33 +53,16 @@ export function PersonLookup({
 	canRecordService: boolean;
 	canWrite: (program: ShownProgram) => boolean;
 	busy: boolean;
-	/** Increases after a completion, revoke, or service record so this panel reads again. */
 	tick: number;
 	onOpen: (form: Flow) => void;
 }) {
 	const [person, setPerson] = useState<{ id: string; name: string } | null>(null);
-	const [attempt, setAttempt] = useState(0);
-	const [got, setGot] = useState<{ key: string; value: PersonLoad } | { key: string; failed: true } | null>(null);
-	const key = person ? `${person.id}:${tick}:${attempt}` : "";
-
-	useEffect(() => {
-		if (!person) return;
-		let live = true;
-		const requestKey = `${person.id}:${tick}:${attempt}`;
-		loadPersonTraining(person.id).then(
-			(value) => {
-				if (live) setGot({ key: requestKey, value });
-			},
-			() => {
-				if (live) setGot({ key: requestKey, failed: true });
-			},
-		);
-		return () => {
-			live = false;
-		};
-	}, [person, tick, attempt]);
-
-	const ready = got?.key === key ? got : null;
+	const training = useRead(person ? personTraining : null, { personId: person?.id ?? "", tick });
+	const ready = training.value;
+	const choose = (next: { id: string; name: string } | null) => {
+		if (next) personTraining.prefetch({ personId: next.id, tick });
+		setPerson(next);
+	};
 
 	return (
 		<Card as="section" aria-labelledby="person-training-title">
@@ -80,7 +74,7 @@ export function PersonLookup({
 					<CardDescription>Look up what they have finished, then record, revoke, or record it again.</CardDescription>
 				</CardHeading>
 			</CardHeader>
-			<PersonPicker label="Person" value={person} onChange={setPerson} />
+			<PersonPicker label="Person" value={person} onChange={choose} />
 			{person ? (
 				<div className="mt-6 flex flex-col gap-6">
 					<IntentLink
@@ -89,20 +83,20 @@ export function PersonLookup({
 					>
 						Open their person page
 					</IntentLink>
-					{ready && "failed" in ready ? (
+					{ready?.status === "lost" ? (
 						<StatePanel
 							tone="error"
 							title="Training for this person did not load"
 							headingLevel="h3"
 							actions={
-								<Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+								<Button variant="secondary" onClick={training.retry}>
 									Try again
 								</Button>
 							}
 						>
 							Nothing was changed.
 						</StatePanel>
-					) : !ready || !("value" in ready) ? (
+					) : !ready ? (
 						<p role="status" className="flex items-center gap-2 text-sm text-text-3">
 							<Spinner size={16} /> Loading training for this person…
 						</p>
@@ -115,7 +109,7 @@ export function PersonLookup({
 							canWrite={canWrite}
 							busy={busy}
 							onOpen={onOpen}
-							onRetry={() => setAttempt((n) => n + 1)}
+							onRetry={training.retry}
 						/>
 					)}
 				</div>
@@ -137,7 +131,7 @@ function PersonResult({
 	onRetry,
 }: {
 	person: { id: string; name: string };
-	load: PersonLoad;
+	load: Loaded;
 	programs: readonly ShownProgram[];
 	canRecordService: boolean;
 	canWrite: (program: ShownProgram) => boolean;
@@ -155,6 +149,7 @@ function PersonResult({
 				<StatePanel
 					tone="error"
 					title="The summary did not load"
+					icon={failedIcon(summary)}
 					headingLevel="h3"
 					actions={
 						<Button variant="secondary" onClick={onRetry}>
@@ -162,7 +157,9 @@ function PersonResult({
 						</Button>
 					}
 				>
-					{summary.status === "refused" ? problemText(summary.code) : "Nothing was changed. Try again in a moment."}
+					{summary.status === "refused"
+						? problemText(summary.code)
+						: loadProblem(summary, "Nothing was changed. Try again in a moment.")}
 				</StatePanel>
 			)}
 			{credits.status === "ok" ? (
@@ -179,6 +176,7 @@ function PersonResult({
 				<StatePanel
 					tone="error"
 					title="The history did not load"
+					icon={failedIcon(credits)}
 					headingLevel="h3"
 					actions={
 						<Button variant="secondary" onClick={onRetry}>
@@ -186,7 +184,9 @@ function PersonResult({
 						</Button>
 					}
 				>
-					{credits.status === "refused" ? problemText(credits.code) : "Nothing was changed. Try again in a moment."}
+					{credits.status === "refused"
+						? problemText(credits.code)
+						: loadProblem(credits, "Nothing was changed. Try again in a moment.")}
 				</StatePanel>
 			)}
 		</div>
@@ -210,7 +210,7 @@ function Summary({ summary }: { summary: Extract<PersonLoad["summary"], { status
 					))}
 				</ul>
 			)}
-			<p className="text-sm text-text-2">{plural(summary.concurrentAssignments, "current role")}</p>
+			<p className="text-sm text-text-2">{counted(summary.concurrentAssignments, "current role")}</p>
 			<div className="flex flex-col items-start gap-2">
 				<StatusBadge status={complete ? "positive" : "unknown"}>
 					{complete ? "Required training is complete" : "Not marked complete"}
@@ -331,8 +331,9 @@ function ProgramHistory({
 	busy: boolean;
 	onOpen: (form: Flow) => void;
 }) {
-	const name = row.program?.name ?? "A program";
-	const writable = row.program ? canWrite(row.program) : false;
+	const { program } = row;
+	const name = program?.name ?? "A program";
+	const writable = program ? canWrite(program) : false;
 	const events = credits
 		.filter((credit) => credit.programId === row.id)
 		.slice()
@@ -353,21 +354,21 @@ function ProgramHistory({
 					))}
 				</ul>
 			) : null}
-			{writable && row.program ? (
+			{writable && program ? (
 				<div className="flex flex-wrap gap-2">
 					{earned ? (
 						<>
 							<Button
 								variant="danger"
 								disabled={busy}
-								onClick={() => onOpen(personForm("revoke", row.program!, person))}
+								onClick={() => onOpen(personForm("revoke", localToday(), program, person))}
 							>
 								Revoke completion
 							</Button>
 							<Button
 								variant="outline"
 								disabled={busy}
-								onClick={() => onOpen(personForm("redo", row.program!, person))}
+								onClick={() => onOpen(personForm("redo", localToday(), program, person))}
 							>
 								Record again
 							</Button>
@@ -376,7 +377,7 @@ function ProgramHistory({
 						<Button
 							variant="primary"
 							disabled={busy}
-							onClick={() => onOpen(personForm("complete", row.program!, person))}
+							onClick={() => onOpen(personForm("complete", localToday(), program, person))}
 						>
 							Record completion
 						</Button>

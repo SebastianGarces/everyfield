@@ -1,6 +1,6 @@
 import { instant, revision, type Instant } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/followups";
-import { sql } from "@everyfield/db/query";
+import { sql, type SQL } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
@@ -8,14 +8,14 @@ import {
 	administers,
 	command,
 	deny,
-	hash,
+	actorToken,
 	parse,
 	type AuditCommand,
 	type TaskContext,
 	type Tx,
 } from "../tasks/core.ts";
 import { assignedTo } from "../tasks/assignees.ts";
-import { loadTask, lockTasks, type LockedTask } from "../tasks/queries.ts";
+import { lockingTasks, managedTaskRows, type LockedTask } from "../tasks/queries.ts";
 import { mutation, setStatus, syncAll, type TaskReminders } from "../tasks/writes.ts";
 import { originJson, originOf } from "../tasks/origin.ts";
 import { answer, followUpTask, OPEN, refuse } from "./core.ts";
@@ -41,12 +41,10 @@ type Stored = {
 	also_task_ids: string[];
 };
 type Who = { accountId: string; displayName: string | null };
-/** One contact-log entry as the contract shows it. */
 function itemOf(
 	r: Stored,
 	actor: Who | null,
 	extra: {
-		/** The other follow-ups this one contact finished, named by where they came from. */
 		also?: Record<string, c.FollowUpOrigin>;
 		corrected?: boolean;
 		corrects?: { id: string; reason: string | null } | null;
@@ -85,7 +83,6 @@ function itemOf(
 		contact: state === "effective" && r.outcome === "contacted",
 	});
 }
-/** The outcome audit row. The command's first row carries the request key and stored answer (D70). */
 function auditOutcome(
 	cmd: AuditCommand,
 	e: {
@@ -102,7 +99,7 @@ function auditOutcome(
 		id: first ? cmd.id : randomUUID(),
 		tenant_id: cmd.actor.plantId,
 		actor_id: cmd.actor.accountId,
-		actor_token: hash([cmd.actor.plantId, cmd.actor.accountId]),
+		actor_token: actorToken(cmd.actor.plantId, cmd.actor.accountId),
 		action: e.action,
 		kind: e.kind,
 		subject_type: "contact_outcome",
@@ -128,49 +125,47 @@ const insertOutcome = (plantId: string, r: Stored) =>
 		${r.meeting_id}::uuid, ${r.outcome}, ${r.occurred_at.toISOString()}::timestamptz,
 		${r.recorded_at.toISOString()}::timestamptz, ${r.contact_channel}, ${r.notes}, ${r.supersedes_id}::uuid,
 		${r.completes_task}, ${sql.param(r.also_task_ids)}::uuid[])`;
-// Contact freshness changes: affected assessments are out of date (REQ-MTG-022).
 const staleAssessments = (plantId: string) =>
 	sql`UPDATE plant SET material_revision=material_revision+1 WHERE id=${plantId}::uuid`;
 const latest = (...dates: (Date | string | null)[]) => {
 	const known = dates.filter((d) => d !== null).map((d) => Date.parse(new Date(d).toISOString()));
 	return known.length ? at(new Date(Math.max(...known))) : null;
 };
-/**
- * The actual instant: one more than CLOCK_ALLOWANCE_MS (2 minutes) after the server's clock is refused as future; one
- * within it is a browser clock running ahead and is stored as the server's clock, so it is never after recorded_at.
- * Truthful late entry keeps its past instant.
- */
 function occurrence(value: Instant | undefined, fallback: Date, clock: Date) {
 	const d = value ? new Date(value) : fallback;
 	if (d.getTime() > clock.getTime() + c.CLOCK_ALLOWANCE_MS) refuse("future_occurrence");
 	return d > clock ? clock : d;
 }
 
-const personFacts = z.object({
+const subjectFacts = z.object({
+	tasks: managedTaskRows,
 	live: z.boolean().nullable(),
 	last_contact: z.coerce.date().nullable(),
 	actor_name: z.string().nullable(),
 	meeting_id: z.uuid().nullable(),
-	// Where each of the Person's open follow-ups came from, by task: names what one contact finishes.
 	origins: z.record(z.string(), z.unknown()),
 });
-async function factsOf(
+async function lockSubject(
 	tx: Tx,
 	plantId: string,
 	accountId: string,
-	personId: string,
-	obligationId: string | null,
-	finished: readonly string[],
+	tasks: SQL,
+	taskId: string | null,
+	personId: string | null,
 ) {
-	const r = await tx.execute(sql`SELECT (SELECT state='live' AND plant_id IS NOT NULL FROM person
-			WHERE id=${personId}::uuid AND tenant_id=${plantId}::uuid FOR SHARE) AS live,
-		(SELECT max(x.occurred_at) FROM contact_outcome x WHERE x.plant_id=${plantId}::uuid AND x.person_id=${personId}::uuid
+	const person = sql`coalesce((SELECT k.person_id FROM k WHERE k.id=${taskId}::uuid), ${personId}::uuid)`;
+	const r = await tx.execute(sql`WITH k AS (${lockingTasks(plantId, tasks)})
+		SELECT (SELECT coalesce(json_agg(k ORDER BY k.id),'[]') FROM k) AS tasks,
+		(SELECT state='live' AND plant_id IS NOT NULL FROM person WHERE id=${person} AND tenant_id=${plantId}::uuid
+			FOR SHARE) AS live,
+		(SELECT max(x.occurred_at) FROM contact_outcome x WHERE x.plant_id=${plantId}::uuid AND x.person_id=${person}
 			AND x.voided_at IS NULL AND x.outcome='contacted') AS last_contact,
 		(SELECT display_name FROM seat_identity(${accountId}::uuid)) AS actor_name,
-		(SELECT meeting_id FROM obligation WHERE id=${obligationId}::uuid AND plant_id=${plantId}::uuid) AS meeting_id,
-		(SELECT coalesce(jsonb_object_agg(k.id, ${originJson(sql`k`)}),'{}') FROM task k WHERE k.plant_id=${plantId}::uuid
-			AND k.id=ANY(${sql.param([...finished])}::uuid[])) AS origins`);
-	return personFacts.parse(r.rows[0]);
+		(SELECT o.meeting_id FROM obligation o WHERE o.id=(SELECT k.obligation_id FROM k WHERE k.id=${taskId}::uuid)
+			AND o.plant_id=${plantId}::uuid) AS meeting_id,
+		(SELECT coalesce(jsonb_object_agg(o.id, ${originJson(sql`o`)}),'{}') FROM task o WHERE o.plant_id=${plantId}::uuid
+			AND o.id IN (SELECT k.id FROM k WHERE k.id<>${taskId}::uuid)) AS origins`);
+	return subjectFacts.parse(r.rows[0]);
 }
 
 const correctionFacts = z.object({
@@ -195,7 +190,6 @@ const correctionFacts = z.object({
 	author_name: z.string().nullable(),
 	corrects_reason: z.string().nullable(),
 	origins: z.record(z.string(), z.unknown()),
-	// Whether the correcting actor is one of the task's assignees.
 	actor_assigned: z.boolean().nullable(),
 	task_live: z.boolean().nullable(),
 	person_live: z.boolean().nullable(),
@@ -203,14 +197,8 @@ const correctionFacts = z.object({
 	actor_name: z.string().nullable(),
 });
 
-/** Record and correct typed follow-up outcomes. The web mount supplies WP-031's reminder sync, as tasks does. */
 export function outcomeWriter(reminders: TaskReminders) {
 	return {
-		/**
-		 * Record what happened on a follow-up (REQ-MTG-022): on a task the person holds, or for an Owner or Admin as a
-		 * standalone contact with a Person. Completing the task is a separate choice. no_longer_needed closes the task
-		 * without credit and keeps a generated duty waived. Only contacted changes the Person's contact date.
-		 */
 		async recordOutcome(tx: Tx, context: TaskContext, raw: unknown) {
 			return answer(tx, async () => {
 				const input = parse(c.recordOutcomeRequest, raw);
@@ -218,46 +206,33 @@ export function outcomeWriter(reminders: TaskReminders) {
 					const v = input.input,
 						plant = cmd.actor.plantId,
 						clock = new Date();
-					let task: LockedTask | null = null;
-					let others: LockedTask[] = [];
-					if (v.target.kind === "task") {
-						// One contact is one outreach (D-c): a contact that finishes the task also finishes the Person's other open
-						// follow-ups the recorder may record on. All of them for an Owner or Admin, their own for a Member. Every
-						// task involved locks in one ID-ordered statement, so two recorders never wait on each other in a cycle;
-						// then one read loads them. A save that finishes nothing else loads only its own task.
-						if (v.outcome === "contacted" && v.completeTask) {
-							const taskId = v.target.taskId;
-							const locked =
-								await tx.execute(sql`SELECT t.id FROM task t WHERE t.plant_id=${plant}::uuid AND (t.id=${taskId}::uuid
-								OR (t.person_id=(SELECT x.person_id FROM task x WHERE x.id=${taskId}::uuid AND x.plant_id=${plant}::uuid)
-									AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN}
-									${administers(cmd.actor) ? sql`` : sql`AND ${assignedTo("t", sql`${cmd.actor.accountId}::uuid`)}`}))
-								ORDER BY t.id FOR UPDATE OF t`);
-							const ids = z
-								.array(z.object({ id: z.uuid() }))
-								.parse(locked.rows)
-								.map((r) => r.id);
-							const rows = await lockTasks(tx, plant, sql`t.id=ANY(${sql.param(ids)}::uuid[])`);
-							task = rows.find((r) => r.id === taskId) ?? null;
-							others = rows.filter((r) => r.id !== taskId);
-						} else task = await loadTask(tx, plant, v.target.taskId, true);
-						// A checklist row or a task with no Person has no follow-up outcome.
-						if (!task || task.deleted_at || task.parent_id || !task.person_id) deny();
-						if (!administers(cmd.actor) && !task.assignees.some((a) => a.accountId === cmd.actor.accountId)) deny();
-						if (task.revision !== v.target.expectedRevision) deny("conflict");
-						// A closed follow-up takes no new outcome: its completing record is already the answer.
-						if (!(OPEN_STATUS as readonly string[]).includes(task.status)) deny("conflict");
-					} else if (!administers(cmd.actor)) deny();
-					const personId = task?.person_id ?? (v.target.kind === "person" ? v.target.personId : "");
-					const facts = await factsOf(
+					const taskId = v.target.kind === "task" ? v.target.taskId : null;
+					if (!taskId && !administers(cmd.actor)) deny("unavailable");
+					const tasks = !taskId
+						? sql`false`
+						: v.outcome === "contacted" && v.completeTask
+							? sql`(t.id=${taskId}::uuid OR (t.person_id=(SELECT x.person_id FROM task x WHERE x.id=${taskId}::uuid
+								AND x.plant_id=${plant}::uuid) AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN}
+								${administers(cmd.actor) ? sql`` : sql`AND ${assignedTo("t", sql`${cmd.actor.accountId}::uuid`)}`}))`
+							: sql`t.id=${taskId}::uuid`;
+					const facts = await lockSubject(
 						tx,
 						plant,
 						cmd.actor.accountId,
-						personId,
-						task?.obligation_id ?? null,
-						others.map((o) => o.id),
+						tasks,
+						taskId,
+						v.target.kind === "person" ? v.target.personId : null,
 					);
-					// Every new reference names a current live Person of this church (REQ-PPL-024).
+					const task: LockedTask | null = facts.tasks.find((r) => r.id === taskId) ?? null;
+					const others = facts.tasks.filter((r) => r.id !== taskId);
+					if (v.target.kind === "task") {
+						if (!task || task.deleted_at || task.parent_id || !task.person_id) deny("unavailable");
+						if (!administers(cmd.actor) && !task.assignees.some((a) => a.accountId === cmd.actor.accountId))
+							deny("unavailable");
+						if (task.revision !== v.target.expectedRevision) deny("conflict");
+						if (!(OPEN_STATUS as readonly string[]).includes(task.status)) deny("conflict");
+					}
+					const personId = task?.person_id ?? (v.target.kind === "person" ? v.target.personId : "");
 					if (!facts.live) deny("invalid_subject");
 					const row: Stored = {
 						id: randomUUID(),
@@ -312,12 +287,6 @@ export function outcomeWriter(reminders: TaskReminders) {
 				});
 			});
 		},
-		/**
-		 * Correct or withdraw a recorded outcome with a reason (REQ-MTG-022). The old entry stays in the log; a correction
-		 * is a new entry that names it. The contact date is recomputed from the effective entries, so withdrawing a wrong
-		 * latest contact shows the earlier one. The task's status and any sent mail stay as they are. An Owner or Admin
-		 * corrects any entry; a Member only their own entry on a task they still hold.
-		 */
 		async correctOutcome(tx: Tx, context: TaskContext, raw: unknown) {
 			return answer(tx, async () => {
 				const input = parse(c.correctOutcomeRequest, raw);
@@ -345,16 +314,15 @@ export function outcomeWriter(reminders: TaskReminders) {
 					LEFT JOIN person p ON p.id=o.person_id AND p.tenant_id=o.plant_id
 					WHERE o.id=${v.outcomeId}::uuid AND o.plant_id=${plant}::uuid
 					FOR UPDATE OF o`);
-					if (!r.rows[0]) deny();
+					if (!r.rows[0]) deny("unavailable");
 					const f = correctionFacts.parse(r.rows[0]);
 					const old: Stored = { ...f.row, revision: f.row.revision };
-					// A Member corrects only an entry they recorded, on a task they still hold (REQ-MTG-022).
 					const own =
 						old.task_id !== null &&
 						f.task_live === true &&
 						f.actor_assigned === true &&
 						f.author_id === cmd.actor.accountId;
-					if (!administers(cmd.actor) && !own) deny();
+					if (!administers(cmd.actor) && !own) deny("unavailable");
 					if (old.voided_at || old.revision !== input.expectedRevision) deny("conflict");
 					const me = { accountId: cmd.actor.accountId, displayName: f.actor_name };
 					const author = f.author_id ? { accountId: f.author_id, displayName: f.author_name } : null;

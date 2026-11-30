@@ -8,6 +8,7 @@ import {
 	localDateTime,
 	resolveCalendar,
 	timeZone,
+	weekdayOf,
 } from "@everyfield/contracts/common";
 import * as q from "@everyfield/contracts/settings";
 import * as n from "@everyfield/contracts/settings/native";
@@ -16,7 +17,7 @@ import type {
 	PersonalTimezoneCalendar,
 	SettingsProducer,
 } from "@everyfield/contracts/settings/server";
-import { and, asc, eq, isNull, sql } from "@everyfield/db/query";
+import { alias, and, asc, eq, getTableColumns, isNull, sql, type SQL } from "@everyfield/db/query";
 import { canonicalTimeZone } from "@everyfield/db/schema";
 import * as t from "@everyfield/db/tables";
 import { randomUUID } from "node:crypto";
@@ -27,6 +28,7 @@ import {
 	auditChange,
 	begin,
 	calendarEligible,
+	calendarSeat,
 	deny,
 	finish,
 	hash,
@@ -40,12 +42,9 @@ import {
 	type Tx,
 } from "./core.ts";
 import type { SettingsEffects } from "./sections.ts";
-// The replay record keeps only the preference revision: personal settings audit never holds the zone. A replay has
-// the same request, so its canonical zone rebuilds the reply.
 const personalRecord = z.object({ revision: n.personalTimezoneResult.shape.preference.shape.revision });
 const personalReply = (timeZone: string, revision: string) =>
 	n.personalTimezoneResult.parse({ preference: { status: "confirmed", timeZone, revision } });
-/** WP-039's private calendar hook: it holds no body, calendar revision or author-existence flag in settings rows. */
 export type PersonalCalendar = PersonalTimezoneCalendar<Tx>;
 function automatic(date: string, hour: number, zone: string) {
 	const resolved = resolveCalendar(
@@ -56,20 +55,28 @@ function automatic(date: string, hour: number, zone: string) {
 	if (resolved.kind !== "resolved") throw Error("automatic_calendar_unresolved");
 	return resolved;
 }
-async function schedule(tx: Tx, plant: typeof t.plant.$inferSelect, zone: string, asOf: string) {
-	const tasks = await tx
+const datedTasks = (tx: Tx, plant: string, gate: SQL = sql`true`) =>
+	tx
 		.select({ id: t.task.id, date: t.task.due_date, revision: t.task.revision })
 		.from(t.task)
 		.where(
 			and(
-				eq(t.task.plant_id, plant.id),
+				eq(t.task.plant_id, plant),
 				eq(t.task.due_kind, "date_only"),
 				isNull(t.task.deleted_at),
 				sql`${t.task.status} NOT IN ('complete','no_longer_needed')`,
+				gate,
 			),
 		)
 		.orderBy(asc(t.task.id))
 		.for("share");
+const datedTask = z.object({ id: z.string(), date: z.string().nullable(), revision: z.string() });
+const reminderDays = (due: string) =>
+	[
+		["due", due],
+		["overdue", addCivilDays(localDate.parse(due), 1)],
+	] as const;
+function schedule(plant: typeof t.plant.$inferSelect, zone: string, asOf: string, tasks: z.infer<typeof datedTask>[]) {
 	const reminders = [];
 	const preservedTaskDates = [];
 	const warnings = new Set<"dst_fold_earlier" | "dst_gap_shifted" | "more_results">();
@@ -80,7 +87,7 @@ async function schedule(tx: Tx, plant: typeof t.plant.$inferSelect, zone: string
 	for (const row of tasks) {
 		if (row.date === null) throw Error("date_only_task_missing_date");
 		if (preservedTaskDates.length < 100) preservedTaskDates.push({ id: row.id, date: row.date });
-		for (const day of [row.date, addCivilDays(localDate.parse(row.date), 1)]) {
+		for (const [, day] of reminderDays(row.date)) {
 			const before = automatic(day, 9, plant.timezone),
 				after = automatic(day, 9, zone);
 			if (before.occurrence.instant <= asOf) continue;
@@ -94,8 +101,7 @@ async function schedule(tx: Tx, plant: typeof t.plant.$inferSelect, zone: string
 		const today = calendarContext(timeZone.parse(plant.timezone), frozenClock(instant.parse(asOf))).localDate;
 		for (let i = 0; i < 14; i++) {
 			const day = addCivilDays(today, i);
-			if (plant.digest_cadence === "weekly" && new Date(day + "T00:00:00Z").getUTCDay() !== plant.digest_weekday)
-				continue;
+			if (plant.digest_cadence === "weekly" && weekdayOf(day) !== plant.digest_weekday) continue;
 			const before = automatic(day, plant.digest_hour, plant.timezone),
 				after = automatic(day, plant.digest_hour, zone);
 			if (before.occurrence.instant > asOf && before.occurrence.instant !== after.occurrence.instant) {
@@ -125,10 +131,31 @@ async function schedule(tx: Tx, plant: typeof t.plant.$inferSelect, zone: string
 		warnings: [...warnings],
 	};
 }
+function movedReminders(plant: string, zone: string, at: string, tasks: z.infer<typeof datedTask>[]): SQL[] {
+	const slots = tasks.flatMap(({ id, date }) => {
+		if (date === null) throw Error("date_only_task_missing_date");
+		return reminderDays(date).map(([slot, day]) => ({
+			task: id,
+			slot,
+			at: automatic(day, 9, zone).occurrence.instant,
+		}));
+	});
+	if (!slots.length) return [];
+	const waiting = sql`FROM jsonb_to_recordset(${JSON.stringify(slots)}::jsonb) s(task uuid,slot text,at timestamptz)`;
+	const undelivered = sql`n.tenant_id=${plant}::uuid AND n.source_record_id=s.task AND n.purpose='task_due'
+		AND split_part(n.logical_key,'/',2)='task_'||s.slot AND n.cancelled_at IS NULL AND n.eligible_at>${at}::timestamptz
+		AND NOT EXISTS(SELECT FROM mail d WHERE d.notice_id=n.id AND d.state IN ('dispatched','unknown','accepted','scheduled','sent'))`;
+	return [
+		sql`UPDATE notice n SET eligible_at=s.at,timezone=${zone},revision=n.revision+1 ${waiting} WHERE ${undelivered}`,
+		sql`UPDATE job j SET eligible_at=s.at,revision=j.revision+1 ${waiting} JOIN notice n ON ${undelivered}
+			JOIN mail m ON m.notice_id=n.id WHERE j.id=m.job_id AND j.state='ready'`,
+	];
+}
 async function readClock(tx: Tx, id: string, clock?: Clock) {
 	if (clock) return { at: new Date(clock.now()) };
 	const [row] = await tx.select({ at: now }).from(t.account).where(eq(t.account.id, id));
-	return row!;
+	if (!row) throw Error(`No account ${id} to read the clock against`);
+	return row;
 }
 export function timezoneOperations(
 	effects: SettingsEffects,
@@ -146,7 +173,7 @@ export function timezoneOperations(
 				const asOf = clock.at.toISOString(),
 					expiresAt = new Date(clock.at.getTime() + 15 * 60_000).toISOString(),
 					previewId = randomUUID();
-				const plan = await schedule(s, a.plant, newZone, asOf);
+				const plan = schedule(a.plant, newZone, asOf, await datedTasks(s, a.plant.id));
 				const value = q.plantTimezonePreview.parse({
 					previewId,
 					plant: v.plant,
@@ -181,25 +208,36 @@ export function timezoneOperations(
 				const c = await begin(s, ctx, a.account.id, "plant.setTimezone", v);
 				if (c.kind === "replay") return q.plantTimezoneResult.parse(c.value);
 				revision(v.expectedRevision, a.plant.revision);
-				// The preview row and the database clock in one statement.
+				const preview = s.$with("timezone_preview").as(
+					s
+						.select(getTableColumns(t.settings_preview))
+						.from(t.settings_preview)
+						.where(
+							and(
+								eq(t.settings_preview.id, v.input.previewId),
+								eq(t.settings_preview.account_id, a.account.id),
+								eq(t.settings_preview.tenant_id, a.plant.id),
+								eq(t.settings_preview.kind, "plant_timezone"),
+							),
+						)
+						.for("update"),
+				);
+				const tasks = s.$with("timezone_tasks").as(datedTasks(s, a.plant.id, sql`EXISTS(SELECT FROM ${preview})`));
 				const [found] = await s
-					.select({ saved: t.settings_preview, at: now })
-					.from(t.settings_preview)
-					.where(
-						and(
-							eq(t.settings_preview.id, v.input.previewId),
-							eq(t.settings_preview.account_id, a.account.id),
-							eq(t.settings_preview.tenant_id, a.plant.id),
-							eq(t.settings_preview.kind, "plant_timezone"),
-						),
-					)
-					.for("update");
+					.with(preview, tasks)
+					.select({
+						saved: alias(t.settings_preview, "timezone_preview"),
+						at: now,
+						tasks: sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('id',${tasks.id},'date',${tasks.date},'revision',${tasks.revision}::text) ORDER BY ${tasks.id}),'[]') FROM ${tasks})`,
+					})
+					.from(preview);
 				const at = injectedClock ? new Date(injectedClock.now()) : found?.at;
 				if (!found || !at || found.saved.expires_at <= at) deny("stale_preview");
 				const saved = found.saved;
 				const plan = parse(z.object({ preview: q.plantTimezonePreview, sources: z.string() }), saved.value);
 				if (plan.preview.newZone !== zone || saved.expected_revision !== a.plant.revision) deny("stale_preview");
-				const current = await schedule(s, a.plant, zone, plan.preview.asOf);
+				const dated = z.array(datedTask).parse(found.tasks);
+				const current = schedule(a.plant, zone, plan.preview.asOf, dated);
 				if (current.sources !== plan.sources) deny("stale_preview");
 				const changed = a.plant.timezone !== zone;
 				const next = changed ? String(BigInt(a.plant.revision) + 1n) : a.plant.revision;
@@ -211,6 +249,7 @@ export function timezoneOperations(
 							.update(t.plant)
 							.set({ timezone: zone, revision: next, material_revision: sql`${t.plant.material_revision}+1` })
 							.where(eq(t.plant.id, a.plant.id)),
+						...movedReminders(a.plant.id, zone, at.toISOString(), dated),
 					);
 					replanIntentId = await effects.replan(s, {
 						owner: v.input.plant,
@@ -239,7 +278,6 @@ export function timezoneOperations(
 		previewPersonalTimezone: (tx, ctx, raw) =>
 			reply(tx, async (s) => {
 				const v = parse(n.previewPersonalTimezoneRequest, raw);
-				// The bound write already locked this account and checked its lifecycle; the preview is one insert.
 				const a = await self(s, ctx);
 				const zone = canonicalTimeZone(v.timeZone);
 				const at = injectedClock ? new Date(injectedClock.now()) : new Date();
@@ -274,19 +312,32 @@ export function timezoneOperations(
 				const c = await begin(s, { ...ctx }, a.account.id, "account.setPersonalTimezone", v);
 				if (c.kind === "replay") return personalReply(zone, personalRecord.parse(c.value).revision);
 				revision(v.expectedRevision, a.account.personal_timezone_revision);
-				// The preview row and the database clock in one statement.
+				const preview = s.$with("personal_preview").as(
+					s
+						.select(getTableColumns(t.settings_preview))
+						.from(t.settings_preview)
+						.where(
+							and(
+								eq(t.settings_preview.id, v.input.previewId),
+								eq(t.settings_preview.account_id, a.account.id),
+								eq(t.settings_preview.tenant_id, a.account.id),
+								eq(t.settings_preview.kind, "personal_timezone"),
+							),
+						)
+						.for("update"),
+				);
+				const saving = alias(t.settings_preview, "personal_preview");
 				const [found] = await s
-					.select({ saved: t.settings_preview, at: now })
-					.from(t.settings_preview)
-					.where(
-						and(
-							eq(t.settings_preview.id, v.input.previewId),
-							eq(t.settings_preview.account_id, a.account.id),
-							eq(t.settings_preview.tenant_id, a.account.id),
-							eq(t.settings_preview.kind, "personal_timezone"),
-						),
-					)
-					.for("update");
+					.with(preview)
+					.select({
+						saved: saving,
+						at: now,
+						eligible:
+							calendar && a.account.personal_timezone !== zone
+								? calendarSeat(sql`${saving.account_id}`)
+								: sql<boolean>`false`,
+					})
+					.from(preview);
 				const at = injectedClock ? new Date(injectedClock.now()) : found?.at;
 				if (!found || !at || found.saved.expires_at <= at) deny("stale_preview");
 				const saved = found.saved;
@@ -294,10 +345,9 @@ export function timezoneOperations(
 				if (plan.newZone !== zone || plan.expectedRevision !== a.account.personal_timezone_revision)
 					deny("stale_preview");
 				if (a.account.personal_timezone !== zone) {
-					// The author's private weeks change with the zone or the whole change is refused (REQ-IDN-033).
 					if (
 						calendar &&
-						(await calendarEligible(s, a.account.id)) &&
+						found.eligible &&
 						!(await calendar.apply(s, { account: a.account.id, previewId: saved.id, zone, at: at.toISOString() }))
 					)
 						deny("conflict");
@@ -312,14 +362,12 @@ export function timezoneOperations(
 							})
 							.where(eq(t.account.id, a.account.id)),
 					);
-					// Preference-only operation/intent. No private author existence or calendar metadata.
 					await effects.replan(s, {
 						owner: ctx.selected,
 						revision: next,
 						operationId: c.id,
 						kind: "personal_timezone",
 					});
-					// Personal settings audit names the changed field and its revision, never the zones.
 					const event = await appendEvent(
 						s,
 						c,
@@ -339,7 +387,6 @@ export function timezoneOperations(
 					await finish(s, c, personalRecord, () => ({ revision: next }));
 					return personalReply(zone, next);
 				}
-				// The account already has this zone: nothing changes.
 				await finish(s, c, personalRecord, () => ({ revision: a.account.personal_timezone_revision }));
 				return personalReply(zone, a.account.personal_timezone_revision);
 			}),

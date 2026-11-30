@@ -1,5 +1,6 @@
 import { randomUUID, randomBytes, createHmac } from "node:crypto";
-import { sql, eq } from "../../../packages/db/src/query.ts";
+import { eq } from "../../../packages/db/src/query.ts";
+import type { Workspace } from "../../support/fixture.mts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
 import { testDatabase } from "../../support/test-database.mts";
 import { seeds } from "../../support/fixture.mts";
@@ -10,23 +11,36 @@ import {
 	createIdentityService,
 } from "../../../packages/domain/src/identity/index.ts";
 import { accountPersonProducer } from "../../../packages/domain/src/people/index.ts";
-import { createMailService } from "../../../apps/web/src/server/jobs/mail.ts";
+import { addressSuppressed, createMailService, type MailTransport } from "../../../packages/domain/src/jobs/mail.ts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
-import { refuse } from "../../../packages/domain/src/identity/invitation-core.ts";
-import { sessionId } from "../../../packages/contracts/src/common/index.ts";
-import { claimDue } from "../../../apps/web/src/server/jobs/queue.ts";
+import { deny } from "../../../packages/domain/src/identity/invitation-core.ts";
+import { accountId, sessionId, tenantId } from "../../../packages/contracts/src/common/index.ts";
+import {
+	residentInvitationDecisionResult,
+	seatInvitationAcceptedResult,
+} from "../../../packages/contracts/src/identity/index.ts";
+import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 export const key = randomUUID;
-export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
-	const database = await testDatabase({ prefix: "wp008", max: 8 });
+export async function fixture({
+	lockTimeout = "0",
+	mailKeys = null,
+	clock,
+}: {
+	lockTimeout?: string;
+	mailKeys?: { addressKey: Buffer; encryptionKey: Buffer } | null;
+	clock?: Date | "database";
+} = {}) {
+	const connections = 8;
+	const database = await testDatabase({ prefix: "wp008", max: connections, clock });
 	const { admin, schema } = database;
 	const db = database.connect("runtime", { options: `-c lock_timeout=${lockTimeout}` });
 	const runtimeUrl = database.logins.runtime.url;
-	const effects = [];
+	const effects: { text: string; to: string; key: string }[] = [];
 	let mailFault = false;
-	// A real transport a test can put behind the recording one, so the email goes to a recorded email service.
-	let relay = null;
+	let relay: MailTransport | null = null;
 	const addressKey = mailKeys?.addressKey ?? randomBytes(32);
-	const hash = (address) => createHmac("sha256", addressKey).update(address).digest("hex");
+	const hash = (address: string) => createHmac("sha256", addressKey).update(address).digest("hex");
 	const mail = createMailService({
 		db,
 		addressKey,
@@ -44,18 +58,16 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 		},
 	});
 	async function actor(session: string) {
-		const a = await db.transaction((tx) => RequestActor.resolve(tx, sessionId.parse(session)));
-		if (!(a instanceof RequestActor)) refuse();
+		const a = await gatedTransaction(db, (tx) => RequestActor.resolve(tx, sessionId.parse(session)));
+		if (!(a instanceof RequestActor)) deny("invitation_unavailable");
 		return a;
 	}
-	const invitations = createInvitationService({
+	const service = createInvitationService({
 		db,
 		origin: "http://invitation.example.test",
 		budgetSecret: randomBytes(32).toString("hex"),
 		people: accountPersonProducer,
-		// As the invitation mount checks it: the mail service's own address hash against the active blocks.
-		addressBlocked: (email) =>
-			sql`EXISTS (SELECT 1 FROM suppression WHERE address_hash = ${hash(email.trim().toLowerCase())} AND cleared_at IS NULL)`,
+		addressBlocked: (email) => addressSuppressed(hash(email.trim().toLowerCase())),
 		enqueueMail: async (tx, m, command) => {
 			if (mailFault) throw Error("synthetic_outbox_failure");
 			return mail.append(
@@ -75,25 +87,36 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 			);
 		},
 	});
+	const invitations = {
+		...service,
+		accept: async (session: string, command: unknown) =>
+			seatInvitationAcceptedResult.parse(await service.accept(session, command)),
+		respondResident: async (session: string, command: unknown) =>
+			residentInvitationDecisionResult.parse(await service.respondResident(session, command)),
+	};
 	const identitySecret = randomBytes(32).toString("hex");
-	function native(mode = "open") {
-		const service = createIdentityService({
+	function native(mode: "open" | "invitation_only" | "closed" = "open") {
+		const scheduled: Array<() => Promise<void>> = [],
+			identityMail: Array<{ address: string; purpose: string }> = [];
+		const identity = createIdentityService({
 			db,
 			authDb: admin,
 			admissionDb: db,
 			origin: "http://invitation.example.test",
 			secret: identitySecret,
 			registrationMode: mode,
-			invitations,
-			scheduleDelivery: () => {},
+			registrationCode: "approved-code",
+			invitations: service,
+			scheduleDelivery: (work) => scheduled.push(work),
 			trustedIp: (request) => request.headers.get("x-test-ip") ?? "127.0.0.1",
-			enqueueMail: async () => {
-				throw Error("Not part of invitation registration");
+			enqueueMail: async (_tx, m) => {
+				identityMail.push({ address: m.address, purpose: m.purpose });
+				return randomUUID();
 			},
 			diagnostic: () => {},
 		});
-		const call = (path, body, cookie, headers = {}) =>
-			service.handle(
+		const call = (path: string, body?: unknown, cookie?: string, headers: Record<string, string> = {}) =>
+			identity.handle(
 				new Request("http://invitation.example.test/api/auth/" + path, {
 					method: body === undefined ? "GET" : "POST",
 					headers: {
@@ -106,16 +129,21 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 					...(body === undefined ? {} : { body: JSON.stringify(body) }),
 				}),
 			);
-		return Object.assign(call, { auth: service.auth });
+		async function deliver() {
+			while (scheduled.length) await scheduled.shift()?.();
+		}
+		return Object.assign(call, { auth: identity.auth, identityMail, deliver });
 	}
 	async function dispatch() {
-		for (const claim of await claimDue(db, ["mail"], 100)) await mail.dispatch(claim);
+		for (let claims = await claimDue(db, ["mail"], 100); claims.length; claims = await claimDue(db, ["mail"], 100))
+			for (const claim of claims) await mail.dispatch(claim);
 	}
-	async function proof(invitationId) {
+	async function proof(invitationId: string) {
 		const [i] = await admin
 			.select({ revision: t.invitation.revision })
 			.from(t.invitation)
 			.where(eq(t.invitation.id, invitationId));
+		if (!i) throw Error("No invitation " + invitationId);
 		const [request] = await admin
 			.select({ provider_key: t.mail_request.provider_key })
 			.from(t.mail)
@@ -125,9 +153,9 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 		await dispatch();
 		const row = effects.findLast((e) => e.key === request?.provider_key);
 		if (!row) throw Error("No dispatched invitation");
-		const m = row.text.match(/http:\/\/invitation\.example\.test\/invitation#proof=([^\s]+)/);
-		if (!m) throw Error("Missing invitation proof");
-		return decodeURIComponent(m[1]);
+		const [, token] = row.text.match(/http:\/\/invitation\.example\.test\/invitation#proof=([^\s]+)/) ?? [];
+		if (!token) throw Error("Missing invitation proof");
+		return decodeURIComponent(token);
 	}
 
 	const seed = seeds(admin);
@@ -137,16 +165,22 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 			user: { name: "Synthetic person" },
 			account: { registration_state: state },
 		});
-		return { id: a.id, user: a.user, session: a.session, email: address };
+		return { id: accountId.parse(a.id), user: a.user, session: a.session, email: address };
 	}
-	async function workspace(kind = "plant") {
-		if (kind === "plant") return seed.plant({ name: "Synthetic plant", timezone: "UTC" });
-		return seed.organization(kind, { name: "Synthetic organization" });
+	async function workspace(
+		kind: "plant" | "sending_church" | "sending_network" = "plant",
+		columns: Record<string, unknown> = {},
+	) {
+		const w: Workspace =
+			kind === "plant"
+				? await seed.plant({ name: "Synthetic plant", timezone: "UTC", ...columns })
+				: await seed.organization(kind, { name: "Synthetic organization" });
+		return { ...w, id: tenantId.parse(w.id) };
 	}
-	async function seat(a, w, role = "owner") {
+	async function seat(a: { id: string }, w: Workspace, role: "owner" | "admin" | "member" = "owner") {
 		return seed.seat(a, w, role);
 	}
-	async function resident(w) {
+	async function resident(w: Workspace) {
 		const id = key();
 		await admin.insert(t.person).values({
 			id,
@@ -159,14 +193,14 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 		});
 		return id;
 	}
-	async function setup(kind = "plant") {
+	async function setup(kind: "plant" | "sending_church" | "sending_network" = "plant") {
 		const w = await workspace(kind),
 			sender = await account(),
 			recipient = await account("pending_domain");
 		await seat(sender, w);
 		return { w, sender, recipient };
 	}
-	async function invitation(s, residentId) {
+	async function invitation(s: Awaited<ReturnType<typeof setup>>, residentId?: string) {
 		const command = {
 			requestKey: key(),
 			expectedRevision: "1",
@@ -195,7 +229,7 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 		native,
 		admin,
 		db,
-		/** The runtime login with this schema, for a mount that opens its own pool from the environment. */
+		connections,
 		runtimeUrl: runtimeUrl.href,
 		invitations,
 		seats: createSeatService(db),
@@ -210,10 +244,10 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 		resident,
 		setup,
 		invitation,
-		setMailFault(v) {
+		setMailFault(v: boolean) {
 			mailFault = v;
 		},
-		setTransport(transport) {
+		setTransport(transport: MailTransport | null) {
 			relay = transport;
 		},
 		async close() {
@@ -222,7 +256,20 @@ export async function fixture({ lockTimeout = "0", mailKeys = null } = {}) {
 	};
 }
 
-/** The task reminder port of a seat removal whose tasks are undated, so a replan there would be a bug. */
+export type Fixture = Awaited<ReturnType<typeof fixture>>;
+export const outcome = <V,>(p: Promise<V>): Promise<{ value?: V; error?: unknown }> =>
+	p.then(
+		(value) => ({ value }),
+		(error: unknown) => ({ error }),
+	);
+export const statementText = (query: unknown) =>
+	typeof query === "string"
+		? query
+		: query && typeof query === "object" && "text" in query && typeof query.text === "string"
+			? query.text
+			: "";
+export const codeOf = (error: unknown) => (error instanceof Error && "code" in error ? error.code : undefined);
+
 export const noReminders = async () => {
 	throw Error("unexpected task reminder replan");
 };

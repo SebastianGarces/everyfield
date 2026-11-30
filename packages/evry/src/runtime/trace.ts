@@ -1,21 +1,17 @@
+import { LANGFUSE_SDK_VERSION } from "@langfuse/core";
 import { LangfuseSpanProcessor } from "@langfuse/otel";
 import { propagateAttributes, startObservation } from "@langfuse/tracing";
 import { LangfuseVercelAiSdkIntegration } from "@langfuse/vercel-ai-sdk";
-import { context, diag, DiagLogLevel, type DiagLogger, trace, TraceFlags } from "@opentelemetry/api";
+import { type Attributes, context, diag, DiagLogLevel, type DiagLogger, trace, TraceFlags } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { ExportResultCode } from "@opentelemetry/core";
-import { type SpanExporter, TracerProvider } from "@opentelemetry/sdk-trace";
+import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
+import { CompressionAlgorithm } from "@opentelemetry/otlp-exporter-base";
+import { type ReadableSpan, type SpanExporter, TracerProvider } from "@opentelemetry/sdk-trace";
 import { registerTelemetry } from "ai";
+import { asLogHost, asLogWord, logFailure, logInfo, logLine } from "@everyfield/domain/log";
 import { createHash } from "node:crypto";
 
-// Evry turn tracing in Langfuse (C64): one trace per turn with the full text the model sees, from the AI SDK's own
-// telemetry, plus our spans for the work around the model. Tracing is an observer: a tracing error never reaches a turn,
-// and export runs in the background and is flushed after the response, so it never fails or slows a turn. Without the
-// Langfuse keys nothing is registered and every span below is a no-op. Tracing reports its own state as JSON lines in the
-// server log (registration or refusal, OpenTelemetry's own warnings, each failed export, each flush), and no line holds
-// a key, an auth header or the base URL's user info or query.
-
-/** The time the worker spent claiming the turn from the queue. */
 export type Claimed = { claimStart: Date; claimEnd: Date };
 type Metadata = Record<string, unknown>;
 
@@ -27,42 +23,21 @@ const quietly = <T>(body: () => T): T | undefined => {
 	}
 };
 
-/**
- * Process-wide like the OpenTelemetry globals. Next.js bundles instrumentation in its own layer, with its own copy of
- * this module and of `@opentelemetry/api`, apart from the routes that flush. The route's copy cannot recognize the
- * registered provider through the global (its `ProxyTracerProvider` is another class), so the provider itself lives
- * here. `hidden` holds the values no log line may show (the keys, their Basic auth form, and the base URL's user info,
- * query and fragment), `exported` counts the spans handed to the exporter so far, so a flush reports its share.
- */
 const state = ((globalThis as { [key: symbol]: unknown })[Symbol.for("everyfield.evry.tracing")] ??= {
-	hidden: new Set<string>(),
 	exported: 0,
-}) as { hidden: Set<string>; exported: number; provider?: TracerProvider };
+}) as { exported: number; provider?: TracerProvider };
 
-/** Writes one JSON line with the secrets above masked. Never throws, also when the console itself throws. */
-function log(stream: "log" | "error", line: { event: string } & Metadata) {
-	quietly(() => {
-		let text = JSON.stringify({ component: "evry", ...line });
-		for (const value of state.hidden) text = text.replaceAll(value, "[redacted]");
-		console[stream](text);
-	});
-}
-
-/** A message for a log line. An error shows only its message; a failed flush rejects with a list of them. */
-const describe = (value: unknown): string =>
-	value instanceof Error
-		? value.message
-		: typeof value === "string"
-			? value
-			: Array.isArray(value)
-				? value.map(describe).join("; ")
-				: (quietly(() => JSON.stringify(value)) ?? "");
-
-/** OpenTelemetry's own registration and export messages, at WARN and above. */
+type DiagLevel = "error" | "warn" | "info" | "debug" | "verbose";
 const otelDiag =
-	(level: string) =>
+	(level: DiagLevel) =>
 	(message: string, ...args: unknown[]) =>
-		log("error", { event: "otel_diag", level, message: [message, ...args.map(describe)].join(" ") });
+		quietly(() => {
+			const error = args.find((arg) => arg instanceof Error);
+			const template = asLogWord(`m${createHash("sha256").update(String(message)).digest("hex").slice(0, 12)}`);
+			const fields = { component: "evry", event: "otel_diag", level, template } as const;
+			if (error) logFailure(fields, error);
+			else logLine(fields);
+		});
 const diagLogger: DiagLogger = {
 	error: otelDiag("error"),
 	warn: otelDiag("warn"),
@@ -71,84 +46,127 @@ const diagLogger: DiagLogger = {
 	verbose: otelDiag("verbose"),
 };
 
-/** LangfuseSpanProcessor's own default when it gets no base URL: the EU region. */
-const DEFAULT_BASE_URL = "https://cloud.langfuse.com";
-/** Langfuse's rule for an environment name. */
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const exportsTo = (url: URL, raw: string) =>
+	(url.protocol === "https:" || LOOPBACK.has(url.hostname)) && !url.username && !url.password && !/[?#]/.test(raw);
 const ENVIRONMENT = /^(?!langfuse)[a-z0-9_-]+$/;
 
-/**
- * Logs each failed export. The processor builds its OTLP exporter inside (auth header, compression, batch byte limit),
- * so the wrap goes around that instance and the export itself stays the SDK's own. The SDK versions are pinned, and the
- * export-failure test fails if this shape ever moves.
- */
-function watchExports(processor: LangfuseSpanProcessor) {
-	const exporter = (processor as unknown as { processor?: { _exporter?: SpanExporter } }).processor?._exporter;
-	if (!exporter) return;
-	const send = exporter.export.bind(exporter);
-	exporter.export = (spans, done) => {
-		state.exported += spans.length;
-		send(spans, (result) => {
-			if (result.code !== ExportResultCode.SUCCESS) {
-				const status = (result.error as { code?: unknown } | undefined)?.code;
-				log("error", {
-					event: "trace_export_failed",
-					code: ExportResultCode[result.code],
-					httpStatus: typeof status === "number" ? status : null,
-					message: result.error?.message ?? null,
-				});
+const BATCH_BYTES_DEFAULT = 64 * 1024 * 1024;
+
+const batchBytesMax = (raw: string | undefined) => {
+	const limit = /^\d+$/.test(raw?.trim() ?? "") ? Number(raw) : 0;
+	return Number.isSafeInteger(limit) && limit > 0 ? limit : BATCH_BYTES_DEFAULT;
+};
+
+const textBytes = (attributes: Attributes) =>
+	Object.entries(attributes).reduce(
+		(bytes, [key, value]) =>
+			bytes +
+			key.length +
+			[value].flat().reduce<number>((n, item) => n + (typeof item === "string" ? item.length : 0), 0),
+		0,
+	);
+
+const batchBytes = (spans: ReadableSpan[]) =>
+	spans.reduce(
+		(bytes, span) =>
+			bytes +
+			span.name.length +
+			(span.status.message?.length ?? 0) +
+			textBytes(span.attributes) +
+			span.events.reduce((n, event) => n + event.name.length + textBytes(event.attributes ?? {}), 0) +
+			span.links.reduce((n, link) => n + textBytes(link.attributes ?? {}), 0),
+		0,
+	);
+
+const ERROR_TEXT = new Set(["exception.message", "exception.stacktrace"]);
+const withoutErrorText = (span: ReadableSpan): ReadableSpan =>
+	Object.create(span, {
+		status: { value: { code: span.status.code } },
+		events: {
+			value: span.events.map((event) => ({
+				...event,
+				attributes: Object.fromEntries(Object.entries(event.attributes ?? {}).filter(([key]) => !ERROR_TEXT.has(key))),
+			})),
+		},
+	});
+
+const exportFailed = (code: "FAILED" | "TOO_LARGE", httpStatus: number | null, error: unknown) =>
+	quietly(() => logFailure({ component: "evry", event: "trace_export_failed", code, httpStatus }, error));
+
+function langfuseExporter(publicKey: string, secretKey: string, baseUrl: string, bytesMax: number): SpanExporter {
+	const otlp = new OTLPTraceExporter({
+		url: `${baseUrl}/api/public/otel/v1/traces`,
+		headers: {
+			Authorization: `Basic ${Buffer.from(`${publicKey}:${secretKey}`).toString("base64")}`,
+			"x-langfuse-sdk-name": "javascript",
+			"x-langfuse-sdk-version": LANGFUSE_SDK_VERSION,
+			"x-langfuse-public-key": publicKey,
+			"x-langfuse-ingestion-version": "4",
+		},
+		timeoutMillis: 5000,
+		compression: CompressionAlgorithm.GZIP,
+	});
+	return {
+		export(raw, done) {
+			state.exported += raw.length;
+			const spans = raw.map(withoutErrorText);
+			if (batchBytes(spans) > bytesMax) {
+				const error = new RangeError("span batch over the byte limit");
+				exportFailed("TOO_LARGE", null, error);
+				return done({ code: ExportResultCode.FAILED, error });
 			}
-			done(result);
-		});
+			otlp.export(spans, (result) => {
+				if (result.code !== ExportResultCode.SUCCESS) {
+					const status = (result.error as { code?: unknown } | undefined)?.code;
+					exportFailed("FAILED", typeof status === "number" ? status : null, result.error ?? null);
+				}
+				done(result);
+			});
+		},
+		forceFlush: () => otlp.forceFlush(),
+		shutdown: () => otlp.shutdown(),
 	};
 }
 
-/**
- * Sends spans and AI SDK telemetry to Langfuse when LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set, with
- * LANGFUSE_BASE_URL (default: the SDK's EU host) and LANGFUSE_TRACING_ENVIRONMENT. A configuration that can never export
- * is refused: an environment name Langfuse rejects, or a base URL that is not an absolute http(s) URL. Writes one
- * startup line either way. Once per process, from Next.js instrumentation.
- */
 export function registerTracing(env: Record<string, string | undefined> = process.env) {
 	const { LANGFUSE_PUBLIC_KEY: publicKey, LANGFUSE_SECRET_KEY: secretKey } = env;
 	const environment = env.LANGFUSE_TRACING_ENVIRONMENT;
-	const baseUrl = env.LANGFUSE_BASE_URL ?? DEFAULT_BASE_URL;
+	const baseUrl = env.LANGFUSE_BASE_URL ?? "";
 	const parsed = baseUrl === baseUrl.trim() ? URL.parse(baseUrl) : null;
 	const url = parsed?.protocol === "http:" || parsed?.protocol === "https:" ? parsed : null;
-	const credentials = publicKey && secretKey && Buffer.from(`${publicKey}:${secretKey}`).toString("base64");
-	for (const value of [publicKey, secretKey, credentials, parsed?.username, parsed?.password])
-		if (value) state.hidden.add(value);
-	for (const value of [parsed?.search, parsed?.hash]) if (value && value.length > 1) state.hidden.add(value.slice(1));
 	const environmentValid = environment === undefined || ENVIRONMENT.test(environment);
-	const config = { baseUrlHost: url?.host ?? null, environment: environment ?? null, environmentValid };
-	const reason =
-		!publicKey || !secretKey
-			? "missing_keys"
-			: !url
-				? "invalid_base_url"
-				: !environmentValid
-					? "invalid_environment"
-					: undefined;
-	if (reason) {
-		log("error", { event: "tracing_disabled", reason, ...config });
+	const config = {
+		component: "evry",
+		baseUrlHost: url ? asLogHost(url.host) : null,
+		environment: environment === undefined ? null : asLogWord(environment),
+		environmentValid,
+	} as const;
+	const disabled = (reason: "missing_keys" | "invalid_base_url" | "invalid_environment") => {
+		quietly(() => logLine({ ...config, event: "tracing_disabled", reason }));
 		return false;
-	}
-	const processor = new LangfuseSpanProcessor({ publicKey, secretKey, baseUrl, environment });
-	watchExports(processor);
+	};
+	if (!publicKey || !secretKey) return disabled("missing_keys");
+	if (!url || !exportsTo(url, baseUrl)) return disabled("invalid_base_url");
+	if (!environmentValid) return disabled("invalid_environment");
+	const exporter = langfuseExporter(
+		publicKey,
+		secretKey,
+		baseUrl,
+		batchBytesMax(env.LANGFUSE_OTEL_MAX_BATCH_SIZE_BYTES),
+	);
+	const processor = new LangfuseSpanProcessor({ publicKey, secretKey, baseUrl, environment, exporter });
 	diag.setLogger(diagLogger, DiagLogLevel.WARN);
-	log("log", { event: "tracing_registered", ...config });
+	quietly(() => logInfo({ ...config, event: "tracing_registered" }));
 	if (!context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable()))
-		log("error", { event: "tracing_not_global", which: "setGlobalContextManager" });
+		quietly(() => logLine({ component: "evry", event: "tracing_not_global", which: "setGlobalContextManager" }));
 	const provider = new TracerProvider({ spanProcessors: [processor] });
 	if (trace.setGlobalTracerProvider(provider)) state.provider = provider;
-	else log("error", { event: "tracing_not_global", which: "setGlobalTracerProvider" });
+	else quietly(() => logLine({ component: "evry", event: "tracing_not_global", which: "setGlobalTracerProvider" }));
 	registerTelemetry(new LangfuseVercelAiSdkIntegration());
 	return true;
 }
 
-/**
- * Exports the spans still buffered and writes how many went to the exporter, or why the flush failed. Call it inside
- * after(), once the response and the turn are done. Writes nothing when tracing is not registered. Never throws.
- */
 export async function flushTraces() {
 	const { provider } = state;
 	if (!provider) return;
@@ -156,20 +174,15 @@ export async function flushTraces() {
 	const before = state.exported;
 	try {
 		await provider.forceFlush();
-		log("log", {
-			event: "traces_flushed",
-			spans: state.exported - before,
-			ms: Math.round(performance.now() - started),
-		});
+		const spans = state.exported - before;
+		const ms = Math.round(performance.now() - started);
+		quietly(() => logInfo({ component: "evry", event: "traces_flushed", spans, ms }));
 	} catch (error) {
-		log("error", { event: "traces_flush_failed", message: describe(error) });
+		const first = Array.isArray(error) ? (error.find((e) => e instanceof Error) ?? error) : error;
+		quietly(() => logFailure({ component: "evry", event: "traces_flush_failed" }, first));
 	}
 }
 
-/**
- * One trace per turn: its id derives from the turn id (Langfuse's createTraceId rule, computed synchronously), so the
- * stream route can add its delivery span to it.
- */
 const turnContext = (turnId: string) => ({
 	traceId: createHash("sha256").update(turnId).digest("hex").slice(0, 32),
 	spanId: "0123456789abcdef",
@@ -177,15 +190,10 @@ const turnContext = (turnId: string) => ({
 	isRemote: true,
 });
 
-/** A span that already ended, under the active observation. */
 function past(name: string, start: Date, end: Date) {
 	quietly(() => startObservation(name, {}, { startTime: start }).end(end));
 }
 
-/**
- * Runs `body` in a child observation of the active trace. The span carries timing and `metadata` only: model input and
- * output come from the AI SDK spans. A tracing failure never reaches the caller; `body`'s own errors pass through.
- */
 export async function traced<T>(name: string, body: () => Promise<T>, metadata?: (result: T) => Metadata): Promise<T> {
 	const span = quietly(() => startObservation(name));
 	const active = span && quietly(() => trace.setSpan(context.active(), span.otelSpan));
@@ -200,10 +208,6 @@ export async function traced<T>(name: string, body: () => Promise<T>, metadata?:
 	}
 }
 
-/**
- * The turn's trace, from submit to the saved end: queue wait, queue claim and turn load as past spans, then `body`
- * inside the root observation. `body` reports the turn's final answer as the trace output.
- */
 export async function traceTurn<T>(
 	turn: { turnId: string; conversationId: string; submittedAt: Date; request: string; claimed?: Claimed },
 	body: (report: (output: Metadata) => void) => Promise<T>,
@@ -235,12 +239,6 @@ export async function traceTurn<T>(
 	);
 }
 
-/**
- * Called by an observer right after it delivered a turn's first saved text: a span in that turn's trace from the save to
- * the delivery, with the time from submit when the observer also saw the user's message. The span starts on the database
- * clock and ends on the app clock, so its length includes their offset. The poll is `submitToFirstSseMs` minus the
- * turn's `submitToFirstTextMs`: both measure app time against the database's submit time, so the offset cancels.
- */
 export function traceDelivery(turnId: string, savedAt: Date, submittedAt: Date | null) {
 	const delivered = new Date();
 	quietly(() =>

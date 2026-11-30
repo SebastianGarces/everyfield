@@ -6,15 +6,17 @@ import { useState } from "react";
 import { canDeleteWorkspace } from "../model";
 import type { DeletionStatus, DigestSchedule, PlantOwner, PlantSettings, SectionResult } from "../port";
 import { attempt } from "../save";
-import { SaveError, SaveFooter, SectionBody, SettingRow } from "../SettingsDialog";
+import { SaveFooter, SectionBody, SettingRow } from "../SectionParts";
+import { SaveError } from "../SaveError";
 import { useDraft, useSection, useSettings } from "../store";
-import { hourLabel, WEEKDAYS, zoneLabel } from "../time";
+import { hourLabel, WEEKDAYS, zoneLabel } from "../../../components/time.ts";
 import { PlantTimezoneDialog } from "../flows/PlantTimezoneDialog";
+import { LeadPlanter } from "../flows/LeadPlanter";
+import { ReportingRegion } from "../flows/RegionPicker";
 import { WorkspaceDeletionDialog } from "../flows/DeletionDialogs";
 
 type PlantSection = Extract<SectionResult, { section: "plant" }>;
 
-// Text inputs hold strings; an empty optional field saves as null (REQ-IDN-011: independent nullable fields).
 type Form = {
 	name: string;
 	street: string;
@@ -81,7 +83,10 @@ function ChurchLoaded({
 	plant: PlantOwner;
 	onDeletionRequested: (status: DeletionStatus | null) => void;
 }) {
-	const { state, replace, reload } = useSection({ section: "plant", plant });
+	const { state, replace, reload } = useSection(
+		{ section: "plant", plant },
+		{ key: "church", formOf: (section) => formOf(section.values) },
+	);
 	return (
 		<LoadableView
 			state={state}
@@ -125,8 +130,6 @@ function ChurchForm({
 	const visible = showErrors ? errors : {};
 	const set = <K extends keyof Form>(key: K, value: Form[K]) => setDraft({ ...draft, [key]: value });
 
-	// One section save sends up to three contract changes as one write. A refusal saves none of them, keeps every
-	// value in the draft and says why.
 	const save = () => {
 		setShowErrors(true);
 		if (Object.keys(errors).length > 0) return;
@@ -148,7 +151,7 @@ function ChurchForm({
 					? { kind: "digest" as const, value: sent.digest }
 					: null,
 			].filter((c) => c !== null);
-			if (changes.length === 0) return { ok: true, server: saved };
+			if (changes.length === 0) return { status: "ok", value: saved };
 			const result = await attempt("plant-settings", (requestKey) =>
 				port.saveChurch({
 					requestKey,
@@ -156,10 +159,10 @@ function ChurchForm({
 					input: { plant: section.plant, changes },
 				}),
 			);
-			if (!result.ok) return { ok: false, refusal: result.refusal };
+			if (result.status !== "ok") return result;
 			const current = result.value.current.section === "plant" ? result.value.current : section;
 			replace(current);
-			return { ok: true, server: formOf(current.values) };
+			return { status: "ok", value: formOf(current.values) };
 		});
 	};
 
@@ -182,6 +185,12 @@ function ChurchForm({
 							invalid={Boolean(visible.name)}
 						/>
 					</Field>
+				</SettingRow>
+				<SettingRow
+					label="Lead planter"
+					description="The person who leads your church. It is a role on your team list, not a permission."
+				>
+					<LeadPlanter plant={section.plant} onSaved={reload} />
 				</SettingRow>
 				<SettingRow
 					label="Address"
@@ -215,6 +224,12 @@ function ChurchForm({
 							</Field>
 						</div>
 					</div>
+				</SettingRow>
+				<SettingRow
+					label="Reporting Region"
+					description="The official metro or micro area sending churches and networks group you by. Never your street."
+				>
+					<ReportingRegion onSaved={reload} />
 				</SettingRow>
 				<SettingRow label="About" description="Optional. A few sentences for your church page.">
 					<Field label={<span className="sr-only">About your church</span>} error={visible.description}>
@@ -268,7 +283,7 @@ function ChurchForm({
 				</SettingRow>
 				{canDeleteWorkspace(viewer) ? (
 					<SettingRow
-						label="Delete church workspace"
+						label="Delete church plant account"
 						description="Only the Owner can do this. You have 30 days to cancel."
 					>
 						<WorkspaceDeletionDialog
@@ -306,7 +321,6 @@ function ChurchForm({
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourLabel(h) }));
 const DAYS = WEEKDAYS.map((label, i) => ({ value: String(i), label }));
 
-/** Off, daily at an hour, or weekly on a day at an hour (digestSchedule). The defaults are Sunday at 4:00 PM. */
 function DigestControl({ value, onChange }: { value: DigestSchedule; onChange: (next: DigestSchedule) => void }) {
 	const hour = value.cadence === "off" ? 16 : value.hour;
 	const weekday = value.cadence === "weekly" ? value.weekday : 0;
@@ -329,7 +343,6 @@ function DigestControl({ value, onChange }: { value: DigestSchedule; onChange: (
 			{value.cadence === "weekly" ? (
 				<Select
 					aria-label="Digest day"
-					className="w-[150px]"
 					options={DAYS}
 					value={String(value.weekday)}
 					onValueChange={(v) => onChange({ ...value, weekday: Number(v) })}
@@ -338,7 +351,6 @@ function DigestControl({ value, onChange }: { value: DigestSchedule; onChange: (
 			{value.cadence !== "off" ? (
 				<Select
 					aria-label="Digest time"
-					className="w-[130px]"
 					options={HOURS}
 					value={String(value.hour)}
 					onValueChange={(v) => onChange({ ...value, hour: Number(v) })}

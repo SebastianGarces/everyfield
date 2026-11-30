@@ -4,11 +4,12 @@ import { and, eq, sql, type SQL } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import "server-only";
 import { z } from "zod";
+import { queueJobsFor } from "../../jobs/queue.ts";
+import { effectiveAdultSql, plantTodaySql } from "../adult.ts";
 import { deny, type Tx } from "../core.ts";
 
-/** Households, tags, skills and photos belong to plant people only. */
 export function plantId(ctx: { selected: Owner }): string {
-	if (ctx.selected.kind !== "plant") deny();
+	if (ctx.selected.kind !== "plant") deny("unavailable");
 	return ctx.selected.id;
 }
 
@@ -27,7 +28,6 @@ export const addressOf = (row: Address): Address => ({
 	postal_code: row.postal_code,
 	country: row.country,
 });
-/** REQ-PPL-009: an address is meaningful when any part has text. */
 export const hasAddress = (row: Address) => Object.values(addressOf(row)).some((v) => v !== null && v.trim() !== "");
 export const addressView = (row: Address) => ({
 	street: row.street,
@@ -45,14 +45,10 @@ const factRow = z.object({
 	household_id: z.uuid().nullable(),
 	household_role: z.enum(["head", "spouse", "child", "other"]).nullable(),
 	photo_object_id: z.uuid().nullable(),
+	adult: z.enum(["adult", "child", "unknown"]),
 	...address,
 });
 export type PersonFacts = z.infer<typeof factRow>;
-/**
- * The Person columns these fields read and write. A missing or foreign Person is unavailable. A write passes the related
- * row it also needs (a household, tags, an upload) as `extra`, a scalar subquery that may name the outer `person`, so
- * both come back in one round trip. `id` may be a scalar subquery that finds the Person, such as from one of its skills.
- */
 export async function personFacts(
 	tx: Tx,
 	plant: string,
@@ -69,6 +65,11 @@ export async function personFacts(
 			household_id: tables.person.household_id,
 			household_role: tables.person.household_role,
 			photo_object_id: tables.person.photo_object_id,
+			adult: sql<string>`${effectiveAdultSql(
+				sql`${tables.person.birth_date}`,
+				sql`${tables.person.adult_classification}`,
+				plantTodaySql(sql`${tables.person.plant_id}`),
+			)}`,
 			street: tables.person.street,
 			city: tables.person.city,
 			state_province: tables.person.state_province,
@@ -80,42 +81,29 @@ export async function personFacts(
 		.where(
 			and(eq(tables.person.id, id), eq(tables.person.tenant_id, plant), eq(tables.person.plant_id, plant), visible),
 		);
-	if (!row) deny();
+	if (!row) deny("unavailable");
 	return { ...factRow.parse(row), extra: row.extra };
 }
-/** New current facts name only a live Person (REQ-PPL-024). */
 export function livePerson(p: PersonFacts) {
-	if (p.state !== "live") deny();
+	if (p.state !== "live") deny("unavailable");
 }
 export function expectRevision(actual: string, expected: string) {
 	if (actual !== expected) deny("conflict");
 }
 export const next = (rev: string) => String(BigInt(rev) + 1n);
 
-/**
- * One object cleanup job queued in the write's own statement. The worker deletes only unreferenced objects. An upload
- * queues its orphan check at expiry and a replaced or removed photo queues its release now, so each has its own key.
- */
 export function queueObjectCleanup(
-	tx: Tx,
 	plant: string,
 	fileId: string,
 	cause: "upload" | "release",
 	eligibleAt = sql`clock_timestamp()`,
 ) {
-	return tx
-		.insert(tables.job)
-		.values({
-			tenant_id: plant,
-			kind: "object_cleanup",
-			subject_record_id: fileId,
-			producer_key: `person-photo-${cause}/${fileId}`,
-			source_revision: null,
-			state: "ready",
-			eligible_at: eligibleAt,
-			attempt_count: 0,
-			max_attempts: 4,
-			claim_generation: "0",
-		})
-		.onConflictDoNothing();
+	return queueJobsFor(sql``, {
+		kind: "object_cleanup",
+		tenant: sql`${plant}::uuid`,
+		subject: sql`${fileId}::uuid`,
+		key: sql`${`person-photo-${cause}/${fileId}`}::text`,
+		eligibleAt,
+		conflict: "skip",
+	});
 }

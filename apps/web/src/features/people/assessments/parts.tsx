@@ -2,12 +2,15 @@
 
 import { Button, SegmentedControl } from "@everyfield/ui/controls";
 import { cn } from "@everyfield/ui/foundations";
+import { UNREADABLE_DOCUMENT } from "@everyfield/contracts/people";
 import { useId, useState, type ReactNode } from "react";
 import type { Outcome } from "../../../components/save/model.ts";
 import { problemText } from "../parts.tsx";
 import { withCorrections, withRecord } from "./model.ts";
+import { READ_FAILED } from "../../../components/read-failed.ts";
+import type { ReadFailure } from "../../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
-/** Why a record was not saved, or may not be, in words. `busy` means another change to this person is still saving. */
 export function recordProblem(code: string): string {
 	switch (code) {
 		case "busy":
@@ -17,7 +20,7 @@ export function recordProblem(code: string): string {
 		case "storage_unavailable":
 			return "Document storage is not set up yet. Save without the document, or try again later.";
 		case "unreadable_document":
-			return "This file could not be read as a PDF, JPG or PNG. Choose another file of 10 MB or less.";
+			return UNREADABLE_DOCUMENT;
 		case "upload_failed":
 			return "The document did not upload, and nothing was saved. Try again in a moment.";
 		case "upload_lost":
@@ -27,10 +30,6 @@ export function recordProblem(code: string): string {
 	}
 }
 
-/**
- * One required choice from a few (a score, a rating), as a labelled segmented group. A missing choice marks the group
- * invalid, so the form's focus step lands on its first option.
- */
 export function ChoiceField<V extends string>({
 	label,
 	value,
@@ -47,7 +46,6 @@ export function ChoiceField<V extends string>({
 	aside?: ReactNode;
 }) {
 	const id = useId();
-	// The group names itself (with its error); the visible label repeats that name for sighted readers.
 	return (
 		<div className="flex min-w-0 flex-col gap-1.5">
 			<div className="flex items-center justify-between gap-3">
@@ -68,7 +66,7 @@ export function ChoiceField<V extends string>({
 					)}
 				/>
 			</div>
-			<div aria-live="polite" className="empty:hidden">
+			<div aria-live="polite" className="empty:sr-only">
 				{error ? (
 					<p id={`${id}-error`} className="text-xs font-medium text-magenta-600">
 						{error}
@@ -79,21 +77,27 @@ export function ChoiceField<V extends string>({
 	);
 }
 
-/** "Show earlier" under a history: reads the next page and adds it below. */
-export function ShowEarlier({ loading, failed, onClick }: { loading: boolean; failed: boolean; onClick: () => void }) {
+export function ShowEarlier({
+	loading,
+	failed,
+	onClick,
+}: {
+	loading: boolean;
+	failed: "lost" | "failed" | null;
+	onClick: () => void;
+}) {
 	return (
 		<div className="mt-2 flex flex-wrap items-center gap-3">
 			<Button size="sm" variant="ghost" loading={loading} onClick={onClick}>
 				Show earlier
 			</Button>
-			<span aria-live="polite" className="text-xs text-text-3 empty:hidden">
-				{failed ? "Earlier records did not load. Try again." : ""}
+			<span aria-live="polite" className="text-xs text-text-3 empty:sr-only">
+				{failed === "failed" ? READ_FAILED : failed ? "Earlier records did not load. Try again." : ""}
 			</span>
 		</div>
 	);
 }
 
-/** Who recorded an entry: "you", or a team member without naming another account. */
 export function recorder(actor: { kind: string; accountId?: string }, accountId: string): string {
 	if (actor.kind === "current_account") return actor.accountId === accountId ? "you" : "a team member";
 	return "a former team member";
@@ -102,19 +106,13 @@ export function recorder(actor: { kind: string; accountId?: string }, accountId:
 type Page<R> = { items: R[]; next: number | null; total: number };
 type Dated = { id: string; occurredOn: string; recordedAt: string };
 
-/**
- * A record history, latest first: the first page from the person page, later pages on "Show earlier", and records
- * this page saved. A page that arrives after a save never removes or replaces that record: pages only add the records
- * they bring, and a record already shown keeps its place.
- */
 export function useHistory<R extends Dated & { revision: string }>(
 	initial: Page<R> | null,
-	load: (page: number) => Promise<Outcome<Page<R>>>,
-	/** Records saved elsewhere on the page (corrections); each replaces the shown copy of that record when newer. */
+	load: (page: number) => Promise<Outcome<Page<R>> | ReadFailure>,
 	pushed: readonly R[] = [],
 ) {
 	const [page, setPage] = useState<Page<R>>(initial ?? { items: [], next: null, total: 0 });
-	const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+	const [state, setState] = useState<"idle" | "loading" | "lost" | "failed">("idle");
 	const add = (record: R) =>
 		setPage((p) => ({
 			...p,
@@ -125,8 +123,8 @@ export function useHistory<R extends Dated & { revision: string }>(
 		const next = page.next;
 		if (next === null || state === "loading") return;
 		setState("loading");
-		const r = await load(next).catch((): Outcome<Page<R>> => ({ status: "lost" }));
-		if (r.status !== "ok") return setState("failed");
+		const r = await load(next).catch((): Outcome<Page<R>> => lost);
+		if (r.status !== "ok") return setState(r.status === "failed" ? "failed" : "lost");
 		setState("idle");
 		setPage((p) => ({
 			items: [...p.items, ...r.value.items.filter((x) => !p.items.some((y) => y.id === x.id))],
@@ -135,5 +133,13 @@ export function useHistory<R extends Dated & { revision: string }>(
 		}));
 	}
 	const items = withCorrections(page.items, pushed);
-	return { ...page, items, setPage, add, more, loading: state === "loading", failed: state === "failed" };
+	return {
+		...page,
+		items,
+		setPage,
+		add,
+		more,
+		loading: state === "loading",
+		failed: state === "lost" || state === "failed" ? state : null,
+	};
 }

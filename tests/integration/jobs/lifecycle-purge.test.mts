@@ -1,6 +1,11 @@
+import "../platform/setup.mts";
+import { openedDeletion } from "../../support/deletion-cookie.mts";
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
+import { S3Client } from "../../../packages/db/src/schema/storage.ts";
+import { accountId, sessionId } from "../../../packages/contracts/src/common/values.ts";
+import type { SettingsContext } from "../../../packages/contracts/src/settings/server.ts";
 import { testDatabase } from "../../support/test-database.mts";
 import { sql, eq } from "../../../packages/db/src/query.ts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
@@ -10,57 +15,63 @@ import { createOrganizationAdapter } from "../../../packages/domain/src/organiza
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import { identityAuth } from "../../../packages/domain/src/identity/auth.ts";
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
-import { queueJobs } from "../../../apps/web/src/server/jobs/queue.ts";
+import { queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
 import { scheduledJobs } from "../../../apps/web/src/server/jobs/scheduled.ts";
 import { ok } from "../../support/fixture.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
-// REQ-IDN-032: a requested deletion finishes on its own. The account or church requests deletion through the real
-// settings operation; once the cancellation deadline has passed, the every-minute scheduled run claims the purge job and
-// purges on the cleanup login. Runs on a suite schema of the shared development (or disposable CI) database, with three
-// logins (runtime, cleanup, auth) and a synthetic private bucket.
 const database = await testDatabase({
 	prefix: "t128",
 	roles: { runtime: ["runtime"], cleanup: ["cleanup"], auth: ["auth"] },
 });
 const { admin } = database;
 const { runtime: db, cleanup: cleanupDb, auth: authDb } = database.pools;
-let api, onboarding, credentials, signInAuth;
+let credentials: ReturnType<typeof createAccountCredentials>;
+let api: ReturnType<typeof settingsApi<typeof credentials>>;
+let onboarding: ReturnType<typeof createOnboardingProducer>;
+let signInAuth: ReturnType<typeof identityAuth>;
 const origin = "http://purge.localhost";
-const secret = randomBytes(40).toString("hex"),
-	cron = "cron-" + randomUUID();
-const ingress = new Map();
+const secret = randomBytes(40).toString("hex");
+const ingress = new Map<string, Request>();
 
-// The private bucket: deletes succeed unless `failing` says the provider times out.
-const objects = new Map();
+const objects = new Map<string, Buffer>();
 let failing = 0;
-const storage = {
-	bucket: "synthetic-only",
-	client: {
-		send: async (command) => {
-			assert.equal(command.constructor.name, "DeleteObjectCommand");
-			if (failing > 0) {
-				failing--;
-				throw Error("provider_timeout");
-			}
-			objects.delete(command.input.Key);
-			return {};
-		},
-	},
-};
-let tick;
+class DeletingClient extends S3Client {
+	constructor() {
+		super({
+			region: "us-east-1",
+			endpoint: "https://example.invalid",
+			forcePathStyle: true,
+			credentials: { accessKeyId: "test", secretAccessKey: "test" },
+		});
+	}
+	override async send(command: { input: { Key?: string } }) {
+		assert.equal(command.constructor.name, "DeleteObjectCommand");
+		if (failing > 0) {
+			failing--;
+			throw Error("provider_timeout");
+		}
+		objects.delete(String(command.input.Key));
+		return {};
+	}
+}
+const storage = { bucket: "synthetic-only", client: new DeletingClient() };
+let tick: ReturnType<typeof scheduledJobs>;
 async function run() {
-	const response = await tick(
-		new Request("http://localhost/api/cron/jobs", { headers: { authorization: `Bearer ${cron}` } }),
-	);
+	const response = await tick();
 	assert.equal(response.status, 200);
 	return response.json();
 }
 
 const command = (input = {}, expectedRevision = "1") => ({ input, expectedRevision, requestKey: randomUUID() });
-const ctx = (a, selected = { kind: "account", id: a.id }) => ({ session: a.session, selected });
+type Member = { id: string; user: string; email: string; password: string; session: SettingsContext["session"] };
+const ctx = (a: Member, selected: SettingsContext["selected"] = { kind: "account", id: accountId.parse(a.id) }) => ({
+	session: a.session,
+	selected,
+});
 
 before(async () => {
-	const organizationEffects = {
+	const organizationEffects: Parameters<typeof createOrganizationAdapter>[0] = {
 		invitation: async () => {},
 		invalidate: (tx) => queueJobs(tx, []),
 	};
@@ -75,17 +86,19 @@ before(async () => {
 			if (!request) throw Error("missing_native_request");
 			return { request, trustedIp: "198.51.100.21", viewer: null };
 		},
+		diagnostic: () => {},
 		responseCookies: async () => {},
 		deliverVerification: async () => {},
-		securityNotice: async () => {},
+		securityNotice: async () => randomUUID(),
 	});
 	api = settingsApi({
-		organizations: createOrganizationAdapter(organizationEffects, { candidates: async () => [] }),
+		organizations: createOrganizationAdapter(organizationEffects, {
+			candidates: () => sql`SELECT NULL::uuid WHERE false`,
+		}),
 		organizationEffects,
-		effects: { replan: async () => {} },
+		effects: { replan: async () => randomUUID() },
 		suppression: async () => "unavailable",
 		avatarCleanup: { queue: (tx) => queueJobs(tx, []) },
-		// As the settings mount queues it (apps/web/src/features/settings/server.ts).
 		deletion: {
 			queue: (tx, i) =>
 				queueJobs(tx, [
@@ -98,7 +111,6 @@ before(async () => {
 						eligibleAt: i.eligibleAt,
 					},
 				]),
-			// Notice mail is covered by workspace-deletion-mail.test.mts.
 			workspaceNotice: async () => {},
 		},
 		credentials,
@@ -112,13 +124,13 @@ before(async () => {
 			throw Error("not expected");
 		},
 	});
-	tick = scheduledJobs({ secret: cron, db, storage, cleanup: cleanupDb, reminders: null, digests: null, mail: null });
+	tick = scheduledJobs({ db, storage, cleanup: cleanupDb, effects: null, digests: null, mail: null });
 });
 after(database.close);
 
-const signIn = (a) => signInAuth.api.signInEmail({ body: { email: a.email, password: a.password }, asResponse: true });
-/** A signed-up account with a password and a live session, as Better Auth creates it. */
-async function member() {
+const signIn = (a: Pick<Member, "email" | "password">) =>
+	signInAuth.api.signInEmail({ body: { email: a.email, password: a.password }, asResponse: true });
+async function member(): Promise<Member> {
 	const email = randomUUID() + "@example.test",
 		password = "Initial secret 2468!";
 	const signed = await signInAuth.api.signUpEmail({ body: { name: "Purge User", email, password } });
@@ -135,14 +147,11 @@ async function member() {
 		.join("; ");
 	const request = new Request(origin + "/api/settings", { method: "POST", headers: { origin, cookie } });
 	const s = await signInAuth.api.getSession({ headers: request.headers });
+	assert.ok(s);
 	ingress.set(s.session.id, request);
-	return { id, user: signed.user.id, email, password, session: s.session.id };
+	return { id, user: signed.user.id, email, password, session: sessionId.parse(s.session.id) };
 }
-/**
- * One private file the tenant owns, with its bytes in the bucket. It is referenced as a live file is (an account's
- * avatar, or a church person's photo), so the scheduled orphan sweep leaves it for the purge.
- */
-async function file(tenant) {
+async function file(tenant: string) {
 	const [account] = await admin.select({ id: t.account.id }).from(t.account).where(eq(t.account.id, tenant));
 	const id = randomUUID(),
 		key = `private/${tenant}/${randomUUID()}`,
@@ -163,36 +172,31 @@ async function file(tenant) {
 	});
 	if (account) await admin.update(t.account).set({ avatar_object_id: id }).where(eq(t.account.id, tenant));
 	else {
-		const [person] = await admin
-			.select({ id: t.person.id })
-			.from(t.person)
-			.where(eq(t.person.plant_id, tenant))
-			.limit(1);
+		const person = (
+			await admin.select({ id: t.person.id }).from(t.person).where(eq(t.person.plant_id, tenant)).limit(1)
+		)[0]!;
 		await admin.update(t.person).set({ photo_object_id: id }).where(eq(t.person.id, person.id));
 	}
 	return { id, key };
 }
-const revisionOf = async (id) => (await admin.select().from(t.account).where(eq(t.account.id, id)))[0].revision;
-const witnessOf = async (subject) =>
-	(await admin.select().from(t.lifecycle_witness).where(eq(t.lifecycle_witness.opaque_subject_id, subject)))[0];
-const jobOf = async (witness) =>
+const revisionOf = async (id: string) =>
+	(await admin.select().from(t.account).where(eq(t.account.id, id)))[0]!.revision;
+const witnessesOf = (subject: string) =>
+	admin.select().from(t.lifecycle_witness).where(eq(t.lifecycle_witness.opaque_subject_id, subject));
+const witnessOf = async (subject: string) => (await witnessesOf(subject))[0]!;
+const jobOf = async (witness: string) =>
 	(
 		await admin
 			.select()
 			.from(t.job)
 			.where(sql`${t.job.kind}='lifecycle_purge' AND ${t.job.subject_record_id}=${witness}`)
-	)[0];
-/**
- * The 30 days pass: the request and its purge job move back, as if made 31 days ago. The witness clock is immutable
- * (trigger witness_clock), so the suite's schema owner lifts that trigger for this one update only.
- */
-async function graceEnds(witness) {
+	)[0]!;
+async function graceEnds(witness: string) {
 	await admin.transaction(async (tx) => {
 		await tx.execute(sql`ALTER TABLE lifecycle_witness DISABLE TRIGGER witness_clock`);
 		await tx.execute(
 			sql`UPDATE lifecycle_witness SET requested_at=requested_at-interval '31 days',cancel_until=cancel_until-interval '31 days' WHERE id=${witness}`,
 		);
-		// Deferred checks on the row run now, so the trigger can return.
 		await tx.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
 		await tx.execute(sql`ALTER TABLE lifecycle_witness ENABLE TRIGGER witness_clock`);
 		await tx.execute(
@@ -200,23 +204,21 @@ async function graceEnds(witness) {
 		);
 	});
 }
-const openDeletion = (a) => credentials.openAccountDeletion({ email: a.email, password: a.password }, null);
+const openDeletion = (a: Member) => credentials.openAccountDeletion({ email: a.email, password: a.password }, null);
 
 test("AC:TARGET-IDN-032 after Delete my account and the grace period, a scheduled tick purges the account and the old login is refused", async () => {
 	const a = await member();
 	const avatar = await file(a.id);
 	await admin.update(t.account).set({ avatar_object_id: avatar.id }).where(eq(t.account.id, a.id));
 	const pending = ok(
-		await db.transaction((tx) => api.requestAccountDeletion(tx, ctx(a), command({ confirmed: true }, "1"))),
+		await gatedTransaction(db, (tx) => api.requestAccountDeletion(tx, ctx(a), command({ confirmed: true }, "1"))),
 	);
 	assert.equal(pending.status, "pending_deletion");
-	// Before the purge the password opens the restricted deletion page for this request.
 	const opened = await openDeletion(a);
 	assert.equal(opened.status, "ok", JSON.stringify(opened));
 	assert.equal(opened.value.requestId, pending.requestId);
 	const w = await witnessOf(a.id);
 
-	// Inside the grace period a tick leaves the request and its job alone.
 	const early = await run();
 	assert.equal(early.purged, 0);
 	assert.equal((await witnessOf(a.id)).state, "pending_deletion");
@@ -231,18 +233,16 @@ test("AC:TARGET-IDN-032 after Delete my account and the grace period, a schedule
 	assert.equal(purged.state, "purged");
 	assert.equal(purged.request_id, pending.requestId);
 	assert.notEqual(purged.live_purged_at, null);
-	assert.equal(purged.copy_expires_at.getTime() - purged.live_purged_at.getTime(), 7 * 86400_000);
+	assert.equal(purged.copy_expires_at!.getTime() - purged.live_purged_at!.getTime(), 7 * 86400_000);
 	assert.equal((await jobOf(w.id)).state, "succeeded");
 	assert.equal(objects.has(avatar.key), false);
-	assert.equal((await admin.select().from(t.file_object).where(eq(t.file_object.id, avatar.id)))[0].state, "purged");
+	assert.equal((await admin.select().from(t.file_object).where(eq(t.file_object.id, avatar.id)))[0]!.state, "purged");
 
-	// The old email and password no longer sign in, and the deletion page asks for proof again.
 	const rejected = await signIn(a);
 	assert.notEqual(rejected.status, 200);
 	assert.deepEqual(await openDeletion(a), { status: "refused", code: "proof_invalid" });
 	assert.equal(await readViewer(db, a.session), null);
 
-	// A later tick finds nothing more to purge.
 	assert.equal((await run()).purged, 0);
 });
 
@@ -250,7 +250,7 @@ test("AC:TARGET-IDN-032 a removal the provider does not confirm keeps the accoun
 	const a = await member();
 	const kept = await file(a.id);
 	ok(
-		await db.transaction(async (tx) =>
+		await gatedTransaction(db, async (tx) =>
 			api.requestAccountDeletion(tx, ctx(a), command({ confirmed: true }, await revisionOf(a.id))),
 		),
 	);
@@ -267,7 +267,6 @@ test("AC:TARGET-IDN-032 a removal the provider does not confirm keeps the accoun
 	assert.equal(objects.has(kept.key), true);
 	assert.deepEqual(await openDeletion(a), { status: "refused", code: "proof_invalid" });
 
-	// Not yet due: the retry waits for its backoff.
 	assert.equal((await run()).purged, 0);
 	assert.equal((await jobOf(w.id)).state, "retry_wait");
 
@@ -283,15 +282,15 @@ test("AC:TARGET-IDN-032 a cancelled request's purge job is superseded and purges
 	const a = await member();
 	const kept = await file(a.id);
 	const pending = ok(
-		await db.transaction(async (tx) =>
+		await gatedTransaction(db, async (tx) =>
 			api.requestAccountDeletion(tx, ctx(a), command({ confirmed: true }, await revisionOf(a.id))),
 		),
 	);
 	const opened = ok(await openDeletion(a));
 	const request = { subject: opened.subject, requestId: opened.requestId };
-	ok(await db.transaction((tx) => api.cancelAccountDeletion(tx, opened.session, command(request, pending.revision))));
+	const proof = await openedDeletion(opened.session, request);
+	ok(await gatedTransaction(db, (tx) => api.cancelAccountDeletion(tx, proof, command(request, pending.revision))));
 	const w = await witnessOf(a.id);
-	// The job still comes due at the original deadline.
 	await admin.execute(
 		sql`UPDATE job SET eligible_at=eligible_at-interval '31 days' WHERE kind='lifecycle_purge' AND subject_record_id=${w.id}`,
 	);
@@ -306,8 +305,12 @@ test("AC:TARGET-IDN-032 AC:DEL58-005 a workspace deletion purges through the sam
 	const church = async () => {
 		const a = await member();
 		const created = ok(
-			await db.transaction((tx) =>
-				onboarding.createPlant(tx, ctx(a), command({ name: "Harvest Point", confirmed: true }, "1")),
+			await gatedTransaction(db, (tx) =>
+				onboarding.createPlant(
+					tx,
+					{ session: a.session, selected: { kind: "account", id: accountId.parse(a.id) } },
+					command({ name: "Harvest Point", confirmed: true }, "1"),
+				),
 			),
 		);
 		return { a, p: created.plant };
@@ -315,9 +318,9 @@ test("AC:TARGET-IDN-032 AC:DEL58-005 a workspace deletion purges through the sam
 	const deleted = await church(),
 		other = await church();
 	const [doomed, kept] = [await file(deleted.p.id), await file(other.p.id)];
-	const [plant] = await admin.select().from(t.plant).where(eq(t.plant.id, deleted.p.id));
+	const plant = (await admin.select().from(t.plant).where(eq(t.plant.id, deleted.p.id)))[0]!;
 	ok(
-		await db.transaction((tx) =>
+		await gatedTransaction(db, (tx) =>
 			api.requestWorkspaceDeletion(
 				tx,
 				ctx(deleted.a, deleted.p),
@@ -331,22 +334,21 @@ test("AC:TARGET-IDN-032 AC:DEL58-005 a workspace deletion purges through the sam
 	assert.equal((await run()).purged, 1);
 	const purged = await witnessOf(deleted.p.id);
 	assert.equal(purged.state, "purged");
-	assert.equal(purged.copy_expires_at.getTime() - purged.live_purged_at.getTime(), 7 * 86400_000);
+	assert.equal(purged.copy_expires_at!.getTime() - purged.live_purged_at!.getTime(), 7 * 86400_000);
 	assert.equal((await jobOf(w.id)).state, "succeeded");
 	assert.equal((await admin.select().from(t.person).where(eq(t.person.plant_id, deleted.p.id))).length, 0);
 	assert.equal(objects.has(doomed.key), false);
-	// The unrelated church keeps its name, its people and its file.
-	const [survivor] = await admin.select().from(t.plant).where(eq(t.plant.id, other.p.id));
+	const survivor = (await admin.select().from(t.plant).where(eq(t.plant.id, other.p.id)))[0]!;
 	assert.equal(survivor.name, "Harvest Point");
 	assert.ok((await admin.select().from(t.person).where(eq(t.person.plant_id, other.p.id))).length > 0);
 	assert.equal(objects.has(kept.key), true);
-	assert.equal((await witnessOf(other.p.id)) ?? null, null);
+	assert.deepEqual(await witnessesOf(other.p.id), []);
 });
 
 test("INV-executor: without the cleanup login the tick skips the purge, runs the other workers and still answers 200", async () => {
 	const a = await member();
 	ok(
-		await db.transaction(async (tx) =>
+		await gatedTransaction(db, async (tx) =>
 			api.requestAccountDeletion(tx, ctx(a), command({ confirmed: true }, await revisionOf(a.id))),
 		),
 	);
@@ -356,10 +358,8 @@ test("INV-executor: without the cleanup login the tick skips the purge, runs the
 		{ storage, cleanup: null },
 		{ storage: null, cleanup: cleanupDb },
 	]) {
-		const skip = scheduledJobs({ secret: cron, db, reminders: null, digests: null, mail: null, ...config });
-		const response = await skip(
-			new Request("http://localhost/api/cron/jobs", { headers: { authorization: `Bearer ${cron}` } }),
-		);
+		const skip = scheduledJobs({ db, effects: null, digests: null, mail: null, ...config });
+		const response = await skip();
 		assert.equal(response.status, 200);
 		const body = await response.json();
 		assert.deepEqual([body.status, body.purged], ["ok", 0]);

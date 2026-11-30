@@ -1,23 +1,15 @@
-import {
-	loadDirectory,
-	loadPlant,
-	loadRoster,
-	loadSendingChurch,
-	oversightViewer,
-	type Loaded,
-	type OversightViewer,
-} from "@/server/oversight";
+import { organizationSeat, type OrganizationSeat } from "@/server/request-context";
+import { requireActor } from "@/server/sign-in";
+import type { SitePath } from "@everyfield/contracts/identity";
+import { loadDirectory, loadIntelligence, loadPlant, loadRoster, loadSendingChurch, type Loaded } from "./server.ts";
 import { Button, Card, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { cache, type ReactNode } from "react";
 import { NotAvailable } from "../access/AccessStates";
-import { DirectoryScreen, PlantScreen, RosterScreen, SendingChurchScreen } from "./screens.tsx";
-
-// The /network routes (WP-047a): the organization home, one plant, and a network's sending churches.
-// apps/web/src/app/(product)/(frame)/network/ only re-exports these. A plant this organization is not linked to now, a
-// plant that does not exist and a sending church a network does not have all render the same not-found page, with a 404
-// status: the pages have no loading boundary, so nothing streams before the read decides.
+import { level, type Level } from "@everyfield/contracts/oversight";
+import { intelligenceWords } from "./model.ts";
+import { DirectoryScreen, IntelligenceScreen, PlantScreen, RosterScreen, SendingChurchScreen } from "./screens.tsx";
 
 const hidden = { robots: { index: false, follow: false } } as const;
 export const networkMetadata: Metadata = { title: "Plants", ...hidden };
@@ -27,20 +19,24 @@ export const sendingChurchMetadata: Metadata = { title: "Sending church", ...hid
 
 type Params<K extends string> = { params: Promise<Record<K, string>> };
 
-/** The organization seat for this page; a sign-in for a signed-out reader, the refusal page for anyone else. */
-async function organizationOnly(path: string, page: (viewer: OversightViewer) => Promise<ReactNode>) {
-	const who = await oversightViewer();
-	if (who.kind === "signed_out") redirect(`/signin?returnTo=${encodeURIComponent(path)}`);
-	if (who.kind !== "organization")
-		return (
-			<Card className="mx-auto mt-12 max-w-[560px]">
-				<NotAvailable scope="page" homeHref="/home" />
-			</Card>
-		);
-	return page(who.viewer);
+const notAvailable = (
+	<Card className="mx-auto mt-12 max-w-[560px]">
+		<NotAvailable scope="page" homeHref="/home" />
+	</Card>
+);
+
+async function organizationOnly(path: SitePath, page: (viewer: OrganizationSeat) => Promise<ReactNode>) {
+	await requireActor(path);
+	const viewer = await organizationSeat();
+	if (!viewer) return notAvailable;
+	return page(viewer);
 }
 
-/** A loaded page body: the screen, the shared not-found page, or a load failure that says so. */
+const networkOnly = (path: SitePath, page: (viewer: OrganizationSeat) => Promise<ReactNode>) =>
+	organizationOnly(path, async (viewer) =>
+		viewer.organization.organizationKind === "sending_network" ? page(viewer) : notAvailable,
+	);
+
 function shown<T>(loaded: Loaded<T>, screen: (value: T) => ReactNode) {
 	if (loaded.status === "missing") notFound();
 	if (loaded.status === "lost")
@@ -66,7 +62,7 @@ function shown<T>(loaded: Loaded<T>, screen: (value: T) => ReactNode) {
 export async function NetworkPage() {
 	return organizationOnly("/network", async (viewer) =>
 		shown(await loadDirectory(viewer), (directory) => (
-			<DirectoryScreen directory={directory} kind={viewer.organizationKind} />
+			<DirectoryScreen directory={directory} kind={viewer.organization.organizationKind} />
 		)),
 	);
 }
@@ -78,16 +74,48 @@ export async function PlantPage({ params }: Params<"plantId">) {
 	);
 }
 
-/** A network's roster. A sending church seat has no roster: its address is not found, as for any other unknown page. */
 export async function RosterPage() {
-	return organizationOnly("/network/sending-churches", async (viewer) =>
+	return networkOnly("/network/sending-churches", async (viewer) =>
 		shown(await loadRoster(viewer), (roster) => <RosterScreen roster={roster} />),
 	);
 }
 
 export async function SendingChurchPage({ params }: Params<"churchId">) {
 	const { churchId } = await params;
-	return organizationOnly(`/network/sending-churches/${churchId}`, async (viewer) =>
+	return networkOnly(`/network/sending-churches/${churchId}`, async (viewer) =>
 		shown(await loadSendingChurch(viewer, churchId), (church) => <SendingChurchScreen church={church} />),
+	);
+}
+
+type Search = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+type SearchParams = Awaited<Search["searchParams"]>;
+const intelligenceQuery = (q: SearchParams) => ({
+	shownLevel: level.catch("portfolio").parse(typeof q.level === "string" ? q.level : undefined),
+	run: typeof q.run === "string" ? q.run : null,
+});
+const intelligenceFor = cache(async (viewer: OrganizationSeat, shownLevel: Level, run: string | null) =>
+	loadIntelligence(viewer, shownLevel, run),
+);
+
+export async function intelligenceMetadata({ searchParams }: Search): Promise<Metadata> {
+	const viewer = await organizationSeat();
+	if (!viewer) return { title: "Intelligence", ...hidden };
+	const { shownLevel, run } = intelligenceQuery(await searchParams);
+	const loaded = await intelligenceFor(viewer, shownLevel, run);
+	const kind = viewer.organization.organizationKind;
+	if (loaded.status === "ok") return { title: intelligenceWords(kind, loaded.value.organizationName).title, ...hidden };
+	return { title: kind === "sending_church" ? "Intelligence" : "Network Intelligence", ...hidden };
+}
+
+export async function IntelligencePage({ searchParams }: Search) {
+	const { shownLevel, run } = intelligenceQuery(await searchParams);
+	return organizationOnly("/network/intelligence", async (viewer) =>
+		shown(await intelligenceFor(viewer, shownLevel, run), (view) => (
+			<IntelligenceScreen
+				key={`${view.level}:${view.run?.runId ?? ""}`}
+				view={view}
+				kind={viewer.organization.organizationKind}
+			/>
+		)),
 	);
 }

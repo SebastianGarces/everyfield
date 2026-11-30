@@ -4,7 +4,7 @@ The approved target has 99 active single-owner packages. WP-086 is retired into 
 
 Start with a [short package brief](context.md). Read detailed requirements and cases on demand. The [DAG](dag.json) owns scope and dependencies; builders choose filenames and internal structures within the owned directories.
 
-Rough scope-based effort is 233 engineer-days. The weighted prerequisite lower bound with unconstrained capacity is 89 working days. These are planning estimates, not autonomous-agent throughput or a delivery date. Reviews, real scheduling and external setup add time. Re-estimate after the local runtime and first integrated slice.
+Rough scope-based effort is 234 engineer-days. The weighted prerequisite lower bound with unconstrained capacity is 90 working days. These are planning estimates, not autonomous-agent throughput or a delivery date. Reviews, real scheduling and external setup add time. Re-estimate after the local runtime and first integrated slice.
 
 ## Foundation and shared UI
 
@@ -46,12 +46,12 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-090 | Shared data, content and domain displays | 0 | 0 | 0 | 0 | 3.5 |
 | WP-005 | Better Auth identity/recovery | 7 | 13 | 15 | 10 | 2 |
 | WP-006 | Tenant and independent grant policies C1 | 8 | 7 | 23 | 6 | 2 |
-| WP-007 | Organizations and consent relationships | 10 | 19 | 53 | 11 | 2.5 |
+| WP-007 | Organizations and consent relationships | 10 | 21 | 53 | 11 | 2.5 |
 | WP-011 | People core and account links | 15 | 37 | 20 | 6 | 2.5 |
 | WP-008 | Invitation lifecycle and atomic acceptance | 7 | 13 | 42 | 5 | 2 |
-| WP-009 | Onboarding and discovery conversion | 7 | 8 | 23 | 5 | 2 |
+| WP-009 | Onboarding and discovery conversion | 7 | 10 | 23 | 5 | 2 |
 | WP-010 | Account and settings surfaces | 20 | 21 | 39 | 7 | 2.5 |
-| WP-012 | Households tags skills and person fields | 8 | 21 | 10 | 4 | 2 |
+| WP-012 | Households tags skills and person fields | 8 | 22 | 11 | 5 | 2 |
 | WP-013 | People CSV import/export | 2 | 5 | 3 | 4 | 1.5 |
 | WP-014 | Assessments interviews commitments | 8 | 10 | 13 | 7 | 2 |
 | WP-015 | Corrections duplicate resolution and merge | 9 | 12 | 36 | 4 | 2 |
@@ -65,29 +65,29 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-023 | Follow-up obligation/outcome C2b | 12 | 10 | 17 | 3 | 2 |
 | WP-025 | Task structure | 6 | 12 | 7 | 0 | 1.5 |
 | WP-038 | Phase initial declaration and transitions | 32 | 7 | 23 | 2 | 2.5 |
-| WP-026 | Phase task templates and prompts | 5 | 7 | 5 | 3 | 1.5 |
+| WP-026 | Phase task templates and prompts | 5 | 10 | 5 | 3 | 1.5 |
 | WP-027 | Communication composition/templates | 14 | 17 | 5 | 3 | 2 |
-| WP-028 | Shared email delivery and webhook reconciliation | 21 | 22 | 26 | 8 | 2.5 |
+| WP-028 | Shared email delivery and webhook reconciliation | 21 | 22 | 28 | 8 | 2.5 |
 | WP-029 | Communication history and resend | 19 | 9 | 18 | 0 | 2 |
 | WP-030 | Notification feed/preferences | 19 | 19 | 25 | 4 | 2.5 |
-| WP-033 | Approve and version available global Wiki snapshot | 4 | 4 | 10 | 7 | 1.5 |
-| WP-034 | Wiki browsing/search/progress/bookmarks | 80 | 21 | 88 | 4 | 4 |
+| WP-033 | Approve and version available global Wiki snapshot | 4 | 4 | 10 | 8 | 1.5 |
+| WP-034 | Wiki browsing/search/progress/bookmarks | 80 | 22 | 88 | 5 | 4 |
 | WP-035 | Wiki feedback/admin/revalidation | 89 | 7 | 88 | 3 | 4 |
 | WP-036 | Document template and format contracts | 27 | 5 | 15 | 3 | 2 |
-| WP-037 | Generated files and native owned documents | 27 | 20 | 30 | 3 | 2.5 |
+| WP-037 | Generated files and native owned documents | 27 | 21 | 30 | 3 | 2.5 |
 | WP-039 | Check-ins manual signals and corrections | 15 | 11 | 41 | 6 | 2 |
 | WP-045 | Launch plan/readiness/milestones | 18 | 10 | 19 | 7 | 2 |
-| WP-046 | Launch outcomes/events/history | 43 | 11 | 45 | 5 | 3 |
+| WP-046 | Launch outcomes/events/history | 43 | 11 | 45 | 8 | 3 |
 | WP-040 | Assessment facts, metrics and their source history | 41 | 4 | 125 | 0 | 3 |
-| WP-041 | Rubric/reference retrieval and history C3a | 6 | 3 | 17 | 4 | 1.5 |
-| WP-047 | Oversight portfolio and health | 14 | 14 | 124 | 3 | 2.5 |
-| WP-042 | AI assessment results and quality evaluation | 8 | 2 | 92 | 0 | 2 |
-| WP-043 | Assessment orchestration/retry/publication | 11 | 5 | 112 | 0 | 2.5 |
-| WP-044 | Plant Intelligence/oversight assessment UI | 41 | 25 | 167 | 0 | 3.5 |
-| WP-048 | Dashboard/navigation/settings integration | 3 | 6 | 5 | 2 | 1.5 |
+| WP-041 | Rubric/reference retrieval and history C3a | 6 | 3 | 17 | 6 | 1.5 |
+| WP-047 | Oversight portfolio and health | 14 | 14 | 124 | 6 | 2.5 |
+| WP-042 | AI assessment results and quality evaluation | 8 | 2 | 92 | 1 | 2 |
+| WP-043 | Assessment orchestration/retry/publication | 11 | 6 | 112 | 2 | 2.5 |
+| WP-044 | Plant Intelligence/oversight assessment UI | 41 | 25 | 167 | 3 | 3.5 |
+| WP-048 | Dashboard/navigation/settings integration | 3 | 7 | 5 | 2 | 1.5 |
 | WP-049 | Feedback and later public marketing | 19 | 10 | 12 | 2 | 2 |
-| WP-050 | Environment bootstrap/ops/observability | 37 | 35 | 69 | 9 | 3.5 |
-| WP-051 | Evry conversations, reads and runs | 21 | 17 | 57 | 3 | 2.5 |
+| WP-050 | Environment bootstrap/ops/observability | 37 | 35 | 69 | 10 | 3.5 |
+| WP-051 | Evry conversations, reads and runs | 21 | 17 | 57 | 4 | 2.5 |
 | WP-053 | Evry approval and execution | 27 | 9 | 37 | 2 | 2.5 |
 | WP-054 | Evry files, history and conversation extras | 7 | 8 | 14 | 2 | 1.5 |
 | WP-059 | Evry people adapters | 3 | 26 | 8 | 0 | 2 |
@@ -110,10 +110,10 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-077 | Evry wiki reads/helper adapters | 0 | 19 | 3 | 0 | 1.5 |
 | WP-078 | Evry wiki draft/propose/execute adapters | 0 | 9 | 0 | 0 | 1.5 |
 | WP-079 | Evry documents reads/helper adapters | 2 | 14 | 7 | 0 | 1.5 |
-| WP-080 | Evry documents draft/propose/execute adapters | 0 | 12 | 4 | 0 | 1.5 |
+| WP-080 | Evry documents draft/propose/execute adapters | 0 | 13 | 4 | 0 | 1.5 |
 | WP-081 | Evry notifications reads/helper adapters | 2 | 8 | 8 | 0 | 1.5 |
 | WP-082 | Evry notifications draft/propose/execute adapters | 2 | 26 | 3 | 0 | 1.5 |
-| WP-083 | Evry platform reads/helper adapters | 0 | 38 | 0 | 0 | 2 |
+| WP-083 | Evry platform reads/helper adapters | 0 | 39 | 0 | 0 | 2 |
 | WP-084 | Evry platform draft/propose/execute adapters | 1 | 53 | 1 | 0 | 2 |
 | WP-085 | Evry named helpers and candidate preparation | 1 | 2 | 9 | 0 | 1.5 |
 | WP-055 | Evry autonomy policy/evals/human ownership | 28 | 5 | 31 | 0 | 2 |
@@ -123,13 +123,13 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-098 | Organization pipeline, goals and conversations | 3 | 13 | 3 | 7 | 4 |
 | WP-099 | Development programs and enrollment | 3 | 11 | 3 | 9 | 4 |
 | WP-100 | My residency and consented progress | 2 | 3 | 2 | 0 | 2.5 |
-| WP-101 | Pipeline and development Evry adapters | 1 | 15 | 1 | 0 | 3 |
-| WP-102 | Multiplication privacy, race and parity integration | 17 | 0 | 17 | 0 | 4.5 |
-| WP-056 | Complete cross-feature privacy, concurrency and correction behavior | 0 | 0 | 1171 | 0 | 14.5 |
+| WP-101 | Pipeline and development Evry adapters | 1 | 16 | 1 | 0 | 3 |
+| WP-102 | Multiplication privacy, race and parity integration | 17 | 0 | 17 | 1 | 4.5 |
+| WP-056 | Complete cross-feature privacy, concurrency and correction behavior | 0 | 0 | 1174 | 0 | 15 |
 | WP-094 | Core browser, file and native/Evry feature parity | 4 | 0 | 6 | 0 | 1.5 |
 | WP-095 | Knowledge browser, file and native/Evry feature parity | 7 | 0 | 8 | 0 | 1.5 |
 | WP-096 | Intelligence browser, file and native/Evry feature parity | 3 | 0 | 18 | 0 | 1.5 |
-| WP-057 | Complete browser, file and native/Evry feature parity | 0 | 0 | 1171 | 4 | 14.5 |
+| WP-057 | Complete browser, file and native/Evry feature parity | 0 | 0 | 1174 | 4 | 15 |
 | WP-058 | Fresh bootstrap and release rehearsal | 12 | 0 | 29 | 0 | 1.5 |
 | WP-103 | Everyfield brand spelling in app copy | 0 | 0 | 0 | 0 | 0.5 |
 | WP-104 | Church brand kit | 7 | 6 | 9 | 1 | 1.5 |

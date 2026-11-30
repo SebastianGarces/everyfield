@@ -1,5 +1,6 @@
 "use client";
 
+import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import { Delete02Icon, Edit02Icon, UserIcon } from "@hugeicons/core-free-icons";
 import type * as people from "@everyfield/contracts/people";
 import {
@@ -11,36 +12,35 @@ import {
 	DialogFooter,
 	DialogHeader,
 	Field,
+	InlineAlert,
 	Input,
 	Select,
 	Skeleton,
 	Textarea,
 } from "@everyfield/ui/controls";
 import { useState } from "react";
+import {
+	changesKept,
+	CHOOSE_FIRST,
+	mergeDraft,
+	pickField,
+	pickTyped,
+	type ConflictField,
+	type Picks,
+} from "../../components/save/conflict.ts";
+import { useProblemFocus } from "../../components/save/parts.tsx";
+import { SaveConflict } from "../../components/save/SaveConflict.tsx";
 import type { z } from "zod";
 import { classifyAdult, restorePerson, retirePerson, updatePerson, type Receipt } from "./actions.ts";
 import type { EntryFields } from "./ActivityCard.tsx";
-import {
-	changedFields,
-	CLASSIFICATION_LABEL,
-	CLASSIFICATIONS,
-	runSave,
-	SOURCE_LABEL,
-	SOURCES,
-	type PersonStore,
-} from "./model.ts";
-import { FormProblem, fresh, isConflict, problemOf, problemText, useStore, useWarnings } from "./parts.tsx";
+import { changedFields, CLASSIFICATION_LABEL, CLASSIFICATIONS, SOURCE_LABEL, SOURCES } from "./model.ts";
+import { runSave, type PersonStore } from "./person.store.ts";
+import { FormProblem, fresh, isConflict, problemOf, problemText, usePersonState, useWarnings } from "./parts.tsx";
 import type { PersonDraft } from "./StageDialog.tsx";
 
 type PlantPerson = z.infer<typeof people.plantPerson>;
 type Store = PersonStore<PlantPerson, PersonDraft>;
-/** What every person dialog reports: a saved change with its Activity entry, or a refusal because the page is old. */
 type Reported = { onSaved: (receipt: Receipt, entry: EntryFields) => void; onConflict: () => void };
-
-// ---------------------------------------------------------------------------------------------------------------
-// Edit profile (REQ-PPL-002). The draft keeps the person as it was when editing began; Save sends only the fields
-// that differ from it, and a cleared field is sent as null so the server clears it. Stage is not here: it changes
-// only through Change stage, with its warnings.
 
 const PROFILE = [
 	"displayName",
@@ -60,7 +60,7 @@ const PROFILE = [
 ] as const;
 type ProfileKey = (typeof PROFILE)[number];
 type Profile = Record<ProfileKey, string>;
-type ProfileDraft = { base: Profile; values: Profile };
+type ProfileDraft = { base: Profile; values: Profile; picks?: Picks };
 
 function profileOf(p: PlantPerson): Profile {
 	const out = {} as Profile;
@@ -88,6 +88,27 @@ const LABEL: Record<Exclude<ProfileKey, "source" | "summaryNotes" | "sourceDetai
 	country: "Country",
 };
 
+const PERSON = "this person";
+const PROFILE_FIELDS: readonly ConflictField<Profile>[] = PROFILE.map((key) => ({
+	key,
+	label:
+		key === "source"
+			? "Source"
+			: key === "sourceDetails"
+				? "Source details"
+				: key === "summaryNotes"
+					? "Summary"
+					: key === "birthDate"
+						? "Birth date"
+						: LABEL[key],
+	text: (p) =>
+		key === "source"
+			? (SOURCE_LABEL[p.source as keyof typeof SOURCE_LABEL] ?? p.source)
+			: key === "birthDate" && p.birthDate
+				? dayText(p.birthDate)
+				: p[key],
+}));
+
 export function EditProfileDialog({
 	open,
 	onOpenChange,
@@ -99,26 +120,44 @@ export function EditProfileDialog({
 	onOpenChange: (open: boolean) => void;
 	store: Store;
 } & Reported) {
-	const state = useStore(store);
+	const state = usePersonState(store);
 	const person = state.saved;
 	const pending = state.pending === "profile";
 	const draft = state.drafts.profile as ProfileDraft | undefined;
-	const values = draft?.values ?? profileOf(person);
+	const latest = profileOf(person);
+	const base = draft?.base ?? latest;
+	const picks = draft?.picks ?? {};
+	const { values, rows, unchosen } = mergeDraft({
+		base,
+		mine: draft?.values ?? latest,
+		latest,
+		picks,
+		fields: PROFILE_FIELDS,
+	});
+	const conflicted = state.errors.profile === "conflict";
+	const [focusProblem, refuseProblem] = useProblemFocus();
 	const [touched, setTouched] = useState(false);
 	const [confirming, setConfirming] = useState(false);
 	const dirty = draft ? Object.keys(changedFields(draft.base, draft.values)).length > 0 : false;
 	const set = (k: ProfileKey, v: string) =>
-		store.dispatch({
-			type: "edit",
-			slot: "profile",
-			draft: { base: draft?.base ?? profileOf(person), values: { ...values, [k]: v } },
+		store.getState().actions.edit("profile", {
+			base,
+			values: { ...(draft?.values ?? latest), [k]: v },
+			picks: pickTyped(picks, latest, { [k]: v }),
 		});
+	const choose = (field: string, pick: "saved" | "mine") =>
+		draft && store.getState().actions.edit("profile", { ...draft, picks: pickField(picks, latest, field, pick) });
+	const discard = () => {
+		store.getState().actions.discard("profile");
+		setTouched(false);
+		onOpenChange(false);
+	};
 	const nameMissing = values.displayName.trim() === "";
 
 	const close = (next: boolean) => {
 		if (pending) return;
 		if (!next && dirty) return setConfirming(true);
-		if (!next) store.dispatch({ type: "discard", slot: "profile" });
+		if (!next) store.getState().actions.discard("profile");
 		setTouched(false);
 		onOpenChange(next);
 	};
@@ -126,9 +165,10 @@ export function EditProfileDialog({
 	async function save(event: React.FormEvent) {
 		event.preventDefault();
 		setTouched(true);
-		if (nameMissing || !draft) return;
-		const patch = patchOf(draft);
-		if (!Object.keys(patch).length) return close(false);
+		if (!draft) return;
+		if (nameMissing || unchosen) return refuseProblem();
+		const patch = patchOf({ base: latest, values });
+		if (!Object.keys(patch).length) return discard();
 		const rev = person.revision;
 		const result = await runSave(store, "profile", { patch, rev }, (key) => updatePerson(key, rev, person.id, patch), {
 			fresh,
@@ -138,7 +178,10 @@ export function EditProfileDialog({
 			setTouched(false);
 			onOpenChange(false);
 			onSaved(result.value.receipt, { kind: "activity", action: "updated" });
-		} else if (isConflict(result)) onConflict();
+		} else if (isConflict(result)) {
+			setTouched(false);
+			onConflict();
+		}
 	}
 
 	const text = (k: keyof typeof LABEL, props: Partial<React.ComponentProps<typeof Input>> = {}) => (
@@ -162,9 +205,18 @@ export function EditProfileDialog({
 		<>
 			<Dialog open={open} onOpenChange={close}>
 				<DialogContent size="lg" aria-busy={pending || undefined}>
-					<form onSubmit={save} noValidate className="contents">
+					<form ref={focusProblem} onSubmit={save} noValidate className="contents">
 						<DialogHeader icon={Edit02Icon} title="Edit profile" description={person.displayName} />
 						<DialogBody className="flex flex-col gap-5">
+							<SaveConflict
+								what={PERSON}
+								rows={rows}
+								asked={touched}
+								focus={conflicted}
+								disabled={pending}
+								onPick={choose}
+								onKeepSaved={discard}
+							/>
 							<fieldset className="grid grid-cols-2 gap-4 max-app-sm:grid-cols-1">
 								<legend className="sr-only">Name</legend>
 								<div className="col-span-2 max-app-sm:col-span-1">{text("displayName")}</div>
@@ -223,7 +275,13 @@ export function EditProfileDialog({
 									/>
 								</Field>
 							</fieldset>
-							<FormProblem code={state.errors.profile} />
+							{conflicted || rows.length ? (
+								<InlineAlert>
+									{rows.length ? (touched && unchosen ? CHOOSE_FIRST : null) : changesKept(PERSON)}
+								</InlineAlert>
+							) : (
+								<FormProblem code={state.errors.profile} />
+							)}
 						</DialogBody>
 						<DialogFooter>
 							<Button variant="secondary" type="button" onClick={() => close(false)} disabled={pending}>
@@ -244,20 +302,11 @@ export function EditProfileDialog({
 				confirmLabel="Discard changes"
 				cancelLabel="Keep editing"
 				tone="danger"
-				onConfirm={() => {
-					store.dispatch({ type: "discard", slot: "profile" });
-					setTouched(false);
-					onOpenChange(false);
-				}}
+				onConfirm={discard}
 			/>
 		</>
 	);
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// Adult classification (REQ-PPL-026, cohort input). Recorded only for a person with no birth date: a birth date sets
-// adult or child itself, and this dialog is not offered then. Never inferred from a household or stage. The first
-// answer is recorded; a later one is a correction with a reason, both kept in history.
 
 export type ClassifyDraft = { classification: string; occurredOn: string; reason: string };
 
@@ -272,27 +321,22 @@ export function ClassificationDialog({
 	onOpenChange: (open: boolean) => void;
 	store: Store;
 } & Reported) {
-	const state = useStore(store);
+	const state = usePersonState(store);
 	const person = state.saved;
 	const correction = person.adultClassification !== "unknown";
 	const pending = state.pending === "classify";
 	const draft = (state.drafts.classify as ClassifyDraft | undefined) ?? {
 		classification: correction ? person.adultClassification : "adult",
-		// No default: only the server knows the church's date, and a date from the reader's clock can be the church's
-		// tomorrow (verifier finding on f0ea75d). The person picks the date.
 		occurredOn: "",
 		reason: "",
 	};
 	const [touched, setTouched] = useState(false);
-	// The date the server last refused as after the church's today. Its error stays until the date changes, so the same
-	// date is not sent again; any other refusal shows below the form.
 	const [refusedOn, setRefusedOn] = useState<string | null>(null);
-	const set = (patch: Partial<ClassifyDraft>) =>
-		store.dispatch({ type: "edit", slot: "classify", draft: { ...draft, ...patch } });
+	const set = (patch: Partial<ClassifyDraft>) => store.getState().actions.edit("classify", { ...draft, ...patch });
 	const close = (next: boolean) => {
 		if (pending) return;
 		if (!next) {
-			store.dispatch({ type: "discard", slot: "classify" });
+			store.getState().actions.discard("classify");
 			setTouched(false);
 			setRefusedOn(null);
 		}
@@ -395,10 +439,6 @@ export function ClassificationDialog({
 	);
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Retire (REQ-PPL-003): a soft retirement with a reason. It reviews open duties first; each stays open as Needs
-// owner. History and relations stay; the person leaves active lists and pickers. Restore is separate.
-
 export function RetireDialog({
 	open,
 	onOpenChange,
@@ -410,18 +450,17 @@ export function RetireDialog({
 	onOpenChange: (open: boolean) => void;
 	store: Store;
 } & Reported) {
-	const state = useStore(store);
+	const state = usePersonState(store);
 	const person = state.saved;
 	const pending = state.pending === "retire";
 	const reason = (state.drafts.retire as { body: string } | undefined)?.body ?? "";
-	// Read when the dialog opens and again after a conflict, never because this dialog's own save moved the revision.
 	const [round, setRound] = useState(0);
 	const warnings = useWarnings(person.id, round);
 	const [touched, setTouched] = useState(false);
 	const close = (next: boolean) => {
 		if (pending) return;
 		if (!next) {
-			store.dispatch({ type: "discard", slot: "retire" });
+			store.getState().actions.discard("retire");
 			setTouched(false);
 		}
 		onOpenChange(next);
@@ -477,7 +516,7 @@ export function RetireDialog({
 								"They leave the active list and every picker. New meetings, tasks and teams cannot use them.",
 								"Their history, notes and relations stay, and anyone who can see people can still find them under Retired.",
 								duties
-									? `${duties === 1 ? "1 open duty stays" : `${duties} open duties stay`} open and ${duties === 1 ? "is" : "are"} marked Needs owner.`
+									? `${counted(duties, "open duty stays", "open duties stay")} open and ${countWord(duties, "is", "are")} marked Needs owner.`
 									: "They have no open follow-up work.",
 								"An Owner or Admin can restore them later.",
 							].map((c) => (
@@ -494,7 +533,7 @@ export function RetireDialog({
 							maxLength={5000}
 							value={reason}
 							readOnly={pending}
-							onChange={(e) => store.dispatch({ type: "edit", slot: "retire", draft: { body: e.target.value } })}
+							onChange={(e) => store.getState().actions.edit("retire", { body: e.target.value })}
 						/>
 					</Field>
 					<FormProblem code={state.errors.retire} />
@@ -512,7 +551,6 @@ export function RetireDialog({
 	);
 }
 
-/** Restore (REQ-PPL-003): only an ordinary retired person. It does not bring back a seat, consent or private care. */
 export function RestoreDialog({
 	open,
 	onOpenChange,
@@ -524,7 +562,7 @@ export function RestoreDialog({
 	onOpenChange: (open: boolean) => void;
 	store: Store;
 } & Reported) {
-	const person = useStore(store).saved;
+	const person = usePersonState(store).saved;
 	return (
 		<ConfirmDialog
 			open={open}
@@ -542,10 +580,10 @@ export function RestoreDialog({
 					fresh,
 					toPerson: (v) => v.person,
 				});
-				// ConfirmDialog shows a thrown message in the dialog and keeps it open for another try.
-				if (result === null) throw new Error("Another change to this person is still saving. Try again in a moment.");
+				if (result === null)
+					return { refused: "Another change to this person is still saving. Try again in a moment." };
 				if (isConflict(result)) onConflict();
-				if (result.status !== "ok") throw new Error(problemText(problemOf(result) ?? "unavailable"));
+				if (result.status !== "ok") return { refused: problemText(problemOf(result) ?? "unavailable") };
 				onSaved(result.value.receipt, { kind: "activity", action: "restored" });
 			}}
 		/>

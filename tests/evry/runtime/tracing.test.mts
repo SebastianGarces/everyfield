@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { setTimeout as sleep } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
 import {
 	createConversation,
@@ -15,19 +14,21 @@ import {
 import { registerTracing } from "../../../packages/evry/src/runtime/trace.ts";
 import { actor, admin, db, people, setup, sql, teardown, work } from "./support.mts";
 
-// A local stand-in for Langfuse's OTLP endpoint: it records every exported span, or hangs to act as an outage.
 type Span = { traceId: string; name: string; attributes: { key: string; value: { stringValue?: string } }[] };
 const spans: Span[] = [];
 const hung: ServerResponse[] = [];
+const firstHung = Promise.withResolvers<void>();
 let outage = false;
 const langfuse = createServer((request: IncomingMessage, response: ServerResponse) => {
 	const chunks: Buffer[] = [];
 	request.on("data", (c: Buffer) => chunks.push(c));
 	request.on("end", () => {
-		if (outage) return void hung.push(response);
+		if (outage) return void (hung.push(response), firstHung.resolve());
 		const raw = Buffer.concat(chunks);
-		const body = JSON.parse(String(request.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw));
-		spans.push(...body.resourceSpans.flatMap((r: any) => r.scopeSpans.flatMap((s: any) => s.spans)));
+		const body: { resourceSpans: { scopeSpans: { spans: Span[] }[] }[] } = JSON.parse(
+			String(request.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw),
+		);
+		spans.push(...body.resourceSpans.flatMap((r) => r.scopeSpans.flatMap((s) => s.spans)));
 		response.writeHead(200, { "content-type": "application/json" }).end("{}");
 	});
 });
@@ -69,7 +70,6 @@ test("INV-privacy C64: one Evry turn sends one Langfuse trace with the queue, ac
 
 	const traceId = createHash("sha256").update(turnId).digest("hex").slice(0, 32);
 	assert.deepEqual([...new Set(spans.map((s) => s.traceId))], [traceId], "one trace, keyed by the turn");
-	// The spans Evry owns, exactly; the AI SDK adds its own model and tool spans to the same trace under names it owns.
 	const evry = new Set([
 		"evry turn",
 		"queue wait",
@@ -104,7 +104,6 @@ test("INV-privacy C64: one Evry turn sends one Langfuse trace with the queue, ac
 	assert.match(attribute("first text saved", "langfuse.observation.metadata.submitToFirstTextMs") ?? "", /^\d+$/);
 	assert.match(attribute("first SSE delivery", "langfuse.observation.metadata.submitToFirstSseMs") ?? "", /^\d+$/);
 
-	// Full text: the request, the tool result and the answer as the model saw them; scrubbed and private values never.
 	const sent = JSON.stringify(spans);
 	for (const seen of ["Find Casey", "Casey Reed", "[removed]"]) assert.ok(sent.includes(seen), seen);
 	for (const secret of ["sk-live-abcdefghijklmnopqrstuvwx", "casey@example.test", "sk-lf-test"])
@@ -116,8 +115,7 @@ test("INV-tracing: a Langfuse outage never fails or holds a turn", async () => {
 	await ask("Find Casey");
 	assert.equal(await work(), "succeeded");
 	const flushed = flushTraces();
-	while (!hung.length) await sleep(10);
-	// The export hangs while the next turn runs and saves its end.
+	await firstHung.promise;
 	const { owner, conversationId } = await ask("Find Casey");
 	assert.equal(await work(), "succeeded");
 	const { events } = await readConversation(db, owner, conversationId);

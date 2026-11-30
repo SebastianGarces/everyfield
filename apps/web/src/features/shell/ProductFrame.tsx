@@ -1,181 +1,117 @@
 "use client";
 
-import {
-	BookOpen01Icon,
-	BookOpen02Icon,
-	Calendar03Icon,
-	ChartLineData01Icon,
-	File02Icon,
-	HierarchyIcon,
-	Link01Icon,
-	Mail01Icon,
-	Notification03Icon,
-	MessageEdit01Icon,
-	Route01Icon,
-	Settings02Icon,
-	StartUp02Icon,
-	ShieldUserIcon,
-	Task01Icon,
-	UserGroupIcon,
-	UserMultipleIcon,
-} from "@hugeicons/core-free-icons";
-import { ToastProvider, useToast } from "@everyfield/ui/controls";
+import type { AppAssetPath } from "@everyfield/contracts/common";
+import { BookOpen02Icon, MessageEdit01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
+import { DASHBOARD_HOME, DISCOVERY_HOME, LANDING_ROUTE, ORGANIZATION_HOME } from "@everyfield/contracts/identity";
+import { toast, Toaster } from "@everyfield/ui/controls";
 import { initials } from "@everyfield/ui/display";
 import { AppShell, RoleBanner, type ShellNav } from "@everyfield/ui/shell";
 import { usePathname } from "next/navigation";
-import { createContext, use, useState, type ReactNode } from "react";
-import { useEvryPanel } from "../evry/conversation/EvryPanel.tsx";
-import { FeedbackDialog } from "../feedback/FeedbackDialog.tsx";
-import { evryOff } from "../intelligence/path.ts";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { EvryOpenerContext } from "../../components/evry-opener.ts";
+import { useEvryPanel } from "../evry/conversation/panel.tsx";
+import { FeedbackOverlay, whenFeedbackLoaded } from "../feedback/FeedbackOverlay.tsx";
+import { OwnSeatContext } from "../identity/seat-context.ts";
+import { evryOff, hasCheckIn } from "../intelligence/path.ts";
 import { useNotificationBell } from "../notifications/Bell.tsx";
 import { NotificationsProvider } from "../notifications/feed.tsx";
 import { AccountMenu } from "../settings/AccountMenu";
 import { firstSection } from "../settings/model";
-import { SettingsOpener } from "../settings/opener";
-import type { SectionSeed, SettingsViewer } from "../settings/port";
+import { SettingsOpenerContext } from "../settings/opener";
+import { shellNav } from "./nav.ts";
+import { ResidencyContext, useResidency, type ResidencyState } from "../residency/context.ts";
+import type { SettingsViewer } from "../settings/port";
 import { useProductSettings } from "../settings/ProductSettings";
+import { ProductSettingsDialog, SettingsDialogContext } from "../settings/SettingsDialogSlot";
 import type { Role } from "../people/server.ts";
-import { useWikiChrome, WikiChrome } from "../wiki/client.tsx";
+import { useWikiChrome, WikiChrome } from "../wiki/chrome.tsx";
 
-// The product frame around People, Meetings, Messages, Tasks, Ministries, Wiki, Documents and Settings. Only destinations that
-// exist are in the navigation. The full product navigation and command palette come from their own packages and
-// replace these when they ship. The bell
-// opens the notification drop-down (WP-030). Send feedback (WP-049) opens its dialog over the current page. Settings sits
-// at the bottom of the rail and in the user menu behind the name button (screens.md, Overlays).
-
-const PEOPLE = { kind: "link", key: "people", label: "People", href: "/people", icon: UserMultipleIcon } as const;
-// Meetings is a dynamic page; it loads when chosen, not whenever the frame renders.
-const MEETINGS = {
-	kind: "link",
-	key: "meetings",
-	label: "Meetings",
-	href: "/meetings",
-	icon: Calendar03Icon,
-	prefetch: false,
-} as const;
-const TASKS = { kind: "link", key: "tasks", label: "Tasks", href: "/tasks", icon: Task01Icon } as const;
-// Messages is a dynamic page. It loads when chosen, not whenever the frame renders.
-const MESSAGES = {
-	kind: "link",
-	key: "messages",
-	label: "Messages",
-	href: "/communication",
-	icon: Mail01Icon,
-	prefetch: false,
-} as const;
-// Ministries (WP-017) loads when chosen, like Meetings.
-const MINISTRIES = {
-	kind: "link",
-	key: "ministries",
-	label: "Ministries",
-	href: "/ministries",
-	icon: UserGroupIcon,
-	prefetch: false,
-} as const;
-const WIKI = { kind: "link", key: "wiki", label: "Wiki", href: "/wiki", icon: BookOpen01Icon } as const;
-// Documents is a secondary rail page. It loads when chosen, not whenever the frame renders.
-const DOCUMENTS = {
-	kind: "link",
-	key: "documents",
-	label: "Documents",
-	href: "/documents",
-	icon: File02Icon,
-	prefetch: false,
-} as const;
-// Plant Intelligence (WP-038: the phase journey) is for a plant's Owners and Admins. It loads when chosen.
-const INTELLIGENCE = {
-	kind: "link",
-	key: "intelligence",
-	label: "Plant Intelligence",
-	href: "/intelligence",
-	icon: ChartLineData01Icon,
-	prefetch: false,
-} as const;
-// The Launch plan (WP-045) is for every seat of a church plant: Members read it and work their own prep tasks.
-const LAUNCH = {
-	kind: "link",
-	key: "launch",
-	label: "Launch",
-	href: "/launch",
-	icon: StartUp02Icon,
-	prefetch: false,
-} as const;
-// A sending church or network seat (WP-047a): its plants, its connections and what it shares, its notifications and
-// Settings. No planter page appears. Connections and Sharing are the one /settings/sharing page (D-1097).
-const PLANTS = { kind: "link", key: "plants", label: "Plants", href: "/network", icon: HierarchyIcon } as const;
-const ORGANIZATION_PAGES = [
-	{ kind: "link", key: "connections", label: "Connections", href: "/settings/sharing#connections", icon: Link01Icon },
-	{ kind: "link", key: "sharing", label: "Sharing", href: "/settings/sharing", icon: ShieldUserIcon },
-	{ kind: "link", key: "notifications", label: "Notifications", href: "/notifications", icon: Notification03Icon },
-] as const;
-// An organization's Pipeline (WP-098a): the people a sending church or network develops toward planting.
-const PIPELINE = {
-	kind: "link",
-	key: "pipeline",
-	label: "Pipeline",
-	href: "/organization/pipeline",
-	icon: Route01Icon,
-	prefetch: false,
-} as const;
 const ROLE: Record<Role, string> = { owner: "Owner", admin: "Admin", member: "Member" };
 
 type FrameProps = {
 	name: string;
-	/** The app's own route for the viewer's current photo, when there is one. */
-	photo?: string;
-	/** The viewer as Settings sees it, with the seat's role; null when there is no active actor. */
+	photo?: AppAssetPath;
 	settings: SettingsViewer | null;
-	/** The settings section read the server started for this page's address, for the server's viewer only. */
-	seed?: SectionSeed | null;
+	settingsDialog?: ReactNode;
+	residency?: { organizationName: string } | null;
+	discovery?: boolean;
+	evryAvailable: boolean;
 	children: ReactNode;
 };
 
-/**
- * A confirmed change to the viewer's own seat, from a page inside the frame (Seats): the new role, or null when the
- * seat was removed. The frame shows it at once, without reading the page again.
- */
-const OwnSeat = createContext<(role: Role | null) => void>(() => {});
-export const useOwnSeatChange = () => use(OwnSeat);
-
-export function ProductFrame({ settings: initial, seed, ...props }: FrameProps) {
-	// The server's viewer is the source until a page reports a change to the viewer's own seat.
+export function ProductFrame({ settings: initial, residency = null, ...props }: FrameProps) {
+	const [left, setLeft] = useState<{ from: typeof residency } | null>(null);
+	const ended = left !== null && left.from === residency;
+	const residencyState = useMemo<ResidencyState>(
+		() => ({ linked: residency !== null && !ended, ended, left: () => setLeft({ from: residency }) }),
+		[residency, ended],
+	);
 	const [own, setOwn] = useState({ from: initial, settings: initial });
 	const settings = own.from === initial ? own.settings : initial;
-	const change = (role: Role | null) =>
-		setOwn(() => ({
-			from: initial,
-			settings:
-				!settings || settings.context === "account"
-					? settings
-					: role === null
-						? { context: "account", accountId: settings.accountId }
-						: { ...settings, role },
-		}));
+	const change = useCallback(
+		(role: Role | null) =>
+			setOwn(() => ({
+				from: initial,
+				settings:
+					!settings || settings.context === "account"
+						? settings
+						: role === null
+							? { context: "account", accountId: settings.accountId }
+							: { ...settings, role },
+			})),
+		[initial, settings],
+	);
 	return (
-		<ToastProvider>
-			<OwnSeat value={change}>
-				<NotificationsProvider>
-					<WikiChrome>
-						<Frame {...props} settings={settings} seed={settings === initial ? seed : null} />
-					</WikiChrome>
-				</NotificationsProvider>
-			</OwnSeat>
-		</ToastProvider>
+		<>
+			<Toaster />
+			<OwnSeatContext value={change}>
+				<ResidencyContext value={residencyState}>
+					<NotificationsProvider account={initial?.accountId ?? ""}>
+						<WikiChrome>
+							<Frame {...props} settings={settings} seedFits={settings === initial} />
+						</WikiChrome>
+					</NotificationsProvider>
+				</ResidencyContext>
+			</OwnSeatContext>
+		</>
 	);
 }
 
-function Frame({ name, photo, settings, seed = null, children }: FrameProps) {
-	const toast = useToast();
-	const dialog = useProductSettings(settings, seed);
+function Frame({
+	name,
+	photo,
+	settings,
+	settingsDialog,
+	seedFits,
+	discovery = false,
+	evryAvailable,
+	children,
+}: FrameProps & { seedFits: boolean }) {
+	const dialog = useProductSettings(settings, seedFits);
 	const pathname = usePathname();
-	// Evry is off while the private check-in is open: its panel closes and Ask Evry says so (REQ-PI-038).
-	const privatePage = evryOff(pathname);
-	const evry = useEvryPanel({ inPlant: settings?.context === "plant", off: privatePage });
+	const privatePage = evryOff(pathname, settings);
+	const role = settings && settings.context !== "account" ? settings.role : null;
+	const evry = useEvryPanel({
+		inPlant: settings?.context === "plant",
+		canAttach: settings?.context === "plant" && (role === "owner" || role === "admin"),
+		off: privatePage,
+		available: evryAvailable,
+		context:
+			settings?.context === "plant"
+				? `plant:${settings.plant.id}`
+				: settings?.context === "organization"
+					? `organization:${settings.organization.id}`
+					: "account",
+	});
+	const { open: evryOpen, toggle: toggleEvry } = evry;
+	const openEvry = useCallback(() => {
+		if (!evryOpen) toggleEvry();
+	}, [evryOpen, toggleEvry]);
 	const bell = useNotificationBell();
 	const wiki = useWikiChrome();
 	const [feedback, setFeedback] = useState(false);
-	const role = settings && settings.context !== "account" ? settings.role : null;
-	// A plant Member reads People and Tasks and works on their own tasks; organization seats have neither.
+	const { linked } = useResidency();
+	const account = !settings || settings.context === "account";
 	const banner =
 		settings?.context === "plant" && role === "member" ? (
 			<RoleBanner>
@@ -183,7 +119,6 @@ function Frame({ name, photo, settings, seed = null, children }: FrameProps) {
 				an Owner or Admin.
 			</RoleBanner>
 		) : null;
-	// The rail's Settings opens the dialog over the current page, as the user menu does; /settings is its address.
 	const settingsLink = {
 		kind: "link",
 		key: "settings",
@@ -202,32 +137,33 @@ function Frame({ name, photo, settings, seed = null, children }: FrameProps) {
 		key: "feedback",
 		label: "Send feedback",
 		icon: MessageEdit01Icon,
-		onSelect: () => setFeedback(true),
+		onSelect: () => {
+			whenFeedbackLoaded(() => setFeedback(true));
+		},
 	} as const;
 	const organization = settings?.context === "organization";
-	const nav: ShellNav = organization
-		? { main: [PLANTS, PIPELINE], pages: ORGANIZATION_PAGES, tools: [feedbackAction, settingsLink] }
-		: {
-				main: [PEOPLE, MEETINGS, MESSAGES, TASKS, MINISTRIES, WIKI],
-				pages:
-					settings?.context !== "plant"
-						? [DOCUMENTS]
-						: role !== "member"
-							? [LAUNCH, INTELLIGENCE, DOCUMENTS]
-							: [LAUNCH, DOCUMENTS],
-				tools: [
-					feedbackAction,
-					{
-						kind: "action",
-						key: "guide",
-						label: "Guide",
-						icon: BookOpen02Icon,
-						onSelect: () => wiki?.toggleGuide(),
-						expanded: wiki?.guideOpen,
-					},
-					settingsLink,
-				],
-			};
+	const rail = shellNav(
+		organization
+			? { context: "organization" }
+			: settings?.context === "plant"
+				? { context: "plant", role: settings.role }
+				: settings
+					? { context: "account", residencyLinked: linked, discovery }
+					: { context: "pending" },
+	);
+	const guide = {
+		kind: "action",
+		key: "guide",
+		label: "Guide",
+		icon: BookOpen02Icon,
+		onSelect: () => wiki?.toggleGuide(),
+		expanded: wiki?.guideOpen,
+	} as const;
+	const nav: ShellNav = {
+		main: rail.main,
+		pages: rail.pages.map((p) => (p.key === "notifications" ? { ...p, onNavigate: bell.refresh } : p)),
+		tools: rail.guide ? [feedbackAction, guide, settingsLink] : [feedbackAction, settingsLink],
+	};
 	const later = (what: string) => () => toast({ message: `${what} is not available yet.`, tone: "info" });
 	const seat = role ? `${ROLE[role]} seat` : "";
 	return (
@@ -239,10 +175,21 @@ function Frame({ name, photo, settings, seed = null, children }: FrameProps) {
 					name={name}
 					detail={seat}
 					onAccount={() => dialog.open("account")}
-					checkIn={settings?.context === "plant" && role !== "member"}
+					checkIn={hasCheckIn(settings)}
+					seats={!discovery}
 				/>
 			}
-			homeHref={organization ? "/network" : "/people"}
+			homeHref={
+				organization
+					? ORGANIZATION_HOME
+					: discovery
+						? DISCOVERY_HOME
+						: account
+							? linked
+								? "/my-residency"
+								: LANDING_ROUTE
+							: DASHBOARD_HOME
+			}
 			unread={bell.unread}
 			width="wide"
 			onSearch={() => {
@@ -256,14 +203,20 @@ function Frame({ name, photo, settings, seed = null, children }: FrameProps) {
 			}}
 			onNotifications={bell.open}
 			notificationsOpen={bell.expanded}
-			onAskEvry={privatePage ? undefined : evry.open}
+			onAskEvry={privatePage ? undefined : evry.toggle}
+			askEvryOpen={privatePage ? undefined : evry.open}
+			askEvryShortcut="Meta+J Control+J"
 			banner={banner}
 		>
-			<SettingsOpener value={dialog.open}>{children}</SettingsOpener>
-			{dialog.element}
+			<SettingsOpenerContext value={dialog.open}>
+				<EvryOpenerContext value={privatePage ? null : openEvry}>{children}</EvryOpenerContext>
+			</SettingsOpenerContext>
+			<SettingsDialogContext value={dialog.parts}>
+				{settingsDialog ?? <ProductSettingsDialog seed={null} />}
+			</SettingsDialogContext>
 			{evry.element}
 			{bell.element}
-			<FeedbackDialog open={feedback} onOpenChange={setFeedback} name={name} />
+			<FeedbackOverlay open={feedback} onOpenChange={setFeedback} name={name} />
 		</AppShell>
 	);
 }

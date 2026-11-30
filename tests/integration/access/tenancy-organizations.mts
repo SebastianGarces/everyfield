@@ -1,123 +1,165 @@
-// The organizations reads of INV-tenancy (tenancy.test.mts): church A's live connection with a sending network, made
-// through the organizations adapter's invite and accept as each side's owner, so the connection has history.
+import { connectionLink } from "../../../packages/domain/src/proofs.ts";
 import assert from "node:assert/strict";
 import { sql } from "../../../packages/db/src/query.ts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
-import { queueJobs } from "../../../apps/web/src/server/jobs/queue.ts";
 import {
 	createOrganizationAdapter,
+	linkInvitations,
 	readHistory,
 	readPlantSharing,
+	readReportingLocation,
+	suggestRegions,
 } from "../../../packages/domain/src/organizations/index.ts";
 import {
 	getPlant,
 	getSendingChurch,
 	listPlants,
 	listSendingChurches,
+	readIntelligence,
+	readPattern,
+	readLocationHistory,
 } from "../../../packages/domain/src/oversight/index.ts";
+import { owner, sessionId, tenantId, type Owner } from "../../../packages/contracts/src/common/index.ts";
+import type { WriteTx } from "../../../packages/domain/src/access/index.ts";
+import type { Workspace } from "../../support/fixture.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
+import { plain, tenancyCase, type Tenancy, type TenancyOwner } from "./tenancy-case.mts";
 
-const proofs = new Map();
-// The adapter's effects as organizations/support.mts has them, except that the invitation proof is kept here instead
-// of mailed, so nothing is sent.
+const proofs = new Map<string, string>();
 const api = createOrganizationAdapter(
 	{
 		async invitation(_tx, v) {
-			proofs.set(v.invitationId, v.proof);
+			proofs.set(
+				v.invitationId,
+				connectionLink("https://example.test", "/connections/respond", v.invitationId, v.proof).split("#")[1]!,
+			);
 		},
-		notice: (tx, v) =>
-			queueJobs(tx, [
-				{
-					tenant: v.pair.kind === "plant" ? v.pair.subject.id : v.pair.organization.id,
-					kind: "notification",
-					subject: v.relationshipId,
-					key: `${v.kind}/${v.eventId}`,
-					revision: v.revision,
-					eligibleAt: new Date().toISOString(),
-				},
-			]),
 		invalidate: (_tx, v) =>
 			sql`UPDATE job SET state='superseded',claim_generation=claim_generation+1,lease_owner=NULL,lease_until=NULL,
 				revision=revision+1,finished_at=clock_timestamp() WHERE subject_record_id=${v.sourceId}
 				AND kind IN ('assessment','digest') AND state IN ('ready','retry_wait','claimed')`,
 	},
-	{ candidates: async () => [] },
+	{ candidates: () => sql`SELECT NULL::uuid WHERE false` },
 );
 
-/** Church A's owner invites the MARK network, whose owner accepts: one live connection with an approval in history. */
-export async function seedOrganizations(t) {
+export async function seedOrganizations(t: Tenancy) {
 	const { a, f, MARK, key } = t;
-	// Raw rows because no public write creates an organization; its owner seat comes from the fixture for the same reason.
 	a.network = key();
 	await f.admin.execute(sql`INSERT INTO organization(id,kind,name,timezone,material_revision)
 		VALUES(${a.network},'sending_network',${`${MARK} network`},'UTC',1)`);
-	const network = { kind: "organization", id: a.network, organizationKind: "sending_network" };
+	const network = {
+		kind: "organization" as const,
+		id: tenantId.parse(a.network),
+		organizationKind: "sending_network" as const,
+	};
 	const networkOwner = await f.account();
 	await f.seat(networkOwner, network, "owner");
-	// As the production command mount runs a write: the write gate first, then the adapter, in one transaction.
-	const write = (session, selected, name, expectedRevision, input) =>
-		f.db.transaction(async (tx) => {
+	const write = <V,>(
+		actor: { session: string },
+		workspace: Workspace,
+		run: (tx: WriteTx, session: ReturnType<typeof sessionId.parse>, selected: Owner) => Promise<V>,
+	) =>
+		gatedTransaction(f.db, async (tx) => {
+			const session = sessionId.parse(actor.session),
+				selected = owner.parse(workspace);
 			if (!(await RequestActor.claimWrite(tx, session, selected))) throw Error("unavailable");
-			return api[name](tx, session, selected, { requestKey: key(), expectedRevision, input });
+			return run(tx, session, selected);
 		});
-	// The invitation carries the plant's revision, which the earlier seeds moved on.
-	const [plant] = await t.rows(sql`SELECT revision::text FROM plant WHERE id = ${t.plantA.id}`);
-	const invitation = await write(t.ownerA.session, t.plantA, "associations.invite", plant.revision, {
-		pair: { kind: "plant", subject: t.plantA, organization: network },
-		recipientEmail: networkOwner.email,
-	});
-	const accepted = await write(networkOwner.session, network, "associations.acceptInvitation", "1", {
-		invitationId: invitation.invitationId,
-		proof: proofs.get(invitation.invitationId),
-		decision: "accept",
-	});
+	const [plant] = await t.rows<{ revision: string }>(sql`SELECT revision::text FROM plant WHERE id = ${t.plantA.id}`);
+	const invitation = await write(t.ownerA, t.plantA, (tx, session, selected) =>
+		api["associations.invite"](tx, session, selected, {
+			requestKey: key(),
+			expectedRevision: plant!.revision,
+			input: {
+				pair: { kind: "plant", subject: t.plantA, organization: network },
+				recipientEmail: networkOwner.email,
+			},
+		}),
+	);
+	const accepted = await write(networkOwner, network, (tx, session, selected) =>
+		api["associations.acceptInvitation"](tx, session, selected, {
+			requestKey: key(),
+			expectedRevision: "1",
+			input: {
+				invitationId: invitation.invitationId,
+				proof: proofs.get(invitation.invitationId),
+				decision: "accept",
+			},
+		}),
+	);
 	assert.equal(accepted.status, "accepted", JSON.stringify(accepted));
 	a.pair = invitation.pair;
+
+	a.waitingChurch = key();
+	a.waiting = key();
+	await f.admin.execute(sql`INSERT INTO organization(id,kind,name,timezone,material_revision)
+		VALUES(${a.waitingChurch},'sending_church',${`${MARK} waiting church`},'UTC',1)`);
+	await f.admin
+		.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,inviter_id,token_hash,state,created_at,revision)
+		VALUES(${a.waiting},${t.plantA.id},'plant_church',${`${MARK}@example.test`.toLowerCase()},${t.ownerA.id},${a.waiting},'pending',clock_timestamp(),1)`);
+	await f.admin
+		.execute(sql`INSERT INTO relationship_invitation(invitation_id,plant_id,organization_id,inviter_description,subject_revision)
+		VALUES(${a.waiting},${t.plantA.id},${a.waitingChurch},${`${MARK} plant`},1)`);
 }
 
-export function organizationsCases(t, who) {
+export function organizationsCases(t: Tenancy, who: TenancyOwner) {
 	const { a, MARK } = t;
-	const plain = async (body) => ({ status: "ok", value: await body() });
 	return [
-		[
+		tenancyCase(
 			"organizations:readHistory",
+			() => plain(() => readHistory(t.f.db, who.actor, { plant: t.plantA, pair: a.pair })),
 			{
-				run: () => plain(() => readHistory(t.f.db, who.actor, { plant: t.plantA, pair: a.pair })),
-				expected: {
-					value: { status: "unavailable" },
-					control: (value) => {
-						assert.equal(value.status, "available");
-						assert.deepEqual(
-							value.activeRelationships.map((r) => r.pair.organization.id),
-							[a.network],
-						);
-						assert.ok(value.items.some((item) => item.event === "approved"));
-					},
+				value: { status: "unavailable" },
+				control: (value) => {
+					assert.equal(value.status, "available");
+					assert.deepEqual(
+						value.activeRelationships.map((r) => r.pair.organization.id),
+						[a.network],
+					);
+					assert.ok(value.items.some((item) => item.event === "approved"));
 				},
 			},
-		],
-		[
-			"organizations:readPlantSharing",
-			{
-				run: () => plain(() => readPlantSharing(t.f.db, who.actor, a.network)),
-				expected: {
-					value: {},
-					control: (value) => {
-						const entries = Object.values(value);
-						assert.equal(entries.length, 1);
-						assert.equal(entries[0].sharing.organizationDisplayName, `${MARK} network`);
-					},
-				},
+		),
+		tenancyCase("organizations:linkInvitations", () => plain(() => linkInvitations(t.f.db, who.actor)), {
+			value: { items: [], completeness: "complete" },
+			control: (value) =>
+				assert.deepEqual(
+					value.items.map((i) => [i.invitationId, i.direction, i.other]),
+					[[a.waiting, "sent", `${MARK} waiting church`]],
+				),
+		}),
+		tenancyCase("organizations:readPlantSharing", () => plain(() => readPlantSharing(t.f.db, who.actor, a.network)), {
+			value: {},
+			control: (value) => {
+				const entries = Object.values(value);
+				assert.equal(entries.length, 1);
+				const [entry] = entries;
+				assert.ok(entry && "organizationDisplayName" in entry.sharing, JSON.stringify(value));
+				assert.equal(entry.sharing.organizationDisplayName, `${MARK} network`);
 			},
-		],
-		// Oversight reads are for organization seats only: a church's owner, naming church A and its network, gets none.
-		// Church A's own owner holds a plant seat too, so there is no control to read.
+		}),
 		...(
 			[
 				["oversight:listPlants", () => listPlants(t.f.db, who.actor)],
 				["oversight:getPlant", () => getPlant(t.f.db, who.actor, t.plantA.id)],
 				["oversight:listSendingChurches", () => listSendingChurches(t.f.db, who.actor)],
 				["oversight:getSendingChurch", () => getSendingChurch(t.f.db, who.actor, a.network)],
+				["oversight:readIntelligence", () => readIntelligence(t.f.db, who.actor, { level: "portfolio", runId: null })],
+				[
+					"oversight:readPattern",
+					() => readPattern(t.f.db, who.actor, { runId: t.plantA.id, patternKey: "NIR-03:portfolio:portfolio" }),
+				],
+				["oversight:readLocationHistory", () => readLocationHistory(t.f.db, who.actor, t.plantA.id)],
 			] as const
-		).map(([name, read]) => [name, { run: () => plain(read), expected: { value: null, control: null } }]),
+		).map(([name, read]) => tenancyCase(name, () => plain<unknown>(read), { value: null, control: null })),
+		tenancyCase("organizations:readReportingLocation", () => plain(() => readReportingLocation(t.f.db, who.actor)), {
+			check: (value) => assert.equal(value!.region, null),
+			control: (value) => assert.equal(value!.canEdit, true),
+		}),
+		tenancyCase(
+			"organizations:suggestRegions",
+			() => plain(() => suggestRegions(t.f.db, who.actor, { city: MARK, stateProvince: null, country: null })),
+			{ value: [], control: null },
+		),
 	];
 }

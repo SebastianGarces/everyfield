@@ -24,7 +24,8 @@ import type { Wait } from "../../../components/save/model.ts";
 import { NoticeInDialog, RecordDialog, SaveNotice, useSaveIntent } from "../../../components/save/parts.tsx";
 import type { Receipt } from "../boundary.ts";
 import { fresh, problemText } from "../parts.tsx";
-import { addSkill, readSkills, removeSkill, updateSkill } from "./actions.ts";
+import { addSkill, removeSkill, updateSkill } from "./actions.ts";
+import { readSkills } from "../fetch.ts";
 import {
 	CATEGORY_LABEL,
 	PROFICIENCIES,
@@ -39,7 +40,6 @@ import {
 type Draft = { name: string; category: SkillCategory | ""; proficiency: Proficiency | "none"; notes: string };
 type Editing = { skill: Skill | null; draft: Draft; problem?: string };
 type Change = { put: Skill } | { remove: string };
-/** The words for a refused skill change. */
 const skillProblem = (code: string) =>
 	code === "conflict"
 		? "This skill changed while you were working. The latest skills show now. Check them and try again."
@@ -52,13 +52,6 @@ const draftOf = (s: Skill): Draft => ({
 	notes: s.notes ?? "",
 });
 
-/**
- * Skills and gifts (REQ-PPL-011), grouped by category in the requirement's order. A change shows at once while it saves
- * through the card's save lane (components/save): one save at a time, its own request key, one replay after a lost
- * answer and Check again when the answer stays unknown, so a retry never adds a second skill. A refused add or edit
- * opens the form again with the text kept; a conflict reads the skills again. These are recorded facts: they never
- * stand in for the Gifted interview criterion or say a person is called or ready.
- */
 export function SkillsCard({
 	personId,
 	personName,
@@ -68,7 +61,6 @@ export function SkillsCard({
 }: {
 	personId: string;
 	personName: string;
-	/** Null when skills did not load. */
 	initial: Skill[] | null;
 	canEdit: boolean;
 	onSaved: (receipt: Receipt) => void;
@@ -86,7 +78,6 @@ export function SkillsCard({
 		setSkills(value.skills);
 		onSaved(value.receipt);
 	};
-	/** A conflict: another change moved a skill on, so the card shows the skills as saved now. */
 	const reload = async (code: string) => {
 		if (code !== "conflict") return;
 		const r = await readSkills(personId).catch(() => null);
@@ -132,7 +123,7 @@ export function SkillsCard({
 	const groups = skillGroups(shown);
 	return (
 		<Card>
-			<CardHeader className="mb-2">
+			<CardHeader>
 				<CardHeading>
 					<CardTitle size="sm">Skills and gifts</CardTitle>
 				</CardHeading>
@@ -214,7 +205,6 @@ function SkillRow({
 }: {
 	skill: Skill;
 	canEdit: boolean;
-	/** The card's last save is in flight or unknown (C68): no other change can start. */
 	wait: Wait;
 	onEdit: () => void;
 	onRemove: () => void;
@@ -228,9 +218,7 @@ function SkillRow({
 			<div className="min-w-0 flex-1">
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="font-medium text-ink [overflow-wrap:anywhere]">{skill.name}</span>
-					{skill.proficiency ? (
-						<Tag className="h-[22px] px-2 text-xs">{PROFICIENCY_LABEL[skill.proficiency]}</Tag>
-					) : null}
+					{skill.proficiency ? <Tag className="text-xs">{PROFICIENCY_LABEL[skill.proficiency]}</Tag> : null}
 					{pending ? <span className="text-xs text-text-3">Saving…</span> : null}
 				</div>
 				{skill.notes ? (

@@ -1,49 +1,29 @@
-import { WriteUnavailable, auditTransaction } from "../operations/writes.ts";
+import { auditTransaction } from "../operations/writes.ts";
 import * as tables from "@everyfield/db/tables";
-import { and, desc, eq, isNotNull, lte, sql } from "@everyfield/db/query";
+import { and, desc, eq, isNotNull, lte, sql, type SQL } from "@everyfield/db/query";
 import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { z } from "zod";
-import { refuse } from "./invitation-core.ts";
+import { identityError } from "@everyfield/contracts/identity";
+import { defineRefusals, WriteUnavailable, type Deny } from "../operations/refusals.ts";
+import { deny as denyInvitation } from "./invitation-core.ts";
+import type { WriteTx } from "../access/session.ts";
 
-type IdentityRefusalCode =
-	| "invalid_input"
-	| "invalid_credentials"
-	| "invalid_proof"
-	| "unauthenticated"
-	| "unavailable"
-	| "admission_unavailable"
-	| "rate_limited"
-	| "origin_denied"
-	| "idempotency_conflict";
-export class IdentityRefusal extends Error {
-	readonly code: IdentityRefusalCode;
-	readonly status: number;
-	constructor(code: IdentityRefusalCode, status: number) {
-		super(code);
-		this.code = code;
-		this.status = status;
-	}
-}
-/** A budget refusal. It names the window the attempt hit, so the reply can say when the same request may pass. */
-export class RateLimited extends IdentityRefusal {
-	readonly windowMinutes: number;
-	constructor(windowMinutes: number) {
-		super("rate_limited", 429);
-		this.windowMinutes = windowMinutes;
-	}
-}
-/** The transaction's statement and lock timeouts, for the select list of its first statement. */
+export const identityRefusals = defineRefusals(identityError);
+const { Refusal } = identityRefusals;
+export const deny: Deny<typeof identityError> = identityRefusals.deny;
 export const timeouts = sql`set_config('statement_timeout','10s',true)||set_config('lock_timeout','5s',true)`;
-export function transaction<T>(db: Database, body: (tx: Transaction) => Promise<T>): Promise<T> {
+const lockedBatch = z.array(z.object({ rows: z.array(z.unknown()) }));
+const clearedAt = z.object({ at: z.coerce.date() });
+
+export function transaction<T>(db: Database | Transaction, body: (tx: WriteTx) => Promise<T>): Promise<T> {
 	return timedTransaction(db, async (tx) => {
 		await tx.execute(sql`SELECT ${timeouts}`);
 		return body(tx);
 	});
 }
-/** A transaction whose first statement selects `timeouts` itself, so the timeouts cost no statement of their own. */
-export async function timedTransaction<T>(db: Database, body: (tx: Transaction) => Promise<T>): Promise<T> {
+export async function timedTransaction<T>(db: Database | Transaction, body: (tx: WriteTx) => Promise<T>): Promise<T> {
 	try {
 		return await auditTransaction(db, body);
 	} catch (error) {
@@ -51,17 +31,23 @@ export async function timedTransaction<T>(db: Database, body: (tx: Transaction) 
 	}
 }
 export function rethrowWriteError(error: unknown): never {
-	if (error instanceof WriteUnavailable) refuse();
+	if (error instanceof WriteUnavailable) denyInvitation("invitation_unavailable");
 	const storage = z.object({ cause: z.object({ code: z.string() }) }).safeParse(error);
-	if (storage.success && ["55P03", "57014"].includes(storage.data.cause.code)) refuse("temporary");
+	if (storage.success && ["55P03", "57014"].includes(storage.data.cause.code)) denyInvitation("temporary");
 	throw error;
 }
 
-/** A value for the budget's one-round-trip queries: only hex digests, ids, kinds and lock keys, never free text. */
 function literal(value: string | null) {
 	if (value === null) return "NULL";
 	if (!/^[a-z0-9_/-]+$/i.test(value)) throw new Error("unsafe_budget_literal");
 	return `'${value}'`;
+}
+function lockPrefix(axes: (string | null | false)[]) {
+	const keys = axes
+		.filter((v): v is string => !!v)
+		.sort()
+		.map(literal);
+	return `SELECT set_config('statement_timeout','10s',true),set_config('lock_timeout','5s',true),(SELECT count(pg_advisory_xact_lock(hashtextextended(k,505))) FROM unnest(ARRAY[${keys.join(",")}]::text[]) WITH ORDINALITY AS a(k,n));`;
 }
 export function attemptBudget(db: Database, key: string) {
 	const hash = (value: string) => createHmac("sha256", key).update(value).digest("hex");
@@ -70,7 +56,7 @@ export function attemptBudget(db: Database, key: string) {
 		identifier: string | null,
 		ip: string | null,
 	) {
-		if (kind === "registration" && !ip) throw new IdentityRefusal("admission_unavailable", 503);
+		if (kind === "registration" && !ip) deny("admission_unavailable");
 		const identifierHash = identifier ? hash(identifier) : null,
 			ipHash = ip ? hash(ip) : null;
 		const [minutes, identifierLimit, ipLimit] =
@@ -83,10 +69,8 @@ export function attemptBudget(db: Database, key: string) {
 		try {
 			const [identifierValue, ipValue] = [literal(identifierHash), literal(ipHash)];
 			const inserted = await locked(
-				[identifierHash && `${kind}/id/${identifierHash}`, ipHash && `${kind}/ip/${ipHash}`],
-				// After the locks: drop expired rows, count this window and reserve within the limits. The expired rows
-				// are 24 hours old, outside every window, so the count does not depend on them.
-				`WITH expired AS (DELETE FROM admission_attempt WHERE expires_at<=clock_timestamp() RETURNING 1),
+				sql.raw(`${lockPrefix([identifierHash && `${kind}/id/${identifierHash}`, ipHash && `${kind}/ip/${ipHash}`])}
+WITH expired AS (DELETE FROM admission_attempt WHERE expires_at<=clock_timestamp() RETURNING 1),
  counts AS (SELECT count(*) FILTER(WHERE identifier_hash=${identifierValue} AND state<>'cleared')::int AS identifiers,
   count(*) FILTER(WHERE trusted_ip_hash=${ipValue})::int AS ips FROM admission_attempt
   WHERE kind=${literal(kind)} AND reserved_at>clock_timestamp()-make_interval(mins=>${minutes}))
@@ -94,31 +78,19 @@ export function attemptBudget(db: Database, key: string) {
  SELECT ${literal(id)}::uuid,${literal(kind)},${identifierValue},${ipValue},clock_timestamp(),'reserved',clock_timestamp()+interval '24 hours' FROM counts
  WHERE NOT ((${identifierValue}::text IS NOT NULL AND ${identifierLimit}>0 AND identifiers>=${identifierLimit})
   OR (${ipValue}::text IS NOT NULL AND ips>=${ipLimit}))
- RETURNING id`,
+ RETURNING id`),
 			);
-			if (!inserted.length) throw new RateLimited(minutes);
+			if (!inserted.length) deny("rate_limited", { retryAt: new Date(Date.now() + minutes * 60_000).toISOString() });
 			return { id, kind, identifierHash };
 		} catch (error) {
-			if (error instanceof IdentityRefusal) throw error;
-			throw new IdentityRefusal("admission_unavailable", 503);
+			if (error instanceof Refusal) throw error;
+			deny("admission_unavailable");
 		}
 	}
-	/**
-	 * Takes the axis locks, in a stable order, with the time limits, then runs `statement`: one round trip. PostgreSQL
-	 * runs the two statements of one simple query as one transaction, and the second takes its snapshot after the
-	 * locks, so it counts every reservation committed before it. Every value is a checked literal (`literal`).
-	 */
-	async function locked(axes: (string | null | false)[], statement: string) {
-		const keys = axes
-			.filter((v): v is string => !!v)
-			.sort()
-			.map(literal);
-		const results = (await db.execute(
-			sql.raw(
-				`SELECT set_config('statement_timeout','10s',true),set_config('lock_timeout','5s',true),(SELECT count(pg_advisory_xact_lock(hashtextextended(k,505))) FROM unnest(ARRAY[${keys.join(",")}]::text[]) WITH ORDINALITY AS a(k,n));\n${statement}`,
-			),
-		)) as unknown as { rows: unknown[] }[];
-		return results[1]!.rows;
+	async function locked(statement: SQL) {
+		const [, reserved] = lockedBatch.parse(await db.execute(statement));
+		if (!reserved) throw Error("The budget batch returned no locked rows result");
+		return reserved.rows;
 	}
 	async function finish(reservation: Awaited<ReturnType<typeof reserve>>, success: boolean) {
 		const r = reservation,
@@ -131,17 +103,15 @@ export function attemptBudget(db: Database, key: string) {
 					trusted_ip_hash: sql<unknown>`CASE WHEN ${clears} THEN NULL ELSE ${tables.admission_attempt.trusted_ip_hash} END`,
 				})
 				.where(eq(tables.admission_attempt.id, r.id));
-		// A failure or a counted attempt only settles its own row: one statement.
 		if (!clears) return void (await settle(db));
-		// A success clears this login's recent failures under its identifier lock, in the same round trip. In-flight
-		// attempts keep their reservation, and another request's later failure is not cleared.
-		await locked(
-			[`${r.kind}/id/${r.identifierHash}`],
-			`WITH cleared AS (UPDATE admission_attempt SET state='cleared' WHERE kind=${literal(r.kind)} AND identifier_hash=${literal(r.identifierHash)} AND state='failed' AND reserved_at>clock_timestamp()-interval '15 minutes' RETURNING 1)
- UPDATE admission_attempt SET state='cleared',trusted_ip_hash=NULL WHERE id=${literal(r.id)}::uuid`,
+		const [row] = await locked(
+			sql.raw(`${lockPrefix([`${r.kind}/id/${r.identifierHash}`])}
+WITH cleared AS (UPDATE admission_attempt SET state='cleared' WHERE kind=${literal(r.kind)} AND identifier_hash=${literal(r.identifierHash)} AND state='failed' AND reserved_at>clock_timestamp()-interval '15 minutes' RETURNING 1),
+ settled AS (UPDATE admission_attempt SET state='cleared',trusted_ip_hash=NULL WHERE id=${literal(r.id)}::uuid RETURNING 1)
+ SELECT clock_timestamp() AS at`),
 		);
+		return clearedAt.parse(row).at;
 	}
-	/** Gives a reservation back unspent, for an attempt whose outcome is unknown and so must not cost a try. */
 	async function release(reservation: Awaited<ReturnType<typeof reserve>>) {
 		await db.delete(tables.admission_attempt).where(eq(tables.admission_attempt.id, reservation.id));
 	}

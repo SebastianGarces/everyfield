@@ -1,7 +1,3 @@
-// Queue, setup and run time of each job in the last completed CI runs, with cache hits and misses from the job logs.
-//   node tools/ci/ci-timing.ts --last <n> [--json]
-// Reads GitHub with `gh api --method GET` only. A value without data prints "no data" (null in --json) and is left
-// out of the totals, never counted as 0.
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
@@ -9,14 +5,9 @@ class CiTimingError extends Error {
 	name = "ToolError";
 }
 
-/**
- * Setup is this fixed list of GitHub step names. Every other step is run time. Setup covers the runner's own steps,
- * checkout, pnpm and Node setup, the corepack install, `pnpm install`, cache restore, the Playwright browser install
- * and the post-job cleanup. pnpm/action-setup and "pnpm in the corepack cache" are the step names before T-251, kept
- * so older runs still classify.
- */
 const SETUP_STEPS: readonly RegExp[] = [
 	/^Set up job$/,
+	/^Shared setup\b/,
 	/^Run actions\/checkout@/,
 	/^Run pnpm\/action-setup@/,
 	/^Run actions\/setup-node@/,
@@ -29,12 +20,28 @@ const SETUP_STEPS: readonly RegExp[] = [
 	/^Post /,
 	/^Complete job$/,
 ];
-/** Lines that actions/cache and actions/setup-node print when a cache restores or is absent. */
 const CACHE_HIT = /Cache restored from key/;
 const CACHE_MISS = /Cache not found for input keys|\bcache is not found\b/;
 
 type Step = { name: string; conclusion?: string | null; started_at?: string | null; completed_at?: string | null };
-type Job = { id: number; name: string; created_at?: string | null; started_at?: string | null; steps?: Step[] };
+type Job = {
+	id: number;
+	name: string;
+	conclusion?: string | null;
+	created_at?: string | null;
+	started_at?: string | null;
+	steps?: Step[];
+};
+type FirstAttempt = { conclusion: string | null; failed: boolean; failedSteps: string[] };
+type FirstAttempts = {
+	runs: number;
+	cancelled: number;
+	failed: number;
+	rerun: number;
+	steps: { step: string; count: number }[];
+};
+const FAILED = new Set(["failure", "timed_out"]);
+const ROLL_UP = "ci / Every check passed";
 type JobTiming = {
 	id: number;
 	name: string;
@@ -51,7 +58,6 @@ const between = (from?: string | null, to?: string | null): number | null => {
 	return Number.isFinite(ms) && ms >= 0 ? ms : null;
 };
 
-/** One job's split. A category is null when any step in it that ran has no timestamps; skipped steps did not run. */
 function jobTiming(job: Job, log: string | null): JobTiming {
 	const sums = { setup: 0, run: 0 } as Record<"setup" | "run", number | null>;
 	for (const step of job.steps ?? []) {
@@ -72,7 +78,6 @@ function jobTiming(job: Job, log: string | null): JobTiming {
 	};
 }
 
-/** Totals per job name. Each value sums only the jobs that have it, and stays null when none does. */
 function totals(jobs: JobTiming[]): Total[] {
 	const byName = new Map<string, Total>();
 	for (const job of jobs) {
@@ -95,12 +100,36 @@ function totals(jobs: JobTiming[]): Total[] {
 	return [...byName.values()].sort((a, b) => (b.setupMs ?? -1) - (a.setupMs ?? -1));
 }
 
+function firstAttempt(conclusion: string | null, jobs: Job[]): FirstAttempt {
+	const steps = jobs
+		.filter((job) => FAILED.has(job.conclusion ?? ""))
+		.flatMap((job) => {
+			const failed = (job.steps ?? []).filter((step) => FAILED.has(step.conclusion ?? ""));
+			return failed.length ? failed.map((step) => `${job.name} / ${step.name}`) : [job.name];
+		});
+	const causes = steps.some((step) => step !== ROLL_UP) ? steps.filter((step) => step !== ROLL_UP) : steps;
+	const failedSteps = conclusion === "cancelled" ? [] : causes;
+	return { conclusion, failed: failedSteps.length > 0, failedSteps };
+}
+
+function firstAttempts(runs: { attempts: number; firstAttempt: FirstAttempt }[]): FirstAttempts {
+	const counted = runs.filter((run) => run.firstAttempt.conclusion !== "cancelled");
+	const steps = new Map<string, number>();
+	for (const run of counted)
+		for (const step of new Set(run.firstAttempt.failedSteps)) steps.set(step, (steps.get(step) ?? 0) + 1);
+	return {
+		runs: runs.length,
+		cancelled: runs.length - counted.length,
+		failed: counted.filter((run) => run.firstAttempt.failed).length,
+		rerun: counted.filter((run) => run.attempts > 1).length,
+		steps: [...steps]
+			.map(([step, count]) => ({ step, count }))
+			.sort((a, b) => b.count - a.count || a.step.localeCompare(b.step)),
+	};
+}
+
 type GhResult = { ok: true; out: string } | { ok: false; status: number | null; message: string };
 
-/**
- * Every GitHub read goes through here, and it only ever sends GET. Job logs hold the runner's colour codes, which gh
- * refuses to print unless told; the tool only searches them, so a log read allows them.
- */
 function gh(path: string, opts: { escapes?: boolean } = {}): GhResult {
 	const args = ["api", "--method", "GET", ...(opts.escapes ? ["--allow-escape-sequences"] : []), path];
 	const r = spawnSync("gh", args, { encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
@@ -133,30 +162,52 @@ function main(): void {
 	const last = Number(values.last);
 	if (!Number.isInteger(last) || last < 1 || last > 100)
 		throw new CiTimingError("Usage: node tools/ci/ci-timing.ts --last <1-100> [--json]");
-	type Run = { id: number; created_at: string };
+	type Run = { id: number; created_at: string; run_attempt?: number; conclusion?: string | null };
 	const runs = list<Run>(
 		json(`repos/{owner}/{repo}/actions/workflows/ci.yml/runs?status=completed&per_page=${last}`),
 		"workflow_runs",
 	).slice(0, last);
-	const result = runs.map((run) => ({
-		id: run.id,
-		createdAt: run.created_at,
-		jobs: list<Job>(json(`repos/{owner}/{repo}/actions/runs/${run.id}/jobs?per_page=100`), "jobs").map((job) => {
-			const log = gh(`repos/{owner}/{repo}/actions/jobs/${job.id}/logs`, { escapes: true });
-			// An expired or missing log (HTTP 410 or 404) has no cache data. Any other failure stops the report.
-			if (!log.ok && log.status !== 404 && log.status !== 410)
-				throw new CiTimingError(`GitHub read failed for the log of job ${job.id}: ${log.message}`);
-			return jobTiming(job, log.ok ? log.out : null);
-		}),
-	}));
+	const result = runs.map((run) => {
+		const attempts = run.run_attempt ?? 1;
+		const jobs = list<Job>(json(`repos/{owner}/{repo}/actions/runs/${run.id}/jobs?per_page=100`), "jobs");
+		const first =
+			attempts > 1
+				? {
+						conclusion: (json(`repos/{owner}/{repo}/actions/runs/${run.id}/attempts/1`) as Run).conclusion ?? null,
+						jobs: list<Job>(json(`repos/{owner}/{repo}/actions/runs/${run.id}/attempts/1/jobs?per_page=100`), "jobs"),
+					}
+				: { conclusion: run.conclusion ?? null, jobs };
+		return {
+			id: run.id,
+			createdAt: run.created_at,
+			attempts,
+			firstAttempt: firstAttempt(first.conclusion, first.jobs),
+			jobs: jobs.map((job) => {
+				const log = gh(`repos/{owner}/{repo}/actions/jobs/${job.id}/logs`, { escapes: true });
+				if (!log.ok && log.status !== 404 && log.status !== 410)
+					throw new CiTimingError(`GitHub read failed for the log of job ${job.id}: ${log.message}`);
+				return jobTiming(job, log.ok ? log.out : null);
+			}),
+		};
+	});
 	const sum = totals(result.flatMap((r) => r.jobs));
-	if (values.json) return console.log(JSON.stringify({ runs: result, totals: sum }, null, 2));
+	const first = firstAttempts(result);
+	if (values.json) return console.log(JSON.stringify({ runs: result, totals: sum, firstAttempts: first }, null, 2));
 	for (const run of result) {
-		console.log(`Run ${run.id} (${run.createdAt})`);
+		const attempt = run.firstAttempt.failed
+			? "; first attempt failed"
+			: run.firstAttempt.conclusion === "cancelled"
+				? "; first attempt cancelled"
+				: "";
+		console.log(`Run ${run.id} (${run.createdAt}, ${run.attempts} attempt(s)${attempt})`);
 		for (const job of run.jobs) console.log(line(job.name, job));
 	}
 	console.log(`Totals per job across ${result.length} run(s)`);
 	for (const t of sum) console.log(line(`${t.name} (${t.jobs})`, t));
+	console.log(
+		`First attempts across ${first.runs - first.cancelled} run(s) not cancelled (${first.cancelled} cancelled): ${first.failed} had a failed job, ${first.rerun} were rerun`,
+	);
+	for (const s of first.steps) console.log(`  ${String(s.count).padStart(3)}  ${s.step}`);
 }
 
 if (import.meta.main) {

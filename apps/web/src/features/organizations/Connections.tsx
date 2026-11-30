@@ -8,31 +8,29 @@ import { useCallback, useState } from "react";
 import { NotAvailable } from "../access/AccessStates";
 import { EndDialog, type EndConnection, type Side } from "./EndDialog";
 import { HistoryList, otherSide, type ReadHistory } from "./History";
-import { useIntent, useLoad } from "./intent";
+import { useIntent, useLoad } from "../../components/intent.ts";
 import { InviteDialog, type InviteTarget, type ReadDisclosure } from "./InviteDialog";
 import { kindLabel, subjectOf } from "./model";
-import { formatDay } from "../shared/dates.ts";
+import { formatDay } from "../../components/dates.ts";
 import { ProblemLine } from "./parts";
 import { SharingChoices, type ReadSharing, type SaveSharing, type SharingRow } from "./Sharing";
-import type { History, NameOf, Invitation, Relationship, Run } from "./port";
+import {
+	FoundationsSwitch,
+	FoundationsView,
+	type DiscoveryRow,
+	type SaveDiscoverySharing,
+	type SharedFoundations,
+} from "./DiscoverySharing";
+import type { History, NameOf, Invitation, Relationship, Run, SendInvitation } from "./port";
 
-/**
- * One read of the list: the first history page with the current connections, the requests still waiting, and for a
- * plant what each connection sees, keyed by relationship id.
- */
 export type ConnectionsData = {
 	history: { status: "unavailable" } | History;
 	pending: Invitation[];
 	sharing: Record<string, SharingRow>;
+	discovery: Record<string, DiscoveryRow>;
+	foundations: Record<string, SharedFoundations>;
 };
 
-/**
- * The connections of one plant, sending church or Discovery account, or of one organization, with their history
- * (REQ-IDN-020, REQ-IDN-021). Several connections can exist at once and each one is ended on its own. The server
- * renders the first list with the page. Each confirmed command answers with what changed (the invitation, the history
- * as it is now, the sharing as saved), and the list applies that answer: one request, no reload. The list reads again
- * only after an unconfirmed command. `canManage` only hides controls; the server still checks every command.
- */
 export function Connections({
 	side,
 	load,
@@ -41,26 +39,26 @@ export function Connections({
 	nameOf,
 	zone,
 	run,
+	send,
 	end,
 	invite,
 	readSharing,
+	saveDiscovery,
 	initial,
 }: {
-	/** `subject` words the list for the side that asks to connect; `organization` for the side that receives. */
 	side: Side;
 	load: () => Promise<ConnectionsData>;
-	/** The list as the server rendered it with the page, so the first paint needs no second read. */
 	initial?: ConnectionsData;
 	readMore: ReadHistory;
 	canManage: boolean;
 	nameOf: NameOf;
 	zone: string;
 	run: Run;
+	send: SendInvitation;
 	end: EndConnection;
-	/** Present when this viewer can ask organizations to connect. */
 	invite?: { targets: InviteTarget[]; readDisclosure: ReadDisclosure; expectedRevision: string };
-	/** Present for a plant: each connection row shows what that organization can see, and saves a change. */
 	readSharing?: { read: ReadSharing; save: SaveSharing };
+	saveDiscovery?: SaveDiscoverySharing;
 }) {
 	const [status, setStatus] = useState("");
 	const fetch = useCallback(() => load(), [load]);
@@ -89,9 +87,13 @@ export function Connections({
 						targets={state.status === "ready" ? available(invite.targets, state.data.history) : invite.targets}
 						readDisclosure={invite.readDisclosure}
 						expectedRevision={invite.expectedRevision}
-						run={run}
-						onSent={(invitation, target) => {
-							setStatus(`Invitation sent. ${target.name} has 30 days to accept.`);
+						sendInvitation={send}
+						onSent={({ invitation, mailDelayed }, target) => {
+							setStatus(
+								mailDelayed
+									? `The invitation to ${target.name} is saved, but its email is delayed. They have 30 days to accept. You do not need to send it again unless it expires.`
+									: `Invitation sent. ${target.name} has 30 days to accept.`,
+							);
 							changePending((p) => [invitation, ...p.filter((i) => i.invitationId !== invitation.invitationId)]);
 						}}
 						onUnconfirmed={reload}
@@ -103,7 +105,7 @@ export function Connections({
 					/>
 				) : null}
 			</div>
-			<p role="status" className="mt-3 text-sm text-green-700 empty:hidden">
+			<p role="status" className="mt-3 text-sm text-green-700 empty:sr-only">
 				{status}
 			</p>
 			<LoadableView
@@ -118,7 +120,7 @@ export function Connections({
 					</div>
 				}
 			>
-				{({ history, pending, sharing }) =>
+				{({ history, pending, sharing, discovery, foundations }) =>
 					history.status === "unavailable" ? (
 						<NotAvailable scope="section" />
 					) : (
@@ -140,6 +142,16 @@ export function Connections({
 								onRevision={(relationshipId, revision) =>
 									update((d) => ({ ...d, history: withRevision(d.history, relationshipId, revision) }))
 								}
+								discovery={discovery}
+								foundations={foundations}
+								saveDiscovery={saveDiscovery}
+								onDiscovery={(row) =>
+									update((d) => ({
+										...d,
+										discovery: { ...d.discovery, [row.relationshipId]: row },
+										history: withRevision(d.history, row.relationshipId, row.revision),
+									}))
+								}
 								stale={refreshing}
 							/>
 							{invite && pending.length > 0 ? (
@@ -149,6 +161,7 @@ export function Connections({
 									nameOf={nameOf}
 									zone={zone}
 									run={run}
+									send={send}
 									onChange={(text, change) => {
 										setStatus(text);
 										changePending(change);
@@ -181,7 +194,6 @@ export function Connections({
 type EndAnswer = Parameters<Parameters<typeof EndDialog>[0]["onEnded"]>[0];
 type SharingPort = { read: ReadSharing; save: SaveSharing };
 
-/** Organizations this viewer may ask, without the ones it is connected with now as the asking side. */
 function available(targets: InviteTarget[], history: ConnectionsData["history"]) {
 	if (history.status !== "available") return targets;
 	const connected = new Set(
@@ -192,7 +204,6 @@ function available(targets: InviteTarget[], history: ConnectionsData["history"])
 	return targets.filter((t) => !connected.has(t.pair.organization.id));
 }
 
-/** The history with one current connection's new revision, after a sharing change moved it. */
 function withRevision(history: ConnectionsData["history"], relationshipId: string, revision: string) {
 	if (history.status !== "available") return history;
 	return {
@@ -203,7 +214,6 @@ function withRevision(history: ConnectionsData["history"], relationshipId: strin
 	};
 }
 
-/** The side this viewer holds in one connection: the receiving organization, or the side that asked. */
 function sideIn(scope: History["scope"], relationship: Relationship): Side {
 	return "organization" in scope && scope.organization.id === relationship.pair.organization.id
 		? "organization"
@@ -221,6 +231,10 @@ function ActiveList({
 	readSharing,
 	sharing,
 	onRevision,
+	discovery,
+	foundations,
+	saveDiscovery,
+	onDiscovery,
 	stale,
 }: {
 	side: Side;
@@ -233,6 +247,10 @@ function ActiveList({
 	readSharing?: SharingPort;
 	sharing: Record<string, SharingRow>;
 	onRevision: (relationshipId: string, revision: string) => void;
+	discovery: Record<string, DiscoveryRow>;
+	foundations: Record<string, SharedFoundations>;
+	saveDiscovery?: SaveDiscoverySharing;
+	onDiscovery: (row: DiscoveryRow) => void;
 	stale: boolean;
 }) {
 	const rows = history.activeRelationships;
@@ -259,6 +277,10 @@ function ActiveList({
 					readSharing={readSharing}
 					sharing={sharing[relationship.id]}
 					onRevision={onRevision}
+					discovery={discovery[relationship.id]}
+					foundations={foundations[relationship.id]}
+					saveDiscovery={saveDiscovery}
+					onDiscovery={onDiscovery}
 					stale={stale}
 				/>
 			))}
@@ -277,6 +299,10 @@ function ActiveRow({
 	readSharing,
 	sharing,
 	onRevision,
+	discovery,
+	foundations,
+	saveDiscovery,
+	onDiscovery,
 	stale,
 }: {
 	side: Side;
@@ -287,16 +313,18 @@ function ActiveRow({
 	end: EndConnection;
 	onEnded: (name: string, history: EndAnswer) => void;
 	readSharing?: SharingPort;
-	/** What this connection sees, as the list read it; a save answers with it as saved. */
 	sharing?: SharingRow;
 	onRevision: (relationshipId: string, revision: string) => void;
-	/** The list is reloading; this row's revision may be old, so Leave waits. */
+	discovery?: DiscoveryRow;
+	foundations?: SharedFoundations;
+	saveDiscovery?: SaveDiscoverySharing;
+	onDiscovery: (row: DiscoveryRow) => void;
 	stale: boolean;
 }) {
 	const subject = side === "subject";
 	const other = subject ? relationship.pair.organization : subjectOf(relationship.pair);
 	const kind =
-		other.kind === "organization" ? kindLabel(other) : other.kind === "plant" ? "Church plant" : "Discovery account";
+		other.kind === "organization" ? kindLabel(other) : other.kind === "plant" ? "Church plant" : "Exploring planting";
 	return (
 		<li className="border-t border-line py-3.5 first:border-t-0">
 			<div className="flex items-center gap-3">
@@ -340,6 +368,17 @@ function ActiveRow({
 					/>
 				</div>
 			) : null}
+			{relationship.pair.kind === "discovery" ? (
+				<div className="pl-12 max-app-sm:pl-0">
+					{subject ? (
+						discovery && saveDiscovery ? (
+							<FoundationsSwitch row={discovery} organizationName={name} save={saveDiscovery} onSaved={onDiscovery} />
+						) : null
+					) : (
+						<FoundationsView shared={foundations} />
+					)}
+				</div>
+			) : null}
 		</li>
 	);
 }
@@ -351,18 +390,13 @@ const RESEND_REFUSED: Record<string, string> = {
 	resend_cooldown: "This invitation was sent a moment ago. Wait a minute, then resend it.",
 };
 
-/**
- * Invitations this subject sent that are still waiting (REQ-IDN-020). Resend sends a fresh link and keeps the
- * original expiry; withdraw cancels the request. Each row keeps its own frozen command, so a lost reply on one row
- * never sends its request key with another invitation or another action. Until it is resolved or the list reloads, the
- * other controls wait.
- */
 function PendingList({
 	invitations,
 	canManage,
 	nameOf,
 	zone,
 	run,
+	send,
 	onChange,
 	onStale,
 	stale,
@@ -372,9 +406,8 @@ function PendingList({
 	nameOf: NameOf;
 	zone: string;
 	run: Run;
-	/** A confirmed command: what to say, and the list as it is now. */
+	send: SendInvitation;
 	onChange: (status: string, change: (list: Invitation[]) => Invitation[]) => void;
-	/** After an unconfirmed command: read the list again. */
 	onStale: () => void;
 	stale: boolean;
 }) {
@@ -399,11 +432,16 @@ function PendingList({
 			const result = await resend.run(
 				id,
 				make,
-				(command) => run("associations.resendInvitation", command),
+				(command) => send("associations.resendInvitation", command),
 				() => true,
 			);
 			if (result.ok)
-				onChange(`A new link went to ${name}.`, (list) => list.map((i) => (i.invitationId === id ? result.reply : i)));
+				onChange(
+					result.reply.mailDelayed
+						? `The invitation to ${name} is saved with a new link, but its email is delayed. You do not need to resend it unless it expires.`
+						: `A new link went to ${name}.`,
+					(list) => list.map((i) => (i.invitationId === id ? result.reply.invitation : i)),
+				);
 			return;
 		}
 		const result = await withdraw.run(
@@ -425,7 +463,6 @@ function PendingList({
 				{invitations.map((invitation) => {
 					const name = nameOf(invitation.pair.organization);
 					const slot = invitation.invitationId;
-					// While any command is in flight or unconfirmed, only that row's same action stays usable.
 					const lockedTo: Action | null =
 						resend.held === slot || resend.pending === slot
 							? "resend"
@@ -442,8 +479,7 @@ function PendingList({
 							<div className="min-w-0 flex-1 basis-48">
 								<p className="font-semibold text-ink">{name}</p>
 								<p className="text-sm text-text-3">
-									Invitation sent · expires{" "}
-									<time dateTime={invitation.expiresAt}>{formatDay(invitation.expiresAt, zone)}</time>
+									Pending, expires <time dateTime={invitation.expiresAt}>{formatDay(invitation.expiresAt, zone)}</time>
 								</p>
 							</div>
 							{canManage ? (

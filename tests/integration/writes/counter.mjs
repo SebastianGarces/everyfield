@@ -3,12 +3,15 @@ import { AsyncLocalStorage, AsyncResource } from "node:async_hooks";
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
-import { statementKind } from "./kinds.cjs";
+import { randomUUID } from "node:crypto";
+import { captureResult, repeatedShapes, statementShape, statementStep } from "./kinds.cjs";
 
 const root = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
 const require = createRequire(root + "/packages/domain/package.json");
 const ts = require("typescript");
 const frames = new AsyncLocalStorage();
+const proc = randomUUID().slice(0, 8);
+let issued = 0;
 const output = process.env.EVF_WRITE_COUNTS;
 const emit = (row) => {
 	if (output) appendFileSync(output, JSON.stringify(row) + "\n");
@@ -17,8 +20,6 @@ const read =
 	/^(?:get|read|list|describe|registrationEligible|addressHash|jobVisibility|append|current|registrationIntent|checkAggregateAccess)/;
 const factories = {
 	createOrganizationAdapter: "organizations",
-	// The settings suites call every settings operation through one composition of the factories the app mounts. It is
-	// labelled there, not on each factory, so other suites that build one factory keep their own budgets.
 	settingsApi: "settings",
 	createAccountCredentials: "settings",
 	createOnboardingProducer: "onboarding",
@@ -30,6 +31,7 @@ const factories = {
 	createNotificationProducer: "notifications",
 	createLifecycleCleanup: "lifecycle.purge",
 	referenceService: "reference",
+	messageTemplateInstaller: "reference",
 	attemptBudget: "identity.budget",
 	createTaskWriter: "tasks",
 	createTemplateReader: "tasks",
@@ -38,6 +40,10 @@ const factories = {
 	createLaunchReader: "launch",
 	createPrivateCare: "privateCare",
 	createSignals: "signals",
+	createFacts: "facts",
+	createAssessments: "assessments",
+	createAssessmentJob: "assessments.job",
+	createRelease: "assessments.release",
 	createFollowUpWriter: "followups",
 	createAttendanceWriter: "meetings",
 	createWikiProducer: "wiki",
@@ -46,6 +52,7 @@ const standalone = {
 	"/packages/domain/src/early-access/index.ts": ["receiveAccessRequest"],
 	"/packages/domain/src/people/core.ts": ["withPeopleWrite"],
 	"/packages/domain/src/people/duplicates.ts": ["dismissDuplicatePair", "restoreDuplicatePair"],
+	"/packages/domain/src/flags/values.ts": ["readFlags", "setFlag"],
 	"/packages/domain/src/meetings/core.ts": ["withMeetingsWrite"],
 	"/packages/domain/src/meetings/tokens.ts": ["answerRsvpToken"],
 	"/packages/domain/src/onboarding/core.ts": ["withOnboardingWrite"],
@@ -67,7 +74,19 @@ const standalone = {
 		"saveCommitmentDocument",
 	],
 	"/packages/domain/src/settings/deletion.ts": ["issueRestrictedDeletionSession"],
-	"/apps/web/src/server/jobs/queue.ts": [
+	"/packages/domain/src/oversight/intelligence.ts": [
+		"requestIntelligenceRefresh",
+		"submitIntelligenceFeedback",
+		"claimIntelligenceRefresh",
+		"runIntelligenceRefresh",
+		"scheduleIntelligenceRefresh",
+	],
+	"/packages/domain/src/oversight/reference.ts": [
+		"writeNetworkReference",
+		"validateNetworkReference",
+		"activateNetworkReference",
+	],
+	"/packages/domain/src/jobs/queue.ts": [
 		"enqueueJob",
 		"enqueueJobs",
 		"claimDue",
@@ -76,18 +95,23 @@ const standalone = {
 		"checkpoint",
 		"scanPage",
 	],
-	"/apps/web/src/server/jobs/mail.ts": ["claimUnknownMail"],
-	"/apps/web/src/server/jobs/webhook.ts": ["applyMailCallback", "applyStoredCallback"],
-	"/apps/web/src/server/jobs/notifications.ts": ["sendDiscoveryAssociationReceipt", "sendOnboardingRelationships"],
+	"/packages/domain/src/jobs/mail.ts": ["claimUnknownMail"],
+	"/packages/domain/src/jobs/webhook.ts": ["applyMailCallback", "applyStoredCallback"],
+	"/packages/domain/src/jobs/notifications.ts": ["sendDiscoveryAssociationReceipt", "sendOnboardingRelationships"],
 };
 
+function outcomeVariant(input) {
+	if (input?.target?.kind === "person") return ":person";
+	if (input?.outcome === "no_longer_needed") return ":no_longer_needed";
+	if (!input?.completeTask) return ":task";
+	return input.outcome === "contacted" ? ":contacted_complete" : ":complete";
+}
+
 export async function measure(name, body, options = {}) {
-	const frame = { name, count: 0, writes: 0, rollbacks: 0, kinds: {} };
+	const frame = { name, count: 0, writes: 0, rollbacks: 0, kinds: {}, steps: [], shapes: new Map() };
 	const parent = frames.getStore()?.at(-1);
 	if (parent && parent.first === undefined) parent.first = name;
 	return frames.run([...(frames.getStore() ?? []), frame], async () => {
-		// Exempt from the no-wall-clock rule (test-standard): the sample's `ms` reports real time, which is its job; nothing
-		// asserts on it.
 		const started = performance.now();
 		let status = "threw";
 		try {
@@ -95,10 +119,18 @@ export async function measure(name, body, options = {}) {
 			status = result?.status ?? "returned";
 			return result;
 		} finally {
-			const { first, ...counts } = frame;
-			// A shared wrapper outside any named check takes the operation it ran as its variant.
+			const { first, last, steps, shapes, ...measured } = frame;
+			const counts = measured.writes > 0 ? { ...measured, steps } : measured;
 			const label = options.byFirst && first ? frame.name + ":" + first : frame.name;
-			emit({ kind: "sample", ...counts, name: label, status, ms: Math.round(performance.now() - started) });
+			const repeats = repeatedShapes(shapes);
+			emit({
+				kind: "sample",
+				...counts,
+				...(Object.keys(repeats).length ? { repeats } : {}),
+				name: label,
+				status,
+				ms: Math.round(performance.now() - started),
+			});
 		}
 	});
 }
@@ -108,7 +140,6 @@ function decorate(prefix, value) {
 			return measure(prefix, () => Reflect.apply(value, this, args));
 		};
 	for (const key of Object.keys(value)) {
-		// Pure helpers send no statement and return a value, not a promise.
 		if (typeof value[key] !== "function" || key === "addressHash" || key === "queued") continue;
 		const name = prefix + "." + key,
 			fn = value[key];
@@ -119,15 +150,15 @@ function decorate(prefix, value) {
 					? ":" + args[2]?.input?.section
 					: prefix === "identity" && key === "handle"
 						? ":" + new URL(args[0].url).pathname.replace(/^\/api\/auth\//, "")
-						: "";
+						: prefix === "followups" && key === "recordOutcome"
+							? outcomeVariant(args[2]?.input)
+							: "";
 			return measure(name + variant, () => Reflect.apply(fn, this, args));
 		};
 	}
 	return value;
 }
 export function observeDatabase(db) {
-	// pg-pool runs a queued connect callback inside the release of whichever request freed the client.
-	// Binding it here keeps the caller's frames. Promise-style connect already keeps them.
 	const connect = db.$client.connect;
 	db.$client.connect = function (callback) {
 		return Reflect.apply(connect, this, typeof callback === "function" ? [AsyncResource.bind(callback)] : []);
@@ -136,37 +167,41 @@ export function observeDatabase(db) {
 		const query = client.query;
 		client.query = function (...args) {
 			const text = typeof args[0] === "string" ? args[0] : (args[0]?.text ?? "");
-			const kind = statementKind(text);
-			for (const frame of frames.getStore() ?? []) {
+			const values = (typeof args[0] === "string" ? undefined : args[0]?.values) ?? args[1];
+			const id = proc + ":" + issued++;
+			const store = frames.getStore() ?? [];
+			const shape = statementShape(text);
+			for (const frame of store) {
+				const step = statementStep(text, values, frame.last);
 				frame.count++;
-				frame.kinds[kind] = (frame.kinds[kind] ?? 0) + 1;
-				if (kind === "write") frame.writes++;
-				// A native write's established run follows a first attempt that changed nothing: it counts as a retry.
+				if (step.kind !== "transaction") frame.shapes.set(shape, (frame.shapes.get(shape) ?? 0) + 1);
+				frame.kinds[step.kind] = (frame.kinds[step.kind] ?? 0) + 1;
+				if (step.kind === "write") frame.writes++;
 				if (/^\s*ROLLBACK|^BEGIN \/\* evf:retry \*\//i.test(text)) frame.rollbacks++;
+				frame.steps.push({ id, ...step });
+				frame.last = undefined;
 			}
-			return Reflect.apply(query, this, args);
+			return captureResult(
+				args,
+				(a) => Reflect.apply(query, this, a),
+				(seen) => {
+					for (const frame of store) frame.last = seen;
+				},
+			);
 		};
 	});
 	return db;
 }
-/**
- * A shared native wrapper takes a variant: the named boundary check around it, or else the first operation it runs.
- * An operation with a larger reviewed budget gets its own limit; every other call keeps the wrapper's own budget.
- */
 function measureWrapper(name, body) {
 	const outer = frames.getStore()?.at(-1);
 	return outer ? measure(name + ":" + outer.name, body) : measure(name, body, { byFirst: true });
 }
 globalThis.__evfWriteCounts = { measure, measureWrapper, decorate, observeDatabase };
 
-/**
- * Wraps the factories, standalone functions and writer objects of one source file in census frames. Throws when a
- * standalone name listed for the file is not a function declared in it, so a stale manifest entry cannot go unmeasured.
- */
-export function instrument(path, source, listed = standalone) {
+export function instrument(path, source, listed) {
 	const ast = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true),
 		edits = [];
-	const names = listed[path.slice(root.length)] ?? [],
+	const names = (listed ?? standalone)[path.slice(root.length)] ?? [],
 		declared = new Set();
 	const localAliases = path.endsWith("/jobs/notifications.ts") ? { enqueueMany: "notifications.enqueueMany" } : {};
 	function walk(n) {
@@ -242,8 +277,13 @@ export function instrument(path, source, listed = standalone) {
 		"/packages/domain/src/teams/training/reads.ts": { trainingReader: "teams" },
 		"/packages/domain/src/meetings/roster.ts": { rosterWriter: "meetings" },
 		"/packages/domain/src/phases/reads.ts": { phaseReader: "phases" },
+		"/packages/domain/src/dashboard/index.ts": { dashboardWriter: "dashboard" },
 		"/packages/domain/src/organizations/pipeline.ts": { pipelineWriter: "pipeline" },
+		"/packages/domain/src/organizations/data.ts": { pipelineDataWriter: "pipeline" },
+		"/packages/domain/src/organizations/import.ts": { pipelineImportWriter: "pipeline" },
+		"/packages/domain/src/organizations/reviews.ts": { reviewWriter: "pipeline" },
 		"/packages/domain/src/organizations/programs.ts": { programWriter: "programs" },
+		"/packages/domain/src/organizations/residency.ts": { residentWriter: "residency" },
 		"/packages/domain/src/feedback/index.ts": { feedbackWriter: "feedback" },
 	};
 	for (const [name, prefix] of Object.entries(objects[path.slice(root.length)] ?? {}))

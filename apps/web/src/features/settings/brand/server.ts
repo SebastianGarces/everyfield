@@ -1,57 +1,34 @@
 import "server-only";
 import { brandError, type BrandKit, type BrandReply } from "@everyfield/contracts/branding";
-import { eq } from "@everyfield/db/query";
-import * as t from "@everyfield/db/tables";
 import { privateStorage } from "@everyfield/db/schema";
 import { brandReader, brandWriter, readBrandAssetIfChanged, uploadBrandAsset } from "@everyfield/domain/branding";
 import { randomUUID } from "node:crypto";
 import { requestDatabase } from "@/server/database";
-import { getViewer } from "@/server/request-context";
+import type { Database } from "@everyfield/db/client";
+import type { RequestActor } from "@everyfield/domain/access";
+import { getViewer, type Viewer } from "@/server/request-context";
 import type { BrandView } from "../port";
-
-// The brand kit mount (WP-104/ui): the one door from the brand server actions to the brand domain. The actor comes
-// from the request's getViewer; the domain checks the live Owner or Admin seat inside the statement that reads or
-// writes (C13), so a Member's call returns access_denied and no kit data.
-
-type Db = NonNullable<ReturnType<typeof requestDatabase>>;
-type Actor = NonNullable<Awaited<ReturnType<typeof getViewer>>>["authority"];
+import { type LogWord } from "@everyfield/domain/log";
+import { transient } from "../../../server/platform/transient.ts";
 
 const unavailable = (): BrandReply<never> => ({
 	status: "refused",
 	error: brandError.parse({ code: "unavailable", details: {}, correlationId: randomUUID(), retry: "never" }),
 });
 
-/** Runs one brand call. A thrown error is logged and reads as unavailable; the screen then offers Load latest. */
-async function run<T>(outcome: string, call: (db: Db, actor: NonNullable<Actor>) => Promise<BrandReply<T>>) {
-	const viewer = await getViewer();
+type Call<T> = (db: Database, actor: RequestActor) => Promise<BrandReply<T>>;
+
+const run = async <T, O extends string>(outcome: LogWord<O>, call: Call<T>) => runAs(await getViewer(), outcome, call);
+
+async function runAs<T, O extends string>(viewer: Viewer, outcome: LogWord<O>, call: Call<T>) {
+	const authority = viewer.authority;
+	if (!authority) return unavailable();
 	const db = requestDatabase();
-	if (!db || viewer?.status !== "active" || !viewer.authority) return unavailable();
-	try {
-		return await call(db, viewer.authority);
-	} catch (error) {
-		console.error(JSON.stringify({ component: "brand", outcome, error: String(error) }));
-		return unavailable();
-	}
+	return transient({ component: "brand", outcome }, () => call(db, authority), unavailable());
 }
 
-/**
- * The saved kit and the church name, started together: two statements after the session, however many fields the kit
- * has. The name is returned only when the kit read passed its live check.
- */
-export function readBrand(): Promise<BrandReply<BrandView>> {
-	return run("read_failed", async (db, actor) => {
-		const context = actor.actor.context;
-		const plantId = context.kind === "seat" && context.owner.kind === "plant" ? context.owner.id : null;
-		const [reply, named] = await Promise.all([
-			brandReader.get(db, actor, {}),
-			plantId
-				? db.select({ name: t.plant.name }).from(t.plant).where(eq(t.plant.id, plantId)).limit(1)
-				: Promise.resolve([]),
-		]);
-		if (reply.status === "refused") return reply;
-		const churchName = named[0]?.name;
-		return churchName ? { status: "ok", value: { kit: reply.value, churchName } } : unavailable();
-	});
+export function readBrand(viewer: Viewer): Promise<BrandReply<BrandView>> {
+	return runAs(viewer, "read_failed", (db, actor) => brandReader.getSettings(db, actor, {}));
 }
 
 export function saveBrandKit(raw: unknown): Promise<BrandReply<BrandKit>> {
@@ -70,19 +47,14 @@ export function finalizeBrandUpload(raw: unknown) {
 	return run("finalize_upload_failed", (db, actor) => brandWriter.finalizeUpload(db, actor, raw));
 }
 
-export function suggestBrandColors(raw: unknown) {
-	return run("suggest_failed", (db, actor) => brandReader.suggestColors(db, actor, raw, privateStorage()));
+export function suggestBrandColors(viewer: Viewer, raw: unknown) {
+	return runAs(viewer, "suggest_failed", (db, actor) => brandReader.suggestColors(db, actor, raw, privateStorage()));
 }
 
-/** The bytes of a staged upload. The domain checks the live Owner or Admin seat, type, size and decodability. */
 export function storeBrandBytes(uploadId: string, bytes: Uint8Array) {
 	return run("upload_bytes_failed", (db, actor) => uploadBrandAsset(db, privateStorage(), actor, { uploadId, bytes }));
 }
 
-/**
- * One stored asset's SHA-256 and type, only while the kit references the file and the viewer holds an Owner or Admin
- * seat now. Its bytes are read from storage only when `current` rejects the stored SHA-256.
- */
 export function brandAsset(fileId: string, current: (sha256: string) => boolean) {
 	return run("read_asset_failed", (db, actor) => readBrandAssetIfChanged(db, privateStorage(), actor, fileId, current));
 }

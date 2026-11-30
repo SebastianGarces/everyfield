@@ -1,0 +1,484 @@
+{
+	"$schema": "../../../feature-map.schema.json",
+	"feature": "wiki",
+	"catalog": ["WIKI-001", "WIKI-002", "WIKI-003", "WIKI-004", "WIKI-005", "WIKI-006", "WIKI-007", "WIKI-011"],
+	"surfaces": [
+		{
+			"id": "wiki.reader",
+			"says": "The Playbook wiki: a home with what to read next, search, and every article's address.",
+			"routes": ["/wiki/[[...slug]]"],
+			"endpoints": ["/api/wiki/progress", "/api/wiki/read"],
+			"catalog": ["WIKI-001", "WIKI-002", "WIKI-003", "WIKI-004", "WIKI-011"],
+			"reach": [
+				{
+					"rail": "Wiki",
+					"personas": ["owner", "admin", "member", "resident", "triage", "discovery"]
+				},
+				{
+					"link": "/wiki/{slug}",
+					"fill": {
+						"slug": "an article's path, as in its link in the wiki's navigation"
+					}
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "write",
+				"resident": "write",
+				"signup": "none",
+				"triage": "write",
+				"visitor": "none",
+				"discovery": "read"
+			},
+			"states": [
+				{
+					"id": "home",
+					"reach": {
+						"persona": "owner",
+						"open": "/wiki",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Continue reading"
+						},
+						{
+							"role": "heading",
+							"name": "Recent"
+						},
+						{
+							"role": "link",
+							"name": "Updated since you read it",
+							"match": "contains"
+						}
+					]
+				},
+				{
+					"id": "unavailable",
+					"reach": {
+						"persona": "owner",
+						"open": "/wiki/no-such-article",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "This article is not available"
+						}
+					]
+				},
+				{
+					"id": "account",
+					"reach": {
+						"persona": "triage",
+						"open": "/wiki",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Suggested"
+						}
+					]
+				},
+				{
+					"id": "signed-out",
+					"reach": {
+						"persona": "visitor",
+						"open": "/wiki",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"url": "/signin?returnTo=%2Fwiki"
+						}
+					]
+				},
+				{
+					"id": "load-failed",
+					"reach": {
+						"manual": "renders only when the wiki read fails on the server"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "We could not load the wiki"
+						}
+					]
+				},
+				{
+					"id": "no-church",
+					"reach": {
+						"persona": "signup",
+						"open": "/wiki",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"url": "/signin?returnTo=%2Fwiki"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "search",
+					"says": "Search finds articles by their words: a second query drops the church version the first one found.",
+					"catalog": ["WIKI-003"],
+					"operations": ["wiki.search"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/wiki.test.mts",
+								"name": "AC:CASE-WIKI-003 search finds an organization article by the word its last edit wrote, not the word it replaced"
+							},
+							{
+								"file": "tests/integration/wiki/wiki.test.mts",
+								"name": "BUG-63e46c879 AC:CASE-WIKI-003 search snippets are plain whole words with each match in <b>"
+							}
+						],
+						"cases": ["CASE-WIKI-003"],
+						"browser": {
+							"state": "home",
+							"steps": [
+								{
+									"click": {
+										"role": "searchbox",
+										"name": "Search the wiki"
+									}
+								},
+								{
+									"type": "cash",
+									"into": "Search words"
+								},
+								{
+									"press": "Enter"
+								},
+								{
+									"expect": {
+										"role": "option",
+										"name": "Grace Fellowship (QA)",
+										"match": "contains"
+									}
+								},
+								{
+									"type": "Designated",
+									"into": "Search words"
+								},
+								{
+									"press": "Enter"
+								}
+							],
+							"expect": [
+								{
+									"role": "option",
+									"name": "Designated",
+									"match": "contains"
+								},
+								{
+									"absent": {
+										"role": "option",
+										"name": "Grace Fellowship (QA)",
+										"match": "contains"
+									}
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				},
+				{
+					"id": "progress",
+					"says": "Reading records progress; the home resumes it and marks an article changed since it was read.",
+					"catalog": ["WIKI-004"],
+					"operations": ["wiki.reading.updateProgress", "wiki.reading.recordView"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/wiki.test.mts",
+								"name": "two tabs write progress and views from stale revisions without a conflict; bookmark still works"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "wiki.article",
+			"says": "One article: versions and order, rating, bookmark, print, PDF, suggested tasks.",
+			"routes": [],
+			"endpoints": ["/api/wiki/pdf"],
+			"catalog": ["WIKI-001", "WIKI-005", "WIKI-006", "WIKI-007"],
+			"reach": [
+				{
+					"from": "wiki.reader",
+					"persona": "owner",
+					"path": [
+						{
+							"click": {
+								"role": "link",
+								"name": "Grace Fellowship (QA)",
+								"match": "contains"
+							}
+						},
+						{
+							"expect": {
+								"url": "/wiki/{slug}"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "write",
+				"resident": "write",
+				"triage": "write"
+			},
+			"states": [
+				{
+					"id": "article",
+					"reach": {
+						"persona": "owner",
+						"open": "/wiki",
+						"path": [
+							{
+								"click": {
+									"role": "link",
+									"name": "Grace Fellowship (QA)",
+									"match": "contains"
+								}
+							},
+							{
+								"expect": {
+									"url": "/wiki/{slug}"
+								}
+							}
+						],
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Grace Fellowship (QA)",
+							"match": "contains"
+						},
+						{
+							"role": "button",
+							"name": "Download PDF"
+						},
+						{
+							"role": "button",
+							"name": "Helpful"
+						}
+					]
+				},
+				{
+					"id": "suggested",
+					"reach": {
+						"persona": "owner",
+						"open": "/wiki/discovery/is-church-planting-your-calling",
+						"path": [],
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Suggested tasks"
+						},
+						{
+							"role": "button",
+							"name": "Add to my tasks",
+							"match": "contains"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "rate",
+					"says": "Helpful or Unhelpful records the reader's one rating.",
+					"catalog": ["WIKI-006"],
+					"operations": ["wiki.feedback.setMine", "wiki.feedback.getMine"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/wiki.test.mts",
+								"name": "AC:CASE-WIKI-006 own feedback reads only while the reader's plant seat and lifecycle are live, as setMine writes"
+							}
+						],
+						"cases": ["CASE-WIKI-006"],
+						"browser": {
+							"state": "article",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Helpful"
+									}
+								}
+							],
+							"expect": [
+								{
+									"text": "Marked as helpful."
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				},
+				{
+					"id": "export",
+					"says": "Print and Download PDF render the visible text, diagrams as text, code verbatim, a human credit.",
+					"catalog": ["WIKI-007"],
+					"operations": ["wiki.article.exportPdf"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/wiki.test.mts",
+								"name": "AC:CASE-WIKI-007 PDF and print export render diagrams as text and code fences verbatim in Courier"
+							},
+							{
+								"file": "tests/integration/wiki/wiki.test.mts",
+								"name": "AC:CASE-WIKI-007 the export footer shows a human credit and never a source path or digest"
+							}
+						],
+						"cases": ["CASE-WIKI-007"],
+						"browser": {
+							"state": "article",
+							"steps": [],
+							"expect": [
+								{
+									"role": "button",
+									"name": "Download PDF"
+								},
+								{
+									"role": "button",
+									"name": "Print"
+								}
+							],
+							"kind": "presence"
+						}
+					}
+				},
+				{
+					"id": "versions",
+					"says": "Churches and networks sharing the wiki publish their own versions; the reader picks which comes first.",
+					"catalog": ["WIKI-001"],
+					"operations": ["wiki.setSourceOrder"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/wiki.test.mts",
+								"name": "AC:CASE-WIKI-001 organization draft edit and hide keep every prior revision"
+							},
+							{
+								"file": "tests/unit/wiki/preferred-source.test.mts",
+								"name": "INV-wiki-prefer-head: setting church C preferred stores C, A, B and leaves the networks as they were"
+							}
+						],
+						"cases": ["CASE-WIKI-001"]
+					}
+				},
+				{
+					"id": "default-source",
+					"says": "A reader's own default wiki source opens each article that has its copy, a line names it when the article falls back, and Back to your default returns to it; other readers keep the church plant's order.",
+					"catalog": ["WIKI-001"],
+					"operations": ["wiki.setDefaultSource"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: an article opens on the default only when that Source has a published copy"
+							},
+							{
+								"file": "tests/unit/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: a named Source still marks the default when the article has its copy"
+							},
+							{
+								"file": "tests/unit/wiki/source-bar.test.mts",
+								"name": "INV-wiki-default-source: the bar tags the reader's default and returns to it after a switch"
+							},
+							{
+								"file": "tests/unit/wiki/source-bar.test.mts",
+								"name": "INV-wiki-default-source: the fallback line shows only while the reader is on the Source their default fell back to"
+							},
+							{
+								"file": "tests/integration/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: a seat saves its own default among Everyfield and the organizations sharing Wiki, refusals store nothing, and the plant's order is untouched"
+							}
+						]
+					}
+				},
+				{
+					"id": "bookmark",
+					"says": "Bookmark keeps an article in Bookmarks; Remove bookmark takes it out.",
+					"catalog": ["WIKI-005"],
+					"operations": ["wiki.bookmarks.set"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/wiki.test.mts",
+								"name": "two tabs write progress and views from stale revisions without a conflict; bookmark still works"
+							}
+						],
+						"browser": {
+							"state": "article",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Bookmark"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "button",
+									"name": "Remove bookmark"
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				},
+				{
+					"id": "suggested-tasks",
+					"says": "An Owner or Admin adds suggested steps to Tasks, never twice.",
+					"catalog": ["TSK-009"],
+					"operations": ["tasks.addSteps", "tasks.readStepStates", "tasks.readStepOrigin"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/tasks/suggested-steps.test.mts",
+								"name": "AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more"
+							}
+						],
+						"cases": ["TARGET-TSK-009"],
+						"browser": {
+							"state": "suggested",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Add to my tasks",
+										"match": "contains"
+									}
+								}
+							],
+							"expect": [
+								{
+									"text": "Added to your tasks."
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				}
+			]
+		}
+	]
+}

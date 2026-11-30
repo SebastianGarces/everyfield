@@ -613,7 +613,7 @@
       "feature_ids": [
         "IDN-014"
       ],
-      "text": "Retain the yes/no onboarding question as ordinary CRM/ministry-role data. Yes visibly assigns the ordinary lead ministry role to the existing Owner Person, reusing its role/container or creating only the shown minimal necessary role/container; no whole-template import occurs. A separate optional selected Senior Pastor template fill uses the ordinary membership operation and only a vacant selected role. No leaves routine Owner authority intact and shows no fabricated lead. A separate operating lead is a real Person with ordinary role and independently accepted Admin invitation where needed. The selected role/import preview discloses assignment, preserves an occupied/explicit leader and never copies readers/private care. Source vacant-owner claim/attestation privilege flows are superseded; no target operation activates authority from the answer. Missing lead title never suppresses required evaluation/follow-up: explicit eligible assignment or Needs owner remains visible.",
+      "text": "Retain the yes/no onboarding question as ordinary CRM/ministry-role data. Yes visibly assigns the ordinary lead ministry role to the existing Owner Person, reusing its role/container or creating only the shown minimal necessary role/container; no whole-template import occurs. A separate optional selected Senior Pastor template fill uses the ordinary membership operation and only a vacant selected role. No leaves routine Owner authority intact and shows no fabricated lead. A separate operating lead is a real Person with ordinary role and independently accepted Admin invitation where needed. The selected role/import preview discloses assignment, preserves an occupied/explicit leader and never copies readers/private care. Source vacant-owner claim/attestation privilege flows are superseded; no target operation activates authority from the answer. Missing lead title never suppresses required evaluation/follow-up: explicit eligible assignment or Needs owner remains visible. Converting a Discovery to a plant records that Yes for the converting Owner inside the conversion, with the default Lead pastor role in a Leadership team, so the lead step shows the answered role; creating a plant directly still asks. Settings > Church shows the lead planter, the lead role's single live holder, and only the Owner hands that role to another live Person of the same church; the handoff ends the old tenure, grants no seat or authority, and the director's directory follows the current holder.",
       "spec": "docs/product/identity-access.md#req-idn-014",
       "operations": [
         "identity.answerLeadOnboarding",
@@ -697,10 +697,12 @@
       "feature_ids": [
         "IDN-016"
       ],
-      "text": "Maintain explicit Discovery profile and scoped sending-church/network relationships without any organization seat. Seatless former Member is not automatically Discovery. Conversion by the proven profile owner validates current account/profile state, creates plant at Phase 1 with once-only creation-entry provenance plus Owner/Person and transfers only chosen disclosed relationships/sharing choices in one all-or-nothing domain change, retiring the Discovery profile with history. Associated Discovery must resolve/leave incompatible association before ordinary first-seat acceptance; no automatic tenancy move. Race conversion, relationship edit and invitation claim under the same account eligibility and one-active-seat rules.",
+      "text": "Maintain explicit Discovery profile and scoped sending-church/network relationships without any organization seat. Seatless former Member is not automatically Discovery. Conversion by the proven profile owner validates current account/profile state, creates plant at Phase 1 with once-only creation-entry provenance plus Owner/Person and keeps every live relationship unless the request ends it by name, in one all-or-nothing domain change. A live relationship left out of the request refuses the conversion as stale, and a kept relationship turns on no sharing that was off, retiring the Discovery profile with history. Associated Discovery must resolve/leave incompatible association before ordinary first-seat acceptance; no automatic tenancy move. Race conversion, relationship edit and invitation claim under the same account eligibility and one-active-seat rules. Discovery is free for as long as the planter keeps it: no payment, trial, countdown or time-based lock. A Discovery planter has a starter list of the six Phase 0 checklist steps, stored by catalog key and catalog version, that only they read and check off; no sending church or network sees the steps or their progress. Conversion carries every step into the new plant in the same all-or-nothing change as an ordinary task assigned to the planter: a checked-off step arrives complete with its completion time and the planter in its status history, an open step arrives open with no due date, and the Discovery list then closes.",
       "spec": "docs/product/identity-access.md#req-idn-016",
       "operations": [
         "discovery.getProfile",
+        "discovery.getSteps",
+        "discovery.setStep",
         "discovery.convertToPlant",
         "associations.end"
       ],
@@ -865,14 +867,16 @@
       "feature_ids": [
         "IDN-020"
       ],
-      "text": "Support five scoped subjects: plant→sending church, plant→network, sending church→network, Discovery→sending church and Discovery→network. A plant Owner/Admin initiates its link; one exact receiving organization's Owner/Admin approves that organization, with no delegation or all-affiliate veto. Each link has independent state/consent and typed matching subject IDs. Keep normalized mailable recipient, 30 day expiry, at most 3 new invites/address in the rolling configured 30 day invitation window, no duplicate pending intent and exact readable inviter description. Creation/response/resend/revoke validates current actor/subject/revision. Multiple independent valid affiliations may coexist; competing acceptance cannot silently replace existing links or consent. Accepted receipt queues notice to plant, retries converge and mail failure does not undo a committed relationship.",
+      "text": "Support five scoped subjects: plant→sending church, plant→network, sending church→network, Discovery→sending church and Discovery→network. A plant Owner/Admin initiates its link; one exact receiving organization's Owner/Admin approves that organization, with no delegation or all-affiliate veto. Each link has independent state/consent and typed matching subject IDs. Keep normalized mailable recipient, 30 day expiry, at most 3 new invites/address in the rolling configured 30 day invitation window, no duplicate pending intent and exact readable inviter description. Creation/response/resend/revoke validates current actor/subject/revision. Multiple independent valid affiliations may coexist; competing acceptance cannot silently replace existing links or consent. Accepted receipt queues notice to plant, retries converge and mail failure does not undo a committed relationship. On an ordinary Discovery link (one with no residency link) the receiving organization sees the planter's display name and the date they connected. The planter has one stored, revisioned choice, off by default, to let it see which of the six foundations they completed (`discovery.setSharing`). Ending the link, converting or holding a seat stops that view, and the organization never sees milestones or documents on this link.",
       "spec": "docs/product/identity-access.md#req-idn-020",
       "operations": [
         "associations.invite",
         "associations.respondInvitation",
         "associations.resendInvitation",
         "associations.revokeInvitation",
-        "associations.acceptInvitation"
+        "associations.acceptInvitation",
+        "associations.listInvitations",
+        "discovery.setSharing"
       ],
       "acceptance_ids": [
         "AC-IDN-020--IDN-020"

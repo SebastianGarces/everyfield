@@ -1,4 +1,3 @@
-/** The frozen runtime limits from the Evry chapter's finite runtime contract. Changing one changes the contract. */
 export const LIMITS = {
 	toolCalls: 24,
 	outputTokensPerCall: 8_000,
@@ -13,9 +12,11 @@ export const LIMITS = {
 	references: 64,
 	sectionChars: 16_000,
 	selectedRows: 24,
+	reviewCards: 10,
+	composedReads: 8,
+	notesChars: 4_000,
 } as const;
 
-/** Why a turn stopped. Every value except "completed" says a limit or a choice ended the turn early. */
 export type StopReason =
 	| "completed"
 	| "policy_boundary"

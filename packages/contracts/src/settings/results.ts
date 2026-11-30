@@ -1,16 +1,15 @@
 import { z } from "zod";
 import { instant, localDate, timeZone } from "../common/time.ts";
-import { accountId, defineSafeError, recordId, revision, safeError } from "../common/values.ts";
+import { accountAvatarPath, type AppAssetPath } from "../common/assets.ts";
+import { accountId, defineSafeError, personId, recordId, revision, safeError } from "../common/values.ts";
 import { normalizedEmail } from "../identity/requests.ts";
 import { organizationProfileResult, sharingResult } from "../organizations/results.ts";
 import { organizationOwner, plantOwner } from "../organizations/subjects.ts";
 import { notificationSettings, plantSettings, settingsName, timezonePreference } from "./values.ts";
 
-// Application delivery resolves version to a private server key and checks live
-// self authority. No signed bearer URL, raw key or original filename crosses it.
 export const avatarReference = z.strictObject({ accountId, versionId: recordId });
-export function avatarRoute(value: z.infer<typeof avatarReference>): string {
-	return `/api/accounts/${value.accountId}/avatar/${value.versionId}`;
+export function avatarRoute(value: z.infer<typeof avatarReference>): AppAssetPath {
+	return accountAvatarPath(value.accountId, value.versionId);
 }
 export const avatarResult = z.discriminatedUnion("status", [
 	z.strictObject({ status: z.literal("absent") }),
@@ -72,6 +71,14 @@ export const plantTimezoneResult = z.discriminatedUnion("status", [
 		...savedPlantTimezone,
 	}),
 ]);
+const leadPerson = z.strictObject({ personId, name: z.string() });
+export const leadPlanterRead = z.strictObject({
+	revision,
+	canEdit: z.boolean(),
+	lead: z.strictObject({ roleId: recordId, holder: leadPerson.nullable() }).nullable(),
+	people: z.array(leadPerson),
+});
+export const leadPlanterResult = z.strictObject({ plant: plantOwner, revision, personId });
 export const settingsError = z.discriminatedUnion("code", [
 	...safeError.options,
 	defineSafeError("stale_preview", {}, "refresh"),
@@ -79,8 +86,8 @@ export const settingsError = z.discriminatedUnion("code", [
 	defineSafeError("deadline_passed", {}, "never"),
 	defineSafeError("manual_owner_exception_required", {}, "never"),
 ]);
-// The actual organization helper commits sharing with relationship/consent
-// revisions, history, audit, receipt and required intents in one transaction.
+export type LeadPlanterRead = z.infer<typeof leadPlanterRead>;
 export type SectionResult = z.infer<typeof sectionResult>;
+export type EmailChangeRequested = { status: "verification_requested"; mailDelayed?: true };
 export type SettingsError = z.infer<typeof settingsError>;
 export { organizationOwner };

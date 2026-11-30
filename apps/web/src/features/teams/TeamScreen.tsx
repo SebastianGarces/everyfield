@@ -1,4 +1,6 @@
 "use client";
+import { counted, dayText, lost } from "@everyfield/contracts/common";
+import type { Outcome } from "@everyfield/contracts/common";
 
 import {
 	Add01Icon,
@@ -37,12 +39,15 @@ import {
 	Tabs,
 	TabsList,
 	TabsPanel,
-	useToast,
+	toast,
 } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
-import { useEffect, useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { localToday } from "../../components/clock.ts";
+import { useAddress, writeAddress } from "../../components/location.ts";
+import { createRead, useRead } from "../../components/read.tsx";
 import { NoticeInDialog, SaveNotice, useSaveIntent } from "../../components/save/parts.tsx";
 import {
 	appointLeader,
@@ -52,10 +57,9 @@ import {
 	editRole,
 	endMembership,
 	reactivateMembership,
-	reloadTeam,
 	retireRole,
-	teamHistory,
 } from "./actions.ts";
+import { reloadTeam, teamHistory } from "./fetch.ts";
 import {
 	LEADER_ICON,
 	optional,
@@ -70,22 +74,20 @@ import {
 import { TrainingTab } from "./training/TrainingTab.tsx";
 import {
 	changedFields,
-	dayText,
 	asPersonId,
 	asRecordId,
 	asRevision,
 	diffLines,
 	historyTitle,
 	iconKey,
-	NEW_SETUP,
+	newSetup,
 	people,
 	planTeamEdit,
-	plural,
 	problemText,
 	stampText,
 	type HistoryEntry,
+	type TeamPast,
 	type Member,
-	type Outcome,
 	type Role,
 	type SetupForm,
 } from "./model.ts";
@@ -93,13 +95,29 @@ import { MeetingsCard } from "./MeetingsCard.tsx";
 import { ChartTree } from "./OrgChart.tsx";
 import { LeaderLine, TeamBadge, TeamIcon } from "./parts.tsx";
 import { SetupDialog } from "./Setup.tsx";
-import { apply, today, type Change } from "./page-state.ts";
+import { apply, type Change } from "./page-state.ts";
 import { ResponsibilitiesPanel } from "./responsibilities/Responsibilities.tsx";
 import type { TeamView } from "./server.ts";
+import { loadProblem, failedIcon } from "../../components/read-failed.ts";
+import type { ReadFailure } from "../../components/get-reads.ts";
 
-// One ministry (REQ-TEAM-001, -002, -004 to -006): its roles, its people now and before, its leader, its place in the
-// organization view and its history. Every change shows at once, then settles from the write's own answer through the
-// same step (page-state.ts); a refusal puts the page back and says why. Nothing reloads the page.
+type Picked = NonNullable<PersonForm["person"]>;
+const onlyOpenRole = (open: readonly { id: string }[]) => {
+	const [only] = open;
+	return only !== undefined && open.length === 1 ? only.id : null;
+};
+const earliest = (days: readonly string[]) => {
+	const [first] = [...days].sort();
+	if (first === undefined) throw new Error("A member serves in no role");
+	return first;
+};
+
+const histories = createRead(({ teamId }: { teamId: string; revision: string }) => teamHistory(teamId), {
+	failed: (): Outcome<TeamPast> | ReadFailure => lost,
+});
+
+const TABS = ["roles", "responsibilities", "people", "training", "history"] as const;
+const tabOf = (value: string | null) => TABS.find((tab) => tab === value) ?? "roles";
 
 type Confirm =
 	| { kind: "archive" }
@@ -109,23 +127,22 @@ type PersonFlow = { kind: "leader" } | { kind: "member"; role: Role | null };
 
 export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	const router = useRouter();
-	const toast = useToast();
-	const [server, setServer] = useState(loaded);
-	const [data, setData] = useState(loaded);
-	if (server !== loaded) {
-		setServer(loaded);
-		setData(loaded);
-	}
+	const [local, setLocal] = useState<{ from: TeamView; value: TeamView } | null>(null);
+	const data = local?.from === loaded ? local.value : loaded;
+	const setData = (change: (d: TeamView) => TeamView) =>
+		setLocal((last) => ({ from: loaded, value: change(last?.from === loaded ? last.value : loaded) }));
 	const [, startTransition] = useTransition();
 	const [view, project] = useOptimistic(data, apply);
-	// One lane for the ministry itself (details, archive, leader) and one for its roles and people (C68).
 	const teamLane = useSaveIntent<TeamForm>({ explain: problemText });
 	const roleLane = useSaveIntent<RoleForm>({ explain: problemText });
 	const peopleLane = useSaveIntent<PersonForm>({ explain: problemText });
 	const templatesLane = useSaveIntent<SetupForm>({ explain: problemText });
 	const [flow, setFlow] = useState<PersonFlow | null>(null);
 	const [confirm, setConfirm] = useState<Confirm | null>(null);
-	const [tab, setTab] = useState("roles");
+	const { pathname, params } = useAddress();
+	const tab = tabOf(params.get("tab"));
+	const chooseTab = (next: string) =>
+		writeAddress(next === "roles" ? pathname : `${pathname}?tab=${tabOf(next)}`, { replace: true });
 
 	const t = view.team;
 	const can = data.canChange && !t.archived;
@@ -134,20 +151,16 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	const open = roles?.filter((r) => !r.occupantPersonId) ?? [];
 	const crew = view.members ? people(view.members) : null;
 
-	/** After a refusal as out of date: the latest page, shown. A ministry that is gone goes back to the list. */
 	const stale = () =>
 		reloadTeam(t.id).then(
 			(r) => {
 				if (r.status !== "ok") return;
-				if (r.value) setData(r.value);
+				const fresh = r.value;
+				if (fresh) setData(() => fresh);
 				else router.push("/ministries");
 			},
 			() => {},
 		);
-	/**
-	 * One change: drawn at once, then settled from the write's own answer. `change` is what the person asked for;
-	 * `confirm` turns the answer into the saved change.
-	 */
 	function save<F extends { problem?: string }, T>(
 		lane: ReturnType<typeof useSaveIntent<F>>,
 		spec: {
@@ -179,13 +192,12 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 		});
 	}
 
-	// The ministry ---------------------------------------------------------------------------------------------------
-	const teamForm = (): TeamForm => ({
+	const teamForm = (team: TeamView["team"]): TeamForm => ({
 		mode: "edit",
-		name: t.name,
-		description: t.description ?? "",
-		icon: iconKey(t),
-		state: t.state,
+		name: team.name,
+		description: team.description ?? "",
+		icon: iconKey(team),
+		state: team.state,
 		reason: "",
 	});
 	function saveTeam(form: TeamForm) {
@@ -196,9 +208,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			state: form.state,
 			reason: form.reason,
 		};
-		// Nothing changed: send no request, whatever the reason says. A reason alone is not a change,
-		// so say that nothing was saved instead of dropping it silently.
-		const plan = planTeamEdit(teamForm(), form);
+		const plan = planTeamEdit(teamForm(data.team), form);
 		if (plan !== "send") {
 			teamLane.close();
 			if (plan === "close-and-say") toast({ tone: "info", message: "Nothing changed, so nothing was saved." });
@@ -226,8 +236,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			ok: () => toast({ tone: "success", message: to ? `${t.name} is archived.` : `${t.name} is restored.` }),
 		});
 	}
-	function appoint(form: PersonForm) {
-		const person = form.person!;
+	function appoint(form: PersonForm, person: Picked) {
 		save(peopleLane, {
 			what: "The leader",
 			done: "appointed",
@@ -242,7 +251,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 		});
 	}
 
-	// Roles and people -----------------------------------------------------------------------------------------------
+	const openRole = data.roles?.find((r) => r.id === roleLane.editing?.roleId);
 	function saveRole(form: RoleForm) {
 		const facts = {
 			name: form.name.trim(),
@@ -266,32 +275,31 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			what: `The role ${facts.name}`,
 			done: form.roleId ? "saved" : "added",
 			form,
-			change: { kind: "role", role: shown, today: today() },
+			change: { kind: "role", role: shown, today: localToday() },
 			send: (key) => (form.roleId ? editRole(key, form.revision, form.roleId, facts) : createRole(key, t.id, facts)),
-			confirm: (r) => ({ kind: "role", role: r.role, today: today() }),
+			confirm: (r) => ({ kind: "role", role: r.role, today: localToday() }),
 		});
 	}
 	function retire(role: Role) {
 		save(roleLane, {
 			what: `The role ${role.name}`,
 			done: "retired",
-			change: { kind: "role", role: { ...role, retired: true }, today: today() },
+			change: { kind: "role", role: { ...role, retired: true }, today: localToday() },
 			send: (key) => retireRole(key, role.revision, role.id),
-			confirm: (r) => ({ kind: "role", role: r.role, today: today() }),
+			confirm: (r) => ({ kind: "role", role: r.role, today: localToday() }),
 			ok: () => toast({ tone: "success", message: `${role.name} is retired. Its history stays.` }),
 		});
 	}
-	function fill(form: PersonForm) {
+	function fill(form: PersonForm, person: Picked) {
 		const role = roles?.find((r) => r.id === form.roleId);
-		const person = form.person!;
 		if (!role) return;
 		save(peopleLane, {
 			what: `${person.name} in ${role.name}`,
 			done: "added",
 			form,
-			change: { kind: "fill", role, person, today: today(), derive: true },
+			change: { kind: "fill", role, person, today: localToday(), derive: true },
 			send: (key) => assignRole(key, role.revision, t.id, role.id, person.id),
-			confirm: () => ({ kind: "fill", role, person, today: today(), derive: true }),
+			confirm: () => ({ kind: "fill", role, person, today: localToday(), derive: true }),
 			ok: (result) => {
 				toast(
 					result.warning === "overload"
@@ -308,9 +316,9 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 		save(peopleLane, {
 			what: `${name}'s place on ${t.name}`,
 			done: "ended",
-			change: { kind: "leave", personId, today: today() },
+			change: { kind: "leave", personId, today: localToday() },
 			send: (key) => endMembership(key, t.revision, t.id, personId),
-			confirm: () => ({ kind: "leave", personId, today: today() }),
+			confirm: () => ({ kind: "leave", personId, today: localToday() }),
 			ok: () => toast({ tone: "success", message: `${name} is no longer on ${t.name}. Their history stays.` }),
 		});
 	}
@@ -320,19 +328,24 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 		save(peopleLane, {
 			what: `${m.name} in ${role.name}`,
 			done: "added",
-			change: { kind: "fill", role, person: { id: m.personId, name: m.name }, today: today(), derive: false },
+			change: { kind: "fill", role, person: { id: m.personId, name: m.name }, today: localToday(), derive: false },
 			send: (key) => reactivateMembership(key, role.revision, role.id, m.personId),
-			confirm: () => ({ kind: "fill", role, person: { id: m.personId, name: m.name }, today: today(), derive: false }),
+			confirm: () => ({
+				kind: "fill",
+				role,
+				person: { id: m.personId, name: m.name },
+				today: localToday(),
+				derive: false,
+			}),
 			ok: () => toast({ tone: "success", message: `${m.name} is back in ${role.name}.` }),
 		});
 	}
 
-	/** After roles are added from the templates, the roles read again in their own request: their ids are the server's. */
 	function addedFromTemplates(added: { newRoles: number }) {
 		toast({
 			tone: "success",
 			message: added.newRoles
-				? `Added ${plural(added.newRoles, "role")} to ${t.name}.`
+				? `Added ${counted(added.newRoles, "role")} to ${t.name}.`
 				: "Everything you chose was already here. Nothing was added.",
 		});
 		void stale();
@@ -341,7 +354,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 		admin: data.admin,
 		disabled: roleLane.wait !== null || templatesLane.wait !== null,
 		onBlank: () => roleLane.open(roleForm(null)),
-		onTemplates: () => templatesLane.open(NEW_SETUP),
+		onTemplates: () => templatesLane.open(newSetup()),
 	};
 
 	const leaderNote =
@@ -353,8 +366,6 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 					? "From an earlier record"
 					: null;
 
-	// Roles and people: Owners, Admins and this ministry's linked leader. The ministry's details, its leader and its
-	// archive: Owners and Admins only (the producer decides again).
 	const admin = data.admin && can;
 	const actions = can ? (
 		<span className="flex flex-wrap items-center gap-2.5">
@@ -368,7 +379,6 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 					{t.leaderPersonId ? "Change leader" : "Appoint leader"}
 				</Button>
 			) : null}
-			{/* With every role filled, a new person needs a new role first. */}
 			{open.length ? (
 				<Button
 					variant="primary"
@@ -389,7 +399,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 						<IconButton icon={MoreHorizontalIcon} label="More actions" />
 					</MenuTrigger>
 					<MenuContent align="end">
-						<MenuItem icon={Edit02Icon} onSelect={() => teamLane.open(teamForm())}>
+						<MenuItem icon={Edit02Icon} onSelect={() => teamLane.open(teamForm(t))}>
 							Edit details
 						</MenuItem>
 						<MenuSeparator />
@@ -405,7 +415,6 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	return (
 		<>
 			<PageHeader
-				// The actions keep their width; a long name wraps instead (REQ-TEAM-012 long names).
 				className="[&>div:last-child]:flex-none max-app-md:[&>div:last-child]:flex-initial"
 				breadcrumb={[{ label: "Ministries", href: "/ministries" }, { label: short(t.name) }]}
 				title={
@@ -449,7 +458,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			<SaveNotice {...templatesLane.noticeProps} dialogOpen={templatesLane.editing !== null} />
 
 			<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(280px,1fr)] items-start gap-5 max-app-lg:grid-cols-1">
-				<Tabs value={tab} onValueChange={setTab} className="min-w-0">
+				<Tabs value={tab} onValueChange={chooseTab} className="min-w-0">
 					<TabsList aria-label="Ministry">
 						<Tab value="roles" count={roles?.length}>
 							Roles
@@ -522,7 +531,6 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 							teamId={t.id}
 							revision={[
 								t.revision,
-								// Role changes are filed under the role, so a settled role change reads the history again too.
 								...(data.roles ?? []).map((r) => `${r.id}.${r.revision}.${r.occupantPersonId ?? ""}`),
 							].join(":")}
 						/>
@@ -537,7 +545,10 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 								{leaderNote ? <CardDescription>{leaderNote}</CardDescription> : null}
 							</CardHeading>
 						</CardHeader>
-						<LeaderLine name={t.leaderPersonId ? (t.leaderName ?? "Leader") : null} className="text-md" />
+						<LeaderLine
+							name={t.leaderPersonId ? (t.leaderName ?? "Leader") : null}
+							className="text-md leading-(--text-sm--line-height)"
+						/>
 						{!t.leaderPersonId ? (
 							<p className="mt-2 text-sm text-text-2">
 								Appoint someone, or fill a leadership role. The first person in a leadership role leads until someone is
@@ -559,7 +570,6 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 							</CardHeading>
 						</CardHeader>
 						<div className="[&_a]:w-full">
-							{/* An archived ministry is out of the organization view; its own page shows only itself, labelled Archived. */}
 							<ChartTree nodes={view.nodes.filter((n) => !n.archived || n.id === t.id)} focus={t.id} />
 						</div>
 						<IntentLink
@@ -576,6 +586,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 				{teamLane.editing ? (
 					<TeamDialog
 						form={teamLane.editing}
+						latest={teamForm(data.team)}
 						problem={teamLane.problem}
 						wait={teamLane.wait}
 						onClose={teamLane.close}
@@ -587,6 +598,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 				{roleLane.editing ? (
 					<RoleDialog
 						form={roleLane.editing}
+						latest={openRole ? roleForm(openRole) : undefined}
 						problem={roleLane.problem}
 						wait={roleLane.wait}
 						onClose={roleLane.close}
@@ -601,7 +613,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 						form={
 							peopleLane.editing ?? {
 								person: null,
-								roleId: flow?.kind === "member" ? (flow.role?.id ?? (open.length === 1 ? open[0]!.id : null)) : null,
+								roleId: flow?.kind === "member" ? (flow.role?.id ?? onlyOpenRole(open)) : null,
 							}
 						}
 						open={open}
@@ -619,10 +631,10 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 							setFlow(null);
 							peopleLane.close();
 						}}
-						onSubmit={(form, kind) => {
+						onSubmit={(form, kind, person) => {
 							setFlow(null);
-							if (kind === "leader") appoint(form);
-							else fill(form);
+							if (kind === "leader") appoint(form, person);
+							else fill(form, person);
 						}}
 					/>
 				) : null}
@@ -658,7 +670,6 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	);
 }
 
-/** A name short enough for a breadcrumb; the page title shows it in full. */
 const short = (name: string) => (name.length > 48 ? `${name.slice(0, 47)}…` : name);
 
 function confirmCopy(
@@ -722,7 +733,7 @@ function PersonFlowDialog({
 	problem?: string;
 	wait: ReturnType<typeof useSaveIntent>["wait"];
 	onClose: () => void;
-	onSubmit: (form: PersonForm, kind: PersonFlow["kind"]) => void;
+	onSubmit: (form: PersonForm, kind: PersonFlow["kind"], person: Picked) => void;
 }) {
 	if (flow.kind === "leader")
 		return (
@@ -743,7 +754,7 @@ function PersonFlowDialog({
 					</p>
 				}
 				onClose={onClose}
-				onSubmit={(f) => onSubmit(f, "leader")}
+				onSubmit={(f, person) => onSubmit(f, "leader", person)}
 			/>
 		);
 	const fixed = flow.role;
@@ -762,15 +773,11 @@ function PersonFlowDialog({
 			problem={problem}
 			wait={wait}
 			onClose={onClose}
-			onSubmit={(f) => onSubmit(fixed ? { ...f, roleId: fixed.id } : f, "member")}
+			onSubmit={(f, person) => onSubmit(fixed ? { ...f, roleId: fixed.id } : f, "member", person)}
 		/>
 	);
 }
 
-/**
- * One way to add a role. An Owner or Admin chooses between a blank role and the templates (one extra click); anyone
- * else who may change the ministry gets the blank role at once (the templates change the church's structure).
- */
 function AddRole({
 	admin,
 	disabled,
@@ -812,8 +819,6 @@ function AddRole({
 		</Menu>
 	);
 }
-
-// Roles ----------------------------------------------------------------------------------------------------------
 
 function RolesCard({
 	roles,
@@ -884,7 +889,7 @@ function RolesCard({
 			)}
 			{retired ? (
 				<p className="mt-4 text-sm text-text-3">
-					{plural(retired, "retired role")} not shown. Past holders are in the People tab.
+					{counted(retired, "retired role")} not shown. Past holders are in the People tab.
 				</p>
 			) : null}
 		</Card>
@@ -922,7 +927,7 @@ function RoleSlot({
 			{r.occupantName ? (
 				<Avatar name={r.occupantName} size="sm" decorative />
 			) : (
-				<Avatar name="" size="sm" decorative className="bg-surface shadow-none">
+				<Avatar name="" size="sm" decorative className="shadow-none">
 					<Icon icon={UserAdd01Icon} size={16} className="text-text-3" />
 				</Avatar>
 			)}
@@ -972,8 +977,6 @@ function RoleSlot({
 	);
 }
 
-// People ---------------------------------------------------------------------------------------------------------
-
 function PeopleCard({
 	archived,
 	crew,
@@ -1001,7 +1004,7 @@ function PeopleCard({
 				<CardHeader>
 					<CardHeading>
 						<CardTitle id="people-title">Serving now</CardTitle>
-						{crew?.length ? <CardDescription>{plural(crew.length, "person", "people")}</CardDescription> : null}
+						{crew?.length ? <CardDescription>{counted(crew.length, "person", "people")}</CardDescription> : null}
 					</CardHeading>
 				</CardHeader>
 				{crew === null ? (
@@ -1032,7 +1035,7 @@ function PeopleCard({
 									</IntentLink>
 									<p className="text-sm text-text-3">
 										{p.roles.map((r) => r.roleName).join(", ")} · since{" "}
-										{dayText(p.roles.map((r) => r.startedOn).sort()[0]!)}
+										{dayText(earliest(p.roles.map((r) => r.startedOn)))}
 									</p>
 								</div>
 								{can ? (
@@ -1098,26 +1101,44 @@ function PeopleCard({
 	);
 }
 
-// History --------------------------------------------------------------------------------------------------------
-
-/** The ministry's history, read when the tab opens and again after the ministry changes. */
 function HistoryCard({ teamId, revision }: { teamId: string; revision: string }) {
-	const at = `${teamId}:${revision}`;
-	const [got, setGot] = useState<{ at: string; value: Outcome<{ entries: HistoryEntry[] }> } | null>(null);
-	useEffect(() => {
-		let live = true;
-		teamHistory(teamId).then(
-			(value) => live && setGot({ at, value }),
-			() => live && setGot({ at, value: { status: "lost" } }),
-		);
-		return () => {
-			live = false;
-		};
-	}, [at, teamId]);
-	return <HistoryList state={got?.at === at ? got.value : null} />;
+	const history = useRead(histories, { teamId, revision });
+	const past = history.value?.status === "ok" ? history.value.value.assignments : [];
+	return (
+		<div className="flex flex-col gap-5">
+			{past.length ? <PastAssignments assignments={past} /> : null}
+			<HistoryList state={history.value ?? null} />
+		</div>
+	);
 }
 
-function HistoryList({ state }: { state: Outcome<{ entries: HistoryEntry[] }> | null }): ReactNode {
+function PastAssignments({ assignments }: { assignments: TeamPast["assignments"] }) {
+	return (
+		<Card as="section" aria-labelledby="past-training-title">
+			<CardHeader>
+				<CardHeading>
+					<CardTitle id="past-training-title">Earlier training assignments</CardTitle>
+					<CardDescription>People who were on a training list and no longer are, newest first.</CardDescription>
+				</CardHeading>
+			</CardHeader>
+			<ul className="flex flex-col divide-y divide-line">
+				{assignments.map((a) => (
+					<li key={a.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-3">
+						<span className="min-w-0 wrap-anywhere">
+							<span className="font-medium text-ink">{a.personName}</span>
+							<span className="text-text-2"> · {a.programName}</span>
+						</span>
+						<span className="text-sm text-text-3">
+							{dayText(a.assignedOn)} to {dayText(a.endedOn)}
+						</span>
+					</li>
+				))}
+			</ul>
+		</Card>
+	);
+}
+
+function HistoryList({ state }: { state: Outcome<TeamPast> | ReadFailure | null }): ReactNode {
 	return (
 		<Card as="section" aria-labelledby="history-title">
 			<CardHeader>
@@ -1131,8 +1152,8 @@ function HistoryList({ state }: { state: Outcome<{ entries: HistoryEntry[] }> | 
 					<Spinner size={16} /> Loading the history…
 				</p>
 			) : state.status !== "ok" ? (
-				<StatePanel tone="error" title="The history did not load" headingLevel="h3">
-					Nothing was changed. Open the tab again in a moment.
+				<StatePanel tone="error" title="The history did not load" icon={failedIcon(state)} headingLevel="h3">
+					{loadProblem(state, "Nothing was changed. Open the tab again in a moment.")}
 				</StatePanel>
 			) : state.value.entries.length === 0 ? (
 				<p className="py-4 text-sm text-text-3">No changes are recorded yet.</p>

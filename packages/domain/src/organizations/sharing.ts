@@ -1,9 +1,8 @@
 import { writeActor, loadAffiliations, type Reader } from "./core.ts";
 import { revision, type Owner, type sessionId } from "@everyfield/contracts/common";
-import { liveRead, type RequestActor } from "../access/session.ts";
+import { liveRead, type RequestActor, type WriteTx } from "../access/session.ts";
 import type { OrganizationAdapter } from "@everyfield/contracts/organizations";
 import * as Q from "@everyfield/contracts/organizations";
-import type { Transaction } from "@everyfield/db/client";
 import { alias } from "@everyfield/db/columns";
 import { and, eq, sql } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
@@ -42,7 +41,7 @@ const columns = {
 } as const;
 export function sharingOperations(
 	effects: OrganizationEffects,
-): Pick<OrganizationAdapter<Transaction>, "privacy.getSharing" | "privacy.setSharing"> {
+): Pick<OrganizationAdapter<WriteTx>, "privacy.getSharing" | "privacy.setSharing"> {
 	return {
 		async "privacy.getSharing"(tx, session, selected, raw) {
 			const q = Q.readSharingRequest.parse(raw),
@@ -74,8 +73,8 @@ export function sharingOperations(
 		async "privacy.setSharing"(tx, session, selected, raw) {
 			return auditSavepoint(tx, async () => {
 				const q = Q.setSharingRequest.parse(raw),
-					a = await loadAffiliation(tx, q.input.relationshipId, true),
-					actor = await writeActor(tx, session, selected);
+					actor = await writeActor(tx, session, selected),
+					a = await loadAffiliation(tx, q.input.relationshipId, true);
 				if (
 					!a ||
 					actor.status !== "active" ||
@@ -91,17 +90,12 @@ export function sharingOperations(
 				checkRevision(q.expectedRevision, a.revision);
 				checkRevision(q.input.expectedConsentRevision, a.consent_revision);
 				await applySharingMutation(tx, a, c, { ...choices(a), [q.input.category]: q.input.enabled }, effects);
-				return finishCommand(tx, c, () => Q.mutationResult.parse({ status: "committed" }));
+				return finishCommand(tx, c, () => ({ status: "committed" }) satisfies z.output<typeof Q.mutationResult>);
 			});
 		},
 	};
 }
 
-/**
- * What each of a plant's live connections can see, for the plant's own seat: one statement on the pool with the
- * request actor (D59), keyed by relationship id. An Owner or Admin gets the choices and the consent revision a change
- * must carry; a Member sees that Owners and Admins choose. `organization` narrows the read to one connection.
- */
 export async function readPlantSharing(db: Reader, authority: RequestActor, organization?: string) {
 	const actor = authority.actor,
 		selected = actor.context.owner;
@@ -132,15 +126,8 @@ export async function readPlantSharing(db: Reader, authority: RequestActor, orga
 	return out;
 }
 
-// Native review disclosure. Re-read before approving; this observation grants no
-// authority and never overwrites the exact pair's persisted consent on rejoin.
-/**
- * What an organization would see if this plant connects with it: the pair's saved choices when it was connected
- * before, otherwise the first-invitation defaults. One statement: the plant's live Owner or Admin seat (C13), both
- * endpoints live, and the exact pair's link. Only a plant has a disclosure; any other pair answers unavailable.
- */
 export async function readSharingDisclosure(
-	tx: Transaction,
+	tx: WriteTx,
 	session: z.infer<typeof sessionId>,
 	selected: Owner,
 	raw: unknown,
@@ -163,7 +150,7 @@ export async function readSharingDisclosure(
 	const row = disclosureRow.parse(r.rows[0]);
 	if (!row.allowed) return unavailable();
 	if (row.consent_revision === null)
-		return Q.sharingDisclosure.parse({
+		return {
 			kind: "first_invitation",
 			organization: pair.organization,
 			choices: {
@@ -175,7 +162,7 @@ export async function readSharingDisclosure(
 				activity: true,
 				shared_findings: true,
 			},
-		});
+		} satisfies z.output<typeof Q.sharingDisclosure>;
 	return Q.sharingDisclosure.parse({
 		kind: "existing_consent",
 		organization: pair.organization,
@@ -195,10 +182,8 @@ const disclosureRow = z.object({
 	shared_findings: z.boolean().nullable(),
 });
 
-// Both privacy and settings use one locked revision update, audit, invalidation and milestone job.
-// Caller has freshly checked the exact pair and both CAS revisions.
 export async function applySharingMutation(
-	tx: Transaction,
+	tx: WriteTx,
 	a: NonNullable<Awaited<ReturnType<typeof loadAffiliation>>>,
 	c: Extract<Awaited<ReturnType<typeof beginCommand>>, { kind: "new" }>,
 	nextChoices: ReturnType<typeof choices>,
@@ -209,7 +194,6 @@ export async function applySharingMutation(
 	for (const category of Q.sharingChoices.keyof().options)
 		if (before[category] !== nextChoices[category]) patch[columns[category]] = nextChoices[category];
 	if (!Object.keys(patch).length) return { changed: false, events: [] as string[], current: a };
-	// The caller holds the row lock, so the change, the audit row and the side effects run in its one write statement.
 	c.writes.push(
 		tx
 			.update(tables.affiliation)
@@ -223,7 +207,6 @@ export async function applySharingMutation(
 	const next = String(BigInt(a.revision) + 1n);
 	const event = await appendEvent(tx, c, a.id, "preference", "sharing.changed", a.revision, next);
 	invalidate(tx, effects, c, pairOf(a), a.id, next);
-	// Sharing belongs to a plant's connection only: both callers checked the plant side.
 	if (a.plant_id)
 		c.writes.push(
 			queueMilestoneJob({ plantId: a.plant_id, affiliationId: a.id, occurrence: "sharing", revision: next }),

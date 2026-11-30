@@ -471,7 +471,9 @@
     "operations": [
       "discovery.convertToPlant",
       "discovery.create",
-      "discovery.getProfile"
+      "discovery.getProfile",
+      "discovery.getSteps",
+      "discovery.setStep"
     ],
     "work_packages": [
       "WP-007",
@@ -595,6 +597,7 @@
       "associations.acceptInvitation",
       "associations.declineInvitation",
       "associations.invite",
+      "associations.listInvitations",
       "associations.resendInvitation",
       "associations.respondInvitation",
       "associations.revokeInvitation"
@@ -1116,6 +1119,7 @@
       "REQ-PPL-024"
     ],
     "case_ids": [
+      "CASE-PPL-009-GUARDIAN",
       "EVRY-FAMILY-PEOPLE-HOUSEHOLDS-NOTES",
       "TARGET-PPL-009",
       "TARGET-PPL-024"
@@ -1129,6 +1133,7 @@
       "people.listHouseholds",
       "people.propagateAddress",
       "people.removeFromHousehold",
+      "people.setGuardianContact",
       "people.setHouseholdRole",
       "people.updateHousehold"
     ],
@@ -2240,7 +2245,10 @@
     "operations": [
       "tasks.importTemplate",
       "tasks.listTemplates",
-      "tasks.previewTemplate"
+      "tasks.previewTemplate",
+      "tasks.addSteps",
+      "tasks.readStepStates",
+      "tasks.readStepOrigin"
     ],
     "work_packages": [
       "WP-026"
@@ -3600,7 +3608,9 @@
       "REQ-NTF-016"
     ],
     "case_ids": [
-      "CASE-NTF-016"
+      "CASE-NTF-016",
+      "CASE-NTF-016-CHILD",
+      "CASE-NTF-016-GUARDIAN"
     ],
     "operations": [
       "communication.applyMessagesOptOut",
@@ -4161,7 +4171,8 @@
     "operations": [
       "wiki.articles.get",
       "wiki.articles.list",
-      "wiki.setSourceOrder"
+      "wiki.setSourceOrder",
+      "wiki.setDefaultSource"
     ],
     "work_packages": [
       "WP-034",
@@ -6424,6 +6435,7 @@
     "operations": [
       "intelligence.describeRunFailure",
       "intelligence.executeDemand",
+      "intelligence.listRunsForReview",
       "intelligence.readAssessmentRun",
       "intelligence.settleRun"
     ],
@@ -17709,7 +17721,8 @@
       "ADR1-015"
     ],
     "operations": [
-      "development.draftPlan"
+      "development.draftPlan",
+      "development.draftNextVersion"
     ],
     "work_packages": [
       "WP-101",

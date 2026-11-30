@@ -26,35 +26,41 @@ const tagRow = z.object({
 	revision: z.string(),
 	linked: z.coerce.number(),
 	links: z.coerce.number(),
+	taken: z.uuid().nullable(),
 });
-/**
- * Tags with the live people who carry them, in name order, and each tag's count of all current links (retired people
- * included), which deletion removes. One query.
- */
-async function readTags(tx: Tx, plant: string, id?: string, visible: SQL = sql`true`) {
-	// A refused reader gets the seed row only, so an empty church and a refusal stay distinct.
+type TagFilter = { id: string; renamedTo?: string | undefined } | { name: string };
+const normalized = (name: string) => sql`lower(btrim(${name}))`;
+function tagWhere(filter?: TagFilter) {
+	if (!filter) return sql``;
+	return "id" in filter ? sql`AND t.id=${filter.id}::uuid` : sql`AND t.normalized_name=${normalized(filter.name)}`;
+}
+const takenBy = (filter?: TagFilter) =>
+	filter && "renamedTo" in filter && filter.renamedTo !== undefined
+		? sql`(SELECT x.id FROM tag x WHERE x.plant_id=t.plant_id AND x.normalized_name=${normalized(filter.renamedTo)} AND x.id<>t.id)`
+		: sql`NULL::uuid`;
+async function readTags(tx: Tx, plant: string, filter?: TagFilter, visible: SQL = sql`true`) {
 	const result = await tx.execute(sql`SELECT g.allowed,t.id,t.name,t.color,t.revision::text AS revision,
  (SELECT count(*) FROM person_tag pt JOIN person p ON p.id=pt.person_id AND p.tenant_id=pt.plant_id
    WHERE pt.tag_id=t.id AND pt.plant_id=t.plant_id AND p.state='live') AS linked,
- (SELECT count(*) FROM person_tag pt WHERE pt.tag_id=t.id AND pt.plant_id=t.plant_id) AS links
+ (SELECT count(*) FROM person_tag pt WHERE pt.tag_id=t.id AND pt.plant_id=t.plant_id) AS links,
+ ${takenBy(filter)} AS taken
  FROM (SELECT ${visible} AS allowed) g
- LEFT JOIN tag t ON g.allowed AND t.plant_id=${plant}::uuid ${id ? sql`AND t.id=${id}::uuid` : sql``}
+ LEFT JOIN tag t ON g.allowed AND t.plant_id=${plant}::uuid ${tagWhere(filter)}
  ORDER BY t.normalized_name,t.id`);
-	if (result.rows[0]?.allowed !== true) deny();
+	if (result.rows[0]?.allowed !== true) deny("unavailable");
 	return result.rows
 		.filter((row) => row.id !== null)
 		.map((row) => {
 			const r = tagRow.parse(row);
 			const tag = f.tag.parse({ id: r.id, name: r.name, color: r.color, revision: r.revision, linkedPeople: r.linked });
-			return { tag, links: r.links };
+			return { tag, links: r.links, taken: r.taken };
 		});
 }
-async function oneTag(tx: Tx, plant: string, id: string) {
-	const [found] = await readTags(tx, plant, id);
-	if (!found) deny();
+async function oneTag(tx: Tx, plant: string, id: string, renamedTo?: string) {
+	const [found] = await readTags(tx, plant, { id, renamedTo });
+	if (!found) deny("unavailable");
 	return found;
 }
-/** One Person's tags in name order, as a scalar subquery read with the Person row (it names the outer `person`). */
 export const personTagsJson = (plant: string) =>
 	sql`coalesce((SELECT jsonb_agg(jsonb_build_object('id',t.id,'name',t.name,'color',t.color) ORDER BY t.normalized_name,t.id)
  FROM person_tag pt JOIN tag t ON t.id=pt.tag_id AND t.plant_id=pt.plant_id WHERE pt.person_id=person.id AND pt.plant_id=${plant}::uuid),'[]')`;
@@ -77,7 +83,6 @@ const skillRow = z.object({
 	revision: z.string(),
 });
 const categoryOrder = f.skillCategory.options;
-/** REQ-PPL-011 grouping: category order, then name. */
 const skillOrder = (a: Skill, b: Skill) =>
 	categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category) || byName(a, b);
 const skillView = (r: z.infer<typeof skillRow>): Skill =>
@@ -90,12 +95,10 @@ const skillView = (r: z.infer<typeof skillRow>): Skill =>
 		notes: r.notes,
 		revision: r.revision,
 	});
-/** One Person's skills, as a scalar subquery read with the Person row (it names the outer `person`). */
 export const personSkillsJson = (plant: string) =>
 	sql`coalesce((SELECT jsonb_agg(jsonb_build_object('id',s.id,'person_id',s.person_id,'name',s.name,'category',s.category,
  'proficiency',s.proficiency,'notes',s.notes,'revision',s.revision::text)) FROM person_skill s
  WHERE s.person_id=person.id AND s.plant_id=${plant}::uuid),'[]')`;
-/** The skills of `personSkillsJson` in REQ-PPL-011 order. */
 export const personSkills = (raw: unknown) =>
 	z
 		.array(skillRow)
@@ -131,15 +134,9 @@ export const tagsAndSkills = {
 			const input = parse(f.createTagRequest, raw);
 			return f.tagMutationResult.parse(
 				await mutation<unknown>(tx, ctx, "people.createTag", input, async (_actor, receiptId, audit) => {
-					// Names that differ only by case or surrounding spaces are the same tag (REQ-PPL-010).
-					const [same] = await tx
-						.select({ id: tables.tag.id })
-						.from(tables.tag)
-						.where(
-							and(eq(tables.tag.plant_id, plant), sql`${tables.tag.normalized_name}=lower(btrim(${input.input.name}))`),
-						);
+					const [same] = await readTags(tx, plant, { name: input.input.name });
 					if (same) {
-						const { tag } = await oneTag(tx, plant, same.id);
+						const { tag } = same;
 						const value = { tag, outcome: "noop" as const, receiptId };
 						return { value, subject: tag.id, subjectType: "tag", action: "people.created", outcome: "noop" };
 					}
@@ -149,7 +146,7 @@ export const tagsAndSkills = {
 							id: tag.id,
 							plant_id: plant,
 							name: tag.name,
-							normalized_name: sql`lower(btrim(${tag.name}))`,
+							normalized_name: normalized(tag.name),
 							color: tag.color,
 						}),
 					);
@@ -170,7 +167,7 @@ export const tagsAndSkills = {
 			const input = parse(f.updateTagRequest, raw);
 			return f.tagMutationResult.parse(
 				await mutation<unknown>(tx, ctx, "people.updateTag", input, async (_actor, receiptId, audit) => {
-					const { tag: before } = await oneTag(tx, plant, input.input.tagId);
+					const { tag: before, taken } = await oneTag(tx, plant, input.input.tagId, input.input.name);
 					expectRevision(before.revision, input.expectedRevision);
 					const name = input.input.name ?? before.name,
 						color = input.input.color === undefined ? before.color : input.input.color;
@@ -178,20 +175,14 @@ export const tagsAndSkills = {
 						const value = { tag: before, outcome: "noop" as const, receiptId };
 						return { value, subject: before.id, subjectType: "tag", action: "people.updated", outcome: "noop" };
 					}
-					if (name.toLowerCase() !== before.name.toLowerCase()) {
-						const [taken] = await tx
-							.select({ id: tables.tag.id })
-							.from(tables.tag)
-							.where(and(eq(tables.tag.plant_id, plant), sql`${tables.tag.normalized_name}=lower(btrim(${name}))`));
-						if (taken && taken.id !== before.id) deny("conflict");
-					}
+					if (name.toLowerCase() !== before.name.toLowerCase() && taken) deny("conflict");
 					const after = { ...before, name, color, revision: next(before.revision) };
 					audit.writes.push(
 						tx
 							.update(tables.tag)
 							.set({
 								name,
-								normalized_name: sql`lower(btrim(${name}))`,
+								normalized_name: normalized(name),
 								color,
 								revision: sql`${tables.tag.revision}+1`,
 							})
@@ -223,8 +214,6 @@ export const tagsAndSkills = {
 				await mutation<unknown>(tx, ctx, "people.deleteTag", input, async (_actor, receiptId, audit) => {
 					const { tag: before, links } = await oneTag(tx, plant, input.input.tagId);
 					expectRevision(before.revision, input.expectedRevision);
-					// The links, the tag and its audit row go in one statement; the church lock keeps the read count exact.
-					// Each Person's history keeps its own link.
 					audit.writes.push(
 						tx
 							.delete(tables.person_tag)
@@ -261,7 +250,6 @@ export const tagsAndSkills = {
 			return f.skillMutationResult.parse(
 				await mutation<unknown>(tx, ctx, "people.addSkill", input, async (_actor, receiptId, audit) => {
 					const { personId, ...fields } = input.input;
-					// The Person and its current skills in one read.
 					const p = await personFacts(tx, plant, personId, personSkillsJson(plant));
 					livePerson(p);
 					const current = personSkills(p.extra);
@@ -354,13 +342,12 @@ export const tagsAndSkills = {
 	},
 };
 
-/** The skill's Person and all of that Person's skills, found by the skill in one read. A missing skill is unavailable. */
 async function currentSkill(tx: Tx, plant: string, skillId: string) {
 	const owner = sql`(SELECT person_id FROM person_skill WHERE id=${skillId}::uuid AND plant_id=${plant}::uuid)`;
 	const p = await personFacts(tx, plant, owner, personSkillsJson(plant));
 	const skills = personSkills(p.extra);
 	const before = skills.find((s) => s.id === skillId);
-	if (!before) deny();
+	if (!before) deny("unavailable");
 	livePerson(p);
 	return { skills, before, p };
 }
@@ -372,7 +359,6 @@ async function changeTagLink(tx: Tx, ctx: WriteContext, raw: unknown, name: "peo
 		return f.tagAssignmentResult.parse(
 			await mutation<unknown>(tx, ctx, name, input, async (_actor, receiptId, audit) => {
 				const { personId, tagId } = input.input;
-				// The Person, its tags and the target tag in one read.
 				const p = await personFacts(
 					tx,
 					plant,
@@ -382,12 +368,11 @@ async function changeTagLink(tx: Tx, ctx: WriteContext, raw: unknown, name: "peo
 				);
 				livePerson(p);
 				const facts = z.object({ tags: z.unknown(), tag: f.personTag.nullable() }).parse(p.extra);
-				if (!facts.tag) deny();
+				if (!facts.tag) deny("unavailable");
 				const tag = facts.tag,
 					before = personTags(facts.tags);
 				const linked = before.some((t) => t.id === tagId);
 				const assign = name === "people.assignTag";
-				// A repeated assign or remove changes nothing and records no activity (REQ-PPL-010).
 				if (linked === assign) {
 					const value = { personId, tags: before, outcome: "noop" as const, receiptId };
 					return { value, subject: personId, action: "people.updated", outcome: "noop" };

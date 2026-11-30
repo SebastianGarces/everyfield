@@ -1,4 +1,4 @@
-import { fixture, ok, refused } from "../../support/fixture.mts";
+import { fixture, ok, refused, type Actor } from "../../support/fixture.mts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { library } from "../../../packages/domain/src/documents/catalog.ts";
@@ -10,6 +10,7 @@ import { agendaMeetingOf } from "../../../packages/domain/src/documents/agenda-m
 import { loadStarter, validateBundle } from "../../../packages/reference/src/index.ts";
 import { referenceArtifactSha256 } from "../../../packages/reference/src/playbook.ts";
 import { PDFDocument } from "../../../packages/domain/node_modules/pdf-lib/cjs/index.js";
+import { present } from "./support.mts";
 import test, { after, before, describe } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
@@ -19,7 +20,7 @@ const { admin } = database;
 const db = database.pools.runtime;
 const P = database.tenant.id;
 const Q = (await database.plant({ name: "Other Plant", timezone: "America/New_York" })).id;
-const actors = [
+const actors: [Actor, Actor, Actor, Actor, Actor] = [
 	database.actors.owner,
 	database.actors.member,
 	database.actors.admin,
@@ -32,12 +33,12 @@ let foreignTeam: string;
 const editedTitle = "Tenant edited copy";
 
 const authority = async (who = 0) => {
-	const actor = await RequestActor.resolve(db, actors[who].session);
+	const actor = await RequestActor.resolve(db, present(actors[who]).session);
 	assert.ok(actor instanceof RequestActor, JSON.stringify(actor));
 	return actor;
 };
 const countOf = async (table: string) =>
-	Number((await admin.execute(sql.raw(`SELECT count(*)::int AS n FROM ${table}`))).rows[0].n);
+	Number(present((await admin.execute(sql.raw(`SELECT count(*)::int AS n FROM ${table}`))).rows[0]).n);
 const counts = async () => {
 	const tables = ["document", "document_revision", "file_object", "audit_event", "generated_document"];
 	return Object.fromEntries(await Promise.all(tables.map(async (table) => [table, await countOf(table)])));
@@ -99,7 +100,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		const frozen = await loadStarter();
 		assert.deepEqual(
 			page.templates.map((template) => template.id),
-			// The frozen catalog rows, then the text templates authored in code.
 			[...frozen.catalogs.documents.map((template) => template.id), "bylaws", "prayer-letter"],
 		);
 		assert.equal(page.version, await referenceArtifactSha256());
@@ -143,7 +143,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 			sql`INSERT INTO meeting(id,plant_id,type,title,local_date,local_time,timezone,starts_at,resolver_version,status,attendance_revision)
 				VALUES(${meeting},${P},'vision_meeting','Vision','2026-03-10','18:00','America/Chicago','2026-03-10T23:00:00Z','test','planning',1)`,
 		);
-		// A live Vision meeting offers its agenda (WP-036/api, agendas from the meeting).
 		const byMeeting = ok(await documentsReader["templates.contextual"](db, owner, { meetingId: meeting }));
 		assert.deepEqual(
 			byMeeting.templates.map((template) => template.id),
@@ -172,7 +171,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				assert.equal(first.missing.length, 0);
 				assert.equal(first.engineVersion, renderEngineVersion());
 				assert.equal(typeof first.artifact, "string");
-				const bytes = Buffer.from(first.artifact, "base64");
+				const bytes = Buffer.from(present(first.artifact), "base64");
 				assert.equal(first.digest, createHash("sha256").update(bytes).digest("hex"));
 				if (format === "pdf") {
 					assert.equal(bytes.subarray(0, 5).toString("latin1"), "%PDF-");
@@ -180,7 +179,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 					assert.equal(pdf.getTitle()?.includes("Harvest Point"), true);
 					assert.equal(pdf.getPageCount(), template.pageCount);
 					const size = pdf.getPage(0).getSize();
-					// The response card is one card a page; the commitment card's file prints four to a Letter sheet.
 					const card = template.id === "response-card";
 					assert.deepEqual([size.width, size.height], card ? [306, 396] : [612, 792]);
 				} else {
@@ -191,18 +189,17 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				}
 			}
 		}
-		// A format the template does not offer is refused, as a former Word template's docx is.
 		const word = refused(
 			await documentsReader.preview(db, owner, previewInput("vision-meeting-agenda", "docx")),
 			"invalid_input",
 		);
 		assert.equal(word.details.issues[0].problem, "Format is not on this template.");
 		const agenda = ok(await documentsReader.resolveContext(db, member, previewInput("vision-meeting-agenda", "pdf")));
-		assert.equal(agenda.fields.find((field) => field.key === "pastor_name").value, "Pastor Ada");
-		assert.equal(agenda.fields.find((field) => field.key === "pastor_name").source, "pastor_name");
+		assert.equal(agenda.fields.find((field) => field.key === "pastor_name")?.value, "Pastor Ada");
+		assert.equal(agenda.fields.find((field) => field.key === "pastor_name")?.source, "pastor_name");
 		assert.equal("artifact" in agenda, false);
 		const launch = ok(await documentsReader.resolveContext(db, owner, previewInput("launch-sunday-checklists", "pdf")));
-		assert.equal(launch.fields.find((field) => field.key === "launch_date").value, "2026-09-14");
+		assert.equal(launch.fields.find((field) => field.key === "launch_date")?.value, "2026-09-14");
 		const kept = ok(
 			await documentsReader.preview(
 				db,
@@ -210,8 +207,8 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				previewInput("commitment-card", "pdf", { overrides: { church_name: "   " } }),
 			),
 		);
-		assert.equal(kept.fields.find((field) => field.key === "church_name").value, "Harvest Point");
-		assert.equal(kept.fields.find((field) => field.key === "church_name").source, "church_name");
+		assert.equal(kept.fields.find((field) => field.key === "church_name")?.value, "Harvest Point");
+		assert.equal(kept.fields.find((field) => field.key === "church_name")?.source, "church_name");
 		refused(
 			await documentsReader.preview(
 				db,
@@ -284,14 +281,13 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 			await admin.execute(sql`UPDATE seat SET role='member' WHERE account_id=${actors[1].id}`);
 		}
 		assert.deepEqual(await counts(), before);
-		const title = (await admin.execute(sql`SELECT title FROM document WHERE tenant_id=${P}`)).rows[0].title;
+		const title = (await admin.execute(sql`SELECT title FROM document WHERE tenant_id=${P}`)).rows[0]?.title;
 		assert.equal(title, editedTitle);
 		assert.equal(await countOf("document"), 1);
 	});
 
 	test("AC:GAP-REF-003 AC:REF-CASE-003 the frozen catalog is the template source and a missing required field emits no bytes", async () => {
 		const { templates, version } = await library();
-		// The 11 frozen catalog rows, then Bylaws and Prayer Letter, authored in code.
 		assert.equal(templates.length, 13);
 		assert.equal(
 			templates.reduce((sum, template) => sum + template.formats.length, 0),
@@ -306,19 +302,32 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		assert.equal(merged.missing.includes("church_name"), true);
 		assert.equal(await renderPreview(card, "pdf", merged), null);
 		const finance = Number(
-			(
-				await admin.execute(
-					sql`SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema=current_schema() AND table_name ILIKE '%finance%'`,
-				)
-			).rows[0].n,
+			present(
+				(
+					await admin.execute(
+						sql`SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema=current_schema() AND table_name ILIKE '%finance%'`,
+					)
+				).rows[0],
+			).n,
 		);
 		assert.equal(finance, 0);
 		const framework = (
 			await admin.execute(sql`SELECT to_regclass('generic_file') AS generic_file, to_regclass('file') AS file`)
 		).rows[0];
-		assert.equal(framework.generic_file, null);
-		assert.equal(framework.file, null);
-		const report = validateBundle({ body: "SECRET-CANARY" }, {});
+		assert.equal(framework?.generic_file, null);
+		assert.equal(framework?.file, null);
+		const report = validateBundle(
+			{ body: "SECRET-CANARY" },
+			{
+				identities: { sourceManifestSha256: "", catalogSha256: "" },
+				plan: {
+					profile: { chunker: "fixed-codepoints-1200-v1", model: "", dimensions: 0 },
+					entries: [],
+					discoveryIds: [],
+				},
+				editorial: { approved: false, originalAvailable: false, conflicts: [] },
+			},
+		);
 		assert.equal(report.ok, false);
 		assert.equal(JSON.stringify(report).includes("SECRET-CANARY"), false);
 		const reference = await import("../../../packages/reference/src/index.ts");
@@ -398,8 +407,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 			sql`INSERT INTO team_tenure(plant_id,role_id,person_id,started_on) VALUES(${P},${elderRole},${ada},'2026-01-01')`,
 		);
 
-		// Criterion 1: one template for a live Vision meeting and a live leadership team meeting; none for the rest.
-		const offered = async (who, meetingId) =>
+		const offered = async (who: RequestActor, meetingId: string) =>
 			ok(await documentsReader["templates.contextual"](db, who, { meetingId })).templates.map(
 				(template) => template.id,
 			);
@@ -410,8 +418,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 			assert.deepEqual(await offered(owner, none), []);
 		assert.deepEqual(await offered(outsider, vision), []);
 
-		// The print result carries the artifact only; the digest is of the PDF bytes the route would send.
-		const printed = async (who, meetingId: string) => {
+		const printed = async (who: RequestActor, meetingId: string) => {
 			const result = ok(await documentsReader.printAgenda(db, who, { meetingId }));
 			return {
 				...result,
@@ -421,8 +428,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		const before = await counts();
 		const audit = await countOf("audit_event");
 
-		// Criterion 2 and 11: preview and the print read the meeting; the bytes equal an engine render of its facts.
-		const render = (id: string, facts) =>
+		const render = (id: string, facts: ReturnType<typeof agendaMeetingOf>) =>
 			renderTemplatePdf(
 				{ id },
 				{
@@ -458,7 +464,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		);
 		assert.equal(viaPreview.digest, createHash("sha256").update(mine.bytes).digest("hex"));
 		const dateField = viaPreview.fields.find((field) => field.key === "meeting_date");
-		assert.deepEqual([dateField.value, dateField.source], [visionFacts.date, "meeting"]);
+		assert.deepEqual([dateField?.value, dateField?.source], [visionFacts.date, "meeting"]);
 		const context = ok(
 			await documentsReader.resolveContext(
 				db,
@@ -466,7 +472,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				previewInput("vision-meeting-agenda", "pdf", { meetingId: vision }),
 			),
 		);
-		assert.equal(context.fields.find((field) => field.key === "meeting_date").source, "meeting");
+		assert.equal(context.fields.find((field) => field.key === "meeting_date")?.source, "meeting");
 		const over = ok(
 			await documentsReader.preview(
 				db,
@@ -476,8 +482,8 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		);
 		assert.deepEqual(
 			[
-				over.fields.find((field) => field.key === "meeting_date").value,
-				over.fields.find((field) => field.key === "meeting_date").source,
+				over.fields.find((field) => field.key === "meeting_date")?.value,
+				over.fields.find((field) => field.key === "meeting_date")?.source,
 			],
 			["Nov 11", "override"],
 		);
@@ -487,7 +493,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		assert.equal(print.digest, viaPreview.digest);
 		const boardPrint = await printed(owner, board);
 		assert.equal(boardPrint.templateId, "board-meeting-agenda");
-		// A leadership meeting: Role prints the person's current role on the team; no venue leaves Place blank.
 		const boardFacts = agendaMeetingOf(
 			{
 				type: "team_meeting",
@@ -511,7 +516,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				.digest("hex"),
 		);
 
-		// Refusals leak nothing: wrong kind, retired, another plant's meeting, a meeting of no agenda type.
 		for (const [template, meetingId] of [
 			["board-meeting-agenda", vision],
 			["vision-meeting-agenda", board],
@@ -534,7 +538,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		const forged = RequestActor.of(actors[3].session, (await authority(0)).actor);
 		refused(await documentsReader.printAgenda(db, forged, { meetingId: vision }), "unavailable");
 
-		// Criterion 11: a print reads the meeting fresh. Reorder, rename and retime, then print again.
 		await admin.execute(
 			sql`UPDATE meeting SET agenda=${JSON.stringify([
 				{ id: "b", title: "Story, retold", minutes: 30 },
@@ -557,7 +560,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				.update((await render("vision-meeting-agenda", editedFacts)).bytes)
 				.digest("hex"),
 		);
-		// An agenda that empties prints the blank run of show with the meeting's own header facts.
 		await admin.execute(sql`UPDATE meeting SET agenda='[]'::jsonb WHERE id=${vision}`);
 		const emptied = await printed(owner, vision);
 		assert.equal(
@@ -566,7 +568,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				.update((await render("vision-meeting-agenda", { ...visionFacts, sections: [], totalMinutes: 0 })).bytes)
 				.digest("hex"),
 		);
-		// A removed list entry leaves the print at once; so does retiring the meeting.
 		await admin.execute(
 			sql`UPDATE participation SET removed_at=clock_timestamp() WHERE meeting_id=${vision} AND person_id=${ben}`,
 		);
@@ -575,7 +576,6 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		refused(await documentsReader.printAgenda(db, owner, { meetingId: vision }), "invalid_subject");
 		assert.deepEqual(await offered(owner, vision), []);
 
-		// Nothing stored: no generated document, audit row, file or document row.
 		assert.deepEqual(await counts(), before);
 		assert.equal(await countOf("audit_event"), audit);
 	});

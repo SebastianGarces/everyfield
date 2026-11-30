@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { Database, Transaction } from "@everyfield/db/client";
-import { and, eq, sql } from "@everyfield/db/query";
+import { eq, sql } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import { liveRead } from "../access/session.ts";
 import type { Owner, sessionId } from "@everyfield/contracts/common";
@@ -14,23 +14,24 @@ export const userRow = z.object({
 	registration_digest: z.string().nullable(),
 });
 
-export async function readIdentityAccount(db: Database, authUser: string) {
-	const rows = await db.select().from(tables.account).where(eq(tables.account.auth_user_id, authUser));
-	if (!rows.length) return null;
-	const account = userRow.parse(rows[0]);
-	const blocked = await db
-		.select({ id: tables.lifecycle_witness.id })
-		.from(tables.lifecycle_witness)
-		.where(
-			and(
-				eq(tables.lifecycle_witness.opaque_subject_id, account.id),
-				sql<boolean>`(${tables.lifecycle_witness.state} IN ('pending_deletion', 'purging', 'purged', 'revoked'))`,
-			),
-		);
-	return blocked.length ? null : account;
+export async function lookupIdentityAccount(db: Database, authUser: string) {
+	const [row] = await db
+		.select({
+			account: tables.account,
+			blocked: sql<boolean>`EXISTS(SELECT FROM lifecycle_witness w WHERE w.opaque_subject_id=account.id
+ AND w.state IN ('pending_deletion', 'purging', 'purged'))`,
+		})
+		.from(tables.account)
+		.where(eq(tables.account.auth_user_id, authUser))
+		.limit(1);
+	return row ? { account: userRow.parse(row.account), blocked: row.blocked } : null;
 }
 
-/** Domain registration and lifecycle attached to an already validated native session. */
+export async function readIdentityAccount(db: Database, authUser: string) {
+	const found = await lookupIdentityAccount(db, authUser);
+	return found && !found.blocked ? found.account : null;
+}
+
 export async function readIdentitySession(
 	db: Database,
 	native: {
@@ -67,10 +68,6 @@ export async function readAccountContacts(
 	return new Map(rows.map((row) => [row.id, row.email]));
 }
 
-/**
- * Whether the viewer's selected plant has finished setup (WP-009 sets plant.onboarding_completed_at). One statement,
- * with the live access check as its predicate (C13). A failed check returns no row, which reads as not finished.
- */
 export async function readPlantSetupComplete(
 	db: Pick<Database, "execute">,
 	session: z.infer<typeof sessionId>,

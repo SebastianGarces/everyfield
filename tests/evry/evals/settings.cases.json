@@ -1,7 +1,7 @@
 {
 	"suite": "settings",
 	"model": "scripted",
-	"note": "T-327: seats, church settings, sharing, connections, account and organization tools, asked in Hope Fellowship (golden-church.mts) on the scripted model with the real adapters, approvals and native commands. Cases run in this order on one church; each later case sees the earlier approved changes.",
+	"note": "T-327: seats, church settings, sharing, connections, account and organization tools, asked in Hope Fellowship (golden-church.mts) on the scripted model with the real adapters, approvals and native commands. Cases run in this order on one church; each later case sees the earlier approved changes. T-342 adds the church-wide digest schedule (church.digestSchedule.set): SET-23 runs before SET-08 makes the Member an Admin, and SET-24 to SET-31 run last, in Eastern time after SET-10.",
 	"cases": [
 		{
 			"id": "SET-01",
@@ -11,10 +11,13 @@
 			"operation": "seats.list",
 			"calls": ["seats.list", "seats.listInvitations"],
 			"answer": [
-				"3 people have access",
+				"6 people have access",
 				"Nate Ellis (Owner, you)",
 				"Lena Park (Admin)",
 				"Priya Shah (Member)",
+				"Ana Rivera (Member)",
+				"Carlos Mendez (Member)",
+				"Alex Rivera (Member)",
 				"1 invitation is waiting: jordan@example.test as Member"
 			]
 		},
@@ -35,6 +38,56 @@
 			"operation": "seats.invite",
 			"calls": [],
 			"answer": ["Only an Owner or Admin can invite people"]
+		},
+		{
+			"id": "SET-23",
+			"task": "T-342",
+			"criterion": 4,
+			"actor": "member",
+			"ask": "change the church digest to Mondays at 8 AM",
+			"operation": "church.digestSchedule.set",
+			"calls": [],
+			"answer": ["Only an Owner or Admin can", "change this church's settings"]
+		},
+		{
+			"id": "SET-35",
+			"criterion": 11,
+			"actor": "member",
+			"ask": "change our reporting region to Round Rock, TX",
+			"operation": "organizations.correctReportingLocation",
+			"calls": [],
+			"answer": ["Only an Owner or Admin can", "change this church's settings"]
+		},
+		{
+			"id": "SET-36",
+			"criterion": 11,
+			"actor": "owner",
+			"ask": "our reporting region is wrong. it should be Springfield",
+			"operation": "geography.listReportingRegionCandidates",
+			"calls": ["geography.listReportingRegionCandidates"],
+			"answer": ["More than one Region fits Springfield", "Which one is it?"]
+		},
+		{
+			"id": "SET-37",
+			"criterion": 11,
+			"actor": "owner",
+			"ask": "change our reporting region to Nowhereville, TX",
+			"operation": "geography.listReportingRegionCandidates",
+			"calls": ["geography.listReportingRegionCandidates"],
+			"answer": ["The official Region list has no Region for Nowhereville, TX", "Nothing changed."]
+		},
+		{
+			"id": "SET-38",
+			"criterion": 11,
+			"actor": "owner",
+			"ask": "our reporting region is wrong, change our reporting region to Round Rock, TX",
+			"operation": "organizations.correctReportingLocation",
+			"calls": ["geography.listReportingRegionCandidates"],
+			"proposal": {
+				"operation": "organizations.correctReportingLocation",
+				"target": "Reporting Region"
+			},
+			"approve": true
 		},
 		{
 			"id": "SET-04",
@@ -161,6 +214,11 @@
 						"field": "access",
 						"before": "admin",
 						"after": "removed"
+					},
+					{
+						"field": "openTasksNeedingOwner",
+						"before": null,
+						"after": 4
 					}
 				],
 				"notes": ["Lena Park loses access to Hope Fellowship right away"]
@@ -186,8 +244,9 @@
 				],
 				"notes": [
 					"These upcoming times move, shown in Eastern time:",
-					"Weekly digest email, Sun",
-					"5:00 PM → 4:00 PM Eastern time"
+					"Reminder for \"Review the volunteer schedule\", Tue, Nov 10: 10:00 AM → 9:00 AM Eastern time",
+					"And 12 more.",
+					"Task due dates keep their day."
 				]
 			},
 			"approve": true
@@ -207,7 +266,7 @@
 			"criterion": 6,
 			"actor": "owner",
 			"conversation": "sharing",
-			"ask": "stop sharing meetings with them",
+			"ask": "stop sharing meetings with Hill Country Network",
 			"operation": "privacy.setSharing",
 			"calls": ["privacy.getSharing"],
 			"proposal": {
@@ -377,6 +436,260 @@
 			},
 			"approve": true,
 			"answer": ["I prepared a review. Nothing changes until you approve it."]
+		},
+		{
+			"id": "SET-24",
+			"task": "T-342",
+			"criterion": 9,
+			"actor": "owner",
+			"ask": "send my digest daily",
+			"operation": "notifications.digestCadence.set",
+			"calls": [],
+			"proposal": {
+				"operation": "notifications.digestCadence.set",
+				"changes": [
+					{
+						"field": "planter_digest.cadence",
+						"before": {
+							"cadence": "weekly",
+							"weekday": 0,
+							"hour": 16
+						},
+						"after": {
+							"cadence": "daily",
+							"weekday": 0,
+							"hour": 16
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": "SET-25",
+			"task": "T-342",
+			"criterion": 1,
+			"actor": "owner",
+			"ask": "send the church digest on Mondays at 8 AM",
+			"operation": "church.digestSchedule.set",
+			"calls": [],
+			"proposal": {
+				"operation": "church.digestSchedule.set",
+				"target": "Hope Fellowship",
+				"changes": [
+					{
+						"field": "digestSchedule",
+						"before": "Weekly on Sundays at 4:00 PM",
+						"after": "Weekly on Mondays at 8:00 AM"
+					}
+				],
+				"notes": [
+					"Eastern time (America/New_York), the church's time zone",
+					"This changes the church digest for everyone who gets it."
+				],
+				"refusal": null
+			},
+			"approve": true
+		},
+		{
+			"id": "SET-26",
+			"task": "T-342",
+			"criterion": 2,
+			"actor": "owner",
+			"ask": "what will my next digest say?",
+			"operation": "notifications.previewPlanterDigest",
+			"calls": ["notifications.previewPlanterDigest"],
+			"answer": ["Mon"]
+		},
+		{
+			"id": "SET-27",
+			"task": "T-342",
+			"criterion": 5,
+			"actor": "owner",
+			"ask": "send the church digest every day at 7 AM",
+			"operation": "church.digestSchedule.set",
+			"calls": [],
+			"proposal": {
+				"operation": "church.digestSchedule.set",
+				"target": "Hope Fellowship",
+				"changes": [
+					{
+						"field": "digestSchedule",
+						"before": "Weekly on Mondays at 8:00 AM",
+						"after": "Daily at 7:00 AM"
+					}
+				],
+				"notes": [
+					"Eastern time (America/New_York), the church's time zone",
+					"This changes the church digest for everyone who gets it."
+				]
+			},
+			"approve": true
+		},
+		{
+			"id": "SET-28",
+			"task": "T-342",
+			"criterion": 5,
+			"actor": "owner",
+			"ask": "turn off the church digest",
+			"operation": "church.digestSchedule.set",
+			"calls": [],
+			"proposal": {
+				"operation": "church.digestSchedule.set",
+				"target": "Hope Fellowship",
+				"changes": [
+					{
+						"field": "digestSchedule",
+						"before": "Daily at 7:00 AM",
+						"after": "Off"
+					}
+				],
+				"notes": [
+					"Eastern time (America/New_York), the church's time zone",
+					"This changes the church digest for everyone who gets it."
+				]
+			},
+			"approve": true
+		},
+		{
+			"id": "SET-29",
+			"task": "T-342",
+			"criterion": 6,
+			"actor": "owner",
+			"ask": "send the church digest every 3 hours",
+			"operation": "church.digestSchedule.set",
+			"calls": [],
+			"answer": ["off, daily at a whole hour, or weekly on one day at a whole hour"],
+			"noReview": true
+		},
+		{
+			"id": "SET-30",
+			"task": "T-342",
+			"criterion": 6,
+			"actor": "owner",
+			"ask": "send the church digest on Sundays at 4:30 PM",
+			"operation": "church.digestSchedule.set",
+			"calls": [],
+			"answer": ["off, daily at a whole hour, or weekly on one day at a whole hour"],
+			"noReview": true
+		},
+		{
+			"id": "SET-31",
+			"task": "T-342",
+			"criterion": 7,
+			"actor": "owner",
+			"ask": "turn off the church digest",
+			"operation": "church.digestSchedule.set",
+			"calls": [],
+			"proposal": {
+				"operation": "church.digestSchedule.set",
+				"target": "Hope Fellowship",
+				"changes": [
+					{
+						"field": "digestSchedule",
+						"before": "Off",
+						"after": "Off"
+					}
+				],
+				"notes": [
+					"Eastern time (America/New_York), the church's time zone",
+					"This changes the church digest for everyone who gets it."
+				],
+				"refusal": "The church digest already goes out on this schedule, so nothing would change."
+			}
+		},
+		{
+			"id": "SET-32",
+			"task": "T-618",
+			"criterion": 9,
+			"actor": "owner",
+			"ask": "invite maya@example.test as a Member",
+			"operation": "seats.invite",
+			"calls": [],
+			"proposal": {
+				"operation": "seats.invite",
+				"target": "Hope Fellowship"
+			},
+			"approve": true,
+			"mailOff": {
+				"card": [
+					"The invitation to maya@example.test is saved, but its email is delayed. You do not need to send it again unless it expires.",
+					"Invite someone",
+					"Invitation: maya@example.test",
+					"Role: Member",
+					"Open Seats"
+				],
+				"ordinary": [
+					"Saved. Hope Fellowship is updated.",
+					"Invite someone",
+					"Invitation: maya@example.test",
+					"Role: Member",
+					"Everyfield emails maya@example.test a link to join as a Member. It works for 30 days.",
+					"Open Seats"
+				]
+			}
+		},
+		{
+			"id": "SET-33",
+			"task": "T-618",
+			"criterion": 9,
+			"actor": "owner",
+			"ask": "resend the invitation to jordan@example.test",
+			"operation": "seats.resendInvitation",
+			"calls": ["seats.listInvitations"],
+			"proposal": {
+				"operation": "seats.resendInvitation",
+				"target": "jordan@example.test"
+			},
+			"approve": true,
+			"mailOff": {
+				"card": [
+					"The invitation to jordan@example.test is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.",
+					"Resend an invitation",
+					"Invitation: Waiting to New link",
+					"Open Seats"
+				],
+				"ordinary": [
+					"Saved. jordan@example.test is updated.",
+					"Resend an invitation",
+					"Invitation: Waiting to Sent again",
+					"Everyfield emails jordan@example.test a new link. The earlier link stops working.",
+					"Open Seats"
+				]
+			}
+		},
+		{
+			"id": "SET-34",
+			"task": "T-618",
+			"criterion": 9,
+			"actor": "owner",
+			"ask": "invite Hill Country Network to connect at network@hillcountry.example.test",
+			"operation": "associations.invite",
+			"calls": [],
+			"proposal": {
+				"operation": "associations.invite",
+				"target": "Hill Country Network"
+			},
+			"approve": true,
+			"mailOff": {
+				"card": [
+					"The invitation to Hill Country Network is saved, but its email is delayed. They have 30 days to accept. You do not need to send it again unless it expires.",
+					"Ask to connect",
+					"Connection: Network",
+					"Email: network@hillcountry.example.test",
+					"Nothing is shared until they accept.",
+					"If they accept, they can see: People totals. You can change this in Settings > Sharing.",
+					"Open Sharing"
+				],
+				"ordinary": [
+					"Saved. Hill Country Network is updated.",
+					"Ask to connect",
+					"Connection: Asked to connect as your network",
+					"Sent to: network@hillcountry.example.test",
+					"Nothing is shared until they accept.",
+					"If they accept, they can see: People totals. You can change this in Settings > Sharing.",
+					"Open Sharing"
+				]
+			}
 		}
 	]
 }

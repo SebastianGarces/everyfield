@@ -46,7 +46,12 @@
 		"nextjs/no-duplicate-head": "error",
 		"nextjs/no-head-import-in-document": "error",
 		"nextjs/no-script-component-in-head": "error",
-		"typescript/ban-ts-comment": "error",
+		"typescript/ban-ts-comment": [
+			"error",
+			{
+				"ts-expect-error": true
+			}
+		],
 		"typescript/no-duplicate-enum-values": "error",
 		"typescript/no-empty-object-type": "error",
 		"typescript/no-explicit-any": "error",
@@ -63,10 +68,59 @@
 		"typescript/prefer-as-const": "error",
 		"typescript/prefer-namespace-keyword": "error",
 		"typescript/triple-slash-reference": "error",
-		// AC:WP-029-13: only the guarded senders import resend (any form) or name api.resend.com. Tests are spared below.
-		"everyfield/resend-senders": "error"
+		"everyfield/resend-senders": "error",
+		"everyfield/raw-sql-literal": "error",
+		"everyfield/request-actor": "error",
+		"everyfield/site-path-cast": "error",
+		"everyfield/provider-key-mint": "error",
+		"everyfield/no-comments": "error",
+		"everyfield/server-log": "error",
+		"everyfield/no-raw-error-log": "error",
+		"everyfield/no-effects": "error",
+		"everyfield/stable-context-value": "error",
+		"everyfield/storage-client": "error",
+		"everyfield/deployment-env": "error",
+		"everyfield/scripted-model-wiring": "error",
+		"everyfield/server-config": "error",
+		"everyfield/no-silent-catch": "error",
+		"everyfield/max-state": "error",
+		"everyfield/mint-callers": "error",
+		"everyfield/no-sql-comments": "error",
+		"everyfield/no-error-message-match": "error",
+		"everyfield/no-slop-styling": "error",
+		"everyfield/sign-in-redirect": "error",
+		"everyfield/organization-seat": "error",
+		"everyfield/shared-outcome": "error",
+		"everyfield/web-database-imports": "error",
+		"everyfield/shared-notice": "error",
+		"everyfield/live-region-in-tree": "error",
+		"everyfield/confirm-keeps-refusal": "error",
+		"no-restricted-imports": [
+			"error",
+			{
+				"patterns": [
+					{
+						"group": [
+							"**/EvryPanel.tsx",
+							"**/SettingsDialog",
+							"**/SettingsDialog.tsx",
+							"**/FeedbackDialog.tsx",
+							"**/overlays.tsx"
+						],
+						"allowTypeImports": true,
+						"message": "This overlay loads on first open through its feature's lazy entry (evry/conversation/panel, feedback/FeedbackOverlay, settings/LazySettingsDialog, wiki/chrome); a static import from anywhere else puts it in every product page's first load."
+					}
+				]
+			}
+		]
 	},
 	"overrides": [
+		{
+			"files": ["src/**"],
+			"rules": {
+				"everyfield/no-default-database": "error"
+			}
+		},
 		{
 			"files": ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
 			"rules": {
@@ -114,7 +168,6 @@
 				"react/purity": "error",
 				"react/set-state-in-render": "error",
 				"react/unsupported-syntax": "warn",
-				// Model and person text renders as text (INV-markdown); layout.tsx disables this for its own inline script.
 				"everyfield/no-inner-html": "error",
 				"jsx-a11y/no-static-element-interactions": "error",
 				"jsx-a11y/click-events-have-key-events": "error"
@@ -1246,38 +1299,294 @@
 			}
 		},
 		{
-			"files": ["src/features/documents/church/editor/tiptap/**"],
+			"files": ["src/features/documents/church/editor/tiptap/primitives/tooltip.tsx"],
 			"rules": {
-				"react/set-state-in-effect": "off",
-				"react/refs": "off",
-				"react/immutability": "off"
+				"react/refs": "off"
 			},
 			"plugins": ["react"]
+		},
+		{
+			"files": [
+				"src/access/**",
+				"src/app/access/**",
+				"src/components/**",
+				"src/marketing/**",
+				"src/server/**",
+				"src/features/access/**",
+				"src/features/identity/**",
+				"src/features/wiki/**"
+			],
+			"rules": {
+				"typescript/no-non-null-assertion": "error"
+			}
 		},
 		{
 			"files": [
 				"**/*.test.*",
 				"**/test/**",
 				"**/tests/**",
-				"src/features/communication/mail.ts",
+				"src/server/mail/transport.ts",
 				"src/server/jobs/resend.ts"
 			],
 			"rules": {
-				// The two guarded senders in apps/web; .oxlintrc.json spares early access.
 				"everyfield/resend-senders": "off"
+			}
+		},
+		{
+			"files": [
+				"src/features/communication/**",
+				"src/features/followups/**",
+				"src/features/notifications/**",
+				"src/features/tasks/**"
+			],
+			"rules": {
+				"typescript/no-non-null-assertion": "error"
 			}
 		},
 		{
 			"files": ["src/**"],
 			"rules": {
-				// INV-privacy: only the intelligence feature names the private-care tables and operations.
-				"everyfield/private-care-scope": "error"
+				"everyfield/private-care-scope": "error",
+				"everyfield/table-writers": "error"
+			}
+		},
+		{
+			"files": [
+				"src/features/intelligence/**",
+				"src/features/oversight/**",
+				"src/features/phases/**",
+				"src/features/residency/**"
+			],
+			"rules": {
+				"typescript/no-non-null-assertion": "error"
+			}
+		},
+		{
+			"files": ["src/**"],
+			"rules": {
+				"everyfield/no-timers": "error",
+				"everyfield/stable-ref": "error",
+				"everyfield/clickable-host": "error",
+				"everyfield/no-cursor-utility": "error",
+				"everyfield/no-raw-history": "error",
+				"everyfield/no-global-listeners": "error",
+				"everyfield/zustand-shape": "error",
+				"everyfield/read-loader": "error",
+				"everyfield/link-value-key": "error",
+				"everyfield/no-render-writes": "error",
+				"everyfield/no-render-get-state": "error",
+				"everyfield/feature-boundaries": "error",
+				"everyfield/private-importers": "error",
+				"everyfield/route-reads": "error",
+				"everyfield/route-segment-defaults": "error",
+				"everyfield/render-reads": "error",
+				"everyfield/no-read-actions": "error",
+				"everyfield/action-params-unknown": "error",
+				"everyfield/action-identity-params": "error",
+				"everyfield/action-proofs": "error",
+				"everyfield/token-authority": "error",
+				"everyfield/client-request-key": "error",
+				"everyfield/action-render": "error",
+				"everyfield/wiki-no-mdx": "error",
+				"everyfield/notification-mount": "error",
+				"everyfield/teams-write-answer": "error",
+				"everyfield/failure-not-empty": "error"
+			}
+		},
+		{
+			"files": ["src/*.ts", "src/access/**", "src/app/**", "src/components/**", "src/features/**", "src/server/**"],
+			"rules": {
+				"everyfield/count-text": "error",
+				"everyfield/civil-day": "error",
+				"everyfield/lost-outcome": "error"
+			}
+		},
+		{
+			"files": [
+				"src/features/organizations/import/**",
+				"src/features/people/import-export/**",
+				"src/features/settings/brand/**"
+			],
+			"rules": {
+				"everyfield/no-json-cast": "error"
+			}
+		},
+		{
+			"files": [
+				"src/**/model.ts",
+				"src/**/*-model.ts",
+				"src/**/page-state.ts",
+				"src/features/communication/body.ts",
+				"src/features/meetings/next-step.ts",
+				"src/features/settings/time.ts"
+			],
+			"rules": {
+				"everyfield/model-module": "error"
+			}
+		},
+		{
+			"files": ["src/features/launch/**", "src/features/meetings/**", "src/features/teams/**"],
+			"rules": {
+				"typescript/no-non-null-assertion": "error"
+			}
+		},
+		{
+			"files": ["src/app/layout.tsx"],
+			"rules": {
+				"everyfield/no-inner-html": "off"
+			}
+		},
+		{
+			"files": ["src/features/onboarding/**", "src/features/organizations/**", "src/features/people/**"],
+			"rules": {
+				"typescript/no-non-null-assertion": "error"
+			}
+		},
+		{
+			"files": ["src/features/followups/fields.tsx"],
+			"rules": {
+				"react/purity": "off"
+			},
+			"plugins": ["react"]
+		},
+		{
+			"files": ["src/features/documents/**", "src/features/evry/**", "src/features/settings/**"],
+			"rules": {
+				"typescript/no-non-null-assertion": "error"
 			}
 		},
 		{
 			"files": ["src/features/intelligence/**"],
 			"rules": {
 				"everyfield/private-care-scope": "off"
+			}
+		},
+		{
+			"files": ["src/features/settings/LazySettingsDialog.tsx"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": ["**/EvryPanel.tsx", "**/FeedbackDialog.tsx", "**/overlays.tsx"],
+								"allowTypeImports": true,
+								"message": "This overlay loads on first open through its feature's lazy entry (evry/conversation/panel, feedback/FeedbackOverlay, settings/LazySettingsDialog, wiki/chrome); a static import from anywhere else puts it in every product page's first load."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"files": ["src/features/evry/conversation/panel.tsx"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": ["**/SettingsDialog", "**/SettingsDialog.tsx", "**/FeedbackDialog.tsx", "**/overlays.tsx"],
+								"allowTypeImports": true,
+								"message": "This overlay loads on first open through its feature's lazy entry (evry/conversation/panel, feedback/FeedbackOverlay, settings/LazySettingsDialog, wiki/chrome); a static import from anywhere else puts it in every product page's first load."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"files": ["src/features/feedback/FeedbackOverlay.tsx"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": ["**/EvryPanel.tsx", "**/SettingsDialog", "**/SettingsDialog.tsx", "**/overlays.tsx"],
+								"allowTypeImports": true,
+								"message": "This overlay loads on first open through its feature's lazy entry (evry/conversation/panel, feedback/FeedbackOverlay, settings/LazySettingsDialog, wiki/chrome); a static import from anywhere else puts it in every product page's first load."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"files": ["src/features/wiki/chrome.tsx"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": ["**/EvryPanel.tsx", "**/SettingsDialog", "**/SettingsDialog.tsx", "**/FeedbackDialog.tsx"],
+								"allowTypeImports": true,
+								"message": "This overlay loads on first open through its feature's lazy entry (evry/conversation/panel, feedback/FeedbackOverlay, settings/LazySettingsDialog, wiki/chrome); a static import from anywhere else puts it in every product page's first load."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"files": ["src/features/followups/actions.ts"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"paths": [
+							{
+								"name": "next/cache",
+								"importNames": ["revalidatePath", "revalidateTag", "refresh"],
+								"message": "A follow-up outcome action never revalidates: a revalidating action renders the page it was called on again and sends it with the answer. The screen updates from the answer, and Tasks rereads itself after a saved outcome."
+							}
+						],
+						"patterns": [
+							{
+								"group": [
+									"**/EvryPanel.tsx",
+									"**/SettingsDialog",
+									"**/SettingsDialog.tsx",
+									"**/FeedbackDialog.tsx",
+									"**/overlays.tsx"
+								],
+								"allowTypeImports": true,
+								"message": "This overlay loads on first open through its feature's lazy entry (evry/conversation/panel, feedback/FeedbackOverlay, settings/LazySettingsDialog, wiki/chrome); a static import from anywhere else puts it in every product page's first load."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"files": ["src/server/flags.types.ts"],
+			"rules": {
+				"typescript/ban-ts-comment": "off"
+			}
+		},
+		{
+			"files": ["src/**"],
+			"rules": {
+				"everyfield/no-double-cast": "error"
+			}
+		},
+		{
+			"files": ["src/features/evry/review/**"],
+			"rules": {
+				"everyfield/server-clock": "error"
+			}
+		},
+		{
+			"files": ["src/features/wiki/**"],
+			"rules": {
+				"everyfield/no-scroll-into-view": "error"
+			}
+		},
+		{
+			"files": ["src/features/meetings/**", "src/features/launch/**", "src/features/oversight/**"],
+			"rules": {
+				"everyfield/explicit-time-zone": "error"
 			}
 		}
 	]

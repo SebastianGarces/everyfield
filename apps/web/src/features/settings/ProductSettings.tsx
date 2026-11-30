@@ -1,24 +1,21 @@
 "use client";
 
+import { brandAssetPath } from "@everyfield/contracts/common";
+import { DASHBOARD_HOME } from "@everyfield/contracts/identity";
 import { avatarRoute } from "@everyfield/contracts/settings";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { currentAddress, onTraversal, usePath, writeAddress } from "../../components/location.ts";
 import { loadPage } from "../identity/api";
-import { readSourceOrder, saveSourceOrder } from "../wiki/actions";
-import { SettingsGuide } from "../wiki/client.tsx";
-import {
-	finalizeAssetUpload,
-	getBrand,
-	requestAssetUpload,
-	resetBrand,
-	saveBrand,
-	suggestColors,
-} from "./brand/actions";
-import { assetSrc, uploadBytes } from "./brand/bytes";
+import { saveDefaultSource, saveSourceOrder } from "../wiki/actions";
+import { readDefaultSource, readSourceOrder } from "../wiki/fetch.ts";
+import { saveRegion } from "./region";
+import { SettingsGuide } from "../wiki/chrome.tsx";
+import { finalizeAssetUpload, requestAssetUpload, resetBrand, saveBrand } from "./brand/actions";
+import { uploadBytes } from "./brand/bytes";
 import {
 	changePassword,
 	finalizeAvatar,
-	getSection,
 	previewPersonalTimezone,
 	previewPlantTimezone,
 	removeAvatar,
@@ -29,20 +26,16 @@ import {
 	saveChurch,
 	saveSection,
 	setPersonalTimezone,
+	setLeadPlanter,
 	setPlantTimezone,
 } from "./actions";
+import { getSection, getBrand, suggestColors, readLead, readRegion, suggestRegion } from "./fetch.ts";
 import { uploadAvatarBytes } from "./flows/avatarBytes";
 import { sectionAt, type DialogSection } from "./model";
 import type { DeletionStatus, SectionKey, SectionSeed, SettingsPort, SettingsViewer } from "./port";
-import { SettingsDialog } from "./SettingsDialog";
-import { SettingsProvider } from "./store";
-
-// Settings in the product (screens.md, Settings): a dialog over the current page, with one link per section. Opening
-// or switching a section writes /settings/<section> to the address with history.pushState, which Next.js keeps in
-// step with usePathname, so the page underneath stays as it was and makes no request. Closing writes the page's
-// address back; Back and Forward move between those entries. A fresh load of a section link renders the settings
-// route (app/settings/[section]), and closing then goes to the viewer's home page. /settings shows the first section
-// the viewer is offered without changing the address.
+import { settingsDialog } from "./LazySettingsDialog";
+import type { SettingsDialogParts } from "./SettingsDialogSlot";
+import { createSettingsStore, type SettingsStore } from "./settings.store";
 
 const PORT: SettingsPort = {
 	getSection,
@@ -58,9 +51,12 @@ const PORT: SettingsPort = {
 		uploadBytes,
 		finalizeUpload: finalizeAssetUpload,
 		suggestColors,
-		assetSrc,
+		assetSrc: brandAssetPath,
 	},
 	wiki: { read: readSourceOrder, save: saveSourceOrder },
+	wikiDefault: { read: readDefaultSource, save: saveDefaultSource },
+	region: { read: readRegion, suggest: suggestRegion, save: saveRegion },
+	lead: { read: readLead, save: setLeadPlanter },
 	flows: {
 		avatar: { requestAvatarUpload, uploadAvatarBytes, finalizeAvatar, removeAvatar, avatarSrc: avatarRoute },
 		requestEmailChange,
@@ -73,80 +69,91 @@ const PORT: SettingsPort = {
 };
 const hrefFor = (key: SectionKey) => `/settings/${key}`;
 
-/**
- * The product's Settings dialog and a way to open it. The dialog shows the section asked for in the same event as
- * the click, before Next.js reports the new address, so it opens while the opener still has focus and Escape
- * returns focus there.
- */
-export function useProductSettings(viewer: SettingsViewer | null, seed: SectionSeed | null = null) {
-	const pathname = usePathname();
+const pathOf = (href: string | null) => href?.split("?")[0] ?? null;
+
+export function useProductSettings(viewer: SettingsViewer | null, seedFits: boolean) {
+	const path = usePath();
 	const router = useRouter();
-	const atPath = sectionAt(pathname, viewer);
-	// The section asked for in this document until the address catches up; undefined means "follow the address".
-	const [asked, setAsked] = useState<{ section: SectionKey | null; path: string } | undefined>(undefined);
-	if (asked && asked.path !== pathname) setAsked(undefined);
-	const section = asked ? asked.section : atPath;
-	// The address of the page underneath, kept while Settings is closed. Null after a fresh load of a section link.
-	const underneath = useRef<string | null>(null);
-	useEffect(() => {
-		if (!atPath) underneath.current = window.location.pathname + window.location.search;
-	}, [atPath, pathname]);
+	const section = sectionAt(path, viewer);
+	const [underneath, setUnderneath] = useState<string | null>(null);
+	if (!section && pathOf(underneath) !== path) setUnderneath(path);
 
-	// A saved Wiki source order changes which version the page underneath shows, so it is read again once the address
-	// is that page's again (the router refreshes the address it holds).
-	const stale = useRef(false);
-	const port = useMemo<SettingsPort>(
-		() => ({
-			...PORT,
-			wiki: {
-				...PORT.wiki,
-				save: async (...args) => {
-					const reply = await PORT.wiki.save(...args);
-					if (reply.status === "ok") stale.current = true;
-					return reply;
-				},
-			},
-		}),
-		[],
+	const refreshAfterClose = useRef<(() => void) | null>(null);
+	const refreshUnderneath = useCallback(() => {
+		const refresh = refreshAfterClose.current;
+		refreshAfterClose.current = null;
+		refresh?.();
+	}, []);
+	const refreshOnClose =
+		<A extends unknown[], R extends { status: string }>(save: (...args: A) => Promise<R>) =>
+		async (...args: A) => {
+			const reply = await save(...args);
+			if (reply.status === "ok" && !refreshAfterClose.current) {
+				const stop = onTraversal(() => {
+					if (!sectionAt(window.location.pathname, viewer)) refreshUnderneath();
+				});
+				refreshAfterClose.current = () => {
+					stop();
+					router.refresh();
+				};
+			}
+			return reply;
+		};
+	const [port] = useState<SettingsPort>(() => ({
+		...PORT,
+		saveChurch: refreshOnClose(PORT.saveChurch),
+		wiki: { ...PORT.wiki, save: refreshOnClose(PORT.wiki.save) },
+		wikiDefault: { ...PORT.wikiDefault, save: refreshOnClose(PORT.wikiDefault.save) },
+	}));
+
+	const navigate = useCallback(
+		(key: SectionKey | null) => {
+			if (key)
+				settingsDialog.whenLoaded(() => {
+					if (!section) setUnderneath(currentAddress());
+					writeAddress(hrefFor(key));
+				});
+			else if (underneath) {
+				writeAddress(underneath);
+				refreshUnderneath();
+			} else router.push(viewer?.context === "plant" ? DASHBOARD_HOME : "/settings/sharing");
+		},
+		[section, underneath, refreshUnderneath, router, viewer],
 	);
-	useEffect(() => {
-		if (atPath || !stale.current) return;
-		stale.current = false;
-		router.refresh();
-	}, [atPath, router]);
 
-	const navigate = (key: SectionKey | null) => {
-		if (key || underneath.current) {
-			setAsked({ section: key, path: pathname });
-			window.history.pushState(null, "", key ? hrefFor(key) : underneath.current);
-		} else router.push(viewer?.context === "plant" ? "/people" : "/settings/sharing");
-	};
+	const held = useRef<{ key: string; store: SettingsStore } | null>(null);
+	const storeFor = useCallback(
+		(seed: SectionSeed | null) => {
+			const key = viewer ? `${viewer.accountId}-${viewer.context}` : "";
+			if (held.current?.key !== key)
+				held.current = { key, store: createSettingsStore({ port, seed: seedFits ? seed : null }) };
+			return held.current.store;
+		},
+		[viewer, port, seedFits],
+	);
 
-	const element = viewer ? (
-		<SettingsProvider key={`${viewer.accountId}-${viewer.context}`} port={port} viewer={viewer} seed={seed}>
-			<SettingsDialog
-				section={section}
-				onNavigate={navigate}
-				hrefFor={hrefFor}
-				pages={{ sections: ["seats", "sharing"], open: (key) => router.push(hrefFor(key)) }}
-				// The dialog covers the frame's Guide button, so it carries its own (WP-034).
-				headerActions={<SettingsGuide />}
-				// The request ended every session, so the next page is a full load of the restricted deletion page.
-				onDeletionRequested={(status) => loadPage(deletionPage(status))}
-			/>
-		</SettingsProvider>
-	) : null;
-	return { element, open: (key: DialogSection) => navigate(key) };
+	const parts = useMemo<SettingsDialogParts | null>(
+		() =>
+			viewer
+				? {
+						viewer,
+						section,
+						navigate,
+						storeFor,
+						dialog: {
+							hrefFor,
+							pages: { sections: ["seats", "sharing"], open: (key: SectionKey) => router.push(hrefFor(key)) },
+							headerActions: <SettingsGuide />,
+							onDeletionRequested: (status: DeletionStatus | null) => loadPage(deletionPage(status)),
+						},
+					}
+				: null,
+		[viewer, section, navigate, router, storeFor],
+	);
+	return { parts, open: (key: DialogSection) => navigate(key) };
 }
 
-/**
- * The restricted deletion page for the request's subject (a church workspace or your account), with the deadline the
- * request returned when it is known to be pending. A reply that never arrived came from your account's dialog.
- */
 function deletionPage(status: DeletionStatus | null): string {
-	const page =
-		status && status.status !== "active" && status.subject.kind === "plant"
-			? "/workspace-deletion"
-			: "/account-deletion";
+	const page = status?.subject.kind === "plant" ? "/workspace-deletion" : "/account-deletion";
 	return status?.status === "pending_deletion" ? `${page}?until=${encodeURIComponent(status.cancelUntil)}` : page;
 }

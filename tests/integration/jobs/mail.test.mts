@@ -1,48 +1,50 @@
-import { sql as querySql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
+import { sql as querySql, type SQL } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, randomBytes, createHmac } from "node:crypto";
 import { spawn } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { sessionId } from "../../../packages/contracts/src/common/index.ts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { createNotificationProducer, issueMailOptOutToken } from "../../../packages/domain/src/notifications/index.ts";
 import { ok, seeds } from "../../support/fixture.mts";
-import { transaction } from "../../../apps/web/src/server/platform/database.ts";
+import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import {
 	createMailService,
+	type AuthorizeMail,
 	claimUnknownMail,
 	MAIL_PASSES,
+	type MailIntent,
 	runDueMail,
-} from "../../../apps/web/src/server/jobs/mail.ts";
+} from "../../../packages/domain/src/jobs/mail.ts";
 import { scheduledJobs } from "../../../apps/web/src/server/jobs/scheduled.ts";
 import { createResendTransport } from "../../../apps/web/src/server/jobs/resend.ts";
-import { protectedTemplate } from "../../../apps/web/src/server/jobs/templates.ts";
-import { claimDue, recoverLease } from "../../../apps/web/src/server/jobs/queue.ts";
-import {
-	receiveMailCallback,
-	mailCallbackHandler,
-	callbackVisibility,
-} from "../../../apps/web/src/server/jobs/webhook.ts";
+import { protectedTemplate } from "../../../packages/domain/src/jobs/templates.ts";
+import { claimDue, recoverLease } from "../../../packages/domain/src/jobs/queue.ts";
+import { callbackVisibility } from "../../../packages/domain/src/jobs/webhook.ts";
+import { resendWebhook } from "../../../apps/web/src/server/jobs/webhook-route.ts";
+import { settleCaptured } from "../../../apps/web/src/server/mail/settle.ts";
 import { db, runtime, runtimeSettings, tenant, setup, teardown, due } from "./support.mts";
+
 const account = randomUUID(),
 	key = randomBytes(32),
 	secret = "whsec_" + randomBytes(32).toString("base64");
 let handedOff = () => {};
 const effects = new Map(),
-	requests = [];
+	requests: { key: string | string[] | undefined; payload: string }[] = [];
 let mode = "accepted",
 	sequence = 0,
-	endpoint;
+	endpoint = "";
 const server = createServer(async (req, res) => {
-	const chunks = [];
+	const chunks: Buffer[] = [];
 	for await (const c of req) chunks.push(c);
 	const payload = Buffer.concat(chunks).toString();
 	if (req.method === "GET") {
 		res.setHeader("content-type", "application/json");
-		res.end(JSON.stringify({ id: req.url.split("/").at(-1) }));
+		res.end(JSON.stringify({ id: req.url!.split("/").at(-1) }));
 		return;
 	}
 	const requestKey = req.headers["idempotency-key"];
@@ -70,12 +72,12 @@ const server = createServer(async (req, res) => {
 });
 const transport = createResendTransport(
 	"synthetic",
-	async (url, init) => fetch(endpoint + new URL(url).pathname, init),
+	async (url, init) => fetch(endpoint + new URL(new Request(url).url).pathname, init),
 	{ VERCEL_ENV: "production" },
 );
-const authorize = async (tx, mail) => {
+const authorize: AuthorizeMail = async (tx, mail) => {
 	const input = mail.map((m) => ({ id: m.id, recipient: m.recipient, tenant: m.tenant }));
-	const r = await tx.execute(
+	const r = await tx.execute<{ id: string }>(
 		querySql`SELECT i.id FROM jsonb_to_recordset(${JSON.stringify(input)}::jsonb) i(id uuid,recipient uuid,tenant uuid) JOIN seat s ON s.account_id=i.recipient AND s.plant_id=i.tenant AND s.ended_at IS NULL FOR SHARE OF s`,
 	);
 	return new Set(r.rows.map((r) => r.id));
@@ -89,7 +91,7 @@ const service = createMailService({
 	transport,
 });
 async function enqueue(
-	purpose = "notification",
+	purpose: MailIntent["purpose"] = "notification",
 	content = { subject: "Synthetic", text: "safe" },
 	logicalKey = `test/${randomUUID()}`,
 ) {
@@ -107,14 +109,17 @@ async function enqueue(
 		}),
 	);
 }
-async function callback(messageId, kind, eventKey = randomUUID(), bounce) {
+async function callback(messageId: string, kind: string, eventKey: string = randomUUID(), bounce?: { type: string }) {
 	const raw = JSON.stringify({
 		type: "email." + kind,
 		created_at: new Date().toISOString(),
 		data: { email_id: messageId, bounce },
 	});
+	return signed(raw, eventKey);
+}
+function signed(raw: string, eventKey: string = randomUUID(), signingSecret = secret) {
 	const stamp = String(Math.floor(Date.now() / 1000));
-	const signature = createHmac("sha256", Buffer.from(secret.slice(6), "base64"))
+	const signature = createHmac("sha256", Buffer.from(signingSecret.slice(6), "base64"))
 		.update(eventKey + "." + stamp + "." + raw)
 		.digest("base64");
 	return new Request("http://example.test/callback", {
@@ -123,6 +128,8 @@ async function callback(messageId, kind, eventKey = randomUUID(), bounce) {
 		headers: { "svix-id": eventKey, "svix-timestamp": stamp, "svix-signature": "v1," + signature },
 	});
 }
+const webhook = (request: Request, key = secret) => resendWebhook(request, () => runtime, key);
+const receive = async (request: Request) => (await webhook(request)).json();
 before(async () => {
 	await setup();
 	const user = randomUUID();
@@ -135,8 +142,8 @@ before(async () => {
 	await db.execute(
 		querySql`INSERT INTO seat(account_id,plant_id,role,accepted_at) VALUES(${querySql.param(account)},${querySql.param(tenant)},'owner',now())`,
 	);
-	await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-	endpoint = "http://127.0.0.1:" + server.address().port;
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	endpoint = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
 });
 after(async () => {
 	server.closeAllConnections();
@@ -146,24 +153,24 @@ after(async () => {
 test("AC:NOTIFY47-008 INV-mail: dropped acceptance replays only the identical request/key; expiry and unknown never mint another effect", async () => {
 	mode = "lost";
 	const id = await enqueue();
-	const [claim] = await claimDue(runtime, ["mail"]);
+	const claim = (await claimDue(runtime, ["mail"]))[0]!;
 	const n = effects.size;
 	assert.deepEqual(await service.dispatch(claim), { kind: "unknown" });
 	assert.equal(effects.size, n + 1);
 	assert.equal(
-		(await db.execute(querySql`SELECT state FROM job WHERE id=${querySql.param(claim.id)}`)).rows[0].state,
+		(await db.execute(querySql`SELECT state FROM job WHERE id=${querySql.param(claim.id)}`)).rows[0]!.state,
 		"reconcile",
 	);
 	mode = "accepted";
-	const before = (await db.execute(querySql`SELECT clock_timestamp()::text AS at`)).rows[0].at;
-	const [again] = await claimUnknownMail(runtime, ["test/"]);
+	const before = (await db.execute(querySql`SELECT clock_timestamp()::text AS at`)).rows[0]!.at;
+	const again = (await claimUnknownMail(runtime, ["test/"]))[0]!;
 	assert.equal(again.id, claim.id);
 	assert.equal(
 		(
 			await db.execute(
 				querySql`SELECT lease_until BETWEEN ${querySql.param(before)}::timestamptz+interval '5 minutes' AND clock_timestamp()+interval '5 minutes' AS correct FROM job WHERE id=${querySql.param(again.id)}`,
 			)
-		).rows[0].correct,
+		).rows[0]!.correct,
 		true,
 	);
 	const out = await service.dispatch(again);
@@ -171,13 +178,13 @@ test("AC:NOTIFY47-008 INV-mail: dropped acceptance replays only the identical re
 	assert.equal(effects.size, n + 1);
 	assert.deepEqual(requests.at(-1), requests.at(-2));
 	assert.equal(
-		(await db.execute(querySql`SELECT provider_message_id FROM mail WHERE id=${querySql.param(id)}`)).rows[0]
+		(await db.execute(querySql`SELECT provider_message_id FROM mail WHERE id=${querySql.param(id)}`)).rows[0]!
 			.provider_message_id,
 		out.id,
 	);
 	mode = "lost";
 	const expired = await enqueue();
-	const [c] = await claimDue(runtime, ["mail"]);
+	const c = (await claimDue(runtime, ["mail"]))[0]!;
 	await service.dispatch(c);
 	await db.execute(
 		querySql`UPDATE mail_request SET first_dispatched_at=clock_timestamp()-interval '24 hours' WHERE id=(SELECT request_id FROM mail_request_member WHERE mail_id=${querySql.param(expired)})`,
@@ -190,7 +197,7 @@ test("AC:NOTIFY47-008 INV-mail: dropped acceptance replays only the identical re
 test("INV-mail: killing a worker after provider acceptance recovers its original request without another effect", async () => {
 	mode = "hold";
 	const id = await enqueue();
-	const observed = new Promise((resolve) => (handedOff = resolve));
+	const observed = new Promise<void>((resolve) => (handedOff = resolve));
 	const child = spawn(
 		process.execPath,
 		["--conditions=react-server", new URL("./dispatch-child.mts", import.meta.url).pathname],
@@ -206,7 +213,6 @@ test("INV-mail: killing a worker after provider acceptance recovers its original
 		},
 	);
 	const exited = new Promise((resolve) => child.once("exit", (code, signal) => resolve({ code, signal })));
-	// The provider sees the handoff before the child ends; a child that exits first never handed off.
 	try {
 		const first = await Promise.race([observed.then(() => "handed_off"), exited.then(() => "handoff_not_observed")]);
 		assert.equal(first, "handed_off");
@@ -216,7 +222,7 @@ test("INV-mail: killing a worker after provider acceptance recovers its original
 	assert.deepEqual(await exited, { code: null, signal: "SIGKILL" });
 	const count = effects.size;
 	assert.equal(
-		(await db.execute(querySql`SELECT state FROM mail WHERE id=${querySql.param(id)}`)).rows[0].state,
+		(await db.execute(querySql`SELECT state FROM mail WHERE id=${querySql.param(id)}`)).rows[0]!.state,
 		"dispatched",
 	);
 	await db.execute(
@@ -224,12 +230,12 @@ test("INV-mail: killing a worker after provider acceptance recovers its original
 	);
 	assert.equal(await recoverLease(runtime), 1);
 	assert.equal(
-		(await db.execute(querySql`SELECT state FROM mail WHERE id=${querySql.param(id)}`)).rows[0].state,
+		(await db.execute(querySql`SELECT state FROM mail WHERE id=${querySql.param(id)}`)).rows[0]!.state,
 		"unknown",
 	);
 	mode = "accepted";
 	await db.execute(querySql`UPDATE job SET next_attempt_at=NULL WHERE subject_record_id=${querySql.param(id)}`);
-	const [claim] = await claimUnknownMail(runtime, ["test/"]);
+	const claim = (await claimUnknownMail(runtime, ["test/"]))[0]!;
 	assert.equal(claim.subject_record_id, id);
 	assert.equal((await service.dispatch(claim)).kind, "accepted");
 	assert.equal(effects.size, count);
@@ -246,15 +252,17 @@ test("INV-mail: protected token bytes stay encrypted and fixed content survives 
 	const id = await enqueue("password_reset", content, logical);
 	assert.equal(await enqueue("password_reset", content, logical), id);
 	await assert.rejects(enqueue("password_reset", { ...content, text: "changed" }, logical), /mail_identity_conflict/);
-	const sql = await db.execute(querySql`SELECT row_to_json(m)::text data FROM mail m WHERE id=${querySql.param(id)}`);
-	assert.equal(sql.rows[0].data.includes(token), false);
-	assert.equal(sql.rows[0].data.includes("synthetic@example.test"), false);
-	const [claim] = await claimDue(runtime, ["mail"]);
+	const sql = await db.execute<{ data: string }>(
+		querySql`SELECT row_to_json(m)::text data FROM mail m WHERE id=${querySql.param(id)}`,
+	);
+	assert.equal(sql.rows[0]!.data.includes(token), false);
+	assert.equal(sql.rows[0]!.data.includes("synthetic@example.test"), false);
+	const claim = (await claimDue(runtime, ["mail"]))[0]!;
 	assert.equal((await service.dispatch(claim)).kind, "accepted");
-	assert.equal(JSON.parse(requests.at(-1).payload).text, content.text);
+	assert.equal(JSON.parse(requests.at(-1)!.payload).text, content.text);
 	assert.equal(
-		(await db.execute(querySql`SELECT count(*)::int n FROM audit_event WHERE subject_id=${querySql.param(id)}`)).rows[0]
-			.n,
+		(await db.execute(querySql`SELECT count(*)::int n FROM audit_event WHERE subject_id=${querySql.param(id)}`))
+			.rows[0]!.n,
 		1,
 	);
 	assert.equal(
@@ -274,11 +282,11 @@ test("INV-mail: protected token bytes stay encrypted and fixed content survives 
 	const denied = await enqueue();
 	await db.execute(querySql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${querySql.param(account)}`);
 	const before = requests.length;
-	const [c] = await claimDue(runtime, ["mail"]);
+	const c = (await claimDue(runtime, ["mail"]))[0]!;
 	assert.deepEqual(await service.dispatch(c), { kind: "not_dispatched" });
 	assert.equal(requests.length, before);
 	assert.equal(
-		(await db.execute(querySql`SELECT state FROM mail WHERE id=${querySql.param(denied)}`)).rows[0].state,
+		(await db.execute(querySql`SELECT state FROM mail WHERE id=${querySql.param(denied)}`)).rows[0]!.state,
 		"cancelled",
 	);
 	await db.execute(querySql`UPDATE seat SET ended_at=NULL WHERE account_id=${querySql.param(account)}`);
@@ -287,18 +295,18 @@ test("INV-mail: known retryable refusals back off and exhaust exactly three retr
 	mode = "refused";
 	const id = await enqueue();
 	for (let attempt = 1; attempt <= 4; attempt++) {
-		const [claim] = await claimDue(runtime, ["mail"]);
+		const claim = (await claimDue(runtime, ["mail"]))[0]!;
 		assert.equal(claim.attempt_count, attempt);
 		assert.deepEqual(await service.dispatch(claim), { kind: "refused", retryable: true, retryAfterSeconds: 901 });
-		const state = (await db.execute(querySql`SELECT state FROM job WHERE id=${querySql.param(claim.id)}`)).rows[0]
+		const state = (await db.execute(querySql`SELECT state FROM job WHERE id=${querySql.param(claim.id)}`)).rows[0]!
 			.state;
 		assert.equal(state, attempt === 4 ? "failed" : "retry_wait");
 		if (attempt < 4) {
 			const delay = (
-				await db.execute(
+				await db.execute<{ n: number }>(
 					querySql`SELECT extract(epoch FROM next_attempt_at-clock_timestamp())::int n FROM job WHERE id=${querySql.param(claim.id)}`,
 				)
-			).rows[0].n;
+			).rows[0]!.n;
 			assert.ok(delay >= (attempt === 3 ? 1199 : 900));
 			await due();
 		}
@@ -308,72 +316,180 @@ test("INV-mail: known retryable refusals back off and exhaust exactly three retr
 			await db.execute(
 				querySql`SELECT count(*)::int n FROM mail_attempt a JOIN mail_request_member m ON m.request_id=a.request_id WHERE m.mail_id=${querySql.param(id)}`,
 			)
-		).rows[0].n,
+		).rows[0]!.n,
 		4,
 	);
 	mode = "accepted";
 });
 test("INV-mail: callbacks persist unknown IDs, reject wrong secrets, replay without send, and never regress delivery", async () => {
 	const id = await enqueue();
-	const [claim] = await claimDue(runtime, ["mail"]);
+	const claim = (await claimDue(runtime, ["mail"]))[0]!;
 	const out = await service.dispatch(claim);
 	assert.equal(out.kind, "accepted");
 	const count = requests.length;
 	const delivered = await callback(out.id, "delivered");
 	const clone = delivered.clone();
-	assert.deepEqual(await receiveMailCallback(runtime, delivered, secret), { stored: true, result: "applied" });
-	assert.deepEqual(await receiveMailCallback(runtime, clone, secret), { stored: true, result: "duplicate" });
-	await receiveMailCallback(runtime, await callback(out.id, "sent"), secret);
-	await receiveMailCallback(runtime, await callback(out.id, "accepted"), secret);
+	assert.deepEqual(await receive(delivered), { stored: true, result: "applied" });
+	assert.deepEqual(await receive(clone), { stored: true, result: "duplicate" });
+	await receive(await callback(out.id, "sent"));
+	await receive(await callback(out.id, "accepted"));
 	assert.equal(
 		(
 			await db.execute(
 				querySql`SELECT state,delivered_at IS NOT NULL delivered FROM mail WHERE id=${querySql.param(id)}`,
 			)
-		).rows[0].state,
+		).rows[0]!.state,
 		"sent",
 	);
 	assert.equal(requests.length, count);
 	const unknown = "unknown-" + randomUUID();
-	assert.deepEqual(await receiveMailCallback(runtime, await callback(unknown, "delivered"), secret), {
+	assert.deepEqual(await receive(await callback(unknown, "delivered")), {
 		stored: true,
 		result: "unmatched",
 	});
 	await db.execute(
 		querySql`UPDATE mail SET provider_message_id=${querySql.param(unknown)} WHERE id=${querySql.param(id)}`,
 	);
-	const handler = mailCallbackHandler(runtime, "whsec_" + randomBytes(32).toString("base64"));
-	const response = await handler(await callback(out.id, "sent"));
-	assert.equal(response.status, 404);
+	const response = await webhook(await callback(out.id, "sent"), "whsec_" + randomBytes(32).toString("base64"));
+	assert.equal(response.status, 401);
 	const body = await response.text();
 	assert.equal(body.includes(secret), false);
 	assert.equal(body.includes(out.id), false);
-	const genuine = mailCallbackHandler(runtime, secret);
-	const prior = (await db.execute(querySql`SELECT count(*)::int n FROM provider_event`)).rows[0].n;
+	const prior = (await db.execute(querySql`SELECT count(*)::int n FROM provider_event`)).rows[0]!.n;
 	await db.execute(
 		querySql`CREATE FUNCTION reject_callback() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic_storage_failure'; END $$; CREATE TRIGGER reject_callback BEFORE INSERT ON provider_event FOR EACH ROW EXECUTE FUNCTION reject_callback()`,
 	);
-	const unavailable = await genuine(await callback(unknown, "sent"));
+	const unavailable = await webhook(await callback(unknown, "sent"));
 	assert.equal(unavailable.status, 503);
-	assert.equal((await db.execute(querySql`SELECT count(*)::int n FROM provider_event`)).rows[0].n, prior);
+	assert.equal((await db.execute(querySql`SELECT count(*)::int n FROM provider_event`)).rows[0]!.n, prior);
 	await db.execute(querySql`DROP TRIGGER reject_callback ON provider_event; DROP FUNCTION reject_callback()`);
 	await db.execute(
-		querySql`CREATE FUNCTION reject_projection() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic_apply_failure'; END $$; CREATE TRIGGER reject_projection BEFORE UPDATE ON mail FOR EACH ROW EXECUTE FUNCTION reject_projection()`,
+		querySql`CREATE FUNCTION reject_projection() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic_conflict' USING ERRCODE = 'serialization_failure'; END $$; CREATE TRIGGER reject_projection BEFORE UPDATE ON mail FOR EACH ROW EXECUTE FUNCTION reject_projection()`,
 	);
-	const pending = await genuine(await callback(unknown, "sent"));
+	const pending = await webhook(await callback(unknown, "sent"));
 	assert.equal(pending.status, 202);
 	assert.deepEqual(await pending.json(), { stored: true, result: "pending" });
-	// Both receipts for the late-matched message stay pending: the unmatched one and the one whose apply failed.
 	assert.deepEqual(await callbackVisibility(runtime, "disabled"), { endpoint: "disabled", pending: 2, unmatched: 0 });
 	await db.execute(querySql`DROP TRIGGER reject_projection ON mail; DROP FUNCTION reject_projection()`);
 	assert.equal(requests.length, count);
 });
+
+test("a signed callback that is not JSON or not the callback shape answers 400 and changes nothing", async () => {
+	await enqueue();
+	const claim = (await claimDue(runtime, ["mail"]))[0]!;
+	const out = await service.dispatch(claim);
+	assert.equal(out.kind, "accepted");
+	const created_at = new Date().toISOString();
+	const state = async () =>
+		(
+			await db.execute(
+				querySql`SELECT (SELECT count(*)::int FROM provider_event) events,(SELECT md5(coalesce(string_agg(m::text,',' ORDER BY m.id),'')) FROM mail m) mail`,
+			)
+		).rows[0];
+	const before = await state();
+	const bodies = [
+		'{"type":"email.delivered","data":',
+		JSON.stringify({ created_at, data: { email_id: out.id } }),
+		JSON.stringify({ type: 7, created_at, data: { email_id: out.id } }),
+		JSON.stringify({ type: "email.delivered", created_at, data: {} }),
+		JSON.stringify({ type: "email.delivered", created_at: "yesterday", data: { email_id: out.id } }),
+	];
+	const lines: unknown[] = [];
+	const { error } = console;
+	console.error = (text) => lines.push(text);
+	try {
+		for (const raw of bodies) {
+			const response = await webhook(signed(raw));
+			assert.equal(response.status, 400, raw);
+			assert.deepEqual(await response.json(), {
+				code: "invalid_input",
+				requestId: response.headers.get("X-Request-Id"),
+			});
+			const forged = await webhook(signed(raw, randomUUID(), "whsec_" + randomBytes(32).toString("base64")));
+			assert.equal(forged.status, 401, raw);
+			assert.deepEqual(await forged.json(), { code: "invalid_signature" });
+		}
+	} finally {
+		console.error = error;
+	}
+	assert.deepEqual(lines, []);
+	assert.deepEqual(await state(), before);
+});
+
+test("INV-mail: a stored callback whose apply fails for a non-transient reason answers 503 and stays pending for replay", async () => {
+	const id = await enqueue();
+	const claim = (await claimDue(runtime, ["mail"]))[0]!;
+	const out = await service.dispatch(claim);
+	assert.equal(out.kind, "accepted");
+	const before = await callbackVisibility(runtime, "disabled");
+	await db.execute(
+		querySql`CREATE FUNCTION reject_projection() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic_apply_failure'; END $$; CREATE TRIGGER reject_projection BEFORE UPDATE ON mail FOR EACH ROW EXECUTE FUNCTION reject_projection()`,
+	);
+	const lines: unknown[] = [];
+	const { error } = console;
+	console.error = (text) => lines.push(JSON.parse(text));
+	let failed;
+	try {
+		failed = await webhook(await callback(out.id, "delivered"));
+	} finally {
+		console.error = error;
+		await db.execute(querySql`DROP TRIGGER reject_projection ON mail; DROP FUNCTION reject_projection()`);
+	}
+	assert.equal(failed.status, 503);
+	assert.equal((await failed.json()).code, "unavailable");
+	assert.deepEqual(lines, [
+		{ component: "route", outcome: "failed", error: { name: "DrizzleQueryError", code: "P0001" } },
+	]);
+	assert.deepEqual(await callbackVisibility(runtime, "disabled"), { ...before, pending: before.pending + 1 });
+	assert.equal(
+		(await db.execute(querySql`SELECT delivered_at IS NULL undelivered FROM mail WHERE id=${querySql.param(id)}`))
+			.rows[0]!.undelivered,
+		true,
+	);
+});
+test("INV-mail: captured mail settles each id on its own; one failing id neither stops nor fails the others", async () => {
+	const sent: { id: string; provider: string }[] = [];
+	while (sent.length < 2) {
+		const id = await enqueue();
+		const claim = (await claimDue(runtime, ["mail"]))[0]!;
+		const out = await service.dispatch(claim);
+		assert.equal(out.kind, "accepted");
+		sent.push({ id, provider: out.id });
+	}
+	await db.execute(
+		querySql.raw(
+			`CREATE FUNCTION reject_first() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.id = '${sent[0]!.id}' THEN RAISE EXCEPTION 'synthetic_apply_failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER reject_first BEFORE UPDATE ON mail FOR EACH ROW EXECUTE FUNCTION reject_first()`,
+		),
+	);
+	const lines: unknown[] = [];
+	const { error } = console;
+	console.error = (text) => lines.push(JSON.parse(text));
+	try {
+		await settleCaptured(
+			runtime,
+			sent.map((mail) => mail.provider),
+		);
+	} finally {
+		console.error = error;
+		await db.execute(querySql`DROP TRIGGER reject_first ON mail; DROP FUNCTION reject_first()`);
+	}
+	assert.deepEqual(lines, [
+		{ component: "mail-capture", outcome: "settle_failed", error: { name: "DrizzleQueryError", code: "P0001" } },
+	]);
+	const states = await db.execute(
+		querySql`SELECT id, sent_at IS NOT NULL sent FROM mail WHERE id IN (${querySql.param(sent[0]!.id)}, ${querySql.param(sent[1]!.id)})`,
+	);
+	assert.deepEqual(Object.fromEntries(states.rows.map((row) => [row.id, row.sent])), {
+		[sent[0]!.id]: false,
+		[sent[1]!.id]: true,
+	});
+});
 test("INV-recovery: only a freshly authorized operator can attach provider evidence after the replay window", async () => {
 	mode = "lost";
 	const id = await enqueue();
-	const [claim] = await claimDue(runtime, ["mail"]);
+	const claim = (await claimDue(runtime, ["mail"]))[0]!;
 	assert.deepEqual(await service.dispatch(claim), { kind: "unknown" });
-	const providerId = effects.get(requests.at(-1).key),
+	const providerId = effects.get(requests.at(-1)!.key),
 		operation = randomUUID();
 	await db.execute(
 		querySql`UPDATE mail_request SET first_dispatched_at=clock_timestamp()-interval '24 hours' WHERE id=(SELECT request_id FROM mail_request_member WHERE mail_id=${querySql.param(id)})`,
@@ -412,34 +528,31 @@ test("INV-recovery: only a freshly authorized operator can attach provider evide
 		[{ actor_id: account, command_id: operation, reason: "provider_receipt/" + "c".repeat(64) }],
 	);
 	assert.equal(
-		(await db.execute(querySql`SELECT state FROM job WHERE id=${querySql.param(claim.id)}`)).rows[0].state,
+		(await db.execute(querySql`SELECT state FROM job WHERE id=${querySql.param(claim.id)}`)).rows[0]!.state,
 		"succeeded",
 	);
 	mode = "accepted";
 });
 test("INV-mail: hard bounce suppresses even security mail; soft bounce does not", async () => {
 	await enqueue();
-	const [c] = await claimDue(runtime, ["mail"]);
+	const c = (await claimDue(runtime, ["mail"]))[0]!;
 	const out = await service.dispatch(c);
 	assert.equal(out.kind, "accepted");
-	await receiveMailCallback(runtime, await callback(out.id, "bounced", randomUUID(), { type: "Transient" }), secret);
-	assert.equal((await db.execute(querySql`SELECT count(*)::int n FROM suppression`)).rows[0].n, 0);
-	await receiveMailCallback(runtime, await callback(out.id, "bounced", randomUUID(), { type: "Permanent" }), secret);
-	assert.equal((await db.execute(querySql`SELECT reason FROM suppression`)).rows[0].reason, "hard_bounce");
+	await receive(await callback(out.id, "bounced", randomUUID(), { type: "Transient" }));
+	assert.equal((await db.execute(querySql`SELECT count(*)::int n FROM suppression`)).rows[0]!.n, 0);
+	await receive(await callback(out.id, "bounced", randomUUID(), { type: "Permanent" }));
+	assert.equal((await db.execute(querySql`SELECT reason FROM suppression`)).rows[0]!.reason, "hard_bounce");
 	const next = await enqueue("password_reset");
-	const [claim] = await claimDue(runtime, ["mail"]);
+	const claim = (await claimDue(runtime, ["mail"]))[0]!;
 	const count = requests.length;
 	assert.deepEqual(await service.dispatch(claim), { kind: "not_dispatched" });
 	assert.equal(requests.length, count);
 	assert.equal(
-		(await db.execute(querySql`SELECT state FROM mail WHERE id=${querySql.param(next)}`)).rows[0].state,
+		(await db.execute(querySql`SELECT state FROM mail WHERE id=${querySql.param(next)}`)).rows[0]!.state,
 		"refused",
 	);
 });
 
-// T-151: every queued mail reaches the email service from the scheduled runner, and every unknown outcome settles.
-
-/** A mail service over a recording email service: it keeps each send's idempotency key and answers with `answer`. */
 function recorded(answer: () => { kind: "accepted"; id: string } | { kind: "unknown" }) {
 	const keys: string[] = [];
 	const svc = createMailService({
@@ -460,7 +573,6 @@ function recorded(answer: () => { kind: "accepted"; id: string } | { kind: "unkn
 	});
 	return { svc, keys };
 }
-/** One queued mail under `logicalKey`, due now, to an address no earlier test suppressed. */
 function queue(svc: ReturnType<typeof recorded>["svc"], logicalKey: string, extra: Record<string, unknown> = {}) {
 	return transaction(runtime, (tx) =>
 		svc.enqueue(tx, {
@@ -477,35 +589,25 @@ function queue(svc: ReturnType<typeof recorded>["svc"], logicalKey: string, extr
 		} as never),
 	);
 }
-const cron = "cron-" + randomUUID();
-/** One scheduled-runner tick with only these mail passes configured. */
 async function tick(mountMail: Parameters<typeof scheduledJobs>[0]["mountMail"]) {
 	const response = await scheduledJobs({
-		secret: cron,
 		db: runtime,
 		storage: null,
 		cleanup: null,
-		reminders: null,
+		effects: null,
 		digests: null,
 		mail: null,
 		mountMail,
-	})(new Request("http://localhost/api/cron/jobs", { headers: { authorization: `Bearer ${cron}` } }));
+	})();
 	return (await response.json()) as { steps: Record<string, { status: string; count?: unknown }> };
 }
 const passOver =
 	(svc: ReturnType<typeof recorded>["svc"], prefixes: readonly string[]) => (limit: number, until: number) =>
 		runDueMail(runtime, svc, prefixes, limit, until);
-const row = async (query) => (await db.execute(query)).rows[0];
+const row = async (query: SQL) => (await db.execute(query)).rows[0];
 
 test("every logical-key prefix a mail producer writes is claimed by exactly one runner pass", () => {
-	// Producers whose prefix is built at run time, by producer.
-	const listed = [
-		"password_reset/", // packages/domain/src/identity/service.ts: `${purpose}/${digest(token)}` and the outcome notice
-		"email_verification/", // packages/domain/src/identity/service.ts: `${purpose}/${digest(token)}`
-		"digest/", // apps/web/src/server/jobs/digest.ts: MAIL_KEY + the digest notice's key
-		"notice/", // apps/web/src/server/jobs/notifications.ts: "notice/" + the notice id (tasks, phases, meetings, milestones)
-	];
-	// Every literal prefix in a producer's mail intent: `logicalKey: "x/..."` or `logicalKey: \`x/...\``.
+	const listed = ["password_reset/", "email_verification/", "digest/", "notice/"];
 	const root = new URL("../../../", import.meta.url).pathname;
 	const files = (dir: string): string[] =>
 		readdirSync(dir).flatMap((name) => {
@@ -516,7 +618,6 @@ test("every logical-key prefix a mail producer writes is claimed by exactly one 
 	const literal = new Set<string>();
 	for (const file of [...files(join(root, "apps/web/src")), ...files(join(root, "packages/domain/src"))])
 		for (const m of readFileSync(file, "utf8").matchAll(/logicalKey:\s*[`"']([a-z_-]+\/)/g)) literal.add(m[1]!);
-	// Messages email (communication/) is handed off by its own runner step and Messages screens, not a mail pass.
 	literal.delete("communication/");
 	const prefixes = [...new Set([...listed, ...literal])].sort();
 	assert.ok(prefixes.length >= 12, prefixes.join(" "));
@@ -524,7 +625,6 @@ test("every logical-key prefix a mail producer writes is claimed by exactly one 
 		const passes = Object.entries(MAIL_PASSES).filter(([, owned]) => (owned as readonly string[]).includes(prefix));
 		assert.equal(passes.length, 1, `${prefix} is claimed by ${passes.map(([name]) => name).join(", ") || "no pass"}`);
 	}
-	// And no pass claims a prefix nothing writes.
 	assert.deepEqual(Object.values(MAIL_PASSES).flat().sort(), prefixes);
 });
 
@@ -544,7 +644,6 @@ test("a seeded backlog of dead links and past reminders sends none of it on the 
 		'task','task_due',${"task/task_due/" + randomUUID()},${querySql.param(task)},1,'Task due',
 		clock_timestamp()-interval '2 days',clock_timestamp())`);
 	const pastReminder = await queue(svc, `notice/${notice}`, { notice });
-	// The links were requested two hours ago (they work for one); the reminder's slot was two days ago.
 	await db.execute(querySql`UPDATE mail SET created_at=clock_timestamp()-interval '2 hours'
 		WHERE id=ANY(${querySql.param([deadReset, deadVerify, resetOutcome])}::uuid[])`);
 	await db.execute(querySql`UPDATE job SET eligible_at=clock_timestamp()-interval '2 days'
@@ -591,7 +690,6 @@ test("an unknown handoff is replayed on the next tick under the same key, only i
 		{ state: "accepted", provider: answer.id, job: "succeeded" },
 	);
 
-	// Past the window (23 h 55 min from the first handoff) the mail is not replayed and its job is not left claimed.
 	answer = { kind: "unknown" };
 	const late = await queue(svc, `replay/${randomUUID()}`);
 	await tick(pass);
@@ -610,7 +708,7 @@ test("an unknown handoff is replayed on the next tick under the same key, only i
 
 test("a stored callback whose email had no provider id yet is applied on the first tick after it gets one", async () => {
 	const providerId = "early-" + randomUUID();
-	assert.deepEqual(await receiveMailCallback(runtime, await callback(providerId, "delivered"), secret), {
+	assert.deepEqual(await receive(await callback(providerId, "delivered")), {
 		stored: true,
 		result: "unmatched",
 	});
@@ -630,7 +728,6 @@ test("an Unsubscribe link minted before the account's first cadence save still u
 	const ring = { current: randomBytes(32), previous: [] };
 	const api = createNotificationProducer({ optOutKeys: ring });
 	const reader = await seeds(db).actor({ kind: "plant", id: tenant } as never, "admin");
-	// The digest email sent before any preference row exists carries revision 0 (mail.ts live()).
 	const token = issueMailOptOutToken(ring, {
 		accountId: reader.id,
 		category: "planter_digest",
@@ -638,7 +735,8 @@ test("an Unsubscribe link minted before the account's first cadence save still u
 		iat: new Date().toISOString(),
 	});
 	const actor = await RequestActor.resolve(runtime, sessionId.parse(reader.session));
-	const before = ok(await api.getPreferences(runtime, actor, {}));
+	if (!(actor instanceof RequestActor)) assert.fail(actor.status);
+	const before = ok(await api.getPreferences(runtime, actor));
 	ok(
 		await api.setDigestCadence(runtime, actor, {
 			requestKey: randomUUID(),
@@ -652,10 +750,8 @@ test("an Unsubscribe link minted before the account's first cadence save still u
 	const out = ok(await api.applyEmailOptOut(runtime, { token }));
 	assert.equal(out.changed, true);
 	assert.equal(
-		(
-			await row(querySql`SELECT enabled FROM notification_preference
-				WHERE account_id=${querySql.param(reader.id)} AND category='planter_digest' AND channel='email'`)
-		).enabled,
+		(await row(querySql`SELECT enabled FROM notification_preference
+				WHERE account_id=${querySql.param(reader.id)} AND category='planter_digest' AND channel='email'`))!.enabled,
 		false,
 	);
 });

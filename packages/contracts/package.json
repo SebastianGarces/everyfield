@@ -15,6 +15,7 @@
 		"./settings/native": "./src/settings/native.ts",
 		"./settings/server": "./src/settings/server.ts",
 		"./meetings": "./src/meetings/index.ts",
+		"./machines": "./src/machines/index.ts",
 		"./teams": "./src/teams/index.ts",
 		"./documents": "./src/documents/index.ts",
 		"./branding": "./src/branding/index.ts",
@@ -27,14 +28,15 @@
 		"./wiki": "./src/wiki/index.ts",
 		"./phases": "./src/phases/index.ts",
 		"./launch": "./src/launch/index.ts",
+		"./dashboard": "./src/dashboard/index.ts",
 		"./intelligence": "./src/intelligence/index.ts",
 		"./feedback": "./src/feedback/index.ts",
 		"./oversight": "./src/oversight/index.ts"
 	},
 	"scripts": {
 		"test:unit": "node --test ${EVF_NODE_TEST_FLAGS:-} ../../tests/contracts/common/*.test.mts ../../tests/contracts/communication/*.test.mts ../../tests/contracts/wiki/*.test.mts && node --test ${EVF_NODE_TEST_FLAGS:-} src/identity/*.test.mts",
-		"typecheck": "../../node_modules/.bin/bun check --no-script --no-pretty --all",
-		"typecheck:tsc": "../../node_modules/typescript-7/bin/tsc --noEmit",
+		"typecheck": "../../node_modules/typescript-7/bin/tsc --noEmit",
+		"typecheck:bun": "../../node_modules/.bin/bun check --no-script --no-pretty --all",
 		"lint": "cd ../.. && packages/contracts/node_modules/.bin/oxlint -c .oxlintrc.json --max-warnings=0 packages/contracts tests/contracts/common tests/contracts/communication tests/contracts/wiki"
 	},
 	"dependencies": {

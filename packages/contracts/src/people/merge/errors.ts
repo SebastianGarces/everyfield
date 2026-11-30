@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { defineSafeError } from "../../common/values.ts";
 
-/**
- * The reference kinds the registry knows. People references move to the survivor (tags deduplicate). Account links,
- * private authorship and audit history never move. Kinds whose package has not registered its merge behavior block a
- * merge until it does (REQ-PPL-024: each domain proves its own references).
- */
 export const referenceKind = z.enum([
 	"tag",
 	"skill",
@@ -25,6 +20,7 @@ export const referenceKind = z.enum([
 	"contact_outcome",
 	"development_enrollment",
 	"invitation",
+	"launch_guest",
 	"mail",
 	"meeting_kit_item",
 	"obligation",
@@ -37,19 +33,58 @@ export const referenceKind = z.enum([
 	"team_tenure",
 	"training_assignment",
 	"training_credit",
+	"answer_review",
+	"guardian_contact",
 ]);
-export const referenceTreatment = z.enum(["move", "deduplicate", "keep", "block"]);
+export const referenceTreatment = z.enum(["move", "deduplicate", "keep"]);
 
-export const mergeBlocker = z.enum(["linked_account_collision", "linked_source", "unregistered_reference"]);
-export const inverseConflict = z.enum(["survivor_changed", "source_changed", "references_changed"]);
+export const mergeBlocker = z.enum([
+	"linked_account_collision",
+	"linked_source",
+	"enrollment_collision",
+	"leadership_conflict",
+	"residency_invitation_collision",
+]);
+const label = z.string().min(1).max(200);
+export const leadershipConflict = z.strictObject({ team: label, sourceRole: label, survivorRole: label });
+export const blockers = {
+	causes: z.array(mergeBlocker).max(mergeBlocker.options.length),
+	leadership: z.array(leadershipConflict).max(100),
+	invitations: z.array(z.strictObject({ recipientEmail: z.string().max(320) })).max(100),
+};
+export const inverseConflict = z.enum([
+	"chained_merge",
+	"survivor_retired",
+	"survivor_changed",
+	"source_changed",
+	"references_changed",
+	"household_deleted",
+	"mail_sent",
+]);
+export const mergeField = z.enum([
+	"displayName",
+	"firstName",
+	"lastName",
+	"email",
+	"phone",
+	"address",
+	"source",
+	"summaryNotes",
+	"birthDate",
+	"adultClassification",
+	"household",
+	"photo",
+]);
+export const unmergeField = z.enum([...mergeField.options, "stage"]);
 export const mergeErrors = [
+	defineSafeError("merge_blocked", { ...blockers, causes: blockers.causes.min(1) }, "never"),
 	defineSafeError(
-		"merge_blocked",
+		"inverse_conflict",
 		{
-			causes: z.array(mergeBlocker).min(1).max(3),
-			references: z.array(referenceKind).max(referenceKind.options.length),
+			causes: z.array(inverseConflict).min(1).max(inverseConflict.options.length),
+			changed: z.array(referenceKind).max(referenceKind.options.length),
+			changedFields: z.array(unmergeField).max(unmergeField.options.length),
 		},
-		"never",
+		"refresh",
 	),
-	defineSafeError("inverse_conflict", { causes: z.array(inverseConflict).min(1).max(3) }, "refresh"),
 ] as const;

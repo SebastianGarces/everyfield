@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import {
 	copyFileSync,
 	cpSync,
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -41,13 +42,6 @@ const copyDev = (dir) => {
 	}
 };
 
-/**
- * A small workspace repo with the real bin/dev, scripts, hooks, root package.json and Prettier files, and three packages
- * that lint and typecheck like the real ones: `demo` lints from its folder, `rooted` lints from the root with --config
- * (as contracts and reference do), and `app` typechecks and depends on `demo`. The root lint scripts run with the real
- * .oxlintrc.json and its plugin. node_modules link to this checkout's.
- * main holds a committed file with format and lint errors; the test works on the task branch evf/t-1.
- */
 function fixture({ tools = true } = {}) {
 	const dir = temp("fast-check-"),
 		home = temp("fast-check-home-");
@@ -64,7 +58,6 @@ function fixture({ tools = true } = {}) {
 		GIT_COMMITTER_NAME: "fixture",
 		GIT_COMMITTER_EMAIL: "fixture@everyfield.invalid",
 	};
-	// A seat or CI may set these; the fixture is its own repo, outside CI.
 	for (const key of ["CI", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"]) delete env[key];
 
 	const write = (file, content) => {
@@ -95,15 +88,22 @@ function fixture({ tools = true } = {}) {
 	});
 	const eslintConfig = (ignores) =>
 		`import prettier from "eslint-config-prettier/flat";\nimport tseslint from "typescript-eslint";\nexport default tseslint.config({ ignores: ${JSON.stringify(ignores)} }, ...tseslint.configs.recommended, prettier);\n`;
-	const bunCheck = "../../node_modules/.bin/bun check --no-script --no-pretty --all";
+	const tscCheck = "../../node_modules/typescript-7/bin/tsc --noEmit";
 	const manifest = (name, scripts, dependencies = {}) =>
 		JSON.stringify({ name, private: true, type: "module", scripts, dependencies }, null, "\t") + "\n";
-	write("packages/demo/package.json", manifest("@fx/demo", { lint: "eslint --max-warnings=0 .", typecheck: bunCheck }));
+	write(
+		"packages/demo/package.json",
+		manifest("@fx/demo", {
+			lint: "eslint --max-warnings=0 .",
+			typecheck: tscCheck,
+			"typecheck:bun": "touch ../../bun-ran; exit 1",
+		}),
+	);
 	write("packages/demo/eslint.config.mjs", eslintConfig(["src/ignored.ts"]));
 	write("packages/demo/tsconfig.json", tsconfig);
 	write("packages/demo/src/index.ts", "export const n: number = 1;\n");
 	write("packages/demo/src/old.ts", "const   stale = {a:1}\nexport {};\n");
-	write("packages/app/package.json", manifest("@fx/app", { typecheck: bunCheck }, { "@fx/demo": "workspace:*" }));
+	write("packages/app/package.json", manifest("@fx/app", { typecheck: tscCheck }, { "@fx/demo": "workspace:*" }));
 	write("packages/app/tsconfig.json", tsconfig);
 	write("packages/app/src/index.ts", 'import { n } from "../../demo/src/index.ts";\nexport const m: number = n;\n');
 	write(
@@ -118,7 +118,6 @@ function fixture({ tools = true } = {}) {
 		symlinkSync(join(repo, "node_modules"), join(dir, "node_modules"));
 		for (const pkg of ["demo", "app", "rooted"])
 			symlinkSync(join(repo, "packages/domain/node_modules"), join(dir, `packages/${pkg}/node_modules`));
-		// The root lint scripts run packages/evry's Oxlint.
 		mkdirSync(join(dir, "packages/evry"));
 		symlinkSync(join(repo, "packages/evry/node_modules"), join(dir, "packages/evry/node_modules"));
 	}
@@ -133,10 +132,10 @@ function fixture({ tools = true } = {}) {
 	ok("add", "-A");
 	ok("commit", "-qm", "base");
 	ok("checkout", "-qb", "evf/t-1");
-	const commit = (files) => {
+	const commit = (files, message = "change") => {
 		for (const [file, content] of Object.entries(files)) write(file, content);
 		ok("add", "-A");
-		ok("commit", "-qm", "change");
+		ok("commit", "-qm", message);
 	};
 	const dev = (args, extra = {}) =>
 		spawnSync(join(dir, "bin/dev"), args, { cwd: dir, env: { ...env, ...extra }, encoding: "utf8" });
@@ -145,8 +144,150 @@ function fixture({ tools = true } = {}) {
 		const report = JSON.parse(run.stdout);
 		return { status: run.status, report, step: (name) => report.steps.find((step) => step.name === name) };
 	};
-	return { dir, home, env, globalHooks, gitconfig, git, ok, commit, dev, check };
+	return { dir, home, env, globalHooks, gitconfig, git, ok, commit, write, dev, check };
 }
+
+const SESSION = "packages/domain/src/access/session.ts";
+const SEATS = "packages/domain/src/identity/seats.ts";
+const PERMISSIONS_MAP = ".agents/skills/formal-permissions/map.json";
+const MAINTAIN = ".agents/skills/maintain-formal-verification/SKILL.md";
+const formalMap = (model, entries) => JSON.stringify({ model, actions: entries, properties: [] }, null, "\t") + "\n";
+
+function formalFixture() {
+	const fx = fixture();
+	fx.ok("checkout", "-q", "main");
+	const map = JSON.parse(readFileSync(join(repo, PERMISSIONS_MAP), "utf8"));
+	const files = {
+		[PERMISSIONS_MAP]: readFileSync(join(repo, PERMISSIONS_MAP), "utf8"),
+		[`${map.model}/Permissions.tla`]: "---- MODULE Permissions ----\n====\n",
+	};
+	for (const entry of [...map.actions, ...(map.rules ?? []), ...map.properties])
+		for (const code of entry.code) files[code.file] = `// ${code.function}\n`;
+	fx.commit(files, "formal base");
+	fx.ok("branch", "-qf", "evf/t-1", "main");
+	fx.ok("checkout", "-q", "evf/t-1");
+	return fx;
+}
+
+test("INV-lint: a pnpm-workspace.yaml exclusion, a packages entry other than folder/* or a list form the reader does not parse is refused, so pnpm -r skips no package the lint checks count", async () => {
+	const { lintRuns } = await import("../../scripts/fast-check.ts");
+	const dir = temp("fast-check-workspace-");
+	writeFileSync(join(dir, "package.json"), "{}\n");
+	const runs = (body) => {
+		writeFileSync(join(dir, "pnpm-workspace.yaml"), body);
+		return () => lintRuns(dir);
+	};
+	assert.throws(
+		runs('packages:\n  - packages/*\n  - "!packages/x"\nonlyBuiltDependencies:\n  - bun\n'),
+		/lists !packages\/x:/,
+	);
+	assert.throws(runs('packages:\n  - apps/*\n\n  - packages/*\n  - "!packages/x"\n'), /lists !packages\/x:/);
+	assert.throws(runs("packages:\n  - packages/**\n  - tools/x\n"), /lists packages\/\*\*, tools\/x:/);
+	assert.throws(runs("packages: [apps/*]\n"), /a form this reader does not parse \(packages: \[apps\/\*\]\)/);
+	assert.throws(runs("packages:\nonlyBuiltDependencies:\n  - bun\n"), /lists no packages:/);
+	assert.throws(runs("packages:\n  - apps/*\n  extra: x\n"), /a packages line this reader does not parse \(extra: x\)/);
+	assert.throws(runs("onlyBuiltDependencies:\n  - bun\n"), /has no packages list:/);
+	mkdirSync(join(dir, "packages"));
+	mkdirSync(join(dir, "apps"));
+	assert.deepEqual(runs("packages:\n- apps/*\n- packages/*\n")(), []);
+	assert.deepEqual(runs("packages:\n  - apps/*\n\n  - packages/*\nonlyBuiltDependencies:\n  - bun\n")(), []);
+	assert.deepEqual(runs("packages: []\n")(), []);
+});
+
+test("fast-check's formal step fails a branch that changes a mapped file without its map or model, and names the map, model and maintain skill", () => {
+	const fx = formalFixture();
+	fx.commit({ [SESSION]: "// lockWriteAuthority\n// one more line\n", "docs/note.md": "A note.\n" });
+	const { status, report, step } = fx.check();
+	assert.equal(status, 1);
+	assert.equal(report.ok, false);
+	const formal = step("formal");
+	assert.equal(formal.status, "failed");
+	assert.deepEqual(formal.files, [SESSION]);
+	assert.equal(formal.fix, MAINTAIN);
+	assert.equal(typeof formal.ms, "number");
+	assert.match(
+		formal.detail,
+		/mapped in \.agents\/skills\/formal-permissions\/map\.json \(model formal\/permissions\/\)/,
+	);
+	assert.match(formal.detail, /Formal-model: unchanged/);
+
+	const human = fx.dev(["fast-check"]);
+	assert.equal(human.status, 1);
+	assert.match(human.stdout, /^formal +failed \d+ ms\n {2}packages\/domain\/src\/access\/session\.ts$/m);
+	assert.match(human.stdout, /^ {2}fix: \.agents\/skills\/maintain-formal-verification\/SKILL\.md$/m);
+});
+
+test("fast-check's formal step passes a mapped change that also changes the model folder or the map", () => {
+	const model = formalFixture();
+	model.commit({
+		[SESSION]: "// lockWriteAuthority\n// changed\n",
+		"formal/permissions/Permissions.tla": "\\* changed\n",
+	});
+	assert.equal(model.check().step("formal").status, "passed");
+
+	const map = formalFixture();
+	const edited = readFileSync(join(map.dir, PERMISSIONS_MAP), "utf8").replace('"model"', '"model" ');
+	map.commit({ [SESSION]: "// lockWriteAuthority\n// changed\n", [PERMISSIONS_MAP]: edited });
+	const { status, step } = map.check();
+	assert.equal(step("formal").status, "passed");
+	assert.equal(status, 0);
+});
+
+test("fast-check's formal step counts a deleted or renamed mapped file as changed", () => {
+	const deleted = formalFixture();
+	deleted.ok("rm", "-q", SEATS);
+	deleted.ok("commit", "-qm", "drop seats");
+	const gone = deleted.check().step("formal");
+	assert.equal(gone.status, "failed");
+	assert.deepEqual(gone.files, [SEATS]);
+
+	const moved = formalFixture();
+	moved.ok("mv", SEATS, "packages/domain/src/identity/seat-rules.ts");
+	moved.ok("commit", "-qm", "move seats");
+	const renamed = moved.check().step("formal");
+	assert.equal(renamed.status, "failed");
+	assert.deepEqual(renamed.files, [SEATS]);
+});
+
+test("fast-check's formal step passes on a branch commit with the Formal-model: unchanged trailer and names that commit", () => {
+	const fx = formalFixture();
+	fx.commit({ [SESSION]: "// lockWriteAuthority\n// refactor\n" }, "Refactor the lock\n\nFormal-model: unchanged");
+	const trailed = fx.ok("rev-parse", "HEAD");
+	fx.commit({ "docs/note.md": "A later commit.\n" });
+	const { status, step } = fx.check();
+	assert.equal(status, 0);
+	const formal = step("formal");
+	assert.equal(formal.status, "passed");
+	assert.match(formal.detail, new RegExp(`Formal-model: unchanged trailer in commit ${trailed.slice(0, 9)}`));
+
+	const human = fx.dev(["fast-check"]);
+	assert.equal(human.status, 0);
+	assert.match(
+		human.stdout,
+		new RegExp(`^formal +passed \\d+ ms: .*Formal-model: unchanged trailer in commit ${trailed.slice(0, 9)}`, "m"),
+	);
+});
+
+test("fast-check's formal step passes a branch that touches no mapped file and reads a second subsystem's map with no code change", () => {
+	const fx = formalFixture();
+	fx.commit({ "packages/domain/src/other.ts": "export {};\n" });
+	assert.equal(fx.check().step("formal").status, "passed");
+
+	fx.commit({
+		".agents/skills/formal-billing/map.json": formalMap("formal/billing", [
+			{ name: "Charge", code: [{ file: "packages/domain/src/billing/charge.ts", function: "charge" }], ids: [] },
+		]),
+		"packages/domain/src/billing/charge.ts": "// charge\n",
+	});
+	assert.equal(fx.check().step("formal").status, "passed", "a new map and its code are added together");
+	fx.ok("branch", "-qf", "main", "HEAD");
+
+	fx.commit({ "packages/domain/src/billing/charge.ts": "// charge\n// changed\n" });
+	const formal = fx.check().step("formal");
+	assert.equal(formal.status, "failed");
+	assert.deepEqual(formal.files, ["packages/domain/src/billing/charge.ts"]);
+	assert.match(formal.detail, /formal-billing\/map\.json \(model formal\/billing\/\)/);
+});
 
 test("fast-check fails a changed file's format error, names it and prints the Prettier fix; ignored and unglobbed files are not checked", () => {
 	const fx = fixture();
@@ -168,6 +309,7 @@ test("fast-check fails a changed file's format error, names it and prints the Pr
 	assert.equal(typeof step("format").ms, "number");
 	assert.equal(step("lint").status, "passed");
 	assert.equal(step("typecheck").status, "passed");
+	assert.equal(existsSync(join(fx.dir, "bun-ran")), false, "fast-check ran no typecheck:bun");
 
 	const human = fx.dev(["fast-check"]);
 	assert.equal(human.status, 1);
@@ -215,34 +357,46 @@ test("fast-check lints a changed file in tests/{integration,evry,ui,workflow} wi
 	fx.commit({
 		"tests/ui/bad.test.mjs": unused,
 		"tests/integration/bad.test.mts": unused,
-		// The test override: `any` and a rest sibling that drops a field are allowed here.
 		"tests/evry/loose.test.mts": "export const loose: any = 1;\nexport const { id: _id, ...rest } = { id: 1, a: 2 };\n",
 		"tests/workflow/fine.test.mjs": "export const fine = 1;\n",
-		// No root lint script names tests/support.
 		"tests/support/loose.mts": unused,
 	});
 	const { status, step } = fx.check();
 	assert.equal(status, 1);
 	const lint = step("lint");
 	assert.equal(lint.status, "failed");
-	assert.deepEqual(lint.files.sort(), ["tests/integration/bad.test.mts", "tests/ui/bad.test.mjs"]);
+	assert.deepEqual(lint.files.sort(), [
+		"tests/evry/loose.test.mts",
+		"tests/integration/bad.test.mts",
+		"tests/ui/bad.test.mjs",
+	]);
 	const [command, fixFiles] = lint.fix.split(" --fix ");
 	assert.equal(command, "packages/evry/node_modules/.bin/oxlint -c .oxlintrc.json", "the fix runs from the root");
 	assert.deepEqual(fixFiles.split(" ").sort(), lint.files);
 	assert.match(lint.detail, /tests\/ui\/bad\.test\.mjs:1:7 .*\(eslint\(no-unused-vars\)\)/);
-	assert.doesNotMatch(lint.detail, /tests\/evry|tests\/support/);
+	assert.match(lint.detail, /tests\/evry\/loose\.test\.mts:1:21 .*\(typescript\(no-explicit-any\)\)/);
+	assert.doesNotMatch(lint.detail, /tests\/evry\/loose\.test\.mts:2:|tests\/support/);
 });
 
 test("fast-check typechecks a changed tool file with the root typecheck:tools script, beside the package typecheck (T-176)", () => {
 	const fx = fixture();
+	const manifest = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
+	manifest.scripts["typecheck:tools"] =
+		"node_modules/typescript-7/bin/tsc -b tsconfig.tools.json tests/unit/tsconfig.json";
 	fx.commit({
-		// A fixture tools config: the real one includes scripts the fixture does not copy.
+		"package.json": JSON.stringify(manifest, null, "\t") + "\n",
 		"tsconfig.tools.json": `{
 	// Only the fixture's tool folder.
 	"compilerOptions": { "strict": true, "noEmit": true, "module": "nodenext", "types": [] },
 	"include": ["tools/qa/**/*.ts"]
 }
 `,
+		"tests/unit/tsconfig.json": `{
+	"compilerOptions": { "strict": true, "noEmit": true, "module": "nodenext", "types": [] },
+	"include": ["./**/*.mts"]
+}
+`,
+		"tests/unit/ok.test.mts": "export const ok = 1;\n",
 		"tools/qa/wrong.ts": 'export const w: number = "s";\n',
 		"packages/demo/src/wrong.ts": 'export const w: number = "s";\n',
 	});
@@ -256,6 +410,53 @@ test("fast-check typechecks a changed tool file with the root typecheck:tools sc
 
 	fx.commit({ "tools/qa/wrong.ts": "export const w: number = 1;\n", "packages/demo/src/wrong.ts": "export {};\n" });
 	assert.equal(fx.check().step("typecheck").status, "passed");
+
+	fx.commit({ "tests/unit/wrong.test.mts": 'export const w: number = "s";\n' });
+	const unit = fx.check().step("typecheck");
+	assert.equal(
+		unit.status,
+		"failed",
+		"a test folder the tools typecheck builds is checked when one of its files changes",
+	);
+	assert.deepEqual(unit.files, ["tests/unit/wrong.test.mts"]);
+});
+
+test("fast-check typechecks a changed tool file through the root's own typecheck:tools script and its project list", () => {
+	const fx = fixture();
+	const script = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).scripts["typecheck:tools"];
+	const projects = / -p ((?:\S+\.json ?)+)$/.exec(script)?.[1].trim().split(" ") ?? [];
+	assert.ok(projects.includes("tsconfig.tools.json"), `the root script lists its projects after -p: ${script}`);
+	const options = '"compilerOptions": { "strict": true, "noEmit": true, "module": "nodenext", "types": [] }';
+	const files = { "tools/ci/typecheck.ts": readFileSync(join(repo, "tools/ci/typecheck.ts"), "utf8") };
+	for (const project of projects) {
+		const tools = project === "tsconfig.tools.json";
+		files[project] = `{ ${options}, "include": [${tools ? '"tools/qa/**/*.ts"' : '"./**/*.mts"'}] }\n`;
+		files[tools ? "tools/qa/ok.ts" : join(dirname(project), "ok.mts")] = "export const ok = 1;\n";
+	}
+	fx.commit(files);
+	fx.commit({ "tools/qa/zz-planted.ts": 'export const planted: number = "s";\n' });
+	const typecheck = fx.check().step("typecheck");
+	assert.equal(typecheck.status, "failed", "a type error in a tool file fails the pre-push typecheck");
+	assert.deepEqual(typecheck.files, ["tools/qa/zz-planted.ts"]);
+	assert.equal(typecheck.fix, "pnpm run typecheck:tools");
+});
+
+test("fast-check typechecks a changed integration test through the typecheck:tools folder glob", () => {
+	const fx = fixture();
+	const manifest = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
+	manifest.scripts["typecheck:tools"] = "node_modules/typescript-7/bin/tsc -b tests/integration/*/tsconfig.json";
+	fx.commit({
+		"package.json": JSON.stringify(manifest, null, "\t") + "\n",
+		"tests/integration/demo/tsconfig.json": `{
+	"compilerOptions": { "strict": true, "noEmit": true, "module": "nodenext", "types": [] },
+	"include": ["./**/*.mts"]
+}
+`,
+		"tests/integration/demo/wrong.test.mts": 'export const w: number = "s";\n',
+	});
+	const typecheck = fx.check().step("typecheck");
+	assert.equal(typecheck.status, "failed");
+	assert.deepEqual(typecheck.files, ["tests/integration/demo/wrong.test.mts"]);
 });
 
 test("fast-check runs both linters of an Oxlint-first lint script and reports what each one finds (T-43)", () => {
@@ -327,6 +528,7 @@ test("fast-check passes a branch whose own files are clean, though main holds un
 			["format", "passed"],
 			["lint", "passed"],
 			["typecheck", "passed"],
+			["formal", "skipped"],
 		],
 	);
 });
@@ -338,7 +540,7 @@ test("fast-check without node_modules fails each needed step with pnpm install, 
 	assert.equal(docs.status, 0);
 	assert.deepEqual(
 		docs.report.steps.map((step) => step.status),
-		["skipped", "skipped", "skipped"],
+		["skipped", "skipped", "skipped", "skipped"],
 	);
 
 	fx.commit({ "packages/demo/src/fine.ts": "export const fine = 1;\n" });
@@ -350,6 +552,7 @@ test("fast-check without node_modules fails each needed step with pnpm install, 
 			["format", "failed", "pnpm install"],
 			["lint", "failed", "pnpm install"],
 			["typecheck", "failed", "pnpm install"],
+			["formal", "skipped", undefined],
 		],
 	);
 });

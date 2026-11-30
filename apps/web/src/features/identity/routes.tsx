@@ -1,9 +1,10 @@
-import { landingFor, safeReturn, type PlantSetup } from "@everyfield/contracts/identity";
-import { readPlantSetupComplete } from "@everyfield/domain/identity";
+import { landingFor, safeReturn } from "@everyfield/contracts/identity";
+import { dashboardReader } from "@everyfield/domain/dashboard";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { requestDatabase } from "@/server/database";
+import { hasLinkProof } from "@/server/link-proof";
 import { getViewer } from "@/server/request-context";
 import { AuthFrame } from "./AuthFrame";
 import { InvitationScreen } from "./invitation/InvitationScreen";
@@ -11,37 +12,32 @@ import { RecoverScreen, ResetPasswordScreen, VerifyEmailScreen } from "./Recover
 import { RegisterScreen } from "./RegisterScreen";
 import { SignInScreen } from "./SignInScreen";
 
-// The identity routes. The files under apps/web/src/app/(product)/(identity)/ only re-export these, so the screens, their
-// metadata and their query parsing stay in this feature folder.
-
 type Search = Promise<Record<string, string | string[] | undefined>>;
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : null);
 
-/** Bare pages (screens.md): no top bar or rail. */
 export function IdentityLayout({ children }: { children: ReactNode }) {
 	return <AuthFrame>{children}</AuthFrame>;
 }
 
 export const signInMetadata: Metadata = { title: "Sign in" };
 export async function SignInPage({ searchParams }: { searchParams: Search }) {
-	// Only a safe local path survives (REQ-IDN-028); anything else signs in to the default place.
-	return <SignInScreen returnTo={safeReturn(one((await searchParams).returnTo))} />;
+	const [search, viewer] = await Promise.all([searchParams, getViewer()]);
+	const signedIn = viewer && viewer.status !== "unauthenticated" ? viewer.status : null;
+	return <SignInScreen returnTo={safeReturn(one(search.returnTo))} signedIn={signedIn} />;
 }
 
-// The landing route (/home). Every post-sign-in and "home" link points here; the rule is landingFor. The cached viewer is
-// the first statement; the second runs only for a plant seat and reads that plant's setup state under the live check (C13).
 export const homeMetadata: Metadata = { title: "Home", robots: { index: false, follow: false } };
-export async function HomePage() {
-	const viewer = await getViewer();
-	if (!viewer || viewer.status === "unauthenticated") redirect("/signin");
-	let plant: PlantSetup = "none";
-	const context = viewer.authority?.actor.context;
-	const db = requestDatabase();
-	if (context?.kind === "seat" && context.owner.kind === "organization") plant = "organization";
-	else if (db && viewer.status === "active" && context?.kind === "seat" && context.owner.kind === "plant") {
-		plant = (await readPlantSetupComplete(db, viewer.sessionId, context.owner)) ? "complete" : "incomplete";
-	}
-	redirect(landingFor({ status: viewer.status, plant }));
+export async function HomePage({ searchParams }: { searchParams: Search }) {
+	const [search, viewer] = await Promise.all([searchParams, getViewer()]);
+	const returnTo = one(search.returnTo);
+	if (viewer.status === "unauthenticated") redirect("/signin");
+	const plant =
+		viewer.status !== "active"
+			? "none"
+			: viewer.discovery
+				? "discovery"
+				: await dashboardReader.resolveHome(requestDatabase(), viewer.authority ?? null);
+	redirect(landingFor({ status: viewer.status, plant, returnTo }));
 }
 
 export const registerMetadata: Metadata = { title: "Create your account" };
@@ -54,21 +50,18 @@ export function RecoverPage() {
 	return <RecoverScreen />;
 }
 
-// Links that carry a proof are never indexed and never send the proof on in a Referer header.
 const proofPage: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export const resetMetadata: Metadata = { title: "Choose a new password", ...proofPage };
-export async function ResetPasswordPage({ searchParams }: { searchParams: Search }) {
-	return <ResetPasswordScreen proof={one((await searchParams).token)} />;
+export async function ResetPasswordPage() {
+	return <ResetPasswordScreen linked={await hasLinkProof("/reset-password")} />;
 }
 
 export const verifyMetadata: Metadata = { title: "Confirm your email", ...proofPage };
-export async function VerifyEmailPage({ searchParams }: { searchParams: Search }) {
-	return <VerifyEmailScreen proof={one((await searchParams).token)} />;
+export async function VerifyEmailPage() {
+	return <VerifyEmailScreen linked={await hasLinkProof("/verify-email")} />;
 }
 
-// The seat and residency invitation link (/invitation#proof=..., built by the WP-008 domain, ruling D54). The proof is in
-// the fragment, which the browser never sends; the page reads it, keeps it in this tab and cleans the address.
 export const invitationMetadata: Metadata = { title: "Your invitation", ...proofPage };
 export function InvitationPage() {
 	return <InvitationScreen />;

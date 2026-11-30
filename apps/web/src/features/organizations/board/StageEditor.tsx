@@ -1,5 +1,6 @@
 "use client";
 
+import { counted, lost } from "@everyfield/contracts/common";
 import type { PipelineBoard } from "@everyfield/contracts/organizations";
 import { ArrowDown01Icon, ArrowUp01Icon, Delete02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import {
@@ -10,21 +11,17 @@ import {
 	DialogFooter,
 	DialogHeader,
 	IconButton,
+	InlineAlert,
 	Input,
 	Select,
 } from "@everyfield/ui/controls";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { saveStages } from "./actions";
-import { KIND_LABEL, plural, refusalText, stageChanges } from "./model";
-import { Problem } from "./Problem";
+import { KIND_LABEL, refusalText, stageChanges } from "./model";
 
 type Stage = PipelineBoard["stages"][number];
 type Row = { id: string; label: string; kind: string; revision: string | null; count: number };
 
-/**
- * Owners and Admins rename, add, reorder and delete stages, then review exactly what will change before anything
- * saves. A stage that still has people cannot be deleted; the editor says so at the moment someone tries.
- */
 export function StageEditor({
 	open,
 	onOpenChange,
@@ -49,7 +46,7 @@ function Editor({ stages, onSaved }: { stages: Stage[]; onSaved: () => void }) {
 	);
 	const [blocked, setBlocked] = useState<string | null>(null);
 	const [step, setStep] = useState<"edit" | "review">("edit");
-	const [saving, setSaving] = useState(false);
+	const [saving, startSaving] = useTransition();
 	const [problem, setProblem] = useState<string | null>(null);
 	const changes = stageChanges(stages, rows);
 	const labels = rows.map((r) => r.label.trim().toLowerCase());
@@ -61,7 +58,8 @@ function Editor({ stages, onSaved }: { stages: Stage[]; onSaved: () => void }) {
 		setRows((all) => {
 			const next = [...all];
 			const [row] = next.splice(index, 1);
-			next.splice(index + by, 0, row!);
+			if (row === undefined) return all;
+			next.splice(index + by, 0, row);
 			return next;
 		});
 	const remove = (row: Row) => {
@@ -73,18 +71,17 @@ function Editor({ stages, onSaved }: { stages: Stage[]; onSaved: () => void }) {
 		setRows((all) => all.filter((r) => r.id !== row.id));
 	};
 
-	async function save() {
-		setSaving(true);
-		setProblem(null);
-		const kept = new Set(rows.map((r) => r.id));
-		const answer = await saveStages({
-			stages: rows.map((r) => ({ id: r.id, label: r.label.trim(), kind: r.kind, expectedRevision: r.revision })),
-			removed: stages.filter((s) => !kept.has(s.id)).map((s) => ({ id: s.id, expectedRevision: s.revision })),
-		}).catch(() => ({ status: "lost" as const }));
-		setSaving(false);
-		if (answer.status === "ok") onSaved();
-		else setProblem(refusalText(answer));
-	}
+	const save = () =>
+		startSaving(async () => {
+			setProblem(null);
+			const kept = new Set(rows.map((r) => r.id));
+			const answer = await saveStages({
+				stages: rows.map((r) => ({ id: r.id, label: r.label.trim(), kind: r.kind, expectedRevision: r.revision })),
+				removed: stages.filter((s) => !kept.has(s.id)).map((s) => ({ id: s.id, expectedRevision: s.revision })),
+			}).catch(() => lost);
+			if (answer.status === "ok") onSaved();
+			else setProblem(refusalText(answer));
+		});
 
 	if (step === "review")
 		return (
@@ -99,7 +96,7 @@ function Editor({ stages, onSaved }: { stages: Stage[]; onSaved: () => void }) {
 						))}
 					</ul>
 					<p className="text-sm text-text-2">History keeps each stage’s name as it was when someone moved.</p>
-					<Problem text={problem} />
+					<InlineAlert live="polite">{problem}</InlineAlert>
 				</DialogBody>
 				<DialogFooter>
 					<Button variant="ghost" onClick={() => setStep("edit")} disabled={saving}>
@@ -170,13 +167,13 @@ function Editor({ stages, onSaved }: { stages: Stage[]; onSaved: () => void }) {
 									</label>
 								) : (
 									<p className="px-1 text-xs text-text-3">
-										{`Counts as ${KIND_LABEL[row.kind]} · ${plural(row.count, "person", "people")}`}
+										{`Counts as ${KIND_LABEL[row.kind]} · ${counted(row.count, "person", "people")}`}
 									</p>
 								)}
-								<div aria-live="polite" className="empty:hidden">
+								<div aria-live="polite" className="empty:sr-only">
 									{blocked === row.id ? (
 										<p className="px-1 text-sm font-medium text-ink">
-											{`“${row.label}” can’t be deleted while ${plural(row.count, "person is", "people are")} in it. Move them to another stage first.`}
+											{`“${row.label}” can’t be deleted while ${counted(row.count, "person is", "people are")} in it. Move them to another stage first.`}
 										</p>
 									) : null}
 								</div>

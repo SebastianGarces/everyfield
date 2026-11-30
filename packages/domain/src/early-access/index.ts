@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import { z } from "zod";
-import { database, recordAccessMail, reserveAccessRequest } from "@everyfield/db";
+import type { Database } from "@everyfield/db/client";
+import { recordAccessMail, reserveAccessRequest } from "./store.ts";
 import {
 	HONEYPOT,
 	isAccessKind,
@@ -8,7 +9,10 @@ import {
 	type AccessRequest,
 	type AccessRequestResult,
 } from "./contract.ts";
+import { readSwitches, switchedOff } from "../flags/index.ts";
 import { mailRecipientAllowed } from "../mail-recipients.ts";
+
+export { expireAccessRequests, exportAccessRequests } from "./store.ts";
 
 const mailSchema = z.object({
 	from: z.string().min(1),
@@ -20,7 +24,7 @@ const mailSchema = z.object({
 const receiptSchema = z.object({ id: z.string().min(1) });
 
 type Dependencies = {
-	db?: ReturnType<typeof database>;
+	db: Database;
 	fetch?: typeof fetch;
 	env?: NodeJS.ProcessEnv;
 };
@@ -52,17 +56,15 @@ function mailFor(request: AccessRequest, env: NodeJS.ProcessEnv) {
 	});
 }
 
-/** The public operation. Only PostgreSQL and the Resend HTTP boundary perform effects. */
 export async function receiveAccessRequest(
 	kind: unknown,
 	fields: unknown,
 	ip: string | null,
-	dependencies: Dependencies = {},
+	dependencies: Dependencies,
 ): Promise<AccessRequestResult> {
 	if (!isAccessKind(kind) || typeof fields !== "object" || fields === null || Array.isArray(fields)) {
 		return { status: "invalid", fieldErrors: {} };
 	}
-	// Bots get the same receipt even if the other fields are missing or invalid.
 	if (HONEYPOT in fields && typeof fields[HONEYPOT] === "string" && fields[HONEYPOT] !== "") {
 		return { status: "received" };
 	}
@@ -73,7 +75,9 @@ export async function receiveAccessRequest(
 		const env = dependencies.env ?? process.env;
 		if (!env.RESEND_API_KEY) throw new Error("Mail credentials unavailable");
 		const mailPayload = mailFor(request, env);
-		const db = dependencies.db ?? database();
+		const db = dependencies.db;
+		if (switchedOff(await readSwitches(db), "outbound-mail", "access.requestEarlyAccess"))
+			return { status: "unavailable" };
 		const reservation = await reserveAccessRequest(
 			{
 				kind: request.kind,
@@ -85,10 +89,8 @@ export async function receiveAccessRequest(
 			db,
 		);
 		if (reservation.status !== "deliver") return reservation;
-		// Resend deduplicates for 24h. Never blindly resend an unresolved older request.
 		if (Date.now() - reservation.createdAt.getTime() >= 23 * 60 * 60 * 1000) return { status: "unavailable" };
 		const payload = mailSchema.parse(reservation.payload);
-		// Outside production a recipient that is not approved gets no request, and the visitor sees no receipt.
 		if (!payload.to.every((address) => mailRecipientAllowed(env, address))) return { status: "unavailable" };
 		const response = await (dependencies.fetch ?? fetch)("https://api.resend.com/emails", {
 			method: "POST",
@@ -105,7 +107,6 @@ export async function receiveAccessRequest(
 		await recordAccessMail(reservation.id, receipt.id, db);
 		return { status: "received" };
 	} catch {
-		// Never log provider errors or payloads: they can contain credentials or personal data.
 		return { status: "unavailable" };
 	}
 }

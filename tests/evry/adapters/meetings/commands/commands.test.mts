@@ -12,15 +12,11 @@ import {
 	type Proposal,
 } from "../../../../../packages/evry/src/index.ts";
 import { allowedWrites } from "../../../../../packages/evry/src/proposals/store.ts";
-import { transaction } from "../../../../../apps/web/src/server/platform/database.ts";
-import { claimDue, finishClaim } from "../../../../../apps/web/src/server/jobs/queue.ts";
+import { transaction } from "../../../../../packages/domain/src/jobs/transaction.ts";
+import { claimDue, finishClaim } from "../../../../../packages/domain/src/jobs/queue.ts";
 import { meetingsWriter } from "../../../../../packages/domain/src/meetings/index.ts";
 import { accounts, actor, admin, db, plant, setup, sql, teardown } from "../../../runtime/support.mts";
 import { localDate, native, seedMeetings, type Seeded } from "../support.mts";
-
-// The Meetings reviewed writes end to end: a turn proposes, the review shows the exact change and everything it
-// generates, nothing changes before Approve, and the approval runs the native command once under the approver's
-// current authority. A review whose target changed since, or an approver who lost the authority, is refused.
 
 let owner: EvryActor, seeded: Seeded;
 before(async () => {
@@ -30,7 +26,6 @@ before(async () => {
 });
 after(teardown);
 
-/** A running turn in a new conversation: the only place a proposal can be prepared. */
 async function turn(who: EvryActor) {
 	const c = await createConversation(db, who, { requestKey: randomUUID() });
 	await submitTurn(db, who, c.id, { requestKey: randomUUID(), text: "hold this turn" });
@@ -45,7 +40,6 @@ async function turn(who: EvryActor) {
 	return (operation: string, input: unknown) => prepareProposal(db, who, lease, c.id, { operation, input });
 }
 const reminders: unknown[] = [];
-/** Approve the exact revision shown, then run the effect once through the WP-031 queue. */
 async function approveAndRun(who: EvryActor, proposal: Proposal) {
 	await approveProposal(db, who, proposal.id, { revision: proposal.revision, digest: proposal.digest }, null);
 	const [claim] = await claimDue(db, ["evry_effect"], 1, 60);
@@ -53,7 +47,12 @@ async function approveAndRun(who: EvryActor, proposal: Proposal) {
 	const outcome = await executeProposal(
 		db,
 		{ jobId: claim.id, tenantId: claim.tenant_id, leaseOwner: claim.lease_owner, generation: claim.claim_generation },
-		async (_tx, sources) => void reminders.push(sources),
+		{
+			reminders: async (_tx, sources) => void reminders.push(sources),
+			phaseNotices: async () => {
+				throw Error("unexpected phase notice");
+			},
+		},
 	);
 	await transaction(db, (tx) => finishClaim(tx, claim, { state: outcome === "failed" ? "failed" : "succeeded" }));
 	assert.deepEqual(await claimDue(db, ["evry_effect"], 1, 60), [], "the effect is queued once");
@@ -95,7 +94,6 @@ test("INV-meetings-schedule: a meeting is scheduled at the reviewed church-local
 });
 
 test("INV-meetings-walk-in: a walk-in named only Luis is reviewed with the meeting and duplicate hints, and recorded as attended after Approve", async () => {
-	// Another Luis is already in People: the review names that possible duplicate (a same-name hint, never proof).
 	const earlier = randomUUID();
 	await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,created_at,stage,adult_classification,commitment_state,pipeline_position,state)
 		VALUES(${earlier},${plant},${plant},'Luis','other',clock_timestamp(),'attendee','unknown','unknown',900,'live')`);
@@ -108,7 +106,11 @@ test("INV-meetings-walk-in: a walk-in named only Luis is reviewed with the meeti
 	const [peopleBefore, guestsBefore] = [await people(), await guests()];
 	const proposal = await propose("meetings.createWalkInContact", { meetingId: seeded.vision.id, displayName: "Luis" });
 	assert.ok(proposal);
-	assert.deepEqual(proposal.review.target, { kind: "meeting", id: seeded.vision.id, label: "Vision night" });
+	assert.deepEqual(
+		{ ...proposal.review.target, when: undefined },
+		{ kind: "meeting", id: seeded.vision.id, label: "Vision night", when: undefined },
+	);
+	assert.match(String(proposal.review.target?.when), /, 7:00 PM C[DS]T$/);
 	assert.equal(field(proposal, "newPerson"), "Luis");
 	assert.deepEqual(field(proposal, "possibleDuplicates"), ["Luis (same name)"]);
 	assert.equal(field(proposal, "attendance"), "attended (walk-in)");
@@ -187,7 +189,7 @@ test("INV-meetings-evaluation: an evaluation review shows exactly the planter's 
 	assert.deepEqual((await evaluated()).rows, [{ evaluation_scores: [4, 5, 3, 4, 5, 4, 3, 4] }]);
 });
 
-test("INV-meetings-stale: a review whose meeting changed since is refused at execution and overwrites nothing", async () => {
+test("INV-meetings-stale: a review whose meeting changed since overwrites nothing and asks again against the saved version", async () => {
 	const propose = await turn(owner);
 	const proposal = await propose("meetings.edit", { meetingId: seeded.training.id, title: "Team training night" });
 	assert.ok(proposal);
@@ -201,8 +203,7 @@ test("INV-meetings-stale: a review whose meeting changed since is refused at exe
 		input: { meetingId: seeded.training.id, patch: { notes: "Bring laptops" } },
 	});
 	const { outcome, review } = await approveAndRun(owner, proposal);
-	assert.equal(outcome, "refused");
-	assert.equal(review.receipt?.code, "revision_conflict");
+	assert.deepEqual([outcome, review.status, review.revision], ["reviewing", "pending", 2]);
 	const title = (await admin.execute(sql`SELECT title FROM meeting WHERE id=${seeded.training.id}`)).rows[0]!.title;
 	assert.equal(title, "Team training");
 });
@@ -268,7 +269,6 @@ test("AC:B02-016 INV-meetings-practice: a reviewed practice is completed once; a
 	assert.equal(outcome, "completed");
 	assert.equal(await completions(), 1);
 	assert.equal(await audits(proposal.id), 1, "one completion receipt");
-	// A second review prepared before a correction is refused at execution and changes nothing.
 	const again = await (
 		await turn(owner)
 	)("meetings.correctPracticeOccurrence", {
@@ -285,4 +285,31 @@ test("AC:B02-016 INV-meetings-practice: a reviewed practice is completed once; a
 	const stale = await approveAndRun(owner, again);
 	assert.deepEqual([stale.outcome, stale.review.receipt?.code], ["refused", "revision_conflict"]);
 	assert.equal(await completions(), 1);
+});
+
+test("INV-meetings-cancelled-practice: a review to correct a cancelled practice says it can't be corrected, with no Approve", async () => {
+	const scheduled = (
+		await native<{ meeting: { id: string; revision: string } }>(owner, meetingsWriter.schedule as never, {
+			input: { type: "prelaunch_practice", title: "Called-off practice", date: localDate(-3), time: "10:00" },
+		})
+	).meeting;
+	await native(owner, meetingsWriter.changeStatus as never, {
+		expectedRevision: scheduled.revision,
+		input: { meetingId: scheduled.id, to: "cancelled" },
+	});
+	const row = sql`SELECT status, revision::text AS revision, actual_occurrence_at FROM meeting WHERE id=${scheduled.id}`;
+	const untouched = (await admin.execute(row)).rows[0];
+	const proposal = await (
+		await turn(owner)
+	)("meetings.correctPracticeOccurrence", {
+		meetingId: scheduled.id,
+		state: "completed",
+		reason: "It did happen",
+	});
+	assert.ok(proposal);
+	assert.equal(proposal.review.refusal, "A cancelled practice can't be corrected.");
+	await assert.rejects(
+		approveProposal(db, owner, proposal.id, { revision: proposal.revision, digest: proposal.digest }, null),
+	);
+	assert.deepEqual((await admin.execute(row)).rows[0], untouched, "the cancelled practice stays as it was");
 });

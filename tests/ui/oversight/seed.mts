@@ -1,24 +1,18 @@
-// Seeds the organization oversight example (WP-047a) on the shared tests/ui seed environment (tests/ui/seed-env.mts):
-// Hill Country Network with Owner, Admin and Member seats; Grace Austin, its sending church, with an Owner seat;
-// Cedar Park Church, a sending church with an Owner seat and no plants; Gulf Coast Network with one plant of its own;
-// and four plants linked to Hill Country: Harvest Point (Round Rock, TX) and Eastside Commons (Austin, TX) also through
-// Grace Austin, Mueller Fellowship (Austin, TX) and Oak Cliff Church (Dallas, TX). Accounts sign up through the identity
-// service, plants are created through the onboarding producer and every link is a real request and approval through
-// the organizations adapter. Organizations and their seats are raw rows, because no public write creates them.
-//
-//   up:   node --env-file=<home apps/web/.env.local> --conditions=react-server --import tsx tests/ui/oversight/seed.mts up <preview-url>
-//   down: node --env-file=<home apps/web/.env.local> --conditions=react-server --import tsx tests/ui/oversight/seed.mts down
-//
-// `up` writes every seat's session cookie, the plant and organization ids and one Harvest Point person id to
-// $OVERSIGHT_UI_FIXTURE (default /tmp/everyfield-oversight-ui.json). Every account's password is in PASSWORD below.
+import { connectionLink } from "../../../packages/domain/src/proofs.ts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { createIdentityService } from "../../../packages/domain/src/identity/index.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
-import { createOrganizationAdapter } from "../../../packages/domain/src/organizations/index.ts";
+import {
+	createOrganizationAdapter,
+	geographyReference,
+	installGeographyRelease,
+} from "../../../packages/domain/src/organizations/index.ts";
+import { SEED } from "../../../packages/domain/src/launch/catalog.ts";
 import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
 import { randomUUID } from "node:crypto";
 import { dropSeed, openSeedEnvironment, writeFixture } from "../seed-env.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
 const PASSWORD = "Oversight-preview-pass-1";
 type Owner = { kind: "plant"; id: string } | { kind: "organization"; id: string; organizationKind: OrgKind };
@@ -26,10 +20,6 @@ type OrgKind = "sending_church" | "sending_network";
 type Account = { cookie: string; accountId: string; sessionId: string; email: string };
 
 type Database = Awaited<ReturnType<typeof openSeedEnvironment>>["admin"];
-/**
- * The example's accounts, organizations, plants, links and records in the schema `admin` and `runtime` are pinned to,
- * signed in for `origin` with `secret`. `address(n)` is the n-th sign-up address. Returns the fixture data.
- */
 export async function seedOversight(env: {
 	admin: Database;
 	runtime: Database;
@@ -48,7 +38,7 @@ export async function seedOversight(env: {
 		origin,
 		secret,
 		trustedIp: () => env.address(ip),
-		enqueueMail: async () => {},
+		enqueueMail: async () => randomUUID(),
 		diagnostic: () => {},
 	});
 	const host = new URL(origin).host;
@@ -67,7 +57,6 @@ export async function seedOversight(env: {
 			.join("; ");
 	const tag = randomUUID().slice(0, 8);
 
-	/** A signed-in active account. `kind` is the registration kind; organization accounts name their organization. */
 	async function account(name: string, kind: "plant_precreation" | OrgKind, organizationName?: string) {
 		ip++;
 		const email = `${name.toLowerCase().replace(/\W+/g, ".")}.${tag}@oversight-preview.example.test`;
@@ -96,7 +85,6 @@ export async function seedOversight(env: {
 		return { cookie, accountId: session.accountId, sessionId: session.sessionId, email };
 	}
 
-	/** An organization row and its seats, raw: no public write creates either. */
 	async function organization(name: string, kind: OrgKind, seats: [Account, "owner" | "admin" | "member"][]) {
 		const id = randomUUID();
 		await admin.execute(sql`INSERT INTO organization(id,kind,name,timezone,material_revision)
@@ -108,7 +96,7 @@ export async function seedOversight(env: {
 	}
 
 	const noop = async () => {};
-	const onboarding = createOnboardingProducer({ invalidate: noop, notice: noop, enqueue: noop } as never);
+	const onboarding = createOnboardingProducer({ relationships: noop, enqueue: noop });
 	const ctx = (a: Account, selected: Owner | { kind: "account"; id: string }) =>
 		({ session: a.sessionId, selected }) as never;
 	const ok = <T,>(r: { status: string; value?: unknown }, what: string) => {
@@ -118,7 +106,6 @@ export async function seedOversight(env: {
 	const revision = async (plant: Owner) =>
 		String((await admin.execute(sql`SELECT revision FROM plant WHERE id=${plant.id}`)).rows[0]!.revision);
 
-	/** A plant created by its owner through onboarding, at `phase`, optionally answering the lead question yes. */
 	async function plant(
 		owner: Account,
 		name: string,
@@ -127,7 +114,7 @@ export async function seedOversight(env: {
 		opts: { phase: number; lead: boolean; launch?: string },
 	) {
 		const created = ok<{ plant: { kind: "plant"; id: string } }>(
-			await runtime.transaction((tx) =>
+			await gatedTransaction(runtime, (tx) =>
 				onboarding.createPlant(tx, ctx(owner, { kind: "account", id: owner.accountId }), {
 					requestKey: randomUUID(),
 					expectedRevision: "1",
@@ -139,7 +126,7 @@ export async function seedOversight(env: {
 		const p = created.plant;
 		if (opts.lead)
 			ok(
-				await runtime.transaction(async (tx) =>
+				await gatedTransaction(runtime, async (tx) =>
 					onboarding.answerLead(tx, ctx(owner, p), {
 						requestKey: randomUUID(),
 						expectedRevision: await revision(p),
@@ -164,7 +151,7 @@ export async function seedOversight(env: {
 	}
 
 	async function person(owner: Account, p: Owner, displayName: string, stage: string) {
-		const r = await runtime.transaction((tx) =>
+		const r = await gatedTransaction(runtime, (tx) =>
 			peopleWriter.createPerson(tx as never, ctx(owner, p), {
 				requestKey: randomUUID(),
 				input: {
@@ -178,23 +165,24 @@ export async function seedOversight(env: {
 		return ok<{ person: { id: string } }>(r as never, `person ${displayName}`).person.id;
 	}
 
-	// The organizations adapter as the production mount runs it, with the request proof kept here instead of mailed.
 	const proofs = new Map<string, string>();
 	const api = createOrganizationAdapter(
 		{
 			async invitation(_tx, v) {
-				proofs.set(v.invitationId, v.proof);
+				proofs.set(
+					v.invitationId,
+					connectionLink("https://example.test", "/connections/respond", v.invitationId, v.proof).split("#")[1]!,
+				);
 			},
-			// As the production mount: ending or changing a link stops queued digest work that read the old grant.
 			invalidate: (_tx, v) =>
 				sql`UPDATE job SET state='superseded',claim_generation=claim_generation+1,lease_owner=NULL,lease_until=NULL,
 				revision=revision+1,finished_at=clock_timestamp() WHERE subject_record_id=${v.sourceId} AND kind='digest'
 				AND state IN ('ready','retry_wait','claimed')`,
 		},
-		{ candidates: async () => [] },
+		geographyReference,
 	);
 	const write = (a: Account, selected: Owner, name: string, expectedRevision: string, input: unknown) =>
-		runtime.transaction(async (tx) => {
+		gatedTransaction(runtime, async (tx) => {
 			if (!(await RequestActor.claimWrite(tx, a.sessionId as never, selected as never))) throw Error("unavailable");
 			return (api as never as Record<string, (...args: unknown[]) => Promise<unknown>>)[name]!(
 				tx,
@@ -213,10 +201,6 @@ export async function seedOversight(env: {
 				)
 			).rows[0]!.revision,
 		);
-	/**
-	 * `subject` asks `org` to connect, addressed to `orgOwner` (an Owner or Admin there), who approves; then the subject
-	 * turns off every category not in `shared`. An address takes three requests in 30 days. Returns the relationship id.
-	 */
 	async function link(
 		subject: Owner,
 		subjectOwner: Account,
@@ -259,7 +243,6 @@ export async function seedOversight(env: {
 		return id;
 	}
 
-	// Seats.
 	const ruth = await account("Ruth Alvarez", "sending_network", "Hill Country Network");
 	const sam = await account("Sam Ortega", "sending_network", "Hill Country Network");
 	const lee = await account("Lee Park", "sending_network", "Hill Country Network");
@@ -275,7 +258,6 @@ export async function seedOversight(env: {
 	const cedar = await organization("Cedar Park Church", "sending_church", [[ann, "owner"]]);
 	const gulf = await organization("Gulf Coast Network", "sending_network", [[gulfOwner, "owner"]]);
 
-	// Plants. Dana owns Harvest Point; Marcus holds its lead planter role now.
 	const dana = await account("Dana Ortiz", "plant_precreation");
 	const priya = await account("Priya Shah", "plant_precreation");
 	const ben = await account("Ben Ortiz", "plant_precreation");
@@ -287,7 +269,6 @@ export async function seedOversight(env: {
 	const oc = await plant(grace2, "Oak Cliff Church", "Dallas", "TX", { phase: 2, lead: false, launch: "2027-09-12" });
 	const bayou = await plant(remy, "Bayou Church", "Houston", "TX", { phase: 1, lead: true });
 
-	// Harvest Point's people: Marcus takes over the lead planter role from Dana; one person serves on two teams.
 	const marcus = await person(dana, hp, "Marcus Hill", "leader");
 	const hpPeople = [marcus];
 	for (const [n, stage] of [
@@ -300,7 +281,6 @@ export async function seedOversight(env: {
 		["Eli Park", "interviewed"],
 	] as const)
 		hpPeople.push(await person(dana, hp, n, stage));
-	// Contact details the oversight pages must never show.
 	await admin.execute(sql`UPDATE person SET phone='512-555-0142', street='12 Private Lane' WHERE id=${marcus}`);
 	await admin.execute(sql`UPDATE team_tenure SET ended_on=current_date WHERE plant_id=${hp.id} AND ended_on IS NULL`);
 	await admin.execute(sql`INSERT INTO team_tenure(plant_id,role_id,person_id,started_on)
@@ -318,7 +298,6 @@ export async function seedOversight(env: {
 		await admin.execute(sql`INSERT INTO team_tenure(plant_id,role_id,person_id,started_on)
 			VALUES(${hp.id},${r.rows[0]!.id},${hpPeople[1]},current_date)`);
 	}
-	// Twelve open top-level tasks (two overdue), checklist rows on one, two waived, one cancelled and one complete.
 	const task = async (status = "not_started", extra: { due?: string; parent?: string; deleted?: boolean } = {}) => {
 		const id = randomUUID();
 		await admin.execute(sql`INSERT INTO task(id,plant_id,title,category,priority,status,created_at,due_kind,due_date,
@@ -336,7 +315,6 @@ export async function seedOversight(env: {
 	await task("not_started", { deleted: true });
 	await task("complete");
 
-	// Eastside Commons shares everything with Hill Country: meetings, teams, training and Wiki reading.
 	const ecPeople: string[] = [];
 	for (const [n, stage] of [
 		["Jo Rivera", "core_group"],
@@ -406,21 +384,18 @@ export async function seedOversight(env: {
 			VALUES(${reader.accountId},${article},${ec.id},0.6,${done ? sql`clock_timestamp()` : null},
 			${done ? articleRevision : null},'v1',0,false)`);
 
-	// Links. Harvest Point shares People, Tasks and Meetings (none held) with Hill Country, not Ministry teams; Grace
-	// Austin sees everything. Westlake is linked to Grace Austin and Gulf Coast only.
 	const westlakeOwner = await account("Wes Hale", "plant_precreation");
 	const westlake = await plant(westlakeOwner, "Westlake Church", "Austin", "TX", { phase: 1, lead: false });
 	await link(grace, paul, network, ruth);
-	await link(hp, dana, network, ruth, ["people", "tasks", "meetings"]);
+	await link(hp, dana, network, ruth, ["people", "tasks", "meetings", "ministry_teams", "shared_findings"]);
 	await link(hp, dana, grace, paul);
 	await link(ec, priya, network, ruth);
 	await link(ec, priya, grace, paul);
 	await link(mf, ben, network, sam, ["people"]);
-	await link(oc, grace2, network, sam, ["tasks"]);
+	await link(oc, grace2, network, sam, ["people", "meetings", "tasks", "ministry_teams", "shared_findings"]);
 	await link(bayou, remy, gulf, gulfOwner);
 	await link(westlake, westlakeOwner, grace, paul);
 	await link(westlake, westlakeOwner, gulf, gulfOwner);
-	// Cedar Park asked Hill Country to connect: one request is waiting, one expired.
 	for (const [age, email] of [
 		["1 day", `requests.${tag}@oversight-preview.example.test`],
 		["31 days", `old.requests.${tag}@oversight-preview.example.test`],
@@ -430,6 +405,142 @@ export async function seedOversight(env: {
 			VALUES(${invitation},${cedar.id},'church_network',${email},${randomUUID()},'pending',clock_timestamp() - ${age}::interval,1)`);
 		await admin.execute(sql`INSERT INTO relationship_invitation(invitation_id,sending_church_id,organization_id,
 			inviter_description,subject_revision) VALUES(${invitation},${cedar.id},${network.id},'Cedar Park Church',1)`);
+	}
+
+	const mia = await account("Mia Torres", "plant_precreation");
+	await admin.execute(sql`INSERT INTO seat(account_id,plant_id,role,accepted_at)
+		VALUES(${mia.accountId},${hp.id},'member',clock_timestamp())`);
+	await seedLaunch();
+	await seedRules();
+
+	async function seedLaunch() {
+		await installGeographyRelease(admin);
+		const launchIn = async (p: Owner, days: number) => {
+			await admin.execute(sql`INSERT INTO launch(plant_id,status,target_date)
+				SELECT ${p.id},'scheduled',(clock_timestamp() AT TIME ZONE pl.timezone)::date + ${days}::int FROM plant pl
+				WHERE pl.id=${p.id} ON CONFLICT (plant_id) DO UPDATE SET status='scheduled', target_date=excluded.target_date`);
+			for (const [i, m] of SEED.entries())
+				await admin.execute(sql`INSERT INTO launch_milestone(plant_id,title,area,position,template_key,completed_at)
+					VALUES(${p.id},${m.title},${m.area},${i},${m.key},${p.id === hp.id && i < 4 ? sql`clock_timestamp()` : null})
+					ON CONFLICT DO NOTHING`);
+		};
+		await launchIn(ec, 10);
+		await launchIn(hp, 30);
+		await launchIn(oc, 20);
+		await launchIn(mf, 5);
+		const responsibility = async (p: Owner, team: string, key: string, holder: string | null) => {
+			const t = await admin.execute(
+				sql`INSERT INTO team(plant_id,name,state,sort_order) VALUES(${p.id},${team},'active',2) RETURNING id`,
+			);
+			const r = await admin.execute(sql`INSERT INTO team_role(plant_id,team_id,name,leadership,sort_order,
+				responsibility_key) VALUES(${p.id},${t.rows[0]!.id},${team + " lead"},true,0,${key}) RETURNING id`);
+			if (holder)
+				await admin.execute(sql`INSERT INTO team_tenure(plant_id,role_id,person_id,started_on)
+					VALUES(${p.id},${r.rows[0]!.id},${holder},current_date)`);
+		};
+		await responsibility(ec, "Sunday worship", "worship", ecPeople[1]!);
+		for (const who of ecPeople.slice(1, 3))
+			await admin.execute(sql`INSERT INTO training_credit(plant_id,person_id,program_id,kind,version,earned_on)
+				VALUES(${ec.id},${who},${programId},'earned',${version},current_date)`);
+		await responsibility(hp, "Sunday worship", "worship", hpPeople[2]!);
+		await responsibility(hp, "Children's ministry", "children", null);
+		const olive = await person(grace2, oc, "Olive Grant", "launch_team");
+		await responsibility(oc, "Sunday worship", "worship", olive);
+		const g = await admin.execute(
+			sql`INSERT INTO training_program(plant_id,name,required) VALUES(${oc.id},'Safe kids',true) RETURNING id, version`,
+		);
+		await admin.execute(sql`INSERT INTO training_assignment(plant_id,program_id,person_id,version,state,effective_on)
+			VALUES(${oc.id},${g.rows[0]!.id},${olive},${g.rows[0]!.version},'active',current_date)`);
+		await admin.execute(sql`INSERT INTO launch_summary(plant_id,version,body,saved_at,published_at) VALUES
+			(${hp.id},1,${"Our preview service drew 140 people. Thank you for praying with us as we head into Launch Sunday."},
+			clock_timestamp(),clock_timestamp()),
+			(${hp.id},2,${"Draft: guests Jane Doe and Carl Ruiz came with the Bensons."},clock_timestamp(),NULL)`);
+		for (const [p, city, code] of [
+			[hp, "Round Rock", "12420"],
+			[ec, "Austin", "12420"],
+			[oc, "Dallas", "19100"],
+		] as const)
+			await admin.execute(sql`INSERT INTO plant_geography(plant_id,city,state_province,country,region_item_id,
+				reference_version_id,committed_at,effective_at)
+				SELECT ${p.id},${city},'TX','US',i.id,v.id,clock_timestamp(),clock_timestamp()
+				FROM reference_item i, reference_version v JOIN reference_item d ON d.id=v.item_id
+				WHERE i.kind='geography_region' AND i.canonical_key=${"omb-23-01/" + code}
+				AND d.kind='geography_dataset' AND d.canonical_key='omb-23-01'`);
+	}
+
+	async function seedRules() {
+		const day = (p: Owner, days: number) =>
+			sql`(SELECT (clock_timestamp() AT TIME ZONE timezone)::date + ${days}::int FROM plant WHERE id=${p.id})`;
+		const ownerPerson = async (p: Owner, a: Account, name: string) => {
+			await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,
+				commitment_state,pipeline_position,state,created_at,linked_account_id)
+				SELECT ${randomUUID()},${p.id},${p.id},${name},'other','leader','adult','unknown','1','live',clock_timestamp(),
+				${a.accountId} WHERE NOT EXISTS(SELECT FROM person WHERE tenant_id=${p.id} AND linked_account_id=${a.accountId})`);
+			await admin.execute(
+				sql`UPDATE person SET stage='leader' WHERE tenant_id=${p.id} AND linked_account_id=${a.accountId}`,
+			);
+		};
+		const followUps = async (p: Owner, owner: Account, about: string, due: [number, boolean][]) => {
+			for (const [days, owned] of due) {
+				const id = randomUUID();
+				await admin.execute(sql`INSERT INTO task(id,plant_id,title,category,priority,status,created_at,due_kind,
+					due_date,person_id) VALUES(${id},${p.id},'Call after the Vision meeting','follow_up','medium','not_started',
+					clock_timestamp(),'date_only',${day(p, days)},${about})`);
+				if (owned)
+					await admin.execute(
+						sql`INSERT INTO task_assignee(plant_id,task_id,account_id) VALUES(${p.id},${id},${owner.accountId})`,
+					);
+			}
+		};
+		const adult = async (p: Owner, owner: Account, name: string, days: number) => {
+			const id = await person(owner, p, name, "launch_team");
+			await admin.execute(sql`UPDATE person SET adult_classification='adult' WHERE id=${id}`);
+			await admin.execute(sql`INSERT INTO commitment(id,plant_id,person_id,kind,signed_on,recorded_at)
+				VALUES(${randomUUID()},${p.id},${id},'launch_team',${day(p, -days)},clock_timestamp())`);
+			return id;
+		};
+		const training = async (p: Owner, people: string[], complete: number) => {
+			const g = await admin.execute(sql`INSERT INTO training_program(plant_id,name,required)
+				VALUES(${p.id},'Child safety',true) RETURNING id, version`);
+			const { id, version } = g.rows[0] as { id: string; version: number };
+			for (const [i, who] of people.entries()) {
+				await admin.execute(sql`INSERT INTO training_assignment(plant_id,program_id,person_id,version,state,effective_on)
+					VALUES(${p.id},${id},${who},${version},'active',current_date)`);
+				if (i < complete)
+					await admin.execute(sql`INSERT INTO training_credit(plant_id,person_id,program_id,kind,version,earned_on)
+						VALUES(${p.id},${who},${id},'earned',${version},current_date)`);
+			}
+		};
+		await ownerPerson(hp, dana, "Dana Ortiz");
+		await followUps(hp, dana, hpPeople[6]!, [
+			[-3, false],
+			[-1, true],
+			[2, false],
+		]);
+		const hpAdults = [await adult(hp, dana, "Nina Brooks", 60), await adult(hp, dana, "Owen Price", 24)];
+		await training(hp, [...hpAdults, hpPeople[1]!], 1);
+
+		await ownerPerson(oc, grace2, "Grace Kim");
+		const guest = await person(grace2, oc, "Luis Romero", "following_up");
+		await followUps(oc, grace2, guest, [
+			[-2, false],
+			[-6, false],
+			[-1, true],
+		]);
+		const withdrawn = await adult(oc, grace2, "Hana Mori", 26);
+		await admin.execute(sql`INSERT INTO commitment_change(id,plant_id,person_id,kind,effective_on)
+			VALUES(${randomUUID()},${oc.id},${withdrawn},'withdrawn',${day(oc, -3)})`);
+		const ocAdults = [withdrawn, await adult(oc, grace2, "Ivy Chen", 70)];
+		await training(oc, [...ocAdults, guest], 2);
+
+		const run = randomUUID();
+		await admin.execute(sql`INSERT INTO network_intelligence_run(id,organization_id,rubric_version,ran_at)
+			VALUES(${run},${network.id},'everyfield-network/v1',clock_timestamp()-interval '1 day')`);
+		await admin.execute(sql`INSERT INTO network_intelligence_plant(run_id,plant_id,launched,days_to_launch,unfilled_roles,
+			outstanding_training,region_item_id,state_province,country)
+			SELECT ${run},g.plant_id,false,x.days,x.unfilled,x.training,g.region_item_id,'TX','US' FROM plant_geography g
+			JOIN (VALUES (${hp.id}::uuid,29,1,0),(${ec.id}::uuid,11,0,0),(${oc.id}::uuid,21,0,1)) x(plant,days,unfilled,training)
+			ON x.plant=g.plant_id`);
 	}
 
 	const seat = (a: Account) => ({ cookie: a.cookie, accountId: a.accountId, email: a.email });
@@ -443,6 +554,8 @@ export async function seedOversight(env: {
 			graceOwner: seat(paul),
 			cedarOwner: seat(ann),
 			harvestPointOwner: seat(dana),
+			eastsideOwner: seat(priya),
+			harvestPointMember: seat(mia),
 		},
 		organizations: { network: network.id, grace: grace.id, cedar: cedar.id, gulf: gulf.id },
 		plants: {

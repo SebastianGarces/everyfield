@@ -1,4 +1,4 @@
-import test, { before, after } from "node:test";
+import test, { before, after, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { wrapLanguageModel } from "../../../packages/evry/node_modules/ai/dist/index.js";
@@ -9,6 +9,7 @@ import type {
 import {
 	approveProposal,
 	cancelProposal,
+	projectError,
 	cancelTurn,
 	createConversation,
 	executeProposal,
@@ -21,30 +22,37 @@ import {
 	submitTurn,
 	type EvryActor,
 } from "../../../packages/evry/src/index.ts";
+import { waitingOnLock } from "../../support/fixture.mts";
+import { pinSchemaClock } from "../../support/test-database.mts";
+import type { SQL } from "../../../packages/db/src/query.ts";
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
 import { evryActor } from "../../../packages/evry/src/context/actor.ts";
-import { scriptedModel } from "../../../packages/evry/src/runtime/scripted.ts";
-import { transaction } from "../../../apps/web/src/server/platform/database.ts";
-import { claimDue, finishClaim, recoverLease, type Claim } from "../../../apps/web/src/server/jobs/queue.ts";
+import { scriptedModel } from "../../../packages/evry-scripted/src/scripted.ts";
+import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
+import { claimDue, finishClaim, recoverLease, type Claim } from "../../../packages/domain/src/jobs/queue.ts";
 import {
 	accounts,
 	actor,
 	admin,
 	db,
+	otherPlant,
 	people,
 	plant,
 	queries,
-	role,
 	setup,
 	sql,
 	teardown,
 	work,
 } from "../runtime/support.mts";
 
-// The task reminder port of a stage change or retirement. These people hold no dated, assigned task, so a replan
-// here would be a bug.
 const noReminders = async () => {
 	throw Error("unexpected task reminder replan");
+};
+const noPorts = {
+	reminders: noReminders,
+	phaseNotices: async () => {
+		throw Error("unexpected phase notice");
+	},
 };
 
 before(setup);
@@ -59,37 +67,66 @@ const lease = (claim: Claim) => ({
 const counted = (start: number) =>
 	queries.slice(start).filter((q) => !/^(BEGIN|COMMIT|ROLLBACK)/i.test(q.trim())).length;
 
-/** Claims the next approved effect through the WP-031 queue and runs it, as the app worker does. */
 async function effects() {
 	const [claim] = await claimDue(db, ["evry_effect"], 1, 60);
 	if (!claim) return null;
 	const start = queries.length;
-	const outcome = await executeProposal(db, lease(claim), noReminders);
+	const outcome = await executeProposal(db, lease(claim), noPorts);
 	const statements = counted(start);
 	if (outcome !== "lost")
 		await transaction(db, (tx) => finishClaim(tx, claim, { state: outcome === "failed" ? "failed" : "succeeded" }));
 	return { outcome, statements };
 }
 
-/**
- * Runs the next approved effect while another transaction holds the plant row, so the executor passes its first
- * check and then waits for write authority. `during` runs while it waits; then the plant row is released.
- */
-async function stalledEffect(during: (claim: Claim) => Promise<void>, leaseSeconds = 60) {
+async function backendPid(tx: Parameters<Parameters<typeof admin.transaction>[0]>[0]) {
+	const [row] = (await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`)).rows;
+	assert.ok(row);
+	return row.pid;
+}
+
+async function passTime(to: SQL) {
+	const [row] = (
+		await admin.execute<{ schema: string; at: number }>(
+			sql`SELECT current_schema() AS schema,ceil(extract(epoch FROM greatest(${to},pg_catalog.clock_timestamp()))*1000)::float8+1 AS at`,
+		)
+	).rows;
+	assert.ok(row);
+	await pinSchemaClock(admin, row.schema, new Date(Number(row.at)));
+	return row.schema;
+}
+async function resetClock(schema: string) {
+	for (const fn of ["clock_timestamp", "statement_timestamp", "transaction_timestamp", "now"])
+		await admin.execute(sql.raw(`DROP FUNCTION IF EXISTS "${schema}".${fn}()`));
+}
+
+async function stalledEffect(
+	t: TestContext,
+	{ leaseSeconds, lapse }: { leaseSeconds: number; lapse: (claim: Claim) => SQL },
+	during: (claim: Claim, stillWaiting: () => Promise<void>) => Promise<void> = async () => {},
+) {
 	const [claim] = await claimDue(db, ["evry_effect"], 1, leaseSeconds);
 	assert.ok(claim);
 	let running: Promise<string> | undefined;
+	const settled = new AbortController();
 	await admin.transaction(async (tx) => {
 		await tx.execute(sql`SELECT id FROM plant WHERE id=${plant} FOR UPDATE`);
-		running = executeProposal(db, lease(claim), noReminders);
-		for (let waiting = 0, deadline = Date.now() + 20_000; !waiting;) {
-			assert.ok(Date.now() < deadline, "the executor never waited for write authority");
-			const r = await admin.execute(
-				sql`SELECT count(*)::int n FROM pg_stat_activity WHERE wait_event_type='Lock' AND usename=${role} AND query LIKE '%write_gate%'`,
-			);
-			waiting = (r.rows[0] as { n: number }).n;
-		}
-		await during(claim);
+		const holder = await backendPid(tx);
+		running = executeProposal(db, lease(claim), noPorts);
+		running.finally(() => settled.abort()).catch(() => {});
+		const stillWaiting = async () => {
+			if (!(await waitingOnLock(admin, { blockedBy: holder, signal: settled.signal })))
+				assert.fail(
+					`timing setup did not happen: the executor ended (${await running}) instead of waiting on the held plant lock`,
+				);
+		};
+		await stillWaiting();
+		const schema = await passTime(lapse(claim));
+		t.after(() => resetClock(schema));
+		const [row] = (await tx.execute<{ passed: boolean }>(sql`SELECT ${lapse(claim)}<=clock_timestamp() AS passed`))
+			.rows;
+		assert.equal(row?.passed, true, "the lapse happens while the executor waits");
+		await during(claim, stillWaiting);
+		await stillWaiting();
 	});
 	const outcome = await running!;
 	if (outcome !== "lost")
@@ -97,7 +134,6 @@ async function stalledEffect(during: (claim: Claim) => Promise<void>, leaseSecon
 	return outcome;
 }
 
-/** Asks Evry for a change in a new conversation, runs the turn and returns the proposal from its review card. */
 async function propose(who: EvryActor, text: string) {
 	const c = await createConversation(db, who, { requestKey: randomUUID() });
 	await submitTurn(db, who, c.id, { requestKey: randomUUID(), text });
@@ -128,7 +164,6 @@ async function effectJobs(proposalId: string) {
 	);
 	return r.rows.map((row) => row.state as string);
 }
-/** The approval witness a trusted review control sends: the exact revision and digest the person saw. */
 const witness = (p: { revision: number; digest: string }) => ({ revision: p.revision, digest: p.digest });
 async function refusal(promise: Promise<unknown>) {
 	return promise.then(
@@ -159,7 +194,6 @@ test("AC:UI45-004 AC:UI45-003 AC:INH-REGRESSION-REVISED-APPROVAL AC:INH-REGRESSI
 	await readReview(db, owner, proposal.id);
 	assert.equal(counted(start), 1);
 
-	// Preparing a review inside a running turn is one statement, and needs that turn's current claim.
 	const c = await createConversation(db, owner, { requestKey: randomUUID() });
 	await submitTurn(db, owner, c.id, { requestKey: randomUUID(), text: "hold this turn" });
 	const [turn] = await claimDue(db, ["assistant_turn"], 1, 240);
@@ -176,14 +210,12 @@ test("AC:UI45-004 AC:UI45-003 AC:INH-REGRESSION-REVISED-APPROVAL AC:INH-REGRESSI
 	await cancelTurn(db, owner, c.id);
 	assert.equal(await prepareProposal(db, owner, run, c.id, call), null);
 
-	// Another account or context sees nothing, and cannot approve.
 	for (const who of ["member", "foreign"] as const) {
 		const other = await actor(who);
 		assert.equal(await refusal(readReview(db, other, proposal.id)), "not_found");
 		assert.equal(await refusal(approveProposal(db, other, proposal.id, witness(proposal), null)), "not_found");
 	}
 
-	// Editing a reviewed fact makes a new revision; the old approval witness no longer applies.
 	start = queries.length;
 	const revised = await reviseProposal(db, owner, proposal.id, {
 		operation: "people.updatePerson",
@@ -200,7 +232,6 @@ test("AC:UI45-004 AC:UI45-003 AC:INH-REGRESSION-REVISED-APPROVAL AC:INH-REGRESSI
 	);
 	assert.deepEqual(await effectJobs(proposal.id), []);
 
-	// A double confirm queues one effect; the second returns the same approval.
 	start = queries.length;
 	const first = await approveProposal(db, owner, proposal.id, witness(revised), null);
 	assert.equal(counted(start), 1);
@@ -211,7 +242,6 @@ test("AC:UI45-004 AC:UI45-003 AC:INH-REGRESSION-REVISED-APPROVAL AC:INH-REGRESSI
 	assert.deepEqual([first.replayed, a.replayed, b.replayed, first.proposal.status], [false, true, true, "approved"]);
 	assert.deepEqual(await effectJobs(proposal.id), ["ready"]);
 
-	// Two workers: the effect runs once, in a fixed number of statements.
 	const runs = (await Promise.all([effects(), effects()])).filter((r) => r !== null);
 	assert.deepEqual(
 		runs.map((r) => r.outcome),
@@ -224,13 +254,12 @@ test("AC:UI45-004 AC:UI45-003 AC:INH-REGRESSION-REVISED-APPROVAL AC:INH-REGRESSI
 		[(await person(people.casey)).city, audits.length, audits[0]!.action, audits[0]!.actor_id],
 		["Denver", 1, "people.updated", accounts.owner.id],
 	);
-	assert.deepEqual(audits[0]!.after_value, { city: "Denver" });
+	assert.deepEqual(audits[0]!.after_value, { fields: ["city"] });
 	assert.deepEqual(
 		[done.status, done.outcome, done.executing, done.receipt?.receiptId],
 		["approved", "completed", false, audits[0]!.id],
 	);
 
-	// Confirming, retrying or cancelling again returns the recorded outcome and repeats nothing.
 	assert.equal((await approveProposal(db, owner, proposal.id, witness(revised), null)).proposal.outcome, "completed");
 	assert.equal((await retryUnresolvedEffects(db, owner, proposal.id)).retried, false);
 	const cancel = await cancelProposal(db, owner, proposal.id);
@@ -239,7 +268,7 @@ test("AC:UI45-004 AC:UI45-003 AC:INH-REGRESSION-REVISED-APPROVAL AC:INH-REGRESSI
 	assert.deepEqual([(await effectAudits(proposal.id)).length, await effectJobs(proposal.id)], [1, ["succeeded"]]);
 });
 
-test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or after expiry, even one that lapses while the effect waits, or a cancelled one, starts nothing", async () => {
+test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or after expiry, even one that lapses while the effect waits, or a cancelled one, starts nothing", async (t) => {
 	const owner = await actor("owner");
 	const before = await person(people.casey);
 	const { proposal } = await propose(owner, "Change Casey's phone to 555-0100");
@@ -247,13 +276,14 @@ test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or
 	assert.equal(await refusal(approveProposal(db, owner, proposal.id, witness(proposal), null)), "review_expired");
 	assert.equal((await readReview(db, owner, proposal.id)).status, "expired");
 
-	// A fresh review gets a new expiry; an approval that lapses before the effect starts still changes nothing.
 	const fresh = await reviseProposal(db, owner, proposal.id, {
 		operation: "people.updatePerson",
 		revision: 1,
 		input: { personId: people.casey, patch: { phone: "555-0100" } },
 	});
-	assert.ok(fresh.expiresAt.getTime() - Date.now() > 14 * 60_000);
+	const [clock] = (await admin.execute<{ now: string }>(sql`SELECT clock_timestamp()::text AS now`)).rows;
+	assert.ok(clock);
+	assert.ok(fresh.expiresAt.getTime() - Date.parse(clock.now) > 14 * 60_000);
 	await approveProposal(db, owner, proposal.id, witness(fresh), null);
 	await admin.execute(sql`UPDATE proposal SET expires_at=clock_timestamp() WHERE id=${proposal.id}`);
 	assert.equal((await effects())?.outcome, "expired");
@@ -261,7 +291,6 @@ test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or
 	assert.deepEqual([lapsed.status, lapsed.outcome], ["expired", null]);
 	assert.equal(await refusal(retryUnresolvedEffects(db, owner, proposal.id)), "review_expired");
 
-	// An approval that lapses while the effect waits for write authority does not publish it either.
 	const late = await reviseProposal(db, owner, proposal.id, {
 		operation: "people.updatePerson",
 		revision: 2,
@@ -269,15 +298,11 @@ test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or
 	});
 	await approveProposal(db, owner, proposal.id, witness(late), null);
 	await admin.execute(
-		sql`UPDATE proposal SET expires_at=clock_timestamp()+interval '1 second' WHERE id=${proposal.id}`,
+		sql`UPDATE proposal SET expires_at=clock_timestamp()+interval '1 minute' WHERE id=${proposal.id}`,
 	);
-	const outcome = await stalledEffect(async () => {
-		for (let passed = false; !passed;) {
-			const r = await admin.execute(
-				sql`SELECT expires_at<=clock_timestamp() AS passed FROM proposal WHERE id=${proposal.id}`,
-			);
-			passed = (r.rows[0] as { passed: boolean }).passed;
-		}
+	const outcome = await stalledEffect(t, {
+		leaseSeconds: 300,
+		lapse: () => sql`(SELECT expires_at FROM proposal WHERE id=${proposal.id})`,
 	});
 	const waited = await readReview(db, owner, proposal.id);
 	assert.deepEqual(
@@ -285,7 +310,6 @@ test("AC:INH-REGRESSION-EXPIRED-APPROVAL AC:UI45-004 AC:SEC-12 an approval at or
 		["expired", "expired", null, []],
 	);
 
-	// Cancel before the effect starts: the queued effect never runs.
 	const again = await reviseProposal(db, owner, proposal.id, {
 		operation: "people.updatePerson",
 		revision: 3,
@@ -321,10 +345,16 @@ test("AC:INH-REGRESSION-REVOKED-SEAT AC:SEC-02 AC:B03-036 AC:SEC-12 INV-tenancy:
 			"access_denied",
 		],
 		[
-			"person changed since the review",
-			() => admin.execute(sql`UPDATE person SET city='Elgin',revision=revision+1 WHERE id=${people.alexChen}`),
-			async () => undefined,
-			"revision_conflict",
+			"person retired since the review",
+			() =>
+				admin.execute(
+					sql`UPDATE person SET state='retired',retired_at=clock_timestamp(),revision=revision+1 WHERE id=${people.alexChen}`,
+				),
+			() =>
+				admin.execute(
+					sql`UPDATE person SET state='live',retired_at=NULL,revision=revision+1 WHERE id=${people.alexChen}`,
+				),
+			"access_denied",
 		],
 	];
 	for (const [name, change, restore, code] of cases) {
@@ -346,11 +376,9 @@ test("AC:INH-REGRESSION-REVOKED-SEAT AC:SEC-02 AC:B03-036 AC:SEC-12 INV-tenancy:
 			["refused", "refused", code, expected, []],
 			name,
 		);
-		// A refused effect is never retried under the old approval.
 		assert.equal(await refusal(retryUnresolvedEffects(db, owner, proposal.id)), "review_closed", name);
 	}
 
-	// Signing out the approving session refuses an effect that has not started.
 	const session = randomUUID();
 	await admin.execute(
 		sql`INSERT INTO auth_session(id,user_id,token,expires_at) VALUES(${session},${accounts.owner.user},${randomUUID()},clock_timestamp()+interval '1 hour')`,
@@ -366,33 +394,31 @@ test("AC:INH-REGRESSION-REVOKED-SEAT AC:SEC-02 AC:B03-036 AC:SEC-12 INV-tenancy:
 	);
 });
 
-test("AC:EVRY-LEASE-FENCE AC:INH-REGRESSION-RETRY AC:INH-EDGES-12: an executor stalled before or after its first check cannot publish once its claim is replaced; a retry never repeats a completed effect", async () => {
+test("AC:EVRY-LEASE-FENCE AC:INH-REGRESSION-RETRY AC:INH-EDGES-12: an executor stalled before or after its first check cannot publish once its claim is replaced; a retry never repeats a completed effect", async (t) => {
 	const owner = await actor("owner");
 	const { proposal } = await propose(owner, "Change Rivera's city to Naperville");
 	await approveProposal(db, owner, proposal.id, witness(proposal), null);
 	assert.equal((await readReview(db, owner, proposal.id)).executing, true);
-	// The executor passes its first check, then waits for the plant lock while its 2-second lease runs out. It holds
-	// the job's share lock from its first read, so recovery skips the claim while it runs. When the lock frees, it
-	// must not publish the change, its audit row or an outcome; recovery then replaces the claim.
 	let stalled: Claim | undefined;
-	const outcome = await stalledEffect(async (claim) => {
-		stalled = claim;
-		for (let passed = false; !passed;) {
-			const r = await admin.execute(sql`SELECT lease_until<=clock_timestamp() AS passed FROM job WHERE id=${claim.id}`);
-			passed = (r.rows[0] as { passed: boolean }).passed;
-		}
-		assert.equal(await recoverLease(admin), 0);
-	}, 2);
+	const outcome = await stalledEffect(
+		t,
+		{ leaseSeconds: 60, lapse: (claim) => sql`(SELECT lease_until FROM job WHERE id=${claim.id})` },
+		async (claim, stillWaiting) => {
+			stalled = claim;
+			const recovered = await recoverLease(admin);
+			await stillWaiting();
+			assert.equal(recovered, 0);
+		},
+	);
 	assert.equal(outcome, "lost");
 	assert.equal(await recoverLease(admin), 1);
 	assert.deepEqual([await effectAudits(proposal.id), (await person(people.alexRivera)).city], [[], "Chicago"]);
-	// The outcome is unknown, not failed: the retry resumes the same effect key.
 	assert.equal((await readReview(db, owner, proposal.id)).outcome, "unknown");
 	const start = queries.length;
 	assert.equal((await retryUnresolvedEffects(db, owner, proposal.id)).retried, true);
 	assert.equal(counted(start), 1);
 	assert.equal((await effects())?.outcome, "completed");
-	assert.equal(await executeProposal(db, lease(stalled!), noReminders), "lost");
+	assert.equal(await executeProposal(db, lease(stalled!), noPorts), "lost");
 	const retry = await retryUnresolvedEffects(db, owner, proposal.id);
 	assert.deepEqual([retry.retried, retry.proposal.outcome], [false, "completed"]);
 	assert.equal(await effects(), null);
@@ -410,7 +436,6 @@ test("AC:UI45-006 AC:EVRY-CONTEXT-BOUNDS a review's fields leave model input onc
 		model: scriptedModel(),
 		middleware: { specificationVersion: "v4", transformParams: async ({ params }) => (calls.push(params), params) },
 	}) as LanguageModelV4;
-	// Robin is retired as the review is saved, before the next model call reads its input.
 	await admin.execute(
 		sql.raw(`CREATE FUNCTION f6_retire() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN
 			UPDATE person SET state='retired',retired_at=clock_timestamp() WHERE id='${robin}' AND id::text=NEW.review->'target'->>'id';
@@ -451,27 +476,12 @@ test("AC:EVRY-LEASE-FENCE an executor whose lease expires while it waits for the
 	const before = await person(people.alexChen);
 	const [claim] = await claimDue(db, ["evry_effect"], 1, 60);
 	assert.ok(claim);
-	await admin.execute(
-		sql`UPDATE job SET lease_until=clock_timestamp()+interval '2000 milliseconds' WHERE id=${claim.id}`,
-	);
 	let running: Promise<string> | undefined;
-	// Another transaction holds the job row unchanged; the executor reaches publication and waits for its share lock
-	// until the lease has passed.
 	await admin.transaction(async (tx) => {
 		await tx.execute(sql`SELECT id FROM job WHERE id=${claim.id} FOR UPDATE`);
-		running = executeProposal(db, lease(claim), noReminders);
-		// The executor's session (the test runtime role) waits on a lock; its query text is too long to match reliably.
-		for (let waiting = 0, deadline = Date.now() + 20_000; !waiting;) {
-			assert.ok(Date.now() < deadline, "the executor never waited for the job row");
-			const r = await admin.execute(
-				sql`SELECT count(*)::int n FROM pg_stat_activity WHERE wait_event_type='Lock' AND usename=${role}`,
-			);
-			waiting = (r.rows[0] as { n: number }).n;
-		}
-		for (let passed = false; !passed;) {
-			const r = await admin.execute(sql`SELECT lease_until<=clock_timestamp() AS passed FROM job WHERE id=${claim.id}`);
-			passed = (r.rows[0] as { passed: boolean }).passed;
-		}
+		running = executeProposal(db, lease(claim), noPorts);
+		await waitingOnLock(admin, { blockedBy: await backendPid(tx) });
+		await tx.execute(sql`UPDATE job SET lease_until=clock_timestamp()-interval '1 millisecond' WHERE id=${claim.id}`);
 	});
 	assert.equal(await running!, "lost");
 	const after = await readReview(db, owner, proposal.id);
@@ -485,7 +495,6 @@ test("AC:SEC-02 INV-tenancy: a review read takes no lock that a sign-out or sess
 	const owner = await actor("owner");
 	const { proposal } = await propose(owner, "Change Casey's city to Wheaton");
 	await db.transaction(async (tx) => {
-		// The read's transaction stays open while another connection changes the reader's session.
 		assert.equal((await readReview(tx as unknown as typeof db, owner, proposal.id)).status, "pending");
 		await admin.transaction(async (other) => {
 			await other.execute(sql`SET LOCAL lock_timeout = '2s'`);
@@ -508,11 +517,9 @@ test("INV-effect-recovery: an approved effect that no worker took within 60 s re
 	const start = queries.length;
 	assert.equal((await retryUnresolvedEffects(db, owner, proposal.id)).retried, true);
 	assert.equal(counted(start), 1);
-	// The old job no worker took is superseded, so the next claim takes the new job at once, not the old one first.
 	assert.deepEqual(await effectJobs(proposal.id), ["superseded", "ready"]);
 	const [claim] = await claimDue(db, ["evry_effect"], 1, 60);
-	assert.equal(await executeProposal(db, lease(claim!), noReminders), "completed");
-	// The review reports the saved outcome before the job finishes: nothing the person sees waits for finishClaim.
+	assert.equal(await executeProposal(db, lease(claim!), noPorts), "completed");
 	const shown = await readReview(db, owner, proposal.id);
 	assert.deepEqual([shown.outcome, shown.executing], ["completed", false]);
 	assert.equal(await transaction(db, (tx) => finishClaim(tx, claim!, { state: "succeeded" })), true);
@@ -571,7 +578,6 @@ test("INV-budget: a conversation's page read brings every review card's current 
 	await admin.execute(
 		sql`UPDATE person SET state='retired',retired_at=clock_timestamp() WHERE id=${ids["Indigo Marsh"]}`,
 	);
-	// A card that names another account's proposal: its review is never read for this owner.
 	const { proposal: theirs } = await propose(await actor("foreign"), "Change Quinn's city to Springfield");
 	await admin.execute(sql`WITH c AS (
 			UPDATE conversation SET last_sequence=last_sequence+1,updated_at=clock_timestamp() WHERE id=${c.id} RETURNING id,last_sequence
@@ -606,11 +612,9 @@ test("INV-budget: a conversation's page read brings every review card's current 
 	}
 	assert.equal(await refusal(readReview(db, owner, theirs.id)), "not_found");
 
-	// The next page (the after cursor) brings the reviews of its own cards only.
 	const later = await readConversation(db, owner, c.id, pending.sequence);
 	assert.deepEqual(Object.keys(later.reviews).sort(), [expired.id, withheld.id, theirs.id].sort());
 
-	// Access to reviewed writes ended: the conversation still reads, but no review does.
 	const seat = sql`account_id=${accounts.owner.id} AND plant_id IS NOT NULL`;
 	await admin.execute(sql`UPDATE seat SET role='member' WHERE ${seat}`);
 	try {
@@ -621,4 +625,62 @@ test("INV-budget: a conversation's page read brings every review card's current 
 	} finally {
 		await admin.execute(sql`UPDATE seat SET role='owner' WHERE ${seat}`);
 	}
+});
+
+test("INV-church-changed: approving the old church's pending proposal after the seat moves church is refused as church_changed and changes nothing", async () => {
+	const [id, user, session] = [randomUUID(), randomUUID(), randomUUID()];
+	await admin.execute(
+		sql`INSERT INTO auth_user(id,email,email_verified,name) VALUES(${user},${id + "@example.test"},true,'Mover')`,
+	);
+	await admin.execute(
+		sql`INSERT INTO account(id,auth_user_id,registration_state,registration_kind) VALUES(${id},${user},'active','planter')`,
+	);
+	await admin.execute(
+		sql`INSERT INTO auth_session(id,user_id,token,expires_at) VALUES(${session},${user},${randomUUID()},clock_timestamp()+interval '1 day')`,
+	);
+	const seat = (church: string) =>
+		admin.execute(
+			sql`INSERT INTO seat(account_id,plant_id,role,accepted_at) VALUES(${id},${church},'admin',clock_timestamp())`,
+		);
+	const fresh = async () => evryActor((await readViewer(db, session as never))!.authority!);
+	await seat(plant);
+	const before = await fresh();
+	const { proposal } = await propose(before, "Change Chen's city to Joliet");
+	const { proposal: theirs } = await propose(await actor("owner"), "Change Chen's city to Joliet");
+	const approve = (as: EvryActor, p: { id: string; revision: number; digest: string }) =>
+		refusal(approveProposal(db, as, p.id, witness(p), null));
+	const missing = { ...proposal, id: randomUUID() };
+	const state = async () => {
+		const r = await admin.execute(sql`SELECT p.state,p.outcome,p.approved_at,p.job_id,
+			(SELECT count(*)::int FROM audit_event a WHERE a.subject_id=p.conversation_id) AS audits,
+			(SELECT count(*)::int FROM job j WHERE j.kind='evry_effect') AS jobs FROM proposal p WHERE p.id=${proposal.id}`);
+		const row = r.rows[0] as { state: string; outcome: string | null; approved_at: unknown; job_id: string | null };
+		return { ...row, city: (await person(people.alexChen)).city, effects: await effectJobs(proposal.id) };
+	};
+
+	await admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${id}`);
+	const seatless = await fresh();
+	assert.equal(seatless.seatId, null);
+	for (const as of [seatless, before]) assert.equal(await approve(as, proposal), "not_found");
+
+	await seat(otherPlant);
+	const moved = await fresh();
+	assert.equal(moved.owner.id, otherPlant);
+	const pending = await state();
+	assert.equal(pending.state, "pending");
+	const thrown = await approveProposal(db, moved, proposal.id, witness(proposal), null).then(
+		() => assert.fail("a moved seat must not approve the old church's proposal"),
+		(e: unknown) => e,
+	);
+	const { correlationId, ...body } = projectError(thrown);
+	assert.match(correlationId, /^[0-9a-f-]{36}$/);
+	assert.deepEqual(body, { code: "church_changed", retry: "never", outcome: "refused" });
+	assert.equal(await approve(moved, missing), "not_found");
+	assert.equal(await approve(moved, theirs), "not_found");
+	assert.deepEqual(
+		await state(),
+		pending,
+		"the proposal stays pending: no approval, effect job, record write or audit row",
+	);
+	assert.equal(await refusal(readReview(db, moved, proposal.id)), "not_found", "a review read keeps its code");
 });

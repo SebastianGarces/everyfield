@@ -15,6 +15,11 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `affiliation(invitation_id)` | `invitation(id)` | restrict | Invitation owner is an endpoint, not always the plant. Serialized acceptance validates exact endpoints and tenant kind; consent cannot be inherited. |
 | `affiliation(recognition_operation_id)` | `audit_event(id)` | restrict | D70 command identity correlation; the producer validates the actual owner, exact source and current authority in its transaction. Retained evidence grants no access. |
 | `affiliation(id)` | `record(id)` | restrict | Subtype trigger binds actual record owner for a global/public or retained body-free variant whose live root pointer is nullable. |
+| `answer_review(note_id)` | `person_note(id)` | set_null | The send's note is a person_note of the same organization: the send's write reads it by note, organization and live pipeline person in the same statement. Deleting the note leaves the send with no note, so it reads as no longer shared. |
+| `answer_review(organization_id)` | `organization(id)` | restrict |  |
+| `answer_review(person_id, organization_id)` | `person(id, tenant_id)` | cascade |  |
+| `answer_review(reviewer_seat_id)` | `seat(id)` | restrict | Current reviewer seat belongs to the exact organization. The send's write checks the seat's organization and that it is current; each read checks it again and grants nothing beyond the send. |
+| `answer_review(sender_id)` | `account(id)` | set_null |  |
 | `article_editor_state(organization_id)` | `organization(id)` | restrict |  |
 | `article_editor_state(article_id)` | `reference_item(id)` | restrict | Canonical item is a global or entitled organization source identity; serialized boundary validates item kind, canonical identity and exact current source rights, without transferring ownership. |
 | `article_editor_state(current_revision_id, organization_id)` | `article_revision(id, tenant_id)` | restrict |  |
@@ -29,6 +34,18 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `article_revision(author_id)` | `account(id)` | restrict |  |
 | `article_revision(section_id)` | `reference_item(id)` | restrict | Canonical item is a global or entitled organization source identity; serialized boundary validates item kind, canonical identity and exact current source rights, without transferring ownership. |
 | `article_revision(id, tenant_id)` | `record(id, tenant_id)` | restrict |  |
+| `assessment_feedback(account_id)` | `account(id)` | cascade |  |
+| `assessment_feedback(plant_id)` | `plant(id)` | cascade |  |
+| `assessment_feedback(run_id, plant_id)` | `assessment_run(id, plant_id)` | cascade |  |
+| `assessment_insight(plant_id)` | `plant(id)` | cascade |  |
+| `assessment_insight(run_id, plant_id)` | `assessment_run(id, plant_id)` | cascade |  |
+| `assessment_release(plant_id)` | `plant(id)` | cascade |  |
+| `assessment_release(run_id, plant_id)` | `assessment_run(id, plant_id)` | cascade |  |
+| `assessment_run(plant_id)` | `plant(id)` | cascade |  |
+| `assessment_run(requested_by)` | `account(id)` | set_null |  |
+| `assessment_seen(account_id)` | `account(id)` | cascade |  |
+| `assessment_seen(plant_id)` | `plant(id)` | cascade |  |
+| `assessment_seen(run_id, plant_id)` | `assessment_run(id, plant_id)` | cascade |  |
 | `assignment_feedback(enrollment_id, organization_id)` | `development_enrollment(id, organization_id)` | restrict |  |
 | `assignment_feedback(milestone_id, version_id, organization_id)` | `development_milestone(id, version_id, organization_id)` | restrict |  |
 | `assignment_feedback(writer_id)` | `account(id)` | restrict |  |
@@ -93,8 +110,8 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `development_program_version(organization_id)` | `organization(id)` | restrict |  |
 | `development_program_version(id, organization_id)` | `record(id, tenant_id)` | restrict |  |
 | `development_program_version(program_id, organization_id)` | `development_program(id, organization_id)` | restrict |  |
-| `development_reading(article_id)` | `reference_item(id)` | restrict |  |
-| `development_reading(revision_id)` | `article_revision(id)` | restrict |  |
+| `development_reading(article_id)` | `reference_item(id)` | restrict | A reading pins an article of the global library or of the organization's own Wiki, never another owner's. The program-plan save in programs.ts takes the article from a published revision whose tenant_id is the global library or the organization. The row grants no library access. |
+| `development_reading(revision_id)` | `article_revision(id)` | restrict | A reading pins a published revision of the global library or of the organization's own Wiki, never another owner's. The program-plan save in programs.ts accepts a revision only when its tenant_id is the global library or the organization. The row grants no library access. |
 | `development_reading(version_id, organization_id)` | `development_program_version(id, organization_id)` | restrict |  |
 | `development_stage(organization_id)` | `organization(id)` | restrict |  |
 | `development_stage(id, organization_id)` | `record(id, tenant_id)` | restrict |  |
@@ -119,6 +136,8 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `enrollment_milestone(enrollment_id, organization_id)` | `development_enrollment(id, organization_id)` | restrict |  |
 | `enrollment_milestone(milestone_id, version_id, organization_id)` | `development_milestone(id, version_id, organization_id)` | restrict |  |
 | `enrollment_milestone(recorder_id)` | `account(id)` | restrict |  |
+| `evry_question_day(account_id)` | `account(id)` | cascade |  |
+| `feature_flag(tenant_id)` | `tenant(id)` | restrict |  |
 | `feedback(account_id)` | `account(id)` | restrict |  |
 | `feedback(id, account_id)` | `record(id, tenant_id)` | restrict |  |
 | `file_object(tenant_id)` | `tenant(id)` | restrict |  |
@@ -132,6 +151,10 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `generated_document(id, tenant_id)` | `record(id, tenant_id)` | restrict |  |
 | `generated_document(source_document_id, tenant_id)` | `document(id, tenant_id)` | restrict |  |
 | `generated_document(source_revision_id, tenant_id)` | `document_revision(id, tenant_id)` | restrict |  |
+| `guardian_contact(child_person_id, plant_id)` | `person(id, tenant_id)` | cascade |  |
+| `guardian_contact(guardian_person_id, plant_id)` | `person(id, tenant_id)` | cascade |  |
+| `guardian_contact(household_id, plant_id)` | `household(id, plant_id)` | cascade |  |
+| `guardian_contact(plant_id)` | `plant(id)` | no_action |  |
 | `household(plant_id)` | `plant(id)` | restrict |  |
 | `household(id, plant_id)` | `record(id, tenant_id)` | restrict |  |
 | `identity_proof(account_id)` | `account(id)` | restrict |  |
@@ -149,17 +172,26 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `job(id, tenant_id)` | `record(id, tenant_id)` | restrict |  |
 | `launch(plant_id)` | `plant(id)` | restrict |  |
 | `launch(reference_version_id)` | `reference_version(id)` | restrict |  |
+| `launch(gathering_organization_id)` | `organization(id)` | set_null |  |
+| `launch(outcome_recorded_by)` | `account(id)` | set_null |  |
+| `launch_debrief(plant_id)` | `launch(plant_id)` | cascade |  |
+| `launch_debrief(saved_by)` | `account(id)` | set_null |  |
+| `launch_debrief(submitted_by)` | `account(id)` | set_null |  |
+| `launch_guest(plant_id)` | `launch(plant_id)` | cascade |  |
+| `launch_guest(person_id, plant_id)` | `person(id, tenant_id)` | cascade |  |
+| `launch_guest(recorded_by)` | `account(id)` | set_null |  |
 | `launch_milestone(source_version_id)` | `reference_version(id)` | restrict |  |
 | `launch_milestone(id, plant_id)` | `record(id, tenant_id)` | restrict |  |
 | `launch_milestone(plant_id)` | `launch(plant_id)` | restrict |  |
 | `launch_milestone(completed_by)` | `account(id)` | set_null |  |
+| `launch_summary(plant_id)` | `launch(plant_id)` | cascade |  |
+| `launch_summary(published_by)` | `account(id)` | set_null |  |
+| `launch_summary(saved_by)` | `account(id)` | set_null |  |
 | `leadership_conversation(pipeline_person_id, organization_id)` | `pipeline_person(id, organization_id)` | restrict |  |
-| `leadership_conversation(staff_seat_id)` | `seat(id)` | restrict |  |
+| `leadership_conversation(staff_seat_id, organization_id)` | `seat(id, organization_id)` | restrict |  |
 | `lifecycle_witness(account_id)` | `account(id)` | restrict |  |
 | `lifecycle_witness(plant_id)` | `plant(id)` | restrict |  |
 | `lifecycle_witness(requester_id)` | `account(id)` | restrict |  |
-| `lifecycle_witness(seat_id)` | `seat(id)` | restrict | Body-free revocation witness identifies a seat endpoint; synchronized witness writer validates exact seat kind and original identity before clearing live linkage on purge. |
-| `lifecycle_witness(affiliation_id)` | `affiliation(id)` | restrict | Body-free revocation witness identifies a relationship endpoint; synchronized witness writer validates exact affiliation identity and permitted counterparty before clearing live linkage on purge. |
 | `lifecycle_witness(id)` | `record(id)` | restrict | Subtype trigger binds actual record owner for a global/public or retained body-free variant whose live root pointer is nullable. |
 | `mail(tenant_id)` | `tenant(id)` | restrict |  |
 | `mail(recipient_account_id)` | `account(id)` | restrict |  |
@@ -188,6 +220,14 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `meeting_kit_item(assignee_person_id, plant_id)` | `person(id, tenant_id)` | restrict |  |
 | `message_template(plant_id)` | `plant(id)` | cascade |  |
 | `message_template(id, plant_id)` | `record(id, tenant_id)` | restrict |  |
+| `network_intelligence_feedback(account_id)` | `account(id)` | cascade |  |
+| `network_intelligence_feedback(run_id)` | `network_intelligence_run(id)` | cascade | A rating belongs to its author's account inside the run's organization. Reads and writes check the author's current seat in that organization; the relation grants no plant access. |
+| `network_intelligence_plant(plant_id)` | `plant(id)` | cascade |  |
+| `network_intelligence_plant(region_item_id)` | `reference_item(id)` | restrict | The Region is a global official reference item (OMB 23-01), not a tenant body; it grants nothing. |
+| `network_intelligence_plant(released_run_id)` | `assessment_run(id)` | set_null | The released result a run captured belongs to the plant; each read rechecks the plant's current link and sharing, so the relation grants no plant access. |
+| `network_intelligence_plant(run_id)` | `network_intelligence_run(id)` | cascade | A run's plant rows and ratings belong to the run's organization. Each read joins the run on its organization and rechecks the plant's current link and sharing; the relation grants no plant access. |
+| `network_intelligence_run(organization_id)` | `organization(id)` | restrict |  |
+| `network_intelligence_run(requested_by)` | `account(id)` | set_null |  |
 | `notice(tenant_id)` | `tenant(id)` | restrict |  |
 | `notice(recipient_id)` | `account(id)` | restrict |  |
 | `notice(source_record_id)` | `record(id)` | restrict | Own inbox context may refer to an exact entitled source in another tenant; no inherited grant. |
@@ -380,6 +420,9 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `training_program(team_id, plant_id)` | `team(id, plant_id)` | restrict |  |
 | `venue(plant_id)` | `plant(id)` | restrict |  |
 | `venue(id, plant_id)` | `record(id, tenant_id)` | restrict |  |
+| `wiki_default_source(account_id)` | `account(id)` | cascade |  |
+| `wiki_default_source(organization_id)` | `organization(id)` | cascade |  |
+| `wiki_default_source(plant_id)` | `plant(id)` | cascade |  |
 
 ## Person references
 
@@ -388,6 +431,7 @@ Every declared Person FK has one registration in `target.json.person_references`
 | Consumer | Person field and owner | Producers |
 |---|---|---|
 | `invitation` | `resident_person_id, tenant_id` | WP-004, WP-006, WP-008, WP-009 |
+| `launch_guest` | `person_id, plant_id` | WP-046 |
 | `person` | `merged_into_person_id, tenant_id` | WP-004, WP-006, WP-011, WP-012 |
 | `person_note` | `person_id, tenant_id` | WP-004, WP-006, WP-014, WP-098 |
 | `person_skill` | `person_id, plant_id` | WP-004, WP-012 |
@@ -419,3 +463,6 @@ Every declared Person FK has one registration in `target.json.person_references`
 | `commitment_change` | `person_id, plant_id` | WP-014 |
 | `training_assignment` | `person_id, plant_id` | WP-019 |
 | `training_credit` | `person_id, plant_id` | WP-019 |
+| `answer_review` | `person_id, organization_id` | WP-102 |
+| `guardian_contact` | `child_person_id, plant_id` | WP-012, WP-021 |
+| `guardian_contact` | `guardian_person_id, plant_id` | WP-012, WP-021 |

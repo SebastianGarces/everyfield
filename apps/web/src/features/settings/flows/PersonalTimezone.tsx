@@ -5,21 +5,13 @@ import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader }
 import { StatusBadge } from "@everyfield/ui/display";
 import { useState } from "react";
 import type { TimezonePreference } from "../port";
-import type { Outcome, Refusal } from "../save";
-import { SaveError } from "../SettingsDialog";
+import { refusalFor, type Outcome, type Refusal } from "../save";
+import { SaveError } from "../SaveError";
 import { useFlows } from "../store";
-import { formatInstant, formatLocalDate, nextMonday, zoneLabel } from "../time";
+import { formatInstant, formatLocalDate, nextMonday, zoneLabel } from "../../../components/time.ts";
 import { usePersonalZoneChoice } from "./usePersonalZoneChoice";
 import { ZonePicker } from "./ZonePicker";
 
-/**
- * Your own time zone (REQ-IDN-033), separate from the church's. Until you confirm one, it says so and asks; it never
- * takes the church, device or UTC zone for you. A change starts at the first Monday after now in the new zone. The
- * saved zone comes with Your account, so this row asks the server nothing until you choose a zone.
- *
- * Saving closes the dialog and shows the new zone at once. A refusal puts the saved zone back and says why, with a way
- * back into the dialog, which keeps the choice and its request key, so a retry after a lost reply is not saved twice.
- */
 export function PersonalTimezone({
 	preference,
 	onSaved,
@@ -83,8 +75,8 @@ export function PersonalTimezone({
 				}}
 				onSettled={(result) => {
 					setPending(null);
-					if (result.ok) onSaved(result.value);
-					else setFailure(result.refusal);
+					if (result.status === "ok") onSaved(result.value);
+					else setFailure(refusalFor(result));
 				}}
 			/>
 		</div>
@@ -101,7 +93,6 @@ function PersonalTimezoneDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	current: TimezonePreference;
-	/** The zone being saved, shown in the row before the reply. */
 	onSaving: (preference: TimezonePreference) => void;
 	onSettled: (result: Outcome<TimezonePreference>) => void;
 }) {
@@ -121,11 +112,11 @@ function PersonalTimezoneDialog({
 		if (!preview) return;
 		onSaving({ status: "confirmed", timeZone: preview.newZone, revision: preview.expectedRevision });
 		const result = await send();
-		if (result) onSettled(result.ok ? { ok: true, value: result.value.preference } : result);
+		if (result) onSettled(result.status === "ok" ? { status: "ok", value: result.value.preference } : result);
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog drawer open={open} onOpenChange={onOpenChange}>
 			<DialogContent size="sm">
 				<DialogHeader
 					icon={Clock01Icon}

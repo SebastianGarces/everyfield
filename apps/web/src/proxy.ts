@@ -1,35 +1,67 @@
+import { IDENTITY_LINK_SECONDS } from "@everyfield/contracts/identity";
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
-/**
- * The request's path, which Next.js gives no server layout. Its one reader is `sectionSeed` in
- * features/settings/routes.tsx, which the product frame calls to open Settings on first paint.
- */
-export const PATH_HEADER = "x-everyfield-path";
+export const EMAIL_CHANGE_PROOF_COOKIE = "ef-email-change-proof";
+export const EMAIL_CHANGE_PATH = "/confirm-email";
+
+export const LINK_PROOFS = {
+	"/reset-password": { cookie: "ef-reset-proof", answer: "/api/auth/reset-password" },
+	"/verify-email": { cookie: "ef-verify-proof", answer: "/api/auth/verify-email" },
+} as const;
+export type LinkProofPage = keyof typeof LINK_PROOFS;
+
+export const isLinkProofPage = (path: string): path is LinkProofPage => Object.hasOwn(LINK_PROOFS, path);
+
+export function linkProofCookies(page: LinkProofPage, value: string, maxAge: number, secure: boolean): string[] {
+	const { cookie, answer } = LINK_PROOFS[page];
+	return [page, answer].map(
+		(path) =>
+			`${cookie}=${encodeURIComponent(value)}; Path=${path}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`,
+	);
+}
+
+function keepLinkProof(request: NextRequest, page: LinkProofPage, proof: string) {
+	const clean = request.nextUrl.clone();
+	clean.searchParams.delete("token");
+	const response = NextResponse.redirect(clean);
+	const secure = request.nextUrl.protocol === "https:";
+	for (const cookie of linkProofCookies(page, proof, IDENTITY_LINK_SECONDS, secure))
+		response.headers.append("set-cookie", cookie);
+	return response;
+}
+
+function keepEmailChangeProof(request: NextRequest, proof: string) {
+	const clean = request.nextUrl.clone();
+	clean.searchParams.delete("token");
+	const response = NextResponse.redirect(clean);
+	response.cookies.set(EMAIL_CHANGE_PROOF_COOKIE, proof, {
+		httpOnly: true,
+		sameSite: "lax",
+		secure: request.nextUrl.protocol === "https:",
+		path: EMAIL_CHANGE_PATH,
+		maxAge: 24 * 60 * 60,
+	});
+	return response;
+}
 
 export function proxy(request: NextRequest) {
+	const path = request.nextUrl.pathname;
+	const token = request.nextUrl.searchParams.get("token");
+	if (isLinkProofPage(path)) return token ? keepLinkProof(request, path, token) : NextResponse.next();
+	if (path === EMAIL_CHANGE_PATH && token) return keepEmailChangeProof(request, token);
 	if (!getSessionCookie(request)) {
 		const signin = new URL("/signin", request.url);
 		signin.searchParams.set("returnTo", request.nextUrl.pathname + request.nextUrl.search);
 		return NextResponse.redirect(signin);
 	}
-	const headers = new Headers(request.headers);
-	headers.set(PATH_HEADER, request.nextUrl.pathname);
-	return NextResponse.next({ request: { headers } });
+	return NextResponse.next();
 }
 
-// The matcher holds every top-level product prefix whose page sends a signed-out visitor to sign-in: the (frame) group
-// (communication, documents, follow-ups, intelligence, me, meetings, ministries, network, notifications, people,
-// settings, tasks) plus /home and /onboarding. The proxy sends a visitor with no session cookie to /signin?returnTo=<path> before
-// any server work, and sets PATH_HEADER on the rest; the pages still check the real session. Routes that serve
-// signed-out visitors stay out: /wiki (crawler previews), rsvp, unsubscribe, email-preferences, confirm-email,
-// account-deletion, connections/respond, the identity pages, access, design, marketing, legal and /api. The one
-// product section outside the matcher, /wiki, sends a signed-out reader to sign-in from its page
-// (features/wiki/routes.tsx) instead.
 export const config = {
 	matcher: [
 		"/communication/:path*",
-		"/documents/:path*",
+		"/documents/:path((?!written/import$).*)?",
 		"/follow-ups/:path*",
 		"/intelligence/:path*",
 		"/me/:path*",
@@ -37,10 +69,14 @@ export const config = {
 		"/ministries/:path*",
 		"/network/:path*",
 		"/notifications/:path*",
+		"/overview/:path*",
 		"/people/:path*",
 		"/settings/:path*",
 		"/tasks/:path*",
 		"/home",
 		"/onboarding/:path*",
+		"/confirm-email",
+		"/reset-password",
+		"/verify-email",
 	],
 };

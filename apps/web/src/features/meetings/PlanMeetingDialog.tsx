@@ -1,6 +1,6 @@
 "use client";
 
-import { defaultTitle, timeText } from "@everyfield/contracts/common";
+import { dayText, defaultTitle, timeText } from "@everyfield/contracts/common";
 
 import { CalendarAdd01Icon, Edit02Icon } from "@hugeicons/core-free-icons";
 import {
@@ -16,37 +16,52 @@ import {
 	RadioGroup,
 	Select,
 	Textarea,
+	InlineAlert,
 } from "@everyfield/ui/controls";
-import { useEffect, useState } from "react";
-import { editMeeting, listMinistries, listVenues, scheduleMeeting } from "./actions.ts";
-import { offsetText } from "../shared/dates.ts";
+import { useState } from "react";
+import { createRead, useRead } from "../../components/read.tsx";
+import { editMeeting, scheduleMeeting } from "./actions.ts";
+import { listMinistries, listVenues } from "./fetch.ts";
+import { offsetText } from "../../components/dates.ts";
 import { problemText, TYPE_LABEL, TYPES, type Detail, type MeetingType, type Outcome, type Venue } from "./model.ts";
+import { changesKept, CHOOSE_FIRST, type ConflictField } from "../../components/save/conflict.ts";
 import {
 	DialogNotice,
-	focusFirstProblem,
 	NoticeInDialog,
 	SaveButton,
+	useProblemFocus,
 	type SaveIntent,
 } from "../../components/save/parts.tsx";
-import { Problem } from "./parts.tsx";
+import { useMergedDraft } from "../../components/save/useMergedDraft.ts";
+import { SaveConflict } from "../../components/save/SaveConflict.tsx";
 
 type Choice = { instant: string; offsetSeconds: number };
-/** A ministry a team meeting can name: one that is not archived. */
+type Fold = { choices: Choice[]; offset: number | null };
 type Ministry = { id: string; name: string };
+type Place = { choice: string; name: string; address: string };
 type Draft = {
 	type: MeetingType;
-	/** A team meeting's ministry; empty until one is chosen. */
 	teamId: string;
 	title: string;
 	date: string;
 	time: string;
-	/** "keep" (edit: the copied place stays), "none", "new" or a saved place's ID. */
-	place: string;
-	placeName: string;
-	placeAddress: string;
+	place: Place;
 	notes: string;
 };
+type Kept = { base: Draft; draft: Draft; fold: Fold | null; problem?: "conflict" };
 const blank = (v: string) => (v.trim() === "" ? null : v.trim());
+
+const savedPlaces = createRead(() => listVenues({ limit: 100 }).then((r) => (r.status === "ok" ? r.value.items : [])), {
+	failed: (): Venue[] => [],
+});
+const teamMinistries = createRead(() => listMinistries().then((r) => (r.status === "ok" ? r.value : [])), {
+	failed: (): Ministry[] => [],
+});
+
+export function prefetchPlanReads(editing: boolean) {
+	savedPlaces.prefetch();
+	if (!editing) teamMinistries.prefetch();
+}
 
 function initial(meeting: Detail | undefined, ministry: Ministry | undefined): Draft {
 	return {
@@ -55,18 +70,26 @@ function initial(meeting: Detail | undefined, ministry: Ministry | undefined): D
 		title: meeting?.title ?? "",
 		date: meeting?.localDate ?? "",
 		time: meeting?.localTime ?? "18:30",
-		place: meeting ? (meeting.venue ? "keep" : "none") : "none",
-		placeName: "",
-		placeAddress: "",
+		place: placeOf(meeting),
 		notes: meeting?.notes ?? "",
 	};
 }
 
-/**
- * Plan a meeting, or edit one (REQ-MTG-002, REQ-MTG-003). The place is copied into the meeting when it is saved, so a
- * later change to the saved place does not rewrite this meeting. A new place is created in the same save. A time that
- * happens twice when the clocks fall back asks which one; a time that does not exist is refused with a reason.
- */
+const NO_PLACE: Place = { choice: "none", name: "", address: "" };
+function placeOf(meeting: Detail | undefined): Place {
+	const venue = meeting?.venue;
+	return venue ? { choice: venue.id ?? "copied", name: venue.name, address: venue.address } : NO_PLACE;
+}
+
+const MEETING = "this meeting";
+const FIELDS: readonly ConflictField<Draft>[] = [
+	{ key: "title", label: "Title", text: (d) => d.title },
+	{ key: "date", label: "Date", text: (d) => (d.date ? dayText(d.date) : "") },
+	{ key: "time", label: "Start time", text: (d) => (d.time ? timeText(d.time) : "") },
+	{ key: "place", label: "Place", text: (d) => d.place.name || "No place yet" },
+	{ key: "notes", label: "Notes", text: (d) => d.notes },
+];
+
 export function PlanMeetingDialog<E extends { problem?: string }>({
 	open,
 	onOpenChange,
@@ -79,137 +102,106 @@ export function PlanMeetingDialog<E extends { problem?: string }>({
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** The page's save lane: its notice shows on the page while the dialog is closed, and inside it while open. */
 	lane: SaveIntent<E>;
-	/** The meeting to edit. Without it the dialog plans a new one. */
 	meeting?: Detail;
-	/** A new meeting only: plan a team meeting for this ministry, already chosen. */
 	ministry?: Ministry;
 	onSaved?: (meeting: Detail) => void;
-	/** Edit only: the meeting as it will look, shown while the save runs; null when the answer arrives. */
 	onPreview?: (meeting: Detail | null) => void;
-	/** Edit only: reads the meeting again after a save refused as out of date; resolves once the latest shows. */
 	onStale?: () => Promise<unknown>;
 }) {
-	// The form stays mounted while the dialog is closed, so an edit that fails after the dialog closed reopens with
-	// the person's input and the reason.
+	const [kept, setKept] = useState<Kept | null>(null);
+	const close = () => {
+		setKept(null);
+		onOpenChange(false);
+	};
 	return (
 		<NoticeInDialog {...lane.noticeProps}>
-			<Dialog open={open} onOpenChange={onOpenChange}>
-				<Form
-					open={open}
-					lane={lane}
-					meeting={meeting}
-					onClose={() => onOpenChange(false)}
-					onReopen={() => onOpenChange(true)}
-					onSaved={onSaved}
-					onPreview={onPreview}
-					onStale={onStale}
-					ministry={ministry}
-				/>
+			<Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+				{open ? (
+					<Form
+						lane={lane}
+						meeting={meeting}
+						kept={kept}
+						onClose={close}
+						onKeep={(next) => {
+							setKept(next);
+							onOpenChange(true);
+						}}
+						onSaved={onSaved}
+						onPreview={onPreview}
+						onStale={onStale}
+						ministry={ministry}
+					/>
+				) : null}
 			</Dialog>
 		</NoticeInDialog>
 	);
 }
 
 function Form<E extends { problem?: string }>({
-	open,
 	lane,
 	meeting,
+	kept,
 	onClose,
-	onReopen,
+	onKeep,
 	onSaved,
 	onPreview,
 	onStale,
 	ministry,
 }: {
-	open: boolean;
 	lane: SaveIntent<E>;
 	meeting?: Detail;
+	kept: Kept | null;
 	onClose: () => void;
-	onReopen: () => void;
+	onKeep: (kept: Kept) => void;
 	onSaved?: (meeting: Detail) => void;
 	onPreview?: (meeting: Detail | null) => void;
 	onStale?: () => Promise<unknown>;
 	ministry?: Ministry;
 }) {
 	const editing = meeting !== undefined;
-	const [draft, setDraft] = useState(() => initial(meeting, ministry));
-	const [ministries, setMinistries] = useState<Ministry[] | null>(null);
-	const [touched, setTouched] = useState(false);
-	const [choices, setChoices] = useState<Choice[] | null>(null);
-	const [offset, setOffset] = useState<number | null>(null);
-	const [venues, setVenues] = useState<Venue[] | null>(null);
-	// A problem found before sending (which of two times); the server's refusals show in the lane's notice.
-	const [problem, setProblem] = useState<string | null>(null);
+	const latest = initial(meeting, ministry);
+	const merged = useMergedDraft({
+		base: kept?.base ?? latest,
+		latest,
+		start: kept?.draft,
+		fields: editing ? FIELDS : [],
+	});
+	const draft = merged.values;
+	const [touched, setTouched] = useState(kept !== null && !kept.problem);
+	const [fold, setFold] = useState<Fold | null>(kept?.fold ?? null);
+	const [problem, setProblem] = useState<string | null>(
+		kept?.problem && !merged.rows.length ? changesKept(MEETING) : null,
+	);
+	const [focusProblem, refuseProblem] = useProblemFocus();
+	const venues = useRead(savedPlaces).value;
+	const ministries = useRead(editing ? null : teamMinistries).value;
+	const choices = fold?.choices ?? null;
+	const offset = fold?.offset ?? null;
 	const pending = lane.saving;
-	// Each opening starts from the meeting as it is now, unless it reopens after a failed save.
-	const [wasOpen, setWasOpen] = useState(open);
-	const [keep, setKeep] = useState(false);
-	const [opening, setOpening] = useState(open ? 1 : 0);
-	if (open !== wasOpen) {
-		setWasOpen(open);
-		if (open) setOpening((n) => n + 1);
-		if (open && keep) setKeep(false);
-		else if (open) {
-			setDraft(initial(meeting, ministry));
-			setTouched(false);
-			setChoices(null);
-			setOffset(null);
-			setProblem(null);
-		}
-	}
 	const set = (patch: Partial<Draft>) => {
-		setDraft((d) => ({ ...d, ...patch }));
-		// A new date or time is a new question: an earlier fold choice no longer applies.
-		if ("date" in patch || "time" in patch) {
-			setChoices(null);
-			setOffset(null);
-		}
+		merged.set(patch);
+		if ("date" in patch || "time" in patch) setFold(null);
 	};
 
-	// Saved places load each time the dialog opens (not with the page), so a place added in Places since the last
-	// opening is there. The last list stays on screen while the new one loads.
-	useEffect(() => {
-		if (opening === 0) return;
-		let live = true;
-		listVenues({ limit: 100 }).then(
-			(r) => live && setVenues(r.status === "ok" ? r.value.items : []),
-			() => live && setVenues((v) => v ?? []),
-		);
-		return () => {
-			live = false;
-		};
-	}, [opening]);
-	// The ministries a team meeting can name load the same way, and only for a new meeting.
-	useEffect(() => {
-		if (opening === 0 || editing) return;
-		let live = true;
-		listMinistries().then(
-			(r) => live && setMinistries(r.status === "ok" ? r.value : []),
-			() => live && setMinistries((m) => m ?? []),
-		);
-		return () => {
-			live = false;
-		};
-	}, [opening, editing]);
 	const team = !editing && draft.type === "team_meeting";
 
 	const missing = {
 		teamId: team && draft.teamId === "",
 		date: draft.date === "",
 		time: draft.time === "",
-		placeName: draft.place === "new" && draft.placeName.trim() === "",
-		placeAddress: draft.place === "new" && draft.placeAddress.trim() === "",
+		placeName: draft.place.choice === "new" && draft.place.name.trim() === "",
+		placeAddress: draft.place.choice === "new" && draft.place.address.trim() === "",
 	};
-	const venue =
-		draft.place === "none"
+	const typedPlace = { name: draft.place.name.trim(), address: draft.place.address.trim() };
+	const samePlace = editing && JSON.stringify(draft.place) === JSON.stringify(latest.place);
+	const venue = samePlace
+		? undefined
+		: draft.place.choice === "none"
 			? { kind: "none" as const }
-			: draft.place === "new"
-				? { kind: "new" as const, venue: { name: draft.placeName.trim(), address: draft.placeAddress.trim() } }
-				: draft.place === "keep"
-					? undefined
-					: { kind: "existing" as const, venueId: draft.place };
+			: draft.place.choice === "new" || draft.place.choice === "copied"
+				? { kind: "new" as const, venue: typedPlace }
+				: { kind: "existing" as const, venueId: draft.place.choice };
 	const when = { date: draft.date, time: draft.time, ...(offset !== null ? { offsetSeconds: offset } : {}) };
 
 	async function submit(event: React.FormEvent) {
@@ -217,9 +209,8 @@ function Form<E extends { problem?: string }>({
 		setTouched(true);
 		setProblem(null);
 		if (lane.wait) return;
-		// Focus goes to the first field to fix once React has drawn the errors; the entered values stay.
-		if (Object.values(missing).some(Boolean)) return focusFirstProblem(event.currentTarget as HTMLFormElement);
-		if (choices && offset === null) return setProblem("ambiguous_local_time");
+		if (Object.values(missing).some(Boolean) || merged.unchosen) return refuseProblem();
+		if (choices && offset === null) return setProblem(problemText("ambiguous_local_time"));
 		if (editing) {
 			const moved = draft.date !== meeting.localDate || draft.time !== meeting.localTime;
 			const patch = {
@@ -228,8 +219,6 @@ function Form<E extends { problem?: string }>({
 				...(moved || offset !== null ? when : {}),
 				...(venue ? { venue } : {}),
 			};
-			// The page shows the change at once; the answer confirms it, or the page goes back and the dialog reopens.
-			const chosen = venues?.find((v) => v.id === draft.place);
 			onPreview?.({
 				...meeting,
 				title: blank(draft.title),
@@ -237,32 +226,35 @@ function Form<E extends { problem?: string }>({
 				notes: blank(draft.notes),
 				localDate: draft.date as Detail["localDate"],
 				localTime: draft.time,
-				venue:
-					draft.place === "keep"
-						? meeting.venue
-						: draft.place === "none"
-							? null
-							: draft.place === "new"
-								? { id: null, name: draft.placeName.trim(), address: draft.placeAddress.trim() }
-								: chosen
-									? { id: chosen.id, name: chosen.name, address: chosen.address }
-									: meeting.venue,
+				venue: samePlace
+					? meeting.venue
+					: draft.place.choice === "none"
+						? null
+						: {
+								...typedPlace,
+								id: venue?.kind === "existing" ? (venue.venueId as NonNullable<Detail["venue"]>["id"]) : null,
+							},
 			});
 			onClose();
+			let answered: Choice[] | undefined;
 			await lane.save({
 				what: "The meeting",
-				send: (key) => editMeeting(key, meeting.revision, meeting.id, patch).then((r) => keepChoices(r)),
+				send: (key) =>
+					editMeeting(key, meeting.revision, meeting.id, patch).then((r) => {
+						if (r.status === "refused" && r.choices) answered = r.choices;
+						return r;
+					}),
 				ok: (value: { meeting: Detail }) => {
 					onPreview?.(null);
 					onSaved?.(value.meeting);
 				},
-				// The page goes back, and the dialog opens again with the person's input and the refusal. Out of date, it
-				// opens on the latest meeting instead, read again first, as the refusal says.
 				refused: (code) => {
 					onPreview?.(null);
-					if (code === "conflict" && onStale) return void onStale().then(onReopen);
-					setKeep(true);
-					onReopen();
+					if (code === "conflict" && onStale) {
+						lane.dismiss();
+						return void onStale().then(() => onKeep({ base: latest, draft, fold, problem: "conflict" }));
+					}
+					onKeep({ base: latest, draft, fold: answered ? { choices: answered, offset } : fold });
 				},
 			});
 			return;
@@ -278,31 +270,36 @@ function Form<E extends { problem?: string }>({
 		await lane.save({
 			what: "The meeting",
 			done: "planned",
-			// Success redirects in the action itself (one round trip): no answer comes back, and the save stays on its way
-			// until the meeting's page opens.
 			send: (key) => scheduleMeeting(key, input).then((r) => (r ? keepChoices(r) : new Promise<never>(() => {}))),
 			ok: () => {},
 		});
 	}
-	/** A time that happens twice comes back with its two choices: the form asks which one. */
 	function keepChoices<T extends Outcome<unknown>>(r: T): T {
-		if (r.status === "refused" && r.choices) setChoices(r.choices);
+		const answered = r.status === "refused" ? r.choices : undefined;
+		if (answered) setFold((f) => ({ choices: answered, offset: f?.offset ?? null }));
 		return r;
 	}
 
+	const held = [latest.place, kept?.base.place, kept?.draft.place, draft.place].filter(
+		(p, i, all): p is Place =>
+			!!p && p.choice !== "none" && p.choice !== "new" && all.findIndex((q) => q?.choice === p.choice) === i,
+	);
+	const pickPlace = (choice: string) => {
+		const known = held.find((p) => p.choice === choice) ?? venues?.find((v) => v.id === choice);
+		return set({ place: known ? { choice, name: known.name, address: known.address } : { ...NO_PLACE, choice } });
+	};
 	const placeOptions = [
-		...(meeting?.venue ? [{ value: "keep", label: `Keep ${meeting.venue.name}` }] : []),
+		...held.map((p) => ({ value: p.choice, label: p === latest.place ? `Keep ${p.name}` : p.name })),
 		{ value: "none", label: "No place yet" },
 		...(venues ?? [])
-			.filter((v) => v.active && v.id !== meeting?.venue?.id)
+			.filter((v) => v.active && !held.some((p) => p.choice === v.id))
 			.map((v) => ({ value: v.id, label: v.name })),
 		{ value: "new", label: "Add a new place" },
 	];
 
-	if (!open) return null;
 	return (
 		<DialogContent aria-busy={pending || undefined} onInteractOutside={(e) => pending && e.preventDefault()}>
-			<form onSubmit={submit} noValidate className="contents">
+			<form ref={focusProblem} onSubmit={submit} noValidate className="contents">
 				<DialogHeader
 					icon={editing ? Edit02Icon : CalendarAdd01Icon}
 					tone="green"
@@ -312,6 +309,18 @@ function Form<E extends { problem?: string }>({
 					}
 				/>
 				<DialogBody className="flex flex-col gap-4">
+					<SaveConflict
+						what={MEETING}
+						rows={merged.rows}
+						asked={touched}
+						focus={kept?.problem === "conflict"}
+						disabled={pending}
+						onPick={(field, pick) => {
+							merged.choose(field, pick);
+							if (field === "date" || field === "time") setFold(null);
+						}}
+						onKeepSaved={onClose}
+					/>
 					{editing ? null : (
 						<Field label="Kind of meeting">
 							<Select
@@ -326,7 +335,7 @@ function Form<E extends { problem?: string }>({
 						<Field
 							label="Ministry"
 							hint={
-								ministries === null
+								ministries === undefined
 									? "Loading ministries…"
 									: ministries.length === 0
 										? "Add a ministry in Ministries first."
@@ -392,7 +401,7 @@ function Form<E extends { problem?: string }>({
 								aria-label={`Which ${timeText(draft.time)}`}
 								value={offset === null ? "" : String(offset)}
 								onValueChange={(v) => {
-									setOffset(Number(v));
+									setFold((f) => f && { ...f, offset: Number(v) });
 									setProblem(null);
 								}}
 							>
@@ -409,35 +418,30 @@ function Form<E extends { problem?: string }>({
 							</RadioGroup>
 						</fieldset>
 					) : null}
-					<Field label="Place" hint={venues === null ? "Loading saved places…" : undefined}>
-						<Select
-							value={draft.place}
-							disabled={pending}
-							onValueChange={(place) => set({ place })}
-							options={placeOptions}
-						/>
+					<Field label="Place" hint={venues === undefined ? "Loading saved places…" : undefined}>
+						<Select value={draft.place.choice} disabled={pending} onValueChange={pickPlace} options={placeOptions} />
 					</Field>
-					{draft.place === "new" ? (
+					{draft.place.choice === "new" ? (
 						<div className="grid grid-cols-2 gap-4 max-app-sm:grid-cols-1">
 							<Field
 								label="Place name"
 								error={touched && missing.placeName ? "Enter a name, such as Reyes home." : null}
 							>
 								<Input
-									value={draft.placeName}
+									value={draft.place.name}
 									maxLength={120}
 									readOnly={pending}
 									autoComplete="off"
-									onChange={(e) => set({ placeName: e.target.value })}
+									onChange={(e) => set({ place: { ...draft.place, name: e.target.value } })}
 								/>
 							</Field>
 							<Field label="Address" error={touched && missing.placeAddress ? "Enter the address." : null}>
 								<Input
-									value={draft.placeAddress}
+									value={draft.place.address}
 									maxLength={500}
 									readOnly={pending}
 									autoComplete="off"
-									onChange={(e) => set({ placeAddress: e.target.value })}
+									onChange={(e) => set({ place: { ...draft.place, address: e.target.value } })}
 								/>
 							</Field>
 						</div>
@@ -452,7 +456,7 @@ function Form<E extends { problem?: string }>({
 						/>
 					</Field>
 					<DialogNotice />
-					<Problem text={problem ? problemText(problem) : undefined} />
+					<InlineAlert>{problem ?? (touched && merged.unchosen ? CHOOSE_FIRST : undefined)}</InlineAlert>
 				</DialogBody>
 				<DialogFooter>
 					<Button variant="secondary" type="button" onClick={onClose} disabled={pending}>
@@ -467,8 +471,7 @@ function Form<E extends { problem?: string }>({
 	);
 }
 
-/** The ministries to choose from. A preset ministry shows while the list loads, so the dialog opens with it chosen. */
-function ministryOptions(list: Ministry[] | null, preset: Ministry | undefined) {
+function ministryOptions(list: Ministry[] | undefined, preset: Ministry | undefined) {
 	const all = list ?? (preset ? [preset] : []);
 	return all.map((m) => ({ value: m.id, label: m.name }));
 }

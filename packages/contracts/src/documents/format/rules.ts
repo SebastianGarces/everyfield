@@ -1,13 +1,18 @@
-// Ported from the retired approach-a prototype (fixtures in tests/integration/documents/fixtures/format/): the
-// validator, the table math, the canonical form and forking.
-// The schema (schema.ts) says which nodes, attributes and children exist. This file adds the rules a content model
-// cannot say: declared fields, table shape, formulas, unique write-in keys and page fit. Every message is the
-// design module's message, so a file that fails there fails here with the same words.
+import { counted } from "../../common/text.ts";
 import { FORMAT_SCHEMA } from "./schema.ts";
-import type { AnyNode, DocDocument, DocTemplate, FormatSchema, PageSetup, TableNode, ValueSpec } from "./types.ts";
+import type {
+	AnyNode,
+	DocDocument,
+	DocTemplate,
+	FormatSchema,
+	PageSetup,
+	PageSize,
+	TableNode,
+	Tile,
+	ValueSpec,
+} from "./types.ts";
 
 const SLUG = /^[a-z][a-z0-9-]{0,79}$/;
-/** A field or write-in key: a lowercase letter, then letters, digits or underscores, 60 at most. */
 export const KEY = /^[a-z][a-z0-9_]{0,59}$/;
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 const NUMERIC = new Set(["number", "money"]);
@@ -16,7 +21,6 @@ type Rec = { [key: string]: unknown };
 const isRec = (value: unknown): value is Rec => !!value && typeof value === "object" && !Array.isArray(value);
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
-/** Points of a page box, after size and orientation. */
 export function pageBox(page: Pick<PageSetup, "size" | "width" | "height" | "orientation">, schema = FORMAT_SCHEMA) {
 	const base =
 		page.size === "custom"
@@ -28,8 +32,11 @@ export function pageBox(page: Pick<PageSetup, "size" | "width" | "height" | "ori
 	return page.orientation === "landscape" ? { width: base.height, height: base.width } : { ...base };
 }
 
-/** The size of one tile (a card) in points, or the page content box when the page is not tiled. */
-export function tileBox(page: PageSetup, schema = FORMAT_SCHEMA) {
+type TiledPage = Pick<PageSetup, "size" | "width" | "height" | "orientation" | "margin"> & {
+	tile?: Pick<Tile, "across" | "down"> | null;
+};
+
+export function tileBox(page: TiledPage, schema = FORMAT_SCHEMA) {
 	const box = pageBox(page, schema);
 	if (!box) return null;
 	const m = page.margin;
@@ -39,8 +46,6 @@ export function tileBox(page: PageSetup, schema = FORMAT_SCHEMA) {
 	return { width: w / page.tile.across, height: h / page.tile.down };
 }
 
-// ---------------------------------------------------------------- formulas
-
 export type Formula =
 	| { op: "num"; v: number }
 	| { op: "col"; id: string }
@@ -49,7 +54,15 @@ export type Formula =
 	| { op: "+" | "-" | "*" | "/"; a: Formula; b: Formula };
 type Token = { t: "num"; v: number } | { t: "id"; v: string } | { t: "-" | "+" | "*" | "/" | "(" | ")" | ":" };
 
-/** A column formula: numbers, column ids to the left, + - * / ( ) and sum(first:last). */
+export class FormulaRejected extends Error {
+	readonly problem: string;
+	constructor(problem: string) {
+		super(problem);
+		this.name = "FormulaRejected";
+		this.problem = problem;
+	}
+}
+
 export function parseFormula(source: string): Formula {
 	const tokens: Token[] = [];
 	const re = /\s*(?:(\d+(?:\.\d+)?)|([a-z][a-z0-9_]*)|([-+*/():]))/y;
@@ -58,7 +71,7 @@ export function parseFormula(source: string): Formula {
 		if (/^\s*$/.test(source.slice(at))) break;
 		re.lastIndex = at;
 		const m = re.exec(source);
-		if (!m) throw new Error(`the formula "${source}" has an unexpected character at position ${at + 1}`);
+		if (!m) throw new FormulaRejected(`the formula "${source}" has an unexpected character at position ${at + 1}`);
 		at = re.lastIndex;
 		if (m[1] !== undefined) tokens.push({ t: "num", v: Number(m[1]) });
 		else if (m[2] !== undefined) tokens.push({ t: "id", v: m[2] });
@@ -68,13 +81,13 @@ export function parseFormula(source: string): Formula {
 	const peek = () => tokens[i];
 	const take = <T extends Token["t"]>(t?: T): Extract<Token, { t: T }> => {
 		const tok = tokens[i];
-		if (!tok || (t && tok.t !== t)) throw new Error(`the formula "${source}" is incomplete or malformed`);
+		if (!tok || (t && tok.t !== t)) throw new FormulaRejected(`the formula "${source}" is incomplete or malformed`);
 		i += 1;
 		return tok as Extract<Token, { t: T }>;
 	};
 	const factor = (): Formula => {
 		const tok = peek();
-		if (!tok) throw new Error(`the formula "${source}" ends too early`);
+		if (!tok) throw new FormulaRejected(`the formula "${source}" ends too early`);
 		if (tok.t === "-") {
 			take();
 			return { op: "neg", a: factor() };
@@ -96,7 +109,7 @@ export function parseFormula(source: string): Formula {
 			return { op: "sum", first, last };
 		}
 		if (tok.t === "id") return { op: "col", id: take("id").v };
-		throw new Error(`the formula "${source}" is malformed`);
+		throw new FormulaRejected(`the formula "${source}" is malformed`);
 	};
 	const term = (): Formula => {
 		let a = factor();
@@ -115,11 +128,11 @@ export function parseFormula(source: string): Formula {
 		return a;
 	};
 	const tree = expr();
-	if (i !== tokens.length) throw new Error(`the formula "${source}" has extra text after a complete expression`);
+	if (i !== tokens.length)
+		throw new FormulaRejected(`the formula "${source}" has extra text after a complete expression`);
 	return tree;
 }
 
-/** Column ids a formula reads. A sum range expands to every column from first to last, in table order. */
 function formulaRefs(tree: Formula, columnIds: string[]) {
 	const out: string[] = [];
 	const walk = (n: Formula) => {
@@ -141,15 +154,11 @@ function formulaRefs(tree: Formula, columnIds: string[]) {
 }
 
 type FormulaDep = {
-	/** The formula column. */
 	column: TableNode["attrs"]["columns"][number];
-	/** Every column id the formula reads, a sum range expanded. */
 	reads: string[];
-	/** The column index spans of its sum ranges: a column added inside one would join the sum. */
 	spans: [number, number][];
 };
 
-/** What each formula column of a table reads. A formula that does not parse reads nothing. */
 export function formulaDeps(columns: TableNode["attrs"]["columns"]): FormulaDep[] {
 	const ids = columns.map((c) => c.id);
 	const out: FormulaDep[] = [];
@@ -205,11 +214,6 @@ function evalTree(n: Formula, get: (id: string) => number, columnIds: string[]):
 	}
 }
 
-/**
- * The numbers a table shows. Item rows read their typed values and compute formula columns. A subtotal row adds the item
- * rows of its category (since the last group row). A total row adds every category so far, with each group's sign.
- * Returns one array per row, with a number or null for each column (null: the cell prints no number).
- */
 export function computeTable(table: TableNode): (number | null)[][] {
 	const cols = table.attrs.columns;
 	const ids = cols.map((c) => c.id);
@@ -273,16 +277,12 @@ export function computeTable(table: TableNode): (number | null)[][] {
 			out.push(cols.map((c, ci) => (numericCol(c) ? (groupSum[ci] ?? 0) : null)));
 			continue;
 		}
-		// total: every group so far, the open one included, each with its sign.
 		const all = openGroup ? [...groups, { sign: groupSign, sum: groupSum }] : groups;
 		out.push(cols.map((c, ci) => (numericCol(c) ? all.reduce((s, g) => s + g.sign * (g.sum[ci] ?? 0), 0) : null)));
 	}
 	return out;
 }
 
-// ---------------------------------------------------------------- canonical form and hash input
-
-/** JSON with sorted keys and no editor-only keys (those that start with "_"). The template hash reads this. */
 function canonical(value: unknown): string {
 	if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
 	if (isRec(value)) {
@@ -294,8 +294,6 @@ function canonical(value: unknown): string {
 	return JSON.stringify(value);
 }
 
-// ---------------------------------------------------------------- validation
-
 type Ctx = {
 	schema: FormatSchema;
 	fail: (path: string, message: string) => void;
@@ -305,7 +303,6 @@ type Ctx = {
 	fieldRefs: { key: unknown; path: string; list?: boolean }[];
 	ledgers: number;
 	region: string | null;
-	/** The node types around the node being checked, outermost first. */
 	ancestors: string[];
 };
 
@@ -321,20 +318,17 @@ const newCtx = (schema: FormatSchema, fail: Ctx["fail"]): Ctx => ({
 	ancestors: [],
 });
 
-/** The first fault the format finds in one table, or null. The editor asks this before it applies a change to a table. */
 export function tableIssue(table: TableNode, schema = FORMAT_SCHEMA): string | null {
 	const errors: string[] = [];
-	const node = table as unknown as Rec;
 	checkTable(
-		node,
-		node.attrs as Rec,
+		table,
+		table.attrs,
 		"table",
 		newCtx(schema, (_path, message) => errors.push(message)),
 	);
 	return errors[0] ?? null;
 }
 
-/** Validate one document or template. Returns every fault found, each as "<path>: <message>". */
 export function validate(doc: unknown, schema = FORMAT_SCHEMA): { ok: boolean; errors: string[] } {
 	const errors: string[] = [];
 	const fail = (path: string, message: string) => errors.push(`${path}: ${message}`);
@@ -346,7 +340,6 @@ export function validate(doc: unknown, schema = FORMAT_SCHEMA): { ok: boolean; e
 	checkObject(doc, schema.envelope, "(root)", ctx, true);
 	if (errors.length && (!doc.page || !doc.body)) return { ok: false, errors };
 
-	// Envelope rules.
 	for (const [i, f] of list(doc.fields).entries()) {
 		if (!isRec(f)) continue;
 		if (ctx.fields.has(f.key)) fail(`fields[${i}]`, `the field key "${String(f.key)}" is declared twice`);
@@ -364,14 +357,13 @@ export function validate(doc: unknown, schema = FORMAT_SCHEMA): { ok: boolean; e
 		for (const key of Object.keys(doc.data))
 			if (!ctx.fields.has(key)) fail(`data.${key}`, `the value "${key}" has no declared field`);
 
-	// Page rules.
 	const page = doc.page;
 	if (isRec(page)) {
 		if (page.size === "custom" && (typeof page.width !== "number" || typeof page.height !== "number"))
 			fail("page", "a custom page size needs a width and a height in points");
 		if (page.size !== "custom" && (page.width !== undefined || page.height !== undefined))
 			fail("page", `the page size "${String(page.size)}" sets its own width and height; remove them or use "custom"`);
-		const box = isRec(page.margin) ? safeTileBox(page, schema) : null;
+		const box = isRec(page.margin) ? safeTileBox(page, page.margin, schema) : null;
 		if (box && (box.width < 72 || box.height < 72))
 			fail(
 				"page",
@@ -392,7 +384,6 @@ export function validate(doc: unknown, schema = FORMAT_SCHEMA): { ok: boolean; e
 		}
 	}
 
-	// Body.
 	if (isRec(doc.body)) {
 		if (doc.body.type !== "doc") fail("body", `the body is a "doc" node, not "${String(doc.body.type)}"`);
 		else checkNode(doc.body, "body", ctx, ["root"]);
@@ -410,20 +401,37 @@ export function validate(doc: unknown, schema = FORMAT_SCHEMA): { ok: boolean; e
 		fail("exports", "XLSX export needs at least one ledger table (a budget) in the body");
 	if (ctx.nodes > schema.limits.nodes)
 		fail("body", `the document holds ${ctx.nodes} nodes; the limit is ${schema.limits.nodes}`);
-	// The limit counts UTF-16 code units of the JSON (string length), not UTF-8 bytes; the words are the prototype's.
 	const bytes = JSON.stringify(doc).length;
 	if (bytes > schema.limits.jsonBytes)
 		fail("(root)", `the document is ${bytes} bytes; the limit is ${schema.limits.jsonBytes}`);
 	return { ok: errors.length === 0, errors };
 }
 
-/** `tileBox` on a page that has not passed its own checks yet: numbers only, else no box. */
-function safeTileBox(page: Rec, schema: FormatSchema) {
-	const m = page.margin as Rec;
+const pageSize = (value: unknown, schema: FormatSchema): value is PageSize =>
+	value === "custom" || (typeof value === "string" && Object.hasOwn(schema.pageSizes, value));
+const points = (value: unknown) => (typeof value === "number" ? value : undefined);
+
+function safeTileBox(page: Rec, margin: Rec, schema: FormatSchema) {
+	const { top, right, bottom, left } = margin;
 	const tile = isRec(page.tile) ? page.tile : null;
-	const nums = [m.top, m.right, m.bottom, m.left, ...(tile ? [tile.across, tile.down] : [])];
-	if (nums.some((n) => typeof n !== "number")) return null;
-	return tileBox(page as unknown as PageSetup, schema);
+	if (typeof top !== "number" || typeof right !== "number" || typeof bottom !== "number" || typeof left !== "number")
+		return null;
+	if (page.tile && !tile) return null;
+	const across = tile?.across;
+	const down = tile?.down;
+	if (tile && (typeof across !== "number" || typeof down !== "number")) return null;
+	if (!pageSize(page.size, schema)) return null;
+	return tileBox(
+		{
+			size: page.size,
+			width: points(page.width),
+			height: points(page.height),
+			orientation: page.orientation === "landscape" ? "landscape" : "portrait",
+			margin: { top, right, bottom, left },
+			tile: typeof across === "number" && typeof down === "number" ? { across, down } : null,
+		},
+		schema,
+	);
 }
 
 function checkNode(node: unknown, path: string, ctx: Ctx, allowed: string[], deny: string[] = []) {
@@ -458,7 +466,6 @@ function checkNode(node: unknown, path: string, ctx: Ctx, allowed: string[], den
 	const known = new Set(["type", "attrs", "content", ...(spec.text ? ["text", "marks"] : [])]);
 	for (const k of Object.keys(node)) if (!known.has(k)) fail(where, `unknown key "${k}" on a ${type} node`);
 
-	// Attributes: a missing attribute with a default takes it; one without a default is required.
 	const attrs: Rec = isRec(node.attrs) ? node.attrs : {};
 	if (node.attrs !== undefined && !isRec(node.attrs)) fail(where, "attrs must be an object");
 	for (const k of Object.keys(attrs))
@@ -505,7 +512,7 @@ function checkNode(node: unknown, path: string, ctx: Ctx, allowed: string[], den
 		if (!Array.isArray(content)) fail(where, "content must be a list");
 		else {
 			const { min = 0, max } = spec.content;
-			if (content.length < min) fail(where, `a ${type} node needs at least ${min} child node${min === 1 ? "" : "s"}`);
+			if (content.length < min) fail(where, `a ${type} node needs at least ${counted(min, "child node")}`);
 			if (max !== undefined && content.length > max) fail(where, `a ${type} node holds at most ${max} child nodes`);
 			const passDeny = type === "column" || type === "box" || type === "if";
 			const childDeny = [...(spec.content.deny ?? []), ...(passDeny ? deny : [])];
@@ -516,7 +523,6 @@ function checkNode(node: unknown, path: string, ctx: Ctx, allowed: string[], den
 		}
 	}
 
-	// Node rules the content model cannot say.
 	if (type === "field") ctx.fieldRefs.push({ key: attrs.key, path: where });
 	if (type === "pageNumber" && !ctx.region) fail(where, "a page number can sit only in the page header or footer");
 	if (type === "writeIn" && typeof attrs.key === "string") {
@@ -534,7 +540,6 @@ function checkNode(node: unknown, path: string, ctx: Ctx, allowed: string[], den
 	}
 }
 
-/** The rules of conditional text: where it sits, what it holds, and a condition on a declared field that fits its type. */
 function checkCondition(node: Rec, attrs: Rec, where: string, ctx: Ctx) {
 	const { fail } = ctx;
 	if (ctx.region) fail(where, `conditional text cannot sit in the page ${ctx.region}; it prints in the body only`);
@@ -575,7 +580,8 @@ function checkTable(node: Rec, attrs: Rec, where: string, ctx: Ctx) {
 			try {
 				tree = parseFormula(c.formula);
 			} catch (e) {
-				fail(at, (e as Error).message);
+				if (!(e instanceof FormulaRejected)) throw e;
+				fail(at, e.problem);
 				return;
 			}
 			for (const ref of formulaRefs(tree, ids as string[])) {
@@ -603,10 +609,7 @@ function checkTable(node: Rec, attrs: Rec, where: string, ctx: Ctx) {
 		const role = rowAttrs.role ?? "item";
 		const cells = list(row.content);
 		if (cells.length !== cols.length)
-			fail(
-				at,
-				`the row has ${cells.length} cell${cells.length === 1 ? "" : "s"} but the table has ${cols.length} columns`,
-			);
+			fail(at, `the row has ${counted(cells.length, "cell")} but the table has ${cols.length} columns`);
 		if (role !== "item" && !ledger)
 			fail(at, `a ${String(role)} row needs a ledger table; this table's style is "${String(attrs.style ?? "grid")}"`);
 		if (role === "group") groupOpen = true;
@@ -682,7 +685,7 @@ function checkValue(value: unknown, spec: ValueSpec, path: string, ctx: Ctx) {
 			if (!Array.isArray(value)) fail(path, "must be a list");
 			else {
 				if (spec.min !== undefined && value.length < spec.min)
-					fail(path, `needs at least ${spec.min} entr${spec.min === 1 ? "y" : "ies"}`);
+					fail(path, `needs at least ${counted(spec.min, "entry", "entries")}`);
 				if (spec.max !== undefined && value.length > spec.max) fail(path, `holds at most ${spec.max} entries`);
 				const of = spec.of;
 				if (of) value.forEach((v, i) => checkValue(v, of, `${path}[${i}]`, ctx));
@@ -702,14 +705,13 @@ function checkValue(value: unknown, spec: ValueSpec, path: string, ctx: Ctx) {
 			return;
 		case "blocks":
 			if (!Array.isArray(value)) fail(path, "must be a list of blocks");
-			return; // the nodes are checked by the page rules, with the region set.
+			return;
 		case "node":
 			if (!value || typeof value !== "object") fail(path, "must be a node");
-			return; // the body is checked by checkNode.
+			return;
 	}
 }
 
-/** What the format says about one attribute value of a node type, in its words, or null when the value is fine. */
 export function attrIssue(node: string, attribute: string, value: unknown): string | null {
 	const spec = FORMAT_SCHEMA.nodes[node]?.attrs[attribute];
 	if (!spec) return null;
@@ -742,11 +744,8 @@ function checkObject(value: unknown, props: Record<string, ValueSpec>, path: str
 	}
 }
 
-// ---------------------------------------------------------------- attribute defaults
-
 type AttrsOf<N> = N extends { attrs?: infer A } ? Required<NonNullable<A>> : never;
 
-/** A node's attributes with the schema defaults filled in. The validator has already checked the stored ones. */
 export function attrsOf<N extends AnyNode>(node: N): AttrsOf<N> {
 	const spec = FORMAT_SCHEMA.nodes[node.type];
 	const out: Rec = {};
@@ -754,19 +753,12 @@ export function attrsOf<N extends AnyNode>(node: N): AttrsOf<N> {
 	return { ...out, ...("attrs" in node ? node.attrs : {}) } as AttrsOf<N>;
 }
 
-// ---------------------------------------------------------------- templates and documents
-
-/** sha256 of a template's canonical JSON, as "sha256:<hex>". A document records it as its origin hash. */
 export async function templateHash(template: DocTemplate) {
 	const bytes = new TextEncoder().encode(canonical(template));
 	const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
 	return `sha256:${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/**
- * Fork: a new document from a template. The document is a full copy of the template's page and body, so it never follows
- * later template changes. It records which template version it came from and freezes the merge values it was made with.
- */
 export async function forkTemplate(
 	template: DocTemplate,
 	{ id, data = {} }: { id?: string; data?: Record<string, unknown> } = {},
@@ -792,11 +784,6 @@ export async function forkTemplate(
 	};
 }
 
-/**
- * Save as template: a church's own template from one of its documents. The template is a full copy of the document's
- * page, fields and body. It drops `origin` and `data`, so a document made from it freezes the church's details anew.
- * `version` is 1 for a new template and one more for each update.
- */
 export function templateFromDocument(
 	doc: DocDocument,
 	{ id, title, description, version }: { id: string; title: string; description?: string; version: number },

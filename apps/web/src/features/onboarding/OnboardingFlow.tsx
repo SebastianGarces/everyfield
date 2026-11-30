@@ -1,20 +1,20 @@
 "use client";
 
 import { Button } from "@everyfield/ui/controls";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { identityApi } from "../identity/api";
+import { refusalMessage } from "../identity/messages";
+import { FormMessage } from "../identity/parts";
 import { stepDone, type Entry, type StepKey } from "./model";
 import { OnboardingFrame, StepHeading, StepPills } from "./parts";
 import type { OnboardingPort } from "./port";
-import { ChooseStart, CreateChurch, DiscoveryHome, StartDiscovery } from "./steps/Start";
+import { ChooseStart, ConvertDiscovery, CreateChurch, StartDiscovery } from "./steps/Start";
 import { ChurchSummary, FinishStep, JourneyStep, LaunchStep, TeamStep } from "./steps/Setup";
 import { OnboardingProvider, useOnboarding } from "./store";
 
 export type Article = { id: string; title: string };
 
-/**
- * The onboarding page (#/onboarding). `port` is the real API on /onboarding and the fixture API on the design
- * preview. `account` slots in the account controls (sign out) from the identity feature.
- */
 export function OnboardingFlow({
 	port,
 	entry,
@@ -22,6 +22,7 @@ export function OnboardingFlow({
 	articles,
 	signIn,
 	account,
+	linkNames = {},
 }: {
 	port: OnboardingPort;
 	entry: Entry;
@@ -29,20 +30,36 @@ export function OnboardingFlow({
 	articles: Article[];
 	signIn: () => void;
 	account?: ReactNode;
+	linkNames?: Record<string, string>;
 }) {
 	return (
 		<OnboardingProvider port={port} entry={entry} step={step} signIn={signIn}>
-			<Screens articles={articles} account={account} />
+			<Screens articles={articles} account={account} linkNames={linkNames} />
 		</OnboardingProvider>
 	);
 }
 
-function Screens({ articles, account }: { articles: Article[]; account?: ReactNode }) {
+function Screens({
+	articles,
+	account,
+	linkNames,
+}: {
+	articles: Article[];
+	account?: ReactNode;
+	linkNames: Record<string, string>;
+}) {
 	const { state, actions } = useOnboarding();
 	const [paused, setPaused] = useState(false);
 	const { entry } = state;
 
-	if (entry.kind === "confirm_email" || entry.kind === "elsewhere")
+	if (entry.kind === "confirm_email")
+		return (
+			<OnboardingFrame>
+				<ConfirmEmail entry={entry} onReload={() => void actions.refresh()} account={account} />
+			</OnboardingFrame>
+		);
+
+	if (entry.kind === "elsewhere")
 		return (
 			<OnboardingFrame>
 				<Elsewhere entry={entry} onReload={() => void actions.refresh()} account={account} />
@@ -65,8 +82,7 @@ function Screens({ articles, account }: { articles: Article[]; account?: ReactNo
 	if (entry.kind === "discovery")
 		return (
 			<OnboardingFrame>
-				<DiscoveryHome state={state} actions={actions} articles={articles} />
-				{account ? <div className="mx-auto mt-10 flex max-w-[820px] justify-end">{account}</div> : null}
+				<ConvertDiscovery state={state} actions={actions} names={linkNames} />
 			</OnboardingFrame>
 		);
 
@@ -108,40 +124,110 @@ function Screens({ articles, account }: { articles: Article[]; account?: ReactNo
 	);
 }
 
+type Resend = { status: "idle" | "sending" | "sent" | "delayed" } | { status: "failed"; message: string };
+
+export function ConfirmEmail({
+	entry,
+	onReload,
+	account,
+}: {
+	entry: Extract<Entry, { kind: "confirm_email" }>;
+	onReload: () => void;
+	account?: ReactNode;
+}) {
+	const { email } = entry;
+	const [resend, setResend] = useState<Resend>({ status: "idle" });
+	const send = async () => {
+		setResend({ status: "sending" });
+		const r = await identityApi.sendVerification(email);
+		setResend(
+			r.status !== "ok"
+				? { status: "failed", message: refusalMessage("confirm", r) }
+				: { status: r.value.mailDelayed ? "delayed" : "sent" },
+		);
+	};
+	return (
+		<section data-onboarding-step="elsewhere">
+			<StepHeading title="Confirm your email first">
+				{entry.mailDelayed
+					? `Confirmation email is delayed. If a link arrives at ${email}, open it, then come back to this page. If none arrives within an hour, send the link again.`
+					: `We sent a confirmation link to ${email}. Open it, then come back to this page.`}
+			</StepHeading>
+			<div className="mx-auto mt-[30px] flex w-full max-w-[420px] flex-col items-stretch gap-3">
+				<FormMessage tone={resend.status === "delayed" ? "neutral" : "success"}>
+					{resend.status === "sent"
+						? `We sent a new link to ${email}. Open it, then select I’ve confirmed it.`
+						: resend.status === "delayed"
+							? `The confirmation email to ${email} is delayed. You do not need to send it again yet. If no link arrives within an hour, ask for a new one.`
+							: null}
+				</FormMessage>
+				<FormMessage tone="error">
+					{resend.status === "failed" ? `The link to ${email} was not sent. ${resend.message}` : null}
+				</FormMessage>
+				<Button variant="primary" onClick={onReload}>
+					I’ve confirmed it
+				</Button>
+				<Button variant="secondary" loading={resend.status === "sending"} onClick={() => void send()}>
+					Send the link again
+				</Button>
+			</div>
+			<div className="mt-6 flex justify-center">{account}</div>
+		</section>
+	);
+}
+
 function Elsewhere({
 	entry,
 	onReload,
 	account,
 }: {
-	entry: Extract<Entry, { kind: "confirm_email" | "elsewhere" }>;
+	entry: Extract<Entry, { kind: "elsewhere" }>;
 	onReload: () => void;
 	account?: ReactNode;
 }) {
 	const copy =
-		entry.kind === "confirm_email"
+		entry.reason === "member"
 			? {
-					title: "Confirm your email first",
-					body: "We sent a confirmation link to your inbox. Open it, then come back to this page.",
+					title: "Setup belongs to the Owner",
+					body: "Only the church’s Owner sets it up. You can use the church as it is.",
 				}
-			: entry.reason === "member"
+			: entry.reason === "organization"
 				? {
-						title: "Setup belongs to the Owner",
-						body: "Only the church’s Owner sets it up. You can use the church as it is.",
+						title: "This account is for an organization",
+						body: "Church setup is for church planters. Your organization is set up separately.",
 					}
-				: entry.reason === "organization"
+				: entry.reason === "church_deletion"
 					? {
-							title: "This account is for an organization",
-							body: "Church setup is for church planters. Your organization is set up separately.",
+							title: "Your church is scheduled for deletion",
+							body: "The church stays closed while its deletion is pending. To keep it, cancel the deletion before the cancel window ends. Your own account still works.",
 						}
-					: { title: "Setup isn’t available right now", body: "We couldn’t load your setup. Try again in a moment." };
+					: entry.reason === "church_closed"
+						? {
+								title: "Your church is closed",
+								body: "The church’s Owner asked to delete it, so it is closed. Your own account still works.",
+							}
+						: { title: "Setup isn’t available right now", body: "We couldn’t load your setup. Try again in a moment." };
+	const closed = entry.reason === "church_deletion" || entry.reason === "church_closed" ? entry.reason : null;
 	return (
 		<section data-onboarding-step="elsewhere">
 			<StepHeading title={copy.title}>{copy.body}</StepHeading>
 			<div className="mx-auto mt-[30px] flex max-w-[620px] flex-col items-center gap-6">
-				{/* An organization seat never lands here: /onboarding sends it to its home at /network (WP-047a). */}
-				<Button variant="primary" onClick={onReload}>
-					{entry.kind === "confirm_email" ? "I’ve confirmed it" : "Try again"}
-				</Button>
+				{closed ? (
+					<div className="flex flex-wrap justify-center gap-3">
+						{closed === "church_deletion" ? (
+							<Button asChild variant="primary">
+								<a href="/workspace-deletion">Review or cancel the deletion</a>
+							</Button>
+						) : null}
+						<Button asChild variant={closed === "church_deletion" ? "secondary" : "primary"}>
+							<Link href="/settings/account">Your account</Link>
+						</Button>
+					</div>
+				) : (
+					<Button variant="primary" onClick={onReload}>
+						Try again
+					</Button>
+				)}
 				{account}
 			</div>
 		</section>

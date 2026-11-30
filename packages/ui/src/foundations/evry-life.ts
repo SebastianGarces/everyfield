@@ -1,13 +1,3 @@
-/**
- * Evry's life loop, ported from the approved prototype (design/everyfield-ui.html, `EvryLife`, OPS-84). DOM only, no
- * React: a component renders the SVG and hands its nodes to `mountEvry`. Every bot on the page shares one loop: frames
- * while a visible bot moves, else one timer to the next due action. Frames write only changed SVG attributes and read no
- * layout. Bots off screen, on a hidden page or inside a closed `[data-open="false"]` host do no work. Under reduced
- * motion every bot is still.
- *
- * The root carries the observable state: data-shape (the current shape), data-blink while a blink runs, data-act (look,
- * tilt or sway) while an idle act runs, and data-eb once the loop owns the bot.
- */
 import {
 	blend,
 	edges,
@@ -20,6 +10,7 @@ import {
 	NAMES,
 	near,
 	newEdges,
+	num,
 	reach,
 	SHAPES,
 	specs,
@@ -38,15 +29,29 @@ export type EvryNodes = {
 	sh: SVGLinearGradientElement;
 };
 export type EvryLifeOptions = {
-	/** Bots smaller than xl draw every second frame. */
 	small: boolean;
 	mood: EyeMood;
-	/** The first shape, and the only shape while held or under reduced motion. */
 	shape: EvryShape | undefined;
 	hold: boolean;
 	follow: boolean;
 };
-export type EvryHandle = { update(options: EvryLifeOptions): void; unmount(): void };
+export type EvryHandle = { unmount(): void };
+
+const OPTION_ATTRIBUTES = ["data-size", "data-mood", "data-want-shape", "data-hold", "data-follow"];
+const isShape = (value: string | undefined): value is EvryShape => !!value && (NAMES as string[]).includes(value);
+const isMood = (value: string | undefined): value is EyeMood =>
+	value === "idle" || value === "thinking" || value === "happy";
+
+export function optionsOf(root: HTMLElement): EvryLifeOptions {
+	const { size, mood, wantShape, hold, follow } = root.dataset;
+	return {
+		small: size !== "xl",
+		mood: isMood(mood) ? mood : "idle",
+		shape: isShape(wantShape) ? wantShape : undefined,
+		hold: hold !== undefined,
+		follow: follow !== undefined,
+	};
+}
 
 type Move = {
 	from: number[];
@@ -128,7 +133,7 @@ type Bot = {
 	due: { blink: number; unblink: number; dbl: boolean; act: number; spin: number; morph: number };
 	w: Record<string, string>;
 	drawn: Drawn;
-	B: number[];
+	B: [number, number, number];
 	bmoves: Move[] | null;
 	moved: boolean;
 	acting: boolean;
@@ -139,28 +144,18 @@ const TAU = 2 * Math.PI;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2);
 const smooth = (t: number) => t * t * (3 - 2 * t);
-/** Eased out: still at both ends, fastest at a quarter. */
 const travel = (t: number) => 1 - Math.pow(1 - t, 4) * (1 + 4 * t);
 const unit = (x: number, y: number): [number, number] => {
 	const l = Math.hypot(x, y) || 1;
 	return [x / l, y / l];
 };
 const REACH = 0.92;
-/**
- * Body pose: a tilt in degrees about a point low in the body (y = PIVOT), so the top leans further than the base, and a
- * shift in box units. The gaze adds a lean of LEAN degrees at full turn.
- */
 const DEG = Math.PI / 180;
 const PIVOT = 84;
 const LEAN = 3;
-/**
- * Thinking looks up and to the right, at a little under half of its reach, with rigid upright eyes. During a morph it
- * keeps the smaller reach of the two shapes, so its eyes hold still.
- */
+const oneOf = <T>(list: readonly T[], otherwise: T): T => list[Math.floor(Math.random() * list.length)] ?? otherwise;
 const think = (now: number, g0: [number, number]): Look => ({ u: [0.55, -0.835], m: 0.45, t0: now, g0, rigid: true });
 
-// Widest gaze per shape, mood and direction, shared by every bot. A morph blends the two ends' reach: an eye that fits
-// shape A at one gaze and shape B at another fits each blend in between.
 let shapeEdges: Record<EvryShape, Edges> | null = null;
 const RC = new Map<string, number>();
 function reachOf(name: EvryShape, mood: EyeMood, ux: number, uy: number) {
@@ -193,7 +188,6 @@ function reachNow(st: Bot, ux: number, uy: number) {
 	return m ? c[5] + (c[6] - c[5]) * m.e : c[6];
 }
 
-// ---- the page: one set of listeners while any bot is mounted
 const bots: Bot[] = [];
 let live: Bot[] = [];
 let raf = 0;
@@ -208,10 +202,8 @@ const refresh = () => {
 	live = bots.filter(visible);
 };
 
-function start() {
+function start(): NonNullable<typeof page> {
 	const mq = matchMedia("(prefers-reduced-motion: reduce)");
-	// Read .matches once: Chromium skips a list's change event when script read .matches after the preference changed,
-	// so the loop reads this copy and only the change event updates it.
 	reduced = mq.matches;
 	const io = new IntersectionObserver(
 		(list) => {
@@ -252,11 +244,12 @@ function start() {
 			io.disconnect();
 		},
 	};
+	return page;
 }
 
-/** Starts the life of one rendered bot. The nodes must stay mounted until `unmount`. */
-export function mountEvry(nodes: EvryNodes, options: EvryLifeOptions): EvryHandle {
-	if (!page) start();
+export function mountEvry(nodes: EvryNodes): EvryHandle {
+	const shared = page ?? start();
+	const options = optionsOf(nodes.root);
 	const host = nodes.root.parentElement?.closest<HTMLElement>("[data-open]") ?? null;
 	const st: Bot = {
 		n: nodes,
@@ -307,30 +300,32 @@ export function mountEvry(nodes: EvryNodes, options: EvryLifeOptions): EvryHandl
 		});
 		st.hostObserver.observe(host, { attributes: true, attributeFilter: ["data-open"] });
 	}
-	setShape(st, options.shape ?? NAMES[Math.floor(Math.random() * NAMES.length)]!);
+	setShape(st, options.shape ?? oneOf(NAMES, "circle"));
 	nodes.root.setAttribute("data-eb", "");
 	applyPref(st);
-	page!.io.observe(nodes.root);
+	shared.io.observe(nodes.root);
+	const update = (next: EvryLifeOptions) => {
+		const prev = st.o;
+		st.o = next;
+		if (next.shape !== prev.shape || next.hold !== prev.hold) {
+			if (next.shape && next.shape !== prev.shape) {
+				setShape(st, next.shape);
+				draw(st, true);
+			}
+			st.next = 0;
+		}
+		if (!next.follow && st.follow) {
+			st.follow = null;
+			st.moves = [move([st.gx, st.gy], [0, 0], performance.now(), 0, 0)];
+		}
+		if (next.mood !== prev.mood) onMood(st);
+		wake();
+	};
+	const own = new MutationObserver(() => update(optionsOf(nodes.root)));
+	own.observe(nodes.root, { attributes: true, attributeFilter: OPTION_ATTRIBUTES });
 	return {
-		update(next) {
-			const prev = st.o;
-			st.o = next;
-			if (next.shape !== prev.shape || next.hold !== prev.hold) {
-				// A new labelled shape shows at once; a released hold morphs again on its own schedule.
-				if (next.shape && next.shape !== prev.shape) {
-					setShape(st, next.shape);
-					draw(st, true);
-				}
-				st.next = 0;
-			}
-			if (!next.follow && st.follow) {
-				st.follow = null;
-				st.moves = [move([st.gx, st.gy], [0, 0], performance.now(), 0, 0)];
-			}
-			if (next.mood !== prev.mood) onMood(st);
-			wake();
-		},
 		unmount() {
+			own.disconnect();
 			bots.splice(bots.indexOf(st), 1);
 			byEl.delete(nodes.root);
 			st.hostObserver?.disconnect();
@@ -378,7 +373,6 @@ function edgesNow(st: Bot) {
 	return st.E;
 }
 
-// ---- actions
 function startMorph(st: Bot, name: EvryShape, ms: number, now: number) {
 	const S = SHAPES[name];
 	st.morph = {
@@ -393,12 +387,8 @@ function startMorph(st: Bot, name: EvryShape, ms: number, now: number) {
 	};
 	showShape(st, name);
 }
-/**
- * One gaze move: a small anticipation the other way, an eased travel past the target, a settle. Near the widest reach
- * the anticipation and the overshoot shrink so the eyes stay inside.
- */
 function move(from: number[], to: number[], t0: number, rfrom: number, rto: number): Move {
-	const dist = Math.hypot(to[0]! - from[0]!, to[1]! - from[1]!) || 1;
+	const dist = Math.hypot(num(to, 0) - num(from, 0), num(to, 1) - num(from, 1)) || 1;
 	const room = (r: number) => (r ? ((1.04 - REACH) * r) / dist : 1);
 	return {
 		from,
@@ -420,7 +410,6 @@ function prof(mv: Move, t: number) {
 	if (t < mv.ts) return 1 + mv.o - mv.o * smooth(t / mv.ts);
 	return 1;
 }
-/** A look-around: to one side (level or up), then to the other side or straight back to centre. A short one never looks to the second side. */
 function glancePlan(st: Bot, now: number, one?: boolean) {
 	const side = Math.random() < 0.5 ? -1 : 1;
 	const moves: Move[] = [];
@@ -442,13 +431,8 @@ function glancePlan(st: Bot, now: number, one?: boolean) {
 	moves.push(move(from, [0, 0], t, rf, 0));
 	return moves;
 }
-/**
- * Idle acts fill each hold between two morphs, so idle Evry never only blinks. A look turns the eyes and the body leans
- * after them. A tilt rocks the body to one side, sometimes to the other, and back. A sway shifts it sideways, often a
- * little up, with a small lean. Body moves use the gaze's eased profile, a little slower, as a heavier part would. Poses
- * are [tilt, x, y].
- */
-const ACTS: Record<"first" | "later", [ActKind, number][]> = {
+type Weights = readonly [readonly [ActKind, number], ...(readonly [ActKind, number])[]];
+const ACTS: Record<"first" | "later", Weights> = {
 	first: [
 		["look", 0.8],
 		["tilt", 0.12],
@@ -460,10 +444,10 @@ const ACTS: Record<"first" | "later", [ActKind, number][]> = {
 		["sway", 0.13],
 	],
 };
-const pick = (w: [ActKind, number][]) => {
+const pick = (w: Weights) => {
 	let r = Math.random();
 	for (const [k, p] of w) if ((r -= p) < 0) return k;
-	return w[0]![0];
+	return w[0][0];
 };
 const bmove = (from: number[], to: number[], t0: number): Move => ({
 	from,
@@ -490,8 +474,8 @@ function actPlan(st: Bot, now: number, kind: ActKind, one?: boolean): Act {
 	if (kind === "look") {
 		eyes = glancePlan(st, now, one);
 		for (const mv of eyes) {
-			const s = Math.abs(mv.to[0]!) > 2 ? Math.sign(mv.to[0]!) : 0;
-			to([s * rand(2.5, 5), 0, mv.to[1]! < -4 ? -rand(0.6, 1.4) : 0], mv.t0 + rand(50, 110));
+			const s = Math.abs(num(mv.to, 0)) > 2 ? Math.sign(num(mv.to, 0)) : 0;
+			to([s * rand(2.5, 5), 0, num(mv.to, 1) < -4 ? -rand(0.6, 1.4) : 0], mv.t0 + rand(50, 110));
 		}
 	} else if (kind === "tilt") {
 		to([side * rand(4.5, 8.5), 0, 0], now);
@@ -510,17 +494,16 @@ function actPlan(st: Bot, now: number, kind: ActKind, one?: boolean): Act {
 		}
 		to([0, 0, 0], t);
 	}
-	return { kind, eyes, body, end: Math.max(t, eyes ? moveEnd(eyes[eyes.length - 1]!) : 0) };
+	const last = eyes?.at(-1);
+	return { kind, eyes, body, end: Math.max(t, last ? moveEnd(last) : 0) };
 }
-/**
- * The full act if it ends before the next morph, else its short form, else none (or, with force, the short form, and the
- * caller moves the morph back).
- */
-function fitAct(st: Bot, now: number, kind: ActKind, force: boolean) {
-	const room = st.due.morph - 250;
-	let a = actPlan(st, now, kind);
-	if (a.end > room) a = actPlan(st, now, kind, true);
-	return a.end <= room || force ? a : null;
+function shortAct(st: Bot, now: number, kind: ActKind) {
+	const a = actPlan(st, now, kind);
+	return a.end > st.due.morph - 250 ? actPlan(st, now, kind, true) : a;
+}
+function fitAct(st: Bot, now: number, kind: ActKind) {
+	const a = shortAct(st, now, kind);
+	return a.end <= st.due.morph - 250 ? a : null;
 }
 function startAct(st: Bot, a: Act) {
 	st.moves = a.eyes;
@@ -529,7 +512,6 @@ function startAct(st: Bot, a: Act) {
 	st.acting = true;
 	st.n.root.dataset.act = a.kind;
 }
-/** Ease the body back to rest from wherever it is (a pointer follow or a mood change cut the act). */
 function settle(st: Bot, now: number) {
 	st.bmoves = st.bmoves || st.B.some((v) => v) ? [bmove(st.B.slice(), [0, 0, 0], now)] : null;
 }
@@ -559,11 +541,9 @@ function onMood(st: Bot) {
 	wake();
 }
 
-// ---- planning: start the actions that are due on one visible bot
 function plan(st: Bot, now: number) {
 	const d = st.due;
 	const root = st.n.root;
-	// Blinks are a CSS animation on the eye paths; the loop only sets and clears data-blink.
 	if (d.unblink && now >= d.unblink) {
 		root.removeAttribute("data-blink");
 		d.unblink = 0;
@@ -588,21 +568,19 @@ function plan(st: Bot, now: number) {
 		d.act = Math.max(d.act, now + rand(2500, 5000));
 	}
 	if (st.morph || st.spin || st.moves || st.follow || st.bmoves) return;
-	// An idle hold ends only after its first act (below), so no hold between two morphs only blinks.
 	const hold = st.o.hold;
 	const idle = !hold && st.mood === "idle";
 	if (!hold && now >= d.morph && (st.moved || !idle)) {
 		const others = NAMES.filter((n) => n !== st.shape);
 		const thinking = st.mood === "thinking";
 		const ms = thinking ? rand(450, 600) : rand(600, 1000);
-		startMorph(st, others[Math.floor(Math.random() * others.length)]!, ms, now);
+		startMorph(st, oneOf(others, st.shape), ms, now);
 		d.morph = now + ms + (thinking ? rand(1000, 1900) : rand(2600, 7700));
 		d.act = now + ms + rand(200, 700);
 		st.moved = false;
 		return;
 	}
 	if (!idle) return;
-	// A spin or a glance starts only when it ends before the next morph.
 	if (now >= d.spin) {
 		const ms = rand(900, 1200);
 		if (d.morph - now > ms + 250) {
@@ -612,17 +590,15 @@ function plan(st: Bot, now: number) {
 		}
 		d.spin = d.morph + rand(1500, 4000);
 	}
-	// Every idle hold gets one act soon after its morph (after a spin that was due). The next morph waits for it if it must.
 	if (!st.moved && (now >= d.act || now >= d.morph)) {
-		const a = fitAct(st, now, pick(ACTS.first), true)!;
+		const a = shortAct(st, now, pick(ACTS.first));
 		startAct(st, a);
 		d.morph = Math.max(d.morph, a.end + 250);
 		d.act = a.end + rand(300, 1200);
 		return;
 	}
-	// More acts while the hold has room and no spin falls due during them; the next morph sets a new first act.
 	if (now >= d.act) {
-		const a = fitAct(st, now, pick(ACTS.later), false);
+		const a = fitAct(st, now, pick(ACTS.later));
 		if (a && a.end < d.spin) {
 			startAct(st, a);
 			d.act = a.end + rand(300, 1200);
@@ -630,8 +606,7 @@ function plan(st: Bot, now: number) {
 	}
 }
 
-// ---- one frame of one bot; returns true while it still animates
-const GV = [0, 0];
+const GV: [number, number] = [0, 0];
 function step(st: Bot, now: number) {
 	let body = false;
 	const m = st.morph;
@@ -656,7 +631,6 @@ function step(st: Bot, now: number) {
 		}
 	}
 	if (st.follow) {
-		// Pointer follow: a damped spring (stiffness 260, damping ratio 0.7) toward the pointer's side.
 		const f = st.follow;
 		const R = reachNow(st, f.u[0], f.u[1]);
 		const tx = f.u[0] * f.m * R;
@@ -677,8 +651,8 @@ function step(st: Bot, now: number) {
 			Math.abs(tx - st.gx) < 0.02 && Math.abs(ty - st.gy) < 0.02 && Math.abs(f.vx) < 0.05 && Math.abs(f.vy) < 0.05;
 	} else if (st.moves) {
 		st.moves = advance(st.moves, now, GV);
-		st.gx = GV[0]!;
-		st.gy = GV[1]!;
+		st.gx = GV[0];
+		st.gy = GV[1];
 	} else if (st.look) {
 		const L = st.look;
 		const t = Math.min(1, (now - L.t0) / 450);
@@ -695,8 +669,10 @@ function step(st: Bot, now: number) {
 		st.n.root.removeAttribute("data-act");
 	}
 	draw(st, body);
-	// Between the moves of a look-around or an act the bot holds still, so the loop can sleep until the next one.
-	const busy = (l: Move[] | null) => !!l && (now < moveEnd(l[0]!) || (l.length > 1 && now >= l[1]!.t0));
+	const busy = (l: Move[] | null) => {
+		const [head, next] = l ?? [];
+		return !!head && (now < moveEnd(head) || (!!next && now >= next.t0));
+	};
 	return !!(
 		st.morph ||
 		st.spin ||
@@ -706,19 +682,19 @@ function step(st: Bot, now: number) {
 		(st.look && !st.look.rest)
 	);
 }
-/** Run a list of moves: write the position now to out; return the list, or null once the last settled. */
 function advance(list: Move[], now: number, out: number[]) {
-	let mv = list[0]!;
-	while (list.length > 1 && now >= list[1]!.t0) {
+	let [mv, next] = list;
+	while (mv && next && now >= next.t0) {
 		list.shift();
-		mv = list[0]!;
+		[mv, next] = list;
 	}
+	if (!mv) return null;
 	const k = now < mv.t0 ? 0 : prof(mv, now - mv.t0);
-	for (let i = 0; i < out.length; i++) out[i] = mv.from[i]! + (mv.to[i]! - mv.from[i]!) * k;
+	for (let i = 0; i < out.length; i++) out[i] = num(mv.from, i) + (num(mv.to, i) - num(mv.from, i)) * k;
 	return list.length === 1 && now >= moveEnd(mv) ? null : list;
 }
 
-// ---- DOM writes: path d, two gradient attributes and one group transform, each only on change
+const EYES = [0, 1] as const;
 function set(st: Bot, node: Element, key: string, name: string, v: string) {
 	if (st.w[key] !== v) {
 		st.w[key] = v;
@@ -736,21 +712,14 @@ function draw(st: Bot, body: boolean) {
 	const gxn = Math.max(-1, Math.min(1, st.gx / 18));
 	const gyn = Math.max(-1, Math.min(1, st.gy / 18));
 	const still = Math.abs(gxn) + Math.abs(gyn) < 0.01;
-	// Fake 3D: during a gaze the body narrows as it turns and the highlight slides the other way, so the flat shape reads
-	// as a turning solid. The turn updates by visible steps and always at rest.
 	if (still || Math.abs(gxn - D.tx) + Math.abs(gyn - D.ty) > 0.05) {
 		D.tx = still ? 0 : gxn;
 		D.ty = still ? 0 : gyn;
 	}
-	// Body pose: the tilt (a lean toward the gaze plus the idle act's tilt, in 0.2 degree steps) about a point low in the
-	// body, and the act's shift (0.05 unit steps). Steps stay under 0.2 px at 96 px and skip writes while a move settles.
-	// The group turns and both gradients turn back by the same angle about the body's centre, so the highlight, the
-	// shading and the drop shadow stay at the upper left of the body, as in a spin. A tilt frame writes three short
-	// attributes, no path.
-	const tilt = Math.round(((still ? 0 : LEAN * gxn) + B[0]!) * 5) / 5;
+	const tilt = Math.round(((still ? 0 : LEAN * gxn) + B[0]) * 5) / 5;
 	const ver = tilt ? st.ver : 0;
-	const bx = Math.round(B[1]! * 20) / 20;
-	const by = Math.round(B[2]! * 20) / 20;
+	const bx = Math.round(B[1] * 20) / 20;
+	const by = Math.round(B[2] * 20) / 20;
 	if (D.tilt !== tilt || D.bx !== bx || D.by !== by || D.ptx !== D.tx || D.pty !== D.ty || D.ver !== ver) {
 		D.tilt = tilt;
 		D.bx = bx;
@@ -795,26 +764,25 @@ function draw(st: Bot, body: boolean) {
 	D.ang = st.ang;
 	const sp = specs(st.fy, st.fk, st.mood);
 	if (st.mood === "happy") {
-		for (let j = 0; j < 2; j++) set(st, n.eyes[j]!, "e" + j, "d", happyEyeD(sp[j]!, j, st.fk, st.ang, oy));
+		for (const j of EYES) set(st, n.eyes[j], "e" + j, "d", happyEyeD(sp[j], j, st.fk, st.ang, oy));
 		return;
 	}
 	const E = (st.gx || st.gy) && !st.look?.rigid ? edgesNow(st) : null;
 	if (E && st.d0ver !== st.ver) {
 		st.d0ver = st.ver;
-		for (let j = 0; j < 2; j++) st.d0[j] = near(E, sp[j]![0], sp[j]![1]).d;
+		for (const j of EYES) st.d0[j] = near(E, sp[j][0], sp[j][1]).d;
 	}
-	for (let j = 0; j < 2; j++) {
-		const [cx, cy, w, l] = sp[j]!;
+	for (const j of EYES) {
+		const [cx, cy, w, l] = sp[j];
 		set(
 			st,
-			n.eyes[j]!,
+			n.eyes[j],
 			"e" + j,
 			"d",
 			eyeD(eye(E, cx, cy, w, l, st.gx, st.gy, st.C, null, E ? st.d0[j] : 0), st.ang, ox, oy),
 		);
 	}
 }
-/** The body's box in the SVG: the gradients' objectBoundingBox units. */
 function bbox(st: Bot) {
 	if (st.bver !== st.ver) {
 		const P = st.P;
@@ -824,10 +792,12 @@ function bbox(st: Bot) {
 		let x1 = -Infinity;
 		let y1 = -Infinity;
 		for (let i = 0; i < P.length; i += 2) {
-			if (P[i]! < x0) x0 = P[i]!;
-			if (P[i]! > x1) x1 = P[i]!;
-			if (P[i + 1]! < y0) y0 = P[i + 1]!;
-			if (P[i + 1]! > y1) y1 = P[i + 1]!;
+			const x = num(P, i);
+			const y = num(P, i + 1);
+			if (x < x0) x0 = x;
+			if (x > x1) x1 = x;
+			if (y < y0) y0 = y;
+			if (y > y1) y1 = y;
 		}
 		b[0] = x0;
 		b[1] = y0;
@@ -838,8 +808,6 @@ function bbox(st: Bot) {
 	return st.bb;
 }
 
-// ---- the shared loop: frames while a visible bot moves, else one timer to the next due action
-/** The next time a bot needs the loop: a due action, the end of a pointer follow, the next glance move. */
 function dueOf(st: Bot) {
 	const d = st.due;
 	return Math.min(
@@ -848,8 +816,8 @@ function dueOf(st: Bot) {
 		d.morph,
 		st.o.hold || st.mood !== "idle" ? Infinity : Math.min(d.act, d.spin),
 		st.follow ? st.follow.until : Infinity,
-		st.moves && st.moves.length > 1 ? st.moves[1]!.t0 : Infinity,
-		st.bmoves && st.bmoves.length > 1 ? st.bmoves[1]!.t0 : Infinity,
+		st.moves?.[1]?.t0 ?? Infinity,
+		st.bmoves?.[1]?.t0 ?? Infinity,
 	);
 }
 function tick() {
@@ -890,7 +858,6 @@ function halt() {
 	timer = 0;
 }
 
-/** Reduced motion: the bot stops and shows one still shape (a circle, or its labelled shape). Otherwise it starts over. */
 function applyPref(st: Bot) {
 	const now = performance.now();
 	st.morph = st.spin = st.moves = st.follow = st.bmoves = null;

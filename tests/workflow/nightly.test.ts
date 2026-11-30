@@ -1,20 +1,20 @@
-// T-41: `bin/dev nightly` with fake probes, a fake preview and a fake gh, and the coverage map writer on a real
-// throwaway repository whose test reaches a source file only through a child process.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { parseCoverageMap } from "../../tools/ci/select.ts";
 import {
 	counts,
 	coverageMap,
-	type Gh,
+	coverageMapCommand,
 	nightly,
 	type NightlyDeps,
 	nightlyLog,
 	reportFailure,
 } from "../../scripts/nightly.ts";
+import type { Gh } from "../../scripts/check.ts";
 
 const HEAD = "f".repeat(40);
 
@@ -29,7 +29,6 @@ const lines = (dir: string) =>
 		.split("\n")
 		.map((l) => JSON.parse(l) as Record<string, unknown>);
 
-/** Fake deps that log every effect; any effect not overridden is a plain success. */
 function deps(dir: string, over: Partial<NightlyDeps> = {}) {
 	const events: string[] = [];
 	let clock = 0;
@@ -39,10 +38,6 @@ function deps(dir: string, over: Partial<NightlyDeps> = {}) {
 		load: () => ({ load: 3, cores: 12 }),
 		slot: async (project) => (events.push(`slot ${project}`), null),
 		checkout: () => (events.push("checkout"), { head: HEAD, worktree: "/w", remove: () => events.push("remove") }),
-		coverage: () => (
-			events.push("coverage"),
-			{ passed: 40, failed: 0, tests: { "tests/workflow/dev.test.mjs": ["scripts/dev.ts"] } }
-		),
 		preview: async () => (
 			events.push("preview up"),
 			{ url: "https://n.localhost:1355", close: () => events.push("preview down") }
@@ -88,33 +83,15 @@ test("T-41 a loaded machine or a full preview pool records nightly_skipped and s
 			[["nightly_skipped", "all", "No free preview slot: 4/4 previews in use"]],
 		);
 	});
-	await t.test("the pool fills while coverage runs: no preview, no browser", async (t) => {
-		const dir = home(t);
-		let asked = 0;
-		const { d, events } = deps(dir, {
-			slot: async () => (++asked === 1 ? null : "No free preview slot: 4/4 previews in use"),
-		});
-		await nightly(d);
-		assert.deepEqual(events, ["checkout", "coverage", "remove"]);
-		assert.deepEqual(
-			lines(dir).map((l) => [l.type, l.suite]),
-			[
-				["nightly_result", "coverage"],
-				["nightly_skipped", "tests/ui"],
-			],
-		);
-	});
 });
 
-test("T-41 a nightly run writes the map, runs one engine at a time and closes its preview", async (t) => {
+test("T-216 a local nightly runs only tests/ui, one engine at a time, closes its preview and writes no coverage map", async (t) => {
 	const dir = home(t);
 	const { d, events } = deps(dir);
 	await nightly(d);
 	assert.deepEqual(events, [
 		"slot nightly",
 		"checkout",
-		"coverage",
-		"slot /w",
 		"preview up",
 		"ui chromium https://n.localhost:1355",
 		"ui webkit https://n.localhost:1355",
@@ -122,19 +99,9 @@ test("T-41 a nightly run writes the map, runs one engine at a time and closes it
 		"remove",
 	]);
 	assert.deepEqual(lines(dir), [
-		// The fake clock ticks one second per read.
 		{
 			type: "nightly_result",
-			at: "1970-01-01T00:00:03.000Z",
-			head: HEAD,
-			suite: "coverage",
-			passed: 40,
-			failed: 0,
-			durationMs: 2000,
-		},
-		{
-			type: "nightly_result",
-			at: "1970-01-01T00:00:05.000Z",
+			at: "1970-01-01T00:00:02.000Z",
 			head: HEAD,
 			suite: "tests/ui chromium",
 			passed: 10,
@@ -143,7 +110,7 @@ test("T-41 a nightly run writes the map, runs one engine at a time and closes it
 		},
 		{
 			type: "nightly_result",
-			at: "1970-01-01T00:00:07.000Z",
+			at: "1970-01-01T00:00:04.000Z",
 			head: HEAD,
 			suite: "tests/ui webkit",
 			passed: 10,
@@ -151,26 +118,7 @@ test("T-41 a nightly run writes the map, runs one engine at a time and closes it
 			durationMs: 1000,
 		},
 	]);
-	assert.deepEqual(JSON.parse(readFileSync(join(dir, "coverage-map.json"), "utf8")), {
-		head: HEAD,
-		createdAt: "1970-01-01T00:00:02.000Z",
-		tests: { "tests/workflow/dev.test.mjs": ["scripts/dev.ts"] },
-	});
-});
-
-test("T-41 a coverage run with failures keeps the previous map", async (t) => {
-	const dir = home(t);
-	const previous = '{"head":"old","createdAt":"1970-01-01T00:00:00.000Z","tests":{}}\n';
-	writeFileSync(join(dir, "coverage-map.json"), previous);
-	const { d } = deps(dir, { gh: fakeGh().gh, coverage: () => ({ passed: 39, failed: 1, tests: {} }) });
-	await nightly(d);
-	assert.equal(readFileSync(join(dir, "coverage-map.json"), "utf8"), previous);
-	assert.deepEqual(
-		lines(dir)
-			.filter((l) => l.suite === "coverage")
-			.map((l) => [l.passed, l.failed]),
-		[[39, 1]],
-	);
+	assert.equal(existsSync(join(dir, "coverage-map.json")), false);
 });
 
 test("T-41 a browser run that throws still closes the preview and removes the worktree", async (t) => {
@@ -183,16 +131,19 @@ test("T-41 a browser run that throws still closes the preview and removes the wo
 	assert.deepEqual(events.slice(-2), ["preview down", "remove"]);
 });
 
-/** A fake gh with one repository's issues. */
 function fakeGh() {
 	const calls: string[][] = [];
 	const issues: { number: number; body: string; comments: { body: string }[] }[] = [];
 	const gh: Gh = (args) => {
 		calls.push([...args]);
-		const body = args[args.indexOf("--body") + 1];
+		const body = args[args.indexOf("--body") + 1] ?? "";
 		if (args[1] === "list") return { status: 0, stdout: JSON.stringify(issues) };
 		if (args[1] === "create") issues.push({ number: issues.length + 1, body, comments: [] });
-		if (args[1] === "comment") issues.find((i) => i.number === Number(args[2]))!.comments.push({ body });
+		if (args[1] === "comment") {
+			const issue = issues.find((i) => i.number === Number(args[2]));
+			assert.ok(issue, "gh comments on an issue it created");
+			issue.comments.push({ body });
+		}
 		return { status: 0, stdout: "" };
 	};
 	return { gh, calls, issues };
@@ -203,22 +154,21 @@ test("T-41 a failed nightly reports once per head and suite", async (t) => {
 	const { gh, calls, issues } = fakeGh();
 	const failing = (ui: { passed: number; failed: number }) => deps(dir, { gh, ui: () => ui }).d;
 	await nightly(failing({ passed: 8, failed: 2 }));
-	// Both engines failed: one issue, then one comment for the second suite.
 	assert.deepEqual(
 		calls.map((c) => c.slice(0, 2).join(" ")),
 		["issue list", "issue create", "issue list", "issue comment"],
 	);
 	assert.equal(issues.length, 1);
+	const [issue] = issues;
+	assert.ok(issue);
 	assert.match(
-		issues[0].body,
+		issue.body,
 		/^<!-- everyfield-nightly -->\n<!-- nightly:f{40}:tests\/ui chromium -->\nNightly `tests\/ui chromium` failed on main at f{40}: 2 failed, 8 passed/,
 	);
-	assert.match(issues[0].comments[0].body, /^<!-- nightly:f{40}:tests\/ui webkit -->/);
-	// A second run on the same head adds nothing.
+	assert.match(issue.comments[0]?.body ?? "", /^<!-- nightly:f{40}:tests\/ui webkit -->/);
 	await nightly(failing({ passed: 8, failed: 2 }));
 	assert.equal(calls.length, 4);
-	assert.equal(issues[0].comments.length, 1);
-	// Without the local ledger, the issue itself still says the key is known.
+	assert.equal(issue.comments.length, 1);
 	rmSync(join(dir, "nightly-reported.json"));
 	const entry = {
 		type: "nightly_result",
@@ -230,11 +180,62 @@ test("T-41 a failed nightly reports once per head and suite", async (t) => {
 		durationMs: 1,
 	} as const;
 	assert.equal(reportFailure(dir, gh, entry), "known");
-	assert.equal(issues[0].comments.length, 1);
-	// A new head comments once.
+	assert.equal(issue.comments.length, 1);
 	assert.equal(reportFailure(dir, gh, { ...entry, head: "e".repeat(40) }), "commented");
 	assert.equal(reportFailure(dir, gh, { ...entry, head: "e".repeat(40) }), "known");
-	assert.equal(issues[0].comments.length, 2);
+	assert.equal(issue.comments.length, 2);
+});
+
+function coverageRepo(t: { after(fn: () => void): void }, files: Record<string, string>) {
+	const root = mkdtempSync(join(tmpdir(), "evf-coverage-repo-"));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	for (const [path, text] of Object.entries(files)) {
+		mkdirSync(dirname(join(root, path)), { recursive: true });
+		writeFileSync(join(root, path), text);
+	}
+	const git = (...args: string[]) =>
+		execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t.invalid", ...args], {
+			cwd: root,
+			encoding: "utf8",
+		});
+	git("init", "-q");
+	git("add", ".");
+	git("commit", "-qm", "base");
+	return { root, head: git("rev-parse", "HEAD").trim() };
+}
+
+test("T-216 the GitHub nightly's coverage-map command writes a map parseCoverageMap accepts, and none when a test fails", (t) => {
+	const lib = "export const add = (a, b) => a + b;\n";
+	const passing = [
+		'import { test } from "node:test";',
+		'import assert from "node:assert/strict";',
+		'import { add } from "../../scripts/lib.mjs";',
+		'test("adds", () => assert.equal(add(1, 2), 3));',
+	].join("\n");
+	const { root, head } = coverageRepo(t, { "scripts/lib.mjs": lib, "tests/workflow/add.test.mjs": passing });
+	const out = join(home(t), "coverage-map.json");
+	const at = new Date("2026-11-13T07:30:00.000Z");
+	assert.equal(
+		coverageMapCommand([out], root, () => at),
+		0,
+	);
+	const map = parseCoverageMap(readFileSync(out, "utf8"));
+	assert.deepEqual(map, {
+		head,
+		createdAt: "2026-11-13T07:30:00.000Z",
+		tests: { "tests/workflow/add.test.mjs": ["scripts/lib.mjs"] },
+	});
+
+	const failing = coverageRepo(t, {
+		"scripts/lib.mjs": lib,
+		"tests/workflow/add.test.mjs": passing,
+		"tests/workflow/broken.test.mjs":
+			'import { test } from "node:test";\ntest("fails", () => { throw new Error("no"); });\n',
+	});
+	const none = join(home(t), "coverage-map.json");
+	assert.equal(coverageMapCommand([none], failing.root), 1);
+	assert.equal(existsSync(none), false, "a failing coverage run writes no map, so the workflow uploads none");
+	assert.equal(coverageMapCommand([], root), 2);
 });
 
 test("T-41 the coverage map records what each test ran or read, also through a child process", (t) => {
@@ -251,7 +252,6 @@ test("T-41 the coverage map records what each test ran or read, also through a c
 			'test("cli adds", () => assert.equal(execFileSync(process.execPath, ["scripts/cli.mjs"], { encoding: "utf8" }), "3\\n"));',
 		].join("\n"),
 		"tests/workflow/plain.test.mjs": 'import { test } from "node:test";\ntest("nothing", () => {});\n',
-		// Reads that V8 coverage cannot see: a file as text here, a directory listing and a text read in a child.
 		"docs/notes.md": "# notes\n",
 		"docs/unread.md": "# unread\n",
 		"cases/a.json": "{}\n",

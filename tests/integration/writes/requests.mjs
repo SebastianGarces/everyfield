@@ -1,18 +1,10 @@
-// Real HTTP requests against the production build (apps/web/.next), counted per request by observer.cjs: the session
-// lookup, the page reads and the write, everything a request sends. One isolated schema with its own login roles on the
-// CI or shared development database; the seed uses the same producers the screens call. Each request names itself
-// (x-evf-request), and statements.test.mts compares the counts with limits.json. Every page is read twice, before and
-// after its data grows, because a page read uses a fixed number of statements independent of data size.
-//   node --conditions=react-server --import tsx tests/integration/writes/requests.mjs   (EVF_WRITE_COUNTS=<jsonl>)
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, watch } from "node:fs";
 import { EventEmitter } from "node:events";
 import { dirname } from "node:path";
 import { createServer as httpServer } from "node:http";
 import { crc32, deflateSync } from "node:zlib";
-import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { testDatabase } from "../../support/test-database.mts";
 import { sql } from "../../../packages/db/src/query.ts";
@@ -27,6 +19,8 @@ import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
 import { teamsWriter } from "../../../packages/domain/src/teams/index.ts";
 import { CATALOG } from "../../../packages/domain/src/tasks/catalog.ts";
 import { p as wordParagraph, storedZip } from "../documents/fixtures/word.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
+import { holdPort } from "./held-port.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const web = root + "apps/web/";
@@ -37,13 +31,10 @@ assert.ok(
 	"No production build in apps/web/.next. Run `corepack pnpm build` first.",
 );
 
-const port = await new Promise((resolve) => {
-	const probe = createServer().listen(0, "127.0.0.1", () => {
-		const { port } = probe.address();
-		probe.close(() => resolve(port));
-	});
-});
+const nextPort = await holdPort("127.0.0.1");
+const { port } = nextPort;
 const origin = `http://127.0.0.1:${port}`;
+const readInput = (input) => encodeURIComponent(JSON.stringify(input));
 const database = await testDatabase({ prefix: "wp011rq", roles: { runtime: ["runtime"], auth: ["auth"] }, max: 2 });
 const { admin } = database,
 	{ runtime, auth: authDb } = database.pools;
@@ -52,7 +43,6 @@ let server, bucket;
 try {
 	const secret = randomBytes(32).toString("hex");
 
-	// Accounts sign up and sign in through the identity service, each from its own address (registration admission).
 	let ip = 0;
 	const identity = createIdentityService({
 		db: runtime,
@@ -102,12 +92,12 @@ try {
 			.join("; ");
 		const session = await (await call("get-session", undefined, cookie)).json();
 		assert.equal(session.status, "active");
-		return { cookie, accountId: session.accountId, sessionId: session.sessionId };
+		return { cookie, email, password: secretWord, accountId: session.accountId, sessionId: session.sessionId };
 	}
 	const owner = await account("Owner"),
 		member = await account("Member");
 	const noop = async () => {};
-	const created = await runtime.transaction((tx) =>
+	const created = await gatedTransaction(runtime, (tx) =>
 		createOnboardingProducer({ invalidate: noop, notice: noop, enqueue: noop }).createPlant(
 			tx,
 			{ session: owner.sessionId, selected: { kind: "account", id: owner.accountId } },
@@ -124,7 +114,6 @@ try {
 		sql`INSERT INTO seat(account_id,plant_id,role,accepted_at) VALUES(${member.accountId},${plant.id},'member',clock_timestamp())`,
 	);
 	const ctx = { session: owner.sessionId, selected: plant };
-	// T-141: a seatless resident with a residency at a sending church (REQ-MUL-003); the plant connects with each church.
 	const resident = await account("Resident");
 	const sendingChurch = async (name) => {
 		const id = randomUUID(),
@@ -152,7 +141,6 @@ try {
 		);
 	};
 	await sendingChurch("Harbor Sending Church");
-	// WP-036: Church Documents made from a built-in template, through the producer the New from template action calls.
 	const churchDocument = async (templateId) => {
 		const actor = await RequestActor.resolve(runtime, owner.sessionId);
 		const r = await documentsWriter.createFromTemplate(runtime, actor, { templateId, requestKey: randomUUID() });
@@ -160,8 +148,6 @@ try {
 		return r.value.id;
 	};
 	const policyDocument = await churchDocument("conflict-of-interest-policy");
-	// T-9: an archived Church Document. Its page opens read-only for every seat; an Owner's page reads it a second way.
-	// T-284: the archived list holds it.
 	const archivedDocument = await churchDocument("conflict-of-interest-policy");
 	{
 		const actor = await RequestActor.resolve(runtime, owner.sessionId);
@@ -171,7 +157,6 @@ try {
 		});
 		assert.equal(r.status, "ok", JSON.stringify(r));
 	}
-	// OPS-87: a plain native document of the church plant, saved through the producer the native page's Save calls.
 	const saveWritten = async (body, documentId, expectedRevision = "0") => {
 		const actor = await RequestActor.resolve(runtime, owner.sessionId);
 		const r = await documentsWriter.saveNative(runtime, actor, {
@@ -185,14 +170,14 @@ try {
 	};
 	const writtenDocument = await saveWritten(nativeFromText("Welcome to the church plant."));
 	const person = async (displayName) => {
-		const r = await runtime.transaction((tx) =>
+		const r = await gatedTransaction(runtime, (tx) =>
 			peopleWriter.createPerson(tx, ctx, { requestKey: randomUUID(), input: { displayName, stage: "prospect" } }),
 		);
 		assert.equal(r.status, "ok");
 		return r.value.person;
 	};
 	const note = async (p, body) => {
-		const r = await runtime.transaction((tx) =>
+		const r = await gatedTransaction(runtime, (tx) =>
 			peopleWriter.addNote(tx, ctx, {
 				requestKey: randomUUID(),
 				expectedRevision: p.revision,
@@ -210,13 +195,11 @@ try {
 	let maria = await person("Maria Santos");
 	maria = await note(maria, "First note");
 	await task("First task");
-	// A follow-up task for a Person (S2 batch 3, F13): its panel read also carries the first page of contact history.
 	const [{ id: followUpId }] = (
 		await admin.execute(
 			sql`INSERT INTO task(plant_id,title,category,priority,status,created_at,due_kind,person_id,creator_id) VALUES(${plant.id},'Follow up with Maria Santos','follow_up','medium','not_started',clock_timestamp(),'undated',${maria.id},${owner.accountId}) RETURNING id`,
 		)
 	).rows;
-	// The owner's own notifications (WP-030/ui), from a task, as the reminder producers write them.
 	const notices = (count) =>
 		admin.execute(sql`INSERT INTO notice(tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,title,eligible_at,created_at,timezone)
 			SELECT ${plant.id},${owner.accountId},'task','task_due',${plant.id}::text || '/task_due/' || t.id || '/' || g,t.id,g,'Task due ' || g,
@@ -224,9 +207,8 @@ try {
 			FROM (SELECT id FROM task WHERE plant_id=${plant.id} ORDER BY created_at LIMIT 1) t, generate_series(1, ${count}) g
 			ON CONFLICT DO NOTHING`);
 	await notices(3);
-	// Ministries (WP-017/ui): one team with one filled role, through the producer the screens call.
 	const teams = async (op, input) => {
-		const r = await runtime.transaction((tx) => op(tx, ctx, { requestKey: randomUUID(), ...input }));
+		const r = await gatedTransaction(runtime, (tx) => op(tx, ctx, { requestKey: randomUUID(), ...input }));
 		assert.equal(r.status, "ok", JSON.stringify(r));
 		return r.value;
 	};
@@ -240,8 +222,6 @@ try {
 		});
 	};
 	await staff("Worship lead");
-	// Meetings (WP-036/api): a Vision meeting with a venue, 6 sections and 3 guests, an empty one, and a leadership team
-	// meeting with a role holder. The agenda print reads each; they grow with the other data below.
 	const sections = (n) =>
 		JSON.stringify(
 			Array.from({ length: n }, (_, i) => ({ id: `s${i}`, title: `Section ${i + 1}`, minutes: 5 + (i % 4) })),
@@ -276,7 +256,6 @@ try {
 	for (const m of [visionMeeting, boardMeeting]) await guest(m, maria.id);
 	for (const name of ["Ada", "Ben"]) await guest(visionMeeting, (await person(`${name} Guest`)).id);
 
-	// The Wiki (com-36): one global section and article in an active release, as the reference import stores them.
 	const GLOBAL = "00000000-0000-0000-0000-000000000000";
 	const hash = () => randomBytes(32).toString("hex");
 	const wikiSection = randomUUID(),
@@ -297,13 +276,13 @@ try {
 			VALUES(${randomUUID()},${article},${release},1,${"wiki/" + slug},${hash()},'Census credit')`);
 	};
 	await wikiArticle("census-lead", 1);
+	await admin.execute(
+		sql`INSERT INTO wiki_default_source(account_id,plant_id,organization_id,updated_at) VALUES(${member.accountId},${plant.id},NULL,clock_timestamp())`,
+	);
 	await admin.execute(sql`INSERT INTO reference_activation(id,release_id,activation_number,activated_at,actor_tombstone,reason,expected_prior_number)
 		VALUES(${randomUUID()},${release},1,clock_timestamp(),'census','census',0)`);
 
-	// A private bucket on this machine: it answers the privacy check (GetBucketAcl), keeps the objects a brand asset
-	// upload puts and records every call it gets. Signing an upload URL needs no other bucket call.
 	const bucketCalls = [];
-	// Every server log chunk, bucket call and counts-file write is a change; `until` re-checks its condition on each.
 	const changes = new EventEmitter();
 	const objects = new Map();
 	bucket = httpServer(async (request, response) => {
@@ -330,8 +309,7 @@ try {
 	});
 	await new Promise((resolve) => bucket.listen(0, "127.0.0.1", resolve));
 
-	// The production server, with only the identity and bucket settings it needs. The observer counts per request.
-	server = spawn(
+	server = nextPort.spawn(
 		process.execPath,
 		[web + "node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(port)],
 		{
@@ -367,7 +345,6 @@ try {
 	const exited = new Promise((resolve) => server.once("exit", resolve));
 	const watcher = watch(dirname(output), () => changes.emit("change"));
 	watcher.unref();
-	/** Resolves with `check()`'s first truthy value, re-checked on every change; rejects if the server exits first. */
 	const until = (check, message) =>
 		new Promise((resolve, reject) => {
 			const finish = (settle, value) => {
@@ -388,11 +365,9 @@ try {
 			server.once("exit", gone);
 			probe();
 		});
-	// next start prints its Ready line once it listens; the first request then answers.
 	await until(() => /Ready in/.test(log), "next start never became ready");
 	assert.equal((await fetch(origin + "/signin")).ok, true, "next start did not answer:\n" + log.slice(-2000));
 
-	// Server actions by exported name and file, from the build's action manifest.
 	const manifest = JSON.parse(readFileSync(web + ".next/server/server-reference-manifest.json", "utf8"));
 	const actionId = (file, name) => {
 		const found = Object.entries(manifest.node).filter(
@@ -403,15 +378,16 @@ try {
 	};
 	const get = async (name, path, cookie, status = 200, headers = {}) => {
 		const r = await fetch(origin + path, {
-			headers: { ...headers, "x-evf-request": name, cookie },
+			headers: { ...headers, ...(name ? { "x-evf-request": name } : {}), cookie },
 			redirect: "manual",
 		});
-		await r.text();
+		const body = await r.text();
 		assert.equal(r.status, status, `${name}: HTTP ${r.status}`);
+		return body;
 	};
-	// One server action call, as the browser sends it. Answers the action's result from the RSC reply. A null name
-	// sends no x-evf-request header, so the call is setup and has no budget.
-	const act = async (name, page, file, action, args, cookie = owner.cookie) => {
+	const read = async (name, path, what, input, cookie = owner.cookie) =>
+		JSON.parse(await get(name, `${path}?what=${what}&in=${readInput(input)}`, cookie));
+	const actReply = async (name, page, file, action, args, cookie = owner.cookie) => {
 		const r = await fetch(origin + page, {
 			method: "POST",
 			headers: {
@@ -428,11 +404,10 @@ try {
 		assert.equal(r.status, 200, `${name}: HTTP ${r.status}`);
 		const line = text.split("\n").find((l) => l.startsWith("1:"));
 		assert.ok(line, `${name}: no action result`);
-		return JSON.parse(line.slice(2));
+		return { result: JSON.parse(line.slice(2)), setCookies: r.headers.getSetCookie() };
 	};
+	const act = async (...request) => (await actReply(...request)).result;
 
-	// The owner's Evry conversation, with review cards: opening it reads every card's review in the page read, so its
-	// count stays the same from 2 cards to 8 (T-231).
 	const census = (
 		await admin.execute(
 			sql`INSERT INTO conversation(tenant_id,account_id,context_kind,title) VALUES(${plant.id},${owner.accountId},'plant','Census') RETURNING id`,
@@ -460,7 +435,10 @@ try {
 	};
 	for (let i = 0; i < 2; i++) await reviewCard(`Census ${i}`);
 
+	await admin.execute(sql`UPDATE plant SET onboarding_completed_at=clock_timestamp() WHERE id=${plant.id}`);
 	const pages = [
+		["GET /overview", "/overview", owner.cookie],
+		["GET /overview (member)", "/overview", member.cookie],
 		["GET /people", "/people", owner.cookie],
 		["GET /people?view=pipeline", "/people?view=pipeline", owner.cookie],
 		["GET /people (member)", "/people", member.cookie],
@@ -468,15 +446,12 @@ try {
 		["GET /tasks", "/tasks", owner.cookie],
 		["GET /tasks?task=<follow-up>", `/tasks?task=${followUpId}`, owner.cookie],
 		["GET /tasks/follow-ups", "/tasks/follow-ups", owner.cookie],
-		// The badges and a bulk change's stale rows read only the rows on screen, by ID (com-36).
-		["GET /tasks/read?what=blocking", `/tasks/read?what=blocking&id=${followUpId}`, owner.cookie],
-		["GET /tasks/read?what=rows", `/tasks/read?what=rows&id=${followUpId}`, owner.cookie],
+		["GET /tasks/read?what=rows", `/tasks/read?what=rows&in=${readInput({ taskIds: [followUpId] })}`, owner.cookie],
 		["GET /wiki", "/wiki", owner.cookie],
 		["GET /wiki/[slug]", "/wiki/census-lead", owner.cookie],
-		// A crawler gets the public preview: one read for the metadata and the body together.
+		["GET /wiki/[slug] (default source)", "/wiki/census-lead", member.cookie],
 		["GET /wiki/[slug] (crawler)", "/wiki/census-lead", "", 200, { "user-agent": "Googlebot/2.1" }],
 		["GET /api/evry/open", "/api/evry/open", owner.cookie],
-		// Opening a conversation from History: the same page read, with every review card's review (T-231).
 		["GET /api/evry/conversations/[id]", `/api/evry/conversations/${census}`, owner.cookie],
 		["GET /documents", "/documents", owner.cookie],
 		["GET /documents/church", "/documents/church", owner.cookie],
@@ -488,7 +463,6 @@ try {
 		["GET /documents/church/[documentId]/file", `/documents/church/${policyDocument}/file?format=pdf`, member.cookie],
 		["GET /documents/written/[documentId]", `/documents/written/${writtenDocument.id}`, owner.cookie],
 		["GET /documents/written/[documentId] (member)", `/documents/written/${writtenDocument.id}`, member.cookie],
-		// The landing route answers with a redirect.
 		["GET /home", "/home", owner.cookie, 307],
 		["GET /meetings", "/meetings", owner.cookie],
 		["GET /meetings/[meetingId]", `/meetings/${visionMeeting}`, owner.cookie],
@@ -502,25 +476,22 @@ try {
 		["GET /meetings/[meetingId]/agenda:leadership team meeting", `/meetings/${boardMeeting}/agenda`, owner.cookie],
 		["GET /settings", "/settings", owner.cookie],
 		["GET /settings/brand", "/settings/brand", owner.cookie],
-		// T-141: 2 statements, the session and one residency read with each link's consent; 61845391 sent 4 (the session,
-		// residencyLinks twice and subjectFacts). The plant's page sends 9 on both.
 		["GET /settings/sharing", "/settings/sharing", resident.cookie],
 		["GET /settings/sharing (plant)", "/settings/sharing", owner.cookie],
 		["GET /notifications", "/notifications", owner.cookie],
-		["GET /notifications/read?what=count", "/notifications/read?what=count", owner.cookie],
+		["GET /notifications/read?what=count", `/notifications/read?what=count&in=${readInput({})}`, owner.cookie],
 		["GET /ministries", "/ministries", owner.cookie],
 		["GET /ministries?view=chart", "/ministries?view=chart", owner.cookie],
 		["GET /ministries/[teamId]", `/ministries/${ministry.id}`, owner.cookie],
 		["GET /intelligence", "/intelligence", owner.cookie],
+		["GET /intelligence/trends", "/intelligence/trends", owner.cookie],
+		["GET /intelligence/journey", "/intelligence/journey", owner.cookie],
 		["GET /intelligence/attestations", "/intelligence/attestations", owner.cookie],
 		["GET /intelligence/attestations (member)", "/intelligence/attestations", member.cookie],
 		["GET /me/check-in", "/me/check-in", owner.cookie],
 		["GET /me/check-in (member)", "/me/check-in", member.cookie],
 		["GET /signin (signed out)", "/signin", ""],
 	];
-	// RT-6c: no request pays a cold-start cost. Server start checks the bucket's privacy without any request, and opens
-	// the connections one request uses (the first before it answers, the rest just after: warm_rest), so the first
-	// person page (two reads at once) and the first upload sign open no connection and call no bucket.
 	await until(
 		() => bucketCalls.length > 0 && log.includes('"event":"warm_rest"'),
 		"server start never checked the bucket or never opened every connection",
@@ -533,7 +504,6 @@ try {
 					.split("\n")
 					.filter(Boolean)
 					.flatMap((line) => {
-						// A line being written as the watcher fires is not a sample yet.
 						try {
 							return [JSON.parse(line)];
 						} catch {
@@ -557,11 +527,9 @@ try {
 	assert.equal(await opened(sign), 0, "the first upload sign opened a database connection");
 	assert.deepEqual(bucketCalls, ["GET /census-private/?acl="], "the first upload sign called the bucket");
 
-	// Warm every route once (module load, first connections), then read each page with little data.
 	for (const [, path, cookie, , headers] of pages)
 		await fetch(origin + path, { headers: { ...headers, cookie } }).then((r) => r.text());
 	for (const [name, path, cookie, status, headers] of pages) await get(name, path, cookie, status, headers);
-	// The resident's budget is the page with its residency card, not the refusal a seatless account without one gets.
 	const sharingPage = await fetch(origin + "/settings/sharing", { headers: { cookie: resident.cookie } }).then((r) =>
 		r.text(),
 	);
@@ -600,8 +568,6 @@ try {
 		{ personId, body: "A note" },
 	]);
 	assert.equal(noted.status, "ok");
-	// Person fields (WP-012/ui): a skill save and its replay after a lost answer (the save lane sends the same key once
-	// more), a Member's refused skill, a tag on the person and its replay, and the reads a conflict sends to show the latest skills and photo.
 	const fields = "apps/web/src/features/people/fields/actions.ts";
 	const page = `/people/${personId}`;
 	const skillKey = randomUUID();
@@ -610,7 +576,6 @@ try {
 	assert.equal(skilled.status, "ok", JSON.stringify(skilled));
 	const skillReplay = await act("POST people.fields.addSkill (replay)", page, fields, "addSkill", [skillKey, skill]);
 	assert.deepEqual(skillReplay.value.skills, skilled.value.skills);
-	// A Member may not change skills: the refusal on the gate's locks is the answer, with no second run (RT-6b).
 	const memberSkill = await act(
 		"POST people.fields.addSkill (member)",
 		page,
@@ -620,6 +585,15 @@ try {
 		member.cookie,
 	);
 	assert.equal(memberSkill.status, "refused", JSON.stringify(memberSkill));
+	const duties = async (input) =>
+		(
+			await fetch(`${origin}/follow-ups/read?what=duties&in=${readInput(input)}`, {
+				headers: { cookie: member.cookie },
+			})
+		).json();
+	assert.deepEqual(await duties({ page: 1 }), { status: "refused", code: "invalid_input", route: true });
+	const personDuties = await duties({ personId, page: 1 });
+	assert.equal(personDuties.status, "ok", JSON.stringify(personDuties));
 	const tagKey = randomUUID();
 	const tagged = await act("POST people.fields.addPersonTag", page, fields, "addPersonTag", [
 		tagKey,
@@ -631,17 +605,15 @@ try {
 		{ personId, name: "Hosts" },
 	]);
 	assert.deepEqual(tagReplay.value.tags, tagged.value.tags);
-	const skills = await act("POST people.fields.readSkills", page, fields, "readSkills", [personId]);
+	const skills = await read("GET /people/read?what=skills", "/people/read", "skills", { personId });
 	assert.equal(skills.value.length, 1);
-	const photo = await act("POST people.fields.readPhoto", page, fields, "readPhoto", [personId]);
+	const photo = await read("GET /people/read?what=photo", "/people/read", "photo", { personId });
 	assert.deepEqual(photo.value, { status: "absent" });
 	const tasked = await act("POST tasks.createTask", "/tasks", "apps/web/src/features/tasks/actions.ts", "createTask", [
 		randomUUID(),
 		{ title: "A task" },
 	]);
 	assert.equal(tasked.status, "ok");
-	// Follow-up outcomes, each from the page that saves it: the call page records one, the person page corrects it. The
-	// answer updates the screen, so neither request renders its page again (T-234).
 	const followups = "apps/web/src/features/followups/actions.ts";
 	const [{ revision: followUpRevision }] = (
 		await admin.execute(sql`SELECT revision::text AS revision FROM task WHERE id=${followUpId}`)
@@ -673,12 +645,59 @@ try {
 		],
 	);
 	assert.equal(outcomeCorrected.status, "ok", JSON.stringify(outcomeCorrected));
+	const followUp = async (due = sql`'undated',NULL`) => {
+		const [{ id, revision }] = (
+			await admin.execute(
+				sql`INSERT INTO task(plant_id,title,category,priority,status,created_at,due_kind,due_date,person_id,creator_id) VALUES(${plant.id},'Call Maria Santos','follow_up','medium','not_started',clock_timestamp(),${due},${maria.id},${owner.accountId}) RETURNING id, revision::text AS revision`,
+			)
+		).rows;
+		return { kind: "task", taskId: id, expectedRevision: revision };
+	};
+	const outcome = async (name, target, input) => {
+		const r = await act(`POST followups.recordOutcome (${name})`, `/people/${maria.id}`, followups, "recordOutcome", [
+			randomUUID(),
+			{ target, channel: "phone", notes: null, completeTask: false, ...input },
+		]);
+		assert.equal(r.status, "ok", JSON.stringify(r));
+		return r.value;
+	};
+	await outcome(
+		"person",
+		{ kind: "person", personId: maria.id },
+		{
+			outcome: "contacted",
+			occurredAt: tried.value.record.occurredAt,
+		},
+	);
+	const dropped = await outcome("no longer needed", await followUp(), { outcome: "no_longer_needed" });
+	assert.equal(dropped.task.status, "no_longer_needed");
+	const other = await followUp();
+	const [{ revision: triedRevision }] = (
+		await admin.execute(sql`SELECT revision::text AS revision FROM task WHERE id=${followUpId}`)
+	).rows;
+	const finished = await outcome(
+		"contacted, complete task",
+		{ kind: "task", taskId: followUpId, expectedRevision: triedRevision },
+		{ outcome: "contacted", occurredAt: tried.value.record.occurredAt, completeTask: true },
+	);
+	assert.deepEqual(
+		finished.record.alsoFinished.map((x) => x.taskId),
+		[other.taskId],
+	);
+	const dated = await followUp(sql`'date_only','2099-01-15'`);
+	await admin.execute(
+		sql`INSERT INTO task_assignee(plant_id,task_id,account_id) VALUES(${plant.id},${dated.taskId},${owner.accountId})`,
+	);
+	const completed = await outcome("complete dated assigned task", dated, {
+		outcome: "attempted_no_contact",
+		completeTask: true,
+	});
+	assert.equal(completed.task.status, "complete");
 	const emailed = await act("POST people.createPerson (with email)", "/people", people, "createPerson", [
 		randomUUID(),
 		{ displayName: "Reachable guest", email: "guest@example.com" },
 	]);
 	assert.equal(emailed.status, "ok", JSON.stringify(emailed));
-	// Marks carry the account revision the feed read returned: one entry, the shown entries and "Mark all read".
 	const notifications = "apps/web/src/features/notifications/actions.ts";
 	const owned = (
 		await admin.execute(sql`SELECT id FROM notice WHERE recipient_id=${owner.accountId} ORDER BY eligible_at DESC`)
@@ -687,15 +706,18 @@ try {
 		await admin.execute(sql`SELECT revision::text AS revision FROM account WHERE id=${owner.accountId}`)
 	).rows;
 	const envelope = () => ({ requestKey: randomUUID(), expectedRevision: revision });
-	const marking = (name, action, input) => act(name, "/notifications", notifications, action, [envelope(), input]);
-	const marked = await marking("POST notifications.markRead", "markRead", owned[0]);
+	const marking = (name, action, input) =>
+		act(name, "/notifications", notifications, action, [{ ...envelope(), input }]);
+	const marked = await marking("POST notifications.markRead", "markRead", { noticeId: owned[0] });
 	assert.deepEqual(marked, { status: "ok", value: { markedIds: [owned[0]] } });
-	const selected = await marking("POST notifications.markSelectedRead", "markSelectedRead", [owned[1]]);
+	const selected = await marking("POST notifications.markSelectedRead", "markSelectedRead", { noticeIds: [owned[1]] });
 	assert.deepEqual(selected, { status: "ok", value: { markedIds: [owned[1]] } });
-	const all = await marking("POST notifications.markAllVisibleRead", "markAllVisibleRead", new Date().toISOString());
+	const all = await marking("POST notifications.markAllVisibleRead", "markAllVisibleRead", {
+		cutoff: new Date().toISOString(),
+	});
 	assert.deepEqual(all, { status: "ok", value: { markedIds: [owned[2]] } });
 	const settings = "apps/web/src/features/settings/actions.ts";
-	const section = await act(null, "/settings", settings, "getSection", [{ section: "account" }]);
+	const { value: section } = await read(null, "/settings/read", "section", { section: "account" });
 	assert.equal(section.status, "ok", JSON.stringify(section));
 	const saved = await act("POST settings.saveSection (account)", "/settings", settings, "saveSection", [
 		{
@@ -705,7 +727,19 @@ try {
 		},
 	]);
 	assert.equal(saved.status, "ok", JSON.stringify(saved));
-	// The brand kit: the first save creates the kit (revision 0), so the request writes one row and its audit row.
+	const keptProof = await actReply(
+		null,
+		"/confirm-email",
+		settings,
+		"confirmEmailChange",
+		[],
+		`${owner.cookie}; ef-email-change-proof=${randomBytes(24).toString("base64url")}`,
+	);
+	assert.equal(keptProof.result.status, "refused", JSON.stringify(keptProof.result));
+	assert.ok(
+		keptProof.setCookies.some((c) => /^ef-email-change-proof=;/.test(c) && /Path=\/confirm-email/i.test(c)),
+		`confirmEmailChange answer ends the kept proof: ${JSON.stringify(keptProof.setCookies.map((c) => c.split("=")[0]))}`,
+	);
 	const brand = await act(
 		"POST settings.brand.saveSettings",
 		"/settings/brand",
@@ -716,8 +750,6 @@ try {
 	assert.equal(brand.status, "ok", JSON.stringify(brand));
 	assert.equal(brand.value.revision, "1");
 
-	// Brand assets (WP-104/ui slice 2): the upload request, the byte upload, finalize, the asset GET, suggest colors and
-	// the removal of a slot. A 60 x 40 PNG whose 30 x 20 green logo has transparent margin. Each is one request.
 	const brandActions = "apps/web/src/features/settings/brand/actions.ts";
 	const chunk = (type, data) => {
 		const body = Buffer.concat([Buffer.from(type), data]);
@@ -773,9 +805,6 @@ try {
 	assert.equal(served.headers.get("cache-control"), "private, no-cache");
 	assert.equal(served.headers.get("x-content-type-options"), "nosniff");
 	assert.equal((await served.arrayBuffer()).byteLength > 0, true);
-	// INV-brand-asset-route: a 304 revalidation rechecks the seat and the kit's current reference (setup requests).
-	// T-143: the ETag is the stored SHA-256's first 32 hex characters, and a matching If-None-Match gets 304 from the
-	// authorized read alone, with no object read from the bucket. A tag that does not match reads the bytes once.
 	const [{ sha256 }] = (await admin.execute(sql`SELECT sha256 FROM file_object WHERE id=${fileId}::uuid`)).rows;
 	const etag = `"${sha256.slice(0, 32)}"`;
 	assert.equal(served.headers.get("etag"), etag);
@@ -793,21 +822,21 @@ try {
 	assert.equal(missed.status, 200);
 	assert.equal((await missed.arrayBuffer()).byteLength > 0, true);
 	assert.equal(objectReads(), readsBefore + 1);
-	const suggested = await act("POST settings.brand.suggestColors", "/settings/brand", brandActions, "suggestColors", [
-		{ assetKind: "full_logo" },
-	]);
+	const { value: suggested } = await read("GET /settings/read?what=colors", "/settings/read", "colors", {
+		assetKind: "full_logo",
+	});
 	assert.equal(suggested.status, "ok", JSON.stringify(suggested));
 	assert.equal(suggested.value.suggestedPrimary, "#2E7D32");
-	// A Member gets nothing from any of them (setup requests, no budget).
 	for (const [action, args] of [
 		["requestAssetUpload", [{ slot: "mark", mediaType: "image/png", byteLength: logo.length, altText: "x" }]],
 		["finalizeAssetUpload", [{ uploadId: ticket.value.uploadId, slot: "mark", altText: "x", expectedRevision: "2" }]],
-		["suggestColors", [{ assetKind: "full_logo" }]],
 		["saveBrand", [{ expectedRevision: "2", patch: { assets: { full_logo: null } } }]],
 	]) {
 		const denial = await act(null, "/settings/brand", brandActions, action, args, member.cookie);
 		assert.deepEqual([denial.status, denial.error?.code], ["refused", "access_denied"], action);
 	}
+	const colorDenial = await read(null, "/settings/read", "colors", { assetKind: "full_logo" }, member.cookie);
+	assert.deepEqual([colorDenial.value.status, colorDenial.value.error?.code], ["refused", "access_denied"]);
 	assert.equal((await asset(null, "PUT", ticket.value.uploadId, member.cookie, logo)).status, 403);
 	for (const cookie of [member.cookie, ""]) {
 		assert.equal((await asset(null, "GET", fileId, cookie)).status, 404);
@@ -826,17 +855,16 @@ try {
 	const removedTag = await asset(null, "GET", fileId, owner.cookie, undefined, held);
 	assert.equal(removedTag.status, 404, "a removed file revalidated");
 
-	// The phase journey (WP-038): a declaration, then a backward move with its reason. Each is one write request.
 	const phases = "apps/web/src/features/phases/actions.ts";
 	const plantRevision = async () =>
 		(await admin.execute(sql`SELECT revision::text AS r FROM plant WHERE id=${plant.id}`)).rows[0].r;
-	const declared = await act("POST phases.declarePhase", "/intelligence", phases, "declarePhase", [
+	const declared = await act("POST phases.declarePhase", "/intelligence/journey", phases, "declarePhase", [
 		randomUUID(),
 		await plantRevision(),
 		3,
 	]);
 	assert.equal(declared.status, "ok", JSON.stringify(declared));
-	const movedBack = await act("POST phases.movePhase", "/intelligence", phases, "movePhase", [
+	const movedBack = await act("POST phases.movePhase", "/intelligence/journey", phases, "movePhase", [
 		randomUUID(),
 		declared.value.state.revision,
 		2,
@@ -844,7 +872,6 @@ try {
 	]);
 	assert.equal(movedBack.status, "ok", JSON.stringify(movedBack));
 
-	// The private check-in (WP-039): this week's save, a correction and an older history page. Each is one request.
 	await admin.execute(sql`UPDATE account SET personal_timezone='America/Chicago' WHERE id=${owner.accountId}`);
 	const care = "apps/web/src/features/intelligence/actions.ts";
 	const steady = { spiritual: "steady", family: "steady", financial: "steady", pace: "steady" };
@@ -865,10 +892,9 @@ try {
 	]);
 	assert.equal(corrected.status, "ok", JSON.stringify(corrected));
 	careRevision = corrected.value.revision;
-	const olderWeeks = await act("POST intelligence.readCheckInHistory", "/me/check-in", care, "readCheckInHistory", [2]);
+	const olderWeeks = await read("GET /me/check-in/read?what=history", "/me/check-in/read", "history", { page: 2 });
 	assert.equal(olderWeeks.status, "ok", JSON.stringify(olderWeeks));
 
-	// Manual signals and leadership candidates (WP-039 slice 2): each write is one request.
 	const sigs = "apps/web/src/features/intelligence/signals-actions.ts";
 	const answered = await act("POST intelligence.attestSignal", "/intelligence/attestations", sigs, "attestSignal", [
 		randomUUID(),
@@ -911,15 +937,7 @@ try {
 	);
 	assert.equal(retracted.status, "ok", JSON.stringify(retracted));
 
-	// T-120, kept by T-237 and moved here from the browser suite by T-259: the host's two document limits
-	// (apps/web/next.config.ts), which only a running server shows. Setup requests: they carry no budget.
-	//  - A Word import of exactly IMPORT_BYTES_MAX passes the proxy (proxyClientMaxBodySize) and the import route whole and
-	//    lands as the document's first revision; a file one byte over gets the stated limit, not a dropped connection,
-	//    with a length header and without one (the route counts the bytes as they arrive, before it reads anything else).
-	//  - A written-document save and a Church Document save whose body JSON is near BODY_JSON_MAX (over 3 MB of UTF-8)
-	//    pass the server-action limit (serverActions.bodySizeLimit) and are stored whole.
 	async function documentHostLimits() {
-		/** A Word file of exactly `size` bytes: one paragraph of text and a picture part that pads it to that size. */
 		const wordFile = (size, line) => {
 			const xml = `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${wordParagraph(line)}</w:body></w:document>`;
 			const build = (padding) =>
@@ -931,7 +949,6 @@ try {
 			assert.equal(bytes.length, size);
 			return bytes;
 		};
-		/** Posts the file to the import route as the editor does, signed in as the Owner. */
 		const importFile = async (body, title, extra = {}) => {
 			const query = new URLSearchParams({ title, format: "docx", expectedRevision: "0", requestKey: randomUUID() });
 			const r = await fetch(`${origin}/documents/written/import?${query}`, {
@@ -949,9 +966,24 @@ try {
 			return r.json();
 		};
 		const tooLarge = { status: "refused", code: "invalid_input", problem: "The file must be 10 MB or smaller." };
-		// The route counts the bytes before anything reads the request: with an empty title too, the answer is the size
-		// limit. The domain refuses an oversized file as well, but it states the title's problem first.
 		const over = wordFile(IMPORT_BYTES_MAX + 1, "Just over");
+		const fileRows = async () =>
+			(
+				await admin.execute(
+					sql`SELECT (SELECT count(*) FROM file_object)::int AS files, (SELECT count(*) FROM document)::int AS documents`,
+				)
+			).rows[0];
+		const before = await fileRows();
+		const signedOut = await fetch(`${origin}/documents/written/import?title=Signed+out&format=text`, {
+			method: "POST",
+			headers: { "content-type": "application/octet-stream", origin, "sec-fetch-site": "same-origin" },
+			redirect: "manual",
+			body: over,
+		});
+		assert.equal(signedOut.status, 200, `signed-out import: HTTP ${signedOut.status}`);
+		assert.equal(signedOut.headers.get("cache-control"), "private, no-store");
+		assert.deepEqual(await signedOut.json(), { status: "refused", code: "access_denied" });
+		assert.deepEqual(await fileRows(), before, "a signed-out import writes nothing");
 		assert.deepEqual(await importFile(over, ""), tooLarge, "a length header just over the limit");
 		const streamed = new ReadableStream({
 			start(controller) {
@@ -966,7 +998,6 @@ try {
 		assert.equal(exact.value.revision, "1");
 		assert.match(JSON.stringify(exact.value.body), new RegExp(marker));
 
-		/** The stored body of a document's latest revision, read again from the database. */
 		const storedBody = async (documentId) =>
 			JSON.parse(
 				(
@@ -975,7 +1006,6 @@ try {
 					)
 				).rows[0].body,
 			);
-		/** Paragraphs of "€" (3 UTF-8 bytes each, under the block text limit) to add `room` characters of JSON. */
 		const euros = (room) => {
 			const paragraph = { type: "paragraph", content: [{ type: "text", text: "€".repeat(19_000) }] };
 			return Array.from({ length: Math.floor(room / JSON.stringify(paragraph).length) }, () => paragraph);
@@ -999,7 +1029,6 @@ try {
 
 		const church = await churchDocument("commitment-card");
 		const base = await storedBody(church);
-		// The saved document holds its page setup and exports beside the body, so the fill leaves room for them.
 		const churchSave = {
 			...base,
 			body: {
@@ -1025,11 +1054,10 @@ try {
 	}
 	await documentHostLimits();
 
-	// More data than one screen shows: the same pages must send the same statements.
 	for (let i = 0; i < 12; i++)
 		assert.equal(
 			(
-				await act(null, "/intelligence", phases, "movePhase", [
+				await act(null, "/intelligence/journey", phases, "movePhase", [
 					randomUUID(),
 					await plantRevision(),
 					i % 2 ? 2 : 1,
@@ -1058,11 +1086,9 @@ try {
 	assert.equal(await openReviews(), 8, "the open read brings every card's review");
 	for (let i = 0; i < 30; i++) await teams(teamsWriter.create, { input: { name: `Grown ministry ${i}` } });
 	for (let i = 0; i < 8; i++) await staff(`Grown role ${i}`);
-	// The ministry page lists its team meetings in one read: a dozen of them send the same statement count (WP-017).
 	for (let i = 0; i < 12; i++) await meeting("team_meeting", { team: ministry.id });
 	for (const id of ["budget-worksheet", "commitment-card", "guest-sign-in-sheet"])
 		for (let i = 0; i < 4; i++) await churchDocument(id);
-	// The same agenda reads at the largest size: 40 sections and 100 people on the list (the page count must not move).
 	for (const m of [visionMeeting, boardMeeting])
 		await admin.execute(sql`UPDATE meeting SET agenda=${sections(40)}::jsonb WHERE id=${m}`);
 	for (let i = 0; i < 100; i++) {
@@ -1070,9 +1096,6 @@ try {
 		await guest(visionMeeting, who);
 		await guest(boardMeeting, who);
 	}
-	// Phase checklists (WP-026). The last move offers Phase 2's checklists: the Tasks page with an open offer is its own
-	// variant, read before and after an import grows the list. Accepting answers it; a move back to Phase 1 is declined,
-	// and the move to Phase 2 again offers nothing, so the second "GET /tasks" read shows no offer, as the first did.
 	const tasks = "apps/web/src/features/tasks/actions.ts";
 	const latestMove = async () =>
 		(
@@ -1096,7 +1119,7 @@ try {
 		[1, "POST tasks.declinePhaseOffer"],
 		[2, null],
 	]) {
-		const moved = await act(null, "/intelligence", phases, "movePhase", [
+		const moved = await act(null, "/intelligence/journey", phases, "movePhase", [
 			randomUUID(),
 			await plantRevision(),
 			toPhase,
@@ -1110,24 +1133,164 @@ try {
 		]);
 		assert.equal(declined.status, "ok", JSON.stringify(declined));
 	}
-	// A second residency and connection before the second read: the sharing page's count stays the same.
 	await sendingChurch("Cedar Sending Church");
-	// The native page's body grows to many blocks before the second read: its count stays the same.
 	await saveWritten(
 		nativeFromText(Array.from({ length: 400 }, (_, i) => `Line ${i + 1}`).join("\n")),
 		writtenDocument.id,
 		writtenDocument.revision,
 	);
 	for (const [name, path, cookie, status, headers] of pages) await get(name, path, cookie, status, headers);
-	const composed = await act(
-		"POST communication.readMeetingContext",
-		"/communication",
-		"apps/web/src/features/communication/actions.ts",
-		"readMeetingContext",
-		[visionMeeting],
-	);
+	const composed = await read("GET /communication/read?what=context", "/communication/read", "context", {
+		meetingId: visionMeeting,
+	});
 	assert.equal(composed.status, "ok", JSON.stringify(composed));
 	assert.equal(composed.value.guests.length, 103);
+
+	const bucketOrigin = `127.0.0.1:${bucket.address().port}`;
+	const bytesOnly = async (path, expected, storageKey) => {
+		const r = await fetch(origin + path, { headers: { cookie: owner.cookie }, redirect: "manual" });
+		const body = Buffer.from(await r.arrayBuffer());
+		assert.equal(r.status, 200, `${path}: HTTP ${r.status}`);
+		assert.equal(r.headers.get("location"), null, `${path} answered with a Location`);
+		assert.ok(body.equals(expected), `${path} answered other bytes than the stored ones`);
+		const head = [...r.headers].map(([k, v]) => `${k}: ${v}`).join("\n");
+		for (const hidden of [storageKey, bucketOrigin, "census-private", "x-amz-", "bearer"])
+			assert.ok(!head.toLowerCase().includes(hidden.toLowerCase()), `${path} headers carry ${hidden}:\n${head}`);
+	};
+	const accountRevision = async (id) =>
+		(await admin.execute(sql`SELECT revision::text AS revision FROM account WHERE id=${id}`)).rows[0].revision;
+	const avatarTicket = await act(null, "/settings", settings, "requestAvatarUpload", [
+		{ mime: "image/png", byteLength: logo.length },
+	]);
+	assert.equal(avatarTicket.status, "ok", JSON.stringify(avatarTicket));
+	const avatarPath = `/api/accounts/${owner.accountId}/avatar/${avatarTicket.value.uploadId}`;
+	const avatarStored = await fetch(origin + avatarPath, {
+		method: "PUT",
+		headers: { cookie: owner.cookie, origin, "content-type": "image/png" },
+		body: logo,
+	});
+	assert.equal(avatarStored.status, 204, await avatarStored.text());
+	const avatarSaved = await act(null, "/settings", settings, "finalizeAvatar", [
+		{
+			requestKey: randomUUID(),
+			expectedRevision: await accountRevision(owner.accountId),
+			input: { uploadId: avatarTicket.value.uploadId },
+		},
+	]);
+	assert.equal(avatarSaved.status, "ok", JSON.stringify(avatarSaved));
+	const storageKeyOf = async (id) =>
+		(await admin.execute(sql`SELECT opaque_key FROM file_object WHERE id=${id}::uuid`)).rows[0].opaque_key;
+	await bytesOnly(avatarPath, logo, await storageKeyOf(avatarTicket.value.uploadId));
+
+	const stagedId = randomUUID(),
+		stagedKey = `private/${plant.id}/${stagedId}`;
+	objects.set(`/census-private/${stagedKey}`, logo);
+	await admin.execute(sql`INSERT INTO file_object(id,tenant_id,purpose,opaque_key,media_type,max_bytes,state,upload_key,claim_generation,expires_at)
+		VALUES(${stagedId}::uuid,${plant.id}::uuid,'assistant_staging',${stagedKey},'image/png',${logo.length},'pending',${`evry-attachment/${census}/${stagedId}`},0,clock_timestamp()+interval '1 hour')`);
+	const stagedReview = {
+		target: { kind: "person", id: maria.id, label: "Maria Santos" },
+		changes: [{ field: "photo", before: null, after: "priya.png" }],
+	};
+	const [{ id: photoProposal }] = (
+		await admin.execute(sql`INSERT INTO proposal(tenant_id,account_id,conversation_id,operation,input,review,digest,state,expires_at)
+			VALUES(${plant.id},${owner.accountId},${census},'people.setPersonPhoto',${JSON.stringify({ input: { personId: maria.id, uploadId: stagedId } })}::jsonb,
+				${JSON.stringify(stagedReview)}::jsonb,${"0".repeat(64)},'pending',clock_timestamp()+interval '1 day') RETURNING id`)
+	).rows;
+	await bytesOnly(`/api/evry/proposals/${photoProposal}/photo`, logo, stagedKey);
+
+	const budgetKey = createHmac("sha256", secret).update("invitation-budget").digest();
+	const budgetForms = [budgetKey.toString("hex"), budgetKey.toString("base64"), budgetKey.toString("base64url")];
+	const invitationReply = async (path, body, cookie) => {
+		const r = await fetch(origin + path, {
+			method: "POST",
+			headers: { cookie, origin, "content-type": "application/json" },
+			body: JSON.stringify(body),
+		});
+		const text = await r.text();
+		const head = [...r.headers].map(([k, v]) => `${k}: ${v}`).join("\n");
+		for (const form of budgetForms)
+			for (const [where, value] of [
+				["body", text],
+				["headers", head],
+			])
+				assert.ok(
+					!value.toLowerCase().includes(form.toLowerCase()),
+					`${path} ${body.op} ${where} carry the budget key`,
+				);
+		assert.equal(r.status, 200, `${path} ${body.op}: HTTP ${r.status} ${text}`);
+		return JSON.parse(text);
+	};
+	const invitee = await account("Invitee");
+	const seatProof = randomBytes(32).toString("base64url"),
+		seatInvitation = randomUUID();
+	await admin.execute(
+		sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,inviter_id,role,token_hash,state,created_at) VALUES(${seatInvitation},${plant.id},'seat',${invitee.email},${owner.accountId},'member',${createHash("sha256").update(seatProof).digest("hex")},'pending',clock_timestamp())`,
+	);
+	const described = await invitationReply("/api/invitation", { op: "read", proof: seatProof }, invitee.cookie);
+	assert.equal(described.session, "active", JSON.stringify(described));
+	assert.equal(described.description.status, "pending", JSON.stringify(described));
+	assert.equal(described.description.invitationId, seatInvitation);
+	const seated = await invitationReply(
+		"/api/invitation",
+		{
+			op: "accept_seat",
+			command: {
+				requestKey: randomUUID(),
+				expectedRevision: described.description.revision,
+				input: { invitationId: seatInvitation, proof: seatProof },
+			},
+		},
+		invitee.cookie,
+	);
+	assert.equal(seated.status, "ok", JSON.stringify(seated));
+	const signedOutRead = await invitationReply("/api/invitation", { op: "read", proof: seatProof }, "");
+	assert.equal(signedOutRead.session, "signed_out");
+	const connection = await invitationReply(
+		"/api/connections/invitation",
+		{ op: "read", invitationId: randomUUID(), proof: randomBytes(32).toString("base64url") },
+		owner.cookie,
+	);
+	assert.deepEqual(connection, { kind: "unavailable" });
+
+	const sessionOf = async (cookie) => (await fetch(origin + "/api/auth/get-session", { headers: { cookie } })).json();
+	const withCookies = (cookie, setCookies) => {
+		const jar = new Map(cookie.split("; ").map((pair) => [pair.split("=")[0], pair]));
+		for (const set of setCookies) {
+			const pair = set.split(";")[0];
+			const name = pair.split("=")[0];
+			if (pair === `${name}=` || /max-age=0/i.test(set)) jar.delete(name);
+			else jar.set(name, pair);
+		}
+		return [...jar.values()].join("; ");
+	};
+	const newPassword = "Requests-changed-" + randomBytes(6).toString("hex");
+	const changed = await actReply(
+		null,
+		"/settings",
+		settings,
+		"changePassword",
+		[{ currentPassword: member.password, newPassword, confirmPassword: newPassword }],
+		member.cookie,
+	);
+	assert.deepEqual(
+		[changed.result.status, changed.result.action, changed.result.accountId],
+		["succeeded", "password_changed", member.accountId],
+		JSON.stringify(changed.result),
+	);
+	const changedCookie = withCookies(member.cookie, changed.setCookies);
+	assert.notEqual(changedCookie, member.cookie, "the password change set no new session cookie");
+	const afterChange = await sessionOf(changedCookie);
+	assert.equal(afterChange?.status, "active", JSON.stringify(afterChange));
+	assert.equal(afterChange.accountId, member.accountId);
+	assert.notEqual(afterChange.sessionId, member.sessionId, "the password change kept the old session");
+	const settingsPage = await fetch(origin + "/settings", { headers: { cookie: changedCookie }, redirect: "manual" });
+	assert.equal(settingsPage.status, 200, "the new session cookie does not sign in");
+	assert.ok((await settingsPage.text()).includes(member.accountId), "the new session renders another account");
+	const oldPage = await fetch(origin + "/settings", { headers: { cookie: member.cookie }, redirect: "manual" });
+	assert.equal(oldPage.status, 307, "the pre-change cookie still signs in");
+	assert.match(oldPage.headers.get("location") ?? "", /\/signin/);
+	const oldSession = await sessionOf(member.cookie);
+	assert.deepEqual(oldSession, { status: "unauthenticated" }, "the pre-change cookie still has a session");
 
 	server.kill("SIGTERM");
 	await exited;

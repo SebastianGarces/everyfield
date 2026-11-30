@@ -1,28 +1,36 @@
-import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
+import { sql, type SQL } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
-import { RequestActor } from "../../../packages/domain/src/access/session.ts";
+import { tenantId } from "../../../packages/contracts/src/common/index.ts";
+import { RequestActor, type WriteTx } from "../../../packages/domain/src/access/session.ts";
 import { peopleReader, peopleWriter, readPersonPage } from "../../../packages/domain/src/people/index.ts";
 import {
 	answerRsvpToken,
 	attendanceReader,
+	createAttendanceWriter,
 	describeRsvpToken,
 	guestsWriter as guests,
 	meetingsReader as reads,
 	meetingsWriter as meetings,
 	planNotifications,
+	rosterReader,
+	rosterWriter,
 	venuesReader,
 	venuesWriter as venues,
+	withMeetingsWrite,
+	type MeetingsContext,
 } from "../../../packages/domain/src/meetings/index.ts";
+import { statementText } from "../identity/invitations-support.mts";
 import { fixture, ok, refused } from "../../support/fixture.mts";
-import { NEXT_REQUEST } from "../../../apps/web/src/features/meetings/model.ts";
+import { activityRequest } from "../../../packages/contracts/src/people/index.ts";
+import type { MeetingsReply } from "../../../packages/contracts/src/meetings/index.ts";
+import { NEXT_REQUEST, problemText } from "../../../apps/web/src/features/meetings/model.ts";
 import { issueRsvpToken } from "./rsvp-token.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
-// The task reminder port of a stage change or retirement. These people hold no dated, assigned task, so a replan
-// here would be a bug.
 const noReminders = async () => {
 	throw Error("unexpected task reminder replan");
 };
@@ -30,9 +38,8 @@ const noReminders = async () => {
 const database = await fixture({ prefix: "wp020", max: 6 });
 const { admin } = database;
 const db = database.pools.runtime;
-let queries = [];
+let queries: string[] = [];
 
-// Plant P (Chicago): 0 Owner, 1 Member with an own linked Person, 2 Admin. Plant Q: 3 Admin.
 const P = database.tenant.id;
 const Q = (await database.plant({ timezone: "America/New_York" })).id;
 const actors = [
@@ -41,23 +48,31 @@ const actors = [
 	database.actors.admin,
 	await database.actor({ kind: "plant", id: Q }, "admin"),
 ];
-const ctx = (who = 0) => ({ session: actors[who].session, selected: { kind: "plant", id: who === 3 ? Q : P } });
-const tx = (body) => db.transaction(body);
-const run = (op, input, who = 0) => tx((t) => op(t, ctx(who), input));
+const ctx = (who = 0) => ({
+	session: actors[who]!.session,
+	selected: { kind: "plant" as const, id: tenantId.parse(who === 3 ? Q : P) },
+});
+type Operation<R> = (t: WriteTx, context: ReturnType<typeof ctx>, raw: unknown) => Promise<R>;
+const tx = <R,>(body: Parameters<typeof gatedTransaction<R>>[1]) => gatedTransaction(db, body);
+const run = <R,>(op: Operation<R>, input: unknown, who = 0) => tx((t) => op(t, ctx(who), input));
 const key = () => randomUUID();
-const viewer = async (who = 0) => RequestActor.resolve(db, actors[who].session);
-const count = async (query) => (await admin.execute(query)).rows[0].n;
-/** A local date `days` from today, far enough ahead that reminders are still in the future. */
-const day = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const resolved = async (session: (typeof actors)[number]["session"]) => {
+	const actor = await RequestActor.resolve(db, session);
+	assert.ok(actor instanceof RequestActor);
+	return actor;
+};
+const viewer = (who = 0) => resolved(actors[who]!.session);
+const count = async (query: SQL) => (await admin.execute<{ n: number }>(query)).rows[0]!.n;
+const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
-async function person(name, fields = {}) {
+async function person(name: string, fields: { plant?: string; stage?: string; account?: string } = {}) {
 	const id = randomUUID();
 	await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,
 		pipeline_position,state,created_at,linked_account_id) VALUES(${id},${fields.plant ?? P},${fields.plant ?? P},${name},'other',
 		${fields.stage ?? "prospect"},'unknown','unknown',0,'live',clock_timestamp(),${fields.account ?? null})`);
 	return id;
 }
-async function schedule(fields = {}, who = 0) {
+async function schedule(fields: Record<string, unknown> = {}, who = 0) {
 	return ok(
 		await run(
 			meetings.schedule,
@@ -66,9 +81,12 @@ async function schedule(fields = {}, who = 0) {
 		),
 	).meeting;
 }
-async function retire(personId) {
-	const p = (await admin.execute(sql`SELECT revision::text AS r FROM person WHERE id=${personId}`)).rows[0].r;
-	const review = (await admin.execute(sql`SELECT material_revision::text AS r FROM plant WHERE id=${P}`)).rows[0].r;
+type Meeting = Awaited<ReturnType<typeof schedule>>;
+async function retire(personId: string) {
+	const p = (await admin.execute<{ r: string }>(sql`SELECT revision::text AS r FROM person WHERE id=${personId}`))
+		.rows[0]!.r;
+	const review = (await admin.execute<{ r: string }>(sql`SELECT material_revision::text AS r FROM plant WHERE id=${P}`))
+		.rows[0]!.r;
 	ok(
 		await tx((t) =>
 			peopleWriter.retirePerson(
@@ -84,14 +102,31 @@ async function retire(personId) {
 		),
 	);
 }
-const guestOf = async (meetingId, personId, who = 0) =>
+const available = <T extends { status: string }>(reply: MeetingsReply<T>) => {
+	const value = ok(reply);
+	assert.ok(isAvailable(value));
+	return value;
+};
+const isAvailable = <T extends { status: string }>(value: T): value is Extract<T, { status: "available" }> =>
+	value.status === "available";
+const openLink = async (token: string | null) => {
+	const view = await describeRsvpToken(db, { token });
+	assert.ok(view.state !== "unavailable");
+	return view;
+};
+const findGuest = async (meetingId: string, personId: string, who = 0) =>
 	ok(await reads.listGuests(db, await viewer(who), { meetingId })).guests.find((g) => g.person.personId === personId);
+const guestOf = async (meetingId: string, personId: string) => {
+	const guest = await findGuest(meetingId, personId);
+	assert.ok(guest);
+	return guest;
+};
 
 before(async () => {
 	db.$client.on("connect", (client) => {
 		const query = client.query;
-		client.query = function (...args) {
-			queries.push(typeof args[0] === "string" ? args[0] : args[0].text);
+		client.query = function (this: unknown, ...args: unknown[]) {
+			queries.push(statementText(args[0]));
 			return Reflect.apply(query, this, args);
 		};
 	});
@@ -142,7 +177,6 @@ test("AC:TARGET-MTG-002 AC:GAP-MTG-003 AC:TARGET-MTG-005 AC:TARGET-MTG-006 sched
 	const guest = await guestOf(first.id, alex);
 	assert.deepEqual([guest.rsvp, guest.presence, guest.inviter], ["pending", "absent", null]);
 
-	// A picker venue and a foreign guest in one create: nothing is saved, not even the new venue.
 	const foreign = await person("Foreign", { plant: Q });
 	const venuesBefore = await count(sql`SELECT count(*)::int AS n FROM venue`),
 		meetingsBefore = await count(sql`SELECT count(*)::int AS n FROM meeting`);
@@ -161,18 +195,17 @@ test("AC:TARGET-MTG-002 AC:GAP-MTG-003 AC:TARGET-MTG-005 AC:TARGET-MTG-006 sched
 	);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM venue`), venuesBefore);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM meeting`), meetingsBefore);
-	// The picker venue joins the meeting's unit of work when the create succeeds.
 	const created = await schedule({
 		type: "orientation",
 		venue: { kind: "new", venue: { name: "Annex", address: "2 Side St" } },
 	});
-	assert.equal(created.venue.name, "Annex");
+	assert.equal(created.venue!.name, "Annex");
 	assert.equal(created.visionNumber, null);
 	assert.equal(created.kit, null);
 	assert.deepEqual(created.agenda.sections, [], "only Vision starts from the default agenda");
 });
 
-test("AC:B03-008 AC:B03-009 AC:TARGET-TSK-018 an entered spring-gap time refuses and a fall-fold time needs its offset", async () => {
+test("AC:B03-008 AC:B03-009 AC:TARGET-MTG-002 AC:TARGET-TSK-018 an entered spring-gap time refuses and a fall-fold time needs its offset", async () => {
 	const gap = await run(meetings.schedule, {
 		requestKey: key(),
 		input: { type: "orientation", date: "2026-03-08", time: "02:30" },
@@ -186,7 +219,7 @@ test("AC:B03-008 AC:B03-009 AC:TARGET-TSK-018 an entered spring-gap time refuses
 		"ambiguous_local_time",
 	);
 	assert.deepEqual(
-		fold.details.choices.map((c) => c.instant),
+		fold.details.choices.map((c: { instant: string }) => c.instant),
 		["2026-11-01T06:30:00.000Z", "2026-11-01T07:30:00.000Z"],
 	);
 	for (const [offsetSeconds, expected] of [
@@ -195,7 +228,7 @@ test("AC:B03-008 AC:B03-009 AC:TARGET-TSK-018 an entered spring-gap time refuses
 	]) {
 		const m = await schedule({ type: "orientation", date: "2026-11-01", time: "01:30", offsetSeconds });
 		assert.equal(m.startsAt, expected);
-		const again = ok(await reads.get(db, await viewer(), { meetingId: m.id })).meeting;
+		const again = available(await reads.get(db, await viewer(), { meetingId: m.id })).meeting;
 		assert.deepEqual(
 			[again.startsAt, again.localDate, again.localTime, again.zone],
 			[expected, "2026-11-01", "01:30", "America/Chicago"],
@@ -205,7 +238,7 @@ test("AC:B03-008 AC:B03-009 AC:TARGET-TSK-018 an entered spring-gap time refuses
 
 test("AC:TARGET-MTG-001 AC:B02-007 windows, closed type filter, equal-start paging, empty filter with history and foreign detail", async () => {
 	const at = day(50);
-	const ids = [];
+	const ids: string[] = [];
 	for (const type of ["orientation", "orientation", "orientation"])
 		ids.push((await schedule({ type, date: at, time: "07:00" })).id);
 	const cancelled = await schedule({ type: "orientation", date: at, time: "07:00" });
@@ -218,7 +251,7 @@ test("AC:TARGET-MTG-001 AC:B02-007 windows, closed type filter, equal-start pagi
 	);
 	const practice = await schedule({ type: "prelaunch_practice", date: at, time: "07:00" });
 	const v = await viewer(1);
-	const seen = [];
+	const seen: string[] = [];
 	let total = 0;
 	for (let page = 1; ; page++) {
 		const p = ok(await reads.list(db, v, { window: "upcoming", types: ["orientation"], page, limit: 2 }));
@@ -234,7 +267,7 @@ test("AC:TARGET-MTG-001 AC:B02-007 windows, closed type filter, equal-start pagi
 	);
 	const listed = ok(await reads.list(db, v, { window: "upcoming", types: ["orientation"], limit: 100 })).items;
 	assert.equal(
-		listed.find((m) => m.id === cancelled.id).status,
+		listed.find((m) => m.id === cancelled.id)!.status,
 		"cancelled",
 		"a cancelled future meeting stays distinguishable",
 	);
@@ -243,14 +276,15 @@ test("AC:TARGET-MTG-001 AC:B02-007 windows, closed type filter, equal-start pagi
 	).items;
 	assert.ok(practices.every((m) => m.type === "prelaunch_practice"));
 	assert.ok(practices.some((m) => m.id === practice.id));
-	assert.equal(ok(await reads.get(db, v, { meetingId: practice.id })).meeting.displayTitle, "Pre-launch Practice");
-	// Past window empty for team meetings, but the workspace has history: an empty filter is not "no meetings".
+	assert.equal(
+		available(await reads.get(db, v, { meetingId: practice.id })).meeting.displayTitle,
+		"Pre-launch Practice",
+	);
 	assert.equal(ok(await reads.list(db, v, { window: "past", types: ["team_meeting"] })).total, 0);
 	assert.equal(ok(await reads.hasHistory(db, v, {})).hasHistory, true);
 	assert.equal(ok(await reads.hasHistory(db, v, { types: ["team_meeting"] })).hasHistory, false);
 	const far = ok(await reads.list(db, v, { window: "upcoming", types: ["orientation"], page: 99, limit: 2 }));
 	assert.deepEqual([far.items, far.total], [[], total], "a page past the end is empty, not an error");
-	// Another church's Admin cannot read or change the meeting.
 	assert.deepEqual(ok(await reads.get(db, await viewer(3), { meetingId: practice.id })), { status: "unavailable" });
 	refused(
 		await run(
@@ -267,26 +301,25 @@ test("AC:TARGET-MTG-001 AC:B02-007 windows, closed type filter, equal-start pagi
 
 test("AC:B02-008 AC:B02-009 AC:B02-011 AC:B02-012 AC:B02-013 AC:B02-015 AC:B02-032 AC:TARGET-MTG-002 held practices count once and only when actually held", async () => {
 	const base = ok(await reads.listCompletedPreLaunchPractices(db, await viewer())).count;
-	const hours = (n) => new Date(Date.now() - n * 3_600_000).toISOString();
-	const practices = [];
+	const hours = (n: number) => new Date(Date.now() - n * 3_600_000).toISOString();
+	const practices: Meeting[] = [];
 	for (let i = 0; i < 6; i++)
 		practices.push(await schedule({ type: "prelaunch_practice", date: day(-10 + i), time: "09:00" }));
-	const complete = (m, occurredAt, who = 0) =>
+	const complete = (m: Meeting, occurredAt: string, who = 0) =>
 		run(
 			meetings.completePractice,
 			{ requestKey: key(), expectedRevision: m.revision, input: { meetingId: m.id, occurredAt } },
 			who,
 		);
-	// Roles: Owner and Admin may complete a practice; a Member and another church's Admin may not.
-	refused(await complete(practices[0], hours(48), 1));
-	refused(await complete(practices[0], hours(48), 3));
-	const done = [];
-	done.push(ok(await complete(practices[0], hours(48))).meeting);
-	done.push(ok(await complete(practices[1], hours(36), 2)).meeting);
+	refused(await complete(practices[0]!, hours(48), 1));
+	refused(await complete(practices[0]!, hours(48), 3));
+	const done: Meeting[] = [];
+	done.push(ok(await complete(practices[0]!, hours(48))).meeting);
+	done.push(ok(await complete(practices[1]!, hours(36), 2)).meeting);
 	const thirdInput = {
 		requestKey: key(),
-		expectedRevision: practices[2].revision,
-		input: { meetingId: practices[2].id, occurredAt: hours(24) },
+		expectedRevision: practices[2]!.revision,
+		input: { meetingId: practices[2]!.id, occurredAt: hours(24) },
 	};
 	done.push(ok(await run(meetings.completePractice, thirdInput)).meeting);
 	const replay = ok(await run(meetings.completePractice, thirdInput));
@@ -295,29 +328,42 @@ test("AC:B02-008 AC:B02-009 AC:B02-011 AC:B02-012 AC:B02-013 AC:B02-015 AC:B02-0
 		ok(await run(meetings.completePractice, thirdInput)).receiptId,
 		"a repeated request replays its receipt",
 	);
-	refused(await complete(practices[3], new Date(Date.now() + 3_600_000).toISOString()), "invalid_input");
+	refused(await complete(practices[3]!, new Date(Date.now() + 3_600_000).toISOString()), "invalid_input");
 	const cancelled = ok(
 		await run(meetings.changeStatus, {
 			requestKey: key(),
-			expectedRevision: practices[4].revision,
-			input: { meetingId: practices[4].id, to: "cancelled" },
+			expectedRevision: practices[4]!.revision,
+			input: { meetingId: practices[4]!.id, to: "cancelled" },
 		}),
 	).meeting;
 	refused(await complete(cancelled, hours(1)), "status_transition");
+	const cancelledRow = sql`SELECT status, revision::text, actual_occurrence_at,
+		(SELECT count(*)::int FROM audit_event WHERE subject_id = ${cancelled.id}) AS audits FROM meeting WHERE id = ${cancelled.id}::uuid`;
+	const untouched = (await admin.execute(cancelledRow)).rows[0]!;
+	for (const input of [{ state: "completed", occurredAt: hours(1) }, { state: "not_completed" }])
+		refused(
+			await run(meetings.correctPracticeOccurrence, {
+				requestKey: key(),
+				expectedRevision: cancelled.revision,
+				input: { meetingId: cancelled.id, ...input, reason: "It did happen" },
+			}),
+			"practice_cancelled",
+		);
+	assert.deepEqual((await admin.execute(cancelledRow)).rows[0], untouched, "a cancelled practice stays as it was");
+	assert.equal(untouched.status, "cancelled");
 	refused(
 		await run(meetings.changeStatus, {
 			requestKey: key(),
-			expectedRevision: practices[5].revision,
-			input: { meetingId: practices[5].id, to: "completed" },
+			expectedRevision: practices[5]!.revision,
+			input: { meetingId: practices[5]!.id, to: "completed" },
 		}),
 		"status_transition",
 	);
 	let counted = ok(await reads.listCompletedPreLaunchPractices(db, await viewer(1)));
 	assert.equal(counted.count - base, 3);
 	assert.equal(counted.criterion, "met");
-	const fourth = ok(await complete(practices[5], hours(2))).meeting;
+	const fourth = ok(await complete(practices[5]!, hours(2))).meeting;
 	assert.equal(ok(await reads.listCompletedPreLaunchPractices(db, await viewer())).count - base, 4, "four still meet");
-	// Archive a genuine one (delete): still counted. Void an invalid one: no longer counted.
 	ok(
 		await run(meetings.delete, {
 			requestKey: key(),
@@ -328,34 +374,32 @@ test("AC:B02-008 AC:B02-009 AC:B02-011 AC:B02-012 AC:B02-013 AC:B02-015 AC:B02-0
 	const voided = ok(
 		await run(meetings.correctOccurrence, {
 			requestKey: key(),
-			expectedRevision: done[2].revision,
-			input: { meetingId: done[2].id, voided: true, reason: "Duplicate entry" },
+			expectedRevision: done[2]!.revision,
+			input: { meetingId: done[2]!.id, voided: true, reason: "Duplicate entry" },
 		}),
 	).meeting;
 	assert.ok(voided.occurrence.voidedAt);
-	// Correct an occurrence as not held: reopened with history, not counted.
 	ok(
 		await run(meetings.correctPracticeOccurrence, {
 			requestKey: key(),
-			expectedRevision: done[1].revision,
-			input: { meetingId: done[1].id, state: "not_completed", reason: "Did not happen" },
+			expectedRevision: done[1]!.revision,
+			input: { meetingId: done[1]!.id, state: "not_completed", reason: "Did not happen" },
 		}),
 	);
 	counted = ok(await reads.listCompletedPreLaunchPractices(db, await viewer()));
 	assert.equal(counted.count - base, 2);
-	assert.ok(counted.meetingIds.includes(fourth.id) && counted.meetingIds.includes(done[0].id));
+	assert.ok(counted.meetingIds.includes(fourth.id) && counted.meetingIds.includes(done[0]!.id));
 	assert.equal(counted.criterion, base + 2 >= 3 ? "met" : "not_met");
 	const history = (
 		await admin.execute(
-			sql`SELECT kind, before_value->>'heldAt' AS before FROM audit_event WHERE subject_id=${done[1].id} ORDER BY occurred_at`,
+			sql`SELECT kind, before_value->>'heldAt' AS before FROM audit_event WHERE subject_id=${done[1]!.id} ORDER BY occurred_at`,
 		)
 	).rows;
 	assert.deepEqual(
 		history.map((h) => h.kind),
 		["create", "complete", "correct"],
 	);
-	assert.ok(history[2].before, "the correction keeps the earlier held time");
-	// A practice is an ordinary meeting: no Vision number, kit or card.
+	assert.ok(history[2]!.before, "the correction keeps the earlier held time");
 	const alex = await person("Practice guest");
 	const practice = await schedule({ type: "prelaunch_practice", guests: [alex] });
 	assert.deepEqual([practice.visionNumber, practice.kit], [null, null]);
@@ -389,9 +433,8 @@ test("AC:B02-008 AC:B02-009 AC:B02-011 AC:B02-012 AC:B02-013 AC:B02-015 AC:B02-0
 		}),
 		"wrong_meeting_type",
 	);
-	// The generated operation catalog names the native practice completion command (REQ-KNOW-065).
 	const catalog = JSON.parse(await readFile(new URL("../../../docs/catalog/operations.json", import.meta.url), "utf8"));
-	const operations = (catalog.operations ?? catalog).map((o) => o.id);
+	const operations = (catalog.operations ?? catalog).map((o: { id: string }) => o.id);
 	assert.ok(operations.includes("meetings.completePractice"));
 });
 
@@ -415,12 +458,11 @@ test("AC:TARGET-MTG-003 AC:TARGET-MTG-004 AC:GAP-MTG-004 venues keep meeting cop
 			input: { venueId: v.id, patch: { name: "New Hall", address: "9 Ninth St" } },
 		}),
 	).venue;
-	assert.deepEqual(ok(await reads.get(db, await viewer(), { meetingId: m.id })).meeting.venue, {
+	assert.deepEqual(available(await reads.get(db, await viewer(), { meetingId: m.id })).meeting.venue, {
 		id: v.id,
 		name: "Old Hall",
 		address: "1 First St",
 	});
-	// Stale second tab: no row change and no history.
 	const historyBefore = await count(sql`SELECT count(*)::int AS n FROM audit_event WHERE subject_id=${v.id}`);
 	refused(
 		await run(venues.correct, {
@@ -452,8 +494,7 @@ test("AC:TARGET-MTG-003 AC:TARGET-MTG-004 AC:GAP-MTG-004 venues keep meeting cop
 		"archived venues are hidden by default",
 	);
 	assert.ok(ok(await venuesReader.list(db, vr, { archived: "only" })).items.some((x) => x.id === v.id));
-	// The existing meeting keeps its unchanged archived selection; a new or changed selection is refused.
-	const current = ok(await reads.get(db, await viewer(), { meetingId: m.id })).meeting;
+	const current = available(await reads.get(db, await viewer(), { meetingId: m.id })).meeting;
 	const kept = ok(
 		await run(meetings.edit, {
 			requestKey: key(),
@@ -483,17 +524,17 @@ test("AC:TARGET-MTG-003 AC:TARGET-MTG-004 AC:GAP-MTG-004 venues keep meeting cop
 	).venue;
 	assert.equal(restored.active, true);
 	assert.deepEqual(
-		ok(await reads.get(db, await viewer(), { meetingId: m.id })).meeting.venue.name,
+		available(await reads.get(db, await viewer(), { meetingId: m.id })).meeting.venue!.name,
 		"Old Hall",
 		"restore never rewrites copies",
 	);
-	const detail = ok(await venuesReader.get(db, vr, { venueId: v.id }));
+	const detail = available(await venuesReader.get(db, vr, { venueId: v.id }));
 	assert.deepEqual(
 		detail.history.map((h) => h.kind),
 		["restore", "noop", "archive", "correct", "edit", "create"],
 	);
-	assert.deepEqual(detail.history[3].before, { capacity: 50 });
-	assert.equal(detail.history[3].reason, "Typo");
+	assert.deepEqual(detail.history[3]!.before, { capacity: 50 });
+	assert.equal(detail.history[3]!.reason, "Typo");
 	assert.deepEqual(ok(await venuesReader.get(db, await viewer(3), { venueId: v.id })), { status: "unavailable" });
 	const big = ok(await venuesReader.list(db, vr, { minCapacity: 55, search: "hall" })).items.map((x) => x.id);
 	assert.ok(big.includes(v.id));
@@ -530,7 +571,7 @@ test("AC:TARGET-MTG-005 an agenda saves whole: reorder and retime round trip, in
 			"invalid_input",
 		);
 		assert.ok(
-			e.details.issues.some((i) => i.path === "input." + path),
+			e.details.issues.some((i: { path: string }) => i.path === "input." + path),
 			JSON.stringify(e.details.issues),
 		);
 	}
@@ -551,8 +592,9 @@ test("AC:TARGET-MTG-006 AC:PERSONREF-MEETING-CHECKLIST-PERSON-RETIRE one kit, ow
 	assert.equal(ok(await run(meetings.populateKit, { ...populate, requestKey: key() })).outcome, "noop");
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM meeting_kit_item WHERE meeting_id=${m.id}`), 23);
 	const kit = ok(await reads.listKit(db, await viewer(), { meetingId: m.id }));
-	const [first, second] = kit.items;
-	const update = (item, patch, who = 0) =>
+	const first = kit.items[0]!;
+	const second = kit.items[1]!;
+	const update = (item: { id: string; revision: string }, patch: Record<string, unknown>, who = 0) =>
 		run(
 			meetings.updateKitItem,
 			{ requestKey: key(), expectedRevision: item.revision, input: { meetingId: m.id, itemId: item.id, patch } },
@@ -567,19 +609,21 @@ test("AC:TARGET-MTG-006 AC:PERSONREF-MEETING-CHECKLIST-PERSON-RETIRE one kit, ow
 	const p2 = await person("Alex Chen");
 	let r = ok(await update(first, { checked: true, assigneePersonId: p2, notes: "Bring two" }));
 	assert.deepEqual([r.checked, r.total], [1, 23]);
-	const checkedFirst = r.items[0];
-	assert.deepEqual([checkedFirst.checked, checkedFirst.assignee.personId, checkedFirst.notes], [true, p2, "Bring two"]);
+	const checkedFirst = r.items[0]!;
+	assert.deepEqual(
+		[checkedFirst.checked, checkedFirst.assignee!.personId, checkedFirst.notes],
+		[true, p2, "Bring two"],
+	);
 	r = ok(await update(second, { checked: true }));
-	r = ok(await update(r.items[1], { checked: false }));
+	r = ok(await update(r.items[1]!, { checked: false }));
 	assert.equal(r.checked, 1, "uncheck reverses check");
 	assert.equal(ok(await reads.listKit(db, await viewer(1), { meetingId: m.id })).checked, 1);
 	refused(await update(first, { checked: false }), "conflict");
-	// Retiring the assignee keeps the historical reference and takes them out of new assignment.
 	await retire(p2);
-	const after = ok(await reads.listKit(db, await viewer(), { meetingId: m.id })).items[0];
+	const after = ok(await reads.listKit(db, await viewer(), { meetingId: m.id })).items[0]!;
 	assert.deepEqual(after.assignee, { personId: p2, displayName: "Alex Chen", state: "retired" });
 	refused(
-		await update(ok(await reads.listKit(db, await viewer(), { meetingId: m.id })).items[2], { assigneePersonId: p2 }),
+		await update(ok(await reads.listKit(db, await viewer(), { meetingId: m.id })).items[2]!, { assigneePersonId: p2 }),
 		"invalid_subject",
 	);
 	const orientation = await schedule({ type: "orientation" });
@@ -601,7 +645,7 @@ test("AC:TARGET-MTG-006 AC:PERSONREF-MEETING-CHECKLIST-PERSON-RETIRE one kit, ow
 test("AC:TARGET-MTG-007 AC:TARGET-MTG-019 AC:PERSONREF-MEETING-INVITATION-RSVP-ATTENDANCE-CARD-RETIRE one guest row per Person, valid inviters, removal keeps history", async () => {
 	const m = await schedule();
 	const [alex, casey, jamie] = [await person("Alex"), await person("Casey"), await person("Jamie")];
-	const invite = (personId, inviterPersonId = null, requestKey = key()) =>
+	const invite = (personId: string, inviterPersonId: string | null = null, requestKey: string = key()) =>
 		run(guests.inviteGuest, { requestKey, input: { meetingId: m.id, personId, inviterPersonId } });
 	const first = ok(await invite(alex, casey));
 	assert.equal(ok(await invite(alex)).outcome, "noop", "inviting a current guest again adds nothing");
@@ -612,7 +656,6 @@ test("AC:TARGET-MTG-007 AC:TARGET-MTG-019 AC:PERSONREF-MEETING-INVITATION-RSVP-A
 	refused(await invite(casey, casey), "invalid_input");
 	refused(await invite(casey, await person("Elsewhere", { plant: Q })), "invalid_subject");
 	ok(await invite(casey));
-	// Casey was invited by nobody; Alex by Casey. Casey invited by Alex would be a referral cycle.
 	const caseyGuest = await guestOf(m.id, casey);
 	refused(
 		await run(guests.setInviter, {
@@ -637,9 +680,8 @@ test("AC:TARGET-MTG-007 AC:TARGET-MTG-019 AC:PERSONREF-MEETING-INVITATION-RSVP-A
 			["Casey", "Jamie", "pending"],
 		],
 	);
-	// Remove Alex after a card, a note and an open token: the card goes, the note and the history stay.
 	let g = await guestOf(m.id, alex);
-	g = ok(
+	ok(
 		await run(guests.recordCard, {
 			requestKey: key(),
 			expectedRevision: g.revision,
@@ -649,7 +691,9 @@ test("AC:TARGET-MTG-007 AC:TARGET-MTG-019 AC:PERSONREF-MEETING-INVITATION-RSVP-A
 	const note = ok(
 		await run(peopleWriter.addNote, {
 			requestKey: key(),
-			expectedRevision: (await admin.execute(sql`SELECT revision::text AS r FROM person WHERE id=${alex}`)).rows[0].r,
+			expectedRevision: (
+				await admin.execute<{ r: string }>(sql`SELECT revision::text AS r FROM person WHERE id=${alex}`)
+			).rows[0]!.r,
 			input: { personId: alex, body: "Followed up", meetingId: m.id },
 		}),
 	);
@@ -664,7 +708,7 @@ test("AC:TARGET-MTG-007 AC:TARGET-MTG-019 AC:PERSONREF-MEETING-INVITATION-RSVP-A
 		}),
 	);
 	assert.equal(removed.guest.hasCard, false);
-	assert.equal(await guestOf(m.id, alex), undefined);
+	assert.equal(await findGuest(m.id, alex), undefined);
 	assert.equal(
 		await count(sql`SELECT count(*)::int AS n FROM person_note WHERE id=${note.noteId} AND removed_at IS NULL`),
 		1,
@@ -677,7 +721,6 @@ test("AC:TARGET-MTG-007 AC:TARGET-MTG-019 AC:PERSONREF-MEETING-INVITATION-RSVP-A
 		).rows.map((r) => r.kind),
 		["create", "noop", "create", "remove"],
 	);
-	// Retiring a guest keeps the guest row with the historical Person; reminders and links leave them out.
 	const casey2 = await guestOf(m.id, casey);
 	const caseyLink = await issueRsvpToken(admin, P, m.id, casey);
 	await retire(casey);
@@ -696,7 +739,7 @@ test("AC:TARGET-MTG-011 AC:GAP-MTG-011 AC:B02-023 AC:B02-024 quick-add contacts 
 	const created = ok(await run(guests.createGuestContact, input));
 	assert.deepEqual(ok(await run(guests.createGuestContact, input)), created, "a double submit replays");
 	assert.equal(await people(), before + 1);
-	const mara = (await admin.execute(sql`SELECT * FROM person WHERE id=${created.guest.person.personId}`)).rows[0];
+	const mara = (await admin.execute(sql`SELECT * FROM person WHERE id=${created.guest.person.personId}`)).rows[0]!;
 	assert.deepEqual(
 		[
 			mara.display_name,
@@ -708,16 +751,17 @@ test("AC:TARGET-MTG-011 AC:GAP-MTG-011 AC:B02-023 AC:B02-024 quick-add contacts 
 			mara.source,
 			mara.adult_classification,
 			mara.commitment_state,
+			mara.birth_date,
 		],
-		["Mara", null, null, null, null, "prospect", "meeting_guest_list", "unknown", "unknown"],
+		["Mara", null, null, null, null, "prospect", "meeting_guest_list", "unknown", "unknown", null],
 	);
+	assert.equal(await count(sql`SELECT count(*)::int AS n FROM commitment WHERE person_id=${mara.id}`), 0);
 	assert.deepEqual([created.guest.presence, created.guest.rsvp], ["absent", "pending"]);
 	const walkIn = { requestKey: key(), input: { meetingId: m.id, displayName: "Jamie" } };
 	const jamie = ok(await run(guests.createWalkInContact, walkIn));
 	ok(await run(guests.createWalkInContact, walkIn));
 	assert.equal(jamie.guest.presence, "attended");
 	assert.equal(await people(), before + 2, "a replayed walk-in adds no Person");
-	// Same name as an existing Person: a new Person, never a silent merge; the existing one joins by explicit ID.
 	const existingAlex = await person("Alex");
 	const sameName = ok(
 		await run(guests.createGuestContact, { requestKey: key(), input: { meetingId: m.id, displayName: "Alex" } }),
@@ -728,7 +772,6 @@ test("AC:TARGET-MTG-011 AC:GAP-MTG-011 AC:B02-023 AC:B02-024 quick-add contacts 
 			.person.personId,
 		existingAlex,
 	);
-	// A foreign or deleted meeting leaves no orphan contact.
 	const foreignMeeting = await schedule({ type: "orientation" }, 3);
 	const count1 = await people();
 	refused(
@@ -753,21 +796,23 @@ test("BUG-ecafe8d01: a Person created from a guest list or at the door opens wit
 		const made = ok(await run(op, { requestKey: key(), input: { meetingId: m.id, displayName: "Robin" } }));
 		const personId = made.guest.person.personId;
 		const page = ok(await tx((t) => readPersonPage(t, ctx(), { personId }, 50)));
+		assert.equal(page.found.status, "available");
 		assert.equal(page.found.person.id, personId);
+		assert.equal(page.activities?.status, "ok");
 		assert.deepEqual(
-			page.activities.value.items.map((a) => [a.kind, a.action, a.actor.kind]),
+			page.activities.value.items.map((a) => [a.kind, "action" in a && a.action, a.actor.kind]),
 			[["activity", "created", "current_account"]],
 		);
-		const feed = ok(await tx((t) => peopleReader.getActivities(t, ctx(), { personId })));
+		const feed = ok(await tx((t) => peopleReader.getActivities(t, ctx(), activityRequest.parse({ personId }))));
 		assert.deepEqual(feed.items, page.activities.value.items);
 	}
 });
 
 test("AC:CASE-COM-010 AC:TARGET-MTG-001 AC:TARGET-MTG-008 AC:TARGET-MTG-009 AC:GAP-MTG-008 one current RSVP from link, own reply or Admin, never attendance", async () => {
-	const memberPerson = await person("Morgan", { account: actors[1].id });
+	const memberPerson = await person("Morgan", { account: actors[1]!.id });
 	const alex = await person("Alex Rivera");
 	const m = await schedule({ guests: [alex, memberPerson] });
-	const issue = (personId) => issueRsvpToken(admin, P, m.id, personId);
+	const issue = (personId: string) => issueRsvpToken(admin, P, m.id, personId);
 	const token = await issue(alex);
 	const totalWrites = () =>
 		count(
@@ -775,7 +820,7 @@ test("AC:CASE-COM-010 AC:TARGET-MTG-001 AC:TARGET-MTG-008 AC:TARGET-MTG-009 AC:G
 		);
 	const writesBefore = await totalWrites();
 	queries = [];
-	const view = await describeRsvpToken(db, { token });
+	const view = await openLink(token);
 	assert.equal(queries.length, 1);
 	assert.deepEqual(
 		[view.state, view.guestFirstName, view.rsvp, view.meeting.displayTitle],
@@ -794,9 +839,8 @@ test("AC:CASE-COM-010 AC:TARGET-MTG-001 AC:TARGET-MTG-008 AC:TARGET-MTG-009 AC:G
 		"token_closed",
 	);
 	let g = await guestOf(m.id, alex);
-	assert.deepEqual([g.rsvp, g.rsvpSource, g.presence], [winners[0].value.rsvp, "token", "absent"]);
+	assert.deepEqual([g.rsvp, g.rsvpSource, g.presence], [winners[0]!.value.rsvp, "token", "absent"]);
 	assert.equal((await describeRsvpToken(db, { token })).state, "answered");
-	// Admin correction after a fresh pending link: the old link can no longer overwrite it.
 	const fresh = await issue(alex);
 	g = await guestOf(m.id, alex);
 	g = ok(
@@ -808,11 +852,7 @@ test("AC:CASE-COM-010 AC:TARGET-MTG-001 AC:TARGET-MTG-008 AC:TARGET-MTG-009 AC:G
 	).guest;
 	refused(await answerRsvpToken(db, { token: fresh, rsvp: "declined" }), "token_closed");
 	assert.deepEqual([g.rsvp, g.rsvpSource, g.presence], ["confirmed", "admin", "absent"]);
-	assert.equal(
-		(await describeRsvpToken(db, { token: fresh })).rsvp,
-		"confirmed",
-		"the old link still shows the current answer",
-	);
+	assert.equal((await openLink(fresh)).rsvp, "confirmed", "the old link still shows the current answer");
 	g = ok(
 		await run(guests.correctRsvp, {
 			requestKey: key(),
@@ -829,7 +869,6 @@ test("AC:CASE-COM-010 AC:TARGET-MTG-001 AC:TARGET-MTG-008 AC:TARGET-MTG-009 AC:G
 		"a new invitation mints a fresh link",
 	);
 	refused(await answerRsvpToken(db, { token: fresh, rsvp: "confirmed" }), "token_closed");
-	// An expired pending link refuses; renewal keeps the answered history.
 	const expiring = await issue(alex);
 	await admin.execute(
 		sql`UPDATE participation SET rsvp_token_expires_at=clock_timestamp()-interval '1 second' WHERE meeting_id=${m.id} AND person_id=${alex}`,
@@ -838,7 +877,6 @@ test("AC:CASE-COM-010 AC:TARGET-MTG-001 AC:TARGET-MTG-008 AC:TARGET-MTG-009 AC:G
 	refused(await answerRsvpToken(db, { token: expiring, rsvp: "confirmed" }), "token_closed");
 	assert.equal((await guestOf(m.id, alex)).rsvp, "declined");
 	refused(await answerRsvpToken(db, { token: "bad", rsvp: "confirmed" }), "invalid_input");
-	// Own reply: the member answers for their own linked Person only.
 	const v1 = await viewer(1);
 	assert.deepEqual(ok(await reads.getOwnRsvp(db, v1, { meetingId: m.id })).rsvp, "pending");
 	const own = ok(
@@ -877,7 +915,6 @@ test("AC:CASE-COM-010 AC:TARGET-MTG-001 AC:TARGET-MTG-008 AC:TARGET-MTG-009 AC:G
 		),
 		0,
 	);
-	// The own reply is open only until the meeting is completed or cancelled.
 	assert.equal(ok(await reads.getOwnRsvp(db, await viewer(1), { meetingId: m.id })).responseAllowed, true);
 	for (const status of ["completed", "cancelled"]) {
 		await admin.execute(sql`UPDATE meeting SET status=${status} WHERE id=${m.id}`);
@@ -905,12 +942,10 @@ test("BUG-ce8e6b7f7: a link to a cancelled or completed meeting reads as closed,
 					input: { meetingId: m.id, to },
 				}),
 			);
-		// A Vision meeting completes after it is held; the link only reads the status.
 		else await admin.execute(sql`UPDATE meeting SET status='completed' WHERE id=${m.id}`);
-		const view = await describeRsvpToken(db, { token });
+		const view = await openLink(token);
 		assert.deepEqual([view.state, view.rsvp, view.meeting.displayTitle], ["closed", "pending", m.displayTitle], to);
 		refused(await answerRsvpToken(db, { token, rsvp: "confirmed" }), "token_closed");
-		// Closed wins over an expired link too: the meeting, not the link's age, is why it takes no answer.
 		await admin.execute(
 			sql`UPDATE participation SET rsvp_token_expires_at=clock_timestamp()-interval '1 second' WHERE meeting_id=${m.id}`,
 		);
@@ -920,9 +955,9 @@ test("BUG-ce8e6b7f7: a link to a cancelled or completed meeting reads as closed,
 
 test("AC:TARGET-MTG-013 cards: attended guests are the denominator, no card is unknown and notes stay with Owner/Admin", async () => {
 	const m = await schedule();
-	const alex = (
-		await run(guests.createWalkInContact, { requestKey: key(), input: { meetingId: m.id, displayName: "Alex" } })
-	).value.guest;
+	const alex = ok(
+		await run(guests.createWalkInContact, { requestKey: key(), input: { meetingId: m.id, displayName: "Alex" } }),
+	).guest;
 	const casey = await person("Casey");
 	ok(await run(guests.inviteGuest, { requestKey: key(), input: { meetingId: m.id, personId: casey } }));
 	const g = await guestOf(m.id, casey);
@@ -933,7 +968,7 @@ test("AC:TARGET-MTG-013 cards: attended guests are the denominator, no card is u
 			input: { meetingId: m.id, personId: casey, response: "not_interested", notes: "PRAYER-CANARY" },
 		}),
 	);
-	assert.equal(recorded.card.notes, "PRAYER-CANARY");
+	assert.equal(recorded.card!.notes, "PRAYER-CANARY");
 	refused(
 		await run(guests.recordCard, {
 			requestKey: key(),
@@ -958,8 +993,7 @@ test("AC:TARGET-MTG-013 cards: attended guests are the denominator, no card is u
 		memberCards.map((c) => [c.personId, c.response, c.notes]),
 		[[casey, "not_interested", null]],
 	);
-	assert.equal(ok(await reads.listCards(db, await viewer(), { meetingId: m.id })).cards[0].notes, "PRAYER-CANARY");
-	// The meeting page reads its guests, cards and attendance once; each part equals its own read, for both roles.
+	assert.equal(ok(await reads.listCards(db, await viewer(), { meetingId: m.id })).cards[0]!.notes, "PRAYER-CANARY");
 	for (const who of [await viewer(), await viewer(1)]) {
 		const page = ok(await reads.pageGuests(db, who, { meetingId: m.id }));
 		assert.deepEqual(page.guests, ok(await reads.listGuests(db, who, { meetingId: m.id })));
@@ -986,8 +1020,11 @@ test("AC:TARGET-MTG-013 cards: attended guests are the denominator, no card is u
 });
 
 test("AC:TARGET-MTG-018 AC:CASE-NTF-006 AC:NOTIFY47-007 AC:B03-010 AC:B03-011 AC:B03-012 reminders follow the meeting and its current audience", async () => {
-	// B03-012: Chicago, 10 March 2026 at 09:00. Civil-day offsets cross the DST change at the same wall clock.
-	const plan = (meetingId, asOf) => planNotifications(db, P, { meetingId, asOf });
+	const plan = async (meetingId: string, asOf: string) => {
+		const planned = await planNotifications(db, P, { meetingId, asOf });
+		assert.ok(planned);
+		return planned;
+	};
 	const march = await schedule({ type: "orientation", date: "2026-03-10", time: "09:00" });
 	assert.equal(march.startsAt, "2026-03-10T14:00:00.000Z");
 	const early = await plan(march.id, "2026-02-01T00:00:00Z");
@@ -999,7 +1036,6 @@ test("AC:TARGET-MTG-018 AC:CASE-NTF-006 AC:NOTIFY47-007 AC:B03-010 AC:B03-011 AC
 			["day_1", "2026-03-09T14:00:00.000Z", "planned"],
 		],
 	);
-	// D-763: a reminder stays planned through its own time and passes once the next slot is due.
 	assert.deepEqual(
 		(await plan(march.id, "2026-03-08T00:00:00Z")).slots.map((s) => s.state),
 		["planned", "passed", "planned", "planned"],
@@ -1014,17 +1050,16 @@ test("AC:TARGET-MTG-018 AC:CASE-NTF-006 AC:NOTIFY47-007 AC:B03-010 AC:B03-011 AC
 		"a past meeting queues nothing",
 	);
 
-	// A future Vision meeting: creator (Owner), a linked guest (the Member), a CRM-only guest and the Core Group.
 	const memberPerson =
-		(await admin.execute(sql`SELECT id FROM person WHERE linked_account_id=${actors[1].id}`)).rows[0]?.id ??
-		(await person("Morgan", { account: actors[1].id }));
-	const ownerPerson = await person("Owner as guest", { account: actors[0].id, stage: "core_group" });
+		(await admin.execute<{ id: string }>(sql`SELECT id FROM person WHERE linked_account_id=${actors[1]!.id}`)).rows[0]
+			?.id ?? (await person("Morgan", { account: actors[1]!.id }));
+	const ownerPerson = await person("Owner as guest", { account: actors[0]!.id, stage: "core_group" });
 	const crmOnly = await person("CRM only");
 	await admin.execute(sql`UPDATE person SET email='crm@example.test' WHERE id=${crmOnly}`);
 	const m = await schedule({ date: day(20), time: "18:00", guests: [memberPerson, ownerPerson, crmOnly] });
 	const jobs = async () =>
 		(
-			await admin.execute(
+			await admin.execute<{ key: string; state: string; revision: string }>(
 				sql`SELECT producer_key AS key, state, eligible_at, source_revision::text AS revision FROM job
 					WHERE subject_record_id=${m.id} AND kind='notification' ORDER BY producer_key`,
 			)
@@ -1042,14 +1077,13 @@ test("AC:TARGET-MTG-018 AC:CASE-NTF-006 AC:NOTIFY47-007 AC:B03-010 AC:B03-011 AC
 	);
 	const now = new Date().toISOString();
 	let current = await plan(m.id, now);
-	const reminder = current.slots.find((s) => s.slot === "day_3");
+	const reminder = current.slots.find((s) => s.slot === "day_3")!;
 	assert.deepEqual(
 		reminder.recipients,
-		[actors[0].id, actors[1].id].sort(),
+		[actors[0]!.id, actors[1]!.id].sort(),
 		"creator once though also a guest; no CRM-only address",
 	);
-	assert.deepEqual(current.slots[0].recipients, [actors[0].id], "the announcement goes to the linked Core Group");
-	// Reschedule after the 7-day job was queued: old slots are superseded before they send, new ones queued once.
+	assert.deepEqual(current.slots[0]!.recipients, [actors[0]!.id], "the announcement goes to the linked Core Group");
 	const moved = ok(
 		await run(meetings.edit, {
 			requestKey: key(),
@@ -1085,8 +1119,7 @@ test("AC:TARGET-MTG-018 AC:CASE-NTF-006 AC:NOTIFY47-007 AC:B03-010 AC:B03-011 AC
 	);
 	assert.equal(same.outcome, "noop");
 	assert.deepEqual(await jobs(), afterMove, "the same time again queues nothing new");
-	// A slot already sent is never queued again: an agenda change brings the waiting jobs to the new revision only.
-	const sent = afterMove.find((j) => j.state === "ready" && j.key.startsWith("meeting/day_7"));
+	const sent = afterMove.find((j) => j.state === "ready" && j.key.startsWith("meeting/day_7"))!;
 	await admin.execute(
 		sql`UPDATE job SET state='succeeded', finished_at=clock_timestamp() WHERE subject_record_id=${m.id} AND producer_key=${sent.key}`,
 	);
@@ -1098,12 +1131,11 @@ test("AC:TARGET-MTG-018 AC:CASE-NTF-006 AC:NOTIFY47-007 AC:B03-010 AC:B03-011 AC
 		}),
 	).agenda;
 	const afterAgenda = await jobs();
-	assert.equal(afterAgenda.find((j) => j.key === sent.key).state, "succeeded");
+	assert.equal(afterAgenda.find((j) => j.key === sent.key)!.state, "succeeded");
 	assert.ok(
 		afterAgenda.filter((j) => j.state === "ready").every((j) => j.revision === agenda.revision),
 		"waiting jobs follow the meeting's revision",
 	);
-	// The member leaves the guest list: the reminder audience drops them.
 	const g = await guestOf(m.id, memberPerson);
 	ok(
 		await run(guests.removeGuest, {
@@ -1113,8 +1145,7 @@ test("AC:TARGET-MTG-018 AC:CASE-NTF-006 AC:NOTIFY47-007 AC:B03-010 AC:B03-011 AC
 		}),
 	);
 	current = await plan(m.id, new Date().toISOString());
-	assert.deepEqual(current.slots.find((s) => s.slot === "day_1").recipients, [actors[0].id]);
-	// Cancelling supersedes every waiting job and suppresses every slot; nothing obsolete is sent.
+	assert.deepEqual(current.slots.find((s) => s.slot === "day_1")!.recipients, [actors[0]!.id]);
 	ok(
 		await run(meetings.changeStatus, {
 			requestKey: key(),
@@ -1131,7 +1162,7 @@ test("AC:TARGET-MTG-018 AC:CASE-NTF-006 AC:NOTIFY47-007 AC:B03-010 AC:B03-011 AC
 });
 
 test("INV-reads: meeting pages and details are one statement whatever their size, without locks", async () => {
-	const measure = async (body) => {
+	const measure = async <T,>(body: () => Promise<MeetingsReply<T>>) => {
 		queries = [];
 		const value = ok(await body());
 		return { value, statements: queries.length, locks: queries.some((q) => /for\s+(update|share)/i.test(q)) };
@@ -1140,7 +1171,7 @@ test("INV-reads: meeting pages and details are one statement whatever their size
 	const small = await measure(() => reads.list(db, v, { limit: 2 }));
 	const large = await measure(() => reads.list(db, v, { limit: 100 }));
 	assert.ok(large.value.items.length > small.value.items.length);
-	const meetingId = large.value.items[0].id;
+	const meetingId = large.value.items[0]!.id;
 	for (const r of [
 		small,
 		large,
@@ -1154,7 +1185,6 @@ test("INV-reads: meeting pages and details are one statement whatever their size
 });
 
 test("INV-tenancy C13: meeting and venue reads check access in their own statement, so a seat that changes mid-request reads only what it still may", async () => {
-	// A second Admin of P whose seat changes after the request's viewer lookup; their own Person is a guest.
 	const a = await database.actor(null, "admin", { account: { registration_kind: "planter" } });
 	const seat = await database.seat(a, { kind: "plant", id: P }, "admin");
 	const m = await schedule();
@@ -1170,7 +1200,7 @@ test("INV-tenancy C13: meeting and venue reads check access in their own stateme
 	const hall = ok(
 		await run(venues.create, { requestKey: key(), input: { name: "Live Hall", address: "1 Live St" } }),
 	).venue;
-	const v = await RequestActor.resolve(db, a.session);
+	const v = await resolved(a.session);
 	const meetingId = m.id;
 	const reads13 = () =>
 		Promise.all([
@@ -1189,23 +1219,20 @@ test("INV-tenancy C13: meeting and venue reads check access in their own stateme
 			venuesReader.get(db, v, { venueId: hall.id }),
 			venuesReader.history(db, v, { venueId: hall.id }),
 		]);
-	const notes = async () => ok(await reads.listCards(db, v, { meetingId })).cards[0].notes;
+	const notes = async () => ok(await reads.listCards(db, v, { meetingId })).cards[0]!.notes;
 	assert.equal(await notes(), "LIVE-CANARY");
 	ok(await reads.communicationContext(db, v, { meetingId }));
-	// Demoted to Member after the lookup: the same viewer loses the notes and the Admin-only composer context.
 	await admin.execute(sql`UPDATE seat SET role='member' WHERE id=${seat}`);
 	assert.equal(await notes(), null);
 	refused(await reads.communicationContext(db, v, { meetingId }));
 	(await reads13()).forEach(ok);
-	// The seat ends: every read refuses and returns nothing of the church.
 	await admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE id=${seat}`);
 	for (const r of await reads13()) refused(r);
 });
 
 test("AC:TARGET-MTG-001 the Next card's read skips a sooner cancelled or completed meeting and shows the one still on", async () => {
-	// Plant Q, minutes from now, so no meeting another test schedules days ahead comes sooner.
-	const at = (minutes) => new Date(Date.now() + minutes * 60_000).toISOString();
-	const insert = async (status, minutes) => {
+	const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+	const insert = async (status: string, minutes: number) => {
 		const id = randomUUID();
 		await admin.execute(sql`INSERT INTO meeting(id,plant_id,type,title,local_date,local_time,timezone,starts_at,
 			resolver_version,status,attendance_revision) VALUES(${id},${Q},'orientation',${status},${day(0)},'18:00',
@@ -1220,9 +1247,8 @@ test("AC:TARGET-MTG-001 the Next card's read skips a sooner cancelled or complet
 		next.map((m) => m.id),
 		[scheduled],
 	);
-	// Without the status filter the cancelled meeting would have been first.
 	const unfiltered = ok(await reads.list(db, await viewer(3), { window: "upcoming", limit: 1 })).items;
-	assert.equal(unfiltered[0].status, "cancelled");
+	assert.equal(unfiltered[0]!.status, "cancelled");
 });
 
 test("AC:RECOVERY-DELETE-001 a plant pending deletion answers no RSVP link, read or answer, until the witness is gone", async () => {
@@ -1246,6 +1272,142 @@ test("AC:RECOVERY-DELETE-001 a plant pending deletion answers no RSVP link, read
 	} finally {
 		await admin.execute(sql`DELETE FROM lifecycle_witness WHERE id=${witness}`);
 	}
-	// The same link works again once the witness is gone, so the link itself was valid.
 	assert.equal(ok(await answerRsvpToken(db, { token, rsvp: "confirmed" })).rsvp, "confirmed");
+});
+
+test("AC:TARGET-MTG-001 INV-privacy: every read and write that takes a meeting answers a missing, a foreign and a deleted meeting with one code and the same words", async () => {
+	const attendance = createAttendanceWriter({ reminders: noReminders });
+	const ana = await person("Ana Gone");
+	const gone = await schedule({ guests: [ana] });
+	const teamGone = await person("Leah Away");
+	ok(
+		await run(meetings.delete, {
+			requestKey: key(),
+			expectedRevision: gone.revision,
+			input: { meetingId: gone.id, reason: "Duplicate" },
+		}),
+	);
+	const foreign = ok(
+		await run(
+			meetings.schedule,
+			{ requestKey: key(), input: { type: "vision_meeting", date: day(30), time: "18:30" } },
+			3,
+		),
+	).meeting;
+	const scores = Object.fromEntries(
+		["attendance", "location", "logistics", "agenda", "vibe", "message", "close", "nextSteps"].map((s) => [
+			`${s}Score`,
+			4,
+		]),
+	);
+	const guest = { personId: ana };
+	const inputs: Record<string, Record<string, unknown>> = {
+		"meetings.edit": { patch: { title: "New title" } },
+		"meetings.changeStatus": { to: "cancelled" },
+		"meetings.delete": { reason: "Duplicate" },
+		"meetings.completePractice": { occurredAt: new Date(Date.now() - 86_400_000).toISOString() },
+		"meetings.correctPracticeOccurrence": { state: "not_completed", reason: "Wrong" },
+		"meetings.correctOccurrence": { voided: true, reason: "Wrong" },
+		"meetings.replaceAgenda": { sections: [] },
+		"meetings.populateKit": {},
+		"meetings.updateKitItem": { itemId: randomUUID(), patch: { checked: true } },
+		"guests.inviteGuest": { personId: teamGone },
+		"guests.addGuests": { people: [teamGone] },
+		"guests.removeGuest": guest,
+		"guests.setInviter": { ...guest, inviterPersonId: null },
+		"guests.correctRsvp": { ...guest, rsvp: "confirmed" },
+		"guests.saveOwnRsvp": { rsvp: "confirmed" },
+		"guests.createGuestContact": { displayName: "New Guest" },
+		"guests.createWalkInContact": { displayName: "Walk In" },
+		"guests.recordCard": { ...guest, response: "interested" },
+		"guests.clearCard": { ...guest, reason: "Wrong" },
+		"roster.copyTeamRoster": { add: [], remove: [] },
+		"attendance.setAttendance": { ...guest, presence: "attended" },
+		"attendance.checkIn": guest,
+		"attendance.clearAttendance": guest,
+		"attendance.captureAttendanceBatch": { entries: [{ ...guest, presence: "attended" }] },
+		"attendance.finalizeAttendance": { attendeeIds: [ana] },
+		"attendance.reconcileAttendance": { attendeeIds: [ana], reason: "Wrong" },
+		"attendance.recordEvaluation": { scores },
+		"attendance.correctEvaluation": { changes: { vibeScore: 3 }, reason: "Wrong" },
+		"attendance.addAttendeeNote": { ...guest, text: "Came early" },
+	};
+	type Write = (tx: WriteTx, context: MeetingsContext, raw: unknown) => Promise<MeetingsReply<unknown>>;
+	const writers: Record<string, Record<string, Write>> = {
+		meetings,
+		guests,
+		roster: rosterWriter,
+		attendance,
+	};
+	const takesNoMeeting = ["meetings.schedule"];
+	assert.deepEqual(
+		Object.entries(writers)
+			.flatMap(([area, writer]) => Object.keys(writer).map((name) => `${area}.${name}`))
+			.filter((name) => !takesNoMeeting.includes(name))
+			.sort(),
+		Object.keys(inputs).sort(),
+		"each write that takes a meeting is called here",
+	);
+	type ReaderName = "reads" | "attendanceReader" | "rosterReader";
+	type Read = (executor: typeof db, actor: RequestActor, raw: unknown) => Promise<MeetingsReply<unknown>>;
+	const readers: Record<string, Record<string, Read>> = { reads, attendanceReader, rosterReader };
+	const perMeeting: Record<ReaderName, string[]> = {
+		reads: [
+			"get",
+			"readAgenda",
+			"listKit",
+			"listGuests",
+			"pageGuests",
+			"listCards",
+			"cardBreakdown",
+			"getOwnRsvp",
+			"invitationAttribution",
+			"communicationContext",
+		],
+		attendanceReader: [
+			"listAttendance",
+			"attendanceSummary",
+			"getEvaluation",
+			"evaluationHistory",
+			"compareEvaluation",
+			"linkedTaskProgress",
+			"readAnalytics",
+		],
+		rosterReader: ["previewRosterImport"],
+	};
+	const answerOf = (r: MeetingsReply<unknown>) => {
+		if (r.status === "refused") return r.error.code;
+		const value = r.value as { status?: string; state?: string };
+		return value.status ?? value.state ?? JSON.stringify(value);
+	};
+	const owner = await viewer();
+	const answers = async (meetingId: string) => {
+		const said: [string, string][] = [];
+		for (const [name, input] of Object.entries(inputs)) {
+			const [area, op] = name.split(".") as [string, string];
+			const command = { requestKey: key(), input: { meetingId, ...input } };
+			const write = async (request: unknown) =>
+				withMeetingsWrite(db, owner, (tx, context) => writers[area]![op]!(tx, context, request));
+			const first = await write({ ...command, expectedRevision: gone.revision });
+			const r =
+				first.status === "refused" && first.error.code === "invalid_input"
+					? await write({ ...command, requestKey: key() })
+					: first;
+			said.push([name, answerOf(r)]);
+		}
+		for (const [area, names] of Object.entries(perMeeting))
+			for (const name of names) said.push([name, answerOf(await readers[area]![name]!(db, owner, { meetingId }))]);
+		return said;
+	};
+	const missing = await answers(randomUUID());
+	assert.deepEqual(
+		missing.filter(([, code]) => code !== "unavailable"),
+		[],
+	);
+	assert.deepEqual(await answers(foreign.id), missing, "a foreign meeting reads as a missing one");
+	assert.deepEqual(await answers(gone.id), missing, "a deleted meeting reads as a missing one");
+	assert.deepEqual(
+		[...new Set(missing.map(([, code]) => problemText(code)))],
+		["This is not available any more. It may have been deleted, or your seat may have changed. Reload the page."],
+	);
 });

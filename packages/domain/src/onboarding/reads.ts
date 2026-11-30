@@ -1,5 +1,5 @@
 import "server-only";
-import type { Database, Transaction } from "@everyfield/db/client";
+import type { Database } from "@everyfield/db/client";
 import { and, eq, sql } from "@everyfield/db/query";
 import * as t from "@everyfield/db/tables";
 import type { SessionResult } from "@everyfield/contracts/identity";
@@ -7,6 +7,8 @@ import type { OnboardingProducer } from "@everyfield/contracts/onboarding/server
 import type { RequestActor } from "../access/index.ts";
 import { OnboardingReadContext, readReply } from "./core.ts";
 import { plantEntry } from "./setup.ts";
+import type { WriteTx } from "../access/session.ts";
+import { gatedTransaction } from "../operations/writes.ts";
 
 export type RawEntry =
 	| { kind: "signed_out" }
@@ -14,18 +16,13 @@ export type RawEntry =
 	| { kind: "start"; offer: "planter" | "discovery" | "either"; accountRevision: string }
 	| { kind: "plant"; plantName: string | null; resume: unknown }
 	| { kind: "discovery"; profile: unknown }
-	| { kind: "elsewhere"; reason: "member" | "organization" | "unavailable" };
+	| { kind: "elsewhere"; reason: "member" | "organization" | "unavailable" | "church_deletion" | "church_closed" };
 
-/**
- * Where this account stands, in one transaction that reuses the request actor (D59). Contract values are parsed again
- * in the browser (features/onboarding/port.ts).
- */
 export async function readOnboardingEntry(
 	db: Database,
-	producer: OnboardingProducer<Transaction>,
+	producer: OnboardingProducer<WriteTx>,
 	s: SessionResult,
 	authority: RequestActor | null,
-	/** The session's email verification, as the authentication layer read it; no second identity read. */
 	verified: boolean,
 ): Promise<RawEntry> {
 	if (s.status === "unauthenticated") return { kind: "signed_out" };
@@ -35,28 +32,30 @@ export async function readOnboardingEntry(
 		const w = context.owner;
 		if (w.kind !== "plant") return { kind: "elsewhere", reason: "organization" };
 		if (context.role !== "owner") return { kind: "elsewhere", reason: "member" };
-		// One statement gives the resume facts and the plant's name (R3 gap: resume carries no name).
 		const entry = await readReply(() => plantEntry(db, new OnboardingReadContext(authority)));
 		if (entry.status !== "ok" || entry.value.resume.status !== "available")
 			return { kind: "elsewhere", reason: "member" };
 		return { kind: "plant", plantName: entry.value.plantName, resume: entry.value.resume };
 	}
-	// Creating a Discovery profile activates the account, so only an active (seatless) account can hold one.
+	let converted = false;
 	if (authority) {
-		const profile = await db.transaction((tx) =>
+		const profile = await gatedTransaction(db, (tx) =>
 			producer.getDiscoveryProfile(tx, new OnboardingReadContext(authority), {}),
 		);
 		if (profile.status === "ok" && profile.value.status === "active")
 			return { kind: "discovery", profile: profile.value.profile };
-		if (profile.status === "ok" && profile.value.status === "converted")
-			return { kind: "elsewhere", reason: "unavailable" };
+		converted = profile.status === "ok" && profile.value.status === "converted";
 	}
-	// R3 gap: no contract read gives the precreation facts. This is the one place that reads them.
 	const [row] = await db
-		.select({ state: t.account.registration_state, kind: t.account.registration_kind, revision: t.account.revision })
+		.select({
+			state: t.account.registration_state,
+			kind: t.account.registration_kind,
+			revision: t.account.revision,
+			closed: sql<string | null>`(SELECT s.role FROM seat s JOIN lifecycle_witness w ON w.kind='plant'
+				AND w.opaque_subject_id=s.plant_id AND w.state <> 'cancelled'
+				WHERE s.account_id=account.id AND s.ended_at IS NULL LIMIT 1)`,
+		})
 		.from(t.account)
-		// The session must still be live for this account when its facts are read (C13). A pending account has no seat
-		// or active registration yet, so the check is the session itself.
 		.where(
 			and(
 				eq(t.account.id, s.accountId),
@@ -64,9 +63,19 @@ export async function readOnboardingEntry(
 			),
 		);
 	if (!row) return { kind: "elsewhere", reason: "unavailable" };
+	if (authority && row.closed)
+		return { kind: "elsewhere", reason: row.closed === "owner" ? "church_deletion" : "church_closed" };
+	if (converted) return { kind: "elsewhere", reason: "unavailable" };
 	if (!verified) return { kind: "confirm_email" };
 	if (row.state === "active") return { kind: "start", offer: "either", accountRevision: String(row.revision) };
 	if (row.kind === "planter") return { kind: "start", offer: "planter", accountRevision: String(row.revision) };
 	if (row.kind === "discovery") return { kind: "start", offer: "discovery", accountRevision: String(row.revision) };
 	return { kind: "elsewhere", reason: "organization" };
+}
+
+export function readDiscoverySteps(db: Database, producer: OnboardingProducer<WriteTx>, authority: RequestActor) {
+	return gatedTransaction(db, async (tx) => {
+		const read = await readReply(async () => new OnboardingReadContext(authority));
+		return read.status === "ok" ? producer.getDiscoverySteps(tx, read.value, {}) : read;
+	});
 }

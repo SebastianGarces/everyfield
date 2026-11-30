@@ -1,43 +1,39 @@
 import type { OrganizationOperations as Ops } from "@everyfield/contracts/organizations";
-import type { Reply } from "@/server/organizations";
+import type { Reply } from "./mount";
 import {
 	endConnection,
 	inviteAssociation,
 	leaveResidency,
-	loadConnections,
-	loadDisclosure,
-	loadHistoryPage,
-	loadPipelineConsent,
-	loadResidency,
-	loadSharing,
+	saveDiscoverySharing,
 	resendAssociationInvitation,
 	revokeAssociationInvitation,
 	savePipelineConsent,
 	saveResidencySharing,
 	saveSharing,
 } from "./actions";
+import {
+	loadConnections,
+	loadDisclosure,
+	loadHistoryPage,
+	loadPipelineConsent,
+	loadResidency,
+	loadSharing,
+} from "./fetch.ts";
 import type { ConnectionsData } from "./Connections";
 import { respondRelationshipInvitation } from "./invitation/client.ts";
 import type { ReadHistory } from "./History";
-import { Refusal } from "./intent";
+import { Refusal } from "../../components/intent.ts";
+import { UNKNOWN_ACCOUNT } from "./model";
 import type { EndConnection } from "./EndDialog";
 import type { ReadDisclosure } from "./InviteDialog";
 import type { ReadConsent, SaveConsent } from "./Pipeline";
-import type { NameOf, OperationName, Run } from "./port";
+import type { NameOf, OperationName, Run, SendInvitation, SendOperation } from "./port";
 import type { ReadResidency, SaveResidency } from "./Residency";
 import type { ReadSharing, SaveSharing } from "./Sharing";
+import type { SaveDiscoverySharing } from "./DiscoverySharing";
 
-// The real port (WP-007/ui ruling D11): one typed server action per operation. The server parses the browser's input
-// and answers with the contract value, which the screens trust. A server refusal becomes a Refusal; a lost reply stays
-// a thrown network error, so useIntent keeps the command frozen. The one exception is the answer to a relationship
-// request, which carries the emailed proof: it goes through POST /api/connections/invitation, never a server function
-// argument (rulings U1, D54).
-
-/** The operations the screens call; the contract's other operations have no screen and no door. */
 type Actions = { [K in OperationName]?: (input: Ops[K]["input"]) => Promise<Reply<Ops[K]["output"]>> };
 const ACTIONS: Actions = {
-	"associations.invite": inviteAssociation,
-	"associations.resendInvitation": resendAssociationInvitation,
 	"associations.revokeInvitation": revokeAssociationInvitation,
 	"associations.respondInvitation": respondRelationshipInvitation,
 	"residency.leave": leaveResidency,
@@ -46,6 +42,11 @@ const ACTIONS: Actions = {
 export const readResidency: ReadResidency = loadResidency;
 export const saveResidency: SaveResidency = async (command) => {
 	const r = await saveResidencySharing(command);
+	if (r.reply.status === "refused") throw new Refusal(r.reply.code);
+	return r.row;
+};
+export const saveDiscovery: SaveDiscoverySharing = async (command) => {
+	const r = await saveDiscoverySharing(command);
 	if (r.reply.status === "refused") throw new Refusal(r.reply.code);
 	return r.row;
 };
@@ -70,18 +71,34 @@ export const realRun: Run = async <K extends OperationName>(operation: K, input:
 	return reply.value;
 };
 
-/** Names learned from the server so far. Pages add to it as they load; unknown IDs get a neutral word. */
+const SENDS: { [K in SendOperation]: (input: Ops[K]["input"]) => Promise<Reply<Ops[K]["output"]>> } = {
+	"associations.invite": inviteAssociation,
+	"associations.resendInvitation": resendAssociationInvitation,
+};
+
+export const realSend: SendInvitation = async <K extends SendOperation>(operation: K, input: Ops[K]["input"]) => {
+	const reply = await SENDS[operation](input);
+	if (reply.status === "refused") throw new Refusal(reply.code);
+	return { invitation: reply.value, mailDelayed: reply.mailDelayed === true };
+};
+
 export function createNames(initial: Record<string, string>) {
 	const known = new Map(Object.entries(initial));
 	const learn = (names: Record<string, string>) => {
 		for (const [id, name] of Object.entries(names)) known.set(id, name);
 	};
 	const nameOf: NameOf = (endpoint) =>
-		known.get(endpoint.id) ?? (endpoint.kind === "account" ? "another account" : "an organization");
+		known.get(endpoint.id) ?? (endpoint.kind === "account" ? UNKNOWN_ACCOUNT : "an organization");
 	const load = async (): Promise<ConnectionsData> => {
 		const r = await loadConnections();
 		learn(r.names);
-		return { history: r.history, pending: r.pending, sharing: r.sharing };
+		return {
+			history: r.history,
+			pending: r.pending,
+			sharing: r.sharing,
+			discovery: r.discovery,
+			foundations: r.foundations,
+		};
 	};
 	const readMore: ReadHistory = async (after) => {
 		const r = await loadHistoryPage(after);

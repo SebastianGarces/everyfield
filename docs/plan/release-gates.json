@@ -158,7 +158,15 @@
       "title": "Measured scheduler load and fairness",
       "owner": "Executor/assessment/operations + release owner",
       "closure": "Representative background workloads complete without starving tenants or job kinds. Operators can see failures and recover interrupted work. This applies before production schedules.",
-      "status": "future-not-run",
+      "status": "measured-passed",
+      "status_as_of": "2026-11-29",
+      "evidence": [
+        "docs/runbooks/load-measurement-2026-11-29.md",
+        "tests/integration/jobs/load.test.mts",
+        "tests/integration/jobs/load/run.mts",
+        "docs/runbooks/background-jobs.md"
+      ],
+      "production_schedules": "Off. Turning them on is a later configuration step by Sebastian, not part of this gate.",
       "work_packages": [
         "WP-031",
         "WP-043",
@@ -240,9 +248,26 @@
         "WP-057"
       ],
       "owner": "UI designer and integration verifier",
-      "status": "measurement-required",
+      "status": "measured-passed-no-fallback",
       "question": "The Overview remains responsive on a low-end laptop.",
-      "decision_before": "WP-057 final UI performance proof"
+      "decision_before": "WP-057 final UI performance proof",
+      "measurement": {
+        "task": "T-713",
+        "date": "2026-11-29",
+        "script": "tests/ui/parity/overview-speed.mjs",
+        "setup": "D-3118: Chromium (Playwright, headless) with the CPU slowed 4 times at a 1440 by 900 px window, the seeded Harvest Point (QA) Overview as its Owner on a bin/app up --mode prod build, 3 runs",
+        "limit_ms": 200,
+        "worst_ms": {
+          "scroll_activity_feed_to_next_paint": 57,
+          "open_card_to_next_paint": 16,
+          "quick_action_to_next_paint": 88,
+          "longest_main_thread_task_after_load": 70,
+          "longest_animation_frame_after_load": 75,
+          "longest_main_thread_task_during_load": 120
+        },
+        "result": "Passed. Every scroll, card open and quick action reached its next paint within 200 ms and no main-thread task ran over 200 ms.",
+        "fallback": "Not shipped. Overview renders no gradient card, so the still-image fallback in design/handoff/foundations.md is not needed for Overview."
+      }
     },
     {
       "id": "FUTURE-HELP",
@@ -266,7 +291,7 @@
       "owner": "Owner",
       "status": "owner-review-required",
       "question": "Review access, privacy and terms copy before WP-097 go-live. Review planters and trust copy before WP-049 publishes those pages; home and oversight copy is already approved.",
-      "recommendation": "Approve the initial collection, retention, vendor and contact disclosures before WP-097 go-live. Keep planters/trust links hidden until their WP-049 copy review, and update product privacy before customer data.",
+      "recommendation": "Approve the initial collection, retention, provider-category and contact disclosures before WP-097 go-live. Keep planters/trust links hidden until their WP-049 copy review, and update product privacy before customer data.",
       "decision_before": "WP-097 go-live for access/privacy/terms; WP-049 publication for planters/trust; product privacy update before customer data."
     },
     {

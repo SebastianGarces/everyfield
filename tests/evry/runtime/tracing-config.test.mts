@@ -2,11 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { flushTraces, registerTracing } from "../../../packages/evry/src/runtime/trace.ts";
 
-// The configurations tracing refuses. Nothing here ever registers, so every case starts from the same empty process.
-
 const keys = { LANGFUSE_PUBLIC_KEY: "pk-lf-config", LANGFUSE_SECRET_KEY: "sk-lf-config" };
 
-/** Runs `body` and returns its result with every line it wrote to the console, parsed. */
 async function logged<T>(body: () => T | Promise<T>) {
 	const lines: Record<string, unknown>[] = [];
 	const { log, error } = console;
@@ -17,10 +14,9 @@ async function logged<T>(body: () => T | Promise<T>) {
 		Object.assign(console, { log, error });
 	}
 }
-/** A flush writes only for a registered provider, so a silent flush that resolves means nothing was registered. */
 const registered = async () => (await logged(flushTraces)).lines.length > 0;
 
-test("INV-tracing: missing Langfuse keys write one tracing_disabled line with the SDK's default host and register nothing", async () => {
+test("INV-tracing: missing Langfuse keys write one tracing_disabled line with no host and register nothing", async () => {
 	for (const env of [{}, { LANGFUSE_PUBLIC_KEY: "pk-lf-config" }, { LANGFUSE_SECRET_KEY: "sk-lf-config" }]) {
 		const { result, lines } = await logged(() => registerTracing(env));
 		assert.equal(result, false);
@@ -29,7 +25,7 @@ test("INV-tracing: missing Langfuse keys write one tracing_disabled line with th
 				component: "evry",
 				event: "tracing_disabled",
 				reason: "missing_keys",
-				baseUrlHost: "cloud.langfuse.com",
+				baseUrlHost: null,
 				environment: null,
 				environmentValid: true,
 			},
@@ -39,7 +35,11 @@ test("INV-tracing: missing Langfuse keys write one tracing_disabled line with th
 });
 
 test("INV-tracing: an environment name Langfuse rejects is refused: uppercase, a langfuse prefix and the empty string", async () => {
-	for (const environment of ["Production", "langfuse-preview", ""]) {
+	for (const [environment, shown] of [
+		["Production", "not-a-word"],
+		["langfuse-preview", "langfuse-preview"],
+		["", "not-a-word"],
+	]) {
 		const env = {
 			...keys,
 			LANGFUSE_BASE_URL: "https://us.cloud.langfuse.com",
@@ -53,7 +53,7 @@ test("INV-tracing: an environment name Langfuse rejects is refused: uppercase, a
 				event: "tracing_disabled",
 				reason: "invalid_environment",
 				baseUrlHost: "us.cloud.langfuse.com",
-				environment,
+				environment: shown,
 				environmentValid: false,
 			},
 		]);
@@ -98,9 +98,9 @@ test("INV-privacy: a refusal line shows the base URL's host and never its user i
 		{
 			component: "evry",
 			event: "tracing_disabled",
-			reason: "invalid_environment",
+			reason: "invalid_base_url",
 			baseUrlHost: "us.cloud.langfuse.com",
-			environment: "Preview",
+			environment: "not-a-word",
 			environmentValid: false,
 		},
 	]);

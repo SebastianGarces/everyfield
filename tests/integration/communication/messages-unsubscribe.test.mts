@@ -1,12 +1,10 @@
-// Unsubscribe for Messages to CRM people (T-102, REQ-NTF-016, D-284: "Per church and per person, staff can see it but
-// can't clear it"). Each send goes through the real Messages adapter (deliveryTransport) to a recorded fake of the
-// Resend API. The tokens the tests use are read back from the provider requests, never minted by the test.
-import test, { after, before } from "node:test";
+import test, { after, before, mock } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
-import { sql } from "../../../packages/db/src/query.ts";
+import { closeDatabase } from "../../../packages/db/src/client.ts";
+import { sql, type SQL } from "../../../packages/db/src/query.ts";
 import { fixture } from "../identity/invitations-support.mts";
-import { communicationWriter, withCommunicationWrite } from "../../../packages/domain/src/communication/index.ts";
+import { communicationWriter } from "../../../packages/domain/src/communication/index.ts";
 import {
 	applyMessagesOptOut,
 	describeMessagesOptOut,
@@ -17,11 +15,36 @@ import { issueMailOptOutToken, openClaim } from "../../../packages/domain/src/no
 import { peopleMerge, peopleWriter } from "../../../packages/domain/src/people/index.ts";
 import { deliveryText, hubLabel, scheduleText } from "../../../apps/web/src/features/communication/model.ts";
 import { POST as oneClick } from "../../../apps/web/src/features/communication/unsubscribeOneClick.ts";
-import { resendRecorder } from "./resend-recorder.mts";
+import { requestDatabase } from "../../../apps/web/src/server/database.ts";
+import { setServerEnv } from "../../support/server-env.mts";
+import { emailsIn, resendRecorder, type Recorder, type SentEmail } from "./resend-recorder.mts";
 import { atSendTime } from "./scheduled-support.mts";
 import { ok, refused } from "../../support/fixture.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
+import { MAILING, MAILING_LINE } from "./church-address.mts";
+import {
+	caseOf,
+	deliverAs,
+	firstRow,
+	pinnedDate,
+	rowsFrom,
+	writeAs,
+	type Church,
+	type Fixture,
+	type Row,
+	type Staff,
+	type WriteOp,
+} from "./communication-support.mts";
 
-let f, churchA, churchB, ownerA, ownerB, memberA;
+const footer = (url: string) =>
+	`\n\n--\nYou get this email because you are part of Synthetic plant.\nSynthetic plant · ${MAILING_LINE}\nUnsubscribe: ${url}`;
+
+let f: Fixture;
+let churchA: Church;
+let churchB: Church;
+let ownerA: Staff;
+let ownerB: Staff;
+let memberA: Staff;
 const origin = "https://app.example.test";
 const ring = { current: randomBytes(32), previous: [] };
 const keys = {
@@ -35,9 +58,9 @@ const PRODUCTION = { VERCEL_ENV: "production" };
 const HOUR = 3_600_000;
 const key = () => randomUUID();
 const now = () => new Date();
-const rows = async (query) => (await f.admin.execute(query)).rows;
+const rows = <R extends Row = Row>(query: SQL) => rowsFrom<R>(f, query);
 
-async function person(church, name, email = `${name.toLowerCase()}-${key().slice(0, 8)}@example.test`) {
+async function person(church: Church, name: string, email = `${name.toLowerCase()}-${key().slice(0, 8)}@example.test`) {
 	const id = randomUUID();
 	await f.admin
 		.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,email,source,stage,adult_classification,
@@ -46,11 +69,15 @@ async function person(church, name, email = `${name.toLowerCase()}-${key().slice
 	return { id, email };
 }
 
-/** Save, review and hand off one message through the real adapter. `mode` is send now or a held schedule. */
-async function send(who, people, { mode = "now", meetingId = null, body = "<p>Hello {{name}}.</p>" } = {}) {
+type Person = Awaited<ReturnType<typeof person>>;
+type Sending = { mode?: "now" | "scheduled"; meetingId?: string | null; body?: string };
+async function send(
+	who: Staff,
+	people: Person[],
+	{ mode = "now", meetingId = null, body = "<p>Hello {{name}}.</p>" }: Sending = {},
+) {
 	const resend = resendRecorder(PRODUCTION);
-	const write = (op, input) =>
-		withCommunicationWrite(f.db, who.actor, (tx, ctx) => communicationWriter[op](tx, ctx, input));
+	const write = <K extends WriteOp>(op: K, input: unknown) => writeAs(f.db, who.actor, op, input);
 	const saved = ok(
 		await write("saveDraft", {
 			requestKey: key(),
@@ -70,36 +97,35 @@ async function send(who, people, { mode = "now", meetingId = null, body = "<p>He
 		}),
 	);
 	const handOff = () =>
-		communicationWriter[mode === "now" ? "dispatchAttempt" : "handOffScheduled"](
+		deliverAs(
 			f.db,
 			who.actor,
+			mode === "now" ? "dispatchAttempt" : "handOffScheduled",
 			{ requestKey: key(), expectedRevision: accepted.revision, input: { communicationId: saved.communicationId } },
 			resend.transport,
 			keys,
 		);
 	const result = ok(await handOff());
-	// A scheduled email waits in Everyfield; the minute runner hands it off at its send time (T-241).
 	if (mode !== "now") await atSendTime(f.admin, f.db, saved.communicationId, resend.transport, keys);
 	return { id: saved.communicationId, result, resend, handOff };
 }
-const batches = (resend) => resend.requests.filter((r) => r.path === "/emails/batch" && r.method === "POST");
-const sentTo = (resend) => batches(resend).flatMap((r) => r.body);
-const emailFor = (resend, address) => sentTo(resend).find((m) => m.to[0] === address);
-const linkOf = (email) => {
+const batches = (resend: Recorder) => resend.requests.filter((r) => r.path === "/emails/batch" && r.method === "POST");
+const sentTo = (resend: Recorder) => batches(resend).flatMap(emailsIn);
+const emailFor = (resend: Recorder, address: string) => sentTo(resend).find((m) => m.to[0] === address)!;
+const linkOf = (email: SentEmail) => {
 	const found = email.html.match(/href="(https:\/\/app\.example\.test\/unsubscribe\/([A-Za-z0-9_-]+))"/);
 	assert.ok(found, "the email has an Unsubscribe link");
-	return { url: found[1], token: found[2] };
+	return { url: found[1]!, token: found[2]! };
 };
-const mailOf = (communicationId) =>
+const mailOf = (communicationId: string) =>
 	rows(sql`SELECT m.recipient_person_id AS person, m.state, m.refusal FROM mail m
 		WHERE m.logical_key LIKE ${"communication/" + communicationId + "/%"} ORDER BY m.recipient_person_id`);
-const optOutsOf = (personId) =>
-	rows(
+const optOutsOf = (personId: string) =>
+	rows<{ id: string; plant_id: string; person_id: string; opted_out_at: string; undone_at: string | null }>(
 		sql`SELECT id, plant_id, person_id, opted_out_at, undone_at FROM person_email_opt_out WHERE person_id = ${personId}`,
 	);
-/** Unsubscribe the way the person does: with the token their last email carried. */
-async function unsubscribe(church, who) {
-	const sent = await send(church, [who]);
+async function unsubscribe(staff: Staff, who: Person) {
+	const sent = await send(staff, [who]);
 	return {
 		...ok(await applyMessagesOptOut(f.db, ring, now, { token: linkOf(emailFor(sent.resend, who.email)).token })),
 		sent,
@@ -107,9 +133,9 @@ async function unsubscribe(church, who) {
 }
 
 before(async () => {
-	f = await fixture();
-	churchA = await f.workspace();
-	churchB = await f.workspace();
+	f = await fixture({ clock: pinnedDate(caseOf("CASE-NTF-016").clock.now) });
+	churchA = await f.workspace("plant", MAILING);
+	churchB = await f.workspace("plant", MAILING);
 	const a = await f.account();
 	await f.seat(a, churchA, "owner");
 	ownerA = { ...a, actor: await f.actor(a.session) };
@@ -120,22 +146,20 @@ before(async () => {
 	await f.seat(m, churchA, "member");
 	memberA = { ...m, actor: await f.actor(m.session) };
 });
-after(() => f?.close());
+after(() => f?.close().finally(() => mock.timers.reset()));
 
 test("AC:CASE-NTF-016 an announcement ends with an Unsubscribe link whose token names the church and the person, and the provider request carries the same token in List-Unsubscribe", async () => {
 	const ana = await person(churchA, "Ana");
 	const { resend } = await send(ownerA, [ana]);
 	const email = emailFor(resend, ana.email);
 	const { url, token } = linkOf(email);
-	// The visible link is the last thing in both bodies.
 	assert.ok(email.html.indexOf("Hello Ana.") < email.html.indexOf(">Unsubscribe</a>"));
 	assert.equal(email.html.slice(email.html.indexOf(">Unsubscribe</a>")).includes("<a "), false);
-	assert.ok(email.text.endsWith(`\n\n--\nUnsubscribe: ${url}`), email.text);
+	assert.ok(email.text.endsWith(footer(url)), email.text);
 	assert.deepEqual(email.headers, {
 		"List-Unsubscribe": `<${url}/one-click>`,
 		"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
 	});
-	// The token names this church and this person, and nothing about an account.
 	const subkey = createHmac("sha256", ring.current).update("everyfield/messages-opt-out/token").digest();
 	assert.deepEqual(openClaim(subkey, token), {
 		v: 1,
@@ -144,10 +168,9 @@ test("AC:CASE-NTF-016 an announcement ends with an Unsubscribe link whose token 
 		plantId: churchA.id,
 		personId: ana.id,
 	});
-	// The page names the church, never the address.
 	const view = ok(await describeMessagesOptOut(f.db, ring, { token }));
 	assert.deepEqual(view, {
-		churchName: (await rows(sql`SELECT name FROM plant WHERE id = ${churchA.id}`))[0].name,
+		churchName: (await rows(sql`SELECT name FROM plant WHERE id = ${churchA.id}`))[0]!.name,
 		unsubscribed: false,
 	});
 	assert.equal(JSON.stringify(view).includes(ana.email), false);
@@ -166,25 +189,25 @@ test("AC:CASE-NTF-016 a meeting invitation carries the same Unsubscribe link and
 	const email = emailFor(resend, ben.email);
 	const rsvp = email.html.match(/href="(https:\/\/app\.example\.test\/rsvp\/([A-Za-z0-9_-]{43}))"/);
 	assert.ok(rsvp, "the invitation keeps its RSVP link");
-	const [{ rsvp_token_hash }] = await rows(
-		sql`SELECT rsvp_token_hash FROM participation WHERE meeting_id = ${meetingId} AND person_id = ${ben.id}`,
+	const { rsvp_token_hash } = firstRow(
+		await rows(
+			sql`SELECT rsvp_token_hash FROM participation WHERE meeting_id = ${meetingId} AND person_id = ${ben.id}`,
+		),
 	);
-	assert.equal(rsvp_token_hash, createHash("sha256").update(rsvp[2]).digest("hex"));
+	assert.equal(rsvp_token_hash, createHash("sha256").update(rsvp[2]!).digest("hex"));
 	const { url } = linkOf(email);
 	assert.deepEqual(email.headers, {
 		"List-Unsubscribe": `<${url}/one-click>`,
 		"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
 	});
-	assert.ok(email.text.endsWith(`\n\n--\nUnsubscribe: ${url}`));
+	assert.ok(email.text.endsWith(footer(url)), email.text);
 });
 
 test("AC:CASE-NTF-016 a retried handoff sends the same body and headers under the same idempotency key", async () => {
 	const cy = await person(churchA, "Cy");
 	const dee = await person(churchA, "Dee");
 	const first = await send(ownerA, [cy, dee]);
-	const [one] = batches(first.resend);
-	// A handoff whose ledger was lost renders again from the same reviewed message. Every byte the email service
-	// compares under the key comes out the same, so it can answer the retry instead of refusing it as a conflict.
+	const one = firstRow(batches(first.resend));
 	await f.admin
 		.execute(sql`WITH m AS (SELECT id FROM mail WHERE logical_key LIKE ${"communication/" + first.id + "/%"}),
 		r AS (SELECT DISTINCT request_id AS id FROM mail_request_member WHERE mail_id IN (SELECT id FROM m)),
@@ -199,7 +222,7 @@ test("AC:CASE-NTF-016 a retried handoff sends the same body and headers under th
 	assert.ok(two, "the retry reached the email service");
 	assert.equal(two.idempotencyKey, one.idempotencyKey);
 	assert.deepEqual(two.body, one.body);
-	assert.ok(one.body.every((m) => m.headers["List-Unsubscribe"]));
+	assert.ok(emailsIn(one).every((m) => m.headers?.["List-Unsubscribe"]));
 });
 
 test("AC:CASE-NTF-016 an unsubscribed person is refused like a blocked address on a send and a schedule; the rest of the audience is sent; an address change does not lift it", async () => {
@@ -208,11 +231,10 @@ test("AC:CASE-NTF-016 an unsubscribed person is refused like a blocked address o
 	const done = await unsubscribe(ownerA, eve);
 	assert.equal(done.changed, true);
 	assert.ok(done.undoToken);
-	// The church changes Eve's address on her record. The opt-out is hers, not the address's.
-	const [{ revision }] = await rows(sql`SELECT revision::text AS revision FROM person WHERE id = ${eve.id}`);
+	const { revision } = firstRow(await rows(sql`SELECT revision::text AS revision FROM person WHERE id = ${eve.id}`));
 	const moved = `eve-new-${key().slice(0, 8)}@example.test`;
 	ok(
-		await f.db.transaction((t) =>
+		await gatedTransaction(f.db, (t) =>
 			peopleWriter.updatePerson(
 				t,
 				{ session: ownerA.session, selected: { kind: "plant", id: churchA.id } },
@@ -224,7 +246,7 @@ test("AC:CASE-NTF-016 an unsubscribed person is refused like a blocked address o
 			),
 		),
 	);
-	for (const mode of ["now", "scheduled"]) {
+	for (const mode of ["now", "scheduled"] as const) {
 		const sent = await send(ownerA, [eve, fay], { mode });
 		assert.deepEqual(
 			sentTo(sent.resend).map((m) => m.to[0]),
@@ -240,7 +262,7 @@ test("AC:CASE-NTF-016 an unsubscribed person is refused like a blocked address o
 			stored.find((r) => r.person === eve.id),
 			{ person: eve.id, state: "refused", refusal: "unsubscribed" },
 		);
-		assert.equal(stored.find((r) => r.person === fay.id).refusal, null);
+		assert.equal(stored.find((r) => r.person === fay.id)!.refusal, null);
 	}
 	const shown = deliveryText({
 		status: "partial",
@@ -248,6 +270,8 @@ test("AC:CASE-NTF-016 an unsubscribed person is refused like a blocked address o
 		rejectedCount: 0,
 		unknownCount: 0,
 		unsubscribedCount: 1,
+		childCount: 0,
+		guardianCount: 0,
 	});
 	assert.equal(
 		shown,
@@ -269,7 +293,6 @@ test("AC:CASE-NTF-016 one church's opt-out never stops another church's email to
 		[shared],
 	);
 	assert.deepEqual([fromB.result.acceptedCount, fromB.result.unsubscribedCount], [1, 0]);
-	// Church B's own link names church B and its own person.
 	const viewB = ok(await describeMessagesOptOut(f.db, ring, { token: linkOf(emailFor(fromB.resend, shared)).token }));
 	assert.equal(viewB.unsubscribed, false);
 });
@@ -280,7 +303,7 @@ test("AC:CASE-NTF-016 history counts Unsubscribed apart from refused and blocked
 	await unsubscribe(ownerA, hal);
 	const mixed = await send(ownerA, [hal, ivy]);
 	const totals = ok(
-		await f.db.transaction((t) =>
+		await gatedTransaction(f.db, (t) =>
 			communicationWriter.getDeliveryTotals(t, ownerA.actor, { communicationId: mixed.id }),
 		),
 	);
@@ -297,9 +320,10 @@ test("AC:CASE-NTF-016 history counts Unsubscribed apart from refused and blocked
 		["failed", 0, 0, 2],
 	);
 	const all = ok(
-		await f.db.transaction((t) => communicationWriter.getDeliveryTotals(t, ownerA.actor, { communicationId: none.id })),
+		await gatedTransaction(f.db, (t) =>
+			communicationWriter.getDeliveryTotals(t, ownerA.actor, { communicationId: none.id }),
+		),
 	);
-	// Nobody got it because everyone unsubscribed: its own state, not an error or a cancel (T-241).
 	assert.equal(all.state, "unsubscribed");
 	assert.equal(hubLabel[all.state], "Not sent: unsubscribed");
 	assert.deepEqual([all.failed, all.unsubscribed, all.delivered], [0, 2, 0]);
@@ -310,9 +334,8 @@ test("AC:CASE-NTF-016 history counts Unsubscribed apart from refused and blocked
 	);
 	assert.equal(/deliver/i.test(text), false);
 	assert.equal(/deliver/i.test(scheduleText(none.result, "Fri 9:00")), false);
-	// Per recipient, the history names the reason.
 	const recipients = ok(
-		await f.db.transaction((t) =>
+		await gatedTransaction(f.db, (t) =>
 			communicationWriter.listHistoryRecipients(t, ownerA.actor, { communicationId: none.id, limit: 10 }),
 		),
 	);
@@ -329,7 +352,6 @@ test("AC:CASE-NTF-016 the page changes nothing until the button; one-click needs
 	ok(await describeMessagesOptOut(f.db, ring, { token }));
 	ok(await describeMessagesOptOut(f.db, ring, { token }));
 	assert.equal((await optOutsOf(jo.id)).length, 0, "opening the page changes nothing");
-	// A GET-like or empty one-click post is refused before anything is read.
 	const bare = await oneClick(new Request(`${origin}/unsubscribe/${token}/one-click`, { method: "POST", body: "" }), {
 		params: Promise.resolve({ token }),
 	});
@@ -343,23 +365,20 @@ test("AC:CASE-NTF-016 the page changes nothing until the button; one-click needs
 	assert.equal((await optOutsOf(jo.id)).length, 1);
 	assert.equal(ok(await describeMessagesOptOut(f.db, ring, { token })).unsubscribed, true);
 
-	// After the hour the undo is refused and nothing changes.
 	const late = ok(
 		await undoMessagesOptOut(f.db, ring, () => new Date(Date.now() + HOUR + 60_000), { token: first.undoToken }),
 	);
 	assert.deepEqual([late.changed, late.expired], [false, true]);
-	assert.equal((await optOutsOf(jo.id))[0].undone_at, null);
-	// Inside the hour it lifts the opt-out, once.
+	assert.equal((await optOutsOf(jo.id))[0]!.undone_at, null);
 	const undone = ok(await undoMessagesOptOut(f.db, ring, now, { token: first.undoToken }));
 	assert.deepEqual([undone.changed, undone.expired], [true, false]);
-	assert.notEqual((await optOutsOf(jo.id))[0].undone_at, null);
+	assert.notEqual((await optOutsOf(jo.id))[0]!.undone_at, null);
 	assert.equal(ok(await undoMessagesOptOut(f.db, ring, now, { token: again.undoToken })).changed, false);
 	const resent = await send(ownerA, [jo]);
 	assert.deepEqual(
 		sentTo(resent.resend).map((m) => m.to[0]),
 		[jo.email],
 	);
-	// An opt-out older than an hour gets no undo at all.
 	ok(await applyMessagesOptOut(f.db, ring, now, { token }));
 	const stale = ok(await applyMessagesOptOut(f.db, ring, () => new Date(Date.now() + 2 * HOUR), { token }));
 	assert.equal(stale.undoToken, null);
@@ -369,7 +388,7 @@ test("AC:CASE-NTF-016 a forged, tampered, other-key or wrong-purpose token fails
 	const kai = await person(churchA, "Kai");
 	const sent = await send(ownerA, [kai]);
 	const { token } = linkOf(emailFor(sent.resend, kai.email));
-	const flip = (t, at) => t.slice(0, at) + (t[at] === "A" ? "B" : "A") + t.slice(at + 1);
+	const flip = (t: string, at: number) => t.slice(0, at) + (t[at] === "A" ? "B" : "A") + t.slice(at + 1);
 	const accountToken = issueMailOptOutToken(ring, {
 		accountId: randomUUID(),
 		category: "task_due",
@@ -384,15 +403,13 @@ test("AC:CASE-NTF-016 a forged, tampered, other-key or wrong-purpose token fails
 		refused(await undoMessagesOptOut(f.db, ring, now, { token: t }), "access_denied");
 	}
 	refused(await applyMessagesOptOut(f.db, otherRing, now, { token }), "access_denied");
-	// The disable token cannot undo, and the undo token cannot unsubscribe or open the page.
 	refused(await undoMessagesOptOut(f.db, ring, now, { token }), "access_denied");
 	const applied = ok(await applyMessagesOptOut(f.db, ring, now, { token }));
 	refused(await applyMessagesOptOut(f.db, ring, now, { token: applied.undoToken }), "access_denied");
 	refused(await describeMessagesOptOut(f.db, ring, { token: applied.undoToken }), "access_denied");
 	refused(await describeMessagesOptOut(f.db, ring, { token: "" }), "invalid_input");
 	assert.equal((await optOutsOf(kai.id)).length, 1);
-	assert.equal((await optOutsOf(kai.id))[0].undone_at, null);
-	// A key rotation keeps old links working: the old key is still on the ring.
+	assert.equal((await optOutsOf(kai.id))[0]!.undone_at, null);
 	const rotated = { current: randomBytes(32), previous: [ring.current] };
 	assert.equal(ok(await describeMessagesOptOut(f.db, rotated, { token })).unsubscribed, true);
 });
@@ -400,15 +417,14 @@ test("AC:CASE-NTF-016 a forged, tampered, other-key or wrong-purpose token fails
 test("AC:CASE-NTF-016 an Owner sees the opt-out and when on the person's record; staff cannot clear or rewrite it", async () => {
 	const lee = await person(churchA, "Lee");
 	await unsubscribe(ownerA, lee);
-	const [row] = await optOutsOf(lee.id);
-	const history = (who) =>
-		f.db.transaction((t) => communicationWriter.listForPerson(t, who.actor, { personId: lee.id, limit: 10 }));
+	const row = firstRow(await optOutsOf(lee.id));
+	const history = (who: Staff) =>
+		gatedTransaction(f.db, (t) => communicationWriter.listForPerson(t, who.actor, { personId: lee.id, limit: 10 }));
 	assert.equal(ok(await history(ownerA)).emailOptOutAt, new Date(row.opted_out_at).toISOString());
 	assert.equal(ok(await history(memberA)).emailOptOutAt, null);
-	// The people writer has no opt-out field, so a staff edit that names one is refused.
-	const [{ revision }] = await rows(sql`SELECT revision::text AS revision FROM person WHERE id = ${lee.id}`);
+	const { revision } = firstRow(await rows(sql`SELECT revision::text AS revision FROM person WHERE id = ${lee.id}`));
 	refused(
-		await f.db.transaction((t) =>
+		await gatedTransaction(f.db, (t) =>
 			peopleWriter.updatePerson(
 				t,
 				{ session: ownerA.session, selected: { kind: "plant", id: churchA.id } },
@@ -421,8 +437,7 @@ test("AC:CASE-NTF-016 an Owner sees the opt-out and when on the person's record;
 		),
 		"invalid_input",
 	);
-	// The runtime login every staff session uses cannot delete it or rewrite who, which church or when.
-	const attempt = (query) =>
+	const attempt = (query: SQL) =>
 		f.db.execute(query).then(
 			() => "changed",
 			(error) => (error.cause ?? error).code,
@@ -437,17 +452,18 @@ test("AC:CASE-NTF-016 an Owner sees the opt-out and when on the person's record;
 		"42501",
 	);
 	assert.deepEqual(await optOutsOf(lee.id), [row]);
-	// Once undone, the undo stays: nobody can set it back or move it.
 	await f.admin.execute(sql`UPDATE person_email_opt_out SET undone_at = clock_timestamp() WHERE id = ${row.id}`);
 	assert.equal(await attempt(sql`UPDATE person_email_opt_out SET undone_at = NULL WHERE id = ${row.id}`), "23514");
 });
 
 test("AC:CASE-NTF-016 a merge keeps the survivor unsubscribed when either person had unsubscribed", async () => {
-	const ctx = { session: ownerA.session, selected: { kind: "plant", id: churchA.id } };
-	const merge = async (sourceId, survivorId) => {
-		const review = ok(await f.db.transaction((t) => peopleMerge.getMergeReview(t, ctx, { sourceId, survivorId })));
+	const ctx = { session: ownerA.session, selected: ownerA.actor.actor.context.owner };
+	const merge = async (sourceId: string, survivorId: string) => {
+		const review = ok(
+			await gatedTransaction(f.db, (t) => peopleMerge.getMergeReview(t, ctx, { sourceId, survivorId })),
+		);
 		return ok(
-			await f.db.transaction((t) =>
+			await gatedTransaction(f.db, (t) =>
 				peopleMerge.mergePeople(t, ctx, {
 					requestKey: key(),
 					input: { sourceId, survivorId, reviewDigest: review.reviewDigest, fieldChoices: {} },
@@ -455,9 +471,9 @@ test("AC:CASE-NTF-016 a merge keeps the survivor unsubscribed when either person
 			),
 		);
 	};
-	// Before any Messages email, so neither Person holds a mail row; the opt-out comes from the person's own token.
-	const pair = async (name) => [await person(churchA, `${name} One`), await person(churchA, `${name} Two`)];
-	const optOut = async (who) =>
+	const pair = async (name: string) =>
+		[await person(churchA, `${name} One`), await person(churchA, `${name} Two`)] as const;
+	const optOut = async (who: Person) =>
 		ok(
 			await applyMessagesOptOut(f.db, ring, now, {
 				token: messagesOptOutToken(ring, { plantId: churchA.id, personId: who.id }),
@@ -471,7 +487,7 @@ test("AC:CASE-NTF-016 a merge keeps the survivor unsubscribed when either person
 		assert.equal(sentTo(sent.resend).length, 0, `${unsubscribed}: the survivor gets no email`);
 		assert.equal(sent.result.unsubscribedCount, 1);
 		const record = ok(
-			await f.db.transaction((t) =>
+			await gatedTransaction(f.db, (t) =>
 				communicationWriter.listForPerson(t, ownerA.actor, { personId: survivor.id, limit: 10 }),
 			),
 		);
@@ -497,4 +513,147 @@ test("AC:CASE-NTF-016 unsubscribing changes no account preference, consent, stag
 	assert.deepEqual(await snapshot(), before);
 	ok(await undoMessagesOptOut(f.db, ring, now, { token: done.undoToken }));
 	assert.deepEqual(await snapshot(), before);
+});
+
+test("AC:CASE-NTF-016 one click in church P's email stops P's later email to that person only, across an address change and a merge, with no staff way back and no undo at one hour", async () => {
+	const { expected, clock } = caseOf("CASE-NTF-016");
+	const { result } = expected;
+	const pia = await person(churchA, "Pia");
+	const quin = await person(churchA, "Quin");
+	const account = await f.account();
+	await f.admin.execute(sql`UPDATE person SET linked_account_id = ${account.id} WHERE id = ${pia.id}`);
+	await f.admin
+		.execute(sql`INSERT INTO notification_preference(account_id, category, channel, enabled, unsubscribe_revision)
+		VALUES(${account.id}, 'task_due', 'email', true, 0), (${account.id}, 'task_due', 'in_app', true, 0)`);
+	const preferences = () => rows(sql`SELECT * FROM notification_preference ORDER BY account_id, category, channel`);
+	const kept = await preferences();
+	const sent = await send(ownerA, [pia, quin]);
+	const { token } = linkOf(emailFor(sent.resend, pia.email));
+
+	setServerEnv({ IDENTITY_DATABASE_URL: f.runtimeUrl });
+	process.env.NOTIFICATION_OPT_OUT_KEYS = ring.current.toString("base64");
+	const post = async (path: string, body: string) =>
+		oneClick(
+			new Request(`${origin}/unsubscribe/${path}/one-click`, {
+				method: "POST",
+				body,
+				headers: { "content-type": "application/x-www-form-urlencoded" },
+			}),
+			{ params: Promise.resolve({ token: path }) },
+		);
+	try {
+		assert.deepEqual([(await post(token, "")).status, (await optOutsOf(pia.id)).length], [400, 0]);
+		const forged = token.slice(0, 20) + (token[20] === "A" ? "B" : "A") + token.slice(21);
+		assert.equal((await post(forged, "List-Unsubscribe=One-Click")).status, 403);
+		assert.equal((await optOutsOf(pia.id)).length, 0);
+		const clicked = await post(token, "List-Unsubscribe=One-Click");
+		assert.deepEqual([clicked.status, await clicked.text()], [200, ""]);
+	} finally {
+		delete process.env.NOTIFICATION_OPT_OUT_KEYS;
+		await closeDatabase(requestDatabase() as never);
+	}
+	const [stored] = await optOutsOf(pia.id);
+	assert.ok(stored);
+	const [{ minute }] = (await rows<{ minute: string }>(
+		sql`SELECT to_char(opted_out_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24') AS minute FROM person_email_opt_out WHERE id = ${stored.id}`,
+	)) as [{ minute: string }];
+	assert.equal(minute, clock.now.slice(0, 13), "recorded at the case's time");
+
+	const both = async (people: Person[]) => {
+		const next = await send(ownerA, people);
+		return { next, to: sentTo(next.resend).map((m) => m.to[0]) };
+	};
+	const later = await both([pia, quin]);
+	assert.equal(!later.to.includes(pia.email), result.later_send_refused_in_P);
+	assert.equal(later.to.includes(quin.email), result.other_recipient_sent);
+	assert.deepEqual(
+		(await mailOf(later.next.id)).find((r) => r.person === pia.id),
+		{ person: pia.id, state: "refused", refusal: "unsubscribed" },
+	);
+	const totals = ok(
+		await gatedTransaction(f.db, (t) =>
+			communicationWriter.getDeliveryTotals(t, ownerA.actor, { communicationId: later.next.id }),
+		),
+	);
+	assert.equal(
+		totals.unsubscribed === 1 && totals.failed === 0 && totals.suppressed === 0 && totals.accepted === 1,
+		result.unsubscribed_counted_separately,
+	);
+	const inQ = await person(churchB, "Pia", pia.email);
+	const fromQ = await send(ownerB, [inQ]);
+	assert.equal(
+		sentTo(fromQ.resend).some((m) => m.to[0] === pia.email),
+		result.same_address_in_Q_sent,
+	);
+
+	const { revision } = firstRow(await rows(sql`SELECT revision::text AS revision FROM person WHERE id = ${pia.id}`));
+	const edit = (who: Staff, patch: object) =>
+		gatedTransaction(f.db, (t) =>
+			peopleWriter.updatePerson(
+				t,
+				{ session: who.session, selected: { kind: "plant", id: churchA.id } },
+				{ requestKey: key(), expectedRevision: revision, input: { personId: pia.id, patch } },
+			),
+		);
+	for (const patch of [{ emailOptOut: null }, { emailOptOutAt: null }, { unsubscribed: false }])
+		refused(await edit(ownerA, patch), "invalid_input");
+	const moved = `pia-new-${key().slice(0, 8)}@example.test`;
+	ok(await edit(ownerA, { email: moved }));
+	const afterMove = await both([pia, quin]);
+	assert.equal(afterMove.to.includes(moved) || afterMove.to.includes(pia.email), result.address_change_lifts);
+
+	const purposes = ok(await applyMessagesOptOut(f.db, ring, now, { token }));
+	assert.equal(purposes.changed, false, "a second click changes nothing");
+	refused(await undoMessagesOptOut(f.db, ring, now, { token }), "access_denied");
+	refused(await applyMessagesOptOut(f.db, ring, now, { token: purposes.undoToken }), "access_denied");
+	const recorded = Date.parse(
+		firstRow(
+			await rows<{
+				at: string;
+			}>(sql`SELECT to_char(opted_out_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at
+			FROM person_email_opt_out WHERE id = ${stored.id}`),
+		).at,
+	);
+	const undo = (ms: number) =>
+		undoMessagesOptOut(f.db, ring, () => new Date(recorded + ms), { token: purposes.undoToken });
+	for (const ms of [HOUR, HOUR + 1]) {
+		const late = ok(await undo(ms));
+		assert.deepEqual([late.changed, late.expired], [result.undo_after_one_hour_changes, true]);
+	}
+	assert.equal((await optOutsOf(pia.id))[0]!.undone_at, null);
+
+	const clears = [
+		sql`DELETE FROM person_email_opt_out WHERE id = ${stored.id}`,
+		sql`UPDATE person_email_opt_out SET opted_out_at = clock_timestamp() WHERE id = ${stored.id}`,
+	];
+	const cleared = [];
+	for (const query of clears)
+		cleared.push(
+			await f.db.execute(query).then(
+				() => true,
+				() => false,
+			),
+		);
+	assert.deepEqual(cleared, [result.staff_can_clear, result.staff_can_clear]);
+	assert.equal(JSON.stringify(await preferences()) !== JSON.stringify(kept), result.account_preference_changed);
+	assert.deepEqual(await optOutsOf(pia.id), [stored]);
+
+	const twin = await person(churchA, "Pia Twin");
+	await f.admin.execute(sql`UPDATE person SET linked_account_id = NULL WHERE id = ${pia.id}`);
+	const ctx = { session: ownerA.session, selected: ownerA.actor.actor.context.owner };
+	const review = ok(
+		await gatedTransaction(f.db, (t) => peopleMerge.getMergeReview(t, ctx, { sourceId: pia.id, survivorId: twin.id })),
+	);
+	ok(
+		await gatedTransaction(f.db, (t) =>
+			peopleMerge.mergePeople(t, ctx, {
+				requestKey: key(),
+				input: { sourceId: pia.id, survivorId: twin.id, reviewDigest: review.reviewDigest, fieldChoices: {} },
+			}),
+		),
+	);
+	const merged = await both([twin, quin]);
+	assert.deepEqual(merged.to, [quin.email], "the survivor stays unsubscribed");
+	const inTime = ok(await undo(HOUR - 1));
+	assert.deepEqual([inTime.changed, inTime.expired], [true, false], "the undo still works just before the hour");
 });

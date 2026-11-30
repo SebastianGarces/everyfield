@@ -5,24 +5,18 @@ import { Button } from "@everyfield/ui/controls";
 import { Icon } from "@everyfield/ui/foundations";
 import { useState } from "react";
 import { NotAvailable } from "../access/AccessStates";
-import { historyReason, subjectOf } from "./model";
-import { formatDay } from "../shared/dates.ts";
+import { historyReason, subjectOf, UNKNOWN_ACCOUNT } from "./model";
+import { formatDay } from "../../components/dates.ts";
 import type { History, HistoryItem, NameOf, RelationshipPair } from "./port";
+import { READ_FAILED, thrownRead } from "../../components/read-failed.ts";
 
-/** Reads the next page of the same history scope. `after` is the contract's `next` cursor. */
 export type ReadHistory = (after: string | null) => Promise<{ status: "unavailable" } | History>;
 
-/** The name of the other side of a pair, seen from the scope that asked for the history. */
 export function otherSide(scope: History["scope"], pair: RelationshipPair, nameOf: NameOf): string {
 	const fromOrganization = "organization" in scope && scope.organization.id === pair.organization.id;
 	return fromOrganization ? nameOf(subjectOf(pair)) : nameOf(pair.organization);
 }
 
-/**
- * Connection history (REQ-IDN-021): who connected or ended which link and when, newest first. It shows only the
- * recorded events; a `partial` history says that earlier events were not recorded instead of inventing them. When a
- * later page is refused, every row already shown goes away (REQ-IDN-005).
- */
 export function HistoryList({
 	first,
 	read,
@@ -35,8 +29,9 @@ export function HistoryList({
 	zone: string;
 }) {
 	const [pages, setPages] = useState<History[]>([first]);
-	const [state, setState] = useState<"idle" | "loading" | "failed" | "refused">("idle");
-	const last = pages[pages.length - 1]!;
+	const [state, setState] = useState<"idle" | "loading" | "lost" | "failed" | "refused">("idle");
+	const last = pages.at(-1);
+	if (!last) throw new Error("The history has no first page");
 	const items = pages.flatMap((p) => p.items);
 
 	if (state === "refused") return <NotAvailable scope="section" />;
@@ -48,8 +43,8 @@ export function HistoryList({
 			if (page.status === "unavailable") return setState("refused");
 			setPages([...pages, page]);
 			setState("idle");
-		} catch {
-			setState("failed");
+		} catch (error) {
+			setState(thrownRead(error).status);
 		}
 	};
 
@@ -70,14 +65,16 @@ export function HistoryList({
 					))}
 				</ol>
 			)}
-			<div aria-live="polite" className="empty:hidden">
-				{state === "failed" ? (
-					<p className="mt-3 text-sm text-magenta-600">Earlier history did not load. Nothing was changed.</p>
+			<div aria-live="polite" className="empty:sr-only">
+				{state === "lost" || state === "failed" ? (
+					<p className="mt-3 text-sm text-magenta-600">
+						{state === "failed" ? READ_FAILED : "Earlier history did not load. Nothing was changed."}
+					</p>
 				) : null}
 			</div>
 			{last.next ? (
 				<Button variant="secondary" size="sm" className="mt-3" loading={state === "loading"} onClick={more}>
-					{state === "failed" ? "Try again" : "Show earlier history"}
+					{state === "lost" || state === "failed" ? "Try again" : "Show earlier history"}
 				</Button>
 			) : last.completeness === "partial" ? (
 				<p className="mt-3 text-sm text-text-3">History before this was not recorded.</p>
@@ -86,11 +83,17 @@ export function HistoryList({
 	);
 }
 
+function actorName(item: HistoryItem, nameOf: NameOf) {
+	if (item.actor.kind !== "account") return "a deleted account";
+	const known = nameOf({ kind: "account", id: item.actor.accountId });
+	if (known !== UNKNOWN_ACCOUNT || item.pair.kind !== "discovery") return known;
+	return item.actor.accountId === item.pair.accountId ? nameOf(subjectOf(item.pair)) : nameOf(item.pair.organization);
+}
+
 function HistoryRow({ item, name, nameOf, zone }: { item: HistoryItem; name: string; nameOf: NameOf; zone: string }) {
 	const approved = item.event === "approved";
 	const reason = historyReason(item);
-	const actor =
-		item.actor.kind === "account" ? nameOf({ kind: "account", id: item.actor.accountId }) : "a deleted account";
+	const actor = actorName(item, nameOf);
 	const occurred = formatDay(item.occurredAt, zone);
 	const recorded = formatDay(item.recordedAt, zone);
 	return (

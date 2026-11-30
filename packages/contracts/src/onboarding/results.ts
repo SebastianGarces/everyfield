@@ -3,6 +3,7 @@ import { instant, localDate } from "../common/time.ts";
 import { defineSafeError, eventId, personId, recordId, revision, safeError, sameOwner } from "../common/values.ts";
 import { organizationOwner, plantOwner, sharingCategory, sharingChoices } from "../organizations/subjects.ts";
 import { phaseNumber as phase } from "../phases/index.ts";
+import { catalogVersion, templateKey } from "../tasks/index.ts";
 import { foundationReading, ownDiscoveryReading } from "./reading.ts";
 import { documentCarryForwardProposal, journeyAnswer, launchAnswer } from "./requests.ts";
 
@@ -20,9 +21,6 @@ const creationFields = {
 	ownerSeat: z.strictObject({ seatId: recordId, role: z.literal("owner"), personId }),
 	creation: creationEntry,
 };
-// Replays return the current phase, plus the original creation evidence. They
-// cannot claim a new entry or demote a plant whose journey advanced afterwards.
-// Creation settings remain original evidence even if sharing changes later.
 export const selfStartSharing = z.record(sharingCategory, z.literal(false));
 export const createPlantResult = z.discriminatedUnion("status", [
 	z.strictObject({
@@ -67,7 +65,6 @@ const recordedLead = z.discriminatedUnion("answer", [
 	z.strictObject({
 		answer: z.literal("yes"),
 		assignment: leadAssignment,
-		/** With the fill on: the planter holds the Senior pastor role, or another person held it and kept it. */
 		seniorPastor: z.enum(["filled", "occupied"]).optional(),
 		savedAt: instant,
 	}),
@@ -83,8 +80,6 @@ const completion = z.discriminatedUnion("status", [
 	z.strictObject({ status: z.literal("unfinished") }),
 	z.strictObject({ status: z.literal("completed"), completedAt: instant, materialRevision: revision }),
 ]);
-// These are independent persisted facts. Completing setup changes no reading,
-// values, People, phase or launch fact and generates no synchronous assessment.
 const setupFacts = {
 	plant: plantOwner,
 	revision,
@@ -94,7 +89,6 @@ const setupFacts = {
 	journey: savedJourney,
 	launch: savedLaunch,
 	scheduledLaunchDate: localDate.nullable(),
-	/** The launch schedule's revision, which a planned date sends back as `expectedScheduleRevision`. "1" before any date. */
 	scheduleRevision: revision,
 	peopleStep: z.enum(["pending", "saved", "skipped"]),
 	completion,
@@ -123,8 +117,6 @@ export const completeOnboardingResult = z.strictObject({
 	completion: completion.options[1],
 });
 
-// Explicit profile, never inferred from a missing seat. No tenant/phase/private
-// body fields; Wiki/editor and account/creation controls are account-scoped.
 const discoveryProfile = z.strictObject({
 	discoveryId: recordId,
 	revision,
@@ -137,6 +129,21 @@ export const discoveryProfileResult = z.union([
 	z.strictObject({ status: z.literal("active"), profile: discoveryProfile }),
 	z.strictObject({ status: z.literal("converted"), discoveryId: recordId, plant: plantOwner, convertedAt: instant }),
 ]);
+export const discoverySteps = z.strictObject({
+	discoveryId: recordId,
+	revision,
+	catalogVersion,
+	steps: z
+		.array(
+			z.strictObject({
+				key: templateKey,
+				title: z.string().min(1),
+				description: z.string(),
+				doneAt: instant.nullable(),
+			}),
+		)
+		.max(20),
+});
 export const createDiscoveryResult = z.strictObject({ status: z.literal("active"), profile: discoveryProfile });
 export const onboardingError = z.discriminatedUnion("code", [
 	...safeError.options,

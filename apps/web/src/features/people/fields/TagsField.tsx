@@ -1,7 +1,8 @@
 "use client";
 
+import { countWord, lost } from "@everyfield/contracts/common";
 import { Add01Icon, Cancel01Icon, Settings01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { Button, Input, Popover, PopoverContent, PopoverTrigger, Spinner } from "@everyfield/ui/controls";
+import { Button, Input, Popover, PopoverContent, PopoverTrigger, Spinner, TextButton } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { useOptimistic, useRef, useState, useTransition, type KeyboardEvent } from "react";
@@ -9,22 +10,18 @@ import type { Outcome, Wait } from "../../../components/save/model.ts";
 import { NoticeInDialog, SaveNotice, useSaveIntent } from "../../../components/save/parts.tsx";
 import type { Receipt } from "../boundary.ts";
 import { PersonLink } from "../parts.tsx";
-import { addPersonTag, listChurchTags, removePersonTag } from "./actions.ts";
+import { addPersonTag, removePersonTag } from "./actions.ts";
+import { listChurchTags } from "../fetch.ts";
 import { ManageTagsDialog } from "./ManageTagsDialog.tsx";
 import { tagLook, type ChurchTag, type PersonTag } from "./model.ts";
-import { tagProblem } from "./ManageTagsDialog.tsx";
+import { churchTags, tagProblem } from "./ManageTagsDialog.tsx";
+import { loadProblem } from "../../../components/read-failed.ts";
+import type { ReadFailure } from "../../../components/get-reads.ts";
 
 type Change = { add: PersonTag } | { remove: string };
 const byName = (a: { name: string }, b: { name: string }) =>
 	a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 
-/**
- * A person's tags (REQ-PPL-010), at the foot of Details as in the prototype. Each tag opens People filtered by it.
- * Owners and Admins add a church tag or a new one from the picker and remove one with its x. The chip shows at once
- * while it saves through the card's save lane (components/save), which the church tags dialog shares: one save at a
- * time, a lost answer replayed with the same key, Check again while it stays unknown. A refusal rolls the chip back and
- * says why. A repeated add or remove changes nothing and adds no Activity.
- */
 export function TagsField({
 	personId,
 	personName,
@@ -34,7 +31,6 @@ export function TagsField({
 }: {
 	personId: string;
 	personName: string;
-	/** Null when the tags did not load. */
 	initial: PersonTag[] | null;
 	canEdit: boolean;
 	onSaved: (receipt: Receipt) => void;
@@ -46,27 +42,22 @@ export function TagsField({
 			: current.filter((t) => t.id !== change.remove),
 	);
 	const [, start] = useTransition();
-	const [church, setChurch] = useState<Outcome<ChurchTag[]> | null>(null);
+	const [church, setChurch] = useState<Outcome<ChurchTag[]> | ReadFailure | null>(null);
 	const [open, setOpen] = useState(false);
 	const [managing, setManaging] = useState(false);
 	const loading = useRef(false);
 	const lane = useSaveIntent<{ problem?: string }>({ explain: tagProblem });
 
-	/**
-	 * Reads the church's tags each time the picker opens, so names and counts are current; the last list stays on screen
-	 * while the new one arrives. Focus that returns to Add tag after the picker or the manager closes reads nothing.
-	 */
 	function warm() {
 		if (loading.current) return;
 		loading.current = true;
 		listChurchTags()
-			.catch(() => ({ status: "lost" }) as const)
+			.catch(() => lost)
 			.then((r) => {
 				loading.current = false;
 				setChurch(r);
 			});
 	}
-	/** This person's saved change moves the tag's count in the open picker by one. */
 	const count = (tagId: string, by: 1 | -1) =>
 		setChurch((c) =>
 			c?.status === "ok"
@@ -130,11 +121,11 @@ export function TagsField({
 						}}
 					>
 						<PopoverTrigger asChild>
-							<Button variant="ghost" size="sm" icon={Add01Icon} className="h-[26px] px-2 text-text-2">
+							<Button variant="ghost" size="sm" icon={Add01Icon} className="text-text-2">
 								Add tag
 							</Button>
 						</PopoverTrigger>
-						<PopoverContent label="Tags" align="start" className="w-[300px] p-0">
+						<PopoverContent label="Tags" align="start" className="w-[300px]">
 							<TagPicker
 								church={church}
 								chosen={shown}
@@ -147,6 +138,7 @@ export function TagsField({
 								onCreate={(name) => add({ name })}
 								onManage={() => {
 									setOpen(false);
+									churchTags.prefetch();
 									setManaging(true);
 								}}
 							/>
@@ -161,7 +153,6 @@ export function TagsField({
 							onOpenChange={setManaging}
 							onChurchTags={(all) => {
 								setChurch({ status: "ok", value: all });
-								// A rename, recolor or delete shows on this person's chips at once.
 								setTags((mine) =>
 									mine.flatMap((t) => {
 										const now = all.find((a) => a.id === t.id);
@@ -177,15 +168,11 @@ export function TagsField({
 	);
 }
 
-/**
- * One tag as a chip: its color, a link to People filtered by it (prefetched on intent, like person links) and, for
- * editors, a 24 px remove button.
- */
 function TagChip({ tag, onRemove, wait = null }: { tag: PersonTag; onRemove?: () => void; wait?: Wait }) {
 	const look = tagLook(tag.color);
 	const pending = tag.id.startsWith("new:");
 	return (
-		<Tag tone={look.tone} className="max-w-full gap-0 px-0" aria-busy={pending || undefined}>
+		<Tag tone={look.tone} className="max-w-full" aria-busy={pending || undefined}>
 			{pending ? (
 				<span className="flex min-w-0 items-center gap-1.5 px-2.5">
 					<span className="truncate">{tag.name}</span>
@@ -208,7 +195,7 @@ function TagChip({ tag, onRemove, wait = null }: { tag: PersonTag; onRemove?: ()
 					onClick={onRemove}
 					disabled={wait !== null}
 					aria-label={`Remove tag ${tag.name}`}
-					className="mr-0.5 grid size-6 flex-none cursor-pointer place-items-center rounded-sm opacity-70 transition-[opacity,background-color] duration-150 hover:bg-black/5 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/10"
+					className="mr-0.5 grid size-6 flex-none place-items-center rounded-sm opacity-70 transition-[opacity,background-color] duration-150 hover:bg-black/5 hover:opacity-100 disabled:opacity-40 dark:hover:bg-white/10"
 				>
 					<Icon icon={Cancel01Icon} size={16} />
 				</button>
@@ -217,10 +204,6 @@ function TagChip({ tag, onRemove, wait = null }: { tag: PersonTag; onRemove?: ()
 	);
 }
 
-/**
- * The tag picker: search the church's tags, toggle one on or off, or create the typed name. Arrow keys move between
- * options; Enter in the search box picks the only match or creates the name.
- */
 function TagPicker({
 	church,
 	chosen,
@@ -230,9 +213,8 @@ function TagPicker({
 	onManage,
 	onRetry,
 }: {
-	church: Outcome<ChurchTag[]> | null;
+	church: Outcome<ChurchTag[]> | ReadFailure | null;
 	chosen: PersonTag[];
-	/** The card's last save is in flight or unknown (C68): no tag can change until it settles. */
 	wait: Wait;
 	onToggle: (tag: PersonTag) => void;
 	onCreate: (name: string) => void;
@@ -245,7 +227,6 @@ function TagPicker({
 	const all = church?.status === "ok" ? church.value : [];
 	const matches = all.filter((t) => t.name.toLowerCase().includes(term.toLowerCase()));
 	const exact = all.some((t) => t.name.trim().toLowerCase() === term.toLowerCase());
-	// The server matches names by case and outer spaces, so a name typed before the list arrives is still safe to create.
 	const canCreate = term.length > 0 && term.length <= 100 && !exact;
 
 	const options = () => [...(list.current?.querySelectorAll<HTMLButtonElement>("[data-option]") ?? [])];
@@ -261,7 +242,8 @@ function TagPicker({
 		if (e.key !== "Enter") return;
 		e.preventDefault();
 		if (wait) return;
-		if (matches.length === 1) onToggle(matches[0]!);
+		const [only] = matches;
+		if (only && matches.length === 1) onToggle(only);
 		else if (canCreate) {
 			onCreate(term);
 			setQuery("");
@@ -289,14 +271,10 @@ function TagPicker({
 					</li>
 				) : church.status !== "ok" ? (
 					<li role="alert" className="flex flex-col items-start gap-2 px-2.5 py-3 text-sm text-text-2">
-						<span>The church&apos;s tags did not load.</span>
-						<button
-							type="button"
-							onClick={onRetry}
-							className="cursor-pointer font-medium text-ink underline underline-offset-[3px]"
-						>
+						<span>{loadProblem(church, "The church's tags did not load.")}</span>
+						<TextButton onClick={onRetry} className="text-ink">
 							Try again
-						</button>
+						</TextButton>
 					</li>
 				) : (
 					<>
@@ -312,7 +290,7 @@ function TagPicker({
 										disabled={wait !== null}
 										onClick={() => onToggle({ id: t.id, name: t.name, color: t.color })}
 										onKeyDown={(e) => move(e, i)}
-										className="flex min-h-[38px] w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-md text-ink transition-[background-color] duration-150 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
+										className="flex min-h-[38px] w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-md text-ink transition-[background-color] duration-150 hover:bg-surface-2 disabled:opacity-50"
 									>
 										<span
 											aria-hidden="true"
@@ -336,7 +314,7 @@ function TagPicker({
 										<span className="ml-auto text-xs text-text-3 tabular-nums">
 											<span className="sr-only">, </span>
 											{t.linkedPeople}
-											<span className="sr-only"> {t.linkedPeople === 1 ? "person" : "people"}</span>
+											<span className="sr-only"> {countWord(t.linkedPeople, "person", "people")}</span>
 										</span>
 									</button>
 								</li>
@@ -360,7 +338,7 @@ function TagPicker({
 								setQuery("");
 							}}
 							onKeyDown={(e) => move(e, matches.length)}
-							className="flex min-h-[38px] w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-md text-ink transition-[background-color] duration-150 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
+							className="flex min-h-[38px] w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-md text-ink transition-[background-color] duration-150 hover:bg-surface-2 disabled:opacity-50"
 						>
 							<Icon icon={Add01Icon} size={18} className="text-text-2" />
 							<span className="min-w-0 truncate">
@@ -374,7 +352,7 @@ function TagPicker({
 				<button
 					type="button"
 					onClick={onManage}
-					className="flex min-h-[38px] w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-text-2 transition-[background-color] duration-150 hover:bg-surface-2"
+					className="flex min-h-[38px] w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-text-2 transition-[background-color] duration-150 hover:bg-surface-2"
 				>
 					<Icon icon={Settings01Icon} size={18} />
 					Manage church tags

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { hash, vectorHash } from "../../../packages/reference/src/hash.ts";
 import { localEmbedding } from "../../../packages/reference/src/starter/verify/embed.ts";
+import { EmbeddingRefusal } from "../../../packages/reference/src/starter/verify/openai.ts";
 import { approvedWiki } from "../../../packages/reference/src/starter/manifest/approved.ts";
 import { referenceService } from "../../../packages/reference/src/starter/verify/service.ts";
 import { loadApprovedSnapshot, WikiRefusal } from "../../../packages/reference/src/starter/verify/snapshot.ts";
@@ -30,7 +31,7 @@ let dropVector = false;
 let failProvider = false;
 const service = referenceService(db, {
 	embed(text: string) {
-		if (failProvider) throw Error("provider_timeout");
+		if (failProvider) throw new EmbeddingRefusal("provider_timeout");
 		return dropVector ? [] : localEmbedding(text);
 	},
 });
@@ -152,7 +153,7 @@ test("AC:REF-CASE-002 AC:GAP-REF-002 AC:CASE-WIKI-010 AC:SCHEMA-014 approved wik
 	assert.deepEqual(await counts(), {
 		releases: 1,
 		activations: 1,
-		articles: 124,
+		articles: 145,
 		sections: 21,
 		templates: 7,
 		documents: 0,
@@ -181,7 +182,7 @@ test("AC:REF-CASE-002 AC:GAP-REF-002 AC:CASE-WIKI-010 AC:SCHEMA-014 approved wik
 	assert.equal(replay.insertedArticles, 0);
 	assert.equal(replay.activationNumber, "1");
 	assert.equal((await counts())?.activations, 1);
-	assert.equal((await counts())?.articles, 124);
+	assert.equal((await counts())?.articles, 145);
 
 	await assert.rejects(
 		service.installApprovedWiki(publisher, { ...command("R1", "1"), payloadSha256: "0".repeat(64) }),
@@ -195,7 +196,7 @@ test("AC:REF-CASE-002 AC:GAP-REF-002 AC:CASE-WIKI-010 AC:SCHEMA-014 approved wik
 	target.contentSha256 = hash(target.content);
 	const mutated = referenceService(db, { loadSnapshot: async () => changed });
 	await assert.rejects(mutated.installApprovedWiki(publisher, command("R1", "1")), refusal("immutable_conflict"));
-	assert.equal((await counts())?.articles, 124);
+	assert.equal((await counts())?.articles, 145);
 	assert.equal((await counts())?.activations, 1);
 
 	const exported = await service.exportApprovedWiki(publisher);
@@ -203,7 +204,7 @@ test("AC:REF-CASE-002 AC:GAP-REF-002 AC:CASE-WIKI-010 AC:SCHEMA-014 approved wik
 	assert.equal(exported.activationNumber, "1");
 	assert.equal(exported.partialActivation, false);
 	assert.equal(exported.orgAdoptionRequired, false);
-	assert.equal(exported.articles, 124);
+	assert.equal(exported.articles, 145);
 	assert.equal(exported.sections, 21);
 	assert.equal(exported.systemTemplates, 7);
 	assert.equal(exported.passages, 0);
@@ -236,7 +237,7 @@ test("AC:REF-CASE-002 AC:GAP-REF-002 AC:CASE-WIKI-010 AC:SCHEMA-014 approved wik
 		assert.equal(passage.embedding_checksum, vectorHash(localEmbedding(passage.content)));
 		assert.equal(passage.expected_passages, vectors.rows.length);
 	}
-	assert.equal((await counts())?.articles, 124);
+	assert.equal((await counts())?.articles, 145);
 	const r1Passages = await db.execute(
 		sql`SELECT count(*)::int AS n FROM passage p JOIN reference_release r ON r.id = p.release_id WHERE r.release_key = 'R1'`,
 	);
@@ -258,7 +259,10 @@ test("AC:REF-CASE-002 AC:GAP-REF-002 AC:CASE-WIKI-010 AC:SCHEMA-014 approved wik
 		activationNumber: null,
 		passages: 0,
 		reason: "incomplete_candidate",
+		estimatedTokens: 0,
+		estimatedUsd: 0,
 		usageTokens: 0,
+		costUsd: 0,
 	});
 	failProvider = true;
 	const timedOut = await service.rebuildEmbeddings(publisher, {

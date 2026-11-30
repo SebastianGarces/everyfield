@@ -1,16 +1,16 @@
 "use client";
 
+import { counted, dateText, lost } from "@everyfield/contracts/common";
 import { BookOpen01Icon, CheckListIcon } from "@hugeicons/core-free-icons";
-import { Button, Card, CardTitle, Checkbox, IntentLink, useToast } from "@everyfield/ui/controls";
+import { Alert, Button, Card, CardTitle, Checkbox, IntentLink, toast } from "@everyfield/ui/controls";
 import { Icon } from "@everyfield/ui/foundations";
 import { useRef, useState } from "react";
 import { answerOffer } from "./actions.ts";
 import { loadOffer } from "./fetch.ts";
 import {
+	alreadySkipped,
 	CATEGORY_LABEL,
-	dayText,
 	problemText,
-	taskCount,
 	type OfferAnswered,
 	type OpenOffer,
 	type Outcome,
@@ -18,11 +18,6 @@ import {
 	type TaskItem,
 } from "./model.ts";
 import { phaseName } from "./Templates.tsx";
-
-// The phase offer (TSK-010, PHASE-006): after a move to a new phase, the Owner or an Admin sees that phase's
-// checklists once, with the Wiki's reading for it. Nothing is added until they choose. Accepting adds exactly the
-// chosen checklists' tasks, due from the day of the move; a checklist left out or declined is not offered again, and
-// Phase checklists can still add it later. One answer counts: a second device shows what was already decided.
 
 type Decided = Extract<Offer, { status: "answered" }>;
 const NONE: Offer = { status: "none" };
@@ -34,17 +29,13 @@ export function PhaseOffer({
 }: {
 	initial: OpenOffer;
 	year: number;
-	/** The confirmed new tasks, for the list to show without a reload. */
 	onAdded: (tasks: TaskItem[]) => void;
 }) {
-	const toast = useToast();
-	// One card at a time: the open offer, what another device decided, or nothing. Close and every answer end it.
 	const [card, setCard] = useState<Offer>(initial);
 	const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set());
 	const [saving, setSaving] = useState<"accept" | "decline" | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
-	// One answer intent: a lost reply is sent again with the same key and replays the stored answer.
-	const intent = useRef(crypto.randomUUID());
+	const intent = useRef<string | null>(null);
 
 	if (card.status === "answered") return <AlreadyAnswered decided={card} onClose={() => setCard(NONE)} />;
 	if (card.status === "none") return null;
@@ -54,22 +45,24 @@ export function PhaseOffer({
 		setSaving(kind);
 		setProblem(null);
 		const keys = kind === "accept" ? offer.checklists.filter((k) => chosen.has(k.key)).map((k) => k.key) : [];
-		const r = await answerOffer(intent.current, {
+		const r = await answerOffer((intent.current ??= crypto.randomUUID()), {
 			transitionId: offer.transition.id,
 			catalogVersion: offer.catalogVersion,
 			checklistKeys: keys,
-		}).catch((): Outcome<OfferAnswered> => ({ status: "lost" }));
+		}).catch((): Outcome<OfferAnswered> => lost);
 		setSaving(null);
 		if (r.status === "lost") return setProblem(problemText("lost"));
-		intent.current = crypto.randomUUID();
+		intent.current = null;
 		if (r.status === "ok") {
 			onAdded(r.value.created);
 			setCard(NONE);
 			toast({
 				tone: "success",
-				message: r.value.created.length
-					? `Added ${taskCount(r.value.created.length)} for ${phaseName(offer.transition.toPhase)}.`
-					: "Declined. These checklists will not be offered again.",
+				message: r.value.skipped
+					? alreadySkipped(r.value.created.length, r.value.skipped)
+					: r.value.created.length
+						? `Added ${counted(r.value.created.length, "task")} for ${phaseName(offer.transition.toPhase)}.`
+						: "Declined. These checklists will not be offered again.",
 			});
 			return;
 		}
@@ -81,7 +74,6 @@ export function PhaseOffer({
 			r.code === "conflict"
 				? "The church moved to another phase, so this offer no longer applies."
 				: problemText(r.code);
-		// The catalog or the phase changed: show the current offer with the reason, or say why the card went away.
 		if (r.code === "stale_catalog" || r.code === "conflict") {
 			const read = await loadOffer();
 			if (read.status === "ok") {
@@ -102,17 +94,20 @@ export function PhaseOffer({
 			if (!n.delete(key)) n.add(key);
 			return n;
 		});
-	const count = offer.checklists.filter((k) => chosen.has(k.key)).reduce((n, k) => n + k.tasks.length, 0);
+	const count = offer.checklists
+		.filter((k) => chosen.has(k.key))
+		.reduce((n, k) => n + k.tasks.filter((t) => !t.inTasks).length, 0);
 	const titleId = `phase-offer-${offer.transition.id}`;
 	return (
 		<Card as="section" aria-labelledby={titleId} className="mb-5 gap-4">
 			<div>
-				<p className="text-sm text-text-3">Moved on {dayText(offer.transition.anchorDate, year)}</p>
+				<p className="text-sm text-text-3">Moved on {dateText(offer.transition.anchorDate, year)}</p>
 				<CardTitle id={titleId} size="sm" className="mt-1">
 					Checklists for {phaseName(offer.transition.toPhase)}
 				</CardTitle>
 				<p className="mt-1 text-md text-text-2">
-					Choose the ones you want. Nothing is added until you do, and tasks are due from the day of the move.
+					Choose the ones you want. Nothing is added until you do, and tasks are due from the day of the move. Tasks
+					already in your list are skipped, so nothing is added twice.
 				</p>
 			</div>
 			<ul aria-label="Offered checklists" className="flex flex-col">
@@ -123,17 +118,19 @@ export function PhaseOffer({
 							onCheckedChange={() => toggle(k.key)}
 							disabled={saving !== null}
 							label={k.name}
-							description={`${taskCount(k.tasks.length)} · ${CATEGORY_LABEL[k.category]}. ${k.description}`}
+							description={`${counted(k.tasks.length, "task")} · ${CATEGORY_LABEL[k.category]}. ${k.description}`}
 						/>
 						<details className="group mb-3 ml-8">
-							<summary className="cursor-pointer text-sm text-text-2 underline-offset-[3px] hover:underline">
-								Show the {taskCount(k.tasks.length)}
+							<summary className="text-sm text-text-2 underline-offset-[3px] hover:underline">
+								Show the {counted(k.tasks.length, "task")}
 							</summary>
 							<ol className="mt-2 flex flex-col gap-1.5">
 								{k.tasks.map((t) => (
 									<li key={t.key} className="flex flex-wrap justify-between gap-x-3 text-sm">
 										<span className="text-ink">{t.title}</span>
-										<span className="whitespace-nowrap text-text-3">Due {dayText(t.due, year)}</span>
+										<span className="whitespace-nowrap text-text-3">
+											{t.inTasks ? "Already in your tasks" : `Due ${dateText(t.due, year)}`}
+										</span>
 									</li>
 								))}
 							</ol>
@@ -152,7 +149,7 @@ export function PhaseOffer({
 							<li key={a.slug}>
 								<IntentLink
 									href={`/wiki/${a.slug}`}
-									className="cursor-pointer text-sm text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]"
+									className="text-sm text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]"
 								>
 									{a.title}
 								</IntentLink>
@@ -162,9 +159,9 @@ export function PhaseOffer({
 				</div>
 			) : null}
 			{problem ? (
-				<p role="alert" className="rounded-md bg-surface px-4 py-2.5 text-sm text-ink">
+				<Alert tone="neutral" role="alert">
 					{problem}
-				</p>
+				</Alert>
 			) : null}
 			<div className="flex flex-wrap items-center gap-2.5">
 				<Button
@@ -174,7 +171,7 @@ export function PhaseOffer({
 					loading={saving === "accept"}
 					onClick={() => void answer("accept")}
 				>
-					{chosen.size ? `Add ${taskCount(count)}` : "Choose a checklist"}
+					{chosen.size ? (count ? `Add ${counted(count, "task")}` : "Add tasks") : "Choose a checklist"}
 				</Button>
 				<Button
 					variant="ghost"
@@ -192,7 +189,6 @@ export function PhaseOffer({
 	);
 }
 
-/** Another device or person answered first: what they decided, read from the database. */
 function AlreadyAnswered({ decided, onClose }: { decided: Decided; onClose: () => void }) {
 	const a = decided.answer;
 	return (
@@ -200,7 +196,7 @@ function AlreadyAnswered({ decided, onClose }: { decided: Decided; onClose: () =
 			<CardTitle size="sm">This offer was already answered</CardTitle>
 			<p className="text-md text-text-2">
 				{a.answer === "accepted"
-					? `Someone accepted it on another device or seat. Added ${taskCount(a.tasks.length)}:`
+					? `Someone accepted it on another device or seat. Added ${counted(a.tasks.length, "task")}:`
 					: "Someone declined every checklist on another device or seat. No tasks were added."}
 			</p>
 			{a.tasks.length ? (

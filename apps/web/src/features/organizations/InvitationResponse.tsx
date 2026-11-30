@@ -1,21 +1,48 @@
 "use client";
 
 import { respondInvitationRequest } from "@everyfield/contracts/organizations";
-import { CheckmarkCircle02Icon, HierarchyIcon } from "@hugeicons/core-free-icons";
+import { CheckmarkCircle02Icon, Clock01Icon, HierarchyIcon } from "@hugeicons/core-free-icons";
 import { Button, Card, CardIcon, ConfirmDialog, StatePanel } from "@everyfield/ui/controls";
 import { useState } from "react";
 import { NotAvailable } from "../access/AccessStates";
-import { useIntent } from "./intent";
+import { useIntent } from "../../components/intent.ts";
 import { NEVER_SHARED, subjectName } from "./model";
-import { formatDay } from "../shared/dates.ts";
+import { formatDay } from "../../components/dates.ts";
 import { PrivateLine, ProblemLine } from "./parts";
-import type { NameOf, Invitation, Run } from "./port";
+import type { ExpiredInvitation, NameOf, Invitation, Run } from "./port";
 
-/**
- * The receiving organization's answer to one connection request (REQ-IDN-020). Only an Owner or Admin of that exact
- * organization can answer, from the original emailed link (`proof`). Accepting connects only this pair; it changes
- * no other connection and gives no access to the church's people or records.
- */
+export function InvitationExpired({
+	invitation,
+	nameOf,
+	zone,
+	connectionsHref,
+}: {
+	invitation: ExpiredInvitation;
+	nameOf: NameOf;
+	zone: string;
+	connectionsHref: string;
+}) {
+	const organization = nameOf(invitation.pair.organization);
+	return (
+		<Card className="mx-auto w-full max-w-[560px]">
+			<StatePanel
+				icon={Clock01Icon}
+				title="This request has expired"
+				headingLevel="h1"
+				actions={
+					<Button asChild variant="secondary">
+						<a href={connectionsHref}>Go to connected churches</a>
+					</Button>
+				}
+			>
+				The request from <span className="font-medium text-ink">{invitation.inviterDescription}</span> to connect with{" "}
+				{organization} expired on <time dateTime={invitation.expiredAt}>{formatDay(invitation.expiredAt, zone)}</time>.
+				To connect, ask them to send a new request.
+			</StatePanel>
+		</Card>
+	);
+}
+
 export function InvitationResponse({
 	invitation,
 	proof,
@@ -24,7 +51,6 @@ export function InvitationResponse({
 	run,
 	connectionsHref,
 }: {
-	/** null when the link is expired, withdrawn, answered, or not for this account: one shared refusal. */
 	invitation: Invitation | null;
 	proof: string;
 	nameOf: NameOf;
@@ -33,7 +59,6 @@ export function InvitationResponse({
 	connectionsHref: string;
 }) {
 	const [outcome, setOutcome] = useState<"accepted" | "declined" | "refused" | null>(null);
-	// One intent for both answers: after a lost reply only that same answer can be retried, unchanged.
 	const answer = useIntent<ReturnType<typeof respondInvitationRequest.parse>>("relationship-respond");
 
 	if (!invitation || outcome === "refused") return <NotAvailable scope="page" homeHref={connectionsHref} />;
@@ -79,13 +104,12 @@ export function InvitationResponse({
 		if (result.ok) setOutcome("accepted");
 		else if (result.problem === "refused") setOutcome("refused");
 	};
-	// The decline dialog shows its own error and stays open, so a retry reuses the same request key.
 	const onDecline = async () => {
 		const result = await respond("decline");
 		if (result.ok) return setOutcome("declined");
 		if (result.problem === "refused") return setOutcome("refused");
-		if (result.problem === "busy") throw new Error("Finish accepting first: use Try again on the page.");
-		throw new Error("We could not confirm your answer. Check your connection, then try again.");
+		if (result.problem === "busy") return { refused: "Finish accepting first: use Try again on the page." };
+		return { refused: "We could not confirm your answer. Check your connection, then try again." };
 	};
 
 	return (

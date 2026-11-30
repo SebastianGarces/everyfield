@@ -1,15 +1,25 @@
-import { sql } from "@everyfield/db/query";
+import { sql, type SQL } from "@everyfield/db/query";
 import { withSettingsWrite } from "@everyfield/domain/settings";
 import { owner, timeZone as timeZoneValue } from "@everyfield/contracts/common";
-import { plantProfile } from "@everyfield/contracts/settings";
+import { digestSchedule as digestScheduleValue, plantProfile, settingsName } from "@everyfield/contracts/settings";
 import { z } from "zod";
 import { EvryRefusal } from "../../../context/errors.ts";
-import { change, nativeWrite, patchChanges, plantAdmin, settled } from "../../native.ts";
+import { regionLabel } from "@everyfield/contracts/oversight";
+import {
+	anySeat,
+	change,
+	committed,
+	nativeWrite,
+	ownContext,
+	patchChanges,
+	plantAdmin,
+	reviewed,
+	rowId,
+	scheduleText,
+	settled,
+} from "../../native.ts";
+import { placeText, regionCandidates, statedLocality } from "../reads/index.ts";
 import { ZONE_NAME } from "../../../catalog/labels.ts";
-
-// The church settings reviewed writes: the church profile and its time zone, through the same Settings commands the
-// Church section runs. A time zone review first runs the native preview, which saves what the change moves, and shows
-// those items with their new times; the save then binds that exact preview.
 
 const PROFILE_COLUMN = {
 	name: "name",
@@ -35,11 +45,10 @@ export const updateProfile = nativeWrite({
 			FROM plant pl WHERE pl.id=${actor.owner.id}::uuid`;
 	},
 	async run(tx, context, request, { ports }) {
-		settled(await ports.settings.updatePlantProfile(tx, context, request as never));
+		settled(await ports.settings.updatePlantProfile(tx, context, request));
 	},
 });
 
-/** The longest list of moved items a review shows; the rest are counted. */
 const SHOWN = 8;
 const zoneName = (zone: string) => ZONE_NAME[zone] ?? zone;
 const day = (instant: string, zone: string) =>
@@ -59,7 +68,6 @@ export const setTimezone = nativeWrite({
 		if (!native) throw new EvryRefusal("source_unavailable");
 		const plant = owner.parse({ kind: "plant", id: actor.owner.id }) as { kind: "plant"; id: never };
 		const context = { session: actor.authority.session, selected: plant };
-		// The native preview saves what this change moves, bound to the church's current revision for 15 minutes.
 		const preview = settled(
 			await withSettingsWrite(db, actor.authority, context, (tx) =>
 				native.settings.previewPlantTimezone(tx, context, { plant, timeZone: value.timeZone }),
@@ -74,7 +82,6 @@ export const setTimezone = nativeWrite({
 					).rows.map((r) => [String(r.id), String(r.title)])
 				: [],
 		);
-		// Every moved time in the new zone, before and after, the way the Church section's preview lists them.
 		const zone = preview.newZone;
 		const moved = [
 			...preview.meetings.map((m) => ({ at: m.after, label: "Meeting", before: m.before, after: m.after })),
@@ -104,13 +111,158 @@ export const setTimezone = nativeWrite({
 			FROM plant pl WHERE pl.id=${plant.id}::uuid`;
 	},
 	async run(tx, context, request, { ports }) {
-		const saved = settled(await ports.settings.setPlantTimezone(tx, context, request as never));
+		const saved = settled(await ports.settings.setPlantTimezone(tx, context, request));
 		return { revision: saved.revision };
 	},
 });
 
-/** The installed church settings reviewed writes, keyed by operation. */
+type DigestSchedule = z.infer<typeof digestScheduleValue>;
+
+export const setDigestSchedule = nativeWrite({
+	operation: "church.digestSchedule.set",
+	description:
+		"Propose when the church-wide planter digest goes out for everyone in this church who gets it, as Settings > Church sets it: off, daily at a whole hour, or weekly on one day (weekday 0 is Sunday, 6 is Saturday) at a whole hour (0-23), in the church's time zone. There are no other choices: no minutes, no several days a week. Use this when the user names the church digest's day or hour or turns the church digest off; how often the user's own digest comes (daily or weekly) is notifications.digestCadence.set. Owner or Admin. Nothing changes until the user approves the exact review.",
+	input: z.strictObject({ schedule: digestScheduleValue }),
+	allowed: plantAdmin,
+	async review(actor, value, { db }) {
+		const [pl] = (
+			await db.execute(
+				sql`SELECT name,timezone,revision::text AS revision,digest_cadence,digest_weekday,digest_hour FROM plant WHERE id=${actor.owner.id}::uuid`,
+			)
+		).rows as {
+			name: string;
+			timezone: string;
+			revision: string;
+			digest_cadence: string;
+			digest_weekday: number;
+			digest_hour: number;
+		}[];
+		if (!pl) return null;
+		const before = scheduleText({
+			cadence: pl.digest_cadence,
+			weekday: pl.digest_weekday,
+			hour: pl.digest_hour,
+		} as DigestSchedule);
+		const after = scheduleText(value.schedule);
+		const review: Record<string, unknown> = {
+			target: { kind: "church", id: actor.owner.id, label: pl.name },
+			changes: [{ field: "digestSchedule", before, after }],
+			notes: [
+				`Times are in ${zoneName(pl.timezone)} time (${pl.timezone}), the church's time zone.`,
+				"This changes the church digest for everyone who gets it.",
+			],
+		};
+		if (before === after)
+			review.refusal = "The church digest already goes out on this schedule, so nothing would change.";
+		const args = {
+			expectedRevision: pl.revision,
+			input: { plant: { kind: "plant", id: actor.owner.id }, schedule: value.schedule },
+		};
+		return sql`SELECT ${JSON.stringify(review)}::jsonb AS review, ${JSON.stringify(args)}::jsonb AS args`;
+	},
+	async run(tx, context, request, { ports }) {
+		settled(await ports.settings.setDigestSchedule(tx, context, request));
+	},
+});
+
+export const correctReportingLocation = nativeWrite({
+	operation: "organizations.correctReportingLocation",
+	description:
+		"Propose correcting this church's reporting place and Region, as Settings > Church saves them: the Region (regionItemId, a candidate row of geography.listReportingRegionCandidates) and the same city, state or province and country it was listed for (leave them out for the saved place). The history keeps the earlier place. Owner or Admin. Nothing changes until the user approves the exact review.",
+	input: statedLocality.extend({ regionItemId: rowId }),
+	allowed: plantAdmin,
+	async review(actor, { regionItemId, ...stated }, { db }) {
+		const { saved, locality, candidates } = await regionCandidates(db, actor, stated);
+		const region = candidates.find((x) => x.regionItemId === regionItemId);
+		if (!region) throw new EvryRefusal("invalid_input");
+		if (!saved.referenceVersionId) throw new EvryRefusal("source_unavailable");
+		const before = { place: placeText(saved.locality), region: saved.region ? regionLabel(saved.region) : null };
+		const after = { place: placeText(locality), region: regionLabel(region.area) };
+		const same = before.place === after.place && before.region === after.region;
+		return reviewed(
+			{
+				target: { kind: "church", id: actor.owner.id, label: "Reporting Region" },
+				changes: [
+					{ field: "reportingPlace", before: before.place, after: after.place },
+					{ field: "reportingRegion", before: before.region, after: after.region },
+				],
+				notes: [
+					"It takes effect when you approve. The earlier place and Region stay in the history, and earlier Network Intelligence runs keep them.",
+				],
+				...(same && { refusal: "The reporting place and Region are already this, so nothing would change." }),
+			},
+			{
+				expectedRevision: saved.revision,
+				input: {
+					plant: { kind: "plant", id: actor.owner.id },
+					locality,
+					referenceVersionId: saved.referenceVersionId,
+					regionItemId,
+				},
+			},
+		);
+	},
+	async run(tx, context, request, { ports }) {
+		committed(
+			await ports.organizations["organizations.correctReportingLocation"](
+				tx,
+				context.session,
+				context.selected,
+				request,
+			),
+		);
+	},
+});
+
+const days = z.int().min(1).max(365);
+const sectionInput = z.discriminatedUnion("section", [
+	z.strictObject({ section: z.literal("account"), name: settingsName.describe("The user's own new account name") }),
+	z.strictObject({
+		section: z.literal("church"),
+		warningDays: days.optional().describe("Days without activity before a warning; leave out to keep it"),
+		alertDays: days.optional().describe("Days without activity before an alert; leave out to keep it"),
+	}),
+]);
+export const saveSection = nativeWrite({
+	operation: "settings.saveSection",
+	description:
+		"Propose changing the user's own account name (section account, any user), or the church's inactivity days (section church, Owner or Admin): the warning days must be fewer than the alert days. The church's profile is plant.updateProfile, its digest church.digestSchedule.set, an organization's profile organizations.updateProfile: never prepare this one for those. Nothing changes until the user approves the exact review.",
+	input: sectionInput,
+	allowed: anySeat,
+	review(actor, value) {
+		if (value.section === "account")
+			return sql`SELECT jsonb_build_object('target',jsonb_build_object('kind','account','id',a.id,'label',n.display_name),
+					'changes',jsonb_build_array(${change("accountName", sql`to_jsonb(n.display_name)`, value.name)}))
+					||CASE WHEN n.display_name=${value.name}::text THEN jsonb_build_object('refusal','That is already your account name, so nothing would change.') ELSE '{}'::jsonb END AS review,
+				jsonb_build_object('expectedRevision',a.revision::text,'input',jsonb_build_object('section','account','name',${value.name}::text)) AS args
+				FROM account a CROSS JOIN LATERAL seat_identity(a.id) n WHERE a.id=${actor.accountId}::uuid`;
+		if (!plantAdmin(actor)) throw new EvryRefusal("access_denied");
+		const warning = sql`coalesce(${value.warningDays ?? null}::int,pl.warning_days)`;
+		const alert = sql`coalesce(${value.alertDays ?? null}::int,pl.alert_days)`;
+		const row = (field: string, before: SQL, after: SQL) =>
+			sql`jsonb_build_object('field',${field}::text,'before',${before},'after',${after})`;
+		return sql`SELECT jsonb_build_object('target',jsonb_build_object('kind','church','id',pl.id,'label',pl.name),
+				'changes',jsonb_build_array(${row("warningDays", sql`pl.warning_days`, warning)},${row("alertDays", sql`pl.alert_days`, alert)}))
+				||CASE WHEN ${warning}>=${alert} THEN jsonb_build_object('refusal','The warning has to come before the alert: choose fewer warning days than alert days.')
+					WHEN ${warning}=pl.warning_days AND ${alert}=pl.alert_days THEN jsonb_build_object('refusal','Those are already the inactivity days, so nothing would change.')
+					ELSE '{}'::jsonb END AS review,
+			jsonb_build_object('expectedRevision',pl.revision::text,'input',jsonb_build_object('section','plant','plant',jsonb_build_object('kind','plant','id',pl.id),
+				'change',jsonb_build_object('kind','inactivity','value',jsonb_build_object('warningDays',${warning},'alertDays',${alert})))) AS args
+			FROM plant pl WHERE pl.id=${actor.owner.id}::uuid`;
+	},
+	async run(tx, context, request, { authority, ports }) {
+		const own = (request.input as { section?: unknown }).section === "account";
+		const saved = settled(
+			await ports.settings.saveSection(tx, own ? ownContext(context, authority.actor.accountId) : context, request),
+		);
+		return "revision" in saved.current ? { revision: saved.current.revision } : undefined;
+	},
+});
+
 export const CHURCH_COMMANDS = {
+	"settings.saveSection": saveSection,
 	"plant.updateProfile": updateProfile,
 	"plant.setTimezone": setTimezone,
+	"church.digestSchedule.set": setDigestSchedule,
+	"organizations.correctReportingLocation": correctReportingLocation,
 } as const;

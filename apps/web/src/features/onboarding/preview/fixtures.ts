@@ -2,10 +2,6 @@ import * as C from "@everyfield/contracts/onboarding";
 import { stable, type Command, type Entry, type ErrorCode, type Op } from "../model.ts";
 import { createPort, parseEntry, type OnboardingPort } from "../port.ts";
 
-// The design preview's API (WP-009/ui R8). It keeps the WP-009/api rules that the screens depend on: one creation
-// per account, request-key replay, revision checks, a once-only existing-journey declaration, launch schedule
-// revisions and a once-only completion stamp. Every reply is parsed by the contract here and again in port.ts.
-
 export const PERSONAS = [
 	"planter",
 	"either",
@@ -19,6 +15,7 @@ export const PERSONAS = [
 	"member",
 	"organization",
 	"email",
+	"email-delayed",
 	"unavailable",
 ] as const;
 export type Persona = (typeof PERSONAS)[number];
@@ -35,6 +32,7 @@ export const PERSONA_LABEL: Record<Persona, string> = {
 	member: "Member of a church",
 	organization: "Organization account",
 	email: "Email not confirmed",
+	"email-delayed": "Email not confirmed, email delayed",
 	unavailable: "Setup unavailable",
 };
 export const parsePersona = (v: string | null): Persona =>
@@ -81,7 +79,6 @@ type World = {
 	plantName: string | null;
 	resume: Raw | null;
 	declared: boolean;
-	/** The launch row's revision, or null while the church has no launch row (the first planned date expects "1"). */
 	scheduleRevision: string | null;
 	discovery: Raw | null;
 	replays: Map<string, { digest: string; value: unknown }>;
@@ -143,9 +140,11 @@ function world(persona: Persona): World {
 		replays: new Map(),
 	};
 	const plant = () => {
+		const resume = freshResume(id());
 		w.plantName = "Harvest Point";
-		w.resume = freshResume(id());
+		w.resume = resume;
 		w.registration = "active";
+		return resume;
 	};
 	switch (persona) {
 		case "planter":
@@ -178,18 +177,17 @@ function world(persona: Persona): World {
 			break;
 		case "resume":
 		case "pastor-held":
-			plant();
-			Object.assign(w.resume!, {
+			Object.assign(plant(), {
 				revision: "3",
 				journey: { status: "saved", value: { answer: "unsure" }, savedAt: now() },
 				launch: { status: "saved", value: { answer: "no_date" }, savedAt: now() },
 			});
 			break;
-		case "declared":
-			plant();
+		case "declared": {
+			const resume = plant();
 			w.declared = true;
 			w.scheduleRevision = "1";
-			Object.assign(w.resume!, {
+			Object.assign(resume, {
 				revision: "3",
 				currentPhase: 3,
 				journey: { status: "saved", value: { answer: "existing", phase: 3 }, savedAt: now() },
@@ -202,9 +200,9 @@ function world(persona: Persona): World {
 				scheduleRevision: "1",
 			});
 			break;
+		}
 		case "finished":
-			plant();
-			Object.assign(w.resume!, {
+			Object.assign(plant(), {
 				revision: "5",
 				materialRevision: "5",
 				journey: { status: "saved", value: { answer: "skip" }, savedAt: now() },
@@ -223,7 +221,8 @@ function entryOf(w: World): unknown {
 	if (w.persona === "member") return { kind: "elsewhere", reason: "member" };
 	if (w.persona === "organization") return { kind: "elsewhere", reason: "organization" };
 	if (w.persona === "unavailable") return { kind: "elsewhere", reason: "unavailable" };
-	if (w.persona === "email") return { kind: "confirm_email" };
+	if (w.persona === "email") return { kind: "confirm_email", email: "planter@example.test" };
+	if (w.persona === "email-delayed") return { kind: "confirm_email", email: "planter@example.test", mailDelayed: true };
 	if (w.resume) return { kind: "plant", plantName: w.plantName, resume: C.resumeResult.parse(w.resume) };
 	if (w.discovery) return { kind: "discovery", profile: w.discovery };
 	if (w.offer) return { kind: "start", offer: w.offer, accountRevision: w.accountRevision };
@@ -262,7 +261,8 @@ function create(w: World, op: "createPlant" | "convertDiscovery", cmd: Command, 
 		currentPhase: 1,
 	};
 	if (op === "createPlant") return { status: "created", ...base, initialSharing: OFF };
-	const d = w.discovery!;
+	const d = w.discovery;
+	if (!d) throw new Error("Only a discovery can finish into a church");
 	const kept = (input.relationships as Raw[]).map((s) => ({
 		relationshipId: id(),
 		organization: s.organization,
@@ -344,7 +344,6 @@ function apply(w: World, op: Op, cmd: Command): unknown {
 				? {
 						answer: "yes",
 						assignment: { teamId: id(), roleId: id(), personId: id() },
-						// The Senior pastor fill: another person already holds the role for the pastor-held persona.
 						...(input.seniorPastor ? { seniorPastor: w.persona === "pastor-held" ? "occupied" : "filled" } : {}),
 						savedAt: at,
 					}
@@ -366,19 +365,16 @@ function apply(w: World, op: Op, cmd: Command): unknown {
 }
 
 type Call = { op: Op; requestKey: string; command: Command };
-/** `offline` drops the connection: the next call of that command and the entry reload after it throw, with no reply. */
 export type Fault = ErrorCode | "offline";
 export type FixtureControls = {
 	calls: Call[];
 	failNext(op: Op, code: Fault): void;
-	/** Another tab or person changes the facts, so the next write meets a newer revision. */
 	bumpRevision(): void;
 };
 
-/** A fixture port for one persona and page load. `delay` is the reply time in milliseconds. */
 export function createFixturePort(
 	persona: Persona,
-	{ delay }: { delay: number },
+	{ faults: failing = [] }: { faults?: readonly string[] } = {},
 ): {
 	port: OnboardingPort;
 	entry: Entry;
@@ -388,10 +384,12 @@ export function createFixturePort(
 	const faults = new Map<Op, Fault>();
 	let offline = false;
 	const calls: Call[] = [];
-	const wait = () => new Promise((r) => setTimeout(r, delay));
+	for (const spec of failing) {
+		const [op, code] = spec.split(":");
+		if (op && code) faults.set(op as Op, code as Fault);
+	}
 	const port = createPort({
 		async entry() {
-			await wait();
 			if (offline) {
 				offline = false;
 				throw new TypeError("Failed to fetch");
@@ -400,7 +398,6 @@ export function createFixturePort(
 		},
 		async command(op, cmd) {
 			calls.push({ op, requestKey: cmd.requestKey, command: cmd });
-			await wait();
 			const fault = faults.get(op);
 			const error = (code: ErrorCode) => ({
 				status: "refused",

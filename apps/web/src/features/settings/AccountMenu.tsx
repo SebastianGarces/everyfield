@@ -8,33 +8,27 @@ import {
 	UserIcon,
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
-import { MenuItem, MenuLabel, MenuSeparator, useToast } from "@everyfield/ui/controls";
+import { MenuItem, MenuLabel, MenuSeparator, toast } from "@everyfield/ui/controls";
 import { leavePage } from "../../components/save/leave.ts";
 import { identityApi, loadPage } from "../identity/api";
 import { SECTION_LABEL } from "./model";
 
-/**
- * The user menu (screens.md, Overlays: User menu): who you are, your account, the feedback you sent (WP-049), the
- * settings pages that exist, and Sign out. The AppShell's name button opens it on every signed-in page. Seats and Sharing are offered to every seat:
- * Members read them and the pages themselves hide every change a Member may not make.
- */
 export function AccountMenu({
 	name,
 	detail,
 	onAccount,
 	checkIn = false,
+	seats = true,
 }: {
 	name: string;
 	detail: string;
 	onAccount: () => void;
-	/** A plant Owner or Admin has a private weekly check-in; a Member has no entry point (REQ-PI-038). */
 	checkIn?: boolean;
+	seats?: boolean;
 }) {
-	const toast = useToast();
-
 	async function signOut() {
 		const result = await identityApi.signOut();
-		if (result.ok) loadPage("/signin");
+		if (result.status === "ok") loadPage("/signin");
 		else toast({ message: "Unable to sign out. Check your connection and try again.", tone: "error" });
 	}
 
@@ -52,9 +46,11 @@ export function AccountMenu({
 			<MenuItem icon={MessageEdit01Icon} href="/feedback">
 				Sent feedback
 			</MenuItem>
-			<MenuItem icon={UserMultipleIcon} href="/settings/seats">
-				{SECTION_LABEL.seats}
-			</MenuItem>
+			{seats ? (
+				<MenuItem icon={UserMultipleIcon} href="/settings/seats">
+					{SECTION_LABEL.seats}
+				</MenuItem>
+			) : null}
 			<MenuItem icon={ShieldUserIcon} href="/settings/sharing">
 				{SECTION_LABEL.sharing}
 			</MenuItem>

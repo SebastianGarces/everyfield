@@ -1,16 +1,11 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { flushTraces, registerTracing, traceTurn } from "../../../packages/evry/src/runtime/trace.ts";
 
-// What tracing writes about itself to the server log, against a local stand-in for Langfuse's OTLP endpoint that answers
-// with `status`. Registration sets process-global OpenTelemetry state, so this file registers once and every later
-// registration finds the first one global.
-
-// The OpenTelemetry API instance Evry registers its diag logger on.
 const { diag } = createRequire(new URL("../../../packages/evry/package.json", import.meta.url))(
 	"@opentelemetry/api",
 ) as typeof import("@opentelemetry/api");
@@ -25,14 +20,10 @@ const langfuse = createServer((request: IncomingMessage, response: ServerRespons
 const secrets = {
 	publicKey: "pk-lf-distinct-7f3a",
 	secretKey: "sk-lf-distinct-91c2",
-	user: "user-x9",
-	password: "pass-q7",
-	token: "tok-z4",
 };
 let env: Record<string, string>;
 let host: string;
 
-/** Every line any test here wrote, for the secrets check at the end. */
 const written: string[] = [];
 async function logged<T>(body: () => T | Promise<T>) {
 	const lines: Record<string, unknown>[] = [];
@@ -63,7 +54,7 @@ before(async () => {
 	env = {
 		LANGFUSE_PUBLIC_KEY: secrets.publicKey,
 		LANGFUSE_SECRET_KEY: secrets.secretKey,
-		LANGFUSE_BASE_URL: `http://${secrets.user}:${secrets.password}@${host}/?token=${secrets.token}`,
+		LANGFUSE_BASE_URL: `http://${host}`,
 		LANGFUSE_TRACING_ENVIRONMENT: "preview",
 	};
 });
@@ -86,15 +77,22 @@ test("INV-tracing: a valid configuration registers and writes one tracing_regist
 	]);
 });
 
-test("INV-tracing: OpenTelemetry's own messages at WARN and above go to console.error as otel_diag lines", async () => {
+test("INV-tracing: OpenTelemetry's own messages at WARN and above go to console.error as otel_diag lines with their level, a template fingerprint and the error class only", async () => {
 	const { lines } = await logged(() => {
 		diag.info("below the level");
 		diag.warn("export slow", { attempt: 2 });
 		diag.error("export broke", new Error("socket hang up"));
 	});
+	const template = (text: string) => `m${createHash("sha256").update(text).digest("hex").slice(0, 12)}`;
 	assert.deepEqual(lines, [
-		{ component: "evry", event: "otel_diag", level: "warn", message: 'export slow {"attempt":2}' },
-		{ component: "evry", event: "otel_diag", level: "error", message: "export broke socket hang up" },
+		{ component: "evry", event: "otel_diag", level: "warn", template: template("export slow") },
+		{
+			component: "evry",
+			event: "otel_diag",
+			level: "error",
+			template: template("export broke"),
+			error: { name: "Error", code: null },
+		},
 	]);
 });
 
@@ -107,10 +105,16 @@ test("INV-tracing: a refused export writes trace_export_failed with the HTTP sta
 	});
 	assert.equal(result, "done");
 	assert.deepEqual(events(lines, "trace_export_failed"), [
-		{ component: "evry", event: "trace_export_failed", code: "FAILED", httpStatus: 401, message: "Unauthorized" },
+		{
+			component: "evry",
+			event: "trace_export_failed",
+			code: "FAILED",
+			httpStatus: 401,
+			error: { name: "OTLPExporterError", code: null },
+		},
 	]);
 	assert.deepEqual(events(lines, "traces_flush_failed"), [
-		{ component: "evry", event: "traces_flush_failed", message: "Unauthorized" },
+		{ component: "evry", event: "traces_flush_failed", error: { name: "OTLPExporterError", code: null } },
 	]);
 	assert.ok(authorization.length > 0, "the export reached the stand-in with its auth header");
 });
@@ -148,7 +152,7 @@ test("INV-tracing: a second registration names each global it could not set", as
 		],
 	);
 	assert.ok(
-		events(lines, "otel_diag").some((line) => String(line.message).includes("duplicate registration")),
+		events(lines, "otel_diag").some((line) => line.level === "error"),
 		"OpenTelemetry's own refusal shows as otel_diag",
 	);
 });
@@ -173,13 +177,17 @@ test("INV-tracing: a console that throws never fails registration, a flush or a 
 	}
 });
 
-test("INV-privacy: no tracing log line holds a key, the auth header, or the base URL's user info or token", () => {
+test("INV-privacy: no tracing log line holds a key, the auth header or a message's text", () => {
 	assert.ok(written.length >= 8, "every log path above wrote");
 	const text = written.join("\n");
 	for (const secret of [
 		...Object.values(secrets),
 		...authorization,
 		...authorization.map((value) => value.replace(/^Basic /, "")),
+		"socket hang up",
+		"export slow",
+		"Unauthorized",
+		"duplicate registration",
 	])
 		assert.ok(!text.includes(secret), secret);
 });

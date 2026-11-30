@@ -122,7 +122,7 @@ export function BadgesSection({ index }: { index: number }) {
 			<Grid cols={4} className="mt-5">
 				{INSIGHT_TONES.map(({ tone, label }) => (
 					<InsightCard key={tone} tone={tone} size="sm" aria-labelledby={`delta-on-ink-${tone}`}>
-						<InsightTitle as="h3" size="sm" id={`delta-on-ink-${tone}`} className="mt-0">
+						<InsightTitle as="h3" size="sm" id={`delta-on-ink-${tone}`}>
 							{label}
 						</InsightTitle>
 						<div className="mt-4 flex flex-wrap gap-2">
@@ -321,6 +321,39 @@ export function TableSection({ index }: { index: number }) {
 						<Pagination page={page} pageCount={9} onPageChange={setPage} label="People pages" />
 					</div>
 				) : null}
+			</Specimen>
+		</Section>
+	);
+}
+
+const PHOTO = "/mesh/sage.svg";
+
+function SettledAvatar({ name, src }: { name: string; src: string }) {
+	const [known, setKnown] = useState<"loaded" | "failed" | null>(null);
+	const label = known === "loaded" ? `Photo of ${name}` : name;
+	return (
+		<figure className="flex flex-col items-center gap-2">
+			<Avatar name={name} label={label} src={src} size="xl" tone="green" onImageSettled={setKnown} />
+			<figcaption className="text-sm text-text-3">
+				{known === null ? "Loading the photo" : known === "loaded" ? "Photo loaded" : "Photo failed: initials stay"}
+			</figcaption>
+		</figure>
+	);
+}
+
+export function PhotoSection({ index }: { index: number }) {
+	return (
+		<Section
+			index={index}
+			title="Avatar photo"
+			code="<Avatar src onImageSettled>"
+			note="An avatar with a photo shows its initials until the photo has loaded, and tells the caller once the photo is known, so the label can name the photo only when it is on screen."
+		>
+			<Specimen>
+				<div className="flex flex-wrap gap-8">
+					<SettledAvatar name="Maria Santos" src={PHOTO} />
+					<SettledAvatar name="James Okafor" src="data:image/png;base64,AAAA" />
+				</div>
 			</Specimen>
 		</Section>
 	);

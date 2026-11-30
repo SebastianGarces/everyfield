@@ -1,19 +1,16 @@
 "use client";
 
+import { InlineAlert } from "@everyfield/ui/controls";
 import * as React from "react";
 import { BUTTON_ICON } from "../styles.ts";
 
-// --- Hooks ---
 import { useTiptapEditor } from "../use-tiptap-editor.ts";
 
-// --- Icons ---
 import { CornerDownLeftIcon, ExternalLinkIcon, LinkIcon, TrashIcon } from "../icons.tsx";
 
-// --- Tiptap UI ---
 import type { UseLinkPopoverConfig } from "./use-link-popover.ts";
 import { useLinkPopover } from "./use-link-popover.ts";
 
-// --- UI Primitives ---
 import type { ButtonProps } from "../primitives/button.tsx";
 import { Button, ButtonGroup } from "../primitives/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../primitives/popover.tsx";
@@ -21,51 +18,19 @@ import { Separator } from "../primitives/separator.tsx";
 import { Input, InputGroup } from "../primitives/input.tsx";
 
 interface LinkMainProps {
-	/**
-	 * The URL to set for the link.
-	 */
 	url: string;
-	/**
-	 * Why the last attempt to set a link was refused, if it was.
-	 */
 	error?: string | null;
-	/**
-	 * Function to update the URL state.
-	 */
-	setUrl: React.Dispatch<React.SetStateAction<string | null>>;
-	/**
-	 * Function to set the link in the editor.
-	 */
+	setUrl: (url: string) => void;
 	setLink: () => void | boolean;
-	/**
-	 * Function to remove the link from the editor.
-	 */
 	removeLink: () => void;
-	/**
-	 * Function to open the link.
-	 */
 	openLink: () => void;
-	/**
-	 * Whether the link is currently active in the editor.
-	 */
 	isActive: boolean;
 }
 
 export interface LinkPopoverProps extends Omit<ButtonProps, "type">, UseLinkPopoverConfig {
-	/**
-	 * Callback for when the popover opens or closes.
-	 */
 	onOpenChange?: (isOpen: boolean) => void;
-	/**
-	 * Whether to automatically open the popover when a link is active.
-	 * @default true
-	 */
-	autoOpenOnLinkActive?: boolean;
 }
 
-/**
- * Link button component for triggering the link popover
- */
 const LinkButton = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, children, ...props }, ref) => {
 	return (
 		<Button
@@ -85,9 +50,6 @@ const LinkButton = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className
 
 LinkButton.displayName = "LinkButton";
 
-/**
- * Main content component for the link popover
- */
 const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, removeLink, openLink, isActive }) => {
 	const handleKeyDown = (event: React.KeyboardEvent) => {
 		if (event.key === "Enter") {
@@ -131,22 +93,13 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, remove
 					</Button>
 				</ButtonGroup>
 			</div>
-			{error ? (
-				<p role="alert" className="px-1 pb-1 text-sm text-magenta-600">
-					{error}
-				</p>
-			) : null}
+			<InlineAlert className="px-1 pb-1">{error}</InlineAlert>
 		</div>
 	);
 };
 
-/**
- * Link popover component for Tiptap editors.
- *
- * For custom popover implementations, use the `useLinkPopover` hook instead.
- */
 export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>(
-	({ editor: providedEditor, onOpenChange, autoOpenOnLinkActive = true, onClick, children, ...buttonProps }, ref) => {
+	({ editor: providedEditor, onOpenChange, onClick, children, ...buttonProps }, ref) => {
 		const { editor } = useTiptapEditor(providedEditor);
 		const [isOpen, setIsOpen] = React.useState(false);
 
@@ -173,12 +126,6 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 			},
 			[onClick, isOpen],
 		);
-
-		React.useEffect(() => {
-			if (autoOpenOnLinkActive && isActive) {
-				setIsOpen(true);
-			}
-		}, [autoOpenOnLinkActive, isActive]);
 
 		if (!isVisible) {
 			return null;

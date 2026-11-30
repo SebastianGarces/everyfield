@@ -1,5 +1,6 @@
 "use client";
 
+import { counted } from "@everyfield/contracts/common";
 import { Calendar03Icon, CalendarAdd01Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -17,14 +18,8 @@ import { SaveNotice, useSaveIntent } from "../../components/save/parts.tsx";
 import { problemText, whenText, type Summary } from "../meetings/model.ts";
 import { MeetingStatusBadge } from "../meetings/parts.tsx";
 import { PlanMeetingDialog } from "../meetings/PlanMeetingDialog.tsx";
-import { plural } from "./model.ts";
 import type { TeamView } from "./server.ts";
 
-/**
- * A ministry's team meetings (REQ-TEAM-013 for its ministry): upcoming ones soonest first, then past ones newest first.
- * Each row opens the meeting. Every seat reads them; an Owner or Admin plans a new one here with this ministry chosen.
- * An archived ministry still lists its meetings and plans no new one.
- */
 export function MeetingsCard({
 	team,
 	meetings,
@@ -40,7 +35,6 @@ export function MeetingsCard({
 	const lane = useSaveIntent({ explain: problemText });
 	const thisYear = Number(now.slice(0, 4));
 	const items = meetings?.items ?? [];
-	// The read lists latest first; upcoming ones read soonest first.
 	const upcoming = items.filter((m) => m.startsAt >= now).reverse();
 	const past = items.filter((m) => m.startsAt < now);
 	const plan = canPlan ? (
@@ -50,7 +44,7 @@ export function MeetingsCard({
 	) : null;
 	return (
 		<Card as="section" aria-labelledby="ministry-meetings">
-			<CardHeader className="flex-wrap items-start gap-3">
+			<CardHeader className="flex-wrap items-start">
 				<CardHeading>
 					<CardTitle id="ministry-meetings" size="sm">
 						Meetings
@@ -59,7 +53,7 @@ export function MeetingsCard({
 						<CardDescription>
 							{meetings.total > items.length
 								? `The latest ${items.length} of ${meetings.total}`
-								: plural(items.length, "team meeting")}
+								: counted(items.length, "team meeting")}
 						</CardDescription>
 					) : null}
 				</CardHeading>
@@ -102,7 +96,7 @@ function Group({
 }) {
 	return (
 		<section aria-label={`${title} meetings`} className="flex flex-col gap-1">
-			<h3 className="font-sans text-xs font-semibold tracking-wide text-text-3 uppercase">{title}</h3>
+			<h3 className="section-label font-sans text-text-3">{title}</h3>
 			{meetings.length === 0 ? (
 				<p className="py-1 text-sm text-text-3">{empty}</p>
 			) : (
@@ -111,7 +105,7 @@ function Group({
 						<li key={m.id}>
 							<IntentLink
 								href={`/meetings/${m.id}`}
-								className="-mx-2 flex cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-2.5 hover:bg-surface-sunken"
+								className="-mx-2 flex items-center justify-between gap-3 rounded-sm px-2 py-2.5 hover:bg-surface-sunken"
 							>
 								<span className="flex min-w-0 flex-col">
 									<span className="truncate font-medium text-ink">{m.displayTitle}</span>

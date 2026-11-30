@@ -1,19 +1,36 @@
-// A recorded email service for the communication tests: the real Messages adapter (deliveryTransport in
-// apps/web/src/features/communication/mail.ts) talks HTTP to this fake of the Resend email routes, which records
-// every request. Behaviors per email id let a test refuse, drop or answer a cancel or time change, or say that an
-// email already went out.
-import { deliveryTransport } from "../../../apps/web/src/features/communication/mail.ts";
+import { deliveryTransport, type CaptureOptions } from "../../../apps/web/src/server/mail/transport.ts";
 
 export type Recorded = { method: string; path: string; idempotencyKey: string | null; body: unknown };
+export type SentEmail = {
+	from: string;
+	to: string[];
+	subject: string;
+	html: string;
+	text: string;
+	scheduled_at?: string;
+	headers?: Record<string, string>;
+};
+export type Recorder = ReturnType<typeof resendRecorder>;
 type Held = { id: string; to: string; scheduledAt: string | null; lastEvent: string };
-/** `fail`: the change call answers 500 and the email stays as it was. `drop`: the call throws, as a timeout would. */
 type Fault = "fail" | "drop";
 
-/** `env` is what the adapter's recipient rule reads. A test that sends to any address passes a production one. */
+const isEmail = (entry: unknown): entry is SentEmail =>
+	typeof entry === "object" &&
+	entry !== null &&
+	"to" in entry &&
+	Array.isArray(entry.to) &&
+	["from", "subject", "html", "text"].every((field) => typeof Reflect.get(entry, field) === "string");
+export function emailsIn({ body }: Recorded): SentEmail[] {
+	if (!Array.isArray(body) || !body.every(isEmail)) throw new Error("the request holds no batch of emails");
+	return body;
+}
+
 export function resendRecorder(
 	env: Readonly<Record<string, string | undefined>> = process.env,
-	settle: (ids: readonly string[]) => void = () => {
-		throw new Error("a provider transport never settles captures");
+	capture: CaptureOptions = {
+		settle: async () => {
+			throw new Error("a provider transport never settles captures");
+		},
 	},
 ) {
 	const requests: Recorded[] = [];
@@ -80,21 +97,20 @@ export function resendRecorder(
 				addressKey: Buffer.alloc(32, 9),
 				from: "church@resend.dev",
 				origin: "https://app.example.test",
+				optOutKeys: null,
 			},
 			apiKey: "re_test_key",
 		},
 		fetchFake as typeof fetch,
-		settle,
+		capture,
 		env,
 	);
 
 	return {
 		transport,
-		/** The fake Resend API itself, for transports other than the Messages adapter. */
 		fetch: fetchFake as typeof fetch,
 		requests,
 		emails,
-		/** What the next batch call does: accept every message, refuse (422), fail (500) or accept by position. */
 		batch(mode: typeof batch) {
 			batch = mode;
 		},
@@ -102,7 +118,6 @@ export function resendRecorder(
 			if (kind) faults.set(id, kind);
 			else faults.delete(id);
 		},
-		/** The email service sent this email: it can no longer be cancelled or moved. */
 		wentOut(id: string) {
 			emails.get(id)!.lastEvent = "delivered";
 		},

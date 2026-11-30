@@ -1,11 +1,9 @@
-import { requestWrite } from "../access/session.ts";
+import { requestWrite, type WriteTx } from "../access/session.ts";
 import { writeActor } from "./core.ts";
 import { revision } from "@everyfield/contracts/common";
 import type { OrganizationAdapter } from "@everyfield/contracts/organizations";
 import * as Q from "@everyfield/contracts/organizations";
-import type { Transaction } from "@everyfield/db/client";
-import { alias } from "@everyfield/db/columns";
-import { and, desc, eq, isNotNull, sql } from "@everyfield/db/query";
+import { desc, eq, sql, type SQL } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import { z } from "zod";
 import { auditSavepoint } from "../operations/writes.ts";
@@ -21,9 +19,7 @@ import {
 	unavailable,
 	type OrganizationEffects,
 } from "./core.ts";
-const reference_version_v = alias(tables.reference_version, "v");
-const reference_item_i = alias(tables.reference_item, "i");
-const reference_release_r = alias(tables.reference_release, "r");
+import { GLOBAL } from "../wiki/core.ts";
 const profileRow = z.object({
 	name: z.string(),
 	city: z.string().nullable(),
@@ -33,24 +29,24 @@ const profileRow = z.object({
 	contact_email: z.string().nullable(),
 	contact_phone: z.string().nullable(),
 	statement_of_faith: z.string().nullable(),
+	gathering_milestone_offered: z.boolean(),
+	gathering_milestone_name: z.string().nullable(),
+	gathering_milestone_description: z.string().nullable(),
 	timezone: z.string(),
 	revision,
 });
 export interface GeographyReference {
-	// Producer resolves a checksum-pinned official dataset, never a guessed location.
-	candidates(
-		tx: Transaction,
-		input: {
-			referenceVersionId: string;
-			locality: { city: string | null; stateProvince: string | null; country: string | null };
-		},
-	): Promise<readonly string[]>;
+	candidates(input: {
+		referenceVersionId: string;
+		locality: { city: string | null; stateProvince: string | null; country: string | null };
+	}): SQL;
 }
+const referenceHeld = z.object({ official: z.number().int(), region: z.number().int() });
 export function profileOperations(
 	effects: OrganizationEffects,
 	geography: GeographyReference,
 ): Pick<
-	OrganizationAdapter<Transaction>,
+	OrganizationAdapter<WriteTx>,
 	"organizations.getProfile" | "organizations.updateProfile" | "organizations.correctReportingLocation"
 > {
 	return {
@@ -71,7 +67,7 @@ export function profileOperations(
 				const c = await beginCommand(tx, actor, selected, "organizations.updateProfile", q);
 				if (c.kind === "replay") return Q.mutationResult.parse(c.result);
 				await applyOrganizationProfile(tx, c, selected.id, q.input.patch, q.expectedRevision);
-				return finishCommand(tx, c, () => Q.mutationResult.parse({ status: "committed" }));
+				return finishCommand(tx, c, () => ({ status: "committed" }) satisfies z.output<typeof Q.mutationResult>);
 			});
 		},
 		async "organizations.correctReportingLocation"(tx, session, selected, raw) {
@@ -87,55 +83,30 @@ export function profileOperations(
 					.where(eq(tables.plant.id, selected.id))
 					.for("update");
 				checkRevision(q.expectedRevision, revision.parse(plant[0]?.revision));
-				const official = await tx
-					.select({ id: reference_version_v.id })
-					.from(reference_version_v)
-					.innerJoin(reference_item_i, eq(reference_item_i.id, reference_version_v.item_id))
-					.innerJoin(reference_release_r, eq(reference_release_r.id, reference_version_v.release_id))
-					.where(
-						and(
-							and(
-								and(
-									and(
-										eq(reference_version_v.id, q.input.referenceVersionId),
-										eq(reference_item_i.kind, "geography_dataset"),
-									),
-									eq(reference_item_i.tenant_id, "00000000-0000-0000-0000-000000000000"),
-								),
-								eq(reference_release_r.state, "validated"),
-							),
-							isNotNull(reference_release_r.validated_at),
-						),
-					)
-					.for("share", { of: [reference_version_v, reference_item_i, reference_release_r] });
-				if (official.length !== 1) refuse("reference_unavailable");
-				if (q.input.regionItemId !== null) {
-					const candidates = await geography.candidates(tx, {
-						referenceVersionId: q.input.referenceVersionId,
-						locality: q.input.locality,
-					});
-					const region = await tx
-						.select({ id: tables.reference_item.id })
-						.from(tables.reference_item)
-						.where(
-							and(
-								and(
-									eq(tables.reference_item.id, q.input.regionItemId),
-									eq(tables.reference_item.kind, "geography_region"),
-								),
-								eq(tables.reference_item.tenant_id, "00000000-0000-0000-0000-000000000000"),
-							),
-						)
-						.for("share");
-					if (region.length !== 1 || !candidates.includes(q.input.regionItemId)) refuse("region_unavailable");
-				}
+				const official = sql`SELECT v.id FROM reference_version v JOIN reference_item i ON i.id=v.item_id
+ JOIN reference_release r ON r.id=v.release_id WHERE v.id=${q.input.referenceVersionId}::uuid AND i.kind='geography_dataset'
+ AND i.tenant_id=${GLOBAL}::uuid AND r.state='validated' AND r.validated_at IS NOT NULL FOR SHARE OF v, i, r`;
+				const candidates = geography.candidates({
+					referenceVersionId: q.input.referenceVersionId,
+					locality: q.input.locality,
+				});
+				const held = referenceHeld.parse(
+					(
+						await tx.execute(sql`WITH official AS MATERIALIZED (${official}),
+ region AS MATERIALIZED (SELECT x.id FROM reference_item x WHERE x.id=${q.input.regionItemId}::uuid
+  AND x.kind='geography_region' AND x.tenant_id=${GLOBAL}::uuid AND EXISTS(SELECT FROM official)
+  AND x.id IN (${candidates}) FOR SHARE)
+ SELECT (SELECT count(*) FROM official)::int AS official, (SELECT count(*) FROM region)::int AS region`)
+					).rows[0],
+				);
+				if (held.official !== 1) refuse("reference_unavailable");
+				if (q.input.regionItemId !== null && held.region !== 1) refuse("region_unavailable");
 				const prior = await tx
 					.select({ id: tables.plant_geography.id })
 					.from(tables.plant_geography)
 					.where(eq(tables.plant_geography.plant_id, selected.id))
 					.orderBy(desc(tables.plant_geography.effective_at), desc(tables.plant_geography.id))
-					.limit(1)
-					.for("update");
+					.limit(1);
 				await tx.insert(tables.plant_geography).values({
 					plant_id: selected.id,
 					city: q.input.locality.city,
@@ -173,16 +144,14 @@ export function profileOperations(
 							revision: next,
 						}),
 					);
-				return finishCommand(tx, c, () => Q.mutationResult.parse({ status: "committed" }));
+				return finishCommand(tx, c, () => ({ status: "committed" }) satisfies z.output<typeof Q.mutationResult>);
 			});
 		},
 	};
 }
 
-// The profile section and native organization operation share protected-field
-// validation, CAS, no-op handling and one audit consequence.
 export async function applyOrganizationProfile(
-	tx: Transaction,
+	tx: WriteTx,
 	c: Extract<Awaited<ReturnType<typeof beginCommand>>, { kind: "new" }>,
 	id: string,
 	input: z.infer<typeof Q.updateOrganizationProfileRequest>["input"]["patch"],
@@ -208,7 +177,17 @@ export async function applyOrganizationProfile(
 		statementOfFaith: "statement_of_faith",
 	} as const;
 	const patch: Partial<typeof tables.organization.$inferInsert> = {};
-	for (const [raw, value] of Object.entries(input)) {
+	const { gatheringMilestone: milestone, ...plain } = input;
+	if (milestone) {
+		const now = {
+			gathering_milestone_offered: milestone.offered,
+			gathering_milestone_name: milestone.name,
+			gathering_milestone_description: milestone.description,
+		} as const;
+		for (const [field, value] of Object.entries(now) as [keyof typeof now, never][])
+			if (row[field] !== value) patch[field] = value;
+	}
+	for (const [raw, value] of Object.entries(plain)) {
 		const key = z
 			.enum([
 				"name",
@@ -223,7 +202,6 @@ export async function applyOrganizationProfile(
 			.parse(raw);
 		const field = fields[key];
 		if (row[field] === value) continue;
-		// D-107: only a sending network writes a statement of faith. The database refuses it on a church row too.
 		if (field === "statement_of_faith" && stored.kind !== "sending_network") refuse();
 		if (field === "name") patch.name = z.string().parse(value);
 		else patch[field] = value;
@@ -247,11 +225,7 @@ export async function applyOrganizationProfile(
 	);
 	const audit = c.events.find((e) => e.id === event);
 	if (!audit) throw Error("missing_audit_entry");
-	audit.before_value = Object.fromEntries(
-		Object.values(fields)
-			.filter((field) => Object.hasOwn(patch, field))
-			.map((field) => [field, row[field]]),
-	);
+	audit.before_value = Object.fromEntries(Object.keys(patch).map((field) => [field, row[field as keyof typeof row]]));
 	audit.after_value = patch;
 
 	return {
@@ -279,6 +253,11 @@ export function profileValue(row: z.infer<typeof profileRow>, organization: z.in
 			contactEmail: row.contact_email,
 			contactPhone: row.contact_phone,
 			statementOfFaith: row.statement_of_faith,
+			gatheringMilestone: {
+				offered: row.gathering_milestone_offered,
+				name: row.gathering_milestone_name,
+				description: row.gathering_milestone_description,
+			},
 		},
 	});
 }

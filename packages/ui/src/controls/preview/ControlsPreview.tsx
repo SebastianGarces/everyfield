@@ -27,9 +27,10 @@ import {
 	UserCheck01Icon,
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
-import { useEffect, useState, type ReactNode } from "react";
-import { cn, EvryBot, Icon, revealDelay } from "../../foundations";
+import { useState, type ReactNode } from "react";
+import { cn, EvryBot, Icon, revealDelay, useFocusRequest } from "../../foundations";
 import {
+	Alert,
 	Button,
 	CalloutLabel,
 	CalloutText,
@@ -40,6 +41,7 @@ import {
 	CardClose,
 	CardDescription,
 	CardFooter,
+	CardStickyFooter,
 	CardHeader,
 	CardHeading,
 	CardInset,
@@ -49,6 +51,7 @@ import {
 	Combobox,
 	CommandPalette,
 	ConfirmDialog,
+	type ConfirmRefusal,
 	DateRangePicker,
 	Dialog,
 	DialogBody,
@@ -61,6 +64,8 @@ import {
 	Field,
 	FilterChip,
 	IconButton,
+	InlineAlert,
+	ProblemText,
 	Input,
 	InsightCard,
 	InsightCount,
@@ -81,6 +86,7 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	PageHeader,
+	PageState,
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
@@ -98,13 +104,13 @@ import {
 	TabsList,
 	TabsPanel,
 	Textarea,
-	ToastProvider,
+	toast,
+	Toaster,
 	Tooltip,
 	TooltipSep,
-	useToast,
 	type DateRange,
 } from "..";
-import { ACTIVITY, COMMANDS, PRESETS, STAGES, TAGS, TONES_PREVIEW } from "./fixtures";
+import { ACTIVITY, COMMANDS, DEFAULT_RANGE, PRESETS, STAGES, TAGS, TONES_PREVIEW } from "./fixtures";
 
 type Group = "all" | "surfaces" | "actions" | "inputs" | "overlays" | "feedback";
 
@@ -117,16 +123,14 @@ const GROUPS = [
 	{ value: "feedback", label: "Feedback" },
 ] as const satisfies readonly { value: Group; label: string }[];
 
-/**
- * The controls preview at /design/controls, after the prototype's #/components page: every WP-089 inventory row in
- * its drawn states, with invented sample data. Every control works, so keyboard, focus and the overlay states can
- * be checked in place. Compositions that belong to feature packages are listed at the end with their parts.
- */
-export function ControlsPreview() {
+export type ShortcutMark = { "data-shortcut": string; "aria-keyshortcuts": string; "data-shortcut-claim"?: string };
+
+export function ControlsPreview({ paletteShortcut }: { paletteShortcut: ShortcutMark }) {
 	const [group, setGroup] = useState<Group>("all");
 	const show = (g: Group) => group === "all" || group === g;
 	return (
-		<ToastProvider>
+		<>
+			<Toaster />
 			<PageHeader
 				size="xl"
 				breadcrumb={[{ label: "Design system", href: "/design/foundations" }, { label: "Controls" }]}
@@ -141,11 +145,13 @@ export function ControlsPreview() {
 				{show("actions") ? <ButtonsSection /> : null}
 				{show("inputs") ? <InputsSection /> : null}
 				{show("inputs") ? <SelectionSection /> : null}
-				{show("overlays") ? <OverlaysSection /> : null}
+				{show("overlays") ? <OverlaysSection paletteShortcut={paletteShortcut} /> : null}
 				{show("feedback") ? <FeedbackSection /> : null}
+				{show("feedback") ? <AlertsSection /> : null}
+				{show("surfaces") ? <StickyFooterSection /> : null}
 				{group === "all" ? <CompositionMap /> : null}
 			</div>
-		</ToastProvider>
+		</>
 	);
 }
 
@@ -259,7 +265,7 @@ function CardsSection() {
 				)}
 
 				<Card as="section" aria-labelledby="card-scroll">
-					<CardHeader className="mb-2.5">
+					<CardHeader>
 						<CardHeading>
 							<CardTitle id="card-scroll" size="sm">
 								Header and scroll area
@@ -383,12 +389,8 @@ function InsightSection() {
 }
 
 function ButtonsSection() {
-	const [range, setRange] = useState<DateRange>(PRESETS[1]!.range);
+	const [range, setRange] = useState<DateRange>(DEFAULT_RANGE);
 	const [saving, setSaving] = useState(false);
-	const save = () => {
-		setSaving(true);
-		setTimeout(() => setSaving(false), 1600);
-	};
 	return (
 		<Section index={3} title="Buttons" code="<Button variant size icon loading> · <IconButton variant size label>">
 			<Specimen>
@@ -410,9 +412,14 @@ function ButtonsSection() {
 					<Button variant="primary" disabled>
 						Disabled
 					</Button>
-					<Button variant="primary" loading={saving} onClick={save}>
+					<Button variant="primary" loading={saving} onClick={() => setSaving(true)}>
 						{saving ? "Saving" : "Save changes"}
 					</Button>
+					{saving ? (
+						<Button variant="ghost" size="sm" onClick={() => setSaving(false)}>
+							Finish saving
+						</Button>
+					) : null}
 					<Button variant="light">
 						Review 7 guests <Icon icon={ArrowRight01Icon} size={18} />
 					</Button>
@@ -461,115 +468,128 @@ function ButtonsSection() {
 
 const CURSOR_STAGES = STAGES.map((o) => (o.value === "leader" ? { ...o, disabled: true } : o));
 const CURSOR_OWNERS = TAGS.owners.map((o, i) => (i === 1 ? { ...o, disabled: true } : o));
-/** Plain trigger look with no cursor class, so the samples show what the product-root cursor rule gives. */
 const PLAIN = "h-[34px] rounded-sm bg-surface-2 px-3 text-sm font-medium text-ink";
 
-/**
- * Enabled and disabled samples of the clickable controls, so the preview shows the cursor each one gets. The plain
- * triggers use no asChild and no cursor class: the product-root rule gives them a pointer.
- */
 function CursorSamples() {
-	const [view, setView] = useState("grid");
-	const [tab, setTab] = useState("one");
-	const [stage, setStage] = useState("core");
-	const [owner, setOwner] = useState<string[]>([]);
-	const [failed, setFailed] = useState<string[]>([]);
+	return (
+		<Specimen label="Pointer and disabled cursors" className="mt-5">
+			<CursorOverlays />
+			<CursorFields />
+			<CursorChoices />
+		</Specimen>
+	);
+}
+
+function CursorOverlays() {
 	const [paletteError, setPaletteError] = useState(false);
 	const [density, setDensity] = useState("comfortable");
 	return (
-		<Specimen label="Pointer and disabled cursors" className="mt-5">
-			<div className="flex flex-wrap items-center gap-3">
-				<IconButton icon={Edit02Icon} label="Edit (disabled)" disabled />
-				<Menu>
-					<MenuTrigger className={PLAIN}>Plain menu trigger</MenuTrigger>
-					<MenuContent>
-						<MenuRadioGroup value={density} onValueChange={setDensity}>
-							<MenuRadioItem value="comfortable">Comfortable</MenuRadioItem>
-							<MenuRadioItem value="compact">Compact</MenuRadioItem>
-							<MenuRadioItem value="dense" disabled>
-								Dense (disabled)
-							</MenuRadioItem>
-						</MenuRadioGroup>
-					</MenuContent>
-				</Menu>
-				<Dialog>
-					<DialogTrigger className={PLAIN}>Plain dialog trigger</DialogTrigger>
-					<DialogContent>
-						<DialogHeader title="Plain dialog" />
-						<DialogBody>This dialog opens from a trigger without asChild.</DialogBody>
-					</DialogContent>
-				</Dialog>
-				<Popover>
-					<PopoverTrigger className={PLAIN}>Plain popover trigger</PopoverTrigger>
-					<PopoverContent label="Plain popover" className="w-[240px] p-4">
-						<p className="text-sm text-text-2">This pop-over opens from a trigger without asChild.</p>
-					</PopoverContent>
-				</Popover>
-				<Button size="sm" variant="outline" onClick={() => setPaletteError(true)}>
-					Palette with error
-				</Button>
-				<CommandPalette
-					open={paletteError}
-					onOpenChange={setPaletteError}
-					groups={[]}
-					error={{ message: "Search is unavailable.", onRetry: () => setPaletteError(false) }}
+		<div className="flex flex-wrap items-center gap-3">
+			<IconButton icon={Edit02Icon} label="Edit (disabled)" disabled />
+			<Menu>
+				<MenuTrigger className={PLAIN}>Plain menu trigger</MenuTrigger>
+				<MenuContent>
+					<MenuRadioGroup value={density} onValueChange={setDensity}>
+						<MenuRadioItem value="comfortable">Comfortable</MenuRadioItem>
+						<MenuRadioItem value="compact">Compact</MenuRadioItem>
+						<MenuRadioItem value="dense" disabled>
+							Dense (disabled)
+						</MenuRadioItem>
+					</MenuRadioGroup>
+				</MenuContent>
+			</Menu>
+			<Dialog>
+				<DialogTrigger className={PLAIN}>Plain dialog trigger</DialogTrigger>
+				<DialogContent>
+					<DialogHeader title="Plain dialog" />
+					<DialogBody>This dialog opens from a trigger without asChild.</DialogBody>
+				</DialogContent>
+			</Dialog>
+			<Popover>
+				<PopoverTrigger className={PLAIN}>Plain popover trigger</PopoverTrigger>
+				<PopoverContent label="Plain popover" className="w-[240px] p-4">
+					<p className="text-sm text-text-2">This pop-over opens from a trigger without asChild.</p>
+				</PopoverContent>
+			</Popover>
+			<Button size="sm" variant="outline" onClick={() => setPaletteError(true)}>
+				Palette with error
+			</Button>
+			<CommandPalette
+				open={paletteError}
+				onOpenChange={setPaletteError}
+				groups={[]}
+				error={{ message: "Search is unavailable.", onRetry: () => setPaletteError(false) }}
+			/>
+		</div>
+	);
+}
+
+function CursorFields() {
+	const [stage, setStage] = useState("core");
+	const [owner, setOwner] = useState<string[]>([]);
+	const [failed, setFailed] = useState<string[]>([]);
+	return (
+		<div className="mt-5 grid items-start gap-4 app-md:grid-cols-2">
+			<Field label="Stage with a disabled option">
+				<Select value={stage} onValueChange={setStage} options={CURSOR_STAGES} />
+			</Field>
+			<Field label="Stage (disabled)">
+				<Select defaultValue="core" onValueChange={() => {}} options={STAGES} disabled />
+			</Field>
+			<Field label="Owner with a disabled option">
+				<Combobox
+					searchLabel="Search owners"
+					options={CURSOR_OWNERS}
+					value={owner}
+					onValueChange={setOwner}
+					placeholder="Choose an owner"
 				/>
+			</Field>
+			<Field label="Owner that failed to load">
+				<Combobox
+					searchLabel="Search failed owners"
+					options={[]}
+					value={failed}
+					onValueChange={setFailed}
+					placeholder="Choose a failed owner"
+					error={{ message: "Owners did not load.", onRetry: () => {} }}
+				/>
+			</Field>
+		</div>
+	);
+}
+
+function CursorChoices() {
+	const [view, setView] = useState("grid");
+	const [tab, setTab] = useState("one");
+	return (
+		<div className="mt-5 flex flex-wrap items-start gap-x-8 gap-y-4">
+			<Checkbox label="Disabled checkbox" disabled />
+			<div className="min-w-0">
+				<SegmentedControl
+					label="Layout"
+					value={view}
+					onValueChange={setView}
+					options={[
+						{ value: "grid", label: "Grid" },
+						{ value: "rows", label: "Rows" },
+						{ value: "map", label: "Map", disabled: true },
+					]}
+				/>
+				<Tabs value={tab} onValueChange={setTab} className="mt-4">
+					<TabsList aria-label="Sample tabs">
+						<Tab value="one">One</Tab>
+						<Tab value="two">Two</Tab>
+						<Tab value="three" disabled>
+							Three
+						</Tab>
+					</TabsList>
+					<TabsPanel value="one">First tab.</TabsPanel>
+					<TabsPanel value="two">Second tab.</TabsPanel>
+					<TabsPanel value="three">Third tab.</TabsPanel>
+				</Tabs>
 			</div>
-			<div className="mt-5 grid items-start gap-4 app-md:grid-cols-2">
-				<Field label="Stage with a disabled option">
-					<Select value={stage} onValueChange={setStage} options={CURSOR_STAGES} />
-				</Field>
-				<Field label="Stage (disabled)">
-					<Select defaultValue="core" onValueChange={() => {}} options={STAGES} disabled />
-				</Field>
-				<Field label="Owner with a disabled option">
-					<Combobox
-						searchLabel="Search owners"
-						options={CURSOR_OWNERS}
-						value={owner}
-						onValueChange={setOwner}
-						placeholder="Choose an owner"
-					/>
-				</Field>
-				<Field label="Owner that failed to load">
-					<Combobox
-						searchLabel="Search failed owners"
-						options={[]}
-						value={failed}
-						onValueChange={setFailed}
-						placeholder="Choose a failed owner"
-						error={{ message: "Owners did not load.", onRetry: () => {} }}
-					/>
-				</Field>
-			</div>
-			<div className="mt-5 flex flex-wrap items-start gap-x-8 gap-y-4">
-				<Checkbox label="Disabled checkbox" disabled />
-				<div className="min-w-0">
-					<SegmentedControl
-						label="Layout"
-						value={view}
-						onValueChange={setView}
-						options={[
-							{ value: "grid", label: "Grid" },
-							{ value: "rows", label: "Rows" },
-							{ value: "map", label: "Map", disabled: true },
-						]}
-					/>
-					<Tabs value={tab} onValueChange={setTab} className="mt-4">
-						<TabsList aria-label="Sample tabs">
-							<Tab value="one">One</Tab>
-							<Tab value="two">Two</Tab>
-							<Tab value="three" disabled>
-								Three
-							</Tab>
-						</TabsList>
-						<TabsPanel value="one">First tab.</TabsPanel>
-						<TabsPanel value="two">Second tab.</TabsPanel>
-						<TabsPanel value="three">Third tab.</TabsPanel>
-					</Tabs>
-				</div>
-			</div>
-		</Specimen>
+		</div>
 	);
 }
 
@@ -726,7 +746,6 @@ function SelectionSection() {
 }
 
 function RowMenu({ name }: { name: string }) {
-	const toast = useToast();
 	return (
 		<Menu>
 			<Tooltip content="More actions">
@@ -751,7 +770,7 @@ function RowMenu({ name }: { name: string }) {
 					onSelect={() =>
 						toast({
 							message: "Follow-up created for Tom.",
-							action: { label: "View task", altText: "Open Tasks to view the follow-up", onSelect: () => {} },
+							action: { label: "View task", onSelect: () => {} },
 						})
 					}
 				>
@@ -773,29 +792,29 @@ function RowMenu({ name }: { name: string }) {
 	);
 }
 
-function OverlaysSection() {
-	const toast = useToast();
+function OverlaysSection({ paletteShortcut }: { paletteShortcut: ShortcutMark }) {
 	const [palette, setPalette] = useState(false);
 	const [guide, setGuide] = useState(false);
-	const [attempts, setAttempts] = useState(0);
+	const [answer, setAnswer] = useState<((hidden: boolean) => void) | null>(null);
+	const hide = () =>
+		new Promise<ConfirmRefusal | void>((resolve) =>
+			setAnswer(() => (hidden: boolean) => {
+				setAnswer(null);
+				if (!hidden)
+					return resolve({
+						refused: "The article did not hide because the connection dropped. Nothing changed. Try again.",
+					});
+				toast({ message: "Article hidden." });
+				resolve();
+			}),
+		);
 	const [offer, setOffer] = useState(true);
-
-	useEffect(() => {
-		const onKey = (e: KeyboardEvent) => {
-			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-				e.preventDefault();
-				setPalette((o) => !o);
-			}
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, []);
 
 	return (
 		<Section
 			index={6}
 			title="Overlays"
-			code="<Dialog> <ConfirmDialog> <Sheet> <Menu> <Popover> <Tooltip> <Toast> <CommandPalette>"
+			code="<Dialog> <ConfirmDialog> <Sheet> <Menu> <Popover> <Tooltip> <Toaster> <CommandPalette>"
 			note="Each overlay closes with Esc and returns focus to the control that opened it. Dialogs make the page behind them inert."
 		>
 			<div className="grid items-start gap-5 app-md:grid-cols-2">
@@ -819,7 +838,7 @@ function OverlaysSection() {
 										Maria signed a commitment card on Oct 6. Moving her to core group adds her to the 50-person
 										benchmark count.
 									</p>
-									<CardInset className="mt-4 bg-surface">
+									<CardInset className="mt-4">
 										<div className="flex flex-wrap items-center gap-4">
 											<div>
 												<p className="text-sm text-text-3">Now</p>
@@ -851,7 +870,7 @@ function OverlaysSection() {
 											onClick={() =>
 												toast({
 													message: "Maria moved to core group.",
-													action: { label: "View Maria", altText: "Open People to view Maria", onSelect: () => {} },
+													action: { label: "View Maria", onSelect: () => {} },
 												})
 											}
 										>
@@ -874,17 +893,22 @@ function OverlaysSection() {
 								"It leaves the Wiki tree and search for everyone in Harvest Point.",
 								"Reading progress already recorded stays in history.",
 								"Links to it show that it is hidden.",
+								...(answer
+									? [
+											<span key="answer" className="flex flex-wrap items-center gap-2">
+												Preview: answer the request
+												<Button size="sm" variant="secondary" onClick={() => answer(true)}>
+													It hides
+												</Button>
+												<Button size="sm" variant="secondary" onClick={() => answer(false)}>
+													The connection drops
+												</Button>
+											</span>,
+										]
+									: []),
 							]}
 							confirmLabel="Hide article"
-							onConfirm={async () => {
-								await new Promise((r) => setTimeout(r, 900));
-								setAttempts((n) => n + 1);
-								if (attempts === 0)
-									throw new Error(
-										"The article did not hide because the connection dropped. Nothing changed. Try again.",
-									);
-								toast({ message: "Article hidden." });
-							}}
+							onConfirm={hide}
 						/>
 						<Button icon={HelpCircleIcon} onClick={() => setGuide(true)}>
 							Open the guide
@@ -942,7 +966,7 @@ function OverlaysSection() {
 						>
 							<button
 								type="button"
-								className="h-11 cursor-pointer rounded-md px-3 font-medium text-ink underline decoration-dotted underline-offset-4"
+								className="h-11 rounded-md px-3 font-medium text-ink underline decoration-dotted underline-offset-4"
 							>
 								Oct 12 bar
 							</button>
@@ -954,7 +978,7 @@ function OverlaysSection() {
 							onClick={() =>
 								toast({
 									message: "Maria moved to core group.",
-									action: { label: "View Maria", altText: "Open People to view Maria", onSelect: () => {} },
+									action: { label: "View Maria", onSelect: () => {} },
 								})
 							}
 						>
@@ -971,7 +995,13 @@ function OverlaysSection() {
 						>
 							Error toast
 						</Button>
-						<Button size="sm" variant="outline" icon={SparklesIcon} onClick={() => setPalette(true)}>
+						<Button
+							size="sm"
+							variant="outline"
+							icon={SparklesIcon}
+							onClick={() => setPalette(!palette)}
+							{...paletteShortcut}
+						>
 							Command palette <Kbd className="ml-1">⌘K</Kbd>
 						</Button>
 					</div>
@@ -1109,6 +1139,148 @@ function FeedbackSection() {
 	);
 }
 
+function AlertsSection() {
+	return (
+		<Section
+			index={7}
+			title="Alerts"
+			code="<InlineAlert live focus> · <Alert tone title actions> · <PageState page tone title> · <ProblemText size icon>"
+			note="A problem sits next to what it is about. InlineAlert keeps its live region in the page, so a problem that appears is read out; focus moves to it only when the person asked for the refused action. ProblemText is the unboxed line under one control."
+		>
+			<div className="grid items-start gap-5 app-md:grid-cols-2">
+				<Specimen label="Inline problem">
+					<InlineAlert>The meeting was not saved. Your seat may have changed; reload the page.</InlineAlert>
+				</Specimen>
+				<Specimen label="With a title">
+					<Alert role="alert" title="These records can’t be merged">
+						<ul className="mt-1 flex flex-col gap-1">
+							<li>Kim Wu is still the contact on an open follow-up.</li>
+							<li>Sara Nunez has a newer phone number.</li>
+						</ul>
+					</Alert>
+				</Specimen>
+				<Specimen label="With actions">
+					<Alert
+						aria-atomic="true"
+						actions={
+							<>
+								<Button size="sm" variant="secondary">
+									Check again
+								</Button>
+								<Button size="sm" variant="ghost">
+									Dismiss
+								</Button>
+							</>
+						}
+					>
+						The meeting may already be saved. We did not hear back from the server. Check again to find out; it will not
+						be saved twice.
+					</Alert>
+				</Specimen>
+				<Specimen label="Warning">
+					<Alert tone="warning" title="Written for Phase 2">
+						Your church is now in Phase 3. This assessment keeps the Phase 2 criteria and standings.
+					</Alert>
+				</Specimen>
+				<Specimen label="Neutral">
+					<Alert
+						tone="neutral"
+						title="Evry stopped before answering"
+						actions={
+							<Button size="sm" variant="outline">
+								Try again
+							</Button>
+						}
+					>
+						Nothing was changed. Ask again in a moment.
+					</Alert>
+				</Specimen>
+				<Specimen label="Problem line under a control" className="flex flex-col gap-3">
+					<ProblemText>Choose a date.</ProblemText>
+					<ProblemText size="sm">The search did not load. Try again.</ProblemText>
+					<ProblemText icon={Alert02Icon}>Choose a person.</ProblemText>
+				</Specimen>
+				<RefusalSpecimen />
+				<Specimen label="Route state" className="app-md:col-span-2">
+					<PageState page="Documents" tone="error" title="We could not load documents">
+						This is a loading problem. Nothing was changed. Try again in a moment.
+					</PageState>
+				</Specimen>
+			</div>
+		</Section>
+	);
+}
+
+function RefusalSpecimen() {
+	const [refusals, setRefusals] = useState(0);
+	return (
+		<Specimen label="Refusal that takes focus" className="flex flex-col items-start gap-4">
+			<Button variant="primary" onClick={() => setRefusals(refusals + 1)}>
+				Save stage
+			</Button>
+			<InlineAlert focus={refusals} className="self-stretch">
+				{refusals ? `Choose a stage first. Refused ${refusals === 1 ? "once" : `${refusals} times`}.` : null}
+			</InlineAlert>
+		</Specimen>
+	);
+}
+
+function SpecimenPager() {
+	const [{ page, moves }, setPaging] = useState({ page: 1, moves: 0 });
+	const previous = useFocusRequest<HTMLButtonElement>(page === 2 && moves);
+	const next = useFocusRequest<HTMLButtonElement>(page === 1 && moves);
+	const go = (to: number) => setPaging({ page: to, moves: moves + 1 });
+	return (
+		<CardStickyFooter>
+			<span role="status" className="text-text-3">
+				Page {page} of 2
+			</span>
+			<span className="flex gap-2">
+				<Button ref={previous} size="sm" disabled={page === 1} onClick={() => go(1)}>
+					Previous
+				</Button>
+				<Button ref={next} size="sm" disabled={page === 2} onClick={() => go(2)}>
+					Next
+				</Button>
+			</span>
+		</CardStickyFooter>
+	);
+}
+
+function StickyFooterSection() {
+	const rows = ACTIVITY.slice(0, 6);
+	return (
+		<Section
+			index={8}
+			title="Card sticky footer"
+			code="<CardStickyFooter>"
+			note="A footer on the card's bottom edge that stays in view while a long card scrolls past, such as a list's pager. It takes the card's own padding, corner and fill, so the call site sets no margins."
+		>
+			<div className="grid items-start gap-5 app-md:grid-cols-2">
+				{(["md", "sm"] as const).map((size) => (
+					<Card key={size} size={size} as="section" aria-labelledby={`sticky-${size}`} className="gap-4">
+						<CardTitle id={`sticky-${size}`} size="sm">
+							{size === "md" ? "Recent activity" : "Recent activity, small card"}
+						</CardTitle>
+						<ul className="flex flex-col">
+							{rows.map((a) => (
+								<li key={a.title} className="flex items-center gap-3 py-2.5">
+									<Avatar initials={a.initials} tone={a.tone} />
+									<div className="min-w-0">
+										<p className="truncate text-sm font-medium text-ink">{a.title}</p>
+										<p className="truncate text-xs text-text-3">{a.sub}</p>
+									</div>
+								</li>
+							))}
+						</ul>
+						<SpecimenPager />
+					</Card>
+				))}
+			</div>
+		</Section>
+	);
+}
+
 const COMPOSITIONS: [string, string, string][] = [
 	["Network tabs", "Tabs, Tab count", "WP-047"],
 	["Plant Intelligence tabs", "Tabs, Tab count", "WP-038, WP-044"],
@@ -1125,7 +1297,6 @@ const COMPOSITIONS: [string, string, string][] = [
 	["Private check-in reminder", "Card variant=callout, CardClose", "WP-039"],
 ];
 
-/** Inventory rows in these groups whose content belongs to one feature: the feature composes them from these parts. */
 function CompositionMap() {
 	return (
 		<Section
@@ -1139,7 +1310,7 @@ function CompositionMap() {
 				aria-label="Feature compositions table"
 				tabIndex={0}
 				data-focus-inset=""
-				className="overflow-x-auto p-0"
+				className="overflow-x-auto"
 			>
 				<table className="w-full min-w-[620px] text-left text-md">
 					<thead className="text-sm text-text-3">

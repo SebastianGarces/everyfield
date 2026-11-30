@@ -1,13 +1,17 @@
 import { fixture, ok, refused } from "../../support/fixture.mts";
-import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
+import { sql, type SQL } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { RequestActor } from "../../../packages/domain/src/access/session.ts";
+import { tenantId } from "../../../packages/contracts/src/common/index.ts";
+import { RequestActor, type WriteTx } from "../../../packages/domain/src/access/session.ts";
 import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
 import { sectionOperations } from "../../../packages/domain/src/settings/index.ts";
+import { createOrganizationAdapter } from "../../../packages/domain/src/organizations/index.ts";
 import { drawingLines, drawingPdf, drawingSvg } from "../../../packages/domain/src/teams/chart.ts";
-import { teamsReader, teamsWriter } from "../../../packages/domain/src/teams/index.ts";
+import { teamsReader, teamsWriter, trainingReader } from "../../../packages/domain/src/teams/index.ts";
+import { caseOf } from "../target/sql/core/support.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
 const noReminders = async () => {
 	throw Error("unexpected task reminder replan");
@@ -23,29 +27,40 @@ const actors = [
 	database.actors.admin,
 	await database.actor({ kind: "plant", id: Q }, "admin"),
 ];
-const ctx = (who = 0) => ({ session: actors[who].session, selected: { kind: "plant", id: who === 3 ? Q : P } });
-const tx = (body) => db.transaction(body);
-const run = (op, input, who = 0) => tx((t) => op(t, ctx(who), input));
+const ctx = (who = 0) => ({
+	session: actors[who]!.session,
+	selected: { kind: "plant" as const, id: tenantId.parse(who === 3 ? Q : P) },
+});
+type Context = ReturnType<typeof ctx>;
+const tx = <V,>(body: (t: WriteTx) => Promise<V>) => gatedTransaction(db, body);
+const run = <V,>(op: (t: WriteTx, context: Context, raw: unknown) => Promise<V>, input: unknown, who = 0) =>
+	tx((t) => op(t, ctx(who), input));
 const key = () => randomUUID();
-const viewer = async (who = 0) => RequestActor.resolve(db, actors[who].session);
-const count = async (query) => Number((await admin.execute(query)).rows[0].n);
-const rev = async (table, id) =>
-	(await admin.execute(sql.raw(`SELECT revision::text AS r FROM ${table} WHERE id='${id}'`))).rows[0].r;
+const viewer = async (who = 0) => {
+	const actor = await RequestActor.resolve(db, actors[who]!.session);
+	assert.ok(actor instanceof RequestActor);
+	return actor;
+};
+const count = async (query: SQL) => Number((await admin.execute(query)).rows[0]!.n);
+const rev = async (table: string, id: string) =>
+	(await admin.execute<{ r: string }>(sql.raw(`SELECT revision::text AS r FROM ${table} WHERE id='${id}'`))).rows[0]!.r;
 
-async function person(name, fields = {}) {
+async function person(name: string, fields: { plant?: string; stage?: string; account?: string } = {}) {
 	const id = randomUUID();
 	await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,
 		pipeline_position,state,created_at,linked_account_id) VALUES(${id},${fields.plant ?? P},${fields.plant ?? P},${name},'other',
 		${fields.stage ?? "prospect"},'unknown','unknown',0,'live',clock_timestamp(),${fields.account ?? null})`);
 	return id;
 }
-async function makeTeam(name, who = 0) {
+async function makeTeam(name: string, who = 0) {
 	const team = ok(await run(teamsWriter.create, { requestKey: key(), input: { name } }, who)).team;
-	const stored = Number((await admin.execute(sql`SELECT sort_order FROM team WHERE id=${team.id}`)).rows[0].sort_order);
+	const stored = Number(
+		(await admin.execute(sql`SELECT sort_order FROM team WHERE id=${team.id}`)).rows[0]!.sort_order,
+	);
 	assert.equal(team.sortOrder, stored);
 	return team;
 }
-async function makeRole(teamId, name, fields = {}) {
+async function makeRole(teamId: string, name: string, fields: { leadership?: boolean; desiredSkills?: string } = {}) {
 	return ok(
 		await run(teamsWriter.createRole, {
 			requestKey: key(),
@@ -53,19 +68,25 @@ async function makeRole(teamId, name, fields = {}) {
 		}),
 	).role;
 }
-function initInput(input) {
+type Init = {
+	requestKey?: string;
+	expectedVersion: string;
+	mode: string;
+	selections: { teamKey: string; roleKeys: string[]; destinationTeamId?: string }[];
+};
+function initInput(input: Init) {
 	return {
 		requestKey: input.requestKey ?? key(),
 		input: { expectedVersion: input.expectedVersion, mode: input.mode, selections: input.selections },
 	};
 }
-const init = (input, who = 0) => run(teamsWriter.initialize, initInput(input), who);
+const init = (input: Init, who = 0) => run(teamsWriter.initialize, initInput(input), who);
 
 after(async () => {
 	await database.close();
 });
 
-test("AC:B01-004 AC:B01-011 AC:B01-032 AC:B01-035 skip, read and cancel add no teams and keep history", async () => {
+test("AC:B01-004 AC:B01-011 AC:B01-032 skip, read and cancel add no teams and keep history", async () => {
 	const team = await makeTeam("History desk");
 	const slot = await makeRole(team.id, "Greeter");
 	const alex = await person("Alex History");
@@ -86,29 +107,106 @@ test("AC:B01-004 AC:B01-011 AC:B01-032 AC:B01-035 skip, read and cancel add no t
 	const ended = await count(
 		sql`SELECT count(*)::int AS n FROM team_tenure WHERE person_id=${alex} AND ended_on IS NOT NULL`,
 	);
-	for (const mode of ["read", "skip", "cancel"]) {
+	const rowsNow = () =>
+		count(sql`SELECT ((SELECT count(*) FROM team WHERE plant_id=${P}) + (SELECT count(*) FROM team_role
+			WHERE plant_id=${P}) + (SELECT count(*) FROM team_tenure WHERE plant_id=${P}))::int AS n`);
+	const before = await rowsNow();
+	const skipped = caseOf("intelligence", "B01-011");
+	const resumed = caseOf("intelligence", "B01-032");
+	for (const mode of skipped.action.arguments.actions as string[]) {
 		const value = ok(await init({ expectedVersion: "2", mode, selections: [] }));
-		assert.equal(value.newTenantRows, 0);
-		assert.equal(value.newTeams, 0);
-		assert.equal(value.phase, 1);
+		assert.equal(value.newTenantRows, skipped.expected.result.new_tenant_rows);
+		assert.equal(value.newTeams, resumed.expected.result.new_teams);
+		assert.equal(value.phase, resumed.expected.result.phase);
 	}
+	assert.equal(await rowsNow(), before);
 	assert.equal(
 		await count(sql`SELECT count(*)::int AS n FROM team_tenure WHERE person_id=${alex} AND ended_on IS NOT NULL`),
 		ended,
 	);
+
+	const k = caseOf("intelligence", "B01-004");
+	const desk = await makeTeam("Participant states");
+	const archivedTeam = await makeTeam("Archived participants");
+	const people: Record<string, string> = {};
+	for (const state of k.action.arguments.participants as string[]) {
+		const where = state === "archived" ? archivedTeam : desk;
+		const role = await makeRole(where.id, `${state} slot`);
+		people[state] = await person(`Pat ${state}`);
+		const placed = ok(
+			await run(teamsWriter.assignRole, {
+				requestKey: key(),
+				expectedRevision: await rev("team_role", role.id),
+				input: { roleId: role.id, teamId: where.id, personId: people[state] },
+			}),
+		);
+		if (state === "pending")
+			ok(
+				await run(teamsWriter.correctTenure, {
+					requestKey: key(),
+					expectedRevision: await rev("team_tenure", placed.tenureId!),
+					input: { tenureId: placed.tenureId, startedOn: "2099-01-04", endedOn: null, reason: "Starts later" },
+				}),
+			);
+	}
+	ok(
+		await run(teamsWriter.endMembership, {
+			requestKey: key(),
+			expectedRevision: await rev("team", desk.id),
+			input: { teamId: desk.id, personId: people.inactive },
+		}),
+	);
+	ok(
+		await run(teamsWriter.archive, {
+			requestKey: key(),
+			expectedRevision: await rev("team", archivedTeam.id),
+			input: { teamId: archivedTeam.id },
+		}),
+	);
+	const health = ok(await trainingReader.readAggregateHealth(db, await viewer(), {}));
+	const current = health.teams.find((t) => t.teamId === desk.id)!;
+	assert.deepEqual(
+		[current.filledSlots, current.distinctPeople],
+		[(k.expected.result.included_states as string[]).length, 1],
+	);
+	assert.equal(
+		health.teams.some((t) => t.teamId === archivedTeam.id),
+		false,
+	);
+	const kept = await admin.execute<{ person_id: string }>(
+		sql`SELECT person_id FROM team_tenure WHERE plant_id=${P} AND person_id IN (${sql.join(
+			(k.expected.result.historical_states_retained as string[]).map((state) => sql`${people[state]}`),
+			sql`,`,
+		)})`,
+	);
+	assert.equal(kept.rows.length, (k.expected.result.historical_states_retained as string[]).length);
+	assert.equal(k.action.arguments.history_retained, true);
 });
 
-test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-030 AC:TARGET-TEAM-001 AC:TARGET-TEAM-003 import keeps the chosen rows and the custom teams", async () => {
+test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-030 AC:B01-031 AC:TARGET-TEAM-001 AC:TARGET-TEAM-003 import keeps the chosen rows and the custom teams", async () => {
+	const K = (id: string) => caseOf("intelligence", id);
 	const custom = await makeTeam("Hospitality desk");
 	const accounts = await count(sql`SELECT count(*)::int AS n FROM account`);
-	refused(
-		await init({
-			expectedVersion: "1",
-			mode: "import",
-			selections: [{ teamKey: "worship", roleKeys: ["worship_lead"] }],
-		}),
-		"stale_template_version",
+	const seats = await count(sql`SELECT count(*)::int AS n FROM seat`);
+	const tenantRows = () =>
+		count(sql`SELECT ((SELECT count(*) FROM team WHERE plant_id=${P}) + (SELECT count(*) FROM team_role
+			WHERE plant_id=${P}))::int AS n`);
+	const untouchedRows = await tenantRows();
+	const stale = K("B01-015");
+	assert.equal(
+		refused(
+			await init({
+				expectedVersion: String(stale.action.arguments.expected_version),
+				mode: "import",
+				selections: [{ teamKey: "worship", roleKeys: ["worship_lead"] }],
+			}),
+			"stale_template_version",
+		).code,
+		stale.expected.result.error_code,
 	);
+	assert.equal(String(stale.action.arguments.current_version), "2");
+	assert.equal((await tenantRows()) - untouchedRows, stale.expected.result.new_rows);
+	assert.equal(await count(sql`SELECT count(*)::int AS n FROM team WHERE id=${custom.id}`), 1);
 	const unsent = [
 		{ selections: [{ teamKey: "worship", roleKeys: [], label: "Music" }] },
 		{ selections: [{ teamKey: "worship", roleKeys: [], personId: randomUUID() }] },
@@ -120,14 +218,22 @@ test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-0
 		Object.assign(sent.input, extra);
 		refused(await run(teamsWriter.initialize, sent), "invalid_input");
 	}
-	refused(
-		await init({
-			expectedVersion: "2",
-			mode: "import",
-			selections: [{ teamKey: "worship", roleKeys: ["foreign-plant-key"] }],
-		}),
-		"access_denied",
+	const foreign = K("B01-029");
+	assert.equal(
+		refused(
+			await init({
+				expectedVersion: "2",
+				mode: "import",
+				selections: [
+					{ teamKey: "facilities", roleKeys: ["facilities_lead"] },
+					{ teamKey: "worship", roleKeys: [String(foreign.action.arguments.role_key)] },
+				],
+			}),
+			"access_denied",
+		).code,
+		foreign.expected.result.error_code,
 	);
+	assert.equal((await tenantRows()) - untouchedRows, foreign.expected.result.imported_rows);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM team WHERE id=${custom.id}`), 1);
 	const beforePreview = await count(sql`SELECT count(*)::int AS n FROM team WHERE plant_id=${P}`);
 	const catalog = ok(await teamsReader.listImportTemplates(db, await viewer(), {}));
@@ -141,18 +247,39 @@ test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-0
 		selections: [{ teamKey: "worship", roleKeys: ["worship_lead"] }],
 	};
 	const same = initInput({ ...worship, requestKey: key() });
+	const chosen = K("B01-010");
 	const [first, second] = await Promise.all([run(teamsWriter.initialize, same), run(teamsWriter.initialize, same)]);
 	assert.equal(first.status, "ok", JSON.stringify(first));
 	assert.equal(second.status, "ok", JSON.stringify(second));
-	assert.deepEqual(first.value.teamKeys, ["worship"]);
-	assert.deepEqual(first.value.roleKeys, ["worship_lead"]);
+	assert.deepEqual(first.value.teamKeys, chosen.expected.result.team_keys);
+	assert.deepEqual(first.value.roleKeys, chosen.expected.result.role_keys);
+	assert.equal(first.value.newTenantRows, 2);
+	assert.equal((await tenantRows()) - untouchedRows, 2 + Number(chosen.expected.result.automatic_other_rows));
+	assert.deepEqual(
+		(
+			await admin.execute(sql`SELECT r.template_key FROM team_role r JOIN team t ON t.id=r.team_id
+			WHERE t.plant_id=${P} AND t.template_key='worship'`)
+		).rows.map((r) => r.template_key),
+		chosen.expected.result.role_keys,
+	);
 	assert.equal(second.value.receiptId, first.value.receiptId);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM team WHERE plant_id=${P} AND template_key='worship'`), 1);
 	const replay = ok(await run(teamsWriter.initialize, same));
 	assert.equal(replay.receiptId, first.value.receiptId);
+	const retried = K("B01-014");
+	assert.equal(
+		await count(sql`SELECT count(*)::int AS n FROM audit_event WHERE request_key=${same.requestKey}`),
+		retried.expected.result.receipts,
+	);
+	assert.equal(
+		(await count(sql`SELECT count(*)::int AS n FROM team_role WHERE plant_id=${P} AND template_key='worship_lead'`)) -
+			1,
+		retried.expected.result.duplicate_rows,
+	);
 	const named = await makeTeam("Worship");
-	const worshipId = (await admin.execute(sql`SELECT id FROM team WHERE plant_id=${P} AND template_key='worship'`))
-		.rows[0].id;
+	const worshipId = (
+		await admin.execute<{ id: string }>(sql`SELECT id FROM team WHERE plant_id=${P} AND template_key='worship'`)
+	).rows[0]!.id;
 	const renamed = ok(
 		await run(teamsWriter.edit, {
 			requestKey: key(),
@@ -160,12 +287,13 @@ test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-0
 			input: { teamId: worshipId, name: "Gathering music" },
 		}),
 	);
-	assert.equal(renamed.stableKey, "worship");
-	assert.equal(renamed.team.name, "Gathering music");
-	assert.equal(renamed.team.templateKey, "worship");
-	assert.equal((await admin.execute(sql`SELECT name FROM team WHERE id=${named.id}`)).rows[0].name, "Worship");
+	const relabeled = K("B01-013");
+	assert.equal(renamed.stableKey, relabeled.expected.result.stable_key);
+	assert.equal(renamed.team.name, relabeled.expected.result.label);
+	assert.equal(renamed.team.templateKey, relabeled.expected.result.stable_key);
+	assert.equal((await admin.execute(sql`SELECT name FROM team WHERE id=${named.id}`)).rows[0]!.name, "Worship");
 	assert.equal(
-		(await admin.execute(sql`SELECT template_key FROM team WHERE id=${named.id}`)).rows[0].template_key,
+		(await admin.execute(sql`SELECT template_key FROM team WHERE id=${named.id}`)).rows[0]!.template_key,
 		null,
 	);
 	refused(
@@ -196,13 +324,24 @@ test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-0
 			selections: [{ teamKey: "facilities", roleKeys: ["facilities_lead"], destinationTeamId: destination.id }],
 		}),
 	);
-	assert.equal(placed.newSelectedRoles, 1);
+	const placedCase = K("B01-030");
+	assert.equal(placed.newSelectedRoles, (placedCase.expected.result.roles as string[]).length);
+	assert.deepEqual(placed.roleKeys, ["facilities_lead"]);
+	assert.equal(placed.newTeams, 0);
 	const roleTeam = (
 		await admin.execute(sql`SELECT team_id FROM team_role WHERE plant_id=${P} AND template_key='facilities_lead'`)
-	).rows[0].team_id;
+	).rows[0]!.team_id;
 	assert.equal(roleTeam, destination.id);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM team_role WHERE team_id=${other.id}`), 0);
-	assert.equal((await admin.execute(sql`SELECT name FROM team WHERE id=${other.id}`)).rows[0].name, "Facilities");
+	assert.deepEqual(
+		{
+			...(
+				await admin.execute(sql`SELECT name, template_key, revision::text AS revision FROM team WHERE id=${other.id}`)
+			).rows[0],
+		},
+		{ name: "Facilities", template_key: null, revision: "1" },
+	);
+	assert.equal(placedCase.expected.result.other_same_name_team_changed, false);
 	const lead = ok(
 		await init({
 			expectedVersion: "2",
@@ -221,15 +360,29 @@ test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-0
 		0,
 	);
 	const pastorRole = (
-		await admin.execute(sql`SELECT id, team_id FROM team_role WHERE plant_id=${P} AND template_key='senior_pastor'`)
-	).rows[0];
+		await admin.execute<{ id: string; team_id: string }>(
+			sql`SELECT id, team_id FROM team_role WHERE plant_id=${P} AND template_key='senior_pastor'`,
+		)
+	).rows[0]!;
+	const pastorCase = K("B01-031");
+	assert.equal(pastorCase.expected.result.assigned_role, pastorCase.action.arguments.selected_role);
+	assert.equal(pastorCase.action.arguments.selected_role, "senior_pastor");
+	assert.equal(
+		await count(sql`SELECT count(*)::int AS n FROM team_tenure WHERE role_id=${pastorRole.id}`),
+		pastorCase.action.arguments.occupant ?? 0,
+	);
 	const pastor = await person("Pastor Pat");
-	ok(
+	const appointed = ok(
 		await run(teamsWriter.assignRole, {
 			requestKey: key(),
 			expectedRevision: await rev("team_role", pastorRole.id),
 			input: { roleId: pastorRole.id, teamId: pastorRole.team_id, personId: pastor },
 		}),
+	);
+	assert.deepEqual([appointed.roleId, appointed.personId], [pastorRole.id, pastor]);
+	assert.equal(
+		(await count(sql`SELECT count(*)::int AS n FROM seat`)) - seats,
+		pastorCase.expected.result.new_account_grants,
 	);
 	const occupied = ok(
 		await init({
@@ -245,7 +398,7 @@ test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-0
 				sql`SELECT tn.person_id FROM team_tenure tn JOIN team_role r ON r.id=tn.role_id
 					WHERE r.template_key='senior_pastor' AND tn.ended_on IS NULL AND r.plant_id=${P}`,
 			)
-		).rows[0].person_id,
+		).rows[0]!.person_id,
 		pastor,
 	);
 	const again = ok(
@@ -257,6 +410,8 @@ test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-0
 	);
 	assert.equal(again.newTeams, 0);
 	assert.equal(again.newSelectedRoles, 0);
+	assert.equal(await count(sql`SELECT count(*)::int AS n FROM team_role WHERE team_id=${named.id}`), 0);
+	assert.equal(relabeled.expected.result.custom_matched_by_name, false);
 	const later = ok(
 		await init({
 			expectedVersion: "2",
@@ -264,9 +419,11 @@ test("AC:B01-010 AC:B01-012 AC:B01-013 AC:B01-014 AC:B01-015 AC:B01-029 AC:B01-0
 			selections: [{ teamKey: "prayer", roleKeys: ["prayer_lead"] }],
 		}),
 	);
-	assert.equal(later.newSelectedRoles, 1);
-	assert.equal(later.importOfferAvailable, true);
+	const partial = K("B01-012");
+	assert.equal(later.newSelectedRoles, partial.expected.result.new_selected_roles);
+	assert.equal(later.importOfferAvailable, partial.expected.result.import_offer_available);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM account`), accounts);
+	assert.equal(await count(sql`SELECT count(*)::int AS n FROM seat`), seats);
 });
 
 test("AC:GAP-TEAM-002 AC:TARGET-TEAM-002 archive keeps history and the linked task", async () => {
@@ -309,7 +466,7 @@ test("AC:GAP-TEAM-002 AC:TARGET-TEAM-002 archive keeps history and the linked ta
 	assert.equal(page.ordinaryIds.includes(team.id), false);
 	assert.equal(page.archivedIds.includes(team.id), true);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM team_tenure WHERE role_id=${slot.id}`), 1);
-	assert.equal((await admin.execute(sql`SELECT team_id FROM task WHERE id=${taskId}`)).rows[0].team_id, team.id);
+	assert.equal((await admin.execute(sql`SELECT team_id FROM task WHERE id=${taskId}`)).rows[0]!.team_id, team.id);
 	const replay = ok(
 		await run(teamsWriter.archive, {
 			requestKey: archived.receiptId ? key() : key(),
@@ -336,7 +493,7 @@ test("AC:GAP-TEAM-002 AC:TARGET-TEAM-002 archive keeps history and the linked ta
 	assert.equal(corrected.team.name, "Archive desk corrected");
 	const history = ok(await teamsReader.listHistory(db, await viewer(), { teamId: team.id }));
 	assert.equal(history.entries.length > 0, true);
-	assert.equal(JSON.stringify(history).includes(actors[0].id), false);
+	assert.equal(JSON.stringify(history).includes(actors[0]!.id), false);
 });
 
 test("AC:TARGET-TEAM-005 AC:TARGET-TEAM-006 AC:GAP-TEAM-014 AC:TARGET-TEAM-014 a role has one live person, and lists hide safety fields", async () => {
@@ -368,9 +525,11 @@ test("AC:TARGET-TEAM-005 AC:TARGET-TEAM-006 AC:GAP-TEAM-014 AC:TARGET-TEAM-014 a
 	);
 	assert.equal(first.stage, "launch_team");
 	assert.equal(first.warning, null);
-	assert.equal((await admin.execute(sql`SELECT stage FROM person WHERE id=${alex}`)).rows[0].stage, "launch_team");
+	assert.equal((await admin.execute(sql`SELECT stage FROM person WHERE id=${alex}`)).rows[0]!.stage, "launch_team");
 	assert.equal(
-		Number((await admin.execute(sql`SELECT pipeline_position FROM person WHERE id=${alex}`)).rows[0].pipeline_position),
+		Number(
+			(await admin.execute(sql`SELECT pipeline_position FROM person WHERE id=${alex}`)).rows[0]!.pipeline_position,
+		),
 		0,
 	);
 	assert.equal(
@@ -443,7 +602,7 @@ test("AC:TARGET-TEAM-005 AC:TARGET-TEAM-006 AC:GAP-TEAM-014 AC:TARGET-TEAM-014 a
 	);
 	assert.equal(led.stage, "leader");
 	const derived = (await admin.execute(sql`SELECT leader_person_id, leader_source FROM team WHERE id=${team.id}`))
-		.rows[0];
+		.rows[0]!;
 	assert.equal(derived.leader_person_id, casey);
 	assert.equal(derived.leader_source, "role_derived");
 	ok(
@@ -454,7 +613,7 @@ test("AC:TARGET-TEAM-005 AC:TARGET-TEAM-006 AC:GAP-TEAM-014 AC:TARGET-TEAM-014 a
 		}),
 	);
 	assert.equal(
-		(await admin.execute(sql`SELECT leader_person_id, leader_source FROM team WHERE id=${team.id}`)).rows[0]
+		(await admin.execute(sql`SELECT leader_person_id, leader_source FROM team WHERE id=${team.id}`)).rows[0]!
 			.leader_source,
 		null,
 	);
@@ -488,7 +647,7 @@ test("AC:TARGET-TEAM-005 AC:TARGET-TEAM-006 AC:GAP-TEAM-014 AC:TARGET-TEAM-014 a
 		1,
 	);
 	const roles = ok(await teamsReader.listRoles(db, await viewer(), { teamId: team.id }));
-	assert.equal(roles.roles.find((item) => item.id === slot.id).desiredSkills, "guitar");
+	assert.equal(roles.roles.find((item) => item.id === slot.id)!.desiredSkills, "guitar");
 	assert.equal(JSON.stringify(roles).includes("background"), false);
 	assert.equal(JSON.stringify(roles).includes("penalty"), false);
 	const assignments = ok(await teamsReader.listPersonAssignments(db, await viewer(), { personId: alex }));
@@ -519,10 +678,10 @@ test("AC:TARGET-TEAM-005 AC:TARGET-TEAM-006 AC:GAP-TEAM-014 AC:TARGET-TEAM-014 a
 		}),
 	);
 	const leader = (await admin.execute(sql`SELECT leader_person_id, leader_source FROM team WHERE id=${team.id}`))
-		.rows[0];
+		.rows[0]!;
 	assert.equal(leader.leader_person_id, explicit);
 	assert.equal(leader.leader_source, "explicit");
-	assert.equal((await admin.execute(sql`SELECT stage FROM person WHERE id=${explicit}`)).rows[0].stage, "leader");
+	assert.equal((await admin.execute(sql`SELECT stage FROM person WHERE id=${explicit}`)).rows[0]!.stage, "leader");
 	assert.equal(
 		await count(
 			sql`SELECT count(*)::int AS n FROM audit_event WHERE subject_id=${explicit} AND action='people.stage_changed'`,
@@ -531,7 +690,7 @@ test("AC:TARGET-TEAM-005 AC:TARGET-TEAM-006 AC:GAP-TEAM-014 AC:TARGET-TEAM-014 a
 	);
 	assert.equal(
 		Number(
-			(await admin.execute(sql`SELECT pipeline_position FROM person WHERE id=${explicit}`)).rows[0].pipeline_position,
+			(await admin.execute(sql`SELECT pipeline_position FROM person WHERE id=${explicit}`)).rows[0]!.pipeline_position,
 		),
 		0,
 	);
@@ -595,8 +754,9 @@ test("AC:TARGET-TEAM-006 a second role on the same team counts as one team", asy
 
 test("AC:TARGET-TEAM-012 the org chart and its PDF use the same wrapped lines", async () => {
 	const longName = "A".repeat(200);
-	const root = (await admin.execute(sql`SELECT id FROM team WHERE plant_id=${P} AND template_key='leadership'`)).rows[0]
-		.id;
+	const root = (
+		await admin.execute<{ id: string }>(sql`SELECT id FROM team WHERE plant_id=${P} AND template_key='leadership'`)
+	).rows[0]!.id;
 	const named = await makeTeam(longName);
 	const hidden = await makeTeam("Hidden chart");
 	await run(teamsWriter.archive, {
@@ -621,8 +781,8 @@ test("AC:TARGET-TEAM-012 the org chart and its PDF use the same wrapped lines", 
 		chart.nodes.some((node) => node.id === named.id),
 		true,
 	);
-	assert.equal(chart.nodes.find((node) => node.id === named.id).parentId, root);
-	assert.equal(chart.nodes.find((node) => node.id === root).parentId, null);
+	assert.equal(chart.nodes.find((node) => node.id === named.id)!.parentId, root);
+	assert.equal(chart.nodes.find((node) => node.id === root)!.parentId, null);
 	const withArchived = ok(await teamsReader.readOrgChart(db, await viewer(), { includeArchived: true }));
 	assert.equal(
 		withArchived.nodes.some((node) => node.id === hidden.id),
@@ -640,13 +800,13 @@ test("AC:TARGET-TEAM-012 the org chart and its PDF use the same wrapped lines", 
 		assert.equal(exported.svg.includes(line), true);
 	}
 	assert.equal(JSON.stringify(exported.nodes).includes("account"), false);
-	assert.equal(Object.hasOwn(exported.nodes[0], "leaderName"), true);
+	assert.equal(Object.hasOwn(exported.nodes[0]!, "leaderName"), true);
 });
 
 test("AC:TARGET-TEAM-006 an archived ministry no longer counts toward how many ministries someone serves on", async () => {
 	const old = await makeTeam("Archived choir");
 	const pat = await person("Pat Archived", { stage: "launch_team" });
-	const assign = async (team, role) =>
+	const assign = async (team: { id: string }, role: { id: string }) =>
 		ok(
 			await run(teamsWriter.assignRole, {
 				requestKey: key(),
@@ -662,7 +822,6 @@ test("AC:TARGET-TEAM-006 an archived ministry no longer counts toward how many m
 			input: { teamId: old.id },
 		}),
 	);
-	// The tenure on the archived ministry stays open.
 	assert.equal(
 		await count(
 			sql`SELECT count(*)::int AS n FROM team_tenure tn JOIN team_role r ON r.id = tn.role_id
@@ -676,13 +835,12 @@ test("AC:TARGET-TEAM-006 an archived ministry no longer counts toward how many m
 	assert.equal(placed.warning, null);
 });
 
-/** Each object's byte offset in the xref table points at that object, and startxref points at the table. */
-function assertXref(pdf) {
+function assertXref(pdf: string) {
 	const bytes = Buffer.from(pdf, "latin1");
 	assert.equal(Buffer.byteLength(pdf), bytes.length, "the PDF is plain ASCII");
-	const start = Number(/startxref\n(\d+)\n%%EOF$/.exec(pdf)[1]);
+	const start = Number(/startxref\n(\d+)\n%%EOF$/.exec(pdf)![1]);
 	assert.equal(bytes.subarray(start, start + 4).toString(), "xref");
-	const [, size] = /^xref\n0 (\d+)\n/.exec(pdf.slice(start));
+	const [, size] = /^xref\n0 (\d+)\n/.exec(pdf.slice(start))!;
 	const rows = pdf
 		.slice(start)
 		.split("\n")
@@ -700,14 +858,13 @@ function assertXref(pdf) {
 		);
 	});
 	for (const [, length, stream] of pdf.matchAll(/<< \/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream/g))
-		assert.equal(Buffer.byteLength(stream), Number(length));
+		assert.equal(Buffer.byteLength(stream!), Number(length));
 }
-/** Every page's text lines with their baselines, read back from the PDF content streams. */
-function pdfPages(pdf) {
+function pdfPages(pdf: string) {
 	return [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(([, stream]) => {
-		const [, top] = /50 (\d+) Td/.exec(stream);
-		const [, leading] = /(\d+) TL/.exec(stream);
-		const texts = [...stream.matchAll(/^\((.*)\) Tj$/gm)].map((m) => m[1]);
+		const [, top] = /50 (\d+) Td/.exec(stream!)!;
+		const [, leading] = /(\d+) TL/.exec(stream!)!;
+		const texts = [...stream!.matchAll(/^\((.*)\) Tj$/gm)].map((m) => m[1]);
 		return texts.map((text, index) => ({ text, y: Number(top) - index * Number(leading) }));
 	});
 }
@@ -731,7 +888,6 @@ test("AC:TARGET-TEAM-012 the chart PDF writes Latin-1 names in WinAnsi and the e
 	assert.equal(/[^\x00-\x7f]/.test(exported.pdf), false, "no raw non-ASCII bytes");
 	assert.equal(exported.svg.includes("Ministerio de José"), true);
 	assertXref(exported.pdf);
-	// WinAnsi's own high characters keep their byte; anything outside WinAnsi is a visible "?".
 	const pdf = drawingPdf(["“Café” – €5 (ok) \\ 漢 😀"]);
 	assert.equal(pdf.includes("(\\223Caf\\351\\224 \\226 \\2005 \\(ok\\) \\\\ ? ?) Tj"), true, pdf);
 	assertXref(pdf);
@@ -751,16 +907,16 @@ test("AC:TARGET-TEAM-012 a chart of 60 ministries fits every line inside the PDF
 	assert.equal(pages.length > 1, true);
 	assert.match(pdf, new RegExp(`/Count ${pages.length} >>`));
 	assert.equal((pdf.match(/\/Type \/Page /g) ?? []).length, pages.length);
-	const [, , width, height] = /\/MediaBox \[(\d+) (\d+) (\d+) (\d+)\]/.exec(pdf).slice(1).map(Number);
+	const [, , width, height] = /\/MediaBox \[(\d+) (\d+) (\d+) (\d+)\]/.exec(pdf)!.slice(1).map(Number);
 	assert.deepEqual([width, height], [612, 792]);
 	assert.deepEqual(
 		pages.flat().map((line) => line.text),
 		lines,
 	);
 	for (const line of pages.flat())
-		assert.equal(line.y >= 36 && line.y <= height - 20, true, `${line.text} at ${line.y}`);
+		assert.equal(line.y >= 36 && line.y <= height! - 20, true, `${line.text} at ${line.y}`);
 	const svg = drawingSvg(lines);
-	const svgHeight = Number(/<svg [^>]*height="(\d+)"/.exec(svg)[1]);
+	const svgHeight = Number(/<svg [^>]*height="(\d+)"/.exec(svg)![1]);
 	const ys = [...svg.matchAll(/<text x="50" y="(\d+)">/g)].map((m) => Number(m[1]));
 	assert.equal(ys.length, 121);
 	assert.equal(svgHeight > Math.max(...ys) + 11, true, `${svgHeight} vs ${Math.max(...ys)}`);
@@ -769,10 +925,10 @@ test("AC:TARGET-TEAM-012 a chart of 60 ministries fits every line inside the PDF
 });
 
 test("AC:TARGET-TEAM-012 an archived Leadership template ministry is never the root of the chart", async () => {
-	// Own the setup: importing the Leadership template again is a no-op when it is already here.
 	ok(await init({ expectedVersion: "2", mode: "import", selections: [{ teamKey: "leadership", roleKeys: [] }] }));
-	const root = (await admin.execute(sql`SELECT id FROM team WHERE plant_id=${P} AND template_key='leadership'`)).rows[0]
-		.id;
+	const root = (
+		await admin.execute<{ id: string }>(sql`SELECT id FROM team WHERE plant_id=${P} AND template_key='leadership'`)
+	).rows[0]!.id;
 	const archiveRoot = ok(
 		await run(teamsWriter.archive, {
 			requestKey: key(),
@@ -781,12 +937,11 @@ test("AC:TARGET-TEAM-012 an archived Leadership template ministry is never the r
 		}),
 	);
 	try {
-		// The data Sebastian saw: only the template Leadership is archived, and a custom "Leadership" is live.
 		const custom = await makeTeam("Leadership");
 		const archivedRoot = ok(await teamsReader.readOrgChart(db, await viewer(), { includeArchived: true })).nodes;
-		assert.equal(archivedRoot.find((node) => node.id === root).parentId, null);
-		assert.equal(archivedRoot.find((node) => node.id === root).archived, true);
-		assert.equal(archivedRoot.find((node) => node.id === custom.id).parentId, null);
+		assert.equal(archivedRoot.find((node) => node.id === root)!.parentId, null);
+		assert.equal(archivedRoot.find((node) => node.id === root)!.archived, true);
+		assert.equal(archivedRoot.find((node) => node.id === custom.id)!.parentId, null);
 		assert.equal(
 			archivedRoot.some((node) => node.parentId === root),
 			false,
@@ -814,7 +969,7 @@ test("AC:TARGET-TEAM-012 an archived Leadership template ministry is never the r
 
 test("AC:TARGET-TEAM-002 one edit keeps an optional reason in the history", async () => {
 	const team = await makeTeam("Reason desk");
-	const edit = async (input) => {
+	const edit = async (input: object) => {
 		const at = await rev("team", team.id);
 		ok(await run(teamsWriter.edit, { requestKey: key(), expectedRevision: at, input: { teamId: team.id, ...input } }));
 	};
@@ -824,19 +979,18 @@ test("AC:TARGET-TEAM-002 one edit keeps an optional reason in the history", asyn
 	await edit({ name: "Reason desk three" });
 	await edit({ name: "Reason desk three" });
 	const found = await entries();
-	// The repeated edit changed nothing, so it adds no entry; the team's creation is the oldest.
 	assert.deepEqual(
 		found.map((entry) => entry.kind),
 		["edit", "edit", "edit", "create"],
 	);
 	const [none, blank, withReason] = found;
-	assert.deepEqual([withReason.reason, blank.reason, none.reason], ["Spelling fix", null, null]);
+	assert.deepEqual([withReason!.reason, blank!.reason, none!.reason], ["Spelling fix", null, null]);
 	assert.deepEqual(
-		found.slice(0, 3).map((entry) => entry.after.name),
+		found.slice(0, 3).map((entry) => entry.after!.name),
 		["Reason desk three", "Reason desk two", "Reason desk one"],
 	);
-	assert.equal(withReason.before.name, "Reason desk");
-	assert.equal(withReason.after.name, "Reason desk one");
+	assert.equal(withReason!.before!.name, "Reason desk");
+	assert.equal(withReason!.after!.name, "Reason desk one");
 	refused(
 		await run(teamsWriter.edit, {
 			requestKey: key(),
@@ -850,7 +1004,7 @@ test("AC:TARGET-TEAM-002 one edit keeps an optional reason in the history", asyn
 test("AC:TARGET-TEAM-004 a team leader can edit a role and still cannot change the church profile", async () => {
 	const team = await makeTeam("Leader desk");
 	const slot = await makeRole(team.id, "Lead title");
-	const linked = await person("Linked Lead", { account: actors[1].id, stage: "launch_team" });
+	const linked = await person("Linked Lead", { account: actors[1]!.id, stage: "launch_team" });
 	ok(
 		await run(teamsWriter.appointLeader, {
 			requestKey: key(),
@@ -909,13 +1063,16 @@ test("AC:TARGET-TEAM-004 a team leader can edit a role and still cannot change t
 		),
 		"access_denied",
 	);
+	const organizationEffects = { invitation: async () => {}, invalidate: () => sql`SELECT 1` };
 	const settings = sectionOperations({
-		organizations: {},
-		organizationEffects: {},
+		organizations: createOrganizationAdapter(organizationEffects, {
+			candidates: () => sql`SELECT NULL::uuid WHERE false`,
+		}),
+		organizationEffects,
 		effects: { replan: async () => "1" },
 		suppression: async () => "clear",
 	});
-	const plantRevision = (await admin.execute(sql`SELECT revision::text AS r FROM plant WHERE id=${P}`)).rows[0].r;
+	const plantRevision = (await admin.execute(sql`SELECT revision::text AS r FROM plant WHERE id=${P}`)).rows[0]!.r;
 	const profile = await tx((t) =>
 		settings.updatePlantProfile(t, ctx(1), {
 			requestKey: key(),
@@ -924,7 +1081,7 @@ test("AC:TARGET-TEAM-004 a team leader can edit a role and still cannot change t
 		}),
 	);
 	refused(profile);
-	assert.equal((await admin.execute(sql`SELECT name FROM plant WHERE id=${P}`)).rows[0].name, "Synthetic");
+	assert.equal((await admin.execute(sql`SELECT name FROM plant WHERE id=${P}`)).rows[0]!.name, "Synthetic");
 });
 
 test("AC:PERSONREF-TEAM-ROLE-LEADER-RETIRE retirement ends the open role and keeps the history", async () => {
@@ -939,7 +1096,7 @@ test("AC:PERSONREF-TEAM-ROLE-LEADER-RETIRE retirement ends the open role and kee
 		}),
 	);
 	const personRevision = await rev("person", alex);
-	const review = (await admin.execute(sql`SELECT material_revision::text AS r FROM plant WHERE id=${P}`)).rows[0].r;
+	const review = (await admin.execute(sql`SELECT material_revision::text AS r FROM plant WHERE id=${P}`)).rows[0]!.r;
 	ok(
 		await tx((t) =>
 			peopleWriter.retirePerson(
@@ -963,6 +1120,95 @@ test("AC:PERSONREF-TEAM-ROLE-LEADER-RETIRE retirement ends the open role and kee
 		members.history.some((item) => item.personId === alex),
 		true,
 	);
-	const leader = (await admin.execute(sql`SELECT leader_person_id FROM team WHERE id=${team.id}`)).rows[0];
+	const leader = (await admin.execute(sql`SELECT leader_person_id FROM team WHERE id=${team.id}`)).rows[0]!;
 	assert.equal(leader.leader_person_id, null);
+});
+
+test("INV-tenancy a non-admin cannot edit or retire a missing, foreign or other team's role, or lead an archived team or as a retired person", async () => {
+	const linked = await admin.execute(
+		sql`SELECT id FROM person WHERE linked_account_id=${actors[1]!.id} AND tenant_id=${P} AND state='live'`,
+	);
+	const lead = linked.rows[0]?.id ?? (await person("Role gate lead", { account: actors[1]!.id }));
+	const led = await makeTeam("Gate led desk");
+	const other = await makeTeam("Gate other desk");
+	const foreign = await makeTeam("Gate foreign desk", 3);
+	ok(
+		await run(teamsWriter.appointLeader, {
+			requestKey: key(),
+			expectedRevision: await rev("team", led.id),
+			input: { teamId: led.id, personId: lead },
+		}),
+	);
+	const mine = await makeRole(led.id, "Gate mine");
+	const theirs = await makeRole(other.id, "Gate theirs");
+	const abroad = ok(
+		await run(teamsWriter.createRole, { requestKey: key(), input: { teamId: foreign.id, name: "Gate abroad" } }, 3),
+	).role;
+	const attempt = async (roleId: string, who: number, op: "edit" | "retire") =>
+		run(
+			op === "edit" ? teamsWriter.editRole : teamsWriter.retireRole,
+			{
+				requestKey: key(),
+				expectedRevision:
+					(await admin.execute(sql`SELECT revision::text AS r FROM team_role WHERE id=${roleId}`)).rows[0]?.r ?? "1",
+				input: op === "edit" ? { roleId, name: "Gate renamed" } : { roleId },
+			},
+			who,
+		);
+	const denied = async (roleId: string) => {
+		for (const op of ["edit", "retire"] as const) refused(await attempt(roleId, 1, op), "access_denied");
+	};
+	const stored = () =>
+		admin.execute(sql`SELECT name, retired_at FROM team_role WHERE id IN (${mine.id}, ${theirs.id}, ${abroad.id})
+			ORDER BY name`);
+	const unchanged = (await stored()).rows;
+	for (const roleId of [randomUUID(), abroad.id, theirs.id]) await denied(roleId);
+	await admin.execute(sql`UPDATE team SET archived_at=clock_timestamp() WHERE id=${led.id}`);
+	await denied(mine.id);
+	await admin.execute(sql`UPDATE team SET archived_at=NULL WHERE id=${led.id}`);
+	await admin.execute(sql`UPDATE person SET state='retired' WHERE id=${lead}`);
+	try {
+		await denied(mine.id);
+	} finally {
+		await admin.execute(sql`UPDATE person SET state='live' WHERE id=${lead}`);
+	}
+	assert.deepEqual((await stored()).rows, unchanged);
+	assert.equal(ok(await attempt(mine.id, 1, "edit")).role.name, "Gate renamed");
+	ok(await attempt(mine.id, 1, "retire"));
+	assert.equal(ok(await attempt(theirs.id, 2, "edit")).role.name, "Gate renamed");
+	ok(await attempt(theirs.id, 2, "retire"));
+	assert.equal(
+		await count(sql`SELECT count(*)::int AS n FROM team_role WHERE id IN (${mine.id}, ${theirs.id})
+			AND retired_at IS NOT NULL`),
+		2,
+	);
+});
+
+test("AC:TARGET-TEAM-004 a leader is appointed only from a live person of this church onto a live team", async () => {
+	const team = await makeTeam("Appoint desk");
+	const live = await person("Appoint live");
+	const retired = await person("Appoint retired");
+	await admin.execute(sql`UPDATE person SET state='retired' WHERE id=${retired}`);
+	const abroad = await person("Appoint abroad", { plant: Q });
+	const appoint = async (personId: string, teamId: string = team.id, expectedRevision?: string) =>
+		run(teamsWriter.appointLeader, {
+			requestKey: key(),
+			expectedRevision:
+				expectedRevision ??
+				(await admin.execute(sql`SELECT revision::text AS r FROM team WHERE id=${teamId}`)).rows[0]?.r ??
+				"1",
+			input: { teamId, personId },
+		});
+	const unchanged = await rev("team", team.id);
+	for (const personId of [retired, abroad, randomUUID()]) refused(await appoint(personId), "invalid_subject");
+	refused(await appoint(live, team.id, String(Number(unchanged) + 1)), "conflict");
+	refused(await appoint(live, randomUUID()), "unavailable");
+	assert.equal(await rev("team", team.id), unchanged);
+	await admin.execute(sql`UPDATE team SET archived_at=clock_timestamp() WHERE id=${team.id}`);
+	refused(await appoint(live), "unavailable");
+	await admin.execute(sql`UPDATE team SET archived_at=NULL WHERE id=${team.id}`);
+	const appointed = ok(await appoint(live));
+	assert.equal(appointed.outcome, "changed");
+	assert.equal(appointed.team.leaderPersonId, live);
+	assert.equal(ok(await appoint(live)).outcome, "noop");
 });

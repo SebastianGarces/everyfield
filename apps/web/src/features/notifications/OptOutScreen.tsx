@@ -1,16 +1,13 @@
 "use client";
 
 import { Alert02Icon, Mail01Icon, MailRemove01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { Button, buttonVariants } from "@everyfield/ui/controls";
+import { Button, buttonVariants, InlineAlert } from "@everyfield/ui/controls";
 import { Icon, LogoMark, type IconSvgElement } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 import { applyEmailOptOut, undoEmailOptOut } from "./actions.ts";
 import { categoryLabel, type Category, type OptOut, type Outcome } from "./model.ts";
-
-// The email preferences page (screens.md, Phone screens), opened from the footer of a notification email. The token
-// is the only authority (REQ-NTF-012): opening the page only reads it, and a mail scanner that follows the link
-// changes nothing. Only the button turns the email off, and the undo it offers works for one hour.
+import { lost } from "@everyfield/contracts/common";
 
 export type OptOutView =
 	| { state: "unavailable" }
@@ -53,7 +50,7 @@ function Choice({ token, category, emailEnabled }: { token: string; category: Ca
 	const run = (send: () => Promise<Outcome<OptOut>>, next: (r: OptOut) => Done) =>
 		start(async () => {
 			setProblem(null);
-			const r = await send().catch(() => ({ status: "lost" }) as const);
+			const r = await send().catch(() => lost);
 			if (r.status === "ok") {
 				if (r.value.expired) return setExpired(true);
 				return setDone(next(r.value));
@@ -71,6 +68,7 @@ function Choice({ token, category, emailEnabled }: { token: string; category: Ca
 			() => applyEmailOptOut(token),
 			(r) => ({ kind: "off", undoToken: r.undoToken }),
 		);
+	const undoable = done?.kind === "off" ? done.undoToken : null;
 	const turnOn = (undoToken: string) =>
 		run(
 			() => undoEmailOptOut(undoToken),
@@ -109,23 +107,15 @@ function Choice({ token, category, emailEnabled }: { token: string; category: Ca
 					<Button variant="primary" className="w-full" loading={pending} onClick={turnOff}>
 						Turn off these emails
 					</Button>
-				) : done.kind === "off" && done.undoToken ? (
+				) : undoable ? (
 					<div className="flex flex-col gap-2">
-						<Button variant="secondary" className="w-full" loading={pending} onClick={() => turnOn(done.undoToken!)}>
+						<Button variant="secondary" className="w-full" loading={pending} onClick={() => turnOn(undoable)}>
 							Turn them back on
 						</Button>
 						<p className="text-center text-xs text-text-3">You can turn them back on here for one hour.</p>
 					</div>
 				) : null}
-				{problem ? (
-					<p
-						role="alert"
-						className="flex items-start gap-2 rounded-md bg-magenta-50 px-3.5 py-2.5 text-sm text-magenta-600"
-					>
-						<Icon icon={Alert02Icon} size={16} className="mt-px flex-none" />
-						{problem}
-					</p>
-				) : null}
+				<InlineAlert>{problem}</InlineAlert>
 				<SignIn quiet />
 			</div>
 		</Shell>

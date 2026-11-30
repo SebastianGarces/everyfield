@@ -1,109 +1,143 @@
-import { sql, type SQL } from "@everyfield/db/query";
+import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 import { liveRead } from "@everyfield/domain/access";
 import { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
+import { discoveryRead, fromDiscovery } from "../context/authority.ts";
 import { liveJob } from "../runtime/job.ts";
 import { mailReport } from "@everyfield/contracts/communication";
 import { COMMUNICATION_COMMANDS } from "../adapters/communication/commands/index.ts";
 import { MEETINGS_COMMANDS } from "../adapters/meetings/commands/index.ts";
+import { INVITATION_COMMANDS } from "../adapters/meetings/commands/invitation.ts";
 import { NOTIFICATION_COMMANDS } from "../adapters/notifications/commands/index.ts";
 import { untouchedMail } from "../adapters/communication/reads/index.ts";
+import { FOLLOWUP_COMMANDS } from "../adapters/followups/commands/index.ts";
+import { ASSESSMENT_INTELLIGENCE_COMMANDS, INTELLIGENCE_COMMANDS } from "../adapters/intelligence/commands/index.ts";
 import { PEOPLE_COMMANDS } from "../adapters/people/commands/index.ts";
+import { ASSESSMENT_COMMANDS } from "../adapters/people-assessments/commands/index.ts";
 import { SETTINGS_COMMANDS } from "../adapters/settings/index.ts";
+import { TASK_COMMANDS } from "../adapters/tasks/commands/index.ts";
+import { DOCUMENTS_COMMANDS } from "../adapters/documents/commands/index.ts";
 import { ORGANIZATION_COMMANDS } from "../adapters/people-organization/commands/index.ts";
 import { TEAMS_COMMANDS } from "../adapters/teams/commands/index.ts";
+import { ONBOARDING_COMMANDS } from "../adapters/onboarding/commands/index.ts";
+import { FEEDBACK_COMMANDS } from "../adapters/feedback/commands/index.ts";
+import { PIPELINE_COMMANDS } from "../adapters/pipeline/commands/index.ts";
+import { OVERSIGHT_COMMANDS } from "../adapters/oversight/commands/index.ts";
+import { LAUNCH_COMMANDS } from "../adapters/launch/commands/index.ts";
 import { currentPerson, importOutcome, personOutcome, type ReviewedWrite } from "./types.ts";
+import { WIKI_COMMANDS } from "../adapters/wiki/commands/index.ts";
+import { worded } from "../catalog/types.ts";
+import { articleLive } from "../conversations/liveness.ts";
 
-// The review read (evry.readReview): one projection and one access rule, used by readReview and by the conversation
-// page read, which brings every review card's review in its own statement. No conversation or run imports here, so the
-// conversation store can use it without an import cycle.
+export const refusalCode = (code: string) =>
+	code === "conflict" ? "revision_conflict" : code === "unavailable" ? "access_denied" : code;
 
-/** Every installed reviewed write. A model may propose only these, and only when the actor may use them natively. */
 export const REVIEWED_WRITES = {
 	...PEOPLE_COMMANDS,
+	...ASSESSMENT_COMMANDS,
 	...ORGANIZATION_COMMANDS,
 	...COMMUNICATION_COMMANDS,
 	...NOTIFICATION_COMMANDS,
 	...TEAMS_COMMANDS,
+	...INTELLIGENCE_COMMANDS,
 	...MEETINGS_COMMANDS,
+	...INVITATION_COMMANDS,
 	...SETTINGS_COMMANDS,
+	...ONBOARDING_COMMANDS,
+	...FEEDBACK_COMMANDS,
+	...PIPELINE_COMMANDS,
+	...ASSESSMENT_INTELLIGENCE_COMMANDS,
+	...TASK_COMMANDS,
+	...FOLLOWUP_COMMANDS,
+	...WIKI_COMMANDS,
+	...DOCUMENTS_COMMANDS,
+	...LAUNCH_COMMANDS,
+	...OVERSIGHT_COMMANDS,
 } as const;
 export type Operation = keyof typeof REVIEWED_WRITES;
 export const operation = z.enum(Object.keys(REVIEWED_WRITES) as [Operation]);
 
-/**
- * Which operations a caller offers the model. The turn offers every one; a recorded eval offers only the operations it
- * was recorded with, so its provider calls stay the recorded ones.
- */
 export type Offered = (operation: string) => boolean;
 export const everyOperation: Offered = () => true;
 
-export function allowedWrites(actor: EvryActor, offered: Offered = everyOperation) {
-	return (Object.values(REVIEWED_WRITES) as ReviewedWrite<unknown>[]).filter(
-		(w) => offered(w.operation) && w.allowed(actor),
-	);
-}
+export const NOW_WRITES = (Object.values(REVIEWED_WRITES) as ReviewedWrite<unknown>[]).flatMap((w) =>
+	w.approveNow ? [w.operation] : [],
+);
+export const REASON_WRITES = (Object.values(REVIEWED_WRITES) as ReviewedWrite<unknown>[]).flatMap((w) =>
+	w.approveNow?.reason ? [w.operation] : [],
+);
 
-/** The actor's own proposal in this exact context, for an operation the actor may still use natively. */
+export function allowedWrites(actor: EvryActor, offered: Offered = everyOperation) {
+	return (Object.values(REVIEWED_WRITES) as ReviewedWrite<unknown>[])
+		.filter((w) => offered(w.operation) && w.allowed(actor) && (w.offered?.(actor) ?? true))
+		.map((w) => worded(actor, w));
+}
+const visibleWrites = (actor: EvryActor) =>
+	(Object.values(REVIEWED_WRITES) as ReviewedWrite<unknown>[]).filter((w) => w.allowed(actor)).map((w) => w.operation);
+
 export const mine = (actor: EvryActor) =>
 	sql`p.account_id=${actor.accountId}::uuid AND p.tenant_id=${actor.owner.id}::uuid
-		AND p.operation=ANY(${sql.param(allowedWrites(actor).map((w) => w.operation))}::text[])`;
-/**
- * The review read (C32): the actor's own proposal under the lock-free live check, so a sign-out or seat change never
- * waits for it. Each operation keeps its native command's role floor (or higher) through `mine`: church changes need an
- * Owner or Admin, while anyone with a seat may review a change to their own account, and a Member may review a Meetings
- * write they may make natively (their own RSVP, their own ministry's team meeting).
- */
+		AND p.operation=ANY(${sql.param(visibleWrites(actor))}::text[])`;
 export const readable = (actor: EvryActor) =>
-	sql`${mine(actor)} AND ${liveRead({ session: actor.session, owner: actor.owner, seatId: actor.seatId ?? undefined })}`;
-/**
- * A review of a message that is no longer what the review showed. An edit or a time change moves the revision. A cancel
- * or a sent email changes only its mail rows, so the review also saved how many recipients the email service held with
- * no cancel asked. It can only be reviewed again.
- */
+	sql`((${mine(actor)} AND ${liveRead({ session: actor.session, owner: actor.owner, seatId: actor.seatId ?? undefined })})
+		OR (${ownSeating(actor)}) OR EXISTS(SELECT FROM conversation pc WHERE pc.id=p.conversation_id AND ${discoveryRead(actor, "pc")}))`;
+export const inDiscoveryChat = <A extends string>(alias: SqlLiteral<A>) =>
+	`EXISTS(SELECT FROM conversation pc WHERE pc.id=${alias}.conversation_id AND ${fromDiscovery("pc")})`;
+const SEATING = ["onboarding.createPlant", "discovery.convertToPlant"];
+const ownSeating = (actor: EvryActor) =>
+	sql`p.account_id=${actor.accountId}::uuid AND p.tenant_id=${actor.accountId}::uuid AND p.operation=ANY(${sql.param(SEATING)}::text[])
+		AND ${liveRead({ session: actor.session, owner: { kind: "account", id: actor.accountId } as never })}`;
+export const REVIEW_MINUTES = 15;
 export const staleMessage = (alias: string) =>
 	`coalesce(${alias}.review->'target'->>'kind'='message' AND NOT EXISTS(SELECT FROM communication t WHERE t.id=(${alias}.review->'target'->>'id')::uuid
 		AND t.plant_id=${alias}.tenant_id AND t.revision=(${alias}.input->>'expectedRevision')::bigint
 		AND ${untouchedMail("t")}=(${alias}.input->>'untouched')::int),false)`;
-/**
- * A proposal as its owner may see it now. The review status (pending, approved, cancelled, expired) is separate from
- * the recorded outcome of the approved revision. An approved revision without a saved outcome is executing while its
- * effect job can still make progress (runtime/job.ts) and unknown once it cannot. A review whose target is no longer
- * available withholds its fields; a saved receipt stays as it was. `now` is the database time the status was decided
- * at, so a card counts the approval down from the server's clock, never the browser's.
- */
-export const projection = (alias: string) =>
-	sql.raw(`jsonb_build_object('id',${alias}.id,'conversationId',${alias}.conversation_id,'operation',${alias}.operation,
+export const staleMerge = (alias: string) =>
+	`EXISTS(SELECT FROM person_merge pm WHERE pm.tenant_id=${alias}.tenant_id
+		AND greatest(pm.merged_at,pm.unmerged_at)>${alias}.expires_at-interval '${REVIEW_MINUTES} minutes'
+		AND (strpos(${alias}.input::text,pm.source_id::text)>0 OR strpos(${alias}.input::text,pm.survivor_id::text)>0
+			OR ${alias}.review->'target'->>'id' IN (pm.source_id::text,pm.survivor_id::text)))`;
+export const stale = (alias: string) => `(${staleMessage(alias)} OR ${staleMerge(alias)})`;
+const staleCause = (alias: string) =>
+	`CASE WHEN ${alias}.state='pending' THEN CASE WHEN ${staleMessage(alias)} THEN 'message' WHEN ${staleMerge(alias)} THEN 'merge' END END`;
+export const projection = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>
+	sql`${sql.raw(`jsonb_build_object('id',${alias}.id,'conversationId',${alias}.conversation_id,'operation',${alias}.operation,
 		'revision',${alias}.revision,'digest',${alias}.digest,'expiresAt',${alias}.expires_at,'approvedAt',${alias}.approved_at,
 		'status',CASE WHEN ${alias}.state='pending' AND ${alias}.expires_at<=clock_timestamp() THEN 'expired' ELSE ${alias}.state END,
 		'review',CASE WHEN ${alias}.review->'target'='null'::jsonb
-			OR ${alias}.review->'target'->>'kind' NOT IN ('person','message','team','role','training','responsibility','household','tag')
+			OR ${alias}.review->'target'->>'kind' NOT IN ('person','retired_person','message','team','role','training','responsibility','household','tag')
 			OR (${alias}.review->'target'->>'kind'='person' AND EXISTS(SELECT FROM person t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.tenant_id=${alias}.tenant_id AND t.state='live'))
+			OR (${alias}.review->'target'->>'kind'='retired_person' AND EXISTS(SELECT FROM person t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.tenant_id=${alias}.tenant_id))
 			OR (${alias}.review->'target'->>'kind'='message' AND EXISTS(SELECT FROM communication t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id))
+			OR (${alias}.review->'target'->>'kind'='task' AND EXISTS(SELECT FROM task t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id AND t.deleted_at IS NULL))
 			OR (${alias}.review->'target'->>'kind'='household' AND EXISTS(SELECT FROM household t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id))
 			OR (${alias}.review->'target'->>'kind'='tag' AND EXISTS(SELECT FROM tag t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id))
 			OR (${alias}.review->'target'->>'kind'='team' AND EXISTS(SELECT FROM team t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id))
 			OR (${alias}.review->'target'->>'kind'='role' AND EXISTS(SELECT FROM team_role t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id))
 			OR (${alias}.review->'target'->>'kind'='training' AND EXISTS(SELECT FROM training_program t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id))
 			OR (${alias}.review->'target'->>'kind'='responsibility' AND EXISTS(SELECT FROM responsibility t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id AND t.removed_at IS NULL))
+			OR (${alias}.review->'target'->>'kind'='article' AND `)}${articleLive(sql.raw(`(${alias}.review->'target'->>'id')::uuid`), sql.raw(`${alias}.tenant_id`))}${sql.raw(`)
+			OR (${alias}.review->'target'->>'kind'='plant' AND (${alias}.review->'target'->>'id')::uuid=${alias}.tenant_id)
 			OR (${alias}.review->'target'->>'kind'='meeting' AND EXISTS(SELECT FROM meeting t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id AND t.retired_at IS NULL))
 			OR (${alias}.review->'target'->>'kind'='venue' AND EXISTS(SELECT FROM venue t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.plant_id=${alias}.tenant_id))
+			OR (${alias}.review->'target'->>'kind'='document' AND EXISTS(SELECT FROM document t WHERE t.id=(${alias}.review->'target'->>'id')::uuid AND t.tenant_id=${alias}.tenant_id
+				AND (t.kind<>'church_document' OR t.archived_at IS NULL)))
+			OR ${alias}.review->'target'->>'kind'='template'
 			THEN ${alias}.review ELSE jsonb_build_object('target',NULL,'changes','[]'::jsonb,'withheld',true) END,
 		'outcome',coalesce(${alias}.outcome,(SELECT 'unknown' FROM job j WHERE j.id=${alias}.job_id AND ${alias}.state='approved'
-			AND NOT ${liveJob("j")})),
+			AND NOT ${liveJob("j")}),CASE WHEN ${alias}.state='approved' AND ${alias}.job_id IS NULL
+			AND ${alias}.approved_at<clock_timestamp()-interval '2 minutes' THEN 'unknown' END),
 		'executing',${alias}.state='approved' AND ${alias}.outcome IS NULL AND EXISTS(SELECT FROM job j WHERE j.id=${alias}.job_id
 			AND ${liveJob("j")}),
-		'stale',${alias}.state='pending' AND ${staleMessage(alias)},
-		'receipt',${alias}.receipt,'now',clock_timestamp())`);
+		'stale',${staleCause(alias)},
+		'receipt',${alias}.receipt,'now',clock_timestamp())
+		||CASE WHEN ${alias}.state='pending' AND ${inDiscoveryChat(alias)} THEN '{"closed":true}'::jsonb ELSE '{}'::jsonb END`)}`;
 
-/**
- * What a review is about. A person, message, team, role, training, responsibility, household or tag is withheld once it
- * is no longer available; a church, seat, invitation, connection, organization or account review is checked again by
- * its native command on approval.
- */
 const targetKind = z.enum([
 	"person",
+	"retired_person",
 	"message",
+	"task",
 	"team",
 	"role",
 	"training",
@@ -113,40 +147,51 @@ const targetKind = z.enum([
 	"meeting",
 	"venue",
 	"church",
+	"plant",
 	"seat",
 	"invitation",
 	"connection",
 	"organization",
 	"account",
+	"article",
+	"document",
+	"template",
+	"program",
 ]);
-const change = z.object({ field: z.string(), before: z.unknown(), after: z.unknown() });
-/** One person a change reaches beyond the target, such as each member of a household or each person tagged. */
-export const reviewedPerson = z.object({
+export const change = z.strictObject({ field: z.string(), before: z.unknown(), after: z.unknown() });
+export const reviewedPerson = z.strictObject({
 	id: z.uuid(),
 	label: z.string(),
 	changes: z.array(change),
-	/** Why this person will not change, such as already having the tag. */
 	unchanged: z.string().optional(),
 });
-/** One row of a reviewed import: what will happen to it, and why for a row that fails or is skipped. */
-export const reviewedRow = z.object({
+export const reviewedRow = z.strictObject({
 	row: z.int(),
 	outcome: z.enum(["create", "create_and_review", "skip", "fail"]),
 	label: z.string().nullable(),
 	reason: z.string().nullable(),
 });
-const review = z.object({
-	target: z.object({ kind: targetKind, id: z.uuid(), label: z.string() }).nullable(),
+const review = z.strictObject({
+	target: z
+		.strictObject({
+			kind: targetKind,
+			id: z.string(),
+			label: z.string(),
+			articleId: z.uuid().optional(),
+			href: z.string().optional(),
+			when: z.string().optional(),
+		})
+		.nullable(),
 	changes: z.array(change),
 	people: z.array(reviewedPerson).optional(),
 	rows: z.array(reviewedRow).optional(),
-	/** Plain facts the person should know before approving, such as what a time zone change moves. */
 	notes: z.array(z.string()).optional(),
-	/** A plain reason the change cannot be approved as asked (for example a send time outside the window). */
+	earlier: z.array(change).optional(),
 	refusal: z.string().optional(),
+	private: z.literal(true).optional(),
 	withheld: z.literal(true).optional(),
 });
-export const proposalRow = z.object({
+export const proposalRow = z.strictObject({
 	id: z.uuid(),
 	conversationId: z.uuid(),
 	operation,
@@ -158,35 +203,29 @@ export const proposalRow = z.object({
 	review,
 	outcome: z.enum(["completed", "failed", "refused", "unknown"]).nullable(),
 	executing: z.boolean(),
-	/** A pending message review whose message changed since (staleMessage): approving it is refused. */
-	stale: z.boolean(),
+	stale: z.enum(["message", "merge"]).nullable(),
 	receipt: z
-		.object({
+		.strictObject({
 			receiptId: z.uuid().optional(),
+			meetingId: z.uuid().optional(),
 			revision: z.string().optional(),
 			code: z.string().optional(),
-			/** What the email service confirmed, for a write that reaches it (adapters/communication). */
 			report: mailReport.optional(),
-			/** Each person a change reached and whether they changed (adapters/people-organization). */
 			people: z.array(personOutcome).optional(),
-			/** A reviewed import's saved receipt: its counts and each failed row's reason. */
 			import: importOutcome.optional(),
-			/** A refusal because a record changed: the records as they are now, so the card can show them. */
 			current: z.array(currentPerson).optional(),
+			reached: z.literal(true).optional(),
+			own: z.literal(true).optional(),
 		})
 		.nullable(),
 	now: z.coerce.date(),
+	closed: z.literal(true).optional(),
 });
 export type Proposal = z.infer<typeof proposalRow>;
 
-/** The current review of proposal `id` (a uuid expression) as the actor may read it now: no row when they may not. */
 export const currentReview = (actor: EvryActor, id: SQL) =>
 	sql`SELECT ${projection("p")} AS proposal FROM proposal p WHERE p.id=${id} AND ${readable(actor)}`;
 
-/**
- * Each proposal id that `ids` selects (one uuid column), keyed to its current review, or to null when the actor may no
- * longer read it. A subquery inside the caller's one statement.
- */
 export const reviewsOf = (actor: EvryActor, ids: SQL) =>
 	sql`coalesce((SELECT jsonb_object_agg(x.id,(${currentReview(actor, sql`x.id`)})) FROM (${ids}) x(id)),'{}'::jsonb)`;
 export const reviewMap = z.record(z.uuid(), proposalRow.nullable());

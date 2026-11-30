@@ -1,6 +1,9 @@
+import { counted, countWord } from "@everyfield/contracts/common";
 import type {
+	IntelligenceView,
 	PlantDirectory,
 	PlantDirectoryRow,
+	PlantPath,
 	PlantView,
 	Section,
 	SectionKey,
@@ -14,7 +17,11 @@ import {
 	BookOpen01Icon,
 	Calendar03Icon,
 	ChurchIcon,
+	Flag02Icon,
 	LockKeyIcon,
+	News01Icon,
+	Pulse02Icon,
+	StartUp02Icon,
 	ShieldUserIcon,
 	Task01Icon,
 	UserGroupIcon,
@@ -34,48 +41,55 @@ import { STAGE_DOT, STAGE_LABEL, StatusBadge, Tag } from "@everyfield/ui/display
 import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LENSES } from "@everyfield/contracts/intelligence";
+import { factText } from "../intelligence/assessment-model.ts";
+import { IntelligenceBody } from "./Intelligence.tsx";
 import {
+	attendanceText,
+	dayOf,
+	chosenText,
+	daysText,
+	gapText,
+	HEALTH,
 	HOME_HEADING,
+	intelligenceWords,
+	LAUNCH_STATE,
 	launchLabel,
 	leadLabel,
 	linkedLabel,
 	locality,
+	pathText,
 	phaseLabel,
-	plural,
+	progressText,
 	provenanceLabel,
+	regionText,
 	SECTIONS,
 	sharedCount,
 	STAGE_OF,
 	type OrganizationKind,
+	type OrganizationView,
+	VIEWS,
 } from "./model.ts";
 
-// The organization oversight pages (REQ-IDN-023, REQ-IDN-024; prototype #/network and #/network/plant). They show
-// names, localities, phases, dates and counts only, are read only for every organization role, and rank nothing:
-// plants are listed by name.
-
-/** Plants and Sending churches, a network's two views. A sending church has only its plants, so no tabs. */
-function NetworkTabs({ current }: { current: "plants" | "churches" }) {
+function ViewTabs({ kind, current }: { kind: OrganizationKind; current: OrganizationView }) {
 	const tab = (active: boolean) =>
 		cn(
-			"inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-2 font-medium text-ink-2 transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)]",
-			active && "bg-surface-raised text-ink shadow-[var(--ef-shadow-raised)]",
+			"inline-flex items-center gap-2 rounded-md px-3.5 py-2 font-medium text-ink-2 transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)]",
+			active && "bg-surface-raised shadow-[var(--ef-shadow-raised)]",
 		);
+	const { label, tabs } = VIEWS[kind];
 	return (
-		<nav aria-label="Network views" className="mb-5 flex w-max max-w-full gap-1 rounded-md bg-surface-2 p-1">
-			<Link
-				href="/network"
-				aria-current={current === "plants" ? "page" : undefined}
-				className={tab(current === "plants")}
-			>
-				Plants
-			</Link>
-			<Link
-				href="/network/sending-churches"
-				aria-current={current === "churches" ? "page" : undefined}
-				className={tab(current === "churches")}
-			>
-				Sending churches
-			</Link>
+		<nav aria-label={label} className="mb-5 flex w-max max-w-full gap-1 rounded-md bg-surface-2 p-1">
+			{tabs.map((t) => (
+				<Link
+					key={t.view}
+					href={t.href}
+					aria-current={current === t.view ? "page" : undefined}
+					className={tab(current === t.view)}
+				>
+					{t.label}
+				</Link>
+			))}
 		</nav>
 	);
 }
@@ -94,15 +108,17 @@ function PrivacyNote() {
 	);
 }
 
-/** One plant in a list: its name, locality and lead planter, phase, Launch Sunday and how it is linked. */
 function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
 	const place = locality(plant);
+	const region = regionText(plant);
+	const health = HEALTH[plant.health];
+	const path = pathText(plant.path);
 	return (
-		<li className="border-t border-line first:border-t-0">
+		<li className="border-t border-line first:border-t-0" data-health={plant.health}>
 			<Link
 				href={`/network/plants/${plant.plantId}`}
 				data-focus-inset=""
-				className="-mx-2 grid cursor-pointer grid-cols-[minmax(0,1fr)_9rem_8rem_12rem_auto] items-center gap-x-4 gap-y-2 rounded-md px-2 py-4 transition-colors hover:bg-hover max-app-md:grid-cols-[minmax(0,1fr)_auto]"
+				className="-mx-2 grid grid-cols-[minmax(0,1fr)_9rem_11rem_10rem_11rem_auto] items-center gap-x-4 gap-y-2 rounded-md px-2 py-4 transition-colors hover:bg-hover max-app-md:grid-cols-[minmax(0,1fr)_auto]"
 			>
 				<span className="flex min-w-0 items-center gap-3.5 max-app-md:col-start-1">
 					<CardIcon icon={ChurchIcon} tone="green" size={36} />
@@ -112,13 +128,22 @@ function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
 							{place ? `${place} · ` : ""}
 							{plant.leadPlanter ? `Lead planter ${plant.leadPlanter}` : leadLabel(plant)}
 						</span>
+						{region ? <span className="mt-0.5 block text-sm text-text-3">{region}</span> : null}
 					</span>
 				</span>
 				<Field label="Phase">
 					<Tag>{phaseLabel(plant.phase)}</Tag>
 				</Field>
-				<Field label="Launch Sunday">
-					<span className={plant.launchDate ? "text-ink" : "text-text-3"}>{launchLabel(plant.launchDate)}</span>
+				<Field label={path.label}>
+					<span className="min-w-0" data-path={plant.path.kind}>
+						<span className={cn("block", path.set ? "text-ink" : "text-text-3")}>{path.value}</span>
+						{path.detail ? <span className="block text-sm text-text-3">{path.detail}</span> : null}
+					</span>
+				</Field>
+				<Field label="Status">
+					<StatusBadge status={health.status} size="sm">
+						{health.label}
+					</StatusBadge>
 				</Field>
 				<Field label="Linked">
 					<span className="text-text-2">{provenanceLabel(plant)}</span>
@@ -133,7 +158,6 @@ function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
 	);
 }
 
-/** A row value with its label: the label is for screen readers on wide screens and shows on narrow ones. */
 function Field({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<span className="flex min-w-0 items-center gap-2 text-md max-app-md:col-span-2 max-app-md:pl-[50px]">
@@ -148,11 +172,12 @@ function PlantList({ plants, caption }: { plants: readonly PlantDirectoryRow[]; 
 		<div>
 			<div
 				aria-hidden="true"
-				className="grid grid-cols-[minmax(0,1fr)_9rem_8rem_12rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-md:hidden"
+				className="grid grid-cols-[minmax(0,1fr)_9rem_11rem_10rem_11rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-md:hidden"
 			>
 				<span>Plant</span>
 				<span>Phase</span>
-				<span>Launch Sunday</span>
+				<span>Launch or milestone</span>
+				<span>Status</span>
 				<span>Linked</span>
 				<span className="w-4" />
 			</div>
@@ -165,7 +190,6 @@ function PlantList({ plants, caption }: { plants: readonly PlantDirectoryRow[]; 
 	);
 }
 
-/** /network: the organization home. */
 export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory; kind: OrganizationKind }) {
 	const { organizationName, plants } = directory;
 	return (
@@ -174,11 +198,11 @@ export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory
 				title={organizationName}
 				subtitle={
 					plants.length
-						? `${plural(plants.length, "plant")} linked to you. You only see what each plant chooses to share.`
+						? `${counted(plants.length, "plant")} linked to you. You only see what each plant chooses to share.`
 						: "You only see what each plant chooses to share."
 				}
 			/>
-			{kind === "sending_network" ? <NetworkTabs current="plants" /> : null}
+			<ViewTabs kind={kind} current="plants" />
 			<Card as="section" aria-labelledby="plants-title">
 				<h2 id="plants-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
 					{HOME_HEADING[kind]}
@@ -224,10 +248,10 @@ const SHARE_TAG = {
 	unavailable: { label: "Couldn't load", status: "risk" },
 } as const;
 
-/** /network/plants/[plantId]: one plant as this organization sees it. */
 export function PlantScreen({ view }: { view: PlantView }) {
 	const { plant, sections } = view;
 	const place = locality(plant);
+	const region = regionText(plant);
 	const shared = sharedCount(sections);
 	return (
 		<div className="flex flex-col">
@@ -237,7 +261,7 @@ export function PlantScreen({ view }: { view: PlantView }) {
 				subtitle={
 					<span className="flex flex-wrap items-center gap-x-3 gap-y-2">
 						<Tag>{phaseLabel(plant.phase)}</Tag>
-						{[place, `Lead planter: ${leadLabel(plant)}`, linkedLabel(plant)].filter(Boolean).join(" · ")}
+						{[place, region, `Lead planter: ${leadLabel(plant)}`, linkedLabel(plant)].filter(Boolean).join(" · ")}
 					</span>
 				}
 				actions={
@@ -247,15 +271,13 @@ export function PlantScreen({ view }: { view: PlantView }) {
 					</StatusBadge>
 				}
 			/>
-			<Card size="sm" className="mb-5 flex-row items-center gap-4">
-				<CardIcon icon={Calendar03Icon} tone="amber" size={36} />
-				<div>
-					<p className="text-sm text-text-3">Launch Sunday</p>
-					<p className={cn("font-medium", plant.launchDate ? "text-ink" : "text-text-3")}>
-						{launchLabel(plant.launchDate)}
-					</p>
-				</div>
-			</Card>
+			{plant.path.kind === "milestone" ? (
+				<MilestoneCard plantName={plant.name} path={plant.path} />
+			) : (
+				<LaunchCard view={view} />
+			)}
+			<HealthCard view={view} />
+			{view.summary ? <SummaryCard view={view} summary={view.summary} /> : null}
 			<div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<h2 className="font-title text-title-sm tracking-[-0.02em] text-ink">What {plant.name} shares with you</h2>
 				<p className="text-sm text-text-3">Counts only. Names and notes are never shared.</p>
@@ -266,6 +288,228 @@ export function PlantScreen({ view }: { view: PlantView }) {
 				))}
 			</div>
 			<PrivacyNote />
+		</div>
+	);
+}
+
+function LaunchCard({ view }: { view: PlantView }) {
+	const { plant, launch } = view;
+	const date = plant.path.kind === "launch_sunday" ? plant.path.date : null;
+	if (launch.status === "withheld")
+		return (
+			<Card as="section" aria-label="Launch Sunday" size="sm" className="mb-5" data-launch="withheld">
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+					<CardIcon icon={Calendar03Icon} tone="amber" size={36} />
+					<div className="min-w-0 flex-1">
+						<p className="text-sm text-text-3">Launch Sunday</p>
+						<p className={cn("font-medium", date ? "text-ink" : "text-text-3")}>{launchLabel(date)}</p>
+					</div>
+					<StatusBadge status="unknown" size="sm">
+						Limited visibility
+					</StatusBadge>
+				</div>
+				<p className="mt-3 text-md text-text-2 text-pretty">
+					{plant.name} doesn&apos;t share Plant Intelligence findings with you, so its launch status, readiness and
+					outcome aren&apos;t shown. This is their choice.
+				</p>
+			</Card>
+		);
+	const state = LAUNCH_STATE[launch.state];
+	const gap = gapText(launch.preparation);
+	const days = launch.preparation.daysToLaunch;
+	return (
+		<Card as="section" aria-label="Launch Sunday" className="mb-5" data-launch={launch.state}>
+			<div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+				<div className="flex min-w-[240px] flex-1 items-center gap-4">
+					<CardIcon icon={StartUp02Icon} tone="amber" size={44} />
+					<div className="min-w-0">
+						<p className="text-sm text-text-3">{launch.outcome ? "Launch Sunday" : "Planned Launch Sunday"}</p>
+						<p className="font-title text-title-sm tracking-[-0.02em] text-ink">
+							{launchLabel(launch.outcome?.actualDate ?? launch.plannedDate)}
+						</p>
+					</div>
+					<StatusBadge status={state.status} size="sm">
+						{state.label}
+					</StatusBadge>
+				</div>
+				{launch.outcome ? (
+					<dl className="flex gap-8">
+						{(
+							[
+								["Attendance", launch.outcome.attendance],
+								["Decisions", launch.outcome.decisions],
+							] as const
+						).map(([label, n]) => (
+							<div key={label}>
+								<dt className="text-sm text-text-3">{label}</dt>
+								<dd
+									className={cn("num font-display text-[28px] leading-none", n === null ? "text-text-3" : "text-ink")}
+								>
+									{n === null ? "Not recorded" : n.toLocaleString("en-US")}
+								</dd>
+							</div>
+						))}
+					</dl>
+				) : (
+					<div>
+						<p className="text-sm text-text-3">Readiness</p>
+						<p className="font-medium text-ink">
+							{launch.milestones.total
+								? `${launch.milestones.completed} of ${launch.milestones.total} milestones completed`
+								: "Milestones start once Launch Sunday has a date"}
+						</p>
+					</div>
+				)}
+			</div>
+			{plant.health === "launch_readiness" && gap && days !== null ? (
+				<Card variant="callout" tone="amber" className="mt-4" data-concern="launch_readiness">
+					<CalloutLabel tone="amber" icon={StartUp02Icon}>
+						Launch readiness
+					</CalloutLabel>
+					<CalloutText className="text-md">
+						{daysText(days)}, with {gap}. {plant.name} sees the same on their Launch page.
+					</CalloutText>
+				</Card>
+			) : null}
+		</Card>
+	);
+}
+
+const PROGRESS_STATUS = {
+	reached: "positive",
+	not_reached: "measured",
+	withdrawn: "unknown",
+	withheld: "unknown",
+} as const;
+function MilestoneCard({ plantName, path }: { plantName: string; path: Extract<PlantPath, { kind: "milestone" }> }) {
+	const { progress } = path;
+	return (
+		<Card as="section" aria-label="Gathering milestone" className="mb-5" data-milestone={progress.status}>
+			<div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+				<div className="flex min-w-[240px] flex-1 items-center gap-4">
+					<CardIcon icon={Flag02Icon} tone="amber" size={44} />
+					<div className="min-w-0">
+						<p className="text-sm text-text-3">Milestone that ends the gathering phase</p>
+						<p className="font-title text-title-sm tracking-[-0.02em] text-balance text-ink">
+							{path.name ?? "Chosen milestone"}{" "}
+							<span className="font-sans text-md tracking-normal text-text-2">({chosenText(path, plantName)})</span>
+						</p>
+					</div>
+				</div>
+				<StatusBadge status={PROGRESS_STATUS[progress.status]} size="sm">
+					{progressText(progress) ?? "Limited visibility"}
+				</StatusBadge>
+			</div>
+			{progress.status === "withheld" ? (
+				<p className="mt-3 text-md text-text-2 text-pretty">
+					{plantName} doesn&apos;t share Plant Intelligence findings with you, so whether it has reached this milestone
+					isn&apos;t shown. This is their choice.
+				</p>
+			) : progress.status === "withdrawn" ? (
+				<p className="mt-3 text-md text-text-2 text-pretty">
+					This milestone is no longer offered to {plantName}, and they haven&apos;t recorded reaching it.
+				</p>
+			) : null}
+		</Card>
+	);
+}
+
+const LENS_LABEL = Object.fromEntries(LENSES.map((l) => [l.key, l.label])) as Record<string, string>;
+function HealthCard({ view }: { view: PlantView }) {
+	const { plant, assessment } = view;
+	const health = HEALTH[plant.health];
+	return (
+		<Card as="section" aria-labelledby="health-title" size="sm" className="mb-5" data-assessment={assessment.status}>
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<CardIcon icon={Pulse02Icon} tone="green" size={36} />
+				<div className="min-w-0 flex-1">
+					<h2 id="health-title" className="text-sm text-text-3">
+						Plant health
+					</h2>
+					<p className="font-medium text-ink">
+						{assessment.status === "withheld"
+							? "Plant Intelligence findings are not shared with you"
+							: assessment.status === "not_assessed"
+								? "No assessment has been released to you yet"
+								: `Phase ${assessment.phase} assessment, as of ${dayOf(assessment.asOf, view.timeZone)}`}
+					</p>
+				</div>
+				<StatusBadge status={health.status} data-health={plant.health}>
+					{health.label}
+				</StatusBadge>
+			</div>
+			{assessment.status === "released" ? (
+				assessment.concerns.length || assessment.withheld ? (
+					<ul className="mt-4 flex flex-col gap-2.5">
+						{assessment.concerns.map((c) => (
+							<li key={c.id} data-concern={c.id} className="rounded-md bg-surface-2 px-3.5 py-3">
+								<p className="flex flex-wrap items-center justify-between gap-2">
+									<span className="font-medium text-ink">{c.lens ? LENS_LABEL[c.lens] : "Launch progress"}</span>
+									<StatusBadge size="sm" status={c.severity === "high" ? "risk" : "attention"}>
+										{c.severity === "high" ? "Attention" : "Watch"}
+									</StatusBadge>
+								</p>
+								{c.evidence.length ? (
+									<ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">
+										{c.evidence.map((e) => (
+											<li key={e.key}>
+												{e.label}: <b className="font-semibold text-ink">{factText(e.value)}</b>
+											</li>
+										))}
+									</ul>
+								) : null}
+							</li>
+						))}
+						{assessment.withheld ? (
+							<li className="text-sm text-text-3">
+								{counted(assessment.withheld, "more concern rests", "more concerns rest")} on records {plant.name}{" "}
+								doesn&apos;t share with you.
+							</li>
+						) : null}
+					</ul>
+				) : (
+					<p className="mt-3 text-sm text-text-2">This assessment raised no concern.</p>
+				)
+			) : null}
+			<p className="mt-3 text-xs text-text-3">
+				{plant.name} sees each assessment first. You see it once they open it, or 72 hours after it is ready.
+			</p>
+		</Card>
+	);
+}
+
+function SummaryCard({ view, summary }: { view: PlantView; summary: NonNullable<PlantView["summary"]> }) {
+	return (
+		<Card as="section" aria-labelledby="summary-title" className="mb-5" data-summary-version={summary.version}>
+			<div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+				<CardIcon icon={News01Icon} tone="blue" size={36} />
+				<h2 id="summary-title" className="min-w-0 flex-1 font-semibold text-ink">
+					Launch summary
+				</h2>
+				<p className="text-sm text-text-3">Published {dayOf(summary.publishedAt, view.timeZone)}</p>
+			</div>
+			<p className="whitespace-pre-line text-ink text-pretty">{summary.body}</p>
+			<p className="mt-3 text-sm text-text-3">Written and published by {view.plant.name}.</p>
+		</Card>
+	);
+}
+
+export function IntelligenceScreen({ view, kind }: { view: IntelligenceView; kind: OrganizationKind }) {
+	const words = intelligenceWords(kind, view.organizationName);
+	return (
+		<div className="flex flex-col">
+			<PageHeader
+				title={words.title}
+				subtitle="Patterns across your plants, from what each one shares with you. A pattern needs at least 2 plants."
+			/>
+			<ViewTabs kind={kind} current="intelligence" />
+			<Card variant="callout" tone="ink" className="mb-5">
+				<CalloutLabel tone="ink" icon={ShieldUserIcon}>
+					How this works
+				</CalloutLabel>
+				<CalloutText className="text-md">{words.howItWorks}</CalloutText>
+			</Card>
+			<IntelligenceBody initial={view} words={words} />
 		</div>
 	);
 }
@@ -312,17 +556,10 @@ function SectionCard({
 	);
 }
 
-function Big({ value, unit, tone }: { value: ReactNode; unit: ReactNode; tone?: "attention" }) {
+function Big({ value, unit }: { value: ReactNode; unit: ReactNode }) {
 	return (
 		<p className="flex items-end gap-2.5">
-			<span
-				className={cn(
-					"num font-display text-[32px] leading-none tracking-[-0.02em] text-ink",
-					tone && "text-[var(--ef-amber-display)]",
-				)}
-			>
-				{value}
-			</span>
+			<span className="num font-display text-[32px] leading-none tracking-[-0.02em] text-ink">{value}</span>
 			<span className="pb-0.5 text-md text-text-2">{unit}</span>
 		</p>
 	);
@@ -342,7 +579,7 @@ function SectionCounts({
 			const stages = PERSON_STAGES.filter((s) => p.byStage[s] > 0);
 			return (
 				<>
-					<Big value={p.total.toLocaleString("en-US")} unit={p.total === 1 ? "person" : "people"} />
+					<Big value={p.total.toLocaleString("en-US")} unit={countWord(p.total, "person", "people")} />
 					<div aria-hidden="true" className="mt-4 flex h-2 overflow-hidden rounded-pill bg-surface-2">
 						{stages.map((s) => (
 							<span key={s} className={STAGE_DOT[STAGE_OF[s]]} style={{ flex: p.byStage[s] }} />
@@ -365,7 +602,7 @@ function SectionCounts({
 			return (
 				<div className="flex gap-8">
 					<Big value={t.open} unit="open" />
-					<Big value={t.overdue} unit="overdue" tone={t.overdue ? "attention" : undefined} />
+					<Big value={t.overdue} unit="overdue" />
 				</div>
 			);
 		}
@@ -388,10 +625,7 @@ function SectionCounts({
 							/>
 						))}
 					</div>
-					<p className="mt-2 text-sm text-text-3">
-						Attendance at the last {plural(m.meetings.length, "meeting")} · {m.attendedTotal.toLocaleString("en-US")} in
-						total
-					</p>
+					<p className="mt-2 text-sm text-text-3">{attendanceText(m)}</p>
 				</>
 			);
 		}
@@ -401,7 +635,7 @@ function SectionCounts({
 				<>
 					<Big value={`${t.rolesFilled} of ${t.roles}`} unit="roles filled" />
 					<p className="mt-3 text-sm text-text-3">
-						{plural(t.teams, "ministry", "ministries")}
+						{counted(t.teams, "ministry", "ministries")}
 						{t.trainingAssigned
 							? ` · Required training ${t.trainingComplete} of ${t.trainingAssigned} complete`
 							: " · No required training assigned"}
@@ -413,15 +647,14 @@ function SectionCounts({
 			const w = c as Extract<Section<"wiki">, { status: "shared" }>["counts"];
 			return (
 				<>
-					<Big value={w.finished} unit={w.finished === 1 ? "article finished" : "articles finished"} />
-					<p className="mt-3 text-sm text-text-3">{plural(w.inProgress, "article")} in progress</p>
+					<Big value={w.finished} unit={countWord(w.finished, "article finished", "articles finished")} />
+					<p className="mt-3 text-sm text-text-3">{counted(w.inProgress, "article")} in progress</p>
 				</>
 			);
 		}
 	}
 }
 
-/** /network/sending-churches: the sending churches linked to this network. */
 export function RosterScreen({ roster }: { roster: SendingChurchRoster }) {
 	const { churches, pendingInvitations } = roster;
 	return (
@@ -430,7 +663,7 @@ export function RosterScreen({ roster }: { roster: SendingChurchRoster }) {
 				title="Sending churches"
 				subtitle="Sending churches linked to your network. Their plants show here only when each plant links to you too."
 			/>
-			<NetworkTabs current="churches" />
+			<ViewTabs kind="sending_network" current="churches" />
 			<Card as="section" aria-labelledby="churches-title">
 				<div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 					<h2 id="churches-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
@@ -439,9 +672,9 @@ export function RosterScreen({ roster }: { roster: SendingChurchRoster }) {
 					{pendingInvitations ? (
 						<Link
 							href="/settings/sharing#connections"
-							className="cursor-pointer text-md text-text-2 underline-offset-[3px] hover:text-ink hover:underline"
+							className="text-md text-text-2 underline-offset-[3px] hover:text-ink hover:underline"
 						>
-							{plural(pendingInvitations, "pending invitation")}
+							{counted(pendingInvitations, "pending invitation")}
 						</Link>
 					) : (
 						<span className="text-md text-text-3">No pending invitations</span>
@@ -454,14 +687,14 @@ export function RosterScreen({ roster }: { roster: SendingChurchRoster }) {
 								<Link
 									href={`/network/sending-churches/${c.organizationId}`}
 									data-focus-inset=""
-									className="-mx-2 flex cursor-pointer items-center gap-3.5 rounded-md px-2 py-4 transition-colors hover:bg-hover"
+									className="-mx-2 flex items-center gap-3.5 rounded-md px-2 py-4 transition-colors hover:bg-hover"
 								>
 									<CardIcon icon={ChurchIcon} tone="blue" size={36} />
 									<span className="min-w-0 flex-1">
 										<span className="block text-[15px] font-medium text-ink">{c.name}</span>
 										<span className="mt-0.5 block text-md text-text-3">
 											{c.plants
-												? `${plural(c.plants, "plant")} linked to both you and ${c.name}`
+												? `${counted(c.plants, "plant")} linked to both you and ${c.name}`
 												: `No plant is linked to both you and ${c.name} yet`}
 										</span>
 									</span>
@@ -480,7 +713,6 @@ export function RosterScreen({ roster }: { roster: SendingChurchRoster }) {
 	);
 }
 
-/** /network/sending-churches/[id]: one sending church and the plants linked to both it and this network. */
 export function SendingChurchScreen({ church }: { church: SendingChurchView }) {
 	return (
 		<div className="flex flex-col">

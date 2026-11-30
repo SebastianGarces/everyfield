@@ -25,6 +25,12 @@ A path in an `evf.toml` owner class also waits for Sebastian. The classes are `d
 
 evf numbers tasks T-<n>. WP-NNN, FB-<n> and OPS-<n> stay as labels and in history.
 
+## Pinging Jonah
+
+Outside a seat, when you need Jonah, run `evf ping need --kind decision|gate|question|stuck|limit|merge --msg "<1-2 sentences>"`
+and wait; when done, `evf ping done --kind done|progress|report --msg "<what finished>" --link <PR or file>`. In a seat, evf
+pings him for `evf ask owner`, stuck or environment failures, usage limits and landings: never `ping done`; `ping need` only if nothing else fits.
+
 ## Rules
 
 - Three guards hold. Everything else is your judgment.
@@ -35,18 +41,26 @@ evf numbers tasks T-<n>. WP-NNN, FB-<n> and OPS-<n> stay as labels and in histor
   better-* skills. `evf.toml` sets every role to Opus 5.5 medium.
 - Use one portless preview per worktree (`bin/dev stack up`). No Vercel preview deployments, except `bin/qa` for Nora's
   QA previews (`docs/runbooks/qa-preview.md`).
+- Never start a database container by hand; use `bin/dev pg` or `bin/app up`, which the sweep cleans (`bin/dev help`).
 - The shared development database may be wiped and reseeded. Run the repo seed and preview scripts freely.
 - Follow `docs/architecture/patterns.md` and `docs/architecture/decisions.md` for shared mechanisms
   and durable rulings. Requirements describe end-state behavior.
 - The repository is public. PR bodies, commit messages and committed docs never describe an unfixed security
   weakness in detail: no affected route, field, input or way to trigger it. Reference the task id only, for example
-  "fixes a weakness tracked in T-NNN". The detail stays in the evf task.
+  "fixes a weakness tracked in T-NNN". The detail stays in the evf task. Read `.agents/skills/policy-writing/SKILL.md` before you change public legal text (privacy, terms).
 - Prove actual behavior. Tooling checks establish tooling behavior, not application acceptance.
 - Keep screenshots, traces and temporary verification scripts outside the repository.
 - Encode repeated corrections in a type, lint rule or test before adding written rules.
-- Every clickable element shows `cursor-pointer`: buttons, links, tabs, menu items, clickable rows, chips,
-  labelled checkboxes and radios, icon buttons. `packages/ui` primitives apply it, not call sites.
-  Disabled controls keep `cursor-not-allowed`.
+- Lint rules state the code rules, not comments: no comments, no effects, at most four state hooks per component or
+  hook, no timers in product code (`scripts/lint/everyfield-plugin.mjs`). A real exception is a survivor in
+  `scripts/lint/survivors/<area>.json` with its reason, and it waits for Sebastian. Never add to
+  `scripts/lint/baseline/`; after cleaning a file run `node scripts/lint/baseline.mjs --shrink`.
+- A feature's code lives in `apps/web/src/features/<feature>/`. Import another feature only through a file its
+  `scripts/lint/boundaries/` list makes public; `everyfield/feature-boundaries` enforces the layers (D95).
+- Every clickable element shows the pointer cursor through one base-layer rule in `packages/ui/src/controls/controls.css`,
+  keyed on semantics: links, native controls, toggle labels and the ARIA widget roles. It also gives disabled controls
+  `not-allowed` and busy ones `progress`. `everyfield/clickable-host` refuses a click handler on an element that is not
+  a control, and `everyfield/no-cursor-utility` refuses call-site cursor classes.
 - Every Evry adapter operation or catalog tool you add or change ships with recorded eval cases in
   `tests/evry/evals/`; the rule is in `.agents/skills/test-standard/SKILL.md`.
 - Put shared workflow rules in `evf.toml`, a role prompt or a skill, never a second host-specific hook.
@@ -80,9 +94,13 @@ Each `[role.*]` in `evf.toml` and the role notes its `.agents/role-prompts/<role
 | PR visual examples | `.agents/skills/pr/SKILL.md` |
 | Debugging | `.agents/skills/debug-with-traces/SKILL.md` |
 | Decisions | `.agents/skills/decisions/SKILL.md` |
+| Formal check for a new high-cost subsystem (permissions, billing) | `.agents/skills/create-formal-verification-skill/SKILL.md` |
+| Permissions model, its TLC check and conformance test | `.agents/skills/formal-permissions/SKILL.md` |
+| A diff touches a path in a formal `map.json` | `.agents/skills/maintain-formal-verification/SKILL.md` |
 | Previews | `.agents/skills/portless-preview/SKILL.md`, then the Everyfield rules in "Shared preview service" of `verify-preview` |
-| UI quality | better-interface and the better-* suite |
+| UI quality | better-interface and the better-* suite; before building a component `.agents/skills/beautiful-ui-check/SKILL.md`, for a library choice `.agents/skills/pick-ui-library/SKILL.md` |
 | Browser runs, preview stack, logs | `bin/dev help` |
+| Interactive browser checks, local seeded app | `bin/app help` |
 | QA previews | `docs/runbooks/qa-preview.md` |
 
 ## Principles
@@ -115,7 +133,6 @@ by your role, then others when needed. These are verbatim upstream copies pinned
 - `subtract-before-you-add`: Remove dead weight first.
 - `test-behavior-not-implementation`: Call code as users do; assert the exact result.
 - `type-system-discipline`: Illegal states unrepresentable; parse at boundaries.
-
 
 ## Progress and context
 

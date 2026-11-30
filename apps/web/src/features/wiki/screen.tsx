@@ -9,7 +9,7 @@ import {
 	PageHeader,
 	StatePanel,
 } from "@everyfield/ui/controls";
-import { humanCredit } from "@everyfield/contracts/wiki";
+import { articlePath, humanCredit, PHASE_NAME, stepsAround, type Step } from "@everyfield/contracts/wiki";
 import { Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import {
@@ -19,28 +19,16 @@ import {
 	OrderSettingsButton,
 	ReadStatus,
 	SourceBar,
-	TocRail,
 	WikiSearchButton,
 } from "./client.tsx";
 import { FixedFrame } from "../../components/frame/FixedFrame.tsx";
 import { FRAME, HEADER_GAP, SOURCE_BAR_GAP } from "./layout.ts";
 import { WikiEditor } from "./editor.tsx";
 import { ArticleFeedback } from "./feedback.tsx";
-import {
-	type ArticleVersion,
-	articleBlocks,
-	articlePath,
-	editPath,
-	percentLabel,
-	PHASE_NAME,
-	stepsAround,
-	type Listed,
-	type Step,
-} from "./model.ts";
+import { type ArticleVersion, articleBlocks, editPath, percentLabel, type Listed } from "./model.ts";
 import { ArticleBody } from "./prose.tsx";
+import { SuggestedTasks } from "../tasks/Suggested.tsx";
 import type { WikiPageData } from "./server.ts";
-
-// The signed-in wiki. The crawler preview does not use this screen.
 
 function Meter({ label, done, total }: { label: string; done: number; total: number }) {
 	const width = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -102,7 +90,7 @@ function StepCard({ step, direction }: { step: Step; direction: "previous" | "ne
 	return (
 		<Link
 			href={step.href}
-			className={`group flex cursor-pointer items-center gap-4 rounded-card bg-surface p-5 shadow-card transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${next ? "flex-row-reverse text-right app-sm:col-start-2" : ""}`}
+			className={`group flex items-center gap-4 rounded-card bg-surface p-5 shadow-card transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${next ? "flex-row-reverse text-right app-sm:col-start-2" : ""}`}
 		>
 			<Icon
 				icon={next ? ArrowRight01Icon : ArrowLeft01Icon}
@@ -120,7 +108,6 @@ function StepCard({ step, direction }: { step: Step; direction: "previous" | "ne
 	);
 }
 
-/** Owner and Admin only: two church versions have no order, so everyone reads the next version in line. */
 function OrderPrompt({ fallback }: { fallback: ArticleVersion | null }) {
 	return (
 		<Card variant="callout" tone="amber" className="mb-6">
@@ -149,7 +136,6 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 			: [];
 	const title = data.editing ? `Edit ${article?.article.title ?? "article"}` : (article?.article.title ?? "Wiki");
 	const phase = article?.article.phase;
-	// The stored credit belongs to the global article, so a church or network version shows its own name instead.
 	const credit = article && !article.version ? humanCredit(article.article.credit) : null;
 	const fixed = !data.editing;
 	const header = (
@@ -208,32 +194,19 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 		/>
 	);
 	const steps = article && !data.editing ? stepsAround(data.tree, article.article.articleId) : null;
-	return (
+	const frame = (
 		<FixedFrame fixed={fixed} className={FRAME}>
-			{article && !data.editing ? (
-				<ArticleSession
-					key={article.article.articleId}
-					articleId={article.article.articleId}
-					slug={article.article.slug}
-					source={source}
-					readingRevision={article.readingRevision}
-					plantId={article.plantId}
-					bookmarked={article.article.bookmarked}
-					observedFraction={article.article.observedFraction}
-					completed={article.article.completed}
-					updated={article.article.updatedLabel}
-				>
-					{header}
-				</ArticleSession>
-			) : (
-				header
-			)}
+			{header}
 			{article && article.sources.length && !data.editing ? (
 				<div className={SOURCE_BAR_GAP}>
 					<SourceBar
 						sources={article.sources}
 						currentId={article.currentSourceId}
 						preferredId={article.preferredSourceId}
+						defaultId={article.defaultSourceId}
+						personal={article.personal}
+						fallbackFrom={article.fallbackFrom}
+						plantName={article.plantName}
 						canOrder={article.canOrder}
 						order={article.order}
 					/>
@@ -244,7 +217,7 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 				phases={data.tree.phases}
 				more={data.tree.more}
 				currentId={article?.article.articleId}
-				toc={<TocRail items={headings} />}
+				headings={headings}
 				meter={
 					data.phaseRead ? (
 						<Meter
@@ -322,6 +295,7 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 						{article.orderPrompt ? <OrderPrompt fallback={article.version} /> : null}
 						<div id="wiki-article" className="rounded-card bg-surface px-6 py-8 shadow-card max-app-sm:px-4 sm:px-11">
 							<ArticleBody contentType={article.article.contentType} body={article.article.body} />
+							{article.suggestions ? <SuggestedTasks data={article.suggestions} /> : null}
 							{data.feedback ? (
 								<ArticleFeedback articleId={article.article.articleId} vote={data.feedback.vote} />
 							) : null}
@@ -367,5 +341,23 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 				)}
 			</ArticleColumns>
 		</FixedFrame>
+	);
+	return article && !data.editing ? (
+		<ArticleSession
+			key={article.article.articleId}
+			articleId={article.article.articleId}
+			slug={article.article.slug}
+			source={source}
+			readingRevision={article.readingRevision}
+			plantId={article.plantId}
+			bookmarked={article.article.bookmarked}
+			observedFraction={article.article.observedFraction}
+			completed={article.article.completed}
+			updated={article.article.updatedLabel}
+		>
+			{frame}
+		</ArticleSession>
+	) : (
+		frame
 	);
 }

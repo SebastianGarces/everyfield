@@ -1,12 +1,19 @@
-import { closeDatabase, database } from "@everyfield/db/client";
+import { closeDatabase, createDatabase } from "@everyfield/db/client";
 import { backfill, migrate } from "@everyfield/db/migrate";
+import { residentDiscoveryBackfill } from "../src/onboarding/backfill.ts";
+import { peopleAuditScrubBackfill } from "../src/people/audit-backfill.ts";
 import { commitmentCacheBackfill, mergeReferencesBackfill } from "../src/people/commitments/backfill.ts";
 
-// db:migrate, the only migration runner (C102): the SQL migrations, then the registered one-time backfills, which use
-// domain rules and so live here rather than in packages/db.
-const backfills = [commitmentCacheBackfill(), mergeReferencesBackfill()];
+const backfills = [
+	commitmentCacheBackfill(),
+	mergeReferencesBackfill(),
+	residentDiscoveryBackfill(),
+	peopleAuditScrubBackfill(),
+];
 
-const db = database();
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error("DATABASE_URL is required");
+const db = createDatabase({ connectionString, max: 5 });
 try {
 	const applied = await migrate(db);
 	const done = await backfill(db, backfills);

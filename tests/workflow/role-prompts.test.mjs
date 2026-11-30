@@ -1,5 +1,3 @@
-// evf reads evf.toml from the base branch and starts each seat with the role's prompt_file. A missing file stops the
-// seat from starting, and a dropped owner class lands work Sebastian asked to approve. Neither shows up until a seat runs.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -10,7 +8,6 @@ const toml = read("evf.toml");
 
 const ROLES = ["planner", "implementer", "ui", "simplifier", "ideator", "comparer", "prototype-merger", "verifier"];
 
-/** The body of one [role.<name>] table. */
 function role(name) {
 	const start = toml.indexOf(`[role.${name}]\n`);
 	assert.notEqual(start, -1, `evf.toml has [role.${name}]`);
@@ -32,6 +29,7 @@ test("every evf role has a prompt file on disk, with this repo's rules and no v1
 		assert.match(text, /This repository's rules/, path);
 		assert.match(text, /production database/, path);
 		assert.match(text, /390 and 1440 px/, path);
+		assert.match(text, /interactive browser checks with `bin\/app`/, path);
 		assert.doesNotMatch(text, /bin\/evf/, path);
 		shared.add(rulesOf(text));
 	}
@@ -62,4 +60,16 @@ test("the five owner classes stay in evf.toml, each with an owner outcome", () =
 	const names = classes.map((block) => /^name = "([^"]+)"$/m.exec(block)?.[1]);
 	assert.deepEqual(names, ["document-templates", "landing-marketing", "wiki", "brand-prototype", "workflow-gates"]);
 	for (const block of classes) assert.match(block, /^outcome = "owner"$/m);
+});
+
+test("the workflow-gates class asks the owner for .github/, evf.toml and the timing exemptions", () => {
+	const block = toml
+		.replace(/^\s*#.*$/gm, "")
+		.split("[[policy.class]]")
+		.find((text) => /^name = "workflow-gates"$/m.test(text));
+	assert.ok(block, "evf.toml has a workflow-gates class");
+	const paths = [.../^paths = \[(.*?)\]/ms.exec(block)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+	for (const path of [".github/", "evf.toml", "tests/workflow/integration-timing-exempt.json"])
+		assert.ok(paths.includes(path), `workflow-gates holds ${path}`);
+	assert.match(block, /^outcome = "owner"$/m);
 });

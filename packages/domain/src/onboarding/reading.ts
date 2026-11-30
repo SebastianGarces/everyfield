@@ -6,7 +6,6 @@ import { owner } from "@everyfield/contracts/common";
 import foundations from "../../../../docs/reference/discovery-foundations.json" with { type: "json" };
 import type { Tx } from "./core.ts";
 
-/** The foundation articles' ids, for a read that selects their readings. */
 export const foundationArticles = foundations.articles.map((a) => a.id);
 async function readingRows(tx: Tx, accounts: readonly string[]) {
 	const rows = await tx
@@ -44,13 +43,16 @@ async function readingRows(tx: Tx, accounts: readonly string[]) {
 		);
 	return rows;
 }
-/** One completed reading with its published source, from readingRows or the one-statement entry read. */
 export type ReadingRow = {
 	reading: { account_id: string; article_id: string; completed_fraction: string | null; completed_at: Date | null };
 	source: { id: string; tenant_id: string; revision_number: number | string };
 	kind: string;
 	organizationKind: string | null;
 };
+function completedAt(reading: ReadingRow["reading"]) {
+	if (!reading.completed_at) throw Error(`Reading of ${reading.article_id} has no completion time`);
+	return reading.completed_at;
+}
 function readingValue(accountId: string, rows: readonly ReadingRow[]) {
 	return c.ownDiscoveryReading.parse({
 		readerAccountId: accountId,
@@ -65,7 +67,7 @@ function readingValue(accountId: string, rows: readonly ReadingRow[]) {
 					revision: String(s.revision_number),
 				},
 				scrollRatio: Number(r.completed_fraction),
-				readAt: r.completed_at!.toISOString(),
+				readAt: completedAt(r).toISOString(),
 			})),
 	});
 }
@@ -73,7 +75,6 @@ export async function ownReading(tx: Tx, accountId: string) {
 	return readingValue(accountId, await readingRows(tx, [accountId]));
 }
 
-/** The plant's foundation reading from its current Owner and Admin lead candidates and their completed readings. */
 export function readingFrom(
 	plantId: string,
 	candidates: readonly { accountId: string; role: string; personId: string | null; lead: boolean }[],

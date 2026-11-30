@@ -1,31 +1,19 @@
 "use server";
 
-import { getViewer } from "@/server/request-context";
-import { tasksMount } from "@/server/tasks";
+import { seated } from "@/server/request-context";
+import { tasksMount } from "../tasks/mount.ts";
 
 import { recordId, revision } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/people";
-import { peopleReader, peopleWriter, readColumnOrders } from "@everyfield/domain/people";
-import type { z } from "zod";
-import { columnOf, parseQuery } from "./model.ts";
+import { peopleWriter, readColumnOrders } from "@everyfield/domain/people";
+import { z } from "zod";
+import { columnOf } from "./model.ts";
 import type { Outcome } from "../../components/save/model.ts";
-import { boundary, invalid, outcome, receipt, type Receipt } from "./boundary.ts";
-import { loadPeople, loadPerson, read, write, type PeopleView } from "./server.ts";
-
-// Server actions behind the People screens: the browser boundary. Each one rebuilds the viewer from the request,
-// parses the browser's input with the WP-011 contract schemas (a strict schema refuses any owner, account or authority
-// field), calls the producer and answers with an Outcome. A database failure reads as "lost": the browser may retry
-// with the same request key, and the producer replays a write that did commit instead of acting twice.
+import { outcome, parsed, receipt, type Receipt } from "./boundary.ts";
+import { write } from "./server.ts";
 
 type PlantPerson = z.infer<typeof c.plantPerson>;
-/**
- * A stage change or a retirement hands the person's open tasks to someone else, and their owed reminders follow them
- * through the tasks mount in the same transaction. A deployment without it cannot replan reminders, so these writes
- * are refused there and nothing is saved.
- */
-const unplanned = { status: "refused", code: "unavailable" } as const;
 type Saved = { person: PlantPerson; receipt: Receipt };
-/** A note change: the person's revision as saved now, the note's ID and revision, and the receipt. */
 type NoteSaved = {
 	personRevision: z.infer<typeof revision>;
 	receipt: Receipt;
@@ -33,38 +21,9 @@ type NoteSaved = {
 };
 export type { Receipt };
 
-/**
- * The person page again after this screen's change was refused as out of date: the person and the first Activity page,
- * so the next try uses the latest revision. Only this person is read, never the whole page.
- */
-export async function reloadPerson(
-	personId: string,
-): Promise<Outcome<{ person: PlantPerson; activities: z.infer<typeof c.activitiesResult> | null }>> {
-	return boundary(c.personRequest, { personId }, async (v, request) => {
-		const r = outcome(await loadPerson(v, request.personId, false), (page) => page);
-		if (r.status !== "ok") return r;
-		const { found, activities } = r.value;
-		if (found.status !== "available" || !("stage" in found.person)) return { status: "refused", code: "unavailable" };
-		return {
-			status: "ok",
-			value: { person: found.person, activities: activities?.status === "ok" ? activities.value : null },
-		};
-	});
-}
-
-/**
- * The People view for an address the screen has not loaded yet: the pipeline from the list, or the list from the
- * pipeline. Null when the viewer cannot read People; the screen then loads the page, which shows sign-in or the lock.
- */
-export async function loadPeopleView(search: unknown): Promise<PeopleView | null> {
-	const v = await getViewer();
-	if (!v?.people || typeof search !== "string" || search.length > 16_384) return null;
-	return loadPeople(v.people, parseQuery(new URLSearchParams(search)));
-}
-
 export async function createPerson(requestKey: string, input: unknown): Promise<Outcome<{ personId: string }>> {
-	return boundary(c.createPersonRequest, { requestKey, input }, async (v, request) =>
-		outcome(await write(v, (tx, ctx) => peopleWriter.createPerson(tx, ctx, request)), (r) => ({
+	return seated("access_denied", async (v) =>
+		outcome(await write(v, (tx, ctx) => peopleWriter.createPerson(tx, ctx, { requestKey, input })), (r) => ({
 			personId: r.person.id,
 		})),
 	);
@@ -76,31 +35,21 @@ export async function updatePerson(
 	personId: string,
 	patch: unknown,
 ): Promise<Outcome<Saved>> {
-	return boundary(
-		c.updatePersonRequest,
-		{ requestKey, expectedRevision, input: { personId, patch } },
-		async (v, request) =>
-			outcome(await write(v, (tx, ctx) => peopleWriter.updatePerson(tx, ctx, request)), (r) => ({
+	return seated("access_denied", async (v) =>
+		outcome(
+			await write(v, (tx, ctx) =>
+				peopleWriter.updatePerson(tx, ctx, { requestKey, expectedRevision, input: { personId, patch } }),
+			),
+			(r) => ({
 				person: r.person,
 				receipt: receipt(r),
-			})),
-	);
-}
-
-export async function statusWarnings(personId: string): Promise<Outcome<z.infer<typeof c.statusWarningsResult>>> {
-	return boundary(c.personRequest, { personId }, async (v, request) =>
-		outcome(await read(v, (tx, ctx) => peopleReader.getStatusWarnings(tx, ctx, request)), (r) => r),
+			}),
+		),
 	);
 }
 
 type ColumnOrder = Awaited<ReturnType<typeof readColumnOrders>>[number];
 
-/**
- * Changes a person's stage. The answer is the saved person and the columns the move touched, read in the same
- * transaction (D68): the column they joined and, when the pipeline names it, the column they left. Both revisions
- * move on with a change of column, so the pipeline shows what a reload would show, and its next move sends the
- * current revisions.
- */
 export async function changeStatus(
 	requestKey: string,
 	expectedRevision: string,
@@ -108,12 +57,11 @@ export async function changeStatus(
 	from?: unknown,
 ): Promise<Outcome<Saved & { columns: ColumnOrder[] }>> {
 	const left = c.pipelineColumn.safeParse(from);
-	return boundary(c.changeStatusRequest, { requestKey, expectedRevision, input }, async (v, request) => {
-		const reminders = tasksMount()?.reminders;
-		if (!reminders) return unplanned;
+	return seated("access_denied", async (v) => {
+		const { reminders } = tasksMount();
 		return outcome(
 			await write(v, async (tx, ctx) => {
-				const done = await peopleWriter.changeStatus(tx, ctx, request, reminders);
+				const done = await peopleWriter.changeStatus(tx, ctx, { requestKey, expectedRevision, input }, reminders);
 				if (done.status !== "ok") return done;
 				const joined = columnOf(done.value.person.stage);
 				const touched = left.success && left.data !== joined ? [joined, left.data] : [joined];
@@ -136,13 +84,17 @@ export async function retirePerson(
 	expectedRevision: string,
 	input: unknown,
 ): Promise<Outcome<Saved>> {
-	return boundary(c.retirePersonRequest, { requestKey, expectedRevision, input }, async (v, request) => {
-		const reminders = tasksMount()?.reminders;
-		if (!reminders) return unplanned;
-		return outcome(await write(v, (tx, ctx) => peopleWriter.retirePerson(tx, ctx, request, reminders)), (r) => ({
-			person: r.person,
-			receipt: receipt(r),
-		}));
+	return seated("access_denied", async (v) => {
+		const { reminders } = tasksMount();
+		return outcome(
+			await write(v, (tx, ctx) =>
+				peopleWriter.retirePerson(tx, ctx, { requestKey, expectedRevision, input }, reminders),
+			),
+			(r) => ({
+				person: r.person,
+				receipt: receipt(r),
+			}),
+		);
 	});
 }
 
@@ -151,11 +103,16 @@ export async function restorePerson(
 	expectedRevision: string,
 	personId: string,
 ): Promise<Outcome<Saved>> {
-	return boundary(c.restorePersonRequest, { requestKey, expectedRevision, input: { personId } }, async (v, request) =>
-		outcome(await write(v, (tx, ctx) => peopleWriter.restorePerson(tx, ctx, request)), (r) => ({
-			person: r.person,
-			receipt: receipt(r),
-		})),
+	return seated("access_denied", async (v) =>
+		outcome(
+			await write(v, (tx, ctx) =>
+				peopleWriter.restorePerson(tx, ctx, { requestKey, expectedRevision, input: { personId } }),
+			),
+			(r) => ({
+				person: r.person,
+				receipt: receipt(r),
+			}),
+		),
 	);
 }
 
@@ -165,16 +122,15 @@ export async function classifyAdult(
 	correction: boolean,
 	input: unknown,
 ): Promise<Outcome<Saved>> {
-	return boundary(c.classifyAdultRequest, { requestKey, expectedRevision, input }, async (v, request) => {
+	return seated("access_denied", async (v) => {
 		const method = correction ? peopleWriter.correctAdultClassification : peopleWriter.recordAdultClassification;
-		return outcome(await write(v, (tx, ctx) => method(tx, ctx, request)), (r) => ({
+		return outcome(await write(v, (tx, ctx) => method(tx, ctx, { requestKey, expectedRevision, input })), (r) => ({
 			person: r.person,
 			receipt: receipt(r),
 		}));
 	});
 }
 
-// A note moves the person revision on, so a note answer carries the person's new revision with the note's own.
 const noteSaved = (r: z.infer<typeof c.noteMutationResult>): NoteSaved => ({
 	personRevision: r.personRevision,
 	receipt: receipt(r),
@@ -185,8 +141,11 @@ export async function addNote(
 	expectedRevision: string,
 	input: unknown,
 ): Promise<Outcome<NoteSaved>> {
-	return boundary(c.addNoteRequest, { requestKey, expectedRevision, input }, async (v, request) =>
-		outcome(await write(v, (tx, ctx) => peopleWriter.addNote(tx, ctx, request)), noteSaved),
+	return seated("access_denied", async (v) =>
+		outcome(
+			await write(v, (tx, ctx) => peopleWriter.addNote(tx, ctx, { requestKey, expectedRevision, input })),
+			noteSaved,
+		),
 	);
 }
 export async function editNote(
@@ -194,8 +153,11 @@ export async function editNote(
 	expectedRevision: string,
 	input: unknown,
 ): Promise<Outcome<NoteSaved>> {
-	return boundary(c.editNoteRequest, { requestKey, expectedRevision, input }, async (v, request) =>
-		outcome(await write(v, (tx, ctx) => peopleWriter.editNote(tx, ctx, request)), noteSaved),
+	return seated("access_denied", async (v) =>
+		outcome(
+			await write(v, (tx, ctx) => peopleWriter.editNote(tx, ctx, { requestKey, expectedRevision, input })),
+			noteSaved,
+		),
 	);
 }
 export async function deleteNote(
@@ -203,51 +165,29 @@ export async function deleteNote(
 	expectedRevision: string,
 	input: unknown,
 ): Promise<Outcome<NoteSaved>> {
-	return boundary(c.deleteNoteRequest, { requestKey, expectedRevision, input }, async (v, request) =>
-		outcome(await write(v, (tx, ctx) => peopleWriter.deleteNote(tx, ctx, request)), noteSaved),
-	);
-}
-
-export async function loadActivities(personId: string, page = 1): Promise<Outcome<z.infer<typeof c.activitiesResult>>> {
-	return boundary(c.activityRequest, { personId, limit: 50, page }, async (v, request) =>
-		outcome(await read(v, (tx, ctx) => peopleReader.getActivities(tx, ctx, request)), (r) => r),
-	);
-}
-
-/** One page of one pipeline column. */
-export async function loadColumn(
-	query: Record<string, unknown>,
-	column: string,
-	page: number,
-): Promise<Outcome<z.infer<typeof c.pipelineResult>["groups"][number]>> {
-	const col = c.pipelineColumn.safeParse(column);
-	if (!col.success) return invalid;
-	return boundary(c.listPeopleRequest, { ...query, view: "pipeline", page, column: col.data }, async (v, request) =>
-		outcome(await read(v, (tx, ctx) => peopleReader.getPipelineData(tx, ctx, request)), (r) =>
-			r.groups.find((g) => g.column === col.data)!,
+	return seated("access_denied", async (v) =>
+		outcome(
+			await write(v, (tx, ctx) => peopleWriter.deleteNote(tx, ctx, { requestKey, expectedRevision, input })),
+			noteSaved,
 		),
 	);
 }
 
-/**
- * Places one person in a pipeline column, after another person or first. The
- * answer is that column as it stands after the command, read in the same transaction after the producer locked the
- * column row: its order and its revision, never the whole pipeline (D68). A replayed request (same key after a lost
- * answer) may answer with a later actor's order; the pair still matches, so a next move can never pair an old order
- * with a newer revision.
- */
+const reorderedColumn = z.object({ column: c.pipelineColumn });
+
 export async function reorderPipeline(
 	requestKey: string,
 	expectedRevision: string,
 	input: unknown,
 ): Promise<Outcome<{ outcome: "changed" | "noop" } & ColumnOrder>> {
-	return boundary(c.reorderPipelineRequest, { requestKey, expectedRevision, input }, async (v, request) =>
+	return parsed(reorderedColumn, input, async (v, { column: moved }) =>
 		outcome(
 			await write(v, async (tx, ctx) => {
-				const done = await peopleWriter.reorderPipeline(tx, ctx, request);
+				const done = await peopleWriter.reorderPipeline(tx, ctx, { requestKey, expectedRevision, input });
 				if (done.status !== "ok") return done;
-				const [column] = await readColumnOrders(tx, ctx, [request.input.column]);
-				return { status: "ok", value: { outcome: done.value.outcome, ...column! } };
+				const [column] = await readColumnOrders(tx, ctx, [moved]);
+				if (!column) throw new Error("The reordered pipeline column has no order");
+				return { status: "ok", value: { outcome: done.value.outcome, ...column } };
 			}),
 			(r) => r,
 		),

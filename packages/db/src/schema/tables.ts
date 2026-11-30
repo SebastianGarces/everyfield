@@ -1,4 +1,3 @@
-// Explicit schema authority. The frozen SQL is the baseline; evolve these declarations with Kit.
 import {
 	pgTable,
 	text,
@@ -133,6 +132,9 @@ export const affiliation = pgTable(
 		consent_revision: int64("consent_revision")
 			.notNull()
 			.default(sql`1`),
+		share_foundations: boolean("share_foundations")
+			.notNull()
+			.default(sql`false`),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "affiliation_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })
@@ -171,6 +173,7 @@ export const affiliation = pgTable(
 			sql`((plant_id IS NOT NULL) OR (NOT (share_people OR share_meetings OR share_tasks OR share_ministry_teams OR share_wiki OR share_activity OR shared_findings)))`,
 		),
 		check("affiliation_consent_revision_check", sql`(consent_revision >= 1)`),
+		check("affiliation_ck_3", sql`((account_id IS NOT NULL) OR (NOT share_foundations))`),
 		index("affiliation_ref_3").using("btree", table.organization_id.asc().nullsLast()),
 		index("affiliation_ref_4").using("btree", table.invitation_id.asc().nullsLast()),
 		index("affiliation_ref_5").using("btree", table.recognition_operation_id.asc().nullsLast()),
@@ -282,7 +285,6 @@ export const article_revision = pgTable(
 			.array()
 			.notNull()
 			.default(sql`ARRAY[]::text[]`),
-		// Set by the article_revision_search_vector trigger on every insert and update; writers never name it.
 		search_vector: tsvector("search_vector").notNull(),
 	},
 	(table): PgTableExtraConfigValue[] => [
@@ -432,6 +434,10 @@ export const attestation = pgTable(
 			"attestation_ck_5",
 			sql`((key <> ALL (ARRAY['values_documented'::text, 'financial_base_established'::text, 'core_group_giving'::text, 'prayer_leader_assigned'::text, 'prayer_rhythm_established'::text, 'prayer_in_gatherings'::text, 'systems_tested'::text])) OR (((state = 'answered'::text) AND (answer IS NOT NULL)) OR ((state = ANY (ARRAY['unanswered'::text, 'retracted'::text])) AND (answer IS NULL))))`,
 		),
+		check(
+			"attestation_ck_6",
+			sql`(((key <> 'worship_agreement'::text) OR (person_id IS NOT NULL)) AND ((key <> ALL (ARRAY['community'::text, 'relationship'::text])) OR ((person_id IS NULL) AND (statement IS NOT NULL))))`,
+		),
 		index("attestation_ref_1").using("btree", table.reference_version_id.asc().nullsLast()),
 		index("attestation_ref_2").using("btree", table.person_id.asc().nullsLast(), table.plant_id.asc().nullsLast()),
 		uniqueIndex("attestation_uq_1")
@@ -452,7 +458,6 @@ export const attestation_revision = pgTable(
 		attestation_id: uuid("attestation_id").notNull(),
 		revision: int64("revision").notNull(),
 		key: text("key").notNull(),
-		// The Person this revision was about when it was written. A merge moves the current attestation and leaves this.
 		person_id: uuid("person_id"),
 		kind: text("kind", { enum: ["answered", "corrected", "retracted", "reaffirmed"] }).notNull(),
 		answer: boolean("answer"),
@@ -513,7 +518,7 @@ export const attestation_revision = pgTable(
 		),
 		check(
 			"attestation_revision_ck_5",
-			sql`(key = ANY (ARRAY['values_documented'::text, 'financial_base_established'::text, 'core_group_giving'::text, 'prayer_leader_assigned'::text, 'prayer_rhythm_established'::text, 'prayer_in_gatherings'::text, 'systems_tested'::text, 'leadership_candidate'::text]))`,
+			sql`(key = ANY (ARRAY['values_documented'::text, 'financial_base_established'::text, 'core_group_giving'::text, 'prayer_leader_assigned'::text, 'prayer_rhythm_established'::text, 'prayer_in_gatherings'::text, 'systems_tested'::text, 'leadership_candidate'::text, 'worship_agreement'::text, 'community'::text, 'relationship'::text]))`,
 		),
 		check(
 			"attestation_revision_ck_6",
@@ -697,7 +702,6 @@ export const commitment = pgTable(
 			table.plant_id.asc().nullsLast(),
 		),
 		index("commitment_ref_3").using("btree", table.object_id.asc().nullsLast(), table.plant_id.asc().nullsLast()),
-		// One private document belongs to one card.
 		uniqueIndex("commitment_object_uq").using("btree", table.object_id.asc().nullsLast()),
 	],
 );
@@ -1147,11 +1151,11 @@ export const enrollment_milestone = pgTable(
 		enrollment_id: uuid("enrollment_id").notNull(),
 		version_id: uuid("version_id").notNull(),
 		milestone_id: uuid("milestone_id").notNull(),
-		source: text("source", { enum: ["program_leader"] }).notNull(),
+		source: text("source", { enum: ["program_leader", "resident"] }).notNull(),
 		completed_on: date("completed_on", { mode: "string" }).notNull(),
 		recorder_id: uuid("recorder_id").notNull(),
-		confirmer_id: uuid("confirmer_id").notNull(),
-		confirmed_at: timestamp("confirmed_at", { withTimezone: true, mode: "date" }).notNull(),
+		confirmer_id: uuid("confirmer_id"),
+		confirmed_at: timestamp("confirmed_at", { withTimezone: true, mode: "date" }),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({
@@ -1184,7 +1188,11 @@ export const enrollment_milestone = pgTable(
 			.onUpdate("no action"),
 		primaryKey({ name: "enrollment_milestone_pkey", columns: [table.id] }),
 		unique("enrollment_milestone_once").on(table.enrollment_id, table.milestone_id),
-		check("enrollment_milestone_source", sql`(source = 'program_leader'::text)`),
+		check("enrollment_milestone_source", sql`(source = ANY (ARRAY['program_leader'::text, 'resident'::text]))`),
+		check(
+			"enrollment_milestone_confirmed",
+			sql`(((confirmer_id IS NULL) = (confirmed_at IS NULL)) AND ((source = 'resident'::text) OR (confirmed_at IS NOT NULL)))`,
+		),
 		index("enrollment_milestone_milestone_idx").using(
 			"btree",
 			table.milestone_id.asc().nullsLast(),
@@ -1299,6 +1307,12 @@ export const discovery = pgTable(
 		revision: int64("revision")
 			.notNull()
 			.default(sql`1`),
+		steps: jsonb("steps")
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		steps_revision: int64("steps_revision")
+			.notNull()
+			.default(sql`1`),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "discovery_fk_0", columns: [table.account_id], foreignColumns: [account.id] })
@@ -1328,6 +1342,8 @@ export const discovery = pgTable(
 			sql`(journey_answer = ANY (ARRAY['existing'::text, 'unsure'::text, 'discerning'::text, 'skip'::text]))`,
 		),
 		check("discovery_ck_4", sql`(launch_answer = ANY (ARRAY['planned'::text, 'no_date'::text, 'skip'::text]))`),
+		check("discovery_ck_5", sql`(jsonb_typeof(steps) = 'array'::text)`),
+		check("discovery_ck_6", sql`(steps_revision >= 1)`),
 		index("discovery_ref_1").using("btree", table.converted_plant_id.asc().nullsLast()),
 		index("discovery_ref_2").using("btree", table.conversion_operation_id.asc().nullsLast()),
 	],
@@ -1344,7 +1360,6 @@ export const document = pgTable(
 		}).notNull(),
 		title: text("title").notNull(),
 		current_revision_id: uuid("current_revision_id"),
-		/** For a Church Document or church template this marks it deleted; archive is `church_archived_at` (D-935). */
 		archived_at: timestamp("archived_at", { withTimezone: true, mode: "date" }),
 		copied_from_revision_id: uuid("copied_from_revision_id"),
 		copied_from_hash: text("copied_from_hash"),
@@ -1357,9 +1372,7 @@ export const document = pgTable(
 		use_church_branding: boolean("use_church_branding"),
 		input_provenance: jsonb("input_provenance"),
 		description: text("description"),
-		/** When an Owner or Admin archived this Church Document: it leaves the library and stays readable (T-9). */
 		church_archived_at: timestamp("church_archived_at", { withTimezone: true, mode: "date" }),
-		/** Who archived it; set with `church_archived_at`. */
 		church_archived_by: uuid("church_archived_by"),
 	},
 	(table): PgTableExtraConfigValue[] => [
@@ -1993,6 +2006,8 @@ export const job = pgTable(
 				"people_import",
 				"evry_effect",
 				"feedback_publication",
+				"assessment",
+				"wiki_embedding",
 			],
 		}).notNull(),
 		subject_record_id: uuid("subject_record_id"),
@@ -2035,7 +2050,7 @@ export const job = pgTable(
 		check("job_ck_0", sql`(revision >= 1)`),
 		check(
 			"job_ck_1",
-			sql`(kind = ANY (ARRAY['mail'::text, 'notification'::text, 'digest'::text, 'object_cleanup'::text, 'lifecycle_purge'::text, 'assistant_turn'::text, 'people_import'::text, 'evry_effect'::text, 'feedback_publication'::text]))`,
+			sql`(kind = ANY (ARRAY['mail'::text, 'notification'::text, 'digest'::text, 'object_cleanup'::text, 'lifecycle_purge'::text, 'assistant_turn'::text, 'people_import'::text, 'evry_effect'::text, 'feedback_publication'::text, 'assessment'::text, 'wiki_embedding'::text]))`,
 		),
 		check(
 			"job_ck_2",
@@ -2068,6 +2083,16 @@ export const launch = pgTable(
 		revision: int64("revision")
 			.notNull()
 			.default(sql`1`),
+		outcome_note: text("outcome_note"),
+		outcome_recorded_at: timestamp("outcome_recorded_at", { withTimezone: true, mode: "date" }),
+		outcome_recorded_by: uuid("outcome_recorded_by"),
+		gathering_path: text("gathering_path", { enum: ["launch_sunday", "milestone"] })
+			.notNull()
+			.default("launch_sunday"),
+		gathering_organization_id: uuid("gathering_organization_id"),
+		gathering_reached_on: date("gathering_reached_on", { mode: "string" }),
+		gathering_reached_name: text("gathering_reached_name"),
+		gathering_note: text("gathering_note"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "launch_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })
@@ -2085,7 +2110,38 @@ export const launch = pgTable(
 		check("launch_ck_2", sql`((attendance IS NULL) OR ((attendance >= 0) AND (attendance <= 1000000)))`),
 		check("launch_ck_3", sql`((decisions IS NULL) OR ((decisions >= 0) AND (decisions <= 1000000)))`),
 		check("launch_ck_4", sql`((status <> 'postponed'::text) OR (target_date IS NULL))`),
+		check("launch_outcome_note", sql`((outcome_note IS NULL) OR (length(outcome_note) <= 10000))`),
+		check("launch_outcome_recorded", sql`((actual_date IS NULL) = (outcome_recorded_at IS NULL))`),
+		foreignKey({
+			name: "launch_outcome_recorded_by",
+			columns: [table.outcome_recorded_by],
+			foreignColumns: [account.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
 		index("launch_ref_1").using("btree", table.reference_version_id.asc().nullsLast()),
+		index("launch_outcome_recorded_by_idx").using("btree", table.outcome_recorded_by.asc().nullsLast()),
+		check("launch_gathering_path", sql`(gathering_path = ANY (ARRAY['launch_sunday'::text, 'milestone'::text]))`),
+		check(
+			"launch_gathering_sunday",
+			sql`((gathering_path = 'milestone'::text) OR ((gathering_organization_id IS NULL) AND (gathering_reached_on IS NULL)))`,
+		),
+		check(
+			"launch_gathering_reached",
+			sql`(((gathering_reached_on IS NULL) = (gathering_reached_name IS NULL)) AND ((gathering_reached_on IS NOT NULL) OR (gathering_note IS NULL)))`,
+		),
+		check(
+			"launch_gathering_lengths",
+			sql`(((gathering_reached_name IS NULL) OR (length(gathering_reached_name) <= 120)) AND ((gathering_note IS NULL) OR (length(gathering_note) <= 2000)))`,
+		),
+		foreignKey({
+			name: "launch_gathering_organization",
+			columns: [table.gathering_organization_id],
+			foreignColumns: [organization.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		index("launch_gathering_organization_idx").using("btree", table.gathering_organization_id.asc().nullsLast()),
 	],
 );
 export const launch_milestone = pgTable(
@@ -2105,10 +2161,8 @@ export const launch_milestone = pgTable(
 		revision: int64("revision")
 			.notNull()
 			.default(sql`1`),
-		/** The fixed Playbook milestone this row was seeded from (launch.md): its seed identity, one per plant. */
 		template_key: text("template_key").notNull(),
 		completed_by: uuid("completed_by"),
-		/** The linked tasks that were complete when a person completed the milestone; reopening one asks for review. */
 		completed_task_ids: uuid("completed_task_ids")
 			.array()
 			.notNull()
@@ -2148,13 +2202,152 @@ export const launch_milestone = pgTable(
 		index("launch_milestone_ref_1").using("btree", table.completed_by.asc().nullsLast()),
 	],
 );
+export const launch_guest = pgTable(
+	"launch_guest",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		plant_id: uuid("plant_id").notNull(),
+		person_id: uuid("person_id").notNull(),
+		recorded_at: timestamp("recorded_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		recorded_by: uuid("recorded_by"),
+		revision: int64("revision")
+			.notNull()
+			.default(sql`1`),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "launch_guest_pkey", columns: [t.id] }),
+		foreignKey({ name: "launch_guest_launch", columns: [t.plant_id], foreignColumns: [launch.plant_id] }).onDelete(
+			"cascade",
+		),
+		foreignKey({
+			name: "launch_guest_person",
+			columns: [t.person_id, t.plant_id],
+			foreignColumns: [person.id, person.tenant_id],
+		}).onDelete("cascade"),
+		foreignKey({ name: "launch_guest_recorder", columns: [t.recorded_by], foreignColumns: [account.id] }).onDelete(
+			"set null",
+		),
+		check("launch_guest_revision", sql`(revision >= 1)`),
+		uniqueIndex("launch_guest_once").on(t.plant_id, t.person_id),
+		index("launch_guest_person_idx").on(t.person_id, t.plant_id),
+		index("launch_guest_recorder_idx").on(t.recorded_by),
+	],
+);
+export const launch_debrief = pgTable(
+	"launch_debrief",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		plant_id: uuid("plant_id").notNull(),
+		version: integer("version").notNull(),
+		went_well: text("went_well"),
+		to_change: text("to_change"),
+		operations: text("operations"),
+		follow_up_plan: text("follow_up_plan"),
+		support_needed: text("support_needed"),
+		missing_names: text("missing_names", { enum: ["yes", "no"] }),
+		missing_count: integer("missing_count"),
+		saved_at: timestamp("saved_at", { withTimezone: true, mode: "date" }).notNull(),
+		saved_by: uuid("saved_by"),
+		submitted_at: timestamp("submitted_at", { withTimezone: true, mode: "date" }),
+		submitted_by: uuid("submitted_by"),
+		revision: int64("revision")
+			.notNull()
+			.default(sql`1`),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "launch_debrief_pkey", columns: [t.id] }),
+		foreignKey({ name: "launch_debrief_launch", columns: [t.plant_id], foreignColumns: [launch.plant_id] }).onDelete(
+			"cascade",
+		),
+		foreignKey({ name: "launch_debrief_saver", columns: [t.saved_by], foreignColumns: [account.id] }).onDelete(
+			"set null",
+		),
+		foreignKey({ name: "launch_debrief_submitter", columns: [t.submitted_by], foreignColumns: [account.id] }).onDelete(
+			"set null",
+		),
+		check("launch_debrief_revision", sql`(revision >= 1)`),
+		check("launch_debrief_version", sql`(version >= 1)`),
+		check("launch_debrief_missing_names", sql`(missing_names = ANY (ARRAY['yes'::text, 'no'::text]))`),
+		check(
+			"launch_debrief_missing_count",
+			sql`(((missing_names = 'yes'::text) AND ((missing_count IS NULL) OR ((missing_count >= 1) AND (missing_count <= 1000000)))) OR ((missing_names IS DISTINCT FROM 'yes'::text) AND (missing_count IS NULL)))`,
+		),
+		check(
+			"launch_debrief_submitted",
+			sql`((submitted_at IS NULL) OR (missing_names = 'no'::text) OR (missing_count IS NOT NULL))`,
+		),
+		check(
+			"launch_debrief_lengths",
+			sql`((length(coalesce(went_well, ''::text)) <= 10000) AND (length(coalesce(to_change, ''::text)) <= 10000) AND (length(coalesce(operations, ''::text)) <= 10000) AND (length(coalesce(follow_up_plan, ''::text)) <= 10000) AND (length(coalesce(support_needed, ''::text)) <= 10000))`,
+		),
+		uniqueIndex("launch_debrief_version_once").on(t.plant_id, t.version),
+		uniqueIndex("launch_debrief_one_draft")
+			.on(t.plant_id)
+			.where(sql`(submitted_at IS NULL)`),
+		index("launch_debrief_saver_idx").on(t.saved_by),
+		index("launch_debrief_submitter_idx").on(t.submitted_by),
+	],
+);
+export const launch_summary = pgTable(
+	"launch_summary",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		plant_id: uuid("plant_id").notNull(),
+		version: integer("version").notNull(),
+		body: text("body").notNull(),
+		source_categories: text("source_categories")
+			.array()
+			.notNull()
+			.default(sql`'{meetings}'::text[]`),
+		saved_at: timestamp("saved_at", { withTimezone: true, mode: "date" }).notNull(),
+		saved_by: uuid("saved_by"),
+		published_at: timestamp("published_at", { withTimezone: true, mode: "date" }),
+		published_by: uuid("published_by"),
+		revision: int64("revision")
+			.notNull()
+			.default(sql`1`),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "launch_summary_pkey", columns: [t.id] }),
+		foreignKey({ name: "launch_summary_launch", columns: [t.plant_id], foreignColumns: [launch.plant_id] }).onDelete(
+			"cascade",
+		),
+		foreignKey({ name: "launch_summary_saver", columns: [t.saved_by], foreignColumns: [account.id] }).onDelete(
+			"set null",
+		),
+		foreignKey({ name: "launch_summary_publisher", columns: [t.published_by], foreignColumns: [account.id] }).onDelete(
+			"set null",
+		),
+		check("launch_summary_revision", sql`(revision >= 1)`),
+		check("launch_summary_version", sql`(version >= 1)`),
+		check("launch_summary_body", sql`((length(btrim(body)) >= 1) AND (length(body) <= 4000))`),
+		check(
+			"launch_summary_sources",
+			sql`((cardinality(source_categories) >= 1) AND (source_categories <@ ARRAY['meetings'::text, 'people'::text, 'tasks'::text, 'ministry'::text]))`,
+		),
+		uniqueIndex("launch_summary_version_once").on(t.plant_id, t.version),
+		uniqueIndex("launch_summary_one_draft")
+			.on(t.plant_id)
+			.where(sql`(published_at IS NULL)`),
+		index("launch_summary_saver_idx").on(t.saved_by),
+		index("launch_summary_publisher_idx").on(t.published_by),
+	],
+);
 export const lifecycle_witness = pgTable(
 	"lifecycle_witness",
 	{
 		id: uuid("id")
 			.notNull()
 			.default(sql`gen_random_uuid()`),
-		kind: text("kind", { enum: ["account", "plant", "seat", "affiliation"] }).notNull(),
+		kind: text("kind", { enum: ["account", "plant"] }).notNull(),
 		opaque_subject_id: uuid("opaque_subject_id").notNull(),
 		account_id: uuid("account_id"),
 		plant_id: uuid("plant_id"),
@@ -2162,7 +2355,7 @@ export const lifecycle_witness = pgTable(
 		requester_id: uuid("requester_id"),
 		request_revision: int64("request_revision").notNull(),
 		state: text("state", {
-			enum: ["active", "pending_deletion", "purging", "purged", "cancelled", "revoked"],
+			enum: ["pending_deletion", "purging", "purged", "cancelled"],
 		}).notNull(),
 		requested_at: timestamp("requested_at", { withTimezone: true, mode: "date" }),
 		live_purged_at: timestamp("live_purged_at", { withTimezone: true, mode: "date" }),
@@ -2171,8 +2364,6 @@ export const lifecycle_witness = pgTable(
 		cleanup_state: text("cleanup_state", {
 			enum: ["not_started", "in_progress", "inaccessible", "confirmed"],
 		}).notNull(),
-		seat_id: uuid("seat_id"),
-		affiliation_id: uuid("affiliation_id"),
 		requester_opaque_id: uuid("requester_opaque_id"),
 		cancel_until: timestamp("cancel_until", { withTimezone: true, mode: "date" }),
 		cancelled_at: timestamp("cancelled_at", { withTimezone: true, mode: "date" }),
@@ -2187,12 +2378,6 @@ export const lifecycle_witness = pgTable(
 		foreignKey({ name: "lifecycle_witness_fk_2", columns: [table.requester_id], foreignColumns: [account.id] })
 			.onDelete("restrict")
 			.onUpdate("no action"),
-		foreignKey({ name: "lifecycle_witness_fk_3", columns: [table.seat_id], foreignColumns: [seat.id] })
-			.onDelete("restrict")
-			.onUpdate("no action"),
-		foreignKey({ name: "lifecycle_witness_fk_4", columns: [table.affiliation_id], foreignColumns: [affiliation.id] })
-			.onDelete("restrict")
-			.onUpdate("no action"),
 		foreignKey({ name: "lifecycle_witness_fk_6", columns: [table.id], foreignColumns: [record.id] })
 			.onDelete("restrict")
 			.onUpdate("no action"),
@@ -2203,10 +2388,6 @@ export const lifecycle_witness = pgTable(
 			sql`(cleanup_state = ANY (ARRAY['not_started'::text, 'in_progress'::text, 'inaccessible'::text, 'confirmed'::text]))`,
 		),
 		check("lifecycle_witness_ck_1", sql`((plant_id IS NULL) OR (kind = 'plant'::text))`),
-		check(
-			"lifecycle_witness_ck_10",
-			sql`((kind = ANY (ARRAY['account'::text, 'plant'::text])) OR (state = ANY (ARRAY['active'::text, 'revoked'::text])))`,
-		),
 		check(
 			"lifecycle_witness_ck_11",
 			sql`((state <> ALL (ARRAY['pending_deletion'::text, 'purging'::text, 'purged'::text, 'cancelled'::text])) OR ((request_id IS NOT NULL) AND (requested_at IS NOT NULL) AND (cancel_until IS NOT NULL) AND (request_revision >= 1)))`,
@@ -2233,27 +2414,15 @@ export const lifecycle_witness = pgTable(
 			"lifecycle_witness_ck_2",
 			sql`((copy_expires_at IS NULL) OR (copy_expires_at <= (live_purged_at + '168:00:00'::interval)))`,
 		),
-		check(
-			"lifecycle_witness_ck_3",
-			sql`(kind = ANY (ARRAY['account'::text, 'plant'::text, 'seat'::text, 'affiliation'::text]))`,
-		),
+		check("lifecycle_witness_ck_3", sql`(kind = ANY (ARRAY['account'::text, 'plant'::text]))`),
 		check(
 			"lifecycle_witness_ck_4",
-			sql`(state = ANY (ARRAY['active'::text, 'pending_deletion'::text, 'purging'::text, 'purged'::text, 'cancelled'::text, 'revoked'::text]))`,
+			sql`(state = ANY (ARRAY['pending_deletion'::text, 'purging'::text, 'purged'::text, 'cancelled'::text]))`,
 		),
-		check("lifecycle_witness_ck_5", sql`(num_nonnulls(account_id, plant_id, seat_id, affiliation_id) <= 1)`),
 		check("lifecycle_witness_ck_6", sql`((account_id IS NULL) OR (kind = 'account'::text))`),
-		check("lifecycle_witness_ck_7", sql`((seat_id IS NULL) OR (kind = 'seat'::text))`),
-		check("lifecycle_witness_ck_8", sql`((affiliation_id IS NULL) OR (kind = 'affiliation'::text))`),
-		check(
-			"lifecycle_witness_ck_9",
-			sql`((kind <> ALL (ARRAY['account'::text, 'plant'::text])) OR (state = ANY (ARRAY['active'::text, 'pending_deletion'::text, 'purging'::text, 'purged'::text, 'cancelled'::text])))`,
-		),
 		index("lifecycle_witness_ref_0").using("btree", table.account_id.asc().nullsLast()),
 		index("lifecycle_witness_ref_1").using("btree", table.plant_id.asc().nullsLast()),
 		index("lifecycle_witness_ref_2").using("btree", table.requester_id.asc().nullsLast()),
-		index("lifecycle_witness_ref_3").using("btree", table.seat_id.asc().nullsLast()),
-		index("lifecycle_witness_ref_4").using("btree", table.affiliation_id.asc().nullsLast()),
 	],
 );
 export const mail = pgTable(
@@ -2307,13 +2476,20 @@ export const mail = pgTable(
 			.default(sql`1`),
 		created_at: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull(),
 		address_hash: text("address_hash"),
-		/** Why Everyfield refused this recipient before any handoff, when it was not a blocked address. */
-		refusal: text("refusal", { enum: ["unsubscribed"] }),
-		/** The Messages message this recipient send belongs to; null for every other purpose. */
+		refusal: text("refusal", { enum: ["unsubscribed", "child", "guardian"] }),
 		communication_id: uuid("communication_id"),
+		guardian_mail_ids: uuid("guardian_mail_ids").array(),
+		guardian_copy: boolean("guardian_copy").notNull().default(false),
 	},
 	(table): PgTableExtraConfigValue[] => [
-		check("mail_refusal", sql`((refusal IS NULL) OR (refusal = 'unsubscribed'::text AND state = 'refused'::text))`),
+		check(
+			"mail_refusal",
+			sql`((refusal IS NULL) OR ((refusal = ANY (ARRAY['unsubscribed'::text, 'child'::text, 'guardian'::text])) AND (state = 'refused'::text)))`,
+		),
+		check(
+			"mail_guardian",
+			sql`((refusal IS NOT DISTINCT FROM 'guardian'::text) = (COALESCE(cardinality(guardian_mail_ids), 0) > 0))`,
+		),
 		foreignKey({ name: "mail_fk_0", columns: [table.tenant_id], foreignColumns: [tenant.id] })
 			.onDelete("restrict")
 			.onUpdate("no action"),
@@ -2388,7 +2564,6 @@ export const mail = pgTable(
 			table.tenant_id.asc().nullsLast(),
 			table.communication_id.asc().nullsLast(),
 		),
-		// The minute runner reads Messages email that waits for its send time, and held email it may have to cancel (T-241).
 		index("mail_waiting")
 			.using("btree", table.scheduled_at.asc().nullsLast())
 			.where(
@@ -2648,10 +2823,13 @@ export const notice = pgTable(
 				"digest",
 				"launch",
 				"communication",
+				"residency",
+				"review",
 			],
 		}).notNull(),
 		purpose: text("purpose", {
 			enum: [
+				"answer_review",
 				"communication_unsubscribed",
 				"insight_available",
 				"launch_milestone",
@@ -2665,6 +2843,8 @@ export const notice = pgTable(
 				"reference_update",
 				"relationship_decision",
 				"relationship_invitation",
+				"residency_confirmation",
+				"residency_feedback",
 				"task_assignment",
 				"task_due",
 			],
@@ -2709,11 +2889,11 @@ export const notice = pgTable(
 		check("notice_ck_0", sql`(revision >= 1)`),
 		check(
 			"notice_ck_1",
-			sql`(category = ANY (ARRAY['task'::text, 'meeting'::text, 'phase'::text, 'insight'::text, 'relationship'::text, 'reference_update'::text, 'digest'::text, 'launch'::text, 'communication'::text]))`,
+			sql`(category = ANY (ARRAY['task'::text, 'meeting'::text, 'phase'::text, 'insight'::text, 'relationship'::text, 'reference_update'::text, 'digest'::text, 'launch'::text, 'communication'::text, 'residency'::text, 'review'::text]))`,
 		),
 		check(
 			"notice_ck_2",
-			sql`(purpose = ANY (ARRAY['communication_unsubscribed'::text, 'insight_available'::text, 'launch_milestone'::text, 'meeting_evaluation'::text, 'meeting_invitation'::text, 'meeting_reminder'::text, 'oversight_digest'::text, 'phase_offer'::text, 'phase_transition'::text, 'planter_digest'::text, 'reference_update'::text, 'relationship_decision'::text, 'relationship_invitation'::text, 'task_assignment'::text, 'task_due'::text]))`,
+			sql`(purpose = ANY (ARRAY['answer_review'::text, 'communication_unsubscribed'::text, 'insight_available'::text, 'launch_milestone'::text, 'meeting_evaluation'::text, 'meeting_invitation'::text, 'meeting_reminder'::text, 'oversight_digest'::text, 'phase_offer'::text, 'phase_transition'::text, 'planter_digest'::text, 'reference_update'::text, 'relationship_decision'::text, 'relationship_invitation'::text, 'residency_confirmation'::text, 'residency_feedback'::text, 'task_assignment'::text, 'task_due'::text]))`,
 		),
 		check("notice_ck_3", sql`(tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid)`),
 		check("notice_timezone_iana", sql`(timezone = ANY (${canonicalZones7}))`),
@@ -2742,6 +2922,9 @@ export const notification_preference = pgTable(
 				"launch_milestone",
 				"wiki_upstream_review",
 				"scheduled_email_unsubscribe",
+				"residency_confirmation",
+				"residency_feedback",
+				"answer_review",
 			],
 		}).notNull(),
 		channel: text("channel", { enum: ["email", "in_app"] }).notNull(),
@@ -2771,7 +2954,7 @@ export const notification_preference = pgTable(
 		check("notification_preference_ck_0", sql`(revision >= 1)`),
 		check(
 			"notification_preference_ck_1",
-			sql`category IN ('task_due','task_overdue','meeting_announcement','meeting_reminder','planter_digest','oversight_digest','relationship_milestone','sharing_milestone','phase_milestone','launch_milestone','wiki_upstream_review','scheduled_email_unsubscribe')`,
+			sql`category IN ('task_due','task_overdue','meeting_announcement','meeting_reminder','planter_digest','oversight_digest','relationship_milestone','sharing_milestone','phase_milestone','launch_milestone','wiki_upstream_review','scheduled_email_unsubscribe','residency_confirmation','residency_feedback','answer_review')`,
 		),
 		check("notification_preference_ck_2", sql`(channel = ANY (ARRAY['email'::text, 'in_app'::text]))`),
 		check("notification_preference_ck_3", sql`(cadence = ANY (ARRAY['daily'::text, 'weekly'::text]))`),
@@ -2872,6 +3055,12 @@ export const organization = pgTable(
 			.notNull()
 			.default(sql`1`),
 		statement_of_faith: text("statement_of_faith"),
+		pipeline_import_columns: jsonb("pipeline_import_columns")
+			.notNull()
+			.default(sql`'{}'::jsonb`),
+		gathering_milestone_offered: boolean("gathering_milestone_offered").notNull().default(false),
+		gathering_milestone_name: text("gathering_milestone_name"),
+		gathering_milestone_description: text("gathering_milestone_description"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "organization_fk_0", columns: [table.id], foreignColumns: [tenant.id] })
@@ -2890,6 +3079,11 @@ export const organization = pgTable(
 		check(
 			"organization_statement_of_faith",
 			sql`((statement_of_faith IS NULL) OR ((kind = 'sending_network'::text) AND (length(btrim(statement_of_faith)) > 0) AND (length(statement_of_faith) <= 10000)))`,
+		),
+		check("organization_pipeline_import_columns", sql`(jsonb_typeof(pipeline_import_columns) = 'object'::text)`),
+		check(
+			"organization_gathering_milestone",
+			sql`(((NOT gathering_milestone_offered) OR (gathering_milestone_name IS NOT NULL)) AND ((gathering_milestone_name IS NULL) OR ((length(btrim(gathering_milestone_name)) > 0) AND (length(gathering_milestone_name) <= 120))) AND ((gathering_milestone_description IS NULL) OR (length(gathering_milestone_description) <= 2000)))`,
 		),
 	],
 );
@@ -3065,7 +3259,7 @@ export const passage = pgTable(
 		id: uuid("id")
 			.notNull()
 			.default(sql`gen_random_uuid()`),
-		release_id: uuid("release_id").notNull(),
+		release_id: uuid("release_id"),
 		revision_id: uuid("revision_id").notNull(),
 		tenant_id: uuid("tenant_id").notNull(),
 		ordinal: integer("ordinal").notNull(),
@@ -3101,10 +3295,17 @@ export const passage = pgTable(
 			.onUpdate("no action"),
 		primaryKey({ name: "passage_pkey", columns: [table.id] }),
 		unique("passage_uq_0").on(table.release_id, table.revision_id, table.ordinal),
+		check(
+			"passage_release_owner",
+			sql`((release_id IS NULL) = (tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid))`,
+		),
 		index("passage_ref_0").using("btree", table.release_id.asc().nullsLast(), table.tenant_id.asc().nullsLast()),
 		index("passage_ref_1").using("btree", table.revision_id.asc().nullsLast(), table.tenant_id.asc().nullsLast()),
 		index("passage_ref_2").using("btree", table.tenant_id.asc().nullsLast()),
 		index("passage_ref_3").using("btree", table.id.asc().nullsLast(), table.tenant_id.asc().nullsLast()),
+		index("passage_embedding_1536")
+			.using("hnsw", sql`((${table.embedding})::public.vector(1536)) public.vector_cosine_ops`)
+			.where(sql`public.vector_dims(${table.embedding}) = 1536`),
 	],
 );
 export const people_column = pgTable(
@@ -3291,6 +3492,7 @@ export const person_note = pgTable(
 		revision: int64("revision")
 			.notNull()
 			.default(sql`1`),
+		questions: text("questions").array(),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "person_note_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })
@@ -3333,6 +3535,10 @@ export const person_note = pgTable(
 		),
 		check("person_note_ck_2", sql`((plant_id IS NULL) OR (tenant_id = plant_id))`),
 		check("person_note_ck_3", sql`((participation_id IS NULL) OR (plant_id IS NOT NULL))`),
+		check(
+			"person_note_questions",
+			sql`((questions IS NULL) OR ((cardinality(questions) >= 1) AND (cardinality(questions) <= 200)))`,
+		),
 		index("person_note_ref_0").using("btree", table.plant_id.asc().nullsLast()),
 		index("person_note_ref_1").using("btree", table.person_id.asc().nullsLast(), table.tenant_id.asc().nullsLast()),
 		index("person_note_ref_2").using("btree", table.author_id.asc().nullsLast()),
@@ -3722,7 +3928,11 @@ export const leadership_conversation = pgTable(
 		})
 			.onDelete("restrict")
 			.onUpdate("no action"),
-		foreignKey({ name: "leadership_conversation_staff", columns: [table.staff_seat_id], foreignColumns: [seat.id] })
+		foreignKey({
+			name: "leadership_conversation_staff",
+			columns: [table.staff_seat_id, table.organization_id],
+			foreignColumns: [seat.id, seat.organization_id],
+		})
 			.onDelete("restrict")
 			.onUpdate("no action"),
 		primaryKey({ name: "leadership_conversation_pkey", columns: [table.id] }),
@@ -3742,6 +3952,56 @@ export const leadership_conversation = pgTable(
 			table.organization_id.asc().nullsLast(),
 		),
 		index("leadership_conversation_staff_idx").using("btree", table.staff_seat_id.asc().nullsLast()),
+	],
+);
+export const answer_review = pgTable(
+	"answer_review",
+	{
+		id: uuid("id").notNull(),
+		organization_id: uuid("organization_id").notNull(),
+		person_id: uuid("person_id").notNull(),
+		note_id: uuid("note_id"),
+		reviewer_seat_id: uuid("reviewer_seat_id").notNull(),
+		sender_id: uuid("sender_id"),
+		group_name: text("group_name").notNull(),
+		questions: text("questions").array().notNull(),
+		sent_at: timestamp("sent_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		withdrawn_at: timestamp("withdrawn_at", { withTimezone: true, mode: "date" }),
+		revision: int64("revision")
+			.notNull()
+			.default(sql`1`),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "answer_review_pkey", columns: [t.id] }),
+		foreignKey({
+			name: "answer_review_organization",
+			columns: [t.organization_id],
+			foreignColumns: [organization.id],
+		}).onDelete("restrict"),
+		foreignKey({
+			name: "answer_review_person",
+			columns: [t.person_id, t.organization_id],
+			foreignColumns: [person.id, person.tenant_id],
+		}).onDelete("cascade"),
+		foreignKey({ name: "answer_review_note", columns: [t.note_id], foreignColumns: [person_note.id] }).onDelete(
+			"set null",
+		),
+		foreignKey({ name: "answer_review_reviewer", columns: [t.reviewer_seat_id], foreignColumns: [seat.id] }).onDelete(
+			"restrict",
+		),
+		foreignKey({ name: "answer_review_sender", columns: [t.sender_id], foreignColumns: [account.id] }).onDelete(
+			"set null",
+		),
+		check("answer_review_revision", sql`(revision >= 1)`),
+		check("answer_review_group_name", sql`((length(btrim(group_name)) >= 1) AND (length(group_name) <= 120))`),
+		check("answer_review_questions", sql`((cardinality(questions) >= 1) AND (cardinality(questions) <= 200))`),
+		index("answer_review_note_idx").on(t.note_id),
+		index("answer_review_person_idx").on(t.person_id, t.organization_id),
+		index("answer_review_reviewer_idx").on(t.reviewer_seat_id),
+		index("answer_review_sender_idx").on(t.sender_id),
+		index("answer_review_organization_idx").on(t.organization_id),
 	],
 );
 export const plant = pgTable(
@@ -3867,7 +4127,9 @@ export const platform_grant = pgTable(
 			.notNull()
 			.default(sql`gen_random_uuid()`),
 		account_id: uuid("account_id").notNull(),
-		capability: text("capability", { enum: ["feedback_triage", "reference_publish", "recovery_operator"] }).notNull(),
+		capability: text("capability", {
+			enum: ["feedback_triage", "reference_publish", "recovery_operator", "assessment_operator"],
+		}).notNull(),
 		expires_at: timestamp("expires_at", { withTimezone: true, mode: "date" }),
 		revoked_at: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
 		revision: int64("revision")
@@ -3890,16 +4152,13 @@ export const platform_grant = pgTable(
 		check("platform_grant_ck_0", sql`(revision >= 1)`),
 		check(
 			"platform_grant_ck_1",
-			sql`(capability = ANY (ARRAY['feedback_triage'::text, 'reference_publish'::text, 'recovery_operator'::text]))`,
+			sql`(capability = ANY (ARRAY['feedback_triage'::text, 'reference_publish'::text, 'recovery_operator'::text, 'assessment_operator'::text]))`,
 		),
 		uniqueIndex("platform_grant_uq_1")
 			.using("btree", table.account_id.asc().nullsLast(), table.capability.asc().nullsLast())
 			.where(sql`(revoked_at IS NULL)`),
 	],
 );
-// Product feedback (WP-049A). One row per piece of feedback, owned by its author's account: the category, the words and
-// the private page and device details, which never leave Everyfield. A triager with the feedback_triage grant moves
-// its status; each change is an audit row, the history. request_key makes a resend save once.
 export const feedback = pgTable(
 	"feedback",
 	{
@@ -4016,9 +4275,6 @@ export const feedback = pgTable(
 		),
 	],
 );
-// Private weekly check-ins (WP-039). One calendar per author and church, its Monday weeks in the author's personal
-// zone, and the append-only revisions of each week's answer. Only the original author reads them; no other table
-// references them, and the account or church purge removes them (settings_purge_content).
 const careLevels = ["steady", "strained", "struggling"] as const;
 export const private_calendar = pgTable(
 	"private_calendar",
@@ -4235,6 +4491,25 @@ export const reading = pgTable(
 		index("reading_ref_4").using("btree", table.completed_revision_id.asc().nullsLast()),
 	],
 );
+export const wiki_default_source = pgTable(
+	"wiki_default_source",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		account_id: uuid("account_id")
+			.notNull()
+			.references(() => account.id, { onDelete: "cascade" }),
+		plant_id: uuid("plant_id")
+			.notNull()
+			.references(() => plant.id, { onDelete: "cascade" }),
+		organization_id: uuid("organization_id").references(() => organization.id, { onDelete: "cascade" }),
+		updated_at: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		unique("wiki_default_source_key").on(t.account_id, t.plant_id),
+		index("wiki_default_source_plant").using("btree", t.plant_id.asc().nullsLast()),
+		index("wiki_default_source_organization").using("btree", t.organization_id.asc().nullsLast()),
+	],
+);
 export const record = pgTable(
 	"record",
 	{
@@ -4243,6 +4518,7 @@ export const record = pgTable(
 			enum: [
 				"account",
 				"affiliation",
+				"answer_review",
 				"article_editor_state",
 				"article_revision",
 				"assessment",
@@ -4269,6 +4545,7 @@ export const record = pgTable(
 				"effect",
 				"enrollment_milestone",
 				"enrollment_plan",
+				"feature_flag",
 				"feedback",
 				"feedback_publication",
 				"file_object",
@@ -4282,6 +4559,7 @@ export const record = pgTable(
 				"launch_debrief",
 				"launch_guest",
 				"launch_milestone",
+				"launch_summary",
 				"leadership_conversation",
 				"lifecycle_witness",
 				"mail",
@@ -4350,7 +4628,7 @@ export const record = pgTable(
 		unique("record_uq_0").on(table.id, table.tenant_id),
 		check(
 			"record_ck_0",
-			sql`(kind = ANY (ARRAY['account'::text, 'affiliation'::text, 'article_editor_state'::text, 'article_revision'::text, 'assessment'::text, 'assessment_contributor'::text, 'assessment_fact'::text, 'assignment_feedback'::text, 'attestation'::text, 'commitment'::text, 'communication'::text, 'communication_recipient'::text, 'contact_outcome'::text, 'conversation'::text, 'conversation_entry'::text, 'development_enrollment'::text, 'development_milestone'::text, 'development_program'::text, 'development_program_version'::text, 'development_reading'::text, 'development_stage'::text, 'digest_coverage'::text, 'discovery'::text, 'document'::text, 'document_revision'::text, 'effect'::text, 'enrollment_milestone'::text, 'enrollment_plan'::text, 'feedback'::text, 'feedback_publication'::text, 'file_object'::text, 'finding'::text, 'four_cs'::text, 'generated_document'::text, 'household'::text, 'interview'::text, 'invitation'::text, 'job'::text, 'launch_debrief'::text, 'launch_guest'::text, 'launch_milestone'::text, 'leadership_conversation'::text, 'lifecycle_witness'::text, 'mail'::text, 'mail_attempt'::text, 'mail_request'::text, 'meeting'::text, 'meeting_evaluation'::text, 'meeting_item'::text, 'message_template'::text, 'notice'::text, 'notification_preference'::text, 'obligation'::text, 'audit_event'::text, 'organization'::text, 'organization_person_removal'::text, 'participation'::text, 'passage'::text, 'person'::text, 'person_merge'::text, 'person_note'::text, 'person_skill'::text, 'phase_transition'::text, 'pipeline_person'::text, 'pipeline_sharing'::text, 'pipeline_stage'::text, 'pipeline_stage_move'::text, 'plant'::text, 'plant_geography'::text, 'platform_grant'::text, 'prompt_dismissal'::text, 'provider_event'::text, 'reader_feedback'::text, 'reading'::text, 'recurrence'::text, 'reference_activation'::text, 'reference_item'::text, 'reference_release'::text, 'reference_version'::text, 'residency_link'::text, 'responsibility'::text, 'review'::text, 'seat'::text, 'sending_goal'::text, 'suppression'::text, 'tag'::text, 'task'::text, 'team'::text, 'team_role'::text, 'team_tenure'::text, 'training_assignment'::text, 'training_credit'::text, 'training_program'::text, 'training_requirement'::text, 'training_version'::text, 'venue'::text, 'wiki_preference'::text]))`,
+			sql`(kind = ANY (ARRAY['account'::text, 'affiliation'::text, 'answer_review'::text, 'article_editor_state'::text, 'article_revision'::text, 'assessment'::text, 'assessment_contributor'::text, 'assessment_fact'::text, 'assignment_feedback'::text, 'attestation'::text, 'commitment'::text, 'communication'::text, 'communication_recipient'::text, 'contact_outcome'::text, 'conversation'::text, 'conversation_entry'::text, 'development_enrollment'::text, 'development_milestone'::text, 'development_program'::text, 'development_program_version'::text, 'development_reading'::text, 'development_stage'::text, 'digest_coverage'::text, 'discovery'::text, 'document'::text, 'document_revision'::text, 'effect'::text, 'enrollment_milestone'::text, 'enrollment_plan'::text, 'feature_flag'::text, 'feedback'::text, 'feedback_publication'::text, 'file_object'::text, 'finding'::text, 'four_cs'::text, 'generated_document'::text, 'household'::text, 'interview'::text, 'invitation'::text, 'job'::text, 'launch_debrief'::text, 'launch_guest'::text, 'launch_milestone'::text, 'launch_summary'::text, 'leadership_conversation'::text, 'lifecycle_witness'::text, 'mail'::text, 'mail_attempt'::text, 'mail_request'::text, 'meeting'::text, 'meeting_evaluation'::text, 'meeting_item'::text, 'message_template'::text, 'notice'::text, 'notification_preference'::text, 'obligation'::text, 'audit_event'::text, 'organization'::text, 'organization_person_removal'::text, 'participation'::text, 'passage'::text, 'person'::text, 'person_merge'::text, 'person_note'::text, 'person_skill'::text, 'phase_transition'::text, 'pipeline_person'::text, 'pipeline_sharing'::text, 'pipeline_stage'::text, 'pipeline_stage_move'::text, 'plant'::text, 'plant_geography'::text, 'platform_grant'::text, 'prompt_dismissal'::text, 'provider_event'::text, 'reader_feedback'::text, 'reading'::text, 'recurrence'::text, 'reference_activation'::text, 'reference_item'::text, 'reference_release'::text, 'reference_version'::text, 'residency_link'::text, 'responsibility'::text, 'review'::text, 'seat'::text, 'sending_goal'::text, 'suppression'::text, 'tag'::text, 'task'::text, 'team'::text, 'team_role'::text, 'team_tenure'::text, 'training_assignment'::text, 'training_credit'::text, 'training_program'::text, 'training_requirement'::text, 'training_version'::text, 'venue'::text, 'wiki_preference'::text]))`,
 		),
 		check(
 			"record_ck_1",
@@ -4729,7 +5007,7 @@ export const responsibility = pgTable(
 			.default(sql`gen_random_uuid()`),
 		plant_id: uuid("plant_id").notNull(),
 		team_id: uuid("team_id").notNull(),
-		source_version_id: uuid("source_version_id").notNull(),
+		source_version_id: uuid("source_version_id"),
 		source_line: text("source_line").notNull(),
 		text: text("text").notNull(),
 		sort_order: integer("sort_order").notNull(),
@@ -4789,10 +5067,6 @@ export const schema_migration = pgTable(
 		check("schema_migration_sha256_check", sql`(sha256 ~ '^[a-f0-9]{64}$'::text)`),
 	],
 );
-/**
- * The one-time data backfills db:migrate ran after the SQL files (C102). A name is recorded only in the transaction
- * that completed its backfill, so a rerun skips it and a failed run leaves it pending.
- */
 export const schema_backfill = pgTable(
 	"schema_backfill",
 	{
@@ -4845,6 +5119,7 @@ export const seat = pgTable(
 		check("seat_ck_0", sql`(revision >= 1)`),
 		check("seat_ck_1", sql`(role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text]))`),
 		check("seat_ck_2", sql`(num_nonnulls(plant_id, organization_id) = 1)`),
+		unique("seat_id_organization").on(table.id, table.organization_id),
 		index("seat_ref_3").using("btree", table.invitation_id.asc().nullsLast()),
 		uniqueIndex("seat_uq_0")
 			.using("btree", table.account_id.asc().nullsLast())
@@ -4974,8 +5249,8 @@ export const task = pgTable(
 			.array()
 			.notNull()
 			.default(sql`'{}'::uuid[]`),
-		/** Launch readiness seed identity, `<milestone template key>/<n>`. A deleted task keeps it, so repair never resurrects it. */
 		launch_task_key: text("launch_task_key"),
+		step_key: text("step_key"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "task_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })
@@ -5072,6 +5347,7 @@ export const task = pgTable(
 			"task_ck_11",
 			sql`((cardinality(prerequisite_ids) <= 50) AND (NOT (id = ANY (prerequisite_ids))) AND ((parent_id IS NULL) OR (cardinality(prerequisite_ids) = 0)))`,
 		),
+		check("task_ck_12", sql`((step_key IS NULL) OR (parent_id IS NULL))`),
 		check("task_timezone_iana", sql`(timezone = ANY (${canonicalZones7}))`),
 		index("task_ref_0").using("btree", table.plant_id.asc().nullsLast()),
 		index("task_ref_1").using("btree", table.creator_id.asc().nullsLast()),
@@ -5494,7 +5770,6 @@ export const settings_preview = pgTable(
 	],
 );
 
-/** One private Evry conversation of one account in one exact account, plant or organization context. */
 export const conversation = pgTable(
 	"conversation",
 	{
@@ -5512,9 +5787,7 @@ export const conversation = pgTable(
 		last_sequence: int64("last_sequence")
 			.notNull()
 			.default(sql`0`),
-		/** The assistant_turn job that is the conversation's one active run, if any. */
 		active_turn_id: uuid("active_turn_id"),
-		/** The session that submitted the active turn; the worker re-reads its authority before every read. A signed-out session clears it, which stops the turn. */
 		active_session_id: uuid("active_session_id").references(() => auth_session.id, { onDelete: "set null" }),
 		created_at: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.notNull()
@@ -5525,7 +5798,6 @@ export const conversation = pgTable(
 	},
 	(t): PgTableExtraConfigValue[] => [
 		check("conversation_title", sql`char_length(${t.title}) BETWEEN 1 AND 120`),
-		// The run is a job of the same tenant. Only the owner purge deletes jobs, after it deletes the conversations.
 		foreignKey({
 			name: "conversation_active_turn",
 			columns: [t.active_turn_id, t.tenant_id],
@@ -5535,7 +5807,6 @@ export const conversation = pgTable(
 		unique("conversation_identity").on(t.id, t.tenant_id),
 	],
 );
-/** The saved, ordered record of a conversation: submitted messages, assistant text, source-bound results and run states. */
 export const conversation_event = pgTable(
 	"conversation_event",
 	{
@@ -5558,11 +5829,6 @@ export const conversation_event = pgTable(
 	],
 );
 
-/**
- * What paid Evry model calls have committed this calendar month (UTC) in this database, in millionths of a US dollar
- * (D77). Each paid call reserves its worst case here before the provider sees it and settles to its reported usage; a
- * call that never reports usage keeps its reservation. It holds no personal data and outlives conversation deletion.
- */
 export const model_spend = pgTable(
 	"model_spend",
 	{
@@ -5577,11 +5843,37 @@ export const model_spend = pgTable(
 	],
 );
 
-/**
- * One People CSV import: its frozen plan, the uploaded file the server reviewed (gzip, base64) and the rows whose last
- * write failed. The file is cleared when the import completes, and 7 days after its job last stopped with rows left
- * (T-194, by the scheduled run); the job's deletion removes the import.
- */
+export const evry_question_day = pgTable(
+	"evry_question_day",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		account_id: uuid("account_id")
+			.notNull()
+			.references(() => account.id, { onDelete: "cascade" }),
+		day: date("day", { mode: "string" }).notNull(),
+		questions: integer("questions").notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		unique("evry_question_day_key").on(t.account_id, t.day),
+		check("evry_question_day_questions", sql`${t.questions} >= 0`),
+	],
+);
+
+export const embedding_spend = pgTable(
+	"embedding_spend",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		day: date("day", { mode: "string" }).notNull(),
+		purpose: text("purpose", { enum: ["query", "rebuild", "publish"] }).notNull(),
+		usage: int64("usage").notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		unique("embedding_spend_day_key").on(t.day, t.purpose),
+		check("embedding_spend_purpose", sql`${t.purpose} IN ('query','rebuild','publish')`),
+		check("embedding_spend_usage", sql`${t.usage} >= 0`),
+	],
+);
+
 export const person_import = pgTable(
 	"person_import",
 	{
@@ -5590,7 +5882,6 @@ export const person_import = pgTable(
 			.notNull()
 			.references(() => tenant.id),
 		job_id: uuid("job_id").notNull(),
-		// The importing account; account purge clears it and the job then stops at its next authority check.
 		actor_id: uuid("actor_id").references(() => account.id, { onDelete: "set null" }),
 		plan: jsonb("plan").notNull(),
 		upload: text("upload"),
@@ -5601,7 +5892,6 @@ export const person_import = pgTable(
 	(t): PgTableExtraConfigValue[] => [
 		primaryKey({ name: "person_import_pkey", columns: [t.id] }),
 		unique("person_import_job").on(t.job_id),
-		// The job of the same church. Owner purge deletes the church's jobs, which removes their imports.
 		foreignKey({
 			name: "person_import_job_owner",
 			columns: [t.job_id, t.tenant_id],
@@ -5611,11 +5901,6 @@ export const person_import = pgTable(
 		check("person_import_failed", sql`jsonb_typeof(${t.failed})='array'`),
 	],
 );
-/**
- * One durable change Evry proposed in a conversation and its exact human review. A new revision replaces the reviewed
- * arguments, digest and expiry and clears any approval. Once approved, one evry_effect job runs the owning domain
- * write, whose own audit row is the effect's record; the outcome is saved here with it.
- */
 export const proposal = pgTable(
 	"proposal",
 	{
@@ -5629,17 +5914,13 @@ export const proposal = pgTable(
 		conversation_id: uuid("conversation_id").notNull(),
 		operation: text("operation", { enum: ["people.updatePerson"] }).notNull(),
 		revision: integer("revision").notNull().default(1),
-		/** The owning operation's exact arguments, including the expected revision of its target. */
 		input: jsonb("input").notNull(),
-		/** The exact review a person sees: the target and every changed field before and after. */
 		review: jsonb("review").notNull(),
 		digest: text("digest").notNull(),
 		state: text("state", { enum: ["pending", "approved", "cancelled", "expired"] }).notNull(),
 		expires_at: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
 		approved_at: timestamp("approved_at", { withTimezone: true, mode: "date" }),
-		/** The approving session; execution reads its live authority. Signing out clears it, which refuses the effect. */
 		approved_session_id: uuid("approved_session_id").references(() => auth_session.id, { onDelete: "set null" }),
-		/** The evry_effect job that runs the approved revision. */
 		job_id: uuid("job_id"),
 		outcome: text("outcome", { enum: ["completed", "failed", "refused"] }),
 		receipt: jsonb("receipt"),
@@ -5666,7 +5947,6 @@ export const proposal = pgTable(
 	],
 );
 
-/** Attributable domain changes and their optional exact-request reply. Ordinary writers append only. */
 export const audit_event = pgTable(
 	"audit_event",
 	{
@@ -5703,7 +5983,7 @@ export const audit_event = pgTable(
 		check(
 			"audit_action",
 			sql.raw(
-				"(action IN ('account.deletion_requested','affiliation.approved','affiliation.ended','attestation.corrected','attestation.recorded','branding.changed','communication.draft_deleted','communication.draft_saved','communication.rescheduled','communication.scheduled','communication.send_intended','communication.template_archived','communication.template_created','communication.template_deleted','communication.template_forked','communication.template_updated','deletion.cancelled','deletion.live_purge_completed','development.enrolled','development.feedback_recorded','development.milestone_recorded','development.plan_saved','development.program_created','development.version_applied','development.version_published','documents.archived','documents.church_archived','documents.church_restored','documents.branding_changed','documents.copied','documents.created_from_template','documents.designated','documents.export_deleted','documents.exported','documents.generated','documents.imported','documents.purged','documents.saved','documents.template_deleted','documents.template_details_changed','documents.template_saved','documents.template_updated','evry.conversation_created','evry.proposal_approved','evry.proposal_cancelled','evry.proposal_prepared','evry.proposal_retried','evry.proposal_revised','evry.turn_cancelled','evry.turn_retried','evry.turn_submitted','feedback.publication_held','feedback.publication_intended','feedback.publication_unknown','feedback.published','feedback.received','feedback.status_changed','files.finalized','followup.corrected','followup.recorded','identity.credential_changed','identity.credential_observed','identity.domain_accepted','identity.email_changed','identity.sessions_revoked','invitation.changed','invitation.claimed','invitation.revoked','launch.changed','mail.accepted','mail.cancelled','mail.delivered','mail.reconciled','mail.refused','meetings.changed','meetings.corrected','meetings.finalized','meetings.response_recorded','meetings.rsvp_recorded','membership.created','membership.ended','membership.role_changed','organization.profile_changed','people.corrected','people.created','people.duplicate_dismissed','people.duplicate_restored','people.merged','people.recorded','people.restored','people.retired','people.stage_changed','people.unmerged','people.updated','phase.created','phase.declared','phase.transitioned','plant.created','plant.deletion_requested','plant.profile_changed','recovery.copy_expired','recovery.restored','reference.activated','roles.changed','settings.changed','sharing.changed','tasks.changed','tasks.completed','tasks.waived','teams.changed','training.assigned','training.assignment_removed','training.completed','training.corrected','training.revoked','wiki.bookmark_changed','wiki.hidden','wiki.published','wiki.reading_recorded','wiki.source_order_changed'))",
+				"(action IN ('account.deletion_requested','affiliation.approved','affiliation.ended','attestation.corrected','attestation.recorded','branding.changed','communication.draft_deleted','communication.draft_saved','communication.rescheduled','communication.scheduled','communication.send_intended','communication.template_archived','communication.template_created','communication.template_deleted','communication.template_forked','communication.template_updated','deletion.cancelled','deletion.live_purge_completed','development.enrolled','development.enrollment_updated','development.feedback_recorded','development.milestone_confirmed','development.milestone_marked','development.milestone_recorded','development.plan_saved','development.program_created','development.version_applied','development.version_published','documents.archived','documents.church_archived','documents.church_restored','documents.branding_changed','documents.copied','documents.created_from_template','documents.designated','documents.export_deleted','documents.exported','documents.generated','documents.imported','documents.purged','documents.saved','documents.template_deleted','documents.template_details_changed','documents.template_saved','documents.template_updated','evry.conversation_created','evry.proposal_approved','evry.proposal_cancelled','evry.proposal_prepared','evry.proposal_retried','evry.proposal_revised','evry.turn_cancelled','evry.turn_retried','evry.turn_submitted','feedback.publication_held','feedback.publication_intended','feedback.publication_unknown','feedback.published','feedback.received','feedback.status_changed','files.finalized','flags.changed','followup.corrected','followup.recorded','identity.credential_changed','identity.credential_observed','identity.domain_accepted','identity.email_changed','identity.sessions_revoked','intelligence.assessed','intelligence.assessment_opened','intelligence.feedback_saved','intelligence.refresh_requested','intelligence.released','invitation.changed','invitation.claimed','invitation.revoked','launch.changed','launch.corrected','launch.debrief_submitted','launch.outcome_recorded','launch.summary_published','mail.accepted','mail.cancelled','mail.delivered','mail.reconciled','mail.refused','meetings.changed','meetings.corrected','meetings.finalized','meetings.response_recorded','meetings.rsvp_recorded','membership.created','membership.ended','membership.role_changed','organization.profile_changed','people.corrected','people.created','people.duplicate_dismissed','people.duplicate_restored','people.merged','people.recorded','people.removed','people.restored','people.retired','people.stage_changed','people.unmerged','people.updated','phase.created','phase.declared','phase.transitioned','plant.created','plant.deletion_requested','plant.profile_changed','recovery.copy_expired','recovery.restored','reference.activated','roles.changed','settings.changed','sharing.changed','tasks.changed','tasks.completed','tasks.waived','teams.changed','training.assigned','training.assignment_removed','training.completed','training.corrected','training.revoked','wiki.bookmark_changed','wiki.hidden','wiki.published','wiki.reading_recorded','wiki.source_order_changed'))",
 			),
 		),
 		check(
@@ -5731,18 +6011,10 @@ export const audit_event = pgTable(
 		),
 		index("audit_subject_history").on(table.tenant_id, table.subject_id, table.occurred_at, table.id),
 		index("audit_command").on(table.command_id),
-		// The newest event of one action in one tenant: the Wiki's source order (wiki/corpus.ts).
 		index("audit_tenant_action_latest").on(table.tenant_id, table.action, table.occurred_at, table.id),
-		// One actor's events of one action in order: the Wiki feedback a reader gave (wiki/editorial.ts getMine).
 		index("audit_actor_action").on(table.actor_id, table.action, table.occurred_at, table.id),
 	],
 );
-/**
- * One reviewed merge of a source Person into a survivor in the same church or organization (REQ-PPL-017, 025). It keeps
- * what Unmerge needs to restore both people exactly: the survivor field values the merge replaced, the source facts it
- * cleared, the references it moved or deduplicated and the revisions it left. These values are domain history, read only
- * by Owners and Admins; central audit names the merge without them (audit.md). Rows go with their Person on purge.
- */
 export const person_merge = pgTable(
 	"person_merge",
 	{
@@ -5777,20 +6049,12 @@ export const person_merge = pgTable(
 		check("person_merge_distinct", sql`${t.source_id}<>${t.survivor_id}`),
 		check("person_merge_prior", sql`jsonb_typeof(${t.prior})='object'`),
 		check("person_merge_moved", sql`jsonb_typeof(${t.moved})='object'`),
-		// A Person is merged away at most once at a time.
 		uniqueIndex("person_merge_open_source")
 			.on(t.source_id)
 			.where(sql`unmerged_at IS NULL`),
 		index("person_merge_survivor_ref").on(t.survivor_id, t.tenant_id),
 	],
 );
-/**
- * A CRM person's opt-out from one church's Messages email (REQ-NTF-016, D-284): per church and per person, keyed by
- * the Person, never by the address. Only the person's own token writes it: the opt-out page inserts the row and its
- * one-hour undo sets `undone_at`. Staff read it on the person's record but have no write path, and the runtime login
- * cannot delete it or change any other column. A merge leaves it on the Person who unsubscribed; Messages reads the
- * merge lineage, so the survivor stays unsubscribed.
- */
 export const person_email_opt_out = pgTable(
 	"person_email_opt_out",
 	{
@@ -5814,18 +6078,52 @@ export const person_email_opt_out = pgTable(
 			foreignColumns: [person.id, person.tenant_id],
 		}).onDelete("cascade"),
 		check("person_email_opt_out_undone", sql`((undone_at IS NULL) OR (undone_at >= opted_out_at))`),
-		// One current opt-out per Person.
 		uniqueIndex("person_email_opt_out_current")
 			.on(t.person_id)
 			.where(sql`undone_at IS NULL`),
 		index("person_email_opt_out_plant").on(t.plant_id, t.person_id),
 	],
 );
-/**
- * One pair on the duplicates list an Owner or Admin marked "Not a duplicate" (D-789): the person a CSV import added with
- * "Add, review later" and the person it may duplicate. The pair leaves the list while this row exists; Restore deletes
- * it. Each dismiss and restore writes its own audit row, which also names who dismissed the pair.
- */
+export const guardian_contact = pgTable(
+	"guardian_contact",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		plant_id: uuid("plant_id")
+			.notNull()
+			.references(() => plant.id),
+		child_person_id: uuid("child_person_id").notNull(),
+		guardian_person_id: uuid("guardian_person_id").notNull(),
+		household_id: uuid("household_id").notNull(),
+		created_at: timestamp("created_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "guardian_contact_pkey", columns: [t.id] }),
+		foreignKey({
+			name: "guardian_contact_child",
+			columns: [t.child_person_id, t.plant_id],
+			foreignColumns: [person.id, person.tenant_id],
+		}).onDelete("cascade"),
+		foreignKey({
+			name: "guardian_contact_guardian",
+			columns: [t.guardian_person_id, t.plant_id],
+			foreignColumns: [person.id, person.tenant_id],
+		}).onDelete("cascade"),
+		foreignKey({
+			name: "guardian_contact_household",
+			columns: [t.household_id, t.plant_id],
+			foreignColumns: [household.id, household.plant_id],
+		}).onDelete("cascade"),
+		check("guardian_contact_distinct", sql`child_person_id <> guardian_person_id`),
+		uniqueIndex("guardian_contact_pair").on(t.plant_id, t.child_person_id, t.guardian_person_id),
+		index("guardian_contact_ref_0").on(t.child_person_id, t.plant_id),
+		index("guardian_contact_ref_1").on(t.guardian_person_id, t.plant_id),
+		index("guardian_contact_household").on(t.household_id, t.plant_id),
+	],
+);
 export const person_duplicate_dismissal = pgTable(
 	"person_duplicate_dismissal",
 	{
@@ -5854,17 +6152,11 @@ export const person_duplicate_dismissal = pgTable(
 			foreignColumns: [person.id, person.tenant_id],
 		}).onDelete("cascade"),
 		check("person_duplicate_dismissal_distinct", sql`person_id <> with_person_id`),
-		// One dismissal per church and pair.
 		uniqueIndex("person_duplicate_dismissal_pair").on(t.plant_id, t.person_id, t.with_person_id),
 		index("person_duplicate_dismissal_ref_0").on(t.person_id, t.plant_id),
 		index("person_duplicate_dismissal_ref_1").on(t.with_person_id, t.plant_id),
 	],
 );
-/**
- * One correction of an assessment, interview or commitment card (REQ-PPL-015): the changed fields with their old and new
- * values and the reason. The record keeps its original recorder and recorded instant. The corrector is the audit row
- * with the same ID. Values are private plant history, never central audit.
- */
 export const record_correction = pgTable(
 	"record_correction",
 	{
@@ -5880,7 +6172,6 @@ export const record_correction = pgTable(
 			.default(sql`clock_timestamp()`),
 		before_value: jsonb("before_value").notNull(),
 		after_value: jsonb("after_value").notNull(),
-		// An edit may have no reason.
 		reason: text("reason"),
 	},
 	(t): PgTableExtraConfigValue[] => [
@@ -5900,12 +6191,6 @@ export const record_correction = pgTable(
 		index("record_correction_ref_0").on(t.person_id, t.plant_id),
 	],
 );
-/**
- * One explicit dated change of a Person's commitment (REQ-PPL-014, REQ-PPL-026): a withdrawal or a reactivation, with
- * its effective church-local date. With the valid cards it is the whole input of the current commitment (C100); the
- * Person's commitment columns are a cache of that one function. The actor is the account that recorded it (null once
- * that account is deleted); the recorded instant orders events on the same date. The audit row has the same ID.
- */
 export const commitment_change = pgTable(
 	"commitment_change",
 	{
@@ -5932,12 +6217,6 @@ export const commitment_change = pgTable(
 		index("commitment_change_person_order").on(t.person_id, t.plant_id, t.effective_on, t.recorded_at),
 	],
 );
-/**
- * One training program (REQ-TEAM-008, REQ-TEAM-009). A null team is an explicit churchwide program.
- * Archiving a team does not clear team_id. A correction may change the name and whether it is required.
- * It may not change the team. version advances when the content changes so an older credit stays on the
- * version that was earned.
- */
 export const training_program = pgTable(
 	"training_program",
 	{
@@ -5974,14 +6253,6 @@ export const training_program = pgTable(
 		index("training_program_ref_1").using("btree", t.team_id.asc().nullsLast(), t.plant_id.asc().nullsLast()),
 	],
 );
-/**
- * One saved person/program applicability episode (REQ-TEAM-016). Later membership never rewrites these rows.
- * One active episode per person and program. Ending it keeps the row.
- */
-/**
- * One saved person/program applicability episode (REQ-TEAM-016). Later membership never rewrites these rows.
- * One active episode per person and program. Ending it keeps the row.
- */
 export const training_assignment = pgTable(
 	"training_assignment",
 	{
@@ -6032,16 +6303,6 @@ export const training_assignment = pgTable(
 			.where(sql`(state = 'active'::text)`),
 	],
 );
-/**
- * Append-only training evidence (REQ-TEAM-009, REQ-TEAM-017). earned and revoked rows belong to a program version.
- * A service row has no program: it records dated attendance days and volunteer days. Revoke and redo insert rows.
- * They do not update an earlier row. A merge leaves these rows on the source person.
- */
-/**
- * Append-only training evidence (REQ-TEAM-009, REQ-TEAM-017). earned and revoked rows belong to a program version.
- * A service row has no program: it records dated attendance days and volunteer days. Revoke and redo insert rows.
- * They do not update an earlier row. A merge leaves these rows on the source person.
- */
 export const training_credit = pgTable(
 	"training_credit",
 	{
@@ -6105,10 +6366,6 @@ export const training_credit = pgTable(
 		),
 	],
 );
-/**
- * A plant copy of an email template, or a template the plant wrote. The seven system templates stay in code.
- * One live fork per source. plant_id cascades so church deletion removes the row without a purge edit.
- */
 export const message_template = pgTable(
 	"message_template",
 	{
@@ -6168,10 +6425,6 @@ export const message_template = pgTable(
 			.where(sql`(source_key IS NOT NULL)`),
 	],
 );
-/**
- * A native church message: an incomplete draft or a reviewed schedule. It stores no mail intent.
- * Optional meeting and template pointers use deletion actions that do not block church purge.
- */
 export const communication = pgTable(
 	"communication",
 	{
@@ -6248,11 +6501,6 @@ export const communication = pgTable(
 	],
 );
 
-/**
- * One saved brand kit for a church plant (BRD-001 to BRD-006). Reset deletes the row, so revision 0 means no kit.
- * Each asset slot names a ready brand_asset file of the same plant and its alt text. The kit stores no toggle: the
- * document request passes "use church branding".
- */
 export const church_brand_kit = pgTable(
 	"church_brand_kit",
 	{
@@ -6373,5 +6621,371 @@ export const church_brand_kit = pgTable(
 			sql`((signature_object_id IS NULL) = (signature_alt IS NULL)) AND ((signature_alt IS NULL) OR (char_length(btrim(signature_alt)) BETWEEN 1 AND 300))`,
 		),
 		index("church_brand_kit_signature_ref").using("btree", table.signature_object_id.asc().nullsLast()),
+	],
+);
+export const network_intelligence_run = pgTable(
+	"network_intelligence_run",
+	{
+		id: uuid("id").notNull(),
+		organization_id: uuid("organization_id").notNull(),
+		requested_by: uuid("requested_by"),
+		ran_at: timestamp("ran_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		rubric_version: text("rubric_version").notNull(),
+		outcome: text("outcome")
+			.notNull()
+			.default(sql`'published'::text`),
+		claim_generation: integer("claim_generation")
+			.notNull()
+			.default(sql`1`),
+		lease_owner: text("lease_owner"),
+		lease_until: timestamp("lease_until", { withTimezone: true, mode: "date" }),
+		reference_activation: integer("reference_activation"),
+		violations: jsonb("violations"),
+		settled_at: timestamp("settled_at", { withTimezone: true, mode: "date" }),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "network_intelligence_run_pkey", columns: [t.id] }),
+		check(
+			"network_intelligence_run_outcome",
+			sql`(outcome = ANY (ARRAY['pending'::text, 'deferred'::text, 'published'::text, 'failed'::text, 'degraded'::text, 'superseded'::text]))`,
+		),
+		check(
+			"network_intelligence_run_claim",
+			sql`((claim_generation >= 1) AND ((lease_owner IS NULL) = (lease_until IS NULL)))`,
+		),
+		foreignKey({
+			name: "network_intelligence_run_organization",
+			columns: [t.organization_id],
+			foreignColumns: [organization.id],
+		})
+			.onDelete("restrict")
+			.onUpdate("no action"),
+		foreignKey({ name: "network_intelligence_run_requester", columns: [t.requested_by], foreignColumns: [account.id] })
+			.onDelete("set null")
+			.onUpdate("no action"),
+		check("network_intelligence_run_rubric", sql`(rubric_version = 'everyfield-network/v1'::text)`),
+		index("network_intelligence_run_organization_idx").on(t.organization_id, t.ran_at),
+		index("network_intelligence_run_requester_idx").on(t.requested_by),
+	],
+);
+export const network_intelligence_plant = pgTable(
+	"network_intelligence_plant",
+	{
+		run_id: uuid("run_id").notNull(),
+		plant_id: uuid("plant_id").notNull(),
+		launched: boolean("launched").notNull(),
+		days_to_launch: integer("days_to_launch"),
+		unfilled_roles: integer("unfilled_roles"),
+		outstanding_training: integer("outstanding_training"),
+		region_item_id: uuid("region_item_id"),
+		state_province: text("state_province"),
+		country: text("country"),
+		overdue_followups: integer("overdue_followups"),
+		unowned_followups: integer("unowned_followups"),
+		growth_days: integer("growth_days"),
+		required_training: integer("required_training"),
+		affiliation_revision: int64("affiliation_revision"),
+		released_run_id: uuid("released_run_id"),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "network_intelligence_plant_pkey", columns: [t.run_id, t.plant_id] }),
+		foreignKey({
+			name: "network_intelligence_plant_run",
+			columns: [t.run_id],
+			foreignColumns: [network_intelligence_run.id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "network_intelligence_plant_released",
+			columns: [t.released_run_id],
+			foreignColumns: [assessment_run.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		foreignKey({ name: "network_intelligence_plant_plant", columns: [t.plant_id], foreignColumns: [plant.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "network_intelligence_plant_region",
+			columns: [t.region_item_id],
+			foreignColumns: [reference_item.id],
+		})
+			.onDelete("restrict")
+			.onUpdate("no action"),
+		check(
+			"network_intelligence_plant_counts",
+			sql`((unfilled_roles IS NULL) OR (unfilled_roles >= 0)) AND ((outstanding_training IS NULL) OR (outstanding_training >= 0))`,
+		),
+		check(
+			"network_intelligence_plant_rule_counts",
+			sql`((overdue_followups IS NULL) = (unowned_followups IS NULL)) AND ((overdue_followups IS NULL) OR ((unowned_followups >= 0) AND (unowned_followups <= overdue_followups))) AND ((growth_days IS NULL) OR (growth_days >= 0)) AND ((required_training IS NULL) OR (required_training >= 1))`,
+		),
+		index("network_intelligence_plant_plant_idx").on(t.plant_id),
+		index("network_intelligence_plant_region_idx").on(t.region_item_id),
+	],
+);
+export const network_intelligence_feedback = pgTable(
+	"network_intelligence_feedback",
+	{
+		run_id: uuid("run_id").notNull(),
+		account_id: uuid("account_id").notNull(),
+		pattern_key: text("pattern_key").notNull(),
+		rating: text("rating").notNull(),
+		recorded_at: timestamp("recorded_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "network_intelligence_feedback_pkey", columns: [t.run_id, t.account_id, t.pattern_key] }),
+		foreignKey({
+			name: "network_intelligence_feedback_run",
+			columns: [t.run_id],
+			foreignColumns: [network_intelligence_run.id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "network_intelligence_feedback_account", columns: [t.account_id], foreignColumns: [account.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		check("network_intelligence_feedback_rating", sql`(rating = ANY (ARRAY['useful'::text, 'not_useful'::text]))`),
+		check("network_intelligence_feedback_key", sql`((length(pattern_key) >= 1) AND (length(pattern_key) <= 200))`),
+		index("network_intelligence_feedback_account_idx").on(t.account_id),
+	],
+);
+export const assessment_run = pgTable(
+	"assessment_run",
+	{
+		id: uuid("id").notNull(),
+		plant_id: uuid("plant_id").notNull(),
+		requested_by: uuid("requested_by"),
+		as_of: timestamp("as_of", { withTimezone: true, mode: "date" }).notNull(),
+		phase: integer("phase").notNull(),
+		source_revision: text("source_revision").notNull(),
+		formula_version: text("formula_version").notNull(),
+		rubric_version: text("rubric_version").notNull(),
+		rubric_sha256: text("rubric_sha256").notNull(),
+		reference_release: text("reference_release"),
+		reference_activation: int64("reference_activation"),
+		model: text("model").notNull(),
+		outcome: text("outcome").notNull(),
+		grounding: text("grounding").notNull(),
+		reason: text("reason"),
+		facts: jsonb("facts").notNull(),
+		model_input: jsonb("model_input"),
+		drafts: jsonb("drafts").notNull(),
+		result: jsonb("result"),
+		attempts: integer("attempts").notNull(),
+		input_tokens: integer("input_tokens").notNull(),
+		output_tokens: integer("output_tokens").notNull(),
+		recorded_at: timestamp("recorded_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		demand: text("demand").notNull(),
+		demand_key: text("demand_key").notNull(),
+		captured_at: timestamp("captured_at", { withTimezone: true, mode: "date" }).notNull(),
+		deadline_at: timestamp("deadline_at", { withTimezone: true, mode: "date" }).notNull(),
+		pending_attempts: integer("pending_attempts").notNull().default(0),
+		retry_at: timestamp("retry_at", { withTimezone: true, mode: "date" }),
+		settled_at: timestamp("settled_at", { withTimezone: true, mode: "date" }),
+		available_at: timestamp("available_at", { withTimezone: true, mode: "date" }),
+		delta: jsonb("delta"),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "assessment_run_pkey", columns: [t.id] }),
+		unique("assessment_run_demand").on(t.plant_id, t.demand_key),
+		unique("assessment_run_owner").on(t.id, t.plant_id),
+		foreignKey({ name: "assessment_run_plant", columns: [t.plant_id], foreignColumns: [plant.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "assessment_run_requester", columns: [t.requested_by], foreignColumns: [account.id] })
+			.onDelete("set null")
+			.onUpdate("no action"),
+		check("assessment_run_phase", sql`((phase >= 0) AND (phase <= 6))`),
+		check("assessment_run_rubric", sql`(rubric_version = ANY (ARRAY['v0'::text, 'v1'::text]))`),
+		check(
+			"assessment_run_outcome",
+			sql`(outcome = ANY (ARRAY['pending'::text, 'deferred'::text, 'published'::text, 'failed'::text, 'degraded'::text, 'superseded'::text]))`,
+		),
+		check("assessment_run_grounding", sql`(grounding = ANY (ARRAY['grounded'::text, 'degraded'::text]))`),
+		check(
+			"assessment_run_demand_kind",
+			sql`(demand = ANY (ARRAY['change'::text, 'time'::text, 'manual'::text, 'followup'::text]))`,
+		),
+		check(
+			"assessment_run_published",
+			sql`(((outcome = 'published'::text) = (result IS NOT NULL)) AND ((outcome = 'published'::text) = (available_at IS NOT NULL)) AND ((grounding = 'degraded'::text) = (model_input IS NULL)) AND ((grounding = 'degraded'::text) = (outcome = 'degraded'::text)) AND ((reference_release IS NULL) = (reference_activation IS NULL)) AND ((outcome = 'deferred'::text) = (retry_at IS NOT NULL)) AND ((outcome = ANY (ARRAY['pending'::text, 'deferred'::text])) = (settled_at IS NULL)))`,
+		),
+		check(
+			"assessment_run_budget",
+			sql`((attempts >= 0) AND (attempts <= 12) AND (input_tokens >= 0) AND (output_tokens >= 0))`,
+		),
+		index("assessment_run_plant_idx").on(t.plant_id, t.recorded_at),
+		index("assessment_run_requester_idx").on(t.requested_by),
+		index("assessment_run_current_idx").on(t.plant_id, t.available_at),
+	],
+);
+export const assessment_insight = pgTable(
+	"assessment_insight",
+	{
+		run_id: uuid("run_id").notNull(),
+		ordinal: integer("ordinal").notNull(),
+		plant_id: uuid("plant_id").notNull(),
+		role: text("role").notNull(),
+		severity: text("severity").notNull(),
+		title: text("title").notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "assessment_insight_pkey", columns: [t.run_id, t.ordinal] }),
+		foreignKey({
+			name: "assessment_insight_run",
+			columns: [t.run_id, t.plant_id],
+			foreignColumns: [assessment_run.id, assessment_run.plant_id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "assessment_insight_plant", columns: [t.plant_id], foreignColumns: [plant.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		check("assessment_insight_role", sql`(role = ANY (ARRAY['focus'::text, 'supporting'::text, 'positive'::text]))`),
+		check(
+			"assessment_insight_severity",
+			sql`(severity = ANY (ARRAY['info'::text, 'low'::text, 'medium'::text, 'high'::text]))`,
+		),
+		index("assessment_insight_plant_idx").on(t.plant_id),
+	],
+);
+export const assessment_feedback = pgTable(
+	"assessment_feedback",
+	{
+		run_id: uuid("run_id").notNull(),
+		ordinal: integer("ordinal").notNull(),
+		plant_id: uuid("plant_id").notNull(),
+		account_id: uuid("account_id").notNull(),
+		rubric_version: text("rubric_version").notNull(),
+		rating: text("rating").notNull(),
+		comment: text("comment"),
+		recorded_at: timestamp("recorded_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "assessment_feedback_pkey", columns: [t.run_id, t.ordinal, t.account_id] }),
+		foreignKey({
+			name: "assessment_feedback_run",
+			columns: [t.run_id, t.plant_id],
+			foreignColumns: [assessment_run.id, assessment_run.plant_id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "assessment_feedback_plant", columns: [t.plant_id], foreignColumns: [plant.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "assessment_feedback_account", columns: [t.account_id], foreignColumns: [account.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		check("assessment_feedback_rating", sql`(rating = ANY (ARRAY['useful'::text, 'not_useful'::text]))`),
+		check(
+			"assessment_feedback_comment",
+			sql`((comment IS NULL) OR ((char_length(comment) >= 1) AND (char_length(comment) <= 1000)))`,
+		),
+		index("assessment_feedback_plant_idx").on(t.plant_id),
+		index("assessment_feedback_account_idx").on(t.account_id),
+	],
+);
+export const assessment_release = pgTable(
+	"assessment_release",
+	{
+		run_id: uuid("run_id").notNull(),
+		plant_id: uuid("plant_id").notNull(),
+		released_at: timestamp("released_at", { withTimezone: true, mode: "date" }).notNull(),
+		cause: text("cause").notNull(),
+		request_key: uuid("request_key"),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "assessment_release_pkey", columns: [t.run_id] }),
+		foreignKey({
+			name: "assessment_release_run",
+			columns: [t.run_id, t.plant_id],
+			foreignColumns: [assessment_run.id, assessment_run.plant_id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "assessment_release_plant", columns: [t.plant_id], foreignColumns: [plant.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		check("assessment_release_cause", sql`(cause = ANY (ARRAY['opened'::text, 'elapsed_72_hours'::text]))`),
+		index("assessment_release_plant_idx").on(t.plant_id, t.released_at),
+	],
+);
+export const network_reference = pgTable(
+	"network_reference",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		rubric_version: text("rubric_version").notNull(),
+		content_hash: text("content_hash").notNull(),
+		state: text("state").notNull(),
+		written_at: timestamp("written_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		activation_number: integer("activation_number"),
+		activated_at: timestamp("activated_at", { withTimezone: true, mode: "date" }),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "network_reference_pkey", columns: [t.id] }),
+		unique("network_reference_activation").on(t.activation_number),
+		check("network_reference_state", sql`(state = ANY (ARRAY['building'::text, 'validated'::text, 'failed'::text]))`),
+		check(
+			"network_reference_activated",
+			sql`(((activation_number IS NULL) = (activated_at IS NULL)) AND ((activation_number IS NULL) OR ((activation_number >= 1) AND (state = 'validated'::text))))`,
+		),
+	],
+);
+export const assessment_seen = pgTable(
+	"assessment_seen",
+	{
+		run_id: uuid("run_id").notNull(),
+		account_id: uuid("account_id").notNull(),
+		plant_id: uuid("plant_id").notNull(),
+		seen_at: timestamp("seen_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "assessment_seen_pkey", columns: [t.run_id, t.account_id] }),
+		foreignKey({
+			name: "assessment_seen_run",
+			columns: [t.run_id, t.plant_id],
+			foreignColumns: [assessment_run.id, assessment_run.plant_id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "assessment_seen_plant", columns: [t.plant_id], foreignColumns: [plant.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "assessment_seen_account", columns: [t.account_id], foreignColumns: [account.id] })
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		index("assessment_seen_plant_idx").on(t.plant_id),
+		index("assessment_seen_account_idx").on(t.account_id),
+	],
+);
+export const feature_flag = pgTable(
+	"feature_flag",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		name: text("name").notNull(),
+		tenant_id: uuid("tenant_id").notNull(),
+		value: boolean("value"),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "feature_flag_pkey", columns: [t.id] }),
+		foreignKey({ name: "feature_flag_tenant", columns: [t.tenant_id], foreignColumns: [tenant.id] }).onDelete(
+			"restrict",
+		),
+		check("feature_flag_name", sql`name ~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' AND length(name) <= 64`),
+		uniqueIndex("feature_flag_scope").on(t.tenant_id, t.name),
 	],
 );

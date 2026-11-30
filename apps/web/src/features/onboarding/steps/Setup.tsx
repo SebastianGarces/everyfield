@@ -1,7 +1,7 @@
 "use client";
 
 import { DASHBOARD_HOME } from "@everyfield/contracts/identity";
-import { Button, Field, IntentLink, Input, Switch } from "@everyfield/ui/controls";
+import { Button, Field, InlineAlert, IntentLink, Input, Switch } from "@everyfield/ui/controls";
 import { cn } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
 import {
@@ -42,7 +42,6 @@ const longDate = (iso: string) =>
 		day: "numeric",
 	});
 
-/** After creation, Your church is a summary. Basics are never reentered here (REQ-IDN-013, REQ-IDN-015). */
 export function ChurchSummary({ actions, plantName }: Props) {
 	return (
 		<section data-onboarding-step="church">
@@ -55,7 +54,6 @@ export function ChurchSummary({ actions, plantName }: Props) {
 	);
 }
 
-/** Where you are: an optional attestation of an existing phase, or an answer that keeps the actual phase (R4). */
 export function JourneyStep({ state, actions, resume, plantName }: Props) {
 	const [problem, setProblem] = useState<string | null>(null);
 	const name = churchName(plantName);
@@ -85,7 +83,7 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 	return (
 		<section data-onboarding-step="journey">
 			<StepHeading title={`Where is ${name} today?`}>
-				{name[0]!.toUpperCase() + name.slice(1)} is in Phase {current}, {phaseName(current)}. If you were already
+				{name.charAt(0).toUpperCase() + name.slice(1)} is in Phase {current}, {phaseName(current)}. If you were already
 				further along when you joined, pick that phase. We will not invent history for the phases before it.
 			</StepHeading>
 			<fieldset className="mx-auto mt-[34px] max-w-[820px]">
@@ -125,11 +123,7 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 					/>
 				</div>
 			</fieldset>
-			{problem ? (
-				<p role="alert" className="mx-auto mt-4 max-w-[820px] text-sm font-medium text-magenta-600">
-					{problem}
-				</p>
-			) : null}
+			<InlineAlert className="mx-auto mt-4 max-w-[820px]">{problem}</InlineAlert>
 			<Notice notice={state.notice} op="declareJourney" />
 			<StepFooter
 				onBack={() => actions.go("church")}
@@ -147,7 +141,6 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 	);
 }
 
-/** Launch date. It saves together with the phase answer as one request (R4); No date never clears a saved date. */
 export function LaunchStep({ state, actions, resume, plantName }: Props) {
 	const [problem, setProblem] = useState<string | null>(null);
 	const name = churchName(plantName);
@@ -204,8 +197,6 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 							<Input
 								type="date"
 								name="launchDate"
-								// WebKit never matches :focus-visible on a keyboard-focused date input, so the shared ring
-								// (has-[:focus-visible]) would not show. Keep the same ring on :focus here (WCAG 2.4.7).
 								boxClassName="has-[:focus]:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]"
 								value={shown.date}
 								onChange={(e) => {
@@ -247,12 +238,14 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 	);
 }
 
-/** Your team: the ordinary lead-role question (REQ-IDN-014). Yes creates only the shown role and team (R5). */
 export function TeamStep({ state, actions, resume, plantName }: Props) {
 	const [problems, setProblems] = useState<ReturnType<typeof leadProblems>>({});
 	const [choiceProblem, setChoiceProblem] = useState<string | null>(null);
 	const name = churchName(plantName);
-	const back = () => actions.go(previousStep("team")!);
+	const back = () => {
+		const step = previousStep("team");
+		if (step) actions.go(step);
+	};
 	if (leadLocked(resume)) {
 		return (
 			<section data-onboarding-step="team">
@@ -338,11 +331,7 @@ export function TeamStep({ state, actions, resume, plantName }: Props) {
 					detail="No role is assigned. Add your lead from your team list later."
 				/>
 			</fieldset>
-			{choiceProblem ? (
-				<p role="alert" className="mx-auto mt-4 max-w-[820px] text-sm font-medium text-magenta-600">
-					{choiceProblem}
-				</p>
-			) : null}
+			<InlineAlert className="mx-auto mt-4 max-w-[820px]">{choiceProblem}</InlineAlert>
 			<Notice notice={state.notice} op="answerLead" />
 			<StepFooter
 				onBack={back}
@@ -370,7 +359,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-/** Finish: stamps completion once. Missing facts stay listed before and after (REQ-IDN-015). */
 export function FinishStep({
 	state,
 	actions,
@@ -436,7 +424,7 @@ export function FinishStep({
 							Review answers
 						</Button>
 						<Button variant="primary" asChild>
-							<IntentLink href={DASHBOARD_HOME}>Go to dashboard</IntentLink>
+							<IntentLink href={DASHBOARD_HOME}>Go to Overview</IntentLink>
 						</Button>
 					</div>
 					{after ? <div className="mt-4 flex justify-end">{after}</div> : null}

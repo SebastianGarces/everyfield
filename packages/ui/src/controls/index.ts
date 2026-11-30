@@ -1,5 +1,14 @@
-// Shared controls, surfaces and overlays (WP-089). Feature packages compose their screens from these exports.
-export { Button, buttonVariants, IconButton, iconButtonVariants } from "./Button";
+export { Alert, InlineAlert, type AlertLive, type AlertProps, type AlertTone } from "./Alert";
+export {
+	Button,
+	buttonVariants,
+	FieldButton,
+	IconButton,
+	iconButtonVariants,
+	RowButton,
+	TextButton,
+	textButtonVariants,
+} from "./Button";
 export {
 	CalloutLabel,
 	CalloutText,
@@ -10,6 +19,7 @@ export {
 	CardClose,
 	CardDescription,
 	CardFooter,
+	CardStickyFooter,
 	CardHeader,
 	CardHeading,
 	CardIcon,
@@ -21,18 +31,24 @@ export {
 } from "./Card";
 export { Checkbox, Radio, RadioGroup, Switch } from "./Choice";
 export { Combobox, FilterChip, type ComboboxOption } from "./Combobox";
+export { Command, keepKeyInField } from "./Command";
+export { Count } from "./Count";
 export { CommandPalette, type CommandGroup, type CommandItem } from "./CommandPalette";
 export { DateRangePicker, formatRange, type DatePreset, type DateRange } from "./DateRangePicker";
 export {
 	ConfirmDialog,
+	settleConfirm,
+	type ConfirmRefusal,
 	Dialog,
 	DialogBody,
 	DialogClose,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
+	DialogTitle,
 	DialogTrigger,
 	Sheet,
+	usePhone,
 } from "./Dialog";
 export { Field, Input, Kbd, SearchInput, Textarea, useFieldControl } from "./Field";
 export { both, IntentLink, useIntentPrefetch } from "./IntentLink";
@@ -59,10 +75,11 @@ export {
 	MenuTrigger,
 } from "./Menu";
 export { Breadcrumb, PageHeader, type Crumb } from "./PageHeader";
+export { ProblemText } from "./ProblemText";
 export { usePortalContainer } from "./overlay-portal";
 export { Popover, PopoverAnchor, PopoverClose, PopoverContent, PopoverTrigger, Tooltip, TooltipSep } from "./Popover";
 export { Select, type SelectOption } from "./Select";
 export { Spinner } from "./Spinner";
-export { EmptyState, Skeleton, StatePanel, type StateTone } from "./States";
+export { EmptyState, PageState, Skeleton, StatePanel, type StateTone } from "./States";
 export { CountChip, SegmentedControl, Tab, Tabs, TabsList, TabsPanel, type SegmentOption } from "./Tabs";
-export { ToastProvider, useToast, type ToastInput, type ToastTone } from "./Toast";
+export { toast, Toaster, type ToastInput, type ToastTone } from "./Toaster";

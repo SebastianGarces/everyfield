@@ -1,20 +1,18 @@
 import { sql } from "drizzle-orm";
-import { database, closeDatabase } from "../src/client.ts";
+import { closeDatabase, createDatabase } from "../src/client.ts";
 import { early_access_request } from "../src/schema/tables.ts";
 import { developmentHosts, assertDevelopmentDatabase } from "../src/development.ts";
 
-// The guard also accepts CI's localhost database; the reset never does, so it also requires a development host.
+const connectionString = process.env.DATABASE_URL;
 let allowed = false;
 try {
-	allowed = developmentHosts.has(assertDevelopmentDatabase(process.env.DATABASE_URL).hostname);
-} catch {
-	/* Refuse without exposing settings. */
-}
-if (!allowed) {
+	allowed = developmentHosts.has(assertDevelopmentDatabase(connectionString).hostname);
+} catch {}
+if (!allowed || !connectionString) {
 	console.error("Reset refused. Use the everyfield-v3 shared development database outside production.");
 	process.exit(1);
 }
-const db = database();
+const db = createDatabase({ connectionString, max: 5 });
 try {
 	await db.transaction(async (tx) => {
 		await tx.execute(sql`SELECT pg_advisory_xact_lock(7341097)`);

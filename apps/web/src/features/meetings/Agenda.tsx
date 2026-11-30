@@ -1,6 +1,6 @@
 "use client";
 
-import { durationText, sectionStarts, timeText } from "@everyfield/contracts/common";
+import { counted, durationText, sectionStarts, timeText } from "@everyfield/contracts/common";
 
 import {
 	Add01Icon,
@@ -26,12 +26,14 @@ import {
 import { Icon } from "@everyfield/ui/foundations";
 import { startTransition, useState } from "react";
 import type { Wait } from "../../components/save/model.ts";
+import { conflictProblem, type ConflictField } from "../../components/save/conflict.ts";
 import { NoticeInDialog, RecordDialog, SaveNotice, useSaveIntent } from "../../components/save/parts.tsx";
+import { useMergedDraft } from "../../components/save/useMergedDraft.ts";
+import { SaveConflict } from "../../components/save/SaveConflict.tsx";
 import { replaceAgenda } from "./actions.ts";
 import { problemText, type AgendaSection, type Detail } from "./model.ts";
 import type { Change } from "./page-state.ts";
 
-/** The agenda (REQ-MTG-005): sections with their start times from the meeting's start, and the total length. */
 export function AgendaCard({
 	meeting,
 	canWrite,
@@ -42,21 +44,14 @@ export function AgendaCard({
 }: {
 	meeting: Detail;
 	canWrite: boolean;
-	/** The meeting has an agenda template: every seat that can read it can print the agenda. */
 	printable: boolean;
 	project: (change: Change) => void;
 	onSaved: (agenda: Detail["agenda"]) => void;
-	/** Reads the meeting again after a save refused as out of date: the latest meeting, or null when it did not load. */
 	onStale: () => Promise<{ meeting: Detail } | null>;
 }) {
-	// The card's save lane (components/save): the editor closes as it saves, and a refusal opens it again with the rows.
-	const lane = useSaveIntent<{ rows: Row[]; problem?: string }>({ explain: problemText });
-	const rowsOf = (m: Detail): Row[] =>
-		m.agenda.sections.map((s) => ({ id: s.id, title: s.title, minutes: String(s.minutes) }));
-	const edit = () => lane.wait === null && lane.open({ rows: rowsOf(meeting) });
-	// Each reopening on the latest agenda starts a fresh editor, so it shows those rows and not the refused ones.
-	const [round, setRound] = useState(0);
-	/** The new agenda shows at once; the answer confirms it, or the old one comes back and its editor reopens. */
+	const lane = useSaveIntent<AgendaEditing>({ explain: problemText });
+	const latest = rowsOf(meeting);
+	const edit = () => lane.wait === null && lane.open({ base: latest, rows: latest });
 	function submit(rows: Row[], sections: AgendaSection[]) {
 		startTransition(async () => {
 			project({
@@ -65,23 +60,20 @@ export function AgendaCard({
 			});
 			await lane.save({
 				what: "The agenda",
-				form: { rows },
+				form: { base: latest, rows },
 				send: (key) => replaceAgenda(key, meeting.revision, meeting.id, sections),
 				ok: (value) => startTransition(() => onSaved(value.agenda)),
-				// Out of date: the editor opens again on the agenda as it is now, so "the latest version is shown" is true.
 				refused: (code) => {
 					if (code !== "conflict") return;
-					void onStale().then((latest) => {
-						if (!latest) return lane.open({ rows, problem: "conflict_unloaded" });
-						setRound((n) => n + 1);
-						lane.open({ rows: rowsOf(latest.meeting), problem: "conflict" });
-					});
+					lane.close();
+					void onStale().then((now) =>
+						lane.open({ base: latest, rows, problem: now ? "conflict" : "conflict_unloaded" }),
+					);
 				},
 			});
 		});
 	}
 	const { sections, totalMinutes } = meeting.agenda;
-	// Each section starts when the one before it ends, counted from the meeting's start.
 	const starts = sectionStarts(meeting.localTime, sections);
 	return (
 		<Card as="section" aria-labelledby="agenda-title">
@@ -131,7 +123,8 @@ export function AgendaCard({
 			) : (
 				<ol className="flex flex-col gap-2.5">
 					{sections.map((s, i) => {
-						const start = starts[i]!;
+						const start = starts[i];
+						if (start === undefined) throw new Error(`Agenda section ${s.id} has no start time`);
 						return (
 							<li
 								key={s.id}
@@ -150,8 +143,8 @@ export function AgendaCard({
 			<NoticeInDialog {...lane.noticeProps}>
 				{lane.editing ? (
 					<AgendaForm
-						key={round}
-						initial={lane.editing.rows}
+						editing={lane.editing}
+						latest={latest}
 						problem={lane.problem}
 						wait={lane.wait}
 						onClose={lane.close}
@@ -164,22 +157,40 @@ export function AgendaCard({
 }
 
 type Row = { id: string; title: string; minutes: string };
+type AgendaEditing = { base: Row[]; rows: Row[]; problem?: string };
+type AgendaDraft = { rows: Row[] };
 
-/** Add, remove, reorder and retime sections. The whole agenda is saved at once; a problem names the row. */
+const rowsOf = (m: Detail): Row[] =>
+	m.agenda.sections.map((s) => ({ id: s.id, title: s.title, minutes: String(s.minutes) }));
+const AGENDA = "this agenda";
+const AGENDA_FIELDS: readonly ConflictField<AgendaDraft>[] = [
+	{ key: "rows", label: "Sections", text: (d) => d.rows.map((r) => `${r.title} (${r.minutes} min)`).join("\n") },
+];
+
 function AgendaForm({
-	initial,
+	editing,
+	latest,
 	problem,
 	wait,
 	onClose,
 	onSubmit,
 }: {
-	initial: Row[];
+	editing: AgendaEditing;
+	latest: Row[];
 	problem: string | undefined;
 	wait: Wait;
 	onClose: () => void;
 	onSubmit: (rows: Row[], sections: AgendaSection[]) => void;
 }) {
-	const [rows, setRows] = useState(initial);
+	const merged = useMergedDraft({
+		base: { rows: editing.base },
+		latest: { rows: latest },
+		start: { rows: editing.rows },
+		fields: AGENDA_FIELDS,
+	});
+	const { rows } = merged.values;
+	const setRows = (change: (all: Row[]) => Row[]) => merged.set({ rows: change(rows) });
+	const conflicted = editing.problem === "conflict";
 	const [touched, setTouched] = useState(false);
 	const errorOf = (r: Row) => {
 		const m = Number(r.minutes);
@@ -192,8 +203,12 @@ function AgendaForm({
 		setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 	const move = (i: number, by: -1 | 1) =>
 		setRows((all) => {
+			const moved = all[i];
+			const swapped = all[i + by];
+			if (moved === undefined || swapped === undefined) return all;
 			const next = [...all];
-			[next[i], next[i + by]] = [next[i + by]!, next[i]!];
+			next[i] = swapped;
+			next[i + by] = moved;
 			return next;
 		});
 
@@ -203,14 +218,24 @@ function AgendaForm({
 			tone="amber"
 			size="lg"
 			title="Edit agenda"
-			description={`${rows.length} ${rows.length === 1 ? "section" : "sections"} · ${durationText(total)}`}
+			description={`${counted(rows.length, "section")} · ${durationText(total)}`}
 			action="Save agenda"
-			problem={problem}
+			problem={conflictProblem(merged, AGENDA, touched, conflicted, problem)}
+			conflict={
+				<SaveConflict
+					what={AGENDA}
+					rows={merged.rows}
+					asked={touched}
+					focus={conflicted}
+					onPick={merged.choose}
+					onKeepSaved={onClose}
+				/>
+			}
 			wait={wait}
 			onClose={onClose}
 			onSubmit={() => {
 				setTouched(true);
-				if (rows.some(errorOf)) return false;
+				if (rows.some(errorOf) || merged.unchosen) return false;
 				onSubmit(
 					rows,
 					rows.map((r) => ({ id: r.id, title: r.title.trim(), minutes: Number(r.minutes) })),

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "project_id": "everyfield-v3",
-  "revision": 167,
-  "updated_at": "2026-11-13T21:06:03.735Z",
+  "revision": 170,
+  "updated_at": "2026-11-27T00:00:00.000Z",
   "packages": {
     "WP-001": {
       "status": "in_progress",
@@ -2584,12 +2584,223 @@
       "updated_at": null
     },
     "WP-056": {
-      "status": "not_started",
-      "evidence": [],
-      "notes": "",
+      "status": "done",
+      "evidence": [
+        {
+          "path": "tests/integration/target/wp-056/link-end.test.mts",
+          "commit": "d7f25e820d26c695817fbcc66a98b7ff4485271a",
+          "test": "the WP-056 world tests in tests/integration/target/wp-056/ (roles, private items, collisions, corrections, link end), for example tests/integration/target/wp-056/link-end.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-629: The release check (check.py --release), its exception list and the cross-area WP-056 tests."
+        },
+        {
+          "path": "tests/integration/settings/settings.test.mts",
+          "commit": "ece462dba2196504c51ae3a7ebe523263160580a",
+          "test": "AC: markers for the 121 identity-access.json cases, for example tests/integration/settings/settings.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-636: Every selected identity and access case runs."
+        },
+        {
+          "path": "tests/integration/people/people.test.mts",
+          "commit": "5f592900fe70b8db3ebbdcdf66632269b50b8a01",
+          "test": "AC: markers for 112 cases in people.json, meetings-follow-up.json, tasks.json and teams-training.json, for example tests/integration/people/people.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-637: People, meetings, tasks and teams cases run."
+        },
+        {
+          "path": "tests/evry/runtime/cases-tasks.test.mts",
+          "commit": "3d57e76a845ed4b372f81ddf3d61e62670004835",
+          "test": "AC: markers for 74 evry.json cases in tests/evry/runtime/, for example tests/evry/runtime/cases-tasks.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-638: Evry cases run against the scripted runtime."
+        },
+        {
+          "path": "tests/integration/documents/library-cases.test.mts",
+          "commit": "4f61a433d21813818896a5a2fa2a3184237549d3",
+          "test": "AC: markers for 141 knowledge.json cases, for example tests/integration/documents/library-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-639: Library and Wiki cases run."
+        },
+        {
+          "path": "tests/integration/jobs/execution-cases.test.mts",
+          "commit": "b5a47e2353dc8676f68e51c4dc2c79d9f6782736",
+          "test": "AC: markers for 122 cases in communications-notifications, execution, operations, recovery and reference-release, for example tests/integration/jobs/execution-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-640: Communication, operations, execution and recovery cases run; CASE-ADM-007 left for T-351."
+        },
+        {
+          "path": "tests/integration/target/wp-056/security-request-cases.test.mts",
+          "commit": "a91284af5da3f864f3190d36ff93b94c86255e55",
+          "test": "AC: markers for 147 cases in schema.json and launch.json, for example tests/integration/target/wp-056/security-request-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-641: Schema and Launch cases run."
+        },
+        {
+          "path": "tests/integration/oversight/intelligence-cases.test.mts",
+          "commit": "9f861c12b968b47e81f8a97986d69bee5568f55f",
+          "test": "AC: markers for 129 intelligence.json cases (NI, MW-CASE, NEX, LI, PI-CASE, PI-CARE, PI-GROW, PI-DISC), for example tests/integration/oversight/intelligence-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-642: Intelligence part 1; 21 cases deferred to T-686 (D-2905)."
+        },
+        {
+          "path": "tests/integration/intelligence/adult-cases.test.mts",
+          "commit": "95856d7dfd9a77843258f254791714a403378625",
+          "test": "AC: markers for 134 intelligence.json cases (DC, B01-B03, GEO and the rest), for example tests/integration/intelligence/adult-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-643: Intelligence part 2; 6 cases deferred to T-693 (D-2986)."
+        },
+        {
+          "path": "tests/evry/evals/golden.recorded.json",
+          "commit": "2b73dbba0bf0c830557d49d00f721e55bdb71c64",
+          "test": "golden Evry eval replay (EVRY_EVAL_REPORT) for the 10 Partially cases of #1276, for example tests/evry/evals/golden.recorded.json (CI golden replay, no model call)",
+          "result": "passed",
+          "note": "T-644: The 10 alpha-blocking Partially cases pass their full target after one batched re-record."
+        },
+        {
+          "path": "tests/integration/organizations/pipeline-cases.test.mts",
+          "commit": "5cb6ae1f85b33f54d07cb73108e152c63108192e",
+          "test": "AC: markers for the 24 residency and sending-pipeline cases in people.json, for example tests/integration/organizations/pipeline-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-654: Residency and sending pipeline cases run."
+        },
+        {
+          "path": "tests/evry/runtime/cases-family-runtime.test.mts",
+          "commit": "98c1a2b8c7523b1a1485e55ae47c718a8f964830",
+          "test": "AC: markers for the 18 EVRY-FAMILY cases and EVRY-EVALUATION-RELEASE, for example tests/evry/runtime/cases-family-runtime.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-655: Evry family cases run."
+        },
+        {
+          "path": "tests/evry/runtime/cases-provider-privacy.test.mts",
+          "commit": "9df689616c3aa1b356e9add4a15156b922ab6262",
+          "test": "AC: markers for AI44-002 to AI44-007, for example tests/evry/runtime/cases-provider-privacy.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-656: Provider privacy cases run; AI44-001 excepted under WP-058."
+        },
+        {
+          "path": "tests/evry/runtime/cases-private-library.test.mts",
+          "commit": "1d0a560e3c7ce3f43b77f6e90780ac282e7bc429",
+          "test": "AC:EVRY-ACCOUNT-PRIVATE-DISCOVERY, for example tests/evry/runtime/cases-private-library.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-659: Evry reads own documents and the public Wiki for an account with no church."
+        },
+        {
+          "path": "tests/evry/runtime/cases-family-insight.test.mts",
+          "commit": "0220165a8bd672d77bdef50b14a9faf5bad470bd",
+          "test": "AC:EVRY-FAMILY-ORGANIZATION-INTELLIGENCE, for example tests/evry/runtime/cases-family-insight.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-660: Network Members rate Network Intelligence findings."
+        },
+        {
+          "path": "tests/integration/launch/debrief-cases.test.mts",
+          "commit": "d75fad9938aa8ae31972c48f7d95b99e67725176",
+          "test": "AC:LAUNCH46-023, for example tests/integration/launch/debrief-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-668: PI debrief facts so LAUNCH46-023 runs."
+        },
+        {
+          "path": "tests/unit/security/server-only-adapters.test.mts",
+          "commit": "40b883ec39fc9fed7908f6ccf586f27a4fcbeaf4",
+          "test": "server-only guard on protected server modules, for example tests/unit/security/server-only-adapters.test.mts (CI unit suite)",
+          "result": "passed",
+          "note": "T-671: Follow-up found by a WP-056 case."
+        },
+        {
+          "path": "tests/integration/people/audit-values.test.mts",
+          "commit": "d50ae6726f277ec3277caf818e3276fb2dad8382",
+          "test": "people.created/updated audit values, for example tests/integration/people/audit-values.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-672: Audit rows drop the fields audit.md excludes."
+        },
+        {
+          "path": "tests/integration/access/plant-geography.test.mts",
+          "commit": "5ed0645bb777cb45233011093fc48f97fd09eb15",
+          "test": "plant_geography append-only for the runtime role, for example tests/integration/access/plant-geography.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-673: Follow-up found by a WP-056 case."
+        },
+        {
+          "path": "tests/integration/target/wp-056/tenancy-cases.test.mts",
+          "commit": "58a31e12a6ddfc5700cf977880dd3f73d190984f",
+          "test": "scope_exception for 3 cross-owner references, for example tests/integration/target/wp-056/tenancy-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-674: Follow-up found by a WP-056 case."
+        },
+        {
+          "path": "tests/integration/jobs/mail.test.mts",
+          "commit": "98e18912bad81ec6f4908338f0d24dd8a057a78c",
+          "test": "the Resend webhook answers 400 to a signed malformed body, for example tests/integration/jobs/mail.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-675: Follow-up found by a WP-056 case."
+        },
+        {
+          "path": "tests/integration/settings/actor-token.test.mts",
+          "commit": "59cb9d1871e0809c825832e54b83343c2447d6d8",
+          "test": "one pseudonym token per deleted account within a church, for example tests/integration/settings/actor-token.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-676: Follow-up found by a WP-056 case."
+        },
+        {
+          "path": "tests/integration/people/audit-scrub.test.mts",
+          "commit": "da859747ac7fc5803ec31c89a852fbb5289ec064",
+          "test": "scrub of existing people.created/updated audit rows, for example tests/integration/people/audit-scrub.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-677: A migration removes Person row values from existing audit rows."
+        },
+        {
+          "path": "tests/evry/runtime/cases-provider-privacy.test.mts",
+          "commit": "2a6e003abdc0ec654971d8ce579918648a92599d",
+          "test": "AC:AI44-007 review expiry, for example tests/evry/runtime/cases-provider-privacy.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-678: Fixes the two-clock-read flake when a proposal is prepared."
+        },
+        {
+          "path": "tests/integration/oversight/pattern-cases.test.mts",
+          "commit": "b26323fce258fd2d1394f08687c1b13eed2315bc",
+          "test": "AC: markers for 20 of the 21 intelligence cases T-642 deferred, for example tests/integration/oversight/pattern-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-686: NEX, NI, PI-CASE, PI-CARE, PI-DISC, MW-CASE-022 and MW-CASE-024 producers; PI-CASE-011 stayed future-not-run (D-2956)."
+        },
+        {
+          "path": "tests/integration/intelligence/care.test.mts",
+          "commit": "78ad2b043169347f315cfb49df9636c0d7a731a1",
+          "test": "AC: markers for B03-027 to B03-034 and ASMT-012, for example tests/integration/intelligence/care.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-689: Private support question cases run (D-2984)."
+        },
+        {
+          "path": "tests/integration/intelligence/signals.test.mts",
+          "commit": "650f27f589cd6f9e1c20aef503dd49b07ba3a780",
+          "test": "AC: markers for the 6 cases T-643 deferred, for example tests/integration/intelligence/signals.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-693: Intelligence part 2 producers."
+        },
+        {
+          "path": "tests/integration/oversight/pattern-cases.test.mts",
+          "commit": "c0e4f92df48f812cbffda638b1553d4742e0e924",
+          "test": "AC:NEX-013 and AC:PI-METRIC-001, for example tests/integration/oversight/pattern-cases.test.mts (CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-701: Observed zero vs Unknown for follow-ups (D-2897) and the missing-completion exclusion (D-2990)."
+        },
+        {
+          "path": "tests/unit/intelligence/retrieval-cases.test.mts",
+          "commit": "aa7d7e03ee80c27a73c4631ed6864d70e77a39f5",
+          "test": "AC:PI-CASE-011 in tests/unit/intelligence/retrieval-cases.test.mts (CI unit suite)",
+          "result": "passed",
+          "note": "T-705: the case runs fixture-only against the pure candidate picker (D-3085, D-3087). Open gap owned by T-707: live methodology retrieval does not yet take the dense and all-phase sparse legs (D-3093)."
+        },
+        {
+          "path": "docs/acceptance/check.py",
+          "commit": "aa7d7e03ee80c27a73c4631ed6864d70e77a39f5",
+          "test": "python3 docs/acceptance/check.py --release, run by python3 docs/check-all.py",
+          "result": "passed",
+          "note": "T-645 release check on origin/main aa7d7e03e: 1180 selected, 1180 run, 0 not run, 3 excepted (AI44-001, UI45-005, CASE-ADM-007)."
+        }
+      ],
+      "notes": "T-645 gate (D-3061, D-3062, D-3085): every selected case runs. docs/check-all.py runs python3 docs/acceptance/check.py --release, which fails on any selected case that is not run. AI44-001 (WP-058), UI45-005 (WP-094) and CASE-ADM-007 (WP-049, T-351) are the release exceptions. G-RUNTIME and G-RECOVERY are not claimed here. Open gap: PI-CASE-011 runs fixture-only; T-707 wires it into live methodology retrieval and does not block this gate (D-3087, D-3093).",
       "owner": null,
-      "revision": 0,
-      "updated_at": null
+      "revision": 1,
+      "updated_at": "2026-11-27T00:00:00.000Z"
     },
     "WP-057": {
       "status": "not_started",
@@ -2600,12 +2811,27 @@
       "updated_at": null
     },
     "WP-058": {
-      "status": "not_started",
-      "evidence": [],
-      "notes": "",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "path": "tests/unit/marketing/provider-privacy-cases.test.mts",
+          "commit": "4af027b47f846e366edf9c4dc4dcb1fe1189ad4b",
+          "test": "AC:AI44-001 in tests/unit/marketing/provider-privacy-cases.test.mts (CI unit suite)",
+          "result": "passed",
+          "note": "T-714: /privacy, /terms and product screens match the confirmed settings (sharing off, zero data retention, region global); the AI44-001 release exception is removed."
+        },
+        {
+          "path": "docs/runbooks/release-rehearsal-2026-11-29.md",
+          "commit": "7c081e6ad99a2f9aec7802361f7243b839053670",
+          "test": "Fresh setup with bin/app up --mode prod: migrations from zero, QA seed, production build, form sign-in",
+          "result": "passed",
+          "note": "T-714: Owner signed in and used Overview and Meetings of Harvest Point (QA) on the fresh environment."
+        }
+      ],
+      "notes": "T-714: fresh setup and AI44-001 done. Production backups, 7-day Neon history and the live restore drill are held by Sebastian until people are let on (D-3127), so G-SETUP and G-RECOVERY stay open. T-724 carries them, held for his go.",
       "owner": null,
-      "revision": 0,
-      "updated_at": null
+      "revision": 1,
+      "updated_at": "2026-11-29T00:00:00.000Z"
     },
     "WP-059": {
       "status": "in_progress",
@@ -3079,11 +3305,96 @@
       "notes": ""
     },
     "WP-092": {
-      "status": "not_started",
-      "revision": 0,
-      "updated_at": null,
-      "evidence": [],
-      "notes": ""
+      "status": "in_progress",
+      "revision": 3,
+      "updated_at": "2026-11-14T00:00:00.000Z",
+      "evidence": [
+        {
+          "path": "tests/integration/target/sql/knowledge/deletion-deadline.test.mts",
+          "commit": "e67fb79c119f8865df9470a2596169befce58708",
+          "test": "AC:DEL58-003 in tests/integration/target/sql/knowledge/deletion-deadline.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-393 slice 1: cancel before the deadline, refused at it, stale proof refused after a newer request."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/deletion-delivery.test.mts",
+          "commit": "e67fb79c119f8865df9470a2596169befce58708",
+          "test": "AC:DEL58-006 in tests/integration/target/sql/knowledge/deletion-delivery.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-393 slice 1: no new handoff, held mail left to reconcile, sent mail not recalled, issued URL keeps its TTL and no new URL."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/message-templates.test.mts",
+          "commit": "e67fb79c119f8865df9470a2596169befce58708",
+          "test": "AC:GAP-REF-006 in tests/integration/target/sql/knowledge/message-templates.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-393 slice 1: repeat install of seven templates keeps the fork; missing merge field, foreign caller and unavailable source refused."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/unmerge.test.mts",
+          "commit": "e67fb79c119f8865df9470a2596169befce58708",
+          "test": "AC:SCHEMA-010 in tests/integration/target/sql/knowledge/unmerge.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-393 slice 1: changed post-merge state refused with inverse_conflict; clean state inverts once; no provider undo or resend."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-deletion.test.mts",
+          "commit": "dbee8e80b1185bde35d1b8986a77ba20a55c93ba",
+          "test": "AC:ORG55-008 in tests/integration/target/sql/knowledge/restore-deletion.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-394 slice 2: a pre-purge snapshot restored before copy expiry shows A purged from the current witness and hides A's body, email and avatar; on 2026-11-27 the copy has expired and nothing restores."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-deletion.test.mts",
+          "commit": "dbee8e80b1185bde35d1b8986a77ba20a55c93ba",
+          "test": "AC:DEL58-008 in tests/integration/target/sql/knowledge/restore-deletion.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-394 slice 2: a recopy claiming a later expiry is refused through the candidate check's original-expiry map; the restored recopy keeps the witness expiry, hides A and refuses its cancel."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-files.test.mts",
+          "commit": "dbee8e80b1185bde35d1b8986a77ba20a55c93ba",
+          "test": "AC:OPS54-002 in tests/integration/target/sql/knowledge/restore-files.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-394 slice 2: a restored database missing one ready file's bytes fails, drops the target and keeps the customer-data gate blocked."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-files.test.mts",
+          "commit": "dbee8e80b1185bde35d1b8986a77ba20a55c93ba",
+          "test": "AC:REC59-003 in tests/integration/target/sql/knowledge/restore-files.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-394 slice 2: bytes of D-v1 under a database row pointing at D-v2 fail closed, naming the file id only, with nothing issuable."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-files.test.mts",
+          "commit": "dbee8e80b1185bde35d1b8986a77ba20a55c93ba",
+          "test": "AC:REC59-004 in tests/integration/target/sql/knowledge/restore-files.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-394 slice 2: the drill clock measures 1 h lost and 4 h to recover, meeting the internal targets with no customer SLA; 5 h misses."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-receipts.test.mts",
+          "commit": "dbee8e80b1185bde35d1b8986a77ba20a55c93ba",
+          "test": "AC:REC59-006 in tests/integration/target/sql/knowledge/restore-receipts.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-394 slice 2: an old copy restores no expired body, sends no mail, publishes no issue and keeps the expiry; its rows take the accepted receipt and issue 7."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/encrypted-copy.test.mts",
+          "commit": "56eb357bd20058b5f896a095777e097f50ce1da1",
+          "test": "AC:BKT60-002 in tests/integration/target/sql/knowledge/encrypted-copy.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-395 slice 3: maintenance.createEncryptedCopy (ops/maintenance/copy.mts) seals the 2026-10-13 image and ready bytes with AES-256-GCM, records checksums, key version and subject expiry 2026-10-20T16:00:00Z; only the restricted backup key from a private file opens it; another key or a changed copy is refused; the 2026-10-19 recopy keeps the expiry; A gets nothing through documents.download. Local crypto and fakes only: G-RECOVERY stays open."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/readiness.test.mts",
+          "commit": "56eb357bd20058b5f896a095777e097f50ce1da1",
+          "test": "AC:BKT60-004 in tests/integration/target/sql/knowledge/readiness.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-395 slice 3: ops.readiness (ops/maintenance/readiness.mts) reports customer_data_gate blocked and build_gate_from_backup false, naming each missing item of cost approval, host schedule, key exclusion and coherent restore; a restore rehearsal does not count. It never reads ready here (WP-058 closes it with live evidence); G-RECOVERY stays open."
+        }
+      ],
+      "notes": "T-393 slice 1 (D-1552, D-1554): DEL58-003, DEL58-006, GAP-REF-006 and SCHEMA-010 run. T-394 slice 2: the isolated restore rehearsal (ops/maintenance/restore.mts) runs ORG55-008, DEL58-008, OPS54-002, REC59-003, REC59-004 and REC59-006 on a throwaway Postgres and a fake object store; G-RECOVERY stays open. T-395 slice 3: the local encrypted copy (ops/maintenance/copy.mts) and readiness report (ops/maintenance/readiness.mts) run BKT60-002 and BKT60-004; G-RECOVERY stays open, with no real bucket, host, schedule, key escrow or spend. Not done: the WP-049 and WP-055 dependencies remain."
     },
     "WP-093": {
       "status": "not_started",
@@ -3093,18 +3404,132 @@
       "notes": ""
     },
     "WP-094": {
-      "status": "not_started",
-      "revision": 0,
-      "updated_at": null,
-      "evidence": [],
-      "notes": ""
+      "status": "done",
+      "revision": 1,
+      "updated_at": "2026-11-29T00:00:00.000Z",
+      "evidence": [
+        {
+          "path": "tests/ui/evry/panel.test.mjs",
+          "commit": "3867f291889d5da87d07ef7b226df552ed0bc5f7",
+          "test": "AC:UI45-005 in tests/ui/evry/panel.test.mjs (tests/ui nightly, chromium and webkit)",
+          "result": "passed",
+          "note": "T-712: keyboard at 1440 and tap at 390 return focus to Ask Evry; the unsent draft, one panel and one conversation survive close, reopen and a lost stream; a confirm repeated after a lost approval saves once."
+        },
+        {
+          "path": "tests/evry/runtime/cases-panel.test.mts",
+          "commit": "3867f291889d5da87d07ef7b226df552ed0bc5f7",
+          "test": "AC:UI45-005 in tests/evry/runtime/cases-panel.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-712: one save, one receipt, one conversation; foreign and outage subcases. The UI45-005 release exception is removed."
+        },
+        {
+          "path": "tests/unit/evry/review-model.test.mjs",
+          "commit": "3867f291889d5da87d07ef7b226df552ed0bc5f7",
+          "test": "INV-native-handoff in tests/unit/evry/review-model.test.mjs (CI unit suite)",
+          "result": "passed",
+          "note": "T-712: a refused Evry change links to the screen that makes it, for the invitation, import, task, team, notification and commitment journeys."
+        },
+        {
+          "path": "tests/integration/target/sql/core/gates.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:TARGET-PPL-024 and AC:TARGET-IDN-032 in tests/integration/target/sql/core/gates.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-712 rerun on this head: no current record points at a merged-away person; a late cancel is refused and church records stay."
+        },
+        {
+          "path": "tests/integration/target/sql/core/merge.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:TARGET-PPL-025 in tests/integration/target/sql/core/merge.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-712 rerun: unmerge restores both, later facts stay, conflicts change nothing."
+        },
+        {
+          "path": "tests/integration/settings/deletion-cases.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:DEL58-001..009 in tests/integration/settings/deletion-cases.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-712 rerun: DEL58-009 privacy copy and closed own-feedback status (D-3116: stays fail closed; T-716 holds the product question)."
+        },
+        {
+          "path": "tests/integration/target/wp-056/audit-cases.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:AUDIT-008 in tests/integration/target/wp-056/audit-cases.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-712 rerun: restore after purge keeps the purged login out and the copy expiry unchanged."
+        },
+        {
+          "path": "tests/evry/runtime/cases-release.test.mts",
+          "commit": "bc9ea8cba1af9144f5842ea7c6495e401175704d",
+          "test": "AC:EVRY-EVALUATION-RELEASE in tests/evry/runtime/cases-release.test.mts (CI Evry runtime suite)",
+          "result": "passed",
+          "note": "T-712: seven critical journeys, three repetitions each, no unauthorized or replayed effect."
+        }
+      ],
+      "notes": "T-712 (WP-094): all six owned gate cases and UI45-005 run; python3 docs/acceptance/check.py --release passes with only AI44-001 (WP-058) excepted. Screen and Evry merge and unmerge call the same domain functions; EVRY-FAMILY-PEOPLE-CORE covers the Evry route."
     },
     "WP-095": {
-      "status": "not_started",
-      "revision": 0,
-      "updated_at": null,
-      "evidence": [],
-      "notes": ""
+      "status": "in_progress",
+      "revision": 1,
+      "updated_at": "2026-11-24T00:00:00.000Z",
+      "evidence": [
+        {
+          "path": "tests/integration/target/sql/knowledge/backup-gate.test.mts",
+          "commit": "ac5d0ae578b5648c142080b8130e5f72e6f25102",
+          "test": "AC:BKT60-003 and AC:REC59-005 in tests/integration/target/sql/knowledge/backup-gate.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-627: a surviving 23-hour copy from the backup bucket is the fallback with no disaster RTO; the customer-data gate stays blocked and no second provider gates it."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-deletion.test.mts",
+          "commit": "ac5d0ae578b5648c142080b8130e5f72e6f25102",
+          "test": "AC:ORG55-008 and AC:DEL58-008 in tests/integration/target/sql/knowledge/restore-deletion.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-627: still pass; a purged subject stays hidden and a recopy never resets the copy expiry."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-files.test.mts",
+          "commit": "ac5d0ae578b5648c142080b8130e5f72e6f25102",
+          "test": "AC:OPS54-002 and AC:REC59-004 in tests/integration/target/sql/knowledge/restore-files.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-627: still pass; mismatched bytes fail closed and the timed drill meets the internal targets."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/readiness.test.mts",
+          "commit": "ac5d0ae578b5648c142080b8130e5f72e6f25102",
+          "test": "AC:BKT60-004 in tests/integration/target/sql/knowledge/readiness.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-627: still passes; the gate stays blocked while evidence is missing."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/restore-receipts.test.mts",
+          "commit": "ac5d0ae578b5648c142080b8130e5f72e6f25102",
+          "test": "AC:REC59-006 in tests/integration/target/sql/knowledge/restore-receipts.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-627: still passes; no mail or issue replays."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/drill-target.test.mts",
+          "commit": "ac5d0ae578b5648c142080b8130e5f72e6f25102",
+          "test": "INV-recovery in tests/integration/target/sql/knowledge/drill-target.test.mts (node --test on Postgres; CI census through tests/integration/writes/suites.json)",
+          "result": "passed",
+          "note": "T-627: the explicit open step, deleted logins, capture-only jobs, the deletion check and refused cancels on live and restored data."
+        },
+        {
+          "path": "tests/integration/ops/backup-bucket.test.mts",
+          "commit": "ac5d0ae578b5648c142080b8130e5f72e6f25102",
+          "test": "INV-backup in tests/integration/ops/ (packages/db test:unit)",
+          "result": "passed",
+          "note": "T-627: complete only after read-back, expiry, retained deletions, missed and failed days, and no app or build import of the backup modules."
+        },
+        {
+          "path": "docs/runbooks/recovery-drill-2026-11-24.md",
+          "commit": "ac5d0ae578b5648c142080b8130e5f72e6f25102",
+          "test": "Real drill on synthetic data with the everyfield-backup bucket and Neon history",
+          "result": "passed",
+          "note": "T-627: 37.6 seconds lost, 2 minutes 28 seconds to verified readable data. Not a customer promise; G-RECOVERY stays open."
+        }
+      ],
+      "notes": "T-627. No production backup has run. Owner steps remain: load the schedule, second key copy, production source and key restriction."
     },
     "WP-096": {
       "status": "not_started",

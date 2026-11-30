@@ -8,7 +8,6 @@ import { StopPath } from "./StopPath";
 
 const O = COPY.shared.oversight_page;
 
-/** The mint icon tile of the #every-plant tiles and the trust cards: a green icon on a light green square. */
 function MintIcon({ icon }: { icon: IconName }) {
 	return (
 		<span aria-hidden="true" className="grid size-[60px] flex-none place-items-center bg-mk-mint text-green-600">
@@ -17,11 +16,6 @@ function MintIcon({ icon }: { icon: IconName }) {
 	);
 }
 
-/**
- * #every-plant (OPS-82): "See how your church plants are doing, one by one and all together." One band on the field
- * photo holds two labelled rows of four tiles: what a sending church sees in one place, then across its church plants.
- * Large mint icons, no app UI.
- */
 export function EveryPlant() {
 	const G = O.gets;
 	return (
@@ -37,7 +31,7 @@ export function EveryPlant() {
 					<Backdrop bg="field" sizes="(max-width: 1440px) 100vw, 1440px" className="absolute inset-0 -z-1" />
 					{G.groups.map((g) => (
 						<div key={g.label}>
-							<span className="mb-3.5 inline-block bg-mk-canvas-94 px-2.5 pt-[7px] pb-1.5 type-sm leading-[1.3] font-semibold tracking-[.09em] text-ink uppercase">
+							<span className="mb-3.5 inline-block bg-mk-canvas-94 px-2.5 pt-[7px] pb-1.5 mk-label type-sm leading-[1.3] font-semibold text-ink">
 								{g.label}
 							</span>
 							<ul className="m-0 grid list-none grid-cols-4 gap-4 p-0 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
@@ -57,11 +51,6 @@ export function EveryPlant() {
 	);
 }
 
-/**
- * #leaders (OPS-82): "Raise the next planters." on the full-bleed marigolds photo (Sebastian's pick). A shade from the top
- * and the bottom keeps the cream text at 4.5:1. Four brand-green stops on one dotted path, with the text under each stop.
- * No EvryBot and no bubble. A full-width photo section: its neighbours take the photo space.
- */
 export function Leaders() {
 	const L = O.leaders;
 	const icons = L.icons.map((ic) => <Icon key={ic} icon={ICONS[ic]} size={40} stroke={1.4} className="size-[44%]" />);
@@ -79,7 +68,6 @@ export function Leaders() {
 					<Display
 						as="h2"
 						id="leaders-title"
-						// Two lines on wide screens, as in the prototype, where the h1 is 2 px larger.
 						className="max-w-[600px] font-display type-display-sm leading-[1.04] mk-lg:type-display-md mk-xl:type-display-lg mk-2xl:type-mk-display-xl"
 					>
 						{L.headline}
@@ -102,7 +90,6 @@ export function Leaders() {
 
 const TRUST_ICONS: IconName[] = ["book", "compass", "eye", "lock"];
 
-/** #trust (OPS-82): "Why you can trust these numbers." Four white cards with mint icon tiles. No UI. */
 export function TrustCards() {
 	const T = O.trust;
 	return (
@@ -116,7 +103,7 @@ export function TrustCards() {
 				<ul className="m-0 grid list-none grid-cols-4 gap-[clamp(20px,3vw,40px)] p-0 max-mk-lg:grid-cols-2 max-mk-sm:grid-cols-1">
 					{T.items.map((x, i) => (
 						<li key={x.title} className="flex flex-col gap-3 bg-white p-[26px] shadow-mk-card">
-							<MintIcon icon={TRUST_ICONS[i]!} />
+							{TRUST_ICONS[i] && <MintIcon icon={TRUST_ICONS[i]} />}
 							<Display as="h3" size="h3">
 								{x.title}
 							</Display>

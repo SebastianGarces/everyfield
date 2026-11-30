@@ -10,21 +10,19 @@ import {
 import { normalizedEmail } from "@everyfield/contracts/identity";
 import { Button, Card, CardIcon, Field, Input, Skeleton } from "@everyfield/ui/controls";
 import { LogoMark } from "@everyfield/ui/foundations";
-import { Suspense, use, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, use, useRef, useState, type ReactNode } from "react";
 import { FormMessage, PasswordInput } from "../../identity/parts";
 import { OUT_OF_REACH } from "../flows/DeletionDialogs";
 import type { DeletionPort, DeletionStatus, Reply } from "../port";
 import { OFFLINE_REFERENCE, refusalOf, type Refusal } from "../save";
-import { SaveError } from "../SettingsDialog";
-import { formatMoment } from "../time";
+import { SaveError } from "../SaveError";
+import { formatMoment } from "../../../components/time.ts";
 
-/** Whose deletion the page is about. After the request no session is left to name the church, so its name is optional. */
 type Subject = { kind: "account" } | { kind: "workspace"; churchName?: string };
 
 type View =
 	{ step: "proof"; notice?: string } | { step: "status"; status: DeletionStatus } | { step: "error"; refusal: Refusal };
 
-/** No restricted session (or an expired one) asks for proof; any other refusal is a loading problem. */
 function viewOf(reply: Reply<DeletionStatus>): View {
 	if (reply.status === "ok") return { step: "status", status: reply.value };
 	return reply.error.code === "proof_invalid" ? { step: "proof" } : { step: "error", refusal: refusalOf(reply.error) };
@@ -36,35 +34,16 @@ const OFFLINE: Refusal = {
 	code: "unknown",
 };
 
-/** The browser's own time zone for the dates on this page; UTC while the server renders it. */
-export function useBrowserZone(): string {
-	return useSyncExternalStore(
-		() => () => {},
-		() => Intl.DateTimeFormat().resolvedOptions().timeZone,
-		() => "UTC",
-	);
-}
-
 type Props = {
 	subject: Subject;
 	port: DeletionPort;
-	/** The status read the page started with, or null when no restricted session can exist yet. */
 	initial: Promise<Reply<DeletionStatus>> | null;
-	/** The deadline the deletion request returned, when this page opens right after it. */
 	requestedUntil?: string | null;
-	/** The current time, passed in so the deadline check is testable and never reads the host clock here. */
 	now: () => number;
-	/** The zone to show dates in. */
 	zone: string;
 	signInHref: string;
 };
 
-/**
- * The restricted deletion page (REQ-IDN-032, REQ-KNOW-067). After a deletion request every normal session has ended.
- * The email and password of the original login open only this: the status of one exact request and its
- * cancellation. It has no settings, navigation or church content. Cancel shows only before the deadline; the server
- * still refuses at or after it, even when the deletion has not started yet.
- */
 export function DeletionStatusScreen(props: Props) {
 	return (
 		<main id="main" className="grid min-h-dvh place-items-center bg-frame px-4 py-10">
@@ -96,7 +75,6 @@ function Loading() {
 function Deletion({ subject, port, initial, requestedUntil = null, now, zone, signInHref }: Props) {
 	const first = initial ? use(initial) : null;
 	const [view, setShown] = useState<View>(() => (first ? viewOf(first) : { step: "proof" }));
-	// A view that replaces the one in use moves focus to its heading, so the button that was pressed is not lost.
 	const moved = useRef(false);
 	const setView = (next: View) => {
 		moved.current = true;
@@ -112,7 +90,6 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 	const [cancelError, setCancelError] = useState<Refusal | null>(null);
 	const [cancelling, setCancelling] = useState(false);
 
-	/** Reads the status again. `notice` explains why the page asks for proof when the session ended meanwhile. */
 	const load = async (notice?: string) => {
 		setLoading(true);
 		try {
@@ -135,17 +112,20 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 			setCancelError(refusalOf(reply.error));
 			if (reply.error.code === "deadline_passed" || reply.error.code === "conflict") await load();
 		} catch {
-			// The cancellation may have happened. The status, read again, says whether it did.
 			const message = "We could not confirm that the deletion was cancelled.";
 			setCancelError({ ...OFFLINE, message: `${message} The status below is the latest we have.` });
-			// A cancellation that went through also ended the restricted session; proof then shows the outcome.
 			await load(`${message} Enter your email and password again to see the status.`);
 		} finally {
 			setCancelling(false);
 		}
 	};
 
-	const what = subject.kind === "account" ? "Your account" : (subject.churchName ?? "Your church workspace");
+	const what =
+		subject.kind === "account"
+			? "Your account"
+			: subject.churchName
+				? `${subject.churchName}'s account`
+				: "Your church plant account";
 
 	switch (view.step) {
 		case "proof":
@@ -190,7 +170,7 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 					<p>
 						{subject.kind === "account"
 							? "Your login is closed, and every session has ended."
-							: "Every seat has lost access, and every session has ended. Nothing in the workspace is visible."}{" "}
+							: "Every seat has lost access, and every session has ended. Nothing in the account is visible."}{" "}
 						{open
 							? `You can cancel until ${deadline}. After that, the data is deleted. Backup copies expire within 7 days after the deletion finishes.`
 							: `The time to cancel ended on ${deadline}.`}
@@ -200,7 +180,7 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 					{open ? (
 						<div className="flex flex-wrap gap-2.5">
 							<Button variant="primary" onClick={cancel} loading={cancelling}>
-								{subject.kind === "account" ? "Keep my account" : "Keep the workspace"}
+								{subject.kind === "account" ? "Keep my account" : "Keep the church plant account"}
 							</Button>
 						</div>
 					) : null}
@@ -240,28 +220,9 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 					<p className="text-sm text-text-3">{OUT_OF_REACH}</p>
 				</Panel>
 			);
-		case "active":
-			return (
-				<Panel
-					heading={heading}
-					icon={<CardIcon icon={CheckmarkCircle02Icon} tone="green" />}
-					title="Nothing is scheduled for deletion"
-				>
-					<p>{what} is active.</p>
-					<div>
-						<Button asChild variant="secondary">
-							<a href={signInHref}>Sign in</a>
-						</Button>
-					</div>
-				</Panel>
-			);
 	}
 }
 
-/**
- * Fresh proof of the original login: its email and current password. The password is never kept after a try, and a
- * refusal does not say which of the two was wrong.
- */
 function Proof({
 	subject,
 	notice,
@@ -382,14 +343,14 @@ const PROOF_TEXT = {
 	},
 	workspace: {
 		requested: {
-			title: "Your church workspace is scheduled for deletion",
+			title: "Your church plant account is scheduled for deletion",
 			lead: "Every seat has lost access, and you are signed out on every device.",
 		},
 		later: {
-			title: "Church workspace deletion",
-			lead: "To see the deletion request for your church workspace or cancel it, enter the email and password of the Owner who asked for it.",
+			title: "Church plant account deletion",
+			lead: "To see the deletion request for your church plant account or cancel it, enter the email and password of the Owner who asked for it.",
 		},
-		refused: "This email and password do not match an Owner whose church workspace is scheduled for deletion.",
+		refused: "This email and password do not match an Owner whose church plant account is scheduled for deletion.",
 	},
 } as const;
 

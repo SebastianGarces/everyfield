@@ -1,26 +1,16 @@
+import type { SitePath } from "@everyfield/contracts/identity";
 import {
+	articlePath,
 	EDITOR_FORMAT,
 	editorDocumentBlocks,
 	humanCredit,
 	wikiBlocks,
+	type DefaultSourceView,
 	type Diagram,
 	type WikiArticle,
 	type WikiBlock,
 } from "@everyfield/contracts/wiki";
 import { z } from "zod";
-
-// View models for the wiki screens. The producer is the authority for entitlement.
-// These helpers only shape text the screen already received.
-
-export const PHASE_NAME = [
-	"Discovery",
-	"Core Group Development",
-	"Launch Team Formation",
-	"Training & Preparation",
-	"Pre-Launch",
-	"Launch Sunday",
-	"Post-Launch",
-] as const;
 
 const uuid = z.uuid();
 
@@ -28,7 +18,6 @@ export type SourceChoice = { kind: "current" } | { kind: "global" } | { kind: "o
 
 export type SourceInput = { kind: "current" } | { kind: "global" } | { kind: "organization"; organizationId: string };
 
-/** A query source. Anything else is the reader's current source. */
 export function parseSource(raw: string | string[] | undefined): SourceChoice {
 	const value = Array.isArray(raw) ? raw[0] : raw;
 	if (value === "global") return { kind: "global" };
@@ -46,7 +35,6 @@ function sourceQuery(choice: SourceChoice): string | null {
 	return null;
 }
 
-/** Catch-all params back into the slug the producer stored. */
 function slugFromParts(parts: string[] | undefined): string {
 	if (!parts?.length) return "";
 	return parts
@@ -60,23 +48,13 @@ function slugFromParts(parts: string[] | undefined): string {
 		.join("/");
 }
 
-/** One encoding per segment. Slashes in the slug stay as path separators. */
-export function articlePath(slug: string): string {
-	if (!slug) return "/wiki";
-	return `/wiki/${slug
-		.split("/")
-		.map((part) => encodeURIComponent(part))
-		.join("/")}`;
-}
-
-export function wikiReturn(path: string, choice: SourceChoice): string {
+export function wikiReturn(path: SitePath, choice: SourceChoice): SitePath {
 	const source = sourceQuery(choice);
 	return source ? `${path}?source=${encodeURIComponent(source)}` : path;
 }
 
 const CRAWLER = /facebookexternalhit|Twitterbot|Slackbot|LinkedInBot|Googlebot|bingbot/i;
 
-/** Same test as the wiki producer. The page uses it only to skip the session read. */
 export function isCrawler(userAgent: string | null | undefined): boolean {
 	if (!userAgent) return false;
 	return userAgent === "crawler" || CRAWLER.test(userAgent);
@@ -98,58 +76,6 @@ export function percentLabel(fraction: string): string {
 export function pdfFilename(slug: string): string {
 	const clean = slug.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
 	return `${clean || "article"}.pdf`;
-}
-
-type NavItem = { id: string; title: string; href: string; read?: boolean; phase: number | null };
-
-export type TreeModel = {
-	phases: { number: number; name: string; items: NavItem[] }[];
-	more: { name: string; items: NavItem[] }[];
-};
-
-type NavGroup = {
-	name: string;
-	articles: { articleId: string; title: string; slug: string; phase: number | null }[];
-};
-
-export function treeModel(groups: NavGroup[], read: ReadonlySet<string>): TreeModel {
-	const byPhase = new Map<number, NavItem[]>();
-	const more: TreeModel["more"] = [];
-	for (const group of groups) {
-		const items = group.articles.map((article) => ({
-			id: article.articleId,
-			title: article.title,
-			href: articlePath(article.slug),
-			read: read.has(article.articleId),
-			phase: article.phase,
-		}));
-		const journey = /^Journey ([0-6])$/.exec(group.name);
-		if (journey?.[1]) {
-			if (items.length) byPhase.set(Number(journey[1]), items);
-		} else if (items.length) more.push({ name: group.name, items });
-	}
-	const phases = [...byPhase.entries()]
-		.sort((a, b) => a[0] - b[0])
-		.map(([number, items]) => ({ number, name: PHASE_NAME[number] ?? "Journey", items }));
-	return { phases, more };
-}
-
-export type Step = { title: string; href: string; group: string };
-
-/** The article before and after `currentId` in the order the sidenav draws: journey phases, then the other groups. */
-export function stepsAround(tree: TreeModel, currentId: string): { previous: Step | null; next: Step | null } {
-	const flat = [
-		...tree.phases.map((phase) => ({ group: `Phase ${phase.number} · ${phase.name}`, items: phase.items })),
-		...tree.more.map((group) => ({ group: group.name, items: group.items })),
-	].flatMap((group) =>
-		group.items.map((item) => ({ id: item.id, title: item.title, href: item.href, group: group.group })),
-	);
-	const index = flat.findIndex((item) => item.id === currentId);
-	if (index < 0) return { previous: null, next: null };
-	const here = flat[index]?.group;
-	const step = (item: (typeof flat)[number] | undefined): Step | null =>
-		item ? { title: item.title, href: item.href, group: item.group === here ? "" : item.group } : null;
-	return { previous: step(flat[index - 1]), next: step(flat[index + 1]) };
 }
 
 export type SourceRow = {
@@ -174,8 +100,8 @@ export function sourceRows(article: WikiArticle, names: ReadonlyMap<string, stri
 	const add = (id: string, kind: SourceRow["kind"], credit: string, state: string) => {
 		if (seen.has(id)) return;
 		seen.add(id);
-		const named = kind === "global" ? "Global" : names.get(id) || humanCredit(credit);
-		const name = named || (kind === "church" ? "Church" : kind === "network" ? "Network" : "Global");
+		const named = kind === "global" ? "Everyfield" : names.get(id) || humanCredit(credit);
+		const name = named || (kind === "church" ? "Church" : kind === "network" ? "Network" : "Everyfield");
 		const meta =
 			state === "hidden"
 				? "Hidden"
@@ -198,17 +124,38 @@ export function sourceRows(article: WikiArticle, names: ReadonlyMap<string, stri
 	return rows;
 }
 
-/** The church's stored Wiki source order, as wiki.setSourceOrder keeps it. Revision "0": no order is stored yet. */
+export type PersonalDefault = { source: SourceChoice; name: string };
+
+export function personalDefault(view: DefaultSourceView | null): PersonalDefault | null {
+	const chosen = view?.chosen;
+	if (!view || !chosen || chosen.kind === "preferred") return null;
+	if (chosen.kind === "global") return { source: chosen, name: "Everyfield" };
+	const name = view.options.find((option) => option.organizationId === chosen.organizationId)?.name;
+	return name ? { source: chosen, name } : null;
+}
+
+const fromSource = (copy: Pick<WikiArticle, "sourceId" | "sourceKind">, source: SourceChoice | null) =>
+	source != null &&
+	source.kind !== "current" &&
+	(source.kind === "global" ? copy.sourceKind === "global" : copy.sourceId === source.organizationId);
+
+export function copyFrom(article: WikiArticle | null, source: SourceChoice | null): WikiArticle | null {
+	if (!article || article.hidden || article.state !== "published" || article.body == null) return null;
+	return fromSource(article, source) ? article : null;
+}
+
+export function defaultCopyId(article: WikiArticle, source: SourceChoice | null): string | null {
+	const copies = [
+		...(article.hidden || article.state !== "published" ? [] : [article]),
+		...article.alternates.filter((alternate) => alternate.state === "published"),
+	];
+	return copies.find((copy) => fromSource(copy, source))?.sourceId ?? null;
+}
+
 export type SourceOrder = { revision: string; churches: string[]; networks: string[] };
 
-/** The list with `id` first and the rest in the order they had. */
 export const toHead = (ids: readonly string[], id: string): string[] => [id, ...ids.filter((item) => item !== id)];
 
-/**
- * The order that makes `source` the preferred one in its own list, or null when "Set as preferred" is not offered:
- * no order to change (not an Owner or Admin), the Global source, the source already preferred here, or already first
- * in its list. With two or more churches and no stored order, any church can be chosen, even the first one listed.
- */
 export function preferredOrder(
 	order: SourceOrder | null,
 	source: Pick<SourceRow, "id" | "kind">,
@@ -230,7 +177,6 @@ export type Block =
 	| { kind: "table"; rows: string[][] }
 	| { kind: "callout"; label: string; text: string }
 	| { kind: "code"; text: string }
-	/** `info` and `source` are the fence as written, so a save keeps the diagram as its author wrote it. */
 	| { kind: "diagram"; diagram: Diagram; info: string; source: string };
 
 function headingId(text: string, used: Map<string, number>): string {
@@ -249,7 +195,6 @@ function withIds(blocks: Block[]): Block[] {
 	return blocks.map((block) => (block.kind === "heading" ? { ...block, id: headingId(block.text, used) } : block));
 }
 
-/** The reader's view of the shared blocks: headings 2 and 3 with ids, one paragraph per line, no blanks or breaks. */
 function readerBlocks(blocks: readonly WikiBlock[]): Block[] {
 	const out: Block[] = [];
 	for (const block of blocks) {
@@ -273,7 +218,6 @@ function readerBlocks(blocks: readonly WikiBlock[]): Block[] {
 	return withIds(out);
 }
 
-/** A stored body as the reader shows it (wikiBlocks, the one parser the excerpt, PDF and print export also read). */
 export function articleBlocks(contentType: string, body: string): Block[] {
 	return readerBlocks(wikiBlocks(contentType, body));
 }
@@ -292,7 +236,6 @@ function safeHref(raw: string): string | null {
 	return null;
 }
 
-/** Bold and links only. Every other marker stays as text. */
 export function inlineParts(text: string): Inline[] {
 	const parts: Inline[] = [];
 	const pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
@@ -314,7 +257,6 @@ export function inlineParts(text: string): Inline[] {
 
 export type SnippetPart = { text: string; mark: boolean };
 
-/** Postgres headlines wrap matches in b tags. Nothing else is treated as markup. */
 export function snippetParts(raw: string): SnippetPart[] {
 	const parts: SnippetPart[] = [];
 	const pattern = /<b>(.*?)<\/b>/gi;
@@ -333,7 +275,6 @@ function stripTags(text: string): string {
 	return text.replace(/<[^>]*>/g, "");
 }
 
-/** Whose text an article shows, when it is not the global article. */
 export type ArticleVersion = { kind: "church" | "network"; name: string };
 
 export type Listed = {
@@ -343,7 +284,6 @@ export type Listed = {
 	excerpt: string | null;
 	observedFraction: string;
 	completed: boolean;
-	/** A meaningful revision came after this reader finished it. */
 	updated: boolean;
 };
 
@@ -359,7 +299,6 @@ export function listed(article: WikiArticle): Listed {
 	};
 }
 
-/** `/wiki/a/b/edit` opens the organization editor. A slug alone named edit stays an article. */
 export function splitWikiPath(parts: string[] | undefined): { slug: string; editing: boolean } {
 	if (parts && parts.length >= 2 && parts[parts.length - 1] === "edit") {
 		return { slug: slugFromParts(parts.slice(0, -1)), editing: true };
@@ -367,11 +306,10 @@ export function splitWikiPath(parts: string[] | undefined): { slug: string; edit
 	return { slug: slugFromParts(parts), editing: false };
 }
 
-export function editPath(slug: string): string {
+export function editPath(slug: string): SitePath {
 	return `${articlePath(slug)}/edit`;
 }
 
-/** A block the editor shows as the reader renders it and saves unchanged. */
 export type FixedBlock = Extract<Block, { kind: "table" | "callout" | "code" | "diagram" }>;
 
 export type EditorBlock =
@@ -394,15 +332,17 @@ function editorFromContract(value: unknown): EditorBlock[] | null {
 	return blocks && readerBlocks(blocks).map(readerToEditor);
 }
 
-/** Draft JSON first. Published markdown and older plain text become the same blocks. */
-export function editorBlocksFromBody(contentType: string, body: string): EditorBlock[] {
+function editorJsonBlocks(body: string): EditorBlock[] | null {
 	try {
-		const parsed = editorFromContract(JSON.parse(body) as unknown);
-		if (parsed && parsed.length) return parsed;
+		return editorFromContract(JSON.parse(body) as unknown);
 	} catch {
-		// Plain text and markdown are not editor JSON.
+		return null;
 	}
-	return articleBlocks(contentType, body).map(readerToEditor);
+}
+
+export function editorBlocksFromBody(contentType: string, body: string): EditorBlock[] {
+	const parsed = editorJsonBlocks(body);
+	return parsed?.length ? parsed : articleBlocks(contentType, body).map(readerToEditor);
 }
 
 const run = (text: string) => [{ type: "text", text, marks: [] }];
@@ -434,10 +374,6 @@ function editorDocumentJson(blocks: EditorBlock[]): string {
 	return JSON.stringify({ format: EDITOR_FORMAT, blocks: blocks.map(contractBlock) });
 }
 
-/**
- * The body to store. An unchanged editor keeps the loaded text, so a save does not turn
- * markdown or a table into editor JSON. An edit stores everyfield-editor-v1.
- */
 export function editorWriteBody(initialBody: string | null, initialContentType: string, blocks: EditorBlock[]): string {
 	if (initialBody) {
 		const seeded = editorBlocksFromBody(initialContentType, initialBody);

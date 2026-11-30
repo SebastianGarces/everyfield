@@ -1,40 +1,27 @@
-// The one place a test creates its throwaway database schema. `testDatabase({ prefix })` refuses any endpoint but the
-// approved shared development database (direct endpoint, verify-full TLS) or CI's disposable local `everyfield_ci`
-// (CI=true and EARLY_ACCESS_TEST_DATABASE=1), and never runs with NODE_ENV=production. It creates a random schema named
-// from `prefix`, an admin pool pinned to it, one random login role per entry of `roles` (granted the named
-// `everyfield_*` capabilities) with a pool each, applies every migration, and `close()` drops all of it.
 import { createDatabase, closeDatabase } from "../../packages/db/src/client.ts";
 import { sql } from "../../packages/db/src/query.ts";
 import { migrate as applyMigrations } from "../../packages/db/src/schema/migrate.ts";
 import { assertDevelopmentDatabase, developmentHosts } from "../../packages/db/src/development.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 
-/** A pool as createDatabase returns it, with its client to close. */
 export type Database = ReturnType<typeof createDatabase>;
 
-/** The capabilities a test login role can hold, each the `everyfield_<name>` group role. */
-export type Capability = "runtime" | "auth" | "cleanup";
+export type Capability = "runtime" | "auth" | "cleanup" | "flag_reader";
 
-/**
- * The guarded admin URL. `ci: false` refuses CI's local database too, for seeds that write a preview's env file.
- * Throws for every other endpoint and under NODE_ENV=production.
- */
-export function testDatabaseUrl({ ci: allowCi = true }: { ci?: boolean } = {}): URL {
-	const refused = Error(`Approved shared development database${allowCi ? " or disposable CI database" : ""} required`);
+export function testDatabaseUrl(): URL {
+	const refused = Error("Approved shared development database or disposable CI database required");
 	let source: URL;
 	try {
 		source = assertDevelopmentDatabase(process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL);
 	} catch {
 		throw refused;
 	}
-	// The guard accepts a localhost URL only under CI's flags; this helper also wants CI's own database by name.
 	const ci = !developmentHosts.has(source.hostname);
-	if (ci && (!allowCi || source.pathname !== "/everyfield_ci")) throw refused;
+	if (ci && source.pathname !== "/everyfield_ci") throw refused;
 	if (!ci) source.searchParams.set("sslmode", "verify-full");
 	return source;
 }
 
-/** The connection option that pins a pool to `schema`. */
 export const searchPath = (schema: string) => `-c search_path=${schema},pg_catalog,pg_temp`;
 
 const IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/;
@@ -48,22 +35,28 @@ export async function createSchema(admin: Database, name: string) {
 }
 
 export async function dropSchema(admin: Database, name: string) {
-	await admin.execute(sql.raw(`DROP SCHEMA IF EXISTS ${identifier(name)} CASCADE`));
+	await admin.transaction(async (tx) => {
+		await tx.execute(sql`SELECT pg_advisory_xact_lock(7341097)`);
+		await tx.execute(sql.raw(`DROP SCHEMA IF EXISTS ${identifier(name)} CASCADE`));
+	});
 }
 
-/**
- * Moves the database clock that `schema`'s queries read to `at`'s frame, still advancing: schema-local `now()`,
- * `transaction_timestamp()`, `statement_timestamp()` and `clock_timestamp()` add a fixed shift to pg_catalog's, and
- * shadow them because every pool's search_path puts the schema ahead of pg_catalog. Installed before the migrations,
- * so column defaults and `SET search_path FROM CURRENT` functions read it too. The SQL keywords (CURRENT_TIMESTAMP,
- * CURRENT_DATE, LOCALTIMESTAMP) and `pg_catalog.`-qualified calls still read the real clock.
- */
-export async function pinSchemaClock(admin: Database, schema: string, at: Date) {
+export async function pinSchemaClock(
+	admin: Database,
+	schema: string,
+	at: Date | "database",
+	clock: "running" | "stopped" = "running",
+) {
 	const name = identifier(schema);
-	const { rows } = await admin.execute<{ shift: string }>(
-		sql`SELECT (${at.toISOString()}::timestamptz - pg_catalog.clock_timestamp())::text AS shift`,
-	);
-	const shift = rows[0]!.shift;
+	if (at === "database" && clock === "stopped") throw Error("Only a pinned instant can stop the schema clock");
+	const shift =
+		at === "database"
+			? "0"
+			: (
+					await admin.execute<{ shift: string }>(
+						sql`SELECT (${at.toISOString()}::timestamptz - pg_catalog.clock_timestamp())::text AS shift`,
+					)
+				).rows[0]!.shift;
 	for (const [fn, volatility] of [
 		["clock_timestamp", "VOLATILE"],
 		["statement_timestamp", "STABLE"],
@@ -71,12 +64,32 @@ export async function pinSchemaClock(admin: Database, schema: string, at: Date) 
 		["now", "STABLE"],
 	])
 		await admin.execute(
-			sql.raw(`CREATE FUNCTION ${name}.${fn}() RETURNS timestamptz LANGUAGE sql ${volatility} PARALLEL SAFE
-				AS $$ SELECT pg_catalog.${fn}() + '${shift}'::interval $$`),
+			sql.raw(`CREATE OR REPLACE FUNCTION ${name}.${fn}() RETURNS timestamptz LANGUAGE sql ${volatility} PARALLEL SAFE
+				AS $$ SELECT ${at !== "database" && clock === "stopped" ? `'${at.toISOString()}'::timestamptz` : `pg_catalog.${fn}() + '${shift}'::interval`} $$`),
 		);
 }
 
-/** A login role with no privileges of its own, granted the given `everyfield_*` capabilities. */
+export async function frozenClock<T>(
+	admin: Database,
+	schema: string,
+	instant: string,
+	body: () => Promise<T>,
+): Promise<T> {
+	const clock = `${identifier(schema)}.clock_timestamp()`;
+	const { rows } = await admin.execute<{ pinned: string }>(
+		sql`SELECT pg_get_functiondef(${clock}::regprocedure) AS pinned`,
+	);
+	await admin.execute(
+		sql.raw(`CREATE OR REPLACE FUNCTION ${clock} RETURNS timestamptz LANGUAGE sql VOLATILE PARALLEL SAFE
+			AS $$ SELECT '${new Date(instant).toISOString()}'::timestamptz $$`),
+	);
+	try {
+		return await body();
+	} finally {
+		await admin.execute(sql.raw(rows[0]!.pinned));
+	}
+}
+
 export async function createLoginRole(
 	admin: Database,
 	name: string,
@@ -96,7 +109,6 @@ export async function dropRole(admin: Database, name: string) {
 	await admin.execute(sql.raw(`DROP ROLE IF EXISTS ${identifier(name)}`));
 }
 
-/** `source` signed in as `name`. With `schema`, the URL itself carries the search_path, as an app env file needs. */
 export function loginUrl(source: URL, name: string, password: string, schema?: string): URL {
 	const url = new URL(source);
 	url.username = name;
@@ -105,28 +117,18 @@ export function loginUrl(source: URL, name: string, password: string, schema?: s
 	return url;
 }
 
-export type Login = { name: string; password: string; /** Carries the search_path, for an app's env. */ url: URL };
+export type Login = { name: string; password: string; url: URL };
 
 export type TestDatabase<Role extends string> = {
 	schema: string;
-	/** The admin (owner) pool, pinned to `schema`. */
 	admin: Database;
-	/** One pool per role, pinned to `schema`. */
 	pools: Record<Role, Database>;
 	logins: Record<Role, Login>;
-	/** Another pool for `role` (or the admin with "admin"), closed with the database. `options` adds to the search_path. */
 	connect(role: Role | "admin", settings?: { max?: number; options?: string; schema?: string }): Database;
-	/** Creates another schema, dropped with the database. */
 	createSchema(name: string): Promise<string>;
 	close(): Promise<void>;
 };
 
-/**
- * A fresh, migrated schema with its login roles. `roles` maps a name to its capabilities (default: one `runtime`
- * role); `migrate: false` leaves the schema empty for a suite that applies migrations itself. `schema` names the schema
- * instead of `prefix`, for a command that accepts only one shape of name. `clock` pins the schema's database clock to
- * that instant's frame (`pinSchemaClock`).
- */
 export async function testDatabase<Role extends string = "runtime">({
 	prefix,
 	roles = { runtime: ["runtime"] } as unknown as Record<Role, readonly Capability[]>,
@@ -140,7 +142,7 @@ export async function testDatabase<Role extends string = "runtime">({
 	migrate?: boolean;
 	max?: number;
 	schema?: string;
-	clock?: Date;
+	clock?: Date | "database";
 }): Promise<TestDatabase<Role>> {
 	const source = testDatabaseUrl();
 	const schema = identifier(name ?? `${prefix}_${randomUUID().replaceAll("-", "")}`);

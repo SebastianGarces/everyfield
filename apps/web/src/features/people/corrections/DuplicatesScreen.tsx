@@ -1,5 +1,6 @@
 "use client";
 
+import { countWord, lost } from "@everyfield/contracts/common";
 import {
 	Alert02Icon,
 	ArrowLeftRightIcon,
@@ -28,15 +29,18 @@ import {
 	StatePanel,
 } from "@everyfield/ui/controls";
 import { Avatar, KeyValue, KeyValueList, StageChip, StatusBadge } from "@everyfield/ui/display";
-import { cn } from "@everyfield/ui/foundations";
+import { cn, focusOnMount } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import { keyFor, STAGE_KEY, STAGE_LABEL, type KeyedPayload, type StageValue } from "../model.ts";
+import { writeAddress } from "../../../components/location.ts";
 import type { Outcome } from "../../../components/save/model.ts";
 import { fresh, LocalDay, When } from "../parts.tsx";
-import { dismissPair, mergeDestination, mergePair, reviewPair, type Merged } from "./actions.ts";
+import { dismissPair, mergePair, type Merged } from "./actions.ts";
+import { mergeDestination, reviewPair } from "../fetch.ts";
 import { leaveConfirmation } from "./DuplicatePairs.tsx";
 import {
+	attendanceText,
 	blockerText,
 	counted,
 	defaultChoices,
@@ -56,6 +60,8 @@ import {
 } from "./model.ts";
 import { Problem } from "./parts.tsx";
 import type { PairView } from "./server.ts";
+import { READ_FAILED } from "../../../components/read-failed.ts";
+import type { ReadFailure } from "../../../components/get-reads.ts";
 
 type Ready = Extract<PairView, { kind: "ready" }>;
 type Review = Ready["review"];
@@ -65,59 +71,54 @@ type Done = { merged: Pick<Merged, "moved" | "survivorId" | "sourceId">; source:
 const first = (name: string) => name.split(" ")[0] ?? name;
 const crumbs = [{ label: "People", href: "/people" }, { label: "Possible duplicate" }];
 
-/**
- * Duplicate review and merge (REQ-PPL-016, 017, 025; prototype #/people/duplicates). The review shows both people side
- * by side: every differing field with both values to choose from, the stage and commitment the survivor keeps, what
- * moves, what stays and anything that blocks the merge. Nothing merges without the confirm dialog, and the result names
- * what moved and the way back (Unmerge in the survivor's Activity).
- */
 export function DuplicatesScreen({ initial, query }: { initial: PairView; query: PairQuery }) {
 	const [view, setView] = useState<PairView>(initial);
 	const [done, setDone] = useState<Done | null>(null);
-	/** A problem the page shows after the dialog closed, with a key so a repeat problem takes focus again. */
 	const [notice, setNotice] = useState<{ n: number; text: string } | null>(null);
-	const [loading, setLoading] = useState(false);
-	// Each review request carries a number; an answer to an older request never replaces a newer one.
+	const [loading, startLoad] = useTransition();
 	const seq = useRef(0);
 	const router = useRouter();
-	const [dismissing, setDismissing] = useState(false);
+	const [dismissing, startDismiss] = useTransition();
 	const [dismiss] = useState(() => reviewDismiss(dismissPair));
 
-	/** "Not a duplicate" on a listed pair (T-268): dismiss it and return to the list, or stay and say why. */
-	async function notDuplicate(listed: ListedPair, review: Review) {
+	function notDuplicate(listed: ListedPair, review: Review) {
 		const name = (id: string) =>
 			id === review.source.personId ? review.source.displayName : review.survivor.displayName;
-		setDismissing(true);
-		const r = await dismiss(listed);
-		if (!r) return;
-		if (r.next === "list") {
-			leaveConfirmation(notDuplicateText(name(listed.personId), name(listed.withPersonId)));
-			return router.push("/people/duplicates");
-		}
-		setDismissing(false);
-		if (r.reread) return load(review.survivor.personId, r.text);
-		setNotice((old) => ({ n: (old?.n ?? 0) + 1, text: r.text }));
+		startDismiss(async () => {
+			const r = await dismiss(listed);
+			if (!r) return;
+			if (r.next === "list") {
+				leaveConfirmation(notDuplicateText(name(listed.personId), name(listed.withPersonId)));
+				return router.push("/people/duplicates");
+			}
+			if (r.reread) return load(review.survivor.personId, r.text);
+			startDismiss(() => setNotice((old) => ({ n: (old?.n ?? 0) + 1, text: r.text })));
+		});
 	}
 
-	async function load(keep: string | null, then?: string) {
+	function load(keep: string | null, then?: string) {
 		const n = ++seq.current;
-		setLoading(true);
-		const r: Outcome<PairView> = await reviewPair({ ...query, keep }).catch(() => ({ status: "lost" }) as const);
-		if (n !== seq.current) return;
-		setLoading(false);
-		if (r.status === "ok") {
-			setView(r.value);
-			if (r.value.kind === "ready")
-				window.history.replaceState(null, "", pairHref(query.person, query.with, keep ?? undefined));
-			setNotice(then ? { n, text: then } : null);
-		} else
-			setNotice({
-				n,
-				text:
-					r.status === "lost"
-						? "The review did not load. Try again in a moment."
-						: "You cannot review these people. Your seat may have changed; reload the page.",
+		startLoad(async () => {
+			const r: Outcome<PairView> | ReadFailure = await reviewPair({ ...query, keep }).catch(() => lost);
+			if (n !== seq.current) return;
+			startLoad(() => {
+				if (r.status === "ok") {
+					setView(r.value);
+					if (r.value.kind === "ready")
+						writeAddress(pairHref(query.person, query.with, keep ?? undefined), { replace: true });
+					setNotice(then ? { n, text: then } : null);
+				} else
+					setNotice({
+						n,
+						text:
+							r.status === "failed"
+								? READ_FAILED
+								: r.status === "lost"
+									? "The review did not load. Try again in a moment."
+									: "You cannot review these people. Your seat may have changed; reload the page.",
+					});
 			});
+		});
 	}
 
 	if (done) return <Result done={done} />;
@@ -129,8 +130,8 @@ export function DuplicatesScreen({ initial, query }: { initial: PairView; query:
 				subtitle="Everyfield never merges on its own. You choose which details to keep."
 			/>
 			{notice ? (
-				<div className="mb-5" key={notice.n}>
-					<Problem>{notice.text}</Problem>
+				<div className="mb-5">
+					<Problem request={notice.n}>{notice.text}</Problem>
 				</div>
 			) : null}
 			{view.kind === "ready" ? (
@@ -203,13 +204,10 @@ function PairReview({
 }: {
 	view: Ready;
 	loading: boolean;
-	/** A "Not a duplicate" is in flight: nothing else on the review starts. */
 	dismissing: boolean;
 	onNotDuplicate: (listed: ListedPair) => void;
-	/** Review the pair again with `personId` as the person who stays; `why` is shown when it is a refusal's answer. */
 	onKeep: (personId: string, why?: string) => void;
 	onDone: (done: Done) => void;
-	/** The reviewed state is out of date: read it again and say why. */
 	onStale: (why: string) => void;
 }) {
 	const { review } = view;
@@ -223,7 +221,6 @@ function PairReview({
 	const blocked = review.blockers.causes.length > 0;
 	const fromSource = (review.fields as Field[]).filter((f) => choices[f.field] === "source").map((f) => f.field);
 	const stageMoves = review.stage && review.stage.result !== review.stage.survivor;
-	// Two records with one name: name the swap by record, not by a name that fits both.
 	const swapLabel =
 		source.displayName === survivor.displayName
 			? "Keep the other record instead"
@@ -318,7 +315,7 @@ function PairReview({
 					<CalloutLabel tone="blue" icon={InformationCircleIcon}>
 						You can unmerge later
 					</CalloutLabel>
-					<CalloutText className="text-sm">
+					<CalloutText className="leading-(--text-sm--line-height)">
 						After merging, links to {source.displayName} open {survivor.displayName}. If this was a mistake, Review
 						Unmerge in {first(survivor.displayName)}&rsquo;s Activity brings {first(source.displayName)} back.
 						Everyfield shows what goes back first, and stops if a later change depends on the merge.
@@ -328,24 +325,21 @@ function PairReview({
 
 			<div className="flex min-w-0 flex-col gap-5">
 				<Card size="sm" as="section" aria-labelledby="moves-title">
-					<CardHeader className="mb-1">
+					<CardHeader>
 						<CardHeading>
 							<CardTitle size="sm" id="moves-title">
 								What moves to {first(survivor.displayName)}
 							</CardTitle>
 						</CardHeading>
 					</CardHeader>
-					{groups.moves.length || groups.blocked.length ? (
+					{groups.moves.length ? (
 						<ul className="flex flex-col">
-							{[...groups.moves, ...groups.blocked].map((r) => (
+							{groups.moves.map((r) => (
 								<li
 									key={r.kind}
 									className="flex items-center justify-between gap-3 border-t border-line py-2.5 text-sm first:border-t-0"
 								>
-									<span className="text-text-2">
-										{kindTitle(r.kind)}
-										{r.treatment === "block" ? <span className="text-magenta-600"> · cannot move yet</span> : null}
-									</span>
+									<span className="text-text-2">{kindTitle(r.kind)}</span>
 									<span className="font-semibold text-ink tabular-nums">{r.count}</span>
 								</li>
 							))}
@@ -356,6 +350,50 @@ function PairReview({
 					{groups.moves.some((r) => r.treatment === "deduplicate") ? (
 						<p className="mt-2 text-xs text-text-3">Tags they both have are kept once.</p>
 					) : null}
+					{review.openFollowUps.length ? (
+						<div className="mt-3 border-t border-line pt-2.5">
+							<p className="text-xs font-semibold text-ink-2">
+								{review.openFollowUps.length === 1
+									? "This open follow-up stays open"
+									: review.openFollowUps.length === 2
+										? "Both open follow-ups stay open"
+										: `All ${review.openFollowUps.length} open follow-ups stay open`}{" "}
+								on {first(survivor.displayName)}
+							</p>
+							<ul className="mt-1.5 flex flex-col gap-1 text-xs text-text-2">
+								{review.openFollowUps.map((f) => (
+									<li key={`${f.personId}-${f.meeting}-${f.dueDate}`} className="text-pretty">
+										{f.personId === source.personId ? source.displayName : survivor.displayName}&rsquo;s from{" "}
+										{f.meeting}, due <LocalDay day={f.dueDate} />
+									</li>
+								))}
+							</ul>
+						</div>
+					) : null}
+					<ReviewList
+						title="Meeting records that change"
+						items={review.attendance.map((a) => ({
+							key: `${a.change}-${a.meeting}`,
+							text: attendanceText(a, review),
+						}))}
+					/>
+					<ReviewList
+						title={`${countWord(review.openTasks.length, "This open task stays", "These open tasks stay")} open on ${first(survivor.displayName)}`}
+						items={review.openTasks.map((t, i) => ({
+							key: `${i}-${t.title}`,
+							text: t.dueDate ? (
+								<>
+									{t.title}, due <LocalDay day={t.dueDate} />
+								</>
+							) : (
+								`${t.title}, no due date`
+							),
+						}))}
+					/>
+					<ReviewList
+						title={`${countWord(review.openKitItems.length, "This unchecked kit item stays", "These unchecked kit items stay")} assigned to ${first(survivor.displayName)}`}
+						items={review.openKitItems.map((k, i) => ({ key: `${i}-${k.text}`, text: `${k.text}, for ${k.meeting}` }))}
+					/>
 					{groups.stays.length ? (
 						<p className="mt-3 text-xs text-text-3">
 							Stays in {first(source.displayName)}&rsquo;s history:{" "}
@@ -374,7 +412,7 @@ function PairReview({
 							<ul className="mt-2 flex flex-col gap-2 text-sm text-ink-2">
 								{review.blockers.causes.map((cause) => (
 									<li key={cause} className="text-pretty">
-										{blockerText(cause, names, review.blockers.references)}
+										{blockerText(cause, names, review.blockers)}
 										{cause === "linked_source" ? (
 											<Button
 												variant="secondary"
@@ -400,22 +438,18 @@ function PairReview({
 							</div>
 							<p className="mt-2 text-sm text-text-2">
 								Account links, note authorship and history never move. A merge stops if both people have an account or
-								if a record cannot move yet.
+								if both hold a current role on the same team.
 							</p>
 						</>
 					)}
 				</Card>
 				<div className="flex flex-col gap-2">
 					<div className="flex gap-2 max-app-sm:flex-col-reverse">
-						<IntentLink
-							href={`/people/${survivor.personId}`}
-							className={cn(buttonVariants({ variant: "secondary" }), "flex-1")}
-						>
+						<IntentLink href={`/people/${survivor.personId}`} className={buttonVariants({ variant: "secondary" })}>
 							Keep both
 						</IntentLink>
 						<Button
 							variant="primary"
-							className="flex-1"
 							icon={GitMergeIcon}
 							disabled={blocked || loading || dismissing}
 							onClick={() => setConfirming(true)}
@@ -503,7 +537,6 @@ function PersonHead({
 	);
 }
 
-/** One differing field: a labelled radio group with both values. Arrow keys move the choice. */
 function FieldRow({
 	field,
 	view,
@@ -524,7 +557,7 @@ function FieldRow({
 			<Radio
 				value={side}
 				aria-label={`${FIELD_LABEL[field.field]} from ${name}: ${shown ?? "none"}`}
-				className="min-h-[46px] items-center rounded-card bg-surface-raised px-3.5 py-2.5 shadow-[inset_0_0_0_1px_var(--ef-line)] has-[[data-state=checked]]:shadow-[0_0_0_2px_var(--ef-ink)]"
+				className="min-h-[46px] rounded-card bg-surface-raised px-3.5 shadow-[inset_0_0_0_1px_var(--ef-line)] has-[[data-state=checked]]:shadow-[0_0_0_2px_var(--ef-ink)]"
 				label={
 					<span className="flex min-w-0 items-center gap-2.5">
 						{photo ? <Avatar name={name} src={photo} size="sm" decorative /> : null}
@@ -551,7 +584,7 @@ function FieldRow({
 				orientation="horizontal"
 				value={value}
 				onValueChange={(v) => onChange(v as Side)}
-				className="grid grid-cols-2 gap-3 max-app-sm:gap-2"
+				className="grid grid-cols-2 gap-y-3 max-app-sm:gap-2"
 			>
 				{option("survivor")}
 				{option("source")}
@@ -560,11 +593,6 @@ function FieldRow({
 	);
 }
 
-/**
- * The merge confirmation. One request key per reviewed merge: a retry after a lost answer sends the same key, so the
- * server replays a merge that did happen. A refusal after a lost answer first asks where the source's links lead, so
- * the screen never says a merge failed when it went through.
- */
 function ConfirmMerge({
 	review,
 	fromSource,
@@ -579,7 +607,6 @@ function ConfirmMerge({
 	fromSource: MergeField[];
 	fieldChoices: ReturnType<typeof sourceChoices>;
 	stageTo: StageValue | null;
-	/** This review's merge intent: its request key and whether an answer was lost. It outlives the dialog. */
 	intentRef: { current: Intent };
 	onClose: () => void;
 	onDone: (done: Done) => void;
@@ -589,10 +616,8 @@ function ConfirmMerge({
 		survivor = review.survivor.displayName;
 	const [pending, setPending] = useState(false);
 	const [problem, setProblem] = useState<{ n: number; text: string; retry?: boolean } | null>(null);
-	/** Shows a problem; each one gets a new number, so a repeat of the same words still takes focus. */
 	const say = (p: { text: string; retry?: boolean }) => setProblem((old) => ({ ...p, n: (old?.n ?? 0) + 1 }));
 	const moves = referenceGroups(review.references).moves;
-	// After a merge the result heading takes focus; the closing dialog must not move it back to the page.
 	const finished = useRef(false);
 	const done = (moved: Merged["moved"]) => {
 		finished.current = true;
@@ -615,7 +640,7 @@ function ConfirmMerge({
 		const key = intentRef.current;
 		setPending(true);
 		setProblem(null);
-		const r: Outcome<Merged> = await mergePair(sent.key, input).catch(() => ({ status: "lost" }) as const);
+		const r: Outcome<Merged> = await mergePair(sent.key, input).catch(() => lost);
 		if (r.status === "ok") return done(r.value.moved);
 		if (r.status === "lost") {
 			key.lost = true;
@@ -627,8 +652,7 @@ function ConfirmMerge({
 		}
 		key.payload = null;
 		if (key.lost) {
-			// An earlier attempt's answer was lost. It may have merged them: check before saying anything.
-			const d = await mergeDestination(review.source.personId).catch(() => ({ status: "lost" }) as const);
+			const d = await mergeDestination(review.source.personId).catch(() => lost);
 			if (d.status === "ok" && d.value.status === "merged" && d.value.destinationId === review.survivor.personId)
 				return done(moves.map(({ kind, count }) => ({ kind, count })));
 		}
@@ -676,7 +700,7 @@ function ConfirmMerge({
 						You can undo this with Review Unmerge in {first(survivor)}&rsquo;s Activity, while nothing that depends on
 						the merge has changed.
 					</p>
-					{problem ? <Problem key={problem.n}>{problem.text}</Problem> : null}
+					{problem ? <Problem request={problem.n}>{problem.text}</Problem> : null}
 				</DialogBody>
 				<DialogFooter>
 					<Button variant="secondary" disabled={pending} onClick={onClose}>
@@ -691,6 +715,22 @@ function ConfirmMerge({
 	);
 }
 
+function ReviewList({ title, items }: { title: string; items: { key: string; text: ReactNode }[] }) {
+	if (!items.length) return null;
+	return (
+		<div className="mt-3 border-t border-line pt-2.5">
+			<p className="text-xs font-semibold text-ink-2">{title}</p>
+			<ul className="mt-1.5 flex flex-col gap-1 text-xs text-text-2">
+				{items.map((item) => (
+					<li key={item.key} className="text-pretty">
+						{item.text}
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
 function Point({ children }: { children: ReactNode }) {
 	return (
 		<li className="flex gap-2.5">
@@ -700,10 +740,7 @@ function Point({ children }: { children: ReactNode }) {
 	);
 }
 
-/** The merge result: what moved, a link to the survivor and the way back. Focus moves to its heading. */
 function Result({ done }: { done: Done }) {
-	const ref = useRef<HTMLHeadingElement>(null);
-	useEffect(() => ref.current?.focus(), []);
 	const { merged } = done;
 	return (
 		<>
@@ -712,10 +749,10 @@ function Result({ done }: { done: Done }) {
 				<CalloutLabel tone="green" icon={Tick02Icon}>
 					Merged
 				</CalloutLabel>
-				<h2 ref={ref} tabIndex={-1} className="mt-3 font-title text-title-md text-ink outline-none">
+				<h2 ref={focusOnMount} tabIndex={-1} className="mt-3 font-title text-title-md text-ink outline-none">
 					{done.source} is now part of {done.survivor}
 				</h2>
-				<CalloutText className="text-sm">
+				<CalloutText className="leading-(--text-sm--line-height)">
 					Links to {done.source} open {done.survivor}.{" "}
 					{merged.moved.length
 						? `${listText(merged.moved.map((m) => counted(m.kind, m.count)))} moved to ${first(done.survivor)}.`

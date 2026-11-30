@@ -1,12 +1,9 @@
 "use server";
 
 import type { Milestone, Plan } from "@everyfield/contracts/launch";
+import { z } from "zod";
 import type { Outcome } from "./model.ts";
 import { write } from "./server.ts";
-
-// The browser boundary of the Launch plan's writes. Each hands the browser's values to the Launch writer, which parses
-// them with the strict launch contract and rechecks the live Owner or Admin seat inside its statement. A retry with
-// the same request key replays the stored answer. Prep tasks complete and reopen through the Tasks actions.
 
 type DateResult = { outcome: "changed" | "noop"; plan: Plan };
 type MilestoneResult = { outcome: "changed" | "noop"; milestone: Milestone };
@@ -49,4 +46,83 @@ export async function reopenMilestone(
 	return write((w, db, authority) =>
 		w.reopenMilestone(db, authority, { requestKey, expectedRevision, input: { milestoneId } }),
 	);
+}
+
+export async function recordOutcome(
+	requestKey: string,
+	expectedRevision: string,
+	input: unknown,
+): Promise<Outcome<DateResult>> {
+	return write((w, db, authority) => w.recordOutcome(db, authority, { requestKey, expectedRevision, input }));
+}
+
+export async function correctOutcome(
+	requestKey: string,
+	expectedRevision: string,
+	input: unknown,
+): Promise<Outcome<DateResult>> {
+	return write((w, db, authority) => w.correctOutcome(db, authority, { requestKey, expectedRevision, input }));
+}
+
+export async function addGuest(requestKey: string, input: unknown): Promise<Outcome<DateResult>> {
+	return write((w, db, authority) => w.addGuestAttendance(db, authority, { requestKey, input }));
+}
+
+export async function saveDebrief(
+	requestKey: string,
+	expectedRevision: string,
+	draftId: unknown,
+	answers: unknown,
+	submit: boolean,
+): Promise<Outcome<DateResult>> {
+	return write((w, db, authority) =>
+		w[submit ? "submitDebrief" : "saveDebriefDraft"](db, authority, {
+			requestKey,
+			expectedRevision,
+			input: { draftId, answers },
+		}),
+	);
+}
+
+export async function saveSummary(
+	requestKey: string,
+	expectedRevision: string,
+	draftId: unknown,
+	body: unknown,
+	publish: boolean,
+): Promise<Outcome<DateResult>> {
+	return write((w, db, authority) =>
+		w[publish ? "publishDebriefSummary" : "saveDebriefSummaryDraft"](db, authority, {
+			requestKey,
+			expectedRevision,
+			input: { draftId, body },
+		}),
+	);
+}
+
+export async function chooseGatheringPath(
+	requestKey: string,
+	expectedRevision: string,
+	input: unknown,
+): Promise<Outcome<DateResult>> {
+	return write((w, db, authority) => w.choosePath(db, authority, { requestKey, expectedRevision, input }));
+}
+
+const gatheringFields = z.object({ date: z.unknown(), note: z.unknown(), reason: z.unknown() }).partial();
+
+export async function saveGathering(
+	requestKey: string,
+	expectedRevision: string,
+	mode: unknown,
+	input: unknown,
+): Promise<Outcome<DateResult>> {
+	const picked = gatheringFields.safeParse(input);
+	const fields = picked.success ? picked.data : {};
+	return write((w, db, authority) => {
+		const q = { requestKey, expectedRevision };
+		if (mode === "record")
+			return w.recordGathering(db, authority, { ...q, input: { date: fields.date, note: fields.note } });
+		if (mode === "correct") return w.correctGathering(db, authority, { ...q, input });
+		return w.clearGathering(db, authority, { ...q, input: { reason: fields.reason } });
+	});
 }

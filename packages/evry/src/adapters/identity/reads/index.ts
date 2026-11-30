@@ -1,4 +1,3 @@
-import type { Database } from "@everyfield/db/client";
 import { createSeatService } from "@everyfield/domain/identity";
 import { z } from "zod";
 import type { ReadAdapter, SourceResult } from "../../../catalog/types.ts";
@@ -6,13 +5,8 @@ import { EvryRefusal } from "../../../context/errors.ts";
 import { plantAdmin, plantSeat } from "../../native.ts";
 import { ROLE_LABEL } from "../../../catalog/labels.ts";
 
-// Who has access to the church: its seats and its pending seat invitations, read through the same native reads the
-// Settings > Seats screen uses. Any seat may read the roster; only an Owner or Admin sees the invitations. Only the
-// fields Seats shows reach the model: a name and role, never a login address, and an invitation's typed address.
-
 const roleLabel = (role: string) => ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? role;
 
-/** seats.list: the church's current seats with each person's role. The signed-in user's own seat is `you: true`. */
 export const SEAT_READS = [
 	{
 		operation: "seats.list",
@@ -20,8 +14,7 @@ export const SEAT_READS = [
 		input: z.strictObject({}),
 		allowed: plantSeat,
 		async invoke(tx, actor): Promise<SourceResult> {
-			// The seat service reads in one statement with the live check on the connection it is given.
-			const list = await createSeatService(tx as unknown as Database).list(actor.authority, {
+			const list = await createSeatService(tx).list(actor.authority, {
 				workspace: actor.owner,
 			});
 			const rows = list.items

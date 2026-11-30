@@ -1,5 +1,6 @@
 "use client";
 
+import { addDays, countWord, dayText, lost } from "@everyfield/contracts/common";
 import {
 	AREA_LABEL,
 	checkNote,
@@ -11,6 +12,7 @@ import {
 	type Plan,
 	type PrepTask,
 } from "@everyfield/contracts/launch";
+import { nearLaunch } from "@everyfield/contracts/oversight";
 import {
 	Alert02Icon,
 	ArrowDown01Icon,
@@ -20,7 +22,10 @@ import {
 	Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import {
+	Alert,
 	Button,
+	CalloutLabel,
+	CalloutText,
 	Card,
 	CardDescription,
 	CardHeader,
@@ -32,6 +37,7 @@ import {
 	DialogFooter,
 	DialogHeader,
 	Field,
+	Input,
 	InsightCard,
 	InsightCount,
 	InsightFooter,
@@ -40,66 +46,88 @@ import {
 	InsightText,
 	InsightTitle,
 	InsightTop,
-	Input,
 	PageHeader,
 	Textarea,
-	useToast,
+	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, useTransition, type CSSProperties } from "react";
 import { changeTaskStatus } from "../tasks/actions.ts";
 import { DoneBox } from "../tasks/parts.tsx";
-import { completeMilestone, postponeLaunch, reopenMilestone, setLaunchDate } from "./actions.ts";
+import {
+	chooseGatheringPath,
+	completeMilestone,
+	postponeLaunch,
+	reopenMilestone,
+	saveGathering,
+	setLaunchDate,
+} from "./actions.ts";
+import { readGatheringOffers } from "./fetch.ts";
+import { DebriefCard, SummaryCard } from "./Debrief.tsx";
+import { GatheringCard, GatheringChoice, type Offers } from "./Gathering.tsx";
+import { LaunchHistory } from "./History.tsx";
+import { OutcomeCard } from "./Outcome.tsx";
+import { daysText, gapText } from "../oversight/model.ts";
 import {
 	instantDate,
 	isOpen,
-	longDate,
+	milestonesDone,
 	NOTE_MESSAGE,
 	progressOf,
 	refusalMessage,
 	requestKeys,
 	sent,
-	shortDate,
 	shownOf,
 	tasksText,
 } from "./model.ts";
 
 type Viewer = { accountId: string; admin: boolean };
-type DateDraft = { mode: "set" | "move" | "postpone"; date: string; reason: string; error: string | null };
+type DateDraft = {
+	mode: "set" | "move" | "postpone";
+	date: string;
+	reason: string;
+	error: string | null;
+};
 const AREAS: Area[] = ["operations", "launch_team", "promotion"];
+const GATHERING = { choose: chooseGatheringPath, save: saveGathering, offers: readGatheringOffers };
 
-/**
- * The Launch plan (WP-045, prototype #/launch): Launch Sunday and its countdown in church-local days, and the nine
- * Playbook milestones with their prep tasks. Owners and Admins set, move and postpone the date and complete or reopen
- * milestones; anyone completes the prep tasks they hold. Every change shows at once and is confirmed or rolled back
- * from the server's answer; nothing reloads the page.
- */
-export function LaunchScreen({ plan: initial, viewer }: { plan: Plan; viewer: Viewer }) {
-	const toast = useToast();
+export function LaunchScreen({
+	plan: initial,
+	offers: initialOffers,
+	viewer,
+}: {
+	plan: Plan;
+	offers: Offers;
+	viewer: Viewer;
+}) {
 	const [plan, setPlan] = useState(initial);
+	const [offers, setOffers] = useState(initialOffers);
+	const milestone = plan.path.kind === "milestone" ? plan.path : null;
 	const [draft, setDraft] = useState<DateDraft | null>(null);
-	const [saving, setSaving] = useState(false);
 	const [keys] = useState(() => requestKeys(() => crypto.randomUUID()));
+	const [saving, startSaving] = useTransition();
 	const shown = shownOf(plan);
 	const dated = shown.kind === "ahead" || shown.kind === "today" || shown.kind === "overdue";
 
 	const replaceMilestone = (m: Milestone) =>
 		setPlan((p) => ({ ...p, milestones: p.milestones.map((x) => (x.id === m.id ? m : x)) }));
 
-	async function submitDate(d: DateDraft) {
+	function submitDate(d: DateDraft) {
 		const note = checkNote(d.reason, d.mode !== "set");
 		if (!note.ok) return setDraft({ ...d, error: NOTE_MESSAGE[note.problem] });
 		if (d.mode !== "postpone" && !d.date) return setDraft({ ...d, error: "Choose a date for Launch Sunday." });
+		startSaving(() => saveDate(d));
+	}
+
+	async function saveDate(d: DateDraft) {
 		const intent = [d.mode, plan.revision, d.date, d.reason] as const;
-		setSaving(true);
 		const r = await sent(() =>
 			d.mode === "postpone"
 				? postponeLaunch(keys.keyFor(intent), plan.revision, d.reason)
 				: setLaunchDate(keys.keyFor(intent), plan.revision, d.date, d.reason.trim() ? d.reason : null),
 		);
-		setSaving(false);
 		if (r.status !== "lost") keys.settle(intent);
 		if (r.status === "ok") {
 			setDraft(null);
@@ -112,25 +140,41 @@ export function LaunchScreen({ plan: initial, viewer }: { plan: Plan; viewer: Vi
 	}
 
 	const open = (mode: DateDraft["mode"]) =>
-		setDraft({ mode, date: mode === "postpone" ? "" : (plan.launch?.targetDate ?? ""), reason: "", error: null });
-	const actions = viewer.admin ? (
-		dated ? (
-			<>
-				<Button variant="secondary" onClick={() => open("move")}>
+		setDraft({
+			mode,
+			date: mode === "postpone" ? "" : (plan.launch?.targetDate ?? ""),
+			reason: "",
+			error: null,
+		});
+	const actions =
+		viewer.admin && !milestone ? (
+			dated ? (
+				<>
+					<Button variant="secondary" onClick={() => open("move")}>
+						<Icon icon={Calendar03Icon} size={16} />
+						Move date
+					</Button>
+					<Button variant="ghost" onClick={() => open("postpone")}>
+						Postpone
+					</Button>
+				</>
+			) : shown.kind === "completed" ? null : (
+				<Button variant="primary" onClick={() => open("set")}>
 					<Icon icon={Calendar03Icon} size={16} />
-					Move date
+					Set Launch Sunday
 				</Button>
-				<Button variant="ghost" onClick={() => open("postpone")}>
-					Postpone
-				</Button>
-			</>
-		) : shown.kind === "completed" ? null : (
-			<Button variant="primary" onClick={() => open("set")}>
-				<Icon icon={Calendar03Icon} size={16} />
-				Set Launch Sunday
-			</Button>
-		)
-	) : null;
+			)
+		) : null;
+
+	const after = milestone ? null : (
+		<>
+			<OutcomeCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} />
+			{plan.outcome ? <DebriefCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} /> : null}
+			{viewer.admin && plan.summary && plan.debrief?.submitted ? (
+				<SummaryCard plan={plan} summary={plan.summary} keys={keys} onPlan={setPlan} />
+			) : null}
+		</>
+	);
 
 	return (
 		<>
@@ -144,13 +188,28 @@ export function LaunchScreen({ plan: initial, viewer }: { plan: Plan; viewer: Vi
 						</StatusBadge>
 					</span>
 				}
-				subtitle="Launch Sunday, the nine Playbook milestones and the prep work behind them."
+				subtitle="Launch Sunday, the nine Playbook milestones, the prep work behind them and what happened on the day."
 				actions={actions}
 			/>
+			<PreparationNotice plan={plan} />
 			<div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.9fr)] items-stretch gap-5 max-app-md:grid-cols-1">
-				<Countdown plan={plan} admin={viewer.admin} onSet={() => open("set")} />
+				{milestone ? (
+					<GatheringCard
+						act={GATHERING}
+						plan={plan}
+						path={milestone}
+						admin={viewer.admin}
+						keys={keys}
+						onPlan={setPlan}
+						onOffers={setOffers}
+					/>
+				) : (
+					<Countdown plan={plan} admin={viewer.admin} onSet={() => open("set")} />
+				)}
 				<Readiness plan={plan} />
 			</div>
+			<GatheringChoice act={GATHERING} plan={plan} offers={offers} keys={keys} onPlan={setPlan} onOffers={setOffers} />
+			{plan.outcome ? after : null}
 			{plan.milestones.length ? (
 				<Milestones
 					plan={plan}
@@ -167,6 +226,8 @@ export function LaunchScreen({ plan: initial, viewer }: { plan: Plan; viewer: Vi
 					}
 				/>
 			) : null}
+			{plan.outcome ? null : after}
+			{viewer.admin ? <LaunchHistory today={plan.today} /> : null}
 			{draft ? (
 				<DateDialog draft={draft} saving={saving} plan={plan} onChange={setDraft} onSubmit={submitDate} />
 			) : null}
@@ -174,10 +235,33 @@ export function LaunchScreen({ plan: initial, viewer }: { plan: Plan; viewer: Vi
 	);
 }
 
-/** Launch Sunday and the countdown in church-local days (LCH-008). */
+function PreparationNotice({ plan }: { plan: Plan }) {
+	const p = plan.preparation;
+	const gap = gapText(p);
+	if (nearLaunch(p) !== "gap" || !gap || p.daysToLaunch === null) return null;
+	return (
+		<Card variant="callout" tone="amber" className="mb-5" data-concern="launch_readiness">
+			<CalloutLabel tone="amber" icon={StartUp02Icon}>
+				Launch readiness
+			</CalloutLabel>
+			<CalloutText className="text-md">
+				{daysText(p.daysToLaunch)}, with {gap}. A sending church or network you share Plant Intelligence findings and
+				Ministry teams with sees this too.{" "}
+				<Link href="/ministries" className="font-medium text-ink underline underline-offset-[3px]">
+					Open Ministry teams
+				</Link>
+			</CalloutText>
+		</Card>
+	);
+}
+
 function Countdown({ plan, admin, onSet }: { plan: Plan; admin: boolean; onSet: () => void }) {
 	const c = countdown(plan.launch, plan.today);
 	const date = plan.launch?.targetDate ?? null;
+	const windowStart = () => {
+		if (date === null) throw new Error("A launch that is ahead has no target date");
+		return dayText(addDays(date, -28), { weekday: "short" });
+	};
 	const body = (() => {
 		switch (c.kind) {
 			case "none":
@@ -206,30 +290,36 @@ function Countdown({ plan, admin, onSet }: { plan: Plan; admin: boolean; onSet: 
 			case "overdue":
 				return {
 					metric: String(c.days),
-					unit: c.days === 1 ? "day overdue" : "days overdue",
+					unit: countWord(c.days, "day overdue", "days overdue"),
 					title: "Launch Sunday has passed, not launched",
 					text: admin
-						? "No launch has been recorded for this date. Move the date or postpone it."
+						? "No launch has been recorded for this date. If it was held, record it below; if not, move the date or postpone it."
 						: "No launch has been recorded for this date.",
 				};
 			case "ahead":
 				return {
 					metric: String(c.days),
-					unit: c.days === 1 ? "day to go" : "days to go",
+					unit: countWord(c.days, "day to go", "days to go"),
 					title: c.window ? "Inside the four-week launch window" : "Before the launch window",
 					text: c.window
 						? "These are the weeks the Playbook's final readiness milestones are for."
-						: "The final four weeks start on " + longDate(addDays(date!, -28)) + ".",
+						: "The final four weeks start on " + windowStart() + ".",
 				};
 			case "completed":
-				return { metric: null, title: "Launched", text: "Launch Sunday is recorded." };
+				return {
+					metric: null,
+					title: "Launched",
+					text: plan.outcome
+						? `Held ${dayText(plan.outcome.actualDate, { weekday: "short" })}${date && date !== plan.outcome.actualDate ? `, planned for ${dayText(date, { weekday: "short" })}` : ""}.`
+						: "Launch Sunday is recorded.",
+				};
 		}
 	})();
 	return (
 		<InsightCard tone={c.kind === "overdue" ? "rose" : "field"} aria-labelledby="launch-sunday">
 			<InsightTop>
 				<InsightPill icon={StartUp02Icon}>Launch Sunday</InsightPill>
-				{date ? <InsightCount>{longDate(date)}</InsightCount> : null}
+				{date ? <InsightCount>{dayText(date, { weekday: "short" })}</InsightCount> : null}
 			</InsightTop>
 			{body.metric ? <InsightMetric value={body.metric} unit={body.unit ?? undefined} /> : null}
 			<InsightTitle id="launch-sunday" className={body.metric ? undefined : "mt-[26px]"}>
@@ -247,15 +337,8 @@ function Countdown({ plan, admin, onSet }: { plan: Plan; admin: boolean; onSet: 
 		</InsightCard>
 	);
 }
-const addDays = (date: string, days: number) => {
-	const d = new Date(`${date}T12:00:00Z`);
-	d.setUTCDate(d.getUTCDate() + days);
-	return d.toISOString().slice(0, 10);
-};
-
-/** Milestones people marked complete, and the prep tasks done, from the live tasks. */
 function Readiness({ plan }: { plan: Plan }) {
-	const done = plan.milestones.filter((m) => m.completion && !m.needsReview).length;
+	const done = milestonesDone(plan);
 	const tasks = plan.milestones.reduce(
 		(sum, m) => {
 			const p = progressOf(m);
@@ -304,7 +387,9 @@ function Readiness({ plan }: { plan: Plan }) {
 				</div>
 			) : (
 				<p className="text-sm text-text-2">
-					The nine Playbook milestones and their 23 prep tasks appear here once Launch Sunday has a date.
+					{plan.path.kind === "milestone"
+						? "Your church ends its gathering phase with a milestone, so the Launch Sunday milestones and prep tasks aren't set up. They appear if you go back to Launch Sunday and set a date."
+						: "The nine Playbook milestones and their 23 prep tasks appear here once Launch Sunday has a date."}
 				</p>
 			)}
 		</Card>
@@ -331,7 +416,6 @@ function Bar({ part, blue }: { part: number; blue?: boolean }) {
 }
 
 type Keys = ReturnType<typeof requestKeys>;
-/** The nine milestones in Playbook order, grouped by area. */
 function Milestones({
 	plan,
 	viewer,
@@ -409,12 +493,11 @@ function StateMark({ m }: { m: Milestone }) {
 	return (
 		<span
 			aria-hidden="true"
-			className="grid size-6 flex-none place-items-center rounded-full shadow-[inset_0_0_0_1.5px_var(--ef-line-2)]"
-			style={
-				pct
-					? { background: `conic-gradient(var(--ef-blue-500) ${pct}%, var(--ef-surface-2) 0)`, boxShadow: "none" }
-					: undefined
-			}
+			className={cn(
+				"grid size-6 flex-none place-items-center rounded-full",
+				pct ? "ef-ring" : "shadow-[inset_0_0_0_1.5px_var(--ef-line-2)]",
+			)}
+			style={pct ? ({ "--ring": `${pct}%` } as CSSProperties) : undefined}
 		>
 			{pct ? <span className="size-4 rounded-full bg-surface" /> : null}
 		</span>
@@ -440,7 +523,6 @@ function MilestoneRow({
 	onMilestone: (m: Milestone) => void;
 	onTask: (t: PrepTask) => void;
 }) {
-	const toast = useToast();
 	const panel = useId();
 	const [busy, setBusy] = useState(false);
 	const [stale, setStale] = useState(false);
@@ -465,7 +547,6 @@ function MilestoneRow({
 			return onMilestone(r.value.milestone);
 		}
 		if (r.status === "refused" && r.error.code === "stale_review") {
-			// Someone changed these tasks: show them as they are now; nothing saved until the Owner confirms again.
 			setStale(true);
 			return onMilestone(r.error.details.milestone);
 		}
@@ -495,7 +576,7 @@ function MilestoneRow({
 				aria-expanded={open}
 				aria-controls={panel}
 				onClick={onOpen}
-				className="grid w-full cursor-pointer grid-cols-[24px_minmax(0,1fr)_auto_20px] items-center gap-3.5 rounded-card px-3 py-3.5 text-left max-app-sm:grid-cols-[24px_minmax(0,1fr)_20px]"
+				className="grid w-full grid-cols-[24px_minmax(0,1fr)_auto_20px] items-center gap-3.5 rounded-card px-3 py-3.5 text-left max-app-sm:grid-cols-[24px_minmax(0,1fr)_20px]"
 			>
 				<StateMark m={m} />
 				<span className="min-w-0">
@@ -527,13 +608,10 @@ function MilestoneRow({
 						<p className="mt-3 ml-[38px] text-sm text-text-3 max-app-sm:ml-0">This milestone has no prep tasks left.</p>
 					)}
 					{stale ? (
-						<p
-							role="alert"
-							className="mt-3 ml-[38px] rounded-md bg-amber-100 px-3.5 py-2.5 text-sm text-ink max-app-sm:ml-0"
-						>
+						<Alert role="alert" tone="warning" className="mt-3 ml-[38px] max-app-sm:ml-0">
 							These tasks changed since you opened the page. Nothing was saved. Review them and complete the milestone
 							again.
-						</p>
+						</Alert>
 					) : null}
 					{m.completion && m.needsReview ? (
 						<p className="mt-3 ml-[38px] text-sm text-text-2 max-app-sm:ml-0">
@@ -569,7 +647,6 @@ function MilestoneRow({
 	);
 }
 
-/** One prep task. Its owner or an Owner or Admin completes and reopens it through Tasks, with Tasks' own rules. */
 function TaskRow({
 	task,
 	today,
@@ -581,7 +658,6 @@ function TaskRow({
 	viewer: Viewer;
 	onTask: (t: PrepTask) => void;
 }) {
-	const toast = useToast();
 	const [saving, setSaving] = useState(false);
 	const mine = task.assignees.some((a) => a.accountId === viewer.accountId);
 	async function toggle() {
@@ -595,7 +671,7 @@ function TaskRow({
 				kind: next === "complete" ? "complete" : "reopen",
 			});
 		} catch {
-			r = { status: "lost" as const };
+			r = lost;
 		}
 		setSaving(false);
 		if (r.status === "ok") return onTask({ ...task, status: r.value.task.status, revision: r.value.task.revision });
@@ -615,16 +691,15 @@ function TaskRow({
 			<div className="min-w-0 flex-1">
 				<Link
 					href={`/tasks?task=${encodeURIComponent(task.id)}`}
-					className={cn(
-						"cursor-pointer text-ink hover:underline",
-						task.status === "complete" && "text-text-3 line-through",
-					)}
+					className={cn("text-ink hover:underline", task.status === "complete" && "text-text-3 line-through")}
 				>
 					{task.title}
 				</Link>
 				{who || task.dueDate ? (
 					<p className="text-xs text-text-3">
-						{[task.dueDate ? `Due ${shortDate(task.dueDate, today)}` : null, who || null].filter(Boolean).join(" · ")}
+						{[task.dueDate ? `Due ${dayText(task.dueDate, { year: Number(today.slice(0, 4)) })}` : null, who || null]
+							.filter(Boolean)
+							.join(" · ")}
 					</p>
 				) : null}
 			</div>
@@ -658,7 +733,7 @@ function DateDialog({
 		},
 		postpone: {
 			title: "Postpone Launch Sunday",
-			description: `Clears the date${plan.launch?.targetDate ? ` of ${longDate(plan.launch.targetDate)}` : ""}. Readiness and tasks stay as they are.`,
+			description: `Clears the date${plan.launch?.targetDate ? ` of ${dayText(plan.launch.targetDate, { weekday: "short" })}` : ""}. Readiness and tasks stay as they are.`,
 			submit: "Postpone",
 		},
 	}[draft.mode];

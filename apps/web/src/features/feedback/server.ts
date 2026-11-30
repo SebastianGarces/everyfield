@@ -1,43 +1,51 @@
 import "server-only";
-import type { FeedbackReply } from "@everyfield/contracts/feedback";
+import type { z } from "zod";
+import { outcomeOf, type Outcome, lost } from "@everyfield/contracts/common";
+import type { FeedbackReply, feedbackErrorCode } from "@everyfield/contracts/feedback";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
-import { feedbackWriter } from "@everyfield/domain/feedback";
+import { feedbackWriter, type FeedbackSender } from "@everyfield/domain/feedback";
 import { requestDatabase } from "@/server/database";
 import { githubConfig } from "@/server/jobs/github";
 import { getViewer } from "@/server/request-context";
 import type { PublicationSetup } from "./model.ts";
 import { operatorMailConfigured } from "./mail.ts";
+import { transient } from "../../server/platform/transient.ts";
 
-// The feedback reads and writes run as the request's own signed-in account. The domain checks access in each statement.
+export { appVersion } from "../../server/app-version.ts";
 
-/** The deployed version, from the host's build, or null when it does not say (a local build). */
-export const appVersion = () => process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null;
-
-/** Whether this deployment names a feedback repository and an operator inbox; the triage pages say so when not. */
 export const publicationSetup = (): PublicationSetup => ({
 	publication: githubConfig() !== null,
 	mail: operatorMailConfigured(),
 });
 
-export type Run<T> =
-	{ status: "ok"; value: T } | { status: "refused"; code: string } | { status: "signed_out" | "lost" };
+export type Run<T> = Outcome<T, z.infer<typeof feedbackErrorCode>> | { status: "signed_out" };
 
-/** Runs one feedback operation for the signed-in account. */
-export async function run<T>(
-	operation: (db: Database, authority: RequestActor) => Promise<FeedbackReply<T>>,
-): Promise<Run<T>> {
-	const viewer = await getViewer();
+type Viewer = Awaited<ReturnType<typeof getViewer>>;
+type Operation<T, A> = (db: Database, authority: A) => Promise<FeedbackReply<T>>;
+
+export const run = async <T>(operation: Operation<T, RequestActor>) => runAs(await getViewer(), operation);
+export const send = async <T>(operation: Operation<T, FeedbackSender>) => sendAs(await getViewer(), operation);
+
+export const runAs = <T>(viewer: Viewer, operation: Operation<T, RequestActor>) => runWith(viewer.authority, operation);
+
+export const sendAs = <T>(viewer: Viewer, operation: Operation<T, FeedbackSender>) =>
+	runWith(
+		viewer.authority ??
+			(viewer.status === "pending_domain"
+				? { status: "pending_domain", session: viewer.sessionId, accountId: viewer.accountId }
+				: null),
+		operation,
+	);
+
+async function runWith<T, A>(authority: A | null, operation: Operation<T, A>): Promise<Run<T>> {
+	if (!authority) return { status: "signed_out" };
 	const db = requestDatabase();
-	if (!db) return { status: "lost" };
-	if (!viewer?.authority) return { status: "signed_out" };
-	try {
-		const reply = await operation(db, viewer.authority);
-		return reply.status === "ok" ? reply : { status: "refused", code: reply.error.code };
-	} catch (error) {
-		console.error(JSON.stringify({ component: "feedback", outcome: "failed", error: String(error) }));
-		return { status: "lost" };
-	}
+	return transient(
+		{ component: "feedback", outcome: "failed" },
+		async () => outcomeOf(await operation(db, authority)),
+		lost,
+	);
 }
 
 export { feedbackWriter };

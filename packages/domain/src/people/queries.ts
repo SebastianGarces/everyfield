@@ -18,6 +18,8 @@ import {
 	projectPeople,
 	readReply,
 	type Person,
+	known,
+	only,
 } from "./core.ts";
 import { effectiveAdultSql, plantTodaySql } from "./adult.ts";
 import type { RequestActor } from "../access/session.ts";
@@ -28,6 +30,7 @@ import { listPhotoSql } from "./photos.ts";
 const task_t = alias(tables.task, "t");
 const plant_p = alias(tables.plant, "p");
 const obligation_o = alias(tables.obligation, "o");
+const guardianValue = z.object({ personId: z.uuid(), displayName: z.string() });
 const activityRow = z.object({
 	id: z.uuid(),
 	occurred_at: z.coerce.date(),
@@ -40,16 +43,25 @@ const activityRow = z.object({
 	kind: z.string(),
 	action: z.string().nullable(),
 	before_value: z
-		.object({ stage: c.stage.nullable().optional(), membership: c.householdMembership.nullable().optional() })
+		.object({
+			stage: c.stage.nullable().optional(),
+			membership: c.householdMembership.nullable().optional(),
+			guardian: guardianValue.nullable().optional(),
+		})
 		.nullable(),
 	after_value: z
-		.object({ stage: c.stage.nullable().optional(), membership: c.householdMembership.nullable().optional() })
+		.object({
+			stage: c.stage.nullable().optional(),
+			membership: c.householdMembership.nullable().optional(),
+			guardian: guardianValue.nullable().optional(),
+		})
 		.nullable(),
 	obligation_id: z.uuid().nullable(),
 	outcome: z.string().nullable(),
 	record_id: z.uuid().nullable(),
 	with_person: z.object({ id: z.uuid(), displayName: z.string() }).nullable(),
 	actor_exists: z.boolean(),
+	author_name: z.string().nullable(),
 });
 const warningsRow = z.object({
 	review: z.string(),
@@ -58,12 +70,49 @@ const warningsRow = z.object({
 	committed: z.boolean(),
 	duties: z.array(z.object({ id: z.uuid(), revision: z.string() })),
 });
-/** Row filters for one People query, with the reader's C13 gate. The list, the pipeline and the CSV export share them. */
-export function peopleFilters(
-	ctx: Pick<Context, "selected">,
-	input: Omit<z.infer<typeof c.listPeopleRequest>, "page" | "limit" | "view" | "sort">,
-	gate: SQL,
-) {
+type PeopleFilters = Omit<z.infer<typeof c.listPeopleRequest>, "page" | "limit" | "view" | "sort">;
+const listPhoto = () =>
+	listPhotoSql({
+		id: tables.person.id,
+		state: tables.person.state,
+		photo: tables.person.photo_object_id,
+		account: tables.person.linked_account_id,
+		plant: tables.person.plant_id,
+	});
+const matchedSkills = (input: PeopleFilters) =>
+	sql`person_skill ps WHERE ps.plant_id=person.plant_id AND ps.person_id=person.id AND (ps.category=ANY(${sql.param(input.skillCategories ?? [])}::text[])
+		OR EXISTS(SELECT FROM unnest(${sql.param(input.skillNames ?? [])}::text[]) term WHERE strpos(lower(ps.name),lower(term))>0))`;
+const stageMoves = (plant: string, move: z.infer<typeof c.movedInto>) =>
+	sql`(WITH RECURSIVE moved(person_id,at) AS (
+		SELECT a.subject_id,(a.occurred_at AT TIME ZONE pl.timezone)::date FROM plant pl JOIN audit_event a ON a.tenant_id=pl.id
+		WHERE pl.id=${plant}::uuid AND a.subject_type='person' AND a.kind<>'noop' AND a.action IN ('people.stage_changed','people.recorded')
+		AND a.after_value->>'stage'=${move.stage} AND a.before_value->>'stage' IS DISTINCT FROM ${move.stage}
+		AND a.occurred_at>=coalesce(${move.from ?? null}::date,date_trunc('month',clock_timestamp() AT TIME ZONE pl.timezone))::timestamp AT TIME ZONE pl.timezone
+		AND (${move.through ?? null}::date IS NULL OR a.occurred_at<(${move.through ?? null}::date+1)::timestamp AT TIME ZONE pl.timezone)
+		UNION SELECT m.merged_into_person_id,moved.at FROM moved JOIN person m ON m.id=moved.person_id AND m.tenant_id=${plant}::uuid
+		WHERE m.merged_into_person_id IS NOT NULL)
+	SELECT person_id,max(at) AS at FROM moved GROUP BY person_id)`;
+function matchJson(ctx: Pick<Context, "selected">, input: PeopleFilters) {
+	const parts = [
+		...(input.skillCategories || input.skillNames
+			? [
+					sql`'skills',(SELECT json_agg(json_build_object('name',ps.name,'category',ps.category,'proficiency',ps.proficiency) ORDER BY lower(ps.name),ps.id) FROM ${matchedSkills(input)})`,
+				]
+			: []),
+		...(input.inHousehold || input.adultClassification === "child"
+			? [
+					sql`'household',(SELECT json_build_object('id',h.id,'name',h.name) FROM household h WHERE h.id=person.household_id AND h.plant_id=person.plant_id)`,
+				]
+			: []),
+		...(input.movedInto
+			? [
+					sql`'movedOn',(SELECT mv.at::text FROM ${stageMoves(ctx.selected.id, input.movedInto)} mv WHERE mv.person_id=person.id)`,
+				]
+			: []),
+	];
+	return parts.length ? sql<unknown>`json_build_object(${sql.join(parts, sql`,`)})` : null;
+}
+export function peopleFilters(ctx: Pick<Context, "selected">, input: PeopleFilters, gate: SQL) {
 	const filters = [eq(tables.person.plant_id, ctx.selected.id), gate];
 	if (input.archived === "exclude") filters.push(eq(tables.person.state, "live"));
 	else if (input.archived === "only") filters.push(ne(tables.person.state, "live"));
@@ -73,13 +122,13 @@ export function peopleFilters(
 			sql`(strpos(lower(${tables.person.display_name}),${term})>0 OR strpos(lower(coalesce(${tables.person.email},'')),${term})>0 OR strpos(lower(coalesce(${tables.person.phone},'')),${term})>0)`,
 		);
 	}
+	if (input.city) filters.push(sql`lower(trim(${tables.person.city}))=${input.city.toLowerCase()}`);
 	if (input.stages.length) filters.push(inArray(tables.person.stage, input.stages));
 	if (input.sources.length) filters.push(inArray(tables.person.source, input.sources));
 	if (input.tags.length)
 		filters.push(
 			sql`NOT EXISTS(SELECT unnest(${sql.param(input.tags)}::uuid[]) EXCEPT SELECT tag_id FROM person_tag WHERE person_id=${tables.person.id} AND plant_id=${tables.person.plant_id})`,
 		);
-	// The effective value, as the column shows it: the birth date decides when there is one (REQ-PPL-026).
 	if (input.adultClassification)
 		filters.push(
 			sql`${effectiveAdultSql(sql`${tables.person.birth_date}`, sql`${tables.person.adult_classification}`, plantTodaySql(sql`${tables.person.plant_id}`))}=${input.adultClassification}`,
@@ -88,31 +137,40 @@ export function peopleFilters(
 		filters.push(
 			sql`(CASE WHEN EXISTS(SELECT FROM commitment e JOIN plant pl ON pl.id=e.plant_id WHERE e.plant_id=${tables.person.plant_id} AND e.person_id=${tables.person.id} AND e.voided_at IS NULL AND e.signed_on<=(clock_timestamp() AT TIME ZONE pl.timezone)::date) THEN ${tables.person.commitment_state} ELSE 'unknown' END)=${input.commitment}`,
 		);
+	if (input.skillCategories || input.skillNames) filters.push(sql`EXISTS(SELECT FROM ${matchedSkills(input)})`);
+	if (input.hasPhoto !== undefined) filters.push(sql`((${listPhoto()}) IS NOT NULL)=${input.hasPhoto}`);
+	if (input.inHousehold !== undefined)
+		filters.push(sql`(${tables.person.household_id} IS NOT NULL)=${input.inHousehold}`);
+	if (input.movedInto)
+		filters.push(
+			sql`${tables.person.id} IN (SELECT mv.person_id FROM ${stageMoves(ctx.selected.id, input.movedInto)} mv)`,
+		);
 	return filters;
 }
+const matchRow = z.object({
+	skills: c.personMatch.shape.skills.nullable(),
+	household: c.personMatch.shape.household.nullable(),
+	movedOn: c.personMatch.shape.movedOn.nullable(),
+});
 async function list(tx: Tx, ctx: Context, raw: unknown) {
-	if (ctx.selected.kind !== "plant") deny();
+	if (ctx.selected.kind !== "plant") deny("unavailable");
 	const input = parse(c.listPeopleRequest, raw);
 	const { gate } = await authorizeRead(tx, ctx);
 	const filters = peopleFilters(ctx, input, gate);
-	// The count always returns one row, so it also says whether the reader still has access.
-	const { total, allowed } = (
+	const { total, allowed } = only(
 		await tx
 			.select({ total: count(), allowed: sql<boolean>`${gate}` })
 			.from(tables.person)
-			.where(and(...filters))
-	)[0]!;
-	if (!allowed) deny();
+			.where(and(...filters)),
+		"The people count",
+	);
+	if (!allowed) deny("unavailable");
+	const match = matchJson(ctx, input);
 	const result = await tx
 		.select({
 			...personColumns,
-			list_photo: listPhotoSql({
-				id: tables.person.id,
-				state: tables.person.state,
-				photo: tables.person.photo_object_id,
-				account: tables.person.linked_account_id,
-				plant: tables.person.plant_id,
-			}).as("list_photo"),
+			list_photo: listPhoto().as("list_photo"),
+			...(match && { match: match.as("match") }),
 		})
 		.from(tables.person)
 		.where(and(...filters))
@@ -139,6 +197,17 @@ async function list(tx: Tx, ctx: Context, raw: unknown) {
 			const photo = c.listPhoto.nullable().parse(r.list_photo);
 			return photo ? [{ personId: r.id, photo }] : [];
 		}),
+		...(match && {
+			matches: page.map((r) => {
+				const { skills, household, movedOn } = matchRow.parse(r.match);
+				return {
+					personId: r.id,
+					...(skills && { skills }),
+					...(household && { household }),
+					...(movedOn && { movedOn }),
+				};
+			}),
+		}),
 		total,
 		next: more ? input.page + 1 : null,
 		completeness: more ? "partial" : "complete",
@@ -164,23 +233,21 @@ export const peopleReader: PeopleReader<Tx> = {
 		return readReply(async () => {
 			parse(c.ownAccountPersonRequest, raw);
 			const { actor, gate } = await authorizeRead(tx, ctx);
-			// The gate row is always present, so a refused reader and an unlinked one stay distinct.
 			const r = await tx.execute(sql`SELECT g.allowed,p.id FROM (SELECT ${gate} AS allowed) g
  LEFT JOIN person p ON g.allowed AND p.tenant_id=${ctx.selected.id}::uuid AND p.linked_account_id=${actor.accountId}::uuid
  AND p.state='live'`);
 			const row = z.object({ allowed: z.boolean(), id: z.uuid().nullable() }).parse(r.rows[0]);
-			if (!row.allowed) deny();
+			if (!row.allowed) deny("unavailable");
 			return c.accountLinkResult.parse(row.id ? { status: "linked", personId: row.id } : { status: "unlinked" });
 		});
 	},
 	async getStatusWarnings(tx, ctx, raw) {
 		return readReply(async () => {
-			if (ctx.selected.kind !== "plant") deny();
+			if (ctx.selected.kind !== "plant") deny("unavailable");
 			const input = parse(c.personRequest, raw);
 			const { actor, gate } = await authorizeRead(tx, ctx);
 			const p = await person(tx, ctx, input.personId, gate);
 			await canReadPerson(tx, ctx, p, actor);
-			// One read, no locks: the dialog needs three booleans, the review revision and the open duties.
 			const result = await tx.execute(sql`SELECT pl.material_revision::text AS review,
       EXISTS(SELECT FROM four_cs f WHERE f.person_id=${p.id} AND f.plant_id=${ctx.selected.id}) AS assessment,
       EXISTS(SELECT FROM interview i WHERE i.person_id=${p.id} AND i.plant_id=${ctx.selected.id}) AS interview,
@@ -188,7 +255,7 @@ export const peopleReader: PeopleReader<Tx> = {
       coalesce((SELECT jsonb_agg(jsonb_build_object('id',t.id,'revision',t.revision::text) ORDER BY t.id) FROM task t
         WHERE t.plant_id=${ctx.selected.id} AND ${openDutiesOf(p.id, p.linked_account_id)}),'[]'::jsonb) AS duties
       FROM plant pl WHERE pl.id=${ctx.selected.id} AND ${gate}`);
-			if (!result.rows[0]) deny();
+			if (!result.rows[0]) deny("unavailable");
 			const row = warningsRow.parse(result.rows[0]);
 			return c.statusWarningsResult.parse({
 				personId: p.id,
@@ -196,7 +263,6 @@ export const peopleReader: PeopleReader<Tx> = {
 				reviewRevision: row.review,
 				openDuties: row.duties,
 				warnings: [
-					// REQ-PPL-012: advisory only; the stage command never requires an assessment.
 					...(!row.assessment ? ["assessment_not_recorded"] : []),
 					...(!row.interview ? ["interview_not_recorded"] : []),
 					...(!row.committed ? ["commitment_not_recorded"] : []),
@@ -210,24 +276,21 @@ export const peopleReader: PeopleReader<Tx> = {
 	async getPipelineData(tx, ctx, raw) {
 		return readReply(async () => {
 			const input = parse(c.listPeopleRequest, raw);
-			if (ctx.selected.kind !== "plant") deny();
+			if (ctx.selected.kind !== "plant") deny("unavailable");
 			const { gate } = await authorizeRead(tx, ctx);
-			// The page read takes all five columns; "Show more" names one and reads only that one.
 			const columns: readonly z.infer<typeof c.pipelineColumn>[] = input.column
 				? [input.column]
 				: c.pipelineColumn.options;
 			const stages = columns.flatMap((column) =>
 				input.stages.length ? input.stages.filter((s) => columnStages(column).includes(s)) : columnStages(column),
 			);
-			// The gate row is always present, so a refused reader and a church without saved columns stay distinct.
 			const saved = await tx.execute(sql`SELECT g.allowed,pc.column_name AS column,pc.revision::text AS revision
  FROM (SELECT ${gate} AS allowed) g LEFT JOIN people_column pc ON g.allowed AND pc.plant_id=${ctx.selected.id}::uuid`);
-			if (saved.rows[0]?.allowed !== true) deny();
+			if (saved.rows[0]?.allowed !== true) deny("unavailable");
 			const revisions = z
 				.array(z.object({ column: z.string().nullable(), revision: z.string().nullable() }))
 				.parse(saved.rows)
 				.filter((r) => r.column !== null);
-			// One window over every read column: each row carries its column, its rank in that column and the column total.
 			const column = sql<string>`CASE WHEN ${tables.person.stage} = ANY(${committedStagesSql()}) THEN 'core_group' ELSE ${tables.person.stage} END`;
 			const window = tx
 				.select({
@@ -243,7 +306,6 @@ export const peopleReader: PeopleReader<Tx> = {
 				.as("w");
 			const offset = (input.page - 1) * input.limit,
 				last = offset + input.limit;
-			// Each column's first row rides along so that a page past the end still reports the column total.
 			const rows = stages.length
 				? await tx
 						.select()
@@ -266,13 +328,12 @@ export const peopleReader: PeopleReader<Tx> = {
 				return {
 					column: name,
 					revision,
-					cards: page.slice(0, input.limit).map((r) => projected.get(r.id)!),
+					cards: page.slice(0, input.limit).map((r) => known(projected, r.id, "Projected card")),
 					total: own[0]?.total ?? 0,
 					next: page.length > input.limit ? input.page + 1 : null,
 				};
 			});
 			const ids = groups.flatMap((g) => g.cards.map((p) => p.id));
-			// Limit each person's duties independently, including the overflow witness.
 			const duties = tx
 				.select({ id: task_t.id, due_date: task_t.due_date })
 				.from(task_t)
@@ -293,8 +354,6 @@ export const peopleReader: PeopleReader<Tx> = {
 				.orderBy(asc(task_t.id))
 				.limit(101)
 				.as("duties");
-			// REQ-PPL-007 (WP-023): the latest recorded activity the Person's history shows, against the church's
-			// inactivity days in Settings. New activity clears the warning.
 			const lastActivity = sql`greatest(${tables.person.created_at},
 				(SELECT max(n.occurred_at) FROM person_note n WHERE n.tenant_id=${tables.person.tenant_id} AND n.person_id=${tables.person.id}),
 				(SELECT max(a.occurred_at) FROM audit_event a WHERE a.tenant_id=${tables.person.tenant_id} AND a.subject_id=${tables.person.id} AND a.kind<>'noop'),
@@ -343,7 +402,7 @@ export const peopleReader: PeopleReader<Tx> = {
 								warning: !t.due_date ? "missing_due_date" : t.due_date < t.today ? "overdue" : "none",
 							})),
 							coverage: tasks.length ? "covered" : "uncovered",
-							inactivity: activity.get(person.id)!,
+							inactivity: known(activity, person.id, "Activity of person"),
 						};
 					}),
 				})),
@@ -353,7 +412,7 @@ export const peopleReader: PeopleReader<Tx> = {
 	},
 	async getActivities(tx, ctx, raw) {
 		return readReply(async () => {
-			if (ctx.selected.kind !== "plant") deny();
+			if (ctx.selected.kind !== "plant") deny("unavailable");
 			const input = parse(c.activityRequest, raw);
 			const { actor, gate } = await authorizeRead(tx, ctx);
 			const p = await person(tx, ctx, input.personId, gate);
@@ -362,28 +421,26 @@ export const peopleReader: PeopleReader<Tx> = {
 		});
 	},
 };
-/**
- * One statement: notes, audit events and follow-ups in one window, with the actor account joined for attribution. The
- * history of people merged into this one shows here too (REQ-PPL-025).
- */
 async function activities(tx: Tx, ctx: Context, p: Person, input: z.infer<typeof c.activityRequest>, gate: SQL) {
 	const result = await tx.execute(sql`SELECT ${activitiesJson(ctx, sql`${p.id}::uuid`, input, gate)} AS rows`);
 	return activityFeed(ctx, p.id, input, result.rows[0]?.rows);
 }
-/**
- * One page of a Person's activity, newest first (time, then ID, descending), as one JSON array, the window's rows plus one that says whether more follow. A scalar
- * subquery: `personId` may name the outer `person`.
- */
+const currentNames = (owner: string, v: SQL) =>
+	sql`CASE WHEN jsonb_typeof(${v}->'membership')='object' THEN jsonb_set(${v},'{membership,name}',coalesce((SELECT to_jsonb(n.name)
+ FROM household n WHERE n.id=(${v}#>>'{membership,householdId}')::uuid AND n.plant_id=${sql.param(owner)}),'"a deleted household"'))
+ WHEN jsonb_typeof(${v}->'guardian')='object' THEN jsonb_set(${v},'{guardian,displayName}',coalesce((SELECT to_jsonb(n.display_name)
+ FROM person n WHERE n.id=(${v}#>>'{guardian,personId}')::uuid AND n.tenant_id=${sql.param(owner)}),'"A removed person"'))
+ ELSE ${v} END`;
 export function activitiesJson(ctx: Context, personId: SQL, input: z.infer<typeof c.activityRequest>, gate: SQL) {
-	// This person and the people merged into them (REQ-PPL-025).
 	const feed = sql`(SELECT ${personId} UNION ALL SELECT m.id FROM person m WHERE m.merged_into_person_id=${personId} AND m.tenant_id=${sql.param(ctx.selected.id)})`;
 	return sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('id',a.id,'occurred_at',a.occurred_at,'recorded_at',a.recorded_at,
  'actor_id',a.actor_id,'revision',a.revision::text,'body',a.body,'edited_at',a.edited_at,'removed_at',a.removed_at,'kind',a.kind,
- 'action',a.action,'before_value',a.before_value,'after_value',a.after_value,'obligation_id',a.obligation_id,'outcome',a.outcome,
- 'record_id',a.record_id,'with_person',a.with_person,'actor_exists',EXISTS(SELECT FROM account WHERE id=a.actor_id)) ORDER BY a.occurred_at DESC,a.id DESC),'[]') FROM (SELECT * FROM (
+ 'action',a.action,'before_value',${currentNames(ctx.selected.id, sql`a.before_value`)},'after_value',${currentNames(ctx.selected.id, sql`a.after_value`)},'obligation_id',a.obligation_id,'outcome',a.outcome,
+ 'record_id',a.record_id,'with_person',a.with_person,'actor_exists',EXISTS(SELECT FROM account WHERE id=a.actor_id),
+ 'author_name',CASE WHEN a.kind='note' THEN nullif(btrim((SELECT display_name FROM seat_identity(a.actor_id))),'') END) ORDER BY a.occurred_at DESC,a.id DESC),'[]') FROM (SELECT * FROM (
       SELECT id,occurred_at,recorded_at,author_id AS actor_id,revision,body,edited_at,removed_at,'note' AS category,'note' AS kind,NULL::text AS action,NULL::jsonb AS before_value,NULL::jsonb AS after_value,NULL::uuid AS obligation_id,NULL::text AS outcome,NULL::uuid AS record_id,NULL::jsonb AS with_person FROM person_note WHERE tenant_id=${sql.param(ctx.selected.id)} AND person_id=${personId}
       UNION ALL
-      SELECT id,occurred_at,recorded_at,actor_id,after_revision AS revision,NULL,NULL,NULL,'activity',CASE WHEN metadata ? 'event' THEN 'record' WHEN action='people.stage_changed' THEN 'stage_changed' WHEN coalesce(before_value ? 'membership' OR after_value ? 'membership',false) THEN 'household_changed' ELSE 'activity' END,coalesce(metadata->>'event',action),CASE WHEN action='people.stage_changed' AND NOT coalesce(before_value ? 'stage',false) THEN jsonb_build_object('stage',(SELECT prev.after_value->'stage' FROM audit_event prev WHERE prev.subject_id=h.subject_id AND prev.tenant_id=h.tenant_id AND prev.after_revision<=h.after_revision AND prev.after_value ? 'stage' ORDER BY prev.after_revision DESC,prev.occurred_at DESC,prev.id DESC LIMIT 1)) ELSE before_value END,CASE WHEN action='people.stage_changed' AND NOT coalesce(after_value ? 'stage',false) THEN jsonb_build_object('stage',(SELECT prev.after_value->'stage' FROM audit_event prev WHERE prev.subject_id=h.subject_id AND prev.tenant_id=h.tenant_id AND prev.after_revision<=h.after_revision AND prev.after_value ? 'stage' ORDER BY prev.after_revision DESC,prev.occurred_at DESC,prev.id DESC LIMIT 1)) ELSE after_value END,NULL,NULL,(metadata->>'recordId')::uuid,NULL FROM audit_event h WHERE metadata->>'category' IS DISTINCT FROM 'note' AND kind<>'noop' AND tenant_id=${sql.param(ctx.selected.id)} AND subject_id IN ${feed} AND action IN ('people.created','people.updated','people.retired','people.restored','people.stage_changed','people.recorded','people.corrected','people.merged','people.unmerged')
+      SELECT id,occurred_at,recorded_at,actor_id,after_revision AS revision,NULL,NULL,NULL,'activity',CASE WHEN metadata ? 'event' THEN 'record' WHEN action='people.stage_changed' THEN 'stage_changed' WHEN coalesce(before_value ? 'membership' OR after_value ? 'membership',false) THEN 'household_changed' WHEN coalesce(before_value ? 'guardian' OR after_value ? 'guardian',false) THEN 'guardian_changed' ELSE 'activity' END,coalesce(metadata->>'event',action),CASE WHEN action='people.stage_changed' AND NOT coalesce(before_value ? 'stage',false) THEN jsonb_build_object('stage',(SELECT prev.after_value->'stage' FROM audit_event prev WHERE prev.subject_id=h.subject_id AND prev.tenant_id=h.tenant_id AND prev.after_revision<=h.after_revision AND prev.after_value ? 'stage' ORDER BY prev.after_revision DESC,prev.occurred_at DESC,prev.id DESC LIMIT 1)) ELSE before_value END,CASE WHEN action='people.stage_changed' AND NOT coalesce(after_value ? 'stage',false) THEN jsonb_build_object('stage',(SELECT prev.after_value->'stage' FROM audit_event prev WHERE prev.subject_id=h.subject_id AND prev.tenant_id=h.tenant_id AND prev.after_revision<=h.after_revision AND prev.after_value ? 'stage' ORDER BY prev.after_revision DESC,prev.occurred_at DESC,prev.id DESC LIMIT 1)) ELSE after_value END,NULL,NULL,(metadata->>'recordId')::uuid,NULL FROM audit_event h WHERE metadata->>'category' IS DISTINCT FROM 'note' AND kind<>'noop' AND tenant_id=${sql.param(ctx.selected.id)} AND subject_id IN ${feed} AND action IN ('people.created','people.updated','people.retired','people.restored','people.stage_changed','people.recorded','people.corrected','people.merged','people.unmerged')
       UNION ALL
       SELECT h.id,h.occurred_at,h.recorded_at,h.actor_id,NULL,NULL,NULL,NULL,'activity','duplicate',h.action,NULL,NULL,NULL,NULL,NULL,jsonb_build_object('id',o.id,'displayName',o.display_name) FROM audit_event h JOIN person o ON o.tenant_id=h.tenant_id AND o.id=CASE WHEN h.metadata->>'withPersonId' IN (SELECT f::text FROM ${feed} f(f)) THEN h.subject_id ELSE (h.metadata->>'withPersonId')::uuid END WHERE h.tenant_id=${sql.param(ctx.selected.id)} AND h.kind<>'noop' AND h.action IN ('people.duplicate_dismissed','people.duplicate_restored') AND (h.subject_id IN ${feed} OR h.metadata->>'withPersonId' IN (SELECT f::text FROM ${feed} f(f)))
       UNION ALL
@@ -419,7 +476,9 @@ export function activityFeed(ctx: Context, personId: string, input: z.infer<type
 				...base,
 				kind: r.removed_at ? "note_removed" : "note",
 				revision: r.revision,
-				...(!r.removed_at ? { body: r.body, editedAt: r.edited_at?.toISOString() ?? null } : {}),
+				...(!r.removed_at
+					? { body: r.body, editedAt: r.edited_at?.toISOString() ?? null, authorName: r.author_name }
+					: {}),
 			});
 		else if (r.kind === "stage_changed")
 			items.push({
@@ -435,8 +494,18 @@ export function activityFeed(ctx: Context, personId: string, input: z.infer<type
 				action: actions[r.action ?? ""],
 				household: { from: r.before_value?.membership ?? null, to: r.after_value?.membership ?? null },
 			});
-		else if (r.kind === "record") {
-			// An assessment, interview or commitment event, with the stage advance it caused.
+		else if (r.kind === "guardian_changed") {
+			const added = r.after_value?.guardian,
+				removed = r.before_value?.guardian,
+				named = added ?? removed;
+			if (named)
+				items.push({
+					...base,
+					kind: "activity",
+					action: actions[r.action ?? ""],
+					guardian: { change: added ? "added" : "removed", ...named },
+				});
+		} else if (r.kind === "record") {
 			const from = r.before_value?.stage,
 				to = r.after_value?.stage;
 			items.push({
@@ -447,7 +516,6 @@ export function activityFeed(ctx: Context, personId: string, input: z.infer<type
 				...(from && to && from !== to ? { stage: { from, to } } : {}),
 			});
 		} else if (r.kind === "duplicate" && r.with_person)
-			// A "Not a duplicate" or its restore names the other person of the pair by their current name (D-844, D-845).
 			items.push({ ...base, kind: "activity", action: actions[r.action ?? ""], withPerson: r.with_person });
 		else if (r.kind === "follow_up")
 			items.push({
@@ -455,7 +523,6 @@ export function activityFeed(ctx: Context, personId: string, input: z.infer<type
 				kind: "follow_up",
 				outcome: r.outcome,
 				obligationId: r.obligation_id,
-				// A follow-up entry carries how it happened and its note in the shared body and action columns.
 				channel: r.action ?? null,
 				notes: r.body ?? null,
 			});
@@ -483,7 +550,6 @@ export async function getAccountLink(tx: Tx, ctx: Context, raw: unknown) {
 	});
 }
 
-/** The People viewer of a plant seat: the actor plus the own Person name the layout shows. Null for any other seat. */
 export function peopleViewer(authority: RequestActor, own: { id: string; name: string } | null) {
 	const actor = authority.actor;
 	if (actor.context.kind !== "seat" || actor.context.owner.kind !== "plant") return null;
@@ -498,11 +564,6 @@ export function peopleViewer(authority: RequestActor, own: { id: string; name: s
 	};
 }
 
-/**
- * Pipeline columns' saved order and revision, in one query inside the move's own transaction (D68). A reorder answers
- * with its column, a stage change with the column the person left and the one they joined, instead of re-reading the
- * whole pipeline. Each column lists every person's revision, which the page's next move must send.
- */
 export async function readColumnOrders(tx: Tx, ctx: Context, columns: readonly z.infer<typeof c.pipelineColumn>[]) {
 	const result = await tx.execute(sql`SELECT u.c AS column,
 		coalesce((SELECT revision::text FROM people_column WHERE plant_id=${ctx.selected.id} AND column_name=u.c), '1') AS revision,

@@ -1,50 +1,52 @@
-import { getViewer } from "@/server/request-context";
+import { getViewer, organizationSeatOf, viewerActor } from "@/server/request-context";
 import { requestDatabase } from "@/server/database";
-import { humanCredit, type WikiArticle } from "@everyfield/contracts/wiki";
+import { type Lost, lost } from "@everyfield/contracts/common";
+import {
+	articlePath,
+	humanCredit,
+	readCounts,
+	relatedArticles,
+	treeModel,
+	type DefaultSourceView,
+	type TreeModel,
+	type WikiArticle,
+	type WikiReply,
+} from "@everyfield/contracts/wiki";
 import type { Database } from "@everyfield/db/client";
-import { alias, and, eq, inArray } from "@everyfield/db/query";
-import { article_editor_state, article_revision, organization, reading } from "@everyfield/db/tables";
 import type { RequestActor } from "@everyfield/domain/access";
-import { createWikiProducer } from "@everyfield/domain/wiki";
+import { createWikiProducer, type StoredEditor } from "@everyfield/domain/wiki";
 import { cache } from "react";
 import "server-only";
 import {
 	type ArticleVersion,
-	articlePath,
+	copyFrom,
+	defaultCopyId,
 	listed,
+	personalDefault,
+	pdfFilename,
 	sourceInput,
 	sourceRows,
-	treeModel,
 	type Listed,
 	type SourceChoice,
 	type SourceOrder,
 	type SourceRow,
-	type TreeModel,
 } from "./model.ts";
-
-// Wiki pages reach the WP-034 producer here. Three reads are not on that contract: the reading-row revision,
-// which bookmark and progress must send back, organization names, and which of the listed articles this account
-// has completed. Each select uses only this signed-in account, and only ids the producer already returned.
+import { isTransient, logFailure, logLine, type LogWord } from "@everyfield/domain/log";
+import { parseJson } from "../../server/platform/json.ts";
+import { mutatingRoute } from "../../server/platform/boundary.ts";
+import { transient, unexpected } from "../../server/platform/transient.ts";
+import type { Suggestions } from "../tasks/model.ts";
+import { articleSuggestions } from "../tasks/server.ts";
 
 type Producer = ReturnType<typeof createWikiProducer>;
 type Mount = { db: Database; producer: Producer };
-type Reply<T> = { status: "ok"; value: T } | { status: "refused"; error: { code: string } };
 
 const MOUNT: unique symbol = Symbol.for("everyfield.web.wiki");
 const slot = globalThis as { [MOUNT]?: Mount };
 
-export function wikiMount(): Mount | null {
-	const db = requestDatabase();
-	if (!db) return null;
-	if (!slot[MOUNT]) slot[MOUNT] = { db, producer: createWikiProducer() };
+export function wikiMount(): Mount {
+	slot[MOUNT] ??= { db: requestDatabase(), producer: createWikiProducer() };
 	return slot[MOUNT];
-}
-
-export async function wikiActor(): Promise<RequestActor | null | "down"> {
-	const viewer = await getViewer();
-	if (!viewer) return "down";
-	if (viewer.status !== "active" || !viewer.authority) return null;
-	return viewer.authority;
 }
 
 export function plantContext(actor: RequestActor): { plantId?: string; canOrder: boolean } {
@@ -53,139 +55,38 @@ export function plantContext(actor: RequestActor): { plantId?: string; canOrder:
 	return { plantId: context.owner.id, canOrder: context.role === "owner" || context.role === "admin" };
 }
 
-/** Organization Owner or Admin. The seat owner kind is only a sending church or a sending network. */
 export function editorContext(actor: RequestActor): { organizationId: string } | null {
-	const context = actor.actor.context;
-	if (context.kind !== "seat" || context.owner.kind !== "organization") return null;
-	if (context.role !== "owner" && context.role !== "admin") return null;
-	return { organizationId: context.owner.id };
+	const seat = organizationSeatOf(actor);
+	if (!seat || (seat.role !== "owner" && seat.role !== "admin")) return null;
+	return { organizationId: seat.organization.id };
 }
 
-type StoredEditor = {
-	revision: string;
-	state: "published" | "hide" | "draft" | "inherited" | null;
-	draftBody: string | null;
-	draftType: "safe_mdx" | "safe_nodes" | null;
-	currentBody: string | null;
-	currentType: "safe_mdx" | "safe_nodes" | null;
-};
-
-/** Editor revision. The draft read does not return it, and a write must send it back. */
 async function editorRevision(mount: Mount, organizationId: string, articleId: string): Promise<StoredEditor | "lost"> {
-	const draft = alias(article_revision, "wiki_draft_revision");
-	const current = alias(article_revision, "wiki_current_revision");
-	try {
-		const rows = await mount.db
-			.select({
-				revision: article_editor_state.revision,
-				state: article_editor_state.state,
-				draftBody: draft.body,
-				draftType: draft.content_type,
-				currentBody: current.body,
-				currentType: current.content_type,
-			})
-			.from(article_editor_state)
-			.leftJoin(draft, eq(draft.id, article_editor_state.draft_revision_id))
-			.leftJoin(current, eq(current.id, article_editor_state.current_revision_id))
-			.where(
-				and(eq(article_editor_state.organization_id, organizationId), eq(article_editor_state.article_id, articleId)),
-			)
-			.limit(1);
-		const row = rows[0];
-		if (!row) {
-			return {
-				revision: "0",
-				state: null,
-				draftBody: null,
-				draftType: null,
-				currentBody: null,
-				currentType: null,
-			};
-		}
-		return {
-			revision: row.revision,
-			state: row.state,
-			draftBody: row.draftBody,
-			draftType: row.draftType,
-			currentBody: row.currentBody,
-			currentType: row.currentType,
-		};
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "editor-revision-failed", error: String(error) }));
-		return "lost";
-	}
-}
-
-/** The reading row revision. "0" means this account has no row yet. */
-async function readingRevision(actor: RequestActor, articleId: string): Promise<string> {
-	const mount = wikiMount();
-	if (!mount) return "0";
-	try {
-		const rows = await mount.db
-			.select({ revision: reading.revision })
-			.from(reading)
-			.where(and(eq(reading.account_id, actor.actor.accountId), eq(reading.article_id, articleId)))
-			.limit(1);
-		return rows[0]?.revision ?? "0";
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "revision-failed", error: String(error) }));
-		return "0";
-	}
-}
-
-/** Completed articles among the ids on this page. The stats operation covers discovery slugs only. */
-async function completedIds(actor: RequestActor, articleIds: string[]): Promise<Set<string>> {
-	const mount = wikiMount();
-	if (!mount || articleIds.length === 0) return new Set();
-	try {
-		const rows = await mount.db
-			.select({ articleId: reading.article_id, fraction: reading.observed_fraction, completedAt: reading.completed_at })
-			.from(reading)
-			.where(and(eq(reading.account_id, actor.actor.accountId), inArray(reading.article_id, articleIds)));
-		return new Set(
-			rows.filter((row) => row.completedAt != null && Number(row.fraction) > 0.8).map((row) => row.articleId),
-		);
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "completed-failed", error: String(error) }));
-		return new Set();
-	}
-}
-
-export async function organizationNames(ids: string[]): Promise<Map<string, string>> {
-	const mount = wikiMount();
-	const unique = [...new Set(ids)].filter((id) => id !== "00000000-0000-0000-0000-000000000000");
-	if (!mount || unique.length === 0) return new Map();
-	try {
-		const rows = await mount.db
-			.select({ id: organization.id, name: organization.name })
-			.from(organization)
-			.where(inArray(organization.id, unique));
-		return new Map(rows.map((row) => [row.id, row.name]));
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "names-failed", error: String(error) }));
-		return new Map();
-	}
+	return transient(
+		{ component: "wiki", outcome: "editor-revision-failed" },
+		() => mount.producer.readEditorState(mount.db, organizationId, articleId),
+		"lost",
+	);
 }
 
 export type Preview = { crawler: boolean; allowed: boolean; title: string | null; excerpt: string | null };
 
-/** The crawler preview, read once per request: the page's metadata and its body share it (React's request cache). */
 export const loadPreview = cache(async (path: string, userAgent: string): Promise<Preview | null> => {
-	const mount = wikiMount();
-	if (!mount) return null;
-	try {
-		const reply = await mount.producer.renderGlobalPreview(mount.db, { path, userAgent });
-		if (reply.status !== "ok") return null;
-		return {
-			crawler: reply.value.crawler,
-			allowed: reply.value.publicPreviewAllowed,
-			title: reply.value.title,
-			excerpt: reply.value.excerpt,
-		};
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "preview-failed", error: String(error) }));
-		return null;
-	}
+	return transient(
+		{ component: "wiki", outcome: "preview-failed" },
+		async () => {
+			const mount = wikiMount();
+			const reply = await mount.producer.renderGlobalPreview(mount.db, { path, userAgent });
+			if (reply.status !== "ok") return null;
+			return {
+				crawler: reply.value.crawler,
+				allowed: reply.value.publicPreviewAllowed,
+				title: reply.value.title,
+				excerpt: reply.value.excerpt,
+			};
+		},
+		null,
+	);
 });
 
 type Got = { article: WikiArticle | null; errorCode: "content_access_denied" | null };
@@ -195,13 +96,14 @@ async function articleOf(
 	actor: RequestActor,
 	articleId: string,
 	source: SourceChoice,
-): Promise<Reply<Got> | { status: "lost" }> {
-	try {
-		return await mount.producer.getArticle(mount.db, actor, { articleId, source: sourceInput(source) });
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "article-failed", error: String(error) }));
-		return { status: "lost" };
-	}
+): Promise<WikiReply<Got> | Lost> {
+	return transient(
+		{ component: "wiki", outcome: "article-failed" },
+		async () => {
+			return await mount.producer.getArticle(mount.db, actor, { articleId, source: sourceInput(source) });
+		},
+		lost,
+	);
 }
 
 type ArticleBlock = "denied" | "hidden" | "order" | null;
@@ -211,16 +113,19 @@ type ArticleView = {
 	sources: SourceRow[];
 	currentSourceId: string;
 	preferredSourceId: string;
+	defaultSourceId: string | null;
+	personal: boolean;
+	fallbackFrom: string | null;
+	plantName: string | null;
 	readingRevision: string;
 	plantId?: string;
 	canOrder: boolean;
-	/** The stored source order, read only for an Owner or Admin; null when it could not be read. */
 	order: SourceOrder | null;
 	block: ArticleBlock;
 	version: ArticleVersion | null;
-	/** Two church copies have no order: an Owner or Admin is asked to choose one. The text below is the fallback. */
 	orderPrompt: boolean;
 	related: { articleId: string; title: string; href: string }[];
+	suggestions: Suggestions | null;
 };
 
 export type WikiPageData = {
@@ -251,36 +156,44 @@ type WikiDraft = {
 	baselineContentType: string;
 };
 
-/** The reader's current helpful or unhelpful vote on an article; a failed read shows no vote. */
 async function feedbackVote(
-	mount: NonNullable<ReturnType<typeof wikiMount>>,
+	mount: Mount,
 	actor: Parameters<typeof plantContext>[0],
 	articleId: string,
 ): Promise<"helpful" | "unhelpful" | null> {
-	try {
-		const mine = await mount.producer.getMine(mount.db, actor, { articleId });
-		return mine.status === "ok" && (mine.value.currentVote === "helpful" || mine.value.currentVote === "unhelpful")
-			? mine.value.currentVote
-			: null;
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "feedback-failed", error: String(error) }));
-		return null;
-	}
+	return transient(
+		{ component: "wiki", outcome: "feedback-failed" },
+		async () => {
+			const mine = await mount.producer.getMine(mount.db, actor, { articleId });
+			return mine.status === "ok" && (mine.value.currentVote === "helpful" || mine.value.currentVote === "unhelpful")
+				? mine.value.currentVote
+				: null;
+		},
+		null,
+	);
 }
 
-/** The plant's source order in reading order, for "Set as preferred"; a failed read offers no item. */
-async function sourceOrder(
-	mount: NonNullable<ReturnType<typeof wikiMount>>,
-	actor: Parameters<typeof plantContext>[0],
-): Promise<SourceOrder | null> {
-	try {
-		const reply = await mount.producer.listArticles(mount.db, actor, { page: 1 });
-		if (reply.status !== "ok") return null;
-		return { revision: reply.value.orderRevision, churches: reply.value.churches, networks: reply.value.networks };
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "order-read-failed", error: String(error) }));
-		return null;
-	}
+async function defaultSource(mount: Mount, actor: RequestActor): Promise<DefaultSourceView | null> {
+	return transient(
+		{ component: "wiki", outcome: "default-source-failed" },
+		async () => {
+			const reply = await mount.producer.readDefaultSource(mount.db, actor);
+			return reply.status === "ok" ? reply.value : null;
+		},
+		null,
+	);
+}
+
+async function sourceOrder(mount: Mount, actor: Parameters<typeof plantContext>[0]): Promise<SourceOrder | null> {
+	return transient(
+		{ component: "wiki", outcome: "order-read-failed" },
+		async () => {
+			const reply = await mount.producer.listArticles(mount.db, actor, { page: 1 });
+			if (reply.status !== "ok") return null;
+			return { revision: reply.value.orderRevision, churches: reply.value.churches, networks: reply.value.networks };
+		},
+		null,
+	);
 }
 
 export async function loadWiki(
@@ -289,33 +202,33 @@ export async function loadWiki(
 	editing = false,
 ): Promise<WikiPageData | "lost" | "signed-out"> {
 	const mount = wikiMount();
-	const actor = await wikiActor();
-	if (actor === "down" || !mount) return "lost";
+	const viewer = await getViewer();
+	const actor = viewer.authority;
 	if (!actor) return "signed-out";
 	const seat = plantContext(actor);
 	const editor = editorContext(actor);
 	try {
-		// The home's resume card is the most recent article, so the recent list answers both.
-		const [nav, recent, marks, recommended] = await Promise.all([
+		const [nav, recent, marks, recommended, defaults] = await Promise.all([
 			mount.producer.navigation(mount.db, actor, { source: { kind: "current" } }),
 			slug ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.bookmarksList(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.recommendForPhase(mount.db, actor, {}),
+			slug && seat.plantId && !editing ? defaultSource(mount, actor) : null,
 		]);
 		if (nav.status !== "ok") return "lost";
+		const personal = personalDefault(defaults);
 		const visibleIds = nav.value.groups.flatMap((group) => group.articles.map((item) => item.articleId));
 		const hit = slug
 			? nav.value.groups.flatMap((group) => group.articles).find((item) => item.slug === slug)
 			: undefined;
-		// What the reader finished and the article in both sources do not depend on each other: read them together.
+		const wanted = source.kind === "current" ? (personal?.source ?? null) : source;
 		const [read, currentRead, sourceRead] = await Promise.all([
-			completedIds(actor, visibleIds),
+			mount.producer.listCompletedArticles(mount.db, actor, visibleIds),
 			hit ? articleOf(mount, actor, hit.articleId, { kind: "current" }) : null,
-			hit && source.kind !== "current" ? articleOf(mount, actor, hit.articleId, source) : null,
+			hit && wanted ? articleOf(mount, actor, hit.articleId, wanted) : null,
 		]);
 		const tree = treeModel(nav.value.groups, read);
-		const articleCount = visibleIds.length;
-		const readCount = visibleIds.filter((id) => read.has(id)).length;
+		const { done: readCount, total: articleCount, phases: phaseCounts } = readCounts(tree);
 		if (slug && !hit) {
 			return {
 				tree,
@@ -341,13 +254,17 @@ export async function loadWiki(
 		let draft: WikiDraft | null = null;
 		let draftLost = false;
 		let feedback: WikiPageData["feedback"] = null;
-		if (hit) {
-			const current = currentRead!;
+		if (currentRead) {
+			const current = currentRead;
 			if (current.status !== "ok") return "lost";
 			const preferred = current.value.article;
-			const viewedReply = sourceRead ?? current;
+			const personalCopy =
+				source.kind === "current" && sourceRead?.status === "ok"
+					? copyFrom(sourceRead.value.article, personal?.source ?? null)
+					: null;
+			const viewedReply = source.kind === "current" ? current : (sourceRead ?? current);
 			if (viewedReply.status !== "ok") return "lost";
-			const viewed = source.kind === "current" ? preferred : viewedReply.value.article;
+			const viewed = source.kind === "current" ? (personalCopy ?? preferred) : viewedReply.value.article;
 			const shown = viewed ?? preferred;
 			if (!shown || !preferred) {
 				return {
@@ -377,37 +294,38 @@ export async function loadWiki(
 						: shown.body == null
 							? "denied"
 							: null;
-			// The source names, the reading revision and the reader's own feedback vote are independent reads.
-			const [names, revision, vote, order] = await Promise.all([
-				organizationNames([
+			const [names, revision, vote, order, suggestions] = await Promise.all([
+				mount.producer.listOrganizationNames(mount.db, [
 					preferred.sourceId,
 					shown.sourceId,
 					...preferred.alternates.map((item) => item.sourceId),
 					...shown.alternates.map((item) => item.sourceId),
 					...(editor ? [editor.organizationId] : []),
 				]),
-				readingRevision(actor, shown.articleId),
+				mount.producer.getReadingRevision(mount.db, actor, shown.articleId),
 				block === null && seat.plantId && !editing
 					? feedbackVote(mount, actor, shown.articleId).then((v) => ({ vote: v }))
 					: null,
 				seat.canOrder && !editing ? sourceOrder(mount, actor) : null,
+				block === null && shown.sourceKind === "global" && !editing
+					? articleSuggestions(actor, shown.articleId, viewer.discovery)
+					: null,
 			]);
 			feedback = vote;
 			if (editor) editorName = names.get(editor.organizationId) ?? "Your organization";
-			const titles = new Map(nav.value.groups.flatMap((group) => group.articles).map((item) => [item.articleId, item]));
-			const phaseItems = tree.phases.find((phase) => phase.number === shown.phase)?.items ?? [];
-			if (shown.phase != null && phaseItems.length) {
-				phaseRead = {
-					phase: shown.phase,
-					done: phaseItems.filter((item) => item.read).length,
-					total: phaseItems.length,
-				};
-			}
+			phaseRead = phaseCounts.find((count) => count.phase === shown.phase) ?? null;
 			article = {
 				article: shown,
 				sources: sourceRows(preferred, names),
 				currentSourceId: shown.sourceId,
 				preferredSourceId: preferred.sourceId,
+				defaultSourceId:
+					source.kind === "current"
+						? (personalCopy?.sourceId ?? null)
+						: defaultCopyId(preferred, personal?.source ?? null),
+				personal: personal !== null,
+				fallbackFrom: personal && source.kind === "current" && !personalCopy ? personal.name : null,
+				plantName: defaults?.plant ?? null,
 				readingRevision: revision,
 				plantId: seat.plantId,
 				canOrder: seat.canOrder,
@@ -423,11 +341,14 @@ export async function loadWiki(
 									humanCredit(shown.credit) ??
 									(shown.sourceKind === "church" ? "Sending church" : "Network"),
 							},
-				orderPrompt: seat.canOrder && source.kind === "current" && preferred.state === "source_order_required",
-				related: shown.relatedIds.flatMap((id) => {
-					const item = titles.get(id);
-					return item ? [{ articleId: id, title: item.title, href: articlePath(item.slug) }] : [];
-				}),
+				orderPrompt:
+					seat.canOrder && source.kind === "current" && !personalCopy && preferred.state === "source_order_required",
+				related: relatedArticles(nav.value.groups, shown.relatedIds).map((item) => ({
+					articleId: item.articleId,
+					title: item.title,
+					href: articlePath(item.slug),
+				})),
+				suggestions,
 			};
 		}
 		if (article && editor) {
@@ -465,7 +386,8 @@ export async function loadWiki(
 							};
 						}
 					} catch (error) {
-						console.error(JSON.stringify({ component: "wiki", outcome: "draft-failed", error: String(error) }));
+						if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "draft-failed" }, error);
+						logFailure({ component: "wiki", outcome: "draft-failed" }, error);
 						draftLost = true;
 					}
 				}
@@ -490,13 +412,14 @@ export async function loadWiki(
 			draftLost,
 		};
 	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "page-failed", error: String(error) }));
+		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "page-failed" }, error);
+		logFailure({ component: "wiki", outcome: "page-failed" }, error);
 		return "lost";
 	}
 }
 
-export function logSearchLost(cause: string): void {
-	console.error(JSON.stringify({ component: "wiki", outcome: "search-lost", cause }));
+export function logSearchLost<C extends string>(cause: LogWord<C>): void {
+	logLine({ component: "wiki", outcome: "search-lost", cause });
 }
 
 export async function runSearch(
@@ -513,54 +436,44 @@ export async function runSearch(
 	| { status: "results"; hits: Listed[]; nextPage: string | null }
 > {
 	const mount = wikiMount();
-	if (!mount) {
-		logSearchLost("no-mount");
-		return "lost";
-	}
-	try {
-		const reply = await mount.producer.search(mount.db, actor, {
-			query: query.slice(0, 200),
-			phase,
-			page,
-			source: sourceInput(source),
-		});
-		if (reply.status !== "ok") {
-			if (reply.error.code === "access_denied") return "denied";
-			logSearchLost(reply.error.code);
-			return "lost";
-		}
-		if (reply.value.status === "unavailable") return { status: "unavailable" };
-		if (reply.value.status === "empty") return { status: "empty" };
-		return {
-			status: "results",
-			hits: reply.value.results.map((article) => ({ ...listed(article), excerpt: article.snippet ?? article.excerpt })),
-			nextPage: reply.value.nextCursor,
-		};
-	} catch (error) {
-		console.error(JSON.stringify({ component: "wiki", outcome: "search-failed", error: String(error) }));
-		return "lost";
-	}
+	return transient(
+		{ component: "wiki", outcome: "search-failed" },
+		async () => {
+			const reply = await mount.producer.search(mount.db, actor, {
+				query: query.slice(0, 200),
+				phase,
+				page,
+				source: sourceInput(source),
+			});
+			if (reply.status !== "ok") {
+				if (reply.error.code === "access_denied") return "denied";
+				logSearchLost(reply.error.code);
+				return "lost";
+			}
+			if (reply.value.status === "unavailable") return { status: "unavailable" };
+			if (reply.value.status === "empty") return { status: "empty" };
+			return {
+				status: "results",
+				hits: reply.value.results.map((article) => ({
+					...listed(article),
+					excerpt: article.snippet ?? article.excerpt,
+				})),
+				nextPage: reply.value.nextCursor,
+			};
+		},
+		"lost",
+	);
 }
 
-/**
- * POST /api/wiki/progress: the reading progress a page saves while it unloads. A server action's fetch dies with the
- * page, so the article client sends this one with `keepalive`. Same-origin only; the producer parses the input and
- * checks the session and the article as it does for the action.
- */
-export async function progressRoute(request: Request): Promise<Response> {
-	if (request.headers.get("sec-fetch-site") !== "same-origin") return new Response(null, { status: 403 });
+export const progressRoute = mutatingRoute(async function progressRoute(request: Request): Promise<Response> {
 	const text = await request.text();
 	if (text.length > 1000) return new Response(null, { status: 413 });
-	let body: { requestKey?: unknown; articleId?: unknown; fraction?: unknown; plantId?: unknown };
-	try {
-		body = JSON.parse(text);
-	} catch {
-		return new Response(null, { status: 400 });
-	}
-	const actor = await wikiActor();
-	const mount = wikiMount();
-	if (actor === "down" || !mount) return new Response(null, { status: 503 });
+	const body = parseJson(text) as
+		{ requestKey?: unknown; articleId?: unknown; fraction?: unknown; plantId?: unknown } | undefined;
+	if (body === undefined) return new Response(null, { status: 400 });
+	const actor = await viewerActor();
 	if (!actor) return new Response(null, { status: 401 });
+	const mount = wikiMount();
 	try {
 		const reply = await mount.producer.updateProgress(mount.db, actor, {
 			requestKey: body.requestKey,
@@ -572,8 +485,46 @@ export async function progressRoute(request: Request): Promise<Response> {
 		});
 		return new Response(null, { status: reply.status === "ok" && !reply.value.errorCode ? 204 : 409 });
 	} catch (error) {
-		// A malformed body fails the producer's parse.
-		console.error(JSON.stringify({ component: "wiki", outcome: "progress-beacon-failed", error: String(error) }));
+		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "progress-beacon-failed" }, error);
+		logFailure({ component: "wiki", outcome: "progress-beacon-failed" }, error);
 		return new Response(null, { status: 400 });
+	}
+});
+
+export function mountFor(actor: RequestActor | null) {
+	if (!actor) return { status: "denied" as const };
+	return { status: "ready" as const, actor, mount: wikiMount() };
+}
+
+export async function pdfRoute(request: Request): Promise<Response> {
+	const articleId = new URL(request.url).searchParams.get("article") ?? "";
+	if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(articleId))
+		return new Response(null, { status: 404 });
+	const actor = await viewerActor();
+	if (!actor) return new Response(null, { status: 401 });
+	const mount = wikiMount();
+	try {
+		const [shown, made] = await Promise.all([
+			mount.producer.getArticle(mount.db, actor, { articleId }),
+			mount.producer.exportPdf(mount.db, actor, { articleId }),
+		]);
+		const article = shown.status === "ok" ? shown.value.article : null;
+		if (!article || made.status !== "ok" || made.value.errorCode) return new Response(null, { status: 404 });
+		const headers = { "cache-control": "private, no-store" };
+		if (made.value.bytes)
+			return new Response(Buffer.from(made.value.bytes, "base64"), {
+				headers: {
+					...headers,
+					"content-type": "application/pdf",
+					"content-disposition": `attachment; filename="${pdfFilename(article.slug)}"`,
+				},
+			});
+		if (made.value.html)
+			return new Response(made.value.html, { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+		return new Response(null, { status: 404 });
+	} catch (error) {
+		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "pdf-route-failed" }, error);
+		logFailure({ component: "wiki", outcome: "pdf-route-failed" }, error);
+		return new Response(null, { status: 503 });
 	}
 }

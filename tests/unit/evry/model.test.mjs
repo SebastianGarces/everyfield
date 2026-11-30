@@ -1,24 +1,22 @@
-// Evry panel rules (WP-051/ui) that a silent break would turn into a doubled or lost message, a run the panel waits on
-// forever, or a retry offered where it can't work. They run in node against the module the panel uses; no browser.
-//   AC:EVRY-RETRY-CANCEL INV-merge: events from a read, the stream and a reconnect with Last-Event-ID overlap; each
-//     sequence shows once, in order, and the final status ends the run the panel waits for.
-//   INV-optimistic: a sent message shows at once and falls away when its saved event arrives, in either order.
-//   AC:GAP-EVR-405 INV-turns: one turn is the message, Evry's text and result cards in saved order, then its end; a
-//     withheld text shows one notice and never the withheld words.
-//   INV-retry: only the last turn that did not complete can be retried, never while a run is active or after a refusal
-//     that says a retry can't help.
-//   AC:UI45-006 INV-page: only a person page offers a reference.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	answerText,
 	EMPTY,
 	endNotice,
 	merge,
 	opened,
 	pageReferences,
+	resendable,
 	retryable,
+	sendNotice,
 	turnsOf,
 } from "../../../apps/web/src/features/evry/conversation/model.ts";
+import {
+	actionNotice,
+	documentRefusalText,
+	mailRefusalText,
+} from "../../../apps/web/src/features/evry/review/model.ts";
 
 const T = "11111111-1111-4111-8111-111111111111";
 const at = "2026-10-21T00:00:00Z";
@@ -61,7 +59,6 @@ const conversation = { id: "c", title: "t", context: "plant", lastSequence: 0, a
 test("AC:EVRY-RETRY-CANCEL INV-merge: overlapping reads show each event once, and the final status ends the run", () => {
 	let s = opened({ conversation, run: { turnId: T, state: "running" }, events: [ask(1), say(2, "Look")], more: false });
 	assert.equal(s.activeTurnId, T);
-	// A reconnect resends from its last id; the read and the stream overlap.
 	s = merge(s, [say(2, "Look"), card(3), say(4, "ing.")]);
 	s = merge(s, [card(3), end(5, { state: "completed", reason: "completed" })]);
 	assert.deepEqual(
@@ -69,7 +66,6 @@ test("AC:EVRY-RETRY-CANCEL INV-merge: overlapping reads show each event once, an
 		[1, 2, 3, 4, 5],
 	);
 	assert.equal(s.activeTurnId, null);
-	// A lost run is waited for: the stream saves its end and delivers it. No run, nothing to wait for.
 	assert.equal(
 		opened({ conversation, run: { turnId: T, state: "lost" }, events: [ask(1)], more: false }).activeTurnId,
 		T,
@@ -83,9 +79,7 @@ test("AC:EVRY-RETRY-CANCEL INV-merge: overlapping reads show each event once, an
 test("INV-optimistic: a sent message falls away when its saved event arrives, before or after the confirmation", () => {
 	const send = { key: "k", text: "Find Alex", references: [], state: "sending", error: null, sequence: null };
 	const pending = { ...EMPTY, conversation, sends: [send] };
-	// Saved event first, then the confirmation names the sequence: the reducer filters it on confirmation.
 	assert.equal(merge(pending, [ask(1)]).sends.length, 1);
-	// Confirmation first, then the saved event.
 	const confirmed = { ...pending, sends: [{ ...send, sequence: 1 }] };
 	const after = merge(confirmed, [ask(1)]);
 	assert.equal(after.sends.length, 0);
@@ -121,24 +115,91 @@ test("INV-retry: only the last turn that did not complete, with no run active an
 	assert.equal(check([ask(1), end(2, { state: "stopped", reason: "cancelled" })]), true);
 	assert.equal(check([ask(1), end(2, { state: "completed", reason: "completed" })]), false);
 	assert.equal(check([ask(1)], T), false);
-	// A run already active (a retry just sent) blocks another, even though the last saved turn failed.
 	assert.equal(check([ask(1), failed("model_unavailable", "new_turn")], T), false);
-	// model_unavailable is a calm notice, not an error.
 	assert.equal(endNotice({ state: "failed", reason: "failed", error: { code: "model_unavailable" } }).tone, "neutral");
 });
 
-test("AC:UI45-006 INV-page: only a person page offers a reference", () => {
+test("AC:UI45-006 INV-page: a page offers its record and its known route, and only a church offers a route", () => {
 	const id = "0E0B6B0C-1A2B-4C3D-8E4F-5A6B7C8D9E0F";
-	assert.deepEqual(pageReferences(`/people/${id}`), [{ kind: "person", id: id.toLowerCase() }]);
-	assert.deepEqual(pageReferences("/people"), []);
-	assert.deepEqual(pageReferences(`/people/${id}/edit`), []);
-	assert.deepEqual(pageReferences(null), []);
+	assert.deepEqual(pageReferences(`/people/${id}`, true), [
+		{ kind: "person", id: id.toLowerCase() },
+		{ kind: "page", route: "/people/[personId]" },
+	]);
+	assert.deepEqual(pageReferences(`/people/${id}`, false), [{ kind: "person", id: id.toLowerCase() }]);
+	assert.deepEqual(pageReferences("/people", true), [{ kind: "page", route: "/people" }]);
+	assert.deepEqual(pageReferences("/people", false), []);
+	assert.deepEqual(pageReferences("/wiki/a/b", true), [{ kind: "article", slug: "a/b" }]);
+	assert.deepEqual(pageReferences(`/people/${id}/edit`, true), []);
+	assert.deepEqual(pageReferences(null, true), []);
+});
+
+test("INV-page-meeting: an open meeting's page offers the page and that meeting, and only in a church", () => {
+	const id = "5B6D1F0E-0000-4000-8000-000000000A28";
+	assert.deepEqual(pageReferences(`/meetings/${id}`, true), [
+		{ kind: "page", route: "/meetings/[meetingId]" },
+		{ kind: "meeting", id: id.toLowerCase() },
+	]);
+	assert.deepEqual(pageReferences(`/meetings/${id}`, false), []);
+	assert.deepEqual(pageReferences("/meetings", true), [{ kind: "page", route: "/meetings" }]);
+	assert.deepEqual(pageReferences(`/meetings/${id}/edit`, true), []);
 });
 
 test("INV-turns: live text of a turn with a withheld text is never shown", () => {
-	const [turn] = turnsOf([ask(1), say(2, "x", { withheld: true })], { [T]: "secret words so far" });
-	assert.deepEqual(
-		turn.blocks.map((b) => [b.kind, b.text]),
-		[["text", ""]],
-	);
+	const withheld = [ask(1), say(2, "Saved. "), say(3, "x", { withheld: true })];
+	const ended = end(4, { state: "completed", reason: "completed" });
+	for (const events of [withheld, [...withheld, ended]]) {
+		const [turn] = turnsOf(events, { [T]: "Saved. secret words so far" });
+		assert.deepEqual(
+			turn.blocks.map((b) => [b.kind, b.text]),
+			[
+				["text", "Saved. "],
+				["text", ""],
+			],
+		);
+		assert.equal(answerText(turn), "Saved.");
+	}
+});
+
+test("a paused Evry or paused email says what stopped, that nothing changed and what to do, and names no switch, flag or code", () => {
+	const paused = (code, retry) => ({ code, correlationId: "x", retry, outcome: "refused" });
+	const send = {
+		key: "k",
+		text: "Who joined?",
+		references: [],
+		state: "refused",
+		error: paused("model_paused", "new_turn"),
+		sequence: null,
+	};
+	const turn = endNotice({ state: "failed", reason: "failed", error: paused("model_paused", "new_turn") });
+	const texts = [
+		sendNotice(send),
+		sendNotice({ ...send, state: "unstarted" }),
+		documentRefusalText("exports_paused"),
+		`${turn.title}: ${turn.text}`,
+		actionNotice(paused("mail_paused", "same_request"), true),
+		mailRefusalText("mail_paused"),
+	];
+	for (const text of texts) {
+		assert.match(text, /paused/i);
+		assert.doesNotMatch(text, /kill|switch|flag|_paused|model_|error/i);
+	}
+	assert.equal(turn.tone, "neutral");
+	for (const state of ["refused", "unstarted"])
+		assert.match(
+			sendNotice({ ...send, state }),
+			/nothing was saved\. Your message is still here\. Send it again later/,
+		);
+	assert.equal(resendable(send), true, "the typed message can be sent again");
+	const failed = end(2, { state: "failed", reason: "failed", error: paused("model_paused", "new_turn") });
+	assert.equal(retryable({ ...EMPTY, events: [ask(1), failed], activeTurnId: null }, turnsOf([ask(1), failed])), true);
+});
+
+test("INV-announce: the spoken answer has no markdown symbols", () => {
+	const [turn] = turnsOf([
+		ask(1),
+		say(2, "There are **19 prospects**, *3 new*. Run `pnpm test` or see [people](/people).\n\n- **Alex**\n- Sam\n"),
+		say(3, "5 * 3 = 15", { withheld: true }),
+		end(4, { state: "completed", reason: "completed" }),
+	]);
+	assert.equal(answerText(turn), "There are 19 prospects, 3 new. Run pnpm test or see people.\n\nAlex\nSam");
 });

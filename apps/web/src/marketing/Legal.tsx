@@ -7,8 +7,6 @@ import { Site } from "./Site";
 
 const LINK = "text-green-600 underline";
 
-/** Plain copy text with links: e-mail addresses become mailto links, and `privacyWords` links to /privacy. Draft markers
- *  are highlighted. */
 function linked(text: string, privacyWords?: string): ReactNode[] {
 	return marked(text, (part) => links(part, privacyWords));
 }
@@ -43,7 +41,6 @@ function links(text: string, privacyWords?: string): ReactNode[] {
 	return out;
 }
 
-/** The privacy and terms pages, rendered from shared.privacy_page / shared.terms_page (task E2). */
 export function Legal({ path, copy }: { path: string; copy: LegalCopy }) {
 	const privacy = copy.links?.privacy;
 	return (
@@ -59,16 +56,17 @@ export function Legal({ path, copy }: { path: string; copy: LegalCopy }) {
 							<Display as="h2" size="h3" className="text-ink">
 								{marked(s.heading)}
 							</Display>
-							{s.paragraphs?.map((p, i) => (
-								<p key={i}>{linked(p, privacy)}</p>
-							))}
-							{s.items?.length ? (
-								<ul className="grid list-disc gap-2 pl-5">
-									{s.items.map((it, i) => (
-										<li key={i}>{linked(it, privacy)}</li>
-									))}
-								</ul>
-							) : null}
+							{s.body.map((block, i) =>
+								typeof block === "string" ? (
+									<p key={i}>{linked(block, privacy)}</p>
+								) : (
+									<ul key={i} className="grid list-disc gap-2 pl-5">
+										{block.map((it, j) => (
+											<li key={j}>{linked(it, privacy)}</li>
+										))}
+									</ul>
+								),
+							)}
 						</section>
 					))}
 					<p>{COPY.shared.footer.fineprint}</p>

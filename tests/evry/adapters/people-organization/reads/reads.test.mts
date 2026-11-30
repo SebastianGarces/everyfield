@@ -2,6 +2,7 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { invokeRead } from "../../../../../packages/evry/src/index.ts";
+import * as values from "../../../../../packages/contracts/src/common/values.ts";
 import { EvryRefusal } from "../../../../../packages/evry/src/context/errors.ts";
 import {
 	exportPeople,
@@ -19,7 +20,7 @@ import {
 } from "../../../../../packages/evry/src/adapters/people-organization/reads/index.ts";
 import { RequestActor } from "../../../../../packages/domain/src/access/session.ts";
 import { executeBulkImport } from "../../../../../packages/domain/src/people/index.ts";
-import { runDueImports } from "../../../../../apps/web/src/server/people/run-imports.ts";
+import { runDueImports } from "../../../../../apps/web/src/features/people/import-export/run-imports.ts";
 import {
 	accounts,
 	actor,
@@ -33,10 +34,13 @@ import {
 	sql,
 	teardown,
 } from "../../../runtime/support.mts";
+import { gatedTransaction } from "../../../../../packages/domain/src/operations/writes.ts";
 
 before(setup);
 after(teardown);
 
+const chicago = (at: Date) =>
+	`${at.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" })}, ${at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: "America/Chicago" })}`;
 const counted = (start: number) =>
 	queries.slice(start).filter((query) => !/^(BEGIN|COMMIT|ROLLBACK)/i.test(query.trim())).length;
 const EMAIL = "alex.rivera.secret@example.test";
@@ -50,16 +54,11 @@ const REASON = "secret internal calling assessment";
 const SUMMARY = "private summary note";
 const CARE = "private care follow up detail";
 const HEADER = "first_name,last_name,email,phone,street,city,state,postal_code,country,source,source_details,notes\r\n";
-/** One native statement, plus the read timeout. A page keeps this count at any size. */
 const READ = 2;
-/** Person row, activity page and the read timeout. */
 const ACTIVITY = 3;
-/** Saved columns, the board, duties for the cards on the page, and the read timeout. */
 const PIPELINE = 4;
-/** Saved columns, an empty board and the read timeout. Duties are skipped when the page has no cards. */
 const PIPELINE_EMPTY = 3;
 
-/** The export count's one statement: a count(*) that selects no contact value, note, tag list or per-person row. */
 function exportCount(start: number) {
 	const [statement, ...rest] = queries
 		.slice(start)
@@ -89,7 +88,7 @@ async function addHousehold(tenant: string, name: string) {
 	const id = randomUUID();
 	await admin.execute(sql`INSERT INTO household(id,plant_id,name,street,city,postal_code)
 		VALUES(${id},${tenant},${name},${STREET},'Oak Park',${POSTAL})`);
-	return id;
+	return values.recordId.parse(id);
 }
 
 test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipeline and the export stay inside this church, hide contact values and use one fixed statement count", async () => {
@@ -115,8 +114,19 @@ test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipel
 		board.rows.filter((item) => item.fields.column === "attendee").map((item) => item.label),
 		Array.from({ length: 24 }, (_, index) => `Member ${String(index + 1).padStart(3, "0")}`),
 	);
-	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.coverage, "uncovered");
+	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.coverage, "no open follow-up");
 	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.inactivity, "none");
+	assert.deepEqual(board.facts, {
+		"column.prospect": 3,
+		"column.attendee": 200,
+		"column.following_up": 0,
+		"column.interviewed": 0,
+		"column.core_group": 0,
+		"stage.core_group": 0,
+		"stage.launch_team": 0,
+		"stage.leader": 0,
+		note: "Give each column's count from its column fact and, where stage facts are present, each of those stages' count too, not only their names.",
+	});
 	hidden(board, secrets);
 
 	const page2Start = queries.length;
@@ -156,7 +166,6 @@ test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipel
 	const exported = queries.length;
 	const file = await invokeRead(db, member, exportPeople, {});
 	assert.equal(counted(exported), READ);
-	// The count answer builds no file: one count(*) plus the read timeout, with no contact column, note or person row.
 	exportCount(exported);
 	assert.equal(file.total, 203);
 	assert.match(file.rows[0]!.label, /^people-\d{4}-\d{2}-\d{2}\.csv$/);
@@ -178,6 +187,26 @@ test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipel
 	assert.equal(foreign.total, 2501);
 	hidden(foreign, ["Alex Rivera", "Chicago"]);
 	await denied(async () => invokeRead(db, await actor("orgOwner"), getPipelineData, {}));
+
+	const core = [randomUUID(), randomUUID(), randomUUID()];
+	for (const [i, stage] of ["leader", "launch_team", "leader"].entries())
+		await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,created_at,stage,adult_classification,commitment_state,pipeline_position,state)
+			VALUES(${core[i]},${plant},${plant},${"Core count " + i},'other',clock_timestamp(),${stage},'unknown','unknown',${i},'live')`);
+	const column = await invokeRead(db, member, getPipelineData, { search: "Core count" });
+	assert.deepEqual(column.facts, {
+		"column.prospect": 0,
+		"column.attendee": 0,
+		"column.following_up": 0,
+		"column.interviewed": 0,
+		"column.core_group": 3,
+		"stage.core_group": 0,
+		"stage.launch_team": 1,
+		"stage.leader": 2,
+		note: "Give each column's count from its column fact and, where stage facts are present, each of those stages' count too, not only their names.",
+	});
+	const paged = await invokeRead(db, member, getPipelineData, { search: "Core count", column: "core_group", limit: 2 });
+	assert.deepEqual([paged.facts, paged.next], [{ "column.core_group": 3, note: column.facts?.note }, 2]);
+	await admin.execute(sql`DELETE FROM person WHERE id=ANY(${sql.param(core)}::uuid[])`);
 });
 
 test("AC:AC-EVR-113--EVR-113 AC:AC-EVR-READ--EVR-113 AC:AC-EVR-114--EVR-114 AC:AC-EVR-READ--EVR-114 AC:AC-EVR-115--EVR-115 AC:AC-EVR-READ--EVR-115 AC:AC-EVR-140--EVR-140 AC:AC-EVR-READ--EVR-140 AC:AC-EVR-148--EVR-148 AC:AC-EVR-READ--EVR-148 AC:AC-EVR-149--EVR-149 AC:AC-EVR-READ--EVR-149 AC:TARGET-PPL-009 AC:TARGET-PPL-010 AC:TARGET-PPL-011 AC:PERSONREF-ASSISTANT-VERIFIED-CONTEXT-PROPOSAL-RETIRE AC:EVRY-FAMILY-PEOPLE-HOUSEHOLDS-NOTES households, tags and skills return safe rows for any seat and the same statement count for one or many", async () => {
@@ -212,7 +241,16 @@ test("AC:AC-EVR-113--EVR-113 AC:AC-EVR-READ--EVR-113 AC:AC-EVR-114--EVR-114 AC:A
 				kind: "household",
 				id: home,
 				label: "Rivera Home",
-				fields: { name: "Rivera Home", city: "Oak Park", memberCount: "2", revision: "1" },
+				fields: {
+					name: "Rivera Home",
+					street: STREET,
+					city: "Oak Park",
+					stateProvince: null,
+					postalCode: POSTAL,
+					country: null,
+					memberCount: "2",
+					revision: "1",
+				},
 			},
 			{
 				kind: "person",
@@ -231,17 +269,17 @@ test("AC:AC-EVR-113--EVR-113 AC:AC-EVR-READ--EVR-113 AC:AC-EVR-114--EVR-114 AC:A
 		page: 1,
 		next: null,
 		completeness: "complete",
-		exclusions: ["street", "postal code", "state", "country", "email", "phone"],
+		exclusions: ["members' email", "members' phone"],
 	});
-	hidden(both, [STREET, POSTAL, PERSON_STREET, EMAIL, PHONE, "Former Home"]);
+	hidden(both, [PERSON_STREET, EMAIL, PHONE, "Former Home"]);
 	const members = await invokeRead(db, member, getHouseholdMembers, { householdId: home });
 	assert.deepEqual(members, { ...both, operation: "people.getHouseholdMembers" });
-	const byPerson = await invokeRead(db, member, getHousehold, { personId: people.alexRivera });
+	const byPerson = await invokeRead(db, member, getHousehold, { personId: values.personId.parse(people.alexRivera) });
 	assert.deepEqual(
 		byPerson.rows.map((item) => item.id),
 		[home, people.alexRivera, sam],
 	);
-	assert.deepEqual(await invokeRead(db, member, getHousehold, { personId: people.casey }), {
+	assert.deepEqual(await invokeRead(db, member, getHousehold, { personId: values.personId.parse(people.casey) }), {
 		operation: "people.getHousehold",
 		status: "available",
 		rows: [],
@@ -249,10 +287,13 @@ test("AC:AC-EVR-113--EVR-113 AC:AC-EVR-READ--EVR-113 AC:AC-EVR-114--EVR-114 AC:A
 		page: 1,
 		next: null,
 		completeness: "complete",
-		exclusions: ["street", "postal code", "state", "country", "email", "phone"],
+		exclusions: ["members' email", "members' phone"],
 	});
 	assert.equal((await invokeRead(db, member, getHousehold, { householdId: foreignHome })).status, "not_found");
-	assert.equal((await invokeRead(db, member, getHousehold, { householdId: randomUUID() })).status, "not_found");
+	assert.equal(
+		(await invokeRead(db, member, getHousehold, { householdId: values.recordId.parse(randomUUID()) })).status,
+		"not_found",
+	);
 	assert.equal((await invokeRead(db, await actor("foreign"), getHousehold, { householdId: home })).status, "not_found");
 
 	const page1 = queries.length;
@@ -350,7 +391,7 @@ test("AC:TARGET-PPL-025 AC:PERSONREF-ASSISTANT-VERIFIED-CONTEXT-PROPOSAL-MERGE A
 	await admin.execute(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_id,before_value,after_value,occurred_at,recorded_at,after_revision)
 		VALUES(${moveId},${plant},${accounts.owner.id},'people.updated','edit',${people.alexRivera},
 			${JSON.stringify({ membership: null })}::jsonb,
-			${JSON.stringify({ membership: { householdId: home, name: "Rivera Home", role: "head" } })}::jsonb,
+			${JSON.stringify({ membership: { householdId: home, role: "head" } })}::jsonb,
 			${at("2020-01-03")},${at("2020-01-03")},1)`);
 	await admin.execute(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_id,metadata,occurred_at,recorded_at,after_revision)
 		VALUES(${mergeId},${plant},${accounts.owner.id},'people.merged','merge',${source},
@@ -373,9 +414,8 @@ test("AC:TARGET-PPL-025 AC:PERSONREF-ASSISTANT-VERIFIED-CONTEXT-PROPOSAL-MERGE A
 			item.fields.householdTo ?? null,
 		]),
 		[
-			// Newest first, as the person page reads it.
 			[mergeId, "person_merged", "activity", null, null, null],
-			[moveId, "updated", "activity", null, null, "Rivera Home (head)"],
+			[moveId, "updated", "activity", null, null, "a deleted household (head)"],
 			[stageId, "Stage", "stage_changed", "prospect", "attendee", null],
 			[note, "Note", "note", null, null, null],
 		],
@@ -453,13 +493,9 @@ test("AC:TARGET-PPL-018 AC:EVRY-FAMILY-PEOPLE-CORE a member can read the import 
 			["Row 3", "invalid", null],
 		],
 	);
-	assert.deepEqual(
-		preview.rows
-			.find((item) => item.label === "Row 3")
-			?.fields.problems?.split(",")
-			.sort(),
-		["invalid_email", "name_required"],
-	);
+	const problems = preview.rows.find((item) => item.label === "Row 3")?.fields.problems;
+	assert.ok(typeof problems === "string");
+	assert.deepEqual(problems.split(",").sort(), ["invalid_email", "name_required"]);
 	assert.deepEqual(
 		preview.rows.filter((item) => item.kind === "person").map((item) => [item.id, item.label, item.fields.match]),
 		[[people.alexRivera, "Alex Rivera", "exact"]],
@@ -480,7 +516,7 @@ test("AC:TARGET-PPL-018 AC:EVRY-FAMILY-PEOPLE-CORE a member can read the import 
 	const reviewed = await invokeRead(db, owner, previewImport, { file: fresh });
 	const digest = reviewed.rows[0]!.fields;
 	const requestKey = randomUUID();
-	const authority = await db.transaction((tx) => RequestActor.resolve(tx, accounts.owner.session as never));
+	const authority = await gatedTransaction(db, (tx) => RequestActor.resolve(tx, accounts.owner.session as never));
 	assert.ok(authority instanceof RequestActor);
 	const submitted = await executeBulkImport(db, authority, {
 		requestKey,
@@ -498,6 +534,14 @@ test("AC:TARGET-PPL-018 AC:EVRY-FAMILY-PEOPLE-CORE a member can read the import 
 	assert.equal(created?.label, "Imported person");
 	assert.match(created?.id ?? "", /^[0-9a-f-]{36}$/);
 	hidden(receipt, ["ada.lovelace.secret@example.test", EMAIL]);
+	const ran = (
+		await admin.execute(sql`SELECT occurred_at AS at FROM audit_event WHERE request_key=${requestKey} AND tenant_id=${plant}::uuid
+			AND id IN (SELECT id FROM person_import)`)
+	).rows[0]!.at as Date;
+	const latest = await invokeRead(db, owner, getImportReceipt, {});
+	assert.equal(latest.rows[0]!.fields.requestKey, requestKey);
+	assert.equal(latest.rows[0]!.fields.importedAt, chicago(new Date(ran)));
+	assert.match(String(latest.rows[0]!.fields.importedAt), /, \d{1,2}:\d{2} (AM|PM) C[SD]T$/);
 	await denied(async () => invokeRead(db, await actor("seatless"), generateCsvTemplate, {}));
 });
 
@@ -506,15 +550,14 @@ test("INV-tenancy: a household read takes no lock a sign-out waits for, and the 
 	const home = await addHousehold(plant, "Lock Home");
 	const session = (await admin.execute(sql`SELECT * FROM auth_session WHERE id=${accounts.owner.session}`)).rows[0]!;
 	try {
-		await db.transaction(async (tx) => {
-			assert.equal((await getHousehold.invoke(tx, owner, { householdId: home })).status, "available");
-			const started = performance.now();
+		await gatedTransaction(db, async (tx) => {
+			assert.equal((await getHousehold.invoke(tx, owner, { householdId: home }, null)).status, "available");
 			await admin.transaction(async (signOut) => {
 				await signOut.execute(sql`SET LOCAL lock_timeout='2s'`);
+				await signOut.execute(sql`SELECT 1 FROM auth_session WHERE id=${accounts.owner.session} FOR UPDATE NOWAIT`);
 				await signOut.execute(sql`DELETE FROM auth_session WHERE id=${accounts.owner.session}`);
 			});
-			assert.ok(performance.now() - started < 2_000, "sign-out does not wait for the read");
-			assert.equal((await getHousehold.invoke(tx, owner, { householdId: home })).status, "not_found");
+			assert.equal((await getHousehold.invoke(tx, owner, { householdId: home }, null)).status, "not_found");
 		});
 	} finally {
 		await admin.execute(

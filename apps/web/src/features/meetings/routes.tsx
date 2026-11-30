@@ -1,3 +1,5 @@
+import { requireSeat } from "@/server/sign-in";
+import type { SitePath } from "@everyfield/contracts/identity";
 import { requestDatabase } from "@/server/database";
 import { Calendar03Icon, LockKeyIcon } from "@hugeicons/core-free-icons";
 import { meetingId as meetingIdSchema, rsvpToken } from "@everyfield/contracts/meetings";
@@ -20,34 +22,23 @@ import { MeetingScreen } from "./MeetingScreen.tsx";
 import { MeetingsScreen } from "./MeetingsScreen.tsx";
 import { parseQuery, querySearch } from "./model.ts";
 import { RsvpScreen } from "./RsvpScreen.tsx";
-import { canWrite } from "../shared/seat-role.ts";
-import { loadCheckIn, loadMeeting, loadMeetings, plantViewer, type Viewer } from "./server.ts";
-import { params } from "../shared/search-params.ts";
-
-// The meetings routes. The files under apps/web/src/app/ only re-export these, so the screens, their data loading and
-// their states stay in this feature folder.
+import { canWrite } from "../../components/seat-role.ts";
+import { loadCheckIn, loadMeeting, loadMeetings, type Viewer } from "./server.ts";
+import { params } from "../../components/search-params.ts";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
-/** Signed out goes to sign-in and comes back; no seat in a plant sees a lock; a broken setup sees an error. */
-async function gate(returnTo: string, title: string): Promise<{ viewer: Viewer } | { blocked: ReactNode }> {
-	const v = await plantViewer();
-	if (v.signedOut) redirect(`/signin?returnTo=${encodeURIComponent(returnTo)}`);
-	if (v.viewer) return { viewer: v.viewer };
+async function gate(returnTo: SitePath, title: string): Promise<{ viewer: Viewer } | { blocked: ReactNode }> {
+	const viewer = await requireSeat(returnTo);
+	if (viewer) return { viewer };
 	return {
 		blocked: (
 			<>
 				<PageHeader size="xl" title={title} />
 				<Card>
-					{v.ok ? (
-						<StatePanel tone="lock" icon={LockKeyIcon} title="Meetings are not part of your seat" headingLevel="h2">
-							Meetings belong to a church plant workspace. Your account has no current seat in one, so there is nothing
-							to show here.
-						</StatePanel>
-					) : (
-						<StatePanel tone="error" title="We could not load meetings" headingLevel="h2">
-							This is a loading problem. Nothing was changed. Try again in a moment.
-						</StatePanel>
-					)}
+					<StatePanel tone="lock" icon={LockKeyIcon} title="Meetings are not part of your seat" headingLevel="h2">
+						Meetings belong to a church plant account. You have no current seat in one, so there is nothing to show
+						here.
+					</StatePanel>
 				</Card>
 			</>
 		),
@@ -57,7 +48,7 @@ async function gate(returnTo: string, title: string): Promise<{ viewer: Viewer }
 export const meetingsMetadata: Metadata = { title: "Meetings", robots: { index: false, follow: false } };
 export async function MeetingsPage({ searchParams }: { searchParams: Search }) {
 	const query = parseQuery(params(await searchParams));
-	const g = await gate("/meetings" + querySearch(query), "Meetings");
+	const g = await gate(`/meetings${querySearch(query)}`, "Meetings");
 	if ("blocked" in g) return g.blocked;
 	return <MeetingsScreen view={await loadMeetings(g.viewer, query)} canWrite={canWrite(g.viewer)} />;
 }
@@ -86,21 +77,15 @@ export async function MeetingPage({ params: route }: { params: Promise<{ meeting
 }
 
 export const checkInMetadata: Metadata = { title: "Check-in", robots: { index: false, follow: false } };
-/**
- * Door check-in (phone layout, outside the app frame). Owners and Admins check people in, and so does the leader of a
- * team meeting for that meeting; anyone else sees the meeting page, which says what their seat allows.
- */
 export async function CheckInPage({ params: route }: { params: Promise<{ meetingId: string }> }) {
 	const raw = (await route).meetingId;
-	const v = await plantViewer();
-	if (v.signedOut) redirect(`/signin?returnTo=${encodeURIComponent(`/meetings/${raw}/check-in`)}`);
+	const viewer = await requireSeat(`/meetings/${raw}/check-in`);
 	const id = meetingIdSchema.safeParse(raw);
 	if (!id.success) notFound();
-	if (!v.viewer) redirect(`/meetings/${id.data}`);
-	const loaded = await loadCheckIn(v.viewer, id.data);
+	if (!viewer) redirect(`/meetings/${id.data}`);
+	const loaded = await loadCheckIn(viewer, id.data);
 	if (loaded.status === "missing") notFound();
-	// Owners and Admins, or the leader of this team meeting (C74); anyone else sees the meeting page.
-	if (loaded.status === "found" && !canWrite(v.viewer) && !loaded.attendance?.viewerCanMarkAttendance)
+	if (loaded.status === "found" && !canWrite(viewer) && !loaded.attendance?.viewerCanMarkAttendance)
 		redirect(`/meetings/${id.data}`);
 	if (loaded.status === "failed")
 		return (
@@ -110,10 +95,9 @@ export async function CheckInPage({ params: route }: { params: Promise<{ meeting
 				</StatePanel>
 			</main>
 		);
-	return <CheckInScreen key={loaded.meeting.id} data={loaded} admin={canWrite(v.viewer)} />;
+	return <CheckInScreen key={loaded.meeting.id} data={loaded} admin={canWrite(viewer)} />;
 }
 
-/** A meeting that is not here: missing, deleted, in another church or a malformed link all read the same. */
 export function MeetingNotFound() {
 	return (
 		<>
@@ -139,15 +123,14 @@ export function MeetingNotFound() {
 	);
 }
 
-/** The first paint while a meetings page loads: the page's shape, not a spinner. */
 export function MeetingsLoading() {
 	return (
 		<div aria-busy="true" className="flex flex-col gap-5">
 			<span className="sr-only" role="status">
 				Loading meetings
 			</span>
-			<Skeleton className="h-14 w-60 rounded-card" />
-			<Skeleton className="h-[120px] rounded-card" />
+			<Skeleton className="h-14 w-60" />
+			<Skeleton className="h-[120px]" />
 			<Card className="gap-4">
 				<div className="flex flex-wrap gap-3">
 					<Skeleton className="h-10 w-48 rounded-md" />
@@ -164,12 +147,11 @@ export const rsvpMetadata: Metadata = {
 	robots: { index: false, follow: false },
 	referrer: "no-referrer",
 };
-/** The public RSVP link (COM-010): no session. Opening it only reads; a malformed token reads as unavailable. */
 export async function RsvpPage({ params: route }: { params: Promise<{ token: string }> }) {
 	const raw = (await route).token;
 	const token = rsvpToken.safeParse(raw);
-	const db = requestDatabase();
-	const view =
-		token.success && db ? await describeRsvpToken(db, { token: token.data }) : ({ state: "unavailable" } as const);
+	const view = token.success
+		? await describeRsvpToken(requestDatabase(), { token: token.data })
+		: ({ state: "unavailable" } as const);
 	return <RsvpScreen token={raw} view={view} />;
 }

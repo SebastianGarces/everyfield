@@ -1,16 +1,13 @@
 "use client";
 
+import { brandAssetPath, type AppAssetPath } from "@everyfield/contracts/common";
 import type { BrandKitData, DocumentClass, DocumentTheme } from "@everyfield/contracts/branding";
 import { DOCUMENT_INK, textOn } from "@everyfield/domain/branding/color";
 import { Tab, Tabs, TabsList, TabsPanel } from "@everyfield/ui/controls";
 import { createContext, use, useState, type CSSProperties, type ReactNode } from "react";
 import { familyOf } from "./fonts";
 import { themeOf, type BrandForm } from "./model";
-
-// The live preview (REQ-BRD-006, REQ-DOC-017): one miniature page per document class. Every rule on it comes from the
-// theme that resolveDocumentTheme returns for the unsaved draft, the function the server resolves with, so no class
-// rule is written here. Text uses theme.colors.ink or theme.colors.heading only; a brand color appears as a rule or a
-// fill, with the text color the PDF prints on that fill (textOn, the renderer's rule) on it. Logos are fixed-size slots with the church name in type.
+import { NativeImage } from "@/components/native";
 
 const CLASSES: { value: DocumentClass; label: string }[] = [
 	{ value: "formal/legal", label: "Formal/legal" },
@@ -19,12 +16,10 @@ const CLASSES: { value: DocumentClass; label: string }[] = [
 	{ value: "email", label: "Email" },
 ];
 
-/** The sheet is drawn at this many pixels per millimetre of the printed page, so a slot keeps its real proportions. */
 const PX_PER_MM = 1.7;
 const PAPER = "white";
 
-/** The route that serves a stored asset to this screen (port.brand.assetSrc). */
-const AssetSrc = createContext<(fileId: string) => string>(() => "");
+const AssetSrcContext = createContext<(fileId: string) => AppAssetPath>(brandAssetPath);
 
 export function BrandPreview({
 	churchName,
@@ -35,26 +30,26 @@ export function BrandPreview({
 	churchName: string;
 	form: BrandForm;
 	assets: BrandKitData["assets"];
-	assetSrc: (fileId: string) => string;
+	assetSrc: (fileId: string) => AppAssetPath;
 }) {
 	const [tab, setTab] = useState<DocumentClass>("formal/legal");
 	return (
-		<AssetSrc value={assetSrc}>
+		<AssetSrcContext value={assetSrc}>
 			<Tabs value={tab} onValueChange={(next) => setTab(next as DocumentClass)}>
-				<TabsList aria-label="Document class" className="gap-5! max-app-sm:gap-3!">
+				<TabsList aria-label="Document class" className="gap-5 max-app-sm:gap-3">
 					{CLASSES.map((c) => (
-						<Tab key={c.value} value={c.value} className="text-[14px]! max-app-sm:text-[13px]!">
+						<Tab key={c.value} value={c.value} className="text-[14px] max-app-sm:text-[13px]">
 							{c.label}
 						</Tab>
 					))}
 				</TabsList>
 				{CLASSES.map((c) => (
-					<TabsPanel key={c.value} value={c.value} className="pt-4">
+					<TabsPanel key={c.value} value={c.value}>
 						<Sheet theme={themeOf(churchName, form, c.value, assets)} />
 					</TabsPanel>
 				))}
 			</Tabs>
-		</AssetSrc>
+		</AssetSrcContext>
 	);
 }
 
@@ -90,10 +85,6 @@ const heading = (theme: DocumentTheme): CSSProperties => ({
 
 type Image = { fileId: string; alt: string };
 
-/**
- * A logo slot: fixed height (and width or max width). The church's uploaded image fills it when the theme places one
- * there; otherwise the church name is set in type. No Everyfield logo is ever drawn.
- */
 function LogoSlot({
 	theme,
 	image,
@@ -109,12 +100,15 @@ function LogoSlot({
 	maxWidth?: number;
 	size: number;
 }) {
-	const src = use(AssetSrc);
+	const src = use(AssetSrcContext);
 	if (image)
 		return (
 			<div data-slot="logo" data-image="" className="flex items-center" style={{ height, width, maxWidth }}>
-				{/* eslint-disable-next-line @next/next/no-img-element -- the authenticated asset route */}
-				<img src={src(image.fileId)} alt={image.alt} className="max-h-full max-w-full object-contain object-left" />
+				<NativeImage
+					src={src(image.fileId)}
+					alt={image.alt}
+					className="max-h-full max-w-full object-contain object-left"
+				/>
 			</div>
 		);
 	return (
@@ -128,7 +122,6 @@ function LogoSlot({
 	);
 }
 
-/** Text lines standing for body copy. They are ink at low weight, never a brand color. */
 function Lines({ widths }: { widths: number[] }) {
 	return (
 		<div className="flex flex-col gap-[5px]" aria-hidden="true">
@@ -145,7 +138,7 @@ function Lines({ widths }: { widths: number[] }) {
 
 function Formal({ theme, layout }: { theme: DocumentTheme; layout: Layout<"formal/legal"> }) {
 	const { footer, signature } = layout;
-	const src = use(AssetSrc);
+	const src = use(AssetSrcContext);
 	return (
 		<div className="flex min-h-[420px] flex-col px-6 pt-5 pb-4" style={{ fontSize: 11 }}>
 			<LogoSlot
@@ -172,8 +165,7 @@ function Formal({ theme, layout }: { theme: DocumentTheme; layout: Layout<"forma
 				<p className="text-[10px] opacity-60">Signed</p>
 				{signature.image ? (
 					<div data-slot="signature" className="mt-1 flex h-10 items-end">
-						{/* eslint-disable-next-line @next/next/no-img-element -- the authenticated asset route */}
-						<img
+						<NativeImage
 							src={src(signature.image.fileId)}
 							alt={signature.image.alt}
 							className="max-h-full max-w-[160px] object-contain object-left"
@@ -203,8 +195,7 @@ function Formal({ theme, layout }: { theme: DocumentTheme; layout: Layout<"forma
 }
 
 function Outward({ theme, layout }: { theme: DocumentTheme; layout: Layout<"outward-facing"> }) {
-	const src = use(AssetSrc);
-	// The cover band is the primary color, or the neutral rule color in the neutral theme. Text on it is derived.
+	const src = use(AssetSrcContext);
 	const band = theme.colors.rule;
 	const stripe = theme.colors.accent ?? theme.colors.rule;
 	const { contact } = layout;
@@ -231,8 +222,11 @@ function Outward({ theme, layout }: { theme: DocumentTheme; layout: Layout<"outw
 			</div>
 			{layout.coverPhoto ? (
 				<div data-slot="cover-photo" className="h-24 overflow-hidden">
-					{/* eslint-disable-next-line @next/next/no-img-element -- the authenticated asset route */}
-					<img src={src(layout.coverPhoto.fileId)} alt={layout.coverPhoto.alt} className="size-full object-cover" />
+					<NativeImage
+						src={src(layout.coverPhoto.fileId)}
+						alt={layout.coverPhoto.alt}
+						className="size-full object-cover"
+					/>
 				</div>
 			) : null}
 			<div className="h-1.5" style={{ background: stripe }} />

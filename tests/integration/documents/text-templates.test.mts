@@ -1,6 +1,3 @@
-// WP-037, T-205: the text templates. Each is one everyfield.doc/1 file that the library preview, "Save for your church"
-// and a Church Document all render. No database. Exports of a Church Document go through doc-render.ts;
-// doc-render.test.mts and church.test.mts cover them.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -31,7 +28,6 @@ const catalogJson = JSON.parse(
 
 const EDITABLE = ["member-expectations", "launch-team-commitment", "follow-up-letter", "bylaws", "prayer-letter"];
 const file = (id: string) => docTemplateById(id)!;
-/** Every slot node in a body, at any depth. */
 const slotsOf = (nodes: readonly BlockNode[] | undefined): SlotNode[] =>
 	(nodes ?? []).flatMap((node): SlotNode[] =>
 		node.type === "slot"
@@ -76,7 +72,6 @@ describe("AC:DOC-022 Church Document templates", () => {
 		const values = fieldValues(doc);
 		assert.equal(values.church_name, "Harvest Point");
 		assert.equal(values.pastor_name, "[pastor name]");
-		// A merge value that holds a token prints as written: the fallback fills once, from the other fields' sources.
 		const tokened = await libraryDoc(file("bylaws"), { church_name: "{pastor_name}" }, NEUTRAL_THEME, null);
 		assert.equal(fieldValues(tokened).church_name, "{pastor_name}");
 		assert.equal(fieldValues(tokened).church_legal_name, "{pastor_name}");
@@ -89,7 +84,6 @@ describe("AC:DOC-022 Church Document templates", () => {
 			const pdf = (await pdfPages(await renderDocFile(doc, "pdf", NEUTRAL_EXPORT_THEME, created))).join(" ");
 			const word = docxParts(await renderDocFile(doc, "docx", NEUTRAL_EXPORT_THEME, created));
 			const docx = wordText(word["word/document.xml"]!);
-			// The file without its format tag, which names the format (everyfield.doc/1), not the product.
 			const raw = JSON.stringify({ ...file(id), format: null });
 			for (const text of [pdf, docx, raw]) {
 				const bare = text.replace(/church\s+plant/gi, "").match(/.{0,30}\bplant.{0,30}/i);
@@ -115,7 +109,6 @@ describe("AC:DOC-022 Church Document templates", () => {
 
 describe("AC:DOC-016 body model", () => {
 	test("AC:DOC-016 the body never holds the legal notice or the letterhead", () => {
-		// The class prints the legal notice and the kit the letterhead, outside the editable body.
 		for (const id of EDITABLE) {
 			const text = JSON.stringify(file(id).body);
 			assert.equal(text.includes("not legal advice"), false, id);
@@ -139,21 +132,19 @@ describe("AC:DOC-011 text-document layout and fixed previews", () => {
 	});
 
 	test("AC:DOC-011 every library preview keeps its pinned bytes", async () => {
-		// SHA-256 of each preview at RENDER_PROFILE.layout 4 (the hash-all fixture, all values filled). A change of bytes
-		// regenerates these from fixtures/hash-all.mts and bumps RENDER_PROFILE.layout.
 		const pinned: Record<string, string> = {
 			"commitment-card": "97a1714c88898f90acf8fc5b1c44ff102005aa659e0af09d0a650ec8364d803e",
 			"response-card": "886b00c9c4f76b3c5c248fdf1123a7a36b46c091e543b1cfda0a1724db53361e",
 			"guest-sign-in-sheet": "db61a4b28bdcf8b875d4b506c3ae2d7731fd7f4fc8ad34bc8e7d60ed5f86693f",
-			"vision-meeting-agenda": "6e02c8306f25274eb12d53517fb421cee2adc1c9dc7cab2f64d9aadae069e35d",
-			"member-expectations": "bb6139a56ba3dde890bffca1bd0078e853892a956cbee2997219c71e28de5e38",
-			"launch-team-commitment": "4b4c5affe7012c6c153d5e8544eecb728d971559e98f0ff61005389e59553848",
+			"vision-meeting-agenda": "295184ebe09b5a5d727ce9797757612d1bc9ceb7053f561213da250201c364b0",
+			"member-expectations": "6c4e4fc357099b0a9fd53cefa35d94f1cf54f15f79c7cfa5ae81fc8a16059990",
+			"launch-team-commitment": "bfa24f939953620b05e0c9fd079f37894aeb4e0eafecca0f055f75c09c837790",
 			"follow-up-letter": "c939cef33c4b21b4ba8ce3ed9d477d9f1836cac93f775eed219ca739252485ab",
-			"board-meeting-agenda": "d052c93f9127e1027c74aec9fb0a1809bf88d4145d0a7df1b49896f6edaa7648",
+			"board-meeting-agenda": "44ffcd386a5ad5c85cb5a7597e19e72ed3c788d41deaee86028ac2b1fd535a63",
 			"first-year-budget": "c948ac590a75abe546383e68846b7e4f12b26ad1d64d0e66c7651dde40105c80",
 			"budget-worksheet": "357615ae52c07533192975325d8bc8eab096b69d04da00bb876ba5a7b900216b",
 			"launch-sunday-checklists": "4fd61da39007805617236b09bfc88424cd1446724d0c29cd590c7bba6397682f",
-			bylaws: "f017ee3c9bd4cd9c9bfcd437566075aaae614cd4cef9e8fc51e5e5c586700a9b",
+			bylaws: "81a7cc6a34e2762d0fd15fda731d0c34ee58533b9b244a90409f40a220aa6d6b",
 			"prayer-letter": "eca5f9e4d272722793c23ec517c527cbe104815bfa6d8691b9814f7c1e9b3b61",
 		};
 		const loaded = await library();

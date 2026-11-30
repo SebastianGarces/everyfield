@@ -1,11 +1,3 @@
-// What a result card says (WP-051 slice 2). It runs in node against the module the card uses; no browser.
-//   AC:EVRY-CONTEXT-BOUNDS INV-households-card: a listHouseholds result is a Households card with household words, a
-//     household icon, no link and no person wording.
-//   INV-household-detail: getHousehold and getHouseholdMembers name people in the count; member rows show the household
-//     role and link to the person; no household row links to /people/.
-//   INV-result-card-*: every non-person read has its own title, count noun and rows (T-160): tags, a person's tags and
-//     skills, history, the pipeline, the import template, preview and receipt, and the export as a count card.
-//   INV-result-card-duplicate-pairs: listDuplicatePairs lists each imported person with the person it may duplicate.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cardView } from "../../../apps/web/src/features/evry/conversation/resultView.ts";
@@ -150,7 +142,42 @@ test("a message read is a Messages card with the send time, no person wording an
 	assert.deepEqual(none.facts.slice(0, 1), ["No draft or scheduled message in this church matches."]);
 });
 
-// ---------- each non-person read has its own card (T-160)
+test("INV-communication-child-card: the email cards word a left-out child and a routed child as the Messages record does", () => {
+	const children = [
+		["marked as a child", "Not sent: marked as a child"],
+		["sent to a parent or guardian instead", "Sent to a parent or guardian instead"],
+	];
+	for (const [operation, title] of [
+		["communication.get", "Email results"],
+		["communication.meetingRecipientTracking", "Who got the meeting's emails"],
+	]) {
+		const people = children.map(([value], i) => ({
+			kind: "person",
+			id: [P1, P2][i],
+			label: `Child ${i}`,
+			fields: { result: value, deliveredAt: null, openedAt: null },
+		}));
+		const view = cardView(operation, result(operation, people), null);
+		assert.equal(view.title, title);
+		assert.deepEqual(
+			view.rows.map((r) => r.line),
+			children.map(([, line]) => line),
+		);
+	}
+	const emails = children.map(([value], i) => ({
+		kind: "message",
+		id: [P1, P2][i],
+		label: "Family night",
+		fields: { result: value, sentAt: "Mon 2026-11-09 08:00", deliveredAt: null, openedAt: null },
+	}));
+	const view = cardView("communication.forPerson", result("communication.forPerson", emails), null);
+	assert.equal(view.title, "Emails");
+	assert.deepEqual(
+		view.rows.map((r) => r.line),
+		children.map(([, line]) => `${line} · Mon 2026-11-09 08:00`),
+	);
+});
+
 const T1 = "44444444-4444-4444-8444-444444444441";
 const T2 = "44444444-4444-4444-8444-444444444442";
 const T3 = "44444444-4444-4444-8444-444444444443";
@@ -242,7 +269,6 @@ test("INV-result-card-person-fields: a person's tags and skills have their own t
 });
 
 test("INV-result-card-history: getActivities is a History card that names what happened, with no note text and no people wording", () => {
-	// Midday UTC, so the date reads the same in any time zone the test runs in.
 	const at = "2026-11-03T12:00:00.000Z";
 	const activity = (id, label, fields) => ({
 		kind: "activity",
@@ -438,9 +464,12 @@ test("INV-result-card-import: the template, a preview and a receipt read as a fi
 	);
 	assert.deepEqual([receipt.title, receipt.summary], ["Import results", "3 rows"]);
 	assert.deepEqual(
+		[receipt.lead?.name, receipt.lead?.line, receipt.lead?.href, receipt.lead?.mark],
+		["Import partly complete", "1 added · 1 skipped · 1 failed", null, null],
+	);
+	assert.deepEqual(
 		receipt.rows.map((r) => [r.name, r.line, r.href, r.mark]),
 		[
-			["Import partly complete", "1 added · 1 skipped · 1 failed", null, null],
 			["Row 2", null, `/people/${P1}`, { kind: "status", text: "Added", warn: false }],
 			["Row 3", null, null, { kind: "status", text: "Skipped", warn: false }],
 			["Row 4", "email: the email address is not valid", null, { kind: "status", text: "Failed", warn: true }],
@@ -476,7 +505,7 @@ test("INV-result-card-export: exportPeople is a count card: the export count, no
 	assert.equal(cardView("people.exportPeople", exported(1), null).summary, "1 person");
 });
 
-test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to review card: each imported person links to their page with the person they may duplicate", () => {
+test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to review card that counts pairs: each imported person links to their page with the person they may duplicate", () => {
 	const pair = (id, label, mayDuplicate) => ({
 		kind: "person",
 		id,
@@ -495,7 +524,7 @@ test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to rev
 		),
 		null,
 	);
-	assert.deepEqual([view.title, view.summary, view.icon], ["Duplicates to review", "2 people", "people"]);
+	assert.deepEqual([view.title, view.summary, view.icon], ["Duplicates to review", "2 pairs", "people"]);
 	assert.deepEqual(
 		view.rows.map((r) => [r.name, r.line, r.avatar, r.href, r.mark]),
 		[
@@ -506,7 +535,6 @@ test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to rev
 	assert.deepEqual(view.facts, [
 		"Not included: pairs marked not a duplicate, retired or merged people, pairs no import flagged.",
 	]);
-	// Past the first 100 pairs the total is unknown, and the card says only the first are shown.
 	const partial = cardView(
 		"people.listDuplicatePairs",
 		result("people.listDuplicatePairs", [pair(P1, "John Smith", "Jon Smith")], {
@@ -515,12 +543,220 @@ test("INV-result-card-duplicate-pairs: listDuplicatePairs is a Duplicates to rev
 		}),
 		null,
 	);
-	assert.equal(partial.summary, "1 person");
+	assert.equal(partial.summary, "1 pair");
 	assert.equal(partial.facts[0], "Only the first matches are shown.");
 	const none = cardView("people.listDuplicatePairs", result("people.listDuplicatePairs", []), null);
 	assert.deepEqual(
 		[none.summary, none.facts],
-		["0 people", ["No import has flagged a possible duplicate that still needs review."]],
+		["0 pairs", ["No import has flagged a possible duplicate that still needs review."]],
+	);
+});
+
+test("INV-result-card-tasks: task rows say due, owner and overdue in words and open the task in Tasks", () => {
+	const T1 = "44444444-4444-4444-8444-444444444444";
+	const task = (id, label, fields) => ({ kind: "task", id, label, fields: { status: "not_started", ...fields } });
+	const view = cardView(
+		"tasks.list",
+		result("tasks.list", [
+			task(T1, "Order launch banners", { due: "2026-10-09", overdue: true, owners: "Ana Rivera", needsOwner: false }),
+			task(P1, "Research sound systems", { due: null, overdue: false, owners: null, needsOwner: true }),
+			task(P2, "Pray for the launch", {
+				due: "2026-11-15 09:30 America/Chicago",
+				owners: "you",
+				status: "in_progress",
+			}),
+			task(H, "Set out chairs", { owners: null, needsOwner: true, parentId: T1 }),
+		]),
+		null,
+	);
+	assert.equal(view.title, "Tasks");
+	assert.equal(view.summary, "4 tasks");
+	assert.equal(view.icon, "task");
+	assert.deepEqual(
+		view.rows.map((r) => [r.name, r.line, r.mark, r.avatar, r.href]),
+		[
+			[
+				"Order launch banners",
+				"Due Oct 9 · Ana Rivera",
+				{ kind: "status", text: "Overdue", warn: true },
+				"task",
+				`/tasks?task=${T1}`,
+			],
+			["Research sound systems", "Needs owner", null, "task", `/tasks?task=${P1}`],
+			[
+				"Pray for the launch",
+				"Due Nov 15, 9:30 AM · Yours",
+				{ kind: "status", text: "In progress", warn: false },
+				"task",
+				`/tasks?task=${P2}`,
+			],
+			["Set out chairs", "Needs owner", null, "task", `/tasks?task=${T1}`],
+		],
+	);
+	const count = cardView(
+		"tasks.count",
+		result(
+			"tasks.count",
+			[
+				{ kind: "tally", id: "status:not_started", label: "not_started", fields: { count: 3, of: "tasks" } },
+				{ kind: "tally", id: "checklist", label: "checklist rows", fields: { count: 2, complete: 1 } },
+			],
+			{ total: 5 },
+		),
+		null,
+	);
+	assert.equal(count.summary, "5 tasks");
+	assert.deepEqual(
+		count.rows.map((r) => [r.name, r.line]),
+		[
+			["Not started", "3 tasks"],
+			["Checklist items", "1 of 2 items done"],
+		],
+	);
+});
+
+test("INV-result-card-phases: the journey names the current phase and its start, and a criterion without data says so", () => {
+	const journey = cardView(
+		"phases.readHistory",
+		result("phases.readHistory", [
+			{
+				kind: "phase",
+				id: "current",
+				label: "Core Group Development",
+				fields: { current: true, phase: "1", since: "2026-08-03", timeZone: "America/Chicago", declarable: false },
+			},
+			{
+				kind: "phase",
+				id: "entry:1",
+				label: "Discovery",
+				fields: {
+					entry: "movement",
+					direction: "backward",
+					reason: "Starting over",
+					by: "Nate Ellis",
+					on: "2026-04-01",
+				},
+			},
+		]),
+		null,
+	);
+	assert.deepEqual(
+		[journey.title, journey.summary, journey.icon],
+		["Phase journey", "Core Group Development", "phase"],
+	);
+	assert.equal(journey.rows[0].line, "Current phase · since Aug 3, 2026");
+	assert.deepEqual(journey.rows[1].mark, { kind: "status", text: "Backward", warn: true });
+	assert.ok(journey.rows.every((r) => r.href === null));
+
+	const readiness = cardView(
+		"phases.readReadiness",
+		result("phases.readReadiness", [
+			{ kind: "phase", id: "1", label: "Core Group Development", fields: { next: "Launch Team Formation" } },
+			{ kind: "criterion", id: "committed_adults", label: "30 committed adults", fields: { status: "no data yet" } },
+			{ kind: "criterion", id: "worship_leader", label: "Worship leader identified", fields: { status: "met" } },
+		]),
+		null,
+	);
+	assert.deepEqual([readiness.title, readiness.summary], ["Exit criteria", "2 criteria"]);
+	assert.deepEqual(
+		readiness.rows.map((r) => [r.name, r.line]),
+		[
+			["Core Group Development", "Before Launch Team Formation"],
+			["30 committed adults", "No data yet"],
+			["Worship leader identified", "Met"],
+		],
+	);
+
+	const criteria = cardView(
+		"intelligence.readExitCriteria",
+		result("intelligence.readExitCriteria", [
+			{ kind: "phase", id: "1", label: "Core Group Development", fields: { next: "Launch Team Formation" } },
+			{
+				kind: "criterion",
+				id: "committed_adults",
+				label: "30 committed adults",
+				fields: { status: "not met", reading: "18 of 30 committed adults" },
+			},
+			{
+				kind: "criterion",
+				id: "geographic_area",
+				label: "Geographic area set",
+				fields: { status: "no data yet", reading: null },
+			},
+		]),
+		null,
+	);
+	assert.deepEqual(
+		criteria.rows.map((r) => [r.name, r.line]),
+		[
+			["Core Group Development", "Before Launch Team Formation"],
+			["30 committed adults", "Not met · 18 of 30 committed adults"],
+			["Geographic area set", "No data yet"],
+		],
+	);
+
+	const steps = cardView(
+		"intelligence.readJourney",
+		result("intelligence.readJourney", [
+			{
+				kind: "phase",
+				id: "d1",
+				label: "Launch Sunday scheduled",
+				fields: {
+					entry: "launch_date",
+					fromDate: null,
+					toDate: "2027-03-07",
+					reason: null,
+					by: "Nate",
+					on: "2026-10-01",
+				},
+			},
+			{
+				kind: "phase",
+				id: "m1",
+				label: "Core Group Development",
+				fields: { entry: "movement", direction: "forward", reason: "Weekly meetings", by: "Nate", on: "2026-08-03" },
+			},
+		]),
+		null,
+	);
+	assert.deepEqual(
+		steps.rows.map((r) => [r.name, r.line]),
+		[
+			["Launch Sunday scheduled", "to Mar 7, 2027 · Nate · Oct 1, 2026"],
+			["Moved to Core Group Development", "Weekly meetings · Nate · Aug 3, 2026"],
+		],
+	);
+});
+
+test("INV-result-card-corrections: a correction row lists each field old to new, and a row in another shape breaks nothing", async () => {
+	const { cardView } = await import("../../../apps/web/src/features/evry/conversation/resultView.ts");
+	const row = (changes) => ({
+		kind: "correction",
+		id: "c1",
+		label: "interview corrected 2026-11-13",
+		fields: { recordType: "interview", correctedAt: "2026-11-13T18:00:00Z", reason: null, changes },
+	});
+	const result = (rows) => ({
+		operation: "people.listRecordCorrections",
+		status: "available",
+		rows,
+		total: rows.length,
+		page: 1,
+		next: null,
+		completeness: "complete",
+		exclusions: [],
+	});
+	const view = cardView(
+		"people.listRecordCorrections",
+		result([row(JSON.stringify([{ field: "occurredOn", old: "2026-11-12", new: "2026-10-02" }]))]),
+		null,
+	);
+	assert.deepEqual(view.rows[0].details, [{ label: "Date", value: "2026-11-12 → 2026-10-02" }]);
+	assert.equal(view.summary, "1 correction");
+	assert.equal(
+		cardView("people.listRecordCorrections", result([row("occurredOn: a -> b")]), null).rows[0].details,
+		undefined,
 	);
 });
 
@@ -599,6 +835,84 @@ test("INV-meetings-list: a meetings list row says when and where in the church's
 	);
 });
 
+test("INV-result-card-follow-ups: follow-up, contact log and account rows name owners, outcomes and roles in words", () => {
+	const follow = cardView(
+		"tasks.listFollowUpOwners",
+		result("tasks.listFollowUpOwners", [
+			{
+				kind: "follow_up",
+				id: H,
+				label: "Daniel Cruz",
+				fields: {
+					personId: P1,
+					needsOwner: true,
+					owners: null,
+					due: "2026-11-12",
+					overdue: true,
+					from: "meeting: Interest night",
+					lastOutcome: "attempted_no_contact",
+				},
+			},
+		]),
+		null,
+	);
+	assert.equal(follow.summary, "1 follow-up");
+	assert.deepEqual(
+		follow.rows.map((r) => [r.name, r.line, r.mark, r.avatar, r.photoFor, r.href]),
+		[
+			[
+				"Daniel Cruz",
+				"Nobody assigned · Due Nov 12 · From Interest night · Last: Attempt, no conversation",
+				{ kind: "status", text: "Overdue", warn: true },
+				"person",
+				P1,
+				`/people/${P1}`,
+			],
+		],
+	);
+	const contact = (id, outcome, channel, state = "effective") => ({
+		kind: "contact",
+		id,
+		label: outcome,
+		fields: { personId: P1, outcome, channel, occurredAt: "2026-11-05T21:30:00.000Z", recordedBy: "Ana Rivera", state },
+	});
+	const log = cardView(
+		"followups.listContactHistory",
+		result("followups.listContactHistory", [
+			contact(H, "contacted", "phone"),
+			contact(P2, "attempted_no_contact", "text", "corrected"),
+			contact(P1, "administrative_completion", null),
+		]),
+		null,
+	);
+	assert.equal(log.title, "Contact log");
+	assert.equal(log.summary, "3 entries");
+	assert.deepEqual(
+		log.rows.map((r) => [r.name, r.line, r.mark?.text ?? null, r.href]),
+		[
+			["Call — conversation", "Nov 5, 2026 · Recorded by Ana Rivera", null, `/people/${P1}`],
+			["Attempt, no conversation", "Nov 5, 2026 · Text message · Recorded by Ana Rivera", "Corrected", `/people/${P1}`],
+			["Admin completion", "Nov 5, 2026 · Recorded by Ana Rivera", null, `/people/${P1}`],
+		],
+	);
+	const seats = cardView(
+		"tasks.eligibleAssignees",
+		result("tasks.eligibleAssignees", [
+			{ kind: "account", id: H, label: "Nate Ellis", fields: { role: "owner", canOwnFollowUps: true, you: true } },
+			{ kind: "account", id: P1, label: "Carlos Mendez", fields: { role: "member", canOwnFollowUps: false } },
+		]),
+		null,
+	);
+	assert.equal(seats.summary, "2 accounts");
+	assert.deepEqual(
+		seats.rows.map((r) => [r.name, r.line, r.avatar, r.photoFor, r.href]),
+		[
+			["Nate Ellis", "You · Owner · Can own follow-ups", "person", null, null],
+			["Carlos Mendez", "Member · Can't own follow-ups", "person", null, null],
+		],
+	);
+});
+
 test("INV-meetings-agenda: the agenda card leads with the app's print link, opened in a new tab, then the saved sections in order", () => {
 	const view = cardView(
 		"meetings.readAgenda",
@@ -616,5 +930,131 @@ test("INV-meetings-agenda: the agenda card leads with the app's print link, open
 			["Welcome and coffee", "4:00 pm · 15 min", null, false],
 			["Our story and vision", "4:15 pm · 20 min", null, false],
 		],
+	);
+});
+
+test("INV-result-card-dates: calendar cards name the local date and time, the zone and a repeated or skipped time", () => {
+	const date = (operation, fields) =>
+		cardView(
+			operation,
+			result(operation, [{ kind: "date", id: "d", label: String(fields.local ?? "d"), fields }]),
+			null,
+		);
+	const today = date("calendar.getContext", {
+		zone: "America/Chicago",
+		today: "2026-10-13",
+		weekday: "Tuesday",
+		offset: "-05:00",
+		zoneName: "CDT",
+	});
+	assert.deepEqual([today.title, today.summary, today.icon], ["Today", "1 date", "date"]);
+	assert.deepEqual(
+		today.rows.map((r) => [r.name, r.line, r.mark, r.href]),
+		[["Tuesday · 2026-10-13", "America/Chicago · CDT", null, null]],
+	);
+	const fold = date("calendar.resolve", {
+		status: "ambiguous",
+		local: "2026-11-01T01:30",
+		zone: "America/New_York",
+		option1: "Sun, Nov 1, 2026, 1:30 AM EDT",
+		option2: "Sun, Nov 1, 2026, 1:30 AM EST",
+	});
+	assert.equal(fold.title, "Date check");
+	assert.deepEqual(
+		fold.rows.map((r) => [r.name, r.line, r.mark]),
+		[["Sun, Nov 1, 2026, 1:30 AM", "Happens twice · America/New_York", null]],
+	);
+	const gap = date("calendar.resolve", { status: "nonexistent", local: "2027-03-14T02:30", zone: "America/New_York" });
+	assert.deepEqual(
+		[gap.rows[0].name, gap.rows[0].line],
+		["Sun, Mar 14, 2027, 2:30 AM", "Skipped by the clocks · America/New_York"],
+	);
+	const exact = date("calendar.resolve", {
+		status: "exact",
+		local: "2026-11-20T09:00",
+		zone: "America/New_York",
+		shows: "Fri, Nov 20, 2026, 9:00 AM EST",
+	});
+	assert.deepEqual(
+		exact.rows.map((r) => [r.name, r.line, r.mark]),
+		[["Fri, Nov 20, 2026, 9:00 AM", "EST · America/New_York", null]],
+	);
+});
+
+test("INV-result-card-launch-guests: a guest name's People matches are listed under the named guests, never counted as guests", () => {
+	const guest = (id, label) => ({ kind: "person", id, label, fields: { guest: "Launch Sunday first-time guest" } });
+	const match = {
+		kind: "person",
+		id: P2,
+		label: "Maria Lopez",
+		fields: { match: "Maria Lopez", detail: null, alreadyGuest: false },
+	};
+	const view = cardView(
+		"launch.readDebrief",
+		result("launch.readDebrief", [guest(H, "Ana Silva"), guest(P1, "Ben Cho"), match], { total: 2 }),
+		null,
+	);
+	assert.equal(view.summary, "2 named guests");
+	assert.deepEqual(
+		view.rows.map((r) => r.name),
+		["Ana Silva", "Ben Cho", "Maria Lopez"],
+	);
+});
+
+test("INV-evry-recipes: suggested follow-up steps say what to ask for and link nowhere, so no step runs from the list", () => {
+	const step = (id, label, say) => ({
+		kind: "step",
+		id,
+		label,
+		fields: { order: 1, operation: id, say, review: "its own review card" },
+	});
+	const view = cardView(
+		"evry.readWorkflowHint",
+		result("evry.readWorkflowHint", [
+			step(
+				"meetings.finalizeAttendance",
+				"Mark who came and finalize attendance",
+				"mark <names> as attended and finalize",
+			),
+			step("tasks.createFollowUp", "Create a follow-up with each first-time guest", "create a follow-up with <name>"),
+		]),
+		null,
+	);
+	assert.equal(view.title, "Suggested steps");
+	assert.deepEqual(
+		view.rows.map((r) => [r.name, r.line, r.href, r.mark]),
+		[
+			["Mark who came and finalize attendance", 'Say "mark <names> as attended and finalize"', null, null],
+			["Create a follow-up with each first-time guest", 'Say "create a follow-up with <name>"', null, null],
+		],
+	);
+});
+
+test("an account's empty document results speak of its own documents, a church's of the church", () => {
+	const empty = (facts) => ({
+		...result("documents.listOwned", []),
+		status: "not_found",
+		...(facts && { facts }),
+	});
+	const summary = (facts) => JSON.stringify(cardView("documents.listOwned", empty(facts), null));
+	assert.match(summary({ own: true }), /No document of yours matches\./);
+	assert.doesNotMatch(summary({ own: true }), /church/);
+	assert.match(summary(null), /No document in this church matches/);
+});
+
+test("a Discovery template's blanks read as left for the planter, and a church template's fields keep their source", () => {
+	const lines = (fields) =>
+		cardView(
+			"documents.templates.get",
+			result("documents.templates.get", [
+				{ kind: "template", id: "bylaws", label: "Bylaws", fields: { about: "How the church plant is governed." } },
+				{ kind: "item", id: "f", label: "[church name]", fields },
+			]),
+			null,
+		).rows.map((r) => r.line);
+	assert.equal(lines({ blank: true, filledBy: "the user" }).at(-1), "Left blank for you to fill in");
+	assert.equal(
+		lines({ key: "church_name", required: true, filledFrom: "church details" }).at(-1),
+		"Required · Filled from church details",
 	);
 });

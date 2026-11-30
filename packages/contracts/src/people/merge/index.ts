@@ -5,29 +5,10 @@ import { commandEnvelope } from "../../common/writes.ts";
 import { criterionRating, interviewResult } from "../assessments/index.ts";
 import { actorAttribution } from "../results.ts";
 import { pageInput, stage } from "../values.ts";
-import { inverseConflict, mergeBlocker, referenceKind, referenceTreatment } from "./errors.ts";
+import { blockers, inverseConflict, mergeField, referenceKind, referenceTreatment, unmergeField } from "./errors.ts";
 
 export * from "./errors.ts";
 
-// Duplicate review, merge, guarded Unmerge and record corrections (REQ-PPL-015, 016, 017, 024, 025, REQ-MUL-017).
-// Owner and Admin only, except the merged-person destination, which any reader of the church may follow. The server
-// takes the church or organization from the session and the actor from the request.
-
-/** The Person facts a merge review lets the reviewer take from either side. Plant-only facts exist on plant people. */
-export const mergeField = z.enum([
-	"displayName",
-	"firstName",
-	"lastName",
-	"email",
-	"phone",
-	"address",
-	"source",
-	"summaryNotes",
-	"birthDate",
-	"adultClassification",
-	"household",
-	"photo",
-]);
 export const plantOnlyMergeFields = ["source", "adultClassification", "household", "photo", "birthDate"] as const;
 export const mergeSide = z.enum(["source", "survivor"]);
 
@@ -36,14 +17,28 @@ const distinct = (v: { sourceId: string; survivorId: string }) => v.sourceId !==
 
 export const mergeReviewRequest = z.strictObject(pair).refine(distinct);
 const side = z.strictObject({ personId, revision, displayName: z.string(), linkedAccount: z.boolean() });
+const meeting = z.string().min(1).max(300);
+export const attendanceChange = z.discriminatedUnion("change", [
+	z.strictObject({ change: z.literal("combined"), meeting, presence: z.enum(["attended", "excused", "absent"]) }),
+	z.strictObject({
+		change: z.literal("rsvp_replaced"),
+		meeting,
+		pendingPersonId: personId,
+		answer: z.enum(["confirmed", "declined"]),
+	}),
+	z.strictObject({ change: z.literal("inviter_cleared"), meeting, inviterPersonId: personId }),
+	z.strictObject({
+		change: z.literal("follow_up_combined"),
+		meeting,
+		state: z.enum(["open", "complete", "no_longer_needed"]),
+	}),
+]);
 export const mergeReview = z.strictObject({
 	source: side,
 	survivor: side,
-	// Every field whose values differ, with both values, so the reviewer chooses knowingly.
 	fields: z
 		.array(z.strictObject({ field: mergeField, source: z.unknown(), survivor: z.unknown() }))
 		.max(mergeField.options.length),
-	// Plant people only: the stage and current commitment the survivor keeps.
 	stage: z.strictObject({ source: stage, survivor: stage, result: stage }).nullable(),
 	commitment: z
 		.strictObject({
@@ -54,11 +49,11 @@ export const mergeReview = z.strictObject({
 	references: z
 		.array(z.strictObject({ kind: referenceKind, count: z.int().min(1), treatment: referenceTreatment }))
 		.max(referenceKind.options.length),
-	blockers: z.strictObject({
-		causes: z.array(mergeBlocker).max(3),
-		references: z.array(referenceKind).max(referenceKind.options.length),
-	}),
-	// The exact state reviewed: both Persons and every reference they hold. A merge against a different state is refused.
+	blockers: z.strictObject(blockers),
+	openFollowUps: z.array(z.strictObject({ personId, meeting: z.string(), dueDate: localDate })).max(200),
+	attendance: z.array(attendanceChange).max(600),
+	openTasks: z.array(z.strictObject({ title: z.string(), dueDate: localDate.nullable() })).max(200),
+	openKitItems: z.array(z.strictObject({ meeting, text: z.string() })).max(200),
 	reviewDigest: digest,
 });
 
@@ -68,7 +63,6 @@ export const mergePeopleRequest = z.strictObject({
 		.strictObject({
 			...pair,
 			reviewDigest: digest,
-			// A field left out keeps the survivor's value.
 			fieldChoices: z.partialRecord(mergeField, mergeSide).default({}),
 		})
 		.refine(distinct),
@@ -88,7 +82,6 @@ export const mergedPersonDestinationRequest = z.strictObject({ personId });
 export const mergedPersonDestination = z.strictObject({
 	personId,
 	status: z.enum(["live", "retired", "merged"]),
-	// The Person to open: the survivor of a merged Person, otherwise the Person itself.
 	destinationId: personId,
 	mergeId: recordId.nullable(),
 });
@@ -101,10 +94,13 @@ export const unmergePreview = z.strictObject({
 	mergedAt: instant,
 	state: z.enum(["merged", "unmerged"]),
 	restores: moved,
-	// Survivor fields the merge changed, which Unmerge sets back.
 	fields: z.array(mergeField).max(mergeField.options.length),
-	conflicts: z.array(inverseConflict).max(3),
-	// The survivor revision this preview saw; Unmerge is refused if it changed.
+	conflicts: z.array(inverseConflict).max(inverseConflict.options.length),
+	changed: z.array(referenceKind).max(referenceKind.options.length),
+	changedFields: z.array(unmergeField).max(unmergeField.options.length),
+	stays: moved,
+	staysFields: z.array(unmergeField).max(unmergeField.options.length),
+	attendance: z.array(attendanceChange).max(600),
 	reviewRevision: revision,
 });
 export const unmergePeopleRequest = commandEnvelope(z.strictObject({ mergeId: recordId }));
@@ -119,8 +115,6 @@ export const unmergeResult = z.strictObject({
 	receiptId: recordId,
 });
 
-// REQ-PPL-015: ordinary correction fields only. Original recorder, recorded instant, witness and document stay; stage
-// never replays.
 const notes = z.string().trim().max(5000).nullable();
 const lens = z.strictObject({ score: z.int().min(1).max(5), notes });
 const criterion = z.strictObject({ rating: criterionRating, notes });
@@ -146,13 +140,8 @@ export const interviewCorrection = z
 		nextSteps: notes.optional(),
 	})
 	.refine(someChange);
-// A card's date and kind change through people.correctCommitmentLifecycle; its notes change here.
 export const commitmentCorrection = z.strictObject({ notes });
 export const recordType = z.enum(["assessment", "interview", "commitment"]);
-// The expected revision is the record's. The Person is the one the corrector reviewed: a record that has since moved to
-// another Person, by merge or Unmerge, refuses the correction.
-// The reason is optional: omitted, empty or whitespace-only all mean no reason (D-6).
-/** The longest reason a correction may give, in characters. */
 export const EDIT_REASON_MAX = 5000;
 const editReason = z
 	.string()
@@ -185,7 +174,6 @@ export const recordCorrection = z.strictObject({
 	correctedAt: instant,
 	actor: actorAttribution,
 	reason: z.string().nullable(),
-	// Each changed field with its old and new value, as the record holds it.
 	changes: z.array(z.strictObject({ field: z.string(), old: z.unknown(), new: z.unknown() })).min(1),
 });
 export const recordCorrectionsResult = z.strictObject({
@@ -195,5 +183,5 @@ export const recordCorrectionsResult = z.strictObject({
 	total: z.int().min(0),
 });
 
-// MUL-017: organization people find duplicates of one Person, never a guess at identity.
 export const organizationDuplicatesRequest = z.strictObject({ personId });
+export * from "./copy.ts";

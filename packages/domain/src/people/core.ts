@@ -1,5 +1,5 @@
 import { requestIdentity } from "@everyfield/contracts/common";
-import type { Database, Transaction } from "@everyfield/db/client";
+import type { Database } from "@everyfield/db/client";
 import {
 	and,
 	desc,
@@ -13,13 +13,12 @@ import {
 	type SQLWrapper,
 } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
-import { randomUUID } from "node:crypto";
-import { hash } from "../operations/canonical.ts";
+import { actorToken, hash } from "../operations/canonical.ts";
 import "server-only";
 import { z } from "zod";
 import { effectiveAdult, plantTodaySql } from "./adult.ts";
 import { readPipelinePerson } from "../access/pipeline.ts";
-import { boundWrite, currentActor, liveRead, RequestActor } from "../access/session.ts";
+import { boundWrite, currentActor, liveRead, RequestActor, type WriteTx } from "../access/session.ts";
 import {
 	auditSavepoint,
 	finishAudit,
@@ -27,18 +26,31 @@ import {
 	checkedRead,
 	declareWrite,
 	prepareWrite,
-	WriteUnavailable,
 	type AuditWrite,
 	type WritePath,
 } from "../operations/writes.ts";
-export { hash };
+export { actorToken, hash };
 
 import { revision } from "@everyfield/contracts/common";
 import type { PeopleContext, PeopleReply, PeopleWriteContext } from "@everyfield/contracts/people";
 import * as c from "@everyfield/contracts/people";
+import { defineRefusals, type Deny } from "../operations/refusals.ts";
 
-export type Tx = Transaction;
-/** A read-only request observation. Its owner and session derive from one native authority. */
+export type Tx = WriteTx;
+export function only<T>(rows: readonly T[], what: string): T {
+	const [row] = rows;
+	if (row === undefined) throw Error(`${what} was not returned`);
+	return row;
+}
+export function known<K, V>(map: ReadonlyMap<K, V>, key: K, what: string): V {
+	const value = map.get(key);
+	if (value === undefined) throw Error(`${what} ${String(key)} was not read`);
+	return value;
+}
+function retiredAt(p: { id: string; retired_at: Date | null }) {
+	if (!p.retired_at) throw Error(`Person ${p.id} left the live state without a retirement time`);
+	return p.retired_at.toISOString();
+}
 export class PeopleReadContext {
 	readonly authority: RequestActor;
 	constructor(authority: RequestActor) {
@@ -53,67 +65,19 @@ export class PeopleReadContext {
 }
 export type Context = PeopleContext | PeopleReadContext;
 export type WriteContext = PeopleWriteContext;
-export class Refusal extends Error {
-	readonly code: z.infer<typeof c.peopleError>["code"];
-	readonly details: object;
-	constructor(code: z.infer<typeof c.peopleError>["code"], details: object = {}) {
-		super(code);
-		this.code = code;
-		this.details = details;
-	}
-}
-export function deny(code: Refusal["code"] = "unavailable", details?: object): never {
-	throw new Refusal(code, details);
-}
-function refused(error: Refusal): PeopleReply<never> {
-	// Each refusal code declares its own retry eligibility.
-	const retry = c.peopleError.options.find((o) => o.shape.code.value === error.code)!.shape.retry.value;
-	return {
-		status: "refused",
-		error: c.peopleError.parse({
-			code: error.code,
-			details: error.details,
-			correlationId: randomUUID(),
-			retry,
-		}),
-	};
-}
-export async function readReply<T>(body: () => Promise<T>): Promise<PeopleReply<T>> {
-	try {
-		return { status: "ok", value: await body() };
-	} catch (error) {
-		if (error instanceof WriteUnavailable) return refused(new Refusal("unavailable"));
-		if (!(error instanceof Refusal)) throw error;
-		return refused(error);
-	}
-}
+const refusals = defineRefusals(c.peopleError, { writeUnavailable: "unavailable" });
+export const { Refusal, settle: readReply } = refusals;
+export const deny: Deny<typeof c.peopleError> = refusals.deny;
 export async function reply<T>(tx: Tx, body: () => Promise<T>): Promise<PeopleReply<T>> {
 	if (boundWrite(tx)) return { status: "ok", value: await body() };
-	try {
-		return { status: "ok", value: await auditSavepoint(tx, async () => body()) };
-	} catch (error) {
-		if (error instanceof WriteUnavailable) return refused(new Refusal("unavailable"));
-		if (!(error instanceof Refusal)) throw error;
-		return refused(error);
-	}
+	return readReply(() => auditSavepoint(tx, async () => body()));
 }
 
-/**
- * reply for a producer whose refusals all come before its one write statement: a refusal leaves nothing to roll back
- * and a database error aborts the caller's transaction either way, so it needs no savepoint.
- */
 export async function replyWithoutSavepoint<T>(tx: Tx, body: () => Promise<T>): Promise<PeopleReply<T>> {
 	if (boundWrite(tx)) return { status: "ok", value: await body() };
-	try {
-		return { status: "ok", value: await body() };
-	} catch (error) {
-		if (error instanceof WriteUnavailable) return refused(new Refusal("unavailable"));
-		if (!(error instanceof Refusal)) throw error;
-		return refused(error);
-	}
+	return readReply(body);
 }
 
-/** The native request owns rollback, so a successful write needs no nested savepoint. */
 export async function withPeopleWrite<T>(
 	db: Database,
 	authority: RequestActor,
@@ -145,27 +109,18 @@ export async function authorize(tx: Tx, context: Context, write = false) {
 	return seated(context, actor, write);
 }
 function seated(context: Context, actor: Awaited<ReturnType<typeof currentActor>>, write: boolean) {
-	if (actor.status !== "active" || !["plant", "organization"].includes(context.selected.kind)) deny();
+	if (actor.status !== "active" || !["plant", "organization"].includes(context.selected.kind)) deny("unavailable");
 	const seat = actor.context;
-	if (seat.kind !== "seat") deny();
-	if (write && !isAdministrator(actor)) deny();
+	if (seat.kind !== "seat") deny("unavailable");
+	if (write && !isAdministrator(actor)) deny("unavailable");
 	return { ...actor, context: seat };
 }
-/**
- * The actor a read resolved and the live access check (C13, C22) each of its statements repeats. An organization Admin
- * reads every person, so the check keeps that Admin role; any other reader's role does not change what it reads.
- */
 export async function authorizeRead(tx: Tx, context: Context) {
 	return readGate(context, await authorize(tx, context));
 }
-/**
- * The request's cached viewer may write: no statement. A write that first does costly work outside its transaction
- * (reading a file back from the bucket) refuses a Member here; the write checks live authority again (C13).
- */
 export function authorizeCachedWrite(context: PeopleReadContext) {
 	return seated(context, context.authority.actor, true);
 }
-/** `authorizeRead` for the request's cached viewer, which needs no statement and so no transaction. */
 export function authorizeCachedRead(context: PeopleReadContext) {
 	return readGate(context, seated(context, context.authority.actor, false));
 }
@@ -176,12 +131,11 @@ function readGate(context: Context, actor: ActiveActor) {
 		gate: liveRead({ session: context.session, owner: context.selected, seatId: actor.context.seatId }, admin),
 	};
 }
-/** A write's statements need no read gate: its locked authority holds until COMMIT (D70). */
 export const lockedWrite = sql`true`;
 export async function lockOwner(tx: Tx, context: Context) {
 	const locked = boundWrite(tx);
 	if (locked && locked.selected.id === context.selected.id && locked.selected.kind === context.selected.kind) return;
-	if (!(await RequestActor.claimWrite(tx, context.session, context.selected))) deny();
+	if (!(await RequestActor.claimWrite(tx, context.session, context.selected))) deny("unavailable");
 }
 export const personRow = z.object({
 	id: z.uuid(),
@@ -212,44 +166,40 @@ export const personRow = z.object({
 	linked_account_id: z.uuid().nullable(),
 	revision,
 	pipeline_position: z.string().nullable(),
-	/** The plant-local current date, read with the row so the adult or child value needs no statement of its own. */
 	plant_today: z.string().nullable().optional(),
 });
-/** Every Person column and the plant-local current date, for a read that projects the row. */
 export const personColumns = {
 	...getTableColumns(tables.person),
 	plant_today: sql<string | null>`${plantTodaySql(sql`${tables.person.plant_id}`)}`.as("plant_today"),
 };
 export type Person = z.infer<typeof personRow>;
-/** One Person row. A write passes `true` and locks it for update; a read passes its C13 gate and takes no lock. */
+export const personQuery = (tx: Tx, context: Pick<Context, "selected">, id: string, where?: SQL) =>
+	tx
+		.select(personColumns)
+		.from(tables.person)
+		.where(and(eq(tables.person.id, id), eq(tables.person.tenant_id, context.selected.id), where, unremoved(tx)));
 export async function person(
 	tx: Tx,
 	context: Pick<Context, "selected">,
 	id: string,
 	lock: true | SQL,
 ): Promise<Person> {
-	const query = tx
-		.select(personColumns)
-		.from(tables.person)
-		.where(
-			and(
-				eq(tables.person.id, id),
-				eq(tables.person.tenant_id, context.selected.id),
-				lock === true ? undefined : lock,
-				unremoved(tx),
-			),
-		);
-	// A native write's first attempt reads without the lock; its final statement repeats the read with the lock.
+	const query = personQuery(tx, context, id, lock === true ? undefined : lock);
 	const checked = lock === true ? await checkedRead(tx, query.getSQL(), sql`FOR UPDATE OF ${tables.person}`) : null;
 	if (checked) {
-		if (!checked[0]) deny();
+		if (!checked[0]) deny("unavailable");
 		return personRow.parse(checked[0]);
 	}
 	const rows = await (lock === true ? query.for("update", { of: tables.person }) : query);
-	if (!rows[0]!) deny();
-	return personRow.parse(rows[0]!);
+	if (!rows[0]) deny("unavailable");
+	return personRow.parse(rows[0]);
 }
-/** The Person is not removed from its organization (C13). */
+export async function lockPersonWith(tx: Tx, context: Pick<Context, "selected">, id: string, columns: SQL) {
+	const subject = sql`subject AS MATERIALIZED (${personQuery(tx, context, id).getSQL()} FOR UPDATE OF ${tables.person})`;
+	const r = await tx.execute(sql`WITH ${subject} SELECT subject.*, ${columns} FROM subject`);
+	const row = r.rows[0] ?? deny("unavailable");
+	return { person: personRow.parse(row), row };
+}
 const unremoved = (tx: Tx) =>
 	notExists(
 		tx
@@ -262,24 +212,22 @@ const unremoved = (tx: Tx) =>
 				),
 			),
 	);
-/** The reader's authority over one Person. Pass the actor a reader already resolved to avoid a second lookup. */
 export async function canReadPerson(tx: Tx, context: Context, p: Person, actor?: ActiveActor) {
 	const a = actor ?? (await authorize(tx, context));
 	if (context.selected.kind === "organization" && !isAdministrator(a)) {
 		const r = await readPipelinePerson(tx, context.session, context.selected, {
 			personId: p.id,
 		});
-		if (r.status !== "allowed") deny();
+		if (r.status !== "allowed") deny("unavailable");
 	}
 	return a;
 }
 export async function project(tx: Tx, context: Context, p: Person, gate: SQL) {
-	return (await projectPeople(tx, context, [p], gate))[0]!;
+	return only(await projectPeople(tx, context, [p], gate), `Projected person ${p.id}`);
 }
 export async function projectPeople(tx: Tx, context: Context, rows: Person[], gate: SQL) {
 	const people = await withToday(tx, context, rows);
 	const known = context.selected.kind === "plant" && people.some((p) => p.commitment_state !== "unknown");
-	// Commitment evidence is another row: a native write that answers with it runs in the gate's transaction (C88).
 	if (known) await declareWrite(tx, "established");
 	const evidence = known
 		? await tx
@@ -306,7 +254,6 @@ export async function projectPeople(tx: Tx, context: Context, rows: Person[], ga
 		: [];
 	return projectWith(context, people, evidence);
 }
-/** A new or just-updated row has no plant-local date yet; one statement reads it, and only for a person with a birth date. */
 async function withToday(tx: Tx, context: Context, people: Person[]) {
 	if (context.selected.kind !== "plant" || !people.some((p) => p.birth_date && p.plant_today === undefined))
 		return people;
@@ -317,7 +264,6 @@ async function withToday(tx: Tx, context: Context, people: Person[]) {
 		.where(eq(tables.plant.id, context.selected.id))) as [{ today: string }];
 	return people.map((p) => ({ ...p, plant_today: p.plant_today ?? today }));
 }
-/** The commitment card a plant Person's projection names: the latest valid one. */
 export type Evidence = {
 	person_id: string;
 	id: string;
@@ -325,11 +271,23 @@ export type Evidence = {
 	signed_on: string;
 	revision: string;
 };
-/** The latest valid card of one Person (`person` may name an outer row) as one JSON value, for a read that projects it in its own statement. */
+export const evidenceOf = (raw: unknown): Evidence[] =>
+	raw
+		? [
+				z
+					.object({
+						person_id: z.uuid(),
+						id: z.uuid(),
+						kind: z.enum(["core_group", "launch_team"]),
+						signed_on: z.string(),
+						revision: z.string(),
+					})
+					.parse(raw),
+			]
+		: [];
 export const evidenceJson = (plant: string, person: SQL) =>
 	sql`(SELECT jsonb_build_object('person_id',k.person_id,'id',k.id,'kind',k.kind,'signed_on',k.signed_on::text,'revision',k.revision::text)
  FROM commitment k WHERE k.plant_id=${plant}::uuid AND k.person_id=${person} AND k.voided_at IS NULL ORDER BY k.signed_on DESC,k.id DESC LIMIT 1)`;
-/** People projected with the cards their caller already read. */
 export function projectWith(context: Pick<Context, "selected">, people: Person[], evidence: Evidence[]) {
 	const byPerson = new Map(evidence.map((e) => [e.person_id, e]));
 	return people.map((p) => {
@@ -352,10 +310,10 @@ export function projectWith(context: Pick<Context, "selected">, people: Person[]
 				p.state === "live"
 					? { state: "live" }
 					: p.state === "retired"
-						? { state: "retired", retiredAt: p.retired_at!.toISOString() }
+						? { state: "retired", retiredAt: retiredAt(p) }
 						: {
 								state: "merged",
-								retiredAt: p.retired_at!.toISOString(),
+								retiredAt: retiredAt(p),
 								survivorId: p.merged_into_person_id,
 							},
 		};
@@ -416,7 +374,6 @@ function contactPatch(patch: object) {
 		Object.entries(contactValues(patch)).map(([key, value]) => [key, sql`${sql.param(value)}`]),
 	);
 }
-/** The locked fact supplies the reply; the change and audit append together. */
 export async function patchPerson(
 	tx: Tx,
 	ctx: Pick<Context, "selected">,
@@ -456,11 +413,38 @@ export function personChanges(before?: Revisioned, after?: Revisioned) {
 	};
 }
 
-/**
- * Each People write's path (C88, operations/writes.ts). "single" only where every check is on the Person row the
- * final statement locks again: creating a Person (no read), editing its contact fields and adding a note to it. Every
- * other write reads another row, a count or the church's settings and runs in the gate's transaction.
- */
+const auditedValues = new Map<string, z.ZodType>([
+	["stage", c.stage.nullable()],
+	["commitment", z.object({ state: z.string().nullable(), effectiveOn: z.string().nullable() }).nullable()],
+	["membership", z.object({ householdId: z.uuid(), role: z.string() }).nullable()],
+	["guardian", z.object({ personId: z.uuid() }).nullable()],
+	["propagated", z.object({ people: z.array(z.uuid()) }).nullable()],
+	["photo", z.uuid().nullable()],
+	["skill", z.object({ id: z.uuid(), category: z.string(), proficiency: z.string().nullable() }).nullable()],
+]);
+export function peopleValues(before?: Revisioned, after?: Revisioned) {
+	return allowedPeopleValues(personChanges(before, after));
+}
+type ChangedValues = Record<string, unknown>;
+export function allowedPeopleValues(
+	delta: { before: ChangedValues | null; after: ChangedValues | null },
+	named: readonly string[] = [],
+) {
+	const changed = Object.keys({ ...delta.before, ...delta.after });
+	const kept = (value: Record<string, unknown>) =>
+		Object.fromEntries(
+			changed.flatMap((key) => {
+				const schema = auditedValues.get(key);
+				return schema && Object.hasOwn(value, key) ? [[key, schema.parse(value[key])]] : [];
+			}),
+		);
+	const fields = [...new Set([...named, ...changed.filter((key) => !auditedValues.has(key))])].sort();
+	return {
+		before: delta.before && kept(delta.before),
+		after: delta.after && { ...kept(delta.after), ...(delta.before && fields.length ? { fields } : {}) },
+	};
+}
+
 const peopleWritePaths = {
 	"orgPeople.merge": "established",
 	"orgPeople.unmerge": "established",
@@ -493,6 +477,7 @@ const peopleWritePaths = {
 	"people.removeTag": "established",
 	"people.reorderPipeline": "established",
 	"people.restorePerson": "established",
+	"people.setGuardianContact": "established",
 	"people.setHouseholdRole": "established",
 	"people.setPersonPhoto": "established",
 	"people.unmergePeople": "established",
@@ -505,7 +490,6 @@ const peopleWritePaths = {
 export type PeopleWrite = keyof typeof peopleWritePaths;
 
 export type Mutation = { requestKey: string; expectedRevision?: string };
-/** The fact a write changed: a Person, or another revisioned people fact such as a tag or household. */
 export type Revisioned = { revision: string };
 export async function mutation<T>(
 	tx: Tx,
@@ -525,11 +509,9 @@ export async function mutation<T>(
 		subjectType?: "tag" | "household" | "person_skill";
 		reason?: string | null;
 		outcome?: "changed" | "noop";
-		// Bounded audit metadata, such as the record an assessment, interview or commitment event names.
 		metadata?: Record<string, string>;
 	}>,
 ): Promise<unknown> {
-	// An organization's note reads the reader's pipeline duties, another row: it runs in the gate's transaction.
 	await declareWrite(tx, context.selected.kind === "organization" ? "established" : peopleWritePaths[name]);
 	await lockOwner(tx, context);
 	const note = ["people.addNote", "people.editNote", "people.deleteNote"].includes(name);
@@ -538,9 +520,8 @@ export async function mutation<T>(
 	if (orgNote) {
 		const subject = parse(z.object({ input: z.object({ personId: z.uuid() }) }), input).input.personId;
 		const access = await readPipelinePerson(tx, context.session, context.selected, { personId: subject });
-		if (access.status !== "allowed" || !access.duties.some((d) => d.canReadStaffNotes)) deny();
+		if (access.status !== "allowed" || !access.duties.some((d) => d.canReadStaffNotes)) deny("unavailable");
 	}
-	// Native digest bytes are persisted; keep already committed retry keys stable.
 	const digest = hash({ name, input, origin: { kind: "native" } });
 	const identity = requestIdentity.parse({
 		owner: context.selected,
@@ -551,9 +532,8 @@ export async function mutation<T>(
 	});
 	const claim = await prepareWrite(tx, identity);
 	if (claim.kind === "conflict") deny("conflict");
-	if (claim.kind === "unavailable") deny();
+	if (claim.kind === "unavailable") deny("unavailable");
 	if (claim.kind === "replay") {
-		// Only an organization removes people from its view; a plant replay has nothing to check.
 		if (
 			context.selected.kind === "organization" &&
 			(
@@ -568,20 +548,22 @@ export async function mutation<T>(
 					)
 			).length
 		)
-			deny();
+			deny("unavailable");
 		return claim.value;
 	}
 
 	const operationId = claim.id;
 	const result = await body(actor.accountId, operationId, claim);
 	const outcome = result.outcome ?? "changed";
-	const delta = personChanges(result.before, result.after);
+	const delta = (
+		result.action === "people.created" || result.action === "people.updated" ? peopleValues : personChanges
+	)(result.before, result.after);
 	const entry = claim.events.find((entry) => entry.id === operationId);
 	const audit = {
 		id: operationId,
 		tenant_id: context.selected.id,
 		actor_id: actor.accountId,
-		actor_token: hash([context.selected.id, actor.accountId]),
+		actor_token: actorToken(context.selected.id, actor.accountId),
 		subject_type: result.subjectType ?? (result.subject === context.selected.id ? context.selected.kind : "person"),
 		subject_id: result.subject,
 		action: result.action,
@@ -604,11 +586,7 @@ export async function mutation<T>(
 		before_value: note ? entry?.before_value : delta.before,
 		after_value: note ? entry?.after_value : delta.after,
 		reason: result.reason ?? entry?.reason ?? null,
-		...(note
-			? { metadata: entry?.metadata ?? { category: "note" } }
-			: result.metadata
-				? { metadata: result.metadata }
-				: {}),
+		...(note ? { metadata: entry?.metadata ?? result.metadata } : result.metadata ? { metadata: result.metadata } : {}),
 	};
 	if (entry) Object.assign(entry, audit);
 	else claim.events.push(audit);
@@ -628,7 +606,7 @@ export function expected(p: Person, revision: string) {
 	if (p.revision !== revision) deny("conflict");
 }
 export function live(p: Person) {
-	if (p.state !== "live") deny();
+	if (p.state !== "live") deny("unavailable");
 }
 
 const isAdministrator = (actor: { context: { kind: string; role?: string } }) =>

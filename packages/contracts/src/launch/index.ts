@@ -1,15 +1,26 @@
 import { z } from "zod";
 import { accountId, defineSafeError, recordId, requestKey, revision, type Reply } from "../common/values.ts";
 import { instant, localDate, type LocalDate } from "../common/time.ts";
+import { daysBetween } from "../common/day.ts";
+import {
+	debrief,
+	debriefProblem,
+	derivedMilestone,
+	evidence,
+	guests,
+	outcome,
+	outcomeProblem,
+	summary,
+	summaryProblem,
+} from "./outcome.ts";
+import { preparation } from "../oversight/health.ts";
+import { gatheringPath, gatheringProblem } from "./gathering.ts";
 
-// The Launch plan contract (WP-045: LCH-001, 003, 004, 005, 008, 009, IDN-015, NTF-009). The planned Launch Sunday is a
-// church-local date; the nine Playbook milestones and their 23 prep tasks are fixed content. Requests are strict, so a
-// caller never names a plant, an actor or a status.
+export * from "./gathering.ts";
+export * from "./outcome.ts";
 
 export const NOTE_MAX = 2000;
-/** REQ-KNOW-034: 0 to 28 church-local days away is inside the launch window. */
 export const LAUNCH_WINDOW_DAYS = 28;
-/** The "Three pre-launch services held" evidence counts this many held practices. */
 export const PRACTICES_REQUIRED = 3;
 export const PRACTICE_MILESTONE = "launch_team.pre_launch_services";
 
@@ -23,10 +34,8 @@ export const AREA_LABEL: Record<Area, string> = {
 	promotion: "Promotion",
 };
 
-/** Why a note was refused, so the dialog can say it next to the field. */
 export const noteProblem = z.enum(["empty", "too_long"]);
 export type NoteProblem = z.infer<typeof noteProblem>;
-/** The trimmed note (null when blank and optional), or the problem with it. */
 export function checkNote(
 	raw: string | null,
 	required: boolean,
@@ -37,15 +46,6 @@ export function checkNote(
 	return { ok: true, note };
 }
 
-/** Whole civil days from `from` to `to`; negative when `to` is earlier. */
-function civilDaysBetween(from: LocalDate, to: LocalDate): number {
-	return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
-
-/**
- * LCH-008: the one countdown, from the church-local date today. No date is unknown (none); a postponed plan has no
- * countdown; a past date with no recorded launch is overdue, never launched.
- */
 export type Countdown =
 	| { kind: "none" }
 	| { kind: "postponed" }
@@ -58,16 +58,15 @@ export function countdown(launch: { status: LaunchStatus; targetDate: LocalDate 
 	if (launch.status === "completed") return { kind: "completed" } satisfies Countdown;
 	if (launch.status === "postponed") return { kind: "postponed" } satisfies Countdown;
 	if (!launch.targetDate) return { kind: "none" } satisfies Countdown;
-	const days = civilDaysBetween(today, launch.targetDate);
+	const days = daysBetween(today, launch.targetDate);
 	if (days === 0) return { kind: "today", window: true } satisfies Countdown;
 	if (days < 0) return { kind: "overdue", days: -days } satisfies Countdown;
 	return { kind: "ahead", days, window: days <= LAUNCH_WINDOW_DAYS } satisfies Countdown;
 }
+export function outcomeRecordable(launch: { status: LaunchStatus; targetDate: LocalDate | null } | null): boolean {
+	return launch?.status === "scheduled" && launch.targetDate !== null;
+}
 
-/**
- * The linked-task view a milestone completion was reviewed against (LCH-004): which live tasks the milestone has and
- * the revision of each. The page computes it from the tasks it shows; the server from the tasks it locks.
- */
 export const reviewedOf = (tasks: readonly { id: string; revision: string }[]) =>
 	tasks
 		.map((t) => `${t.id}@${t.revision}`)
@@ -75,18 +74,20 @@ export const reviewedOf = (tasks: readonly { id: string; revision: string }[]) =
 		.join(",");
 
 const envelope = { requestKey, expectedRevision: revision };
-/** Set, move or recommit Launch Sunday. A move away from a scheduled date needs a reason (checkNote). */
 export const scheduleRequest = z.strictObject({
 	...envelope,
 	input: z.strictObject({ date: localDate, reason: z.string().nullable() }),
 });
 export const postponeRequest = z.strictObject({ ...envelope, input: z.strictObject({ reason: z.string() }) });
-/** Complete a milestone as reviewed: `reviewed` is reviewedOf the tasks the page showed (LCH-004). */
+const milestoneRef = z.union([recordId, derivedMilestone]);
 export const completeMilestoneRequest = z.strictObject({
 	...envelope,
-	input: z.strictObject({ milestoneId: recordId, reviewed: z.string().max(2000) }),
+	input: z.strictObject({ milestoneId: milestoneRef, reviewed: z.string().max(2000) }),
 });
-export const reopenMilestoneRequest = z.strictObject({ ...envelope, input: z.strictObject({ milestoneId: recordId }) });
+export const reopenMilestoneRequest = z.strictObject({
+	...envelope,
+	input: z.strictObject({ milestoneId: milestoneRef }),
+});
 
 const person = z.strictObject({ accountId, displayName: z.string() });
 export const prepTask = z.strictObject({
@@ -105,27 +106,31 @@ export const milestone = z.strictObject({
 	title: z.string(),
 	description: z.string().nullable(),
 	revision,
-	/** The person's completion. It stays listed while the milestone needs review. */
 	completion: z.strictObject({ at: instant, by: person.nullable() }).nullable(),
-	/** A task that was complete at completion has since been reopened. */
 	needsReview: z.boolean(),
 	tasks: z.array(prepTask),
-	/** Held pre-launch practices, for "Three pre-launch services held" only. */
 	practices: z.strictObject({ held: z.int().min(0), required: z.literal(PRACTICES_REQUIRED) }).nullable(),
 });
 export type Milestone = z.infer<typeof milestone>;
 export const plan = z.strictObject({
-	/** The church-local date today, from the church's time zone. */
 	today: localDate,
 	timeZone: z.string(),
 	launch: z.strictObject({ status: launchStatus, targetDate: localDate.nullable(), revision }).nullable(),
-	/** The revision a first schedule expects while the church has no launch row. */
+	path: gatheringPath,
 	revision,
 	milestones: z.array(milestone),
+	outcome: outcome.nullable(),
+	guests,
+	evidence,
+	debrief: debrief.nullable(),
+	summary: summary.nullable(),
+	preparation,
 });
 export type Plan = z.infer<typeof plan>;
 
 export const scheduleResult = z.strictObject({ outcome: z.enum(["changed", "noop"]), plan });
+export const planResult = scheduleResult;
+export type PlanResult = z.infer<typeof planResult>;
 export const milestoneResult = z.strictObject({ outcome: z.enum(["changed", "noop"]), milestone });
 
 export const launchError = z.discriminatedUnion("code", [
@@ -134,8 +139,16 @@ export const launchError = z.discriminatedUnion("code", [
 	defineSafeError("access_denied", {}, "never"),
 	defineSafeError("idempotency_conflict", {}, "never"),
 	defineSafeError("conflict", {}, "refresh"),
-	/** The milestone's linked tasks changed since the page was read: the current tasks, to review and confirm again. */
 	defineSafeError("stale_review", { milestone }, "refresh"),
+	defineSafeError("invalid_outcome", { problem: outcomeProblem }, "never"),
+	defineSafeError("invalid_debrief", { problem: debriefProblem }, "never"),
+	defineSafeError("invalid_summary", { problem: summaryProblem }, "never"),
+	defineSafeError("not_ready", { needs: z.enum(["launch_sunday", "outcome", "debrief"]) }, "refresh"),
+	defineSafeError("already_guest", {}, "refresh"),
+	defineSafeError("derived_evidence_only", {}, "never"),
+	defineSafeError("invalid_gathering", { problem: gatheringProblem }, "never"),
+	defineSafeError("gathering_unavailable", {}, "refresh"),
+	defineSafeError("gathering_reached", {}, "refresh"),
 ]);
 export type LaunchError = z.infer<typeof launchError>;
 export type LaunchReply<T> = Reply<T, LaunchError>;

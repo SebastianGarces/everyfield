@@ -1,28 +1,29 @@
+import { cn } from "@everyfield/ui/foundations";
 import { LOGO_SYMBOLS } from "@/marketing/logo-symbols";
-import { cn } from "./cn";
 
-// logo-symbols.ts stays the single source of the logo paths: the share-image renderer and the apple icon read it too.
-// It is parsed once, when the module loads, into typed symbols that render as JSX.
 type Path = { d: string; evenOdd: boolean };
 type Symbol = { id: "ef-symbol" | "ef-wordmark"; viewBox: string; paths: Path[] };
 
 function parse(src: string): Symbol[] {
 	const out: Symbol[] = [];
-	for (const m of src.matchAll(/<symbol id="(ef-symbol|ef-wordmark)" viewBox="([^"]+)">([\s\S]*?)<\/symbol>/g)) {
-		const paths = [...m[3]!.matchAll(/<path([^>]*)\/>/g)].map((p) => {
-			const d = p[1]!.match(/\sd="([^"]+)"/)?.[1];
-			if (!d) throw new Error(`logo-symbols.ts: a path in ${m[1]} has no d`);
-			return { d, evenOdd: /fill-rule="evenodd"/.test(p[1]!) };
+	for (const [, id, viewBox, body] of src.matchAll(
+		/<symbol id="(ef-symbol|ef-wordmark)" viewBox="([^"]+)">([\s\S]*?)<\/symbol>/g,
+	)) {
+		if ((id !== "ef-symbol" && id !== "ef-wordmark") || viewBox === undefined || body === undefined)
+			throw new Error("logo-symbols.ts: a symbol has no id, viewBox or body");
+		const paths = [...body.matchAll(/<path([^>]*)\/>/g)].map(([, attributes]) => {
+			if (attributes === undefined) throw new Error(`logo-symbols.ts: a path in ${id} has no attributes`);
+			const d = attributes.match(/\sd="([^"]+)"/)?.[1];
+			if (!d) throw new Error(`logo-symbols.ts: a path in ${id} has no d`);
+			return { d, evenOdd: /fill-rule="evenodd"/.test(attributes) };
 		});
-		out.push({ id: m[1] as Symbol["id"], viewBox: m[2]!, paths });
+		out.push({ id, viewBox, paths });
 	}
 	if (out.length !== 2) throw new Error("logo-symbols.ts: expected the ef-symbol and ef-wordmark symbols");
 	return out;
 }
 const SYMBOLS = parse(LOGO_SYMBOLS);
 
-/** The logo sprite: the symbol, the wordmark and the lockup (1308x241: the symbol 192.33 high, centred on the wordmark
- *  band). Rendered once per page; every logo and the app frames of the product pictures reference it with <use>. */
 export function LogoSymbols() {
 	return (
 		<svg width="0" height="0" className="absolute" aria-hidden="true">
@@ -46,7 +47,6 @@ export function LogoSymbols() {
 	);
 }
 
-/** The symbol alone, square, sized by the caller. Decorative. */
 export function Mark({ className }: { className?: string }) {
 	return (
 		<svg viewBox="0 0 340 340" aria-hidden="true" className={cn("block", className)}>
@@ -55,10 +55,6 @@ export function Mark({ className }: { className?: string }) {
 	);
 }
 
-/**
- * "nav": the ink lockup. "pill": the nav logo, which keeps only the symbol at 440 px and below. "footer": the cream
- * wordmark on the ink footer card.
- */
 export function Logo({ variant }: { variant: "nav" | "pill" | "footer" }) {
 	if (variant === "footer")
 		return (

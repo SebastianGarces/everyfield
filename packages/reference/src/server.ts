@@ -1,6 +1,6 @@
 import { z } from "zod";
 import * as tables from "@everyfield/db/tables";
-import { and, asc, desc, eq, gt, isNull, or, sql } from "@everyfield/db/query";
+import { and, asc, desc, eq, gt, isNull, or, sql, type SQL } from "@everyfield/db/query";
 import { alias } from "@everyfield/db/query";
 import "server-only";
 import { randomUUID } from "node:crypto";
@@ -14,6 +14,16 @@ const platform_grant_g = alias(tables.platform_grant, "g");
 const account_a = alias(tables.account, "a");
 const reference_activation_a = alias(tables.reference_activation, "a");
 const reference_release_r = alias(tables.reference_release, "r");
+const storedRelease = {
+	artifact_locator: tables.reference_release.artifact_locator,
+	manifest_hash: tables.reference_release.manifest_hash,
+	state: tables.reference_release.state,
+	chunker_version: tables.reference_release.chunker_version,
+	embedding_profile: tables.reference_release.embedding_profile,
+	embedding_dimensions: tables.reference_release.embedding_dimensions,
+	expected_passages: tables.reference_release.expected_passages,
+	tenant_id: tables.reference_release.tenant_id,
+};
 
 type ReferenceErrorCode =
 	| "access_denied"
@@ -39,13 +49,14 @@ export class ReferenceRefusal extends Error {
 }
 export interface ReferenceAuthority {
 	actorId: string;
-	// Trusted adapter loads current session/lifecycle and exact reviewed command, never client flags.
 	review: { commandDigest: string; approvalLocator: string; approvalHash: string };
+	session: SQL;
 }
 export interface ReferenceDependencies {
 	loadArtifact: (locator: string) => Promise<unknown>;
 	policyFor: (key: string) => ValidationPolicy;
-	authorize: (tx: Transaction, command: Promotion) => Promise<ReferenceAuthority | null>;
+	authorize: (command: Promotion) => ReferenceAuthority | null;
+	preflighted?: boolean;
 }
 export interface ActivationReceipt {
 	operationId: string;
@@ -57,50 +68,54 @@ export interface ActivationReceipt {
 	createdRelease: boolean;
 }
 
-// No HTTP/session adapter is installed by this producer. Its trusted adapter owns session and review loading.
+export async function requirePublisher(
+	tx: Pick<Transaction, "select">,
+	authority: Pick<ReferenceAuthority, "actorId" | "session">,
+): Promise<void> {
+	const grant = await tx
+		.select({ id: platform_grant_g.id })
+		.from(platform_grant_g)
+		.innerJoin(account_a, eq(account_a.id, platform_grant_g.account_id))
+		.where(
+			and(
+				and(
+					and(
+						and(
+							eq(platform_grant_g.account_id, authority.actorId),
+							eq(platform_grant_g.capability, "reference_publish"),
+						),
+						isNull(platform_grant_g.revoked_at),
+					),
+					or(
+						isNull(platform_grant_g.expires_at),
+						gt(
+							platform_grant_g.expires_at,
+							sql<Date>`clock_timestamp()`.mapWith((value: string) => new Date(value)),
+						),
+					),
+				),
+				and(eq(account_a.registration_state, "active"), authority.session),
+			),
+		)
+		.for("share", { of: [platform_grant_g, account_a] });
+	if (grant.length !== 1) throw new ReferenceRefusal("access_denied");
+}
+
 export function referenceService(db: Database, deps: ReferenceDependencies) {
 	async function authorizeCurrent(
 		tx: Transaction,
 		command: Promotion,
 		requestDigest: string,
 	): Promise<ReferenceAuthority> {
-		const authority = await deps.authorize(tx, command);
+		const authority = deps.authorize(command);
 		if (!authority || authority.review.commandDigest !== requestDigest) throw new ReferenceRefusal("access_denied");
-		const grant = await tx
-			.select({ id: platform_grant_g.id })
-			.from(platform_grant_g)
-			.innerJoin(account_a, eq(account_a.id, platform_grant_g.account_id))
-			.where(
-				and(
-					and(
-						and(
-							and(
-								eq(platform_grant_g.account_id, authority.actorId),
-								eq(platform_grant_g.capability, "reference_publish"),
-							),
-							isNull(platform_grant_g.revoked_at),
-						),
-						or(
-							isNull(platform_grant_g.expires_at),
-							gt(
-								platform_grant_g.expires_at,
-								sql<Date>`clock_timestamp()`.mapWith((value: string) => new Date(value)),
-							),
-						),
-					),
-					eq(account_a.registration_state, "active"),
-				),
-			)
-			.for("share", { of: [platform_grant_g, account_a] });
-		if (grant.length !== 1) throw new ReferenceRefusal("access_denied");
+		await requirePublisher(tx, authority);
 		return authority;
 	}
 	async function promote(input: unknown, artifactLocator: string): Promise<ActivationReceipt> {
 		const command = promotion.parse(input),
 			requestDigest = hash(canonical(command));
-		// Refuse before protected artifact access, then refresh authority at the commit boundary.
-		await db.transaction((preflight) => authorizeCurrent(preflight, command, requestDigest));
-		// All artifact/provider I/O and CPU work precedes SQL locks.
+		if (!deps.preflighted) await db.transaction((preflight) => authorizeCurrent(preflight, command, requestDigest));
 		const candidate = generation.safeParse(await deps.loadArtifact(artifactLocator));
 		if (!candidate.success || candidate.data.key !== command.generationKey)
 			throw new ReferenceRefusal("invalid_generation");
@@ -142,9 +157,9 @@ export function referenceService(db: Database, deps: ReferenceDependencies) {
 			const saved = (
 				await tx
 					.select({
+						...storedRelease,
 						id: tables.reference_release.id,
-						manifest_hash: tables.reference_release.manifest_hash,
-						state: tables.reference_release.state,
+						historical: sql<boolean>`EXISTS(SELECT FROM reference_activation h WHERE h.release_id="reference_release"."id")`,
 					})
 					.from(tables.reference_release)
 					.where(eq(tables.reference_release.release_key, bundle.key))
@@ -152,15 +167,10 @@ export function referenceService(db: Database, deps: ReferenceDependencies) {
 			)[0];
 			if (saved && (saved.manifest_hash !== command.manifestHash || saved.state !== "validated"))
 				throw new ReferenceRefusal("immutable_conflict");
-			if (command.kind === "rollback") {
-				const historical =
-					saved && (await tx.execute(sql`SELECT 1 FROM reference_activation WHERE release_id=${sql.param(saved.id)}`));
-				if (!historical?.rowCount) throw new ReferenceRefusal("rollback_unavailable");
-			}
+			if (command.kind === "rollback" && !saved?.historical) throw new ReferenceRefusal("rollback_unavailable");
 			const releaseId =
 				saved?.id ?? (await install(tx, bundle, artifactLocator, command.manifestHash, authority.review));
-			// Immutable rows are checked again before reuse. A stale or corrupted persisted derivative is not readiness.
-			await verifyStored(tx, bundle, releaseId);
+			await verifyStored(tx, bundle, releaseId, saved);
 			const operationId = randomUUID();
 			const unchanged = current?.release_id === releaseId;
 			const activationId = unchanged ? current.id : randomUUID();
@@ -218,7 +228,6 @@ export function referenceService(db: Database, deps: ReferenceDependencies) {
 	return {
 		promote,
 		async current() {
-			// Every consumer joins all publication and derivative rows by this release_id from one read snapshot.
 			const row = (
 				await db
 					.select({
@@ -275,7 +284,6 @@ async function install(
 		tenant_id: GLOBAL,
 		expected_passages: bundle.passages.length,
 	});
-	// Bounded bulk inserts keep provider latency out of per-item transaction work.
 	await tx.execute(sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id)
     SELECT id,kind,key,${sql.param(GLOBAL)} FROM jsonb_to_recordset(${sql.param(JSON.stringify(bundle.entries))}::jsonb) AS x(id uuid,kind text,key text) ON CONFLICT DO NOTHING`);
 	const items = await tx
@@ -343,22 +351,15 @@ async function install(
 		.where(eq(tables.reference_release.id, id));
 	return id;
 }
-async function verifyStored(tx: Transaction, bundle: ReferenceGeneration, id: string): Promise<void> {
-	const release = (
-		await tx
-			.select({
-				artifact_locator: tables.reference_release.artifact_locator,
-				manifest_hash: tables.reference_release.manifest_hash,
-				state: tables.reference_release.state,
-				chunker_version: tables.reference_release.chunker_version,
-				embedding_profile: tables.reference_release.embedding_profile,
-				embedding_dimensions: tables.reference_release.embedding_dimensions,
-				expected_passages: tables.reference_release.expected_passages,
-				tenant_id: tables.reference_release.tenant_id,
-			})
-			.from(tables.reference_release)
-			.where(eq(tables.reference_release.id, id))
-	)[0];
+async function verifyStored(
+	tx: Transaction,
+	bundle: ReferenceGeneration,
+	id: string,
+	locked?: Pick<typeof tables.reference_release.$inferSelect, keyof typeof storedRelease>,
+): Promise<void> {
+	const release =
+		locked ??
+		(await tx.select(storedRelease).from(tables.reference_release).where(eq(tables.reference_release.id, id)))[0];
 	if (
 		!release ||
 		release.manifest_hash !== hash(canonical(bundle)) ||

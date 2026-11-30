@@ -17,13 +17,17 @@ import {
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
+	InlineAlert,
 	Textarea,
 } from "@everyfield/ui/controls";
 import { cn, EvryBot, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useEffect, useId, useState, useTransition, type ReactNode } from "react";
-import { loadSendContext, sendFeedback, type DialogContext } from "./actions.ts";
-import { CATEGORIES, counter, PROMPT, readPageDetails, timeLabel, type PageDetails } from "./model.ts";
+import { useId, useState, useTransition, type ReactNode } from "react";
+import { createRead, useRead } from "../../components/read.tsx";
+import { sendFeedback, type DialogContext, type Run } from "./actions.ts";
+import { loadSendContext } from "./fetch.ts";
+import { CATEGORIES, counter, pageDetails, PROMPT, timeLabel, type PageDetails } from "./model.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const ICON: Record<FeedbackCategory, IconSvgElement> = {
 	bug: Bug01Icon,
@@ -32,14 +36,19 @@ const ICON: Record<FeedbackCategory, IconSvgElement> = {
 	other: Comment01Icon,
 };
 
-type Failure = "lost" | "refused" | null;
+type Failure =
+	| Exclude<Run<unknown>, { status: "ok" } | { status: "refused" }>["status"]
+	| Extract<Run<unknown>, { status: "refused" }>["code"];
 
-/**
- * Send feedback (the drawn Feedback dialog, REQ-ADM-001): a type, the words and the page and device details, with no
- * screenshot or file. It opens over the current page and reads that page's details when it opens. Church, role, app
- * version and time are the server's; the list shows what the server will store. A lost reply keeps the same request key,
- * so sending again saves the feedback once.
- */
+const FAILURE: Record<Failure, string> = {
+	lost: "We could not confirm it was sent. Send again: it is saved only once.",
+	signed_out: "You are signed out. Sign in again to send your feedback.",
+	email_unconfirmed: "Confirm your email address first: open the link we sent you, then send your feedback.",
+	access_denied: "This account cannot send feedback. Email hello@everyfield.app and we will look into it.",
+	invalid_input: "Part of this message could not be saved. Check what you wrote and send again.",
+	unavailable: "We could not save your feedback just now. Send again, or email hello@everyfield.app.",
+};
+
 export function FeedbackDialog({
 	open,
 	onOpenChange,
@@ -56,59 +65,29 @@ export function FeedbackDialog({
 	);
 }
 
+const readPageDetails = (): PageDetails =>
+	pageDetails({
+		heading: document.querySelector("#main h1")?.textContent?.trim() || null,
+		theme: document.querySelector("[data-product-root]")?.getAttribute("data-theme") ?? null,
+		pathname: window.location.pathname,
+		userAgent: navigator.userAgent,
+		width: window.innerWidth,
+		height: window.innerHeight,
+		openedAt: new Date(),
+	});
+
+const sendContexts = createRead(() => loadSendContext(), {
+	failed: () => lost,
+});
+
 function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void }) {
 	const [details] = useState<PageDetails>(readPageDetails);
-	const [context, setContext] = useState<DialogContext | null>(null);
 	const [category, setCategory] = useState<FeedbackCategory>("suggestion");
-	const [text, setText] = useState("");
-	const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
 	const [sent, setSent] = useState<SubmittedFeedback | null>(null);
-	const [failure, setFailure] = useState<Failure>(null);
-	const [pending, start] = useTransition();
-	const count = counter(text);
-	const ids = { count: useId() };
-
-	useEffect(() => {
-		let live = true;
-		void loadSendContext().then((r) => live && r.status === "ok" && setContext(r.value));
-		return () => {
-			live = false;
-		};
-	}, []);
-
-	function edit(change: () => void) {
-		change();
-		// Changed words are new feedback: a new key, so it is not mistaken for a resend of the last attempt.
-		if (failure === "lost") setRequestKey(crypto.randomUUID());
-		setFailure(null);
-	}
-
-	function send() {
-		if (count.problem || pending) return;
-		setFailure(null);
-		start(async () => {
-			const r = await sendFeedback({
-				requestKey,
-				category,
-				description: text,
-				page: details.page,
-				address: details.address,
-				browser: details.browser,
-				screenWidth: details.screenWidth,
-				screenHeight: details.screenHeight,
-				theme: details.theme,
-			});
-			if (r.status === "ok") setSent(r.value);
-			else setFailure(r.status === "lost" ? "lost" : "refused");
-		});
-	}
-
-	function again() {
-		setSent(null);
-		setText("");
-		setRequestKey(crypto.randomUUID());
-	}
-
+	const loaded = useRead(sendContexts).value;
+	const context = loaded?.status === "ok" ? loaded.value : null;
+	const blocked: Failure | null =
+		loaded?.status === "refused" ? loaded.code : loaded?.status === "signed_out" ? "signed_out" : null;
 	const page = details.page ?? "this page";
 	const first = name.split(/\s+/)[0] || name;
 
@@ -123,7 +102,7 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 						we have a question, we reply to {sent.replyTo}.
 					</p>
 					<div className="mt-3 flex gap-2">
-						<Button variant="secondary" onClick={again}>
+						<Button variant="secondary" onClick={() => setSent(null)}>
 							Send more
 						</Button>
 						<Button variant="primary" onClick={onClose}>
@@ -134,11 +113,80 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 			</DialogContent>
 		);
 
-	const rows: [string, string | null][] = [
+	return (
+		<FeedbackForm
+			details={details}
+			context={context}
+			blocked={blocked}
+			category={category}
+			onCategory={setCategory}
+			onSent={setSent}
+			onClose={onClose}
+		/>
+	);
+}
+
+function FeedbackForm({
+	details,
+	context,
+	blocked,
+	category,
+	onCategory,
+	onSent,
+	onClose,
+}: {
+	details: PageDetails;
+	context: DialogContext | null;
+	blocked: Failure | null;
+	category: FeedbackCategory;
+	onCategory: (category: FeedbackCategory) => void;
+	onSent: (sent: SubmittedFeedback) => void;
+	onClose: () => void;
+}) {
+	const [text, setText] = useState("");
+	const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+	const [failure, setFailure] = useState<Failure | null>(null);
+	const [pending, start] = useTransition();
+	const count = counter(text);
+	const ids = { count: useId() };
+
+	function edit(change: () => void) {
+		change();
+		if (failure === "lost") setRequestKey(crypto.randomUUID());
+		setFailure(null);
+	}
+
+	function send() {
+		if (count.problem || blocked || pending) return;
+		setFailure(null);
+		start(async () => {
+			const r = await sendFeedback({
+				requestKey,
+				category,
+				description: text,
+				page: details.page,
+				address: details.address,
+				browser: details.browser,
+				screenWidth: details.screenWidth,
+				screenHeight: details.screenHeight,
+				theme: details.theme,
+			}).catch(() => lost);
+			if (r.status === "ok") return onSent(r.value);
+			const next = r.status === "refused" ? r.code : r.status;
+			if (next === "unavailable") setRequestKey(crypto.randomUUID());
+			setFailure(next);
+		});
+	}
+
+	const page = details.page ?? "this page";
+	const shown = failure ?? blocked;
+
+	const none = context ? "None" : "Unknown";
+	const rows: [string, string | null, string?][] = [
 		["Page", details.page],
 		["Address", details.address],
-		["Church", context ? context.church : null],
-		["Your role", context ? context.role : null],
+		["Church", context?.church ?? null, none],
+		["Your role", context?.role ?? null, none],
 		["Browser", details.browser],
 		["Screen", details.screenWidth && details.screenHeight ? `${details.screenWidth} × ${details.screenHeight}` : null],
 		["Theme", details.theme === "dark" ? "Dark" : details.theme === "light" ? "Light" : null],
@@ -158,7 +206,7 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 						<label
 							key={c.value}
 							className={cn(
-								"flex cursor-pointer flex-col items-start gap-2 rounded-card px-3 pt-3 pb-[11px] text-sm font-medium transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:shadow-[0_0_0_1.5px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
+								"flex flex-col items-start gap-2 rounded-card px-3 pt-3 pb-[11px] text-sm font-medium transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:shadow-[0_0_0_1.5px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
 								category === c.value
 									? "bg-surface-raised text-ink shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]"
 									: "bg-surface-2 text-ink-2 hover:bg-surface-raised hover:shadow-[inset_0_0_0_1px_var(--ef-line-2)]",
@@ -169,7 +217,7 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 								name="feedback-type"
 								value={c.value}
 								checked={category === c.value}
-								onChange={() => edit(() => setCategory(c.value))}
+								onChange={() => edit(() => onCategory(c.value))}
 								className="sr-only"
 							/>
 							<Icon icon={ICON[c.value]} size={18} className={category === c.value ? "text-ink" : "text-text-2"} />
@@ -208,7 +256,7 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 					</div>
 				</div>
 				<details className="group rounded-card bg-surface-2 px-4 py-1">
-					<summary className="flex cursor-pointer list-none items-center gap-2.5 py-3 text-sm font-medium text-ink-2 [&::-webkit-details-marker]:hidden">
+					<summary className="flex list-none items-center gap-2.5 py-3 text-sm font-medium text-ink-2 [&::-webkit-details-marker]:hidden">
 						<Icon icon={InformationCircleIcon} size={18} />
 						<span>
 							Sent with your feedback: <b className="font-semibold">{page}</b> and 8 more details
@@ -216,34 +264,34 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 						<Icon
 							icon={ArrowDown01Icon}
 							size={16}
-							className="ml-auto text-text-3 transition-transform duration-200 group-open:rotate-180"
+							className="ml-auto text-text-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
 						/>
 					</summary>
 					<dl className="mt-0 mb-3.5 grid grid-cols-[130px_minmax(0,1fr)] gap-x-3.5 gap-y-[7px] text-sm">
-						{rows.map(([k, v]) => (
+						{rows.map(([k, v, empty = "Unknown"]) => (
 							<div key={k} className="contents">
 								<dt className="text-text-2">{k}</dt>
 								<dd className={cn("m-0 [overflow-wrap:anywhere]", v ? "text-ink" : "text-text-3")}>
-									{k === "Address" && v ? <code className="text-[12.5px]">{v}</code> : (v ?? "Unknown")}
+									{k === "Address" && v ? <code className="text-[12.5px]">{v}</code> : (v ?? empty)}
 								</dd>
 							</div>
 						))}
 					</dl>
 				</details>
-				{failure ? (
-					<p role="alert" className="m-0 text-sm font-medium text-magenta-600">
-						{failure === "lost"
-							? "We could not confirm it was sent. Send again: it is saved only once."
-							: "Your feedback could not be sent from this account."}
-					</p>
-				) : null}
+				<InlineAlert>{shown ? FAILURE[shown] : null}</InlineAlert>
 			</DialogBody>
 			<DialogFooter>
 				<span className="grow text-sm text-text-3">No screenshot is sent.</span>
 				<Button variant="ghost" onClick={onClose}>
 					Cancel
 				</Button>
-				<Button variant="primary" icon={SentIcon} onClick={send} disabled={count.problem !== null} loading={pending}>
+				<Button
+					variant="primary"
+					icon={SentIcon}
+					onClick={send}
+					disabled={count.problem !== null || blocked !== null}
+					loading={pending}
+				>
 					Send
 				</Button>
 			</DialogFooter>

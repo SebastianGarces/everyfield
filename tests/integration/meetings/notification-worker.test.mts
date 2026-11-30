@@ -1,43 +1,40 @@
+import { sessionId, tenantId } from "../../../packages/contracts/src/common/index.ts";
+import { ok } from "../../support/fixture.mts";
 import { testDatabase } from "../../support/test-database.mts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 
-import { RequestActor } from "../../../packages/domain/src/access/session.ts";
+import { RequestActor, type WriteTx } from "../../../packages/domain/src/access/session.ts";
 import {
 	guestsWriter as guests,
 	meetingsReader as reads,
 	meetingsWriter as meetings,
 	planNotifications,
+	type MeetingsContext,
 } from "../../../packages/domain/src/meetings/index.ts";
 import { createNotificationProducer } from "../../../packages/domain/src/notifications/index.ts";
-import { createMailService } from "../../../apps/web/src/server/jobs/mail.ts";
-import {
-	authorizeNotificationMail,
-	createNotificationWorker,
-} from "../../../apps/web/src/server/jobs/notification-worker.ts";
+import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
+import { authorizeNotificationMail } from "../../../packages/domain/src/jobs/notice-mail.ts";
+import { createNotificationWorker } from "../../../apps/web/src/features/notifications/worker.ts";
 import { scheduledJobs } from "../../../apps/web/src/server/jobs/scheduled.ts";
-
-// The notification worker (T-229): meeting writes queue one `notification` job per slot, and the scheduled runner
-// writes each due slot's notices and email to the plan's current recipients. Time moves by the runner's clock; a slot
-// whose time the clock passed is made due in the queue, as the real clock would.
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
 const database = await testDatabase({ prefix: "t229", max: 6 });
 const { admin } = database;
 const db = database.pools.runtime;
 
-// Plant P: 0 Owner (creates the meetings), 1 seated guest, 2 Core Group member (not a guest), 3 seated guest who is
-// removed before the 3-day reminder.
 const P = randomUUID();
-const actors = Array.from({ length: 4 }, () => ({ id: randomUUID(), user: randomUUID(), session: randomUUID() }));
+const actors = Array.from({ length: 4 }, () => ({
+	id: randomUUID(),
+	user: randomUUID(),
+	session: sessionId.parse(randomUUID()),
+}));
 const [creator, guest, core, leaving] = actors.map((a) => a.id) as [string, string, string, string];
-const ctx = { session: actors[0]!.session, selected: { kind: "plant", id: P } };
-const ok = (result) => {
-	assert.equal(result.status, "ok", JSON.stringify(result));
-	return result.value;
-};
-const run = (op, input) => db.transaction((t) => op(t, ctx, input));
+const ctx: MeetingsContext = { session: actors[0]!.session, selected: { kind: "plant", id: tenantId.parse(P) } };
+const run = <R,>(op: (tx: WriteTx, ctx: MeetingsContext, raw: unknown) => Promise<R>, input: unknown) =>
+	gatedTransaction(db, (t) => op(t, ctx, input));
 const key = () => randomUUID();
 const day = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 const people: Record<string, string> = {};
@@ -55,10 +52,10 @@ const schedule = async (date = day(10)) =>
 			requestKey: key(),
 			input: { type: "orientation", date, time: "18:00", guests: [people.guest, people.leaving, people.contact] },
 		}),
-	).meeting;
+	).meeting!;
 const slotTimes = async (meetingId: string) =>
 	Object.fromEntries(
-		(await planNotifications(db, P, { meetingId, asOf: new Date().toISOString() })).slots.map((s) => [
+		(await planNotifications(db, P, { meetingId, asOf: new Date().toISOString() }))!.slots.map((s) => [
 			s.slot,
 			s.eligibleAt,
 		]),
@@ -69,18 +66,18 @@ const jobs = async (meetingId: string) =>
 			WHERE kind='notification' AND subject_record_id=${meetingId}
 			ORDER BY array_position(ARRAY['announcement','day_7','day_3','day_1'], split_part(producer_key,'/',2))`)
 	).rows;
-/** The notices of one meeting: [recipient, category, slot], with the state of the email each queued. */
 const notices = async (meetingId: string) =>
 	(
-		await admin.execute(sql`SELECT n.recipient_id AS recipient, split_part(n.logical_key,'/',2) AS category,
+		await admin.execute<
+			Record<"recipient" | "category" | "slot" | "mail" | "mail_state", string>
+		>(sql`SELECT n.recipient_id AS recipient, split_part(n.logical_key,'/',2) AS category,
 			split_part(n.logical_key,'/',5) AS slot, n.title, m.purpose AS mail, m.state AS mail_state
 			FROM notice n LEFT JOIN mail m ON m.notice_id=n.id WHERE n.source_record_id=${meetingId}
 			ORDER BY n.eligible_at, n.recipient_id`)
-	).rows.map((r) => [r.recipient, r.category, r.slot, r.mail, r.mail_state]);
+	).rows.map((r) => [r.recipient, r.category, r.slot, r.mail, r.mail_state] as const);
 const mailed = (recipients: string[], category: string, slot: string) =>
 	[...recipients].sort().map((r) => [r, category, slot, "notification", "pending"]);
 
-/** Moves the runner's clock a minute past `at` and makes every slot job of the meeting due by then. */
 const clock = { at: new Date() };
 async function advance(meetingId: string, at: string) {
 	clock.at = new Date(Date.parse(at) + 60_000);
@@ -105,33 +102,32 @@ function service(authorize = authorizeNotificationMail) {
 		},
 	});
 }
-const secret = "cron-" + randomUUID();
-const request = () => new Request("http://localhost/api/cron/jobs", { headers: { authorization: `Bearer ${secret}` } });
 const tick = scheduledJobs({
-	secret,
 	db,
 	storage: null,
 	cleanup: null,
-	reminders: null,
+	effects: null,
 	digests: null,
 	mail: null,
 	notifications: createNotificationWorker({ mail: service() }),
 	now: () => clock.at,
 });
 async function runTick() {
-	const response = await tick(request());
+	const response = await tick();
 	const body = await response.json();
 	assert.equal(response.status, 200, JSON.stringify(body));
 	return body;
 }
+async function viewer(who: number) {
+	const actor = await RequestActor.resolve(db, actors[who]!.session);
+	assert.ok(actor instanceof RequestActor);
+	return actor;
+}
 const feed = createNotificationProducer({ optOutKey: randomBytes(32), now: () => new Date() });
-/** The recipient's bell entries about this meeting, as [category, title]. */
 async function bell(who: number, meetingId: string) {
-	// A notice shows from its time on the database clock, which may trail the host's by a few milliseconds: bring this
-	// meeting's notices that are still ahead of it back to the database's now, in their order.
 	await admin.execute(sql`UPDATE notice SET eligible_at=clock_timestamp()
 		WHERE source_record_id=${meetingId} AND eligible_at>clock_timestamp()`);
-	const reader = await RequestActor.resolve(db, actors[who]!.session);
+	const reader = await viewer(who);
 	return ok(await feed.readFeed(db, reader, {}))
 		.items.filter((i) => i.subject?.kind === "meeting" && i.subject.id === meetingId)
 		.map((i) => [i.category, i.title])
@@ -175,22 +171,19 @@ test("AC:CASE-NTF-006 AC:TARGET-MTG-018 the scheduled tick sends each slot to it
 	const m = await schedule();
 	const at = await slotTimes(m.id);
 
-	// The announcement is due when the meeting is planned: only the linked Core Group gets it.
 	clock.at = new Date();
 	const first = await runTick();
 	assert.deepEqual([first.steps.notification, first.notified], [{ status: "ok", count: 1 }, 1]);
 	assert.deepEqual(await notices(m.id), mailed([core], "meeting_announcement", "announcement"));
 	assert.deepEqual(await bell(2, m.id), [["meeting_announcement", "New meeting: Orientation"]]);
 
-	// Seven days before: the creator and both seated guests. The contact without a seat gets nothing.
-	await advance(m.id, at.day_7);
+	await advance(m.id, at.day_7!);
 	assert.equal((await runTick()).notified, 1);
 	assert.deepEqual((await notices(m.id)).slice(1), mailed([creator, guest, leaving], "meeting_reminder", "day_7"));
 
-	// A guest removed before the 3-day reminder is not sent it.
-	const removed = ok(
-		await reads.listGuests(db, await RequestActor.resolve(db, actors[0]!.session), { meetingId: m.id }),
-	).guests.find((g) => g.person.personId === people.leaving);
+	const removed = ok(await reads.listGuests(db, await viewer(0), { meetingId: m.id })).guests.find(
+		(g) => g.person.personId === people.leaving,
+	)!;
 	ok(
 		await run(guests.removeGuest, {
 			requestKey: key(),
@@ -198,7 +191,7 @@ test("AC:CASE-NTF-006 AC:TARGET-MTG-018 the scheduled tick sends each slot to it
 			input: { meetingId: m.id, personId: people.leaving },
 		}),
 	);
-	await advance(m.id, at.day_3);
+	await advance(m.id, at.day_3!);
 	assert.equal((await runTick()).notified, 1);
 	assert.deepEqual((await notices(m.id)).slice(4), mailed([creator, guest], "meeting_reminder", "day_3"));
 	assert.deepEqual(await bell(1, m.id), [
@@ -211,8 +204,6 @@ test("AC:CASE-NTF-006 AC:TARGET-MTG-018 the scheduled tick sends each slot to it
 		["meeting_reminder", "In 3 days: Orientation"],
 	]);
 
-	// Cancelled before the last reminder: its job is superseded in the same write, and the tick sends nothing.
-	// Guest changes leave the meeting's revision as it was planned.
 	ok(
 		await run(meetings.changeStatus, {
 			requestKey: key(),
@@ -220,7 +211,7 @@ test("AC:CASE-NTF-006 AC:TARGET-MTG-018 the scheduled tick sends each slot to it
 			input: { meetingId: m.id, to: "cancelled" },
 		}),
 	);
-	await advance(m.id, at.day_1);
+	await advance(m.id, at.day_1!);
 	assert.equal((await runTick()).notified, 0);
 	assert.equal((await notices(m.id)).length, 6);
 	assert.deepEqual(
@@ -232,17 +223,15 @@ test("AC:CASE-NTF-006 AC:TARGET-MTG-018 the scheduled tick sends each slot to it
 			["day_1", "superseded"],
 		],
 	);
-	// The contact without a seat appears in no notice and no email.
 	assert.ok((await notices(m.id)).every(([recipient]) => [creator, guest, leaving, core].includes(recipient)));
 });
 
 test("INV-notification-worker: a passed, suppressed or stale slot finishes without a notice, and a failure waits for its retry", async () => {
 	const worker = createNotificationWorker({ mail: service() });
-	// Late: by the time the worker runs, the 3-day reminder is also due, so the 7-day one has passed.
 	const late = await schedule();
 	const at = await slotTimes(late.id);
 	await worker.run(db, new Date().toISOString());
-	await advance(late.id, at.day_3);
+	await advance(late.id, at.day_3!);
 	assert.equal(await worker.run(db, clock.at.toISOString()), 1);
 	assert.deepEqual(
 		(await jobs(late.id)).map((j) => [j.slot, j.state, j.error_code]),
@@ -259,7 +248,6 @@ test("INV-notification-worker: a passed, suppressed or stale slot finishes witho
 		"the creator and both seated guests get the latest owed reminder only",
 	);
 
-	// Suppressed: the meeting stopped without a write reaching its jobs. Stale: the meeting moved past the job's revision.
 	const stopped = await schedule(),
 		moved = await schedule();
 	await admin.execute(sql`UPDATE meeting SET status='cancelled' WHERE id=${stopped.id}`);
@@ -273,7 +261,6 @@ test("INV-notification-worker: a passed, suppressed or stale slot finishes witho
 	]);
 	assert.deepEqual([await notices(stopped.id), await notices(moved.id)], [[], []]);
 
-	// A failure while writing rolls the notices back and leaves the job to the queue's retry.
 	const failing = createNotificationWorker({
 		mail: service(async () => {
 			throw Error("synthetic mail outage");

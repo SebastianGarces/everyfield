@@ -1,6 +1,6 @@
 import type { Database } from "@everyfield/db/client";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
-import { readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
+import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { liveRowKeys } from "../conversations/liveness.ts";
@@ -8,12 +8,16 @@ import type { ReadAdapter, SourceResult } from "../catalog/types.ts";
 import { sameContext, type EvryActor } from "../context/actor.ts";
 import { resolveSelf } from "../context/self.ts";
 import {
+	BOUNDARY_TEXT,
+	capabilitiesAnswer,
 	classifyRequest,
 	compileContext,
-	describeCatalog,
-	PASTORAL_BOUNDARY,
 	resolveReferences,
 } from "../context/compile.ts";
+import { readAttachment } from "../attachments/store.ts";
+import { conversationState, readReviews } from "../conversations/store.ts";
+import { notesRead, readNotes, updateNotes } from "../conversations/notes.ts";
+import type { PrivateStorage } from "@everyfield/db/schema";
 import { EvryRefusal, projectError, scrub } from "../context/errors.ts";
 import { LIMITS, type StopReason } from "../context/limits.ts";
 import { prepareProposal } from "../proposals/store.ts";
@@ -21,42 +25,30 @@ import type { MailPort, NativePorts } from "../proposals/types.ts";
 import type { QualifiedModel } from "./model.ts";
 import { appendEvent, loadHistory, loadTurn, savedResult, type RunLease, type Turn } from "./run-store.ts";
 import { liveRoom } from "./live.ts";
-import { modelTools, proposalForModel, resultForModel } from "./tools.ts";
+import { modelTools, proposalForModel, refusalForModel, resultForModel, reviewsRead } from "./tools.ts";
 import { meteredModel } from "./spend.ts";
 import { traced, traceTurn, type Claimed } from "./trace.ts";
+import { isTransient } from "@everyfield/domain/log";
 
 export type RunDeps = {
 	db: Database;
 	model: QualifiedModel;
-	/** The session's current actor, read again from the database: the fresh authority check before every read. */
 	freshActor(session: string): Promise<EvryActor | null>;
-	/** The email service and keys a review that hashes addresses needs; null when the deployment has no mail keys. */
 	mail?: MailPort | null;
-	/** The Settings, seat and connection services those tools call; null when the deployment has none. */
+	storage?: PrivateStorage | null;
 	native?: NativePorts | null;
 	now?: () => Date;
 };
-/** Stands in for this turn's earlier assistant text once one of its sources is no longer available. */
 const WITHHELD_TEXT = "[An earlier part of this answer used a source that is no longer available.]";
 
-/** succeeded: the turn saved its final state. failed: it saved a failure. lost: it no longer owned the run. */
 export type RunOutcome = "succeeded" | "failed" | "lost";
 
-const TRANSIENT_SQL = new Set(["40001", "40P01", "08000", "08003", "08006", "57P01", "53300"]);
-const transientRead = (error: unknown) => {
-	const code =
-		(error as { code?: unknown; cause?: { code?: unknown } })?.code ??
-		(error as { cause?: { code?: unknown } })?.cause?.code;
-	return typeof code === "string" && (TRANSIENT_SQL.has(code) || code === "ECONNRESET" || code === "ETIMEDOUT");
-};
-
-/**
- * Runs one claimed turn to its saved end. Reads run under the actor's authority, re-read before each one; every saved
- * event is fenced by the run's job lease; the turn stops truthfully at the first limit, on cancel or on lost ownership.
- */
+const ATTACHMENT_REFUSALS = new Set<string>(["attachment_elsewhere", "attachment_gone"]);
+const blocked = (model: QualifiedModel) => model.status === "unavailable" && model.releaseGate === "blocked";
 export async function runTurn(deps: RunDeps, lease: RunLease, claimed?: Claimed): Promise<RunOutcome> {
 	const turn = await loadTurn(deps.db, lease);
 	if (!turn) return "lost";
+	if (blocked(deps.model)) return run(deps, lease, turn, () => undefined);
 	const { conversation_id: conversationId, message } = turn;
 	return traceTurn(
 		{
@@ -85,20 +77,19 @@ async function run(
 	let text = "";
 	let pending = "";
 	let toolCalls = 0;
+	let cards = 0;
+	const filesOf = (fresh: EvryActor) => ({
+		read: (id: string) => readAttachment(db, deps.storage ?? null, fresh, turn.conversation_id, id),
+	});
 	const usage = { inputTokens: 0, outputTokens: 0 };
-	// A paid model reserves and settles each call in the month's spend counter (D77).
 	let meter: ReturnType<typeof meteredModel> | null = null;
 	let firstText = true;
-	// Streamed text goes to this process's observers at once (live.ts) and to the database off the read loop: one save
-	// in flight, each taking all the text that arrived meanwhile, so a slow database never delays the model stream.
 	const room = liveRoom(turn.conversation_id);
 	room.begin(lease.turnId);
 	const saves: { running: Promise<void> | null; failed: { error: unknown } | null } = { running: null, failed: null };
 	const save = async (kind: "assistant_text" | "tool_result", body: Record<string, unknown>) => {
-		// A result is saved after the text before it, so replay keeps the order.
 		if (kind === "tool_result") await drain();
 		const append = () => appendEvent(db, lease, turn.conversation_id, kind, body);
-		// The first saved text is what an observer can first read from the database: the end of the time to first token on our side.
 		const first = kind === "assistant_text" && firstText;
 		firstText &&= !first;
 		const sequence = lost
@@ -115,9 +106,8 @@ async function run(
 		return sequence;
 	};
 	const kick = () => {
-		saves.running ??= (async () => {
-			// Yield first, so the promise is stored before this loop can finish and clear it.
-			await null;
+		if (saves.running || !pending || lost) return;
+		saves.running = (async () => {
 			try {
 				while (pending && !lost) {
 					const delta = pending;
@@ -131,7 +121,6 @@ async function run(
 			}
 		})();
 	};
-	/** Waits until every delta received so far is saved; rethrows a failed save. */
 	const drain = async () => {
 		kick();
 		while (saves.running) await saves.running;
@@ -165,11 +154,12 @@ async function run(
 	};
 
 	try {
+		if (blocked(deps.model)) throw new EvryRefusal("evry_unavailable");
+		if (deps.model.status === "paused") throw new EvryRefusal("model_paused");
 		const session = turn.session_id;
 		const checked = session ? await traced("access check", () => deps.freshActor(session)) : null;
 		if (!session || !checked || checked.accountId !== turn.account_id || checked.owner.id !== turn.tenant_id)
 			throw new EvryRefusal("access_denied");
-		// The user's own person row, read once per turn under current authority. Every later fresh actor keeps it.
 		const selfPersonId = await traced("self row", () => resolveSelf(db, checked));
 		const actor: EvryActor = { ...checked, selfPersonId };
 		if (deps.model.status !== "qualified") throw new EvryRefusal("model_unavailable");
@@ -184,18 +174,18 @@ async function run(
 		usage.inputTokens += classified.usage.inputTokens ?? 0;
 		usage.outputTokens += classified.usage.outputTokens ?? 0;
 		if (classified.kind !== "application") {
-			stop = classified.kind === "pastoral_boundary" ? "policy_boundary" : "completed";
-			text = classified.kind === "pastoral_boundary" ? PASTORAL_BOUNDARY : describeCatalog(catalog);
+			stop = classified.kind === "capabilities" ? "completed" : "policy_boundary";
+			text = classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind];
 			await save("assistant_text", { text });
 			return await finish();
 		}
 
-		// The model input as of now: retained history and page references are read again under current authority right
-		// before every model call, so a source that became unavailable during the turn never reaches the model.
 		const compile = async () => {
 			const history = await loadHistory(db, lease, turn.conversation_id, actor);
 			if (!history) throw new EvryRefusal("access_denied");
 			const references = await resolveReferences(db, actor, turn.message.body.references);
+			const state = await conversationState(db, actor, turn.conversation_id);
+			if (!state) throw new EvryRefusal("access_denied");
 			return compileContext({
 				actor,
 				catalog,
@@ -203,31 +193,46 @@ async function run(
 				text: request,
 				references,
 				now: deps.now?.() ?? new Date(),
+				state,
 			});
 		};
 		const context = await compile();
-		/** The actor as the last access check before a tool call found it. */
 		let current = actor;
-		/** This turn's messages with sources that are no longer available withheld. One read per model call. */
 		const withLiveRows = async (messages: ModelMessage[]) => {
 			type Row = { kind: string; id: string };
 			const key = (row: Row) => `${row.kind}:${row.id}`;
 			const rows = new Map<string, Row>();
-			const rowsOf = (part: unknown) => {
-				const value = (part as { output?: { type?: string; value?: { rows?: unknown } } }).output;
-				return value?.type === "json" && Array.isArray(value.value?.rows) ? (value.value.rows as Row[]) : null;
+			type Section = Record<string, unknown>;
+			const valueOf = (part: unknown) => {
+				const { output } = part as { output?: { type?: string; value?: Section } };
+				return output?.type === "json" && output.value ? output.value : null;
 			};
+			const sectionsOf = (value: Section): Section[] =>
+				Array.isArray(value.results) ? [value, ...(value.results as Section[])] : [value];
 			for (const m of messages)
 				if (m.role === "tool")
-					for (const part of m.content) for (const row of rowsOf(part) ?? []) rows.set(key(row), row);
+					for (const part of m.content)
+						for (const section of sectionsOf(valueOf(part) ?? {}))
+							if (Array.isArray(section.rows)) for (const row of section.rows as Row[]) rows.set(key(row), row);
 			if (!rows.size) return messages;
-			// One rule per row kind (liveness.ts), one statement, with the live access check in it: a source the actor
-			// lost access to since the last tool call drops out.
 			const live = await liveRowKeys(db, current, [...rows.values()]);
-			// The replay rule (retained.ts): when a source of this turn is withheld, so is this turn's assistant text,
-			// which may quote it. Tool calls and their results stay, so the call/result protocol holds.
 			const withheld = [...rows.keys()].some((k) => !live.has(k));
 			if (!withheld) return messages;
+			const liveOnly = (section: Section): Section => {
+				const results = Array.isArray(section.results) ? { results: (section.results as Section[]).map(liveOnly) } : {};
+				if (!Array.isArray(section.rows)) return { ...section, ...results };
+				const own = section.rows as Row[];
+				const kept = own.filter((r) => live.has(key(r)));
+				if (kept.length === own.length) return { ...section, ...results };
+				return {
+					...section,
+					...results,
+					rows: kept,
+					total: null,
+					completeness: "partial",
+					withheldRows: own.length - kept.length,
+				};
+			};
 			return messages.map((m): ModelMessage => {
 				if (m.role === "assistant")
 					return {
@@ -235,36 +240,23 @@ async function run(
 						content:
 							typeof m.content === "string"
 								? WITHHELD_TEXT
-								: m.content.map((part) => (part.type === "text" ? { ...part, text: WITHHELD_TEXT } : part)),
+								: m.content
+										.filter((part) => part.type !== "reasoning")
+										.map((part) => (part.type === "text" ? { ...part, text: WITHHELD_TEXT } : part)),
 					};
 				if (m.role !== "tool") return m;
 				return {
 					...m,
 					content: m.content.map((part) => {
-						const own = rowsOf(part);
-						if (!own) return part;
-						const kept = own.filter((r) => live.has(key(r)));
-						if (kept.length === own.length) return part;
-						const output = (part as { output: { value: Record<string, unknown> } }).output;
-						return {
-							...part,
-							output: {
-								type: "json" as const,
-								value: {
-									...output.value,
-									rows: kept,
-									total: null,
-									completeness: "partial",
-									withheldRows: own.length - kept.length,
-								},
-							},
-						} as typeof part;
+						const value = valueOf(part);
+						return value
+							? ({ ...part, output: { type: "json" as const, value: liveOnly(value) } } as typeof part)
+							: part;
 					}),
 				};
 			});
 		};
 
-		// One budget gate for every tool: the 25th call runs nothing, and a changed context stops the turn.
 		const admit = async () => {
 			if (++toolCalls > LIMITS.toolCalls) {
 				toolCalls = LIMITS.toolCalls;
@@ -284,9 +276,15 @@ async function run(
 			let result: SourceResult | undefined;
 			for (let attempt = 0; result === undefined; attempt++) {
 				try {
-					result = await invokeRead(db, fresh, adapter, input, deps.native ?? null);
+					result = await invokeRead(db, fresh, adapter, input, deps.native ?? null, filesOf(fresh), deps.mail ?? null);
 				} catch (error) {
-					if (attempt < LIMITS.readRetries && transientRead(error)) continue;
+					if (error instanceof EvryRefusal && ATTACHMENT_REFUSALS.has(error.code)) return { error: error.code };
+					if (error instanceof EvryRefusal && error.problem) return { error: error.code, problem: error.problem };
+					if (attempt < LIMITS.readRetries && isTransient(error)) continue;
+					const still = await deps.freshActor(session).catch(() => null);
+					const lost = error instanceof EvryRefusal && error.code === "access_denied";
+					if (!lost && still && sameContext(still, fresh) && still.role === fresh.role)
+						return { error: "source_unavailable", operation: adapter.operation };
 					fail(error instanceof EvryRefusal ? error : new EvryRefusal("source_unavailable"));
 					return { error: "source_unavailable" };
 				}
@@ -305,7 +303,6 @@ async function run(
 				const returned = new Set(source?.rows.filter((r) => r.kind === "person").map((r) => r.id) ?? []);
 				const rejected = ids.filter((id) => !returned.has(id));
 				if (!source || rejected.length) return { error: "not_returned", rejected: rejected.length };
-				// Current access is checked again before a returned row is reused.
 				const rows = await verifyPeople(db, fresh, ids);
 				const result: SourceResult = {
 					operation: SELECT_RETURNED_ROWS,
@@ -325,8 +322,8 @@ async function run(
 				});
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
-			// A reviewed write is only proposed here: the review card is saved and a person approves it in the app.
 			propose: async (call) => {
+				if (++cards > LIMITS.reviewCards) return { error: "review_limit" };
 				const fresh = await admit();
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
 				const proposal = await prepareProposal(
@@ -337,8 +334,13 @@ async function run(
 					call,
 					deps.mail,
 					deps.native ?? null,
-				).catch((error) => (error instanceof EvryRefusal ? error.code : "unknown"));
-				if (typeof proposal === "string") return { error: proposal };
+					filesOf(fresh),
+				).catch((error: unknown) =>
+					error instanceof EvryRefusal
+						? { ...refusalForModel(error.code), ...(error.problem && { problem: error.problem }) }
+						: { error: "unknown" },
+				);
+				if (proposal && "error" in proposal) return proposal;
 				if (!proposal) return { error: "source_unavailable" };
 				const target = proposal.review.target;
 				const sequence = await save("tool_result", {
@@ -347,7 +349,6 @@ async function run(
 					result: {
 						operation: "evry.prepareProposal",
 						status: "available",
-						// The target row lets replay withhold the card once the target is no longer available.
 						rows: target ? [{ kind: target.kind, id: target.id, label: target.label, fields: {} }] : [],
 						total: 1,
 						page: 1,
@@ -359,12 +360,40 @@ async function run(
 				});
 				return sequence === null ? { error: "cancelled" } : proposalForModel(proposal);
 			},
+			readNotes: async () => {
+				const fresh = await admit();
+				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
+				const found = await readNotes(db, fresh, turn.conversation_id);
+				if (!found) return { error: "source_unavailable" };
+				const sequence = await save("tool_result", { operation: READ_DRAFT, result: notesRead(found) });
+				if (sequence === null) return { error: "cancelled" };
+				const { notes, revision, withheld } = found;
+				return withheld ? { notes: "", revision, withheld } : { notes, revision };
+			},
+			updateNotes: async (call) => {
+				const fresh = await admit();
+				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
+				await drain();
+				const saved = await updateNotes(db, fresh, lease, turn.conversation_id, call);
+				if (saved.status === "saved") return { revision: saved.revision };
+				if (saved.status === "stale") return { error: "stale_notes", revision: saved.revision };
+				if (saved.status === "too_long") return { error: "notes_too_long", limit: LIMITS.notesChars };
+				return { error: "cancelled" };
+			},
+			readReview: async ({ proposalId }) => {
+				const fresh = await admit();
+				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
+				const found = await readReviews(db, fresh, turn.conversation_id, proposalId ?? null);
+				if (!found) return { error: "source_unavailable" };
+				const result = reviewsRead(found.total, found.reviews);
+				const sequence = await save("tool_result", { operation: result.operation, result });
+				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
+			},
 		});
 
-		// The classification call counts against the same turn budget as every tool-loop step.
 		const before = { ...usage };
 		const budget: StopCondition<ToolSet> = ({ steps }) => {
-			const input = before.inputTokens + steps.reduce((n, s) => n + (s.usage.inputTokens ?? 0), 0);
+			const input = before.inputTokens + Math.max(0, ...steps.map((s) => s.usage.inputTokens ?? 0));
 			const output = before.outputTokens + steps.reduce((n, s) => n + (s.usage.outputTokens ?? 0), 0);
 			if (stop !== "completed") return true;
 			if (toolCalls >= LIMITS.toolCalls) stop = "tool_budget";
@@ -390,8 +419,6 @@ async function run(
 			maxRetries: 0,
 			maxOutputTokens: LIMITS.outputTokensPerCall,
 			abortSignal: abort.signal,
-			// The stream's error part ends the turn with a projected error; the SDK's default logger would print the raw
-			// provider message, URL and payload.
 			onError: () => undefined,
 			telemetry: { functionId: "evry.answer" },
 		});

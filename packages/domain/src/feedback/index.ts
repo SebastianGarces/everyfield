@@ -3,22 +3,23 @@ import type { Database } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
-import { liveRead, type RequestActor } from "../access/session.ts";
+import type { accountId, sessionId } from "@everyfield/contracts/common";
+import { liveRead, writeVisibility, type RequestActor } from "../access/session.ts";
+import { queueJobsFor } from "../jobs/queue.ts";
 
-// Product feedback (WP-049A). Every operation is one statement that checks the caller's access itself: the author's
-// own operations hold only while the account is live (not suspended, deleted or signed out, C13), and triage holds only
-// while that same live account has a current feedback_triage platform grant (REQ-ADM-002). A church Owner or Admin role
-// grants nothing here.
+export { authorizeOperatorMail } from "./operator-mail.ts";
 
 type Code = z.infer<typeof c.feedbackErrorCode>;
 class Refusal extends Error {
-	constructor(readonly code: Code) {
+	readonly code: Code;
+	constructor(code: Code) {
 		super(code);
+		this.code = code;
 	}
 }
-const deny = (code: Code): never => {
+function deny(code: Code): never {
 	throw new Refusal(code);
-};
+}
 async function settle<T>(body: () => Promise<T>): Promise<c.FeedbackReply<T>> {
 	try {
 		return { status: "ok", value: await body() };
@@ -35,35 +36,48 @@ async function rows(db: Pick<Database, "execute">, query: SQL) {
 	return (await db.execute(query)).rows as Record<string, unknown>[];
 }
 
-/** The caller's own account, live now: the session, an active registration and no lifecycle hold (C13). */
 const ownAccount = (authority: RequestActor) =>
 	liveRead({ session: authority.session, owner: { kind: "account", id: authority.actor.accountId } });
 
-/** The church and role of the caller's current seat, as at most one row; none without a seat. */
-function seatLabels(authority: RequestActor): SQL {
-	const context = authority.actor.context;
-	return context.kind === "seat"
+type PendingSender = {
+	readonly status: "pending_domain";
+	readonly session: z.infer<typeof sessionId>;
+	readonly accountId: z.infer<typeof accountId>;
+};
+export type FeedbackSender = RequestActor | PendingSender;
+const senderAccount = (sender: FeedbackSender) =>
+	sender.status === "active" ? sender.actor.accountId : sender.accountId;
+
+function sendGate(sender: FeedbackSender): SQL {
+	const account = senderAccount(sender);
+	return sql`SELECT CASE WHEN i.registration_state='active' OR c.verified THEN 'ok' ELSE 'email_unconfirmed' END AS state
+ FROM live_session(${sender.session}::uuid) i CROSS JOIN LATERAL access_account_contact(i.account_id) c
+ WHERE i.account_id=${account}::uuid AND i.registration_state IN ('active','pending_domain')
+ AND ${writeVisibility(sql`i.account_id`, { kind: "account", id: account })}`;
+}
+function gateRefusal(state: unknown): void {
+	if (state === "email_unconfirmed") deny("email_unconfirmed");
+	if (state !== "ok") deny("access_denied");
+}
+
+function seatLabels(sender: FeedbackSender): SQL {
+	const context = sender.status === "active" ? sender.actor.context : null;
+	return context?.kind === "seat"
 		? sql`SELECT coalesce(p.name, o.name) AS church, initcap(s.role) AS role FROM seat s
  LEFT JOIN plant p ON p.id=s.plant_id LEFT JOIN organization o ON o.id=s.organization_id
- WHERE s.id=${context.seatId}::uuid AND s.account_id=${authority.actor.accountId}::uuid AND s.ended_at IS NULL`
+ WHERE s.id=${context.seatId}::uuid AND s.account_id=${senderAccount(sender)}::uuid AND s.ended_at IS NULL`
 		: sql`SELECT NULL::text AS church, NULL::text AS role WHERE false`;
 }
 
-/**
- * platformAdmin.authorize for the feedback triage purpose, as one condition for the statement that reads or writes:
- * the caller's own live account holds an unrevoked, unexpired feedback_triage grant. Nothing else grants it.
- */
 const triageAuthority = (authority: RequestActor): SQL =>
 	sql`(${ownAccount(authority)} AND EXISTS(SELECT FROM platform_grant g WHERE g.account_id=${authority.actor.accountId}::uuid
  AND g.capability='feedback_triage' AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())))`;
 
-/** platformAdmin.authorize: whether the caller may triage feedback now. One statement; it changes nothing. */
 export async function authorizeTriage(db: Pick<Database, "execute">, authority: RequestActor): Promise<boolean> {
 	const [row] = await rows(db, sql`SELECT ${triageAuthority(authority)} AS ok`);
 	return row?.ok === true;
 }
 
-/** A keyset cursor over (submitted_at, id), newest first, opaque to the browser. */
 const cursorOf = (at: string, id: string) => Buffer.from(`${at}|${id}`).toString("base64url");
 const after = z
 	.string()
@@ -73,10 +87,9 @@ function keyset(cursor: string | null): SQL {
 	if (!cursor) return sql`true`;
 	const found = after.safeParse(cursor);
 	if (!found.success) deny("invalid_input");
-	const [at, id] = found.data!;
+	const [at, id] = found.data;
 	return sql`(f.submitted_at, f.id) < (${at}::timestamptz, ${id}::uuid)`;
 }
-/** The first PAGE_SIZE rows, newest first, and the cursor for the next page when there is one. */
 function page<T>(found: Record<string, unknown>[], item: (row: Record<string, unknown>) => T) {
 	const sorted = found.sort((a, b) =>
 		a.at === b.at ? String(b.id).localeCompare(String(a.id)) : String(b.at).localeCompare(String(a.at)),
@@ -88,7 +101,6 @@ function page<T>(found: Record<string, unknown>[], item: (row: Record<string, un
 		next: sorted.length > c.PAGE_SIZE && last ? cursorOf(String(last.at), String(last.id)) : null,
 	};
 }
-// The exact saved time as text, so a cursor keeps its microseconds; the browser sorts and shows it as an ISO time.
 const AT = sql`to_char(f.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 const ownItem = (row: Record<string, unknown>) =>
@@ -100,7 +112,6 @@ const ownItem = (row: Record<string, unknown>) =>
 		publicUrl: row.issue_url ?? null,
 	});
 
-/** The operator email's ledger state as a triager reads it, or null when none is queued. */
 const MAIL_STATE: Record<string, c.OperatorMailState> = {
 	pending: "sending",
 	scheduled: "sending",
@@ -145,16 +156,16 @@ const TRIAGE_COLUMNS = sql`f.id, f.category, f.description, f.status, f.revision
  f.held_reason, f.issue_url, (SELECT m.state FROM mail m WHERE m.tenant_id=f.account_id
   AND m.logical_key='feedback/'||f.id::text) AS mail_state`;
 
-/** The feedback a request key already saved for the caller, read once after a lost race. */
-async function replay(db: Database, authority: RequestActor, requestKey: string) {
+async function replay(db: Pick<Database, "execute">, sender: FeedbackSender, requestKey: string) {
 	const [row] = await rows(
 		db,
 		sql`SELECT f.id, f.category, f.page_label, ${AT} AS at,
  (SELECT email FROM access_account_contact(f.account_id)) AS email FROM feedback f
- WHERE ${ownAccount(authority)} AND f.account_id=${authority.actor.accountId}::uuid AND f.request_key=${requestKey}::uuid`,
+ WHERE EXISTS(SELECT FROM (${sendGate(sender)}) g WHERE g.state='ok') AND f.account_id=${senderAccount(sender)}::uuid
+ AND f.request_key=${requestKey}::uuid`,
 	);
 	if (!row) deny("unavailable");
-	return submitted(row!);
+	return submitted(row);
 }
 const submitted = (row: Record<string, unknown>) =>
 	c.submittedFeedback.parse({
@@ -166,19 +177,19 @@ const submitted = (row: Record<string, unknown>) =>
 	});
 
 export const feedbackWriter = {
-	/**
-	 * feedback.submit: saves one piece of feedback for the caller's own live account. The church and role come from the
-	 * caller's current seat and the app version from the server, never from the request. A resend with the same request
-	 * key returns the saved feedback and writes nothing more. One statement with its feedback.received audit row and the
-	 * feedback_publication job the scheduled runner publishes it from.
-	 */
-	async submit(db: Database, authority: RequestActor, raw: unknown, server: { appVersion: string | null }) {
+	async submit(
+		db: Pick<Database, "execute">,
+		sender: FeedbackSender,
+		raw: unknown,
+		server: { appVersion: string | null },
+	) {
 		return settle(async () => {
 			const input = parse(c.submitFeedbackRequest, raw);
-			const account = authority.actor.accountId;
+			const account = senderAccount(sender);
 			const [row] = await rows(
 				db,
-				sql`WITH gate AS (SELECT ${ownAccount(authority)} AS ok), seat AS (${seatLabels(authority)}),
+				sql`WITH found AS (${sendGate(sender)}), gate AS (SELECT coalesce((SELECT state='ok' FROM found), false) AS ok),
+seat AS (${seatLabels(sender)}),
 ins AS (
  INSERT INTO feedback (account_id, request_key, category, description, page_label, page_address, church_label, role_label,
   browser, screen_width, screen_height, theme, app_version)
@@ -188,11 +199,7 @@ ins AS (
  FROM gate WHERE gate.ok
  ON CONFLICT (account_id, request_key) DO NOTHING
  RETURNING id, category, page_label, submitted_at
-), job AS (
- INSERT INTO job (tenant_id, kind, subject_record_id, producer_key, state, eligible_at, attempt_count, max_attempts,
-  claim_generation)
- SELECT ${account}::uuid, 'feedback_publication', id, 'feedback/' || id::text, 'ready', clock_timestamp(), 0, 4, 0 FROM ins
- RETURNING 1
+), job AS (${queueJobsFor(sql`FROM ins`, { kind: "feedback_publication", tenant: sql`${account}::uuid`, subject: sql`id`, key: sql`'feedback/' || id::text`, conflict: "skip" })}
 ), aud AS (
  INSERT INTO audit_event (tenant_id, actor_id, action, kind, subject_id)
  SELECT ${account}::uuid, ${account}::uuid, 'feedback.received', 'create', id FROM ins RETURNING 1
@@ -202,37 +209,29 @@ ins AS (
  SELECT f.id, f.category, f.page_label, f.submitted_at FROM feedback f JOIN gate ON gate.ok
  WHERE f.account_id=${account}::uuid AND f.request_key=${input.requestKey}::uuid
 )
-SELECT (SELECT ok FROM gate) AS ok, f.id, f.category, f.page_label, ${AT} AS at,
+SELECT (SELECT state FROM found) AS state, f.id, f.category, f.page_label, ${AT} AS at,
  (SELECT email FROM access_account_contact(${account}::uuid)) AS email
 FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT * FROM saved LIMIT 1) f ON true`,
 			);
-			if (row?.ok !== true) deny("access_denied");
-			// A rival request with the same key committed after this statement's snapshot: its row is the answer.
-			if (!row!.id) return replay(db, authority, input.requestKey);
-			return submitted(row!);
+			gateRefusal(row?.state);
+			if (!row?.id) return replay(db, sender, input.requestKey);
+			return submitted(row);
 		});
 	},
 
-	/**
-	 * What the dialog shows before sending, read from the server as submit stores it: the church and role of the caller's
-	 * seat (null without one) and the email we reply to. One statement.
-	 */
-	async getSendContext(db: Database, authority: RequestActor) {
+	async getSendContext(db: Pick<Database, "execute">, sender: FeedbackSender) {
 		return settle(async () => {
 			const [row] = await rows(
 				db,
-				sql`SELECT (SELECT email FROM access_account_contact(${authority.actor.accountId}::uuid)) AS email, s.church, s.role
- FROM (SELECT 1) one LEFT JOIN LATERAL (${seatLabels(authority)}) s ON true WHERE ${ownAccount(authority)}`,
+				sql`SELECT g.state, (SELECT email FROM access_account_contact(${senderAccount(sender)}::uuid)) AS email, s.church, s.role
+ FROM (${sendGate(sender)}) g LEFT JOIN LATERAL (${seatLabels(sender)}) s ON true`,
 			);
 			if (!row) deny("access_denied");
-			return c.sendContext.parse({ church: row!.church ?? null, role: row!.role ?? null, replyTo: row!.email });
+			gateRefusal(row.state);
+			return c.sendContext.parse({ church: row.church ?? null, role: row.role ?? null, replyTo: row.email });
 		});
 	},
 
-	/**
-	 * feedback.listOwn: the caller's own feedback, newest first, 25 at a time: category, date, status and public link.
-	 * No words, private details or triage history. One statement.
-	 */
 	async listOwn(db: Database, authority: RequestActor, raw: unknown = {}) {
 		return settle(async () => {
 			const input = parse(c.listOwnRequest, raw);
@@ -253,7 +252,6 @@ FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT * FROM saved LIMIT 1) f ON true`,
 		});
 	},
 
-	/** feedback.getOwnStatus: one of the caller's own feedback. Another account's id answers as one that does not exist. */
 	async getOwnStatus(db: Database, authority: RequestActor, raw: unknown) {
 		return settle(async () => {
 			const input = parse(c.getOwnStatusRequest, raw);
@@ -266,10 +264,6 @@ FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT * FROM saved LIMIT 1) f ON true`,
 		});
 	},
 
-	/**
-	 * feedback.admin.list: every account's feedback with its private details, newest first, 25 at a time, filtered by
-	 * status and category. Only for a caller with the feedback_triage grant. One statement.
-	 */
 	async "admin.list"(db: Database, authority: RequestActor, raw: unknown = {}) {
 		return settle(async () => {
 			const input = parse(c.triageListRequest, raw);
@@ -291,7 +285,6 @@ FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT * FROM saved LIMIT 1) f ON true`,
 		});
 	},
 
-	/** One feedback for a triager, with its status history: who changed it, from what to what, and when. One statement. */
 	async "admin.get"(db: Database, authority: RequestActor, raw: unknown) {
 		return settle(async () => {
 			const input = parse(c.triageGetRequest, raw);
@@ -306,16 +299,11 @@ FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT * FROM saved LIMIT 1) f ON true`,
  SELECT ${TRIAGE_COLUMNS}, f.account_id FROM feedback f WHERE g.ok AND f.id=${input.feedbackId}::uuid) f ON true`,
 			);
 			if (row?.ok !== true) deny("access_denied");
-			if (!row!.id) deny("unavailable");
-			return c.triageDetail.parse({ ...triageItem(row!), history: row!.history });
+			if (!row.id) deny("unavailable");
+			return c.triageDetail.parse({ ...triageItem(row), history: row.history });
 		});
 	},
 
-	/**
-	 * feedback.admin.changeStatus: a triager moves one feedback to a status. It names the revision it saw: when someone
-	 * changed it since, nothing is saved and the answer carries the current status. Setting the status it already has
-	 * records nothing. One statement locks the row, changes it and writes its feedback.status_changed audit row.
-	 */
 	async "admin.changeStatus"(db: Database, authority: RequestActor, raw: unknown) {
 		return settle(async () => {
 			const input = parse(c.changeStatusRequest, raw);
@@ -340,13 +328,12 @@ SELECT (SELECT ok FROM gate) AS ok, cur.status, cur.revision::text AS revision, 
 FROM (SELECT 1) one LEFT JOIN cur ON true LEFT JOIN upd ON true`,
 			);
 			if (row?.ok !== true) deny("access_denied");
-			if (!row!.status) deny("unavailable");
-			if (row!.changed)
-				return c.statusChange.parse({ outcome: "changed", status: input.status, revision: row!.changed });
+			if (!row.status) deny("unavailable");
+			if (row.changed) return c.statusChange.parse({ outcome: "changed", status: input.status, revision: row.changed });
 			return c.statusChange.parse({
-				outcome: row!.status === input.status ? "unchanged" : "stale",
-				status: row!.status,
-				revision: row!.revision,
+				outcome: row.status === input.status ? "unchanged" : "stale",
+				status: row.status,
+				revision: row.revision,
 			});
 		});
 	},

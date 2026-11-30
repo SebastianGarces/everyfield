@@ -1,7 +1,7 @@
 "use client";
 
+import { dayText, lost } from "@everyfield/contracts/common";
 import {
-	Alert02Icon,
 	Coins01Icon,
 	CrownIcon,
 	HandPrayerIcon,
@@ -24,6 +24,7 @@ import {
 	type SignalValue,
 } from "@everyfield/contracts/intelligence";
 import {
+	Alert,
 	Button,
 	Card,
 	CardActions,
@@ -39,32 +40,29 @@ import {
 	DialogFooter,
 	DialogHeader,
 	Field,
+	InlineAlert,
 	Input,
 	PageHeader,
 	Textarea,
-	useToast,
+	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import { RadioGroup } from "radix-ui";
-import { useRef, useState } from "react";
-import { shortDate } from "./model.ts";
+import { useState } from "react";
 import { IntelligenceTabs } from "./IntelligenceTabs.tsx";
-import {
-	attestCandidate,
-	attestSignal,
-	correctCandidate,
-	correctSignal,
-	reaffirmSignal,
-	reloadAttestations,
-} from "./signals-actions.ts";
+import { attestCandidate, attestSignal, correctCandidate, correctSignal, reaffirmSignal } from "./signals-actions.ts";
+import { reloadAttestations } from "./fetch.ts";
 import {
 	actionLabel,
 	agoText,
 	answerLabel,
 	attentionCount,
 	candidateLine,
+	answerOf,
 	definitionOf,
+	groupOf,
+	recordOf,
 	draftOf,
 	draftReasons,
 	historyOf,
@@ -90,56 +88,55 @@ import {
 	type Draft,
 	type SignalOutcome,
 } from "./signals-model.ts";
+import { loadProblem } from "../../components/read-failed.ts";
 
-/**
- * The Attestations page (prototype #/intelligence/attestations, REQ-PI-014, REQ-PI-015). The seven signals an Owner or
- * Admin answers, by group, each with its answer, author, date, age and renewal state, and the leadership candidates they
- * attest. A save shows at once, then confirms or puts the row back with the reason, keeping what the admin typed. It
- * shows answers only: nothing here scores, ranks or assigns anyone.
- */
 export function AttestationsScreen({ initial, viewerName }: { initial: AttestationsPage; viewerName: string }) {
 	const [page, setPage] = useState(initial);
 	const [dialog, setDialog] = useState<
 		{ kind: "answer"; key: SignalKey } | { kind: "renew" } | { kind: "candidate"; personId: string | null } | null
 	>(null);
-	const toast = useToast();
-	const keys = useRef(new Map<string, string>());
-	/** One request key per distinct request, so a retry after a lost reply replays the first answer. */
+	const [keys] = useState(() => new Map<string, string>());
 	const keyFor = (payload: string) => {
-		if (!keys.current.has(payload)) keys.current.set(payload, crypto.randomUUID());
-		return keys.current.get(payload)!;
+		const known = keys.get(payload);
+		if (known !== undefined) return known;
+		const fresh = crypto.randomUUID();
+		keys.set(payload, fresh);
+		return fresh;
 	};
 	const sent = async <T,>(call: () => Promise<SignalOutcome<T>>): Promise<SignalOutcome<T>> => {
 		try {
 			return await call();
 		} catch {
-			return { status: "lost" };
+			return lost;
 		}
 	};
-	const entryOf = (key: SignalKey) => page.signals.find((s) => s.key === key)!;
+	const entryOf = (key: SignalKey) => {
+		const entry = page.signals.find((s) => s.key === key);
+		if (!entry) throw new Error(`The attestations page has no ${key} signal`);
+		return entry;
+	};
 	const fail = (result: SignalOutcome<unknown>) => refusalText(result.status === "refused" ? result.error : null);
 
-	/** Show `optimistic` at once, send the write, then confirm with a history line or roll back to `entry`. */
 	async function writeSignal(
 		entry: SignalEntry,
-		optimistic: (today: string) => SignalEntry,
+		optimistic: (today: string, recordedAt: string) => SignalEntry,
 		payload: string,
 		send: (requestKey: string) => Promise<SignalOutcome<SignalWriteResult>>,
 		line: (confirmed: SignalEntry) => HumanRevision,
 	): Promise<string | null> {
-		setPage((p) => withSignal(p, optimistic(p.today)));
+		const recordedAt = new Date().toISOString();
+		setPage((p) => withSignal(p, optimistic(p.today, recordedAt)));
 		const result = await sent(() => send(keyFor(payload)));
 		if (result.status !== "ok") {
 			setPage((p) => withSignal(p, entry));
 			return fail(result);
 		}
-		keys.current.delete(payload);
+		keys.delete(payload);
 		const confirmed = result.value.signal;
 		setPage((p) => withHistory(withSignal(p, confirmed), line(confirmed)));
 		return null;
 	}
 
-	/** Answer a signal for the first time or after a retraction, or correct it to the other value. */
 	async function save(entry: SignalEntry, draft: Draft): Promise<string | null> {
 		const what = intent(entry, draft);
 		if (what === "none" || !draft.value) return null;
@@ -147,7 +144,7 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 		const input = signalInput(entry.key, value, draft);
 		return writeSignal(
 			entry,
-			(today) => stated(entry, { ...draft, value, asOf: statedAsOf(draft, today) }, today, viewerName),
+			(today, at) => stated(entry, { ...draft, value, asOf: statedAsOf(draft, today) }, today, at, viewerName),
 			JSON.stringify([what, entry.revision, input]),
 			(key) =>
 				what === "attest"
@@ -160,7 +157,7 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 		const input = { action: "retract", key: entry.key };
 		return writeSignal(
 			entry,
-			() => retracted(entry, viewerName),
+			(_, at) => retracted(entry, at, viewerName),
 			JSON.stringify(["retract", entry.revision, input]),
 			(key) => correctSignal(key, entry.revision, input),
 			(confirmed) => historyLine(confirmed, "retracted", null),
@@ -170,19 +167,19 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 		const input = { key: entry.key, expectedValue: entry.value };
 		return writeSignal(
 			entry,
-			(today) => reaffirmed(entry, today, viewerName),
+			(today, at) => reaffirmed(entry, today, at, viewerName),
 			JSON.stringify(["reaffirm", entry.revision, input]),
 			(key) => reaffirmSignal(key, entry.revision, input),
 			(confirmed) => historyLine(confirmed, "reaffirmed", confirmed.value),
 		);
 	}
 	async function reload() {
-		const result = await sent(() => reloadAttestations());
+		const result = await reloadAttestations().catch(() => lost);
 		if (result.status === "ok") setPage(result.value);
-		else toast({ message: "Everyfield could not be reached. Try again in a moment.", tone: "error" });
+		else
+			toast({ message: loadProblem(result, "Everyfield could not be reached. Try again in a moment."), tone: "error" });
 	}
 
-	/** Save a candidate attestation, or correct or retract it. */
 	async function saveCandidate(
 		input: Record<string, unknown> & { personId: string },
 		action: "attest" | "correct" | "retract",
@@ -190,6 +187,7 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 		optimistic: CandidateEntry | null,
 	): Promise<string | null> {
 		const before = page.candidates.find((c) => c.personId === input.personId) ?? null;
+		const personBefore = page.people.find((x) => x.id === input.personId);
 		const payload = JSON.stringify([action, revision, input]);
 		if (optimistic) setPage((p) => withCandidate(p, optimistic));
 		const result = await sent(() =>
@@ -201,11 +199,15 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 			setPage((p) =>
 				before
 					? withCandidate(p, before)
-					: { ...p, candidates: p.candidates.filter((c) => c.personId !== input.personId) },
+					: {
+							...p,
+							candidates: p.candidates.filter((c) => c.personId !== input.personId),
+							people: p.people.map((x) => (x.id === input.personId && personBefore ? personBefore : x)),
+						},
 			);
 			return fail(result);
 		}
-		keys.current.delete(payload);
+		keys.delete(payload);
 		const confirmed = result.value.candidate;
 		const kind = action === "attest" ? "answered" : action === "correct" ? "corrected" : "retracted";
 		setPage((p) => withHistory(withCandidate(p, confirmed), candidateLine(confirmed, kind)));
@@ -235,18 +237,8 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 			<div className="mb-5 grid grid-cols-4 gap-4 max-app-md:grid-cols-2">
 				<Stat label="Signals" value={page.signals.length} note="You answer these seven" />
 				<Stat label="Current" value={page.counts.current} note="Answered and up to date" />
-				<Stat
-					label="Needs renewing"
-					value={page.counts.needsRenewing}
-					tone={page.counts.needsRenewing ? "amber" : undefined}
-					note="Monthly answers older than 30 days"
-				/>
-				<Stat
-					label="Not answered"
-					value={page.counts.notAnswered}
-					tone={page.counts.notAnswered ? "amber" : undefined}
-					note="Shown as Unknown, never as no"
-				/>
+				<Stat label="Needs renewing" value={page.counts.needsRenewing} note="Monthly answers older than 30 days" />
+				<Stat label="Not answered" value={page.counts.notAnswered} note="Shown as Unknown, never as no" />
 			</div>
 			{SIGNAL_GROUPS.map((group) => {
 				const rows = signalsIn(page, group.id);
@@ -261,7 +253,7 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 								{group.title}
 							</h2>
 						</div>
-						<Card className="!p-0">
+						<Card className="p-0 max-app-sm:p-0">
 							<ul>
 								{rows.map((entry, i) => (
 									<SignalRow
@@ -326,15 +318,11 @@ const GROUP_ICON: Record<(typeof SIGNAL_GROUPS)[number]["id"], IconSvgElement> =
 	foundations: MapsLocation01Icon,
 };
 
-function Stat({ label, value, note, tone }: { label: string; value: number; note: string; tone?: "amber" }) {
+function Stat({ label, value, note }: { label: string; value: number; note: string }) {
 	return (
 		<Card size="sm">
 			<div className="text-xs font-semibold text-text-3">{label}</div>
-			<div
-				className={cn("mt-1 font-display text-title-lg leading-none text-ink", tone === "amber" && "text-amber-600")}
-			>
-				{value}
-			</div>
+			<div className="mt-1 font-display text-title-lg leading-none text-ink">{value}</div>
 			<div className="mt-2 text-sm text-text-3">{note}</div>
 		</Card>
 	);
@@ -390,8 +378,8 @@ function SignalRow({ entry, first, onOpen }: { entry: SignalEntry; first: boolea
 					<>
 						<b className="font-medium text-ink">{entry.authorName ?? "A church admin"}</b>
 						<br />
-						{shortDate(entry.asOf!)}
-						{entry.state === "answered" ? ` · ${agoText(entry.ageDays!)}` : ""}
+						{dayText(recordOf(entry).asOf, { year: "never" })}
+						{entry.state === "answered" ? ` · ${agoText(answerOf(entry).ageDays)}` : ""}
 						{entry.detail ? (
 							<>
 								<br />
@@ -426,7 +414,6 @@ function SignalRow({ entry, first, onOpen }: { entry: SignalEntry; first: boolea
 	);
 }
 
-/** The Yes and Not yet choice. Neither is chosen until the admin picks one. */
 function Choice({
 	value,
 	onChange,
@@ -451,7 +438,7 @@ function Choice({
 					key={v}
 					value={v}
 					className={cn(
-						"inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-surface-2 font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]",
+						"inline-flex items-center justify-center gap-2 rounded-md bg-surface-2 font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]",
 						size === "sm" ? "h-9 text-sm" : "h-11",
 					)}
 				>
@@ -464,15 +451,17 @@ function Choice({
 
 function Failure({ text, onReload }: { text: string; onReload: () => void }) {
 	return (
-		<div role="alert" className="flex gap-3 rounded-md bg-amber-100 px-4 py-3 text-sm text-ink">
-			<Icon icon={Alert02Icon} size={18} className="mt-0.5 flex-none text-amber-600" />
-			<div className="min-w-0 flex-1">
-				<p>{text}</p>
-				<Button type="button" variant="ghost" size="sm" className="mt-1.5 -ml-2" onClick={onReload}>
+		<Alert
+			role="alert"
+			tone="warning"
+			actions={
+				<Button type="button" variant="ghost" size="sm" onClick={onReload}>
 					Load the latest answers
 				</Button>
-			</div>
-		</div>
+			}
+		>
+			{text}
+		</Alert>
 	);
 }
 
@@ -496,9 +485,7 @@ function AnswerDialog({
 	onDone: (message: string) => void;
 }) {
 	const def = definitionOf(entry.key);
-	const group = SIGNAL_GROUPS.find((g) => g.id === def.group)!;
-	// The draft starts from the entry as opened; the optimistic change of its own save never rewrites what is typed.
-	// A newer entry while no save runs, such as the page loaded again after a conflict, shows here and starts again.
+	const group = groupOf(entry.key);
 	const [opened, setOpened] = useState(entry);
 	const [draft, setDraft] = useState<Draft>(() => draftOf(opened, page.today));
 	const [error, setError] = useState<string | null>(null);
@@ -599,7 +586,7 @@ function AnswerDialog({
 											<div className="min-w-0">
 												<div className="font-medium text-ink">{historyText(line)}</div>
 												<div className="text-xs text-text-3">
-													{line.authorName ?? "A church admin"} · {shortDate(line.asOf)}
+													{line.authorName ?? "A church admin"} · {dayText(line.asOf, { year: "never" })}
 												</div>
 											</div>
 											<span className="text-xs text-text-3">{i === 0 ? "Current" : "Replaced"}</span>
@@ -647,8 +634,8 @@ function AnswerDialog({
 }
 
 type RowState = { pick: SignalValue | null; state: "idle" | "saving" | "saved" | "failed"; error: string | null };
+const UNTOUCHED: RowState = { pick: null, state: "idle", error: null };
 
-/** "Renew your monthly answers": each row the admin picks is its own Still true or answer; one failure never undoes another. */
 function RenewDialog({
 	entries,
 	today,
@@ -664,24 +651,21 @@ function RenewDialog({
 	onStillTrue: (entry: SignalEntry) => Promise<string | null>;
 	onReload: () => void;
 }) {
-	// The entries as opened; the optimistic change of a row's own save never shows here. Newer entries while no row
-	// saves, such as the page loaded again after a conflict, replace them, so the next save sends their revision.
 	const [opened, setOpened] = useState(entries);
-	const [rows, setRows] = useState<Record<string, RowState>>(() =>
-		Object.fromEntries(opened.map((e) => [e.key, { pick: null, state: "idle", error: null } as RowState])),
-	);
-	const patch = (key: string, next: Partial<RowState>) => setRows((r) => ({ ...r, [key]: { ...r[key]!, ...next } }));
-	const picked = opened.filter((e) => rows[e.key]!.pick && rows[e.key]!.state !== "saved");
-	const busy = opened.some((e) => rows[e.key]!.state === "saving");
+	const [rows, setRows] = useState<Partial<Record<string, RowState>>>({});
+	const rowOf = (key: string) => rows[key] ?? UNTOUCHED;
+	const patch = (key: string, next: Partial<RowState>) =>
+		setRows((r) => ({ ...r, [key]: { ...(r[key] ?? UNTOUCHED), ...next } }));
+	const picked = opened.filter((e) => rowOf(e.key).pick && rowOf(e.key).state !== "saved");
+	const busy = opened.some((e) => rowOf(e.key).state === "saving");
 	if (!busy && entries.some((e, i) => e.revision !== opened[i]?.revision)) setOpened(entries);
 	const stale = (e: SignalEntry) => e.state === "answered" && e.renewal.status === "needs_renewing";
 
 	async function submit() {
 		await Promise.all(
 			picked.map(async (entry) => {
-				const row = rows[entry.key]!;
+				const row = rowOf(entry.key);
 				patch(entry.key, { state: "saving", error: null });
-				// The same answer is "Still true"; the other answer, or a first answer, is its own write.
 				const failure =
 					entry.state === "answered" && row.pick === entry.value
 						? await onStillTrue(entry)
@@ -695,7 +679,7 @@ function RenewDialog({
 			}),
 		);
 	}
-	const allDone = opened.every((e) => rows[e.key]!.state === "saved" || !rows[e.key]!.pick);
+	const allDone = opened.every((e) => rowOf(e.key).state === "saved" || !rowOf(e.key).pick);
 
 	return (
 		<Dialog open onOpenChange={(next) => (next || busy ? null : onClose())}>
@@ -713,7 +697,7 @@ function RenewDialog({
 				>
 					<DialogBody className="flex flex-col">
 						{opened.map((entry, i) => {
-							const row = rows[entry.key]!;
+							const row = rowOf(entry.key);
 							return (
 								<div
 									key={entry.key}
@@ -727,7 +711,7 @@ function RenewDialog({
 										<div className="mt-[3px] text-sm text-text-2">
 											{entry.state === "answered" ? (
 												<>
-													Last: {VALUE_LABEL[entry.value!]} · {agoText(entry.ageDays!)} ·{" "}
+													Last: {VALUE_LABEL[answerOf(entry).value]} · {agoText(answerOf(entry).ageDays)} ·{" "}
 													{stale(entry) ? (
 														<span className="font-semibold text-amber-600">needs renewing</span>
 													) : (
@@ -740,14 +724,6 @@ function RenewDialog({
 												"Not answered yet"
 											)}
 										</div>
-										{row.state === "failed" ? (
-											<div role="alert" className="mt-2 text-sm font-medium text-magenta-600">
-												{row.error}{" "}
-												<button type="button" className="cursor-pointer underline" onClick={onReload}>
-													Load the latest answers
-												</button>
-											</div>
-										) : null}
 									</div>
 									{row.state === "saved" ? (
 										<span className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-700">
@@ -762,6 +738,16 @@ function RenewDialog({
 											onChange={(pick) => patch(entry.key, { pick, state: "idle", error: null })}
 										/>
 									)}
+									<InlineAlert
+										className="col-span-full -mt-2"
+										actions={
+											<Button variant="ghost" size="sm" onClick={onReload}>
+												Load the latest answers
+											</Button>
+										}
+									>
+										{row.state === "failed" ? row.error : null}
+									</InlineAlert>
 								</div>
 							);
 						})}
@@ -772,10 +758,10 @@ function RenewDialog({
 					</DialogBody>
 					<DialogFooter>
 						<span className="mr-auto text-sm text-text-3 max-app-sm:hidden">
-							Saved as true as of today, {shortDate(today)}.
+							Saved as true as of today, {dayText(today, { year: "never" })}.
 						</span>
 						<Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
-							{allDone && opened.some((e) => rows[e.key]!.state === "saved") ? "Close" : "Cancel"}
+							{allDone && opened.some((e) => rowOf(e.key).state === "saved") ? "Close" : "Cancel"}
 						</Button>
 						<Button type="submit" variant="primary" loading={busy} disabled={!picked.length}>
 							Save answers
@@ -806,7 +792,7 @@ function CandidateSection({
 					Leadership candidates
 				</h2>
 			</div>
-			<Card className="!p-0">
+			<Card className="p-0 max-app-sm:p-0">
 				<CardHeader className="flex-wrap px-[18px] pt-4">
 					<CardHeading>
 						<CardTitle size="sm">Attended and volunteered, {CANDIDATE_DAYS} days unbroken</CardTitle>
@@ -847,10 +833,10 @@ function CandidateSection({
 										<div className="mt-1.5 text-text-3">{c.reasons.map((r) => REASON_TEXT[r]).join(". ")}.</div>
 									) : null}
 									<div className="mt-1.5">
-										<b className="font-medium text-ink">{c.authorName ?? "A church admin"}</b> · {shortDate(c.asOf)}
+										<b className="font-medium text-ink">{c.authorName ?? "A church admin"}</b> ·{" "}
+										{dayText(c.asOf, { year: "never" })}
 									</div>
 								</div>
-								{/* A retired Person takes no candidate write: restore them to update the row. */}
 								{c.personState === "live" ? (
 									<Button
 										variant="secondary"
@@ -874,6 +860,18 @@ function CandidateSection({
 	);
 }
 
+const recordedNow = () => new Date().toISOString();
+
+type CandidateDraft = {
+	chosen: string;
+	start: string;
+	end: string;
+	attended: boolean;
+	volunteered: boolean;
+	asOf: string;
+	statement: string;
+};
+
 function CandidateDialog({
 	page,
 	personId,
@@ -896,21 +894,22 @@ function CandidateDialog({
 	onReload: () => void;
 	onDone: (message: string) => void;
 }) {
-	// The form starts from the candidate as opened; a later optimistic change never rewrites what is typed.
 	const [opened] = useState(() => page.candidates.find((c) => c.personId === personId) ?? null);
-	const [chosen, setChosen] = useState<string>(personId ?? "");
-	const [start, setStart] = useState<string>(opened?.periodStart ?? "");
-	const [end, setEnd] = useState<string>(opened?.periodEnd ?? page.today);
-	// A new candidate starts unticked: each behavior is attested only by a deliberate tick.
-	const [attended, setAttended] = useState(opened?.attended ?? false);
-	const [volunteered, setVolunteered] = useState(opened?.volunteered ?? false);
-	const [asOf, setAsOf] = useState<string>(page.today);
-	const [statement, setStatement] = useState(opened?.statement ?? "");
+	const [draft, setDraft] = useState<CandidateDraft>(() => ({
+		chosen: personId ?? "",
+		start: opened?.periodStart ?? "",
+		end: opened?.periodEnd ?? page.today,
+		attended: opened?.attended ?? false,
+		volunteered: opened?.volunteered ?? false,
+		asOf: page.today,
+		statement: opened?.statement ?? "",
+	}));
+	const edit = (change: Partial<CandidateDraft>) => setDraft((d) => ({ ...d, ...change }));
+	const { chosen, start, end, attended, volunteered, asOf, statement } = draft;
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const person = page.people.find((p) => p.id === chosen);
 	const current = page.candidates.find((c) => c.personId === chosen) ?? null;
-	// A Person with a retracted statement is recorded again; one with a current statement is corrected.
 	const action = !current || current.state === "retracted" ? "attest" : "correct";
 	const revision = person?.candidateRevision ?? "0";
 	const days = periodDays(start, end);
@@ -948,8 +947,7 @@ function CandidateDialog({
 						asOf: asOf as CandidateEntry["asOf"],
 						statement: statement.trim() || null,
 						authorName: viewerName,
-						// oxlint-disable-next-line react/purity -- run() is an event handler, not render; Oxlint's compiler port reads it as render
-						recordedAt: new Date().toISOString() as CandidateEntry["recordedAt"],
+						recordedAt: recordedNow() as CandidateEntry["recordedAt"],
 						revision: String(BigInt(revision) + 1n) as CandidateEntry["revision"],
 					};
 		const failure = await onSave(input, what, revision, optimistic);
@@ -978,7 +976,7 @@ function CandidateDialog({
 							<Field label="Person" hint="Choose someone in your church's People list.">
 								<Combobox
 									value={chosen ? [chosen] : []}
-									onValueChange={(next) => setChosen(next[0] ?? "")}
+									onValueChange={(next) => edit({ chosen: next[0] ?? "" })}
 									options={page.people.map((p) => ({ value: p.id, label: p.displayName }))}
 									placeholder="Choose a person"
 									searchLabel="Search people"
@@ -991,7 +989,7 @@ function CandidateDialog({
 									type="date"
 									value={start}
 									max={end || page.today}
-									onChange={(e) => setStart(e.target.value)}
+									onChange={(e) => edit({ start: e.target.value })}
 									invalid={orderWrong}
 								/>
 							</Field>
@@ -1000,7 +998,7 @@ function CandidateDialog({
 									type="date"
 									value={end}
 									max={asOf}
-									onChange={(e) => setEnd(e.target.value)}
+									onChange={(e) => edit({ end: e.target.value })}
 									invalid={afterAsOf}
 								/>
 							</Field>
@@ -1008,12 +1006,12 @@ function CandidateDialog({
 						<div className="flex flex-col gap-2.5">
 							<Checkbox
 								checked={attended}
-								onCheckedChange={(v) => setAttended(v === true)}
+								onCheckedChange={(v) => edit({ attended: v === true })}
 								label="Attended every week, unbroken"
 							/>
 							<Checkbox
 								checked={volunteered}
-								onCheckedChange={(v) => setVolunteered(v === true)}
+								onCheckedChange={(v) => edit({ volunteered: v === true })}
 								label="Volunteered every week, unbroken"
 							/>
 						</div>
@@ -1035,7 +1033,7 @@ function CandidateDialog({
 									type="date"
 									value={asOf}
 									max={page.today}
-									onChange={(e) => setAsOf(e.target.value)}
+									onChange={(e) => edit({ asOf: e.target.value })}
 									invalid={future}
 								/>
 							</Field>
@@ -1046,7 +1044,7 @@ function CandidateDialog({
 								maxLength={TEXT_MAX}
 								rows={2}
 								placeholder="What you saw, in your words"
-								onChange={(event) => setStatement(event.target.value)}
+								onChange={(event) => edit({ statement: event.target.value })}
 							/>
 						</Field>
 						{chosen ? (
@@ -1062,7 +1060,7 @@ function CandidateDialog({
 												<div className="min-w-0">
 													<div className="font-medium text-ink">{historyText(line)}</div>
 													<div className="text-xs text-text-3">
-														{line.authorName ?? "A church admin"} · {shortDate(line.asOf)}
+														{line.authorName ?? "A church admin"} · {dayText(line.asOf, { year: "never" })}
 													</div>
 												</div>
 												<span className="text-xs text-text-3">{i === 0 ? "Current" : "Replaced"}</span>

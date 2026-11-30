@@ -1,13 +1,14 @@
 "use client";
 
+import { counted } from "@everyfield/contracts/common";
 import { Clock01Icon } from "@hugeicons/core-free-icons";
 import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@everyfield/ui/controls";
 import { useState } from "react";
 import type { PlantTimezonePreview, SectionResult } from "../port";
 import { useWrite } from "../save";
-import { SaveError } from "../SettingsDialog";
+import { SaveError } from "../SaveError";
 import { useSettings } from "../store";
-import { formatInstant, formatLocalDate, zoneLabel } from "../time";
+import { formatInstant, formatLocalDate, zoneLabel } from "../../../components/time.ts";
 import { ZonePicker } from "./ZonePicker";
 
 type PlantSection = Extract<SectionResult, { section: "plant" }>;
@@ -18,11 +19,6 @@ const WARNING_TEXT: Record<PlantTimezonePreview["warnings"][number], string> = {
 	more_results: "There are more changes than shown here. Saving changes all of them the same way.",
 };
 
-/**
- * Changing the church time zone (REQ-IDN-011, REQ-TSK-018): choose a zone, see what moves, then save. Saving needs an
- * unexpired preview of that exact zone; a stale preview asks for a new one. Past times, one-time appointments and
- * due dates keep their values. The parent gives each opening a new key, so every opening starts clean.
- */
 export function PlantTimezoneDialog({
 	open,
 	onOpenChange,
@@ -53,7 +49,7 @@ export function PlantTimezoneDialog({
 		const result = await previewing.run({ zone, at: Date.now() }, () =>
 			port.previewPlantTimezone({ plant: section.plant, timeZone: zone }),
 		);
-		if (result.ok) setPreview(result.value);
+		if (result.status === "ok") setPreview(result.value);
 	};
 
 	const save = async () => {
@@ -62,7 +58,7 @@ export function PlantTimezoneDialog({
 		const result = await saving.run(input, (requestKey) =>
 			port.setPlantTimezone({ requestKey, expectedRevision: preview.expectedRevision, input }),
 		);
-		if (!result.ok) return;
+		if (result.status !== "ok") return;
 		const saved = result.value;
 		onSaved({ ...section, revision: saved.revision, values: { ...section.values, timeZone: saved.timeZone } });
 		onOpenChange(false);
@@ -72,7 +68,7 @@ export function PlantTimezoneDialog({
 	const sameZone = zone === oldZone;
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog drawer open={open} onOpenChange={onOpenChange}>
 			<DialogContent size="md">
 				<DialogHeader
 					icon={Clock01Icon}
@@ -136,7 +132,7 @@ function PreviewList({ preview, oldZone }: { preview: PlantTimezonePreview; oldZ
 			<p className="text-ink">
 				{total === 0
 					? "No future meetings, digests or reminders move."
-					: `${total} future ${total === 1 ? "time keeps" : "times keep"} the same clock time in the new zone.`}{" "}
+					: `${counted(total, "future time keeps", "future times keep")} the same clock time in the new zone.`}{" "}
 				<span className="text-text-2">Past times and one-time appointments do not change.</span>
 			</p>
 			{groups

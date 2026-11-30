@@ -7,9 +7,6 @@ import type { WrittenView } from "../model.ts";
 import { NativeProse } from "./NativeProse.tsx";
 import { CopiedNote, SECTION } from "./notes.tsx";
 
-// One plain native document. An Owner, an Admin or the account owner edits it in the shared editor, which loads as its
-// own chunk; a Member, and anyone on an archived document, reads it as prose and never loads the editor.
-
 const NativeEditor = dynamic(() => import("./NativeEditor.tsx"), {
 	ssr: false,
 	loading: () => (
@@ -17,8 +14,8 @@ const NativeEditor = dynamic(() => import("./NativeEditor.tsx"), {
 			<span className="sr-only" role="status">
 				Loading the editor
 			</span>
-			<Skeleton className="h-14 w-72 rounded-card" />
-			<Skeleton className="mx-auto h-12 w-full max-w-[816px] rounded-card" />
+			<Skeleton className="h-14 w-72" />
+			<Skeleton className="mx-auto h-12 w-full max-w-[816px]" />
 			<Skeleton className="mx-auto h-[640px] w-full max-w-[816px] rounded-none" />
 		</div>
 	),

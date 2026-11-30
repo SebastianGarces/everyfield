@@ -5,10 +5,6 @@ import { cn } from "../foundations";
 import { Avatar, STAGE_DOT, STAGE_LABEL, type Stage } from "./Badges";
 import type { Tone } from "./tone";
 
-/**
- * PersonCard (components.md): Avatar, Name, Meta and Footer; selected or dragging. The name is the link. The
- * dragging look is a prop: the feature owns drag and drop (dnd-kit) and its keyboard alternative.
- */
 export function PersonCard({
 	name,
 	photo,
@@ -22,7 +18,6 @@ export function PersonCard({
 	className,
 }: {
 	name: string;
-	/** The app's own route for the person's photo; the initials show without one or when it fails. */
 	photo?: string;
 	meta?: ReactNode;
 	tone?: Tone;
@@ -41,7 +36,7 @@ export function PersonCard({
 			className={cn(
 				"relative flex flex-col gap-2.5 rounded-card bg-surface-raised p-3 shadow-raised transition-[box-shadow,transform] duration-150",
 				selected && "shadow-[var(--ef-shadow-raised),inset_0_0_0_1.5px_var(--ef-ink)]",
-				dragging && "rotate-[1.5deg] shadow-pop motion-reduce:rotate-0",
+				dragging && "rotate-[1.5deg] motion-reduce:rotate-0",
 				className,
 			)}
 		>
@@ -65,10 +60,6 @@ export function PersonCard({
 	);
 }
 
-/**
- * PipelineColumn (components.md): Header, Count, Cards and DropZone for one stage. `dropTarget` outlines the column
- * while a card is dragged over it; the feature wires dragging. An empty column says so.
- */
 export function PipelineColumn({
 	stage,
 	label,

@@ -8,14 +8,10 @@ import { newTask } from "./writes.ts";
 const localDateOf = (at: Date, zone: TimeZone) =>
 	localDate.parse(new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(at));
 
-/**
- * The next occurrence of a recurring task completed at `at` (REQ-TSK-007), or null when the series has stopped, already
- * has a successor in this series (an occurrence restarted from a stopped series may keep one in its old series), or the next date falls after the inclusive end date. The successor is due one interval after the
- * current due date, or after the completion date when undated, so a late completion may yield an overdue successor.
- * A rule time or a timed predecessor gives a timed successor, resolved automatically: earlier fold, forward over a gap.
- * The successor keeps the task's fields, keeps each assignee only while that account still holds a seat, and gets fresh
- * copies of the live checklist rows: not started, no completion facts, no due date, no prerequisites.
- */
+function timedAt(row: LockedTask) {
+	if (row.due_time === null) throw Error(`Timed task ${row.id} stores no due time`);
+	return row.due_time.slice(0, 8);
+}
 export function successorOf(row: LockedTask, at: Date): TaskRow[] | null {
 	const rule = row.rule;
 	if (!rule || rule.stopped || row.has_successor || row.parent_id) return null;
@@ -23,12 +19,11 @@ export function successorOf(row: LockedTask, at: Date): TaskRow[] | null {
 	const base = row.due_kind === "undated" ? localDateOf(at, zone) : localDate.parse(row.due_date);
 	const date = c.nextOccurrenceDate(base, rule.frequency);
 	if (rule.until && date > rule.until) return null;
-	const time = rule.local_time ? `${rule.local_time}:00` : row.due_kind === "timed" ? row.due_time!.slice(0, 8) : null;
+	const time = rule.local_time ? `${rule.local_time}:00` : row.due_kind === "timed" ? timedAt(row) : null;
 	let due: Pick<TaskRow, "due_kind" | "due_date" | "due_time" | "timezone" | "due_at">;
 	if (time) {
 		const r = resolveCalendar(localDateTime.parse(`${date}T${time}`), zone, "automatic");
 		if (r.kind !== "resolved") throw new RangeError("automatic resolution always resolves");
-		// Store the wall time that actually occurs: 02:30 in a spring gap is kept as 03:30.
 		const at = Date.parse(r.occurrence.instant);
 		const wall = new Date(at + r.occurrence.offsetSeconds * 1000).toISOString();
 		due = {
@@ -49,6 +44,7 @@ export function successorOf(row: LockedTask, at: Date): TaskRow[] | null {
 		deleted_at: null,
 		obligation_id: null,
 		obligation_kind: null,
+		superseded: false,
 		prerequisite_ids: [],
 		open_prerequisites: 0,
 		child_total: 0,
@@ -56,8 +52,10 @@ export function successorOf(row: LockedTask, at: Date): TaskRow[] | null {
 		open_successor: null,
 		plant_zone: zone,
 	};
-	const children = row.checklist.map((k) =>
+	const ids = row.checklist.map(() => randomUUID()).sort();
+	const children = row.checklist.map((k, i) =>
 		newTask(zone, {
+			id: ids[i],
 			title: k.title,
 			category: row.category,
 			priority: row.priority,
@@ -76,6 +74,7 @@ export function successorOf(row: LockedTask, at: Date): TaskRow[] | null {
 		...(keep ? {} : { person_id: null, meeting_id: null, team_id: null, relation_label: null }),
 		occurrence_key: String(Number(row.occurrence_key ?? "1") + 1),
 		predecessor_id: row.id,
+		step_key: null,
 		child_total: children.length,
 		checklist: children.map((k) => ({
 			id: k.id,

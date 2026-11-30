@@ -1,11 +1,13 @@
 "use client";
 
 import { Checkbox, Field, Input, Radio, RadioGroup, SegmentedControl, Select, Textarea } from "@everyfield/ui/controls";
-import { cn } from "@everyfield/ui/foundations";
+import { cn, useViewerNow, useViewerZone } from "@everyfield/ui/foundations";
+import { localInputAt } from "../../components/time.ts";
 import { useId } from "react";
 import {
 	CHANNEL_LABEL,
 	CHANNELS,
+	contactRange,
 	localInputOf,
 	NOTES_MAX,
 	OUTCOME_HINT,
@@ -19,11 +21,6 @@ import {
 	type OutcomeValue,
 } from "./model.ts";
 
-/**
- * The outcome form (REQ-MTG-022): what happened, when, how, a note and, on a follow-up, whether it is done. Contacted
- * needs the person to say when it happened. `completable` is false for a contact with no task and for a correction.
- * `outcomes` limits the choices (a standalone contact cannot be "No longer needed").
- */
 export function OutcomeFields({
 	draft,
 	onDraft,
@@ -39,7 +36,6 @@ export function OutcomeFields({
 	completable: boolean;
 	outcomes?: readonly OutcomeValue[];
 	personName: string;
-	/** The Person's other open follow-ups a saved contact with "done" also finishes (D-c), named before the save. */
 	alsoFinish?: readonly Pick<DutyItem, "taskId" | "origin">[];
 }) {
 	const groupLabel = useId();
@@ -55,12 +51,11 @@ export function OutcomeFields({
 				</span>
 				<RadioGroup
 					aria-labelledby={groupLabel}
-					aria-describedby={errors.outcome ? groupError : undefined}
 					aria-required="true"
 					data-invalid={errors.outcome ? "true" : undefined}
 					value={draft.outcome}
 					onValueChange={(v) => onDraft(pickOutcome(draft, v as OutcomeValue))}
-					className="gap-2"
+					className="gap-y-2"
 				>
 					{outcomes.map((o) => (
 						<Radio
@@ -68,14 +63,14 @@ export function OutcomeFields({
 							value={o}
 							label={OUTCOME_LABEL[o]}
 							description={OUTCOME_HINT[o]}
+							aria-describedby={errors.outcome ? groupError : undefined}
 							className={cn(
 								"rounded-card px-3.5 shadow-[inset_0_0_0_1px_var(--ef-line-2)] transition-[box-shadow] duration-150 has-[[data-state=checked]]:shadow-[inset_0_0_0_2px_var(--ef-ink)]",
-								errors.outcome && "shadow-[inset_0_0_0_1.5px_var(--ef-magenta-500)]",
 							)}
 						/>
 					))}
 				</RadioGroup>
-				<div aria-live="polite" className="empty:hidden">
+				<div aria-live="polite" className="empty:sr-only">
 					{errors.outcome ? (
 						<p id={groupError} className="text-xs font-medium text-magenta-600">
 							{errors.outcome}
@@ -91,7 +86,7 @@ export function OutcomeFields({
 			{reached ? (
 				<Field label="How" optional>
 					<Select
-						value={draft.channel || undefined}
+						value={draft.channel}
 						onValueChange={(v) => set({ channel: v as Draft["channel"] })}
 						placeholder="Choose how"
 						options={CHANNELS.map((c) => ({ value: c, label: CHANNEL_LABEL[c] }))}
@@ -106,12 +101,7 @@ export function OutcomeFields({
 					hint={`Facts about this follow-up only, such as a good time to call back. ${draft.notes.length.toLocaleString("en-US")} of ${NOTES_MAX.toLocaleString("en-US")} characters.`}
 					error={errors.notes}
 				>
-					<Textarea
-						value={draft.notes}
-						onChange={(e) => set({ notes: e.target.value })}
-						rows={3}
-						className="min-h-20"
-					/>
+					<Textarea value={draft.notes} onChange={(e) => set({ notes: e.target.value })} rows={3} />
 				</Field>
 			) : null}
 
@@ -152,6 +142,11 @@ function WhenField({
 	required: boolean;
 }) {
 	const error = useId();
+	const now = useViewerNow();
+	const zone = useViewerZone();
+	const latest = now === null || zone === null ? undefined : localInputAt(now, zone);
+	const earliest =
+		now === null || zone === null ? undefined : localInputAt(contactRange(new Date(now)).from.getTime(), zone);
 	return (
 		<div className="flex flex-col gap-1.5">
 			<span aria-hidden="true" className="text-sm font-medium text-ink-2">
@@ -169,7 +164,11 @@ function WhenField({
 					}
 					value={draft.when as "now" | "earlier"}
 					onValueChange={(when) =>
-						onDraft({ ...draft, when, at: when === "earlier" && !draft.at ? localInputOf(new Date()) : draft.at })
+						onDraft({
+							...draft,
+							when,
+							at: when === "earlier" && !draft.at ? (latest ?? localInputOf(new Date())) : draft.at,
+						})
 					}
 					options={[
 						{ value: "now", label: "Just now" },
@@ -181,7 +180,7 @@ function WhenField({
 					)}
 				/>
 			</div>
-			<div aria-live="polite" className="empty:hidden">
+			<div aria-live="polite" className="empty:sr-only">
 				{errors.when ? (
 					<p id={error} className="text-xs font-medium text-magenta-600">
 						{errors.when}
@@ -193,8 +192,8 @@ function WhenField({
 					<Input
 						type="datetime-local"
 						value={draft.at}
-						// oxlint-disable-next-line react/purity -- the latest allowed time is now, read again on each render
-						max={localInputOf(new Date())}
+						min={earliest}
+						max={latest}
 						onChange={(e) => onDraft({ ...draft, at: e.target.value })}
 					/>
 				</Field>

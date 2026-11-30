@@ -3,7 +3,7 @@
 import { Button } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
 import { useRef, useState } from "react";
-import { refusalOf, useWrite } from "../save";
+import { refusalFor, refusalOf, useWrite } from "../save";
 import type { AvatarMime, AvatarPort, AvatarResult, SectionResult } from "../port";
 
 type Account = Extract<SectionResult, { section: "account" }>;
@@ -11,7 +11,6 @@ type Account = Extract<SectionResult, { section: "account" }>;
 const AVATAR_TYPES: readonly AvatarMime[] = ["image/jpeg", "image/png", "image/webp"];
 const AVATAR_MAX_BYTES = 3 * 1024 * 1024;
 
-/** The client check before an upload (REQ-IDN-006). The server verifies the bytes and type again. */
 function avatarProblem(file: { size: number; type: string }): string | null {
 	if (file.size === 0) return "This file is empty. Choose a photo.";
 	if (!(AVATAR_TYPES as readonly string[]).includes(file.type)) return "Use a JPG, PNG or WebP photo.";
@@ -19,12 +18,6 @@ function avatarProblem(file: { size: number; type: string }): string | null {
 	return null;
 }
 
-/**
- * Your photo (REQ-IDN-006). The image shows only through the authenticated route for its version (port.avatarSrc),
- * never through a storage key or a signed URL. Upload is three steps: ask for an upload, send the bytes, then save.
- * Until the save succeeds the old photo stays. A retry of the same save or removal reuses its request key, so a lost
- * reply cannot apply it twice.
- */
 export function AvatarControl({
 	port,
 	account,
@@ -63,7 +56,7 @@ export function AvatarControl({
 			const saved = await saving.run(input, (requestKey) =>
 				port.finalizeAvatar({ requestKey, expectedRevision: account.revision, input }),
 			);
-			if (!saved.ok) return fail(`Your photo was not saved. ${saved.refusal.message}`);
+			if (saved.status !== "ok") return fail(`Your photo was not saved. ${refusalFor(saved).message}`);
 			onChanged(saved.value);
 			setMessage({ tone: "info", text: "Photo saved." });
 		} catch {
@@ -82,7 +75,7 @@ export function AvatarControl({
 			const removed = await removing.run(input, (requestKey) =>
 				port.removeAvatar({ requestKey, expectedRevision: account.revision, input }),
 			);
-			if (!removed.ok) return fail(`Your photo was not removed. ${removed.refusal.message}`);
+			if (removed.status !== "ok") return fail(`Your photo was not removed. ${refusalFor(removed).message}`);
 			onChanged(removed.value);
 			setMessage({ tone: "info", text: "Photo removed." });
 		} catch {

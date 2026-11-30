@@ -1,6 +1,6 @@
 import { instant, localDateTime, revision, timeZone, type Instant } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/tasks";
-import { sql, type SQL } from "@everyfield/db/query";
+import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
 import { liveRead, type RequestActor } from "../access/session.ts";
@@ -9,7 +9,6 @@ import { assigneeList, assigneesOf, assignedTo, sortPeople } from "./assignees.t
 import { ownerView, eligibleOwner } from "./owner.ts";
 import { administers, deny, parse, readReply, readerOf, type Reader, type Tx, type Viewer } from "./core.ts";
 
-// Storage keeps the shipped short kind names; the contract names say which duty it is.
 export const storedKind = z
 	.enum(["follow_up", "evaluation"])
 	.transform((k) => (k === "follow_up" ? "first_vision_follow_up" : "meeting_evaluation"));
@@ -26,7 +25,6 @@ const taskRow = z.object({
 	created_at: z.coerce.date(),
 	completed_at: z.coerce.date().nullable(),
 	deleted_at: z.coerce.date().nullable(),
-	// Ordered by display name, then account ID (D-b).
 	assignees: assigneeList,
 	due_kind: z.enum(["undated", "date_only", "timed"]),
 	due_date: z.string().nullable(),
@@ -44,6 +42,8 @@ const taskRow = z.object({
 	occurrence_key: z.string().nullable(),
 	obligation_id: z.uuid().nullable(),
 	obligation_kind: storedKind.nullable(),
+	step_key: z.string().nullable(),
+	superseded: z.boolean(),
 	follow_up_owners: z.array(c.followUpOwner).nullish(),
 	follow_up_origin: z.unknown().nullish(),
 	relation_label: z.string().nullable(),
@@ -58,7 +58,6 @@ const taskRow = z.object({
 				revision,
 				title: z.string(),
 				status: c.taskStatus,
-				// Each assignee's seat status says whether a recurrence copy may keep them.
 				assignees: assigneeList,
 			}),
 		)
@@ -75,41 +74,36 @@ const taskRow = z.object({
 		.optional(),
 	total: z.coerce.number().int().optional(),
 });
-/** A list row, or a task a write builds. */
 export type TaskRow = z.infer<typeof taskRow>;
-/**
- * One task as a single-task read returns it: its checklist, its series rule, whether a live successor exists, whether
- * the assignee is still seated and whether the relation is live. A status change needs all of them (REQ-TSK-007).
- */
 const lockedTask = taskRow.extend({
+	waiting: z.array(z.strictObject({ id: z.uuid(), open: z.int() })),
 	checklist: taskRow.shape.checklist
 		.unwrap()
 		.nullable()
 		.transform((k) => k ?? []),
 	rule: taskRow.shape.rule.unwrap(),
 	has_successor: z.boolean(),
-	// The related Person is live, the team active: a recurrence copy may name them again.
 	relation_live: z.boolean(),
 });
 export type LockedTask = z.infer<typeof lockedTask>;
 
+const openPrerequisites = <TaskName extends string>(task: SqlLiteral<TaskName>) => {
+	const t = sql.raw(task);
+	return sql`(SELECT count(*)::int FROM task q WHERE q.id=ANY(${t}.prerequisite_ids) AND q.plant_id=${t}.plant_id
+		AND q.deleted_at IS NULL AND q.status NOT IN ('complete','no_longer_needed'))`;
+};
 const columns = sql`t.id, t.revision::text AS revision, t.title, t.description, t.category, t.priority, t.status,
 	t.created_at, t.completed_at, t.deleted_at, ${assigneesOf("t")} AS assignees, t.due_kind, t.due_date::text AS due_date,
 	t.due_time::text AS due_time, t.timezone, t.due_at, t.person_id, t.meeting_id, t.team_id, t.parent_id, t.series_id,
 	t.predecessor_id, t.prerequisite_ids::text[] AS prerequisite_ids,
-	(SELECT count(*)::int FROM task q WHERE q.id=ANY(t.prerequisite_ids) AND q.plant_id=t.plant_id AND q.deleted_at IS NULL
-		AND q.status NOT IN ('complete','no_longer_needed')) AS open_prerequisites,
-	t.occurrence_key, t.obligation_id, o.kind AS obligation_kind,
+	${openPrerequisites("t")} AS open_prerequisites,
+	t.occurrence_key, t.obligation_id, o.kind AS obligation_kind, t.step_key, o.superseded_at IS NOT NULL AS superseded,
 	coalesce(p.display_name, m.title, tm.name) AS relation_label, pl.timezone AS plant_zone,
 	(SELECT count(*)::int FROM task k WHERE k.parent_id=t.id AND k.plant_id=t.plant_id AND k.deleted_at IS NULL) AS child_total,
 	(SELECT count(*)::int FROM task k WHERE k.parent_id=t.id AND k.plant_id=t.plant_id AND k.deleted_at IS NULL
 		AND k.status='complete') AS child_complete,
 	(SELECT k.id FROM task k WHERE k.series_id=t.series_id AND k.plant_id=t.plant_id AND k.id<>t.id
 		AND k.deleted_at IS NULL AND k.status NOT IN ('complete','no_longer_needed') LIMIT 1) AS open_successor`;
-/**
- * A person follow-up's owner view and origin. Only reads carry them: each is another seat_identity call the planner
- * cannot inline, and a write's answer is merged with what the screen already shows.
- */
 const views = sql`	CASE WHEN t.category='follow_up' AND t.person_id IS NOT NULL AND t.parent_id IS NULL
 		THEN (SELECT coalesce(jsonb_agg(${ownerView(sql`a.account_id`, sql`t.plant_id`)}),'[]'::jsonb)
 			FROM task_assignee a WHERE a.task_id=t.id) END AS follow_up_owners,
@@ -121,6 +115,8 @@ const checklist = sql`(SELECT jsonb_agg(jsonb_build_object('id',k.id,'revision',
 	FROM task k WHERE k.parent_id=t.id AND k.plant_id=t.plant_id AND k.deleted_at IS NULL) AS checklist,
 	(SELECT jsonb_build_object('id',r.id,'frequency',r.interval,'until',r.end_date,'local_time',to_char(r.local_time,'HH24:MI'),
 		'stopped',r.stopped_at IS NOT NULL) FROM recurrence r WHERE r.id=t.series_id AND r.plant_id=t.plant_id) AS rule,
+	(SELECT coalesce(jsonb_agg(jsonb_build_object('id',d.id,'open',${openPrerequisites("d")}) ORDER BY d.id),'[]'::jsonb)
+		FROM task d WHERE t.id=ANY(d.prerequisite_ids) AND d.plant_id=t.plant_id AND d.deleted_at IS NULL) AS waiting,
 	EXISTS(SELECT FROM task n WHERE n.predecessor_id=t.id AND n.series_id=t.series_id AND n.plant_id=t.plant_id
 		AND n.deleted_at IS NULL) AS has_successor,
 	(t.person_id IS NULL OR p.state='live') AND (t.team_id IS NULL OR tm.archived_at IS NULL) AS relation_live`;
@@ -130,7 +126,6 @@ const joins = sql`FROM task t JOIN plant pl ON pl.id=t.plant_id
 	LEFT JOIN meeting m ON m.id=t.meeting_id AND m.plant_id=t.plant_id
 	LEFT JOIN team tm ON tm.id=t.team_id AND tm.plant_id=t.plant_id`;
 
-/** One task of the plant with its labels and checklist. A write locks the task row. */
 export async function loadTask(tx: Tx, plantId: string, task: string | { obligationId: string }, lock: boolean) {
 	const which =
 		typeof task === "string"
@@ -139,44 +134,42 @@ export async function loadTask(tx: Tx, plantId: string, task: string | { obligat
 	const r = await tx.execute(sql`${taskQuery(plantId, which)} ${lock ? sql`FOR UPDATE OF t` : sql``}`);
 	return r.rows[0] ? lockedTask.parse(r.rows[0]) : null;
 }
-/** The plant's tasks that match `which`, locked in ID order so two batches never wait on each other in a cycle. One statement. */
+export const lockingTasks = (plantId: string, which: SQL) =>
+	sql`${taskQuery(plantId, which)} ORDER BY t.id FOR UPDATE OF t`;
+export async function lockTaskWith(tx: Tx, plantId: string, taskId: string, facts: (task: SQL) => SQL) {
+	const r = await tx.execute(sql`WITH k AS (${lockingTasks(plantId, sql`t.id=${taskId}::uuid`)})
+		SELECT (SELECT row_to_json(k) FROM k) AS task, ${facts(sql`k`)}`);
+	const row = r.rows[0] ?? {};
+	return { task: lockedTask.nullable().parse(row.task ?? null), facts: row };
+}
 export async function lockTasks(tx: Tx, plantId: string, which: SQL) {
-	const r = await tx.execute(sql`${taskQuery(plantId, which)} ORDER BY t.id FOR UPDATE OF t`);
+	const r = await tx.execute(lockingTasks(plantId, which));
 	return z.array(lockedTask).parse(r.rows);
 }
-/** Several tasks of the plant by ID, locked as lockTasks locks them. */
 export async function loadTasks(tx: Tx, plantId: string, ids: readonly string[]) {
 	const rows = await lockTasks(tx, plantId, sql`t.id=ANY(${sql.param(ids)}::uuid[])`);
 	return new Map(rows.map((row) => [row.id, row]));
 }
-/**
- * The live tasks of generated duties, locked in ID order like loadTasks, as one JSON array expression. A caller puts it
- * in its own locked fact read so settling the duties adds no statement; `obligations` is a uuid[] expression.
- */
 export const managedTasks = (plantId: string, obligations: SQL) =>
 	sql`(SELECT coalesce(json_agg(x ORDER BY x.id), '[]') FROM (${taskQuery(plantId, sql`t.obligation_id=ANY(${obligations}) AND t.deleted_at IS NULL`)} ORDER BY t.id FOR UPDATE OF t) x)`;
 export const managedTaskRows = z.array(lockedTask);
 const taskQuery = (plantId: string, which: SQL, withViews = false) =>
 	sql`SELECT ${columns}, ${withViews ? sql`${views}, ` : sql``}${checklist}, 1 AS ord ${joins} WHERE ${which} AND t.plant_id=${plantId}::uuid`;
 
-/**
- * One read statement: the reader's live authority (C13, lock-free per C27) and the rows of `query`, which numbers its
- * rows in `ord`.
- * A reader whose session, seat, role or lifecycle changed since the viewer lookup is refused and reads nothing.
- */
 async function gated(tx: Tx, viewer: Reader, query: SQL, admin = false) {
 	const live = liveRead({ session: viewer.session, owner: viewer.owner, seatId: viewer.seatId }, admin);
 	const r = await tx.execute(sql`SELECT g.live, q.* FROM (SELECT ${live} AS live) g
 		LEFT JOIN LATERAL (${query}) q ON g.live ORDER BY q.ord`);
-	if (r.rows[0]?.live !== true) deny();
+	if (r.rows[0]?.live !== true) deny("unavailable");
 	return r.rows.filter((row) => row.ord !== null);
 }
 
 export function dueOf(row: Pick<TaskRow, "due_kind" | "due_date" | "due_time" | "timezone" | "due_at">): c.Due {
 	if (row.due_kind === "undated") return { kind: "undated" };
 	if (row.due_kind === "date_only") return c.due.parse({ kind: "local_date", date: row.due_date });
-	const local = localDateTime.parse(`${row.due_date}T${row.due_time!.slice(0, 8)}`),
-		at = row.due_at!;
+	const at = row.due_at;
+	if (row.due_time === null || at === null) throw Error("A timed task stores no due time");
+	const local = localDateTime.parse(`${row.due_date}T${row.due_time.slice(0, 8)}`);
 	return c.due.parse({
 		kind: "resolved_instant",
 		local,
@@ -185,10 +178,6 @@ export function dueOf(row: Pick<TaskRow, "due_kind" | "due_date" | "due_time" | 
 		offsetSeconds: (Date.parse(`${local}Z`) - at.getTime()) / 1000,
 	});
 }
-/**
- * A person follow-up's owner views (REQ-TSK-012), one for each assignee. A read carries the stored views; an assignee a
- * write just added was checked by that write, so it reads as eligible.
- */
 function followUpOwnersOf(row: TaskRow) {
 	if (row.category !== "follow_up" || !row.person_id || row.parent_id) return [];
 	const views = new Map((row.follow_up_owners ?? []).map((v) => [v.accountId, v]));
@@ -255,6 +244,7 @@ export function detailOf(row: TaskRow, asOf: Instant) {
 		prerequisiteIds: row.prerequisite_ids,
 		obligationId: row.obligation_id,
 		occurrenceId: row.occurrence_key,
+		stepKey: row.step_key,
 		recurrence: row.rule
 			? {
 					seriesId: row.rule.id,
@@ -269,7 +259,6 @@ export function detailOf(row: TaskRow, asOf: Instant) {
 
 const now = () => instant.parse(new Date().toISOString());
 const escapeLike = (v: string) => v.replace(/[\\%_]/g, (m) => "\\" + m);
-/** The authorized top-level scope shared by the list and its counts. */
 function scope(viewer: Viewer, f: z.infer<typeof c.countTasksRequest>): SQL {
 	const parts = [
 		sql`t.plant_id=${viewer.plantId}::uuid AND t.parent_id IS NULL AND t.deleted_at IS NULL`,
@@ -296,7 +285,6 @@ function scope(viewer: Viewer, f: z.infer<typeof c.countTasksRequest>): SQL {
 	return sql.join(parts, sql` AND `);
 }
 const sortKey = {
-	// A date-only task sorts at the end of its church-local day, where it becomes overdue.
 	due: sql`coalesce(t.due_at, ((t.due_date + 1)::timestamp AT TIME ZONE pl.timezone))`,
 	priority: sql`array_position(ARRAY['low','medium','high','urgent'], t.priority)`,
 	status: sql`array_position(ARRAY['not_started','in_progress','blocked','complete','no_longer_needed'], t.status)`,
@@ -306,11 +294,10 @@ const sortKey = {
 
 function reader(authority: RequestActor, admin = false) {
 	const viewer = readerOf(authority);
-	if (admin && !administers(viewer)) deny();
+	if (admin && !administers(viewer)) deny("unavailable");
 	return viewer;
 }
 export const taskReader = {
-	/** One page in a stable order: the sort key, null due dates last, then the ID (D67 page numbers). One statement. */
 	async list(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority),
@@ -326,7 +313,6 @@ export const taskReader = {
 			);
 			const rows = z.array(taskRow).parse(found),
 				asOf = v.asOf ?? now();
-			// A page past the end has no rows to carry the total; the caller then reads the last page (D67).
 			const total = rows[0]?.total ?? (v.page > 1 ? await countTop(tx, viewer, v) : 0);
 			return c.taskPage.parse({
 				items: rows.map((row) => itemOf(row, asOf)),
@@ -337,7 +323,6 @@ export const taskReader = {
 			});
 		});
 	},
-	/** The list rows of the named live tasks of the church, without the list's search, order or count. One statement. */
 	async listRows(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority),
@@ -357,7 +342,6 @@ export const taskReader = {
 			});
 		});
 	},
-	/** Top-level tallies and checklist units over the list's scope. One statement. */
 	async count(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority),
@@ -397,21 +381,16 @@ export const taskReader = {
 			});
 		});
 	},
-	/** One live task with its checklist. A missing, deleted or foreign task reads as unavailable. One statement. */
 	async get(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority),
 				v = parse(c.getTaskRequest, raw);
 			const [found] = await gated(tx, viewer, taskQuery(viewer.plantId, sql`t.id=${v.taskId}::uuid`, true));
 			const row = found && lockedTask.parse(found);
-			if (!row || row.deleted_at) return c.taskResult.parse({ status: "unavailable" });
-			return c.taskResult.parse({ status: "available", task: detailOf(row, v.asOf ?? now()) });
+			if (!row || row.deleted_at) return { status: "unavailable" } satisfies z.output<typeof c.taskResult>;
+			return { status: "available", task: detailOf(row, v.asOf ?? now()) } satisfies z.output<typeof c.taskResult>;
 		});
 	},
-	/**
-	 * Every status change of a task the church has, deleted or not, from the shared audit record (D70): creation,
-	 * completion, reopen and waiver, with who or what made it. One statement.
-	 */
 	async statusHistory(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority),
@@ -444,9 +423,7 @@ export const taskReader = {
 					}),
 				)
 				.parse(found.filter((a) => a.id !== null));
-			// The task row always comes back: no rows on page 1 means no such task here. A task with no status audit row
-			// comes back as one row with null audit columns, which reads as an empty history.
-			if (!found.length && v.page === 1) deny();
+			if (!found.length && v.page === 1) deny("unavailable");
 			const total = rows[0]?.total ?? 0;
 			return c.statusHistory.parse({
 				taskId: v.taskId,
@@ -455,7 +432,6 @@ export const taskReader = {
 					occurredAt: a.occurred_at.toISOString(),
 					from: a.from,
 					to: a.to,
-					// A system trigger is never shown as a person; a deleted account keeps only its scope-local token.
 					actor: a.system_cause
 						? { kind: "system", cause: a.system_cause }
 						: a.actor_id
@@ -468,10 +444,6 @@ export const taskReader = {
 			});
 		});
 	},
-	/**
-	 * The church's current accepted seats, who may hold a task. With purpose `committed_follow_up` only the seats that may
-	 * own a follow-up (REQ-TSK-012). Owner/Admin only. One statement.
-	 */
 	async eligibleAssignees(tx: Tx, authority: RequestActor, raw: unknown = {}) {
 		return readReply(async () => {
 			const viewer = reader(authority, true),
@@ -496,7 +468,6 @@ export const taskReader = {
 			});
 		});
 	},
-	/** Live People, meetings or active teams of the church a task may name, by name. Owner/Admin only. One statement. */
 	async relationOptions(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority, true),
@@ -522,7 +493,6 @@ export const taskReader = {
 			});
 		});
 	},
-	/** One page of a live task's checklist rows, oldest first (REQ-TSK-005). One statement. */
 	async listSubtasks(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority),
@@ -540,9 +510,8 @@ export const taskReader = {
 				WHERE k.parent_id=${v.parentId}::uuid AND k.plant_id=${viewer.plantId}::uuid AND k.deleted_at IS NULL
 				ORDER BY k.created_at, k.id LIMIT ${v.limit} OFFSET ${(v.page - 1) * v.limit})`,
 			);
-			// The parent's own row comes first and carries the count; without it the parent is not a live task here.
 			const [head, ...items] = found;
-			if (!head || Number(head.ord) !== 0) deny();
+			if (!head || Number(head.ord) !== 0) deny("unavailable");
 			const total = z.int().parse(head.total);
 			const rows = z
 				.array(
@@ -573,10 +542,6 @@ export const taskReader = {
 			});
 		});
 	},
-	/**
-	 * A live task's prerequisites in the order saved, with whether each still blocks it: a deleted, complete or no
-	 * longer needed prerequisite does not (REQ-TSK-006). One statement.
-	 */
 	async listPrerequisites(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority),
@@ -589,7 +554,7 @@ export const taskReader = {
 					JOIN task q ON q.id=u.id AND q.plant_id=t.plant_id),'[]') AS items
 				FROM task t WHERE t.id=${v.taskId}::uuid AND t.plant_id=${viewer.plantId}::uuid AND t.deleted_at IS NULL`,
 			);
-			if (!found) deny();
+			if (!found) deny("unavailable");
 			const items = z
 				.array(z.object({ id: z.uuid(), title: z.string(), status: c.taskStatus, deleted: z.boolean() }))
 				.parse(found.items)
@@ -602,10 +567,6 @@ export const taskReader = {
 			});
 		});
 	},
-	/**
-	 * Live top-level tasks that may become prerequisites of a task, by title: not the task itself and none that already
-	 * depends on it, so a pick never closes a cycle. Open tasks first. Owner/Admin. One statement.
-	 */
 	async prerequisiteCandidates(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority, true),
@@ -632,10 +593,6 @@ export const taskReader = {
 			});
 		});
 	},
-	/**
-	 * The open occurrence of a task's series, if any: its task, occurrence number, predecessor and revision
-	 * (REQ-TSK-007). A task outside any series reads not_recurring. One statement.
-	 */
 	async findOpenOccurrence(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
 			const viewer = reader(authority),
@@ -648,7 +605,7 @@ export const taskReader = {
 					AND o.status NOT IN ('complete','no_longer_needed')
 				WHERE t.id=${v.taskId}::uuid AND t.plant_id=${viewer.plantId}::uuid`,
 			);
-			if (!found) deny();
+			if (!found) deny("unavailable");
 			const row = z
 				.object({
 					series_id: z.uuid().nullable(),
@@ -658,7 +615,7 @@ export const taskReader = {
 					revision: revision.nullable(),
 				})
 				.parse(found);
-			if (!row.series_id) return c.openOccurrence.parse({ status: "not_recurring" });
+			if (!row.series_id) return { status: "not_recurring" } satisfies z.output<typeof c.openOccurrence>;
 			return c.openOccurrence.parse({
 				status: "series",
 				seriesId: row.series_id,

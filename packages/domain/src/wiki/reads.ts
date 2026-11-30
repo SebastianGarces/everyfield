@@ -10,7 +10,9 @@ import {
 	neighborsResult,
 	previewResult,
 	publicPreviewRequest,
+	readingRecentRequest,
 	recentResult,
+	relatedArticles,
 	recommendRequest,
 	recommendResult,
 	referenceExcerptRequest,
@@ -20,28 +22,43 @@ import {
 	searchRequest,
 	searchResult,
 	statsResult,
+	stepsAround,
 	tocResult,
+	treeModel,
 	wikiArticle,
 	wikiBlocks,
 	type SourceView,
+	type Step,
 	type WikiArticle,
 	type WikiReply,
 } from "@everyfield/contracts/wiki";
-import type { Database } from "@everyfield/db/client";
+import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
+import {
+	DAILY_QUERY_CAP_USD,
+	EmbeddingRefusal,
+	recordSpend,
+	tokensFor,
+	wikiQueryEmbedder,
+	type WikiQueryEmbedder,
+} from "@everyfield/reference/wiki-embedding";
 import "server-only";
 import { z } from "zod";
+import type { Owner } from "@everyfield/contracts/common";
 import type { RequestActor } from "../access/session.ts";
+import { asLogWord, logLine } from "../log.ts";
+import { foundationArticles } from "../onboarding/reading.ts";
 import {
 	articleJson,
 	catalogQuery,
 	corpusCtes,
+	navigationJson,
 	navigationQuery,
 	pageQuery,
 	visibleBodySql,
 	type CorpusAccess,
 } from "./corpus.ts";
-import { sectionExcerpt } from "./excerpt.ts";
+import { articleHeadings, namedSection, sectionExcerpt } from "./excerpt.ts";
 import { guideFor } from "./guides.ts";
 import { pdfFilename, printHtml, type PdfRenderer } from "./pdf.ts";
 import { deny, GLOBAL, meSql, PAGE, parse, pgCode, runRead, selectedOwner } from "./core.ts";
@@ -81,35 +98,6 @@ function displayBody(contentType: unknown, hidden: unknown, body: unknown): stri
 		return text;
 	}
 }
-function headings(contentType: string, body: string | null): { level: 2 | 3; text: string }[] {
-	if (!body) return [];
-	if (contentType === "safe_nodes") {
-		try {
-			const found: { level: 2 | 3; text: string }[] = [];
-			const walk = (value: unknown) => {
-				if (Array.isArray(value)) return value.forEach(walk);
-				if (!value || typeof value !== "object") return;
-				const node = value as { type?: string; level?: number; text?: string };
-				if (
-					typeof node.text === "string" &&
-					(node.level === 2 || node.level === 3 || node.type === "h2" || node.type === "h3")
-				)
-					found.push({ level: node.type === "h3" || node.level === 3 ? 3 : 2, text: node.text });
-				for (const child of Object.values(node)) walk(child);
-			};
-			walk(JSON.parse(body));
-			return found;
-		} catch {
-			return [];
-		}
-	}
-	return body.split("\n").flatMap((line) => {
-		const match = /^(#{2,3})\s+(.+)$/.exec(line);
-		const marks = match?.[1];
-		const text = match?.[2];
-		return marks && text ? [{ level: marks.length === 3 ? 3 : 2, text: text.trim() }] : [];
-	});
-}
 function present(raw: Record<string, unknown>): WikiArticle {
 	const body = displayBody(raw.contentType, raw.hidden, raw.body);
 	return wikiArticle.parse({
@@ -126,22 +114,29 @@ function present(raw: Record<string, unknown>): WikiArticle {
 function sourceOf(source: SourceView | undefined): SourceView {
 	return source ?? { kind: "current" };
 }
-async function readPage(db: Database, access: CorpusAccess, source: SourceView, page: number, where: SQL = sql`true`) {
+async function readPage(
+	db: Database | Transaction,
+	access: CorpusAccess,
+	source: SourceView,
+	page: number,
+	where: SQL = sql`true`,
+) {
 	const result = await db.execute(pageQuery(access, source, page, where));
 	const row = loaded.parse(result.rows[0]);
-	if (!row.allowed) deny();
+	if (!row.allowed) deny("access_denied");
 	const articles = (row.articles ?? []).map(present);
 	const nextCursor = page * PAGE < row.total ? String(page + 1) : null;
 	return { row, articles, nextCursor };
 }
 function listValue(articles: WikiArticle[], nextCursor: string | null, row: z.infer<typeof loaded>) {
-	return listResult.parse({
+	return {
 		articles,
+		total: row.total,
 		nextCursor,
 		churches: row.churches ?? [],
 		networks: row.networks ?? [],
 		orderRevision: row.order_revision,
-	});
+	} satisfies z.output<typeof listResult>;
 }
 function accessFor(authority: RequestActor, owner = selectedOwner(authority)): CorpusAccess {
 	return { authority, owner };
@@ -158,7 +153,7 @@ export function listArticles(
 		return listValue(page.articles, page.nextCursor, page.row);
 	});
 }
-export function getArticle(db: Database, authority: RequestActor, raw: unknown) {
+export function getArticle(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
 		const input = parse(articleRequest, raw);
 		const page = await readPage(
@@ -175,7 +170,7 @@ export function getArticle(db: Database, authority: RequestActor, raw: unknown) 
 		};
 	});
 }
-export function bookmarksList(db: Database, authority: RequestActor, raw: unknown) {
+export function bookmarksList(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
 		const input = parse(listArticlesRequest, raw);
 		const page = await readPage(
@@ -191,10 +186,6 @@ export function bookmarksList(db: Database, authority: RequestActor, raw: unknow
 		return listValue(page.articles, page.nextCursor, page.row);
 	});
 }
-/**
- * Markdown and MDX as plain words, for search snippets: markup goes, link and image text stays, and every line break,
- * table cell and list item becomes one space. Each step is [pattern, replacement, flags] for regexp_replace.
- */
 const PLAIN_TEXT_STEPS: readonly [string, string, string][] = [
 	["^[ \\t]*(```|~~~).*$", "", "gn"],
 	["</?[A-Za-z][^>]*>", " ", "g"],
@@ -213,7 +204,96 @@ function plainText(text: SQL): SQL {
 		text,
 	)})`;
 }
-export async function search(db: Database, authority: RequestActor, raw: unknown) {
+const MEANING_PASSAGES = 40;
+const MEANING_DISTANCE = 0.7;
+const BLEND = 60;
+const HEADLINE = "MaxFragments=1, MinWords=5, MaxWords=20";
+const SNIPPET_WORDS = 20;
+const SPACES = "\\s+";
+const PARTIAL_WORD = "^\\S*\\s+";
+const probeRow = z.object({
+	allowed: z.boolean(),
+	profile: z.string().nullable(),
+	dimensions: z.number().int().nullable(),
+	spent: z.coerce.number(),
+});
+const MEANING_VECTOR = "public.vector(1536)";
+type Meaning = { vector: string };
+
+function meaningSkipped(reason: string): null {
+	logLine({ component: "wiki", outcome: "meaning-skipped", reason: asLogWord(reason) });
+	return null;
+}
+async function meaningOf(
+	db: Database | Transaction,
+	authority: RequestActor,
+	owner: Owner,
+	embedder: WikiQueryEmbedder,
+	query: string,
+): Promise<Meaning | null> {
+	const probe = probeRow.parse(
+		(
+			await db.execute(sql`WITH ${meSql(authority, owner)}
+				SELECT EXISTS (SELECT FROM me) AS allowed, rel.embedding_profile AS profile,
+					rel.embedding_dimensions AS dimensions,
+					COALESCE((
+						SELECT usage FROM embedding_spend
+						WHERE day = (clock_timestamp() AT TIME ZONE 'UTC')::date AND purpose = 'query'
+					), 0) AS spent
+				FROM (SELECT 1) one
+				LEFT JOIN LATERAL (
+					SELECT r.embedding_profile, r.embedding_dimensions
+					FROM reference_activation a JOIN reference_release r ON r.id = a.release_id
+					ORDER BY a.activation_number DESC LIMIT 1
+				) rel ON true`)
+		).rows[0],
+	);
+	if (!probe.allowed || probe.profile !== embedder.profile || probe.dimensions !== embedder.dimensions) return null;
+	if (probe.spent >= tokensFor(DAILY_QUERY_CAP_USD)) return meaningSkipped("daily_limit");
+	let embedded: Awaited<ReturnType<WikiQueryEmbedder["embed"]>>;
+	try {
+		embedded = await embedder.embed(query);
+	} catch (error) {
+		if (!(error instanceof EmbeddingRefusal)) return meaningSkipped("embedding_failed");
+		await recordSpend(db, "query", error.usageTokens);
+		return meaningSkipped(error.code);
+	}
+	await recordSpend(db, "query", embedded.tokens);
+	return { vector: `[${embedded.vector.join(",")}]` };
+}
+function meaningSql(meaning: Meaning | null, phase: number | null): SQL {
+	if (!meaning)
+		return sql`SELECT NULL::uuid AS article_id, NULL::text AS content, NULL::float8 AS distance WHERE false`;
+	const type = sql.raw(MEANING_VECTOR);
+	const distance = sql`ps.embedding::${type} OPERATOR(public.<=>) ${meaning.vector}::${type}`;
+	return sql`
+		SELECT DISTINCT ON (p.article_id) p.article_id,
+			CASE WHEN m.ordinal = 0 THEN m.content ELSE regexp_replace(m.content, ${PARTIAL_WORD}, '') END AS content,
+			m.distance
+		FROM (
+			SELECT ps.revision_id, ps.ordinal, ps.content, ${distance} AS distance
+			FROM passage ps
+			WHERE (
+					ps.release_id = (SELECT release_id FROM release)
+					OR (ps.release_id IS NULL AND ps.tenant_id IN (SELECT org_id FROM links))
+				)
+				AND public.vector_dims(ps.embedding) = 1536
+			ORDER BY ${distance}
+			LIMIT ${MEANING_PASSAGES}
+		) m
+		JOIN picked p ON p.revision_id = m.revision_id
+		WHERE m.distance <= ${MEANING_DISTANCE}
+			AND NOT p.hidden
+			AND (${phase === null}::boolean OR p.phase = ${phase ?? 0})
+		ORDER BY p.article_id, m.distance`;
+}
+
+export async function search(
+	db: Database | Transaction,
+	authority: RequestActor,
+	raw: unknown,
+	embedder: WikiQueryEmbedder | null = wikiQueryEmbedder(process.env),
+) {
 	return runRead(async () => {
 		const input = parse(searchRequest, raw);
 		const access = accessFor(authority);
@@ -222,35 +302,57 @@ export async function search(db: Database, authority: RequestActor, raw: unknown
 			const gate = await db.execute(
 				sql`WITH ${meSql(authority, access.owner)} SELECT EXISTS (SELECT FROM me) AS allowed`,
 			);
-			if (!z.object({ allowed: z.boolean() }).parse(gate.rows[0]).allowed) deny();
-			return searchResult.parse({ status: "empty", results: [], nextCursor: null });
+			if (!z.object({ allowed: z.boolean() }).parse(gate.rows[0]).allowed) deny("access_denied");
+			return { status: "empty", results: [], nextCursor: null } satisfies z.output<typeof searchResult>;
 		}
 		const page = input.page ?? 1;
 		const offset = (page - 1) * PAGE;
 		const phase = input.phase ?? null;
+		const meaning = embedder ? await meaningOf(db, authority, access.owner, embedder, input.query) : null;
+		const words = sql`websearch_to_tsquery('english', ${input.query})`;
 		try {
 			const result = await db.transaction(async (tx) => {
-				await tx.execute(sql`SELECT set_config('lock_timeout','1s',true)`);
+				await tx.execute(
+					meaning
+						? sql`SELECT set_config('lock_timeout','1s',true), set_config('hnsw.iterative_scan','relaxed_order',true)`
+						: sql`SELECT set_config('lock_timeout','1s',true)`,
+				);
 				return tx.execute(sql`WITH ${corpusCtes(access, source)},
-					scored AS (
-						-- Every visible row comes from exactly one revision, whose stored vector the database wrote with it.
-						SELECT p.*, ts_rank(r.search_vector, websearch_to_tsquery('english', ${input.query})) AS text_rank
+					keyword AS (
+						SELECT p.article_id, ts_rank(r.search_vector, ${words}) AS text_rank
 						FROM picked p
 						JOIN article_revision r ON r.id = p.revision_id
 						WHERE NOT p.hidden
 							AND (${phase === null}::boolean OR p.phase = ${phase ?? 0})
-							AND r.search_vector @@ websearch_to_tsquery('english', ${input.query})
+							AND r.search_vector @@ ${words}
+					),
+					meaning AS (${meaningSql(meaning, phase)}),
+					scored AS (
+						SELECT p.*, k.article_id IS NOT NULL AS keyword_hit, m.content AS meaning_text,
+							COALESCE(k.position = 1, false) AS keyword_first,
+							COALESCE(1.0 / (${BLEND} + k.position), 0) + COALESCE(1.0 / (${BLEND} + m.position), 0) AS blend
+						FROM picked p
+						LEFT JOIN (
+							SELECT article_id, row_number() OVER (ORDER BY text_rank DESC, article_id) AS position FROM keyword
+						) k ON k.article_id = p.article_id
+						LEFT JOIN (
+							SELECT article_id, content, row_number() OVER (ORDER BY distance, article_id) AS position FROM meaning
+						) m ON m.article_id = p.article_id
+						WHERE k.article_id IS NOT NULL OR m.article_id IS NOT NULL
 					)
 					SELECT
 						EXISTS (SELECT FROM me) AS allowed,
 						(SELECT count(*)::int FROM scored) AS total,
 						COALESCE((
-							SELECT json_agg(${articleJson()} ORDER BY p.text_rank DESC, p.article_id)
+							SELECT json_agg(${articleJson()} ORDER BY p.keyword_first DESC, p.blend DESC, p.article_id)
 							FROM (
-								SELECT s.*, ts_headline('english', ${plainText(sql`coalesce(wiki_search_words(s.content_type, s.body), s.excerpt, s.title, '')`)}, websearch_to_tsquery('english', ${input.query}), 'MaxFragments=1, MinWords=5, MaxWords=20') AS snippet
+								SELECT s.*, CASE WHEN s.keyword_hit
+									THEN ts_headline('english', ${plainText(sql`coalesce(wiki_search_words(s.content_type, s.body), s.excerpt, s.title, '')`)}, ${words}, ${HEADLINE})
+									ELSE array_to_string((regexp_split_to_array(${plainText(sql`s.meaning_text`)}, ${SPACES}))[1:${SNIPPET_WORDS}::int], ' ')
+								END AS snippet
 								FROM (
 									SELECT * FROM scored
-									ORDER BY text_rank DESC, article_id
+									ORDER BY keyword_first DESC, blend DESC, article_id
 									OFFSET ${offset} LIMIT ${PAGE}
 								) s
 							) p
@@ -269,17 +371,19 @@ export async function search(db: Database, authority: RequestActor, raw: unknown
 					articles: z.array(z.record(z.string(), z.unknown())).nullable(),
 				})
 				.parse(result.rows[0]);
-			if (!row.allowed) deny();
+			if (!row.allowed) deny("access_denied");
 			const results = (row.articles ?? []).map(present);
-			if (!results.length) return searchResult.parse({ status: "empty", results: [], nextCursor: null });
-			return searchResult.parse({
+			if (!results.length)
+				return { status: "empty", results: [], nextCursor: null } satisfies z.output<typeof searchResult>;
+			return {
 				status: "results",
 				results,
 				nextCursor: page * PAGE < row.total ? String(page + 1) : null,
-			});
+			} satisfies z.output<typeof searchResult>;
 		} catch (error) {
 			const code = pgCode(error);
-			if (code === "55P03" || code === "57014") return searchResult.parse({ status: "unavailable", results: null });
+			if (code === "55P03" || code === "57014")
+				return { status: "unavailable", results: null } satisfies z.output<typeof searchResult>;
 			throw error;
 		}
 	});
@@ -294,72 +398,81 @@ function groupName(article: { sectionKey: string; phase: number | null }): strin
 }
 const navRow = z.object({
 	articleId: z.uuid(),
+	revisionId: z.uuid(),
+	sourceKind: z.enum(["church", "network", "global"]),
+	hidden: z.boolean(),
 	title: z.string(),
 	slug: z.string(),
 	phase: z.coerce.number().int().nullable(),
 	sectionKey: z.string(),
 });
-export function navigation(db: Database, authority: RequestActor, raw: unknown) {
+function articleLink({ articleId, revisionId, sourceKind, title, slug }: Omit<z.infer<typeof navRow>, "sectionKey">) {
+	return { articleId, revisionId, sourceKind, title, slug };
+}
+function navGroups(articles: z.infer<typeof navRow>[]) {
+	const groups = new Map<string, z.infer<typeof navRow>[]>();
+	for (const article of articles) {
+		const name = groupName(article);
+		groups.set(name, [...(groups.get(name) ?? []), article]);
+	}
+	return navigationResult.parse({
+		groups: [...groups.entries()].map(([name, items]) => ({
+			name,
+			articles: items.map((item) => ({
+				...articleLink(item),
+				hidden: item.hidden,
+				encodedSlug: encodeURIComponent(item.slug),
+				phase: item.phase,
+			})),
+		})),
+	}).groups;
+}
+export function navigation(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
 		const input = parse(navigationRequest, raw);
 		const access = accessFor(authority);
 		const result = await db.execute(navigationQuery(access, sourceOf(input.source)));
 		const row = z.object({ allowed: z.boolean(), articles: z.array(navRow).nullable() }).parse(result.rows[0]);
-		if (!row.allowed) deny();
-		const articles = row.articles ?? [];
-		const groups = new Map<string, typeof articles>();
-		for (const article of articles) {
-			const name = groupName({ sectionKey: article.sectionKey, phase: article.phase });
-			groups.set(name, [...(groups.get(name) ?? []), article]);
-		}
-		return navigationResult.parse({
-			groups: [...groups.entries()].map(([name, items]) => ({
-				name,
-				articles: items.map((item) => ({
-					articleId: item.articleId,
-					title: item.title,
-					slug: item.slug,
-					encodedSlug: encodeURIComponent(item.slug),
-					phase: item.phase,
-				})),
-			})),
-		});
+		if (!row.allowed) deny("access_denied");
+		return { groups: navGroups(row.articles ?? []) } satisfies z.output<typeof navigationResult>;
 	});
 }
-export function articleNeighbors(db: Database, authority: RequestActor, raw: unknown) {
+export function articleNeighbors(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
 		const input = parse(articleRequest, raw);
 		const access = accessFor(authority);
 		const result = await db.execute(sql`WITH ${corpusCtes(access, sourceOf(input.source))}
 			SELECT
 				EXISTS (SELECT FROM me) AS allowed,
-				EXISTS (SELECT FROM picked WHERE article_id = ${input.articleId}::uuid) AS entitled,
-				COALESCE((
-					SELECT json_agg(json_build_object(
-						'articleId', n.article_id, 'title', n.title, 'slug', n.slug, 'position', n.position
-					) ORDER BY n.position, n.title)
-					FROM picked n
-					WHERE n.parent_article_id IS NOT DISTINCT FROM (
-						SELECT parent_article_id FROM picked WHERE article_id = ${input.articleId}::uuid
-					)
-					AND n.article_id <> ${input.articleId}::uuid
-					AND EXISTS (SELECT FROM picked WHERE article_id = ${input.articleId}::uuid)
-				), '[]'::json) AS articles`);
+				(SELECT related_ids FROM picked WHERE article_id = ${input.articleId}::uuid AND NOT hidden) AS related,
+				${navigationJson()} AS articles`);
 		const row = z
-			.object({
-				allowed: z.boolean(),
-				entitled: z.boolean(),
-				articles: z.array(z.object({ articleId: z.uuid(), title: z.string(), slug: z.string(), position: z.number() })),
-			})
+			.object({ allowed: z.boolean(), related: z.array(z.uuid()).nullable(), articles: z.array(navRow) })
 			.parse(result.rows[0]);
-		if (!row.allowed) deny();
-		return neighborsResult.parse({
-			articles: row.entitled ? row.articles : [],
-			errorCode: row.entitled ? null : "content_access_denied",
-		});
+		if (!row.allowed) deny("access_denied");
+		const value: z.output<typeof neighborsResult> = {
+			previous: null,
+			next: null,
+			related: [],
+			errorCode: row.related ? null : "content_access_denied",
+		};
+		if (!row.related) return value;
+		const groups = navGroups(row.articles);
+		const byId = new Map(row.articles.map((article) => [article.articleId, article]));
+		const steps = stepsAround(treeModel(groups, new Set()), input.articleId);
+		const stepOf = (step: Step | null) => {
+			const article = step && byId.get(step.id);
+			return article ? { ...articleLink(article), group: step.group } : null;
+		};
+		return {
+			...value,
+			previous: stepOf(steps.previous),
+			next: stepOf(steps.next),
+			related: relatedArticles(groups, row.related).map(articleLink),
+		};
 	});
 }
-export function tableOfContents(db: Database, authority: RequestActor, raw: unknown) {
+export function tableOfContents(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
 		const input = parse(articleRequest, raw);
 		const page = await readPage(
@@ -370,22 +483,33 @@ export function tableOfContents(db: Database, authority: RequestActor, raw: unkn
 			sql`p.article_id = ${input.articleId}::uuid`,
 		);
 		const article = page.articles[0] ?? null;
-		return tocResult.parse({
-			headings: article ? headings(article.contentType, article.body) : [],
+		return {
+			headings: article?.body ? articleHeadings(article.contentType, article.body) : [],
 			errorCode: article ? null : "content_access_denied",
-		});
+		} satisfies z.output<typeof tocResult>;
 	});
 }
 const guideRow = z.object({
 	articleId: z.uuid(),
+	revisionId: z.uuid(),
+	sourceKind: z.enum(["church", "network", "global"]),
 	title: z.string(),
 	slug: z.string(),
 	contentType: z.enum(["safe_mdx", "safe_nodes"]),
 	body: z.string().nullable(),
 });
-const noGuide = { found: false, missing: true, citation: null, articleId: null, title: null, slug: null, body: null };
-/** One statement for every route. A mapped route reads the version this viewer would open (C13 predicate inside). */
-export function contextGuide(db: Database, authority: RequestActor, raw: unknown) {
+const noGuide = {
+	found: false,
+	missing: true,
+	citation: null,
+	articleId: null,
+	revisionId: null,
+	sourceKind: null,
+	title: null,
+	slug: null,
+	body: null,
+};
+export function contextGuide(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
 		const input = parse(contextGuideRequest, raw);
 		const access = accessFor(authority);
@@ -394,7 +518,7 @@ export function contextGuide(db: Database, authority: RequestActor, raw: unknown
 			const result = await db.execute(
 				sql`WITH ${meSql(authority, access.owner)} SELECT EXISTS (SELECT FROM me) AS allowed`,
 			);
-			if (!z.object({ allowed: z.boolean() }).parse(result.rows[0]).allowed) deny();
+			if (!z.object({ allowed: z.boolean() }).parse(result.rows[0]).allowed) deny("access_denied");
 			return guideResult.parse(noGuide);
 		}
 		const result = await db.execute(sql`WITH ${corpusCtes(access, { kind: "current" })}
@@ -403,6 +527,8 @@ export function contextGuide(db: Database, authority: RequestActor, raw: unknown
 				(
 					SELECT json_build_object(
 						'articleId', p.article_id,
+						'revisionId', p.revision_id,
+						'sourceKind', p.source_kind,
 						'title', p.title,
 						'slug', p.slug,
 						'contentType', p.content_type,
@@ -412,22 +538,22 @@ export function contextGuide(db: Database, authority: RequestActor, raw: unknown
 					WHERE p.article_id = (SELECT g.article_id FROM global_rev g WHERE g.slug = ${entry.slug} LIMIT 1)
 				) AS article`);
 		const row = z.object({ allowed: z.boolean(), article: guideRow.nullable() }).parse(result.rows[0]);
-		if (!row.allowed) deny();
+		if (!row.allowed) deny("access_denied");
 		const article = row.article;
 		if (!article?.body) return guideResult.parse(noGuide);
-		return guideResult.parse({
+		const body = displayBody(article.contentType, false, article.body) ?? "";
+		const section = namedSection(article.contentType, body, entry.heading);
+		return {
 			found: true,
 			missing: false,
-			citation: entry.heading,
+			citation: section === null ? null : entry.heading,
 			articleId: article.articleId,
+			revisionId: article.revisionId,
+			sourceKind: article.sourceKind,
 			title: article.title,
 			slug: article.slug,
-			body: sectionExcerpt(
-				article.contentType,
-				displayBody(article.contentType, false, article.body) ?? "",
-				entry.heading,
-			),
-		});
+			body: section ?? sectionExcerpt(article.contentType, body),
+		} satisfies z.output<typeof guideResult>;
 	});
 }
 export function referenceExcerpt(db: Database, authority: RequestActor, raw: unknown) {
@@ -443,57 +569,73 @@ export function referenceExcerpt(db: Database, authority: RequestActor, raw: unk
 		const article = page.articles[0];
 		if (!article?.body)
 			return excerptResult.parse({ excerpt: null, errorCode: article ? null : "content_access_denied" });
-		return excerptResult.parse({
-			excerpt: sectionExcerpt(article.contentType, article.body, input.heading),
+		return {
+			excerpt: input.heading
+				? namedSection(article.contentType, article.body, input.heading)
+				: sectionExcerpt(article.contentType, article.body),
 			errorCode: null,
-		});
+		} satisfies z.output<typeof excerptResult>;
 	});
 }
-export function readingRecent(db: Database, authority: RequestActor, raw: unknown) {
+export function readingRecent(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
-		parse(z.strictObject({}).optional(), raw ?? {});
+		const input = parse(readingRecentRequest, raw ?? {});
+		const page = input.page ?? 1;
 		const access = accessFor(authority);
 		const result = await db.execute(sql`WITH ${corpusCtes(access, { kind: "current" })},
-			recent AS (
-				SELECT p.*, NULL::text AS snippet
+			viewed AS (
+				SELECT p.*, NULL::text AS snippet, r.last_viewed_at
 				FROM picked p
 				JOIN reading r ON r.article_id = p.article_id AND r.account_id = (SELECT account_id FROM me)
 				WHERE r.last_viewed_at IS NOT NULL AND NOT p.hidden
-				ORDER BY r.last_viewed_at DESC
-				LIMIT ${PAGE}
+			),
+			recent AS (
+				SELECT * FROM viewed ORDER BY last_viewed_at DESC, article_id OFFSET ${(page - 1) * PAGE} LIMIT ${PAGE}
 			)
 			SELECT
 				EXISTS (SELECT FROM me) AS allowed,
+				(SELECT count(*)::int FROM viewed) AS total,
 				COALESCE((
-					SELECT json_agg(${articleJson({ body: false })} ORDER BY r.last_viewed_at DESC)
+					SELECT json_agg(${articleJson({ body: false })} ORDER BY p.last_viewed_at DESC, p.article_id)
 					FROM recent p
-					JOIN reading r ON r.article_id = p.article_id AND r.account_id = (SELECT account_id FROM me)
-					LEFT JOIN reading rd ON rd.account_id = r.account_id AND rd.article_id = p.article_id
+					LEFT JOIN reading rd ON rd.account_id = (SELECT account_id FROM me) AND rd.article_id = p.article_id
 					LEFT JOIN LATERAL (
 						SELECT v.source_credit FROM reference_version v WHERE v.item_id = p.article_id
 						ORDER BY v.version_number DESC LIMIT 1
 					) cr ON true
 				), '[]'::json) AS articles`);
 		const row = z
-			.object({ allowed: z.boolean(), articles: z.array(z.record(z.string(), z.unknown())).nullable() })
+			.object({
+				allowed: z.boolean(),
+				total: z.number().int(),
+				articles: z.array(z.record(z.string(), z.unknown())).nullable(),
+			})
 			.parse(result.rows[0]);
-		if (!row.allowed) deny();
-		return recentResult.parse({ articles: (row.articles ?? []).map(present) });
+		if (!row.allowed) deny("access_denied");
+		return {
+			articles: (row.articles ?? []).map(present),
+			total: row.total,
+			nextCursor: page * PAGE < row.total ? String(page + 1) : null,
+		} satisfies z.output<typeof recentResult>;
 	});
 }
-export async function readingResume(db: Database, authority: RequestActor, raw: unknown) {
+export async function readingResume(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	const recent = await readingRecent(db, authority, raw ?? {});
 	if (recent.status !== "ok") return recent;
-	return { status: "ok" as const, value: resumeResult.parse({ article: recent.value.articles[0] ?? null }) };
+	return {
+		status: "ok" as const,
+		value: { article: recent.value.articles[0] ?? null } satisfies z.output<typeof resumeResult>,
+	};
 }
-export function readingStats(db: Database, authority: RequestActor, raw: unknown) {
+export function readingStats(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
 		parse(z.strictObject({}).optional(), raw ?? {});
 		const access = accessFor(authority);
 		const owner = access.owner;
 		const result = await db.execute(sql`WITH ${corpusCtes(access, { kind: "current" })},
 			disc AS (
-				SELECT article_id, slug, meaningful_sequence FROM global_rev WHERE slug LIKE 'discovery/%'
+				SELECT article_id, slug, meaningful_sequence FROM global_rev
+				WHERE article_id = ANY(${sql.param(foundationArticles)}::uuid[])
 			),
 			caller AS (
 				SELECT d.article_id, d.slug,
@@ -555,18 +697,18 @@ export function readingStats(db: Database, authority: RequestActor, raw: unknown
 				seated_lead: z.boolean(),
 			})
 			.parse(result.rows[0]);
-		if (!row.allowed) deny();
-		return statsResult.parse({
+		if (!row.allowed) deny("access_denied");
+		return {
 			discoveryComplete: row.caller_complete,
 			ownerRereadRequired: row.owner_reread,
 			qualifyingReader: row.caller_complete && row.seated_lead,
 			completionAtRatio: { owner: row.owner_complete, caller: row.caller_complete },
 			phase: row.phase,
 			articles: row.articles,
-		});
+		} satisfies z.output<typeof statsResult>;
 	});
 }
-export function recommendForPhase(db: Database, authority: RequestActor, raw: unknown) {
+export function recommendForPhase(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
 		const input = parse(recommendRequest, raw);
 		const access = accessFor(authority);
@@ -579,16 +721,28 @@ export function recommendForPhase(db: Database, authority: RequestActor, raw: un
 			.object({
 				allowed: z.boolean(),
 				plant_phase: z.number().int().nullable(),
+				discovery_planter: z.boolean(),
 				articles: z.array(z.record(z.string(), z.unknown())).nullable(),
 			})
 			.parse(result.rows[0]);
-		if (!row.allowed) deny();
+		if (!row.allowed) deny("access_denied");
 		const articles = (row.articles ?? []).map(present);
-		return recommendResult.parse({
+		const discovery = input.phase == null && row.discovery_planter;
+		return {
 			phase: input.phase ?? row.plant_phase,
-			articles,
-		});
+			articles: discovery ? discoverySuggestions(articles) : articles,
+		} satisfies z.output<typeof recommendResult>;
 	});
+}
+function finished(article: WikiArticle) {
+	return article.completed && Number(article.observedFraction) > 0.8;
+}
+function discoverySuggestions(articles: readonly WikiArticle[]) {
+	const open = articles.filter((article) => !article.hidden && !finished(article));
+	const foundations = foundationArticles.flatMap((id) => open.filter((article) => article.articleId === id));
+	if (foundations.length > 0) return foundations;
+	const next = open.filter((article) => article.phase === 1);
+	return next.length > 0 ? next : open;
 }
 const CRAWLER = /facebookexternalhit|Twitterbot|Slackbot|LinkedInBot|Googlebot|bingbot/i;
 function isCrawler(userAgent: string | undefined): boolean {
@@ -655,14 +809,13 @@ export async function renderGlobalPreview(db: Database, raw: unknown) {
 }
 
 function deniedExport() {
-	return exportResult.parse({
+	return {
 		bytes: null,
 		html: null,
 		errorCode: "content_access_denied",
 		fontFailureOffersPrintFallback: false,
-	});
+	} satisfies z.output<typeof exportResult>;
 }
-/** The stored credit belongs to the global article, so only the global version prints it, and only a human one. */
 function exportMeta(article: WikiArticle) {
 	return {
 		filename: pdfFilename(article.slug),
@@ -680,29 +833,29 @@ async function visibleBody(db: Database, authority: RequestActor, raw: unknown) 
 	);
 	const article = page.articles[0];
 	if (!article || article.hidden || article.body == null) return null;
-	return article;
+	return { ...article, body: article.body };
 }
 export function exportPdf(db: Database, authority: RequestActor, raw: unknown, render: PdfRenderer) {
 	return runRead(async () => {
 		const article = await visibleBody(db, authority, raw);
 		if (!article) return deniedExport();
 		const meta = exportMeta(article);
-		const blocks = wikiBlocks(article.contentType, article.body!);
+		const blocks = wikiBlocks(article.contentType, article.body);
 		try {
 			const bytes = Buffer.from(render(article.title, blocks, meta)).toString("base64");
-			return exportResult.parse({
+			return {
 				bytes,
 				html: null,
 				errorCode: null,
 				fontFailureOffersPrintFallback: false,
-			});
+			} satisfies z.output<typeof exportResult>;
 		} catch {
-			return exportResult.parse({
+			return {
 				bytes: null,
 				html: printHtml(article.title, blocks, meta),
 				errorCode: null,
 				fontFailureOffersPrintFallback: true,
-			});
+			} satisfies z.output<typeof exportResult>;
 		}
 	});
 }
@@ -711,11 +864,11 @@ export function printArticle(db: Database, authority: RequestActor, raw: unknown
 		const article = await visibleBody(db, authority, raw);
 		if (!article) return deniedExport();
 		const meta = exportMeta(article);
-		return exportResult.parse({
+		return {
 			bytes: null,
-			html: printHtml(article.title, wikiBlocks(article.contentType, article.body!), meta),
+			html: printHtml(article.title, wikiBlocks(article.contentType, article.body), meta),
 			errorCode: null,
 			fontFailureOffersPrintFallback: false,
-		});
+		} satisfies z.output<typeof exportResult>;
 	});
 }

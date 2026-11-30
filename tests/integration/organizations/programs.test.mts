@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 
-import { fixture } from "../../support/fixture.mts";
-import { RequestActor } from "../../../packages/domain/src/access/session.ts";
+import { fixture, waitingOnLock, type Actor, type Workspace } from "../../support/fixture.mts";
+import { recordId } from "../../../packages/contracts/src/common/index.ts";
+import { authorityOf } from "../people/people-support.mts";
 import {
 	pipelineWriter,
 	readPipelineBoard,
@@ -23,23 +24,18 @@ import {
 
 const { createProgram, savePlan, publishVersion, enroll, recordMilestone, addFeedback, applyVersion } = programWriter;
 
-// Development programs (REQ-MUL-010, -011, -012, and Active residents from REQ-MUL-007) against a migrated database.
-// Grace Austin: Owner Dana, Admin Luis, Ana (Member) directs the residency, Dee (Member) is responsible for Casey Lee,
-// Ben (Member) has no duty. Casey has no linked account. Hill Country Network is a separate organization.
-
 const GLOBAL = "00000000-0000-0000-0000-000000000000";
 const database = await fixture({ prefix: "programs", max: 6 });
 const { admin } = database;
 const db = database.pools.runtime;
 after(() => database.close());
 
-type Actor = { id: string; session: string };
-let grace: { kind: "organization"; id: string };
-let hill: { kind: "organization"; id: string };
+let grace: Workspace & { kind: "organization" };
+let hill: Workspace & { kind: "organization" };
 let dana: Actor, luis: Actor, ana: Actor, dee: Actor, ben: Actor, hillOwner: Actor;
 let anaSeat: string, deeSeat: string, hillSeat: string;
 
-const authority = (a: Actor) => RequestActor.resolve(db, a.session as never);
+const authority = (a: Actor) => authorityOf(db, a);
 const ok = <T,>(r: { status: string; value?: T; refusal?: unknown }): T => {
 	assert.equal(r.status, "ok", JSON.stringify(r));
 	return r.value as T;
@@ -57,7 +53,6 @@ const seatOf = async (account: string, organization: string) =>
 const program = async (a: Actor, programId: string) => ok(await readProgram(db, await authority(a), { programId }));
 const enrollment = async (a: Actor, enrollmentId: string) =>
 	ok(await readEnrollment(db, await authority(a), { enrollmentId }));
-/** Active residents as the Programs tab and the Pipeline goals card each show it; the two must agree. */
 const residents = async (a: Actor) => {
 	const tab = ok(await readPrograms(db, await authority(a))).activeResidents;
 	assert.equal(ok(await readPipelineGoals(db, await authority(a))).activeResidents, tab);
@@ -89,7 +84,6 @@ const jordan = randomUUID();
 const residency = randomUUID();
 const apprenticeship = randomUUID();
 const second = randomUUID();
-// Wiki articles: two global ones and one with Grace Austin's own published version.
 const section = randomUUID();
 const articles = { prayer: randomUUID(), vision: randomUUID(), team: randomUUID() };
 const revisions = { prayer: randomUUID(), vision: randomUUID(), team: randomUUID(), teamGrace: randomUUID() };
@@ -110,17 +104,17 @@ async function revision(
 }
 
 before(async () => {
-	grace = (await database.organization("sending_church", {
+	grace = await database.organization("sending_church", {
 		name: "Grace Austin",
 		timezone: "America/Chicago",
-	})) as never;
-	hill = (await database.organization("sending_network", { name: "Hill Country Network" })) as never;
-	dana = await database.actor(grace as never, "owner", { user: { name: "Dana" } });
-	luis = await database.actor(grace as never, "admin", { user: { name: "Luis" } });
-	ana = await database.actor(grace as never, "member", { user: { name: "Ana" } });
-	dee = await database.actor(grace as never, "member", { user: { name: "Dee" } });
-	ben = await database.actor(grace as never, "member", { user: { name: "Ben" } });
-	hillOwner = await database.actor(hill as never, "owner", { user: { name: "Hana" } });
+	});
+	hill = await database.organization("sending_network", { name: "Hill Country Network" });
+	dana = await database.actor(grace, "owner", { user: { name: "Dana" } });
+	luis = await database.actor(grace, "admin", { user: { name: "Luis" } });
+	ana = await database.actor(grace, "member", { user: { name: "Ana" } });
+	dee = await database.actor(grace, "member", { user: { name: "Dee" } });
+	ben = await database.actor(grace, "member", { user: { name: "Ben" } });
+	hillOwner = await database.actor(hill, "owner", { user: { name: "Hana" } });
 	anaSeat = await seatOf(ana.id, grace.id);
 	deeSeat = await seatOf(dee.id, grace.id);
 	hillSeat = await seatOf(hillOwner.id, hill.id);
@@ -183,11 +177,10 @@ test("an organization with no programs lists none and counts no active residents
 	assert.equal(list.activeResidents, 0);
 	assert.equal(list.administrator, true);
 	assert.deepEqual(list.staff.map((s) => s.name).sort(), ["Ana", "Ben", "Dana", "Dee", "Luis"]);
-	// A Member sees the list but gets no director picker.
 	assert.deepEqual(ok(await readPrograms(db, await authority(ben))).staff, []);
 });
 
-test("an Owner starts a residency from the template with Ana as director; a Member cannot create one", async () => {
+test("AC:ADR1-010 an Owner starts a residency from the template with Ana as director; a Member cannot create one", async () => {
 	refusedWith(
 		await createProgram(db, await authority(ana), {
 			programId: randomUUID(),
@@ -228,7 +221,6 @@ test("an Owner starts a residency from the template with Ana as director; a Memb
 	assert.equal(p.draft?.expectedMonths, 15);
 	assert.equal(p.draft?.number, 1);
 	assert.equal(p.draft?.publishedOn, null);
-	// A seat of another organization cannot direct it.
 	refusedWith(
 		await createProgram(db, await authority(dana), {
 			programId: randomUUID(),
@@ -241,7 +233,7 @@ test("an Owner starts a residency from the template with Ana as director; a Memb
 	);
 });
 
-test("a blank apprenticeship, and each organization sees only its own programs", async () => {
+test("AC:ADR1-010 a blank apprenticeship, and each organization sees only its own programs", async () => {
 	ok(
 		await createProgram(db, await authority(dana), {
 			programId: apprenticeship,
@@ -275,11 +267,10 @@ test("a blank apprenticeship, and each organization sees only its own programs",
 	refusedWith(await readProgram(db, await authority(dana), { programId: hillProgram }), "unavailable");
 });
 
-test("the director edits the draft and its reading list; nobody else edits it and nobody enrolls in a draft", async () => {
+test("AC:ADR1-010 AC:TEN-001 the director edits the draft and its reading list; nobody else edits it and nobody enrolls in a draft", async () => {
 	const p = await program(ana, residency);
 	assert.equal(p.viewer.director, true);
 	const found = ok(await searchReadings(db, await authority(ana), { q: "launch team" }));
-	// Grace Austin's own version is offered first, then the global article.
 	assert.deepEqual(
 		found.map((f) => [f.title, f.source]),
 		[
@@ -312,7 +303,6 @@ test("the director edits the draft and its reading list; nobody else edits it an
 			await savePlan(db, await authority(who), { programId: residency, expectedRevision: p.revision, plan }),
 			"unavailable",
 		);
-	// A hands-on assignment needs a description.
 	refusedWith(
 		await savePlan(db, await authority(ana), {
 			programId: residency,
@@ -321,7 +311,6 @@ test("the director edits the draft and its reading list; nobody else edits it an
 		}),
 		"invalid_input",
 	);
-	// Another organization's version of an article cannot be pinned.
 	const hillRevision = randomUUID();
 	await revision(hillRevision, articles.vision, hill.id, "Hill vision", "framework/vision", null);
 	refusedWith(
@@ -332,11 +321,19 @@ test("the director edits the draft and its reading list; nobody else edits it an
 		}),
 		"invalid_input",
 	);
+	const readingRows = async () =>
+		(
+			await admin.execute<{ n: number }>(
+				sql`SELECT count(*)::int AS n FROM development_reading WHERE organization_id=${grace.id}`,
+			)
+		).rows[0]!.n;
+	assert.equal(await readingRows(), 0);
 	const saved = ok(
 		await savePlan(db, await authority(ana), { programId: residency, expectedRevision: p.revision, plan }),
 	);
 	const after = await program(ana, residency);
 	assert.equal(after.revision, saved.revision);
+	assert.equal(await readingRows(), 3);
 	assert.equal(after.draft?.number, 1);
 	assert.equal(after.draft?.rhythm, "every_two_weeks");
 	assert.equal(after.draft?.expectedMonths, 16);
@@ -356,7 +353,6 @@ test("the director edits the draft and its reading list; nobody else edits it an
 			["Building a launch team at Grace", "organization", "framework/team"],
 		],
 	);
-	// A stale revision is refused.
 	refusedWith(
 		await savePlan(db, await authority(ana), { programId: residency, expectedRevision: p.revision, plan }),
 		"conflict",
@@ -376,7 +372,7 @@ test("the director edits the draft and its reading list; nobody else edits it an
 	);
 });
 
-test("only the current director publishes; Version 1 is published today", async () => {
+test("AC:ADR1-010 only the current director publishes; Version 1 is published today", async () => {
 	const p = await program(ana, residency);
 	for (const who of [dana, luis, ben])
 		refusedWith(
@@ -394,7 +390,6 @@ test("only the current director publishes; Version 1 is published today", async 
 	const list = ok(await readPrograms(db, await authority(ben)));
 	const row = list.programs.find((x) => x.id === residency)!;
 	assert.deepEqual([row.publishedNumber, row.publishedOn, row.draft], [1, after.today, false]);
-	// A blank draft has no stage to enroll at, so it cannot be published yet.
 	const blank = await program(ana, apprenticeship);
 	refusedWith(
 		await publishVersion(db, await authority(ana), { programId: apprenticeship, expectedRevision: blank.revision }),
@@ -419,7 +414,7 @@ test("an unpublished church version reads as unavailable with its title; the oth
 });
 
 const caseyResidency = randomUUID();
-test("an Owner enrolls Casey; the pipeline stage stays; a second active enrollment in the same program is refused", async () => {
+test("AC:ADR1-011 an Owner enrolls Casey; the pipeline stage stays; a second active enrollment in the same program is refused", async () => {
 	const p = await program(dana, residency);
 	const assimilating = p.published!.stages[0]!.id;
 	const input = {
@@ -434,7 +429,6 @@ test("an Owner enrolls Casey; the pipeline stage stays; a second active enrollme
 	};
 	for (const who of [ana, ben]) refusedWith(await enroll(db, await authority(who), input), "unavailable");
 	assert.equal(ok(await enroll(db, await authority(dana), input)).outcome, "changed");
-	// A repeated request enrolls nobody twice.
 	assert.equal(ok(await enroll(db, await authority(dana), input)).outcome, "noop");
 	const e = await enrollment(dana, caseyResidency);
 	assert.deepEqual(
@@ -446,10 +440,13 @@ test("an Owner enrolls Casey; the pipeline stage stays; a second active enrollme
 		sql`SELECT next_meeting_at AT TIME ZONE 'UTC' AS utc FROM development_enrollment WHERE id=${caseyResidency}`,
 	);
 	assert.equal(new Date(String(stored.rows[0]!.utc) + "Z").toISOString(), "2026-10-21T00:00:00.000Z");
+	await assert.rejects(
+		admin.execute(sql`UPDATE development_enrollment SET status='paused' WHERE id=${caseyResidency}`),
+		(error: { cause?: { constraint?: string } }) => error.cause?.constraint === "development_enrollment_ck_1",
+	);
 	const record = ok(await readPipelinePersonRecord(db, await authority(dana), { personId: casey }));
 	assert.equal(record.stage.label, "Potential leader");
 	refusedWith(await enroll(db, await authority(dana), { ...input, enrollmentId: randomUUID() }), "already_enrolled");
-	// A stage of another version, or a person outside the pipeline, is refused.
 	refusedWith(
 		await enroll(db, await authority(dana), { ...input, enrollmentId: randomUUID(), personId: randomUUID() }),
 		"invalid_input",
@@ -458,7 +455,6 @@ test("an Owner enrolls Casey; the pipeline stage stays; a second active enrollme
 });
 
 test("Active residents counts distinct people in residencies, never an apprenticeship or the pipeline label", async () => {
-	// The apprenticeship gets a stage and is published, then Casey and Jordan (pipeline stage Resident) join it.
 	const a = await program(ana, apprenticeship);
 	const saved = ok(
 		await savePlan(db, await authority(ana), {
@@ -483,7 +479,6 @@ test("Active residents counts distinct people in residencies, never an apprentic
 			}),
 		);
 	assert.equal(await residents(dana), 1);
-	// A second residency with Casey in it still counts Casey once.
 	ok(
 		await createProgram(db, await authority(dana), {
 			programId: second,
@@ -513,7 +508,7 @@ test("Active residents counts distinct people in residencies, never an apprentic
 	assert.equal(list.programs.find((p) => p.id === apprenticeship)!.activeEnrollments, 2);
 });
 
-test("Version 2 leaves Casey on Version 1 with its milestones; Version 1 never changes", async () => {
+test("AC:ADR1-010 AC:ADR1-011 Version 2 leaves Casey on Version 1 with its milestones; Version 1 never changes", async () => {
 	const p = await program(ana, residency);
 	const v1 = p.published!;
 	const plan = {
@@ -550,7 +545,7 @@ test("Version 2 leaves Casey on Version 1 with its milestones; Version 1 never c
 	assert.equal(after.enrollments.find((x) => x.id === caseyResidency)?.versionNumber, 1);
 });
 
-test("the director records and confirms Casey's milestone in one step; nothing else changes", async () => {
+test("AC:ADR1-012 the director records and confirms Casey's milestone in one step; nothing else changes", async () => {
 	const before = await enrollment(ana, caseyResidency);
 	const group = before.milestones.find((m) => m.title === "Start a small group and raise a replacement")!;
 	const input = { enrollmentId: caseyResidency, milestoneId: group.id, completedOn: "2026-10-12" };
@@ -582,8 +577,7 @@ test("the director records and confirms Casey's milestone in one step; nothing e
 	assert.equal(record.stage.label, "Potential leader");
 });
 
-test("feedback on a hands-on assignment: the director, Owner and Admin read it; Dee and Ben never do", async () => {
-	// Casey is on Version 1, whose plan has "Preach on a Sunday" as a hands-on assignment.
+test("AC:ADR1-012 feedback on a hands-on assignment: the director, Owner and Admin read it; Dee and Ben never do", async () => {
 	const e = await enrollment(ana, caseyResidency);
 	const preach = e.milestones.find((m) => m.title === "Preach on a Sunday")!;
 	assert.deepEqual([preach.handsOn, preach.description], [true, "Preach one Sunday sermon at Grace."]);
@@ -606,12 +600,10 @@ test("feedback on a hands-on assignment: the director, Owner and Admin read it; 
 			[["Ana", input.body, e.today]],
 		);
 	}
-	for (const who of [dee, ben]) {
-		const read = await enrollment(who, caseyResidency);
-		assert.ok(read.milestones.every((m) => m.feedback === null));
-		assert.ok(!JSON.stringify(read).includes("slow down"));
-	}
-	// Central audit holds no feedback body.
+	const read = await enrollment(dee, caseyResidency);
+	assert.ok(read.milestones.every((m) => m.feedback === null));
+	assert.ok(!JSON.stringify(read).includes("slow down"));
+	refusedWith(await readEnrollment(db, await authority(ben), { enrollmentId: caseyResidency }), "unavailable");
 	const audit = await admin.execute(
 		sql`SELECT metadata::text AS m FROM audit_event WHERE action='development.feedback_recorded' AND tenant_id=${grace.id}`,
 	);
@@ -619,18 +611,22 @@ test("feedback on a hands-on assignment: the director, Owner and Admin read it; 
 	assert.ok(!String(audit.rows[0]!.m).includes("slow down"));
 });
 
-test("directing a program does not let Ana read Dee's pipeline notes on Casey", async () => {
+test("AC:ADR1-002 directing a program does not let Ana read Dee's pipeline notes on Casey", async () => {
 	refusedWith(await readPipelinePersonRecord(db, await authority(ana), { personId: casey }), "unavailable");
 	const deeView = ok(await readPipelinePersonRecord(db, await authority(dee), { personId: casey }));
 	assert.equal(deeView.notes.length, 1);
 });
 
-test("Ben reads programs and enrollments and every write he sends is refused", async () => {
+test("AC:ADR1-002 Ben reads the programs but no one's enrollment, and every write he sends is refused", async () => {
 	const p = await program(ben, residency);
 	assert.deepEqual(p.viewer, { administrator: false, director: false });
 	assert.deepEqual(p.people, []);
-	const e = await enrollment(ben, caseyResidency);
-	assert.deepEqual(e.viewer, { administrator: false, director: false });
+	assert.deepEqual(p.enrollments, []);
+	assert.ok((await program(dana, residency)).enrollments.length > 0);
+	const hidden = await readEnrollment(db, await authority(ben), { enrollmentId: caseyResidency });
+	assert.deepEqual(hidden, await readEnrollment(db, await authority(ben), { enrollmentId: randomUUID() }));
+	refusedWith(hidden, "unavailable");
+	const e = await enrollment(dana, caseyResidency);
 	const auth = await authority(ben);
 	refusedWith(
 		await createProgram(db, auth, {
@@ -679,10 +675,6 @@ test("Ben reads programs and enrollments and every write he sends is refused", a
 	);
 });
 
-// Applying a newer version to one enrollment (REQ-MUL-011). Casey is on Version 1, with "Start a small group and raise
-// a replacement" finished Oct 12 and feedback on "Preach on a Sunday". Version 2 renames "Present your vision to the
-// sending church leadership" and adds "Lead a prayer walk".
-
 const review = async (a: Actor) =>
 	ok(await readVersionReview(db, await authority(a), { enrollmentId: caseyResidency }));
 const applied = async () =>
@@ -697,7 +689,6 @@ const completions = async () =>
 		await admin.execute(sql`SELECT id,milestone_id,version_id,completed_on::text AS completed_on,recorder_id,confirmer_id,
 		 confirmed_at,source FROM enrollment_milestone WHERE enrollment_id=${caseyResidency} ORDER BY id`)
 	).rows;
-/** The next plan from the current published version, with `edit` applied to its milestones and stages. */
 const nextPlan = (
 	v: NonNullable<Awaited<ReturnType<typeof program>>["published"]>,
 	edit: {
@@ -744,7 +735,6 @@ test("Casey's enrollment names Version 2; only the director reads the review, an
 	assert.deepEqual([r.fromNumber, r.toNumber, r.versionId], [1, 2, v2.id]);
 	assert.deepEqual(r.added, [{ title: "Lead a prayer walk", description: null, handsOn: false, finished: false }]);
 	assert.deepEqual(r.removed, []);
-	// Only the renamed milestone is listed as changed, with both wordings; the unchanged ones are not.
 	assert.deepEqual(r.changed, [
 		{
 			before: {
@@ -757,7 +747,6 @@ test("Casey's enrollment names Version 2; only the director reads the review, an
 		},
 	]);
 	assert.deepEqual(r.carried, ["Start a small group and raise a replacement"]);
-	// Casey is at Assimilating on Version 1, and Version 2's stage with the same label is preselected.
 	assert.equal(r.stage, "Assimilating");
 	assert.equal(r.stageId, v2.stages.find((s) => s.label === "Assimilating")!.id);
 	assert.deepEqual(
@@ -766,7 +755,6 @@ test("Casey's enrollment names Version 2; only the director reads the review, an
 	);
 	assert.equal((await enrollment(ana, caseyResidency)).versionNumber, 1);
 	assert.deepEqual(await applied(), []);
-	// An enrollment already on the current version has nothing to apply.
 	const other = ok(await readProgram(db, await authority(dana), { programId: second })).enrollments[0]!;
 	assert.equal((await enrollment(ana, other.id)).newerVersion, null);
 	refusedWith(await readVersionReview(db, await authority(ana), { enrollmentId: other.id }), "unavailable");
@@ -774,7 +762,6 @@ test("Casey's enrollment names Version 2; only the director reads the review, an
 
 test("a review that went out of date is refused and changes nothing; the fresh one shows the change", async () => {
 	const stale = await review(ana);
-	// Another session records the milestone Version 2 renames.
 	const vision = (await enrollment(ana, caseyResidency)).milestones.find((m) =>
 		m.title.startsWith("Present your vision"),
 	)!;
@@ -804,28 +791,25 @@ test("a review that went out of date is refused and changes nothing; the fresh o
 	assert.deepEqual(fresh.carried, ["Start a small group and raise a replacement", "Present your vision to the elders"]);
 });
 
-test("only the program's current director applies, only the current version, only in their organization", async () => {
+test("AC:ADR1-011 only the program's current director applies, only the current version, only in their organization", async () => {
 	const r = await review(ana);
 	const v1Stage = (await enrollment(ana, caseyResidency)).stage.id;
 	const input = { enrollmentId: caseyResidency, versionId: r.versionId, stageId: r.stageId, basis: r.basis };
 	for (const who of [dana, luis, dee, ben, hillOwner])
 		refusedWith(await applyVersion(db, await authority(who), input), "unavailable");
-	// A former director: the program is now directed by Dee.
 	await admin.execute(sql`UPDATE development_program SET director_seat_id=${deeSeat} WHERE id=${residency}`);
 	refusedWith(await applyVersion(db, await authority(ana), input), "unavailable");
 	refusedWith(await readVersionReview(db, await authority(ana), { enrollmentId: caseyResidency }), "unavailable");
 	await admin.execute(sql`UPDATE development_program SET director_seat_id=${anaSeat} WHERE id=${residency}`);
-	// Version 1, which Casey is on and which is not the current version, is refused.
 	const version1 = (await admin.execute(sql`SELECT version_id FROM development_enrollment WHERE id=${caseyResidency}`))
 		.rows[0]!.version_id as string;
 	refusedWith(await applyVersion(db, await authority(ana), { ...input, versionId: version1 }), "stale_review");
-	// Casey's stage on Version 1 is not a stage of Version 2.
 	refusedWith(await applyVersion(db, await authority(ana), { ...input, stageId: v1Stage }), "invalid_input");
 	assert.equal((await enrollment(ana, caseyResidency)).versionNumber, 1);
 	assert.deepEqual(await applied(), []);
 });
 
-test("Ana applies Version 2 at a stage she picks; finished work keeps its attribution and feedback its readers", async () => {
+test("AC:ADR1-011 Ana applies Version 2 at a stage she picks; finished work keeps its attribution and feedback its readers", async () => {
 	const before = await enrollment(dana, caseyResidency);
 	const rows = await completions();
 	const r = await review(ana);
@@ -841,7 +825,6 @@ test("Ana applies Version 2 at a stage she picks; finished work keeps its attrib
 		v2.milestones.map((m) => m.title),
 	);
 	assert.deepEqual(e.earlier, []);
-	// Cohort, dates, status and next meeting are unchanged; the stage is the one Ana picked.
 	assert.deepEqual(
 		[e.cohort, e.startedOn, e.expectedEndOn, e.status, e.nextMeeting, e.stage.label],
 		[before.cohort, before.startedOn, before.expectedEndOn, before.status, before.nextMeeting, "Gathering"],
@@ -854,7 +837,6 @@ test("Ana applies Version 2 at a stage she picks; finished work keeps its attrib
 		confirmer: "Ana",
 		source: "program_leader",
 	});
-	// The renamed milestone Casey finished stays finished with its original record.
 	assert.deepEqual(e.milestones.find((m) => m.title === "Present your vision to the elders")!.completion, {
 		completedOn: "2026-10-14",
 		confirmedOn: e.today,
@@ -863,9 +845,7 @@ test("Ana applies Version 2 at a stage she picks; finished work keeps its attrib
 		source: "program_leader",
 	});
 	assert.equal(e.milestones.find((m) => m.title === "Lead a prayer walk")!.completion, null);
-	// The stored records are the same rows, on Version 1, with the same recorder, confirmer and times.
 	assert.deepEqual(await completions(), rows);
-	// Feedback written on Version 1 reads the same to the director, Owner and Admin, and to nobody else.
 	const v1Feedback = before.milestones.find((m) => m.title === "Preach on a Sunday")!.feedback;
 	assert.equal(v1Feedback?.length, 1);
 	for (const who of [ana, dana, luis])
@@ -873,21 +853,17 @@ test("Ana applies Version 2 at a stage she picks; finished work keeps its attrib
 			(await enrollment(who, caseyResidency)).milestones.find((m) => m.title === "Preach on a Sunday")!.feedback,
 			v1Feedback,
 		);
-	for (const who of [dee, ben]) {
-		const read = await enrollment(who, caseyResidency);
-		assert.ok(read.milestones.every((m) => m.feedback === null));
-		assert.ok(!JSON.stringify(read).includes("slow down"));
-	}
+	const deeRead = await enrollment(dee, caseyResidency);
+	assert.ok(deeRead.milestones.every((m) => m.feedback === null));
+	assert.ok(!JSON.stringify(deeRead).includes("slow down"));
 	const listed = (await program(dana, residency)).enrollments.find((x) => x.id === caseyResidency)!;
 	assert.deepEqual([listed.versionNumber, listed.stage], [2, "Gathering"]);
 	const record = ok(await readPipelinePersonRecord(db, await authority(dana), { personId: casey }));
 	assert.equal(record.stage.label, "Potential leader");
-	// One body-free audit row; the repeated request changes nothing and adds none.
 	assert.deepEqual(await applied(), [{ fromVersion: 1, toVersion: 2 }]);
 	assert.equal(ok(await applyVersion(db, await authority(ana), input)).outcome, "noop");
 	assert.deepEqual(await applied(), [{ fromVersion: 1, toVersion: 2 }]);
 	assert.deepEqual(await completions(), rows);
-	// A milestone carried over finished is not recorded a second time on Version 2.
 	assert.equal(
 		ok(
 			await recordMilestone(db, await authority(ana), {
@@ -911,12 +887,13 @@ test("a version that drops Casey's finished milestone keeps its record under Ver
 	assert.equal(open.toNumber, 3);
 	assert.deepEqual(open.removed, [{ title: group, description: null, handsOn: false, finished: true }]);
 	assert.deepEqual([open.added, open.changed], [[], []]);
-	// Casey's stage Gathering has no match on Version 3, so the first stage is preselected.
 	assert.equal(open.stage, "Gathering");
 	assert.equal(open.stageId, v3.stages[0]!.id);
-	// A newer version published while the review is open makes it stale.
 	const v4 = await publishNext({
-		milestones: (ms) => [...ms, { ...ms[0]!, id: randomUUID(), lineage: randomUUID(), title: "Visit a church plant" }],
+		milestones: (ms) => [
+			...ms,
+			{ ...ms[0]!, id: recordId.parse(randomUUID()), lineage: randomUUID(), title: "Visit a church plant" },
+		],
 	});
 	refusedWith(
 		await applyVersion(db, await authority(ana), {
@@ -970,10 +947,6 @@ test("a version that drops Casey's finished milestone keeps its record under Ver
 	]);
 });
 
-// Applying a newer version to several enrollments at once (REQ-MUL-011, D-1328 to D-1330). A second residency, directed
-// by Ana: Casey and Jordan are on Version 1, Casey with "Start a small group and raise a replacement" finished Oct 12
-// and Jordan with "Write a church planting prospectus" finished Oct 20. Riley joined on Version 2; Sam withdrew.
-
 const cohort = randomUUID();
 const riley = randomUUID();
 const sam = randomUUID();
@@ -1001,7 +974,6 @@ const confirmAll = (rs: { enrollmentId: string; stageId: string; basis: string; 
 	enrollments: rs.map((r) => ({ enrollmentId: r.enrollmentId, stageId: r.stageId, basis: r.basis })),
 });
 
-/** Adds a pipeline person and enrolls them in `programId`'s current version at the stage labeled `stage`. */
 async function enrollNew(programId: string, personId: string, enrollmentId: string, name: string, stage: string) {
 	const board = ok(await readPipelineBoard(db, await authority(dana), {}));
 	const known = await admin.execute(sql`SELECT FROM pipeline_person WHERE person_id=${personId}::uuid`);
@@ -1044,7 +1016,7 @@ test("the director reviews several enrollments: one section per person, with the
 	await enrollNew(cohort, casey, batch.casey, "Casey Lee", "Training and planning");
 	await enrollNew(cohort, jordan, batch.jordan, "Jordan Price", "Assimilating");
 	await enrollNew(cohort, sam, batch.sam, "Sam Ortiz", "Assimilating");
-	await admin.execute(sql`UPDATE development_enrollment SET status='withdrawn' WHERE id=${batch.sam}`);
+	await admin.execute(sql`UPDATE development_enrollment SET status='completed' WHERE id=${batch.sam}`);
 	for (const [id, title, on] of [
 		[batch.casey, GROUP, "2026-10-12"],
 		[batch.jordan, PROSPECTUS, "2026-10-20"],
@@ -1052,7 +1024,6 @@ test("the director reviews several enrollments: one section per person, with the
 		const m = (await enrollment(ana, id)).milestones.find((x) => x.title === title)!;
 		ok(await recordMilestone(db, await authority(ana), { enrollmentId: id, milestoneId: m.id, completedOn: on }));
 	}
-	// Version 2 adds "Preach on a Sunday" and rewords the prospectus.
 	const v1 = (await program(ana, cohort)).published!;
 	const draft = ok(
 		await savePlan(db, await authority(ana), {
@@ -1077,7 +1048,7 @@ test("the director reviews several enrollments: one section per person, with the
 			["Casey Lee", 1, "active"],
 			["Jordan Price", 1, "active"],
 			["Riley Shaw", 2, "active"],
-			["Sam Ortiz", 1, "withdrawn"],
+			["Sam Ortiz", 1, "completed"],
 		],
 	);
 
@@ -1099,7 +1070,6 @@ test("the director reviews several enrollments: one section per person, with the
 	});
 	assert.deepEqual([c!.added, c!.removed, c!.changed, c!.carried], [[preach], [], [wording(false)], [GROUP]]);
 	assert.deepEqual([j!.added, j!.removed, j!.changed, j!.carried], [[preach], [], [wording(true)], [PROSPECTUS]]);
-	// Each is preselected to their own stage's label on Version 2.
 	assert.deepEqual(
 		[c!.stage, c!.stageId, j!.stage, j!.stageId],
 		[
@@ -1109,11 +1079,8 @@ test("the director reviews several enrollments: one section per person, with the
 			v2.stages.find((s) => s.label === "Assimilating")!.id,
 		],
 	);
-	// Reading saves nothing.
 	assert.deepEqual(await appliedTo([batch.casey, batch.jordan]), []);
-	// Riley is already on Version 2 and Sam withdrew, so neither can be reviewed; nor can a mix that includes them.
 	for (const id of [batch.riley, batch.sam]) refusedWith(await reviews(ana, [batch.casey, id]), "unavailable");
-	// Only the current director reads the reviews, and only for the program they name.
 	for (const who of [dana, luis, dee, ben, hillOwner])
 		refusedWith(await reviews(who, [batch.casey, batch.jordan]), "unavailable");
 	refusedWith(await reviews(ana, [batch.casey, caseyResidency]), "unavailable");
@@ -1127,20 +1094,15 @@ test("a batch apply is refused whole for anyone but the director and for any bad
 	const before = await storedRows([batch.casey, batch.jordan]);
 	for (const who of [dana, luis, dee, ben, hillOwner])
 		refusedWith(await applyVersions(db, await authority(who), input), "unavailable");
-	// A former director.
 	await admin.execute(sql`UPDATE development_program SET director_seat_id=${deeSeat} WHERE id=${cohort}`);
 	refusedWith(await applyVersions(db, await authority(ana), input), "unavailable");
 	await admin.execute(sql`UPDATE development_program SET director_seat_id=${anaSeat} WHERE id=${cohort}`);
-	// Version 1 is not the current published version.
 	const v1 = (await admin.execute(sql`SELECT version_id FROM development_enrollment WHERE id=${batch.casey}`)).rows[0]!
 		.version_id as string;
 	const stale = await applyVersions(db, await authority(ana), { ...input, versionId: v1 });
 	refusedWith(stale, "stale_review");
-	assert.deepEqual((stale as { refusal: { enrollmentIds: string[] } }).refusal.enrollmentIds, [
-		batch.casey,
-		batch.jordan,
-	]);
-	// An enrollment of another program, of another organization, or one already on Version 2 or withdrawn.
+	assert.ok(stale.status === "refused" && stale.refusal.code === "stale_review");
+	assert.deepEqual(stale.refusal.enrollmentIds, [batch.casey, batch.jordan]);
 	const hillProgram = (await admin.execute(sql`SELECT id FROM development_program WHERE organization_id=${hill.id}`))
 		.rows[0]!.id as string;
 	const hillRevision = ok(await readProgram(db, await authority(hillOwner), { programId: hillProgram })).revision;
@@ -1178,7 +1140,6 @@ test("a batch apply is refused whole for anyone but the director and for any bad
 			}),
 			other === batch.riley ? "stale_review" : "unavailable",
 		);
-	// A repeated enrollment, more than 50 people, or nobody.
 	refusedWith(
 		await applyVersions(db, await authority(ana), {
 			...input,
@@ -1189,7 +1150,6 @@ test("a batch apply is refused whole for anyone but the director and for any bad
 	const many = Array.from({ length: 51 }, () => ({ ...input.enrollments[0]!, enrollmentId: randomUUID() }));
 	refusedWith(await applyVersions(db, await authority(ana), { ...input, enrollments: many }), "invalid_input");
 	refusedWith(await applyVersions(db, await authority(ana), { ...input, enrollments: [] }), "invalid_input");
-	// A stage of Version 1 for one person.
 	const v1Stage = (await enrollment(ana, batch.jordan)).stage.id;
 	refusedWith(
 		await applyVersions(db, await authority(ana), {
@@ -1205,7 +1165,6 @@ test("a batch apply is refused whole for anyone but the director and for any bad
 
 test("one person's review going out of date refuses the whole apply, names them, and moves nobody", async () => {
 	const rs = ok(await reviews(ana, [batch.casey, batch.jordan]));
-	// Another session records a milestone for Jordan.
 	const vision = (await enrollment(ana, batch.jordan)).milestones.find((m) =>
 		m.title.startsWith("Present your vision"),
 	)!;
@@ -1219,11 +1178,11 @@ test("one person's review going out of date refuses the whole apply, names them,
 	const before = await storedRows([batch.casey, batch.jordan]);
 	const answer = await applyVersions(db, await authority(ana), confirmAll(rs));
 	refusedWith(answer, "stale_review");
-	assert.deepEqual((answer as { refusal: { enrollmentIds: string[] } }).refusal.enrollmentIds, [batch.jordan]);
+	assert.ok(answer.status === "refused" && answer.refusal.code === "stale_review");
+	assert.deepEqual(answer.refusal.enrollmentIds, [batch.jordan]);
 	for (const id of [batch.casey, batch.jordan]) assert.equal((await enrollment(ana, id)).versionNumber, 1);
 	assert.deepEqual(await storedRows([batch.casey, batch.jordan]), before);
 	assert.deepEqual(await appliedTo([batch.casey, batch.jordan]), []);
-	// The fresh reviews show Jordan's new record; Casey's is as it was.
 	const [c, j] = ok(await reviews(ana, [batch.casey, batch.jordan]));
 	assert.equal(c!.basis, rs[0]!.basis);
 	assert.notEqual(j!.basis, rs[1]!.basis);
@@ -1241,7 +1200,6 @@ test("Ana applies Version 2 to Casey and Jordan, each at their own stage; finish
 		).rows;
 	const pipeline = await records();
 	const [c, j] = ok(await reviews(ana, ids));
-	// Only Jordan's stage changes from the preselection.
 	const gathering = j!.stages.find((s) => s.label === "Gathering")!.id;
 	const input = {
 		...confirmAll([c!, j!]),
@@ -1274,12 +1232,9 @@ test("Ana applies Version 2 to Casey and Jordan, each at their own stage; finish
 		source: "program_leader",
 	});
 	assert.deepEqual(after.casey.milestones.find((m) => m.title === GROUP)!.completion, record("2026-10-12"));
-	// Jordan's changed milestone stays finished with its original record.
 	assert.deepEqual(after.jordan.milestones.find((m) => m.title === PROSPECTUS)!.completion, record("2026-10-20"));
 	assert.equal(after.casey.milestones.find((m) => m.title === PROSPECTUS)!.completion, null);
-	// The stored records are the same rows: nobody is named as a new recorder or confirmer.
 	assert.deepEqual(await storedRows(ids), rows);
-	// Pipeline records are untouched, and the program lists both on Version 2 with Riley and Sam as they were.
 	assert.deepEqual(await records(), pipeline);
 	assert.deepEqual(
 		(await program(ana, cohort)).enrollments.map((e) => [e.name, e.versionNumber, e.stage]),
@@ -1290,7 +1245,6 @@ test("Ana applies Version 2 to Casey and Jordan, each at their own stage; finish
 			["Sam Ortiz", 1, "Assimilating"],
 		],
 	);
-	// One body-free audit row per person; repeating the confirmed batch changes nothing and adds none.
 	const audit = [
 		[batch.casey, { fromVersion: 1, toVersion: 2 }],
 		[batch.jordan, { fromVersion: 1, toVersion: 2 }],
@@ -1325,7 +1279,6 @@ test("a version that drops a finished milestone keeps each person's record; a pe
 			[{ title: GROUP, description: null, handsOn: false, finished: false }],
 		],
 	);
-	// Ana removes Riley from the review: only Casey and Jordan move.
 	const rows = await storedRows(ids);
 	ok(await applyVersions(db, await authority(ana), confirmAll([c!, j!])));
 	assert.deepEqual(await Promise.all(ids.map(async (id) => (await enrollment(ana, id)).versionNumber)), [3, 3, 2]);
@@ -1381,4 +1334,338 @@ test("ten people move in one apply, the same single statement as two", async () 
 	);
 	assert.ok((await program(ana, tenProgram)).enrollments.every((e) => e.versionNumber === 2));
 	assert.equal((await appliedTo(people.map((x) => x.id))).length, 10);
+});
+
+test("AC:ADR1-011 the director updates an enrollment: named fields only, one audited revision; a stale, foreign or ended one is refused", async () => {
+	const programId = randomUUID();
+	const p = ok(
+		await createProgram(db, await authority(dana), {
+			programId,
+			kind: "apprenticeship",
+			name: "Grace Fellows",
+			directorSeatId: anaSeat,
+			plan: templatePlan(),
+		}),
+	);
+	ok(await publishVersion(db, await authority(ana), { programId, expectedRevision: p.revision }));
+	const enrollmentId = randomUUID();
+	const person = randomUUID();
+	await enrollNew(programId, person, enrollmentId, "Riley Fellow", "Assimilating");
+	const before = await enrollment(ana, enrollmentId);
+	const update = async (a: Actor, changes: object, expectedRevision: string = before.revision, id = enrollmentId) =>
+		programWriter.updateEnrollment(db, await authority(a), { enrollmentId: id, expectedRevision, changes });
+	const audited = async () =>
+		(
+			await admin.execute(sql`SELECT actor_id,before_revision::int AS before,after_revision::int AS after,metadata
+				FROM audit_event WHERE action='development.enrollment_updated' AND subject_id=${enrollmentId}`)
+		).rows;
+
+	for (const a of [dana, luis, dee, ben, hillOwner]) refusedWith(await update(a, { cohort: "X" }), "unavailable");
+	refusedWith(await update(ana, { stageId: randomUUID() }), "invalid_input");
+	refusedWith(await update(ana, { stageId: before.milestones[0]!.id }), "invalid_input");
+	refusedWith(await update(ana, { expectedEndOn: "2000-01-01" }), "invalid_input");
+	refusedWith(await update(ana, {}), "invalid_input");
+	assert.deepEqual([await enrollment(ana, enrollmentId), await audited()], [before, []]);
+
+	assert.equal(ok(await update(ana, { cohort: before.cohort })).outcome, "noop");
+	const gathering = before.stages[2]!;
+	assert.deepEqual(
+		ok(await update(ana, { cohort: "Winter", stageId: gathering.id, nextMeetingAt: "2026-12-01T19:00:00" })),
+		{ revision: String(Number(before.revision) + 1), outcome: "changed" },
+	);
+	const after = await enrollment(ana, enrollmentId);
+	assert.deepEqual(after, {
+		...before,
+		revision: String(Number(before.revision) + 1),
+		cohort: "Winter",
+		stage: gathering,
+		nextMeeting: { at: "2026-12-01T19:00:00", timezone: "America/Chicago" },
+	});
+	assert.deepEqual(await audited(), [
+		{
+			actor_id: ana.id,
+			before: Number(before.revision),
+			after: Number(after.revision),
+			metadata: { fields: ["cohort", "stage", "nextMeeting"] },
+		},
+	]);
+	refusedWith(await update(ana, { cohort: "Stale" }), "conflict");
+	const both = await Promise.all([
+		update(ana, { cohort: "First" }, after.revision),
+		update(ana, { cohort: "Second" }, after.revision),
+	]);
+	assert.deepEqual(both.map((x) => x.status).sort(), ["ok", "refused"], "one of two changes to the same revision wins");
+	const won = await enrollment(ana, enrollmentId);
+	await admin.execute(sql`UPDATE development_enrollment SET status='completed' WHERE id=${enrollmentId}`);
+	refusedWith(await update(ana, { cohort: "Ended" }, won.revision), "unavailable");
+});
+
+async function atOnce<T>(enrollmentId: string, writes: (() => Promise<T>)[]): Promise<T[]> {
+	let held!: () => void, release!: () => void;
+	const locked = new Promise<void>((r) => (held = r));
+	const released = new Promise<void>((r) => (release = r));
+	const holder = admin.transaction(async (tx) => {
+		await tx.execute(sql`SELECT 1 FROM development_enrollment WHERE id=${enrollmentId}::uuid FOR UPDATE`);
+		held();
+		await released;
+	});
+	await locked;
+	const runs: Promise<T>[] = [];
+	for (const write of writes) {
+		runs.push(write());
+		await waitingOnLock(db, { count: runs.length });
+	}
+	release();
+	await holder;
+	return Promise.all(runs);
+}
+
+const ending = { programId: randomUUID(), kind: "residency", name: "Grace Sending Residency" };
+const handsOn = { lineage: randomUUID(), title: "Preach on a Sunday", description: "One sermon", handsOn: true };
+async function activeEnrollment(name: string, person: string = randomUUID()) {
+	const known = ok(await readPrograms(db, await authority(dana))).programs.some((p) => p.id === ending.programId);
+	if (!known) {
+		const p = ok(
+			await createProgram(db, await authority(dana), {
+				...ending,
+				directorSeatId: anaSeat,
+				plan: { ...templatePlan(), milestones: [...templatePlan().milestones, handsOn] },
+			}),
+		);
+		ok(await publishVersion(db, await authority(ana), { programId: ending.programId, expectedRevision: p.revision }));
+	}
+	const enrollmentId = randomUUID();
+	await enrollNew(ending.programId, person, enrollmentId, name, "Assimilating");
+	return { person, enrollmentId, before: await enrollment(ana, enrollmentId) };
+}
+const end = async (a: Actor, enrollmentId: string, expectedRevision: string, outcome = "completed") =>
+	programWriter.endEnrollment(db, await authority(a), { enrollmentId, expectedRevision, outcome });
+const endAudits = async (enrollmentId: string) =>
+	(
+		await admin.execute(sql`SELECT actor_id,before_revision::int AS before,after_revision::int AS after,metadata
+			FROM audit_event WHERE action='development.enrollment_updated' AND subject_id=${enrollmentId}`)
+	).rows;
+const kept = async (enrollmentId: string) =>
+	(
+		await admin.execute(sql`SELECT to_jsonb(e)-'status'-'revision' AS e,
+			(SELECT jsonb_agg(to_jsonb(m) ORDER BY m.id) FROM enrollment_milestone m WHERE m.enrollment_id=e.id) AS marks,
+			(SELECT jsonb_agg(to_jsonb(f) ORDER BY f.id) FROM assignment_feedback f WHERE f.enrollment_id=e.id) AS feedback,
+			(SELECT jsonb_agg(to_jsonb(pp)) FROM pipeline_person pp WHERE pp.person_id=e.person_id) AS place,
+			(SELECT count(*) FROM pipeline_stage_move s JOIN pipeline_person pp ON pp.id=s.pipeline_person_id
+				WHERE pp.person_id=e.person_id) AS moves
+			FROM development_enrollment e WHERE e.id=${enrollmentId}`)
+	).rows[0]!;
+const everyOtherWrite = (e: Awaited<ReturnType<typeof activeEnrollment>>) => {
+	const { enrollmentId, before } = e;
+	const [first, second] = before.milestones;
+	const preach = before.milestones.find((m) => m.handsOn)!;
+	const version = { versionId: randomUUID(), stageId: before.stages[0]!.id, basis: "0".repeat(32) };
+	return {
+		update: async () =>
+			programWriter.updateEnrollment(db, await authority(ana), {
+				enrollmentId,
+				expectedRevision: before.revision,
+				changes: { cohort: "Late change" },
+			}),
+		apply: async () => applyVersion(db, await authority(ana), { enrollmentId, ...version }),
+		applyMany: async () =>
+			programWriter.applyVersions(db, await authority(ana), {
+				programId: ending.programId,
+				versionId: version.versionId,
+				enrollments: [{ enrollmentId, stageId: version.stageId, basis: version.basis }],
+			}),
+		record: async () =>
+			recordMilestone(db, await authority(ana), {
+				enrollmentId,
+				milestoneId: first!.id,
+				completedOn: "2026-10-01",
+			}),
+		confirm: async () =>
+			programWriter.confirmMilestone(db, await authority(ana), { enrollmentId, milestoneId: second!.id }),
+		feedback: async () =>
+			addFeedback(db, await authority(ana), {
+				feedbackId: randomUUID(),
+				enrollmentId,
+				milestoneId: preach.id,
+				body: "Too late",
+			}),
+	};
+};
+
+for (const outcome of ["completed", "withdrawn"] as const)
+	test(`AC:ADR1-011 the director ends an enrollment as ${outcome}: one audited revision, everything else kept, and the person can enroll again`, async () => {
+		const x = await activeEnrollment(`Ending ${outcome}`);
+		const preach = x.before.milestones.find((m) => m.handsOn)!;
+		ok(
+			await recordMilestone(db, await authority(ana), {
+				enrollmentId: x.enrollmentId,
+				milestoneId: x.before.milestones[1]!.id,
+				completedOn: "2026-10-01",
+			}),
+		);
+		ok(
+			await addFeedback(db, await authority(ana), {
+				feedbackId: randomUUID(),
+				enrollmentId: x.enrollmentId,
+				milestoneId: preach.id,
+				body: "Clear and warm",
+			}),
+		);
+		const before = await enrollment(ana, x.enrollmentId);
+		const rows = await kept(x.enrollmentId);
+		const active = async () =>
+			ok(await readPrograms(db, await authority(dana))).programs.find((p) => p.id === ending.programId)!
+				.activeEnrollments;
+		const [enrolledBefore, residentsBefore] = [await active(), await residents(dana)];
+
+		assert.deepEqual(ok(await end(ana, x.enrollmentId, before.revision, outcome)), {
+			revision: String(Number(before.revision) + 1),
+		});
+
+		assert.deepEqual(await kept(x.enrollmentId), rows);
+		const after = { ...before, status: outcome, revision: String(Number(before.revision) + 1) };
+		assert.deepEqual(await enrollment(ana, x.enrollmentId), after);
+		assert.deepEqual(await endAudits(x.enrollmentId), [
+			{
+				actor_id: ana.id,
+				before: Number(before.revision),
+				after: Number(before.revision) + 1,
+				metadata: { fields: ["status"], outcome },
+			},
+		]);
+		assert.deepEqual([await active(), await residents(dana)], [enrolledBefore - 1, residentsBefore - 1]);
+
+		for (const who of [dana, luis])
+			assert.deepEqual(await enrollment(who, x.enrollmentId), {
+				...after,
+				viewer: { administrator: true, director: false },
+			});
+		for (const who of [ben, hillOwner])
+			refusedWith(await readEnrollment(db, await authority(who), { enrollmentId: x.enrollmentId }), "unavailable");
+
+		for (const [name, write] of Object.entries(everyOtherWrite(x))) {
+			const reply = await write();
+			assert.equal(reply.status === "refused" && reply.refusal.code, "unavailable", name);
+		}
+		for (const again of ["completed", "withdrawn"])
+			refusedWith(await end(ana, x.enrollmentId, after.revision, again), "enrollment_ended");
+		assert.deepEqual([await kept(x.enrollmentId), (await endAudits(x.enrollmentId)).length], [rows, 1]);
+
+		const next = await activeEnrollment("", x.person);
+		assert.equal(next.before.status, "active");
+		assert.deepEqual(
+			next.before.milestones.map((m) => m.completion),
+			next.before.milestones.map(() => null),
+		);
+		refusedWith(
+			await enroll(db, await authority(dana), {
+				enrollmentId: randomUUID(),
+				programId: ending.programId,
+				personId: x.person,
+				cohort: "Third",
+				startedOn: "2026-10-01",
+				expectedEndOn: "2027-10-01",
+				stageId: next.before.stages[0]!.id,
+				nextMeetingAt: null,
+			}),
+			"already_enrolled",
+		);
+		assert.deepEqual(await enrollment(ana, x.enrollmentId), after);
+		assert.deepEqual(
+			(await program(ana, ending.programId)).enrollments
+				.filter((e) => e.personId === x.person)
+				.map((e) => [e.id, e.status]),
+			[
+				[next.enrollmentId, "active"],
+				[x.enrollmentId, outcome],
+			],
+		);
+	});
+
+test("a program lists its active enrollments first and then the ended ones by name", async () => {
+	const ended = await activeEnrollment("Aaron Ended");
+	ok(await end(ana, ended.enrollmentId, ended.before.revision, "withdrawn"));
+	await activeEnrollment("Zoe Active");
+	const list = (await program(dana, ending.programId)).enrollments;
+	const statuses = list.map((e) => e.status);
+	const firstEnded = statuses.findIndex((s) => s !== "active");
+	assert.ok(list.findIndex((e) => e.name === "Zoe Active") < firstEnded);
+	assert.ok(statuses.slice(firstEnded).every((s) => s !== "active"));
+	assert.ok(statuses.includes("completed") && statuses.includes("withdrawn"));
+});
+
+test("AC:ADR1-011 ending is refused with nothing written for anyone but the current director, a bad status, a stale revision and an unknown enrollment", async () => {
+	const x = await activeEnrollment("Refused Ending");
+	const rows = async () => [
+		await kept(x.enrollmentId),
+		(await enrollment(dana, x.enrollmentId)).status,
+		(await enrollment(dana, x.enrollmentId)).revision,
+		await endAudits(x.enrollmentId),
+	];
+	const untouched = await rows();
+	const revision = x.before.revision;
+	for (const who of [dana, luis, dee, ben, hillOwner])
+		refusedWith(await end(who, x.enrollmentId, revision), "unavailable");
+	const resident = await database.actor(null, "owner", { user: { name: "Resident" } });
+	refusedWith(await end(resident, x.enrollmentId, revision), "unavailable");
+	refusedWith(await end(ana, randomUUID(), revision), "unavailable");
+	for (const status of ["active", "paused", "", null]) {
+		refusedWith(await end(ana, x.enrollmentId, revision, status as string), "invalid_input");
+	}
+	refusedWith(await end(ana, x.enrollmentId, String(Number(revision) + 1)), "conflict");
+
+	const direct = (seat: string) =>
+		admin.execute(sql`UPDATE development_program SET director_seat_id=${seat} WHERE id=${ending.programId}`);
+	await direct(deeSeat);
+	refusedWith(await end(ana, x.enrollmentId, revision), "unavailable");
+	await direct(anaSeat);
+
+	const state = (to: string) =>
+		admin.execute(
+			sql`UPDATE person SET state=${to},retired_at=${to === "live" ? null : new Date().toISOString()}::timestamptz WHERE id=${x.person}`,
+		);
+	await state("retired");
+	refusedWith(await end(ana, x.enrollmentId, revision), "unavailable");
+	await state("live");
+	assert.deepEqual(await rows(), untouched);
+
+	ok(
+		await programWriter.updateEnrollment(db, await authority(ana), {
+			enrollmentId: x.enrollmentId,
+			expectedRevision: revision,
+			changes: { cohort: "Changed first" },
+		}),
+	);
+	refusedWith(await end(ana, x.enrollmentId, revision), "conflict");
+	assert.equal((await enrollment(ana, x.enrollmentId)).status, "active");
+});
+
+test("INV-concurrency: of two ends at once one wins, and every other write that waits for an end is refused", async () => {
+	const pair = await activeEnrollment("Two Ends");
+	const replies = await atOnce(pair.enrollmentId, [
+		() => end(ana, pair.enrollmentId, pair.before.revision, "completed"),
+		() => end(ana, pair.enrollmentId, pair.before.revision, "withdrawn"),
+	]);
+	assert.deepEqual(
+		replies.map((r) => (r.status === "ok" ? "ok" : r.refusal.code)),
+		["ok", "enrollment_ended"],
+	);
+	assert.equal((await endAudits(pair.enrollmentId)).length, 1);
+
+	const names = Object.keys(everyOtherWrite(pair)) as (keyof ReturnType<typeof everyOtherWrite>)[];
+	for (const name of names) {
+		const x = await activeEnrollment(`Race ${name}`);
+		const waits = everyOtherWrite(x)[name];
+		const rows = await kept(x.enrollmentId);
+		const raced = await atOnce<{ status: string; refusal?: { code: string } }>(x.enrollmentId, [
+			() => end(ana, x.enrollmentId, x.before.revision, "withdrawn"),
+			waits,
+		]);
+		assert.deepEqual(
+			raced.map((r) => (r.status === "ok" ? "ok" : r.refusal?.code)),
+			["ok", "unavailable"],
+			name,
+		);
+		assert.deepEqual(await kept(x.enrollmentId), rows, name);
+	}
 });

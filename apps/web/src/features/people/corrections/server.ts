@@ -1,7 +1,7 @@
 import "server-only";
+import { personPhotoPath, type AppAssetPath } from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/people";
 import type { PeopleContext } from "@everyfield/contracts/people";
-import type { Transaction } from "@everyfield/db/client";
 import {
 	assessments,
 	commitments,
@@ -17,17 +17,13 @@ import {
 } from "@everyfield/domain/people";
 import type { z } from "zod";
 import { defaultSurvivor, fieldText, type Households, type ListedPair, type MergeField } from "./model.ts";
-
-// The reads behind the duplicate review, Unmerge preview and record corrections. Each one runs inside the caller's single
-// read transaction (people/server.ts read()), so a screen read is one transaction with the reads it needs, never one
-// request per part. They take the transaction, so the statement census can count them (tests/integration/writes).
+import type { WriteTx } from "@everyfield/domain/access";
 
 type Review = z.infer<typeof c.mergeReview>;
 type PersonResult = z.infer<typeof c.personResult>;
 type PersonId = z.infer<typeof c.personRequest>["personId"];
 export type PairQuery = { person: PersonId; with: PersonId; keep: PersonId | null };
-type Photos = Partial<Record<"source" | "survivor", string>>;
-/** The duplicates page for one pair of people. */
+type Photos = Partial<Record<"source" | "survivor", AppAssetPath>>;
 export type PairView =
 	| {
 			kind: "ready";
@@ -35,24 +31,16 @@ export type PairView =
 			households: Households;
 			photos: Photos;
 			added: Record<string, string>;
-			/** Set when the pair is on /people/duplicates, so the review offers "Not a duplicate": imported person first. */
 			listed: ListedPair | null;
 	  }
-	/** One of them was already merged into the other: show the result and the way back, never a second review. */
 	| { kind: "merged"; source: { id: string; name: string }; survivor: { id: string; name: string } }
-	/** Missing, retired, in another church or the same person twice: nothing to review. */
 	| { kind: "unavailable" }
 	| { kind: "failed" };
 
 const available = (r: { status: string; value?: PersonResult }) =>
 	r.status === "ok" && r.value?.status === "available" ? r.value.person : null;
 
-/**
- * The review of `person` and `with`, with the person in `keep` (or the default, see defaultSurvivor) as the survivor.
- * Reads both people, the merge review, whether an import listed the pair (in either order) and, only when those fields
- * differ, the two households' names and photos.
- */
-export async function readPair(tx: Transaction, ctx: PeopleContext, q: PairQuery): Promise<PairView> {
+export async function readPair(tx: WriteTx, ctx: PeopleContext, q: PairQuery): Promise<PairView> {
 	if (q.person === q.with) return { kind: "unavailable" };
 	const a = available(await peopleReader.getPerson(tx, ctx, { personId: q.person }));
 	const b = available(await peopleReader.getPerson(tx, ctx, { personId: q.with }));
@@ -75,7 +63,6 @@ export async function readPair(tx: Transaction, ctx: PeopleContext, q: PairQuery
 		survivor === a.id ? { sourceId: b.id, survivorId: a.id } : { sourceId: a.id, survivorId: b.id };
 	let r = await peopleMerge.getMergeReview(tx, ctx, order(first));
 	if (r.status !== "ok") return { kind: "unavailable" };
-	// The linked person must survive: without an explicit choice, open the review the merge can actually run.
 	if (!explicit && r.value.source.linkedAccount && !r.value.survivor.linkedAccount) {
 		r = await peopleMerge.getMergeReview(tx, ctx, order(r.value.source.personId));
 		if (r.status !== "ok") return { kind: "unavailable" };
@@ -99,7 +86,7 @@ export async function readPair(tx: Transaction, ctx: PeopleContext, q: PairQuery
 			if (fieldText("photo", photo[side] as Record<string, unknown>) === null) continue;
 			const p = await personFields.getPersonPhoto(tx, ctx, { personId: review[side].personId });
 			if (p.status === "ok" && p.value.status === "available")
-				photos[side] = `/people/${p.value.personId}/photo/${p.value.versionId}`;
+				photos[side] = personPhotoPath(p.value.personId, p.value.versionId);
 		}
 	const l = await listedDuplicatePair(tx, ctx, { a: a.id, b: b.id });
 	return {
@@ -112,17 +99,13 @@ export async function readPair(tx: Transaction, ctx: PeopleContext, q: PairQuery
 	};
 }
 
-/** Duplicate hints for one live plant person (REQ-PPL-016), read with the person page. Hints only. */
 export type DuplicateHints = z.infer<typeof c.duplicateHints>;
-/** The pairs CSV imports flagged with "Add, review later" whose two people are both still live (REQ-PPL-018). */
 export type DuplicatePairs = z.infer<typeof c.duplicatePairs>;
-export const readPairs = (tx: Transaction, ctx: PeopleContext) => listDuplicatePairs(tx, ctx);
-/** The pairs marked "Not a duplicate" whose two people are both still live, for the Dismissed view (D-790). */
+export const readPairs = (tx: WriteTx, ctx: PeopleContext) => listDuplicatePairs(tx, ctx);
 export type DismissedPairs = z.infer<typeof c.dismissedDuplicatePairs>;
-export const readDismissedPairs = (tx: Transaction, ctx: PeopleContext) => listDismissedDuplicatePairs(tx, ctx);
+export const readDismissedPairs = (tx: WriteTx, ctx: PeopleContext) => listDismissedDuplicatePairs(tx, ctx);
 
-/** The Unmerge preview with both people's names, in one transaction. */
-export async function readUnmerge(tx: Transaction, ctx: PeopleContext, mergeId: string) {
+export async function readUnmerge(tx: WriteTx, ctx: PeopleContext, mergeId: string) {
 	const r = await peopleUnmerge.previewUnmerge(tx, ctx, { mergeId });
 	if (r.status !== "ok") return r;
 	const name = async (personId: PersonId) =>
@@ -136,11 +119,7 @@ export async function readUnmerge(tx: Transaction, ctx: PeopleContext, mergeId: 
 }
 export type UnmergeView = Extract<Awaited<ReturnType<typeof readUnmerge>>, { status: "ok" }>["value"];
 
-/**
- * Everything the correction dialog shows for one person, in one transaction: their assessments, interviews and cards
- * (latest first, the first 100 of each) and every correction already made to them.
- */
-export async function readRecords(tx: Transaction, ctx: PeopleContext, personId: PersonId) {
+export async function readRecords(tx: WriteTx, ctx: PeopleContext, personId: PersonId) {
 	const request = { personId, limit: 100 };
 	const a = await assessments.getAssessments(tx, ctx, request);
 	if (a.status !== "ok") return a;

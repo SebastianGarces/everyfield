@@ -4,25 +4,27 @@ import type { RequestActor } from "@everyfield/domain/access";
 import { documentsWriter } from "@everyfield/domain/documents";
 import "server-only";
 import { writtenView, type WrittenView } from "../model.ts";
+import { transient } from "../../../server/platform/transient.ts";
 
-// The native document page's read: one statement, with the live access check inside it (documents.read). A Church
-// Document, a template, another owner's document and an unknown id all read as not found and return no data.
-
-export type WrittenLoad = { status: "ok"; value: WrittenView } | { status: "missing" } | { status: "failed" };
+export type WrittenLoad =
+	{ status: "ok"; value: WrittenView; mine: boolean } | { status: "missing" } | { status: "failed" };
 
 export async function loadWritten(authority: RequestActor, raw: string): Promise<WrittenLoad> {
 	const id = recordId.safeParse(raw);
 	if (!id.success) return { status: "missing" };
 	const db = requestDatabase();
-	if (!db) return { status: "failed" };
-	try {
-		const reply = await documentsWriter.read(db, authority, { documentId: id.data });
-		if (reply.status !== "ok") return { status: "missing" };
-		// The page opens plain documents only; a launch summary has its own place.
-		if (reply.value.kind !== "native" && reply.value.kind !== "core_values") return { status: "missing" };
-		return { status: "ok", value: writtenView(reply.value) };
-	} catch (error) {
-		console.error(JSON.stringify({ component: "documents", outcome: "written_read_failed", error: String(error) }));
-		return { status: "failed" };
-	}
+	return transient(
+		{ component: "documents", outcome: "written_read_failed" },
+		async () => {
+			const church = authority.actor.context.kind === "seat";
+			const shared = church ? await documentsWriter.read(db, authority, { documentId: id.data }) : null;
+			const mine =
+				shared?.status === "ok" ? null : await documentsWriter.readMine(db, authority, { documentId: id.data });
+			const reply = shared?.status === "ok" ? shared : mine;
+			if (reply?.status !== "ok") return { status: "missing" };
+			if (reply.value.kind !== "native" && reply.value.kind !== "core_values") return { status: "missing" };
+			return { status: "ok", value: writtenView(reply.value), mine: reply === mine };
+		},
+		{ status: "failed" },
+	);
 }

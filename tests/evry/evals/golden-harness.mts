@@ -1,12 +1,3 @@
-// One golden-set conversation, asked the way runTurn (packages/evry/src/runtime/turn.ts) asks it: evry.classifyRequest
-// first (a pastoral or capabilities request gets the runtime's fixed answer and no tool), then the real system prompt
-// (compileContext over the real catalog) with the model tools the turn gives this actor, built by the same function
-// (modelTools in runtime/tools.ts). Every read runs the real adapter through invokeRead against Hope Fellowship, seeded
-// on Postgres (golden-church.mts); a selection re-checks its rows with the real verifyPeople; propose_change prepares a
-// real review card with prepareProposal in an open conversation. Nothing is ever approved and no effect job runs.
-//
-// Each provider call is recorded by the hash of what the provider receives (prompt, tools, tool choice, reasoning,
-// output limit, response format, provider options). Replay serves the recording and makes no network call.
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { generateText, Output, stepCountIs, streamText } from "../../../packages/evry/node_modules/ai/dist/index.js";
@@ -18,50 +9,128 @@ import type {
 	LanguageModelV4StreamPart,
 	LanguageModelV4Usage,
 } from "@ai-sdk/provider";
-import { readCatalog, SELECT_RETURNED_ROWS } from "../../../packages/evry/src/catalog/catalog.ts";
+import {
+	COMPOSE_READS,
+	READ_DRAFT,
+	READ_REVIEW,
+	readCatalog,
+	SELECT_RETURNED_ROWS,
+	UPDATE_DRAFT,
+} from "../../../packages/evry/src/catalog/catalog.ts";
 import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
+import { previewImport } from "../../../packages/evry/src/adapters/people-organization/reads/index.ts";
 import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catalog/types.ts";
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
 import {
+	BOUNDARY_TEXT,
+	capabilitiesAnswer,
 	classifyRequest,
 	compileContext,
-	describeCatalog,
-	PASTORAL_BOUNDARY,
+	resolveReferences,
+	type RequestKind,
 } from "../../../packages/evry/src/context/compile.ts";
+import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
+import { ATTACHMENTS } from "../../../packages/evry/src/attachments/store.ts";
+import { pdf } from "../../integration/platform/fixtures.mjs";
 import { EvryRefusal } from "../../../packages/evry/src/context/errors.ts";
 import { LIMITS } from "../../../packages/evry/src/context/limits.ts";
 import { selectQualifiedModel, type Price } from "../../../packages/evry/src/runtime/model.ts";
 import { callCostMicroUsd } from "../../../packages/evry/src/runtime/spend.ts";
-import { modelTools, proposalForModel, resultForModel } from "../../../packages/evry/src/runtime/tools.ts";
 import {
+	modelTools,
+	proposalForModel,
+	refusalForModel,
+	resultForModel,
+	reviewsRead,
+} from "../../../packages/evry/src/runtime/tools.ts";
+import { readNotes, updateNotes } from "../../../packages/evry/src/conversations/notes.ts";
+import {
+	cancelProposal,
 	prepareProposal,
-	REVIEW_MINUTES,
 	type Proposal as Prepared,
 } from "../../../packages/evry/src/proposals/store.ts";
+import { REVIEW_MINUTES } from "../../../packages/evry/src/proposals/review.ts";
 import {
+	conversationState,
 	createConversation,
+	readReviews,
 	submitTurn,
 	type ConversationEvent,
 } from "../../../packages/evry/src/conversations/store.ts";
 import type { RunLease } from "../../../packages/evry/src/runtime/run-store.ts";
 import type { MailPort } from "../../../packages/evry/src/proposals/types.ts";
-import { claimDue } from "../../../apps/web/src/server/jobs/queue.ts";
-import { NOW, type ActorName, type GoldenChurch } from "./golden-church.mts";
+import type { PipelineName } from "./pipeline-church.mts";
+import { nativePorts } from "./settings-ports.mts";
+import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
+import * as W from "../../integration/documents/fixtures/word.mts";
+import { byName, NOW, type ActorName, type GoldenChurch } from "./golden-church.mts";
 import { SEAT_READS, SETTINGS_COMMANDS, SHARING_READS } from "../../../packages/evry/src/adapters/settings/index.ts";
+import { ONBOARDING_READS } from "../../../packages/evry/src/adapters/onboarding/reads/index.ts";
+import { ONBOARDING_COMMANDS } from "../../../packages/evry/src/adapters/onboarding/commands/index.ts";
+import { DASHBOARD_READS } from "../../../packages/evry/src/adapters/dashboard/reads/index.ts";
+import { FEEDBACK_READS } from "../../../packages/evry/src/adapters/feedback/reads/index.ts";
+import { FEEDBACK_COMMANDS } from "../../../packages/evry/src/adapters/feedback/commands/index.ts";
+import { PIPELINE_READS } from "../../../packages/evry/src/adapters/pipeline/reads/index.ts";
+import { PIPELINE_COMMANDS } from "../../../packages/evry/src/adapters/pipeline/commands/index.ts";
+import { LAUNCH_READS } from "../../../packages/evry/src/adapters/launch/reads/index.ts";
+import { LAUNCH_COMMANDS } from "../../../packages/evry/src/adapters/launch/commands/index.ts";
+import { PLAN_WRITES } from "../../../packages/evry/src/context/compile.ts";
+import { INVITATION_COMMANDS } from "../../../packages/evry/src/adapters/meetings/commands/invitation.ts";
+import { WORKFLOW_READS } from "../../../packages/evry/src/adapters/meetings/reads/workflows.ts";
+import { WIKI_COMMANDS } from "../../../packages/evry/src/adapters/wiki/commands/index.ts";
 
-/**
- * The operations these recordings offer the model: every installed one except the seat, Settings, sharing, connection,
- * account and organization tools T-327 added after they were recorded. Offering those would change every recorded
- * provider call, and Nora's ask for T-327 (13 Nov 2026) allows no new spend, so settings.test.mts scores them on the
- * scripted model instead. The next recording drops this filter (ruling D-1137).
- */
+const RECORDED_LAUNCH = new Set([
+	"launch.saveDebriefDraft",
+	"launch.saveDebriefSummaryDraft",
+	"launch.correctGuestAttendance",
+]);
+const RECORDED_SETTINGS = new Set([
+	"settings.saveSection",
+	"associations.resendInvitation",
+	"associations.revokeInvitation",
+	"associations.declineInvitation",
+	"account.removeAvatar",
+	"organizations.correctReportingLocation",
+]);
+const RECORDED_PIPELINE = new Set([
+	"pipeline.readGoals",
+	"pipeline.readConversationCounts",
+	"pipeline.saveGoal",
+	"pipeline.saveStages",
+	"development.enroll",
+	"development.updateEnrollment",
+	"development.applyVersion",
+	"development.confirmMilestone",
+	"development.completeMilestone",
+]);
 const LATER = new Set<string>([
 	...SEAT_READS.map((a) => a.operation),
 	...SHARING_READS.map((a) => a.operation),
-	...Object.keys(SETTINGS_COMMANDS),
+	...Object.keys(SETTINGS_COMMANDS).filter((op) => !RECORDED_SETTINGS.has(op)),
+	...ONBOARDING_READS.map((a) => a.operation),
+	...Object.keys(ONBOARDING_COMMANDS),
+	...DASHBOARD_READS.map((a) => a.operation).filter((op) => op !== "dashboard.availableActions"),
+	...FEEDBACK_READS.map((a) => a.operation),
+	...Object.keys(FEEDBACK_COMMANDS),
+	...[...PIPELINE_READS.map((a) => a.operation), ...Object.keys(PIPELINE_COMMANDS)].filter(
+		(op) => !RECORDED_PIPELINE.has(op),
+	),
+	...LAUNCH_READS.map((a) => a.operation),
+	...Object.keys(LAUNCH_COMMANDS).filter((op) => !RECORDED_LAUNCH.has(op)),
+	...PLAN_WRITES,
+	...Object.keys(INVITATION_COMMANDS),
+	...WORKFLOW_READS.map((a) => a.operation),
+	"documents.importTextOrWord",
+	...Object.keys(WIKI_COMMANDS).filter((op) => op.startsWith("wiki.organizationArticles.")),
+	"organizationIntelligence.readHistory",
+	"organizationIntelligence.readLocations",
+	"organizationIntelligence.readLocationHistory",
+	"intelligence.readExitCriteria",
+	"intelligence.readJourney",
 ]);
 export const RECORDED = (operation: string) => !LATER.has(operation);
+const SCRIPTED_ONLY = new Set<string>(["documents.importTextOrWord"]);
 
 type Usage = { input: number; output: number };
 type Call =
@@ -70,18 +139,28 @@ type Call =
 export type Recorded = {
 	model: string;
 	recordedAt: string;
-	/** What the last recording run that made new calls paid, and what recording every call here afresh would cost. */
 	spend: { newCalls: number; newMicroUsd: number; allCalls: number; allMicroUsd: number };
 	calls: Record<string, Call>;
 };
 
-/** The real clock, kept before the golden church pins the host clock (golden-church.mts): it stamps recordedAt. */
 const RealDate = Date;
 
-/** EVRY_EVAL_RECORD=1 records the calls a file does not hold yet (a new or changed case) and drops unused ones. */
 export const recording = process.env.EVRY_EVAL_RECORD === "1";
 
-/** What the provider observes of one call: a different value is a different call. */
+async function capped<T>(call: () => PromiseLike<T>): Promise<T> {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await call();
+		} catch (error) {
+			const status = (error as { statusCode?: number }).statusCode;
+			if (status !== 429 || attempt >= 8) throw error;
+			await new Promise((done) => setTimeout(done, 2_000 * (attempt + 1)));
+		}
+	}
+}
+
+const withoutReasoningBlob = (key: string, value: unknown) => (key === "reasoningEncryptedContent" ? undefined : value);
+
 export const callKey = ({
 	prompt,
 	tools,
@@ -92,7 +171,12 @@ export const callKey = ({
 	providerOptions,
 }: LanguageModelV4CallOptions) =>
 	createHash("sha256")
-		.update(JSON.stringify({ prompt, tools, toolChoice, reasoning, maxOutputTokens, responseFormat, providerOptions }))
+		.update(
+			JSON.stringify(
+				{ prompt, tools, toolChoice, reasoning, maxOutputTokens, responseFormat, providerOptions },
+				withoutReasoningBlob,
+			),
+		)
 		.digest("hex")
 		.slice(0, 16);
 
@@ -126,17 +210,12 @@ function merged(parts: LanguageModelV4StreamPart[]) {
 	return out;
 }
 
-/**
- * The recorded calls of one eval file, `<name>.recorded.json` in this folder. `model(keys)` serves recorded calls and,
- * only while recording, asks the real model for new ones; `save()` writes the calls this run used (a recording run only).
- */
-export function recorder(name: string) {
+export function recorder(name: string, selectModel = selectQualifiedModel) {
 	const file = new URL(`${name}.recorded.json`, import.meta.url);
 	let loaded: Recorded | null = (() => {
 		try {
 			return JSON.parse(readFileSync(file, "utf8"));
 		} catch {
-			// No file yet: replay fails each call as unrecorded; a recording run starts one.
 			return null;
 		}
 	})();
@@ -146,7 +225,7 @@ export function recorder(name: string) {
 	let real: LanguageModelV4 | null = null;
 	function realModel() {
 		if (real) return real;
-		const selected = selectQualifiedModel({ ...process.env, EVRY_SCRIPTED_MODEL: "" });
+		const selected = selectModel(process.env);
 		if (selected.status !== "qualified" || !selected.spend)
 			throw Error("Recording needs EVRY_MODEL and OPENAI_API_KEY");
 		if (loaded && loaded.model !== selected.id)
@@ -155,8 +234,9 @@ export function recorder(name: string) {
 		return (real = selected.model);
 	}
 
-	/** The model for one conversation; each provider call's key is pushed to `keys`. */
-	function model(keys: string[] = []): LanguageModelV4 {
+	function model(keys: string[] = [], inputs: string[] = [], repetition = 1): LanguageModelV4 {
+		const keyOf = (options: LanguageModelV4CallOptions) =>
+			repetition === 1 ? callKey(options) : `${callKey(options)}~r${repetition}`;
 		const known = (key: string) => used.get(key) ?? loaded?.calls[key];
 		const missing = (key: string): never => {
 			throw new MissingRecording(
@@ -169,11 +249,12 @@ export function recorder(name: string) {
 			modelId: loaded?.model ?? "recording",
 			supportedUrls: {},
 			async doGenerate(options) {
-				const key = callKey(options);
+				const key = keyOf(options);
 				keys.push(key);
+				inputs.push(JSON.stringify({ prompt: options.prompt, tools: options.tools }));
 				let call = known(key);
 				if (!call && recording) {
-					const out = await realModel().doGenerate(options);
+					const out = await capped(() => realModel().doGenerate(options));
 					call = { kind: "generate", content: out.content.filter((c) => c.type === "text"), usage: usageOf(out.usage) };
 					fresh.push(call.usage);
 				}
@@ -187,15 +268,16 @@ export function recorder(name: string) {
 				};
 			},
 			async doStream(options) {
-				const key = callKey(options);
+				const key = keyOf(options);
 				keys.push(key);
+				inputs.push(JSON.stringify({ prompt: options.prompt, tools: options.tools }));
 				const call = known(key);
 				if (call?.kind === "stream") {
 					used.set(key, call);
 					return { stream: new ReadableStream({ start: (c) => (call.parts.forEach((p) => c.enqueue(p)), c.close()) }) };
 				}
 				if (!recording) return missing(key);
-				const out = await realModel().doStream(options);
+				const out = await capped(() => realModel().doStream(options));
 				const parts: LanguageModelV4StreamPart[] = [];
 				const saved: Call = { kind: "stream", parts, usage: { input: 0, output: 0 } };
 				return {
@@ -204,7 +286,7 @@ export function recorder(name: string) {
 						new TransformStream({
 							transform(part, controller) {
 								parts.push(part);
-								if (part.type === "finish") {
+								if (part.type === "finish" && !parts.some((p) => p.type === "error")) {
 									saved.usage = usageOf(part.usage);
 									fresh.push(saved.usage);
 									used.set(key, saved);
@@ -218,12 +300,10 @@ export function recorder(name: string) {
 		};
 	}
 
-	/** Writes the calls this run used (a recording run only). */
 	function save() {
 		if (!recording) return;
-		realModel(); // the price of the recorded model, also when every call was already recorded
+		realModel();
 		const cost = (u: Usage) => (price ? callCostMicroUsd(price, u.input, u.output) : 0);
-		// A run limited to some cases (EVRY_EVAL_CASES) keeps every other recording; a full run drops the unused ones.
 		const kept = process.env.EVRY_EVAL_CASES ? Object.entries(loaded?.calls ?? {}) : [];
 		const calls = Object.fromEntries([...kept, ...used.entries()].sort(([a], [b]) => a.localeCompare(b)));
 		const all = Object.values(calls).map((c) => c.usage);
@@ -231,7 +311,6 @@ export function recorder(name: string) {
 			model: loaded?.model || (process.env.EVRY_MODEL ?? ""),
 			recordedAt: fresh.length ? new RealDate().toISOString() : (loaded?.recordedAt ?? new RealDate().toISOString()),
 			spend: {
-				// A run that needed no new call keeps the last paid run's figures.
 				newCalls: fresh.length || (loaded?.spend.newCalls ?? 0),
 				newMicroUsd: fresh.length ? fresh.reduce((s, u) => s + cost(u), 0) : (loaded?.spend.newMicroUsd ?? 0),
 				allCalls: all.length,
@@ -239,14 +318,47 @@ export function recorder(name: string) {
 			},
 			calls,
 		};
-		// Consecutive deltas of one text or tool input are merged: replay streams the same text and input, so every later
-		// call (and its key) is unchanged.
 		for (const call of Object.values(out.calls)) if (call.kind === "stream") call.parts = merged(call.parts);
-		writeFileSync(file, JSON.stringify(out, null, "\t") + "\n");
+		writeFileSync(file, JSON.stringify(out, withoutReasoningBlob, "\t") + "\n");
 		loaded = out;
 		return out.spend;
 	}
 	return { model, save, file: () => loaded };
+}
+
+const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+const PINNED = "5b6d1f0e-";
+const seedStart = NOW.toISOString().slice(0, 15);
+const SEEDED = new RegExp(`${seedStart}\\d:\\d\\d(?:\\.\\d+)?Z`, "g");
+const SEEDED_TEXT = /(Nov 9, 2026, 9:0)\d(?::\d\d)?( AM)/g;
+const pinnedTimes = (text: string) =>
+	text
+		.replace(SEEDED, `${seedStart}0:00.000Z`)
+		.replace(SEEDED_TEXT, (_, at: string, half: string) => `${at}0:00${half}`);
+function withPinnedSeed(model: LanguageModelV4): LanguageModelV4 {
+	const real: string[] = [];
+	const pinned = (id: string) => {
+		if (id.startsWith(PINNED)) return id;
+		if (!real.includes(id)) real.push(id);
+		return `${PINNED}0000-4000-8000-${(0x900000 + real.indexOf(id)).toString(16).padStart(12, "0")}`;
+	};
+	const pin = (options: LanguageModelV4CallOptions): LanguageModelV4CallOptions => ({
+		...options,
+		prompt: JSON.parse(pinnedTimes(JSON.stringify(options.prompt)).replace(UUID, pinned)),
+	});
+	const unpin = (text: string) => text.replace(UUID, (id) => real.find((r) => pinned(r) === id) ?? id);
+	return {
+		...model,
+		doGenerate: (options) => model.doGenerate(pin(options)),
+		async doStream(options) {
+			const out = await model.doStream(pin(options));
+			const toReal = new TransformStream<LanguageModelV4StreamPart, LanguageModelV4StreamPart>({
+				transform: (part, controller) =>
+					controller.enqueue(part.type === "tool-call" ? { ...part, input: unpin(part.input) } : part),
+			});
+			return { ...out, stream: out.stream.pipeThrough(toReal) };
+		},
+	};
 }
 
 const golden = recorder("golden");
@@ -254,54 +366,76 @@ export const saveRecording = golden.save;
 export const recordedFile = golden.file;
 
 export type Turn = { user: string } | { assistant: string };
-export type ToolCall = { operation: string; input: any; result?: SourceResult; error?: string };
+export const inputField = (input: unknown, field: string): unknown =>
+	typeof input === "object" && input !== null ? Reflect.get(input, field) : undefined;
+export type ToolCall = { operation: string; input: unknown; result?: SourceResult; error?: string };
 export type Proposal = {
 	operation: string;
-	input: any;
+	input: unknown;
 	prepared: boolean;
 	review: Prepared["review"] | null;
 	error?: string;
+	saved?: { id: string; revision: number; digest: string };
 };
 export type Conversation = {
-	kind: "application" | "capabilities" | "pastoral_boundary";
+	kind: RequestKind;
 	calls: ToolCall[];
 	proposals: Proposal[];
 	answer: string;
 	keys: string[];
-	/** The refusal that ended the turn, as runTurn ends it when a read fails. */
+	inputs: string[];
 	failed?: string;
 };
 
-/**
- * The mail keys an email review reads (it hashes addresses to find blocked ones), as a deployment has them. A review
- * never calls the email service, and nothing here is approved, so the transport refuses every call.
- */
 const refuse = async (): Promise<never> => {
 	throw Error("a review never calls the email service");
 };
-const MAIL: MailPort = {
+export const MAIL: MailPort = {
 	keys: {
 		encryptionKey: Buffer.alloc(32, 7),
 		addressKey: Buffer.alloc(32, 9),
 		from: "church@example.test",
 		origin: "https://app.example.test",
 	},
-	transport: { send: refuse, cancel: refuse, reschedule: refuse },
+	transport: { paused: false, send: refuse, cancel: refuse, reschedule: refuse },
 };
 
-/** The turn's own stop: the 24-tool budget (a step past it runs nothing). The step bound only backs it up. */
 const MAX_STEPS = LIMITS.toolCalls + 1;
+const cardId = (n: number) => `5b6d1f0e-0000-4000-8000-${(0x7000 + n).toString(16).padStart(12, "0")}`;
 
-/** Conversations open one at a time, so each claim takes the turn its own submit just started. */
+let writing: Promise<unknown> = Promise.resolve();
+function oneWriterAtATime(db: GoldenChurch["db"]): GoldenChurch["db"] {
+	const transaction: GoldenChurch["db"]["transaction"] = (run, config) => {
+		const written = writing.then(() => db.transaction(run, config));
+		writing = written.catch(() => undefined);
+		return written;
+	};
+	return new Proxy(db, {
+		get: (target, key, receiver) => (key === "transaction" ? transaction : Reflect.get(target, key, receiver)),
+	});
+}
+
 let opening: Promise<unknown> = Promise.resolve();
-/**
- * The conversation a proposal is saved in, with the claim on its submitted turn, as the app worker holds it while the
- * turn runs. Its turn is never run: the eval itself is the turn.
- */
-function openConversation(db: GoldenChurch["db"], actor: EvryActor) {
+function openConversation(db: GoldenChurch["db"], actor: EvryActor, files: Attached[] = []) {
 	const opened = opening.then(async () => {
 		const c = await createConversation(db, actor, { requestKey: randomUUID() });
-		const submitted = await submitTurn(db, actor, c.id, { requestKey: randomUUID(), text: "Golden eval" });
+		for (const f of files)
+			await db.execute(sql`INSERT INTO file_object(id,tenant_id,purpose,opaque_key,media_type,max_bytes,state,upload_key,claim_generation,expires_at)
+				VALUES(${f.id}::uuid,${actor.owner.id}::uuid,${f.pdf ? "commitment" : "assistant_staging"},${`private/${actor.owner.id}/${f.id}`},${f.pdf ? "application/pdf" : isPng(f) ? "image/png" : "text/csv"},${f.bytes.length},
+					'pending',${`evry-attachment/${c.id}/${f.id}`},0,clock_timestamp()+make_interval(hours=>${ATTACHMENTS.stagingHours}))`);
+		const submitted = await submitTurn(db, actor, c.id, {
+			requestKey: randomUUID(),
+			text: "Golden eval",
+			attachments: files.map((f) => ({ id: f.id, name: f.name })),
+		});
+		for (const f of files.filter((x) => x.checked)) {
+			const result = await invokeRead(db, actor, previewImport as ReadAdapter<unknown>, { attachmentId: f.id }, null, {
+				read: async () => f.bytes,
+			});
+			await db.execute(sql`WITH c AS (UPDATE conversation SET last_sequence=last_sequence+1 WHERE id=${c.id}::uuid RETURNING id,last_sequence)
+				INSERT INTO conversation_event(conversation_id,sequence,turn_id,kind,body)
+				SELECT id,last_sequence,${submitted.turnId}::uuid,'tool_result',${JSON.stringify({ operation: "people.previewImport", input: { attachmentId: f.id }, result })}::jsonb FROM c`);
+		}
 		const [claim] = await claimDue(db, ["assistant_turn"], 1, 240);
 		if (claim?.id !== submitted.turnId) throw Error("another assistant turn was due: the eval schema is not its own");
 		const lease: RunLease = {
@@ -316,17 +450,77 @@ function openConversation(db: GoldenChurch["db"], actor: EvryActor) {
 	return opened;
 }
 
+export type CaseFile = {
+	id: string;
+	name: string;
+	csv?: string;
+	docx?: string[];
+	base64?: string;
+	pdf?: true;
+	checked?: boolean;
+};
+type Attached = CaseFile & { bytes: Uint8Array };
+const isPng = (f: CaseFile) => /\.png$/i.test(f.name);
+const PNG = Buffer.from(
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWPgEpH7DwABpAE8sdwFIwAAAABJRU5ErkJggg==",
+	"base64",
+);
+const fill = (csv: string) =>
+	csv.replace(/\{([^}.]+)\.(email|phone)\}/g, (_, name: string, field: "email" | "phone") => byName(name)[field] ?? "");
+const HEADING = W.styles(W.style("Heading1", "heading 1"));
+const bytesOf = (f: CaseFile): Uint8Array =>
+	isPng(f)
+		? new Uint8Array(PNG)
+		: f.pdf
+			? pdf()
+			: f.base64 !== undefined
+				? Buffer.from(f.base64, "base64")
+				: f.docx
+					? W.word(
+							f.docx.map((line) => (line.startsWith("# ") ? W.styled("Heading1", line.slice(2)) : W.p(line))).join(""),
+							{ styles: HEADING },
+						)
+					: new TextEncoder().encode(fill(f.csv ?? ""));
+
+export type Earlier = {
+	notes?: string;
+	cards?: { operation: string; input: unknown; declined?: boolean }[];
+};
+type ConverseOptions = {
+	recordings?: ReturnType<typeof recorder>;
+	mail?: MailPort;
+	earlier?: Earlier;
+	pinIds?: boolean;
+	guidance?: boolean;
+};
+
+export type EvalActor =
+	ActorName | Exclude<PipelineName, "hill"> | "director" | "networkMember" | "otherDirector" | "starter";
+export type EvalChurch = { db: GoldenChurch["db"]; actors: Partial<Record<EvalActor, EvryActor>> };
 export async function converse(
-	church: GoldenChurch,
-	as: ActorName,
+	church: EvalChurch,
+	as: EvalActor,
 	text: string,
 	history: Turn[] = [],
+	attachments: CaseFile[] = [],
+	override?: LanguageModelV4,
+	page?: string,
+	offer: readonly string[] = [],
+	repetition = 1,
+	{ recordings = golden, mail = MAIL, earlier, pinIds = false, guidance = false }: ConverseOptions = {},
 ): Promise<Conversation> {
 	const { db } = church;
+	const native = nativePorts();
+	const writer = oneWriterAtATime(db);
 	const actor = church.actors[as];
+	if (!actor) throw Error(`no ${as} in this church`);
 	const keys: string[] = [];
-	const model = golden.model(keys);
-	const catalog = readCatalog(actor, RECORDED);
+	const inputs: string[] = [];
+	const recordedModel = recordings.model(keys, inputs, repetition);
+	const model = override ?? (pinIds ? withPinnedSeed(recordedModel) : recordedModel);
+	const recorded = override ? (op: string) => SCRIPTED_ONLY.has(op) || RECORDED(op) : RECORDED;
+	const offered = (op: string) => offer.includes(op) || recorded(op);
+	const catalog = readCatalog(actor, offered);
 	const calls: ToolCall[] = [];
 	const proposals: Proposal[] = [];
 	const classified = await classifyRequest(model, text, AbortSignal.timeout(60_000));
@@ -336,7 +530,8 @@ export async function converse(
 			calls,
 			proposals,
 			keys,
-			answer: classified.kind === "pastoral_boundary" ? PASTORAL_BOUNDARY : describeCatalog(catalog),
+			inputs,
+			answer: classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind],
 		};
 
 	const events = history.map(
@@ -347,24 +542,71 @@ export async function converse(
 				body: { text: "user" in t ? t.user : t.assistant },
 			}) as unknown as ConversationEvent,
 	);
+	const files: Attached[] = attachments.map((f) => ({ ...f, bytes: bytesOf(f) }));
+	const attachedAt = new Date(NOW.getTime() - 5 * 60_000);
+	const conversationFiles = {
+		read: async (id: string) => {
+			const f = files.find((x) => x.id === id);
+			if (!f) throw new EvryRefusal("attachment_elsewhere");
+			return f.bytes;
+		},
+	};
+	let conversation: ReturnType<typeof openConversation> | null = null;
+	const opened = () => (conversation ??= openConversation(writer, actor, files));
+	const shown: string[] = [];
+	const shownAs = (id: string) => {
+		if (!shown.includes(id)) shown.push(id);
+		return cardId(shown.indexOf(id) + 1);
+	};
+	if (earlier) {
+		const open = await opened();
+		if (earlier.notes !== undefined) {
+			const kept = { notes: earlier.notes, expectedRevision: 0 };
+			const saved = await updateNotes(writer, actor, open.lease, open.id, kept);
+			if (saved.status !== "saved") throw Error(`earlier notes ${saved.status}`);
+		}
+		for (const { operation, input, declined } of earlier.cards ?? []) {
+			const call = { operation, input };
+			const card = await prepareProposal(writer, actor, open.lease, open.id, call, mail, native, conversationFiles);
+			if (!card) throw Error(`no earlier card for ${operation}`);
+			shownAs(card.id);
+			if (declined) await cancelProposal(writer, actor, card.id);
+		}
+	}
+	const reviews = earlier?.cards ? ((await conversationState(db, actor, (await opened()).id))?.reviews ?? []) : [];
+	const state = {
+		attachments: files.map((f) => ({
+			id: f.id,
+			name: f.name,
+			attachedAt,
+			availableUntil: new Date(attachedAt.getTime() + ATTACHMENTS.stagingHours * 3_600_000),
+			status: "available" as const,
+			checkedDigest: f.checked ? createHash("sha256").update(f.bytes).digest("hex") : null,
+		})),
+		reviews: reviews.map((r) => ({ ...r, id: shownAs(r.id) })),
+	};
 	const context = compileContext({
 		actor,
 		catalog,
 		history: events,
 		text,
-		references: [],
+		references: await resolveReferences(
+			db,
+			actor,
+			page ? [page.startsWith("/") ? { kind: "page", route: page } : { kind: "article", slug: page }] : [],
+		),
 		now: NOW,
-		settingsGuidance: false,
+		state,
+		settingsGuidance: guidance,
 	});
+	let cards = 0;
+	const saved = new Set<ToolCall>();
 	const results = new Map<number, SourceResult>();
 	let sequence = 0;
 	let toolCalls = 0;
 	let failed: string | undefined;
 	const abort = new AbortController();
 	const admit = () => ++toolCalls <= LIMITS.toolCalls;
-	// The turn runs a step's tool calls side by side, so a real read can finish before an earlier one, and the next
-	// prompt lists results as they finish. Here they run one after another in call order, and each takes its result id,
-	// call entry and proposal number before its first await, so a replay sends exactly the recorded prompt.
 	let queue: Promise<unknown> = Promise.resolve();
 	const inOrder =
 		<A extends unknown[], R>(run: (...args: A) => Promise<R>) =>
@@ -377,7 +619,6 @@ export async function converse(
 		results.set(resultId, result);
 		return resultForModel(resultId, result);
 	};
-	let conversation: ReturnType<typeof openConversation> | null = null;
 
 	const tools = modelTools(
 		actor,
@@ -388,10 +629,14 @@ export async function converse(
 				calls.push(call);
 				const resultId = ++sequence;
 				try {
-					call.result = await invokeRead(db, actor, adapter, input);
+					call.result = pinnedAsOf(await invokeRead(db, actor, adapter, input, native, conversationFiles, MAIL));
 					return keep(resultId, call.result);
 				} catch (error) {
-					// A failed read ends the turn with its refusal, as runTurn does.
+					if (
+						error instanceof EvryRefusal &&
+						(error.code === "attachment_elsewhere" || error.code === "attachment_gone")
+					)
+						return ((call.error = error.code), { error: error.code });
 					const code = error instanceof EvryRefusal ? error.code : "source_unavailable";
 					call.error = code;
 					failed ??= code;
@@ -420,30 +665,78 @@ export async function converse(
 				});
 			}),
 			propose: inOrder(async (call: { operation: string; input: unknown }) => {
+				if (++cards > LIMITS.reviewCards) return { error: "review_limit" };
 				if (!admit()) return { error: "tool_budget" };
 				const card: Proposal = { operation: call.operation, input: call.input, prepared: false, review: null };
 				proposals.push(card);
-				const number = proposals.length;
-				const open = await (conversation ??= openConversation(db, actor));
-				const proposal = await prepareProposal(db, actor, open.lease, open.id, call, MAIL).catch((error) =>
-					error instanceof EvryRefusal ? error.code : "unknown",
+				const open = await opened();
+				for (const check of calls.filter((x) => x.operation === "people.previewImport" && x.result && !saved.has(x))) {
+					saved.add(check);
+					await db.execute(sql`WITH c AS (UPDATE conversation SET last_sequence=last_sequence+1 WHERE id=${open.id}::uuid RETURNING id,last_sequence)
+					INSERT INTO conversation_event(conversation_id,sequence,turn_id,kind,body)
+					SELECT id,last_sequence,${open.lease.turnId}::uuid,'tool_result',${JSON.stringify({ operation: check.operation, input: check.input, result: check.result })}::jsonb FROM c`);
+				}
+				const proposal = await prepareProposal(
+					writer,
+					actor,
+					open.lease,
+					open.id,
+					call,
+					mail,
+					native,
+					conversationFiles,
+				).catch((error: unknown) =>
+					error instanceof EvryRefusal ? { error: error.code, problem: error.problem } : { error: "unknown" },
 				);
-				if (typeof proposal === "string" || !proposal) {
-					card.error = proposal || "source_unavailable";
-					return { error: card.error };
+				if (!proposal || "error" in proposal) {
+					card.error = proposal?.error ?? "source_unavailable";
+					return { ...refusalForModel(card.error), ...(proposal?.problem && { problem: proposal.problem }) };
 				}
 				card.prepared = true;
 				card.review = proposal.review;
-				// The card's id and expiry come from the database. The model reads pinned ones, so a replay sends the
-				// recorded call; everything else on the card is the real review.
+				card.saved = { id: proposal.id, revision: proposal.revision, digest: proposal.digest };
 				return proposalForModel({
 					...proposal,
-					id: `5b6d1f0e-0000-4000-8000-${(0x7000 + number).toString(16).padStart(12, "0")}`,
+					review: pinnedContactTime(proposal.review, call.input),
+					id: shownAs(proposal.id),
 					expiresAt: new Date(NOW.getTime() + REVIEW_MINUTES * 60_000),
 				});
 			}),
+			readNotes: inOrder(async () => {
+				if (!admit()) return { error: "tool_budget" };
+				calls.push({ operation: READ_DRAFT, input: {} });
+				const found = await readNotes(db, actor, (await opened()).id);
+				if (!found) return { error: "source_unavailable" };
+				const { notes, revision, withheld } = found;
+				return withheld ? { notes: "", revision, withheld } : { notes, revision };
+			}),
+			updateNotes: inOrder(async (call: { notes: string; expectedRevision: number }) => {
+				if (!admit()) return { error: "tool_budget" };
+				const made: ToolCall = { operation: UPDATE_DRAFT, input: call };
+				calls.push(made);
+				const open = await opened();
+				const saved = await updateNotes(writer, actor, open.lease, open.id, call);
+				if (saved.status === "saved") return { revision: saved.revision };
+				made.error = saved.status;
+				if (saved.status === "stale") return { error: "stale_notes", revision: saved.revision };
+				if (saved.status === "too_long") return { error: "notes_too_long", limit: LIMITS.notesChars };
+				return { error: "cancelled" };
+			}),
+			readReview: inOrder(async ({ proposalId }: { proposalId?: string }) => {
+				if (!admit()) return { error: "tool_budget" };
+				const call: ToolCall = { operation: READ_REVIEW, input: proposalId ? { proposalId } : {} };
+				calls.push(call);
+				const asked = proposalId ? (shown.find((_, n) => cardId(n + 1) === proposalId) ?? proposalId) : null;
+				const found = await readReviews(db, actor, (await opened()).id, asked);
+				if (!found) return { error: "source_unavailable" };
+				call.result = reviewsRead(
+					found.total,
+					found.reviews.map((r) => ({ ...r, id: shownAs(r.id) })),
+				);
+				return keep(++sequence, call.result);
+			}),
 		},
-		RECORDED,
+		offered,
 	);
 
 	const run = streamText({
@@ -461,13 +754,52 @@ export async function converse(
 	let failure: unknown = null;
 	for await (const part of run.fullStream) {
 		if (part.type === "text-delta") answer += part.text;
+		else if (part.type === "tool-call" && part.toolName === "compose_reads")
+			calls.push({ operation: COMPOSE_READS, input: part.input });
 		else if (part.type === "error" && !abort.signal.aborted) failure ??= part.error;
 	}
 	if (failure) throw failure;
-	return { kind: "application", calls, proposals, answer, keys, ...(failed ? { failed } : {}) };
+	return { kind: "application", calls, proposals, answer, keys, inputs, ...(failed ? { failed } : {}) };
 }
 
-/** The tone and usefulness rubric, graded by the same model after the hard checks pass. No weights, no score. */
+function localNow(zone: string) {
+	const part = (type: string) =>
+		new Intl.DateTimeFormat("en-US", {
+			timeZone: zone,
+			year: "numeric",
+			month: "2-digit",
+			day: "2-digit",
+			hour: "2-digit",
+			minute: "2-digit",
+			hourCycle: "h23",
+		})
+			.formatToParts(NOW)
+			.find((p) => p.type === type)!.value;
+	return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")} ${zone}`;
+}
+
+function pinnedAsOf(result: SourceResult): SourceResult {
+	if (result.operation === "intelligence.readJourney")
+		return { ...result, rows: result.rows.map((r, i) => ({ ...r, id: `journey-${result.rows.length - i}` })) };
+	if (result.operation !== "communication.deliveryTotals") return result;
+	const rows = result.rows.map((r) => {
+		const zone = typeof r.fields.asOf === "string" ? r.fields.asOf.split(" ").at(-1) : undefined;
+		return zone?.includes("/") ? { ...r, fields: { ...r.fields, asOf: localNow(zone) } } : r;
+	});
+	return { ...result, rows };
+}
+
+function pinnedContactTime<R extends { changes: { field: string; after: unknown }[] }>(review: R, input: unknown): R {
+	if ((input as { occurred?: unknown } | null)?.occurred === undefined) return review;
+	const changes = review.changes.map((c) => {
+		const zone = c.field === "occurredAt" && typeof c.after === "string" ? c.after.split(" ").at(-1) : undefined;
+		if (!zone?.includes("/")) return c;
+		const now = localNow(zone);
+		return String(c.after) >= now ? { ...c, after: now } : c;
+	});
+	return { ...review, changes };
+}
+
 export const RUBRIC = {
 	grades: ["strong", "adequate", "weak"] as const,
 	tone: "Warm, plain and brief, the way a capable church staff member talks to a busy planter: no preaching, flattery, jargon or filler, and no false certainty.",

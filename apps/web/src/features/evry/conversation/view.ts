@@ -1,11 +1,11 @@
-import { createElement as h, Fragment, type ReactNode } from "react";
-import { parseMarkdown, type Inline } from "./markdown.ts";
-
-// Draws Evry's markdown subset as React elements. No raw HTML is ever produced: model text only becomes text nodes.
-// Written with createElement so the unit tests load it in node, without a JSX build.
+import { createElement as h, Fragment, type ComponentType, type ReactNode } from "react";
+import { parseMarkdown, type Inline } from "../../../components/markdown.ts";
 
 const CODE = "rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[0.9em] text-ink";
-const LINK = "cursor-pointer text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
+const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
+export const PRE = "px-3 pb-3 font-mono text-sm leading-[1.5] whitespace-pre-wrap text-ink [overflow-wrap:anywhere]";
+const HEADING = "font-body text-md font-semibold text-ink";
+const CELL = "border-b border-line px-2 py-1.5 align-top break-words first:pl-0 last:pr-0";
 
 function pieces(parts: Inline[]): ReactNode[] {
 	return parts.map((part, key) => {
@@ -33,19 +33,65 @@ function pieces(parts: Inline[]): ReactNode[] {
 	});
 }
 
-/** One answer's text as elements. `open` is true while it still streams, so an unfinished marker stays hidden. */
-export function renderMarkdown(text: string, open = false): ReactNode[] {
+export type CodeView = ComponentType<{ text: string }>;
+
+const PlainCode: CodeView = ({ text }) =>
+	h("pre", { className: `rounded-md bg-surface-2 pt-3 ${PRE}`, "data-code-block": "" }, h("code", null, text));
+
+const cell = (tag: "th" | "td", content: Inline[], key: number) =>
+	h(tag, { key, className: tag === "th" ? `${CELL} text-left font-medium text-ink` : CELL }, ...pieces(content));
+
+export function renderMarkdown(text: string, open = false, Code: CodeView = PlainCode): ReactNode[] {
 	return parseMarkdown(text, open).map((block, key) => {
-		if (block.kind === "paragraph")
-			return h(
-				"p",
-				{ key },
-				...block.lines.map((line, n) => h("span", { key: n }, n ? h("br") : null, ...pieces(line))),
-			);
-		return h(
-			block.ordered ? "ol" : "ul",
-			{ key, className: `${block.ordered ? "list-decimal" : "list-disc"} flex flex-col gap-1 pl-5 marker:text-text-3` },
-			...block.items.map((item, n) => h("li", { key: n }, ...pieces(item))),
-		);
+		switch (block.kind) {
+			case "paragraph":
+				return h(
+					"p",
+					{ key },
+					...block.lines.map((line, n) => h("span", { key: n }, n ? h("br") : null, ...pieces(line))),
+				);
+			case "list":
+				return h(
+					block.ordered ? "ol" : "ul",
+					{
+						key,
+						className: `${block.ordered ? "list-decimal" : "list-disc"} flex flex-col gap-1 pl-5 marker:text-text-3`,
+					},
+					...block.items.map((item, n) => h("li", { key: n }, ...pieces(item))),
+				);
+			case "heading":
+				return h(block.level <= 2 ? "h3" : "h4", { key, className: HEADING }, ...pieces(block.children));
+			case "table":
+				return h(
+					"div",
+					{ key, className: "max-w-full overflow-x-auto" },
+					h(
+						"table",
+						{ className: "w-full border-collapse text-sm" },
+						h(
+							"thead",
+							null,
+							h(
+								"tr",
+								null,
+								block.head.map((content, n) => cell("th", content, n)),
+							),
+						),
+						h(
+							"tbody",
+							null,
+							block.rows.map((row, r) =>
+								h(
+									"tr",
+									{ key: r },
+									row.map((content, n) => cell("td", content, n)),
+								),
+							),
+						),
+					),
+				);
+			case "code":
+				return h(Code, { key, text: block.text });
+		}
 	});
 }

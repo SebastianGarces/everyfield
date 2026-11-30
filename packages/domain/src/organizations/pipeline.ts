@@ -1,3 +1,4 @@
+import { recordId } from "@everyfield/contracts/common";
 import * as C from "@everyfield/contracts/organizations";
 import type { Database } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -5,35 +6,39 @@ import { createHash, randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
 import type { RequestActor } from "../access/session.ts";
+import { liveResidency } from "../access/pipeline.ts";
+import { workspaceAvatar } from "../settings/photo-visibility.ts";
 import { activeResidents, answer, one, parse, refuse, seatOf, write, type Executor, type Writer } from "./seat.ts";
-
-// The organization pipeline (REQ-MUL-001, -002, -008, -009). An Owner or Admin reads and changes everyone; a seat named
-// responsible staff reads those people and their notes and writes notes; any other seat reads counts per stage only.
-// Each read is one statement with the live access check inside it (C13). Each write runs the established way (C88):
-// the gate locks the organization, so every write for it queues, and the change and its body-free audit row go in one
-// statement. A move's reason and the stage labels at that moment live in pipeline_stage_move, whose id is the move's
-// audit event; central audit never holds a reason or a note body (REQ-MUL-002).
 
 const PAGE = 24;
 
-/**
- * The starter stages (REQ-MUL-008) with IDs derived from the organization, so a board read can show them before
- * anything is saved, and the first write that needs them inserts the same rows (once: a repeat conflicts on the ID).
- */
 function starterStages(organizationId: string) {
 	return C.STARTER_STAGES.map(([kind, label], position) => {
 		const h = createHash("sha256").update(`pipeline-stage:${organizationId}:${kind}`).digest("hex");
-		const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${((parseInt(h[16]!, 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+		const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${((parseInt(h.charAt(16), 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 		return { id, kind, label, position };
 	});
 }
-const startersJson = (organizationId: string) => JSON.stringify(starterStages(organizationId));
-/** Inserts the starter stages for an organization that has none saved yet; a repeat inserts nothing. */
-const insertStarters = (
+export const startersJson = (organizationId: string) => JSON.stringify(starterStages(organizationId));
+export const insertStarters = (
 	o: string,
 ) => sql`INSERT INTO pipeline_stage (id,organization_id,stable_kind,label,position,revision)
  SELECT x.id,${o}::uuid,x.kind,x.label,x.position,1 FROM jsonb_to_recordset(${startersJson(o)}::jsonb) x(id uuid,kind text,label text,position int)
  WHERE NOT EXISTS(SELECT FROM pipeline_stage s WHERE s.organization_id=${o}::uuid) ON CONFLICT (id) DO NOTHING`;
+
+const stagesOf = (org: string) => sql`
+ SELECT s.id,s.label,s.stable_kind AS kind,s.position,s.revision::text AS revision FROM pipeline_stage s
+  WHERE s.organization_id=${org}::uuid AND s.removed_at IS NULL AND EXISTS(SELECT FROM o)
+ UNION ALL
+ SELECT x.id,x.label,x.kind,x.position,'1' FROM jsonb_to_recordset(${startersJson(org)}::jsonb) x(id uuid,kind text,label text,position int)
+  WHERE EXISTS(SELECT FROM o) AND NOT EXISTS(SELECT FROM pipeline_stage s WHERE s.organization_id=${org}::uuid)`;
+const staffOf = (seat: NonNullable<ReturnType<typeof seatOf>>) => sql`coalesce((SELECT
+ jsonb_agg(jsonb_build_object('seatId',s.id,'name',coalesce(i.display_name,'Staff'),'role',s.role)
+  ORDER BY lower(coalesce(i.display_name,'')),s.id)
+  FROM seat s LEFT JOIN LATERAL seat_identity(s.account_id) i ON true
+  WHERE ${seat.administrator} AND EXISTS(SELECT FROM o) AND s.organization_id=${seat.organization}::uuid AND s.ended_at IS NULL
+   AND s.accepted_at<=clock_timestamp()),'[]'::jsonb)`;
+const staffRow = z.array(z.object({ seatId: z.string(), name: z.string(), role: z.string() }));
 
 const boardRow = z.object({
 	allowed: z.boolean(),
@@ -51,14 +56,10 @@ const boardRow = z.object({
 			people: z.array(z.record(z.string(), z.unknown())),
 		}),
 	),
-	staff: z.array(z.object({ seatId: z.string(), name: z.string(), role: z.string() })),
+	staff: staffRow,
 	retired: z.coerce.number(),
 });
 
-/**
- * The Pipeline page: the stages in order with their counts, and the people the viewer may see, 24 per stage per page
- * (D67), under the URL's filters. A counts-only viewer gets no person, no search and no filter. One statement.
- */
 export async function readPipelineBoard(db: Executor, authority: RequestActor, raw: unknown) {
 	return answer(async () => {
 		const seat = seatOf(authority) ?? refuse();
@@ -71,12 +72,7 @@ export async function readPipelineBoard(db: Executor, authority: RequestActor, r
 		const r = await db.execute(sql`WITH g AS (SELECT ${seat.live} AS allowed),
 o AS (SELECT o.name,o.timezone,(clock_timestamp() AT TIME ZONE o.timezone)::date AS today FROM organization o JOIN g ON g.allowed
  WHERE o.id=${org}::uuid),
-st AS (
- SELECT s.id,s.label,s.stable_kind AS kind,s.position,s.revision::text AS revision FROM pipeline_stage s
-  WHERE s.organization_id=${org}::uuid AND s.removed_at IS NULL AND EXISTS(SELECT FROM o)
- UNION ALL
- SELECT x.id,x.label,x.kind,x.position,'1' FROM jsonb_to_recordset(${startersJson(org)}::jsonb) x(id uuid,kind text,label text,position int)
-  WHERE EXISTS(SELECT FROM o) AND NOT EXISTS(SELECT FROM pipeline_stage s WHERE s.organization_id=${org}::uuid)),
+st AS (${stagesOf(org)}),
 pp AS (
  SELECT pp.id,pp.person_id,pp.stage_id,pp.responsible_seat_id,pp.revision::text AS revision,p.display_name,p.email,p.state,
   (SELECT max(a.occurred_at) FROM pipeline_stage_move m JOIN audit_event a ON a.id=m.id AND a.tenant_id=m.organization_id
@@ -107,11 +103,7 @@ SELECT g.allowed,(SELECT name FROM o) AS name,(SELECT today::text FROM o) AS as_
      LEFT JOIN LATERAL seat_identity(rs.account_id) i ON true WHERE rs.id=seen.responsible_seat_id))
     ORDER BY seen.rn) FROM seen WHERE seen.stage_id=st.id AND seen.rn>${offset} AND seen.rn<=${offset + PAGE}),'[]'::jsonb))
   ORDER BY st.position,st.label,st.id) FROM st),'[]'::jsonb) AS stages,
- coalesce((SELECT jsonb_agg(jsonb_build_object('seatId',s.id,'name',coalesce(i.display_name,'Staff'),'role',s.role)
-  ORDER BY lower(coalesce(i.display_name,'')),s.id)
-  FROM seat s LEFT JOIN LATERAL seat_identity(s.account_id) i ON true
-  WHERE ${seat.administrator} AND EXISTS(SELECT FROM o) AND s.organization_id=${org}::uuid AND s.ended_at IS NULL
-   AND s.accepted_at<=clock_timestamp()),'[]'::jsonb) AS staff,
+ ${staffOf(seat)} AS staff,
  (SELECT count(*) FROM pp WHERE ${seat.administrator} AND pp.state='retired') AS retired
 FROM g`);
 		const row = boardRow.parse(r.rows[0]);
@@ -122,7 +114,6 @@ FROM g`);
 			audience: row.audience,
 			organizationName: row.name,
 			asOf: row.as_of,
-			// A counts-only viewer has no search and no inactivity filter, so nothing about a person leaks through one.
 			query: counts ? { ...query, q: "", stale: false, view: "board" } : query,
 			stages: row.stages.map((s) => ({ ...s, matching: counts ? 0 : s.matching, people: counts ? [] : s.people })),
 			pages: counts ? 1 : pages,
@@ -132,9 +123,44 @@ FROM g`);
 	});
 }
 
+const choicesRow = z.object({
+	allowed: z.boolean(),
+	name: z.string().nullable(),
+	stages: z.array(z.object({ id: z.string(), label: z.string(), kind: z.string() })),
+	staff: staffRow,
+});
+
+export async function readPipelineChoices(db: Executor, authority: RequestActor) {
+	return answer(async () => {
+		const seat = seatOf(authority) ?? refuse();
+		const org = seat.organization;
+		const r = await db.execute(sql`WITH g AS (SELECT ${seat.live} AS allowed),
+o AS (SELECT o.name FROM organization o JOIN g ON g.allowed WHERE o.id=${org}::uuid),
+st AS (${stagesOf(org)})
+SELECT g.allowed,(SELECT name FROM o) AS name,
+ coalesce((SELECT jsonb_agg(jsonb_build_object('id',st.id,'label',st.label,'kind',st.kind)
+  ORDER BY st.position,st.label,st.id) FROM st),'[]'::jsonb) AS stages,
+ ${staffOf(seat)} AS staff
+FROM g`);
+		const row = choicesRow.parse(r.rows[0]);
+		if (!row.allowed || row.name === null) refuse();
+		return C.pipelineChoices.parse({ organizationName: row.name, stages: row.stages, staff: row.staff });
+	});
+}
+
 const recordRow = z.object({
 	allowed: z.boolean(),
 	as_of: z.string().nullable(),
+	organization_revision: z.string().nullable(),
+	residency: z
+		.object({
+			status: z.enum(["linked", "not_linked", "pending"]),
+			invitationId: z.string().optional(),
+			revision: z.string().optional(),
+			recipientEmail: z.string().optional(),
+			sentOn: z.string().optional(),
+		})
+		.nullable(),
 	person: z
 		.object({
 			personId: z.string(),
@@ -158,6 +184,9 @@ const recordRow = z.object({
 			to_label: z.string().nullable(),
 			reason: z.string().nullable(),
 			moved: z.boolean(),
+			category: z.string().nullable(),
+			kind: z.string(),
+			reviewer: z.string().nullable(),
 		}),
 	),
 	notes: z.array(
@@ -167,9 +196,12 @@ const recordRow = z.object({
 			body: z.string(),
 			author_id: z.string().nullable(),
 			author: z.string().nullable(),
+			avatar: z.string().nullable(),
 			written: z.string(),
 			edited: z.string().nullable(),
 			removed: z.string().nullable(),
+			questions: z.array(z.string()).nullable(),
+			reviews: z.array(C.noteReview),
 		}),
 	),
 	conversations: z.array(
@@ -185,25 +217,32 @@ const recordRow = z.object({
 	),
 });
 
-/**
- * One pipeline person's record: details, history (with the stage labels as they were) and notes. An Owner or Admin
- * reads anyone, live or retired; the responsible staff member reads the live people they are responsible for. Anyone
- * else gets `unavailable`, the same answer as for a person who does not exist. One statement.
- */
 export async function readPipelinePersonRecord(db: Executor, authority: RequestActor, raw: unknown) {
 	return answer(async () => {
 		const seat = seatOf(authority) ?? refuse();
 		const { personId } = parse(z.strictObject({ personId: z.uuid() }), raw);
 		const org = seat.organization;
 		const r = await db.execute(sql`WITH g AS (SELECT ${seat.live} AS allowed),
-o AS (SELECT o.timezone,(clock_timestamp() AT TIME ZONE o.timezone)::date AS today FROM organization o JOIN g ON g.allowed
- WHERE o.id=${org}::uuid),
+o AS (SELECT o.timezone,o.revision,(clock_timestamp() AT TIME ZONE o.timezone)::date AS today FROM organization o
+ JOIN g ON g.allowed WHERE o.id=${org}::uuid),
 x AS (SELECT pp.*,p.display_name,p.email,p.state FROM pipeline_person pp
  JOIN person p ON p.id=pp.person_id AND p.tenant_id=pp.organization_id
  WHERE EXISTS(SELECT FROM o) AND pp.organization_id=${org}::uuid AND pp.person_id=${personId}::uuid
   AND (p.state='live' OR (p.state='retired' AND ${seat.administrator}))
-  AND (${seat.administrator} OR pp.responsible_seat_id=${seat.seatId}::uuid))
-SELECT g.allowed,(SELECT today::text FROM o) AS as_of,
+  AND (${seat.administrator} OR pp.responsible_seat_id=${seat.seatId}::uuid)),
+lin AS (SELECT x.person_id AS id FROM x UNION ALL SELECT m.id FROM x JOIN person m ON m.merged_into_person_id=x.person_id
+ AND m.tenant_id=${org}::uuid),
+linpp AS (SELECT pp.id FROM pipeline_person pp WHERE pp.organization_id=${org}::uuid AND pp.person_id IN (SELECT id FROM lin))
+SELECT g.allowed,(SELECT today::text FROM o) AS as_of,(SELECT revision::text FROM o) AS organization_revision,
+ (SELECT CASE WHEN EXISTS(SELECT FROM residency_link l WHERE l.organization_id=${org}::uuid AND l.person_id=x.person_id
+    AND ${liveResidency}) THEN jsonb_build_object('status','linked')
+   WHEN ${seat.administrator} AND i.id IS NOT NULL THEN jsonb_build_object('status','pending','invitationId',i.id,
+    'revision',i.revision::text,'recipientEmail',i.recipient_email,
+    'sentOn',(coalesce(i.resent_at,i.created_at) AT TIME ZONE o.timezone)::date::text)
+   ELSE jsonb_build_object('status','not_linked') END
+  FROM x CROSS JOIN o LEFT JOIN LATERAL (SELECT * FROM invitation i WHERE i.tenant_id=${org}::uuid
+   AND i.purpose='residency_link' AND i.resident_person_id=x.person_id AND i.state='pending'
+   AND i.created_at>clock_timestamp()-interval '720 hours' ORDER BY i.created_at DESC LIMIT 1) i ON true) AS residency,
  (SELECT jsonb_build_object('personId',x.person_id,'name',x.display_name,'email',x.email,'state',x.state,
   'revision',x.revision::text,'assessedOn',x.assessed_on::text,'assessor',x.assessor_label,
   'stage',(SELECT jsonb_build_object('id',s.id,'label',s.label,'kind',s.stable_kind) FROM pipeline_stage s WHERE s.id=x.stage_id),
@@ -212,17 +251,26 @@ SELECT g.allowed,(SELECT today::text FROM o) AS as_of,
  coalesce((SELECT jsonb_agg(h ORDER BY h.at DESC,h.id DESC) FROM (
   SELECT a.id,a.occurred_at AS at,(a.occurred_at AT TIME ZONE o.timezone)::date::text AS on,
    (SELECT i.display_name FROM seat_identity(a.actor_id) i) AS actor,a.action,m.from_label,m.to_label,m.reason,
-   (m.id IS NOT NULL) AS moved
-  FROM x CROSS JOIN o JOIN audit_event a ON a.tenant_id=${org}::uuid AND a.subject_id=x.person_id
+   (m.id IS NOT NULL) AS moved,a.metadata->>'category' AS category,a.kind,
+   (SELECT coalesce(i.display_name,'Staff') FROM answer_review r JOIN seat s ON s.id=r.reviewer_seat_id
+    LEFT JOIN LATERAL seat_identity(s.account_id) i ON true
+    WHERE a.metadata->>'category'='answer_review' AND r.id=(a.metadata->>'reviewId')::uuid AND r.organization_id=a.tenant_id) AS reviewer
+  FROM x CROSS JOIN o JOIN audit_event a ON a.tenant_id=${org}::uuid AND a.subject_id IN (SELECT id FROM lin)
   LEFT JOIN pipeline_stage_move m ON m.id=a.id AND m.organization_id=a.tenant_id
   WHERE a.action IN ('people.created','people.stage_changed','people.recorded','people.retired','people.restored','people.updated')
    AND coalesce(a.metadata->>'category','') NOT IN ('note','leadership_conversation')
   ORDER BY a.occurred_at DESC,a.id DESC LIMIT 200) h),'[]'::jsonb) AS history,
  coalesce((SELECT jsonb_agg(n ORDER BY n.at DESC,n.id DESC) FROM (
   SELECT n.id,n.occurred_at AS at,n.revision::text AS revision,n.body,n.author_id,
-   (SELECT i.display_name FROM seat_identity(n.author_id) i) AS author,
+   (SELECT i.display_name FROM seat_identity(n.author_id) i) AS author,${workspaceAvatar(sql`n.author_id`, sql`${org}::uuid`)} AS avatar,
    (n.occurred_at AT TIME ZONE o.timezone)::date::text AS written,(n.edited_at AT TIME ZONE o.timezone)::date::text AS edited,
-   (n.removed_at AT TIME ZONE o.timezone)::date::text AS removed
+   (n.removed_at AT TIME ZONE o.timezone)::date::text AS removed,n.questions,
+   coalesce((SELECT jsonb_agg(jsonb_build_object('id',r.id,'groupName',r.group_name,'questions',r.questions,
+     'sentOn',(r.sent_at AT TIME ZONE o.timezone)::date::text,
+     'reviewer',(SELECT coalesce(i.display_name,'Staff') FROM seat s LEFT JOIN LATERAL seat_identity(s.account_id) i ON true
+      WHERE s.id=r.reviewer_seat_id)) ORDER BY r.sent_at DESC,r.id DESC)
+    FROM answer_review r WHERE r.note_id=n.id AND r.organization_id=n.tenant_id AND r.withdrawn_at IS NULL
+     AND n.removed_at IS NULL),'[]'::jsonb) AS reviews
   FROM x CROSS JOIN o JOIN person_note n ON n.tenant_id=${org}::uuid AND n.plant_id IS NULL AND n.person_id=x.person_id
   ORDER BY n.occurred_at DESC,n.id DESC LIMIT 200) n),'[]'::jsonb) AS notes,
  coalesce((SELECT jsonb_agg(c ORDER BY c.on DESC,c.id DESC) FROM (
@@ -230,21 +278,21 @@ SELECT g.allowed,(SELECT today::text FROM o) AS as_of,
    (SELECT coalesce(i.display_name,'Staff') FROM seat s LEFT JOIN LATERAL seat_identity(s.account_id) i ON true
     WHERE s.id=c.staff_seat_id) AS met_by,
    (SELECT (a.occurred_at AT TIME ZONE o.timezone)::date::text FROM audit_event a WHERE a.tenant_id=${org}::uuid
-    AND a.subject_id=x.person_id AND a.action='people.recorded' AND a.metadata->>'conversationId'=c.id::text
+    AND a.subject_id IN (SELECT id FROM lin) AND a.action='people.recorded' AND a.metadata->>'conversationId'=c.id::text
     ORDER BY a.occurred_at LIMIT 1) AS logged_on,
    coalesce((SELECT jsonb_agg(jsonb_build_object('id',a.id,'on',(a.occurred_at AT TIME ZONE o.timezone)::date::text,
      'actor',(SELECT i.display_name FROM seat_identity(a.actor_id) i),'dateFrom',a.metadata#>>'{diff,occurredOn,before}',
      'dateTo',a.metadata#>>'{diff,occurredOn,after}','noteChanged',coalesce(a.metadata->'fields' ? 'note',false))
      ORDER BY a.occurred_at,a.id)
-    FROM audit_event a WHERE a.tenant_id=${org}::uuid AND a.subject_id=x.person_id AND a.action='people.corrected'
+    FROM audit_event a WHERE a.tenant_id=${org}::uuid AND a.subject_id IN (SELECT id FROM lin) AND a.action='people.corrected'
      AND a.metadata->>'conversationId'=c.id::text),
     '[]'::jsonb) AS corrections
-  FROM x CROSS JOIN o JOIN leadership_conversation c ON c.organization_id=${org}::uuid AND c.pipeline_person_id=x.id
+  FROM x CROSS JOIN o JOIN leadership_conversation c ON c.organization_id=${org}::uuid AND c.pipeline_person_id IN (SELECT id FROM linpp)
   ORDER BY c.occurred_on DESC,c.id DESC LIMIT 200) c),'[]'::jsonb) AS conversations
 FROM g`);
 		const row = recordRow.parse(r.rows[0]);
 		if (!row.allowed || !row.person || !row.as_of) refuse();
-		const p = row.person!;
+		const p = row.person;
 		return C.pipelinePersonRecord.parse({
 			audience: seat.administrator ? "administrator" : "responsible",
 			personId: p.personId,
@@ -257,8 +305,13 @@ FROM g`);
 			assessment: p.assessedOn && p.assessor ? { on: p.assessedOn, by: p.assessor } : null,
 			history: row.history.map((h) => {
 				const base = { id: h.id, on: h.on, actor: h.actor };
-				if (h.moved && h.from_label === null) return { ...base, kind: "placed", to: h.to_label };
+				if (h.moved && h.from_label === null)
+					return { ...base, kind: h.category === "pipeline_import" ? "imported" : "placed", to: h.to_label };
 				if (h.moved) return { ...base, kind: "moved", from: h.from_label, to: h.to_label, reason: h.reason };
+				if (h.category === "answer_review")
+					return h.kind === "create"
+						? { ...base, kind: "review_sent", reviewer: h.reviewer }
+						: { ...base, kind: "review_withdrawn" };
 				const kind =
 					h.action === "people.recorded"
 						? "assessment"
@@ -269,20 +322,24 @@ FROM g`);
 								: "edited";
 				return { ...base, kind };
 			}),
-			notes: row.notes.map((n) =>
-				n.removed
-					? { state: "removed", id: n.id, author: n.author, removedOn: n.removed }
+			notes: row.notes.map((n) => {
+				const avatar = n.avatar && n.author_id ? { accountId: n.author_id, versionId: n.avatar } : null;
+				return n.removed
+					? { state: "removed", id: n.id, author: n.author, avatar, removedOn: n.removed }
 					: {
 							state: "current",
 							id: n.id,
 							revision: n.revision,
 							body: n.body,
 							author: n.author,
+							avatar,
 							writtenOn: n.written,
 							editedOn: n.edited,
 							mine: n.author_id === seat.accountId,
-						},
-			),
+							questions: n.questions,
+							reviews: n.reviews,
+						};
+			}),
 			conversations: row.conversations.map((c) => ({
 				id: c.id,
 				revision: c.revision,
@@ -292,6 +349,17 @@ FROM g`);
 				loggedOn: c.logged_on,
 				corrections: c.corrections,
 			})),
+			residency:
+				row.residency?.status === "pending"
+					? {
+							status: "pending",
+							invitationId: row.residency.invitationId,
+							revision: row.residency.revision,
+							recipientEmail: row.residency.recipientEmail,
+							sentOn: row.residency.sentOn,
+						}
+					: { status: row.residency?.status ?? "not_linked" },
+			organizationRevision: row.organization_revision,
 			asOf: row.as_of,
 			viewer: seat.accountId,
 		});
@@ -308,15 +376,6 @@ const goalsRow = z.object({
 	residents: z.coerce.number(),
 });
 
-/**
- * The goals area of the Pipeline page for any seat of the organization (REQ-MUL-007, -009): its sending goals, each with
- * its chosen counts; its own live people counted once each by the fixed kind of their current stage, so a rename never
- * changes a count; and its leadership conversations by month and quarter of their day, ending today in the
- * organization's time zone. A chosen count is the distinct live people of this organization with a move or first
- * placement into a stage of its kind, dated by the move's audit row in the organization's time zone, from the goal's
- * counting-from day through today: a person who moved on still counts (D-1262). No name or note is in it. Plants sent
- * stays unavailable until commissioning arrives (ADR-001 stage 3). One statement.
- */
 export async function readPipelineGoals(db: Executor, authority: RequestActor) {
 	return answer(async () => {
 		const seat = seatOf(authority) ?? refuse();
@@ -338,7 +397,7 @@ st AS (
 c AS (SELECT c.occurred_on FROM leadership_conversation c
  JOIN pipeline_person pp ON pp.id=c.pipeline_person_id AND pp.organization_id=c.organization_id
  JOIN person p ON p.id=pp.person_id AND p.tenant_id=pp.organization_id
- WHERE c.organization_id=${org}::uuid AND p.state IN ('live','retired') AND EXISTS(SELECT FROM o))
+ WHERE c.organization_id=${org}::uuid AND p.state IN ('live','retired','merged') AND EXISTS(SELECT FROM o))
 SELECT g.allowed,(SELECT today::text FROM o) AS as_of,
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',s.id,'revision',s.revision::text,'leaderTarget',s.leader_target,
   'plantTarget',s.plant_target,'targetYear',s.target_year,'rationale',s.rationale,'countingFrom',s.counting_from::text,
@@ -377,13 +436,11 @@ FROM g`);
 	});
 }
 
-/** A seat that may be named responsible: current in this organization (REQ-MUL-002). */
-const eligibleSeat = (w: Writer, seat: string | null) =>
+export const eligibleSeat = (w: Writer, seat: string | null) =>
 	sql`(${seat}::uuid IS NULL OR EXISTS(SELECT FROM seat s WHERE s.id=${seat}::uuid AND s.organization_id=${w.organization}::uuid
  AND s.ended_at IS NULL AND s.accepted_at<=clock_timestamp()))`;
 
 const changed = z.object({ found: z.boolean(), current: z.string().nullable(), revision: z.string().nullable() });
-/** The answer to a change: the new revision, `conflict` for a stale one, `unavailable` for a person not found. */
 function settle(row: z.infer<typeof changed>, expected: string) {
 	if (!row.found) refuse();
 	if (row.revision) return { revision: row.revision };
@@ -391,7 +448,6 @@ function settle(row: z.infer<typeof changed>, expected: string) {
 	return { revision: row.current };
 }
 
-/** Adds a person to the pipeline at a stage, with an optional email and responsible staff member. Owner or Admin. */
 function addPerson(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, true, async (w) => {
 		const input = parse(C.addPipelinePersonRequest, raw);
@@ -421,7 +477,6 @@ SELECT EXISTS(SELECT FROM dest) AS stage,(SELECT seat FROM ok) AS seat,EXISTS(SE
  (SELECT pp.revision::text FROM pipeline_person pp WHERE pp.person_id=${input.personId}::uuid AND pp.organization_id=${o}::uuid) AS existing`,
 		);
 		if (row.added) return { personId: input.personId, revision: "1", outcome: "changed" as const };
-		// A repeat of a request that already added this person answers as it did.
 		if (row.existing) return { personId: input.personId, revision: row.existing, outcome: "noop" as const };
 		if (!row.stage) refuse({ code: "invalid_input", field: "stageId" });
 		if (!row.seat) refuse({ code: "invalid_input", field: "responsibleSeatId" });
@@ -429,13 +484,11 @@ SELECT EXISTS(SELECT FROM dest) AS stage,(SELECT seat FROM ok) AS seat,EXISTS(SE
 	});
 }
 
-/** The live pipeline person row `x`, locked, for the person a write names. */
 const target = (w: Writer, person: string, state = "live") =>
 	sql`SELECT pp.id,pp.person_id,pp.stage_id,pp.revision FROM pipeline_person pp JOIN person p ON p.id=pp.person_id
  AND p.tenant_id=pp.organization_id WHERE pp.organization_id=${w.organization}::uuid AND pp.person_id=${person}::uuid
  AND p.state=${state} FOR UPDATE OF pp,p`;
 
-/** Changes a person's name, email and responsible staff. Owner or Admin. */
 function editPerson(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, true, async (w) => {
 		const input = parse(C.editPipelinePersonRequest, raw);
@@ -457,10 +510,6 @@ SELECT EXISTS(SELECT FROM x) AS found,(SELECT revision::text FROM x) AS current,
 	});
 }
 
-/**
- * Moves a person to another stage with a reason. Owner or Admin: a person does it, never a rule (REQ-MUL-008). The
- * move row keeps both stages' labels as they are now. A move to the person's own stage changes nothing.
- */
 function movePerson(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, true, async (w) => {
 		const input = parse(C.movePipelinePersonRequest, raw);
@@ -487,10 +536,6 @@ SELECT EXISTS(SELECT FROM x) AS found,(SELECT revision::text FROM x) AS current,
 	});
 }
 
-/**
- * Records that an outside assessment happened, on a day no later than today in the organization's time zone, and who
- * ran it. The request has no outcome field and the row has no outcome column (REQ-MUL-008). Owner or Admin.
- */
 function recordAssessment(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, true, async (w) => {
 		const input = parse(C.recordAssessmentRequest, raw);
@@ -512,28 +557,33 @@ SELECT EXISTS(SELECT FROM x) AS found,(SELECT revision::text FROM x) AS current,
 	});
 }
 
-/**
- * Retires a live person or restores a retired one. Retiring keeps the stage and history; the person leaves the board,
- * the counts and every picker until restored, back at the same stage (REQ-MUL-001). Owner or Admin.
- */
 function lifecycle(change: "retire" | "restore") {
 	return (db: Database, authority: RequestActor, raw: unknown) =>
 		write(db, authority, true, async (w) => {
 			const input = parse(C.pipelinePersonLifecycleRequest, raw);
-			const [from, to] = change === "retire" ? ["live", "retired"] : ["retired", "live"];
+			const retire = change === "retire";
+			const [from, to] = retire ? ["live", "retired"] : ["retired", "live"];
 			const row = await one(
 				w,
-				changed,
+				changed.extend({ needs_owner: z.array(recordId) }),
 				sql`WITH x AS (${target(w, input.personId, from)}),
 u AS (UPDATE pipeline_person pp SET revision=pp.revision+1 FROM x
  WHERE pp.id=x.id AND x.revision=${input.expectedRevision}::bigint RETURNING pp.revision),
-p AS (UPDATE person p SET state=${to},retired_at=${change === "retire" ? sql`clock_timestamp()` : sql`NULL`},revision=p.revision+1
+p AS (UPDATE person p SET state=${to},retired_at=${retire ? sql`clock_timestamp()` : sql`NULL`},revision=p.revision+1
  FROM x,u WHERE p.id=x.person_id AND p.tenant_id=${w.organization}::uuid RETURNING p.id),
-a AS (${w.audit({ action: change === "retire" ? "people.retired" : "people.restored", kind: change, subject: sql`x.person_id`, before: sql`x.revision`, after: sql`u.revision` })}
+stop AS (UPDATE residency_link l SET share_foundations=false,share_milestones=false,consent_revision=l.consent_revision+1,
+ revision=l.revision+1 FROM x,u WHERE NOT ${retire} AND l.organization_id=${w.organization}::uuid AND l.person_id=x.person_id
+ AND l.ended_at IS NULL AND (l.share_foundations OR l.share_milestones) RETURNING l.id),
+mat AS (UPDATE organization o SET material_revision=o.material_revision+1 WHERE o.id=${w.organization}::uuid
+ AND EXISTS(SELECT FROM stop)),
+a AS (${w.audit({ action: retire ? "people.retired" : "people.restored", kind: change, subject: sql`x.person_id`, before: sql`x.revision`, after: sql`u.revision` })}
  FROM x,u,p RETURNING id)
-SELECT EXISTS(SELECT FROM x) AS found,(SELECT revision::text FROM x) AS current,(SELECT revision::text FROM u) AS revision`,
+SELECT EXISTS(SELECT FROM x) AS found,(SELECT revision::text FROM x) AS current,(SELECT revision::text FROM u) AS revision,
+ coalesce((SELECT jsonb_agg(e.id ORDER BY e.id) FROM development_enrollment e JOIN x ON e.person_id=x.person_id
+  WHERE ${retire} AND e.organization_id=${w.organization}::uuid AND e.status='active'),'[]'::jsonb) AS needs_owner`,
 			);
-			return settle(row, input.expectedRevision);
+			const settled = settle(row, input.expectedRevision);
+			return retire ? { ...settled, needsOwner: row.needs_owner } : settled;
 		});
 }
 
@@ -547,10 +597,6 @@ const stageRows = z.array(
 		held: z.coerce.number(),
 	}),
 );
-/**
- * Saves the reviewed stage list (REQ-MUL-008): renames, new stages, order and removals, all or nothing. A stage that
- * still holds a person, live or retired, cannot be removed. An existing stage keeps its kind. Owner or Admin.
- */
 function saveStages(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, true, async (w) => {
 		const input = parse(C.saveStagesRequest, raw);
@@ -571,12 +617,11 @@ function saveStages(db: Database, authority: RequestActor, raw: unknown) {
 			refuse({ code: "invalid_input", field: "stages" });
 		const labels = input.stages.map((s) => s.label.toLowerCase());
 		if (new Set(labels).size !== labels.length) refuse({ code: "invalid_input", field: "label" });
-		// The editor must have seen every current stage, each at the revision it holds now.
 		if (current.some((s) => !listed.has(s.id) && !removed.has(s.id))) refuse({ code: "conflict" });
 		for (const s of input.removed) {
 			const now = byId.get(s.id);
 			if (!now || now.revision !== s.expectedRevision) refuse({ code: "conflict" });
-			if (now!.held > 0) refuse({ code: "stage_occupied", stageId: s.id as never, people: now!.held });
+			if (now.held > 0) refuse({ code: "stage_occupied", stageId: s.id as never, people: now.held });
 		}
 		const changes = input.stages.map((s, position) => {
 			const now = byId.get(s.id);
@@ -585,8 +630,8 @@ function saveStages(db: Database, authority: RequestActor, raw: unknown) {
 				return { id: s.id, label: s.label, kind: s.kind, position, change: "add" };
 			}
 			if (!now || now.revision !== s.expectedRevision) refuse({ code: "conflict" });
-			if (now!.kind !== s.kind) refuse({ code: "invalid_input", field: "kind" });
-			const same = now!.label === s.label && now!.position === position;
+			if (now.kind !== s.kind) refuse({ code: "invalid_input", field: "kind" });
+			const same = now.label === s.label && now.position === position;
 			return { id: s.id, label: s.label, kind: s.kind, position, change: same ? "keep" : "edit" };
 		});
 		const gone = input.removed.map((s) => s.id);
@@ -617,17 +662,12 @@ SELECT 1`);
 	});
 }
 
-/** Whether the writer may read and write notes on the live person `x`: an Owner or Admin, or their responsible staff. */
 const noteDuty = (w: Writer) => sql`(${w.administrator} OR x.responsible_seat_id=${w.seatId}::uuid)`;
 const noteTarget = (w: Writer, person: SQL) =>
 	sql`SELECT pp.id,pp.person_id,pp.responsible_seat_id FROM pipeline_person pp JOIN person p ON p.id=pp.person_id
  AND p.tenant_id=pp.organization_id WHERE pp.organization_id=${w.organization}::uuid AND pp.person_id=${person}
  AND p.state='live' FOR SHARE OF pp,p`;
 
-/**
- * Adds a note to a person the writer is responsible for, or to anyone for an Owner or Admin (REQ-MUL-009). The browser
- * names the note's ID, so a repeated request adds no second note.
- */
 function addNote(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, false, async (w) => {
 		const input = parse(C.addPipelineNoteRequest, raw);
@@ -638,7 +678,7 @@ function addNote(db: Database, authority: RequestActor, raw: unknown) {
 n AS (INSERT INTO person_note (id,tenant_id,person_id,author_id,body,occurred_at,recorded_at,revision)
  SELECT ${input.noteId}::uuid,${w.organization}::uuid,x.person_id,${w.actor}::uuid,${input.body},clock_timestamp(),clock_timestamp(),1
  FROM x WHERE ${noteDuty(w)} ON CONFLICT (id) DO NOTHING RETURNING id,person_id),
-a AS (${w.audit({ action: "people.updated", kind: "create", subject: sql`n.person_id`, metadata: { category: "note", noteId: input.noteId } })}
+a AS (${w.audit({ action: "people.updated", kind: "create", subject: sql`n.person_id`, after: sql`1`, metadata: { category: "note", noteId: input.noteId } })}
  FROM n RETURNING id)
 SELECT EXISTS(SELECT FROM x WHERE ${noteDuty(w)}) AS allowed,EXISTS(SELECT FROM n) AS added,
  (SELECT revision::text FROM person_note WHERE id=${input.noteId}::uuid AND tenant_id=${w.organization}::uuid
@@ -651,10 +691,6 @@ SELECT EXISTS(SELECT FROM x WHERE ${noteDuty(w)}) AS allowed,EXISTS(SELECT FROM 
 	});
 }
 
-/**
- * Edits or removes a note. Only its author may, and only while they still hold the duty to read it (REQ-MUL-009).
- * Removal clears the body; the note's author and day remain as "Note removed".
- */
 function noteChange(change: "edit" | "remove") {
 	return (db: Database, authority: RequestActor, raw: unknown) =>
 		write(db, authority, false, async (w) => {
@@ -677,12 +713,6 @@ SELECT EXISTS(SELECT FROM n,x WHERE ${noteDuty(w)}) AS found,(SELECT revision::t
 		});
 }
 
-/**
- * Adds a sending goal (no expected revision; the browser names its ID, so a repeat adds no second goal) or changes one
- * (REQ-MUL-007), with its counting-from day and chosen counts (D-1263, D-1264). It touches only the goal: no person
- * moves and no stage changes. The audit row holds IDs, the day and the counted kinds, never a label or the reason.
- * Owner or Admin; at most 50 goals.
- */
 function saveGoal(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, true, async (w) => {
 		const input = parse(C.saveGoalRequest, raw);
@@ -690,7 +720,6 @@ function saveGoal(db: Database, authority: RequestActor, raw: unknown) {
 		const adding = input.expectedRevision === null;
 		const counts = JSON.stringify(input.counts);
 		const kinds = JSON.stringify(input.counts.map((c) => c.kind));
-		// Without a day, a new goal counts from today and a saved one keeps its day.
 		const from = (fallback: SQL) => sql`coalesce(${input.countingFrom}::date,${fallback})`;
 		const values = sql`(${input.leaderTarget}::int,${input.plantTarget}::int,${input.targetYear}::int,${input.rationale}::text,${from(sql`cur.counting_from`)},${counts}::jsonb)`;
 		const metadata = (fields: SQL) =>
@@ -731,7 +760,6 @@ SELECT (SELECT revision::text FROM cur) AS current,coalesce((SELECT revision::te
 		);
 		if (row.revision) return { goalId: input.goalId, revision: row.revision, outcome: "changed" as const };
 		if (!row.past) refuse({ code: "invalid_input", field: "countingFrom" });
-		// A repeated add, or a change to the values the goal already has, answers with the goal as it is.
 		if (row.current && (adding || row.current === input.expectedRevision))
 			return { goalId: input.goalId, revision: row.current, outcome: "noop" as const };
 		if (adding && !row.room) refuse({ code: "invalid_input", field: "goals" });
@@ -740,16 +768,10 @@ SELECT (SELECT revision::text FROM cur) AS current,coalesce((SELECT revision::te
 	});
 }
 
-/** The organization's today, and whether `day` is not after it: a conversation's day is never in the future. */
 const notFuture = (w: Writer, day: string) =>
 	sql`SELECT ${day}::date<=(clock_timestamp() AT TIME ZONE o.timezone)::date AS past FROM organization o
  WHERE o.id=${w.organization}::uuid`;
 
-/**
- * Logs a leadership conversation the writer had with a live person they may see: an Owner or Admin with anyone, other
- * staff with the people they are responsible for (REQ-MUL-009). The writer's seat is who met them. Human only: no
- * Evry tool calls this. The browser names the conversation's ID, so a repeat logs it once.
- */
 function logConversation(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, false, async (w) => {
 		const input = parse(C.logConversationRequest, raw);
@@ -760,7 +782,7 @@ function logConversation(db: Database, authority: RequestActor, raw: unknown) {
 c AS (INSERT INTO leadership_conversation (id,organization_id,pipeline_person_id,staff_seat_id,occurred_on,note,revision)
  SELECT ${input.conversationId}::uuid,${w.organization}::uuid,x.id,${w.seatId}::uuid,${input.occurredOn}::date,${input.note},1
  FROM x,d WHERE ${noteDuty(w)} AND d.past ON CONFLICT (id) DO NOTHING RETURNING id),
-a AS (${w.audit({ action: "people.recorded", kind: "create", subject: sql`x.person_id`, metadata: { category: "leadership_conversation", conversationId: input.conversationId } })}
+a AS (${w.audit({ action: "people.recorded", kind: "create", subject: sql`x.person_id`, after: sql`1`, metadata: { category: "leadership_conversation", conversationId: input.conversationId } })}
  FROM c,x RETURNING id)
 SELECT EXISTS(SELECT FROM x WHERE ${noteDuty(w)}) AS allowed,coalesce((SELECT past FROM d),false) AS past,
  EXISTS(SELECT FROM c) AS added,(SELECT c.revision::text FROM leadership_conversation c JOIN x ON c.pipeline_person_id=x.id
@@ -774,10 +796,6 @@ SELECT EXISTS(SELECT FROM x WHERE ${noteDuty(w)}) AS allowed,coalesce((SELECT pa
 	});
 }
 
-/**
- * Corrects a conversation's day or note, by anyone who may log one with that person now. The audit row keeps the old
- * and new day, never the note (REQ-MUL-009); counts follow the new day.
- */
 function correctConversation(db: Database, authority: RequestActor, raw: unknown) {
 	return write(db, authority, false, async (w) => {
 		const input = parse(C.correctConversationRequest, raw);
@@ -812,7 +830,6 @@ SELECT EXISTS(SELECT FROM cv,x WHERE ${noteDuty(w)}) AS found,(SELECT revision::
 	});
 }
 
-/** Every pipeline write. The statement census measures each one as `pipeline.<name>`. */
 export const pipelineWriter = {
 	addPerson,
 	editPerson,

@@ -1,50 +1,64 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { sql } from "../../../packages/db/src/query.ts";
-import { fixture } from "../identity/invitations-support.mts";
-import { createSignals } from "../../../packages/domain/src/intelligence/index.ts";
+import { instant } from "../../../packages/contracts/src/common/index.ts";
+import { sql, type SQL } from "../../../packages/db/src/query.ts";
+import { fixture, type Fixture } from "../identity/invitations-support.mts";
+import {
+	createFacts,
+	createSignals,
+	criteriaOf,
+	type Signals,
+} from "../../../packages/domain/src/intelligence/index.ts";
+import { readCatalog } from "../../../packages/domain/src/phases/index.ts";
+import { createWikiProducer } from "../../../packages/domain/src/wiki/index.ts";
+import { seedFoundations } from "../../evry/runtime/foundations.mts";
+import { caseOf } from "../target/sql/core/support.mts";
 import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
+import type { SignalValue } from "../../../packages/contracts/src/intelligence/index.ts";
 import { MANUAL_SIGNALS } from "../../../docs/reference/manual-signals.ts";
 import { ok, refusedWith } from "../../support/fixture.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
-// WP-039 slice 2: manual signals and leadership-candidate attestations through the signals operations the Attestations
-// page calls, on a scratch schema of the development or CI database. The clock is injected so ages are exact.
-
-let f, signals;
+let f: Fixture;
+let signals: Signals;
+type Workspace = Awaited<ReturnType<Fixture["workspace"]>>;
+type Planter = Awaited<ReturnType<Fixture["account"]>> & { w: Workspace };
+type Seated = Planter & { actor: Awaited<ReturnType<Fixture["actor"]>> };
 let now = "2026-10-13T16:00:00.000Z";
-const clock = { now: () => now };
+const clock = { now: () => instant.parse(now) };
 const refusedBare = refusedWith({ details: {} });
-const rows = async (q) => (await f.admin.execute(q)).rows;
-const one = async (q) => (await rows(q))[0];
-const rejects = (promise, pattern) =>
+const rows = async <T extends Record<string, unknown>>(q: SQL) => (await f.admin.execute<T>(q)).rows;
+const one = async <T extends Record<string, unknown>>(q: SQL) => (await rows<T>(q))[0]!;
+const rejects = (promise: Promise<unknown>, pattern: RegExp) =>
 	assert.rejects(promise, (e) => {
-		assert.match(String(e.cause?.message ?? e.message), pattern);
+		assert.ok(e instanceof Error);
+		assert.match(e.cause instanceof Error ? e.cause.message : e.message, pattern);
 		return true;
 	});
 const DAY = 86_400_000;
-const at = (days) => new Date(Date.parse("2026-10-13T16:00:00.000Z") + days * DAY).toISOString();
+const at = (days: number) => new Date(Date.parse("2026-10-13T16:00:00.000Z") + days * DAY).toISOString();
 
 let named = 0;
-/** The first Owner or Admin of each church, whose session creates the Persons Members cannot create. */
-const founders = new Map();
-/** An account with a seat in `w` and, like a planter, its own Person in that church to show its name. */
-async function seated(w, role = "admin") {
+const founders = new Map<string, Planter>();
+async function seated(w: Workspace, role: "owner" | "admin" | "member" = "admin"): Promise<Seated> {
 	const a = await f.account();
 	await f.seat(a, w, role);
 	const who = { ...a, w, actor: await f.actor(a.session) };
 	if (w.kind !== "plant") return who;
 	if (role !== "member" && !founders.has(w.id)) founders.set(w.id, who);
-	const own = await person(role === "member" ? founders.get(w.id) : who, `Planter ${++named}`);
+	const own = await person(role === "member" ? founders.get(w.id)! : who, `Planter ${++named}`);
 	await f.admin.execute(sql`UPDATE person SET linked_account_id=${a.id} WHERE id=${own.id}`);
 	return who;
 }
-async function person(who, displayName) {
+async function person(who: Planter, displayName: string): Promise<{ id: string }> {
+	const { w } = who;
+	assert.ok(w.kind === "plant");
 	return ok(
-		await f.db.transaction((tx) =>
+		await gatedTransaction(f.db, (tx) =>
 			peopleWriter.createPerson(
 				tx,
-				{ session: who.session, selected: { kind: "plant", id: who.w.id } },
+				{ session: who.session, selected: w },
 				{
 					requestKey: randomUUID(),
 					input: { displayName, adultClassification: "adult" },
@@ -53,16 +67,31 @@ async function person(who, displayName) {
 		),
 	).person;
 }
-const page = async (who) => ok(await signals.readAttestations(f.db, who.actor, {}));
-const entry = async (who, key) => (await page(who)).signals.find((x) => x.key === key);
-const attest = (who, key, value = "yes", extra = {}, expectedRevision = "0", requestKey = randomUUID()) =>
-	signals.attest(f.db, who.actor, { requestKey, expectedRevision, input: { key, value, ...extra } });
-const correct = (who, input, expectedRevision, requestKey = randomUUID()) =>
+const page = async (who: Seated) => ok(await signals.readAttestations(f.db, who.actor, {}));
+const entry = async (who: Seated, key: string) => (await page(who)).signals.find((x) => x.key === key)!;
+const attest = (
+	who: Seated,
+	key: string,
+	value: SignalValue = "yes",
+	extra: { asOf?: string; detail?: string; reference?: string } = {},
+	expectedRevision = "0",
+	requestKey: string = randomUUID(),
+) => signals.attest(f.db, who.actor, { requestKey, expectedRevision, input: { key, value, ...extra } });
+const correct = (who: Seated, input: unknown, expectedRevision: string, requestKey: string = randomUUID()) =>
 	signals.correct(f.db, who.actor, { requestKey, expectedRevision, input });
-const reaffirm = (who, key, expectedValue, expectedRevision, requestKey = randomUUID()) =>
-	signals.reaffirm(f.db, who.actor, { requestKey, expectedRevision, input: { key, expectedValue } });
-const counts = (w) =>
-	one(sql`SELECT (SELECT count(*)::int FROM attestation WHERE plant_id=${w.id}) attestations,
+const reaffirm = (
+	who: Seated,
+	key: string,
+	expectedValue: SignalValue,
+	expectedRevision: string,
+	requestKey: string = randomUUID(),
+) => signals.reaffirm(f.db, who.actor, { requestKey, expectedRevision, input: { key, expectedValue } });
+const counts = (w: Workspace) =>
+	one<{
+		attestations: number;
+		revisions: number;
+		audits: number;
+	}>(sql`SELECT (SELECT count(*)::int FROM attestation WHERE plant_id=${w.id}) attestations,
 		(SELECT count(*)::int FROM attestation_revision WHERE plant_id=${w.id}) revisions,
 		(SELECT count(*)::int FROM audit_event WHERE tenant_id=${w.id} AND action LIKE 'attestation.%') audits`);
 before(async () => {
@@ -79,9 +108,9 @@ test("AC:PI-015 listDefinitions returns the seven keys of manual-signals.ts in o
 	);
 	for (const [i, d] of listed.entries()) {
 		assert.deepEqual(Object.keys(d).sort(), ["description", "key", "label", "reaffirms", "windowDays"]);
-		assert.equal(d.label, MANUAL_SIGNALS[i].label);
-		assert.equal(d.description, MANUAL_SIGNALS[i].description);
-		assert.equal(d.reaffirms, MANUAL_SIGNALS[i].reaffirms);
+		assert.equal(d.label, MANUAL_SIGNALS[i]!.label);
+		assert.equal(d.description, MANUAL_SIGNALS[i]!.description);
+		assert.equal(d.reaffirms, MANUAL_SIGNALS[i]!.reaffirms);
 		assert.equal(d.windowDays, d.reaffirms ? 30 : null);
 	}
 	assert.deepEqual(
@@ -126,7 +155,6 @@ test("AC:PI-015 the page shows seven Unknown signals with counts; a Member, an e
 		assert.equal(s.renewal.status, "unknown");
 	}
 	assert.deepEqual(view.counts, { current: 0, needsRenewing: 0, notAnswered: 7 });
-	// An Owner reads the same page as an Admin.
 	const owned = await page(await seated(w, "owner"));
 	assert.deepEqual([owned.signals, owned.counts], [view.signals, view.counts]);
 	refusedBare(await signals.readAttestations(f.db, member.actor, {}), "access_denied");
@@ -134,7 +162,6 @@ test("AC:PI-015 the page shows seven Unknown signals with counts; a Member, an e
 	const ended = await seated(w);
 	await f.admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${ended.id}`);
 	refusedBare(await signals.readAttestations(f.db, ended.actor, {}), "access_denied");
-	// A foreign church's admin reads only its own page.
 	assert.equal(
 		(await page(stranger)).signals.every((s) => s.state === "unanswered"),
 		true,
@@ -155,7 +182,6 @@ test("AC:PI-015 AC:REQ-KNOW-050 a signal is answered with its name and date; det
 	assert.equal(first.signal.reference, null);
 	assert.ok(first.signal.authorName);
 	assert.equal(first.signal.revision, "1");
-	// An answer with a detail, a reference and an earlier date.
 	const detailed = ok(
 		await attest(a, "financial_base_established", "not_yet", {
 			asOf: "2026-10-01",
@@ -167,10 +193,8 @@ test("AC:PI-015 AC:REQ-KNOW-050 a signal is answered with its name and date; det
 	assert.equal(detailed.signal.asOf, "2026-10-01");
 	assert.equal(detailed.signal.detail, "Pledges due");
 	assert.equal(detailed.signal.reference, "Budget v2");
-	// Tomorrow in the church's zone is the future.
 	refusedBare(await attest(a, "systems_tested", "yes", { asOf: "2026-10-14" }), "invalid_input");
 	assert.equal((await entry(a, "systems_tested")).state, "unanswered");
-	// A retry with the same key returns the first result and writes nothing again.
 	const key = randomUUID();
 	const before = await counts(w);
 	const one_ = ok(await attest(a, "prayer_in_gatherings", "yes", {}, "0", key));
@@ -181,7 +205,6 @@ test("AC:PI-015 AC:REQ-KNOW-050 a signal is answered with its name and date; det
 		revisions: before.revisions + 1,
 		audits: before.audits + 1,
 	});
-	// The same key for a different request is refused and writes nothing.
 	refusedBare(await attest(a, "prayer_in_gatherings", "not_yet", {}, "0", key), "idempotency_conflict");
 	assert.equal((await entry(a, "prayer_in_gatherings")).value, "yes");
 });
@@ -221,11 +244,11 @@ test("AC:PI-014 a correction to another value keeps history; the same value and 
 		await correct(a, { action: "correct", key: "prayer_leader_assigned", value: "yes" }, gone.signal.revision),
 		"not_current",
 	);
-	// Never-answered signals have nothing to correct or retract.
 	refusedBare(await correct(a, { action: "retract", key: "systems_tested" }, "0"), "not_current");
 	const view = await page(a);
-	assert.equal(view.counts.notAnswered, 7);
-	// A retracted signal is answered again, and every earlier answer stays.
+	assert.deepEqual(view.counts, { current: 0, needsRenewing: 0, notAnswered: 7 });
+	const shown = view.signals.find((s) => s.key === "prayer_leader_assigned")!;
+	assert.deepEqual([shown.state, shown.value, shown.renewal], ["retracted", null, { status: "unknown" }]);
 	const again = ok(await attest(a, "prayer_leader_assigned", "yes", {}, gone.signal.revision));
 	assert.equal(again.signal.revision, "4");
 	const all = ok(await signals.getHistory(f.db, a.actor, { key: "prayer_leader_assigned" })).revisions;
@@ -259,37 +282,34 @@ test("AC:PI-014 history lists every revision newest first, and the runtime login
 			[1, "answered"],
 		],
 	);
-	assert.equal(one_[1].detail, "Monthly pledges");
-	assert.equal(one_[1].reference, "Giving sheet");
-	assert.equal(one_[1].questionVersion, "manual-signals/1");
-	assert.equal(one_[1].asOf, "2026-10-13");
-	assert.ok(one_[1].authorName);
-	assert.ok(one_[1].recordedAt);
+	assert.equal(one_[1]!.detail, "Monthly pledges");
+	assert.equal(one_[1]!.reference, "Giving sheet");
+	assert.equal(one_[1]!.questionVersion, "manual-signals/1");
+	assert.equal(one_[1]!.asOf, "2026-10-13");
+	assert.ok(one_[1]!.authorName);
+	assert.ok(one_[1]!.recordedAt);
 	const whole = ok(await signals.getHistory(f.db, a.actor, { key: null })).revisions;
 	assert.equal(whole.length, 3);
 	assert.deepEqual(
 		whole.map((r) => r.key),
 		["core_group_giving", "values_documented", "core_group_giving"],
 	);
-	// The runtime login (f.db) cannot rewrite or delete history.
 	await rejects(
 		f.db.execute(sql`UPDATE attestation_revision SET detail='x' WHERE plant_id=${w.id}`),
 		/permission denied/,
 	);
 	await rejects(f.db.execute(sql`DELETE FROM attestation_revision WHERE plant_id=${w.id}`), /permission denied/);
 	await rejects(f.db.execute(sql`DELETE FROM attestation WHERE plant_id=${w.id}`), /permission denied/);
-	// Even the owner role cannot change a recorded field (SCHEMA-007).
 	await rejects(
 		f.admin.execute(sql`UPDATE attestation_revision SET detail='x' WHERE plant_id=${w.id}`),
 		/immutable_source_evidence/,
 	);
-	// No other authority writes a revision: a Member cannot.
 	const member = await seated(w, "member");
 	refusedBare(await attest(member, "systems_tested"), "access_denied");
 	assert.equal((await counts(w)).revisions, 3);
 });
 
-test("AC:B01-025 AC:B01-026 ages, renewal at 31 days, and funding that never expires", async () => {
+test("AC:B01-026 ages, renewal at 31 days, and funding that never expires", async () => {
 	const w = await f.workspace();
 	const a = await seated(w);
 	now = at(0);
@@ -302,7 +322,7 @@ test("AC:B01-025 AC:B01-026 ages, renewal at 31 days, and funding that never exp
 		"prayer_leader_assigned",
 	])
 		ok(await attest(a, key, "yes"));
-	const status = async (key) => (await entry(a, key)).renewal;
+	const status = async (key: string) => (await entry(a, key)).renewal;
 	now = at(30);
 	assert.deepEqual(await status("prayer_rhythm_established"), { status: "current", daysLeft: 0 });
 	assert.deepEqual(await status("core_group_giving"), { status: "current", daysLeft: 0 });
@@ -316,7 +336,6 @@ test("AC:B01-025 AC:B01-026 ages, renewal at 31 days, and funding that never exp
 		assert.equal(e.state, "answered");
 		assert.equal(e.ageDays, 31);
 	}
-	// Funding at 100 days is not expired; the other non-reaffirming signals never expire either.
 	now = at(100);
 	for (const key of ["financial_base_established", "values_documented", "prayer_leader_assigned"]) {
 		assert.deepEqual(await status(key), { status: "does_not_expire" }, key);
@@ -324,7 +343,6 @@ test("AC:B01-025 AC:B01-026 ages, renewal at 31 days, and funding that never exp
 	}
 	const view = await page(a);
 	assert.deepEqual(view.counts, { current: 3, needsRenewing: 3, notAnswered: 1 });
-	// A systems owner or completed systems task is not an answer: nothing here wrote one.
 	const systems = await entry(a, "systems_tested");
 	assert.equal(systems.state, "unanswered");
 	assert.equal(systems.value, null);
@@ -335,33 +353,31 @@ test("AC:B01-025 AC:B01-026 ages, renewal at 31 days, and funding that never exp
 	);
 });
 
-test("AC:B01-025 ages count the church's calendar days in its own zone", async () => {
+test("AC:B01-026 ages count the church's calendar days in its own zone", async () => {
 	const w = await f.workspace();
 	await f.admin.execute(sql`UPDATE plant SET timezone='Pacific/Auckland' WHERE id=${w.id}`);
 	const a = await seated(w);
-	// 2026-10-13T16:00Z is already Oct 14 in Auckland (UTC+13 in October).
 	now = "2026-10-13T16:00:00.000Z";
 	const made = ok(await attest(a, "prayer_rhythm_established"));
 	assert.equal(made.signal.asOf, "2026-10-14");
-	now = "2026-11-12T10:59:00.000Z"; // Nov 12 23:59 in Auckland: age 29
+	now = "2026-11-12T10:59:00.000Z";
 	assert.deepEqual((await entry(a, "prayer_rhythm_established")).renewal, { status: "current", daysLeft: 1 });
-	now = "2026-11-13T11:00:00.000Z"; // Nov 14 00:00 in Auckland: age 31
+	now = "2026-11-13T11:00:00.000Z";
 	assert.equal((await entry(a, "prayer_rhythm_established")).ageDays, 31);
 	assert.deepEqual((await entry(a, "prayer_rhythm_established")).renewal, { status: "needs_renewing" });
 });
 
-test("AC:B01-025 AC:B01-026 Still true refreshes only that signal; stale or wrong requests write nothing", async () => {
+test("AC:B01-026 Still true refreshes only that signal; stale or wrong requests write nothing", async () => {
 	const w = await f.workspace();
 	const a = await seated(w);
 	now = at(0);
-	const made = {};
-	for (const key of [
-		"prayer_rhythm_established",
-		"prayer_in_gatherings",
-		"core_group_giving",
-		"financial_base_established",
-	])
-		made[key] = ok(await attest(a, key, "yes")).signal;
+	const answered = async (key: string) => ok(await attest(a, key, "yes")).signal;
+	const made = {
+		prayer_rhythm_established: await answered("prayer_rhythm_established"),
+		prayer_in_gatherings: await answered("prayer_in_gatherings"),
+		core_group_giving: await answered("core_group_giving"),
+		financial_base_established: await answered("financial_base_established"),
+	};
 	now = at(20);
 	const before = await counts(w);
 	refusedBare(
@@ -384,12 +400,10 @@ test("AC:B01-025 AC:B01-026 Still true refreshes only that signal; stale or wron
 	assert.equal((await entry(a, "core_group_giving")).ageDays, 20);
 	assert.equal((await entry(a, "financial_base_established")).ageDays, 20);
 	assert.equal((await entry(a, "prayer_in_gatherings")).revision, "1");
-	// A stale reviewed revision is refused after the signal moved on.
 	refusedBare(
 		await reaffirm(a, "prayer_rhythm_established", "yes", made.prayer_rhythm_established.revision),
 		"revision_conflict",
 	);
-	// An unanswered signal and a retracted signal cannot be reaffirmed.
 	refusedBare(await reaffirm(a, "core_group_giving", "yes", "0"), "revision_conflict");
 	const retracted = ok(
 		await correct(a, { action: "retract", key: "core_group_giving" }, made.core_group_giving.revision),
@@ -397,7 +411,6 @@ test("AC:B01-025 AC:B01-026 Still true refreshes only that signal; stale or wron
 	refusedBare(await reaffirm(a, "core_group_giving", "yes", retracted.signal.revision), "not_current");
 	const fresh = await seated(await f.workspace());
 	refusedBare(await reaffirm(fresh, "prayer_in_gatherings", "yes", "0"), "not_current");
-	// One failed row does not undo the others: each reaffirm is its own write.
 	const rows_ = await Promise.all([
 		reaffirm(a, "prayer_in_gatherings", "yes", made.prayer_in_gatherings.revision),
 		reaffirm(a, "core_group_giving", "yes", retracted.signal.revision),
@@ -405,7 +418,6 @@ test("AC:B01-025 AC:B01-026 Still true refreshes only that signal; stale or wron
 	assert.equal(rows_[0].status, "ok");
 	assert.equal(rows_[1].status, "refused");
 	assert.equal((await entry(a, "prayer_in_gatherings")).ageDays, 0);
-	// A reaffirm keeps the value, detail and reference, and replays on its key.
 	const key = randomUUID();
 	const current = await entry(a, "prayer_rhythm_established");
 	const r1 = ok(await reaffirm(a, "prayer_rhythm_established", "yes", current.revision, key));
@@ -437,50 +449,45 @@ test("AC:PI-014 AC:AUDIT-004 every accepted write has one audit row; refusals wr
 		sql`SELECT action FROM audit_event WHERE tenant_id=${w.id} AND action LIKE 'attestation.%' ORDER BY recorded_at, action`,
 	);
 	assert.deepEqual(corrected.map((r) => r.action).sort(), ["attestation.corrected", "attestation.recorded"]);
-	// Refusals leave nothing behind.
 	const snapshot = await counts(w);
 	refusedBare(await attest(member, "values_documented"), "access_denied");
 	refusedBare(await correct(member, { action: "retract", key: "systems_tested" }, "2"), "access_denied");
 	refusedBare(await reaffirm(member, "core_group_giving", "yes", "0"), "access_denied");
-	// An admin of another church names this church's signal: it is theirs alone.
 	ok(await attest(foreign, "systems_tested", "yes"));
 	assert.deepEqual(await counts(w), snapshot);
 	assert.equal((await one(sql`SELECT count(*)::int n FROM attestation WHERE plant_id=${other.id}`)).n, 1);
 	await f.admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${b.id}`);
 	refusedBare(await attest(b, "values_documented"), "access_denied");
-	// An organization seat has no authority over a church.
 	const org = await f.workspace("sending_church");
 	const orgAdmin = await seated(org);
 	refusedBare(await signals.readAttestations(f.db, orgAdmin.actor, {}), "access_denied");
 	refusedBare(await attest(orgAdmin, "values_documented"), "access_denied");
 	assert.deepEqual(await counts(w), snapshot);
 	void before;
-	// Two admins save a first answer from the same revision: one wins, one revision_conflict.
 	const c1 = await seated(w),
 		c2 = await seated(w);
 	for (let round = 0; round < 4; round++) {
 		const key = ["values_documented", "prayer_leader_assigned", "prayer_rhythm_established", "core_group_giving"][
 			round
-		];
+		]!;
 		const results = await Promise.all([attest(c1, key, "yes"), attest(c2, key, "not_yet")]);
 		const wins = results.filter((r) => r.status === "ok"),
 			losses = results.filter((r) => r.status === "refused");
 		assert.equal(wins.length, 1, key);
 		assert.equal(losses.length, 1, key);
-		assert.equal(losses[0].error.code, "revision_conflict");
+		assert.equal(losses[0]!.error.code, "revision_conflict");
 		assert.equal(
 			(await one(sql`SELECT count(*)::int n FROM attestation_revision WHERE plant_id=${w.id} AND key=${key}`)).n,
 			1,
 		);
 	}
-	// And two corrections of the same revision.
 	const base = ok(await attest(c1, "prayer_in_gatherings", "yes")).signal;
 	const both = await Promise.all([
 		correct(c1, { action: "correct", key: "prayer_in_gatherings", value: "not_yet" }, base.revision),
 		correct(c2, { action: "retract", key: "prayer_in_gatherings" }, base.revision),
 	]);
 	assert.equal(both.filter((r) => r.status === "ok").length, 1);
-	assert.equal(both.find((r) => r.status === "refused").error.code, "revision_conflict");
+	assert.equal(both.find((r) => r.status === "refused")!.error.code, "revision_conflict");
 });
 
 test("AC:PI-014 a leadership candidate needs both behaviors and 60 inclusive days; shorter periods say why", async () => {
@@ -496,7 +503,6 @@ test("AC:PI-014 a leadership candidate needs both behaviors and 60 inclusive day
 		volunteered: true,
 		statement: "Seen at every setup.",
 	};
-	// Aug 15 to Oct 13 is 60 inclusive days.
 	const made = ok(
 		await signals.attestCandidate(f.db, a.actor, { requestKey: randomUUID(), expectedRevision: "0", input: base }),
 	).candidate;
@@ -511,7 +517,6 @@ test("AC:PI-014 a leadership candidate needs both behaviors and 60 inclusive day
 		listed.map((x) => [x.personName, x.established]),
 		[["Alex Rivera", true]],
 	);
-	// 59 days, one behavior missing, and both.
 	const sam = await person(a, "Sam Ortiz");
 	const short = ok(
 		await signals.attestCandidate(f.db, a.actor, {
@@ -532,7 +537,6 @@ test("AC:PI-014 a leadership candidate needs both behaviors and 60 inclusive day
 		}),
 	).candidate;
 	assert.deepEqual(half.reasons, ["attendance_not_attested", "volunteering_not_attested"]);
-	// Each box is stored as sent, and the list reads back the current statement's values.
 	for (const [name, attended, volunteered, reasons] of [
 		["Pat Mixed", true, false, ["volunteering_not_attested"]],
 		["Ray Mixed", false, true, ["attendance_not_attested"]],
@@ -545,7 +549,7 @@ test("AC:PI-014 a leadership candidate needs both behaviors and 60 inclusive day
 				input: { ...base, personId: who.id, attended, volunteered },
 			}),
 		).candidate;
-		const read = (await page(a)).candidates.find((x) => x.personId === who.id);
+		const read = (await page(a)).candidates.find((x) => x.personId === who.id)!;
 		for (const c of [saved, read])
 			assert.deepEqual(
 				[c.attended, c.volunteered, c.established, c.reasons],
@@ -553,7 +557,6 @@ test("AC:PI-014 a leadership candidate needs both behaviors and 60 inclusive day
 				name,
 			);
 	}
-	// A retry replays; a period ending after the as-of date, or after today, is invalid.
 	const key = randomUUID();
 	const kay = await person(a, "Kay Lee");
 	const one_ = ok(
@@ -590,7 +593,6 @@ test("AC:PI-014 a leadership candidate needs both behaviors and 60 inclusive day
 		}),
 		"invalid_input",
 	);
-	// A foreign or retired Person gives not_found.
 	const stranger = await seated(await f.workspace());
 	const foreignPerson = await person(stranger, "Foreign Canary");
 	const nothing = await counts(w);
@@ -620,7 +622,6 @@ test("AC:PI-014 a leadership candidate needs both behaviors and 60 inclusive day
 		"not_found",
 	);
 	assert.deepEqual(await counts(w), nothing);
-	// Not an eighth signal: the signal list is unchanged and a Member cannot record one.
 	assert.equal((await page(a)).signals.length, 7);
 	const member = await seated(w, "member");
 	refusedBare(
@@ -648,7 +649,6 @@ test("AC:PI-014 a candidate corrects and retracts with history, and a retired Pe
 	const made = ok(
 		await signals.attestCandidate(f.db, a.actor, { requestKey: randomUUID(), expectedRevision: "0", input }),
 	).candidate;
-	// The same facts are no change.
 	refusedBare(
 		await signals.correctCandidate(f.db, a.actor, {
 			requestKey: randomUUID(),
@@ -667,7 +667,7 @@ test("AC:PI-014 a candidate corrects and retracts with history, and a retired Pe
 	).candidate;
 	assert.equal(fixed.established, false);
 	assert.equal(fixed.revision, "2");
-	const reread = (await page(a)).candidates[0];
+	const reread = (await page(a)).candidates[0]!;
 	assert.deepEqual([reread.personId, reread.attended, reread.volunteered, reread.revision], [mo.id, true, false, "2"]);
 	const gone = ok(
 		await signals.correctCandidate(f.db, a.actor, {
@@ -694,7 +694,6 @@ test("AC:PI-014 a candidate corrects and retracts with history, and a retired Pe
 		}),
 		"revision_conflict",
 	);
-	// Recording again after the retraction is allowed.
 	const back = ok(
 		await signals.attestCandidate(f.db, a.actor, { requestKey: randomUUID(), expectedRevision: gone.revision, input }),
 	).candidate;
@@ -710,9 +709,8 @@ test("AC:PI-014 a candidate corrects and retracts with history, and a retired Pe
 			[1, "answered"],
 		],
 	);
-	assert.equal(trail[0].personName, "Mo Hart");
-	assert.equal(trail[0].questionVersion, "leadership-candidate/1");
-	// Retiring the Person keeps its row, marked retired, and its history on that Person; the picker drops it.
+	assert.equal(trail[0]!.personName, "Mo Hart");
+	assert.equal(trail[0]!.questionVersion, "leadership-candidate/1");
 	await f.admin.execute(sql`UPDATE person SET state='retired', retired_at=clock_timestamp() WHERE id=${mo.id}`);
 	const view = await page(a);
 	assert.deepEqual(view.candidates, [{ ...back, personState: "retired" }]);
@@ -745,9 +743,7 @@ test("AC:PI-014 a retired Person's candidate keeps its row and statement, marked
 
 	await f.admin.execute(sql`UPDATE person SET state='retired', retired_at=clock_timestamp() WHERE id=${quinn.id}`);
 	const retired = await page(a);
-	// Only the person's state changes: name, statement, period, status, author and date stay as they were.
 	assert.deepEqual(retired.candidates, [{ ...made, personState: "retired" }]);
-	// The picker still offers only live Persons, and a write for the retired Person still refuses.
 	assert.equal(
 		retired.people.some((x) => x.id === quinn.id),
 		false,
@@ -792,7 +788,7 @@ test("AC:REQ-TEAM-017 recording, correcting and retracting a candidate changes n
 	const pat = await person(a, "Pat Wills");
 	const watched = ["team", "team_role", "team_tenure", "task", "commitment", "phase_transition", "notice", "job"];
 	const snapshot = async () => {
-		const out = {};
+		const out: Record<string, unknown> = {};
 		for (const t of watched)
 			out[t] = (
 				await one(
@@ -831,7 +827,302 @@ test("AC:REQ-TEAM-017 recording, correcting and retracting a candidate changes n
 		}),
 	);
 	assert.deepEqual(await snapshot(), before);
-	// Organization reads get nothing new: the organization seat cannot read candidates or history.
 	const org = await seated(await f.workspace("sending_church"));
 	refusedBare(await signals.getHistory(f.db, org.actor, { key: null }), "access_denied");
+});
+
+test("AC:PI-DISC-001 AC:PI-DISC-002 Foundational modules complete needs one current lead who read all six past 80 percent: such a reader meets it with no new grant, and two readers' halves never pool", async () => {
+	const articles = await seedFoundations(f.admin);
+	const wiki = createWikiProducer();
+	const facts = createFacts();
+	const catalog = await readCatalog();
+	const readAs = async (who: Seated, ratios: number[]) => {
+		for (const [n, ratio] of ratios.entries())
+			if (ratio > 0)
+				ok(
+					await wiki.updateProgress(f.db, who.actor, {
+						requestKey: randomUUID(),
+						input: { articleId: articles[n]!, fraction: ratio.toFixed(2) },
+					}),
+				);
+	};
+	const criterion = async (who: Seated) => {
+		const read = ok(await facts.readFacts(f.db, who.actor, {}));
+		const row = criteriaOf(catalog, 0, read).find((x) => x.key === "foundations_complete")!;
+		assert.equal(row.label, "Foundational modules complete");
+		assert.equal(row.status, read.criteria.foundations_complete);
+		return row.status;
+	};
+	const qualifies = async (who: Seated) => ok(await wiki.readingStats(f.db, who.actor, {})).qualifyingReader;
+	const grants = () =>
+		one<{ seats: number; grants: number }>(sql`SELECT (SELECT count(*)::int FROM seat) seats,
+			(SELECT count(*)::int FROM platform_grant) grants`);
+	const readAudits = (w: Workspace) =>
+		one<{ n: number }>(sql`SELECT count(*)::int n FROM audit_event WHERE tenant_id=${w.id}`);
+
+	const one1 = caseOf("intelligence", "PI-DISC-001");
+	const in1 = one1.given["case-input"] as {
+		Owner_A_read: number;
+		eligibleLead_B_read: number;
+		ratios_B: number[];
+		lead_B_current_same_plant_Admin: boolean;
+	};
+	assert.equal(in1.lead_B_current_same_plant_Admin, true);
+	const w1 = await f.workspace();
+	const A1 = await seated(w1, "owner");
+	const B1 = await seated(w1, "admin");
+	assert.equal(await criterion(A1), "not_met", "no lead has read the six yet");
+	const before = await grants();
+	await readAs(
+		A1,
+		Array.from({ length: in1.Owner_A_read }, () => 0.81),
+	);
+	assert.equal(in1.ratios_B.length, in1.eligibleLead_B_read);
+	await readAs(B1, in1.ratios_B);
+	const audited = await readAudits(w1);
+	const met = {
+		criterion: await criterion(A1),
+		qualifying_reader: (await qualifies(B1)) && !(await qualifies(A1)) ? "B" : null,
+		new_grants: (await grants()).seats - before.seats + ((await grants()).grants - before.grants),
+	};
+	assert.deepEqual(met, one1.expected.result);
+	assert.equal(await criterion(B1), "met", "the lead's own read agrees");
+	assert.deepEqual(await readAudits(w1), audited, "the read writes no audit row");
+
+	const two = caseOf("intelligence", "PI-DISC-002");
+	const in2 = two.given["behavior-inputs"] as { reader_progress: { A: number[]; B: number[] } };
+	const w2 = await f.workspace();
+	const A2 = await seated(w2, "owner");
+	const B2 = await seated(w2, "admin");
+	await readAs(A2, in2.reader_progress.A);
+	await readAs(B2, in2.reader_progress.B);
+	assert.deepEqual(
+		{
+			foundations_complete: (await criterion(A2)) === "met",
+			pooled_credit: (await qualifies(A2)) || (await qualifies(B2)),
+		},
+		two.expected.result,
+	);
+	assert.equal(await criterion(B2), "not_met");
+});
+
+const readiness = (who: Seated, input: unknown, expectedRevision = "0", requestKey: string = randomUUID()) =>
+	signals.attestReadiness(f.db, who.actor, { requestKey, expectedRevision, input });
+const correctReadiness = (who: Seated, input: unknown, expectedRevision: string, requestKey: string = randomUUID()) =>
+	signals.correctReadiness(f.db, who.actor, { requestKey, expectedRevision, input });
+const readinessPage = async (who: Seated, key: string | null = null) =>
+	ok(await signals.readReadiness(f.db, who.actor, { key }));
+const day = (days: number) => at(days).slice(0, 10);
+
+test("AC:PI-028 a dated relationship, worship agreement and community are recorded by an Owner or Admin, replay by request key and refuse a Member, a future date and a stale revision", async () => {
+	now = at(0);
+	const w = await f.workspace();
+	const admin = await seated(w);
+	const owner = await seated(w, "owner");
+	const member = await seated(w, "member");
+	const dana = await person(admin, "Dana Worship");
+	assert.equal(
+		(await one<{ linked: string | null }>(sql`SELECT linked_account_id AS linked FROM person WHERE id=${dana.id}`))
+			.linked,
+		null,
+	);
+	const seen = await readinessPage(admin);
+	assert.deepEqual(
+		seen.attestations.map((x) => [x.key, x.state, x.revision]),
+		[
+			["relationship", "unanswered", "0"],
+			["worship_agreement", "unanswered", "0"],
+			["community", "unanswered", "0"],
+		],
+	);
+	const roots = () =>
+		one(sql`SELECT (SELECT count(*)::int FROM plant) plants,(SELECT count(*)::int FROM seat) seats,
+			(SELECT count(*)::int FROM affiliation) affiliations,(SELECT count(*)::int FROM platform_grant) grants,
+			(SELECT count(*)::int FROM invitation) invitations`);
+	const plain = await f.workspace();
+	const plainAdmin = await seated(plain);
+	const before = await roots();
+
+	const key = randomUUID();
+	const relationship = {
+		key: "relationship",
+		organization: "Hill Country Network",
+		mentor: "Pat Mentor",
+		asOf: day(-30),
+	};
+	const first = ok(await readiness(admin, relationship, "0", key)).attestation;
+	assert.deepEqual(
+		[first.state, first.named, first.reference, first.asOf, first.revision, first.personId, first.statement],
+		["answered", "Hill Country Network", "Pat Mentor", day(-30), "1", null, null],
+	);
+	assert.deepEqual(ok(await readiness(admin, relationship, "0", key)).attestation, first, "a retry replays");
+	refusedBare(await readiness(admin, { ...relationship, mentor: "Someone else" }, "0", key), "idempotency_conflict");
+	refusedBare(await readiness(owner, { key: "relationship", organization: "Other Network" }), "revision_conflict");
+	const noMentor = ok(await readiness(plainAdmin, { key: "relationship", organization: "Grace Church" })).attestation;
+	assert.deepEqual([noMentor.reference, noMentor.asOf], [null, day(0)], "the mentor is optional; the date defaults");
+
+	const worship = ok(
+		await readiness(owner, {
+			key: "worship_agreement",
+			personId: dana.id,
+			statement: "Agreed at lunch",
+			asOf: day(-5),
+		}),
+	).attestation;
+	assert.deepEqual(
+		[worship.named, worship.personId, worship.statement, worship.authorName],
+		[
+			"Dana Worship",
+			dana.id,
+			"Agreed at lunch",
+			(await one<{ n: string }>(sql`SELECT display_name AS n FROM person WHERE linked_account_id=${owner.id}`)).n,
+		],
+	);
+	const area = ok(
+		await readiness(admin, { key: "community", area: "  East Riverside  ", plan: "Plan v2" }),
+	).attestation;
+	assert.deepEqual([area.named, area.reference, area.asOf], ["East Riverside", "Plan v2", day(0)]);
+
+	const kept = await counts(w);
+	assert.deepEqual(kept, { attestations: 3, revisions: 3, audits: 3 });
+	refusedBare(await readiness(member, { key: "community", area: "Elsewhere" }, "1"), "access_denied");
+	refusedBare(
+		await correctReadiness(member, { action: "retract", key: "relationship" }, first.revision),
+		"access_denied",
+	);
+	refusedBare(await signals.readReadiness(f.db, member.actor, { key: null }), "access_denied");
+	refusedBare(await readiness(plainAdmin, { key: "community", area: "Tomorrow town", asOf: day(1) }), "invalid_input");
+	refusedBare(
+		await correctReadiness(admin, { action: "correct", attestation: { ...relationship, asOf: day(1) } }, "1"),
+		"invalid_input",
+	);
+	refusedBare(await readiness(plainAdmin, { key: "community", area: "  " }), "invalid_input");
+	refusedBare(await readiness(plainAdmin, { key: "worship_agreement", personId: randomUUID() }), "not_found");
+	refusedBare(await readiness(plainAdmin, { key: "worship_agreement", personId: dana.id }), "not_found");
+	refusedBare(
+		await readiness(plainAdmin, { key: "relationship", organization: "X", mentor: "x".repeat(501) }),
+		"invalid_input",
+	);
+	refusedBare(
+		await correctReadiness(admin, { action: "correct", attestation: { key: "community", area: "Westside" } }, "7"),
+		"revision_conflict",
+	);
+	assert.deepEqual(await counts(w), kept, "refusals write nothing");
+
+	const audits = await rows<{ action: string; kind: string; key: string }>(
+		sql`SELECT action, kind, metadata->>'key' AS key FROM audit_event WHERE tenant_id=${w.id}
+			AND action LIKE 'attestation.%' ORDER BY recorded_at, metadata->>'key'`,
+	);
+	assert.deepEqual(
+		audits.map((a) => [a.action, a.kind]),
+		[
+			["attestation.recorded", "create"],
+			["attestation.recorded", "create"],
+			["attestation.recorded", "create"],
+		],
+	);
+	assert.deepEqual(await roots(), before, "the attestations add no plant, seat, affiliation, grant or invitation");
+
+	const old = await page(admin);
+	assert.equal(old.signals.length, 7);
+	assert.deepEqual(old.history, [], "the manual-signal page lists none of the new attestations");
+	assert.deepEqual(ok(await signals.getHistory(f.db, admin.actor, { key: null })).revisions, []);
+});
+
+test("AC:PI-028 the three attestations correct and retract with their history kept; a retracted one answers again only from its revision", async () => {
+	now = at(0);
+	const w = await f.workspace();
+	const a = await seated(w);
+	const sam = await person(a, "Sam Singer");
+	const lee = await person(a, "Lee Leader");
+	const area = ok(await readiness(a, { key: "community", area: "Northside", asOf: day(-20) })).attestation;
+	refusedBare(
+		await correctReadiness(
+			a,
+			{ action: "correct", attestation: { key: "community", area: "Northside", asOf: day(-20) } },
+			area.revision,
+		),
+		"no_change",
+	);
+	const moved = ok(
+		await correctReadiness(
+			a,
+			{ action: "correct", attestation: { key: "community", area: "Southside", plan: "Plan B", asOf: day(-2) } },
+			area.revision,
+		),
+	).attestation;
+	assert.deepEqual([moved.named, moved.reference, moved.asOf, moved.revision], ["Southside", "Plan B", day(-2), "2"]);
+
+	const worship = ok(await readiness(a, { key: "worship_agreement", personId: sam.id, asOf: day(-10) })).attestation;
+	const swapped = ok(
+		await correctReadiness(
+			a,
+			{ action: "correct", attestation: { key: "worship_agreement", personId: lee.id, asOf: day(-10) } },
+			worship.revision,
+		),
+	).attestation;
+	assert.deepEqual([swapped.named, swapped.personId], ["Lee Leader", lee.id]);
+	const gone = ok(
+		await correctReadiness(a, { action: "retract", key: "worship_agreement" }, swapped.revision),
+	).attestation;
+	assert.deepEqual(
+		[gone.state, gone.named, gone.personId, gone.asOf, gone.revision],
+		["retracted", null, null, day(0), "3"],
+	);
+	refusedBare(await correctReadiness(a, { action: "retract", key: "worship_agreement" }, gone.revision), "not_current");
+	refusedBare(await correctReadiness(a, { action: "retract", key: "relationship" }, "0"), "not_current");
+	refusedBare(await readiness(a, { key: "worship_agreement", personId: sam.id }, "0"), "revision_conflict");
+	const again = ok(await readiness(a, { key: "worship_agreement", personId: sam.id }, gone.revision)).attestation;
+	assert.deepEqual([again.state, again.named, again.revision], ["answered", "Sam Singer", "4"]);
+
+	const history = (await readinessPage(a, "worship_agreement")).history;
+	assert.deepEqual(
+		history.map((h) => [h.kind, h.revision, h.asOf, h.named, h.questionVersion]),
+		[
+			["answered", 4, day(0), "Sam Singer", "readiness-attestations/1"],
+			["retracted", 3, day(0), "Lee Leader", "readiness-attestations/1"],
+			["corrected", 2, day(-10), "Lee Leader", "readiness-attestations/1"],
+			["answered", 1, day(-10), "Sam Singer", "readiness-attestations/1"],
+		],
+	);
+	const all = await readinessPage(a);
+	assert.equal(all.history.length, 6);
+	assert.deepEqual(
+		all.attestations.map((x) => [x.key, x.state, x.named]),
+		[
+			["relationship", "unanswered", null],
+			["worship_agreement", "answered", "Sam Singer"],
+			["community", "answered", "Southside"],
+		],
+	);
+	assert.deepEqual(await counts(w), { attestations: 2, revisions: 6, audits: 6 });
+	const both = await Promise.all([
+		correctReadiness(a, { action: "retract", key: "community" }, moved.revision),
+		correctReadiness(a, { action: "correct", attestation: { key: "community", area: "Westside" } }, moved.revision),
+	]);
+	assert.equal(both.filter((r) => r.status === "ok").length, 1);
+	assert.equal(both.find((r) => r.status === "refused")!.error.code, "revision_conflict");
+	const racers = await Promise.all([
+		readiness(a, { key: "relationship", organization: "First Network" }),
+		readiness(a, { key: "relationship", organization: "Second Network" }),
+	]);
+	assert.equal(racers.filter((r) => r.status === "ok").length, 1);
+	assert.equal(racers.find((r) => r.status === "refused")!.error.code, "revision_conflict");
+	const fresh = await f.workspace();
+	const b = await seated(fresh);
+	const [one1, two] = [await person(b, "First Singer"), await person(b, "Second Singer")];
+	const singers = await Promise.all([
+		readiness(b, { key: "worship_agreement", personId: one1.id }),
+		readiness(b, { key: "worship_agreement", personId: two.id }),
+	]);
+	assert.equal(singers.filter((r) => r.status === "ok").length, 1, "one worship agreement per church");
+	assert.equal(singers.find((r) => r.status === "refused")!.error.code, "revision_conflict");
+	assert.equal(
+		(
+			await one<{ n: number }>(
+				sql`SELECT count(*)::int n FROM attestation WHERE plant_id=${fresh.id} AND key='worship_agreement'`,
+			)
+		).n,
+		1,
+	);
 });

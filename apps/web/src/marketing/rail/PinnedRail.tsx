@@ -1,146 +1,120 @@
 "use client";
 
 import { useReduced } from "@/components/motion/scene";
+import { cn, observeSize, useMediaQuery } from "@everyfield/ui/foundations";
 import { NativeAnimation, scroll } from "motion/react";
 import {
-	useCallback,
-	useEffect,
+	Children,
+	useMemo,
 	useRef,
 	useState,
+	type CSSProperties,
 	type FocusEvent,
 	type KeyboardEvent,
 	type PointerEvent,
 	type ReactNode,
 } from "react";
-import { cn } from "@/components/cn";
 import { clamp } from "@/components/motion/curves";
 
 type Props = { id: string; headingId: string; head: ReactNode; children: ReactNode };
 
-/** Rail geometry for the pinned mode: start offset a, travel, sticky top, side inset, viewport width, pin top in the document. */
-type Geo = { a: number; travel: number; stick: number; inset: number; vw: number; fh: number; pinTop: number };
+type Geo = { a: number; travel: number; stick: number; inset: number; vw: number };
 const WIDE = "(min-width: 901px)";
-/* Revision 16: where the first card's left edge sits when the section pins (share of the viewport width), moved left by
-   one card step so one more full card shows at pin start. */
-const START = 0.55,
-	LEAD = 1;
 
-const cardsOf = (list: HTMLOListElement | null) => [...(list?.children ?? [])] as HTMLElement[];
-/** Distance between two cards (card width plus gap). */
-function stepOf(list: HTMLOListElement | null, rail: HTMLDivElement | null) {
-	const c = cardsOf(list);
-	return c.length > 1 ? c[1]!.offsetLeft - c[0]!.offsetLeft : (rail?.clientWidth ?? 0);
+function driveRail(track: HTMLSpanElement | null, geo: Geo) {
+	const list = track?.parentElement?.querySelector("ol");
+	if (!track || !list) return;
+	const anim = new NativeAnimation({
+		element: list,
+		name: "transform",
+		keyframes: ["translate3d(0,0,0)", `translate3d(${(-geo.travel).toFixed(2)}px,0,0)`],
+		duration: 1000,
+		ease: "linear",
+	});
+	const stop = scroll(anim, { target: track, offset: ["start start", "end end"] });
+	return () => {
+		stop();
+		anim.cancel();
+	};
 }
 
-/**
- * The phases rail (Marketing v15). Desktop (above 900 px, no reduced motion): the section pins and vertical scroll moves
- * the rail left 1:1. The offset is a pure function of scrollY and geometry measured on resize (never a layout read per
- * scroll frame). Narrow screens and reduced motion: a native horizontal rail with scroll snap, mouse drag, touch swipe
- * and arrow keys.
- */
+const cardsOf = (list: HTMLOListElement | null) => [...(list?.children ?? [])] as HTMLElement[];
+function stepOf(list: HTMLOListElement | null, rail: HTMLDivElement | null) {
+	const [first, second] = cardsOf(list);
+	return first && second ? second.offsetLeft - first.offsetLeft : (rail?.clientWidth ?? 0);
+}
+
 export function PinnedRail({ id, headingId, head, children }: Props) {
 	const reduced = useReduced();
-	const root = useRef<HTMLElement>(null);
+	const pin = useRef<HTMLDivElement>(null);
 	const frame = useRef<HTMLDivElement>(null);
 	const probe = useRef<HTMLSpanElement>(null);
 	const rail = useRef<HTMLDivElement>(null);
 	const list = useRef<HTMLOListElement>(null);
-	const [wide, setWide] = useState(false);
+	const room = useRef<HTMLDivElement>(null);
+	const wide = useMediaQuery(WIDE);
 	const [geo, setGeo] = useState<Geo | null>(null);
 	const pinned = wide && !reduced;
-
-	useEffect(() => {
-		const mq = matchMedia(WIDE);
-		const set = () => setWide(mq.matches);
-		set();
-		mq.addEventListener("change", set);
-		return () => mq.removeEventListener("change", set);
-	}, []);
 
 	const cards = () => cardsOf(list.current);
 	const step = () => stepOf(list.current, rail.current);
 
-	/* Read once per resize: in a ResizeObserver callback the layout is already clean. */
-	const measure = useCallback(() => {
-		const R = root.current,
-			F = frame.current,
-			Ra = rail.current,
-			L = list.current,
-			Pr = probe.current;
-		if (!R || !F || !Ra || !L || !Pr || !pinned) {
-			setGeo(null);
-			return;
-		}
-		const vw = R.clientWidth,
-			vh = window.innerHeight;
-		const inset = parseFloat(getComputedStyle(Ra).paddingLeft) || 0;
-		// The sticky line --phc-top (a clamp) resolved to px by a probe element.
-		const top = parseFloat(getComputedStyle(Pr).top) || 0;
-		const fh = F.offsetHeight,
-			stick = Math.min(top, vh - fh - 16);
-		const a = Math.max(0, START * vw - inset - LEAD * stepOf(L, Ra)),
-			z = Math.min(vw - 2 * inset - L.scrollWidth, a);
-		const pinTop = R.getBoundingClientRect().top + window.scrollY;
-		const next = { a, travel: Math.max(0, a - z), stick, inset, vw, fh, pinTop };
-		setGeo((g) => (g && JSON.stringify(g) === JSON.stringify(next) ? g : next));
-	}, [pinned]);
-
-	useEffect(() => {
-		const R = root.current;
-		if (!R) return;
-		measure();
-		const ro = new ResizeObserver(measure);
-		ro.observe(R);
-		ro.observe(document.body);
-		void document.fonts.ready.then(measure);
-		const onResize = () => {
-			if (matchMedia(WIDE).matches) measure();
-		};
-		window.addEventListener("resize", onResize, { passive: true });
-		return () => {
-			ro.disconnect();
-			window.removeEventListener("resize", onResize);
-		};
-	}, [measure]);
-
-	// Scroll-linked offset on the compositor (Motion's scroll() with a native animation). A track element spans exactly the
-	// pinned scroll: it starts `stick` px above the pin and is the travel plus one viewport tall, so the offset
-	// ["start start", "end end"] maps to a ViewTimeline range and the transform runs as a WAAPI animation on that timeline.
-	// No script runs per scroll frame. Without ViewTimeline support, Motion tracks the scroll in JS instead.
-	const track = useRef<HTMLSpanElement>(null);
-	useEffect(() => {
-		const L = list.current,
-			Tr = track.current;
-		if (!geo || !L || !Tr) return;
-		const anim = new NativeAnimation({
-			element: L,
-			name: "transform",
-			keyframes: [`translate3d(${geo.a.toFixed(2)}px,0,0)`, `translate3d(${(geo.a - geo.travel).toFixed(2)}px,0,0)`],
-			duration: 1000,
-			ease: "linear",
-		});
-		const stop = scroll(anim, { target: Tr, offset: ["start start", "end end"] });
-		return () => {
-			stop();
-			anim.cancel();
-		};
-	}, [geo]);
-	const progress = useCallback(
-		(y: number) => (geo && geo.travel ? clamp((y - geo.pinTop + geo.stick) / geo.travel) : 0),
-		[geo],
+	const measured = useMemo(
+		() =>
+			observeSize<HTMLElement>(
+				(R) => {
+					const F = frame.current,
+						Ra = rail.current,
+						L = list.current,
+						Pr = probe.current,
+						Ro = room.current;
+					if (!F || !Ra || !L || !Pr || !Ro || !pinned) {
+						setGeo(null);
+						return;
+					}
+					const vw = R.clientWidth,
+						vh = window.innerHeight;
+					const inset = parseFloat(getComputedStyle(Ra).paddingLeft) || 0;
+					const top = parseFloat(getComputedStyle(Pr).top) || 0;
+					const stick = Math.min(top, vh - F.offsetHeight - 16);
+					const a = parseFloat(getComputedStyle(L).translate) || 0,
+						travel = Ro.getBoundingClientRect().height;
+					const next = { a, travel, stick, inset, vw };
+					setGeo((g) => (g && JSON.stringify(g) === JSON.stringify(next) ? g : next));
+				},
+				{ also: () => [document.body], fonts: true, viewport: true },
+			),
+		[pinned],
 	);
 
-	/* Pinned: keyboard focus on a card scrolls the page so the card is inside the rail window. */
+	const drive = useMemo(() => (geo ? (track: HTMLSpanElement | null) => driveRail(track, geo) : undefined), [geo]);
+
+	const arrowFocus = useRef(false);
+	const slide = (k: number, behavior: ScrollBehavior) => {
+		const Ra = rail.current;
+		if (!Ra) return;
+		Ra.scrollTo({ left: Math.max(0, Math.min(Ra.scrollWidth - Ra.clientWidth, k * step())), behavior });
+	};
 	const onFocus = (e: FocusEvent) => {
 		const c = (e.target as Element).closest<HTMLElement>("[data-card]");
-		if (!c || !geo || !root.current) return;
-		const cur = geo.a - geo.travel * progress(window.scrollY),
+		if (!c) return;
+		if (!geo) {
+			const Ra = rail.current;
+			if (!Ra || arrowFocus.current || !c.matches(":focus-visible")) return;
+			const cr = c.getBoundingClientRect(),
+				rr = Ra.getBoundingClientRect(),
+				inset = parseFloat(getComputedStyle(Ra).paddingLeft) || 0;
+			if (cr.left < rr.left + inset - 1 || cr.right > rr.right - inset + 1) slide(cards().indexOf(c), "instant");
+			return;
+		}
+		if (!pin.current) return;
+		const pt = pin.current.getBoundingClientRect().top;
+		const cur = geo.a - (geo.travel ? geo.travel * clamp((geo.stick - pt) / geo.travel) : 0),
 			l = geo.inset + cur + c.offsetLeft,
 			r = l + c.offsetWidth;
 		let nx = cur;
 		if (l < geo.inset) nx = cur + (geo.inset - l);
 		else if (r > geo.vw - geo.inset) nx = cur - (r - (geo.vw - geo.inset));
-		const pt = root.current.getBoundingClientRect().top;
 		if (nx === cur && pt <= geo.stick + 1 && pt >= geo.stick - geo.travel - 1) return;
 		const p = geo.travel ? clamp((geo.a - nx) / geo.travel) : 0;
 		window.scrollTo({ top: Math.round(window.scrollY + pt - geo.stick + p * geo.travel), behavior: "instant" });
@@ -157,19 +131,17 @@ export function PinnedRail({ id, headingId, head, children }: Props) {
 		else if (e.key === "End") dest = n - 1;
 		if (dest < 0) return;
 		e.preventDefault();
-		all[dest]!.focus({ preventScroll: true });
-		if (!geo && rail.current)
-			rail.current.scrollTo({
-				left: Math.max(0, Math.min(rail.current.scrollWidth - rail.current.clientWidth, dest * step())),
-				behavior: reduced ? "auto" : "smooth",
-			});
+		arrowFocus.current = true;
+		all[dest]?.focus({ preventScroll: true });
+		arrowFocus.current = false;
+		if (!geo) slide(dest, reduced ? "auto" : "smooth");
 	};
 
-	/* Native mode: mouse drag (touch and trackpads scroll natively). */
 	const drag = useRef<{ x: number; s: number; moved: boolean; id: number } | null>(null);
 	const dragged = useRef(false);
 	const [dragging, setDragging] = useState(false);
 	const onDown = (e: PointerEvent) => {
+		dragged.current = false;
 		if (geo || e.pointerType !== "mouse" || e.button !== 0 || !rail.current) return;
 		drag.current = { x: e.clientX, s: rail.current.scrollLeft, moved: false, id: e.pointerId };
 	};
@@ -183,9 +155,7 @@ export function PinnedRail({ id, headingId, head, children }: Props) {
 			setDragging(true);
 			try {
 				Ra.setPointerCapture(d.id);
-			} catch {
-				/* pointer already released */
-			}
+			} catch {}
 		}
 		if (d.moved) Ra.scrollLeft = d.s - dx;
 	};
@@ -203,26 +173,27 @@ export function PinnedRail({ id, headingId, head, children }: Props) {
 			behavior: reduced ? "auto" : "smooth",
 		});
 		dragged.current = true;
-		setTimeout(() => {
-			dragged.current = false;
-		}, 0);
 	};
 
 	return (
 		<section
-			ref={root}
+			ref={measured}
 			id={id}
-			className="relative scroll-mt-[88px] py-section max-mk-sm:scroll-mt-[76px] [--phc-top:clamp(148px,2.5vw+126px,162px)]"
+			style={{ "--cards": Children.count(children) } as CSSProperties}
+			className="mk-rail relative scroll-mt-[88px] py-section max-mk-sm:scroll-mt-[76px]"
 		>
-			<span ref={probe} aria-hidden="true" className="pointer-events-none invisible absolute top-(--phc-top) size-0" />
-			<div className="relative" style={geo ? { height: geo.fh + geo.travel } : undefined}>
+			<span ref={probe} aria-hidden="true" className="pointer-events-none invisible absolute top-(--rail-top) size-0" />
+			<div
+				ref={pin}
+				className="relative"
+				style={geo ? ({ "--rail-stick": `${geo.stick}px` } as CSSProperties) : undefined}
+			>
 				<span
-					ref={track}
+					ref={drive}
 					aria-hidden="true"
-					className="pointer-events-none invisible absolute inset-x-0 w-px"
-					style={geo ? { top: -geo.stick, height: `calc(${geo.travel}px + 100vh)` } : { top: 0, height: 0 }}
+					className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 w-px mk-pinned:top-[calc(-1*var(--rail-stick))] mk-pinned:h-[calc(var(--rail-travel)+100vh)]"
 				/>
-				<div ref={frame} className={cn(pinned && "sticky")} style={geo ? { top: geo.stick } : undefined}>
+				<div ref={frame} className="mk-pinned:sticky mk-pinned:top-(--rail-stick)">
 					{head}
 					<div
 						ref={rail}
@@ -237,25 +208,25 @@ export function PinnedRail({ id, headingId, head, children }: Props) {
 						onPointerCancel={onUp}
 						onClickCapture={(e) => {
 							if (dragged.current) {
+								dragged.current = false;
 								e.preventDefault();
 								e.stopPropagation();
 							}
 						}}
 						className={cn(
-							"[--phc-in:max(var(--spacing-page),calc((100%-var(--container-mk))/2+var(--spacing-page)))] px-(--phc-in) pt-1.5 pb-[22px]",
-							pinned
-								? "overflow-clip"
-								: cn(
-										"cursor-grab snap-x snap-mandatory scroll-px-(--phc-in) overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-										dragging && "cursor-grabbing snap-none select-none",
-									),
+							"snap-x snap-mandatory scroll-px-(--rail-inset) overflow-x-auto overflow-y-hidden overscroll-x-contain px-(--rail-inset) pt-1.5 pb-[22px] [scrollbar-width:none] max-mk-cx:cursor-grab motion-reduce:cursor-grab mk-pinned:overflow-clip [&::-webkit-scrollbar]:hidden",
+							dragging && "select-none max-mk-cx:cursor-grabbing motion-reduce:cursor-grabbing",
 						)}
 					>
-						<ol ref={list} className={cn("flex w-max gap-4", pinned && "will-change-transform")}>
+						<ol
+							ref={list}
+							className="flex w-max gap-(--rail-gap) mk-pinned:[translate:var(--rail-from)] mk-pinned:will-change-transform"
+						>
 							{children}
 						</ol>
 					</div>
 				</div>
+				<div ref={room} aria-hidden="true" className="hidden h-(--rail-travel) mk-pinned:block" />
 			</div>
 		</section>
 	);

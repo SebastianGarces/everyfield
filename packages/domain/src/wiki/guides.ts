@@ -1,9 +1,6 @@
-// The Guide's screen-to-article list (WP-034), from Nora's list of Nov 2, 2026. A route outside this list has no
-// Guide. Each entry names a global article slug and one exact heading in it, so it resolves against whichever Wiki
-// release is current. A bracketed segment matches one record id, which is always a UUID: `/people/duplicates` is a
-// screen of its own, not a person.
+import { appPage, type AppRoute } from "@everyfield/contracts/wiki";
 
-export type GuideEntry = { readonly route: `/${string}`; readonly slug: string; readonly heading: string };
+export type GuideEntry = { readonly route: AppRoute; readonly slug: string; readonly heading: string };
 
 export const GUIDE_ROUTES = [
 	{ route: "/people", slug: "core-group/follow-up/database-management", heading: "What to Track" },
@@ -52,30 +49,12 @@ export const GUIDE_ROUTES = [
 	},
 	{
 		route: "/intelligence",
-		slug: "getting-started/welcome-to-the-launch-playbook",
-		heading: "How to Navigate the Playbook",
+		slug: "getting-started/welcome-to-the-everyfield-wiki",
+		heading: "How to Navigate the Wiki",
 	},
 ] as const satisfies readonly GuideEntry[];
 
-const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function segments(path: string): string[] {
-	return path.split("/").filter(Boolean);
-}
-
-/** The registry entry for an app address. A query string, a fragment or a trailing slash does not change it. */
-export function guideFor(route: string): GuideEntry | null {
-	const parts = segments(route.split(/[?#]/, 1)[0] ?? "");
-	return (
-		GUIDE_ROUTES.find((entry) => {
-			const pattern = segments(entry.route);
-			return (
-				pattern.length === parts.length &&
-				pattern.every((segment, index) => {
-					const part = parts[index] ?? "";
-					return segment.startsWith("[") ? RECORD_ID.test(part) : segment === part;
-				})
-			);
-		}) ?? null
-	);
+export function guideFor(path: string): GuideEntry | null {
+	const page = appPage(path);
+	return GUIDE_ROUTES.find((entry) => entry.route === page?.route) ?? null;
 }

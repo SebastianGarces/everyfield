@@ -1,16 +1,12 @@
-import type { Transaction } from "@everyfield/db/client";
 import type { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
-import type { NativePorts } from "../proposals/types.ts";
+import type { MailPort, NativePorts } from "../proposals/types.ts";
+import type { WriteTx } from "@everyfield/domain/access";
 
-/**
- * One returned row. Only these fields reach the model; the id lets a later read or selection name it again.
- * Selection re-checks `person` rows only. A household, tag, skill, activity, file, import, message, notice, setting or
- * digest row is not a person. A meeting or venue row names that record; an item row is a part of one (an agenda section, a kit item, a report line).
- */
 export type SourceRow = {
 	kind:
 		| "person"
+		| "retired_person"
 		| "household"
 		| "tag"
 		| "skill"
@@ -18,6 +14,9 @@ export type SourceRow = {
 		| "file"
 		| "import"
 		| "message"
+		| "record"
+		| "merge"
+		| "correction"
 		| "notice"
 		| "setting"
 		| "digest"
@@ -27,18 +26,32 @@ export type SourceRow = {
 		| "meeting"
 		| "responsibility"
 		| "template"
+		| "task"
+		| "tally"
+		| "history"
+		| "follow_up"
+		| "contact"
+		| "account"
+		| "phase"
+		| "criterion"
+		| "signal"
 		| "venue"
 		| "item"
 		| "seat"
 		| "invitation"
-		| "connection";
+		| "connection"
+		| "step"
+		| "relationship"
+		| "stage"
+		| "milestone"
+		| "date"
+		| "article"
+		| "document";
 	id: string;
 	label: string;
-	/** `you: true` marks the signed-in user's own person row (see person-row.ts); no other row carries it. */
 	fields: Record<string, string | number | boolean | null>;
 };
 
-/** A bounded, source-bound read result: the rows, the exact total, whether more exist and what was left out. */
 export type SourceResult = {
 	operation: string;
 	status: "available" | "not_found";
@@ -48,17 +61,34 @@ export type SourceResult = {
 	next: number | null;
 	completeness: "complete" | "partial";
 	exclusions: string[];
-	/** Totals over the rows as the domain counted them, such as roles and people serving church-wide. */
 	facts?: Record<string, string | number | boolean | null>;
 };
 
-/** A reviewed adapter from one model-tool read operation to its native domain read. */
+type AccountWording<I> = { description: string; input?: z.ZodType<I> };
+
+export function worded<I, T extends { description: string; input: z.ZodType<I>; account?: AccountWording<I> }>(
+	actor: EvryActor,
+	tool: T,
+): T {
+	if (actor.owner.kind !== "account" || !tool.account) return tool;
+	return { ...tool, description: tool.account.description, input: tool.account.input ?? tool.input };
+}
+
 export type ReadAdapter<I> = {
 	operation: string;
 	description: string;
+	account?: AccountWording<I>;
 	input: z.ZodType<I>;
-	/** Current authority decides availability. Being in the catalog grants nothing. */
 	allowed(actor: EvryActor): boolean;
-	/** `native` holds the deployment's native services, for a read that needs one (null when it has none). */
-	invoke(tx: Transaction, actor: EvryActor, input: I, native: NativePorts | null): Promise<SourceResult>;
+	load?(input: I, files: ConversationFiles): Promise<unknown>;
+	invoke(
+		tx: WriteTx,
+		actor: EvryActor,
+		input: I,
+		native: NativePorts | null,
+		loaded?: unknown,
+		mail?: MailPort | null,
+	): Promise<SourceResult>;
 };
+
+export type ConversationFiles = { read(attachmentId: string): Promise<Uint8Array> };

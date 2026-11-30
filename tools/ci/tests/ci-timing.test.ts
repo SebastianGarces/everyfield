@@ -7,7 +7,6 @@ import { join, resolve } from "node:path";
 
 const tool = resolve(import.meta.dirname, "../ci-timing.ts");
 
-// A fake gh that serves fixtures by API path, records every call and refuses anything but a GET read.
 const fakeGh = `#!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
@@ -66,7 +65,6 @@ function fixture() {
 						created_at: t(0),
 						started_at: t(2),
 						steps: [
-							// Every listed setup pattern, 1 s each: 11 s of setup.
 							step("Set up job", 2, 3),
 							step("Run actions/checkout@v7", 3, 4),
 							step("Run pnpm/action-setup@v6", 4, 5),
@@ -76,7 +74,6 @@ function fixture() {
 							step("Run actions/cache@v6", 8, 9),
 							step("Run actions/cache/restore@v6", 9, 10),
 							step("Chromium for render tests", 10, 11),
-							// Unlisted steps are run time: 30 s + 20 s. The skipped one did not run.
 							step("Types", 11, 41),
 							step("Install the world", 41, 61),
 							step("Statement census part", 61, 61, "skipped"),
@@ -89,7 +86,6 @@ function fixture() {
 						name: "docs",
 						created_at: t(0),
 						started_at: t(5),
-						// A run step without completed_at: run time is no data, setup still counts.
 						steps: [step("Set up job", 5, 7), step("Documentation checks", 7, null)],
 					},
 				],
@@ -103,7 +99,6 @@ function fixture() {
 				"2026-11-04T12:00:10Z \x1b[36;1munrelated coloured line\x1b[0m",
 			].join("\n"),
 		},
-		// Expired log.
 		[`${R}/jobs/12/logs`]: { status: 410 },
 		[`${R}/runs/2/jobs?per_page=100`]: {
 			body: {
@@ -113,7 +108,6 @@ function fixture() {
 						name: "app",
 						created_at: t(0),
 						started_at: t(4),
-						// The step names since T-251: corepack's pnpm and the pnpm store cache are setup.
 						steps: [
 							step("Set up job", 4, 6),
 							step("pnpm from corepack (retries registry errors)", 6, 7),
@@ -128,11 +122,123 @@ function fixture() {
 						started_at: t(1),
 						steps: [step("Set up job", 1, 2), step("Documentation checks", 2, 5)],
 					},
+					{
+						id: 23,
+						name: "tooling",
+						created_at: t(0),
+						started_at: t(3),
+						steps: [
+							step("Set up job", 3, 4),
+							step("Run actions/checkout@v7", 4, 5),
+							step("Shared setup (Node, pnpm, node_modules)", 5, 11),
+							step("QA preview tool", 11, 31),
+							step("Wiki tool install", 31, 32),
+							step("Shared setup (save node_modules with the wiki tool's)", 32, 34),
+							step("Run actions/cache@v6", 34, 35),
+							step("Post Shared setup (Node, pnpm, node_modules)", 35, 36),
+							step("Complete job", 36, 37),
+						],
+					},
+					{
+						id: 24,
+						name: "ci",
+						created_at: t(0),
+						started_at: t(2),
+						steps: [
+							step("Set up job", 2, 3),
+							step("Shared setup (Node)", 3, 5),
+							step("Statement budgets over the union of the parts", 5, 9),
+						],
+					},
 				],
 			},
 		},
 		[`${R}/jobs/21/logs`]: { body: "Cache not found for input keys: x\npnpm cache is not found\n" },
-		// Job 22 has no log route: HTTP 404.
+		[`${R}/jobs/23/logs`]: {
+			body: [
+				"2026-11-04T12:00:05Z Cache restored from key: node-corepack-Linux-X64-24.22.1-pnpm@10.34.6",
+				"2026-11-04T12:00:06Z pnpm@10.34.6 from the corepack cache, no registry request",
+				"2026-11-04T12:00:07Z Cache not found for input keys: pnpm-modules-Linux-X64-node24.22.1-pnpm@10.34.6-abc",
+				"2026-11-04T12:00:33Z Cache saved with key: pnpm-modules-Linux-X64-node24.22.1-pnpm@10.34.6-abc",
+				"2026-11-04T12:00:34Z Cache restored from key: playwright-Linux-def",
+			].join("\n"),
+		},
+		[`${R}/jobs/24/logs`]: { body: "2026-11-04T12:00:03Z Cache restored from key: node-Linux-X64-24.22.1\n" },
+		[`${R}/workflows/ci.yml/runs?status=completed&per_page=4`]: {
+			body: {
+				workflow_runs: [
+					{ id: 3, created_at: t(0), run_attempt: 2, conclusion: "success" },
+					{ id: 4, created_at: t(0), run_attempt: 1, conclusion: "failure" },
+					{ id: 5, created_at: t(0), run_attempt: 3, conclusion: "success" },
+					{ id: 6, created_at: t(0), run_attempt: 1, conclusion: "cancelled" },
+				],
+			},
+		},
+		[`${R}/runs/3/jobs?per_page=100`]: {
+			body: {
+				jobs: [
+					{ id: 32, name: "domain (census part 3)", conclusion: "success", steps: [step("Domain tests", 1, 9)] },
+					{ id: 33, name: "ci", conclusion: "success", steps: [step("Every check passed", 9, 10)] },
+				],
+			},
+		},
+		[`${R}/runs/3/attempts/1`]: { body: { id: 3, run_attempt: 1, conclusion: "failure" } },
+		[`${R}/runs/3/attempts/1/jobs?per_page=100`]: {
+			body: {
+				jobs: [
+					{
+						id: 30,
+						name: "domain (census part 3)",
+						conclusion: "failure",
+						steps: [step("Set up job", 0, 1), step("Domain tests", 1, 9, "failure"), step("Complete job", 9, 9)],
+					},
+					{ id: 31, name: "ci", conclusion: "failure", steps: [step("Every check passed", 9, 10, "failure")] },
+				],
+			},
+		},
+		[`${R}/runs/4/jobs?per_page=100`]: {
+			body: {
+				jobs: [
+					{
+						id: 40,
+						name: "tooling",
+						conclusion: "failure",
+						steps: [
+							step("Feature maps (routes, proofs and diagrams)", 1, 3, "failure"),
+							step("QA preview tool", 3, 4, "failure"),
+						],
+					},
+					{ id: 41, name: "docs", conclusion: "cancelled", steps: [step("Documentation checks", 1, 2, "cancelled")] },
+				],
+			},
+		},
+		[`${R}/runs/5/jobs?per_page=100`]: {
+			body: {
+				jobs: [{ id: 52, name: "domain (census part 3)", conclusion: "success", steps: [step("Domain tests", 1, 9)] }],
+			},
+		},
+		[`${R}/runs/5/attempts/1`]: { body: { id: 5, run_attempt: 1, conclusion: "failure" } },
+		[`${R}/runs/5/attempts/1/jobs?per_page=100`]: {
+			body: {
+				jobs: [
+					{
+						id: 50,
+						name: "domain (census part 3)",
+						conclusion: "failure",
+						steps: [step("Domain tests", 1, 9, "failure")],
+					},
+					{ id: 51, name: "local stack", conclusion: "timed_out", steps: [] },
+				],
+			},
+		},
+		[`${R}/runs/6/jobs?per_page=100`]: {
+			body: {
+				jobs: [
+					{ id: 60, name: "app", conclusion: "cancelled", steps: [step("Types", 1, 2, "cancelled")] },
+					{ id: 61, name: "ci", conclusion: "failure", steps: [step("Every check passed", 2, 3, "failure")] },
+				],
+			},
+		},
 	};
 	writeFileSync(join(root, "routes.json"), JSON.stringify(routes));
 	const run = (...args: string[]) =>
@@ -158,6 +264,8 @@ test("INV-ci-timing: ci-timing splits queue, setup and run per job, counts cache
 				{
 					id: 1,
 					createdAt: t(0),
+					attempts: 1,
+					firstAttempt: { conclusion: null, failed: false, failedSteps: [] },
 					jobs: [
 						{ id: 11, name: "app", queueMs: 2000, setupMs: 11_000, runMs: 50_000, cacheHits: 2, cacheMisses: 1 },
 						{ id: 12, name: "docs", queueMs: 5000, setupMs: 2000, runMs: null, cacheHits: null, cacheMisses: null },
@@ -166,18 +274,104 @@ test("INV-ci-timing: ci-timing splits queue, setup and run per job, counts cache
 				{
 					id: 2,
 					createdAt: t(0),
+					attempts: 1,
+					firstAttempt: { conclusion: null, failed: false, failedSteps: [] },
 					jobs: [
 						{ id: 21, name: "app", queueMs: 4000, setupMs: 4000, runMs: 10_000, cacheHits: 0, cacheMisses: 2 },
 						{ id: 22, name: "docs", queueMs: 1000, setupMs: 1000, runMs: 3000, cacheHits: null, cacheMisses: null },
+						{ id: 23, name: "tooling", queueMs: 3000, setupMs: 13_000, runMs: 21_000, cacheHits: 2, cacheMisses: 1 },
+						{ id: 24, name: "ci", queueMs: 2000, setupMs: 3000, runMs: 4000, cacheHits: 1, cacheMisses: 0 },
 					],
 				},
 			],
 			totals: [
 				{ name: "app", jobs: 2, queueMs: 6000, setupMs: 15_000, runMs: 60_000, cacheHits: 2, cacheMisses: 3 },
-				// The missing run time and both missing logs are left out of the totals, never counted as 0.
+				{ name: "tooling", jobs: 1, queueMs: 3000, setupMs: 13_000, runMs: 21_000, cacheHits: 2, cacheMisses: 1 },
 				{ name: "docs", jobs: 2, queueMs: 6000, setupMs: 3000, runMs: 3000, cacheHits: null, cacheMisses: null },
+				{ name: "ci", jobs: 1, queueMs: 2000, setupMs: 3000, runMs: 4000, cacheHits: 1, cacheMisses: 0 },
+			],
+			firstAttempts: { runs: 2, cancelled: 0, failed: 0, rerun: 0, steps: [] },
+		});
+	} finally {
+		f.close();
+	}
+});
+
+test("INV-ci-timing: ci-timing counts first-attempt failures, reruns and each failing step from attempt 1's jobs", () => {
+	const f = fixture();
+	try {
+		const r = f.run("--last", "4", "--json");
+		assert.equal(r.status, 0, r.stderr);
+		const out = JSON.parse(r.stdout);
+		assert.deepEqual(
+			out.runs.map((run: { id: number; attempts: number; firstAttempt: unknown; jobs: { id: number }[] }) => ({
+				id: run.id,
+				attempts: run.attempts,
+				firstAttempt: run.firstAttempt,
+				jobs: run.jobs.map((job) => job.id),
+			})),
+			[
+				{
+					id: 3,
+					attempts: 2,
+					firstAttempt: {
+						conclusion: "failure",
+						failed: true,
+						failedSteps: ["domain (census part 3) / Domain tests"],
+					},
+					jobs: [32, 33],
+				},
+				{
+					id: 4,
+					attempts: 1,
+					firstAttempt: {
+						conclusion: "failure",
+						failed: true,
+						failedSteps: ["tooling / Feature maps (routes, proofs and diagrams)", "tooling / QA preview tool"],
+					},
+					jobs: [40, 41],
+				},
+				{
+					id: 5,
+					attempts: 3,
+					firstAttempt: {
+						conclusion: "failure",
+						failed: true,
+						failedSteps: ["domain (census part 3) / Domain tests", "local stack"],
+					},
+					jobs: [52],
+				},
+				{
+					id: 6,
+					attempts: 1,
+					firstAttempt: { conclusion: "cancelled", failed: false, failedSteps: [] },
+					jobs: [60, 61],
+				},
+			],
+		);
+		assert.deepEqual(out.firstAttempts, {
+			runs: 4,
+			cancelled: 1,
+			failed: 3,
+			rerun: 2,
+			steps: [
+				{ step: "domain (census part 3) / Domain tests", count: 2 },
+				{ step: "local stack", count: 1 },
+				{ step: "tooling / Feature maps (routes, proofs and diagrams)", count: 1 },
+				{ step: "tooling / QA preview tool", count: 1 },
 			],
 		});
+		const text = f.run("--last", "4");
+		assert.equal(text.status, 0, text.stderr);
+		assert.match(text.stdout, /^Run 3 \(.+, 2 attempt\(s\); first attempt failed\)$/m);
+		assert.match(text.stdout, /^Run 6 \(.+, 1 attempt\(s\); first attempt cancelled\)$/m);
+		assert.match(
+			text.stdout,
+			/^First attempts across 3 run\(s\) not cancelled \(1 cancelled\): 3 had a failed job, 2 were rerun$/m,
+		);
+		assert.match(text.stdout, /^ +2 {2}domain \(census part 3\) \/ Domain tests$/m);
+		assert.match(text.stdout, /^ +1 {2}local stack$/m);
+		assert.doesNotMatch(text.stdout, /Every check passed/);
 	} finally {
 		f.close();
 	}
@@ -207,14 +401,12 @@ test("INV-ci-timing: ci-timing sends only GET reads to GitHub", () => {
 	try {
 		assert.equal(f.run("--last", "2").status, 0);
 		const calls = f.calls();
-		assert.equal(calls.length, 7);
+		assert.equal(calls.length, 9);
 		for (const call of calls) {
 			assert.deepEqual(call.slice(0, 3), ["api", "--method", "GET"]);
-			// A job log read also allows the log's colour codes; nothing else is added.
 			const isLog = call.at(-1)?.endsWith("/logs");
 			assert.deepEqual(call.slice(3, -1), isLog ? ["--allow-escape-sequences"] : []);
 		}
-		// The fake really refuses writes, so a write attempt cannot pass unnoticed.
 		for (const write of [
 			["--method", "POST"],
 			["-X", "PATCH"],

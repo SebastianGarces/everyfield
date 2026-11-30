@@ -1,0 +1,4 @@
+{
+	"$schema": "./feature-map.schema.json#/$defs/pending",
+	"routes": []
+}

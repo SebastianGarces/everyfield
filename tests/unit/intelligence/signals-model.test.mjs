@@ -1,5 +1,4 @@
-// Attestations screen rules (WP-039 slice 2) that a silent break would turn into a wrong age, a false "no" or a lost
-// answer. They run in node against the modules the screen uses; no browser.
+import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { countsOf, renewalOf, SIGNAL_DEFINITIONS } from "../../../packages/contracts/src/intelligence/signals.ts";
@@ -20,6 +19,7 @@ import {
 import { MANUAL_SIGNALS } from "../../../docs/reference/manual-signals.ts";
 
 const TODAY = "2026-10-13";
+const AT = "2026-10-13T15:00:00.000Z";
 const blank = (key) => ({
 	key,
 	state: "unanswered",
@@ -53,17 +53,26 @@ test("INV-signals: three signals go stale after 30 days and keep their value; th
 	assert.equal(renewalLabel({ status: "current", daysLeft: 18 }), "Current for 18 more days");
 });
 
+test("INV-signals: an unanswered and a retracted signal have an Unknown renewal at any age and count only as not answered", () => {
+	for (const state of ["unanswered", "retracted"])
+		for (const { key } of SIGNAL_DEFINITIONS)
+			for (const age of [null, 0, 31])
+				assert.deepEqual(renewalOf(key, state, age), { status: "unknown" }, `${key} ${state} ${age}`);
+	const entries = [blank("core_group_giving"), { ...blank("prayer_in_gatherings"), state: "retracted" }];
+	assert.deepEqual(countsOf(entries), { current: 0, needsRenewing: 0, notAnswered: 2 });
+});
+
 test("INV-signals: an answer shows at once, counts follow, and a refusal puts the row back", () => {
 	const before = page();
 	const entry = before.signals.find((s) => s.key === "prayer_in_gatherings");
 	const optimistic = withSignal(
 		before,
-		stated(entry, { value: "yes", asOf: "2026-10-01", detail: " Weekly ", reference: "" }, TODAY, "Daniel"),
+		stated(entry, { value: "yes", asOf: "2026-10-01", detail: " Weekly ", reference: "" }, TODAY, AT, "Daniel"),
 	);
 	const shown = optimistic.signals.find((s) => s.key === entry.key);
 	assert.deepEqual(
-		[shown.state, shown.value, shown.detail, shown.ageDays, shown.revision],
-		["answered", "yes", "Weekly", 12, "1"],
+		[shown.state, shown.value, shown.detail, shown.ageDays, shown.revision, shown.recordedAt],
+		["answered", "yes", "Weekly", 12, "1", AT],
 	);
 	assert.deepEqual(optimistic.counts, { current: 1, needsRenewing: 0, notAnswered: 6 });
 	assert.deepEqual(withSignal(optimistic, entry).counts, before.counts);
@@ -74,12 +83,13 @@ test("INV-signals: a retraction reads Retracted and Unknown, never no; Still tru
 		blank("core_group_giving"),
 		{ value: "not_yet", asOf: "2026-08-01", detail: "", reference: "" },
 		TODAY,
+		AT,
 		"Daniel",
 	);
 	assert.equal(answered.renewal.status, "needs_renewing");
-	assert.equal(reaffirmed(answered, TODAY, "Daniel").ageDays, 0);
-	assert.equal(reaffirmed(answered, TODAY, "Daniel").value, "not_yet");
-	const gone = retracted(answered, "Daniel");
+	assert.equal(reaffirmed(answered, TODAY, AT, "Daniel").ageDays, 0);
+	assert.equal(reaffirmed(answered, TODAY, AT, "Daniel").value, "not_yet");
+	const gone = retracted(answered, AT, "Daniel");
 	assert.deepEqual(
 		[answerLabel(gone), gone.value, gone.renewal.status, actionLabel(gone)],
 		["Retracted", null, "unknown", "Answer"],
@@ -93,6 +103,7 @@ test("INV-signals: saving needs a choice; the same value is not a correction; ca
 		blank("systems_tested"),
 		{ value: "yes", asOf: TODAY, detail: "", reference: "" },
 		TODAY,
+		AT,
 		"D",
 	);
 	assert.equal(intent(blank("systems_tested"), { value: null }), "none");
@@ -111,7 +122,6 @@ test("INV-signals: saving needs a choice; the same value is not a correction; ca
 test("BUG-PR551 (signals/com-16): a cleared True as of date is left out of the request and the answer reads as of today", () => {
 	const draft = { value: "yes", asOf: "", detail: " Thursdays ", reference: "" };
 	const input = signalInput("prayer_rhythm_established", "yes", draft);
-	// As sent: no asOf key at all, so the server dates it today.
 	assert.deepEqual(JSON.parse(JSON.stringify(input)), {
 		key: "prayer_rhythm_established",
 		value: "yes",
@@ -123,6 +133,7 @@ test("BUG-PR551 (signals/com-16): a cleared True as of date is left out of the r
 		blank("prayer_rhythm_established"),
 		{ ...draft, asOf: statedAsOf(draft, TODAY) },
 		TODAY,
+		AT,
 		"Daniel Reyes",
 	);
 	assert.deepEqual([shown.asOf, shown.ageDays, shown.detail], [TODAY, 0, "Thursdays"]);

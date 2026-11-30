@@ -1,13 +1,9 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 
-// A fake GitHub REST API for the feedback publisher, on a local port: it answers only the two calls the publisher may
-// make (create an issue, search issues) and records every request exactly as it arrived, so a test can read what
-// "GitHub" received. Nothing here reaches github.com. A test can delay or drop a reply after the issue is made, fail
-// the search, rename a repository or close an issue.
-
 export type FakeIssue = {
 	repositoryId: number;
+	id: number;
 	number: number;
 	title: string;
 	body: string;
@@ -21,11 +17,10 @@ export async function fakeGitHub(repositories: Record<string, number>) {
 	const issues: FakeIssue[] = [];
 	const requests: FakeRequest[] = [];
 	const behavior = {
-		/** Milliseconds to wait after making the issue and before answering: past the client's timeout, the reply is lost. */
 		createReplyDelayMs: 0,
-		/** The search answers this status instead of results. */
+		createReplyLost: false,
+		createAs: null as { id: number; number: number } | null,
 		searchStatus: 200,
-		/** The create answers this status and makes nothing, when set. */
 		createStatus: null as number | null,
 	};
 	const read = (request: IncomingMessage) =>
@@ -50,9 +45,13 @@ export async function fakeGitHub(repositories: Record<string, number>) {
 			if (id === undefined) return answer(404, { message: "Not Found" });
 			if (behavior.createStatus !== null) return answer(behavior.createStatus, { message: "Refused" });
 			const input = JSON.parse(body) as { title: string; body: string };
-			const number = issues.filter((i) => i.repositoryId === id).length + 1;
+			const { id: issueId, number } = behavior.createAs ?? {
+				id: 9001 + issues.length,
+				number: issues.filter((i) => i.repositoryId === id).length + 1,
+			};
 			const issue: FakeIssue = {
 				repositoryId: id,
+				id: issueId,
 				number,
 				title: input.title,
 				body: input.body,
@@ -60,9 +59,10 @@ export async function fakeGitHub(repositories: Record<string, number>) {
 				url: `https://github.fake.test/${create[1]}/issues/${number}`,
 			};
 			issues.push(issue);
+			if (behavior.createReplyLost) return void request.socket.destroy();
 			if (behavior.createReplyDelayMs) await new Promise((wait) => setTimeout(wait, behavior.createReplyDelayMs));
 			return answer(201, {
-				id: 9000 + issues.length,
+				id: issue.id,
 				number,
 				html_url: issue.url,
 				title: issue.title,
@@ -90,7 +90,6 @@ export async function fakeGitHub(repositories: Record<string, number>) {
 		issues,
 		requests,
 		behavior,
-		/** Renames a repository: its id and issues stay, its old name stops answering. */
 		rename(from: string, to: string) {
 			const id = names.get(from)!;
 			names.delete(from);

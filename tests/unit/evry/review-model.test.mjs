@@ -1,27 +1,38 @@
-// Evry review card rules (WP-053/ui) that a silent break would turn into a false state on an approval, or a revision
-// that changes facts the person did not edit. They run in node against the module the card uses; no browser.
-//   AC:UI45-004 AC:INH-REGRESSION-EXPIRED-APPROVAL INV-phase: the card's state comes from the saved review and the
-//     time the server said was left: a pending review whose time ran out is expired, an approved one without an
-//     outcome is still running, a saved outcome stays saved after its person is gone, and an unconfirmed run (or an
-//     old "failed" one) can go again only while its approval lasts. The time left is the server's, whatever the
-//     browser's clock says (R5-5).
-//   AC:INH-REGRESSION-REVISED-APPROVAL INV-revise: a revision sends the native command's exact reviewed input with only
-//     the edited values changed, for every People reviewed write.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	approvable,
+	carryOverText,
 	approvalLeft,
+	consequence,
+	delayedText,
 	digestSchedule,
+	documentRefusalText,
+	documentResult,
+	draftRows,
 	editableChanges,
+	fieldLabel,
+	invitationName,
+	openCriteria,
 	reviewedNotices,
 	settingChanges,
 	isRequired,
+	itemField,
 	missingRequired,
+	openAfter,
+	operationTitle,
 	peopleResult,
 	phaseOf,
+	refusalText,
 	retryable,
 	reviseInput,
+	savedText,
+	screenFor,
+	shownChanges,
+	shownNotes,
+	showsBefore,
+	subjectName,
+	valueText,
 } from "../../../apps/web/src/features/evry/review/model.ts";
 
 const now = "2026-10-21T12:00:00Z";
@@ -46,7 +57,6 @@ const review = (over = {}) => ({
 });
 
 test("AC:UI45-004 AC:INH-REGRESSION-EXPIRED-APPROVAL INV-phase: each saved state shows as itself", () => {
-	// The time left is the server's expiry minus the server's own time, with no browser clock in it.
 	assert.equal(approvalLeft(review()), 600_000);
 	assert.equal(approvalLeft(review({ expiresAt: earlier })), -1000);
 	assert.equal(approvalLeft(review({ expiresAt: now })), 0);
@@ -54,12 +64,10 @@ test("AC:UI45-004 AC:INH-REGRESSION-EXPIRED-APPROVAL INV-phase: each saved state
 	assert.equal(phaseOf(review(), true), "expired", "the time the server gave ran out");
 	assert.equal(phaseOf(review({ status: "expired" }), false), "expired");
 	assert.equal(phaseOf(review({ status: "cancelled" }), false), "cancelled");
-	// An approval whose reply was lost reads back as approved with no outcome yet: running, never "not approved".
 	assert.equal(phaseOf(review({ status: "approved", executing: true }), false), "running");
 	assert.equal(phaseOf(review({ status: "approved", outcome: "completed" }), true), "completed");
 	assert.equal(phaseOf(review({ status: "approved", outcome: "refused" }), false), "refused");
 	assert.equal(phaseOf(review({ status: "approved", outcome: "unknown" }), false), "unconfirmed");
-	// A row saved before #245 as "failed" never proved that nothing changed: it is unconfirmed too.
 	assert.equal(phaseOf(review({ status: "approved", outcome: "failed" }), false), "unconfirmed");
 	const gone = { target: null, changes: [], withheld: true };
 	assert.equal(phaseOf(review({ review: gone }), false), "withheld");
@@ -69,7 +77,6 @@ test("AC:UI45-004 AC:INH-REGRESSION-EXPIRED-APPROVAL INV-phase: each saved state
 	assert.equal(retryable(review({ status: "approved", outcome: "failed" }), false), true);
 	assert.equal(retryable(review({ status: "approved", outcome: "unknown" }), true), false);
 	assert.equal(retryable(review({ status: "approved", outcome: "refused" }), false), false);
-	// REQ-EVR-011: a new photo is approvable only while the card shows its exact upload.
 	assert.equal(approvable(review({ operation: "people.setPersonPhoto" }), false), false);
 	assert.equal(approvable(review({ operation: "people.setPersonPhoto" }), true), true);
 	assert.equal(approvable(review({ operation: "people.removePersonPhoto" }), false), true);
@@ -113,14 +120,12 @@ test("AC:REQ-PPL-026 INV-revise-adult: adult or child is required only until a b
 	const edits = { displayName: "Nora Quinn", stage: "prospect", source: "other", reason: "Met her" };
 	const with_ = (extra) =>
 		create([...base, change("source", null, "other"), change("reason", null, "Met her"), ...extra]);
-	// Without a birth date, an empty adult or child is still the first thing missing.
 	assert.equal(isRequired("adultClassification"), true);
 	assert.equal(
 		missingRequired(with_([change("adultClassification", null, "unknown")]), { ...edits, adultClassification: "" })
 			?.field,
 		"adultClassification",
 	);
-	// With a birth date (reviewed or typed in the revision) it is not required, and a typed date wins over the reviewed one.
 	assert.equal(isRequired("adultClassification", true), false);
 	const dated = with_([change("birthDate", null, "1990-05-01"), change("adultClassification", null, "unknown")]);
 	assert.equal(missingRequired(dated, { ...edits, birthDate: "1990-05-01", adultClassification: "" }), null);
@@ -128,6 +133,154 @@ test("AC:REQ-PPL-026 INV-revise-adult: adult or child is required only until a b
 		missingRequired(dated, { ...edits, birthDate: "", adultClassification: "" })?.field,
 		"adultClassification",
 	);
+});
+
+test("INV-review-tasks: task and follow-up reviews say their values in words and are approved as prepared", () => {
+	const task = { kind: "task", id: "44444444-4444-4444-8444-444444444444", label: "Order launch banners" };
+	const change = (field, before, after) => ({ field, before, after });
+	const of = (operation, target, changes) => review({ operation, review: { target, changes } });
+
+	assert.equal(valueText("status", "not_started"), "Not started");
+	assert.equal(valueText("status", "complete"), "Complete");
+	assert.equal(valueText("followUp", "no_longer_needed"), "No longer needed");
+	assert.equal(valueText("outcome", "contacted"), "Contacted (a conversation happened)");
+	assert.equal(valueText("outcome", "attempted_no_contact"), "Attempted, no conversation");
+	assert.equal(valueText("outcome", "administrative_completion"), "Administrative completion");
+	assert.equal(valueText("channel", "phone"), "Phone call");
+	assert.equal(valueText("due", "2026-11-16 America/Chicago"), "Mon, Nov 16, 2026");
+	assert.equal(
+		valueText("occurredAt", "2026-11-13 14:05 America/Chicago"),
+		"Fri, Nov 13, 2026, 2:05 PM (Chicago time)",
+	);
+	assert.equal(valueText("recurrence", "weekly on Mondays, America/Chicago"), "Weekly on Mondays (America/Chicago)");
+	assert.equal(valueText("recurrence", null), "Doesn't repeat");
+	assert.equal(valueText("owners", null), "Needs owner");
+	assert.equal(valueText("relatedTo", task.id), "A linked record", "an id is never shown");
+	assert.equal(fieldLabel("occurredAt"), "When");
+	assert.equal(operationTitle("followups.recordOutcome"), "Log a contact");
+
+	const complete = of("tasks.complete", task, [change("status", "not_started", "complete")]);
+	assert.equal(savedText(complete), "Saved. Order launch banners is complete.");
+	assert.deepEqual(openAfter(complete), { href: `/tasks?task=${task.id}`, label: "Open task" });
+	assert.deepEqual(editableChanges(complete), []);
+	assert.equal(editableChanges(review()).length, 1);
+	assert.equal(
+		refusalText("conflict", task.label, "tasks.complete"),
+		"Order launch banners changed after Evry prepared this, so nothing was saved. Ask Evry to prepare it again.",
+	);
+
+	const bulk = of("tasks.bulkComplete", null, [
+		change("Order launch banners", "not_started", "complete"),
+		change("Buy coffee", "in_progress", "complete"),
+	]);
+	assert.equal(itemField("tasks.bulkComplete"), "status");
+	assert.equal(subjectName(bulk), "2 tasks");
+	assert.equal(savedText(bulk), "Saved. 2 tasks are complete.");
+	assert.deepEqual(openAfter(bulk), { href: "/tasks", label: "Open Tasks" });
+	const checklist = of("tasks.createSubtask", task, [change("Print bulletins", null, "added")]);
+	assert.equal(showsBefore(checklist, checklist.review.changes[0]), false, "a new item has no before");
+
+	const log = of("followups.recordOutcome", maria, [
+		change("outcome", null, "contacted"),
+		change("followUp", "not_started", "complete"),
+	]);
+	assert.equal(showsBefore(log, log.review.changes[0]), false);
+	assert.equal(showsBefore(log, log.review.changes[1]), true, "the follow-up's status before is shown");
+	assert.equal(savedText(log), "Saved. The contact with Maria Santos is logged.");
+	assert.deepEqual(openAfter(log), { href: `/people/${maria.id}`, label: "Open Maria Santos" });
+	assert.equal(savedText(review()), "Saved. Maria Santos is updated.");
+});
+
+test("INV-review-judgments: a recorded judgment's review shows exactly what was given, in the People screens' words", async () => {
+	const { afterOnly, editableChanges, fieldLabel, valueText } =
+		await import("../../../apps/web/src/features/evry/review/model.ts");
+	assert.equal(fieldLabel("chemistry"), "Team chemistry");
+	assert.equal(valueText("chemistry", { rating: "concern", notes: "Needs time" }), "Concern · Needs time");
+	assert.equal(valueText("committed", { score: 4, notes: null }), "4 of 5");
+	assert.equal(valueText("result", "qualified_with_notes"), "Qualified with notes");
+	assert.equal(valueText("occurredOn", "2026-10-12"), "Oct 12, 2026");
+	assert.equal(valueText("kind", "core_group"), "Core group");
+	assert.equal(valueText("commitment", "withdrawn"), "Withdrawn");
+	const interview = { operation: "people.createInterview" };
+	assert.equal(afterOnly(interview, "maturity"), true);
+	assert.equal(afterOnly(interview, "stage"), false);
+	assert.equal(afterOnly({ operation: "people.correctPersonRecord" }, "occurredOn"), false);
+	assert.equal(afterOnly({ operation: "people.mergePeople" }, "keeps"), true);
+	for (const operation of [
+		"people.createInterview",
+		"people.createAssessment",
+		"people.mergePeople",
+		"people.unmergePeople",
+	])
+		assert.deepEqual(
+			editableChanges({
+				operation,
+				review: { target: null, changes: [{ field: "occurredOn", before: null, after: "2026-10-12" }] },
+			}),
+			[],
+			operation,
+		);
+});
+
+const church = { kind: "plant", id: "22222222-2222-4222-8222-222222222222", label: "Hope Fellowship" };
+const CORE = { phase: 1, name: "Core Group Development" };
+const move = (to, direction, open) =>
+	review({
+		operation: "phases.transition",
+		review: {
+			target: church,
+			changes: [
+				{ field: "phase", before: CORE, after: to },
+				{ field: "direction", before: null, after: direction },
+				{ field: "reason", before: null, after: "Ready for launch teams" },
+				...(open ? [{ field: "openCriteria", before: null, after: open }] : []),
+			],
+		},
+	});
+
+test("INV-phase-review: a phase move names its phases, labels a move backward and never calls the church ready", () => {
+	const open = [{ label: "30 committed adults", status: "no data yet" }];
+	const forward = move({ phase: 2, name: "Launch Team Formation" }, "forward", open);
+	assert.equal(valueText("phase", CORE), "Core Group Development");
+	assert.equal(valueText("direction", "forward"), "Forward, to the next phase");
+	assert.deepEqual(openCriteria(forward), open);
+	assert.doesNotMatch(consequence(forward), /\bis ready\b/);
+	const backward = move({ phase: 0, name: "Discovery" }, "backward", null);
+	assert.equal(valueText("direction", "backward"), "Backward, to an earlier phase");
+	assert.equal(consequence(backward), "This is a move backward. The phase journey keeps every earlier move.");
+	assert.equal(openCriteria(backward), null);
+	assert.deepEqual(
+		editableChanges(forward).map((c) => c.field),
+		["reason"],
+	);
+	assert.deepEqual(reviseInput(forward, { reason: "Teams are forming" }), { toPhase: 2, reason: "Teams are forming" });
+});
+
+test("INV-phase-review: a signal review shows the signal's name and rebuilds its exact input", () => {
+	const PRAYER = { key: "prayer_rhythm_established", label: "Corporate prayer rhythm established" };
+	const facts = [
+		{ field: "signal", before: null, after: PRAYER },
+		{ field: "value", before: null, after: "yes" },
+		{ field: "asOf", before: null, after: "2026-11-09" },
+		{ field: "detail", before: null, after: "We started prayer and fasting this week." },
+	];
+	const attest = review({ operation: "signals.attest", review: { target: church, changes: facts } });
+	assert.equal(valueText("signal", PRAYER), "Corporate prayer rhythm established");
+	assert.equal(valueText("value", "not_yet"), "Not yet");
+	assert.equal(valueText("asOf", "today"), "Today, when you approve");
+	assert.deepEqual(reviseInput(attest, { detail: "We began praying and fasting together." }), {
+		key: PRAYER.key,
+		value: "yes",
+		asOf: "2026-11-09",
+		detail: "We began praying and fasting together.",
+	});
+	const retract = review({
+		operation: "signals.correct",
+		review: { target: church, changes: [facts[0], { field: "value", before: "yes", after: "retracted" }] },
+	});
+	assert.deepEqual(reviseInput(retract), { action: "retract", key: PRAYER.key });
+	const reaffirm = review({ operation: "signals.reaffirm", review: { target: church, changes: [facts[0]] } });
+	assert.deepEqual([reviseInput(reaffirm), editableChanges(reaffirm)], [{ key: PRAYER.key }, []]);
 });
 
 test("INV-notification-review a settings review groups each category's channels, a digest review names its schedule, and neither can be revised", () => {
@@ -177,8 +330,43 @@ test("AC:HH-05 INV-partial: a saved change that left anyone out counts who chang
 	const partial = [...all.slice(0, 3), person(4, "unchanged")];
 	assert.equal(peopleResult(saved(partial)), "3 of 4 changed");
 	assert.doesNotMatch(peopleResult(saved(partial)), /all|saved/i);
-	// A change that reached nobody else has no count.
 	assert.equal(peopleResult(review({ status: "approved", outcome: "completed", receipt: {} })), null);
+});
+
+test("INV-carry-over: a conversion revision keeps every link and ends only the ones ticked to end", () => {
+	const grace = "66666666-6666-4666-8666-666666666666";
+	const network = "44444444-4444-4444-8444-444444444444";
+	const link = (id, organization, kind) => ({
+		field: `link:${id}`,
+		before: { organization, kind, share: [] },
+		after: { carries: true, share: [] },
+	});
+	const convert = review({
+		operation: "discovery.convertToPlant",
+		review: {
+			target: { kind: "account", id: "a", label: "Morgan Hale" },
+			changes: [
+				{ field: "church", before: null, after: "Grace Point" },
+				{ field: "city", before: null, after: "Austin" },
+				link(grace, "Grace Austin", "Sending church"),
+				link(network, "Hill Country Network", "Network"),
+			],
+		},
+	});
+	assert.deepEqual(
+		editableChanges(convert).map((c) => c.field),
+		[`link:${grace}`, `link:${network}`],
+	);
+	assert.deepEqual(reviseInput(convert), { name: "Grace Point", city: "Austin", end: [] });
+	assert.deepEqual(
+		reviseInput(convert, {
+			[`link:${grace}`]: JSON.stringify({ carries: true, share: [] }),
+			[`link:${network}`]: JSON.stringify({ carries: false, share: [] }),
+		}),
+		{ name: "Grace Point", city: "Austin", end: [network] },
+	);
+	assert.equal(carryOverText({ carries: true, share: [] }), "Stays connected. It sees nothing new.");
+	assert.equal(carryOverText({ carries: false, share: [] }), "The connection ends.");
 });
 
 test("INV-meetings-review: a Meetings review is revised by asking Evry, and its lists read one entry per line", async () => {
@@ -199,4 +387,305 @@ test("INV-meetings-review: a Meetings review is revised by asking Evry, and its 
 	assert.equal(fieldLabel("tasks", "privacy.setSharing"), "Tasks");
 	assert.equal(fieldLabel("presence:Maria Santos"), "Maria Santos");
 	assert.equal(valueText("attended", review.review.changes[0].after), "Maria Santos (first Vision)\nAlex Rivera");
+});
+
+test("INV-church-digest-review a church digest schedule review reads as the church digest, opens Church settings and is revised only by asking Evry", async () => {
+	const { fieldLabel, isSettings, operationTitle, settingsLink, valueText } =
+		await import("../../../apps/web/src/features/evry/review/model.ts");
+	const schedule = review({
+		operation: "church.digestSchedule.set",
+		review: {
+			target: { kind: "church", id: "x", label: "Hope Fellowship" },
+			changes: [
+				{ field: "digestSchedule", before: "Weekly on Sundays at 4:00 PM", after: "Weekly on Mondays at 8:00 AM" },
+			],
+		},
+	});
+	assert.equal(isSettings(schedule.operation), true);
+	assert.deepEqual(settingsLink(schedule.operation), { href: "/settings/church", label: "Open Church settings" });
+	assert.equal(fieldLabel("digestSchedule", schedule.operation), "Church digest");
+	assert.equal(valueText("digestSchedule", "Off"), "Off");
+	assert.equal(valueText("digestSchedule", "Daily at 7:00 AM"), "Daily at 7:00 AM");
+	assert.deepEqual(editableChanges(schedule), []);
+	assert.equal(operationTitle(schedule.operation), "Change the church digest schedule");
+});
+
+test("INV-evry-recipes: an invitation review is named after its meeting, new or existing, and opens the meeting once done", () => {
+	const meeting = { kind: "meeting", id: "44444444-4444-4444-8444-444444444444", label: "Vision night" };
+	const step = (title) => ({
+		field: "meeting",
+		before: null,
+		after: { title, when: "Tue, Oct 20, 2026, 6:30 PM CDT", venue: "Northside Library", isNew: true },
+	});
+	const created = review({
+		operation: "evry.prepareMeetingInvitation",
+		review: { target: null, changes: [step("Vision Meeting #3")] },
+	});
+	assert.equal(invitationName(created), "Vision Meeting #3");
+	const existing = review({
+		operation: "evry.reuseRecipe",
+		review: { target: meeting, changes: [step("Vision night")] },
+	});
+	assert.equal(invitationName(existing), "Vision night");
+	assert.equal(openAfter(created), null);
+	assert.deepEqual(
+		openAfter({ ...existing, status: "approved", outcome: "completed", receipt: { meetingId: meeting.id } }),
+		{
+			href: `/meetings/${meeting.id}`,
+			label: "Open the meeting",
+		},
+	);
+});
+
+test("a completed invitation card says its email is delayed, in its text and its screen-reader text, and nothing on it says the email was sent", () => {
+	const card = (operation, label, changes, notes) =>
+		review({
+			operation,
+			status: "approved",
+			outcome: "completed",
+			mailDelayed: true,
+			review: { target: { kind: "invitation", id: "i", label }, changes, notes },
+		});
+	const cards = [
+		card(
+			"seats.invite",
+			"Hope Fellowship",
+			[
+				{ field: "invitation", before: null, after: "ana@example.test" },
+				{ field: "role", before: null, after: "admin" },
+			],
+			["Everyfield emails ana@example.test a link to join as an Admin. It works for 30 days."],
+		),
+		card(
+			"seats.resendInvitation",
+			"jordan@example.test",
+			[{ field: "invitation", before: "pending", after: "sent_again" }],
+			["Everyfield emails jordan@example.test a new link. The earlier link stops working."],
+		),
+		...["sending church", "network"].map((after) =>
+			card(
+				"associations.invite",
+				"Grace Austin",
+				[
+					{ field: "connection", before: null, after },
+					{ field: "recipientEmail", before: null, after: "connect@example.test" },
+				],
+				["Nothing is shared until they accept."],
+			),
+		),
+	];
+	const said = cards.map((c) => [
+		delayedText(c),
+		...shownChanges(c).map((x) => `${fieldLabel(x.field)}: ${valueText(x.field, x.after)}`),
+		...shownNotes(c),
+	]);
+	const connection = [
+		"The invitation to Grace Austin is saved, but its email is delayed. They have 30 days to accept. You do not need to send it again unless it expires.",
+		"Email: connect@example.test",
+		"Nothing is shared until they accept.",
+	];
+	assert.deepEqual(said, [
+		[
+			"The invitation to ana@example.test is saved, but its email is delayed. You do not need to send it again unless it expires.",
+			"Invitation: ana@example.test",
+			"Role: Admin",
+		],
+		[
+			"The invitation to jordan@example.test is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.",
+			"Invitation: New link",
+		],
+		connection.toSpliced(1, 0, "Connection: Sending church"),
+		connection.toSpliced(1, 0, "Connection: Network"),
+	]);
+	for (const c of cards) {
+		assert.equal(savedText(c), delayedText(c));
+		for (const over of [{ mailDelayed: undefined }, { outcome: null }, { outcome: "refused" }, { outcome: "failed" }]) {
+			const plain = { ...c, ...over };
+			assert.equal(delayedText(plain), null);
+			assert.deepEqual(shownChanges(plain), c.review.changes);
+			assert.deepEqual(shownNotes(plain), c.review.notes);
+		}
+	}
+	assert.equal(delayedText(review({ outcome: "completed", mailDelayed: true })), null);
+});
+
+test("INV-evry-collision: a task handoff that no longer applies is not shown as already saved", () => {
+	const change = (field, before, after) => ({ field, before, after });
+	const handoff = change("openTasksNeedingOwner", null, 1);
+	const rows = (changes, earlier) =>
+		draftRows({ operation: "people.changeStatus", review: { target: null, changes, earlier } }).map((r) => [
+			r.field,
+			r.already,
+		]);
+	const move = change("stage", "leader", "prospect");
+	assert.deepEqual(rows([move], [move, handoff]), [["stage", false]]);
+	assert.deepEqual(rows([move, handoff], [move, handoff]), [
+		["stage", false],
+		["openTasksNeedingOwner", false],
+	]);
+	assert.deepEqual(rows([], [change("city", "Elgin", "Austin")]), [["city", true]]);
+});
+
+test("an approved end shows plain words, and a withdrawn person never reads as having finished", async () => {
+	const { pipelineRefusalText, reviewTitle } = await import("../../../apps/web/src/features/evry/review/model.ts");
+	for (const label of ["Completed", "Withdrawn"]) {
+		const ended = review({
+			operation: "development.updateEnrollment",
+			review: { target: maria, changes: [{ field: "status", before: "Active", after: label }] },
+			status: "approved",
+			outcome: "completed",
+		});
+		assert.equal(reviewTitle(ended), "End an enrollment");
+		assert.equal(savedText(ended), `Saved. Maria Santos's enrollment has ended as ${label}.`);
+		assert.doesNotMatch(savedText(ended), /finished/);
+		assert.deepEqual(
+			[fieldLabel("status"), valueText("status", "Active"), valueText("status", label)],
+			["Status", "Active", label],
+		);
+	}
+	const changed = review({
+		operation: "development.updateEnrollment",
+		review: { target: maria, changes: [{ field: "cohort", before: "Fall", after: "Winter" }] },
+	});
+	assert.equal(reviewTitle(changed), "Update an enrollment");
+	assert.equal(savedText(changed), "Saved. Maria Santos's enrollment is updated.");
+	const refusal = (code) => pipelineRefusalText(code, "development.updateEnrollment", "Maria Santos");
+	assert.equal(refusal("enrollment_ended"), "Maria Santos's enrollment has already ended, so nothing was saved.");
+	assert.match(refusal("revision_conflict"), /^Maria Santos's enrollment changed after Evry prepared this/);
+	assert.match(refusal("access_denied"), /^Your seat no longer allows this change/);
+});
+
+test("a Discovery template review is a private document of the planter's own, and opens it in Documents once saved", () => {
+	const made = review({
+		operation: "documents.createMineFromTemplate",
+		review: {
+			target: { kind: "template", id: "bylaws", label: "Bylaws" },
+			changes: [{ field: "template", before: null, after: "Bylaws" }],
+			private: true,
+		},
+	});
+	assert.equal(operationTitle(made.operation), "New document from a template");
+	assert.equal(
+		consequence(made),
+		"The new document opens in Documents. It's private: only you can open it. Fill in the blanks there. A template is starting text, not legal advice.",
+	);
+	assert.equal(documentResult(made), null);
+	assert.equal(savedText(made), "Saved. Bylaws is in your Documents.");
+	assert.deepEqual(documentResult({ ...made, receipt: { receiptId: "d1", revision: "1" } }), {
+		href: "/documents/written/d1",
+		label: "Open the new document",
+	});
+});
+
+test("an account's own document review says it is private, never that it is for a church to edit", () => {
+	const saving = (operation, over) =>
+		review({
+			operation,
+			review: { target: null, changes: [{ field: "title", before: null, after: "Hopes" }], ...over },
+		});
+	for (const operation of ["documents.saveNative", "documents.importTextOrWord"]) {
+		assert.equal(
+			consequence(saving(operation, { private: true })),
+			"The new document opens in Documents. It's private: only you can open it.",
+		);
+		assert.match(consequence(saving(operation, {})), /for your church to edit\.$/);
+	}
+	assert.match(documentRefusalText("access_denied", true), /^Your account no longer allows/);
+	assert.match(documentRefusalText("access_denied"), /^Your seat no longer allows/);
+});
+
+test("INV-native-handoff: a change Evry could not make points to the screen that makes it", () => {
+	const task = { kind: "task", id: "44444444-4444-4444-8444-444444444444", label: "Order launch banners" };
+	const refused = (operation, target, receipt = { code: "conflict" }) =>
+		review({ operation, status: "approved", outcome: "refused", receipt, review: { target, changes: [] } });
+	const meeting = "55555555-5555-4555-8555-555555555555";
+	assert.deepEqual(
+		[
+			screenFor(refused("evry.prepareMeetingInvitation", null)),
+			screenFor(refused("evry.prepareMeetingInvitation", null, { code: "conflict", meetingId: meeting })),
+			screenFor(refused("people.executeBulkImport", null)),
+			screenFor(refused("tasks.complete", task)),
+			screenFor(refused("teams.assignRole", maria)),
+			screenFor(refused("notifications.markSelectedRead", null)),
+			screenFor(refused("people.createCommitment", maria)),
+			screenFor(refused("people.createPerson", null)),
+			screenFor(refused("meetings.checkIn", { kind: "meeting", id: meeting, label: "Vision night" })),
+			screenFor(refused("meetings.schedule", null)),
+			screenFor(refused("communication.sendReviewed", { kind: "communication", id: "m", label: "Welcome" })),
+			screenFor(review({ operation: "communication.sendReviewed", stale: "message" })),
+			screenFor(review({ operation: "meetings.checkIn", status: "approved", outcome: "failed", receipt: null })),
+		],
+		[
+			{ href: "/meetings", label: "Open Meetings" },
+			{ href: `/meetings/${meeting}`, label: "Open the meeting" },
+			{ href: "/people/import", label: "Open Import" },
+			{ href: `/tasks?task=${task.id}`, label: "Open task" },
+			{ href: "/ministries", label: "Open Ministries" },
+			{ href: "/notifications", label: "Open notifications" },
+			{ href: `/people/${maria.id}`, label: "Open Maria Santos" },
+			{ href: "/people", label: "Open People" },
+			{ href: `/meetings/${meeting}`, label: "Open the meeting" },
+			{ href: "/meetings", label: "Open Meetings" },
+			{ href: "/communication", label: "Open Messages" },
+			{ href: "/communication", label: "Open Messages" },
+			{ href: "/meetings", label: "Open Meetings" },
+		],
+	);
+	const hidden = {
+		...refused("people.createCommitment", maria),
+		review: { target: maria, changes: [], withheld: true },
+	};
+	assert.equal(screenFor(hidden), null, "a record the planter can no longer see names no screen");
+});
+
+test("INV-native-handoff: a Documents, Wiki, Launch, Plant Intelligence or Settings change Evry could not make points to its screen", () => {
+	const refused = (operation, target) =>
+		review({
+			operation,
+			status: "approved",
+			outcome: "refused",
+			receipt: { code: "conflict" },
+			review: { target, changes: [] },
+		});
+	const church = { kind: "church", id: "66666666-6666-4666-8666-666666666666", label: "Harvest Point" };
+	const policy = {
+		kind: "document",
+		id: "77777777-7777-4777-8777-777777777777",
+		label: "Conflict of Interest Policy",
+		href: "/documents/church/77777777-7777-4777-8777-777777777777",
+	};
+	const article = {
+		kind: "article",
+		id: "a",
+		label: "Finding a Coach/Mentor",
+		href: "/wiki/discovery/finding-a-coach-mentor",
+	};
+	assert.deepEqual(
+		[
+			screenFor(refused("documents.saveNative", policy)),
+			screenFor(refused("documents.createFromTemplate", { kind: "template", id: "bylaws", label: "Bylaws" })),
+			screenFor(refused("documents.archive", { kind: "document", id: policy.id, label: policy.label })),
+			screenFor(refused("wiki.bookmarks.set", article)),
+			screenFor(refused("launch.completeMilestone", church)),
+			screenFor(
+				review({ operation: "launch.saveDebriefDraft", stale: "launch", review: { target: church, changes: [] } }),
+			),
+			screenFor(refused("intelligence.submitFeedback", church)),
+			screenFor(refused("plant.updateProfile", church)),
+			screenFor(refused("settings.saveSection", { kind: "account", id: "a", label: "Ruth Allen" })),
+			screenFor(refused("notifications.setPreferences", null)),
+		],
+		[
+			{ href: policy.href, label: "Open Conflict of Interest Policy" },
+			{ href: "/documents/church", label: "Open Church documents" },
+			{ href: "/documents", label: "Open Documents" },
+			{ href: article.href, label: "Open Finding a Coach/Mentor" },
+			{ href: "/launch", label: "Open Launch" },
+			{ href: "/launch", label: "Open Launch" },
+			{ href: "/intelligence", label: "Open Plant Intelligence" },
+			{ href: "/settings/church", label: "Open Church settings" },
+			{ href: "/settings/account", label: "Open your account" },
+			{ href: "/settings/notifications", label: "Open Notifications settings" },
+		],
+	);
 });

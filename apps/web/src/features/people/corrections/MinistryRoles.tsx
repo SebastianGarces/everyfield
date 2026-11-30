@@ -1,5 +1,6 @@
 "use client";
 
+import { dayText } from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/teams";
 import { Calendar03Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import {
@@ -13,25 +14,19 @@ import {
 	Input,
 	IntentLink,
 	Textarea,
-	useToast,
+	toast,
 } from "@everyfield/ui/controls";
 import { useOptimistic, useState, useTransition } from "react";
 import type { z } from "zod";
 import { RecordDialog, SaveNotice, useSaveIntent } from "../../../components/save/parts.tsx";
 import { correctTenure } from "../../teams/actions.ts";
 import { roleDateProblems } from "./model.ts";
-import { dayText, problemText } from "../../teams/model.ts";
+import { problemText } from "../../teams/model.ts";
 
 type Role = z.infer<typeof c.assignmentRow>;
 type Form = { role: Role; startedOn: string; endedOn: string; reason: string; problem?: string };
 
-/**
- * The person's ministry roles, now and before (REQ-TEAM-006). An Owner or Admin can correct a role's recorded start or
- * end date with a reason; the row shows the new dates at once, keeps them when the save is confirmed and goes back with
- * the reason when it is refused. The ministry's history names the old and new dates, the reason and who made it.
- */
 export function MinistryRoles({ initial, canCorrect }: { initial: Role[]; canCorrect: boolean }) {
-	const toast = useToast();
 	const [roles, setRoles] = useState(initial);
 	const [shown, project] = useOptimistic(roles, (list: Role[], next: Role) =>
 		list.map((r) => (r.tenureId === next.tenureId ? next : r)),
@@ -78,7 +73,7 @@ export function MinistryRoles({ initial, canCorrect }: { initial: Role[]; canCor
 
 	return (
 		<Card as="section" aria-labelledby="ministry-roles">
-			<CardHeader className="mb-2">
+			<CardHeader>
 				<CardHeading>
 					<CardTitle id="ministry-roles" size="sm">
 						Ministry roles
@@ -97,7 +92,7 @@ export function MinistryRoles({ initial, canCorrect }: { initial: Role[]; canCor
 								<span className="font-medium text-ink">{r.roleName}</span>
 								<IntentLink
 									href={`/ministries/${r.teamId}`}
-									className="w-fit cursor-pointer text-sm text-text-2 underline-offset-2 hover:underline"
+									className="w-fit text-sm text-text-2 underline-offset-2 hover:underline"
 								>
 									{r.teamName}
 								</IntentLink>
@@ -135,7 +130,6 @@ function DatesDialog({
 	onSubmit: (f: Form) => boolean;
 }) {
 	const [f, setF] = useState(form);
-	// A form a refusal opened again shows its problems at once; a new one after its first submit.
 	const [touched, setTouched] = useState(form.problem !== undefined);
 	const ended = f.role.endedOn !== null;
 	const problems = touched ? roleDateProblems(f) : {};

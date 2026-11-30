@@ -12,9 +12,21 @@ import type { Database } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
-import type { RequestActor } from "../access/session.ts";
+import type { RequestActor, WriteTx } from "../access/session.ts";
 import { corpusCtes } from "./corpus.ts";
-import { deny, meSql, runWrite, selectedOwner, WikiOutcome, parse } from "./core.ts";
+import {
+	accessDenied,
+	claimedWrite,
+	deny,
+	meSql,
+	ownWrite,
+	runWrite,
+	selectedOwner,
+	WikiOutcome,
+	parse,
+	type Runner,
+} from "./core.ts";
+import type { PeopleContext } from "@everyfield/contracts/people";
 
 type ReadingValue = z.infer<typeof readingResult>;
 type OrderValue = z.infer<typeof sourceOrderResult>;
@@ -45,7 +57,7 @@ function duplicates(ids: string[]): boolean {
 }
 
 async function saveReading(
-	db: Database,
+	run: Runner,
 	authority: RequestActor,
 	operation: string,
 	input: {
@@ -60,12 +72,10 @@ async function saveReading(
 	const fraction = input.input.fraction ?? "0";
 	const desired = input.input.desired ?? false;
 	const plantId = input.input.plantId ?? null;
-	// Only bookmark checks and bumps the reading revision. Progress and views are monotone merges that keep it.
-	// A row starts at revision 1 (the column's floor), so a page that loaded before any row ("0") matches 1.
 	const expected = !input.expectedRevision || input.expectedRevision === "0" ? "1" : input.expectedRevision;
 	const fresh = mode === "bookmark" ? sql`COALESCE(e.revision, 1)::text = ${expected}` : sql`true`;
 	const current = mode === "bookmark" ? sql`reading.revision::text = ${expected}` : sql`true`;
-	return runWrite(db, authority, account, operation, input, readingResult, async (tx) => {
+	return run(account, operation, input, readingResult, async (tx) => {
 		const result = await tx.execute(sql`WITH ${corpusCtes({ authority, owner }, { kind: "current" })},
 			visible AS (
 				SELECT * FROM picked WHERE article_id = ${input.input.articleId}::uuid AND NOT hidden LIMIT 1
@@ -117,11 +127,7 @@ async function saveReading(
 						WHEN ${mode} = 'progress' AND ${fraction}::numeric > 0.80 THEN ${fraction}::numeric
 						ELSE NULL END,
 					COALESCE(e.policy_version, 'wiki-reading-v1'),
-					-- Any read of a meaningful revision marks it read: opening the article clears "Updated since you read it".
-					CASE
-						WHEN v.meaningful
-							THEN GREATEST(COALESCE(e.last_read_meaningful_sequence, 0), v.meaningful_sequence)
-						ELSE COALESCE(e.last_read_meaningful_sequence, 0) END,
+					GREATEST(COALESCE(e.last_read_meaningful_sequence, 0), v.meaningful_sequence),
 					CASE WHEN ${mode} = 'bookmark' THEN ${desired}::boolean ELSE COALESCE(e.bookmarked, false) END,
 					COALESCE(e.revision, 1) + CASE WHEN ${mode} = 'bookmark' THEN 1 ELSE 0 END
 				FROM me m
@@ -160,7 +166,6 @@ async function saveReading(
 				(SELECT completed FROM ins) AS completed,
 				(SELECT bookmarked FROM ins) AS bookmarked,
 				(SELECT last_read FROM ins) AS last_read,
-				(SELECT meaningful FROM visible) AS meaningful,
 				(SELECT meaningful_sequence FROM visible) AS visible_sequence,
 				(SELECT bookmarked FROM existing) AS stored_bookmarked,
 				(SELECT revision::text FROM existing) AS stored_revision,
@@ -177,7 +182,6 @@ async function saveReading(
 				completed: z.boolean().nullable(),
 				bookmarked: z.boolean().nullable(),
 				last_read: z.coerce.number().nullable(),
-				meaningful: z.boolean().nullable(),
 				visible_sequence: z.coerce.number().nullable(),
 				stored_bookmarked: z.boolean().nullable(),
 				stored_revision: z.string().nullable(),
@@ -186,7 +190,7 @@ async function saveReading(
 				stored_last_read: z.coerce.number().nullable(),
 			})
 			.parse(result.rows[0]);
-		if (!row.allowed) deny();
+		if (!row.allowed) deny("access_denied");
 		if (!row.entitled) throw new WikiOutcome(readingValue({ errorCode: "content_access_denied", written: false }));
 		if (mode === "bookmark" && row.stored_revision && row.stored_bookmarked === desired) {
 			const completed = row.stored_completed === true;
@@ -198,8 +202,7 @@ async function saveReading(
 					completed,
 					observedFraction: row.stored_fraction ?? "0",
 					bookmarked: desired,
-					meaningfulUpdateLabel:
-						completed && row.meaningful === true && (row.visible_sequence ?? 0) > (row.stored_last_read ?? 0),
+					meaningfulUpdateLabel: completed && (row.visible_sequence ?? 0) > (row.stored_last_read ?? 0),
 					earnedCreditRetained: completed,
 				}),
 			);
@@ -209,11 +212,11 @@ async function saveReading(
 		return readingValue({
 			errorCode: null,
 			written: true,
-			revision: row.written_revision!,
+			revision: row.written_revision,
 			completed,
 			observedFraction: row.fraction ?? "0",
 			bookmarked: row.bookmarked === true,
-			meaningfulUpdateLabel: completed && row.meaningful === true && (row.visible_sequence ?? 0) > (row.last_read ?? 0),
+			meaningfulUpdateLabel: completed && (row.visible_sequence ?? 0) > (row.last_read ?? 0),
 			earnedCreditRetained: completed,
 		});
 	});
@@ -221,15 +224,21 @@ async function saveReading(
 
 export function updateProgress(db: Database, authority: RequestActor, raw: unknown) {
 	const input = parse(updateProgressRequest, raw);
-	return saveReading(db, authority, "wiki.reading.updateProgress", input, "progress");
+	return saveReading(ownWrite(db, authority), authority, "wiki.reading.updateProgress", input, "progress");
 }
 export function recordView(db: Database, authority: RequestActor, raw: unknown) {
 	const input = parse(recordViewRequest, raw);
-	return saveReading(db, authority, "wiki.reading.recordView", input, "view");
+	return saveReading(ownWrite(db, authority), authority, "wiki.reading.recordView", input, "view");
 }
 export function setBookmark(db: Database, authority: RequestActor, raw: unknown) {
 	const input = parse(setBookmarkRequest, raw);
-	return saveReading(db, authority, "wiki.bookmarks.set", input, "bookmark");
+	return saveReading(ownWrite(db, authority), authority, "wiki.bookmarks.set", input, "bookmark");
+}
+export async function setBookmarkIn(tx: WriteTx, context: PeopleContext, raw: unknown) {
+	const input = parse(setBookmarkRequest, raw);
+	const claimed = await claimedWrite(tx, context.session, context.selected);
+	if (!claimed) return accessDenied();
+	return saveReading(claimed.run, claimed.authority, "wiki.bookmarks.set", input, "bookmark");
 }
 
 export async function setSourceOrder(

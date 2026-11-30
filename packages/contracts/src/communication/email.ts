@@ -1,12 +1,26 @@
 import { FONT, escapeHtml, renderBody, type RenderMode } from "./html.ts";
 
-// The one place that builds the HTML of a church email. Delivery seals its output and the Messages preview shows the
-// same string in an isolated frame, so the preview cannot drift from the inbox. It is plain TypeScript with no app,
-// database or environment dependency. The layout is system code: tables and inline styles only, no `<style>` block,
-// no external CSS or fonts. Author HTML never reaches it unsanitized.
+export type EmailContext = {
+	churchName: string;
+	mailingAddress: string | null;
+	unsubscribeUrl?: string;
+	guardianOf?: readonly string[];
+};
 
-/** `unsubscribeUrl`: the recipient's own Messages Unsubscribe page. A preview has none, so it shows no link. */
-export type EmailContext = { churchName: string; unsubscribeUrl?: string };
+const MISSING_ADDRESS = "Mailing address missing. Add it in Church profile before this email can go out.";
+
+function namesList(names: readonly string[]): string {
+	if (names.length <= 1) return names[0] ?? "";
+	return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+export const guardianNote = (children: readonly string[]) =>
+	`We are sending you this email as the parent or guardian of ${namesList(children)}.`;
+
+function guardianLine(children: readonly string[] | undefined): string {
+	if (!children?.length) return "";
+	return `<p style="margin:0 0 18px 0;padding:10px 12px;background-color:#F4F2EE;font-size:14px;line-height:1.5;color:#3A3F3B;">${escapeHtml(guardianNote(children))}</p>`;
+}
 
 const INK = "#181D19";
 
@@ -22,7 +36,6 @@ const blockStyles: Record<string, string> = {
 		"margin:0 0 14px 0;padding-left:14px;border-left:3px solid #E7E4DE;font-size:16px;line-height:1.6;color:#3A3F3B;",
 };
 
-/** Sanitized author markup has no attributes except `href`, so bare tags are the author's and get inline styles. */
 function inlineStyles(body: string): string {
 	return body
 		.replace(/<(p|h1|h2|h3|ul|ol|li|blockquote)>/g, (_m, tag: string) => `<${tag} style="${blockStyles[tag]}">`)
@@ -34,8 +47,25 @@ function initials(name: string): string {
 		.split(/\s+/)
 		.filter(Boolean)
 		.slice(0, 2)
-		.map((word) => Array.from(word)[0]!.toUpperCase());
+		.flatMap((word) => Array.from(word).slice(0, 1))
+		.map((letter) => letter.toUpperCase());
 	return letters.join("") || "•";
+}
+
+function addressLine(church: string, address: string | null): string {
+	if (address === null) return `<span data-mailing-address="missing" style="color:#B42318;">${MISSING_ADDRESS}</span>`;
+	return `<span data-mailing-address>${church} · ${escapeHtml(address)}</span>`;
+}
+
+export function renderEmailText(body: string, context: EmailContext): string {
+	const church = context.churchName.trim() || "Your church";
+	const address = context.mailingAddress;
+	const footer = [
+		`You get this email because you are part of ${church}.`,
+		address === null ? MISSING_ADDRESS : `${church} · ${address}`,
+		...(context.unsubscribeUrl ? [`Unsubscribe: ${context.unsubscribeUrl}`] : []),
+	];
+	return `${body}\n\n--\n${footer.join("\n")}`;
 }
 
 function unsubscribeLink(url: string | undefined): string {
@@ -43,7 +73,6 @@ function unsubscribeLink(url: string | undefined): string {
 	return ` <a href="${escapeHtml(url)}" style="color:#666A64;text-decoration:underline;">Unsubscribe</a>`;
 }
 
-/** The complete HTML document for one recipient: layout, the rendered body and the RSVP button. */
 export function renderEmailHtml(
 	body: string,
 	merge: Readonly<Record<string, string>>,
@@ -66,8 +95,8 @@ export function renderEmailHtml(
 		`<td width="34" height="34" align="center" valign="middle" bgcolor="${INK}" style="width:34px;height:34px;background-color:${INK};color:#F6F0E9;font-family:${FONT};font-size:13px;font-weight:700;">${escapeHtml(initials(context.churchName))}</td>` +
 		`<td style="padding-left:10px;font-family:${FONT};font-size:15px;font-weight:600;color:${INK};">${church}</td>` +
 		`</tr></table></td></tr>` +
-		`<tr><td bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 30px 28px 30px;font-family:${FONT};font-size:16px;line-height:1.6;color:#3A3F3B;">${content}</td></tr>` +
-		`<tr><td align="center" style="padding:18px 10px 0 10px;font-family:${FONT};font-size:12.5px;line-height:1.6;color:#666A64;">You get this email because you are part of ${church}.${unsubscribeLink(context.unsubscribeUrl)}</td></tr>` +
+		`<tr><td bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 30px 28px 30px;font-family:${FONT};font-size:16px;line-height:1.6;color:#3A3F3B;">${guardianLine(context.guardianOf)}${content}</td></tr>` +
+		`<tr><td align="center" style="padding:18px 10px 0 10px;font-family:${FONT};font-size:12.5px;line-height:1.6;color:#666A64;">You get this email because you are part of ${church}.${unsubscribeLink(context.unsubscribeUrl)}<br>${addressLine(church, context.mailingAddress)}</td></tr>` +
 		`</table>` +
 		`<!--[if mso]></td></tr></table><![endif]-->` +
 		`</td></tr></table></body></html>`

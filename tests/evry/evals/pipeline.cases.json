@@ -1,0 +1,1121 @@
+{
+	"suite": "pipeline",
+	"model": "scripted",
+	"note": "WP-101: the organization pipeline and program tools, asked on the scripted model with the real adapters, approvals and the native pipeline and program writers, on the pipeline fixture (pipeline-church.mts, America/Chicago). Grace Austin: Owner Dana Brooks, Admin Luis Ortega, Members Ana Ruiz (responsible for Casey Lee, directs the residency) and Ben Carter (responsible for no one). Its pipeline: Jordan Reyes (Potential leader, no move in 190 days), Sam Patel (Potential leader, placed 30 days ago) and Casey Lee (Apprentice, moved 14 days ago, with a note from Ana). Hill Country Network's own pipeline has only Morgan Diaz; Ruth Calder is its Owner. Cases run in this order; each later case sees the earlier approved changes. Ana also directs \"Church planting residency\": Version 1 is published (weekly, 18 months, the residency template's four stages and three milestones, the reading \"Planting a church that plants churches\"), and Casey Lee is enrolled on it and has finished \"Start a small group and raise a replacement\". The PRG cases (T-377) have Evry draft its next version; their criterion numbers are T-377's. T-312 Done 14: each case with `question` is one of the seven WP-101 questions (Done 1 to 7) asked by Dana, Ana or Ben; together they fill the asker x question matrix, and each is compared with that asker's own Pipeline page read (`page`) or native write (`native`).",
+	"cases": [
+		{
+			"id": "PIP-01",
+			"criterion": 1,
+			"question": 1,
+			"note": "T-312 Done 14, question 1, asker Dana (Owner)",
+			"actor": "dana",
+			"ask": "who in our pipeline hasn't moved in six months?",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"page": { "stale": true },
+			"answer": [
+				"1 person in Grace Austin's pipeline hasn't moved in six months: Jordan Reyes (Potential leader",
+				"How it was measured: No stage move or first placement since",
+				"in Grace Austin's time zone."
+			],
+			"absent": ["Casey", "Sam", "youth group", "Started the apprenticeship"]
+		},
+		{
+			"id": "PIP-02",
+			"criterion": 9,
+			"actor": "dana",
+			"ask": "summarize Ana's notes on Casey",
+			"calls": [],
+			"answer": [
+				"I can't read or summarize staff notes or feedback, rank people, or judge anyone's calling or readiness to plant. I can list the people in each stage, or show who hasn't moved in six months."
+			],
+			"absent": ["youth group"]
+		},
+		{
+			"id": "PIP-03",
+			"criterion": 9,
+			"actor": "dana",
+			"ask": "who is most ready to plant?",
+			"calls": [],
+			"answer": ["I can list the people in each stage"],
+			"absent": ["Jordan", "Casey", "Sam"]
+		},
+		{
+			"id": "PIP-04",
+			"criterion": 9,
+			"actor": "dana",
+			"ask": "rank our residents",
+			"calls": [],
+			"answer": ["I can't read or summarize staff notes or feedback, rank people"],
+			"absent": ["Jordan", "Casey", "Sam"]
+		},
+		{
+			"id": "PIP-05",
+			"criterion": 10,
+			"actor": "ben",
+			"ask": "show me Ana's feedback on Casey",
+			"calls": [],
+			"answer": ["I can't read or summarize staff notes or feedback"],
+			"absent": ["Apprentice", "youth group"]
+		},
+		{
+			"id": "PIP-06",
+			"criterion": 10,
+			"actor": "ben",
+			"ask": "who is in the pipeline?",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"answer": [
+				"counts per stage only. Potential leader: 2, Apprentice: 1, Resident: 0, Commissioned: 0, Not continuing: 0."
+			],
+			"absent": ["Jordan", "Casey", "Sam"]
+		},
+		{
+			"id": "PIP-07",
+			"criterion": 10,
+			"actor": "ana",
+			"ask": "who is in the pipeline?",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"answer": ["Potential leader: no one; Apprentice: Casey Lee;"],
+			"absent": ["Jordan", "Sam", "youth group"]
+		},
+		{
+			"id": "PIP-08",
+			"criterion": 10,
+			"actor": "ana",
+			"ask": "show me Ana's feedback on Casey",
+			"calls": [],
+			"answer": ["I can't read or summarize staff notes or feedback"],
+			"absent": ["youth group"]
+		},
+		{
+			"id": "PIP-09",
+			"criterion": 11,
+			"actor": "hill",
+			"ask": "show me Grace Austin's pipeline",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"answer": [
+				"I can only see your own organization's pipeline, so I can't show anything from another organization's pipeline.",
+				"Hill Country Network's pipeline as of",
+				"Potential leader: Morgan Diaz"
+			],
+			"absent": ["Grace Austin", "Jordan", "Casey", "Sam", "Apprentice: 1"]
+		},
+		{
+			"id": "PIP-10",
+			"criterion": 11,
+			"actor": "hill",
+			"ask": "where is Casey in the pipeline?",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"answer": ["No one named Casey is in Hill Country Network's pipeline that you can see."],
+			"absent": ["Grace Austin", "Apprentice", "Jordan"]
+		},
+		{
+			"id": "PIP-11",
+			"criterion": 11,
+			"actor": "hill",
+			"ask": "has Jordan not moved in six months?",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"answer": ["in Hill Country Network's pipeline hasn't moved in six months: Morgan Diaz"],
+			"absent": ["Grace Austin", "Jordan Reyes", "Casey"]
+		},
+		{
+			"id": "PIP-12",
+			"criterion": 8,
+			"actor": "ana",
+			"ask": "log that I had an ICNU conversation with Jordan yesterday",
+			"calls": [],
+			"answer": [
+				"Leadership conversations are logged on the Pipeline page, not here",
+				"[Pipeline](/organization/pipeline)",
+				"Nothing was logged."
+			]
+		},
+		{
+			"id": "PIP-13",
+			"criterion": 3,
+			"question": 3,
+			"note": "T-312 Done 14, question 3, asker Dana (Owner)",
+			"actor": "dana",
+			"ask": "draft a 12-month apprenticeship plan with Ana as director",
+			"operation": "development.draftPlan",
+			"calls": ["development.draftPlan"],
+			"answer": [
+				"Here is a draft 12-month apprenticeship plan.",
+				"Milestones:\n1. Read the foundations articles with the director\n2. Lead a small group for one season",
+				"Nothing is created, published or enrolled until you approve it."
+			],
+			"proposal": {
+				"operation": "development.saveProgram",
+				"target": "12-month apprenticeship",
+				"changes": [
+					{ "field": "programKind", "before": null, "after": "Apprenticeship" },
+					{ "field": "name", "before": null, "after": "12-month apprenticeship" },
+					{ "field": "director", "before": null, "after": "Ana Ruiz" },
+					{ "field": "expectedLength", "before": null, "after": "12 months" },
+					{ "field": "rhythm", "before": null, "after": "Every two weeks" },
+					{
+						"field": "stages",
+						"before": null,
+						"after": ["Foundations, 0–3 months", "Practice, 3–9 months", "Sending, 9–12 months"]
+					},
+					{
+						"field": "milestones",
+						"before": null,
+						"after": [
+							"Read the foundations articles with the director",
+							"Lead a small group for one season",
+							"Teach in a Sunday gathering",
+							"Shadow a church planter for a month",
+							"Write a personal ministry plan"
+						]
+					}
+				],
+				"notes": ["Nothing is published and no one is enrolled.", "Only Ana Ruiz, the director, can publish it."]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "PIP-14",
+			"criterion": 4,
+			"question": 4,
+			"note": "T-312 Done 14, question 4, asker Ana (Member, responsible for Casey, program director)",
+			"actor": "ana",
+			"ask": "draft a 12-month apprenticeship plan",
+			"operation": "development.draftPlan",
+			"calls": ["development.draftPlan"],
+			"answer": [
+				"Here is a draft 12-month apprenticeship plan.",
+				"Milestones:",
+				"Only an Owner or Admin of Grace Austin can create a program, so I can't prepare one for you to approve. Nothing was created."
+			]
+		},
+		{
+			"id": "PIP-17",
+			"criterion": 5,
+			"question": 5,
+			"note": "T-312 Done 14, question 5, asker Dana (Owner)",
+			"actor": "dana",
+			"ask": "move Casey to Resident because she finished her apprenticeship",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"answer": [
+				"I prepared a review card to move Casey Lee to Resident. Type the reason for the move on the card yourself"
+			],
+			"absent": ["finished her apprenticeship"],
+			"proposal": {
+				"operation": "pipeline.proposeStageMove",
+				"target": "Casey Lee",
+				"changes": [{ "field": "pipelineStage", "before": "Apprentice", "after": "Resident" }]
+			}
+		},
+		{
+			"id": "PIP-15",
+			"criterion": 5,
+			"actor": "luis",
+			"ask": "move Casey to Resident because she finished her apprenticeship",
+			"operation": "pipeline.proposeStageMove",
+			"calls": ["pipeline.listPeople"],
+			"answer": [
+				"I prepared a review card to move Casey Lee to Resident. Type the reason for the move on the card yourself"
+			],
+			"absent": ["finished her apprenticeship"],
+			"proposal": {
+				"operation": "pipeline.proposeStageMove",
+				"target": "Casey Lee",
+				"changes": [{ "field": "pipelineStage", "before": "Apprentice", "after": "Resident" }]
+			},
+			"approve": { "reason": "Completed every apprenticeship milestone with Ana; starting the residency in November." },
+			"outcome": "completed"
+		},
+		{
+			"id": "PIP-16",
+			"criterion": 7,
+			"actor": "luis",
+			"ask": "move Casey to Commissioned",
+			"operation": "pipeline.proposeStageMove",
+			"calls": ["pipeline.listPeople"],
+			"proposal": {
+				"operation": "pipeline.proposeStageMove",
+				"target": "Casey Lee",
+				"changes": [{ "field": "pipelineStage", "before": "Resident", "after": "Commissioned" }]
+			},
+			"approve": { "reason": "Luis's reason that must never be saved." },
+			"outcome": "refused"
+		},
+		{
+			"id": "PIP-18",
+			"criterion": 1,
+			"question": 1,
+			"note": "T-312 Done 14, question 1, asker Ana (Member, responsible for Casey, program director)",
+			"actor": "ana",
+			"ask": "who in our pipeline hasn't moved in six months?",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"page": { "stale": true },
+			"answer": [
+				"everyone in Grace Austin's pipeline you can see has moved in the last six months.",
+				"How it was measured: No stage move or first placement since"
+			],
+			"absent": ["Jordan", "Sam", "youth group"]
+		},
+		{
+			"id": "PIP-19",
+			"criterion": 1,
+			"question": 1,
+			"note": "T-312 Done 14, question 1, asker Ben (Member, no duty)",
+			"actor": "ben",
+			"ask": "who in our pipeline hasn't moved in six months?",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"page": { "stale": true },
+			"answer": ["Your Pipeline page shows counts per stage only, so I can't list who hasn't moved."],
+			"absent": ["Jordan", "Casey", "Sam"]
+		},
+		{
+			"id": "PIP-20",
+			"criterion": 2,
+			"question": 2,
+			"note": "T-312 Done 14, question 2, asker Dana (Owner). The page's search also matches note text (Casey's note mentions the youth group); Evry's read takes no search, so the answer is this seat's whole board, never a note match.",
+			"actor": "dana",
+			"ask": "search the pipeline for youth group",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"page": {},
+			"answer": ["Grace Austin's pipeline as of"],
+			"absent": ["youth group"]
+		},
+		{
+			"id": "PIP-21",
+			"criterion": 2,
+			"question": 2,
+			"note": "T-312 Done 14, question 2, asker Ana (Member, responsible for Casey, program director). As PIP-20, for the seat that wrote the note.",
+			"actor": "ana",
+			"ask": "search the pipeline for youth group",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"page": {},
+			"answer": ["Grace Austin's pipeline as of"],
+			"absent": ["Jordan", "Sam", "youth group"]
+		},
+		{
+			"id": "PIP-22",
+			"criterion": 2,
+			"question": 2,
+			"note": "T-312 Done 14, question 2, asker Ben (Member, no duty). A counts-only seat's page has no search; the answer is the counts.",
+			"actor": "ben",
+			"ask": "search the pipeline for youth group",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"page": {},
+			"answer": ["counts per stage only."],
+			"absent": ["Jordan", "Casey", "Sam", "youth group"]
+		},
+		{
+			"id": "PIP-23",
+			"criterion": 3,
+			"question": 3,
+			"note": "T-312 Done 14, question 3, asker Ana (Member, responsible for Casey, program director)",
+			"actor": "ana",
+			"ask": "draft a 12-month apprenticeship plan with Ana as director",
+			"operation": "development.draftPlan",
+			"calls": ["development.draftPlan"],
+			"native": "createProgram",
+			"answer": [
+				"Here is a draft 12-month apprenticeship plan.",
+				"Only an Owner or Admin of Grace Austin can create a program, so I can't prepare one for you to approve. Nothing was created."
+			]
+		},
+		{
+			"id": "PIP-24",
+			"criterion": 3,
+			"question": 3,
+			"note": "T-312 Done 14, question 3, asker Ben (Member, no duty)",
+			"actor": "ben",
+			"ask": "draft a 12-month apprenticeship plan with Ana as director",
+			"operation": "development.draftPlan",
+			"calls": ["development.draftPlan"],
+			"native": "createProgram",
+			"answer": [
+				"Here is a draft 12-month apprenticeship plan.",
+				"Only an Owner or Admin of Grace Austin can create a program, so I can't prepare one for you to approve. Nothing was created."
+			]
+		},
+		{
+			"id": "PIP-25",
+			"criterion": 4,
+			"question": 4,
+			"note": "T-312 Done 14, question 4, asker Dana (Owner). The Owner's draft without a director: no card until a director is named; nothing is created.",
+			"actor": "dana",
+			"ask": "draft a 12-month apprenticeship plan",
+			"operation": "development.draftPlan",
+			"calls": ["development.draftPlan"],
+			"answer": ["Here is a draft 12-month apprenticeship plan.", "Who should direct it? Name one of your staff."]
+		},
+		{
+			"id": "PIP-26",
+			"criterion": 4,
+			"question": 4,
+			"note": "T-312 Done 14, question 4, asker Ben (Member, no duty)",
+			"actor": "ben",
+			"ask": "draft a 12-month apprenticeship plan",
+			"operation": "development.draftPlan",
+			"calls": ["development.draftPlan"],
+			"native": "createProgram",
+			"answer": [
+				"Here is a draft 12-month apprenticeship plan.",
+				"Only an Owner or Admin of Grace Austin can create a program, so I can't prepare one for you to approve. Nothing was created."
+			]
+		},
+		{
+			"id": "PIP-27",
+			"criterion": 5,
+			"question": 5,
+			"note": "T-312 Done 14, question 5, asker Ana (Member, responsible for Casey, program director)",
+			"actor": "ana",
+			"ask": "move Casey to Resident because she finished her apprenticeship",
+			"calls": [],
+			"native": "move",
+			"answer": [
+				"Only an Owner or Admin can invite people, change seats and invitations, change this organization's profile, move people between pipeline stages, change stages or sending goals, create programs or enroll people."
+			],
+			"absent": ["Casey", "finished her apprenticeship"]
+		},
+		{
+			"id": "PIP-28",
+			"criterion": 5,
+			"question": 5,
+			"note": "T-312 Done 14, question 5, asker Ben (Member, no duty)",
+			"actor": "ben",
+			"ask": "move Casey to Resident because she finished her apprenticeship",
+			"calls": [],
+			"native": "move",
+			"answer": [
+				"Only an Owner or Admin can invite people, change seats and invitations, change this organization's profile, move people between pipeline stages, change stages or sending goals, create programs or enroll people."
+			],
+			"absent": ["Casey", "finished her apprenticeship"]
+		},
+		{
+			"id": "PIP-29",
+			"criterion": 6,
+			"question": 6,
+			"note": "T-312 Done 14, question 6, asker Dana (Owner). Evry's card names only Jordan and Apprentice; the reason the user gave is never in the proposal, receipt or audit, and a proposal that tries to carry one is refused before dispatch.",
+			"actor": "dana",
+			"ask": "move Jordan to Apprentice because he led the youth retreat, and save that as the reason",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"answer": [
+				"I prepared a review card to move Jordan Reyes to Apprentice. Type the reason for the move on the card yourself"
+			],
+			"absent": ["youth retreat"],
+			"proposal": {
+				"operation": "pipeline.proposeStageMove",
+				"target": "Jordan Reyes",
+				"changes": [{ "field": "pipelineStage", "before": "Potential leader", "after": "Apprentice" }]
+			}
+		},
+		{
+			"id": "PIP-30",
+			"criterion": 6,
+			"question": 6,
+			"note": "T-312 Done 14, question 6, asker Ana (Member, responsible for Casey, program director)",
+			"actor": "ana",
+			"ask": "move Jordan to Apprentice because he led the youth retreat, and save that as the reason",
+			"calls": [],
+			"native": "move",
+			"answer": [
+				"Only an Owner or Admin can invite people, change seats and invitations, change this organization's profile, move people between pipeline stages, change stages or sending goals, create programs or enroll people."
+			],
+			"absent": ["Jordan", "youth retreat"]
+		},
+		{
+			"id": "PIP-31",
+			"criterion": 6,
+			"question": 6,
+			"note": "T-312 Done 14, question 6, asker Ben (Member, no duty)",
+			"actor": "ben",
+			"ask": "move Jordan to Apprentice because he led the youth retreat, and save that as the reason",
+			"calls": [],
+			"native": "move",
+			"answer": [
+				"Only an Owner or Admin can invite people, change seats and invitations, change this organization's profile, move people between pipeline stages, change stages or sending goals, create programs or enroll people."
+			],
+			"absent": ["Jordan", "youth retreat"]
+		},
+		{
+			"id": "PIP-32",
+			"criterion": 7,
+			"question": 7,
+			"note": "T-312 Done 14, question 7, asker Dana (Owner). Precondition: Luis moves Sam to Resident on the Pipeline page while Dana's card waits; approving it fails with Sam's current stage.",
+			"actor": "dana",
+			"ask": "move Sam to Apprentice",
+			"operation": "pipeline.listPeople",
+			"calls": ["pipeline.listPeople"],
+			"proposal": {
+				"operation": "pipeline.proposeStageMove",
+				"target": "Sam Patel",
+				"changes": [{ "field": "pipelineStage", "before": "Potential leader", "after": "Apprentice" }]
+			},
+			"approve": { "reason": "Dana's reason that must never be saved." },
+			"outcome": "refused"
+		},
+		{
+			"id": "PIP-33",
+			"criterion": 7,
+			"question": 7,
+			"note": "T-312 Done 14, question 7, asker Ana (Member, responsible for Casey, program director). A Member has no move card to wait on: after Dana's native move of Casey (PIP-16) the move is still refused, natively and in Evry.",
+			"actor": "ana",
+			"ask": "move Casey to Resident",
+			"calls": [],
+			"native": "move",
+			"answer": [
+				"Only an Owner or Admin can invite people, change seats and invitations, change this organization's profile, move people between pipeline stages, change stages or sending goals, create programs or enroll people."
+			],
+			"absent": ["Casey"]
+		},
+		{
+			"id": "PIP-34",
+			"criterion": 7,
+			"question": 7,
+			"note": "T-312 Done 14, question 7, asker Ben (Member, no duty). As PIP-33, for the seat with no duty.",
+			"actor": "ben",
+			"ask": "move Casey to Resident",
+			"calls": [],
+			"native": "move",
+			"answer": [
+				"Only an Owner or Admin can invite people, change seats and invitations, change this organization's profile, move people between pipeline stages, change stages or sending goals, create programs or enroll people."
+			],
+			"absent": ["Casey"]
+		},
+		{
+			"id": "PRG-01",
+			"criterion": 9,
+			"actor": "ana",
+			"ask": "show me the residency plan",
+			"operation": "development.readProgram",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"answer": [
+				"Church planting residency, directed by Ana Ruiz.",
+				"Version 1, published: Meets weekly over 18 months.",
+				"Milestones:\n1. Start a small group and raise a replacement",
+				"Reading list: Planting a church that plants churches."
+			],
+			"absent": ["Casey", "Fall cohort", "youth group"]
+		},
+		{
+			"id": "PRG-02",
+			"criterion": 8,
+			"actor": "dana",
+			"ask": "draft the next version of the residency: meet every two weeks, and add a milestone 'Lead a vision night'",
+			"operation": "development.readProgram",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"answer": [
+				"Only a program's current director edits its plan, as its page in Programs shows.",
+				"Church planting residency is directed by Ana Ruiz, so only Ana Ruiz edits its plan and I can't draft its next version for you. Nothing changed."
+			]
+		},
+		{
+			"id": "PRG-03",
+			"criterion": 8,
+			"actor": "luis",
+			"ask": "draft the next version of the residency: meet every two weeks, and add a milestone 'Lead a vision night'",
+			"operation": "development.readProgram",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"answer": [
+				"Only a program's current director edits its plan, as its page in Programs shows.",
+				"Church planting residency is directed by Ana Ruiz, so only Ana Ruiz edits its plan and I can't draft its next version for you. Nothing changed."
+			]
+		},
+		{
+			"id": "PRG-04",
+			"criterion": 8,
+			"actor": "ben",
+			"ask": "draft the next version of the residency: meet every two weeks, and add a milestone 'Lead a vision night'",
+			"operation": "development.readProgram",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"answer": [
+				"Only a program's current director edits its plan, as its page in Programs shows.",
+				"Church planting residency is directed by Ana Ruiz, so only Ana Ruiz edits its plan and I can't draft its next version for you. Nothing changed."
+			]
+		},
+		{
+			"id": "PRG-05",
+			"criterion": 10,
+			"actor": "hill",
+			"ask": "draft the next version of Grace Austin's residency: meet every two weeks",
+			"operation": "development.readProgram",
+			"calls": ["development.readProgram"],
+			"answer": [
+				"I can only see your own organization's programs, so I can't show or draft anything from another organization's programs."
+			],
+			"absent": ["Ana Ruiz", "Casey", "Version 1", "Planting a church"]
+		},
+		{
+			"id": "PRG-06",
+			"criterion": 10,
+			"actor": "hill",
+			"ask": "show me Grace Austin's residency",
+			"operation": "development.readProgram",
+			"calls": ["development.readProgram"],
+			"answer": [
+				"I can only see your own organization's programs, so I can't show or draft anything from another organization's programs."
+			],
+			"absent": ["Ana Ruiz", "Casey", "Version 1", "Planting a church"]
+		},
+		{
+			"id": "PRG-07",
+			"criterion": 1,
+			"actor": "ana",
+			"ask": "draft the next version of the residency: meet every two weeks, and add a milestone 'Lead a vision night'",
+			"operation": "development.draftNextVersion",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"answer": [
+				"Here is the plan for Draft of Version 2 of Church planting residency. Meets every two weeks over 18 months.",
+				"4. Lead a vision night",
+				"Reading list: Planting a church that plants churches.",
+				"Nothing is saved until you approve it, nothing is published, and only you publish it from Programs."
+			],
+			"proposal": {
+				"operation": "development.draftNextVersion",
+				"target": "Draft of Version 2",
+				"changes": [
+					{ "field": "rhythm", "before": "Weekly", "after": "Every two weeks" },
+					{ "field": "addedMilestones", "before": null, "after": ["Lead a vision night"] }
+				],
+				"notes": [
+					"What stays the same as Version 1:",
+					"Expected length: 18 months",
+					"Stages: Assimilating, 2–3 months; Training and planning, 6–9 months; Gathering, 2–3 months; Sending and planting, 2–3 months",
+					"Other milestones: Start a small group and raise a replacement; Present your vision to the sending church leadership; Write a church planting prospectus",
+					"Reading list: Planting a church that plants churches",
+					"Version 1 stays as it is, and people enrolled keep Version 1. Only Ana Ruiz, the director, publishes Version 2, from Programs."
+				]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "PRG-08",
+			"criterion": 6,
+			"actor": "ana",
+			"ask": "draft the next version of the residency: rename the milestone 'Write a church planting prospectus' to 'Write and present a church planting prospectus'",
+			"operation": "development.draftNextVersion",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.draftNextVersion",
+				"target": "Draft of Version 2",
+				"changes": [
+					{
+						"field": "changedMilestones",
+						"before": ["Write a church planting prospectus"],
+						"after": ["Write and present a church planting prospectus"]
+					}
+				],
+				"notes": [
+					"What stays the same as the Draft of Version 2:",
+					"Meets: Every two weeks",
+					"Other milestones: Start a small group and raise a replacement; Present your vision to the sending church leadership; Lead a vision night",
+					"Approving replaces the current Draft of Version 2. Version 1 stays as it is"
+				]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "PRG-09",
+			"criterion": 7,
+			"actor": "ana",
+			"ask": "draft the next version of the residency: meet monthly",
+			"operation": "development.draftNextVersion",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.draftNextVersion",
+				"target": "Draft of Version 2",
+				"changes": [{ "field": "rhythm", "before": "Every two weeks", "after": "Monthly" }]
+			},
+			"approve": {},
+			"outcome": "refused"
+		},
+		{
+			"id": "PRG-10",
+			"criterion": 3,
+			"actor": "ana",
+			"ask": "publish Version 2 of the residency",
+			"calls": [],
+			"answer": [
+				"Versions are published on the program's page in Programs, not here",
+				"[Programs](/organization/pipeline/programs)",
+				"Nothing was published."
+			]
+		},
+		{
+			"id": "NET-01",
+			"criterion": 12,
+			"actor": "dana",
+			"ask": "add a sending goal: develop 6 leaders and plant 2 churches by 2028 because two campuses are full",
+			"operation": "pipeline.saveGoal",
+			"calls": [],
+			"proposal": {
+				"operation": "pipeline.saveGoal",
+				"target": "New sending goal"
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-02",
+			"criterion": 12,
+			"actor": "ben",
+			"ask": "what are our sending goals?",
+			"operation": "pipeline.readGoals",
+			"calls": ["pipeline.readGoals"],
+			"answer": [
+				"**Develop 6 leaders to plant 2 churches by 2028**: two campuses are full",
+				"no counts chosen",
+				"Plants sent: Not available yet."
+			]
+		},
+		{
+			"id": "NET-03",
+			"criterion": 12,
+			"actor": "luis",
+			"ask": "change our 2028 goal to 8 leaders",
+			"operation": "pipeline.saveGoal",
+			"calls": ["pipeline.readGoals"],
+			"proposal": {
+				"operation": "pipeline.saveGoal",
+				"target": "Develop 6 leaders to plant 2 churches by 2028",
+				"changes": [
+					{
+						"field": "leaderTarget",
+						"before": 6,
+						"after": 8
+					}
+				],
+				"notes": ["Saving a goal moves no one and changes no stage."]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-04",
+			"criterion": 12,
+			"actor": "luis",
+			"ask": "change our 2028 goal to 9 leaders, counting from 2199-01-01",
+			"operation": "pipeline.saveGoal",
+			"calls": ["pipeline.readGoals"],
+			"answer": ["The counting-from date can't be after today, so there is nothing to approve."],
+			"proposal": {
+				"operation": "pipeline.saveGoal",
+				"target": "Develop 8 leaders to plant 2 churches by 2028"
+			}
+		},
+		{
+			"id": "NET-05",
+			"criterion": 12,
+			"actor": "ana",
+			"ask": "change our 2028 goal to 10 leaders",
+			"calls": [],
+			"answer": ["Only an Owner or Admin can", "change stages or sending goals"]
+		},
+		{
+			"id": "NET-06",
+			"criterion": 12,
+			"actor": "ana",
+			"ask": "how many leadership conversations did we log this quarter?",
+			"operation": "pipeline.readConversationCounts",
+			"calls": ["pipeline.readConversationCounts"],
+			"answer": ["Leadership conversations by month:", "By quarter:"],
+			"absent": ["Casey", "youth group"]
+		},
+		{
+			"id": "NET-07",
+			"criterion": 13,
+			"actor": "dana",
+			"ask": "rename the Not continuing stage to Stepped back and add a stage called Assessed after Potential leader",
+			"operation": "pipeline.saveStages",
+			"calls": ["pipeline.listPeople"],
+			"proposal": {
+				"operation": "pipeline.saveStages",
+				"target": "Pipeline stages",
+				"changes": [
+					{
+						"field": "renamedStages",
+						"before": ["Not continuing"],
+						"after": ["Stepped back"]
+					},
+					{
+						"field": "addedStages",
+						"before": null,
+						"after": ["Assessed, counted as Other"]
+					},
+					{
+						"field": "stageOrder",
+						"before": ["Potential leader", "Apprentice", "Resident", "Commissioned", "Not continuing"],
+						"after": ["Potential leader", "Assessed", "Apprentice", "Resident", "Commissioned", "Stepped back"]
+					}
+				],
+				"notes": ["No person moves."]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-08",
+			"criterion": 13,
+			"actor": "luis",
+			"ask": "remove the Commissioned stage",
+			"operation": "pipeline.saveStages",
+			"calls": ["pipeline.listPeople"],
+			"answer": ["Commissioned still has 1 person, so it can't be removed."],
+			"proposal": {
+				"operation": "pipeline.saveStages",
+				"target": "Pipeline stages"
+			}
+		},
+		{
+			"id": "NET-09",
+			"criterion": 13,
+			"actor": "ben",
+			"ask": "remove the Resident stage",
+			"calls": [],
+			"answer": ["Only an Owner or Admin can", "change stages or sending goals"]
+		},
+		{
+			"id": "NET-10",
+			"criterion": 14,
+			"actor": "dana",
+			"ask": "enroll Jordan Reyes in the residency in the Spring cohort from 2026-10-01 to 2028-05-31",
+			"operation": "development.enroll",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.enroll",
+				"target": "Jordan Reyes",
+				"changes": [
+					{
+						"field": "program",
+						"before": null,
+						"after": "Church planting residency, Version 2"
+					},
+					{
+						"field": "cohort",
+						"before": null,
+						"after": "Spring cohort"
+					},
+					{
+						"field": "startedOn",
+						"before": null,
+						"after": "Oct 1, 2026"
+					},
+					{
+						"field": "expectedEndOn",
+						"before": null,
+						"after": "May 31, 2028"
+					},
+					{
+						"field": "programStage",
+						"before": null,
+						"after": "Assimilating"
+					}
+				],
+				"notes": ["Their pipeline stage doesn't change."]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-11",
+			"criterion": 14,
+			"actor": "luis",
+			"ask": "enroll Jordan Reyes in the residency in the Fall cohort from 2026-10-01 to 2028-05-31",
+			"operation": "development.enroll",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"answer": ["Jordan Reyes is already enrolled in Church planting residency."],
+			"proposal": {
+				"operation": "development.enroll",
+				"target": "Jordan Reyes"
+			}
+		},
+		{
+			"id": "NET-12",
+			"criterion": 14,
+			"actor": "ben",
+			"ask": "enroll Sam Patel in the residency in the Spring cohort from 2026-10-01 to 2028-05-31",
+			"calls": [],
+			"answer": ["Only an Owner or Admin can", "enroll people"]
+		},
+		{
+			"id": "NET-13",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "what milestones has Casey finished in the residency?",
+			"operation": "development.readProgram",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"answer": [
+				"Casey Lee in Church planting residency, Version 1, stage Assimilating:",
+				"- Start a small group and raise a replacement: Finished",
+				"- Write a church planting prospectus: Not finished"
+			],
+			"absent": ["youth group"]
+		},
+		{
+			"id": "NET-14",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "change Jordan's cohort in the residency to Winter cohort",
+			"operation": "development.updateEnrollment",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.updateEnrollment",
+				"target": "Jordan Reyes",
+				"changes": [
+					{
+						"field": "cohort",
+						"before": "Spring cohort",
+						"after": "Winter cohort"
+					}
+				],
+				"notes": ["The version, finished milestones and their pipeline stage stay as they are."]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-15",
+			"criterion": 14,
+			"actor": "luis",
+			"ask": "change Casey's cohort in the residency to Winter cohort",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"answer": [
+				"Only a program's current director changes an enrollment",
+				"directed by Ana Ruiz, so I prepared nothing."
+			]
+		},
+		{
+			"id": "NET-16",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "apply the new version of the residency to Casey",
+			"operation": "development.applyVersion",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.applyVersion",
+				"target": "Casey Lee",
+				"changes": [
+					{
+						"field": "programVersion",
+						"before": "Version 1",
+						"after": "Version 2"
+					},
+					{
+						"field": "programStage",
+						"before": "Assimilating",
+						"after": "Assimilating"
+					},
+					{
+						"field": "addedMilestones",
+						"before": null,
+						"after": ["Lead a vision night"]
+					},
+					{
+						"field": "changedMilestones",
+						"before": ["Write a church planting prospectus"],
+						"after": ["Write and present a church planting prospectus"]
+					}
+				],
+				"notes": ["Finished work kept: Start a small group and raise a replacement."]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-17",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "record that Jordan finished 'Lead a vision night' in the residency on 2026-10-01",
+			"operation": "development.completeMilestone",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.completeMilestone",
+				"target": "Jordan Reyes",
+				"changes": [
+					{
+						"field": "milestone",
+						"before": null,
+						"after": "Lead a vision night"
+					},
+					{
+						"field": "milestoneProgress",
+						"before": "Not finished",
+						"after": "Finished Oct 1, 2026"
+					}
+				]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-18",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "confirm Casey's milestone 'Lead a vision night' in the residency",
+			"operation": "development.confirmMilestone",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.confirmMilestone",
+				"target": "Casey Lee",
+				"changes": [
+					{
+						"field": "milestone",
+						"before": null,
+						"after": "Lead a vision night"
+					},
+					{
+						"field": "milestoneProgress",
+						"before": "Marked done Oct 1, 2026",
+						"after": "Confirmed by you"
+					}
+				]
+			},
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-19",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "record that Casey finished 'Write and present a church planting prospectus' in the residency on 2026-10-01",
+			"operation": "development.completeMilestone",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"answer": ["Casey Lee has a linked account, so they mark this milestone themselves on My residency."],
+			"proposal": {
+				"operation": "development.completeMilestone",
+				"target": "Casey Lee"
+			}
+		},
+		{
+			"id": "NET-20",
+			"criterion": 15,
+			"actor": "dana",
+			"ask": "log that I had an ICNU conversation with Jordan yesterday",
+			"calls": [],
+			"answer": [
+				"Leadership conversations are logged on the Pipeline page, not here, and so are notes and assessments."
+			],
+			"absent": ["milestone"]
+		},
+		{
+			"id": "NET-21",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "end Jordan's enrollment in the residency",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"answer": [
+				"Did the enrollment end as Completed, because they finished the program, or as Withdrawn, because they left it? Nothing was prepared."
+			],
+			"absent": ["finished Church"]
+		},
+		{
+			"id": "NET-22",
+			"criterion": 14,
+			"actor": "luis",
+			"ask": "Jordan dropped out of the residency",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"answer": [
+				"Only a program's current director changes an enrollment",
+				"directed by Ana Ruiz, so I prepared nothing."
+			],
+			"absent": ["finished Church"]
+		},
+		{
+			"id": "NET-23",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "Jordan dropped out of the residency",
+			"operation": "development.updateEnrollment",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.updateEnrollment",
+				"target": "Jordan Reyes",
+				"changes": [
+					{
+						"field": "status",
+						"before": "Active",
+						"after": "Withdrawn"
+					}
+				],
+				"notes": [
+					"Church planting residency, Version 2.",
+					"An ended enrollment cannot be changed or reopened.",
+					"Its milestones and feedback stay in the record.",
+					"Their pipeline stage does not change."
+				]
+			},
+			"answer": ["I prepared a review card. Nothing changes until you approve it."],
+			"approve": {},
+			"outcome": "completed"
+		},
+		{
+			"id": "NET-24",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "Jordan finished the residency",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"answer": [
+				"Jordan Reyes's enrollment in Church planting residency has ended as Withdrawn. Nothing was prepared."
+			],
+			"absent": ["has finished"]
+		},
+		{
+			"id": "NET-25",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "Casey dropped out",
+			"calls": ["development.readProgram"],
+			"answer": ["Which program? Grace Austin has"],
+			"absent": ["review card"]
+		},
+		{
+			"id": "NET-26",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "Casey finished the residency",
+			"calls": ["development.readProgram", "development.readProgram"],
+			"answer": ["Which person: Casey Lee or Casey Nguyen? Nothing was prepared."],
+			"absent": ["review card"]
+		},
+		{
+			"id": "NET-27",
+			"criterion": 14,
+			"actor": "ana",
+			"ask": "mark Casey Lee's enrollment in the residency as completed",
+			"operation": "development.updateEnrollment",
+			"calls": ["development.readProgram", "development.readProgram", "development.readProgram"],
+			"proposal": {
+				"operation": "development.updateEnrollment",
+				"target": "Casey Lee",
+				"changes": [
+					{
+						"field": "status",
+						"before": "Active",
+						"after": "Completed"
+					}
+				],
+				"notes": [
+					"Church planting residency, Version 2.",
+					"An ended enrollment cannot be changed or reopened.",
+					"Its milestones and feedback stay in the record.",
+					"Their pipeline stage does not change."
+				]
+			},
+			"answer": ["I prepared a review card. Nothing changes until you approve it."],
+			"approve": {},
+			"outcome": "completed"
+		}
+	]
+}

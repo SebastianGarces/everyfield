@@ -28,10 +28,10 @@ import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { personRow } from "../../../catalog/person-row.ts";
+import { localWhen } from "../../../catalog/labels.ts";
+import { churchZone } from "../../tasks/reads/index.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 
-// Household, tag, skill, activity, pipeline and CSV reads. Each calls the native read the screen uses. The model
-// receives the same safe facts a directory row shows. Contact values, note bodies, care notes and file bytes stay out.
 type Activity = z.infer<typeof activity>;
 type Reply<T> = { status: "ok"; value: T } | { status: "refused"; error: { code: string } };
 
@@ -70,7 +70,6 @@ const FIXABLE = new Set([
 	"malformed_csv_quoting",
 	"csv_header_invalid",
 ]);
-/** A missing or foreign record is not_found. A file the model can fix, or a down source, is a refusal. */
 function valueOf<T>(reply: Reply<T>): T | null {
 	if (reply.status === "ok") return reply.value;
 	if (reply.error.code === "source_unavailable") throw new EvryRefusal("source_unavailable");
@@ -88,13 +87,13 @@ const searchInput = z.strictObject({
 	...pageInput,
 });
 const ADDRESS = ["street", "postal code", "state", "country", "email", "phone"];
+const MEMBER_CONTACT = ["members' email", "members' phone"];
 const CONTACT = ["contact values", "notes"];
 const ACTIVITY = ["note bodies", "internal reasons", "private care", "account ids", "assessment record ids"];
 
 function membership(value: { name: string; role: string } | null | undefined): string | null {
 	return value ? `${value.name} (${value.role})` : null;
 }
-/** Activity the model may see. Note text, care follow-ups, account ids and record ids never leave this function. */
 function activityRows(personId: string, items: Activity[]): SourceRow[] {
 	const rows: SourceRow[] = [];
 	for (const item of items) {
@@ -128,7 +127,11 @@ function householdRows(actor: EvryActor, value: z.infer<typeof householdResult>)
 	const home = value.household;
 	const household = row("household", home.id, home.name, {
 		name: home.name,
-		city: home.city ?? null,
+		street: home.street,
+		city: home.city,
+		stateProvince: home.stateProvince,
+		postalCode: home.postalCode,
+		country: home.country,
 		memberCount: String(home.memberCount),
 		revision: home.revision,
 	});
@@ -149,7 +152,7 @@ function pipelineRows(actor: EvryActor, value: z.infer<typeof pipelineResult>): 
 				stage: card.person.stage,
 				column: group.column,
 				inactivity: card.inactivity.level,
-				coverage: card.coverage,
+				coverage: card.coverage === "covered" ? "open follow-up" : "no open follow-up",
 			}),
 		),
 	);
@@ -200,12 +203,10 @@ const PROBLEM: Record<string, string> = {
 	invalid_source: "the source is not one People knows",
 	column_count: "the row has the wrong number of columns",
 };
-/** An import row's problems in words, each with its column: what the review card and the receipt read both say. */
 export const problemText = (problems: readonly { column: string | null; code: string }[]) =>
 	problems
 		.map((p) => (p.column ? `${p.column}: ${PROBLEM[p.code] ?? p.code}` : (PROBLEM[p.code] ?? p.code)))
 		.join("; ");
-/** A failed row's reason in words: the columns and checks it failed, or that the import could not write it. */
 export const failure = (item: Extract<z.infer<typeof importReceipt>["rows"][number], { status: "failed" }>) =>
 	item.reason === "row_write_failed" ? "the import could not write this row" : problemText(item.problems) || "invalid";
 function receiptRows(
@@ -237,9 +238,12 @@ function receiptRows(
 }
 
 const listHouseholdsInput = searchInput;
+const SEVERAL_HOUSEHOLDS =
+	"Several households match this search. Ask which one the user means, naming each with its city, before reading any of them, and give no street address until they choose.";
 export const listHouseholds: ReadAdapter<z.infer<typeof listHouseholdsInput>> = {
 	operation: "people.listHouseholds",
-	description: "List households in this church, with the exact matched total and the next page when more exist.",
+	description:
+		"List households in this church, or those matching a family name, with the exact matched total and the next page when more exist. For a family's address, such as the Thompsons', search households by their surname and read the household (people.getHousehold): a household's address is on the household, not on each person.",
 	input: listHouseholdsInput,
 	allowed: inPlant,
 	async invoke(tx, actor, input) {
@@ -248,7 +252,7 @@ export const listHouseholds: ReadAdapter<z.infer<typeof listHouseholdsInput>> = 
 			await personFields.listHouseholds(tx, readCtx(actor), request),
 		);
 		if (!found) return missing("people.listHouseholds", ADDRESS);
-		return result(
+		const listed = result(
 			"people.listHouseholds",
 			"available",
 			found.items.map((home) =>
@@ -265,6 +269,9 @@ export const listHouseholds: ReadAdapter<z.infer<typeof listHouseholdsInput>> = 
 			found.next ? "partial" : "complete",
 			ADDRESS,
 		);
+		return request.search && found.total !== null && found.total > 1
+			? { ...listed, facts: { ...listed.facts, note: SEVERAL_HOUSEHOLDS } }
+			: listed;
 	},
 };
 
@@ -275,7 +282,7 @@ function readHousehold(
 		operation,
 		description:
 			operation === "people.getHousehold"
-				? "Read one household in this church, by its id or by a person's id, with its live members."
+				? "Read one household in this church, by its id or by a person's id, with its recorded address and live members."
 				: "Read the live members of one household in this church, by its id or by a person's id.",
 		input: householdRequest,
 		allowed: inPlant,
@@ -286,10 +293,9 @@ function readHousehold(
 					? await personFields.getHousehold(tx, readCtx(actor), request)
 					: await personFields.getHouseholdMembers(tx, readCtx(actor), request);
 			const found = valueOf<z.infer<typeof householdResult>>(reply);
-			// A person with no household is a real answer. A missing household is not_found.
-			if (!found) return missing(operation, ADDRESS);
+			if (!found) return missing(operation, MEMBER_CONTACT);
 			const rows = householdRows(actor, found);
-			return result(operation, "available", rows, rows.length, 1, null, "complete", ADDRESS);
+			return result(operation, "available", rows, rows.length, 1, null, "complete", MEMBER_CONTACT);
 		},
 	};
 }
@@ -414,16 +420,19 @@ export const getActivities: ReadAdapter<z.infer<typeof activityInput>> = {
 	},
 };
 
+const COMMITTED = ["core_group", "launch_team", "leader"] as const;
 const pipelineInput = z.strictObject({
 	search: z.string().trim().max(255).optional().describe("Name, email or phone text to match"),
 	stages: z.array(stage).max(7).optional(),
 	column: pipelineColumn.optional().describe("Read this pipeline column only"),
 	...pageInput,
 });
+const PIPELINE_NOTE =
+	"Give each column's count from its column fact and, where stage facts are present, each of those stages' count too, not only their names.";
 export const getPipelineData: ReadAdapter<z.infer<typeof pipelineInput>> = {
 	operation: "people.getPipelineData",
 	description:
-		"Read this church's pipeline board: name, city, stage, column, inactivity and coverage. It does not rank people or return contact values.",
+		"Read this church's pipeline board: name, city, stage, column, inactivity and coverage, with each column's exact count in facts. The core_group column also holds launch team and leaders: facts count each stage when the whole column is on the page; otherwise list people by stage. Cards are one page of each column. It does not rank people or return contact values.",
 	input: pipelineInput,
 	allowed: inPlant,
 	async invoke(tx, actor, input) {
@@ -438,23 +447,33 @@ export const getPipelineData: ReadAdapter<z.infer<typeof pipelineInput>> = {
 			(soonest, group) => (group.next !== null && (soonest === null || group.next < soonest) ? group.next : soonest),
 			null,
 		);
-		return result(
-			"people.getPipelineData",
-			"available",
-			pipelineRows(actor, found),
-			total,
-			request.page,
-			next,
-			found.completeness,
-			["email", "phone", "notes", "birth date", "duty ids", "private care"],
-		);
+		const facts: NonNullable<SourceResult["facts"]> = {};
+		for (const group of found.groups) if (group.total !== null) facts[`column.${group.column}`] = group.total;
+		const core = found.groups.find((group) => group.column === "core_group");
+		if (core && core.total !== null && core.cards.length === core.total)
+			for (const s of COMMITTED) facts[`stage.${s}`] = core.cards.filter((card) => card.person.stage === s).length;
+		facts.note = PIPELINE_NOTE;
+		return {
+			...result(
+				"people.getPipelineData",
+				"available",
+				pipelineRows(actor, found),
+				total,
+				request.page,
+				next,
+				found.completeness,
+				["email", "phone", "notes", "birth date", "duty ids", "private care"],
+			),
+			facts,
+		};
 	},
 };
 
 const templateInput = z.strictObject({});
 export const generateCsvTemplate: ReadAdapter<z.infer<typeof templateInput>> = {
 	operation: "people.generateCsvTemplate",
-	description: "Return the people import header. It contains column names only and no church data.",
+	description:
+		"Return the people import header. It contains column names only and no church data. Give the user its columns as one line they can paste as a spreadsheet's first row; there is no file to link.",
 	input: templateInput,
 	allowed: inPlant,
 	async invoke() {
@@ -477,19 +496,24 @@ export const generateCsvTemplate: ReadAdapter<z.infer<typeof templateInput>> = {
 	},
 };
 
-const previewInput = z.strictObject({
-	file: z.string().min(1).max(importLimits.bytes).describe("CSV text that uses the import template columns"),
-});
+const previewInput = z
+	.strictObject({
+		attachmentId: z.uuid().optional().describe("A file attached in this conversation, by its attachmentId"),
+		file: z.string().min(1).max(importLimits.bytes).optional().describe("CSV text the user pasted into the message"),
+	})
+	.refine((v) => (v.attachmentId === undefined) !== (v.file === undefined), "attachmentId or file");
 export const previewImport: ReadAdapter<z.infer<typeof previewInput>> = {
 	operation: "people.previewImport",
 	description:
-		"Preview a people CSV for this church: row status, the suggested choice and duplicate people. It writes nothing and returns no contact values.",
+		"Check a people CSV for this church, attached in this conversation or pasted: each row's status, the suggested choice and duplicate people. It writes nothing and returns no contact values.",
 	input: previewInput,
 	allowed: ownerOrAdmin,
-	async invoke(tx, actor, input) {
-		const file = previewInput.parse(input).file;
+	load: async (input, files) => (input.attachmentId ? files.read(input.attachmentId) : undefined),
+	async invoke(tx, actor, input, _native, loaded) {
+		const value = previewInput.parse(input);
+		const bytes = loaded instanceof Uint8Array ? loaded : new TextEncoder().encode(value.file ?? "");
 		const found = valueOf<z.infer<typeof importPreview>>(
-			await peopleCsv.previewImport(tx, readCtx(actor), { file: new TextEncoder().encode(file) }),
+			await peopleCsv.previewImport(tx, readCtx(actor), { file: bytes }),
 		);
 		if (!found) return missing("people.previewImport", CONTACT);
 		const rows = previewRows(actor, found);
@@ -512,7 +536,6 @@ export const getImportReceipt: ReadAdapter<z.infer<typeof receiptInput>> = {
 	input: receiptInput,
 	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input) {
-		// Without a key, the most recent import, with its key and when it ran.
 		const latest = input.requestKey
 			? null
 			: valueOf<z.infer<typeof latestImportReceipt>>(await peopleCsv.getLatestImportReceipt(tx, readCtx(actor)));
@@ -524,7 +547,11 @@ export const getImportReceipt: ReadAdapter<z.infer<typeof receiptInput>> = {
 				? latest.receipt
 				: null;
 		if (!found) return missing("people.getImportReceipt", CONTACT);
-		const rows = receiptRows(actor, found, latest?.status === "available" ? latest : null);
+		const ran =
+			latest?.status === "available"
+				? { requestKey: latest.requestKey, importedAt: localWhen(latest.importedAt, await churchZone(tx, actor)) }
+				: null;
+		const rows = receiptRows(actor, found, ran);
 		return result("people.getImportReceipt", "available", rows, found.rows.length, 1, null, "complete", CONTACT);
 	},
 };
@@ -541,7 +568,6 @@ export const exportPeople: ReadAdapter<z.infer<typeof exportInput>> = {
 	allowed: inPlant,
 	async invoke(tx, actor, input) {
 		const request = exportPeopleRequest.parse(input);
-		// The count the export's receipt would give, from one count(*): the file and its contact values are never built.
 		const found = valueOf<Omit<z.infer<typeof peopleExport>, "text">>(
 			await peopleCsv.countExport(tx, readCtx(actor), request),
 		);
@@ -566,7 +592,6 @@ export const exportPeople: ReadAdapter<z.infer<typeof exportInput>> = {
 	},
 };
 
-/** The installed people-organization read tools, in catalog order. */
 export const ORGANIZATION_READS = [
 	exportPeople,
 	generateCsvTemplate,

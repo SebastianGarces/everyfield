@@ -1,40 +1,56 @@
 import type { Database } from "@everyfield/db/client";
-import { sql, type SQL } from "@everyfield/db/query";
+import { evryAvailable } from "@everyfield/db/provider";
+import { readSwitches, switchedOff } from "@everyfield/domain/flags";
+import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
+import { queueJobsFor } from "@everyfield/domain/jobs";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
-import { currentAuthority, liveAuthority } from "../context/authority.ts";
+import {
+	currentAuthority,
+	discoveryChat,
+	discoveryHeld,
+	discoveryRead,
+	fromDiscovery,
+	liveAuthority,
+	movedChurch,
+	refusedFor,
+} from "../context/authority.ts";
 import { retainedEvents } from "./retained.ts";
 import { EvryRefusal, projectError } from "../context/errors.ts";
 import { liveJob } from "../runtime/job.ts";
-import { reviewMap, reviewsOf } from "../proposals/review.ts";
-
-// Conversation commands are one statement each (D70): the current-authority check, the change, the run's job row and
-// one audit row commit together, and zero changed rows means refused or not found. Message bodies never enter audit.
+import { discoveryDailyQuestions } from "../runtime/model.ts";
+import { projection, proposalRow, readable, reviewMap, reviewsOf } from "../proposals/review.ts";
+import { attachment, attachmentsOf, attachmentState, ATTACHMENTS, stagedIn } from "../attachments/store.ts";
 
 const PAGE_SIZE = 24;
 const EVENT_PAGE = 200;
 const TERMINAL_JOB = sql`('succeeded','failed','cancelled','superseded')`;
-/** The conversation's active run can still make progress (runtime/job.ts). */
-const liveRun = (alias: string) =>
+const liveRun = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>
 	sql`EXISTS(SELECT FROM job j WHERE j.id=${sql.raw(alias)}.active_turn_id AND ${sql.raw(liveJob("j"))})`;
 
 const uuid = z.uuid();
 const text = z.string().trim().min(1).max(8_000);
 const requestKey = z.string().min(8).max(200);
-/**
- * A page reference (a person on the user's page) or a photo the user attached in Evry (their own staged account photo
- * upload). Both are hints, read again under current authority before the model sees them.
- */
 export const reference = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("person"), id: z.uuid() }),
 	z.strictObject({ kind: z.literal("photo"), id: z.uuid() }),
+	z.strictObject({ kind: z.literal("meeting"), id: z.uuid() }),
+	z.strictObject({ kind: z.literal("article"), slug: z.string().min(1).max(300) }),
+	z.strictObject({ kind: z.literal("page"), route: z.string().min(1).max(200) }),
 ]);
+export type Reference = z.infer<typeof reference>;
+export const userMessageBody = z.strictObject({
+	text: z.string(),
+	references: z.array(reference).default([]),
+	attachments: z.array(attachment).default([]),
+	retryOf: z.int().optional(),
+});
 const submitInput = z.strictObject({
 	requestKey,
 	text,
-	/** Visible page context: presentation hints only. Each is re-read under current authority before model use. */
 	references: z.array(reference).max(64).default([]),
+	attachments: z.array(attachment).max(ATTACHMENTS.perTurn).default([]),
 });
 const createInput = z.strictObject({ requestKey, title: z.string().trim().min(1).max(120).optional() });
 const listInput = z.strictObject({
@@ -42,30 +58,69 @@ const listInput = z.strictObject({
 	page: z.int().min(1).max(100_000).default(1),
 });
 
+async function admitTurn(db: Database, action: "evry.createConversation" | "evry.submitTurn" | "evry.retryTurn") {
+	if (!evryAvailable()) throw new EvryRefusal("evry_unavailable");
+	if (switchedOff(await readSwitches(db), "evry-model-calls", action)) throw new EvryRefusal("model_paused");
+}
+
 function parse<S extends z.ZodType>(schema: S, raw: unknown): z.output<S> {
 	const r = schema.safeParse(raw);
 	if (!r.success) throw new EvryRefusal("invalid_input");
 	return r.data;
 }
 
-const owned = (actor: EvryActor, alias: string) =>
+const owned = <AliasName extends string>(actor: EvryActor, alias: SqlLiteral<AliasName>) =>
 	sql`${sql.raw(alias)}.account_id=${actor.accountId}::uuid AND ${sql.raw(alias)}.tenant_id=${actor.owner.id}::uuid`;
 
-const conversationRow = z.object({
+const own = <AliasName extends string>(actor: EvryActor, alias: SqlLiteral<AliasName>) =>
+	sql`${owned(actor, alias)} AND NOT ${discoveryChat(alias)}`;
+const visible = <AliasName extends string>(actor: EvryActor, alias: SqlLiteral<AliasName>) =>
+	sql`((${own(actor, alias)} AND ${liveAuthority(actor)}) OR ${discoveryRead(actor, alias)})`;
+
+const today = sql`(clock_timestamp() AT TIME ZONE coalesce(qa.personal_timezone,'UTC'))::date`;
+const openDiscovery = (account: SQL) =>
+	sql`EXISTS(SELECT FROM discovery qd WHERE qd.account_id=${account} AND qd.converted_at IS NULL)`;
+
+async function reserveQuestion(db: Database, actor: EvryActor, conversationId: string, requestKey: string) {
+	const limit = discoveryDailyQuestions();
+	const r = await db.execute(sql`
+		WITH asked AS (
+			SELECT c.account_id,${today} AS day FROM conversation c JOIN account qa ON qa.id=c.account_id
+			WHERE c.id=${conversationId}::uuid AND ${owned(actor, "c")} AND c.context_kind='account' AND c.tenant_id=c.account_id
+				AND ${openDiscovery(sql`c.account_id`)}
+				AND NOT EXISTS(SELECT FROM conversation_event e WHERE e.conversation_id=c.id AND e.request_key=${requestKey})
+		), reserved AS (
+			INSERT INTO evry_question_day(account_id,day,questions)
+			SELECT account_id,day,1 FROM asked WHERE ${limit}::int>0
+			ON CONFLICT (account_id,day) DO UPDATE SET questions=evry_question_day.questions+1
+				WHERE evry_question_day.questions<${limit}::int
+			RETURNING id
+		)
+		SELECT EXISTS(SELECT FROM asked) AS counted,(SELECT id FROM reserved) AS reserved`);
+	const row = z.strictObject({ counted: z.boolean(), reserved: z.uuid().nullable() }).parse(r.rows[0]);
+	if (row.counted && !row.reserved) throw new EvryRefusal("question_limit");
+	return row.reserved;
+}
+
+const returnQuestion = (db: Database, reserved: string) =>
+	db.execute(sql`UPDATE evry_question_day SET questions=questions-1 WHERE id=${reserved}::uuid AND questions>0`);
+
+const conversationRow = z.strictObject({
 	id: z.uuid(),
 	title: z.string(),
 	context: z.enum(["account", "plant", "sending_church", "sending_network"]),
 	lastSequence: z.coerce.number(),
 	activeTurnId: z.uuid().nullable(),
 	updatedAt: z.coerce.date(),
+	discovery: z.boolean(),
 });
 export type Conversation = z.infer<typeof conversationRow>;
-const conversationJson = (alias: string) =>
+const conversationJson = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>
 	sql.raw(
-		`jsonb_build_object('id',${alias}.id,'title',${alias}.title,'context',${alias}.context_kind,'lastSequence',${alias}.last_sequence,'activeTurnId',${alias}.active_turn_id,'updatedAt',${alias}.updated_at)`,
+		`jsonb_build_object('id',${alias}.id,'title',${alias}.title,'context',${alias}.context_kind,'lastSequence',${alias}.last_sequence,'activeTurnId',${alias}.active_turn_id,'updatedAt',${alias}.updated_at,'discovery',${fromDiscovery(alias)})`,
 	);
 
-export const eventRow = z.object({
+export const eventRow = z.strictObject({
 	sequence: z.coerce.number(),
 	turnId: z.uuid().nullable(),
 	kind: z.enum(["user_message", "assistant_text", "tool_result", "status"]),
@@ -79,44 +134,48 @@ const titleOf = (value: string) => {
 	return line.length > 80 ? line.slice(0, 79) + "…" : line;
 };
 
-/** evry.createConversation: a new private conversation in the actor's exact context. A repeated request key returns it. */
 export async function createConversation(db: Database, actor: EvryActor, raw: unknown): Promise<Conversation> {
 	const input = parse(createInput, raw);
+	await admitTurn(db, "evry.createConversation");
 	const r = await db.execute(sql`
 		WITH known AS (
 			SELECT a.subject_id FROM audit_event a
 			WHERE a.tenant_id=${actor.owner.id}::uuid AND a.request_key=${input.requestKey} AND a.actor_id=${actor.accountId}::uuid AND a.action='evry.conversation_created'
+		), limited AS (
+			SELECT FROM account qa WHERE qa.id=${actor.accountId}::uuid AND ${actor.contextKind === "account"}::boolean
+				AND qa.id=${actor.owner.id}::uuid AND ${openDiscovery(sql`qa.id`)}
+				AND coalesce((SELECT q.questions FROM evry_question_day q WHERE q.account_id=qa.id AND q.day=${today}),0)>=${discoveryDailyQuestions()}::int
 		), c AS (
 			INSERT INTO conversation(tenant_id,account_id,context_kind,title)
 			SELECT ${actor.owner.id}::uuid,${actor.accountId}::uuid,${actor.contextKind},${input.title ?? "New conversation"}
-			WHERE NOT EXISTS(SELECT FROM known) AND ${currentAuthority(actor)}
+			WHERE NOT EXISTS(SELECT FROM known) AND NOT EXISTS(SELECT FROM limited) AND ${currentAuthority(actor)}
 			RETURNING *
 		), audit AS (
 			INSERT INTO audit_event(tenant_id,actor_id,action,kind,subject_type,subject_id,request_key)
 			SELECT tenant_id,account_id,'evry.conversation_created','create','conversation',id,${input.requestKey} FROM c
 		)
 		SELECT coalesce((SELECT ${conversationJson("c")} FROM c),
-			(SELECT ${conversationJson("k")} FROM conversation k JOIN known ON known.subject_id=k.id WHERE ${owned(actor, "k")})) AS conversation`);
-	const row = r.rows[0]?.conversation;
-	if (!row) throw new EvryRefusal("access_denied");
-	return conversationRow.parse(row);
+			(SELECT ${conversationJson("k")} FROM conversation k JOIN known ON known.subject_id=k.id WHERE ${owned(actor, "k")})) AS conversation,
+			EXISTS(SELECT FROM limited) AS limited`);
+	const row = r.rows[0];
+	if (!row?.conversation) throw new EvryRefusal(row?.limited === true ? "question_limit" : "access_denied");
+	return conversationRow.parse(row.conversation);
 }
 
-/** evry.listConversations: the actor's own conversations in this exact context, newest first, searchable, by page number. */
 export async function listConversations(db: Database, actor: EvryActor, raw: unknown) {
 	const input = parse(listInput, raw);
 	const pattern = input.search ? "%" + input.search.replace(/[\\%_]/g, (c) => "\\" + c) + "%" : null;
 	const r = await db.execute(sql`
 		WITH matched AS (
-			SELECT c.* FROM conversation c
-			WHERE ${owned(actor, "c")} AND ${liveAuthority(actor)} AND (${pattern}::text IS NULL OR c.title ILIKE ${pattern} OR EXISTS(
+			SELECT c.*,${discoveryChat("c")} AS from_discovery FROM conversation c
+			WHERE ${visible(actor, "c")} AND (${pattern}::text IS NULL OR c.title ILIKE ${pattern} OR EXISTS(
 				SELECT FROM conversation_event e WHERE e.conversation_id=c.id AND e.kind='user_message' AND e.body->>'text' ILIKE ${pattern}))
 		)
 		SELECT (SELECT count(*)::int FROM matched) AS total,
-			coalesce((SELECT jsonb_agg(${conversationJson("p")} ORDER BY p.updated_at DESC, p.id DESC) FROM (
-				SELECT * FROM matched ORDER BY updated_at DESC, id DESC LIMIT ${PAGE_SIZE} OFFSET ${(input.page - 1) * PAGE_SIZE}
+			coalesce((SELECT jsonb_agg(${conversationJson("p")} ORDER BY p.from_discovery, p.updated_at DESC, p.id DESC) FROM (
+				SELECT * FROM matched ORDER BY from_discovery, updated_at DESC, id DESC LIMIT ${PAGE_SIZE} OFFSET ${(input.page - 1) * PAGE_SIZE}
 			) p), '[]'::jsonb) AS items`);
-	const row = z.object({ total: z.number(), items: z.array(conversationRow) }).parse(r.rows[0]);
+	const row = z.strictObject({ total: z.number(), items: z.array(conversationRow) }).parse(r.rows[0]);
 	return {
 		items: row.items,
 		total: row.total,
@@ -125,27 +184,18 @@ export async function listConversations(db: Database, actor: EvryActor, raw: unk
 	};
 }
 
-/**
- * evry.readConversation and evry.openConversation: the conversation and its saved events after a cursor, with the
- * current review of each review card among them and the active run: running while its job can still make progress, lost once its worker or claim is gone and its end is not
- * saved yet (closeLostRun saves it). A foreign or missing conversation is not_found, with no metadata. One statement.
- */
 export async function readConversation(db: Database, actor: EvryActor, id: string, after = 0) {
 	const conversationId = parse(uuid, id);
 	const read = await conversationPage(db, actor, sql`${conversationId}::uuid`, parse(z.int().min(0), after));
-	if (!read) throw new EvryRefusal("not_found");
+	if (!read) throw await refusedFor(db, actor, sql`${conversationId}::uuid`);
 	return read;
 }
 
-/**
- * evry.openConversation for the launcher and the panel: the actor's most recent conversation in this exact context and
- * its first page of saved events with the active run, in one statement. Null when the actor has none.
- */
 export async function openLatestConversation(db: Database, actor: EvryActor) {
 	return conversationPage(
 		db,
 		actor,
-		sql`(SELECT l.id FROM conversation l WHERE ${owned(actor, "l")} ORDER BY l.updated_at DESC, l.id DESC LIMIT 1)`,
+		sql`(SELECT l.id FROM conversation l WHERE ${own(actor, "l")} ORDER BY l.updated_at DESC, l.id DESC LIMIT 1)`,
 		0,
 	);
 }
@@ -158,10 +208,15 @@ async function conversationPage(db: Database, actor: EvryActor, id: SQL, cursor:
 			coalesce((SELECT jsonb_agg(jsonb_build_object('sequence',e.sequence,'turnId',e.turn_id,'kind',e.kind,'body',e.body,'createdAt',e.created_at) ORDER BY e.sequence)
 				FROM (${retainedEvents(page)}) e), '[]'::jsonb) AS events,
 			${reviewsOf(actor, sql`SELECT DISTINCT (e.body->'result'->>'proposalId')::uuid FROM (${page}) e WHERE e.kind='tool_result' AND e.body->'result'->>'proposalId' IS NOT NULL`)} AS reviews
-		FROM conversation c WHERE c.id=${id} AND ${owned(actor, "c")} AND ${liveAuthority(actor)}`);
+		FROM conversation c WHERE c.id=${id} AND ${visible(actor, "c")}`);
 	if (!r.rows.length) return null;
 	const row = z
-		.object({ conversation: conversationRow, run_live: z.boolean(), events: z.array(eventRow), reviews: reviewMap })
+		.strictObject({
+			conversation: conversationRow,
+			run_live: z.boolean(),
+			events: z.array(eventRow),
+			reviews: reviewMap,
+		})
 		.parse(r.rows[0]);
 	return {
 		conversation: row.conversation,
@@ -169,19 +224,14 @@ async function conversationPage(db: Database, actor: EvryActor, id: SQL, cursor:
 			? { turnId: row.conversation.activeTurnId, state: row.run_live ? ("running" as const) : ("lost" as const) }
 			: null,
 		events: row.events,
-		/** The current review of each review card in this page, as readReview reads it; null when it is unavailable. */
 		reviews: row.reviews,
 		more: row.events.length === EVENT_PAGE,
 	};
 }
 
-const submitted = z.object({ turnId: z.uuid(), sequence: z.coerce.number() });
+const submitted = z.strictObject({ turnId: z.uuid(), sequence: z.coerce.number() });
 export type Submitted = z.infer<typeof submitted> & { replayed: boolean };
 
-/**
- * evry.submitTurn: saves the message, starts the conversation's one run as an assistant_turn job and audits it, in one
- * statement. A repeated request key returns the saved turn and starts nothing. Only a live run blocks a new turn.
- */
 export async function submitTurn(
 	db: Database,
 	actor: EvryActor,
@@ -191,8 +241,33 @@ export async function submitTurn(
 ): Promise<Submitted> {
 	const id = parse(uuid, conversationId);
 	const input = parse(submitInput, raw);
+	await admitTurn(db, retryOf ? "evry.retryTurn" : "evry.submitTurn");
+	const reserved = actor.discovery && !retryOf ? await reserveQuestion(db, actor, id, input.requestKey) : null;
+	try {
+		const sent = await submitStatement(db, actor, id, input, retryOf);
+		if (sent.replayed && reserved) await returnQuestion(db, reserved);
+		return sent;
+	} catch (error) {
+		if (reserved) await returnQuestion(db, reserved);
+		throw error;
+	}
+}
+
+async function submitStatement(
+	db: Database,
+	actor: EvryActor,
+	id: string,
+	input: z.output<typeof submitInput>,
+	retryOf: number | undefined,
+): Promise<Submitted> {
 	const turnId = randomUUID();
-	const body = { text: input.text, references: input.references, ...(retryOf ? { retryOf } : {}) };
+	const body = {
+		text: input.text,
+		references: input.references,
+		...(input.attachments.length ? { attachments: input.attachments } : {}),
+		...(retryOf ? { retryOf } : {}),
+	};
+	const attached = input.attachments.map((a) => a.id);
 	const r = await db.execute(sql`
 		WITH known AS (
 			SELECT e.turn_id AS "turnId", e.sequence FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id
@@ -200,13 +275,21 @@ export async function submitTurn(
 		), conv AS (
 			UPDATE conversation c SET last_sequence=c.last_sequence+1,active_turn_id=${turnId}::uuid,active_session_id=${actor.session}::uuid,
 				updated_at=clock_timestamp(),title=CASE WHEN c.last_sequence=0 THEN ${titleOf(input.text)} ELSE c.title END
-			WHERE c.id=${id}::uuid AND ${owned(actor, "c")} AND NOT EXISTS(SELECT FROM known)
+			WHERE c.id=${id}::uuid AND ${own(actor, "c")} AND NOT EXISTS(SELECT FROM known)
 				AND NOT ${liveRun("c")}
 				AND ${currentAuthority(actor)}
+				AND (SELECT count(*) FROM file_object f WHERE f.id=ANY(${sql.param(attached)}::uuid[]) AND f.tenant_id=c.tenant_id
+					AND ${stagedIn("f", "c")} AND f.state='pending' AND f.expires_at>clock_timestamp())=${attached.length}
 			RETURNING c.id,c.tenant_id,c.account_id,c.last_sequence
-		), run AS (
-			INSERT INTO job(id,tenant_id,kind,subject_record_id,producer_key,state,eligible_at,attempt_count,max_attempts,claim_generation)
-			SELECT ${turnId}::uuid,tenant_id,'assistant_turn',id,${turnId},'ready',clock_timestamp(),0,1,0 FROM conv
+		), run AS (${queueJobsFor(sql`FROM conv`, {
+			kind: "assistant_turn",
+			id: sql`${turnId}::uuid`,
+			tenant: sql`tenant_id`,
+			subject: sql`id`,
+			key: sql`${turnId}::text`,
+			maxAttempts: 1,
+			conflict: "fail",
+		})}
 		), message AS (
 			INSERT INTO conversation_event(conversation_id,sequence,turn_id,kind,body,request_key)
 			SELECT id,last_sequence,${turnId}::uuid,'user_message',${JSON.stringify(body)}::jsonb,${input.requestKey} FROM conv
@@ -217,11 +300,22 @@ export async function submitTurn(
 		)
 		SELECT (SELECT jsonb_build_object('turnId',${turnId}::uuid,'sequence',last_sequence) FROM conv) AS submitted,
 			(SELECT to_jsonb(known) FROM known) AS known,
-			(SELECT ${liveRun("c")} FROM conversation c WHERE c.id=${id}::uuid AND ${owned(actor, "c")}) AS active`);
-	const row = r.rows[0] as { submitted: unknown; known: unknown; active: boolean | null };
+			(SELECT ${liveRun("c")} FROM conversation c WHERE c.id=${id}::uuid AND ${owned(actor, "c")}) AS active,
+			${movedChurch(actor, sql`${id}::uuid`)} AS moved,
+			${discoveryHeld(actor, sql`${id}::uuid`)} AS discovery`);
+	const row = r.rows[0] as {
+		submitted: unknown;
+		known: unknown;
+		active: boolean | null;
+		moved: boolean;
+		discovery: boolean;
+	};
 	if (row.submitted) return { ...submitted.parse(row.submitted), replayed: false };
 	if (row.known) return { ...submitted.parse(row.known), replayed: true };
+	if (row.discovery) throw new EvryRefusal("discovery_read_only");
+	if (row.moved) throw new EvryRefusal("church_changed");
 	if (row.active === null) throw new EvryRefusal("not_found");
+	if (!row.active && attached.length) throw new EvryRefusal("attachment_gone");
 	throw new EvryRefusal(row.active ? "run_active" : "access_denied");
 }
 
@@ -232,12 +326,6 @@ const interrupted = () => ({
 	error: projectError(new EvryRefusal("interrupted")),
 });
 
-/**
- * Saves the end of a lost run once: the conversation still points at the turn and its job can no longer make progress
- * (runtime/job.ts). The job ends as failed with a new claim generation, so a late worker cannot pass the run fence; the
- * turn ends as interrupted, which may be tried again. The job update re-checks the live rule on the row a concurrent
- * claim locked, so a claim and a close never both win. Nothing about access is read or changed. One statement.
- */
 export async function closeLostRun(db: Database, actor: EvryActor, conversationId: string, turnId: string) {
 	const r = await db.execute(sql`
 		WITH ended AS (
@@ -257,13 +345,6 @@ export async function closeLostRun(db: Database, actor: EvryActor, conversationI
 	return r.rows.length > 0;
 }
 
-/**
- * The scheduled runner's recovery, so no Evry job waits for a page to be open: every turn and approved effect whose
- * job can no longer make progress (runtime/job.ts) ends as failed with a new claim generation, so no worker takes it
- * later, and every conversation whose active run ended without its end saves it once as interrupted, as closeLostRun
- * does. An effect's review then reads unknown for good and may be tried again. The job update re-checks the live rule
- * on the row a concurrent claim locked, so a claim and a close never both win. At most `limit` of each. One statement.
- */
 export async function closeLostJobs(db: Pick<Database, "execute">, limit = 100) {
 	const n = z.int().min(1).max(100).parse(limit);
 	const r = await db.execute(sql`
@@ -286,19 +367,15 @@ export async function closeLostJobs(db: Pick<Database, "execute">, limit = 100) 
 			SELECT id,last_sequence,turn_id,'status',${JSON.stringify(interrupted())}::jsonb FROM conv RETURNING 1
 		)
 		SELECT (SELECT count(*) FROM ended)::int AS jobs,(SELECT count(*) FROM saved)::int AS runs`);
-	return z.object({ jobs: z.number(), runs: z.number() }).parse(r.rows[0]);
+	return z.strictObject({ jobs: z.number(), runs: z.number() }).parse(r.rows[0]);
 }
 
-/**
- * evry.cancelTurn: stops the active run. Model work and new tool scheduling end at the worker's next fenced save; saved
- * messages, results and receipts stay as they are. Cancelling an idle conversation changes nothing.
- */
 export async function cancelTurn(db: Database, actor: EvryActor, conversationId: string) {
 	const id = parse(uuid, conversationId);
 	const r = await db.execute(sql`
 		WITH conv AS (
 			SELECT c.id,c.active_turn_id FROM conversation c
-			WHERE c.id=${id}::uuid AND ${owned(actor, "c")} AND c.active_turn_id IS NOT NULL AND ${currentAuthority(actor)} FOR UPDATE
+			WHERE c.id=${id}::uuid AND ${own(actor, "c")} AND c.active_turn_id IS NOT NULL AND ${currentAuthority(actor)} FOR UPDATE
 		), run AS (
 			UPDATE job j SET state='cancelled',lease_owner=NULL,lease_until=NULL,error_code='cancelled',finished_at=clock_timestamp(),revision=j.revision+1
 			FROM conv WHERE j.id=conv.active_turn_id AND j.state NOT IN ${TERMINAL_JOB}
@@ -313,16 +390,14 @@ export async function cancelTurn(db: Database, actor: EvryActor, conversationId:
 			SELECT tenant_id,account_id,'evry.turn_cancelled','supersede','conversation',id,jsonb_build_object('turnId',turn_id) FROM updated
 		)
 		SELECT (SELECT turn_id FROM updated) AS cancelled,
-			EXISTS(SELECT FROM conversation c WHERE c.id=${id}::uuid AND ${owned(actor, "c")}) AS owned`);
-	const row = r.rows[0] as { cancelled: string | null; owned: boolean };
+			EXISTS(SELECT FROM conversation c WHERE c.id=${id}::uuid AND ${owned(actor, "c")}) AS owned,
+			${discoveryHeld(actor, sql`${id}::uuid`)} AS discovery`);
+	const row = r.rows[0] as { cancelled: string | null; owned: boolean; discovery: boolean };
+	if (row.discovery) throw new EvryRefusal("discovery_read_only");
 	if (!row.owned) throw new EvryRefusal("not_found");
 	return { cancelled: row.cancelled !== null, turnId: row.cancelled };
 }
 
-/**
- * evry.retryTurn: an explicit new turn with the text of the last message whose run did not complete. The earlier
- * turn's saved results stay; the new turn reads again under the actor's current authority.
- */
 export async function retryTurn(db: Database, actor: EvryActor, conversationId: string, raw: unknown) {
 	const id = parse(uuid, conversationId);
 	const { requestKey: key } = parse(z.strictObject({ requestKey }), raw);
@@ -332,24 +407,53 @@ export async function retryTurn(db: Database, actor: EvryActor, conversationId: 
 			(SELECT jsonb_build_object('turnId',k.turn_id,'sequence',k.sequence) FROM conversation_event k WHERE k.conversation_id=c.id AND k.request_key=${key}) AS known
 		FROM conversation c
 		JOIN LATERAL (SELECT * FROM conversation_event e WHERE e.conversation_id=c.id AND e.kind='user_message' ORDER BY e.sequence DESC LIMIT 1) m ON true
-		WHERE c.id=${id}::uuid AND ${owned(actor, "c")} AND ${liveAuthority(actor)}`);
-	if (!r.rows.length) throw new EvryRefusal("not_found");
+		WHERE c.id=${id}::uuid AND ${own(actor, "c")} AND ${liveAuthority(actor)}`);
+	if (!r.rows.length) throw await refusedFor(db, actor, sql`${id}::uuid`);
 	const last = z
-		.object({
+		.strictObject({
 			sequence: z.coerce.number(),
-			body: z.object({ text: z.string(), references: z.array(reference).default([]) }),
+			body: userMessageBody,
 			completed: z.boolean(),
 			known: submitted.nullable(),
 		})
 		.parse(r.rows[0]);
 	if (last.known) return { ...last.known, replayed: true };
-	// Only a turn that did not complete can be retried; a completed answer stays as it is.
 	if (last.completed) throw new EvryRefusal("invalid_input");
 	return submitTurn(
 		db,
 		actor,
 		id,
-		{ requestKey: key, text: last.body.text, references: last.body.references },
+		{ requestKey: key, text: last.body.text, references: last.body.references, attachments: last.body.attachments },
 		last.sequence,
 	);
+}
+
+const REVIEW_PAGE = 24;
+const reviewRow = proposalRow.extend({
+	delivery: z.strictObject({ delivered: z.number(), total: z.number() }).nullable(),
+});
+export type ReviewOutcome = z.infer<typeof reviewRow>;
+const stateRow = z.strictObject({ attachments: z.array(attachmentState), reviews: z.array(reviewRow) });
+export type ConversationState = z.infer<typeof stateRow>;
+const ownReviews = (actor: EvryActor, only: string | null) =>
+	sql`proposal p WHERE p.conversation_id=c.id AND ${readable(actor)} AND (${only}::uuid IS NULL OR p.id=${only}::uuid)`;
+const reviewsJson = (actor: EvryActor, only: string | null) =>
+	sql`coalesce((SELECT jsonb_agg(x.proposal || jsonb_build_object('delivery',x.delivery) ORDER BY x.created_at,x.id) FROM (
+				SELECT p.id,p.created_at,${projection("p")} AS proposal,
+					CASE WHEN p.review->'target'->>'kind'='message' THEN (SELECT jsonb_build_object('delivered',count(*) FILTER (WHERE m.delivered_at IS NOT NULL),'total',count(*))
+						FROM mail m WHERE m.tenant_id=p.tenant_id AND m.logical_key LIKE 'communication/'||(p.review->'target'->>'id')||'/%'
+							AND m.state NOT IN ('refused','failed','cancelled')) END AS delivery
+				FROM ${ownReviews(actor, only)} ORDER BY p.created_at DESC,p.id DESC LIMIT ${REVIEW_PAGE}) x),'[]'::jsonb)`;
+export async function conversationState(db: Database, actor: EvryActor, conversationId: string) {
+	const r = await db.execute(sql`
+		SELECT ${attachmentsOf("c")} AS attachments,${reviewsJson(actor, null)} AS reviews
+		FROM conversation c WHERE c.id=${conversationId}::uuid AND ${owned(actor, "c")} AND ${liveAuthority(actor)}`);
+	return r.rows.length ? stateRow.parse(r.rows[0]) : null;
+}
+
+export async function readReviews(db: Database, actor: EvryActor, conversationId: string, only: string | null) {
+	const r = await db.execute(sql`
+		SELECT (SELECT count(*)::int FROM ${ownReviews(actor, only)}) AS total,${reviewsJson(actor, only)} AS reviews
+		FROM conversation c WHERE c.id=${conversationId}::uuid AND ${owned(actor, "c")} AND ${liveAuthority(actor)}`);
+	return r.rows.length ? z.strictObject({ total: z.int(), reviews: z.array(reviewRow) }).parse(r.rows[0]) : null;
 }

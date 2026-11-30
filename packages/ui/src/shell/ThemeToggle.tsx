@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon02Icon, Sun01Icon } from "@hugeicons/core-free-icons";
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent, type Ref } from "react";
 import { cn, HoverGroup, Icon, useHoverItem, useProductTheme, type ProductTheme } from "../foundations";
 
 const OPTIONS = [
@@ -9,22 +9,17 @@ const OPTIONS = [
 	{ theme: "dark", label: "Dark mode", short: "Dark", icon: Moon02Icon },
 ] as const;
 
-/**
- * The product theme switch: a radio group of two buttons (the sun and moon in the rail). Arrow keys move between the
- * options and select them, as in the WAI-ARIA radio group pattern; only the checked option is in the tab order.
- * `rail` draws icon buttons with a label that appears on hover and focus; `menu` draws labelled buttons for the
- * narrow-screen menu.
- */
 export function ThemeToggle({ variant, className }: { variant: "rail" | "menu"; className?: string }) {
 	const { theme, setTheme } = useProductTheme();
-	const refs = useRef<Partial<Record<ProductTheme, HTMLButtonElement | null>>>({});
+	const light = useRef<HTMLButtonElement>(null);
+	const dark = useRef<HTMLButtonElement>(null);
 
 	const onKeyDown = (e: KeyboardEvent) => {
 		if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
 		e.preventDefault();
 		const next: ProductTheme = theme === "light" ? "dark" : "light";
 		setTheme(next);
-		refs.current[next]?.focus();
+		(next === "light" ? light : dark).current?.focus();
 	};
 
 	return (
@@ -47,7 +42,7 @@ export function ThemeToggle({ variant, className }: { variant: "rail" | "menu"; 
 					variant={variant}
 					checked={theme === o.theme}
 					onSelect={() => setTheme(o.theme)}
-					ref={(el) => void (refs.current[o.theme] = el)}
+					ref={o.theme === "light" ? light : dark}
 				/>
 			))}
 		</HoverGroup>
@@ -65,7 +60,7 @@ function ThemeOption({
 	variant: "rail" | "menu";
 	checked: boolean;
 	onSelect: () => void;
-	ref: (el: HTMLButtonElement | null) => void;
+	ref: Ref<HTMLButtonElement>;
 }) {
 	const { handlers, indicator } = useHoverItem(
 		option.theme,
@@ -107,10 +102,9 @@ function ThemeOption({
 	);
 }
 
-/** The rail label. It is the item's accessible name and appears on hover and on keyboard focus (foundations.md). */
 export function RailTip({ children }: { children: string }) {
 	return (
-		<span className="pointer-events-none absolute top-1/2 left-[60px] z-30 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-sm font-medium text-on-ink opacity-0 transition-[opacity,translate] duration-150 group-hover/ri:translate-x-0 group-hover/ri:opacity-100 group-focus-visible/ri:translate-x-0 group-focus-visible/ri:opacity-100">
+		<span className="pointer-events-none absolute top-1/2 left-[60px] z-30 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-sm font-medium text-on-ink opacity-0 transition-[opacity,translate] duration-150 motion-reduce:transition-opacity group-hover/ri:translate-x-0 group-hover/ri:opacity-100 group-focus-visible/ri:translate-x-0 group-focus-visible/ri:opacity-100">
 			{children}
 		</span>
 	);

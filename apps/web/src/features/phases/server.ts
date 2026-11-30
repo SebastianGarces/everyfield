@@ -1,65 +1,61 @@
-import { requestDatabase } from "@/server/database";
-import { phasesMount } from "@/server/phases";
-import { getViewer } from "@/server/request-context";
+import { plantSeat, type PlantSeat } from "@/server/request-context";
+import { refusedWith, withError } from "@everyfield/contracts/common";
 import { phasesError, type PhasesReply } from "@everyfield/contracts/phases";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
+import { createFacts, createSignals } from "@everyfield/domain/intelligence";
+import { createLaunchReader } from "@everyfield/domain/launch";
 import { phaseReader, readCatalog, readReadiness, type PhaseWriter } from "@everyfield/domain/phases";
 import "server-only";
+import { phasesMount } from "./mount.ts";
 import type { Outcome } from "./model.ts";
+import { readDb, guardedWrite } from "../../server/platform/tx.ts";
 
-// The journey screen reaches the phases domain here. Pages and actions share the request's one viewer (D59/D60). Every
-// read and write rechecks the live Owner or Admin seat inside its own statement (C13, D70).
+export const administers = (v: Pick<PlantSeat, "role">) => v.role !== "member";
 
-type PhaseViewer = {
-	authority: RequestActor;
-	accountId: string;
-	role: "owner" | "admin" | "member";
-	displayName: string;
-};
+const facts = createFacts();
+const launch = createLaunchReader();
+const signals = createSignals();
 
-/** The request's plant seat, or null for a signed-out reader, an organization seat or an account without a seat. */
-export async function phaseViewer(): Promise<PhaseViewer | null> {
-	const v = await getViewer();
-	const authority = v?.authority;
-	if (!authority) return null;
-	const ctx = authority.actor.context;
-	if (ctx.kind !== "seat" || ctx.owner.kind !== "plant") return null;
-	return { authority, accountId: authority.actor.accountId, role: ctx.role, displayName: v.displayName ?? "" };
-}
-export const administers = (v: Pick<PhaseViewer, "role">) => v.role !== "member";
-
-/**
- * The /intelligence page: the journey (one statement), the catalog and the advisory readiness of every phase (no
- * statement until WP-040 measures criteria). A database failure reads as lost, never as an empty journey.
- */
-export async function loadJourney(viewer: PhaseViewer) {
-	const db = requestDatabase();
-	if (!db) return { status: "lost" } as const;
-	try {
-		const [history, catalog] = await Promise.all([phaseReader.readHistory(db, viewer.authority), readCatalog()]);
+export async function loadJourney(viewer: PlantSeat) {
+	return readDb("phases", async (db) => {
+		const [history, catalog, measured, journal, attested, attestations] = await Promise.all([
+			phaseReader.readHistory(db, viewer.authority),
+			readCatalog(),
+			facts.readFacts(db, viewer.authority),
+			launch.readJournal(db, viewer.authority),
+			signals.readReadiness(db, viewer.authority, { key: null }),
+			signals.readAttestations(db, viewer.authority, {}),
+		]);
 		if (history.status !== "ok") return { status: "refused", error: history.error } as const;
-		return { status: "ok", value: { history: history.value, catalog, readiness: readReadiness(catalog) } } as const;
-	} catch (error) {
-		console.error(JSON.stringify({ component: "phases", outcome: "read_failed", error: String(error) }));
-		return { status: "lost" } as const;
-	}
+		if (measured.status !== "ok") return { status: "refused", error: measured.error } as const;
+		if (journal.status !== "ok") return { status: "refused", error: journal.error } as const;
+		if (attested.status !== "ok") return { status: "refused", error: attested.error } as const;
+		if (attestations.status !== "ok") return { status: "refused", error: attestations.error } as const;
+		const people = attestations.value.people.map(({ id, displayName }) => ({ id, displayName }));
+		const readiness = readReadiness(catalog, measured.value.criteria);
+		const launchDates = journal.value.entries.filter((e) => e.change.kind === "date");
+		return {
+			status: "ok",
+			value: {
+				history: history.value,
+				catalog,
+				readiness,
+				facts: measured.value,
+				launchDates,
+				attested: { ...attested.value, people },
+			},
+		} as const;
+	});
 }
 
-/** One phase write for the request's viewer. */
 export async function write<T>(
 	run: (writer: PhaseWriter, db: Database, authority: RequestActor) => Promise<PhasesReply<T>>,
 ): Promise<Outcome<T>> {
-	const viewer = await phaseViewer();
-	if (!viewer) return { status: "refused", error: denied() };
+	const viewer = await plantSeat();
+	if (!viewer) return refusedWith(denied());
 	const mount = phasesMount();
-	if (!mount) return { status: "lost" };
-	try {
-		return await run(mount.writer, mount.db, viewer.authority);
-	} catch (error) {
-		console.error(JSON.stringify({ component: "phases", outcome: "write_failed", error: String(error) }));
-		return { status: "lost" };
-	}
+	return guardedWrite("phases", async () => withError(await run(mount.writer, mount.db, viewer.authority)));
 }
 const denied = () =>
 	phasesError.parse({ code: "access_denied", details: {}, correlationId: crypto.randomUUID(), retry: "never" });

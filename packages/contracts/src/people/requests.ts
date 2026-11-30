@@ -2,6 +2,7 @@ import { z } from "zod";
 import { localDate } from "../common/time.ts";
 import { personId, recordId, requestKey, revision } from "../common/values.ts";
 import { commandEnvelope } from "../common/writes.ts";
+import { skillCategory, skillName } from "./fields/index.ts";
 import {
 	adultClassification,
 	contactFields,
@@ -13,7 +14,6 @@ import {
 	stage,
 } from "./values.ts";
 
-// No owner, account link, creator, storage key, authority or approval in bodies.
 export const createPersonRequest = z.strictObject({
 	requestKey,
 	input: z.strictObject({
@@ -48,12 +48,15 @@ export const updatePersonRequest = commandEnvelope(
 	}),
 );
 export const personRequest = z.strictObject({ personId });
-/** The people whose current photos a screen asks for: at most one page of rows. */
 export const personPhotosRequest = z.strictObject({ personIds: z.array(personId).max(100) });
 export const ownAccountPersonRequest = z.strictObject({});
+export const movedInto = z
+	.strictObject({ stage, from: localDate.optional(), through: localDate.optional() })
+	.refine((v) => !v.from || !v.through || v.from <= v.through);
 export const listPeopleRequest = z.strictObject({
 	...pageInput,
 	search: z.string().trim().max(255).optional(),
+	city: z.string().trim().min(1).max(255).optional(),
 	view: z.enum(["list", "card", "pipeline"]).default("list"),
 	stages: z.array(stage).max(7).default([]),
 	sources: z.array(recruitmentSource).max(8).default([]),
@@ -63,8 +66,12 @@ export const listPeopleRequest = z.strictObject({
 	commitment: z.enum(["active", "withdrawn", "unknown", "any"]).default("any"),
 	archived: z.enum(["exclude", "include", "only"]).default("exclude"),
 	sort: z.literal("created_at_id").default("created_at_id"),
-	// Pipeline only: "Show more" names the one column it reads.
 	column: pipelineColumn.optional(),
+	skillCategories: z.array(skillCategory).min(1).max(7).optional(),
+	skillNames: z.array(skillName).min(1).max(10).optional(),
+	hasPhoto: z.boolean().optional(),
+	inHousehold: z.boolean().optional(),
+	movedInto: movedInto.optional(),
 });
 export const activityRequest = z.strictObject({
 	personId,
@@ -95,8 +102,6 @@ export const restorePersonRequest = commandEnvelope(z.strictObject({ personId })
 export const classifyAdultRequest = commandEnvelope(
 	z.strictObject({ personId, classification: adultClassification, occurredOn: localDate, reason: longText }),
 );
-// Places one person in a pipeline column: right after `afterId`, or first when it is null. The expected revision is the
-// column's, so a move against an order that changed meanwhile is refused (REQ-PPL-007).
 export const reorderPipelineRequest = commandEnvelope(
 	z
 		.strictObject({
@@ -107,11 +112,8 @@ export const reorderPipelineRequest = commandEnvelope(
 		.refine((v) => v.afterId !== v.personId),
 );
 
-// Organization identity never carries plant recruitment or commitment fields.
 export const createOrganizationPersonRequest = z.strictObject({ requestKey, input: z.strictObject(contactFields) });
-/** One pair on the duplicates list: the person an import added with "Add, review later" and the person it may duplicate. */
 export const duplicatePairRequest = z.strictObject({ personId, withPersonId: personId });
-/** Contact facts to check for likely duplicates before a create. Empty and short signals are ignored. */
 export const duplicateCheckRequest = z.strictObject({
 	displayName: z.string().max(255).optional(),
 	email: z.string().max(320).optional(),

@@ -5,6 +5,7 @@ import {
 	Button,
 	buttonVariants,
 	Card,
+	InlineAlert,
 	IntentLink,
 	PageHeader,
 	SegmentedControl,
@@ -12,38 +13,34 @@ import {
 } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
 import { Icon } from "@everyfield/ui/foundations";
-import { useState } from "react";
+import { useAddress, writeAddress } from "../../components/location.ts";
 import { useClock, useFeed } from "./feed.tsx";
 import {
 	CATEGORIES,
 	categoryLabel,
 	groupByDay,
+	parseQuery,
 	querySearch,
 	type Category,
 	type FeedPage,
 	type FeedQuery,
 } from "./model.ts";
 import { ItemsSkeleton, NotificationItem } from "./parts.tsx";
-
-// The Notifications page (prototype #/notifications): the account's own feed, newest first, with All and Unread, a
-// category filter and Load older. The filters live in the address; changing one reads the first page again without
-// reloading the page.
+import { READ_FAILED } from "../../components/read-failed.ts";
 
 const ANY = "any";
 
-export function NotificationsScreen({ initialQuery, initial }: { initialQuery: FeedQuery; initial: FeedPage }) {
-	const [query, setQuery] = useState(initialQuery);
+export function NotificationsScreen({ initial }: { initial: FeedPage }) {
+	const query = parseQuery(useAddress().params);
 	const feed = useFeed(query, initial);
 	const clock = useClock();
 
 	const go = (next: FeedQuery) => {
-		setQuery(next);
-		window.history.replaceState(null, "", `/notifications${querySearch(next)}`);
+		writeAddress(`/notifications${querySearch(next)}`, { replace: true });
 		void feed.load(next);
 	};
 	const ready = feed.state.status === "ready" ? feed.state.data : null;
 	const openShown = ready?.items.filter((i) => !i.read).length ?? 0;
-	// Mark-all has no category, so a filtered page marks the unread entries it shows.
 	const markLabel = query.category ? "Mark shown as read" : "Mark all read";
 	const canMark = query.category ? openShown > 0 : (ready?.unread ?? 0) > 0 || openShown > 0;
 
@@ -65,7 +62,7 @@ export function NotificationsScreen({ initialQuery, initial }: { initialQuery: F
 					</>
 				}
 			/>
-			<Card className="w-full max-w-[880px] gap-2 px-[18px] py-5 max-app-sm:px-3">
+			<Card className="w-full max-w-[880px] gap-2 px-[18px]">
 				<div className="flex flex-wrap items-center gap-3 px-2 pb-1.5">
 					<SegmentedControl
 						label="Show"
@@ -153,15 +150,17 @@ export function NotificationsScreen({ initialQuery, initial }: { initialQuery: F
 									))}
 								</ul>
 							)}
-							{data.nextCursor || data.more === "failed" ? (
+							{data.nextCursor || data.more === "lost" || data.more === "failed" ? (
 								<div className="flex flex-col items-center gap-2 pt-3">
-									{data.more === "failed" ? (
-										<p role="alert" className="text-sm text-text-2">
-											Older notifications did not load. Nothing was changed.
-										</p>
-									) : null}
+									<InlineAlert tone="neutral">
+										{data.more === "failed"
+											? READ_FAILED
+											: data.more === "lost"
+												? "Older notifications did not load. Nothing was changed."
+												: null}
+									</InlineAlert>
 									<Button variant="ghost" size="sm" loading={data.more === "loading"} onClick={feed.more}>
-										{data.more === "failed" ? "Try again" : "Load older"}
+										{data.more === "lost" || data.more === "failed" ? "Try again" : "Load older"}
 									</Button>
 								</div>
 							) : null}

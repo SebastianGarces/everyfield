@@ -1,4 +1,6 @@
 "use client";
+import { dayText, lost } from "@everyfield/contracts/common";
+import type { Outcome } from "@everyfield/contracts/common";
 
 import {
 	Add01Icon,
@@ -22,24 +24,24 @@ import {
 	MenuTrigger,
 	Spinner,
 	StatePanel,
-	useToast,
+	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { useEffect, useRef, useState } from "react";
+import { useState, useTransition } from "react";
+import { localToday } from "../../../components/clock.ts";
+import { createRead, useRead } from "../../../components/read.tsx";
 import { NoticeInDialog, SaveNotice, useSaveIntent } from "../../../components/save/parts.tsx";
-import { dayText } from "../model.ts";
 import {
 	attestCompletion,
 	attestService,
 	correctProgram,
 	createProgram,
-	loadTraining,
-	previewRoster,
 	recompleteTraining,
 	revokeCompletion,
 	saveRoster,
 } from "./actions.ts";
-import { AssignDialog, CompletionDialog, CorrectDialog, CreateDialog, ServiceDialog } from "./dialogs.tsx";
+import { loadTraining } from "../fetch.ts";
+import { AssignDialog, checkRoster, CompletionDialog, CorrectDialog, CreateDialog, ServiceDialog } from "./dialogs.tsx";
 import { PersonLookup } from "./PersonLookup.tsx";
 import {
 	applyCorrect,
@@ -58,8 +60,17 @@ import {
 	type Flow,
 	type ShownProgram,
 } from "./model.ts";
+import { loadProblem, failedIcon } from "../../../components/read-failed.ts";
+import type { ReadFailure } from "../../../components/get-reads.ts";
 
-// The ministry Training tab. One save at a time. A write updates this list from its own answer.
+type ShownRead = Outcome<ShownProgram[]> | ReadFailure;
+
+const loadShown = (teamId: string): Promise<ShownRead> =>
+	loadTraining(teamId).then((result) =>
+		result.status === "ok" ? { status: "ok", value: toShown(result.value, teamId) } : result,
+	);
+
+const trainings = createRead(loadShown, { failed: (): ShownRead => lost });
 
 export function TrainingTab({
 	teamId,
@@ -74,49 +85,30 @@ export function TrainingTab({
 	canChange: boolean;
 	admin: boolean;
 }) {
-	const toast = useToast();
 	const lane = useSaveIntent<Flow>({ explain: problemText });
-	const [programs, setPrograms] = useState<ShownProgram[] | null>(null);
-	const [failed, setFailed] = useState<"refused" | "lost" | null>(null);
-	const [reason, setReason] = useState("unavailable");
-	const [pending, setPending] = useState(true);
-	const [request, setRequest] = useState(0);
+	const training = useRead(trainings, teamId);
+	const [reloading, startReload] = useTransition();
 	const [tick, setTick] = useState(0);
-	const shown = useRef(false);
+	const loaded = training.value;
+	const programs = loaded?.status === "ok" ? loaded.value : null;
+	const pending = training.status !== "ready" || reloading;
 	const busy = lane.wait !== null;
 
-	useEffect(() => {
-		let live = true;
-		loadTraining(teamId).then(
-			(result) => {
-				if (!live) return;
-				setPending(false);
-				if (result.status === "ok") {
-					shown.current = true;
-					setPrograms(toShown(result.value, teamId));
-					setFailed(null);
-					return;
-				}
-				if (!shown.current) {
-					setFailed(result.status === "refused" ? "refused" : "lost");
-					if (result.status === "refused") setReason(result.code);
-				}
-			},
-			() => {
-				if (!live) return;
-				setPending(false);
-				if (!shown.current) setFailed("lost");
-			},
-		);
-		return () => {
-			live = false;
-		};
-	}, [request, teamId]);
+	const setPrograms = (change: (rows: ShownProgram[]) => ShownProgram[]) =>
+		training.patch((current) => ({ status: "ok", value: change(current.status === "ok" ? current.value : []) }));
 
 	function reload() {
 		if (busy || pending) return;
-		setPending(true);
-		setRequest((n) => n + 1);
+		const shown = programs !== null;
+		startReload(async () => {
+			const result = await loadShown(teamId).catch((): ShownRead => lost);
+			if (result.status === "ok" || !shown) training.patch(() => result);
+		});
+	}
+
+	function open(form: Flow) {
+		if (form.kind === "assign") checkRoster(form, reload);
+		lane.open(form);
 	}
 
 	function refused(code: string) {
@@ -142,7 +134,7 @@ export function TrainingTab({
 							teamId: form.churchwide && admin ? null : teamId,
 						}),
 					ok: (value) => {
-						setPrograms((rows) => applyCreate(rows ?? [], value.program, teamId));
+						setPrograms((rows) => applyCreate(rows, value.program, teamId));
 						tell("success", `Added ${value.program.name}.`);
 					},
 					refused,
@@ -161,7 +153,7 @@ export function TrainingTab({
 							reason: form.reason.trim(),
 						}),
 					ok: (value) => {
-						setPrograms((rows) => applyCorrect(rows ?? [], value, teamId));
+						setPrograms((rows) => applyCorrect(rows, value, teamId));
 						tell(
 							value.outcome === "noop" ? "info" : "success",
 							value.outcome === "noop"
@@ -172,7 +164,9 @@ export function TrainingTab({
 					refused,
 				});
 				return;
-			case "assign":
+			case "assign": {
+				const { rosterDigest } = form;
+				if (rosterDigest === null) return;
 				void lane.save({
 					what: `Who must finish ${form.programName}`,
 					done: "saved",
@@ -181,10 +175,10 @@ export function TrainingTab({
 						saveRoster(key, form.revision, {
 							programId: form.programId,
 							personIds: form.personIds,
-							rosterDigest: form.rosterDigest!,
+							rosterDigest,
 						}),
 					ok: (value) => {
-						setPrograms((rows) => applyRoster(rows ?? [], value));
+						setPrograms((rows) => applyRoster(rows, value));
 						tell(
 							value.outcome === "noop" ? "info" : "success",
 							value.outcome === "noop"
@@ -195,46 +189,50 @@ export function TrainingTab({
 					refused,
 				});
 				return;
+			}
 			case "complete":
 			case "redo":
-			case "revoke":
-				if (!form.personId) return;
+			case "revoke": {
+				const { personId } = form;
+				if (!personId) return;
 				void lane.save({
 					what: form.kind === "revoke" ? `The completion of ${form.programName}` : form.programName,
 					done: form.kind === "revoke" ? "revoked" : "recorded",
 					form,
 					send: (key) =>
 						form.kind === "revoke"
-							? revokeCompletion(key, form.revision, { personId: form.personId!, programId: form.programId })
+							? revokeCompletion(key, form.revision, { personId, programId: form.programId })
 							: form.kind === "redo"
 								? recompleteTraining(key, form.revision, {
-										personId: form.personId!,
+										personId,
 										programId: form.programId,
 										earnedOn: form.earnedOn,
 									})
 								: attestCompletion(key, form.revision, {
 										kind: "program",
-										personId: form.personId!,
+										personId,
 										programId: form.programId,
 										earnedOn: form.earnedOn,
 									}),
 					ok: (value) => {
-						setPrograms((rows) => applyCredit(rows ?? [], value));
+						setPrograms((rows) => applyCredit(rows, value));
 						setTick((n) => n + 1);
 						tell(value.outcome === "noop" ? "info" : "success", creditMessage(form, value.outcome));
 					},
 					refused,
 				});
 				return;
-			case "service":
-				if (!form.personId) return;
+			}
+			case "service": {
+				const { personId } = form;
+				if (!personId) return;
 				void lane.save({
 					what: "Attendance and serving",
 					done: "recorded",
 					form,
 					send: (key) =>
 						attestService(key, {
-							personId: form.personId!,
+							personId,
 							attendanceDays: Number(form.attendanceDays),
 							volunteerDays: Number(form.volunteerDays),
 						}),
@@ -250,6 +248,7 @@ export function TrainingTab({
 					refused,
 				});
 				return;
+			}
 		}
 	}
 
@@ -305,6 +304,7 @@ export function TrainingTab({
 					<StatePanel
 						tone="error"
 						title="Training did not load"
+						icon={failedIcon(loaded)}
 						headingLevel="h3"
 						actions={
 							<Button variant="secondary" onClick={reload} disabled={pending}>
@@ -312,7 +312,9 @@ export function TrainingTab({
 							</Button>
 						}
 					>
-						{failed === "refused" ? problemText(reason) : `Nothing on ${teamName} was changed. Try again in a moment.`}
+						{loaded?.status === "refused"
+							? problemText(loaded.code)
+							: loadProblem(loaded, `Nothing on ${teamName} was changed. Try again in a moment.`)}
 					</StatePanel>
 				) : programs.length === 0 ? (
 					<EmptyState
@@ -347,7 +349,7 @@ export function TrainingTab({
 										canChange={canChange}
 										admin={admin}
 										busy={busy}
-										onOpen={lane.open}
+										onOpen={open}
 									/>
 								</li>
 							))}
@@ -361,7 +363,7 @@ export function TrainingTab({
 				canWrite={(program) => canWriteProgram(program, teamId, canChange, admin)}
 				busy={busy}
 				tick={tick}
-				onOpen={lane.open}
+				onOpen={open}
 			/>
 			<NoticeInDialog {...lane.noticeProps}>
 				<TrainingDialogs
@@ -432,10 +434,14 @@ function ProgramRow({
 			</div>
 			{writable ? (
 				<div className="flex flex-wrap items-center gap-2">
-					<Button variant="primary" disabled={busy} onClick={() => onOpen(personForm("complete", program))}>
+					<Button
+						variant="primary"
+						disabled={busy}
+						onClick={() => onOpen(personForm("complete", localToday(), program))}
+					>
 						Record completion
 					</Button>
-					<Button variant="danger" disabled={busy} onClick={() => onOpen(personForm("revoke", program))}>
+					<Button variant="danger" disabled={busy} onClick={() => onOpen(personForm("revoke", localToday(), program))}>
 						Revoke completion
 					</Button>
 					<Button variant="outline" icon={FileEditIcon} disabled={busy} onClick={() => onOpen(correctForm(program))}>
@@ -446,7 +452,7 @@ function ProgramRow({
 							<IconButton icon={MoreHorizontalIcon} label={`More actions for ${program.name}`} disabled={busy} />
 						</MenuTrigger>
 						<MenuContent>
-							<MenuItem onSelect={() => onOpen(personForm("redo", program))}>Record again</MenuItem>
+							<MenuItem onSelect={() => onOpen(personForm("redo", localToday(), program))}>Record again</MenuItem>
 							{program.required ? (
 								<MenuItem onSelect={() => onOpen(assignForm(program))}>Choose who must finish</MenuItem>
 							) : null}
@@ -496,7 +502,6 @@ function TrainingDialogs({
 				rosterKnown={rosterKnown}
 				problem={problem}
 				wait={wait}
-				preview={(personIds) => previewRoster(editing.programId, personIds)}
 				onStale={onStale}
 				onClose={onClose}
 				onSubmit={onSubmit}

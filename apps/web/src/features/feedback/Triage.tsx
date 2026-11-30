@@ -1,5 +1,6 @@
 "use client";
 
+import { READ_FAILED } from "../../components/read-failed.ts";
 import { InboxIcon } from "@hugeicons/core-free-icons";
 import type {
 	FeedbackCategory,
@@ -8,12 +9,23 @@ import type {
 	TriageDetail,
 	TriagePage,
 } from "@everyfield/contracts/feedback";
-import { Button, Card, CardHeader, CardTitle, EmptyState, SegmentedControl } from "@everyfield/ui/controls";
+import {
+	Alert,
+	Button,
+	Card,
+	CardHeader,
+	CardTitle,
+	EmptyState,
+	InlineAlert,
+	SegmentedControl,
+	ProblemText,
+} from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList, List, ListRow, Tag } from "@everyfield/ui/display";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { changeFeedbackStatus, loadTriage } from "./actions.ts";
+import { changeFeedbackStatus } from "./actions.ts";
+import { loadTriage } from "./fetch.ts";
 import {
 	CATEGORIES,
 	CATEGORY_NAME,
@@ -35,7 +47,6 @@ const StatusTag = ({ status }: { status: FeedbackStatus }) => (
 );
 
 type Item = TriagePage["items"][number];
-/** "Issue published" and "Email sent": where the public issue and the operator email stand. */
 function Delivery({ item, setup }: { item: Item; setup: PublicationSetup }) {
 	const issue = publicationShown(item.publication.state, setup);
 	const mail = operatorMailShown(item.operatorMail, setup);
@@ -47,7 +58,6 @@ function Delivery({ item, setup }: { item: Item; setup: PublicationSetup }) {
 	);
 }
 
-/** The triage list: filters by status and type in the address, 25 at a time with "Show more". */
 export function TriageList({
 	initial,
 	filter,
@@ -61,7 +71,7 @@ export function TriageList({
 	const pathname = usePathname();
 	const [items, setItems] = useState(initial.items);
 	const [next, setNext] = useState(initial.next);
-	const [failed, setFailed] = useState(false);
+	const [failed, setFailed] = useState<"lost" | "failed" | null>(null);
 	const [pending, start] = useTransition();
 
 	function go(change: Partial<Filter>) {
@@ -73,10 +83,10 @@ export function TriageList({
 	}
 	function more() {
 		if (!next) return;
-		setFailed(false);
+		setFailed(null);
 		start(async () => {
 			const r = await loadTriage({ ...filter, cursor: next });
-			if (r.status !== "ok") return setFailed(true);
+			if (r.status !== "ok") return setFailed(r.status === "failed" ? "failed" : "lost");
 			setItems((shown) => [...shown, ...r.value.items]);
 			setNext(r.value.next);
 		});
@@ -140,9 +150,9 @@ export function TriageList({
 				{next || failed ? (
 					<div className="flex items-center justify-center gap-3 pt-4">
 						{failed ? (
-							<span role="alert" className="text-sm text-magenta-600">
-								The next feedback did not load. Try again.
-							</span>
+							<ProblemText as="span" size="sm">
+								{failed === "failed" ? READ_FAILED : "The next feedback did not load. Try again."}
+							</ProblemText>
 						) : null}
 						{next ? (
 							<Button variant="secondary" onClick={more} loading={pending}>
@@ -158,10 +168,6 @@ export function TriageList({
 
 type Notice = { tone: "info" | "error"; text: string } | null;
 
-/**
- * One feedback for a triager: the words, the private details, the status and its history. A status change shows at
- * once; when someone changed it first, nothing is overwritten and the current status comes back with a notice.
- */
 export function TriageItem({ initial, setup }: { initial: TriageDetail; setup: PublicationSetup }) {
 	const [status, setStatus] = useState(initial.status);
 	const [revision, setRevision] = useState(initial.revision);
@@ -233,20 +239,9 @@ export function TriageItem({ initial, setup }: { initial: TriageDetail; setup: P
 						onValueChange={change}
 						options={STATUSES.map((s) => ({ value: s, label: STATUS_NAME[s] }))}
 					/>
-					<div aria-live="polite" className="empty:hidden">
-						{notice ? (
-							<p
-								role={notice.tone === "error" ? "alert" : undefined}
-								className={
-									notice.tone === "error"
-										? "m-0 text-sm font-medium text-magenta-600"
-										: "m-0 rounded-md bg-amber-100 px-3 py-2.5 text-sm text-ink"
-								}
-							>
-								{notice.text}
-							</p>
-						) : null}
-					</div>
+					<InlineAlert live="polite" tone={notice?.tone === "error" ? "error" : "warning"}>
+						{notice?.text}
+					</InlineAlert>
 				</Card>
 				<PublicIssue item={initial} setup={setup} />
 				<Card className="gap-3">
@@ -273,10 +268,6 @@ export function TriageItem({ initial, setup }: { initial: TriageDetail; setup: P
 	);
 }
 
-/**
- * The public issue and the operator email: the reference both carry, where each stands, and why it is held. The issue
- * says only the type and area; its state on GitHub never changes the status here.
- */
 function PublicIssue({ item, setup }: { item: TriageDetail; setup: PublicationSetup }) {
 	const issue = publicationShown(item.publication.state, setup);
 	const mail = operatorMailShown(item.operatorMail, setup);
@@ -298,7 +289,7 @@ function PublicIssue({ item, setup }: { item: TriageDetail; setup: PublicationSe
 								href={item.publication.url}
 								target="_blank"
 								rel="noreferrer"
-								className="cursor-pointer font-medium text-ink underline underline-offset-2 [overflow-wrap:anywhere]"
+								className="font-medium text-ink underline underline-offset-2 [overflow-wrap:anywhere]"
 							>
 								{item.publication.url.replace(/^https:\/\//, "")}
 							</a>
@@ -307,13 +298,13 @@ function PublicIssue({ item, setup }: { item: TriageDetail; setup: PublicationSe
 				) : null}
 				<KeyValue size="sm" k="Team email" value={<Tag tone={mail.tone}>{mail.text}</Tag>} />
 			</KeyValueList>
-			{held ? <p className="m-0 rounded-md bg-magenta-100 px-3 py-2.5 text-sm text-ink">{HELD_REASON[held]}</p> : null}
+			{held ? <Alert>{HELD_REASON[held]}</Alert> : null}
 			{item.operatorMail === "failed" || item.operatorMail === "unknown" ? (
-				<p className="m-0 rounded-md bg-amber-100 px-3 py-2.5 text-sm text-ink">
+				<Alert tone="warning">
 					{item.operatorMail === "failed"
 						? "The team email was not sent. The feedback itself is saved."
 						: "The email service did not say whether the team email went. It is checked again on the next run."}
-				</p>
+				</Alert>
 			) : null}
 			<p className="m-0 text-sm text-text-3">
 				The issue says only the type and area. Closing it on GitHub does not change the status here.

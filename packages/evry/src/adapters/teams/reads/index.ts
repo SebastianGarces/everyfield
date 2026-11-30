@@ -30,26 +30,16 @@ import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/type
 import { verifyPeople } from "../../people/reads/index.ts";
 import { recordId } from "../ids.ts";
 
-// The Ministries reads (WP-069): each calls the native teams read the Ministries screens use, under the same domain
-// authority, so an Owner, an Admin and a Member each get exactly what their screens show them. Ministry membership is
-// the team roster, never a People tag. Counts are the domain's own: role slots and people are counted apart, a
-// ministry's health is its measured facts with the meeting window they cover, and Unknown is never zero. Background
-// checks and children's safety records are not part of the product and never appear.
-
 const inPlant = (actor: EvryActor) => actor.owner.kind === "plant" && actor.role !== null;
 type Fields = SourceRow["fields"];
 type Built = Partial<Omit<SourceResult, "operation" | "rows">> & { rows: SourceRow[] };
 
-/**
- * One read: the domain reply becomes rows. A ministry, program or person this church doesn't have (or the actor may
- * not see) reads as not found, the same as one that never existed.
- */
-function read<I>(spec: {
+function read<I, V>(spec: {
 	operation: string;
 	description: string;
 	input: z.ZodType<I>;
-	run(tx: Transaction, actor: EvryActor, input: I): Promise<TeamsReply<unknown>>;
-	rows(value: never, actor: EvryActor, tx: Transaction, input: I): Built | Promise<Built>;
+	run(tx: Transaction, actor: EvryActor, input: I): Promise<TeamsReply<V>>;
+	rows(value: V, actor: EvryActor, tx: Transaction, input: I): Built | Promise<Built>;
 	exclusions?: string[];
 }): ReadAdapter<I> {
 	return {
@@ -63,7 +53,7 @@ function read<I>(spec: {
 			if (reply.status !== "ok" && reply.error.code === "invalid_input") throw new EvryRefusal("invalid_input");
 			if (reply.status !== "ok" && !["unavailable", "access_denied", "invalid_subject"].includes(reply.error.code))
 				throw new EvryRefusal("source_unavailable");
-			const built = reply.status === "ok" ? await spec.rows(reply.value as never, actor, tx, input) : empty;
+			const built = reply.status === "ok" ? await spec.rows(reply.value, actor, tx, input) : empty;
 			return {
 				operation: spec.operation,
 				status: reply.status === "ok" ? "available" : "not_found",
@@ -92,7 +82,7 @@ type Listed = {
 	archived: boolean;
 	leaderName: string | null;
 	leaderSource: string | null;
-	activeCount: number;
+	people: number;
 };
 const listedRow = (t: Listed) =>
 	team(t.id, t.name, {
@@ -100,7 +90,7 @@ const listedRow = (t: Listed) =>
 		archived: t.archived,
 		leader: t.leaderName,
 		leaderKind: t.leaderSource === "explicit" ? "appointed" : t.leaderSource ? "fallback" : null,
-		people: t.activeCount,
+		people: t.people,
 	});
 type Health = {
 	teamId: string;
@@ -138,7 +128,7 @@ const healthRow = (h: Health) =>
 		attendanceBand: h.attendanceBand,
 	});
 const HEALTH_NOTE =
-	"Measured facts only: staffing is filled role slots over role slots, attendance is distinct roster members who attended the last 4 completed team meetings, training is required people with a current completion. The composite weighs staffing 35, training 40 and attendance 25, and is Unknown when any part is missing.";
+	"Measured facts only: staffing is filled role slots over role slots, attendance is distinct roster members who attended the last 4 completed team meetings, training is required people with a current completion. The composite weighs staffing 35, training 40 and attendance 25, and is Unknown when any part is missing. Asked how healthy the team is, also read intelligence.readScorecard when it is offered, and say what it shows or that no assessment is published yet.";
 
 const participant =
 	(actor: EvryActor, programName: string) => (p: { personId: string; name: string; complete: boolean }) =>

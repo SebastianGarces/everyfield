@@ -17,28 +17,27 @@ const stamp = z
 
 export async function row(db: Reader, viewer: Viewer, query: ReturnType<typeof sql>) {
 	const found = await one(db, viewer, query);
-	if (!found) deny();
+	if (!found) deny("unavailable");
 	return found;
 }
 export function owner(plantId: string, value: unknown) {
-	if (typeof value !== "string") deny();
-	if (value !== plantId) deny("access_denied");
+	if (typeof value !== "string" || value !== plantId) deny("unavailable");
 }
 export function unique(ids: string[]) {
 	return [...new Set(ids)];
 }
 
+const serving = sql`FROM team_tenure tn
+	JOIN team_role r ON r.id = tn.role_id
+	JOIN person p ON p.id = tn.person_id AND p.state = 'live'
+	WHERE r.team_id = t.id AND tn.ended_on IS NULL AND r.retired_at IS NULL`;
 const teamJson = sql`json_build_object(
 	'id', t.id, 'revision', t.revision::text, 'name', t.name, 'description', t.description, 'icon', t.icon,
 	'templateKey', t.template_key, 'state', t.state, 'archived', (t.archived_at IS NOT NULL), 'sortOrder', t.sort_order,
 	'leaderPersonId', t.leader_person_id, 'leaderSource', t.leader_source, 'leaderRoleId', t.leader_role_id,
 	'leaderName', (SELECT p.display_name FROM person p WHERE p.id = t.leader_person_id),
-	'activeCount', (SELECT count(*)::int FROM team_tenure tn
-		JOIN team_role r ON r.id = tn.role_id
-		JOIN person p ON p.id = tn.person_id AND p.state = 'live'
-		WHERE r.team_id = t.id AND tn.ended_on IS NULL AND r.retired_at IS NULL))`;
+	'activeCount', (SELECT count(*)::int ${serving}), 'people', (SELECT count(DISTINCT p.id)::int ${serving}))`;
 
-/** A person's current ministry role: an open tenure in a role not retired, in a ministry not archived, of a live person. */
 const current = sql`tn.ended_on IS NULL AND r.retired_at IS NULL AND t.archived_at IS NULL AND p.state = 'live'`;
 const roleJson = sql`json_build_object(
 	'id', r.id, 'teamId', r.team_id, 'revision', r.revision::text, 'name', r.name,
@@ -59,12 +58,11 @@ const staffing = z.object({
 });
 
 export const teamsReader = {
-	/** Catalog only. This read inserts nothing. */
 	async listImportTemplates(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			parse(z.object({}).strict(), raw ?? {});
 			await one(db, viewer, sql`SELECT 1 AS ok`);
-			return c.catalogPage.parse({
+			return {
 				version: c.TEMPLATE_VERSION,
 				teams: TEMPLATES.map((team) => ({
 					key: team.key,
@@ -72,10 +70,9 @@ export const teamsReader = {
 					roles: team.roles.map((role) => ({ key: role.key, name: role.name, leadership: role.leadership })),
 				})),
 				newTenantRows: 0,
-			});
+			} satisfies z.output<typeof c.catalogPage>;
 		});
 	},
-	/** One ministry: the team with its leader, its roles with their occupants and its current people. One statement. */
 	async get(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			const input = parse(c.getTeamRequest, raw);
@@ -96,10 +93,6 @@ export const teamsReader = {
 			});
 		});
 	},
-	/**
-	 * Current ministry people, matched by name and optionally in one ministry, one row per role held, ordered by name.
-	 * The first 200 are returned; past them the result says it is partial.
-	 */
 	async searchMembers(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			const input = parse(c.searchMembersRequest, raw);
@@ -125,11 +118,6 @@ export const teamsReader = {
 			});
 		});
 	},
-	/**
-	 * Every current (not archived) ministry's staffing: role slots, filled and open, the distinct people serving and its
-	 * leader, plus the church's totals, where a person in several roles or ministries counts once. A leader recorded on a
-	 * person whose record can't be read now is "unavailable", never "none". One statement.
-	 */
 	async staffingSummary(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			parse(c.staffingSummaryRequest, raw ?? {});
@@ -165,10 +153,6 @@ export const teamsReader = {
 			return c.staffingSummary.parse({ ...totals, teams: totals.teams.map((t) => c.staffingRow.parse(t)) });
 		});
 	},
-	/**
-	 * People serving on at least `minTeams` distinct current ministries, most first. Several roles in one ministry count
-	 * once. An advisory count only: nothing limits how many ministries a person serves on.
-	 */
 	async personTeamCounts(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			const input = parse(c.personTeamCountsRequest, raw ?? {});
@@ -189,14 +173,11 @@ export const teamsReader = {
 			return c.personTeamCounts.parse({ minTeams, people: found.people });
 		});
 	},
-	/**
-	 * What importing the chosen catalog ministries and roles would add, against the church's current structure: a
-	 * ministry already imported (same template key) and a role it already has stay as they are. Creates nothing.
-	 */
 	async previewTemplateImport(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			const input = parse(c.previewTemplateImportRequest, raw);
-			if (unknownSelection(input.selections)) deny("invalid_input");
+			if (unknownSelection(input.selections))
+				deny("invalid_input", { issues: [{ path: "selections", problem: "unknown team or role" }] });
 			const found = await row(
 				db,
 				viewer,
@@ -206,7 +187,8 @@ export const teamsReader = {
 			);
 			const present = z.array(z.object({ key: z.string(), roles: z.array(z.string()) })).parse(found.present);
 			const teams = input.selections.map((selection) => {
-				const team = catalogTeam(selection.teamKey)!;
+				const team = catalogTeam(selection.teamKey);
+				if (!team) throw Error(`The checked selection names no catalog team: ${selection.teamKey}`);
 				const have = present.find((p) => p.key === team.key);
 				const chosen = team.roles
 					.filter((role) => selection.roleKeys.includes(role.key))
@@ -219,11 +201,11 @@ export const teamsReader = {
 					existingRoles: chosen.filter((role) => have?.roles.includes(role.key)),
 				};
 			});
-			return c.templatePreview.parse({
+			return {
 				teams,
 				newTeams: teams.filter((t) => !t.exists).length,
 				newRoles: teams.reduce((n, t) => n + t.newRoles.length, 0),
-			});
+			} satisfies z.output<typeof c.templatePreview>;
 		});
 	},
 	async list(db: Reader, authority: RequestActor, raw: unknown) {
@@ -238,19 +220,13 @@ export const teamsReader = {
 			);
 			const all = z.array(c.listedTeam).parse(found.items).slice(0, 200);
 			const include = input.includeArchived === true;
-			return c.teamPage.parse({
+			return {
 				items: all.filter((team) => include || !team.archived),
 				ordinaryIds: all.filter((team) => !team.archived).map((team) => team.id),
 				archivedIds: all.filter((team) => team.archived).map((team) => team.id),
-			});
+			} satisfies z.output<typeof c.teamPage>;
 		});
 	},
-	/**
-	 * A ministry's history: changes filed under the ministry, under any of its roles (added, edited, retired) and
-	 * under any person's time in one of its roles (filled, refilled). Roles a setup template added stay in the
-	 * ministry's own Created entry. A role entry names the role as that change recorded it, else as it is named now.
-	 * Training rows filed under the ministry's id carry their own subject type and stay out.
-	 */
 	async listHistory(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			const input = parse(c.teamHistoryRequest, raw);
@@ -271,8 +247,16 @@ export const teamsReader = {
 						'id', a.id, 'kind', a.kind, 'occurredAt', a.occurred_at, 'reason', a.reason,
 						'before', a.before_value, 'after', a.after_value, 'subject', a.subject,
 						'about', CASE WHEN a.subject = 'role' THEN
-								(SELECT json_build_object('personName', NULL, 'roleName', coalesce(a.after_value->>'name', r.name)) FROM team_role r
+								(SELECT json_build_object('personName', CASE WHEN a.kind = 'remove' THEN (SELECT p.display_name FROM person p
+										WHERE p.id = (a.before_value->>'occupantPersonId')::uuid AND p.tenant_id = a.tenant_id) END,
+									'roleName', coalesce(a.after_value->>'name', r.name)) FROM team_role r
 									WHERE r.id = a.subject_id AND r.plant_id = a.tenant_id)
+							WHEN a.subject = 'ministry' AND a.kind = 'remove' THEN
+								(SELECT json_build_object('personName', p.display_name, 'roleName', string_agg(r.name, ', ' ORDER BY r.name))
+									FROM team_tenure tn JOIN team_role r ON r.id = tn.role_id JOIN person p ON p.id = (a.metadata->>'personId')::uuid
+										AND p.tenant_id = a.tenant_id
+									WHERE tn.id IN (SELECT jsonb_array_elements_text(a.metadata->'tenureIds')::uuid) AND tn.plant_id = a.tenant_id
+									GROUP BY p.display_name)
 							ELSE (SELECT json_build_object('personName', p.display_name, 'roleName', r.name) FROM team_tenure tn
 								JOIN team_role r ON r.id = tn.role_id JOIN person p ON p.id = tn.person_id
 								WHERE tn.id = CASE WHEN a.subject = 'tenure' THEN a.subject_id
@@ -282,7 +266,6 @@ export const teamsReader = {
 					) ORDER BY a.occurred_at DESC, a.id DESC)
 					FROM (SELECT e.*, s.subject FROM audit_event e
 						JOIN subjects s ON s.id = e.subject_id AND (e.subject_type = s.stored
-							-- Seat removal files the leader leaving under the team id with no subject type, stored as 'record'.
 							OR (s.subject = 'ministry' AND e.subject_type = 'record' AND e.kind = 'leader_change'))
 						WHERE e.tenant_id = ${plant} AND e.kind <> 'noop'
 							AND NOT (s.subject = 'role' AND e.request_identity->>'operation' IS NOT DISTINCT FROM 'teams.initialize')
@@ -329,13 +312,12 @@ export const teamsReader = {
 					WHERE r.team_id = ${input.teamId}::uuid AND r.plant_id = ${viewer.plantId}::uuid), '[]'::json) AS roles`,
 			);
 			owner(viewer.plantId, found.owner);
-			return c.rolePage.parse({
+			return {
 				teamId: input.teamId,
 				roles: z.array(c.teamRole).parse(found.roles).slice(0, 100),
-			});
+			} satisfies z.output<typeof c.rolePage>;
 		});
 	},
-	/** The ministry's current revision and nothing else: one statement, for a stale write to retry with. */
 	async readRevision(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			const input = parse(c.teamRevisionRequest, raw);
@@ -370,7 +352,9 @@ export const teamsReader = {
 					FROM person p WHERE p.id = ${input.personId}::uuid`,
 			);
 			owner(viewer.plantId, found.owner);
-			return c.personAssignments.parse({ personId: input.personId, assignments: personTenures(found.assignments) });
+			return { personId: input.personId, assignments: personTenures(found.assignments) } satisfies z.output<
+				typeof c.personAssignments
+			>;
 		});
 	},
 	async listLeaderCandidates(db: Reader, authority: RequestActor, raw: unknown) {
@@ -388,9 +372,9 @@ export const teamsReader = {
 							AND (${q} = '' OR display_name ILIKE ${"%" + needle + "%"} ESCAPE '\\')
 						ORDER BY display_name, id LIMIT 50) p), '[]'::json) AS people`,
 			);
-			return c.leaderCandidates.parse({
+			return {
 				people: z.array(c.leaderCandidate).parse(found.people),
-			});
+			} satisfies z.output<typeof c.leaderCandidates>;
 		});
 	},
 	async readOrgChart(db: Reader, authority: RequestActor, raw: unknown) {
@@ -417,10 +401,6 @@ export const teamsReader = {
 	},
 };
 
-/**
- * Every ministry role a person holds or held in the church, current ones first, then by start date, newest first. A
- * part of the person page's own statement as well as its own read.
- */
 export const personTenuresJson = (personId: SQL, plantId: SQL) =>
 	sql`coalesce((SELECT json_agg(json_build_object(
 		'tenureId', tn.id, 'revision', tn.revision::text,
@@ -454,7 +434,6 @@ function memberQuery(plantId: string, teamId: string) {
 	return sql`SELECT (SELECT plant_id FROM team WHERE id = ${teamId}::uuid) AS owner,
 		(${memberList(plantId, teamId, true)}) AS members, (${memberList(plantId, teamId, false)}) AS history`;
 }
-/** A ministry's current people (open) or its ended tenures, one row per role. */
 function memberList(plantId: string, teamId: string, open: boolean) {
 	return sql`SELECT coalesce((SELECT json_agg(json_build_object(
 		'personId', p.id, 'name', p.display_name, 'roleId', r.id, 'roleName', r.name,

@@ -1,6 +1,7 @@
+import { type Outcome, lost } from "@everyfield/contracts/common";
 import { requestDatabase } from "@/server/database";
-import { getViewer } from "@/server/request-context";
-import type { Transaction } from "@everyfield/db/client";
+import { getViewer, seatOf, type PlantSeat } from "@/server/request-context";
+import { outcomeOf } from "@everyfield/contracts/common";
 import {
 	communicationWriter,
 	withCommunicationWrite,
@@ -8,66 +9,47 @@ import {
 	type CommunicationReply,
 } from "@everyfield/domain/communication";
 import "server-only";
-import type { Outcome, PageData } from "./model.ts";
-import { appOrigin, mailReady, type MailReady } from "./mail.ts";
-import { canWrite } from "../shared/seat-role.ts";
+import type { PageData } from "./model.ts";
+import { appOrigin, mailReady, type MailReady } from "../../server/mail/transport.ts";
+import { canWrite } from "../../components/seat-role.ts";
+import { transient } from "../../server/platform/transient.ts";
+import { readTx, guardedWrite } from "../../server/platform/tx.ts";
+import type { WriteTx } from "@everyfield/domain/access";
 
-// The Messages screens reach the communication writer here. Reads recheck the live seat. Writes recheck authority
-// inside the write statement. A member may read drafts and templates. Audience, preview and writes need an Owner or Admin.
+export type Viewer = PlantSeat;
 
-type Peopled = NonNullable<NonNullable<Awaited<ReturnType<typeof getViewer>>>["people"]>;
-export type Viewer = Peopled;
-
-/** The request's plant seat. Signed out, no plant seat, and a setup failure stay distinct. */
 export async function communicationViewer() {
-	try {
-		const viewer = await getViewer();
-		return {
-			viewer: viewer?.people ?? null,
-			email: viewer?.email ?? null,
-			signedOut: !viewer || viewer.status === "unauthenticated",
-			ok: viewer !== null,
-		};
-	} catch (error) {
-		console.error(JSON.stringify({ component: "communication", outcome: "viewer_failed", error: String(error) }));
-		return { viewer: null, email: null, signedOut: false, ok: false };
-	}
+	return transient(
+		{ component: "communication", outcome: "viewer_failed" },
+		async () => {
+			const viewer = await getViewer();
+			return {
+				viewer: seatOf(viewer),
+				email: viewer.email ?? null,
+				signedOut: viewer.status === "unauthenticated",
+				ok: true,
+			};
+		},
+		{ viewer: null, email: null, signedOut: false, ok: false },
+	);
 }
 
-const outcome = <T>(reply: CommunicationReply<T>): Outcome<T> =>
-	reply.status === "ok" ? { status: "ok", value: reply.value } : { status: "refused", code: reply.error.code };
-
-/** One read transaction. A database failure reads as lost, never as an empty list. */
 export async function read<T>(
 	viewer: Viewer,
-	run: (tx: Transaction) => Promise<CommunicationReply<T>>,
+	run: (tx: WriteTx) => Promise<CommunicationReply<T>>,
 ): Promise<Outcome<T>> {
-	const db = requestDatabase();
-	if (!db) return { status: "lost" };
-	try {
-		return outcome(await db.transaction((tx) => run(tx)));
-	} catch (error) {
-		console.error(JSON.stringify({ component: "communication", outcome: "read_failed", error: String(error) }));
-		return { status: "lost" };
-	}
+	return readTx("communication", async (tx) => outcomeOf(await run(tx)));
 }
 
-/** One native write. The actor comes from the request, never from the browser. */
 export async function write<T>(
 	viewer: Viewer,
-	run: (tx: Transaction, context: CommunicationContext) => Promise<CommunicationReply<T>>,
+	run: (tx: WriteTx, context: CommunicationContext) => Promise<CommunicationReply<T>>,
 ): Promise<Outcome<T>> {
-	const db = requestDatabase();
-	if (!db) return { status: "lost" };
-	try {
-		return outcome(await withCommunicationWrite(db, viewer.authority, run));
-	} catch (error) {
-		console.error(JSON.stringify({ component: "communication", outcome: "write_failed", error: String(error) }));
-		return { status: "lost" };
-	}
+	return guardedWrite("communication", async () =>
+		outcomeOf(await withCommunicationWrite(requestDatabase(), viewer.authority, run)),
+	);
 }
 
-/** One provider call. Mail setup is checked before the domain writes a send. A thrown provider error stays lost. */
 export async function deliver<T>(
 	run: (
 		db: NonNullable<ReturnType<typeof requestDatabase>>,
@@ -75,41 +57,37 @@ export async function deliver<T>(
 		mail: MailReady,
 	) => Promise<CommunicationReply<T>>,
 ): Promise<Outcome<T>> {
-	const seat = await communicationViewer();
-	if (!seat.viewer || !canWrite(seat.viewer)) return { status: "refused", code: "access_denied" };
+	return deliverAs(await communicationViewer(), run);
+}
+
+export async function deliverAs<T>(
+	seat: Awaited<ReturnType<typeof communicationViewer>>,
+	run: Parameters<typeof deliver<T>>[0],
+): Promise<Outcome<T>> {
+	const viewer = seat.viewer;
+	if (!viewer || !canWrite(viewer)) return { status: "refused", code: "access_denied" };
 	const mail = mailReady();
 	if (!mail) return { status: "refused", code: "unavailable" };
 	const db = requestDatabase();
-	if (!db) return { status: "lost" };
-	try {
-		return outcome(await run(db, seat.viewer, mail));
-	} catch (error) {
-		console.error(
-			JSON.stringify({
-				component: "communication",
-				outcome: "delivery_failed",
-				error: error instanceof Error ? error.name : "error",
-			}),
-		);
-		return { status: "lost" };
-	}
+	return transient(
+		{ component: "communication", outcome: "delivery_failed" },
+		async () => outcomeOf(await run(db, viewer, mail)),
+		lost,
+	);
 }
 
-/** Templates, teams and the church name for the page. A member skips the team read. */
 export function loadCommunicationPage(viewer: Viewer): Promise<Outcome<PageData>> {
-	// The sample RSVP link needs the configured origin. Without it the page says so instead of linking nowhere.
 	const origin = appOrigin();
-	if (origin === null) return Promise.resolve({ status: "refused", code: "unavailable" });
 	return read(viewer, async (tx) => {
 		const templates = await communicationWriter.listTemplates(tx, viewer.authority);
 		if (templates.status !== "ok") return templates;
 		const church = await communicationWriter.readChurchName(tx, viewer.authority);
 		if (church.status !== "ok") return church;
-		const churchName = church.value.churchName;
+		const { churchName, mailingAddress } = church.value;
 		if (!canWrite(viewer)) {
 			return {
 				status: "ok",
-				value: { templates: templates.value.templates, teams: [], churchName, origin },
+				value: { templates: templates.value.templates, teams: [], churchName, mailingAddress, origin },
 			};
 		}
 		const teams = await communicationWriter.listAudienceTeams(tx, viewer.authority);
@@ -120,8 +98,16 @@ export function loadCommunicationPage(viewer: Viewer): Promise<Outcome<PageData>
 				templates: templates.value.templates,
 				teams: teams.value.teams,
 				churchName,
+				mailingAddress,
 				origin,
 			},
 		};
 	});
+}
+
+export async function isReviewedFollowUp(viewer: Viewer, communicationId: string): Promise<boolean> {
+	const detail = await read(viewer, (tx) =>
+		communicationWriter.getDetail(tx, viewer.authority, { id: communicationId }),
+	);
+	return detail.status === "ok" && detail.value.state === "reviewed";
 }

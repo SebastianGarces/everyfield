@@ -1,5 +1,3 @@
-// The meetings reads of INV-tenancy (tenancy.test.mts): church A's meetings, written through the meetings writes as its
-// owner, and one case per read. `t` is the shared context the test builds in its `before`.
 import assert from "node:assert/strict";
 import { sql } from "../../../packages/db/src/query.ts";
 import {
@@ -14,16 +12,15 @@ import {
 	venuesWriter,
 	withMeetingsWrite,
 } from "../../../packages/domain/src/meetings/index.ts";
+import { casesFor, tenancyCase, type Tenancy, type TenancyOwner } from "./tenancy-case.mts";
 
-/** The reminder sync port (WP-031) as a local fake that plans nothing: no reminder is read back here. */
 export const planNoReminders = async () => {};
 const attendance = createAttendanceWriter({ reminders: planNoReminders });
 
-/** A Vision night held a month ago with a venue, guests, an RSVP, a card, attendance and an evaluation. */
-export async function seedMeetings(t) {
+export async function seedMeetings(t: Tenancy) {
 	const { a, MARK, key, ok, occurredOn } = t;
-	const meet = (body) => withMeetingsWrite(t.f.db, t.ownerA.actor, body);
-	const read = (op, input) => meetingsReader[op](t.f.db, t.ownerA.actor, input);
+	const meet = <V,>(body: Parameters<typeof withMeetingsWrite<V>>[2]) =>
+		withMeetingsWrite(t.f.db, t.ownerA.actor, body);
 	a.venue = ok(
 		await meet((tx, c) =>
 			venuesWriter.create(tx, c, {
@@ -32,7 +29,7 @@ export async function seedMeetings(t) {
 			}),
 		),
 	).venue.id;
-	const schedule = async (input) =>
+	const schedule = async (input: object) =>
 		ok(await meet((tx, c) => meetingsWriter.schedule(tx, c, { requestKey: key(), input: { time: "18:00", ...input } })))
 			.meeting;
 	const dana = await t.personA("Dana");
@@ -54,18 +51,19 @@ export async function seedMeetings(t) {
 			}),
 		),
 	);
-	// Avery is linked to church A's owner, so the owner answers as Avery.
 	ok(
 		await meet((tx, c) =>
 			guestsWriter.saveOwnRsvp(tx, c, { requestKey: key(), input: { meetingId: a.vision, rsvp: "confirmed" } }),
 		),
 	);
-	const blair = ok(await read("listGuests", { meetingId: a.vision })).guests.find((g) => g.person.personId === a.blair);
+	const blair = ok(await meetingsReader.listGuests(t.f.db, t.ownerA.actor, { meetingId: a.vision })).guests.find(
+		(g) => g.person.personId === a.blair,
+	);
 	ok(
 		await meet((tx, c) =>
 			guestsWriter.recordCard(tx, c, {
 				requestKey: key(),
-				expectedRevision: blair.revision,
+				expectedRevision: blair!.revision,
 				input: { meetingId: a.vision, personId: a.blair, response: "interested", notes: `${MARK} card notes` },
 			}),
 		),
@@ -73,7 +71,6 @@ export async function seedMeetings(t) {
 	const { attendanceRevision } = ok(
 		await attendanceReader.listAttendance(t.f.db, t.ownerA.actor, { meetingId: a.vision }),
 	);
-	// Blair is a first-time Vision guest, so finalizing generates Blair's follow-up obligation (the followups seed).
 	ok(
 		await meet((tx, c) =>
 			attendance.finalizeAttendance(tx, c, {
@@ -115,22 +112,19 @@ export async function seedMeetings(t) {
 	);
 }
 
-/** The meetings cases for `who`: church B's owner for the tenancy check, church A's owner for the control. */
-export function meetingsCases(t, who) {
+export function meetingsCases(t: Tenancy, who: TenancyOwner) {
 	const { a, MARK, key } = t;
 	const db = t.f.db;
-	const m = (name, run, expected) => [`meetings:meetingsReader.${name}`, { run, expected }];
-	const at = (name, run, expected) => [`meetings:attendanceReader.${name}`, { run, expected }];
-	const v = (name, run, expected) => [`meetings:venuesReader.${name}`, { run, expected }];
+	const m = casesFor("meetings:meetingsReader.");
+	const at = casesFor("meetings:attendanceReader.");
+	const v = casesFor("meetings:venuesReader.");
 	const meeting = { meetingId: a.vision };
 	const unavailable = { refused: "unavailable" };
-	// A reply may name the meeting the caller asked for; church A's control must show more of church A than that.
 	const gone = { ...unavailable, echo: [a.vision] };
 	const vision = { types: ["vision_meeting"], from: null, to: null };
-	// The meeting church B's preview names, read before and after: a rolled-back write leaves it as it was.
 	const visionRow = async () =>
 		(
-			await t.rows(
+			await t.rows<{ title: string; revision: string }>(
 				sql`SELECT title, revision::text AS revision FROM meeting WHERE id = ${a.vision} AND plant_id = ${t.plantA.id}`,
 			)
 		)[0];
@@ -139,20 +133,17 @@ export function meetingsCases(t, who) {
 		m("get", () => meetingsReader.get(db, who.actor, meeting), { value: { status: "unavailable" }, echo: [a.vision] }),
 		m("hasHistory", () => meetingsReader.hasHistory(db, who.actor, {}), {
 			value: { hasHistory: false, types: [] },
-			// The answer is one flag: church A's own owner sees its meetings exist.
 			control: (value) => assert.deepEqual(value, { hasHistory: true, types: [] }),
 		}),
 		m("readAgenda", () => meetingsReader.readAgenda(db, who.actor, meeting), {
 			...gone,
-			// The Vision agenda's sections, as scheduling gave church A's meeting.
-			control: (value) => assert.equal(value.sections[0].title, "Welcome"),
+			control: (value) => assert.equal(value.sections[0]!.title, "Welcome"),
 		}),
 		m("listKit", () => meetingsReader.listKit(db, who.actor, meeting), gone),
 		m("listGuests", () => meetingsReader.listGuests(db, who.actor, meeting), gone),
 		m("listCards", () => meetingsReader.listCards(db, who.actor, meeting), gone),
 		m("cardBreakdown", () => meetingsReader.cardBreakdown(db, who.actor, meeting), {
 			...gone,
-			// Counts only: two attended, Blair with an interested card.
 			control: (value) =>
 				assert.partialDeepStrictEqual(value, { attended: { total: 2, withCard: 1, responses: { interested: 1 } } }),
 		}),
@@ -166,7 +157,6 @@ export function meetingsCases(t, who) {
 		at("listAttendance", () => attendanceReader.listAttendance(db, who.actor, meeting), gone),
 		at("attendanceSummary", () => attendanceReader.attendanceSummary(db, who.actor, meeting), {
 			...gone,
-			// Counts only: three guests, Avery (core group) and Blair (first time) attended.
 			control: (value) =>
 				assert.partialDeepStrictEqual(value, {
 					guests: 3,
@@ -178,7 +168,6 @@ export function meetingsCases(t, who) {
 		at("evaluationHistory", () => attendanceReader.evaluationHistory(db, who.actor, meeting), gone),
 		at("compareEvaluation", () => attendanceReader.compareEvaluation(db, who.actor, meeting), {
 			...gone,
-			// Scores only: the evaluation church A recorded.
 			control: (value) => assert.deepEqual(value.current, { status: "known", value: 4 }),
 		}),
 		at("linkedTaskProgress", () => attendanceReader.linkedTaskProgress(db, who.actor, meeting), gone),
@@ -201,8 +190,6 @@ export function meetingsCases(t, who) {
 				returning: 0,
 				averageEvaluation: { status: "unknown" },
 			},
-			// Counts only: church A's own owner counts its finalized, evaluated Vision night (the communication cases'
-			// meeting row is held too, but never finalized).
 			control: (value) =>
 				assert.partialDeepStrictEqual(value, {
 					held: 2,
@@ -213,13 +200,11 @@ export function meetingsCases(t, who) {
 				}),
 		}),
 
-		[
+		tenancyCase(
 			"meetings:rosterReader.previewRosterImport",
-			{
-				run: () => rosterReader.previewRosterImport(db, who.actor, { meetingId: a.teamMeeting }),
-				expected: { ...unavailable, echo: [a.teamMeeting] },
-			},
-		],
+			() => rosterReader.previewRosterImport(db, who.actor, { meetingId: a.teamMeeting }),
+			{ ...unavailable, echo: [a.teamMeeting] },
+		),
 		v("list", () => venuesReader.list(db, who.actor, {}), { value: { items: [], page: 1, total: 0, next: null } }),
 		v("get", () => venuesReader.get(db, who.actor, { venueId: a.venue }), {
 			value: { status: "unavailable" },
@@ -227,28 +212,24 @@ export function meetingsCases(t, who) {
 		}),
 		v("history", () => venuesReader.history(db, who.actor, { venueId: a.venue }), {
 			value: { venueId: a.venue, items: [], page: 1, next: null },
-			// The answer names the venue the caller asked for.
 			echo: [a.venue],
 		}),
 
-		[
+		tenancyCase(
 			"meetings:previewMeetingsWrite",
-			{
-				// A meetings write run once and rolled back (C73): church B's edit of church A's meeting, then the row unchanged.
-				run: async () => {
-					const before = await visionRow();
-					const reply = await previewMeetingsWrite(db, who.actor, (tx, c) =>
-						meetingsWriter.edit(tx, c, {
-							requestKey: key(),
-							expectedRevision: before.revision,
-							input: { meetingId: a.vision, patch: { title: `${MARK} renamed` } },
-						}),
-					);
-					assert.deepEqual(await visionRow(), before, "previewMeetingsWrite changed church A's meeting");
-					return reply;
-				},
-				expected: gone,
+			async () => {
+				const before = await visionRow();
+				const reply = await previewMeetingsWrite(db, who.actor, (tx, c) =>
+					meetingsWriter.edit(tx, c, {
+						requestKey: key(),
+						expectedRevision: before!.revision,
+						input: { meetingId: a.vision, patch: { title: `${MARK} renamed` } },
+					}),
+				);
+				assert.deepEqual(await visionRow(), before, "previewMeetingsWrite changed church A's meeting");
+				return reply;
 			},
-		],
+			gone,
+		),
 	];
 }

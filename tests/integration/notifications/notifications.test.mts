@@ -8,12 +8,15 @@ import { owner, sessionId } from "../../../packages/contracts/src/common/index.t
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { createOrganizationAdapter } from "../../../packages/domain/src/organizations/index.ts";
 import { createNotificationProducer, issueEmailOptOutToken } from "../../../packages/domain/src/notifications/index.ts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
+import { createWikiProducer } from "../../../packages/domain/src/wiki/index.ts";
+import { caseOf } from "./cases-world.mts";
+import { markSubject, subjectReadRequest } from "../../../apps/web/src/features/notifications/subject.ts";
 
 const database = await testDatabase({ prefix: "wp030" });
 const { admin } = database;
 const db = database.pools.runtime;
 const clock = { at: new Date("2026-10-23T15:00:00Z") };
-// Visibility and cancel use the database clock, not this injected producer clock.
 const notYetEligible = new Date(Date.now() + 86_400_000).toISOString();
 const optOutKey = randomBytes(32);
 const api = createNotificationProducer({ optOutKey, now: () => clock.at });
@@ -22,15 +25,26 @@ const orgs = createOrganizationAdapter(
 		invitation: async () => {},
 		invalidate: () => sql`UPDATE account SET id = id WHERE false`,
 	},
-	{ candidates: async () => [] },
+	{ candidates: () => sql`SELECT NULL::uuid WHERE false` },
 );
-const command = (input, expectedRevision = "1") => ({ requestKey: randomUUID(), expectedRevision, input });
-async function actor(session) {
+type Value<F extends (...args: never[]) => unknown> = Extract<
+	Awaited<ReturnType<F>>,
+	{ status: "ok"; value: unknown }
+>["value"];
+type Feed = Value<typeof api.readFeed>;
+type Preferences = Value<typeof api.getPreferences>;
+type Selected = ReturnType<typeof owner.parse>;
+const command = (input: Record<string, unknown>, expectedRevision = "1") => ({
+	requestKey: randomUUID(),
+	expectedRevision,
+	input,
+});
+async function actor(session: string) {
 	const resolved = await RequestActor.resolve(db, sessionId.parse(session));
 	if (!(resolved instanceof RequestActor)) throw new Error("session unavailable");
 	return resolved;
 }
-async function identity(selected, seatRole = "owner") {
+async function identity(selected?: Selected, seatRole = "owner") {
 	const user = randomUUID(),
 		account = randomUUID(),
 		handle = randomUUID();
@@ -61,21 +75,35 @@ async function plant(name = "Harvest") {
 	const { id } = await seeds(admin).plant({ name, digest_weekday: 0, digest_hour: 16 });
 	return owner.parse({ kind: "plant", id });
 }
-async function organization(kind, name) {
+async function organization(kind: "sending_church" | "sending_network", name: string) {
 	const id = randomUUID();
 	await admin.execute(
 		sql`INSERT INTO organization(id,kind,name,timezone,material_revision) VALUES(${id},${kind},${name},'America/Chicago',1)`,
 	);
 	return owner.parse({ kind: "organization", id, organizationKind: kind });
 }
-async function task(plantId) {
+async function task(plantId: string) {
 	const id = randomUUID();
 	await admin.execute(
 		sql`INSERT INTO task(id,plant_id,title,category,priority,status,created_at,due_kind,due_date) VALUES(${id},${plantId},'Call','general','medium','not_started',clock_timestamp(),'date_only','2026-10-13')`,
 	);
 	return id;
 }
-async function notice(row) {
+async function notice(row: {
+	tenant: string;
+	recipient: string;
+	category: string;
+	purpose: string;
+	key: string;
+	source: string;
+	revision?: number;
+	title: string;
+	body?: string;
+	eligible: string;
+	created?: string;
+	due?: string;
+	zone?: string;
+}) {
 	const id = randomUUID();
 	await admin.execute(
 		sql`INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,title,safe_body,eligible_at,created_at,schedule_date,timezone)
@@ -83,9 +111,13 @@ async function notice(row) {
 	);
 	return id;
 }
-const count = async (q) => Number((await admin.execute(q)).rows[0].n);
-async function orgCall(name, person, input) {
-	return db.transaction(async (tx) => {
+const count = async (q: ReturnType<typeof sql>) => Number((await admin.execute(q)).rows[0]?.n);
+async function orgCall(
+	name: "privacy.setSharing" | "associations.end",
+	person: Awaited<ReturnType<typeof identity>>,
+	input: unknown,
+) {
+	return gatedTransaction(db, async (tx) => {
 		if (!(await RequestActor.claimWrite(tx, sessionId.parse(person.session), person.selected)))
 			throw new Error("unavailable");
 		return orgs[name](tx, sessionId.parse(person.session), person.selected, input);
@@ -133,7 +165,7 @@ test("AC:CASE-NTF-003 AC:NOTIFY47-001 AC:NOTIFY47-010 the feed and mark stay ins
 	const reader = await actor(a.session);
 	const clockBefore = clock.at;
 	clock.at = new Date("2026-10-14T03:00:00Z");
-	const feed = ok(await api.readFeed(db, reader, {}));
+	const feed: Feed = ok(await api.readFeed(db, reader, {}));
 	clock.at = clockBefore;
 	const item = feed.items.find((row) => row.id === due);
 	assert.ok(item);
@@ -170,22 +202,21 @@ test("AC:CASE-NTF-003 AC:NOTIFY47-001 AC:NOTIFY47-010 the feed and mark stay ins
 	await admin.execute(sql`INSERT INTO notice(tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,title,eligible_at,created_at,timezone)
 		SELECT ${church.id},${a.id},'task','task_due',${church.id} || '/task_due/' || ${work} || '/' || g::text || '/bulk',${work},g,'Bulk',clock_timestamp()-(g || ' minutes')::interval,clock_timestamp(),'America/Chicago'
 		FROM generate_series(1,60) g`);
-	const first = ok(await api.readFeed(db, reader, {}));
-	const second = ok(await api.readFeed(db, reader, { cursor: first.nextCursor }));
+	const first: Feed = ok(await api.readFeed(db, reader, {}));
+	const second: Feed = ok(await api.readFeed(db, reader, { cursor: first.nextCursor }));
 	assert.equal(first.items.length, 50);
 	assert.equal(second.items.length, 11);
 	assert.equal(
-		second.items.some((row) => row.id === first.items.at(-1).id),
+		second.items.some((row) => row.id === first.items.at(-1)?.id),
 		false,
 	);
 	assert.equal(ok(await api.readUnreadCount(db, reader, {})).count, 60);
-	// The feed page reads the same first page, the unread count of its filter and the mark revision in one statement.
 	const page = ok(await api.readFeedPage(db, reader, {}));
 	assert.deepEqual(page.feed, first);
 	assert.equal(page.unread, 60);
-	assert.equal(page.revision, ok(await api.getPreferences(db, reader, {})).revision);
+	assert.equal(page.revision, ok(await api.getPreferences(db, reader)).revision);
 	assert.equal(ok(await api.readFeedPage(db, reader, { category: "task_overdue" })).unread, 0);
-	const unread = ok(await api.readFeed(db, reader, { unread: true }));
+	const unread: Feed = ok(await api.readFeed(db, reader, { unread: true }));
 	assert.equal(
 		unread.items.some((row) => row.id === due),
 		false,
@@ -194,15 +225,15 @@ test("AC:CASE-NTF-003 AC:NOTIFY47-001 AC:NOTIFY47-010 the feed and mark stay ins
 		SELECT ${church.id},${a.id},'task','task_due',${church.id} || '/task_due/' || ${work} || '/' || g::text || '/arrived-late',${work},g,'Arrived late ' || g,
 			clock_timestamp(),clock_timestamp(),'America/Chicago'
 		FROM generate_series(1,5) g`);
-	const held = ok(await api.readFeed(db, reader, { cursor: first.nextCursor }));
+	const held: Feed = ok(await api.readFeed(db, reader, { cursor: first.nextCursor }));
 	assert.deepEqual(
 		held.items.map((row) => row.id),
 		second.items.map((row) => row.id),
 	);
-	const unreadNow = ok(await api.readFeed(db, reader, { unread: true }));
+	const unreadNow: Feed = ok(await api.readFeed(db, reader, { unread: true }));
 	assert.equal(unreadNow.items.length, 50);
 	ok(await api.markSelectedRead(db, reader, command({ noticeIds: unreadNow.items.map((row) => row.id) }, "1")));
-	const unreadRest = ok(await api.readFeed(db, reader, { unread: true, cursor: unreadNow.nextCursor }));
+	const unreadRest: Feed = ok(await api.readFeed(db, reader, { unread: true, cursor: unreadNow.nextCursor }));
 	assert.equal(unreadRest.items.length, 15);
 	assert.equal(
 		unreadRest.items.some((row) => unreadNow.items.some((seen) => seen.id === row.id)),
@@ -217,8 +248,8 @@ test("AC:CASE-NTF-003 AC:NOTIFY47-001 AC:NOTIFY47-010 the feed and mark stay ins
 			timestamptz '2026-10-23 15:00:00.123456+00','America/Chicago'
 		FROM generate_series(1,60) g`);
 	const burstReader = await actor(burst.session);
-	const sameFirst = ok(await api.readFeed(db, burstReader, {}));
-	const sameSecond = ok(await api.readFeed(db, burstReader, { cursor: sameFirst.nextCursor }));
+	const sameFirst: Feed = ok(await api.readFeed(db, burstReader, {}));
+	const sameSecond: Feed = ok(await api.readFeed(db, burstReader, { cursor: sameFirst.nextCursor }));
 	refused(await api.readFeed(db, burstReader, { page: 2 }), "invalid_input");
 	const sameIds = new Set([...sameFirst.items, ...sameSecond.items].map((row) => row.id));
 	assert.equal(sameFirst.items.length, 50);
@@ -235,8 +266,8 @@ test("AC:CASE-NTF-003 AC:NOTIFY47-001 AC:NOTIFY47-010 the feed and mark stay ins
 	await admin.execute(sql`INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,title,eligible_at,created_at,timezone)
 		VALUES(${justDue},${dueChurch.id},${duePerson.id},'task','task_due',${dueChurch.id + "/task_due/" + dueTask + "/1/just"},${dueTask},1,'Just due',
 			clock_timestamp() - interval '1 minute', clock_timestamp() - interval '30 days', 'America/Chicago')`);
-	const dueFeed = ok(await api.readFeed(db, await actor(duePerson.session), {}));
-	assert.equal(dueFeed.items[0].id, justDue);
+	const dueFeed: Feed = ok(await api.readFeed(db, await actor(duePerson.session), {}));
+	assert.equal(dueFeed.items[0]?.id, justDue);
 	assert.equal(dueFeed.items.length, 50);
 	const preciseChurch = await plant("Precise");
 	const precise = await identity(preciseChurch);
@@ -248,8 +279,9 @@ test("AC:CASE-NTF-003 AC:NOTIFY47-001 AC:NOTIFY47-010 the feed and mark stay ins
 		(${shown},${preciseChurch.id},${precise.id},'task','task_due',${preciseChurch.id + "/task_due/" + preciseTask + "/1/shown"},${preciseTask},1,'Shown',timestamptz '2026-10-20 12:00:00.123456+00',clock_timestamp(),'America/Chicago'),
 		(${laterMs},${preciseChurch.id},${precise.id},'task','task_due',${preciseChurch.id + "/task_due/" + preciseTask + "/1/later"},${preciseTask},1,'Next millisecond',timestamptz '2026-10-20 12:00:00.124000+00',clock_timestamp(),'America/Chicago')`);
 	const preciseReader = await actor(precise.session);
-	const preciseFeed = ok(await api.readFeed(db, preciseReader, {}));
+	const preciseFeed: Feed = ok(await api.readFeed(db, preciseReader, {}));
 	const shownItem = preciseFeed.items.find((row) => row.id === shown);
+	assert.ok(shownItem);
 	assert.equal(shownItem.eligibleAt, "2026-10-20T12:00:00.123Z");
 	const preciseMarked = ok(await api.markAllVisibleRead(db, preciseReader, command({ cutoff: shownItem.eligibleAt })));
 	assert.deepEqual(preciseMarked.markedIds, [shown]);
@@ -285,7 +317,7 @@ test("AC:CASE-NTF-004 AC:CASE-NTF-012 AC:NOTIFY47-002 AC:NOTIFY47-004 AC:TARGET-
 	const b = await identity();
 	const reader = await actor(a.session);
 	const other = await actor(b.session);
-	const prefs = ok(await api.getPreferences(db, reader, {}));
+	const prefs: Preferences = ok(await api.getPreferences(db, reader));
 	assert.equal(prefs.suppression, "unavailable");
 	assert.equal(prefs.explicitEmail.includes("wiki_upstream_review"), false);
 	assert.deepEqual(
@@ -293,11 +325,11 @@ test("AC:CASE-NTF-004 AC:CASE-NTF-012 AC:NOTIFY47-002 AC:NOTIFY47-004 AC:TARGET-
 		{ category: "wiki_upstream_review", channel: "in_app", enabled: true },
 	);
 	assert.equal(
-		prefs.choices.find((choice) => choice.category === "task_due" && choice.channel === "email").enabled,
+		prefs.choices.find((choice) => choice.category === "task_due" && choice.channel === "email")?.enabled,
 		true,
 	);
 	assert.equal(
-		prefs.choices.find((choice) => choice.category === "planter_digest" && choice.channel === "in_app").enabled,
+		prefs.choices.find((choice) => choice.category === "planter_digest" && choice.channel === "in_app")?.enabled,
 		false,
 	);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM notification_preference WHERE account_id=${a.id}`), 0);
@@ -310,7 +342,7 @@ test("AC:CASE-NTF-004 AC:CASE-NTF-012 AC:NOTIFY47-002 AC:NOTIFY47-004 AC:TARGET-
 		),
 	);
 	assert.equal(saved.changed, true);
-	assert.equal(ok(await api.getPreferences(db, other, {})).revision, "1");
+	assert.equal(ok(await api.getPreferences(db, other)).revision, "1");
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM notification_preference WHERE account_id=${b.id}`), 0);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM mail`), beforeMail);
 	const again = ok(
@@ -344,10 +376,10 @@ test("AC:CASE-NTF-004 AC:CASE-NTF-012 AC:NOTIFY47-002 AC:NOTIFY47-004 AC:TARGET-
 	);
 	const cadence = ok(await api.setDigestCadence(db, reader, command({ plantId: church.id, cadence: "weekly" }, "3")));
 	assert.equal(cadence.cadence, "weekly");
-	const after = ok(await api.getPreferences(db, reader, {}));
+	const after: Preferences = ok(await api.getPreferences(db, reader));
 	assert.equal(after.planterCadence, "weekly");
 	assert.equal(
-		after.choices.find((choice) => choice.category === "planter_digest" && choice.channel === "in_app").enabled,
+		after.choices.find((choice) => choice.category === "planter_digest" && choice.channel === "in_app")?.enabled,
 		false,
 	);
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM mail`), beforeMail);
@@ -444,7 +476,7 @@ test("AC:AF-030 AC:AF-032 AC:AF-033 AC:CASE-NTF-008 AC:NOTIFY47-005 AC:TARGET-ID
 	const north = await organization("sending_network", "North");
 	const southOwner = await identity(south);
 	const northOwner = await identity(north);
-	const link = async (org, activity) => {
+	const link = async (org: Selected, activity: boolean) => {
 		const id = randomUUID();
 		await admin.execute(sql`INSERT INTO affiliation(id,plant_id,organization_id,accepted_at,share_people,share_meetings,share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
 			VALUES(${id},${church.id},${org.id},clock_timestamp(),false,false,false,false,false,${activity},false)`);
@@ -499,7 +531,7 @@ test("AC:AF-030 AC:AF-032 AC:AF-033 AC:CASE-NTF-008 AC:NOTIFY47-005 AC:TARGET-ID
 	assert.deepEqual(preview.plants, [church.id]);
 	assert.equal(preview.lines.length, 1);
 	assert.equal(JSON.stringify(preview).includes("PRIVATE-CARE-MARKER"), false);
-	assert.equal(preview.lines[0].count, 1);
+	assert.equal(preview.lines[0]?.count, 1);
 	const quiet = ok(
 		await api.readOversightDigest(db, await actor(southOwner.session), {
 			organizationId: south.id,
@@ -519,7 +551,8 @@ test("AC:AF-030 AC:AF-032 AC:AF-033 AC:CASE-NTF-008 AC:NOTIFY47-005 AC:TARGET-ID
 		"access_denied",
 	);
 	const revision = (await admin.execute(sql`SELECT revision::text AS revision FROM affiliation WHERE id=${southLink}`))
-		.rows[0].revision;
+		.rows[0]?.revision;
+	assert.ok(typeof revision === "string");
 	const ended = await orgCall(
 		"associations.end",
 		southOwner,
@@ -561,7 +594,7 @@ test("AC:AF-030 AC:AF-032 AC:AF-033 AC:CASE-NTF-008 AC:NOTIFY47-005 AC:TARGET-ID
 			command({ organizationId: north.id, organizationKind: "sending_network", cadence: "daily" }),
 		),
 	);
-	assert.equal(ok(await api.getPreferences(db, northReader, {})).oversightCadence, "daily");
+	assert.equal(ok(await api.getPreferences(db, northReader)).oversightCadence, "daily");
 });
 
 test("AC:CASE-NTF-003 each feed entry names its subject page's record, digests and phases name none, and the entries are the same", async () => {
@@ -579,8 +612,8 @@ test("AC:CASE-NTF-003 each feed entry names its subject page's record, digests a
 		["meeting", "meeting_reminder", "meeting_reminder", meeting, "Vision night tomorrow"],
 		["digest", "oversight_digest", "oversight_digest", church.id, "Your plants this week"],
 		["phase", "phase_transition", "phase_milestone", church.id, "Moved to Launch Team Formation"],
-	];
-	const ids = {};
+	] as const;
+	const ids: Record<string, string> = {};
 	for (const [i, [category, purpose, feedCategory, source, title]] of rows.entries())
 		ids[feedCategory] = await notice({
 			tenant: church.id,
@@ -593,7 +626,7 @@ test("AC:CASE-NTF-003 each feed entry names its subject page's record, digests a
 			eligible: `2026-10-13T1${i}:00:00Z`,
 		});
 	const reader = await actor(sam.session);
-	const feed = ok(await api.readFeed(db, reader, {}));
+	const feed: Feed = ok(await api.readFeed(db, reader, {}));
 	assert.deepEqual(Object.fromEntries(feed.items.map((item) => [item.category, item.subject])), {
 		task_due: { kind: "task", id: work },
 		task_overdue: { kind: "task", id: work },
@@ -602,20 +635,18 @@ test("AC:CASE-NTF-003 each feed entry names its subject page's record, digests a
 		oversight_digest: null,
 		phase_milestone: null,
 	});
-	// The subject adds nothing to the item set: every entry, newest first, and the same unread count.
 	assert.deepEqual(
 		feed.items.map((item) => item.id),
 		[...Object.values(ids)].reverse(),
 	);
 	assert.equal(ok(await api.readUnreadCount(db, reader, {})).count, rows.length);
-	// Following a linked entry marks that entry read and no other.
 	assert.deepEqual(ok(await api.markRead(db, reader, command({ noticeId: ids.task_due }))).markedIds, [ids.task_due]);
-	const later = ok(await api.readFeed(db, reader, {}));
+	const later: Feed = ok(await api.readFeed(db, reader, {}));
 	assert.deepEqual(
 		later.items.filter((item) => item.read).map((item) => item.id),
 		[ids.task_due],
 	);
-	assert.deepEqual(later.items.find((item) => item.id === ids.task_due).subject, { kind: "task", id: work });
+	assert.deepEqual(later.items.find((item) => item.id === ids.task_due)?.subject, { kind: "task", id: work });
 });
 
 test("AC:CASE-NTF-014 AC:NOTIFY47-009 AC:WIKI52-002 wiki notices stay in the app for current editors", async () => {
@@ -643,7 +674,7 @@ test("AC:CASE-NTF-014 AC:NOTIFY47-009 AC:WIKI52-002 wiki notices stay in the app
 		sql`INSERT INTO article_editor_state(id,organization_id,article_id,state,based_on_upstream_id,revision) VALUES(${state},${network.id},${article},'published',${updateId},1)`,
 	);
 	const reader = await actor(editor.session);
-	const publish = (sourceId, revision) =>
+	const publish = (sourceId: string, revision: string) =>
 		api.publishWikiUpstream(
 			db,
 			reader,
@@ -680,14 +711,13 @@ test("AC:CASE-NTF-014 AC:NOTIFY47-009 AC:WIKI52-002 wiki notices stay in the app
 			.rows[0],
 		{ state: "published", revision: "1" },
 	);
-	const feed = ok(await api.readFeed(db, reader, {}));
+	const feed: Feed = ok(await api.readFeed(db, reader, {}));
 	assert.deepEqual(feed.items.map((item) => item.title).sort(), ["Meaningful update", "Typo"]);
-	// T-260 Done 6: each review entry opens the published global article it names, by that revision's slug.
 	assert.deepEqual(Object.fromEntries(feed.items.map((item) => [item.title, item.subject])), {
 		Typo: { kind: "article", id: article, slug: "typo" },
 		"Meaningful update": { kind: "article", id: article, slug: "update" },
 	});
-	const hidden = ok(await api.readFeed(db, await actor(revoked.session), {}));
+	const hidden: Feed = ok(await api.readFeed(db, await actor(revoked.session), {}));
 	assert.deepEqual(hidden.items, []);
 	const field = await plant("Field");
 	const planter = await identity(field);
@@ -741,8 +771,90 @@ test("AC:CASE-NTF-014 AC:NOTIFY47-009 AC:WIKI52-002 wiki notices stay in the app
 	assert.equal(seen.recipientIds.includes(adminSeat.id), false);
 });
 
+test("AC:CASE-NTF-014 a typo and a meaningful upstream change each give the customized article's current editor one in-app notice, never an email, an adoption or an overwrite", async () => {
+	const c = caseOf("CASE-NTF-014");
+	const updates = c.given["behavior-inputs"].global_updates as { meaningful: boolean }[];
+	const body = c.given["org-article"].body;
+	const church = await organization("sending_church", "S1");
+	const editor = await identity(church);
+	const revoked = await identity(church, "admin");
+	const member = await identity(church, "member");
+	await admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${revoked.id}`);
+	const global = "00000000-0000-0000-0000-000000000000";
+	const [section, article, release, customized] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+	const revisions = [{ meaningful: true }, ...updates].map((u) => ({ ...u, id: randomUUID() }));
+	await admin.execute(sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES
+		(${section},'section',${"section-" + section},${global}),(${article},'article',${"article-" + article},${global})`);
+	await admin.execute(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
+		VALUES(${release},${"release-" + release},'memory://synthetic','hash','validated','v','profile',1,${global},0)`);
+	for (const [n, u] of revisions.entries())
+		await admin.execute(sql`INSERT INTO article_revision(id,article_id,tenant_id,release_id,revision_number,title,slug,body,content_type,position,content_hash,published_at,meaningful,meaningful_sequence,section_id)
+			VALUES(${u.id},${article},${global},${release},${n + 1},${`Upstream ${n + 1}`},${`g1-${n + 1}`},${`Global guidance ${n + 1}.`},'safe_mdx',1,${"a".repeat(64)},clock_timestamp(),${u.meaningful},${n + 1},${section})`);
+	await admin.execute(sql`INSERT INTO article_revision(id,article_id,tenant_id,revision_number,title,slug,body,content_type,position,content_hash,published_at,meaningful,meaningful_sequence,section_id)
+		VALUES(${customized},${article},${church.id},1,'S1','s1',${body},'safe_nodes',1,${"b".repeat(64)},clock_timestamp(),true,1,${section})`);
+	await admin.execute(sql`INSERT INTO article_editor_state(id,organization_id,article_id,state,current_revision_id,based_on_upstream_id,revision)
+		VALUES(${randomUUID()},${church.id},${article},'published',${customized},${revisions[0]!.id},1)`);
+	const reader = await actor(editor.session);
+	const before = ok(await api.getPreferences(db, reader));
+	refused(
+		await api.setPreference(
+			db,
+			reader,
+			command({ choice: { category: "wiki_upstream_review", channel: "email", enabled: true } }, before.revision),
+		),
+		"invalid_input",
+	);
+	ok(
+		await api.setPreference(
+			db,
+			reader,
+			command({ choice: { category: "oversight_digest", channel: "email", enabled: true } }, before.revision),
+		),
+	);
+	const emails = ok(await api.getPreferences(db, reader)).choices.filter((choice) => choice.channel === "email");
+	assert.deepEqual(new Set(emails.map((choice) => choice.enabled)), new Set([c.given["behavior-inputs"].email_on]));
+	const texts = async () =>
+		(
+			await admin.execute(sql`SELECT (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id) FROM article_revision r WHERE article_id=${article}) AS revisions,
+			(SELECT to_jsonb(e) FROM article_editor_state e WHERE article_id=${article}) AS state`)
+		).rows;
+	const kept = await texts();
+	const sends = () => count(sql`SELECT (SELECT count(*) FROM mail)::int+(SELECT count(*) FROM job)::int AS n`);
+	const quiet = await sends();
+	const wiki = createWikiProducer();
+	const emit = async (who: typeof editor) =>
+		ok(await wiki.emitUpstreamReview(db, await actor(who.session), command({ articleId: article }, "0")));
+	const cues = async (account: string) =>
+		count(sql`SELECT count(*)::int AS n FROM notice WHERE recipient_id=${account} AND purpose='reference_update'`);
+	const value = await emit(editor);
+	assert.deepEqual(value.recipientIds, [editor.id]);
+	assert.deepEqual(
+		{ in_app_cues: value.inAppCues, email_intents: value.emailIntents, auto_adoptions: value.autoAdoptions },
+		c.expected.result,
+	);
+	assert.deepEqual(
+		{
+			in_app_cues: await cues(editor.id),
+			email_intents: (await sends()) - quiet,
+			auto_adoptions: JSON.stringify(await texts()) === JSON.stringify(kept) ? 0 : 1,
+		},
+		c.expected.result,
+	);
+	assert.ok(JSON.stringify(kept).includes(body));
+	assert.deepEqual(
+		(ok(await api.readFeed(db, reader, {})) as Feed).items.map((i) => [i.category, i.title, i.dueLocalDate]).sort(),
+		[
+			["wiki_upstream_review", "Upstream 2", null],
+			["wiki_upstream_review", "Upstream 3", null],
+		],
+	);
+	assert.deepEqual([await cues(revoked.id), await cues(member.id)], [0, 0]);
+	assert.equal((await emit(editor)).inAppCues, 0, "the same changes again add nothing");
+	assert.deepEqual([await cues(editor.id), (await sends()) - quiet], [2, 0]);
+});
+
 test("AC:RECOVERY-DELETE-001 a lifecycle witness hides the audience, receipt and digest reads, as it hides the feed", async () => {
-	const witness = async (kind, subject) => {
+	const witness = async (kind: "plant" | "account", subject: string) => {
 		const id = randomUUID();
 		await admin.execute(sql`INSERT INTO lifecycle_witness(id,kind,opaque_subject_id,plant_id,request_revision,state,
 			witness_checkpoint,cleanup_state,request_id,requested_at,cancel_until) VALUES(${id},${kind},${subject},
@@ -750,7 +862,6 @@ test("AC:RECOVERY-DELETE-001 a lifecycle witness hides the audience, receipt and
 			statement_timestamp()+interval '720 hours')`);
 		return () => admin.execute(sql`DELETE FROM lifecycle_witness WHERE id=${id}`);
 	};
-	// A church with its Owner, and a network the church is linked to, with its Owner.
 	const church = await plant("Witnessed");
 	const planter = await identity(church);
 	const network = await organization("sending_network", "Witness Network");
@@ -781,10 +892,9 @@ test("AC:RECOVERY-DELETE-001 a lifecycle witness hides the audience, receipt and
 	};
 	for (const read of [...Object.values(plantReads), ...Object.values(networkReads)]) ok(await read());
 
-	// The church is pending deletion: its reads refuse, and the network's digest no longer counts it.
 	let clear = await witness("plant", church.id);
 	try {
-		for (const [name, read] of Object.entries(plantReads)) refused(await read(), "access_denied", name);
+		for (const read of Object.values(plantReads)) refused(await read(), "access_denied");
 		await admin.execute(sql`INSERT INTO audit_event(tenant_id,actor_id,action,kind,subject_type,subject_id,metadata)
 			VALUES(${church.id},${planter.id},'tasks.changed','edit','record',${church.id},'{}'::jsonb)`);
 		assert.deepEqual(ok(await networkReads.oversightDigest()).plants, []);
@@ -793,12 +903,69 @@ test("AC:RECOVERY-DELETE-001 a lifecycle witness hides the audience, receipt and
 	}
 	assert.deepEqual(ok(await networkReads.oversightDigest()).plants, [church.id]);
 
-	// The network Owner's own account is pending deletion: every one of their reads refuses.
 	clear = await witness("account", overseer.id);
 	try {
-		for (const [name, read] of Object.entries(networkReads)) refused(await read(), "access_denied", name);
+		for (const read of Object.values(networkReads)) refused(await read(), "access_denied");
 	} finally {
 		await clear();
 	}
 	for (const read of Object.values(networkReads)) ok(await read());
+});
+
+test("INV-idempotency: opening a subject marks its notices once, and a retry with the same request key returns the first answer", async () => {
+	const church = await plant("Opened");
+	const sam = await identity(church);
+	const work = await task(church.id);
+	const other = await task(church.id);
+	const ids: string[] = [];
+	for (const [i, [feedCategory, source]] of (
+		[
+			["task_due", work],
+			["task_overdue", work],
+			["task_due", other],
+		] as const
+	).entries())
+		ids.push(
+			await notice({
+				tenant: church.id,
+				recipient: sam.id,
+				category: "task",
+				purpose: "task_due",
+				key: `${church.id}/${feedCategory}/${source}/1/${i}`,
+				source,
+				title: `Notice ${i}`,
+				eligible: `2026-10-13T1${i}:00:00Z`,
+			}),
+		);
+	const reader = await actor(sam.session);
+	const mount = { db, producer: api };
+	const notices = async () =>
+		(
+			await admin.execute(
+				sql`SELECT id, read_at IS NOT NULL AS read, revision::text AS revision, read_at::text AS read_at FROM notice WHERE id = ANY(${sql.param(ids)}::uuid[]) ORDER BY title`,
+			)
+		).rows;
+	const marks = () => count(sql`SELECT count(*)::int AS n FROM audit_event WHERE actor_id=${sam.id}::uuid `);
+	const request = {
+		requestKey: subjectReadRequest.shape.requestKey.parse(randomUUID()),
+		subject: { kind: "task" as const, id: work },
+	};
+
+	const first = ok(await markSubject(mount, reader, request));
+	assert.deepEqual([...first.markedIds].sort(), [ids[0], ids[1]].sort());
+	const marked = await notices();
+	assert.deepEqual(
+		marked.map((n) => n.read),
+		[true, true, false],
+	);
+	const audited = await marks();
+
+	assert.deepEqual(ok(await markSubject(mount, reader, request)), first);
+	assert.deepEqual(await notices(), marked);
+	assert.equal(await marks(), audited);
+
+	assert.deepEqual(
+		ok(await markSubject(mount, reader, { ...request, subject: { kind: "meeting", id: randomUUID() } })).markedIds,
+		[],
+	);
 });

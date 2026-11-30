@@ -18,6 +18,11 @@ function provider() {
       get: async ({ issue_number }) => ({ data: issues.find(i => i.number === issue_number) }),
       listForRepo: () => {},
       createComment: async ({ issue_number, body }) => { comments.push({ issue_number, body }); return { data: {} }; },
+      addLabels: async ({ issue_number, labels }) => {
+        const issue = issues.find(issue => issue.number === issue_number);
+        for (const name of labels) if (!issue.labels.some(label => label.name === name)) issue.labels.push({ name });
+        return { data: issue.labels };
+      },
       create: async input => {
         const issue = { ...input, state: 'open', number: issues.length + 1, html_url: `https://github.com/SebastianGarces/everyfield/issues/${issues.length + 1}`, labels: input.labels.map(name => ({ name })) };
         issues.push(issue); return { data: issue };
@@ -174,7 +179,6 @@ test('INV-ci-incident: green main CI closes the open CI incident only when the g
   }
   assert.equal(p.issues[0].state, 'open');
   assert.deepEqual(compared, [`${'a'.repeat(40)}...${'c'.repeat(40)}`, `${'a'.repeat(40)}...${'c'.repeat(40)}`]);
-  // A green pull request run never closes a main incident.
   p.github.rest.repos.compareCommitsWithBasehead = async () => ({ data: { status: 'ahead' } });
   assert.equal(await report({ ...p, context: ci({ conclusion: 'success', event: 'pull_request' }) }), undefined);
   assert.equal(p.issues[0].state, 'open');
@@ -182,26 +186,116 @@ test('INV-ci-incident: green main CI closes the open CI incident only when the g
   assert.equal(p.issues[0].state, 'closed');
   assert.equal(p.comments.length, 1);
   assert.match(p.comments[0].body, /passed again at c{40}, which contains the failed commit a{40}: https:\/\/github.com\/run\/9/);
-  // The next failure opens a new incident instead of reopening the closed one.
   assert.equal(await report({ ...p, context: ci({ head_sha: 'd'.repeat(40) }) }), 2);
   assert.equal(await report({ ...p, context: ci({ conclusion: 'success', head_sha: 'e'.repeat(40) }) }), 2);
   assert.deepEqual(p.issues.map(i => i.state), ['closed', 'closed']);
 });
 
-test('INV-ci-incident: a failed nightly scheduled CI run on main opens the CI incident, and a green scheduled run closes it', async () => {
+test('INV-ci-incident: a failed nightly run on main opens its own incident, which only a green nightly closes', async () => {
   const p = provider();
-  assert.equal(await report({ ...p, context: ci({ event: 'schedule' }) }), 1);
+  const nightly = (overrides = {}) => ci({ path: '.github/workflows/nightly.yml', event: 'schedule', ...overrides });
+  assert.equal(await report({ ...p, context: nightly() }), 1);
   assert.equal(p.issues.length, 1);
-  assert.equal(p.issues[0].title, 'P0: CI failed on main');
+  assert.equal(p.issues[0].title, 'P0: Nightly failed on main');
+  assert.match(p.issues[0].body, /^<!-- evf-fail-forward:nightly -->/);
   assert.match(p.issues[0].body, /Commit: a{40}/);
   assert.match(p.issues[0].body, /compile failed: fixture failure/);
-  // A later push failure updates the same incident: schedule and push share one marker.
-  assert.equal(await report({ ...p, context: ci({ head_sha: 'b'.repeat(40) }) }), 1);
+  assert.equal(await report({ ...p, context: nightly({ event: 'workflow_dispatch', head_sha: 'b'.repeat(40) }) }), 1);
   assert.equal(p.issues.length, 1);
-  // A scheduled run on another branch is not main.
-  assert.equal(await report({ ...p, context: ci({ event: 'schedule', head_branch: 'feature', conclusion: 'success', head_sha: 'c'.repeat(40) }) }), undefined);
+  assert.match(p.issues[0].body, /Commit: b{40}/);
+  assert.equal(await report({ ...p, context: ci({ head_sha: 'c'.repeat(40) }) }), 2);
+  assert.equal(p.issues[1].title, 'P0: CI failed on main');
+  assert.equal(await report({ ...p, context: ci({ conclusion: 'success', head_sha: 'd'.repeat(40) }) }), 2);
+  assert.deepEqual(p.issues.map(i => i.state), ['open', 'closed']);
+  for (const change of [{ head_branch: 'feature' }, { event: 'pull_request' }]) {
+    assert.equal(await report({ ...p, context: nightly({ ...change, conclusion: 'success', head_sha: 'e'.repeat(40) }) }), undefined);
+  }
+  assert.equal(await report({ ...p, context: ci({ event: 'schedule', head_sha: 'e'.repeat(40) }) }), undefined);
   assert.equal(p.issues[0].state, 'open');
-  assert.equal(await report({ ...p, context: ci({ event: 'schedule', conclusion: 'success', head_sha: 'c'.repeat(40), html_url: 'https://github.com/run/11' }) }), 1);
+  assert.equal(await report({ ...p, context: nightly({ conclusion: 'success', head_sha: 'e'.repeat(40), html_url: 'https://github.com/run/11' }) }), 1);
   assert.equal(p.issues[0].state, 'closed');
-  assert.match(p.comments[0].body, /passed again at c{40}, which contains the failed commit b{40}: https:\/\/github.com\/run\/11/);
+  assert.match(p.comments.at(-1).body, /^The nightly on main passed again at e{40}, which contains the failed commit b{40}: https:\/\/github.com\/run\/11/);
+});
+
+test('INV-ci-incident: a nightly run that never started is reported on the nightly incident', async () => {
+  const p = provider();
+  p.github.paginate = async endpoint => endpoint === p.github.rest.issues.listForRepo ? p.issues : [];
+  assert.equal(await report({ ...p, context: ci({ path: '.github/workflows/nightly.yml', event: 'schedule', conclusion: 'startup_failure' }) }), 1);
+  assert.equal(p.issues[0].title, 'P0: Nightly failed on main');
+  assert.match(p.issues[0].body, /Nightly did not start \(startup_failure\)/);
+});
+
+function reverts(p, commits) {
+  const read = [];
+  p.github.rest.repos.getCommit = async ({ ref }) => {
+    read.push(ref);
+    if (!Object.hasOwn(commits, ref)) throw Object.assign(new Error('missing'), { status: 404 });
+    return { data: { commit: { message: commits[ref] } } };
+  };
+  return read;
+}
+const REVERTED = 'b'.repeat(40);
+const REVERT = 'c'.repeat(40);
+const revertCommit = { id: REVERT, message: `Revert "Add the digest time"\n\nThis reverts commit ${REVERTED}.\n\nEvf-Revert-Of: ${REVERTED}` };
+
+test('INV-fail-forward: a red main at an evf auto-revert names the reverted commit and its task', async () => {
+  const p = provider();
+  const read = reverts(p, { [REVERTED]: 'Add the digest time\n\nBody text.\n\nEvf-Task: T-321\nEvf-Review: v-9' });
+  assert.equal(await report({ ...p, context: ci({ head_sha: REVERT, head_commit: revertCommit }) }), 1);
+  assert.deepEqual(read, [REVERTED]);
+  const body = p.issues[0].body;
+  assert.match(body, new RegExp(`Commit: ${REVERT}`));
+  assert.match(body, new RegExp(`### Auto-revert\\n\\nThe failing commit ${REVERT} is an evf auto-revert of ${REVERTED} \\("Add the digest time"\\)\\. Reverted task: T-321\\.`));
+  assert.match(body, /compile failed: fixture failure/);
+});
+
+test('INV-fail-forward: an auto-revert of a commit without Evf-Task says the task is unknown', async () => {
+  const p = provider();
+  reverts(p, { [REVERTED]: 'Add the digest time\n\nNo trailers here.' });
+  assert.equal(await report({ ...p, context: ci({ head_sha: REVERT, head_commit: revertCommit }) }), 1);
+  assert.match(p.issues[0].body, new RegExp(`auto-revert of ${REVERTED} \\("Add the digest time"\\)\\. Reverted task: unknown`));
+
+  const missing = provider();
+  reverts(missing, {});
+  assert.equal(await report({ ...missing, context: ci({ head_sha: REVERT, head_commit: revertCommit }) }), 1);
+  assert.match(missing.issues[0].body, new RegExp(`auto-revert of ${REVERTED} \\("subject unavailable[^"]*"\\)\\. Reverted task: unknown`));
+});
+
+test('INV-fail-forward: a commit that only mentions a revert outside its trailers is not an auto-revert', async () => {
+  const p = provider();
+  const read = reverts(p, { [REVERTED]: 'x\n\nEvf-Task: T-1' });
+  for (const message of [`Evf-Revert-Of: ${REVERTED}`, `Subject\n\nEvf-Revert-Of: ${REVERTED.slice(0, 12)}`, `Subject\n\nEvf-Revert-Of: ${REVERTED}\n\nTrailing paragraph.`]) {
+    assert.equal(await report({ ...p, context: ci({ head_commit: { message } }) }), 1);
+    assert.doesNotMatch(p.issues[0].body, /Auto-revert/);
+  }
+  assert.deepEqual(read, []);
+});
+
+test('INV-ci-incident: green main at the auto-revert of the failed commit closes the incident naming both commits and the task', async () => {
+  const p = provider();
+  reverts(p, { [REVERTED]: 'Add the digest time\n\nEvf-Task: T-321' });
+  assert.equal(await report({ ...p, context: ci({ head_sha: REVERTED, head_commit: { id: REVERTED, message: 'Add the digest time\n\nEvf-Task: T-321' } }) }), 1);
+  assert.doesNotMatch(p.issues[0].body, /Auto-revert/);
+  assert.equal(await report({ ...p, context: ci({ conclusion: 'success', head_sha: REVERT, head_commit: revertCommit, html_url: 'https://github.com/run/12' }) }), 1);
+  assert.equal(p.issues[0].state, 'closed');
+  assert.equal(p.comments.length, 1);
+  assert.match(p.comments[0].body, new RegExp(`^Main CI passed again at ${REVERT}, which contains the failed commit ${REVERTED}: https://github.com/run/12\\n\\n${REVERT} is an evf auto-revert of ${REVERTED} \\("Add the digest time"\\)\\. Reverted task: T-321\\.\\n\\nThe fail-forward workflow closed this incident\\.$`));
+});
+
+test('INV-ci-incident: a green retry at the failed commit marks the incident flaky and leaves it open', async () => {
+  for (const workflow of [{}, { path: '.github/workflows/nightly.yml', event: 'schedule' }]) {
+    const p = provider();
+    assert.equal(await report({ ...p, context: ci(workflow) }), 1);
+    p.github.rest.repos.compareCommitsWithBasehead = async () => ({ data: { status: 'identical' } });
+    assert.equal(await report({ ...p, context: ci({ ...workflow, conclusion: 'success' }) }), 1);
+    assert.equal(p.issues[0].state, 'open');
+    assert.notEqual(p.issues[0].state_reason, 'completed');
+    assert.deepEqual(p.issues[0].labels.map(x => x.name), ['P0', 'internal-breakage', 'flaky']);
+    assert.deepEqual(p.comments.map(c => c.body), [`Passed on a retry at the same commit ${'a'.repeat(40)}: this is a flake. Find the root cause, or delete the test and write down why.`]);
+    assert.equal(await report({ ...p, context: ci({ ...workflow, conclusion: 'success' }) }), undefined);
+    p.github.rest.repos.compareCommitsWithBasehead = async () => ({ data: { status: 'ahead' } });
+    assert.equal(await report({ ...p, context: ci({ ...workflow, conclusion: 'success', head_sha: 'c'.repeat(40) }) }), undefined);
+    assert.equal(p.issues[0].state, 'open');
+    assert.equal(p.comments.length, 1);
+  }
 });

@@ -1,4 +1,6 @@
-// Pure boundary helpers. A local URL never creates authority.
+type Chars<S extends string, Found = never> = S extends `${infer C}${infer Rest}` ? Chars<Rest, Found | C> : Found;
+export type SitePath = `/${Chars<"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789">}${string}`;
+
 export function safeReturn(input: string | null | undefined): string | null {
 	if (!input || input.length > 8192 || !input.startsWith("/") || input.startsWith("//")) return null;
 	let decoded = input;
@@ -19,40 +21,39 @@ export function safeReturn(input: string | null | undefined): string | null {
 	}
 }
 
-/** The dashboard home. Change this one value to "/overview" when Overview (WP-048) ships. */
-export const DASHBOARD_HOME = "/people";
+export const DASHBOARD_HOME = "/overview";
 export const ONBOARDING_HOME = "/onboarding";
-/** A sending church's or network's home: its plants (WP-047). */
 export const ORGANIZATION_HOME = "/network";
-/** The landing route every post-sign-in and "home" link points at. The server page applies landingFor. */
 export const LANDING_ROUTE = "/home";
+export const DISCOVERY_HOME = "/my-discovery";
+export const START_CHURCH = "/onboarding?start=church";
 
-/**
- * Whether the viewer's selected plant has finished setup. "organization" is a sending church or network seat; "none"
- * means no plant or organization context (D-c).
- */
-export type PlantSetup = "complete" | "incomplete" | "organization" | "none";
+export type PlantSetup = "complete" | "incomplete" | "organization" | "discovery" | "none";
 
-/**
- * Where a signed-in person lands: a safe returnTo, else onboarding for a new account, an unfinished plant or a viewer
- * outside a plant or organization, else the organization home for an organization seat and the dashboard home for a
- * plant. An unsafe returnTo counts as none.
- */
+const BEFORE_SETUP = /^\/(?:invitation|confirm-email|connections\/respond|account-deletion)(?:[/?#]|$)/;
+
 export function landingFor(input: {
 	returnTo?: string | null;
 	status: "pending_domain" | "active";
 	plant: PlantSetup;
 }): string {
-	const back = safeReturn(input.returnTo);
+	const safe = safeReturn(input.returnTo);
+	const back = safe && !/^\/home(?:[/?#]|$)/.test(safe) ? safe : null;
+	if (input.status === "pending_domain" || input.plant === "incomplete")
+		return back && BEFORE_SETUP.test(back) ? back : ONBOARDING_HOME;
 	if (back) return back;
-	if (input.status === "active" && input.plant === "organization") return ORGANIZATION_HOME;
-	if (input.status === "pending_domain" || input.plant !== "complete") return ONBOARDING_HOME;
-	return DASHBOARD_HOME;
+	if (input.plant === "organization") return ORGANIZATION_HOME;
+	if (input.plant === "discovery") return DISCOVERY_HOME;
+	return input.plant === "complete" ? DASHBOARD_HOME : ONBOARDING_HOME;
+}
+
+export function afterSignIn(returnTo: string | null | undefined): string {
+	const back = safeReturn(returnTo);
+	return back ? `${LANDING_ROUTE}?returnTo=${encodeURIComponent(back)}` : LANDING_ROUTE;
 }
 
 export function invalidSessionReturn(returnTo: string | null | undefined): string {
 	const path = safeReturn(returnTo);
-	// Authentication screens stay directly reachable with an expired cookie.
 	if (!path || /^\/(?:signin|login|recover-password)(?:[/?#]|$)/.test(path)) return "/signin";
 	return `/signin?returnTo=${encodeURIComponent(path)}`;
 }

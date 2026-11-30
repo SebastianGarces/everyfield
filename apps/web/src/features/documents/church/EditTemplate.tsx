@@ -1,6 +1,5 @@
 "use client";
 
-import { Alert02Icon } from "@hugeicons/core-free-icons";
 import {
 	TEMPLATE_DESCRIPTION_MAX,
 	TEMPLATE_NAME_MAX,
@@ -17,15 +16,12 @@ import {
 	Field,
 	Input,
 	Textarea,
+	InlineAlert,
 } from "@everyfield/ui/controls";
-import { Icon } from "@everyfield/ui/foundations";
 import { useRef, useState } from "react";
 import { editChurchTemplate } from "./actions.ts";
+import { lost } from "@everyfield/contracts/common";
 
-// Rename a church template or change its description. It makes no new version: documents already made from it keep
-// their own title, and new ones take the new name. The limits are Save as template's, from the contract.
-
-/** What the card shows after a save: the template's name and description. */
 export type TemplateDetails = Pick<ChurchTemplateSummary, "title" | "description">;
 
 export function EditTemplateDialog({
@@ -35,9 +31,7 @@ export function EditTemplateDialog({
 	onSaved,
 }: {
 	onOpenChange: (open: boolean) => void;
-	/** The church template's record id. */
 	templateId: string;
-	/** The name and description the card shows now, filled in. */
 	details: TemplateDetails;
 	onSaved: (saved: TemplateDetails) => void;
 }) {
@@ -45,9 +39,7 @@ export function EditTemplateDialog({
 	const [description, setDescription] = useState(details.description ?? "");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
-	// One request key for each set of values while the dialog is open: a double click or a resend after a dropped
-	// connection writes the change once, and a new value after a failure is a new request.
-	const keys = useRef(new Map<string, string>());
+	const keys = useRef<Map<string, string> | null>(null);
 	const trimmed = name.trim();
 
 	function change(next: boolean) {
@@ -58,13 +50,12 @@ export function EditTemplateDialog({
 		if (pending || !trimmed) return;
 		const values = { name: trimmed, description: description.trim() };
 		const id = JSON.stringify(values);
+		keys.current ??= new Map();
 		const requestKey = keys.current.get(id) ?? crypto.randomUUID();
 		keys.current.set(id, requestKey);
 		setPending(true);
 		setError(null);
-		const result = await editChurchTemplate({ templateId, ...values, requestKey }).catch(
-			() => ({ status: "lost" }) as const,
-		);
+		const result = await editChurchTemplate({ templateId, ...values, requestKey }).catch(() => lost);
 		setPending(false);
 		if (result.status === "saved") {
 			onOpenChange(false);
@@ -114,14 +105,7 @@ export function EditTemplateDialog({
 					<p className="text-sm text-text-3 text-pretty">
 						New documents take the new name. Documents already made from this template keep their own title.
 					</p>
-					<div aria-live="assertive" className="empty:hidden">
-						{error ? (
-							<p className="flex items-start gap-2 rounded-md bg-magenta-50 px-3.5 py-2.5 text-sm text-magenta-600">
-								<Icon icon={Alert02Icon} size={16} className="mt-px flex-none" />
-								{error}
-							</p>
-						) : null}
-					</div>
+					<InlineAlert>{error}</InlineAlert>
 				</DialogBody>
 				<DialogFooter>
 					<DialogClose asChild>

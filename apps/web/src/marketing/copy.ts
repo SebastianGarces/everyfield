@@ -4,12 +4,16 @@ import raw from "../../../../design/marketing-copy.json";
 import { LIVE_PAGES } from "@/site";
 import { ICONS, type IconName } from "./icons";
 
-// design/marketing-copy.json is the copy authority (task E2 owns it). It is parsed here, at build time,
-// so a shape change fails the build instead of rendering a broken page. Only the fields the live pages read are listed.
-
 const text = z.string().min(1);
 const step = z.object({ title: text, body: text });
-const cta = z.object({ headline: text, body: text, cta_primary: text, cta_secondary: text, note: text.optional() });
+const cta = z.object({
+	headline: text,
+	body: text,
+	cta_primary: text,
+	cta_secondary: text,
+	note: text.optional(),
+	discovery: z.object({ lead: text, link: text }),
+});
 const hero = z.object({
 	headline: text,
 	subhead: text,
@@ -21,7 +25,6 @@ const headBody = z.object({ headline: text, body: text });
 
 const railItem = z.object({ label: text, title: text, short: text });
 const icon = z.enum(Object.keys(ICONS) as [IconName, ...IconName[]]);
-/** [icon, title, body]: an icon card (the Evry and sending cards on home, the #every-plant tiles on /oversight). */
 const iconCard = z.tuple([icon, text, text]);
 const faqItem = z.object({ id: text, q: text, a: text, link: text.optional() });
 
@@ -37,8 +40,6 @@ const journey = z.object({
 	}),
 });
 
-// Copy drafted by task E2 (shared.access_page, privacy_page, terms_page). All three are required:
-// a missing or malformed page fails the build, so no placeholder legal page can be published.
 const fieldCopy = z.object({
 	label: text,
 	optional: z.literal(true).optional(),
@@ -65,7 +66,6 @@ const accessPage = z.object({
 		steps: z.object({ contact: text, plant: text, phase: text, church: text, network: text, more: text }),
 	}),
 	fields: z.record(z.string(), fieldCopy),
-	// A church and a network send the same request; only this field's label and error differ.
 	organization: z.object({
 		church: z.object({ label: text, error: text }),
 		network: z.object({ label: text, error: text }),
@@ -85,21 +85,45 @@ const accessPage = z.object({
 		offline: outcome,
 	}),
 });
+const eyebrowHead = z.object({ eyebrow: text, headline: text });
+const discoveryPage = z.object({
+	hero: z.object({ eyebrow: text, headline: text, subhead: text, cta_primary: text, note: text }),
+	tour: z.object({
+		label: text,
+		tabs: z.tuple([
+			z.object({ id: z.literal("wiki"), label: text, line: text }),
+			z.object({ id: z.literal("documents"), label: text, line: text }),
+			z.object({ id: z.literal("templates"), label: text, line: text }),
+			z.object({ id: z.literal("tasks"), label: text, line: text }),
+			z.object({ id: z.literal("evry"), label: text, line: text }),
+			z.object({ id: z.literal("ready"), label: text, line: text }),
+		]),
+	}),
+	free: eyebrowHead,
+	privacy: eyebrowHead.extend({ body: text }),
+	how: z.object({ headline: text, steps: z.array(text).length(3) }),
+	ready: headBody.extend({
+		carry: text,
+		seat: z.object({ headline: text, items: z.tuple([text, text]) }),
+	}),
+	senders: eyebrowHead.extend({ body: text, link: text }),
+	faq: z.object({ headline: text, items: z.array(faqItem).min(1) }),
+	cta: z.object({ headline: text, cta_primary: text, note: text }),
+});
 const legalPage = z.object({
 	title: text,
 	updated: text.optional(),
 	intro: z.array(text).optional(),
-	sections: z.array(z.object({ heading: text, paragraphs: z.array(text).optional(), items: z.array(text).optional() })),
+	sections: z.array(z.object({ heading: text, body: z.array(z.union([text, z.array(text).min(1)])).min(1) })),
 	links: z.object({ privacy: text.optional() }).optional(),
 });
 
 const schema = z.object({
 	shared: z.object({
-		nav: z.array(z.object({ label: text, href: z.enum(LIVE_PAGES) })),
+		nav: z.array(z.object({ label: text, href: z.enum(LIVE_PAGES), tag: text.optional() })),
 		nav_cta: text,
 		footer: z.object({
 			headline: text,
-			// / and /oversight use their own footer headline; /access, /privacy and /terms use headline.
 			headline_home_oversight: text,
 			cta: text,
 			columns: z.array(z.object({ title: text, links: z.array(text) })),
@@ -109,7 +133,6 @@ const schema = z.object({
 		oversight_page: z.object({
 			hero,
 			problem: headBody,
-			// #every-plant: two labelled rows of four icon tiles.
 			gets: z.object({
 				headline: text,
 				lead: text,
@@ -132,11 +155,10 @@ const schema = z.object({
 			faq: z.object({ headline: text, items: z.array(faqItem).min(1) }),
 			cta,
 		}),
+		discovery_page: discoveryPage,
 		access_page: accessPage,
 		privacy_page: legalPage,
 		terms_page: legalPage,
-		// Home copy from the OPS-82 prototype (design/everyfield-marketing.html): the hero eyebrow, the phase cards'
-		// headline, the journey path (the four shared.week steps, then these two), the Evry cards and the sending cards.
 		ops82: z.object({
 			hero_eyebrow: text,
 			features_headline: text,
@@ -144,7 +166,6 @@ const schema = z.object({
 				says: z.array(text).length(6),
 				icons: z.array(icon).length(6),
 				steps: z.array(step).length(2),
-				// The note under the cards sets its first sentence in bold.
 				see_first: text.refine((s) => /^[^.]+\. \S/.test(s), "see_first needs a first sentence"),
 			}),
 			evry: z.object({ headline: text, subhead: text, cards: z.array(iconCard).length(3) }),

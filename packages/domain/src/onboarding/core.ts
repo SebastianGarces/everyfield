@@ -6,7 +6,7 @@ import type {
 	OnboardingReply,
 	OnboardingWriteContext,
 } from "@everyfield/contracts/onboarding/server";
-import type { Database, Transaction } from "@everyfield/db/client";
+import type { Database } from "@everyfield/db/client";
 import { and, eq, isNull, sql } from "@everyfield/db/query";
 import * as t from "@everyfield/db/tables";
 import { randomUUID } from "node:crypto";
@@ -21,17 +21,18 @@ import {
 	liveRead,
 	lockWriteAuthority,
 	requestWrite,
+	type WriteTx,
 } from "../access/session.ts";
-import { WriteUnavailable, auditSavepoint, auditTransaction, finishAudit, prepareWrite } from "../operations/writes.ts";
+import { auditSavepoint, auditTransaction, finishAudit, prepareWrite } from "../operations/writes.ts";
+import { defineRefusals, type Deny } from "../operations/refusals.ts";
 
-export type Tx = Transaction;
-/** A read-only request observation (D59): its session and owner derive from one verified authority. */
+export type Tx = WriteTx;
 export class OnboardingReadContext {
 	readonly authority: RequestActor;
 	readonly selected: OnboardingContext["selected"];
 	constructor(authority: RequestActor) {
 		const owner = authority.actor.context.owner;
-		if (owner.kind !== "plant" && owner.kind !== "account") deny();
+		if (owner.kind !== "plant" && owner.kind !== "account") deny("unavailable");
 		this.authority = authority;
 		this.selected = owner;
 	}
@@ -41,26 +42,17 @@ export class OnboardingReadContext {
 }
 export type Context = OnboardingContext | OnboardingReadContext;
 export type WriteContext = OnboardingWriteContext;
-export class Refusal extends Error {
-	readonly code: z.infer<typeof onboardingError>["code"];
-	constructor(code: z.infer<typeof onboardingError>["code"] = "unavailable") {
-		super(code);
-		this.code = code;
-	}
-}
-export function deny(code?: Refusal["code"]): never {
-	throw new Refusal(code);
-}
+const refusals = defineRefusals(onboardingError, { writeUnavailable: "unavailable" });
+const { Refusal } = refusals;
+export const deny: Deny<typeof onboardingError> = refusals.deny;
 export const now = sql<Date>`clock_timestamp()`.mapWith((value: string) => new Date(value));
 export async function reply<T>(tx: Tx, body: () => Promise<T>): Promise<OnboardingReply<T>> {
 	if (requestWrite(tx)) return { status: "ok", value: await body() };
 	return recover(async () => ({ status: "ok", value: await auditSavepoint(tx, async () => body()) }));
 }
-/** A read changes nothing, so it needs no savepoint. */
 export async function readReply<T>(body: () => Promise<T>): Promise<OnboardingReply<T>> {
 	return recover(async () => ({ status: "ok", value: await body() }));
 }
-/** Postgres lock_not_available (a lock_timeout) and query_canceled (a statement_timeout): the same request may pass later. */
 const MOMENTARY = new Set(["55P03", "57014"]);
 function momentary(error: unknown): boolean {
 	for (let e = error, depth = 0; e instanceof Error && depth < 5; e = e.cause, depth++)
@@ -68,37 +60,8 @@ function momentary(error: unknown): boolean {
 	return false;
 }
 async function recover<T>(body: () => Promise<OnboardingReply<T>>): Promise<OnboardingReply<T>> {
-	return body().catch((error) => {
-		if (error instanceof WriteUnavailable) error = new Refusal("unavailable");
-		else if (momentary(error)) error = new Refusal("temporary");
-		if (!(error instanceof Refusal)) throw error;
-		return {
-			status: "refused" as const,
-			error: onboardingError.parse({
-				code: error.code,
-				details: {},
-				correlationId: randomUUID(),
-				retry: (
-					{
-						invalid_input: "never",
-						access_denied: "never",
-						unavailable: "never",
-						invalid_subject: "never",
-						conflict: "refresh",
-						temporary: "same_request",
-						unknown: "reconcile",
-						active_seat_conflict: "refresh",
-						association_resolution_required: "refresh",
-						already_declared: "refresh",
-						idempotency_conflict: "never",
-					} as const
-				)[error.code],
-			}),
-		};
-	});
+	return body().catch((error) => refusals.refusalOf(momentary(error) ? new Refusal("temporary") : error));
 }
-// Account is the shared arbiter with first-seat acceptance. Take its row lock
-// before currentActor acquires lifecycle/seat share locks.
 export async function actor(tx: Tx, ctx: Context, allowPending = false, write = false) {
 	const bound = requestWrite(tx);
 	if (
@@ -118,14 +81,12 @@ export async function actor(tx: Tx, ctx: Context, allowPending = false, write = 
 
 	if (write) {
 		const locked = await lockWriteAuthority(tx, ctx.session, ctx.selected);
-		if (!locked || (locked.identity.status === "pending_domain" && !allowPending)) deny();
+		if (!locked || (locked.identity.status === "pending_domain" && !allowPending)) deny("unavailable");
 		return locked;
 	}
 	if (ctx instanceof OnboardingReadContext) {
-		// The request already verified this actor: one statement reads the rows a read needs, without locks, while the
-		// actor still holds this access (C13).
 		const a = ctx.authority.actor;
-		if (ctx.selected.kind === "account" && ctx.selected.id !== a.accountId) deny();
+		if (ctx.selected.kind === "account" && ctx.selected.id !== a.accountId) deny("unavailable");
 		const plantId = ctx.selected.kind === "plant" ? ctx.selected.id : null;
 		const [row] = await tx
 			.select({ account: t.account, plant: t.plant, setup: t.onboarding_setup })
@@ -133,7 +94,7 @@ export async function actor(tx: Tx, ctx: Context, allowPending = false, write = 
 			.leftJoin(t.plant, sql`${t.plant.id}=${plantId}::uuid`)
 			.leftJoin(t.onboarding_setup, eq(t.onboarding_setup.plant_id, t.plant.id))
 			.where(and(eq(t.account.id, a.accountId), liveRead(liveAccess(ctx.authority))));
-		if (!row) deny();
+		if (!row) deny("unavailable");
 		return {
 			account: row.account,
 			identity: a,
@@ -147,14 +108,14 @@ export async function actor(tx: Tx, ctx: Context, allowPending = false, write = 
 	const row = z
 		.object({ account_id: accountId, email: z.string(), display_name: z.string(), verified: z.boolean() })
 		.safeParse(raw.rows[0]);
-	if (!row.success) deny();
+	if (!row.success) deny("unavailable");
 	const [account] = await tx.select().from(t.account).where(eq(t.account.id, row.data.account_id)).for("update");
-	if (!account) deny();
+	if (!account) deny("unavailable");
 	const a = await currentActor(tx, ctx.session, ctx.selected);
-	if (a.status === "unavailable" || (a.status === "pending_domain" && !allowPending)) deny();
-	if (ctx.selected.kind === "account" && ctx.selected.id !== a.accountId) deny();
+	if (a.status === "unavailable" || (a.status === "pending_domain" && !allowPending)) deny("unavailable");
+	if (ctx.selected.kind === "account" && ctx.selected.id !== a.accountId) deny("unavailable");
 	if (a.status === "pending_domain" && (ctx.selected.kind !== "account" || !(await liveOwner(tx, ctx.selected))))
-		deny();
+		deny("unavailable");
 	return { account, identity: a, principal: row.data, plant: null, organization: null, setup: null };
 }
 export async function seatless(tx: Tx, id: string, lock = true) {
@@ -173,12 +134,11 @@ export async function plantOwner(tx: Tx, ctx: Context, write = true) {
 		a.identity.context.role !== "owner" ||
 		ctx.selected.kind !== "plant"
 	)
-		deny();
-	// A write holds the locked rows from its authority; a read observes them without locks.
+		deny("unavailable");
 	const plant = a.plant ?? (await tx.select().from(t.plant).where(eq(t.plant.id, ctx.selected.id)))[0];
 	const setup =
 		a.setup ?? (await tx.select().from(t.onboarding_setup).where(eq(t.onboarding_setup.plant_id, ctx.selected.id)))[0];
-	if (!plant || !setup || setup.account_id !== a.account.id) deny();
+	if (!plant || !setup || setup.account_id !== a.account.id) deny("unavailable");
 	return { ...a, plant, setup };
 }
 export function revision(expected: string, actual: string) {
@@ -193,6 +153,7 @@ export async function begin(
 		| "onboarding.createPlant"
 		| "discovery.create"
 		| "discovery.convertToPlant"
+		| "discovery.setStep"
 		| "identity.answerLeadOnboarding"
 		| "onboarding.declareJourney"
 		| "onboarding.complete",
@@ -207,7 +168,7 @@ export async function begin(
 	});
 
 	const claim = await prepareWrite(tx, identity);
-	if (claim.kind === "unavailable") deny();
+	if (claim.kind === "unavailable") deny("unavailable");
 	if (claim.kind === "conflict") deny("idempotency_conflict");
 	if (claim.kind === "replay") {
 		return { kind: "replay" as const, value: claim.value };
@@ -245,7 +206,6 @@ export async function finish<T>(tx: Tx, c: NewCommand, schema: z.ZodType<T>, res
 	await finishAudit(tx, c, c.identity, value);
 	return value;
 }
-/** The command's one plant write: its own columns, both revisions, and the statement clock for its saved times. */
 export async function bump(
 	tx: Tx,
 	id: string,
@@ -264,7 +224,8 @@ export async function bump(
 			onboarding_completed_at: t.plant.onboarding_completed_at,
 			at: now,
 		});
-	return { ...plant!, at: plant!.at.toISOString() };
+	if (!plant) throw Error(`Plant ${id} was not updated`);
+	return { ...plant, at: plant.at.toISOString() };
 }
 
 export function parse<S extends z.ZodType>(schema: S, raw: unknown): z.output<S> {
@@ -273,7 +234,6 @@ export function parse<S extends z.ZodType>(schema: S, raw: unknown): z.output<S>
 	return result.data;
 }
 
-/** The request owns rollback; native writes need no nested savepoint. */
 export async function withOnboardingWrite<T>(
 	db: Database,
 	authority: RequestActor | undefined,
@@ -282,7 +242,7 @@ export async function withOnboardingWrite<T>(
 ): Promise<OnboardingReply<T>> {
 	return recover(() =>
 		auditTransaction(db, async (tx) => {
-			if (authority && !(await authority.bind(tx, context.selected))) deny();
+			if (authority && !(await authority.bind(tx, context.selected))) deny("unavailable");
 			const result = await body(tx);
 			if (result.status === "refused") throw new Refusal(result.error.code);
 			return result;

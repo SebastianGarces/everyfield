@@ -5,29 +5,16 @@ import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
 import type { RequestActor } from "../access/session.ts";
+import { liveResidency } from "../access/pipeline.ts";
+import { foundationArticles } from "../onboarding/reading.ts";
 import { GLOBAL } from "../wiki/core.ts";
+import { queueResidencyJob } from "./notifications.ts";
 import { activeResidents, answer, one, parse, refuse, seatOf, write, type Executor, type Writer } from "./seat.ts";
-
-// Development programs (REQ-MUL-010, -011, -012). Every seat of the organization reads its programs and enrollments.
-// An Owner or Admin creates programs and enrolls people; the program's current director edits and publishes the plan,
-// records and confirms an unlinked enrollee's milestones, and writes feedback on hands-on assignments. Feedback is read
-// only by the current director and the organization's Owner and Admins. Each read is one statement with the live
-// access check inside it (C13); each write runs in the organization's write gate (C88, established) with a body-free
-// audit row. A published version never changes: the director's next save starts the next version's draft, and an
-// enrollment keeps the version it was enrolled on until the director reviews and applies a newer one (REQ-MUL-011).
-// A milestone's `lineage` carries it across versions: an enrollment's completions and feedback keep the milestone and
-// version they were recorded on, and every read matches them to the enrollment's plan by lineage.
 
 type Reply<T> = C.ProgramReply<T>;
 
-/** The current Wiki release, whose published global revisions an organization may put on a reading list. */
 const release = sql`(SELECT a.release_id FROM reference_activation a ORDER BY a.activation_number DESC LIMIT 1)`;
 
-/**
- * The reading list of version `v` for organization `org`, each item with the slug its source publishes now, or null:
- * the organization's own version while it is still published, a global article while the current release has it and
- * the organization has not hidden it. The pinned row grants no library access (REQ-MUL-010).
- */
 const readingsJson = (
 	org: string,
 ) => sql`coalesce((SELECT jsonb_agg(jsonb_build_object('id',r.id,'revisionId',r.revision_id,
@@ -43,7 +30,6 @@ const readingsJson = (
  FROM development_reading r JOIN article_revision pin ON pin.id=r.revision_id
  WHERE r.version_id=v.id AND r.organization_id=v.organization_id),'[]'::jsonb)`;
 
-/** Version `v` as the contract's programVersion, with dates in `o.timezone`. */
 const versionJson = (org: string) => sql`jsonb_build_object('id',v.id,'number',v.version_number,
  'publishedOn',(v.published_at AT TIME ZONE o.timezone)::date::text,'rhythm',v.rhythm,'expectedMonths',v.expected_months,
  'stages',coalesce((SELECT jsonb_agg(jsonb_build_object('id',s.id,'label',s.label,'minMonths',s.min_months,
@@ -54,26 +40,23 @@ const versionJson = (org: string) => sql`jsonb_build_object('id',v.id,'number',v
    WHERE m.version_id=v.id AND m.organization_id=v.organization_id),'[]'::jsonb),
  'readings',${readingsJson(org)})`;
 
-/** A seat as `{seatId, name}`. */
 const seatJson = (seat: SQL) => sql`(SELECT jsonb_build_object('seatId',rs.id,'name',coalesce(i.display_name,'Staff'))
  FROM seat rs LEFT JOIN LATERAL seat_identity(rs.account_id) i ON true WHERE rs.id=${seat})`;
-/** An account's display name. */
 const nameOf = (account: SQL) => sql`(SELECT i.display_name FROM seat_identity(${account}) i)`;
-/** The organization's current seats, for the director picker. */
 const staffJson = (org: string) => sql`coalesce((SELECT jsonb_agg(jsonb_build_object('seatId',s.id,
  'name',coalesce(i.display_name,'Staff')) ORDER BY lower(coalesce(i.display_name,'')),s.id)
  FROM seat s LEFT JOIN LATERAL seat_identity(s.account_id) i ON true
  WHERE s.organization_id=${org}::uuid AND s.ended_at IS NULL AND s.accepted_at<=clock_timestamp()),'[]'::jsonb)`;
+
+const readsEnrollment = (seat: NonNullable<ReturnType<typeof seatOf>>, director: SQL) =>
+	sql`(${seat.administrator} OR ${director}=${seat.seatId}::uuid OR EXISTS(SELECT FROM pipeline_person rp
+ WHERE rp.organization_id=e.organization_id AND rp.person_id=e.person_id AND rp.responsible_seat_id=${seat.seatId}::uuid))`;
 
 const orgCte = (
 	org: string,
 ) => sql`o AS (SELECT o.name,o.timezone,(clock_timestamp() AT TIME ZONE o.timezone)::date AS today
  FROM organization o JOIN g ON g.allowed WHERE o.id=${org}::uuid)`;
 
-/**
- * The Programs tab: every program with its director, status and active enrollments, and Active residents: distinct
- * live people with at least one active enrollment in a residency-kind program (REQ-MUL-007). One statement.
- */
 export async function readPrograms(db: Executor, authority: RequestActor): Promise<Reply<C.ProgramList>> {
 	return answer<C.ProgramList, C.ProgramRefusal>(async () => {
 		const seat = seatOf(authority) ?? refuse();
@@ -112,7 +95,6 @@ FROM g`);
 	});
 }
 
-/** One program: its published version, its draft, its enrollments and, for an Owner or Admin, who can be enrolled. */
 export async function readProgram(
 	db: Executor,
 	authority: RequestActor,
@@ -137,7 +119,8 @@ SELECT g.allowed,(SELECT timezone FROM o) AS timezone,(SELECT today::text FROM o
    ORDER BY e.status<>'active',lower(pn.display_name),e.id)
   FROM x JOIN development_enrollment e ON e.program_id=x.id AND e.organization_id=x.organization_id
   JOIN person pn ON pn.id=e.person_id AND pn.tenant_id=e.organization_id AND pn.state='live'
-  JOIN development_stage s ON s.id=e.current_stage_id JOIN development_program_version ev ON ev.id=e.version_id),
+  JOIN development_stage s ON s.id=e.current_stage_id JOIN development_program_version ev ON ev.id=e.version_id
+  WHERE ${readsEnrollment(seat, sql`x.director_seat_id`)}),
   '[]'::jsonb) AS enrollments,
  coalesce((SELECT jsonb_agg(jsonb_build_object('personId',pp.person_id,'name',pn.display_name)
    ORDER BY lower(pn.display_name),pp.person_id)
@@ -158,7 +141,7 @@ FROM g`);
 			})
 			.parse(r.rows[0]);
 		if (!row.allowed || !row.program) refuse();
-		const { directorSeatId, ...program } = row.program!;
+		const { directorSeatId, ...program } = row.program;
 		return C.programDetail.parse({
 			...program,
 			viewer: { administrator: seat.administrator, director: directorSeatId === seat.seatId },
@@ -172,16 +155,25 @@ FROM g`);
 	});
 }
 
-/**
- * Milestone `m` for enrollment `x` as the contract's enrollmentMilestone: its completion and feedback on any version,
- * matched by lineage, with dates in `o.timezone`. Feedback is null unless `x.reads_feedback`.
- */
+const linkOf = (
+	org: string,
+) => sql`lk AS (SELECT l.id,l.account_id,l.share_milestones,l.share_foundations FROM residency_link l
+ JOIN x ON l.person_id=x.person_id WHERE l.organization_id=${org}::uuid AND ${liveResidency} LIMIT 1)`;
+
+const foundationsCompleted = (account: SQL) => sql`(SELECT count(DISTINCT r.article_id)::int FROM reading r
+ JOIN article_revision v ON v.id=r.completed_revision_id AND v.article_id=r.article_id
+ WHERE r.account_id=${account} AND r.article_id=ANY(${sql.param(foundationArticles)}::uuid[]) AND r.completed_at IS NOT NULL
+  AND v.published_at IS NOT NULL)`;
+
+export const orgSees = sql`(c.source='program_leader' OR EXISTS(SELECT FROM residency_link l
+ WHERE l.person_id=x.person_id AND l.organization_id=c.organization_id AND ${liveResidency} AND l.share_milestones))`;
+
 const progressJson = sql`jsonb_build_object('id',m.id,'title',m.title,'description',m.description,'handsOn',m.hands_on,
  'completion',(SELECT jsonb_build_object('completedOn',c.completed_on::text,
    'confirmedOn',(c.confirmed_at AT TIME ZONE o.timezone)::date::text,'recorder',${nameOf(sql`c.recorder_id`)},
    'confirmer',${nameOf(sql`c.confirmer_id`)},'source',c.source)
   FROM enrollment_milestone c JOIN development_milestone cm ON cm.id=c.milestone_id AND cm.organization_id=c.organization_id
-  WHERE c.enrollment_id=x.id AND c.organization_id=x.organization_id AND cm.lineage=m.lineage
+  WHERE c.enrollment_id=x.id AND c.organization_id=x.organization_id AND cm.lineage=m.lineage AND ${orgSees}
   ORDER BY c.confirmed_at,c.id LIMIT 1),
  'feedback',CASE WHEN x.reads_feedback THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,
    'writtenOn',(f.written_at AT TIME ZONE o.timezone)::date::text,'writer',${nameOf(sql`f.writer_id`)},'body',f.body)
@@ -189,13 +181,6 @@ const progressJson = sql`jsonb_build_object('id',m.id,'title',m.title,'descripti
    AND fm.organization_id=f.organization_id WHERE f.enrollment_id=x.id AND f.organization_id=x.organization_id
    AND fm.lineage=m.lineage),'[]'::jsonb) END)`;
 
-/**
- * One enrollment: the person, the program, the version it is on with that version's stages and milestones, each
- * milestone's completion, and the director's feedback for a viewer who may read it: the current director, or an
- * Owner or Admin (REQ-MUL-012). Records on milestones a later version removed are listed as earlier, kept as they
- * were recorded, and a newer published version is named. Anyone else of the organization reads the rest; feedback
- * reads as null. One statement.
- */
 export async function readEnrollment(
 	db: Executor,
 	authority: RequestActor,
@@ -211,14 +196,18 @@ x AS (SELECT e.*,p.name AS program_name,p.kind,p.director_seat_id,p.current_vers
  FROM development_enrollment e JOIN development_program p ON p.id=e.program_id AND p.organization_id=e.organization_id
  JOIN development_program_version v ON v.id=e.version_id AND v.organization_id=e.organization_id
  JOIN person pn ON pn.id=e.person_id AND pn.tenant_id=e.organization_id
- WHERE EXISTS(SELECT FROM o) AND e.id=${enrollmentId}::uuid AND e.organization_id=${org}::uuid AND pn.state='live')
-SELECT g.allowed,(SELECT today::text FROM o) AS today,(SELECT jsonb_build_object('id',x.id,
+ WHERE EXISTS(SELECT FROM o) AND e.id=${enrollmentId}::uuid AND e.organization_id=${org}::uuid AND pn.state='live'
+  AND ${readsEnrollment(seat, sql`p.director_seat_id`)}),
+${linkOf(org)}
+SELECT g.allowed,(SELECT today::text FROM o) AS today,(SELECT jsonb_build_object('id',x.id,'revision',x.revision::text,
   'person',jsonb_build_object('personId',x.person_id,'name',x.display_name),
   'program',jsonb_build_object('id',x.program_id,'name',x.program_name,'kind',x.kind,
    'director',${seatJson(sql`x.director_seat_id`)}),
   'directorSeatId',x.director_seat_id,'versionNumber',x.version_number,'cohort',x.cohort_label,
   'startedOn',x.started_on::text,'expectedEndOn',x.expected_end_on::text,'status',x.status,
   'stage',(SELECT jsonb_build_object('id',s.id,'label',s.label) FROM development_stage s WHERE s.id=x.current_stage_id),
+  'stages',coalesce((SELECT jsonb_agg(jsonb_build_object('id',s.id,'label',s.label) ORDER BY s.position,s.id)
+   FROM development_stage s WHERE s.version_id=x.version_id AND s.organization_id=x.organization_id),'[]'::jsonb),
   'nextMeeting',CASE WHEN x.next_meeting_at IS NOT NULL THEN jsonb_build_object(
    'at',to_char(x.next_meeting_at AT TIME ZONE x.meeting_timezone,'YYYY-MM-DD"T"HH24:MI:SS'),'timezone',x.meeting_timezone) END,
   'milestones',coalesce((SELECT jsonb_agg(${progressJson} ORDER BY m.position,m.id)
@@ -228,13 +217,18 @@ SELECT g.allowed,(SELECT today::text FROM o) AS today,(SELECT jsonb_build_object
    FROM (SELECT DISTINCT ON (dm.lineage) dm.*,dv.version_number FROM development_milestone dm
     JOIN development_program_version dv ON dv.id=dm.version_id AND dv.organization_id=dm.organization_id
     WHERE dm.organization_id=x.organization_id AND dm.id IN (SELECT c.milestone_id FROM enrollment_milestone c
-      WHERE c.enrollment_id=x.id AND c.organization_id=x.organization_id UNION SELECT f.milestone_id FROM assignment_feedback f
+      WHERE c.enrollment_id=x.id AND c.organization_id=x.organization_id AND ${orgSees} UNION SELECT f.milestone_id FROM assignment_feedback f
       WHERE x.reads_feedback AND f.enrollment_id=x.id AND f.organization_id=x.organization_id)
      AND NOT EXISTS(SELECT FROM development_milestone cur WHERE cur.version_id=x.version_id
       AND cur.organization_id=x.organization_id AND cur.lineage=dm.lineage)
     ORDER BY dm.lineage,dv.version_number DESC) m),'[]'::jsonb),
   'newerVersion',(SELECT jsonb_build_object('id',cv.id,'number',cv.version_number) FROM development_program_version cv
-   WHERE cv.id=x.current_version_id AND cv.organization_id=x.organization_id AND cv.id<>x.version_id))
+   WHERE cv.id=x.current_version_id AND cv.organization_id=x.organization_id AND cv.id<>x.version_id),
+  'resident',coalesce((SELECT jsonb_build_object('status','linked',
+    'milestones',CASE WHEN lk.share_milestones THEN 'shared' ELSE 'not_shared' END,
+    'foundations',CASE WHEN lk.share_foundations THEN jsonb_build_object('status','shared',
+     'completed',${foundationsCompleted(sql`lk.account_id`)},'total',6) ELSE jsonb_build_object('status','not_shared') END)
+   FROM lk),jsonb_build_object('status','not_linked')))
  FROM x CROSS JOIN o) AS enrollment
 FROM g`);
 		const row = z
@@ -245,7 +239,7 @@ FROM g`);
 			})
 			.parse(r.rows[0]);
 		if (!row.allowed || !row.enrollment) refuse();
-		const { directorSeatId, ...enrollment } = row.enrollment!;
+		const { directorSeatId, ...enrollment } = row.enrollment;
 		return C.enrollmentDetail.parse({
 			...enrollment,
 			viewer: { administrator: seat.administrator, director: directorSeatId === seat.seatId },
@@ -254,10 +248,6 @@ FROM g`);
 	});
 }
 
-/**
- * Wiki articles the organization may put on a reading list whose title matches: its own published versions, then
- * global articles of the current release it has not hidden. At most 20. One statement.
- */
 export async function searchReadings(db: Executor, authority: RequestActor, raw: unknown) {
 	return answer<z.infer<typeof C.readingCandidates>, C.ProgramRefusal>(async () => {
 		const seat = seatOf(authority) ?? refuse();
@@ -282,11 +272,6 @@ SELECT g.allowed,coalesce((SELECT jsonb_agg(jsonb_build_object('revisionId',t.id
 	});
 }
 
-/**
- * The state a version review shows for enrollment `x` (`id`, `revision`, `version_id`, `current_stage_id`,
- * `current_version_id`): the enrollment, its program's current version and its completions. An apply names it, and
- * any change since refuses the apply (REQ-MUL-011).
- */
 const basisOf = (org: string) => sql`md5(concat_ws('|',x.revision,x.version_id,x.current_stage_id,x.current_version_id,
  (SELECT string_agg(c.id::text,',' ORDER BY c.id) FROM enrollment_milestone c WHERE c.enrollment_id=x.id
   AND c.organization_id=${org}::uuid)))`;
@@ -312,10 +297,11 @@ const reviewRow = z.object({
 	finished: z.array(z.string()),
 });
 
-/**
- * What applying the current version changes for this enrollment, matched by lineage. The stage is preselected to the
- * new version's stage with the same label, else its first stage (D-1272).
- */
+function firstStage<S>(stages: readonly S[]): S {
+	const [first] = stages;
+	if (first === undefined) throw Error("A development program has no stage");
+	return first;
+}
 function versionReview(r: z.infer<typeof reviewRow>): C.VersionReview {
 	const finished = new Set(r.finished);
 	const before = new Map(r.from.map((m) => [m.lineage, m]));
@@ -344,14 +330,10 @@ function versionReview(r: z.infer<typeof reviewRow>): C.VersionReview {
 		carried: r.to.filter((m) => finished.has(m.lineage)).map((m) => m.title),
 		stage: r.stage,
 		stages: r.stages,
-		stageId: (r.stages.find((s) => s.label.trim().toLowerCase() === label) ?? r.stages[0]!).id,
+		stageId: (r.stages.find((s) => s.label.trim().toLowerCase() === label) ?? firstStage(r.stages)).id,
 	});
 }
 
-/**
- * The reviews of active enrollments `ids` on an older version than their program's current one, for its current
- * director, each with the person's name, in name order. `programId` keeps them to one program. One statement.
- */
 async function reviewsOf(
 	db: Executor,
 	seat: NonNullable<ReturnType<typeof seatOf>>,
@@ -360,7 +342,7 @@ async function reviewsOf(
 ): Promise<C.VersionReview[]> {
 	const org = seat.organization;
 	const r = await db.execute(sql`WITH g AS (SELECT ${seat.live} AS allowed), ${orgCte(org)},
-x AS (SELECT e.id,e.revision,e.version_id,e.current_stage_id,p.current_version_id,pn.display_name FROM development_enrollment e
+x AS (SELECT e.id,e.person_id,e.revision,e.version_id,e.current_stage_id,p.current_version_id,pn.display_name FROM development_enrollment e
  JOIN development_program p ON p.id=e.program_id AND p.organization_id=e.organization_id
  JOIN person pn ON pn.id=e.person_id AND pn.tenant_id=e.organization_id AND pn.state='live'
  WHERE EXISTS(SELECT FROM o) AND e.id IN (SELECT value::uuid FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))
@@ -380,18 +362,13 @@ SELECT g.allowed,coalesce((SELECT jsonb_agg(jsonb_build_object('enrollmentId',x.
    FROM development_stage s WHERE s.version_id=x.current_version_id AND s.organization_id=${org}::uuid),'[]'::jsonb),
   'finished',coalesce((SELECT jsonb_agg(DISTINCT cm.lineage) FROM enrollment_milestone c JOIN development_milestone cm
    ON cm.id=c.milestone_id AND cm.organization_id=c.organization_id WHERE c.enrollment_id=x.id
-   AND c.organization_id=${org}::uuid),'[]'::jsonb)) ORDER BY lower(x.display_name),x.id) FROM x),'[]'::jsonb) AS reviews
+   AND c.organization_id=${org}::uuid AND ${orgSees}),'[]'::jsonb)) ORDER BY lower(x.display_name),x.id) FROM x),'[]'::jsonb) AS reviews
 FROM g`);
 	const row = z.object({ allowed: z.boolean(), reviews: z.array(reviewRow) }).parse(r.rows[0]);
 	if (!row.allowed) refuse();
 	return row.reviews.map(versionReview);
 }
 
-/**
- * The review the current director reads before applying the program's current published version to an active
- * enrollment on an older one (REQ-MUL-011). Anyone else, or an enrollment with nothing newer, reads nothing.
- * One statement.
- */
 export async function readVersionReview(
 	db: Executor,
 	authority: RequestActor,
@@ -404,11 +381,6 @@ export async function readVersionReview(
 	});
 }
 
-/**
- * The reviews the current director reads before applying the program's current published version to several of its
- * enrollments at once (REQ-MUL-011, D-1329): one per person, as the single review shows it. Every named enrollment
- * must be an active one of this program on an older version, or nothing is read. One statement.
- */
 export async function readVersionReviews(
 	db: Executor,
 	authority: RequestActor,
@@ -425,12 +397,6 @@ export async function readVersionReviews(
 
 type Plan = C.ProgramPlan;
 
-/**
- * The statement that writes a plan into version `version` (inserted when `next` names its number, updated otherwise)
- * and bumps the program, all only when every reading is a published revision of the global
- * library or of this organization. Rows get fresh IDs: a draft's plan is replaced whole, and nothing points at a
- * draft's rows. `program` is the CTE that inserts or locks the program (`id`, `revision`).
- */
 function planStatement(
 	w: Writer,
 	o: {
@@ -495,12 +461,10 @@ SELECT coalesce((SELECT ok FROM ok),false) AS readings,(SELECT revision::text FR
 }
 const planAnswer = z.object({ readings: z.boolean(), revision: z.string().nullable() });
 
-/** A seat that may direct a program: current in this organization. */
 const eligibleDirector = (w: Writer, seat: string) =>
 	sql`EXISTS(SELECT FROM seat s WHERE s.id=${seat}::uuid AND s.organization_id=${w.organization}::uuid
  AND s.ended_at IS NULL AND s.accepted_at<=clock_timestamp())`;
 
-/** Creates a program with its first draft: blank, or as the browser filled it from the residency template. */
 function createProgram(db: Database, authority: RequestActor, raw: unknown): Promise<Reply<{ revision: string }>> {
 	return write<{ revision: string }, C.ProgramRefusal>(db, authority, true, async (w) => {
 		const input = parse(C.createProgramRequest, raw);
@@ -522,7 +486,6 @@ function createProgram(db: Database, authority: RequestActor, raw: unknown): Pro
  AND organization_id=${w.organization}::uuid) AS existing,${eligibleDirector(w, input.directorSeatId)} AS director`,
 		);
 		if (row.revision) return { revision: row.revision };
-		// A repeat of a request that already created this program answers with its revision.
 		if (row.existing) return { revision: row.existing };
 		if (!row.director) refuse({ code: "invalid_input", field: "directorSeatId" });
 		if (!row.readings) refuse({ code: "invalid_input", field: "readings" });
@@ -530,10 +493,6 @@ function createProgram(db: Database, authority: RequestActor, raw: unknown): Pro
 	});
 }
 
-/**
- * The program `x`, locked, and its draft `d`, locked, for a director's write. Answers whether the writer directs it,
- * its revision and the draft's ID and number.
- */
 const directed = (
 	w: Writer,
 	programId: string,
@@ -549,11 +508,6 @@ const directedRow = z.object({
 	last: z.number().nullable(),
 });
 
-/**
- * Saves the director's plan into the program's draft, or into a new draft of the next version when the current one is
- * published. The first statement locks the program and its draft and clears the draft's rows when the director holds
- * the expected revision; the second writes the plan.
- */
 function savePlan(db: Database, authority: RequestActor, raw: unknown): Promise<Reply<{ revision: string }>> {
 	return write<{ revision: string }, C.ProgramRefusal>(db, authority, false, async (w) => {
 		const input = parse(C.saveProgramPlanRequest, raw);
@@ -589,11 +543,11 @@ SELECT EXISTS(SELECT FROM x) AS found,coalesce((SELECT director_seat_id=${w.seat
 			}),
 		);
 		if (!row.readings) refuse({ code: "invalid_input", field: "readings" });
-		return { revision: row.revision! };
+		if (row.revision === null) throw Error(`Program ${input.programId} saved a plan without a revision`);
+		return { revision: row.revision };
 	});
 }
 
-/** Publishes the draft as the program's current version. The current director only; the draft needs a stage. */
 function publishVersion(db: Database, authority: RequestActor, raw: unknown) {
 	return write<{ revision: string; number: number }, C.ProgramRefusal>(db, authority, false, async (w) => {
 		const input = parse(C.publishProgramRequest, raw);
@@ -622,11 +576,6 @@ SELECT EXISTS(SELECT FROM x) AS found,coalesce((SELECT director_seat_id=${w.seat
 	});
 }
 
-/**
- * Enrolls a live pipeline person in the program's current published version at one of its stages. The pipeline stage
- * is untouched (REQ-MUL-011). A second active enrollment in the same program is refused; another program is fine.
- * The next meeting is in the organization's time zone, which the enrollment keeps. Owner or Admin.
- */
 function enroll(db: Database, authority: RequestActor, raw: unknown) {
 	return write<{ enrollmentId: string; outcome: "changed" | "noop" }, C.ProgramRefusal>(
 		db,
@@ -680,19 +629,107 @@ SELECT EXISTS(SELECT FROM pr WHERE current_version_id IS NOT NULL) AS published,
 	);
 }
 
-/** The active enrollment `x`, locked, that the writer directs, and milestone `m` of its version. */
+function updateEnrollment(db: Database, authority: RequestActor, raw: unknown) {
+	return write<{ revision: string; outcome: "changed" | "noop" }, C.ProgramRefusal>(db, authority, false, async (w) => {
+		const input = parse(C.updateEnrollmentRequest, raw);
+		const org = w.organization;
+		const c = input.changes;
+		const meets = c.nextMeetingAt !== undefined;
+		const row = await one(
+			w,
+			z.object({
+				current: z.string().nullable(),
+				staged: z.boolean(),
+				ends: z.boolean(),
+				revision: z.string().nullable(),
+			}),
+			sql`WITH x AS (SELECT e.id,e.revision,e.version_id,e.started_on,e.cohort_label,e.expected_end_on,e.current_stage_id,
+  e.next_meeting_at,e.meeting_timezone,o.timezone
+ FROM development_enrollment e JOIN development_program p ON p.id=e.program_id AND p.organization_id=e.organization_id
+ JOIN person pn ON pn.id=e.person_id AND pn.tenant_id=e.organization_id AND pn.state='live'
+ JOIN organization o ON o.id=e.organization_id
+ WHERE e.id=${input.enrollmentId}::uuid AND e.organization_id=${org}::uuid AND e.status='active'
+  AND p.director_seat_id=${w.seatId}::uuid FOR UPDATE OF e FOR SHARE OF p,pn),
+st AS (SELECT s.id FROM development_stage s JOIN x ON s.version_id=x.version_id
+ WHERE s.id=${c.stageId ?? null}::uuid AND s.organization_id=${org}::uuid),
+n AS (SELECT coalesce(${c.cohort ?? null}::text,x.cohort_label) AS cohort,
+  coalesce(${c.expectedEndOn ?? null}::date,x.expected_end_on) AS ends,coalesce((SELECT id FROM st),x.current_stage_id) AS stage,
+  CASE WHEN ${meets} THEN ${c.nextMeetingAt ?? null}::timestamp AT TIME ZONE x.timezone ELSE x.next_meeting_at END AS meeting,
+  CASE WHEN ${meets} THEN x.timezone ELSE x.meeting_timezone END AS zone FROM x),
+ok AS (SELECT (${c.stageId ?? null}::uuid IS NULL OR EXISTS(SELECT FROM st)) AS staged,n.ends>=x.started_on AS ends FROM x,n),
+u AS (UPDATE development_enrollment e SET cohort_label=n.cohort,expected_end_on=n.ends,current_stage_id=n.stage,
+  next_meeting_at=n.meeting,meeting_timezone=n.zone,revision=e.revision+1 FROM x,n,ok
+ WHERE e.id=x.id AND e.organization_id=${org}::uuid AND ok.staged AND ok.ends AND x.revision=${input.expectedRevision}::bigint
+  AND (x.cohort_label,x.expected_end_on,x.current_stage_id,x.next_meeting_at) IS DISTINCT FROM (n.cohort,n.ends,n.stage,n.meeting)
+ RETURNING e.revision),
+a AS (${w.audit({
+				action: "development.enrollment_updated",
+				kind: "edit",
+				subjectType: "development_enrollment",
+				subject: sql`x.id`,
+				before: sql`x.revision`,
+				after: sql`u.revision`,
+				metadata: sql`jsonb_build_object('fields',to_jsonb(array_remove(ARRAY[
+ CASE WHEN x.cohort_label<>n.cohort THEN 'cohort' END,CASE WHEN x.expected_end_on<>n.ends THEN 'expectedEndOn' END,
+ CASE WHEN x.current_stage_id<>n.stage THEN 'stage' END,
+ CASE WHEN x.next_meeting_at IS DISTINCT FROM n.meeting THEN 'nextMeeting' END],NULL)))`,
+			})}
+ FROM x,n,u RETURNING id)
+SELECT (SELECT revision::text FROM x) AS current,coalesce((SELECT staged FROM ok),false) AS staged,
+ coalesce((SELECT ends FROM ok),false) AS ends,(SELECT revision::text FROM u) AS revision`,
+		);
+		if (row.revision) return { revision: row.revision, outcome: "changed" as const };
+		if (!row.current) refuse();
+		if (row.current !== input.expectedRevision) refuse({ code: "conflict" });
+		if (!row.staged) refuse({ code: "invalid_input", field: "stageId" });
+		if (!row.ends) refuse({ code: "invalid_input", field: "expectedEndOn" });
+		return { revision: row.current, outcome: "noop" as const };
+	});
+}
+
+function endEnrollment(db: Database, authority: RequestActor, raw: unknown) {
+	return write<{ revision: string }, C.ProgramRefusal>(db, authority, false, async (w) => {
+		const input = parse(C.endEnrollmentRequest, raw);
+		const org = w.organization;
+		const row = await one(
+			w,
+			z.object({ current: z.string().nullable(), active: z.boolean(), revision: z.string().nullable() }),
+			sql`WITH x AS (SELECT e.id,e.revision,e.status
+ FROM development_enrollment e JOIN development_program p ON p.id=e.program_id AND p.organization_id=e.organization_id
+ JOIN person pn ON pn.id=e.person_id AND pn.tenant_id=e.organization_id AND pn.state='live'
+ WHERE e.id=${input.enrollmentId}::uuid AND e.organization_id=${org}::uuid
+  AND p.director_seat_id=${w.seatId}::uuid FOR UPDATE OF e FOR SHARE OF p,pn),
+u AS (UPDATE development_enrollment e SET status=${input.outcome},revision=e.revision+1 FROM x
+ WHERE e.id=x.id AND e.organization_id=${org}::uuid AND x.status='active' AND x.revision=${input.expectedRevision}::bigint
+ RETURNING e.revision),
+a AS (${w.audit({
+				action: "development.enrollment_updated",
+				kind: "edit",
+				subjectType: "development_enrollment",
+				subject: sql`x.id`,
+				before: sql`x.revision`,
+				after: sql`u.revision`,
+				metadata: { fields: ["status"], outcome: input.outcome },
+			})}
+ FROM x,u RETURNING id)
+SELECT (SELECT revision::text FROM x) AS current,coalesce((SELECT status='active' FROM x),false) AS active,
+ (SELECT revision::text FROM u) AS revision`,
+		);
+		if (row.revision) return { revision: row.revision };
+		if (!row.current) refuse();
+		if (!row.active) refuse({ code: "enrollment_ended" });
+		return refuse({ code: "conflict" });
+	});
+}
+
 const directedEnrollment = (w: Writer, enrollmentId: string, milestoneId: string) => sql`x AS (SELECT e.id,e.version_id,
  e.person_id,e.revision FROM development_enrollment e JOIN development_program p ON p.id=e.program_id
- AND p.organization_id=e.organization_id WHERE e.id=${enrollmentId}::uuid AND e.organization_id=${w.organization}::uuid
- AND e.status='active' AND p.director_seat_id=${w.seatId}::uuid FOR UPDATE OF e FOR SHARE OF p),
+ AND p.organization_id=e.organization_id JOIN person pn ON pn.id=e.person_id AND pn.tenant_id=e.organization_id AND pn.state='live'
+ WHERE e.id=${enrollmentId}::uuid AND e.organization_id=${w.organization}::uuid
+ AND e.status='active' AND p.director_seat_id=${w.seatId}::uuid FOR UPDATE OF e FOR SHARE OF p,pn),
 m AS (SELECT m.id,m.lineage,m.hands_on FROM development_milestone m JOIN x ON m.version_id=x.version_id
  WHERE m.id=${milestoneId}::uuid AND m.organization_id=${w.organization}::uuid)`;
 
-/**
- * The director records that an unlinked enrollee finished a milestone on a day no later than today, and confirms it
- * in the same step: recorder and confirmer are the director, the source is the program leader (REQ-MUL-012). It is
- * refused while the person has a current resident link. Nothing else changes: no stage, no commissioning, no plant.
- */
 function recordMilestone(db: Database, authority: RequestActor, raw: unknown) {
 	return write<{ outcome: "changed" | "noop" }, C.ProgramRefusal>(db, authority, false, async (w) => {
 		const input = parse(C.recordMilestoneRequest, raw);
@@ -709,18 +746,19 @@ function recordMilestone(db: Database, authority: RequestActor, raw: unknown) {
 			}),
 			sql`WITH ${directedEnrollment(w, input.enrollmentId, input.milestoneId)},
 linked AS (SELECT FROM residency_link l JOIN x ON l.person_id=x.person_id WHERE l.organization_id=${org}::uuid
- AND l.ended_at IS NULL),
+ AND ${liveResidency}),
 d AS (SELECT ${input.completedOn}::date<=(clock_timestamp() AT TIME ZONE o.timezone)::date AS past FROM organization o
  WHERE o.id=${org}::uuid),
--- The milestone as finished on any version, matched by lineage: one carried from an earlier version stays as recorded.
 done AS (SELECT FROM enrollment_milestone c JOIN development_milestone cm ON cm.id=c.milestone_id
  AND cm.organization_id=c.organization_id JOIN m ON cm.lineage=m.lineage
- WHERE c.enrollment_id=${input.enrollmentId}::uuid AND c.organization_id=${org}::uuid),
+ WHERE c.enrollment_id=${input.enrollmentId}::uuid AND c.organization_id=${org}::uuid AND c.source='program_leader'),
 c AS (INSERT INTO enrollment_milestone (id,organization_id,enrollment_id,version_id,milestone_id,source,completed_on,
  recorder_id,confirmer_id,confirmed_at)
  SELECT ${randomUUID()}::uuid,${org}::uuid,x.id,x.version_id,m.id,'program_leader',${input.completedOn}::date,${w.actor}::uuid,
   ${w.actor}::uuid,clock_timestamp() FROM x,m,d WHERE d.past AND NOT EXISTS(SELECT FROM linked) AND NOT EXISTS(SELECT FROM done)
- ON CONFLICT (enrollment_id,milestone_id) DO NOTHING RETURNING id),
+ ON CONFLICT (enrollment_id,milestone_id) DO UPDATE SET source='program_leader',completed_on=EXCLUDED.completed_on,
+  recorder_id=EXCLUDED.recorder_id,confirmer_id=EXCLUDED.confirmer_id,confirmed_at=EXCLUDED.confirmed_at
+  WHERE enrollment_milestone.source='resident' RETURNING id),
 a AS (${w.audit({ action: "development.milestone_recorded", kind: "complete", subjectType: "development_enrollment", subject: sql`x.id`, metadata: { milestoneId: input.milestoneId, source: "program_leader" } })}
  FROM x,c RETURNING id)
 SELECT EXISTS(SELECT FROM x) AS found,EXISTS(SELECT FROM m) AS milestone,coalesce((SELECT past FROM d),false) AS past,
@@ -730,13 +768,48 @@ SELECT EXISTS(SELECT FROM x) AS found,EXISTS(SELECT FROM m) AS milestone,coalesc
 		if (!row.found) refuse();
 		if (!row.milestone) refuse({ code: "invalid_input", field: "milestoneId" });
 		if (row.linked) refuse({ code: "linked_resident" });
-		// A milestone already recorded stays as it was recorded.
 		if (row.existing) return { outcome: "noop" as const };
 		return refuse({ code: "invalid_input", field: "completedOn" });
 	});
 }
 
-/** Dated feedback from the current director on a hands-on assignment of an active enrollment (REQ-MUL-012). */
+function confirmMilestone(db: Database, authority: RequestActor, raw: unknown) {
+	return write<{ outcome: "changed" | "noop" }, C.ProgramRefusal>(db, authority, false, async (w) => {
+		const input = parse(C.confirmMilestoneRequest, raw);
+		const org = w.organization;
+		const row = await one(
+			w,
+			z.object({
+				found: z.boolean(),
+				milestone: z.boolean(),
+				shared: z.boolean(),
+				confirmed: z.boolean(),
+				already: z.boolean(),
+			}),
+			sql`WITH ${directedEnrollment(w, input.enrollmentId, input.milestoneId)},
+${linkOf(org)},
+r AS (SELECT c.id,c.confirmed_at FROM enrollment_milestone c JOIN development_milestone cm ON cm.id=c.milestone_id
+ AND cm.organization_id=c.organization_id JOIN m ON cm.lineage=m.lineage
+ WHERE c.enrollment_id=${input.enrollmentId}::uuid AND c.organization_id=${org}::uuid AND c.source='resident'),
+c AS (UPDATE enrollment_milestone c SET confirmer_id=${w.actor}::uuid,confirmed_at=clock_timestamp() FROM x,r
+ WHERE c.id=r.id AND c.enrollment_id=x.id AND c.organization_id=${org}::uuid AND c.confirmed_at IS NULL
+  AND coalesce((SELECT share_milestones FROM lk),false) RETURNING c.id),
+a AS (${w.audit({ action: "development.milestone_confirmed", kind: "accept", subjectType: "development_enrollment", subject: sql`x.id`, metadata: { milestoneId: input.milestoneId, source: "resident" } })}
+ FROM x,c RETURNING id),
+j AS (${queueResidencyJob(org, sql`x,m,c,lk`)})
+SELECT EXISTS(SELECT FROM x) AS found,EXISTS(SELECT FROM m) AS milestone,
+ coalesce((SELECT share_milestones FROM lk),false) AS shared,EXISTS(SELECT FROM c) AS confirmed,
+ EXISTS(SELECT FROM r WHERE r.confirmed_at IS NOT NULL) AS already`,
+		);
+		if (row.confirmed) return { outcome: "changed" as const };
+		if (!row.found) refuse();
+		if (!row.milestone) refuse({ code: "invalid_input", field: "milestoneId" });
+		if (!row.shared) refuse();
+		if (row.already) return { outcome: "noop" as const };
+		return refuse({ code: "conflict" });
+	});
+}
+
 function addFeedback(db: Database, authority: RequestActor, raw: unknown) {
 	return write<{ feedbackId: string }, C.ProgramRefusal>(db, authority, false, async (w) => {
 		const input = parse(C.addFeedbackRequest, raw);
@@ -745,11 +818,13 @@ function addFeedback(db: Database, authority: RequestActor, raw: unknown) {
 			w,
 			z.object({ found: z.boolean(), assignment: z.boolean(), added: z.boolean(), existing: z.boolean() }),
 			sql`WITH ${directedEnrollment(w, input.enrollmentId, input.milestoneId)},
+${linkOf(org)},
 f AS (INSERT INTO assignment_feedback (id,organization_id,enrollment_id,version_id,milestone_id,writer_id,written_at,body)
  SELECT ${input.feedbackId}::uuid,${org}::uuid,x.id,x.version_id,m.id,${w.actor}::uuid,clock_timestamp(),${input.body}
  FROM x,m WHERE m.hands_on ON CONFLICT (id) DO NOTHING RETURNING id),
 a AS (${w.audit({ action: "development.feedback_recorded", kind: "create", subjectType: "development_enrollment", subject: sql`x.id`, metadata: { feedbackId: input.feedbackId, milestoneId: input.milestoneId } })}
- FROM x,f RETURNING id)
+ FROM x,f RETURNING id),
+j AS (${queueResidencyJob(org, sql`x,m,f,lk`, input.feedbackId)})
 SELECT EXISTS(SELECT FROM x) AS found,EXISTS(SELECT FROM m WHERE m.hands_on) AS assignment,EXISTS(SELECT FROM f) AS added,
  EXISTS(SELECT FROM assignment_feedback f WHERE f.id=${input.feedbackId}::uuid AND f.organization_id=${org}::uuid
   AND f.writer_id=${w.actor}::uuid AND f.enrollment_id=${input.enrollmentId}::uuid) AS existing`,
@@ -761,12 +836,6 @@ SELECT EXISTS(SELECT FROM x) AS found,EXISTS(SELECT FROM m WHERE m.hands_on) AS 
 	});
 }
 
-/**
- * The current director moves an active enrollment to the program's current published version at one of its stages,
- * after reviewing it (REQ-MUL-011, D-1271). Only the version and stage change: completions and feedback keep the
- * milestone, version, recorder, confirmer and dates they were recorded with, and nobody is named as a new recorder.
- * A review older than the enrollment's state is refused as stale; the same apply repeated changes nothing.
- */
 function applyVersion(db: Database, authority: RequestActor, raw: unknown) {
 	return write<{ outcome: "changed" | "noop" }, C.ProgramRefusal>(db, authority, false, async (w) => {
 		const input = parse(C.applyVersionRequest, raw);
@@ -782,8 +851,9 @@ function applyVersion(db: Database, authority: RequestActor, raw: unknown) {
 			sql`WITH x AS (SELECT e.id,e.revision,e.version_id,e.current_stage_id,p.current_version_id,ev.version_number
  FROM development_enrollment e JOIN development_program p ON p.id=e.program_id AND p.organization_id=e.organization_id
  JOIN development_program_version ev ON ev.id=e.version_id AND ev.organization_id=e.organization_id
+ JOIN person pn ON pn.id=e.person_id AND pn.tenant_id=e.organization_id AND pn.state='live'
  WHERE e.id=${input.enrollmentId}::uuid AND e.organization_id=${org}::uuid AND e.status='active'
-  AND p.director_seat_id=${w.seatId}::uuid FOR UPDATE OF e FOR SHARE OF p),
+  AND p.director_seat_id=${w.seatId}::uuid FOR UPDATE OF e FOR SHARE OF p,pn),
 t AS (SELECT v.id,v.version_number FROM development_program_version v JOIN x ON v.id=x.current_version_id
  WHERE v.id=${input.versionId}::uuid AND v.organization_id=${org}::uuid AND v.id<>x.version_id
   AND ${basisOf(org)}=${input.basis}),
@@ -799,20 +869,12 @@ SELECT EXISTS(SELECT FROM x) AS found,EXISTS(SELECT FROM x WHERE x.version_id=${
 		);
 		if (row.applied) return { outcome: "changed" as const };
 		if (!row.found) refuse();
-		// A repeat of an apply that already moved the enrollment to the current version.
 		if (row.already) return { outcome: "noop" as const };
 		if (!row.fresh) refuse({ code: "stale_review" });
 		return refuse({ code: "invalid_input", field: "stageId" });
 	});
 }
 
-/**
- * The current director moves several active enrollments of one program to its current published version, each at a
- * stage of that version, all or none (D-1328), after reviewing each (D-1329). Each person's completions and feedback
- * keep what they were recorded with, as in a single apply. Any review that went out of date refuses the whole apply,
- * naming those enrollments; the same apply repeated changes nothing. One statement whatever the number of people,
- * with one body-free audit row per person moved (D-1330).
- */
 function applyVersions(db: Database, authority: RequestActor, raw: unknown) {
 	return write<{ outcome: "changed" | "noop" }, C.ProgramRefusal>(db, authority, false, async (w) => {
 		const input = parse(C.applyVersionsRequest, raw);
@@ -835,8 +897,9 @@ x AS (SELECT e.id,e.revision,e.version_id,e.current_stage_id,p.current_version_i
  FROM i JOIN development_enrollment e ON e.id=i.enrollment_id AND e.organization_id=${org}::uuid
  JOIN development_program p ON p.id=e.program_id AND p.organization_id=e.organization_id
  JOIN development_program_version ev ON ev.id=e.version_id AND ev.organization_id=e.organization_id
+ JOIN person pn ON pn.id=e.person_id AND pn.tenant_id=e.organization_id AND pn.state='live'
  WHERE e.program_id=${input.programId}::uuid AND e.status='active' AND p.director_seat_id=${w.seatId}::uuid
- FOR UPDATE OF e FOR SHARE OF p),
+ FOR UPDATE OF e FOR SHARE OF p,pn),
 t AS (SELECT v.id,v.version_number FROM development_program_version v WHERE v.id=${input.versionId}::uuid
  AND v.organization_id=${org}::uuid AND v.id=(SELECT p.current_version_id FROM development_program p
   WHERE p.id=${input.programId}::uuid AND p.organization_id=${org}::uuid)),
@@ -856,7 +919,6 @@ SELECT (SELECT count(*) FROM x) AS found,
 		);
 		if (row.applied === n) return { outcome: "changed" as const };
 		if (row.found < n) refuse();
-		// A repeat of an apply that already moved every one of them to the current version.
 		if (row.already === n) return { outcome: "noop" as const };
 		if (!row.current) refuse({ code: "stale_review", enrollmentIds: input.enrollments.map((e) => e.enrollmentId) });
 		const stale = input.enrollments.map((e) => e.enrollmentId).filter((id) => row.stale.includes(id));
@@ -865,13 +927,15 @@ SELECT (SELECT count(*) FROM x) AS found,
 	});
 }
 
-/** Every program write. The statement census measures each one as `programs.<name>`. */
 export const programWriter = {
 	createProgram,
 	savePlan,
 	publishVersion,
 	enroll,
+	updateEnrollment,
+	endEnrollment,
 	recordMilestone,
+	confirmMilestone,
 	addFeedback,
 	applyVersion,
 	applyVersions,

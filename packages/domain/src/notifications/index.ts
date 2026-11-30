@@ -1,6 +1,6 @@
-import type { Database, Transaction } from "@everyfield/db/client";
+import type { Database } from "@everyfield/db/client";
 import { runLockedWrite } from "./core.ts";
-import { RequestActor } from "../access/session.ts";
+import { RequestActor, type WriteTx } from "../access/session.ts";
 import {
 	cancelTaskReminders,
 	publishWikiUpstream,
@@ -24,6 +24,7 @@ import {
 	getPreferences,
 	setDigestCadence,
 	setOversightDigestCadence,
+	setOversightDigestCadenceCommand,
 	setDigestCadenceCommand,
 	setPreference,
 	setPreferences,
@@ -75,23 +76,21 @@ export {
 	compilePlanterDigest,
 	digestRecipientLive,
 	nextDigestInstant,
+	OVERSIGHT_SLOT,
 	owedPeriod,
+	previewOversightDigest,
 	previewPlanterDigest,
 	renderOversightDigest,
 	renderPlanterDigest,
 } from "./digest.ts";
 
-/**
- * The notification writes inside a caller's transaction whose write gate holds the approving session (an approved Evry
- * review, packages/evry). Each one changes only that session's own account and writes its own audit row.
- */
 export const lockedNotificationWrites = {
-	markSelectedRead: (tx: Transaction, raw: unknown) => runLockedWrite(tx, raw, markSelectedReadCommand),
-	markAllVisibleRead: (tx: Transaction, raw: unknown) => runLockedWrite(tx, raw, markAllVisibleReadCommand),
-	setPreferences: (tx: Transaction, raw: unknown) => runLockedWrite(tx, raw, setPreferencesCommand),
-	setDigestCadence: (tx: Transaction, raw: unknown) => runLockedWrite(tx, raw, setDigestCadenceCommand),
+	markSelectedRead: (tx: WriteTx, raw: unknown) => runLockedWrite(tx, raw, markSelectedReadCommand),
+	markAllVisibleRead: (tx: WriteTx, raw: unknown) => runLockedWrite(tx, raw, markAllVisibleReadCommand),
+	setPreferences: (tx: WriteTx, raw: unknown) => runLockedWrite(tx, raw, setPreferencesCommand),
+	setDigestCadence: (tx: WriteTx, raw: unknown) => runLockedWrite(tx, raw, setDigestCadenceCommand),
+	setOversightDigestCadence: (tx: WriteTx, raw: unknown) => runLockedWrite(tx, raw, setOversightDigestCadenceCommand),
 };
 export { readFeedPage } from "./feed.ts";
 export { getPreferences } from "./preferences.ts";
-/** The signed-in account (`me`) and the notices it may see and mark: the bell's own rule, for an Evry review. */
 export { noticeVisible, selfSql } from "./core.ts";

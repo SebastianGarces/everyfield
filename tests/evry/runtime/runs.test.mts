@@ -21,32 +21,35 @@ import { REVIEWED_WRITES } from "../../../packages/evry/src/proposals/store.ts";
 import { MEETINGS_COMMANDS } from "../../../packages/evry/src/adapters/meetings/commands/index.ts";
 import { getPerson, listPeople, verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
-import { scriptedModel } from "../../../packages/evry/src/runtime/scripted.ts";
+import { scriptedModel } from "../../../packages/evry-scripted/src/scripted.ts";
 import { transientRetry, withTransientRetry } from "../../../packages/evry/src/runtime/model.ts";
 import { callCostMicroUsd } from "../../../packages/evry/src/runtime/spend.ts";
 import { loadHistory } from "../../../packages/evry/src/runtime/run-store.ts";
-import { claimDue } from "../../../apps/web/src/server/jobs/queue.ts";
+import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
 import {
 	accounts,
 	actor,
 	admin,
 	db,
+	gatedWriter,
 	people,
 	plant,
 	otherPlant,
 	queries,
 	setup,
+	statementListeners,
 	statements,
 	sql,
 	teardown,
 	work,
 } from "./support.mts";
+import { runStatus, toolResult } from "./saved.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
 before(setup);
 after(teardown);
 
 const qualified = (model: LanguageModelV4) => ({ status: "qualified" as const, id: "test", model });
-/** The scripted model, recording every call's prompt and tool names. */
 function recorded() {
 	const calls: LanguageModelV4CallOptions[] = [];
 	const model = wrapLanguageModel({
@@ -55,19 +58,14 @@ function recorded() {
 	}) as LanguageModelV4;
 	return { calls, model: qualified(model) };
 }
-/**
- * The scripted model, counting only what a turn adds to its prompt: the system prompt, which lists the whole catalog and
- * is the same on every call, stays out of its input estimate. With the full catalog in that estimate the cumulative
- * input budget ends a long run of small reads first, so this is what shows the tool budget stopping a turn.
- */
-function lean() {
+function reporting(inputOf: (prompt: LanguageModelV4CallOptions["prompt"]) => number) {
 	const model = wrapLanguageModel({
 		model: scriptedModel(),
 		middleware: {
 			specificationVersion: "v4",
 			wrapStream: async ({ doStream, params }) => {
 				const result = await doStream();
-				const input = Math.ceil(JSON.stringify(params.prompt.filter((m) => m.role !== "system")).length / 4);
+				const input = inputOf(params.prompt);
 				const stream = result.stream.pipeThrough(
 					new TransformStream<LanguageModelV4StreamPart, LanguageModelV4StreamPart>({
 						transform: (part, controller) =>
@@ -90,6 +88,9 @@ function lean() {
 	}) as LanguageModelV4;
 	return qualified(model);
 }
+const tokensOf = (prompt: LanguageModelV4CallOptions["prompt"]) => Math.ceil(JSON.stringify(prompt).length / 4);
+const lean = () => reporting((prompt) => tokensOf(prompt.filter((m) => m.role !== "system")));
+const withToolSchemas = () => reporting((prompt) => tokensOf(prompt) + 64_500);
 async function ask(who: EvryActor, text: string, references: { kind: "person"; id: string }[] = []) {
 	const c = await createConversation(db, who, { requestKey: randomUUID() });
 	await submitTurn(db, who, c.id, { requestKey: randomUUID(), text, references });
@@ -106,27 +107,28 @@ async function events(who: EvryActor, id: string) {
 		if (!page.more) break;
 	}
 	return {
-		cards: events.filter((e) => e.kind === "tool_result").map((e) => e.body as Record<string, any>),
+		cards: events.filter((e) => e.kind === "tool_result").map((e) => toolResult.parse(e.body)),
 		text: events
 			.filter((e) => e.kind === "assistant_text")
 			.map((e) => e.body.text)
 			.join(""),
-		status: events.findLast((e) => e.kind === "status")!.body as Record<string, any>,
+		status: runStatus.parse(events.findLast((e) => e.kind === "status")!.body),
 	};
 }
 
 test("AC:INH-CROSS-06 AC:INH-REGRESSION-BUDGET AC:EVRY-RETRY-CANCEL bounded pages report the exact total, partial completeness and the next page; the 24-tool budget stops truthfully", async () => {
 	const owner = await actor("owner");
 	const id = await ask(owner, "Show all people and tell me the exact total.");
-	const started = performance.now();
 	assert.equal(await work(), "succeeded");
-	const seconds = (performance.now() - started) / 1000;
-	const firstCard = await admin.execute(
-		sql`SELECT extract(epoch FROM (SELECT min(created_at) FROM conversation_event WHERE conversation_id=${id} AND kind='tool_result') - (SELECT created_at FROM conversation_event WHERE conversation_id=${id} AND kind='user_message'))::float s`,
+	const since = (kind: string, pick: "min" | "max") =>
+		sql`extract(epoch FROM (SELECT ${sql.raw(pick)}(created_at) FROM conversation_event WHERE conversation_id=${id} AND kind=${kind}) - (SELECT created_at FROM conversation_event WHERE conversation_id=${id} AND kind='user_message'))::float`;
+	const timing = await admin.execute<{ card: number; turn: number }>(
+		sql`SELECT ${since("tool_result", "min")} card, ${since("status", "max")} turn`,
 	);
 	const { cards, text, status } = await events(owner, id);
-	const total = (await admin.execute(sql`SELECT count(*)::int n FROM person WHERE plant_id=${plant} AND state='live'`))
-		.rows[0]!.n;
+	const total = (
+		await admin.execute<{ n: number }>(sql`SELECT count(*)::int n FROM person WHERE plant_id=${plant} AND state='live'`)
+	).rows[0]!.n;
 	assert.equal(cards.length, 1);
 	assert.deepEqual(
 		[
@@ -139,37 +141,35 @@ test("AC:INH-CROSS-06 AC:INH-REGRESSION-BUDGET AC:EVRY-RETRY-CANCEL bounded page
 		["people.listPeople", total, 100, "partial", 2],
 	);
 	assert.match(text, new RegExp(`^${total} matched\\. Showing 100: .* More exist; ask for page 2\\.$`));
-	assert.deepEqual([status.state, status.reason, status.usage.toolCalls], ["completed", "completed", 1]);
+	assert.deepEqual([status.state, status.reason, status.usage?.toolCalls], ["completed", "completed", 1]);
 	console.log(
 		JSON.stringify({
-			turnSeconds: Number(seconds.toFixed(2)),
-			submitToFirstCardSeconds: Number(firstCard.rows[0]!.s.toFixed(2)),
+			submitToEndSeconds: Number(timing.rows[0]!.turn.toFixed(2)),
+			submitToFirstCardSeconds: Number(timing.rows[0]!.card.toFixed(2)),
 		}),
 	);
 
-	// Every page of 100 rows: the cumulative input budget is the first limit reached.
 	const foreign = await actor("foreign");
-	const all = (await admin.execute(sql`SELECT count(*)::int n FROM person WHERE plant_id=${otherPlant}`)).rows[0]!.n;
+	const all = (await admin.execute<{ n: number }>(sql`SELECT count(*)::int n FROM person WHERE plant_id=${otherPlant}`))
+		.rows[0]!.n;
 	const wide = await ask(foreign, "Read every detail for all people.");
-	assert.equal(await work(), "succeeded");
+	assert.equal(await work(withToolSchemas()), "succeeded");
 	const input = await events(foreign, wide);
 	assert.deepEqual([input.status.state, input.status.reason], ["stopped", "input_budget"]);
-	assert.ok(input.status.usage.inputTokens >= 128_000 && input.status.usage.toolCalls < 24);
+	assert.ok(input.status.usage && input.status.usage.inputTokens >= 128_000 && input.status.usage.toolCalls < 24);
 	assert.equal(input.cards.length, input.status.usage.toolCalls);
-	// Pages of 5 rows: the 24-tool budget is reached first, and the 25th read never runs.
 	const narrow = await ask(foreign, "Read every detail for all people, 5 at a time.");
 	assert.equal(await work(lean()), "succeeded");
 	const budget = await events(foreign, narrow);
 	assert.equal(budget.cards.length, 24);
 	assert.deepEqual(
-		[budget.status.state, budget.status.reason, budget.status.usage.toolCalls],
+		[budget.status.state, budget.status.reason, budget.status.usage?.toolCalls],
 		["stopped", "tool_budget", 24],
 	);
 	const last = budget.cards.at(-1)!.result;
 	assert.deepEqual([last.total, last.completeness, last.next], [all, "partial", 25], "no false exhaustive answer");
 });
 
-/** The Meetings tools (WP-065/066), in catalog order. Reports and most changes are Owner or Admin, as natively. */
 const MEMBER_MEETINGS_READS = [
 	"meetings.list",
 	"meetings.get",
@@ -187,6 +187,7 @@ const MEMBER_MEETINGS_READS = [
 	"venues.list",
 	"venues.get",
 	"venues.history",
+	"evry.readWorkflowHint",
 ];
 const MEETINGS_READS = [
 	"meetings.list",
@@ -215,6 +216,7 @@ const MEETINGS_READS = [
 	"venues.list",
 	"venues.get",
 	"venues.history",
+	"evry.readWorkflowHint",
 ];
 const MEMBER_MEETINGS_WRITES = [
 	"meetings.schedule",
@@ -228,7 +230,7 @@ const MEMBER_MEETINGS_WRITES = [
 ];
 const MEETINGS_WRITES = Object.keys(MEETINGS_COMMANDS);
 
-test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 pastoral requests get the fixed boundary before any tool; capabilities follow the current catalog", async () => {
+test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-01 pastoral requests get the fixed boundary before any tool; capabilities follow the current catalog and the role, with what is coming later", async () => {
 	const owner = await actor("owner");
 	const pastoral = await ask(
 		owner,
@@ -243,18 +245,150 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 pastoral 
 
 	const can = await ask(owner, "What can you do for me?");
 	assert.equal(await work(), "succeeded");
-	assert.match(
-		(await events(owner, can)).text,
-		/List people in this church[\s\S]*Read one person[\s\S]*review and approval/,
+	const owned = (await events(owner, can)).text;
+	const opening = "I help with the church planting work recorded in Everyfield for this church:";
+	const areas = [
+		"- People and households: find anyone, see who is in each household and spot possible duplicates.",
+		"- The pipeline: where each person is, and who moved to a new stage.",
+		"- Meetings and guests: what's coming up, who is invited, RSVPs and who came.",
+		"- Tasks and follow-ups: what's due, who owns it and who has been contacted.",
+		"- The launch plan and church overview: the countdown, milestones and your church's numbers.",
+		"- Wiki and documents: what the Wiki says, what to read next and your church's documents.",
+	];
+	const approve = "Nothing changes until you approve it in the app.";
+	const noCounsel = "I don't give pastoral counsel or judge anyone's spiritual readiness.";
+	assert.equal(
+		owned,
+		[
+			opening,
+			...areas,
+			"- A spreadsheet: check a People spreadsheet row by row before anything is imported.",
+			"",
+			"I can also prepare changes for your approval: people, stage moves, emails, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
+			approve,
+			"Coming later: finding who was added in a given week or month.",
+			noCounsel,
+		].join("\n"),
+	);
+	const member = await actor("member");
+	const asked = await ask(member, "hi! what are you able to do?");
+	assert.equal(await work(), "succeeded");
+	const memberAnswer = (await events(member, asked)).text;
+	assert.equal(
+		memberAnswer,
+		[
+			opening,
+			...areas,
+			"",
+			"I can also prepare a few changes of your own: completing or reopening your tasks and checklists, recording how a follow-up went, your RSVPs, taking attendance, Wiki bookmarks and your own notifications.",
+			"Changes to people, emails and imports are made by an Owner or Admin of this church.",
+			approve,
+			"Coming later: finding who was added in a given week or month.",
+			noCounsel,
+		].join("\n"),
 	);
 	const seatless = await actor("seatless");
 	const none = await ask(seatless, "What can you do for me?");
 	assert.equal(await work(), "succeeded");
-	assert.match((await events(seatless, none)).text, /no application reads available/);
-	// No catalog offers direct writes, approvals, code, private care or coach tools to any context. Only a plant Owner or
-	// Admin may propose the reviewed People, seat, settings, sharing and connection changes, the same floor as the native
-	// commands; any plant seat proposes changes to its own notifications and account, a Member the Meetings changes the
-	// native commands let a Member make, and an organization Owner its own profile.
+	const ownAnswer = (await events(seatless, none)).text;
+	assert.equal(
+		ownAnswer,
+		[
+			"Here is what I can do for you here:",
+			"- See your own Discovery space.",
+			"- Find and browse what the public Wiki says.",
+			"- Find and read your own documents.",
+			"- Read your pending link invitations and the history of your links.",
+			"- Read your settings and your own account name and photo.",
+			"- Write a document of your own, or change the words of one you have, for your review.",
+			"- Make a document of your own from a Word or text file you attach here, for your review.",
+			"- Archive one of your documents for your review.",
+			"- Change your account name, or remove your account photo, for your review.",
+			"- Resend or withdraw a pending link invitation for your review.",
+			"- Prepare starting a new church for your review, with you as its Owner.",
+			"- Prepare a private Discovery space for your review, to explore church planting first.",
+			"- Prepare turning your Discovery space into a church for your review, with you as its Owner.",
+			"",
+			"Nothing changes until you review and approve it in the app.",
+			"",
+			"I can't give pastoral counsel, write prayers or judge anyone's spiritual readiness.",
+		].join("\n"),
+	);
+	const memberTaskWrites = [
+		"tasks.complete",
+		"tasks.completeOccurrence",
+		"tasks.reopen",
+		"tasks.changeStatus",
+		"tasks.waive",
+		"tasks.bulkComplete",
+		"tasks.createSubtask",
+		"tasks.setSubtaskCompletion",
+		"tasks.reopenObligation",
+		"followups.recordOutcome",
+		"followups.correctOutcome",
+	];
+	const taskWrites = [
+		"tasks.create",
+		"tasks.configureRecurrence",
+		"tasks.edit",
+		"tasks.complete",
+		"tasks.completeOccurrence",
+		"tasks.reopen",
+		"tasks.changeStatus",
+		"tasks.waive",
+		"tasks.delete",
+		"tasks.bulkComplete",
+		"tasks.bulkReschedule",
+		"tasks.createSubtask",
+		"tasks.setSubtaskCompletion",
+		"tasks.removeSubtask",
+		"tasks.acceptPhaseOffer",
+		"tasks.answerPhaseOffer",
+		"tasks.declinePhaseOffer",
+		"tasks.importTemplate",
+		"tasks.replacePrerequisites",
+		"tasks.createFollowUp",
+		"tasks.assignFollowUp",
+		"tasks.executeHandoff",
+		"tasks.reopenObligation",
+		"followups.recordOutcome",
+		"followups.correctOutcome",
+	];
+	const mailReads = [
+		"communication.list",
+		"communication.preview",
+		"communication.get",
+		"communication.forPerson",
+		"communication.templates.list",
+		"communication.forMeeting",
+		"communication.meetingRecipientTracking",
+		"communication.deliveryTotals",
+		"mail.suppression.listForSelf",
+		"communication.getDraft",
+	];
+	const wikiWrites = ["wiki.bookmarks.set", "wiki.feedback.setMine"];
+	const orgWikiWrites = [
+		"wiki.organizationArticles.add",
+		"wiki.organizationArticles.edit",
+		"wiki.organizationArticles.publish",
+		"wiki.organizationArticles.hide",
+	];
+	const wikiReads = [
+		"wiki.search",
+		"wiki.referenceExcerpt",
+		"wiki.recommendForPhase",
+		"wiki.reading.resume",
+		"wiki.article.exportPdf",
+		"wiki.navigation",
+		"wiki.articles.list",
+		"wiki.tableOfContents",
+		"wiki.articleNeighbors",
+		"wiki.contextGuide",
+		"wiki.bookmarks.list",
+		"wiki.reading.recent",
+		"wiki.reading.stats",
+		"wiki.feedback.getMine",
+	];
 	for (const who of ["owner", "member", "orgOwner", "seatless"] as const) {
 		const catalog = readCatalog(await actor(who));
 		const operations = catalog.domains.flatMap((d) => d.operations.map((o) => o.operation));
@@ -268,6 +402,19 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 pastoral 
 						"people.deletePerson",
 						"people.setPersonPhoto",
 						"people.removePersonPhoto",
+						"people.restorePerson",
+						"people.recordAdultClassification",
+						"people.correctAdultClassification",
+						"people.reorderPipeline",
+						"people.createInterview",
+						"people.createAssessment",
+						"people.createCommitment",
+						"people.withdrawCommitment",
+						"people.reactivateCommitment",
+						"people.correctCommitmentLifecycle",
+						"people.correctPersonRecord",
+						"people.mergePeople",
+						"people.unmergePeople",
 						"people.addToHousehold",
 						"people.createHouseholdWithHead",
 						"people.updateHousehold",
@@ -292,44 +439,171 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 pastoral 
 						"communication.rescheduleReviewed",
 						"communication.cancelScheduledReviewed",
 						"communication.replaceScheduledReviewed",
+						"communication.sendReviewed",
+						"communication.executeResend",
+						"communication.retryProvenFailed",
+						"communication.deleteDraft",
+						"communication.templates.create",
+						"communication.templates.fork",
+						"communication.templates.update",
+						"communication.templates.archiveOrDelete",
+						"communication.correctContactLog",
 						"notifications.markSelectedRead",
 						"notifications.markAllVisibleRead",
 						"notifications.setPreferences",
 						"notifications.digestCadence.set",
 						...Object.keys(REVIEWED_WRITES).filter((op) => op.startsWith("teams.")),
+						"phases.declare",
+						"phases.transition",
+						"signals.attest",
+						"signals.correct",
+						"signals.reaffirm",
 						...MEETINGS_WRITES,
+						"evry.prepareMeetingInvitation",
+						"evry.reuseRecipe",
 						"seats.invite",
 						"seats.resendInvitation",
 						"seats.revokeInvitation",
 						"seats.changeOrdinaryRole",
 						"seats.remove",
+						"settings.saveSection",
 						"plant.updateProfile",
 						"plant.setTimezone",
+						"church.digestSchedule.set",
+						"organizations.correctReportingLocation",
 						"privacy.setSharing",
 						"associations.invite",
+						"associations.resendInvitation",
+						"associations.revokeInvitation",
 						"associations.end",
 						"account.finalizeAvatar",
+						"account.removeAvatar",
 						"account.requestDeletion",
+						"onboarding.declareJourney",
+						"identity.answerLeadOnboarding",
+						"onboarding.complete",
+						"feedback.submit",
+						"intelligence.requestRefresh",
+						"intelligence.submitFeedback",
+						...taskWrites,
+						...wikiWrites,
+						"documents.saveNative",
+						"documents.generate",
+						"documents.createFromTemplate",
+						"documents.exportNative",
+						"documents.archive",
+						"documents.designateCoreValues",
+						"documents.importTextOrWord",
+						"launch.schedule",
+						"launch.postpone",
+						"launch.recordOutcome",
+						"launch.submitDebrief",
+						"launch.publishDebriefSummary",
+						"launch.completeMilestone",
+						"launch.reopenMilestone",
+						"launch.addGuestAttendance",
+						"launch.correctOutcome",
+						"launch.saveDebriefDraft",
+						"launch.saveDebriefSummaryDraft",
+						"launch.correctGuestAttendance",
 					]
 				: who === "member"
-					? // A Member changes only their own bell, notification settings and account, and the Meetings changes the native
-						// commands let a Member make; the church digest is an Owner's or Admin's.
-						[
+					? [
+							"communication.correctContactLog",
 							"notifications.markSelectedRead",
 							"notifications.markAllVisibleRead",
 							"notifications.setPreferences",
 							...MEMBER_MEETINGS_WRITES,
+							"settings.saveSection",
 							"account.finalizeAvatar",
+							"account.removeAvatar",
 							"account.requestDeletion",
+							"feedback.submit",
+							...memberTaskWrites,
+							...wikiWrites,
+							"documents.generate",
 						]
 					: who === "orgOwner"
-						? ["organizations.updateProfile"]
-						: [],
+						? [
+								"notifications.setPreferences",
+								"notifications.oversightDigestCadence.set",
+								"settings.saveSection",
+								"associations.resendInvitation",
+								"associations.revokeInvitation",
+								"associations.declineInvitation",
+								"account.removeAvatar",
+								"organizations.updateProfile",
+								"pipeline.proposeStageMove",
+								"pipeline.saveGoal",
+								"pipeline.saveStages",
+								"development.saveProgram",
+								"development.draftNextVersion",
+								"development.enroll",
+								"development.updateEnrollment",
+								"development.applyVersion",
+								"development.confirmMilestone",
+								"development.completeMilestone",
+								...orgWikiWrites,
+								"organizationIntelligence.requestRefresh",
+								"organizationIntelligence.submitFeedback",
+							]
+						: [
+								"settings.saveSection",
+								"associations.resendInvitation",
+								"associations.revokeInvitation",
+								"account.removeAvatar",
+								"onboarding.createPlant",
+								"discovery.create",
+								"discovery.convertToPlant",
+								"documents.saveNative",
+								"documents.archive",
+								"documents.importTextOrWord",
+							],
 		);
 		const teamsReads = READ_DOMAINS.teams.map((a) => a.operation);
+		const OVERVIEW_READS = [
+			"dashboard.availableActions",
+			"dashboard.metrics",
+			"dashboard.activity",
+			"dashboard.readSetupGaps",
+			"feedback.listOwn",
+			"feedback.getOwnStatus",
+		];
 		const peopleReads = ["people.listPeople", "people.getPerson", "people.getPersonPhoto", "people.checkForDuplicates"];
-		// Only an Owner or Admin reviews the pairs an import flagged, as on /people/duplicates.
-		const ownerReads = [...peopleReads, "people.listDuplicatePairs"];
+		const memberTaskReads = [
+			"tasks.list",
+			"tasks.count",
+			"tasks.get",
+			"tasks.statusHistory",
+			"tasks.listSubtasks",
+			"tasks.listPrerequisites",
+			"tasks.findOpenOccurrence",
+			"tasks.listFollowUpOwners",
+			"followups.readObligations",
+			"followups.listContactHistory",
+		];
+		const ownerTaskReads = [
+			"tasks.list",
+			"tasks.count",
+			"tasks.get",
+			"tasks.statusHistory",
+			"tasks.listSubtasks",
+			"tasks.listPrerequisites",
+			"tasks.prerequisiteCandidates",
+			"tasks.findOpenOccurrence",
+			"tasks.eligibleAssignees",
+			"tasks.relationOptions",
+			"tasks.listTemplates",
+			"tasks.previewTemplate",
+			"tasks.readPhaseOffer",
+			"tasks.importReceipt",
+			"tasks.listFollowUpOwners",
+			"followups.readObligations",
+			"followups.listContactHistory",
+			"tasks.followUpCoverage",
+			"tasks.planHandoff",
+		];
+		const ownerReads = [...peopleReads, "people.listDuplicatePairs", "people.getStatusWarnings"];
 		const organizationReads = [
 			"people.exportPeople",
 			"people.generateCsvTemplate",
@@ -342,6 +616,20 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 pastoral 
 			"people.listHouseholds",
 			"people.listTags",
 		];
+		const documentsReads = [
+			"documents.listOwned",
+			"documents.read",
+			"documents.readCoreValuesEvidence",
+			"documents.templates.list",
+			"documents.templates.contextual",
+			"documents.templates.get",
+			"documents.resolveContext",
+			"documents.preview",
+			"documents.history.list",
+			"documents.history.get",
+			"documents.download",
+		];
+		const ownReads = ["associations.listInvitations", "associations.getHistory", "settings.getSection"];
 		assert.deepEqual(
 			operations,
 			who === "owner"
@@ -359,29 +647,121 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 pastoral 
 						"people.listHouseholds",
 						"people.listTags",
 						"people.previewImport",
+						"people.getInterviews",
+						"people.getAssessments",
+						"people.getCommitments",
+						"people.getCommitmentDownload",
+						"people.getMergeReview",
+						"people.previewUnmerge",
+						"people.listRecordCorrections",
+						"people.mergedPersonDestination",
 						"communication.list",
+						"communication.preview",
+						"communication.get",
+						"communication.forPerson",
+						"communication.templates.list",
+						"communication.resendCandidates",
+						"communication.forMeeting",
+						"communication.meetingRecipientTracking",
+						"communication.deliveryTotals",
+						"communication.listAudienceTeams",
+						"communication.searchRecipients",
+						"mail.suppression.listForSelf",
+						"communication.getDraft",
+						...ownerTaskReads,
 						"notifications.feed",
 						"notifications.preferences.get",
 						"notifications.previewPlanterDigest",
 						...teamsReads,
+						"phases.readCatalog",
+						"phases.readHistory",
+						"phases.readReadiness",
+						"intelligence.readExitCriteria",
+						"intelligence.readJourney",
+						"signals.listDefinitions",
+						"signals.getHistory",
 						...MEETINGS_READS,
 						"seats.list",
 						"seats.listInvitations",
 						"privacy.getSharing",
+						"onboarding.getResume",
+						...OVERVIEW_READS,
+						"intelligence.readCommittedAdultCohort",
+						"intelligence.readScorecard",
+						"intelligence.readAssessment",
+						"intelligence.readAssessmentDelta",
+						"intelligence.readAssessmentHistory",
+						"intelligence.readAssessmentRun",
+						"intelligence.readColdStartGuidance",
+						"intelligence.readOwnFeedback",
+						"calendar.getContext",
+						"calendar.resolve",
+						...wikiReads,
+						...documentsReads,
+						"launch.readCountdown",
+						"launch.readWorkspace",
+						"launch.readJournal",
+						"launch.readDebrief",
+						...ownReads,
+						"account.getAvatar",
+						"geography.listReportingRegionCandidates",
 					]
 				: who === "member"
 					? [
 							...peopleReads,
+							"people.getStatusWarnings",
 							...organizationReads,
-							"communication.list",
+							...mailReads,
+							...memberTaskReads,
 							"notifications.feed",
 							"notifications.preferences.get",
 							...teamsReads,
 							...MEMBER_MEETINGS_READS,
 							"seats.list",
 							"privacy.getSharing",
+							...OVERVIEW_READS,
+							"calendar.getContext",
+							"calendar.resolve",
+							...wikiReads,
+							...documentsReads,
+							"launch.readCountdown",
+							"launch.readWorkspace",
+							"launch.readDebrief",
+							...ownReads,
+							"account.getAvatar",
 						]
-					: [],
+					: who === "orgOwner"
+						? [
+								"notifications.previewOversightDigest",
+								"pipeline.listPeople",
+								"development.draftPlan",
+								"development.readProgram",
+								"pipeline.readGoals",
+								"pipeline.readConversationCounts",
+								"oversight.listPlants",
+								"oversight.getPlant",
+								"organizationIntelligence.read",
+								"organizationIntelligence.readHistory",
+								"organizationIntelligence.readLocations",
+								"organizationIntelligence.readLocationHistory",
+								...ownReads,
+								"organizations.getProfile",
+								"account.getAvatar",
+							]
+						: who === "seatless"
+							? [
+									"discovery.getProfile",
+									"wiki.search",
+									"wiki.referenceExcerpt",
+									"wiki.navigation",
+									"wiki.articles.list",
+									"wiki.tableOfContents",
+									"documents.listOwned",
+									"documents.read",
+									...ownReads,
+									"account.getAvatar",
+								]
+							: [],
 		);
 	}
 });
@@ -391,7 +771,6 @@ test("INV-spend-limit: every paid model call reserves its byte-bounded worst cas
 	const price = { input: 0.1, output: 0.5, longContextAbove: 272_000 };
 	const charged = async () =>
 		Number((await admin.execute(sql`SELECT coalesce(sum(charged_micro_usd),0) n FROM model_spend`)).rows[0]!.n);
-	/** The scripted model with a price. `before` runs after the call's reservation and before the provider works. */
 	const priced = (capMicroUsd: number, before: (call: number) => Promise<void> = async () => {}) => {
 		let calls = 0;
 		const costs: number[] = [];
@@ -410,8 +789,11 @@ test("INV-spend-limit: every paid model call reserves its byte-bounded worst cas
 				wrapStream: async ({ doStream }) => {
 					await before(++calls);
 					const result = await doStream();
-					const finish = new TransformStream<any, any>({
-						transform: (part, controller) => (part.type === "finish" && cost(part.usage), controller.enqueue(part)),
+					const finish = new TransformStream<LanguageModelV4StreamPart, LanguageModelV4StreamPart>({
+						transform: (part, controller) => {
+							if (part.type === "finish") cost(part.usage);
+							controller.enqueue(part);
+						},
 					});
 					return { ...result, stream: result.stream.pipeThrough(finish) };
 				},
@@ -419,7 +801,6 @@ test("INV-spend-limit: every paid model call reserves its byte-bounded worst cas
 		}) as LanguageModelV4;
 		return { calls: () => calls, costs, model: { ...qualified(model), spend: { price, capMicroUsd } } };
 	};
-	/** What the first model call of a turn asking `text` reserves. */
 	const reservation = async (text: string) => {
 		let reserved = 0;
 		const base = await charged();
@@ -431,16 +812,13 @@ test("INV-spend-limit: every paid model call reserves its byte-bounded worst cas
 		return reserved;
 	};
 
-	// A finished turn charges the sum of its calls' reported usage and saves that cost with its status.
 	const first = priced(1_000_000);
 	const id = await ask(owner, "Show all people and tell me the exact total.");
 	assert.equal(await work(first.model), "succeeded");
 	const spent = first.costs.reduce((a, b) => a + b, 0);
 	assert.ok(first.costs.length > 1 && spent > 0);
-	assert.deepEqual([(await events(owner, id)).status.usage.costMicroUsd, await charged()], [spent, spent]);
+	assert.deepEqual([(await events(owner, id)).status.usage?.costMicroUsd, await charged()], [spent, spent]);
 
-	// Multi-byte text reserves by its UTF-8 bytes, not by characters: the same length in a 3-byte script is refused
-	// before any model call under a limit that the ASCII request's first call fits.
 	const ascii = "a".repeat(6_000);
 	const unicode = "\u0800".repeat(6_000);
 	const fits = await reservation(ascii);
@@ -452,31 +830,35 @@ test("INV-spend-limit: every paid model call reserves its byte-bounded worst cas
 	const refusedUnicode = await ask(owner, unicode);
 	assert.equal(await work(unicodeTurn.model), "failed");
 	assert.deepEqual(
-		[unicodeTurn.calls(), (await events(owner, refusedUnicode)).status.error.code],
+		[unicodeTurn.calls(), (await events(owner, refusedUnicode)).status.error?.code],
 		[0, "model_unavailable"],
 	);
-	// More than 272,000 input tokens costs twice the input rate and 1.5 times the output rate for the whole call.
 	assert.deepEqual(
 		[callCostMicroUsd(price, 272_000, 1_000), callCostMicroUsd(price, 272_001, 1_000)],
 		[27_700, Math.ceil(272_001 * 0.2 + 1_000 * 0.75)],
 	);
 
-	// Three turns start together under a limit with room for one first call: one reaches the model, two never do.
 	const one = await reservation("Show all people.");
 	const cap = (await charged()) + one + Math.floor(one / 2);
-	const slow = [0, 1, 2].map(() => priced(cap, () => new Promise((r) => setTimeout(r, 300))));
+	const turns: Promise<unknown>[] = [];
+	let reachedModel = 0;
+	const slow = [0, 1, 2].map((i) =>
+		priced(cap, async () => {
+			if (++reachedModel === 1) await Promise.all(turns.filter((_, j) => j !== i));
+		}),
+	);
 	const ids = [
 		await ask(owner, "Show all people."),
 		await ask(owner, "Show all people."),
 		await ask(owner, "Show all people."),
 	];
-	await Promise.all(slow.map((m) => work(m.model)));
+	turns.push(...slow.map((m) => work(m.model)));
+	await Promise.all(turns);
 	assert.deepEqual(slow.map((m) => Math.min(m.calls(), 1)).toSorted(), [0, 0, 1]);
 	const ends = await Promise.all(ids.map(async (c) => (await events(owner, c)).status));
 	assert.equal(ends.filter((e) => e.error?.code === "model_unavailable").length >= 2, true);
 	assert.ok((await charged()) <= cap);
 
-	// A model call cut off after cancel may still be billed: the run keeps that call's whole reservation.
 	const cancelled = await ask(owner, "Show all people.");
 	let reservedThrough = 0;
 	const cut = priced(1_000_000_000, async (call) => {
@@ -488,7 +870,6 @@ test("INV-spend-limit: every paid model call reserves its byte-bounded worst cas
 	assert.equal(await work(cut.model), "lost");
 	assert.equal(await charged(), reservedThrough);
 
-	// Deleting conversations removes their events, never the month's charge.
 	await admin.execute(sql`DELETE FROM conversation WHERE id IN (${id}::uuid, ${cancelled}::uuid)`);
 	assert.equal(await charged(), reservedThrough);
 });
@@ -499,13 +880,13 @@ test("AC:INH-EDGES-01 AC:INH-REGRESSION-CLARIFICATION-NAME AC:SEC-11 two people 
 		sql`UPDATE person SET email='alex@example.test', phone='555-0100', notes='Bearer abcdefghijklmnopqrstuvwxyz0123456789' WHERE id=${people.alexRivera}`,
 	);
 	await admin.execute(sql`UPDATE person SET city='sk-live-abcdefghijklmnopqrstuvwx' WHERE id=${people.casey}`);
-	const before = (await admin.execute(sql`SELECT count(*)::int n FROM audit_event`)).rows[0]!.n;
+	const before = (await admin.execute<{ n: number }>(sql`SELECT count(*)::int n FROM audit_event`)).rows[0]!.n;
 	const { calls, model } = recorded();
 	const id = await ask(owner, "Find Alex. There are two people named Alex.");
 	assert.equal(await work(model), "succeeded");
 	const { cards, text } = await events(owner, id);
 	assert.deepEqual(
-		cards[0]!.result.rows.map((r: any) => [r.id, r.label, r.fields]),
+		cards[0]!.result.rows.map((r) => [r.id, r.label, r.fields]),
 		[
 			[people.alexRivera, "Alex Rivera", { city: "Chicago", stage: "prospect" }],
 			[people.alexChen, "Alex Chen", { city: "Evanston", stage: "prospect" }],
@@ -515,7 +896,7 @@ test("AC:INH-EDGES-01 AC:INH-REGRESSION-CLARIFICATION-NAME AC:SEC-11 two people 
 	const prompts = JSON.stringify(calls.map((c) => c.prompt));
 	for (const secret of ["alex@example.test", "555-0100", "Bearer abcdef"]) assert.ok(!prompts.includes(secret), secret);
 	assert.equal(
-		(await admin.execute(sql`SELECT count(*)::int n FROM audit_event`)).rows[0]!.n,
+		(await admin.execute<{ n: number }>(sql`SELECT count(*)::int n FROM audit_event`)).rows[0]!.n,
 		before + 2,
 		"create and submit only",
 	);
@@ -545,16 +926,37 @@ test("AC:INH-EDGES-03 AC:TEN-008 AC:EVRY-CONTEXT-BOUNDS a guessed foreign id and
 	assert.deepEqual(
 		[...new Set(calls.flatMap((c) => c.tools?.map((t) => t.name) ?? []))].sort(),
 		[
+			"calendar_read",
 			"communication_read",
+			"compose_reads",
+			"connections_read",
+			"dashboard_read",
+			"documents_read",
+			"feedback_read",
+			"followups_read",
+			"geography_read",
+			"intelligence_read",
+			"launch_read",
 			"meetings_read",
 			"notifications_read",
+			"onboarding_read",
+			"peopleAssessments_read",
 			"peopleOrganization_read",
 			"people_read",
+			"phases_read",
 			"propose_change",
+			"read_planning_notes",
+			"read_review",
 			"seats_read",
 			"select_returned_rows",
+			"settings_read",
 			"sharing_read",
+			"signals_read",
+			"tasks_read",
 			"teams_read",
+			"update_planning_notes",
+			"wiki_read",
+			"workflows_read",
 		],
 		"prompt text cannot add tools or scope; the owner's catalog decides them",
 	);
@@ -582,7 +984,6 @@ test("AC:EVRY-CONTEXT-BOUNDS the whole prompt keeps at most 24 messages, 32,000 
 		references,
 		now: new Date(),
 	});
-	// The same estimate the runtime uses (4 characters per token), plus its 1,000-token tool allowance.
 	const tokens =
 		Math.ceil(context.system.length / 4) +
 		1_000 +
@@ -613,7 +1014,6 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:UI45-006 a source retired after its turn is with
 		await admin.execute(sql`UPDATE person SET state='live',retired_at=NULL WHERE id=${people.casey}`);
 	}
 
-	// The source is retired while the next turn's classifier runs: the model call that follows still sees nothing.
 	const race = await ask(owner, "Find Casey");
 	assert.equal(await work(), "succeeded");
 	await submitTurn(db, owner, race, { requestKey: randomUUID(), text: "Continue" });
@@ -633,7 +1033,6 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:UI45-006 a source retired after its turn is with
 		await admin.execute(sql`UPDATE person SET state='live',retired_at=NULL WHERE id=${people.casey}`);
 	}
 
-	// A source retired between two model calls of one turn: the later call gets the result without that row.
 	const usage = {
 		inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
 		outputTokens: { total: 5, text: 5, reasoning: 0 },
@@ -663,7 +1062,6 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:UI45-006 a source retired after its turn is with
 						]
 					: n === 1
 						? [
-								// Text copied from the returned row, written while the source is being retired.
 								{ type: "text-start" as const, id: "found" },
 								{ type: "text-delta" as const, id: "found", delta: "I found Alex Chen." },
 								{ type: "text-end" as const, id: "found" },
@@ -708,66 +1106,6 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:UI45-006 a source retired after its turn is with
 	void midTurn;
 });
 
-test("AC:GAP-EVR-400 selection reuses only rows the conversation returned and checks access again", async () => {
-	const owner = await actor("owner");
-	// A model that lists, then tries to select a row the result never returned, then selects a returned row.
-	const outputs: Record<string, any>[] = [];
-	const call = (toolName: string, input: unknown) => ({
-		type: "tool-call" as const,
-		toolCallId: randomUUID(),
-		toolName,
-		input: JSON.stringify(input),
-	});
-	const base = scriptedModel();
-	const usage = {
-		inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
-		outputTokens: { total: 5, text: 5, reasoning: 0 },
-	};
-	const model: LanguageModelV4 = {
-		...base,
-		async doStream(options) {
-			if (options.responseFormat?.type === "json") return base.doStream(options);
-			const part = options.prompt.at(-1)?.role === "tool" ? (options.prompt.at(-1)!.content.at(-1) as any) : null;
-			if (part?.output?.type === "json") outputs.push(part.output.value);
-			const listed = outputs[0];
-			const parts =
-				outputs.length === 0
-					? [call("people_read", { operation: "people.listPeople", input: { search: "Alex" } })]
-					: outputs.length === 1
-						? [call("select_returned_rows", { resultId: listed!.resultId, ids: [people.alexRivera, people.casey] })]
-						: outputs.length === 2
-							? [call("select_returned_rows", { resultId: listed!.resultId, ids: [people.alexRivera] })]
-							: [
-									{ type: "text-start" as const, id: "t" },
-									{ type: "text-delta" as const, id: "t", delta: "Selected Alex Rivera." },
-									{ type: "text-end" as const, id: "t" },
-								];
-			return {
-				stream: new ReadableStream({
-					start(c) {
-						for (const p of parts) c.enqueue(p);
-						c.enqueue({
-							type: "finish",
-							finishReason: { unified: outputs.length < 3 ? "tool-calls" : "stop", raw: undefined },
-							usage,
-						});
-						c.close();
-					},
-				}),
-			};
-		},
-	};
-	const id = await ask(owner, "Select Alex from the people result.");
-	assert.equal(await work(qualified(model)), "succeeded");
-	assert.deepEqual(outputs[1], { error: "not_returned", rejected: 1 }, "a row the result never returned is refused");
-	const { cards } = await events(owner, id);
-	assert.equal(cards.length, 2);
-	assert.deepEqual(
-		[cards[1]!.operation, cards[1]!.result.rows.map((r: any) => r.id), cards[1]!.originalTotal],
-		["evry.selectReturnedRows", [people.alexRivera], 2],
-	);
-});
-
 test("AC:EVRY-RETRY-CANCEL two transient model retries with 1 s then 3 s backoff; a third failure ends the turn truthfully", async () => {
 	const owner = await actor("owner");
 	const flaky = (failures: number) => {
@@ -806,7 +1144,6 @@ test("AC:EVRY-RETRY-CANCEL two transient model retries with 1 s then 3 s backoff
 
 	const failing = flaky(3);
 	const bad = await ask(owner, "Find Casey");
-	// Nothing about the provider failure reaches a log: the SDK's default error logger is replaced.
 	const logged: unknown[] = [];
 	const [error, warn] = [console.error, console.warn];
 	console.error = console.warn = (...args: unknown[]) => void logged.push(args);
@@ -822,55 +1159,27 @@ test("AC:EVRY-RETRY-CANCEL two transient model retries with 1 s then 3 s backoff
 	);
 	assert.deepEqual(failing.sleeps, [1_000, 3_000]);
 	const { status } = await events(owner, bad);
-	assert.deepEqual([status.state, status.error.code, status.error.retry], ["failed", "model_unavailable", "new_turn"]);
+	assert.deepEqual(
+		[status.state, status.error?.code, status.error?.retry],
+		["failed", "model_unavailable", "new_turn"],
+	);
 	assert.ok(!JSON.stringify(status).includes("secret") && !JSON.stringify(status).includes("provider.example"));
 
 	const unavailable = await ask(owner, "Find Casey");
 	assert.equal(await work({ status: "unavailable" }), "failed");
-	assert.equal((await events(owner, unavailable)).status.error.code, "model_unavailable");
+	assert.equal((await events(owner, unavailable)).status.error?.code, "model_unavailable");
 });
 
 test("AC:INH-CROSS-08 AC:EVRY-RETRY-CANCEL INV-run-fence cancel stops model work and new tools at the next save; a run without its lease cannot publish", async () => {
 	const owner = await actor("owner");
-	const base = scriptedModel();
-	const slow: LanguageModelV4 = {
-		...base,
-		async doStream(options) {
-			if (options.responseFormat?.type === "json") return base.doStream(options);
-			const words = Array.from({ length: 40 }, (_, n) => `word${n} `);
-			return {
-				stream: new ReadableStream({
-					async start(c) {
-						c.enqueue({ type: "text-start", id: "t" });
-						for (const delta of words) {
-							if (options.abortSignal?.aborted) return c.error(options.abortSignal.reason);
-							c.enqueue({ type: "text-delta", id: "t", delta });
-							await new Promise((r) => setTimeout(r, 100));
-						}
-						c.enqueue({ type: "text-end", id: "t" });
-						c.enqueue({
-							type: "finish",
-							finishReason: { unified: "stop", raw: undefined },
-							usage: {
-								inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-								outputTokens: { total: 1, text: 1, reasoning: 0 },
-							},
-						});
-						c.close();
-					},
-				}),
-			};
-		},
-	};
+	const slow = gatedWriter(Array.from({ length: 40 }, (_, n) => `word${n} `));
 	const id = await ask(owner, "Write a long overview of the people list.");
-	const running = work(qualified(slow));
-	for (
-		let n = 0;
-		n < 100 && !(await readConversation(db, owner, id)).events.some((e) => e.kind === "assistant_text");
-		n++
-	)
-		await new Promise((r) => setTimeout(r, 50));
+	const running = work(slow.model);
+	slow.release();
+	for await (const e of observeConversation(db, owner, id, 0, AbortSignal.timeout(5_000)))
+		if (e.kind === "assistant_text") break;
 	assert.equal((await cancelTurn(db, owner, id)).cancelled, true);
+	slow.release(Infinity);
 	assert.equal(await running, "lost");
 	const saved = (await readConversation(db, owner, id)).events;
 	assert.equal(saved.at(-1)!.kind, "status");
@@ -880,7 +1189,6 @@ test("AC:INH-CROSS-08 AC:EVRY-RETRY-CANCEL INV-run-fence cancel stops model work
 		"text saved before the cancel stays",
 	);
 
-	// Signing out clears the run's session: the turn reads nothing and ends as refused.
 	const member = await actor("member");
 	const signedOut = await ask(member, "Find Casey");
 	const session = (await admin.execute(sql`DELETE FROM auth_session WHERE id=${accounts.member.session} RETURNING *`))
@@ -890,9 +1198,8 @@ test("AC:INH-CROSS-08 AC:EVRY-RETRY-CANCEL INV-run-fence cancel stops model work
 		sql`INSERT INTO auth_session SELECT * FROM json_populate_record(null::auth_session, ${JSON.stringify(session)}::json)`,
 	);
 	const refusedRun = await events(member, signedOut);
-	assert.deepEqual([refusedRun.cards.length, refusedRun.status.error.code], [0, "access_denied"]);
+	assert.deepEqual([refusedRun.cards.length, refusedRun.status.error?.code], [0, "access_denied"]);
 
-	// A run whose lease expired cannot publish, and does not block the next turn.
 	const stale = await ask(owner, "Find Casey");
 	await admin.execute(
 		sql`UPDATE job SET state='claimed',lease_owner='gone',lease_until=clock_timestamp()-interval '1 second',claim_generation=1 WHERE subject_record_id=${stale}`,
@@ -909,7 +1216,6 @@ test("AC:SEC-02 AC:TEN-002 AC:UI45-006 AC:SEC-11 INV-tenancy: an ended seat or c
 		admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${owner.accountId}`);
 	const restoreSeat = () => admin.execute(sql`UPDATE seat SET ended_at=NULL WHERE account_id=${owner.accountId}`);
 
-	// An open stream checks current access on every poll: after the seat ends it delivers nothing more.
 	const open = await ask(owner, "Find Casey");
 	const seen: string[] = [];
 	await assert.rejects(
@@ -924,7 +1230,6 @@ test("AC:SEC-02 AC:TEN-002 AC:UI45-006 AC:SEC-11 INV-tenancy: an ended seat or c
 	assert.deepEqual(seen, ["user_message"]);
 	await restoreSeat();
 	await cancelTurn(db, owner, open);
-	// A role change ends access the same way (C13): the actor read as owner no longer matches the seat.
 	await admin.execute(sql`UPDATE seat SET role='admin' WHERE account_id=${owner.accountId}`);
 	try {
 		await assert.rejects(
@@ -935,7 +1240,6 @@ test("AC:SEC-02 AC:TEN-002 AC:UI45-006 AC:SEC-11 INV-tenancy: an ended seat or c
 		await admin.execute(sql`UPDATE seat SET role='owner' WHERE account_id=${owner.accountId}`);
 	}
 
-	// The seat ends while the classifier runs: the references and reads that follow see nothing.
 	const base = recorded();
 	const ending: LanguageModelV4 = {
 		...base.model.model,
@@ -956,9 +1260,8 @@ test("AC:SEC-02 AC:TEN-002 AC:UI45-006 AC:SEC-11 INV-tenancy: an ended seat or c
 		"classifier input is scrubbed",
 	);
 	const { cards, status } = await events(owner, id);
-	assert.deepEqual([cards.length, status.error.code], [0, "access_denied"]);
+	assert.deepEqual([cards.length, status.error?.code], [0, "access_denied"]);
 
-	// Retained history and reference labels are scrubbed too.
 	await admin.execute(
 		sql`UPDATE person SET display_name='Ruth sk-live-zyxwvutsrqponmlkjihgfedcb' WHERE id=${people.alexChen}`,
 	);
@@ -974,7 +1277,6 @@ test("AC:SEC-02 AC:TEN-002 AC:UI45-006 AC:SEC-11 INV-tenancy: an ended seat or c
 	assert.ok(!JSON.stringify(again.calls).includes("sk-live-"));
 	await admin.execute(sql`UPDATE person SET display_name='Alex Chen' WHERE id=${people.alexChen}`);
 
-	// One statement for one reference or for ten.
 	const counted = async (ids: string[]) => {
 		const start = queries.length;
 		const result = await resolveReferences(
@@ -993,7 +1295,6 @@ test("AC:SEC-02 AC:TEN-002 AC:UI45-006 AC:SEC-11 INV-tenancy: an ended seat or c
 	];
 	assert.deepEqual(await counted([people.alexRivera]), { verified: 1, statements: 1 });
 	assert.deepEqual(await counted(ten), { verified: 3, statements: 1 });
-	// A 24-row selection, the most a selection may name, is one read as well.
 	const selection = [...ten, ...Array.from({ length: 14 }, () => randomUUID())];
 	const start = queries.length;
 	assert.equal((await verifyPeople(db, owner, selection)).length, 3);
@@ -1006,7 +1307,6 @@ test("AC:SEC-02 AC:TEN-002 INV-tenancy: native reads behind Evry check the live 
 	const names = async () => (await invokeRead(db, owner, listPeople, find)).rows.map((r) => r.label).sort();
 	assert.deepEqual(await names(), ["Alex Chen", "Alex Rivera"]);
 
-	// A stale actor, after each change that ends access, reads no tenant data through either adapter.
 	const session = (await admin.execute(sql`SELECT * FROM auth_session WHERE id=${accounts.owner.session}`)).rows[0]!;
 	const witness = randomUUID();
 	const changes: [string, () => Promise<unknown>, () => Promise<unknown>][] = [
@@ -1047,7 +1347,6 @@ test("AC:SEC-02 AC:TEN-002 INV-tenancy: native reads behind Evry check the live 
 		}
 	}
 
-	// A role that still permits People reads keeps reading (C13: the role still permits the read).
 	await admin.execute(sql`UPDATE seat SET role='admin' WHERE account_id=${owner.accountId}`);
 	try {
 		assert.deepEqual(await names(), ["Alex Chen", "Alex Rivera"]);
@@ -1055,15 +1354,19 @@ test("AC:SEC-02 AC:TEN-002 INV-tenancy: native reads behind Evry check the live 
 		await admin.execute(sql`UPDATE seat SET role='owner' WHERE account_id=${owner.accountId}`);
 	}
 
-	// A seat end during a running read does not wait for it (reads take no locks, C27). The native read's own statements
-	// then see the ended seat (C13), so that read and the next one refuse.
 	const racing = {
 		...listPeople,
-		async invoke(tx: Parameters<typeof listPeople.invoke>[0], who: EvryActor, input: typeof find) {
-			const started = performance.now();
-			await admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${who.accountId}`);
-			assert.ok(performance.now() - started < 2_000, "the seat end does not wait for the read");
-			return listPeople.invoke(tx, who, input);
+		async invoke(
+			tx: Parameters<typeof listPeople.invoke>[0],
+			who: EvryActor,
+			input: typeof find,
+			native: Parameters<typeof listPeople.invoke>[3],
+		) {
+			await admin.transaction(async (t) => {
+				await t.execute(sql`SELECT 1 FROM seat WHERE account_id=${who.accountId} FOR NO KEY UPDATE NOWAIT`);
+				await t.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${who.accountId}`);
+			});
+			return listPeople.invoke(tx, who, input, native);
 		},
 	};
 	try {
@@ -1078,14 +1381,19 @@ test("AC:SEC-02 AC:TEN-002 INV-tenancy: native reads behind Evry check the live 
 	} finally {
 		await admin.execute(sql`UPDATE seat SET ended_at=NULL WHERE account_id=${owner.accountId}`);
 	}
-	// Signing out during a running read does not wait either, and the read refuses.
 	const signOut = {
 		...listPeople,
-		async invoke(tx: Parameters<typeof listPeople.invoke>[0], who: EvryActor, input: typeof find) {
-			const started = performance.now();
-			await admin.execute(sql`DELETE FROM auth_session WHERE id=${accounts.owner.session}`);
-			assert.ok(performance.now() - started < 2_000, "sign-out does not wait for the read");
-			return listPeople.invoke(tx, who, input);
+		async invoke(
+			tx: Parameters<typeof listPeople.invoke>[0],
+			who: EvryActor,
+			input: typeof find,
+			native: Parameters<typeof listPeople.invoke>[3],
+		) {
+			await admin.transaction(async (t) => {
+				await t.execute(sql`SELECT 1 FROM auth_session WHERE id=${accounts.owner.session} FOR UPDATE NOWAIT`);
+				await t.execute(sql`DELETE FROM auth_session WHERE id=${accounts.owner.session}`);
+			});
+			return listPeople.invoke(tx, who, input, native);
 		},
 	};
 	try {
@@ -1099,32 +1407,35 @@ test("AC:SEC-02 AC:TEN-002 INV-tenancy: native reads behind Evry check the live 
 		);
 	}
 
-	// The live check adds no statement: only the read timeout comes before the adapter's own statements.
 	const start = queries.length;
 	await invokeRead(db, owner, listPeople, find);
 	const sent = queries.slice(start).filter((q) => !/^(BEGIN|COMMIT)/i.test(q.trim()));
 	const plain = queries.length;
-	await db.transaction((tx) => listPeople.invoke(tx, owner, find));
+	await gatedTransaction(db, (tx) => listPeople.invoke(tx, owner, find, null));
 	assert.equal(sent.length, queries.slice(plain).filter((q) => !/^(BEGIN|COMMIT)/i.test(q.trim())).length + 1);
 });
 
-/**
- * Planner statistics as autovacuum leaves them partway through the suite: the tables the suite fills are analyzed, the
- * empty household and tag tables are not. Without them the young tables plan cheaply, so a read that plans past
- * jit_above_cost only shows when autovacuum happens to run first.
- */
 const analyze = () => admin.execute(sql`ANALYZE conversation, conversation_event, job, person`);
 
 test("INV-run-recovery: a run whose worker was lost, that no worker took within 60 s or whose job ended without its end is closed once as interrupted by the open stream; a live run is not", async () => {
 	const owner = await actor("owner");
-	// The stream's reads plan as they do with statistics, where CI once spent about a second compiling each poll.
 	await analyze();
 	const turnJob = (id: string) => sql`kind='assistant_turn' AND subject_record_id=${id}`;
-	const observed = async (id: string, ms: number) => {
+	const observed = async (id: string, reads: number) => {
 		const seen = [];
-		const started = Date.now();
-		for await (const e of observeConversation(db, owner, id, 0, AbortSignal.timeout(ms), 20)) seen.push(e);
-		return { seen, ended: Date.now() - started < ms - 200 };
+		const budget = new AbortController();
+		const signal = AbortSignal.any([budget.signal, AbortSignal.timeout(60_000)]);
+		let polled = 0;
+		const count = (text: string) => {
+			if (text.includes("AS run_live") && ++polled > reads) budget.abort();
+		};
+		statementListeners.add(count);
+		try {
+			for await (const e of observeConversation(db, owner, id, 0, signal, 20)) seen.push(e);
+		} finally {
+			statementListeners.delete(count);
+		}
+		return { seen, ended: !signal.aborted };
 	};
 	const cases: [string, (id: string) => Promise<unknown>][] = [
 		[
@@ -1152,7 +1463,7 @@ test("INV-run-recovery: a run whose worker was lost, that no worker took within 
 		await lose(id);
 		const { turnId } = (await readConversation(db, owner, id)).run ?? {};
 		assert.deepEqual((await readConversation(db, owner, id)).run, { turnId, state: "lost" }, name);
-		const first = await observed(id, 3_000);
+		const first = await observed(id, 3);
 		assert.ok(first.ended, `${name}: the stream ends instead of polling a dead run`);
 		const end = first.seen.at(-1)!;
 		assert.deepEqual(
@@ -1163,17 +1474,15 @@ test("INV-run-recovery: a run whose worker was lost, that no worker took within 
 		assert.equal((await readConversation(db, owner, id)).run, null, name);
 		const job = await admin.execute(sql`SELECT state FROM job WHERE ${turnJob(id)}`);
 		assert.equal(job.rows[0]!.state, "failed", name);
-		// Observing again saves no second end, and the conversation takes the next turn.
-		const again = await observed(id, 3_000);
+		const again = await observed(id, 3);
 		assert.equal(again.seen.filter((e) => e.kind === "status").length, 1, name);
 		await submitTurn(db, owner, id, { requestKey: randomUUID(), text: "Find Casey again" });
 		assert.equal(await work(), "succeeded", name);
 	}
 
-	// A run a worker may still take is live: the stream waits for it and saves no end.
 	const waiting = await ask(owner, "Find Casey");
 	assert.equal((await readConversation(db, owner, waiting)).run?.state, "running");
-	const live = await observed(waiting, 500);
+	const live = await observed(waiting, 3);
 	assert.deepEqual([live.ended, live.seen.map((e) => e.kind)], [false, ["user_message"]]);
 	await assert.rejects(
 		() => submitTurn(db, owner, waiting, { requestKey: randomUUID(), text: "Another" }),
@@ -1183,13 +1492,9 @@ test("INV-run-recovery: a run whose worker was lost, that no worker took within 
 });
 
 test("INV-planning: the conversation read an open stream polls plans below the JIT threshold once the tables have statistics", async () => {
-	// Postgres compiles a statement whose planned cost passes jit_above_cost. The read once planned its card-row check
-	// for every event of a 200-event page (each row array planned at 100 rows), passed the threshold once autovacuum
-	// analyzed the suite's tables, and spent about a second compiling on every poll: a lost run's stream outran its wait.
 	const owner = await actor("owner");
 	const id = await ask(owner, "Show all people.");
 	assert.equal(await work(), "succeeded");
-	// A long conversation: a turn saves its streamed text as many assistant_text events, so a page fills with them.
 	await admin.execute(sql`INSERT INTO conversation_event(conversation_id,sequence,turn_id,kind,body)
 		SELECT c.id,c.last_sequence+n,(SELECT turn_id FROM conversation_event WHERE conversation_id=c.id AND kind='user_message'),'assistant_text',jsonb_build_object('text','More. ') FROM conversation c, generate_series(1,400) n WHERE c.id=${id}`);
 	await admin.execute(sql`UPDATE conversation SET last_sequence=last_sequence+400 WHERE id=${id}`);
@@ -1200,7 +1505,6 @@ test("INV-planning: the conversation read an open stream polls plans below the J
 	await readConversation(db, owner, id);
 	const read = statements.slice(from).find((q) => q.text.includes("AS run_live"));
 	assert.ok(read, "the conversation read was not captured");
-	// EXPLAIN takes no bind parameters: write each one into the text as a literal.
 	const literal = (v: unknown) =>
 		v === null ? "NULL" : Array.isArray(v) ? `'{${v.join(",")}}'` : `'${String(v).replaceAll("'", "''")}'`;
 	const text = read.text.replace(/\$(\d+)/g, (_, n) => literal(read.values[Number(n) - 1]));

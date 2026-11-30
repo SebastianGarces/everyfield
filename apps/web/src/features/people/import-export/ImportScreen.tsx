@@ -1,7 +1,10 @@
 "use client";
 
+import { counted } from "@everyfield/contracts/common";
 import { Button, buttonVariants, IntentLink, PageHeader } from "@everyfield/ui/controls";
-import { useEffect, useRef, useState } from "react";
+import { useFocusRequest } from "@everyfield/ui/foundations";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { writeAddress } from "../../../components/location.ts";
 import { DoneStep, ImportStep, ReviewStep, Steps, UploadStep } from "./ImportSteps.tsx";
 import {
 	addCount,
@@ -12,22 +15,15 @@ import {
 	MAX_BYTES,
 	NOT_FOUND,
 	UNCONFIRMED,
-	plural,
 	RECONNECTING,
 	retryRefusal,
 	suggestedChoices,
 	type ImportReceipt,
-	type ImportUpload,
 	type Notice,
-	type Preview,
 	type Review,
 } from "./model.ts";
-
-// People CSV import (REQ-PPL-018): upload, review every row, import as one background job, then the receipt. The
-// file goes once into the private bucket with a signed PUT (REQ-PPL-014's private-file flow); the preview and the import
-// name that upload, and the server reads the stored bytes itself each time. No parsed row is ever sent back.
-// One import has one request key, made when the person presses Import. It lives in the address (?import=), so a
-// lost reply or a reload reads the same import's receipt instead of starting a second one.
+import { previewUpload, readReceipt, retryImport, stage, startImport, type Answer } from "./import-client.ts";
+import { watchReceipt, type Polled } from "./receipt-watch.ts";
 
 type State =
 	| { step: "upload"; checking: File | null; error: Notice | null }
@@ -51,47 +47,24 @@ const done = (review: Review | null, key: string, receipt: ImportReceipt, proble
 	problem,
 });
 
-/** What the page found for ?import= when it loaded. */
 export type Initial =
 	| { kind: "none" }
 	| { kind: "receipt"; key: string; receipt: ImportReceipt }
 	| { kind: "missing"; key: string }
 	| { kind: "lost"; key: string };
 
-type Answer<T> = { status: "ok"; value: T } | { status: "refused"; code: string; line?: number } | { status: "lost" };
-async function call<T>(input: string, init?: RequestInit): Promise<Answer<T>> {
-	try {
-		const res = await fetch(input, { ...init, cache: "no-store" });
-		const body = (await res.json().catch(() => null)) as Answer<T> | null;
-		return body && (body.status === "ok" || body.status === "refused") ? body : { status: "lost" };
-	} catch {
-		return { status: "lost" };
-	}
-}
-const post = (body: unknown): RequestInit => ({
-	method: "POST",
-	headers: { "Content-Type": "application/json" },
-	body: JSON.stringify(body),
-});
-/** Puts the file into the private bucket under a freshly signed upload: its id, or why not. */
-async function stage(file: File): Promise<Answer<string>> {
-	const signed = await call<ImportUpload>("/api/people/import/upload", post({ byteLength: file.size }));
-	if (signed.status !== "ok") return signed;
-	try {
-		const res = await fetch(signed.value.url, { method: "PUT", headers: signed.value.headers, body: file });
-		return res.ok ? { status: "ok", value: signed.value.uploadId } : { status: "lost" };
-	} catch {
-		return { status: "lost" };
-	}
-}
-const readReceipt = (key: string) => call<ImportReceipt>(`/api/people/import?key=${encodeURIComponent(key)}`);
 const address = (key: string | null) =>
-	window.history.replaceState(null, "", key ? `/people/import?import=${key}` : "/people/import");
+	writeAddress(key ? `/people/import?import=${key}` : "/people/import", { replace: true });
+const pollReceipt = (key: string) => async (): Promise<Polled> => {
+	const got = await readReceipt(key);
+	return got.status === "ok" ? { status: "ok", receipt: got.value } : { status: got.status };
+};
+const unwatched = () => () => {};
 
 const finished = (r: ImportReceipt) => r.status !== "in_progress";
 
 export function ImportScreen({ initial }: { initial: Initial }) {
-	const [state, setState] = useState<State>(() => {
+	const [base, setState] = useState<State>(() => {
 		if (initial.kind === "receipt")
 			return finished(initial.receipt)
 				? done(null, initial.key, initial.receipt)
@@ -104,19 +77,23 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 			error: initial.kind === "missing" ? NOT_FOUND : null,
 		};
 	});
+	const running = base.step === "import" ? base : null;
+	const watch = running?.receipt ? watchReceipt(running.receipt, pollReceipt(running.key)) : null;
+	const polled = useSyncExternalStore(
+		watch?.subscribe ?? unwatched,
+		() => watch?.latest() ?? null,
+		() => null,
+	);
+	const state = running && watch && polled ? afterPoll(running, polled) : base;
 	const heading = useRef<HTMLHeadingElement>(null);
-	const step = state.step;
-	// A new step or a blocking problem moves focus, so keyboard and screen reader users start there. A refusal on the
-	// new step wins over its heading: the person must hear what went wrong first.
 	const blocking = state.step === "import" && state.trouble !== RECONNECTING ? state.trouble?.title : null;
-	const first = useRef(true);
-	useEffect(() => {
-		if (first.current) {
-			first.current = false;
-			return;
-		}
-		(document.querySelector<HTMLElement>("[data-import-problem]") ?? heading.current)?.focus();
-	}, [step, blocking]);
+	const moment = `${state.step}|${blocking ?? ""}`;
+	const [moves, setMoves] = useState({ moment, n: 0 });
+	if (moves.moment !== moment) setMoves({ moment, n: moves.n + 1 });
+	const focusMove = useFocusRequest<HTMLDivElement>(
+		moves.n,
+		(root) => root.querySelector<HTMLElement>("[data-import-problem]") ?? heading.current,
+	);
 
 	const check = async (picked: File) => {
 		if (picked.size > MAX_BYTES) {
@@ -124,8 +101,6 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 			return;
 		}
 		setState({ step: "upload", checking: picked, error: null });
-		// The chosen bytes stay in memory, so checking again uploads the same file even if the one on disk changes or
-		// moves afterwards. The import names the upload that was previewed, never new bytes.
 		const file = new File([await picked.arrayBuffer()], picked.name, { type: "text/csv" });
 		const refuse = (got: Exclude<Answer<unknown>, { status: "ok" }>) =>
 			setState({
@@ -135,7 +110,7 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 			});
 		const staged = await stage(file);
 		if (staged.status !== "ok") return refuse(staged);
-		const got = await call<Preview>("/api/people/import/preview", post({ uploadId: staged.value }));
+		const got = await previewUpload(staged.value);
 		if (got.status !== "ok") return refuse(got);
 		setState({
 			step: "review",
@@ -144,41 +119,31 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 		});
 	};
 
-	/** Sends the reviewed import under its key. The same key repeats it safely after a lost reply. */
 	const send = async (review: Review, key: string) => {
 		setState({ step: "import", review, key, receipt: null, trouble: null });
-		const got = await call<ImportReceipt>(
-			"/api/people/import",
-			post({
-				requestKey: key,
-				uploadId: review.uploadId,
-				fileDigest: review.preview.fileDigest,
-				reviewDigest: review.preview.reviewDigest,
-				choices: choicesPayload(review.choices),
-			}),
-		);
+		const got = await startImport({
+			requestKey: key,
+			uploadId: review.uploadId,
+			fileDigest: review.preview.fileDigest,
+			reviewDigest: review.preview.reviewDigest,
+			choices: choicesPayload(review.choices),
+		});
 		if (got.status === "ok") return settle(review, key, got.value);
 		if (got.status === "lost") return confirm(review, key);
 		address(null);
 		setState({ step: "review", review, refusal: importRefusal(got.code) });
 	};
 
-	/** After a lost reply: the receipt says whether the import started. Nothing is sent again without a press. */
 	const confirm = async (review: Review | null, key: string) => {
 		setState({ step: "import", review, key, receipt: null, trouble: null });
 		const got = await readReceipt(key);
 		if (got.status === "ok") return settle(review, key, got.value);
-		// A refusal does not prove that nothing was saved (see UNCONFIRMED), so the screen sends nothing again.
 		setState({ step: "import", review, key, receipt: null, trouble: got.status === "lost" ? LOST_CHECK : UNCONFIRMED });
 	};
 
 	const settle = (review: Review | null, key: string, receipt: ImportReceipt) =>
 		setState(finished(receipt) ? done(review, key, receipt) : { step: "import", review, key, receipt, trouble: null });
 
-	/**
-	 * "Try N rows again": from the server's kept copy, or with `picked`, the same file uploaded again once the copy is
-	 * deleted. A refusal reads the receipt again, so the screen shows whether the copy is still kept.
-	 */
 	const retry = async (s: Done, picked?: File) => {
 		const refuse = async (code: string) => {
 			const fresh = await readReceipt(s.key);
@@ -193,42 +158,11 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 				return setState({ ...s, problem: retryRefusal(staged.status === "lost" ? "lost" : staged.code) });
 			uploadId = staged.value;
 		}
-		const got = await call<ImportReceipt>("/api/people/import/retry", post({ requestKey: s.key, uploadId }));
+		const got = await retryImport(s.key, uploadId);
 		if (got.status === "ok") return settle(s.review, s.key, got.value);
 		if (got.status === "lost") return confirm(s.review, s.key);
 		return refuse(got.code);
 	};
-
-	// While the job runs, read its receipt about once a second. A failed read waits longer, then tries again.
-	const running = state.step === "import" && state.receipt !== null ? state : null;
-	const runningKey = running?.key;
-	useEffect(() => {
-		if (!runningKey) return;
-		let wait = 1000;
-		let timer: ReturnType<typeof setTimeout>;
-		let stopped = false;
-		const tick = async () => {
-			const got = await readReceipt(runningKey);
-			if (stopped) return;
-			if (got.status === "ok") {
-				wait = 1000;
-				setState((s) => (s.step === "import" && s.key === runningKey ? next(s, got.value) : s));
-				if (finished(got.value)) return;
-			} else if (got.status === "refused") {
-				setState((s) => (s.step === "import" && s.key === runningKey ? { ...s, trouble: UNCONFIRMED } : s));
-				return;
-			} else {
-				wait = Math.min(wait * 2, 8000);
-				setState((s) => (s.step === "import" && s.key === runningKey ? { ...s, trouble: RECONNECTING } : s));
-			}
-			timer = setTimeout(tick, wait);
-		};
-		timer = setTimeout(tick, wait);
-		return () => {
-			stopped = true;
-			clearTimeout(timer);
-		};
-	}, [runningKey]);
 
 	const startOver = () => {
 		address(null);
@@ -247,7 +181,7 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 				breadcrumb={[{ label: "People", href: "/people" }, { label: "Import" }]}
 				subtitle={
 					review
-						? `${review.file.name} · ${plural(review.preview.counts.rows, "row")}`
+						? `${review.file.name} · ${counted(review.preview.counts.rows, "row")}`
 						: fileName
 							? fileName
 							: "Add the people you already know from a spreadsheet."
@@ -267,7 +201,7 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 									void send(review, key);
 								}}
 							>
-								{adding === 0 ? "Nobody to import" : `Import ${plural(adding, "person", "people")}`}
+								{adding === 0 ? "Nobody to import" : `Import ${counted(adding, "person", "people")}`}
 							</Button>
 						</>
 					) : state.step === "upload" ? (
@@ -278,39 +212,45 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 				}
 			/>
 			<Steps current={state.step} />
-			{state.step === "upload" ? (
-				<UploadStep heading={heading} checking={state.checking} error={state.error} onFile={check} />
-			) : state.step === "review" ? (
-				<ReviewStep
-					heading={heading}
-					review={state.review}
-					refusal={state.refusal}
-					onChoices={(choices) => setState({ ...state, review: { ...state.review, choices }, refusal: null })}
-					onCheckAgain={() => check(state.review.file)}
-				/>
-			) : state.step === "import" ? (
-				<ImportStep
-					heading={heading}
-					receipt={state.receipt}
-					trouble={state.trouble}
-					onRetry={state.trouble === LOST_CHECK ? () => confirm(state.review, state.key) : null}
-					onStartOver={startOver}
-				/>
-			) : (
-				<DoneStep
-					heading={heading}
-					receipt={state.receipt}
-					review={state.review}
-					working={state.working}
-					problem={state.problem}
-					onRetry={(file) => void retry(state, file)}
-					onStartOver={startOver}
-				/>
-			)}
+			<div ref={focusMove} className="contents">
+				{state.step === "upload" ? (
+					<UploadStep heading={heading} checking={state.checking} error={state.error} onFile={check} />
+				) : state.step === "review" ? (
+					<ReviewStep
+						heading={heading}
+						review={state.review}
+						refusal={state.refusal}
+						onChoices={(choices) => setState({ ...state, review: { ...state.review, choices }, refusal: null })}
+						onCheckAgain={() => check(state.review.file)}
+					/>
+				) : state.step === "import" ? (
+					<ImportStep
+						heading={heading}
+						receipt={state.receipt}
+						trouble={state.trouble}
+						onRetry={state.trouble === LOST_CHECK ? () => confirm(state.review, state.key) : null}
+						onStartOver={startOver}
+					/>
+				) : (
+					<DoneStep
+						heading={heading}
+						receipt={state.receipt}
+						review={state.review}
+						working={state.working}
+						problem={state.problem}
+						onRetry={(file) => void retry(state, file)}
+						onStartOver={startOver}
+					/>
+				)}
+			</div>
 		</>
 	);
 }
 
-function next(s: Extract<State, { step: "import" }>, receipt: ImportReceipt): State {
-	return finished(receipt) ? done(s.review, s.key, receipt) : { ...s, receipt, trouble: null };
+function afterPoll(s: Extract<State, { step: "import" }>, polled: Polled): State {
+	if (polled.status === "refused") return { ...s, trouble: UNCONFIRMED };
+	if (polled.status === "lost") return { ...s, trouble: RECONNECTING };
+	return finished(polled.receipt)
+		? done(s.review, s.key, polled.receipt)
+		: { ...s, receipt: polled.receipt, trouble: null };
 }

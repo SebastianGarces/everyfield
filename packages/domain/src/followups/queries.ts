@@ -11,11 +11,15 @@ import { meetingType } from "@everyfield/contracts/meetings";
 import { assignedTo, sortPeople } from "../tasks/assignees.ts";
 import { administers, parse, readerOf, type Tx } from "../tasks/core.ts";
 import { dueOf, storedKind } from "../tasks/queries.ts";
-import { originJson, originOf } from "../tasks/origin.ts";
+import { originJson, originOf, outcomeEvidence } from "../tasks/origin.ts";
 import { COMMITTED, eligibleOwner, ownerView } from "../tasks/owner.ts";
 import { followUpTask, gated, now, OPEN, readAnswer, refuse } from "./core.ts";
 
 const at = (d: Date) => instant.parse(d.toISOString());
+const lastPageAtMost = (v: { page: number; limit: number }, total: number) =>
+	Math.max(1, Math.min(v.page, Math.ceil(total / v.limit)));
+const clampedOffset = (v: { page: number; limit: number }, matched: SQL) =>
+	sql`(greatest(least(${v.page}::int, ceil((${matched})::numeric / ${v.limit}::int)::int), 1) - 1) * ${v.limit}::int`;
 const pageOf = (v: { page: number; limit: number }, total: number) => ({
 	total,
 	page: v.page,
@@ -26,13 +30,7 @@ function reader(authority: RequestActor, admin = false) {
 	if (admin && !administers(viewer)) refuse("unavailable");
 	return viewer;
 }
-/**
- * The church's open follow-up tasks with a live Person, as rows a caller filters further. `owners` holds each assignee
- * with whether they may own it (the shared owner view); `assignee_ids` is every assignee and `owner_ids` only the
- * eligible ones. A follow-up with no eligible assignee needs an owner in every tally and filter (D-a, REQ-TSK-012);
- * each ineligible assignee keeps its name and warning.
- */
-const duties = (plantId: string, where: SQL = sql`true`) => sql`SELECT d.*,
+const duties = (plant: SQL, where: SQL = sql`true`) => sql`SELECT d.*,
 	(SELECT coalesce(array_agg((o->>'accountId')::uuid),'{}') FROM jsonb_array_elements(d.owners) o) AS assignee_ids,
 	(SELECT coalesce(array_agg((o->>'accountId')::uuid),'{}') FROM jsonb_array_elements(d.owners) o
 		WHERE (o->>'eligible')='true') AS owner_ids FROM (SELECT t.id, t.revision::text AS revision,
@@ -50,20 +48,20 @@ const duties = (plantId: string, where: SQL = sql`true`) => sql`SELECT d.*,
 		ORDER BY x.occurred_at DESC, x.id DESC LIMIT 1) AS contacted
 	FROM task t JOIN plant pl ON pl.id=t.plant_id
 	JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state='live'
-	WHERE t.plant_id=${plantId}::uuid AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN} AND ${where}) d`;
-/** A duty row as JSON, with its owner view and origin. Same statement, no extra round trip. */
+	WHERE t.plant_id=${plant} AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN} AND ${where}) d`;
+export const overdueFollowUpsJson = (plant: SQL) => sql`(SELECT CASE WHEN EXISTS(SELECT FROM task t
+	JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state='live'
+	WHERE t.plant_id=${plant} AND ${followUpTask(sql`t`)}) THEN json_build_object('overdue', count(*)::int,
+	'unowned', (count(*) FILTER (WHERE cardinality(d.owner_ids)=0))::int) END FROM (${duties(plant)}) d
+	WHERE CASE d.due_kind WHEN 'timed' THEN clock_timestamp() > d.due_at
+		WHEN 'date_only' THEN clock_timestamp() >= d.due_key ELSE false END)`;
 const dutyJson = (d: SQL) => sql`to_jsonb(${d})`;
 const dutyOrder = (d: SQL) => sql`${d}.due_key NULLS LAST, ${d}.id`;
-/**
- * Accounts that still hold open follow-ups they can no longer own, with how many: where a handoff starts. An
- * ineligible assignee counts whether or not a co-assignee is eligible (REQ-TSK-013).
- */
 const formerTally = sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('accountId',x.id,'displayName',
 	coalesce(x.name,''),'open',x.n) ORDER BY lower(x.name), x.id),'[]') FROM (SELECT u.id,
 	(SELECT display_name FROM seat_identity(u.id)) AS name, count(*)::int AS n FROM duty d
 	CROSS JOIN LATERAL (SELECT (o->>'accountId')::uuid AS id FROM jsonb_array_elements(d.owners) o
 		WHERE (o->>'eligible')='false') u GROUP BY u.id) x)`;
-/** Open follow-ups for each eligible assignee: a follow-up counts once under each of them. */
 const ownerTally = sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('accountId',x.id,'displayName',
 	coalesce(x.name,''),'open',x.n) ORDER BY lower(x.name), x.id),'[]') FROM (SELECT u.id,
 	(SELECT display_name FROM seat_identity(u.id)) AS name, count(*)::int AS n FROM duty d
@@ -136,7 +134,6 @@ const actorOf = (a: { actor_id: string | null; name: string | null } | null) =>
 	a?.actor_id
 		? { kind: "account" as const, accountId: a.actor_id, displayName: a.name }
 		: { kind: "former_account" as const };
-// The first audit row of an entry made it; a later supersede or remove row withdrew it.
 const event = (row: SQL, where: SQL, order: SQL) => sql`(SELECT jsonb_build_object('actor_id',a.actor_id,'name',
 	(SELECT display_name FROM seat_identity(a.actor_id)),'reason',a.reason) FROM audit_event a
 	WHERE a.tenant_id=${row}.plant_id AND a.subject_id=${row}.id AND ${where} ORDER BY ${order} LIMIT 1)`;
@@ -168,17 +165,12 @@ const obligationRow = z.object({
 });
 
 export const followUpReader = {
-	/**
-	 * A Person's contact log, newest first, with corrected and withdrawn entries kept, and the latest effective
-	 * contacted instant (REQ-MTG-022). A retired Person keeps their history. Any seat. One statement.
-	 */
 	async listContactHistory(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readAnswer(async () => {
 			const viewer = reader(authority),
 				v = parse(c.listContactHistoryRequest, raw);
 			const plant = sql`${viewer.plantId}::uuid`,
 				person = sql`${v.personId}::uuid`;
-			// With a task: the entries recorded on it, or finished along with it by one contact.
 			const onTask = (x: SQL) =>
 				v.taskId ? sql`AND (${x}.task_id=${v.taskId}::uuid OR ${v.taskId}::uuid=ANY(${x}.also_task_ids))` : sql``;
 			const found = await gated(
@@ -240,20 +232,16 @@ export const followUpReader = {
 			});
 		});
 	},
-	/**
-	 * Generated meeting duties with their current state, owner, completing outcome, contact fact and 48-hour measure at
-	 * asOf (REQ-MTG-021). A waived duty stays no_longer_needed through task edits and deletion. Any seat. One statement.
-	 */
 	async readObligations(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readAnswer(async () => {
 			const viewer = reader(authority),
 				v = parse(c.readObligationsRequest, raw);
 			const asOf = v.asOf ?? now();
-			// An outcome is evidence for the duty it was recorded on and for those one contact finished with it.
-			const evidence = sql`(x.obligation_id=o.id OR (x.person_id=o.person_id AND t.id=ANY(x.also_task_ids)))`;
+			const evidence = outcomeEvidence(sql`x`, sql`o`);
 			const filters = [
 				v.personId ? sql`o.person_id=${v.personId}::uuid` : null,
 				v.meetingId ? sql`o.meeting_id=${v.meetingId}::uuid` : null,
+				v.state === "any" ? sql`o.superseded_at IS NULL` : null,
 			].filter((f) => f !== null);
 			const found = await gated(
 				tx,
@@ -323,11 +311,6 @@ export const followUpReader = {
 			});
 		});
 	},
-	/**
-	 * Assignment coverage by Person (REQ-TSK-012): each live contact not yet committed, and anyone with an open
-	 * follow-up, with their open follow-ups and whether they are owned, need an owner or have no explicit duty.
-	 * Uncovered is not urgent work: no due date or urgency is invented. Owner/Admin. One statement.
-	 */
 	async followUpCoverage(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readAnswer(async () => {
 			const viewer = reader(authority, true),
@@ -338,7 +321,7 @@ export const followUpReader = {
 			const found = await gated(
 				tx,
 				viewer,
-				sql`WITH duty AS MATERIALIZED (${duties(viewer.plantId, onePerson(sql`t.person_id`))}),
+				sql`WITH duty AS MATERIALIZED (${duties(sql`${viewer.plantId}::uuid`, onePerson(sql`t.person_id`))}),
 				people AS MATERIALIZED (SELECT p.id, p.display_name, p.stage,
 					CASE WHEN NOT EXISTS(SELECT FROM duty d WHERE d.person_id=p.id) THEN 'uncovered'
 						WHEN EXISTS(SELECT FROM duty d WHERE d.person_id=p.id AND cardinality(d.owner_ids)=0) THEN 'needs_owner'
@@ -357,7 +340,7 @@ export const followUpReader = {
 					(SELECT coalesce(jsonb_agg(${dutyJson(sql`d`)} ORDER BY ${dutyOrder(sql`d`)}),'[]') FROM
 						(SELECT * FROM duty d WHERE d.person_id=m.id ORDER BY ${dutyOrder(sql`d`)} LIMIT 20) d),
 					NULL, NULL, NULL, NULL, NULL
-				FROM matched m ORDER BY 1 LIMIT ${v.limit} OFFSET ${(v.page - 1) * v.limit})`,
+				FROM matched m ORDER BY 1 LIMIT ${v.limit} OFFSET ${clampedOffset(v, sql`SELECT count(*) FROM matched`)})`,
 				true,
 			);
 			const [head, ...rows] = found;
@@ -385,15 +368,11 @@ export const followUpReader = {
 				formerOwners: totals.former,
 				needsOwner: totals.needs_owner,
 				uncovered: totals.uncovered,
-				...pageOf(v, totals.total),
+				...pageOf({ ...v, page: lastPageAtMost(v, totals.total) }, totals.total),
 				completeness: "complete",
 			});
 		});
 	},
-	/**
-	 * Open follow-ups by current owner (REQ-TSK-012): one page of duties, the owners with their open counts and how
-	 * many need an owner. A stored assignee who lost eligibility reads as Needs owner. Any seat. One statement.
-	 */
 	async listFollowUpOwners(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readAnswer(async () => {
 			const viewer = reader(authority),
@@ -409,30 +388,27 @@ export const followUpReader = {
 			const found = await gated(
 				tx,
 				viewer,
-				sql`WITH duty AS MATERIALIZED (${duties(viewer.plantId, person)}),
+				sql`WITH duty AS MATERIALIZED (${duties(sql`${viewer.plantId}::uuid`, person)}),
 				matched AS MATERIALIZED (SELECT * FROM duty d WHERE ${owner})
 				SELECT 0::bigint AS ord, NULL::jsonb AS duty, (SELECT count(*)::int FROM matched) AS matched,
 					(SELECT count(*)::int FROM duty WHERE cardinality(owner_ids)=0) AS unassigned, ${ownerTally} AS owners
 				UNION ALL (SELECT row_number() OVER (ORDER BY ${dutyOrder(sql`d`)}), ${dutyJson(sql`d`)}, NULL, NULL, NULL
-				FROM matched d ORDER BY 1 LIMIT ${v.limit} OFFSET ${(v.page - 1) * v.limit})`,
+				FROM matched d ORDER BY 1 LIMIT ${v.limit} OFFSET ${clampedOffset(v, sql`SELECT count(*) FROM matched`)})`,
 			);
 			const [head, ...rows] = found;
 			const totals = z.object({ matched: z.int(), unassigned: z.int(), owners: tallyRow }).parse(head);
+			const page = lastPageAtMost(v, totals.matched);
 			return c.followUpOwners.parse({
 				items: rows.map((r) => dutyOf(r.duty, asOf)),
 				owners: totals.owners,
 				unassigned: totals.unassigned,
 				matched: totals.matched,
-				page: v.page,
-				next: v.page * v.limit < totals.matched ? v.page + 1 : null,
+				page,
+				next: page * v.limit < totals.matched ? page + 1 : null,
 				completeness: "complete",
 			});
 		});
 	},
-	/**
-	 * Preview a handoff (REQ-TSK-013): the account's open follow-ups with their revisions, whether it is still eligible
-	 * or holds the Owner seat, and the current eligible recipients. Changes nothing. Owner/Admin. One statement.
-	 */
 	async planHandoff(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readAnswer(async () => {
 			const viewer = reader(authority, true),
@@ -442,7 +418,7 @@ export const followUpReader = {
 			const found = await gated(
 				tx,
 				viewer,
-				sql`WITH duty AS MATERIALIZED (${duties(viewer.plantId, assignedTo("t", from))})
+				sql`WITH duty AS MATERIALIZED (${duties(sql`${viewer.plantId}::uuid`, assignedTo("t", from))})
 				SELECT 0::bigint AS ord, NULL::jsonb AS duty,
 					(SELECT display_name FROM seat_identity(${from})) AS name, ${eligibleOwner(from, plant)} AS eligible,
 					EXISTS(SELECT FROM seat s WHERE s.account_id=${from} AND s.plant_id=${plant} AND s.role='owner'
@@ -458,7 +434,6 @@ export const followUpReader = {
 				true,
 			);
 			const [head, ...rows] = found;
-			// Only an account that has held a seat in this church can be the source; others reveal nothing.
 			if (!head || Number(head.ord) !== 0) refuse("unavailable");
 			const plan = z
 				.object({

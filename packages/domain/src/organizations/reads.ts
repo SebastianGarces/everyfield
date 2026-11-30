@@ -5,37 +5,30 @@ import type { Database } from "@everyfield/db/client";
 import { and, eq, sql } from "@everyfield/db/query";
 import * as t from "@everyfield/db/tables";
 import "server-only";
-import { liveRead } from "../access/session.ts";
+import { liveAccess, liveRead, type RequestActor } from "../access/session.ts";
 import { liveResidency } from "../access/pipeline.ts";
-import type { Reader } from "./core.ts";
+import { discoveryOpen, witnessHides, type Reader } from "./core.ts";
 import { z } from "zod";
 
-/** `account`: a seatless account without a Discovery profile, for example a resident. It sees only its own residency
- * links. */
 export type Kind = "plant" | "sending_church" | "sending_network" | "discovery" | "account";
 export type Viewer = {
 	kind: Kind;
 	session: Extract<z.infer<typeof sessionResult>, { status: "active" }>["sessionId"];
 	accountId: string;
-	/** The exact workspace (or own account for Discovery) every command is checked against. */
 	selected: Owner;
 	canManage: boolean;
-	/** The request actor's live access (liveAccess), which every read below checks in its own statement (C13). */
 	access: Parameters<typeof liveRead>[0];
 };
-/** The viewer still holds this access now; `admin` also needs an Owner or Admin seat. */
-const live = (viewer: Viewer, admin = false) => liveRead(viewer.access, admin);
+const live = (viewer: Pick<Viewer, "access">, admin = false) => liveRead(viewer.access, admin);
 
-/**
- * Display names for the IDs a page shows. Plants and organizations by name. Accounts only when they hold a seat in
- * this viewer's own workspace or are the viewer; anyone else stays unnamed.
- */
-export async function namesFor(db: Database, viewer: Viewer, ids: string[]): Promise<Record<string, string>> {
+export async function namesFor(
+	db: Reader,
+	viewer: Pick<Viewer, "accountId" | "selected" | "access">,
+	ids: string[],
+): Promise<Record<string, string>> {
 	const unique = [...new Set(ids)];
 	if (unique.length === 0) return {};
 	const workspace = viewer.selected.kind === "account" ? null : viewer.selected;
-	// One statement. Account names come through seat_identity, the reviewed definer function (auth_user is not readable
-	// by the runtime role).
 	const rows = await db.execute<{ id: string; name: string | null }>(sql`
 		SELECT n.* FROM (SELECT p.id, p.name FROM plant p WHERE p.id=ANY(${sql.param(unique)}::uuid[])
 		UNION ALL SELECT o.id, o.name FROM organization o WHERE o.id=ANY(${sql.param(unique)}::uuid[])
@@ -44,11 +37,15 @@ export async function namesFor(db: Database, viewer: Viewer, ids: string[]): Pro
 			workspace
 				? sql`EXISTS (SELECT 1 FROM seat s WHERE s.account_id=a.id AND s.ended_at IS NULL AND (s.plant_id=${workspace.id} OR s.organization_id=${workspace.id}))`
 				: sql`false`
+		} OR ${
+			workspace?.kind === "organization"
+				? sql`(EXISTS (SELECT 1 FROM affiliation f WHERE f.account_id=a.id AND f.organization_id=${workspace.id})
+					AND NOT ${witnessHides("account", sql`a.id`)})`
+				: sql`false`
 		})) n WHERE ${live(viewer)}`);
-	return Object.fromEntries(rows.rows.filter((r) => r.name).map((r) => [r.id, r.name!]));
+	return Object.fromEntries(rows.rows.flatMap((r) => (r.name ? [[r.id, r.name]] : [])));
 }
 
-/** IDs of every endpoint and actor a history page names. */
 export function idsIn(page: {
 	items: { pair: C.RelationshipPair; actor: { kind: string; accountId?: string } }[];
 	activeRelationships: { pair: C.RelationshipPair }[];
@@ -71,7 +68,6 @@ const SUBJECT_COLUMN = {
 	account: null,
 } as const;
 
-/** This subject's own requests still waiting for an answer (ruling D2: the contract has no read for them). */
 export async function pendingFor(db: Database, viewer: Viewer) {
 	const column = SUBJECT_COLUMN[viewer.kind];
 	if (!column) return [];
@@ -81,12 +77,12 @@ export async function pendingFor(db: Database, viewer: Viewer) {
 		organization_id: string;
 		organization_kind: "sending_church" | "sending_network";
 		revision: string;
-		created_at: string;
+		sent_at: string;
 		inviter_description: string;
 	}>(
-		sql`SELECT r.invitation_id, r.organization_id, o.kind AS organization_kind, i.revision::text AS revision, to_char(i.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at, r.inviter_description
+		sql`SELECT r.invitation_id, r.organization_id, o.kind AS organization_kind, i.revision::text AS revision, to_char(coalesce(i.resent_at,i.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS sent_at, r.inviter_description
 		FROM relationship_invitation r JOIN invitation i ON i.id = r.invitation_id JOIN organization o ON o.id = r.organization_id
-		WHERE r.${sql.raw(column)} = ${subject} AND i.state = 'pending' AND i.created_at > clock_timestamp() - interval '30 days'
+		WHERE r.${sql.raw(column)} = ${subject} AND i.state = 'pending' AND coalesce(i.resent_at,i.created_at) > clock_timestamp() - interval '720 hours'
 		AND ${live(viewer)}
 		ORDER BY i.created_at DESC LIMIT 50`,
 	);
@@ -96,13 +92,58 @@ export async function pendingFor(db: Database, viewer: Viewer) {
 			invitationId: r.invitation_id,
 			pair: pairOf(viewer, { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind }),
 			revision: r.revision,
-			expiresAt: new Date(new Date(r.created_at).getTime() + 30 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+			expiresAt: new Date(new Date(r.sent_at).getTime() + 30 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z"),
 			inviterDescription: r.inviter_description,
 		}),
 	);
 }
 
-/** The exact pair this subject would form with one organization. */
+const linkInvitationRow = z.object({
+	id: z.uuid(),
+	direction: z.enum(["sent", "received"]),
+	other: z.string(),
+	other_kind: z.enum(["plant", "sending_church", "sending_network", "discovery"]),
+	expires_at: z.coerce.date(),
+});
+const LINK_INVITATIONS = 50;
+
+export async function linkInvitations(db: Reader, authority: RequestActor) {
+	const owner = authority.actor.context.owner;
+	const sent =
+		owner.kind === "organization"
+			? sql`r.sending_church_id=${owner.id}::uuid`
+			: owner.kind === "plant"
+				? sql`r.plant_id=${owner.id}::uuid`
+				: sql`(r.account_id=${owner.id}::uuid AND ${discoveryOpen(sql`r.account_id`)})`;
+	const received =
+		owner.kind === "organization"
+			? sql`(r.organization_id=${owner.id}::uuid
+				AND (r.plant_id IS NULL OR NOT ${witnessHides("plant", sql`r.plant_id`)})
+				AND (r.account_id IS NULL OR (NOT ${witnessHides("account", sql`r.account_id`)} AND ${discoveryOpen(sql`r.account_id`)})))`
+			: sql`false`;
+	const found = await db.execute(
+		sql`SELECT i.id, CASE WHEN ${sent} THEN 'sent' ELSE 'received' END AS direction,
+			CASE WHEN ${sent} THEN o.name ELSE r.inviter_description END AS other,
+			CASE WHEN ${sent} THEN o.kind WHEN r.plant_id IS NOT NULL THEN 'plant' WHEN r.account_id IS NOT NULL THEN 'discovery' ELSE 'sending_church' END AS other_kind,
+			coalesce(i.resent_at,i.created_at)+interval '720 hours' AS expires_at
+		FROM relationship_invitation r JOIN invitation i ON i.id=r.invitation_id JOIN organization o ON o.id=r.organization_id
+		WHERE (${sent} OR ${received}) AND i.state='pending' AND coalesce(i.resent_at,i.created_at)>clock_timestamp()-interval '720 hours'
+			AND ${liveRead(liveAccess(authority))}
+		ORDER BY i.created_at DESC, i.id LIMIT ${LINK_INVITATIONS + 1}`,
+	);
+	const rows = found.rows.map((raw) => linkInvitationRow.parse(raw));
+	return {
+		items: rows.slice(0, LINK_INVITATIONS).map((r) => ({
+			invitationId: r.id,
+			direction: r.direction,
+			other: r.other,
+			otherKind: r.other_kind,
+			expiresAt: r.expires_at.toISOString(),
+		})),
+		completeness: rows.length > LINK_INVITATIONS ? ("partial" as const) : ("complete" as const),
+	};
+}
+
 export function pairOf(
 	viewer: Viewer,
 	organization: { kind: "organization"; id: string; organizationKind: "sending_church" | "sending_network" },
@@ -114,11 +155,6 @@ export function pairOf(
 	return C.relationshipPair.parse({ kind: "sending_church", subject: viewer.selected, organization });
 }
 
-/**
- * Organizations this subject may ask (ruling D3): every sending church and network by name and kind, the basic
- * directory a plant already sees in the product, minus itself and its active links. A sending church asks networks
- * only; a network asks no one.
- */
 export async function targetsFor(db: Database, viewer: Viewer, active: Set<string>) {
 	if (viewer.kind === "sending_network") return [];
 	const rows = await db
@@ -140,7 +176,6 @@ export async function targetsFor(db: Database, viewer: Viewer, active: Set<strin
 		}));
 }
 
-/** The subject's current revision, which an invitation must carry, and its time zone for dates. */
 export async function subjectFacts(db: Database, viewer: Viewer) {
 	if (viewer.kind === "discovery" || viewer.kind === "account") {
 		const [a] = await db
@@ -176,11 +211,6 @@ const residencyRow = z.object({
 	share_milestones: z.boolean(),
 });
 
-/**
- * This account's own residency links, newest first: the organization's name, the consent as residency.readSharing
- * answers it, and the link revision a change must carry (ruling D16). One statement on the pool with the live check
- * (C13). `linkId` narrows the read to one link.
- */
 export async function residencyLinks(db: Reader, viewer: Viewer, linkId?: string) {
 	if (linkId !== undefined && !z.uuid().safeParse(linkId).success) return [];
 	const rows = await db.execute(

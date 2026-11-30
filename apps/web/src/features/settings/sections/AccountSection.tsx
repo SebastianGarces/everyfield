@@ -9,9 +9,11 @@ import { AccountDeletionDialog } from "../flows/DeletionDialogs";
 import { EmailChange } from "../flows/EmailChange";
 import { PasswordDialog } from "../flows/PasswordDialog";
 import { PersonalTimezone } from "../flows/PersonalTimezone";
+import { WikiDefaultSource } from "../flows/WikiDefaultSource";
 import type { DeletionStatus, SectionResult, SettingsViewer } from "../port";
 import { attempt } from "../save";
-import { SaveError, SaveFooter, SectionBody, SettingRow } from "../SettingsDialog";
+import { SaveFooter, SectionBody, SettingRow } from "../SectionParts";
+import { SaveError } from "../SaveError";
 import { useDraft, useSection, useSettings } from "../store";
 
 type Account = Extract<SectionResult, { section: "account" }>;
@@ -21,7 +23,10 @@ export function AccountSection({
 }: {
 	onDeletionRequested: (status: DeletionStatus | null) => void;
 }) {
-	const { state, replace, reload } = useSection({ section: "account" });
+	const { state, replace, reload } = useSection(
+		{ section: "account" },
+		{ key: "account", formOf: (account) => ({ name: account.name }) },
+	);
 	return (
 		<LoadableView
 			state={state}
@@ -72,10 +77,10 @@ function AccountForm({
 			const result = await attempt("account-name", (requestKey) =>
 				port.saveSection({ requestKey, expectedRevision: account.revision, input }),
 			);
-			if (!result.ok) return { ok: false, refusal: result.refusal };
+			if (result.status !== "ok") return result;
 			replace(result.value.current);
 			const now = result.value.current.section === "account" ? result.value.current.name : account.name;
-			return { ok: true, server: { name: now } };
+			return { status: "ok", value: { name: now } };
 		});
 	};
 
@@ -90,7 +95,6 @@ function AccountForm({
 						port={port.flows.avatar}
 						account={account}
 						onChanged={(avatar) => {
-							// The change also moved the account revision, which only a fresh read carries (as for the time zone).
 							replace({ ...account, avatar });
 							reload();
 						}}
@@ -119,8 +123,6 @@ function AccountForm({
 					<PersonalTimezone
 						preference={account.personalTimezone}
 						onSaved={(personalTimezone) => {
-							// The save also moved the account revision, which only a fresh read carries. Show the new zone
-							// at once, then read the section so the next name or notification save sends the current revision.
 							replace({ ...account, personalTimezone });
 							reload();
 						}}
@@ -130,8 +132,11 @@ function AccountForm({
 					<SessionActions />
 				</SettingRow>
 				<SettingRow label="Delete your account" description={deletionText(viewer)}>
-					{ownsSeat(viewer) ? null : <AccountDeletionDialog section={account} onRequested={onDeletionRequested} />}
+					{ownsSeat(viewer) ? null : (
+						<AccountDeletionDialog section={account} viewer={viewer} onRequested={onDeletionRequested} />
+					)}
 				</SettingRow>
+				{viewer.context === "plant" ? <WikiDefaultSource /> : null}
 			</SectionBody>
 			<SaveFooter
 				section="account"
@@ -158,7 +163,6 @@ function AccountForm({
 	);
 }
 
-/** An Owner's account keeps the church running, so it cannot be deleted here (manual_owner_exception_required). */
 const ownsSeat = (viewer: SettingsViewer) => viewer.context !== "account" && viewer.role === "owner";
 
 function deletionText(viewer: SettingsViewer): string {

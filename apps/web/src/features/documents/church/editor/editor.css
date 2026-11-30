@@ -1,6 +1,13 @@
-/* The paper page of the Church Document editor. The page is white paper in light and dark mode, as the PDF is; only the
-   editor chrome around it follows the theme. Sizes are the PDF's (layouts/doc.tsx, theme.ts): 14px body, 12px small and
-   kicker, 18px section headings and a 40px title, in DM Sans and DM Serif Display. 1 pt of the format is 4/3 px here. */
+@property --ef-text-w {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+@property --ef-box-w {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
 .ef-sheet {
 	container-type: inline-size;
 	width: 100%;
@@ -8,21 +15,22 @@
 	justify-content: center;
 }
 .ef-paper {
-	/* The paper's own text inks. A fill changes --paper-ink and --paper-quiet; these two stay. */
 	--paper-text: #181d19;
 	--paper-text-quiet: #4d5361;
 	--paper-ink: var(--paper-text);
 	--paper-quiet: var(--paper-text-quiet);
 	--paper-line: #dee0e4;
 	--paper-muted: #edf0f4;
-	/* The title, heading numbers and links print in primary as text on white (paletteVars, from the PDF palette). */
 	--paper-accent: var(--tok-primary-text);
 	--paper-primary: var(--paper-text);
+	--ef-paper-w: min(var(--page-w), 100cqi);
+	--ef-paper-pad: clamp(16px, var(--pad-x), 8cqi);
+	--ef-text-w: calc(var(--ef-paper-w) - 2 * var(--ef-paper-pad));
 	position: relative;
 	box-sizing: border-box;
-	width: min(var(--page-w), 100%);
+	width: var(--ef-paper-w);
 	min-height: var(--page-h);
-	padding: clamp(16px, var(--pad-y), 12cqi) clamp(16px, var(--pad-x), 8cqi);
+	padding: clamp(16px, var(--pad-y), 12cqi) var(--ef-paper-pad);
 	background: white;
 	color: var(--paper-ink);
 	font-family: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
@@ -35,11 +43,11 @@
 	display: flex;
 	flex-direction: column;
 }
-/* A strip of the paper page in the template compare: the same paper and nodes, as wide as its column, no page height. */
 .ef-paper.ef-snippet {
-	width: 100%;
+	--ef-paper-w: 100cqi;
+	--ef-paper-pad: 18px;
 	min-height: 0;
-	padding: 14px 18px;
+	padding: 14px var(--ef-paper-pad);
 	box-shadow: 0 0 0 1px var(--ef-line);
 	border-radius: 4px;
 }
@@ -49,9 +57,6 @@
 .ef-paper.ef-snippet .ProseMirror > :last-child {
 	margin-block-end: 0;
 }
-/* Word marks in the template compare (T-82): a removed word is struck through, an added one underlined, each on a
-   light tint with a dark ink of its hue, the same on the white paper and on a title in either theme. The hidden words
-   tell a screen reader where each mark starts and ends. */
 .ef-word {
 	border-radius: 2px;
 	padding-inline: 1px;
@@ -69,8 +74,6 @@
 	text-decoration-line: underline;
 	text-underline-offset: 2px;
 }
-/* A numbered heading is a flex row, which would make each mark an item of its own with a gap before it; a marked one in
-   the compare flows inline, the number before the text as on the page. */
 .ef-paper.ef-snippet .ef-heading-numbered:has(.ef-word) {
 	display: block;
 }
@@ -128,7 +131,7 @@
 	font-weight: 700;
 	color: var(--paper-quiet);
 	text-transform: uppercase;
-	letter-spacing: 0.06em;
+	letter-spacing: var(--ef-label-tracking);
 	margin-bottom: 4px;
 }
 .ef-paper [data-ef-align="center"] {
@@ -147,7 +150,7 @@
 	letter-spacing: 0;
 }
 .ef-paper h1 {
-	font-family: var(--font-dm-serif-display), "DM Serif Display", Georgia, serif;
+	font-family: var(--ef-font-display);
 	font-weight: 400;
 	font-size: 40px;
 	line-height: 1.1;
@@ -204,8 +207,6 @@
 	padding-left: 12px;
 	border-left: 3px solid var(--paper-primary);
 }
-/* A divider is drawn as the PDF draws it (layouts/doc.tsx, divider): a 2 pt rule, a 0.5 pt hairline or a 4 pt bar, in the
-   color its token has in this document. The accent on white uses the renderer's line shade, on a fill the accent itself. */
 .ef-paper hr[data-ef-node="divider"] {
 	border: 0;
 	height: 2.67px;
@@ -260,7 +261,6 @@
 .ef-paper [data-ef-node="spacer"]:hover > span {
 	opacity: 1;
 }
-/* A page break reaches across the margins and shows as the gap between two sheets. */
 .ef-paper [data-ef-node="pageBreak"] {
 	display: grid;
 	place-items: center;
@@ -273,7 +273,7 @@
 	color: var(--ef-text-3, var(--paper-quiet));
 	font-size: 12px;
 	font-weight: 600;
-	letter-spacing: 0.04em;
+	letter-spacing: var(--ef-label-tracking);
 	text-transform: uppercase;
 	user-select: none;
 }
@@ -292,9 +292,10 @@
 	color: var(--paper-accent);
 	text-decoration: underline;
 	text-underline-offset: 2px;
+}
+.ef-paper [contenteditable="true"] a {
 	cursor: text;
 }
-/* The tag mark: a small caps label on an accent tile (layouts/doc.tsx, tagTile). */
 .ef-paper span[data-ef-tag] {
 	display: inline-block;
 	padding: 1px 8px;
@@ -304,7 +305,7 @@
 	font-size: 12px;
 	font-weight: 700;
 	line-height: 1.4;
-	letter-spacing: 0.06em;
+	letter-spacing: var(--ef-label-tracking);
 	text-transform: uppercase;
 }
 .ef-paper span[data-ef-node="field"],
@@ -325,7 +326,6 @@
 	color: var(--paper-quiet);
 	pointer-events: none;
 }
-/* The notice at the foot of a formal or legal document: outside the editable body, so no edit reaches it. */
 .ef-notice {
 	display: flex;
 	flex-wrap: wrap;
@@ -340,8 +340,6 @@
 	user-select: none;
 }
 
-/* ---- columns, box, write-in lines and images (slice 3) ---- */
-/* Columns side by side at the widths the PDF uses: each column takes its share of the width left after the gaps. */
 .ef-paper [data-ef-node="columns"] {
 	display: flex;
 	gap: var(--ef-gap, 16px);
@@ -370,7 +368,6 @@
 .ef-paper [data-ef-node="box"] > :last-child {
 	margin-bottom: 0;
 }
-/* A box: fill and border are tokens; text on a fill takes the contrast color the PDF prints. */
 .ef-paper [data-ef-node="box"] {
 	box-sizing: border-box;
 	padding: var(--ef-pad, 16px);
@@ -429,7 +426,6 @@
 	--paper-ink: var(--on-fill);
 	--paper-quiet: var(--on-fill);
 }
-/* A field or page number chip on a fill is a tint of the fill's own text color, so its text reads on any fill. */
 .ef-paper
 	[data-ef-node="box"]:not([data-box-fill="none"])
 	:is(span[data-ef-node="field"], span[data-ef-node="pageNumber"]) {
@@ -437,7 +433,6 @@
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-fill) 45%, transparent);
 	color: var(--on-fill);
 }
-/* Write-in, signature and date lines: the label is an input, the line is where the person writes. */
 .ef-paper .ef-writein {
 	position: relative;
 	display: flex;
@@ -450,7 +445,7 @@
 .ef-paper .ef-writein-kind {
 	font-size: 11px;
 	font-weight: 700;
-	letter-spacing: 0.06em;
+	letter-spacing: var(--ef-label-tracking);
 	text-transform: uppercase;
 	color: var(--paper-quiet);
 }
@@ -498,7 +493,6 @@
 .ef-paper .ef-writein[data-kind="signature"] .ef-writein-line {
 	height: 32px;
 }
-/* A brand-kit image: a logo or mark fits its box, a photo covers it, as in the PDF. */
 .ef-paper .ef-image {
 	display: flex;
 	margin-bottom: 5.33px;
@@ -542,7 +536,6 @@
 	font-size: 12px;
 	text-align: center;
 }
-/* The header and the footer sit above and below the body on the same paper, with the same text tools. */
 .ef-paper [data-ef-node="pageHeader"],
 .ef-paper [data-ef-node="pageFooter"] {
 	position: relative;
@@ -567,7 +560,7 @@
 	font-size: 11px;
 	font-weight: 700;
 	line-height: 1;
-	letter-spacing: 0.06em;
+	letter-spacing: var(--ef-label-tracking);
 	text-transform: uppercase;
 	color: var(--paper-quiet);
 	user-select: none;
@@ -595,20 +588,21 @@
 	margin-bottom: 0;
 }
 
-/* Tables. Rows are grids that share the column widths the PDF uses (set by the table as --ef-cols). The header, the
-   stripes and the row rules paint as layouts/doc.tsx paints them; the header and the stripe colors are the palette's. */
 .ef-paper .ef-table {
 	margin-bottom: 8px;
 	font-size: 12px;
 	line-height: 1.35;
 }
 .ef-paper .ef-table-scroll {
+	container-type: inline-size;
 	max-width: 100%;
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 	scrollbar-width: thin;
 }
 .ef-paper .ef-table-grid {
+	--ef-box-w: 100cqi;
+	--ef-share: min(1, tan(atan2(var(--ef-box-w), var(--ef-text-w))));
 	display: block;
 	box-sizing: border-box;
 	width: 100%;
@@ -671,7 +665,7 @@
 	font: inherit;
 	font-size: 11px;
 	font-weight: 700;
-	letter-spacing: 0.05em;
+	letter-spacing: var(--ef-label-tracking);
 	text-transform: uppercase;
 	color: inherit;
 	cursor: text;
@@ -736,7 +730,6 @@
 	font-variant-numeric: tabular-nums;
 	text-align: inherit;
 	color: var(--paper-ink);
-	/* The amount boxes show as light boxes, as the PDF's fillable fields do. */
 	box-shadow: 0 0 0 1px var(--paper-line);
 	cursor: text;
 }
@@ -830,10 +823,6 @@
 	color: var(--paper-quiet);
 }
 
-/* ---- conditional text ---- */
-/* The editor always shows the blocks so they can be edited. A dashed frame, sitting in the margin so the text keeps
-   its place, carries the condition and whether it prints with this document's values. A block that does not print now
-   is dimmed. None of this prints: the PDF prints the blocks, or nothing. */
 .ef-paper .ef-if {
 	position: relative;
 	margin: 0 -8px 8px;
@@ -867,7 +856,6 @@
 	border-radius: 999px;
 	font-size: 11px;
 	font-weight: 700;
-	letter-spacing: 0.02em;
 	background: #ddf2e6;
 	color: #025232;
 }
@@ -882,8 +870,6 @@
 .ef-paper .ef-if-body > :last-child {
 	margin-bottom: 0;
 }
-/* A bracketed placeholder such as [date] or [number], highlighted from the text itself: the fill the PDF and the Word
-   file print under it (doc-values.ts, PLACEHOLDER_FILL), with the paper's own ink on it. */
 .ef-paper .ef-placeholder,
 .ef-paper span[data-ef-node="field"].ef-placeholder {
 	background: #fdf0a6;
@@ -892,7 +878,6 @@
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 }
-/* A merge field reads as one unit: a chip with its value. Selected, it takes the focus ring. */
 .ef-paper span[data-ef-node="field"] {
 	cursor: pointer;
 }
@@ -906,7 +891,6 @@
 	outline: 2px solid var(--ef-focus);
 	outline-offset: 1px;
 }
-/* A doctrinal section: a labelled area to fill, framed as the PDF frames it. Empty, it shows the marked blank. */
 .ef-paper .ef-slot {
 	position: relative;
 	margin-bottom: 12px;
@@ -917,13 +901,12 @@
 .ef-paper .ef-slot-label {
 	font-size: 11px;
 	font-weight: 700;
-	letter-spacing: 0.06em;
+	letter-spacing: var(--ef-label-tracking);
 	text-transform: uppercase;
 	color: var(--paper-text-quiet);
 	margin-bottom: 4px;
 	user-select: none;
 }
-/* Empty, the note takes the space and the one empty line lies over its first line, so the caret sits where text goes. */
 .ef-paper .ef-slot-note {
 	display: none;
 	color: var(--paper-text-quiet);
@@ -945,10 +928,7 @@
 	margin-bottom: 0;
 }
 
-/* A plain native document's paper (written/): Letter width, no fixed page height, dividers in the paper's own ink. It
-   has no page setup, so the page box is fixed here. */
 .ef-sheet.ef-native {
-	/* No brand palette: the plain document keeps the Everyfield green for its title and links. */
 	--tok-primary-text: #026b40;
 	--page-w: 816px;
 	--page-h: 640px;
@@ -957,13 +937,11 @@
 }
 .ef-native .ef-paper {
 	--tok-ink: var(--paper-text);
-	/* A table's header and stripes take the Everyfield theme's muted fill, its rules the paper's line (T-100). */
 	--tok-muted: var(--paper-muted);
 	--on-muted: var(--paper-text);
 	--tok-border: var(--paper-line);
 }
 
-/* A plain document's table read-only (written/NativeProse.tsx): the editor's cells, with nothing to click or type. */
 .ef-paper span.ef-read-head {
 	display: block;
 	cursor: default;

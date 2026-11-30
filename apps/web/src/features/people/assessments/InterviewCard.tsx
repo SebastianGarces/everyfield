@@ -14,16 +14,20 @@ import {
 	Radio,
 	RadioGroup,
 	Textarea,
-	useToast,
+	TextButton,
+	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { startTransition, useId, useOptimistic, useState, useTransition } from "react";
 import type { Wait } from "../../../components/save/model.ts";
+import { localToday } from "../../../components/clock.ts";
 import { NoticeInDialog, RecordDialog, SaveNotice, useSaveIntent } from "../../../components/save/parts.tsx";
-import { STAGE_LABEL, throughStore } from "../model.ts";
-import { LocalDay, useStore } from "../parts.tsx";
-import { loadInterviews, recordInterview } from "./actions.ts";
+import { STAGE_LABEL } from "../model.ts";
+import { throughStore } from "../person.store.ts";
+import { LocalDay, usePersonState } from "../parts.tsx";
+import { recordInterview } from "./actions.ts";
+import { loadInterviews } from "../fetch.ts";
 import {
 	advancedStage,
 	CRITERIA,
@@ -34,7 +38,6 @@ import {
 	RESULT_LABEL,
 	RESULT_STATUS,
 	RESULTS,
-	today,
 	withRecord,
 	type CriterionKey,
 	type Interview,
@@ -53,7 +56,7 @@ type Draft = {
 type Editing = { draft: Draft; problem?: string };
 const RATING_OPTIONS = RATINGS.map((r) => ({ value: r, label: RATING_LABEL[r] }));
 const blank = (): Draft => ({
-	occurredOn: today(),
+	occurredOn: localToday(),
 	result: "",
 	nextSteps: "",
 	maturity: { rating: "", notes: "" },
@@ -69,12 +72,6 @@ const RATING_TONE = {
 	fail: "bg-magenta-100 text-magenta-600",
 } as const;
 
-/**
- * The interview (REQ-PPL-013, 020): the latest one's five criteria, result and next steps, with earlier ones below.
- * Any result means the interview happened, so saving one moves an earlier stage to Interviewed in the same save; a
- * later stage stays. The new interview and the stage show at once while it saves; a refusal takes both back and opens
- * the form again with the answers and the reason.
- */
 export function InterviewCard({
 	personId,
 	personName,
@@ -87,7 +84,6 @@ export function InterviewCard({
 	onSaved,
 	corrected,
 }: RecordProps<Interviews>) {
-	const toast = useToast();
 	const history = useHistory(
 		initial,
 		(page) => loadInterviews(personId, page),
@@ -95,9 +91,8 @@ export function InterviewCard({
 	);
 	const [shown, expect] = useOptimistic(history.items, withRecord<Interview>);
 	const [, start] = useTransition();
-	// Another change to this person is saving: the card waits, and Check again waits for it (C65, C68).
-	useStore(store);
-	const form = useSaveIntent<Editing>({ explain: recordProblem, busy: () => store.get().pending !== null });
+	usePersonState(store);
+	const form = useSaveIntent<Editing>({ explain: recordProblem, busy: () => store.getState().pending !== null });
 	const wait = form.wait;
 	const [open, setOpen] = useState(false);
 	const first = firstName(personName);
@@ -139,7 +134,7 @@ export function InterviewCard({
 					store,
 					"interview",
 					(v: { person: { stage: PlantPerson["stage"]; revision: string } }) =>
-						({ ...store.get().saved, stage: v.person.stage, revision: v.person.revision }) as PlantPerson,
+						({ ...store.getState().saved, stage: v.person.stage, revision: v.person.revision }) as PlantPerson,
 				),
 				ok: (value) => {
 					const moved = value.person.stageChange;
@@ -163,7 +158,7 @@ export function InterviewCard({
 
 	return (
 		<Card className="min-w-0">
-			<CardHeader className="mb-3">
+			<CardHeader>
 				<CardHeading>
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
 						<CardTitle size="sm">Interview</CardTitle>
@@ -173,7 +168,7 @@ export function InterviewCard({
 							</StatusBadge>
 						) : null}
 					</div>
-					<CardDescription className="text-sm">
+					<CardDescription className="leading-(--text-sm--line-height)">
 						{latest ? (
 							<>
 								<LocalDay day={latest.occurredOn} /> ·{" "}
@@ -223,16 +218,16 @@ export function InterviewCard({
 					) : null}
 					{earlier.length > 0 || history.next !== null ? (
 						<div className="mt-3 border-t border-line pt-3">
-							<button
-								type="button"
+							<TextButton
 								aria-expanded={open}
 								onClick={() => setOpen(!open)}
-								className="cursor-pointer rounded-xs text-sm font-medium text-ink-2 underline-offset-[3px] hover:underline"
+								underline="hover"
+								className="text-sm text-ink-2"
 							>
 								{open
 									? "Hide earlier interviews"
 									: `Earlier interviews (${Math.max(history.total - 1, earlier.length)})`}
-							</button>
+							</TextButton>
 							{open ? (
 								<>
 									<ul className="mt-2 flex flex-col">
@@ -319,7 +314,6 @@ function InterviewDialog({
 	onClose,
 	onSubmit,
 }: {
-	/** The card's last save is in flight or unknown (C68): saving waits, and the form keeps its answers. */
 	wait: Wait;
 	editing: Editing;
 	personName: string;
@@ -333,7 +327,6 @@ function InterviewDialog({
 	const setCriterion = (k: CriterionKey, patch: Partial<Draft[CriterionKey]>) =>
 		setDraft((d) => ({ ...d, [k]: { ...d[k], ...patch } }));
 	const complete = draft.occurredOn !== "" && draft.result !== "" && CRITERIA.every((k) => draft[k].rating !== "");
-	// The refusal stays until the refused date changes, so the same date is not sent again.
 	const futureDate = editing.problem === "future_date" && draft.occurredOn === editing.draft.occurredOn;
 	return (
 		<RecordDialog
@@ -369,7 +362,7 @@ function InterviewDialog({
 				<Input
 					type="date"
 					value={draft.occurredOn}
-					max={today()}
+					max={localToday()}
 					onChange={(e) => setDraft((d) => ({ ...d, occurredOn: e.target.value }))}
 				/>
 			</Field>
@@ -402,13 +395,13 @@ function InterviewDialog({
 					aria-describedby={touched && draft.result === "" ? `${resultId}-error` : undefined}
 					value={draft.result}
 					onValueChange={(result) => setDraft((d) => ({ ...d, result: result as Result }))}
-					className="grid grid-cols-2 gap-x-4 max-app-sm:grid-cols-1"
+					className="grid grid-cols-2 max-app-sm:grid-cols-1"
 				>
 					{RESULTS.map((r) => (
-						<Radio key={r} value={r} label={RESULT_LABEL[r]} className="py-2" />
+						<Radio key={r} value={r} label={RESULT_LABEL[r]} />
 					))}
 				</RadioGroup>
-				<div aria-live="polite" className="empty:hidden">
+				<div aria-live="polite" className="empty:sr-only">
 					{touched && draft.result === "" ? (
 						<p id={`${resultId}-error`} className="text-xs font-medium text-magenta-600">
 							Choose a result.

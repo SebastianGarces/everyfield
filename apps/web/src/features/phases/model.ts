@@ -7,14 +7,10 @@ import {
 	type PhasesError,
 	type ReasonProblem,
 } from "@everyfield/contracts/phases";
+import { dayText, type Outcome as Shared, lost } from "@everyfield/contracts/common";
 
-// The journey screen's pure model: labels, messages and the optimistic journey. No React and no server code, so the
-// UI tests can call it directly.
+export type Outcome<T> = Shared<T, PhasesError["code"], { error: PhasesError }>;
 
-/** A server action's answer: the operation's reply, or "lost" when the request never reached a database answer. */
-export type Outcome<T> = { status: "ok"; value: T } | { status: "refused"; error: PhasesError } | { status: "lost" };
-
-/** The seven phases as the track labels them (prototype #/intelligence). */
 export const SHORT_NAME: readonly string[] = [
 	"Discovery",
 	"Core group",
@@ -31,12 +27,31 @@ const DIRECTION_LABEL: Record<Direction, string> = {
 	backward: "Moved back",
 };
 
-/** What a timeline entry is called. */
 export function entryTitle(entry: JourneyEntry): string {
 	if (entry.kind === "creation") return "Church created";
 	if (entry.kind === "initial_declaration") return "Declared at setup";
+	if (entry.kind === "launch_sunday") return "Launch Sunday held";
+	if (entry.kind === "gathering") return `${entry.name} reached`;
 	return DIRECTION_LABEL[entry.direction];
 }
+
+export function entryDetail(entry: JourneyEntry): string {
+	if (entry.kind === "launch_sunday")
+		return `Held ${dayText(entry.actualDate, { weekday: "short" })}. The phase stays as it is.`;
+	if (entry.kind === "gathering")
+		return `Reached ${dayText(entry.reachedOn, { weekday: "short" })}. The phase stays as it is.`;
+	return entry.fromPhase === null
+		? `Started at Phase ${entry.toPhase}`
+		: `Phase ${entry.fromPhase} → Phase ${entry.toPhase}`;
+}
+
+export const POST_LAUNCH_MEASURES = [
+	{
+		key: "guest_follow_up_48h",
+		label: "Guests followed up within 48 hours",
+		note: "Not measured yet. Everyfield has no post-launch follow-up source, so Vision Meeting follow-ups from before launch don't count here.",
+	},
+] as const;
 
 export const REASON_MESSAGE: Record<ReasonProblem, string> = {
 	empty: "Write a short reason for the move.",
@@ -44,7 +59,6 @@ export const REASON_MESSAGE: Record<ReasonProblem, string> = {
 	reserved: "That sentence is kept for setup declarations. Write the reason in your own words.",
 };
 
-/** The message a refused or lost change shows next to the control that sent it. */
 export function refusalMessage(outcome: Exclude<Outcome<unknown>, { status: "ok" }>): string {
 	if (outcome.status === "lost")
 		return "Everyfield's answer did not come back, so the phase may not have changed. Try again: the same change will not apply twice.";
@@ -63,17 +77,22 @@ export function refusalMessage(outcome: Exclude<Outcome<unknown>, { status: "ok"
 	}
 }
 
-/**
- * One request key per intent: the same move or declaration from the same revision reuses its key, so a retry after a
- * lost answer replays the first write instead of applying it again. A settled answer (ok or refused) drops the key.
- */
+export function atPhase<T>(items: readonly T[], phase: PhaseNumber, what: string): T {
+	const item = items[phase];
+	if (item === undefined) throw new Error(`No ${what} for phase ${phase}`);
+	return item;
+}
+
 export function requestKeys(fresh: () => string) {
 	const keys = new Map<string, string>();
 	return {
 		keyFor(intent: readonly unknown[]) {
 			const id = JSON.stringify(intent);
-			if (!keys.has(id)) keys.set(id, fresh());
-			return keys.get(id)!;
+			const known = keys.get(id);
+			if (known !== undefined) return known;
+			const key = fresh();
+			keys.set(id, key);
+			return key;
 		},
 		settle(intent: readonly unknown[]) {
 			keys.delete(JSON.stringify(intent));
@@ -81,24 +100,21 @@ export function requestKeys(fresh: () => string) {
 	};
 }
 
-/** A server action's call, with a rejected one (offline, a dropped connection) read as a lost answer. */
 export async function sent<T>(call: () => Promise<Outcome<T>>): Promise<Outcome<T>> {
 	try {
 		return await call();
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 
 export type Journey = { state: JourneyState; entries: JourneyEntry[] };
 
-/** The journey with a new entry and state: the confirmed answer, or the optimistic one before it. */
 export function withEntry(journey: Journey, state: JourneyState, entry: JourneyEntry): Journey {
 	return { state, entries: [...journey.entries.filter((e) => e.id !== entry.id), entry] };
 }
 
 const PENDING_ID = "00000000-0000-4000-8000-000000000000" as JourneyEntry["id"];
-/** The entry a move shows before the server answers. The server's own entry replaces it. */
 export function pendingMove(
 	journey: Journey,
 	to: PhaseNumber,
@@ -121,7 +137,6 @@ export function pendingMove(
 	} as JourneyEntry;
 	return withEntry(journey, { ...journey.state, phase: to, declarable: false }, entry);
 }
-/** The entry a declaration shows before the server answers. */
 export function pendingDeclaration(
 	journey: Journey,
 	to: PhaseNumber,
@@ -140,7 +155,6 @@ export function pendingDeclaration(
 }
 export const isPending = (entry: JourneyEntry) => entry.id === PENDING_ID;
 
-/** "Nov 2, 2026" in the plant's time zone, the same on the server and in the browser. */
 export function entryDate(occurredAt: string, timeZone: string): string {
 	return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone }).format(
 		new Date(occurredAt),

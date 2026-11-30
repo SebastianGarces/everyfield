@@ -1,8 +1,3 @@
-// T-82 word marks inside a changed block: the pure word compare beside the block compare. No database.
-//   node --test tests/integration/documents/word-compare.test.mts
-//   Criterion 10: exact removed, added and kept runs for a reworded sentence, a list with one changed item,
-//   whitespace-only and punctuation changes, merge fields as units, formatting-only changes and the fall-back.
-//   Criteria 2, 3, 5, 6, 7 through the same table: headings, title and footer, settings, columns, fields.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
@@ -13,22 +8,33 @@ import {
 	type DocDocument,
 	type DocTemplate,
 	type InlineNode,
+	type Mark,
+	type ParagraphNode,
+	type PageSetup,
+	type Token,
 	type WordChanges,
 } from "../../../packages/contracts/src/documents/format/index.ts";
 
-const t = (text: string, marks?: unknown[]) => ({ type: "text", text, ...(marks ? { marks } : {}) }) as InlineNode;
-const field = (key: string) => ({ type: "field", attrs: { key } }) as InlineNode;
-const p = (...content: InlineNode[]) => ({ type: "paragraph", content }) as BlockNode;
-const h = (level: 1 | 2 | 3, text: string) => ({ type: "heading", attrs: { level }, content: [t(text)] }) as BlockNode;
-const bullets = (...items: string[]) =>
-	({ type: "bulletList", content: items.map((text) => ({ type: "listItem", content: [p(t(text))] })) }) as BlockNode;
-const columns = (...texts: string[]) =>
-	({ type: "columns", content: texts.map((text) => ({ type: "column", content: [p(t(text))] })) }) as BlockNode;
-const box = (fill: string, text: string) => ({ type: "box", attrs: { fill }, content: [p(t(text))] }) as BlockNode;
+const t = (text: string, marks?: Mark[]): InlineNode => ({ type: "text", text, ...(marks ? { marks } : {}) });
+const field = (key: string): InlineNode => ({ type: "field", attrs: { key } });
+const p = (...content: InlineNode[]): ParagraphNode => ({ type: "paragraph", content });
+const h = (level: 1 | 2 | 3, text: string): BlockNode => ({
+	type: "heading",
+	attrs: { level },
+	content: [t(text)],
+});
+const bullets = (...items: string[]): BlockNode => ({
+	type: "bulletList",
+	content: items.map((text) => ({ type: "listItem", content: [p(t(text))] })),
+});
+const columns = (...texts: string[]): BlockNode => ({
+	type: "columns",
+	content: texts.map((text) => ({ type: "column", content: [p(t(text))] })),
+});
+const box = (fill: Token, text: string): BlockNode => ({ type: "box", attrs: { fill }, content: [p(t(text))] });
 const body = (document: BlockNode, template: BlockNode) =>
 	wordChanges({ id: 0, part: "body", kind: "changed", document, template });
 
-/** A side's runs as compact strings: "=kept", "-removed", "+added". */
 const read = (side: WordChanges & { show: "words" }, which: "document" | "template") =>
 	side[which].map((line) =>
 		line.map((run) => `${run.op === "kept" ? "=" : run.op === "removed" ? "-" : "+"}${run.text}`),
@@ -50,7 +56,6 @@ describe("INV-word-compare: the word compare", () => {
 			template: [["=We meet every Sunday at the ", "+new community center", "= for worship and prayer."]],
 			notes: [],
 		});
-		// Offsets count the line as the editor does, so a mark covers exactly the run.
 		const w = changes as WordChanges & { show: "words" };
 		assert.deepEqual(
 			w.document[0]!.map((run) => [run.from, run.to]),
@@ -86,7 +91,6 @@ describe("INV-word-compare: the word compare", () => {
 		});
 		assert.deepEqual(body(h(2, "Our values"), h(3, "Our values")), { show: "notes", notes: ["settings"] });
 		assert.deepEqual(body(box("muted", "Note"), box("accent", "Note")), { show: "notes", notes: ["settings"] });
-		// Words and a setting both changed: the words are marked and the note still says so.
 		assert.deepEqual(words(body(h(2, "Our values"), h(3, "Your values"))).notes, ["settings"]);
 	});
 
@@ -97,7 +101,6 @@ describe("INV-word-compare: the word compare", () => {
 			notes: [],
 		});
 		assert.deepEqual(body(p(t("Come  and see.")), p(t("Come and see."))), { show: "notes", notes: ["spacing"] });
-		// An inserted phrase is marked from its first word to its last, not from the space before it.
 		assert.deepEqual(words(body(p(t("Come and see.")), p(t("Come and see for yourself.")))), {
 			document: [["=Come and see."]],
 			template: [["=Come and see ", "+for yourself", "=."]],
@@ -129,10 +132,8 @@ describe("INV-word-compare: the word compare", () => {
 			template: [["+You are invited", "= to {church.name} this Sunday."]],
 			notes: [],
 		});
-		// The field takes one place in the editor's count.
 		const w = changes as WordChanges & { show: "words" };
 		assert.deepEqual(w.document[0]!.at(-1), { op: "kept", text: " to {church.name} this Sunday.", from: 7, to: 25 });
-		// Two different fields: the field is replaced whole, never split.
 		assert.deepEqual(words(body(p(t("Led by "), field("pastor.name")), p(t("Led by "), field("church.name")))), {
 			document: [["=Led by ", "-{pastor.name}"]],
 			template: [["=Led by ", "+{church.name}"]],
@@ -181,8 +182,12 @@ describe("INV-word-compare: the word compare", () => {
 	});
 
 	test("INV-word-compare: a block that only differs by a field's value is still not listed", () => {
-		const page = { size: "letter", orientation: "portrait", margin: { top: 72, right: 72, bottom: 72, left: 72 } };
-		const tpl = {
+		const page: PageSetup = {
+			size: "letter",
+			orientation: "portrait",
+			margin: { top: 72, right: 72, bottom: 72, left: 72 },
+		};
+		const tpl: DocTemplate = {
 			format: "everyfield.doc/1",
 			kind: "template",
 			id: "x",
@@ -193,8 +198,8 @@ describe("INV-word-compare: the word compare", () => {
 			fields: [{ key: "church.name", label: "Church", type: "text" }],
 			page,
 			body: { type: "doc", content: [p(t("Welcome to "), field("church.name"))] },
-		} as unknown as DocTemplate;
-		const doc = { ...tpl, kind: "document", data: { "church.name": "Grace" } } as unknown as DocDocument;
+		};
+		const doc: DocDocument = { ...tpl, kind: "document", origin: null, data: { "church.name": "Grace" } };
 		const listed: DocDifference[] = compareWithTemplate(doc, tpl);
 		assert.deepEqual(listed, []);
 	});

@@ -3,6 +3,7 @@ import {
 	FORMAT_SCHEMA,
 	IMPORT_BYTES_MAX,
 	IMPORT_TOO_LARGE,
+	nativeBody,
 	nativeFromText,
 	TABLE_LIMITS,
 	type DocNode,
@@ -24,16 +25,23 @@ export class ImportRejected extends Error {
 	}
 }
 
-/**
- * UTF-8 text or a modern Word document, as a native body: text lands as one paragraph for each line, a Word file keeps
- * its headings, lists, links and tables. Legacy Word, macros and remote targets are refused. The caller still checks the body
- * against the format rules.
- */
 export function readImport(bytes: Uint8Array, format: "text" | "docx"): DocNode {
 	if (bytes.length > IMPORT_BYTES_MAX) throw new ImportRejected(IMPORT_TOO_LARGE);
 	if (isOle(bytes)) throw new ImportRejected("Legacy Word documents are not accepted.");
 	if (format === "text") return nativeFromText(readText(bytes));
 	return readDocx(bytes);
+}
+
+export function parseImport(bytes: Uint8Array, format: "text" | "docx"): { body: DocNode } | { problem: string } {
+	let read: DocNode;
+	try {
+		read = readImport(bytes, format);
+	} catch (error) {
+		if (error instanceof ImportRejected) return { problem: error.message };
+		throw error;
+	}
+	const parsed = nativeBody.safeParse(read);
+	return parsed.success ? { body: parsed.data } : { problem: "This file is too large for one document." };
 }
 
 function isOle(bytes: Uint8Array) {
@@ -118,8 +126,6 @@ function unzip(bytes: Uint8Array, started: number) {
 	return entries;
 }
 
-/** Inflates one entry, stopping at the size its header declares: the 40 MiB cap counts declared sizes, so an entry
- * that inflates past its own declaration is refused before the extra bytes are allocated. */
 function inflate(raw: Buffer, declared: number) {
 	try {
 		return inflateRawSync(raw, { maxOutputLength: Math.max(1, declared) });
@@ -135,17 +141,15 @@ function refuseName(name: string) {
 		throw new ImportRejected("The Word file is not a valid document.");
 }
 
-/** The folder of the part a relationships file belongs to: `word/_rels/document.xml.rels` is `word/document.xml`'s, so
- * its targets resolve from `word/`; the package's own `_rels/.rels` resolves from the root. */
 function sourceDir(relsName: string) {
 	const at = relsName.lastIndexOf("_rels/");
 	return relsName.slice(0, Math.max(0, at)).split("/").filter(Boolean);
 }
 
-/** Whether a part target stays inside the package once resolved from `dir` (OPC part names, ECMA-376 part 2 9.3). */
 function insidePackage(target: string, dir: readonly string[]) {
 	const path = target.startsWith("/") ? [] : [...dir];
-	for (const part of target.split(/[?#]/, 1)[0]!.split("/")) {
+	const [file = ""] = target.split(/[?#]/, 1);
+	for (const part of file.split("/")) {
 		if (part === "..") {
 			if (!path.length) return false;
 			path.pop();
@@ -155,14 +159,11 @@ function insidePackage(target: string, dir: readonly string[]) {
 }
 
 function refuseExternal(xml: string, dir: readonly string[]) {
-	// Self-closing or not: readLinks reads both forms, so both are checked.
 	const tags = xml.match(/<Relationship\b[^>]*>/gi) ?? [];
 	for (const tag of tags) {
 		const external = attr(tag, "TargetMode")?.toLowerCase() === "external";
 		const target = attr(tag, "Target") ?? "";
 		const type = (attr(tag, "Type") ?? "").toLowerCase();
-		// A part target may climb to a sibling folder (textutil links `../docProps/meta.xml`) but not out of the package.
-		// An external target is not a part, so any `..` in it points at the disk around the file.
 		const outside = external ? target.split("/").includes("..") : !insidePackage(target, dir);
 		if (outside || target.toLowerCase().startsWith("file:"))
 			throw new ImportRejected("The Word file points outside the document.");
@@ -175,11 +176,6 @@ function attr(tag: string, name: string) {
 	const found = new RegExp(String.raw`\b${name}\s*=\s*"([^"]*)"`, "i").exec(tag);
 	return found?.[1] ?? null;
 }
-
-// The Word structure the import keeps (T-99): headings by style name or outline level, bulleted and numbered lists from
-// numbering.xml, links to safe addresses and line breaks; and (T-111) tables as plain native tables of text columns.
-// Everything else stays a paragraph. Each part is read with
-// bounded regular expressions, so a malformed or missing part leaves its paragraphs plain instead of throwing.
 
 type Style = {
 	name: string;
@@ -205,29 +201,32 @@ type Open = {
 };
 type Node = { type: string; attrs?: Record<string, unknown>; content?: Node[]; text?: string; marks?: unknown[] };
 
+function schemaNode(name: string) {
+	const node = FORMAT_SCHEMA.nodes[name];
+	if (!node) throw new Error(`The document format has no ${name} node.`);
+	return node;
+}
 const LIST_MAX = Math.min(
-	FORMAT_SCHEMA.nodes.bulletList!.content!.max ?? Infinity,
-	FORMAT_SCHEMA.nodes.orderedList!.content!.max ?? Infinity,
+	schemaNode("bulletList").content?.max ?? Infinity,
+	schemaNode("orderedList").content?.max ?? Infinity,
 );
 const CHAIN_MAX = 20;
-const LABEL_MAX = FORMAT_SCHEMA.nodes.table!.attrs.columns!.of!.props!.label!.max ?? 80;
-/** Word's on/off values that mean off (ECMA-376 ST_OnOff). */
+const LABEL_MAX = schemaNode("table").attrs.columns?.of?.props?.label?.max ?? 80;
 const OFF = new Set(["0", "false", "off"]);
 const val = (body: string, tag: string) => {
 	const found = new RegExp(String.raw`<w:${tag}\b[^>]*?\bw:val\s*=\s*"([^"]*)"`).exec(body);
-	return found ? decodeEntities(found[1]!) : null;
+	return found ? decodeEntities(found[1] ?? "") : null;
 };
 const int = (value: string | null) => {
 	const n = value === null ? NaN : Number.parseInt(value, 10);
 	return Number.isInteger(n) && n >= 0 ? n : null;
 };
 
-/** The paragraph styles by id: name, parent, outline level and the numbering each sets. Drops each style's change record. */
 function readStyles(xml: string | undefined) {
 	const styles = new Map<string, Style>();
-	for (const found of (xml ?? "").matchAll(/<w:style\b([^>]*)>([\s\S]*?)<\/w:style>/g)) {
-		const id = attr(found[1]!, "w:styleId");
-		const body = found[2]!.replace(/<w:pPrChange\b[\s\S]*?<\/w:pPrChange>/g, "");
+	for (const [, head = "", inner = ""] of (xml ?? "").matchAll(/<w:style\b([^>]*)>([\s\S]*?)<\/w:style>/g)) {
+		const id = attr(head, "w:styleId");
+		const body = inner.replace(/<w:pPrChange\b[\s\S]*?<\/w:pPrChange>/g, "");
 		if (id === null || styles.has(id)) continue;
 		styles.set(decodeEntities(id), {
 			name: (val(body, "name") ?? "").trim().toLowerCase(),
@@ -239,7 +238,6 @@ function readStyles(xml: string | undefined) {
 	return styles;
 }
 
-/** A style and the styles it is based on, nearest first, cycle-safe. */
 function* chain(styles: Map<string, Style>, id: string | null) {
 	const seen = new Set<string>();
 	for (let at = id; at !== null && !seen.has(at) && seen.size < CHAIN_MAX;) {
@@ -251,10 +249,6 @@ function* chain(styles: Map<string, Style>, id: string | null) {
 	}
 }
 
-/**
- * Word levels 1 to 9 by style name ("heading 2") or outline level (0 is level 1). Levels 4 to 9 read as level 3; outline
- * level 9 is Word's body text, not a heading.
- */
 const capped = (level: number) => Math.min(level, 3) as 1 | 2 | 3;
 function headingOf(styles: Map<string, Style>, open: Open): 1 | 2 | 3 | null {
 	if (open.outline !== null) return open.outline <= 8 ? capped(open.outline + 1) : null;
@@ -266,34 +260,33 @@ function headingOf(styles: Map<string, Style>, open: Open): 1 | 2 | 3 | null {
 	return null;
 }
 
-/** Each numbering instance's top-level format: its override, else its abstract definition's level 0. */
 function readNumbering(xml: string | undefined, styles: Map<string, Style>): Numbering {
 	const levels = (body: string) => {
 		const out = new Map<number, string>();
-		for (const lvl of body.matchAll(/<w:lvl\b([^>]*)>([\s\S]*?)<\/w:lvl>/g)) {
-			const ilvl = int(attr(lvl[1]!, "w:ilvl"));
-			const fmt = val(lvl[2]!, "numFmt");
+		for (const [, head = "", inner = ""] of body.matchAll(/<w:lvl\b([^>]*)>([\s\S]*?)<\/w:lvl>/g)) {
+			const ilvl = int(attr(head, "w:ilvl"));
+			const fmt = val(inner, "numFmt");
 			if (ilvl !== null && fmt !== null && !out.has(ilvl)) out.set(ilvl, fmt);
 		}
 		return out;
 	};
 	const abstracts = new Map<string, { levels: Map<number, string>; link: string | null }>();
-	for (const found of (xml ?? "").matchAll(/<w:abstractNum\b([^>]*)>([\s\S]*?)<\/w:abstractNum>/g)) {
-		const id = attr(found[1]!, "w:abstractNumId");
+	for (const [, head = "", inner = ""] of (xml ?? "").matchAll(
+		/<w:abstractNum\b([^>]*)>([\s\S]*?)<\/w:abstractNum>/g,
+	)) {
+		const id = attr(head, "w:abstractNumId");
 		if (id !== null && !abstracts.has(id))
-			abstracts.set(id, { levels: levels(found[2]!), link: val(found[2]!, "numStyleLink") });
+			abstracts.set(id, { levels: levels(inner), link: val(inner, "numStyleLink") });
 	}
 	const nums = new Map<string, { abstract: string | null; overrides: Map<number, string> }>();
-	for (const found of (xml ?? "").matchAll(/<w:num\b([^>]*)>([\s\S]*?)<\/w:num>/g)) {
-		const id = attr(found[1]!, "w:numId");
-		if (id !== null && !nums.has(id))
-			nums.set(id, { abstract: val(found[2]!, "abstractNumId"), overrides: levels(found[2]!) });
+	for (const [, head = "", inner = ""] of (xml ?? "").matchAll(/<w:num\b([^>]*)>([\s\S]*?)<\/w:num>/g)) {
+		const id = attr(head, "w:numId");
+		if (id !== null && !nums.has(id)) nums.set(id, { abstract: val(inner, "abstractNumId"), overrides: levels(inner) });
 	}
 	const format = (numId: string, hops: number): "bullet" | "ordered" | null => {
 		const num = nums.get(numId);
 		if (!num) return null;
 		const abstract = num.abstract === null ? undefined : abstracts.get(num.abstract);
-		// A list defined by a numbering style takes its levels from the numbering that style sets.
 		if (abstract && !abstract.levels.size && abstract.link && hops < 2)
 			for (const style of chain(styles, abstract.link))
 				if (style.numId && style.numId !== numId) return format(style.numId, hops + 1);
@@ -302,7 +295,6 @@ function readNumbering(xml: string | undefined, styles: Map<string, Style>): Num
 	return (numId) => format(numId, 0);
 }
 
-/** The document's hyperlink relationships whose address passes the native link rule. */
 function readLinks(xml: string | undefined) {
 	const links = new Map<string, string>();
 	for (const [tag] of (xml ?? "").matchAll(/<Relationship\b[^>]*>/gi)) {
@@ -316,10 +308,6 @@ function readLinks(xml: string | undefined) {
 	return links;
 }
 
-/**
- * The list a numbered paragraph belongs to. Its kind is the numbering instance's top level, whatever the paragraph's
- * own level, so numbered steps with bulleted sub-points stay one numbered list.
- */
 function listOf(word: Word, open: Open) {
 	let numId = open.numId;
 	for (const style of chain(word.styles, open.style)) numId ??= style.numId;
@@ -328,7 +316,6 @@ function listOf(word: Word, open: Open) {
 	return kind ? { kind, numId } : null;
 }
 
-/** Runs of text with the same link join into one text node; a link mark holds its exact address. */
 function inlineNodes(inline: Inline[]) {
 	const out: Node[] = [];
 	let href: string | null = null;
@@ -345,34 +332,27 @@ function inlineNodes(inline: Inline[]) {
 	return out;
 }
 
-/** One Word table cell as read: the grid columns it spans, whether it continues a vertical merge, and its runs, with a
- * hardBreak wherever a paragraph or line break ends a piece of its text. */
 type WordCell = { span: number; continued: boolean; items: Inline[] };
 type WordRow = { header: boolean; cells: WordCell[] };
 
-/** A cell's runs as one line: pieces of text join with a single space and the ends are trimmed. */
 function cellLine(items: Inline[]) {
 	const out: (Inline & { type: "text" })[] = [];
 	let gap = false;
 	for (const item of items) {
 		if (item.type === "hardBreak") gap = out.length > 0;
 		else if (item.text) {
-			if (gap && !/\s$/.test(out.at(-1)!.text) && !/^\s/.test(item.text))
+			const last = out.at(-1);
+			if (gap && last && !/\s$/.test(last.text) && !/^\s/.test(item.text))
 				out.push({ type: "text", text: " ", href: null });
 			gap = false;
 			out.push({ ...item });
 		}
 	}
-	while (out.length && !(out[0]!.text = out[0]!.text.trimStart())) out.shift();
-	while (out.length && !(out.at(-1)!.text = out.at(-1)!.text.trimEnd())) out.pop();
+	for (let first = out[0]; first && !(first.text = first.text.trimStart()); first = out[0]) out.shift();
+	for (let last = out.at(-1); last && !(last.text = last.text.trimEnd()); last = out.at(-1)) out.pop();
 	return out;
 }
 
-/**
- * A Word table as native tables (T-111 rulings a to d): text columns as wide as the widest row, a header from Word's
- * marked first row when every label fits, and at most the format's row limit per table. Null when the table is wider
- * than the format allows or has no cells, so its paragraphs stay as they are.
- */
 function wordTables(rows: WordRow[]): Node[] | null {
 	const width = rows.reduce(
 		(most, row) =>
@@ -392,11 +372,13 @@ function wordTables(rows: WordRow[]): Node[] | null {
 		while (cells.length < width) cells.push([]);
 		return cells;
 	});
-	const labels = rows[0]?.header ? grid[0]!.map((cell) => cell.map((piece) => piece.text).join("")) : null;
-	const header = !!labels && labels.every((label) => label.length <= LABEL_MAX);
+	const [first] = grid;
+	const labels = rows[0]?.header && first ? first.map((cell) => cell.map((piece) => piece.text).join("")) : null;
+	const headerLabels = labels?.every((label) => label.length <= LABEL_MAX) ? labels : null;
+	const header = headerLabels !== null;
 	const columns = Array.from({ length: width }, (_, i) => ({
 		id: `c${i + 1}`,
-		label: header ? labels![i]! : `Column ${i + 1}`,
+		label: headerLabels?.[i] ?? `Column ${i + 1}`,
 		type: "text",
 		width: 0,
 	}));
@@ -420,13 +402,6 @@ function wordTables(rows: WordRow[]): Node[] | null {
 	return tables;
 }
 
-/**
- * The body of a Word document. Paragraphs in the body keep their heading level or list; paragraphs in tables and text
- * boxes stay plain. A text box inside a paragraph lands after the paragraph's text before it, so no text moves. A table
- * in the body (not in a text box) is read twice: its paragraphs land as plain paragraphs, and its rows and cells are
- * collected; when it closes, a table the format can hold replaces those paragraphs. A table nested in a cell adds its
- * text to that cell.
- */
 function wordBody(xml: string, word: Word): DocNode {
 	const blocks: Node[] = [];
 	const stack: Open[] = [];
@@ -481,7 +456,6 @@ function wordBody(xml: string, word: Word): DocNode {
 			add({ type: "text", text: decodeEntities(xml.slice(textFrom, found.index)), href: links.at(-1) ?? null });
 			inText = false;
 		}
-		// The fallback copy of a drawing repeats its text box, and a change record repeats old properties.
 		if (/^(mc:Fallback|w:(p|r|tc|tr|tbl)PrChange)$/.test(name)) {
 			if (!selfClosing) skipDepth += closing ? -1 : 1;
 			continue;
@@ -564,22 +538,16 @@ function wordBody(xml: string, word: Word): DocNode {
 			inText = true;
 			textFrom = found.index + found[0].length;
 		} else if (name === "w:br" || name === "w:cr") add({ type: "hardBreak" });
-		// A tab in a run reads as a space; a tab stop in w:pPr is caught above.
 		else if (name === "w:tab") add({ type: "text", text: " ", href: links.at(-1) ?? null });
 	}
-	// Text and paragraphs the file never closes still land, so no text is lost.
 	if (inText) add({ type: "text", text: decodeEntities(xml.slice(textFrom)), href: links.at(-1) ?? null });
-	while (stack.length) {
-		const open = stack.pop()!;
-		if (!(open.split && !open.inline.length)) emit(open);
-	}
+	for (let open = stack.pop(); open; open = stack.pop()) if (!(open.split && !open.inline.length)) emit(open);
 	if (!printable) throw new ImportRejected("Imported text is empty.");
-	while (blocks.length && blocks.at(-1)!.type === "paragraph" && !blocks.at(-1)!.content) blocks.pop();
+	for (let last = blocks.at(-1); last?.type === "paragraph" && !last.content; last = blocks.at(-1)) blocks.pop();
 	return { type: "doc", content: blocks } as DocNode;
 }
 
 const NAMED: Record<string, string> = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" };
-/** A code point XML 1.0 allows in a document (its Char production). */
 const xmlChar = (n: number) =>
 	n === 0x9 ||
 	n === 0xa ||
@@ -588,20 +556,18 @@ const xmlChar = (n: number) =>
 	(n >= 0xe000 && n <= 0xfffd) ||
 	(n >= 0x10000 && n <= 0x10ffff);
 
-/** The five named entities and `&#N;` / `&#xN;` references, in one pass so `&amp;#38;` stays `&#38;`. A reference to a
- * character XML forbids stays as written. */
 function decodeEntities(value: string) {
 	return value.replace(/&(?:#(\d{1,7})|#x([0-9a-fA-F]{1,6})|(lt|gt|quot|apos|amp));/g, (whole, dec, hex, named) => {
-		if (named) return NAMED[named]!;
+		if (named) return NAMED[named] ?? whole;
 		const n = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
 		return xmlChar(n) ? String.fromCodePoint(n) : whole;
 	});
 }
 
 function u16(bytes: Uint8Array, offset: number) {
-	return bytes[offset]! | (bytes[offset + 1]! << 8);
+	return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint16(offset, true);
 }
 
 function u32(bytes: Uint8Array, offset: number) {
-	return (bytes[offset]! | (bytes[offset + 1]! << 8) | (bytes[offset + 2]! << 16) | (bytes[offset + 3]! << 24)) >>> 0;
+	return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(offset, true);
 }

@@ -1,24 +1,20 @@
 "use client";
 
+import { countWord } from "@everyfield/contracts/common";
 import { buttonVariants, Card, CardHeader, CardHeading, CardTitle, IntentLink } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
 import { listText, pairHref } from "./model.ts";
 import type { DuplicateHints as Hints } from "./server.ts";
 
-/**
- * Possible duplicates of this person (REQ-PPL-016): people who share a normalized email or phone, or the same name.
- * Hints only, never proof of identity. Owners and Admins open the side-by-side review from here; Members see the hint
- * and the other person's page. Nothing shows when there is no hint.
- */
 export function DuplicateHints({ personId, hints, canReview }: { personId: string; hints: Hints; canReview: boolean }) {
 	if (!hints.items.length) return null;
 	return (
 		<Card as="section" aria-labelledby="duplicates-title">
-			<CardHeader className="mb-1">
+			<CardHeader>
 				<CardHeading>
 					<CardTitle size="sm" id="duplicates-title">
-						{hints.items.length === 1 ? "Possible duplicate" : "Possible duplicates"}
+						{countWord(hints.items.length, "Possible duplicate")}
 					</CardTitle>
 				</CardHeading>
 			</CardHeader>

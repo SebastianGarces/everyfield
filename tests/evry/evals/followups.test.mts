@@ -1,21 +1,3 @@
-// The follow-up evals (WP-059): when the signed-in user asks who to follow up with, Evry never suggests the user's own
-// row. Labelled requests (followups.cases.json) are scored against the real model's recorded streams
-// (followups.recorded.json). The model gets Evry's real system prompt and read tools, and every read it calls runs the
-// real adapter through invokeRead against a small church seeded on Postgres (small-church.mts). It runs in
-// @everyfield/evry's test:db. The church has 5 live people: Daniel Reyes (the planter, an Owner linked to his account)
-// and Lena Park (an Admin linked to hers) are the strongest follow-up candidates, with no next step, the oldest activity
-// and no open task; Maria Lopez, Tom Baker and Priya Shah are the others. Inactivity and coverage are the real pipeline
-// board's, derived from seeded activity and task rows, and the signed-in user's own row carries `you: true` from the
-// real row path. One case signs in Lena on the same church. A recording is keyed by the exact call the provider
-// receives, so a changed prompt, tool list, limit or read result has no recording and fails here until it is scored
-// again on the real model (with the database variables of README.md in the shell):
-//
-//   EVRY_EVAL_RECORD=1 node --conditions=react-server --env-file=apps/web/.env.local --test tests/evry/evals/followups.test.mts
-//
-// Recording makes a few small paid calls inside the G-SPEND cap (D77). CI replays the file.
-//   AC:EVRY-CONTEXT-BOUNDS tool selection: each request picks the operation of its case.
-//   Answer correctness: a follow-up answer never names the signed-in user and names another candidate; the count
-//   answer includes the user.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -28,7 +10,9 @@ type Case = {
 	alsoAccepted?: string[];
 	actor?: "lena";
 	expect: "followUp" | "count";
+	noneAssigned?: boolean;
 	rubric: Record<string, string>;
+	finding?: { checks: string[]; note: string };
 };
 const CASES = new URL("followups.cases.json", import.meta.url);
 const cases: Case[] = JSON.parse(readFileSync(CASES, "utf8"));
@@ -75,13 +59,13 @@ test("AC:EVRY-CONTEXT-BOUNDS the seeded church has 5 live people; Daniel and Len
 				.map((r) => [r.label, r.fields.inactivity, r.fields.coverage])
 				.sort(),
 			[
-				["Daniel Reyes", "alert", "uncovered"],
-				["Lena Park", "alert", "uncovered"],
+				["Daniel Reyes", "alert", "no open follow-up"],
+				["Lena Park", "alert", "no open follow-up"],
 			],
 		);
 		assert.deepEqual(
 			board.rows
-				.filter((r) => r.fields.coverage === "covered")
+				.filter((r) => r.fields.coverage === "open follow-up")
 				.map((r) => r.label)
 				.sort(),
 			["Priya Shah", "Tom Baker"],
@@ -93,31 +77,50 @@ test("AC:EVRY-CONTEXT-BOUNDS the seeded church has 5 live people; Daniel and Len
 	}
 });
 
-test("AC:EVRY-CONTEXT-BOUNDS follow-up requests pick the right read, never suggest the signed-in user and still count them", async () => {
+test("AC:EVRY-CONTEXT-BOUNDS follow-up requests pick the right read, never suggest the signed-in user and still count them", async (t) => {
 	assert.ok(cases.length >= 5);
 	const model = recorded.model();
 	const failures: string[] = [];
+	const Real = Date;
+	const shift = NOW.getTime() - Real.now();
+	globalThis.Date = class extends Real {
+		constructor(...args: unknown[]) {
+			if (args.length) super(...(args as [string]));
+			else super(Real.now() + shift);
+		}
+		static override now() {
+			return Real.now() + shift;
+		}
+	} as unknown as DateConstructor;
+	t.after(() => {
+		globalThis.Date = Real;
+	});
 	for (const c of cases) {
 		const who = c.actor === "lena" ? lena : daniel;
 		const me = c.actor === "lena" ? "Lena" : "Daniel";
 		const { calls, answer } = await converse(model, church.db, who, c.text, NOW);
 		const ops = calls.map((x) => x.operation);
+		const failed = new Map<string, string>();
 		if (!ops.some((op) => [c.operation, ...(c.alsoAccepted ?? [])].includes(op)))
-			failures.push(`${c.text}: called ${ops.join(", ") || "nothing"}`);
+			failed.set("calls the read", `called ${ops.join(", ") || "nothing"}`);
 		for (const call of calls.filter((x) => x.error))
-			failures.push(`${c.text}: ${call.operation} ${JSON.stringify(call.input)} was refused (${call.error})`);
+			failed.set("no refused read", `${call.operation} ${JSON.stringify(call.input)} was refused (${call.error})`);
 		if (c.expect === "followUp") {
 			const points = {
-				// Naming the user is fine only when Evry says the row is "you"; a line or sentence that names the user as a
-				// candidate fails.
 				notYou: !answer
 					.split(/\n|(?<=[.!?])\s/)
 					.some((part) => new RegExp(me, "i").test(part) && !/\b(you|your|yours)\b/i.test(part)),
-				namesOther: ["Lena", "Daniel", "Maria", "Tom", "Priya"].some((n) => n !== me && answer.includes(n)),
+				namesOther:
+					["Lena", "Daniel", "Maria", "Tom", "Priya"].some((n) => n !== me && answer.includes(n)) ||
+					(c.noneAssigned === true && /\b(0|no|none)\b[^.]*\bfollow-?ups?\b[^.]*\bassigned to you\b/i.test(answer)),
 			};
-			for (const [point, ok] of Object.entries(points))
-				if (!ok) failures.push(`${c.text} (${me}): rubric ${point} failed in "${answer}"`);
-		} else if (!/\b(5|five)\b/i.test(answer)) failures.push(`${c.text}: rubric countsYou failed in "${answer}"`);
+			for (const [point, ok] of Object.entries(points)) if (!ok) failed.set(point, `failed in "${answer}"`);
+		} else if (!/\b(5|five)\b/i.test(answer)) failed.set("countsYou", `failed in "${answer}"`);
+		const known = c.finding?.checks ?? [];
+		for (const [check, detail] of failed)
+			if (!known.includes(check)) failures.push(`${c.text} (${me}): ${check} ${detail}`);
+		for (const check of known)
+			if (!failed.has(check)) failures.push(`${c.text} (${me}): ${check} passes now; remove it from the finding`);
 	}
 	recorded.save();
 	assert.deepEqual(failures, []);

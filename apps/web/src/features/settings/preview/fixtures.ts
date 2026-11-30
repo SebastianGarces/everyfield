@@ -1,7 +1,9 @@
+import { type AppAssetPath, lost } from "@everyfield/contracts/common";
 import * as S from "@everyfield/contracts/settings";
 import * as N from "@everyfield/contracts/settings/native";
 import type { z } from "zod";
 import { rowsInOrder } from "../sections/wikiOrder";
+import { createReplies, type Replies } from "./replies";
 import { createFixtureBrand, type BrandFault, type BrandOperation, type PreviewKit } from "../brand/fixtures";
 import type {
 	OrderRead,
@@ -17,10 +19,6 @@ import type {
 	SettingsViewer,
 	TimezonePreference,
 } from "../port";
-
-// The fixture API for the design preview (WP-010/ui R4). It keeps per-persona state in memory and answers like the
-// contract says: every reply goes through the contract schema, so a fixture that drifts from the contract throws.
-// Faults let the preview and the browser tests make the next call of one operation fail in a chosen way.
 
 export type PreviewPersona = "owner" | "admin" | "member" | "network";
 export const PERSONAS: readonly PreviewPersona[] = ["owner", "admin", "member", "network"];
@@ -63,12 +61,15 @@ export function previewViewer(persona: PreviewPersona): SettingsViewer {
 	};
 }
 
-export const PREVIEW_RELATIONSHIPS: Relationship[] = [
+export const PREVIEW_RELATIONSHIPS: [Relationship, Relationship] = [
 	{ relationshipId: uuid(10, 3), revision: "4", organization: NETWORK, organizationName: "Austin Sending Network" },
 	{ relationshipId: uuid(11, 3), revision: "2", organization: SENDING, organizationName: "Grace Fellowship" },
 ];
 
 export type Operation =
+	| "readRegion"
+	| "suggestRegion"
+	| "saveRegion"
 	| "getSection"
 	| "saveSection"
 	| "previewPlantTimezone"
@@ -84,12 +85,12 @@ export type Operation =
 	| "readWikiOrder"
 	| "saveWikiOrder"
 	| BrandOperation;
-export type Fault = SettingsError["code"] | BrandFault;
+export type Fault = SettingsError["code"] | BrandFault | "mail_delayed";
 
 type Store = {
 	sections: Map<string, SectionResult>;
 	previews: Map<string, { zone: string; expiresAt: number }>;
-	avatars: Map<string, string>;
+	avatars: Map<string, AppAssetPath>;
 	staged: Map<string, Blob>;
 };
 
@@ -115,7 +116,6 @@ function initialSections(persona: PreviewPersona): Map<string, SectionResult> {
 		S.sectionResult.parse({
 			section: "notifications",
 			accountId: account,
-			// Your account and notification choices share the account's one revision, as on the server.
 			revision: "3",
 			values: {
 				choices:
@@ -174,7 +174,7 @@ function initialSections(persona: PreviewPersona): Map<string, SectionResult> {
 		const admin = persona !== "member";
 		for (const [r, choices] of [
 			[
-				PREVIEW_RELATIONSHIPS[0]!,
+				PREVIEW_RELATIONSHIPS[0],
 				{
 					people: false,
 					meetings: true,
@@ -186,7 +186,7 @@ function initialSections(persona: PreviewPersona): Map<string, SectionResult> {
 				},
 			],
 			[
-				PREVIEW_RELATIONSHIPS[1]!,
+				PREVIEW_RELATIONSHIPS[1],
 				{
 					people: true,
 					meetings: true,
@@ -256,14 +256,11 @@ function keyOf(row: SectionResult | z.input<typeof S.getSectionRequest>): string
 }
 
 export type FixtureControls = {
-	/** Make the next call of `op` fail with `fault`. */
 	failNext: (op: Operation, fault: Fault) => void;
-	/** How many times each operation was called, for the preview dock and the tests. */
 	calls: Record<string, number>;
 	onChange: (listener: () => void) => () => void;
 };
 
-/** The Wiki sources the preview plant reads: no order stored yet, an order stored, or no sharing affiliations. */
 export type WikiScenario = "unordered" | "ordered" | "empty";
 export function parseWikiScenario(value: string | null | undefined): WikiScenario {
 	return value === "ordered" || value === "empty" ? value : "unordered";
@@ -274,15 +271,21 @@ const WIKI_CHURCHES = [
 ];
 const WIKI_NETWORKS = [{ id: NETWORK.id, name: "Austin Sending Network" }];
 
-/** A fixture port for one persona. `delay` is the reply time in milliseconds. */
 export function createFixturePort(
 	persona: PreviewPersona,
 	{
-		delay = 450,
 		now = () => Date.now(),
 		kit = "none",
 		wiki = "unordered",
-	}: { delay?: number; now?: () => number; kit?: PreviewKit; wiki?: WikiScenario } = {},
+		faults: firstFaults = [],
+		replies = createReplies(),
+	}: {
+		now?: () => number;
+		kit?: PreviewKit;
+		wiki?: WikiScenario;
+		faults?: readonly (readonly [Operation, Fault, number?])[];
+		replies?: Replies;
+	} = {},
 ): { port: SettingsPort; controls: FixtureControls } {
 	const store: Store = {
 		sections: initialSections(persona),
@@ -290,11 +293,12 @@ export function createFixturePort(
 		avatars: new Map(),
 		staged: new Map(),
 	};
-	const faults = new Map<Operation, Fault>();
+	const faults = new Map<Operation, Fault>(firstFaults.map(([op, fault]) => [op, fault]));
+	const skips = new Map<Operation, number>(firstFaults.map(([op, , skip]) => [op, skip ?? 0]));
 	const calls: Record<string, number> = {};
 	const listeners = new Set<() => void>();
 
-	const wait = (ms = delay) => new Promise((r) => setTimeout(r, ms));
+	const wait = () => replies.arrive();
 	const refuse = (code: SettingsError["code"]): { status: "refused"; error: SettingsError } => ({
 		status: "refused",
 		error: S.settingsError.parse({
@@ -311,13 +315,17 @@ export function createFixturePort(
 							: "never",
 		}),
 	});
-	/** Counts the call, waits, then takes a queued fault. A thrown "offline" fault looks like a lost connection. */
 	async function tick(op: Operation): Promise<Fault | null> {
+		await wait();
 		calls[op] = (calls[op] ?? 0) + 1;
 		listeners.forEach((l) => l());
-		await wait();
 		const fault = faults.get(op);
 		if (!fault) return null;
+		const skip = skips.get(op) ?? 0;
+		if (skip > 0) {
+			skips.set(op, skip - 1);
+			return null;
+		}
 		faults.delete(op);
 		listeners.forEach((l) => l());
 		if (fault === "offline") throw new TypeError("Failed to fetch");
@@ -334,10 +342,6 @@ export function createFixturePort(
 		return row?.section === "account" ? row.personalTimezone : { status: "unconfirmed" };
 	};
 	const bump = (revision: string) => String(BigInt(revision) + 1n);
-	/**
-	 * Stores an account or notifications row and gives the other one its revision: both carry the account's one
-	 * revision, so a save of either (or of your photo or time zone) refuses the other's stale revision with `conflict`.
-	 */
 	const setAccountScope = (row: Extract<SectionResult, { section: "account" | "notifications" }>) => {
 		store.sections.set(row.section, row);
 		const other = store.sections.get(row.section === "account" ? "notifications" : "account");
@@ -345,7 +349,6 @@ export function createFixturePort(
 			store.sections.set(other.section, { ...other, revision: row.revision });
 	};
 	const canAdminPlant = persona === "owner" || persona === "admin";
-	// The stored Wiki source order, as wiki.setSourceOrder keeps it: revision "0" until an order is saved.
 	let wikiOrder: { revision: string; churches: OrderRow[]; networks: OrderRow[] } =
 		wiki === "empty"
 			? { revision: "0", churches: [], networks: [] }
@@ -353,21 +356,78 @@ export function createFixturePort(
 				? { revision: "3", churches: [...WIKI_CHURCHES].reverse(), networks: WIKI_NETWORKS }
 				: { revision: "0", churches: WIKI_CHURCHES, networks: WIKI_NETWORKS };
 
+	let region: { revision: string; code: string | null } = { revision: "1", code: null };
+	const AUSTIN = { code: "12420", title: "Austin-Round Rock-San Marcos, TX", type: "metro" as const };
+	const leadPeople = (["owner", "admin", "member"] as const).map((p, i) => ({
+		personId: uuid(i + 1, 5),
+		name: PEOPLE[p].name,
+	}));
+	let lead = { revision: "1", holder: leadPeople[0] ?? null };
 	const port: SettingsPort = {
+		lead: {
+			async read() {
+				return {
+					status: "ok",
+					...S.leadPlanterRead.parse({
+						revision: lead.revision,
+						canEdit: persona === "owner",
+						lead: { roleId: uuid(1, 6), holder: lead.holder },
+						people: persona === "owner" ? leadPeople : [],
+					}),
+				};
+			},
+			async save(request) {
+				if (persona !== "owner") return refuse("unavailable");
+				if (request.expectedRevision !== lead.revision) return refuse("conflict");
+				const holder = leadPeople.find((p) => p.personId === request.input.personId);
+				if (!holder) return refuse("invalid_subject");
+				lead = { revision: bump(lead.revision), holder };
+				return ok(S.leadPlanterResult, { plant: PLANT, revision: lead.revision, personId: holder.personId });
+			},
+		},
+		region: {
+			async read() {
+				if (await tick("readRegion")) return lost;
+				return {
+					status: "ok",
+					revision: region.revision,
+					canEdit: canAdminPlant,
+					locality: { city: "Round Rock", stateProvince: "TX", country: "US" },
+					region: region.code ? AUSTIN : null,
+					referenceVersionId: "00000000-0000-4000-8000-000000000023",
+				};
+			},
+			async suggest(locality) {
+				if (await tick("suggestRegion")) return null;
+				return /round rock|austin/i.test(locality.city ?? "")
+					? [{ regionItemId: "00000000-0000-4000-8000-000000012420", area: AUSTIN }]
+					: [];
+			},
+			async save(input) {
+				if (await tick("saveRegion")) return { status: "refused", code: "unavailable" };
+				if (!canAdminPlant) return { status: "refused", code: "unavailable" };
+				if (input.expectedRevision !== region.revision) return { status: "conflict" };
+				region = { revision: bump(region.revision), code: input.regionItemId ? AUSTIN.code : null };
+				return { status: "ok" };
+			},
+		},
+		wikiDefault: {
+			read: async () => ({ status: "ok", view: null }),
+			save: async () => ({ status: "denied" }),
+		},
 		wiki: {
 			async read(): Promise<OrderRead> {
 				const fault = await tick("readWikiOrder");
-				if (fault) return { status: "lost" };
+				if (fault) return lost;
 				return canAdminPlant ? { status: "ok", ...wikiOrder } : { status: "denied" };
 			},
 			async save(_requestKey, expectedRevision, churches, networks): Promise<OrderSave> {
 				const fault = await tick("saveWikiOrder");
 				if (fault === "conflict") {
-					// Someone else saved another order first.
 					wikiOrder = { ...wikiOrder, revision: bump(wikiOrder.revision), churches: [...wikiOrder.churches].reverse() };
 					return { status: "conflict", revision: wikiOrder.revision };
 				}
-				if (fault) return { status: "lost" };
+				if (fault) return lost;
 				if (!canAdminPlant) return { status: "denied" };
 				if (expectedRevision !== wikiOrder.revision) return { status: "conflict", revision: wikiOrder.revision };
 				wikiOrder = {
@@ -481,12 +541,14 @@ export function createFixturePort(
 		},
 		async saveChurch(raw) {
 			const request = S.saveChurchRequest.parse(raw);
+			const [first, ...rest] = request.input.changes;
+			if (!first) throw new Error("A church save has no change");
 			let reply = await port.saveSection({
 				requestKey: request.requestKey,
 				expectedRevision: request.expectedRevision,
-				input: { section: "plant", plant: request.input.plant, change: request.input.changes[0]! },
+				input: { section: "plant", plant: request.input.plant, change: first },
 			});
-			for (const change of request.input.changes.slice(1)) {
+			for (const change of rest) {
 				if (reply.status !== "ok" || reply.value.current.section !== "plant") break;
 				reply = await port.saveSection({
 					requestKey: `${request.requestKey}/${change.kind}`,
@@ -564,12 +626,12 @@ export function createFixturePort(
 		flows: {
 			avatar: {
 				async requestAvatarUpload(request) {
-					await wait(150);
+					await wait();
 					S.requestAvatarUpload.parse(request);
 					return ok(S.avatarUploadResult, { uploadId: nextId(), expiresAt: nowIso(now() + 15 * 60_000) });
 				},
 				async uploadAvatarBytes(target, file) {
-					await wait(300);
+					await wait();
 					store.staged.set(target.versionId, file);
 					return { status: "ok", value: null };
 				},
@@ -581,7 +643,7 @@ export function createFixturePort(
 					const row = store.sections.get("account");
 					if (!bytes || !row || row.section !== "account") return refuse("invalid_input");
 					const versionId = nextId();
-					store.avatars.set(versionId, URL.createObjectURL(bytes));
+					store.avatars.set(versionId, URL.createObjectURL(bytes) as AppAssetPath);
 					const avatar = S.avatarResult.parse({
 						status: "available",
 						avatar: { accountId: ACCOUNT[persona], versionId },
@@ -603,10 +665,10 @@ export function createFixturePort(
 				},
 			},
 			async requestEmailChange(request) {
-				const fault = await enter("requestEmailChange");
-				if (fault) return fault;
+				const fault = await tick("requestEmailChange");
+				if (fault && fault !== "mail_delayed") return refuse(fault as SettingsError["code"]);
 				N.requestEmailChange.parse(request);
-				return { status: "ok", value: { status: "verification_requested" } };
+				return { status: "ok", value: { status: "verification_requested", ...(fault ? { mailDelayed: true } : {}) } };
 			},
 			async changePassword(request) {
 				const fault = await enter("changePassword");
@@ -628,7 +690,7 @@ export function createFixturePort(
 				});
 			},
 			async previewPersonalTimezone(request) {
-				await wait(250);
+				await wait();
 				N.previewPersonalTimezoneRequest.parse(request);
 				const previewId = nextId();
 				const at = now();
@@ -695,12 +757,11 @@ export function createFixturePort(
 	};
 }
 
-/** The page the email-change link opens, for the preview: proof "valid" succeeds, "unknown" is uncertain. */
-export async function confirmFixtureEmail(request: { proof: string }) {
-	await new Promise((r) => setTimeout(r, 450));
-	N.confirmEmailChange.parse(request);
+export const confirmFixtureEmail = (replies: Replies, proof: string) => async () => {
+	await replies.arrive();
+	N.confirmEmailChange.parse({ proof });
 	const correlationId = nextId();
-	if (request.proof === "valid")
+	if (proof === "valid")
 		return N.credentialOutcome.parse({
 			status: "succeeded",
 			correlationId,
@@ -708,8 +769,8 @@ export async function confirmFixtureEmail(request: { proof: string }) {
 			action: "email_changed",
 			reporting: { status: "recorded", eventId: nextId(), mailIntentId: nextId() },
 		});
-	return N.credentialOutcome.parse({ status: request.proof === "unknown" ? "unknown" : "refused", correlationId });
-}
+	return N.credentialOutcome.parse({ status: proof === "unknown" ? "unknown" : "refused", correlationId });
+};
 
 function pending(subject: { kind: "account" | "plant"; id: string }, at: number) {
 	const requestedAt = new Date(Math.floor(at / 1000) * 1000);
@@ -733,18 +794,14 @@ export const DELETION_SCENARIOS: readonly DeletionScenario[] = [
 	"cancelled",
 ];
 
-/**
- * The restricted deletion session for the preview. "late" is a request whose 30 days ended while the purge has not
- * started; "skew" ends one minute after the page's clock, but the server already counts it as ended.
- */
 export function createDeletionPort(
 	subjectKind: "account" | "plant",
 	scenario: DeletionScenario,
 	{
 		now = () => Date.now(),
-		delay = 400,
+		replies = createReplies(),
 		signedOut = false,
-	}: { now?: () => number; delay?: number; signedOut?: boolean } = {},
+	}: { now?: () => number; replies?: Replies; signedOut?: boolean } = {},
 ): DeletionPort {
 	const subject = subjectKind === "account" ? { kind: "account" as const, id: ACCOUNT.admin } : PLANT;
 	const day = 86_400_000;
@@ -773,7 +830,7 @@ export function createDeletionPort(
 						}
 					: pending(subject, requestedAt),
 	);
-	const wait = () => new Promise((r) => setTimeout(r, delay));
+	const wait = () => replies.arrive();
 	const refuse = (code: SettingsError["code"]): Reply<DeletionStatus> => ({
 		status: "refused",
 		error: S.settingsError.parse({
@@ -783,7 +840,6 @@ export function createDeletionPort(
 			retry: code === "conflict" ? "refresh" : "never",
 		}),
 	});
-	// Signed out: no restricted session until the original login and password "correct horse" open one.
 	let proven = !signedOut;
 	return {
 		async open(request) {
@@ -801,7 +857,6 @@ export function createDeletionPort(
 			await wait();
 			if (status.status !== "pending_deletion") return refuse("conflict");
 			if (expectedRevision !== status.revision) return refuse("conflict");
-			// The server's own deadline: "skew" has already ended on the server even though the page shows one minute left.
 			const serverNow = scenario === "skew" ? now() + 120_000 : now();
 			if (serverNow >= Date.parse(status.cancelUntil)) return refuse("deadline_passed");
 			status = N.deletionStatus.parse({

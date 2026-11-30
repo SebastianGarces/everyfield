@@ -1,53 +1,62 @@
 import type { LanguageModelV4, LanguageModelV4Middleware } from "@ai-sdk/provider";
 import { createOpenAI } from "@ai-sdk/openai";
+import { chatPath, evryAvailable, providerAllowed } from "@everyfield/db/provider";
 import { APICallError, wrapLanguageModel } from "ai";
 import { LIMITS } from "../context/limits.ts";
-import { scriptedModel } from "./scripted.ts";
 
-/**
- * USD per million tokens. Every input token counts at the full rate, also when the provider served it from cache. A call
- * with more than `longContextAbove` input tokens costs twice the input rate and 1.5 times the output rate.
- */
 export type Price = { input: number; output: number; longContextAbove: number };
-/** A paid model's price and the deployment's monthly limit, in millionths of a US dollar. */
 export type Spend = { price: Price; capMicroUsd: number };
 export type QualifiedModel =
-	{ status: "qualified"; id: string; model: LanguageModelV4; spend?: Spend } | { status: "unavailable" };
+	| { status: "qualified"; id: string; model: LanguageModelV4; spend?: Spend }
+	| { status: "unavailable"; releaseGate?: "blocked" }
+	| { status: "paused" };
 
-/** The paid models Sebastian approved (D77), with OpenAI's standard prices from 2026-10-21. */
 const OPENAI: Record<string, Price> = { "gpt-6-luna": { input: 0.1, output: 0.5, longContextAbove: 272_000 } };
-/** Two databases (shared development and production) share D77's 40 USD a month. */
 const DEFAULT_CAP_USD = 20;
+const DEFAULT_DISCOVERY_DAILY_QUESTIONS = 30;
 
-/**
- * evry.selectQualifiedModel, from the server environment only. Off Vercel, EVRY_SCRIPTED_MODEL=1 selects the
- * deterministic scripted model that local previews and every automated test use; it wins over everything else, so a
- * test never makes a paid call. A deployment selects a paid model only when it names an approved one in EVRY_MODEL
- * and has OPENAI_API_KEY; then EVRY_MONTHLY_CAP_USD (default 20) limits its monthly spend. Otherwise a turn ends with
- * a truthful model_unavailable. A routing hint or model choice never changes authority.
- */
+export function discoveryDailyQuestions(env: Record<string, string | undefined> = process.env) {
+	const limit = Number(env.EVRY_DISCOVERY_DAILY_QUESTIONS || DEFAULT_DISCOVERY_DAILY_QUESTIONS);
+	return Number.isSafeInteger(limit) && limit >= 0 ? limit : DEFAULT_DISCOVERY_DAILY_QUESTIONS;
+}
+
 export function selectQualifiedModel(env: Record<string, string | undefined> = process.env): QualifiedModel {
-	// Vercel sets VERCEL_ENV on every deployment; local previews and test runs have none.
-	if (env.EVRY_SCRIPTED_MODEL === "1" && !env.VERCEL_ENV)
-		return { status: "qualified", id: "evry-scripted", model: withTransientRetry(scriptedModel()) };
+	const paid = paidModel(env);
+	if (paid) return { status: "qualified", ...paid, model: withTransientRetry(paid.model) };
+	return evryAvailable(env) ? { status: "unavailable" } : { status: "unavailable", releaseGate: "blocked" };
+}
+
+export function paidModel(
+	env: Record<string, string | undefined>,
+): { id: string; model: LanguageModelV4; spend: Spend } | null {
 	const id = env.EVRY_MODEL ?? "";
 	const price = Object.hasOwn(OPENAI, id) ? OPENAI[id] : undefined;
 	const cap = Number(env.EVRY_MONTHLY_CAP_USD || DEFAULT_CAP_USD);
-	if (!price || !env.OPENAI_API_KEY || !(cap >= 0)) return { status: "unavailable" };
+	const path = chatPath(id);
+	if (!providerAllowed(env, path)) return null;
+	if (!price || !env.OPENAI_API_KEY || !(cap >= 0)) return null;
 	return {
-		status: "qualified",
 		id,
-		model: withTransientRetry(createOpenAI({ apiKey: env.OPENAI_API_KEY })(id)),
+		model: withoutProviderState(createOpenAI({ apiKey: env.OPENAI_API_KEY, baseURL: path.baseURL })(id)),
 		spend: { price, capMicroUsd: Math.round(cap * 1_000_000) },
 	};
 }
 
+function withoutProviderState(model: LanguageModelV4): LanguageModelV4 {
+	return wrapLanguageModel({
+		model,
+		middleware: {
+			specificationVersion: "v4",
+			transformParams: async ({ params }) => ({
+				...params,
+				providerOptions: { ...params.providerOptions, openai: { ...params.providerOptions?.openai, store: false } },
+			}),
+		},
+	}) as LanguageModelV4;
+}
+
 const transient = (error: unknown) => APICallError.isInstance(error) && error.isRetryable;
 
-/**
- * Two transient model retries with 1-second then 3-second backoff, inside the turn's wall-time budget (the caller's
- * abort signal ends the wait). Failures that are not transient, and errors after the stream started, are not retried.
- */
 export function transientRetry(
 	sleep = (ms: number, signal?: AbortSignal) =>
 		new Promise<void>((resolve, reject) => {

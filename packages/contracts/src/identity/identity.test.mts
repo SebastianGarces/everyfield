@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	accountName,
 	DASHBOARD_HOME,
 	invalidSessionReturn,
 	landingFor,
@@ -24,7 +25,6 @@ test("INV-identity: safe navigation rejects authority changes and expired-sessio
 		"/a/..//evil.test",
 		"/path\nnext",
 		"/%0d%0aLocation:evil",
-		// INV-boundary: double-encoded backslash and newline stay refused.
 		"/%255cforeign",
 		"/%250aheader",
 	]) {
@@ -34,22 +34,27 @@ test("INV-identity: safe navigation rejects authority changes and expired-sessio
 		assert.equal(invalidSessionReturn(value), "/signin");
 });
 
-test("AC:TARGET-IDN-028 landingFor sends a signed-in person to a safe returnTo, else onboarding, else the dashboard home", () => {
-	assert.equal(DASHBOARD_HOME, "/people");
+test("AC:TARGET-IDN-028 AC:CASE-ADM-004 landingFor sends a finished seat to a safe returnTo, else its home, and setup never skips", () => {
+	assert.equal(DASHBOARD_HOME, "/overview");
 	const done = { status: "active", plant: "complete" } as const;
 	assert.equal(landingFor({ ...done, returnTo: "/settings/sharing" }), "/settings/sharing");
 	assert.equal(landingFor({ ...done, returnTo: "/documents" }), "/documents");
-	assert.equal(landingFor({ status: "pending_domain", plant: "none", returnTo: "/documents" }), "/documents");
+	assert.equal(landingFor({ status: "active", plant: "none", returnTo: "/documents" }), "/documents");
 	assert.equal(landingFor({ status: "pending_domain", plant: "none" }), "/onboarding");
 	assert.equal(landingFor({ status: "active", plant: "incomplete" }), "/onboarding");
 	assert.equal(landingFor({ status: "active", plant: "none" }), "/onboarding");
-	assert.equal(landingFor(done), "/people");
-	// An organization seat lands on its plants, not on church setup (WP-047a); a returnTo still wins.
+	assert.equal(landingFor(done), "/overview");
+	for (const returnTo of ["/overview", "/overview?setup=done", "/people", "/home"]) {
+		assert.equal(landingFor({ status: "active", plant: "incomplete", returnTo }), "/onboarding", returnTo);
+		assert.equal(landingFor({ status: "pending_domain", plant: "none", returnTo }), "/onboarding", returnTo);
+	}
 	assert.equal(landingFor({ status: "active", plant: "organization" }), "/network");
+	assert.equal(landingFor({ status: "active", plant: "discovery" }), "/my-discovery");
+	assert.equal(landingFor({ status: "active", plant: "discovery", returnTo: "/wiki" }), "/wiki");
 	assert.equal(landingFor({ status: "active", plant: "organization", returnTo: "/notifications" }), "/notifications");
-	assert.equal(landingFor({ ...done, returnTo: null }), "/people");
+	assert.equal(landingFor({ ...done, returnTo: null }), "/overview");
 	for (const returnTo of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)"]) {
-		assert.equal(landingFor({ ...done, returnTo }), "/people", returnTo);
+		assert.equal(landingFor({ ...done, returnTo }), "/overview", returnTo);
 		assert.equal(landingFor({ status: "active", plant: "incomplete", returnTo }), "/onboarding", returnTo);
 		assert.equal(landingFor({ status: "pending_domain", plant: "none", returnTo }), "/onboarding", returnTo);
 	}
@@ -66,4 +71,10 @@ test("BUG-PR551: a seat change that leaves a duty remaining is partial, never ch
 	assert.equal(seatMutationResult.safeParse(result("noop", "remaining")).success, false);
 	assert.equal(seatMutationResult.safeParse(result("partial", "remaining")).success, true);
 	assert.equal(seatMutationResult.safeParse(result("changed", "needs_owner")).success, true);
+});
+
+test("an account is named by who owns it", () => {
+	assert.equal(accountName("plant"), "church plant account");
+	assert.equal(accountName("sending_church"), "sending church account");
+	assert.equal(accountName("sending_network"), "network account");
 });

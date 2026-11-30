@@ -1,57 +1,87 @@
 import { fixture, ok, refused, waitingOnLock } from "../../../support/fixture.mts";
-import { sql } from "../../../../packages/db/node_modules/drizzle-orm/index.js";
+import { recorded, untouched } from "../../../support/recorded.mts";
+import { sql, type SQL } from "../../../../packages/db/src/query.ts";
+import {
+	authorityOf,
+	church,
+	noReminders,
+	reads,
+	has,
+	StubClient,
+	withStatus,
+	type Reply,
+	type Row,
+} from "../people-support.mts";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
-import { RequestActor } from "../../../../packages/domain/src/access/session.ts";
-import { PeopleReadContext } from "../../../../packages/domain/src/people/core.ts";
-import { claimDue, finishClaim } from "../../../../apps/web/src/server/jobs/queue.ts";
-import { runDueImports } from "../../../../apps/web/src/server/people/run-imports.ts";
+import { owner } from "../../../../packages/contracts/src/common/index.ts";
+import type { WriteTx } from "../../../../packages/domain/src/access/session.ts";
+import { PeopleReadContext, type Context, type WriteContext } from "../../../../packages/domain/src/people/core.ts";
+import { claimDue, finishClaim } from "../../../../packages/domain/src/jobs/queue.ts";
+import { runDueImports } from "../../../../apps/web/src/features/people/import-export/run-imports.ts";
 import {
+	commitments,
 	executeBulkImport,
+	interviews,
 	listDuplicatePairs,
 	peopleCsv as csv,
 	peopleMerge,
 	runPeopleImport,
-	peopleReader,
 	peopleWriter as people,
 	personFields as fields,
 	retryStoredImport,
 	withPeopleWrite,
 } from "../../../../packages/domain/src/people/index.ts";
+import { gatedTransaction } from "../../../../packages/domain/src/operations/writes.ts";
 
-// The task reminder port of a stage change or retirement. These people hold no dated, assigned task, so a replan
-// here would be a bug.
-const noReminders = async () => {
-	throw Error("unexpected task reminder replan");
-};
-
-// People CSV import and export through their public operations on a scratch schema.
 const database = await fixture({ prefix: "wp013" });
 const { admin, schema } = database;
 const db = database.pools.runtime;
 
-const plants = [database.tenant.id, (await database.plant()).id],
+const plants = [
+		database.tenant.id,
+		(await database.plant()).id,
+		(await database.plant()).id,
+		(await database.plant()).id,
+	] as const,
 	actors = [
 		database.actors.owner,
 		database.actors.member,
 		await database.actor({ kind: "plant", id: plants[1] }, "admin"),
-	];
-// 0: plant A owner, 1: plant A member, 2: plant B admin.
-const ctx = (who = 0) => ({ session: actors[who].session, selected: { kind: "plant", id: plants[who === 2 ? 1 : 0] } });
-const rows = async (query) => (await admin.execute(query)).rows;
-const count = async (table) => (await rows(sql.raw(`SELECT count(*)::int n FROM ${table}`)))[0].n;
-const bytes = (text) => new TextEncoder().encode(text);
-const read = (who, body) => db.transaction((t) => body(t, ctx(who)));
-const actor = async (who = 0) => db.transaction((t) => RequestActor.resolve(t, actors[who].session));
-// A write as the web mount runs it: withPeopleWrite with the request's resolved actor (RT-3).
-const write = async (who, body) => withPeopleWrite(db, await actor(who), body);
-const preview = (text, who = 0) => read(who, (t, c) => csv.previewImport(t, c, { file: bytes(text) }));
+		await database.actor({ kind: "plant", id: plants[2] }, "admin"),
+		await database.actor({ kind: "plant", id: plants[3] }, "admin"),
+		await database.actor({ kind: "plant", id: plants[3] }, "member"),
+		await database.actor(await database.organization("sending_church"), "owner"),
+	] as const;
+type Filters = Omit<Parameters<typeof reads.listPeople>[2], "view">;
+type Who = 0 | 1 | 2 | 3 | 4 | 5;
+const ctx = (who: Who = 0) => ({
+	session: actors[who].session,
+	selected: church(plants[([0, 0, 1, 2, 3, 3] as const)[who]]),
+});
+const rows = async <T extends Row>(query: SQL) => (await admin.execute<T>(query)).rows;
+const count = async (table: string) =>
+	(await rows<{ n: number }>(sql.raw(`SELECT count(*)::int n FROM ${table}`)))[0]!.n;
+const bytes = (text: string) => new TextEncoder().encode(text);
+const read = <T,>(who: Who, body: (t: WriteTx, c: Context) => Promise<T>) =>
+	gatedTransaction(db, (t) => body(t, ctx(who)));
+const actor = (who: Who = 0) => gatedTransaction(db, (t) => authorityOf(t, actors[who]));
+const write = async <T,>(who: Who, body: (t: WriteTx, c: WriteContext) => Promise<Reply<T>>) =>
+	withPeopleWrite(db, await actor(who), body);
+const preview = (text: string, who: Who = 0) => read(who, (t, c) => csv.previewImport(t, c, { file: bytes(text) }));
+const EXPORT_COLUMNS =
+	"first_name,last_name,email,phone,street,city,state,postal_code,country,status,source,source_details,notes,tags,created_at";
+const organization = await database.organization("sending_church");
 const header = "first_name,last_name,email,phone,street,city,state,postal_code,country,source,source_details,notes\r\n";
-const choose = (p, choice = (r) => r.suggested) =>
+type Preview = Extract<Awaited<ReturnType<typeof preview>>, { status: "ok" }>["value"];
+type Receipt = Extract<Awaited<ReturnType<typeof receiptOf>>, { status: "ok" }>["value"];
+type Choice = { row: number; choice: string };
+const valid = (row: Preview["rows"][number]) => withStatus(row, "valid");
+const choose = (p: Preview, choice = (r: ReturnType<typeof valid>): string => r.suggested): Choice[] =>
 	p.rows.filter((r) => r.status === "valid").map((r) => ({ row: r.row, choice: choice(r) }));
-const submit = async (text, p, choices, requestKey = randomUUID(), who = 0) =>
+const submit = async (text: string, p: Preview, choices: Choice[], requestKey: string = randomUUID(), who: Who = 0) =>
 	executeBulkImport(db, await actor(who), {
 		requestKey,
 		file: bytes(text),
@@ -59,20 +89,33 @@ const submit = async (text, p, choices, requestKey = randomUUID(), who = 0) =>
 		reviewDigest: p.reviewDigest,
 		choices,
 	});
-// The web mount's worker: claim each due import job through the queue and run it.
-// The web mount's drain: recover expired leases, then claim and run each due import job.
+const noStorage = {
+	bucket: "unused",
+	client: new StubClient(async () => {
+		throw Error("unexpected provider operation");
+	}),
+};
+function createdId(row: Receipt["rows"][number] | undefined) {
+	assert.ok(row?.status === "created");
+	return row.personId;
+}
 const drain = () => runDueImports(db, 10);
-const receiptOf = (requestKey, who = 0) => read(who, (t, c) => csv.getImportReceipt(t, c, { requestKey }));
-/** Submit, let the job run, and read the receipt, as the screen does. */
-const importFile = async (text, p, choices, requestKey = randomUUID(), who = 0) => {
+const receiptOf = (requestKey: string, who: Who = 0) => read(who, (t, c) => csv.getImportReceipt(t, c, { requestKey }));
+const importFile = async (
+	text: string,
+	p: Preview,
+	choices: Choice[],
+	requestKey: string = randomUUID(),
+	who: Who = 0,
+) => {
 	const submitted = await submit(text, p, choices, requestKey, who);
 	if (submitted.status !== "ok") return submitted;
 	await drain();
 	return receiptOf(requestKey, who);
 };
-async function person(name, input = {}) {
+async function person(name: string, input = {}, who: Who = 0) {
 	return ok(
-		await write(0, (t, c) =>
+		await write(who, (t, c) =>
 			people.createPerson(t, c, { requestKey: randomUUID(), input: { displayName: name, ...input } }),
 		),
 	).person;
@@ -86,18 +129,18 @@ test("AC:TARGET-PPL-018 the server reads the file honestly, previews duplicates 
 	const template = csv.generateCsvTemplate();
 	assert.equal(template.text, header);
 
-	// The literal case file: BOM, CRLF, a quoted multiline note, doubled quotes and formula-looking text.
 	const file =
 		"﻿" +
 		header +
 		'Mara,,mara@example.test,,,,,,,other,,"First line\r\nSecond line"\r\n' +
 		'Noah,,noah@example.test,,,,,,,other,,"He said ""hello"""\r\n' +
 		"Lia,,lia@example.test,,,,,,,other,,=1+1\r\n";
-	const before = await Promise.all(["person", "audit_event", "job"].map(count));
+	const counts = () => Promise.all([count("person"), count("audit_event"), count("job")]);
+	const before = await counts();
 	const p = ok(await preview(file));
-	assert.deepEqual(await Promise.all(["person", "audit_event", "job"].map(count)), before, "a preview writes nothing");
+	assert.deepEqual(await counts(), before, "a preview writes nothing");
 	assert.deepEqual(
-		p.rows.map((r) => [r.row, r.status, r.values.displayName, r.values.summaryNotes, r.suggested]),
+		p.rows.map(valid).map((r) => [r.row, r.status, r.values.displayName, r.values.summaryNotes, r.suggested]),
 		[
 			[1, "valid", "Mara", "First line\r\nSecond line", "create"],
 			[2, "valid", "Noah", 'He said "hello"', "create"],
@@ -106,19 +149,19 @@ test("AC:TARGET-PPL-018 the server reads the file honestly, previews duplicates 
 	);
 	assert.deepEqual(p.columns, { used: [...header.trim().split(",")], ignored: [] });
 
-	// Existing and within-file duplicates are shown; preview never touches the existing Person.
 	const existing = await person("Mara Existing", { email: "Mara@Example.test" });
-	const dup = ok(await preview("first_name,email\r\nMara,mara@example.test\r\nMara,mara@example.test\r\n"));
+	const dup = ok(
+		await untouched(admin, () => preview("first_name,email\r\nMara,mara@example.test\r\nMara,mara@example.test\r\n")),
+	);
 	assert.deepEqual(
-		dup.rows.map((r) => [r.row, r.existingDuplicates, r.withinFileDuplicateOf, r.suggested]),
+		dup.rows.map(valid).map((r) => [r.row, r.existingDuplicates, r.withinFileDuplicateOf, r.suggested]),
 		[
 			[1, [{ personId: existing.id, displayName: "Mara Existing" }], null, "skip"],
 			[2, [{ personId: existing.id, displayName: "Mara Existing" }], 1, "skip"],
 		],
 	);
-	assert.equal((await rows(sql`SELECT revision::int r FROM person WHERE id=${sql.param(existing.id)}`))[0].r, 1);
+	assert.equal((await rows(sql`SELECT revision::int r FROM person WHERE id=${sql.param(existing.id)}`))[0]!.r, 1);
 
-	// Row problems are named per row; an export's extra columns are ignored, never imported.
 	const mixed = ok(
 		await preview(
 			"First_Name,last_name,email,status,tags\r\n,,a@example.test,leader,x\r\nAva,,bad-email,leader,x\r\nZed,,z@example.test\r\n",
@@ -126,7 +169,7 @@ test("AC:TARGET-PPL-018 the server reads the file honestly, previews duplicates 
 	);
 	assert.deepEqual(mixed.columns, { used: ["first_name", "last_name", "email"], ignored: ["status", "tags"] });
 	assert.deepEqual(
-		mixed.rows.map((r) => [r.row, r.status, r.problems]),
+		mixed.rows.map((r) => [r.row, r.status, withStatus(r, "invalid").problems]),
 		[
 			[1, "invalid", [{ column: null, code: "name_required" }]],
 			[2, "invalid", [{ column: "email", code: "invalid_email" }]],
@@ -134,18 +177,16 @@ test("AC:TARGET-PPL-018 the server reads the file honestly, previews duplicates 
 		],
 	);
 
+	const refusedPreview = async (file: Uint8Array, code: string) =>
+		refused(await untouched(admin, () => read(0, (t, c) => csv.previewImport(t, c, { file }))), code);
 	assert.deepEqual(
-		refused(await preview('first_name,notes\r\nMara,"unterminated\r\n'), "malformed_csv_quoting").details,
-		{
-			line: 2,
-		},
+		(await refusedPreview(bytes('first_name,notes\r\nMara,"unterminated\r\n'), "malformed_csv_quoting")).details,
+		{ line: 2 },
 	);
 	refused(await preview('first_name\r\nMa"ra\r\n'), "malformed_csv_quoting");
-	refused(
-		await read(0, (t, c) => csv.previewImport(t, c, { file: new Uint8Array(10485761).fill(120) })),
-		"file_too_large",
-	);
-	refused(await preview("first_name\r\n" + "Mara\r\n".repeat(10001)), "row_limit_exceeded");
+	await refusedPreview(new Uint8Array(10485761).fill(120), "file_too_large");
+	await refusedPreview(new Uint8Array(10485760).fill(120), "csv_header_invalid");
+	await refusedPreview(bytes("first_name\r\n" + "Mara\r\n".repeat(10001)), "row_limit_exceeded");
 	assert.equal(ok(await preview("first_name\r\n" + "Mara\r\n".repeat(10000))).rows.length, 10000);
 	refused(await preview("email\r\nmara@example.test\r\n"), "csv_header_invalid");
 	refused(
@@ -153,33 +194,22 @@ test("AC:TARGET-PPL-018 the server reads the file honestly, previews duplicates 
 		"unsupported_file_content",
 	);
 
-	// INV-tenancy: only this church's Owner or Admin previews against its people.
 	refused(await preview(file, 1));
 	refused(
-		await db.transaction((t) =>
-			csv.previewImport(
-				t,
-				{ session: actors[0].session, selected: { kind: "plant", id: plants[1] } },
-				{ file: bytes(file) },
-			),
+		await gatedTransaction(db, (t) =>
+			csv.previewImport(t, { session: actors[0].session, selected: church(plants[1]) }, { file: bytes(file) }),
 		),
 	);
-	assert.deepEqual(await Promise.all(["person", "audit_event", "job"].map(count)), [
-		before[0] + 1,
-		before[1] + 1,
-		before[2],
-	]);
+	assert.deepEqual(await counts(), [before[0] + 1, before[1] + 1, before[2]]);
 });
 
 test("AC:TARGET-PPL-018 INV-lost-reply a partial import names its failed rows, survives a lost reply and resumes without duplicates", async () => {
-	// The literal case: Noah's row fails in the database before it commits; Mara and Lia are still saved.
 	const file =
-		"\ufeff" +
-		header +
-		'Mara,,mara.case@example.test,,,,,,,other,,"First line\r\nSecond line"\r\n' +
+		"\ufefffirst_name,last_name,email,phone,street,city,state,postal_code,country,source,source_details,notes\r\n" +
+		'Mara,,mara@example.test,,,,,,,other,,"First line\r\nSecond line"\r\n' +
 		'Noah,,noah@example.test,,,,,,,other,,"He said ""hello"""\r\n' +
-		"Lia,,lia.case@example.test,,,,,,,website,,=1+1\r\n";
-	const failNoah = async (on) =>
+		"Lia,,lia@example.test,,,,,,,other,,=1+1\r\n";
+	const failNoah = async (on: boolean) =>
 		admin.execute(
 			sql.raw(
 				on
@@ -189,22 +219,67 @@ test("AC:TARGET-PPL-018 INV-lost-reply a partial import names its failed rows, s
 					: `DROP TRIGGER fail_noah ON ${schema}.person; DROP FUNCTION ${schema}.fail_noah()`,
 			),
 		);
-	const p = ok(await preview(file));
+	const send = (choices: Choice[], requestKey: string) => submit(file, p, choices, requestKey, 3);
+	const named = async () =>
+		(await rows(sql`SELECT display_name FROM person WHERE plant_id=${sql.param(plants[2])} ORDER BY display_name`)).map(
+			(r) => r.display_name,
+		);
+	const p = ok(await preview(file, 3));
 	const choices = [1, 2, 3].map((row) => ({ row, choice: "create" })),
 		requestKey = randomUUID();
-	const peopleBefore = await count("person");
-	const outcome = (receipt) =>
+	const outcome = (receipt: Receipt) =>
 		receipt.rows.map((r) => (r.status === "failed" ? [r.row, r.status, r.reason] : [r.row, r.status]));
+	const makeDue = () =>
+		admin.execute(
+			sql`UPDATE job SET next_attempt_at=clock_timestamp() WHERE kind='people_import' AND state='retry_wait'`,
+		);
+	let first: Receipt;
 	await failNoah(true);
-	let first;
 	try {
-		// The request saves the reviewed rows and returns at once; the job writes them.
-		const queued = ok(await submit(file, p, choices, requestKey));
-		assert.equal(queued.status, "in_progress");
-		assert.deepEqual(queued.remaining, [1, 2, 3]);
-		await drain();
-		// The reply is lost: the receipt read afterwards still names the failed row and why.
-		first = ok(await receiptOf(requestKey));
+		const submitted = await recorded(admin, async () => {
+			ok(await send(choices, requestKey));
+			return ok(await send(choices, requestKey));
+		});
+		assert.deepEqual(submitted.added, {
+			audits: ["people.updated (receipt)"],
+			jobs: ["people_import"],
+			notices: 0,
+			mail: 0,
+		});
+		assert.equal(submitted.value.status, "in_progress");
+		assert.deepEqual(submitted.value.remaining, [1, 2, 3]);
+
+		let dropped = 0;
+		const losing = new Proxy(db, {
+			get(target, name) {
+				const own = Reflect.get(target, name, target);
+				if (name !== "execute") return typeof own === "function" ? own.bind(target) : own;
+				return async (...args: Parameters<typeof db.execute>) => {
+					const result = await target.execute(...args);
+					if (!dropped && (await named()).length === 1) {
+						dropped++;
+						throw Error("synthetic lost database response");
+					}
+					return result;
+				};
+			},
+		});
+		const lost = await recorded(admin, () => runDueImports(losing, 1));
+		assert.equal(dropped, 1);
+		assert.deepEqual(await named(), ["Mara"]);
+		assert.deepEqual(lost.added.audits, ["people.created"]);
+		const unfinished = ok(await receiptOf(requestKey, 3));
+		assert.deepEqual(unfinished.remaining, [2, 3]);
+		assert.deepEqual(outcome(unfinished), [
+			[1, "created"],
+			[2, "remaining"],
+			[3, "remaining"],
+		]);
+		await makeDue();
+		const resumed = await recorded(admin, drain);
+		assert.deepEqual(resumed.added.audits, ["people.created"]);
+		first = ok(await receiptOf(requestKey, 3));
+		assert.equal(createdId(first.rows[0]), createdId(unfinished.rows[0]));
 	} finally {
 		await failNoah(false);
 	}
@@ -216,58 +291,95 @@ test("AC:TARGET-PPL-018 INV-lost-reply a partial import names its failed rows, s
 	assert.equal(first.status, "partial");
 	assert.deepEqual(first.remaining, [2]);
 	assert.deepEqual(first.counts, { created: 2, skipped: 0, failed: 1, remaining: 1 });
-	assert.equal(await count("person"), peopleBefore + 2);
+	assert.deepEqual(await named(), ["Lia", "Mara"]);
 
-	// A changed review under the same key is refused; the same request again only answers the receipt.
 	refused(
-		await submit(file, p, [{ row: 1, choice: "skip" }, ...choices.slice(1)], requestKey),
+		await untouched(admin, () => send([{ row: 1, choice: "skip" }, ...choices.slice(1)], requestKey)),
 		"review_digest_conflict",
 	);
-	assert.deepEqual(ok(await submit(file, p, choices, requestKey)), first);
-	// "Try 1 row again" from the server's kept copy retries only the unfinished row.
-	const again = ok(await retryStoredImport(db, null, await actor(), { requestKey }));
+	assert.deepEqual(ok(await untouched(admin, () => send(choices, requestKey))), first);
+	const again = ok(await retryStoredImport(db, noStorage, await actor(3), { requestKey }));
 	assert.equal(again.status, "in_progress");
 	assert.deepEqual(outcome(again), [
 		[1, "created"],
 		[2, "remaining"],
 		[3, "created"],
 	]);
-	await drain();
-	const retry = ok(await receiptOf(requestKey));
+	const retried = await recorded(admin, drain);
+	assert.deepEqual(retried.added, {
+		audits: ["people.created"],
+		jobs: ["people_import succeeded"],
+		notices: 0,
+		mail: 0,
+	});
+	const retry = ok(await receiptOf(requestKey, 3));
 	assert.equal(retry.status, "complete");
+	assert.deepEqual(outcome(retry), [
+		[1, "created"],
+		[2, "created"],
+		[3, "created"],
+	]);
+	assert.deepEqual(retry.remaining, []);
 	assert.deepEqual(retry.counts, { created: 3, skipped: 0, failed: 0, remaining: 0 });
 	assert.equal(retry.importId, first.importId);
-	assert.equal(retry.rows[0].personId, first.rows[0].personId);
-	assert.equal(await count("person"), peopleBefore + 3);
-	assert.deepEqual(ok(await submit(file, p, choices, requestKey)), retry);
-	await drain();
-	assert.equal(await count("person"), peopleBefore + 3);
+	assert.equal(createdId(retry.rows[0]), createdId(first.rows[0]));
+	assert.equal(createdId(retry.rows[2]), createdId(first.rows[2]));
+	assert.deepEqual(await named(), ["Lia", "Mara", "Noah"]);
+	await untouched(admin, async () => {
+		assert.deepEqual(ok(await send(choices, requestKey)), retry);
+		refused(await send([{ row: 1, choice: "skip" }, ...choices.slice(1)], requestKey), "review_digest_conflict");
+		assert.deepEqual(ok(await retryStoredImport(db, noStorage, await actor(3), { requestKey })), retry);
+		await drain();
+	});
+	assert.deepEqual(await named(), ["Lia", "Mara", "Noah"]);
 	assert.equal(await count("job WHERE kind='people_import' AND state='ready'"), 0);
-	// A finished import keeps no copy of the uploaded file.
 	assert.deepEqual(await rows(sql`SELECT upload FROM person_import WHERE id=${sql.param(retry.importId)}`), [
 		{ upload: null },
 	]);
 
-	// The people hold the file's exact text, as Persons created by hand would: prospect, unknown classification.
-	const saved = await rows(
-		sql`SELECT display_name,notes,source,stage,adult_classification,commitment_state FROM person WHERE id=ANY(${sql.param(retry.rows.map((r) => r.personId))}::uuid[]) ORDER BY created_at`,
-	);
-	const plain = { stage: "prospect", adult_classification: "unknown", commitment_state: "unknown" };
-	assert.deepEqual(saved, [
-		{ display_name: "Mara", notes: "First line\r\nSecond line", source: "other", ...plain },
-		{ display_name: "Lia", notes: "=1+1", source: "website", ...plain },
-		{ display_name: "Noah", notes: 'He said "hello"', source: "other", ...plain },
-	]);
-	// One people.created history entry per Person, tied to the import, with no contact values.
+	const plain = {
+		source: "other",
+		stage: "prospect",
+		adult_classification: "unknown",
+		commitment_state: "unknown",
+		state: "live",
+	};
 	assert.deepEqual(
 		await rows(
-			sql`SELECT after_value, metadata FROM audit_event WHERE command_id=${sql.param(retry.importId)} AND action='people.created' ORDER BY (metadata->'import'->>'row')::int`,
+			sql`SELECT id,display_name,email,notes,source,stage,adult_classification,commitment_state,state FROM person
+ WHERE plant_id=${sql.param(plants[2])} ORDER BY display_name`,
 		),
-		[1, 2, 3].map((row) => ({ after_value: { stage: "prospect" }, metadata: { import: { row } } })),
+		[
+			{ id: createdId(retry.rows[2]), display_name: "Lia", email: "lia@example.test", notes: "=1+1", ...plain },
+			{
+				id: createdId(retry.rows[0]),
+				display_name: "Mara",
+				email: "mara@example.test",
+				notes: "First line\r\nSecond line",
+				...plain,
+			},
+			{
+				id: createdId(retry.rows[1]),
+				display_name: "Noah",
+				email: "noah@example.test",
+				notes: 'He said "hello"',
+				...plain,
+			},
+		],
+	);
+	assert.deepEqual(
+		await rows(
+			sql`SELECT subject_id,after_value,metadata FROM audit_event WHERE tenant_id=${sql.param(plants[2])}
+ AND action='people.created' ORDER BY (metadata->'import'->>'row')::int`,
+		),
+		[1, 2, 3].map((row) => ({
+			subject_id: createdId(retry.rows[row - 1]),
+			after_value: { stage: "prospect" },
+			metadata: { import: { row } },
+		})),
 	);
 
-	// A large import: one failing row among 1,201 fails alone, across 500-row batches.
-	const filler = (i) => `Bulk${i},Import,bulk.import${i}@example.test,,,,,,,,,\r\n`;
+	const filler = (i: number) => `Bulk${i},Import,bulk.import${i}@example.test,,,,,,,,,\r\n`;
 	const large =
 		header +
 		Array.from({ length: 1201 }, (_, i) =>
@@ -275,7 +387,7 @@ test("AC:TARGET-PPL-018 INV-lost-reply a partial import names its failed rows, s
 		).join("");
 	const lp = ok(await preview(large));
 	await failNoah(true);
-	let big;
+	let big: Receipt;
 	try {
 		big = ok(
 			await importFile(
@@ -289,12 +401,10 @@ test("AC:TARGET-PPL-018 INV-lost-reply a partial import names its failed rows, s
 	}
 	assert.deepEqual(big.remaining, [600]);
 	assert.deepEqual(big.counts, { created: 1200, skipped: 0, failed: 1, remaining: 1 });
-	// The import keeps why each row failed, as the database named it, without the row's values.
 	assert.deepEqual(await rows(sql`SELECT failed FROM person_import WHERE id=${sql.param(big.importId)}`), [
 		{ failed: [{ row: 600, reason: "row_write_failed", code: "P0001", constraint: null }] },
 	]);
 
-	// A failure that is not the row's own, such as a serialization failure, fails no row: the job tries again later.
 	const transient = header + "Tara,,tara@example.test,,,,,,,,,\r\nUli,,uli@example.test,,,,,,,,,\r\n";
 	const tp = ok(await preview(transient)),
 		transientKey = randomUUID();
@@ -339,7 +449,6 @@ test("AC:TARGET-PPL-018 INV-jobs an import whose worker loses its lease resumes 
 	const requestKey = randomUUID(),
 		peopleBefore = await count("person");
 	ok(await submit(file, p, choose(p), requestKey));
-	// The lease expires as the first 500 rows commit, as when a worker stalls past its lease.
 	await admin.execute(
 		sql.raw(`CREATE FUNCTION ${schema}.expire_lease() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF NEW.email='lease500@example.test' THEN UPDATE ${schema}.job SET lease_until=clock_timestamp()-interval '1 second'
@@ -348,8 +457,9 @@ test("AC:TARGET-PPL-018 INV-jobs an import whose worker loses its lease resumes 
 	);
 	try {
 		const [claim] = await claimDue(db, ["people_import"]);
+		assert.ok(claim);
 		assert.equal(await runPeopleImport(db, claim), "lost");
-		assert.equal(await db.transaction((tx) => finishClaim(tx, claim, { state: "failed" })), false);
+		assert.equal(await gatedTransaction(db, (tx) => finishClaim(tx, claim, { state: "failed" })), false);
 	} finally {
 		await admin.execute(
 			sql.raw(`DROP TRIGGER expire_lease ON ${schema}.person; DROP FUNCTION ${schema}.expire_lease()`),
@@ -357,7 +467,6 @@ test("AC:TARGET-PPL-018 INV-jobs an import whose worker loses its lease resumes 
 	}
 	assert.equal(await count("person"), peopleBefore + 500);
 	assert.equal(ok(await receiptOf(requestKey)).status, "in_progress");
-	// The drain returns the expired lease to the queue; the job waits for the queue's retry delay, then resumes.
 	await drain();
 	assert.equal(await count("person"), peopleBefore + 500);
 	await admin.execute(
@@ -368,18 +477,16 @@ test("AC:TARGET-PPL-018 INV-jobs an import whose worker loses its lease resumes 
 	assert.equal(done.status, "complete");
 	assert.deepEqual(done.counts, { created: 1001, skipped: 0, failed: 0, remaining: 0 });
 	assert.equal(await count("person"), peopleBefore + 1001);
-	// BUG-551 (people/peo-6): the directory lists an import in file order, by each Person's created_at. Within one run
-	// that holds across batches of 500: the resumed run wrote rows 501 to 1000, then row 1001 in a batch of its own.
 	const at = new Map(
 		(
-			await rows(
+			await rows<{ display_name: string; created_at: string }>(
 				sql`SELECT display_name, created_at FROM person WHERE id=ANY(${sql.param(done.rows.map((r) => (r.status === "created" ? r.personId : null)))}::uuid[])`,
 			)
-		).map((r) => [Number(String(r.display_name).slice("Lease".length)), new Date(r.created_at).getTime()]),
+		).map((r) => [Number(r.display_name.slice("Lease".length)), new Date(r.created_at).getTime()]),
 	);
 	assert.equal(at.size, 1001);
-	const outOfOrder = (first, last) =>
-		Array.from({ length: last - first }, (_, i) => first + i + 1).filter((n) => !(at.get(n) > at.get(n - 1)));
+	const outOfOrder = (first: number, last: number) =>
+		Array.from({ length: last - first }, (_, i) => first + i + 1).filter((n) => !(at.get(n)! > at.get(n - 1)!));
 	assert.deepEqual(outOfOrder(1, 500), [], "the first run's rows keep file order");
 	assert.deepEqual(outOfOrder(501, 1001), [], "the resumed run's rows keep file order across its two batches");
 });
@@ -395,7 +502,6 @@ test("AC:TARGET-PPL-018 INV-jobs an import on its last attempt that saved progre
 	const requestKey = randomUUID(),
 		peopleBefore = await count("person");
 	ok(await submit(file, p, choose(p), requestKey));
-	// Three rows the database refuses (P0001) in the first batch, and one transient failure (40001) in the second.
 	await admin.execute(
 		sql.raw(`CREATE FUNCTION ${schema}.budget_faults() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
  IF NEW.first_name LIKE 'Refused%' THEN RAISE EXCEPTION 'refused'; END IF;
@@ -409,10 +515,8 @@ test("AC:TARGET-PPL-018 INV-jobs an import on its last attempt that saved progre
 			)
 		)[0];
 	try {
-		// Three attempts are already spent: the run claims the last one.
 		await admin.execute(sql`UPDATE job SET attempt_count=3 WHERE kind='people_import' AND state='ready'`);
 		await drain();
-		// The first batch saved its three failed rows, which starts a fresh budget, so the transient error waits.
 		assert.deepEqual(await job(), { state: "retry_wait", attempt_count: 0, error_code: "import_interrupted" });
 		assert.equal(await count("person"), peopleBefore + 497);
 	} finally {
@@ -424,7 +528,7 @@ test("AC:TARGET-PPL-018 INV-jobs an import on its last attempt that saved progre
 		sql`UPDATE job SET next_attempt_at=clock_timestamp() WHERE kind='people_import' AND state='retry_wait'`,
 	);
 	await drain();
-	assert.equal((await job()).state, "succeeded");
+	assert.equal((await job())!.state, "succeeded");
 	assert.deepEqual(ok(await receiptOf(requestKey)).counts, { created: 498, skipped: 0, failed: 3, remaining: 3 });
 	assert.equal(await count("person"), peopleBefore + 498);
 });
@@ -437,8 +541,8 @@ test("AC:TARGET-PPL-018 INV-tenancy BUG-PR198 an import saves exactly the review
 		p.rows.map((r) => [
 			r.row,
 			r.status,
-			r.existingDuplicates?.map((d) => d.personId) ?? null,
-			r.withinFileDuplicateOf ?? null,
+			has(r, "valid") ? r.existingDuplicates.map((d) => d.personId) : null,
+			has(r, "valid") ? r.withinFileDuplicateOf : null,
 		]),
 		[
 			[1, "valid", [existing.id], null],
@@ -456,9 +560,12 @@ test("AC:TARGET-PPL-018 INV-tenancy BUG-PR198 an import saves exactly the review
 	];
 	const peopleBefore = await count("person");
 
-	refused(await importFile(file + "Extra,,,\r\n", p, choices), "file_changed");
-	refused(await importFile(file, p, choices.slice(1)), "invalid_input");
-	refused(await importFile(file, p, choices, randomUUID(), 1));
+	await untouched(admin, async () => {
+		refused(await importFile(file + "Extra,,,\r\n", p, choices), "file_changed");
+		refused(await importFile(file, p, choices.slice(1)), "invalid_input");
+		refused(await importFile(file, p, choices, randomUUID(), 1));
+		refused(await importFile(file, { ...p, reviewDigest: "0".repeat(64) } as Preview, choices), "review_stale");
+	});
 	await person("Uma Existing", { email: "uma@example.test" });
 	refused(await importFile(file, p, choices), "review_stale");
 	assert.equal(await count("person"), peopleBefore + 1);
@@ -466,9 +573,10 @@ test("AC:TARGET-PPL-018 INV-tenancy BUG-PR198 an import saves exactly the review
 	const fresh = ok(await preview(file));
 	assert.notEqual(fresh.reviewDigest, p.reviewDigest);
 	const receipt = ok(await importFile(file, fresh, choices));
-	const [rae, sam1, sam2] = receipt.rows;
+	const [rae, sam1, sam2] = receipt.rows.filter((r) => r.status === "created");
+	assert.ok(rae && sam1 && sam2);
 	assert.deepEqual(
-		receipt.rows.map((r) => [r.row, r.status, r.reason ?? null]),
+		receipt.rows.map((r) => [r.row, r.status, has(r, "failed") ? r.reason : null]),
 		[
 			[1, "created", null],
 			[2, "created", null],
@@ -477,7 +585,6 @@ test("AC:TARGET-PPL-018 INV-tenancy BUG-PR198 an import saves exactly the review
 			[5, "failed", "invalid"],
 		],
 	);
-	// A review pair names the existing Person, or the earlier row's new Person; nothing existing is overwritten.
 	assert.equal(rae.reviewWith, existing.id);
 	assert.equal(sam1.reviewWith, null);
 	assert.equal(sam2.reviewWith, sam1.personId);
@@ -492,23 +599,17 @@ test("AC:TARGET-PPL-018 INV-tenancy BUG-PR198 an import saves exactly the review
 		),
 		[{ m: { row: 3, reviewWith: sam1.personId } }],
 	);
-	// Another church's Admin cannot read the receipt.
 	refused(await read(2, (t, c) => csv.getImportReceipt(t, c, { requestKey: randomUUID() })));
 
-	// INV-revocation: the import holds the importer's seat like every other write. A seat that ends while the import
-	// waits for it refuses the import, and nothing is queued.
 	const late = "first_name\r\nLate\r\n",
 		lp = ok(await preview(late)),
 		lateKey = randomUUID();
 	const jobsBefore = await count("job");
-	let release, locked;
-	const ready = new Promise((resolve) => (locked = resolve)),
-		done = new Promise((resolve) => (release = resolve));
+	const { promise: ready, resolve: locked } = Promise.withResolvers<void>();
+	const { promise: done, resolve: release } = Promise.withResolvers<void>();
 	const holder = admin.transaction(async (a) => {
-		const r = await a.execute(
-			sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${sql.param(actors[0].id)} RETURNING pg_backend_pid() pid`,
-		);
-		locked(r.rows[0].pid);
+		await a.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${sql.param(actors[0].id)}`);
+		locked();
 		await done;
 	});
 	await ready;
@@ -518,7 +619,6 @@ test("AC:TARGET-PPL-018 INV-tenancy BUG-PR198 an import saves exactly the review
 		choose(lp, () => "create"),
 		lateKey,
 	);
-	// Release the seat once the import waits on it.
 	await waitingOnLock(db);
 	release();
 	await holder;
@@ -535,7 +635,7 @@ test("AC:TARGET-PPL-018 a repeat of a skipped row has nothing to review against:
 	const file = `first_name,last_name,email\r\nVi,One,vi-${tag}@example.test\r\nVi,Two,VI-${tag}@example.test\r\n`;
 	const p = ok(await preview(file));
 	assert.deepEqual(
-		p.rows.map((r) => [r.row, r.existingDuplicates.length, r.withinFileDuplicateOf]),
+		p.rows.map(valid).map((r) => [r.row, r.existingDuplicates.length, r.withinFileDuplicateOf]),
 		[
 			[1, 0, null],
 			[2, 0, 1],
@@ -543,7 +643,6 @@ test("AC:TARGET-PPL-018 a repeat of a skipped row has nothing to review against:
 	);
 	const peopleBefore = await count("person"),
 		importsBefore = await count("person_import");
-	// The review screen hides "Add, review later" here; the server still refuses it and writes nothing.
 	refused(
 		await importFile(file, p, [
 			{ row: 1, choice: "skip" },
@@ -561,7 +660,7 @@ test("AC:TARGET-PPL-018 a repeat of a skipped row has nothing to review against:
 		]),
 	);
 	assert.deepEqual(
-		receipt.rows.map((r) => [r.row, r.status, r.reviewWith ?? null]),
+		receipt.rows.map((r) => [r.row, r.status, has(r, "created") ? r.reviewWith : null]),
 		[
 			[1, "skipped", null],
 			[2, "created", null],
@@ -573,13 +672,12 @@ test("AC:TARGET-PPL-018 a repeat of a skipped row has nothing to review against:
 
 test("AC:TARGET-PPL-018 each review-later row is a pair to review until a merge or retirement, only in its own church", async () => {
 	const tag = randomUUID().slice(0, 8);
-	const pairs = async (who = 0) => ok(await read(who, (t, c) => listDuplicatePairs(t, c)));
+	const pairs = async (who: Who = 0) => ok(await read(who, (t, c) => listDuplicatePairs(t, c)));
 	const pia = await person(`Pia ${tag}`, { email: `pia-${tag}@example.test` });
 	const quin = await person(`Quin ${tag}`, { email: `quin-${tag}@example.test` });
 	await person(`Ross ${tag}`, { email: `ross-${tag}@example.test` });
 	await person(`Uma ${tag}`, { email: `uma-${tag}@example.test` });
 	const quinOther = await person(`Quin Other ${tag}`);
-	// Rows 1 and 2 match existing people, row 5 repeats row 4; Ross is added new and Uma skipped, so neither pairs.
 	const file =
 		`first_name,last_name,email\r\nPia,Imported,pia-${tag}@example.test\r\nQuin,Imported,quin-${tag}@example.test\r\n` +
 		`Ross,Imported,ross-${tag}@example.test\r\nTess,One,tess-${tag}@example.test\r\nTess,Two,tess-${tag}@example.test\r\n` +
@@ -596,21 +694,18 @@ test("AC:TARGET-PPL-018 each review-later row is a pair to review until a merge 
 			{ row: 6, choice: "skip" },
 		]),
 	);
-	const id = (row) => receipt.rows.find((r) => r.row === row).personId;
-	const fresh = async (who = 0) => (await pairs(who)).items.filter((x) => !before.has(x.person.id));
-	// The read uses the import's own audit rows: no backfill or migration step runs between the import and the list.
+	const id = (row: number) => createdId(receipt.rows.find((r) => r.row === row));
+	const fresh = async (who: Who = 0) => (await pairs(who)).items.filter((x) => !before.has(x.person.id));
 	assert.deepEqual(await fresh(), [
 		{ person: { id: id(1), displayName: "Pia Imported" }, with: { id: pia.id, displayName: `Pia ${tag}` } },
 		{ person: { id: id(2), displayName: "Quin Imported" }, with: { id: quin.id, displayName: `Quin ${tag}` } },
 		{ person: { id: id(5), displayName: "Tess Two" }, with: { id: id(4), displayName: "Tess One" } },
 	]);
 
-	// INV-tenancy: another church's Admin sees none of them, and a Member of this church is refused.
 	assert.deepEqual((await pairs(2)).items, []);
 	refused(await read(1, (t, c) => listDuplicatePairs(t, c)));
 
-	// A merge of the pair, or of either one into someone else, removes it; so does retiring either one.
-	const merge = async (sourceId, survivorId) => {
+	const merge = async (sourceId: string, survivorId: string) => {
 		const r = ok(await read(0, (t, c) => peopleMerge.getMergeReview(t, c, { sourceId, survivorId })));
 		ok(
 			await write(0, (t, c) =>
@@ -627,8 +722,8 @@ test("AC:TARGET-PPL-018 each review-later row is a pair to review until a merge 
 		(await fresh()).map((x) => x.person.id),
 		[id(5)],
 	);
-	const [{ revision }] = await rows(sql`SELECT revision::text FROM person WHERE id=${sql.param(id(4))}`);
-	const { reviewRevision } = ok(await read(0, (t, c) => peopleReader.getStatusWarnings(t, c, { personId: id(4) })));
+	const { revision } = (await rows(sql`SELECT revision::text FROM person WHERE id=${sql.param(id(4))}`))[0]!;
+	const { reviewRevision } = ok(await read(0, (t, c) => reads.getStatusWarnings(t, c, { personId: id(4) })));
 	ok(
 		await write(0, (t, c) =>
 			people.retirePerson(
@@ -647,13 +742,13 @@ test("AC:TARGET-PPL-018 each review-later row is a pair to review until a merge 
 });
 
 test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy INV-filters the export matches the directory's filters as formula-safe CSV without private fields", async () => {
-	const plant = (who) =>
+	const plant = (who: Who) =>
 		write(who, (t, c) => fields.createTag(t, c, { requestKey: randomUUID(), input: { name: "Choir" } }));
 	const choir = ok(await plant(0)).tag;
 	const north = ok(
 		await write(0, (t, c) => fields.createTag(t, c, { requestKey: randomUUID(), input: { name: "Northside" } })),
 	).tag;
-	const tag = (p, t) =>
+	const tag = (p: { id: string }, t: { id: string }) =>
 		write(0, (tx, c) => fields.assignTag(tx, c, { requestKey: randomUUID(), input: { personId: p.id, tagId: t.id } }));
 	const alex = await person("Alex Rivera", {
 		firstName: "Alex",
@@ -674,9 +769,7 @@ test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy
 	ok(await tag(alex, choir));
 	ok(await tag(alex, north));
 	ok(await tag(mara, choir));
-	const review = ok(
-		await read(0, (t, c) => peopleReader.getStatusWarnings(t, c, { personId: gone.id })),
-	).reviewRevision;
+	const review = ok(await read(0, (t, c) => reads.getStatusWarnings(t, c, { personId: gone.id }))).reviewRevision;
 	ok(
 		await write(0, (t, c) =>
 			people.retirePerson(
@@ -691,12 +784,12 @@ test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy
 			),
 		),
 	);
-	const exported = (filters, who = 0) => read(who, (t, c) => csv.exportPeople(t, c, filters));
-	const parseCsv = (text) => {
+	const exported = (filters: Filters, who: Who = 0) => read(who, (t, c) => csv.exportPeople(t, c, filters));
+	const parseCsv = (text: string) => {
 		assert.ok(text.startsWith("﻿"));
-		const lines = [];
+		const lines: string[][] = [];
 		let field = "",
-			line = [],
+			line: string[] = [],
 			quoted = false;
 		for (let i = 1; i < text.length; i++) {
 			const ch = text[i];
@@ -738,8 +831,7 @@ test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy
 		"created_at",
 	];
 
-	// Every directory filter, and all-selected-tags AND, gives the same people in the same order as the directory.
-	const filterSets = [
+	const filterSets: Filters[] = [
 		{},
 		{ stages: ["leader"] },
 		{ sources: ["event"] },
@@ -756,10 +848,9 @@ test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy
 		const file = ok(await exported(filters));
 		const [head, ...body] = parseCsv(file.text);
 		assert.deepEqual(head, columns);
-		const directory = [];
+		const directory: (string | undefined)[][] = [];
 		for (let page = 1; ; page++) {
-			const result = ok(await read(0, (t, c) => peopleReader.listPeople(t, c, { ...filters, page, limit: 100 })));
-			// The export names a person with no stored name part by the display name's first word and the rest.
+			const result = ok(await read(0, (t, c) => reads.listPeople(t, c, { ...filters, page, limit: 100 })));
 			directory.push(
 				...result.items.map((p) =>
 					p.firstName === null && p.lastName === null
@@ -784,9 +875,9 @@ test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy
 	assert.equal(empty.receipt.returned, 0);
 	assert.equal(empty.receipt.filters.search, "nobody-matches");
 
-	// Exact cells: RFC 4180 quoting, formula neutralization, semicolon tags and the UTC creation instant.
 	const [, ...all] = parseCsv(ok(await exported({ tags: [choir.id] })).text);
-	const created = (p) => p.createdAt.replace(/(\.\d{3})?Z$/, (m, ms) => (ms ?? ".000") + "Z");
+	const created = (p: { createdAt: string }) =>
+		p.createdAt.replace(/(\.\d{3})?Z$/, (_, ms?: string) => (ms ?? ".000") + "Z");
 	assert.deepEqual(all, [
 		[
 			"Alex",
@@ -826,11 +917,9 @@ test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy
 	const raw = ok(await exported({ tags: [choir.id] })).text;
 	assert.ok(raw.includes('"O""Neil, Jr"'));
 	assert.ok(raw.includes('"Line one\nLine two"'));
-	// A retired Person leaves the default export but stays in its history.
 	assert.ok(!raw.includes("Retired"));
 	assert.ok(ok(await exported({ archived: "only" })).text.includes("Retired,Person"));
 
-	// More rows than a directory page come out in one file.
 	const many =
 		"first_name,email\r\n" + Array.from({ length: 150 }, (_, i) => `Many${i},many${i}@example.test\r\n`).join("");
 	const p = ok(await preview(many));
@@ -839,29 +928,199 @@ test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy
 	assert.equal(big.receipt.returned, 150);
 	assert.equal(parseCsv(big.text).length, 151);
 
-	// INV-tenancy: a Member exports what the directory shows them; another church's Admin and an organization context
-	// get none of this church's people.
 	assert.equal(ok(await exported({}, 1)).text, ok(await exported({})).text);
 	const foreign = ok(await exported({}, 2));
 	assert.equal(foreign.receipt.returned, 0);
 	refused(
-		await db.transaction((t) =>
-			csv.exportPeople(t, { session: actors[0].session, selected: { kind: "plant", id: plants[1] } }, {}),
+		await gatedTransaction(db, (t) =>
+			csv.exportPeople(t, { session: actors[0].session, selected: church(plants[1]) }, {}),
 		),
 	);
+	const organization = owner.parse({
+		kind: "organization",
+		id: randomUUID(),
+		organizationKind: "sending_church",
+	});
 	refused(
-		await db.transaction((t) =>
-			csv.exportPeople(t, { session: actors[0].session, selected: { kind: "organization", id: randomUUID() } }, {}),
-		),
+		await gatedTransaction(db, (t) => csv.exportPeople(t, { session: actors[0].session, selected: organization }, {})),
 	);
-	// A seat that ends after the request resolved its actor exports nothing.
-	const owner = await actor(0);
+	const ownerActor = await actor(0);
 	await admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${sql.param(actors[0].id)}`);
 	try {
-		refused(await db.transaction((t) => csv.exportPeople(t, new PeopleReadContext(owner), {})));
+		refused(await gatedTransaction(db, (t) => csv.exportPeople(t, new PeopleReadContext(ownerActor), {})));
 	} finally {
 		await admin.execute(sql`UPDATE seat SET ended_at=NULL WHERE account_id=${sql.param(actors[0].id)}`);
 	}
+});
+
+test("AC:TARGET-PPL-019 each filter exports exactly its people, with tags joined by AND, formula text neutralized, private notes absent and only for this church", async () => {
+	const tagged = async (name: string, ...people: { id: string }[]) => {
+		const { tag } = ok(await write(4, (t, c) => fields.createTag(t, c, { requestKey: randomUUID(), input: { name } })));
+		for (const { id } of people)
+			ok(
+				await write(4, (t, c) =>
+					fields.assignTag(t, c, { requestKey: randomUUID(), input: { personId: id, tagId: tag.id } }),
+				),
+			);
+		return tag.id;
+	};
+	const alex = await person(
+		"Alex",
+		{
+			firstName: "Alex",
+			email: "alex@example.test",
+			phone: "=1+2",
+			source: "website",
+			stage: "leader",
+			summaryNotes: "=1+1",
+			adultClassification: "adult",
+		},
+		4,
+	);
+	const mara = await person(
+		"Mara",
+		{
+			firstName: "Mara",
+			phone: "-5550100",
+			street: "@home",
+			city: "+Austin",
+			source: "event",
+			stage: "core_group",
+			summaryNotes: 'Said "yes",\nthen left',
+			adultClassification: "child",
+		},
+		4,
+	);
+	const noor = await person("Noor", { firstName: "Noor", source: "event" }, 4);
+	await admin.execute(sql`UPDATE person SET phone=${"\t555"},city=${"\rAustin"} WHERE id=${sql.param(noor.id)}`);
+	const gone = await person("Gone", { firstName: "Gone" }, 4);
+	const choir = await tagged("Choir", alex, mara),
+		north = await tagged("Northside", alex, noor);
+	const review = ok(await read(4, (t, c) => reads.getStatusWarnings(t, c, { personId: gone.id }))).reviewRevision;
+	ok(
+		await write(4, (t, c) =>
+			people.retirePerson(
+				t,
+				c,
+				{
+					requestKey: randomUUID(),
+					expectedRevision: gone.revision,
+					input: { personId: gone.id, reason: "CARE-CANARY reason", reviewRevision: review, handoffs: [] },
+				},
+				noReminders,
+			),
+		),
+	);
+	await person("Alex", { firstName: "Alex", stage: "leader" }, 2);
+	ok(
+		await write(4, (t, c) =>
+			commitments.createCommitment(t, c, {
+				requestKey: randomUUID(),
+				input: { personId: mara.id, kind: "core_group", occurredOn: "2026-10-01", notes: "CARE-CANARY card" },
+			}),
+		),
+	);
+	const [{ r: alexRevision }] = (await rows(sql`SELECT revision::text r FROM person WHERE id=${alex.id}`)) as [
+		{ r: string },
+	];
+	ok(
+		await write(4, (t, c) =>
+			people.addNote(t, c, {
+				requestKey: randomUUID(),
+				expectedRevision: alexRevision,
+				input: { personId: alex.id, body: "CARE-CANARY" },
+			}),
+		),
+	);
+	const rated = { rating: "pass", notes: "CARE-CANARY rating" };
+	ok(
+		await write(4, (t, c) =>
+			interviews.createInterview(t, c, {
+				requestKey: randomUUID(),
+				input: {
+					personId: alex.id,
+					occurredOn: "2026-10-02",
+					maturity: rated,
+					gifted: rated,
+					chemistry: rated,
+					rightReasons: rated,
+					season: rated,
+					result: "qualified",
+					nextSteps: "CARE-CANARY steps",
+				},
+			}),
+		),
+	);
+	const kept = JSON.stringify(
+		ok(await read(4, (t, c) => reads.getActivities(t, c, { personId: alex.id, limit: 100 }))),
+	);
+	assert.ok(kept.includes("CARE-CANARY"));
+
+	const exported = async (filters: Filters, who: Who = 4) =>
+		ok(await untouched(admin, () => read(who, (t, c) => csv.exportPeople(t, c, filters))));
+	const expected: [Filters, string[]][] = [
+		[{}, ["Alex", "Mara", "Noor"]],
+		[{ search: "mar" }, ["Mara"]],
+		[{ search: "alex@example" }, ["Alex"]],
+		[{ stages: ["leader"] }, ["Alex"]],
+		[{ stages: ["leader", "core_group"] }, ["Alex", "Mara"]],
+		[{ sources: ["event"] }, ["Mara", "Noor"]],
+		[{ tags: [choir] }, ["Alex", "Mara"]],
+		[{ tags: [north] }, ["Alex", "Noor"]],
+		[{ tags: [choir, north] }, ["Alex"]],
+		[{ adultClassification: "child" }, ["Mara"]],
+		[{ adultClassification: "adult" }, ["Alex"]],
+		[{ adultClassification: "unknown" }, ["Noor"]],
+		[{ commitment: "active" }, ["Mara"]],
+		[{ commitment: "withdrawn" }, []],
+		[{ commitment: "unknown" }, ["Alex", "Noor"]],
+		[{ archived: "include" }, ["Alex", "Mara", "Noor", "Gone"]],
+		[{ archived: "only" }, ["Gone"]],
+		[{ tags: [choir], sources: ["event"] }, ["Mara"]],
+		[{ tags: [choir], search: "noor" }, []],
+	];
+	for (const [filters, names] of expected) {
+		const { text, receipt } = await exported(filters);
+		const first = text
+			.split("\r\n")
+			.slice(1)
+			.flatMap((line) => /^(Alex|Mara|Noor|Gone),/.exec(line)?.slice(1, 2) ?? []);
+		assert.deepEqual(first, names, JSON.stringify(filters));
+		assert.deepEqual(
+			[receipt.matched, receipt.returned, receipt.completeness],
+			[names.length, names.length, "complete"],
+			JSON.stringify(filters),
+		);
+		for (const [name, value] of Object.entries(filters))
+			assert.deepEqual(receipt.filters[name as keyof typeof receipt.filters], value);
+		assert.ok(!text.includes("CARE-CANARY"), JSON.stringify(filters));
+		assert.equal(text.split("\r\n")[0], "\ufeff" + EXPORT_COLUMNS);
+	}
+	const created = async (id: string) =>
+		(
+			await rows<{ at: string }>(
+				sql`SELECT to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at FROM person WHERE id=${id}`,
+			)
+		)[0]!.at;
+	assert.equal(
+		(await exported({ tags: [choir] })).text,
+		`\ufeff${EXPORT_COLUMNS}\r\n` +
+			`Alex,,alex@example.test,'=1+2,,,,,,leader,website,,'=1+1,Choir;Northside,${await created(alex.id)}\r\n` +
+			`Mara,,,'-5550100,'@home,'+Austin,,,,core_group,event,,"Said ""yes"",\nthen left",Choir,${await created(mara.id)}\r\n`,
+	);
+	assert.ok((await exported({ search: "noor" })).text.includes(`Noor,,,'\t555,,"'\rAustin",`));
+	assert.equal((await exported({}, 5)).text, (await exported({})).text);
+
+	const theirs = await exported({ stages: ["leader"] }, 2);
+	assert.equal(theirs.receipt.returned, 1);
+	assert.ok(!theirs.text.includes("alex@example.test"));
+	const orgOwner = await database.actor(organization, "owner");
+	const aimed = (session: Context["session"], selected: Context["selected"]) =>
+		untouched(admin, () => gatedTransaction(db, (t) => csv.exportPeople(t, { session, selected }, {})));
+	refused(await aimed(actors[2].session, church(plants[3])));
+	refused(await aimed(orgOwner.session, church(plants[3])));
+	refused(await aimed(orgOwner.session, owner.parse(organization)));
+	assert.equal(ok(await aimed(actors[4].session, church(plants[3]))).receipt.returned, 3);
 });
 
 test("AC:TARGET-PPL-019 BUG-1096833c2 the export derives first_name and last_name from the display name only when no name part is stored, and writes nothing", async () => {
@@ -873,10 +1132,10 @@ test("AC:TARGET-PPL-019 BUG-1096833c2 the export derives first_name and last_nam
 	const formula = await person("=cmd Smith");
 	const exported = ok(await read(0, (t, c) => csv.exportPeople(t, c, {}))).text;
 	const lines = exported.split("\r\n");
-	const cells = (prefix) => {
+	const cells = (prefix: string) => {
 		const found = lines.filter((l) => l.startsWith(prefix));
 		assert.equal(found.length, 1, prefix);
-		return found[0].split(",").slice(0, 2);
+		return found[0]!.split(",").slice(0, 2);
 	};
 	const mariaLine = lines.find((l) => l.startsWith("Maria,Santos,"));
 	assert.ok(mariaLine?.startsWith("Maria,Santos,,,"), mariaLine);
@@ -885,8 +1144,7 @@ test("AC:TARGET-PPL-019 BUG-1096833c2 the export derives first_name and last_nam
 	assert.deepEqual(cells("Robert,"), ["Robert", "Lee"]);
 	assert.deepEqual(cells("Umaya,"), ["Umaya", ""]);
 	assert.deepEqual(cells("'=cmd,"), ["'=cmd", "Smith"]);
-	// Criterion 8: nothing is written back.
-	const stored = await rows(
+	const stored = await rows<{ display_name: string; first_name: string | null; last_name: string | null }>(
 		sql`SELECT display_name,first_name,last_name FROM person WHERE id IN (${sql.join(
 			[maria, mary, grace, formula].map((p) => sql`${p.id}::uuid`),
 			sql`, `,
@@ -894,11 +1152,10 @@ test("AC:TARGET-PPL-019 BUG-1096833c2 the export derives first_name and last_nam
 	);
 	assert.equal(stored.length, 4);
 	for (const r of stored) assert.deepEqual([r.first_name, r.last_name], [null, null], r.display_name);
-	// Criterion 10: the exported file previews as the same display name.
 	const header = lines[0];
 	const p = ok(await preview(header + "\r\n" + mariaLine + "\r\n"));
 	assert.equal(p.rows.length, 1);
-	assert.equal(p.rows[0].status, "valid");
+	assert.equal(p.rows[0]!.status, "valid");
 	assert.equal(JSON.stringify(p.rows[0]).includes("Maria Santos"), true);
 	void robert;
 	void uma;
@@ -916,16 +1173,15 @@ test("INV-session-lock: a CSV read takes no session lock: a sign-out never waits
 			requestKey,
 		),
 	);
-	const reads = {
+	const reads: Record<string, (t: WriteTx, c: Context) => Promise<{ status: string }>> = {
 		previewImport: (t, c) => csv.previewImport(t, c, { file: bytes(file) }),
 		getImportReceipt: (t, c) => csv.getImportReceipt(t, c, { requestKey }),
 		exportPeople: (t, c) => csv.exportPeople(t, c, {}),
 	};
-	const waited = [];
+	const waited: string[] = [];
 	for (const [name, run] of Object.entries(reads))
 		await read(0, async (t, c) => {
 			assert.equal((await run(t, c)).status, "ok", name);
-			// The read's transaction is still open.
 			try {
 				await admin.transaction(async (a) => {
 					await a.execute(sql`SET LOCAL lock_timeout='250ms'`);

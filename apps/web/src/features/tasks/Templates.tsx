@@ -1,56 +1,56 @@
 "use client";
 
+import { counted, dateText, lost } from "@everyfield/contracts/common";
 import { ArrowLeft01Icon, CheckListIcon } from "@hugeicons/core-free-icons";
-import { Button, Sheet, Skeleton, StatePanel, useToast } from "@everyfield/ui/controls";
+import { Alert, Button, Sheet, Skeleton, StatePanel, toast } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { Icon } from "@everyfield/ui/foundations";
-import { useId, useRef, useState } from "react";
+import { Icon, type IconSvgElement } from "@everyfield/ui/foundations";
+import { useId, useRef, useState, useTransition } from "react";
+import { createRead, useRead } from "../../components/read.tsx";
 import { SHORT_NAME } from "../phases/model.ts";
 import { importTemplate } from "./actions.ts";
 import { DescriptionView } from "./description.ts";
 import { loadPreview, loadTemplates } from "./fetch.ts";
 import {
+	alreadySkipped,
 	CATEGORY_LABEL,
 	checklistGroups,
-	dayText,
 	PRIORITY_LABEL,
 	problemText,
-	taskCount,
 	type Outcome,
 	type TaskItem,
 	type TemplateCatalog,
 	type TemplatePreview,
 } from "./model.ts";
+import type { ReadFailure } from "../../components/get-reads.ts";
+import { failedIcon } from "../../components/read-failed.ts";
 
-// Phase checklists (TSK-009): the fixed Everyfield catalog, grouped by phase and then by kind of work, with the
-// church's current phase marked. A preview shows each task and its due date; importing adds exactly those tasks to the
-// list, assigned to the person who imported them. Owner and Admin only.
-
-type Load<T> = { status: "loading" } | { status: "failed"; message: string } | { status: "ok"; value: T };
-const loadFailed = (r: Exclude<Outcome<unknown>, { status: "ok" }>) => ({
+type Load<T> =
+	| { status: "loading" }
+	| { status: "failed"; message: string; icon: IconSvgElement | undefined }
+	| { status: "ok"; value: T };
+const loadFailed = (r: Exclude<Outcome<unknown> | ReadFailure, { status: "ok" }>) => ({
 	status: "failed" as const,
-	message: r.status === "lost" ? "Check your connection and try again." : problemText(r.code),
+	icon: failedIcon(r),
+	message:
+		r.status === "lost"
+			? "Check your connection and try again."
+			: problemText(r.status === "refused" ? r.code : r.status),
 });
 export const phaseName = (phase: number) => `Phase ${phase} · ${SHORT_NAME[phase] ?? ""}`;
+const previews = createRead((key: string) => loadPreview(key), { failed: () => lost });
 
-export function Templates({
-	year,
-	onImported,
-}: {
-	year: number;
-	/** The confirmed new tasks, for the list to show without a reload. */
-	onImported: (tasks: TaskItem[]) => void;
-}) {
-	const toast = useToast();
+export function Templates({ year, onImported }: { year: number; onImported: (tasks: TaskItem[]) => void }) {
 	const [open, setOpen] = useState(false);
 	const [catalog, setCatalog] = useState<Load<TemplateCatalog>>({ status: "loading" });
 	const [chosen, setChosen] = useState<string | null>(null);
-	const [preview, setPreview] = useState<Load<TemplatePreview>>({ status: "loading" });
-	const [saving, setSaving] = useState(false);
+	const [saving, startSaving] = useTransition();
 	const [problem, setProblem] = useState<string | null>(null);
-	// One import intent: a lost answer is sent again with the same key, so the tasks are added once.
 	const intent = useRef<string>("");
 	const reading = useRef(false);
+	const read = useRead(chosen ? previews : null, chosen ?? "");
+	const preview: Load<TemplatePreview> =
+		read.value === undefined ? { status: "loading" } : read.value.status === "ok" ? read.value : loadFailed(read.value);
 
 	const readCatalog = () => {
 		reading.current = true;
@@ -60,11 +60,6 @@ export function Templates({
 			setCatalog(r.status === "ok" ? r : loadFailed(r));
 		});
 	};
-	const readPreview = (key: string) => {
-		setPreview({ status: "loading" });
-		void loadPreview(key).then((r) => setPreview(r.status === "ok" ? r : loadFailed(r)));
-	};
-	// The catalog is read on intent (pointer or focus on the button) or on open, once; a failed read offers a retry.
 	const warm = () => {
 		if (catalog.status !== "ok" && !reading.current) readCatalog();
 	};
@@ -74,41 +69,45 @@ export function Templates({
 		else choose(null);
 	};
 	const choose = (key: string | null) => {
+		if (key) previews.prefetch(key);
 		setChosen(key);
 		setProblem(null);
 		intent.current = crypto.randomUUID();
-		if (key) readPreview(key);
 	};
 
-	async function add(p: TemplatePreview) {
-		setSaving(true);
-		setProblem(null);
-		const r = await importTemplate(intent.current, {
-			catalogVersion: p.catalogVersion,
-			checklistKey: p.checklist.key,
-			itemKeys: p.checklist.tasks.map((t) => t.key),
-		}).catch((): Outcome<never> => ({ status: "lost" }));
-		setSaving(false);
-		if (r.status === "lost") {
-			setProblem(problemText("lost"));
-			return;
-		}
-		intent.current = crypto.randomUUID();
-		if (r.status === "refused") {
-			setProblem(problemText(r.code));
-			// The catalog changed under the preview: show the current one.
-			if (r.code === "stale_catalog") {
-				readCatalog();
-				readPreview(p.checklist.key);
+	const add = (p: TemplatePreview) =>
+		startSaving(async () => {
+			setProblem(null);
+			const r = await importTemplate(intent.current, {
+				catalogVersion: p.catalogVersion,
+				checklistKey: p.checklist.key,
+				itemKeys: p.checklist.tasks.map((t) => t.key),
+			}).catch((): Outcome<never> => lost);
+			if (r.status === "lost") {
+				setProblem(problemText("lost"));
+				return;
 			}
-			return;
-		}
-		onImported(r.value.tasks);
-		toast({ tone: "success", message: `Added ${taskCount(r.value.tasks.length)} from “${p.checklist.name}”.` });
-		onOpenChange(false);
-	}
+			intent.current = crypto.randomUUID();
+			if (r.status === "refused") {
+				setProblem(problemText(r.code));
+				if (r.code === "stale_catalog") {
+					readCatalog();
+					previews.retry(p.checklist.key);
+				}
+				return;
+			}
+			onImported(r.value.tasks);
+			toast({
+				tone: "success",
+				message: r.value.skipped
+					? alreadySkipped(r.value.tasks.length, r.value.skipped)
+					: `Added ${counted(r.value.tasks.length, "task")} from “${p.checklist.name}”.`,
+			});
+			onOpenChange(false);
+		});
 
-	const shown = chosen && preview.status === "ok" && preview.value.checklist.key === chosen ? preview.value : null;
+	const shown = chosen && preview.status === "ok" ? preview.value : null;
+	const missing = shown ? shown.checklist.tasks.filter((t) => !t.inTasks).length : 0;
 	return (
 		<Sheet
 			open={open}
@@ -124,7 +123,7 @@ export function Templates({
 					? `${phaseName(shown.checklist.phase)} · ${CATEGORY_LABEL[shown.checklist.category]}`
 					: "Ready-made task lists for each phase. Preview one, then add its tasks to your list."
 			}
-			className="w-[560px]"
+			size="xl"
 			footer={
 				chosen ? (
 					<>
@@ -132,15 +131,15 @@ export function Templates({
 							All checklists
 						</Button>
 						<span className="flex-1" />
-						<Button variant="primary" disabled={!shown} loading={saving} onClick={() => shown && void add(shown)}>
-							{shown ? `Add ${taskCount(shown.checklist.tasks.length)}` : "Add tasks"}
+						<Button variant="primary" disabled={!shown} loading={saving} onClick={() => shown && add(shown)}>
+							{missing ? `Add ${counted(missing, "task")}` : "Add tasks"}
 						</Button>
 					</>
 				) : undefined
 			}
 		>
 			{chosen ? (
-				<PreviewBody state={preview} shown={shown} year={year} problem={problem} onRetry={() => readPreview(chosen)} />
+				<PreviewBody state={preview} shown={shown} year={year} problem={problem} onRetry={read.retry} />
 			) : (
 				<CatalogBody state={catalog} onRetry={readCatalog} onChoose={choose} />
 			)}
@@ -170,7 +169,7 @@ function CatalogBody({
 		);
 	if (state.status === "failed")
 		return (
-			<StatePanel tone="error" title="The checklists did not load" headingLevel="h3">
+			<StatePanel tone="error" title="The checklists did not load" icon={state.icon} headingLevel="h3">
 				{state.message}{" "}
 				<Button variant="secondary" size="sm" onClick={onRetry}>
 					Try again
@@ -195,14 +194,14 @@ function CatalogBody({
 					</h3>
 					{g.categories.map((cat) => (
 						<div key={cat.category} className="mt-2">
-							<p className="text-xs font-medium tracking-wide text-text-3 uppercase">{CATEGORY_LABEL[cat.category]}</p>
+							<p className="section-label text-text-3">{CATEGORY_LABEL[cat.category]}</p>
 							<ul className="mt-1 flex flex-col">
 								{cat.checklists.map((k) => (
 									<li key={k.key}>
 										<button
 											type="button"
 											onClick={() => onChoose(k.key)}
-											className="flex w-full cursor-pointer items-start gap-3 rounded-md px-2 py-2.5 text-left hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+											className="flex w-full items-start gap-3 rounded-md px-2 py-2.5 text-left hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
 										>
 											<Icon icon={CheckListIcon} size={18} className="mt-0.5 flex-none text-text-3" />
 											<span className="min-w-0 flex-1">
@@ -210,7 +209,7 @@ function CatalogBody({
 												<span className="mt-0.5 block text-sm text-text-2">{k.description}</span>
 											</span>
 											<span className="flex-none pt-0.5 text-sm whitespace-nowrap text-text-3">
-												{taskCount(k.taskCount)}
+												{counted(k.taskCount, "task")}
 											</span>
 										</button>
 									</li>
@@ -224,7 +223,6 @@ function CatalogBody({
 	);
 }
 
-/** The chosen checklist's body: its description, what adding it does and its tasks under a heading that names it. */
 function PreviewBody({
 	state,
 	shown,
@@ -241,7 +239,7 @@ function PreviewBody({
 	const headingId = useId();
 	if (state.status === "failed")
 		return (
-			<StatePanel tone="error" title="This checklist did not load" headingLevel="h3">
+			<StatePanel tone="error" title="This checklist did not load" icon={state.icon} headingLevel="h3">
 				{state.message}{" "}
 				<Button variant="secondary" size="sm" onClick={onRetry}>
 					Try again
@@ -260,17 +258,20 @@ function PreviewBody({
 			</div>
 		);
 	const k = shown.checklist;
+	const missing = k.tasks.filter((t) => !t.inTasks).length;
 	return (
 		<div className="flex flex-col gap-4">
 			<p className="text-md text-ink">{k.description}</p>
 			<p className="text-sm text-text-2" role="status">
-				Adds {taskCount(k.tasks.length)} to your list, assigned to you, due from today (
-				{dayText(shown.anchorDate, year)}). Adding it again later adds another copy.
+				{missing
+					? `Adds ${counted(missing, "task")} to your list, assigned to you, due from today (${dateText(shown.anchorDate, year)}). `
+					: null}
+				Tasks already in your list are skipped, so nothing is added twice.
 			</p>
 			{problem ? (
-				<p role="alert" className="rounded-md bg-surface px-4 py-2.5 text-sm text-ink">
+				<Alert tone="neutral" role="alert">
 					{problem}
-				</p>
+				</Alert>
 			) : null}
 			<div className="flex flex-col gap-1">
 				<h3 id={headingId} className="font-sans text-sm font-semibold tracking-normal text-ink">
@@ -282,7 +283,7 @@ function PreviewBody({
 							<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
 								<span className="font-medium text-ink">{t.title}</span>
 								<span className="text-sm whitespace-nowrap text-text-2">
-									{PRIORITY_LABEL[t.priority]} · Due {dayText(t.due, year)}
+									{t.inTasks ? "Already in your tasks" : `${PRIORITY_LABEL[t.priority]} · Due ${dateText(t.due, year)}`}
 								</span>
 							</div>
 							{t.description ? <DescriptionView value={t.description} /> : null}

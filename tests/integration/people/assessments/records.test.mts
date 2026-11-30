@@ -1,12 +1,24 @@
-import { fixture, ok, refused, waitingOnLock } from "../../../support/fixture.mts";
-import { sql } from "../../../../packages/db/node_modules/drizzle-orm/index.js";
-import { S3Client } from "../../../../packages/db/node_modules/@aws-sdk/client-s3/dist-cjs/index.js";
+import { fixture, ok, refused, waitingOnLock, type Actor } from "../../../support/fixture.mts";
+import { faulted, recorded, untouched } from "../../../support/recorded.mts";
+import { pinSchemaClock } from "../../../support/test-database.mts";
+import { sql, type SQL } from "../../../../packages/db/src/query.ts";
+import {
+	authorityOf,
+	church,
+	isActivity,
+	noReminders,
+	reads,
+	StubClient,
+	type Reply,
+	type Row,
+} from "../people-support.mts";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 
-import { RequestActor } from "../../../../packages/domain/src/access/session.ts";
-import { PeopleReadContext } from "../../../../packages/domain/src/people/core.ts";
+import { RequestActor, type WriteTx } from "../../../../packages/domain/src/access/session.ts";
+import { PeopleReadContext, type Context, type WriteContext } from "../../../../packages/domain/src/people/core.ts";
 import {
 	commitmentInputs,
 	commitmentInputsJson,
@@ -16,6 +28,8 @@ import {
 	commitmentCacheBackfill,
 	mergeReferencesBackfill,
 } from "../../../../packages/domain/src/people/commitments/backfill.ts";
+import { createFacts } from "../../../../packages/domain/src/intelligence/index.ts";
+import { getPlant } from "../../../../packages/domain/src/oversight/index.ts";
 import { backfill } from "../../../../packages/db/src/schema/migrate.ts";
 import {
 	assessments,
@@ -23,55 +37,59 @@ import {
 	getCommitmentDownload,
 	interviews,
 	peopleMerge,
-	peopleReader,
 	peopleUnmerge,
 	peopleWriter as people,
 	recordCorrections,
 	saveCommitmentDocument,
 	signCommitmentDocument,
+	withPeopleWrite,
 } from "../../../../packages/domain/src/people/index.ts";
+import { organizationOwner } from "../../../../packages/contracts/src/people/values.ts";
+import { frozenClock, instant } from "../../../../packages/contracts/src/common/time.ts";
+import { gatedTransaction } from "../../../../packages/domain/src/operations/writes.ts";
 
-// The task reminder port of a stage change or retirement. These people hold no dated, assigned task, so a replan
-// here would be a bug.
-const noReminders = async () => {
-	throw Error("unexpected task reminder replan");
-};
-
-// Four Cs assessments, interviews and commitments through their public operations on a scratch schema.
-const database = await fixture({ prefix: "wp014" });
+const database = await fixture({ prefix: "wp014", clock: new Date("2026-10-13T16:00:00Z") });
 const { admin, schema } = database;
 const db = database.pools.runtime;
-// A church-local date `n` days before today.
-const day = (n) => new Date(Date.parse(today + "T12:00:00Z") - n * 86_400_000).toISOString().slice(0, 10);
+const day = (n: number) => new Date(Date.parse(today + "T12:00:00Z") - n * 86_400_000).toISOString().slice(0, 10);
 
-const plants = [database.tenant.id, (await database.plant()).id],
+const plants = [database.tenant.id, (await database.plant()).id] as const,
 	actors = [
 		database.actors.owner,
 		database.actors.member,
 		await database.actor({ kind: "plant", id: plants[1] }, "admin"),
 		database.actors.admin,
-	];
-// 0: plant A owner, 1: plant A member, 2: plant B admin, 3: plant A admin.
+	] as const;
 const today = (
 	await database.admin.execute(sql`SELECT (clock_timestamp() AT TIME ZONE 'America/Chicago')::date::text d`)
-).rows[0].d;
-const ctx = (who = 0) => ({ session: actors[who].session, selected: { kind: "plant", id: plants[who === 2 ? 1 : 0] } });
-const tx = (body) => db.transaction(body);
+).rows[0]!.d;
+type Who = 0 | 1 | 2 | 3;
+const ctx = (who: Who = 0) => ({ session: actors[who].session, selected: church(plants[who === 2 ? 1 : 0]) });
+const tx = <T,>(body: (t: WriteTx) => Promise<T>) => gatedTransaction(db, body);
 const key = () => randomUUID();
-const rows = async (query) => (await admin.execute(query)).rows;
-const count = async (table, personId) =>
-	(await rows(sql`SELECT count(*)::int n FROM ${sql.identifier(table)} WHERE person_id=${sql.param(personId)}`))[0].n;
-const revisionOf = async (id) => (await rows(sql`SELECT revision::text r FROM person WHERE id=${sql.param(id)}`))[0].r;
-const stageOf = async (id) => (await rows(sql`SELECT stage FROM person WHERE id=${sql.param(id)}`))[0].stage;
-const feed = async (personId) =>
-	ok(await tx((t) => peopleReader.getActivities(t, ctx(), { personId }))).items.filter((a) => a.recordId);
-const audits = (personId) =>
-	// Every column, the stored retry reply included: privacy checks read the whole audit row.
-	rows(
+const rows = async <T extends Row>(query: SQL) => (await admin.execute<T>(query)).rows;
+const count = async (table: string, personId: string) =>
+	(await rows(sql`SELECT count(*)::int n FROM ${sql.identifier(table)} WHERE person_id=${sql.param(personId)}`))[0]!.n;
+const revisionOf = async (id: string) =>
+	(await rows(sql`SELECT revision::text r FROM person WHERE id=${sql.param(id)}`))[0]!.r;
+const stageOf = async (id: string) => (await rows(sql`SELECT stage FROM person WHERE id=${sql.param(id)}`))[0]!.stage;
+const feed = async (personId: string) =>
+	ok(await tx((t) => reads.getActivities(t, ctx(), { personId })))
+		.items.filter(isActivity)
+		.filter((a) => a.recordId);
+type Audit = {
+	action: string;
+	reason: string | null;
+	before_value: { commitment?: { occurredOn: string } } | null;
+	after_value: { commitment?: { occurredOn: string } } | null;
+	metadata: { event?: string } | null;
+};
+const audits = (personId: string) =>
+	rows<Audit>(
 		sql`SELECT * FROM audit_event WHERE subject_id=${sql.param(personId)} AND command_id=id ORDER BY occurred_at,id`,
 	);
 
-async function person(name, stage = "prospect") {
+async function person(name: string, stage = "prospect") {
 	return ok(
 		await tx((t) =>
 			people.createPerson(t, ctx(), {
@@ -81,8 +99,8 @@ async function person(name, stage = "prospect") {
 		),
 	).person;
 }
-async function retire(id) {
-	const review = ok(await tx((t) => peopleReader.getStatusWarnings(t, ctx(), { personId: id }))).reviewRevision;
+async function retire(id: string) {
+	const review = ok(await tx((t) => reads.getStatusWarnings(t, ctx(), { personId: id }))).reviewRevision;
 	ok(
 		await tx(async (t) =>
 			people.retirePerson(
@@ -98,8 +116,8 @@ async function retire(id) {
 		),
 	);
 }
-const lens = (score, notes = null) => ({ score, notes });
-const assess = (personId, occurredOn, score = 3, who = 0, requestKey = key()) =>
+const lens = (score: number, notes: string | null = null) => ({ score, notes });
+const assess = (personId: string, occurredOn: string, score = 3, who: Who = 0, requestKey: string = key()) =>
 	tx((t) =>
 		assessments.createAssessment(t, ctx(who), {
 			requestKey,
@@ -120,7 +138,7 @@ const criteria = (rating = "pass") => ({
 	rightReasons: { rating },
 	season: { rating },
 });
-const interview = (personId, result, occurredOn = day(3), requestKey = key()) =>
+const interview = (personId: string, result: string, occurredOn = day(3), requestKey: string = key()) =>
 	tx((t) =>
 		interviews.createInterview(t, ctx(), {
 			requestKey,
@@ -132,13 +150,11 @@ after(async () => {
 	await database.close();
 });
 
-test("AC:GAP-PPL-012 AC:TARGET-PPL-012 AC:GAP-PPL-006 AC:PERSONREF-ASSESSMENT-INTERVIEW-COMMITMENT-RETIRE BUG-PR249 Four Cs: server total, chronological latest, no stage change, advisory warning, Owner/Admin only", async () => {
+test("AC:TARGET-PPL-012 AC:PERSONREF-ASSESSMENT-INTERVIEW-COMMITMENT-RETIRE BUG-PR249 Four Cs: server total, chronological latest, no stage change, advisory warning, Owner/Admin only", async () => {
 	const alex = await person("Alex Rivera");
-	const warnings = async () =>
-		ok(await tx((t) => peopleReader.getStatusWarnings(t, ctx(), { personId: alex.id }))).warnings;
+	const warnings = async () => ok(await tx((t) => reads.getStatusWarnings(t, ctx(), { personId: alex.id }))).warnings;
 	assert.ok((await warnings()).includes("assessment_not_recorded"));
 
-	// Four scores of 1 total 4; a request that sends its own total is refused and records nothing.
 	const first = ok(await assess(alex.id, day(3), 1));
 	assert.equal(first.assessment.total, 4);
 	assert.deepEqual(first.person, { personId: alex.id, stage: "prospect", revision: alex.revision, stageChange: null });
@@ -154,7 +170,6 @@ test("AC:GAP-PPL-012 AC:TARGET-PPL-012 AC:GAP-PPL-006 AC:PERSONREF-ASSESSMENT-IN
 		}),
 	);
 	refused(forged, "invalid_input");
-	// A retry returns the first result; a later-recorded entry with an earlier date is history, not latest.
 	const retryKey = key();
 	const late = ok(await assess(alex.id, day(40), 5, 3, retryKey));
 	assert.deepEqual(ok(await assess(alex.id, day(40), 5, 3, retryKey)), late);
@@ -162,7 +177,7 @@ test("AC:GAP-PPL-012 AC:TARGET-PPL-012 AC:GAP-PPL-006 AC:PERSONREF-ASSESSMENT-IN
 	assert.equal(await count("four_cs", alex.id), 2);
 	const history = ok(await tx((t) => assessments.getAssessments(t, ctx(3), { personId: alex.id })));
 	assert.deepEqual(
-		[history.latest.id, history.items.map((a) => [a.occurredOn, a.total]), history.total],
+		[history.latest?.id, history.items.map((a) => [a.occurredOn, a.total]), history.total],
 		[
 			first.assessment.id,
 			[
@@ -172,20 +187,17 @@ test("AC:GAP-PPL-012 AC:TARGET-PPL-012 AC:GAP-PPL-006 AC:PERSONREF-ASSESSMENT-IN
 			2,
 		],
 	);
-	assert.deepEqual(history.items[1].actor, { kind: "current_account", accountId: actors[3].id });
-	assert.equal(history.items[0].committed.notes, "Private lens note");
-	// Advisory only: recording never moves the stage, and the warning clears.
+	assert.deepEqual(history.items[1]!.actor, { kind: "current_account", accountId: actors[3].id });
+	assert.equal(history.items[0]!.committed.notes, "Private lens note");
 	assert.equal(await stageOf(alex.id), "prospect");
 	assert.ok(!(await warnings()).includes("assessment_not_recorded"));
 
-	// Members and other churches see no qualification record and cannot record one.
 	refused(await tx((t) => assessments.getAssessments(t, ctx(1), { personId: alex.id })));
 	refused(await tx((t) => assessments.getAssessments(t, ctx(2), { personId: alex.id })));
 	refused(await assess(alex.id, day(2), 3, 1));
 	refused(await assess(alex.id, day(2), 3, 2));
 	assert.equal(await count("four_cs", alex.id), 2);
 
-	// History shows each assessment; platform audit never holds a score or a note.
 	assert.deepEqual(
 		(await feed(alex.id)).map((a) => [a.action, a.recordId]),
 		[
@@ -195,13 +207,12 @@ test("AC:GAP-PPL-012 AC:TARGET-PPL-012 AC:GAP-PPL-006 AC:PERSONREF-ASSESSMENT-IN
 	);
 	assert.ok(!JSON.stringify(await audits(alex.id)).match(/score|Private lens note/));
 
-	// A retired Person keeps its history and takes no new record.
 	await retire(alex.id);
 	assert.equal(ok(await tx((t) => assessments.getAssessments(t, ctx(), { personId: alex.id }))).total, 2);
 	refused(await assess(alex.id, day(1)));
 });
 
-test("AC:GAP-PPL-013 AC:TARGET-PPL-013 AC:GAP-PPL-006 interviews: any result advances an earlier stage to interviewed with its history, an advanced stage stays, retries add nothing, no task", async () => {
+test("AC:TARGET-PPL-013 interviews: any result advances an earlier stage to interviewed with its history, an advanced stage stays, retries add nothing, no task", async () => {
 	for (const result of ["qualified", "qualified_with_notes", "not_qualified", "follow_up"]) {
 		const early = await person("Alex " + result),
 			leader = await person("Casey " + result, "leader");
@@ -216,20 +227,18 @@ test("AC:GAP-PPL-013 AC:TARGET-PPL-013 AC:GAP-PPL-006 interviews: any result adv
 			[kept.person.stage, kept.person.stageChange, await stageOf(leader.id)],
 			["leader", null, "leader"],
 		);
-		assert.equal((await rows(sql`SELECT count(*)::int n FROM task WHERE person_id=${sql.param(early.id)}`))[0].n, 0);
-		// The stage advance is in the same history entry as the interview.
+		assert.equal((await rows(sql`SELECT count(*)::int n FROM task WHERE person_id=${sql.param(early.id)}`))[0]!.n, 0);
 		assert.deepEqual(
 			(await feed(early.id)).map((a) => [a.action, a.stage]),
 			[["interview_recorded", { from: "prospect", to: "interviewed" }]],
 		);
 	}
-	// A backdated second interview is history; the latest is by interview date.
 	const alex = await person("Alex Backdated", "attendee");
 	const current = ok(await interview(alex.id, "follow_up", day(2))).interview;
 	const older = ok(await interview(alex.id, "qualified", day(30))).interview;
 	const read = ok(await tx((t) => interviews.getInterviews(t, ctx(), { personId: alex.id })));
 	assert.deepEqual(
-		[read.latest.id, read.items.map((i) => i.id), read.items[0].maturity],
+		[read.latest?.id, read.items.map((i) => i.id), read.items[0]!.maturity],
 		[current.id, [current.id, older.id], { rating: "pass", notes: "Private criterion note" }],
 	);
 	refused(await tx((t) => interviews.getInterviews(t, ctx(1), { personId: alex.id })));
@@ -240,25 +249,17 @@ const png = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWPgEpH7DwABpAE8sdwFIwAAAABJRU5ErkJggg==",
 	"base64",
 );
-/** A private bucket: browser PUTs keep their bytes; download links are signed locally by the real AWS signer. */
+type Stored = { bytes: Uint8Array; type: string | undefined };
 function privateStorage() {
-	// What a browser PUT with a signed URL leaves in the bucket, the server's reads of it and an optional hook while
-	// the server reads it back.
-	const uploads = new Map();
-	const reads = { during: null, count: 0 };
-	const signer = new S3Client({
-		region: "auto",
-		endpoint: "https://storage.example.test",
-		credentials: { accessKeyId: "synthetic", secretAccessKey: "synthetic" },
-	});
-	signer.send = async (command) => {
-		const i = command.input;
-		switch (command.constructor.name) {
+	const uploads = new Map<string, Stored>();
+	const reads: { during: (() => Promise<void>) | null; count: number } = { during: null, count: 0 };
+	const client = new StubClient(async (operation, i) => {
+		switch (operation) {
 			case "GetBucketAclCommand":
 				return { Grants: [{ Grantee: { ID: "private-owner" }, Permission: "FULL_CONTROL" }] };
 			case "GetObjectCommand": {
 				reads.count++;
-				const found = uploads.get(i.Key);
+				const found = uploads.get(i.Key!);
 				if (!found) throw Object.assign(Error("NoSuchKey"), { name: "NoSuchKey" });
 				await reads.during?.();
 				return {
@@ -270,26 +271,25 @@ function privateStorage() {
 			default:
 				throw Error("unexpected provider operation");
 		}
-	};
-	return { bucket: "synthetic-only", client: signer, uploads, reads };
+	});
+	return { bucket: "synthetic-only", client, uploads, reads };
 }
-/** The request's resolved viewer, as the app passes it to a write. */
-const authorityOf = (who) => db.transaction((t) => RequestActor.resolve(t, actors[who].session));
+const actorOf = (who: Who) => gatedTransaction(db, (t) => authorityOf(t, actors[who]));
 
-test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: card and Core Group together; dated withdrawal and reactivation keep stage and first acquisition; corrections with history", async () => {
+test("AC:TARGET-PPL-014 AC:CA021 commitments: card and Core Group together; dated withdrawal and reactivation keep stage and first acquisition; corrections with history", async () => {
 	const alex = await person("Alex Rivera"),
 		casey = await person("Casey Reed", "leader"),
 		foreign = ok(
 			await tx((t) => people.createPerson(t, ctx(2), { requestKey: key(), input: { displayName: "Foreign Alex" } })),
 		).person;
-	const card = (input, requestKey = key(), personId = alex.id) =>
+	const card = (input: object, requestKey: string = key(), personId = alex.id) =>
 		tx((t) =>
 			commitments.createCommitment(t, ctx(), {
 				requestKey,
 				input: { personId, kind: "core_group", ...input },
 			}),
 		);
-	const correct = (commitmentId, expectedRevision, correction, reason = "Wrong date entered") =>
+	const correct = (commitmentId: string, expectedRevision: string, correction: object, reason = "Wrong date entered") =>
 		tx((t) =>
 			commitments.correctCommitmentLifecycle(t, ctx(), {
 				requestKey: key(),
@@ -298,11 +298,9 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 			}),
 		);
 
-	// A witness from another church is refused.
 	refused(await card({ occurredOn: day(5), witness: { personId: foreign.id } }));
 	assert.equal(await count("commitment", alex.id), 0);
 
-	// The card, the Core Group advance and the active commitment come back together; a retry adds nothing.
 	const requestKey = key();
 	const input = { occurredOn: day(5), witness: { personId: casey.id }, notes: "Signed after class" };
 	const saved = ok(await card(input, requestKey));
@@ -324,7 +322,6 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 		],
 	);
 	assert.equal(await count("commitment", alex.id), 1);
-	// Renaming the witness changes the names the history shows, never the saved card or its retry.
 	ok(
 		await tx(async (t) =>
 			people.updatePerson(t, ctx(), {
@@ -339,8 +336,7 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 		[casey.id]: "Casey Morgan",
 	});
 
-	// A stale withdrawal is a conflict and records nothing; a current one keeps the stage and the first acquisition.
-	const withdraw = (expectedRevision, effectiveOn = day(2), personId = alex.id) =>
+	const withdraw = (expectedRevision: string, effectiveOn = day(2), personId = alex.id) =>
 		tx((t) =>
 			commitments.withdrawCommitment(t, ctx(), {
 				requestKey: key(),
@@ -348,7 +344,7 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 				input: { personId, effectiveOn, reason: "Person withdrew" },
 			}),
 		);
-	const auditCount = async () => (await rows(sql`SELECT count(*)::int n FROM audit_event`))[0].n;
+	const auditCount = async () => (await rows(sql`SELECT count(*)::int n FROM audit_event`))[0]!.n;
 	const beforeStale = await auditCount();
 	refused(await withdraw(alex.revision), "conflict");
 	assert.equal(await auditCount(), beforeStale);
@@ -364,11 +360,9 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 		occurredOn: day(5),
 		evidenceId: saved.commitment.id,
 	});
-	// An older signature recorded later cannot override the withdrawal.
 	const oldKey = key();
 	const old = ok(await card({ occurredOn: day(9), kind: "launch_team" }, oldKey));
 	assert.equal(old.current.state, "withdrawn");
-	// Reactivation restores the current commitment without a new acquisition.
 	const reactivated = ok(
 		await tx((t) =>
 			commitments.reactivateCommitment(t, ctx(), {
@@ -379,6 +373,7 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 		),
 	);
 	const after = await commitmentsOf();
+	assert.ok(after.firstAcquisition.status === "known");
 	assert.deepEqual(
 		[
 			reactivated.current.state,
@@ -390,7 +385,6 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 	);
 	assert.equal(await stageOf(alex.id), "core_group");
 
-	// A repeat launch-team card on a Leader keeps the stage.
 	const repeat = ok(
 		await tx((t) =>
 			commitments.createCommitment(t, ctx(), {
@@ -401,7 +395,6 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 	);
 	assert.deepEqual([repeat.person.stage, repeat.person.stageChange], ["leader", null]);
 
-	// Correcting the invalid earliest card's date moves the first acquisition, with old, new, actor and reason.
 	const corrected = ok(
 		await correct(old.commitment.id, old.commitment.revision, { action: "correct", occurredOn: day(3) }),
 	);
@@ -414,15 +407,13 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 	const correction = (await audits(alex.id)).at(-1);
 	assert.deepEqual(
 		[
-			correction.action,
-			correction.reason,
-			correction.before_value.commitment.occurredOn,
-			correction.after_value.commitment.occurredOn,
+			correction?.action,
+			correction?.reason,
+			correction?.before_value?.commitment?.occurredOn,
+			correction?.after_value?.commitment?.occurredOn,
 		],
 		["people.corrected", "Wrong date entered", day(9), day(3)],
 	);
-	// BUG-R2-1: a correction to the values the card already has changes nothing: no card revision, no Person revision
-	// and no history entry, and the correction history still reads.
 	const unchanged = await commitmentsOf();
 	const same = ok(
 		await correct(old.commitment.id, "2", { action: "correct", occurredOn: day(3), kind: "launch_team" }),
@@ -434,12 +425,10 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 		history.items.map((i) => i.recordId),
 		[old.commitment.id],
 	);
-	// Voiding every valid card leaves the current commitment unknown and no acquisition; stage stays.
 	for (const id of [old.commitment.id, saved.commitment.id]) {
-		const k = (await commitmentsOf()).items.find((i) => i.id === id);
+		const k = (await commitmentsOf()).items.find((i) => i.id === id)!;
 		ok(await correct(id, k.revision, { action: "void" }, "Never signed"));
 	}
-	// A retry of the original create still returns the card as it was saved, after its correction and void.
 	assert.deepEqual(ok(await card({ occurredOn: day(9), kind: "launch_team" }, oldKey)), old);
 	const voided = await commitmentsOf();
 	assert.deepEqual(
@@ -456,7 +445,6 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 			["commitment_recorded", { from: "prospect", to: "core_group" }],
 		],
 	);
-	// Withdrawal and reactivation show in history too; no audit row holds a note or witness detail.
 	const actions = (await audits(alex.id)).map((a) => a.metadata?.event).filter(Boolean);
 	assert.deepEqual(
 		actions.filter((a) => a === "commitment_withdrawn" || a === "commitment_reactivated"),
@@ -466,8 +454,6 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 		!JSON.stringify([...(await audits(alex.id)), ...(await audits(casey.id))]).match(/Signed after class|Pastor Lee/),
 	);
 
-	// BUG-R2-4: the commitment's effective date follows the card that made it active. Correcting that card's date
-	// moves it; voiding that card falls back to the earliest other valid card, or to the withdrawal it ended.
 	const pat = await person("Pat Moved");
 	const since = async () => {
 		const { state, effectiveOn } = (await commitmentsOf(pat.id)).current;
@@ -479,14 +465,11 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 	ok(await card({ occurredOn: day(4) }, key(), pat.id));
 	ok(await correct(first.commitment.id, "2", { action: "void" }, "Never signed"));
 	assert.deepEqual(await since(), ["active", day(4)]);
-	// A withdrawal after the remaining card's date is accepted.
 	ok(await withdraw((await commitmentsOf(pat.id)).current.personRevision, day(3), pat.id));
 	const back = ok(await card({ occurredOn: day(1) }, key(), pat.id));
 	assert.deepEqual(await since(), ["active", day(1)]);
 	ok(await correct(back.commitment.id, "1", { action: "void" }, "Never signed"));
 	assert.deepEqual(await since(), ["withdrawn", day(3)]);
-	// BUG-R2-4 (verifier, 618ddc7): an explicit reactivation is not a card. Voiding a repeat card signed on the
-	// reactivation date keeps the reactivation.
 	const quinn = await person("Quinn Rejoined");
 	const quinnSince = async () => {
 		const { state, effectiveOn } = (await commitmentsOf(quinn.id)).current;
@@ -507,7 +490,6 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:CA021 AC:TARGET-PPL-026 commitments: c
 	ok(await correct(repeatCard.commitment.id, "1", { action: "void" }, "Never signed"));
 	assert.deepEqual(await quinnSince(), ["active", day(6)]);
 
-	// Another church reads no commitments.
 	refused(await tx((t) => commitments.getCommitments(t, ctx(2), { personId: alex.id })));
 });
 
@@ -518,21 +500,19 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:PROVIDER48-002 AC:PROVIDER48-003 the b
 		foreign = ok(
 			await tx((t) => people.createPerson(t, ctx(2), { requestKey: key(), input: { displayName: "Foreign Sam" } })),
 		).person;
-	const sign = (who, personId, bytes, mime) =>
+	const sign = (who: Who, personId: string, bytes: Uint8Array, mime: string) =>
 		signCommitmentDocument(db, storage, ctx(who), actors[who].id, { personId, mime, byteLength: bytes.length });
-	// The browser's PUT: the bucket keeps the bytes under the signed key with the signed type.
-	const keyOf = (uploadId) => `private/${plants[0]}/${uploadId}`;
-	const put = (signed, bytes) =>
+	const keyOf = (uploadId: string) => `private/${plants[0]}/${uploadId}`;
+	const put = (signed: { uploadId: string; headers: Record<string, string> }, bytes: Uint8Array) =>
 		storage.uploads.set(keyOf(signed.uploadId), { bytes, type: signed.headers["content-type"] });
-	const save = async (who, uploadId, input = {}, requestKey = key()) =>
-		saveCommitmentDocument(db, storage, await authorityOf(who), {
+	const save = async (who: Who, uploadId: string, input = {}, requestKey: string = key()) =>
+		saveCommitmentDocument(db, storage, await actorOf(who), {
 			requestKey,
 			input: { personId: sam.id, kind: "core_group", occurredOn: day(2), documentUploadId: uploadId, ...input },
 		});
-	const stateOf = async (id) => (await rows(sql`SELECT state FROM file_object WHERE id=${sql.param(id)}`))[0].state;
+	const stateOf = async (id: string) =>
+		(await rows(sql`SELECT state FROM file_object WHERE id=${sql.param(id)}`))[0]!.state;
 
-	// Only a live Owner or Admin of the Person's church can sign, and only up to 10 MiB. The card's document is a PNG:
-	// the census runs this suite with loader flags that a PDF parse worker inherits (the PDF check has its own test).
 	const document = png;
 	refused(await sign(1, sam.id, document, "image/png"));
 	refused(await sign(0, foreign.id, document, "image/png"));
@@ -544,12 +524,11 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:PROVIDER48-002 AC:PROVIDER48-003 the b
 		}),
 		"invalid_input",
 	);
-	// The URL binds the exact key, type and length, writes once and works for five minutes.
 	const signed = ok(await sign(0, sam.id, document, "image/png"));
 	const url = new URL(signed.url);
 	assert.ok(url.pathname.endsWith("/" + keyOf(signed.uploadId)), url.pathname);
 	assert.equal(url.searchParams.get("X-Amz-Expires"), "300");
-	assert.deepEqual(url.searchParams.get("X-Amz-SignedHeaders").split(";"), [
+	assert.deepEqual(url.searchParams.get("X-Amz-SignedHeaders")?.split(";"), [
 		"cache-control",
 		"content-length",
 		"content-type",
@@ -563,17 +542,14 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:PROVIDER48-002 AC:PROVIDER48-003 the b
 	});
 	assert.equal(await stateOf(signed.uploadId), "pending");
 
-	// Nothing in the bucket yet: the save is refused and records nothing.
 	refused(await save(0, signed.uploadId));
 	put(signed, document);
 
-	// A sign-out that lands while the server checks the uploaded bytes refuses the save. The upload stays pending, so a
-	// live Owner or Admin can still save the same upload.
 	const signOut = async () => {
 		storage.reads.during = null;
 		await admin.execute(sql`DELETE FROM auth_session WHERE id=${sql.param(actors[0].session)}`);
 	};
-	const owner = await authorityOf(0);
+	const owner = await actorOf(0);
 	storage.reads.during = signOut;
 	try {
 		refused(
@@ -589,28 +565,21 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:PROVIDER48-002 AC:PROVIDER48-003 the b
 			sql`INSERT INTO auth_session(id,user_id,token,expires_at) VALUES(${sql.param(actors[0].session)},${sql.param(actors[0].user)},${sql.param(randomUUID())},clock_timestamp()+interval '1 day') ON CONFLICT (id) DO NOTHING`,
 		);
 	}
-	// A refused card never uses up its upload: a foreign witness or a future date leaves it pending for the corrected
-	// save. BUG-R2-6: a future date names its reason, so the card can say which field to fix. F4c: these inputs need no
-	// file bytes, so their refusals come before the server reads the bucket.
 	const before = storage.reads.count;
 	refused(await save(0, signed.uploadId, { witness: { personId: foreign.id } }));
 	refused(await save(0, signed.uploadId, { witness: { personId: sam.id } }), "invalid_subject");
 	const future = await save(0, signed.uploadId, { occurredOn: day(-1) });
-	refused(future, "invalid_input");
-	assert.deepEqual(future.error.details, { reason: "future_date" });
+	assert.deepEqual(refused(future, "invalid_input").details, { reason: "future_date" });
 	assert.equal(storage.reads.count, before);
 	assert.deepEqual([await stateOf(signed.uploadId), await count("commitment", sam.id)], ["pending", 0]);
-	// A member and another church cannot save it. BUG-R2-5: a member's save is refused before the server reads the
-	// bucket.
 	const reads = storage.reads.count;
 	refused(await save(1, signed.uploadId));
 	assert.equal(storage.reads.count, reads);
 	refused(await save(2, signed.uploadId));
 
-	// The card, the document, the Core Group advance and the active commitment, in the established reply shape.
 	const requestKey = key();
 	const input = { witness: { personId: witness.id }, notes: "Signed at the picnic" };
-	const auditsBefore = (await rows(sql`SELECT count(*)::int n FROM audit_event`))[0].n;
+	const auditsBefore = (await rows<{ n: number }>(sql`SELECT count(*)::int n FROM audit_event`))[0]!.n;
 	const saved = ok(await save(3, signed.uploadId, input, requestKey));
 	assert.deepEqual(
 		[
@@ -638,8 +607,7 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:PROVIDER48-002 AC:PROVIDER48-003 the b
 			"changed",
 		],
 	);
-	// One audit row for the whole action, and the history and Activity read it as any card.
-	assert.equal((await rows(sql`SELECT count(*)::int n FROM audit_event`))[0].n, auditsBefore + 1);
+	assert.equal((await rows(sql`SELECT count(*)::int n FROM audit_event`))[0]!.n, auditsBefore + 1);
 	assert.equal(await stateOf(signed.uploadId), "ready");
 	const history = ok(await tx((t) => commitments.getCommitments(t, ctx(), { personId: sam.id })));
 	assert.deepEqual(history.latest, saved.commitment);
@@ -648,19 +616,23 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:PROVIDER48-002 AC:PROVIDER48-003 the b
 		[["commitment_recorded", saved.commitment.id, { from: "prospect", to: "core_group" }]],
 	);
 	assert.ok(!JSON.stringify(await audits(sam.id)).match(/Signed at the picnic|image\/png/));
-	// A retry with the same request key returns the same reply and writes nothing; the upload attaches to one card only.
 	assert.deepEqual(ok(await save(3, signed.uploadId, input, requestKey)), saved);
 	refused(await save(3, signed.uploadId, input));
 	assert.equal(await count("commitment", sam.id), 1);
 
-	// An Owner or Admin gets a five-minute link to that exact object; a member, another church or an ended seat gets none.
 	const link = ok(await getCommitmentDownload(db, storage, ctx(), { commitmentId: saved.commitment.id }));
 	assert.ok(link.url.includes(keyOf(signed.uploadId)) && link.expiresInSeconds === 300, link.url);
-	// The link expires 300 s after the signing date it carries, read back from the URL, not from the wall clock.
 	const signedQuery = new URL(link.url).searchParams;
 	assert.equal(signedQuery.get("X-Amz-Expires"), "300");
+	assert.equal(
+		signedQuery.get("response-content-disposition"),
+		`attachment; filename="signed-card.png"; filename*=UTF-8''signed-card.png`,
+	);
 	const signedAt = Date.parse(
-		signedQuery.get("X-Amz-Date").replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, "$1-$2-$3T$4:$5:$6Z"),
+		(signedQuery.get("X-Amz-Date") ?? "").replace(
+			/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/,
+			"$1-$2-$3T$4:$5:$6Z",
+		),
 	);
 	const ttl = Date.parse(link.expiresAt) - signedAt;
 	assert.equal(ttl >= 300_000 && ttl < 301_000, true, String(ttl));
@@ -670,39 +642,766 @@ test("AC:GAP-PPL-014 AC:TARGET-PPL-014 AC:PROVIDER48-002 AC:PROVIDER48-003 the b
 	refused(await getCommitmentDownload(db, storage, ctx(3), { commitmentId: saved.commitment.id }));
 	await admin.execute(sql`UPDATE seat SET ended_at=NULL WHERE account_id=${sql.param(actors[3].id)}`);
 
-	// Bytes that are not a real PDF are refused and stay pending for their cleanup. BUG-R2-6: the refusal names the file.
 	const fake = Buffer.from("%PDF-1.7 not really a document");
 	const bad = ok(await sign(0, sam.id, fake, "application/pdf"));
 	put(bad, fake);
 	const unreadable = await save(0, bad.uploadId, { occurredOn: day(1) });
-	refused(unreadable, "invalid_input");
-	assert.deepEqual(unreadable.error.details, { reason: "unreadable_document" });
+	assert.deepEqual(refused(unreadable, "invalid_input").details, { reason: "unreadable_document" });
 	assert.deepEqual([await stateOf(bad.uploadId), await count("commitment", sam.id)], ["pending", 1]);
 
-	// BUG-193 (C36): once one card holds a document, later cards still attach their own new uploads, and the cleanup
-	// check sees only attached objects as referenced.
-	const unattached = async (id) =>
-		(await rows(sql`SELECT file_is_referenced(${sql.param(id)}::uuid) AS r`))[0].r === false;
-	const later = [];
+	const unattached = async (id: string) =>
+		(await rows(sql`SELECT file_is_referenced(${sql.param(id)}::uuid) AS r`))[0]!.r === false;
+	const later: string[] = [];
 	for (let n = 0; n < 2; n++) {
 		const next = ok(await sign(0, sam.id, png, "image/png"));
 		put(next, png);
 		later.push(next.uploadId);
 	}
-	assert.deepEqual([await unattached(later[0]), await unattached(signed.uploadId)], [true, false]);
+	assert.deepEqual([await unattached(later[0]!), await unattached(signed.uploadId)], [true, false]);
 	for (const uploadId of later)
 		assert.deepEqual(ok(await save(0, uploadId, { occurredOn: day(1) })).commitment.document, {
 			status: "attached",
 			mediaType: "image/png",
 			byteCount: png.length,
 		});
-	assert.equal(await unattached(later[1]), false);
+	assert.equal(await unattached(later[1]!), false);
 });
 
+const quiet = { jobs: [], notices: 0, mail: 0 };
+async function churchOf(source = database) {
+	const plant = await source.plant(),
+		other = await source.plant();
+	const seat = async (role: "admin" | "member", at: typeof plant) => ({
+		...(await source.actor(at, role)),
+		plant: at.id,
+	});
+	const owner = await seat("admin", plant),
+		member = await seat("member", plant),
+		outsiders = [await seat("member", other), await seat("admin", other)];
+	const pool = source.pools.runtime;
+	type Seat = Actor & { plant: string };
+	const context = (who: Seat) => ({ session: who.session, selected: church(who.plant) });
+	const read = <T,>(body: (t: WriteTx, c: ReturnType<typeof context>) => Promise<T>, who: Seat = owner) =>
+		gatedTransaction(pool, (t) => body(t, context(who)));
+	const save = async <T,>(body: (t: WriteTx, c: WriteContext) => Promise<Reply<T>>, who: Seat = owner) =>
+		withPeopleWrite(pool, await authorityOf(pool, who), body);
+	const resend: typeof save = (body, who = owner) => gatedTransaction(pool, (t) => body(t, context(who)));
+	const add = async (displayName: string, input: object = {}) =>
+		ok(
+			await save((t, c) =>
+				people.createPerson(t, c, {
+					requestKey: key(),
+					input: { displayName, adultClassification: "adult", ...input },
+				}),
+			),
+		).person;
+	const revision = async (id: string) =>
+		(await source.admin.execute<{ r: string }>(sql`SELECT revision::text r FROM person WHERE id=${id}`)).rows[0]!.r;
+	const move = (
+		personId: string,
+		stage: string,
+		reason: string,
+		expectedRevision: string,
+		requestKey: string = key(),
+		who: Seat = owner,
+	) =>
+		save(
+			(t, c) =>
+				people.changeStatus(
+					t,
+					c,
+					{ requestKey, expectedRevision, input: { personId, stage, reason, handoffs: [] } },
+					noReminders,
+				),
+			who,
+		);
+	const denied = async (call: (who: Seat, personId: string) => Promise<Reply<unknown>>, personId: string) => {
+		for (const who of outsiders) {
+			const { correlationId: _, ...known } = refused(await untouched(source.admin, () => call(who, personId)));
+			const { correlationId: __, ...unknown } = refused(await call(who, key()));
+			assert.deepEqual(known, unknown, "a real person answers as an unknown one");
+		}
+	};
+	const card = (
+		personId: string,
+		occurredOn: string,
+		{
+			kind = "core_group",
+			requestKey = key(),
+			who = owner,
+			...input
+		}: { kind?: string; requestKey?: string; who?: Seat; witness?: object } = {},
+	) =>
+		save(
+			(t, c) => commitments.createCommitment(t, c, { requestKey, input: { personId, kind, occurredOn, ...input } }),
+			who,
+		);
+	const lifecycle = (
+		operation: "withdrawCommitment" | "reactivateCommitment",
+		personId: string,
+		effectiveOn: string,
+		expectedRevision: string,
+		{ requestKey = key(), who = owner }: { requestKey?: string; who?: Seat } = {},
+	) =>
+		save(
+			(t, c) => commitments[operation](t, c, { requestKey, expectedRevision, input: { personId, effectiveOn } }),
+			who,
+		);
+	const held = async (personId: string) => ok(await read((t, c) => commitments.getCommitments(t, c, { personId })));
+	const facts = async (at?: string) =>
+		ok(
+			await createFacts(at ? { clock: frozenClock(instant.parse(new Date(at).toISOString())) } : {}).readFacts(
+				pool,
+				await authorityOf(pool, owner),
+				{},
+			),
+		);
+	return {
+		plant,
+		owner,
+		member,
+		outsiders,
+		read,
+		save,
+		resend,
+		add,
+		revision,
+		move,
+		denied,
+		card,
+		lifecycle,
+		held,
+		facts,
+	};
+}
+const rated = (score: number) => ({ score, notes: null });
+const fourCs = (score: number) => ({
+	committed: rated(score),
+	compelled: rated(score),
+	contagious: rated(score),
+	courageous: rated(score),
+});
+
+test("AC:GAP-PPL-006 a missing interview warns without blocking the move, which keeps its reason and order, and a later interview keeps a leader a leader", async () => {
+	const w = await churchOf();
+	const alex = await w.add("Alex Rivera"),
+		casey = await w.add("Casey Reed", { stage: "leader" });
+	const warnings = async () => ok(await w.read((t, c) => reads.getStatusWarnings(t, c, { personId: alex.id })));
+	const shown = await warnings();
+	assert.deepEqual(
+		[shown.warnings, shown.hardGate, shown.revision],
+		[["assessment_not_recorded", "interview_not_recorded", "commitment_not_recorded"], false, alex.revision],
+	);
+	const requestKey = key();
+	const forward = () => w.move(alex.id, "attendee", "Interview warning acknowledged", alex.revision, requestKey);
+	const steps = async (personId = alex.id) =>
+		(
+			await rows<{ reason: string | null; from: string; to: string; actor_id: string }>(
+				sql`SELECT reason,before_value->>'stage' AS from,after_value->>'stage' AS to,actor_id FROM audit_event
+				WHERE subject_id=${personId} AND action='people.stage_changed' AND kind<>'noop' ORDER BY occurred_at`,
+			)
+		).map((x) => [x.from, x.to, x.reason, x.actor_id]);
+	await w.denied(
+		(who, id) => w.move(id, "attendee", "Interview warning acknowledged", alex.revision, key(), who),
+		alex.id,
+	);
+	await w.denied((who, id) => w.read((t, c) => reads.getStatusWarnings(t, c, { personId: id }), who), alex.id);
+	refused(
+		await untouched(admin, () =>
+			w.move(alex.id, "attendee", "Interview warning acknowledged", alex.revision, key(), w.member),
+		),
+	);
+	await faulted(admin, "audit_event", forward);
+	const { value, added } = await recorded(admin, forward);
+	const moved = ok(value);
+	assert.deepEqual([moved.person.id, moved.person.stage, moved.outcome], [alex.id, "attendee", "changed"]);
+	assert.deepEqual(added, { audits: ["people.stage_changed"], ...quiet });
+	assert.deepEqual(ok(await untouched(admin, forward)), moved);
+	const first = ["prospect", "attendee", "Interview warning acknowledged", w.owner.id];
+	assert.deepEqual(await steps(), [first]);
+	assert.deepEqual(
+		[await stageOf(alex.id), await stageOf(casey.id), await steps(casey.id)],
+		["attendee", "leader", []],
+	);
+	assert.deepEqual((await warnings()).warnings, shown.warnings, "the warning stays until an interview is recorded");
+	refused(await untouched(admin, () => w.move(alex.id, "following_up", "Seen before", alex.revision)), "conflict");
+	const back = () => w.move(alex.id, "prospect", "Entered by mistake", moved.person.revision);
+	await faulted(admin, "audit_event", back);
+	assert.deepEqual([await stageOf(alex.id), await steps()], ["attendee", [first]], "the earlier move stays");
+	ok(await back());
+	assert.deepEqual(await steps(), [first, ["attendee", "prospect", "Entered by mistake", w.owner.id]]);
+	const moves = ok(await w.read((t, c) => reads.getActivities(t, c, { personId: alex.id }))).items;
+	assert.deepEqual(
+		moves.flatMap((m) => (m.kind === "stage_changed" ? [[m.from, m.to]] : [])),
+		[
+			["attendee", "prospect"],
+			["prospect", "attendee"],
+		],
+	);
+
+	const later = await recorded(admin, () =>
+		w.save((t, c) =>
+			interviews.createInterview(t, c, {
+				requestKey: key(),
+				input: {
+					personId: casey.id,
+					occurredOn: "2026-10-12",
+					...criteria(),
+					result: "qualified",
+					nextSteps: "Discuss commitment",
+				},
+			}),
+		),
+	);
+	const kept = ok(later.value);
+	assert.deepEqual(
+		[
+			kept.person.personId,
+			kept.person.stage,
+			kept.person.stageChange,
+			kept.interview.occurredOn,
+			kept.interview.nextSteps,
+		],
+		[casey.id, "leader", null, "2026-10-12", "Discuss commitment"],
+	);
+	assert.deepEqual(later.added, { audits: ["people.recorded"], ...quiet });
+	assert.deepEqual([await stageOf(casey.id), await count("interview", casey.id)], ["leader", 1]);
+});
+
+test("AC:GAP-PPL-012 AC:TARGET-PPL-012 AC:GAP-PPL-006 dated Four Cs ratings keep every record, the latest by date, the total the server adds up and a corrected score's history", async () => {
+	const w = await churchOf();
+	const alex = await w.add("Alex Rivera");
+	const rate = (
+		personId: string,
+		occurredOn: string,
+		score: number,
+		{
+			requestKey = key(),
+			who = w.owner,
+			run = w.save,
+			...extra
+		}: { requestKey?: string; who?: typeof w.owner; run?: typeof w.save; total?: number } = {},
+	) =>
+		run(
+			(t, c) =>
+				assessments.createAssessment(t, c, { requestKey, input: { personId, occurredOn, ...fourCs(score), ...extra } }),
+			who,
+		);
+	const history = async (personId: string) =>
+		ok(await w.read((t, c) => assessments.getAssessments(t, c, { personId })));
+	ok(await rate(alex.id, "2026-10-01", 2));
+	ok(await rate(alex.id, "2026-10-05", 4));
+	const requestKey = key();
+	const third = (run = w.save) => rate(alex.id, "2026-10-12", 3, { requestKey, run });
+	await w.denied((who, id) => rate(id, "2026-10-12", 3, { who }), alex.id);
+	refused(await untouched(admin, () => rate(alex.id, "2026-10-12", 3, { who: w.member })));
+	for (const table of ["four_cs", "audit_event"]) await faulted(admin, table, third);
+	assert.equal((await history(alex.id)).total, 2, "the two earlier records stay");
+	const { value, added } = await recorded(admin, third);
+	const { assessment, person: after } = ok(value);
+	assert.deepEqual(added, { audits: ["people.recorded"], ...quiet });
+	assert.deepEqual(ok(await untouched(admin, () => third(w.resend))), ok(value));
+	assert.deepEqual([assessment.total, assessment.occurredOn, after.stage], [12, "2026-10-12", "prospect"]);
+	assert.deepEqual(
+		Object.keys(assessment).sort(),
+		[
+			"actor",
+			"committed",
+			"compelled",
+			"contagious",
+			"courageous",
+			"id",
+			"occurredOn",
+			"personId",
+			"recordedAt",
+			"revision",
+			"total",
+		],
+		"the record holds human ratings and no model judgment",
+	);
+	assert.deepEqual(assessment.actor, { kind: "current_account", accountId: w.owner.id });
+	const all = await history(alex.id);
+	assert.deepEqual(
+		[all.total, all.latest?.occurredOn, all.items.map((a) => [a.occurredOn, a.total])],
+		[
+			3,
+			"2026-10-12",
+			[
+				["2026-10-12", 12],
+				["2026-10-05", 16],
+				["2026-10-01", 8],
+			],
+		],
+	);
+
+	const jamie = await w.add("Jamie Chen");
+	refused(await untouched(admin, () => rate(jamie.id, "2026-10-10", 1, { total: 20 })), "invalid_input");
+	const low = ok(await rate(jamie.id, "2026-10-10", 1));
+	assert.deepEqual([low.assessment.total, low.person.stage], [4, "prospect"]);
+	const same = ok(await rate(jamie.id, "2026-10-10", 2)).assessment;
+	const early = ok(await rate(jamie.id, "2026-09-01", 5)).assessment;
+	const latest = async () => {
+		const { latest, items } = await history(jamie.id);
+		return [latest?.id, latest?.occurredOn, items.map((a) => [a.occurredOn, a.total])];
+	};
+	assert.deepEqual(await latest(), [
+		same.id,
+		"2026-10-10",
+		[
+			["2026-10-10", 8],
+			["2026-10-10", 4],
+			["2026-09-01", 20],
+		],
+	]);
+	const correction = await recorded(admin, () =>
+		w.save((t, c) =>
+			recordCorrections.correctPersonRecord(t, c, {
+				requestKey: key(),
+				expectedRevision: early.revision,
+				input: {
+					recordType: "assessment",
+					personId: jamie.id,
+					recordId: early.id,
+					reason: "Copied the wrong column",
+					changes: { compelled: { score: 2, notes: null } },
+				},
+			}),
+		),
+	);
+	ok(correction.value);
+	assert.deepEqual(correction.added, { audits: ["people.corrected"], ...quiet });
+	assert.deepEqual(await latest(), [
+		same.id,
+		"2026-10-10",
+		[
+			["2026-10-10", 8],
+			["2026-10-10", 4],
+			["2026-09-01", 17],
+		],
+	]);
+	const { items } = ok(await w.read((t, c) => recordCorrections.listRecordCorrections(t, c, { personId: jamie.id })));
+	assert.deepEqual(
+		items.map((i) => [i.recordId, i.reason, i.actor, i.changes]),
+		[
+			[
+				early.id,
+				"Copied the wrong column",
+				{ kind: "current_account", accountId: w.owner.id },
+				[{ field: "compelled", old: { score: 5, notes: null }, new: { score: 2, notes: null } }],
+			],
+		],
+	);
+	assert.equal(await stageOf(jamie.id), "prospect");
+
+	const full = (who: typeof w.owner) => w.read((t, c) => assessments.getAssessments(t, c, { personId: jamie.id }), who);
+	ok(await full(w.owner));
+	refused(await full(w.member));
+	ok(await w.read((t, c) => reads.getPerson(t, c, { personId: jamie.id }), w.member));
+	await w.denied((who, personId) => w.read((t, c) => assessments.getAssessments(t, c, { personId }), who), jamie.id);
+	const network = await database.organization("sending_network");
+	await admin.execute(sql`INSERT INTO affiliation(plant_id,organization_id,accepted_at,share_people,share_meetings,
+		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+		VALUES(${w.plant.id},${network.id},clock_timestamp(),true,true,true,true,true,true,true)`);
+	const director = await database.actor(network, "owner");
+	for (const selected of [church(w.plant.id), organizationOwner.parse(network)])
+		refused(
+			await tx((t) => assessments.getAssessments(t, { session: director.session, selected }, { personId: jamie.id })),
+		);
+	const view = await getPlant(db, await authorityOf(db, director), w.plant.id);
+	assert.equal(view?.sections.people?.status, "shared");
+	assert.doesNotMatch(JSON.stringify(view), /compelled|contagious|courageous/);
+
+	const pat = await w.add("Pat Unrated");
+	const warned = ok(await w.read((t, c) => reads.getStatusWarnings(t, c, { personId: pat.id })));
+	assert.deepEqual([warned.warnings.includes("assessment_not_recorded"), warned.hardGate], [true, false]);
+	assert.equal(ok(await w.move(pat.id, "interviewed", "Talked on Sunday", pat.revision)).person.stage, "interviewed");
+});
+
+test("AC:GAP-PPL-013 AC:TARGET-PPL-013 an interview keeps its date, recorded day, criteria, result and next steps, counts once and adds no task", async () => {
+	const w = await churchOf();
+	const talk = (
+		personId: string,
+		result: string,
+		{
+			occurredOn = "2026-10-10",
+			nextSteps = "Review commitment",
+			requestKey = key(),
+			who = w.owner,
+			run = w.save,
+		}: {
+			occurredOn?: string;
+			nextSteps?: string;
+			requestKey?: string;
+			who?: typeof w.owner;
+			run?: typeof w.save;
+		} = {},
+	) =>
+		run(
+			(t, c) =>
+				interviews.createInterview(t, c, {
+					requestKey,
+					input: { personId, occurredOn, ...criteria(), result, nextSteps },
+				}),
+			who,
+		);
+	const alex = await w.add("Alex Rivera"),
+		casey = await w.add("Casey Reed", { stage: "leader" });
+	const requestKey = key();
+	const interviewed = (run = w.save) => talk(alex.id, "follow_up", { requestKey, run });
+	await w.denied((who, id) => talk(id, "follow_up", { who }), alex.id);
+	await w.denied((who, personId) => w.read((t, c) => interviews.getInterviews(t, c, { personId }), who), alex.id);
+	refused(await untouched(admin, () => talk(alex.id, "follow_up", { who: w.member })));
+	for (const table of ["interview", "person", "audit_event"]) await faulted(admin, table, interviewed);
+	assert.deepEqual([await stageOf(alex.id), await count("interview", alex.id)], ["prospect", 0]);
+	const { value, added } = await recorded(admin, interviewed);
+	const saved = ok(value);
+	assert.deepEqual(added, { audits: ["people.recorded"], ...quiet });
+	assert.deepEqual(ok(await untouched(admin, () => interviewed(w.resend))), saved);
+	assert.deepEqual(
+		[
+			saved.interview.occurredOn,
+			saved.interview.recordedAt.slice(0, 10),
+			saved.interview.result,
+			saved.interview.nextSteps,
+			saved.person.stage,
+		],
+		["2026-10-10", "2026-10-13", "follow_up", "Review commitment", "interviewed"],
+	);
+	const kept = ok(await w.read((t, c) => interviews.getInterviews(t, c, { personId: alex.id })));
+	assert.deepEqual([kept.total, kept.items], [1, [saved.interview]]);
+	assert.deepEqual(
+		[
+			saved.interview.maturity,
+			saved.interview.gifted,
+			saved.interview.chemistry,
+			saved.interview.rightReasons,
+			saved.interview.season,
+		].map((x) => x.rating),
+		["pass", "pass", "pass", "pass", "pass"],
+	);
+	const again = () => talk(alex.id, "qualified", { occurredOn: "2026-10-01" });
+	await faulted(admin, "audit_event", again);
+	assert.deepEqual(
+		ok(await w.read((t, c) => interviews.getInterviews(t, c, { personId: alex.id }))),
+		kept,
+		"the interview saved before stays",
+	);
+	const advanced = ok(await talk(casey.id, "follow_up"));
+	assert.deepEqual(
+		[advanced.person.personId, advanced.person.stage, await stageOf(casey.id), await count("interview", casey.id)],
+		[casey.id, "leader", "leader", 1],
+	);
+
+	const tasks = async () => (await rows(sql`SELECT count(*)::int n FROM task WHERE plant_id=${w.plant.id}`))[0]!.n;
+	const stages: unknown[][] = [[], []];
+	for (const result of ["qualified", "qualified_with_notes", "not_qualified", "follow_up"])
+		for (const [n, stage] of ["prospect", "leader"].entries()) {
+			const p = await w.add(`${stage} ${result}`, { stage });
+			const call = { requestKey: key(), nextSteps: "Call next week" };
+			await faulted(admin, "audit_event", () => talk(p.id, result, call));
+			assert.equal(await stageOf(p.id), stage);
+			const run = await recorded(admin, () => talk(p.id, result, call));
+			const { interview } = ok(run.value);
+			assert.deepEqual([interview.result, interview.nextSteps], [result, "Call next week"]);
+			assert.deepEqual(run.added, { audits: ["people.recorded"], ...quiet });
+			const backdated = ok(await talk(p.id, result, { occurredOn: "2026-09-01", nextSteps: "" }));
+			const all = ok(await w.read((t, c) => interviews.getInterviews(t, c, { personId: p.id })));
+			assert.deepEqual([all.latest?.id, all.total], [interview.id, 2], "a backdated interview is not the latest");
+			assert.equal(backdated.person.stageChange, null);
+			stages[n]!.push(await stageOf(p.id));
+		}
+	assert.deepEqual(stages, [
+		["interviewed", "interviewed", "interviewed", "interviewed"],
+		["leader", "leader", "leader", "leader"],
+	]);
+	assert.equal(await tasks(), 0);
+	assert.deepEqual(await rows(sql`SELECT id FROM job WHERE tenant_id=${w.plant.id}`), []);
+});
+
+test("AC:GAP-PPL-014 AC:TARGET-PPL-014 a commitment card binds its private document once, counts an adult and not a minor, and withdrawal or reactivation never moves the first acquisition", async () => {
+	const storage = privateStorage();
+	const w = await churchOf();
+	const alex = await w.add("Alex Rivera"),
+		casey = await w.add("Casey Reed", { stage: "leader", adultClassification: "child" });
+	const growth = async () => {
+		const { committedAdults, growth } = await w.facts();
+		return [committedAdults.exact, growth.lastAcquiredOn, growth.current];
+	};
+	assert.deepEqual(await growth(), [0, null, 0]);
+	const staged = async (bytes: Uint8Array, mime: string, personId: string) => {
+		const signed = ok(
+			await signCommitmentDocument(
+				db,
+				storage,
+				{ session: w.owner.session, selected: church(w.plant.id) },
+				w.owner.id,
+				{ personId, mime, byteLength: bytes.length },
+			),
+		);
+		storage.uploads.set(`private/${w.plant.id}/${signed.uploadId}`, { bytes, type: mime });
+		return signed.uploadId;
+	};
+	const attach = async (
+		documentUploadId: string,
+		personId: string,
+		{
+			requestKey = key(),
+			who = w.owner,
+			...input
+		}: { requestKey?: string; who?: typeof w.owner; occurredOn?: string; witness?: object },
+	) =>
+		saveCommitmentDocument(db, storage, await authorityOf(db, who), {
+			requestKey,
+			input: { personId, kind: "core_group", occurredOn: "2026-10-08", documentUploadId, ...input },
+		});
+	const fileOf = async (id: string) =>
+		(
+			await rows(sql`SELECT f.state,f.sha256,f.tenant_id,f.purpose,(SELECT count(*)::int FROM commitment k WHERE k.object_id=f.id) AS binds
+			FROM file_object f WHERE f.id=${id}`)
+		)[0];
+	const lapsed = await staged(png, "image/png", alex.id);
+	await pinSchemaClock(admin, schema, new Date("2026-10-13T16:05:00Z"));
+	const upload = await staged(png, "image/png", alex.id);
+	await pinSchemaClock(admin, schema, new Date("2026-10-13T16:18:00Z"));
+	const requestKey = key();
+	const sign = () => attach(upload, alex.id, { requestKey });
+	await w.denied((who, id) => attach(upload, id, { who }), alex.id);
+	await w.denied((who, id) => w.card(id, "2026-10-08", { who }), alex.id);
+	await w.denied((who, id) => w.read((t, c) => commitments.getCommitments(t, c, { personId: id }), who), alex.id);
+	refused(await untouched(admin, () => attach(upload, alex.id, { who: w.member })));
+	refused(await untouched(admin, () => attach(lapsed, alex.id, {})));
+	for (const table of ["file_object", "commitment", "person", "audit_event"]) await faulted(admin, table, sign);
+	const { value, added } = await recorded(admin, sign);
+	const saved = ok(value);
+	assert.deepEqual(added, { audits: ["people.recorded"], ...quiet });
+	assert.deepEqual(ok(await untouched(admin, sign)), saved);
+	assert.deepEqual(await fileOf(upload), {
+		state: "ready",
+		sha256: "ee5849adb3b038a1b71c76d0cac02c3d4735b01cb84e4de00791cb45ddfad22b",
+		tenant_id: w.plant.id,
+		purpose: "commitment",
+		binds: 1,
+	});
+	assert.deepEqual(
+		[await count("commitment", alex.id), saved.commitment.document.status, await growth()],
+		[1, "attached", [1, "2026-10-08", 1]],
+	);
+	refused(await untouched(admin, () => attach(upload, casey.id, {})));
+	ok(await w.card(casey.id, "2026-10-09"));
+	const counted = (await w.facts()).committedAdults;
+	assert.deepEqual([counted.exact, counted.children], [1, 1], "the minor's card is kept and not counted");
+	assert.equal((await w.facts()).growth.lastAcquiredOn, "2026-10-08");
+
+	const acquired = { status: "known", occurredOn: "2026-10-08", evidenceId: saved.commitment.id };
+	const change = async (operation: "withdrawCommitment" | "reactivateCommitment", on: string) => {
+		const call = { requestKey: key() };
+		const revision = await w.revision(alex.id);
+		const run = () => w.lifecycle(operation, alex.id, on, revision, call);
+		await w.denied((who, id) => w.lifecycle(operation, id, on, revision, { who }), alex.id);
+		refused(await untouched(admin, () => w.lifecycle(operation, alex.id, on, "1")), "conflict");
+		for (const table of ["commitment_change", "audit_event"]) await faulted(admin, table, run);
+		const done = await recorded(admin, run);
+		assert.deepEqual(done.added, { audits: ["people.updated"], ...quiet });
+		assert.deepEqual(ok(await untouched(admin, run)), ok(done.value));
+		const { state, effectiveOn } = ok(done.value).current;
+		return [state, effectiveOn];
+	};
+	assert.deepEqual(await change("withdrawCommitment", "2026-10-12"), ["withdrawn", "2026-10-12"]);
+	assert.deepEqual([await growth(), (await w.held(alex.id)).firstAcquisition], [[0, "2026-10-08", 1], acquired]);
+	assert.deepEqual(await change("reactivateCommitment", "2026-10-13"), ["active", "2026-10-13"]);
+	assert.deepEqual([await growth(), (await w.held(alex.id)).firstAcquisition], [[1, "2026-10-08", 1], acquired]);
+
+	const sharp = createRequire(import.meta.url)("../../../../packages/db/node_modules/sharp");
+	const image: Buffer = await sharp({ create: { width: 64, height: 64, channels: 3, background: "#2e7d32" } })
+		.jpeg()
+		.toBuffer();
+	const largest = 10 * 1024 * 1024;
+	const padding: Buffer[] = [];
+	for (let left = largest - image.length; left > 0;) {
+		const payload = left - 4 <= 65533 ? left - 4 : Math.min(65533, left - 8);
+		const segment = Buffer.alloc(4 + payload, 0x20);
+		segment.writeUInt16BE(0xfffe, 0);
+		segment.writeUInt16BE(payload + 2, 2);
+		padding.push(segment);
+		left -= segment.length;
+	}
+	const photo = Buffer.concat([image.subarray(0, 2), ...padding, image.subarray(2)]);
+	assert.equal(photo.length, 10_485_760);
+	const lee = await w.add("Lee Leader", { stage: "leader" }),
+		stranger = ok(
+			await w.save(
+				(t, c) => people.createPerson(t, c, { requestKey: key(), input: { displayName: "Foreign Riley" } }),
+				w.outsiders[1]!,
+			),
+		).person;
+	const big = await staged(photo, "image/jpeg", lee.id);
+	const old = { requestKey: key(), occurredOn: "2026-09-01" };
+	refused(await untouched(admin, () => attach(big, lee.id, { ...old, witness: { personId: stranger.id } })));
+	refused(await untouched(admin, () => attach(big, stranger.id, { ...old, who: w.outsiders[1]! })));
+	await faulted(admin, "audit_event", () => attach(big, lee.id, old));
+	assert.deepEqual([(await fileOf(big))!.state, (await fileOf(big))!.binds], ["pending", 0]);
+	const signed = ok(await attach(big, lee.id, old));
+	assert.deepEqual(
+		[
+			signed.commitment.document,
+			signed.commitment.occurredOn,
+			signed.commitment.recordedAt.slice(0, 10),
+			signed.person.stage,
+			signed.person.stageChange,
+		],
+		[
+			{ status: "attached", mediaType: "image/jpeg", byteCount: 10_485_760 },
+			"2026-09-01",
+			"2026-10-13",
+			"leader",
+			null,
+		],
+	);
+	assert.deepEqual([(await fileOf(big))!.state, (await fileOf(big))!.binds], ["ready", 1]);
+	const first = { status: "known", occurredOn: "2026-09-01", evidenceId: signed.commitment.id };
+	const since = async () => {
+		const { current, firstAcquisition, total } = await w.held(lee.id);
+		return [current.state, firstAcquisition, total, await stageOf(lee.id)];
+	};
+	assert.deepEqual(await since(), ["active", first, 1, "leader"]);
+	const repeated = ok(await w.card(lee.id, "2026-09-20", { kind: "launch_team", witness: { personId: alex.id } }));
+	assert.deepEqual([repeated.person.stage, repeated.person.stageChange], ["leader", null]);
+	ok(await w.lifecycle("withdrawCommitment", lee.id, "2026-10-01", await w.revision(lee.id)));
+	assert.deepEqual(await since(), ["withdrawn", first, 2, "leader"]);
+	ok(await w.card(lee.id, "2026-09-25"));
+	assert.deepEqual(await since(), ["withdrawn", first, 3, "leader"], "an older signature never overrides a withdrawal");
+	ok(await w.lifecycle("reactivateCommitment", lee.id, "2026-10-12", await w.revision(lee.id)));
+	assert.deepEqual(await since(), ["active", first, 3, "leader"]);
+	const { growth: after } = await w.facts();
+	assert.deepEqual(
+		[after.lastAcquiredOn, after.current, after.prior],
+		["2026-10-08", 1, 1],
+		"rejoining on October 12 is no new acquisition",
+	);
+});
+
+test("AC:TARGET-PPL-026 a withdrawal lowers the committed adults and keeps the acquisition clock, which counts church-local days from the newest genuine first signature", async () => {
+	const own = await fixture({ prefix: "adults", clock: new Date("2026-10-09T16:00:00Z") });
+	try {
+		const w = await churchOf(own);
+		await own.admin.execute(sql`UPDATE auth_session SET expires_at='2026-11-12T16:00:00Z'`);
+		const at = (now: string) => pinSchemaClock(own.admin, own.schema, new Date(now));
+		const size = async (now?: string) => {
+			const { committedAdults: a, growth: g } = await w.facts(now);
+			return {
+				known: a.known,
+				exact: a.exact,
+				status: a.status,
+				unclassified: a.needsClassifying.map((p) => p.name),
+				growth: [g.status, g.lastAcquiredOn, g.daysSince, g.current, g.prior, g.currentWithdrawn],
+			};
+		};
+		for (let n = 1; n <= 27; n++) ok(await w.card((await w.add(`Adult ${n}`)).id, "2026-08-01"));
+		const sam = await w.add("Sam Unclassified", { adultClassification: "unknown" });
+		ok(await w.card(sam.id, "2026-08-01"));
+		const late = await w.add("Lou Late");
+		const september = ok(await w.card(late.id, "2026-09-01")).commitment;
+		assert.deepEqual([september.occurredOn, september.recordedAt.slice(0, 10)], ["2026-09-01", "2026-10-09"]);
+		const sized = (known: number, status: string, ...growth: unknown[]) => ({
+			known,
+			exact: null,
+			status,
+			unclassified: ["Sam Unclassified"],
+			growth,
+		});
+		assert.deepEqual(await size(), sized(28, "not_met", "stalled", "2026-09-01", 38, 0, 1, 0));
+		const vic = await w.add("Vic Invalid");
+		const wrong = ok(await w.card(vic.id, "2026-10-05")).commitment;
+		assert.deepEqual(await size(), sized(29, "unknown", "on_track", "2026-10-05", 4, 1, 1, 0));
+		const { value, added } = await recorded(own.admin, () =>
+			w.save((t, c) =>
+				commitments.correctCommitmentLifecycle(t, c, {
+					requestKey: key(),
+					expectedRevision: wrong.revision,
+					input: {
+						commitmentId: wrong.id,
+						correction: { action: "correct", occurredOn: "2026-08-20" },
+						reason: "The card is dated August 20",
+					},
+				}),
+			),
+		);
+		ok(value);
+		assert.deepEqual(added, { audits: ["people.corrected"], ...quiet });
+		assert.deepEqual(await size(), sized(29, "unknown", "stalled", "2026-09-01", 38, 0, 2, 0));
+		assert.deepEqual(
+			ok(await w.read((t, c) => recordCorrections.listRecordCorrections(t, c, { personId: vic.id }))).items.map((i) => [
+				i.actor,
+				i.reason,
+				i.changes,
+			]),
+			[
+				[
+					{ kind: "current_account", accountId: w.owner.id },
+					"The card is dated August 20",
+					[{ field: "occurredOn", old: "2026-10-05", new: "2026-08-20" }],
+				],
+			],
+		);
+
+		await at("2026-10-12T16:00:00Z");
+		const nia = await w.add("Nia Newest");
+		ok(await w.card(nia.id, "2026-10-12"));
+		assert.deepEqual(await size(), sized(30, "met", "on_track", "2026-10-12", 0, 1, 2, 0));
+
+		await at("2026-10-13T16:00:00Z");
+		const change = async (operation: "withdrawCommitment" | "reactivateCommitment") => {
+			const call = { requestKey: key() };
+			const revision = await w.revision(nia.id);
+			const run = () => w.lifecycle(operation, nia.id, "2026-10-13", revision, call);
+			const done = await recorded(own.admin, run);
+			assert.deepEqual(done.added, { audits: ["people.updated"], ...quiet });
+			assert.deepEqual(ok(await untouched(own.admin, run)), ok(done.value));
+			return ok(done.value).current.state;
+		};
+		assert.equal(await change("withdrawCommitment"), "withdrawn");
+		assert.deepEqual(await size(), sized(29, "unknown", "on_track", "2026-10-12", 1, 1, 2, 1));
+		assert.equal(await change("reactivateCommitment"), "active");
+		ok(await w.card(nia.id, "2026-10-13", { kind: "launch_team" }));
+		const rejoined = await w.facts();
+		assert.deepEqual(
+			[
+				rejoined.committedAdults.evidence.length,
+				new Set(rejoined.committedAdults.evidence.map((e) => e.person.id)).size,
+			],
+			[30, 30],
+			"the adult who rejoined counts once",
+		);
+		const { firstAcquisition } = await w.held(nia.id);
+		assert.equal(firstAcquisition.status === "known" && firstAcquisition.occurredOn, "2026-10-12");
+		assert.deepEqual(await size(), sized(30, "met", "on_track", "2026-10-12", 1, 1, 2, 0));
+		for (const [first, last, ...growth] of [
+			["2026-11-01T00:10:00-05:00", "2026-11-01T23:50:00-06:00", "on_track", 20, 1, 0],
+			["2026-11-02T00:10:00-06:00", "2026-11-02T23:50:00-06:00", "slowed", 21, 1, 0],
+			["2026-11-08T00:10:00-06:00", "2026-11-08T23:50:00-06:00", "slowed", 27, 1, 0],
+			["2026-11-09T00:10:00-06:00", "2026-11-09T23:50:00-06:00", "stalled", 28, 0, 1],
+		] as const)
+			for (const now of [first, last]) {
+				const [status, days, current, prior] = growth;
+				assert.deepEqual(await size(now), sized(30, "met", status, "2026-10-12", days, current, prior, 0), now);
+			}
+	} finally {
+		await own.close();
+	}
+});
+
+type Letter = "a" | "b" | "c";
+type Step =
+	| ["card", Letter, number, string?]
+	| ["correct", string, number]
+	| ["void", string]
+	| ["withdraw" | "withdraw!" | "reactivate" | "stale", Letter, number]
+	| ["merge", Letter, Letter]
+	| ["unmerge" | "legacy", Letter]
+	| ["merge backfill", number];
+
 test("INV-commitment (C100): after every command sequence the cached commitment equals the one function of the valid cards and dated changes", async () => {
-	// Each step names a Person by letter. Expected values come from the rules: the earliest valid signed date starts the
-	// commitment, a withdrawal ends it, only a later card or an explicit reactivation restarts it.
-	const cases = [
+	const cases: { name: string; steps: Step[]; expect: Record<string, [string, number | null]> }[] = [
 		{
 			name: "late-recorded earlier card moves the start date",
 			steps: [
@@ -828,80 +1527,90 @@ test("INV-commitment (C100): after every command sequence the cached commitment 
 				["legacy", "a"],
 				["merge backfill", 2],
 				["unmerge", "a"],
-				// The inner merge stays refused after the outer one is undone, as on main: both Persons changed since.
-				["unmerge refused", "b"],
+				["unmerge", "b"],
 			],
-			expect: { a: ["active", 20], b: ["withdrawn", 5] },
+			expect: { a: ["active", 20], b: ["active", 15], c: ["withdrawn", 5] },
 		},
 	];
-	const merged = new Map(),
-		everyone = [],
-		// People made stale by hand, until a merge or Unmerge recomputes them.
-		edited = new Set();
+	const merged = new Map<string, string>(),
+		everyone: string[] = [],
+		edited = new Set<string>();
 	for (const { name, steps, expect } of cases) {
-		const people = {},
-			cards = {};
-		for (const letter of new Set(steps.flatMap((s) => s.slice(1).filter((x) => /^[abc]$/.test(x)))))
+		const people: Record<string, string> = {},
+			cards: Record<string, string> = {};
+		for (const letter of new Set(
+			steps.flatMap((s) =>
+				s
+					.slice(1)
+					.map(String)
+					.filter((x) => /^[abc]$/.test(x)),
+			),
+		))
 			everyone.push((people[letter] = (await person("Inv " + letter + " " + name.slice(0, 20))).id));
-		const current = async (personId) => ok(await tx((t) => commitments.getCommitments(t, ctx(), { personId }))).current;
-		const card = async (id) =>
-			(await rows(sql`SELECT revision::text r FROM commitment WHERE id=${sql.param(id)}`))[0].r;
-		for (const [op, a, b, c] of steps) {
-			const at = `${name}: ${op} ${a} ${b ?? ""}`;
-			if (op === "card") {
+		const current = async (personId: string) =>
+			ok(await tx((t) => commitments.getCommitments(t, ctx(), { personId }))).current;
+		const card = async (id: string) =>
+			(await rows<{ r: string }>(sql`SELECT revision::text r FROM commitment WHERE id=${sql.param(id)}`))[0]!.r;
+		for (const step of steps) {
+			const at = `${name}: ${step[0]} ${step[1]} ${step[2] ?? ""}`;
+			if (step[0] === "card") {
+				const [, a, b, c] = step;
 				const saved = ok(
 					await tx((t) =>
 						commitments.createCommitment(t, ctx(), {
 							requestKey: key(),
-							input: { personId: people[a], kind: "core_group", occurredOn: day(b) },
+							input: { personId: people[a]!, kind: "core_group", occurredOn: day(b) },
 						}),
 					),
 				);
 				if (c) cards[c] = saved.commitment.id;
-			} else if (op === "correct" || op === "void") {
-				const correction = op === "void" ? { action: "void" } : { action: "correct", occurredOn: day(b) };
+			} else if (step[0] === "correct" || step[0] === "void") {
+				const [op, a] = step;
+				const correction = step[0] === "void" ? { action: "void" } : { action: "correct", occurredOn: day(step[2]) };
 				ok(
 					await tx(async (t) =>
 						commitments.correctCommitmentLifecycle(t, ctx(), {
 							requestKey: key(),
-							expectedRevision: await card(cards[a]),
-							input: { commitmentId: cards[a], correction, reason: "Sequence " + op },
+							expectedRevision: await card(cards[a]!),
+							input: { commitmentId: cards[a]!, correction, reason: "Sequence " + op },
 						}),
 					),
-					at,
 				);
-			} else if (op === "withdraw" || op === "withdraw!" || op === "reactivate") {
+			} else if (step[0] === "withdraw" || step[0] === "withdraw!" || step[0] === "reactivate") {
+				const [op, a, b] = step;
 				const change = op === "reactivate" ? commitments.reactivateCommitment : commitments.withdrawCommitment;
 				const result = await tx(async (t) =>
 					change(t, ctx(), {
 						requestKey: key(),
-						expectedRevision: (await current(people[a])).personRevision,
-						input: { personId: people[a], effectiveOn: day(b) },
+						expectedRevision: (await current(people[a]!)).personRevision,
+						input: { personId: people[a]!, effectiveOn: day(b) },
 					}),
 				);
 				if (op === "withdraw!") refused(result, "invalid_input");
-				else ok(result, at);
-			} else if (op === "merge") {
+				else ok(result);
+			} else if (step[0] === "merge") {
+				const [, a, b] = step;
 				const review = ok(
-					await tx((t) => peopleMerge.getMergeReview(t, ctx(), { sourceId: people[a], survivorId: people[b] })),
+					await tx((t) => peopleMerge.getMergeReview(t, ctx(), { sourceId: people[a]!, survivorId: people[b]! })),
 				);
 				const done = ok(
 					await tx((t) =>
 						peopleMerge.mergePeople(t, ctx(), {
 							requestKey: key(),
 							input: {
-								sourceId: people[a],
-								survivorId: people[b],
+								sourceId: people[a]!,
+								survivorId: people[b]!,
 								reviewDigest: review.reviewDigest,
 								fieldChoices: {},
 							},
 						}),
 					),
 				);
-				merged.set(people[b], done.mergeId);
-				edited.delete(people[b]);
-			} else if (op === "unmerge") {
-				const mergeId = merged.get(people[a]);
+				merged.set(people[b]!, done.mergeId);
+				edited.delete(people[b]!);
+			} else if (step[0] === "unmerge") {
+				const [, a] = step;
+				const mergeId = merged.get(people[a]!)!;
 				const preview = ok(await tx((t) => peopleUnmerge.previewUnmerge(t, ctx(), { mergeId })));
 				ok(
 					await tx((t) =>
@@ -912,31 +1621,29 @@ test("INV-commitment (C100): after every command sequence the cached commitment 
 						}),
 					),
 				);
-			} else if (op === "stale") {
-				// A value cached by main before C100: the first recorded card's date.
+			} else if (step[0] === "stale") {
+				const [, a, b] = step;
 				await admin.execute(sql`UPDATE person SET commitment_state='active',commitment_effective_on=${sql.param(day(b))}
- WHERE id=${sql.param(people[a])}`);
-				edited.add(people[a]);
+ WHERE id=${sql.param(people[a]!)}`);
+				edited.add(people[a]!);
 				continue;
-			} else if (op === "legacy") {
-				// The merge as main recorded it: its moved list names no commitment change.
+			} else if (step[0] === "legacy") {
+				const [, a] = step;
 				await admin.execute(sql`UPDATE person_merge SET moved=moved-'commitment_change'
- WHERE id=${sql.param(merged.get(people[a]))}`);
+ WHERE id=${sql.param(merged.get(people[a]!))}`);
 				continue;
-			} else if (op === "merge backfill") {
+			} else if (step[0] === "merge backfill") {
+				const [, a] = step;
 				assert.deepEqual(await backfill(admin, [mergeReferencesBackfill(1)], schema), [
 					{ name: "merge_references_c100", changed: a },
 				]);
-			} else if (op === "unmerge refused") {
-				const mergeId = merged.get(people[a]);
-				const preview = ok(await tx((t) => peopleUnmerge.previewUnmerge(t, ctx(), { mergeId })));
-				assert.deepEqual(preview.conflicts, ["source_changed", "survivor_changed", "references_changed"], at);
 			}
-			// The invariant: every live Person's cache equals the function of its inputs, after every step.
-			if (op === "unmerge") edited.clear();
+			if (step[0] === "unmerge") edited.clear();
 			for (const personId of Object.values(people).filter((id) => !edited.has(id))) {
-				const [row] = await rows(sql`SELECT p.state,p.commitment_state,p.commitment_effective_on::text AS on,
- ${commitmentInputsJson(sql`p.id`, sql`p.plant_id`)} AS inputs FROM person p WHERE p.id=${sql.param(personId)}`);
+				const row = (
+					await rows(sql`SELECT p.state,p.commitment_state,p.commitment_effective_on::text AS on,
+ ${commitmentInputsJson(sql`p.id`, sql`p.plant_id`)} AS inputs FROM person p WHERE p.id=${sql.param(personId)}`)
+				)[0]!;
 				if (row.state !== "live") continue;
 				assert.deepEqual(
 					{ state: row.commitment_state, effectiveOn: row.on },
@@ -946,12 +1653,10 @@ test("INV-commitment (C100): after every command sequence the cached commitment 
 			}
 		}
 		for (const [letter, [state, n]] of Object.entries(expect)) {
-			const { state: s, effectiveOn } = await current(people[letter]);
+			const { state: s, effectiveOn } = await current(people[letter]!);
 			assert.deepEqual([s, effectiveOn], [state, n === null ? null : day(n)], name);
 		}
 	}
-	// C101: db:migrate's one-time backfill makes stale caches (written before C100) equal the function. It changes only
-	// the rows that differ, in batches, and a rerun does nothing.
 	const [late, corrected] = everyone;
 	await admin.execute(
 		sql`UPDATE person SET commitment_state='unknown',commitment_effective_on=NULL WHERE id=${sql.param(late)}`,
@@ -990,18 +1695,15 @@ test("INV-concurrency: a save that meets a held lock waits the established way a
 		}),
 	);
 	storage.uploads.set(`private/${plants[0]}/${signed.uploadId}`, { bytes: png, type: "image/png" });
-	// Another writer moves Lee to the Launch Team and holds the row until it commits.
-	let release;
-	const held = new Promise((r) => (release = r));
-	let locked;
-	const lockTaken = new Promise((r) => (locked = r));
+	const { promise: held, resolve: release } = Promise.withResolvers<void>();
+	const { promise: lockTaken, resolve: locked } = Promise.withResolvers<void>();
 	const other = admin.transaction(async (a) => {
 		await a.execute(sql`UPDATE person SET stage='launch_team',revision=revision+1 WHERE id=${sql.param(lee.id)}`);
 		locked();
 		await held;
 	});
 	await lockTaken;
-	const saving = saveCommitmentDocument(db, storage, await authorityOf(0), {
+	const saving = saveCommitmentDocument(db, storage, await actorOf(0), {
 		requestKey: key(),
 		input: { personId: lee.id, kind: "core_group", occurredOn: day(1), documentUploadId: signed.uploadId },
 	});
@@ -1009,13 +1711,10 @@ test("INV-concurrency: a save that meets a held lock waits the established way a
 	release();
 	await other;
 	const saved = ok(await saving);
-	// The save saw the committed Launch Team stage: no move back to Core Group, and its revision follows the other write.
 	assert.deepEqual(
 		[saved.person.stage, saved.person.stageChange, saved.person.revision, await stageOf(lee.id)],
 		["launch_team", null, String(BigInt(lee.revision) + 2n), "launch_team"],
 	);
-	// A row the save only reads, not locks: an account deletion recorded by a writer that holds the account row. The
-	// save never reads it from a snapshot older than that writer's commit, so it is refused and attaches nothing.
 	const next = ok(
 		await signCommitmentDocument(db, storage, ctx(3), actors[3].id, {
 			personId: lee.id,
@@ -1024,12 +1723,9 @@ test("INV-concurrency: a save that meets a held lock waits the established way a
 		}),
 	);
 	storage.uploads.set(`private/${plants[0]}/${next.uploadId}`, { bytes: png, type: "image/png" });
-	// The request resolved its viewer before the deletion started.
-	const deleting3 = await authorityOf(3);
-	let commit;
-	const committed = new Promise((r) => (commit = r));
-	let started;
-	const deleting = new Promise((r) => (started = r));
+	const deleting3 = await actorOf(3);
+	const { promise: committed, resolve: commit } = Promise.withResolvers<void>();
+	const { promise: deleting, resolve: started } = Promise.withResolvers<void>();
 	const deletion = admin.transaction(async (a) => {
 		await a.execute(sql`SELECT id FROM account WHERE id=${sql.param(actors[3].id)} FOR UPDATE`);
 		await a.execute(sql`INSERT INTO lifecycle_witness(kind,opaque_subject_id,request_revision,state,witness_checkpoint,
@@ -1050,7 +1746,7 @@ test("INV-concurrency: a save that meets a held lock waits the established way a
 	assert.deepEqual(
 		[
 			await count("commitment", lee.id),
-			(await rows(sql`SELECT state FROM file_object WHERE id=${sql.param(next.uploadId)}`))[0].state,
+			(await rows(sql`SELECT state FROM file_object WHERE id=${sql.param(next.uploadId)}`))[0]!.state,
 		],
 		[1, "pending"],
 	);
@@ -1061,14 +1757,15 @@ test("INV-tenancy C13: a seat ended after the request resolved its actor reads n
 	const p = await person("Morgan Lee");
 	ok(await assess(p.id, day(1)));
 	ok(await interview(p.id, "qualified"));
-	const actor = await db.transaction((t) => RequestActor.resolve(t, actors[3].session));
+	const actor = await gatedTransaction(db, (t) => RequestActor.resolve(t, actors[3].session));
 	assert.ok(actor instanceof RequestActor);
-	const reads = {
+	const reads: Record<string, (t: WriteTx, c: Context) => Promise<Reply<unknown>>> = {
 		getAssessments: (t, c) => assessments.getAssessments(t, c, { personId: p.id }),
 		getInterviews: (t, c) => interviews.getInterviews(t, c, { personId: p.id }),
 		getCommitments: (t, c) => commitments.getCommitments(t, c, { personId: p.id }),
 	};
-	const run = (read) => db.transaction((t) => read(t, new PeopleReadContext(actor)));
+	const run = (read: (t: WriteTx, c: Context) => Promise<Reply<unknown>>) =>
+		gatedTransaction(db, (t) => read(t, new PeopleReadContext(actor)));
 	for (const read of Object.values(reads)) ok(await run(read));
 	await admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${sql.param(actors[3].id)}`);
 	try {
@@ -1077,7 +1774,6 @@ test("INV-tenancy C13: a seat ended after the request resolved its actor reads n
 	} finally {
 		await admin.execute(sql`UPDATE seat SET ended_at=NULL WHERE account_id=${sql.param(actors[3].id)}`);
 	}
-	// A seat demoted to member reads nothing either.
 	await admin.execute(sql`UPDATE seat SET role='member' WHERE account_id=${sql.param(actors[3].id)}`);
 	try {
 		for (const [name, read] of Object.entries(reads))
@@ -1099,21 +1795,20 @@ test("INV-reads (C22, C32): assessment, interview and commitment reads hold no l
 			}),
 		),
 	);
-	const viewer = new PeopleReadContext(await tx((t) => RequestActor.resolve(t, actors[0].session)));
-	const reads = (c) => [
+	const viewer = new PeopleReadContext(await tx((t) => authorityOf(t, actors[0])));
+	const reads = (c: Context): [string, (t: WriteTx) => Promise<Reply<unknown>>][] => [
 		["getAssessments", (t) => assessments.getAssessments(t, c, { personId: p.id })],
 		["getInterviews", (t) => interviews.getInterviews(t, c, { personId: p.id })],
 		["getCommitments", (t) => commitments.getCommitments(t, c, { personId: p.id })],
 	];
-	const waited = [];
+	const waited: string[] = [];
 	for (const [name, c] of [
 		["cached", viewer],
 		["plain", ctx()],
-	])
+	] as const)
 		for (const [op, run] of reads(c))
 			await tx(async (t) => {
 				ok(await run(t));
-				// The read's transaction is still open: a sign-out or session refresh must not wait for it.
 				try {
 					await admin.transaction(async (a) => {
 						await a.execute(sql`SET LOCAL lock_timeout='250ms'`);

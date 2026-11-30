@@ -1,17 +1,11 @@
 "use server";
 
-import {
-	loadPipelineBoard,
-	loadPipelineGoals,
-	loadPipelinePerson,
-	pipelineActor,
-	pipelineWrite,
-} from "@/server/organizations/pipeline";
-import { pipelineWriter } from "@everyfield/domain/organizations";
-
-// Server actions behind the Pipeline page and a person's record. Each one rebuilds the request actor; the domain
-// parses the input and rechecks the seat. A write's answer is its result or refusal; the screen then reads again only
-// the part that changed (the record, or the board after a stage edit).
+import { z } from "zod";
+import { organizationSeat } from "@/server/request-context";
+import { pipelineWrite } from "../pipeline-mount";
+import { invitationService } from "@/server/invitations";
+import { pipelineWriter, reviewWriter } from "@everyfield/domain/organizations";
+import { answer, answerSend, refused, type Reply } from "../../identity/server";
 
 export async function addPerson(input: unknown) {
 	return pipelineWrite((db, authority) => pipelineWriter.addPerson(db, authority, input));
@@ -43,6 +37,12 @@ export async function editNote(input: unknown) {
 export async function removeNote(input: unknown) {
 	return pipelineWrite((db, authority) => pipelineWriter.removeNote(db, authority, input));
 }
+export async function sendAnswers(input: unknown) {
+	return pipelineWrite((db, authority) => reviewWriter.sendAnswers(db, authority, input));
+}
+export async function withdrawReview(input: unknown) {
+	return pipelineWrite((db, authority) => reviewWriter.withdrawReview(db, authority, input));
+}
 export async function saveGoal(input: unknown) {
 	return pipelineWrite((db, authority) => pipelineWriter.saveGoal(db, authority, input));
 }
@@ -53,23 +53,21 @@ export async function correctConversation(input: unknown) {
 	return pipelineWrite((db, authority) => pipelineWriter.correctConversation(db, authority, input));
 }
 
-/** The goals area again, after a goal is saved. */
-export async function readGoals() {
-	const who = await pipelineActor();
-	if (who.kind !== "seat") return { status: "refused", refusal: { code: "unavailable" } } as const;
-	return loadPipelineGoals(who.authority);
-}
+const linkInvite = z.looseObject({ input: z.looseObject({}) });
 
-/** The board again under the same filters, after a change that reshapes it. */
-export async function readBoard(query: unknown) {
-	const who = await pipelineActor();
-	if (who.kind !== "seat") return { status: "refused", refusal: { code: "unavailable" } } as const;
-	return loadPipelineBoard(who.authority, query);
-}
-
-/** One person's record again, after a change to it. */
-export async function readPerson(personId: string) {
-	const who = await pipelineActor();
-	if (who.kind !== "seat") return { status: "refused", refusal: { code: "unavailable" } } as const;
-	return loadPipelinePerson(who.authority, personId);
+export async function runLinkInvitation(operation: unknown, command: unknown): Promise<Reply> {
+	const seat = await organizationSeat();
+	const service = invitationService();
+	if (!seat) return refused("unavailable");
+	const { authority, organization } = seat;
+	if (operation === "invite") {
+		const invite = linkInvite.safeParse(command);
+		if (!invite.success) return refused("invalid_input");
+		return answerSend(() =>
+			service.inviteResident(authority, { ...invite.data, input: { ...invite.data.input, organization } }),
+		);
+	}
+	if (operation === "resend") return answerSend(() => service.resend(authority, command));
+	if (operation === "revoke") return answer(() => service.revoke(authority, command));
+	return refused("invalid_input");
 }

@@ -23,7 +23,7 @@
 				"destructuredArrayIgnorePattern": false
 			}
 		],
-		"typescript/ban-ts-comment": "error",
+		"typescript/ban-ts-comment": ["error", { "ts-expect-error": true }],
 		"typescript/no-duplicate-enum-values": "error",
 		"typescript/no-empty-object-type": "error",
 		"typescript/no-explicit-any": "error",
@@ -40,10 +40,56 @@
 		"typescript/prefer-as-const": "error",
 		"typescript/prefer-namespace-keyword": "error",
 		"typescript/triple-slash-reference": "error",
-		// AC:WP-029-13: only the guarded senders import resend (any form) or name api.resend.com. Tests are spared below.
-		"everyfield/resend-senders": "error"
+		"everyfield/resend-senders": "error",
+		"everyfield/raw-sql-literal": "error",
+		"everyfield/request-actor": "error",
+		"everyfield/site-path-cast": "error",
+		"everyfield/provider-key-mint": "error",
+		"everyfield/no-comments": "error",
+		"everyfield/shared-outcome": "error",
+		"everyfield/server-log": "error",
+		"everyfield/no-raw-error-log": "error",
+		"everyfield/no-effects": "error",
+		"everyfield/stable-context-value": "error",
+		"everyfield/storage-client": "error",
+		"everyfield/deployment-env": "error",
+		"everyfield/scripted-model-wiring": "error",
+		"everyfield/server-config": "error",
+		"everyfield/no-silent-catch": "error",
+		"everyfield/max-state": "error",
+		"everyfield/mint-callers": "error",
+		"everyfield/no-sql-comments": "error",
+		"everyfield/no-slop-styling": "error",
+		"everyfield/live-region-in-tree": "error",
+		"everyfield/confirm-keeps-refusal": "error",
+		"everyfield/one-top-level-before": "error"
 	},
 	"overrides": [
+		{
+			"files": ["packages/**"],
+			"rules": {
+				"everyfield/no-default-database": "error"
+			}
+		},
+		{
+			"files": ["packages/*/src/**"],
+			"rules": {
+				"everyfield/no-error-message-match": "error"
+			}
+		},
+		{
+			"files": [
+				"packages/contracts/src/**",
+				"packages/db/src/**",
+				"packages/domain/src/**",
+				"packages/evry/src/**",
+				"packages/reference/src/**"
+			],
+			"rules": {
+				"everyfield/count-text": "error",
+				"everyfield/civil-day": "error"
+			}
+		},
 		{
 			"files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
 			"rules": {
@@ -72,17 +118,12 @@
 		{
 			"files": ["**/*.test.*", "**/test/**", "**/tests/**", "packages/domain/src/early-access/index.ts"],
 			"rules": {
-				// The guarded sender in this config's reach; apps/web/.oxlintrc.json spares the other two.
 				"everyfield/resend-senders": "off"
 			}
 		},
 		{
-			// The root `lint:tests` folders (T-176).
 			"files": ["tests/integration/**", "tests/evry/**", "tests/ui/**", "tests/unit/**", "tests/workflow/**"],
 			"rules": {
-				// No typecheck covers these folders, so a type written here goes unchecked; `any` marks untyped JSON.
-				"typescript/no-explicit-any": "off",
-				// Tests drop fields with rest destructuring to compare what is left.
 				"no-unused-vars": [
 					"error",
 					{
@@ -101,14 +142,40 @@
 		{
 			"files": ["tests/**/*.cjs"],
 			"rules": {
-				// A CommonJS preload that node loads with --require can only require.
 				"typescript/no-require-imports": "off"
+			}
+		},
+		{
+			"files": ["packages/*/src/**"],
+			"rules": {
+				"everyfield/no-timers": "error",
+				"everyfield/no-render-writes": "error",
+				"everyfield/no-render-get-state": "error",
+				"everyfield/feature-boundaries": "error",
+				"everyfield/table-writers": "error"
+			}
+		},
+		{
+			"files": [
+				"packages/contracts/src/**",
+				"packages/reference/src/**",
+				"packages/ui/src/**",
+				"packages/evry/src/**",
+				"packages/domain/src/**"
+			],
+			"rules": {
+				"typescript/no-non-null-assertion": "error"
+			}
+		},
+		{
+			"files": ["packages/contracts/src/**", "packages/evry/src/**"],
+			"rules": {
+				"everyfield/strict-contracts": "error"
 			}
 		},
 		{
 			"files": ["packages/evry/src/**", "packages/domain/src/**"],
 			"rules": {
-				// INV-privacy: only the intelligence domain names the private-care tables (care.test.mts checks the runtime side).
 				"everyfield/private-care-scope": "error"
 			}
 		},
@@ -119,16 +186,21 @@
 			}
 		},
 		{
-			"files": ["packages/domain/src/mail-recipients.ts"],
+			"files": ["packages/domain/src/**"],
 			"rules": {
-				// AC:WP-029-1: the mail rule reads only its two arguments: no value import, require, process, fetch, await or Date.
+				"everyfield/domain-refusals": "error",
+				"everyfield/organization-seat": "error"
+			}
+		},
+		{
+			"files": ["packages/domain/src/mail-recipients.ts", "packages/db/src/deployment.ts"],
+			"rules": {
 				"everyfield/pure-module": "error"
 			}
 		},
 		{
 			"files": ["packages/evry/src/runtime/turn.ts"],
 			"rules": {
-				// INV-evry-golden: the turn only prepares a review; approval runs from the review card.
 				"no-restricted-imports": [
 					"error",
 					{
@@ -146,10 +218,54 @@
 			"files": ["packages/ui/src/**"],
 			"plugins": ["react", "jsx-a11y"],
 			"rules": {
-				// Shared UI renders text, never raw HTML; each a11y rule keeps a click on a control or an explicit shortcut.
+				"react/jsx-key": "error",
+				"react/jsx-no-comment-textnodes": "error",
+				"react/jsx-no-duplicate-props": "error",
+				"react/no-children-prop": "error",
+				"react/no-danger-with-children": "error",
+				"react/rules-of-hooks": "error",
+				"react/exhaustive-deps": "warn",
+				"react/static-components": "error",
+				"react/use-memo": "error",
+				"react/preserve-manual-memoization": "error",
+				"react/incompatible-library": "warn",
+				"react/immutability": "error",
+				"react/globals": "error",
+				"react/refs": "error",
+				"react/set-state-in-effect": "error",
+				"react/error-boundaries": "error",
+				"react/purity": "error",
+				"react/set-state-in-render": "error",
+				"react/unsupported-syntax": "warn",
 				"everyfield/no-inner-html": "error",
+				"everyfield/stable-ref": "error",
+				"everyfield/no-cursor-utility": "error",
+				"everyfield/no-global-listeners": "error",
+				"everyfield/no-raw-history": "error",
 				"jsx-a11y/no-static-element-interactions": "error",
 				"jsx-a11y/click-events-have-key-events": "error"
+			}
+		},
+		{
+			"files": ["apps/web/src/**", "packages/*/src/**"],
+			"rules": {
+				"everyfield/no-double-cast": "error"
+			}
+		},
+		{
+			"files": ["apps/web/src/**"],
+			"rules": {
+				"everyfield/lost-outcome": "error"
+			}
+		},
+		{
+			"files": [
+				"apps/web/src/features/organizations/import/**",
+				"apps/web/src/features/people/import-export/**",
+				"apps/web/src/features/settings/brand/**"
+			],
+			"rules": {
+				"everyfield/no-json-cast": "error"
 			}
 		}
 	]

@@ -28,6 +28,7 @@ import {
 	type Address,
 	type PersonFacts,
 } from "../fields/shared.ts";
+import { adultOfSql, guardianLinksSql } from "./guardians.ts";
 
 type Role = z.infer<typeof f.householdRole>;
 const roleOrder = f.householdRole.options;
@@ -36,31 +37,33 @@ const memberRow = z.object({
 	display_name: z.string(),
 	household_role: f.householdRole,
 	revision: z.coerce.string(),
+	adult: f.adultClassification,
 	...address,
 });
+const linkRow = z.object({ child: z.uuid(), guardian: z.uuid() });
 const householdRow = z.object({
 	id: z.uuid(),
 	name: z.string(),
 	revision: z.coerce.string(),
 	...address,
 	members: z.array(memberRow),
+	guardians: z.array(linkRow),
 });
+type Link = z.infer<typeof linkRow>;
 type Household = z.infer<typeof householdRow>;
 type Member = z.infer<typeof memberRow>;
 
-/**
- * One household with its live members as one JSON value; retired members are history, not membership. A scalar
- * subquery, so a write reads it in the same round trip as its Person (`id` may name the outer `person`).
- */
 const householdJson = (plant: string, id: SQL) =>
 	sql`(SELECT jsonb_build_object('id',h.id,'name',h.name,'revision',h.revision::text,'street',h.street,'city',h.city,
  'state_province',h.state_province,'postal_code',h.postal_code,'country',h.country,'members',
  coalesce((SELECT jsonb_agg(jsonb_build_object('id',m.id,'display_name',m.display_name,'household_role',m.household_role,
    'revision',m.revision::text,'street',m.street,'city',m.city,'state_province',m.state_province,'postal_code',m.postal_code,
-   'country',m.country)) FROM person m WHERE m.household_id=h.id AND m.tenant_id=h.plant_id AND m.state='live'),'[]'))
+   'country',m.country,'adult',${adultOfSql("m")})) FROM person m WHERE m.household_id=h.id AND m.tenant_id=h.plant_id AND m.state='live'),'[]'),
+ 'guardians',coalesce((SELECT jsonb_agg(jsonb_build_object('child',gcx.child_person_id,'guardian',gcx.guardian_person_id))
+   FROM ${guardianLinksSql(sql`gcx.plant_id=h.plant_id AND gcx.household_id=h.id`)}),'[]'))
  FROM household h WHERE h.id=${id} AND h.plant_id=${plant}::uuid)`;
 function household(raw: unknown): Household {
-	if (!raw) deny();
+	if (!raw) deny("unavailable");
 	return householdRow.parse(raw);
 }
 async function readHousehold(tx: Tx, plant: string, id: string, visible: SQL = sql`true`): Promise<Household> {
@@ -81,22 +84,26 @@ function view(h: Household) {
 			displayName: m.display_name,
 			role: m.household_role,
 			revision: m.revision,
+			adult: m.adult,
 			...addressView(m),
 		})),
+		guardians: [...h.guardians]
+			.sort((a, b) => a.child.localeCompare(b.child) || a.guardian.localeCompare(b.guardian))
+			.map((link) => ({ childPersonId: link.child, guardianPersonId: link.guardian })),
 	});
 }
-/** One Person's household, as a scalar subquery read with the Person row (it names the outer `person`). */
+const without = (links: Link[], personId: string) =>
+	links.filter((link) => link.child !== personId && link.guardian !== personId);
 export const personHouseholdJson = (plant: string) => householdJson(plant, sql`person.household_id`);
-/** The household of `personHouseholdJson`, or none for a Person without one. */
 export const personHousehold = (householdId: string | null, raw: unknown) =>
 	householdId ? view(household(raw)) : f.householdResult.parse({ status: "none" });
-/** The Person row after it joins: a person without a meaningful address takes the household's (REQ-PPL-009). */
 function joined(p: PersonFacts, h: Address, role: Role): Member {
 	return {
 		id: p.id,
 		display_name: p.display_name,
 		household_role: role,
 		revision: next(p.revision),
+		adult: p.adult,
 		...(hasAddress(p) || !hasAddress(h) ? addressOf(p) : addressOf(h)),
 	};
 }
@@ -112,7 +119,6 @@ function householdTouched(tx: Tx, plant: string, id: string) {
 		.set({ revision: sql`${tables.household.revision}+1` })
 		.where(and(eq(tables.household.id, id), eq(tables.household.plant_id, plant)));
 }
-/** A Person's history records its membership as one value, so the activity feed can show every join, leave and role. */
 const membership = (household: { id: string; name: string } | null, role: Role | null) => ({
 	membership: household && role ? { householdId: household.id, name: household.name, role } : null,
 });
@@ -126,16 +132,15 @@ export const households = {
 			const input = parse(f.listHouseholdsRequest, raw);
 			const { gate } = await authorizeRead(tx, ctx);
 			const term = input.search?.toLowerCase() ?? "";
-			// A refused reader gets the seed row only, so an empty page and a refusal stay distinct.
 			const result = await tx.execute(sql`SELECT g.allowed,x.* FROM (SELECT ${gate} AS allowed) g
  LEFT JOIN LATERAL (SELECT h.id,h.name,h.revision::text AS revision,h.street,h.city,h.state_province,
  h.postal_code,h.country,(SELECT count(*) FROM person p WHERE p.household_id=h.id AND p.tenant_id=h.plant_id AND p.state='live')::int AS members,
  count(*) OVER ()::int AS total
  FROM household h WHERE g.allowed AND h.plant_id=${plant}::uuid AND strpos(lower(h.name),${term})>0
  ORDER BY lower(h.name),h.id LIMIT ${input.limit} OFFSET ${(input.page - 1) * input.limit}) x ON true`);
-			if (result.rows[0]?.allowed !== true) deny();
+			if (result.rows[0]?.allowed !== true) deny("unavailable");
 			const rows = z
-				.array(householdRow.omit({ members: true }).extend({ members: z.number(), total: z.number() }))
+				.array(householdRow.omit({ members: true, guardians: true }).extend({ members: z.number(), total: z.number() }))
 				.parse(result.rows.filter((row) => row.id !== null));
 			const total = rows[0]?.total ?? 0;
 			return f.householdsPage.parse({
@@ -161,7 +166,6 @@ export const households = {
 			return personHousehold(p.household_id, p.extra);
 		});
 	},
-	// The preview for address propagation: the exact live members and the household revision.
 	async getHouseholdMembers(tx: Tx, ctx: Context, raw: unknown) {
 		return households.getHousehold(tx, ctx, raw);
 	},
@@ -186,6 +190,7 @@ export const households = {
 						postal_code: fields.postalCode ?? null,
 						country: fields.country ?? null,
 						members: [],
+						guardians: [],
 					};
 					const head = joined(p, home, "head");
 					home.members.push(head);
@@ -227,7 +232,6 @@ export const households = {
 						const value: HouseholdValue = { result: view(h), outcome: "noop", receiptId };
 						return { value, subject: h.id, subjectType: "household", action: "people.updated", outcome: "noop" };
 					}
-					// Editing the household never rewrites its members' own addresses; propagation is deliberate.
 					const after = { ...h, ...set, revision: next(h.revision) };
 					audit.writes.push(
 						tx
@@ -262,8 +266,6 @@ export const households = {
 					const h = await readHousehold(tx, plant, input.input.householdId);
 					expectRevision(h.revision, input.expectedRevision);
 					if (h.members.length) deny("conflict");
-					// Retired members leave the current household in the same statement that deletes it; their own history keeps the
-					// household they joined.
 					audit.writes.push(
 						tx
 							.update(tables.person)
@@ -303,7 +305,6 @@ export const households = {
 						const value: HouseholdValue = { result: view(h), outcome: "noop", receiptId };
 						return { value, subject: p.id, action: "people.updated", outcome: "noop" };
 					}
-					// One current household per person: leave the other one first.
 					if (p.household_id) deny("invalid_subject");
 					const member = joined(p, h, role);
 					audit.writes.push(
@@ -336,12 +337,24 @@ export const households = {
 						return { value, subject: p.id, action: "people.updated", outcome: "noop" };
 					}
 					const h = household(p.extra);
-					// Leaving keeps the person's own address.
 					audit.writes.push(
 						personUpdate(tx, plant, p, { household_id: null, household_role: null }),
 						householdTouched(tx, plant, h.id),
+						tx
+							.delete(tables.guardian_contact)
+							.where(
+								and(
+									eq(tables.guardian_contact.plant_id, plant),
+									sql`${p.id}::uuid IN (${tables.guardian_contact.child_person_id}, ${tables.guardian_contact.guardian_person_id})`,
+								),
+							),
 					);
-					const after = { ...h, revision: next(h.revision), members: h.members.filter((m) => m.id !== p.id) };
+					const after = {
+						...h,
+						revision: next(h.revision),
+						members: h.members.filter((m) => m.id !== p.id),
+						guardians: without(h.guardians, p.id),
+					};
 					return {
 						value: { result: view(after), outcome: "changed", receiptId } satisfies HouseholdValue,
 						subject: p.id,
@@ -386,6 +399,84 @@ export const households = {
 			);
 		});
 	},
+	async setGuardianContact(tx: Tx, ctx: WriteContext, raw: unknown) {
+		return reply(tx, async () => {
+			const plant = plantId(ctx);
+			const input = parse(f.setGuardianContactRequest, raw);
+			return f.householdMutationResult.parse(
+				await mutation<unknown>(tx, ctx, "people.setGuardianContact", input, async (_actor, receiptId, audit) => {
+					const { personId, guardianPersonId, contact } = input.input;
+					const extra = sql`jsonb_build_object('household',${householdJson(plant, sql`person.household_id`)},
+ 'guardianLive',EXISTS (SELECT 1 FROM person ga WHERE ga.id=${guardianPersonId}::uuid AND ga.tenant_id=${plant}::uuid
+   AND ga.plant_id=${plant}::uuid AND ga.state='live'))`;
+					const child = await personFacts(tx, plant, personId, extra);
+					livePerson(child);
+					expectRevision(child.revision, input.expectedRevision);
+					const facts = z.object({ household: z.unknown(), guardianLive: z.boolean() }).parse(child.extra);
+					if (!child.household_id) deny("invalid_input", { reason: "not_in_household" });
+					if (child.adult !== "child") deny("invalid_input", { reason: "not_child" });
+					if (guardianPersonId === child.id) deny("invalid_subject");
+					const h = household(facts.household);
+					const linked = h.guardians.some((link) => link.child === child.id && link.guardian === guardianPersonId);
+					const noop = () => {
+						const value: HouseholdValue = { result: view(h), outcome: "noop", receiptId };
+						return { value, subject: child.id, action: "people.updated" as const, outcome: "noop" as const };
+					};
+					if (!contact && !linked) return noop();
+					const adult = h.members.find((m) => m.id === guardianPersonId);
+					if (contact) {
+						if (!facts.guardianLive) deny("unavailable");
+						if (!adult) deny("invalid_input", { reason: "not_in_household" });
+						if (adult.adult !== "adult") deny("invalid_input", { reason: "not_adult" });
+						if (linked) return noop();
+					}
+					const named = { personId: guardianPersonId, displayName: adult?.display_name ?? "" };
+					const link = and(
+						eq(tables.guardian_contact.plant_id, plant),
+						eq(tables.guardian_contact.child_person_id, child.id),
+						eq(tables.guardian_contact.guardian_person_id, guardianPersonId),
+					);
+					audit.writes.push(
+						personUpdate(tx, plant, child, {}),
+						contact
+							? tx
+									.insert(tables.guardian_contact)
+									.values({
+										plant_id: plant,
+										child_person_id: child.id,
+										guardian_person_id: guardianPersonId,
+										household_id: h.id,
+									})
+									.onConflictDoUpdate({
+										target: [
+											tables.guardian_contact.plant_id,
+											tables.guardian_contact.child_person_id,
+											tables.guardian_contact.guardian_person_id,
+										],
+										set: { household_id: h.id, created_at: sql`clock_timestamp()` },
+									})
+							: tx.delete(tables.guardian_contact).where(link),
+					);
+					const guardians = contact
+						? [...h.guardians, { child: child.id, guardian: guardianPersonId }]
+						: h.guardians.filter((l) => !(l.child === child.id && l.guardian === guardianPersonId));
+					const revision = next(child.revision);
+					const after = {
+						...h,
+						guardians,
+						members: h.members.map((m) => (m.id === child.id ? { ...m, revision } : m)),
+					};
+					return {
+						value: { result: view(after), outcome: "changed", receiptId } satisfies HouseholdValue,
+						subject: child.id,
+						action: "people.updated",
+						before: { revision: child.revision, guardian: contact ? null : named },
+						after: { revision, guardian: contact ? named : null },
+					};
+				}),
+			);
+		});
+	},
 	async propagateAddress(tx: Tx, ctx: WriteContext, raw: unknown) {
 		return reply(tx, async () => {
 			const plant = plantId(ctx);
@@ -394,7 +485,6 @@ export const households = {
 				await mutation<unknown>(tx, ctx, "people.propagateAddress", input, async (_actor, receiptId, audit) => {
 					const h = await readHousehold(tx, plant, input.input.householdId);
 					expectRevision(h.revision, input.expectedRevision);
-					// The reviewed preview must still be the exact live membership; otherwise nothing is written.
 					const reviewed = new Map<string, string>(input.input.members.map((m) => [m.personId, m.revision]));
 					if (reviewed.size !== h.members.length || h.members.some((m) => reviewed.get(m.id) !== m.revision))
 						deny("conflict");

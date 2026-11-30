@@ -1,37 +1,62 @@
 "use client";
 
+import { type AppAssetPath, lost } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
+	Cancel01Icon,
 	Clock01Icon,
+	Csv01Icon,
+	File02Icon,
+	Image01Icon,
 	Link01Icon,
+	Pdf01Icon,
 	SentIcon,
 	StopIcon,
 	Unlink01Icon,
 	WifiDisconnected01Icon,
 } from "@hugeicons/core-free-icons";
-import { Button, IconButton, SearchInput, Sheet, Skeleton, StatePanel, Tooltip } from "@everyfield/ui/controls";
+import {
+	Alert,
+	Button,
+	IconButton,
+	ProblemText,
+	RowButton,
+	SearchInput,
+	Sheet,
+	Skeleton,
+	StatePanel,
+	Tooltip,
+} from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
-import { cn, EvryBot, Icon, type EvryMood } from "@everyfield/ui/foundations";
+import { cn, createDebouncer, EvryBot, Icon, useFocusRequest, type EvryMood } from "@everyfield/ui/foundations";
 import { usePathname } from "next/navigation";
 import {
-	useEffect,
+	useCallback,
 	useId,
+	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
+	useTransition,
 	type FormEvent,
 	type KeyboardEvent,
 	type ReactNode,
 	type Ref,
 } from "react";
+import { createRead, useRead } from "@/components/read";
 import * as api from "./api.ts";
+import { Panel } from "./panel.tsx";
 import {
-	answerText,
+	churchChanged,
+	DISCOVERY_STAYS,
 	endNotice,
 	MAX_MESSAGE,
+	NOT_AVAILABLE,
 	pageReferences,
 	resendable,
 	retryable,
 	sendNotice,
+	turnsOf,
 	type Conversation,
 	type Reference,
 	type Send,
@@ -39,81 +64,116 @@ import {
 	type Turn,
 } from "./model.ts";
 import { ReviewCard } from "../review/ReviewCard.tsx";
+import { ChurchChanged } from "./ChurchChanged.tsx";
 import { renderMarkdown } from "./view.ts";
+import { CodeBlock } from "./CodeBlock.tsx";
 import { ResultCard } from "./ResultCard.tsx";
-import { useConversation } from "./useConversation.ts";
 import { useRowPhotos } from "./useRowPhotos.ts";
-import { AttachButton, AttachedPhoto, useAttachedPhoto } from "./PhotoAttach.tsx";
+import { AttachButton, PhotoChip } from "./PhotoAttach.tsx";
+import { ATTACH, fileSize, isCsv, isPdf, type Attaches, type Picked } from "./attachments.ts";
+import type { Stream } from "./EvryPanel.store.ts";
+import type { Church } from "../review/ReviewCard.store.ts";
 
-// The Evry panel (WP-051/ui; design/everyfield-ui.html, Evry panel): one private conversation beside any product page,
-// opened from Ask Evry or with Cmd+J (Ctrl+J). It is non-modal, so the page stays usable and the conversation stays the
-// same while the person moves between pages. Esc closes it and focus returns to what opened it.
+const useActions = () => Panel.useSelect((s) => s.actions);
 
-/**
- * The panel and its opener. Cmd+J or Ctrl+J opens and closes it from anywhere in the product frame. `off` closes it and
- * ignores the shortcut (the private check-in page).
- */
-export function useEvryPanel({ inPlant, off = false }: { inPlant: boolean; off?: boolean }) {
-	const [open, setOpen] = useState(false);
-	const c = useConversation(open);
-	// The latest conversation loads the first time the panel opens; later opens keep what the panel already has.
-	const show = (next: boolean) => {
-		setOpen(next);
-		if (next) c.ensureLoaded();
+const conversations = createRead((search: string, page: number) => api.listConversations(search, page), {
+	failed: () => lost,
+	fresh: 1_000,
+});
+
+function followEnd() {
+	let stick = true;
+	let pinned = -1;
+	let box: HTMLElement | null = null;
+	const toEnd = () => {
+		if (!stick || !box) return;
+		box.scrollTop = box.scrollHeight;
+		pinned = box.scrollTop;
 	};
-	const toggle = useRef(() => show(!open));
-	useEffect(() => {
-		toggle.current = () => (off ? setOpen(false) : show(!open));
-	});
-	useEffect(() => {
-		const onKey = (e: globalThis.KeyboardEvent) => {
-			if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "j") {
-				e.preventDefault();
-				toggle.current();
-			}
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, []);
 	return {
-		open: () => show(true),
-		element: off ? null : <EvryPanel c={c} open={open} onOpenChange={show} inPlant={inPlant} />,
+		stick: () => {
+			stick = true;
+			toEnd();
+		},
+		box: (node: HTMLDivElement | null) => {
+			if (!node) return;
+			box = node;
+			stick = true;
+			const onScroll = () => {
+				stick = node.scrollTop === pinned || node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+			};
+			node.addEventListener("scroll", onScroll, { passive: true });
+			const resized = new ResizeObserver(toEnd);
+			resized.observe(node);
+			return () => {
+				node.removeEventListener("scroll", onScroll);
+				resized.disconnect();
+				if (box === node) box = null;
+			};
+		},
+		content: (node: HTMLDivElement | null) => {
+			if (!node) return;
+			const grown = new ResizeObserver(toEnd);
+			grown.observe(node);
+			return () => grown.disconnect();
+		},
 	};
 }
 
-function EvryPanel({
-	c,
-	open,
-	onOpenChange,
+export function EvryPanel({
 	inPlant,
+	attaches,
+	context,
+	available,
 }: {
-	c: Model;
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
 	inPlant: boolean;
+	attaches: Attaches;
+	context: string;
+	available: boolean;
 }) {
-	const [view, setView] = useState<"chat" | "history">("chat");
-	const [draft, setDraft] = useState("");
+	const actions = useActions();
+	const open = Panel.useSelect((s) => s.open);
+	const view = Panel.useSelect((s) => s.view);
+	const chat = Panel.useSelect((s) => s.chat);
+	const load = Panel.useSelect((s) => s.load);
+	const pipeline = Panel.useSelect((s) => s.pipeline);
+	const moved = Panel.useSelect((s) => s.churchChanged);
+	const [chatVisits, setChatVisits] = useState(0);
+	const [{ box, content, stick }] = useState(followEnd);
 	const composer = useRef<HTMLTextAreaElement>(null);
-	const last = c.turns.at(-1);
-	const streaming = c.state.activeTurnId !== null && last?.id === c.state.activeTurnId;
+	const requestFocus = useFocusRequest<HTMLElement>(chatVisits);
+	const composerRef = useCallback(
+		(node: HTMLTextAreaElement | null) => {
+			composer.current = node;
+			requestFocus(node);
+		},
+		[requestFocus],
+	);
+	const turns = useMemo(() => turnsOf(chat.events, chat.live), [chat.events, chat.live]);
+	const last = turns.at(-1);
+	const streaming = chat.activeTurnId !== null && last?.id === chat.activeTurnId;
 	const mood: EvryMood = streaming ? (last.blocks.some((b) => b.kind === "text") ? "talking" : "thinking") : "idle";
+	const focusComposer = () => composer.current?.focus();
+	const fromDiscovery = chat.conversation?.discovery === true;
 
-	// Focus the composer once the panel has opened (the sheet first records what opened it, for focus return).
-	useEffect(() => {
-		if (!open || view !== "chat") return;
-		const t = setTimeout(() => composer.current?.focus(), 0);
-		return () => clearTimeout(t);
-	}, [open, view]);
-
-	const toChat = () => setView("chat");
+	const toChat = () => {
+		actions.setView("chat");
+		setChatVisits((n) => n + 1);
+	};
 
 	return (
 		<Sheet
 			open={open}
-			onOpenChange={onOpenChange}
+			onOpenChange={actions.show}
 			modal={false}
-			className="w-[560px] max-w-[calc(100vw-24px)]"
+			size="xl"
+			bodyRef={view === "chat" ? box : undefined}
+			onOpenAutoFocus={(e) => {
+				if (view !== "chat") return;
+				e.preventDefault();
+				if (available) focusComposer();
+				else if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus();
+			}}
 			title={
 				<span className="flex items-center gap-3">
 					<EvryBot size="md" mood={mood} />
@@ -129,101 +189,147 @@ function EvryPanel({
 						size="sm"
 						aria-pressed={view === "history"}
 						className="aria-pressed:bg-surface-2"
-						onClick={() => setView((v) => (v === "history" ? "chat" : "history"))}
+						onClick={() => {
+							if (view === "history") return toChat();
+							conversations.prefetch("", 1);
+							actions.setView("history");
+						}}
 					/>
 				</Tooltip>
 			}
 			footer={
-				view === "chat" ? (
+				view !== "chat" ? undefined : fromDiscovery ? (
+					<div ref={requestFocus} tabIndex={-1} className="flex w-full flex-col items-start gap-3 outline-none">
+						<div className="flex flex-col gap-1">
+							<p className="font-medium text-ink">{DISCOVERY_STAYS.title}</p>
+							<p className="text-pretty text-sm text-text-2">{DISCOVERY_STAYS.text}</p>
+						</div>
+						{available ? (
+							<Button
+								size="sm"
+								variant="primary"
+								icon={Add01Icon}
+								onClick={() => {
+									actions.newChat();
+									toChat();
+								}}
+							>
+								New chat
+							</Button>
+						) : null}
+					</div>
+				) : !available ? (
+					chat.events.length ? (
+						<div ref={requestFocus} tabIndex={-1} className="flex w-full flex-col gap-1 outline-none">
+							<p className="font-medium text-ink">{NOT_AVAILABLE}</p>
+							<p className="text-pretty text-sm text-text-2">
+								You can still read past conversations and finish open reviews.
+							</p>
+						</div>
+					) : undefined
+				) : (
 					<Composer
-						ref={composer}
-						draft={draft}
-						setDraft={setDraft}
-						busy={c.state.activeTurnId !== null}
-						stopping={c.state.stopping}
-						disabled={c.load !== "ready"}
+						ref={composerRef}
+						busy={chat.activeTurnId !== null}
+						stopping={chat.stopping}
+						disabled={load !== "ready" || moved}
+						conversationId={chat.conversation?.id ?? null}
+						inPlant={inPlant}
+						attaches={attaches}
 						onSend={(text, references) => {
-							c.send(text, references);
-							composer.current?.focus();
+							stick();
+							actions.send(text, references, context);
+							focusComposer();
 						}}
 						onStop={() => {
-							void c.cancel();
-							composer.current?.focus();
+							actions.cancel();
+							focusComposer();
 						}}
-						suggestions={c.state.conversation || c.state.sends.length ? [] : suggestionsFor(inPlant)}
+						suggestions={chat.conversation || chat.sends.length ? [] : suggestionsFor(inPlant, pipeline)}
 					/>
-				) : undefined
+				)
 			}
 		>
-			{view === "history" ? (
-				<History
-					current={c.state.conversation?.id ?? null}
-					onNew={() => {
-						c.newChat();
-						toChat();
-					}}
-					onSelect={(id) => {
-						toChat();
-						void c.select(id);
-					}}
-				/>
-			) : (
-				<Chat
-					c={c}
-					focusComposer={() => composer.current?.focus()}
-					onEdit={(s) => {
-						c.discard(s.key);
-						setDraft(s.text);
-						composer.current?.focus();
-					}}
-				/>
-			)}
+			<Following>
+				{(stream) =>
+					view === "history" ? (
+						<History
+							available={available}
+							current={chat.conversation?.id ?? null}
+							onNew={() => {
+								actions.newChat();
+								toChat();
+							}}
+							onSelect={(id) => {
+								toChat();
+								actions.select(id);
+							}}
+						/>
+					) : (
+						<Chat
+							available={available}
+							stream={stream}
+							turns={turns}
+							contentRef={content}
+							focusComposer={focusComposer}
+							onEdit={(s) => {
+								actions.edit(s);
+								focusComposer();
+							}}
+						/>
+					)
+				}
+			</Following>
 		</Sheet>
 	);
 }
 
-const suggestionsFor = (inPlant: boolean) =>
-	inPlant ? ["List the people in this church", "What can you help with?"] : ["What can you help with?"];
+const suggestionsFor = (inPlant: boolean, pipeline: boolean) =>
+	inPlant
+		? ["List the people in this church", "What can you help with?"]
+		: pipeline
+			? ["Who hasn't moved in six months?", "What can you help with?"]
+			: ["What can you help with?"];
 
-// ---------------------------------------------------------------------------------------------------------------
-// Chat
+function Following({ children }: { children: (stream: Stream) => ReactNode }) {
+	const actions = useActions();
+	const panel = Panel.useStoreApi();
+	const stream = useSyncExternalStore(
+		actions.followStream,
+		() => panel.getState().stream,
+		() => "idle" as const,
+	);
+	return children(stream);
+}
 
-type Model = ReturnType<typeof useConversation>;
-
-function Chat({ c, onEdit, focusComposer }: { c: Model; onEdit: (send: Send) => void; focusComposer: () => void }) {
-	const end = useRef<HTMLDivElement>(null);
-	const { turns, state } = c;
+function Chat({
+	available,
+	stream,
+	turns,
+	contentRef,
+	onEdit,
+	focusComposer,
+}: {
+	available: boolean;
+	stream: Stream;
+	turns: Turn[];
+	contentRef: (node: HTMLDivElement | null) => (() => void) | undefined;
+	onEdit: (send: Send) => void;
+	focusComposer: () => void;
+}) {
+	const actions = useActions();
+	const state = Panel.useSelect((s) => s.chat);
+	const load = Panel.useSelect((s) => s.load);
+	const moved = Panel.useSelect((s) => s.churchChanged);
+	const photos = useRowPhotos(turns, moved);
+	const problem = Panel.useSelect((s) => s.problem);
+	const churchNotice = Panel.useSelect((s) => s.churchNotice);
+	const retrying = Panel.useSelect((s) => s.retrying);
+	const announcement = Panel.useSelect((s) => s.announcement);
 	const lastTurn = turns.at(-1);
-	const photos = useRowPhotos(state.conversation?.id ?? null, turns);
-
-	// Keep the newest message in view while Evry answers, unless the person scrolled up to read. A new message from the
-	// person always scrolls to the end.
-	const stick = useRef(true);
 	const hasMessages = turns.length > 0 || state.sends.length > 0;
-	useEffect(() => {
-		const box = end.current?.parentElement?.parentElement;
-		if (!box) return;
-		const onScroll = () => (stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80);
-		box.addEventListener("scroll", onScroll, { passive: true });
-		// The composer can grow (page context, a long draft) and shrink the list; the end stays in view.
-		const resized = new ResizeObserver(() => stick.current && end.current?.scrollIntoView({ block: "end" }));
-		resized.observe(box);
-		return () => {
-			box.removeEventListener("scroll", onScroll);
-			resized.disconnect();
-		};
-	}, [c.load, hasMessages]);
-	const sent = state.sends.length;
-	useEffect(() => {
-		if (sent) stick.current = true;
-	}, [sent]);
-	// Anything that adds a line at the end: a saved event, a send changing state, a notice.
-	const tail = `${state.events.length}:${state.sends.map((s) => s.state).join()}:${c.stream}:${c.problem}`;
-	useEffect(() => {
-		if (stick.current) end.current?.scrollIntoView({ block: "end" });
-	}, [tail]);
 
-	if (c.load === "idle" || c.load === "loading")
+	if (load === "idle" || load === "loading")
 		return (
 			<div aria-busy="true" className="flex flex-col gap-4">
 				<span className="sr-only">Loading your conversation</span>
@@ -232,14 +338,14 @@ function Chat({ c, onEdit, focusComposer }: { c: Model; onEdit: (send: Send) => 
 				<Skeleton width="70%" />
 			</div>
 		);
-	if (c.load === "failed")
+	if (load === "failed")
 		return (
 			<StatePanel
 				tone="error"
 				title="Evry could not open your conversation"
 				headingLevel="h3"
 				actions={
-					<Button size="sm" onClick={() => void c.reload()}>
+					<Button size="sm" onClick={actions.reload}>
 						Try again
 					</Button>
 				}
@@ -251,21 +357,25 @@ function Chat({ c, onEdit, focusComposer }: { c: Model; onEdit: (send: Send) => 
 		return (
 			<div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
 				<EvryBot size="lg" />
-				<h3 className="font-title text-title-sm leading-[1.2] tracking-[-0.02em] text-ink">Ask Evry</h3>
+				<h3 className="font-title text-title-sm leading-[1.2] tracking-[-0.02em] text-ink">
+					{available ? "Ask Evry" : NOT_AVAILABLE}
+				</h3>
 				<p className="max-w-[340px] text-pretty text-text-2">
-					Evry reads the records you can see and answers with the sources it used. It never changes anything without
-					your approval.
+					{available
+						? "Evry reads the records you can see and answers with the sources it used. It never changes anything without your approval."
+						: "When it's ready, you can ask questions here."}
 				</p>
-				{c.problem ? (
-					<p role="alert" className="text-sm text-magenta-600">
-						{c.problem}
-					</p>
+				{problem ? <Alert role="alert">{problem}</Alert> : null}
+				{churchNotice ? (
+					<ChurchChanged className="w-full text-left" onReload={() => actions.reloadForChurch()}>
+						{churchNotice}
+					</ChurchChanged>
 				) : null}
 			</div>
 		);
 
 	return (
-		<div className="flex flex-col gap-4">
+		<div ref={contentRef} className="flex flex-col gap-4">
 			<ol className="flex flex-col gap-4" aria-label="Messages">
 				{turns.map((turn) => (
 					<TurnView
@@ -273,13 +383,14 @@ function Chat({ c, onEdit, focusComposer }: { c: Model; onEdit: (send: Send) => 
 						turn={turn}
 						active={turn.id === state.activeTurnId}
 						stopping={state.stopping}
-						canRetry={turn === lastTurn && retryable(state, turns)}
-						retrying={c.retrying}
+						canRetry={
+							available && turn === lastTurn && !moved && !state.conversation?.discovery && retryable(state, turns)
+						}
+						retrying={retrying}
 						reviews={state.reviews}
 						photos={photos}
-						onSeen={c.seen}
 						onRetry={() => {
-							void c.retry(turn.id);
+							actions.retry(turn.id);
 							focusComposer();
 						}}
 					/>
@@ -289,41 +400,44 @@ function Chat({ c, onEdit, focusComposer }: { c: Model; onEdit: (send: Send) => 
 						key={s.key}
 						send={s}
 						onResend={() => {
-							c.resend(s);
+							actions.resend(s);
 							focusComposer();
 						}}
 						onEdit={() => onEdit(s)}
 					/>
 				))}
 			</ol>
-			{c.stream === "reconnecting" ? (
+			{stream === "reconnecting" ? (
 				<p role="status" className="text-center text-sm text-text-3">
 					Reconnecting…
 				</p>
 			) : null}
-			{c.stream === "lost" && state.activeTurnId ? (
-				<div role="alert" className="flex items-center gap-3 rounded-md bg-surface-2 px-4 py-3 text-sm text-text-2">
-					<Icon icon={WifiDisconnected01Icon} size={16} className="flex-none text-text-3" />
-					<span className="flex-1">The connection to Evry was lost. Evry keeps working on the answer.</span>
-					<Button
-						size="sm"
-						variant="outline"
-						onClick={() => {
-							c.reconnect();
-							focusComposer();
-						}}
-					>
-						Reconnect
-					</Button>
-				</div>
+			{stream === "lost" && state.activeTurnId ? (
+				<Alert
+					role="alert"
+					tone="warning"
+					icon={WifiDisconnected01Icon}
+					actions={
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => {
+								actions.reconnect();
+								focusComposer();
+							}}
+						>
+							Reconnect
+						</Button>
+					}
+				>
+					The connection to Evry was lost. Evry keeps working on the answer.
+				</Alert>
 			) : null}
-			{c.problem ? (
-				<p role="alert" className="text-sm text-magenta-600">
-					{c.problem}
-				</p>
-			) : null}
-			<Announcer turns={turns} active={state.activeTurnId} />
-			<div ref={end} />
+			{problem ? <Alert role="alert">{problem}</Alert> : null}
+			{churchNotice ? <ChurchChanged onReload={() => actions.reloadForChurch()}>{churchNotice}</ChurchChanged> : null}
+			<div aria-live="polite" className="sr-only">
+				{announcement}
+			</div>
 		</div>
 	);
 }
@@ -349,7 +463,6 @@ function TurnView({
 	retrying,
 	reviews,
 	photos,
-	onSeen,
 	onRetry,
 }: {
 	turn: Turn;
@@ -358,10 +471,17 @@ function TurnView({
 	canRetry: boolean;
 	retrying: boolean;
 	reviews: State["reviews"];
-	photos: Readonly<Record<string, string>>;
-	onSeen: (proposalId: string) => void;
+	photos: Readonly<Record<string, AppAssetPath>>;
 	onRetry: () => void;
 }) {
+	const panel = Panel.useStoreApi();
+	const [church] = useState<Church>(() => ({
+		changed: () => panel.getState().churchChanged,
+		refused: (id) => panel.getState().churchRefused === id,
+		leave: (id) => panel.getState().actions.leaveChurch(id),
+		reload: () => panel.getState().actions.reloadForChurch(),
+		converted: () => panel.getState().actions.leaveDiscovery(),
+	}));
 	const notice = endNotice(turn.end);
 	const waiting = active && !turn.blocks.length;
 	const hasAnswer = turn.blocks.length > 0 || waiting || notice;
@@ -374,6 +494,7 @@ function TurnView({
 					<UserBubble>
 						<span className="sr-only">You: </span>
 						{turn.ask.text}
+						<SentFiles files={turn.ask.attachments} />
 					</UserBubble>
 				)
 			) : null}
@@ -392,7 +513,7 @@ function TurnView({
 									</p>
 								) : (
 									<div key={block.sequence} className="flex flex-col gap-3">
-										{renderMarkdown(block.text, active && !turn.end && index === turn.blocks.length - 1)}
+										{renderMarkdown(block.text, active && !turn.end && index === turn.blocks.length - 1, CodeBlock)}
 									</div>
 								)
 							) : block.kind === "result" ? (
@@ -409,7 +530,7 @@ function TurnView({
 									proposalId={block.proposalId}
 									target={block.target}
 									seed={reviews[block.proposalId]}
-									onSeen={onSeen}
+									church={church}
 								/>
 							),
 						)}
@@ -419,23 +540,22 @@ function TurnView({
 							<p className="text-sm text-text-3">Stopping…</p>
 						) : null}
 						{notice ? (
-							<div
-								className={cn(
-									"flex flex-col gap-1 rounded-md px-4 py-3 text-sm",
-									notice.tone === "error" ? "bg-magenta-50 text-magenta-600" : "bg-surface-2 text-text-2",
-								)}
+							<Alert
+								tone={notice.tone}
+								title={notice.title}
+								actions={
+									canRetry ? (
+										<Button size="sm" variant="outline" loading={retrying} onClick={onRetry}>
+											Try again
+										</Button>
+									) : undefined
+								}
 							>
-								<p className="font-semibold text-ink">{notice.title}</p>
 								<p>{notice.text}</p>
 								{turn.end?.error ? (
 									<p className="text-xs text-text-3">Reference {turn.end.error.correlationId.slice(0, 8)}</p>
 								) : null}
-								{canRetry ? (
-									<Button size="sm" variant="outline" className="mt-2 self-start" loading={retrying} onClick={onRetry}>
-										Try again
-									</Button>
-								) : null}
-							</div>
+							</Alert>
 						) : null}
 					</div>
 				</div>
@@ -445,14 +565,21 @@ function TurnView({
 }
 
 function SendView({ send, onResend, onEdit }: { send: Send; onResend: () => void; onEdit: () => void }) {
-	const notice = sendNotice(send);
+	const churchName = Panel.useSelect((s) => s.churchName);
+	const actions = useActions();
+	const notice = sendNotice(send, churchName);
 	return (
 		<li className="flex flex-col items-end gap-2">
 			<UserBubble muted={send.state === "sending"}>
 				<span className="sr-only">You: </span>
 				{send.text}
+				<SentFiles files={send.attachments} />
 			</UserBubble>
-			{notice ? (
+			{churchChanged(send) ? (
+				<ChurchChanged className="w-full" onReload={() => actions.reloadForChurch(send)}>
+					Reload to use Evry for your new church. Your message comes with you, ready to send.
+				</ChurchChanged>
+			) : notice ? (
 				<div role="alert" className="flex max-w-[85%] flex-col items-end gap-2 text-right text-sm text-magenta-600">
 					<p>{notice}</p>
 					<div className="flex gap-2">
@@ -473,76 +600,68 @@ function SendView({ send, onResend, onEdit }: { send: Send; onResend: () => void
 	);
 }
 
-/**
- * Screen readers hear when Evry starts and the whole answer once it ends, not every streamed piece. The streamed text
- * itself is not a live region.
- */
-function Announcer({ turns, active }: { turns: Turn[]; active: string | null }) {
-	const [message, setMessage] = useState("");
-	const said = useRef<string | null>(null);
-	const last = turns.at(-1);
-	useEffect(() => {
-		if (active) {
-			if (said.current !== `start:${active}`) setMessage("Evry is answering.");
-			said.current = `start:${active}`;
-			return;
-		}
-		if (!last?.end || said.current === `end:${last.id}`) return;
-		// Only a turn that ended while the panel watched is announced, not the history it opened with.
-		if (said.current === `start:${last.id}`) {
-			const notice = endNotice(last.end);
-			setMessage(notice ? `${notice.title}. ${notice.text}` : `Evry answered: ${answerText(last)}`);
-		}
-		said.current = `end:${last.id}`;
-	}, [active, last]);
-	return (
-		<div aria-live="polite" className="sr-only">
-			{message}
-		</div>
-	);
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Composer
+const USING: Record<Reference["kind"], string> = {
+	article: "Using the article on this page",
+	person: "Using the person on this page",
+	photo: "Using this page",
+	meeting: "Using this page",
+	page: "Using this page",
+};
 
 function Composer({
 	ref,
-	draft,
-	setDraft,
 	busy,
 	stopping,
 	disabled,
+	conversationId,
+	inPlant,
+	attaches,
 	onSend,
 	onStop,
 	suggestions,
 }: {
 	ref: Ref<HTMLTextAreaElement>;
-	draft: string;
-	setDraft: (text: string) => void;
 	busy: boolean;
 	stopping: boolean;
 	disabled: boolean;
+	conversationId: string | null;
+	inPlant: boolean;
+	attaches: Attaches;
 	onSend: (text: string, references: Reference[]) => void;
 	onStop: () => void;
 	suggestions: string[];
 }) {
+	const actions = useActions();
+	const panel = Panel.useStoreApi();
+	const draft = Panel.useSelect((s) => s.draft);
+	const photo = Panel.useSelect((s) => s.photo);
+	const files = Panel.useSelect((s) => s.files);
+	const fileNotice = Panel.useSelect((s) => s.fileNotice);
 	const pathname = usePathname();
 	const [usePage, setUsePage] = useState(true);
-	const page = pageReferences(pathname);
+	const page = pageReferences(pathname, inPlant);
 	const hint = useId();
 	const text = draft.trim();
 	const tooLong = draft.length > MAX_MESSAGE;
-	const attached = useAttachedPhoto();
-	const photo = attached.photo;
-	// A photo still uploading holds the message, so "use this as my photo" never goes without it.
-	const canSend = !disabled && !busy && text.length > 0 && !tooLong && photo?.status !== "uploading";
+	const shown = files.filter((p) => p.conversationId === null || p.conversationId === conversationId);
+	const uploading = files.some((p) => p.state === "uploading");
+	const canSend = !disabled && !busy && text.length > 0 && !tooLong && !uploading && photo?.status !== "uploading";
 
-	const submit = (value = text) => {
-		if (disabled || busy || !value || value.length > MAX_MESSAGE || photo?.status === "uploading") return;
-		const photos = photo?.status === "ready" ? [{ kind: "photo" as const, id: photo.id }] : [];
+	const submit = (chosen?: string) => {
+		const { draft: now, photo: attached, files: picked } = panel.getState();
+		const value = chosen ?? now.trim();
+		if (
+			disabled ||
+			busy ||
+			!value ||
+			value.length > MAX_MESSAGE ||
+			attached?.status === "uploading" ||
+			picked.some((p) => p.state === "uploading")
+		)
+			return;
+		const photos =
+			attached?.status === "ready" && attached.avatarId ? [{ kind: "photo" as const, id: attached.avatarId }] : [];
 		onSend(value, [...(usePage ? page : []), ...photos]);
-		setDraft("");
-		attached.clear();
 	};
 	const onSubmit = (e: FormEvent) => {
 		e.preventDefault();
@@ -576,17 +695,25 @@ function Composer({
 				<div className="flex items-center gap-2">
 					{usePage ? (
 						<Tag tone="green" icon={Link01Icon}>
-							Using the person on this page
+							{USING[page[0]?.kind ?? "page"]}
 						</Tag>
 					) : (
 						<Tag icon={Unlink01Icon}>Page left out</Tag>
 					)}
-					<Button size="sm" variant="ghost" onClick={() => setUsePage((v) => !v)} className="h-[26px] px-2 text-text-2">
+					<Button size="sm" variant="ghost" onClick={() => setUsePage((v) => !v)} className="text-text-2">
 						{usePage ? "Leave out" : "Include page"}
 					</Button>
 				</div>
 			) : null}
 			<div
+				onDragOver={(e) => {
+					if (attaches !== "photo" && !disabled && !busy && e.dataTransfer.types.includes("Files")) e.preventDefault();
+				}}
+				onDrop={(e) => {
+					if (attaches === "photo" || disabled || busy || !e.dataTransfer.files.length) return;
+					e.preventDefault();
+					actions.addFiles([...e.dataTransfer.files], attaches);
+				}}
 				className={cn(
 					"rounded-card bg-surface-raised px-4 pt-3 pb-2.5 shadow-[0_0_0_1px_var(--ef-line-2)] transition-[box-shadow] duration-150",
 					tooLong
@@ -594,7 +721,14 @@ function Composer({
 						: "focus-within:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
 				)}
 			>
-				{photo ? <AttachedPhoto photo={photo} onRemove={attached.clear} /> : null}
+				{shown.length || photo ? (
+					<ul aria-label="Attached files" className="mb-2 flex flex-wrap gap-2">
+						{photo ? <PhotoChip photo={photo} onRemove={actions.clearPhoto} /> : null}
+						{shown.map((p) => (
+							<FileChip key={p.key} file={p} onRemove={() => actions.removeFile(p.key)} />
+						))}
+					</ul>
+				) : null}
 				<label className="sr-only" htmlFor={`${hint}-input`}>
 					Message Evry
 				</label>
@@ -602,7 +736,7 @@ function Composer({
 					ref={ref}
 					id={`${hint}-input`}
 					value={draft}
-					onChange={(e) => setDraft(e.target.value)}
+					onChange={(e) => actions.write(e.target.value)}
 					onKeyDown={onKeyDown}
 					rows={2}
 					placeholder="Ask Evry…"
@@ -611,40 +745,94 @@ function Composer({
 					className="block max-h-40 min-h-12 w-full resize-none bg-transparent text-md text-ink outline-none [field-sizing:content] placeholder:text-text-3"
 				/>
 				<div className="mt-1 flex items-center justify-between gap-3">
-					<p id={hint} className={cn("text-xs", tooLong ? "text-magenta-600" : "text-text-3")}>
-						{tooLong
-							? `Shorten this message to ${MAX_MESSAGE.toLocaleString()} characters (now ${draft.length.toLocaleString()}).`
-							: busy
-								? "Evry is answering. You can stop it."
-								: "Enter sends. Shift+Enter adds a line."}
-					</p>
-					{busy ? (
-						<Button size="sm" variant="secondary" icon={StopIcon} loading={stopping} onClick={onStop}>
-							Stop
-						</Button>
+					{tooLong || fileNotice ? (
+						<ProblemText id={hint} live={fileNotice ? "alert" : "region"}>
+							{tooLong
+								? `Shorten this message to ${MAX_MESSAGE.toLocaleString()} characters (now ${draft.length.toLocaleString()}).`
+								: fileNotice}
+						</ProblemText>
 					) : (
-						<div className="flex flex-none items-center gap-1">
-							<AttachButton disabled={disabled} onFile={(file) => void attached.attach(file)} />
+						<p id={hint} className="text-xs text-text-3">
+							{busy
+								? "Evry is answering. You can stop it."
+								: uploading || photo?.status === "uploading"
+									? "Attaching the file…"
+									: shown.length
+										? "Say what Evry should do with the file."
+										: photo?.status === "ready"
+											? "Say what Evry should do with the photo."
+											: "Enter sends. Shift+Enter adds a line."}
+						</p>
+					)}
+					<div className="flex flex-none items-center gap-1">
+						<AttachButton
+							disabled={disabled || busy}
+							attaches={attaches}
+							onFiles={(picked) => actions.addFiles(picked, attaches)}
+						/>
+						{busy ? (
+							<Button size="sm" variant="secondary" icon={StopIcon} loading={stopping} onClick={onStop}>
+								Stop
+							</Button>
+						) : (
 							<Button
 								type="submit"
 								size="sm"
 								variant="primary"
 								icon={SentIcon}
 								disabled={!canSend}
-								className="w-[34px] px-0"
+								className="w-[34px]"
 							>
 								<span className="sr-only">Send</span>
 							</Button>
-						</div>
-					)}
+						)}
+					</div>
 				</div>
 			</div>
 		</form>
 	);
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// History
+const fileIcon = (name: string) =>
+	ATTACH.photoName.test(name) ? Image01Icon : isPdf(name) ? Pdf01Icon : isCsv(name) ? Csv01Icon : File02Icon;
+
+function FileChip({ file, onRemove }: { file: Picked; onRemove: () => void }) {
+	return (
+		<li
+			className={cn(
+				"flex h-[34px] max-w-full items-center gap-2 rounded-pill bg-surface-2 py-1 pr-1 pl-3 text-sm",
+				file.state === "failed" && "bg-magenta-50",
+			)}
+		>
+			<Icon icon={fileIcon(file.name)} size={16} className="flex-none text-text-2" />
+			<span className="min-w-0 truncate text-ink">{file.name}</span>
+			<span className={cn("flex-none text-xs", file.state === "failed" ? "text-magenta-600" : "text-text-3")}>
+				{file.state === "uploading" ? "Attaching…" : file.state === "failed" ? "Couldn't attach" : fileSize(file.size)}
+			</span>
+			<IconButton
+				icon={Cancel01Icon}
+				label={`Remove ${file.name}`}
+				size="sm"
+				className="size-[26px]"
+				onClick={onRemove}
+			/>
+		</li>
+	);
+}
+
+function SentFiles({ files }: { files: readonly { id: string; name: string }[] }) {
+	if (!files.length) return null;
+	return (
+		<ul aria-label="Attached files" className="mt-2 flex flex-wrap gap-1.5">
+			{files.map((f) => (
+				<li key={f.id} className="flex items-center gap-1.5 rounded-pill bg-white/12 px-2.5 py-1 text-sm">
+					<Icon icon={fileIcon(f.name)} size={16} className="flex-none" />
+					<span className="min-w-0 truncate">{f.name}</span>
+				</li>
+			))}
+		</ul>
+	);
+}
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 const TIME = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
@@ -654,83 +842,95 @@ function when(iso: string) {
 }
 
 function History({
+	available,
 	current,
 	onNew,
 	onSelect,
 }: {
+	available: boolean;
 	current: string | null;
 	onNew: () => void;
 	onSelect: (id: string) => void;
 }) {
-	const [search, setSearch] = useState("");
 	const [query, setQuery] = useState("");
-	const [items, setItems] = useState<Conversation[] | null>(null);
-	const [next, setNext] = useState<number | null>(null);
-	const [state, setState] = useState<"loading" | "ready" | "failed" | "more">("loading");
-	const [attempt, setAttempt] = useState(0);
+	const [more, setMore] = useState<{
+		items: Conversation[];
+		next: number | null;
+		status: "loading" | "ready" | "failed";
+	} | null>(null);
+	const [pause] = useState(() => createDebouncer(250));
+	const [searching, startSearch] = useTransition();
+	const asked = useRef("");
+	const discoveryGroup = useId();
+	const first = useRead(conversations, query, 1);
+	const page = first.value?.status === "ok" ? first.value.value : null;
+	const failed = (first.value !== undefined && page === null) || more?.status === "failed";
+	const items = page ? [...page.items, ...(more?.items ?? [])] : null;
+	const next = more ? more.next : (page?.next ?? null);
+	const loading = first.status === "loading" || searching;
 
-	// A search waits until typing pauses, so each pause sends one request.
-	useEffect(() => {
-		let live = true;
-		const q = search.trim();
-		const t = setTimeout(
-			async () => {
-				setState("loading");
-				const r = await api.listConversations(q, 1);
-				if (!live) return;
-				if (r.status !== "ok") return setState("failed");
-				setQuery(q);
-				setItems(r.value.items);
-				setNext(r.value.next);
-				setState("ready");
-			},
-			q === query ? 0 : 250,
+	const search = (value: string) => {
+		const q = value.trim();
+		asked.current = q;
+		pause.run(() =>
+			startSearch(async () => {
+				await conversations.get(q, 1);
+				if (asked.current !== q) return;
+				startSearch(() => {
+					setQuery(q);
+					setMore(null);
+				});
+			}),
 		);
-		return () => {
-			live = false;
-			clearTimeout(t);
-		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search, attempt]);
+	};
 
-	const more = async () => {
-		if (next === null) return;
-		setState("more");
+	const tryAgain = () => {
+		setMore(null);
+		if (page) first.reload();
+		else first.retry();
+	};
+
+	const showMore = async () => {
+		if (next === null || !items) return;
+		const shown = more?.items ?? [];
+		setMore({ items: shown, next, status: "loading" });
 		const r = await api.listConversations(query, next);
-		if (r.status !== "ok") return setState("failed");
-		setItems((list) => [...(list ?? []), ...r.value.items]);
-		setNext(r.value.next);
-		setState("ready");
+		setMore(
+			r.status === "ok"
+				? { items: [...shown, ...r.value.items], next: r.value.next, status: "ready" }
+				: { items: shown, next, status: "failed" },
+		);
 	};
 
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex items-center justify-between gap-3">
 				<h3 className="font-body text-md font-semibold text-ink">History</h3>
-				<Button size="sm" variant="ghost" icon={Add01Icon} onClick={onNew}>
-					New chat
-				</Button>
+				{available ? (
+					<Button size="sm" variant="ghost" icon={Add01Icon} onClick={onNew}>
+						New chat
+					</Button>
+				) : null}
 			</div>
 			<SearchInput
 				aria-label="Search conversations"
 				placeholder="Search conversations"
-				value={search}
-				onChange={(e) => setSearch(e.target.value)}
+				onChange={(e) => search(e.target.value)}
 			/>
-			{state === "failed" ? (
+			{failed ? (
 				<StatePanel
 					tone="error"
 					title="History could not load"
 					headingLevel="h3"
 					actions={
-						<Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
+						<Button size="sm" onClick={tryAgain}>
 							Try again
 						</Button>
 					}
 				>
 					Check your connection and try again.
 				</StatePanel>
-			) : state === "loading" && !items ? (
+			) : !items ? (
 				<div aria-busy="true" className="flex flex-col gap-3 py-2">
 					<span className="sr-only">Loading history</span>
 					<Skeleton width="70%" />
@@ -739,40 +939,81 @@ function History({
 				</div>
 			) : items && items.length === 0 ? (
 				<p className="py-8 text-center text-text-2">
-					{query ? `No conversations match "${query}".` : "No conversations yet. Ask Evry something to start one."}
+					{query
+						? `No conversations match "${query}".`
+						: available
+							? "No conversations yet. Ask Evry something to start one."
+							: "No conversations yet."}
 				</p>
 			) : (
-				<ul aria-busy={state === "loading" || undefined} className="-mx-2 flex flex-col">
-					{(items ?? []).map((item) => (
-						<li key={item.id}>
-							<button
-								type="button"
-								aria-current={item.id === current ? "true" : undefined}
-								data-focus-inset=""
-								onClick={() => onSelect(item.id)}
-								className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-[background-color] hover:bg-hover aria-[current=true]:bg-surface-2"
-							>
-								<span className="min-w-0 flex-1">
-									<span className="block truncate text-sm font-medium text-ink">{item.title}</span>
-									<span className="block text-xs text-text-3">{when(item.updatedAt)}</span>
-								</span>
-								{item.activeTurnId ? <span className="flex-none text-xs text-text-3">Answering</span> : null}
-							</button>
-						</li>
-					))}
-				</ul>
+				<>
+					<Conversations
+						items={items.filter((item) => !item.discovery)}
+						current={current}
+						busy={loading}
+						onSelect={onSelect}
+					/>
+					{items.some((item) => item.discovery) ? (
+						<section aria-labelledby={discoveryGroup} className="flex flex-col gap-1 pt-2">
+							<h4 id={discoveryGroup} className="font-body text-sm font-semibold text-ink">
+								From Discovery
+							</h4>
+							<p className="text-xs text-text-3">{"Read-only. New chats with Evry don't use them."}</p>
+							<Conversations
+								items={items.filter((item) => item.discovery)}
+								current={current}
+								busy={loading}
+								onSelect={onSelect}
+							/>
+						</section>
+					) : null}
+				</>
 			)}
-			{next !== null && state !== "failed" ? (
+			{next !== null && !failed ? (
 				<Button
 					size="sm"
 					variant="outline"
 					className="self-center"
-					loading={state === "more"}
-					onClick={() => void more()}
+					loading={more?.status === "loading"}
+					onClick={() => void showMore()}
 				>
 					Show more
 				</Button>
 			) : null}
 		</div>
+	);
+}
+
+function Conversations({
+	items,
+	current,
+	busy,
+	onSelect,
+}: {
+	items: Conversation[];
+	current: string | null;
+	busy: boolean;
+	onSelect: (id: string) => void;
+}) {
+	if (!items.length) return null;
+	return (
+		<ul aria-busy={busy || undefined} className="-mx-2 flex flex-col">
+			{items.map((item) => (
+				<li key={item.id}>
+					<RowButton
+						aria-current={item.id === current ? "true" : undefined}
+						data-focus-inset=""
+						onClick={() => onSelect(item.id)}
+						className="min-h-11 items-center gap-3 rounded-md px-2 py-2.5 aria-[current=true]:bg-surface-2"
+					>
+						<span className="min-w-0 flex-1">
+							<span className="block truncate text-sm font-medium text-ink">{item.title}</span>
+							<span className="block text-xs text-text-3">{when(item.updatedAt)}</span>
+						</span>
+						{item.activeTurnId ? <span className="flex-none text-xs text-text-3">Answering</span> : null}
+					</RowButton>
+				</li>
+			))}
+		</ul>
 	);
 }

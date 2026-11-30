@@ -1,15 +1,10 @@
-// T-228 (REQ-COM-005): a Messages email to more than 100 people goes to all of them. The handoff freezes the audience in
-// person-id order as batches of at most 100, each its own mail_request with its own members, request hash, provider key
-// and attempt. Send now, the minute runner and reconcile hand off every batch; cancel, time change, replace and the
-// counts read every batch; a retry reuses each batch's stored key and frozen bytes. The statement count of each
-// operation is the same for 1 batch and for 3: only provider calls grow.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { sql } from "../../../packages/db/src/query.ts";
+import { sql, type SQL } from "../../../packages/db/src/query.ts";
 import type { Database } from "../../../packages/db/src/client.ts";
 import { fixture } from "../identity/invitations-support.mts";
-import { communicationWriter, withCommunicationWrite } from "../../../packages/domain/src/communication/index.ts";
+import { communicationWriter } from "../../../packages/domain/src/communication/index.ts";
 import {
 	addressAad,
 	openText,
@@ -20,8 +15,24 @@ import {
 } from "../../../packages/domain/src/communication/delivery.ts";
 import { atSendTime } from "./scheduled-support.mts";
 import { ok } from "../../support/fixture.mts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
+import { MAILING } from "./church-address.mts";
+import {
+	deliverAs,
+	firstRow,
+	rowsFrom,
+	writeAs,
+	type Church,
+	type DeliveryOp,
+	type Fixture,
+	type Row,
+	type Staff,
+	type WriteOp,
+} from "./communication-support.mts";
 
-let f, plant, owner;
+let f: Fixture;
+let plant: Church;
+let owner: Staff;
 const keys = {
 	encryptionKey: Buffer.alloc(32, 7),
 	addressKey: Buffer.alloc(32, 9),
@@ -33,29 +44,28 @@ const onTheHour = (ms: number) => new Date(Math.ceil(ms / 3_600_000) * 3_600_000
 const AT = onTheHour(Date.now() + 7 * DAY);
 const LATER = onTheHour(Date.now() + 8 * DAY);
 const key = () => randomUUID();
-const rows = async (query) => (await f.admin.execute(query)).rows;
-const write = (op, input) =>
-	withCommunicationWrite(f.db, owner.actor, (tx, ctx) => communicationWriter[op](tx, ctx, input));
+const rows = <R extends Row = Row>(query: SQL) => rowsFrom<R>(f, query);
+const write = <K extends WriteOp>(op: K, input: unknown) => writeAs(f.db, owner.actor, op, input);
 
 before(async () => {
 	f = await fixture();
-	plant = await f.workspace();
+	plant = await f.workspace("plant", MAILING);
 	const account = await f.account();
 	await f.seat(account, plant, "owner");
 	owner = { ...account, actor: await f.actor(account.session) };
 });
 after(() => f?.close());
 
-/** A scheduled message to `n` new live people with an address each. `people` is their ids in person-id order. */
 async function message(n: number, tag = "Batch") {
-	const created =
-		await rows(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,email,source,stage,adult_classification,
+	const created = await rows<{
+		id: string;
+	}>(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,email,source,stage,adult_classification,
 		commitment_state,pipeline_position,state,created_at)
 		SELECT gen_random_uuid(), ${plant.id}, ${plant.id}, ${tag} || ' ' || i, ${tag.toLowerCase()} || '-' || i || '-' || ${key().slice(0, 8)} || '@example.test',
 			'other', 'prospect', 'unknown', 'unknown', 0, 'live', clock_timestamp()
 		FROM generate_series(1, ${n}::int) i
 		RETURNING id`);
-	const ids = created.map((row) => row.id as string);
+	const ids = created.map((row) => row.id);
 	const saved = ok(
 		await write("saveDraft", {
 			requestKey: key(),
@@ -73,15 +83,10 @@ async function message(n: number, tag = "Batch") {
 			input: { communicationId: saved.communicationId, scheduledAt: AT },
 		}),
 	);
-	return { id: saved.communicationId as string, revision: scheduled.revision as string, people: ids.sort() };
+	return { id: saved.communicationId, revision: scheduled.revision, people: ids.sort() };
 }
 
 type Sent = { key: string; messages: readonly DeliveryMessage[]; scheduledAt: string | null };
-/**
- * A fake email service that keeps every call. `answer` decides each send by its 1-based call number; by default it
- * accepts every email with an id made from the key. Like the real one, a repeat of a key it accepted answers with
- * those ids and sends nothing new.
- */
 function carrier(answer?: (call: number, batch: Sent) => DeliveryBatch | Promise<DeliveryBatch>) {
 	const sends: Sent[] = [];
 	const cancels: string[][] = [];
@@ -106,6 +111,7 @@ function carrier(answer?: (call: number, batch: Sent) => DeliveryBatch | Promise
 			cancels.push([...providerIds]);
 			return providerIds.map((id) => transport.cancelAnswer?.(id) ?? { outcome: "done" });
 		},
+		paused: false,
 		async reschedule(providerIds) {
 			reschedules.push([...providerIds]);
 			return providerIds.map(() => ({ outcome: "done" }));
@@ -119,12 +125,19 @@ const request = (communicationId: string, revision: string) => ({
 	expectedRevision: revision,
 	input: { communicationId },
 });
-const sendNow = (m, transport, op = "sendReviewed") =>
-	communicationWriter[op](f.db, owner.actor, request(m.id, m.revision), transport, keys);
+type Scheduled = Awaited<ReturnType<typeof message>>;
+const sendNow = (m: Scheduled, transport: DeliveryTransport, op: DeliveryOp = "sendReviewed") =>
+	deliverAs(f.db, owner.actor, op, request(m.id, m.revision), transport, keys);
 
-/** The message's frozen requests in batch order (person-id order), each with its members by position. */
+type Member = { person: string; state: string; provider: string | null; refusal: string | null; id: string };
 async function batchesOf(communicationId: string) {
-	const found = await rows(sql`SELECT r.id, r.provider_key, r.request_hash, a.outcome AS attempt,
+	const found = await rows<{
+		id: string;
+		provider_key: string;
+		request_hash: string;
+		attempt: string;
+		members: string | Member[];
+	}>(sql`SELECT r.id, r.provider_key, r.request_hash, a.outcome AS attempt,
 		jsonb_agg(jsonb_build_object('person', m.recipient_person_id, 'state', m.state, 'provider', m.provider_message_id,
 			'refusal', m.refusal, 'id', m.id) ORDER BY mem.position) AS members
 		FROM mail m
@@ -136,19 +149,16 @@ async function batchesOf(communicationId: string) {
 		ORDER BY min(m.recipient_person_id::text)`);
 	return found.map((row) => ({
 		...row,
-		members: (typeof row.members === "string" ? JSON.parse(row.members) : row.members) as {
-			person: string;
-			state: string;
-			provider: string | null;
-			refusal: string | null;
-			id: string;
-		}[],
+		members: typeof row.members === "string" ? (JSON.parse(row.members) as Member[]) : row.members,
 	}));
 }
-/** The email the handoff froze for one mail row, as the email service gets it. */
 async function frozenEmail(mailId: string) {
-	const [row] = await rows(
-		sql`SELECT tenant_id, frozen_payload, recipient_address_encrypted FROM mail WHERE id = ${mailId}`,
+	const row = firstRow(
+		await rows<{
+			tenant_id: string;
+			frozen_payload: { sealed: string };
+			recipient_address_encrypted: string;
+		}>(sql`SELECT tenant_id, frozen_payload, recipient_address_encrypted FROM mail WHERE id = ${mailId}`),
 	);
 	const body = JSON.parse(
 		openText(keys.encryptionKey, row.frozen_payload.sealed, `${row.tenant_id}/${mailId}/communication`)!,
@@ -158,20 +168,14 @@ async function frozenEmail(mailId: string) {
 		html: body.html,
 	};
 }
-/**
- * Start a Send now whose second provider call never answers, as if the run stopped there, and wait until it is made.
- * A handoff that makes no second call fails here instead of waiting forever.
- */
-async function stopAtSecondCall(m, fake: { transport: DeliveryTransport; sends: Sent[] }) {
+async function stopAtSecondCall(m: Scheduled, fake: { transport: DeliveryTransport; sends: Sent[] }) {
 	const run = sendNow(m, fake.transport).then((reply) => {
 		throw new Error(`the handoff finished without a second call: ${JSON.stringify(reply)}`);
 	});
-	// Wait on the second call itself, not on a count of event-loop turns: freezing 250 rows can take longer than any
-	// fixed number of turns on a loaded runner.
 	const send = fake.transport.send.bind(fake.transport);
 	const second = new Promise<void>((resolve) => {
-		fake.transport.send = (batch) => {
-			const answer = send(batch);
+		fake.transport.send = (batch, signal) => {
+			const answer = send(batch, signal);
 			if (fake.sends.length >= 2) resolve();
 			return answer;
 		};
@@ -201,7 +205,6 @@ test("INV-message-batches: Send now to 250 people freezes 3 batches of 100, 100 
 		fake.sends.map((call) => [call.key, call.messages.length]),
 		batches.map((batch) => [batch.provider_key, batch.members.length]),
 	);
-	// Each call carries exactly its batch's frozen emails, in member order.
 	for (const [index, batch] of batches.entries()) {
 		const frozen = await Promise.all(batch.members.map((row) => frozenEmail(row.id)));
 		assert.deepEqual(
@@ -307,7 +310,9 @@ test("INV-message-batches: a lost second batch leaves only its 100 recipients un
 		assert.equal(result.status, lose === "throw" ? "accepted_unknown" : "partial");
 		assert.equal(result.failed, false);
 		const totals = ok(
-			await f.db.transaction((tx) => communicationWriter.getDeliveryTotals(tx, owner.actor, { communicationId: m.id })),
+			await gatedTransaction(f.db, (tx) =>
+				communicationWriter.getDeliveryTotals(tx, owner.actor, { communicationId: m.id }),
+			),
 		);
 		assert.deepEqual(
 			{ selected: totals.selected, accepted: totals.accepted, unknown: totals.unknown },
@@ -318,7 +323,6 @@ test("INV-message-batches: a lost second batch leaves only its 100 recipients un
 
 test("INV-message-batches: a retry reuses every batch's stored key and frozen bytes: a stopped run resumes, an unknown batch is asked again under its key, an expired one never resent", async () => {
 	const m = await message(250, "Resume");
-	// The run stops after the first batch: the second call never answers, so nothing of this run is stored.
 	const stopped = carrier((call, batch) => (call === 1 ? stopped.ids(batch) : new Promise<DeliveryBatch>(() => {})));
 	await stopAtSecondCall(m, stopped);
 	const frozen = await batchesOf(m.id);
@@ -326,8 +330,6 @@ test("INV-message-batches: a retry reuses every batch's stored key and frozen by
 		frozen.map((batch) => states(batch.members)),
 		[["dispatched"], ["dispatched"], ["dispatched"]],
 	);
-	// The retry hands off every batch under the key and bytes frozen the first time; the email service's idempotency
-	// on that key answers the first batch with the ids it already gave, so nobody gets it twice.
 	const retry = carrier();
 	const resumed = ok(await sendNow(m, retry.transport, "dispatchAttempt"));
 	assert.deepEqual(
@@ -343,13 +345,10 @@ test("INV-message-batches: a retry reuses every batch's stored key and frozen by
 		frozen.map((batch) => [batch.id, batch.provider_key, batch.request_hash]),
 		"never regrouped, re-frozen or given a new key",
 	);
-	// Every batch is answered now: another retry makes no call.
 	const quiet = carrier();
 	ok(await sendNow(m, quiet.transport, "dispatchAttempt"));
 	assert.deepEqual(quiet.sends, []);
 
-	// A batch answered with unknown is asked again with the same request under its own key, which the email service
-	// answers with its first result; the answered batches are not sent again.
 	const u = await message(250, "Reconcile");
 	const lossy = carrier((call, batch) => (call === 2 ? { outcome: "unknown" } : lossy.ids(batch)));
 	ok(await sendNow(u, lossy.transport));
@@ -365,7 +364,6 @@ test("INV-message-batches: a retry reuses every batch's stored key and frozen by
 	assert.equal(reconciled.unknownCount, 0);
 	assert.equal(reconciled.acceptedCount, 250);
 
-	// Past the 23 h 55 min window from first handoff, a batch never answered is never sent again.
 	const late = await message(250, "Late");
 	const lateStop = carrier((call, batch) => (call === 1 ? lateStop.ids(batch) : new Promise<DeliveryBatch>(() => {})));
 	await stopAtSecondCall(late, lateStop);
@@ -378,7 +376,6 @@ test("INV-message-batches: a retry reuses every batch's stored key and frozen by
 	assert.deepEqual(expired.sends, []);
 });
 
-/** Make `count` recipients of a batch held at the email service with the old send time, as before T-241. */
 async function holdAtProvider(members: { id: string }[], tag: string) {
 	const held = members.map((row, i) => ({ id: row.id, provider: `${tag}-${i}` }));
 	await f.admin
@@ -417,7 +414,6 @@ test("INV-message-batches: cancel and replace read every batch: waiting recipien
 	);
 	assert.equal(fake.sends.length, 0);
 
-	// Replace is allowed once no batch holds anyone and nothing went out.
 	const clean = await message(250, "Replace");
 	ok(await sendNow(clean, fake.transport, "handOffScheduled"));
 	await holdAtProvider((await batchesOf(clean.id))[1]!.members.slice(0, 1), "second");
@@ -469,7 +465,6 @@ test("INV-message-batches: a time change moves the waiting recipients of every b
 	);
 });
 
-/** The database a delivery operation is given, counting the statements it sends. */
 function counting(db: Database) {
 	const counter = { n: 0 };
 	const wrapped = new Proxy(db, {
@@ -489,21 +484,19 @@ function counting(db: Database) {
 test("INV-message-batches: every delivery operation sends as many statements for 3 batches as for 1", async () => {
 	async function measure(n: number) {
 		const counts: Record<string, number> = {};
-		const run = async (name: string, call: (db: Database) => Promise<unknown>) => {
+		const run = async (name: string, call: (db: Database) => Promise<{ status: string }>) => {
 			const { db, counter } = counting(f.db);
 			ok(await call(db));
 			counts[name] = counter.n;
 		};
-		// Send now with every batch answered unknown, then a retry and a reconcile that ask again for each batch.
 		const now = await message(n, "Census");
 		const lost = carrier(() => ({ outcome: "unknown" }));
-		const call = (op: string, m) => (db: Database) =>
-			communicationWriter[op](db, owner.actor, request(m.id, m.revision), lost.transport, keys);
+		const call = (op: DeliveryOp, m: Scheduled) => (db: Database) =>
+			deliverAs(db, owner.actor, op, request(m.id, m.revision), lost.transport, keys);
 		await run("sendReviewed", call("sendReviewed", now));
 		await run("dispatchAttempt", call("dispatchAttempt", now));
 		await run("reconcileProviderOutcome", call("reconcileProviderOutcome", now));
 		assert.equal(lost.sends.length, 3 * Math.ceil(n / 100));
-		// A scheduled handoff with one held recipient in the last batch, then a time change, a cancel and a replace.
 		const held = await message(n, "Held");
 		await run("handOffScheduled", call("handOffScheduled", held));
 		const batches = await batchesOf(held.id);
@@ -516,7 +509,9 @@ test("INV-message-batches: every delivery operation sends as many statements for
 				lost.transport,
 			),
 		);
-		const [{ revision }] = await rows(sql`SELECT revision::text AS revision FROM communication WHERE id = ${held.id}`);
+		const { revision } = firstRow(
+			await rows<{ revision: string }>(sql`SELECT revision::text AS revision FROM communication WHERE id = ${held.id}`),
+		);
 		await run("cancelScheduledReviewed", (db) =>
 			communicationWriter.cancelScheduledReviewed(db, owner.actor, request(held.id, revision), lost.transport),
 		);
@@ -529,10 +524,10 @@ test("INV-message-batches: every delivery operation sends as many statements for
 	const three = await measure(250);
 	assert.deepEqual(three, one);
 	assert.deepEqual(one, {
-		sendReviewed: 4,
-		dispatchAttempt: 3,
-		reconcileProviderOutcome: 3,
-		handOffScheduled: 3,
+		sendReviewed: 3,
+		dispatchAttempt: 2,
+		reconcileProviderOutcome: 2,
+		handOffScheduled: 2,
 		rescheduleDispatched: 3,
 		cancelScheduledReviewed: 3,
 		replaceScheduledReviewed: 1,

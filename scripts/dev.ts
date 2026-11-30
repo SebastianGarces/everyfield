@@ -11,24 +11,64 @@ const HELP = `Browser runs, the local preview stack, its logs and the fast pre-p
   dev stack status|check|down [--project <path>]
   dev logs [--project <path>] [args...]    portless preview logs of this worktree's preview
   dev check [--full]    the local checks this change needs (authors), or every check (--full, verifiers); writes a
-        checks.json record outside the repo and prints its path
-        checks: lint, typecheck, test:unit, test:db, docs, ci-coverage, workflow, tools-ci, tools-qa, github-scripts, ops-watch
+        checks.json record outside the repo and prints its path. It rewrites the record as each check starts
+        ("complete": false, "running": <check>), so a run killed by a timeout names its check. Selection reads the coverage map of the latest
+        green GitHub nightly (.github/workflows/nightly.yml), downloaded with gh; without one it runs everything
+        --full takes about 9 minutes alone and about 15 minutes each with six evf check slots side by side, test:db
+        on Docker Postgres included. Neither form runs the statement census: it runs as the census check
+        (bin/dev census), and the record lists it as skipped with that reason
+        checks: lint, typecheck, test:unit, feature-maps, test:db, census, docs, ci-coverage, migration-safety, workflow, tools-ci, tools-qa, tools-app, github-scripts, ops-watch
         test:db runs the selected packages' database tests on a throwaway local Postgres (CI's image in Docker,
         removed when the run ends), so it needs Docker; it never uses the shared development database
         check first removes orphaned qa-test-* containers: older than EVERYFIELD_QA_SWEEP_MINUTES (default 120)
         and owned by no live run
-        GitHub CI also runs: format:check, build then server-trace, test:logs, the statement census, schema
-        generate --check, wiki
-  dev nightly           refreshes the coverage map and runs tests/ui on a preview of origin/main, one engine at a
-        time; skips when the machine is loaded or no preview slot is free
+        GitHub CI also runs: format:check, the statement census in parts with the one build then server-trace,
+        schema generate --check, wiki; the GitHub nightly runs test:logs
+        The GitHub nightly also runs: every selectable test under coverage, typecheck:bun (bun check, until T-53),
+        the tests/ui set in chromium and webkit on a seeded build over its own Postgres (scripts/nightly-ui.ts), and
+        the formal replay: permissions behaviors from a fresh random seed replayed on its own Postgres; a disagreement
+        files the seed (scripts/nightly-formal.ts [--seed <n>], .agents/skills/formal-permissions/SKILL.md)
+  dev census [--all]    the statement census, the evf census check (evf.toml, its own 20-minute timeout): a
+        production build, then the whole statement census (HTTP request budgets included) on its own throwaway
+        Postgres, when the diff since the merge base of origin/main touches backend or database code; else it exits 0
+        and says why it skipped. --all runs it regardless of the diff. Over budget, N+1 and a missing budget fail it;
+        slack, stale reasons and a retry with no retry budget only tighten tests/integration/writes/limits.json in the
+        worktree, so commit that file. Writes a census.json record next to checks.json and prints its path
+  dev nightly           runs tests/ui on a preview of origin/main, one engine at a time; skips when the machine is
+        loaded or no preview slot is free. The GitHub nightly runs the same set too; this stays the local run until
+        it is retired. The coverage map comes from the GitHub nightly, not from this
   dev nightly schedule install     installs the launchd agent com.everyfield.nightly: bin/dev nightly from the main
         checkout at 03:30 local time every day; running it again replaces the one agent
   dev nightly schedule status      says whether the agent is installed and loaded, when it runs, its log and the last
         nightly.jsonl record
   dev nightly schedule uninstall   boots the agent out and deletes its plist
   dev fast-check [--base <ref>] [--json]   format, lint and typecheck of only the files changed since the merge base
-        of origin/main (else main), in seconds, with no database, stack or network. Prints each fix command
+        of origin/main (else main), in seconds, with no database, stack or network. Prints each fix command. Its
+        formal step fails a branch that changes a file in a .agents/skills/formal-*/map.json without that map or its
+        model, unless a branch commit has the trailer "Formal-model: unchanged"
+  dev checklist [--base <ref>]   prints each docs/reliability-checklist.json item whose trigger matches the diff since
+        the merge base of origin/main (else main): path globs match changed paths, the regex matches added lines.
+        Verifiers answer each printed item in the review report; it never blocks landing
+  dev pg up [--name <n>]    a scratch Postgres of this worktree: CI's image in Docker on 127.0.0.1, migrated by this
+        head and labeled, so the containers sweep removes it when the task ends. Never start a database container by hand
+  dev pg run [--name <n>] -- <command> [args...]   runs a command with its DATABASE_URL settings, never printed
+  dev pg status | down [--name <n>]                this worktree's scratch databases; down without a name removes all
+  dev containers sweep      removes the containers, with their anonymous volumes, of landed and abandoned tasks and of
+        worktrees that are gone. It keeps every open task's and whatever it cannot decide, and says why. bin/app up and
+        dev check run it first
+  dev containers status     lists this repository's containers with owner, age and keep or remove; exits 1 on an orphan
+  dev containers install    installs the launchd agent com.everyfield.containers: the main checkout's sweep every 5
+        minutes, only while that checkout holds landed code; running it again replaces the one agent
+  dev containers uninstall  boots the agent out and deletes its plist
+  app help                                 interactive browser checks of this worktree's app (bin/app: agent-browser
+        underneath, one line per result, one session, a local seeded app with app up)
   dev hooks install                        points this repo's core.hooksPath at tools/git-hooks (pnpm install does it)
+  dev formal [--write] [<model dir>...]    runs TLC on every model under formal/ with the pinned tla2tools.jar, checks
+        each model's outcomes.json and its TLC-simulated traces.json (--write rewrites both) and the
+        .agents/skills/formal-*/map.json maps; local Java 11+ or a pinned Java container in Docker
+        (tools/formal/formal.ts, .agents/skills/formal-permissions/SKILL.md)
+  dev formal --traces <dir> [--seed <n>]   writes fresh random behaviors from a new or given seed to <dir> outside the
+        repository, for the replay test's FORMAL_TRACES=<dir>
 
 Git hooks: on a push of a task branch (refs/heads/evf/*), tools/git-hooks/pre-push runs dev fast-check and refuses
 the push when it fails. Other refs pass unchecked. GitHub CI's full run over the whole repo stays required.`;
@@ -39,7 +79,6 @@ const STACK = join(root, "scripts/stack.mjs");
 
 class DevError extends Error {}
 
-/** A node script on this Node, not whichever node is first on PATH. */
 const node = (script: string, args: string[], capture = false) =>
 	spawnSync(process.execPath, [script, ...args], {
 		encoding: "utf8",
@@ -47,7 +86,6 @@ const node = (script: string, args: string[], capture = false) =>
 		stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit",
 	});
 
-/** Takes one `--name value` option out of `args`. */
 function take(args: string[], name: string): string | undefined {
 	const at = args.indexOf(name);
 	if (at < 0) return undefined;
@@ -73,7 +111,6 @@ function stack(args: string[]): number {
 	if (action === "up") {
 		const options = [...rest],
 			project = take(options, "--project") ?? root;
-		// A full preview pool makes the stack wait for a free slot (and free orphans first) instead of failing.
 		const slot = node(SLOTS, ["--project", project]);
 		if (slot.status !== 0) return slot.status ?? 1;
 	}
@@ -103,9 +140,16 @@ async function fastCheckCommand(args: string[]): Promise<number> {
 	return report.ok ? 0 : 1;
 }
 
+async function checklistCommand(args: string[]): Promise<number> {
+	const options = [...args],
+		base = take(options, "--base");
+	if (options.length) return usage();
+	console.log((await import("./checklist.ts")).checklist(root, base));
+	return 0;
+}
+
 const HOOKS = "tools/git-hooks";
 
-/** Sets the repo's core.hooksPath to the tracked hooks. Idempotent; a no-op in CI or outside a git work tree. */
 function hooks(args: string[]): number {
 	if (args[0] !== "install" || args.length > 1) return usage();
 	if (process.env.CI) return 0;
@@ -130,13 +174,22 @@ async function main([command, ...args]: string[]): Promise<number> {
 			return stack(args);
 		case "logs":
 			return logs(args);
-		// Loaded on use: the other commands, and copies of bin/dev in tests, need none of the selection code.
 		case "check":
 			return (await import("./check.ts")).checkCommand(args, root);
+		case "census":
+			return (await import("./check.ts")).censusCommand(args, root);
+		case "containers":
+			return (await import("./containers-command.ts")).containersCommand(args, root);
+		case "pg":
+			return (await import("./scratch-postgres.ts")).pgCommand(args, root, (await import("./check.ts")).spawnRunner);
 		case "nightly":
 			return (await import("./nightly.ts")).nightlyCommand(args);
 		case "fast-check":
 			return fastCheckCommand(args);
+		case "checklist":
+			return checklistCommand(args);
+		case "formal":
+			return (await import("../tools/formal/formal.ts")).formalCommand(args, root);
 		case "hooks":
 			return hooks(args);
 		case "help":

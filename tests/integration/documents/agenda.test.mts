@@ -1,7 +1,6 @@
-// WP-036/api: agendas generated from the meeting (REQ-DOC-007). No database: it renders real bytes from meeting facts.
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
-import { PDFDocument } from "../../../packages/domain/node_modules/pdf-lib/cjs/index.js";
+import { PDFCheckBox, PDFDocument } from "../../../packages/domain/node_modules/pdf-lib/cjs/index.js";
 import { ATTENDEE_CAP, agendaKindOf, agendaMeetingOf } from "../../../packages/domain/src/documents/agenda-meeting.ts";
 import type { MeetingRead } from "../../../packages/domain/src/documents/meeting-read.ts";
 import { addMinutes, durationText } from "../../../packages/contracts/src/common/meeting-text.ts";
@@ -126,7 +125,6 @@ describe("AC:DOC-007 AC:DOC-011 agendas from the meeting", () => {
 			assert.ok(names(r).includes("meeting_date") && names(r).includes("meeting_place"));
 			assert.ok(text.includes(CHURCH));
 		}
-		// The #375 facilitator rule: the pastor on the Vision agenda, a blank field on the board agenda.
 		assert.ok(lines(await render("vision-meeting-agenda")).includes("Pastor Ada"));
 		assert.equal(names(await render("vision-meeting-agenda")).includes("facilitator"), false);
 		assert.ok(names(await render("board-meeting-agenda")).includes("facilitator"));
@@ -161,6 +159,21 @@ describe("AC:DOC-007 AC:DOC-011 agendas from the meeting", () => {
 		}
 	});
 
+	test("AC:DOC-007 section heads print plain numbers (1, 2, 3), never zero-padded", async () => {
+		for (const id of IDS) {
+			for (const m of [meetingOf(), undefined]) {
+				const all = lines(await render(id, m));
+				const heads = ["Run of show", "Attendees", "Follow-up actions"].map((t) => all[all.indexOf(t) - 1]);
+				assert.deepEqual(heads, ["1", "2", "3"], `${id}${m ? "" : " (blank)"}`);
+				assert.equal(
+					all.some((l) => /^0\d$/.test(l)),
+					false,
+					`${id}: a zero-padded number`,
+				);
+			}
+		}
+	});
+
 	test("AC:DOC-007 a meeting with no venue prints a blank Place field", async () => {
 		const r = await render("vision-meeting-agenda", meetingOf({ venueName: null, venueAddress: null }));
 		assert.ok(names(r).includes("meeting_place"));
@@ -171,13 +184,15 @@ describe("AC:DOC-007 AC:DOC-011 agendas from the meeting", () => {
 		const r = await render("vision-meeting-agenda", meetingOf());
 		const all = lines(r);
 		assert.ok(all.indexOf("Ada Brown") >= 0 && all.indexOf("Ada Brown") < all.indexOf("Ben Cole"));
-		// 2 people: the rest of the 8 rows are blank write-in rows; Role is a blank field off a leadership team.
 		assert.equal(countOf(r, "present_"), 8);
 		assert.equal(r.fields.filter((f) => f.name.startsWith("attendee_") && f.name.endsWith("_name")).length, 6);
 		assert.equal(r.fields.filter((f) => f.name.endsWith("_role")).length, 8);
 		const doc = await PDFDocument.load(r.bytes, { updateMetadata: false });
 		for (const f of doc.getForm().getFields())
-			if (f.getName().startsWith("present_")) assert.equal((f as never as { isChecked(): boolean }).isChecked(), false);
+			if (f.getName().startsWith("present_")) {
+				assert.ok(f instanceof PDFCheckBox);
+				assert.equal(f.isChecked(), false);
+			}
 		const board = await render(
 			"board-meeting-agenda",
 			meetingOf({

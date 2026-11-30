@@ -1,5 +1,3 @@
-// scripts/test-workflow.mjs leaves out the tests ci.yml runs as their own steps. If the two lists drift, a test either
-// runs twice or never runs in CI.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -10,17 +8,32 @@ const ci = readFileSync(new URL(".github/workflows/ci.yml", root), "utf8");
 const scripts = JSON.parse(readFileSync(new URL("package.json", root), "utf8")).scripts;
 const workflowTests = new Set(readdirSync(new URL("tests/workflow/", root)).filter((n) => /\.test\.(mjs|ts)$/.test(n)));
 
-/** The tests/workflow files named by a command, following `pnpm <script>` into package.json. */
 function workflowFiles(command) {
 	const named = [...command.matchAll(/tests\/workflow\/([\w.-]+\.test\.(?:mjs|ts))/g)].map((m) => m[1]);
-	const script = command.match(/\bpnpm\s+(?:run\s+)?([\w:-]+)/)?.[1];
-	return script && scripts[script] ? [...named, ...workflowFiles(scripts[script])] : named;
+	const called = [...command.matchAll(/\bpnpm\s+(?:run\s+)?([\w:-]+)/g)].map((m) => m[1]);
+	return [...named, ...called.filter((script) => scripts[script]).flatMap((script) => workflowFiles(scripts[script]))];
 }
 
-// Each `run:` line of ci.yml is one step's command.
+function runCommands(workflow) {
+	const lines = workflow.split("\n"),
+		commands = [];
+	for (let i = 0; i < lines.length; i++) {
+		const match = lines[i].match(/^(\s*)(?:-\s+)?run:\s*(.*)$/);
+		if (!match) continue;
+		let command = match[2];
+		if (/^[|>][-+]?\s*$/.test(command)) {
+			command = "";
+			while (i + 1 < lines.length && (!lines[i + 1].trim() || lines[i + 1].search(/\S/) > match[1].length))
+				command += `${lines[++i]}\n`;
+		}
+		commands.push(command);
+	}
+	return commands;
+}
+
 const ownStep = new Set(
-	[...ci.matchAll(/^\s*(?:-\s+)?run:\s*(.+)$/gm)]
-		.flatMap((m) => workflowFiles(m[1]))
+	runCommands(ci)
+		.flatMap(workflowFiles)
 		.filter((n) => workflowTests.has(n)),
 );
 

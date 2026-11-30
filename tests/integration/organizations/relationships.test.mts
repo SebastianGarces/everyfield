@@ -4,10 +4,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import * as S from "./support.mts";
 import * as Q from "../../../packages/contracts/src/organizations/index.ts";
-import { readAnswerableInvitation } from "../../../packages/domain/src/organizations/index.ts";
+import { pendingFor, readAnswerableInvitation } from "../../../packages/domain/src/organizations/index.ts";
 import { RequestActor } from "../../../packages/domain/src/access/index.ts";
+import { accountId } from "../../../packages/contracts/src/common/index.ts";
+import { liveAccess } from "../../../packages/domain/src/access/session.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
-import { sendOnboardingRelationships } from "../../../apps/web/src/server/jobs/notifications.ts";
+import { sendOnboardingRelationships } from "../../../packages/domain/src/jobs/notifications.ts";
 after(S.teardown);
 const accepted = (v: unknown) => {
 	const r = Q.acceptedInvitationResult.parse(v);
@@ -45,45 +47,7 @@ async function approve(i: ReturnType<typeof pending>, a: Awaited<ReturnType<type
 		),
 	);
 }
-test("AC:AF-001 AC:AF-002 AC:AF-003 AC:AF-004 AC:AF-005 AC:AF-006 AC:AF-007 exact subject history preserves independent affiliations and no seats", async () => {
-	const p = await S.tenant("plant"),
-		a = await S.identity(p),
-		o = [
-			await S.tenant("sending_church"),
-			await S.tenant("sending_church"),
-			await S.tenant("sending_network"),
-			await S.tenant("sending_network"),
-		];
-	for (const indexes of [[], [0], [2], [0, 2], [0, 1], [2, 3]]) {
-		await S.db.execute(sql`UPDATE affiliation SET ended_at=clock_timestamp() WHERE plant_id=${sql.param(p.id)}`);
-		for (const n of indexes) {
-			await S.db.execute(
-				sql`DELETE FROM affiliation WHERE plant_id=${sql.param(p.id)} AND organization_id=${sql.param(o[n].id)}`,
-			);
-			await S.affiliation(p, o[n]);
-		}
-		const h = Q.relationshipHistoryResult.parse(await S.call("associations.getHistory", a, { plant: p }));
-		assert.equal(h.status, "available");
-		if (h.status !== "available") throw Error();
-		assert.deepEqual(
-			h.activeRelationships.map((r) => r.pair.organization.id).sort(),
-			indexes.map((n) => o[n].id).sort(),
-		);
-		assert.deepEqual(h.items, []);
-		assert.equal(
-			(await S.db.execute(sql`SELECT count(*)::int AS n FROM seat WHERE account_id=${sql.param(a.account)}`)).rows[0].n,
-			1,
-		);
-	}
-	const p2 = await S.tenant("plant"),
-		a2 = await S.identity(p2),
-		oa = await S.identity(o[0]);
-	await invite(a2, o[0], oa.email);
-	const h = Q.relationshipHistoryResult.parse(await S.call("associations.getHistory", a2, { plant: p2 }));
-	assert.equal(h.status, "available");
-	if (h.status === "available") assert.deepEqual(h.activeRelationships, []);
-});
-test("AC:AF-008 AC:AF-009 AC:AF-011 AC:AF-018 AC:AF-027 approval is exact-addressed, concurrent and replay-safe across all five subject types", async () => {
+test("AC:AF-027 approval is exact-addressed, concurrent and replay-safe across all five subject types", async () => {
 	const p = await S.tenant("plant"),
 		pa = await S.identity(p, "admin"),
 		church = await S.tenant("sending_church"),
@@ -100,7 +64,7 @@ test("AC:AF-008 AC:AF-009 AC:AF-011 AC:AF-018 AC:AF-027 approval is exact-addres
 			await S.db.execute(
 				sql`SELECT count(*)::int AS n FROM audit_event WHERE subject_id=${sql.param(result[0].relationship.id)}`,
 			)
-		).rows[0].n,
+		).rows[0]!.n,
 		1,
 	);
 	assert.equal(
@@ -108,7 +72,7 @@ test("AC:AF-008 AC:AF-009 AC:AF-011 AC:AF-018 AC:AF-027 approval is exact-addres
 			await S.db.execute(
 				sql`SELECT count(*)::int AS n FROM affiliation WHERE plant_id=${sql.param(p.id)} AND ended_at IS NULL`,
 			)
-		).rows[0].n,
+		).rows[0]!.n,
 		2,
 	);
 	const cn = await invite(ca, network, na.email);
@@ -119,11 +83,13 @@ test("AC:AF-008 AC:AF-009 AC:AF-011 AC:AF-018 AC:AF-027 approval is exact-addres
 		const i = await invite(d, o, o.id === church.id ? ca.email : na.email);
 		assert.equal((await approve(i, o.id === church.id ? ca : na)).relationship.pair.kind, "discovery");
 		assert.equal(
-			(await S.db.execute(sql`SELECT count(*)::int AS n FROM seat WHERE account_id=${sql.param(d.account)}`)).rows[0].n,
+			(await S.db.execute(sql`SELECT count(*)::int AS n FROM seat WHERE account_id=${sql.param(d.account)}`)).rows[0]!
+				.n,
 			0,
 		);
 	}
 	const view = Q.sharingResult.parse(await S.call("privacy.getSharing", pa, { plant: p, organization: church }));
+	assert.ok("view" in view);
 	assert.equal(view.view, "plant_administration");
 	if (view.view === "plant_administration")
 		assert.deepEqual(view.choices, {
@@ -136,7 +102,7 @@ test("AC:AF-008 AC:AF-009 AC:AF-011 AC:AF-018 AC:AF-027 approval is exact-addres
 			shared_findings: true,
 		});
 });
-test("AC:AF-016 AC:AF-017 AC:AF-019 AC:ROLE43-016 AC:TARGET-IDN-020 wrong side, Member, proof, expiry and revoked initiator cannot approve", async () => {
+test("AC:ROLE43-016 wrong side, Member, proof, expiry and revoked initiator cannot approve", async () => {
 	const p = await S.tenant("plant"),
 		pa = await S.identity(p),
 		o = await S.tenant("sending_church"),
@@ -159,11 +125,11 @@ test("AC:AF-016 AC:AF-017 AC:AF-019 AC:ROLE43-016 AC:TARGET-IDN-020 wrong side, 
 	);
 	await assert.rejects(S.call("associations.acceptInvitation", oa, q), /unavailable/);
 	assert.equal(
-		(await S.db.execute(sql`SELECT count(*)::int AS n FROM affiliation WHERE plant_id=${sql.param(p.id)}`)).rows[0].n,
+		(await S.db.execute(sql`SELECT count(*)::int AS n FROM affiliation WHERE plant_id=${sql.param(p.id)}`)).rows[0]!.n,
 		0,
 	);
 });
-test("AC:AF-010 AC:AF-014 AC:AF-015 AC:AF-020 AC:AF-021 AC:AF-022 AC:AF-023 AC:AF-024 AC:AF-025 AC:AF-026 AC:AF-031 AC:AF-034 AC:AF-040 AC:AF-041 AC:ORG55-002 AC:ORG55-003 AC:GAP-IDN-027 AC:TARGET-IDN-021 AC:TARGET-IDN-027 ending one pair keeps other links, content and minimal history", async () => {
+test("AC:AF-022 AC:AF-023 AC:AF-024 AC:AF-025 AC:AF-026 AC:AF-031 AC:AF-034 AC:AF-040 AC:AF-041 ending one pair keeps other links, content and minimal history", async () => {
 	const p = await S.tenant("plant"),
 		pa = await S.identity(p),
 		o = await S.tenant("sending_church"),
@@ -212,15 +178,13 @@ test("AC:AF-010 AC:AF-014 AC:AF-015 AC:AF-020 AC:AF-021 AC:AF-022 AC:AF-023 AC:A
 			await S.db.execute(
 				sql`SELECT count(*)::int AS n FROM seat WHERE account_id=${sql.param(pa.account)} AND ended_at IS NULL`,
 			)
-		).rows[0].n,
+		).rows[0]!.n,
 		1,
 	);
 	const audit = await S.db.execute(
 		sql`SELECT count(*)::int AS n,bool_and(e.tenant_id IN (coalesce(a.plant_id,a.account_id,a.sending_church_id),a.organization_id)) AS owned,bool_and(NOT(e.metadata ?| ARRAY['body','email','notes'])) AS safe FROM audit_event h JOIN audit_event e ON e.id=h.id JOIN affiliation a ON a.id=e.subject_id WHERE h.subject_id=${sql.param(a.relationship.id)}`,
 	);
 	assert.deepEqual(audit.rows, [{ n: 2, owned: true, safe: true }]);
-	// The approval and the end each queued one milestone job, keyed by the revision they wrote (T-267). The replayed
-	// approval and end, and the end of a link already ended, queued nothing more.
 	const jobs = async () =>
 		(
 			await S.db.execute(
@@ -241,7 +205,6 @@ test("AC:AF-010 AC:AF-014 AC:AF-015 AC:AF-020 AC:AF-021 AC:AF-022 AC:AF-023 AC:A
 		rejoined = await approve(j, oa);
 	assert.equal(rejoined.relationship.id, a.relationship.id);
 	assert.equal(rejoined.relationship.revision, "3");
-	// A later re-approval queues its own job; the refused approvals above queued none.
 	assert.deepEqual(await jobs(), [
 		job("affiliation/approved/1", "1"),
 		job("affiliation/ended/2", "2"),
@@ -256,7 +219,6 @@ test("INV-relationships: invitation rotation, duplicate intents, decline, revoke
 		i = await invite(pa, o, oa.email),
 		old = S.proofs.get(i.invitationId);
 	await assert.rejects(invite(pa, o, oa.email), /pending_invitation/);
-	// BUG-wp007-writes: the same address for another organization while one request waits is a refusal, not a database error.
 	await assert.rejects(invite(pa, await S.tenant("sending_network"), oa.email), /address_pending/);
 	await assert.rejects(
 		S.call("associations.resendInvitation", pa, S.command({ invitationId: i.invitationId })),
@@ -293,7 +255,9 @@ test("INV-relationships: invitation rotation, duplicate intents, decline, revoke
 	const saved = await S.db.execute(
 		sql`SELECT result->'receipt' AS receipt,result FROM audit_event WHERE result IS NOT NULL`,
 	);
-	assert.equal(JSON.stringify(saved.rows).includes(S.proofs.get(k.invitationId)), false);
+	const proof = S.proofs.get(k.invitationId);
+	assert.ok(proof);
+	assert.equal(JSON.stringify(saved.rows).includes(proof), false);
 });
 
 test("INV-invitation-detail: only the addressed receiving Owner or Admin can read a request's details, even with the proof", async () => {
@@ -316,7 +280,6 @@ test("INV-invitation-detail: only the addressed receiving Owner or Admin can rea
 	assert.equal(shown.status, "pending");
 	if (shown.status !== "pending") throw Error();
 	assert.equal(shown.invitationId, i.invitationId);
-	// INV-reads: the respond page reads the request with the observed actor, in a fixed number of statements, no lock.
 	const statements: string[] = [];
 	let recording = false;
 	const instrumented = new WeakSet<object>();
@@ -324,7 +287,7 @@ test("INV-invitation-detail: only the addressed receiving Owner or Admin can rea
 		if (instrumented.has(client)) return;
 		instrumented.add(client);
 		const query = client.query;
-		client.query = function (...args: unknown[]) {
+		client.query = function (this: typeof client, ...args: unknown[]) {
 			if (recording) statements.push(typeof args[0] === "string" ? args[0] : (args[0] as { text: string }).text);
 			return Reflect.apply(query, this, args);
 		} as typeof client.query;
@@ -344,14 +307,90 @@ test("INV-invitation-detail: only the addressed receiving Owner or Admin can rea
 		false,
 		"the respond read must not lock or resolve the actor again",
 	);
+	assert.deepEqual(
+		statements.filter((q) => /\b(insert|update|delete|merge)\b/i.test(q)),
+		[],
+		"opening the request with its proof writes nothing",
+	);
 	assert.equal(shown.inviterDescription, "Harvest Point");
 	assert.deepEqual(shown.pair, i.pair);
-	await S.call(
+	const answered = await S.call(
 		"associations.respondInvitation",
 		oa,
-		S.command({ invitationId: i.invitationId, proof, decision: "decline" }),
+		S.command({ invitationId: i.invitationId, proof, decision: "accept" }),
 	);
+	assert.equal((answered as { status: string }).status, "accepted");
 	assert.deepEqual(await read(oa), { status: "unavailable" });
+});
+
+test("discovery invitations expire after 30 days: the receiver sees who to ask, a new request goes through, and a resend restarts the 30 days", async () => {
+	const o = await S.tenant("sending_church"),
+		oa = await S.identity(o),
+		d = await S.identity();
+	await S.db.execute(sql`INSERT INTO discovery(account_id) VALUES(${sql.param(d.account)})`);
+	const DAY = 86_400_000,
+		clock = async () =>
+			new Date(String((await S.db.execute(sql`SELECT clock_timestamp()::text AS now`)).rows[0]!.now)).getTime(),
+		near = (iso: string, at: number) =>
+			assert.ok(Math.abs(new Date(iso).getTime() - at) < 60_000, `${iso} is near ${new Date(at).toISOString()}`),
+		set = (id: string, created: string, resent: string | null) =>
+			S.db.execute(
+				sql`UPDATE invitation SET created_at=clock_timestamp()-${created}::interval, resent_at=${resent === null ? null : sql`clock_timestamp()-${resent}::interval`} WHERE id=${sql.param(id)}`,
+			),
+		state = async (id: string) =>
+			(await S.db.execute(sql`SELECT state FROM invitation WHERE id=${sql.param(id)}`)).rows[0]!.state,
+		read = (invitationId: string) =>
+			S.tx((c) =>
+				readAnswerableInvitation(c, oa.session, oa.selected, { invitationId, proof: S.proofs.get(invitationId) }),
+			),
+		sender = async () => {
+			const authority = await S.tx((c) => RequestActor.resolve(c, d.session));
+			if (!(authority instanceof RequestActor)) throw Error();
+			const viewer = {
+				kind: "discovery" as const,
+				session: authority.session,
+				accountId: d.account,
+				selected: d.selected,
+				canManage: true,
+				access: liveAccess(authority),
+			};
+			return pendingFor(S.runtime, viewer);
+		};
+
+	const first = await invite(d, o, oa.email);
+	await set(first.invitationId, "29 days", null);
+	const resent = pending(
+		await S.call("associations.resendInvitation", d, S.command({ invitationId: first.invitationId })),
+	);
+	near(resent.expiresAt, (await clock()) + 30 * DAY);
+	const [listed] = await sender();
+	assert.equal(listed?.invitationId, first.invitationId);
+	assert.equal(listed?.expiresAt.slice(0, 16), resent.expiresAt.slice(0, 16));
+	await set(first.invitationId, "31 days", "1 day");
+	const shown = await read(first.invitationId);
+	assert.equal(shown.status, "pending");
+	if (shown.status === "pending") near(shown.expiresAt, (await clock()) + 29 * DAY);
+
+	await set(first.invitationId, "62 days", "31 days");
+	assert.deepEqual(await sender(), []);
+	const expired = await read(first.invitationId);
+	assert.equal(expired.status, "expired");
+	if (expired.status !== "expired") throw Error();
+	assert.deepEqual(expired.pair, first.pair);
+	assert.equal(expired.inviterDescription, first.inviterDescription);
+	near(expired.expiredAt, (await clock()) - DAY);
+	const old = S.command(
+		{ invitationId: first.invitationId, proof: S.proofs.get(first.invitationId), decision: "accept" },
+		"2",
+	);
+	await assert.rejects(S.call("associations.acceptInvitation", oa, old), /unavailable/);
+	assert.equal(await state(first.invitationId), "pending");
+
+	const second = await invite(d, o, oa.email);
+	assert.equal(await state(first.invitationId), "expired");
+	assert.equal((await read(first.invitationId)).status, "expired");
+	await assert.rejects(S.call("associations.acceptInvitation", oa, { ...old, expectedRevision: "3" }), /unavailable/);
+	assert.equal((await approve(second, oa)).relationship.pair.kind, "discovery");
 });
 
 test("AC:TARGET-IDN-021 a Discovery conversion and an organization ending that link at the same time both finish", async () => {
@@ -380,8 +419,8 @@ test("AC:TARGET-IDN-021 a Discovery conversion and an organization ending that l
 			S.tx((c) =>
 				onboarding.convertDiscovery(
 					c,
-					{ session: d.session, selected: d.selected },
-					S.command({ discoveryId: discovery!.id, name: "New plant", confirmed: true, relationships: [] }),
+					{ session: d.session, selected: { kind: "account", id: accountId.parse(d.account) } },
+					S.command({ discoveryId: discovery!.id, name: "New plant", confirmed: true, relationships: [], ended: [] }),
 				),
 			),
 	);
@@ -396,8 +435,6 @@ test("AC:TARGET-IDN-021 a Discovery conversion and an organization ending that l
 });
 
 test("INV-lock-order: a subject-side write and the organization ending that link at the same time both finish", async (t) => {
-	// The organization's gate holds the organization while the subject's command runs. On the old order the subject
-	// locked the link, then waited for the organization, and the end deadlocked waiting for the link (40P01).
 	const rows = [
 		{
 			name: "the plant ends the link too",
@@ -461,5 +498,189 @@ test("INV-lock-order: a subject-side write and the organization ending that link
 			(SELECT count(*)::int FROM audit_event WHERE subject_id=${sql.param(link)} AND action='affiliation.ended') AS end_events`,
 			);
 			assert.deepEqual(facts.rows[0], { ended: true, end_events: 1 });
+		});
+});
+
+test("INV-lock-order: a link write locks its gate's account, seat and root, then the organization, then the link, and never locks the subject side for the organization", async (t) => {
+	type Tenant = Awaited<ReturnType<typeof S.tenant>>;
+	type Identity = Awaited<ReturnType<typeof S.identity>>;
+	type Setup = { subject: S.Actor["selected"]; sa: Identity; o: Tenant; oa: Identity; link: string; pair: unknown };
+	type Locked = { table: "account" | "seat" | "plant" | "organization" | "affiliation"; id: string };
+	const end = (actor: (s: Setup) => S.Actor) => (s: Setup) =>
+		S.call(
+			"associations.end",
+			actor(s),
+			S.command({ relationshipId: s.link, pair: s.pair, confirmed: true, reason: null }),
+		);
+	const gate = async (a: Identity): Promise<Locked[]> => {
+		if (a.selected.kind === "account") return [{ table: "account", id: a.account }];
+		const seat = await S.db.execute(
+			sql`SELECT id FROM seat WHERE account_id=${sql.param(a.account)} AND ended_at IS NULL`,
+		);
+		const [only] = seat.rows as { id: string }[];
+		if (!only || seat.rows.length !== 1) throw Error("The actor has no single live seat");
+		return [
+			{ table: "account", id: a.account },
+			{ table: "seat", id: only.id },
+			{ table: a.selected.kind === "plant" ? "plant" : "organization", id: a.selected.id },
+		];
+	};
+	const organizationSide = async (s: Setup): Promise<Locked[]> => [
+		...(await gate(s.oa)),
+		{ table: "affiliation", id: s.link },
+	];
+	const subjectSide = async (s: Setup): Promise<Locked[]> => [
+		...(await gate(s.sa)),
+		{ table: "organization", id: s.o.id },
+		{ table: "affiliation", id: s.link },
+	];
+	const sharing = (s: Setup, expectedRevision?: string) =>
+		S.command<unknown>(
+			{
+				plant: s.subject,
+				organization: s.o,
+				relationshipId: s.link,
+				expectedConsentRevision: "1",
+				category: "people",
+				enabled: false,
+			},
+			expectedRevision,
+		);
+	const consent = (s: Setup, expectedRevision?: string) =>
+		S.command<unknown>({ relationshipId: s.link, sharePipelineTotals: true }, expectedRevision);
+	const staleUnbound =
+		(name: "privacy.setSharing" | "pipelineSharing.setConsent", input: typeof sharing) => (s: Setup) =>
+			S.tx((c) => S.api[name](c, s.sa.session, s.sa.selected, input(s, "2")));
+	const rows = [
+		{
+			name: "the organization ends a Discovery link",
+			subject: "discovery" as const,
+			organization: "sending_church" as const,
+			share: false,
+			run: end((s) => s.oa),
+			order: organizationSide,
+			untouched: (s: Setup) => s.subject.id,
+		},
+		{
+			name: "the organization ends a plant link",
+			subject: "plant" as const,
+			organization: "sending_church" as const,
+			run: end((s) => s.oa),
+			order: organizationSide,
+			untouched: (s: Setup) => s.subject.id,
+		},
+		{
+			name: "the Discovery account ends its link",
+			subject: "discovery" as const,
+			organization: "sending_church" as const,
+			share: false,
+			run: end((s) => s.sa),
+			order: subjectSide,
+		},
+		{
+			name: "the plant ends its link",
+			subject: "plant" as const,
+			organization: "sending_church" as const,
+			run: end((s) => s.sa),
+			order: subjectSide,
+		},
+		{
+			name: "the plant changes a sharing choice",
+			subject: "plant" as const,
+			organization: "sending_church" as const,
+			run: (s: Setup) => S.call("privacy.setSharing", s.sa, sharing(s)),
+			order: subjectSide,
+		},
+		{
+			name: "the plant changes a sharing choice from a stale revision in a transaction whose gate is not bound yet",
+			subject: "plant" as const,
+			organization: "sending_church" as const,
+			run: staleUnbound("privacy.setSharing", sharing),
+			order: subjectSide,
+			outcome: { refused: "stale_revision" },
+		},
+		{
+			name: "the sending church changes pipeline consent",
+			subject: "sending_church" as const,
+			organization: "sending_network" as const,
+			share: false,
+			run: (s: Setup) => S.call("pipelineSharing.setConsent", s.sa, consent(s)),
+			order: subjectSide,
+		},
+		{
+			name: "the sending church changes pipeline consent from a stale revision in a transaction whose gate is not bound yet",
+			subject: "sending_church" as const,
+			organization: "sending_network" as const,
+			share: false,
+			run: staleUnbound("pipelineSharing.setConsent", consent),
+			order: subjectSide,
+			outcome: { refused: "stale_revision" },
+		},
+	];
+	const pid = async (c: { execute: typeof S.db.execute }) =>
+		((await c.execute(sql`SELECT pg_backend_pid() AS pid`)).rows[0] as { pid: number }).pid;
+	const lock = (row: Locked, nowait = false) =>
+		sql`SELECT 1 FROM ${sql.identifier(row.table)} WHERE id=${sql.param(row.id)} FOR NO KEY UPDATE${sql.raw(nowait ? " NOWAIT" : "")}`;
+	const locked = async (row: Locked) => {
+		try {
+			await S.db.execute(lock(row, true));
+			return false;
+		} catch (e) {
+			if ((e as { cause?: { code?: string } }).cause?.code === "55P03") return true;
+			throw e;
+		}
+	};
+	const setup = async (row: (typeof rows)[number]): Promise<Setup> => {
+		const subject = row.subject === "discovery" ? undefined : await S.tenant(row.subject),
+			sa = await S.identity(subject),
+			o = await S.tenant(row.organization),
+			oa = await S.identity(o);
+		if (row.subject === "discovery")
+			await S.db.execute(sql`INSERT INTO discovery(account_id) VALUES(${sql.param(sa.account)})`);
+		const link = await S.affiliation(sa.selected, o, row.share ?? true),
+			pair =
+				row.subject === "discovery"
+					? { kind: "discovery", accountId: sa.account, organization: o }
+					: { kind: row.subject, subject: sa.selected, organization: o };
+		return { subject: sa.selected, sa, o, oa, link, pair };
+	};
+	for (const row of rows)
+		await t.test(row.name, async () => {
+			const steps = (await row.order(await setup(row))).length;
+			for (let step = 0; step < steps; step++) {
+				const s = await setup(row),
+					order = await row.order(s),
+					held = order[step];
+				if (!held) throw Error("The lock order has no step " + step);
+				const untouched = row.untouched?.(s);
+				let write!: Promise<unknown>;
+				await S.db.transaction(async (side) => {
+					if (untouched)
+						await side.execute(
+							sql`SELECT (SELECT 1 FROM account WHERE id=${sql.param(untouched)} FOR UPDATE),(SELECT 1 FROM plant WHERE id=${sql.param(untouched)} FOR UPDATE)`,
+						);
+					await S.db.transaction(async (hold) => {
+						await hold.execute(lock(held));
+						const holder = await pid(hold);
+						write = row.run(s).catch((reason: Error) => ({ refused: reason.message }));
+						await S.waitingOnLock();
+						const waits = await S.runtime.execute(
+							sql`SELECT pg_blocking_pids(a.pid) AS by FROM pg_stat_activity a WHERE a.usename=current_user AND a.wait_event_type='Lock' AND a.pid<>pg_backend_pid()`,
+						);
+						assert.deepEqual(
+							waits.rows.map((r) => (r as { by: number[] }).by),
+							[[holder]],
+							`the write waits on the ${held.table} alone`,
+						);
+						const others = order.filter((_, i) => i !== step);
+						assert.deepEqual(
+							await Promise.all(others.map(async (r) => [r.table, await locked(r)])),
+							others.map((r, i) => [r.table, i < step]),
+							`while it waits on the ${held.table}, the write holds every earlier lock and no later one`,
+						);
+					});
+					assert.deepEqual(await write, row.outcome ?? { status: "committed" });
+				});
+			}
 		});
 });

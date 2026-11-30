@@ -17,7 +17,8 @@ import { preferenceRows } from "../model";
 import type { NotificationChoice, NotificationPatch, SectionResult } from "../port";
 import { newRequestKey } from "../port";
 import { OFFLINE_REFERENCE, refusalOf, type Refusal } from "../save";
-import { AutoSaveFooter, SaveError, SectionBody } from "../SettingsDialog";
+import { AutoSaveFooter, SectionBody } from "../SectionParts";
+import { SaveError } from "../SaveError";
 import { useSection, useSettings } from "../store";
 
 type Notifications = Extract<SectionResult, { section: "notifications" }>;
@@ -49,11 +50,6 @@ export function NotificationsSection() {
 
 const pairKey = (c: { category: string; channel: string }) => `${c.category}:${c.channel}`;
 
-/**
- * The category × channel matrix (REQ-IDN-012). Each switch saves at once with the section revision. While it saves
- * the switch shows the new value and a spinner; if the server refuses, the switch returns to the saved value and
- * the reason shows above the table. Only one save runs at a time, so every save carries the latest revision.
- */
 function Preferences({
 	section,
 	replace,
@@ -142,7 +138,7 @@ function Preferences({
 
 	return (
 		<SectionBody>
-			<div aria-live="polite" className="empty:hidden">
+			<div aria-live="polite" className="empty:sr-only">
 				{refusal ? (
 					<SaveError
 						message={refusal.refusal.message}

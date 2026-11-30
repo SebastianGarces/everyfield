@@ -24,8 +24,11 @@ the repository only when a silent break would cost us. Suite size is not evidenc
    read. `statements.test.mts` runs the HTTP requests on a production build, the native write boundaries
    and every behavior suite in `suites.json` against real Postgres, and counts the statements each named
    operation sends. It finds a new write by itself and fails when that write has no budget in
-   `limits.json`. It also fails when a run exceeds its budget, when a budget is never measured and when a
-   page read's count grows with its data. A new write or page read gets a `limits.json` entry at the
+   `limits.json`. It also fails when a run exceeds its budget, when a budget is never measured, when a
+   write above six has no reason, when a page read's count grows with its data, and on N+1: the same
+   statement sent more than twice in one first attempt, unless the entry's `repeats` says why the count is
+   fixed. Slack, a stale reason and a retry with no retry budget only print a notice; a run over every
+   suite tightens `limits.json` (`bin/dev census` writes it into the worktree; commit it. The evf census check enforces budgets but keeps no tightened file). A new write or page read gets a `limits.json` entry at the
    recorded rule in `docs/architecture/patterns.md` (Performance; D69, D70) and a behavior test that
    exercises it, not its own statement-count test. Write a per-file count only for what the census cannot
    see, such as a read other than a page that must send the same statements at 3 and 50 rows, and assert
@@ -58,7 +61,8 @@ message or partial receipt. Generic input validation gets no regression test.
   such as a row's `created_at` or the transaction's `now()`. A race test holds a real lock and waits for the rival
   with `waitingOnLock`, which polls Postgres lock state; its `pids`, `blockedBy` and `count` options name which
   sessions must wait, so no file writes its own lock poll. `Date.now()` may only place seeded rows days away from any
-  boundary. Three uses keep real time, and each says why in a comment: the production latency proof in
+  boundary. Three uses keep real time, each with its reason in the `EXEMPT` entries of
+  `tests/workflow/integration-timing.test.mjs`: the production latency proof in
   `tests/integration/identity/timing.production.mts`, the `ms` field of `tests/integration/writes/counter.mjs`, and
   the 3 s wait in INV-expiry of `tests/integration/identity/invitations.test.mts`, where only elapsed time shows that
   an expiry check reads the clock after a lock wait. `tests/workflow/integration-timing.test.mjs` enforces this rule
@@ -79,6 +83,10 @@ message or partial receipt. Generic input validation gets no regression test.
   tool with no case that is not in
   `tests/workflow/evry-evals-baseline.json`. The baseline only shrinks: remove an entry when its cases land,
   and never add one.
+- `test:unit` finds every `tests/unit/**/*.test.{mjs,mts}` itself (`tools/ci/test-unit.ts`); list no file in a
+  `package.json`. A file runs in `@everyfield/web` under plain `node` unless its first line imports a marker from
+  `tests/unit/runs-in/`, such as `import "../runs-in/render.mjs";`: `react-server` (web), `domain`, `render`,
+  `render-development` or `render-module-mocks` (domain). The `UNIT_GROUPS` table there holds each group's flags.
 - Workflow tooling tests use disposable repositories and fake external providers; they establish
   tooling behavior only. Mock providers we cannot run locally; prefer local fakes.
 

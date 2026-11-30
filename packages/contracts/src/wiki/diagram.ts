@@ -1,20 +1,13 @@
-// Wiki diagram blocks (WP-034). A fenced block with the info string `diagram <type>` holds a title line, an optional
-// loop line and node lines `- label | detail | note`. This file is the one parser: the app, the PDF and print export,
-// and the wiki authoring tools (by relative path) all call it. It has no runtime imports and uses erasable TypeScript
-// only, so Node can run it with its types stripped.
-
 export const DIAGRAM_TYPES = ["flow", "stages", "cycle", "hierarchy", "timeline"] as const;
 export type DiagramType = (typeof DIAGRAM_TYPES)[number];
 
 export const DIAGRAM_LIMITS = { title: 100, loop: 100, label: 60, detail: 160, note: 40, nodes: 12, depth: 3 } as const;
 
-/** One node. Empty detail and note are left out. In a timeline the note is the time marker. */
 export type DiagramNode = { readonly label: string; readonly detail?: string; readonly note?: string };
 export type HierarchyNode = DiagramNode & { readonly children: readonly HierarchyNode[] };
 
 type NonEmpty<T> = readonly [T, ...T[]];
 
-/** `loop` exists only on flow and cycle, a cycle has two nodes or more and only a hierarchy nests (one root). */
 export type Diagram =
 	| { readonly type: "flow"; readonly title: string; readonly loop?: string; readonly nodes: NonEmpty<DiagramNode> }
 	| {
@@ -32,7 +25,6 @@ export type Diagram =
 			readonly nodes: readonly [HierarchyNode];
 	  };
 
-/** Line 1 is the first body line, after the opening fence. Line 0 is the opening fence (its info string). */
 export type DiagramError = { readonly line: number; readonly message: string };
 
 export type DiagramResult =
@@ -41,26 +33,17 @@ export type DiagramResult =
 const OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 const CLOSE = /^ {0,3}(`{3,}|~{3,})\s*$/;
 
-/** A fence whose info string starts with the word `diagram`. */
 export function isDiagramInfo(info: string): boolean {
 	return info.split(/\s+/)[0] === "diagram";
 }
 
 export type FencedBlock = {
 	readonly info: string;
-	/** The body lines joined with "\n", byte for byte. */
 	readonly body: string;
-	/** Zero-based index of the opening fence line in the text. */
 	readonly start: number;
-	/** Zero-based index of the line after the block (after the closing fence, or the line count). */
 	readonly end: number;
 };
 
-/**
- * The fenced block that opens at `lines[start]`, or null. A fence is up to three spaces, then three or more backticks
- * or tildes, then the info string. It closes on the same character, at least as long, with nothing after it but
- * spaces. An unterminated fence runs to the end.
- */
 export function fenceAt(lines: readonly string[], start: number): FencedBlock | null {
 	const open = OPEN.exec(lines[start] ?? "");
 	const marker = open?.[1];
@@ -77,7 +60,6 @@ export function fenceAt(lines: readonly string[], start: number): FencedBlock | 
 	return { info, body, start, end: Math.min(close + 1, lines.length) };
 }
 
-/** Every fenced block in `text`. */
 export function fencedBlocks(text: string): FencedBlock[] {
 	const lines = text.split("\n");
 	const blocks: FencedBlock[] = [];
@@ -89,7 +71,6 @@ export function fencedBlocks(text: string): FencedBlock[] {
 	return blocks;
 }
 
-/** A fence as readers see it: a diagram when its `diagram` source parses, otherwise code that shows the source. */
 export function fenceContent(
 	block: FencedBlock,
 ): { readonly kind: "diagram"; readonly diagram: Diagram } | { readonly kind: "code"; readonly text: string } {
@@ -109,11 +90,10 @@ function count(nodes: readonly HierarchyNode[] | readonly DiagramNode[]): number
 	return nodes.reduce((sum, node) => sum + 1 + ("children" in node ? count(node.children) : 0), 0);
 }
 
-/** The text alternative, for example "Flow diagram, 3 steps. Repeats: Each season". */
 export function diagramSummary(diagram: Diagram): string {
 	const n = count(diagram.nodes);
 	const [one, many] = NOUN[diagram.type];
-	const name = diagram.type[0]!.toUpperCase() + diagram.type.slice(1);
+	const name = diagram.type.charAt(0).toUpperCase() + diagram.type.slice(1);
 	return `${name} diagram, ${n} ${n === 1 ? one : many}${diagram.loop ? `. Repeats: ${diagram.loop}` : ""}`;
 }
 
@@ -121,7 +101,6 @@ const length = (text: string) => [...text].length;
 
 type Parsed = { node: DiagramNode; depth: number; line: number };
 
-/** Parses one diagram block. `info` is the fence info string (`diagram flow`), `body` the lines inside the fence. */
 export function parseDiagram(info: string, body: string): DiagramResult {
 	const words = info.trim().split(/\s+/);
 	if (words[0] !== "diagram") return fail([{ line: 0, message: 'The info string must start with "diagram"' }]);
@@ -194,11 +173,12 @@ export function parseDiagram(info: string, body: string): DiagramResult {
 	if (title === undefined && !errors.some((e) => e.message.startsWith("title must")))
 		errors.unshift({ line: 1, message: "Missing title: the first line must be title: <text>" });
 	if (!nodes.length) error(lastLine, "No nodes: add at least one line - label | detail | note");
-	if (type === "cycle" && nodes.length === 1) error(nodes[0]!.line, "A cycle needs at least 2 nodes");
-	if (errors.length || title === undefined) return fail(errors);
-	const list = nodes.map((parsed) => parsed.node) as unknown as NonEmpty<DiagramNode>;
+	const [root, ...rest] = nodes;
+	if (type === "cycle" && root && !rest.length) error(root.line, "A cycle needs at least 2 nodes");
+	if (errors.length || title === undefined || !root) return fail(errors);
+	const list: NonEmpty<DiagramNode> = [root.node, ...rest.map((parsed) => parsed.node)];
 	const extra = loop ? { loop } : {};
-	if (type === "hierarchy") return { ok: true, diagram: { type, title, nodes: [tree(nodes)] } };
+	if (type === "hierarchy") return { ok: true, diagram: { type, title, nodes: [tree(root, rest)] } };
 	if (type === "cycle")
 		return { ok: true, diagram: { type, title, ...extra, nodes: list as readonly [DiagramNode, DiagramNode] } };
 	if (type === "flow") return { ok: true, diagram: { type, title, ...extra, nodes: list } };
@@ -210,19 +190,24 @@ function typeList(): string {
 }
 
 function fail(errors: DiagramError[]): DiagramResult {
-	const sorted = errors.map((e, i) => [e, i] as const).sort((a, b) => a[0].line - b[0].line || a[1] - b[1]);
-	return { ok: false, errors: sorted.map(([e]) => e) as unknown as NonEmpty<DiagramError> };
+	const [first, ...rest] = errors
+		.map((e, i) => [e, i] as const)
+		.sort((a, b) => a[0].line - b[0].line || a[1] - b[1])
+		.map(([e]) => e);
+	if (!first) throw Error("A failed diagram parse has at least one error");
+	return { ok: false, errors: [first, ...rest] };
 }
 
-/** Builds the tree from depth-checked nodes: one root, each child one level below its parent. */
-function tree(nodes: Parsed[]): HierarchyNode {
+function tree(first: Parsed, rest: readonly Parsed[]): HierarchyNode {
 	type Mutable = DiagramNode & { children: Mutable[] };
-	const root: Mutable = { ...nodes[0]!.node, children: [] };
+	const root: Mutable = { ...first.node, children: [] };
 	const stack: Mutable[] = [root];
-	for (const parsed of nodes.slice(1)) {
+	for (const parsed of rest) {
 		const node: Mutable = { ...parsed.node, children: [] };
+		const parent = stack[parsed.depth - 1];
+		if (!parent) throw Error("diagram_depth_unchecked");
 		stack.length = parsed.depth;
-		stack.at(-1)!.children.push(node);
+		parent.children.push(node);
 		stack.push(node);
 	}
 	return root;

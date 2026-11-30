@@ -1,5 +1,3 @@
-// WP-059: Evry knows which person row is the signed-in user, marks it `you` in every person row a read returns, and
-// tells the model never to suggest the user as a follow-up. Lists, counts and lookups still include the user.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { invokeRead } from "../../../packages/evry/src/index.ts";
@@ -58,11 +56,11 @@ test("INV-evry-self: only the user's own row carries you; the list and its total
 			kind: "person",
 			id: people.alexRivera,
 			label: "Alex Rivera",
-			fields: { city: "Chicago", stage: "prospect", you: true },
+			fields: { city: "Chicago", stage: "prospect", email: null, phone: null, you: true },
 		},
 	]);
 	const other = await invokeRead(db, owner, getPerson, { personId: people.alexChen });
-	assert.deepEqual(other.rows[0]!.fields, { city: "Evanston", stage: "prospect" });
+	assert.deepEqual(other.rows[0]!.fields, { city: "Evanston", stage: "prospect", email: null, phone: null });
 
 	const board = await invokeRead(db, owner, getPipelineData, { limit: 100 });
 	const youRows = board.rows.filter((r) => r.fields.you === true);

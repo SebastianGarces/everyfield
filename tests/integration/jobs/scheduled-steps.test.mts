@@ -3,16 +3,11 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/src/query.ts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
-import { authorizeDigestMail, createDigestWorker } from "../../../apps/web/src/server/jobs/digest.ts";
-import { createMailService, runDueMail } from "../../../apps/web/src/server/jobs/mail.ts";
+import { authorizeDigestMail, createDigestWorker } from "../../../packages/domain/src/jobs/digest.ts";
+import { createMailService, runDueMail } from "../../../packages/domain/src/jobs/mail.ts";
 import { scheduledJobs } from "../../../apps/web/src/server/jobs/scheduled.ts";
 import { INVITATION_MAIL } from "../../../apps/web/src/server/invitations/index.ts";
 import { fixture } from "../identity/invitations-support.mts";
-
-// The scheduled runner keeps going when one step throws (T-152). The object cleanup step fails for real: another
-// transaction holds the file's row lock, and the job pool waits at most 200 ms for it. In the same tick the church
-// digest is still planned and delivered and the church invitation mail is still sent, and the body names the failed
-// step. Runs on a suite schema of the shared development database (or CI's disposable one).
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 type Body = {
@@ -25,7 +20,6 @@ type Body = {
 	removed: number;
 };
 let f: Fixture;
-const secret = "cron-" + randomUUID();
 const clock = { at: new Date() };
 const deletes: string[] = [];
 
@@ -52,7 +46,6 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 		},
 	});
 	const tick = scheduledJobs({
-		secret,
 		db: f.db,
 		storage: {
 			bucket: "synthetic-only",
@@ -64,20 +57,17 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 			},
 		} as never,
 		cleanup: null,
-		reminders: null,
+		effects: null,
 		digests: createDigestWorker({ mail, origin: "https://everyfield.test" }),
 		mail: (limit, until) => runDueMail(f.db, f.mail, INVITATION_MAIL, limit, until),
 		now: () => clock.at,
 	});
 	const run = async (at: string) => {
 		clock.at = new Date(at);
-		const response = await tick(
-			new Request("http://localhost/api/cron/jobs", { headers: { authorization: `Bearer ${secret}` } }),
-		);
+		const response = await tick();
 		return { code: response.status, body: (await response.json()) as Body };
 	};
 
-	// A church whose weekly digest is Monday 08:00 UTC, and its Owner, who reads it in the bell and by email.
 	const s = await f.setup("plant");
 	await f.admin.execute(sql`UPDATE plant SET digest_cadence='weekly' WHERE id=${s.w.id}`);
 	await f.admin
@@ -90,7 +80,6 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 		sql`INSERT INTO task_assignee(plant_id,task_id,account_id) VALUES(${s.w.id},${task},${s.sender.id})`,
 	);
 
-	// 07:59 on Monday 16 November 2026: every step runs, and the planner starts the digest coverage.
 	const quiet = await run("2026-11-16T07:59:00Z");
 	assert.equal(quiet.code, 200, JSON.stringify(quiet.body));
 	assert.deepEqual([quiet.body.status, quiet.body.failed, quiet.body.digests], ["ok", [], 0]);
@@ -98,7 +87,6 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 	assert.deepEqual(quiet.body.steps["lifecycle-purge"], { status: "skipped" });
 	assert.deepEqual(quiet.body.steps["documents-orphans"], { status: "ok", count: { purged: 0, unknown: 0 } });
 
-	// Owed work for 08:00: a seat invitation, and the cleanup of one unreferenced private file.
 	const actor = await f.actor(s.sender.session);
 	await f.invitations.invite(actor, {
 		requestKey: randomUUID(),
@@ -119,14 +107,12 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 		state: "ready",
 		upload_key: randomUUID(),
 		claim_generation: "0",
-		// Still inside its staging window, so only its queued cleanup job may remove it, not the orphan sweep.
 		expires_at: new Date(Date.now() + 3_600_000),
 	});
 	await f.admin
 		.execute(sql`INSERT INTO job(tenant_id,kind,subject_record_id,producer_key,state,eligible_at,attempt_count,max_attempts,claim_generation)
 		VALUES(${s.w.id},'object_cleanup',${file},${"cleanup/" + file},'ready',now(),0,4,0)`);
 
-	// 08:00 while another transaction holds the file row: object cleanup throws, every other step still runs.
 	const logged: string[] = [];
 	const error = console.error;
 	console.error = (...args: unknown[]) => void logged.push(args.map(String).join(" "));
@@ -146,12 +132,17 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 	assert.equal(due.body.removed, 0);
 	assert.deepEqual(deletes, [], "the locked file was not deleted");
 	assert.deepEqual(due.body.steps["documents-orphans"], { status: "ok", count: { purged: 0, unknown: 0 } });
-	// One log line names the failed component and carries no error text or row values.
 	assert.deepEqual(
 		logged.map((line) => JSON.parse(line)),
-		[{ component: "object-cleanup", runner: "scheduled-jobs", outcome: "error" }],
+		[
+			{
+				component: "object-cleanup",
+				runner: "scheduled-jobs",
+				outcome: "error",
+				error: { name: "DrizzleQueryError", code: "55P03" },
+			},
+		],
 	);
-	// Digests were planned and delivered in the same tick.
 	assert.deepEqual(due.body.steps["digest-planning"]?.status, "ok");
 	assert.equal(due.body.planned?.queued, 1);
 	assert.deepEqual(due.body.steps["digest-delivery"], { status: "ok", count: 1 });
@@ -165,7 +156,6 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 		sql`SELECT state FROM mail WHERE recipient_account_id=${s.sender.id} AND purpose='planter_digest'`,
 	);
 	assert.deepEqual(email.rows, [{ state: "pending" }], "the digest email is queued for its own sender");
-	// The invitation mail was sent in the same tick.
 	assert.deepEqual(due.body.steps.mail, { status: "ok", count: 1 });
 	assert.equal(due.body.mailed, 1);
 	assert.deepEqual(
@@ -179,11 +169,10 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 test("INV-scheduled-steps: a throwing notification step names itself and the later steps still run", async () => {
 	let messages = 0;
 	const failing = scheduledJobs({
-		secret,
 		db: f.db,
 		storage: null,
 		cleanup: null,
-		reminders: null,
+		effects: null,
 		digests: null,
 		mail: null,
 		notifications: {
@@ -198,9 +187,7 @@ test("INV-scheduled-steps: a throwing notification step names itself and the lat
 	console.error = (...args: unknown[]) => void logged.push(args.map(String).join(" "));
 	let response: Response;
 	try {
-		response = await failing(
-			new Request("http://localhost/api/cron/jobs", { headers: { authorization: `Bearer ${secret}` } }),
-		);
+		response = await failing();
 	} finally {
 		console.error = error;
 	}
@@ -213,15 +200,20 @@ test("INV-scheduled-steps: a throwing notification step names itself and the lat
 	assert.deepEqual([body.steps.messages, body.messages, messages], [{ status: "ok", count: 1 }, 1, 1]);
 	assert.deepEqual(
 		logged.map((line) => JSON.parse(line)),
-		[{ component: "notification", runner: "scheduled-jobs", outcome: "error" }],
+		[
+			{
+				component: "notification",
+				runner: "scheduled-jobs",
+				outcome: "error",
+				error: { name: "Error", code: null },
+			},
+		],
 	);
 });
 
 test("INV-scheduled-steps: each tick sweeps an unreferenced documents file whose staging window has passed", async () => {
-	// T-126 (D-879): nothing ran documentsWriter.reconcileOrphans, so a file whose write never finished stayed stored.
 	const removed: string[] = [];
 	const tick = scheduledJobs({
-		secret,
 		db: f.db,
 		storage: {
 			bucket: "synthetic-only",
@@ -233,7 +225,7 @@ test("INV-scheduled-steps: each tick sweeps an unreferenced documents file whose
 			},
 		} as never,
 		cleanup: null,
-		reminders: null,
+		effects: null,
 		digests: null,
 		mail: null,
 	});
@@ -256,9 +248,7 @@ test("INV-scheduled-steps: each tick sweeps an unreferenced documents file whose
 	const staging = { ...file(new Date(Date.now() + 3_600_000)), state: "ready" as const };
 	await f.admin.insert(t.file_object).values([expired, staging]);
 
-	const response = await tick(
-		new Request("http://localhost/api/cron/jobs", { headers: { authorization: `Bearer ${secret}` } }),
-	);
+	const response = await tick();
 	const body = (await response.json()) as Body;
 	assert.equal(response.status, 200, JSON.stringify(body));
 	assert.deepEqual(body.steps["documents-orphans"], { status: "ok", count: { purged: 1, unknown: 0 } });
@@ -268,18 +258,14 @@ test("INV-scheduled-steps: each tick sweeps an unreferenced documents file whose
 	assert.equal(await state(expired.id), "purged");
 	assert.equal(await state(staging.id), "ready", "a file inside its staging window stays");
 
-	// Without private storage the sweep is skipped and the rest of the tick still runs.
 	const bare = scheduledJobs({
-		secret,
 		db: f.db,
 		storage: null,
 		cleanup: null,
-		reminders: null,
+		effects: null,
 		digests: null,
 		mail: null,
 	});
-	const skipped = await bare(
-		new Request("http://localhost/api/cron/jobs", { headers: { authorization: `Bearer ${secret}` } }),
-	);
+	const skipped = await bare();
 	assert.deepEqual(((await skipped.json()) as Body).steps["documents-orphans"], { status: "skipped" });
 });

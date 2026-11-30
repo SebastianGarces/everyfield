@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { Database } from "@everyfield/db/client";
+import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
 import * as c from "@everyfield/contracts/communication";
 import {
 	scheduleAccepted,
 	plainText,
+	mergeVariables,
 	renderBody,
 	renderEmailHtml,
 	sanitizeHtml,
@@ -16,9 +17,19 @@ import {
 import { z } from "zod";
 import type { RequestActor } from "../access/session.ts";
 import { communicationAccess } from "./access.ts";
+import { churchAddressSql, churchMailingAddress } from "./address.ts";
 import { meetingOpenSql } from "../meetings/tokens.ts";
-import { audiencePeople, recipientsDigest, reviewedParts, summarizeAudience } from "./audience.ts";
-import { optedOutAtSql } from "./opt-out.ts";
+import {
+	audiencePeople,
+	onlyChildren,
+	optedOutAtSql,
+	recipientsDigest,
+	reviewedParts,
+	childSql,
+	routedNameListSql,
+	storedAudiencePeople,
+	summarizeAudience,
+} from "./audience.ts";
 import { personSearchMatch } from "../people/search.ts";
 import {
 	correctContactLog as correctContactLogCommand,
@@ -66,8 +77,8 @@ const emptyAudience = { groups: [] as string[], teamIds: [] as string[], personI
 
 function forkId(plantId: string, sourceKey: string): string {
 	const bytes = createHash("sha256").update(`${plantId}\0${sourceKey}`).digest();
-	bytes[6] = (bytes[6]! & 0x0f) | 0x50;
-	bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+	bytes[6] = (bytes.readUInt8(6) & 0x0f) | 0x50;
+	bytes[8] = (bytes.readUInt8(8) & 0x3f) | 0x80;
 	const hex = bytes.subarray(0, 16).toString("hex");
 	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
@@ -89,6 +100,7 @@ const draftRow = z.object({
 	review_digest: z.string().nullable(),
 });
 type DraftRow = z.infer<typeof draftRow>;
+const schedulingRow = draftRow.extend({ people: z.unknown(), meeting_open: z.boolean(), church_address: z.unknown() });
 const templateRow = z.object({
 	id: z.uuid(),
 	revision: z.string(),
@@ -102,6 +114,7 @@ const templateRow = z.object({
 	archived_at: z.string().nullable(),
 });
 type TemplateRow = z.infer<typeof templateRow>;
+const deletingRow = templateRow.extend({ referenced: z.boolean() });
 
 function asDraft(row: DraftRow) {
 	return c.draftResult.parse({
@@ -158,6 +171,22 @@ function templateSelect(actor: Command["actor"], session: string, id: string) {
 		to_char(archived_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS archived_at
 		FROM message_template WHERE id = ${id}::uuid AND plant_id = ${actor.plantId}::uuid AND ${communicationAccess(actor, session, true)} FOR UPDATE`;
 }
+function schedulingSelect(actor: Command["actor"], session: string, id: string) {
+	return sql`WITH d AS (${draftSelect(actor, session, id)})
+		SELECT d.*, ${storedAudiencePeople(actor.plantId, sql`d.audience`)} AS people,
+			${meetingOpen(sql`d.meeting_id`, actor.plantId)} AS meeting_open,
+			${churchAddressSql(sql`${actor.plantId}::uuid`)} AS church_address
+		FROM d`;
+}
+function lockedDraft<T extends DraftRow>(
+	row: z.ZodSafeParseResult<T>,
+	revision: string,
+	states: readonly DraftRow["state"][],
+) {
+	if (!row.success) deny("not_found");
+	if (row.data.revision !== revision || !states.includes(row.data.state)) deny("conflict");
+	return row.data;
+}
 async function lockDraft(
 	tx: Tx,
 	actor: Command["actor"],
@@ -166,16 +195,15 @@ async function lockDraft(
 	revision: string,
 	states: readonly DraftRow["state"][],
 ) {
-	const row = draftRow.safeParse(one(await tx.execute(draftSelect(actor, session, id))));
-	if (!row.success) deny("not_found");
-	if (row.data.revision !== revision || !states.includes(row.data.state)) deny("conflict");
-	return row.data;
+	return lockedDraft(draftRow.safeParse(one(await tx.execute(draftSelect(actor, session, id)))), revision, states);
 }
-async function lockTemplate(tx: Tx, actor: Command["actor"], session: string, id: string, revision: string) {
-	const row = templateRow.safeParse(one(await tx.execute(templateSelect(actor, session, id))));
+function lockedTemplate<T extends TemplateRow>(row: z.ZodSafeParseResult<T>, revision: string) {
 	if (!row.success) deny("not_found");
 	if (row.data.revision !== revision) deny("conflict");
 	return row.data;
+}
+async function lockTemplate(tx: Tx, actor: Command["actor"], session: string, id: string, revision: string) {
+	return lockedTemplate(templateRow.safeParse(one(await tx.execute(templateSelect(actor, session, id)))), revision);
 }
 async function subjects(
 	tx: Tx,
@@ -198,9 +226,8 @@ async function subjects(
 	if (raw.allowed !== true) deny("access_denied");
 	if (!raw.meeting_ok || !raw.template_ok) deny("invalid_subject");
 }
-/** True when the meeting is in this church, not retired and still open for answers. A null id is never open. */
-function meetingOpen(meetingId: string | null, plantId: string) {
-	return sql`(${meetingId}::uuid IS NOT NULL AND EXISTS (SELECT 1 FROM meeting m WHERE m.id = ${meetingId}::uuid
+function meetingOpen(meetingId: SQL, plantId: string) {
+	return sql`(${meetingId} IS NOT NULL AND EXISTS (SELECT 1 FROM meeting m WHERE m.id = ${meetingId}
 		AND m.plant_id = ${plantId}::uuid AND ${meetingOpenSql("m")}))`;
 }
 function storedBody(value: string | null | undefined): string | null {
@@ -226,11 +253,9 @@ function templateBody(input: c.TemplateDraft) {
 function requireAllowed(allowed: boolean) {
 	if (allowed !== true) deny("access_denied");
 }
-/** C13. Columns of `query` are computed only while `live` is true, in this same statement. */
 function whenLive(live: SQL, query: SQL) {
 	return sql`SELECT g.allowed, q.* FROM (SELECT ${live} AS allowed) g LEFT JOIN LATERAL (${query}) q ON g.allowed`;
 }
-/** The fields a schedule stores and a later preview compares. Both calls use this one value. */
 function reviewedDigest(
 	subject: string | null,
 	body: string | null,
@@ -344,7 +369,7 @@ export const communicationWriter = {
 		replaceScheduled(db, authority, raw),
 	rescheduleDispatched: (db: Database, authority: RequestActor, raw: unknown, transport: DeliveryTransport) =>
 		rescheduleDispatched(db, authority, raw, transport),
-	listForSelf: (db: Database, authority: RequestActor, raw: unknown, keys: DeliveryKeys) =>
+	listForSelf: (db: Database | Transaction, authority: RequestActor, raw: unknown, keys: DeliveryKeys) =>
 		listOwnSuppression(db, authority, raw, keys),
 	requestRestore: (db: Database, authority: RequestActor, raw: unknown, keys: DeliveryKeys) =>
 		restoreOwnSuppression(db, authority, raw, keys),
@@ -385,22 +410,17 @@ export const communicationWriter = {
 type DraftValue = z.infer<typeof c.draftResult>;
 async function saveDraft(tx: Tx, context: CommunicationContext, raw: unknown): Promise<DraftValue> {
 	const input = parse(c.saveDraftRequest, raw);
-	if (input.input.communicationId && !input.expectedRevision) deny("invalid_input");
+	const editing = input.input.communicationId
+		? { id: input.input.communicationId, expectedRevision: input.expectedRevision ?? deny("invalid_input") }
+		: null;
 	return command(tx, context, "communication.saveDraft", input, async (cmd) => {
 		if (!administers(cmd.actor)) deny("access_denied");
 		const meetingId = input.input.meetingId ?? null;
 		const templateId = input.input.templateId ?? null;
 		await subjects(tx, cmd.actor, context.session, meetingId, templateId);
 		const body = storedBody(input.input.bodyHtml);
-		if (input.input.communicationId) {
-			const current = await lockDraft(
-				tx,
-				cmd.actor,
-				context.session,
-				input.input.communicationId,
-				input.expectedRevision!,
-				["draft"],
-			);
+		if (editing) {
+			const current = await lockDraft(tx, cmd.actor, context.session, editing.id, editing.expectedRevision, ["draft"]);
 			const next = {
 				subject: input.input.subject === undefined ? current.subject : input.input.subject,
 				body_html: input.input.bodyHtml === undefined ? current.body_html : body,
@@ -513,32 +533,22 @@ async function schedule(tx: Tx, context: CommunicationContext, raw: unknown, onl
 		if (!administers(cmd.actor)) deny("access_denied");
 		const at = new Date(input.input.scheduledAt);
 		if (!scheduleAccepted(new Date(), at)) deny("schedule_window_exceeded", { providerHandoffs: 0 });
-		const current = await lockDraft(
-			tx,
-			cmd.actor,
-			context.session,
-			input.input.communicationId,
-			input.expectedRevision,
-			onlyTime ? ["scheduled"] : ["draft", "reviewed"],
-		);
+		const id = input.input.communicationId;
 		if (!onlyTime) {
+			const { people, meeting_open, church_address, ...current } = lockedDraft(
+				schedulingRow.safeParse(one(await tx.execute(schedulingSelect(cmd.actor, context.session, id)))),
+				input.expectedRevision,
+				["draft", "reviewed"],
+			);
 			if (!current.subject || !current.body_html) deny("invalid_input");
-			const peopleRaw = one(
-				await tx.execute(
-					whenLive(
-						communicationAccess(cmd.actor, context.session, true),
-						sql`SELECT ${audiencePeople(cmd.actor.plantId, current.audience)} AS people,
-							${meetingOpen(current.meeting_id, cmd.actor.plantId)} AS meeting_open`,
-					),
-				),
-			) as { allowed: boolean; people: unknown; meeting_open: boolean };
-			if (peopleRaw.allowed !== true) deny("access_denied");
-			if (usesRsvpLink(current.body_html) && !peopleRaw.meeting_open) deny("rsvp_needs_meeting");
-			const people = peopleRaw.people;
+			if (churchMailingAddress(church_address) === null) deny("mailing_address_missing");
+			if (usesRsvpLink(current.body_html) && !meeting_open) deny("rsvp_needs_meeting");
+			if (onlyChildren(people)) deny("children_only", { providerCalls: 0 });
 			const parts = reviewedParts(people);
 			if (!parts.people.length) deny("invalid_input");
 			const shown = input.input.recipientsDigest;
-			if (shown && shown !== recipientsDigest(people)) deny("stale_review", { providerHandoffs: 0 });
+			if (shown && shown !== recipientsDigest(people))
+				deny("stale_review", { previewBody: current.body_html, scriptExecution: false, providerCalls: 0 });
 			const digest = reviewedDigest(current.subject, current.body_html, parts.people, parts.emails);
 			const revision = bump(current.revision);
 			const scheduled = {
@@ -564,6 +574,7 @@ async function schedule(tx: Tx, context: CommunicationContext, raw: unknown, onl
 				scheduledAt: at.toISOString(),
 			});
 		}
+		const current = await lockDraft(tx, cmd.actor, context.session, id, input.expectedRevision, ["scheduled"]);
 		const revision = bump(current.revision);
 		const moved = { ...current, revision, scheduled_at: at.toISOString() };
 		cmd.writes
@@ -612,18 +623,21 @@ async function forkTemplate(tx: Tx, context: CommunicationContext, raw: unknown)
 	if (!source) deny("invalid_subject");
 	return command(tx, context, "communication.templates.fork", input, async (cmd) => {
 		if (!administers(cmd.actor)) deny("access_denied");
-		await tx.execute(
-			sql`SELECT pg_advisory_xact_lock(hashtext(${cmd.actor.plantId}), hashtext(${source.sourceKey})) WHERE ${communicationAccess(cmd.actor, context.session, true)}`,
-		);
 		const existing = templateRow.safeParse(
 			one(
-				await tx.execute(sql`SELECT id, revision::text AS revision, source_key, name, description, category, meeting_type, subject, body_html,
-					to_char(archived_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS archived_at
-					FROM message_template WHERE plant_id = ${cmd.actor.plantId}::uuid AND source_key = ${source.sourceKey} AND ${communicationAccess(cmd.actor, context.session, true)}`),
+				await tx.execute(sql`WITH l AS MATERIALIZED (
+						SELECT true AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${cmd.actor.plantId}), hashtext(${source.sourceKey}))) x
+						WHERE ${communicationAccess(cmd.actor, context.session, true)}
+					)
+					SELECT t.* FROM l CROSS JOIN LATERAL (
+						SELECT id, revision::text AS revision, source_key, name, description, category, meeting_type, subject, body_html,
+						to_char(archived_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS archived_at
+						FROM message_template WHERE l.locked AND plant_id = ${cmd.actor.plantId}::uuid AND source_key = ${source.sourceKey}
+						AND ${communicationAccess(cmd.actor, context.session, true)}
+					) t`),
 			),
 		);
 		if (existing.success && !existing.data.archived_at) return asTemplate(existing.data);
-		// D-449: forking a source whose church fork is archived brings that fork back, with the church's edits.
 		if (existing.success) {
 			const current = existing.data;
 			const revision = bump(current.revision);
@@ -739,17 +753,17 @@ async function deleteTemplate(tx: Tx, context: CommunicationContext, raw: unknow
 	const input = parse(c.templateIdRequest, raw);
 	return command(tx, context, "communication.templates.delete", input, async (cmd) => {
 		if (!administers(cmd.actor)) deny("access_denied");
-		const current = await lockTemplate(tx, cmd.actor, context.session, input.input.templateId, input.expectedRevision);
-		const used = one(
-			await tx.execute(
-				whenLive(
-					communicationAccess(cmd.actor, context.session, true),
-					sql`SELECT EXISTS (SELECT 1 FROM communication c WHERE c.template_id = ${current.id}::uuid AND c.plant_id = ${cmd.actor.plantId}::uuid) AS referenced`,
+		const { referenced, ...current } = lockedTemplate(
+			deletingRow.safeParse(
+				one(
+					await tx.execute(sql`WITH t AS (${templateSelect(cmd.actor, context.session, input.input.templateId)})
+						SELECT t.*, EXISTS (SELECT 1 FROM communication c WHERE c.template_id = t.id AND c.plant_id = ${cmd.actor.plantId}::uuid) AS referenced
+						FROM t`),
 				),
 			),
-		) as { allowed: boolean; referenced: boolean | null };
-		if (used.allowed !== true) deny("access_denied");
-		if (used.referenced) deny("referenced");
+			input.expectedRevision,
+		);
+		if (referenced) deny("referenced");
 		cmd.writes.push(
 			sql`DELETE FROM message_template WHERE id = ${current.id}::uuid AND plant_id = ${cmd.actor.plantId}::uuid AND revision = ${current.revision}::bigint AND ${communicationAccess(cmd.actor, context.session, true)}`,
 		);
@@ -781,8 +795,9 @@ async function preview(tx: Tx, authority: RequestActor, request: unknown, previe
 				communicationAccess(reader, reader.session, true),
 				sql`SELECT
 					(${input.meetingId ?? null}::uuid IS NULL OR EXISTS (SELECT 1 FROM meeting m WHERE m.id = ${input.meetingId ?? null}::uuid AND m.plant_id = ${reader.plantId}::uuid)) AS meeting_ok,
-					${meetingOpen(input.meetingId ?? null, reader.plantId)} AS meeting_open,
+					${meetingOpen(sql`${input.meetingId ?? null}::uuid`, reader.plantId)} AS meeting_open,
 					(SELECT pl.name FROM plant pl WHERE pl.id = ${reader.plantId}::uuid) AS church_name,
+					${churchAddressSql(sql`${reader.plantId}::uuid`)} AS church_address,
 					(${input.templateId ?? null}::uuid IS NULL OR EXISTS (SELECT 1 FROM message_template t WHERE t.id = ${input.templateId ?? null}::uuid AND t.plant_id = ${reader.plantId}::uuid)) AS template_ok,
 					(${input.communicationId ?? null}::uuid IS NULL OR EXISTS (SELECT 1 FROM communication c WHERE c.id = ${input.communicationId ?? null}::uuid AND c.plant_id = ${reader.plantId}::uuid)) AS known,
 					(SELECT c.subject FROM communication c WHERE c.id = ${input.communicationId ?? null}::uuid AND c.plant_id = ${reader.plantId}::uuid) AS subject,
@@ -797,6 +812,7 @@ async function preview(tx: Tx, authority: RequestActor, request: unknown, previe
 			meeting_ok: z.boolean(),
 			meeting_open: z.boolean(),
 			church_name: z.string().nullable(),
+			church_address: z.unknown(),
 			template_ok: z.boolean(),
 			known: z.boolean(),
 			subject: z.string().nullable(),
@@ -807,23 +823,29 @@ async function preview(tx: Tx, authority: RequestActor, request: unknown, previe
 	if (!found.meeting_ok || !found.template_ok || !found.known) deny("invalid_subject");
 	if (usesRsvpLink(input.bodyHtml) && !found.meeting_open) deny("rsvp_needs_meeting");
 	const summary = summarizeAudience(found.people);
-	// The sample link is built here from the server origin, after the client input is parsed.
 	const merge = previewOrigin ? { ...input.merge, rsvp_link: `${previewOrigin}/rsvp/preview` } : input.merge;
+	const missing = mergeVariables(input.bodyHtml).filter((key) => merge[key] === undefined);
+	if (missing.length) deny("missing_merge_variable", { missing, providerCalls: 0 });
 	const previewBody = renderBody(input.bodyHtml, merge, "preview");
 	const sourceBody = sanitizeHtml(input.bodyHtml);
 	const parts = reviewedParts(found.people);
 	const digest = reviewedDigest(found.subject, sourceBody ? sourceBody : null, parts.people, parts.emails);
 	if (input.audienceChangedAfterReview || (found.review_digest !== null && found.review_digest !== digest))
 		deny("stale_review", { previewBody, scriptExecution: false, providerCalls: 0 });
-	return c.previewResult.parse({
+	return {
 		previewBody,
-		previewHtml: renderEmailHtml(input.bodyHtml, merge, { churchName: found.church_name ?? "" }, "preview"),
+		previewHtml: renderEmailHtml(
+			input.bodyHtml,
+			merge,
+			{ churchName: found.church_name ?? "", mailingAddress: churchMailingAddress(found.church_address) },
+			"preview",
+		),
 		scriptExecution: false,
 		providerCalls: 0,
 		eligibleEmails: summary.eligibleEmails,
 		excludedMissingEmail: summary.missingEmailExclusions,
 		duplicateAddressesRemoved: summary.duplicateAddressesRemoved,
-	});
+	} satisfies z.output<typeof c.previewResult>;
 }
 async function audience(tx: Tx, authority: RequestActor, request: unknown) {
 	const input = parse(c.resolveAudienceRequest, request);
@@ -848,7 +870,9 @@ async function recipients(tx: Tx, authority: RequestActor, request: unknown) {
 				communicationAccess(reader, reader.session, true),
 				sql`SELECT coalesce((
 					SELECT jsonb_agg(jsonb_build_object('id', id, 'displayName', display_name, 'email', nullif(btrim(email), ''),
-						'unsubscribedAt', ${optedOutAtSql(sql`${reader.plantId}::uuid`, sql`found.id`)}))
+						'unsubscribedAt', ${optedOutAtSql(sql`${reader.plantId}::uuid`, sql`found.id`)},
+						'child', ${childSql(sql`${reader.plantId}::uuid`, sql`found.id`)},
+						'guardians', ${routedNameListSql(sql`${reader.plantId}::uuid`, sql`found.id`)}))
 					FROM (
 						SELECT id, display_name, email FROM person
 						WHERE plant_id = ${reader.plantId}::uuid AND tenant_id = ${reader.plantId}::uuid AND state = 'live'
@@ -868,6 +892,8 @@ async function recipients(tx: Tx, authority: RequestActor, request: unknown) {
 					displayName: z.string(),
 					email: z.string().nullable(),
 					unsubscribedAt: z.string().nullable(),
+					child: z.boolean(),
+					guardians: z.array(z.string()),
 				}),
 			),
 		})
@@ -882,7 +908,7 @@ async function merge(tx: Tx, authority: RequestActor, raw: unknown) {
 		.parse(one(await tx.execute(sql`SELECT ${communicationAccess(reader, reader.session, true)} AS allowed`)));
 	requireAllowed(found.allowed);
 	const bodyHtml = renderBody(input.bodyHtml, input.merge);
-	return c.mergeResult.parse({ bodyHtml, bodyText: plainText(bodyHtml) });
+	return { bodyHtml, bodyText: plainText(bodyHtml) } satisfies z.output<typeof c.mergeResult>;
 }
 async function templates(tx: Tx, authority: RequestActor) {
 	const reader = readerOf(authority);
@@ -948,7 +974,10 @@ async function meetingTemplate(tx: Tx, authority: RequestActor, raw: unknown) {
 			template.meetingType === input.meetingType &&
 			!template.archived,
 	);
-	return fork ?? asSystem(systemInvitation(input.meetingType)!);
+	if (fork) return fork;
+	const system = systemInvitation(input.meetingType);
+	if (!system) throw Error(`No system invitation for ${input.meetingType} meetings`);
+	return asSystem(system);
 }
 async function getDraft(tx: Tx, authority: RequestActor, request: unknown) {
 	const input = parse(c.recordRequest, request);
@@ -994,19 +1023,19 @@ async function listDrafts(tx: Tx, authority: RequestActor) {
 	const found = z.object({ rows: z.array(draftRow) }).parse(raw);
 	return c.draftListResult.parse({ drafts: found.rows.map(asDraft) });
 }
-/** The church name for the Messages chrome. Any seat that may read messages may read it. */
 async function churchName(tx: Tx, authority: RequestActor) {
 	const reader = readerOf(authority);
 	const raw = one(
 		await tx.execute(
 			whenLive(
 				communicationAccess(reader, reader.session, false),
-				sql`SELECT (SELECT name FROM plant WHERE id = ${reader.plantId}::uuid) AS name`,
+				sql`SELECT (SELECT name FROM plant WHERE id = ${reader.plantId}::uuid) AS name,
+					${churchAddressSql(sql`${reader.plantId}::uuid`)} AS address`,
 			),
 		),
-	) as { allowed: boolean; name: string | null };
+	) as { allowed: boolean; name: string | null; address: unknown };
 	requireAllowed(raw.allowed);
-	return c.churchNameResult.parse({ churchName: raw.name });
+	return c.churchNameResult.parse({ churchName: raw.name, mailingAddress: churchMailingAddress(raw.address) });
 }
 async function teams(tx: Tx, authority: RequestActor) {
 	const reader = readerOf(authority);

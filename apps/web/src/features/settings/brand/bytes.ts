@@ -1,12 +1,14 @@
 import { brandError } from "@everyfield/contracts/branding";
+import { z } from "zod";
 import type { BrandReply } from "../port";
 
-// The client side of the byte route (app/api/brand/assets/[id]): the production port's uploadBytes and assetSrc.
+const refusal = z
+	.object({
+		code: z.enum(["invalid_file", "access_denied", "unavailable"]).catch("unavailable"),
+		correlationId: z.uuid().optional(),
+	})
+	.catch({ code: "unavailable" });
 
-/** The authenticated delivery route for one stored asset. */
-export const assetSrc = (fileId: string) => `/api/brand/assets/${fileId}`;
-
-/** Sends the bytes of a staged upload. A refusal body names the code and the reference; anything else is unavailable. */
 export async function uploadBytes(uploadId: string, file: Blob): Promise<BrandReply<null>> {
 	const response = await fetch(`/api/brand/assets/${uploadId}`, {
 		method: "PUT",
@@ -14,16 +16,13 @@ export async function uploadBytes(uploadId: string, file: Blob): Promise<BrandRe
 		body: file,
 	});
 	if (response.ok) return { status: "ok", value: null };
-	const body = (await response.json().catch(() => null)) as { code?: string; correlationId?: string } | null;
-	const code = ["invalid_file", "access_denied", "unavailable"].includes(body?.code ?? "")
-		? body!.code!
-		: "unavailable";
+	const { code, correlationId } = refusal.parse(await response.json().catch(() => null));
 	return {
 		status: "refused",
 		error: brandError.parse({
 			code,
 			details: {},
-			correlationId: body?.correlationId ?? crypto.randomUUID(),
+			correlationId: correlationId ?? crypto.randomUUID(),
 			retry: "never",
 		}),
 	};

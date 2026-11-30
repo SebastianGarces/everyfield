@@ -1,5 +1,6 @@
 "use client";
 
+import { counted } from "@everyfield/contracts/common";
 import {
 	appointAdminRequest,
 	demoteSeatRequest,
@@ -21,6 +22,7 @@ import {
 	CardTitle,
 	ConfirmDialog,
 	Field,
+	InlineAlert,
 	Input,
 	PageHeader,
 	Select,
@@ -30,11 +32,12 @@ import { Avatar, Tag } from "@everyfield/ui/display";
 import { Icon } from "@everyfield/ui/foundations";
 import { useCallback, useRef, useState, type FormEvent } from "react";
 import { NotAvailable } from "../../access/AccessStates";
-import { Refusal, useIntent } from "../../organizations/intent";
+import { Refusal, useIntent } from "../../../components/intent.ts";
 import { ProblemLine } from "../../organizations/parts";
-import { useOwnSeatChange } from "../../shell/ProductFrame";
+import { useOwnSeatChange } from "../seat-context.ts";
 import { FormMessage } from "../parts";
-import { readSeats, readSeatsPage, runSeatCommand, type SeatOperation } from "./actions";
+import { runSeatCommand, type SeatOperation } from "./actions";
+import { readSeats, readSeatsPage } from "./fetch.ts";
 import { RemoveDialog } from "./RemoveDialog";
 import {
 	emailProblem,
@@ -55,17 +58,21 @@ import {
 	withRemoved,
 	withRole,
 } from "./model";
+import { READ_FAILED, thrownRead } from "../../../components/read-failed.ts";
 
-// /settings/seats on the real WP-008 API (REQ-IDN-017, REQ-IDN-019). Everyone with a seat reads the roster. Owners and
-// Admins also invite, resend and revoke, and change or remove ordinary seats; the server returns which actions each
-// seat allows, and the page shows only those. A confirmed change updates the lists from its answer, in one request.
-// A refusal means the page was out of date: the lists load again, and while they load nothing that would carry an old
-// revision can be sent.
+async function reply(op: SeatOperation, command: unknown) {
+	const answer = await runSeatCommand(op, command);
+	if (answer.status === "refused") throw new SeatRefusal(answer.code, answer.retryAt);
+	return answer;
+}
 
 async function send<T>(op: SeatOperation, command: unknown, schema: { parse: (v: unknown) => T }): Promise<T> {
-	const reply = await runSeatCommand(op, command);
-	if (reply.status === "refused") throw new SeatRefusal(reply.code, reply.retryAt);
-	return schema.parse(reply.value);
+	return schema.parse((await reply(op, command)).value);
+}
+
+async function sendInvitation(op: "invite" | "resend", command: unknown) {
+	const { value, mailDelayed } = await reply(op, command);
+	return { ...invitationSentResult.parse(value), mailDelayed };
 }
 
 class SeatRefusal extends Refusal {
@@ -82,22 +89,21 @@ type Load = { data: SeatsData } | { gone: true };
 export function SeatsScreen({ initial }: { initial: SeatsData }) {
 	const [state, setState] = useState<Load>({ data: initial });
 	const [refreshing, setRefreshing] = useState(false);
-	const [reloadFailed, setReloadFailed] = useState(false);
+	const [reloadFailed, setReloadFailed] = useState<"lost" | "failed" | null>(null);
 	const [status, setStatus] = useState<string | null>(null);
 	const attempt = useRef(0);
 	const frameSeat = useOwnSeatChange();
 
-	// A reload belongs to one attempt, so a slow earlier reply never replaces a later one.
 	const reload = useCallback(async () => {
 		const mine = ++attempt.current;
 		setRefreshing(true);
-		setReloadFailed(false);
+		setReloadFailed(null);
 		try {
 			const r = await readSeats();
 			if (mine !== attempt.current) return;
 			setState(r.status === "ready" ? { data: parseSeats(r) } : { gone: true });
-		} catch {
-			if (mine === attempt.current) setReloadFailed(true);
+		} catch (error) {
+			if (mine === attempt.current) setReloadFailed(thrownRead(error).status);
 		} finally {
 			if (mine === attempt.current) setRefreshing(false);
 		}
@@ -106,9 +112,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 	if ("gone" in state)
 		return (
 			<Shell title="Seats and invitations" subtitle={null}>
-				<div role="status" className="empty:hidden">
-					{status ? <FormMessage tone="success">{status}</FormMessage> : null}
-				</div>
+				<FormMessage tone="success">{status}</FormMessage>
 				<Card>
 					<NotAvailable scope="section" headingLevel="h2" />
 				</Card>
@@ -116,20 +120,14 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 		);
 	const data = state.data;
 	const place = placeWord(data.kind);
-	/** A confirmed answer, applied to the lists on screen. A message, when given, replaces the last one. */
 	const apply: Apply = (change, message) => {
 		setState((s) => ("gone" in s ? s : { ...s, data: change(s.data) }));
 		if (message !== undefined) setStatus(message);
 	};
-	/** The page was out of date: the lists load again. */
 	const stale = () => {
 		setStatus(null);
 		void reload();
 	};
-	/**
-	 * A confirmed change to the viewer's own seat. Demoted to Member, the page keeps the roster and drops what only
-	 * Owners and Admins manage; removed, the page has nothing left to show. The frame shows the new role at once.
-	 */
 	const ownSeat: OwnSeat = (change, message) => {
 		setStatus(message);
 		if (change.removed) {
@@ -149,13 +147,15 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 					: `People who can sign in to ${data.workspaceName}. Owners and Admins manage seats.`
 			}
 		>
-			<div role="status" className="empty:hidden">
-				{status ? <FormMessage tone="success">{status}</FormMessage> : null}
-			</div>
+			<FormMessage tone="success">{status}</FormMessage>
 			{reloadFailed ? (
 				<ProblemLine
 					problem="refused"
-					refused="The latest seats did not load. Check your connection, then load them again."
+					refused={
+						reloadFailed === "failed"
+							? READ_FAILED
+							: "The latest seats did not load. Check your connection, then load them again."
+					}
 					action={
 						<Button size="sm" variant="secondary" onClick={() => void reload()}>
 							Load again
@@ -182,7 +182,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 function Shell({ title, subtitle, children }: { title: string; subtitle: string | null; children: React.ReactNode }) {
 	return (
 		<div className="mx-auto flex max-w-[880px] flex-col gap-6">
-			<PageHeader title={title} subtitle={subtitle ?? undefined} className="mb-0" />
+			<PageHeader title={title} subtitle={subtitle ?? undefined} />
 			{children}
 		</div>
 	);
@@ -213,10 +213,6 @@ function inviteRefused(code: string | null, retryAt: string | null, zone: string
 	}
 }
 
-/**
- * Invite one address to an ordinary seat (seats.invite). When the reply is lost the fields lock and Try again
- * resends that same command, so a retry never carries an edited address or role under the old request key.
- */
 function InviteCard({
 	data,
 	refreshing,
@@ -255,7 +251,7 @@ function InviteCard({
 				}),
 			async (command) => {
 				try {
-					return await send("invite", command, invitationSentResult);
+					return await sendInvitation("invite", command);
 				} catch (e) {
 					setRetryAt(e instanceof SeatRefusal ? e.retryAt : null);
 					stale = e instanceof SeatRefusal && e.code === "conflict";
@@ -267,11 +263,14 @@ function InviteCard({
 		if (result.ok) {
 			setEmail("");
 			setChecked(false);
-			const invitation = result.reply.invitation;
-			onApply((d) => withInvitation(d, invitation), `Invitation sent to ${invitation.recipientEmail}.`);
-		}
-		// The workspace changed since this page loaded: the message stays and the page data loads again at once.
-		else if (stale) onStale();
+			const { invitation, mailDelayed } = result.reply;
+			onApply(
+				(d) => withInvitation(d, invitation),
+				mailDelayed
+					? `The invitation to ${invitation.recipientEmail} is saved, but its email is delayed. You do not need to send it again unless it expires.`
+					: `Invitation sent to ${invitation.recipientEmail}.`,
+			);
+		} else if (stale) onStale();
 	}
 
 	return (
@@ -353,10 +352,9 @@ function RosterCard({
 	onOwnSeat: OwnSeat;
 } & Changes) {
 	const roleIntent = useIntent<RoleCommand>("seat-role");
-	const [more, setMore] = useState<"idle" | "loading" | "failed">("idle");
+	const [more, setMore] = useState<"idle" | "loading" | "lost" | "failed">("idle");
 	const items = data.roster.items;
 	const next = data.roster.next;
-	// The Owner first, then everyone by name. The server pages by seat ID, which says nothing to a reader.
 	const active = items
 		.filter((s) => s.status === "active")
 		.sort(
@@ -385,11 +383,9 @@ function RosterCard({
 			() => true,
 		);
 		const said = `${seat.displayName} is now ${to === "admin" ? "an Admin" : "a Member"}.`;
-		// Your own role decides what this page offers you: the page and the frame follow the answer.
 		if (result.ok && seat.isSelf)
 			onOwnSeat({ seatId: seat.seatId, revision: result.reply.revision, removed: false }, said);
 		else if (result.ok) onApply((d) => withRole(d, seat.seatId, to, result.reply.revision), said);
-		// A refusal means this screen was out of date; load the current roles and revisions at once.
 		else if (result.problem === "refused") onStale();
 	}
 
@@ -402,8 +398,8 @@ function RosterCard({
 			const page = seatListResult.parse(r.value);
 			onApply((d) => withPage(d, { list: "seats", value: page }));
 			setMore("idle");
-		} catch {
-			setMore("failed");
+		} catch (error) {
+			setMore(thrownRead(error).status);
 		}
 	}
 
@@ -414,13 +410,12 @@ function RosterCard({
 				<CardTitle id="roster-title" size="sm">
 					Seats
 				</CardTitle>
-				<span className="text-sm text-text-3">{active.length === 1 ? "1 seat" : `${active.length} seats`}</span>
+				<span className="text-sm text-text-3">{counted(active.length, "seat")}</span>
 			</div>
 			<ul className="mt-3 flex flex-col">
 				{active.map((seat) => {
 					const canRole = seat.allowedActions.includes("appoint_admin") || seat.allowedActions.includes("demote");
 					const canRemove = seat.allowedActions.includes("remove");
-					// While any command waits or is unconfirmed, only that seat's own controls stay usable.
 					const mine = roleIntent.held === seat.seatId || roleIntent.pending === seat.seatId;
 					const elsewhere = ((held !== null || busy !== null) && !mine) || refreshing;
 					return (
@@ -453,7 +448,7 @@ function RosterCard({
 											onValueChange={(v) => {
 												if (v !== seat.role) void changeRole(seat, v === "admin" ? "admin" : "member");
 											}}
-											className="h-[34px] w-[130px]"
+											className="h-[34px]"
 										/>
 										{roleIntent.held === seat.seatId ? (
 											<Button
@@ -515,22 +510,18 @@ function RosterCard({
 				}
 			/>
 			{next ? (
-				<div className="mt-3 flex items-center gap-3">
+				<div className="mt-3 flex flex-wrap items-center gap-3">
 					<Button size="sm" variant="secondary" loading={more === "loading"} onClick={() => void loadMore()}>
 						Show more seats
 					</Button>
-					{more === "failed" ? (
-						<p role="alert" className="text-sm text-magenta-600">
-							More seats did not load. Try again.
-						</p>
-					) : null}
+					<InlineAlert className="min-w-0 flex-1 basis-64">
+						{more === "failed" ? READ_FAILED : more === "lost" ? "More seats did not load. Try again." : null}
+					</InlineAlert>
 				</div>
 			) : null}
 			{removed.length ? (
 				<details className="mt-4 border-t border-line pt-3">
-					<summary className="cursor-pointer rounded-sm text-sm font-medium text-text-2">
-						Removed seats ({removed.length})
-					</summary>
+					<summary className="rounded-sm text-sm font-medium text-text-2">Removed seats ({removed.length})</summary>
 					<ul className="mt-2 flex flex-col">
 						{removed.map((seat) => (
 							<li key={seat.seatId} className="flex items-center gap-3 py-2.5">
@@ -557,11 +548,6 @@ function resendRefused(code: string | null, retryAt: string | null, zone: string
 	return "The invitation was not sent again. It may have been accepted or revoked. Reload the list.";
 }
 
-/**
- * Pending invitations (seats.listInvitations, REQ-IDN-017). Resend sends a fresh link and the old one stops working;
- * revoke stops the link. Each row keeps its own frozen command, so a lost reply on one row never sends its request key
- * with another invitation or action.
- */
 function PendingCard({
 	data,
 	invitations,
@@ -579,7 +565,7 @@ function PendingCard({
 	const revoke = useIntent<InvitationCommand>("seat-revoke");
 	const [last, setLast] = useState<Action>("resend");
 	const [retryAt, setRetryAt] = useState<string | null>(null);
-	const [more, setMore] = useState<"idle" | "loading" | "failed">("idle");
+	const [more, setMore] = useState<"idle" | "loading" | "lost" | "failed">("idle");
 	const items = invitations.items;
 	const next = invitations.next;
 	const intent = last === "resend" ? resend : revoke;
@@ -600,7 +586,7 @@ function PendingCard({
 				make,
 				async (command) => {
 					try {
-						return await send("resend", command, invitationSentResult);
+						return await sendInvitation("resend", command);
 					} catch (e) {
 						setRetryAt(e instanceof SeatRefusal ? e.retryAt : null);
 						throw e;
@@ -611,7 +597,9 @@ function PendingCard({
 			if (result.ok)
 				onApply(
 					(d) => withInvitation(d, result.reply.invitation),
-					`A new link went to ${invitation.recipientEmail}. The old link no longer works.`,
+					result.reply.mailDelayed
+						? `The invitation to ${invitation.recipientEmail} is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`
+						: `A new link went to ${invitation.recipientEmail}. The old link no longer works.`,
 				);
 			return;
 		}
@@ -626,13 +614,14 @@ function PendingCard({
 				(d) => withoutInvitation(d, invitation.invitationId),
 				`The invitation to ${invitation.recipientEmail} was revoked.`,
 			);
-		throw new Error(
-			result.problem === "unknown"
-				? "We could not confirm this. Check your connection, then select Revoke again. It never revokes twice."
-				: result.problem === "busy"
-					? "Another change is still on its way. Wait for it, then try again."
-					: "The invitation was not revoked. It may have been accepted already. Reload the list.",
-		);
+		return {
+			refused:
+				result.problem === "unknown"
+					? "We could not confirm this. Check your connection, then select Revoke again. It never revokes twice."
+					: result.problem === "busy"
+						? "Another change is still on its way. Wait for it, then try again."
+						: "The invitation was not revoked. It may have been accepted already. Reload the list.",
+		};
 	}
 
 	async function loadMore() {
@@ -644,8 +633,8 @@ function PendingCard({
 			const page = invitationListResult.parse(r.value);
 			onApply((d) => withPage(d, { list: "invitations", value: page }));
 			setMore("idle");
-		} catch {
-			setMore("failed");
+		} catch (error) {
+			setMore(thrownRead(error).status);
 		}
 	}
 
@@ -740,15 +729,13 @@ function PendingCard({
 				/>
 			) : null}
 			{next ? (
-				<div className="mt-3 flex items-center gap-3">
+				<div className="mt-3 flex flex-wrap items-center gap-3">
 					<Button size="sm" variant="secondary" loading={more === "loading"} onClick={() => void loadMore()}>
 						Show more invitations
 					</Button>
-					{more === "failed" ? (
-						<p role="alert" className="text-sm text-magenta-600">
-							More invitations did not load. Try again.
-						</p>
-					) : null}
+					<InlineAlert className="min-w-0 flex-1 basis-64">
+						{more === "failed" ? READ_FAILED : more === "lost" ? "More invitations did not load. Try again." : null}
+					</InlineAlert>
 				</div>
 			) : null}
 		</Card>

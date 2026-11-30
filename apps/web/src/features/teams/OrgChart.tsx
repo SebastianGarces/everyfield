@@ -1,28 +1,24 @@
 "use client";
 
 import { Download04Icon, HierarchyIcon } from "@hugeicons/core-free-icons";
-import { Button, EmptyState, IntentLink, Switch, useToast } from "@everyfield/ui/controls";
+import { Button, EmptyState, IntentLink, Switch, toast } from "@everyfield/ui/controls";
 import { cn } from "@everyfield/ui/foundations";
 import { useState } from "react";
-import { exportChart } from "./actions.ts";
+import { exportChart } from "./fetch.ts";
 import type { ChartNode } from "./model.ts";
 import { LeaderLine, TeamIcon } from "./parts.tsx";
-
-// The organization view (REQ-TEAM-012): Leadership is the fixed root and every other ministry sits under it. It is a
-// picture of the ministries, not a reporting hierarchy, and nothing here edits one. The tree is nested lists, so a
-// screen reader hears the same structure the lines draw. On a wide screen the ministries sit in one row that pans
-// sideways; on a narrow one they stack under the root.
+import { loadProblem } from "../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Tree = { root: ChartNode | null; children: ChartNode[] };
 function tree(nodes: readonly ChartNode[]): Tree {
 	const root = nodes.find((n) => n.parentId === null && nodes.some((c) => c.parentId === n.id)) ?? null;
-	const lone = root === null && nodes.length === 1 && nodes[0]!.parentId === null ? nodes[0]! : null;
+	const [only] = nodes;
+	const lone = root === null && only !== undefined && nodes.length === 1 && only.parentId === null ? only : null;
 	if (lone && lone.templateKey === "leadership") return { root: lone, children: [] };
 	return { root, children: nodes.filter((n) => n !== root) };
 }
 
-// Each ministry under the root: a rail across the row and a stem down to the card (wide), or a tick off the side rail
-// (narrow). The rail stops at the first and last card's middle.
 const BRANCH = cn(
 	"relative",
 	"app-md:px-2 app-md:pt-6",
@@ -40,7 +36,6 @@ function Node({ node, current }: { node: ChartNode; current?: boolean }) {
 			aria-current={current ? "page" : undefined}
 			className={cn(
 				"flex w-[232px] items-center gap-3 rounded-card border border-[var(--ef-card-edge)] bg-surface p-3.5 text-left shadow-card transition-shadow duration-150 hover:shadow-raised focus-visible:shadow-[0_0_0_2px_var(--ef-ink)] focus-visible:outline-none max-app-sm:w-full",
-				current && "shadow-[0_0_0_2px_var(--ef-ink)]",
 				node.archived && "border-dashed bg-surface-2",
 			)}
 		>
@@ -57,7 +52,6 @@ function Node({ node, current }: { node: ChartNode; current?: boolean }) {
 	);
 }
 
-/** The tree itself. `focus` draws only the root and that ministry, stacked, for the ministry page. */
 export function ChartTree({ nodes, focus }: { nodes: readonly ChartNode[]; focus?: string }) {
 	const t = tree(nodes);
 	if (focus) {
@@ -110,7 +104,6 @@ export function ChartTree({ nodes, focus }: { nodes: readonly ChartNode[]; focus
 	);
 }
 
-/** The whole organization view on the ministries page, with the archived switch and the exports. */
 export function OrgChart({ nodes, onAdd }: { nodes: readonly ChartNode[]; onAdd?: () => void }) {
 	const [archived, setArchived] = useState(false);
 	const shown = archived ? nodes : nodes.filter((n) => !n.archived);
@@ -165,7 +158,6 @@ export function OrgChart({ nodes, onAdd }: { nodes: readonly ChartNode[]; onAdd?
 							)}
 						</p>
 					) : null}
-					{/* Wide charts pan sideways inside this box; the page itself never scrolls sideways. */}
 					<div
 						tabIndex={0}
 						role="region"
@@ -182,16 +174,17 @@ export function OrgChart({ nodes, onAdd }: { nodes: readonly ChartNode[]; onAdd?
 	);
 }
 
-/** SVG and PDF of the same drawing. Each download reads the chart again, so it shows what the seat may see now. */
 function Exports({ archived, disabled }: { archived: boolean; disabled: boolean }) {
-	const toast = useToast();
 	const [busy, setBusy] = useState<"svg" | "pdf" | null>(null);
 	async function download(kind: "svg" | "pdf") {
 		setBusy(kind);
-		const r = await exportChart(archived).catch(() => ({ status: "lost" }) as const);
+		const r = await exportChart(archived).catch(() => lost);
 		setBusy(null);
 		if (r.status !== "ok") {
-			toast({ message: "The chart did not download. Nothing changed. Try again in a moment.", tone: "error" });
+			toast({
+				message: loadProblem(r, "The chart did not download. Nothing changed. Try again in a moment."),
+				tone: "error",
+			});
 			return;
 		}
 		const blob = new Blob([kind === "svg" ? r.value.svg : r.value.pdf], {

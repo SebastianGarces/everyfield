@@ -1,18 +1,21 @@
 import * as c from "@everyfield/contracts/documents";
-import type { Database } from "@everyfield/db/client";
+import type { Database, Transaction } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import {
 	createAuthorizedDownload,
 	deleteUnreferencedObject,
+	StorageError,
 	type PrivateStorage,
 	type ResourceAuthorizer,
 } from "@everyfield/db/schema";
 import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import "server-only";
 import type { z } from "zod";
 import { type RequestActor } from "../access/session.ts";
 import { deny, parse, plantViewer, readPlant, rejectInput, settle } from "./access.ts";
-import { churchWriter } from "./church-writes.ts";
+import { churchWriter, stableId } from "./church-writes.ts";
+import { discoveryTemplate, ownTemplateBody } from "./own-templates.ts";
 import { library } from "./catalog.ts";
 import { cleanOverrides } from "./merge.ts";
 import { forSubject } from "./reads.ts";
@@ -33,7 +36,7 @@ import {
 	storeBytes,
 	type Scope,
 } from "./scope.ts";
-import { ImportRejected, readImport } from "./unpack.ts";
+import { parseImport } from "./unpack.ts";
 
 type OwnedRow = {
 	id: string;
@@ -49,10 +52,6 @@ type OwnedRow = {
 	revision_id: string;
 };
 
-/**
- * True when a stored revision body has text: a native body node with a non-blank text node, or a pre-change text
- * revision that is not blank. A body of empty blocks has none, so it never counts as core values or as a copy source.
- */
 const hasText = (body: ReturnType<typeof sql.raw>) =>
 	sql`(CASE WHEN left(${body}, 1) = '{' AND pg_input_is_valid(${body}, 'jsonb')
 		THEN jsonb_path_exists(${body}::jsonb, '$.**.text ? (@ like_regex "[^[:space:]]")')
@@ -86,6 +85,14 @@ function editScope(authority: RequestActor) {
 	return plantScope(viewer);
 }
 
+function ownScope(authority: RequestActor): Scope | null {
+	const account = accountScope(authority);
+	if (account) return account;
+	const viewer = plantViewer(authority);
+	if (!viewer) return null;
+	return { kind: "account", tenantId: viewer.accountId, accountId: viewer.accountId, access: viewer.access };
+}
+
 function generateScope(authority: RequestActor) {
 	const viewer = plantViewer(authority);
 	return viewer ? plantScope(viewer) : null;
@@ -115,19 +122,157 @@ function ownedFrom(row: OwnedRow, tenantId: string) {
 	});
 }
 
+type ScopeOf = (authority: RequestActor) => Scope | null;
+
+function ownedOperations(view: ScopeOf, edit: ScopeOf) {
+	return {
+		async listOwned(db: Database, authority: RequestActor, raw: unknown) {
+			return settle(async () => {
+				parse(c.listOwnedRequest, raw);
+				const scope = view(authority);
+				if (!scope) deny("unavailable");
+				const found = await rowsOf<Omit<OwnedRow, "body"> & { ok: boolean }>(
+					db,
+					sql`SELECT g.ok, d.id, d.tenant_id, d.kind, d.title, d.revision::text AS revision,
+						d.archived_at IS NOT NULL AS archived, d.copied_from_revision_id, d.copied_from_hash, r.content_hash,
+						r.id AS revision_id
+					FROM (SELECT ${gateSql(scope, false)} AS ok) g
+					LEFT JOIN document d ON g.ok AND d.tenant_id = ${scope.tenantId}::uuid AND d.current_revision_id IS NOT NULL
+						AND d.kind NOT IN ('church_document', 'church_template') AND d.archived_at IS NULL
+					LEFT JOIN document_revision r ON r.id = d.current_revision_id AND r.tenant_id = d.tenant_id
+					ORDER BY r.recorded_at DESC NULLS LAST
+					LIMIT ${PAGE}`,
+				);
+				if (found[0]?.ok !== true && found.length > 0) deny("unavailable");
+				if (found.length === 0) deny("unavailable");
+				return c.ownedDocumentPage.parse({
+					documents: found
+						.filter((row) => row.id)
+						.map((row) => ({
+							id: row.id,
+							tenantId: row.tenant_id ?? scope.tenantId,
+							kind: row.kind,
+							title: row.title,
+							revision: row.revision,
+							revisionId: row.revision_id,
+							contentHash: row.content_hash,
+							archived: row.archived,
+							copiedFromRevisionId: row.copied_from_revision_id,
+							copiedFromHash: row.copied_from_hash,
+						})),
+				});
+			});
+		},
+
+		read: (db: Database, authority: RequestActor, raw: unknown) => settle(() => readOwned(db, authority, raw, view)),
+		getAuthorized: (db: Database, authority: RequestActor, raw: unknown) =>
+			settle(() => readOwned(db, authority, raw, view)),
+		async saveNative(db: Database | Transaction, authority: RequestActor, raw: unknown) {
+			return settle(async () => {
+				const input = parse(c.saveNativeRequest, raw);
+				if (!c.nativeText(input.body)) rejectInput("body", "Enter the document text.");
+				const scope = edit(authority);
+				if (!scope) deny("unavailable");
+				const body = JSON.stringify(input.body);
+				const hash = hashOf(body);
+				if (input.expectedRevision === "0") {
+					if (input.documentId) rejectInput("documentId", "A new document has no id.");
+					return createNative(db, scope, input.title, body, hash);
+				}
+				if (!input.documentId) rejectInput("documentId", "Name the document to replace.");
+				return appendNative(db, scope, input.documentId, input.expectedRevision, input.title, body, hash, null);
+			});
+		},
+
+		async archive(db: Database | Transaction, authority: RequestActor, raw: unknown) {
+			return settle(async () => {
+				const input = parse(c.documentRevisionRequest, raw);
+				const scope = edit(authority);
+				if (!scope) deny("unavailable");
+				const row = await mutateOwned(db, scope, input.documentId, input.expectedRevision, "archive");
+				if (row === "conflict") deny("conflict");
+				if (row === "deny" || !row) deny("unavailable");
+				return row;
+			});
+		},
+
+		async designateCoreValues(db: Database | Transaction, authority: RequestActor, raw: unknown) {
+			return settle(async () => {
+				const input = parse(c.documentRevisionRequest, raw);
+				const scope = edit(authority);
+				if (!scope) deny("unavailable");
+				const row = await mutateOwned(db, scope, input.documentId, input.expectedRevision, "designate");
+				if (row === "conflict") deny("conflict");
+				if (row === "deny" || !row) deny("unavailable");
+				return row;
+			});
+		},
+
+		async importTextOrWord(
+			db: Database | Transaction,
+			authority: RequestActor,
+			raw: unknown,
+			storage: PrivateStorage | null,
+		) {
+			return settle(async () => {
+				const input = parse(c.importDocumentRequest, raw);
+				const scope = edit(authority);
+				if (!scope) deny("unavailable");
+				const read = parseImport(input.bytes, input.format);
+				if ("problem" in read) rejectInput("bytes", read.problem);
+				const body = JSON.stringify(read.body);
+				const hash = hashOf(body);
+				const replay = await rowsOf<OwnedRow & { ok: boolean; stored_hash: string | null }>(
+					db,
+					sql`SELECT g.ok, d.id, d.tenant_id, d.kind, d.title, d.revision::text AS revision,
+						d.archived_at IS NOT NULL AS archived, d.copied_from_revision_id, d.copied_from_hash,
+						r.body, r.content_hash, r.id AS revision_id, a.after_value->>'hash' AS stored_hash
+					FROM (SELECT ${gateSql(scope, true)} AS ok) g
+					LEFT JOIN audit_event a ON g.ok AND a.tenant_id = ${scope.tenantId}::uuid AND a.request_key = ${input.requestKey}
+						AND a.action = 'documents.imported'
+					LEFT JOIN document d ON d.id = a.subject_id AND d.tenant_id = a.tenant_id
+					LEFT JOIN document_revision r ON r.id = d.current_revision_id AND r.tenant_id = d.tenant_id`,
+				);
+				if (replay[0]?.ok !== true) deny("unavailable");
+				if (replay[0]?.stored_hash) {
+					if (replay[0].content_hash === hash && replay[0].id) return ownedFrom(replay[0], scope.tenantId);
+					deny("conflict");
+				}
+				const file = await storeBytes(
+					db,
+					storage,
+					scope,
+					"native_import",
+					input.format === "text" ? "text/plain" : MEDIA.docx,
+					input.bytes,
+					`import:${scope.tenantId}:${input.requestKey}`,
+				);
+				const imported = { objectId: file.id, format: input.format, hash, requestKey: input.requestKey };
+				if (input.expectedRevision === "0") {
+					if (input.documentId) rejectInput("documentId", "A new document has no id.");
+					return createNative(db, scope, input.title, body, hash, imported);
+				}
+				if (!input.documentId) rejectInput("documentId", "Name the document to replace.");
+				return appendNative(db, scope, input.documentId, input.expectedRevision, input.title, body, hash, imported);
+			});
+		},
+	};
+}
+
 const generatedWriter = {
-	async generate(db: Database, authority: RequestActor, raw: unknown, storage: PrivateStorage | null) {
+	...ownedOperations(viewScope, editScope),
+	async generate(db: Database | Transaction, authority: RequestActor, raw: unknown, storage: PrivateStorage | null) {
 		return settle(async () => {
 			const input = parse(c.generateRequest, raw);
 			const cleaned = cleanOverrides(input.overrides);
 			if (!cleaned.ok) rejectInput(cleaned.path, cleaned.problem);
 			const scope = generateScope(authority);
-			if (!scope) deny();
+			if (!scope) deny("unavailable");
 			const loaded = await library();
 			const template = loaded.templates.find((item) => item.id === input.templateId);
-			if (!template) deny();
+			if (!template) deny("unavailable");
 			if (!template.formats.includes(input.format)) rejectInput("format", "Format is not on this template.");
-			if (template.name.length > 200) deny();
+			if (template.name.length > 200) deny("unavailable");
 			const plant = await readPlant(
 				db,
 				{ ...scope, plantId: scope.tenantId },
@@ -136,42 +281,32 @@ const generatedWriter = {
 					meetingId: input.meetingId ?? null,
 					teamId: input.teamId ?? null,
 				},
-			);
-			if (!plant.open) deny();
-			if (!plant.subjectOk) deny("invalid_subject");
-			// The preview's own resolve and render, so the file holds the bytes the preview showed for this subject.
-			const done = forSubject(loaded, template, input.format, cleaned.values, scope.tenantId, plant, input.meetingId);
-			const resolved = done.merge;
-			const inputs = resolved.fields.map((field) => ({ key: field.key, value: field.value, source: field.source }));
-			const stored = await rowsOf<{
-				id: string;
-				template_version: string;
-				saved_template_name: string;
-				format: "pdf" | "docx" | "xlsx";
-				download_name: string;
-				generated_at: Date | string;
-				creator_account_id: string | null;
-				revision: string;
-				sha256: string;
-				byte_count: string | number;
-				same: boolean;
-			}>(
-				db,
-				sql`SELECT gd.id, gd.template_version, gd.saved_template_name, gd.format, gd.download_name, gd.generated_at,
-					gd.creator_account_id, gd.revision::text AS revision, f.sha256, f.byte_count,
-					(gd.template_id = ${template.id} AND gd.template_version = ${loaded.version} AND gd.format = ${input.format}
-						AND gd.inputs = ${JSON.stringify(inputs)}::jsonb) AS same
+				sql`(SELECT json_build_object('id', gd.id, 'template_id', gd.template_id, 'template_version', gd.template_version,
+					'saved_template_name', gd.saved_template_name, 'format', gd.format, 'download_name', gd.download_name,
+					'generated_at', gd.generated_at, 'creator_account_id', gd.creator_account_id, 'revision', gd.revision::text,
+					'sha256', f.sha256, 'byte_count', f.byte_count, 'inputs', gd.inputs)
 				FROM generated_document gd
 				JOIN file_object f ON f.id = gd.object_id AND f.tenant_id = gd.tenant_id AND f.state = 'ready'
 				WHERE gd.tenant_id = ${scope.tenantId}::uuid AND gd.request_key = ${input.requestKey}
-					AND ${gateSql(scope, false)}`,
+					AND ${gateSql(scope, false)})`,
 			);
-			const prior = stored[0];
-			if (prior?.same) return generatedFrom(prior, scope.tenantId, template.id);
-			if (prior) deny("conflict");
+			if (!plant.open) deny("unavailable");
+			if (!plant.subjectOk) deny("invalid_subject");
+			const done = forSubject(loaded, template, input.format, cleaned.values, scope.tenantId, plant, input.meetingId);
+			const resolved = done.merge;
+			const inputs = resolved.fields.map((field) => ({ key: field.key, value: field.value, source: field.source }));
+			const prior = plant.extra as
+				(Parameters<typeof generatedFrom>[0] & { template_id: string; inputs: unknown }) | null;
+			if (prior) {
+				const same =
+					prior.template_id === template.id &&
+					prior.template_version === loaded.version &&
+					prior.format === input.format &&
+					isDeepStrictEqual(prior.inputs, JSON.parse(JSON.stringify(inputs)));
+				if (!same) deny("conflict");
+				return generatedFrom(prior, scope.tenantId, template.id);
+			}
 			if (!resolved.complete) rejectInput("overrides", "A required merge field is empty.");
-			// D-109, D-418: the network's statement and the brand kit print as they stand now and are not inputs, so a replay
-			// on the same key returns the file saved earlier.
 			const bytes = await done.render(db, storage, authority);
 			if (!bytes) rejectInput("overrides", "A required merge field is empty.");
 			if (bytes.length > ARTIFACT_MAX) deny("render_failed");
@@ -222,7 +357,7 @@ const generatedWriter = {
 						(SELECT count(*) FROM aud) AS audited`,
 				);
 				const row = inserted[0];
-				if (!row?.ok) deny();
+				if (!row?.ok) deny("unavailable");
 				if (row.id && row.generated_at && row.revision)
 					return c.generatedDocument.parse({
 						id: row.id,
@@ -242,7 +377,7 @@ const generatedWriter = {
 					});
 			} catch (error) {
 				if (postgresCode(error) !== "23505") {
-					if (postgresCode(error) === "42501" || postgresCode(error) === "23514") deny();
+					if (postgresCode(error) === "42501" || postgresCode(error) === "23514") deny("unavailable");
 					throw error;
 				}
 			}
@@ -264,18 +399,18 @@ const generatedWriter = {
 	async download(db: Database, authority: RequestActor, raw: unknown, storage: PrivateStorage | null) {
 		return settle(async () => {
 			const input = parse(c.generatedDocumentRequest, raw);
-			if (!storage) deny();
+			if (!storage) deny("unavailable");
 			const scope = generateScope(authority);
-			if (!scope) deny();
-			const found = await rowsOf<{ object_id: string }>(
+			if (!scope) deny("unavailable");
+			const found = await rowsOf<{ object_id: string; download_name: string }>(
 				db,
-				sql`SELECT f.id AS object_id
+				sql`SELECT f.id AS object_id, gd.download_name
 				FROM generated_document gd
 				JOIN file_object f ON f.id = gd.object_id AND f.tenant_id = gd.tenant_id AND f.state = 'ready'
 				WHERE gd.id = ${input.documentId}::uuid AND gd.tenant_id = ${scope.tenantId}::uuid
 					AND ${gateSql(scope, false)}`,
 			);
-			if (!found[0]) deny();
+			if (!found[0]) deny("unavailable");
 			const authorize: ResourceAuthorizer = async (tx, file, intent) => {
 				if (intent !== "read") return null;
 				const allowed = await rowsOf<{ ok: boolean }>(
@@ -289,78 +424,37 @@ const generatedWriter = {
 				return { kind: "account", actorId: scope.accountId };
 			};
 			try {
-				return c.downloadResult.parse(await createAuthorizedDownload(db, storage, authorize, found[0].object_id));
+				return c.downloadResult.parse(
+					await createAuthorizedDownload(db, storage, authorize, found[0].object_id, found[0].download_name),
+				);
 			} catch (error) {
 				return refuseStorage(error);
 			}
 		});
 	},
 
-	async "history.list"(db: Database, authority: RequestActor, raw: unknown) {
+	async "history.list"(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 		return settle(async () => {
 			parse(c.listHistoryRequest, raw);
 			const scope = generateScope(authority);
-			if (!scope) deny();
+			if (!scope) deny("unavailable");
 			const found = await historyRows(db, scope, null);
-			return c.generatedHistory.parse({
+			return {
 				entries: found.map((row) => generatedFrom(row, scope.tenantId, row.template_id)),
-			});
+			} satisfies z.output<typeof c.generatedHistory>;
 		});
 	},
 
-	async "history.get"(db: Database, authority: RequestActor, raw: unknown) {
+	async "history.get"(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 		return settle(async () => {
 			const input = parse(c.generatedDocumentRequest, raw);
 			const scope = generateScope(authority);
-			if (!scope) deny();
+			if (!scope) deny("unavailable");
 			const found = await historyRows(db, scope, input.documentId);
-			if (!found[0]) deny();
+			if (!found[0]) deny("unavailable");
 			return generatedFrom(found[0], scope.tenantId, found[0].template_id);
 		});
 	},
-
-	async listOwned(db: Database, authority: RequestActor, raw: unknown) {
-		return settle(async () => {
-			parse(c.listOwnedRequest, raw);
-			const scope = viewScope(authority);
-			if (!scope) deny();
-			const found = await rowsOf<Omit<OwnedRow, "body"> & { ok: boolean }>(
-				db,
-				sql`SELECT g.ok, d.id, d.tenant_id, d.kind, d.title, d.revision::text AS revision,
-					d.archived_at IS NOT NULL AS archived, d.copied_from_revision_id, d.copied_from_hash, r.content_hash,
-					r.id AS revision_id
-				FROM (SELECT ${gateSql(scope, false)} AS ok) g
-				LEFT JOIN document d ON g.ok AND d.tenant_id = ${scope.tenantId}::uuid AND d.current_revision_id IS NOT NULL
-					AND d.kind NOT IN ('church_document', 'church_template') AND d.archived_at IS NULL
-				LEFT JOIN document_revision r ON r.id = d.current_revision_id AND r.tenant_id = d.tenant_id
-				ORDER BY r.recorded_at DESC NULLS LAST
-				LIMIT ${PAGE}`,
-			);
-			if (found[0]?.ok !== true && found.length > 0) deny();
-			if (found.length === 0) deny();
-			// One parse of the page checks every row once.
-			return c.ownedDocumentPage.parse({
-				documents: found
-					.filter((row) => row.id)
-					.map((row) => ({
-						id: row.id,
-						tenantId: row.tenant_id ?? scope.tenantId,
-						kind: row.kind,
-						title: row.title,
-						revision: row.revision,
-						revisionId: row.revision_id,
-						contentHash: row.content_hash,
-						archived: row.archived,
-						copiedFromRevisionId: row.copied_from_revision_id,
-						copiedFromHash: row.copied_from_hash,
-					})),
-			});
-		});
-	},
-
-	read: readOwnedDocument,
-	/** The catalog's name for `read` (D-878): the same operation, kept so its catalog entry and tenancy case hold. */
-	getAuthorized: readOwnedDocument,
 
 	createFromTemplate: churchWriter.createFromTemplate,
 	setBranding: churchWriter.setBranding,
@@ -387,7 +481,7 @@ const generatedWriter = {
 		return settle(async () => {
 			parse(c.readEvidenceRequest, raw);
 			const scope = viewScope(authority);
-			if (!scope) deny();
+			if (!scope) deny("unavailable");
 			const found = await rowsOf<{ ok: boolean; id: string | null; body: string | null }>(
 				db,
 				sql`SELECT g.ok, d.id, r.body
@@ -399,120 +493,19 @@ const generatedWriter = {
 				ORDER BY r.recorded_at DESC NULLS LAST
 				LIMIT 1`,
 			);
-			if (!found[0] || found[0].ok !== true) deny();
-			// The evidence is the plain text of the body: lines in reading order, never the stored JSON.
+			if (!found[0] || found[0].ok !== true) deny("unavailable");
 			const text = found[0].body ? c.nativeText(c.readNative(found[0].body).body) : "";
-			if (!found[0].id || !text) return c.coreValuesEvidence.parse({ documentId: null, text: null });
+			if (!found[0].id || !text)
+				return { documentId: null, text: null } satisfies z.output<typeof c.coreValuesEvidence>;
 			return c.coreValuesEvidence.parse({ documentId: found[0].id, text });
 		});
 	},
 
-	async saveNative(db: Database, authority: RequestActor, raw: unknown) {
-		return settle(async () => {
-			const input = parse(c.saveNativeRequest, raw);
-			if (!c.nativeText(input.body)) rejectInput("body", "Enter the document text.");
-			const scope = editScope(authority);
-			if (!scope) deny();
-			const body = JSON.stringify(input.body);
-			const hash = hashOf(body);
-			if (input.expectedRevision === "0") {
-				if (input.documentId) rejectInput("documentId", "A new document has no id.");
-				return createNative(db, scope, input.title, body, hash);
-			}
-			if (!input.documentId) rejectInput("documentId", "Name the document to replace.");
-			return appendNative(db, scope, input.documentId, input.expectedRevision, input.title, body, hash, null);
-		});
-	},
-
-	async archive(db: Database, authority: RequestActor, raw: unknown) {
-		return settle(async () => {
-			const input = parse(c.documentRevisionRequest, raw);
-			const scope = editScope(authority);
-			if (!scope) deny();
-			const row = await mutateOwned(db, scope, input.documentId, input.expectedRevision, "archive");
-			if (row === "conflict") deny("conflict");
-			if (row === "deny" || !row) deny();
-			return row;
-		});
-	},
-
-	async designateCoreValues(db: Database, authority: RequestActor, raw: unknown) {
-		return settle(async () => {
-			const input = parse(c.documentRevisionRequest, raw);
-			const scope = editScope(authority);
-			if (!scope) deny();
-			const row = await mutateOwned(db, scope, input.documentId, input.expectedRevision, "designate");
-			if (row === "conflict") deny("conflict");
-			if (row === "deny" || !row) deny();
-			return row;
-		});
-	},
-
-	async importTextOrWord(db: Database, authority: RequestActor, raw: unknown, storage: PrivateStorage | null) {
-		return settle(async () => {
-			const input = parse(c.importDocumentRequest, raw);
-			const scope = editScope(authority);
-			if (!scope) deny();
-			let read: c.DocNode;
-			try {
-				read = readImport(input.bytes, input.format);
-			} catch (error) {
-				if (error instanceof ImportRejected) rejectInput("bytes", error.message);
-				throw error;
-			}
-			// Text lands as one paragraph for each line, a Word file with its headings, lists and links. Either passes the
-			// same native body rules as any save before anything is written.
-			const parsed = c.nativeBody.safeParse(read);
-			if (!parsed.success) rejectInput("bytes", "This file is too large for one document.");
-			const body = JSON.stringify(parsed.data);
-			const hash = hashOf(body);
-			const replay = await rowsOf<OwnedRow & { ok: boolean; stored_hash: string | null }>(
-				db,
-				sql`SELECT g.ok, d.id, d.tenant_id, d.kind, d.title, d.revision::text AS revision,
-					d.archived_at IS NOT NULL AS archived, d.copied_from_revision_id, d.copied_from_hash,
-					r.body, r.content_hash, r.id AS revision_id, a.after_value->>'hash' AS stored_hash
-				FROM (SELECT ${gateSql(scope, true)} AS ok) g
-				LEFT JOIN audit_event a ON g.ok AND a.tenant_id = ${scope.tenantId}::uuid AND a.request_key = ${input.requestKey}
-					AND a.action = 'documents.imported'
-				LEFT JOIN document d ON d.id = a.subject_id AND d.tenant_id = a.tenant_id
-				LEFT JOIN document_revision r ON r.id = d.current_revision_id AND r.tenant_id = d.tenant_id`,
-			);
-			if (replay[0]?.ok !== true) deny();
-			if (replay[0]?.stored_hash) {
-				if (replay[0].content_hash === hash && replay[0].id) return ownedFrom(replay[0], scope.tenantId);
-				deny("conflict");
-			}
-			const file = await storeBytes(
-				db,
-				storage,
-				scope,
-				"native_import",
-				input.format === "text" ? "text/plain" : MEDIA.docx,
-				input.bytes,
-				`import:${scope.tenantId}:${input.requestKey}`,
-			);
-			const imported = { objectId: file.id, format: input.format, hash, requestKey: input.requestKey };
-			if (input.expectedRevision === "0") {
-				if (input.documentId) rejectInput("documentId", "A new document has no id.");
-				return createNative(db, scope, input.title, body, hash, imported);
-			}
-			if (!input.documentId) rejectInput("documentId", "Name the document to replace.");
-			return appendNative(db, scope, input.documentId, input.expectedRevision, input.title, body, hash, imported);
-		});
-	},
-
-	/**
-	 * Use for this church: an Owner or Admin copies the current revision of one of their own account documents into one
-	 * new church document. The original does not change, and a later edit of it does not reach the copy. One statement
-	 * checks the seat, the source and the request key, writes the copy and its `documents.copied` audit row. The same
-	 * key returns the same copy; a key used for another source is a conflict. Two racing attempts with one key meet the
-	 * unique audit key: the loser runs the statement once more and finds the winner's copy.
-	 */
 	async useForChurch(db: Database, authority: RequestActor, raw: unknown) {
 		return settle(async () => {
 			const input = parse(c.useForChurchRequest, raw);
 			const scope = copyScope(authority);
-			if (!scope) deny();
+			if (!scope) deny("unavailable");
 			let row: Awaited<ReturnType<typeof copyForChurch>>;
 			try {
 				row = await copyForChurch(db, scope, input);
@@ -520,10 +513,10 @@ const generatedWriter = {
 				if (postgresCode(error) !== "23505") throw error;
 				row = await rerun(db, (bound) => copyForChurch(bound, scope, input));
 			}
-			if (!row?.ok) deny();
+			if (!row?.ok) deny("unavailable");
 			if (row.prior_id) {
 				if (row.prior_source !== input.documentId) deny("conflict");
-				if (!row.prior_title || !row.prior_revision_id || row.prior_body === null) deny();
+				if (!row.prior_title || !row.prior_revision_id || row.prior_body === null) deny("unavailable");
 				return ownedFrom(
 					{
 						id: row.prior_id,
@@ -540,20 +533,16 @@ const generatedWriter = {
 					scope.tenantId,
 				);
 			}
-			if (!row.id) deny();
+			if (!row.id) deny("unavailable");
 			return ownedFrom(row as OwnedRow, scope.tenantId);
 		});
 	},
 
-	/**
-	 * What Use for this church offers: the Owner's or Admin's own account documents that are not archived and have
-	 * text, newest first, without their bodies. One statement; the seat check is in it.
-	 */
 	async listCopySources(db: Database, authority: RequestActor, raw: unknown) {
 		return settle(async () => {
 			parse(c.listCopySourcesRequest, raw);
 			const scope = copyScope(authority);
-			if (!scope) deny();
+			if (!scope) deny("unavailable");
 			const found = await rowsOf<{
 				ok: boolean;
 				id: string | null;
@@ -570,7 +559,7 @@ const generatedWriter = {
 				ORDER BY r.recorded_at DESC NULLS LAST
 				LIMIT ${PAGE}`,
 			);
-			if (found[0]?.ok !== true) deny();
+			if (found[0]?.ok !== true) deny("unavailable");
 			return c.copySourcePage.parse({
 				documents: found
 					.filter((row) => row.id && row.revision_id)
@@ -589,20 +578,15 @@ const generatedWriter = {
 				);
 				return { removed: Number(found[0]?.removed ?? 0) };
 			} catch (error) {
-				if (postgresCode(error) === "42501") deny();
+				if (postgresCode(error) === "42501") deny("unavailable");
 				throw error;
 			}
 		});
 	},
 
-	/**
-	 * Purges up to 20 stored files nothing references once their staging window has passed. A file stays `ready` and
-	 * unreferenced between its upload and the write that refers to it (a saved export, a brand asset before Save), so a
-	 * file inside its window is never a candidate; the scheduled runner calls this every minute (D-879).
-	 */
 	async reconcileOrphans(db: Database, storage: PrivateStorage | null) {
 		return settle(async () => {
-			if (!storage) deny();
+			if (!storage) deny("unavailable");
 			const candidates = await rowsOf<{ id: string }>(
 				db,
 				sql`SELECT id FROM file_object
@@ -622,7 +606,7 @@ const generatedWriter = {
 					if (result.status === "inaccessible") purged += 1;
 					else unknown += 1;
 				} catch (error) {
-					if (error instanceof Error && error.message === "unavailable") continue;
+					if (error instanceof StorageError && error.code === "unavailable") continue;
 					throw error;
 				}
 			}
@@ -631,14 +615,10 @@ const generatedWriter = {
 	},
 };
 
-async function readOwnedDocument(db: Database, authority: RequestActor, raw: unknown) {
-	return settle(() => readOwned(db, authority, raw));
-}
-
-async function readOwned(db: Database, authority: RequestActor, raw: unknown) {
+async function readOwned(db: Database | Transaction, authority: RequestActor, raw: unknown, view: ScopeOf) {
 	const input = parse(c.ownedDocumentRequest, raw);
-	const scope = viewScope(authority);
-	if (!scope) deny();
+	const scope = view(authority);
+	if (!scope) deny("unavailable");
 	const found = await rowsOf<OwnedRow & { ok: boolean }>(
 		db,
 		sql`SELECT g.ok, d.id, d.tenant_id, d.kind, d.title, d.revision::text AS revision,
@@ -650,15 +630,10 @@ async function readOwned(db: Database, authority: RequestActor, raw: unknown) {
 			AND d.kind NOT IN ('church_document', 'church_template')
 		LEFT JOIN document_revision r ON r.id = d.current_revision_id AND r.tenant_id = d.tenant_id`,
 	);
-	if (!found[0]?.ok || !found[0].id) deny();
+	if (!found[0]?.ok || !found[0].id) deny("unavailable");
 	return ownedFrom(found[0], scope.tenantId);
 }
 
-/**
- * The copy statement. A request key already on a `documents.copied` audit row of this church plant answers with that
- * copy (`prior_*`) and writes nothing. Otherwise the source must be the actor's own live native or core-values
- * document, its current revision the one the request names, with text; the copy is a plain native document.
- */
 async function copyForChurch(db: Database, scope: Scope, input: z.output<typeof c.useForChurchRequest>) {
 	const docId = randomUUID();
 	const revId = randomUUID();
@@ -740,10 +715,87 @@ async function copyForChurch(db: Database, scope: Scope, input: z.output<typeof 
 	return found[0];
 }
 
+async function createOwnFromTemplate(db: Database | Transaction, authority: RequestActor, raw: unknown) {
+	return settle(async () => {
+		const input = parse(c.createOwnFromTemplateRequest, raw);
+		const scope = accountScope(authority);
+		if (!scope) deny("unavailable");
+		const template = discoveryTemplate(input.templateId) ?? deny("unavailable");
+		const docId = stableId(scope.tenantId, "own-template", input.requestKey);
+		const open = sql`${gateSql(scope, true)} AND EXISTS(SELECT FROM discovery x
+			WHERE x.account_id = ${scope.accountId}::uuid AND x.converted_at IS NULL)`;
+		const prior = sql`(SELECT a.after_value->>'template' FROM audit_event a WHERE a.tenant_id = ${scope.tenantId}::uuid
+			AND a.request_key = ${input.requestKey} AND a.action = 'documents.created_from_template')`;
+		const replay = (chosen: string | null | undefined) =>
+			chosen === template.id ? readOwned(db, authority, { documentId: docId }, ownScope) : deny("conflict");
+		const [facts] = await rowsOf<{ ok: boolean; name: string | null; prior: string | null }>(
+			db,
+			sql`SELECT ${open} AS ok, (SELECT i.display_name FROM seat_identity(${scope.accountId}::uuid) i) AS name,
+				${prior} AS prior`,
+		);
+		if (!facts?.ok) deny("unavailable");
+		if (facts.prior !== null) return replay(facts.prior);
+		const body = JSON.stringify(ownTemplateBody(template, facts.name));
+		const hash = hashOf(body);
+		const revId = stableId(scope.tenantId, "own-template-revision", input.requestKey);
+		let found: { ok: boolean; id: string | null; revision: string | null }[];
+		try {
+			found = await rowsOf(
+				db,
+				sql`WITH gate AS (SELECT ${open} AS ok),
+				inserted AS (
+					INSERT INTO document (id, tenant_id, kind, title, current_revision_id, revision)
+					SELECT ${docId}::uuid, ${scope.tenantId}::uuid, 'native', ${template.title}, ${revId}::uuid, 1
+					FROM gate WHERE ok
+					RETURNING id, tenant_id, revision::text AS revision
+				),
+				added AS (
+					INSERT INTO document_revision (id, tenant_id, document_id, version_number, body, content_hash, published_at, recorded_at)
+					SELECT ${revId}::uuid, inserted.tenant_id, inserted.id, 1, ${body}, ${hash}, clock_timestamp(), clock_timestamp()
+					FROM inserted
+					RETURNING id
+				),
+				aud AS (
+					INSERT INTO audit_event (
+						tenant_id, actor_id, action, kind, subject_id, occurred_at, recorded_at, event_key, request_key, after_value, metadata
+					)
+					SELECT ${scope.tenantId}::uuid, ${scope.accountId}::uuid, 'documents.created_from_template', 'create', inserted.id,
+						clock_timestamp(), clock_timestamp(), 'document:' || inserted.id::text || ':1', ${input.requestKey},
+						jsonb_build_object('template', ${template.id}::text), '{}'::jsonb
+					FROM inserted
+					RETURNING id
+				)
+				SELECT (SELECT ok FROM gate) AS ok, (SELECT id FROM inserted) AS id, (SELECT revision FROM inserted) AS revision`,
+			);
+		} catch (error) {
+			if (postgresCode(error) !== "23505") throw error;
+			const [raced] = await rowsOf<{ prior: string | null }>(db, sql`SELECT ${prior} AS prior`);
+			return replay(raced?.prior);
+		}
+		const row = found[0];
+		if (!row?.ok || !row.id || !row.revision) deny("unavailable");
+		return ownedFrom(
+			{
+				id: row.id,
+				kind: "native",
+				title: template.title,
+				body,
+				revision: row.revision,
+				content_hash: hash,
+				archived: false,
+				copied_from_revision_id: null,
+				copied_from_hash: null,
+				revision_id: revId,
+			},
+			scope.tenantId,
+		);
+	});
+}
+
 type ImportLink = { objectId: string; format: "text" | "docx"; hash: string; requestKey: string };
 
 async function createNative(
-	db: Database,
+	db: Database | Transaction,
 	scope: Scope,
 	title: string,
 	body: string,
@@ -789,7 +841,7 @@ async function createNative(
 			(SELECT count(*) FROM added) AS written, (SELECT count(*) FROM aud) AS audited`,
 	);
 	const row = found[0];
-	if (!row?.ok || !row.id || !row.revision) deny();
+	if (!row?.ok || !row.id || !row.revision) deny("unavailable");
 	return ownedFrom(
 		{
 			id: row.id,
@@ -808,7 +860,7 @@ async function createNative(
 }
 
 async function appendNative(
-	db: Database,
+	db: Database | Transaction,
 	scope: Scope,
 	documentId: string,
 	expected: string,
@@ -848,26 +900,26 @@ async function appendNative(
 			JOIN gate ON gate.ok
 			WHERE d.id = ${documentId}::uuid AND d.tenant_id = ${scope.tenantId}::uuid AND d.kind IN ('native', 'core_values')
 		),
+		updated AS (
+			UPDATE document SET current_revision_id = ${revId}::uuid, title = ${title}, revision = document.revision + 1
+			FROM existing
+			WHERE document.id = existing.id AND existing.revision = ${expected}
+				AND document.archived_at IS NULL AND document.revision::text = existing.revision
+			RETURNING document.id, document.tenant_id, document.kind, document.title, document.revision::text AS revision,
+				document.copied_from_revision_id, document.copied_from_hash
+		),
 		added AS (
 			INSERT INTO document_revision (
 				id, tenant_id, document_id, version_number, body, content_hash, import_object_id, import_format, import_state,
 				published_at, recorded_at
 			)
-			SELECT ${revId}::uuid, existing.tenant_id, existing.id,
-				(SELECT coalesce(max(version_number), 0) + 1 FROM document_revision prior WHERE prior.document_id = existing.id),
+			SELECT ${revId}::uuid, updated.tenant_id, updated.id,
+				(SELECT coalesce(max(version_number), 0) + 1 FROM document_revision prior WHERE prior.document_id = updated.id),
 				${body}, ${hash}, ${imported?.objectId ?? null}::uuid, ${imported?.format ?? null},
 				CASE WHEN ${imported ? "ready" : null}::text IS NULL THEN NULL ELSE 'ready' END,
 				clock_timestamp(), clock_timestamp()
-			FROM existing
-			WHERE existing.archived_at IS NULL AND existing.revision = ${expected}
-			RETURNING id, document_id
-		),
-		updated AS (
-			UPDATE document SET current_revision_id = added.id, title = ${title}, revision = document.revision + 1
-			FROM added
-			WHERE document.id = added.document_id
-			RETURNING document.id, document.tenant_id, document.kind, document.title, document.revision::text AS revision,
-				document.copied_from_revision_id, document.copied_from_hash
+			FROM updated
+			RETURNING id
 		),
 		aud AS (
 			INSERT INTO audit_event (
@@ -894,10 +946,10 @@ async function appendNative(
 		throw error;
 	}
 	const row = found[0];
-	if (!row?.ok) deny();
-	if (!row.found || !row.prior_revision) deny();
+	if (!row?.ok) deny("unavailable");
+	if (!row.found || !row.prior_revision) deny("unavailable");
 	if (!sameRevision(row.prior_revision, expected)) deny("conflict");
-	if (row.archived) deny();
+	if (row.archived) deny("unavailable");
 	if (!row.stored || !row.next_revision) deny("conflict");
 	return ownedFrom(
 		{
@@ -916,8 +968,16 @@ async function appendNative(
 	);
 }
 
+const designationReplay = (
+	scope: Scope,
+	expected: string,
+) => sql`(SELECT x.kind = 'core_values' AND x.revision <> ${expected}
+	AND EXISTS (SELECT FROM audit_event e WHERE e.tenant_id = ${scope.tenantId}::uuid
+		AND e.actor_id = ${scope.accountId}::uuid AND e.action = 'documents.designated' AND e.subject_id = x.id
+		AND e.after_revision::text = x.revision AND e.after_revision = ${expected}::bigint + 1) FROM existing x)`;
+
 async function mutateOwned(
-	db: Database,
+	db: Database | Transaction,
 	scope: Scope,
 	documentId: string,
 	expected: string,
@@ -932,6 +992,7 @@ async function mutateOwned(
 			next_revision: string | null;
 			eligible: boolean | null;
 			prior_kind: OwnedRow["kind"] | null;
+			retried: boolean | null;
 		}
 	>(
 		db,
@@ -950,7 +1011,8 @@ async function mutateOwned(
 				kind = CASE WHEN ${action} = 'designate' THEN 'core_values' ELSE document.kind END,
 				revision = document.revision + 1
 			FROM existing
-			WHERE document.id = existing.id AND existing.archived_at IS NULL AND existing.revision = ${expected}
+			WHERE document.id = existing.id AND document.archived_at IS NULL AND existing.revision = ${expected}
+				AND document.revision::text = existing.revision
 				AND (${action} <> 'designate' OR (
 					existing.kind = 'native' AND ${hasText(sql.raw("existing.body"))}
 					AND (existing.import_state IS NULL OR existing.import_state = 'ready')
@@ -978,11 +1040,12 @@ async function mutateOwned(
 			(SELECT copied_from_hash FROM existing) AS copied_from_hash,
 			(SELECT id FROM updated) AS stored, (SELECT revision FROM updated) AS next_revision,
 			(SELECT kind FROM updated) AS kind, (SELECT archived_at IS NOT NULL FROM updated) AS next_archived,
-			(SELECT count(*) FROM aud) AS audited`,
+			(SELECT count(*) FROM aud) AS audited,
+			${action === "designate" ? designationReplay(scope, expected) : sql`false`} AS retried`,
 	);
 	const row = found[0];
 	if (!row?.ok || !row.found || !row.prior_revision) return "deny" as const;
-	if (!sameRevision(row.prior_revision, expected)) return "conflict" as const;
+	if (!sameRevision(row.prior_revision, expected) && !row.retried) return "conflict" as const;
 	if (action === "archive" && row.archived)
 		return ownedFrom(
 			{ ...row, id: row.found, kind: row.prior_kind ?? row.kind, revision: row.prior_revision },
@@ -990,7 +1053,10 @@ async function mutateOwned(
 		);
 	if (action === "designate" && row.prior_kind === "core_values" && row.eligible && !row.archived)
 		return ownedFrom({ ...row, id: row.found, kind: "core_values", revision: row.prior_revision }, scope.tenantId);
-	if (!row.stored || !row.next_revision) return "deny" as const;
+	if (!row.stored || !row.next_revision) {
+		const allowed = !row.archived && (action === "archive" || (row.prior_kind === "native" && row.eligible));
+		return allowed ? ("conflict" as const) : ("deny" as const);
+	}
 	return ownedFrom(
 		{
 			...row,
@@ -1008,50 +1074,56 @@ type GeneratedDocument = z.infer<typeof c.generatedDocument>;
 type GeneratedHistory = z.infer<typeof c.generatedHistory>;
 type OwnedDocument = z.infer<typeof c.ownedDocument>;
 
-/**
- * `documents.history.list` and `documents.history.get`: the revisions of a Church Document when the request names a
- * document (and a revision), the saved files of the church plant otherwise.
- */
-function historyList(db: Database, authority: RequestActor, raw: { documentId: string }): Reply<c.ChurchRevisionList>;
-function historyList(db: Database, authority: RequestActor, raw: unknown): Reply<GeneratedHistory>;
-function historyList(db: Database, authority: RequestActor, raw: unknown) {
+function historyList(
+	db: Database | Transaction,
+	authority: RequestActor,
+	raw: { documentId: string },
+): Reply<c.ChurchRevisionList>;
+function historyList(db: Database | Transaction, authority: RequestActor, raw: unknown): Reply<GeneratedHistory>;
+function historyList(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	if (typeof raw === "object" && raw !== null && "documentId" in raw)
 		return churchWriter["history.list.church"](db, authority, raw);
 	return generatedWriter["history.list"](db, authority, raw);
 }
 function historyGet(
-	db: Database,
+	db: Database | Transaction,
 	authority: RequestActor,
 	raw: { documentId: string; revision: number },
 ): Reply<c.ChurchRevision>;
-function historyGet(db: Database, authority: RequestActor, raw: unknown): Reply<GeneratedDocument>;
-function historyGet(db: Database, authority: RequestActor, raw: unknown) {
+function historyGet(db: Database | Transaction, authority: RequestActor, raw: unknown): Reply<GeneratedDocument>;
+function historyGet(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	if (typeof raw === "object" && raw !== null && "revision" in raw)
 		return churchWriter["history.get.church"](db, authority, raw);
 	return generatedWriter["history.get"](db, authority, raw);
 }
 
-/**
- * `documents.saveNative`: a title and a native body node save a plain native document; a request without a title saves
- * a Church Document, whose parser accepts only an everyfield.doc/1 document and refuses an old block list with
- * invalid_input. The stored kind decides what each may change: the plain save's statement writes only a native or
- * core-values document and the Church Document save's only a Church Document, so a save on the other kind writes
- * nothing (D-224).
- */
 function saveNative(
-	db: Database,
+	db: Database | Transaction,
 	authority: RequestActor,
 	raw: z.input<typeof c.saveChurchRequest>,
 ): Reply<c.ChurchDocument>;
-function saveNative(db: Database, authority: RequestActor, raw: unknown): Reply<OwnedDocument>;
-function saveNative(db: Database, authority: RequestActor, raw: unknown) {
+function saveNative(db: Database | Transaction, authority: RequestActor, raw: unknown): Reply<OwnedDocument>;
+function saveNative(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	if (typeof raw === "object" && raw !== null && !("title" in raw))
 		return settle(() => churchWriter.saveChurch(db, authority, parse(c.saveChurchRequest, raw)));
 	return generatedWriter.saveNative(db, authority, raw);
 }
 
+function mine(own: ReturnType<typeof ownedOperations>) {
+	return {
+		listMine: own.listOwned,
+		readMine: own.read,
+		saveMine: own.saveNative,
+		archiveMine: own.archive,
+		designateMine: own.designateCoreValues,
+		importMine: own.importTextOrWord,
+	};
+}
+
 export const documentsWriter = {
 	...generatedWriter,
+	...mine(ownedOperations(ownScope, ownScope)),
+	createMineFromTemplate: createOwnFromTemplate,
 	saveNative,
 	"history.list": historyList,
 	"history.get": historyGet,
