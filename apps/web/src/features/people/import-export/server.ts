@@ -8,7 +8,7 @@ import {
 	importReceiptRequest,
 	type PeopleReply,
 } from "@everyfield/contracts/people";
-import type { Lost } from "@everyfield/contracts/common";
+import { type Lost, lost } from "@everyfield/contracts/common";
 import { privateStorage } from "@everyfield/db/schema";
 import { readBoundedBody } from "@everyfield/domain/operations";
 import {
@@ -27,11 +27,11 @@ import { transient } from "../../../server/platform/transient.ts";
 const NO_STORE = { "Cache-Control": "private, no-store" };
 type Answer = { status: "ok"; value: unknown } | { status: "refused"; code: string; line?: number };
 const json = (body: Answer) => Response.json(body, { headers: NO_STORE });
-const lost = () => Response.json({ status: "lost" }, { status: 503, headers: NO_STORE });
+const unreachable = () => Response.json(lost, { status: 503, headers: NO_STORE });
 const refused = (code: string) => json({ status: "refused", code });
 
 function answer<T>(reply: PeopleReply<T> | Lost, ok: (value: T) => unknown = (v) => v) {
-	if (reply.status === "lost") return lost();
+	if (reply.status === "lost") return unreachable();
 	if (reply.status === "refused") {
 		const line = (reply.error.details as { line?: number } | undefined)?.line;
 		return json({ status: "refused", code: reply.error.code, ...(line ? { line } : {}) });
@@ -88,7 +88,7 @@ export const uploadRoute = mutatingRoute(async function uploadRoute(request: Req
 		async () => {
 			return answer(await signPeopleImport(deps.db, deps.storage, deps.v.authority, input));
 		},
-		lost(),
+		unreachable(),
 	);
 });
 
@@ -103,7 +103,7 @@ export const previewRoute = mutatingRoute(async function previewRoute(request: R
 			if (reply.status !== "ok") return answer(reply);
 			return streamed({ status: "ok", value: reply.value });
 		},
-		lost(),
+		unreachable(),
 	);
 });
 
@@ -118,7 +118,7 @@ export const importRoute = mutatingRoute(async function importRoute(request: Req
 			if (reply.status === "ok") drainPeopleImports();
 			return answer(reply);
 		},
-		lost(),
+		unreachable(),
 	);
 });
 
@@ -133,7 +133,7 @@ export const retryRoute = mutatingRoute(async function retryRoute(request: Reque
 			if (reply.status === "ok") drainPeopleImports();
 			return answer(reply);
 		},
-		lost(),
+		unreachable(),
 	);
 });
 

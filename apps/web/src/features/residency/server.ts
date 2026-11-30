@@ -6,7 +6,8 @@ import "server-only";
 import { requestDatabase } from "../../server/database";
 import { viewerActor } from "../../server/request-context";
 import type { ProgramAnswer } from "../organizations/programs/mount";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export async function residentCall<T>(
 	run: (db: Database, authority: RequestActor) => Promise<ProgramReply<T>>,
@@ -15,7 +16,7 @@ export async function residentCall<T>(
 	const actor = authority ?? (await viewerActor());
 	if (!actor) return { status: "refused", refusal: { code: "unavailable" } };
 	const db = requestDatabase();
-	return transient({ component: "residency", outcome: "failed" }, () => run(db, actor), LOST);
+	return transient({ component: "residency", outcome: "failed" }, () => run(db, actor), lost);
 }
 
 export const loadMyResidency = (authority: RequestActor) => residentCall((db, a) => readMyResidency(db, a), authority);

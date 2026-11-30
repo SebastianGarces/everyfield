@@ -22,7 +22,7 @@ import type { StatusAction } from "./actions.ts";
 import { loadHistory, type Loaded } from "./fetch.ts";
 import { loadHistory as loadContacts } from "../followups/fetch.ts";
 import { ContactEntries } from "../followups/parts.tsx";
-import type { Outcome as ReadOutcome } from "@everyfield/contracts/common";
+import { type Outcome as ReadOutcome, lost } from "@everyfield/contracts/common";
 import type { ContactHistory } from "../followups/model.ts";
 import {
 	blockedText,
@@ -537,7 +537,7 @@ function History({ taskId, first }: { taskId: string; first: Outcome<TaskHistory
 					className="self-start"
 					onClick={async () => {
 						setLoading(true);
-						const r = await loadHistory(taskId, next).catch(() => ({ status: "lost" }) as const);
+						const r = await loadHistory(taskId, next).catch(() => lost);
 						setLoading(false);
 						setMore((m) =>
 							r.status === "ok"

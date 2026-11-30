@@ -11,7 +11,8 @@ import { cache } from "react";
 import "server-only";
 import type { Loaded } from "./model.ts";
 import { type LogWord } from "@everyfield/domain/log";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const launch = createLaunchReader();
 const assessments = createAssessments();
@@ -24,7 +25,7 @@ async function load<T, C extends string>(
 	) => Promise<DashboardReply<T> | LaunchReply<T> | AssessmentReply<T>>,
 ): Promise<Loaded<T>> {
 	const authority = await viewerActor();
-	if (!authority) return { status: "lost" };
+	if (!authority) return lost;
 	const db = requestDatabase();
 	return transient(
 		{ component: "overview", card, outcome: "read_failed" },
@@ -32,7 +33,7 @@ async function load<T, C extends string>(
 			const reply = await run(db, authority);
 			return reply.status === "ok" ? { status: "ok", value: reply.value } : { status: "denied" };
 		},
-		LOST,
+		lost,
 	);
 }
 

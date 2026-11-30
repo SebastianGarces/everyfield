@@ -1,6 +1,6 @@
 "use client";
 
-import type { AppAssetPath } from "@everyfield/contracts/common";
+import { type AppAssetPath, lost } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
 	Cancel01Icon,
@@ -76,7 +76,7 @@ import type { Church } from "../review/ReviewCard.store.ts";
 const useActions = () => Panel.useSelect((s) => s.actions);
 
 const conversations = createRead((search: string, page: number) => api.listConversations(search, page), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 	fresh: 1_000,
 });
 

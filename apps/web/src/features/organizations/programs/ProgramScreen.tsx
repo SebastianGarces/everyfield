@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, dayText } from "@everyfield/contracts/common";
+import { counted, dayText, lost } from "@everyfield/contracts/common";
 import {
 	APPLY_VERSION_LIMIT,
 	ENROLLMENT_STATUS,
@@ -39,8 +39,6 @@ import { rereadProgram } from "./fetch.ts";
 import { ApplyVersionsDialog, versionReviews } from "./ApplyVersions";
 import { enrollmentHref, KIND, monthRange, programProblem, PROGRAMS_PATH, readingHref, RHYTHM } from "./model";
 import { draftFrom, PlanEditor, planFrom, type PlanDraft } from "./PlanEditor";
-
-const lost = () => ({ status: "lost" as const });
 
 export function ProgramScreen({ initial, organizationId }: { initial: ProgramDetail; organizationId: string }) {
 	const router = useRouter();
@@ -101,7 +99,7 @@ export function ProgramScreen({ initial, organizationId }: { initial: ProgramDet
 										const answer = await publishVersion({
 											programId: program.id,
 											expectedRevision: program.revision,
-										}).catch(lost);
+										}).catch(() => lost);
 										if (answer.status !== "ok") return setProblem(programProblem(answer));
 										setProblem(null);
 										void reread().then(() => setView("published"));
@@ -211,7 +209,7 @@ function PlanEditing({
 				programId: program.id,
 				expectedRevision: program.revision,
 				plan: built.plan,
-			}).catch(lost);
+			}).catch(() => lost);
 			if (answer.status !== "ok") return setProblem(programProblem(answer));
 			await onSaved();
 		});
@@ -509,7 +507,7 @@ function EnrollForm({
 				expectedEndOn,
 				stageId,
 				nextMeetingAt: meetingDay && meetingTime ? `${meetingDay}T${meetingTime}:00` : null,
-			}).catch(lost);
+			}).catch(() => lost);
 			if (answer.status === "refused" && answer.refusal.code === "already_enrolled") {
 				const name = program.people.find((p) => p.personId === personId)?.name ?? "This person";
 				return {

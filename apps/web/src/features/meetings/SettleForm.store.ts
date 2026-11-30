@@ -2,6 +2,7 @@ import { createDebouncer } from "@everyfield/ui/foundations";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { SettleInput } from "./Attendance.tsx";
 import type { Finalization, Outcome } from "./model.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Mode = "finalize" | "reconcile";
 
@@ -80,7 +81,7 @@ export function createSettleStore(init: {
 			pause.run(() => {
 				void init.port
 					.preview(choice)
-					.catch((): Outcome<Finalization> => ({ status: "lost" }))
+					.catch((): Outcome<Finalization> => lost)
 					.then((value) => {
 						if (asked !== key) return;
 						if (value.status === "refused" && value.code === "conflict") return init.port.conflict(chosenOf(get()));

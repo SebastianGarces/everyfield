@@ -7,7 +7,8 @@ import { defineReads } from "../../server/platform/reads.ts";
 import type { DefaultRead, ExportResult, GuideResult, OrderRead, OrderRow, SearchResult } from "./actions.ts";
 import { parseSource, sourceInput } from "./model.ts";
 import { mountFor, plantContext, runSearch } from "./server.ts";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const search = z.strictObject({
 	query: z.string(),
@@ -32,8 +33,7 @@ async function exportOf(
 				kind === "pdf"
 					? await ready.mount.producer.exportPdf(ready.mount.db, ready.actor, { articleId, source })
 					: await ready.mount.producer.printArticle(ready.mount.db, ready.actor, { articleId, source });
-			if (reply.status !== "ok")
-				return reply.error.code === "access_denied" ? { status: "denied" } : { status: "lost" };
+			if (reply.status !== "ok") return reply.error.code === "access_denied" ? { status: "denied" } : lost;
 			if (
 				reply.value.errorCode ||
 				(kind === "pdf" && !reply.value.bytes && !reply.value.fontFailureOffersPrintFallback)
@@ -44,7 +44,7 @@ async function exportOf(
 				return { status: "print", html: reply.value.html, fallback: reply.value.fontFailureOffersPrintFallback };
 			return { status: "denied" };
 		},
-		LOST,
+		lost,
 	);
 }
 
@@ -97,7 +97,7 @@ export const GET = defineReads(
 					const reply = await ready.mount.producer.readDefaultSource(ready.mount.db, ready.actor);
 					return reply.status === "ok" ? { status: "ok", view: reply.value } : { status: "denied" };
 				},
-				LOST,
+				lost,
 			);
 		}),
 		order: get(z.undefined(), async ({ actor }): Promise<OrderRead> => {
@@ -124,7 +124,7 @@ export const GET = defineReads(
 						networks: reply.value.networks.map((id) => row(id, "network")),
 					};
 				},
-				LOST,
+				lost,
 			);
 		}),
 	}),

@@ -1,5 +1,5 @@
 "use client";
-import { counted, dayText } from "@everyfield/contracts/common";
+import { counted, dayText, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import {
@@ -113,7 +113,7 @@ const earliest = (days: readonly string[]) => {
 };
 
 const histories = createRead(({ teamId }: { teamId: string; revision: string }) => teamHistory(teamId), {
-	failed: (): Outcome<TeamPast> | ReadFailure => ({ status: "lost" }),
+	failed: (): Outcome<TeamPast> | ReadFailure => lost,
 });
 
 const TABS = ["roles", "responsibilities", "people", "training", "history"] as const;

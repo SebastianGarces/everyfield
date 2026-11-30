@@ -28,7 +28,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { markSubjectRead } from "../notifications/actions";
 import { useReadElsewhere } from "../notifications/feed";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import { programProblem, KIND } from "../organizations/programs/model";
 import { useResidency } from "./context.ts";
 import { markMilestone } from "./actions";
@@ -268,7 +268,7 @@ function MilestoneRow({
 	async function mark() {
 		setProblem(null);
 		onMarked({ completedOn: today, confirmedOn: null, source: "resident" });
-		const answer = await markMilestone({ enrollmentId, milestoneId: m.id }).catch(() => ({ status: "lost" as const }));
+		const answer = await markMilestone({ enrollmentId, milestoneId: m.id }).catch(() => lost);
 		if (answer.status !== "ok") {
 			onMarked(null);
 			setProblem(

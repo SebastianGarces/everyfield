@@ -1,5 +1,5 @@
 "use client";
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 
 import { Alert02Icon, MailRemove01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Button, InlineAlert } from "@everyfield/ui/controls";
@@ -42,7 +42,7 @@ function Choice({ token, churchName, unsubscribed }: { token: string; churchName
 	const run = <T,>(send: () => Promise<Outcome<T>>, next: (value: T) => Done) =>
 		start(async () => {
 			setProblem(null);
-			const r = await send().catch(() => ({ status: "lost" }) as const);
+			const r = await send().catch(() => lost);
 			if (r.status === "ok") return setDone(next(r.value));
 			setProblem(
 				r.status === "lost"

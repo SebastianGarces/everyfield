@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import { Delete02Icon, Edit02Icon, MoreHorizontalIcon, Tag01Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -36,7 +36,7 @@ import { TAG_COLOR_LABEL, TAG_COLORS, tagLook, type ChurchTag } from "./model.ts
 import type { ReadFailure } from "../../../components/get-reads.ts";
 
 export const churchTags = createRead((): Promise<Outcome<ChurchTag[]> | ReadFailure> => listChurchTags(), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 });
 const byName = (a: { name: string }, b: { name: string }) =>
 	a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
@@ -80,7 +80,7 @@ export function ManageTagsDialog({
 
 	async function confirmDelete(tag: ChurchTag) {
 		setRowProblem(null);
-		const r = await listChurchTags().catch(() => ({ status: "lost" }) as const);
+		const r = await listChurchTags().catch(() => lost);
 		if (r.status !== "ok") return setRowProblem({ id: tag.id, text: tagProblem(problem(r)) });
 		save(() => r.value);
 		const now = r.value.find((t) => t.id === tag.id);
