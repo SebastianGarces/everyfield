@@ -4782,6 +4782,21 @@
       "requirement": "REQ-WIKI-013",
       "operation": "wiki.setDefaultSource",
       "reason": "T-734: personal default Wiki source."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.addSteps",
+      "reason": "T-735: suggested tasks on Wiki articles."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.readStepStates",
+      "reason": "T-735: suggested tasks on Wiki articles."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.readStepOrigin",
+      "reason": "T-735: suggested tasks on Wiki articles."
     }
   ],
   "rule_additions": [
@@ -5225,6 +5240,21 @@
       "id": "wiki.setDefaultSource",
       "requirement": "REQ-WIKI-013",
       "reason": "T-734: a seated reader saves the Source their own Wiki articles open on."
+    },
+    {
+      "id": "tasks.addSteps",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: an Owner or Admin adds suggested Wiki steps as tasks, skipping steps already in the tasks."
+    },
+    {
+      "id": "tasks.readStepStates",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: an Owner or Admin sees which steps of a Wiki article are already in the tasks."
+    },
+    {
+      "id": "tasks.readStepOrigin",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: a task added from a Wiki step names the article it came from."
     }
   ],
   "shared_rewrites": {

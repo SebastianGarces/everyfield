@@ -370,6 +370,7 @@ export function creation(effects: OnboardingEffects) {
 						description: normalizeDescription(i.description),
 						category: starter.category,
 						priority: i.priority,
+						step_key: i.key,
 						doneAt: done.get(i.key) ?? null,
 					})),
 				);
