@@ -37,6 +37,76 @@ first. Sebastian does every step; no seat touches production or the secret.
    editor. The nightly goes back to its skip line. The NOLOGIN role and the view stay; they grant nothing without a
    login.
 
+## Production migration ledger
+
+Deploys never apply migrations (D111). Sebastian migrates production by hand, and a ledger check makes "production is
+behind" loud: `node packages/db/scripts/migration-ledger.ts` reads the names in production's `schema_migration` with a
+read-only login and compares them with the files in `packages/db/migrations` at the checked-out commit. It prints only
+migration names and counts, also to the run's summary, and exits non-zero while any file is missing.
+
+- `deploy-production.yml` runs it before it builds. A commit whose migrations production lacks fails its run, so it is
+  neither put live nor promoted (with `TRUNK_PROMOTE` on, `promote.yml` fails for that commit because its deploy run
+  finished with no deployment).
+- The nightly's `production migration ledger has every migration on main (read-only)` job runs it on `main` and fails
+  while production is behind, so GitHub's failed-run notice reaches you between deploys.
+- While the repository secret `MIGRATION_LEDGER_DATABASE_URL` is unset, both print one skip line naming it and pass.
+
+Sebastian does every step below; no seat touches production, the login or the secret.
+
+### One-time setup
+
+1. In the Neon console, project `everyfield-v3`, branch `main` (production, endpoint `ep-gentle-dust-b8tvq4ha`), open
+   the SQL editor as the owner and create the login with a strong generated password:
+
+   ```sql
+   CREATE ROLE migration_ledger LOGIN PASSWORD '<generated>' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+   GRANT USAGE ON SCHEMA public TO migration_ledger;
+   GRANT SELECT ON schema_migration TO migration_ledger;
+   ALTER ROLE migration_ledger SET default_transaction_read_only = on;
+   ```
+
+   The check refuses a login whose sessions do not default to read-only, so keep the last line.
+2. Check it as that login: `SELECT count(*) FROM schema_migration` answers, `SELECT 1 FROM feature_flag LIMIT 1` is
+   refused with permission denied, and `CREATE TABLE ledger_probe ()` is refused in a read-only transaction.
+3. Copy the pooled connection string for `migration_ledger` (Connect, pooled connection, role `migration_ledger`) and
+   store it from the main checkout with `gh secret set MIGRATION_LEDGER_DATABASE_URL`, pasting it at the prompt so it
+   stays out of shell history.
+4. Run the nightly by hand with `gh workflow run nightly.yml`, then open the run's
+   `production migration ledger has every migration on main (read-only)` job. Its line reads
+   `migration ledger: <n> applied on production, <n> expected at this commit, 0 missing.` and the job passes. If it
+   lists missing names, production is already behind: follow "When the check fails" below.
+5. To revoke, run `gh secret delete MIGRATION_LEDGER_DATABASE_URL`, then in the production SQL editor
+   `DROP OWNED BY migration_ledger; DROP ROLE migration_ledger;`. Both checks go back to their skip line.
+
+### When the check fails
+
+The failed step's log and the run's summary list each missing migration as `missing: <file name>`. A line that says
+`could not read the production ledger (<code>)` is the login, not the schema: `28P01` is a wrong password (store the
+secret again), `42501` is a missing grant (repeat step 1's `GRANT` lines), and a read-only refusal means step 1's last
+line is missing.
+
+1. In the Neon console, create a snapshot branch of production (Branches, Create branch, parent `main`, from the current
+   point in time), named for today, for example `before-ledger-2026-11-30`. It is the way back if a migration goes
+   wrong.
+2. In the main checkout, bring `main` up to date (`git switch main && git pull --ff-only`) and install
+   (`corepack pnpm install --frozen-lockfile`). The missing files must be in `packages/db/migrations`.
+3. Put the production owner's direct (unpooled) connection string in the shell without echoing it or saving it to
+   history, from the Neon console (production branch, role `neondb_owner`), and migrate:
+
+   ```sh
+   read -rs DATABASE_URL && export DATABASE_URL
+   corepack pnpm db:migrate
+   unset DATABASE_URL
+   ```
+
+   It prints `Database migrations current. Applied <n> migration(s) ...` with `<n>` the number of missing names. A
+   variable set in the shell wins over `apps/web/.env.local`, so this run never touches the development database.
+4. Confirm the ledger now matches: run the nightly by hand (`gh workflow run nightly.yml`) and check its ledger job reads
+   `0 missing`.
+5. Re-run the failed deploy (`gh run rerun <run id>`, or `gh workflow run deploy-production.yml` for the latest
+   `main`), or wait for the next push to `main`. Its ledger step now passes and the deploy goes on as usual.
+6. Once production serves the new code and its logs are quiet, delete the snapshot branch.
+
 ## Production broke
 
 Act in this order. A flag turned off ends the incident at step 1; a rollback at step 2 always goes on to step 3.

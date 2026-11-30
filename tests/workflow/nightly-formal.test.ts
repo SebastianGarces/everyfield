@@ -203,16 +203,29 @@ test("T-401 the nightly formal job runs on its own Postgres, with no secret, no 
 	assert.match(workflow, /\non:\n  schedule:\n    - cron: "[^"]+"\n  workflow_dispatch:\n/);
 });
 
-test("T-532 the only secret in the nightly is the flag reader URL, passed to bin/flag stale alone in the flag-cleanup job", () => {
-	const workflow = readFileSync(join(root, ".github/workflows/nightly.yml"), "utf8");
-	assert.deepEqual(secretUses(workflow), ["secrets.FLAG_READER_DATABASE_URL"]);
-	const start = workflow.indexOf("\n  flag-cleanup:\n");
-	assert.ok(start > 0, "flag-cleanup job");
+function nightlyJob(workflow: string, name: string): string {
+	const start = workflow.indexOf(`\n  ${name}:\n`);
+	assert.ok(start > 0, `${name} job`);
 	const next = workflow.slice(start + 1).search(/\n  [\w-]+:\n/);
-	const job = next < 0 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+	return next < 0 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
+}
+
+test("T-532 the nightly's only secrets are two read-only production URLs, each passed to its one command in its own job", () => {
+	const workflow = readFileSync(join(root, ".github/workflows/nightly.yml"), "utf8");
+	assert.deepEqual(secretUses(workflow), [
+		"secrets.MIGRATION_LEDGER_DATABASE_URL",
+		"secrets.FLAG_READER_DATABASE_URL",
+	]);
+	const flags = nightlyJob(workflow, "flag-cleanup");
 	assert.match(
-		job,
+		flags,
 		/\n        env:\n          FLAG_READER_DATABASE_URL: \$\{\{ secrets\.FLAG_READER_DATABASE_URL \}\}\n        run: bin\/flag stale\n/,
 	);
-	assert.doesNotMatch(job, /--file|echo|::add-mask::|upload-artifact/);
+	assert.doesNotMatch(flags, /--file|echo|::add-mask::|upload-artifact/);
+	const ledger = nightlyJob(workflow, "migration-ledger");
+	assert.match(
+		ledger,
+		/\n        env:\n          MIGRATION_LEDGER_DATABASE_URL: \$\{\{ secrets\.MIGRATION_LEDGER_DATABASE_URL \}\}\n        run: node packages\/db\/scripts\/migration-ledger\.ts\n/,
+	);
+	assert.doesNotMatch(ledger, /echo|::add-mask::|upload-artifact|db:migrate/);
 });
