@@ -21,10 +21,12 @@ flowchart LR
   s1["wiki.article<br/>no page"]
   s0 -- "link containing #quot;Grace Fellowship (QA)#quot;" --> s1
   s1 -.- s1_st0(("article"))
+  s1 -.- s1_st1(("suggested"))
   s1 --- s1_b0["rate<br/>tests + cases + browser behavior"]
   s1 --- s1_b1["export<br/>tests + cases + browser presence"]
   s1 --- s1_b2["versions<br/>tests + cases"]
   s1 --- s1_b3["bookmark<br/>tests + browser behavior"]
+  s1 --- s1_b4["suggested-tasks<br/>tests + cases + browser behavior"]
 ```
 
 ## Surfaces
@@ -123,7 +125,7 @@ Reading records progress; the home resumes it and marks an article changed since
 
 ### wiki.article
 
-One article: its church versions and their order, rating, bookmark, print and PDF.
+One article: its church versions and their order, rating, bookmark, print, PDF and suggested tasks.
 
 - Routes: none
 - Endpoints: `/api/wiki/pdf`
@@ -153,6 +155,16 @@ agent-browser wait --url "**/wiki/*"
 agent-browser find role heading text --name "Grace Fellowship (QA)"
 agent-browser find role button text --name "Download PDF" --exact
 agent-browser find role button text --name "Helpful" --exact
+```
+
+- **suggested**: heading "Suggested tasks"; text "Suggested by Everyfield"; button containing "Add to my tasks". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/wiki/core-group/vision-meetings/planning-your-vision-meeting"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "Suggested tasks" --exact
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Suggested by Everyfield\")"
+agent-browser find role button text --name "Add to my tasks"
 ```
 
 #### wiki.article#rate
@@ -210,4 +222,22 @@ Bookmark keeps an article in Bookmarks; Remove bookmark takes it out.
 agent-browser find role button click --name "Bookmark" --exact
 agent-browser wait --load networkidle
 agent-browser find role button text --name "Remove bookmark" --exact
+```
+
+#### wiki.article#suggested-tasks
+
+An Owner or Admin adds an article's suggested steps to Tasks, one or several; a step already in the tasks shows In your tasks or Done.
+
+- Operations: tasks.addSteps, tasks.readStepStates, tasks.readStepOrigin
+- Catalog: TSK-009
+- Cases: TARGET-TSK-009
+- Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry or a second click adds nothing more`
+- Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 INV-tenancy a Member sees no states and cannot add a step; an unknown step adds nothing`
+- Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 a done step reads Done, a deleted one can be added again, and a checklist import skips steps added from the article`
+- Browser, behavior proof (acts and checks the result), from state suggested:
+
+```bash
+agent-browser find role button click --name "Add to my tasks"
+agent-browser wait --load networkidle
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Added to your tasks.\")"
 ```

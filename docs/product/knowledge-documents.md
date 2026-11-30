@@ -28,6 +28,10 @@ All body access is current: direct route/ID, search/snippet/count, navigation, r
 | WIKI-010 | Approved starter and later global reference installation, reproducible manifest/derivatives, repeat-equal no-op and atomic activation are governed by [reference release](../architecture/reference-release.md). Never copy unversioned stored embeddings. |
 | WIKI-011 | Sessionless global published Wiki metadata/article previews for supported social/search fetcher classifications only on exact `/wiki` paths. Public preview is deliberately public even if UA is spoofed; it carries no plant/personal shell or data. Human WhatsApp WebView, unknown UA/path, `/wikileaks`, action requests, private routes and invalid sessions retain normal auth. Trusted actual route metadata replaces client routing headers. |
 
+## Suggested tasks on articles
+
+An Everyfield Source article can carry a short list of suggested steps, kept in `docs/reference/wiki/steps.json` beside the seed and approved through the same Wiki review. The article shows them below its body as "Suggested tasks", each with a one-line reason and never as a requirement; an article without steps shows no block, and a sending church or network version of an article shows none. Adding a step makes an ordinary task, as [Tasks](tasks.md#req-tsk-009) describes.
+
 ## Reading and Discovery evidence
 
 Completion retains actual reader, canonical article, source/version/hash, policy version, completion time and observed progress. A publisher-marked meaningful revision after that evidence shows **Updated since you read it** while keeping completed credit and allowing voluntary reread. Typo-only changes do not create the reader label; an intervening typo cannot erase an unread earlier meaningful update. Existing completion never claims the reader saw new text, resets Discovery/training or bypasses current body entitlement.

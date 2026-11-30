@@ -238,7 +238,9 @@ export function carryTasks(
 	cmd: AuditCommand,
 	zone: TimeZone,
 	assignee: TaskRow["assignees"][number],
-	steps: readonly (Pick<TaskRow, "title" | "description" | "category" | "priority"> & { doneAt: Date | null })[],
+	steps: readonly (Pick<TaskRow, "title" | "description" | "category" | "priority" | "step_key"> & {
+		doneAt: Date | null;
+	})[],
 ) {
 	const rows = steps.map(({ doneAt, ...step }) => {
 		const row = newTask(zone, { ...step, status: doneAt ? "complete" : "not_started", assignees: [assignee] });
