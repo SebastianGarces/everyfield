@@ -5,7 +5,7 @@
 	"surfaces": [
 		{
 			"id": "onboarding.setup",
-			"says": "The account's way into a church: create one, or explore first in a private Discovery space. A member, an organization seat and a signed-out visitor are each sent elsewhere.",
+			"says": "The account's way into a church: create one, or explore first in a private Discovery space. A member, an organization seat, a seat on a deleted church and a signed-out visitor are each sent elsewhere.",
 			"routes": ["/onboarding"],
 			"endpoints": ["/onboarding/read"],
 			"catalog": ["IDN-013", "IDN-016"],
@@ -130,6 +130,26 @@
 					"expect": [
 						{
 							"url": "/signin?returnTo=%2Fonboarding"
+						}
+					]
+				},
+				{
+					"id": "church-deletion",
+					"reach": {
+						"manual": "as an Owner, delete the church in Settings > Church profile, then sign in again"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Your church is scheduled for deletion"
+						},
+						{
+							"role": "link",
+							"name": "Review or cancel the deletion"
+						},
+						{
+							"role": "link",
+							"name": "Your account"
 						}
 					]
 				},
@@ -277,6 +297,21 @@
 						]
 					},
 					"noOperation": "reads the mail switch while it renders; no command runs"
+				},
+				{
+					"id": "church-deletion",
+					"says": "A seat on a church pending deletion signs in to its own account, with Your account and the cancel page.",
+					"catalog": ["IDN-013"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/settings/deletion-cases.test.mts",
+								"name": "an Owner whose church is pending deletion signs back in to their own account and deletes it, with no way back into the church"
+							}
+						]
+					},
+					"noOperation": "reads the entry while it renders; no command runs"
 				}
 			]
 		},

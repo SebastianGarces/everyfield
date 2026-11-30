@@ -18,10 +18,12 @@ flowchart LR
   s0 -.- s0_st2(("member"))
   s0 -.- s0_st3(("organization"))
   s0 -.- s0_st4(("signed-out"))
-  s0 -.- s0_st5(("mail-delayed (manual)"))
+  s0 -.- s0_st5(("church-deletion (manual)"))
+  s0 -.- s0_st6(("mail-delayed (manual)"))
   s0 --- s0_b0["create-church<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["discovery<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["mail-delayed<br/>tests"]
+  s0 --- s0_b3["church-deletion<br/>tests"]
   s1["onboarding.steps<br/>no page"]
   s0 -- "path" --> s1
   s1 -.- s1_st0(("journey (setup)"))
@@ -46,7 +48,7 @@ flowchart LR
 
 ### onboarding.setup
 
-The account's way into a church: create one, or explore first in a private Discovery space. A member, an organization seat and a signed-out visitor are each sent elsewhere.
+The account's way into a church: create one, or explore first in a private Discovery space. A member, an organization seat, a seat on a deleted church and a signed-out visitor are each sent elsewhere.
 
 - Routes: `/onboarding`
 - Endpoints: `/onboarding/read`
@@ -114,6 +116,7 @@ agent-browser wait --load networkidle
 agent-browser wait --url "**/signin?returnTo=%2Fonboarding"
 ```
 
+- **church-deletion**: heading "Your church is scheduled for deletion"; link "Review or cancel the deletion"; link "Your account". Not scripted: as an Owner, delete the church in Settings > Church profile, then sign in again.
 - **mail-delayed**: text containing "Confirmation email is delayed.". Not scripted: sign up with an unconfirmed address and open /onboarding with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
 
 #### onboarding.setup#create-church
@@ -170,6 +173,14 @@ With email paused, Confirm your email first says confirmation email is delayed.
 - No operation: reads the mail switch while it renders; no command runs
 - Catalog: IDN-013
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a refused reply is not read as delayed, and the waiting screens follow the switch on each request`
+
+#### onboarding.setup#church-deletion
+
+A seat on a church pending deletion signs in to its own account, with Your account and the cancel page.
+
+- No operation: reads the entry while it renders; no command runs
+- Catalog: IDN-013
+- Test: `tests/integration/settings/deletion-cases.test.mts`: `an Owner whose church is pending deletion signs back in to their own account and deletes it, with no way back into the church`
 
 ### onboarding.steps
 
