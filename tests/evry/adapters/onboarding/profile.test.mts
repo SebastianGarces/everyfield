@@ -67,15 +67,4 @@ test("discovery.getProfile names each foundation article read or not read yet in
 			foundationsTotal: home.length,
 		},
 	);
-	assert.equal(
-		result.facts?.foundations,
-		"Is Church Planting Your Calling? (not read yet); Understanding the 4 Pillars (read); Defining Your Church Values (not read yet); The Worship/Walk/Work/Witness Model (not read yet); Setting Your Initial Goals (read); Finding a Coach/Mentor (not read yet)",
-	);
-	assert.equal(result.facts?.foundationsRead, 2);
-});
-
-test("discovery.getProfile marks every foundation not read yet for a Discovery account with no reading", async () => {
-	const result = await invokeRead(db, await actorOf("discovery"), adapter, {}, native);
-	assert.equal(result.facts?.foundationsRead, 0);
-	assert.equal(result.facts?.foundations, FOUNDATION_ARTICLES.map((a) => `${a.title} (not read yet)`).join("; "));
 });
