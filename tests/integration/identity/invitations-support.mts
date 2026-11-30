@@ -95,6 +95,8 @@ export async function fixture({
 	};
 	const identitySecret = randomBytes(32).toString("hex");
 	function native(mode: "open" | "invitation_only" | "closed" = "open") {
+		const scheduled: Array<() => Promise<void>> = [],
+			identityMail: Array<{ address: string; purpose: string }> = [];
 		const identity = createIdentityService({
 			db,
 			authDb: admin,
@@ -104,10 +106,11 @@ export async function fixture({
 			registrationMode: mode,
 			registrationCode: "approved-code",
 			invitations: service,
-			scheduleDelivery: () => {},
+			scheduleDelivery: (work) => scheduled.push(work),
 			trustedIp: (request) => request.headers.get("x-test-ip") ?? "127.0.0.1",
-			enqueueMail: async () => {
-				throw Error("Not part of invitation registration");
+			enqueueMail: async (_tx, m) => {
+				identityMail.push({ address: m.address, purpose: m.purpose });
+				return randomUUID();
 			},
 			diagnostic: () => {},
 		});
@@ -125,7 +128,10 @@ export async function fixture({
 					...(body === undefined ? {} : { body: JSON.stringify(body) }),
 				}),
 			);
-		return Object.assign(call, { auth: identity.auth });
+		async function deliver() {
+			while (scheduled.length) await scheduled.shift()?.();
+		}
+		return Object.assign(call, { auth: identity.auth, identityMail, deliver });
 	}
 	async function dispatch() {
 		for (let claims = await claimDue(db, ["mail"], 100); claims.length; claims = await claimDue(db, ["mail"], 100))
