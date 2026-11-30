@@ -29,6 +29,11 @@ export const QA_LOGINS = {
 	hillOwner: "delivered+qa-hill-owner@resend.dev",
 	discoverySender: "delivered+qa-discovery-sender@resend.dev",
 	discovery: "delivered+qa-discovery@resend.dev",
+	hopeOwner: "delivered+qa-hope-owner@resend.dev",
+	hopeAdmin: "delivered+qa-hope-admin@resend.dev",
+	hopeMember: "delivered+qa-hope-member@resend.dev",
+	hopeEmpty: "delivered+qa-hope-empty@resend.dev",
+	hopeOversight: "delivered+qa-hope-org@resend.dev",
 } as const;
 
 export const QA_ROLES = { runtime: "evf_qa_runtime", auth: "evf_qa_auth" } as const;
@@ -43,6 +48,16 @@ export function roleUrl(source: string, role: string, password: string): string 
 const HEX_KEY = /^[a-f0-9]{64}$/;
 
 export function seedRefusal(env: Readonly<Record<string, string | undefined>>): string | null {
+	const database = databaseRefusal(env);
+	if (database) return database;
+	const mail = env.IDENTITY_MAIL_KEY ?? "",
+		address = env.IDENTITY_ADDRESS_KEY ?? "";
+	if (!HEX_KEY.test(mail) || !HEX_KEY.test(address))
+		return "IDENTITY_MAIL_KEY and IDENTITY_ADDRESS_KEY must each hold 64 hex characters, the preview's own keys.";
+	return null;
+}
+
+export function databaseRefusal(env: Readonly<Record<string, string | undefined>>): string | null {
 	if (env.NODE_ENV === "production") return "NODE_ENV is production.";
 	const raw = env.DATABASE_URL?.trim();
 	if (!raw) return "DATABASE_URL is not set.";
@@ -55,10 +70,6 @@ export function seedRefusal(env: Readonly<Record<string, string | undefined>>): 
 	const endpoint = endpointOf(host);
 	if (endpoint.startsWith(PROD_ENDPOINT)) return "DATABASE_URL names the production database.";
 	if (endpoint.startsWith(DEV_ENDPOINT)) return "DATABASE_URL names the shared development branch, not a QA branch.";
-	const mail = env.IDENTITY_MAIL_KEY ?? "",
-		address = env.IDENTITY_ADDRESS_KEY ?? "";
-	if (!HEX_KEY.test(mail) || !HEX_KEY.test(address))
-		return "IDENTITY_MAIL_KEY and IDENTITY_ADDRESS_KEY must each hold 64 hex characters, the preview's own keys.";
 	return null;
 }
 
