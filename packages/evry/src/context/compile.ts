@@ -286,88 +286,23 @@ export function describeCatalog(catalog: Catalog) {
 }
 
 const READ_AREAS: Record<string, string> = {
-	people: "Find and count the people in your church, and spot people who may be duplicates.",
-	peopleOrganization:
-		"Read households, tags, skills, the pipeline board and a person's history, and give you the People import template.",
-	peopleAssessments: "Read the interviews, 4 C's assessments, commitment cards and merges recorded for people.",
-	communication: "Find your email drafts, scheduled and sent emails, and who each one reached.",
-	tasks: "Read your church's tasks, their checklists and their history.",
-	followups: "Read follow-ups, who owns each one, and the contact log.",
 	notifications: "Read your notifications and preview your digest.",
-	teams: "Read ministries, serving roles, members and training progress.",
-	phases: "Read your church's phase journey and the exit criteria of each phase.",
-	signals: "Read the manual signals your church has recorded.",
-	meetings: "Read meetings, RSVPs, attendance, evaluations and venues.",
-	seats: "Read who has a seat here and the open invitations.",
-	sharing: "Read what your church shares with each connection.",
-	onboarding: "See where setup stands, or your own Discovery space.",
 	pipeline: "Read your organization's pipeline, sending goals and programs, and draft a program plan.",
-	calendar: "Work out dates and times in your church's time zone, including the daylight saving changes.",
-	wiki: "Find what the Wiki says, what to read next and where you left off.",
-	documents: "Find your church's documents and the Church Document templates.",
-	dashboard: "Read your church's overview: its numbers, recent activity and what setup still needs.",
-	feedback: "Read the feedback you sent about Everyfield and where each one stands.",
-	launch: "Read the Launch plan: the countdown, milestones, Launch history and Launch Sunday's guests.",
-	intelligence:
-		"Read your Plant Intelligence: committed adults, the scorecard, the latest assessment and what changed.",
 	connections: "Read your pending link invitations and the history of your links.",
 	settings: "Read your settings, your organization's profile and your own account name and photo.",
-	geography: "Find the reporting Regions your church's place can have.",
 	oversight: "Read how your plants are doing, as your oversight pages show them, and Network Intelligence.",
 };
-const WIKI_BROWSING =
-	"Browse and search the Wiki, show the guide for the page you're on, say what to read next, and read back your bookmarks, reading history and feedback.";
-const WRITE_AREAS: { prefix: string; except?: string; text: string }[] = [
-	{
-		prefix: "people.",
-		text: "Prepare changes to people for your review: add someone, update their details, move them to another stage, remove them, set or remove a photo, and import a People spreadsheet you checked with me.",
-	},
-	{
-		prefix: "communication.",
-		except: "communication.correctContactLog",
-		text: "Prepare emails for your review: save a draft, then schedule, move, cancel or change a scheduled email.",
-	},
-	{
-		prefix: "teams.",
-		text: "Prepare ministry changes for your review: ministries, roles, members and leaders, meetings, responsibilities and training.",
-	},
-	{
-		prefix: "tasks.",
-		text: "Prepare task and follow-up changes for your review, as your seat allows: new tasks, completing or reopening them, checklists, owners and logging a contact.",
-	},
-	{
-		prefix: "meetings.",
-		text: "Prepare meeting changes for your review, as your seat allows: scheduling, RSVPs, guests, kits and attendance.",
-	},
-	{ prefix: "phases.", text: "Prepare a phase move or a recorded signal for your review." },
+const WRITE_AREAS: { prefix: string; text: string }[] = [
 	{ prefix: "wiki.bookmarks.", text: "Bookmark or rate a Wiki article for your review." },
 	{
 		prefix: "wiki.organizationArticles.",
 		text: "Prepare your organization's own version of a Wiki article for your review: draft it, change its text, publish it or hide it.",
-	},
-	{
-		prefix: "documents.saveNative",
-		text: "Write a document, or change the words of one you have, for your review.",
-	},
-	{
-		prefix: "documents.generate",
-		text: "Fill in a library template, show you a preview, then make the file for your review.",
-	},
-	{
-		prefix: "documents.createFromTemplate",
-		text: "Prepare Church Documents for your review: start one from a template, save a file, archive one or mark your core values.",
-	},
-	{
-		prefix: "seats.",
-		text: "Prepare seat, invitation, church settings, sharing and connection changes for your review.",
 	},
 	{ prefix: "settings.", text: "Change your account name, or remove your account photo, for your review." },
 	{
 		prefix: "associations.revokeInvitation",
 		text: "Resend, withdraw or decline a pending link invitation for your review, as your seat allows.",
 	},
-	{ prefix: "launch.", text: "Prepare Launch plan changes for your review, as your seat allows." },
-	{ prefix: "feedback.", text: "Send feedback about Everyfield after you review it." },
 	{
 		prefix: "pipeline.",
 		text: "Prepare pipeline changes for your review: a stage move, your stages and your sending goals.",
@@ -387,19 +322,6 @@ const WRITE_AREAS: { prefix: string; except?: string; text: string }[] = [
 	{
 		prefix: "organizations.correctReportingLocation",
 		text: "Prepare a correction of your church's reporting Region for your review.",
-	},
-	{
-		prefix: "intelligence.",
-		text: "Prepare a Plant Intelligence refresh, or your feedback on a finding, for your review.",
-	},
-	{
-		prefix: "onboarding.declareJourney",
-		text: "Prepare your church's setup answers for your review, and finish setup.",
-	},
-	{ prefix: "onboarding.createPlant", text: "Prepare starting a new church for your review, with you as its Owner." },
-	{
-		prefix: "discovery.create",
-		text: "Prepare a private Discovery space for your review, to explore church planting first.",
 	},
 	{
 		prefix: "notifications.",
@@ -453,22 +375,94 @@ const comingLater = (catalog: Catalog) =>
 	catalog.context === "account" ? [] : COMING_LATER.filter((c) => !catalog.domains.some((d) => d.domain === c.domain));
 const ROLE_NAME = { owner: "an Owner", admin: "an Admin", member: "a Member" } as const;
 
+type Offers = (operation: string) => boolean;
+const CHURCH_AREAS: ((offers: Offers) => string | null)[] = [
+	(o) =>
+		o("people.listHouseholds")
+			? "People and households: find anyone, see who is in each household and spot possible duplicates."
+			: null,
+	(o) => (o("people.getPipelineData") ? "The pipeline: where each person is, and who moved to a new stage." : null),
+	(o) => (o("meetings.list") ? "Meetings and guests: what's coming up, who is invited, RSVPs and who came." : null),
+	(o) => (o("tasks.list") ? "Tasks and follow-ups: what's due, who owns it and who has been contacted." : null),
+	(o) =>
+		o("launch.readWorkspace") && o("dashboard.metrics")
+			? "The launch plan and church overview: the countdown, milestones and your church's numbers."
+			: o("launch.readWorkspace")
+				? "The launch plan: the countdown and milestones."
+				: o("dashboard.metrics")
+					? "The church overview: your church's numbers and recent activity."
+					: null,
+	(o) =>
+		o("wiki.search") && o("documents.listOwned")
+			? "Wiki and documents: what the Wiki says, what to read next and your church's documents."
+			: o("wiki.search")
+				? "The Wiki: what it says and what to read next."
+				: o("documents.listOwned")
+					? "Documents: your church's documents and templates."
+					: null,
+	(o) =>
+		o("people.previewImport")
+			? "A spreadsheet: check a People spreadsheet row by row before anything is imported."
+			: null,
+];
+const OWNER_CHANGES: [operation: string, text: string][] = [
+	["people.createPerson", "people"],
+	["people.changeStatus", "stage moves"],
+	["communication.saveDraft", "emails"],
+	["tasks.create", "tasks and follow-ups"],
+	["meetings.edit", "meetings"],
+	["teams.create", "ministries"],
+	["launch.schedule", "the launch plan"],
+	["plant.updateProfile", "church settings"],
+];
+const MEMBER_CHANGES: [operation: string, text: string][] = [
+	["tasks.complete", "completing or reopening your tasks and checklists"],
+	["followups.recordOutcome", "recording how a follow-up went"],
+	["meetings.saveOwnRsvp", "your RSVPs"],
+	["meetings.checkIn", "taking attendance"],
+	["wiki.bookmarks.set", "Wiki bookmarks"],
+	["notifications.setPreferences", "your own notifications"],
+];
+const CHURCH_COMING_LATER: { text: string; seatMakes?: string }[] = [
+	{ text: "finding who was added in a given week or month" },
+	{ text: "inviting a whole household to a meeting at once", seatMakes: "meetings.inviteGuest" },
+];
+const spoken = (items: string[]) =>
+	items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? "");
+
+function churchCapabilities(catalog: Catalog, actor: Pick<EvryActor, "role">) {
+	const reads = new Set(catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
+	const writes = new Set(catalog.reviewedWrites.map((w) => w.operation));
+	const offers = (operation: string) => reads.has(operation) || writes.has(operation);
+	const member = actor.role === "member";
+	const changes = (member ? MEMBER_CHANGES : OWNER_CHANGES).filter(([op]) => writes.has(op)).map(([, t]) => t);
+	const later = CHURCH_COMING_LATER.filter((c) => !c.seatMakes || writes.has(c.seatMakes)).map((c) => c.text);
+	return [
+		"I help with the church planting work recorded in Everyfield for this church:",
+		...CHURCH_AREAS.flatMap((area) => area(offers) ?? []).map((line) => "- " + line),
+		"",
+		...(changes.length
+			? [
+					member
+						? `I can also prepare a few changes of your own: ${spoken(changes)}.`
+						: `I can also prepare changes for your approval: ${spoken(changes)}.`,
+				]
+			: []),
+		...(member ? ["Changes to people, emails and imports are made by an Owner or Admin of this church."] : []),
+		...(writes.size ? ["Nothing changes until you approve it in the app."] : []),
+		`Coming later: ${spoken(later)}.`,
+		"I don't give pastoral counsel or judge anyone's spiritual readiness.",
+	].join("\n");
+}
+
 export function capabilitiesAnswer(catalog: Catalog, actor: Pick<EvryActor, "role">) {
+	if (catalog.context === "plant") return churchCapabilities(catalog, actor);
 	const own = catalog.context === "account";
 	const reads = catalog.domains
 		.map((d) => (own ? ACCOUNT_READ_AREAS : READ_AREAS)[d.domain])
 		.filter((t): t is string => !!t);
-	const ops = new Set(catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
-	if (ops.has("wiki.contextGuide"))
-		reads.splice(
-			reads.findIndex((text) => text === READ_AREAS.wiki),
-			1,
-			WIKI_BROWSING,
-		);
-	if (ops.has("people.previewImport"))
-		reads.push("Check a People spreadsheet you attach here, row by row, before anything is imported.");
 	const writes = (own ? ACCOUNT_WRITE_AREAS : WRITE_AREAS).filter((a) =>
-		catalog.reviewedWrites.some((w) => w.operation.startsWith(a.prefix) && w.operation !== a.except),
+		catalog.reviewedWrites.some((w) => w.operation.startsWith(a.prefix)),
 	);
 	const lines = reads.length
 		? ["Here is what I can do for you here:", ...reads.map((r) => "- " + r), ...writes.map((w) => "- " + w.text)]
