@@ -16,6 +16,7 @@ import { PersonScreen } from "./PersonScreen.tsx";
 import { canWrite } from "../../components/seat-role.ts";
 import { loadPeople, loadPerson } from "./server.ts";
 import { params } from "../../components/search-params.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 export async function gate(returnTo: SitePath): Promise<{ viewer: PlantSeat } | { blocked: ReactNode }> {
@@ -84,7 +85,7 @@ export async function PersonPage({
 					? { status: "ok", value: activities.value }
 					: activities?.status === "refused"
 						? { status: "refused", code: activities.error.code }
-						: { status: "lost" }
+						: lost
 			}
 			linked={link?.status === "ok" && link.value.status === "linked"}
 			isYou={viewer.ownPersonId === person.id}

@@ -1,6 +1,6 @@
 import { requestDatabase } from "@/server/database";
 import { viewerActor } from "@/server/request-context";
-import { withError } from "@everyfield/contracts/common";
+import { withError, lost } from "@everyfield/contracts/common";
 import type {
 	AssessmentHistory,
 	AssessmentReply,
@@ -15,7 +15,7 @@ import { readCatalog } from "@everyfield/domain/phases";
 import "server-only";
 import type { ActionOutcome } from "./assessment-model.ts";
 import { isTransient, logFailure, type LogWord } from "@everyfield/domain/log";
-import { LOST, transient, unexpected } from "../../server/platform/transient.ts";
+import { transient, unexpected } from "../../server/platform/transient.ts";
 
 const assessments = createAssessments();
 const facts = createFacts();
@@ -30,7 +30,7 @@ export async function runAssessment<T>(
 	return transient(
 		{ component: "assessment", outcome: `${component}_failed` },
 		async () => withError(await body(assessments, db, authority)),
-		LOST,
+		lost,
 	);
 }
 
@@ -57,7 +57,7 @@ export async function loadAssessment(
 		if (!isTransient(error))
 			throw unexpected({ component: "plant-intelligence", what: "assessment", outcome: "read_failed" }, error);
 		report("assessment", error);
-		return { status: "lost" };
+		return lost;
 	}
 }
 
@@ -73,6 +73,6 @@ export async function loadTrends(
 		if (!isTransient(error))
 			throw unexpected({ component: "plant-intelligence", what: "trends", outcome: "read_failed" }, error);
 		report("trends", error);
-		return { status: "lost" };
+		return lost;
 	}
 }

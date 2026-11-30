@@ -1,6 +1,6 @@
 import type * as c from "@everyfield/contracts/followups";
 import type { z } from "zod";
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 import type { Account, ContactHistory, Coverage, HandoffPlan, ObligationPage, Owners } from "./model.ts";
 import type { CallRead, PersonFollowUps } from "./server.ts";
 import { readsFrom, type ReadFailure } from "../../components/get-reads.ts";
@@ -31,12 +31,11 @@ export const loadCall = (id: string): Promise<Outcome<CallRead> | ReadFailure> =
 export const loadPlan = (fromAccountId: string): Promise<Outcome<HandoffPlan> | ReadFailure> =>
 	get("plan", { fromAccountId });
 
-const lost = () => ({ status: "lost" }) as const;
 export const ownerList = createRead((): Promise<Outcome<Account[]> | ReadFailure> => get("owners"), {
-	failed: lost,
+	failed: () => lost,
 	fresh: 30_000,
 });
-export const seatList = createRead(() => assigneeOptions(), { failed: lost, fresh: 30_000 });
+export const seatList = createRead(() => assigneeOptions(), { failed: () => lost, fresh: 30_000 });
 export const prefetchOwners = () => ownerList.get();
 export const forgetOwners = () => ownerList.forget();
 export const reloadOwners = () => void (ownerList.peek() && ownerList.refresh());

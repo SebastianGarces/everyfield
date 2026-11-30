@@ -25,7 +25,7 @@ import {
 import { Icon } from "@everyfield/ui/foundations";
 import { useActionState, useState, useTransition, type FormEvent } from "react";
 import { createRead, useRead } from "../../../components/read.tsx";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import { PIPELINE_PATH } from "../board/model";
 import { addFeedback, applyVersion, confirmMilestone, recordMilestone } from "./actions";
 import { EndEnrollmentDialog } from "./EndEnrollment";
@@ -35,9 +35,10 @@ import { Detail } from "./ProgramScreen";
 import { ReviewParts } from "./VersionReview";
 
 type Milestone = EnrollmentDetail["milestones"][number];
-const lost = () => ({ status: "lost" as const });
 
-const versionReview = createRead((enrollmentId: string) => reviewVersion(enrollmentId).catch(lost), { failed: lost });
+const versionReview = createRead((enrollmentId: string) => reviewVersion(enrollmentId).catch(() => lost), {
+	failed: () => lost,
+});
 
 export function EnrollmentScreen({ initial }: { initial: EnrollmentDetail }) {
 	const [local, setLocal] = useState<{ from: EnrollmentDetail; value: EnrollmentDetail } | null>(null);
@@ -273,7 +274,7 @@ function MilestoneRow({
 	async function confirm() {
 		setConfirming(true);
 		setProblem(null);
-		const answer = await confirmMilestone({ enrollmentId: enrollment.id, milestoneId: m.id }).catch(lost);
+		const answer = await confirmMilestone({ enrollmentId: enrollment.id, milestoneId: m.id }).catch(() => lost);
 		setConfirming(false);
 		if (answer.status !== "ok") return setProblem(programProblem(answer));
 		await onChanged();
@@ -375,7 +376,7 @@ function Feedback({
 			enrollmentId: enrollment.id,
 			milestoneId: milestone.id,
 			body: body.trim(),
-		}).catch(lost);
+		}).catch(() => lost);
 		if (answer.status !== "ok") return programProblem(answer);
 		setBody("");
 		setWriting(false);
@@ -485,7 +486,7 @@ function RecordForm({
 			enrollmentId: enrollment.id,
 			milestoneId: milestone.id,
 			completedOn: on,
-		}).catch(lost);
+		}).catch(() => lost);
 		setSaving(false);
 		if (answer.status !== "ok") return setProblem(programProblem(answer));
 		await onRecorded();
@@ -571,7 +572,7 @@ function ApplyReview({
 				versionId: review.versionId,
 				stageId,
 				basis: review.basis,
-			}).catch(lost);
+			}).catch(() => lost);
 			if (answer.status === "ok") return onApplied();
 			setProblem(programProblem(answer));
 			if (answer.status === "refused" && answer.refusal.code === "stale_review")

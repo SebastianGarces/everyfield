@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import { Copy01Icon, Home01Icon, Logout01Icon } from "@hugeicons/core-free-icons";
 import type * as people from "@everyfield/contracts/people";
 import {
@@ -103,7 +103,7 @@ function AddressFields({ value, onChange }: { value: Address; onChange: (a: Addr
 
 type Found = Outcome<{ items: HouseholdSummary[]; total: number }> | ReadFailure;
 export const households = createRead((q: string): Promise<Found> => findHouseholds(q), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 });
 const firstInput = (node: HTMLElement) => node.querySelector<HTMLElement>("input");
 

@@ -4675,6 +4675,49 @@ const countText = {
 	},
 };
 
+const LOST_HOME = "packages/contracts/src/common/values.ts";
+const LOST_MESSAGE =
+	"This builds the lost outcome by hand. Use the lost value, or the Lost type, from @everyfield/contracts/common.";
+const lostKey = (key, computed) =>
+	!computed &&
+	((key.type === "Identifier" && key.name === "status") || (key.type === "Literal" && key.value === "status"));
+const lostText = (node) => {
+	let at = node;
+	while (at?.type === "TSAsExpression") at = at.expression;
+	return at?.type === "Literal" && at.value === "lost";
+};
+const lostOutcome = {
+	meta: { type: "problem" },
+	create(context) {
+		if (repoPath(context.filename) === LOST_HOME) return {};
+		const report = (node) => context.report({ node, message: LOST_MESSAGE });
+		return {
+			ObjectExpression(node) {
+				const [only] = node.properties;
+				if (
+					node.properties.length === 1 &&
+					only.type === "Property" &&
+					lostKey(only.key, only.computed) &&
+					lostText(only.value)
+				)
+					report(node);
+			},
+			TSTypeLiteral(node) {
+				const [only] = node.members;
+				const type = only?.typeAnnotation?.typeAnnotation;
+				if (
+					node.members.length === 1 &&
+					only.type === "TSPropertySignature" &&
+					lostKey(only.key, only.computed) &&
+					type?.type === "TSLiteralType" &&
+					type.literal.value === "lost"
+				)
+					report(node);
+			},
+		};
+	},
+};
+
 const CIVIL_DAY_HOME = "packages/contracts/src/common/day.ts";
 const UTC_DAY = /T(?:12|00):00:00(?:\.000)?Z/;
 const civilDay = {
@@ -4983,6 +5026,7 @@ export default {
 		"confirm-keeps-refusal": confirmKeepsRefusal,
 		"no-default-database": noDefaultDatabase,
 		"count-text": countText,
+		"lost-outcome": lostOutcome,
 		"civil-day": civilDay,
 		"stable-ref": stableRef,
 		"server-clock": serverClock,

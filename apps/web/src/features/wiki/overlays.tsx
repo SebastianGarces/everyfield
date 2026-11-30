@@ -27,6 +27,7 @@ import { snippetParts } from "./model.ts";
 import { ArticleBody } from "./prose.tsx";
 import { READ_FAILED, loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { lost } from "@everyfield/contracts/common";
 
 const PHASES = [
 	{ value: "all", label: "All phases" },
@@ -42,7 +43,7 @@ const LIST_KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End", "Enter"]);
 const searches = createRead(
 	(text: string, phase: string, page: number, source: string | null) =>
 		searchWiki(text, phase === "all" ? null : Number(phase), page, source),
-	{ failed: (): SearchResult | ReadFailure => ({ status: "lost" }) },
+	{ failed: (): SearchResult | ReadFailure => lost },
 );
 
 type Asked = { text: string; phase: string; page: number; source: string | null };

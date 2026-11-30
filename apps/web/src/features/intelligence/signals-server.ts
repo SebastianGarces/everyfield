@@ -1,5 +1,5 @@
 import { requestDatabase } from "@/server/database";
-import { refusedWith, withError } from "@everyfield/contracts/common";
+import { refusedWith, withError, lost } from "@everyfield/contracts/common";
 import {
 	signalError,
 	type AttestationsPage,
@@ -14,7 +14,7 @@ import "server-only";
 import type { ReadinessWriteResult } from "./readiness-model.ts";
 import type { SignalOutcome } from "./signals-model.ts";
 import { plantSeat, type PlantSeat } from "@/server/request-context";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 import { readDb } from "../../server/platform/tx.ts";
 
 const signals = createSignals();
@@ -42,6 +42,6 @@ export async function runSignals<
 	return transient(
 		{ component: "signals", outcome: "call_failed" },
 		async () => withError(await body(signals, db, viewer.authority)),
-		LOST,
+		lost,
 	);
 }
