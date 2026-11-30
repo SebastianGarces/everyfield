@@ -16,6 +16,7 @@ const GAPS = [
 	"GST-04",
 	"GST-09",
 	"PIP-07",
+	"PREP-06",
 	"TEAM-03",
 	"HH-01",
 	"HH-05",
@@ -30,6 +31,7 @@ const GAPS = [
 ];
 const PLANT = "5b6d1f0e-0000-4000-8000-000000000001";
 const JOHNSON_CALL = "5b6d1f0e-0000-4000-8000-000000008f01";
+const VISION_2 = "5b6d1f0e-0000-4000-8000-000000000a28";
 
 const started: QuietDatabase[] = [];
 after(() => started.forEach(stopQuietDatabase));
@@ -120,6 +122,37 @@ test("INV-qa-fixture: a missing fixture record fails its gap case by id", async 
 		await query(
 			`UPDATE person SET state='live', retired_at=NULL WHERE plant_id='${PLANT}' AND display_name='Sam Patel'`,
 		);
+	}
+	assert.deepEqual(probe().failures, []);
+});
+
+test("INV-qa-fixture: PREP-06 fails when Vision Meeting #2 is not a held, past, unfinalized meeting with an attended person", async () => {
+	const { probe, query } = await seeded();
+	const [held] = await query(`SELECT local_date::text AS day FROM meeting WHERE id='${VISION_2}'`);
+	const breaks: [string, string, RegExp][] = [
+		[
+			"local_date=current_date+7",
+			`local_date='${held!.day}'`,
+			/^PREP-06: Vision Meeting #2 is dated \S+, not before today$/,
+		],
+		["finalized_at=clock_timestamp()", "finalized_at=NULL", /^PREP-06: Vision Meeting #2's attendance is finalized/],
+	];
+	for (const [broken, restored, failure] of breaks) {
+		await query(`UPDATE meeting SET ${broken} WHERE id='${VISION_2}'`);
+		try {
+			const { failures } = probe();
+			assert.equal(failures.length, 1, failures.join("; "));
+			assert.match(failures[0]!, failure);
+		} finally {
+			await query(`UPDATE meeting SET ${restored} WHERE id='${VISION_2}'`);
+		}
+	}
+	await query(`UPDATE participation SET presence='absent' WHERE meeting_id='${VISION_2}' AND presence='attended'`);
+	try {
+		assert.deepEqual(probe().failures, ["PREP-06: nobody is marked attended at Vision Meeting #2"]);
+	} finally {
+		await query(`UPDATE participation SET presence='attended' WHERE meeting_id='${VISION_2}' AND rsvp='confirmed'
+			AND person_id=(SELECT id FROM person WHERE plant_id='${PLANT}' AND display_name='Casey Morgan')`);
 	}
 	assert.deepEqual(probe().failures, []);
 });

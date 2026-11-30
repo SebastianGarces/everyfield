@@ -637,3 +637,55 @@ test("INV-native-handoff: a change Evry could not make points to the screen that
 	};
 	assert.equal(screenFor(hidden), null, "a record the planter can no longer see names no screen");
 });
+
+test("INV-native-handoff: a Documents, Wiki, Launch, Plant Intelligence or Settings change Evry could not make points to its screen", () => {
+	const refused = (operation, target) =>
+		review({
+			operation,
+			status: "approved",
+			outcome: "refused",
+			receipt: { code: "conflict" },
+			review: { target, changes: [] },
+		});
+	const church = { kind: "church", id: "66666666-6666-4666-8666-666666666666", label: "Harvest Point" };
+	const policy = {
+		kind: "document",
+		id: "77777777-7777-4777-8777-777777777777",
+		label: "Conflict of Interest Policy",
+		href: "/documents/church/77777777-7777-4777-8777-777777777777",
+	};
+	const article = {
+		kind: "article",
+		id: "a",
+		label: "Finding a Coach/Mentor",
+		href: "/wiki/discovery/finding-a-coach-mentor",
+	};
+	assert.deepEqual(
+		[
+			screenFor(refused("documents.saveNative", policy)),
+			screenFor(refused("documents.createFromTemplate", { kind: "template", id: "bylaws", label: "Bylaws" })),
+			screenFor(refused("documents.archive", { kind: "document", id: policy.id, label: policy.label })),
+			screenFor(refused("wiki.bookmarks.set", article)),
+			screenFor(refused("launch.completeMilestone", church)),
+			screenFor(
+				review({ operation: "launch.saveDebriefDraft", stale: "launch", review: { target: church, changes: [] } }),
+			),
+			screenFor(refused("intelligence.submitFeedback", church)),
+			screenFor(refused("plant.updateProfile", church)),
+			screenFor(refused("settings.saveSection", { kind: "account", id: "a", label: "Ruth Allen" })),
+			screenFor(refused("notifications.setPreferences", null)),
+		],
+		[
+			{ href: policy.href, label: "Open Conflict of Interest Policy" },
+			{ href: "/documents/church", label: "Open Church documents" },
+			{ href: "/documents", label: "Open Documents" },
+			{ href: article.href, label: "Open Finding a Coach/Mentor" },
+			{ href: "/launch", label: "Open Launch" },
+			{ href: "/launch", label: "Open Launch" },
+			{ href: "/intelligence", label: "Open Plant Intelligence" },
+			{ href: "/settings/church", label: "Open Church settings" },
+			{ href: "/settings/account", label: "Open your account" },
+			{ href: "/settings/notifications", label: "Open Notifications settings" },
+		],
+	);
+});

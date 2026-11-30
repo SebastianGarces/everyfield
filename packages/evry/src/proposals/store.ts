@@ -120,15 +120,21 @@ export async function prepareProposal(
 		), applied AS (
 			SELECT FROM c,r JOIN proposal q ON true WHERE q.conversation_id=c.id AND q.operation=${write.operation}
 				AND q.outcome='completed' AND coalesce(q.input->'input',q.input)=coalesce(r.args->'input',r.args)
+		), kept AS (
+			SELECT q.* FROM c,r JOIN proposal q ON true WHERE q.conversation_id=c.id AND q.operation=${write.operation}
+				AND q.state='pending' AND q.expires_at>clock_timestamp() AND NOT ${sql.raw(stale("q"))}
+				AND q.input=r.args AND q.review=r.review
+			ORDER BY q.created_at DESC,q.id LIMIT 1
 		), t AS MATERIALIZED (SELECT clock_timestamp() AS at),
 		p AS (
 			INSERT INTO proposal(tenant_id,account_id,conversation_id,operation,revision,input,review,digest,state,created_at,updated_at,expires_at)
 			SELECT c.tenant_id,c.account_id,c.id,${write.operation},1,r.args,r.review,
 				encode(sha256(convert_to(jsonb_build_object('operation',${write.operation}::text,'revision',1,'args',r.args,'review',r.review)::text,'UTF8')),'hex'),
-				'pending',t.at,t.at,${expiresFrom(sql`t.at`)} FROM c,r,t WHERE NOT EXISTS(SELECT FROM applied)
+				'pending',t.at,t.at,${expiresFrom(sql`t.at`)} FROM c,r,t WHERE NOT EXISTS(SELECT FROM applied) AND NOT EXISTS(SELECT FROM kept)
 			RETURNING *
 		), audit AS (${audit("evry.proposal_prepared", "create", "p")})
-		SELECT (SELECT ${projection("p")} FROM p) AS proposal, EXISTS(SELECT FROM applied) AS applied`);
+		SELECT coalesce((SELECT ${projection("p")} FROM p),(SELECT ${projection("kept")} FROM kept)) AS proposal,
+			EXISTS(SELECT FROM applied) AS applied`);
 	const [row] = r.rows as { proposal: unknown; applied: boolean }[];
 	if (row?.applied) throw new EvryRefusal("already_applied");
 	return row?.proposal ? proposalRow.parse(row.proposal) : null;
