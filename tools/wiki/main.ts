@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, realpath, rm } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
@@ -99,8 +99,8 @@ async function main() {
 		return;
 	}
 	const seedDir = resolve(String(flags.get("--seed-dir") || resolve(root, "docs/reference/wiki")));
-	const python = (cmd: string, extra: string[] = []) =>
-		execFileSync(
+	const python = (cmd: string, extra: string[] = []) => {
+		const result = spawnSync(
 			"python3",
 			[
 				"-I",
@@ -116,6 +116,10 @@ async function main() {
 			],
 			{ encoding: "utf8" },
 		);
+		if (result.error) throw result.error;
+		if (result.status !== 0) throw new Error(result.stderr.trim().replace(/^wiki: /, "") || `seed.py ${cmd} failed`);
+		return result.stdout;
+	};
 	if (command === "check-seed" || command === "roundtrip") {
 		if (positionals.length) throw new Error("This command has no positional arguments");
 		console.log(python(command === "check-seed" ? "check" : "roundtrip").trim());
