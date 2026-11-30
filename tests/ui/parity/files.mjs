@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { button, RUN } from "./owner.mjs";
+import { sql } from "./evry.mjs";
 import { act } from "./rows.mjs";
 
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -30,16 +31,16 @@ export function parseCsv(text) {
 	for (let i = 0; i < body.length; i += 1) {
 		const ch = body[i];
 		if (quoted) {
-			if (ch === '"' && body[i + 1] === '"') (cell += '"'), (i += 1);
+			if (ch === '"' && body[i + 1] === '"') ((cell += '"'), (i += 1));
 			else if (ch === '"') quoted = false;
 			else cell += ch;
 		} else if (ch === '"') quoted = true;
-		else if (ch === ",") row.push(cell), (cell = "");
+		else if (ch === ",") (row.push(cell), (cell = ""));
 		else if (ch === "\n" || ch === "\r") {
 			if (ch === "\r" && body[i + 1] === "\n") i += 1;
 			row.push(cell);
 			rows.push(row);
-			(row = []), (cell = "");
+			((row = []), (cell = ""));
 		} else cell += ch;
 	}
 	if (cell || row.length) rows.push([...row, cell]);
@@ -85,7 +86,11 @@ const xmlText = (xml) =>
 		.replaceAll("&apos;", "'");
 
 export async function textOf(format, bytes) {
-	if (format === "docx") return squash(xmlText(unzip(bytes).get("word/document.xml").toString()));
+	if (format === "docx") {
+		const files = unzip(bytes);
+		const parts = [...files.keys()].filter((k) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(k)).sort();
+		return squash(parts.map((k) => xmlText(files.get(k).toString())).join("\n"));
+	}
 	if (format === "xlsx") {
 		const files = unzip(bytes);
 		const parts = [...files.keys()].filter((k) => /^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/.test(k));
@@ -93,12 +98,12 @@ export async function textOf(format, bytes) {
 	}
 	assert.equal(bytes.subarray(0, 5).toString(), "%PDF-", "not a PDF");
 	const pdfjs = await import("../../../apps/web/node_modules/pdfjs-dist/legacy/build/pdf.mjs");
-	const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: false, isEvalSupported: false })
-		.promise;
+	const task = pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 });
+	const doc = await task.promise;
 	const pages = [];
 	for (let n = 1; n <= doc.numPages; n += 1)
 		pages.push((await (await doc.getPage(n)).getTextContent()).items.map((i) => i.str).join(" "));
-	await doc.destroy();
+	await task.destroy();
 	return squash(pages.join("\n"));
 }
 
@@ -165,7 +170,11 @@ const IMPORT_ROWS = [
 		async ({ as, state }) => {
 			const s = await (await as("owner")).go("/people/import");
 			const template = await download(s, () => s.main().getByRole("link", { name: "Download template" }).click());
-			const header = template.bytes.toString().replace(/^\ufeff/, "").trim().split(",");
+			const header = template.bytes
+				.toString()
+				.replace(/^\ufeff/, "")
+				.trim()
+				.split(",");
 			assert.deepEqual(header, [
 				"first_name",
 				"last_name",
@@ -182,11 +191,14 @@ const IMPORT_ROWS = [
 			]);
 			const rows = IMPORTED(RUN);
 			state.imported = rows.slice(0, 2);
-			await s.main().locator('input[type="file"]').setInputFiles({
-				name: `parity-${RUN}.csv`,
-				mimeType: "text/csv",
-				buffer: Buffer.from(csvOf(header, rows)),
-			});
+			await s
+				.main()
+				.locator('input[type="file"]')
+				.setInputFiles({
+					name: `parity-${RUN}.csv`,
+					mimeType: "text/csv",
+					buffer: Buffer.from(csvOf(header, rows)),
+				});
 			await s.sees("Need a fix", 30_000);
 			await s.shot("import-preview");
 			const preview = await s.text();
@@ -205,7 +217,13 @@ const IMPORT_ROWS = [
 			}
 			await s.go(`/people?q=${encodeURIComponent(`nobody.${RUN}`)}`);
 			await s.lacks(`nobody.${RUN}`);
-			assert.equal(await s.main().getByRole("link", { name: new RegExp(`Parity${RUN}`) }).count(), 0);
+			assert.equal(
+				await s
+					.main()
+					.getByRole("link", { name: new RegExp(`Parity${RUN}`) })
+					.count(),
+				0,
+			);
 		},
 	),
 ];
@@ -244,8 +262,14 @@ async function screenValues(s, href) {
 	await s.go(href);
 	await s.main().getByRole("heading", { level: 1 }).waitFor();
 	const link = async (scheme) =>
-		(await s.main().locator(`a[href^="${scheme}:"]`).first().getAttribute("href", { timeout: 1000 }).catch(() => null))
-			?.slice(scheme.length + 1) ?? "";
+		(
+			await s
+				.main()
+				.locator(`a[href^="${scheme}:"]`)
+				.first()
+				.getAttribute("href", { timeout: 1000 })
+				.catch(() => null)
+		)?.slice(scheme.length + 1) ?? "";
 	return { text: await s.text(), email: await link("mailto"), phone: await link("tel") };
 }
 
@@ -254,7 +278,9 @@ export async function exportPeople(s) {
 	await button(s.main(), "Export CSV").click();
 	const dialog = s.page.getByRole("dialog", { name: "Export people" });
 	const file = await download(s, () => button(dialog, "Download CSV").click());
-	await button(dialog, "Close").click().catch(() => s.page.keyboard.press("Escape"));
+	await button(dialog, "Close")
+		.click()
+		.catch(() => s.page.keyboard.press("Escape"));
 	return { ...file, rows: parseCsv(file.bytes.toString()) };
 }
 
@@ -309,7 +335,8 @@ export function peopleExportMatches(role) {
 					...row.tags.split(";").filter(Boolean),
 				].filter(Boolean);
 				for (const value of shown) assert.ok(screen.text.includes(value), `${who}: the page does not show "${value}"`);
-				if (!row.notes) assert.equal(/\bSummary\b/.test(screen.text), false, `${who}: the page shows a summary the file lacks`);
+				if (!row.notes)
+					assert.equal(/\bSummary\b/.test(screen.text), false, `${who}: the page shows a summary the file lacks`);
 			}
 			state.exports = { ...state.exports, [role]: file };
 		},
@@ -345,7 +372,10 @@ async function pipelineScreen(s) {
 	const people = [];
 	for (const view of ["", "?view=retired"]) {
 		await s.go(`/organization/pipeline${view}`);
-		await s.main().getByRole("link", { name: /^Retired \(\d+\)$/ }).waitFor();
+		await s
+			.main()
+			.getByRole("link", { name: /^Retired \(\d+\)$/ })
+			.waitFor();
 		people.push(
 			...(await s
 				.main()
@@ -375,11 +405,14 @@ const PIPELINE_ROWS = [
 		async ({ as, state }) => {
 			const s = await (await as("graceOwner")).go("/organization/pipeline/import");
 			const rows = pipelinePerson(RUN);
-			await s.main().locator('input[type="file"]').setInputFiles({
-				name: `pipeline-${RUN}.csv`,
-				mimeType: "text/csv",
-				buffer: Buffer.from(csvOf(["Name", "Email", "Stage"], rows)),
-			});
+			await s
+				.main()
+				.locator('input[type="file"]')
+				.setInputFiles({
+					name: `pipeline-${RUN}.csv`,
+					mimeType: "text/csv",
+					buffer: Buffer.from(csvOf(["Name", "Email", "Stage"], rows)),
+				});
 			await s.sees("Need a fix", 30_000);
 			await s.shot("pipeline-import-preview");
 			const preview = await s.text();
@@ -432,9 +465,202 @@ const PIPELINE_ROWS = [
 	exportRefused("resident", "/organization/pipeline/export", "Pipeline export"),
 ];
 
+const FORMATS = { pdf: "PDF", docx: "Word", xlsx: "Excel" };
+
+export async function documentScreen(s) {
+	const editor = s.main().locator(".ProseMirror").first();
+	await editor.waitFor();
+	return editor.evaluate((root) => {
+		const copy = root.cloneNode(true);
+		for (const input of copy.querySelectorAll("input"))
+			input.replaceWith(` ${root.querySelector(`[aria-label="${input.getAttribute("aria-label")}"]`)?.value ?? ""} `);
+		const host = document.createElement("div");
+		host.style.cssText = "position:fixed;left:-99999px;width:800px";
+		host.append(copy);
+		document.body.append(host);
+		const lines = copy.innerText
+			.split("\n")
+			.map((l) => l.replace(/\s+/g, " ").trim())
+			.filter(Boolean);
+		const table = [...copy.querySelectorAll('[role="row"]')].flatMap((row) =>
+			[...row.children].map((cell) => cell.textContent.replace(/\s+/g, " ").trim()).filter(Boolean),
+		);
+		const fields = Object.fromEntries(
+			[...root.querySelectorAll("[data-ef-key]")].map((f) => [f.getAttribute("data-ef-key"), f.textContent.trim()]),
+		);
+		host.remove();
+		return { lines, table, fields };
+	});
+}
+
+const holds = (text, line, label) =>
+	assert.ok(squash(text).toLowerCase().includes(squash(line).toLowerCase()), `${label} lacks "${line}"`);
+
+export async function churchFormats(s, documentPath) {
+	await s.go(documentPath);
+	const screen = await documentScreen(s);
+	const files = {};
+	for (const [format, label] of Object.entries(FORMATS)) {
+		const offered = button(s.main(), `Download ${label}`);
+		if (!(await offered.count())) continue;
+		const file = await download(s, () => offered.click());
+		files[format] = { ...file, text: await textOf(format, file.bytes) };
+	}
+	return { screen, files };
+}
+
+const settings = (s) =>
+	s.page.getByRole("dialog").filter({ has: s.page.getByRole("heading", { name: "Church profile" }) });
+
+export async function churchName(s) {
+	await s.go("/settings/church");
+	const box = settings(s).getByRole("textbox", { name: "Church name" });
+	await box.waitFor();
+	return box.inputValue();
+}
+
+export async function renameChurch(s, name) {
+	await s.go("/settings/church");
+	const box = settings(s).getByRole("textbox", { name: "Church name" });
+	await box.fill(name);
+	await button(settings(s), "Save").click();
+	await settings(s).getByText("No unsaved changes.").waitFor({ timeout: 15_000 });
+	assert.equal(await churchName(s), name);
+}
+
+const CHURCH_DOC_ROWS = [
+	act(
+		"owner",
+		"Church documents",
+		"make a Budget Worksheet and download it as PDF, Word and Excel",
+		"each file opens; PDF and Word hold every line the screen shows, Excel every ledger line and the title, all with the church's name merged in; each saved export and the format link give the same content",
+		async ({ as, state }) => {
+			const s = await (await as("owner")).go("/documents/church");
+			await button(s.main(), "New from template").click();
+			await s.page.getByRole("button", { name: /^Budget Worksheet / }).click();
+			await s.page.waitForURL(/\/documents\/church\/[0-9a-f-]{36}$/);
+			state.churchDocument = s.path();
+			const { screen, files } = await churchFormats(s, state.churchDocument);
+			assert.deepEqual(Object.keys(files), ["pdf", "docx", "xlsx"], "the budget does not offer PDF, Word and Excel");
+			const church = await churchName(s);
+			assert.equal(screen.fields.church_name, church, "the screen's merge field is not the church's name");
+			assert.ok(
+				screen.lines.length > 20 && screen.table.length > 20,
+				"the document screen shows too little to compare",
+			);
+			for (const format of ["pdf", "docx"]) for (const line of screen.lines) holds(files[format].text, line, format);
+			for (const line of [screen.lines[0], ...screen.table]) holds(files.xlsx.text, line, "xlsx");
+			for (const file of Object.values(files)) holds(file.text, `${church} Budget Worksheet`, file.name);
+			await s.go(state.churchDocument);
+			const saved = await s
+				.main()
+				.locator('a[href*="/exports/"]')
+				.evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href"), text: a.textContent.trim() })));
+			for (const [format, file] of Object.entries(files)) {
+				const listed = saved.filter((e) => e.text.includes(FORMATS[format]) || e.href.includes(format));
+				const fetched = await Promise.all(saved.map((e) => fetchAs(s, e.href)));
+				assert.ok(
+					fetched.some((f) => f.status === 200 && sha256(f.body) === sha256(file.bytes)),
+					`no saved export gives the downloaded ${format} bytes (${listed.length} listed)`,
+				);
+				const live = await fetchAs(s, `${state.churchDocument}/file?format=${format}&revision=1`);
+				assert.equal(live.status, 200);
+				assert.equal(
+					await textOf(format, live.body),
+					file.text,
+					`the ${format} format link differs from the saved export`,
+				);
+			}
+			await s.shot("church-document");
+		},
+	),
+];
+
+export async function storageLinkFrom(s, scope, click) {
+	const popups = [];
+	const opened = (page) => popups.push(page);
+	s.page.context().on("page", opened);
+	await click();
+	const anchor = scope.getByRole("link", { name: "Open the download" });
+	await anchor.waitFor({ timeout: 30_000 });
+	const link = await anchor.getAttribute("href");
+	const [file] = await Promise.all([s.page.waitForEvent("download", { timeout: 30_000 }), anchor.click()]);
+	s.page.context().off("page", opened);
+	for (const page of [
+		...popups,
+		...s.page
+			.context()
+			.pages()
+			.filter((p) => p !== s.page),
+	])
+		await page.close().catch(() => {});
+	return { link, name: file.suggestedFilename() };
+}
+
+export async function fetchPlain(url) {
+	const response = await fetch(url, { redirect: "manual" });
+	return { status: response.status, headers: response.headers, body: Buffer.from(await response.arrayBuffer()) };
+}
+
+const SAVED_FILE_ROWS = [
+	act(
+		"owner",
+		"Documents",
+		"save a Prayer Letter for the church and download it from Saved for your church",
+		"the storage link and the app link give the same PDF, named as the screen lists it, holding each merge-field value the form showed",
+		async ({ as, state, app }) => {
+			const s = await (await as("owner")).go("/documents");
+			await s
+				.main()
+				.getByRole("button", { name: /^Prayer Letter/ })
+				.first()
+				.click();
+			const form = s.main();
+			await form.getByRole("textbox", { name: "Pastor name" }).fill(`Pastor ${RUN}`);
+			const values = [
+				await form.getByRole("textbox", { name: "Church name" }).inputValue(),
+				await form.getByRole("textbox", { name: "Pastor name" }).inputValue(),
+			];
+			assert.equal(values[0], await churchName(await (await as("admin")).go("/overview")));
+			const before = Number(sql(app, "SELECT count(*) FROM generated_document")[0][0]);
+			await button(form, "Save for your church").filter({ visible: true }).first().click();
+			await s.page.waitForFunction(
+				() => document.querySelectorAll('#saved button[aria-label^="Download Prayer Letter"]').length > 0,
+			);
+			const [[id, downloadName, tenant]] = sql(
+				app,
+				"SELECT id, download_name, tenant_id FROM generated_document WHERE saved_template_name = 'Prayer Letter' ORDER BY generated_at DESC LIMIT 1",
+			);
+			assert.equal(Number(sql(app, "SELECT count(*) FROM generated_document")[0][0]), before + 1);
+			const entry = s.page.locator("#saved li").filter({ hasText: "Prayer Letter" }).first();
+			const listed = squash(await entry.innerText());
+			const opened = await storageLinkFrom(s, entry, () =>
+				entry.getByRole("button", { name: /^Download Prayer Letter/ }).click(),
+			);
+			const stored = await fetchPlain(opened.link);
+			assert.equal(stored.status, 200);
+			const text = await textOf("pdf", stored.body);
+			for (const value of values) holds(text, value, "the saved Prayer Letter");
+			const viaApp = await fetchAs(s, `/documents/files/${id}`);
+			assert.equal(viaApp.status, 303);
+			const followed = await fetchPlain(viaApp.headers.location);
+			assert.equal(
+				sha256(followed.body),
+				sha256(stored.body),
+				"the app link and the screen's link give different bytes",
+			);
+			assert.ok(listed.includes("Prayer Letter") && listed.includes("PDF"), `the screen lists "${listed}"`);
+			assert.equal(opened.name, downloadName, `the download is named ${opened.name}, not ${downloadName}`);
+			state.savedFile = { path: `/documents/files/${id}`, bytes: stored.body, link: opened.link, tenant };
+		},
+	),
+];
+
 export const FILE_ROWS = [
 	...IMPORT_ROWS,
 	...["owner", "admin", "member"].map(peopleExportMatches),
 	...PIPELINE_ROWS,
+	...CHURCH_DOC_ROWS,
+	...SAVED_FILE_ROWS,
 	...["discovery", "resident", "sending", "graceOwner"].map((role) => exportRefused(role, "/api/people/export")),
 ];

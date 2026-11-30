@@ -7,7 +7,11 @@ const ALGORITHM = "AWS4-HMAC-SHA256";
 const strict = (value: string) =>
 	encodeURIComponent(value).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 const hmac = (key: string | Buffer, text: string) => createHmac("sha256", key).update(text).digest();
-const amzDate = (at: Date) => at.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const amzDate = (at: Date) =>
+	at
+		.toISOString()
+		.replace(/[-:]/g, "")
+		.replace(/\.\d{3}/, "");
 const dateOf = (stamp: string) =>
 	new Date(
 		`${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}T${stamp.slice(9, 11)}:${stamp.slice(11, 13)}:${stamp.slice(13, 15)}Z`,
@@ -24,7 +28,13 @@ function pairs(query: string): [string, string][] {
 		});
 }
 
-function signature(secret: string, method: string, path: string, params: [string, string][], headers: IncomingHttpHeaders) {
+function signature(
+	secret: string,
+	method: string,
+	path: string,
+	params: [string, string][],
+	headers: IncomingHttpHeaders,
+) {
 	const get = (name: string) => params.find(([key]) => key === name)?.[1] ?? "";
 	const signed = get("X-Amz-SignedHeaders").split(";");
 	const query = params
@@ -72,7 +82,8 @@ export function checkLink(
 	const seen = Buffer.from(given);
 	if (wanted.length !== seen.length || !timingSafeEqual(wanted, seen)) return "bad_signature";
 	const signedAt = dateOf(stamp).getTime();
-	if (!Number.isFinite(expires) || expires < 1 || expires > 604_800 || !Number.isFinite(signedAt)) return "bad_signature";
+	if (!Number.isFinite(expires) || expires < 1 || expires > 604_800 || !Number.isFinite(signedAt))
+		return "bad_signature";
 	if (now.getTime() > signedAt + expires * 1000 || now.getTime() + 15 * 60_000 < signedAt) return "expired";
 	return "ok";
 }

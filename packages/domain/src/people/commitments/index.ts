@@ -437,12 +437,19 @@ function documentAuthority(ctx: PeopleContext, commitmentId: string): ResourceAu
 	};
 }
 
+const SIGNED_CARD_EXTENSION = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" } as const;
+
 export async function getCommitmentDownload(db: Database, storage: PrivateStorage, ctx: PeopleContext, raw: unknown) {
 	return readReply(async () => {
 		const plant = plantId(ctx);
 		const input = parse(c.commitmentDownloadRequest, raw);
 		const [card] = await db
-			.select({ objectId: tables.commitment.object_id })
+			.select({
+				objectId: tables.commitment.object_id,
+				mediaType: sql<
+					string | null
+				>`(SELECT f.media_type FROM file_object f WHERE f.id=${tables.commitment.object_id} AND f.tenant_id=${tables.commitment.plant_id})`,
+			})
 			.from(tables.commitment)
 			.where(and(eq(tables.commitment.id, input.commitmentId), eq(tables.commitment.plant_id, plant), adminRead(ctx)));
 		if (!card?.objectId) deny("unavailable");
@@ -451,6 +458,7 @@ export async function getCommitmentDownload(db: Database, storage: PrivateStorag
 			storage,
 			documentAuthority(ctx, input.commitmentId),
 			card.objectId,
+			`signed-card.${SIGNED_CARD_EXTENSION[c.commitmentMime.parse(card.mediaType)]}`,
 		).catch(() => deny("unavailable"));
 		return c.commitmentDownloadResult.parse(link);
 	});

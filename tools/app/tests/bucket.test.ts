@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
-import { GetObjectCommand, PutObjectCommand, S3Client } from "../../../packages/db/node_modules/@aws-sdk/client-s3/dist-cjs/index.js";
+import {
+	GetObjectCommand,
+	PutObjectCommand,
+	S3Client,
+} from "../../../packages/db/node_modules/@aws-sdk/client-s3/dist-cjs/index.js";
 import { getSignedUrl } from "../../../packages/db/node_modules/@aws-sdk/s3-request-presigner/dist-cjs/index.js";
 import { fakeBucket, resignLink } from "../bucket.ts";
 
