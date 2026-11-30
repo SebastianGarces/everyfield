@@ -41,9 +41,6 @@ export async function dropSchema(admin: Database, name: string) {
 	});
 }
 
-// "database" installs the schema clocks with no shift, so a later frozenClock replaces a function every cached plan
-// already names: PostgreSQL 18 caches the plans of SQL functions per session, and a clock function created later
-// does not reach the sessions that planned pg_catalog's.
 export async function pinSchemaClock(
 	admin: Database,
 	schema: string,
