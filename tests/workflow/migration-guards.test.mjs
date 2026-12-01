@@ -40,18 +40,48 @@ const migratingCommands = (config) =>
 const migratingLines = (workflow) =>
 	workflow.split("\n").flatMap((line, i) => (!/^\s*#/.test(line) && MIGRATES.test(line) ? [`line ${i + 1}`] : []));
 
-test("INV-deploy: no build, start, dev or install script, Vercel command or deploy workflow runs a migration", () => {
+const MANUAL =
+	"deploys stay migration-free: production migrations are a manual owner step (docs/runbooks/release.md, D111)";
+
+test("INV-deploy: deploys stay migration-free, so no build, start, dev or install script, Vercel command or deploy workflow runs a migration", () => {
 	for (const path of ["package.json", "apps/web/package.json"])
-		assert.deepEqual(migratingScripts(json(path).scripts), [], path);
-	assert.deepEqual(migratingCommands(json("apps/web/vercel.json")), []);
+		assert.deepEqual(migratingScripts(json(path).scripts), [], `${path}: ${MANUAL}`);
+	assert.deepEqual(migratingCommands(json("apps/web/vercel.json")), [], `apps/web/vercel.json: ${MANUAL}`);
 	for (const path of [".github/workflows/deploy-production.yml", ".github/workflows/promote.yml"]) {
 		const workflow = read(path);
 		assert.match(workflow, /^jobs:/m, path);
-		assert.deepEqual(migratingLines(workflow), [], path);
+		assert.deepEqual(migratingLines(workflow), [], `${path}: ${MANUAL}`);
 	}
 });
 
-test("INV-deploy: the guard names each planted migration and allows the explicit migrate script", () => {
+const LEDGER_STEP =
+	"      - name: Production's migration ledger has every migration at this commit (read-only; the owner applies them by hand)\n" +
+	`        env:\n          MIGRATION_LEDGER_DATABASE_URL: \${{ secrets.MIGRATION_LEDGER_DATABASE_URL }}\n        run: node packages/db/scripts/migration-ledger.ts\n`;
+
+test("INV-deploy: the production deploy reads production's migration ledger read-only before it builds or deploys", () => {
+	const workflow = read(".github/workflows/deploy-production.yml");
+	const at = workflow.indexOf(LEDGER_STEP);
+	assert.ok(at > 0, "deploy-production.yml checks the ledger with the read-only secret alone");
+	assert.ok(at < workflow.indexOf("      - name: Production build\n"), "the ledger check runs before the build");
+	assert.ok(
+		at < workflow.indexOf("      - name: Deploy the prebuilt output"),
+		"the ledger check runs before the deploy",
+	);
+	assert.doesNotMatch(workflow, /continue-on-error|DATABASE_URL_UNPOOLED|secrets\.DATABASE_URL/);
+	const source = read("packages/db/scripts/migration-ledger.ts");
+	assert.equal(migrateImports("packages/db/scripts/migration-ledger.ts", source).length, 0, MANUAL);
+	assert.deepEqual(
+		[...source.matchAll(/query(?:<[^>]*>)?\(\s*"([^"]+)"/g)].map((m) => m[1]),
+		[
+			"BEGIN READ ONLY",
+			"SELECT current_setting('default_transaction_read_only') AS read_only",
+			"SELECT name FROM schema_migration ORDER BY name",
+			"COMMIT",
+		],
+	);
+});
+
+test("INV-deploy: the migration-free guard names each planted migration and allows the explicit owner migrate script", () => {
 	assert.deepEqual(
 		migratingScripts({
 			build: "pnpm db:migrate && next build",
@@ -115,7 +145,7 @@ function migrateImports(path, source) {
 	return found;
 }
 
-test("INV-deploy: no app or runtime package code imports the migration runner, except as a type", () => {
+test("INV-deploy: no app or runtime package code imports the migration runner, except as a type, so a deploy cannot migrate", () => {
 	const files = globSync(
 		["apps/web/src/**/*.{ts,tsx,mts,js,mjs}", "apps/web/next.config.*", "packages/*/src/**/*.{ts,tsx,mts,js,mjs}"],
 		{ cwd: root },
@@ -130,7 +160,7 @@ test("INV-deploy: no app or runtime package code imports the migration runner, e
 		const source = read(path);
 		return source.includes("migrate") ? migrateImports(path, source) : [];
 	});
-	assert.deepEqual(found, [], "migrations are an explicit operator command: pnpm db:migrate");
+	assert.deepEqual(found, [], `${MANUAL}: corepack pnpm db:migrate as the owner role`);
 });
 
 test("INV-deploy: the import guard sees every value form and passes type-only imports", () => {
