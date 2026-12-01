@@ -3983,6 +3983,32 @@ export const h = "a" as const;
 	assert.match(hits[0], /unknown.*route's schema/);
 });
 
+test("INV-lint: a type assertion on a variable that holds a fetched .json() body is refused in the Evry folder; a parse of it passes", () => {
+	const source = `type T = { a: number };
+declare const r: Response;
+declare const schema: { safeParse(v: unknown): unknown };
+export const a = async () => { const j = await r.json(); return j as T; };
+export const b = async () => { const j: unknown = await r.json().catch(() => null); return j as T; };
+export const c = async () => { const j: unknown = await r.json(); return schema.safeParse(j); };
+export const d = async () => { const j = await (r.json()); return (j) as T; };
+export const e = async () => { const j: unknown = await r.text(); return j as T; };
+`;
+	const hits = lint(
+		{ "apps/web/src/features/evry/fetch.ts": source, "apps/web/src/features/x/fetch.ts": source },
+		undefined,
+		true,
+	).filter((hit) => hit.includes(" no-json-cast "));
+	assert.deepEqual(
+		hits.map((hit) => hit.slice(0, hit.indexOf(" "))),
+		[
+			"apps/web/src/features/evry/fetch.ts:4",
+			"apps/web/src/features/evry/fetch.ts:5",
+			"apps/web/src/features/evry/fetch.ts:7",
+		],
+	);
+	assert.match(hits[0], /unknown.*route's schema/);
+});
+
 test("INV-lint: a noon-UTC civil-day string is refused in app and package source, naming dayText, daysBetween, addDays and weekdayOf", () => {
 	const source = `export const a = (d: string) => new Date(\`\${d}T12:00:00Z\`);
 export const b = (d: string) => Date.parse(d + "T12:00:00Z");

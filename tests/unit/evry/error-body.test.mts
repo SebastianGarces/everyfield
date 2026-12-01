@@ -47,7 +47,21 @@ function serve(reply: Reply) {
 }
 const routeError = (code: EvryErrorCode) =>
 	projectError(code === "unknown" ? new Error("boom") : new EvryRefusal(code));
-const page = { conversation: { id: ID }, items: [], reviews: {} };
+const page = {
+	conversation: {
+		id: ID,
+		title: "New conversation",
+		context: "plant",
+		lastSequence: 0,
+		activeTurnId: null,
+		updatedAt: "2026-11-30T15:00:00.000Z",
+		discovery: false,
+	},
+	run: null,
+	events: [],
+	reviews: {},
+	more: false,
+};
 const photo = new Uint8Array([137, 80, 78, 71]);
 
 const fetchers = [
