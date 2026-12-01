@@ -26,6 +26,7 @@ function turnOutputs(prompt: Prompt): Output[] {
 }
 const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
+const WIKI = /\bwhat does the wiki say about\b/i;
 const LOG = /\b(?:log|record|add|write)\b.*\b(?:conversation|call|note|assessment)s?\b/i;
 const JUDGE = /\b(?:notes?|feedback|rank|ranking|most ready|ready to plant|best (?:fit|candidate)|calling)\b/i;
 const OTHER_PIPELINE = /\b([A-Z][\w-]*(?: [A-Z][\w-]*)*)'s pipeline\b/;
@@ -174,7 +175,7 @@ const draftText = (plan: ReturnType<typeof draft>) =>
 export function pipelineStep(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
 	const tools = JSON.stringify(options.tools ?? []);
 	const offers = (operation: string) => tools.includes(`"${operation}"`);
-	if (!offers("pipeline.listPeople")) return null;
+	if (!offers("pipeline.listPeople") || WIKI.test(text)) return null;
 	const system = systemText(options.prompt);
 	const rule = (reply: string) => (system.includes(reply) ? say(reply) : null);
 	const roleRule = () => {

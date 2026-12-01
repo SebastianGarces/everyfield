@@ -86,13 +86,15 @@ function session(persona, page, base, shots) {
 			}
 			await page.waitForResponse((r) => r.url().includes("/api/wiki/progress"), { timeout: 5_000 }).catch(() => {});
 		},
-		async shot(name) {
+		async shot(name, frame = async () => {}) {
 			if (!shots) return;
 			mkdirSync(shots, { recursive: true });
 			const file = `${persona}-${name}`.replace(/[^\w.-]+/g, "-");
+			await frame(WIDE.width);
 			await page.screenshot({ path: join(shots, `${file}-1440.png`) });
 			await page.setViewportSize(NARROW);
 			await settle(page);
+			await frame(NARROW.width);
 			await page.screenshot({ path: join(shots, `${file}-390.png`) });
 			await page.setViewportSize(WIDE);
 		},
