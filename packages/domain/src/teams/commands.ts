@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/teams";
+import { nextRevision } from "@everyfield/contracts/common";
 import { sql, type SQL } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import "server-only";
@@ -9,7 +10,6 @@ import {
 	churchDate,
 	command,
 	deny,
-	next,
 	parse,
 	reply,
 	type TeamOwned,
@@ -304,7 +304,7 @@ function queueStageMoves(audit: AuditWrite, plantId: string, actorId: string, mo
 			before_value: { stage: move.from },
 			after_value: { stage: move.to },
 			before_revision: move.revision,
-			after_revision: next(move.revision),
+			after_revision: nextRevision(move.revision),
 			metadata: { cause },
 		});
 }
@@ -565,7 +565,7 @@ export const teamsWriter = {
 						leadership: keep(input.input.leadership, before.leadership),
 						timeCommitment: keep(input.input.timeCommitment, before.timeCommitment),
 						desiredSkills: keep(input.input.desiredSkills, before.desiredSkills),
-						revision: next(before.revision),
+						revision: nextRevision(before.revision),
 					});
 					const noop = same(roleValue(before), roleValue({ ...after, revision: before.revision }));
 					if (!noop)
@@ -631,7 +631,7 @@ export const teamsWriter = {
 					const after = roleRow.parse({
 						...before,
 						retired: true,
-						revision: noop ? before.revision : next(before.revision),
+						revision: noop ? before.revision : nextRevision(before.revision),
 						occupantPersonId: null,
 					});
 					return {
@@ -884,7 +884,7 @@ export const teamsWriter = {
 				}
 				const after = teamRow.parse({
 					...before,
-					revision: noop ? before.revision : next(before.revision),
+					revision: noop ? before.revision : nextRevision(before.revision),
 					leaderPersonId: input.input.personId,
 					leaderSource: "explicit",
 					leaderRoleId: null,
@@ -948,7 +948,7 @@ export const teamsWriter = {
 						outcome: noop ? "noop" : "changed",
 						assignment: {
 							...after,
-							revision: noop ? before.revision : next(before.revision),
+							revision: noop ? before.revision : nextRevision(before.revision),
 							active: after.endedOn === null,
 						},
 					}),
@@ -1033,7 +1033,7 @@ async function changeTeam(
 						state: keep(patch.state, before.state),
 					});
 			const noop = same(teamFacts(before), teamFacts(target));
-			const after = teamRow.parse({ ...target, revision: noop ? before.revision : next(before.revision) });
+			const after = teamRow.parse({ ...target, revision: noop ? before.revision : nextRevision(before.revision) });
 			if (!noop) audit.writes.push(saveTeam(w, before, after));
 			return {
 				value: teamResult(audit.id, noop ? "noop" : "changed", after),

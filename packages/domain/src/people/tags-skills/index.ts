@@ -1,4 +1,5 @@
 import * as f from "@everyfield/contracts/people";
+import { nextRevision } from "@everyfield/contracts/common";
 import { and, eq, sql, type SQL } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import { randomUUID } from "node:crypto";
@@ -15,7 +16,7 @@ import {
 	type Tx,
 	type WriteContext,
 } from "../core.ts";
-import { expectRevision, livePerson, next, personFacts, plantId } from "../fields/shared.ts";
+import { expectRevision, livePerson, personFacts, plantId } from "../fields/shared.ts";
 
 type Skill = z.infer<typeof f.skill>;
 
@@ -176,7 +177,7 @@ export const tagsAndSkills = {
 						return { value, subject: before.id, subjectType: "tag", action: "people.updated", outcome: "noop" };
 					}
 					if (name.toLowerCase() !== before.name.toLowerCase() && taken) deny("conflict");
-					const after = { ...before, name, color, revision: next(before.revision) };
+					const after = { ...before, name, color, revision: nextRevision(before.revision) };
 					audit.writes.push(
 						tx
 							.update(tables.tag)
@@ -282,7 +283,7 @@ export const tagsAndSkills = {
 						const value = { personId: p.id, skills, outcome: "noop" as const, receiptId };
 						return { value, subject: p.id, action: "people.updated", outcome: "noop" };
 					}
-					const after = f.skill.parse({ ...before, ...patch, revision: next(before.revision) });
+					const after = f.skill.parse({ ...before, ...patch, revision: nextRevision(before.revision) });
 					audit.writes.push(
 						tx
 							.update(tables.person_skill)

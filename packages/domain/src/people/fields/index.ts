@@ -1,4 +1,5 @@
 import * as f from "@everyfield/contracts/people";
+import { nextRevision } from "@everyfield/contracts/common";
 import type { PeopleContext } from "@everyfield/contracts/people";
 import type { Database } from "@everyfield/db/client";
 import { and, eq, inArray, sql } from "@everyfield/db/query";
@@ -31,7 +32,7 @@ import {
 } from "../core.ts";
 import { households } from "../households/index.ts";
 import { tagsAndSkills } from "../tags-skills/index.ts";
-import { expectRevision, livePerson, next, personFacts, plantId, queueObjectCleanup } from "./shared.ts";
+import { expectRevision, livePerson, personFacts, plantId, queueObjectCleanup } from "./shared.ts";
 import { gatedTransaction } from "../../operations/writes.ts";
 
 const photo = {
@@ -88,11 +89,11 @@ const photo = {
 					);
 					if (p.photo_object_id) audit.writes.push(queueObjectCleanup(plant, p.photo_object_id, "release"));
 					return {
-						value: { photo: available, personRevision: next(p.revision), outcome: "changed", receiptId },
+						value: { photo: available, personRevision: nextRevision(p.revision), outcome: "changed", receiptId },
 						subject: p.id,
 						action: "people.updated",
 						before: { revision: p.revision, photo: p.photo_object_id },
-						after: { revision: next(p.revision), photo: uploadId },
+						after: { revision: nextRevision(p.revision), photo: uploadId },
 					};
 				}),
 			);
@@ -119,11 +120,16 @@ const photo = {
 						queueObjectCleanup(plant, p.photo_object_id, "release"),
 					);
 					return {
-						value: { photo: { status: "absent" }, personRevision: next(p.revision), outcome: "changed", receiptId },
+						value: {
+							photo: { status: "absent" },
+							personRevision: nextRevision(p.revision),
+							outcome: "changed",
+							receiptId,
+						},
 						subject: p.id,
 						action: "people.updated",
 						before: { revision: p.revision, photo: p.photo_object_id },
-						after: { revision: next(p.revision), photo: null },
+						after: { revision: nextRevision(p.revision), photo: null },
 					};
 				}),
 			);

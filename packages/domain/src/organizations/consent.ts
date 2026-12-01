@@ -1,5 +1,13 @@
 import { writeActor } from "./core.ts";
-import { accountId, recordId, revision, tenantId, type Owner, type sessionId } from "@everyfield/contracts/common";
+import {
+	accountId,
+	recordId,
+	revision,
+	tenantId,
+	type Owner,
+	type sessionId,
+	nextRevision,
+} from "@everyfield/contracts/common";
 import type { OrganizationAdapter } from "@everyfield/contracts/organizations";
 import * as Q from "@everyfield/contracts/organizations";
 import { alias } from "@everyfield/db/columns";
@@ -235,7 +243,7 @@ export function consentOperations(
 						.set({ revision: sql<unknown>`(${tables.affiliation.revision} + 1)` })
 						.where(eq(tables.affiliation.id, a.id)),
 				);
-				const next = String(BigInt(a.revision) + 1n);
+				const next = nextRevision(a.revision);
 				await appendEvent(tx, c, a.id, "preference", "sharing.changed", a.revision, next);
 				invalidate(tx, effects, c, pairOf(a), a.id, next);
 				return finishCommand(tx, c, () => ({ status: "committed" }) satisfies z.output<typeof Q.mutationResult>);
@@ -318,7 +326,7 @@ export function consentOperations(
 			"choices" in q.input
 				? Q.residentChoices.parse(q.input.choices)
 				: { shareFoundations: false, shareMilestones: false };
-		const next = String(BigInt(l.revision) + 1n);
+		const next = nextRevision(l.revision);
 		c.writes.push(
 			tx
 				.update(tables.residency_link)

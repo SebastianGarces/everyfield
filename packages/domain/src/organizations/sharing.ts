@@ -1,5 +1,5 @@
 import { writeActor, loadAffiliations, type Reader } from "./core.ts";
-import { revision, type Owner, type sessionId } from "@everyfield/contracts/common";
+import { revision, type Owner, type sessionId, nextRevision } from "@everyfield/contracts/common";
 import { liveRead, type RequestActor, type WriteTx } from "../access/session.ts";
 import type { OrganizationAdapter } from "@everyfield/contracts/organizations";
 import * as Q from "@everyfield/contracts/organizations";
@@ -204,7 +204,7 @@ export async function applySharingMutation(
 			})
 			.where(eq(tables.affiliation.id, a.id)),
 	);
-	const next = String(BigInt(a.revision) + 1n);
+	const next = nextRevision(a.revision);
 	const event = await appendEvent(tx, c, a.id, "preference", "sharing.changed", a.revision, next);
 	invalidate(tx, effects, c, pairOf(a), a.id, next);
 	if (a.plant_id)
@@ -218,7 +218,7 @@ export async function applySharingMutation(
 			...a,
 			...patch,
 			revision: revision.parse(next),
-			consent_revision: revision.parse(String(BigInt(a.consent_revision) + 1n)),
+			consent_revision: nextRevision(a.consent_revision),
 		},
 	};
 }

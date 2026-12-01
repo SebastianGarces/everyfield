@@ -1,10 +1,11 @@
 import * as c from "@everyfield/contracts/meetings";
+import { nextRevision } from "@everyfield/contracts/common";
 import { sql, type SQL } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
 import type { RequestActor } from "../access/session.ts";
-import { command, deny, next, one, parse, read, reply, type MeetingsContext, type Reader, type Tx } from "./core.ts";
+import { command, deny, one, parse, read, reply, type MeetingsContext, type Reader, type Tx } from "./core.ts";
 import { guest, guestColumns, guestRow, type GuestRow } from "./guests.ts";
 import { meetingColumns, meetingRow, plantMeeting } from "./rows.ts";
 
@@ -96,7 +97,7 @@ export const rosterWriter = {
 					const was = p.removedBefore.get(a.personId);
 					return {
 						id: was?.id ?? randomUUID(),
-						revision: was ? next(was.revision) : "1",
+						revision: was ? nextRevision(was.revision) : "1",
 						rsvp: "pending",
 						rsvp_source: null,
 						rsvp_at: null,
