@@ -205,8 +205,14 @@ const READS: Row[] = [
 		project: (r) => r.rows.slice(1).map((row) => row.label),
 		expected: {
 			...leaders(null),
-			owner: ["Overdue task, due Oct 24, 2026: Call Ben."],
-			admin: ["Overdue task, due Oct 30, 2026: Sign the lease."],
+			owner: [
+				"Up next: 3 new suggested steps for Core Group Development.",
+				"Overdue task, due Oct 24, 2026: Call Ben.",
+			],
+			admin: [
+				"Up next: 3 new suggested steps for Core Group Development.",
+				"Overdue task, due Oct 30, 2026: Sign the lease.",
+			],
 		},
 	},
 	{
