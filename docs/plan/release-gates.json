@@ -143,6 +143,7 @@
           "status": "in-progress",
           "date": "2026-12-01",
           "head": "e867d2c290b22b433dd16f3432ef51b545d272f0",
+          "head_note": "Product code of origin/main e867d2c290. T-721 changes only tests/ui/parity/app.mjs (reload by navigating, for a WebKit crash) and evry-rest.mjs (done-step reading in WebKit) and these records.",
           "slices": {
             "T-713": "4587fad327",
             "T-717": "a4f340258a",
@@ -161,12 +162,46 @@
           },
           "run_by": {
             "files": 214,
-            "passed_on_local_postgres": 213,
-            "tests": 2203,
+            "passed": 213,
+            "tests_on_local_postgres": 2203,
             "failed": 0,
             "skipped": 0,
-            "pending": "tests/ui/evry/panel.test.mjs runs on the seeded build"
-          }
+            "commands": "tests/integration and tests/reference: node --conditions=react-server --import=tsx --test from packages/domain; tests/evry: node (tsx for the documents and golden files) from packages/evry; tests/unit: each file's runs-in group; tests/contracts: node --test; tests/ui/evry/panel.test.mjs: scripts/nightly-ui.ts seeds and build, Chromium and WebKit",
+            "ui_panel": "pending"
+          },
+          "browser_runs": {
+            "app": "bin/app up --mode prod, a fresh QA seed before each run, scripted Evry",
+            "run.mjs": {
+              "rows": 370,
+              "chromium": "370/370",
+              "webkit": "370/370"
+            },
+            "run.mjs --files": {
+              "rows": 79,
+              "chromium": "79/79",
+              "webkit": "79/79"
+            },
+            "run.mjs --corrections": {
+              "rows": 15,
+              "chromium": "15/15",
+              "webkit": "15/15"
+            },
+            "overview-speed.mjs": {
+              "limit_ms": 200,
+              "runs": 3,
+              "worst_ms": {
+                "scroll_activity_feed_to_next_paint": 60,
+                "open_card_to_next_paint": 16,
+                "quick_action_to_next_paint": 104,
+                "longest_main_thread_task_after_load": 69,
+                "longest_animation_frame_after_load": 81,
+                "longest_main_thread_task_during_load": 152
+              },
+              "result": "passed"
+            }
+          },
+          "evidence": "~/.everyfield/evidence/T-721 (local to the gate machine; summarized in the T-721 PR)",
+          "other_parts": "WP-003, WP-004 and WP-056 parts are not recorded here, so the gate status stays future-not-run."
         }
       }
     },
