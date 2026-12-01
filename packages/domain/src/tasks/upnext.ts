@@ -74,7 +74,6 @@ export async function releaseUpNext(
 	plantId: string,
 	trigger: { moved?: boolean; met?: readonly string[] } = {},
 ): Promise<{ phase: number; released: readonly string[] } | null> {
-	const names = JSON.stringify(Object.fromEntries((await readCatalog()).phases.map((p) => [p.phase, p.name])));
 	const r = await tx.execute(sql`WITH pl AS MATERIALIZED (SELECT p.id,p.name,p.phase FROM plant p
 		WHERE p.id=${plantId}::uuid FOR UPDATE),
 	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text)),
@@ -97,23 +96,35 @@ export async function releaseUpNext(
 		ON CONFLICT (plant_id) DO UPDATE SET releases=up_next_plant.releases+1 RETURNING releases),
 	ins AS (INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at)
 		SELECT pl.id,t.key,pl.phase,t.cause,num.releases,${trigger.moved ?? false},clock_timestamp() FROM take t,pl,num
-		RETURNING step_key,cause),
-	kind AS (SELECT CASE WHEN count(DISTINCT cause)>1 THEN 'many' ELSE min(cause) END AS k FROM ins),
-	words AS (SELECT replace(replace(${NOTICES}::jsonb->(SELECT k FROM kind)->>'title','{plant}',pl.name),'{phase}',
-		coalesce(${names}::jsonb->>pl.phase::text,'Phase '||pl.phase)) AS title,
-		${NOTICES}::jsonb->(SELECT k FROM kind)->>'body' AS body FROM pl),
-	told AS (INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,
-		title,safe_body,eligible_at,created_at)
-		SELECT gen_random_uuid(),pl.id,s.account_id,'task','up_next',pl.id||'/up_next/'||pl.id||'/'||num.releases||'/release',
-		pl.id,num.releases,w.title,w.body,clock_timestamp(),clock_timestamp()
-		FROM (SELECT DISTINCT s.account_id FROM seat s WHERE s.plant_id=${plantId}::uuid AND s.role IN ('owner','admin')
-			AND ${seatHeld("s")}) s, pl, num, words w
-		WHERE EXISTS(SELECT FROM ins) AND coalesce((SELECT np.enabled FROM notification_preference np
-			WHERE np.account_id=s.account_id AND np.category='up_next' AND np.channel='in_app'),true)
-		ON CONFLICT (recipient_id,logical_key) DO NOTHING RETURNING id)
-	SELECT pl.phase,coalesce((SELECT jsonb_agg(step_key) FROM ins),'[]') AS released,(SELECT count(*) FROM told) AS told
+		RETURNING step_key,cause)
+	SELECT pl.phase,coalesce((SELECT jsonb_agg(step_key) FROM ins),'[]') AS released
 	FROM pl`);
 	return r.rows[0] ? releaseRow.parse(r.rows[0]) : null;
+}
+
+export async function notifyUpNext(db: Pick<Database, "execute">, limit = 50): Promise<number> {
+	const names = JSON.stringify(Object.fromEntries((await readCatalog()).phases.map((p) => [p.phase, p.name])));
+	const r = await db.execute(sql`WITH due AS MATERIALIZED (SELECT u.plant_id,u.notified,u.releases FROM up_next_plant u
+		WHERE u.releases>u.notified ORDER BY u.plant_id LIMIT ${limit} FOR UPDATE SKIP LOCKED),
+	rel AS (SELECT s.plant_id,s.release_number AS num,min(s.phase) AS phase,
+		CASE WHEN count(DISTINCT s.cause)>1 THEN 'many' ELSE min(s.cause) END AS k
+		FROM due d JOIN up_next_step s ON s.plant_id=d.plant_id AND s.release_number>d.notified
+		AND s.release_number<=d.releases GROUP BY s.plant_id,s.release_number),
+	told AS (INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,
+		title,safe_body,eligible_at,created_at)
+		SELECT gen_random_uuid(),pl.id,s.account_id,'task','up_next',pl.id||'/up_next/'||pl.id||'/'||r.num||'/release',
+		pl.id,r.num,replace(replace(${NOTICES}::jsonb->r.k->>'title','{plant}',pl.name),'{phase}',
+			coalesce(${names}::jsonb->>r.phase::text,'Phase '||r.phase)),
+		${NOTICES}::jsonb->r.k->>'body',clock_timestamp(),clock_timestamp()
+		FROM rel r JOIN plant pl ON pl.id=r.plant_id
+		JOIN (SELECT DISTINCT s.plant_id,s.account_id FROM seat s WHERE s.role IN ('owner','admin') AND ${seatHeld("s")}) s
+			ON s.plant_id=r.plant_id
+		WHERE coalesce((SELECT np.enabled FROM notification_preference np WHERE np.account_id=s.account_id
+			AND np.category='up_next' AND np.channel='in_app'),true)
+		ON CONFLICT (recipient_id,logical_key) DO NOTHING RETURNING id),
+	done AS (UPDATE up_next_plant u SET notified=d.releases FROM due d WHERE u.plant_id=d.plant_id RETURNING u.plant_id)
+	SELECT (SELECT count(*) FROM told)::int AS told,(SELECT count(*) FROM done)::int AS plants`);
+	return z.object({ told: z.number().int() }).parse(r.rows[0]).told;
 }
 
 export function releaseAfter(

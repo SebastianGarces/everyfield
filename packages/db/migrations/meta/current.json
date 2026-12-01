@@ -26372,6 +26372,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "notified": {
+          "name": "notified",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "swept_at": {
           "name": "swept_at",
           "type": "timestamp with time zone",

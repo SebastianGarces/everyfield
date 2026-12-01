@@ -20413,6 +20413,9 @@
 				"releases": {
 					"note": "Count of Up next releases so far; the next release takes releases+1 as its number and its notice revision."
 				},
+				"notified": {
+					"note": "The last release number whose notices were sent; the cron's Up next step sends the rest."
+				},
 				"swept_at": {
 					"note": "When the release sweep last ran for this plant."
 				},

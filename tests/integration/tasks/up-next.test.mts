@@ -7,6 +7,7 @@ import { fixture } from "../identity/invitations-support.mts";
 import {
 	createTaskWriter,
 	createUpNextReader,
+	notifyUpNext,
 	releaseUpNext,
 	sweepUpNext,
 	type TaskContext,
@@ -63,11 +64,13 @@ const handled = (w: Workspace, keys: readonly string[]) =>
 	answer,answered_at,answered_phase)
 	SELECT ${w.id}::uuid,k,0,'phase',0,false,clock_timestamp()-interval '30 days','declined',clock_timestamp()-interval '30 days',0
 	FROM unnest(${sql.param([...keys])}::text[]) k`);
-const notices = (w: Workspace) =>
-	rows<{ recipient_id: string; title: string; safe_body: string }>(
+const notices = async (w: Workspace) => {
+	await notifyUpNext(f.db, 1000);
+	return rows<{ recipient_id: string; title: string; safe_body: string }>(
 		sql`SELECT recipient_id::text, title, safe_body FROM notice WHERE tenant_id=${w.id} AND purpose='up_next'
 		ORDER BY created_at, recipient_id`,
 	);
+};
 const phaseKeys = (phase: number) => stepsOfPhase(phase).map((s) => s.key);
 const waitingOn = (on: string) => (s: typeof STEPS.byKey extends Map<string, infer V> ? V : never) =>
 	s.release?.on === on;

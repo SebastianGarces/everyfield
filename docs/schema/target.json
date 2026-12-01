@@ -71,7 +71,7 @@
   "as_of": "2026-10-17",
   "implementation_authorized": false,
   "table_count": 132,
-  "column_count": 1467,
+  "column_count": 1468,
   "foreign_key_count": 421,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
@@ -47194,6 +47194,13 @@
           "name": "releases",
           "type": "integer",
           "nullable": false
+        },
+        {
+          "note": "The last release number whose notices were sent; the cron's Up next step sends the rest.",
+          "name": "notified",
+          "type": "integer",
+          "nullable": false,
+          "default": 0
         },
         {
           "note": "When the release sweep last ran for this plant.",

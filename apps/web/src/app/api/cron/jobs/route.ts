@@ -12,7 +12,7 @@ import { feedbackMailPass } from "@/features/feedback/mail";
 import { feedbackPublicationMount } from "@/features/feedback/publication";
 import { wikiEmbeddingMount } from "@/features/wiki/embedding";
 import { deliveryTransport, mailReady, queuedMailTransport } from "@/server/mail/transport";
-import { scheduledJobs, scheduledMessages, unsubscribedCancels } from "@/server/jobs/scheduled";
+import { scheduledJobs, scheduledMessages, unsubscribedCancels, upNextSweep } from "@/server/jobs/scheduled";
 import { cronRoute } from "@/server/platform/cron";
 import { loggedRoute } from "@/server/platform/boundary";
 import { assessmentsMount } from "@/server/jobs/assessment";
@@ -36,6 +36,7 @@ export const GET = loggedRoute(async function GET(request: Request): Promise<Res
 			feedbackPublication: feedbackPublicationMount(db),
 			wikiEmbedding: wikiEmbeddingMount(db),
 			assessments: await assessmentsMount(db),
+			upNext: upNextSweep(db),
 			mail: ready ? (limit, until) => runDueInvitationMail(queuedMailTransport(ready), limit, until) : null,
 			messages: ready ? scheduledMessages(db, deliveryTransport(ready), ready.keys) : null,
 			messageCancels: ready ? unsubscribedCancels(db, deliveryTransport(ready)) : null,

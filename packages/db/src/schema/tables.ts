@@ -4519,6 +4519,7 @@ export const up_next_plant = pgTable(
 			.primaryKey()
 			.references(() => plant.id, { onDelete: "cascade" }),
 		releases: integer("releases").notNull(),
+		notified: integer("notified").notNull().default(0),
 		swept_at: timestamp("swept_at", { withTimezone: true, mode: "date" }),
 		dismissed_phase: integer("dismissed_phase"),
 		dismissed_at: timestamp("dismissed_at", { withTimezone: true, mode: "date" }),

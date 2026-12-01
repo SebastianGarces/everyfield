@@ -150,8 +150,7 @@ async function meeting(plant: string, title: string, date: string, startsAt: str
 const notices = async (recipient: string) =>
 	(
 		await admin.execute(
-			sql`SELECT title,safe_body,purpose,category,archived_at IS NOT NULL AS archived FROM notice WHERE recipient_id=${recipient}
-			AND purpose<>'up_next' ORDER BY created_at`,
+			sql`SELECT title,safe_body,purpose,category,archived_at IS NOT NULL AS archived FROM notice WHERE recipient_id=${recipient} ORDER BY created_at`,
 		)
 	).rows as { title: string; safe_body: string; purpose: string; category: string; archived: boolean }[];
 const mails = async (recipient: string) =>

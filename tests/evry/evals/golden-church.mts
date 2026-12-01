@@ -2,6 +2,7 @@ import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
 import { createPrivateCare, createSignals } from "../../../packages/domain/src/intelligence/index.ts";
 import { createPhaseWriter } from "../../../packages/domain/src/phases/index.ts";
+import { notifyUpNext } from "../../../packages/domain/src/tasks/index.ts";
 import { evryActor, type EvryActor } from "../../../packages/evry/src/context/actor.ts";
 import { resolveSelf } from "../../../packages/evry/src/context/self.ts";
 import { testDatabase, type Database } from "../../support/test-database.mts";
@@ -1559,6 +1560,7 @@ async function seedIntelligence(admin: Database, db: Database, owner: EvryActor,
 		await admin.execute(
 			sql`UPDATE phase_transition SET occurred_at=${at}::timestamptz,recorded_at=${at}::timestamptz WHERE plant_id=${PLANT} AND kind=${kind}`,
 		);
+	await notifyUpNext(admin);
 	const upNext = (
 		await admin.execute(sql`DELETE FROM notice WHERE tenant_id=${PLANT} AND purpose='up_next'
 		RETURNING recipient_id,category,logical_key,source_record_id,source_revision,title,safe_body`)

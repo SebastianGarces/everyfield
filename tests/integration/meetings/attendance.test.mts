@@ -1541,7 +1541,6 @@ test("AC:TARGET-MTG-010 a team meeting's leader, an Owner and an Admin settle at
 });
 
 const only = (...audits: string[]) => ({ ...NOTHING, audits: audits.sort() });
-const releasingUpNext = (...audits: string[]) => ({ ...only(...audits), notices: 2 });
 const refusedUntouched = async (body: () => Promise<unknown>, code?: string) =>
 	refused(await untouched(f.admin, body), code);
 const deniedUntouched = async (body: () => Promise<unknown>) => {
@@ -1659,7 +1658,7 @@ test("AC:GAP-PPL-020 an actual Vision attendance moves a prospect to attendee on
 	ok(await invited(c.admin, uninvolved, alex));
 	const invitedOnly = await recorded(f.admin, () => finalize(c.admin, uninvolved, []));
 	assert.deepEqual(ok(invitedOnly.value).stageChanges, []);
-	assert.deepEqual(invitedOnly.added, releasingUpNext("meetings.finalized", "tasks.changed"));
+	assert.deepEqual(invitedOnly.added, only("meetings.finalized", "tasks.changed"));
 	assert.deepEqual([await stageOf(alex), await stageEvents(alex)], ["prospect", []]);
 
 	const m = await meeting("vision_meeting", "2026-10-10T15:00:00Z", c.w);
@@ -1894,7 +1893,7 @@ test("AC:TARGET-MTG-012 an empty Vision owes one evaluation nobody owns; a repea
 	const request = await finalizeRequest(empty, []);
 	const first = await recorded(f.admin, () => write(c.admin, writer.finalizeAttendance, request));
 	const value = ok(first.value);
-	assert.deepEqual(first.added, releasingUpNext("meetings.finalized", "tasks.changed"));
+	assert.deepEqual(first.added, only("meetings.finalized", "tasks.changed"));
 	assert.deepEqual(
 		[value.attendeeIds, value.work.map((x) => [x.kind, x.outcome, x.personId, x.needsOwner, x.owners])],
 		[[], [["meeting_evaluation", "created", null, true, []]]],
@@ -2029,7 +2028,7 @@ test("AC:TARGET-TSK-017 finalizing owes one follow-up per first-time attendee an
 	);
 	assert.deepEqual(
 		saved.added,
-		releasingUpNext(
+		only(
 			"meetings.finalized",
 			"people.stage_changed",
 			"people.stage_changed",

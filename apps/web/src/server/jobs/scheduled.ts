@@ -5,7 +5,7 @@ import { documentsWriter } from "@everyfield/domain/documents";
 import { createAssessmentJob, createRelease, runAssessmentBatch, type Drafter } from "@everyfield/domain/intelligence";
 import { runIntelligenceRefreshBatch, scheduleIntelligenceRefresh } from "@everyfield/domain/oversight";
 import { deleteExpiredImportFiles } from "@everyfield/domain/people";
-import { sweepUpNext } from "@everyfield/domain/tasks";
+import { notifyUpNext, sweepUpNext } from "@everyfield/domain/tasks";
 import { closeLostJobs, type EffectPorts } from "@everyfield/evry";
 import {
 	cancelUnsubscribedHeld,
@@ -44,6 +44,9 @@ async function sweepOrphans(db: Database, storage: PrivateStorage) {
 	return reply.value;
 }
 
+export const upNextSweep = (db: Database) => async (limit: number) =>
+	(await sweepUpNext(db, limit)) + (await notifyUpNext(db, limit));
+
 export function scheduledMessages(db: Database, transport: DeliveryTransport, keys: DeliveryKeys) {
 	return (limit: number, until: number) => runDueScheduled(db, transport, keys, limit, until);
 }
@@ -66,6 +69,7 @@ export function scheduledJobs(config: {
 	feedbackPublication?: ((limit: number, until: number) => Promise<number>) | null;
 	wikiEmbedding?: ((limit: number, until: number) => Promise<number>) | null;
 	assessments?: { drafter: Drafter } | null;
+	upNext?: ((limit: number) => Promise<number>) | null;
 	now?: () => Date;
 }) {
 	return async (): Promise<Response> => {
@@ -78,6 +82,7 @@ export function scheduledJobs(config: {
 		const feedbackPublication = config.feedbackPublication ?? null;
 		const wikiEmbedding = config.wikiEmbedding ?? null;
 		const assessments = config.assessments ?? null;
+		const upNext = config.upNext ?? null;
 		const now = config.now;
 		const clock = now ? { clock: { now: () => instant.parse(now().toISOString()) } } : {};
 		const assessing = createAssessmentJob(clock);
@@ -98,7 +103,7 @@ export function scheduledJobs(config: {
 			["lifecycle-purge", "purged", cleanup && storage && (() => runDuePurges(db, cleanup, storage, 2, until))],
 			["evry-effect", "effects", effects && (() => runEffects(db, switches, effects, 4, until))],
 			["assistant-turn", "turns", () => runTurns(db, switches, 4, until)],
-			["up-next", null, () => sweepUpNext(db)],
+			["up-next", null, upNext && (() => upNext(25))],
 			["digest-planning", "planned", digests && (() => planDigests(db, asOf))],
 			["digest-delivery", "digests", digests && (() => digests.run(db, asOf, undefined, until))],
 			["notification", "notified", notifications && (() => notifications.run(db, asOf, undefined, until))],
