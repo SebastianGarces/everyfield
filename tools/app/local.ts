@@ -308,6 +308,12 @@ export async function up(repo: Repo, options: { mode: string; timeoutSeconds: nu
 	});
 	log(repo, "qa-seed", seeded);
 	if (seeded.status !== 0 || !/QA seed wrote/.test(seeded.stdout)) fail("the QA seed failed");
+	const geography = run(process.execPath, ["--conditions=react-server", "--import", tsx, "tools/app/geography.ts"], {
+		cwd: repo.root,
+		env: { ...baseEnv, DATABASE_URL: ownerUrl },
+	});
+	log(repo, "geography", geography);
+	if (geography.status !== 0) fail("the geography release did not install");
 
 	phase("signin");
 	const signed = signIn(repo, app, secrets, Object.keys(PERSONAS) as Persona[]);

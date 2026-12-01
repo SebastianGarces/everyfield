@@ -19,7 +19,7 @@ async function fetchAs(s, path, options = {}) {
 	return { status: response.status(), headers: response.headers(), body: await response.body() };
 }
 
-async function download(s, click) {
+export async function download(s, click) {
 	const [file] = await Promise.all([s.page.waitForEvent("download", { timeout: 30_000 }), click()]);
 	return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
 }
@@ -92,7 +92,7 @@ const xmlText = (xml) =>
 		.replaceAll("&quot;", '"')
 		.replaceAll("&apos;", "'");
 
-async function textOf(format, bytes) {
+export async function textOf(format, bytes) {
 	if (format === "docx") {
 		const files = unzip(bytes);
 		const parts = [...files.keys()].filter((k) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(k)).sort();
@@ -280,8 +280,8 @@ async function screenValues(s, href) {
 	return { text: await s.text(), email: await link("mailto"), phone: await link("tel") };
 }
 
-async function exportPeople(s) {
-	await s.go("/people");
+export async function exportPeople(s, path = "/people") {
+	await s.go(path);
 	await button(s.main(), "Export CSV").click();
 	const dialog = s.page.getByRole("dialog", { name: "Export people" });
 	const file = await download(s, () => button(dialog, "Download CSV").click());
