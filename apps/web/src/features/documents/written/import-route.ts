@@ -10,9 +10,9 @@ import { writtenView, type WrittenView } from "../model.ts";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { transient } from "../../../server/platform/transient.ts";
 import { lost } from "@everyfield/contracts/common";
+import { privateNoStore } from "../../../server/platform/cache-control.ts";
 
-const NO_STORE = { "Cache-Control": "private, no-store" };
-const answer = (outcome: DocumentOutcome<WrittenView>) => Response.json(outcome, { headers: NO_STORE });
+const answer = (outcome: DocumentOutcome<WrittenView>) => Response.json(outcome, { headers: privateNoStore });
 const tooLarge = () => answer({ status: "refused", code: "invalid_input", problem: IMPORT_TOO_LARGE });
 
 export const importRoute = mutatingRoute(async function importRoute(request: Request) {

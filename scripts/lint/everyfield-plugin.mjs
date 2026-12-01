@@ -4992,6 +4992,39 @@ const explicitTimeZone = {
 	},
 };
 
+const NO_STORE_HOME = "apps/web/src/server/platform/cache-control.ts";
+const NO_STORE_MESSAGE =
+	"This spells a no-store header by hand. Use privateNoStore, noStore or privateNoStoreNoTransform from apps/web/src/server/platform/cache-control.ts.";
+const fetchCacheOption = (node) => {
+	const property = node.parent;
+	const options = property?.parent;
+	const call = options?.parent;
+	return (
+		property?.type === "Property" &&
+		property.value === node &&
+		!property.computed &&
+		property.key.type === "Identifier" &&
+		property.key.name === "cache" &&
+		options.type === "ObjectExpression" &&
+		call?.type === "CallExpression" &&
+		call.callee.type === "Identifier" &&
+		call.callee.name === "fetch" &&
+		call.arguments[1] === options
+	);
+};
+const noStoreHeader = {
+	meta: { type: "problem" },
+	create(context) {
+		if (repoPath(context.filename) === NO_STORE_HOME) return {};
+		const check = (node) => {
+			const text = textOf(node);
+			if (text !== null && text.includes("no-store") && !fetchCacheOption(node))
+				context.report({ node, message: NO_STORE_MESSAGE });
+		};
+		return { Literal: check, TemplateLiteral: check };
+	},
+};
+
 export default {
 	meta: { name: "everyfield" },
 	rules: {
@@ -5060,6 +5093,7 @@ export default {
 		"no-default-database": noDefaultDatabase,
 		"count-text": countText,
 		"lost-outcome": lostOutcome,
+		"no-store-header": noStoreHeader,
 		"no-json-cast": noJsonCast,
 		"civil-day": civilDay,
 		"stable-ref": stableRef,
