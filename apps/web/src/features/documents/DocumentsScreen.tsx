@@ -26,14 +26,7 @@ import { resolveDocument } from "./fetch.ts";
 import { createChurchDocument, type ChurchActionResult } from "./church/actions.ts";
 import { PdfPreview } from "./PdfPreview.tsx";
 import { Thumbnail } from "./Thumbnail.tsx";
-import {
-	RENDER_FAILED,
-	bytesOf,
-	downloadBytes,
-	sharedPreview,
-	type PreviewAlias,
-	type PreviewReply,
-} from "./preview-client.ts";
+import { RENDER_FAILED, bytesOf, downloadBytes, sharedPreview, type PreviewAlias } from "./preview-client.ts";
 import {
 	CATEGORIES,
 	FORMAT_LABEL,
@@ -57,6 +50,7 @@ import {
 	type DocumentsQuery,
 	type Format,
 	type OwnedView,
+	type PreviewReply,
 	type Resolved,
 	type Template,
 } from "./model.ts";

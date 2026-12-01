@@ -7,7 +7,7 @@ import { currentOneTimeLinkValue, spendOneTimeLinkValue, useOneTimeLinkValue } f
 import { createRead, useRead } from "../../components/read.tsx";
 import { AuthFrame, AuthHeading } from "../identity/AuthFrame";
 import { readRelationshipInvitation } from "./invitation/client.ts";
-import type { RelationshipInvitationRead } from "./invitation/handler.ts";
+import type { RelationshipInvitationRead } from "./model";
 import { InvitationExpired, InvitationResponse } from "./InvitationResponse";
 import type { ExpiredInvitation, Invitation, Run } from "./port";
 import { createNames, realRun } from "./real";

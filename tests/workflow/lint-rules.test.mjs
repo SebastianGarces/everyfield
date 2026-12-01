@@ -3959,7 +3959,7 @@ export const i = BigInt(r) - 1n;
 	);
 });
 
-test("INV-lint: a type assertion on a fetched .json() body is refused in the cleaned folders, naming the route's schema; unknown reads, parses and other casts pass", () => {
+test("INV-lint: a type assertion on a fetched .json() body is refused anywhere in apps/web/src, naming the route's schema; unknown reads, parses and other casts pass", () => {
 	const source = `type T = { a: number };
 declare const r: Response;
 declare const schema: { safeParse(v: unknown): unknown };
@@ -3974,33 +3974,28 @@ export const g = () => JSON.stringify(x) as string;
 export const h = "a" as const;
 `;
 	const files = {
-		"apps/web/src/features/people/import-export/fetch.ts": source,
-		"apps/web/src/features/organizations/import/fetch.ts": source,
-		"apps/web/src/features/settings/brand/fetch.ts": source,
 		"apps/web/src/features/x/fetch.ts": source,
+		"apps/web/src/marketing/fetch.ts": source,
+		"packages/domain/src/fetch.ts": source,
 	};
 	const hits = lint(files, undefined, true).filter((hit) => hit.includes(" no-json-cast "));
 	assert.deepEqual(
 		hits.map((hit) => hit.slice(0, hit.indexOf(" "))),
 		[
-			"apps/web/src/features/organizations/import/fetch.ts:5",
-			"apps/web/src/features/organizations/import/fetch.ts:6",
-			"apps/web/src/features/organizations/import/fetch.ts:7",
-			"apps/web/src/features/organizations/import/fetch.ts:8",
-			"apps/web/src/features/people/import-export/fetch.ts:5",
-			"apps/web/src/features/people/import-export/fetch.ts:6",
-			"apps/web/src/features/people/import-export/fetch.ts:7",
-			"apps/web/src/features/people/import-export/fetch.ts:8",
-			"apps/web/src/features/settings/brand/fetch.ts:5",
-			"apps/web/src/features/settings/brand/fetch.ts:6",
-			"apps/web/src/features/settings/brand/fetch.ts:7",
-			"apps/web/src/features/settings/brand/fetch.ts:8",
+			"apps/web/src/features/x/fetch.ts:5",
+			"apps/web/src/features/x/fetch.ts:6",
+			"apps/web/src/features/x/fetch.ts:7",
+			"apps/web/src/features/x/fetch.ts:8",
+			"apps/web/src/marketing/fetch.ts:5",
+			"apps/web/src/marketing/fetch.ts:6",
+			"apps/web/src/marketing/fetch.ts:7",
+			"apps/web/src/marketing/fetch.ts:8",
 		],
 	);
 	assert.match(hits[0], /unknown.*route's schema/);
 });
 
-test("INV-lint: a type assertion on a variable that holds a fetched .json() body is refused in the Evry folder; a parse of it passes", () => {
+test("INV-lint: a type assertion on a variable that holds a fetched .json() body is refused; a parse of it passes", () => {
 	const source = `type T = { a: number };
 declare const r: Response;
 declare const schema: { safeParse(v: unknown): unknown };
@@ -4010,18 +4005,12 @@ export const c = async () => { const j: unknown = await r.json(); return schema.
 export const d = async () => { const j = await (r.json()); return (j) as T; };
 export const e = async () => { const j: unknown = await r.text(); return j as T; };
 `;
-	const hits = lint(
-		{ "apps/web/src/features/evry/fetch.ts": source, "apps/web/src/features/x/fetch.ts": source },
-		undefined,
-		true,
-	).filter((hit) => hit.includes(" no-json-cast "));
+	const hits = lint({ "apps/web/src/features/x/fetch.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" no-json-cast "),
+	);
 	assert.deepEqual(
 		hits.map((hit) => hit.slice(0, hit.indexOf(" "))),
-		[
-			"apps/web/src/features/evry/fetch.ts:4",
-			"apps/web/src/features/evry/fetch.ts:5",
-			"apps/web/src/features/evry/fetch.ts:7",
-		],
+		["apps/web/src/features/x/fetch.ts:4", "apps/web/src/features/x/fetch.ts:5", "apps/web/src/features/x/fetch.ts:7"],
 	);
 	assert.match(hits[0], /unknown.*route's schema/);
 });

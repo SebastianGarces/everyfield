@@ -15,7 +15,6 @@ import {
 	readSharingDisclosure,
 	type Kind,
 	type OrganizationEffects,
-	type OrganizationRefusalCode,
 	type Viewer,
 } from "@everyfield/domain/organizations";
 import { cache } from "react";
@@ -31,12 +30,12 @@ import {
 	type MailPass,
 	type MailTransport,
 } from "@everyfield/domain/jobs";
-import type { MailDelay } from "@everyfield/domain/flags";
 import { withMailDelay } from "../../server/switches.ts";
 import { getViewer } from "../../server/request-context";
+import type { refusalCode, replyOf } from "./model";
 
-export type RefusalCode = OrganizationRefusalCode | "invalid_input";
-export type Reply<T = unknown> = ({ status: "ok"; value: T } & MailDelay) | { status: "refused"; code: RefusalCode };
+export type RefusalCode = z.infer<typeof refusalCode>;
+export type Reply<T = unknown> = z.infer<ReturnType<typeof replyOf<z.ZodType<T>>>>;
 export type Mount = ReturnType<typeof current>;
 
 const expiryDay = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });

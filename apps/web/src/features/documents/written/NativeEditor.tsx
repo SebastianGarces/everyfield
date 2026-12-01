@@ -39,13 +39,13 @@ import {
 } from "../../../components/save/leave.ts";
 import { useLocalStore, useStore } from "../../../components/store.ts";
 import { archiveOwnedDocument, designateOwnedDocument, saveOwnedDocument } from "../actions.ts";
-import type { DocumentOutcome } from "../outcome.ts";
 import "../church/editor/editor.css";
 import { nativeExtensions } from "../church/editor/extensions.ts";
 import { BlockControls } from "../church/editor/LayoutControls.tsx";
 import { TABLE_REFUSED } from "../church/editor/TableControls.tsx";
 import { BlockShortcuts, LeaveDialog, SaveStatusText, type SaveStatus } from "../church/editor/session.tsx";
 import { EditorToolbar } from "../church/editor/Toolbar.tsx";
+import { importWritten } from "../fetch.ts";
 import { documentProblem, type WrittenView } from "../model.ts";
 import { CopiedNote, SECTION, TextRevisionNote } from "./notes.tsx";
 import {
@@ -57,21 +57,6 @@ import {
 	takeMoved,
 	toEditor,
 } from "./NativeEditor.store.ts";
-import { lost } from "@everyfield/contracts/common";
-
-async function importWritten(file: File, params: Record<string, string>): Promise<DocumentOutcome<WrittenView>> {
-	try {
-		const response = await fetch(`/documents/written/import?${new URLSearchParams(params)}`, {
-			method: "POST",
-			headers: { "content-type": "application/octet-stream" },
-			body: file,
-		});
-		if (!response.ok) return lost;
-		return (await response.json()) as DocumentOutcome<WrittenView>;
-	} catch {
-		return lost;
-	}
-}
 
 const PORTS = {
 	church: { save: saveOwnedDocument, importFile: importWritten, designate: designateOwnedDocument },
