@@ -5025,6 +5025,31 @@ const noStoreHeader = {
 	},
 };
 
+const REVISION_BUMP_MESSAGE =
+	"This bumps a revision by hand. Use nextRevision(revision) from @everyfield/contracts/common.";
+const bigIntCall = (node) => {
+	const at = unwrapped(node);
+	return at?.type === "CallExpression" && at.callee.type === "Identifier" && at.callee.name === "BigInt";
+};
+const bigIntOne = (node) => {
+	const at = unwrapped(node);
+	return at?.type === "Literal" && at.bigint === "1";
+};
+const revisionBump = {
+	meta: { type: "problem" },
+	create(context) {
+		return {
+			BinaryExpression(node) {
+				if (
+					node.operator === "+" &&
+					((bigIntCall(node.left) && bigIntOne(node.right)) || (bigIntOne(node.left) && bigIntCall(node.right)))
+				)
+					context.report({ node, message: REVISION_BUMP_MESSAGE });
+			},
+		};
+	},
+};
+
 export default {
 	meta: { name: "everyfield" },
 	rules: {
@@ -5094,6 +5119,7 @@ export default {
 		"count-text": countText,
 		"lost-outcome": lostOutcome,
 		"no-store-header": noStoreHeader,
+		"revision-bump": revisionBump,
 		"no-json-cast": noJsonCast,
 		"civil-day": civilDay,
 		"stable-ref": stableRef,

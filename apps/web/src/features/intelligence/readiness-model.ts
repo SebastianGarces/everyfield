@@ -10,7 +10,7 @@ import {
 } from "@everyfield/contracts/intelligence";
 import type { z } from "zod";
 import { refusalText, type SignalOutcome } from "./signals-model.ts";
-import { lost } from "@everyfield/contracts/common";
+import { lost, nextRevision } from "@everyfield/contracts/common";
 
 export type ReadinessWriteResult = z.output<typeof readinessWriteResult>;
 
@@ -97,8 +97,6 @@ export function intentOf(entry: ReadinessEntry, draft: ReadinessDraft): "attest"
 	return same ? "none" : "correct";
 }
 
-const bump = (revision: string) => String(BigInt(revision) + 1n) as ReadinessEntry["revision"];
-
 export function recorded(
 	entry: ReadinessEntry,
 	draft: ReadinessDraft,
@@ -119,7 +117,7 @@ export function recorded(
 		reference: worship ? null : note,
 		authorName,
 		recordedAt: recordedAt as ReadinessEntry["recordedAt"],
-		revision: bump(entry.revision),
+		revision: nextRevision(entry.revision),
 	};
 }
 
@@ -139,7 +137,7 @@ export function retracted(
 		reference: null,
 		authorName,
 		recordedAt: recordedAt as ReadinessEntry["recordedAt"],
-		revision: bump(entry.revision),
+		revision: nextRevision(entry.revision),
 	};
 }
 
