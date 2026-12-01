@@ -136,7 +136,39 @@
         "WP-004",
         "WP-056",
         "WP-057"
-      ]
+      ],
+      "parts": {
+        "WP-057": {
+          "task": "T-721",
+          "status": "in-progress",
+          "date": "2026-12-01",
+          "head": "e867d2c290b22b433dd16f3432ef51b545d272f0",
+          "slices": {
+            "T-713": "4587fad327",
+            "T-717": "a4f340258a",
+            "T-718": "d9acf3f94a",
+            "T-719": "8d61cd1fa5",
+            "T-720": "7765128c06",
+            "T-726": "c0efe41232",
+            "T-786": "587873f1a9"
+          },
+          "release_check": {
+            "command": "python3 docs/acceptance/check.py --release",
+            "selected": 1183,
+            "run": 1183,
+            "not_run": 0,
+            "excepted": 0
+          },
+          "run_by": {
+            "files": 214,
+            "passed_on_local_postgres": 213,
+            "tests": 2203,
+            "failed": 0,
+            "skipped": 0,
+            "pending": "tests/ui/evry/panel.test.mjs runs on the seeded build"
+          }
+        }
+      }
     },
     {
       "id": "G-RECOVERY",
