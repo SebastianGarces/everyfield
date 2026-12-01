@@ -26,6 +26,7 @@ import {
 	prepareProposal,
 	readConversation,
 	readReview,
+	RESIDENCY_RULES,
 	runTurn,
 	submitTurn,
 	type EvryActor,
@@ -957,5 +958,36 @@ test("AC:ADR1-015 Evry drafts a program and a stage move that change nothing, an
 				{ code: "access_denied" },
 			),
 		);
+	});
+});
+
+test("INV-evry-residency: a linked resident's Evry has no residency tool and points to My residency, and an ended resident gets the ended message, with nothing read or prepared", async () => {
+	const personId = randomUUID();
+	ok(
+		await pipelineWriter.addPerson(db, await authority("dana"), {
+			personId,
+			displayName: "Robin Vale",
+			email: null,
+			responsibleSeatId: null,
+			stageId: stages.grace.Apprentice!,
+		}),
+	);
+	const account = await linkResident(admin, personId, "Robin Vale");
+	const session = randomUUID();
+	await admin.execute(sql`INSERT INTO auth_session(id,user_id,token,expires_at)
+		SELECT ${session},auth_user_id,${randomUUID()},clock_timestamp()+interval '1 day' FROM account WHERE id=${account}`);
+	const resident = (await freshActor(session))!;
+	assert.equal(resident.contextKind, "account");
+	const asked = async (text: string) =>
+		ask(resident, (await createConversation(db, resident, { requestKey: randomUUID() })).id, text);
+	for (const text of ["What are my residency milestones?", 'Mark my milestone "Lead a vision night" as done'])
+		assert.deepEqual(await asked(text), { reads: [], answer: RESIDENCY_RULES.linked, proposals: [] }, text);
+	await admin.execute(
+		sql`UPDATE residency_link SET ended_at=clock_timestamp(),share_milestones=false,share_foundations=false WHERE account_id=${account}`,
+	);
+	assert.deepEqual(await asked("What are my residency milestones?"), {
+		reads: [],
+		answer: RESIDENCY_RULES.ended,
+		proposals: [],
 	});
 });

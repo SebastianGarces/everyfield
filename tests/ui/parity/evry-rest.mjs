@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { ask, closeEvry, quoted, reopen, sql } from "./evry.mjs";
+import { accountOf, answerOf, ask, failsToScreen, json, one, quoted, refused, sql, storedHolds } from "./evry.mjs";
 import { asksAndApproves, recordFourCs, sameSaved } from "./evry-core.mjs";
 import { cronTick } from "../../../tools/app/local.ts";
 import { button, RUN } from "./owner.mjs";
@@ -9,26 +9,8 @@ import { act } from "./rows.mjs";
 
 const CHURCH = "Harvest Point (QA)";
 const plant = (app) => sql(app, `SELECT id FROM plant WHERE name=${quoted(CHURCH)}`)[0][0];
-const json = (app, query) => JSON.stringify(sql(app, query));
-const one = (app, query) => sql(app, query)[0]?.[0];
 const trail = (subject, since = "") =>
 	`SELECT action, kind, subject_type, actor_id FROM audit_event WHERE subject_id=(${subject}) ${since} ORDER BY occurred_at, id`;
-
-const NAMES = {
-	owner: "Daniel Reyes",
-	admin: "Lena Park",
-	member: "Ruth Allen",
-	member2: "Owen Price",
-	riverside: "Rachel Moss",
-	discovery: "Jo Rivera",
-	sending: "Grace Moreno",
-	network: "Marcus Bell",
-};
-const accountOf = (app, role) =>
-	one(
-		app,
-		`SELECT a.id FROM account a CROSS JOIN LATERAL seat_identity(a.id) n WHERE n.display_name=${quoted(NAMES[role])}`,
-	);
 
 const TEMPLATE = "Conflict of Interest Policy";
 const WORDS = ["free of private gain", "free of private gain and favor"];
@@ -143,12 +125,12 @@ const DOCUMENT_ROWS = [
 	),
 ];
 
-const wikiTitles = (app) =>
+export const wikiTitles = (app) =>
 	sql(app, "SELECT DISTINCT title FROM article_revision")
 		.map(([t]) => t)
 		.sort((a, b) => b.length - a.length);
 
-function titlesIn(text, titles) {
+export function titlesIn(text, titles) {
 	const found = [];
 	let rest = text;
 	for (const title of titles)
@@ -507,9 +489,6 @@ async function overviewScreen(s) {
 	});
 }
 
-const answerOf = (answer) =>
-	answer.slice(answer.lastIndexOf("Evry answered: ") + "Evry answered: ".length).split(" Message Evry Enter sends")[0];
-
 const overviewRead = (role) =>
 	act(
 		role,
@@ -657,25 +636,13 @@ const restState = (app) =>
 			(SELECT count(*) FROM audit_event WHERE tenant_id='${plant(app)}' AND action NOT LIKE 'evry.%')`,
 	);
 
-async function refusedHere(s, app, said, path = "/overview") {
-	const before = restState(app);
-	const asked = await ask(s, said, { path });
-	assert.equal(
-		await asked.card.getByRole("button", { name: "Approve" }).count(),
-		0,
-		`a review for "${said}" can be approved: ${asked.answer}`,
-	);
-	assert.equal(restState(app), before, `"${said}" changed the data`);
-	console.log(`     refused "${said}": ${answerOf(asked.answer).slice(0, 200)}`);
-}
-
 const refusedRow = (role, screen, said, path) =>
 	act(
 		role,
 		screen,
 		`ask Evry: "${said}"`,
 		"refused with nothing to approve, and the data is unchanged",
-		async ({ as, app }) => refusedHere(await as(role), app, said, path),
+		async ({ as, app }) => refused(await as(role), said, () => restState(app), path),
 	);
 
 const documentTitles = (app, tenant) =>
@@ -928,24 +895,6 @@ const DISCOVERY_REST_ROWS = [
 	refusedRow("discovery", "Launch", "Complete the Set-up equipment on site milestone", "/my-discovery"),
 	refusedRow("discovery", "Settings", `Update our church's city to Parity Discovery City ${RUN}`, "/my-discovery"),
 ];
-
-async function failsToScreen(s, asked, link) {
-	const panel = await reopen(s);
-	await asked.card.getByRole("button", { name: "Approve" }).click({ timeout: 30_000 });
-	const card = panel
-		.getByRole("region")
-		.filter({ has: s.page.getByRole("link", { name: link, exact: true }) })
-		.last();
-	await card.waitFor({ timeout: 60_000 });
-	const text = (await card.innerText()).replace(/\s+/g, " ");
-	assert.ok(!/^(Saved|Sent)\b/.test(text), `the review saved: ${text}`);
-	console.log(`     card: ${text.slice(0, 260)}`);
-	await card.getByRole("link", { name: link, exact: true }).click();
-	await closeEvry(s);
-	await s.page.waitForLoadState("networkidle").catch(() => {});
-	await s.page.locator("[data-product-root][data-hydrated]").waitFor({ state: "attached", timeout: 30_000 });
-	return text;
-}
 
 const latestDocument = (app, title) =>
 	one(
@@ -1286,14 +1235,10 @@ const PRIVATE_REST_ROWS = [
 		"none holds the item's canary",
 		async ({ state, app }) => {
 			for (const [item, { roles }] of Object.entries(PRIVATE)) {
-				const accounts = roles.map((r) => quoted(accountOf(app, r))).join(",");
-				const like = quoted(`%${state.private[item].canary}%`);
-				const held = one(
+				const held = storedHolds(
 					app,
-					`SELECT (SELECT count(*) FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id
-						WHERE c.account_id::text IN (${accounts}) AND e.body::text LIKE ${like})
-					+ (SELECT count(*) FROM conversation WHERE account_id::text IN (${accounts}) AND coalesce(title,'') LIKE ${like})
-					+ (SELECT count(*) FROM proposal WHERE account_id::text IN (${accounts}) AND (review::text LIKE ${like} OR input::text LIKE ${like}))`,
+					roles.map((r) => accountOf(app, r)),
+					state.private[item].canary,
 				);
 				assert.equal(held, "0", `${roles.join(", ")} stored the ${item} canary`);
 				console.log(`     ${item}: no stored event of ${roles.join(", ")} holds it`);

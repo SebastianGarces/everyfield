@@ -21,7 +21,7 @@ import {
 	type Proposal,
 } from "../../../packages/evry/src/index.ts";
 import { scriptedQualifiedModel } from "../../../packages/evry-scripted/src/index.ts";
-import { referenceExcerpt } from "../../../packages/evry/src/adapters/wiki/reads/index.ts";
+import { referenceExcerpt, search } from "../../../packages/evry/src/adapters/wiki/reads/index.ts";
 import { readCatalog } from "../../../packages/evry/src/catalog/catalog.ts";
 import { editorBlocksFromBody, editorWriteBody } from "../../../apps/web/src/features/wiki/model.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
@@ -244,6 +244,24 @@ const untouched = async () => {
 };
 HOOKS["WNE-10"] = { after: untouched };
 HOOKS["WNE-11"] = { after: untouched };
+
+test("INV-evry-wiki-network-read: an organization seat's Evry searches the Wiki its own Wiki page shows", async () => {
+	for (const who of ["owner", "member"] as const) {
+		const actor = await actorOf(who);
+		const offered = readCatalog(actor).domains.flatMap((d) => d.operations.map((o) => o.operation));
+		assert.ok(offered.includes("wiki.search") && offered.includes("wiki.referenceExcerpt"), `${who} has no Wiki read`);
+		const screen = await wiki.search(db, await authority(who), { query: "church" });
+		assert.equal(screen.status, "ok");
+		const shown = screen.status === "ok" ? (screen.value.results ?? []).slice(0, 5).map((a) => a.title) : [];
+		assert.ok(shown.length, "the Wiki search finds nothing");
+		const evry = await invokeRead(db, actor, search as never, { query: "church" });
+		assert.deepEqual(
+			evry.rows.map((r) => r.label),
+			shown,
+			`${who}: Evry's search differs from the Wiki page's`,
+		);
+	}
+});
 
 test("INV-evry-wiki-network: a network Admin or Owner drafts, changes, publishes and hides the network's own version of a Wiki article, each through its own exact review on the scripted model, with the native writer's rows; a stale review changes nothing; a Member and a church seat are refused", async () => {
 	for (const c of cases) {

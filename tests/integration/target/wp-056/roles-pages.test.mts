@@ -427,7 +427,7 @@ test("INV-roles: each of the five roles opens Evry with its own conversations an
 		member: { context: "plant", domains: church() },
 		director: {
 			context: "sending_church",
-			domains: ["connections", "notifications", "oversight", "pipeline", "settings"],
+			domains: ["connections", "notifications", "oversight", "pipeline", "settings", "wiki"],
 		},
 	};
 	const own = {} as Record<Role, string>;
