@@ -96,7 +96,7 @@ export async function releaseUpNext(
 		ON CONFLICT (plant_id) DO UPDATE SET releases=up_next_plant.releases+1 RETURNING releases),
 	ins AS (INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at)
 		SELECT pl.id,t.key,pl.phase,t.cause,num.releases,${trigger.moved ?? false},clock_timestamp() FROM take t,pl,num
-		RETURNING step_key,cause)
+		RETURNING step_key)
 	SELECT pl.phase,coalesce((SELECT jsonb_agg(step_key) FROM ins),'[]') AS released
 	FROM pl`);
 	return r.rows[0] ? releaseRow.parse(r.rows[0]) : null;
@@ -122,8 +122,8 @@ export async function notifyUpNext(db: Pick<Database, "execute">, limit = 50): P
 		WHERE coalesce((SELECT np.enabled FROM notification_preference np WHERE np.account_id=s.account_id
 			AND np.category='up_next' AND np.channel='in_app'),true)
 		ON CONFLICT (recipient_id,logical_key) DO NOTHING RETURNING id),
-	done AS (UPDATE up_next_plant u SET notified=d.releases FROM due d WHERE u.plant_id=d.plant_id RETURNING u.plant_id)
-	SELECT (SELECT count(*) FROM told)::int AS told,(SELECT count(*) FROM done)::int AS plants`);
+	done AS (UPDATE up_next_plant u SET notified=d.releases FROM due d WHERE u.plant_id=d.plant_id)
+	SELECT (SELECT count(*) FROM told)::int AS told`);
 	return z.object({ told: z.number().int() }).parse(r.rows[0]).told;
 }
 
