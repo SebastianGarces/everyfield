@@ -2,10 +2,11 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { serverConfig } from "../config.ts";
 import { unexpected } from "./transient.ts";
+import { privateNoStore } from "./cache-control.ts";
 import { logFailure } from "@everyfield/domain/log";
 
 export const privateHeaders = {
-	"Cache-Control": "private, no-store",
+	...privateNoStore,
 	"X-Content-Type-Options": "nosniff",
 	"Referrer-Policy": "no-referrer",
 };

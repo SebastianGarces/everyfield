@@ -1398,7 +1398,9 @@
 			"rules": {
 				"everyfield/count-text": "error",
 				"everyfield/civil-day": "error",
-				"everyfield/lost-outcome": "error"
+				"everyfield/lost-outcome": "error",
+				"everyfield/no-store-header": "error",
+				"everyfield/revision-bump": "error"
 			}
 		},
 		{

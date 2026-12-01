@@ -689,3 +689,43 @@ test("INV-native-handoff: a Documents, Wiki, Launch, Plant Intelligence or Setti
 		],
 	);
 });
+
+test("INV-native-handoff: a pipeline, program or Network Intelligence change Evry could not make points to its screen", () => {
+	const refused = (operation, target) =>
+		review({
+			operation,
+			status: "approved",
+			outcome: "refused",
+			receipt: { code: "conflict" },
+			review: { target, changes: [] },
+		});
+	const jordan = { kind: "person", id: "88888888-8888-4888-8888-888888888888", label: "Jordan Reyes" };
+	const enrollment = "/organization/pipeline/programs/enrollments/99999999-9999-4999-8999-999999999999";
+	const casey = { kind: "person", id: "c", label: "Casey Lee", href: enrollment };
+	const program = { kind: "program", id: "p", label: "Church planting residency" };
+	const organization = { kind: "organization", id: "o", label: "Pipeline stages" };
+	assert.deepEqual(
+		[
+			screenFor(refused("pipeline.proposeStageMove", jordan)),
+			screenFor(
+				review({ operation: "pipeline.proposeStageMove", stale: "pipeline", review: { target: jordan, changes: [] } }),
+			),
+			screenFor(refused("pipeline.saveGoal", organization)),
+			screenFor(refused("development.confirmMilestone", casey)),
+			screenFor(refused("development.draftNextVersion", program)),
+			screenFor(refused("development.saveProgram", null)),
+			screenFor(refused("organizationIntelligence.requestRefresh", { ...organization, label: "Network Intelligence" })),
+			screenFor(refused("organizationIntelligence.submitFeedback", null)),
+		],
+		[
+			{ href: `/organization/pipeline/${jordan.id}`, label: "Open Jordan Reyes" },
+			{ href: `/organization/pipeline/${jordan.id}`, label: "Open Jordan Reyes" },
+			{ href: "/organization/pipeline", label: "Open Pipeline" },
+			{ href: enrollment, label: "Open Casey Lee" },
+			{ href: "/organization/pipeline/programs/p", label: "Open the program" },
+			{ href: "/organization/pipeline/programs", label: "Open Programs" },
+			{ href: "/network/intelligence", label: "Open Network Intelligence" },
+			{ href: "/network/intelligence", label: "Open Network Intelligence" },
+		],
+	);
+});

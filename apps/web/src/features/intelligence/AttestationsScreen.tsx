@@ -1,6 +1,6 @@
 "use client";
 
-import { dayText, lost } from "@everyfield/contracts/common";
+import { dayText, lost, nextRevision } from "@everyfield/contracts/common";
 import {
 	Coins01Icon,
 	CrownIcon,
@@ -948,7 +948,7 @@ function CandidateDialog({
 						statement: statement.trim() || null,
 						authorName: viewerName,
 						recordedAt: recordedNow() as CandidateEntry["recordedAt"],
-						revision: String(BigInt(revision) + 1n) as CandidateEntry["revision"],
+						revision: nextRevision(revision),
 					};
 		const failure = await onSave(input, what, revision, optimistic);
 		setBusy(false);

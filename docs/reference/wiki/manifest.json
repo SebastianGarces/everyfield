@@ -710,14 +710,14 @@
     {
       "contentSHA256": "88e03f50033bc912c0f181adfa320464f8b4f2dd4e5894c505832a0489ae7d78",
       "id": "26e0414f-bb46-478f-9d06-3e32baa26900",
-      "recordSHA256": "15577402481fa7f7eb56af55286544376ad949f017b6fc5390f056d586beda70",
+      "recordSHA256": "33a52db94afbbedb7e7525b559132259caf36d66592552886c710f9fda345752",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/nonprofit-postage-rates"
     },
     {
       "contentSHA256": "4b9988080f75e8fbd70bed0c259fa3d6b31eb5fc7bde66fecfa2be0947cb103f",
       "id": "4852735b-45ad-4a54-b00a-6fef0b051c0a",
-      "recordSHA256": "a2f042708181e1efd6ee210aac3a94c21cc217d1e6602ad5a2303b43e28da1d6",
+      "recordSHA256": "83bbe2816817bbe803438d8a0c554c783953f67e374a216d6eb2749402377b71",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/keeping-a-corporate-records-binder"
     },
@@ -766,7 +766,7 @@
     {
       "contentSHA256": "535c45b3abdb38fa3074a4ec2af0d16e28041ab8e6ccbce7140f2374da8d0109",
       "id": "3400b6c6-9f11-448d-8bb9-28b3aaaeba58",
-      "recordSHA256": "d858e7d2bd2e7109b01a362d0c67878b11c25cd2c1c7b018704c832a303e2cb5",
+      "recordSHA256": "e8428119bf9563f4e06469301d3e4f09bd3361d51a566278e44a4980324289a6",
       "sectionId": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/church-calendar-and-kids-pre-registration-tools"
     },
@@ -787,7 +787,7 @@
     {
       "contentSHA256": "0bcf8e38b24f90d7a4cfa0de3309f3048a22ccce57d450349653ecee0e67de7e",
       "id": "8c2bfbfe-b45b-4fe5-8c56-e2fc3e788dcb",
-      "recordSHA256": "d15eef953779dc5f3aad5359b08c46cf87de876d23fe924ec02eaaef2f925d45",
+      "recordSHA256": "a20c79b8b6b7ab4397eb3d6497e450ef09c6226d03cffbe4342a49b16bbd8206",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/state-sales-and-property-tax-exemptions"
     },
@@ -801,7 +801,7 @@
     {
       "contentSHA256": "0f710efb4b9a861792579235005120193e275b5eb1b3deb74155b69aa7b13d17",
       "id": "d741b30c-8135-4e94-a208-944ec91d9b86",
-      "recordSHA256": "d67781b49b127586b905e5e54652e83f703e5c02879f20bd6810ac2280a4042c",
+      "recordSHA256": "96cfa8cb5d3cf5c5bbbb4b22bd3060aab3715e6d984c17f8993a0edbf1982606",
       "sectionId": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/website-analytics-and-search-basics"
     },
@@ -815,7 +815,7 @@
     {
       "contentSHA256": "3f38a30a46fe714e11f26a79db281da69c5af4c67ca7847d8fe0698c6ff5a933",
       "id": "5bfe2f2d-9cc3-4b0f-a10e-ac59e56b33df",
-      "recordSHA256": "32b05a7af9dff4192b46055e16e028dd8b8e50f11786504ebb91c5135713c0ad",
+      "recordSHA256": "ed1a6621d35f3899c40142b7e0a551e6526dd9110cc63b7c04d09acb439cfc4e",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/hr-records-and-required-forms"
     },
@@ -857,7 +857,7 @@
     {
       "contentSHA256": "69cffff1f9ad62cd349923137ac4e2f3513e37aa94bf106b61212d037e64e631",
       "id": "54755550-faf2-47ff-9990-1dcdd442fda7",
-      "recordSHA256": "d998be9434e330c01833b724599d5e93d43f5df55b3bf1ddf79f853e8224c8f4",
+      "recordSHA256": "245f3404949e7f3fa9a510b1015e8ed9d2b68077587ae22f6e6ebb455f4a2b73",
       "sectionId": "4ece2273-e203-4365-9c64-c48cffd0efe9",
       "slug": "launch-team/volunteer-background-check-process"
     },
@@ -892,7 +892,7 @@
     {
       "contentSHA256": "269870653d06dd71cf95363047ab74331ca7cb92aa189bbe68719da3d60c7421",
       "id": "cf4bc9c1-97ef-4dc0-9df4-5a2b82dc5860",
-      "recordSHA256": "2bdefacb1f6f7584387f8efd267a2dbf2c32e1cdbeb6c59ca046f30f16063589",
+      "recordSHA256": "595c38dd7674c2dbe7b9ebf8b04106e45cf0bbc9495262f38106f377e0566b14",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/staff-policy-manual-and-official-communications"
     },
@@ -6258,7 +6258,7 @@
       "slug": "training"
     }
   ],
-  "seedPayloadSHA256": "86ad652f16fa4123d534290a171d2cdb50a96947cdb892d409c2d66d4c81d745",
+  "seedPayloadSHA256": "4bb65ff5bd379f88cb930def508086a669a907ae995ea716146b5f12f4ffab76",
   "sourceBranch": "br-autumn-mud-ah4urw7t",
   "templates": [
     {

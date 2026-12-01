@@ -7,9 +7,10 @@ import { read } from "../server.ts";
 import { privateStorage } from "@everyfield/db/schema";
 import { peopleContext } from "./server.ts";
 import { transient } from "../../../server/platform/transient.ts";
+import { noStore } from "../../../server/platform/cache-control.ts";
 
 const params = z.object({ personId: z.uuid(), versionId: z.uuid() });
-const gone = () => new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+const gone = () => new Response(null, { status: 404, headers: noStore });
 
 export async function GET(
 	request: Request,

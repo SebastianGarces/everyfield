@@ -5004,6 +5004,64 @@ const explicitTimeZone = {
 	},
 };
 
+const NO_STORE_HOME = "apps/web/src/server/platform/cache-control.ts";
+const NO_STORE_MESSAGE =
+	"This spells a no-store header by hand. Use privateNoStore, noStore or privateNoStoreNoTransform from apps/web/src/server/platform/cache-control.ts.";
+const fetchCacheOption = (node) => {
+	const property = node.parent;
+	const options = property?.parent;
+	const call = options?.parent;
+	return (
+		property?.type === "Property" &&
+		property.value === node &&
+		!property.computed &&
+		property.key.type === "Identifier" &&
+		property.key.name === "cache" &&
+		options.type === "ObjectExpression" &&
+		call?.type === "CallExpression" &&
+		call.callee.type === "Identifier" &&
+		call.callee.name === "fetch" &&
+		call.arguments[1] === options
+	);
+};
+const noStoreHeader = {
+	meta: { type: "problem" },
+	create(context) {
+		if (repoPath(context.filename) === NO_STORE_HOME) return {};
+		const check = (node) => {
+			const text = textOf(node);
+			if (text !== null && text.includes("no-store") && !fetchCacheOption(node))
+				context.report({ node, message: NO_STORE_MESSAGE });
+		};
+		return { Literal: check, TemplateLiteral: check };
+	},
+};
+
+const REVISION_BUMP_MESSAGE =
+	"This bumps a revision by hand. Use nextRevision(revision) from @everyfield/contracts/common.";
+const bigIntCall = (node) => {
+	const at = unwrapped(node);
+	return at?.type === "CallExpression" && at.callee.type === "Identifier" && at.callee.name === "BigInt";
+};
+const bigIntOne = (node) => {
+	const at = unwrapped(node);
+	return at?.type === "Literal" && at.bigint === "1";
+};
+const revisionBump = {
+	meta: { type: "problem" },
+	create(context) {
+		return {
+			BinaryExpression(node) {
+				if (
+					node.operator === "+" &&
+					((bigIntCall(node.left) && bigIntOne(node.right)) || (bigIntOne(node.left) && bigIntCall(node.right)))
+				)
+					context.report({ node, message: REVISION_BUMP_MESSAGE });
+			},
+		};
+	},
+};
+
 export default {
 	meta: { name: "everyfield" },
 	rules: {
@@ -5072,6 +5130,8 @@ export default {
 		"no-default-database": noDefaultDatabase,
 		"count-text": countText,
 		"lost-outcome": lostOutcome,
+		"no-store-header": noStoreHeader,
+		"revision-bump": revisionBump,
 		"no-json-cast": noJsonCast,
 		"civil-day": civilDay,
 		"stable-ref": stableRef,

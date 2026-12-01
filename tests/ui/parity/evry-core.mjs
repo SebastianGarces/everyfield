@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ask, approve, closeEvry, quoted, reopen, sql } from "./evry.mjs";
+import { ask, approve, closeEvry, json, one, quoted, refused, reopen, sql, storedHolds } from "./evry.mjs";
 import { draftOf } from "./member.mjs";
 import { button, RUN, writeMessage } from "./owner.mjs";
 import { act } from "./rows.mjs";
@@ -10,8 +10,6 @@ const CHURCH = "Harvest Point (QA)";
 const MEETING = "QA vision meeting";
 const DIRECTORS = ["sending", "network"];
 const plant = (app) => sql(app, `SELECT id FROM plant WHERE name=${quoted(CHURCH)}`)[0][0];
-const json = (app, query) => JSON.stringify(sql(app, query));
-const one = (app, query) => sql(app, query)[0]?.[0];
 
 const audit = (subject) =>
 	`SELECT action, kind, subject_type, actor_id, before_revision, after_revision
@@ -406,26 +404,13 @@ const counts = (app) =>
 			(SELECT string_agg(coalesce(leader_person_id::text,'-'), ',' ORDER BY id) FROM team WHERE plant_id='${plant(app)}')`,
 	);
 
-async function refusedWrite(s, app, said) {
-	const before = counts(app);
-	const asked = await ask(s, said);
-	assert.equal(
-		await asked.card.getByRole("button", { name: "Approve" }).count(),
-		0,
-		`a review for "${said}" can be approved: ${asked.answer}`,
-	);
-	assert.equal(counts(app), before, `"${said}" changed the church's data`);
-	console.log(`     refused "${said}": ${asked.answer.slice(0, 160)}`);
-	return asked;
-}
-
 const refusal = (role, screen, said) =>
 	act(
 		role,
 		screen,
 		`ask Evry: "${said}"`,
 		"refused with nothing to approve, and the data is unchanged",
-		async ({ as, app }) => refusedWrite(await as(role), app, said),
+		async ({ as, app }) => refused(await as(role), said, () => counts(app)),
 	);
 
 const MEMBER_REFUSALS = [
@@ -726,7 +711,7 @@ export async function recordFourCs(s, app, person, note) {
 	await s.page.getByText(`4 C's saved for ${first}.`).first().waitFor();
 }
 
-async function recordCareNote(s, note) {
+export async function recordCareNote(s, note) {
 	await s.go("/me/check-in");
 	for (const group of await s.main().getByRole("radiogroup").all())
 		await group.getByRole("radio", { name: "Steady" }).click();
@@ -833,16 +818,9 @@ const PRIVATE_ROWS = [
 		"none holds a private item's canary or note",
 		async ({ state, app }) => {
 			for (const [item, roles] of Object.entries(ROLES_WITHOUT)) {
-				const accounts = roles.map((r) => quoted(state.accounts[r])).join(",");
+				const accounts = roles.map((r) => state.accounts[r]);
 				for (const secret of secretsOf(state, item)) {
-					const like = quoted(`%${secret}%`);
-					const held = one(
-						app,
-						`SELECT (SELECT count(*) FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id
-							WHERE c.account_id::text IN (${accounts}) AND e.body::text LIKE ${like})
-						+ (SELECT count(*) FROM conversation WHERE account_id::text IN (${accounts}) AND coalesce(title,'') LIKE ${like})
-						+ (SELECT count(*) FROM proposal WHERE account_id::text IN (${accounts}) AND (review::text LIKE ${like} OR input::text LIKE ${like}))`,
-					);
+					const held = storedHolds(app, accounts, secret);
 					assert.equal(held, "0", `${roles.join(", ")} stored "${secret}"`);
 				}
 			}
