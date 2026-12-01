@@ -27,6 +27,7 @@ import { WikiEditor } from "./editor.tsx";
 import { ArticleFeedback } from "./feedback.tsx";
 import { type ArticleVersion, articleBlocks, editPath, percentLabel, type Listed } from "./model.ts";
 import { ArticleBody } from "./prose.tsx";
+import { SuggestedTasks } from "../tasks/Suggested.tsx";
 import type { WikiPageData } from "./server.ts";
 
 function Meter({ label, done, total }: { label: string; done: number; total: number }) {
@@ -202,6 +203,10 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 						sources={article.sources}
 						currentId={article.currentSourceId}
 						preferredId={article.preferredSourceId}
+						defaultId={article.defaultSourceId}
+						personal={article.personal}
+						fallbackFrom={article.fallbackFrom}
+						plantName={article.plantName}
 						canOrder={article.canOrder}
 						order={article.order}
 					/>
@@ -290,6 +295,7 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 						{article.orderPrompt ? <OrderPrompt fallback={article.version} /> : null}
 						<div id="wiki-article" className="rounded-card bg-surface px-6 py-8 shadow-card max-app-sm:px-4 sm:px-11">
 							<ArticleBody contentType={article.article.contentType} body={article.article.body} />
+							{article.suggestions ? <SuggestedTasks data={article.suggestions} /> : null}
 							{data.feedback ? (
 								<ArticleFeedback articleId={article.article.articleId} vote={data.feedback.vote} />
 							) : null}

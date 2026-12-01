@@ -7,7 +7,7 @@ import {
 	type PhasesError,
 	type ReasonProblem,
 } from "@everyfield/contracts/phases";
-import { dayText, type Outcome as Shared } from "@everyfield/contracts/common";
+import { dayText, type Outcome as Shared, lost } from "@everyfield/contracts/common";
 
 export type Outcome<T> = Shared<T, PhasesError["code"], { error: PhasesError }>;
 
@@ -104,7 +104,7 @@ export async function sent<T>(call: () => Promise<Outcome<T>>): Promise<Outcome<
 	try {
 		return await call();
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 

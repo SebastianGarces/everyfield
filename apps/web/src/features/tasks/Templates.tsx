@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, dateText } from "@everyfield/contracts/common";
+import { counted, dateText, lost } from "@everyfield/contracts/common";
 import { ArrowLeft01Icon, CheckListIcon } from "@hugeicons/core-free-icons";
 import { Alert, Button, Sheet, Skeleton, StatePanel, toast } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
@@ -12,6 +12,7 @@ import { importTemplate } from "./actions.ts";
 import { DescriptionView } from "./description.ts";
 import { loadPreview, loadTemplates } from "./fetch.ts";
 import {
+	alreadySkipped,
 	CATEGORY_LABEL,
 	checklistGroups,
 	PRIORITY_LABEL,
@@ -37,7 +38,7 @@ const loadFailed = (r: Exclude<Outcome<unknown> | ReadFailure, { status: "ok" }>
 			: problemText(r.status === "refused" ? r.code : r.status),
 });
 export const phaseName = (phase: number) => `Phase ${phase} · ${SHORT_NAME[phase] ?? ""}`;
-const previews = createRead((key: string) => loadPreview(key), { failed: () => ({ status: "lost" }) as const });
+const previews = createRead((key: string) => loadPreview(key), { failed: () => lost });
 
 export function Templates({ year, onImported }: { year: number; onImported: (tasks: TaskItem[]) => void }) {
 	const [open, setOpen] = useState(false);
@@ -81,7 +82,7 @@ export function Templates({ year, onImported }: { year: number; onImported: (tas
 				catalogVersion: p.catalogVersion,
 				checklistKey: p.checklist.key,
 				itemKeys: p.checklist.tasks.map((t) => t.key),
-			}).catch((): Outcome<never> => ({ status: "lost" }));
+			}).catch((): Outcome<never> => lost);
 			if (r.status === "lost") {
 				setProblem(problemText("lost"));
 				return;
@@ -96,11 +97,17 @@ export function Templates({ year, onImported }: { year: number; onImported: (tas
 				return;
 			}
 			onImported(r.value.tasks);
-			toast({ tone: "success", message: `Added ${counted(r.value.tasks.length, "task")} from “${p.checklist.name}”.` });
+			toast({
+				tone: "success",
+				message: r.value.skipped
+					? alreadySkipped(r.value.tasks.length, r.value.skipped)
+					: `Added ${counted(r.value.tasks.length, "task")} from “${p.checklist.name}”.`,
+			});
 			onOpenChange(false);
 		});
 
 	const shown = chosen && preview.status === "ok" ? preview.value : null;
+	const missing = shown ? shown.checklist.tasks.filter((t) => !t.inTasks).length : 0;
 	return (
 		<Sheet
 			open={open}
@@ -125,7 +132,7 @@ export function Templates({ year, onImported }: { year: number; onImported: (tas
 						</Button>
 						<span className="flex-1" />
 						<Button variant="primary" disabled={!shown} loading={saving} onClick={() => shown && add(shown)}>
-							{shown ? `Add ${counted(shown.checklist.tasks.length, "task")}` : "Add tasks"}
+							{missing ? `Add ${counted(missing, "task")}` : "Add tasks"}
 						</Button>
 					</>
 				) : undefined
@@ -251,12 +258,15 @@ function PreviewBody({
 			</div>
 		);
 	const k = shown.checklist;
+	const missing = k.tasks.filter((t) => !t.inTasks).length;
 	return (
 		<div className="flex flex-col gap-4">
 			<p className="text-md text-ink">{k.description}</p>
 			<p className="text-sm text-text-2" role="status">
-				Adds {counted(k.tasks.length, "task")} to your list, assigned to you, due from today (
-				{dateText(shown.anchorDate, year)}). Adding it again later adds another copy.
+				{missing
+					? `Adds ${counted(missing, "task")} to your list, assigned to you, due from today (${dateText(shown.anchorDate, year)}). `
+					: null}
+				Tasks already in your list are skipped, so nothing is added twice.
 			</p>
 			{problem ? (
 				<Alert tone="neutral" role="alert">
@@ -273,7 +283,7 @@ function PreviewBody({
 							<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
 								<span className="font-medium text-ink">{t.title}</span>
 								<span className="text-sm whitespace-nowrap text-text-2">
-									{PRIORITY_LABEL[t.priority]} · Due {dateText(t.due, year)}
+									{t.inTasks ? "Already in your tasks" : `${PRIORITY_LABEL[t.priority]} · Due ${dateText(t.due, year)}`}
 								</span>
 							</div>
 							{t.description ? <DescriptionView value={t.description} /> : null}

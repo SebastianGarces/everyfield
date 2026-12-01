@@ -3129,11 +3129,12 @@
         "WIKI-001",
         "WIKI-009"
       ],
-      "text": "Resolve per canonical identity first eligible explicit published edit/hide in stored sending-church order, then sending-network order, then global. Preferred=head in one order owner. Winning hide removes default only; independent authorized source browse remains. Ended recognition skipped without rewrite; new recognition cannot silently restore old rank. No org edition/adoption gate or new plantWiki authoring.",
+      "text": "Resolve per canonical identity first eligible explicit published edit/hide in stored sending-church order, then sending-network order, then global. Preferred=head in one order owner. Winning hide removes default only; independent authorized source browse remains. Ended recognition skipped without rewrite; new recognition cannot silently restore old rank. No org edition/adoption gate or new plantWiki authoring. A seated reader may save a personal default source per plant, Everyfield or an organization the plant shares Wiki with; it changes only where their own articles open, never the plant order or Preferred source.",
       "spec": "docs/product/knowledge-documents.md#article-resolution-and-editing",
       "operations": [
         "wiki.setSourceOrder",
-        "wiki.articles.list"
+        "wiki.articles.list",
+        "wiki.setDefaultSource"
       ],
       "acceptance_ids": [
         "AC-WIKI-001--WIKI-001",

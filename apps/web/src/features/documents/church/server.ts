@@ -1,6 +1,6 @@
 import { requestDatabase } from "@/server/database";
 import { getViewer, viewerActor } from "@/server/request-context";
-import { type Outcome, recordId } from "@everyfield/contracts/common";
+import { type Outcome, recordId, lost, type Lost } from "@everyfield/contracts/common";
 import {
 	type ArchivedChurchSummary,
 	type ChurchDocument,
@@ -21,6 +21,7 @@ import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
 import { transient } from "../../../server/platform/transient.ts";
 import { readDb } from "../../../server/platform/tx.ts";
+import { privateNoStore } from "../../../server/platform/cache-control.ts";
 
 export type ChurchView = {
 	id: string;
@@ -140,8 +141,7 @@ export async function loadChurchDocument(
 	});
 }
 
-const NO_STORE = { "Cache-Control": "private, no-store" };
-const gone = (status = 404) => new Response("This document is not available.", { status, headers: NO_STORE });
+const gone = (status = 404) => new Response("This document is not available.", { status, headers: privateNoStore });
 
 export async function churchFileRoute(request: Request, { params }: { params: Promise<{ documentId: string }> }) {
 	const id = recordId.safeParse((await params).documentId);
@@ -166,7 +166,7 @@ export async function churchFileRoute(request: Request, { params }: { params: Pr
 			const file = reply.value;
 			return new Response(Buffer.from(file.bytes, "base64"), {
 				headers: {
-					...NO_STORE,
+					...privateNoStore,
 					"Content-Type": file.mediaType,
 					"Content-Disposition": `inline; filename="${file.downloadName}"`,
 					"X-Content-SHA256": file.digest,
@@ -201,14 +201,14 @@ export async function savedExportRoute(
 			if (reply.status !== "ok" && reply.error.code === "deleted") {
 				return new Response(null, {
 					status: 303,
-					headers: { ...NO_STORE, Location: `/documents/church/${documentId.data}` },
+					headers: { ...privateNoStore, Location: `/documents/church/${documentId.data}` },
 				});
 			}
 			if (reply.status !== "ok") return gone();
 			const file = reply.value;
 			return new Response(Buffer.from(file.bytes, "base64"), {
 				headers: {
-					...NO_STORE,
+					...privateNoStore,
 					"Content-Type": file.mediaType,
 					"Content-Disposition": `attachment; filename="${file.downloadName}"`,
 					"X-Content-SHA256": file.digest,
@@ -220,10 +220,9 @@ export async function savedExportRoute(
 	);
 }
 
-export type ExportResult =
-	{ status: "saved"; saved: SavedExport } | { status: "refused"; message: string } | { status: "lost" };
+export type ExportResult = { status: "saved"; saved: SavedExport } | { status: "refused"; message: string } | Lost;
 const BODY_MAX = 4 * 1024;
-const answer = (result: ExportResult) => Response.json(result, { headers: NO_STORE });
+const answer = (result: ExportResult) => Response.json(result, { headers: privateNoStore });
 
 export const saveExportRoute = mutatingRoute(async function saveExportRoute(
 	request: Request,
@@ -275,7 +274,7 @@ export const saveExportRoute = mutatingRoute(async function saveExportRoute(
 				},
 			});
 		},
-		answer({ status: "lost" }),
+		answer(lost),
 	);
 });
 

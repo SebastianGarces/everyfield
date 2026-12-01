@@ -62,6 +62,7 @@ export const taskDetail = taskItem.extend({
 	prerequisiteIds: z.array(recordId).max(50),
 	obligationId: recordId.nullable(),
 	occurrenceId: z.string().nullable(),
+	stepKey: z.string().max(80).nullable(),
 	recurrence: recurrenceRule.extend({ seriesId: recordId, stopped: z.boolean() }).nullable(),
 });
 export const taskResult = z.discriminatedUnion("status", [

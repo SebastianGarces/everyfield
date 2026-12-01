@@ -7,6 +7,7 @@ import { clean } from "../church/editor/document-json.ts";
 import { blocksFromEditor, blocksToEditor } from "../church/editor/table-json.ts";
 import { documentProblem, type WrittenView } from "../model.ts";
 import { SaveChain } from "../save-chain.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export const EMPTY: DocNode = { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -73,8 +74,6 @@ export type NativeEditorState = {
 		unsaved: (editor: Editor) => boolean;
 	};
 };
-
-const lost = { status: "lost" } as const;
 
 export function createNativeEditorStore({
 	doc,

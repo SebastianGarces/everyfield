@@ -1,9 +1,9 @@
-import type { Outcome as Shared } from "@everyfield/contracts/common";
+import { type Outcome as Shared, lost } from "@everyfield/contracts/common";
 
 export type Outcome<T> = Shared<T, string, { reason?: string }>;
 
 export async function sendTwice<T>(call: () => Promise<Outcome<T>>): Promise<Outcome<T>> {
-	const once = () => call().catch((): Outcome<T> => ({ status: "lost" }));
+	const once = () => call().catch((): Outcome<T> => lost);
 	const first = await once();
 	return first.status === "lost" ? once() : first;
 }
@@ -78,7 +78,7 @@ export class SaveLane<E extends { problem?: string }> {
 	async #attempt<T>(spec: SaveSpec<E, T>, key: string, token: number, checked: boolean) {
 		const done = spec.done ?? "saved";
 		const send = spec.replay === false ? () => spec.send(key) : () => sendTwice(() => spec.send(key));
-		const safe = () => send().catch((): Outcome<T> => ({ status: "lost" }));
+		const safe = () => send().catch((): Outcome<T> => lost);
 		this.#set({ saving: true });
 		const r = spec.through ? await spec.through(key, safe) : await safe();
 		this.#set({ saving: false });

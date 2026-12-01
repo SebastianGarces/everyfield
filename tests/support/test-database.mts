@@ -44,14 +44,19 @@ export async function dropSchema(admin: Database, name: string) {
 export async function pinSchemaClock(
 	admin: Database,
 	schema: string,
-	at: Date,
+	at: Date | "database",
 	clock: "running" | "stopped" = "running",
 ) {
 	const name = identifier(schema);
-	const { rows } = await admin.execute<{ shift: string }>(
-		sql`SELECT (${at.toISOString()}::timestamptz - pg_catalog.clock_timestamp())::text AS shift`,
-	);
-	const shift = rows[0]!.shift;
+	if (at === "database" && clock === "stopped") throw Error("Only a pinned instant can stop the schema clock");
+	const shift =
+		at === "database"
+			? "0"
+			: (
+					await admin.execute<{ shift: string }>(
+						sql`SELECT (${at.toISOString()}::timestamptz - pg_catalog.clock_timestamp())::text AS shift`,
+					)
+				).rows[0]!.shift;
 	for (const [fn, volatility] of [
 		["clock_timestamp", "VOLATILE"],
 		["statement_timestamp", "STABLE"],
@@ -60,7 +65,7 @@ export async function pinSchemaClock(
 	])
 		await admin.execute(
 			sql.raw(`CREATE OR REPLACE FUNCTION ${name}.${fn}() RETURNS timestamptz LANGUAGE sql ${volatility} PARALLEL SAFE
-				AS $$ SELECT ${clock === "stopped" ? `'${at.toISOString()}'::timestamptz` : `pg_catalog.${fn}() + '${shift}'::interval`} $$`),
+				AS $$ SELECT ${at !== "database" && clock === "stopped" ? `'${at.toISOString()}'::timestamptz` : `pg_catalog.${fn}() + '${shift}'::interval`} $$`),
 		);
 }
 
@@ -137,7 +142,7 @@ export async function testDatabase<Role extends string = "runtime">({
 	migrate?: boolean;
 	max?: number;
 	schema?: string;
-	clock?: Date;
+	clock?: Date | "database";
 }): Promise<TestDatabase<Role>> {
 	const source = testDatabaseUrl();
 	const schema = identifier(name ?? `${prefix}_${randomUUID().replaceAll("-", "")}`);

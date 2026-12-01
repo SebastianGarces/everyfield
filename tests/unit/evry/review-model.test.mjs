@@ -637,3 +637,95 @@ test("INV-native-handoff: a change Evry could not make points to the screen that
 	};
 	assert.equal(screenFor(hidden), null, "a record the planter can no longer see names no screen");
 });
+
+test("INV-native-handoff: a Documents, Wiki, Launch, Plant Intelligence or Settings change Evry could not make points to its screen", () => {
+	const refused = (operation, target) =>
+		review({
+			operation,
+			status: "approved",
+			outcome: "refused",
+			receipt: { code: "conflict" },
+			review: { target, changes: [] },
+		});
+	const church = { kind: "church", id: "66666666-6666-4666-8666-666666666666", label: "Harvest Point" };
+	const policy = {
+		kind: "document",
+		id: "77777777-7777-4777-8777-777777777777",
+		label: "Conflict of Interest Policy",
+		href: "/documents/church/77777777-7777-4777-8777-777777777777",
+	};
+	const article = {
+		kind: "article",
+		id: "a",
+		label: "Finding a Coach/Mentor",
+		href: "/wiki/discovery/finding-a-coach-mentor",
+	};
+	assert.deepEqual(
+		[
+			screenFor(refused("documents.saveNative", policy)),
+			screenFor(refused("documents.createFromTemplate", { kind: "template", id: "bylaws", label: "Bylaws" })),
+			screenFor(refused("documents.archive", { kind: "document", id: policy.id, label: policy.label })),
+			screenFor(refused("wiki.bookmarks.set", article)),
+			screenFor(refused("launch.completeMilestone", church)),
+			screenFor(
+				review({ operation: "launch.saveDebriefDraft", stale: "launch", review: { target: church, changes: [] } }),
+			),
+			screenFor(refused("intelligence.submitFeedback", church)),
+			screenFor(refused("plant.updateProfile", church)),
+			screenFor(refused("settings.saveSection", { kind: "account", id: "a", label: "Ruth Allen" })),
+			screenFor(refused("notifications.setPreferences", null)),
+		],
+		[
+			{ href: policy.href, label: "Open Conflict of Interest Policy" },
+			{ href: "/documents/church", label: "Open Church documents" },
+			{ href: "/documents", label: "Open Documents" },
+			{ href: article.href, label: "Open Finding a Coach/Mentor" },
+			{ href: "/launch", label: "Open Launch" },
+			{ href: "/launch", label: "Open Launch" },
+			{ href: "/intelligence", label: "Open Plant Intelligence" },
+			{ href: "/settings/church", label: "Open Church settings" },
+			{ href: "/settings/account", label: "Open your account" },
+			{ href: "/settings/notifications", label: "Open Notifications settings" },
+		],
+	);
+});
+
+test("INV-native-handoff: a pipeline, program or Network Intelligence change Evry could not make points to its screen", () => {
+	const refused = (operation, target) =>
+		review({
+			operation,
+			status: "approved",
+			outcome: "refused",
+			receipt: { code: "conflict" },
+			review: { target, changes: [] },
+		});
+	const jordan = { kind: "person", id: "88888888-8888-4888-8888-888888888888", label: "Jordan Reyes" };
+	const enrollment = "/organization/pipeline/programs/enrollments/99999999-9999-4999-8999-999999999999";
+	const casey = { kind: "person", id: "c", label: "Casey Lee", href: enrollment };
+	const program = { kind: "program", id: "p", label: "Church planting residency" };
+	const organization = { kind: "organization", id: "o", label: "Pipeline stages" };
+	assert.deepEqual(
+		[
+			screenFor(refused("pipeline.proposeStageMove", jordan)),
+			screenFor(
+				review({ operation: "pipeline.proposeStageMove", stale: "pipeline", review: { target: jordan, changes: [] } }),
+			),
+			screenFor(refused("pipeline.saveGoal", organization)),
+			screenFor(refused("development.confirmMilestone", casey)),
+			screenFor(refused("development.draftNextVersion", program)),
+			screenFor(refused("development.saveProgram", null)),
+			screenFor(refused("organizationIntelligence.requestRefresh", { ...organization, label: "Network Intelligence" })),
+			screenFor(refused("organizationIntelligence.submitFeedback", null)),
+		],
+		[
+			{ href: `/organization/pipeline/${jordan.id}`, label: "Open Jordan Reyes" },
+			{ href: `/organization/pipeline/${jordan.id}`, label: "Open Jordan Reyes" },
+			{ href: "/organization/pipeline", label: "Open Pipeline" },
+			{ href: enrollment, label: "Open Casey Lee" },
+			{ href: "/organization/pipeline/programs/p", label: "Open the program" },
+			{ href: "/organization/pipeline/programs", label: "Open Programs" },
+			{ href: "/network/intelligence", label: "Open Network Intelligence" },
+			{ href: "/network/intelligence", label: "Open Network Intelligence" },
+		],
+	);
+});

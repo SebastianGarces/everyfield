@@ -4491,6 +4491,25 @@ export const reading = pgTable(
 		index("reading_ref_4").using("btree", table.completed_revision_id.asc().nullsLast()),
 	],
 );
+export const wiki_default_source = pgTable(
+	"wiki_default_source",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		account_id: uuid("account_id")
+			.notNull()
+			.references(() => account.id, { onDelete: "cascade" }),
+		plant_id: uuid("plant_id")
+			.notNull()
+			.references(() => plant.id, { onDelete: "cascade" }),
+		organization_id: uuid("organization_id").references(() => organization.id, { onDelete: "cascade" }),
+		updated_at: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		unique("wiki_default_source_key").on(t.account_id, t.plant_id),
+		index("wiki_default_source_plant").using("btree", t.plant_id.asc().nullsLast()),
+		index("wiki_default_source_organization").using("btree", t.organization_id.asc().nullsLast()),
+	],
+);
 export const record = pgTable(
 	"record",
 	{
@@ -5231,6 +5250,7 @@ export const task = pgTable(
 			.notNull()
 			.default(sql`'{}'::uuid[]`),
 		launch_task_key: text("launch_task_key"),
+		step_key: text("step_key"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "task_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })
@@ -5327,6 +5347,7 @@ export const task = pgTable(
 			"task_ck_11",
 			sql`((cardinality(prerequisite_ids) <= 50) AND (NOT (id = ANY (prerequisite_ids))) AND ((parent_id IS NULL) OR (cardinality(prerequisite_ids) = 0)))`,
 		),
+		check("task_ck_12", sql`((step_key IS NULL) OR (parent_id IS NULL))`),
 		check("task_timezone_iana", sql`(timezone = ANY (${canonicalZones7}))`),
 		index("task_ref_0").using("btree", table.plant_id.asc().nullsLast()),
 		index("task_ref_1").using("btree", table.creator_id.asc().nullsLast()),

@@ -2725,7 +2725,8 @@
         "task_assignee",
         "training_assignment",
         "training_credit",
-        "training_program"
+        "training_program",
+        "wiki_default_source"
       ],
       "proof_stage": "producer or adapter portions, with downstream native/assistant integration owned separately",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -8340,12 +8341,15 @@
       ],
       "own_operation_ids": [
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.declinePhaseOffer",
         "tasks.importTemplate",
         "tasks.listTemplates",
         "tasks.previewTemplate",
-        "tasks.readPhaseOffer"
+        "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates"
       ],
       "case_requirements_at_start": [],
       "requirement_ids": [
@@ -8418,6 +8422,7 @@
         "intelligence.appendAssessmentConsequences",
         "phases.appendConsequences",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.declinePhaseOffer",
         "tasks.edit",
@@ -8429,6 +8434,8 @@
         "tasks.previewDescription",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "wiki.recommendForPhase"
       ],
       "shared_operation_ids": [
@@ -10727,6 +10734,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -11044,6 +11052,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -11080,7 +11089,8 @@
         "audit_event",
         "reading",
         "record",
-        "reference_item"
+        "reference_item",
+        "wiki_default_source"
       ],
       "consumer_table_names": [
         "article_editor_state",
@@ -11409,6 +11419,7 @@
         "wiki.reading.resume",
         "wiki.reading.stats",
         "wiki.reading.updateProgress",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "acceptance_ids": [
@@ -11606,6 +11617,7 @@
         "wiki.reading.updateProgress",
         "wiki.referenceExcerpt",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "shared_operation_ids": [
@@ -11625,6 +11637,7 @@
         "wiki.reading.updateProgress",
         "wiki.referenceExcerpt",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "shared_contract_ids": [
@@ -11652,7 +11665,8 @@
         "mail",
         "notice",
         "reading",
-        "reference_item"
+        "reference_item",
+        "wiki_default_source"
       ],
       "proof_stage": "producer or adapter portions, with downstream native/assistant integration owned separately",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -22893,6 +22907,7 @@
         "storage.putPrivateObject",
         "storage.readAuthorizedObject",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -22930,6 +22945,8 @@
         "tasks.previewDescription",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.relationOptions",
         "tasks.removeSubtask",
         "tasks.reopen",
@@ -23028,6 +23045,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -25566,6 +25584,7 @@
         "storage.putPrivateObject",
         "storage.readAuthorizedObject",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -25603,6 +25622,8 @@
         "tasks.previewDescription",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.relationOptions",
         "tasks.removeSubtask",
         "tasks.reopen",
@@ -25701,6 +25722,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -26299,6 +26321,7 @@
         "storage.putPrivateObject",
         "storage.readAuthorizedObject",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -26336,6 +26359,8 @@
         "tasks.previewDescription",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.relationOptions",
         "tasks.removeSubtask",
         "tasks.reopen",
@@ -26434,6 +26459,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -26593,7 +26619,8 @@
         "training_assignment",
         "training_credit",
         "training_program",
-        "venue"
+        "venue",
+        "wiki_default_source"
       ],
       "proof_stage": "whole-target integration; no deferred portions",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -29085,6 +29112,7 @@
         "storage.putPrivateObject",
         "storage.readAuthorizedObject",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -29122,6 +29150,8 @@
         "tasks.previewDescription",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.relationOptions",
         "tasks.removeSubtask",
         "tasks.reopen",
@@ -29220,6 +29250,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -31758,6 +31789,7 @@
         "storage.putPrivateObject",
         "storage.readAuthorizedObject",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -31795,6 +31827,8 @@
         "tasks.previewDescription",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.relationOptions",
         "tasks.removeSubtask",
         "tasks.reopen",
@@ -31893,6 +31927,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -32491,6 +32526,7 @@
         "storage.putPrivateObject",
         "storage.readAuthorizedObject",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -32528,6 +32564,8 @@
         "tasks.previewDescription",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.relationOptions",
         "tasks.removeSubtask",
         "tasks.reopen",
@@ -32626,6 +32664,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -32776,7 +32815,8 @@
         "training_assignment",
         "training_credit",
         "training_program",
-        "venue"
+        "venue",
+        "wiki_default_source"
       ],
       "proof_stage": "whole-target integration; no deferred portions",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -35081,6 +35121,7 @@
         "people.recordAdultClassification",
         "people.withdrawCommitment",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -35109,6 +35150,8 @@
         "tasks.previewDescription",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.relationOptions",
         "tasks.removeSubtask",
         "tasks.replacePrerequisites",
@@ -35131,6 +35174,7 @@
         "people.recordAdultClassification",
         "people.withdrawCommitment",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -35142,6 +35186,8 @@
         "tasks.ensureObligation",
         "tasks.executeHandoff",
         "tasks.importTemplate",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.removeSubtask",
         "tasks.replacePrerequisites",
         "tasks.setSubtaskCompletion",
@@ -35383,6 +35429,7 @@
         "meetings.finalizeAttendance",
         "meetings.reconcileAttendance",
         "tasks.acceptPhaseOffer",
+        "tasks.addSteps",
         "tasks.answerPhaseOffer",
         "tasks.applyManagedStatus",
         "tasks.assignFollowUp",
@@ -35414,6 +35461,8 @@
         "tasks.prerequisiteCandidates",
         "tasks.previewTemplate",
         "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates",
         "tasks.removeSubtask",
         "tasks.reopen",
         "tasks.reopenObligation",
@@ -35430,6 +35479,7 @@
         "followups.readObligations",
         "meetings.finalizeAttendance",
         "meetings.reconcileAttendance",
+        "tasks.addSteps",
         "tasks.eligibleAssignees",
         "tasks.findOpenOccurrence",
         "tasks.followUpCoverage",
@@ -35440,7 +35490,9 @@
         "tasks.planHandoff",
         "tasks.prerequisiteCandidates",
         "tasks.previewTemplate",
-        "tasks.readPhaseOffer"
+        "tasks.readPhaseOffer",
+        "tasks.readStepOrigin",
+        "tasks.readStepStates"
       ],
       "shared_contract_ids": [],
       "unresolved_current_operation_references": [],
@@ -38249,6 +38301,7 @@
         "wiki.referenceExcerpt",
         "wiki.renderGlobalPreview",
         "wiki.search",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder",
         "wiki.tableOfContents"
       ],
@@ -38260,6 +38313,7 @@
         "wiki.feedback.setMine",
         "wiki.reading.recordView",
         "wiki.reading.updateProgress",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "shared_contract_ids": [
@@ -38505,6 +38559,7 @@
         "wiki.reading.resume",
         "wiki.reading.stats",
         "wiki.reading.updateProgress",
+        "wiki.setDefaultSource",
         "wiki.setSourceOrder"
       ],
       "shared_operation_ids": [
@@ -38519,7 +38574,8 @@
         "wiki.feedback.getMine",
         "wiki.reading.recent",
         "wiki.reading.resume",
-        "wiki.reading.stats"
+        "wiki.reading.stats",
+        "wiki.setDefaultSource"
       ],
       "shared_contract_ids": [
         "C0-DOMAIN-TRANSACTION",

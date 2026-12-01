@@ -1,14 +1,15 @@
 import { readsFrom } from "../../../components/get-reads.ts";
 import type { GET } from "./read.ts";
 import { FailedRead } from "../../../components/read-failed.ts";
+import type { Lost } from "@everyfield/contracts/common";
 
 const get = readsFrom<typeof GET>("/settings/seats/read");
 
-async function answered<T>(read: Promise<T>): Promise<Exclude<T, { status: "lost" } | { status: "failed" }>> {
+async function answered<T>(read: Promise<T>): Promise<Exclude<T, Lost | { status: "failed" }>> {
 	const r = await read;
 	if (typeof r === "object" && r !== null && "status" in r && r.status === "failed") throw new FailedRead("seats");
 	if (typeof r === "object" && r !== null && "status" in r && r.status === "lost") throw new Error("seats read lost");
-	return r as Exclude<T, { status: "lost" } | { status: "failed" }>;
+	return r as Exclude<T, Lost | { status: "failed" }>;
 }
 
 export async function readSeats() {

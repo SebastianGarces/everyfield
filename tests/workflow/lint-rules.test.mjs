@@ -2504,7 +2504,7 @@ export type Outcome<T> = Other<T>;
 			"apps/web/src/features/x/plain.ts": plain,
 			"packages/domain/src/m.ts": copy,
 			"packages/contracts/src/common/values.ts": copy,
-		}),
+		}).filter((hit) => hit.endsWith(" shared-outcome")),
 		[
 			"apps/web/src/features/x/copy.ts:1 shared-outcome",
 			"apps/web/src/features/x/foreign.ts:2 shared-outcome",
@@ -3846,6 +3846,167 @@ test("INV-lint: the count-text rule allows the counted and countWord module itse
 		}).filter((hit) => hit.endsWith(" count-text")),
 		["packages/contracts/src/common/other.ts:1 count-text"],
 	);
+});
+
+test("INV-lint: a hand-built lost outcome in apps/web/src is refused, naming lost and Lost; lost itself, wider objects and status checks pass", () => {
+	const source = `import { lost } from "@everyfield/contracts/common";
+export const a = () => ({ status: "lost" });
+export const b = () => ({ status: "lost" }) as const;
+export const c = () => ({ status: "lost" as const });
+export type A = { status: "ok" } | { status: "lost" };
+export const LOST = { status: "lost" };
+export const d = () => lost;
+export const e = () => ({ status: "lost", retry: true });
+export const f = (r: { status: string }) => r.status === "lost";
+export const g = "lost" as const;
+`;
+	const hits = lint({ "apps/web/src/features/x/lost.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" lost-outcome "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[2, 3, 4, 5, 6],
+	);
+	assert.match(hits[0], /lost value.*Lost type.*@everyfield\/contracts\/common/);
+});
+
+test("INV-lint: the lost-outcome rule allows the module that defines lost", () => {
+	const dir = sandbox({
+		"packages/contracts/src/common/values.ts": `export const lost = Object.freeze({ status: "lost" });\n`,
+		"packages/contracts/src/common/other.ts": `export const lost = Object.freeze({ status: "lost" });\n`,
+	});
+	put(dir, "lost-outcome.json", { jsPlugins: [PLUGIN], rules: { "everyfield/lost-outcome": "error" } });
+	const ran = spawnSync(OXLINT, ["-c", "lost-outcome.json", "-f", "json", "packages/contracts/src/common"], {
+		cwd: dir,
+		encoding: "utf8",
+		env: env(dir),
+	});
+	const files = JSON.parse(ran.stdout.slice(ran.stdout.indexOf("{")))
+		.diagnostics.filter((d) => d.code === "everyfield(lost-outcome)")
+		.map((d) => relative(dir, resolve(dir, d.filename)));
+	assert.deepEqual(files, ["packages/contracts/src/common/other.ts"]);
+});
+
+test("INV-lint: a no-store header spelled by hand in apps/web/src is refused, naming the shared module; the fetch cache option and the shared values pass", () => {
+	const source = `import { noStore } from "../../../server/platform/cache-control.ts";
+export const a = { "Cache-Control": "private, no-store" };
+export const b = { "cache-control": "no-store" };
+export const c = \`private, no-store\`;
+export const d = (headers: Headers) => headers.set("Cache-Control", "no-store");
+export const e = (u: string) => fetch(u, { cache: "no-store" });
+export const f = () => new Response(null, { headers: noStore });
+export const g = { "Cache-Control": "private, no-cache" };
+`;
+	const hits = lint({ "apps/web/src/features/x/headers.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" no-store-header "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[2, 3, 4, 5],
+	);
+	assert.match(hits[0], /privateNoStore, noStore or privateNoStoreNoTransform.*server\/platform\/cache-control\.ts/);
+});
+
+test("INV-lint: the no-store-header rule allows the shared cache-control module itself", () => {
+	const shared = `export const noStore = Object.freeze({ "Cache-Control": "no-store" });\n`;
+	assert.deepEqual(
+		lint({
+			"apps/web/src/server/platform/cache-control.ts": shared,
+			"apps/web/src/server/platform/other.ts": shared,
+		}).filter((hit) => hit.endsWith(" no-store-header")),
+		["apps/web/src/server/platform/other.ts:1 no-store-header"],
+	);
+});
+
+test("INV-lint: a hand-written revision bump in apps/web/src is refused, naming nextRevision; nextRevision, other sums and a decrement pass", () => {
+	const source = `import { nextRevision } from "@everyfield/contracts/common";
+declare const r: string;
+declare const a: string;
+declare const b: string;
+declare const n: bigint;
+export const c = String(BigInt(r) + 1n);
+export const d = (BigInt(r) + 1n).toString();
+export const e = 1n + BigInt(r);
+export const f = nextRevision(r);
+export const g = BigInt(a) + BigInt(b);
+export const h = n + 1n;
+export const i = BigInt(r) - 1n;
+`;
+	const hits = lint({ "apps/web/src/features/x/revision.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" revision-bump "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[6, 7, 8],
+	);
+	assert.match(hits[0], /nextRevision.*@everyfield\/contracts\/common/);
+});
+
+test("INV-lint: a type assertion on a fetched .json() body is refused in the cleaned folders, naming the route's schema; unknown reads, parses and other casts pass", () => {
+	const source = `type T = { a: number };
+declare const r: Response;
+declare const schema: { safeParse(v: unknown): unknown };
+declare const x: unknown;
+export const a = async () => (await r.json()) as T;
+export const b = async () => (await r.json().catch(() => null)) as T | null;
+export const c = () => r.json() as Promise<T>;
+export const d = async () => <T>(await r.json());
+export const e = async () => { const y: unknown = await r.json(); return y; };
+export const f = async () => schema.safeParse(await r.json());
+export const g = () => JSON.stringify(x) as string;
+export const h = "a" as const;
+`;
+	const files = {
+		"apps/web/src/features/people/import-export/fetch.ts": source,
+		"apps/web/src/features/organizations/import/fetch.ts": source,
+		"apps/web/src/features/settings/brand/fetch.ts": source,
+		"apps/web/src/features/x/fetch.ts": source,
+	};
+	const hits = lint(files, undefined, true).filter((hit) => hit.includes(" no-json-cast "));
+	assert.deepEqual(
+		hits.map((hit) => hit.slice(0, hit.indexOf(" "))),
+		[
+			"apps/web/src/features/organizations/import/fetch.ts:5",
+			"apps/web/src/features/organizations/import/fetch.ts:6",
+			"apps/web/src/features/organizations/import/fetch.ts:7",
+			"apps/web/src/features/organizations/import/fetch.ts:8",
+			"apps/web/src/features/people/import-export/fetch.ts:5",
+			"apps/web/src/features/people/import-export/fetch.ts:6",
+			"apps/web/src/features/people/import-export/fetch.ts:7",
+			"apps/web/src/features/people/import-export/fetch.ts:8",
+			"apps/web/src/features/settings/brand/fetch.ts:5",
+			"apps/web/src/features/settings/brand/fetch.ts:6",
+			"apps/web/src/features/settings/brand/fetch.ts:7",
+			"apps/web/src/features/settings/brand/fetch.ts:8",
+		],
+	);
+	assert.match(hits[0], /unknown.*route's schema/);
+});
+
+test("INV-lint: a type assertion on a variable that holds a fetched .json() body is refused in the Evry folder; a parse of it passes", () => {
+	const source = `type T = { a: number };
+declare const r: Response;
+declare const schema: { safeParse(v: unknown): unknown };
+export const a = async () => { const j = await r.json(); return j as T; };
+export const b = async () => { const j: unknown = await r.json().catch(() => null); return j as T; };
+export const c = async () => { const j: unknown = await r.json(); return schema.safeParse(j); };
+export const d = async () => { const j = await (r.json()); return (j) as T; };
+export const e = async () => { const j: unknown = await r.text(); return j as T; };
+`;
+	const hits = lint(
+		{ "apps/web/src/features/evry/fetch.ts": source, "apps/web/src/features/x/fetch.ts": source },
+		undefined,
+		true,
+	).filter((hit) => hit.includes(" no-json-cast "));
+	assert.deepEqual(
+		hits.map((hit) => hit.slice(0, hit.indexOf(" "))),
+		[
+			"apps/web/src/features/evry/fetch.ts:4",
+			"apps/web/src/features/evry/fetch.ts:5",
+			"apps/web/src/features/evry/fetch.ts:7",
+		],
+	);
+	assert.match(hits[0], /unknown.*route's schema/);
 });
 
 test("INV-lint: a noon-UTC civil-day string is refused in app and package source, naming dayText, daysBetween, addDays and weekdayOf", () => {

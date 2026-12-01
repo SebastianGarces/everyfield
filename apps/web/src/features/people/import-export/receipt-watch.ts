@@ -1,6 +1,7 @@
 import type { ImportReceipt } from "./model.ts";
+import type { Lost } from "@everyfield/contracts/common";
 
-export type Polled = { status: "ok"; receipt: ImportReceipt } | { status: "refused" } | { status: "lost" };
+export type Polled = { status: "ok"; receipt: ImportReceipt } | { status: "refused" } | Lost;
 
 export type ReceiptWatch = {
 	subscribe: (listener: () => void) => () => void;

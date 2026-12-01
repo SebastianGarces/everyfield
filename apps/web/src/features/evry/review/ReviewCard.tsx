@@ -869,6 +869,9 @@ function Affects({ review }: { review: Review }) {
 				</span>
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-ink">{name}</span>
+					{review.review.target?.when ? (
+						<span className="block text-xs text-text-2">{review.review.target.when}</span>
+					) : null}
 					<span className="block text-xs text-text-3">{reviewTitle(review)}</span>
 				</span>
 			</div>

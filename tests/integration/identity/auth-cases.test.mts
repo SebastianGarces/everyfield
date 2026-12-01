@@ -17,6 +17,7 @@ import { queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
 import { openedDeletion } from "../../support/deletion-cookie.mts";
 import type { SettingsContext } from "../../../packages/contracts/src/settings/server.ts";
 import { IDENTITY_LINK_SECONDS } from "../../../packages/contracts/src/identity/index.ts";
+import { frozenClock } from "../../support/test-database.mts";
 import { request as httpRequest } from "node:http";
 import {
 	cookie as cookieOf,
@@ -46,7 +47,7 @@ const str = (value: unknown) => (typeof value === "string" ? value : assert.fail
 let f: Fixture;
 let g: Awaited<ReturnType<typeof identityFixture>>;
 before(async () => {
-	f = await fixture({ lockTimeout: "0" });
+	f = await fixture({ lockTimeout: "0", clock: "database" });
 	g = await identityFixture();
 });
 after(async () => {
@@ -54,18 +55,7 @@ after(async () => {
 	await g?.close();
 });
 
-async function frozenAt<T>(instant: string, body: () => Promise<T>): Promise<T> {
-	const clock = `${f.schema}.clock_timestamp()`;
-	await f.admin.execute(
-		sql.raw(`CREATE FUNCTION ${clock} RETURNS timestamptz LANGUAGE sql VOLATILE PARALLEL SAFE
-			AS $$ SELECT '${new Date(instant).toISOString()}'::timestamptz $$`),
-	);
-	try {
-		return await body();
-	} finally {
-		await f.admin.execute(sql.raw(`DROP FUNCTION ${clock}`));
-	}
-}
+const frozenAt = <T,>(instant: string, body: () => Promise<T>) => frozenClock(f.admin, f.schema, instant, body);
 const PASSWORD = "Fixture-new-pass-2";
 const ORIGIN = "http://settings.example.test",
 	SECRET = randomBytes(40).toString("hex");
@@ -782,6 +772,37 @@ const witnessOf = (subject: string) =>
 	one<{ id: string; state: string; request_id: string; revision: string; cancel_until: Date }>(
 		sql`SELECT id,state,request_id,request_revision::text AS revision,cancel_until FROM lifecycle_witness WHERE opaque_subject_id=${subject}`,
 	);
+
+test("INV-clock: a frozen database clock reaches every pooled session, also those that read a live session before the freeze", async () => {
+	const owner = await credentialAccount();
+	const { expires } = await one<{ expires: Date }>(
+		sql`SELECT expires_at AS expires FROM auth_session WHERE id=${owner.session}`,
+	);
+	const afterExpiry = new Date(new Date(expires).getTime() + 86_400_000).toISOString();
+	const onEveryConnection = async () => {
+		let reached = 0,
+			release!: () => void;
+		const all = new Promise<void>((resolve) => (release = resolve));
+		return Promise.all(
+			Array.from({ length: f.connections }, () =>
+				f.db.transaction(async (tx) => {
+					try {
+						return (await readViewer(tx, sessionId.parse(owner.session)))?.accountId ?? null;
+					} finally {
+						if (++reached === f.connections) release();
+						await all;
+					}
+				}),
+			),
+		);
+	};
+	assert.deepEqual(await onEveryConnection(), Array(f.connections).fill(owner.id), "every connection reads it live");
+	assert.deepEqual(
+		await frozenAt(afterExpiry, onEveryConnection),
+		Array(f.connections).fill(null),
+		"after its expiry no connection reads it",
+	);
+});
 
 test("AC:AUTH-006 a pending account or church deletion cancels only with a native fresh proof before the deadline; at and after it, and with the old request, nothing cancels and ordinary data stays closed", async (context) => {
 	const c = caseOf("AUTH-006");

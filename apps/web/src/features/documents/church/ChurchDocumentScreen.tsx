@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import { Archive02Icon, Clock01Icon, Delete02Icon, Download01Icon, ViewIcon } from "@hugeicons/core-free-icons";
 import {
 	CHURCH_REVISION_LIST_MAX,
@@ -354,9 +354,9 @@ async function requestExport(
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify(body),
 		});
-		if (!response.ok) return { status: "lost" };
+		if (!response.ok) return lost;
 		return (await response.json()) as ExportResult;
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }

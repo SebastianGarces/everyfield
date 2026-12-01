@@ -32,6 +32,7 @@ export const owner = z
 	.refine((v) => v.kind === "global" || v.id !== "00000000-0000-0000-0000-000000000000");
 export type Owner = z.infer<typeof owner>;
 export type Revision = z.infer<typeof revision>;
+export const nextRevision = (r: string): Revision => String(BigInt(r) + 1n) as Revision;
 export function sameOwner(a: Owner, b: Owner): boolean {
 	return (
 		a.kind === b.kind &&
@@ -43,6 +44,7 @@ export function sameOwner(a: Owner, b: Owner): boolean {
 export const correlationId = z.uuid().brand<"CorrelationId">();
 export type Reply<T, E> = { status: "ok"; value: T } | { status: "refused"; error: E };
 export type Lost = { status: "lost" };
+export const lost: Lost = Object.freeze({ status: "lost" });
 export type Refused<Code extends string, Extra extends object = object> = { status: "refused"; code: Code } & Extra;
 export type Outcome<T, Code extends string = string, Extra extends object = object> =
 	{ status: "ok"; value: T } | Refused<Code, Extra> | Lost;

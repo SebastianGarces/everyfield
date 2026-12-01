@@ -4777,6 +4777,26 @@
       "requirement": "REQ-IDN-016",
       "operation": "discovery.setStep",
       "reason": "T-665: Discovery starter steps."
+    },
+    {
+      "requirement": "REQ-WIKI-013",
+      "operation": "wiki.setDefaultSource",
+      "reason": "T-734: personal default Wiki source."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.addSteps",
+      "reason": "T-735: suggested tasks on Wiki articles."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.readStepStates",
+      "reason": "T-735: suggested tasks on Wiki articles."
+    },
+    {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.readStepOrigin",
+      "reason": "T-735: suggested tasks on Wiki articles."
     }
   ],
   "rule_additions": [
@@ -5215,6 +5235,26 @@
       "id": "discovery.setStep",
       "requirement": "REQ-IDN-016",
       "reason": "T-665: a Discovery planter checks a starter step off or opens it again."
+    },
+    {
+      "id": "wiki.setDefaultSource",
+      "requirement": "REQ-WIKI-013",
+      "reason": "T-734: a seated reader saves the Source their own Wiki articles open on."
+    },
+    {
+      "id": "tasks.addSteps",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: an Owner or Admin adds suggested Wiki steps as tasks, skipping steps already in the tasks."
+    },
+    {
+      "id": "tasks.readStepStates",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: an Owner or Admin sees which steps of a Wiki article are already in the tasks."
+    },
+    {
+      "id": "tasks.readStepOrigin",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-735: a task added from a Wiki step names the article it came from."
     }
   ],
   "shared_rewrites": {
@@ -5245,6 +5285,14 @@
     {
       "id": "notifications.cancelForEntity",
       "reason": "T-229 (later slice 2 of T-152): meeting announcements and reminders are sent by the notification worker, which claims each slot's job, reads meetings.planNotifications and writes the notices through notifications.enqueue. Meeting writes queue and supersede the slot jobs; task reminders are replaced and cancelled by notifications.syncTaskReminders."
+    }
+  ],
+  "authority_rewrites": [
+    {
+      "operation": "feedback.submit",
+      "from": "Current active authenticated account, including explicit no-seat Discovery or organization account profile. owner account id is trusted self, never submitted.",
+      "to": "Current active authenticated account, including explicit no-seat Discovery or organization account profile, or a confirmed account before church setup. owner account id is trusted self, never submitted.",
+      "reason": "T-732 (D-3153): a confirmed account sends dialog feedback before it sets up a church."
     }
   ]
 }

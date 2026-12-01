@@ -40,6 +40,7 @@ async function fixture(draft: Record<string, unknown> = {}) {
 		id: "7f96f336-4506-4adc-92d8-00228ffeb9cb",
 		slug: "administrative/financial/tooling-fixture",
 		title: "Synthetic tooling fixture",
+		sort_order: 900,
 		status: "draft",
 		published_at: null,
 		content: [

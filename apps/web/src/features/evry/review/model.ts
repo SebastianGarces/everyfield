@@ -1,5 +1,6 @@
 import { accountAvatarPath, counted, countWord, dayText, personPhotoPath } from "@everyfield/contracts/common";
-import type { MailReport, RecipientOutcome } from "@everyfield/contracts/communication";
+import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
+import { z } from "zod";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
 import { ROLE_LABEL, SHARING_CATEGORIES, SHARING_CATEGORY_LABEL, ZONE_NAME } from "@everyfield/evry/labels";
 import { SOURCE_LABEL, STAGE_LABEL, type SourceValue, type StageValue } from "../../people/model.ts";
@@ -16,145 +17,58 @@ import {
 	type Rating,
 } from "../../people/corrections/model.ts";
 
-export type Operation =
-	| "people.createPerson"
-	| "people.updatePerson"
-	| "people.changeStatus"
-	| "people.deletePerson"
-	| "people.setPersonPhoto"
-	| "people.removePersonPhoto"
-	| "people.restorePerson"
-	| "people.recordAdultClassification"
-	| "people.correctAdultClassification"
-	| "people.reorderPipeline"
-	| "people.createInterview"
-	| "people.createAssessment"
-	| "people.createCommitment"
-	| "people.withdrawCommitment"
-	| "people.reactivateCommitment"
-	| "people.correctCommitmentLifecycle"
-	| "people.correctPersonRecord"
-	| "people.mergePeople"
-	| "people.unmergePeople"
-	| OrganizationOperation
-	| "communication.saveDraft"
-	| "communication.scheduleReviewed"
-	| "communication.rescheduleReviewed"
-	| "communication.cancelScheduledReviewed"
-	| "communication.replaceScheduledReviewed"
-	| TaskOperation
-	| "communication.sendReviewed"
-	| "communication.executeResend"
-	| "communication.retryProvenFailed"
-	| "communication.deleteDraft"
-	| "communication.templates.create"
-	| "communication.templates.fork"
-	| "communication.templates.update"
-	| "communication.templates.archiveOrDelete"
-	| InvitationOperation
-	| "meetings.schedule"
-	| "meetings.edit"
-	| "meetings.changeStatus"
-	| "meetings.delete"
-	| "meetings.completePractice"
-	| "meetings.correctPracticeOccurrence"
-	| "meetings.correctOccurrence"
-	| "meetings.replaceAgenda"
-	| "meetings.populateKit"
-	| "meetings.updateKitItem"
-	| "meetings.inviteGuest"
-	| "meetings.removeGuest"
-	| "meetings.setInviter"
-	| "meetings.correctRsvp"
-	| "meetings.saveOwnRsvp"
-	| "meetings.createGuestContact"
-	| "meetings.createWalkInContact"
-	| "meetings.recordCard"
-	| "meetings.clearCard"
-	| "meetings.copyTeamRoster"
-	| "meetings.setAttendance"
-	| "meetings.checkIn"
-	| "meetings.clearAttendance"
-	| "meetings.captureAttendanceBatch"
-	| "meetings.finalizeAttendance"
-	| "meetings.reconcileAttendance"
-	| "meetings.recordEvaluation"
-	| "meetings.correctEvaluation"
-	| "meetings.addAttendeeNote"
-	| "venues.create"
-	| "venues.edit"
-	| "venues.correct"
-	| "venues.archive"
-	| "venues.restore"
-	| "documents.createFromTemplate"
-	| "documents.createMineFromTemplate"
-	| "documents.exportNative"
-	| "documents.archive"
-	| "documents.designateCoreValues"
-	| "documents.importTextOrWord"
-	| "documents.saveNative"
-	| "documents.generate"
-	| "notifications.markSelectedRead"
-	| "notifications.markAllVisibleRead"
-	| "notifications.setPreferences"
-	| "notifications.digestCadence.set"
-	| "notifications.oversightDigestCadence.set"
-	| "wiki.bookmarks.set"
-	| "wiki.feedback.setMine"
-	| WikiEditorOperation
-	| TeamsOperation
-	| "phases.declare"
-	| "phases.transition"
-	| "signals.attest"
-	| "signals.correct"
-	| "signals.reaffirm"
-	| SettingsOperation
-	| PipelineOperation
-	| LaunchOperation
-	| NetworkOperation
-	| IntelligenceOperation;
+const INTELLIGENCE_OPERATIONS = ["intelligence.requestRefresh", "intelligence.submitFeedback"] as const;
 
-export type IntelligenceOperation = "intelligence.requestRefresh" | "intelligence.submitFeedback";
-
-export type WikiEditorOperation =
-	| "wiki.organizationArticles.add"
-	| "wiki.organizationArticles.edit"
-	| "wiki.organizationArticles.publish"
-	| "wiki.organizationArticles.hide";
+const WIKI_EDITOR_OPERATIONS = [
+	"wiki.organizationArticles.add",
+	"wiki.organizationArticles.edit",
+	"wiki.organizationArticles.publish",
+	"wiki.organizationArticles.hide",
+] as const;
+export type WikiEditorOperation = (typeof WIKI_EDITOR_OPERATIONS)[number];
 export const isWikiEditor = (operation: Operation): operation is WikiEditorOperation =>
 	operation.startsWith("wiki.organizationArticles.");
 
-export type LaunchOperation =
-	| "launch.schedule"
-	| "launch.postpone"
-	| "launch.recordOutcome"
-	| "launch.submitDebrief"
-	| "launch.publishDebriefSummary"
-	| "launch.completeMilestone"
-	| "launch.reopenMilestone"
-	| "launch.addGuestAttendance"
-	| "launch.correctOutcome"
-	| "launch.saveDebriefDraft"
-	| "launch.saveDebriefSummaryDraft"
-	| "launch.correctGuestAttendance";
+const LAUNCH_OPERATIONS = [
+	"launch.schedule",
+	"launch.postpone",
+	"launch.recordOutcome",
+	"launch.submitDebrief",
+	"launch.publishDebriefSummary",
+	"launch.completeMilestone",
+	"launch.reopenMilestone",
+	"launch.addGuestAttendance",
+	"launch.correctOutcome",
+	"launch.saveDebriefDraft",
+	"launch.saveDebriefSummaryDraft",
+	"launch.correctGuestAttendance",
+] as const;
+export type LaunchOperation = (typeof LAUNCH_OPERATIONS)[number];
 export const isLaunch = (operation: Operation): operation is LaunchOperation => operation.startsWith("launch.");
 
-export type PipelineOperation =
-	| "pipeline.proposeStageMove"
-	| "pipeline.saveGoal"
-	| "pipeline.saveStages"
-	| "development.saveProgram"
-	| "development.draftNextVersion"
-	| EnrollmentOperation;
-type EnrollmentOperation =
-	| "development.enroll"
-	| "development.updateEnrollment"
-	| "development.applyVersion"
-	| "development.confirmMilestone"
-	| "development.completeMilestone";
+const ENROLLMENT_OPERATIONS = [
+	"development.enroll",
+	"development.updateEnrollment",
+	"development.applyVersion",
+	"development.confirmMilestone",
+	"development.completeMilestone",
+] as const;
+const PIPELINE_OPERATIONS = [
+	"pipeline.proposeStageMove",
+	"pipeline.saveGoal",
+	"pipeline.saveStages",
+	"development.saveProgram",
+	"development.draftNextVersion",
+	...ENROLLMENT_OPERATIONS,
+] as const;
+export type PipelineOperation = (typeof PIPELINE_OPERATIONS)[number];
 export const isPipeline = (operation: Operation): operation is PipelineOperation =>
 	/^(pipeline|development)\./.test(operation);
-export type NetworkOperation = "organizationIntelligence.requestRefresh" | "organizationIntelligence.submitFeedback";
+const NETWORK_OPERATIONS = [
+	"organizationIntelligence.requestRefresh",
+	"organizationIntelligence.submitFeedback",
+] as const;
+export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
 export const isNetwork = (operation: Operation): operation is NetworkOperation =>
 	operation.startsWith("organizationIntelligence.");
 export const asksReason = (operation: Operation) => operation === "pipeline.proposeStageMove";
@@ -169,33 +83,34 @@ export function pipelineLink(review: Pick<Review, "operation" | "review">): { hr
 		? { href: `/organization/pipeline/${who.id}`, label: `Open ${who.label}` }
 		: { href: "/organization/pipeline/programs", label: "Open Programs" };
 }
-type TaskOperation =
-	| "tasks.create"
-	| "tasks.configureRecurrence"
-	| "tasks.edit"
-	| "tasks.complete"
-	| "tasks.completeOccurrence"
-	| "tasks.reopen"
-	| "tasks.changeStatus"
-	| "tasks.waive"
-	| "tasks.delete"
-	| "tasks.bulkComplete"
-	| "tasks.bulkReschedule"
-	| "tasks.createSubtask"
-	| "tasks.setSubtaskCompletion"
-	| "tasks.removeSubtask"
-	| "tasks.createFollowUp"
-	| "tasks.assignFollowUp"
-	| "tasks.reopenObligation"
-	| "tasks.acceptPhaseOffer"
-	| "tasks.answerPhaseOffer"
-	| "tasks.declinePhaseOffer"
-	| "tasks.importTemplate"
-	| "tasks.executeHandoff"
-	| "tasks.replacePrerequisites"
-	| "followups.recordOutcome"
-	| "followups.correctOutcome"
-	| "communication.correctContactLog";
+const TASK_OPERATIONS = [
+	"tasks.create",
+	"tasks.configureRecurrence",
+	"tasks.edit",
+	"tasks.complete",
+	"tasks.completeOccurrence",
+	"tasks.reopen",
+	"tasks.changeStatus",
+	"tasks.waive",
+	"tasks.delete",
+	"tasks.bulkComplete",
+	"tasks.bulkReschedule",
+	"tasks.createSubtask",
+	"tasks.setSubtaskCompletion",
+	"tasks.removeSubtask",
+	"tasks.createFollowUp",
+	"tasks.assignFollowUp",
+	"tasks.reopenObligation",
+	"tasks.acceptPhaseOffer",
+	"tasks.answerPhaseOffer",
+	"tasks.declinePhaseOffer",
+	"tasks.importTemplate",
+	"tasks.executeHandoff",
+	"tasks.replacePrerequisites",
+	"followups.recordOutcome",
+	"followups.correctOutcome",
+	"communication.correctContactLog",
+] as const;
 
 const TEAMS_TITLE = {
 	"teams.create": "Add a ministry",
@@ -227,139 +142,274 @@ const TEAMS_TITLE = {
 	"teams.recompleteTraining": "Record training again",
 } as const;
 type TeamsOperation = keyof typeof TEAMS_TITLE;
+const TEAMS_OPERATIONS = Object.keys(TEAMS_TITLE) as TeamsOperation[];
 export const isTeams = (operation: Operation): operation is TeamsOperation => operation in TEAMS_TITLE;
 
-export type SettingsOperation =
-	| "seats.invite"
-	| "seats.resendInvitation"
-	| "seats.revokeInvitation"
-	| "seats.changeOrdinaryRole"
-	| "seats.remove"
-	| "plant.updateProfile"
-	| "plant.setTimezone"
-	| "church.digestSchedule.set"
-	| "organizations.correctReportingLocation"
-	| "privacy.setSharing"
-	| "associations.invite"
-	| "associations.resendInvitation"
-	| "associations.revokeInvitation"
-	| "associations.declineInvitation"
-	| "associations.end"
-	| "settings.saveSection"
-	| "account.finalizeAvatar"
-	| "account.removeAvatar"
-	| "account.requestDeletion"
-	| "organizations.updateProfile"
-	| OnboardingOperation;
-export type OnboardingOperation =
-	| "onboarding.declareJourney"
-	| "identity.answerLeadOnboarding"
-	| "onboarding.complete"
-	| "onboarding.createPlant"
-	| "discovery.create"
-	| "discovery.convertToPlant";
-export type OrganizationOperation =
-	| "people.addToHousehold"
-	| "people.createHouseholdWithHead"
-	| "people.updateHousehold"
-	| "people.deleteHousehold"
-	| "people.removeFromHousehold"
-	| "people.setHouseholdRole"
-	| "people.propagateAddress"
-	| "people.createTag"
-	| "people.updateTag"
-	| "people.deleteTag"
-	| "people.assignTag"
-	| "people.removeTag"
-	| "people.addSkill"
-	| "people.updateSkill"
-	| "people.removeSkill"
-	| "people.addNote"
-	| "people.editNote"
-	| "people.deleteNote"
-	| "people.executeBulkImport";
+const ONBOARDING_OPERATIONS = [
+	"onboarding.declareJourney",
+	"identity.answerLeadOnboarding",
+	"onboarding.complete",
+	"onboarding.createPlant",
+	"discovery.create",
+	"discovery.convertToPlant",
+] as const;
+const SETTINGS_OPERATIONS = [
+	"seats.invite",
+	"seats.resendInvitation",
+	"seats.revokeInvitation",
+	"seats.changeOrdinaryRole",
+	"seats.remove",
+	"plant.updateProfile",
+	"plant.setTimezone",
+	"church.digestSchedule.set",
+	"organizations.correctReportingLocation",
+	"privacy.setSharing",
+	"associations.invite",
+	"associations.resendInvitation",
+	"associations.revokeInvitation",
+	"associations.declineInvitation",
+	"associations.end",
+	"settings.saveSection",
+	"account.finalizeAvatar",
+	"account.removeAvatar",
+	"account.requestDeletion",
+	"organizations.updateProfile",
+	...ONBOARDING_OPERATIONS,
+] as const;
+export type SettingsOperation = (typeof SETTINGS_OPERATIONS)[number];
+const ORGANIZATION_OPERATIONS = [
+	"people.addToHousehold",
+	"people.createHouseholdWithHead",
+	"people.updateHousehold",
+	"people.deleteHousehold",
+	"people.removeFromHousehold",
+	"people.setHouseholdRole",
+	"people.propagateAddress",
+	"people.createTag",
+	"people.updateTag",
+	"people.deleteTag",
+	"people.assignTag",
+	"people.removeTag",
+	"people.addSkill",
+	"people.updateSkill",
+	"people.removeSkill",
+	"people.addNote",
+	"people.editNote",
+	"people.deleteNote",
+	"people.executeBulkImport",
+] as const;
 
-export type Change = { field: string; before: unknown; after: unknown };
-export type ReviewedPerson = { id: string; label: string; changes: Change[]; unchanged?: string };
-export type ReviewedRow = {
-	row: number;
-	outcome: "create" | "create_and_review" | "skip" | "fail";
-	label: string | null;
-	reason: string | null;
-};
-export type PersonOutcome = { id: string; label: string; outcome: "changed" | "unchanged"; reason?: string };
-export type ImportOutcome = {
-	status: "in_progress" | "complete" | "partial";
-	counts: { created: number; skipped: number; failed: number; remaining: number };
-	failed: { row: number; reason: string }[];
-};
+const INVITATION_OPERATIONS = ["evry.prepareMeetingInvitation", "evry.reuseRecipe"] as const;
+export type InvitationOperation = (typeof INVITATION_OPERATIONS)[number];
+const OPERATIONS = [
+	"people.createPerson",
+	"people.updatePerson",
+	"people.changeStatus",
+	"people.deletePerson",
+	"people.setPersonPhoto",
+	"people.removePersonPhoto",
+	"people.restorePerson",
+	"people.recordAdultClassification",
+	"people.correctAdultClassification",
+	"people.reorderPipeline",
+	"people.createInterview",
+	"people.createAssessment",
+	"people.createCommitment",
+	"people.withdrawCommitment",
+	"people.reactivateCommitment",
+	"people.correctCommitmentLifecycle",
+	"people.correctPersonRecord",
+	"people.mergePeople",
+	"people.unmergePeople",
+	...ORGANIZATION_OPERATIONS,
+	"communication.saveDraft",
+	"communication.scheduleReviewed",
+	"communication.rescheduleReviewed",
+	"communication.cancelScheduledReviewed",
+	"communication.replaceScheduledReviewed",
+	...TASK_OPERATIONS,
+	"communication.sendReviewed",
+	"communication.executeResend",
+	"communication.retryProvenFailed",
+	"communication.deleteDraft",
+	"communication.templates.create",
+	"communication.templates.fork",
+	"communication.templates.update",
+	"communication.templates.archiveOrDelete",
+	...INVITATION_OPERATIONS,
+	"meetings.schedule",
+	"meetings.edit",
+	"meetings.changeStatus",
+	"meetings.delete",
+	"meetings.completePractice",
+	"meetings.correctPracticeOccurrence",
+	"meetings.correctOccurrence",
+	"meetings.replaceAgenda",
+	"meetings.populateKit",
+	"meetings.updateKitItem",
+	"meetings.inviteGuest",
+	"meetings.removeGuest",
+	"meetings.setInviter",
+	"meetings.correctRsvp",
+	"meetings.saveOwnRsvp",
+	"meetings.createGuestContact",
+	"meetings.createWalkInContact",
+	"meetings.recordCard",
+	"meetings.clearCard",
+	"meetings.copyTeamRoster",
+	"meetings.setAttendance",
+	"meetings.checkIn",
+	"meetings.clearAttendance",
+	"meetings.captureAttendanceBatch",
+	"meetings.finalizeAttendance",
+	"meetings.reconcileAttendance",
+	"meetings.recordEvaluation",
+	"meetings.correctEvaluation",
+	"meetings.addAttendeeNote",
+	"venues.create",
+	"venues.edit",
+	"venues.correct",
+	"venues.archive",
+	"venues.restore",
+	"documents.createFromTemplate",
+	"documents.createMineFromTemplate",
+	"documents.exportNative",
+	"documents.archive",
+	"documents.designateCoreValues",
+	"documents.importTextOrWord",
+	"documents.saveNative",
+	"documents.generate",
+	"notifications.markSelectedRead",
+	"notifications.markAllVisibleRead",
+	"notifications.setPreferences",
+	"notifications.digestCadence.set",
+	"notifications.oversightDigestCadence.set",
+	"wiki.bookmarks.set",
+	"wiki.feedback.setMine",
+	"feedback.submit",
+	...WIKI_EDITOR_OPERATIONS,
+	...TEAMS_OPERATIONS,
+	"phases.declare",
+	"phases.transition",
+	"signals.attest",
+	"signals.correct",
+	"signals.reaffirm",
+	...SETTINGS_OPERATIONS,
+	...PIPELINE_OPERATIONS,
+	...LAUNCH_OPERATIONS,
+	...NETWORK_OPERATIONS,
+	...INTELLIGENCE_OPERATIONS,
+] as const;
+export const operation = z.enum(OPERATIONS);
+export type Operation = z.infer<typeof operation>;
 
-export type Review = {
-	id: string;
-	conversationId: string;
-	operation: Operation;
-	revision: number;
-	digest: string;
-	expiresAt: string;
-	approvedAt: string | null;
-	status: "pending" | "approved" | "cancelled" | "expired";
-	review: {
-		target: {
-			kind:
-				| "person"
-				| "retired_person"
-				| "message"
-				| "task"
-				| "team"
-				| "role"
-				| "training"
-				| "responsibility"
-				| "household"
-				| "tag"
-				| "meeting"
-				| "venue"
-				| "church"
-				| "plant"
-				| "seat"
-				| "invitation"
-				| "connection"
-				| "organization"
-				| "account"
-				| "article"
-				| "document"
-				| "template"
-				| "program";
-			id: string;
-			label: string;
-			articleId?: string;
-			href?: string;
-		} | null;
-		changes: Change[];
-		people?: ReviewedPerson[];
-		rows?: ReviewedRow[];
-		notes?: string[];
-		refusal?: string;
-		earlier?: Change[];
-		private?: true;
-		withheld?: true;
-	};
-	outcome: "completed" | "failed" | "refused" | "unknown" | null;
-	executing: boolean;
-	receipt: {
-		receiptId?: string;
-		meetingId?: string;
-		revision?: string;
-		code?: string;
-		report?: MailReport;
-		people?: PersonOutcome[];
-		import?: ImportOutcome;
-		current?: { id: string; label: string; value: string | null }[];
-	} | null;
-	stale: "message" | "merge" | null;
-	mailDelayed?: true;
-	now: string;
-	closed?: true;
-};
+const change = z.object({ field: z.string(), before: z.unknown(), after: z.unknown() });
+export type Change = z.infer<typeof change>;
+const reviewedPerson = z.object({
+	id: z.string(),
+	label: z.string(),
+	changes: z.array(change),
+	unchanged: z.string().optional(),
+});
+const reviewedRow = z.object({
+	row: z.number(),
+	outcome: z.enum(["create", "create_and_review", "skip", "fail"]),
+	label: z.string().nullable(),
+	reason: z.string().nullable(),
+});
+export type ReviewedRow = z.infer<typeof reviewedRow>;
+const personOutcome = z.object({
+	id: z.string(),
+	label: z.string(),
+	outcome: z.enum(["changed", "unchanged"]),
+	reason: z.string().optional(),
+});
+const importOutcome = z.object({
+	status: z.enum(["in_progress", "complete", "partial"]),
+	counts: z.object({ created: z.number(), skipped: z.number(), failed: z.number(), remaining: z.number() }),
+	failed: z.array(z.object({ row: z.number(), reason: z.string() })),
+});
+
+export const review = z.object({
+	id: z.string(),
+	conversationId: z.string(),
+	operation,
+	revision: z.number(),
+	digest: z.string(),
+	expiresAt: z.string(),
+	approvedAt: z.string().nullable(),
+	status: z.enum(["pending", "approved", "cancelled", "expired"]),
+	review: z.object({
+		target: z
+			.object({
+				kind: z.enum([
+					"person",
+					"retired_person",
+					"message",
+					"task",
+					"team",
+					"role",
+					"training",
+					"responsibility",
+					"household",
+					"tag",
+					"meeting",
+					"venue",
+					"church",
+					"plant",
+					"seat",
+					"invitation",
+					"connection",
+					"organization",
+					"account",
+					"article",
+					"document",
+					"template",
+					"program",
+				]),
+				id: z.string(),
+				label: z.string(),
+				articleId: z.string().optional(),
+				href: z.string().optional(),
+				when: z.string().optional(),
+			})
+			.nullable(),
+		changes: z.array(change),
+		people: z.array(reviewedPerson).optional(),
+		rows: z.array(reviewedRow).optional(),
+		notes: z.array(z.string()).optional(),
+		refusal: z.string().optional(),
+		earlier: z.array(change).optional(),
+		private: z.literal(true).optional(),
+		withheld: z.literal(true).optional(),
+	}),
+	outcome: z.enum(["completed", "failed", "refused", "unknown"]).nullable(),
+	executing: z.boolean(),
+	receipt: z
+		.object({
+			receiptId: z.string().optional(),
+			meetingId: z.string().optional(),
+			revision: z.string().optional(),
+			code: z.string().optional(),
+			report: mailReport.optional(),
+			people: z.array(personOutcome).optional(),
+			import: importOutcome.optional(),
+			current: z.array(z.object({ id: z.string(), label: z.string(), value: z.string().nullable() })).optional(),
+			reached: z.literal(true).optional(),
+			own: z.literal(true).optional(),
+		})
+		.nullable(),
+	stale: z.enum(["message", "merge"]).nullable(),
+	mailDelayed: z.literal(true).optional(),
+	now: z.string(),
+	closed: z.literal(true).optional(),
+});
+export type Review = z.infer<typeof review>;
+
+export const approveReply = z.object({ proposal: review, replayed: z.boolean() });
+export const cancelReply = z.object({ proposal: review, cancelled: z.boolean() });
+export const retryReply = z.object({ proposal: review, retried: z.boolean() });
+export const checkReply = z.object({ proposal: review });
 
 export type Phase =
 	"pending" | "expired" | "cancelled" | "running" | "completed" | "refused" | "unconfirmed" | "withheld" | "closed";
@@ -1072,9 +1122,29 @@ export function screenFor(review: Review): { href: string; label: string } | nul
 	if (review.operation.startsWith("teams.")) return { href: "/ministries", label: "Open Ministries" };
 	if (isMail(review.operation)) return { href: "/communication", label: "Open Messages" };
 	if (review.operation.startsWith("notifications.mark")) return { href: "/notifications", label: "Open notifications" };
+	if (isPipeline(review.operation)) return pipelineLink(review);
+	if (isNetwork(review.operation)) return { href: "/network/intelligence", label: "Open Network Intelligence" };
 	return (
-		openAfter(review) ?? (review.operation.startsWith("people.") ? { href: "/people", label: "Open People" } : null)
+		openAfter(review) ??
+		(review.operation.startsWith("people.") ? { href: "/people", label: "Open People" } : areaScreen(review))
 	);
+}
+
+function areaScreen({ operation, review }: Review): { href: string; label: string } | null {
+	const who = review.target;
+	if (isDocument(operation))
+		return who?.href
+			? { href: who.href, label: `Open ${who.label}` }
+			: operation === "documents.createFromTemplate"
+				? { href: "/documents/church", label: "Open Church documents" }
+				: { href: "/documents", label: "Open Documents" };
+	if (isWiki(operation))
+		return who?.href ? { href: who.href, label: `Open ${who.label}` } : { href: "/wiki", label: "Open the Wiki" };
+	if (isLaunch(operation)) return { href: "/launch", label: "Open Launch" };
+	if (operation.startsWith("intelligence.")) return { href: "/intelligence", label: "Open Plant Intelligence" };
+	if (isNotification(operation)) return { href: "/settings/notifications", label: "Open Notifications settings" };
+	if (isSettings(operation) && !operation.startsWith("seats.")) return settingsLink(operation, who);
+	return null;
 }
 
 export const approvable = (review: Pick<Review, "operation">, uploadShown: boolean) =>
@@ -1297,6 +1367,7 @@ const TITLE: Record<Operation, string> = {
 	"venues.correct": "Correct a venue",
 	"venues.archive": "Archive a venue",
 	"venues.restore": "Restore a venue",
+	"feedback.submit": "Send feedback",
 };
 export const operationTitle = (operation: Operation) => TITLE[operation];
 export const reviewTitle = (review: Pick<Review, "operation" | "review">) =>
@@ -1338,7 +1409,6 @@ export const openCriteria = (review: Review) => {
 export type MailOperation = Exclude<Extract<Operation, `communication.${string}`>, "communication.correctContactLog">;
 export const isMail = (operation: Operation): operation is MailOperation =>
 	operation.startsWith("communication.") && operation !== "communication.correctContactLog";
-export type InvitationOperation = "evry.prepareMeetingInvitation" | "evry.reuseRecipe";
 export const isInvitation = (operation: Operation): operation is InvitationOperation =>
 	operation === "evry.prepareMeetingInvitation" || operation === "evry.reuseRecipe";
 export const sendsMail = (operation: Operation) => isMail(operation) || isInvitation(operation);

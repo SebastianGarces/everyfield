@@ -8,7 +8,7 @@ import {
 	importReceiptRequest,
 	type PeopleReply,
 } from "@everyfield/contracts/people";
-import type { Lost } from "@everyfield/contracts/common";
+import { type Lost, lost } from "@everyfield/contracts/common";
 import { privateStorage } from "@everyfield/db/schema";
 import { readBoundedBody } from "@everyfield/domain/operations";
 import {
@@ -23,15 +23,15 @@ import { read } from "../server.ts";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
 import { transient } from "../../../server/platform/transient.ts";
+import { privateNoStore } from "../../../server/platform/cache-control.ts";
 
-const NO_STORE = { "Cache-Control": "private, no-store" };
 type Answer = { status: "ok"; value: unknown } | { status: "refused"; code: string; line?: number };
-const json = (body: Answer) => Response.json(body, { headers: NO_STORE });
-const lost = () => Response.json({ status: "lost" }, { status: 503, headers: NO_STORE });
+const json = (body: Answer) => Response.json(body, { headers: privateNoStore });
+const unreachable = () => Response.json(lost, { status: 503, headers: privateNoStore });
 const refused = (code: string) => json({ status: "refused", code });
 
 function answer<T>(reply: PeopleReply<T> | Lost, ok: (value: T) => unknown = (v) => v) {
-	if (reply.status === "lost") return lost();
+	if (reply.status === "lost") return unreachable();
 	if (reply.status === "refused") {
 		const line = (reply.error.details as { line?: number } | undefined)?.line;
 		return json({ status: "refused", code: reply.error.code, ...(line ? { line } : {}) });
@@ -41,11 +41,11 @@ function answer<T>(reply: PeopleReply<T> | Lost, ok: (value: T) => unknown = (v)
 
 const BODY_LIMIT = importLimits.rows * 48 + 64 * 1024;
 export async function templateRoute() {
-	if (!(await plantSeat())) return new Response(null, { status: 403, headers: NO_STORE });
+	if (!(await plantSeat())) return new Response(null, { status: 403, headers: privateNoStore });
 	const file = peopleCsv.generateCsvTemplate();
 	return new Response(file.text, {
 		headers: {
-			...NO_STORE,
+			...privateNoStore,
 			"Content-Type": file.mediaType,
 			"Content-Disposition": `attachment; filename="${file.filename}"`,
 		},
@@ -62,7 +62,7 @@ function streamed(body: Answer) {
 			controller.enqueue(text.subarray(at, (at += PIECE)));
 		},
 	});
-	return new Response(stream, { headers: { ...NO_STORE, "Content-Type": "application/json" } });
+	return new Response(stream, { headers: { ...privateNoStore, "Content-Type": "application/json" } });
 }
 
 async function jsonBody(request: Request): Promise<unknown> {
@@ -88,7 +88,7 @@ export const uploadRoute = mutatingRoute(async function uploadRoute(request: Req
 		async () => {
 			return answer(await signPeopleImport(deps.db, deps.storage, deps.v.authority, input));
 		},
-		lost(),
+		unreachable(),
 	);
 });
 
@@ -103,7 +103,7 @@ export const previewRoute = mutatingRoute(async function previewRoute(request: R
 			if (reply.status !== "ok") return answer(reply);
 			return streamed({ status: "ok", value: reply.value });
 		},
-		lost(),
+		unreachable(),
 	);
 });
 
@@ -118,7 +118,7 @@ export const importRoute = mutatingRoute(async function importRoute(request: Req
 			if (reply.status === "ok") drainPeopleImports();
 			return answer(reply);
 		},
-		lost(),
+		unreachable(),
 	);
 });
 
@@ -133,7 +133,7 @@ export const retryRoute = mutatingRoute(async function retryRoute(request: Reque
 			if (reply.status === "ok") drainPeopleImports();
 			return answer(reply);
 		},
-		lost(),
+		unreachable(),
 	);
 });
 
@@ -167,15 +167,15 @@ function exportFilters(search: URLSearchParams) {
 
 export async function exportRoute(request: Request) {
 	const v = await plantSeat();
-	if (!v) return new Response(null, { status: 403, headers: NO_STORE });
+	if (!v) return new Response(null, { status: 403, headers: privateNoStore });
 	const filters = exportFilters(new URL(request.url).searchParams);
 	const reply = await read(v, (tx, ctx) => peopleCsv.exportPeople(tx, ctx, filters));
 	if (reply.status !== "ok")
-		return new Response(null, { status: reply.status === "lost" ? 503 : 403, headers: NO_STORE });
+		return new Response(null, { status: reply.status === "lost" ? 503 : 403, headers: privateNoStore });
 	const { text, filename, mediaType, receipt } = reply.value;
 	return new Response(text, {
 		headers: {
-			...NO_STORE,
+			...privateNoStore,
 			"Content-Type": mediaType,
 			"Content-Disposition": `attachment; filename="${filename}"`,
 			"X-Export-Matched": String(receipt.matched),

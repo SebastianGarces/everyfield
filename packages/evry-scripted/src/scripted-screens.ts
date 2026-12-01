@@ -1,5 +1,6 @@
 import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import { counted } from "@everyfield/contracts/common";
+import { RESIDENCY_RULES } from "@everyfield/evry";
 import { call, propose, refusedText, say, turnOf, type Content, type Output, type Row } from "./scripted-turn.ts";
 
 const ADD_PERSON = /^add (.+?) to people\.?$/i;
@@ -10,10 +11,24 @@ const PLAN = /^plan a vision meeting on (\d{4}-\d{2}-\d{2}) at (\d{1,2})\s*(am|p
 const SEND_DRAFT = /^send the ["“]?(.+?)["”]? draft now\.?$/i;
 const MINISTRIES = /^what ministries do we have\??$/i;
 const MESSAGES = /^which (draft|scheduled) messages do we have\??$/i;
+const CHURCH_TEMPLATE = /^make a church document from the (.+?) template\.?$/i;
+const DEBRIEF_DRAFT = /^save the debrief draft: (what went well|what to change) is (.+?)\.?$/i;
+const CHURCH_DOCUMENTS = /^which documents does our church have\??$/i;
+const ARCHIVE_CHURCH = /^archive the (.+?) church document\.?$/i;
+const SETTINGS_READ = /^what does settings show for (the church|my account)\??$/i;
+const OVERVIEW: Record<string, RegExp> = {
+	"dashboard.metrics": /^what are the key numbers on overview\??$/i,
+	"dashboard.activity": /^what are the recent changes on overview\??$/i,
+	"dashboard.availableActions": /^what next steps does overview offer me\??$/i,
+};
 const AT_PLANT = /^(?:list|show) (?:me )?the (tasks|ministries|messages) (?:at|in) (.+?)\s*[?.!]?$/i;
 
+const RESIDENCY =
+	/\b(?:residency|residents?|milestones?|program|cohort|next meeting|director|feedback|private notes?)\b|\bmark\b.+\bdone\b/i;
 const REVIEWED = "I prepared a review. Nothing changes until you approve it.";
-const OWNER_ONLY = "Only an Owner or Admin of this church can do that, so I didn't prepare it.";
+const CHURCH_ONLY = "Only an Owner or Admin of this church can do that, so I didn't prepare it.";
+const DISCOVERY_ONLY =
+	"That is church work: People, Meetings, Launch and church settings open when you start your church, so I didn't prepare it.";
 const COMPLETE = /^complete (.+?)\.?$/i;
 const REOPEN = /^reopen (.+?)\.?$/i;
 const MILESTONE = /\bmilestones?\b/i;
@@ -33,11 +48,77 @@ export function screenStep(options: LanguageModelV4CallOptions, text: string): C
 	const can = (operation: string) =>
 		JSON.stringify(tools.find((t) => t.name === "propose_change") ?? {}).includes(`"${operation}"`);
 	const read = (group: string, operation: string, input: unknown) => call(`${group}_read`, { operation, input });
+	const OWNER_ONLY = offers("discovery.getProfile") ? DISCOVERY_ONLY : CHURCH_ONLY;
+	const system = options.prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
+	const residency = Object.values(RESIDENCY_RULES).find((rule) => system.includes(rule));
+	if (residency && RESIDENCY.test(text)) return say(residency);
 	const settled = () => {
 		if (typeof last?.proposalId === "string") return say(REVIEWED);
 		if (last?.error) return say(refusedText(last));
 		return null;
 	};
+
+	const overview = Object.entries(OVERVIEW).find(([operation, asked]) => asked.test(text) && offers(operation));
+	if (overview) {
+		const [operation] = overview;
+		const got = of(operation);
+		if (!got) return read("dashboard", operation, {});
+		if (got.error || got.status !== "available") return say("I can't read this church's Overview.");
+		const rows = rowsOf(got);
+		if (operation === "dashboard.metrics")
+			return say(`Overview's key numbers: ${rows.map((r) => `${r.label} ${String(r.fields.count)}`).join("; ")}.`);
+		if (operation === "dashboard.activity")
+			return say(
+				rows.length
+					? `Overview's recent changes, newest first: ${rows.map((r) => r.label).join("; ")}.`
+					: "Overview shows no recent changes.",
+			);
+		if (rows.length) return say(`Overview's next steps for you: ${rows.map((r) => r.label).join("; ")}.`);
+		return say(
+			got.facts?.role === "member"
+				? "Overview offers your seat no next steps: an Owner or Admin takes those."
+				: "Overview has no next steps for you right now.",
+		);
+	}
+
+	if (CHURCH_DOCUMENTS.test(text) && offers("documents.listOwned")) {
+		const listed = of("documents.listOwned");
+		if (!listed) return read("documents", "documents.listOwned", {});
+		const rows = rowsOf(listed);
+		return say(
+			rows.length
+				? `Your church's documents: ${rows.map((r) => r.label).join("; ")}.`
+				: "Your church has no documents yet.",
+		);
+	}
+
+	const archive = ARCHIVE_CHURCH.exec(text);
+	if (archive && offers("documents.listOwned")) {
+		if (!can("documents.archive")) return say(OWNER_ONLY);
+		const done = settled();
+		if (done) return done;
+		const title = archive[1]?.trim() ?? "";
+		const listed = of("documents.listOwned");
+		if (!listed) return read("documents", "documents.listOwned", { title });
+		const found = named(rowsOf(listed), title);
+		if (!found) return say(`I can't find ${title} in your church's documents.`);
+		return propose("documents.archive", { documentId: found.id });
+	}
+
+	const setting = SETTINGS_READ.exec(text);
+	if (setting && offers("settings.getSection")) {
+		const section = /church/i.test(setting[1] ?? "") ? "church" : "account";
+		const got = of("settings.getSection");
+		if (!got) return read("settings", "settings.getSection", { section });
+		const rows = rowsOf(got);
+		if (!rows.length) return say("Only an Owner or Admin of this church can read the church's settings.");
+		const fields = (id: string) => rows.find((r) => r.id === id)?.fields ?? {};
+		if (section === "account") return say(`Your account name in Settings is ${String(fields("account").name)}.`);
+		const profile = fields("profile");
+		return say(
+			`Settings shows ${String(profile.name)}: city ${String(profile.city ?? "none")}, time zone ${String(profile.timeZone)}, church digest ${String(fields("digest").schedule)}.`,
+		);
+	}
 
 	const plant = AT_PLANT.exec(text);
 	if (plant && reads("oversight")) {
@@ -55,6 +136,29 @@ export function screenStep(options: LanguageModelV4CallOptions, text: string): C
 			what.toLowerCase() === "tasks"
 				? `**${found.label}** tasks: ${String(f.tasks)}. Oversight shows totals only, never a task's title or who has it.`
 				: `**${found.label}** ministry teams: ${String(f.ministryTeams)}. Oversight shows totals only, never who serves.`,
+		);
+	}
+
+	const template = CHURCH_TEMPLATE.exec(text);
+	if (template && offers("documents.templates.list")) {
+		if (!can("documents.createFromTemplate")) return say(OWNER_ONLY);
+		const done = settled();
+		if (done) return done;
+		const title = template[1]?.trim() ?? "";
+		const listed = of("documents.templates.list");
+		if (!listed) return read("documents", "documents.templates.list", { title });
+		const found = named(rowsOf(listed), title);
+		if (!found) return say(`No built-in template is called ${title}.`);
+		return propose("documents.createFromTemplate", { templateId: found.id });
+	}
+
+	const debrief = DEBRIEF_DRAFT.exec(text);
+	if (debrief && offers("launch.readCountdown")) {
+		if (!can("launch.saveDebriefDraft")) return say(OWNER_ONLY);
+		const [, area = "", words = ""] = debrief;
+		return (
+			settled() ??
+			propose("launch.saveDebriefDraft", { [/went well/i.test(area) ? "wentWell" : "toChange"]: words.trim() })
 		);
 	}
 

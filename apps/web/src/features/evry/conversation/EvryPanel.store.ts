@@ -20,9 +20,11 @@ import {
 	NOT_AVAILABLE,
 	opened,
 	turnsOf,
+	conversationEvent,
+	liveText,
+	projectedError,
 	type Attachment,
 	type Conversation,
-	type ConversationEvent,
 	type ProjectedError,
 	type ReadConversation,
 	type Reference,
@@ -30,6 +32,8 @@ import {
 	type State,
 } from "./model.ts";
 import type { Attached } from "./PhotoAttach.tsx";
+import { lost } from "@everyfield/contracts/common";
+import type { z } from "zod";
 
 export type Load = "idle" | "loading" | "ready" | "failed";
 export type Stream = "idle" | "live" | "reconnecting" | "lost";
@@ -100,6 +104,15 @@ export type EvryPanelStore = StoreApi<EvryPanelState>;
 
 const KINDS = ["user_message", "assistant_text", "tool_result", "status"] as const;
 
+function message<S extends z.ZodType>(schema: S, data: string): z.output<S> | null {
+	try {
+		const parsed = schema.safeParse(JSON.parse(data));
+		return parsed.success ? parsed.data : null;
+	} catch {
+		return null;
+	}
+}
+
 const CHURCH = {
 	retry: "Evry did not try again. Reload to use Evry for your new church.",
 	stopped: "Evry stopped, and nothing was changed. Reload to use Evry for your new church.",
@@ -119,7 +132,7 @@ async function readAll(
 		read = r.value;
 	}
 	while (read.more) {
-		if (!wanted()) return { status: "lost" };
+		if (!wanted()) return lost;
 		const next = await port.readConversation(id, read.events.at(-1)?.sequence ?? 0);
 		if (next.status !== "ok") return next;
 		read.events.push(...next.value.events);
@@ -367,17 +380,13 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 			source = next;
 			const current = () => source === next;
 			const onEvent = (e: MessageEvent<string>) => {
-				if (current()) update((c) => merge(c, [JSON.parse(e.data) as ConversationEvent]));
+				const event = message(conversationEvent, e.data);
+				if (current() && event) update((c) => merge(c, [event]));
 			};
 			for (const kind of KINDS) next.addEventListener(kind, onEvent);
 			next.addEventListener("live", (e) => {
-				if (!current()) return;
-				const { turnId, offset, text } = JSON.parse((e as MessageEvent<string>).data) as {
-					turnId: string;
-					offset: number;
-					text: string;
-				};
-				update((c) => mergeLive(c, turnId, offset, text));
+				const live = message(liveText, (e as MessageEvent<string>).data);
+				if (current() && live) update((c) => mergeLive(c, live.turnId, live.offset, live.text));
 			});
 			next.onopen = () => {
 				if (current()) set({ stream: "live" });
@@ -388,11 +397,12 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 			});
 			next.addEventListener("error", (e) => {
 				if (!current()) return;
-				if (e instanceof MessageEvent) {
+				const error = e instanceof MessageEvent ? message(projectedError, e.data) : null;
+				if (error) {
 					next.close();
-					return stopped(JSON.parse(e.data) as ProjectedError);
+					return stopped(error);
 				}
-				if (next.readyState === EventSource.CLOSED) {
+				if (e instanceof MessageEvent || next.readyState === EventSource.CLOSED) {
 					next.close();
 					return void settle(wanted);
 				}
@@ -408,11 +418,11 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 				set({ pipeline: latest.value.pipeline === true, churchName: latest.value.churchName ?? null });
 			const r =
 				latest.status === "ok" && latest.value.conversation
-					? await readAll(port, latest.value.conversation.id, () => mine === shown, latest.value as ReadConversation)
+					? await readAll(port, latest.value.conversation.id, () => mine === shown, latest.value)
 					: latest;
 			if (mine !== shown) return;
 			if (r.status !== "ok") return set({ load: "failed" });
-			openState(r.value.conversation ? opened(r.value as ReadConversation) : EMPTY);
+			openState(r.value.conversation ? opened(r.value) : EMPTY);
 			set({ load: "ready" });
 		};
 

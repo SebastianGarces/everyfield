@@ -2,7 +2,7 @@
 
 import * as c from "@everyfield/contracts/tasks";
 import { z } from "zod";
-import type { BulkResult, OfferAnswered, Outcome, Saved, TemplateImport } from "./model.ts";
+import type { BulkResult, OfferAnswered, Outcome, Saved, StepsAdded, TemplateImport } from "./model.ts";
 import { seated, type PlantSeat } from "@/server/request-context";
 import { write } from "./server.ts";
 
@@ -159,6 +159,10 @@ export async function bulkReschedule(requestKey: string, items: unknown, due: un
 	return seated("access_denied", (v) =>
 		write(v, (w, tx, ctx) => w.bulkReschedule(tx, ctx, { requestKey, items, due })),
 	);
+}
+
+export async function addSuggestedSteps(requestKey: string, input: unknown): Promise<Outcome<StepsAdded>> {
+	return seated("access_denied", (v) => write(v, (w, tx, ctx) => w.addSteps(tx, ctx, { requestKey, input })));
 }
 
 export async function importTemplate(requestKey: string, input: unknown): Promise<Outcome<TemplateImport>> {

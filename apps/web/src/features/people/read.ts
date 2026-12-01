@@ -1,5 +1,5 @@
 import { plantSeat } from "@/server/request-context";
-import { personId } from "@everyfield/contracts/common";
+import { personId, lost } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/people";
 import {
 	assessments,
@@ -108,14 +108,14 @@ export const GET = defineReads(plantSeat, "access_denied", (get) => ({
 	),
 	page: get(c.personRequest, async (viewer, v): Promise<Outcome<PersonPage>> => {
 		const page = await readPersonPageNow(viewer, v.personId);
-		return page ? { status: "ok", value: page } : { status: "lost" };
+		return page ? { status: "ok", value: page } : lost;
 	}),
 	records: get(c.personRequest, async (viewer, v) =>
 		outcome(await read(viewer, (tx, ctx) => readRecords(tx, ctx, v.personId)), (r) => r),
 	),
 	pair: get(pair, async (viewer, v) => {
 		const r = await read(viewer, async (tx, ctx) => ({ status: "ok", value: await readPair(tx, ctx, v) }) as const);
-		return r.status === "ok" ? ({ status: "ok", value: r.value } as const) : ({ status: "lost" } as const);
+		return r.status === "ok" ? ({ status: "ok", value: r.value } as const) : lost;
 	}),
 	destination: get(c.mergedPersonDestinationRequest, async (viewer, v) =>
 		outcome(await read(viewer, (tx, ctx) => peopleMerge.mergedPersonDestination(tx, ctx, v)), (r) => r),

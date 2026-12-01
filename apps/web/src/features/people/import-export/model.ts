@@ -17,7 +17,6 @@ export type ValidRow = Extract<PreviewRow, { status: "valid" }>;
 export type Choice = z.infer<typeof csv.importChoice>;
 export type ImportReceipt = z.infer<typeof csv.importReceipt>;
 export type RowProblem = z.infer<typeof csv.rowProblem>;
-export type ImportUpload = z.infer<typeof csv.importUpload>;
 
 export const MAX_BYTES = importLimits.bytes;
 export const ROWS_PER_PAGE = 24;

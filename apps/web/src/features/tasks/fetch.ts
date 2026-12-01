@@ -9,6 +9,7 @@ import type {
 	Outcome,
 	PhaseOffer,
 	Prerequisites,
+	StepOrigin,
 	TaskDetail,
 	TaskHistory,
 	TaskItem,
@@ -25,6 +26,7 @@ export type Loaded = {
 	contacts: ReadOutcome<ContactHistory> | null;
 	prerequisites: Pick<Prerequisites, "taskId" | "items" | "blocked"> | null;
 	occurrence: Occurrence | null;
+	origin: StepOrigin;
 };
 export const loadTask = (taskId: string): Promise<Outcome<Loaded> | ReadFailure> => get("task", { taskId });
 export const loadRows = (taskIds: readonly string[]): Promise<Outcome<{ items: TaskItem[] }> | ReadFailure> =>

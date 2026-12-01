@@ -1,4 +1,5 @@
-import { asDay, asPersonId, type Member, type Role, type Team } from "./model.ts";
+import { nextRevision } from "@everyfield/contracts/common";
+import { asDay, asPersonId, type Member, type Role } from "./model.ts";
 import type { TeamView } from "./server.ts";
 
 export type Change =
@@ -6,8 +7,6 @@ export type Change =
 	| { kind: "fill"; role: Role; person: { id: string; name: string }; today: string; derive: boolean }
 	| { kind: "leave"; personId: string; today: string }
 	| { kind: "role"; role: Role; today: string };
-
-const bump = (revision: Team["revision"]) => String(BigInt(revision) + 1n) as Team["revision"];
 
 function end(v: TeamView, ends: (m: Member) => boolean, today: string): TeamView {
 	const closing = v.members?.filter(ends) ?? [];
@@ -21,7 +20,13 @@ function end(v: TeamView, ends: (m: Member) => boolean, today: string): TeamView
 			...t,
 			activeCount: Math.max(0, t.activeCount - closing.length),
 			...(derived
-				? { leaderPersonId: null, leaderSource: null, leaderRoleId: null, leaderName: null, revision: bump(t.revision) }
+				? {
+						leaderPersonId: null,
+						leaderSource: null,
+						leaderRoleId: null,
+						leaderName: null,
+						revision: nextRevision(t.revision),
+					}
 				: {}),
 		},
 		nodes: derived ? chartLeader(v, null) : v.nodes,
@@ -76,7 +81,7 @@ export function apply(v: TeamView, c: Change): TeamView {
 								leaderSource: "role_derived" as const,
 								leaderRoleId: c.role.id,
 								leaderName: c.person.name,
-								revision: bump(t.revision),
+								revision: nextRevision(t.revision),
 							}
 						: {}),
 				},

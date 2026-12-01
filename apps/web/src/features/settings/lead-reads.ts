@@ -3,7 +3,8 @@ import { seatOf, type Viewer } from "@/server/request-context";
 import { readLeadPlanter } from "@everyfield/domain/settings";
 import "server-only";
 import type { LeadRead } from "./port";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export async function readLead(session: Viewer): Promise<LeadRead> {
 	const seat = seatOf(session);
@@ -15,6 +16,6 @@ export async function readLead(session: Viewer): Promise<LeadRead> {
 			const r = await readLeadPlanter(db, seat.authority);
 			return r ? { status: "ok", ...r } : { status: "denied" };
 		},
-		LOST,
+		lost,
 	);
 }

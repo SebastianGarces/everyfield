@@ -1,6 +1,6 @@
 import { requestDatabase } from "@/server/database";
 import { plantSeat, type PlantSeat } from "@/server/request-context";
-import { refusedWith, withError } from "@everyfield/contracts/common";
+import { refusedWith, withError, lost } from "@everyfield/contracts/common";
 import { launchError, type GatheringOffer, type LaunchReply, type Plan } from "@everyfield/contracts/launch";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
@@ -8,7 +8,7 @@ import { createLaunchReader, type LaunchWriter } from "@everyfield/domain/launch
 import "server-only";
 import { launchMount } from "./mount.ts";
 import type { Outcome } from "./model.ts";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 import { readDb, guardedWrite } from "../../server/platform/tx.ts";
 
 export const administers = (v: Pick<PlantSeat, "role">) => v.role !== "member";
@@ -21,7 +21,7 @@ export async function loadOffers(viewer: PlantSeat): Promise<Outcome<GatheringOf
 	return transient(
 		{ component: "launch", outcome: "offers_read_failed" },
 		async () => withError(await reader.readGatheringOffers(db, viewer.authority)),
-		LOST,
+		lost,
 	);
 }
 

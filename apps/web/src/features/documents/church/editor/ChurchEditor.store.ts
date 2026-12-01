@@ -7,6 +7,7 @@ import { SaveChain } from "../../save-chain.ts";
 import type { SaveResult } from "../actions.ts";
 import { TABLE_REFUSED } from "./TableControls.tsx";
 import { documentFrom } from "./document-json.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export type ChurchEditorPort = {
 	save: (documentId: string, expectedRevision: string, body: DocDocument) => Promise<SaveResult>;
@@ -43,8 +44,6 @@ export function sameAsSaved(saved: PMNode | null, current: PMNode) {
 	}
 	return comparable.eq(current);
 }
-
-const lost = { status: "lost" } as const;
 
 export function createChurchEditorStore({
 	docId,

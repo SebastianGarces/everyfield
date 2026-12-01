@@ -97,6 +97,8 @@ function migrate(content: string) {
 }
 
 const replay = edited(payload, Object.fromEntries(PR388.map((slug) => [slug, migrate])));
+const seedInert = audit(payload, allowlist).inert;
+const replayInert = allowlist.filter((e) => seedInert.includes(e) || PR388.includes(e.slug));
 
 const lines = (output: string, prefix: string) =>
 	output
@@ -322,7 +324,7 @@ test("INV-wiki-lint: the allowlist only shrinks, and an entry for an unknown slu
 		result.output,
 		/^FAIL tools\/wiki\/ascii-allowlist\.json\n {2}ERROR remove frameworks\/no-such-article from the allowlist$/m,
 	);
-	const afterReplay = allowlist.filter((e) => !PR388.includes(e.slug));
+	const afterReplay = allowlist.filter((e) => !replayInert.includes(e));
 	assert.deepEqual(added(afterReplay), []);
 	const replayed = await lintSeed(replay, afterReplay);
 	assertNoNewFailures(replayed);
@@ -339,10 +341,7 @@ test("INV-wiki-lint: each seed ASCII finding matches an entry, and each entry ma
 	for (const entry of current.inert) assert.ok(baseline.output.includes(inertWarning(entry)), key(entry));
 	const replayed = audit(replay, allowlist);
 	assert.deepEqual(replayed.unallowed, []);
-	assert.deepEqual(
-		replayed.inert,
-		allowlist.filter((e) => PR388.includes(e.slug)),
-	);
+	assert.deepEqual(replayed.inert, replayInert);
 	assert.deepEqual(asciiArt("Guests move from visit -> lunch -> class => member."), []);
 	assert.deepEqual(asciiArt("A box ┌─┐ in prose"), [
 		{ line: 1, message: "Box-drawing character; use a ```diagram block" },

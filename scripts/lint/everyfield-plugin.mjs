@@ -4675,6 +4675,94 @@ const countText = {
 	},
 };
 
+const LOST_HOME = "packages/contracts/src/common/values.ts";
+const LOST_MESSAGE =
+	"This builds the lost outcome by hand. Use the lost value, or the Lost type, from @everyfield/contracts/common.";
+const lostKey = (key, computed) =>
+	!computed &&
+	((key.type === "Identifier" && key.name === "status") || (key.type === "Literal" && key.value === "status"));
+const lostText = (node) => {
+	let at = node;
+	while (at?.type === "TSAsExpression") at = at.expression;
+	return at?.type === "Literal" && at.value === "lost";
+};
+const lostOutcome = {
+	meta: { type: "problem" },
+	create(context) {
+		if (repoPath(context.filename) === LOST_HOME) return {};
+		const report = (node) => context.report({ node, message: LOST_MESSAGE });
+		return {
+			ObjectExpression(node) {
+				const [only] = node.properties;
+				if (
+					node.properties.length === 1 &&
+					only.type === "Property" &&
+					lostKey(only.key, only.computed) &&
+					lostText(only.value)
+				)
+					report(node);
+			},
+			TSTypeLiteral(node) {
+				const [only] = node.members;
+				const type = only?.typeAnnotation?.typeAnnotation;
+				if (
+					node.members.length === 1 &&
+					only.type === "TSPropertySignature" &&
+					lostKey(only.key, only.computed) &&
+					type?.type === "TSLiteralType" &&
+					type.literal.value === "lost"
+				)
+					report(node);
+			},
+		};
+	},
+};
+
+const JSON_CAST_MESSAGE =
+	"This asserts a type on a fetched .json() body. Read it as unknown and parse it with the route's schema (schema.safeParse), returning lost when it does not parse.";
+const jsonRead = (node) => {
+	let at = node;
+	for (;;) {
+		if (at?.type === "AwaitExpression") at = at.argument;
+		else if (at?.type === "ParenthesizedExpression" || at?.type === "ChainExpression") at = at.expression;
+		else if (
+			at?.type === "CallExpression" &&
+			at.callee.type === "MemberExpression" &&
+			!at.callee.computed &&
+			at.callee.property.name === "catch"
+		)
+			at = at.callee.object;
+		else break;
+	}
+	return (
+		at?.type === "CallExpression" &&
+		at.callee.type === "MemberExpression" &&
+		!at.callee.computed &&
+		at.callee.property.name === "json"
+	);
+};
+const heldJsonRead = (context, node) => {
+	let at = node;
+	while (at?.type === "ParenthesizedExpression") at = at.expression;
+	if (at?.type !== "Identifier") return false;
+	for (let scope = context.sourceCode.getScope(at); scope; scope = scope.upper) {
+		const variable = scope.set?.get(at.name);
+		if (variable)
+			return variable.defs.some((def) => def.node?.type === "VariableDeclarator" && jsonRead(def.node.init));
+	}
+	return false;
+};
+const noJsonCast = {
+	meta: { type: "problem" },
+	create(context) {
+		const check = (node) => {
+			if (jsonRead(node.expression) || heldJsonRead(context, node.expression))
+				context.report({ node, message: JSON_CAST_MESSAGE });
+		};
+		return { TSAsExpression: check, TSTypeAssertion: check };
+	},
+};
+
 const CIVIL_DAY_HOME = "packages/contracts/src/common/day.ts";
 const UTC_DAY = /T(?:12|00):00:00(?:\.000)?Z/;
 const civilDay = {
@@ -4916,6 +5004,64 @@ const explicitTimeZone = {
 	},
 };
 
+const NO_STORE_HOME = "apps/web/src/server/platform/cache-control.ts";
+const NO_STORE_MESSAGE =
+	"This spells a no-store header by hand. Use privateNoStore, noStore or privateNoStoreNoTransform from apps/web/src/server/platform/cache-control.ts.";
+const fetchCacheOption = (node) => {
+	const property = node.parent;
+	const options = property?.parent;
+	const call = options?.parent;
+	return (
+		property?.type === "Property" &&
+		property.value === node &&
+		!property.computed &&
+		property.key.type === "Identifier" &&
+		property.key.name === "cache" &&
+		options.type === "ObjectExpression" &&
+		call?.type === "CallExpression" &&
+		call.callee.type === "Identifier" &&
+		call.callee.name === "fetch" &&
+		call.arguments[1] === options
+	);
+};
+const noStoreHeader = {
+	meta: { type: "problem" },
+	create(context) {
+		if (repoPath(context.filename) === NO_STORE_HOME) return {};
+		const check = (node) => {
+			const text = textOf(node);
+			if (text !== null && text.includes("no-store") && !fetchCacheOption(node))
+				context.report({ node, message: NO_STORE_MESSAGE });
+		};
+		return { Literal: check, TemplateLiteral: check };
+	},
+};
+
+const REVISION_BUMP_MESSAGE =
+	"This bumps a revision by hand. Use nextRevision(revision) from @everyfield/contracts/common.";
+const bigIntCall = (node) => {
+	const at = unwrapped(node);
+	return at?.type === "CallExpression" && at.callee.type === "Identifier" && at.callee.name === "BigInt";
+};
+const bigIntOne = (node) => {
+	const at = unwrapped(node);
+	return at?.type === "Literal" && at.bigint === "1";
+};
+const revisionBump = {
+	meta: { type: "problem" },
+	create(context) {
+		return {
+			BinaryExpression(node) {
+				if (
+					node.operator === "+" &&
+					((bigIntCall(node.left) && bigIntOne(node.right)) || (bigIntOne(node.left) && bigIntCall(node.right)))
+				)
+					context.report({ node, message: REVISION_BUMP_MESSAGE });
+			},
+		};
+	},
+};
+
 export default {
 	meta: { name: "everyfield" },
 	rules: {
@@ -4983,6 +5129,10 @@ export default {
 		"confirm-keeps-refusal": confirmKeepsRefusal,
 		"no-default-database": noDefaultDatabase,
 		"count-text": countText,
+		"lost-outcome": lostOutcome,
+		"no-store-header": noStoreHeader,
+		"revision-bump": revisionBump,
+		"no-json-cast": noJsonCast,
 		"civil-day": civilDay,
 		"stable-ref": stableRef,
 		"server-clock": serverClock,

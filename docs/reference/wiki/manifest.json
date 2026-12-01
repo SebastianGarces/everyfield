@@ -3,7 +3,7 @@
     {
       "contentSHA256": "54aaacd0a8569fa14e78ec0f3cf611a2886b084381ca7bdb532ba9a9e2199ccc",
       "id": "60a3448a-7ee1-4020-adcc-17617c8fbe05",
-      "recordSHA256": "54a350f28cb23df06e971b2bebba2315234d4368662eb4dc00efcb7bba9b5503",
+      "recordSHA256": "5728e095af5f37d02168a2ec4da5260710207ef205ec718242086a67d9352b67",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/collections-handling-cash-checks"
     },
@@ -15,30 +15,30 @@
       "slug": "administrative/financial/counting-procedures"
     },
     {
-      "contentSHA256": "1c19770d68487883b6b8443f359a2ecbc91a8955e560b022caed29e7b1620b9e",
+      "contentSHA256": "93b02a99c2efe19c224b628662df0304f3ad5fa5231e7438bd0b0065c2ea02ef",
       "id": "18ea59aa-702e-437d-a7e9-b9b89861e872",
-      "recordSHA256": "7686ba60dd2b6e47fe788a02b7fd599e72c8794d1767448562cc3e20438fd219",
+      "recordSHA256": "614bf0770f1a1b022572b7cb237d1ac842977b8d06e604049c15cef0f614b2d3",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/designated-giving-policies"
     },
     {
-      "contentSHA256": "d4481902db286eee9721b3057244c6f38b900c2120d4d0223af043cc9fffc5ad",
+      "contentSHA256": "287442988267787dbc2a0ea207e91659fc1f2bf4ff1766a6d2cc2b70d75acf30",
       "id": "67b05674-0374-4ecf-978d-6793afa4c20f",
-      "recordSHA256": "8fc82f56f9c70074dff289dcd4521aa72e19c081e6d02f634341472476b7ecdc",
+      "recordSHA256": "3bc002ebc91cc1a2fd477e2d3ec1e7d0a78f5482d55ef6a05d8044d219f04b09",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/disbursements-and-approvals"
     },
     {
-      "contentSHA256": "97891b797db8bfbeaea80ed05df2bc38adaf83bd0d7d9d1d87427101047ca764",
+      "contentSHA256": "b90510b15dac2bc50a8f2d861dc0d8f868383cd672ef012fcfe6109abb46e6ee",
       "id": "1956cc1d-d7b7-474d-9921-ea6cb3fc75be",
-      "recordSHA256": "b1e2f7b062585872d84657191840537e344775e887fe9e6a96444757476311af",
+      "recordSHA256": "2d62ee23392b12ae5bbc2ae340063b629354e211df3b6ac3518cf39a61208d72",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/first-year-budget-planning"
     },
     {
-      "contentSHA256": "8619de64ee21a6039ddf6c6f88dec63a40167353975c5dce742cacf3a8d7c2ad",
+      "contentSHA256": "cd86f433e332a677178873191998ba26f8dc3e2d0cab24b282e3914bf8f661aa",
       "id": "c2f5b49a-d267-43d4-9513-f32a1d2bd359",
-      "recordSHA256": "499d1e8531836e94113c391dbe92a50a9f44cfecaa657352b642bfc9a0857d25",
+      "recordSHA256": "f715f2bf123936eb7de02127c19cbdcce643a13f9ac3a0c053f349d822c8918a",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/principles-of-financial-accountability"
     },
@@ -57,114 +57,114 @@
       "slug": "administrative/legal/setting-up-nonprofit-corporation"
     },
     {
-      "contentSHA256": "470c084420c2ce0af8ee0c9dc31f2b0d13311583fe4e521c0041670e57fbccb9",
+      "contentSHA256": "72b0284a6735b4156c7dd7dfbf17214453be3f4e6ecdce1f161676efe85ef536",
       "id": "a4c79837-13f6-4e61-844b-c472a9e26c06",
-      "recordSHA256": "a8d90bef444efd4fd6e8fc96444562cc99d3d51f901913f38eac59f97a3d96f7",
+      "recordSHA256": "70a725e354308c6bcd6202839ec829dcf3612bdb32093b1b17f2381a97bd8cfe",
       "sectionId": "c09f67b8-3785-431a-9692-d2add29f0b42",
       "slug": "administrative/purchasing/acquiring-portable-church-equipment"
     },
     {
-      "contentSHA256": "d5dcfa0306542aef39b7d8d0c38a7bbef50544eb7c64e3dc1ecbdd52a5a90a3c",
+      "contentSHA256": "b0fc309540de2e9a60576851c8ae95d00e77fc17fa9d1f893d7b12ef16a590f6",
       "id": "cf6d5b67-0844-47f1-a331-aaaae6d0b833",
-      "recordSHA256": "381095f31d2785eb25d3e264ccd1bc5c30b69f0473d87bb3a40d8a1a89c4aa84",
+      "recordSHA256": "e41e31159008926485bc5be8b194aeb2c9428d0c94646901d09721e08916f9e1",
       "sectionId": "c09f67b8-3785-431a-9692-d2add29f0b42",
       "slug": "administrative/purchasing/childrens-ministry-equipment"
     },
     {
-      "contentSHA256": "2661c2aa0a1e291b9e3ea5af0e0f0c22b43c66aa39cf3edbb0e97acdc2b68999",
+      "contentSHA256": "33de966b73f2082ea2f7492e0d2b914a5af1a4bcebfa9c94504c6e10ba69d77d",
       "id": "3805bec9-cb9e-479c-abe2-918effaa2a1a",
-      "recordSHA256": "5636c9b17db0410481b233a67f2bdda8ba95237b62a7a3c1c2a4eb2780b41c4c",
+      "recordSHA256": "9297367a5498fd6faef7a522c443260526f0b860200ff7079b5666ad88f3466f",
       "sectionId": "c09f67b8-3785-431a-9692-d2add29f0b42",
       "slug": "administrative/purchasing/lighting-equipment-guide"
     },
     {
-      "contentSHA256": "1b3a2ddda946ab6bbea6d6f2707b6f55fe62049693c936fbfd6d73ca37823866",
+      "contentSHA256": "e0a497759c1366ad0844f7c8fc9bcba56b3c7d1b1c17cd477769161a727c8161",
       "id": "bd455e04-3d15-454a-b1ce-51ca2bc2a419",
-      "recordSHA256": "b73449efc3728500135c78b03ed781e220fb89fee722509867e69da5f9d83250",
+      "recordSHA256": "aca17f1d9ca461bc3d733122393e9699c9e503dd0d079e71942fb5f7d2f99b07",
       "sectionId": "c09f67b8-3785-431a-9692-d2add29f0b42",
       "slug": "administrative/purchasing/main-pa-system-guide"
     },
     {
-      "contentSHA256": "f0c8d84f64e3fb420fdcbdc5e953bb12a2dbbe475e00f8109e0c6e5ea1708e06",
+      "contentSHA256": "09d247899e1791cdbd253b1e71bea27218900d40b9ec123f5e5066e4619c36c6",
       "id": "34449315-0c87-4091-a79d-be81daab488f",
-      "recordSHA256": "521d091558c4ae2d123c3db7157f65a2b25376016d25d52e144fd657c2f08575",
+      "recordSHA256": "49b8cc89436aea5be6a451dfbeb0dee8fbeb9ed84bca87ac10ecd12a448a5b05",
       "sectionId": "c09f67b8-3785-431a-9692-d2add29f0b42",
       "slug": "administrative/purchasing/staging-signage-guide"
     },
     {
-      "contentSHA256": "faa45d25032709e1af4adaa13d6c13ecc93c69e08e84dcff3d57c480f815f79c",
+      "contentSHA256": "4a048d032b62b75f483e9002443e7811f9063a0572b97778c1dddd3b7d716e5a",
       "id": "d7675f12-1bb7-4ff8-a289-f2c59a573771",
-      "recordSHA256": "3cd7e4fbb6ba575d9c0e8ed8adb2105ca47d60e74eed1afd1bb7081d565dbfe9",
+      "recordSHA256": "583d2d1ef166b1332782530473b3abeaef1f8e52c71efe24463a768c6bf0eabb",
       "sectionId": "c09f67b8-3785-431a-9692-d2add29f0b42",
       "slug": "administrative/purchasing/video-projection-system-guide"
     },
     {
-      "contentSHA256": "b155abe5a508ab6c5d109886bebe0de5b1b3d445ea8754f6ede97d6a0bbc1f73",
+      "contentSHA256": "0f05612f4be0ccbc6cf3c065f67aad29f2848ca758864885813fff51343c7bb7",
       "id": "ffa40955-6eeb-4ad3-a340-796a93959a24",
-      "recordSHA256": "d6f632a1a1f6a1daba711a59093d878e889573c2b99b50b202bd7745db61ba97",
+      "recordSHA256": "1c9f3f82cf7b0fb40a18e8eca13d7fb597de23f4df2354cdd77df0c3e307312a",
       "sectionId": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/choosing-assimilation-software"
     },
     {
       "contentSHA256": "a9741a6beea5693e18de5b5b9c2bd17b4a735a407eb5514bccd5accb9d8a2e4f",
       "id": "69221cdc-562f-4648-8ad2-45e658550dd5",
-      "recordSHA256": "3a7d344085abfc2e949dbbbd795d5cb38458ffa30a0429cb43304505f60b289f",
+      "recordSHA256": "a06bdc2e9d8ce76797ee425e07bd30bd01a98bca31e6ee7daf3d34e8bb5870f8",
       "sectionId": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/setting-up-your-website"
     },
     {
-      "contentSHA256": "846fdb451be66a14a89a8ec2adc066d6e2a1fc110006d037e89f5540abf99ca6",
+      "contentSHA256": "5d0fe01678cc9cdc3748508cfa6b57deaef4f798bd2d5664f5d1c35860c596ea",
       "id": "7d84e91e-3473-494b-8518-bb0087c91d2b",
-      "recordSHA256": "547697cbe68c2f3cbd182f3a19b4936f70eb4df32764b79dea192836a52e1874",
+      "recordSHA256": "36798b6008c5c9ca4132674ca479b176d028d62d8a0036a115c87b4b8381fb6f",
       "sectionId": "705afae2-8d58-47aa-8d55-d38df0326d99",
       "slug": "core-group/building-your-core-group/core-group-assignments"
     },
     {
-      "contentSHA256": "178a179fd4da5d0d877cbb88c2da2ac4b5becfd36fa6a17890d8505b98a59e39",
+      "contentSHA256": "ca895d237f1d423d30016d64c9ff6bdecfd7ad084379f2c024ef58c46bf95160",
       "id": "8402d162-b93b-4398-ab11-7a4751cfa5fd",
-      "recordSHA256": "38cbe38c41433463b92a44e71c4abdff83a4b114dd14d2a2613d6975e164ea35",
+      "recordSHA256": "3c192b19d1df14aaf85b804ba9430d35615c0b0003083a8adfd1e5511fc81df0",
       "sectionId": "705afae2-8d58-47aa-8d55-d38df0326d99",
       "slug": "core-group/building-your-core-group/core-group-meeting-format"
     },
     {
-      "contentSHA256": "8eb306842759ed2d5e41b01fe7c7ef7d15c3db75dc4e8609e4ef48302f372d15",
+      "contentSHA256": "91e4ce2ae39b2db66e534a2c48840ed8b135cb41eab39efeb69eab3b4459ecee",
       "id": "d1958dc2-fb6e-4335-a76d-9f73cc04f219",
-      "recordSHA256": "c8f0a3a4b4c24dc5bc0e4469d347edc709eb42178158501c03baed989b34ee0f",
+      "recordSHA256": "48447168df91e68f18a2f0c7c0d530589439347f420705394fc01581e091ca74",
       "sectionId": "705afae2-8d58-47aa-8d55-d38df0326d99",
       "slug": "core-group/building-your-core-group/growing-your-core-group"
     },
     {
-      "contentSHA256": "bf2fbf57fbc158bcebadea003cfa407d344c554ff6e09813aad83f0acacce17f",
+      "contentSHA256": "26984b4664aa2f7c8c8a030cc37f86015962633c21b9bbd90e449bb342ce4d22",
       "id": "f44d3fd6-3727-457a-8254-04f38487c1f3",
-      "recordSHA256": "963039311745ceda58bfd1068de46aef0b0f6c182a1e5d0124abc4ee7f15830b",
+      "recordSHA256": "dcb8abfe89d3182ed4aa7b08e51b9c3308e76415a6e5fe6c276e81046542ecda",
       "sectionId": "705afae2-8d58-47aa-8d55-d38df0326d99",
       "slug": "core-group/building-your-core-group/the-core-group-funnel"
     },
     {
-      "contentSHA256": "f04466d17f02b741846c578388f1c4a9d69eabbe9f6d6b0e0f08c26d09b70c95",
+      "contentSHA256": "a8e58487038e4898f71e6e5f20b437be64914bb7b6dd8a1d6352d359adb6d4b8",
       "id": "b66da7ce-2780-45b8-bf24-701d238f89bb",
-      "recordSHA256": "8c9747fa2f5540b816940b38e4f197bfe93ddb53df1837c688cf3184fc1b94b0",
+      "recordSHA256": "66288252c6f02ec5061f12f0aa4554ea72b8d712833ffbd44360e4cfe99c1517",
       "sectionId": "705afae2-8d58-47aa-8d55-d38df0326d99",
       "slug": "core-group/building-your-core-group/what-is-a-core-group"
     },
     {
-      "contentSHA256": "fc8a4d56e351ae870ff404fd9f880a551362a696bba8a6f7369bf3c4f580bae0",
+      "contentSHA256": "35431e27feb115b20159ff990b5c8cc4df1673dc55f366b31b477eafd5224120",
       "id": "c35ac668-35b1-411c-b724-e54faa772c5f",
-      "recordSHA256": "d4da840461321451fa350062ca4eb9678c6f8611a3f1a448eb3585b83de83832",
+      "recordSHA256": "2a06099085a312b2a0197a44b31d8b661a1362983b757af76b5c3c24b916eba7",
       "sectionId": "57a7b28b-008a-4130-9211-aadeb864a866",
       "slug": "core-group/commitment/core-group-commitments-explained"
     },
     {
-      "contentSHA256": "bbd9a0d2e8afd9797b992f28c28dc2440288cade6c05a853f33946b397b493a9",
+      "contentSHA256": "1713c3df81f66adae9254ebdb211c371ff8f9c933ef0493633660c84b3f06d34",
       "id": "b09edc77-f872-4f06-ab56-3641a6fb423c",
-      "recordSHA256": "520d027e65772462859bb8fcd7afc1ce5e05edcf11143e67400a6849482c23e4",
+      "recordSHA256": "2421c4e5c87cc0c0e76e478a887fe3510c42a43aceecab4a0a12c7e6147ea54a",
       "sectionId": "57a7b28b-008a-4130-9211-aadeb864a866",
       "slug": "core-group/commitment/the-three-key-documents"
     },
     {
-      "contentSHA256": "15a30af59b0efa81ed0fb71961ae5b05e7e4325e2caa37fb261213cdf3f8b83e",
+      "contentSHA256": "175eda8e8af634ba35e87d4e25e6b5110031b5501f2caea628e74aaaafcde295",
       "id": "07cd0a33-3344-4602-9939-ac46bb4301c0",
-      "recordSHA256": "83027a201f6d1afa934f2e67aeab5d9a72c62c3571cadba5944c48d8073af2d2",
+      "recordSHA256": "1d99897c36238d651a89e461d19500e5c96c94b1fb329c65a73034fc9be879c8",
       "sectionId": "57a7b28b-008a-4130-9211-aadeb864a866",
       "slug": "core-group/commitment/why-formalized-commitment-matters"
     },
@@ -176,30 +176,30 @@
       "slug": "core-group/follow-up/4-reasons-follow-up-is-vital"
     },
     {
-      "contentSHA256": "4b709002ed61c4c3b6b9c6a3e2aa1642bf574d6d9462fe727efb8761adba7a36",
+      "contentSHA256": "9e5cf475198114b5ad3b5b08950b020a14fe7536484681f7e375a302e3fb4b7a",
       "id": "c0b4bdf5-961c-4bbb-989b-6dae470c98d7",
-      "recordSHA256": "12f2cb9a1433db9964512c6c3c3cd9aec8aac29e83fdb94f55a87da4eba8109f",
+      "recordSHA256": "78c4faead08b7ffe1f920a99e027c30a8b33cb77651994f973d6eb78fae2c13a",
       "sectionId": "2eff8733-f8cb-431f-8591-51b10aac3a61",
       "slug": "core-group/follow-up/database-management"
     },
     {
-      "contentSHA256": "6ffab83e80ea71fa66a3d0df18256d27b6e3962f7fd5d076d4effab3b93952ba",
+      "contentSHA256": "d63af64b53f81ecc8ce296d4572dcc5023e0f01adeb7c7d64502db55dba6fd92",
       "id": "e5d25246-1a05-4990-b95d-d1a066cd27bb",
-      "recordSHA256": "8fcdb89faf7ca149c094e0278de74546669f707e7b82641262b9fd7833d10b90",
+      "recordSHA256": "e0b231e64cdbbca6fc48a6e79d3fffc84df1dc97fc77e0a424fa9a1ec3e71e65",
       "sectionId": "2eff8733-f8cb-431f-8591-51b10aac3a61",
       "slug": "core-group/follow-up/interviewing-for-fit"
     },
     {
-      "contentSHA256": "d930d1d1e59b7dbf8b484e2fa29566bedbc56a53692cc0a4b1ae86900e9c3795",
+      "contentSHA256": "5330f2d9e515153c2f8bbc54875239b967151b570ab1ae50a4a44fc90d629acc",
       "id": "69af4fd2-2d3f-488b-8c30-6e69dd28f13f",
-      "recordSHA256": "200d848a3c8a64bdd637b1fbfcb449ca778ac9e64fe24cb615f5b9f883347b49",
+      "recordSHA256": "6fd0ae715b192a0909eb1776054feaabe0e16615d23d67bde463c0bef0fa4229",
       "sectionId": "2eff8733-f8cb-431f-8591-51b10aac3a61",
       "slug": "core-group/follow-up/the-importance-of-great-follow-up"
     },
     {
-      "contentSHA256": "0feef940ac31bd45bbab854fa64dc56c4717333f7c34d130001a78f3e7a20845",
+      "contentSHA256": "f1c033393500b0c221de6e9e4952122d84abe51173029a8f65de82a028eec7b1",
       "id": "390b813b-74d2-482a-ad17-b1ce526a6981",
-      "recordSHA256": "a309c232bd387a62dcc3b82ca12506ed9a7c2b8baeca33e7ee67c5a8ca12304a",
+      "recordSHA256": "cff527339e1151691c3a0fa382b493ed40efc2b02165bfd3162593ffa9662bcd",
       "sectionId": "5a5a02cf-6afe-4371-8f16-f3e3f8c3e325",
       "slug": "core-group/vision-meetings/8-critical-success-factors-for-vision-meetings"
     },
@@ -211,9 +211,9 @@
       "slug": "core-group/vision-meetings/invitation-strategies"
     },
     {
-      "contentSHA256": "ddcf0446787e264c9d72e5031ab61ccc1d19746e49fb7d4ba279e35e82e2fe5c",
+      "contentSHA256": "6f66d800cc96247de33961da5378c398b02692ddc6b00a638209da361b82dd25",
       "id": "04f8fda1-3017-4329-93ef-7d8879642ce4",
-      "recordSHA256": "bf932f9a132f140db96567239ad03d42acbf9fe82e89f2569335206b59766e99",
+      "recordSHA256": "913b6f911958f395ccf68782a2cf68173feaf7b86c3d51701e3b3e59f7655112",
       "sectionId": "5a5a02cf-6afe-4371-8f16-f3e3f8c3e325",
       "slug": "core-group/vision-meetings/planning-your-vision-meeting"
     },
@@ -225,100 +225,100 @@
       "slug": "core-group/vision-meetings/running-the-meeting"
     },
     {
-      "contentSHA256": "6c6c042985a0d65162895d77f0e79e9d3fd0ae65e28ddbe0790c90f5c12360da",
+      "contentSHA256": "f0183654bd8fe316f6d4fbee2d6e36b87fcb29621324e4aced930e623c49645e",
       "id": "f92e3370-8236-42a9-9b2b-9cc6586e923a",
-      "recordSHA256": "acc21262367daabb981b4db7fece0c2d19b3e83e7c030528722fecd7a0dedadc",
+      "recordSHA256": "d56bfbd709fea1dd2664e7bbe5aa2e59648133ba7224a79cc94f1e6d6a57193a",
       "sectionId": "5a5a02cf-6afe-4371-8f16-f3e3f8c3e325",
       "slug": "core-group/vision-meetings/the-vision-meeting-kit"
     },
     {
-      "contentSHA256": "687852feca890146192f96dd111a3f0ec022ca37473ca22ccb31de787fe5bcc4",
+      "contentSHA256": "4caa796efc6150c2468c4e9c00d50be02ae9b4f3116b07f00c84fb677bf1b53f",
       "id": "e4ce364f-dd3c-4456-84b1-4c1cc2b39aa1",
-      "recordSHA256": "8ade6c4395a6d0c7171d53de1dae5dbb16bf1371a295f7b23aea349c1abdeca7",
+      "recordSHA256": "992e82216fa326e9eee618ba2010816e4897dd1aa9713d7b79613e232ee568b0",
       "sectionId": "5a5a02cf-6afe-4371-8f16-f3e3f8c3e325",
       "slug": "core-group/vision-meetings/vision-meeting-agenda-deep-dive"
     },
     {
-      "contentSHA256": "f9bbe2ee56dc166a185be32b32513e80629ac03549e2ba625a31aa4e0d05f98b",
+      "contentSHA256": "73c0791260a7febdd5dabcd2f5ed2051cb78b8eb1dba3454c12d5770064519cd",
       "id": "d88963bf-1eef-455e-a573-c644ec775686",
-      "recordSHA256": "cacbae8b20256db584960c4da3f404462d858b3e79e720115a6d51fde2e478dc",
+      "recordSHA256": "9065af4a8e6c9a5d4b3657221ce94e8237f905b9d5867c7ce1d9882a0c5ecf8d",
       "sectionId": "5a5a02cf-6afe-4371-8f16-f3e3f8c3e325",
       "slug": "core-group/vision-meetings/what-is-a-vision-meeting"
     },
     {
-      "contentSHA256": "64cf8aafb8469e1ec87793fcb4fef1f712d8353d7fbb79e190911995ab126489",
+      "contentSHA256": "275d68aaca629a82e01eedff2504054608d66dc437791bcc8574ceab40519c10",
       "id": "4425a966-e983-416b-a664-e67d5d852a7e",
-      "recordSHA256": "2354bd57ce632e8b80c2c05ed52b37d248f025786bdeb4f7562f5fdacce6d0b8",
+      "recordSHA256": "b09522041af518feedae29f436e24f85f9cdff5bc6944c7e2a51c47c6f33abf2",
       "sectionId": "5a5a02cf-6afe-4371-8f16-f3e3f8c3e325",
       "slug": "core-group/vision-meetings/your-first-vision-meeting"
     },
     {
       "contentSHA256": "782797408e1ad749fb0621bb6e81d38efc8b8ea5c19d862538dc573d2797e3b9",
       "id": "2bf51c2e-1686-4c4b-b36f-fffe3286c01c",
-      "recordSHA256": "33bf2f87b34bae7fd59490f99242506f307f0a76593e3d4c87fefac69901943f",
+      "recordSHA256": "b173f32b93aaabaa23752548691c5f1ee6ef72ab20760cd1c481f733ba2ecd69",
       "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
       "slug": "discovery/defining-your-church-values"
     },
     {
-      "contentSHA256": "42950235f016e0a6c890efd2233ae82480548303380368a178d96b0e865505a5",
+      "contentSHA256": "ef50647d56beb6e9d4305010195b8d7b5d8f905b6cf968a70e59f64bfb372722",
       "id": "5e8e4b82-905a-4110-ac3a-a45cb0155365",
-      "recordSHA256": "2a3a4c07c735ac7f75f4a3f4c15dc622fac3c310b34d8af6ba184d60b73a758d",
+      "recordSHA256": "35bd7ea342ebe3352674ab054c07b63aa203318d25a08198ac333b052251129e",
       "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
       "slug": "discovery/finding-a-coach-mentor"
     },
     {
-      "contentSHA256": "544caab39f165f77031322c60dce850a9bb8f042f23f7de9c874ffeced2376e9",
+      "contentSHA256": "87e395aef279306829437998cea8f8c4d9f24bcd444b0b836d10f089a42dccd5",
       "id": "367a6c6b-7ec3-44e7-95fb-253097125e42",
-      "recordSHA256": "882008e4e2762df3210fcd2d89141b58c01cd6dc9a49fc74857b32462639c35b",
+      "recordSHA256": "733f93043cc1b6f521abec8368b11ab6a1bc8c274c8157d839f387c0c5f98aa1",
       "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
       "slug": "discovery/is-church-planting-your-calling"
     },
     {
-      "contentSHA256": "879b662ac50c9576e1cbd318093907a52a2d75ac4ae2f10ca43157f6e379c1b5",
+      "contentSHA256": "dfaa24927be13392d35c40bf7f9c837de8d374a196024ca7cdecd664b4e790bd",
       "id": "af3c750a-dc03-4c1d-a149-c4bfb067ead8",
-      "recordSHA256": "359d3051c45805da411da1ed455862bef9bb008f24b309bbb0811ef4feefbb5a",
+      "recordSHA256": "4d430dacc514f55f7704bd5c3c11ce7fdc645b49fa7e0a79929c8cacd2a1c794",
       "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
       "slug": "discovery/setting-your-initial-goals"
     },
     {
-      "contentSHA256": "b79b69df28ad1d9afbd5a4eca360f9556853008d576b935c35590764bc4f0569",
+      "contentSHA256": "1d9cced928d2910db24ba71128b3c507f925e66b85a2fcf850d646617ba936f0",
       "id": "e4bb0e6f-5019-48d3-a1bd-b7365790e56d",
-      "recordSHA256": "cb9cfcc6fbd9e83ecc2506551bf80d8c13e127c1eb51c09850df796639c757fe",
+      "recordSHA256": "0196ef763c0715c23b6ef2444f5d96370ded6c006d82b6228a0353e55df2fc3d",
       "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
       "slug": "discovery/the-worship-walk-work-witness-model"
     },
     {
-      "contentSHA256": "ec7733b3c830b5b5edb168bd577461451e09dd28af2c145315f4d0051d426dc2",
+      "contentSHA256": "62345da4f4145c7a42cd741a4f4b392a574e122bcd99ba746af82f680f068804",
       "id": "eded80bd-e505-4a56-91d6-67b8d071ef73",
-      "recordSHA256": "65ce22bbe9738ace8d0a32eaeac7fa2fcfc8b77112e47b5f71adf96304eb8090",
+      "recordSHA256": "42e4d779139624e81d05e373c811a7b1f3ef6e472abce083d056c59a68af05dd",
       "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
       "slug": "discovery/understanding-the-4-pillars"
     },
     {
-      "contentSHA256": "100d458d4a8633b7c4f129c4773e3af3569f076b365a1bdcbdc20c981ba35ca6",
+      "contentSHA256": "2b1eb727d04fab7dbefc67924dcae6489ebc9da3789aa1b4556b225df2537860",
       "id": "7af6cd77-a017-4bf8-a5bb-89970035edaf",
-      "recordSHA256": "750771029478c9e95e2bd32e9635681aabb5a7deb63083b0263899610de80b6a",
+      "recordSHA256": "8bce7ee3f576b51cfe31f1e512c19ceff42ff0941801fe51dd0db18b80ed015c",
       "sectionId": "6f0b669a-4b7b-4113-aacd-9264a893c039",
       "slug": "frameworks/8-critical-success-factors-overview"
     },
     {
-      "contentSHA256": "3053f5de7e00d22478bcf49d8506e805c70a34e4675bd6dcb6195b3cf3887b47",
+      "contentSHA256": "88dc87cf6f743bbaaa79a1a7ddacad566b79c20394b5287db2125ba3c76a9d7d",
       "id": "713826f1-519e-432b-8123-b942bf045a8a",
-      "recordSHA256": "98388ec96b870bf7094c8f285b64589b123395239e21a3cb12425ac98e6479a9",
+      "recordSHA256": "5ebca1c5f51749bae962eb108a4078790f55e4394ec4f4c6845af40c075faa39",
       "sectionId": "6f0b669a-4b7b-4113-aacd-9264a893c039",
       "slug": "frameworks/meeting-objectives"
     },
     {
-      "contentSHA256": "5c4ee8d44904f04797863942cbc19240a95d3408b554bc8b61419172805bba72",
+      "contentSHA256": "6cc72389ed4818c96ea561a4c1cc287fb1d1d6b9889764a466f15908c1f4d79d",
       "id": "5ad531de-392b-4de2-af43-40acd84e7fee",
-      "recordSHA256": "f43b142070df7a9d86781e3e81f9159055d56f17c98a7d418d3c6c07c25164be",
+      "recordSHA256": "a3ad12ef7529c2994a47bca889dcce89f12ab607127b33b51e2e9f5246a02488",
       "sectionId": "6f0b669a-4b7b-4113-aacd-9264a893c039",
       "slug": "frameworks/the-4-cs"
     },
     {
-      "contentSHA256": "74162aa1640718f089fcd97016e232960c5652d50fec91279adacc4576e511e2",
+      "contentSHA256": "cbc0a2d01667e18fd526330309879e905fa49511af488e5831abf30e553d4880",
       "id": "4642b9be-89a3-47f5-829a-0636c644f6d6",
-      "recordSHA256": "4432357799e80d300ccc3f23140160c076d19af5b8a259848cf0cc4fd1874d1c",
+      "recordSHA256": "e37a5b893409d4ea71ccbb4a1c5bfe4d6781ed16096c6fa10bece39c57a75158",
       "sectionId": "6f0b669a-4b7b-4113-aacd-9264a893c039",
       "slug": "frameworks/the-4-pillars"
     },
@@ -330,30 +330,30 @@
       "slug": "frameworks/the-5-interview-criteria"
     },
     {
-      "contentSHA256": "4d3ca4a4554753e8c101015e57fbfb743954c5ae5b740eb2e11c59dd2e154192",
+      "contentSHA256": "5eace98c28f4717a9dd24a7429e128cf3c4434e778c5a02b91bfceedaadebaf1",
       "id": "bba41de1-fa77-4e4c-8dc3-a7455d51e36b",
-      "recordSHA256": "695e41cffc257fa2cefb839534c34cf47f53165d564bce879203a9afa517004b",
+      "recordSHA256": "59933be4f6e0afd83d24c21dd33352a26accbcba1774f57d561acf05cc98e5a0",
       "sectionId": "6f0b669a-4b7b-4113-aacd-9264a893c039",
       "slug": "frameworks/the-ministry-funnel"
     },
     {
-      "contentSHA256": "5de32bef3cf3ac89e3d577617d56e5b54a5ab36a8c4ffe0a7cab83592371ea1e",
+      "contentSHA256": "5e1ea8ab76d07fb6b1294f2d54dcd90813e0f15b59590b2642f46f46a1e6a07f",
       "id": "3e411a4a-1274-4817-8607-5009acd90b7a",
-      "recordSHA256": "0ed789ba0130716a2654e0dd806fb325b95f1f8572975bb6fb3f88f81d542356",
+      "recordSHA256": "042f006bb2fa289cc402dad75d0ee612613be56a6927e99828433e18ddf0503c",
       "sectionId": "b999c691-ab50-438e-b60d-aaf1daedc640",
       "slug": "getting-started/launch-process-goals"
     },
     {
-      "contentSHA256": "0b2cb6692a456ee41febac93f361e16fa7ea6ef9fd71da7000d1352eca10d6c3",
+      "contentSHA256": "e6456f926fbd0fb3c03cdb18675a57ae1488c2a54190a25f1b918e23e5ac593a",
       "id": "1e1677e6-b269-45bc-8241-25801f70eac1",
-      "recordSHA256": "8f358b4548cfbed696c22fcadb8f7dceed420912a5228ec4d306697024752d8d",
+      "recordSHA256": "e13bee30fe00d0d7de90237b7b3e2685b8d7143bc2dcae5739519c09e8bb095a",
       "sectionId": "b999c691-ab50-438e-b60d-aaf1daedc640",
-      "slug": "getting-started/welcome-to-the-launch-playbook"
+      "slug": "getting-started/welcome-to-the-everyfield-wiki"
     },
     {
-      "contentSHA256": "9f045ecd34b114f6b107b590d67e789cd02e94d65871868ad25ed1bacaa01e8c",
+      "contentSHA256": "700855efa6fa41012b09a6006986e9ed6afebf6a59acfb8a455404e03f818555",
       "id": "74d95d7d-6801-4809-93be-a4bc086f4735",
-      "recordSHA256": "1aa63e8c1683725dc878b2f9fd75f3d815d64e8d877a7086da6468c5f0f8066c",
+      "recordSHA256": "3e220fc2ceb280d0571752089506d0f1527fac7b2f4799fba608b5ccc5d3b9b6",
       "sectionId": "85569b95-4e93-43fd-b77a-4733e168a583",
       "slug": "launch-sunday/5-priority-details"
     },
@@ -372,16 +372,16 @@
       "slug": "launch-sunday/launch-day-guide"
     },
     {
-      "contentSHA256": "9c57d24149c323d6288db6fb3ba88a0dad195983c90ca04cbb3e4e45ab6a8033",
+      "contentSHA256": "10244666f37ffd191c2249b2abf6804faa93e2ee82ba9473a2105d67ae3c2d35",
       "id": "34062df8-3422-4f18-84c9-3637155078da",
-      "recordSHA256": "941aaa17050091228681cf492ca22736c172a6d020c778341361f5de17c4e310",
+      "recordSHA256": "0acf928294b782d5fedf778e72c7642973a356893af55c29b3e705caf9e99e95",
       "sectionId": "85569b95-4e93-43fd-b77a-4733e168a583",
       "slug": "launch-sunday/ministry-checklists"
     },
     {
-      "contentSHA256": "c25faf6fc8b9384ca48b5b5ff8771212e74d3f9730cc00b34c859be29a19ffe5",
+      "contentSHA256": "94f3d903cd2d5ae5dd99c81a448ca3097be86d0bdb1e4c3f7eb56dadc9bcaa9d",
       "id": "8425459b-533f-4dce-8ac2-ca95c4cd1598",
-      "recordSHA256": "7a1ce2ca060510e1c4c45e2dfff4c189bf4571870e76de32c5fb9837d70a4d0e",
+      "recordSHA256": "ba10f2715b962b31117432499050d4562500e687d162b75e8febae3be9048ac4",
       "sectionId": "85569b95-4e93-43fd-b77a-4733e168a583",
       "slug": "launch-sunday/partner-organization-coordination"
     },
@@ -393,51 +393,51 @@
       "slug": "launch-sunday/video-photography-capture"
     },
     {
-      "contentSHA256": "143677065726b85f39342cdd23d2579fe35a3d1ce7bcf0657216cb016f6487d2",
+      "contentSHA256": "4002659281d7d2f99d63d573fd98c6067cc9abb5041e1b1583f7185724c10dd2",
       "id": "fecc2b63-14db-43ab-8d53-0671cefce564",
-      "recordSHA256": "3303c6fa8bf8b3347af6a74d4e9f680ca5c311b675d390a57f12990dc1e139fd",
+      "recordSHA256": "5660ef34d0d34252f1e565078e5e83209ad6fc43ce861db0b8311291c5976425",
       "sectionId": "cb851b2d-7d7a-40af-a5fd-28a5fd1413af",
       "slug": "launch-team/launch-date/best-seasons-to-launch"
     },
     {
-      "contentSHA256": "5181f9e3a19b651c6567c40986f85dd69c151a83c978a2768f39a47563e61ada",
+      "contentSHA256": "5eeb72194018b94e1507ca39ed144cecec2ffe23c195dc0e2e5d42eb5ad9f182",
       "id": "dac2bb00-cdb1-4ecc-8460-53e412bdaf9c",
-      "recordSHA256": "708c377adee14c40e69d8ef544cbf1298ca5f7508c43cd7cae7a7f9e6b92388e",
+      "recordSHA256": "e749b2d07198fa645b1b51971e7ab832ea5c4620d429a236f09e92c6e436133e",
       "sectionId": "cb851b2d-7d7a-40af-a5fd-28a5fd1413af",
       "slug": "launch-team/launch-date/setting-your-launch-date"
     },
     {
-      "contentSHA256": "09d56d9ebc4d678d4f0c18fa0851107b0028cf6c0f51c52ae10d31be7bbe76d4",
+      "contentSHA256": "ea03932d0c938db22753f49fe9997f2f3ae9d887ed9a63abd7d868931847b687",
       "id": "3e797703-d0ec-475d-b98c-7480654a9309",
-      "recordSHA256": "9b2361bcef43402c8ead70e8ea2f106cb7e6e740036bafeca3b04d13044eeec3",
+      "recordSHA256": "65f50139bdc76d13cf43ed0ecc80b107774ed92e2f03f74d0670d009c78f82ff",
       "sectionId": "cb851b2d-7d7a-40af-a5fd-28a5fd1413af",
       "slug": "launch-team/launch-date/transitioning-to-launch-team"
     },
     {
-      "contentSHA256": "f1779cd62366634d9666be1922d6477e7596c7f26e1927b506067c8e78ba114f",
+      "contentSHA256": "72a0c12e362b096e0a6934872551898fa0249b510ac9d46199623579e7437dcb",
       "id": "99950edb-5c7f-4641-be03-ea5418cd62a0",
-      "recordSHA256": "a9c5a20eb768282d9345cb5ba9a130266487a921f1fb3d792c96113332119309",
+      "recordSHA256": "fe021c7511c7144d68bd8b57369574bbe8392eba8840e5eec5382ae9abdec480",
       "sectionId": "cb851b2d-7d7a-40af-a5fd-28a5fd1413af",
       "slug": "launch-team/launch-date/variables-that-drive-your-launch-date"
     },
     {
-      "contentSHA256": "d59f76cf16827c6f4545c593f9eed4365fdd5b62f38fd0689b16db2bcc03f78b",
+      "contentSHA256": "95b4d9ad5bcd8d73d2b0ac707abf3c4747b23a6dbc08d4104c639a07c91a6893",
       "id": "982bfe14-47e6-4182-bd65-644a6ac64054",
-      "recordSHA256": "dbaa26178fa921556b0be66c9dd854d1486c51b0eefa9dd41a27383bbc2df252",
+      "recordSHA256": "627c7780a63cc5284107ba4bfe9d4bd2485507d1faee572f3b53fa6a14328d94",
       "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
       "slug": "launch-team/leadership/assimilation-leaders-role"
     },
     {
-      "contentSHA256": "8b150d5dfb9584f631a3759559b328810704913eeb55722d7284e18495922fdc",
+      "contentSHA256": "b23b8c889cb812bc21ccec9a35b4256dcf26009b019b6f952ee24b480727698a",
       "id": "5173955b-cafc-49ea-ab3b-fbbcdba2fc67",
-      "recordSHA256": "2b73ca3f79e7bf94c7955380b24a4d9b3f943fa590029f683325134406d2e649",
+      "recordSHA256": "8aea8635cca8091138a8fa55fe5d52a3b52ed02ce7e47587365b0ed1b861bafc",
       "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
       "slug": "launch-team/leadership/childrens-ministry-leader-role"
     },
     {
-      "contentSHA256": "f8615d11256f0fbae4bc971ffe1c69f18661483730ce857a704af09ced9525eb",
+      "contentSHA256": "9c6b022609b2269056a897f7ea241827eb65b20dda81ed12491cb7f4fcdf8028",
       "id": "4fbc6526-cf54-414c-9554-4884bbb26b5f",
-      "recordSHA256": "f7568d457efabaf6b4f591d1f360497c87619bce5bba0c71644543c4344619a3",
+      "recordSHA256": "1237dca96aaf3b7237c19725b139b02d275470ab701d4a4803264054f3a7319f",
       "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
       "slug": "launch-team/leadership/facilities-leader-role"
     },
@@ -449,16 +449,16 @@
       "slug": "launch-team/leadership/key-leadership-roles-overview"
     },
     {
-      "contentSHA256": "0998ff2340dcf8676daf4b54bcfab93567c50bd93ba4b5886b63cfd922f71208",
+      "contentSHA256": "9779669899a24516b3157a60e03b5222910d3d47ea8e30cde8a465ffea1d9546",
       "id": "6d66c53e-8b11-4a20-a809-83209471d53e",
-      "recordSHA256": "7104b30fab7752a8aa477a1ef7128bb843dfe3e21ae34755e5b94e09cf4d2b15",
+      "recordSHA256": "38e5a598788bac3683b5340f0d18100858f7d186edea0452aa6ae774f28eaff5",
       "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
       "slug": "launch-team/leadership/launch-coordinator-role"
     },
     {
-      "contentSHA256": "563cbf3e4868cc545dbb8f36aafdecb8188a8fc48708b38d644c0dc680bf885b",
+      "contentSHA256": "37545216b1f7fe8e1d17d461208f9761ebe331561e2549bbb5995757845b68f3",
       "id": "191f9911-4c4f-407c-83e5-dacfbd7ea2c6",
-      "recordSHA256": "94b73f8e4295361c62aa36c40a22e3813d0fa9cbd13dd46be3287bd479da6251",
+      "recordSHA256": "420e784a853f8d13d126aff3138324e22750cfc876aa17d44a11c7351e99a839",
       "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
       "slug": "launch-team/leadership/prayer-leader-role"
     },
@@ -470,9 +470,9 @@
       "slug": "launch-team/leadership/promotion-leader-role"
     },
     {
-      "contentSHA256": "3eae35626f4585e428211c2d18b7e185996f105fac5167013dd10395acd618ef",
+      "contentSHA256": "0d950df32dd4fc242a759507c39f36251c4ed36402159b042bc60c1136be3b2b",
       "id": "ba9f4117-05f6-4234-b9e7-83cf05d7c38c",
-      "recordSHA256": "e3a1c3ec78ad9933aa42ecbebd00dd17e9f9c09342caf8c17cf5ab12dce448ba",
+      "recordSHA256": "9f0d3a986202a7377c3f3abe16fe6d82dd929e33e8a644acbe313d7f440a90a4",
       "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
       "slug": "launch-team/leadership/senior-pastor-role"
     },
@@ -491,16 +491,16 @@
       "slug": "launch-team/leadership/technology-leader-role"
     },
     {
-      "contentSHA256": "b0d170ea9aaaec5713ec365694e78a5ef0ee0f6fe645918e0a22154caffb7761",
+      "contentSHA256": "c548248a1c0029e933d8485722a09c9b42b4cf4a85c31541a96d4259af987776",
       "id": "c8de2322-32ee-4db5-8948-d02c601e5d06",
-      "recordSHA256": "16a2bed771b1b018dcba54c5e02211b09ceca01f56fe984a4ead741393d5782c",
+      "recordSHA256": "e212cc2aea81641d68dae1863ef2efe88d197b78f35b7140774fa68de7a93d2f",
       "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
       "slug": "launch-team/leadership/worship-leader-role"
     },
     {
-      "contentSHA256": "11ea83b7a13d98adc778896b432e1f8cc3f505bc6f399f9996a2e38f924d60f9",
+      "contentSHA256": "d59bb5dd986374a66cf9c55a5304e331bd71412fcb318f62afe41623a0bceae0",
       "id": "9c3ee8e5-b2e2-4987-9ef7-760f3eeb9570",
-      "recordSHA256": "7592c5260b78465c4a310a2ead012273fad5d8acb74549a542ecf536461d66cd",
+      "recordSHA256": "ddeb0dec482919a16823f13eb7c6cbc52869691641432bf14a3df99a31baf591",
       "sectionId": "5d422b91-8d46-4af6-b4bb-1a403f8ca3d8",
       "slug": "launch-team/project-management/building-your-gantt-chart"
     },
@@ -519,9 +519,9 @@
       "slug": "launch-team/project-management/managing-timelines"
     },
     {
-      "contentSHA256": "cf0bc39f6d8fdabb1f4a30dc910614e2ba9d695494f80b0f2526a58580b0e01f",
+      "contentSHA256": "e8dec6ab5cc154ab396bb5fd954d040ee78fde584ec964ccbcc98f81a340bcc0",
       "id": "0bc4062b-24af-469b-a7a1-202d8c823a05",
-      "recordSHA256": "04046d9fcf1b6c47dd1f4887dc13cf01b8eab02cb4b16b581bb93077a26ae832",
+      "recordSHA256": "f64c79f9972be0719e877ae248d58e981fd35313f2f0e4fa5f471450bee75211",
       "sectionId": "43341380-9e28-4684-8ef4-3e59a149aded",
       "slug": "post-launch/48-hour-guest-follow-up"
     },
@@ -533,16 +533,16 @@
       "slug": "post-launch/establishing-weekly-rhythms"
     },
     {
-      "contentSHA256": "bcbd575fca6354cce4f3ce5056160da2e828317a5376f2382cf0391d9240089e",
+      "contentSHA256": "d045cdfd9f647897e9dcbe840c337383d7b19292629f9e4bbec5e4d194193f37",
       "id": "4644f897-cd69-4c9a-a7c6-7a9eb907913e",
-      "recordSHA256": "ce78a2b05e038370aec4972e9fb4dd53d7cebbc546575cd0a748a2e52552e486",
+      "recordSHA256": "a679515a5ec8b352d35d2132835a91fea8de94e11cf5aed51d31fe0cbec5d1c8",
       "sectionId": "43341380-9e28-4684-8ef4-3e59a149aded",
       "slug": "post-launch/financial-sustainability"
     },
     {
-      "contentSHA256": "6f732df3474fdc8e7c20b2422585f17ddc48e12e8c4afdf3ba7357e4c09e815c",
+      "contentSHA256": "6963582b81d4d16904de1a2cfb9081352a16366d00a73d6255750eb843728263",
       "id": "baadd2af-a282-48cd-b687-d0b80a116781",
-      "recordSHA256": "557f20cb2683793806ca0e227823405f21d6ea9bde575fe70c729a61664948a4",
+      "recordSHA256": "f104a19b8300e6931c289131a38f03ca5320b5d93e8d9b1916de14569f1a967a",
       "sectionId": "43341380-9e28-4684-8ef4-3e59a149aded",
       "slug": "post-launch/growth-metrics-to-track"
     },
@@ -554,135 +554,135 @@
       "slug": "post-launch/party-with-the-pastor"
     },
     {
-      "contentSHA256": "0595be3d7b8fc36d153a09fa76eaccc44651458192842440253bed1643559acc",
+      "contentSHA256": "dd212141e504bdf57025275b3b3b7756091e7ec68f81bd0d56f1174152d8be4c",
       "id": "ab984bcf-fed8-4db2-8867-1808e7ee1a92",
-      "recordSHA256": "4a9753a1fff851fc158341cb62835a31eb4aacb282d76288c53c308ab8931fca",
+      "recordSHA256": "2e5ff5dd296c527de6ef63e2d1ea8eab33afb32dcb85499174b5fac73971e741",
       "sectionId": "43341380-9e28-4684-8ef4-3e59a149aded",
       "slug": "post-launch/small-group-launch"
     },
     {
-      "contentSHA256": "64c34260dcca715d59ad9ffacf30bf645f14218d9c51032e997e046edc3087a4",
+      "contentSHA256": "c0b879c8976aff9d8194ad8554ab53e2aac2d3f64f04194cb0adc83b87e3e163",
       "id": "3ecaef0f-2b06-439b-aa2b-2c9ffa713fc4",
-      "recordSHA256": "7b918904e26984259ba1e9a2ae58182bb3068bf3ec9099a338341a3dde29c957",
+      "recordSHA256": "e90916d5b1d92a2a5701dbd44a00c8f10061e0ecb3df15bcc1c7c6b5c635f371",
       "sectionId": "43341380-9e28-4684-8ef4-3e59a149aded",
       "slug": "post-launch/the-guest-assimilation-journey"
     },
     {
-      "contentSHA256": "725a31ccb73207a8371f991f537836b21ab9b4c7d64d9178091b368350387b3e",
+      "contentSHA256": "a05bc71cfd00f8e07ac98f877eb2121d282ebd1998932ef686fe2d34c869e95c",
       "id": "3673a3fa-fe69-4d23-a0ba-59d582d8875e",
-      "recordSHA256": "720b7105e7ed28fc1f23f8208c1f51d910e1975e740a89a8f5bd2d4376276cc7",
+      "recordSHA256": "41168603336ffcb6632e08a924d31aee1a0a945018d355406e5db6267131ebdf",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/final-checklist-review"
     },
     {
-      "contentSHA256": "5a6d0c68aea896f1fd00b0e6b250a7e491ab50422742f204e896ef385b8a9d15",
+      "contentSHA256": "f1bad1604d517c2d718cfef51b0b29b02d88721ec82a23962ea13210146d8790",
       "id": "7cb17476-3047-4150-841f-99fd3fb13c67",
-      "recordSHA256": "152af5e3f9d9d40d053ee639d82ddce0da5f9cb1415ad81247c855286504f9e1",
+      "recordSHA256": "0e8f41f6e604723d1c569173c0635e434ebbb11d57437f771fbf6ca30640e83c",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/in-service-training-day"
     },
     {
-      "contentSHA256": "8b4524512d09863340a6ee3ceb342b4aa3b8fc10aec76c992b30054d47ba4793",
+      "contentSHA256": "b0990f4c256c305bb2b01367785225b4b0c0126ecdf3db9fe76fd4c931089aa1",
       "id": "9a2df0b6-d4ac-4e50-9406-84a3503908d0",
-      "recordSHA256": "d465000cb8b419eb9973befabb9f944d9cda600b41ddbba5f3cee50d5af3427c",
+      "recordSHA256": "1553a77067027fcc427477289ad202767a6c76f68b6a25cb49ed4f699b9d4541",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/launch-team-spiritual-preparation"
     },
     {
-      "contentSHA256": "b1a0f280e8e2befe8b99dd174bb1e82e3daa2a17b62733be65811391540a6e2b",
+      "contentSHA256": "15a929d42839b6007f349f6636c5edb4e9eb0165e9d4f1279015ac0284dbe774",
       "id": "854652ce-9adb-4daa-86ce-e9291451e1b5",
-      "recordSHA256": "cbfbccd5e90dbc99bb580fa0c97d2f84b1fce290b06d2436cee3ea94b6cdd47e",
+      "recordSHA256": "38445ecb6de8554277ea37c97269b7593e2262953ef8534bcad66ccdfc32d6f9",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/operations-setup-teardown"
     },
     {
-      "contentSHA256": "e22e5c8ef792d115c9c0e1eb0384446ed14bce3f5eddf4496d481ce0e4f06230",
+      "contentSHA256": "b3750f8b807d08ecb020411d776c11c055a7017b54ff1f46e30a820dce442689",
       "id": "f1d60e57-f7dc-4982-b0c8-05392a26c2c2",
-      "recordSHA256": "856812f19818170394c531832db5537978a6fe2d81b861f55b3d340b1613fc77",
+      "recordSHA256": "db5c07c5941495c8b1887b9ae121d6467459b1fba39dfa2d39b241faac8ad13c",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/pre-launch-services"
     },
     {
-      "contentSHA256": "7fa6c45d95891d6446086dd1237edcd793c9f3d447269cfee4beedf6ad004911",
+      "contentSHA256": "52e0a771df42391ef6c1fd2ac00090bc6dc642c4f211dcced9567499a78986cd",
       "id": "bed9db24-6599-4141-b6b6-05ac5cd2a727",
-      "recordSHA256": "c36a307641ac5cae2d360d0afb6073cde60e54946b0fa43635bf5730ee5c768a",
+      "recordSHA256": "28567f8000cace9996e0d566897d757118bef3ea4c77b2639e8aed74d1bcf359",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/promotion-channels-guide"
     },
     {
-      "contentSHA256": "49f4c6ae516bc0ea054f45b8b3e321e92bcbb3bbd0af0b3c0e559bd51a687076",
+      "contentSHA256": "1a593596f73232da07b535b5984bbd30b3bc7125b61f5200d8163b2f8d070d3f",
       "id": "9cefbea7-d44f-456a-b34d-f224c6f39e32",
-      "recordSHA256": "c5d503628904674cc931d72c53250584da3dcbd2cce93945bc682d0a02d79beb",
+      "recordSHA256": "c7025ca3a7afab8603d7aa563e00c6d5d77a4855e68593de18c257d34ce7988e",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/the-final-3-4-weeks"
     },
     {
-      "contentSHA256": "57940d6f64984ca039eeff3cf53d9c058759639078ffdfdf173950a8dde1a531",
+      "contentSHA256": "cbfc53bffef61d04a63e9c39575bf2163c2c57118c0c1ff7e83d7fdbb2f8312e",
       "id": "4b9d1ad2-b4f3-4c5b-b523-ae32bd4f643e",
-      "recordSHA256": "6f5ab3c1f4c8b3975b38a33ec09c5a9b05c1f616093fdd1b0b42d93c78313d63",
+      "recordSHA256": "5ba485570dcb3e932a8f3b81c16837cfc910c1ae214e2fa91417f1754d3ef0f1",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/the-promotion-plan"
     },
     {
-      "contentSHA256": "ed902649c881dc0bbb092ab56ec1452a0b763d381026bd927d16af9122925f8e",
+      "contentSHA256": "5b45bb924492961ae230c6c37c6d2cdbcd1780cea51440dd483b1cb4403bc748",
       "id": "83eff2ba-9b5c-41ba-a5db-f647ea166abe",
-      "recordSHA256": "eecac8d82ab5c4e186d76c52403559cccfba0d9e2c81b4795dcf7520540cacc7",
+      "recordSHA256": "c2c8a57e2e3201c671c3f9301c20bdc49f138eb3ee9fd27e39034d920ff02a0f",
       "sectionId": "bea521c3-8481-4021-82e7-152042213a7f",
       "slug": "training/boot-camp-overview"
     },
     {
-      "contentSHA256": "09acbeb327492d52877de8fa9781f3272c2ad58a0936f1aa1456a8af1bd918ec",
+      "contentSHA256": "96a5aa2caafa8cd83fbc70789128c3a9dc125d3fb025213c8b9c6ca4b77f7fa2",
       "id": "3ae30632-f286-4e9f-a0dc-42d64d760805",
-      "recordSHA256": "9b94b5085016e7ad5db4c1db1f678d079a6df1be5459751877e453cf9de2f55c",
+      "recordSHA256": "1439e77bb98ffcfd75f740dc4a72c0dda27ff98d0b9fa347d679bdcecea97a7e",
       "sectionId": "bea521c3-8481-4021-82e7-152042213a7f",
       "slug": "training/goals-by-launch-sunday"
     },
     {
-      "contentSHA256": "9f318e7d597327730611c8cdd431a2c2b244b28e5e06da2467398f93b919f154",
+      "contentSHA256": "8602af882a7f519243e383834444c4c8b59bb8e31f6038e9040c2f27c6fb4767",
       "id": "473fc975-d2f6-4395-9db9-96de9660fc78",
-      "recordSHA256": "058edfa20256ba06db569d4c3d9040ddb41192d4342a4cf56324641af0258e6c",
+      "recordSHA256": "4a3bdaf67e89565871a01965568fb4d459cfa55adc780bde4cccf42e25ffa425",
       "sectionId": "bea521c3-8481-4021-82e7-152042213a7f",
       "slug": "training/launch-team-meeting-objectives"
     },
     {
-      "contentSHA256": "63504c4f27425365c145bc2fa890ddcb9c7f451f13d6c52adca44bfe219d80d8",
+      "contentSHA256": "a6bfa18dcc2ffb378c0f013d8e804b7d25ed6c8fc2b078259b5b200ded80343e",
       "id": "475983db-72d8-4544-9a32-ee4e41904228",
-      "recordSHA256": "e2a5981c741f602f9b554dc8f9a59aba849d5c150ff72b57c384c28caaaa9699",
+      "recordSHA256": "74bf0e03e4e894c87e44f62e6365316f8bdcc89e3296df53c7a7349c418badc9",
       "sectionId": "bea521c3-8481-4021-82e7-152042213a7f",
       "slug": "training/ministry-specific-training"
     },
     {
-      "contentSHA256": "e251c50f38752e71e466ec6a20a0296786803263bc81d18e8bbe1cc903cd54e7",
+      "contentSHA256": "2a216bff20c0a3d7b46754b583363588f2464cef4ca0aa80bd84aeac6929731e",
       "id": "c406460d-3391-47c2-96f1-ae3d2aa4cde8",
-      "recordSHA256": "9f5cfcea39e39e91b0a2482d4176f02e44c7dae4e72cc68da671d69a1a741cae",
+      "recordSHA256": "afdaf181282b5afb7787c2131706258014cacc69659e45782a7d22836fa7a4e3",
       "sectionId": "bea521c3-8481-4021-82e7-152042213a7f",
       "slug": "training/peak-performance-training-series"
     },
     {
-      "contentSHA256": "7527ddf5ee67f92e043bd3dab33f6a6fd69b484699b2875e203d0a30fa170468",
+      "contentSHA256": "44cd24a67b34179ebede1dd31d6379f7b3e642fa49a101879f7662cafa045fca",
       "id": "a55fa688-6afd-4a17-978e-afaa2cb4215d",
-      "recordSHA256": "986c0d16e6dcd30dcc47ebac4f60c481c58affe0e55e8fb6bfe38d9ced2c6236",
+      "recordSHA256": "d40436d8a3c7458d4f43c36b3eedf0914e41b29ec9eb0194db620ce7b5a102c3",
       "sectionId": "bea521c3-8481-4021-82e7-152042213a7f",
       "slug": "training/small-group-101"
     },
     {
-      "contentSHA256": "6f88aeb566ebfe86fc367401dd14876b7566e53021170e7691f04f16f745fe23",
+      "contentSHA256": "0b86f622df304b76770a9523102fcb2c7e56f62e2371b8869ce525106357160e",
       "id": "11d59fc6-91be-435f-85c2-653ea9f37905",
-      "recordSHA256": "ac6fcf858d3b287cc17f309a8a830f6754e078ede8e9bb75f7b3f7eafc0b1561",
+      "recordSHA256": "bbff18ac7b7778d230fe78b17b6d632c8575cf26f9809cefc203eb689b479bbf",
       "sectionId": "bea521c3-8481-4021-82e7-152042213a7f",
       "slug": "training/training-programs-overview"
     },
     {
-      "contentSHA256": "4961be3395f4c5a75245ab73531e8dc74751f8058625dfe1ad42c305c2d4fdf3",
+      "contentSHA256": "2b987636d77e8a4c7283540b433a3ffd49c82425ac75477a085a07013711c8f1",
       "id": "8324d563-24b5-418a-a8b9-64c6b07a52dd",
-      "recordSHA256": "478704c8d04d3fdef5aefcfaef4c6416771a03f2722ae631a4d00d408fcae8d2",
+      "recordSHA256": "7dfb63385918839c280e29330daa727bb7949d6839cefcad0f2ee652a33a5568",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/donor-receipts-and-giving-statements"
     },
     {
-      "contentSHA256": "28db2fab4aad05ca70f99f8f3dd614e486a77bc9c3707e4a2ce42bb25c9e1b26",
+      "contentSHA256": "ab70bfb1a0d75acdeb0b204439e53ca6bd26c3bf37f2da8aaa1bfa2da4c436d2",
       "id": "efb3c655-9663-41db-aef8-5c10fd9b85f9",
-      "recordSHA256": "771cd44110788b9e0f6f1b632977e0b35cce9d0987db12276114348444fff05c",
+      "recordSHA256": "7a1f4d70011e9b7bbb48b0a3dd0898b03e698258ac984d2834b2b29b7c24dcae",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/copyright-licenses-for-worship-and-streaming"
     },
@@ -710,21 +710,21 @@
     {
       "contentSHA256": "88e03f50033bc912c0f181adfa320464f8b4f2dd4e5894c505832a0489ae7d78",
       "id": "26e0414f-bb46-478f-9d06-3e32baa26900",
-      "recordSHA256": "15577402481fa7f7eb56af55286544376ad949f017b6fc5390f056d586beda70",
+      "recordSHA256": "33a52db94afbbedb7e7525b559132259caf36d66592552886c710f9fda345752",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/nonprofit-postage-rates"
     },
     {
       "contentSHA256": "4b9988080f75e8fbd70bed0c259fa3d6b31eb5fc7bde66fecfa2be0947cb103f",
       "id": "4852735b-45ad-4a54-b00a-6fef0b051c0a",
-      "recordSHA256": "a2f042708181e1efd6ee210aac3a94c21cc217d1e6602ad5a2303b43e28da1d6",
+      "recordSHA256": "83bbe2816817bbe803438d8a0c554c783953f67e374a216d6eb2749402377b71",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/keeping-a-corporate-records-binder"
     },
     {
-      "contentSHA256": "704520e15e2d83d99046edee90ac3b164e09246a42a4887ddae3365a6afb9320",
+      "contentSHA256": "fe2a55344ebafa1e204490ad06a8838de6592ee1e3b6b9518d0721ac64bcc24d",
       "id": "e68d6c02-b012-491e-af14-9cee7bd304a1",
-      "recordSHA256": "926a46c9feeb8faa5290a8b5f2c58aa0517b7928dbf2910cf6f40dac74483319",
+      "recordSHA256": "ef950ef3daa97f977df89db7660d4e4392a5f43b40a5fffe2da6683562897989",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/opening-the-church-bank-account"
     },
@@ -736,9 +736,9 @@
       "slug": "administrative/financial/setting-up-payroll-for-church-staff"
     },
     {
-      "contentSHA256": "88be80f585d0d3682ef87d02a7a65b24fe2f6c3261e3a51fa3f1b38fbec88eb1",
+      "contentSHA256": "48501ae4a276d9f322d44c6f035a9f1f59ac254321785302ebc698248ebe82a7",
       "id": "ef7f9cba-f5d4-43d1-b351-450e48d10b96",
-      "recordSHA256": "b59ef1a5bc95a038d6db944419a2b95dc95231d33814748fb15adfd4c6c1ffdd",
+      "recordSHA256": "10ccfb18f96c2e078b3a9969d17a1c39a518a1c8b43b77abfd87fe777cab3bf3",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/church-insurance-basics"
     },
@@ -764,16 +764,16 @@
       "slug": "administrative/technology/setting-up-the-church-office"
     },
     {
-      "contentSHA256": "07864515443f43ac3e65fd32c77d27bf7363ea0b939c070543f3624eec25c3b8",
+      "contentSHA256": "535c45b3abdb38fa3074a4ec2af0d16e28041ab8e6ccbce7140f2374da8d0109",
       "id": "3400b6c6-9f11-448d-8bb9-28b3aaaeba58",
-      "recordSHA256": "dbe6850d81109ee12fdbea0906c20b4d07586a859419682cc181b25afe83d4bc",
+      "recordSHA256": "e8428119bf9563f4e06469301d3e4f09bd3361d51a566278e44a4980324289a6",
       "sectionId": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/church-calendar-and-kids-pre-registration-tools"
     },
     {
-      "contentSHA256": "55d94f2e92baef2b90369e93a8cdd09bd4cb7c7e3faa3ce322671d65dc6dda94",
+      "contentSHA256": "f306b72e99ce1a9142f795cd838c582baca27e2d442c87d2cbf11360bad4d04d",
       "id": "cc0759d4-0c16-4607-a531-f9aa12f5b79d",
-      "recordSHA256": "e66f65c0b19f2845e7bad31a6088cb4f6ee80726ac1bdde5b4030a7d015188dd",
+      "recordSHA256": "0c5ecd516637a053d11ea703d3fc8c5d9acbbde0d0517785884171d2bb56c331",
       "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
       "slug": "administrative/financial/choosing-a-bookkeeper-and-accounting-software"
     },
@@ -787,21 +787,21 @@
     {
       "contentSHA256": "0bcf8e38b24f90d7a4cfa0de3309f3048a22ccce57d450349653ecee0e67de7e",
       "id": "8c2bfbfe-b45b-4fe5-8c56-e2fc3e788dcb",
-      "recordSHA256": "d15eef953779dc5f3aad5359b08c46cf87de876d23fe924ec02eaaef2f925d45",
+      "recordSHA256": "a20c79b8b6b7ab4397eb3d6497e450ef09c6226d03cffbe4342a49b16bbd8206",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/state-sales-and-property-tax-exemptions"
     },
     {
-      "contentSHA256": "5151d1c38e30c1ab308c0f8d608435fa9793a917819d5f4343a206e90d4c5888",
+      "contentSHA256": "95717d44a386e5487232862215aa4c8e74cc226a5cdefaa03dea3924d50d7f1f",
       "id": "34a14f39-54f4-40dd-8725-3475729e7c4a",
-      "recordSHA256": "798b52959051abf66679d541755898f660714846d00f4bf5850580ab85819aa7",
+      "recordSHA256": "4a1a55d1336fae4c00ebfa967ac9bd90b7082348f32df1023c700d3f3a2e3cff",
       "sectionId": "c09f67b8-3785-431a-9692-d2add29f0b42",
       "slug": "administrative/purchasing/using-a-gift-registry-for-equipment"
     },
     {
       "contentSHA256": "0f710efb4b9a861792579235005120193e275b5eb1b3deb74155b69aa7b13d17",
       "id": "d741b30c-8135-4e94-a208-944ec91d9b86",
-      "recordSHA256": "d67781b49b127586b905e5e54652e83f703e5c02879f20bd6810ac2280a4042c",
+      "recordSHA256": "96cfa8cb5d3cf5c5bbbb4b22bd3060aab3715e6d984c17f8993a0edbf1982606",
       "sectionId": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/website-analytics-and-search-basics"
     },
@@ -815,7 +815,7 @@
     {
       "contentSHA256": "3f38a30a46fe714e11f26a79db281da69c5af4c67ca7847d8fe0698c6ff5a933",
       "id": "5bfe2f2d-9cc3-4b0f-a10e-ac59e56b33df",
-      "recordSHA256": "32b05a7af9dff4192b46055e16e028dd8b8e50f11786504ebb91c5135713c0ad",
+      "recordSHA256": "ed1a6621d35f3899c40142b7e0a551e6526dd9110cc63b7c04d09acb439cfc4e",
       "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/hr-records-and-required-forms"
     },
@@ -827,9 +827,9 @@
       "slug": "administrative/technology/streaming-equipment-and-setup"
     },
     {
-      "contentSHA256": "c3040e4ad8a1ccd25a176caea0cd9619683a665c8714909f79d708c83ca89187",
+      "contentSHA256": "b6981003bb595665e8274517b254579f67afcc6d205e9762ad2ec36efb450f22",
       "id": "3d8ec72a-b359-46e2-ae82-b6da8877eeb9",
-      "recordSHA256": "e3199e72acfd416d0e5e8ec7f61ed003d9cd96a7672aef8843785c503a656f6b",
+      "recordSHA256": "ee0cf1b0b5861fad4163ae0f4801c42f01a9988e18ddac1faac0d0d9b172ca14",
       "sectionId": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/building-your-churchs-brand"
     },
@@ -857,7 +857,7 @@
     {
       "contentSHA256": "69cffff1f9ad62cd349923137ac4e2f3513e37aa94bf106b61212d037e64e631",
       "id": "54755550-faf2-47ff-9990-1dcdd442fda7",
-      "recordSHA256": "d998be9434e330c01833b724599d5e93d43f5df55b3bf1ddf79f853e8224c8f4",
+      "recordSHA256": "245f3404949e7f3fa9a510b1015e8ed9d2b68077587ae22f6e6ebb455f4a2b73",
       "sectionId": "4ece2273-e203-4365-9c64-c48cffd0efe9",
       "slug": "launch-team/volunteer-background-check-process"
     },
@@ -867,6 +867,153 @@
       "recordSHA256": "ac8766aff0735b7d27689318d41adddcc71df65c86d3304b1120bf228b1c0c3e",
       "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
       "slug": "pre-launch/boosted-posts-ads-and-retargeting"
+    },
+    {
+      "contentSHA256": "2f98a6a1ab37dc436f9975ca74ec493940505aad0c043247ea4b191fedb49146",
+      "id": "8f4c62dc-6290-4955-8527-723f79b9268a",
+      "recordSHA256": "b13a6534ed525f2ce7477f12d0cf3f4a817377c36a75d609d02e2c6d91fb8328",
+      "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
+      "slug": "administrative/financial/meeting-and-following-up-with-financial-partners"
+    },
+    {
+      "contentSHA256": "387270793e18919019e23e17aaf6ea30cefce76f91fb63f64f98b1c35901c7d6",
+      "id": "b01c8eb0-c2ac-4285-979e-391d5830a8c7",
+      "recordSHA256": "a7f03fc297dcf8a3e34fd825d1e9a05b1ce64c91b2ec8a1430e4b5b3f2a1f7e0",
+      "sectionId": "c28e2f03-1c8f-43a8-b477-35fb493a8bfb",
+      "slug": "administrative/financial/raising-outside-support-your-fundraising-strategy"
+    },
+    {
+      "contentSHA256": "cb89783e86ea9d39307782f168df841e66a4e4fc8b952a17b2233aa57ecf698f",
+      "id": "23b14174-7fb6-4a32-9143-848c25ac6975",
+      "recordSHA256": "4f318f7977a0a05382abf266ce07f70d0df88f59d8b5974ccd9a133e62538514",
+      "sectionId": "292d1543-a708-4b0e-91da-df0e2bcd66a8",
+      "slug": "administrative/hiring-your-first-staff"
+    },
+    {
+      "contentSHA256": "269870653d06dd71cf95363047ab74331ca7cb92aa189bbe68719da3d60c7421",
+      "id": "cf4bc9c1-97ef-4dc0-9df4-5a2b82dc5860",
+      "recordSHA256": "595c38dd7674c2dbe7b9ebf8b04106e45cf0bbc9495262f38106f377e0566b14",
+      "sectionId": "490f9033-67a0-4372-94b1-2af78e0d7f07",
+      "slug": "administrative/legal/staff-policy-manual-and-official-communications"
+    },
+    {
+      "contentSHA256": "d2103f6582774f7423324d443e6857ba0aadf2df3efef76e068616a83303ccfa",
+      "id": "58527644-5d59-4bf5-adf8-a6e442dd0827",
+      "recordSHA256": "4b41f50b05d48a171096846313009fa7adf114cdaac0423cf9c8418e22dcf0c0",
+      "sectionId": "705afae2-8d58-47aa-8d55-d38df0326d99",
+      "slug": "core-group/building-your-core-group/where-your-core-group-comes-from"
+    },
+    {
+      "contentSHA256": "03b2b36eb828e945d0e86748e065037ab612f018087e8f82e3ba213632720a86",
+      "id": "42b95c9a-4e9d-490d-9e5b-9c823eb6d7f6",
+      "recordSHA256": "999dcfdf3d32b2ba8051d52a286057539a61e4bf3257eaec31f313b28b045d34",
+      "sectionId": "57a7b28b-008a-4130-9211-aadeb864a866",
+      "slug": "core-group/commitment/planned-temporary-service-and-healthy-exits"
+    },
+    {
+      "contentSHA256": "b587e4b6444b3efe6d26eb661b6f1c592df3b6e8d07e47255a57f63c7f7dcf61",
+      "id": "1fc7bcb7-e741-4736-a66d-d411de01737e",
+      "recordSHA256": "734ddc179e255a95c3a74fcd1272df299f308b3a6e9da3161373d61d3eb6b8c5",
+      "sectionId": "2eff8733-f8cb-431f-8591-51b10aac3a61",
+      "slug": "core-group/follow-up/healthy-and-unhealthy-reasons-to-join"
+    },
+    {
+      "contentSHA256": "0c913e5162650a1a2519f4c7e8606c9ce21706146d1e61b8693a720a8c856fa4",
+      "id": "0cf6dd75-56bd-4244-87ba-2105fe4c4a40",
+      "recordSHA256": "11ed081bf32e69dd0a67be9a11bfa7f49789d81a60a99b19709608e3f57c09bc",
+      "sectionId": "5a5a02cf-6afe-4371-8f16-f3e3f8c3e325",
+      "slug": "core-group/vision-meetings/talk-to-the-pastor-before-you-invite-their-members"
+    },
+    {
+      "contentSHA256": "c3e6053602eeb61b05d677550f407a5e8f7a5691fbe6b058712a54849ae75712",
+      "id": "8d19872f-48c7-437c-91da-e81c972e71aa",
+      "recordSHA256": "7e950763157eaa009e4a756f36d48751af1ac43cac4e50aef0c45ce04fa1f0dd",
+      "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
+      "slug": "discovery/meeting-community-leaders"
+    },
+    {
+      "contentSHA256": "93edeae54296f2c20e77fea009a03c910d79e4930d7eaa51b8bee8dc2c5c39fa",
+      "id": "1dbb76d9-adb2-47ac-8655-7be467e0f36b",
+      "recordSHA256": "8cf3118f905b0a161a2f5f5143e4d1ae389776186b8fec7fc67cfbb8e1544c9c",
+      "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
+      "slug": "discovery/writing-a-target-area-report"
+    },
+    {
+      "contentSHA256": "cdc958a0030285164330314b776feb69d72624f893b05c754e63ea90bc89377a",
+      "id": "7f5cbfcc-d997-4dca-8d45-479d46c5a0a8",
+      "recordSHA256": "35659a1de3e63f4a75c896cb29021ae0ad66a6a82df9445776d46e5cc0296fc9",
+      "sectionId": "85569b95-4e93-43fd-b77a-4733e168a583",
+      "slug": "launch-sunday/who-to-invite-to-launch-sunday"
+    },
+    {
+      "contentSHA256": "b8507f0e9cc306055fbdf35c5f76a8b93ca14476ee5e38732ff6813d8446b2c9",
+      "id": "410a8fa9-e2f0-4b9a-af7f-6afa4f19fd63",
+      "recordSHA256": "12779db9eafc3b736a9bfb0b9346a2cd39a30b6ed842afcbf7e4674ee3591af1",
+      "sectionId": "cb851b2d-7d7a-40af-a5fd-28a5fd1413af",
+      "slug": "launch-team/launch-date/writing-your-launch-plan"
+    },
+    {
+      "contentSHA256": "62d0d4d308ccf93af5a0d1df7f75385f2b14bb68d428ebb0a5eda4a44a6d6822",
+      "id": "d14a8296-f9c3-41c6-9672-ea2b20e17151",
+      "recordSHA256": "59055ae7d069337ab4518a2119891b9cf61c8c1ac56bb5a6a3710c53e9de534d",
+      "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
+      "slug": "launch-team/leadership/having-an-i-see-in-you-conversation"
+    },
+    {
+      "contentSHA256": "c44608858b895926ecbbb134bad3a6cde833103a45b9f5b8ef5c877341af717d",
+      "id": "62de8c19-2a66-4c69-8338-2897ca800e9e",
+      "recordSHA256": "6a7d7f669904f2da3d1258cefe0b338550da0a6860a1445545aa5920d954cb9c",
+      "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
+      "slug": "launch-team/leadership/planning-your-sermon-calendar"
+    },
+    {
+      "contentSHA256": "77f56e65c03fb2df3744aa2ece0d3b74a198e0e425fe6022ff370062c0a8db07",
+      "id": "62d122a5-63dd-4bbf-8110-ac2f63ddccba",
+      "recordSHA256": "84795baa432e7097c5470fb719df2643572d913448dda02a7fc3e0a113924020",
+      "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
+      "slug": "launch-team/leadership/prayer-team-and-care-team"
+    },
+    {
+      "contentSHA256": "172204f2161274250197b9fd2a155364b593f4735e0c4bb8b486885525d00084",
+      "id": "8cb66f7b-eafb-4537-83a8-4fde8af0b06a",
+      "recordSHA256": "6379388d8421f6446d28b93e6b089539a99db6bee73072f136d222671a4ade14",
+      "sectionId": "c01b6f3b-48df-4004-a7f6-a24a43d8878e",
+      "slug": "launch-team/leadership/spotting-future-leaders"
+    },
+    {
+      "contentSHA256": "23b86aa9e075c6dd779392805d43ccf9e5648a33393330f745bf47a0af8ee105",
+      "id": "f74da8de-2197-42f4-8a94-70dd501ba9ac",
+      "recordSHA256": "0a69160d7620694dfd84806223eb7155860c1408ab9c5f5612a480646d9114a7",
+      "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
+      "slug": "pre-launch/outreach-events-and-serving-the-community"
+    },
+    {
+      "contentSHA256": "2482196008e2342a12469dd87ee60191efff10edb848aec6e4489832301dd740",
+      "id": "e40df50c-c13a-4718-a164-85ec107540c8",
+      "recordSHA256": "67b5aeb3915f4841962fceeec8fd73ecabc41045b0aa2791f19461e54f7dcfcb",
+      "sectionId": "ad384ca4-56a8-46ba-a4ae-df5f6bb20842",
+      "slug": "pre-launch/planning-a-commissioning-service"
+    },
+    {
+      "contentSHA256": "aa7d285bc5219a39263a0027b7438ed37f0d315e3b055db66bf7c5403ae89fde",
+      "id": "1dbe3ed0-de68-4bfd-826e-3405f5681459",
+      "recordSHA256": "ecddb41f728f9a5d74557afe111f5ed63bc32b805cae26fdf8b57d3703c13aea",
+      "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
+      "slug": "discovery/planter-assessment-what-to-expect"
+    },
+    {
+      "contentSHA256": "a06351da21ba44f99f563c9bbc499c79c8720cd1b1046413699d9ec2dcc00a4d",
+      "id": "b2683701-5be0-4e7a-a8ff-66429f375e9f",
+      "recordSHA256": "3faf3ef2eb283cd3b1d10a562c1edbd1a718bf6cb9abc02d1deab17cd87fcad0",
+      "sectionId": "efe72f25-e1e2-45ac-8097-fa5063fd31f1",
+      "slug": "discovery/training-options-for-planters"
+    },
+    {
+      "contentSHA256": "bef52ba5006412acc5744053d7bfbc529093b013e3afa701ff4b48691188db0c",
+      "id": "18f45383-02b3-451b-9e2a-c72b467132e8",
+      "recordSHA256": "9c392b8888763af8d95d38e0ec949bac6d8915e247bf03c0146eb50965bcdf07",
+      "sectionId": "4ece2273-e203-4365-9c64-c48cffd0efe9",
+      "slug": "launch-team/choosing-rent-or-build-out"
     }
   ],
   "derivedFrom": {
@@ -5016,6 +5163,969 @@
       "previousRecordSHA256": "ba01f0322cd3c87b38890f139b9c9b7e2aa1816cb6d91b91af36077cf7d03003",
       "recordSHA256": "efe9427dc381cdfcd583a49d04fa2e4cc9226ff5d994104e2a492e7dc0725c0a",
       "slug": "administrative/legal/setting-up-501c3"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:26.992Z",
+      "id": "cc0759d4-0c16-4607-a531-f9aa12f5b79d",
+      "pr": 1511,
+      "previousRecordSHA256": "e66f65c0b19f2845e7bad31a6088cb4f6ee80726ac1bdde5b4030a7d015188dd",
+      "recordSHA256": "0c5ecd516637a053d11ea703d3fc8c5d9acbbde0d0517785884171d2bb56c331",
+      "slug": "administrative/financial/choosing-a-bookkeeper-and-accounting-software"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:27.515Z",
+      "id": "ef7f9cba-f5d4-43d1-b351-450e48d10b96",
+      "pr": 1511,
+      "previousRecordSHA256": "b59ef1a5bc95a038d6db944419a2b95dc95231d33814748fb15adfd4c6c1ffdd",
+      "recordSHA256": "10ccfb18f96c2e078b3a9969d17a1c39a518a1c8b43b77abfd87fe777cab3bf3",
+      "slug": "administrative/financial/church-insurance-basics"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:27.978Z",
+      "id": "60a3448a-7ee1-4020-adcc-17617c8fbe05",
+      "pr": 1511,
+      "previousRecordSHA256": "54a350f28cb23df06e971b2bebba2315234d4368662eb4dc00efcb7bba9b5503",
+      "recordSHA256": "5728e095af5f37d02168a2ec4da5260710207ef205ec718242086a67d9352b67",
+      "slug": "administrative/financial/collections-handling-cash-checks"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:28.442Z",
+      "id": "18ea59aa-702e-437d-a7e9-b9b89861e872",
+      "pr": 1511,
+      "previousRecordSHA256": "7686ba60dd2b6e47fe788a02b7fd599e72c8794d1767448562cc3e20438fd219",
+      "recordSHA256": "614bf0770f1a1b022572b7cb237d1ac842977b8d06e604049c15cef0f614b2d3",
+      "slug": "administrative/financial/designated-giving-policies"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:28.882Z",
+      "id": "67b05674-0374-4ecf-978d-6793afa4c20f",
+      "pr": 1511,
+      "previousRecordSHA256": "8fc82f56f9c70074dff289dcd4521aa72e19c081e6d02f634341472476b7ecdc",
+      "recordSHA256": "3bc002ebc91cc1a2fd477e2d3ec1e7d0a78f5482d55ef6a05d8044d219f04b09",
+      "slug": "administrative/financial/disbursements-and-approvals"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:29.388Z",
+      "id": "8324d563-24b5-418a-a8b9-64c6b07a52dd",
+      "pr": 1511,
+      "previousRecordSHA256": "478704c8d04d3fdef5aefcfaef4c6416771a03f2722ae631a4d00d408fcae8d2",
+      "recordSHA256": "7dfb63385918839c280e29330daa727bb7949d6839cefcad0f2ee652a33a5568",
+      "slug": "administrative/financial/donor-receipts-and-giving-statements"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:29.885Z",
+      "id": "1956cc1d-d7b7-474d-9921-ea6cb3fc75be",
+      "pr": 1511,
+      "previousRecordSHA256": "b1e2f7b062585872d84657191840537e344775e887fe9e6a96444757476311af",
+      "recordSHA256": "2d62ee23392b12ae5bbc2ae340063b629354e211df3b6ac3518cf39a61208d72",
+      "slug": "administrative/financial/first-year-budget-planning"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:30.424Z",
+      "id": "8f4c62dc-6290-4955-8527-723f79b9268a",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "b13a6534ed525f2ce7477f12d0cf3f4a817377c36a75d609d02e2c6d91fb8328",
+      "slug": "administrative/financial/meeting-and-following-up-with-financial-partners"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:30.913Z",
+      "id": "e68d6c02-b012-491e-af14-9cee7bd304a1",
+      "pr": 1511,
+      "previousRecordSHA256": "926a46c9feeb8faa5290a8b5f2c58aa0517b7928dbf2910cf6f40dac74483319",
+      "recordSHA256": "ef950ef3daa97f977df89db7660d4e4392a5f43b40a5fffe2da6683562897989",
+      "slug": "administrative/financial/opening-the-church-bank-account"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:31.390Z",
+      "id": "c2f5b49a-d267-43d4-9513-f32a1d2bd359",
+      "pr": 1511,
+      "previousRecordSHA256": "499d1e8531836e94113c391dbe92a50a9f44cfecaa657352b642bfc9a0857d25",
+      "recordSHA256": "f715f2bf123936eb7de02127c19cbdcce643a13f9ac3a0c053f349d822c8918a",
+      "slug": "administrative/financial/principles-of-financial-accountability"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:31.863Z",
+      "id": "b01c8eb0-c2ac-4285-979e-391d5830a8c7",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "a7f03fc297dcf8a3e34fd825d1e9a05b1ce64c91b2ec8a1430e4b5b3f2a1f7e0",
+      "slug": "administrative/financial/raising-outside-support-your-fundraising-strategy"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:32.299Z",
+      "id": "23b14174-7fb6-4a32-9143-848c25ac6975",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "4f318f7977a0a05382abf266ce07f70d0df88f59d8b5974ccd9a133e62538514",
+      "slug": "administrative/hiring-your-first-staff"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:32.802Z",
+      "id": "efb3c655-9663-41db-aef8-5c10fd9b85f9",
+      "pr": 1511,
+      "previousRecordSHA256": "771cd44110788b9e0f6f1b632977e0b35cce9d0987db12276114348444fff05c",
+      "recordSHA256": "7a1f4d70011e9b7bbb48b0a3dd0898b03e698258ac984d2834b2b29b7c24dcae",
+      "slug": "administrative/legal/copyright-licenses-for-worship-and-streaming"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:33.265Z",
+      "id": "cf4bc9c1-97ef-4dc0-9df4-5a2b82dc5860",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "2bdefacb1f6f7584387f8efd267a2dbf2c32e1cdbeb6c59ca046f30f16063589",
+      "slug": "administrative/legal/staff-policy-manual-and-official-communications"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:33.800Z",
+      "id": "a4c79837-13f6-4e61-844b-c472a9e26c06",
+      "pr": 1511,
+      "previousRecordSHA256": "a8d90bef444efd4fd6e8fc96444562cc99d3d51f901913f38eac59f97a3d96f7",
+      "recordSHA256": "70a725e354308c6bcd6202839ec829dcf3612bdb32093b1b17f2381a97bd8cfe",
+      "slug": "administrative/purchasing/acquiring-portable-church-equipment"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:34.269Z",
+      "id": "cf6d5b67-0844-47f1-a331-aaaae6d0b833",
+      "pr": 1511,
+      "previousRecordSHA256": "381095f31d2785eb25d3e264ccd1bc5c30b69f0473d87bb3a40d8a1a89c4aa84",
+      "recordSHA256": "e41e31159008926485bc5be8b194aeb2c9428d0c94646901d09721e08916f9e1",
+      "slug": "administrative/purchasing/childrens-ministry-equipment"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:34.740Z",
+      "id": "3805bec9-cb9e-479c-abe2-918effaa2a1a",
+      "pr": 1511,
+      "previousRecordSHA256": "5636c9b17db0410481b233a67f2bdda8ba95237b62a7a3c1c2a4eb2780b41c4c",
+      "recordSHA256": "9297367a5498fd6faef7a522c443260526f0b860200ff7079b5666ad88f3466f",
+      "slug": "administrative/purchasing/lighting-equipment-guide"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:35.253Z",
+      "id": "bd455e04-3d15-454a-b1ce-51ca2bc2a419",
+      "pr": 1511,
+      "previousRecordSHA256": "b73449efc3728500135c78b03ed781e220fb89fee722509867e69da5f9d83250",
+      "recordSHA256": "aca17f1d9ca461bc3d733122393e9699c9e503dd0d079e71942fb5f7d2f99b07",
+      "slug": "administrative/purchasing/main-pa-system-guide"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:35.745Z",
+      "id": "34449315-0c87-4091-a79d-be81daab488f",
+      "pr": 1511,
+      "previousRecordSHA256": "521d091558c4ae2d123c3db7157f65a2b25376016d25d52e144fd657c2f08575",
+      "recordSHA256": "49b8cc89436aea5be6a451dfbeb0dee8fbeb9ed84bca87ac10ecd12a448a5b05",
+      "slug": "administrative/purchasing/staging-signage-guide"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:36.193Z",
+      "id": "34a14f39-54f4-40dd-8725-3475729e7c4a",
+      "pr": 1511,
+      "previousRecordSHA256": "798b52959051abf66679d541755898f660714846d00f4bf5850580ab85819aa7",
+      "recordSHA256": "4a1a55d1336fae4c00ebfa967ac9bd90b7082348f32df1023c700d3f3a2e3cff",
+      "slug": "administrative/purchasing/using-a-gift-registry-for-equipment"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:36.684Z",
+      "id": "d7675f12-1bb7-4ff8-a289-f2c59a573771",
+      "pr": 1511,
+      "previousRecordSHA256": "3cd7e4fbb6ba575d9c0e8ed8adb2105ca47d60e74eed1afd1bb7081d565dbfe9",
+      "recordSHA256": "583d2d1ef166b1332782530473b3abeaef1f8e52c71efe24463a768c6bf0eabb",
+      "slug": "administrative/purchasing/video-projection-system-guide"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:37.222Z",
+      "id": "3d8ec72a-b359-46e2-ae82-b6da8877eeb9",
+      "pr": 1511,
+      "previousRecordSHA256": "e3199e72acfd416d0e5e8ec7f61ed003d9cd96a7672aef8843785c503a656f6b",
+      "recordSHA256": "ee0cf1b0b5861fad4163ae0f4801c42f01a9988e18ddac1faac0d0d9b172ca14",
+      "slug": "administrative/technology/building-your-churchs-brand"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:37.756Z",
+      "id": "ffa40955-6eeb-4ad3-a340-796a93959a24",
+      "pr": 1511,
+      "previousRecordSHA256": "d6f632a1a1f6a1daba711a59093d878e889573c2b99b50b202bd7745db61ba97",
+      "recordSHA256": "1c9f3f82cf7b0fb40a18e8eca13d7fb597de23f4df2354cdd77df0c3e307312a",
+      "slug": "administrative/technology/choosing-assimilation-software"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:38.298Z",
+      "id": "3400b6c6-9f11-448d-8bb9-28b3aaaeba58",
+      "pr": 1511,
+      "previousRecordSHA256": "dbe6850d81109ee12fdbea0906c20b4d07586a859419682cc181b25afe83d4bc",
+      "recordSHA256": "d858e7d2bd2e7109b01a362d0c67878b11c25cd2c1c7b018704c832a303e2cb5",
+      "slug": "administrative/technology/church-calendar-and-kids-pre-registration-tools"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:38.822Z",
+      "id": "69221cdc-562f-4648-8ad2-45e658550dd5",
+      "pr": 1511,
+      "previousRecordSHA256": "3a7d344085abfc2e949dbbbd795d5cb38458ffa30a0429cb43304505f60b289f",
+      "recordSHA256": "a06bdc2e9d8ce76797ee425e07bd30bd01a98bca31e6ee7daf3d34e8bb5870f8",
+      "slug": "administrative/technology/setting-up-your-website"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:39.339Z",
+      "id": "7d84e91e-3473-494b-8518-bb0087c91d2b",
+      "pr": 1511,
+      "previousRecordSHA256": "547697cbe68c2f3cbd182f3a19b4936f70eb4df32764b79dea192836a52e1874",
+      "recordSHA256": "36798b6008c5c9ca4132674ca479b176d028d62d8a0036a115c87b4b8381fb6f",
+      "slug": "core-group/building-your-core-group/core-group-assignments"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:39.966Z",
+      "id": "8402d162-b93b-4398-ab11-7a4751cfa5fd",
+      "pr": 1511,
+      "previousRecordSHA256": "38cbe38c41433463b92a44e71c4abdff83a4b114dd14d2a2613d6975e164ea35",
+      "recordSHA256": "3c192b19d1df14aaf85b804ba9430d35615c0b0003083a8adfd1e5511fc81df0",
+      "slug": "core-group/building-your-core-group/core-group-meeting-format"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:40.711Z",
+      "id": "d1958dc2-fb6e-4335-a76d-9f73cc04f219",
+      "pr": 1511,
+      "previousRecordSHA256": "c8f0a3a4b4c24dc5bc0e4469d347edc709eb42178158501c03baed989b34ee0f",
+      "recordSHA256": "48447168df91e68f18a2f0c7c0d530589439347f420705394fc01581e091ca74",
+      "slug": "core-group/building-your-core-group/growing-your-core-group"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:41.341Z",
+      "id": "f44d3fd6-3727-457a-8254-04f38487c1f3",
+      "pr": 1511,
+      "previousRecordSHA256": "963039311745ceda58bfd1068de46aef0b0f6c182a1e5d0124abc4ee7f15830b",
+      "recordSHA256": "dcb8abfe89d3182ed4aa7b08e51b9c3308e76415a6e5fe6c276e81046542ecda",
+      "slug": "core-group/building-your-core-group/the-core-group-funnel"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:42.109Z",
+      "id": "b66da7ce-2780-45b8-bf24-701d238f89bb",
+      "pr": 1511,
+      "previousRecordSHA256": "8c9747fa2f5540b816940b38e4f197bfe93ddb53df1837c688cf3184fc1b94b0",
+      "recordSHA256": "66288252c6f02ec5061f12f0aa4554ea72b8d712833ffbd44360e4cfe99c1517",
+      "slug": "core-group/building-your-core-group/what-is-a-core-group"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:42.957Z",
+      "id": "58527644-5d59-4bf5-adf8-a6e442dd0827",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "4b41f50b05d48a171096846313009fa7adf114cdaac0423cf9c8418e22dcf0c0",
+      "slug": "core-group/building-your-core-group/where-your-core-group-comes-from"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:43.629Z",
+      "id": "c35ac668-35b1-411c-b724-e54faa772c5f",
+      "pr": 1511,
+      "previousRecordSHA256": "d4da840461321451fa350062ca4eb9678c6f8611a3f1a448eb3585b83de83832",
+      "recordSHA256": "2a06099085a312b2a0197a44b31d8b661a1362983b757af76b5c3c24b916eba7",
+      "slug": "core-group/commitment/core-group-commitments-explained"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:44.290Z",
+      "id": "42b95c9a-4e9d-490d-9e5b-9c823eb6d7f6",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "999dcfdf3d32b2ba8051d52a286057539a61e4bf3257eaec31f313b28b045d34",
+      "slug": "core-group/commitment/planned-temporary-service-and-healthy-exits"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:44.921Z",
+      "id": "b09edc77-f872-4f06-ab56-3641a6fb423c",
+      "pr": 1511,
+      "previousRecordSHA256": "520d027e65772462859bb8fcd7afc1ce5e05edcf11143e67400a6849482c23e4",
+      "recordSHA256": "2421c4e5c87cc0c0e76e478a887fe3510c42a43aceecab4a0a12c7e6147ea54a",
+      "slug": "core-group/commitment/the-three-key-documents"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:45.577Z",
+      "id": "07cd0a33-3344-4602-9939-ac46bb4301c0",
+      "pr": 1511,
+      "previousRecordSHA256": "83027a201f6d1afa934f2e67aeab5d9a72c62c3571cadba5944c48d8073af2d2",
+      "recordSHA256": "1d99897c36238d651a89e461d19500e5c96c94b1fb329c65a73034fc9be879c8",
+      "slug": "core-group/commitment/why-formalized-commitment-matters"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:46.153Z",
+      "id": "c0b4bdf5-961c-4bbb-989b-6dae470c98d7",
+      "pr": 1511,
+      "previousRecordSHA256": "12f2cb9a1433db9964512c6c3c3cd9aec8aac29e83fdb94f55a87da4eba8109f",
+      "recordSHA256": "78c4faead08b7ffe1f920a99e027c30a8b33cb77651994f973d6eb78fae2c13a",
+      "slug": "core-group/follow-up/database-management"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:46.780Z",
+      "id": "1fc7bcb7-e741-4736-a66d-d411de01737e",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "734ddc179e255a95c3a74fcd1272df299f308b3a6e9da3161373d61d3eb6b8c5",
+      "slug": "core-group/follow-up/healthy-and-unhealthy-reasons-to-join"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:47.383Z",
+      "id": "e5d25246-1a05-4990-b95d-d1a066cd27bb",
+      "pr": 1511,
+      "previousRecordSHA256": "8fcdb89faf7ca149c094e0278de74546669f707e7b82641262b9fd7833d10b90",
+      "recordSHA256": "e0b231e64cdbbca6fc48a6e79d3fffc84df1dc97fc77e0a424fa9a1ec3e71e65",
+      "slug": "core-group/follow-up/interviewing-for-fit"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:48.000Z",
+      "id": "69af4fd2-2d3f-488b-8c30-6e69dd28f13f",
+      "pr": 1511,
+      "previousRecordSHA256": "200d848a3c8a64bdd637b1fbfcb449ca778ac9e64fe24cb615f5b9f883347b49",
+      "recordSHA256": "6fd0ae715b192a0909eb1776054feaabe0e16615d23d67bde463c0bef0fa4229",
+      "slug": "core-group/follow-up/the-importance-of-great-follow-up"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:48.701Z",
+      "id": "390b813b-74d2-482a-ad17-b1ce526a6981",
+      "pr": 1511,
+      "previousRecordSHA256": "a309c232bd387a62dcc3b82ca12506ed9a7c2b8baeca33e7ee67c5a8ca12304a",
+      "recordSHA256": "cff527339e1151691c3a0fa382b493ed40efc2b02165bfd3162593ffa9662bcd",
+      "slug": "core-group/vision-meetings/8-critical-success-factors-for-vision-meetings"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:49.502Z",
+      "id": "04f8fda1-3017-4329-93ef-7d8879642ce4",
+      "pr": 1511,
+      "previousRecordSHA256": "bf932f9a132f140db96567239ad03d42acbf9fe82e89f2569335206b59766e99",
+      "recordSHA256": "913b6f911958f395ccf68782a2cf68173feaf7b86c3d51701e3b3e59f7655112",
+      "slug": "core-group/vision-meetings/planning-your-vision-meeting"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:50.371Z",
+      "id": "0cf6dd75-56bd-4244-87ba-2105fe4c4a40",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "11ed081bf32e69dd0a67be9a11bfa7f49789d81a60a99b19709608e3f57c09bc",
+      "slug": "core-group/vision-meetings/talk-to-the-pastor-before-you-invite-their-members"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:51.079Z",
+      "id": "f92e3370-8236-42a9-9b2b-9cc6586e923a",
+      "pr": 1511,
+      "previousRecordSHA256": "acc21262367daabb981b4db7fece0c2d19b3e83e7c030528722fecd7a0dedadc",
+      "recordSHA256": "d56bfbd709fea1dd2664e7bbe5aa2e59648133ba7224a79cc94f1e6d6a57193a",
+      "slug": "core-group/vision-meetings/the-vision-meeting-kit"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:51.722Z",
+      "id": "e4ce364f-dd3c-4456-84b1-4c1cc2b39aa1",
+      "pr": 1511,
+      "previousRecordSHA256": "8ade6c4395a6d0c7171d53de1dae5dbb16bf1371a295f7b23aea349c1abdeca7",
+      "recordSHA256": "992e82216fa326e9eee618ba2010816e4897dd1aa9713d7b79613e232ee568b0",
+      "slug": "core-group/vision-meetings/vision-meeting-agenda-deep-dive"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:52.221Z",
+      "id": "d88963bf-1eef-455e-a573-c644ec775686",
+      "pr": 1511,
+      "previousRecordSHA256": "cacbae8b20256db584960c4da3f404462d858b3e79e720115a6d51fde2e478dc",
+      "recordSHA256": "9065af4a8e6c9a5d4b3657221ce94e8237f905b9d5867c7ce1d9882a0c5ecf8d",
+      "slug": "core-group/vision-meetings/what-is-a-vision-meeting"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:52.707Z",
+      "id": "4425a966-e983-416b-a664-e67d5d852a7e",
+      "pr": 1511,
+      "previousRecordSHA256": "2354bd57ce632e8b80c2c05ed52b37d248f025786bdeb4f7562f5fdacce6d0b8",
+      "recordSHA256": "b09522041af518feedae29f436e24f85f9cdff5bc6944c7e2a51c47c6f33abf2",
+      "slug": "core-group/vision-meetings/your-first-vision-meeting"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:53.179Z",
+      "id": "2bf51c2e-1686-4c4b-b36f-fffe3286c01c",
+      "pr": 1511,
+      "previousRecordSHA256": "33bf2f87b34bae7fd59490f99242506f307f0a76593e3d4c87fefac69901943f",
+      "recordSHA256": "b173f32b93aaabaa23752548691c5f1ee6ef72ab20760cd1c481f733ba2ecd69",
+      "slug": "discovery/defining-your-church-values"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:54.686Z",
+      "id": "8d19872f-48c7-437c-91da-e81c972e71aa",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "7e950763157eaa009e4a756f36d48751af1ac43cac4e50aef0c45ce04fa1f0dd",
+      "slug": "discovery/meeting-community-leaders"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:55.590Z",
+      "id": "af3c750a-dc03-4c1d-a149-c4bfb067ead8",
+      "pr": 1511,
+      "previousRecordSHA256": "359d3051c45805da411da1ed455862bef9bb008f24b309bbb0811ef4feefbb5a",
+      "recordSHA256": "4d430dacc514f55f7704bd5c3c11ce7fdc645b49fa7e0a79929c8cacd2a1c794",
+      "slug": "discovery/setting-your-initial-goals"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:56.286Z",
+      "id": "e4bb0e6f-5019-48d3-a1bd-b7365790e56d",
+      "pr": 1511,
+      "previousRecordSHA256": "cb9cfcc6fbd9e83ecc2506551bf80d8c13e127c1eb51c09850df796639c757fe",
+      "recordSHA256": "0196ef763c0715c23b6ef2444f5d96370ded6c006d82b6228a0353e55df2fc3d",
+      "slug": "discovery/the-worship-walk-work-witness-model"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:57.480Z",
+      "id": "1dbb76d9-adb2-47ac-8655-7be467e0f36b",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "8cf3118f905b0a161a2f5f5143e4d1ae389776186b8fec7fc67cfbb8e1544c9c",
+      "slug": "discovery/writing-a-target-area-report"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:58.618Z",
+      "id": "713826f1-519e-432b-8123-b942bf045a8a",
+      "pr": 1511,
+      "previousRecordSHA256": "98388ec96b870bf7094c8f285b64589b123395239e21a3cb12425ac98e6479a9",
+      "recordSHA256": "5ebca1c5f51749bae962eb108a4078790f55e4394ec4f4c6845af40c075faa39",
+      "slug": "frameworks/meeting-objectives"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:38:59.845Z",
+      "id": "4642b9be-89a3-47f5-829a-0636c644f6d6",
+      "pr": 1511,
+      "previousRecordSHA256": "4432357799e80d300ccc3f23140160c076d19af5b8a259848cf0cc4fd1874d1c",
+      "recordSHA256": "e37a5b893409d4ea71ccbb4a1c5bfe4d6781ed16096c6fa10bece39c57a75158",
+      "slug": "frameworks/the-4-pillars"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:00.679Z",
+      "id": "bba41de1-fa77-4e4c-8dc3-a7455d51e36b",
+      "pr": 1511,
+      "previousRecordSHA256": "695e41cffc257fa2cefb839534c34cf47f53165d564bce879203a9afa517004b",
+      "recordSHA256": "59933be4f6e0afd83d24c21dd33352a26accbcba1774f57d561acf05cc98e5a0",
+      "slug": "frameworks/the-ministry-funnel"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:01.799Z",
+      "id": "1e1677e6-b269-45bc-8241-25801f70eac1",
+      "pr": 1511,
+      "previousRecordSHA256": "8f358b4548cfbed696c22fcadb8f7dceed420912a5228ec4d306697024752d8d",
+      "recordSHA256": "e13bee30fe00d0d7de90237b7b3e2685b8d7143bc2dcae5739519c09e8bb095a",
+      "slug": "getting-started/welcome-to-the-everyfield-wiki"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:02.767Z",
+      "id": "34062df8-3422-4f18-84c9-3637155078da",
+      "pr": 1511,
+      "previousRecordSHA256": "941aaa17050091228681cf492ca22736c172a6d020c778341361f5de17c4e310",
+      "recordSHA256": "0acf928294b782d5fedf778e72c7642973a356893af55c29b3e705caf9e99e95",
+      "slug": "launch-sunday/ministry-checklists"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:03.723Z",
+      "id": "7f5cbfcc-d997-4dca-8d45-479d46c5a0a8",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "35659a1de3e63f4a75c896cb29021ae0ad66a6a82df9445776d46e5cc0296fc9",
+      "slug": "launch-sunday/who-to-invite-to-launch-sunday"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:04.625Z",
+      "id": "fecc2b63-14db-43ab-8d53-0671cefce564",
+      "pr": 1511,
+      "previousRecordSHA256": "3303c6fa8bf8b3347af6a74d4e9f680ca5c311b675d390a57f12990dc1e139fd",
+      "recordSHA256": "5660ef34d0d34252f1e565078e5e83209ad6fc43ce861db0b8311291c5976425",
+      "slug": "launch-team/launch-date/best-seasons-to-launch"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:05.327Z",
+      "id": "dac2bb00-cdb1-4ecc-8460-53e412bdaf9c",
+      "pr": 1511,
+      "previousRecordSHA256": "708c377adee14c40e69d8ef544cbf1298ca5f7508c43cd7cae7a7f9e6b92388e",
+      "recordSHA256": "e749b2d07198fa645b1b51971e7ab832ea5c4620d429a236f09e92c6e436133e",
+      "slug": "launch-team/launch-date/setting-your-launch-date"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:05.993Z",
+      "id": "3e797703-d0ec-475d-b98c-7480654a9309",
+      "pr": 1511,
+      "previousRecordSHA256": "9b2361bcef43402c8ead70e8ea2f106cb7e6e740036bafeca3b04d13044eeec3",
+      "recordSHA256": "65f50139bdc76d13cf43ed0ecc80b107774ed92e2f03f74d0670d009c78f82ff",
+      "slug": "launch-team/launch-date/transitioning-to-launch-team"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:06.705Z",
+      "id": "99950edb-5c7f-4641-be03-ea5418cd62a0",
+      "pr": 1511,
+      "previousRecordSHA256": "a9c5a20eb768282d9345cb5ba9a130266487a921f1fb3d792c96113332119309",
+      "recordSHA256": "fe021c7511c7144d68bd8b57369574bbe8392eba8840e5eec5382ae9abdec480",
+      "slug": "launch-team/launch-date/variables-that-drive-your-launch-date"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:07.457Z",
+      "id": "410a8fa9-e2f0-4b9a-af7f-6afa4f19fd63",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "12779db9eafc3b736a9bfb0b9346a2cd39a30b6ed842afcbf7e4674ee3591af1",
+      "slug": "launch-team/launch-date/writing-your-launch-plan"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:08.159Z",
+      "id": "982bfe14-47e6-4182-bd65-644a6ac64054",
+      "pr": 1511,
+      "previousRecordSHA256": "dbaa26178fa921556b0be66c9dd854d1486c51b0eefa9dd41a27383bbc2df252",
+      "recordSHA256": "627c7780a63cc5284107ba4bfe9d4bd2485507d1faee572f3b53fa6a14328d94",
+      "slug": "launch-team/leadership/assimilation-leaders-role"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:08.750Z",
+      "id": "5173955b-cafc-49ea-ab3b-fbbcdba2fc67",
+      "pr": 1511,
+      "previousRecordSHA256": "2b73ca3f79e7bf94c7955380b24a4d9b3f943fa590029f683325134406d2e649",
+      "recordSHA256": "8aea8635cca8091138a8fa55fe5d52a3b52ed02ce7e47587365b0ed1b861bafc",
+      "slug": "launch-team/leadership/childrens-ministry-leader-role"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:09.256Z",
+      "id": "4fbc6526-cf54-414c-9554-4884bbb26b5f",
+      "pr": 1511,
+      "previousRecordSHA256": "f7568d457efabaf6b4f591d1f360497c87619bce5bba0c71644543c4344619a3",
+      "recordSHA256": "1237dca96aaf3b7237c19725b139b02d275470ab701d4a4803264054f3a7319f",
+      "slug": "launch-team/leadership/facilities-leader-role"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:09.788Z",
+      "id": "d14a8296-f9c3-41c6-9672-ea2b20e17151",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "59055ae7d069337ab4518a2119891b9cf61c8c1ac56bb5a6a3710c53e9de534d",
+      "slug": "launch-team/leadership/having-an-i-see-in-you-conversation"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:10.267Z",
+      "id": "6d66c53e-8b11-4a20-a809-83209471d53e",
+      "pr": 1511,
+      "previousRecordSHA256": "7104b30fab7752a8aa477a1ef7128bb843dfe3e21ae34755e5b94e09cf4d2b15",
+      "recordSHA256": "38e5a598788bac3683b5340f0d18100858f7d186edea0452aa6ae774f28eaff5",
+      "slug": "launch-team/leadership/launch-coordinator-role"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:10.742Z",
+      "id": "62de8c19-2a66-4c69-8338-2897ca800e9e",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "6a7d7f669904f2da3d1258cefe0b338550da0a6860a1445545aa5920d954cb9c",
+      "slug": "launch-team/leadership/planning-your-sermon-calendar"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:11.201Z",
+      "id": "191f9911-4c4f-407c-83e5-dacfbd7ea2c6",
+      "pr": 1511,
+      "previousRecordSHA256": "94b73f8e4295361c62aa36c40a22e3813d0fa9cbd13dd46be3287bd479da6251",
+      "recordSHA256": "420e784a853f8d13d126aff3138324e22750cfc876aa17d44a11c7351e99a839",
+      "slug": "launch-team/leadership/prayer-leader-role"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:11.660Z",
+      "id": "62d122a5-63dd-4bbf-8110-ac2f63ddccba",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "84795baa432e7097c5470fb719df2643572d913448dda02a7fc3e0a113924020",
+      "slug": "launch-team/leadership/prayer-team-and-care-team"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:12.102Z",
+      "id": "ba9f4117-05f6-4234-b9e7-83cf05d7c38c",
+      "pr": 1511,
+      "previousRecordSHA256": "e3a1c3ec78ad9933aa42ecbebd00dd17e9f9c09342caf8c17cf5ab12dce448ba",
+      "recordSHA256": "9f0d3a986202a7377c3f3abe16fe6d82dd929e33e8a644acbe313d7f440a90a4",
+      "slug": "launch-team/leadership/senior-pastor-role"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:12.538Z",
+      "id": "8cb66f7b-eafb-4537-83a8-4fde8af0b06a",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "6379388d8421f6446d28b93e6b089539a99db6bee73072f136d222671a4ade14",
+      "slug": "launch-team/leadership/spotting-future-leaders"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:13.021Z",
+      "id": "c8de2322-32ee-4db5-8948-d02c601e5d06",
+      "pr": 1511,
+      "previousRecordSHA256": "16a2bed771b1b018dcba54c5e02211b09ceca01f56fe984a4ead741393d5782c",
+      "recordSHA256": "e212cc2aea81641d68dae1863ef2efe88d197b78f35b7140774fa68de7a93d2f",
+      "slug": "launch-team/leadership/worship-leader-role"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:13.492Z",
+      "id": "9c3ee8e5-b2e2-4987-9ef7-760f3eeb9570",
+      "pr": 1511,
+      "previousRecordSHA256": "7592c5260b78465c4a310a2ead012273fad5d8acb74549a542ecf536461d66cd",
+      "recordSHA256": "ddeb0dec482919a16823f13eb7c6cbc52869691641432bf14a3df99a31baf591",
+      "slug": "launch-team/project-management/building-your-gantt-chart"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:13.943Z",
+      "id": "0bc4062b-24af-469b-a7a1-202d8c823a05",
+      "pr": 1511,
+      "previousRecordSHA256": "04046d9fcf1b6c47dd1f4887dc13cf01b8eab02cb4b16b581bb93077a26ae832",
+      "recordSHA256": "f64c79f9972be0719e877ae248d58e981fd35313f2f0e4fa5f471450bee75211",
+      "slug": "post-launch/48-hour-guest-follow-up"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:14.392Z",
+      "id": "4644f897-cd69-4c9a-a7c6-7a9eb907913e",
+      "pr": 1511,
+      "previousRecordSHA256": "ce78a2b05e038370aec4972e9fb4dd53d7cebbc546575cd0a748a2e52552e486",
+      "recordSHA256": "a679515a5ec8b352d35d2132835a91fea8de94e11cf5aed51d31fe0cbec5d1c8",
+      "slug": "post-launch/financial-sustainability"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:14.879Z",
+      "id": "baadd2af-a282-48cd-b687-d0b80a116781",
+      "pr": 1511,
+      "previousRecordSHA256": "557f20cb2683793806ca0e227823405f21d6ea9bde575fe70c729a61664948a4",
+      "recordSHA256": "f104a19b8300e6931c289131a38f03ca5320b5d93e8d9b1916de14569f1a967a",
+      "slug": "post-launch/growth-metrics-to-track"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:15.380Z",
+      "id": "ab984bcf-fed8-4db2-8867-1808e7ee1a92",
+      "pr": 1511,
+      "previousRecordSHA256": "4a9753a1fff851fc158341cb62835a31eb4aacb282d76288c53c308ab8931fca",
+      "recordSHA256": "2e5ff5dd296c527de6ef63e2d1ea8eab33afb32dcb85499174b5fac73971e741",
+      "slug": "post-launch/small-group-launch"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:15.919Z",
+      "id": "3ecaef0f-2b06-439b-aa2b-2c9ffa713fc4",
+      "pr": 1511,
+      "previousRecordSHA256": "7b918904e26984259ba1e9a2ae58182bb3068bf3ec9099a338341a3dde29c957",
+      "recordSHA256": "e90916d5b1d92a2a5701dbd44a00c8f10061e0ecb3df15bcc1c7c6b5c635f371",
+      "slug": "post-launch/the-guest-assimilation-journey"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:16.409Z",
+      "id": "3673a3fa-fe69-4d23-a0ba-59d582d8875e",
+      "pr": 1511,
+      "previousRecordSHA256": "720b7105e7ed28fc1f23f8208c1f51d910e1975e740a89a8f5bd2d4376276cc7",
+      "recordSHA256": "41168603336ffcb6632e08a924d31aee1a0a945018d355406e5db6267131ebdf",
+      "slug": "pre-launch/final-checklist-review"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:16.857Z",
+      "id": "7cb17476-3047-4150-841f-99fd3fb13c67",
+      "pr": 1511,
+      "previousRecordSHA256": "152af5e3f9d9d40d053ee639d82ddce0da5f9cb1415ad81247c855286504f9e1",
+      "recordSHA256": "0e8f41f6e604723d1c569173c0635e434ebbb11d57437f771fbf6ca30640e83c",
+      "slug": "pre-launch/in-service-training-day"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:17.333Z",
+      "id": "9a2df0b6-d4ac-4e50-9406-84a3503908d0",
+      "pr": 1511,
+      "previousRecordSHA256": "d465000cb8b419eb9973befabb9f944d9cda600b41ddbba5f3cee50d5af3427c",
+      "recordSHA256": "1553a77067027fcc427477289ad202767a6c76f68b6a25cb49ed4f699b9d4541",
+      "slug": "pre-launch/launch-team-spiritual-preparation"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:17.776Z",
+      "id": "854652ce-9adb-4daa-86ce-e9291451e1b5",
+      "pr": 1511,
+      "previousRecordSHA256": "cbfbccd5e90dbc99bb580fa0c97d2f84b1fce290b06d2436cee3ea94b6cdd47e",
+      "recordSHA256": "38445ecb6de8554277ea37c97269b7593e2262953ef8534bcad66ccdfc32d6f9",
+      "slug": "pre-launch/operations-setup-teardown"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:18.214Z",
+      "id": "f74da8de-2197-42f4-8a94-70dd501ba9ac",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "0a69160d7620694dfd84806223eb7155860c1408ab9c5f5612a480646d9114a7",
+      "slug": "pre-launch/outreach-events-and-serving-the-community"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:18.662Z",
+      "id": "e40df50c-c13a-4718-a164-85ec107540c8",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "67b5aeb3915f4841962fceeec8fd73ecabc41045b0aa2791f19461e54f7dcfcb",
+      "slug": "pre-launch/planning-a-commissioning-service"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:19.165Z",
+      "id": "f1d60e57-f7dc-4982-b0c8-05392a26c2c2",
+      "pr": 1511,
+      "previousRecordSHA256": "856812f19818170394c531832db5537978a6fe2d81b861f55b3d340b1613fc77",
+      "recordSHA256": "db5c07c5941495c8b1887b9ae121d6467459b1fba39dfa2d39b241faac8ad13c",
+      "slug": "pre-launch/pre-launch-services"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:19.630Z",
+      "id": "bed9db24-6599-4141-b6b6-05ac5cd2a727",
+      "pr": 1511,
+      "previousRecordSHA256": "c36a307641ac5cae2d360d0afb6073cde60e54946b0fa43635bf5730ee5c768a",
+      "recordSHA256": "28567f8000cace9996e0d566897d757118bef3ea4c77b2639e8aed74d1bcf359",
+      "slug": "pre-launch/promotion-channels-guide"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:20.045Z",
+      "id": "9cefbea7-d44f-456a-b34d-f224c6f39e32",
+      "pr": 1511,
+      "previousRecordSHA256": "c5d503628904674cc931d72c53250584da3dcbd2cce93945bc682d0a02d79beb",
+      "recordSHA256": "c7025ca3a7afab8603d7aa563e00c6d5d77a4855e68593de18c257d34ce7988e",
+      "slug": "pre-launch/the-final-3-4-weeks"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:20.480Z",
+      "id": "4b9d1ad2-b4f3-4c5b-b523-ae32bd4f643e",
+      "pr": 1511,
+      "previousRecordSHA256": "6f5ab3c1f4c8b3975b38a33ec09c5a9b05c1f616093fdd1b0b42d93c78313d63",
+      "recordSHA256": "5ba485570dcb3e932a8f3b81c16837cfc910c1ae214e2fa91417f1754d3ef0f1",
+      "slug": "pre-launch/the-promotion-plan"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:20.897Z",
+      "id": "83eff2ba-9b5c-41ba-a5db-f647ea166abe",
+      "pr": 1511,
+      "previousRecordSHA256": "eecac8d82ab5c4e186d76c52403559cccfba0d9e2c81b4795dcf7520540cacc7",
+      "recordSHA256": "c2c8a57e2e3201c671c3f9301c20bdc49f138eb3ee9fd27e39034d920ff02a0f",
+      "slug": "training/boot-camp-overview"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:21.317Z",
+      "id": "3ae30632-f286-4e9f-a0dc-42d64d760805",
+      "pr": 1511,
+      "previousRecordSHA256": "9b94b5085016e7ad5db4c1db1f678d079a6df1be5459751877e453cf9de2f55c",
+      "recordSHA256": "1439e77bb98ffcfd75f740dc4a72c0dda27ff98d0b9fa347d679bdcecea97a7e",
+      "slug": "training/goals-by-launch-sunday"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:21.717Z",
+      "id": "473fc975-d2f6-4395-9db9-96de9660fc78",
+      "pr": 1511,
+      "previousRecordSHA256": "058edfa20256ba06db569d4c3d9040ddb41192d4342a4cf56324641af0258e6c",
+      "recordSHA256": "4a3bdaf67e89565871a01965568fb4d459cfa55adc780bde4cccf42e25ffa425",
+      "slug": "training/launch-team-meeting-objectives"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:22.138Z",
+      "id": "475983db-72d8-4544-9a32-ee4e41904228",
+      "pr": 1511,
+      "previousRecordSHA256": "e2a5981c741f602f9b554dc8f9a59aba849d5c150ff72b57c384c28caaaa9699",
+      "recordSHA256": "74bf0e03e4e894c87e44f62e6365316f8bdcc89e3296df53c7a7349c418badc9",
+      "slug": "training/ministry-specific-training"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:22.604Z",
+      "id": "c406460d-3391-47c2-96f1-ae3d2aa4cde8",
+      "pr": 1511,
+      "previousRecordSHA256": "9f5cfcea39e39e91b0a2482d4176f02e44c7dae4e72cc68da671d69a1a741cae",
+      "recordSHA256": "afdaf181282b5afb7787c2131706258014cacc69659e45782a7d22836fa7a4e3",
+      "slug": "training/peak-performance-training-series"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:23.012Z",
+      "id": "a55fa688-6afd-4a17-978e-afaa2cb4215d",
+      "pr": 1511,
+      "previousRecordSHA256": "986c0d16e6dcd30dcc47ebac4f60c481c58affe0e55e8fb6bfe38d9ced2c6236",
+      "recordSHA256": "d40436d8a3c7458d4f43c36b3eedf0914e41b29ec9eb0194db620ce7b5a102c3",
+      "slug": "training/small-group-101"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:23.424Z",
+      "id": "11d59fc6-91be-435f-85c2-653ea9f37905",
+      "pr": 1511,
+      "previousRecordSHA256": "ac6fcf858d3b287cc17f309a8a830f6754e078ede8e9bb75f7b3f7eafc0b1561",
+      "recordSHA256": "bbff18ac7b7778d230fe78b17b6d632c8575cf26f9809cefc203eb689b479bbf",
+      "slug": "training/training-programs-overview"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:23.865Z",
+      "id": "5e8e4b82-905a-4110-ac3a-a45cb0155365",
+      "pr": 1511,
+      "previousRecordSHA256": "2a3a4c07c735ac7f75f4a3f4c15dc622fac3c310b34d8af6ba184d60b73a758d",
+      "recordSHA256": "35bd7ea342ebe3352674ab054c07b63aa203318d25a08198ac333b052251129e",
+      "slug": "discovery/finding-a-coach-mentor"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:24.299Z",
+      "id": "367a6c6b-7ec3-44e7-95fb-253097125e42",
+      "pr": 1511,
+      "previousRecordSHA256": "882008e4e2762df3210fcd2d89141b58c01cd6dc9a49fc74857b32462639c35b",
+      "recordSHA256": "733f93043cc1b6f521abec8368b11ab6a1bc8c274c8157d839f387c0c5f98aa1",
+      "slug": "discovery/is-church-planting-your-calling"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:24.803Z",
+      "id": "eded80bd-e505-4a56-91d6-67b8d071ef73",
+      "pr": 1511,
+      "previousRecordSHA256": "65ce22bbe9738ace8d0a32eaeac7fa2fcfc8b77112e47b5f71adf96304eb8090",
+      "recordSHA256": "42e4d779139624e81d05e373c811a7b1f3ef6e472abce083d056c59a68af05dd",
+      "slug": "discovery/understanding-the-4-pillars"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:25.305Z",
+      "id": "7af6cd77-a017-4bf8-a5bb-89970035edaf",
+      "pr": 1511,
+      "previousRecordSHA256": "750771029478c9e95e2bd32e9635681aabb5a7deb63083b0263899610de80b6a",
+      "recordSHA256": "8bce7ee3f576b51cfe31f1e512c19ceff42ff0941801fe51dd0db18b80ed015c",
+      "slug": "frameworks/8-critical-success-factors-overview"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:25.745Z",
+      "id": "5ad531de-392b-4de2-af43-40acd84e7fee",
+      "pr": 1511,
+      "previousRecordSHA256": "f43b142070df7a9d86781e3e81f9159055d56f17c98a7d418d3c6c07c25164be",
+      "recordSHA256": "a3ad12ef7529c2994a47bca889dcce89f12ab607127b33b51e2e9f5246a02488",
+      "slug": "frameworks/the-4-cs"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:26.171Z",
+      "id": "3e411a4a-1274-4817-8607-5009acd90b7a",
+      "pr": 1511,
+      "previousRecordSHA256": "0ed789ba0130716a2654e0dd806fb325b95f1f8572975bb6fb3f88f81d542356",
+      "recordSHA256": "042f006bb2fa289cc402dad75d0ee612613be56a6927e99828433e18ddf0503c",
+      "slug": "getting-started/launch-process-goals"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:26.596Z",
+      "id": "74d95d7d-6801-4809-93be-a4bc086f4735",
+      "pr": 1511,
+      "previousRecordSHA256": "1aa63e8c1683725dc878b2f9fd75f3d815d64e8d877a7086da6468c5f0f8066c",
+      "recordSHA256": "3e220fc2ceb280d0571752089506d0f1527fac7b2f4799fba608b5ccc5d3b9b6",
+      "slug": "launch-sunday/5-priority-details"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T11:39:27.041Z",
+      "id": "8425459b-533f-4dce-8ac2-ca95c4cd1598",
+      "pr": 1511,
+      "previousRecordSHA256": "7a1ce2ca060510e1c4c45e2dfff4c189bf4571870e76de32c5fb9837d70a4d0e",
+      "recordSHA256": "ba10f2715b962b31117432499050d4562500e687d162b75e8febae3be9048ac4",
+      "slug": "launch-sunday/partner-organization-coordination"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T17:40:31.297Z",
+      "id": "1dbe3ed0-de68-4bfd-826e-3405f5681459",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "ecddb41f728f9a5d74557afe111f5ed63bc32b805cae26fdf8b57d3703c13aea",
+      "slug": "discovery/planter-assessment-what-to-expect"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T17:40:31.843Z",
+      "id": "b2683701-5be0-4e7a-a8ff-66429f375e9f",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "3faf3ef2eb283cd3b1d10a562c1edbd1a718bf6cb9abc02d1deab17cd87fcad0",
+      "slug": "discovery/training-options-for-planters"
+    },
+    {
+      "approvedBy": "Sebastian",
+      "date": "2026-11-30T17:40:32.402Z",
+      "id": "18f45383-02b3-451b-9e2a-c72b467132e8",
+      "pr": 1511,
+      "previousRecordSHA256": null,
+      "recordSHA256": "9c392b8888763af8d95d38e0ec949bac6d8915e247bf03c0146eb50965bcdf07",
+      "slug": "launch-team/choosing-rent-or-build-out"
     }
   ],
   "revision": "2107df58885c883960422ce7e60719f0adbac0e4",
@@ -5148,7 +6258,7 @@
       "slug": "training"
     }
   ],
-  "seedPayloadSHA256": "f38baeb7f295c6f812e8e50ed4063af21fff179def7f651b3732ca66fc4edf09",
+  "seedPayloadSHA256": "4bb65ff5bd379f88cb930def508086a669a907ae995ea716146b5f12f4ffab76",
   "sourceBranch": "br-autumn-mud-ah4urw7t",
   "templates": [
     {

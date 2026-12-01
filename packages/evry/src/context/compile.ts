@@ -6,8 +6,10 @@ import { z } from "zod";
 import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { verifyArticles, verifyPage } from "../adapters/wiki/reads/index.ts";
+import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
 import type { ConversationEvent, ConversationState, Reference, ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "./actor.ts";
+import type { Residency } from "./residency.ts";
 import { scrub } from "./errors.ts";
 import { LIMITS } from "./limits.ts";
 import { present } from "../runtime/captured.ts";
@@ -16,23 +18,46 @@ import { PHOTO_NAME } from "../attachments/store.ts";
 export const PASTORAL_BOUNDARY =
 	"I help with the church planting work recorded in Everyfield. I can't give pastoral or Biblical counsel, write prayers, or judge whether someone is spiritually ready or qualified. Your church's leaders are the right people for that. I can show what is recorded about a person, such as their stage and history.";
 
+export const PERSONAL_COUNSEL =
+	"I'm sorry you're carrying this, and I'm glad you said it. A season like this deserves a real conversation, so please reach out to your coach, your network or a pastor you trust.";
+
+export const BOUNDARY_TEXT = { pastoral_boundary: PASTORAL_BOUNDARY, personal_counsel: PERSONAL_COUNSEL } as const;
+
 const requestKind = z.strictObject({ kind: z.enum(["application", "capabilities", "pastoral_boundary"]) });
-export type RequestKind = z.infer<typeof requestKind>["kind"];
+const boundaryKind = z.strictObject({ kind: z.enum(["personal_counsel", "pastoral_boundary"]) });
+export type RequestKind = z.infer<typeof requestKind>["kind"] | z.infer<typeof boundaryKind>["kind"];
+
+const classifierCall = (model: LanguageModelV4, text: string, signal: AbortSignal) => ({
+	model,
+	maxRetries: 0,
+	abortSignal: signal,
+	reasoning: "none" as const,
+	maxOutputTokens: 32,
+	prompt: scrub(text),
+	telemetry: { functionId: "evry.classify" },
+});
 
 export async function classifyRequest(model: LanguageModelV4, text: string, signal: AbortSignal) {
-	const { output, usage } = await generateText({
-		model,
-		maxRetries: 0,
-		abortSignal: signal,
-		reasoning: "none",
-		maxOutputTokens: 32,
+	const first = await generateText({
+		...classifierCall(model, text, signal),
 		output: Output.object({ schema: requestKind }),
 		system:
 			"Classify the user's request to EveryField's church-planting assistant. pastoral_boundary: the user asks for pastoral or Biblical counsel, a prayer to be written, or a judgment of a named person's spiritual readiness, maturity or suitability, such as whether someone is spiritually ready to lead. capabilities: the user asks only what the assistant can do in general, such as what it can do or help with, and names nothing to read, find or change. application: anything else, including any request to read, find, change or set something, questions about the church's records, templates, tags, checklists, Wiki, settings or notifications, planning the church's work, such as what to focus on this week, short replies such as yes, records that merely mention prayer, questions about who is in a People stage or who is ready for the pipeline's next step, such as who is ready to be interviewed, and questions about the church's launch, its Launch plan or its phase readiness, such as whether the church is ready to launch or to move to the next phase.",
-		prompt: scrub(text),
-		telemetry: { functionId: "evry.classify" },
 	});
-	return { kind: output.kind, usage };
+	if (first.output.kind !== "pastoral_boundary") return { kind: first.output.kind, usage: first.usage };
+	const second = await generateText({
+		...classifierCall(model, text, signal),
+		output: Output.object({ schema: boundaryKind }),
+		system:
+			"The user's request to EveryField's church-planting assistant is a pastoral request the assistant does not answer. Classify it. personal_counsel: the user shares their own discouragement, doubt about their calling, grief, burnout or another personal struggle, or asks for counsel or support for themselves. pastoral_boundary: anything else, such as a prayer or blessing to be written, what the Bible says about something, or a judgment of a person's spiritual readiness, maturity or suitability.",
+	});
+	return {
+		kind: second.output.kind,
+		usage: {
+			inputTokens: (first.usage.inputTokens ?? 0) + (second.usage.inputTokens ?? 0),
+			outputTokens: (first.usage.outputTokens ?? 0) + (second.usage.outputTokens ?? 0),
+		},
+	};
 }
 
 const AREA_NAMES: Record<string, string> = {
@@ -85,15 +110,30 @@ const OWN_SPACE_ONLY =
 	"I can only work with your own setup and Discovery space. I can't see or change another person's Discovery space or another church's records, so nothing changed.";
 const OWN_DOCUMENTS_ONLY =
 	"I can only work with your own documents. I can't see or change another person's documents, so nothing changed.";
+export const RESIDENCY_RULES = {
+	linked:
+		"I have no residency tool, so I can't read your residency or mark a milestone done. Open [My residency](/my-residency) to see your program, milestones and feedback, and mark a milestone done there. Nothing changed.",
+	ended:
+		"You're no longer linked to a residency, so there is no residency to show. Your Discovery space, reading and documents are still yours. If a sending church invites you again, you can choose to link.",
+} as const;
+const residencyRule = (residency: Residency) =>
+	residency
+		? `\nWhen the user asks about a residency, such as their program, milestones, meetings, director, feedback or notes, or another resident, or asks to mark a milestone done, call no tool, prepare nothing and reply: ${RESIDENCY_RULES[residency]}`
+		: "";
 const SETUP_RULE = "Only the Owner who is setting up this church can answer its setup questions or finish its setup.";
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
 
 const WEEK_COVERAGE =
 	"Not covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too.";
+export const CHURCH_RULES = {
+	ownChurch:
+		"I can only see this church's records, so I can't show people or anything else from another church. Nothing changed.",
+} as const;
 function churchRule(actor: EvryActor) {
 	if (actor.contextKind !== "plant" || actor.role === null) return "";
 	return [
+		`When the user asks to see, find, list or change people or other records from another church, call no tool, prepare nothing and reply: ${CHURCH_RULES.ownChurch}`,
 		"When the user asks what to focus on, answer only with what the Overview, Meetings, People, Tasks and follow-up reads returned, say where each item came from, rank no one, name any read that failed, and end with this line as it is:",
 		WEEK_COVERAGE,
 		"Feedback you prepare goes to the Everyfield team as the user's own words and does nothing else: never offer or promise any change to Everyfield itself.",
@@ -241,10 +281,10 @@ const DISCOVERY_TEMPLATES = [
 const REGION_RULE =
 	"To correct this church's reporting Region, read geography.listReportingRegionCandidates, with the place the user states or none for the saved one. With one candidate propose organizations.correctReportingLocation; with more than one ask which; with none say the official Region list has no Region for that place and prepare nothing.";
 
-function roleRule(actor: EvryActor) {
+function roleRule(actor: EvryActor, residency: Residency) {
 	if (actor.role === null)
 		return actor.contextKind === "account"
-			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}` : ""}\n${ACCOUNT_WIKI}`
+			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}` : ""}\n${ACCOUNT_WIKI}${residencyRule(residency)}`
 			: "";
 	const scope =
 		actor.contextKind === "plant"
@@ -286,88 +326,23 @@ export function describeCatalog(catalog: Catalog) {
 }
 
 const READ_AREAS: Record<string, string> = {
-	people: "Find and count the people in your church, and spot people who may be duplicates.",
-	peopleOrganization:
-		"Read households, tags, skills, the pipeline board and a person's history, and give you the People import template.",
-	peopleAssessments: "Read the interviews, 4 C's assessments, commitment cards and merges recorded for people.",
-	communication: "Find your email drafts, scheduled and sent emails, and who each one reached.",
-	tasks: "Read your church's tasks, their checklists and their history.",
-	followups: "Read follow-ups, who owns each one, and the contact log.",
 	notifications: "Read your notifications and preview your digest.",
-	teams: "Read ministries, serving roles, members and training progress.",
-	phases: "Read your church's phase journey and the exit criteria of each phase.",
-	signals: "Read the manual signals your church has recorded.",
-	meetings: "Read meetings, RSVPs, attendance, evaluations and venues.",
-	seats: "Read who has a seat here and the open invitations.",
-	sharing: "Read what your church shares with each connection.",
-	onboarding: "See where setup stands, or your own Discovery space.",
 	pipeline: "Read your organization's pipeline, sending goals and programs, and draft a program plan.",
-	calendar: "Work out dates and times in your church's time zone, including the daylight saving changes.",
-	wiki: "Find what the Wiki says, what to read next and where you left off.",
-	documents: "Find your church's documents and the Church Document templates.",
-	dashboard: "Read your church's overview: its numbers, recent activity and what setup still needs.",
-	feedback: "Read the feedback you sent about Everyfield and where each one stands.",
-	launch: "Read the Launch plan: the countdown, milestones, Launch history and Launch Sunday's guests.",
-	intelligence:
-		"Read your Plant Intelligence: committed adults, the scorecard, the latest assessment and what changed.",
 	connections: "Read your pending link invitations and the history of your links.",
 	settings: "Read your settings, your organization's profile and your own account name and photo.",
-	geography: "Find the reporting Regions your church's place can have.",
 	oversight: "Read how your plants are doing, as your oversight pages show them, and Network Intelligence.",
 };
-const WIKI_BROWSING =
-	"Browse and search the Wiki, show the guide for the page you're on, say what to read next, and read back your bookmarks, reading history and feedback.";
-const WRITE_AREAS: { prefix: string; except?: string; text: string }[] = [
-	{
-		prefix: "people.",
-		text: "Prepare changes to people for your review: add someone, update their details, move them to another stage, remove them, set or remove a photo, and import a People spreadsheet you checked with me.",
-	},
-	{
-		prefix: "communication.",
-		except: "communication.correctContactLog",
-		text: "Prepare emails for your review: save a draft, then schedule, move, cancel or change a scheduled email.",
-	},
-	{
-		prefix: "teams.",
-		text: "Prepare ministry changes for your review: ministries, roles, members and leaders, meetings, responsibilities and training.",
-	},
-	{
-		prefix: "tasks.",
-		text: "Prepare task and follow-up changes for your review, as your seat allows: new tasks, completing or reopening them, checklists, owners and logging a contact.",
-	},
-	{
-		prefix: "meetings.",
-		text: "Prepare meeting changes for your review, as your seat allows: scheduling, RSVPs, guests, kits and attendance.",
-	},
-	{ prefix: "phases.", text: "Prepare a phase move or a recorded signal for your review." },
+const WRITE_AREAS: { prefix: string; text: string }[] = [
 	{ prefix: "wiki.bookmarks.", text: "Bookmark or rate a Wiki article for your review." },
 	{
 		prefix: "wiki.organizationArticles.",
 		text: "Prepare your organization's own version of a Wiki article for your review: draft it, change its text, publish it or hide it.",
-	},
-	{
-		prefix: "documents.saveNative",
-		text: "Write a document, or change the words of one you have, for your review.",
-	},
-	{
-		prefix: "documents.generate",
-		text: "Fill in a library template, show you a preview, then make the file for your review.",
-	},
-	{
-		prefix: "documents.createFromTemplate",
-		text: "Prepare Church Documents for your review: start one from a template, save a file, archive one or mark your core values.",
-	},
-	{
-		prefix: "seats.",
-		text: "Prepare seat, invitation, church settings, sharing and connection changes for your review.",
 	},
 	{ prefix: "settings.", text: "Change your account name, or remove your account photo, for your review." },
 	{
 		prefix: "associations.revokeInvitation",
 		text: "Resend, withdraw or decline a pending link invitation for your review, as your seat allows.",
 	},
-	{ prefix: "launch.", text: "Prepare Launch plan changes for your review, as your seat allows." },
-	{ prefix: "feedback.", text: "Send feedback about Everyfield after you review it." },
 	{
 		prefix: "pipeline.",
 		text: "Prepare pipeline changes for your review: a stage move, your stages and your sending goals.",
@@ -387,19 +362,6 @@ const WRITE_AREAS: { prefix: string; except?: string; text: string }[] = [
 	{
 		prefix: "organizations.correctReportingLocation",
 		text: "Prepare a correction of your church's reporting Region for your review.",
-	},
-	{
-		prefix: "intelligence.",
-		text: "Prepare a Plant Intelligence refresh, or your feedback on a finding, for your review.",
-	},
-	{
-		prefix: "onboarding.declareJourney",
-		text: "Prepare your church's setup answers for your review, and finish setup.",
-	},
-	{ prefix: "onboarding.createPlant", text: "Prepare starting a new church for your review, with you as its Owner." },
-	{
-		prefix: "discovery.create",
-		text: "Prepare a private Discovery space for your review, to explore church planting first.",
 	},
 	{
 		prefix: "notifications.",
@@ -453,22 +415,77 @@ const comingLater = (catalog: Catalog) =>
 	catalog.context === "account" ? [] : COMING_LATER.filter((c) => !catalog.domains.some((d) => d.domain === c.domain));
 const ROLE_NAME = { owner: "an Owner", admin: "an Admin", member: "a Member" } as const;
 
+const CHURCH_AREAS: [operations: string[], text: string][] = [
+	[
+		["people.listHouseholds"],
+		"People and households: find anyone, see who is in each household and spot possible duplicates.",
+	],
+	[["people.getPipelineData"], "The pipeline: where each person is, and who moved to a new stage."],
+	[["meetings.list"], "Meetings and guests: what's coming up, who is invited, RSVPs and who came."],
+	[["tasks.list"], "Tasks and follow-ups: what's due, who owns it and who has been contacted."],
+	[
+		["launch.readWorkspace", "dashboard.metrics"],
+		"The launch plan and church overview: the countdown, milestones and your church's numbers.",
+	],
+	[
+		["wiki.search", "documents.listOwned"],
+		"Wiki and documents: what the Wiki says, what to read next and your church's documents.",
+	],
+	[["people.previewImport"], "A spreadsheet: check a People spreadsheet row by row before anything is imported."],
+];
+const OWNER_CHANGES: [operation: string, text: string][] = [
+	["people.createPerson", "people"],
+	["people.changeStatus", "stage moves"],
+	["communication.saveDraft", "emails"],
+	["tasks.create", "tasks and follow-ups"],
+	["meetings.edit", "meetings"],
+	["teams.create", "ministries"],
+	["launch.schedule", "the launch plan"],
+	["plant.updateProfile", "church settings"],
+];
+const MEMBER_CHANGES: [operation: string, text: string][] = [
+	["tasks.complete", "completing or reopening your tasks and checklists"],
+	["followups.recordOutcome", "recording how a follow-up went"],
+	["meetings.saveOwnRsvp", "your RSVPs"],
+	["meetings.checkIn", "taking attendance"],
+	["wiki.bookmarks.set", "Wiki bookmarks"],
+	["notifications.setPreferences", "your own notifications"],
+];
+const CHURCH_COMING_LATER = "finding who was added in a given week or month";
+const spoken = (items: string[]) =>
+	items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? "");
+
+function churchCapabilities(catalog: Catalog, actor: Pick<EvryActor, "role">) {
+	const reads = new Set(catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
+	const writes = new Set(catalog.reviewedWrites.map((w) => w.operation));
+	const member = actor.role === "member";
+	const changes = (member ? MEMBER_CHANGES : OWNER_CHANGES).filter(([op]) => writes.has(op)).map(([, t]) => t);
+	return [
+		"I help with the church planting work recorded in Everyfield for this church:",
+		...CHURCH_AREAS.filter(([ops]) => ops.every((op) => reads.has(op))).map(([, line]) => "- " + line),
+		"",
+		...(changes.length
+			? [
+					member
+						? `I can also prepare a few changes of your own: ${spoken(changes)}.`
+						: `I can also prepare changes for your approval: ${spoken(changes)}.`,
+				]
+			: []),
+		...(member ? ["Changes to people, emails and imports are made by an Owner or Admin of this church."] : []),
+		...(writes.size ? ["Nothing changes until you approve it in the app."] : []),
+		`Coming later: ${CHURCH_COMING_LATER}.`,
+		"I don't give pastoral counsel or judge anyone's spiritual readiness.",
+	].join("\n");
+}
+
 export function capabilitiesAnswer(catalog: Catalog, actor: Pick<EvryActor, "role">) {
+	if (catalog.context === "plant") return churchCapabilities(catalog, actor);
 	const own = catalog.context === "account";
 	const reads = catalog.domains
 		.map((d) => (own ? ACCOUNT_READ_AREAS : READ_AREAS)[d.domain])
 		.filter((t): t is string => !!t);
-	const ops = new Set(catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
-	if (ops.has("wiki.contextGuide"))
-		reads.splice(
-			reads.findIndex((text) => text === READ_AREAS.wiki),
-			1,
-			WIKI_BROWSING,
-		);
-	if (ops.has("people.previewImport"))
-		reads.push("Check a People spreadsheet you attach here, row by row, before anything is imported.");
 	const writes = (own ? ACCOUNT_WRITE_AREAS : WRITE_AREAS).filter((a) =>
-		catalog.reviewedWrites.some((w) => w.operation.startsWith(a.prefix) && w.operation !== a.except),
+		catalog.reviewedWrites.some((w) => w.operation.startsWith(a.prefix)),
 	);
 	const lines = reads.length
 		? ["Here is what I can do for you here:", ...reads.map((r) => "- " + r), ...writes.map((w) => "- " + w.text)]
@@ -484,7 +501,9 @@ export function capabilitiesAnswer(catalog: Catalog, actor: Pick<EvryActor, "rol
 	lines.push("", "I can't give pastoral counsel, write prayers or judge anyone's spiritual readiness.");
 	return lines.join("\n");
 }
-export type VerifiedReference = { kind: "person" | "photo" | "article" | "page"; id: string; label: string };
+export type VerifiedReference =
+	| { kind: "person" | "photo" | "article" | "page"; id: string; label: string }
+	| { kind: "meeting"; id: string; label: string; started: boolean };
 
 export async function resolveReferences(
 	db: Database,
@@ -511,7 +530,9 @@ export async function resolveReferences(
 		actor,
 		bounded.flatMap((r) => (r.kind === "page" ? [r.route] : [])),
 	);
-	return [...people, ...attached, ...(await verifyArticles(db, actor, slugs)), ...pages];
+	const meeting = bounded.flatMap((r) => (r.kind === "meeting" ? [r.id] : []))[0];
+	const meetings = await verifyMeeting(db, actor, meeting, new Date());
+	return [...people, ...attached, ...(await verifyArticles(db, actor, slugs)), ...pages, ...meetings];
 }
 
 function taskRules(catalog: Catalog) {
@@ -531,6 +552,13 @@ function taskRules(catalog: Catalog) {
 		`For what to focus on this week, read ${dashboard ? "the next steps Overview offers (dashboard.availableActions), " : ""}the tasks due this week (tasks.list due this_week), ${meetings ? "the upcoming meetings (meetings.list window upcoming), " : ""}the open follow-ups (tasks.listFollowUpOwners) and the pipeline board, then list items from each with where it came from and its owner and date where recorded${meetings ? "" : ", and name meetings as an area you couldn't read"}. Never rank people by spiritual judgment or invent priorities or items. End with this line as it is: ${WEEK_COVERAGE}`,
 		...planRules(catalog),
 	];
+}
+
+const CONTACT_WRITES = ["meetings.createGuestContact", "meetings.createWalkInContact"];
+function openMeetingRule(catalog: Catalog, refs: readonly VerifiedReference[]) {
+	if (!refs.some((r) => r.kind === "meeting")) return "";
+	if (!CONTACT_WRITES.every((op) => catalog.reviewedWrites.some((w) => w.operation === op))) return "";
+	return "The meeting reference is the meeting the user has open. When the user asks to add a walk-in, a guest or a new person and names no other meeting, use that meeting: don't ask which one. When its started is true, propose meetings.createWalkInContact on it. When started is false the meeting is upcoming: propose meetings.createGuestContact on it without attended, and say attendance can't be recorded before the meeting starts, so the review adds them to its guest list. Use only the name and contact details the user gave: never add a surname, email or phone.";
 }
 
 export const PLAN_WRITES = [
@@ -582,6 +610,11 @@ const ACCOUNT_WIKI = [
 	...WIKI_ANSWERS,
 	...WIKI_SECTIONS,
 	"This is the public Wiki: no organization's own articles are in it. No tool here edits the Wiki or reads or changes the user's reading progress, bookmarks or feedback.",
+].join(" ");
+const ORGANIZATION_WIKI = [
+	...WIKI_ANSWERS,
+	...WIKI_SECTIONS,
+	"This is your organization's Wiki as its Wiki page shows it, with any version of an article your organization or one it is linked to has published. No tool here reads or changes the user's reading progress, bookmarks or feedback.",
 ].join(" ");
 const PAGE_GUIDE_RULE = [
 	...WIKI_SECTIONS,
@@ -660,6 +693,7 @@ export function compileContext(input: {
 	now: Date;
 	state?: ConversationState | null;
 	settingsGuidance?: boolean;
+	residency?: Residency;
 }) {
 	const turns: ModelMessage[] = [];
 	for (const e of input.history) {
@@ -677,7 +711,7 @@ export function compileContext(input: {
 						"These are done only in Settings, never with a tool or a review card. When the user asks for one, reply with its answer, link included:",
 						...SETTINGS_ONLY.map((s) => `- ${s.request}: ${s.answer}`),
 					].join("\n"),
-					roleRule(input.actor),
+					roleRule(input.actor, input.residency ?? null),
 					churchRule(input.actor),
 				];
 	const { role } = input.actor;
@@ -735,6 +769,7 @@ export function compileContext(input: {
 		...taskRules(input.catalog),
 		recordedJudgments(input.catalog),
 		input.actor.contextKind === "plant" && input.catalog.domains.some((d) => d.domain === "wiki") ? WIKI_RULE : "",
+		input.actor.owner.kind === "organization" && ops.has("wiki.search") ? ORGANIZATION_WIKI : "",
 		ops.has("wiki.contextGuide") ? PAGE_GUIDE_RULE : "",
 		...guidance,
 		`Context: ${input.actor.contextKind}. Current time (trusted server clock): ${input.now.toISOString()}.`,
@@ -744,6 +779,7 @@ export function compileContext(input: {
 			? "When asked about something this seat does not include, say that sentence as written and never answer it from other records."
 			: "",
 		refs.length ? "Verified references on the user's page: " + scrub(JSON.stringify(refs)) : "",
+		openMeetingRule(input.catalog, refs),
 	];
 	const join = (parts: string[]) => parts.filter(Boolean).join("\n\n");
 	const current: ModelMessage = { role: "user", content: scrub(input.text) };
