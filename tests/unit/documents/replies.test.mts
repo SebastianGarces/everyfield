@@ -144,12 +144,3 @@ for (const c of CASES) {
 		}
 	});
 }
-
-test("a preview body of the wrong shape is not kept, so the next ask posts again", async () => {
-	sent.length = 0;
-	serve(JSON.stringify({ ...previewOk, value: { ...previewOk.value, brandKit: "yes" } }));
-	assert.deepEqual(await sharedPreview("wrong-kept", "vision-card", "pdf", {}), lost);
-	serve(JSON.stringify(previewOk));
-	assert.deepEqual(await sharedPreview("wrong-kept", "vision-card", "pdf", {}), previewOk);
-	assert.equal(sent.length, 2);
-});

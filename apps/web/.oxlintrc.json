@@ -1404,12 +1404,6 @@
 			}
 		},
 		{
-			"files": ["src/**"],
-			"rules": {
-				"everyfield/no-json-cast": "error"
-			}
-		},
-		{
 			"files": [
 				"src/**/model.ts",
 				"src/**/*-model.ts",
@@ -1566,7 +1560,8 @@
 		{
 			"files": ["src/**"],
 			"rules": {
-				"everyfield/no-double-cast": "error"
+				"everyfield/no-double-cast": "error",
+				"everyfield/no-json-cast": "error"
 			}
 		},
 		{
