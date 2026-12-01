@@ -65,6 +65,7 @@ test("a thumbnail and the preview of the same template and values post one previ
 			missing: [],
 			complete: true,
 			artifact: "JVBE",
+			brandKit: false,
 		};
 		return new Response(JSON.stringify({ status: "ok", value }));
 	}) as typeof fetch;

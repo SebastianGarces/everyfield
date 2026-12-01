@@ -1,14 +1,18 @@
+import type { Lost } from "@everyfield/contracts/common";
 import {
 	MERGE_BYTES_MAX,
-	type contextResult,
+	contextResult,
+	documentsError,
+	ownedDocument,
+	previewResult,
+	savedExport,
 	type documentCategory,
 	type documentFormat,
 	type generatedDocument,
-	type ownedDocument,
 	type ownedListItem,
 	type templateView,
 } from "@everyfield/contracts/documents";
-import type { z } from "zod";
+import { z } from "zod";
 
 export type Template = z.infer<typeof templateView>;
 export type Format = z.infer<typeof documentFormat>;
@@ -16,13 +20,19 @@ export type Category = z.infer<typeof documentCategory>;
 export type CategoryFilter = Category | "all";
 export type FieldSource = z.infer<typeof contextResult>["fields"][number]["source"];
 
-export type Resolved = {
-	templateId: string;
-	format: Format;
-	fields: z.infer<typeof contextResult>["fields"];
-	missing: string[];
-	complete: boolean;
-};
+const resolved = z
+	.object(contextResult.shape)
+	.pick({ templateId: true, format: true, fields: true, missing: true, complete: true });
+export type Resolved = z.infer<typeof resolved>;
+
+export const previewReply = z.discriminatedUnion("status", [
+	z.object({
+		status: z.literal("ok"),
+		value: resolved.extend({ artifact: previewResult.shape.artifact, brandKit: previewResult.shape.brandKit }),
+	}),
+	z.object({ status: z.literal("refused"), code: z.string(), path: z.string().optional() }),
+]);
+export type PreviewReply = z.infer<typeof previewReply> | Lost;
 
 export type DocumentsQuery = {
 	template: string | null;
@@ -192,12 +202,27 @@ export type SavedFile = Pick<
 >;
 
 export type OwnedView = Pick<z.infer<typeof ownedListItem>, "id" | "kind" | "title" | "archived">;
-export type WrittenView = Pick<
-	z.infer<typeof ownedDocument>,
-	"id" | "kind" | "title" | "body" | "revision" | "archived" | "textRevision"
-> & {
-	copied: boolean;
-};
+const written = z
+	.object(ownedDocument.shape)
+	.pick({ id: true, kind: true, title: true, body: true, revision: true, archived: true, textRevision: true })
+	.extend({ copied: z.boolean() });
+export type WrittenView = z.infer<typeof written>;
+
+export const writtenOutcome = z.discriminatedUnion("status", [
+	z.object({ status: z.literal("ok"), value: written }),
+	z.object({
+		status: z.literal("refused"),
+		code: z.enum(documentsError.options.map((error) => error.shape.code.value)),
+		problem: z.string().optional(),
+		path: z.string().optional(),
+	}),
+]);
+
+export const exportResult = z.discriminatedUnion("status", [
+	z.object({ status: z.literal("saved"), saved: savedExport }),
+	z.object({ status: z.literal("refused"), message: z.string() }),
+]);
+export type ExportResult = z.infer<typeof exportResult> | Lost;
 export function writtenView(value: z.infer<typeof ownedDocument>): WrittenView {
 	return {
 		id: value.id,

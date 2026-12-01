@@ -1404,12 +1404,7 @@
 			}
 		},
 		{
-			"files": [
-				"src/features/evry/**",
-				"src/features/organizations/import/**",
-				"src/features/people/import-export/**",
-				"src/features/settings/brand/**"
-			],
+			"files": ["src/**"],
 			"rules": {
 				"everyfield/no-json-cast": "error"
 			}
