@@ -9,6 +9,7 @@ import { verifyArticles, verifyPage } from "../adapters/wiki/reads/index.ts";
 import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
 import type { ConversationEvent, ConversationState, Reference, ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "./actor.ts";
+import type { Residency } from "./residency.ts";
 import { scrub } from "./errors.ts";
 import { LIMITS } from "./limits.ts";
 import { present } from "../runtime/captured.ts";
@@ -109,6 +110,16 @@ const OWN_SPACE_ONLY =
 	"I can only work with your own setup and Discovery space. I can't see or change another person's Discovery space or another church's records, so nothing changed.";
 const OWN_DOCUMENTS_ONLY =
 	"I can only work with your own documents. I can't see or change another person's documents, so nothing changed.";
+export const RESIDENCY_RULES = {
+	linked:
+		"I have no residency tool, so I can't read your residency or mark a milestone done. Open [My residency](/my-residency) to see your program, milestones and feedback, and mark a milestone done there. Nothing changed.",
+	ended:
+		"You're no longer linked to a residency, so there is no residency to show. Your Discovery space, reading and documents are still yours. If a sending church invites you again, you can choose to link.",
+} as const;
+const residencyRule = (residency: Residency) =>
+	residency
+		? `\nWhen the user asks about a residency, such as their program, milestones, meetings, director, feedback or notes, or another resident, or asks to mark a milestone done, call no tool, prepare nothing and reply: ${RESIDENCY_RULES[residency]}`
+		: "";
 const SETUP_RULE = "Only the Owner who is setting up this church can answer its setup questions or finish its setup.";
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
@@ -270,10 +281,10 @@ const DISCOVERY_TEMPLATES = [
 const REGION_RULE =
 	"To correct this church's reporting Region, read geography.listReportingRegionCandidates, with the place the user states or none for the saved one. With one candidate propose organizations.correctReportingLocation; with more than one ask which; with none say the official Region list has no Region for that place and prepare nothing.";
 
-function roleRule(actor: EvryActor) {
+function roleRule(actor: EvryActor, residency: Residency) {
 	if (actor.role === null)
 		return actor.contextKind === "account"
-			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}` : ""}\n${ACCOUNT_WIKI}`
+			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}` : ""}\n${ACCOUNT_WIKI}${residencyRule(residency)}`
 			: "";
 	const scope =
 		actor.contextKind === "plant"
@@ -592,6 +603,11 @@ const ACCOUNT_WIKI = [
 	...WIKI_SECTIONS,
 	"This is the public Wiki: no organization's own articles are in it. No tool here edits the Wiki or reads or changes the user's reading progress, bookmarks or feedback.",
 ].join(" ");
+const ORGANIZATION_WIKI = [
+	...WIKI_ANSWERS,
+	...WIKI_SECTIONS,
+	"This is your organization's Wiki as its Wiki page shows it, with any version of an article your organization or one it is linked to has published. No tool here reads or changes the user's reading progress, bookmarks or feedback.",
+].join(" ");
 const PAGE_GUIDE_RULE = [
 	...WIKI_SECTIONS,
 	"For the guide to a page, call wiki.contextGuide with the page the user names, or else the page reference. With neither, ask which page. When that page has no guide, say it has none; wiki.recommendForPhase suggestions are not a page's guide.",
@@ -669,6 +685,7 @@ export function compileContext(input: {
 	now: Date;
 	state?: ConversationState | null;
 	settingsGuidance?: boolean;
+	residency?: Residency;
 }) {
 	const turns: ModelMessage[] = [];
 	for (const e of input.history) {
@@ -686,7 +703,7 @@ export function compileContext(input: {
 						"These are done only in Settings, never with a tool or a review card. When the user asks for one, reply with its answer, link included:",
 						...SETTINGS_ONLY.map((s) => `- ${s.request}: ${s.answer}`),
 					].join("\n"),
-					roleRule(input.actor),
+					roleRule(input.actor, input.residency ?? null),
 					churchRule(input.actor),
 				];
 	const { role } = input.actor;
@@ -741,6 +758,7 @@ export function compileContext(input: {
 		...taskRules(input.catalog),
 		recordedJudgments(input.catalog),
 		input.actor.contextKind === "plant" && input.catalog.domains.some((d) => d.domain === "wiki") ? WIKI_RULE : "",
+		input.actor.owner.kind === "organization" && ops.has("wiki.search") ? ORGANIZATION_WIKI : "",
 		ops.has("wiki.contextGuide") ? PAGE_GUIDE_RULE : "",
 		...guidance,
 		`Context: ${input.actor.contextKind}. Current time (trusted server clock): ${input.now.toISOString()}.`,

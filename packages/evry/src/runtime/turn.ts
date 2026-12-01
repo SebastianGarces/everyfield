@@ -7,6 +7,7 @@ import { liveRowKeys } from "../conversations/liveness.ts";
 import type { ReadAdapter, SourceResult } from "../catalog/types.ts";
 import { sameContext, type EvryActor } from "../context/actor.ts";
 import { resolveSelf } from "../context/self.ts";
+import { resolveResidency } from "../context/residency.ts";
 import {
 	BOUNDARY_TEXT,
 	capabilitiesAnswer,
@@ -162,6 +163,7 @@ async function run(
 			throw new EvryRefusal("access_denied");
 		const selfPersonId = await traced("self row", () => resolveSelf(db, checked));
 		const actor: EvryActor = { ...checked, selfPersonId };
+		const residency = await traced("residency", () => resolveResidency(db, actor));
 		if (deps.model.status !== "qualified") throw new EvryRefusal("model_unavailable");
 		if (deps.model.spend) meter = meteredModel(db, deps.model.model, deps.model.spend);
 		const model = meter?.model ?? deps.model.model;
@@ -194,6 +196,7 @@ async function run(
 				references,
 				now: deps.now?.() ?? new Date(),
 				state,
+				residency,
 			});
 		};
 		const context = await compile();

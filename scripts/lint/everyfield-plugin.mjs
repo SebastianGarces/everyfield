@@ -4741,11 +4741,23 @@ const jsonRead = (node) => {
 		at.callee.property.name === "json"
 	);
 };
+const heldJsonRead = (context, node) => {
+	let at = node;
+	while (at?.type === "ParenthesizedExpression") at = at.expression;
+	if (at?.type !== "Identifier") return false;
+	for (let scope = context.sourceCode.getScope(at); scope; scope = scope.upper) {
+		const variable = scope.set?.get(at.name);
+		if (variable)
+			return variable.defs.some((def) => def.node?.type === "VariableDeclarator" && jsonRead(def.node.init));
+	}
+	return false;
+};
 const noJsonCast = {
 	meta: { type: "problem" },
 	create(context) {
 		const check = (node) => {
-			if (jsonRead(node.expression)) context.report({ node, message: JSON_CAST_MESSAGE });
+			if (jsonRead(node.expression) || heldJsonRead(context, node.expression))
+				context.report({ node, message: JSON_CAST_MESSAGE });
 		};
 		return { TSAsExpression: check, TSTypeAssertion: check };
 	},
@@ -5025,6 +5037,31 @@ const noStoreHeader = {
 	},
 };
 
+const REVISION_BUMP_MESSAGE =
+	"This bumps a revision by hand. Use nextRevision(revision) from @everyfield/contracts/common.";
+const bigIntCall = (node) => {
+	const at = unwrapped(node);
+	return at?.type === "CallExpression" && at.callee.type === "Identifier" && at.callee.name === "BigInt";
+};
+const bigIntOne = (node) => {
+	const at = unwrapped(node);
+	return at?.type === "Literal" && at.bigint === "1";
+};
+const revisionBump = {
+	meta: { type: "problem" },
+	create(context) {
+		return {
+			BinaryExpression(node) {
+				if (
+					node.operator === "+" &&
+					((bigIntCall(node.left) && bigIntOne(node.right)) || (bigIntOne(node.left) && bigIntCall(node.right)))
+				)
+					context.report({ node, message: REVISION_BUMP_MESSAGE });
+			},
+		};
+	},
+};
+
 export default {
 	meta: { name: "everyfield" },
 	rules: {
@@ -5094,6 +5131,7 @@ export default {
 		"count-text": countText,
 		"lost-outcome": lostOutcome,
 		"no-store-header": noStoreHeader,
+		"revision-bump": revisionBump,
 		"no-json-cast": noJsonCast,
 		"civil-day": civilDay,
 		"stable-ref": stableRef,

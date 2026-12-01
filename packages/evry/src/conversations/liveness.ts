@@ -13,9 +13,11 @@ export const articleLive = (id: SQL, plant: SQL) =>
 	sql`EXISTS(SELECT FROM article_revision wiki_r WHERE wiki_r.id=${id} AND (
 		(wiki_r.tenant_id='00000000-0000-0000-0000-000000000000'::uuid
 			AND wiki_r.release_id=(SELECT wiki_a.release_id FROM reference_activation wiki_a ORDER BY wiki_a.activation_number DESC LIMIT 1))
-		OR EXISTS(SELECT FROM article_editor_state wiki_e JOIN affiliation wiki_f ON wiki_f.organization_id=wiki_e.organization_id
+		OR EXISTS(SELECT FROM article_editor_state wiki_e
 			WHERE wiki_e.current_revision_id=wiki_r.id AND wiki_e.organization_id=wiki_r.tenant_id AND wiki_e.state='published'
-				AND wiki_f.plant_id=${plant} AND wiki_f.ended_at IS NULL AND wiki_f.share_wiki)))`;
+				AND (wiki_e.organization_id=${plant} OR EXISTS(SELECT FROM affiliation wiki_f
+					WHERE wiki_f.organization_id=wiki_e.organization_id AND wiki_f.plant_id=${plant} AND wiki_f.ended_at IS NULL
+						AND wiki_f.share_wiki)))))`;
 
 const CATEGORY_FIELDS: [field: string, category: string][] = [
 	["health", "shared_findings"],

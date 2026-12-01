@@ -7,9 +7,9 @@ import { CHANNEL_LABEL } from "../../followups/model.ts";
 import { STAGE_LABEL, type StageValue } from "../../people/model.ts";
 import { CATEGORY_LABEL } from "../../tasks/model.ts";
 import { CATEGORY_TEXT } from "../../settings/model.ts";
-import type { SourceResult, SourceRow } from "./model.ts";
+import type { REVIEW_ONLY_KINDS, SourceResult, SourceRow } from "./model.ts";
 
-type Kind = SourceRow["kind"];
+type Kind = Exclude<SourceRow["kind"], (typeof REVIEW_ONLY_KINDS)[number]>;
 export type Glyph = "person" | "people" | Exclude<Kind, "person" | "import">;
 
 type OpView = {

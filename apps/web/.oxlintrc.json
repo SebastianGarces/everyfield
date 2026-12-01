@@ -1399,11 +1399,13 @@
 				"everyfield/count-text": "error",
 				"everyfield/civil-day": "error",
 				"everyfield/lost-outcome": "error",
-				"everyfield/no-store-header": "error"
+				"everyfield/no-store-header": "error",
+				"everyfield/revision-bump": "error"
 			}
 		},
 		{
 			"files": [
+				"src/features/evry/**",
 				"src/features/organizations/import/**",
 				"src/features/people/import-export/**",
 				"src/features/settings/brand/**"
