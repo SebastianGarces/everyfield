@@ -1,4 +1,4 @@
-import type { AppAssetPath } from "@everyfield/contracts/common";
+import { nextRevision, type AppAssetPath } from "@everyfield/contracts/common";
 import {
 	ASSET_SLOTS,
 	DEFAULT_BODY_FONT,
@@ -121,7 +121,7 @@ export function createFixtureBrand({
 				next.assets[slot] = null;
 			if (!next.primaryColor) return refuse("primary_required");
 			data = next;
-			revision = String(BigInt(revision) + 1n);
+			revision = nextRevision(revision);
 			return { status: "ok", value: kitOf(data, revision) };
 		},
 		async requestUpload(raw) {
@@ -160,7 +160,7 @@ export function createFixtureBrand({
 			if (expectedRevision !== revision) return refuse("conflict");
 			if (!served.has(uploadId) || staged.get(uploadId)?.slot !== slot) return refuse("unavailable");
 			data = { ...data, assets: { ...data.assets, [slot]: { fileId: uploadId, alt: altText } } };
-			revision = String(BigInt(revision) + 1n);
+			revision = nextRevision(revision);
 			return { status: "ok", value: kitOf(data, revision) };
 		},
 		async suggestColors(raw) {
