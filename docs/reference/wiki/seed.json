@@ -2327,7 +2327,7 @@
       ],
       "section_id": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/nonprofit-postage-rates",
-      "sort_order": 4,
+      "sort_order": 6,
       "status": "published",
       "title": "Nonprofit Postage Rates",
       "updated_at": "2026-10-15T23:05:45.165Z"
@@ -2349,7 +2349,7 @@
       ],
       "section_id": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/keeping-a-corporate-records-binder",
-      "sort_order": 4,
+      "sort_order": 5,
       "status": "published",
       "title": "Keeping a Corporate Records Binder",
       "updated_at": "2026-10-15T23:06:16.426Z"
@@ -2507,7 +2507,7 @@
       ],
       "section_id": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/church-calendar-and-kids-pre-registration-tools",
-      "sort_order": 6,
+      "sort_order": 7,
       "status": "published",
       "title": "Church Calendar and Kids' Pre-Registration Tools",
       "updated_at": "2026-11-30T11:38:38.298Z"
@@ -2576,7 +2576,7 @@
       ],
       "section_id": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/state-sales-and-property-tax-exemptions",
-      "sort_order": 5,
+      "sort_order": 8,
       "status": "published",
       "title": "State Sales and Property Tax Exemptions",
       "updated_at": "2026-10-17T03:53:19.714Z"
@@ -2621,7 +2621,7 @@
       ],
       "section_id": "3cac54b0-badf-4116-9c42-05b26fd53f70",
       "slug": "administrative/technology/website-analytics-and-search-basics",
-      "sort_order": 5,
+      "sort_order": 6,
       "status": "published",
       "title": "Website Analytics and Search Basics",
       "updated_at": "2026-10-17T03:55:11.230Z"
@@ -2664,7 +2664,7 @@
       ],
       "section_id": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/hr-records-and-required-forms",
-      "sort_order": 5,
+      "sort_order": 7,
       "status": "published",
       "title": "HR Records and Required Forms",
       "updated_at": "2026-10-17T03:57:29.895Z"
@@ -2800,7 +2800,7 @@
       ],
       "section_id": "4ece2273-e203-4365-9c64-c48cffd0efe9",
       "slug": "launch-team/volunteer-background-check-process",
-      "sort_order": 10,
+      "sort_order": 11,
       "status": "published",
       "title": "Volunteer Background Check Process",
       "updated_at": "2026-10-23T06:24:47.676Z"
@@ -2915,7 +2915,7 @@
       ],
       "section_id": "490f9033-67a0-4372-94b1-2af78e0d7f07",
       "slug": "administrative/legal/staff-policy-manual-and-official-communications",
-      "sort_order": 6,
+      "sort_order": 9,
       "status": "published",
       "title": "Staff Policy Manual and Official Communications",
       "updated_at": "2026-11-30T11:38:33.265Z"

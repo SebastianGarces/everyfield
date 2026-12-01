@@ -1,4 +1,5 @@
 import { appPage } from "@everyfield/contracts/wiki";
+import { z } from "zod";
 import { plainText } from "../../../components/markdown.ts";
 import type { Review } from "../review/model.ts";
 
@@ -14,35 +15,48 @@ export type Conversation = {
 	discovery: boolean;
 };
 
-type ErrorCode =
-	| "not_found"
-	| "access_denied"
-	| "church_changed"
-	| "discovery_read_only"
-	| "invalid_input"
-	| "run_active"
-	| "model_unavailable"
-	| "model_paused"
-	| "evry_unavailable"
-	| "mail_paused"
-	| "source_unavailable"
-	| "interrupted"
-	| "review_changed"
-	| "review_expired"
-	| "review_closed"
-	| "photo_unavailable"
-	| "not_assigned"
-	| "assignee_ineligible"
-	| "owner_ineligible"
-	| "question_limit"
-	| "unknown";
+const errorCode = z.enum([
+	"not_found",
+	"access_denied",
+	"church_changed",
+	"discovery_read_only",
+	"invalid_input",
+	"run_active",
+	"model_unavailable",
+	"model_paused",
+	"evry_unavailable",
+	"mail_paused",
+	"source_unavailable",
+	"interrupted",
+	"review_changed",
+	"review_expired",
+	"review_closed",
+	"photo_unavailable",
+	"attachment_elsewhere",
+	"attachment_gone",
+	"file_changed",
+	"review_limit",
+	"already_applied",
+	"not_assigned",
+	"assignee_ineligible",
+	"owner_ineligible",
+	"offer_answered",
+	"invalid_subject",
+	"dependency_cycle",
+	"protected_owner",
+	"question_limit",
+	"unknown",
+]);
+type ErrorCode = z.infer<typeof errorCode>;
 
-export type ProjectedError = {
-	code: ErrorCode;
-	correlationId: string;
-	retry: "never" | "same_request" | "new_turn";
-	outcome: "unknown" | "refused";
-};
+const projectedError = z.object({
+	code: errorCode,
+	correlationId: z.string().min(1),
+	retry: z.enum(["never", "same_request", "new_turn"]),
+	outcome: z.enum(["unknown", "refused"]),
+});
+export type ProjectedError = z.infer<typeof projectedError>;
+export const errorReply = z.object({ error: projectedError });
 
 export type Reference =
 	| { kind: "person" | "photo" | "meeting"; id: string }

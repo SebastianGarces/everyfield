@@ -37,7 +37,7 @@ import {
 	toast,
 	ProblemText,
 } from "@everyfield/ui/controls";
-import { counted, countWord, instant } from "@everyfield/contracts/common";
+import { counted, countWord, instant, nextRevision } from "@everyfield/contracts/common";
 import { answeringStatuses } from "@everyfield/contracts/meetings";
 import { listPhotoRoute, type PersonPhoto } from "@everyfield/contracts/people";
 import { Avatar, DataTable, StatusBadge, type Column } from "@everyfield/ui/display";
@@ -94,7 +94,6 @@ export type GuestForm = (
 ) & { problem?: string };
 
 const STATE_NOTE = { retired: "Retired", merged: "Merged", live: null } as const;
-const nextRevision = (r: string) => String(BigInt(r) + 1n) as Guest["revision"];
 const EMPTY_ADD: AddDraft = {
 	mode: "existing",
 	people: [],

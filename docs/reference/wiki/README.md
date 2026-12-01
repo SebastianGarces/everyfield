@@ -10,6 +10,13 @@ verification record. Approved new versions update this living copy only.
 versions. `bin/wiki check-seed` verifies the living hashes and checks that the original bootstrap
 payload still has its original hash. Historical chunk/embedding evidence stays unchanged.
 
+[steps.json](steps.json) holds the suggested tasks shown below Everyfield Source articles. Each entry names an
+article by its seed `articleId` and `slug` and lists its steps in order. A step has a `key` (lowercase words joined by
+hyphens, unique across the file), a `title`, a `description`, a one-line `reason` and optional `subtasks` (titles).
+Reasons are benchmarks, never requirements, and say "church plant". Phase checklists in
+`packages/domain/src/tasks/catalog.ts` refer to steps by key, so a step's text lives only here. A key stays the same
+once released: tasks remember the step they came from by its key.
+
 One JSON file holds one draft at `drafts/<slug>.json`, with directories mirroring the slug.
 For example, `drafts/administrative/legal/obtaining-an-ein.json`. The unchanged research backlog is
 [backlog.json](backlog.json). Follow the [Wiki article skill](../../../.agents/skills/wiki-article/SKILL.md).
