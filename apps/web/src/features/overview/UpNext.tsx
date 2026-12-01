@@ -47,14 +47,16 @@ export function UpNextCard({ data }: { data: UpNext }) {
 			return n;
 		});
 
+	const shown = new Set(data.steps.map((s) => s.key));
 	const steps = data.steps.filter((s) => !gone.has(s.key));
-	const later = data.later + [...gone.values()].filter((c) => c === "later").length;
+	const later = data.later + [...gone].filter(([key, c]) => c === "later" && shown.has(key)).length;
 	const plant = data.plantName;
 
 	async function undo(step: UpNextStep) {
 		const r = await answerUpNext(crypto.randomUUID(), step.key, "restore").catch(() => lost);
 		if (r.status !== "ok") return void toast({ tone: "error", message: "Couldn't undo that. Try again." });
 		mark(step.key, null);
+		router.refresh();
 		toast({ tone: "success", message: "Undone. The step is back in Up next." });
 	}
 
