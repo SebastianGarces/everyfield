@@ -1,10 +1,11 @@
 import * as c from "@everyfield/contracts/teams/responsibilities";
+import { nextRevision } from "@everyfield/contracts/common";
 import { sql } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
 import type { AuditWrite } from "../../operations/writes.ts";
-import { command, deny, next, parse, reply, type TeamOwned, type TeamsContext, type Tx, type Writer } from "../core.ts";
+import { command, deny, parse, reply, type TeamOwned, type TeamsContext, type Tx, type Writer } from "../core.ts";
 import { catalogVersion, responsibilityReview, type PlaybookLine } from "./playbook.ts";
 import {
 	insertCustom,
@@ -160,7 +161,7 @@ export const responsibilityWriter = {
 				if (inserted) audit.writes.push(inserted);
 				const decision = input.input.decision === "accept" ? "accepted" : "declined";
 				audit.writes.push(stampOffer(w.plant.id, team.id, decision, versionId, team.revision));
-				const revision = next(team.revision);
+				const revision = nextRevision(team.revision);
 				return {
 					value: offerValue(
 						audit,
@@ -233,7 +234,7 @@ export const responsibilityWriter = {
 					expectRevision(row.revision, input.expectedRevision);
 					const same = row.text === input.input.text;
 					if (!same) audit.writes.push(saveText(w.plant.id, row.id, input.input.text));
-					const revision = same ? row.revision : next(row.revision);
+					const revision = same ? row.revision : nextRevision(row.revision);
 					return {
 						value: c.editResult.parse({
 							receiptId: audit.id,
@@ -272,7 +273,7 @@ export const responsibilityWriter = {
 					const same = done ? row.completedOn !== null : row.completedOn === null;
 					const completedOn = same ? row.completedOn : done ? row.today : null;
 					if (!same) audit.writes.push(saveCompleted(w.plant.id, row.id, done, row.today));
-					const revision = same ? row.revision : next(row.revision);
+					const revision = same ? row.revision : nextRevision(row.revision);
 					return {
 						value: c.completeResult.parse({
 							receiptId: audit.id,
@@ -308,7 +309,7 @@ export const responsibilityWriter = {
 					if (row.removed) deny("conflict");
 					expectRevision(row.revision, input.expectedRevision);
 					audit.writes.push(markRemoved(w.plant.id, row.id));
-					const revision = next(row.revision);
+					const revision = nextRevision(row.revision);
 					return {
 						value: c.deleteResult.parse({ receiptId: audit.id, outcome: "changed", id: row.id, revision }),
 						subject: row.id,

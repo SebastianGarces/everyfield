@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/people";
+import * as common from "@everyfield/contracts/common";
 import { and, eq, sql, type SQL, type SQLWrapper, type SqlLiteral } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import "server-only";
@@ -71,7 +72,7 @@ export function personUpdate(
 	return writes;
 }
 export const nextRevision = (p: Subject, set: object) =>
-	Object.keys(set).length ? String(BigInt(p.revision) + 1n) : p.revision;
+	Object.keys(set).length ? common.nextRevision(p.revision) : p.revision;
 
 export const recordEvent = (event: string, recordId?: string): Record<string, string> =>
 	recordId ? { event, recordId } : { event };

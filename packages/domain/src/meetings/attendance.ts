@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/meetings";
+import { nextRevision } from "@everyfield/contracts/common";
 import { stage as personStage } from "@everyfield/contracts/people";
 import { followUpOwner } from "@everyfield/contracts/tasks";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -282,7 +283,6 @@ const bumpAttendance = (f: Facts, finalize: boolean) =>
 	sql`UPDATE meeting SET attendance_revision = attendance_revision + 1
 		${finalize ? sql`, finalized_revision = attendance_revision + 1, finalized_at = coalesce(finalized_at, clock_timestamp())` : sql``}
 		WHERE id = ${f.id}::uuid AND attendance_revision = ${f.attendance_revision}::bigint`;
-const nextRevision = (r: string) => String(BigInt(r) + 1n);
 
 async function setPresence(
 	tx: Tx,

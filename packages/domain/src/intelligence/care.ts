@@ -1,4 +1,5 @@
 import type { Clock } from "@everyfield/contracts/common";
+import { nextRevision } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/intelligence";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -243,7 +244,7 @@ export function createPrivateCare(config: { clock?: Clock } = {}) {
 				if (r.changed)
 					return c.careWriteResult.parse({
 						outcome: "saved",
-						revision: String(BigInt(expected) + 1n),
+						revision: nextRevision(expected),
 						week: r.changed,
 					});
 				if (r.fit && r.unchanged)
@@ -295,7 +296,7 @@ export function createPrivateCare(config: { clock?: Clock } = {}) {
 				if (r.changed)
 					return c.careWriteResult.parse({
 						outcome: "saved",
-						revision: String(BigInt(expected) + 1n),
+						revision: nextRevision(expected),
 						week: r.changed,
 					});
 				if (r.ok && r.zone && !r.found) deny("not_found");

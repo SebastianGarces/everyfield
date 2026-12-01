@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/followups";
+import { nextRevision } from "@everyfield/contracts/common";
 import * as tc from "@everyfield/contracts/tasks";
 import { sql } from "@everyfield/db/query";
 import "server-only";
@@ -10,7 +11,6 @@ import {
 	assigneeFacts,
 	audited,
 	auditCreated,
-	bump,
 	checkAssignees,
 	dueColumns,
 	insertTasks,
@@ -101,7 +101,7 @@ export function assignmentWriter(reminders: TaskReminders) {
 					};
 					const changed = JSON.stringify(idsOf(row.assignees)) !== JSON.stringify(idsOf(next.assignees));
 					if (changed) {
-						next.revision = bump(row.revision);
+						next.revision = nextRevision(row.revision);
 						cmd.writes.push(...update(plant, row, next));
 					}
 					auditRow(cmd, {
@@ -166,7 +166,7 @@ export function assignmentWriter(reminders: TaskReminders) {
 								...row.assignees.filter((a) => a.accountId !== v.fromAccountId && a.accountId !== v.toAccountId),
 								{ accountId: v.toAccountId, displayName: facts.recipient, seated: true },
 							]),
-							revision: bump(row.revision),
+							revision: nextRevision(row.revision),
 						};
 						cmd.writes.push(...update(plant, row, next));
 						auditRow(cmd, {
