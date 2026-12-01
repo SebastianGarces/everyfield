@@ -256,7 +256,8 @@
 			"files": ["apps/web/src/**"],
 			"rules": {
 				"everyfield/lost-outcome": "error",
-				"everyfield/no-store-header": "error"
+				"everyfield/no-store-header": "error",
+				"everyfield/revision-bump": "error"
 			}
 		},
 		{

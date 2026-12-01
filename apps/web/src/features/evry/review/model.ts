@@ -1073,6 +1073,8 @@ export function screenFor(review: Review): { href: string; label: string } | nul
 	if (review.operation.startsWith("teams.")) return { href: "/ministries", label: "Open Ministries" };
 	if (isMail(review.operation)) return { href: "/communication", label: "Open Messages" };
 	if (review.operation.startsWith("notifications.mark")) return { href: "/notifications", label: "Open notifications" };
+	if (isPipeline(review.operation)) return pipelineLink(review);
+	if (isNetwork(review.operation)) return { href: "/network/intelligence", label: "Open Network Intelligence" };
 	return (
 		openAfter(review) ??
 		(review.operation.startsWith("people.") ? { href: "/people", label: "Open People" } : areaScreen(review))

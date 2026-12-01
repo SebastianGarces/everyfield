@@ -10,7 +10,13 @@ export {
 	SELECT_RETURNED_ROWS,
 	type Catalog,
 } from "./catalog/catalog.ts";
-export { INTELLIGENCE_RULES, LAUNCH_RULES, OVERSIGHT_RULES, PIPELINE_RULES } from "./context/compile.ts";
+export {
+	INTELLIGENCE_RULES,
+	LAUNCH_RULES,
+	OVERSIGHT_RULES,
+	PIPELINE_RULES,
+	RESIDENCY_RULES,
+} from "./context/compile.ts";
 export { captured, present } from "./runtime/captured.ts";
 export { invokeRead } from "./catalog/invoke.ts";
 export { pipelineListsPeople } from "./adapters/pipeline/reads/index.ts";
