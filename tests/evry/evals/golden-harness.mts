@@ -130,6 +130,13 @@ const LATER = new Set<string>([
 	"intelligence.readJourney",
 ]);
 export const RECORDED = (operation: string) => !LATER.has(operation);
+const ORGANIZATION_LATER = new Set<string>([
+	"wiki.search",
+	"wiki.referenceExcerpt",
+	"wiki.navigation",
+	"wiki.articles.list",
+	"wiki.tableOfContents",
+]);
 const SCRIPTED_ONLY = new Set<string>(["documents.importTextOrWord"]);
 
 type Usage = { input: number; output: number };
@@ -519,7 +526,8 @@ export async function converse(
 	const recordedModel = recordings.model(keys, inputs, repetition);
 	const model = override ?? (pinIds ? withPinnedSeed(recordedModel) : recordedModel);
 	const recorded = override ? (op: string) => SCRIPTED_ONLY.has(op) || RECORDED(op) : RECORDED;
-	const offered = (op: string) => offer.includes(op) || recorded(op);
+	const held = (op: string) => actor.owner.kind === "organization" && ORGANIZATION_LATER.has(op);
+	const offered = (op: string) => offer.includes(op) || (recorded(op) && !held(op));
 	const catalog = readCatalog(actor, offered);
 	const calls: ToolCall[] = [];
 	const proposals: Proposal[] = [];

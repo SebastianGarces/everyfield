@@ -32,6 +32,7 @@ export const owner = z
 	.refine((v) => v.kind === "global" || v.id !== "00000000-0000-0000-0000-000000000000");
 export type Owner = z.infer<typeof owner>;
 export type Revision = z.infer<typeof revision>;
+export const nextRevision = (r: string): Revision => String(BigInt(r) + 1n) as Revision;
 export function sameOwner(a: Owner, b: Owner): boolean {
 	return (
 		a.kind === b.kind &&

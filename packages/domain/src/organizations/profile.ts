@@ -1,6 +1,6 @@
 import { requestWrite, type WriteTx } from "../access/session.ts";
 import { writeActor } from "./core.ts";
-import { revision } from "@everyfield/contracts/common";
+import { revision, nextRevision } from "@everyfield/contracts/common";
 import type { OrganizationAdapter } from "@everyfield/contracts/organizations";
 import * as Q from "@everyfield/contracts/organizations";
 import { desc, eq, sql, type SQL } from "@everyfield/db/query";
@@ -125,7 +125,7 @@ export function profileOperations(
 						material_revision: sql<unknown>`(${tables.plant.material_revision} + 1)`,
 					})
 					.where(eq(tables.plant.id, selected.id));
-				const next = String(BigInt(q.expectedRevision) + 1n);
+				const next = nextRevision(q.expectedRevision);
 				await appendEvent(tx, c, selected.id, "correct", "plant.profile_changed", q.expectedRevision, next);
 				const orgs = await tx.execute<{ organization_id: string; kind: string }>(
 					sql`UPDATE organization o SET material_revision=o.material_revision+1 FROM affiliation a WHERE a.organization_id=o.id AND a.plant_id=${sql.param(selected.id)} AND a.ended_at IS NULL RETURNING o.id AS organization_id,o.kind`,
@@ -221,7 +221,7 @@ export async function applyOrganizationProfile(
 		"edit",
 		"organization.profile_changed",
 		row.revision,
-		String(BigInt(row.revision) + 1n),
+		nextRevision(row.revision),
 	);
 	const audit = c.events.find((e) => e.id === event);
 	if (!audit) throw Error("missing_audit_entry");
@@ -231,10 +231,7 @@ export async function applyOrganizationProfile(
 	return {
 		changed: true,
 		events: [event],
-		current: profileValue(
-			profileRow.parse({ ...row, ...patch, revision: String(BigInt(row.revision) + 1n) }),
-			organization,
-		),
+		current: profileValue(profileRow.parse({ ...row, ...patch, revision: nextRevision(row.revision) }), organization),
 	};
 }
 

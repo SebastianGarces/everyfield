@@ -1,4 +1,5 @@
 import * as q from "@everyfield/contracts/settings";
+import { nextRevision } from "@everyfield/contracts/common";
 import type { NativeAccountProducer, SettingsContext } from "@everyfield/contracts/settings/server";
 import type { Database } from "@everyfield/db/client";
 import { and, eq, sql, type SQLWrapper } from "@everyfield/db/query";
@@ -56,7 +57,7 @@ export function avatarOperations(
 			"edit",
 			"files.finalized",
 			account.revision,
-			String(BigInt(account.revision) + 1n),
+			nextRevision(account.revision),
 		);
 		auditChange(c, event, "account", { avatar: before }, { avatar: after });
 	}

@@ -1,4 +1,4 @@
-import { accountId } from "@everyfield/contracts/common";
+import { accountId, nextRevision } from "@everyfield/contracts/common";
 import { allows, deletionMachine, fromStates, holds } from "@everyfield/contracts/machines";
 import * as q from "@everyfield/contracts/settings";
 import * as n from "@everyfield/contracts/settings/native";
@@ -259,7 +259,7 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 		const requestedAt = new Date(),
 			cancelUntil = new Date(requestedAt.getTime() + 30 * 86400_000),
 			requestId = randomUUID(),
-			next = old ? String(BigInt(old.request_revision) + 1n) : "1";
+			next = old ? nextRevision(old.request_revision) : "1";
 		const values = {
 			kind: subject.kind,
 			opaque_subject_id: subject.id,
@@ -273,7 +273,7 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 			cancel_until: cancelUntil,
 			cancelled_at: null,
 			cleanup_state: "not_started" as const,
-			witness_checkpoint: old ? String(BigInt(old.witness_checkpoint) + 1n) : "1",
+			witness_checkpoint: old ? nextRevision(old.witness_checkpoint) : "1",
 		};
 		const [w] = old
 			? await tx

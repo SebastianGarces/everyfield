@@ -223,4 +223,3 @@ export function current(
 		deny("invitation_unavailable");
 	return subject;
 }
-export const bump = (r: string) => (BigInt(r) + 1n).toString();

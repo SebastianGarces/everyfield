@@ -1,4 +1,4 @@
-import { counted, dayText, daysBetween } from "@everyfield/contracts/common";
+import { counted, dayText, daysBetween, nextRevision } from "@everyfield/contracts/common";
 import {
 	CANDIDATE_DAYS,
 	CANDIDATE_QUESTION_VERSION,
@@ -89,7 +89,7 @@ export function stated(
 		reference: change.reference.trim() || null,
 		authorName,
 		recordedAt: recordedAt as SignalEntry["recordedAt"],
-		revision: String(BigInt(entry.revision) + 1n) as SignalEntry["revision"],
+		revision: nextRevision(entry.revision),
 		ageDays: age,
 		renewal: renewalOf(entry.key, "answered", age),
 	};
@@ -103,7 +103,7 @@ export function retracted(entry: SignalEntry, recordedAt: string, authorName: st
 		reference: null,
 		authorName,
 		recordedAt: recordedAt as SignalEntry["recordedAt"],
-		revision: String(BigInt(entry.revision) + 1n) as SignalEntry["revision"],
+		revision: nextRevision(entry.revision),
 		ageDays: null,
 		renewal: { status: "unknown" },
 	};
