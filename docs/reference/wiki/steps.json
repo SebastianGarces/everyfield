@@ -802,11 +802,7 @@
 					"key": "team-gaps",
 					"title": "Confirm every team has the people it needs",
 					"description": "Check every team's Sunday rota against the names it has, and fill the gaps now, not on the morning.",
-					"reason": "Gaps filled in advance keep launch morning calm for every team",
-					"release": {
-						"on": "sign",
-						"sign": "prelaunch_services"
-					}
+					"reason": "Gaps filled in advance keep launch morning calm for every team"
 				},
 				{
 					"key": "venue-contract",

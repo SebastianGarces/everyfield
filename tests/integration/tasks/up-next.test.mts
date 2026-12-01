@@ -16,7 +16,8 @@ import {
 	withTaskWrite,
 } from "../../../packages/domain/src/tasks/index.ts";
 import { stepsOfPhase } from "../../../packages/domain/src/tasks/upnext.ts";
-import { STEPS } from "../../../packages/domain/src/tasks/steps.ts";
+import { COMPUTED_RELEASE_SIGNS, STEPS } from "../../../packages/domain/src/tasks/steps.ts";
+import { captureFacts } from "../../../packages/domain/src/intelligence/facts.ts";
 import { createPhaseWriter, readCatalog } from "../../../packages/domain/src/phases/index.ts";
 import { createLaunchWriter } from "../../../packages/domain/src/launch/index.ts";
 import { compilePlanterDigest, renderPlanterDigest } from "../../../packages/domain/src/notifications/index.ts";
@@ -116,6 +117,14 @@ test("AC:TARGET-TSK-010 every Everyfield step says what releases it, and each ca
 			if (s.release?.on === "sign") assert.equal(signPhase.get(s.release.sign), phase, s.key);
 			if (s.release?.on === "step") assert.ok(phaseKeys(phase).includes(s.release.step), s.key);
 		}
+});
+
+test("AC:TARGET-TSK-010 every sign a step waits on is one the facts sweep computes, so no step is unreleasable", async () => {
+	const waited = new Set([...STEPS.byKey.values()].flatMap((s) => (s.release?.on === "sign" ? [s.release.sign] : [])));
+	assert.deepEqual([...waited].sort(), [...COMPUTED_RELEASE_SIGNS].sort());
+	const c = await church(1);
+	const facts = await captureFacts(f.admin, c.w.id, null);
+	for (const sign of COMPUTED_RELEASE_SIGNS) assert.ok(facts?.criteria[sign], sign);
 });
 
 test("AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article order, never more than 3 new in 7 days, and each Owner and Admin one notice per release", async () => {

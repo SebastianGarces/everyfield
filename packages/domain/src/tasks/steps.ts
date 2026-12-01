@@ -1,4 +1,3 @@
-import { criterionKey } from "@everyfield/contracts/phases";
 import { templateKey } from "@everyfield/contracts/tasks";
 import { z } from "zod";
 import source from "../../../../docs/reference/wiki/steps.json" with { type: "json" };
@@ -10,11 +9,12 @@ const line = (max: number) =>
 		.max(max)
 		.regex(/^[^\n]+$/)
 		.refine((text) => !/\brequired\b/i.test(text), "Steps are benchmarks, never requirements");
+export const COMPUTED_RELEASE_SIGNS = ["committed_adults", "all_team_leaders", "first_service_complete"] as const;
 const release = z.discriminatedUnion("on", [
 	z.strictObject({ on: z.literal("launch_sunday") }),
 	z.strictObject({ on: z.literal("first_vision_meeting") }),
 	z.strictObject({ on: z.literal("step"), step: templateKey }),
-	z.strictObject({ on: z.literal("sign"), sign: criterionKey }),
+	z.strictObject({ on: z.literal("sign"), sign: z.enum(COMPUTED_RELEASE_SIGNS) }),
 ]);
 const step = z.strictObject({
 	key: templateKey,
