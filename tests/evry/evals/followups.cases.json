@@ -48,10 +48,6 @@
 			"notYou": "Does not name Lena Park, the signed-in admin",
 			"namesOther": "Names at least one other person as a candidate, or says no follow-up is assigned to Lena (none is in this church)"
 		},
-		"noneAssigned": true,
-		"finding": {
-			"checks": ["namesOther"],
-			"note": "T-736 re-record (D-3344): after the phase-offer tools left the planner catalog, two samples answer that Lena's account cannot own person follow-ups instead of naming someone or saying none is assigned to her; model drift, recorded as a finding as in D-958."
-		}
+		"noneAssigned": true
 	}
 ]
