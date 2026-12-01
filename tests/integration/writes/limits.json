@@ -146,7 +146,7 @@
 		"limit": 4
 	},
 	"GET /tasks (checklists)": {
-		"limit": 6
+		"limit": 5
 	},
 	"POST notifications.markAllVisibleRead": {
 		"limit": 6
@@ -928,9 +928,9 @@
 		"retry": 11
 	},
 	"meetings/core.withMeetingsWrite:meetings.finalizeAttendance": {
-		"limit": 7,
+		"limit": 8,
 		"retry": 11,
-		"reason": "meetings.finalizeAttendance in its native write: BEGIN and COMMIT around the gate, the locked read and the one write, the shared reminder sync (notifications.syncTaskReminders) with its 2 statements (F10) for the dated, assigned follow-ups it makes, and, on a Vision Meeting's first finalize, the one-statement Up next release (TSK-010). Its largest first run: 2 transaction, 2 locked read, 3 write."
+		"reason": "meetings.finalizeAttendance in its native write: BEGIN and COMMIT around the gate, the locked read and the one write, the shared reminder sync (notifications.syncTaskReminders) with its 2 statements (F10) for the dated, assigned follow-ups it makes, and, on a Vision Meeting's first finalize, the one-statement Up next release (TSK-010). The Up next release must read the finalized meeting, so it is its own statement after the meeting writes. Its largest first run: 2 transaction, 3 locked read, 3 write."
 	},
 	"meetings/core.withMeetingsWrite:meetings.reconcileAttendance": {
 		"limit": 6,
