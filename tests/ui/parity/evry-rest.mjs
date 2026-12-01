@@ -483,7 +483,7 @@ async function overviewScreen(s) {
 		const steps = card(["Your first week", "Next steps"]);
 		const open = [...(steps?.querySelectorAll("li") ?? [])]
 			.map((li) => lines(li))
-			.filter((l) => !l.includes("(done)"))
+			.filter((l) => !l.some((x) => x.endsWith("(done)")))
 			.map((l) => l.find((x) => !/^\d+$/.test(x)));
 		return { keys, recent, open, stepsCard: steps ? lines(steps)[0] : null };
 	});
