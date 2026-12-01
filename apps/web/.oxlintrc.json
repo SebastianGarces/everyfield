@@ -1405,17 +1405,6 @@
 		},
 		{
 			"files": [
-				"src/features/evry/**",
-				"src/features/organizations/import/**",
-				"src/features/people/import-export/**",
-				"src/features/settings/brand/**"
-			],
-			"rules": {
-				"everyfield/no-json-cast": "error"
-			}
-		},
-		{
-			"files": [
 				"src/**/model.ts",
 				"src/**/*-model.ts",
 				"src/**/page-state.ts",
@@ -1571,7 +1560,8 @@
 		{
 			"files": ["src/**"],
 			"rules": {
-				"everyfield/no-double-cast": "error"
+				"everyfield/no-double-cast": "error",
+				"everyfield/no-json-cast": "error"
 			}
 		},
 		{

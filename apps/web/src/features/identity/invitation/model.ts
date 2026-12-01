@@ -4,7 +4,7 @@ import {
 	respondResidentInvitationRequest,
 	type InvitationSubject,
 } from "@everyfield/contracts/identity";
-import type { z } from "zod";
+import { z } from "zod";
 
 export type Description = Extract<z.infer<typeof invitationDescriptionResult>, { status: "pending" }>;
 export type SeatCommand = ReturnType<typeof acceptSeatInvitationRequest.parse>;
@@ -38,6 +38,22 @@ export function joinTitle(d: Description): string {
 	return d.subject.purpose === "seat" ? `Join ${d.workspaceName}` : `Link your account to ${d.workspaceName}`;
 }
 
-export type Held = { proof: string; workspaceName: string } & (
-	{ kind: "seat"; command: SeatCommand } | { kind: "resident"; command: ResidentCommand }
-);
+export const invitationRead = z.object({
+	description: z.unknown(),
+	session: z.enum(["signed_out", "pending_domain", "active", "unavailable"]),
+	mailDelayed: z.literal(true).optional(),
+});
+export type InvitationRead = z.infer<typeof invitationRead>;
+
+export const reply = z.discriminatedUnion("status", [
+	z.object({ status: z.literal("ok"), value: z.unknown(), mailDelayed: z.literal(true).optional() }),
+	z.object({ status: z.literal("refused"), code: z.string(), retryAt: z.string().nullable() }),
+]);
+export type Reply = z.infer<typeof reply>;
+
+const holding = { proof: z.string(), workspaceName: z.string() };
+export const held = z.discriminatedUnion("kind", [
+	z.object({ ...holding, kind: z.literal("seat"), command: acceptSeatInvitationRequest }),
+	z.object({ ...holding, kind: z.literal("resident"), command: respondResidentInvitationRequest }),
+]);
+export type Held = z.infer<typeof held>;

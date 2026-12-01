@@ -51,6 +51,10 @@ jobs:
         uses: ./.github/actions/setup
         with:
           node-version: ${{ env.NODE_VERSION }}
+      - name: Production's migration ledger has every migration at this commit (read-only; the owner applies them by hand)
+        env:
+          MIGRATION_LEDGER_DATABASE_URL: ${{ secrets.MIGRATION_LEDGER_DATABASE_URL }}
+        run: node packages/db/scripts/migration-ledger.ts
       - name: Vercel production settings and environment
         run: npx --yes "$VERCEL_CLI" pull --yes --environment=production
       - name: Production build

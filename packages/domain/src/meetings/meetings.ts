@@ -1,11 +1,11 @@
-import { localDateTime, resolveCalendar, timeZone } from "@everyfield/contracts/common";
+import { localDateTime, resolveCalendar, timeZone, nextRevision } from "@everyfield/contracts/common";
 import { allows, fromStates, holds, meetingStatusMachine, refusalOf } from "@everyfield/contracts/machines";
 import * as c from "@everyfield/contracts/meetings";
 import { sql, type SQLWrapper } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
-import { command, deny, next, parse, reply, type MeetingsContext, type Tx, type Writer } from "./core.ts";
+import { command, deny, parse, reply, type MeetingsContext, type Tx, type Writer } from "./core.ts";
 import { syncReminderJobs } from "./notifications.ts";
 import { servingPeople } from "./roster.ts";
 import { detail, facts, meetingColumns, meetingRow, plantMeeting, type MeetingRow } from "./rows.ts";
@@ -89,7 +89,7 @@ const meetingChange = <T>(m: MeetingRow, value: T, before: MeetingRow) => ({
 });
 
 function changed(m: MeetingRow, patch: Partial<MeetingRow>): MeetingRow {
-	return { ...m, ...patch, revision: next(m.revision) };
+	return { ...m, ...patch, revision: nextRevision(m.revision) };
 }
 const result = (m: MeetingRow, outcome: "changed" | "noop", receiptId: string) =>
 	c.meetingMutationResult.parse({ receiptId, outcome, meeting: detail(m) });
@@ -492,7 +492,7 @@ export const meetingsWriter = {
 							? k
 							: {
 									...k,
-									revision: next(k.revision),
+									revision: nextRevision(k.revision),
 									checked: after.checked,
 									notes: after.notes,
 									...(reassigned

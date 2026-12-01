@@ -1,4 +1,5 @@
 import * as q from "@everyfield/contracts/settings";
+import { nextRevision } from "@everyfield/contracts/common";
 import type { SettingsProducer } from "@everyfield/contracts/settings/server";
 import { sql } from "@everyfield/db/query";
 import "server-only";
@@ -89,7 +90,7 @@ export const leadOperations: Pick<SettingsProducer<Tx>, "setLeadPlanter"> = {
 			if (!locked.live) deny("invalid_subject");
 			const holders = locked.holders;
 			const changed = holders.length !== 1 || holders[0] !== person;
-			const after = changed ? String(BigInt(a.plant.revision) + 1n) : a.plant.revision;
+			const after = changed ? nextRevision(a.plant.revision) : a.plant.revision;
 			if (changed) {
 				const today = sql`(clock_timestamp() AT TIME ZONE (SELECT timezone FROM plant WHERE id=${plant}::uuid))::date`;
 				await tx.execute(sql`UPDATE team_tenure SET ended_on=${today}, revision=revision+1 WHERE role_id=${role.id}::uuid

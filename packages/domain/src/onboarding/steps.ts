@@ -1,5 +1,5 @@
 import "server-only";
-import { instant, revision as revisionId } from "@everyfield/contracts/common";
+import { instant, nextRevision } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/onboarding";
 import { catalogVersion, templateKey } from "@everyfield/contracts/tasks";
 import { and, eq, isNull, sql, type SQL } from "@everyfield/db/query";
@@ -92,7 +92,7 @@ export const discoveryStepOperations = {
 				steps: q.input.done
 					? [...stored, { key: step.key, catalog_version: CATALOG.version, done_at: new Date().toISOString() }]
 					: stored.filter((s) => s.key !== step.key),
-				steps_revision: revisionId.parse(String(BigInt(d.steps_revision) + 1n)),
+				steps_revision: nextRevision(d.steps_revision),
 			};
 			cx.writes.push(
 				tx

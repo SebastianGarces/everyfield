@@ -9,6 +9,7 @@ import {
 	resolveCalendar,
 	timeZone,
 	weekdayOf,
+	nextRevision,
 } from "@everyfield/contracts/common";
 import * as q from "@everyfield/contracts/settings";
 import * as n from "@everyfield/contracts/settings/native";
@@ -240,7 +241,7 @@ export function timezoneOperations(
 				const current = schedule(a.plant, zone, plan.preview.asOf, dated);
 				if (current.sources !== plan.sources) deny("stale_preview");
 				const changed = a.plant.timezone !== zone;
-				const next = changed ? String(BigInt(a.plant.revision) + 1n) : a.plant.revision;
+				const next = changed ? nextRevision(a.plant.revision) : a.plant.revision;
 				const events: string[] = [];
 				let replanIntentId: string | undefined;
 				if (changed) {
@@ -351,7 +352,7 @@ export function timezoneOperations(
 						!(await calendar.apply(s, { account: a.account.id, previewId: saved.id, zone, at: at.toISOString() }))
 					)
 						deny("conflict");
-					const next = String(BigInt(a.account.personal_timezone_revision) + 1n);
+					const next = nextRevision(a.account.personal_timezone_revision);
 					c.writes.push(
 						s
 							.update(t.account)
@@ -375,7 +376,7 @@ export function timezoneOperations(
 						"preference",
 						"settings.changed",
 						a.account.revision,
-						String(BigInt(a.account.revision) + 1n),
+						nextRevision(a.account.revision),
 					);
 					auditChange(
 						c,
