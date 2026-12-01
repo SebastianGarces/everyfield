@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { nextRevision } from "@everyfield/contracts/common";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
 import * as c from "@everyfield/contracts/communication";
@@ -82,7 +83,6 @@ function forkId(plantId: string, sourceKey: string): string {
 	const hex = bytes.subarray(0, 16).toString("hex");
 	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
-const bump = (revision: string) => String(BigInt(revision) + 1n);
 const one = (result: { rows: unknown[] }) => result.rows[0];
 
 const draftRow = z.object({
@@ -430,7 +430,7 @@ async function saveDraft(tx: Tx, context: CommunicationContext, raw: unknown): P
 				template_id: input.input.templateId === undefined ? current.template_id : templateId,
 				template_source:
 					input.input.templateSource === undefined ? current.template_source : (input.input.templateSource ?? null),
-				revision: bump(current.revision),
+				revision: nextRevision(current.revision),
 			};
 			cmd.writes
 				.push(sql`UPDATE communication SET subject = ${next.subject}, body_html = ${next.body_html}, body_text = ${next.body_text},
@@ -550,7 +550,7 @@ async function schedule(tx: Tx, context: CommunicationContext, raw: unknown, onl
 			if (shown && shown !== recipientsDigest(people))
 				deny("stale_review", { previewBody: current.body_html, scriptExecution: false, providerCalls: 0 });
 			const digest = reviewedDigest(current.subject, current.body_html, parts.people, parts.emails);
-			const revision = bump(current.revision);
+			const revision = nextRevision(current.revision);
 			const scheduled = {
 				...current,
 				revision,
@@ -575,7 +575,7 @@ async function schedule(tx: Tx, context: CommunicationContext, raw: unknown, onl
 			});
 		}
 		const current = await lockDraft(tx, cmd.actor, context.session, id, input.expectedRevision, ["scheduled"]);
-		const revision = bump(current.revision);
+		const revision = nextRevision(current.revision);
 		const moved = { ...current, revision, scheduled_at: at.toISOString() };
 		cmd.writes
 			.push(sql`UPDATE communication SET scheduled_at = ${at.toISOString()}::timestamptz, revision = ${revision}::bigint, updated_at = clock_timestamp()
@@ -640,7 +640,7 @@ async function forkTemplate(tx: Tx, context: CommunicationContext, raw: unknown)
 		if (existing.success && !existing.data.archived_at) return asTemplate(existing.data);
 		if (existing.success) {
 			const current = existing.data;
-			const revision = bump(current.revision);
+			const revision = nextRevision(current.revision);
 			cmd.writes.push(sql`UPDATE message_template SET archived_at = NULL, revision = ${revision}::bigint
 				WHERE id = ${current.id}::uuid AND plant_id = ${cmd.actor.plantId}::uuid AND revision = ${current.revision}::bigint AND ${communicationAccess(cmd.actor, context.session, true)}`);
 			const next = { ...current, revision, archived_at: null };
@@ -690,7 +690,7 @@ async function updateTemplate(tx: Tx, context: CommunicationContext, raw: unknow
 		if (!administers(cmd.actor)) deny("access_denied");
 		const current = await lockTemplate(tx, cmd.actor, context.session, input.input.templateId, input.expectedRevision);
 		const body = templateBody(input.input.patch);
-		const revision = bump(current.revision);
+		const revision = nextRevision(current.revision);
 		cmd.writes
 			.push(sql`UPDATE message_template SET name = ${body.name}, description = ${body.description}, category = ${body.category},
 			meeting_type = ${body.meetingType}, subject = ${body.subject}, body_html = ${body.bodyHtml}, body_text = ${body.bodyText}, revision = ${revision}::bigint
@@ -727,7 +727,7 @@ async function archiveTemplate(tx: Tx, context: CommunicationContext, raw: unkno
 	return command(tx, context, "communication.templates.archive", input, async (cmd) => {
 		if (!administers(cmd.actor)) deny("access_denied");
 		const current = await lockTemplate(tx, cmd.actor, context.session, input.input.templateId, input.expectedRevision);
-		const revision = bump(current.revision);
+		const revision = nextRevision(current.revision);
 		cmd.writes
 			.push(sql`UPDATE message_template SET archived_at = coalesce(archived_at, clock_timestamp()), revision = ${revision}::bigint
 			WHERE id = ${current.id}::uuid AND plant_id = ${cmd.actor.plantId}::uuid AND revision = ${current.revision}::bigint AND ${communicationAccess(cmd.actor, context.session, true)}`);

@@ -90,7 +90,6 @@ export function livePerson(p: PersonFacts) {
 export function expectRevision(actual: string, expected: string) {
 	if (actual !== expected) deny("conflict");
 }
-export const next = (rev: string) => String(BigInt(rev) + 1n);
 
 export function queueObjectCleanup(
 	plant: string,

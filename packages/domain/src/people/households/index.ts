@@ -1,4 +1,5 @@
 import * as f from "@everyfield/contracts/people";
+import { nextRevision } from "@everyfield/contracts/common";
 import { and, eq, ne, sql, type SQL } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import { randomUUID } from "node:crypto";
@@ -22,7 +23,6 @@ import {
 	expectRevision,
 	hasAddress,
 	livePerson,
-	next,
 	personFacts,
 	plantId,
 	type Address,
@@ -102,7 +102,7 @@ function joined(p: PersonFacts, h: Address, role: Role): Member {
 		id: p.id,
 		display_name: p.display_name,
 		household_role: role,
-		revision: next(p.revision),
+		revision: nextRevision(p.revision),
 		adult: p.adult,
 		...(hasAddress(p) || !hasAddress(h) ? addressOf(p) : addressOf(h)),
 	};
@@ -232,7 +232,7 @@ export const households = {
 						const value: HouseholdValue = { result: view(h), outcome: "noop", receiptId };
 						return { value, subject: h.id, subjectType: "household", action: "people.updated", outcome: "noop" };
 					}
-					const after = { ...h, ...set, revision: next(h.revision) };
+					const after = { ...h, ...set, revision: nextRevision(h.revision) };
 					audit.writes.push(
 						tx
 							.update(tables.household)
@@ -311,7 +311,7 @@ export const households = {
 						personUpdate(tx, plant, p, { household_id: h.id, household_role: role, ...addressOf(member) }),
 						householdTouched(tx, plant, h.id),
 					);
-					const after = { ...h, revision: next(h.revision), members: [...h.members, member] };
+					const after = { ...h, revision: nextRevision(h.revision), members: [...h.members, member] };
 					return {
 						value: { result: view(after), outcome: "changed", receiptId } satisfies HouseholdValue,
 						subject: p.id,
@@ -351,7 +351,7 @@ export const households = {
 					);
 					const after = {
 						...h,
-						revision: next(h.revision),
+						revision: nextRevision(h.revision),
 						members: h.members.filter((m) => m.id !== p.id),
 						guardians: without(h.guardians, p.id),
 					};
@@ -360,7 +360,7 @@ export const households = {
 						subject: p.id,
 						action: "people.updated",
 						before: { revision: p.revision, ...membership(h, p.household_role) },
-						after: { revision: next(p.revision), ...membership(null, null) },
+						after: { revision: nextRevision(p.revision), ...membership(null, null) },
 					};
 				}),
 			);
@@ -385,7 +385,7 @@ export const households = {
 					const after = {
 						...h,
 						members: h.members.map((m) =>
-							m.id === p.id ? { ...m, household_role: input.input.role, revision: next(p.revision) } : m,
+							m.id === p.id ? { ...m, household_role: input.input.role, revision: nextRevision(p.revision) } : m,
 						),
 					};
 					return {
@@ -393,7 +393,7 @@ export const households = {
 						subject: p.id,
 						action: "people.updated",
 						before: { revision: p.revision, ...membership(h, p.household_role) },
-						after: { revision: next(p.revision), ...membership(h, input.input.role) },
+						after: { revision: nextRevision(p.revision), ...membership(h, input.input.role) },
 					};
 				}),
 			);
@@ -460,7 +460,7 @@ export const households = {
 					const guardians = contact
 						? [...h.guardians, { child: child.id, guardian: guardianPersonId }]
 						: h.guardians.filter((l) => !(l.child === child.id && l.guardian === guardianPersonId));
-					const revision = next(child.revision);
+					const revision = nextRevision(child.revision);
 					const after = {
 						...h,
 						guardians,
@@ -503,7 +503,7 @@ export const households = {
 					);
 					const after = {
 						...h,
-						members: h.members.map((m) => ({ ...m, ...home, revision: next(m.revision) })),
+						members: h.members.map((m) => ({ ...m, ...home, revision: nextRevision(m.revision) })),
 					};
 					return {
 						value: {

@@ -1,4 +1,4 @@
-import { sameOwner, type Owner } from "@everyfield/contracts/common";
+import { sameOwner, type Owner, nextRevision } from "@everyfield/contracts/common";
 import { tenantOwner } from "@everyfield/contracts/access";
 import * as c from "@everyfield/contracts/identity";
 import { fromStates, invitationMachine } from "@everyfield/contracts/machines";
@@ -290,7 +290,7 @@ export function createInvitationService(config: InvitationConfig) {
 				return resend ? c.invitationSentResult.parse(cmd.result) : c.invitationRevokedResult.parse(cmd.result);
 			const subject = d.current(i, tenant, now, event, resend ? "pending" : "revoked", v.expectedRevision);
 			if (resend && i.purpose === "residency_link") await activePerson(tx, i.tenant_id, residentOf(i));
-			const after = d.bump(i.revision);
+			const after = nextRevision(i.revision);
 			let updated = i;
 
 			if (resend) {
@@ -406,7 +406,7 @@ export function createInvitationService(config: InvitationConfig) {
 			const subject = d.current(i, tenant, now, event, declined ? "declined" : "accepted", v.expectedRevision);
 			const events: string[] = [];
 
-			const after = d.bump(i.revision);
+			const after = nextRevision(i.revision);
 			const claim = (state: "accepted" | "declined") =>
 				tx
 					.update(t.invitation)
@@ -487,11 +487,11 @@ export function createInvitationService(config: InvitationConfig) {
 					cmd.writes.push(
 						tx
 							.update(t.person)
-							.set({ linked_account_id: a.account_id, revision: d.bump(p.revision) })
+							.set({ linked_account_id: a.account_id, revision: nextRevision(p.revision) })
 							.where(and(eq(t.person.id, p.id), sql`EXISTS(SELECT FROM ${link})`)),
 						claim("accepted"),
 					);
-					events.push(await d.event(tx, cmd, p.id, "edit", "people.updated", p.revision, d.bump(p.revision)));
+					events.push(await d.event(tx, cmd, p.id, "edit", "people.updated", p.revision, nextRevision(p.revision)));
 					result = () =>
 						c.residentInvitationDecisionResult.parse({
 							status: "accepted",

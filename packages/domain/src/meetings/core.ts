@@ -240,4 +240,3 @@ export async function command<T>(
 	await finishAudit(tx, claim, identity, change.value);
 	return change.value;
 }
-export const next = (revision: string) => String(BigInt(revision) + 1n);

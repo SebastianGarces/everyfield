@@ -4,7 +4,15 @@ import { and, eq, inArray, sql } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import { auditSavepoint, setAuditDetails } from "../operations/writes.ts";
 
-import { accountId, recordId, revision, tenantId, type Owner, type sessionId } from "@everyfield/contracts/common";
+import {
+	accountId,
+	recordId,
+	revision,
+	tenantId,
+	type Owner,
+	type sessionId,
+	nextRevision,
+} from "@everyfield/contracts/common";
 import { allows, fromStates, invitationMachine, invitationPurposes, permits } from "@everyfield/contracts/machines";
 import type { OrganizationAdapter, RelationshipPair } from "@everyfield/contracts/organizations";
 import * as Q from "@everyfield/contracts/organizations";
@@ -291,7 +299,7 @@ export function relationshipCommands(
 				subject = subjectOf(i);
 			if (!allows(invitationMachine, name, i.state, to, subject) || !i.inviter_live) refuse();
 			if ("proof" in q.input && !proofMatches(q.input.proof, i.token_hash)) refuse();
-			const next = String(BigInt(i.revision) + 1n);
+			const next = nextRevision(i.revision);
 			c.writes.push(
 				tx
 					.update(tables.invitation)
@@ -326,7 +334,7 @@ export function relationshipCommands(
 						ended_at: null,
 						invitation_id: i.id,
 						share_foundations: false,
-						revision: revision.parse(String(BigInt(prior.revision) + 1n)),
+						revision: nextRevision(prior.revision),
 						active: true,
 					}
 				: affiliationSchema.parse({
@@ -429,7 +437,7 @@ export function relationshipCommands(
 			const event = resend ? "associations.resendInvitation" : "associations.revokeInvitation",
 				subject = subjectOf(i);
 			if (!permits(invitationMachine, event, i.state, resend ? "pending" : "revoked", subject)) refuse();
-			const next = String(BigInt(i.revision) + 1n);
+			const next = nextRevision(i.revision);
 			if (!resend) {
 				c.writes.push(
 					tx
@@ -502,7 +510,7 @@ export function relationshipCommands(
 			if (a.ended_at !== null)
 				return finishCommand(tx, c, () => ({ status: "committed" }) satisfies z.output<typeof Q.mutationResult>);
 			checkRevision(q.expectedRevision, a.revision);
-			const next = String(BigInt(a.revision) + 1n);
+			const next = nextRevision(a.revision);
 			c.writes.push(
 				tx
 					.update(tables.affiliation)
