@@ -233,12 +233,6 @@ export const readPage = {
 	},
 	more: false,
 } satisfies Awaited<ReturnType<typeof readConversation>>;
-export const runningPage = {
-	...readPage,
-	conversation: { ...conversation, activeTurnId: TURN_ID },
-	run: { turnId: TURN_ID, state: "running" as const },
-	more: true,
-};
 export const opened = { ...readPage, pipeline: true, churchName: "Grace Austin" };
 export const openedEmpty = { conversation: null, pipeline: false, churchName: null };
 
