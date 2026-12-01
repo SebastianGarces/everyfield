@@ -146,6 +146,23 @@ jobs:
       - name: Generate and replay permissions behaviors from a fresh seed
         run: node scripts/nightly-formal.ts
 
+  migration-ledger:
+    name: production migration ledger has every migration on main (read-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Shared setup (Node, pnpm, node_modules)
+        uses: ./.github/actions/setup
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Production's migration ledger against packages/db/migrations on main
+        env:
+          MIGRATION_LEDGER_DATABASE_URL: ${{ secrets.MIGRATION_LEDGER_DATABASE_URL }}
+        run: node packages/db/scripts/migration-ledger.ts
+
   flag-cleanup:
     name: release flags due for removal (print only)
     runs-on: ubuntu-24.04
