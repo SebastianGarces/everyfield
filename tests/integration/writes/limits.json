@@ -134,10 +134,10 @@
 		"limit": 2
 	},
 	"GET /tasks": {
-		"limit": 6
+		"limit": 5
 	},
 	"GET /tasks?task=<follow-up>": {
-		"limit": 9
+		"limit": 8
 	},
 	"GET /tasks/follow-ups": {
 		"limit": 5
