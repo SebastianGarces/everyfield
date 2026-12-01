@@ -47196,13 +47196,6 @@
           "nullable": false
         },
         {
-          "note": "The last release number whose notices were sent; the cron's Up next step sends the rest.",
-          "name": "notified",
-          "type": "integer",
-          "nullable": false,
-          "default": 0
-        },
-        {
           "note": "When the release sweep last ran for this plant.",
           "name": "swept_at",
           "type": "timestamptz",
@@ -47219,6 +47212,13 @@
           "name": "dismissed_at",
           "type": "timestamptz",
           "nullable": true
+        },
+        {
+          "note": "The last release number whose notices were sent; the cron's Up next step sends the rest.",
+          "name": "notified",
+          "type": "integer",
+          "nullable": false,
+          "default": 0
         }
       ],
       "primary_key": [
