@@ -1,4 +1,4 @@
-import { meetingTitle } from "@everyfield/contracts/common";
+import { meetingTitle, nextRevision } from "@everyfield/contracts/common";
 import { meetingType } from "@everyfield/contracts/meetings";
 import * as c from "@everyfield/contracts/people";
 import { taskStatus } from "@everyfield/contracts/tasks";
@@ -348,7 +348,7 @@ function attendancePlan(source: Facts, survivor: Facts) {
 	const after: Reference[] = [];
 	for (const r of rows.values()) {
 		const f = next.get(r.id) ?? r.columns;
-		const revision = touched(r) ? String(BigInt(r.revision) + 1n) : r.revision;
+		const revision = touched(r) ? nextRevision(r.revision) : r.revision;
 		if (f.person_id === survivor.id) after.push({ kind: "participation", id: r.id, revision, moves: true });
 		if (f.inviter_person_id === survivor.id)
 			after.push({ kind: "participation_inviter", id: r.id, revision, moves: true });
@@ -559,7 +559,7 @@ function combineFollowUps(
 ): Touched[] {
 	const touched: Touched[] = [];
 	const touch = (kind: Touched["kind"], row: { id: string; revision: string }) =>
-		touched.push({ kind, id: row.id, revision: String(BigInt(row.revision) + 1n) });
+		touched.push({ kind, id: row.id, revision: nextRevision(row.revision) });
 	for (const { kept, replaced, takes, owners, closes } of followUps) {
 		audit.writes.push(sql`UPDATE obligation SET superseded_at=clock_timestamp(),revision=revision+1
  WHERE id=${replaced.id}::uuid AND plant_id=${owner}::uuid`);
@@ -592,8 +592,7 @@ export const writeFollowUpTask = (
 export const writeWaiver = (owner: string, o: Pick<FollowUp, "id" | "waived_at" | "waiver_reason">) =>
 	sql`UPDATE obligation SET waived_at=${o.waived_at}::timestamptz,waiver_reason=${o.waiver_reason},revision=revision+1
  WHERE id=${o.id}::uuid AND plant_id=${owner}::uuid`;
-const bumped = (x: Reference): Reference =>
-	x.revision === null ? x : { ...x, revision: String(BigInt(x.revision) + 1n) };
+const bumped = (x: Reference): Reference => (x.revision === null ? x : { ...x, revision: nextRevision(x.revision) });
 export function auditTaskStatus(
 	owner: string,
 	accountId: string,
@@ -614,7 +613,7 @@ export function auditTaskStatus(
 		before_value: { status: t.status },
 		after_value: { status: to },
 		before_revision: t.revision,
-		after_revision: String(BigInt(t.revision) + 1n),
+		after_revision: nextRevision(t.revision),
 		metadata: { source },
 	});
 }
@@ -734,8 +733,8 @@ export const peopleMerge = {
 						audit.writes.push(
 							columnsChanged(owner, [source.stage, ...(p.set.stage ? [survivor.stage, p.set.stage as string] : [])]),
 						);
-					const sourceRevision = String(BigInt(source.revision) + 1n),
-						survivorRevision = String(BigInt(survivor.revision) + 1n);
+					const sourceRevision = nextRevision(source.revision),
+						survivorRevision = nextRevision(survivor.revision);
 					const after = [
 						...survivor.refs
 							.filter((x) => !participating(x.kind))

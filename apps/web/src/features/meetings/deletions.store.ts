@@ -4,6 +4,7 @@ import { deleteMeeting } from "./actions.ts";
 import { reloadMeeting } from "./fetch.ts";
 import { sendTwice } from "../../components/save/model.ts";
 import { problemText } from "./model.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export type DeletionsState = {
 	hidden: ReadonlySet<string>;
@@ -29,8 +30,6 @@ export function createDeletionsStore() {
 
 export const deletions = createDeletionsStore();
 
-const lost = () => ({ status: "lost" }) as const;
-
 export function deleteFromList(m: { id: string; title: string; revision: string }, reason: string) {
 	const key = crypto.randomUUID();
 	const { hide, show } = deletions.getState().actions;
@@ -43,7 +42,7 @@ export function deleteFromList(m: { id: string; title: string; revision: string 
 		const r = await sendTwice(() => deleteMeeting(key, m.revision, m.id, reason));
 		if (r.status === "ok") return deleted();
 		if (r.status === "refused") return notDeleted(problemText(r.code));
-		const seen = await reloadMeeting(m.id).catch(lost);
+		const seen = await reloadMeeting(m.id).catch(() => lost);
 		const state = seen.status === "ok" ? seen.value.status : "unknown";
 		if (state === "missing") return deleted();
 		if (state === "found") return notDeleted("We did not hear back from the server. Try again.");

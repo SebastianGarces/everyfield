@@ -119,7 +119,10 @@
 		"limit": 6
 	},
 	"GET /wiki/[slug]": {
-		"limit": 7
+		"limit": 8
+	},
+	"GET /wiki/[slug] (default source)": {
+		"limit": 8
 	},
 	"GET /wiki/[slug] (crawler)": {
 		"limit": 1
@@ -1818,6 +1821,9 @@
 	"tasks.acceptPhaseOffer": {
 		"limit": 2
 	},
+	"tasks.addSteps": {
+		"limit": 2
+	},
 	"tasks.bulkComplete": {
 		"limit": 5
 	},
@@ -1877,6 +1883,12 @@
 	},
 	"tasks.readPhaseOffer": {
 		"limit": 2
+	},
+	"tasks.readStepOrigin": {
+		"limit": 1
+	},
+	"tasks.readStepStates": {
+		"limit": 1
 	},
 	"tasks/core.withTaskWrite": {
 		"limit": 7,
@@ -2079,6 +2091,13 @@
 	"wiki.setSourceOrder": {
 		"limit": 5,
 		"retry": 9
+	},
+	"wiki.setDefaultSource": {
+		"limit": 5,
+		"retry": 9
+	},
+	"wiki.readDefaultSource": {
+		"limit": 1
 	},
 	"wiki.tableOfContents": {
 		"limit": 1

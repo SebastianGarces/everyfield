@@ -1,4 +1,11 @@
-import { accountId, owner, revision as revisionId, tenantId, timeZone } from "@everyfield/contracts/common";
+import {
+	accountId,
+	owner,
+	revision as revisionId,
+	tenantId,
+	timeZone,
+	nextRevision,
+} from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/onboarding";
 import { organizationOwner, plantOwner, sharingChoices } from "@everyfield/contracts/organizations";
 import { and, eq, isNull, sql } from "@everyfield/db/query";
@@ -370,6 +377,7 @@ export function creation(effects: OnboardingEffects) {
 						description: normalizeDescription(i.description),
 						category: starter.category,
 						priority: i.priority,
+						step_key: i.key,
 						doneAt: done.get(i.key) ?? null,
 					})),
 				);
@@ -444,7 +452,7 @@ export function creation(effects: OnboardingEffects) {
 				for (const old of links) {
 					const id = await event(tx, cx, old.id, "affiliation.ended", "remove");
 
-					const original = { ...old, revision: revisionId.parse(String(BigInt(old.revision) + 1n)) };
+					const original = { ...old, revision: nextRevision(old.revision) };
 					setAuditDetails(cx, id, { pair: pairOf(original), sourceInvitationId: null }, null);
 					notices.push({
 						eventId: id,

@@ -1,12 +1,13 @@
-import { organizationSeatOf, viewerActor } from "@/server/request-context";
+import { getViewer, organizationSeatOf, viewerActor } from "@/server/request-context";
 import { requestDatabase } from "@/server/database";
-import type { Lost } from "@everyfield/contracts/common";
+import { type Lost, lost } from "@everyfield/contracts/common";
 import {
 	articlePath,
 	humanCredit,
 	readCounts,
 	relatedArticles,
 	treeModel,
+	type DefaultSourceView,
 	type TreeModel,
 	type WikiArticle,
 	type WikiReply,
@@ -18,7 +19,10 @@ import { cache } from "react";
 import "server-only";
 import {
 	type ArticleVersion,
+	copyFrom,
+	defaultCopyId,
 	listed,
+	personalDefault,
 	pdfFilename,
 	sourceInput,
 	sourceRows,
@@ -30,7 +34,10 @@ import {
 import { isTransient, logFailure, logLine, type LogWord } from "@everyfield/domain/log";
 import { parseJson } from "../../server/platform/json.ts";
 import { mutatingRoute } from "../../server/platform/boundary.ts";
-import { LOST, transient, unexpected } from "../../server/platform/transient.ts";
+import { transient, unexpected } from "../../server/platform/transient.ts";
+import { privateNoStore } from "../../server/platform/cache-control.ts";
+import type { Suggestions } from "../tasks/model.ts";
+import { articleSuggestions } from "../tasks/server.ts";
 
 type Producer = ReturnType<typeof createWikiProducer>;
 type Mount = { db: Database; producer: Producer };
@@ -96,7 +103,7 @@ async function articleOf(
 		async () => {
 			return await mount.producer.getArticle(mount.db, actor, { articleId, source: sourceInput(source) });
 		},
-		LOST,
+		lost,
 	);
 }
 
@@ -107,6 +114,10 @@ type ArticleView = {
 	sources: SourceRow[];
 	currentSourceId: string;
 	preferredSourceId: string;
+	defaultSourceId: string | null;
+	personal: boolean;
+	fallbackFrom: string | null;
+	plantName: string | null;
 	readingRevision: string;
 	plantId?: string;
 	canOrder: boolean;
@@ -115,6 +126,7 @@ type ArticleView = {
 	version: ArticleVersion | null;
 	orderPrompt: boolean;
 	related: { articleId: string; title: string; href: string }[];
+	suggestions: Suggestions | null;
 };
 
 export type WikiPageData = {
@@ -162,6 +174,17 @@ async function feedbackVote(
 	);
 }
 
+async function defaultSource(mount: Mount, actor: RequestActor): Promise<DefaultSourceView | null> {
+	return transient(
+		{ component: "wiki", outcome: "default-source-failed" },
+		async () => {
+			const reply = await mount.producer.readDefaultSource(mount.db, actor);
+			return reply.status === "ok" ? reply.value : null;
+		},
+		null,
+	);
+}
+
 async function sourceOrder(mount: Mount, actor: Parameters<typeof plantContext>[0]): Promise<SourceOrder | null> {
 	return transient(
 		{ component: "wiki", outcome: "order-read-failed" },
@@ -180,26 +203,30 @@ export async function loadWiki(
 	editing = false,
 ): Promise<WikiPageData | "lost" | "signed-out"> {
 	const mount = wikiMount();
-	const actor = await viewerActor();
+	const viewer = await getViewer();
+	const actor = viewer.authority;
 	if (!actor) return "signed-out";
 	const seat = plantContext(actor);
 	const editor = editorContext(actor);
 	try {
-		const [nav, recent, marks, recommended] = await Promise.all([
+		const [nav, recent, marks, recommended, defaults] = await Promise.all([
 			mount.producer.navigation(mount.db, actor, { source: { kind: "current" } }),
 			slug ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.bookmarksList(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.recommendForPhase(mount.db, actor, {}),
+			slug && seat.plantId && !editing ? defaultSource(mount, actor) : null,
 		]);
 		if (nav.status !== "ok") return "lost";
+		const personal = personalDefault(defaults);
 		const visibleIds = nav.value.groups.flatMap((group) => group.articles.map((item) => item.articleId));
 		const hit = slug
 			? nav.value.groups.flatMap((group) => group.articles).find((item) => item.slug === slug)
 			: undefined;
+		const wanted = source.kind === "current" ? (personal?.source ?? null) : source;
 		const [read, currentRead, sourceRead] = await Promise.all([
 			mount.producer.listCompletedArticles(mount.db, actor, visibleIds),
 			hit ? articleOf(mount, actor, hit.articleId, { kind: "current" }) : null,
-			hit && source.kind !== "current" ? articleOf(mount, actor, hit.articleId, source) : null,
+			hit && wanted ? articleOf(mount, actor, hit.articleId, wanted) : null,
 		]);
 		const tree = treeModel(nav.value.groups, read);
 		const { done: readCount, total: articleCount, phases: phaseCounts } = readCounts(tree);
@@ -232,9 +259,13 @@ export async function loadWiki(
 			const current = currentRead;
 			if (current.status !== "ok") return "lost";
 			const preferred = current.value.article;
-			const viewedReply = sourceRead ?? current;
+			const personalCopy =
+				source.kind === "current" && sourceRead?.status === "ok"
+					? copyFrom(sourceRead.value.article, personal?.source ?? null)
+					: null;
+			const viewedReply = source.kind === "current" ? current : (sourceRead ?? current);
 			if (viewedReply.status !== "ok") return "lost";
-			const viewed = source.kind === "current" ? preferred : viewedReply.value.article;
+			const viewed = source.kind === "current" ? (personalCopy ?? preferred) : viewedReply.value.article;
 			const shown = viewed ?? preferred;
 			if (!shown || !preferred) {
 				return {
@@ -264,7 +295,7 @@ export async function loadWiki(
 						: shown.body == null
 							? "denied"
 							: null;
-			const [names, revision, vote, order] = await Promise.all([
+			const [names, revision, vote, order, suggestions] = await Promise.all([
 				mount.producer.listOrganizationNames(mount.db, [
 					preferred.sourceId,
 					shown.sourceId,
@@ -277,6 +308,9 @@ export async function loadWiki(
 					? feedbackVote(mount, actor, shown.articleId).then((v) => ({ vote: v }))
 					: null,
 				seat.canOrder && !editing ? sourceOrder(mount, actor) : null,
+				block === null && shown.sourceKind === "global" && !editing
+					? articleSuggestions(actor, shown.articleId, viewer.discovery)
+					: null,
 			]);
 			feedback = vote;
 			if (editor) editorName = names.get(editor.organizationId) ?? "Your organization";
@@ -286,6 +320,13 @@ export async function loadWiki(
 				sources: sourceRows(preferred, names),
 				currentSourceId: shown.sourceId,
 				preferredSourceId: preferred.sourceId,
+				defaultSourceId:
+					source.kind === "current"
+						? (personalCopy?.sourceId ?? null)
+						: defaultCopyId(preferred, personal?.source ?? null),
+				personal: personal !== null,
+				fallbackFrom: personal && source.kind === "current" && !personalCopy ? personal.name : null,
+				plantName: defaults?.plant ?? null,
 				readingRevision: revision,
 				plantId: seat.plantId,
 				canOrder: seat.canOrder,
@@ -301,12 +342,14 @@ export async function loadWiki(
 									humanCredit(shown.credit) ??
 									(shown.sourceKind === "church" ? "Sending church" : "Network"),
 							},
-				orderPrompt: seat.canOrder && source.kind === "current" && preferred.state === "source_order_required",
+				orderPrompt:
+					seat.canOrder && source.kind === "current" && !personalCopy && preferred.state === "source_order_required",
 				related: relatedArticles(nav.value.groups, shown.relatedIds).map((item) => ({
 					articleId: item.articleId,
 					title: item.title,
 					href: articlePath(item.slug),
 				})),
+				suggestions,
 			};
 		}
 		if (article && editor) {
@@ -468,17 +511,18 @@ export async function pdfRoute(request: Request): Promise<Response> {
 		]);
 		const article = shown.status === "ok" ? shown.value.article : null;
 		if (!article || made.status !== "ok" || made.value.errorCode) return new Response(null, { status: 404 });
-		const headers = { "cache-control": "private, no-store" };
 		if (made.value.bytes)
 			return new Response(Buffer.from(made.value.bytes, "base64"), {
 				headers: {
-					...headers,
+					...privateNoStore,
 					"content-type": "application/pdf",
 					"content-disposition": `attachment; filename="${pdfFilename(article.slug)}"`,
 				},
 			});
 		if (made.value.html)
-			return new Response(made.value.html, { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+			return new Response(made.value.html, {
+				headers: { ...privateNoStore, "content-type": "text/html; charset=utf-8" },
+			});
 		return new Response(null, { status: 404 });
 	} catch (error) {
 		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "pdf-route-failed" }, error);

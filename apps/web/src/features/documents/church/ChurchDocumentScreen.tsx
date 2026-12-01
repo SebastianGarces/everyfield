@@ -22,7 +22,8 @@ import { SavedExports, savedExportHref } from "./SavedExports.tsx";
 import { VersionHistory } from "./VersionHistory.tsx";
 import { archiveChurchDocument, deleteChurchDocument, type ChurchActionResult } from "./actions.ts";
 import { CLASS_LABEL } from "./labels.ts";
-import type { ChurchView, ExportResult, RevisionRow, TemplateState } from "./server.ts";
+import { requestExport } from "../fetch.ts";
+import type { ChurchView, RevisionRow, TemplateState } from "./server.ts";
 
 const ChurchEditor = dynamic(() => import("./editor/ChurchEditor.tsx"), {
 	ssr: false,
@@ -342,21 +343,4 @@ function ReadOnly({
 			)}
 		</div>
 	);
-}
-
-async function requestExport(
-	documentId: string,
-	body: { revision: string; format: string; requestKey: string },
-): Promise<ExportResult> {
-	try {
-		const response = await fetch(`/documents/church/${documentId}/exports`, {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify(body),
-		});
-		if (!response.ok) return { status: "lost" };
-		return (await response.json()) as ExportResult;
-	} catch {
-		return { status: "lost" };
-	}
 }

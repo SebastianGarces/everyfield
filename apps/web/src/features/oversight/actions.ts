@@ -5,13 +5,14 @@ import { requestDatabase } from "@/server/database";
 import { organizationSeat } from "@/server/request-context";
 import { level, type IntelligenceView } from "@everyfield/contracts/oversight";
 import { submitIntelligenceFeedback, readIntelligence, requestIntelligenceRefresh } from "@everyfield/domain/oversight";
+import { lost, type Lost } from "@everyfield/contracts/common";
 
 export async function refreshIntelligence(
 	runId: string,
 	shownLevel: string,
-): Promise<{ status: "ok"; view: IntelligenceView } | { status: "refused" } | { status: "lost" }> {
+): Promise<{ status: "ok"; view: IntelligenceView } | { status: "refused" } | Lost> {
 	const ran = await pipelineWrite((db, authority) => requestIntelligenceRefresh(db, authority, { runId }));
-	if (ran.status !== "ok") return ran.status === "lost" ? { status: "lost" } : { status: "refused" };
+	if (ran.status !== "ok") return ran.status === "lost" ? lost : { status: "refused" };
 	const seat = await organizationSeat();
 	if (!seat) return { status: "refused" };
 	const db = requestDatabase();
@@ -19,7 +20,7 @@ export async function refreshIntelligence(
 		level: level.catch("portfolio").parse(shownLevel),
 		runId,
 	});
-	return view ? { status: "ok", view } : { status: "lost" };
+	return view ? { status: "ok", view } : lost;
 }
 
 export async function ratePattern(input: unknown) {

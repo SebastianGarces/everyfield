@@ -28,6 +28,8 @@ import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { personRow } from "../../../catalog/person-row.ts";
+import { localWhen } from "../../../catalog/labels.ts";
+import { churchZone } from "../../tasks/reads/index.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 
 type Activity = z.infer<typeof activity>;
@@ -150,7 +152,7 @@ function pipelineRows(actor: EvryActor, value: z.infer<typeof pipelineResult>): 
 				stage: card.person.stage,
 				column: group.column,
 				inactivity: card.inactivity.level,
-				coverage: card.coverage,
+				coverage: card.coverage === "covered" ? "open follow-up" : "no open follow-up",
 			}),
 		),
 	);
@@ -545,7 +547,11 @@ export const getImportReceipt: ReadAdapter<z.infer<typeof receiptInput>> = {
 				? latest.receipt
 				: null;
 		if (!found) return missing("people.getImportReceipt", CONTACT);
-		const rows = receiptRows(actor, found, latest?.status === "available" ? latest : null);
+		const ran =
+			latest?.status === "available"
+				? { requestKey: latest.requestKey, importedAt: localWhen(latest.importedAt, await churchZone(tx, actor)) }
+				: null;
+		const rows = receiptRows(actor, found, ran);
 		return result("people.getImportReceipt", "available", rows, found.rows.length, 1, null, "complete", CONTACT);
 	},
 };

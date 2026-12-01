@@ -1,5 +1,5 @@
 "use client";
-import { dayText } from "@everyfield/contracts/common";
+import { dayText, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import { Add01Icon, CheckListIcon, Delete02Icon, Edit02Icon } from "@hugeicons/core-free-icons";
@@ -107,11 +107,10 @@ function acceptedRows(
 	});
 }
 
-const lostPage = (): Outcome<Page> | ReadFailure => ({ status: "lost" });
 const loadPage = (teamId: string, page: number) => listResponsibilities(teamId, page);
-const pages = createRead(loadPage, { failed: lostPage });
+const pages = createRead(loadPage, { failed: () => lost });
 const previews = createRead((teamId: string) => previewResponsibilities(teamId), {
-	failed: (): Outcome<Preview> | ReadFailure => ({ status: "lost" }),
+	failed: (): Outcome<Preview> | ReadFailure => lost,
 });
 
 const emptyPage = (result: Outcome<Page> | ReadFailure) => result.status === "ok" && result.value.items.length === 0;
@@ -163,7 +162,7 @@ export function ResponsibilitiesPanel({
 	const reload = () => {
 		const target = page;
 		void loadPage(teamId, target)
-			.catch(lostPage)
+			.catch(() => lost)
 			.then((result) => {
 				if (target > 1 && emptyPage(result)) setPage(target - 1);
 				else pages.patch(() => result, teamId, target);

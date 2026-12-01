@@ -44,6 +44,7 @@ const church = (value: unknown): Record<Role, unknown> => ({
 	member: value,
 	director: DENIED,
 });
+const everyone = (value: unknown): Record<Role, unknown> => ({ ...church(value), director: value });
 const leaders = (value: unknown): Record<Role, unknown> => ({
 	owner: value,
 	admin: value,
@@ -160,9 +161,9 @@ const READS: Row[] = [
 		operation: "wiki.search",
 		input: () => ({ query: "gather" }),
 		project: (r) => r.rows.map((row) => row.label).sort(),
-		expected: church(["Gathering core groups", "Grace gathering guide"]),
+		expected: everyone(["Gathering core groups", "Grace gathering guide"]),
 	},
-	{ operation: "wiki.search", input: () => ({ query: "cedar" }), expected: church([[], 0]) },
+	{ operation: "wiki.search", input: () => ({ query: "cedar" }), expected: everyone([[], 0]) },
 	{
 		operation: "launch.readCountdown",
 		project: (r) => r.rows.map((row) => [row.label, row.fields.plannedDate]),

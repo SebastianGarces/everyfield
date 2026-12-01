@@ -2245,7 +2245,10 @@
     "operations": [
       "tasks.importTemplate",
       "tasks.listTemplates",
-      "tasks.previewTemplate"
+      "tasks.previewTemplate",
+      "tasks.addSteps",
+      "tasks.readStepStates",
+      "tasks.readStepOrigin"
     ],
     "work_packages": [
       "WP-026"
@@ -4168,7 +4171,8 @@
     "operations": [
       "wiki.articles.get",
       "wiki.articles.list",
-      "wiki.setSourceOrder"
+      "wiki.setSourceOrder",
+      "wiki.setDefaultSource"
     ],
     "work_packages": [
       "WP-034",

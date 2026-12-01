@@ -1,11 +1,11 @@
 import { requestDatabase } from "@/server/database";
-import type { Outcome } from "@everyfield/contracts/common";
+import { type Outcome, lost } from "@everyfield/contracts/common";
 import type { DocumentsError } from "@everyfield/contracts/documents";
 import type { RequestActor } from "@everyfield/domain/access";
 import "server-only";
 import type { OwnedView, SavedFile } from "./model.ts";
 import type { Database } from "@everyfield/db/client";
-import { LOST, transient } from "../../server/platform/transient.ts";
+import { transient } from "../../server/platform/transient.ts";
 
 export type Read<T> = (db: Database, actor: RequestActor) => Promise<DocumentOutcome<T>>;
 
@@ -26,7 +26,7 @@ export function refused(error: DocumentsError): DocumentOutcome<never> {
 
 export async function runAs<T>(actor: RequestActor | null, read: Read<T>): Promise<DocumentOutcome<T>> {
 	if (!actor) return { status: "refused", code: "access_denied" };
-	return transient({ component: "documents", outcome: "action_failed" }, () => read(requestDatabase(), actor), LOST);
+	return transient({ component: "documents", outcome: "action_failed" }, () => read(requestDatabase(), actor), lost);
 }
 
 export function presentSaved(value: SavedFile): SavedFile {

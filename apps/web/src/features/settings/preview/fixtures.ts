@@ -1,4 +1,4 @@
-import type { AppAssetPath } from "@everyfield/contracts/common";
+import { type AppAssetPath, lost, nextRevision } from "@everyfield/contracts/common";
 import * as S from "@everyfield/contracts/settings";
 import * as N from "@everyfield/contracts/settings/native";
 import type { z } from "zod";
@@ -341,7 +341,6 @@ export function createFixturePort(
 		const row = store.sections.get("account");
 		return row?.section === "account" ? row.personalTimezone : { status: "unconfirmed" };
 	};
-	const bump = (revision: string) => String(BigInt(revision) + 1n);
 	const setAccountScope = (row: Extract<SectionResult, { section: "account" | "notifications" }>) => {
 		store.sections.set(row.section, row);
 		const other = store.sections.get(row.section === "account" ? "notifications" : "account");
@@ -381,13 +380,13 @@ export function createFixturePort(
 				if (request.expectedRevision !== lead.revision) return refuse("conflict");
 				const holder = leadPeople.find((p) => p.personId === request.input.personId);
 				if (!holder) return refuse("invalid_subject");
-				lead = { revision: bump(lead.revision), holder };
+				lead = { revision: nextRevision(lead.revision), holder };
 				return ok(S.leadPlanterResult, { plant: PLANT, revision: lead.revision, personId: holder.personId });
 			},
 		},
 		region: {
 			async read() {
-				if (await tick("readRegion")) return { status: "lost" };
+				if (await tick("readRegion")) return lost;
 				return {
 					status: "ok",
 					revision: region.revision,
@@ -407,27 +406,35 @@ export function createFixturePort(
 				if (await tick("saveRegion")) return { status: "refused", code: "unavailable" };
 				if (!canAdminPlant) return { status: "refused", code: "unavailable" };
 				if (input.expectedRevision !== region.revision) return { status: "conflict" };
-				region = { revision: bump(region.revision), code: input.regionItemId ? AUSTIN.code : null };
+				region = { revision: nextRevision(region.revision), code: input.regionItemId ? AUSTIN.code : null };
 				return { status: "ok" };
 			},
+		},
+		wikiDefault: {
+			read: async () => ({ status: "ok", view: null }),
+			save: async () => ({ status: "denied" }),
 		},
 		wiki: {
 			async read(): Promise<OrderRead> {
 				const fault = await tick("readWikiOrder");
-				if (fault) return { status: "lost" };
+				if (fault) return lost;
 				return canAdminPlant ? { status: "ok", ...wikiOrder } : { status: "denied" };
 			},
 			async save(_requestKey, expectedRevision, churches, networks): Promise<OrderSave> {
 				const fault = await tick("saveWikiOrder");
 				if (fault === "conflict") {
-					wikiOrder = { ...wikiOrder, revision: bump(wikiOrder.revision), churches: [...wikiOrder.churches].reverse() };
+					wikiOrder = {
+						...wikiOrder,
+						revision: nextRevision(wikiOrder.revision),
+						churches: [...wikiOrder.churches].reverse(),
+					};
 					return { status: "conflict", revision: wikiOrder.revision };
 				}
-				if (fault) return { status: "lost" };
+				if (fault) return lost;
 				if (!canAdminPlant) return { status: "denied" };
 				if (expectedRevision !== wikiOrder.revision) return { status: "conflict", revision: wikiOrder.revision };
 				wikiOrder = {
-					revision: bump(wikiOrder.revision),
+					revision: nextRevision(wikiOrder.revision),
 					churches: rowsInOrder(wikiOrder.churches, churches),
 					networks: rowsInOrder(wikiOrder.networks, networks),
 				};
@@ -463,7 +470,7 @@ export function createFixturePort(
 				case "account": {
 					if (row.section !== "account") return refuse("invalid_input");
 					if (row.revision !== request.expectedRevision) return refuse("conflict");
-					next = { ...row, name: input.name, revision: bump(row.revision) as typeof row.revision };
+					next = { ...row, name: input.name, revision: nextRevision(row.revision) };
 					break;
 				}
 				case "notifications": {
@@ -481,7 +488,7 @@ export function createFixturePort(
 							: p.kind === "planter_cadence"
 								? { ...row.values, planterCadence: p.cadence }
 								: { ...row.values, oversightCadence: p.cadence };
-					next = { ...row, values, revision: bump(row.revision) as typeof row.revision };
+					next = { ...row, values, revision: nextRevision(row.revision) };
 					break;
 				}
 				case "plant": {
@@ -494,7 +501,7 @@ export function createFixturePort(
 							: c.kind === "inactivity"
 								? { ...row.values, inactivity: c.value }
 								: { ...row.values, digest: c.value };
-					next = { ...row, values, revision: bump(row.revision) as typeof row.revision };
+					next = { ...row, values, revision: nextRevision(row.revision) };
 					break;
 				}
 				case "organization": {
@@ -505,7 +512,7 @@ export function createFixturePort(
 						values: {
 							...row.values,
 							profile: { ...row.values.profile, ...input.patch },
-							revision: bump(row.values.revision) as typeof row.values.revision,
+							revision: nextRevision(row.values.revision),
 						},
 					};
 					break;
@@ -520,7 +527,7 @@ export function createFixturePort(
 						...row,
 						values: {
 							...row.values,
-							consentRevision: bump(row.values.consentRevision) as typeof row.values.consentRevision,
+							consentRevision: nextRevision(row.values.consentRevision),
 							choices: S.applyAffiliationPatch(row.values.choices, input.patch),
 						},
 					};
@@ -605,10 +612,10 @@ export function createFixturePort(
 			if (!preview || preview.zone !== request.input.timeZone || preview.expiresAt <= now())
 				return refuse("stale_preview");
 			if (row.revision !== request.expectedRevision) return refuse("conflict");
-			const revision = bump(row.revision);
+			const revision = nextRevision(row.revision);
 			store.sections.set("plant", {
 				...row,
-				revision: revision as typeof row.revision,
+				revision,
 				values: { ...row.values, timeZone: request.input.timeZone },
 			});
 			return ok(S.plantTimezoneResult, {
@@ -644,7 +651,7 @@ export function createFixturePort(
 						status: "available",
 						avatar: { accountId: ACCOUNT[persona], versionId },
 					});
-					setAccountScope({ ...row, avatar, revision: bump(row.revision) as typeof row.revision });
+					setAccountScope({ ...row, avatar, revision: nextRevision(row.revision) });
 					return { status: "ok", value: avatar };
 				},
 				async removeAvatar(raw) {
@@ -653,7 +660,7 @@ export function createFixturePort(
 					const row = store.sections.get("account");
 					if (!row || row.section !== "account") return refuse("invalid_input");
 					const avatar = S.avatarResult.parse({ status: "absent" });
-					setAccountScope({ ...row, avatar, revision: bump(row.revision) as typeof row.revision });
+					setAccountScope({ ...row, avatar, revision: nextRevision(row.revision) });
 					return { status: "ok", value: avatar };
 				},
 				avatarSrc(avatar) {
@@ -715,9 +722,9 @@ export function createFixturePort(
 				const preference = N.personalTimezoneResult.shape.preference.parse({
 					status: "confirmed",
 					timeZone: request.input.timeZone,
-					revision: bump(current),
+					revision: nextRevision(current),
 				});
-				setAccountScope({ ...row, personalTimezone: preference, revision: bump(row.revision) as typeof row.revision });
+				setAccountScope({ ...row, personalTimezone: preference, revision: nextRevision(row.revision) });
 				return ok(N.personalTimezoneResult, { preference });
 			},
 			async requestAccountDeletion(raw) {

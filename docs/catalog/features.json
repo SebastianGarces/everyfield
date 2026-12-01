@@ -2831,7 +2831,7 @@
     "id": "TSK-009",
     "title": "Browse, preview and import task templates",
     "module": "tasks",
-    "behavior": "Keep canonical phase/category template keys, descriptions, priorities and relative LocalDate offsets through immutable versioned reference. Preview exact selected count and normalized safe markdown; import ordinary top-level tasks assigned current importer unless explicit reviewed eligible assignee. Reviewed operation ID makes transport retry idempotent; deliberate new import ID intentionally creates another set. Existing task text/dates never change from reference update. Reject stale version/invalid keys whole import; no source-row count substitute for reference content fidelity.",
+    "behavior": "Keep canonical phase/category template keys, descriptions, priorities and relative LocalDate offsets through immutable versioned reference. Preview exact selected count and normalized safe markdown; import ordinary top-level tasks assigned current importer unless explicit reviewed eligible assignee. Reviewed operation ID makes transport retry idempotent; a step already live in the plant's tasks is skipped, so a new import adds only missing steps. Existing task text/dates never change from reference update. Reject stale version/invalid keys whole import; no source-row count substitute for reference content fidelity.",
     "spec_file": "docs/product/tasks.md#req-tsk-009",
     "requirement_ids": [
       "REQ-TSK-009"
@@ -2839,7 +2839,10 @@
     "operations": [
       "tasks.importTemplate",
       "tasks.listTemplates",
-      "tasks.previewTemplate"
+      "tasks.previewTemplate",
+      "tasks.addSteps",
+      "tasks.readStepStates",
+      "tasks.readStepOrigin"
     ],
     "acceptance_ids": [
       "AC-TSK-009--TSK-009"
@@ -5186,7 +5189,8 @@
     "operations": [
       "wiki.articles.get",
       "wiki.articles.list",
-      "wiki.setSourceOrder"
+      "wiki.setSourceOrder",
+      "wiki.setDefaultSource"
     ],
     "acceptance_ids": [
       "AC-WIKI-001--WIKI-001"
@@ -5772,7 +5776,7 @@
     "id": "ADM-001",
     "title": "Feedback dialog with private page and device details",
     "module": "admin",
-    "behavior": "The authenticated feedback dialog collects category, description, page, address, church, role, browser, screen size, theme, app version and time, with no screenshot or attachment. Category is bug, suggestion, question or other; trim description to 1\u20135,000 characters. Page is the displayed page label; address is its internal path with query, fragment and tokens removed, not a postal address or arbitrary external URL. Bind church and role to trusted current account context; keep unavailable details null rather than inventing values. Store the private original, immutable original author, trusted submission time and occurrence/idempotency key before outward work. Church, role, browser, screen size, theme and app version stay in the private original and never appear in a public issue, including reviewed richer text. Native own list/status uses the original authenticated active account and a bounded 25-row cursor projection, without private originals, admin joins or another author. Stored success is distinct from publication, triage or implementation; suspended/deleted authors are denied.",
+    "behavior": "The authenticated feedback dialog collects category, description, page, address, church, role, browser, screen size, theme, app version and time, with no screenshot or attachment. Category is bug, suggestion, question or other; trim description to 1\u20135,000 characters. Page is the displayed page label; address is its internal path with query, fragment and tokens removed, not a postal address or arbitrary external URL. Bind church and role to trusted current account context; keep unavailable details null rather than inventing values. Store the private original, immutable original author, trusted submission time and occurrence/idempotency key before outward work. Church, role, browser, screen size, theme and app version stay in the private original and never appear in a public issue, including reviewed richer text. Native own list/status uses the original authenticated active account and a bounded 25-row cursor projection, without private originals, admin joins or another author. A signed-in account whose email is confirmed may submit from the dialog before it sets up a church, with church and role null; an unconfirmed email is refused with that reason. Stored success is distinct from publication, triage or implementation; suspended/deleted authors are denied.",
     "spec_file": "docs/product/operations.md#private-intake-and-public-feedback",
     "requirement_ids": [
       "REQ-ADM-001",
@@ -9929,7 +9933,7 @@
     "id": "EVR-029",
     "title": "Processing budgets, compaction failure and explicit retry",
     "module": "evry",
-    "behavior": "Bound a turn to 24 tool calls, 8,000 output tokens per model call, 128,000 cumulative input tokens, 16,000 cumulative output tokens and 180 seconds wall time; a read timeout is 30 seconds. Permit one transient read retry and two model retries with 1- then 3-second backoff inside the budget. Stop truthfully at the first limit, retain drafts/receipts and continue only on a later explicit turn with fresh authorization.",
+    "behavior": "Bound a turn to 24 tool calls, 8,000 output tokens per model call, 128,000 input tokens (the prompt each step sends again counts once, at its largest), 16,000 cumulative output tokens and 180 seconds wall time; a read timeout is 30 seconds. Permit one transient read retry and two model retries with 1- then 3-second backoff inside the budget. Stop truthfully at the first limit, retain drafts/receipts and continue only on a later explicit turn with fresh authorization.",
     "spec_file": "docs/product/evry.md",
     "requirement_ids": [
       "REQ-EVR-029"

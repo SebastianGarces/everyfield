@@ -108,7 +108,9 @@ export const randomIds = (): Ids => ({
 const VOLATILE = new Set(["asOf", "correlationId", "now", "generatedAt"]);
 export function settled(value: unknown, ids: Partial<Ids> = {}): unknown {
 	const text = JSON.stringify(value ?? null, (key, v: unknown) => (VOLATILE.has(key) ? `<${key}>` : v));
-	let out = text.replace(/Made,\d{4}-\d\d-\d\d \d\d:\d\d /g, "Made,<made> ");
+	let out = text
+		.replace(/Made,\d{4}-\d\d-\d\d \d\d:\d\d /g, "Made,<made> ")
+		.replace(/people-\d{4}-\d\d-\d\d\.csv/g, "people-<day>.csv");
 	for (const [name, id] of Object.entries(ids)) out = out.replaceAll(id, `<${name}>`);
 	return JSON.parse(out);
 }

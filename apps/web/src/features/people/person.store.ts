@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Outcome } from "../../components/save/model.ts";
 import { keyFor, newerRevision, type KeyedPayload } from "./model.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export type Saved = { revision: string };
 
@@ -102,7 +103,7 @@ export async function runSave<P extends Saved, D, T>(
 	try {
 		result = await call(key.key);
 	} catch {
-		result = { status: "lost" };
+		result = lost;
 	}
 	settle(
 		slot,

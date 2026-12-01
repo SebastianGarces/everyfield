@@ -8,6 +8,7 @@ import { useBrowserZone } from "@everyfield/ui/foundations";
 import { cn } from "@everyfield/ui/foundations";
 import { deleteSavedExport } from "./actions.ts";
 import { FORMAT_LABEL } from "../model.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export const savedExportHref = (saved: Pick<SavedExport, "documentId" | "id">) =>
 	`/documents/church/${saved.documentId}/exports/${saved.id}`;
@@ -88,7 +89,7 @@ export function SavedExports({
 
 function DeleteExport({ saved, onDeleted }: { saved: SavedExport; onDeleted: (id: string) => void }) {
 	async function remove() {
-		const result = await deleteSavedExport(saved.documentId, saved.id).catch(() => ({ status: "lost" as const }));
+		const result = await deleteSavedExport(saved.documentId, saved.id).catch(() => lost);
 		if (result.status === "refused") return { refused: result.message };
 		if (result.status === "lost") return { refused: "The connection dropped. Nothing was deleted. Try again." };
 		onDeleted(saved.id);

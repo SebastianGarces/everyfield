@@ -28,6 +28,7 @@ import {
 import { DoneBox } from "./parts.tsx";
 import { warmAssignees } from "./AssigneePicker.tsx";
 import { READ_FAILED, loadProblem } from "../../components/read-failed.ts";
+import { lost } from "@everyfield/contracts/common";
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
 	return (
@@ -61,7 +62,7 @@ function useFormCloses() {
 
 export type StepAssignee = { kind: "inherit" } | { kind: "nobody" } | { kind: "seat"; accountId: string; name: string };
 const candidates = createRead((taskId: string, search: string) => prerequisiteCandidates(taskId, search), {
-	failed: () => ({ status: "lost" }) as const,
+	failed: () => lost,
 });
 const INHERIT = "inherit",
 	NOBODY = "nobody";

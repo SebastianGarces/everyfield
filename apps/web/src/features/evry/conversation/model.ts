@@ -1,134 +1,227 @@
 import { appPage } from "@everyfield/contracts/wiki";
+import { z } from "zod";
 import { plainText } from "../../../components/markdown.ts";
-import type { Review } from "../review/model.ts";
+import { review, type Review } from "../review/model.ts";
 
-type ContextKind = "account" | "plant" | "sending_church" | "sending_network";
+export const conversation = z.object({
+	id: z.string(),
+	title: z.string(),
+	context: z.enum(["account", "plant", "sending_church", "sending_network"]),
+	lastSequence: z.number(),
+	activeTurnId: z.string().nullable(),
+	updatedAt: z.string(),
+	discovery: z.boolean(),
+});
+export type Conversation = z.infer<typeof conversation>;
 
-export type Conversation = {
-	id: string;
-	title: string;
-	context: ContextKind;
-	lastSequence: number;
-	activeTurnId: string | null;
-	updatedAt: string;
-	discovery: boolean;
-};
+const errorCode = z.enum([
+	"not_found",
+	"access_denied",
+	"church_changed",
+	"discovery_read_only",
+	"invalid_input",
+	"run_active",
+	"model_unavailable",
+	"model_paused",
+	"evry_unavailable",
+	"mail_paused",
+	"source_unavailable",
+	"interrupted",
+	"review_changed",
+	"review_expired",
+	"review_closed",
+	"photo_unavailable",
+	"attachment_elsewhere",
+	"attachment_gone",
+	"file_changed",
+	"review_limit",
+	"already_applied",
+	"not_assigned",
+	"assignee_ineligible",
+	"owner_ineligible",
+	"offer_answered",
+	"invalid_subject",
+	"dependency_cycle",
+	"protected_owner",
+	"question_limit",
+	"unknown",
+]);
+type ErrorCode = z.infer<typeof errorCode>;
 
-type ErrorCode =
-	| "not_found"
-	| "access_denied"
-	| "church_changed"
-	| "discovery_read_only"
-	| "invalid_input"
-	| "run_active"
-	| "model_unavailable"
-	| "model_paused"
-	| "evry_unavailable"
-	| "mail_paused"
-	| "source_unavailable"
-	| "interrupted"
-	| "review_changed"
-	| "review_expired"
-	| "review_closed"
-	| "photo_unavailable"
-	| "not_assigned"
-	| "assignee_ineligible"
-	| "owner_ineligible"
-	| "question_limit"
-	| "unknown";
+export const projectedError = z.object({
+	code: errorCode,
+	correlationId: z.string().min(1),
+	retry: z.enum(["never", "same_request", "new_turn"]),
+	outcome: z.enum(["unknown", "refused"]),
+});
+export type ProjectedError = z.infer<typeof projectedError>;
+export const errorReply = z.object({ error: projectedError });
 
-export type ProjectedError = {
-	code: ErrorCode;
-	correlationId: string;
-	retry: "never" | "same_request" | "new_turn";
-	outcome: "unknown" | "refused";
-};
+const reference = z.discriminatedUnion("kind", [
+	z.object({ kind: z.enum(["person", "photo", "meeting"]), id: z.string() }),
+	z.object({ kind: z.literal("article"), slug: z.string() }),
+	z.object({ kind: z.literal("page"), route: z.string() }),
+]);
+export type Reference = z.infer<typeof reference>;
 
-export type Reference =
-	{ kind: "person" | "photo"; id: string } | { kind: "article"; slug: string } | { kind: "page"; route: string };
-export type SourceRow = {
-	kind:
-		| "person"
-		| "retired_person"
-		| "household"
-		| "tag"
-		| "skill"
-		| "activity"
-		| "file"
-		| "import"
-		| "message"
-		| "record"
-		| "merge"
-		| "correction"
-		| "notice"
-		| "setting"
-		| "digest"
-		| "team"
-		| "role"
-		| "training"
-		| "meeting"
-		| "responsibility"
-		| "template"
-		| "task"
-		| "tally"
-		| "history"
-		| "follow_up"
-		| "contact"
-		| "account"
-		| "phase"
-		| "criterion"
-		| "signal"
-		| "venue"
-		| "item"
-		| "seat"
-		| "invitation"
-		| "connection"
-		| "step"
-		| "relationship"
-		| "stage"
-		| "milestone"
-		| "date"
-		| "article"
-		| "document";
-	id: string;
-	label: string;
-	fields: Record<string, unknown>;
-};
-export type SourceResult = {
-	operation: string;
-	status: "available" | "not_found";
-	rows: SourceRow[];
-	total: number | null;
-	page: number;
-	next: number | null;
-	completeness: "complete" | "partial";
-	exclusions: string[];
-	facts?: Record<string, unknown>;
-	withheldRows?: number;
-	proposalId?: string;
-};
+export const REVIEW_ONLY_KINDS = ["church", "plant", "organization", "program"] as const;
+const sourceRow = z.object({
+	kind: z.enum([
+		"person",
+		"retired_person",
+		"household",
+		"tag",
+		"skill",
+		"activity",
+		"file",
+		"import",
+		"message",
+		"record",
+		"merge",
+		"correction",
+		"notice",
+		"setting",
+		"digest",
+		"team",
+		"role",
+		"training",
+		"meeting",
+		"responsibility",
+		"template",
+		"task",
+		"tally",
+		"history",
+		"follow_up",
+		"contact",
+		"account",
+		"phase",
+		"criterion",
+		"signal",
+		"venue",
+		"item",
+		"seat",
+		"invitation",
+		"connection",
+		"step",
+		"relationship",
+		"stage",
+		"milestone",
+		"date",
+		"article",
+		"document",
+		...REVIEW_ONLY_KINDS,
+	]),
+	id: z.string(),
+	label: z.string(),
+	fields: z.record(z.string(), z.unknown()),
+});
+export type SourceRow = z.infer<typeof sourceRow>;
+const sourceResult = z.object({
+	operation: z.string(),
+	status: z.enum(["available", "not_found"]),
+	rows: z.array(sourceRow),
+	total: z.number().nullable(),
+	page: z.number(),
+	next: z.number().nullable(),
+	completeness: z.enum(["complete", "partial"]),
+	exclusions: z.array(z.string()),
+	facts: z.record(z.string(), z.unknown()).optional(),
+	withheldRows: z.number().optional(),
+	proposalId: z.string().optional(),
+});
+export type SourceResult = z.infer<typeof sourceResult>;
 
-type StopReason =
-	| "completed"
-	| "policy_boundary"
-	| "tool_budget"
-	| "input_budget"
-	| "output_budget"
-	| "wall_time"
-	| "cancelled"
-	| "failed";
+const stopReason = z.enum([
+	"completed",
+	"policy_boundary",
+	"tool_budget",
+	"input_budget",
+	"output_budget",
+	"wall_time",
+	"cancelled",
+	"failed",
+]);
+type StopReason = z.infer<typeof stopReason>;
 
-type Saved<K extends string, B> = { sequence: number; turnId: string | null; kind: K; body: B; createdAt: string };
-export type ConversationEvent =
-	| Saved<"user_message", { text: string; references?: Reference[]; attachments?: Attachment[]; retryOf?: number }>
-	| Saved<"assistant_text", { text: string; withheld?: boolean }>
-	| Saved<"tool_result", { operation: string; result: SourceResult; originalTotal?: number | null }>
-	| Saved<
-			"status",
-			{ state: "completed" | "stopped" | "failed"; reason: StopReason; error?: ProjectedError; withheld?: boolean }
-	  >;
+const attachment = z.object({ id: z.string(), name: z.string() });
+export type Attachment = z.infer<typeof attachment>;
 
-export type Attachment = { id: string; name: string };
+const saved = <K extends string, B extends z.ZodType>(kind: K, body: B) =>
+	z.object({
+		sequence: z.number(),
+		turnId: z.string().nullable(),
+		kind: z.literal(kind),
+		body,
+		createdAt: z.string(),
+	});
+export const conversationEvent = z.discriminatedUnion("kind", [
+	saved(
+		"user_message",
+		z.object({
+			text: z.string(),
+			references: z.array(reference).optional(),
+			attachments: z.array(attachment).optional(),
+			retryOf: z.number().optional(),
+		}),
+	),
+	saved("assistant_text", z.object({ text: z.string(), withheld: z.boolean().optional() })),
+	saved(
+		"tool_result",
+		z.object({
+			operation: z.string(),
+			input: z.unknown().optional(),
+			result: sourceResult,
+			originalTotal: z.number().nullable().optional(),
+		}),
+	),
+	saved(
+		"status",
+		z.object({
+			state: z.enum(["completed", "stopped", "failed"]),
+			reason: stopReason,
+			text: z.string().optional(),
+			usage: z.unknown().optional(),
+			error: projectedError.optional(),
+			withheld: z.boolean().optional(),
+		}),
+	),
+]);
+export type ConversationEvent = z.infer<typeof conversationEvent>;
+
+export const liveText = z.object({ turnId: z.string(), offset: z.number(), text: z.string() });
+
+export const readConversation = z.object({
+	conversation,
+	run: z.object({ turnId: z.string(), state: z.enum(["running", "lost"]) }).nullable(),
+	events: z.array(conversationEvent),
+	reviews: z.record(
+		z.string(),
+		z.lazy(() => review.nullable()),
+	),
+	more: z.boolean(),
+});
+export type ReadConversation = z.infer<typeof readConversation>;
+
+const opening = { pipeline: z.boolean(), churchName: z.string().nullable() };
+export const openReply = z.union([readConversation.extend(opening), z.object({ conversation: z.null(), ...opening })]);
+
+export const conversationPage = z.object({
+	items: z.array(conversation),
+	total: z.number(),
+	page: z.number(),
+	next: z.number().nullable(),
+});
+export type ConversationPage = z.infer<typeof conversationPage>;
+
+export const submitted = z.object({ turnId: z.string(), sequence: z.number(), replayed: z.boolean() });
+export type Submitted = z.infer<typeof submitted>;
+
+export const stagedAttachment = z.object({
+	attachment,
+	upload: z.object({ url: z.string(), headers: z.record(z.string(), z.string()), expiresAt: z.string() }),
+});
+
+export const cancelReply = z.object({ cancelled: z.boolean(), turnId: z.string().nullable() });
 
 export type Send = {
 	key: string;
@@ -167,14 +260,6 @@ export function mergeLive(state: State, turnId: string, offset: number, text: st
 	if (offset > have.length || offset + text.length <= have.length) return state;
 	return { ...state, live: { ...state.live, [turnId]: have + text.slice(have.length - offset) } };
 }
-
-export type ReadConversation = {
-	conversation: Conversation;
-	run: { turnId: string; state: "running" | "lost" } | null;
-	events: ConversationEvent[];
-	reviews: Record<string, Review | null>;
-	more: boolean;
-};
 
 export function opened(read: ReadConversation): State {
 	return {
@@ -445,6 +530,7 @@ export const resendable = (send: Send) =>
 	(send.state === "refused" && send.error?.retry !== "never");
 
 const PERSON_PAGE = /^\/people\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
+const MEETING_PAGE = /^\/meetings\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
 const ARTICLE_PAGE = /^\/wiki\/(.+?)\/?$/;
 
 export function pageReferences(pathname: string | null, inPlant: boolean): Reference[] {
@@ -452,6 +538,8 @@ export function pageReferences(pathname: string | null, inPlant: boolean): Refer
 	const page: Reference[] = route ? [{ kind: "page", route }] : [];
 	const id = pathname ? PERSON_PAGE.exec(pathname)?.[1] : undefined;
 	if (id) return [{ kind: "person", id: id.toLowerCase() }, ...page];
+	const meeting = route ? MEETING_PAGE.exec(pathname ?? "")?.[1] : undefined;
+	if (meeting) return [...page, { kind: "meeting", id: meeting.toLowerCase() }];
 	const path = pathname ? ARTICLE_PAGE.exec(pathname)?.[1] : undefined;
 	if (!path || path.endsWith("/edit")) return page;
 	try {

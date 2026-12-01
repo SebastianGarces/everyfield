@@ -64,6 +64,7 @@ import { Problem } from "./corrections/parts.tsx";
 import { PersonCommunication } from "../communication/PersonCommunication.tsx";
 import { PersonFollowUps } from "../followups/PersonFollowUps.tsx";
 import type { PersonFollowUps as FollowUpsData } from "../followups/server.ts";
+import { lost } from "@everyfield/contracts/common";
 
 type PlantPerson = z.infer<typeof people.plantPerson>;
 type Open = "stage" | "profile" | "classify" | "retire" | "restore" | "correct" | { unmerge: string } | null;
@@ -143,7 +144,7 @@ export function PersonScreen({
 	async function readAfterUnmerge(done: Unmerged | null): Promise<boolean> {
 		let page = done ? done.page : null;
 		if (!done) {
-			const r = await loadPersonPage(person.id).catch(() => ({ status: "lost" }) as const);
+			const r = await loadPersonPage(person.id).catch(() => lost);
 			page = r.status === "ok" ? r.value : null;
 		}
 		fresh.current = { receipt: done?.receipt ?? fresh.current?.receipt ?? null, page };

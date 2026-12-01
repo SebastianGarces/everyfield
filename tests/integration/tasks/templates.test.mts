@@ -188,48 +188,208 @@ const OWNED_BY_LAUNCH = [
 	"promotion-campaign/press-release",
 	"pre-launch-services/book-preview-venue",
 ];
+const WIKI_WORDING = {
+	checklists: {
+		"ministry-team-setup":
+			"Putting a leader on each of the eight ministry areas and Prayer, and getting every team meeting.",
+		"peak-performance-classes": "Booking, filling and running the Peak Performance series with the Launch Team.",
+		"promotion-campaign": "Getting Launch Sunday in front of your community, on paper and on screens.",
+		"pre-launch-services": "Three pre-launch services, and the debriefs that make the next one better.",
+	} as Record<string, string>,
+	removed: [
+		"post-meeting-follow-up/call-the-undecided",
+		"small-group-leader-training/leader-session-two",
+		"launch-assimilation/prepare-guest-packs",
+	],
+	added: {
+		"pre-launch-services/debrief-two": [
+			{
+				key: "preview-three",
+				title: "Hold pre-launch service 3 (Launch Team only) and log it in Meetings as a pre-launch practice",
+				priority: "medium",
+				offsetDays: 32,
+			},
+			{ key: "debrief-three", title: "Debrief pre-launch service 3", priority: "high", offsetDays: 33 },
+		],
+	} as Record<string, { key: string; title: string; priority: string; offsetDays: number }[]>,
+	items: {
+		"discernment-and-preparation/vision-summary": {
+			title: "Write your vision and core values on one page and save it in Documents",
+		},
+		"discernment-and-preparation/walk-the-ground": { title: "Walk your target area and write down what you see" },
+		"vision-meeting-preparation/invite-list": {
+			title: "Ask each core group member to personally invite at least five people",
+		},
+		"vision-meeting-preparation/send-invitations": {
+			title: "Send a written invite to everyone who was invited in person",
+		},
+		"vision-meeting-preparation/arrange-childcare": {
+			title: "Decide whether the meeting needs childcare, and arrange it if so",
+		},
+		"vision-meeting-preparation/print-materials": {
+			title: "Print the response cards, guest sign-in sheet and name tags",
+		},
+		"post-meeting-follow-up/call-the-yeses": { title: "Call everyone who came within 48 hours", offsetDays: 1 },
+		"post-meeting-follow-up/book-coffees": { title: "Set up a one-on-one interview with each interested person" },
+		"post-meeting-follow-up/update-pipeline": {
+			title: "Update each person's stage in People (for example Following up or Interviewed)",
+		},
+		"core-group-onboarding/share-vision-doc": {
+			title: "Go through the Expectations of a Core Group Member with the core group",
+		},
+		"core-group-onboarding/covenant": { title: "Have each member sign the Core Group Commitment Card" },
+		"core-group-onboarding/pray-for-launch-team": {
+			title: "Pray together for the people you hope will join the core group",
+		},
+		"ministry-team-setup/decide-teams": {
+			title: "Check which of the eight ministry areas plus Prayer still need a leader",
+		},
+		"ministry-team-setup/name-leaders": { title: "Name a leader for each ministry area, plus a Prayer Leader" },
+		"ministry-team-setup/shared-calendar": { title: "Schedule each team's meetings and send the dates to the team" },
+		"launch-date-planning/pick-a-sunday": { title: "Pick a target launch Sunday with your coach and key leaders" },
+		"launch-date-planning/work-backwards": {
+			title: "Work backwards from launch and pencil in the three pre-launch service dates",
+		},
+		"launch-date-planning/tell-core-group": {
+			title: "Announce the launch date to the core group and welcome them as the Launch Team",
+		},
+		"launch-date-planning/publish-the-date": { title: "Set the launch date in Everyfield" },
+		"project-timeline-creation/list-milestones": {
+			title: "Add your own milestones alongside the nine launch-readiness milestones",
+		},
+		"project-timeline-creation/define-ready": {
+			title: "Review the launch-readiness milestones and note anything else your plant needs",
+		},
+		"peak-performance-classes/invite-core-group": { title: "Invite every Launch Team member to the classes" },
+		"peak-performance-classes/order-materials": { title: "Prepare the slides and handouts for each session" },
+		"peak-performance-classes/session-one": { title: "Run Peak Performance I, II and III" },
+		"ministry-team-training/safeguarding": {
+			title: "Train the children's ministry team on check-in, safety and ratios",
+		},
+		"small-group-leader-training/leader-session-one": {
+			title: "Run Small Group 101 for every leader (one Saturday or five sessions)",
+		},
+		"small-group-leader-training/assign-coaches": { title: "Give each leader a coach to meet with regularly" },
+		"promotion-campaign/write-posts": { title: "Draft four weeks of social posts and emails" },
+		"promotion-campaign/hand-out-invites": {
+			title: "Give each Launch Team member invite cards and their personal invitation goal",
+		},
+		"pre-launch-services/set-preview-dates": { title: "Confirm the three pre-launch service dates" },
+		"pre-launch-services/preview-one": {
+			title: "Hold pre-launch service 1 (Launch Team only) and log it in Meetings as a pre-launch practice",
+		},
+		"pre-launch-services/debrief-one": { title: "Debrief pre-launch service 1" },
+		"pre-launch-services/preview-two": {
+			title: "Hold pre-launch service 2 (Launch Team only) and log it in Meetings as a pre-launch practice",
+		},
+		"pre-launch-services/debrief-two": { title: "Debrief pre-launch service 2" },
+		"final-preparation/welcome-pack": { title: "Prepare the guest gifts for the welcome center" },
+		"launch-signage-parking/guest-parking": { title: "Mark the guest and accessible parking spaces" },
+		"launch-greeters-ushers/welcome-table": { title: "Stock and staff the welcome center" },
+		"launch-greeters-ushers/guest-cards": { title: "Put connection cards and pens on every seat" },
+		"launch-greeters-ushers/hand-in-cards": {
+			title: "Give the completed connection cards to the assimilation team",
+		},
+		"launch-childrens-ministry/confirm-volunteers": {
+			title: "Confirm every children's volunteer is scheduled and knows their room",
+		},
+		"launch-childrens-ministry/close-rooms": {
+			title: "Check every child out by matching tags, then clear the rooms",
+		},
+		"launch-assimilation/brief-team": { title: "Brief the assimilation team on the 48-hour follow-up" },
+		"launch-assimilation/collect-cards": {
+			title: "Collect every connection card and friendship register after the service",
+		},
+		"launch-assimilation/enter-guests": { title: "Enter every guest by name in Launch attendance the same day" },
+		"launch-assimilation/thank-you-message": { title: "Call or text every first-time guest by Monday evening" },
+		"first-90-days-rhythms/guest-followup-standard": {
+			title: "Call or text every first-time guest within 48 hours, every week",
+		},
+		"first-90-days-rhythms/next-small-group": {
+			title: "Connect new attenders to a small group, and open another group if they fill up",
+		},
+		"first-90-days-rhythms/first-baptisms": { title: "Plan your church's first baptisms, following your own practice" },
+	} as Record<string, { title: string; offsetDays?: number }>,
+	descriptions: {
+		"discernment-and-preparation/vision-summary":
+			"Who this church is for, what it values, and why here. One page, saved in Documents, that survives being read aloud.",
+		"vision-meeting-preparation/confirm-attendance":
+			"A text is an invitation; a call is a commitment. Call everyone who said yes.",
+		"launch-date-planning/publish-the-date": "The countdown and the launch-readiness milestones start from this date.",
+		"ministry-team-training/safeguarding":
+			"Nothing about launch day is more expensive to get wrong. Background checks come first.",
+	} as Record<string, string>,
+};
+const NOT_WIKI_WORDS =
+	/\b(covenants?|guest cards?|safeguarding|welcome tables?|welcome packs?|guest packs?|vision documents?|vision summar(y|ies)|shared calendars?|oversight announcements?|previews?|neighbourhoods?|one-to-one|rings?|bays?|someone to report to)\b/i;
+const notWiki = (text: string) => NOT_WIKI_WORDS.test(text) || /everyfield/i.test(text.replace(/Everyfield/g, ""));
 
-test("AC:TARGET-TSK-009 the catalog keeps the 20 reference checklists item by item under one version", () => {
+test("AC:TARGET-TSK-009 the catalog keeps the 20 reference checklists item by item, changed only by the Wiki wording list, under one version", () => {
 	const reference = referenceCatalog().map((k) => ({
 		...k,
 		items: k.items.filter((i) => !OWNED_BY_LAUNCH.includes(`${k.key}/${i.key}`)),
 	}));
-	assert.equal(CATALOG.version, 3);
+	assert.equal(CATALOG.version, 4);
 	assert.equal(reference.flatMap((k) => k.items).length, 140);
 	assert.deepEqual(
-		CATALOG.checklists.map((k) => ({ ...k, items: k.items.map(({ description: _, ...i }) => i) })),
+		CATALOG.checklists.map((k) => ({ ...k, items: k.items.map(({ description: _, subtasks: __, ...i }) => i) })),
 		reference.map((k) => ({
 			key: k.key,
 			name: k.name,
-			description: k.description,
+			description: WIKI_WORDING.checklists[k.key] ?? k.description,
 			phase: k.phase,
 			category: k.category,
-			items: k.items.map((i) => ({
-				key: i.key,
-				title: i.title.replace(/everyfield/gi, "Everyfield"),
-				priority: i.priority ?? k.defaultPriority,
-				offsetDays: i.offsetDays,
-			})),
+			items: k.items.flatMap((i) => {
+				const at = `${k.key}/${i.key}`;
+				if (WIKI_WORDING.removed.includes(at)) return [];
+				const item = {
+					key: i.key,
+					title: i.title,
+					priority: i.priority ?? k.defaultPriority,
+					offsetDays: i.offsetDays,
+					...WIKI_WORDING.items[at],
+				};
+				return [item, ...(WIKI_WORDING.added[at] ?? [])];
+			}),
 		})),
 	);
 	assert.equal(CATALOG.checklists.length, 20);
 	assert.deepEqual([...new Set(CATALOG.checklists.map((k) => k.phase))], [0, 1, 2, 3, 4, 5, 6]);
-	const described = reference.flatMap((k) =>
-		k.items.filter((i) => i.description).map((i) => [k.key, i.key, i.description]),
-	);
-	assert.equal(described.length, 4);
-	for (const [list, item, text] of described)
+	const described = reference.flatMap((k) => k.items.filter((i) => i.description).map((i) => `${k.key}/${i.key}`));
+	assert.deepEqual(described.sort(), Object.keys(WIKI_WORDING.descriptions).sort());
+	for (const [at, text] of Object.entries(WIKI_WORDING.descriptions)) {
+		const [list, item] = at.split("/");
 		assert.equal(CATALOG.checklists.find((k) => k.key === list)!.items.find((i) => i.key === item)!.description, text);
+	}
 	const items = CATALOG.checklists.flatMap((k) =>
 		k.items.map((i) => ({ at: `${k.key}/${i.key}`, text: i.description })),
 	);
-	assert.equal(items.length, 140);
+	assert.equal(items.length, 139);
 	for (const { at, text } of items) {
 		assert.equal(typeof text, "string", at);
 		assert.ok(text.trim().length > 0 && text.length <= 240, `${at}: ${text.length} characters`);
 		assert.doesNotMatch(text, /[<>[\]()*_#`]|https?:|www\./, `${at} is plain text`);
 		assert.doesNotMatch(text.replace(/Everyfield/g, ""), /everyfield/i, at);
 	}
+});
+
+test("AC:TARGET-TSK-009 no checklist name, title or description uses a word the Wiki does not, or names a thing Everyfield does not have", () => {
+	const texts = CATALOG.checklists.flatMap((k) => [
+		[k.key, k.name],
+		[k.key, k.description],
+		...k.items.flatMap((i) => [
+			[`${k.key}/${i.key}`, i.title],
+			[`${k.key}/${i.key}`, i.description],
+		]),
+	]);
+	assert.deepEqual(
+		texts.filter(([, text]) => notWiki(text!)),
+		[],
+	);
+	for (const caught of ["Ring the yeses", "the guest card", "a preview service", "the parking bays", "everyfield"])
+		assert.ok(notWiki(caught), caught);
+	for (const kept of ["bring a friend", "pre-launch service", "during the week", "Everyfield"])
+		assert.ok(!notWiki(kept), kept);
 });
 
 test("AC:TARGET-TSK-009 an Owner or Admin browses all 20 checklists with the current phase; a Member is refused", async () => {
@@ -265,7 +425,7 @@ test("AC:TARGET-TSK-009 a preview lists each task due from the plant-local date 
 	refused(await read(admin, "previewTemplate", { checklistKey: "no-such-checklist" }), "invalid_input");
 });
 
-test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry replays it and a new import adds a second set", async () => {
+test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry replays it and a new import skips every step already in the tasks", async () => {
 	const c = await church();
 	const preview = ok(await read(c.admin, "previewTemplate", { checklistKey: "vision-meeting-preparation" }));
 	const key = randomUUID();
@@ -288,7 +448,7 @@ test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry repl
 		);
 	const listed = ok(await gatedTransaction(f.db, (tx) => taskReader.list(tx, c.admin.actor, { limit: 100 })));
 	assert.deepEqual(listed.items.map((t) => t.id).sort(), first.tasks.map((t) => t.id).sort());
-	const stored = await rows(sql`SELECT title, description FROM task WHERE plant_id=${c.w.id}`);
+	const stored = await rows(sql`SELECT title, description FROM task WHERE plant_id=${c.w.id} AND parent_id IS NULL`);
 	assert.deepEqual(
 		stored.map((t) => [t.title, t.description]).sort(),
 		CATALOG.checklists
@@ -297,8 +457,12 @@ test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry repl
 			.sort(),
 	);
 	const once = await footprint(c.w);
-	assert.equal(once.tasks, 10);
-	assert.equal(once.assignees, 10);
+	const subtasks = CATALOG.checklists
+		.find((k) => k.key === "vision-meeting-preparation")!
+		.items.flatMap((i) => i.subtasks ?? []);
+	assert.equal(subtasks.length, 4);
+	assert.equal(once.tasks, 10 + subtasks.length);
+	assert.equal(once.assignees, 10 + subtasks.length);
 	const imports = await rows<{
 		subject_id: string;
 		after_value: { taskIds: string[]; checklistKey: string };
@@ -319,15 +483,62 @@ test("AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry repl
 		first.tasks.map((t) => t.id),
 	);
 	assert.deepEqual(await footprint(c.w), once);
+	assert.equal(first.skipped, 0);
+	const again = ok(await read(c.admin, "previewTemplate", { checklistKey: "vision-meeting-preparation" }));
+	assert.deepEqual(
+		again.checklist.tasks.map((t) => t.inTasks),
+		again.checklist.tasks.map(() => true),
+	);
 	const second = ok(await importing(c.owner, "vision-meeting-preparation"));
-	assert.equal(second.tasks.length, 10);
-	assert.equal(second.tasks.filter((t) => first.tasks.some((x) => x.id === t.id)).length, 0);
-	assert.equal((await footprint(c.w)).tasks, 20);
-	for (const t of second.tasks)
-		assert.deepEqual(
-			t.assignees.map((a) => a.accountId),
-			[c.owner.id],
-		);
+	assert.deepEqual([second.tasks.length, second.skipped], [0, 10]);
+	assert.equal((await footprint(c.w)).tasks, 14);
+	const gone = first.tasks[3]!;
+	ok(
+		await write(c.admin, "delete", {
+			requestKey: randomUUID(),
+			expectedRevision: gone.revision,
+			input: { taskId: gone.id },
+		}),
+	);
+	const third = ok(await importing(c.owner, "vision-meeting-preparation"));
+	assert.deepEqual([third.tasks.map((t) => t.title), third.skipped], [[gone.title], 9]);
+	assert.deepEqual(
+		third.tasks[0]!.assignees.map((a) => a.accountId),
+		[c.owner.id],
+	);
+	assert.equal(
+		(await rows(sql`SELECT id FROM task WHERE plant_id=${c.w.id} AND parent_id IS NULL AND deleted_at IS NULL`)).length,
+		10,
+	);
+});
+
+test("AC:TARGET-TSK-009 an imported follow-up calls everyone who came within 48 hours, and pre-launch services hold and debrief three services", async () => {
+	const c = await church();
+	const today = chicago();
+	const due = (tasks: readonly { title: string; due: unknown }[]) => tasks.map((t) => [t.title, t.due]);
+	const on = (days: number) => ({ kind: "local_date", date: plus(today, days) });
+	const followUp = ok(await importing(c.admin, "post-meeting-follow-up"));
+	assert.deepEqual(due(followUp.tasks), [
+		["Record attendance and response cards", on(0)],
+		["Send a thank-you message to everyone who came", on(1)],
+		["Call everyone who came within 48 hours", on(1)],
+		["Note why anyone declined", on(5)],
+		["Set up a one-on-one interview with each interested person", on(7)],
+		["Update each person's stage in People (for example Following up or Interviewed)", on(7)],
+	]);
+	const services = ok(await importing(c.admin, "pre-launch-services"));
+	const hold = (n: number) =>
+		`Hold pre-launch service ${n} (Launch Team only) and log it in Meetings as a pre-launch practice`;
+	assert.deepEqual(due(services.tasks), [
+		["Confirm the three pre-launch service dates", on(2)],
+		[hold(1), on(10)],
+		["Debrief pre-launch service 1", on(11)],
+		["Fix what the debrief found", on(14)],
+		[hold(2), on(21)],
+		["Debrief pre-launch service 2", on(22)],
+		[hold(3), on(32)],
+		["Debrief pre-launch service 3", on(33)],
+	]);
 });
 
 test("AC:TARGET-TSK-009 a stale version, an unknown key or an actor without Owner or Admin authority imports nothing", async () => {
@@ -594,7 +805,7 @@ test("AC:TARGET-TSK-010 a stale move, a forged key, a lost seat or a failed inse
 	refused(
 		await write(c.owner, "acceptPhaseOffer", {
 			requestKey: randomUUID(),
-			input: { transitionId: latest.id, catalogVersion: 1, checklistKeys: ["peak-performance-classes"] },
+			input: { transitionId: latest.id, catalogVersion: 3, checklistKeys: ["peak-performance-classes"] },
 		}),
 		"stale_catalog",
 	);
@@ -755,7 +966,7 @@ test("AC:TARGET-TSK-016 create, edit and import keep the typed text, drop unsafe
 	);
 	const imported = ok(await importing(owner, "vision-meeting-preparation")).tasks;
 	const call = imported.find((t) => t.title === "Confirm attendance by phone")!;
-	assert.equal(call.excerpt, "A text is an invitation; a call is a commitment. Ring everyone who said yes.");
+	assert.equal(call.excerpt, "A text is an invitation; a call is a commitment. Call everyone who said yes.");
 });
 
 test("AC:TARGET-TSK-016 a description with a script and an unsafe link is stored once as inert text, shown alike in list and panel, cleared by an empty value and never acted on", async () => {

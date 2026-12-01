@@ -7,7 +7,8 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   rail(["rail"])
   s0_link2(["link /onboarding"])
-  s2_link0(["link /design/onboarding"])
+  s1_link0(["link /onboarding"])
+  s3_link0(["link /design/onboarding"])
   x_overview_home(["overview.home"])
   s0["onboarding.setup<br/>/onboarding"]
   rail -- "Set up your church" --> s0
@@ -18,28 +19,34 @@ flowchart LR
   s0 -.- s0_st2(("member"))
   s0 -.- s0_st3(("organization"))
   s0 -.- s0_st4(("signed-out"))
-  s0 -.- s0_st5(("mail-delayed (manual)"))
+  s0 -.- s0_st5(("confirm-email (manual)"))
+  s0 -.- s0_st6(("mail-delayed (manual)"))
   s0 --- s0_b0["create-church<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["discovery<br/>tests + cases + browser behavior"]
-  s0 --- s0_b2["mail-delayed<br/>tests"]
-  s1["onboarding.steps<br/>no page"]
-  s0 -- "path" --> s1
-  s1 -.- s1_st0(("journey (setup)"))
-  s1 -.- s1_st1(("owner-finished"))
-  s1 --- s1_b0["journey<br/>tests + cases + browser behavior"]
-  s1 --- s1_b1["lead<br/>tests + cases"]
-  s1 --- s1_b2["finish-and-resume<br/>tests + cases + browser presence"]
-  s2["onboarding.design-preview<br/>/design/onboarding"]
-  s2_link0 --> s2
-  s2 -.- s2_st0(("new-planter"))
-  s3["onboarding.discovery-home<br/>/my-discovery"]
-  rail -- "Home" --> s3
-  s3 -.- s3_st0(("linked"))
-  s3 -.- s3_st1(("seat"))
-  s3 --- s3_b0["starter-steps<br/>tests + cases + browser behavior"]
-  s3 --- s3_b1["start-church<br/>tests + cases"]
-  s3 --- s3_b2["steps-carried<br/>tests + cases"]
-  s3 --- s3_b3["steps-private<br/>tests + cases"]
+  s0 --- s0_b2["confirm-resend<br/>tests"]
+  s0 --- s0_b3["mail-delayed<br/>tests"]
+  s1["onboarding.closed-church<br/>no page"]
+  s1_link0 --> s1
+  s1 -.- s1_st0(("church-deletion (manual)"))
+  s1 --- s1_b0["signs-in-to-account<br/>tests"]
+  s2["onboarding.steps<br/>no page"]
+  s0 -- "path" --> s2
+  s2 -.- s2_st0(("journey (setup)"))
+  s2 -.- s2_st1(("owner-finished"))
+  s2 --- s2_b0["journey<br/>tests + cases + browser behavior"]
+  s2 --- s2_b1["lead<br/>tests + cases"]
+  s2 --- s2_b2["finish-and-resume<br/>tests + cases + browser presence"]
+  s3["onboarding.design-preview<br/>/design/onboarding"]
+  s3_link0 --> s3
+  s3 -.- s3_st0(("new-planter"))
+  s4["onboarding.discovery-home<br/>/my-discovery"]
+  rail -- "Home" --> s4
+  s4 -.- s4_st0(("linked"))
+  s4 -.- s4_st1(("seat"))
+  s4 --- s4_b0["starter-steps<br/>tests + cases + browser behavior"]
+  s4 --- s4_b1["start-church<br/>tests + cases"]
+  s4 --- s4_b2["steps-carried<br/>tests + cases"]
+  s4 --- s4_b3["steps-private<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -114,6 +121,7 @@ agent-browser wait --load networkidle
 agent-browser wait --url "**/signin?returnTo=%2Fonboarding"
 ```
 
+- **confirm-email**: heading "Confirm your email first"; button "I’ve confirmed it"; button "Send the link again". Not scripted: sign up on /register, sign in and open /onboarding before opening the confirmation link.
 - **mail-delayed**: text containing "Confirmation email is delayed.". Not scripted: sign up with an unconfirmed address and open /onboarding with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
 
 #### onboarding.setup#create-church
@@ -163,6 +171,14 @@ agent-browser find role heading text --name "Discovery" --exact
 agent-browser find role button text --name "Start your church" --exact
 ```
 
+#### onboarding.setup#confirm-resend
+
+Confirm your email first names the address and sends the link again, under the limit of other identity mail.
+
+- No operation: the resend runs through the Better Auth handler at /api/auth
+- Catalog: IDN-013
+- Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a resend queues one more, a resend past the reset budget queues none, and the link confirms the account`
+
 #### onboarding.setup#mail-delayed
 
 With email paused, Confirm your email first says confirmation email is delayed.
@@ -170,6 +186,29 @@ With email paused, Confirm your email first says confirmation email is delayed.
 - No operation: reads the mail switch while it renders; no command runs
 - Catalog: IDN-013
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a refused reply is not read as delayed, and the waiting screens follow the switch on each request`
+
+### onboarding.closed-church
+
+On the same page, an account whose only church is pending deletion or closed: no setup, only Your account and, while the deletion can be cancelled, the cancel page.
+
+- Routes: none
+- Personas: `owner` none, `visitor` none
+
+Reach:
+
+- Link `/onboarding`
+
+States:
+
+- **church-deletion**: heading "Your church is scheduled for deletion"; link "Review or cancel the deletion"; link "Your account". Not scripted: as an Owner, delete the church in Settings > Church profile, then sign in again.
+
+#### onboarding.closed-church#signs-in-to-account
+
+A seat on a church pending deletion signs in to its own account, with Your account and the cancel page.
+
+- No operation: reads the entry while it renders; no command runs
+- Catalog: IDN-013
+- Test: `tests/integration/settings/deletion-cases.test.mts`: `an Owner whose church is pending deletion signs back in to their own account and deletes it, with no way back into the church`
 
 ### onboarding.steps
 

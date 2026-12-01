@@ -24171,6 +24171,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "step_key": {
+          "name": "step_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -24693,6 +24699,10 @@
         "task_ck_11": {
           "name": "task_ck_11",
           "value": "((cardinality(prerequisite_ids) <= 50) AND (NOT (id = ANY (prerequisite_ids))) AND ((parent_id IS NULL) OR (cardinality(prerequisite_ids) = 0)))"
+        },
+        "task_ck_12": {
+          "name": "task_ck_12",
+          "value": "((step_key IS NULL) OR (parent_id IS NULL))"
         },
         "task_timezone_iana": {
           "name": "task_timezone_iana",
@@ -26501,6 +26511,130 @@
           "value": "((capacity IS NULL) OR (capacity >= 1))"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.wiki_default_source": {
+      "name": "wiki_default_source",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plant_id": {
+          "name": "plant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "wiki_default_source_plant": {
+          "name": "wiki_default_source_plant",
+          "columns": [
+            {
+              "expression": "plant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wiki_default_source_organization": {
+          "name": "wiki_default_source_organization",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "wiki_default_source_account_id_account_id_fk": {
+          "name": "wiki_default_source_account_id_account_id_fk",
+          "tableFrom": "wiki_default_source",
+          "tableTo": "account",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "wiki_default_source_plant_id_plant_id_fk": {
+          "name": "wiki_default_source_plant_id_plant_id_fk",
+          "tableFrom": "wiki_default_source",
+          "tableTo": "plant",
+          "columnsFrom": [
+            "plant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "wiki_default_source_organization_id_organization_id_fk": {
+          "name": "wiki_default_source_organization_id_organization_id_fk",
+          "tableFrom": "wiki_default_source",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "wiki_default_source_key": {
+          "name": "wiki_default_source_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "account_id",
+            "plant_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

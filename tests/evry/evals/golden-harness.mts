@@ -23,11 +23,12 @@ import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catal
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
 import {
+	BOUNDARY_TEXT,
 	capabilitiesAnswer,
 	classifyRequest,
 	compileContext,
-	PASTORAL_BOUNDARY,
 	resolveReferences,
+	type RequestKind,
 } from "../../../packages/evry/src/context/compile.ts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { ATTACHMENTS } from "../../../packages/evry/src/attachments/store.ts";
@@ -129,6 +130,13 @@ const LATER = new Set<string>([
 	"intelligence.readJourney",
 ]);
 export const RECORDED = (operation: string) => !LATER.has(operation);
+const ORGANIZATION_LATER = new Set<string>([
+	"wiki.search",
+	"wiki.referenceExcerpt",
+	"wiki.navigation",
+	"wiki.articles.list",
+	"wiki.tableOfContents",
+]);
 const SCRIPTED_ONLY = new Set<string>(["documents.importTextOrWord"]);
 
 type Usage = { input: number; output: number };
@@ -377,7 +385,7 @@ export type Proposal = {
 	saved?: { id: string; revision: number; digest: string };
 };
 export type Conversation = {
-	kind: "application" | "capabilities" | "pastoral_boundary";
+	kind: RequestKind;
 	calls: ToolCall[];
 	proposals: Proposal[];
 	answer: string;
@@ -490,6 +498,7 @@ type ConverseOptions = {
 	mail?: MailPort;
 	earlier?: Earlier;
 	pinIds?: boolean;
+	guidance?: boolean;
 };
 
 export type EvalActor =
@@ -505,7 +514,7 @@ export async function converse(
 	page?: string,
 	offer: readonly string[] = [],
 	repetition = 1,
-	{ recordings = golden, mail = MAIL, earlier, pinIds = false }: ConverseOptions = {},
+	{ recordings = golden, mail = MAIL, earlier, pinIds = false, guidance = false }: ConverseOptions = {},
 ): Promise<Conversation> {
 	const { db } = church;
 	const native = nativePorts();
@@ -517,7 +526,8 @@ export async function converse(
 	const recordedModel = recordings.model(keys, inputs, repetition);
 	const model = override ?? (pinIds ? withPinnedSeed(recordedModel) : recordedModel);
 	const recorded = override ? (op: string) => SCRIPTED_ONLY.has(op) || RECORDED(op) : RECORDED;
-	const offered = (op: string) => offer.includes(op) || recorded(op);
+	const held = (op: string) => actor.owner.kind === "organization" && ORGANIZATION_LATER.has(op);
+	const offered = (op: string) => offer.includes(op) || (recorded(op) && !held(op));
 	const catalog = readCatalog(actor, offered);
 	const calls: ToolCall[] = [];
 	const proposals: Proposal[] = [];
@@ -529,7 +539,7 @@ export async function converse(
 			proposals,
 			keys,
 			inputs,
-			answer: classified.kind === "pastoral_boundary" ? PASTORAL_BOUNDARY : capabilitiesAnswer(catalog, actor),
+			answer: classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind],
 		};
 
 	const events = history.map(
@@ -595,7 +605,7 @@ export async function converse(
 		),
 		now: NOW,
 		state,
-		settingsGuidance: false,
+		settingsGuidance: guidance,
 	});
 	let cards = 0;
 	const saved = new Set<ToolCall>();

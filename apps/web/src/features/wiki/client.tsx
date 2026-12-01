@@ -29,6 +29,7 @@ import { useOpenSettings, useSettingsLink } from "../settings/opener.tsx";
 import { ARTICLE_FIXED, BELOW_WIDE_ONLY, GRID, GRID_FIXED, RAIL_FIXED, RAIL_STICKY, RAIL_TOC_PAD } from "./layout.ts";
 import { type ArticleVersion, preferredOrder, type SourceOrder, type SourceRow } from "./model.ts";
 import { preloadOverlays, useWikiChrome } from "./chrome.tsx";
+import { lost } from "@everyfield/contracts/common";
 
 export function WikiSearchButton() {
 	const wiki = useWikiChrome();
@@ -189,12 +190,20 @@ export function SourceBar({
 	sources,
 	currentId,
 	preferredId,
+	defaultId,
+	personal,
+	fallbackFrom,
+	plantName,
 	canOrder,
 	order,
 }: {
 	sources: SourceRow[];
 	currentId: string;
 	preferredId: string;
+	defaultId: string | null;
+	personal: boolean;
+	fallbackFrom: string | null;
+	plantName: string | null;
 	canOrder: boolean;
 	order: SourceOrder | null;
 }) {
@@ -207,7 +216,7 @@ export function SourceBar({
 	const [loading, startLoading] = useTransition();
 	const hrefFor = (id: string) => {
 		const params = new URLSearchParams(search.toString());
-		if (id === preferredId) params.delete("source");
+		if (id === (defaultId ?? preferredId)) params.delete("source");
 		else {
 			const row = sources.find((source) => source.id === id);
 			params.set("source", row?.kind === "global" ? "global" : id);
@@ -223,7 +232,7 @@ export function SourceBar({
 		try {
 			reply = await saveSourceOrder(crypto.randomUUID(), change.revision, change.churches, change.networks);
 		} catch {
-			reply = { status: "lost" };
+			reply = lost;
 		}
 		setSaving(false);
 		if (reply.status !== "ok") {
@@ -235,7 +244,7 @@ export function SourceBar({
 		params.delete("source");
 		const query = params.toString();
 		startLoading(() => {
-			if (search.has("source")) router.push(query ? `${pathname}?${query}` : pathname);
+			if (search.has("source") && !defaultId) router.push(query ? `${pathname}?${query}` : pathname);
 			else router.refresh();
 		});
 	};
@@ -260,13 +269,24 @@ export function SourceBar({
 			}))}
 			currentId={currentId}
 			preferredId={preferredId}
+			defaultId={defaultId ?? undefined}
+			personal={personal}
+			note={
+				fallbackFrom && current
+					? `${fallbackFrom} doesn't have its own version of this article, so you're reading ${current.name}'s.`
+					: undefined
+			}
 			onChoose={(id) => {
 				setSaid(null);
 				router.push(hrefFor(id));
 			}}
 			prefer={
 				current && next && !saving && !loading
-					? { name: current.name, onSelect: () => void prefer(current.name, next) }
+					? {
+							name: current.name,
+							helper: `Changes where the Wiki opens for everyone in ${plantName ?? "your church plant"} and which steps appear in Up next.`,
+							onSelect: () => void prefer(current.name, next),
+						}
 					: undefined
 			}
 			status={canOrder ? status : undefined}

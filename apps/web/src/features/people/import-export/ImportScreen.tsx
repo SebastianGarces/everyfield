@@ -1,7 +1,6 @@
 "use client";
 
 import { counted } from "@everyfield/contracts/common";
-import type { Outcome } from "@everyfield/contracts/common";
 import { Button, buttonVariants, IntentLink, PageHeader } from "@everyfield/ui/controls";
 import { useFocusRequest } from "@everyfield/ui/foundations";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -20,11 +19,10 @@ import {
 	retryRefusal,
 	suggestedChoices,
 	type ImportReceipt,
-	type ImportUpload,
 	type Notice,
-	type Preview,
 	type Review,
 } from "./model.ts";
+import { previewUpload, readReceipt, retryImport, stage, startImport, type Answer } from "./import-client.ts";
 import { watchReceipt, type Polled } from "./receipt-watch.ts";
 
 type State =
@@ -55,32 +53,6 @@ export type Initial =
 	| { kind: "missing"; key: string }
 	| { kind: "lost"; key: string };
 
-type Answer<T> = Outcome<T, string, { line?: number }>;
-async function call<T>(input: string, init?: RequestInit): Promise<Answer<T>> {
-	try {
-		const res = await fetch(input, { ...init, cache: "no-store" });
-		const body = (await res.json().catch(() => null)) as Answer<T> | null;
-		return body && (body.status === "ok" || body.status === "refused") ? body : { status: "lost" };
-	} catch {
-		return { status: "lost" };
-	}
-}
-const post = (body: unknown): RequestInit => ({
-	method: "POST",
-	headers: { "Content-Type": "application/json" },
-	body: JSON.stringify(body),
-});
-async function stage(file: File): Promise<Answer<string>> {
-	const signed = await call<ImportUpload>("/api/people/import/upload", post({ byteLength: file.size }));
-	if (signed.status !== "ok") return signed;
-	try {
-		const res = await fetch(signed.value.url, { method: "PUT", headers: signed.value.headers, body: file });
-		return res.ok ? { status: "ok", value: signed.value.uploadId } : { status: "lost" };
-	} catch {
-		return { status: "lost" };
-	}
-}
-const readReceipt = (key: string) => call<ImportReceipt>(`/api/people/import?key=${encodeURIComponent(key)}`);
 const address = (key: string | null) =>
 	writeAddress(key ? `/people/import?import=${key}` : "/people/import", { replace: true });
 const pollReceipt = (key: string) => async (): Promise<Polled> => {
@@ -138,7 +110,7 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 			});
 		const staged = await stage(file);
 		if (staged.status !== "ok") return refuse(staged);
-		const got = await call<Preview>("/api/people/import/preview", post({ uploadId: staged.value }));
+		const got = await previewUpload(staged.value);
 		if (got.status !== "ok") return refuse(got);
 		setState({
 			step: "review",
@@ -149,16 +121,13 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 
 	const send = async (review: Review, key: string) => {
 		setState({ step: "import", review, key, receipt: null, trouble: null });
-		const got = await call<ImportReceipt>(
-			"/api/people/import",
-			post({
-				requestKey: key,
-				uploadId: review.uploadId,
-				fileDigest: review.preview.fileDigest,
-				reviewDigest: review.preview.reviewDigest,
-				choices: choicesPayload(review.choices),
-			}),
-		);
+		const got = await startImport({
+			requestKey: key,
+			uploadId: review.uploadId,
+			fileDigest: review.preview.fileDigest,
+			reviewDigest: review.preview.reviewDigest,
+			choices: choicesPayload(review.choices),
+		});
 		if (got.status === "ok") return settle(review, key, got.value);
 		if (got.status === "lost") return confirm(review, key);
 		address(null);
@@ -189,7 +158,7 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 				return setState({ ...s, problem: retryRefusal(staged.status === "lost" ? "lost" : staged.code) });
 			uploadId = staged.value;
 		}
-		const got = await call<ImportReceipt>("/api/people/import/retry", post({ requestKey: s.key, uploadId }));
+		const got = await retryImport(s.key, uploadId);
 		if (got.status === "ok") return settle(s.review, s.key, got.value);
 		if (got.status === "lost") return confirm(s.review, s.key);
 		return refuse(got.code);

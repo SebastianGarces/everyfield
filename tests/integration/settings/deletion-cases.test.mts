@@ -3,10 +3,11 @@ import test, { after, before, mock } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { accountId, sessionId } from "../../../packages/contracts/src/common/index.ts";
+import { accountId, instant, sessionId } from "../../../packages/contracts/src/common/index.ts";
 import { S3Client } from "../../../packages/db/src/schema/storage.ts";
 import { sql, type SQL } from "../../../packages/db/src/query.ts";
-import { RequestActor, readViewer } from "../../../packages/domain/src/access/session.ts";
+import { RequestActor, currentActor, readViewer } from "../../../packages/domain/src/access/session.ts";
+import { createOnboardingProducer, readOnboardingEntry } from "../../../packages/domain/src/onboarding/index.ts";
 import { archivedText } from "../../../apps/web/src/features/documents/church/labels.ts";
 import { retainedAttribution, retainedHistoryReference } from "../../../packages/contracts/src/identity/index.ts";
 import { listPeopleRequest } from "../../../packages/contracts/src/people/index.ts";
@@ -1194,4 +1195,72 @@ test("AC:WP005-KNOW-072 the lifecycle contract refuses a completion time on a pu
 	])
 		assert.equal(!accepts({ status: "purged", ...extra }), result.complete_requires_live_purged_at);
 	assert.equal(accepts({ status: "complete", ...times }), false);
+});
+
+const onboarding = createOnboardingProducer({ relationships: async () => {}, enqueue: async () => {} });
+async function landing(who: Actor) {
+	const viewer = await readViewer(db, who.session);
+	const session = {
+		status: "active" as const,
+		accountId: accountId.parse(who.id),
+		sessionId: who.session,
+		expiresAt: instant.parse("2027-01-01T00:00:00.000Z"),
+	};
+	return { viewer, entry: await readOnboardingEntry(db, onboarding, session, viewer?.authority ?? null, true) };
+}
+const selectedAs = (who: Actor, selected: Workspace | DeletionSubject) =>
+	gatedTransaction(db, (tx) => currentActor(tx, who.session, selected as unknown as ReturnType<typeof subjectOf>));
+
+test("an Owner whose church is pending deletion signs back in to their own account and deletes it, with no way back into the church", async () => {
+	await begin("2026-10-01T15:00:00Z");
+	const x = await church("owner", address());
+	const member = await seed.actor(x.plant, "member");
+	ok(await askWorkspace(x.A, x.plant, await plantRevision(x.plant)));
+
+	const A = await signedIn(x.A);
+	const { viewer, entry } = await landing(A);
+	assert.deepEqual(viewer?.authority?.actor, {
+		status: "active",
+		accountId: A.id,
+		context: { kind: "account", owner: { kind: "account", id: A.id } },
+	});
+	assert.equal(viewer?.person, null, "no person of the hidden church comes with the account");
+	assert.deepEqual(entry, { kind: "elsewhere", reason: "church_deletion" });
+	assert.deepEqual((await landing(await signedIn(member))).entry, { kind: "elsewhere", reason: "church_closed" });
+
+	assert.deepEqual(await selectedAs(A, x.plant), { status: "unavailable" });
+	assert.equal(await churchAccess(A, x.plant), false);
+	const self = await actorOf(A);
+	refused(
+		await gatedTransaction(db, (tx) =>
+			peopleReader.listPeople(tx, new PeopleReadContext(self), listPeopleRequest.parse({ page: 1, limit: 100 })),
+		),
+	);
+	assert.equal(JSON.stringify(await documentsWriter.listOwned(db, self, {})).includes("Launch plan"), false);
+
+	const pending = ok(await askAccount(A.session, A, await accountRevision(A)));
+	assert.deepEqual([pending.status, pending.subject], ["pending_deletion", subjectOf(A)]);
+	assert.equal(Date.parse(pending.cancelUntil) - Date.parse(pending.requestedAt), 30 * DAY);
+	assert.equal(await readViewer(db, (await signedIn(A)).session), null, "an account pending deletion has no viewer");
+	assert.deepEqual(await selectedAs(await signedIn(A), subjectOf(A)), { status: "unavailable" });
+});
+
+test("an Owner of a live church or of an organization still cannot delete their account, and cancelling the church deletion brings the church back", async () => {
+	await begin("2026-10-01T15:00:00Z");
+	const live = await church("owner", address());
+	refused(await askAccount(live.A.session, live.A, await accountRevision(live.A)), "manual_owner_exception_required");
+	const organization = await seed.organization("sending_church");
+	const head = await seed.actor(organization, "owner");
+	refused(await askAccount(head.session, head, await accountRevision(head)), "manual_owner_exception_required");
+
+	const x = await church("owner", address());
+	const pending = ok(await askWorkspace(x.A, x.plant, await plantRevision(x.plant)));
+	const away = await signedIn(x.A);
+	assert.equal((await actorOf(away)).actor.context.kind, "account");
+	const { proof, request } = await proofFor(x.A, own("plant", x.plant.id));
+	ok(await gatedTransaction(db, (tx) => api.cancelWorkspaceDeletion(tx, proof, command(request, pending.revision))));
+	const back = await signedIn(x.A);
+	const { context } = (await actorOf(back)).actor;
+	assert.ok(context.kind === "seat" && context.owner.id === x.plant.id && context.role === "owner");
+	assert.notDeepEqual((await landing(back)).entry, { kind: "elsewhere", reason: "church_deletion" });
 });

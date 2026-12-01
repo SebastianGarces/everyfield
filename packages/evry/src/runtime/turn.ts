@@ -7,11 +7,12 @@ import { liveRowKeys } from "../conversations/liveness.ts";
 import type { ReadAdapter, SourceResult } from "../catalog/types.ts";
 import { sameContext, type EvryActor } from "../context/actor.ts";
 import { resolveSelf } from "../context/self.ts";
+import { resolveResidency } from "../context/residency.ts";
 import {
+	BOUNDARY_TEXT,
 	capabilitiesAnswer,
 	classifyRequest,
 	compileContext,
-	PASTORAL_BOUNDARY,
 	resolveReferences,
 } from "../context/compile.ts";
 import { readAttachment } from "../attachments/store.ts";
@@ -162,6 +163,7 @@ async function run(
 			throw new EvryRefusal("access_denied");
 		const selfPersonId = await traced("self row", () => resolveSelf(db, checked));
 		const actor: EvryActor = { ...checked, selfPersonId };
+		const residency = await traced("residency", () => resolveResidency(db, actor));
 		if (deps.model.status !== "qualified") throw new EvryRefusal("model_unavailable");
 		if (deps.model.spend) meter = meteredModel(db, deps.model.model, deps.model.spend);
 		const model = meter?.model ?? deps.model.model;
@@ -174,8 +176,8 @@ async function run(
 		usage.inputTokens += classified.usage.inputTokens ?? 0;
 		usage.outputTokens += classified.usage.outputTokens ?? 0;
 		if (classified.kind !== "application") {
-			stop = classified.kind === "pastoral_boundary" ? "policy_boundary" : "completed";
-			text = classified.kind === "pastoral_boundary" ? PASTORAL_BOUNDARY : capabilitiesAnswer(catalog, actor);
+			stop = classified.kind === "capabilities" ? "completed" : "policy_boundary";
+			text = classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind];
 			await save("assistant_text", { text });
 			return await finish();
 		}
@@ -194,6 +196,7 @@ async function run(
 				references,
 				now: deps.now?.() ?? new Date(),
 				state,
+				residency,
 			});
 		};
 		const context = await compile();
@@ -393,7 +396,7 @@ async function run(
 
 		const before = { ...usage };
 		const budget: StopCondition<ToolSet> = ({ steps }) => {
-			const input = before.inputTokens + steps.reduce((n, s) => n + (s.usage.inputTokens ?? 0), 0);
+			const input = before.inputTokens + Math.max(0, ...steps.map((s) => s.usage.inputTokens ?? 0));
 			const output = before.outputTokens + steps.reduce((n, s) => n + (s.usage.outputTokens ?? 0), 0);
 			if (stop !== "completed") return true;
 			if (toolCalls >= LIMITS.toolCalls) stop = "tool_budget";

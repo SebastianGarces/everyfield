@@ -1,11 +1,5 @@
-import type { Outcome } from "@everyfield/contracts/common";
-import { MIME, churchValues, fileName, type Format, type Resolved } from "./model.ts";
-
-export type PreviewReply = Outcome<
-	Resolved & { artifact: string | null; brandKit: boolean },
-	string,
-	{ path?: string }
->;
+import { lost } from "@everyfield/contracts/common";
+import { MIME, churchValues, fileName, previewReply, type Format, type PreviewReply } from "./model.ts";
 
 export function bytesOf(encoded: string) {
 	const binary = atob(encoded);
@@ -37,10 +31,10 @@ async function postPreview(
 			headers: { accept: "application/json", "content-type": "application/json" },
 			body: JSON.stringify({ templateId, format, overrides, ...(meetingId && { meetingId }) }),
 		});
-		const body = (await response.json()) as PreviewReply | null;
-		return body?.status === "ok" || body?.status === "refused" ? body : { status: "lost" };
+		const parsed = previewReply.safeParse(await response.json());
+		return parsed.success ? parsed.data : lost;
 	} catch {
-		return { status: "lost" };
+		return lost;
 	}
 }
 

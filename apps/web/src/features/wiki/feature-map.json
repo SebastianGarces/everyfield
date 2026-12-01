@@ -207,7 +207,7 @@
 		},
 		{
 			"id": "wiki.article",
-			"says": "One article: its church versions and their order, rating, bookmark, print and PDF.",
+			"says": "One article: versions and order, rating, bookmark, print, PDF, suggested tasks.",
 			"routes": [],
 			"endpoints": ["/api/wiki/pdf"],
 			"catalog": ["WIKI-001", "WIKI-005", "WIKI-006", "WIKI-007"],
@@ -273,6 +273,26 @@
 						{
 							"role": "button",
 							"name": "Helpful"
+						}
+					]
+				},
+				{
+					"id": "suggested",
+					"reach": {
+						"persona": "owner",
+						"open": "/wiki/discovery/is-church-planting-your-calling",
+						"path": [],
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Suggested tasks"
+						},
+						{
+							"role": "button",
+							"name": "Add to my tasks",
+							"match": "contains"
 						}
 					]
 				}
@@ -364,6 +384,36 @@
 					}
 				},
 				{
+					"id": "default-source",
+					"says": "A reader's own default wiki source opens each article that has its copy, a line names it when the article falls back, and Back to your default returns to it; other readers keep the church plant's order.",
+					"catalog": ["WIKI-001"],
+					"operations": ["wiki.setDefaultSource"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: an article opens on the default only when that Source has a published copy"
+							},
+							{
+								"file": "tests/unit/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: a named Source still marks the default when the article has its copy"
+							},
+							{
+								"file": "tests/unit/wiki/source-bar.test.mts",
+								"name": "INV-wiki-default-source: the bar tags the reader's default and returns to it after a switch"
+							},
+							{
+								"file": "tests/unit/wiki/source-bar.test.mts",
+								"name": "INV-wiki-default-source: the fallback line shows only while the reader is on the Source their default fell back to"
+							},
+							{
+								"file": "tests/integration/wiki/default-source.test.mts",
+								"name": "INV-wiki-default-source: a seat saves its own default among Everyfield and the organizations sharing Wiki, refusals store nothing, and the plant's order is untouched"
+							}
+						]
+					}
+				},
+				{
 					"id": "bookmark",
 					"says": "Bookmark keeps an article in Bookmarks; Remove bookmark takes it out.",
 					"catalog": ["WIKI-005"],
@@ -389,6 +439,39 @@
 								{
 									"role": "button",
 									"name": "Remove bookmark"
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				},
+				{
+					"id": "suggested-tasks",
+					"says": "An Owner or Admin adds suggested steps to Tasks, never twice.",
+					"catalog": ["TSK-009"],
+					"operations": ["tasks.addSteps", "tasks.readStepStates", "tasks.readStepOrigin"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/tasks/suggested-steps.test.mts",
+								"name": "AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more"
+							}
+						],
+						"cases": ["TARGET-TSK-009"],
+						"browser": {
+							"state": "suggested",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Add to my tasks",
+										"match": "contains"
+									}
+								}
+							],
+							"expect": [
+								{
+									"text": "Added to your tasks."
 								}
 							],
 							"kind": "behavior"

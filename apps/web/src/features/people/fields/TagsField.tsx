@@ -1,6 +1,6 @@
 "use client";
 
-import { countWord } from "@everyfield/contracts/common";
+import { countWord, lost } from "@everyfield/contracts/common";
 import { Add01Icon, Cancel01Icon, Settings01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, Spinner, TextButton } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
@@ -52,7 +52,7 @@ export function TagsField({
 		if (loading.current) return;
 		loading.current = true;
 		listChurchTags()
-			.catch(() => ({ status: "lost" }) as const)
+			.catch(() => lost)
 			.then((r) => {
 				loading.current = false;
 				setChurch(r);

@@ -21,10 +21,13 @@ flowchart LR
   s1["wiki.article<br/>no page"]
   s0 -- "link containing #quot;Grace Fellowship (QA)#quot;" --> s1
   s1 -.- s1_st0(("article"))
+  s1 -.- s1_st1(("suggested"))
   s1 --- s1_b0["rate<br/>tests + cases + browser behavior"]
   s1 --- s1_b1["export<br/>tests + cases + browser presence"]
   s1 --- s1_b2["versions<br/>tests + cases"]
-  s1 --- s1_b3["bookmark<br/>tests + browser behavior"]
+  s1 --- s1_b3["default-source<br/>tests"]
+  s1 --- s1_b4["bookmark<br/>tests + browser behavior"]
+  s1 --- s1_b5["suggested-tasks<br/>tests + cases + browser behavior"]
 ```
 
 ## Surfaces
@@ -123,7 +126,7 @@ Reading records progress; the home resumes it and marks an article changed since
 
 ### wiki.article
 
-One article: its church versions and their order, rating, bookmark, print and PDF.
+One article: versions and order, rating, bookmark, print, PDF, suggested tasks.
 
 - Routes: none
 - Endpoints: `/api/wiki/pdf`
@@ -153,6 +156,15 @@ agent-browser wait --url "**/wiki/*"
 agent-browser find role heading text --name "Grace Fellowship (QA)"
 agent-browser find role button text --name "Download PDF" --exact
 agent-browser find role button text --name "Helpful" --exact
+```
+
+- **suggested**: heading "Suggested tasks"; button containing "Add to my tasks". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/wiki/discovery/is-church-planting-your-calling"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "Suggested tasks" --exact
+agent-browser find role button text --name "Add to my tasks"
 ```
 
 #### wiki.article#rate
@@ -197,6 +209,18 @@ Churches and networks sharing the wiki publish their own versions; the reader pi
 - Test: `tests/integration/wiki/wiki.test.mts`: `AC:CASE-WIKI-001 organization draft edit and hide keep every prior revision`
 - Test: `tests/unit/wiki/preferred-source.test.mts`: `INV-wiki-prefer-head: setting church C preferred stores C, A, B and leaves the networks as they were`
 
+#### wiki.article#default-source
+
+A reader's own default wiki source opens each article that has its copy, a line names it when the article falls back, and Back to your default returns to it; other readers keep the church plant's order.
+
+- Operations: wiki.setDefaultSource
+- Catalog: WIKI-001
+- Test: `tests/unit/wiki/default-source.test.mts`: `INV-wiki-default-source: an article opens on the default only when that Source has a published copy`
+- Test: `tests/unit/wiki/default-source.test.mts`: `INV-wiki-default-source: a named Source still marks the default when the article has its copy`
+- Test: `tests/unit/wiki/source-bar.test.mts`: `INV-wiki-default-source: the bar tags the reader's default and returns to it after a switch`
+- Test: `tests/unit/wiki/source-bar.test.mts`: `INV-wiki-default-source: the fallback line shows only while the reader is on the Source their default fell back to`
+- Test: `tests/integration/wiki/default-source.test.mts`: `INV-wiki-default-source: a seat saves its own default among Everyfield and the organizations sharing Wiki, refusals store nothing, and the plant's order is untouched`
+
 #### wiki.article#bookmark
 
 Bookmark keeps an article in Bookmarks; Remove bookmark takes it out.
@@ -210,4 +234,20 @@ Bookmark keeps an article in Bookmarks; Remove bookmark takes it out.
 agent-browser find role button click --name "Bookmark" --exact
 agent-browser wait --load networkidle
 agent-browser find role button text --name "Remove bookmark" --exact
+```
+
+#### wiki.article#suggested-tasks
+
+An Owner or Admin adds suggested steps to Tasks, never twice.
+
+- Operations: tasks.addSteps, tasks.readStepStates, tasks.readStepOrigin
+- Catalog: TSK-009
+- Cases: TARGET-TSK-009
+- Test: `tests/integration/tasks/suggested-steps.test.mts`: `AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more`
+- Browser, behavior proof (acts and checks the result), from state suggested:
+
+```bash
+agent-browser find role button click --name "Add to my tasks"
+agent-browser wait --load networkidle
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Added to your tasks.\")"
 ```

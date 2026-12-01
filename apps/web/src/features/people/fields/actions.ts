@@ -3,7 +3,7 @@
 import { seated } from "@/server/request-context";
 import { requestDatabase } from "@/server/database";
 import { drainObjectCleanup } from "@/server/jobs/drain-object-cleanup";
-import { requestKey, revision } from "@everyfield/contracts/common";
+import { requestKey, revision, lost } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/people";
 import type { PeopleReply, PeopleWriteContext } from "@everyfield/contracts/people";
 import { peopleReader, personFields as f, uploadPersonPhoto } from "@everyfield/domain/people";
@@ -287,7 +287,7 @@ export async function uploadPhoto(form: FormData): Promise<Outcome<PhotoSaved>> 
 			{ status: "failed" } as const,
 		);
 		if (stored.status !== "ok")
-			return stored.status === "failed" ? { status: "lost" } : { status: "refused", code: stored.error.code };
+			return stored.status === "failed" ? lost : { status: "refused", code: stored.error.code };
 		return drainAfter(
 			outcome(
 				await write(v, (tx, ctx) =>

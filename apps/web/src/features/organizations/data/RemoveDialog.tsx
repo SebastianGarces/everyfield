@@ -16,6 +16,7 @@ import { useState } from "react";
 import { PIPELINE_PATH, refusalText } from "../board/model";
 import { removePerson } from "./actions";
 import { keptText, removedLines } from "./model";
+import { lost } from "@everyfield/contracts/common";
 
 type Person = { personId: string; revision: string; name: string };
 
@@ -38,7 +39,7 @@ export function RemoveDialog({
 		setPending(true);
 		setProblem(null);
 		const answer = await removePerson({ personId: person.personId, expectedRevision: person.revision }).catch(
-			() => ({ status: "lost" }) as const,
+			() => lost,
 		);
 		setPending(false);
 		if (answer.status === "ok") setReport(answer.value);

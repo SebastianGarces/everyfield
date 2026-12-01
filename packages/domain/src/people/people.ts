@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import * as c from "@everyfield/contracts/people";
 import type { PeopleWriter, AccountPersonProducer } from "@everyfield/contracts/people";
-import { accountId, owner, recordId, revision } from "@everyfield/contracts/common";
+import { accountId, owner, recordId, revision, nextRevision } from "@everyfield/contracts/common";
 import {
 	deny,
 	evidenceJson,
@@ -211,7 +211,7 @@ async function handoff(
 			return reminderChange(ctx.selected.id, row, {
 				...row,
 				assignees: account ? [...kept, { accountId: accountId.parse(account), displayName: "", seated: true }] : kept,
-				revision: revision.parse(String(BigInt(row.revision) + 1n)),
+				revision: nextRevision(row.revision),
 			});
 		});
 		await syncAll(reminders, tx, moved)?.();
@@ -294,7 +294,7 @@ export const peopleWriter: PeopleWriter<Tx, TaskReminders> = {
 						...before,
 						stage: noop ? before.stage : input.input.stage,
 						pipeline_position: noop ? before.pipeline_position : position,
-						revision: noop ? before.revision : String(BigInt(before.revision) + 1n),
+						revision: noop ? before.revision : nextRevision(before.revision),
 					});
 					return {
 						value: await output(tx, ctx, after, id, needsOwner, noop ? "noop" : "changed"),
@@ -554,7 +554,7 @@ async function note(tx: Tx, ctx: WriteContext, input: NoteInput, kind: "add" | "
 						})
 						.where(eq(tables.person_note.id, noteId)),
 				);
-				noteRevision = (BigInt(found.revision) + 1n).toString();
+				noteRevision = nextRevision(found.revision);
 			}
 			audit.writes.push(
 				tx
@@ -562,7 +562,7 @@ async function note(tx: Tx, ctx: WriteContext, input: NoteInput, kind: "add" | "
 					.set({ revision: sql<unknown>`(${tables.person.revision} + 1)` })
 					.where(eq(tables.person.id, before.id)),
 			);
-			const after = personRow.parse({ ...before, revision: String(BigInt(before.revision) + 1n) });
+			const after = personRow.parse({ ...before, revision: nextRevision(before.revision) });
 			return {
 				value: {
 					receiptId: id,
@@ -614,7 +614,7 @@ async function classify(tx: Tx, ctx: WriteContext, raw: unknown, correction: boo
 					const after = personRow.parse({
 						...before,
 						adult_classification: input.input.classification,
-						revision: String(BigInt(before.revision) + 1n),
+						revision: nextRevision(before.revision),
 					});
 					return {
 						value: await output(tx, ctx, after, id, [], "changed", evidenceOf(row.evidence)),
@@ -658,7 +658,7 @@ async function pipelineOrder(tx: Tx, ctx: WriteContext, input: z.infer<typeof c.
 			const after = personRow.parse({
 				...before,
 				pipeline_position: z.string().parse(found.key),
-				revision: String(BigInt(before.revision) + 1n),
+				revision: nextRevision(before.revision),
 			});
 			audit.writes.push(
 				tx
@@ -743,7 +743,7 @@ export const accountPersonProducer: AccountPersonProducer<Tx> = {
 				linked = personRow.parse({
 					...before,
 					linked_account_id: input.accountId,
-					revision: String(BigInt(before.revision) + 1n),
+					revision: nextRevision(before.revision),
 				});
 				writes.push(
 					tx

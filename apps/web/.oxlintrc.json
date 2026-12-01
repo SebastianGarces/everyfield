@@ -1397,7 +1397,10 @@
 			"files": ["src/*.ts", "src/access/**", "src/app/**", "src/components/**", "src/features/**", "src/server/**"],
 			"rules": {
 				"everyfield/count-text": "error",
-				"everyfield/civil-day": "error"
+				"everyfield/civil-day": "error",
+				"everyfield/lost-outcome": "error",
+				"everyfield/no-store-header": "error",
+				"everyfield/revision-bump": "error"
 			}
 		},
 		{
@@ -1557,7 +1560,8 @@
 		{
 			"files": ["src/**"],
 			"rules": {
-				"everyfield/no-double-cast": "error"
+				"everyfield/no-double-cast": "error",
+				"everyfield/no-json-cast": "error"
 			}
 		},
 		{

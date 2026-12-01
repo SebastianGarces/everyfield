@@ -39,6 +39,8 @@ import { gatedTransaction } from "../../../../../packages/domain/src/operations/
 before(setup);
 after(teardown);
 
+const chicago = (at: Date) =>
+	`${at.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" })}, ${at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: "America/Chicago" })}`;
 const counted = (start: number) =>
 	queries.slice(start).filter((query) => !/^(BEGIN|COMMIT|ROLLBACK)/i.test(query.trim())).length;
 const EMAIL = "alex.rivera.secret@example.test";
@@ -112,7 +114,7 @@ test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipel
 		board.rows.filter((item) => item.fields.column === "attendee").map((item) => item.label),
 		Array.from({ length: 24 }, (_, index) => `Member ${String(index + 1).padStart(3, "0")}`),
 	);
-	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.coverage, "uncovered");
+	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.coverage, "no open follow-up");
 	assert.equal(board.rows.find((item) => item.label === "Alex Rivera")?.fields.inactivity, "none");
 	assert.deepEqual(board.facts, {
 		"column.prospect": 3,
@@ -532,6 +534,14 @@ test("AC:TARGET-PPL-018 AC:EVRY-FAMILY-PEOPLE-CORE a member can read the import 
 	assert.equal(created?.label, "Imported person");
 	assert.match(created?.id ?? "", /^[0-9a-f-]{36}$/);
 	hidden(receipt, ["ada.lovelace.secret@example.test", EMAIL]);
+	const ran = (
+		await admin.execute(sql`SELECT occurred_at AS at FROM audit_event WHERE request_key=${requestKey} AND tenant_id=${plant}::uuid
+			AND id IN (SELECT id FROM person_import)`)
+	).rows[0]!.at as Date;
+	const latest = await invokeRead(db, owner, getImportReceipt, {});
+	assert.equal(latest.rows[0]!.fields.requestKey, requestKey);
+	assert.equal(latest.rows[0]!.fields.importedAt, chicago(new Date(ran)));
+	assert.match(String(latest.rows[0]!.fields.importedAt), /, \d{1,2}:\d{2} (AM|PM) C[SD]T$/);
 	await denied(async () => invokeRead(db, await actor("seatless"), generateCsvTemplate, {}));
 });
 

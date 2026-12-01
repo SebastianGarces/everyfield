@@ -1,4 +1,5 @@
 import type { Owner } from "@everyfield/contracts/common";
+import { nextRevision } from "@everyfield/contracts/common";
 import {
 	readingResult,
 	recordViewRequest,
@@ -306,7 +307,7 @@ export async function setSourceOrder(
 		if (input.input.churches.length !== row.churches.length || input.input.networks.length !== row.networks.length)
 			fail("invalid_source_order");
 		if (row.stored_revision !== input.expectedRevision) fail("revision_conflict");
-		const revision = (BigInt(row.stored_revision) + 1n).toString();
+		const revision = nextRevision(row.stored_revision);
 		return orderValue({
 			errorCode: null,
 			historyAdded: 1,
