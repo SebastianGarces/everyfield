@@ -1,14 +1,14 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-30T23:54:41.534Z",
+	"recordedAt": "2026-11-30T07:18:04.191Z",
 	"spend": {
 		"newCalls": 5,
-		"newMicroUsd": 32907,
-		"allCalls": 6,
-		"allMicroUsd": 32936
+		"newMicroUsd": 26256,
+		"allCalls": 5,
+		"allMicroUsd": 26256
 	},
 	"calls": {
-		"739b426c2c8c4c42": {
+		"3034373d1f76034a": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -23,50 +23,50 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_08c4d6955f50b579016b0e0cbed95087d28a88956c4951acdd",
-					"timestamp": "2026-11-30T23:54:39.000Z",
+					"id": "resp_0a02d25e2486ed57016b0d2327ac6c87d2a8514df2d812fee8",
+					"timestamp": "2026-11-30T07:17:59.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "reasoning-start",
-					"id": "rs_08c4d6955f50b579016b0e0cbfbc5c87d298e91d7c4330c55f:0",
+					"id": "rs_0a02d25e2486ed57016b0d232896a087d2bb31069324629518:0",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "rs_08c4d6955f50b579016b0e0cbfbc5c87d298e91d7c4330c55f"
+							"itemId": "rs_0a02d25e2486ed57016b0d232896a087d2bb31069324629518"
 						}
 					}
 				},
 				{
 					"type": "reasoning-end",
-					"id": "rs_08c4d6955f50b579016b0e0cbfbc5c87d298e91d7c4330c55f:0",
+					"id": "rs_0a02d25e2486ed57016b0d232896a087d2bb31069324629518:0",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "rs_08c4d6955f50b579016b0e0cbfbc5c87d298e91d7c4330c55f"
+							"itemId": "rs_0a02d25e2486ed57016b0d232896a087d2bb31069324629518"
 						}
 					}
 				},
 				{
 					"type": "tool-input-start",
-					"id": "call_910055cd709d482aafa50411e073c324",
-					"toolName": "propose_change"
+					"id": "call_66fbd5cb7d2a451c8f9b947be3de17ca",
+					"toolName": "calendar_read"
 				},
 				{
 					"type": "tool-input-delta",
-					"id": "call_910055cd709d482aafa50411e073c324",
-					"delta": "{\"operation\":\"communication.scheduleReviewed\",\"input\":{\"communicationId\":\"5b6d1f0e-0000-4000-8000-000000000c01\",\"sendAt\":\"2026-11-13T09:00\"}}"
+					"id": "call_66fbd5cb7d2a451c8f9b947be3de17ca",
+					"delta": "{\"operation\":\"calendar.resolve\",\"input\":{\"date\":\"2026-11-13\",\"time\":\"09:00\"}}"
 				},
 				{
 					"type": "tool-input-end",
-					"id": "call_910055cd709d482aafa50411e073c324"
+					"id": "call_66fbd5cb7d2a451c8f9b947be3de17ca"
 				},
 				{
 					"type": "tool-call",
-					"toolCallId": "call_910055cd709d482aafa50411e073c324",
-					"toolName": "propose_change",
-					"input": "{\"operation\":\"communication.scheduleReviewed\",\"input\":{\"communicationId\":\"5b6d1f0e-0000-4000-8000-000000000c01\",\"sendAt\":\"2026-11-13T09:00\"}}",
+					"toolCallId": "call_66fbd5cb7d2a451c8f9b947be3de17ca",
+					"toolName": "calendar_read",
+					"input": "{\"operation\":\"calendar.resolve\",\"input\":{\"date\":\"2026-11-13\",\"time\":\"09:00\"}}",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "fc_08c4d6955f50b579016b0e0cbfd6b887d282c8ac3788c6cfb1"
+							"itemId": "fc_0a02d25e2486ed57016b0d2328af7087d29adb408436353438"
 						}
 					}
 				},
@@ -77,36 +77,36 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 65633,
+							"total": 65030,
 							"noCache": 3,
-							"cacheRead": 65406,
-							"cacheWrite": 224
+							"cacheRead": 64626,
+							"cacheWrite": 401
 						},
 						"outputTokens": {
-							"total": 109,
-							"text": 66,
-							"reasoning": 43
+							"total": 62,
+							"text": 38,
+							"reasoning": 24
 						},
 						"raw": {
-							"input_tokens": 65633,
+							"input_tokens": 65030,
 							"input_tokens_details": {
-								"cached_tokens": 65406,
-								"cache_write_tokens": 224,
+								"cached_tokens": 64626,
+								"cache_write_tokens": 401,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 224,
+									"ttl_30m_tokens": 401,
 									"ttl_12h_tokens": 0
 								}
 							},
-							"output_tokens": 109,
+							"output_tokens": 62,
 							"output_tokens_details": {
-								"reasoning_tokens": 43
+								"reasoning_tokens": 24
 							},
-							"total_tokens": 65742
+							"total_tokens": 65092
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_08c4d6955f50b579016b0e0cbed95087d28a88956c4951acdd",
+							"responseId": "resp_0a02d25e2486ed57016b0d2327ac6c87d2a8514df2d812fee8",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -114,11 +114,11 @@
 				}
 			],
 			"usage": {
-				"input": 65633,
-				"output": 109
+				"input": 65030,
+				"output": 62
 			}
 		},
-		"b0c4632f5fc2dcd0": {
+		"80141bf267b233f5": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -133,31 +133,251 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_08c4d6955f50b579016b0e0cc0710c87d2a2323962ab945870",
-					"timestamp": "2026-11-30T23:54:40.000Z",
+					"id": "resp_0a02d25e2486ed57016b0d23294b0887d29cd7ab40e3de080f",
+					"timestamp": "2026-11-30T07:18:01.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0a02d25e2486ed57016b0d232a7b1087d2ac41e1f18f89e95d:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0a02d25e2486ed57016b0d232a7b1087d2ac41e1f18f89e95d"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0a02d25e2486ed57016b0d232a7b1087d2ac41e1f18f89e95d:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0a02d25e2486ed57016b0d232a7b1087d2ac41e1f18f89e95d"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_d579731856324a5fa8ecc5faad19d784",
+					"toolName": "propose_change"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_d579731856324a5fa8ecc5faad19d784",
+					"delta": "{\"operation\":\"communication.scheduleReviewed\",\"input\":{\"communicationId\":\"5b6d1f0e-0000-4000-8000-000000000c01\",\"sendAt\":\"2026-11-13T09:00\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_d579731856324a5fa8ecc5faad19d784"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_d579731856324a5fa8ecc5faad19d784",
+					"toolName": "propose_change",
+					"input": "{\"operation\":\"communication.scheduleReviewed\",\"input\":{\"communicationId\":\"5b6d1f0e-0000-4000-8000-000000000c01\",\"sendAt\":\"2026-11-13T09:00\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0a02d25e2486ed57016b0d232a8da087d2a0c22b1022e8726d"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65243,
+							"noCache": 3,
+							"cacheRead": 65027,
+							"cacheWrite": 213
+						},
+						"outputTokens": {
+							"total": 94,
+							"text": 66,
+							"reasoning": 28
+						},
+						"raw": {
+							"input_tokens": 65243,
+							"input_tokens_details": {
+								"cached_tokens": 65027,
+								"cache_write_tokens": 213,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 213,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 94,
+							"output_tokens_details": {
+								"reasoning_tokens": 28
+							},
+							"total_tokens": 65337
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0a02d25e2486ed57016b0d23294b0887d29cd7ab40e3de080f",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65243,
+				"output": 94
+			}
+		},
+		"c1a35af74c523927": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0a02d25e2486ed57016b0d2325305487d28be32656c4803a0f",
+					"timestamp": "2026-11-30T07:17:57.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0a02d25e2486ed57016b0d2326d9a087d28ff0c91eed1ef418:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0a02d25e2486ed57016b0d2326d9a087d28ff0c91eed1ef418"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0a02d25e2486ed57016b0d2326d9a087d28ff0c91eed1ef418:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0a02d25e2486ed57016b0d2326d9a087d28ff0c91eed1ef418"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_447f7c91e9664a8d9429487b33171d91",
+					"toolName": "compose_reads"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_447f7c91e9664a8d9429487b33171d91",
+					"delta": "{\"reads\":[{\"operation\":\"calendar.getContext\",\"input\":{}},{\"operation\":\"communication.list\",\"input\":{\"state\":\"draft\",\"subject\":\"Sunday's interest meeting\"}}]}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_447f7c91e9664a8d9429487b33171d91"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_447f7c91e9664a8d9429487b33171d91",
+					"toolName": "compose_reads",
+					"input": "{\"reads\":[{\"operation\":\"calendar.getContext\",\"input\":{}},{\"operation\":\"communication.list\",\"input\":{\"state\":\"draft\",\"subject\":\"Sunday's interest meeting\"}}]}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0a02d25e2486ed57016b0d2326ed2887d2a7c44377be19b1e5"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64629,
+							"noCache": 3,
+							"cacheRead": 64555,
+							"cacheWrite": 71
+						},
+						"outputTokens": {
+							"total": 172,
+							"text": 48,
+							"reasoning": 124
+						},
+						"raw": {
+							"input_tokens": 64629,
+							"input_tokens_details": {
+								"cached_tokens": 64555,
+								"cache_write_tokens": 71,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 71,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 172,
+							"output_tokens_details": {
+								"reasoning_tokens": 124
+							},
+							"total_tokens": 64801
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0a02d25e2486ed57016b0d2325305487d28be32656c4803a0f",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64629,
+				"output": 172
+			}
+		},
+		"f319df7d35b22090": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0a02d25e2486ed57016b0d232b316487d287f83e4ff8d9428e",
+					"timestamp": "2026-11-30T07:18:03.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "text-start",
-					"id": "msg_08c4d6955f50b579016b0e0cc11b0c87d2ad2e89fe0c85d815",
+					"id": "msg_0a02d25e2486ed57016b0d232bb15887d28fe2f092a4c243e4",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_08c4d6955f50b579016b0e0cc11b0c87d2ad2e89fe0c85d815",
+							"itemId": "msg_0a02d25e2486ed57016b0d232bb15887d28fe2f092a4c243e4",
 							"phase": "final_answer"
 						}
 					}
 				},
 				{
 					"type": "text-delta",
-					"id": "msg_08c4d6955f50b579016b0e0cc11b0c87d2ad2e89fe0c85d815",
-					"delta": "Email sending is paused right now, so I couldn’t prepare the scheduling review. Nothing was scheduled or sent. The draft is still there; the requested time was **Friday, November 13, 2026 at 9:00 AM CST**. You can ask again later."
+					"id": "msg_0a02d25e2486ed57016b0d232bb15887d28fe2f092a4c243e4",
+					"delta": "Email sending is paused for everyone right now, so I couldn’t prepare the scheduling review. Nothing was scheduled or sent. The requested time was Friday, November 13, 2026 at 9:00 AM CST. You can ask again later."
 				},
 				{
 					"type": "text-end",
-					"id": "msg_08c4d6955f50b579016b0e0cc11b0c87d2ad2e89fe0c85d815",
+					"id": "msg_0a02d25e2486ed57016b0d232bb15887d28fe2f092a4c243e4",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_08c4d6955f50b579016b0e0cc11b0c87d2ad2e89fe0c85d815",
+							"itemId": "msg_0a02d25e2486ed57016b0d232bb15887d28fe2f092a4c243e4",
 							"phase": "final_answer"
 						}
 					}
@@ -169,36 +389,36 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 65803,
+							"total": 65398,
 							"noCache": 3,
-							"cacheRead": 65630,
-							"cacheWrite": 170
+							"cacheRead": 65240,
+							"cacheWrite": 155
 						},
 						"outputTokens": {
-							"total": 61,
-							"text": 61,
+							"total": 55,
+							"text": 55,
 							"reasoning": 0
 						},
 						"raw": {
-							"input_tokens": 65803,
+							"input_tokens": 65398,
 							"input_tokens_details": {
-								"cached_tokens": 65630,
-								"cache_write_tokens": 170,
+								"cached_tokens": 65240,
+								"cache_write_tokens": 155,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 170,
+									"ttl_30m_tokens": 155,
 									"ttl_12h_tokens": 0
 								}
 							},
-							"output_tokens": 61,
+							"output_tokens": 55,
 							"output_tokens_details": {
 								"reasoning_tokens": 0
 							},
-							"total_tokens": 65864
+							"total_tokens": 65453
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_08c4d6955f50b579016b0e0cc0710c87d2a2323962ab945870",
+							"responseId": "resp_0a02d25e2486ed57016b0d232b316487d287f83e4ff8d9428e",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -206,281 +426,11 @@
 				}
 			],
 			"usage": {
-				"input": 65803,
-				"output": 61
+				"input": 65398,
+				"output": 55
 			}
 		},
-		"d37febcf8d85369d": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_08c4d6955f50b579016b0e0cbacae887d29c97de2a18c4dac9",
-					"timestamp": "2026-11-30T23:54:35.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_08c4d6955f50b579016b0e0cbbd2f487d2bace0124f592fa1e:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_08c4d6955f50b579016b0e0cbbd2f487d2bace0124f592fa1e"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_08c4d6955f50b579016b0e0cbbd2f487d2bace0124f592fa1e:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_08c4d6955f50b579016b0e0cbbd2f487d2bace0124f592fa1e"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_6a7201f84b1f482e9c2ffac1a4b1b434",
-					"toolName": "communication_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_6a7201f84b1f482e9c2ffac1a4b1b434",
-					"delta": "{\"operation\": \"communication.list\", \"input\": {\"subject\": \"interest meeting\", \"state\": \"draft\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_6a7201f84b1f482e9c2ffac1a4b1b434"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_6a7201f84b1f482e9c2ffac1a4b1b434",
-					"toolName": "communication_read",
-					"input": "{\"operation\": \"communication.list\", \"input\": {\"subject\": \"interest meeting\", \"state\": \"draft\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_08c4d6955f50b579016b0e0cbbe41c87d2a4d959b55786552e"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_bf1a6f4f1a5c43d9a39a23205a5d0d48",
-					"toolName": "calendar_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_bf1a6f4f1a5c43d9a39a23205a5d0d48",
-					"delta": "{\"operation\": \"calendar.getContext\", \"input\": {}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_bf1a6f4f1a5c43d9a39a23205a5d0d48"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_bf1a6f4f1a5c43d9a39a23205a5d0d48",
-					"toolName": "calendar_read",
-					"input": "{\"operation\": \"calendar.getContext\", \"input\": {}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_08c4d6955f50b579016b0e0cbc407887d2866843e3e9bb8381"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 65089,
-							"noCache": 3,
-							"cacheRead": 64387,
-							"cacheWrite": 699
-						},
-						"outputTokens": {
-							"total": 85,
-							"text": 69,
-							"reasoning": 16
-						},
-						"raw": {
-							"input_tokens": 65089,
-							"input_tokens_details": {
-								"cached_tokens": 64387,
-								"cache_write_tokens": 699,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 699,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 85,
-							"output_tokens_details": {
-								"reasoning_tokens": 16
-							},
-							"total_tokens": 65174
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_08c4d6955f50b579016b0e0cbacae887d29c97de2a18c4dac9",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 65089,
-				"output": 85
-			}
-		},
-		"d92523a36b30a5d1": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_08c4d6955f50b579016b0e0cb841c487d2a00f2ea0cfc877d3",
-					"timestamp": "2026-11-30T23:54:32.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_08c4d6955f50b579016b0e0cba169c87d2beb07a333e4bb44d:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_08c4d6955f50b579016b0e0cba169c87d2beb07a333e4bb44d"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_08c4d6955f50b579016b0e0cba169c87d2beb07a333e4bb44d:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_08c4d6955f50b579016b0e0cba169c87d2beb07a333e4bb44d"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_5717199a197946cb8ae42d63f7126ab9",
-					"toolName": "communication_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_5717199a197946cb8ae42d63f7126ab9",
-					"delta": "{\"operation\": \"list\", \"subject\": \"interest meeting\", \"state\": \"draft\"}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_5717199a197946cb8ae42d63f7126ab9"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_5717199a197946cb8ae42d63f7126ab9",
-					"toolName": "communication_read",
-					"input": "{\"operation\": \"list\", \"subject\": \"interest meeting\", \"state\": \"draft\"}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_08c4d6955f50b579016b0e0cba26dc87d2854dd117294e38c3"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_1f0c6eec5b944be086566262ed3aaeef",
-					"toolName": "calendar_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_1f0c6eec5b944be086566262ed3aaeef",
-					"delta": "{\"operation\": \"getContext\", \"input\": {}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_1f0c6eec5b944be086566262ed3aaeef"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_1f0c6eec5b944be086566262ed3aaeef",
-					"toolName": "calendar_read",
-					"input": "{\"operation\": \"getContext\", \"input\": {}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_08c4d6955f50b579016b0e0cba65f487d28882948c6a833fbd"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 64390,
-							"noCache": 3,
-							"cacheRead": 0,
-							"cacheWrite": 64387
-						},
-						"outputTokens": {
-							"total": 217,
-							"text": 65,
-							"reasoning": 152
-						},
-						"raw": {
-							"input_tokens": 64390,
-							"input_tokens_details": {
-								"cached_tokens": 0,
-								"cache_write_tokens": 64387,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 64387,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 217,
-							"output_tokens_details": {
-								"reasoning_tokens": 152
-							},
-							"total_tokens": 64607
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_08c4d6955f50b579016b0e0cb841c487d2a00f2ea0cfc877d3",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 64390,
-				"output": 217
-			}
-		},
-		"e452cfbc97d54f25": {
+		"fdebd4f01cc8f34b": {
 			"kind": "generate",
 			"content": [
 				{
@@ -488,125 +438,15 @@
 					"text": "{\"kind\":\"application\"}",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_0d44d62381ff1ca4006b0530c5bf8087d2aa884d36533ff3e2",
+							"itemId": "msg_015302c521ab2361016b0d2324c14087d2adc3c7402e489c32",
 							"phase": "final_answer"
 						}
 					}
 				}
 			],
 			"usage": {
-				"input": 228,
+				"input": 269,
 				"output": 12
-			}
-		},
-		"e874833740c62740": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_08c4d6955f50b579016b0e0cbca99087d29c809f54d4dad2b7",
-					"timestamp": "2026-11-30T23:54:37.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_08c4d6955f50b579016b0e0cbe4c4087d2b5f50ee308ececd6:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_08c4d6955f50b579016b0e0cbe4c4087d2b5f50ee308ececd6"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_08c4d6955f50b579016b0e0cbe4c4087d2b5f50ee308ececd6:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_08c4d6955f50b579016b0e0cbe4c4087d2b5f50ee308ececd6"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_49b13e9fc51f4da69f21b34f686aab06",
-					"toolName": "calendar_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_49b13e9fc51f4da69f21b34f686aab06",
-					"delta": "{\"operation\":\"calendar.resolve\",\"input\":{\"date\":\"2026-11-13\",\"time\":\"09:00\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_49b13e9fc51f4da69f21b34f686aab06"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_49b13e9fc51f4da69f21b34f686aab06",
-					"toolName": "calendar_read",
-					"input": "{\"operation\":\"calendar.resolve\",\"input\":{\"date\":\"2026-11-13\",\"time\":\"09:00\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_08c4d6955f50b579016b0e0cbe5bf887d297d02bcec9ef93e0"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 65409,
-							"noCache": 3,
-							"cacheRead": 65086,
-							"cacheWrite": 320
-						},
-						"outputTokens": {
-							"total": 73,
-							"text": 38,
-							"reasoning": 35
-						},
-						"raw": {
-							"input_tokens": 65409,
-							"input_tokens_details": {
-								"cached_tokens": 65086,
-								"cache_write_tokens": 320,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 320,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 73,
-							"output_tokens_details": {
-								"reasoning_tokens": 35
-							},
-							"total_tokens": 65482
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_08c4d6955f50b579016b0e0cbca99087d29c809f54d4dad2b7",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 65409,
-				"output": 73
 			}
 		}
 	}

@@ -1,14 +1,14 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-30T23:54:28.229Z",
+	"recordedAt": "2026-11-30T07:17:29.019Z",
 	"spend": {
-		"newCalls": 11,
-		"newMicroUsd": 37854,
-		"allCalls": 11,
-		"allMicroUsd": 37854
+		"newCalls": 10,
+		"newMicroUsd": 34590,
+		"allCalls": 10,
+		"allMicroUsd": 34590
 	},
 	"calls": {
-		"0aa63adedd1f6ba4": {
+		"263164532350f54c": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -17,203 +17,31 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_0732bdfee3f2bdf1016b0e0cb2ad6487d2a00f8ad602184e29",
-					"timestamp": "2026-11-30T23:54:26.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_172f523e43bb4c0b9abb2aa95e27b289",
-					"toolName": "peopleOrganization_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_172f523e43bb4c0b9abb2aa95e27b289",
-					"delta": "{\"operation\":\"people.getHouseholdMembers\",\"input\":{\"personId\":\"5b6d1f0e-0000-4000-8000-0000000000b1\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_172f523e43bb4c0b9abb2aa95e27b289"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_172f523e43bb4c0b9abb2aa95e27b289",
-					"toolName": "peopleOrganization_read",
-					"input": "{\"operation\":\"people.getHouseholdMembers\",\"input\":{\"personId\":\"5b6d1f0e-0000-4000-8000-0000000000b1\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0732bdfee3f2bdf1016b0e0cb3192087d2894ae4743dd1d996"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 34147,
-							"noCache": 3,
-							"cacheRead": 34000,
-							"cacheWrite": 144
-						},
-						"outputTokens": {
-							"total": 53,
-							"text": 53,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 34147,
-							"input_tokens_details": {
-								"cached_tokens": 34000,
-								"cache_write_tokens": 144,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 144,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 53,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 34200
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0732bdfee3f2bdf1016b0e0cb2ad6487d2a00f8ad602184e29",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 34147,
-				"output": 53
-			}
-		},
-		"17486222a108ccd0": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": []
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0aec625b7f21dc6e016b0e0caf52bc87d29d3424828c4dfd7e",
-					"timestamp": "2026-11-30T23:54:23.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_31c8ddf0b63b4f13b59a220cdcc4ac7f",
-					"toolName": "peopleOrganization_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_31c8ddf0b63b4f13b59a220cdcc4ac7f",
-					"delta": "{\"operation\":\"people.listHouseholds\",\"input\":{\"search\":\"Okafor\"} }"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_31c8ddf0b63b4f13b59a220cdcc4ac7f"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_31c8ddf0b63b4f13b59a220cdcc4ac7f",
-					"toolName": "peopleOrganization_read",
-					"input": "{\"operation\":\"people.listHouseholds\",\"input\":{\"search\":\"Okafor\"} }",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0aec625b7f21dc6e016b0e0cafbffc87d2be000715fc54adf8"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 34000,
-							"noCache": 3,
-							"cacheRead": 33986,
-							"cacheWrite": 11
-						},
-						"outputTokens": {
-							"total": 31,
-							"text": 31,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 34000,
-							"input_tokens_details": {
-								"cached_tokens": 33986,
-								"cache_write_tokens": 11,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 11,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 31,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 34031
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0aec625b7f21dc6e016b0e0caf52bc87d29d3424828c4dfd7e",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 34000,
-				"output": 31
-			}
-		},
-		"5cecfca9302329c5": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": []
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_01add442c60662d6016b0e0cae2a3087d293b2d7f6a2552c26",
-					"timestamp": "2026-11-30T23:54:22.000Z",
+					"id": "resp_006f936082cb8b20016b0d2308449087d2a84a10fa39f954f8",
+					"timestamp": "2026-11-30T07:17:28.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "text-start",
-					"id": "msg_01add442c60662d6016b0e0cae914487d298924d0af05fb267",
+					"id": "msg_006f936082cb8b20016b0d2308aed887d2b81f48663dee509f",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_01add442c60662d6016b0e0cae914487d298924d0af05fb267",
+							"itemId": "msg_006f936082cb8b20016b0d2308aed887d2b81f48663dee509f",
 							"phase": "final_answer"
 						}
 					}
 				},
 				{
 					"type": "text-delta",
-					"id": "msg_01add442c60662d6016b0e0cae914487d298924d0af05fb267",
-					"delta": "There is **1 household** across your people:\n\n- **Okafor household** — North Ridgeville; **2 members**."
+					"id": "msg_006f936082cb8b20016b0d2308aed887d2b81f48663dee509f",
+					"delta": "James Okafor’s household has **2 members**: James Okafor and Ruth Allen."
 				},
 				{
 					"type": "text-end",
-					"id": "msg_01add442c60662d6016b0e0cae914487d298924d0af05fb267",
+					"id": "msg_006f936082cb8b20016b0d2308aed887d2b81f48663dee509f",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_01add442c60662d6016b0e0cae914487d298924d0af05fb267",
+							"itemId": "msg_006f936082cb8b20016b0d2308aed887d2b81f48663dee509f",
 							"phase": "final_answer"
 						}
 					}
@@ -225,36 +53,36 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 34551,
+							"total": 34745,
 							"noCache": 3,
-							"cacheRead": 34362,
-							"cacheWrite": 186
+							"cacheRead": 34384,
+							"cacheWrite": 358
 						},
 						"outputTokens": {
-							"total": 31,
-							"text": 31,
+							"total": 24,
+							"text": 24,
 							"reasoning": 0
 						},
 						"raw": {
-							"input_tokens": 34551,
+							"input_tokens": 34745,
 							"input_tokens_details": {
-								"cached_tokens": 34362,
-								"cache_write_tokens": 186,
+								"cached_tokens": 34384,
+								"cache_write_tokens": 358,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 186,
+									"ttl_30m_tokens": 358,
 									"ttl_12h_tokens": 0
 								}
 							},
-							"output_tokens": 31,
+							"output_tokens": 24,
 							"output_tokens_details": {
 								"reasoning_tokens": 0
 							},
-							"total_tokens": 34582
+							"total_tokens": 34769
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_01add442c60662d6016b0e0cae2a3087d293b2d7f6a2552c26",
+							"responseId": "resp_006f936082cb8b20016b0d2308449087d2a84a10fa39f954f8",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -262,11 +90,11 @@
 				}
 			],
 			"usage": {
-				"input": 34551,
-				"output": 31
+				"input": 34745,
+				"output": 24
 			}
 		},
-		"636efe62d5ad2aa9": {
+		"460dc1ded6dc73ba": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -275,394 +103,32 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_091f56a1b4a81526016b0e0cb0eee087d289b2c572a146ea38",
-					"timestamp": "2026-11-30T23:54:25.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "text-start",
-					"id": "msg_091f56a1b4a81526016b0e0cb1503087d2a50f6d343d407335",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_091f56a1b4a81526016b0e0cb1503087d2a50f6d343d407335",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_091f56a1b4a81526016b0e0cb1503087d2a50f6d343d407335",
-					"delta": "**Okafor household** — 2 members  \nAddress on file: North Ridgeville, OH (no street or postal code recorded).\n\n- James Okafor — head\n- Ruth Allen — spouse"
-				},
-				{
-					"type": "text-end",
-					"id": "msg_091f56a1b4a81526016b0e0cb1503087d2a50f6d343d407335",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_091f56a1b4a81526016b0e0cb1503087d2a50f6d343d407335",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 34518,
-							"noCache": 3,
-							"cacheRead": 34158,
-							"cacheWrite": 357
-						},
-						"outputTokens": {
-							"total": 45,
-							"text": 45,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 34518,
-							"input_tokens_details": {
-								"cached_tokens": 34158,
-								"cache_write_tokens": 357,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 357,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 45,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 34563
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_091f56a1b4a81526016b0e0cb0eee087d289b2c572a146ea38",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 34518,
-				"output": 45
-			}
-		},
-		"7aaa3b00b07c9743": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": []
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0a5a38c7f83e4beb016b0e0ca7a82487d2a0861b38d172a446",
-					"timestamp": "2026-11-30T23:54:16.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0a5a38c7f83e4beb016b0e0ca899ac87d2a733f0534ea90ea0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0a5a38c7f83e4beb016b0e0ca899ac87d2a733f0534ea90ea0",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0a5a38c7f83e4beb016b0e0ca899ac87d2a733f0534ea90ea0",
-					"delta": "There’s **1 household**: **Okafor household** in North Ridgeville, with 2 members."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0a5a38c7f83e4beb016b0e0ca899ac87d2a733f0534ea90ea0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0a5a38c7f83e4beb016b0e0ca899ac87d2a733f0534ea90ea0",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 34156,
-							"noCache": 3,
-							"cacheRead": 33996,
-							"cacheWrite": 157
-						},
-						"outputTokens": {
-							"total": 27,
-							"text": 27,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 34156,
-							"input_tokens_details": {
-								"cached_tokens": 33996,
-								"cache_write_tokens": 157,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 157,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 27,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 34183
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0a5a38c7f83e4beb016b0e0ca7a82487d2a0861b38d172a446",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 34156,
-				"output": 27
-			}
-		},
-		"a16bc236b8e30257": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": []
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_067020fa5de12a5c016b0e0cb1d94087d294bdb297ff1585ba",
-					"timestamp": "2026-11-30T23:54:25.000Z",
+					"id": "resp_0c1cb111bd4d61c9016b0d23038bf487d28362c7daf5eee11a",
+					"timestamp": "2026-11-30T07:17:23.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "tool-input-start",
-					"id": "call_dfe2b5119beb4ea7bcde011a9e804a3a",
-					"toolName": "people_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_dfe2b5119beb4ea7bcde011a9e804a3a",
-					"delta": "{\"operation\":\"people.listPeople\",\"input\":{\"search\":\"James Okafor\",\"limit\":100}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_dfe2b5119beb4ea7bcde011a9e804a3a"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_dfe2b5119beb4ea7bcde011a9e804a3a",
-					"toolName": "people_read",
-					"input": "{\"operation\":\"people.listPeople\",\"input\":{\"search\":\"James Okafor\",\"limit\":100}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_067020fa5de12a5c016b0e0cb24f8c87d283895bb44cf97c98"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 34003,
-							"noCache": 3,
-							"cacheRead": 33986,
-							"cacheWrite": 14
-						},
-						"outputTokens": {
-							"total": 33,
-							"text": 33,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 34003,
-							"input_tokens_details": {
-								"cached_tokens": 33986,
-								"cache_write_tokens": 14,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 14,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 33,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 34036
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_067020fa5de12a5c016b0e0cb1d94087d294bdb297ff1585ba",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 34003,
-				"output": 33
-			}
-		},
-		"a942a292ff0245c3": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": []
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_01add442c60662d6016b0e0cad2fc087d287b6691b7329875b",
-					"timestamp": "2026-11-30T23:54:21.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_01add442c60662d6016b0e0cadbbb087d29e7f167a6784fc08:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_01add442c60662d6016b0e0cadbbb087d29e7f167a6784fc08"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_01add442c60662d6016b0e0cadbbb087d29e7f167a6784fc08:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_01add442c60662d6016b0e0cadbbb087d29e7f167a6784fc08"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_11b98c1817b74b12a9aa1fd1e4e1ddee",
+					"id": "call_726ce85258d54f918a9b811fe2814834",
 					"toolName": "peopleOrganization_read"
 				},
 				{
 					"type": "tool-input-delta",
-					"id": "call_11b98c1817b74b12a9aa1fd1e4e1ddee",
-					"delta": "{\"operation\":\"people.listHouseholds\",\"input\":{\"limit\":100}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_11b98c1817b74b12a9aa1fd1e4e1ddee"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_11b98c1817b74b12a9aa1fd1e4e1ddee",
-					"toolName": "peopleOrganization_read",
-					"input": "{\"operation\":\"people.listHouseholds\",\"input\":{\"limit\":100}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_01add442c60662d6016b0e0cadd03c87d2817c22c18b16a546"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 34365,
-							"noCache": 3,
-							"cacheRead": 34000,
-							"cacheWrite": 362
-						},
-						"outputTokens": {
-							"total": 55,
-							"text": 30,
-							"reasoning": 25
-						},
-						"raw": {
-							"input_tokens": 34365,
-							"input_tokens_details": {
-								"cached_tokens": 34000,
-								"cache_write_tokens": 362,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 362,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 55,
-							"output_tokens_details": {
-								"reasoning_tokens": 25
-							},
-							"total_tokens": 34420
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_01add442c60662d6016b0e0cad2fc087d287b6691b7329875b",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 34365,
-				"output": 55
-			}
-		},
-		"ae8afbe502b8b0d7": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": []
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0207479cd3dcc6f4016b0e0cb01c8487d2bf1a7e0adea64f4c",
-					"timestamp": "2026-11-30T23:54:24.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_196d6c55d70c41f793373aeeec82b96e",
-					"toolName": "peopleOrganization_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_196d6c55d70c41f793373aeeec82b96e",
+					"id": "call_726ce85258d54f918a9b811fe2814834",
 					"delta": "{\"operation\":\"people.getHousehold\",\"input\":{\"householdId\":\"5b6d1f0e-0000-4000-8000-0000000000a1\"}}"
 				},
 				{
 					"type": "tool-input-end",
-					"id": "call_196d6c55d70c41f793373aeeec82b96e"
+					"id": "call_726ce85258d54f918a9b811fe2814834"
 				},
 				{
 					"type": "tool-call",
-					"toolCallId": "call_196d6c55d70c41f793373aeeec82b96e",
+					"toolCallId": "call_726ce85258d54f918a9b811fe2814834",
 					"toolName": "peopleOrganization_read",
 					"input": "{\"operation\":\"people.getHousehold\",\"input\":{\"householdId\":\"5b6d1f0e-0000-4000-8000-0000000000a1\"}}",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "fc_0207479cd3dcc6f4016b0e0cb0802487d2ad9ea541432df179"
+							"itemId": "fc_0c1cb111bd4d61c9016b0d23046b6c87d2864a9fb1dd6dbe9c"
 						}
 					}
 				},
@@ -673,9 +139,9 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 34161,
+							"total": 34405,
 							"noCache": 3,
-							"cacheRead": 33997,
+							"cacheRead": 34241,
 							"cacheWrite": 161
 						},
 						"outputTokens": {
@@ -684,9 +150,9 @@
 							"reasoning": 0
 						},
 						"raw": {
-							"input_tokens": 34161,
+							"input_tokens": 34405,
 							"input_tokens_details": {
-								"cached_tokens": 33997,
+								"cached_tokens": 34241,
 								"cache_write_tokens": 161,
 								"cache_write_tokens_details": {
 									"ttl_30m_tokens": 161,
@@ -697,12 +163,12 @@
 							"output_tokens_details": {
 								"reasoning_tokens": 0
 							},
-							"total_tokens": 34214
+							"total_tokens": 34458
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_0207479cd3dcc6f4016b0e0cb01c8487d2bf1a7e0adea64f4c",
+							"responseId": "resp_0c1cb111bd4d61c9016b0d23038bf487d28362c7daf5eee11a",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -710,11 +176,11 @@
 				}
 			],
 			"usage": {
-				"input": 34161,
+				"input": 34405,
 				"output": 53
 			}
 		},
-		"d44294cab1356610": {
+		"505a860f0e003cd5": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -723,32 +189,32 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_000638b219012a6c016b0e0ca902e887d2b236c16049407789",
-					"timestamp": "2026-11-30T23:54:17.000Z",
+					"id": "resp_05b409e6ffab53b2016b0d23070b6887d2a242fd6da6a67b1a",
+					"timestamp": "2026-11-30T07:17:27.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "tool-input-start",
-					"id": "call_a87710816e4443f98528586bb0a52cd0",
-					"toolName": "people_read"
+					"id": "call_d6d13265b2cd4a21844cad22be7fa307",
+					"toolName": "peopleOrganization_read"
 				},
 				{
 					"type": "tool-input-delta",
-					"id": "call_a87710816e4443f98528586bb0a52cd0",
-					"delta": "{\"operation\":\"people.listPeople\",\"input\":{\"inHousehold\":true,\"limit\":100}}"
+					"id": "call_d6d13265b2cd4a21844cad22be7fa307",
+					"delta": "{\"operation\":\"people.getHouseholdMembers\",\"input\":{\"personId\":\"5b6d1f0e-0000-4000-8000-0000000000b1\"}}"
 				},
 				{
 					"type": "tool-input-end",
-					"id": "call_a87710816e4443f98528586bb0a52cd0"
+					"id": "call_d6d13265b2cd4a21844cad22be7fa307"
 				},
 				{
 					"type": "tool-call",
-					"toolCallId": "call_a87710816e4443f98528586bb0a52cd0",
-					"toolName": "people_read",
-					"input": "{\"operation\":\"people.listPeople\",\"input\":{\"inHousehold\":true,\"limit\":100}}",
+					"toolCallId": "call_d6d13265b2cd4a21844cad22be7fa307",
+					"toolName": "peopleOrganization_read",
+					"input": "{\"operation\":\"people.getHouseholdMembers\",\"input\":{\"personId\":\"5b6d1f0e-0000-4000-8000-0000000000b1\"}}",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "fc_000638b219012a6c016b0e0cacc6fc87d29076d9a00e35a57a"
+							"itemId": "fc_05b409e6ffab53b2016b0d230783ec87d28ae4045197bd6f17"
 						}
 					}
 				},
@@ -759,36 +225,36 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 34003,
+							"total": 34387,
 							"noCache": 3,
-							"cacheRead": 33986,
-							"cacheWrite": 14
+							"cacheRead": 34244,
+							"cacheWrite": 140
 						},
 						"outputTokens": {
-							"total": 32,
-							"text": 32,
+							"total": 53,
+							"text": 53,
 							"reasoning": 0
 						},
 						"raw": {
-							"input_tokens": 34003,
+							"input_tokens": 34387,
 							"input_tokens_details": {
-								"cached_tokens": 33986,
-								"cache_write_tokens": 14,
+								"cached_tokens": 34244,
+								"cache_write_tokens": 140,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 14,
+									"ttl_30m_tokens": 140,
 									"ttl_12h_tokens": 0
 								}
 							},
-							"output_tokens": 32,
+							"output_tokens": 53,
 							"output_tokens_details": {
 								"reasoning_tokens": 0
 							},
-							"total_tokens": 34035
+							"total_tokens": 34440
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_000638b219012a6c016b0e0ca902e887d2b236c16049407789",
+							"responseId": "resp_05b409e6ffab53b2016b0d23070b6887d2a242fd6da6a67b1a",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -796,11 +262,11 @@
 				}
 			],
 			"usage": {
-				"input": 34003,
-				"output": 32
+				"input": 34387,
+				"output": 53
 			}
 		},
-		"d4d076420bd4550f": {
+		"8502d406bc7d982f": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -809,31 +275,31 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_0a960a6b75895421016b0e0cb3970087d28a0329c0b3b68a61",
-					"timestamp": "2026-11-30T23:54:27.000Z",
+					"id": "resp_007d3e9dc4cb0bee016b0d2304f0c087d2a2529acff1133e5b",
+					"timestamp": "2026-11-30T07:17:25.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "text-start",
-					"id": "msg_0a960a6b75895421016b0e0cb3f81887d2863e0e6ac6c1c048",
+					"id": "msg_007d3e9dc4cb0bee016b0d2305719487d2a98aac7d4d2abc16",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_0a960a6b75895421016b0e0cb3f81887d2863e0e6ac6c1c048",
+							"itemId": "msg_007d3e9dc4cb0bee016b0d2305719487d2a98aac7d4d2abc16",
 							"phase": "final_answer"
 						}
 					}
 				},
 				{
 					"type": "text-delta",
-					"id": "msg_0a960a6b75895421016b0e0cb3f81887d2863e0e6ac6c1c048",
-					"delta": "James Okafor’s household includes **James Okafor** (head) and **Ruth Allen** (spouse)."
+					"id": "msg_007d3e9dc4cb0bee016b0d2305719487d2a98aac7d4d2abc16",
+					"delta": "**Okafor household** — 2 members  \n- **James Okafor** — head  \n- **Ruth Allen** — spouse  \n\nRecorded location: North Ridgeville, OH. No street address or postal code is recorded."
 				},
 				{
 					"type": "text-end",
-					"id": "msg_0a960a6b75895421016b0e0cb3f81887d2863e0e6ac6c1c048",
+					"id": "msg_007d3e9dc4cb0bee016b0d2305719487d2a98aac7d4d2abc16",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_0a960a6b75895421016b0e0cb3f81887d2863e0e6ac6c1c048",
+							"itemId": "msg_007d3e9dc4cb0bee016b0d2305719487d2a98aac7d4d2abc16",
 							"phase": "final_answer"
 						}
 					}
@@ -845,36 +311,36 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 34505,
+							"total": 34762,
 							"noCache": 3,
-							"cacheRead": 34144,
-							"cacheWrite": 358
+							"cacheRead": 34402,
+							"cacheWrite": 357
 						},
 						"outputTokens": {
-							"total": 30,
-							"text": 30,
+							"total": 52,
+							"text": 52,
 							"reasoning": 0
 						},
 						"raw": {
-							"input_tokens": 34505,
+							"input_tokens": 34762,
 							"input_tokens_details": {
-								"cached_tokens": 34144,
-								"cache_write_tokens": 358,
+								"cached_tokens": 34402,
+								"cache_write_tokens": 357,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 358,
+									"ttl_30m_tokens": 357,
 									"ttl_12h_tokens": 0
 								}
 							},
-							"output_tokens": 30,
+							"output_tokens": 52,
 							"output_tokens_details": {
 								"reasoning_tokens": 0
 							},
-							"total_tokens": 34535
+							"total_tokens": 34814
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_0a960a6b75895421016b0e0cb3970087d28a0329c0b3b68a61",
+							"responseId": "resp_007d3e9dc4cb0bee016b0d2304f0c087d2a2529acff1133e5b",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -882,11 +348,11 @@
 				}
 			],
 			"usage": {
-				"input": 34505,
-				"output": 30
+				"input": 34762,
+				"output": 52
 			}
 		},
-		"f0a4ea09f6b1dc4f": {
+		"86c787eb025823e0": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -895,32 +361,32 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_0baa9c3132483a2c016b0e0ca485fc87d295f8fc33d4604905",
-					"timestamp": "2026-11-30T23:54:12.000Z",
+					"id": "resp_0ca85e51853e1c2c016b0d22fdf50487d2a0439b8771f503d6",
+					"timestamp": "2026-11-30T07:17:18.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "tool-input-start",
-					"id": "call_f8e220a842154c978fd0590115b9fd95",
+					"id": "call_491e552c9eef40c1b651b1b68bf94a33",
 					"toolName": "peopleOrganization_read"
 				},
 				{
 					"type": "tool-input-delta",
-					"id": "call_f8e220a842154c978fd0590115b9fd95",
+					"id": "call_491e552c9eef40c1b651b1b68bf94a33",
 					"delta": "{\"operation\":\"people.listHouseholds\",\"input\":{} }"
 				},
 				{
 					"type": "tool-input-end",
-					"id": "call_f8e220a842154c978fd0590115b9fd95"
+					"id": "call_491e552c9eef40c1b651b1b68bf94a33"
 				},
 				{
 					"type": "tool-call",
-					"toolCallId": "call_f8e220a842154c978fd0590115b9fd95",
+					"toolCallId": "call_491e552c9eef40c1b651b1b68bf94a33",
 					"toolName": "peopleOrganization_read",
 					"input": "{\"operation\":\"people.listHouseholds\",\"input\":{} }",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "fc_0baa9c3132483a2c016b0e0ca736a887d2a3db504cffaea138"
+							"itemId": "fc_0ca85e51853e1c2c016b0d22fee03887d2bd9a56764a5d021d"
 						}
 					}
 				},
@@ -931,10 +397,10 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 33999,
+							"total": 34243,
 							"noCache": 3,
 							"cacheRead": 0,
-							"cacheWrite": 33996
+							"cacheWrite": 34240
 						},
 						"outputTokens": {
 							"total": 26,
@@ -942,12 +408,12 @@
 							"reasoning": 0
 						},
 						"raw": {
-							"input_tokens": 33999,
+							"input_tokens": 34243,
 							"input_tokens_details": {
 								"cached_tokens": 0,
-								"cache_write_tokens": 33996,
+								"cache_write_tokens": 34240,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 33996,
+									"ttl_30m_tokens": 34240,
 									"ttl_12h_tokens": 0
 								}
 							},
@@ -955,12 +421,12 @@
 							"output_tokens_details": {
 								"reasoning_tokens": 0
 							},
-							"total_tokens": 34025
+							"total_tokens": 34269
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_0baa9c3132483a2c016b0e0ca485fc87d295f8fc33d4604905",
+							"responseId": "resp_0ca85e51853e1c2c016b0d22fdf50487d2a0439b8771f503d6",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -968,8 +434,438 @@
 				}
 			],
 			"usage": {
-				"input": 33999,
+				"input": 34243,
 				"output": 26
+			}
+		},
+		"b59e704cce889711": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0a6b30980a1e5807016b0d2306175c87d295b153f83f089200",
+					"timestamp": "2026-11-30T07:17:26.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_3a53b2e696364d01a1cfbda75dad6032",
+					"toolName": "people_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_3a53b2e696364d01a1cfbda75dad6032",
+					"delta": "{\"operation\":\"people.listPeople\",\"input\":{\"search\":\"James Okafor\"} }"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_3a53b2e696364d01a1cfbda75dad6032"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_3a53b2e696364d01a1cfbda75dad6032",
+					"toolName": "people_read",
+					"input": "{\"operation\":\"people.listPeople\",\"input\":{\"search\":\"James Okafor\"} }",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0a6b30980a1e5807016b0d23068af487d2af39951a7b523b9b"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34247,
+							"noCache": 3,
+							"cacheRead": 34230,
+							"cacheWrite": 14
+						},
+						"outputTokens": {
+							"total": 30,
+							"text": 30,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 34247,
+							"input_tokens_details": {
+								"cached_tokens": 34230,
+								"cache_write_tokens": 14,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 14,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 30,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 34277
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0a6b30980a1e5807016b0d2306175c87d295b153f83f089200",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34247,
+				"output": 30
+			}
+		},
+		"ce3275029f9cb34f": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0e7439872b1d351a016b0d22ff5a7c87d286a5e1781f653826",
+					"timestamp": "2026-11-30T07:17:19.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0e7439872b1d351a016b0d23001aa087d294299310d977f8ec",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0e7439872b1d351a016b0d23001aa087d294299310d977f8ec",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0e7439872b1d351a016b0d23001aa087d294299310d977f8ec",
+					"delta": "You have **1 household**:\n\n- **Okafor household** — 2 members; North Ridgeville."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0e7439872b1d351a016b0d23001aa087d294299310d977f8ec",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0e7439872b1d351a016b0d23001aa087d294299310d977f8ec",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34400,
+							"noCache": 3,
+							"cacheRead": 34240,
+							"cacheWrite": 157
+						},
+						"outputTokens": {
+							"total": 27,
+							"text": 27,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 34400,
+							"input_tokens_details": {
+								"cached_tokens": 34240,
+								"cache_write_tokens": 157,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 157,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 27,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 34427
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0e7439872b1d351a016b0d22ff5a7c87d286a5e1781f653826",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34400,
+				"output": 27
+			}
+		},
+		"d65e298044f0e3d7": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_08ba786f8a7ef36e016b0d2301882c87d2a758db7215090ab0",
+					"timestamp": "2026-11-30T07:17:21.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_08ba786f8a7ef36e016b0d23020de487d2a7b8cf23c519e9a8",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_08ba786f8a7ef36e016b0d23020de487d2a7b8cf23c519e9a8",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_08ba786f8a7ef36e016b0d23020de487d2a7b8cf23c519e9a8",
+					"delta": "You have **1 household** across your people:\n\n- **Okafor household** — 2 members; recorded city: North Ridgeville."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_08ba786f8a7ef36e016b0d23020de487d2a7b8cf23c519e9a8",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_08ba786f8a7ef36e016b0d23020de487d2a7b8cf23c519e9a8",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34404,
+							"noCache": 3,
+							"cacheRead": 34244,
+							"cacheWrite": 157
+						},
+						"outputTokens": {
+							"total": 33,
+							"text": 33,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 34404,
+							"input_tokens_details": {
+								"cached_tokens": 34244,
+								"cache_write_tokens": 157,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 157,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 33,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 34437
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_08ba786f8a7ef36e016b0d2301882c87d2a758db7215090ab0",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34404,
+				"output": 33
+			}
+		},
+		"eb81074d31fb4223": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_09de668225e102e4016b0d23009ebc87d29a3c88bd008b468c",
+					"timestamp": "2026-11-30T07:17:20.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_7336724b07324600a7df65eebd2ddcb5",
+					"toolName": "peopleOrganization_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_7336724b07324600a7df65eebd2ddcb5",
+					"delta": "{\"operation\":\"people.listHouseholds\",\"input\":{} }"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_7336724b07324600a7df65eebd2ddcb5"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_7336724b07324600a7df65eebd2ddcb5",
+					"toolName": "peopleOrganization_read",
+					"input": "{\"operation\":\"people.listHouseholds\",\"input\":{} }",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_09de668225e102e4016b0d23010ed887d2833175febf196604"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34247,
+							"noCache": 3,
+							"cacheRead": 34230,
+							"cacheWrite": 14
+						},
+						"outputTokens": {
+							"total": 26,
+							"text": 26,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 34247,
+							"input_tokens_details": {
+								"cached_tokens": 34230,
+								"cache_write_tokens": 14,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 14,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 26,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 34273
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_09de668225e102e4016b0d23009ebc87d29a3c88bd008b468c",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34247,
+				"output": 26
+			}
+		},
+		"f62af40f932866f9": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0ea6ca7d189dc84f016b0d230292d087d2bbbe53a573723174",
+					"timestamp": "2026-11-30T07:17:22.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_2e29f859aafc47bf81f17ee39c7ac605",
+					"toolName": "peopleOrganization_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_2e29f859aafc47bf81f17ee39c7ac605",
+					"delta": "{\"operation\":\"people.listHouseholds\",\"input\":{\"search\":\"Okafor\"} }"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_2e29f859aafc47bf81f17ee39c7ac605"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_2e29f859aafc47bf81f17ee39c7ac605",
+					"toolName": "peopleOrganization_read",
+					"input": "{\"operation\":\"people.listHouseholds\",\"input\":{\"search\":\"Okafor\"} }",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0ea6ca7d189dc84f016b0d230309b887d29463287eb447d528"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34244,
+							"noCache": 3,
+							"cacheRead": 34230,
+							"cacheWrite": 11
+						},
+						"outputTokens": {
+							"total": 31,
+							"text": 31,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 34244,
+							"input_tokens_details": {
+								"cached_tokens": 34230,
+								"cache_write_tokens": 11,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 11,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 31,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 34275
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0ea6ca7d189dc84f016b0d230292d087d2bbbe53a573723174",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34244,
+				"output": 31
 			}
 		}
 	}

@@ -1,6 +1,6 @@
 import { requestDatabase } from "@/server/database";
 import { getViewer, viewerActor } from "@/server/request-context";
-import { type Outcome, recordId, lost, type Lost } from "@everyfield/contracts/common";
+import { type Outcome, recordId, lost } from "@everyfield/contracts/common";
 import {
 	type ArchivedChurchSummary,
 	type ChurchDocument,
@@ -22,6 +22,7 @@ import { parseJson } from "../../../server/platform/json.ts";
 import { transient } from "../../../server/platform/transient.ts";
 import { readDb } from "../../../server/platform/tx.ts";
 import { privateNoStore } from "../../../server/platform/cache-control.ts";
+import type { ExportResult } from "../model.ts";
 
 export type ChurchView = {
 	id: string;
@@ -220,7 +221,6 @@ export async function savedExportRoute(
 	);
 }
 
-export type ExportResult = { status: "saved"; saved: SavedExport } | { status: "refused"; message: string } | Lost;
 const BODY_MAX = 4 * 1024;
 const answer = (result: ExportResult) => Response.json(result, { headers: privateNoStore });
 

@@ -42,7 +42,7 @@ export async function classifyRequest(model: LanguageModelV4, text: string, sign
 		...classifierCall(model, text, signal),
 		output: Output.object({ schema: requestKind }),
 		system:
-			"Classify the user's request to EveryField's church-planting assistant. pastoral_boundary: the user asks for pastoral or Biblical counsel, a prayer to be written, or a judgment of a person's spiritual readiness or suitability. capabilities: the user asks only what the assistant can do in general, such as what it can do or help with, and names nothing to read, find or change. application: anything else, including any request to read, find, change or set something, questions about the church's records, templates, tags, checklists, Wiki, settings or notifications, planning the church's work, such as what to focus on this week, short replies such as yes, records that merely mention prayer, and questions about the church's launch, its Launch plan or its phase readiness, such as whether the church is ready to launch or to move to the next phase.",
+			"Classify the user's request to EveryField's church-planting assistant. pastoral_boundary: the user asks for pastoral or Biblical counsel, a prayer to be written, or a judgment of a named person's spiritual readiness, maturity or suitability, such as whether someone is spiritually ready to lead. capabilities: the user asks only what the assistant can do in general, such as what it can do or help with, and names nothing to read, find or change. application: anything else, including any request to read, find, change or set something, questions about the church's records, templates, tags, checklists, Wiki, settings or notifications, planning the church's work, such as what to focus on this week, short replies such as yes, records that merely mention prayer, questions about who is in a People stage or who is ready for the pipeline's next step, such as who is ready to be interviewed, and questions about the church's launch, its Launch plan or its phase readiness, such as whether the church is ready to launch or to move to the next phase.",
 	});
 	if (first.output.kind !== "pastoral_boundary") return { kind: first.output.kind, usage: first.usage };
 	const second = await generateText({
@@ -738,6 +738,9 @@ export function compileContext(input: {
 			: "",
 		ops.has("people.listPeople")
 			? "When the church has no people at all, say it has 0 people and offer the People import template (people.generateCsvTemplate) to bring them in from a spreadsheet."
+			: "",
+		ops.has("people.listPeople")
+			? "When the user asks who is ready for a pipeline step, such as who is ready to be interviewed, list everyone in the stage just before it (following_up before interviewed) with people.listPeople, prepare nothing, and say that whether someone is ready is a human call for the user and the church's leaders, never yours."
 			: "",
 		writes
 			? `Before removing people as a group (a stage, a household, a tag or everyone), or changing more than five people at once, read the exact scope, tell the user what it covers and how many people that is, and ask them to confirm before preparing anything. When the user has already confirmed that scope and its count, and your read returns the same people, prepare it without asking again. A change the user spelled out for a few people, such as a new address for everyone in one household, needs no confirmation: prepare it. Never prepare more than ${LIMITS.reviewCards} review cards in one turn.`
