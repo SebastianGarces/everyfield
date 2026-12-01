@@ -137,7 +137,7 @@ export async function failsToScreen(s, asked, link, { saved = false, shot } = {}
 	if (shot)
 		await s.shot(shot, async (width) => {
 			if (width < 1440) await s.reload();
-			await (await cardOf()).scrollIntoViewIfNeeded();
+			await (await cardOf()).evaluate((card) => card.scrollIntoView({ block: "start" }));
 		});
 	await (await cardOf()).getByRole("link", { name: link, exact: true }).click();
 	await closeEvry(s);
