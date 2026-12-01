@@ -1,4 +1,4 @@
-import { organizationSeatOf, viewerActor } from "@/server/request-context";
+import { getViewer, organizationSeatOf, viewerActor } from "@/server/request-context";
 import { requestDatabase } from "@/server/database";
 import { type Lost, lost } from "@everyfield/contracts/common";
 import {
@@ -35,6 +35,9 @@ import { isTransient, logFailure, logLine, type LogWord } from "@everyfield/doma
 import { parseJson } from "../../server/platform/json.ts";
 import { mutatingRoute } from "../../server/platform/boundary.ts";
 import { transient, unexpected } from "../../server/platform/transient.ts";
+import { privateNoStore } from "../../server/platform/cache-control.ts";
+import type { Suggestions } from "../tasks/model.ts";
+import { articleSuggestions } from "../tasks/server.ts";
 
 type Producer = ReturnType<typeof createWikiProducer>;
 type Mount = { db: Database; producer: Producer };
@@ -123,6 +126,7 @@ type ArticleView = {
 	version: ArticleVersion | null;
 	orderPrompt: boolean;
 	related: { articleId: string; title: string; href: string }[];
+	suggestions: Suggestions | null;
 };
 
 export type WikiPageData = {
@@ -199,7 +203,8 @@ export async function loadWiki(
 	editing = false,
 ): Promise<WikiPageData | "lost" | "signed-out"> {
 	const mount = wikiMount();
-	const actor = await viewerActor();
+	const viewer = await getViewer();
+	const actor = viewer.authority;
 	if (!actor) return "signed-out";
 	const seat = plantContext(actor);
 	const editor = editorContext(actor);
@@ -290,7 +295,7 @@ export async function loadWiki(
 						: shown.body == null
 							? "denied"
 							: null;
-			const [names, revision, vote, order] = await Promise.all([
+			const [names, revision, vote, order, suggestions] = await Promise.all([
 				mount.producer.listOrganizationNames(mount.db, [
 					preferred.sourceId,
 					shown.sourceId,
@@ -303,6 +308,9 @@ export async function loadWiki(
 					? feedbackVote(mount, actor, shown.articleId).then((v) => ({ vote: v }))
 					: null,
 				seat.canOrder && !editing ? sourceOrder(mount, actor) : null,
+				block === null && shown.sourceKind === "global" && !editing
+					? articleSuggestions(actor, shown.articleId, viewer.discovery)
+					: null,
 			]);
 			feedback = vote;
 			if (editor) editorName = names.get(editor.organizationId) ?? "Your organization";
@@ -341,6 +349,7 @@ export async function loadWiki(
 					title: item.title,
 					href: articlePath(item.slug),
 				})),
+				suggestions,
 			};
 		}
 		if (article && editor) {
@@ -502,17 +511,18 @@ export async function pdfRoute(request: Request): Promise<Response> {
 		]);
 		const article = shown.status === "ok" ? shown.value.article : null;
 		if (!article || made.status !== "ok" || made.value.errorCode) return new Response(null, { status: 404 });
-		const headers = { "cache-control": "private, no-store" };
 		if (made.value.bytes)
 			return new Response(Buffer.from(made.value.bytes, "base64"), {
 				headers: {
-					...headers,
+					...privateNoStore,
 					"content-type": "application/pdf",
 					"content-disposition": `attachment; filename="${pdfFilename(article.slug)}"`,
 				},
 			});
 		if (made.value.html)
-			return new Response(made.value.html, { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+			return new Response(made.value.html, {
+				headers: { ...privateNoStore, "content-type": "text/html; charset=utf-8" },
+			});
 		return new Response(null, { status: 404 });
 	} catch (error) {
 		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "pdf-route-failed" }, error);

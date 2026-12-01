@@ -6,4 +6,4 @@ export { taskReader } from "./queries.ts";
 export { authorizeTaskReminders, reminderRecipients, reminderSeats } from "./reminders.ts";
 export { createTaskWriter, type ReminderSource, type TaskReminders, type TaskWriter } from "./writes.ts";
 export { CATALOG } from "./catalog.ts";
-export { createTemplateReader } from "./templates.ts";
+export { articleSteps, createTemplateReader } from "./templates.ts";

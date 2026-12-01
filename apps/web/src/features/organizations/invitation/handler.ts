@@ -3,6 +3,7 @@ import { command, invitationFor, namesFor, subjectFacts, viewerOf, type RefusalC
 import { z } from "zod";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
+import { privateNoStore } from "../../../server/platform/cache-control.ts";
 
 export type RelationshipInvitationRead =
 	| { kind: "signed_out" }
@@ -14,7 +15,7 @@ const request = z.discriminatedUnion("op", [
 	z.strictObject({ op: z.literal("respond"), command: z.unknown() }),
 ]);
 const LIMIT = 16384;
-const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
+const headers = { ...privateNoStore, "Referrer-Policy": "no-referrer" };
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers });
 const refused = (code: RefusalCode): Reply<never> => ({ status: "refused", code });
 

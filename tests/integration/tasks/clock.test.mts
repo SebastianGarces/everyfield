@@ -300,7 +300,7 @@ test("AC:TARGET-TSK-008 bulk complete answers for every row, a fault at commit f
 	assert.deepEqual(await w.rows(sql`SELECT to_jsonb(t) AS row FROM task t WHERE id<>${changed.id} ORDER BY id`), kept);
 });
 
-test("AC:TARGET-TSK-009 an import takes the chosen items at their catalog offsets, its retry adds no second set, a new import does and neither touches edited tasks", async () => {
+test("AC:TARGET-TSK-009 an import takes the chosen items at their catalog offsets, its retry adds no second set, a new import skips the steps already in the tasks and neither touches edited tasks", async () => {
 	await w.at(NOW);
 	const keep = await w.create(w.adminActor, { title: "Draft" });
 	const edited = ok(await w.command(w.adminActor, "edit", keep, { patch: { title: "Keep my edits" } })).task;
@@ -350,19 +350,9 @@ test("AC:TARGET-TSK-009 an import takes the chosen items at their catalog offset
 	ok(await w.command(w.adminActor, "edit", talk, { patch: { title: "Keep my edits" } }));
 	const before = await w.rows(sql`SELECT to_jsonb(t) AS row FROM task t ORDER BY id`);
 	const again = ok(await importing(chosen));
-	assert.deepEqual(shape(again.tasks), expected);
+	assert.deepEqual([again.tasks, again.skipped], [[], 3]);
 	assert.equal(await receipts(), 2);
-	const ids = new Set([...first.value.tasks, edited].map((t) => t.id));
-	assert.equal(
-		again.tasks.some((t) => ids.has(t.id)),
-		false,
-	);
-	const added = again.tasks.map((t): string => t.id);
-	const after = await w.rows<{ row: { id: string } }>(sql`SELECT to_jsonb(t) AS row FROM task t ORDER BY id`);
-	assert.deepEqual(
-		after.filter((t) => !added.includes(t.row.id)),
-		before,
-	);
+	assert.deepEqual(await w.rows(sql`SELECT to_jsonb(t) AS row FROM task t ORDER BY id`), before);
 	assert.deepEqual([(await get(edited.id)).title, (await get(talk.id)).title], ["Keep my edits", "Keep my edits"]);
 
 	const typed =
@@ -375,7 +365,7 @@ test("AC:TARGET-TSK-009 an import takes the chosen items at their catalog offset
 			checklists: CATALOG.checklists.map((k) => ({ ...k, items: k.items.map((i) => ({ ...i, description: typed })) })),
 		},
 	});
-	const plain = ok(await importing(["set-date"], randomUUID(), 3, custom)).tasks[0]!;
+	const plain = ok(await importing(["confirm-venue"], randomUUID(), 3, custom)).tasks[0]!;
 	assert.equal(
 		(await get(plain.id)).description,
 		"First line\nsecond line\n\n- bring keys\nbad [map](https://example.org/map)",

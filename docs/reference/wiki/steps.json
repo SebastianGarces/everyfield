@@ -1,0 +1,1072 @@
+{
+	"version": 1,
+	"articles": [
+		{
+			"articleId": "2bf51c2e-1686-4c4b-b36f-fffe3286c01c",
+			"slug": "discovery/defining-your-church-values",
+			"steps": [
+				{
+					"key": "vision-summary",
+					"title": "Write your vision and core values on one page and save it in Documents",
+					"description": "Who this church is for, what it values, and why here. One page, saved in Documents, that survives being read aloud.",
+					"reason": "A short written vision keeps every later decision pointed the same way"
+				}
+			]
+		},
+		{
+			"articleId": "367a6c6b-7ec3-44e7-95fb-253097125e42",
+			"slug": "discovery/is-church-planting-your-calling",
+			"steps": [
+				{
+					"key": "intercessors",
+					"title": "List the people already praying for this plant",
+					"description": "Names, not a vague sense of support. Ask each one if they will pray weekly and hear a short update.",
+					"reason": "Planters who last usually have a named circle praying for them from the start"
+				},
+				{
+					"key": "family-commitments",
+					"title": "Agree the commitments this plant will ask of your family",
+					"description": "Time, money, Sundays and the home. Agree them out loud now so nobody discovers them in month six.",
+					"reason": "Family strain is one of the most common reasons planters step back early"
+				}
+			]
+		},
+		{
+			"articleId": "5e8e4b82-905a-4110-ac3a-a45cb0155365",
+			"slug": "discovery/finding-a-coach-mentor",
+			"steps": [
+				{
+					"key": "meet-a-coach",
+					"title": "Meet a potential coach",
+					"description": "Someone who has planted before and will tell you the truth. Meet before you need them, not after.",
+					"reason": "Coached planters tend to spot problems earlier and stay in ministry longer"
+				}
+			]
+		},
+		{
+			"articleId": "7de80dc9-faa3-4b4e-b4b5-b717df85dde5",
+			"slug": "discovery/mapping-your-target-area",
+			"steps": [
+				{
+					"key": "walk-the-ground",
+					"title": "Walk your target area and write down what you see",
+					"description": "Walk it at different times of day. Note the schools, the shops, the empty buildings and who is out on the street.",
+					"reason": "Seeing the area on foot shows what maps and census tables leave out"
+				}
+			]
+		},
+		{
+			"articleId": "1956cc1d-d7b7-474d-9921-ea6cb3fc75be",
+			"slug": "administrative/financial/first-year-budget-planning",
+			"steps": [
+				{
+					"key": "first-year-budget",
+					"title": "Draft a budget for the first year",
+					"description": "Income you can count on, costs you cannot avoid, and the gap between them. A rough number now beats a perfect one later.",
+					"reason": "A first number shows how much support to raise before anything else is spent",
+					"subtasks": [
+						"List the income you can count on",
+						"List the costs you cannot avoid",
+						"Work out the gap and how you plan to close it",
+						"Review the draft with your coach"
+					]
+				}
+			]
+		},
+		{
+			"articleId": "04f8fda1-3017-4329-93ef-7d8879642ce4",
+			"slug": "core-group/vision-meetings/planning-your-vision-meeting",
+			"steps": [
+				{
+					"key": "set-date",
+					"title": "Set the vision meeting date and time",
+					"description": "Every invitation, booking and reminder counts from this. Pick an evening people can actually come.",
+					"reason": "A fixed date gives your invitations and bookings a deadline to work toward"
+				},
+				{
+					"key": "confirm-venue",
+					"title": "Confirm the venue",
+					"description": "Book it in writing, with access times, seating, a screen if you need one and somewhere for the children.",
+					"reason": "A written booking avoids surprises with access, seating or equipment"
+				},
+				{
+					"key": "arrange-childcare",
+					"title": "Decide whether the meeting needs childcare, and arrange it if so",
+					"description": "If parents would stay home without it, book background-checked volunteers and a separate room for the children.",
+					"reason": "Childcare often decides whether young parents can come at all"
+				},
+				{
+					"key": "prepare-talk",
+					"title": "Prepare the vision talk",
+					"description": "Twenty minutes: why this place, why now, and what you are asking people to do next.",
+					"reason": "A clear, practised talk is what turns curiosity into a next step"
+				},
+				{
+					"key": "set-the-room",
+					"title": "Set the room up and rehearse the talk",
+					"description": "Set it the way you want it on the night, then give the talk once out loud in that room.",
+					"reason": "A rehearsal in the real room catches problems before guests arrive"
+				}
+			]
+		},
+		{
+			"articleId": "48068475-9fa2-4e94-aa01-467533bdd422",
+			"slug": "core-group/vision-meetings/invitation-strategies",
+			"steps": [
+				{
+					"key": "invite-list",
+					"title": "Ask each core group member to personally invite at least five people",
+					"description": "Personal invitations fill the room; posters do not. Ask each member for their five names, so you know who to expect.",
+					"reason": "Most people who come to a vision meeting were asked by someone they know"
+				},
+				{
+					"key": "send-invitations",
+					"title": "Send a written invite to everyone who was invited in person",
+					"description": "A written invite backs up the personal ask; it does not replace it. Include the date, time, place and one line on why it matters.",
+					"reason": "A written follow-up helps people remember the date they said yes to"
+				},
+				{
+					"key": "confirm-attendance",
+					"title": "Confirm attendance by phone",
+					"description": "A text is an invitation; a call is a commitment. Call everyone who said yes.",
+					"reason": "A personal call a few days out tends to lift turnout noticeably"
+				}
+			]
+		},
+		{
+			"articleId": "f92e3370-8236-42a9-9b2b-9cc6586e923a",
+			"slug": "core-group/vision-meetings/the-vision-meeting-kit",
+			"steps": [
+				{
+					"key": "print-materials",
+					"title": "Print the response cards, guest sign-in sheet and name tags",
+					"description": "A response card on every seat is how interest gets written down. The sign-in sheet catches every name, and name tags help strangers become names.",
+					"reason": "Written responses are the raw material for every follow-up call",
+					"subtasks": [
+						"Print response cards for every seat",
+						"Print the guest sign-in sheet",
+						"Make name tags and markers for the door",
+						"Pack pens and a box for collecting cards"
+					]
+				},
+				{
+					"key": "refreshments",
+					"title": "Arrange refreshments",
+					"description": "Something to hold and a reason to stay and talk afterwards. Keep it simple and put someone in charge of it.",
+					"reason": "Conversations after the talk are often where real interest shows up"
+				}
+			]
+		},
+		{
+			"articleId": "c0b4bdf5-961c-4bbb-989b-6dae470c98d7",
+			"slug": "core-group/follow-up/database-management",
+			"steps": [
+				{
+					"key": "record-attendance",
+					"title": "Record attendance and response cards",
+					"description": "Enter every name and every response card within a day, while you still remember who said what.",
+					"reason": "Names entered quickly keep follow-up accurate and nobody slips through"
+				},
+				{
+					"key": "update-pipeline",
+					"title": "Update each person's stage in People (for example Following up or Interviewed)",
+					"description": "Set each stage as it really stands after the calls and interviews. Current stages tell you who to call next.",
+					"reason": "Accurate stages make it easy to see who needs a call next"
+				}
+			]
+		},
+		{
+			"articleId": "69af4fd2-2d3f-488b-8c30-6e69dd28f13f",
+			"slug": "core-group/follow-up/the-importance-of-great-follow-up",
+			"steps": [
+				{
+					"key": "thank-you",
+					"title": "Send a thank-you message to everyone who came",
+					"description": "Within two days, short and personal. Thank them for coming and say what happens next.",
+					"reason": "A quick thank-you shows guests their time mattered to you"
+				},
+				{
+					"key": "call-the-yeses",
+					"title": "Call everyone who came within 48 hours",
+					"description": "You told them you would call within 48 hours, so keep that promise. Thank them, answer questions, hear where they stand and tell them the next step.",
+					"reason": "Interest fades fast, and a prompt call is the clearest sign you meant it"
+				},
+				{
+					"key": "note-declines",
+					"title": "Note why anyone declined",
+					"description": "A no is information. Write down the reason so you can see a pattern and know who to stay friends with.",
+					"reason": "Patterns in the reasons can sharpen the next vision meeting"
+				}
+			]
+		},
+		{
+			"articleId": "e5d25246-1a05-4990-b95d-d1a066cd27bb",
+			"slug": "core-group/follow-up/interviewing-for-fit",
+			"steps": [
+				{
+					"key": "book-coffees",
+					"title": "Set up a one-on-one interview with each interested person",
+					"description": "The interview is where interest becomes commitment. Use the five interview criteria, and set a date before the week is out.",
+					"reason": "A personal conversation is the best way to judge fit before commitment"
+				}
+			]
+		},
+		{
+			"articleId": "b09edc77-f872-4f06-ab56-3641a6fb423c",
+			"slug": "core-group/commitment/the-three-key-documents",
+			"steps": [
+				{
+					"key": "share-vision-doc",
+					"title": "Go through the Expectations of a Core Group Member with the core group",
+					"description": "Everyone should know what this church is for and what it asks of them. Share the document from Documents, then talk it through together.",
+					"reason": "Shared expectations early prevent quiet disappointment later"
+				},
+				{
+					"key": "covenant",
+					"title": "Have each member sign the Core Group Commitment Card",
+					"description": "What members commit to: showing up, praying, giving and serving. Short enough to sign and mean, and kept once signed.",
+					"reason": "A signed commitment tends to turn general interest into steady participation"
+				}
+			]
+		},
+		{
+			"articleId": "8402d162-b93b-4398-ab11-7a4751cfa5fd",
+			"slug": "core-group/building-your-core-group/core-group-meeting-format",
+			"steps": [
+				{
+					"key": "weekly-gathering",
+					"title": "Set the weekly core group gathering",
+					"description": "Same day, same time, every week. A rhythm is what turns interested people into a group.",
+					"reason": "A steady weekly rhythm is what builds unity in a new core group"
+				}
+			]
+		},
+		{
+			"articleId": "7d84e91e-3473-494b-8518-bb0087c91d2b",
+			"slug": "core-group/building-your-core-group/core-group-assignments",
+			"steps": [
+				{
+					"key": "serving-conversation",
+					"title": "Ask each member where they want to serve",
+					"description": "Ask one by one, not by sign-up sheet. Note their gifts and what they would rather not do.",
+					"reason": "Serving where they are gifted keeps members engaged through the long build"
+				},
+				{
+					"key": "giving-conversation",
+					"title": "Start the giving conversation with the core group",
+					"description": "Be plain about the budget and what giving makes possible. A group that gives early owns the plant.",
+					"reason": "Early givers usually become the most invested members of a church plant"
+				},
+				{
+					"key": "pray-for-launch-team",
+					"title": "Pray together for the people you hope will join the core group",
+					"description": "Name by name, together. It keeps people in view and shows where the gaps are.",
+					"reason": "Praying by name keeps growth personal and shows who is still missing"
+				}
+			]
+		},
+		{
+			"articleId": "6d66c53e-8b11-4a20-a809-83209471d53e",
+			"slug": "launch-team/leadership/launch-coordinator-role",
+			"steps": [
+				{
+					"key": "name-coordinator",
+					"title": "Name the launch coordinator",
+					"description": "One person who holds every team's progress and knows who to ask. Not the planter.",
+					"reason": "A dedicated coordinator frees the planter to lead rather than track tasks"
+				},
+				{
+					"key": "first-leaders-meeting",
+					"title": "Hold the first ministry team leaders meeting",
+					"description": "Share the timeline, the team descriptions and what launch day looks like. Leave with next steps for each team.",
+					"reason": "A shared picture of launch day helps every leader plan from the same page"
+				},
+				{
+					"key": "meeting-rhythm",
+					"title": "Agree how often each team meets",
+					"description": "Some teams need weekly practice, some a monthly check-in. Agree it now so nobody guesses.",
+					"reason": "Agreed rhythms keep teams moving without constant reminders"
+				},
+				{
+					"key": "shared-calendar",
+					"title": "Schedule each team's meetings and send the dates to the team",
+					"description": "Every team knows when it meets, in writing, so nobody guesses. Check the dates against each other to avoid clashes.",
+					"reason": "Written dates reduce clashes and missed meetings across teams"
+				}
+			]
+		},
+		{
+			"articleId": "dbba0088-ccfb-42be-aff4-37830286c8bf",
+			"slug": "launch-team/leadership/key-leadership-roles-overview",
+			"steps": [
+				{
+					"key": "decide-teams",
+					"title": "Check which of the eight ministry areas plus Prayer still need a leader",
+					"description": "The areas are set: eight launch responsibilities plus Prayer. List each one with its leader or its gap, so you know who to ask.",
+					"reason": "Seeing every gap at once makes it clear where to recruit first"
+				},
+				{
+					"key": "name-leaders",
+					"title": "Name a leader for each ministry area, plus a Prayer Leader",
+					"description": "One name against each area, asked personally, with a clear yes. An area without a leader is a wish, and Prayer needs its own leader too.",
+					"reason": "Teams with a named leader tend to be ready well before launch"
+				},
+				{
+					"key": "team-descriptions",
+					"title": "Write a one-paragraph description for each team",
+					"description": "What the team does, when it serves and what it asks of people. It is the recruiting pitch and the job description.",
+					"reason": "Clear descriptions make it easier for people to say yes to the right team"
+				},
+				{
+					"key": "core-group-picks",
+					"title": "Ask core group members to pick a team",
+					"description": "Give everyone the team descriptions and ask for a first and second choice by a set date.",
+					"reason": "A first and second choice helps balance teams without losing anyone"
+				},
+				{
+					"key": "recruit-for-gaps",
+					"title": "Review the team gaps and recruit for them",
+					"description": "Count the people each team needs against the names it has. Ask personally to fill the difference.",
+					"reason": "Gaps found months out are far easier to fill than gaps found in launch week"
+				}
+			]
+		},
+		{
+			"articleId": "dac2bb00-cdb1-4ecc-8460-53e412bdaf9c",
+			"slug": "launch-team/launch-date/setting-your-launch-date",
+			"steps": [
+				{
+					"key": "pick-a-sunday",
+					"title": "Pick a target launch Sunday with your coach and key leaders",
+					"description": "Talk it through with your coach and key leaders, and pray before you commit. Allow enough runway for training, pre-launch services and promotion.",
+					"reason": "A date chosen with trusted advisers is easier to hold under pressure"
+				},
+				{
+					"key": "check-calendars",
+					"title": "Check the date against school and local calendars",
+					"description": "Avoid school holidays, bank holidays and big local events. A clash costs you the guests you invited.",
+					"reason": "Many church plants lose guests to a holiday or local event they missed"
+				},
+				{
+					"key": "venue-free",
+					"title": "Confirm the venue is free on that date",
+					"description": "Get it in writing, with access times for setup. The best Sunday is no use if the hall is booked.",
+					"reason": "A confirmed venue keeps the date from moving after it is announced"
+				},
+				{
+					"key": "work-backwards",
+					"title": "Work backwards from launch and pencil in the three pre-launch service dates",
+					"description": "Count back from launch to place each pre-launch service, with time between them to fix what goes wrong.",
+					"reason": "Spacing pre-launch services early leaves room to fix what they reveal"
+				},
+				{
+					"key": "publish-the-date",
+					"title": "Set the launch date in Everyfield",
+					"description": "The countdown and the launch-readiness milestones start from this date.",
+					"reason": "Your countdown and readiness milestones all count from this date"
+				}
+			]
+		},
+		{
+			"articleId": "3e797703-d0ec-475d-b98c-7480654a9309",
+			"slug": "launch-team/launch-date/transitioning-to-launch-team",
+			"steps": [
+				{
+					"key": "tell-core-group",
+					"title": "Announce the launch date to the core group and welcome them as the Launch Team",
+					"description": "Tell them in person before anyone else hears. From this day the core group is the Launch Team, and the date is theirs as much as yours.",
+					"reason": "Hearing it first from you builds trust and marks a clear new season"
+				},
+				{
+					"key": "tell-oversight",
+					"title": "Tell the sending church and network",
+					"description": "The sending church and network plan their support around it. Tell them early and in writing.",
+					"reason": "Partners can plan prayer, people and funds once they know the date"
+				}
+			]
+		},
+		{
+			"articleId": "9c3ee8e5-b2e2-4987-9ef7-760f3eeb9570",
+			"slug": "launch-team/project-management/building-your-gantt-chart",
+			"steps": [
+				{
+					"key": "list-milestones",
+					"title": "Add your own milestones alongside the nine launch-readiness milestones",
+					"description": "Everyfield creates nine launch-readiness milestones when the launch date is set. Add only what your plant needs beyond them, each one dated.",
+					"reason": "A short list of extra milestones keeps the timeline focused on your context"
+				},
+				{
+					"key": "milestone-owners",
+					"title": "Put an owner on each milestone",
+					"description": "One name per milestone. Shared ownership usually means nobody owns it.",
+					"reason": "A single owner makes it clear who to ask when a milestone slips"
+				}
+			]
+		},
+		{
+			"articleId": "9b54618a-eb53-4de1-981b-cbe6f4dc1a83",
+			"slug": "launch-team/project-management/managing-timelines",
+			"steps": [
+				{
+					"key": "planning-rhythm",
+					"title": "Agree the weekly planning rhythm",
+					"description": "A short weekly check of what moved, what is stuck and what is next keeps the plan honest.",
+					"reason": "Small weekly checks catch slipping tasks before they block others"
+				},
+				{
+					"key": "budget-review",
+					"title": "Set a monthly budget review",
+					"description": "Once a month, compare spending with the budget, so a surprise is small when you find it.",
+					"reason": "Regular reviews keep spending in line with what the church plant can afford"
+				},
+				{
+					"key": "define-ready",
+					"title": "Review the launch-readiness milestones and note anything else your plant needs",
+					"description": "The readiness milestones already say what ready means, with every team trained before launch. Note anything your plant needs on top of them.",
+					"reason": "A shared view of ready helps the team judge progress honestly"
+				},
+				{
+					"key": "review-with-coach",
+					"title": "Review the timeline with your coach",
+					"description": "A second pair of eyes finds the gaps you have stopped seeing. Bring the dates and the owners.",
+					"reason": "An outside view often spots the critical path you have overlooked"
+				}
+			]
+		},
+		{
+			"articleId": "c406460d-3391-47c2-96f1-ae3d2aa4cde8",
+			"slug": "training/peak-performance-training-series",
+			"steps": [
+				{
+					"key": "book-dates",
+					"title": "Book the class dates",
+					"description": "Book the whole series at once, so the Launch Team can plan around it and nobody misses a session.",
+					"reason": "Dates set early make full attendance across the series far more likely"
+				},
+				{
+					"key": "invite-core-group",
+					"title": "Invite every Launch Team member to the classes",
+					"description": "Every Launch Team member should complete the series. Send every date and ask for a reply so you know who is coming.",
+					"reason": "A shared foundation across the Launch Team keeps the DNA consistent"
+				},
+				{
+					"key": "order-materials",
+					"title": "Prepare the slides and handouts for each session",
+					"description": "Peak Performance is your own class, so there is nothing to buy. Prepare simple slides and a handout for each session, with copies for everyone.",
+					"reason": "Simple handouts help people remember and revisit each session"
+				},
+				{
+					"key": "room-and-childcare",
+					"title": "Arrange the room and childcare",
+					"description": "Book the room for every session, and childcare so parents can come too.",
+					"reason": "Childcare often decides whether parents can attend every session"
+				},
+				{
+					"key": "session-one",
+					"title": "Run Peak Performance I, II and III",
+					"description": "Vision, beliefs and commitment, one session each. Start on time, set the tone and take attendance at every session.",
+					"reason": "Taking each session in turn builds vision, beliefs and commitment in order"
+				},
+				{
+					"key": "collect-feedback",
+					"title": "Collect feedback after the first session",
+					"description": "Ask what worked and what did not while it is fresh, and adjust the next sessions.",
+					"reason": "Early feedback lets you improve the series while it is still running"
+				},
+				{
+					"key": "chase-absentees",
+					"title": "Follow up with anyone who missed a session",
+					"description": "A personal call the same week, with what they missed. One missed session easily becomes two.",
+					"reason": "A quick personal call keeps one absence from becoming a pattern"
+				}
+			]
+		},
+		{
+			"articleId": "475983db-72d8-4544-9a32-ee4e41904228",
+			"slug": "training/ministry-specific-training",
+			"steps": [
+				{
+					"key": "training-plan",
+					"title": "Write the training plan for each team",
+					"description": "What each team must be able to do on a Sunday, and how long it takes to learn it.",
+					"reason": "A plan per team makes training time match what each Sunday asks"
+				},
+				{
+					"key": "book-training-dates",
+					"title": "Book the team training dates",
+					"description": "Book every team's sessions before launch, with room left for a second go if needed.",
+					"reason": "Booked dates leave time for a second round before launch if needed"
+				},
+				{
+					"key": "worship-run-sheet",
+					"title": "Prepare the worship team run sheet",
+					"description": "Set list, call time, sound check and cues, on one page the whole team can follow.",
+					"reason": "A one-page run sheet keeps musicians and tech in step on the day"
+				},
+				{
+					"key": "safeguarding",
+					"title": "Train the children's ministry team on check-in, safety and ratios",
+					"description": "Nothing about launch day is more expensive to get wrong. Background checks come first.",
+					"reason": "Parents judge a church plant first by how safe their children feel"
+				},
+				{
+					"key": "welcome-flow",
+					"title": "Train greeters and ushers on the welcome flow",
+					"description": "From the car park to a seat: who stands where, what they say and where guests go next.",
+					"reason": "First impressions often decide whether a guest comes back"
+				},
+				{
+					"key": "room-plan",
+					"title": "Train the setup and teardown team on the room plan",
+					"description": "Where everything goes, in what order, and how long it takes. Practise it once against the clock.",
+					"reason": "A timed practice shows how early setup really needs to start"
+				},
+				{
+					"key": "tech-training",
+					"title": "Train the tech team on sound and slides",
+					"description": "Mixer, microphones and slides, run by more than one person, so one absence does not stop the service.",
+					"reason": "More than one trained person keeps the service running through absences"
+				},
+				{
+					"key": "all-teams",
+					"title": "Run a combined all-teams training",
+					"description": "Walk through a full Sunday together, so each team sees how its part meets the others.",
+					"reason": "A full walk-through shows where one team hands off to another"
+				},
+				{
+					"key": "record-completion",
+					"title": "Record who completed each training",
+					"description": "A record of who was trained shows which teams are ready and who still needs a session.",
+					"reason": "A clear record makes readiness easy to check before launch"
+				}
+			]
+		},
+		{
+			"articleId": "a55fa688-6afd-4a17-978e-afaa2cb4215d",
+			"slug": "training/small-group-101",
+			"steps": [
+				{
+					"key": "decide-model",
+					"title": "Decide the small group model",
+					"description": "Where groups meet, how often, and what they are for. Leaders need the model before the material.",
+					"reason": "A settled model gives leaders a clear picture of what they are building"
+				},
+				{
+					"key": "choose-material",
+					"title": "Choose the first study material",
+					"description": "Something a new leader can run well, that fits the model and the first few months.",
+					"reason": "Simple material lets new leaders focus on people rather than content"
+				},
+				{
+					"key": "identify-leaders",
+					"title": "Identify the first small group leaders",
+					"description": "People the core group already follows, who can host and care. Ask them personally.",
+					"reason": "Leaders people already trust tend to fill their groups faster"
+				},
+				{
+					"key": "leader-session-one",
+					"title": "Run Small Group 101 for every leader (one Saturday or five sessions)",
+					"description": "The model, the material, leading a discussion, handling the hard moments and when to ask for help. Run it as one Saturday intensive or five sessions.",
+					"reason": "Shared training gives every leader the same foundation and language"
+				},
+				{
+					"key": "assign-coaches",
+					"title": "Give each leader a coach to meet with regularly",
+					"description": "Every leader has someone to call when a group gets hard. Name each coach before the groups start.",
+					"reason": "Coached leaders are more likely to keep going when a group is hard"
+				},
+				{
+					"key": "start-date",
+					"title": "Set the small group start date",
+					"description": "A date gives leaders something to work towards and gives guests a group to join soon after launch.",
+					"reason": "Groups ready soon after launch give new guests a place to connect"
+				}
+			]
+		},
+		{
+			"articleId": "4b9d1ad2-b4f3-4c5b-b523-ae32bd4f643e",
+			"slug": "pre-launch/the-promotion-plan",
+			"steps": [
+				{
+					"key": "promotion-budget",
+					"title": "Agree the promotion budget",
+					"description": "Print, ads and the website, against what you can actually spend. Decide it before anything is ordered.",
+					"reason": "A set budget keeps promotion spending in line with real income",
+					"subtasks": [
+						"Price printing for invite cards",
+						"Set a limit for online ads",
+						"Cost the website and any paid tools",
+						"Agree the total with your leadership"
+					]
+				},
+				{
+					"key": "design-invite",
+					"title": "Design the invite card",
+					"description": "Launch date, time, place and one reason to come. Readable at arm's length.",
+					"reason": "A clear card makes it easy for the Launch Team to invite friends"
+				},
+				{
+					"key": "order-invites",
+					"title": "Order the printed invite cards",
+					"description": "Enough for every Launch Team member and for the cards you deliver across your target area, with time to spare for delivery.",
+					"reason": "Printing early leaves time to fix errors before invites go out"
+				},
+				{
+					"key": "hand-out-invites",
+					"title": "Give each Launch Team member invite cards and their personal invitation goal",
+					"description": "Personal invitations bring most first-time guests. Give each person a stack, agree on their goal and ask who they will invite.",
+					"reason": "Personal goals tend to turn good intentions into actual invitations"
+				},
+				{
+					"key": "final-reminder",
+					"title": "Post the final week reminder",
+					"description": "One last post and message in launch week, with the time, place and a reason to bring a friend.",
+					"reason": "A last nudge in launch week often brings friends who were undecided"
+				}
+			]
+		},
+		{
+			"articleId": "bed9db24-6599-4141-b6b6-05ac5cd2a727",
+			"slug": "pre-launch/promotion-channels-guide",
+			"steps": [
+				{
+					"key": "launch-page",
+					"title": "Build the launch page on the website",
+					"description": "Date, time, address, parking and what to expect, with children's details. Guests will look before they come.",
+					"reason": "Most guests check a church plant online before they visit"
+				},
+				{
+					"key": "social-accounts",
+					"title": "Set up the social media accounts",
+					"description": "Claim the church name on the platforms your community uses, with the same picture and links on each.",
+					"reason": "Consistent accounts help people find and trust the church plant"
+				},
+				{
+					"key": "write-posts",
+					"title": "Draft four weeks of social posts and emails",
+					"description": "Draft them in one go, counting down to launch, so promotion keeps going in the busy weeks.",
+					"reason": "Drafting ahead keeps promotion steady during the busiest weeks"
+				}
+			]
+		},
+		{
+			"articleId": "f1d60e57-f7dc-4982-b0c8-05392a26c2c2",
+			"slug": "pre-launch/pre-launch-services",
+			"steps": [
+				{
+					"key": "set-preview-dates",
+					"title": "Confirm the three pre-launch service dates",
+					"description": "Space them so there is time to fix what each one shows before the next.",
+					"reason": "Time between services gives teams room to fix what each one reveals"
+				},
+				{
+					"key": "preview-one",
+					"title": "Hold pre-launch service 1 (Launch Team only) and log it in Meetings as a pre-launch practice",
+					"description": "Run it as if it were Launch Sunday, from setup to teardown, and note what goes wrong. Only logged practices count toward the three.",
+					"reason": "A first full run shows problems while there is still time to solve them"
+				},
+				{
+					"key": "debrief-one",
+					"title": "Debrief pre-launch service 1",
+					"description": "Within two days, with every team leader. What worked, what broke and who fixes it.",
+					"reason": "A prompt debrief captures details before people forget them"
+				},
+				{
+					"key": "fix-what-broke",
+					"title": "Fix what the debrief found",
+					"description": "Every item from the debrief gets an owner and a date before the next pre-launch service.",
+					"reason": "Owners and dates turn a list of problems into finished fixes"
+				},
+				{
+					"key": "preview-two",
+					"title": "Hold pre-launch service 2 (Launch Team only) and log it in Meetings as a pre-launch practice",
+					"description": "Check the fixes held, and time every part of the morning against the run sheet.",
+					"reason": "A second run confirms the fixes worked and the timings hold"
+				},
+				{
+					"key": "debrief-two",
+					"title": "Debrief pre-launch service 2",
+					"description": "Within two days, with every team leader. Agree what changes before the last pre-launch service.",
+					"reason": "Agreeing changes early keeps the final run free of surprises"
+				},
+				{
+					"key": "preview-three",
+					"title": "Hold pre-launch service 3 (Launch Team only) and log it in Meetings as a pre-launch practice",
+					"description": "The full dress rehearsal. Run the whole morning to time, with every team in place as it will be on Launch Sunday.",
+					"reason": "A full rehearsal builds confidence across every team before launch"
+				},
+				{
+					"key": "debrief-three",
+					"title": "Debrief pre-launch service 3",
+					"description": "The last chance to change things before launch. Agree what changes and what is good enough.",
+					"reason": "Deciding what is good enough protects the team from last-minute churn"
+				}
+			]
+		},
+		{
+			"articleId": "3673a3fa-fe69-4d23-a0ba-59d582d8875e",
+			"slug": "pre-launch/final-checklist-review",
+			"steps": [
+				{
+					"key": "team-gaps",
+					"title": "Confirm every team has the people it needs",
+					"description": "Check every team's Sunday rota against the names it has, and fill the gaps now, not on the morning.",
+					"reason": "Gaps filled in advance keep launch morning calm for every team"
+				},
+				{
+					"key": "venue-contract",
+					"title": "Confirm the venue contract and access times",
+					"description": "Signed, with the right date and access times. Doors opening late can sink the whole morning.",
+					"reason": "A signed contract protects the morning from access surprises"
+				},
+				{
+					"key": "print-run-sheet",
+					"title": "Print the launch day run sheet",
+					"description": "Times, cues and who does what, with a copy for every team leader.",
+					"reason": "A shared run sheet keeps every team working to the same times"
+				},
+				{
+					"key": "welcome-pack",
+					"title": "Prepare the guest gifts for the welcome center",
+					"description": "A small gift, a short welcome, what happens next and how to get in touch. Enough for more guests than you expect.",
+					"reason": "A warm welcome gift helps first-time guests feel expected",
+					"subtasks": [
+						"Choose a small gift for each guest",
+						"Write a short welcome and next steps note",
+						"Pack more gift bags than your guest estimate"
+					]
+				},
+				{
+					"key": "childcare-checks",
+					"title": "Confirm childcare ratios and background checks",
+					"description": "Every volunteer checked and every room staffed to ratio. No exceptions on launch Sunday.",
+					"reason": "Safe, well-staffed rooms give parents the confidence to stay"
+				},
+				{
+					"key": "brief-leaders",
+					"title": "Brief every team leader on the run sheet",
+					"description": "Walk every leader through the run sheet, so each knows their times, their cues and who to ask.",
+					"reason": "Leaders who know the plan can solve problems without finding you"
+				},
+				{
+					"key": "rest",
+					"title": "Rest the day before launch",
+					"description": "The work is done. Rest, so you can lead well on the day.",
+					"reason": "A rested planter leads more clearly through a long launch day"
+				}
+			]
+		},
+		{
+			"articleId": "854652ce-9adb-4daa-86ce-e9291451e1b5",
+			"slug": "pre-launch/operations-setup-teardown",
+			"steps": [
+				{
+					"key": "walk-the-room",
+					"title": "Walk the room and mark the setup plan",
+					"description": "Walk it with the setup leader and mark where everything goes, so setup follows a plan, not a memory.",
+					"reason": "A marked plan makes setup faster and repeatable every week"
+				},
+				{
+					"key": "test-av",
+					"title": "Test the sound and video in the room",
+					"description": "In the room you will use, with the equipment you will use. Fix the buzz and the dead socket now.",
+					"reason": "Sound problems are far easier to fix in a quiet room midweek"
+				}
+			]
+		},
+		{
+			"articleId": "4401a213-2697-4078-b1fe-ec378bb799c3",
+			"slug": "launch-sunday/launch-day-guide",
+			"steps": [
+				{
+					"key": "load-trailer",
+					"title": "Load the trailer the night before",
+					"description": "Load in the reverse order you will unload, and check it against the equipment list.",
+					"reason": "A packed trailer saves the most stressful minutes of the morning",
+					"subtasks": [
+						"Print the equipment list",
+						"Load in reverse order of unloading",
+						"Tick each item against the list",
+						"Lock the trailer and park it safely"
+					]
+				},
+				{
+					"key": "arrive-and-unload",
+					"title": "Arrive and unload",
+					"description": "Arrive at the agreed access time and unload to the room plan, so each item lands where it is set up.",
+					"reason": "Unloading to the plan saves carrying items twice across the room"
+				},
+				{
+					"key": "set-stage",
+					"title": "Set the stage and seating",
+					"description": "Stage, seating and screens to the marked plan, finished before the band arrives for the sound check.",
+					"reason": "Finishing early gives the band a full sound check without rushing"
+				},
+				{
+					"key": "cable-safety",
+					"title": "Check every power run and cable cover",
+					"description": "Every cable taped down or covered and every power run checked before the doors open.",
+					"reason": "Covered cables prevent trips and protect guests and volunteers"
+				},
+				{
+					"key": "load-out",
+					"title": "Teardown and load out",
+					"description": "Pack against the equipment list so nothing is left behind and the trailer is ready for next week.",
+					"reason": "Packing to the list means nothing is missing next Sunday"
+				},
+				{
+					"key": "return-the-room",
+					"title": "Return the room to the state you found it in",
+					"description": "Leave it as you found it. The venue's goodwill is what lets you come back next Sunday.",
+					"reason": "A tidy handback keeps the church plant welcome at the venue"
+				},
+				{
+					"key": "brief-team",
+					"title": "Brief the assimilation team on the 48-hour follow-up",
+					"description": "Every first-time guest hears from someone by Monday evening. Agree who makes each call or text, then keep it.",
+					"reason": "Guests contacted within two days are more likely to return"
+				},
+				{
+					"key": "collect-cards",
+					"title": "Collect every connection card and friendship register after the service",
+					"description": "Gather every card from the seats and the welcome center, and every friendship register, before anyone goes home.",
+					"reason": "Every card collected is a guest you can still reach this week"
+				},
+				{
+					"key": "enter-guests",
+					"title": "Enter every guest by name in Launch attendance the same day",
+					"description": "Each name in Launch attendance becomes a person in People, so follow-up starts from a full list before the day ends.",
+					"reason": "Same-day entry gives the team a complete list for follow-up"
+				},
+				{
+					"key": "thank-you-message",
+					"title": "Call or text every first-time guest by Monday evening",
+					"description": "Personal, short and by name, and a call works best. Thank them for coming and invite them back.",
+					"reason": "A personal thank-you often decides whether a guest comes back"
+				},
+				{
+					"key": "invite-to-next-step",
+					"title": "Invite each guest to a next step",
+					"description": "A small group, a team or a coffee. One clear next step, offered personally.",
+					"reason": "One clear invitation helps guests move from visiting to belonging"
+				}
+			]
+		},
+		{
+			"articleId": "34062df8-3422-4f18-84c9-3637155078da",
+			"slug": "launch-sunday/ministry-checklists",
+			"steps": [
+				{
+					"key": "road-signs",
+					"title": "Place the road signs",
+					"description": "From the main roads to the entrance, at every turn a stranger could miss.",
+					"reason": "Clear signs help first-time guests arrive relaxed instead of lost"
+				},
+				{
+					"key": "car-park-team",
+					"title": "Brief the parking team",
+					"description": "Where to stand, where guests park and what to say. Bright jackets and a warm hello.",
+					"reason": "The car park is often a guest's first contact with the church plant"
+				},
+				{
+					"key": "guest-parking",
+					"title": "Mark the guest and accessible parking spaces",
+					"description": "Keep the nearest spaces for guests and families, and mark the accessible spaces clearly for anyone who needs them.",
+					"reason": "Close spaces for guests show they were expected and wanted"
+				},
+				{
+					"key": "entrance-signs",
+					"title": "Place the entrance and welcome signs",
+					"description": "Point guests to the right door and tell them they are in the right place.",
+					"reason": "Guests relax once they know they have found the right door"
+				},
+				{
+					"key": "kids-signs",
+					"title": "Place the children's check-in signs",
+					"description": "Parents should find check-in without asking. Put signs at the entrance and along the way.",
+					"reason": "Easy check-in lowers stress for parents arriving for the first time"
+				},
+				{
+					"key": "collect-signage",
+					"title": "Collect every sign after the service",
+					"description": "Every sign back in the trailer before you leave, counted against the list.",
+					"reason": "Counted signs mean a full set is ready for next week"
+				},
+				{
+					"key": "greeter-brief",
+					"title": "Brief the greeters on the welcome flow",
+					"description": "Who stands where, how to welcome a stranger and where to send them next.",
+					"reason": "A shared plan helps greeters welcome guests warmly and consistently"
+				},
+				{
+					"key": "door-positions",
+					"title": "Set the door positions",
+					"description": "Someone at every door guests use, in place before the first car arrives.",
+					"reason": "Every guest meets a friendly face from the moment they arrive"
+				},
+				{
+					"key": "welcome-table",
+					"title": "Stock and staff the welcome center",
+					"description": "Guest gifts, connection cards and a friendly face, staffed before the doors open and after the service.",
+					"reason": "A staffed welcome center gives guests an easy place to ask questions"
+				},
+				{
+					"key": "guest-cards",
+					"title": "Put connection cards and pens on every seat",
+					"description": "One card and a pen on every seat, so every guest can tell you who they are.",
+					"reason": "A card on every seat collects the details that follow-up depends on"
+				},
+				{
+					"key": "seat-latecomers",
+					"title": "Agree how latecomers are seated",
+					"description": "Keep a few seats near the back and agree when ushers seat people, so late guests feel welcome, not watched.",
+					"reason": "A calm plan for late guests keeps the service free of disruption"
+				},
+				{
+					"key": "hand-in-cards",
+					"title": "Give the completed connection cards to the assimilation team",
+					"description": "Every card to the assimilation team before you leave, so no guest goes without a follow-up.",
+					"reason": "Cards handed over the same day start follow-up without delay"
+				},
+				{
+					"key": "confirm-volunteers",
+					"title": "Confirm every children's volunteer is scheduled and knows their room",
+					"description": "Background checks were done well before today. Confirm each volunteer for the day, their room and enough people for the ratios.",
+					"reason": "Fully staffed rooms keep ratios safe when more families come than expected"
+				},
+				{
+					"key": "checkin-system",
+					"title": "Test the check-in and pick-up system",
+					"description": "Run a family through check-in and pick-up before the doors open. Every child leaves with the right adult.",
+					"reason": "A trial run catches check-in problems before families are waiting"
+				},
+				{
+					"key": "set-rooms",
+					"title": "Set the children's rooms",
+					"description": "Safe, clean and ready for each age group, with exits clear and the room plan followed.",
+					"reason": "Ready rooms reassure parents that their children are cared for"
+				},
+				{
+					"key": "supplies",
+					"title": "Lay out the lesson supplies and snacks",
+					"description": "Lesson materials and allergy-safe snacks laid out in each room before the first family arrives.",
+					"reason": "Prepared rooms let volunteers focus on the children, not on searching"
+				},
+				{
+					"key": "allergy-plan",
+					"title": "Post the allergy and emergency plan in every room",
+					"description": "Allergies, first aid and the evacuation route, posted where every volunteer can see them.",
+					"reason": "Posted plans help any volunteer act quickly in an emergency"
+				},
+				{
+					"key": "close-rooms",
+					"title": "Check every child out by matching tags, then clear the rooms",
+					"description": "Every child goes home with the adult whose tag matches. Then clear the rooms and write down any incident.",
+					"reason": "Matched tags are a simple, trusted way to send every child home safely"
+				},
+				{
+					"key": "final-set-list",
+					"title": "Send the final set list to the band",
+					"description": "Songs, keys and order, sent early enough for the band to practise.",
+					"reason": "Early notice gives musicians time to prepare well"
+				},
+				{
+					"key": "slides",
+					"title": "Build and proof the lyric slides",
+					"description": "Every lyric checked against the set list and the arrangement. A typo on the screen is a distraction.",
+					"reason": "Accurate slides help guests sing along without distraction"
+				},
+				{
+					"key": "call-time",
+					"title": "Confirm the call time with every musician",
+					"description": "Every musician confirms the time they arrive. A missing player found at the sound check is too late.",
+					"reason": "Confirmed arrivals leave time to cover a missing musician"
+				},
+				{
+					"key": "sound-check",
+					"title": "Run the sound check",
+					"description": "Every instrument and microphone, finished before the doors open.",
+					"reason": "An early sound check leaves time to fix problems before guests arrive"
+				},
+				{
+					"key": "rehearse",
+					"title": "Rehearse the full service order",
+					"description": "Run the whole order, transitions included, so the service flows from start to close.",
+					"reason": "Smooth transitions help the service feel calm and welcoming"
+				},
+				{
+					"key": "pack-down",
+					"title": "Pack down the stage and instruments",
+					"description": "Pack instruments and stage gear against the list and hand them to the teardown team.",
+					"reason": "Careful packing protects costly gear and speeds up teardown"
+				}
+			]
+		},
+		{
+			"articleId": "82bb3da9-ae80-448e-9d1c-e41554adc74f",
+			"slug": "post-launch/establishing-weekly-rhythms",
+			"steps": [
+				{
+					"key": "service-planning",
+					"title": "Set the weekly service planning meeting",
+					"description": "Same time every week. Review last Sunday, plan the next and fix what needs fixing.",
+					"reason": "A steady weekly review keeps Sundays improving after the launch rush"
+				},
+				{
+					"key": "leaders-meeting",
+					"title": "Set the monthly leaders meeting",
+					"description": "Once a month, every leader together: how teams are doing, what is coming and who needs help.",
+					"reason": "Regular time together keeps leaders aligned and spots strain early"
+				},
+				{
+					"key": "coach-review",
+					"title": "Book the three-month review with your coach",
+					"description": "Three months in, look back with your coach at what is working and what to change.",
+					"reason": "A three-month look back helps set healthy priorities for the next season"
+				},
+				{
+					"key": "first-baptisms",
+					"title": "Plan your church's first baptisms, following your own practice",
+					"description": "Decide when and how in line with your church's beliefs, then talk with each candidate and invite their family and friends.",
+					"reason": "Early baptisms mark real life change and encourage the whole church plant"
+				}
+			]
+		},
+		{
+			"articleId": "0bc4062b-24af-469b-a7a1-202d8c823a05",
+			"slug": "post-launch/48-hour-guest-follow-up",
+			"steps": [
+				{
+					"key": "guest-followup-standard",
+					"title": "Call or text every first-time guest within 48 hours, every week",
+					"description": "The standard you kept on Launch Sunday, now every week. Check each Tuesday that every first-time guest heard from someone.",
+					"reason": "Steady follow-up is one of the strongest drivers of guest retention"
+				}
+			]
+		},
+		{
+			"articleId": "4644f897-cd69-4c9a-a7c6-7a9eb907913e",
+			"slug": "post-launch/financial-sustainability",
+			"steps": [
+				{
+					"key": "finance-review",
+					"title": "Set the monthly giving and expenses review",
+					"description": "Giving against spending each month, so the budget stays real and surprises stay small.",
+					"reason": "Monthly checks help the church plant adjust before money gets tight"
+				}
+			]
+		},
+		{
+			"articleId": "ab984bcf-fed8-4db2-8867-1808e7ee1a92",
+			"slug": "post-launch/small-group-launch",
+			"steps": [
+				{
+					"key": "next-small-group",
+					"title": "Connect new attenders to a small group, and open another group if they fill up",
+					"description": "New people need somewhere to belong. Invite each one to a group, and open another when a group passes twelve to fifteen people.",
+					"reason": "New attenders who join a group early are more likely to stay"
+				}
+			]
+		}
+	]
+}

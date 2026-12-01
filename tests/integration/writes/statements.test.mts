@@ -724,7 +724,7 @@ test("INV-census: after a rerun the union reads each part's newest attempt up to
 	);
 });
 
-test("INV-census: every request and write stays within its statement budget", async (t) => {
+test("INV-census: every request and write stays within its statement budget", async () => {
 	const limits = JSON.parse(await readFile(new URL("./limits.json", import.meta.url), "utf8"));
 	const units = await censusUnits();
 	if (census.kind === "union") return finishWhole(await unionRows(census.folder, units, census.attempt), limits, units);
@@ -763,7 +763,8 @@ test("INV-census: every request and write stays within its statement budget", as
 	const envFile = "--env-file-if-exists=" + join(root, "apps/web/.env.local");
 	const run = (label: string, args: string[], nodeOptions: string[]) =>
 		phases.run(label, [envFile, ...args], nodeOptions);
-	await withinLimit(t, LIMIT, phases, async () => {
+	const evfCheckTimesTheCensus = Boolean(process.env.EVF_EVIDENCE_DIR);
+	await withinLimit({ limit: LIMIT, phases, overrun: evfCheckTimesTheCensus }, async () => {
 		if (part.index === 1) {
 			const requests = await run("requests", [requestsScript], typescript);
 			assert.equal(

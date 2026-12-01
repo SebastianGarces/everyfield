@@ -23,11 +23,11 @@ import { read } from "../server.ts";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
 import { transient } from "../../../server/platform/transient.ts";
+import { privateNoStore } from "../../../server/platform/cache-control.ts";
 
-const NO_STORE = { "Cache-Control": "private, no-store" };
 type Answer = { status: "ok"; value: unknown } | { status: "refused"; code: string; line?: number };
-const json = (body: Answer) => Response.json(body, { headers: NO_STORE });
-const unreachable = () => Response.json(lost, { status: 503, headers: NO_STORE });
+const json = (body: Answer) => Response.json(body, { headers: privateNoStore });
+const unreachable = () => Response.json(lost, { status: 503, headers: privateNoStore });
 const refused = (code: string) => json({ status: "refused", code });
 
 function answer<T>(reply: PeopleReply<T> | Lost, ok: (value: T) => unknown = (v) => v) {
@@ -41,11 +41,11 @@ function answer<T>(reply: PeopleReply<T> | Lost, ok: (value: T) => unknown = (v)
 
 const BODY_LIMIT = importLimits.rows * 48 + 64 * 1024;
 export async function templateRoute() {
-	if (!(await plantSeat())) return new Response(null, { status: 403, headers: NO_STORE });
+	if (!(await plantSeat())) return new Response(null, { status: 403, headers: privateNoStore });
 	const file = peopleCsv.generateCsvTemplate();
 	return new Response(file.text, {
 		headers: {
-			...NO_STORE,
+			...privateNoStore,
 			"Content-Type": file.mediaType,
 			"Content-Disposition": `attachment; filename="${file.filename}"`,
 		},
@@ -62,7 +62,7 @@ function streamed(body: Answer) {
 			controller.enqueue(text.subarray(at, (at += PIECE)));
 		},
 	});
-	return new Response(stream, { headers: { ...NO_STORE, "Content-Type": "application/json" } });
+	return new Response(stream, { headers: { ...privateNoStore, "Content-Type": "application/json" } });
 }
 
 async function jsonBody(request: Request): Promise<unknown> {
@@ -167,15 +167,15 @@ function exportFilters(search: URLSearchParams) {
 
 export async function exportRoute(request: Request) {
 	const v = await plantSeat();
-	if (!v) return new Response(null, { status: 403, headers: NO_STORE });
+	if (!v) return new Response(null, { status: 403, headers: privateNoStore });
 	const filters = exportFilters(new URL(request.url).searchParams);
 	const reply = await read(v, (tx, ctx) => peopleCsv.exportPeople(tx, ctx, filters));
 	if (reply.status !== "ok")
-		return new Response(null, { status: reply.status === "lost" ? 503 : 403, headers: NO_STORE });
+		return new Response(null, { status: reply.status === "lost" ? 503 : 403, headers: privateNoStore });
 	const { text, filename, mediaType, receipt } = reply.value;
 	return new Response(text, {
 		headers: {
-			...NO_STORE,
+			...privateNoStore,
 			"Content-Type": mediaType,
 			"Content-Disposition": `attachment; filename="${filename}"`,
 			"X-Export-Matched": String(receipt.matched),

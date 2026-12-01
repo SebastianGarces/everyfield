@@ -5,10 +5,10 @@ import { meetingId as meetingIdSchema } from "@everyfield/contracts/meetings";
 import { documentsReader } from "@everyfield/domain/documents";
 import { NextResponse } from "next/server";
 import { transient } from "../../server/platform/transient.ts";
+import { privateNoStore } from "../../server/platform/cache-control.ts";
 
-const NO_STORE = { "Cache-Control": "private, no-store" };
 const missing = () =>
-	new Response("Not found", { status: 404, headers: { ...NO_STORE, "Content-Type": "text/plain" } });
+	new Response("Not found", { status: 404, headers: { ...privateNoStore, "Content-Type": "text/plain" } });
 
 export async function agendaRoute(request: Request, context: { params: Promise<{ meetingId: string }> }) {
 	const raw = (await context.params).meetingId;
@@ -30,7 +30,7 @@ export async function agendaRoute(request: Request, context: { params: Promise<{
 			const { templateId, localDate, artifact } = reply.value;
 			return new Response(Buffer.from(artifact, "base64"), {
 				headers: {
-					...NO_STORE,
+					...privateNoStore,
 					"Content-Type": "application/pdf",
 					"Content-Disposition": `inline; filename="${templateId}-${localDate}.pdf"`,
 				},
@@ -40,4 +40,4 @@ export async function agendaRoute(request: Request, context: { params: Promise<{
 	);
 }
 const failed = () =>
-	new Response("The agenda did not print. Try again in a moment.", { status: 503, headers: NO_STORE });
+	new Response("The agenda did not print. Try again in a moment.", { status: 503, headers: privateNoStore });

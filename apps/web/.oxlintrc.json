@@ -1398,7 +1398,18 @@
 			"rules": {
 				"everyfield/count-text": "error",
 				"everyfield/civil-day": "error",
-				"everyfield/lost-outcome": "error"
+				"everyfield/lost-outcome": "error",
+				"everyfield/no-store-header": "error"
+			}
+		},
+		{
+			"files": [
+				"src/features/organizations/import/**",
+				"src/features/people/import-export/**",
+				"src/features/settings/brand/**"
+			],
+			"rules": {
+				"everyfield/no-json-cast": "error"
 			}
 		},
 		{

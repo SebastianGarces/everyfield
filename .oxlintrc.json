@@ -255,7 +255,18 @@
 		{
 			"files": ["apps/web/src/**"],
 			"rules": {
-				"everyfield/lost-outcome": "error"
+				"everyfield/lost-outcome": "error",
+				"everyfield/no-store-header": "error"
+			}
+		},
+		{
+			"files": [
+				"apps/web/src/features/organizations/import/**",
+				"apps/web/src/features/people/import-export/**",
+				"apps/web/src/features/settings/brand/**"
+			],
+			"rules": {
+				"everyfield/no-json-cast": "error"
 			}
 		}
 	]

@@ -3887,6 +3887,78 @@ test("INV-lint: the lost-outcome rule allows the module that defines lost", () =
 	assert.deepEqual(files, ["packages/contracts/src/common/other.ts"]);
 });
 
+test("INV-lint: a no-store header spelled by hand in apps/web/src is refused, naming the shared module; the fetch cache option and the shared values pass", () => {
+	const source = `import { noStore } from "../../../server/platform/cache-control.ts";
+export const a = { "Cache-Control": "private, no-store" };
+export const b = { "cache-control": "no-store" };
+export const c = \`private, no-store\`;
+export const d = (headers: Headers) => headers.set("Cache-Control", "no-store");
+export const e = (u: string) => fetch(u, { cache: "no-store" });
+export const f = () => new Response(null, { headers: noStore });
+export const g = { "Cache-Control": "private, no-cache" };
+`;
+	const hits = lint({ "apps/web/src/features/x/headers.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" no-store-header "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[2, 3, 4, 5],
+	);
+	assert.match(hits[0], /privateNoStore, noStore or privateNoStoreNoTransform.*server\/platform\/cache-control\.ts/);
+});
+
+test("INV-lint: the no-store-header rule allows the shared cache-control module itself", () => {
+	const shared = `export const noStore = Object.freeze({ "Cache-Control": "no-store" });\n`;
+	assert.deepEqual(
+		lint({
+			"apps/web/src/server/platform/cache-control.ts": shared,
+			"apps/web/src/server/platform/other.ts": shared,
+		}).filter((hit) => hit.endsWith(" no-store-header")),
+		["apps/web/src/server/platform/other.ts:1 no-store-header"],
+	);
+});
+
+test("INV-lint: a type assertion on a fetched .json() body is refused in the cleaned folders, naming the route's schema; unknown reads, parses and other casts pass", () => {
+	const source = `type T = { a: number };
+declare const r: Response;
+declare const schema: { safeParse(v: unknown): unknown };
+declare const x: unknown;
+export const a = async () => (await r.json()) as T;
+export const b = async () => (await r.json().catch(() => null)) as T | null;
+export const c = () => r.json() as Promise<T>;
+export const d = async () => <T>(await r.json());
+export const e = async () => { const y: unknown = await r.json(); return y; };
+export const f = async () => schema.safeParse(await r.json());
+export const g = () => JSON.stringify(x) as string;
+export const h = "a" as const;
+`;
+	const files = {
+		"apps/web/src/features/people/import-export/fetch.ts": source,
+		"apps/web/src/features/organizations/import/fetch.ts": source,
+		"apps/web/src/features/settings/brand/fetch.ts": source,
+		"apps/web/src/features/x/fetch.ts": source,
+	};
+	const hits = lint(files, undefined, true).filter((hit) => hit.includes(" no-json-cast "));
+	assert.deepEqual(
+		hits.map((hit) => hit.slice(0, hit.indexOf(" "))),
+		[
+			"apps/web/src/features/organizations/import/fetch.ts:5",
+			"apps/web/src/features/organizations/import/fetch.ts:6",
+			"apps/web/src/features/organizations/import/fetch.ts:7",
+			"apps/web/src/features/organizations/import/fetch.ts:8",
+			"apps/web/src/features/people/import-export/fetch.ts:5",
+			"apps/web/src/features/people/import-export/fetch.ts:6",
+			"apps/web/src/features/people/import-export/fetch.ts:7",
+			"apps/web/src/features/people/import-export/fetch.ts:8",
+			"apps/web/src/features/settings/brand/fetch.ts:5",
+			"apps/web/src/features/settings/brand/fetch.ts:6",
+			"apps/web/src/features/settings/brand/fetch.ts:7",
+			"apps/web/src/features/settings/brand/fetch.ts:8",
+		],
+	);
+	assert.match(hits[0], /unknown.*route's schema/);
+});
+
 test("INV-lint: a noon-UTC civil-day string is refused in app and package source, naming dayText, daysBetween, addDays and weekdayOf", () => {
 	const source = `export const a = (d: string) => new Date(\`\${d}T12:00:00Z\`);
 export const b = (d: string) => Date.parse(d + "T12:00:00Z");
