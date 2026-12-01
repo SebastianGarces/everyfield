@@ -3942,6 +3942,23 @@ export const i = BigInt(r) - 1n;
 	assert.match(hits[0], /nextRevision.*@everyfield\/contracts\/common/);
 });
 
+test("INV-lint: a hand-written revision bump in packages/domain/src is refused; nextRevision and a decrement pass", () => {
+	const source = `import { nextRevision } from "@everyfield/contracts/common";
+declare const r: string;
+export const c = String(BigInt(r) + 1n);
+export const d = (BigInt(r) + 1n).toString();
+export const f = nextRevision(r);
+export const i = BigInt(r) - 1n;
+`;
+	const hits = lint({ "packages/domain/src/people/revision.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" revision-bump "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[3, 4],
+	);
+});
+
 test("INV-lint: a type assertion on a fetched .json() body is refused anywhere in apps/web/src, naming the route's schema; unknown reads, parses and other casts pass", () => {
 	const source = `type T = { a: number };
 declare const r: Response;

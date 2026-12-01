@@ -1,4 +1,10 @@
-import { accountId as parseAccountId, sameOwner, sessionId, type Owner } from "@everyfield/contracts/common";
+import {
+	accountId as parseAccountId,
+	sameOwner,
+	sessionId,
+	type Owner,
+	nextRevision,
+} from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/identity";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { and, asc, eq, getTableColumns, inArray, isNull, notInArray, sql } from "@everyfield/db/query";
@@ -265,7 +271,7 @@ export function createSeatService(db: Database | Transaction) {
 			if (s.ended_at) d.deny("invitation_unavailable");
 			if (s.revision !== v.expectedRevision || s.role !== v.input.expectedRole) d.deny("conflict");
 			const changed = mode === "remove" || ("to" in v.input && s.role !== v.input.to),
-				after = changed ? d.bump(s.revision) : s.revision;
+				after = changed ? nextRevision(s.revision) : s.revision;
 			const duties: Array<
 					{ status: "moved"; dutyId: string; recipientAccountId: string } | { status: "needs_owner"; dutyId: string }
 				> = [],
@@ -330,21 +336,23 @@ export function createSeatService(db: Database | Transaction) {
 										...task.assignee_ids.filter((a) => a !== s.account_id && a !== recipient),
 										...(recipient ? [recipient] : []),
 									]),
-									revision: d.bump(task.revision),
+									revision: nextRevision(task.revision),
 								},
 							),
 						);
-						dutyEvents.push(d.eventRow(cmd, task.id, "assign", "tasks.changed", task.revision, d.bump(task.revision)));
+						dutyEvents.push(
+							d.eventRow(cmd, task.id, "assign", "tasks.changed", task.revision, nextRevision(task.revision)),
+						);
 					} else if (person) {
 						personMoves.set(person.id, recipientSeat);
 						dutyEvents.push(
-							d.eventRow(cmd, person.id, "assign", "people.updated", person.revision, d.bump(person.revision)),
+							d.eventRow(cmd, person.id, "assign", "people.updated", person.revision, nextRevision(person.revision)),
 						);
 					} else if (program) {
 						if (!recipientSeat) d.deny("conflict");
 						programMoves.set(program.id, recipientSeat);
 						dutyEvents.push(
-							d.eventRow(cmd, program.id, "assign", "roles.changed", program.revision, d.bump(program.revision)),
+							d.eventRow(cmd, program.id, "assign", "roles.changed", program.revision, nextRevision(program.revision)),
 						);
 					}
 				}
@@ -426,7 +434,15 @@ export function createSeatService(db: Database | Transaction) {
 						);
 					for (const team of teams)
 						events.push(
-							await d.event(tx, cmd, team.id, "leader_change", "teams.changed", team.revision, d.bump(team.revision)),
+							await d.event(
+								tx,
+								cmd,
+								team.id,
+								"leader_change",
+								"teams.changed",
+								team.revision,
+								nextRevision(team.revision),
+							),
 						);
 				}
 				await tx
