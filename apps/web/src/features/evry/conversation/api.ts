@@ -10,8 +10,10 @@ import {
 	stagedAttachment,
 	submitted,
 	type Attachment,
+	type ConversationPage,
 	type ProjectedError,
 	type Reference,
+	type Submitted,
 } from "./model.ts";
 
 export type Reply<T> = Outcome<T, ProjectedError["code"], { error: ProjectedError }>;
@@ -44,7 +46,7 @@ export function refusedOrLost(json: unknown): Exclude<Reply<never>, { status: "o
 
 export const openLatest = () => call(openReply, "open");
 export const readConversation = (id: string, after = 0) => call(readPage, `conversations/${id}?after=${after}`);
-export const listConversations = (search: string, page: number) =>
+export const listConversations = (search: string, page: number): Promise<Reply<ConversationPage>> =>
 	call(
 		conversationPage,
 		`conversations?${new URLSearchParams({ page: String(page), ...(search ? { q: search } : {}) })}`,
@@ -57,14 +59,14 @@ export const submitTurn = (
 	text: string,
 	references: Reference[],
 	attachments: Attachment[],
-) =>
+): Promise<Reply<Submitted>> =>
 	call(submitted, `conversations/${id}/turns`, {
 		method: "POST",
 		body: { requestKey, text, references, attachments },
 	});
 export const stageAttachment = (id: string, name: string, byteLength: number) =>
 	call(stagedAttachment, `conversations/${id}/attachments`, { method: "POST", body: { name, byteLength } });
-export const retryTurn = (id: string, requestKey: string) =>
+export const retryTurn = (id: string, requestKey: string): Promise<Reply<Submitted>> =>
 	call(submitted, `conversations/${id}/retry`, { method: "POST", body: { requestKey } });
 export const cancelTurn = (id: string) => call(cancelReply, `conversations/${id}/cancel`, { method: "POST", body: {} });
 

@@ -18,7 +18,6 @@ import {
 } from "../../people/corrections/model.ts";
 
 const INTELLIGENCE_OPERATIONS = ["intelligence.requestRefresh", "intelligence.submitFeedback"] as const;
-export type IntelligenceOperation = (typeof INTELLIGENCE_OPERATIONS)[number];
 
 const WIKI_EDITOR_OPERATIONS = [
 	"wiki.organizationArticles.add",
@@ -154,7 +153,6 @@ const ONBOARDING_OPERATIONS = [
 	"discovery.create",
 	"discovery.convertToPlant",
 ] as const;
-export type OnboardingOperation = (typeof ONBOARDING_OPERATIONS)[number];
 const SETTINGS_OPERATIONS = [
 	"seats.invite",
 	"seats.resendInvitation",
@@ -200,7 +198,6 @@ const ORGANIZATION_OPERATIONS = [
 	"people.deleteNote",
 	"people.executeBulkImport",
 ] as const;
-export type OrganizationOperation = (typeof ORGANIZATION_OPERATIONS)[number];
 
 const INVITATION_OPERATIONS = ["evry.prepareMeetingInvitation", "evry.reuseRecipe"] as const;
 export type InvitationOperation = (typeof INVITATION_OPERATIONS)[number];
@@ -314,7 +311,6 @@ const reviewedPerson = z.object({
 	changes: z.array(change),
 	unchanged: z.string().optional(),
 });
-export type ReviewedPerson = z.infer<typeof reviewedPerson>;
 const reviewedRow = z.object({
 	row: z.number(),
 	outcome: z.enum(["create", "create_and_review", "skip", "fail"]),
@@ -328,13 +324,11 @@ const personOutcome = z.object({
 	outcome: z.enum(["changed", "unchanged"]),
 	reason: z.string().optional(),
 });
-export type PersonOutcome = z.infer<typeof personOutcome>;
 const importOutcome = z.object({
 	status: z.enum(["in_progress", "complete", "partial"]),
 	counts: z.object({ created: z.number(), skipped: z.number(), failed: z.number(), remaining: z.number() }),
 	failed: z.array(z.object({ row: z.number(), reason: z.string() })),
 });
-export type ImportOutcome = z.infer<typeof importOutcome>;
 
 export const review = z.object({
 	id: z.string(),
