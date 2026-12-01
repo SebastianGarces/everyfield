@@ -140,10 +140,10 @@
       "parts": {
         "WP-057": {
           "task": "T-721",
-          "status": "in-progress",
+          "status": "passed",
           "date": "2026-12-01",
           "head": "e867d2c290b22b433dd16f3432ef51b545d272f0",
-          "head_note": "Product code of origin/main e867d2c290. T-721 changes only tests/ui/parity/app.mjs (reload by navigating, for a WebKit crash) and evry-rest.mjs (done-step reading in WebKit) and these records.",
+          "head_note": "Product code of origin/main e867d2c290. T-721 changes only tests/ui/parity/app.mjs (reload by navigating, for a webkit crash) and evry-rest.mjs (done-step reading in webkit) and these records.",
           "slices": {
             "T-713": "4587fad327",
             "T-717": "a4f340258a",
@@ -162,12 +162,12 @@
           },
           "run_by": {
             "files": 214,
-            "passed": 213,
+            "passed": 214,
             "tests_on_local_postgres": 2203,
             "failed": 0,
             "skipped": 0,
-            "commands": "tests/integration and tests/reference: node --conditions=react-server --import=tsx --test from packages/domain; tests/evry: node (tsx for the documents and golden files) from packages/evry; tests/unit: each file's runs-in group; tests/contracts: node --test; tests/ui/evry/panel.test.mjs: scripts/nightly-ui.ts seeds and build, Chromium and WebKit",
-            "ui_panel": "pending"
+            "commands": "tests/integration and tests/reference: node --conditions=react-server --import=tsx --test from packages/domain; tests/evry: node (tsx for the documents and golden files) from packages/evry; tests/unit: each file's runs-in group; tests/contracts: node --test; tests/ui/evry/panel.test.mjs: scripts/nightly-ui.ts seeds and build, chromium and webkit",
+            "ui_panel": "passed"
           },
           "browser_runs": {
             "app": "bin/app up --mode prod, a fresh QA seed before each run, scripted Evry",
