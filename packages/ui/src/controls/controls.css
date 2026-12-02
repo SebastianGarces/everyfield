@@ -260,6 +260,14 @@
 	width: var(--width);
 	transition-timing-function: var(--ef-slide-ease);
 }
+@media (min-width: 601px) {
+	[data-product-root] .ef-toaster[data-x-position="center"] {
+		right: 0;
+		left: 0;
+		margin-inline: auto;
+		transform: none;
+	}
+}
 @media (max-width: 600px) {
 	[data-product-root] [data-sonner-toast] {
 		width: calc(100% - var(--mobile-offset-left) * 2);
