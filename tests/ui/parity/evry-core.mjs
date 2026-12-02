@@ -646,7 +646,7 @@ const STALE_ROWS = [
 			await card.getByText("This message changed since the review").first().waitFor({ timeout: 60_000 });
 			assert.equal(await card.getByRole("button", { name: "Approve", disabled: false }).count(), 0);
 			await card.getByRole("link", { name: "Open Messages" }).click();
-			await s.page.waitForURL(/\/communication/);
+			await s.page.waitForURL((u) => u.pathname === "/communication" && !u.searchParams.has("compose"));
 			await s.shot("evry-message-changed");
 			await sendFromScreen(s, id);
 			await inOutbox(s, app, subject);
