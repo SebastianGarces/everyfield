@@ -32,6 +32,7 @@ const plan = (path: unknown): Plan =>
 		milestones: [],
 		outcome: null,
 		guests: { count: 0, named: [] },
+		launchTeam: { count: 0, goal: null },
 		evidence: {
 			guestNamesEntered: { status: "unknown", remaining: null },
 			debriefDone: { status: "unknown" },
