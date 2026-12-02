@@ -1,11 +1,12 @@
 import * as c from "@everyfield/contracts/teams";
+import { nextRevision } from "@everyfield/contracts/common";
 import { lineageOf } from "../../people/lineage.ts";
 import { sql } from "@everyfield/db/query";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { AuditWrite } from "../../operations/writes.ts";
-import { command, deny, next, parse, reply, type Change, type TeamsContext, type Tx, type Writer } from "../core.ts";
+import { command, deny, parse, reply, type Change, type TeamsContext, type Tx, type Writer } from "../core.ts";
 import { unique } from "../reads.ts";
 import { rosterDigest } from "./digest.ts";
 
@@ -196,7 +197,7 @@ async function correctProgram(
 				name: input.input.name,
 				required: input.input.required,
 				version: before.version + 1,
-				revision: next(before.revision),
+				revision: nextRevision(before.revision),
 			};
 	if (!same)
 		audit.writes.push(sql`UPDATE training_program SET name = ${after.name}, required = ${after.required},
@@ -270,7 +271,10 @@ async function setRoster(
 		outcome,
 		before: { personIds: [...have].sort() },
 		after: { personIds: wanted },
-		revision: { before: before.revision, after: outcome === "changed" ? next(before.revision) : before.revision },
+		revision: {
+			before: before.revision,
+			after: outcome === "changed" ? nextRevision(before.revision) : before.revision,
+		},
 	};
 }
 async function attestProgram(

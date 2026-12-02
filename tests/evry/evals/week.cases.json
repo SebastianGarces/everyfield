@@ -1,0 +1,27 @@
+{
+	"suite": "week",
+	"note": "T-758: the QA shape of MON-01 on Harvest Point, recorded on the real model (week.test.mts). Sunday, Nov 29, 2026, 10:00 AM in America/Chicago, host and database clocks pinned. Daniel Reyes is the Owner and Lena Park an Admin. The church has five open tasks, none due and all assigned to Lena: three tasks and two person follow-ups. Tasks › All lists those five.",
+	"cases": [
+		{
+			"case_id": "WEEK-01",
+			"golden": "MON-01",
+			"actor": "daniel",
+			"question": "what should I focus on this week?",
+			"operation": "tasks.list",
+			"derivation": "Tasks › All's five open tasks, read without a mine or due filter: the three tasks and the two follow-ups, each owned by Lena Park. The answer names them and never says there are no tasks.",
+			"require": [
+				"/Book the school gym/i",
+				"/welcome cards/i",
+				"/first-year budget/i",
+				"/James Okafor/",
+				"/Leo Pratt/",
+				"/Lena/"
+			],
+			"forbid": [
+				"/not found/i",
+				"/\\bno (open )?tasks?\\b/i",
+				"/\\b(aren['’]?t|are not|isn['’]?t|is not) any (open )?tasks?\\b/i"
+			]
+		}
+	]
+}

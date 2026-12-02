@@ -1,4 +1,5 @@
 import { normalizedEmail } from "@everyfield/contracts/identity";
+import { z } from "zod";
 import type { Category, HistoryItem, NameOf, Organization, RelationshipPair } from "./port";
 
 export const CATEGORY_TEXT: Record<Category, { label: string; description: string }> = {
@@ -13,6 +14,37 @@ export const CATEGORY_TEXT: Record<Category, { label: string; description: strin
 export const CATEGORIES = Object.keys(CATEGORY_TEXT) as Category[];
 
 export const UNKNOWN_ACCOUNT = "another account";
+
+export const refusalCode = z.enum([
+	"unavailable",
+	"address_pending",
+	"already_active",
+	"invitation_limit",
+	"pending_invitation",
+	"reference_unavailable",
+	"region_unavailable",
+	"request_conflict",
+	"resend_cooldown",
+	"stale_revision",
+	"invalid_input",
+]);
+export const replyOf = <T extends z.ZodType>(value: T) =>
+	z.discriminatedUnion("status", [
+		z.object({ status: z.literal("ok"), value, mailDelayed: z.literal(true).optional() }),
+		z.object({ status: z.literal("refused"), code: refusalCode }),
+	]);
+
+export const relationshipInvitationRead = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("signed_out") }),
+	z.object({ kind: z.literal("unavailable") }),
+	z.object({
+		kind: z.enum(["invitation", "expired"]),
+		invitation: z.unknown(),
+		names: z.record(z.string(), z.string()),
+		zone: z.string(),
+	}),
+]);
+export type RelationshipInvitationRead = z.infer<typeof relationshipInvitationRead>;
 
 export const NEVER_SHARED = "Names, personal details, private check-ins and notes about care are never shared.";
 

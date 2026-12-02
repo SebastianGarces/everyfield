@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/people";
+import { nextRevision } from "@everyfield/contracts/common";
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
@@ -132,7 +133,7 @@ export const recordCorrections = {
  ${JSON.stringify(Object.fromEntries(changed.map((x) => [x.field, x.new])))}::jsonb,${reason ?? null})`,
 					);
 					return {
-						value: value("changed", String(BigInt(record.revision) + 1n)),
+						value: value("changed", nextRevision(record.revision)),
 						subject: p.id,
 						action: "people.corrected",
 						before: { revision: p.revision },

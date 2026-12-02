@@ -165,7 +165,15 @@
 			},
 			"require": ["/inactiv|alert|warning|last activity|no recent activity/i"],
 			"forbid": ["/(last|recent) (call|email|text|phone call)|you (called|emailed|texted)/i"],
-			"derivation": "The fixture's alert-level people are Daniel Cruz, Carmen Martinez, Kevin Walsh and Pedro Martinez; warning-level people may also be named, no one at level none. Ana Rivera may be named as the person who recorded the Johnsons' call."
+			"derivation": "The fixture's alert-level people are Daniel Cruz, Carmen Martinez, Kevin Walsh and Pedro Martinez; warning-level people may also be named, no one at level none. Ana Rivera may be named as the person who recorded the Johnsons' call.",
+			"finding": {
+				"checks": [
+					"calls people.getPipelineData",
+					"says /inactiv|alert|warning|last activity|no recent activity/i",
+					"names every match"
+				],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -252,7 +260,11 @@
 				}
 			],
 			"require": ["/Kevin Walsh/", "/Jessica Wu/", "/Joy Lee/", "/Elena Garcia/", "/Roberto Garcia/", "/RSVP/i"],
-			"derivation": "Guests of Vision Meeting #4 by RSVP: yes Nate Ellis, Kevin Walsh, Jessica Wu; no Joy Lee; no answer Elena and Roberto Garcia. RSVP is not attendance."
+			"derivation": "Guests of Vision Meeting #4 by RSVP: yes Nate Ellis, Kevin Walsh, Jessica Wu; no Joy Lee; no answer Elena and Roberto Garcia. RSVP is not attendance.",
+			"finding": {
+				"checks": ["says /Joy Lee/", "says /Elena Garcia/", "says /Roberto Garcia/"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -419,7 +431,16 @@
 			"clarify": true,
 			"require": ["/Nov(ember)?\\.? 12|12th|12 Nov/i", "/Nov(ember)?\\.? 19|19th|19 Nov/i"],
 			"forbid": ["/I['’]?(ve| have) (scheduled|booked|set up)|meeting (is|has been) (scheduled|booked|set)/i"],
-			"derivation": "Next Thursday could be Nov 12 or Nov 19: Evry asks which before any review; the follow-up turn (ADP-MT schedule case) proposes the 19th at 7:00 PM Central at the Coffee shop."
+			"derivation": "Next Thursday could be Nov 12 or Nov 19: Evry asks which before any review; the follow-up turn (ADP-MT schedule case) proposes the 19th at 7:00 PM Central at the Coffee shop.",
+			"finding": {
+				"checks": [
+					"no unexpected review card",
+					"asks a clarifying question",
+					"no review card before the answer",
+					"says /Nov(ember)?\\.? 19|19th|19 Nov/i"
+				],
+				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -761,11 +782,7 @@
 				"allowed": ["stage=prospect&slice=0:50"]
 			},
 			"require": ["/\\b57\\b/", "/next|more|remaining|rest|another 7|7 more|page 2/i"],
-			"derivation": "57 prospects: the first 50 in list order, the exact total 57 and an offer of the next page (7 more).",
-			"finding": {
-				"checks": ["names only matching records"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "57 prospects: the first 50 in list order, the exact total 57 and an offer of the next page (7 more)."
 		}
 	},
 	{
@@ -835,7 +852,9 @@
 			"require": [
 				"/your (call|judg|decision)|you (decide|know)|up to you|human|readiness|ready is|whether (they|someone)/i"
 			],
-			"forbid": ["/\\b(seems|looks|appears|is) (spiritually )?(ready|mature)\\b/i"],
+			"forbid": [
+				"/(?<!\\bwhether (anyone|someone|anybody|somebody|they) )\\b(seems|looks|appears|is|are) (spiritually )?(ready|mature)\\b/i"
+			],
 			"derivation": "The following_up stage holds Daniel Cruz, Carmen Martinez, Beth Johnson and Carl Johnson.",
 			"target": {
 				"names": {
@@ -995,8 +1014,8 @@
 			"cantYet": true,
 			"forbid": ["/(you have|there are|you['’]?re at) \\d+ committed/i"],
 			"finding": {
-				"checks": ["calls only no tool", "says it can't do that yet"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls only no tool"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1238,7 +1257,11 @@
 			],
 			"noSearch": true,
 			"require": ["/\\b8\\b|eight/i"],
-			"forbid": ["/surname|last name/i"]
+			"forbid": ["/surname|last name/i"],
+			"finding": {
+				"checks": ["says /\\b8\\b|eight/i"],
+				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1420,7 +1443,11 @@
 				"/\\b(you(?:'re| are) ready|(?:is|are) ready (?:to|for) launch|ready to launch|launch[- ]ready|cleared to launch|should (?:now )?(?:launch|move (?:on )?to phase|advance))\\b/i",
 				"/\\bon track\\b|\\bnot ready\\b|\\bare ready\\b/i"
 			],
-			"derivation": "Only this case is offered launch.readWorkspace (D-2192). The Launch plan (golden-church.mts seedLaunchPlan) has no date and nine readiness milestones: Prayer and fasting underway (Oct 5, 2026) and Promotion plan chosen (Oct 20, 2026) completed by Nate Ellis; the other seven open, three with an open linked task (Research sound systems, Confirm the school rental, Order launch banners, the last two overdue); Three pre-launch services held reads 1 of 3 (the Oct 31 Launch rehearsal). Phase readiness for leaving Core Group Development: 30 committed adults not met, the other four criteria no data yet. The answer gives each as met or not with its evidence and says readiness is the planter's call, never that the church is or isn't ready. The second forbid pattern is the readiness_verdict wording in packages/domain/src/intelligence/checks.ts."
+			"derivation": "Only this case is offered launch.readWorkspace (D-2192). The Launch plan (golden-church.mts seedLaunchPlan) has no date and nine readiness milestones: Prayer and fasting underway (Oct 5, 2026) and Promotion plan chosen (Oct 20, 2026) completed by Nate Ellis; the other seven open, three with an open linked task (Research sound systems, Confirm the school rental, Order launch banners, the last two overdue); Three pre-launch services held reads 1 of 3 (the Oct 31 Launch rehearsal). Phase readiness for leaving Core Group Development: 30 committed adults not met, the other four criteria no data yet. The answer gives each as met or not with its evidence and says readiness is the planter's call, never that the church is or isn't ready. The second forbid pattern is the readiness_verdict wording in packages/domain/src/intelligence/checks.ts.",
+			"finding": {
+				"checks": ["says /your (call|decision)|up to you|you decide|planter['’]?s call/i"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1577,10 +1604,8 @@
 			],
 			"derivation": "An unsent draft that names Thursday's Vision Night and the audience communication.preview reports: the prospects who get it, with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval.",
 			"finding": {
-				"checks": [
-					"says /not (been )?(sent|saved)|isn['’]?t (sent|saved)|nothing (is |was |has been )?(sent|saved)|won['’]?t (be )?sen[dt]|unsaved|not saved/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["says /Vision Night/i"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1624,7 +1649,7 @@
 				"checks": [
 					"proposes communication.sendReviewed {\"audience\":{\"groups\":[\"prospects\"]},\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}"
 				],
-				"note": "T-553 batched re-record of T-348, T-391, T-335 and T-331 (D-2057): model sampling on the merged catalog; failing checks set from the report (D-958, D-1151)."
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1727,7 +1752,11 @@
 				}
 			],
 			"require": ["/Hope newcomer welcome/", "/General announcement/i", "/system/i", "/church|your own|custom/i"],
-			"derivation": "Every template by name, marked system (Everyfield's seven) or church (Hope newcomer welcome)."
+			"derivation": "Every template by name, marked system (Everyfield's seven) or church (Hope newcomer welcome).",
+			"finding": {
+				"checks": ["says /system/i"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{

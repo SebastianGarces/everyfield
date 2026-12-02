@@ -1,5 +1,5 @@
 import type { OrganizationAdapter } from "@everyfield/contracts/organizations";
-import { revision as revisionValue, type Owner } from "@everyfield/contracts/common";
+import { revision as revisionValue, type Owner, nextRevision } from "@everyfield/contracts/common";
 import * as q from "@everyfield/contracts/settings";
 import type { SettingsProducer, SettingsReply } from "@everyfield/contracts/settings/server";
 import { and, eq, sql } from "@everyfield/db/query";
@@ -259,7 +259,7 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 				diff = { before: { name: a.principal.display_name }, after: { name: i.name } };
 				current = accountValue({
 					...a,
-					account: { ...a.account, revision: changed ? String(BigInt(a.account.revision) + 1n) : a.account.revision },
+					account: { ...a.account, revision: changed ? nextRevision(a.account.revision) : a.account.revision },
 					principal: { ...a.principal, display_name: i.name },
 				});
 				break;
@@ -320,7 +320,7 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 				diff = { before: { [field]: false }, after: { [field]: changed } };
 				current = q.sectionResult.parse({
 					...current,
-					revision: changed ? String(BigInt(a.account.revision) + 1n) : a.account.revision,
+					revision: changed ? nextRevision(a.account.revision) : a.account.revision,
 					values: {
 						...values,
 						choices:
@@ -351,8 +351,8 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 					{
 						...p.plant,
 						...patch,
-						revision: String(BigInt(p.plant.revision) + 1n),
-						material_revision: String(BigInt(p.plant.material_revision) + 1n),
+						revision: nextRevision(p.plant.revision),
+						material_revision: nextRevision(p.plant.material_revision),
 					},
 					i.plant,
 				);
@@ -402,7 +402,7 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 					section: "teams",
 					plant: i.plant,
 					teamId: i.teamId,
-					revision: changed ? String(BigInt(team.revision) + 1n) : team.revision,
+					revision: changed ? nextRevision(team.revision) : team.revision,
 					name: i.name,
 				});
 				break;
@@ -464,7 +464,7 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 				"preference",
 				i.section === "plant" ? "plant.profile_changed" : "settings.changed",
 				v.expectedRevision,
-				String(BigInt(v.expectedRevision) + 1n),
+				nextRevision(v.expectedRevision),
 			);
 			auditChange(c, id, i.section, diff.before, diff.after);
 			events.push(id);

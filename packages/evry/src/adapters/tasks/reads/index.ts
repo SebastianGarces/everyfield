@@ -121,13 +121,11 @@ async function churchToday(tx: Transaction, actor: EvryActor) {
 			year: "numeric",
 			month: "2-digit",
 			day: "2-digit",
-			weekday: "short",
 		})
 			.formatToParts(new Date())
 			.map((p) => [p.type, p.value]),
 	);
-	const weekday = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(present(parts.weekday)) + 1;
-	return { zone, today: `${parts.year}-${parts.month}-${parts.day}`, weekday };
+	return { zone, today: `${parts.year}-${parts.month}-${parts.day}` };
 }
 export async function churchZone(tx: Transaction, actor: EvryActor) {
 	const r = await tx.execute(sql`SELECT pl.timezone AS zone FROM plant pl WHERE pl.id=${actor.owner.id}::uuid`);
@@ -162,7 +160,7 @@ const listInput = z.strictObject({
 		.enum(["any", "overdue", "today", "this_week", "undated"])
 		.optional()
 		.describe(
-			"overdue: past due now in the church's time zone, as the Tasks page's Overdue group. today: due today or overdue. this_week: due by this Sunday or overdue. Default any.",
+			"overdue: past due now in the church's time zone, as the Tasks page's Overdue group. today: due today or overdue. this_week: due in the next 7 days (today and the 6 days after) or overdue. Default any.",
 		),
 	followUps: z
 		.enum(["include", "exclude", "only"])
@@ -197,8 +195,8 @@ export const listTasks: ReadAdapter<z.infer<typeof listInput>> = {
 			items.push(...found.items);
 			more = found.next !== null;
 		}
-		const { today, weekday } = await churchToday(tx, actor);
-		const by = input.due === "today" ? today : input.due === "this_week" ? addDays(today, 7 - weekday) : null;
+		const { today } = await churchToday(tx, actor);
+		const by = input.due === "today" ? today : input.due === "this_week" ? addDays(today, 6) : null;
 		const inWindow = (t: Item) =>
 			input.due === "overdue"
 				? t.overdue === true
@@ -211,17 +209,27 @@ export const listTasks: ReadAdapter<z.infer<typeof listInput>> = {
 			page = input.page ?? 1;
 		const shown = matched.slice((page - 1) * limit, page * limit);
 		const partial = more;
-		return result(
-			"tasks.list",
-			shown.map((t) => taskRow(actor, t)),
-			["checklist rows", "deleted tasks", "task descriptions"],
-			{
-				total: partial ? null : matched.length,
-				page,
-				next: page * limit < matched.length ? page + 1 : null,
-				completeness: partial ? "partial" : "complete",
+		return {
+			...result(
+				"tasks.list",
+				shown.map((t) => taskRow(actor, t)),
+				["checklist rows", "deleted tasks", "task descriptions"],
+				{
+					total: partial ? null : matched.length,
+					page,
+					next: page * limit < matched.length ? page + 1 : null,
+					completeness: partial ? "partial" : "complete",
+				},
+			),
+			status: "available",
+			facts: {
+				mine: input.mine === true,
+				due: input.due ?? "any",
+				search: input.search ?? null,
+				followUps: split,
+				narrowed: Boolean(input.statuses || input.categories?.length),
 			},
-		);
+		};
 	},
 };
 
