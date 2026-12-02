@@ -13,6 +13,7 @@ import { deny, identityOf, keyed, parse, priorKey, priorRow, replay, scopeOf, se
 import { heldPractices, milestoneJson, milestoneOf, planAfter, systemClock } from "./reads.ts";
 import { gatheringCommands } from "./gathering.ts";
 import { outcomeCommands } from "./outcome.ts";
+import { teamGoalCommands } from "./team-goal.ts";
 
 export type MilestoneCompleted = {
 	plantId: string;
@@ -216,6 +217,7 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 	return {
 		...outcomeCommands(clock),
 		...gatheringCommands(clock),
+		...teamGoalCommands(clock),
 		async schedule(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 			return settle(async () => {
 				const q = parse(c.scheduleRequest, raw);

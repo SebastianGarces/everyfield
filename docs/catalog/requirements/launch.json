@@ -1861,6 +1861,34 @@
         "WP-046"
       ],
       "title": "Recurring services and worship/volunteer scheduling boundary"
+    },
+    {
+      "id": "REQ-LCH-012",
+      "feature_ids": [
+        "LCH-012"
+      ],
+      "text": "An Owner or Admin of the plant can set, change or clear one launch-team goal for the church: how many people they want on the launch team, a whole number from 1 to 10,000. A Member sees it, or that none is recorded, and cannot change it. Each set, change and clear is revision-checked against the Launch plan (a stale save is refused and the newer plan kept), is idempotent by request key, and appears in Launch history with who, when, and the old and new goal. The Launch plan shows it beside the launch-team count: the number of live People in the Launch team stage, the same count People shows (D-3465). When none is recorded it stays missing; nothing is prefilled or substituted (not 30, not the Playbook's 30 committed adults, not a sending church's or network's sending goal). It is one nullable whole number on the plant's launch row (D-3466). Recording it changes no person, stage, milestone, task, phase or phase readiness. Evry reads the recorded goal to answer how the launch team compares with it, and with none recorded says no goal is recorded; Evry does not set it (D-3467).",
+      "spec": "docs/product/launch.md#schedule-and-readiness",
+      "operations": [
+        "launch.setTeamGoal"
+      ],
+      "acceptance_ids": [
+        "AC-LCH-012--LCH-012"
+      ],
+      "case_ids": [
+        "CASE-LCH-012"
+      ],
+      "shared_contract_ids": [],
+      "work_packages": [
+        "WP-045"
+      ],
+      "title": "Launch-team goal a planter records",
+      "behavior_rules": [
+        {
+          "operation": "launch.setTeamGoal",
+          "rule": "Owner/Admin only; whole number 1-10,000 or clear; expected Launch revision and request key; one launch.changed audit row with the old and new goal."
+        }
+      ]
     }
   ]
 }

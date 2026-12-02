@@ -80,6 +80,8 @@ export const GATHERING_MESSAGE: Record<GatheringProblem, string> = {
 	date_in_future: "It can't be recorded for a date after today.",
 	note_too_long: "Keep the note to 2,000 characters or fewer.",
 };
+const goalText = (n: number | null) => (n === null ? "none" : counted(n, "person", "people"));
+export const GOAL_MESSAGE = "Enter a whole number from 1 to 10,000.";
 export const offerLabel = (name: string, organization: string | null) =>
 	organization ? `${name} (chosen by ${organization})` : name;
 export const DEBRIEF_MESSAGE: Record<DebriefProblem, string> = {
@@ -196,6 +198,12 @@ export function historyText(e: HistoryEntry, today: string): { title: string; li
 					...(c.reason ? [`Reason: ${c.reason}`] : []),
 				],
 			};
+		case "team_goal":
+			return c.from === null
+				? { title: "Launch-team goal set", lines: [`Goal: ${goalText(c.to)}`] }
+				: c.to === null
+					? { title: "Launch-team goal cleared", lines: [`Was ${goalText(c.from)}`] }
+					: { title: "Launch-team goal changed", lines: [`${goalText(c.from)} → ${goalText(c.to)}`] };
 	}
 }
 function historyValue(field: OutcomeField, v: string | number | null, today: string) {
@@ -242,6 +250,8 @@ export function refusalMessage(outcome: Exclude<Outcome<unknown>, { status: "ok"
 			return "That milestone is no longer offered to your church. Reload the page to see what is offered now.";
 		case "gathering_reached":
 			return "Clear the reached record first. It stays in the Launch history.";
+		case "invalid_goal":
+			return GOAL_MESSAGE;
 		default:
 			return "Nothing changed. Reload the page and try again.";
 	}

@@ -69,6 +69,7 @@ import { DebriefCard, SummaryCard } from "./Debrief.tsx";
 import { GatheringCard, GatheringChoice, type Offers } from "./Gathering.tsx";
 import { LaunchHistory } from "./History.tsx";
 import { OutcomeCard } from "./Outcome.tsx";
+import { TeamGoalCard } from "./TeamGoal.tsx";
 import { daysText, gapText } from "../oversight/model.ts";
 import {
 	instantDate,
@@ -208,6 +209,7 @@ export function LaunchScreen({
 				)}
 				<Readiness plan={plan} />
 			</div>
+			<TeamGoalCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} />
 			<GatheringChoice act={GATHERING} plan={plan} offers={offers} keys={keys} onPlan={setPlan} onOffers={setOffers} />
 			{plan.outcome ? after : null}
 			{plan.milestones.length ? (

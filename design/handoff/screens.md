@@ -129,7 +129,7 @@ Each prototype screen or flow and the features it serves. Feature IDs are in [`d
 | Plant Intelligence (`#/intelligence`) | PI-014, PI-023 to PI-029, PI-033, PHASE-004 | WP-038, WP-039, WP-040, WP-041, WP-043, WP-044 | designed |
 | Attestations (`#/intelligence/attestations`) | PI-014, PI-015 | WP-039, WP-040 | designed |
 | Weekly private check-in (`#/me/check-in`) | PI-038 to PI-041 | WP-039 | designed |
-| Launch plan (`#/launch`), with milestone completion allowed while linked tasks are open | LCH-001 to LCH-008, LCH-010 | WP-045, WP-046 | designed |
+| Launch plan (`#/launch`), with milestone completion allowed while linked tasks are open | LCH-001 to LCH-008, LCH-010, LCH-012 | WP-045, WP-046 | designed |
 | Communication (`#/communication`) | COM-001 to COM-004, COM-006, COM-007, COM-009, COM-012 | WP-027, WP-028, WP-029, WP-031 | designed |
 | Documents and the generated templates (`#/documents`) | DOC-001 to DOC-014 | WP-036, WP-037 | designed |
 | Notifications page, bell and settings section | NTF-003, NTF-004, IDN-012 | WP-010, WP-030 | designed |

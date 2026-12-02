@@ -7,6 +7,7 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   rail(["rail"])
   s1_link0(["link /launch"])
+  s2_link0(["link /launch"])
   x_overview_home(["overview.home"])
   s0["launch.plan<br/>/launch"]
   rail -- "Launch" --> s0
@@ -18,11 +19,16 @@ flowchart LR
   s0 --- s0_b0["outcome<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["set-date<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["move-postpone<br/>tests + cases"]
-  s1["launch.progress<br/>no page"]
+  s1["launch.team<br/>no page"]
   s1_link0 --> s1
-  s1 -.- s1_st0(("scheduled (setup)"))
-  s1 --- s1_b0["milestone<br/>tests + cases + browser behavior"]
-  s1 --- s1_b1["history<br/>tests + cases + browser behavior"]
+  s1 -.- s1_st0(("no-goal"))
+  s1 -.- s1_st1(("member"))
+  s1 --- s1_b0["team-goal<br/>tests + cases + browser behavior"]
+  s2["launch.progress<br/>no page"]
+  s2_link0 --> s2
+  s2 -.- s2_st0(("scheduled (setup)"))
+  s2 --- s2_b0["milestone<br/>tests + cases + browser behavior"]
+  s2 --- s2_b1["history<br/>tests + cases + browser behavior"]
 ```
 
 ## Surfaces
@@ -167,6 +173,69 @@ Moving or postponing Launch Sunday keeps every task's due date, assignee and sta
 - Cases: CASE-LCH-001
 - Test: `tests/integration/launch/launch.test.mts`: `AC:CASE-LCH-001 moving Launch Sunday keeps every task's due date, assignee and status and the phase`
 - Test: `tests/integration/launch/launch.test.mts`: `AC:CASE-LCH-001 postponing clears the countdown and a later date schedules Launch Sunday again`
+
+### launch.team
+
+The Launch team card: People in the Launch team stage against the launch-team goal the church records, or plainly that none is recorded.
+
+- Routes: none
+- Personas: `owner` write, `admin` write, `member` read
+- Catalog: LCH-012
+
+Reach:
+
+- Link `/launch`
+
+States:
+
+- **no-goal**: text containing "No launch-team goal is recorded."; button "Set goal". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/launch"
+agent-browser wait --load networkidle
+agent-browser wait --text "No launch-team goal is recorded."
+agent-browser find role button text --name "Set goal" --exact
+```
+
+- **member**: text containing "An Owner or Admin can set one."; no button "Set goal". As `member`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/launch"
+agent-browser wait --load networkidle
+agent-browser wait --text "An Owner or Admin can set one."
+! agent-browser find role button text --name "Set goal" --exact
+```
+
+#### launch.team#team-goal
+
+The Launch team card shows the People in the Launch team stage against the goal the church records; an Owner or Admin sets, changes or clears it, and a Member only reads it.
+
+- Operations: launch.setTeamGoal
+- Catalog: LCH-012
+- Cases: CASE-LCH-012
+- Test: `tests/integration/launch/team-goal.test.mts`: `AC:CASE-LCH-012 with no goal recorded the plan shows the live Launch team count and no goal, with nothing in its place`
+- Test: `tests/integration/launch/team-goal.test.mts`: `AC:CASE-LCH-012 the Owner sets, changes and clears the goal; each is revision-checked, read back and in Launch history with the old and new goal`
+- Test: `tests/integration/launch/team-goal.test.mts`: `AC:CASE-LCH-012 a goal that is not a whole number from 1 to 10,000 is refused and the recorded goal stays`
+- Test: `tests/integration/launch/team-goal.test.mts`: `AC:CASE-LCH-012 an Admin sets, changes and clears the goal; a Member reads it and their write is refused with nothing saved`
+- Test: `tests/integration/launch/team-goal.test.mts`: `AC:CASE-LCH-012 a save against a stale plan is refused and the newer plan kept; the same request sent twice saves once`
+- Test: `tests/integration/launch/team-goal.test.mts`: `AC:CASE-LCH-012 a goal write touches only the launch row and its audit row; the count follows People moving in and out of Launch team`
+- Browser, behavior proof (acts and checks the result), from state no-goal:
+
+```bash
+agent-browser find role button click --name "Set goal" --exact
+agent-browser wait --load networkidle
+agent-browser press Tab
+agent-browser wait --load networkidle
+agent-browser press 3
+agent-browser wait --load networkidle
+agent-browser press 0
+agent-browser wait --load networkidle
+agent-browser press Enter
+agent-browser wait --load networkidle
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"In Launch team, of your goal\")"
+agent-browser find role button text --name "Change goal" --exact
+agent-browser find role button text --name "Clear goal" --exact
+```
 
 ### launch.progress
 

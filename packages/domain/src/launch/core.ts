@@ -44,7 +44,8 @@ export type Operation =
 	| "launch.choosePath"
 	| "launch.recordGathering"
 	| "launch.correctGathering"
-	| "launch.clearGathering";
+	| "launch.clearGathering"
+	| "launch.setTeamGoal";
 export const priorRow = z.object({ request_identity: z.unknown(), result: z.unknown() }).nullable();
 export const priorKey = (scope: Scope, key: string) =>
 	sql`prior AS (SELECT a.request_identity,a.result FROM audit_event a WHERE a.tenant_id=${scope.plantId}::uuid AND a.request_key=${key})`;

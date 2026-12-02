@@ -2218,6 +2218,10 @@
 		"limit": 5,
 		"retry": 3
 	},
+	"launch.setTeamGoal": {
+		"limit": 5,
+		"retry": 3
+	},
 	"launch.completeMilestone": {
 		"limit": 11,
 		"retry": 4,

@@ -126,3 +126,11 @@ export async function saveGathering(
 		return w.clearGathering(db, authority, { ...q, input: { reason: fields.reason } });
 	});
 }
+
+export async function setTeamGoal(
+	requestKey: string,
+	expectedRevision: string,
+	goal: unknown,
+): Promise<Outcome<DateResult>> {
+	return write((w, db, authority) => w.setTeamGoal(db, authority, { requestKey, expectedRevision, input: { goal } }));
+}

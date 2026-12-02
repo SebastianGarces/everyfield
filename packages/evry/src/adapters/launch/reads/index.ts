@@ -273,6 +273,18 @@ function entryRow(e: History["entries"][number], timeZone: string): SourceRow {
 					reason: ch.reason,
 				},
 			};
+		case "team_goal":
+			return {
+				kind: "activity",
+				id: e.id,
+				label:
+					ch.from === null
+						? `Launch-team goal set: ${ch.to}`
+						: ch.to === null
+							? `Launch-team goal cleared (was ${ch.from})`
+							: `Launch-team goal changed: ${ch.from} to ${ch.to}`,
+				fields: { ...base, change: "team_goal", from: ch.from, to: ch.to },
+			};
 	}
 }
 

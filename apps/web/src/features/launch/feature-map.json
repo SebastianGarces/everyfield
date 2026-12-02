@@ -11,7 +11,8 @@
 		"LCH-007",
 		"LCH-008",
 		"LCH-009",
-		"LCH-010"
+		"LCH-010",
+		"LCH-012"
 	],
 	"surfaces": [
 		{
@@ -304,6 +305,136 @@
 							}
 						],
 						"cases": ["CASE-LCH-001"]
+					}
+				}
+			]
+		},
+		{
+			"id": "launch.team",
+			"says": "The Launch team card: People in the Launch team stage against the launch-team goal the church records, or plainly that none is recorded.",
+			"routes": [],
+			"catalog": ["LCH-012"],
+			"reach": [
+				{
+					"link": "/launch"
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "read"
+			},
+			"states": [
+				{
+					"id": "no-goal",
+					"reach": {
+						"persona": "owner",
+						"open": "/launch",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"text": "No launch-team goal is recorded.",
+							"match": "contains"
+						},
+						{
+							"role": "button",
+							"name": "Set goal"
+						}
+					]
+				},
+				{
+					"id": "member",
+					"reach": {
+						"persona": "member",
+						"open": "/launch",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"text": "An Owner or Admin can set one.",
+							"match": "contains"
+						},
+						{
+							"absent": {
+								"role": "button",
+								"name": "Set goal"
+							}
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "team-goal",
+					"says": "The Launch team card shows the People in the Launch team stage against the goal the church records; an Owner or Admin sets, changes or clears it, and a Member only reads it.",
+					"catalog": ["LCH-012"],
+					"operations": ["launch.setTeamGoal"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/launch/team-goal.test.mts",
+								"name": "AC:CASE-LCH-012 with no goal recorded the plan shows the live Launch team count and no goal, with nothing in its place"
+							},
+							{
+								"file": "tests/integration/launch/team-goal.test.mts",
+								"name": "AC:CASE-LCH-012 the Owner sets, changes and clears the goal; each is revision-checked, read back and in Launch history with the old and new goal"
+							},
+							{
+								"file": "tests/integration/launch/team-goal.test.mts",
+								"name": "AC:CASE-LCH-012 a goal that is not a whole number from 1 to 10,000 is refused and the recorded goal stays"
+							},
+							{
+								"file": "tests/integration/launch/team-goal.test.mts",
+								"name": "AC:CASE-LCH-012 an Admin sets, changes and clears the goal; a Member reads it and their write is refused with nothing saved"
+							},
+							{
+								"file": "tests/integration/launch/team-goal.test.mts",
+								"name": "AC:CASE-LCH-012 a save against a stale plan is refused and the newer plan kept; the same request sent twice saves once"
+							},
+							{
+								"file": "tests/integration/launch/team-goal.test.mts",
+								"name": "AC:CASE-LCH-012 a goal write touches only the launch row and its audit row; the count follows People moving in and out of Launch team"
+							}
+						],
+						"cases": ["CASE-LCH-012"],
+						"browser": {
+							"state": "no-goal",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Set goal"
+									}
+								},
+								{
+									"press": "Tab"
+								},
+								{
+									"press": "3"
+								},
+								{
+									"press": "0"
+								},
+								{
+									"press": "Enter"
+								}
+							],
+							"expect": [
+								{
+									"text": "In Launch team, of your goal"
+								},
+								{
+									"role": "button",
+									"name": "Change goal"
+								},
+								{
+									"role": "button",
+									"name": "Clear goal"
+								}
+							],
+							"kind": "behavior"
+						}
 					}
 				}
 			]

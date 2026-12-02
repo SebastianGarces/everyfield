@@ -421,7 +421,8 @@ export function launchStep(options: LanguageModelV4CallOptions, text: string): L
 		const people = outputs.findLast((o) => o.operation === "people.listPeople");
 		if (!people) return call("people_read", { operation: "people.listPeople", input: { stages: ["launch_team"] } });
 		const n = Number(people.total ?? 0);
-		const goal = system.includes(LAUNCH_RULES.noGoal) ? ` ${LAUNCH_RULES.noGoal}` : "";
+		const recorded = /Your church's recorded launch-team goal is [\d,]+ (?:person|people)\./.exec(system)?.[0];
+		const goal = recorded ? ` ${recorded}` : system.includes(LAUNCH_RULES.noGoal) ? ` ${LAUNCH_RULES.noGoal}` : "";
 		return say(`${counted(n, "person is", "people are")} in Launch team.${goal}`);
 	}
 	if (asked.guests) {

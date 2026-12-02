@@ -15,8 +15,10 @@ import {
 } from "./outcome.ts";
 import { preparation } from "../oversight/health.ts";
 import { gatheringPath, gatheringProblem } from "./gathering.ts";
+import { launchTeam } from "./team-goal.ts";
 
 export * from "./gathering.ts";
+export * from "./team-goal.ts";
 export * from "./outcome.ts";
 
 export const NOTE_MAX = 2000;
@@ -118,6 +120,7 @@ export const plan = z.strictObject({
 	launch: z.strictObject({ status: launchStatus, targetDate: localDate.nullable(), revision }).nullable(),
 	path: gatheringPath,
 	revision,
+	launchTeam,
 	milestones: z.array(milestone),
 	outcome: outcome.nullable(),
 	guests,
@@ -149,6 +152,7 @@ export const launchError = z.discriminatedUnion("code", [
 	defineSafeError("invalid_gathering", { problem: gatheringProblem }, "never"),
 	defineSafeError("gathering_unavailable", {}, "refresh"),
 	defineSafeError("gathering_reached", {}, "refresh"),
+	defineSafeError("invalid_goal", {}, "never"),
 ]);
 export type LaunchError = z.infer<typeof launchError>;
 export type LaunchReply<T> = Reply<T, LaunchError>;
