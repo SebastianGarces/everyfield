@@ -45,7 +45,11 @@ export function SuggestedTasks({ data }: { data: Suggestions }) {
 	const headingId = useId();
 	const viewer = data.viewer;
 	return (
-		<section aria-labelledby={headingId} className="mx-auto mt-10 max-w-[700px] border-t border-line pt-8">
+		<section
+			aria-labelledby={headingId}
+			data-suggested-tasks={viewer.kind === "admin" ? "addable" : undefined}
+			className="mx-auto mt-10 max-w-[700px] border-t border-line pt-8"
+		>
 			<h2 id={headingId} className="font-title text-[22px] tracking-[-0.02em] text-ink">
 				Suggested tasks
 			</h2>

@@ -534,6 +534,11 @@ const VIEWS: Record<string, OpView> = {
 		empty: "No draft or scheduled message in this church matches.",
 	},
 	"tasks.list": task("Tasks"),
+	"tasks.readUpNext": task("Up next and your tasks", {
+		noun: ["item", "items"],
+		counts: "all",
+		empty: "Nothing new in Up next right now, and no open tasks.",
+	}),
 	"tasks.count": task("Task count", { icon: "tally", counts: "tally", totalOnly: true }),
 	"tasks.get": task("Task", { quiet: true, empty: "This task is not available, or you can't see it." }),
 	"tasks.statusHistory": {
@@ -2025,6 +2030,14 @@ function rowView(operation: string, row: SourceRow): RowView {
 				return { ...plain, href: text(fields.href), name: row.label, line: "From Overview", avatar: null };
 			if (operation === "evry.readWorkflowHint")
 				return { ...plain, name: row.label, line: `Say "${text(fields.say)}"`, avatar: null };
+			if (operation === "tasks.readUpNext")
+				return {
+					...plain,
+					href: text(fields.articleHref) || "/overview#up-next",
+					name: row.label,
+					line: joined(text(fields.reason), fields.suggestedBy ? `Suggested by ${text(fields.suggestedBy)}` : null),
+					avatar: null,
+				};
 			return {
 				...plain,
 				href: "/onboarding",

@@ -3,6 +3,9 @@ import { test } from "node:test";
 import {
 	approvable,
 	carryOverText,
+	DECLINED_UP_NEXT,
+	declinesQuietly,
+	mailHead,
 	approvalLeft,
 	consequence,
 	delayedText,
@@ -728,4 +731,39 @@ test("INV-native-handoff: a pipeline, program or Network Intelligence change Evr
 			{ href: "/network/intelligence", label: "Open Network Intelligence" },
 		],
 	);
+});
+
+test("INV-review-up-next: Up next and article reviews take the panel's headings, say what was saved and decline quietly", () => {
+	const plant = { kind: "plant", id: "22222222-2222-4222-8222-222222222222", label: "Hope Fellowship" };
+	const steps = (answer, n = 2) =>
+		review({
+			operation: "tasks.answerUpNext",
+			review: {
+				target: plant,
+				changes: Array.from({ length: n }, (_, i) => ({ field: `Step ${i + 1}`, before: null, after: answer })),
+				notes: [],
+			},
+		});
+	assert.equal(mailHead(steps("add"), "pending").title, "Review before adding");
+	assert.equal(mailHead(steps("later"), "pending").title, "Review before saving for later");
+	assert.equal(mailHead(steps("decline"), "pending").title, "Review before setting aside");
+	assert.equal(mailHead(steps("add"), "completed").title, "Added 2 tasks.");
+	assert.equal(mailHead(steps("add", 1), "completed").title, "Added 1 task.");
+	assert.equal(mailHead(steps("later"), "completed").title, "Saved 2 for later.");
+	assert.equal(mailHead(steps("decline"), "completed").title, "Set aside 2.");
+	const article = review({
+		operation: "tasks.addSteps",
+		review: {
+			target: { kind: "article", id: plant.id, label: "Planning Your Vision Meeting" },
+			changes: [1, 2, 3].map((n) => ({ field: `Step ${n}`, before: null, after: null })),
+			notes: [],
+		},
+		receipt: { revision: "2" },
+	});
+	assert.equal(mailHead(article, "pending").title, "Review before adding");
+	assert.equal(mailHead(article, "completed").title, "Added 2 tasks.", "skipped tasks are not counted");
+	assert.equal(mailHead(review(), "pending"), null, "other reviews keep their own heading");
+	assert.equal(DECLINED_UP_NEXT, "Okay, nothing changed.");
+	for (const op of ["tasks.answerUpNext", "tasks.addSteps", "phases.transition"]) assert.ok(declinesQuietly(op), op);
+	assert.ok(!declinesQuietly("people.updatePerson"));
 });
