@@ -3871,6 +3871,70 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.catch_up_step": {
+      "name": "catch_up_step",
+      "schema": "",
+      "columns": {
+        "plant_id": {
+          "name": "plant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step_key": {
+          "name": "step_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "catch_up_step_plant_id_plant_id_fk": {
+          "name": "catch_up_step_plant_id_plant_id_fk",
+          "tableFrom": "catch_up_step",
+          "tableTo": "plant",
+          "columnsFrom": [
+            "plant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "catch_up_step_pkey": {
+          "name": "catch_up_step_pkey",
+          "columns": [
+            "plant_id",
+            "step_key"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "catch_up_step_answer": {
+          "name": "catch_up_step_answer",
+          "value": "answer IN ('done','declined')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.church_brand_kit": {
       "name": "church_brand_kit",
       "schema": "",
@@ -26372,13 +26436,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "notified": {
-          "name": "notified",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
         "swept_at": {
           "name": "swept_at",
           "type": "timestamp with time zone",
@@ -26393,6 +26450,19 @@
         },
         "dismissed_at": {
           "name": "dismissed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notified": {
+          "name": "notified",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "catch_up_dismissed_at": {
+          "name": "catch_up_dismissed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

@@ -12,14 +12,14 @@ const upNextSource = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("global"), name: z.string() }),
 	z.strictObject({ kind: z.literal("organization"), organizationId: recordId, name: z.string() }),
 ]);
-const upNextStep = z.strictObject({
+export const upNextStep = z.strictObject({
 	key: templateKey,
 	title: z.string(),
 	reason: z.string(),
 	article: z.strictObject({ slug: z.string(), title: z.string(), source: upNextSource }).nullable(),
 });
 export const readUpNextRequest = z.strictObject({});
-const phaseRef = z.strictObject({ phase: phaseNumber, name: z.string() });
+export const phaseRef = z.strictObject({ phase: phaseNumber, name: z.string() });
 export const upNext = z.strictObject({
 	plantName: z.string(),
 	phase: phaseRef,
@@ -28,6 +28,7 @@ export const upNext = z.strictObject({
 	handled: z.boolean(),
 	moved: z.boolean(),
 	ready: z.strictObject({ next: phaseRef }).nullable(),
+	catchUp: z.strictObject({ started: phaseRef, intro: z.boolean() }).nullable(),
 });
 
 const upNextAnswer = z.enum(["add", "later", "decline", "restore"]);

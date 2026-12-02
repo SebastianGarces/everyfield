@@ -20424,6 +20424,9 @@
 				},
 				"dismissed_at": {
 					"note": ""
+				},
+				"catch_up_dismissed_at": {
+					"note": "When an Owner or Admin hid the Catch up intro card with Not now or Close Catch up (T-737); null while it shows."
 				}
 			},
 			"foreignKeys": {
@@ -20501,6 +20504,68 @@
 					"deletion": {
 						"action": "cascade",
 						"policy": "Released steps go with their plant."
+					}
+				}
+			}
+		},
+		"catch_up_step": {
+			"table": {
+				"name": "catch_up_step",
+				"domain": "tasks",
+				"purpose": "One row per earlier-phase Wiki step an Owner or Admin answered in Catch up: Already done or Not for us (T-737).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": [
+					"CAP-B-019"
+				],
+				"replaces": [],
+				"producer_work_packages": [
+					"WP-026"
+				],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": [
+						"WP-026"
+					],
+					"rule": "T-737 Catch up through Drizzle Kit."
+				},
+				"feature_ids": [
+					"PHASE-006",
+					"TSK-009",
+					"TSK-010"
+				],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tasks",
+				"invariants": [
+					"One answer per plant and step (primary key).",
+					"A step answered here is never released into Up next.",
+					"Already done creates no task and changes no phase; Undo deletes the row."
+				],
+				"revision": "Inserted by an answer, deleted by Undo.",
+				"idempotency": "The primary key makes a repeated answer of the same step a no-op.",
+				"deletion": "Holds suggestion state only; goes with its plant.",
+				"physical_verified": false
+			},
+			"columns": {
+				"plant_id": {
+					"note": ""
+				},
+				"step_key": {
+					"note": "The steps.json key of the earlier-phase step."
+				},
+				"answer": {
+					"note": "done (Already done) or declined (Not for us)."
+				},
+				"answered_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Catch up answers go with their plant."
 					}
 				}
 			}

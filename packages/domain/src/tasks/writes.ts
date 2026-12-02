@@ -34,6 +34,7 @@ import { successorOf } from "./recurrence.ts";
 import { structureWriter } from "./structure.ts";
 import type { Catalog } from "./catalog.ts";
 import { templateWriter } from "./templates.ts";
+import { catchUpWriter } from "./catchup.ts";
 import { releaseAfter, upNextWriter } from "./upnext.ts";
 
 export type ReminderSource = {
@@ -485,6 +486,7 @@ export function createTaskWriter(deps: { reminders: TaskReminders; catalog?: Cat
 		...structureWriter(reminders),
 		...templateWriter(reminders, deps.catalog),
 		...upNextWriter(),
+		...catchUpWriter(),
 		async create(tx: Tx, context: TaskContext, raw: unknown) {
 			return reply(tx, async () => {
 				const input = parse(c.createTaskRequest, raw);
