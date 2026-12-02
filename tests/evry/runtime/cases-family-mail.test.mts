@@ -108,11 +108,11 @@ test("AC:EVRY-FAMILY-COMMUNICATION the reviewed audience and words are what is h
 		rowsOf(before, "person")
 			.map((r) => `${r.label}: ${r.fields.leftOut ?? "gets it"}`)
 			.sort(),
-		["Alex Chen: gets it", "Alex Rivera: duplicate_address", "Nora Noaddress: no_address", "Sam Suppressed: gets it"],
+		["Alex Chen: gets it", "Alex Rivera: duplicate_address", "Nora Noaddress: no_address", "Sam Suppressed: blocked"],
 	);
 	assert.ok(
-		before.exclusions.some((e: string) => /blocks/.test(e)),
-		"it says it cannot see blocked addresses",
+		!before.exclusions.some((e: string) => /blocks/.test(e)),
+		"it checks blocked addresses itself, as the send review does",
 	);
 	const after = await counts(c);
 	assert.deepEqual(
