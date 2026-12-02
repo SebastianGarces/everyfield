@@ -143,7 +143,7 @@
           "status": "passed",
           "date": "2026-12-01",
           "head": "e867d2c290b22b433dd16f3432ef51b545d272f0",
-          "head_note": "Product code of origin/main e867d2c290. T-721 changes only tests/ui/parity/app.mjs (reload by navigating, for a webkit crash) and evry-rest.mjs (done-step reading in webkit) and these records.",
+          "head_note": "Product code of origin/main e867d2c290. T-721 changes only tests/ui/parity/app.mjs (reload by navigating, for a webkit crash), evry-rest.mjs (done-step reading in webkit), evry-core.mjs (row 169 waits for the Open Messages navigation it started) and these records.",
           "slices": {
             "T-713": "4587fad327",
             "T-717": "a4f340258a",
@@ -174,7 +174,8 @@
             "run.mjs": {
               "rows": 370,
               "chromium": "370/370",
-              "webkit": "370/370"
+              "webkit": "370/370",
+              "rerun": "Rerun in full after the row 169 wait fix (9147f81752): chromium 370/370, webkit 370/370; row 169 alone 5/5 in webkit"
             },
             "run.mjs --files": {
               "rows": 79,
