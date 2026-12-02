@@ -515,7 +515,7 @@ function writeOriginal(
 					${publish}, prior.n + 1, section.id, ${JSON.stringify(steps)}::jsonb
 				FROM prior CROSS JOIN section
 				WHERE (SELECT ok FROM checked)
-				RETURNING id, revision_number
+				RETURNING id, revision_number, slug
 			),
 			saved AS (
 				UPDATE article_editor_state e SET
@@ -557,6 +557,7 @@ function writeOriginal(
 				EXISTS (SELECT FROM editor) AS has_editor,
 				(SELECT revision FROM editor) AS stored_revision,
 				(SELECT revision_number FROM ins) AS written_number,
+				(SELECT slug FROM ins) AS slug,
 				(SELECT count(*)::int FROM item_ins) AS items,
 				COALESCE((SELECT state FROM saved), (SELECT state FROM created)) AS state`);
 			const row = z
@@ -566,6 +567,7 @@ function writeOriginal(
 					has_editor: z.boolean(),
 					stored_revision: z.string().nullable(),
 					written_number: z.number().int().nullable(),
+					slug: z.string().nullable(),
 					items: z.number().int(),
 					state: z.enum(["published", "draft"]).nullable(),
 				})
@@ -575,12 +577,13 @@ function writeOriginal(
 				? row.stored_revision === input.expectedRevision
 				: input.expectedRevision === "0";
 			if (!revisionOk) deny("conflict");
-			if (!row.ok || row.written_number == null || row.state == null) deny("invalid_input");
+			if (!row.ok || row.written_number == null || row.state == null || row.slug == null) deny("invalid_input");
 			return orgValue({
 				publishedRevision: publish ? row.written_number : null,
 				organizationId: owner.id,
 				additionalHistoryEntries: 1,
 				state: row.state,
+				slug: row.slug,
 			});
 		},
 	);

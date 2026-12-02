@@ -31,9 +31,11 @@ mock.module(pathToFileURL(web.resolve("next/link")).href, { defaultExport: passT
 mock.module(at("features/shell/routes.tsx"), { namedExports: { ProductFrameLayout: frame } });
 mock.module(at("server/sign-in.ts"), { namedExports: { signIn: unread } });
 mock.module(at("features/wiki/screen.tsx"), { namedExports: { WikiScreen: unread } });
+mock.module(at("features/wiki/original-screen.tsx"), { namedExports: { OriginalScreen: unread } });
 mock.module(at("features/wiki/server.ts"), {
 	namedExports: {
 		loadWiki: unread,
+		loadOriginal: unread,
 		loadPreview: async () => ({ crawler: true, allowed: true, title: "Launch basics", excerpt: "Start here." }),
 	},
 });

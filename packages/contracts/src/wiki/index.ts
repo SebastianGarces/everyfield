@@ -305,6 +305,7 @@ export const organizationArticleResult = z.strictObject({
 	publicationsAdded: z.number().int().nonnegative(),
 	invalidationCalls: z.number().int().nonnegative(),
 	state: z.enum(["published", "hide", "draft", "inherited"]).nullable(),
+	slug: z.string().optional(),
 });
 export const ORGANIZATION_BODY_LIMIT = { visible: 20_000, stored: 100_000 } as const;
 
@@ -377,6 +378,7 @@ export const organizationDraft = z.strictObject({
 const ownState = z.enum(["published", "hide", "draft"]);
 export const organizationArticlesRequest = z.strictObject({ slug: z.string().max(400).optional() });
 export const organizationArticles = z.strictObject({
+	organizationName: z.string(),
 	canWrite: z.boolean(),
 	articles: z.array(
 		z.strictObject({

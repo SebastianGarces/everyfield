@@ -4,6 +4,8 @@
 		"chrome.tsx": "SettingsGuide and WikiChrome, which settings and the shell use",
 		"fetch.ts": "the source order read that settings calls",
 		"model.ts": "articlePath, the article URL the resident view links to",
+		"prompt-card.tsx": "WikiSharingCard, the Wiki sharing prompt that Settings → Sharing shows next to an organization",
+		"prompts.ts": "sharingPrompts, the prompt read that Settings → Sharing calls",
 		"prose.tsx": "ArticleBody, which the resident reading screen renders"
 	}
 }

@@ -8,6 +8,8 @@ import {
 	relatedArticles,
 	treeModel,
 	type DefaultSourceView,
+	type OrganizationArticles,
+	type SharingPrompt,
 	type TreeModel,
 	type WikiArticle,
 	type WikiReply,
@@ -31,6 +33,7 @@ import {
 	type SourceChoice,
 	type SourceOrder,
 	type SourceRow,
+	type OriginalDraft,
 } from "./model.ts";
 import { isTransient, logFailure, logLine, type LogWord } from "@everyfield/domain/log";
 import { parseJson } from "../../server/platform/json.ts";
@@ -40,6 +43,7 @@ import { privateNoStore } from "../../server/platform/cache-control.ts";
 import type { Suggestions } from "../tasks/model.ts";
 import type { StepsView } from "./steps-editor.tsx";
 import { articleSuggestions } from "../tasks/server.ts";
+
 
 type Producer = ReturnType<typeof createWikiProducer>;
 type Mount = { db: Database; producer: Producer };
@@ -153,6 +157,8 @@ export type WikiPageData = {
 	draft: WikiDraft | null;
 	draftLost: boolean;
 	readOnlySteps: StepsView | null;
+	own: OrganizationArticles | null;
+	prompts: SharingPrompt[];
 };
 
 type WikiDraft = {
@@ -231,12 +237,15 @@ export async function loadWiki(
 	const editor = editorContext(actor);
 	const member = editing ? memberOrganization(actor) : null;
 	try {
-		const [nav, recent, marks, recommended, defaults] = await Promise.all([
+		const organization = !slug && organizationSeatOf(actor);
+		const [nav, recent, marks, recommended, defaults, own, prompts] = await Promise.all([
 			mount.producer.navigation(mount.db, actor, { source: { kind: "current" } }),
 			slug ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.bookmarksList(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.recommendForPhase(mount.db, actor, {}),
 			slug && seat.plantId && !editing ? defaultSource(mount, actor) : null,
+			organization ? ownArticles(mount, actor) : null,
+			slug || !seat.canOrder ? [] : sharingPrompts(actor),
 		]);
 		if (nav.status !== "ok") return "lost";
 		const personal = personalDefault(defaults);
@@ -270,6 +279,8 @@ export async function loadWiki(
 				draft: null,
 				draftLost: false,
 				readOnlySteps: null,
+				own: null,
+				prompts: [],
 			};
 		}
 		let article: ArticleView | null = null;
@@ -309,6 +320,8 @@ export async function loadWiki(
 					draft: null,
 					draftLost: false,
 					readOnlySteps: null,
+					own: null,
+					prompts: [],
 				};
 			}
 			const block = !viewed
@@ -457,12 +470,66 @@ export async function loadWiki(
 			draft,
 			draftLost,
 			readOnlySteps,
+			own: own === "lost" ? null : own,
+			prompts,
 		};
 	} catch (error) {
 		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "page-failed" }, error);
 		logFailure({ component: "wiki", outcome: "page-failed" }, error);
 		return "lost";
 	}
+}
+
+export async function sharingPrompts(actor: RequestActor | null): Promise<SharingPrompt[]> {
+	if (!actor || !plantContext(actor).canOrder) return [];
+	const mount = wikiMount();
+	return transient(
+		{ component: "wiki", outcome: "prompts-failed" },
+		async () => {
+			const reply = await mount.producer.readSharingPrompts(mount.db, actor);
+			return reply.status === "ok" ? reply.value.prompts : [];
+		},
+		[],
+	);
+}
+
+async function ownArticles(
+	mount: Mount,
+	actor: RequestActor,
+	slug?: string,
+): Promise<OrganizationArticles | "lost"> {
+	return transient(
+		{ component: "wiki", outcome: "own-articles-failed" },
+		async () => {
+			const reply = await mount.producer.listOrganizationArticles(mount.db, actor, slug ? { slug } : {});
+			return reply.status === "ok" ? reply.value : "lost";
+		},
+		"lost",
+	);
+}
+
+export type OriginalPage =
+	| { kind: "form"; organizationId: string; organizationName: string; sections: OrganizationArticles["sections"]; draft: OriginalDraft | null }
+	| { kind: "notice"; organizationName: string };
+
+export async function loadOriginal(slug: string | null): Promise<OriginalPage | "lost" | "signed-out" | null> {
+	const actor = await viewerActor();
+	if (!actor) return "signed-out";
+	const seat = organizationSeatOf(actor);
+	if (!seat) return null;
+	const editor = editorContext(actor);
+	if (slug !== null && !editor) return null;
+	const own = await ownArticles(wikiMount(), actor, slug ?? undefined);
+	if (own === "lost") return "lost";
+	if (!own.canWrite) return slug === null ? { kind: "notice", organizationName: own.organizationName } : null;
+	if (slug !== null && !own.editing) return null;
+	return {
+		kind: "form",
+		organizationId: seat.organization.id,
+		organizationName: own.organizationName,
+		sections: own.sections,
+		draft: own.editing,
+	};
 }
 
 export function logSearchLost<C extends string>(cause: LogWord<C>): void {

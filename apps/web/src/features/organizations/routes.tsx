@@ -21,6 +21,7 @@ import {
 import { pipelineAggregateAccessRequest } from "@everyfield/contracts/organizations";
 import { RealRespond } from "./RealRespond";
 import { RealSharing, type SharingPageData } from "./RealSharing";
+import { sharingPrompts } from "../wiki/prompts.ts";
 
 export const sharingMetadata: Metadata = { title: "Sharing and privacy", robots: { index: false, follow: false } };
 export const respondMetadata: Metadata = { title: "Connection request", robots: { index: false, follow: false } };
@@ -38,7 +39,7 @@ export async function SharingPage() {
 	if (who.kind !== "viewer") return refused;
 	const { mount: m, viewer } = who;
 	const listed = viewer.kind !== "account";
-	const [residencies, facts, targets, pipeline, aggregate, history, pending, sharing, discovery, foundations] =
+	const [residencies, facts, targets, pipeline, aggregate, history, pending, sharing, discovery, foundations, prompts] =
 		await Promise.all([
 			ownResidencyLinks(),
 			listed ? subjectFacts(m.db, viewer) : { revision: "0", zone: "UTC" },
@@ -59,6 +60,7 @@ export async function SharingPage() {
 			listed ? readPlantSharing(m.db, who.authority) : {},
 			listed ? readDiscoverySharing(m.db, who.authority) : {},
 			listed ? readSharedFoundations(m.db, who.authority) : {},
+			viewer.kind === "plant" ? sharingPrompts(who.authority) : [],
 		]);
 	if (!listed && residencies.length === 0) return refused;
 	const names = await namesFor(m.db, viewer, [
@@ -76,6 +78,7 @@ export async function SharingPage() {
 		aggregate: aggregate?.status === "ok" ? aggregate.value : null,
 		residencies,
 		connections: history ? { history, pending, sharing, discovery, foundations } : null,
+		prompts,
 	};
 	return <RealSharing data={data} />;
 }

@@ -8,6 +8,7 @@ import { editorContext, plantContext, mountFor } from "./server.ts";
 import { isTransient, logFailure } from "@everyfield/domain/log";
 import { transient, unexpected } from "../../server/platform/transient.ts";
 import { lost, nextRevision, type Lost } from "@everyfield/contracts/common";
+import { command as organizationCommand, viewerOf } from "../organizations/mount.ts";
 
 type WriteOk = {
 	status: "ok";
@@ -119,6 +120,7 @@ export type SearchResult =
 				excerpt: string | null;
 				observedFraction: string;
 				completed: boolean;
+				originalBy: string | null;
 			}[];
 			nextPage: string | null;
 	  }
@@ -230,7 +232,7 @@ export async function setFeedback(raw: unknown): Promise<FeedbackResult> {
 }
 
 export type OrgResult =
-	| { status: "ok"; revision: string; state: "published" | "hide" | "draft" | "inherited" | null }
+	| { status: "ok"; revision: string; state: "published" | "hide" | "draft" | "inherited" | null; slug: string | null }
 	| { status: "denied" }
 	| { status: "invalid" }
 	| { status: "conflict" }
@@ -244,6 +246,7 @@ const orgCommand = z.object({
 	organizationId: z.string(),
 	body: z.string().optional(),
 	steps: z.array(z.unknown()).optional(),
+	article: z.unknown().optional(),
 	cachePath: z.string().optional(),
 });
 type OrgCommand = z.output<typeof orgCommand>;
@@ -261,13 +264,17 @@ async function orgWrite(mode: "add" | "edit" | "publish" | "hide", command: OrgC
 	const editor = editorContext(ready.actor);
 	if (!editor || editor.organizationId !== command.organizationId) return { status: "denied" };
 	if (!/^(0|[1-9]\d*)$/.test(command.expectedRevision)) return { status: "invalid" };
-	if (mode !== "hide" && (!command.body || !organizationBodyFits(command.body))) return { status: "invalid" };
+	const original = mode !== "hide" && command.article !== undefined;
+	if (original ? command.body !== undefined && !organizationBodyFits(command.body) : false) return { status: "invalid" };
+	if (!original && mode !== "hide" && (!command.body || !organizationBodyFits(command.body)))
+		return { status: "invalid" };
 	const cachePath = command.cachePath?.slice(0, 400);
 	const input = {
 		articleId: command.articleId,
 		organizationId: command.organizationId,
 		...(mode === "hide" || !command.body ? {} : { body: command.body }),
 		...(mode === "hide" || !command.steps ? {} : { steps: command.steps }),
+		...(original ? { article: command.article } : {}),
 		...(cachePath ? { cachePath } : {}),
 	};
 	try {
@@ -299,7 +306,12 @@ async function orgWrite(mode: "add" | "edit" | "publish" | "hide", command: OrgC
 		} catch (refreshError) {
 			logFailure({ component: "wiki", outcome: "revalidate-failed" }, refreshError);
 		}
-		return { status: "ok", revision: nextRevision(command.expectedRevision), state: reply.value.state };
+		return {
+			status: "ok",
+			revision: nextRevision(command.expectedRevision),
+			state: reply.value.state,
+			slug: reply.value.slug ?? null,
+		};
 	} catch (error) {
 		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "organization-write-failed" }, error);
 		logFailure({ component: "wiki", outcome: "organization-write-failed" }, error);
@@ -323,4 +335,84 @@ export async function hideWikiSource(raw: unknown): Promise<OrgResult> {
 	const command = orgCommand.safeParse(raw);
 	if (!command.success || command.data.expectedRevision === "0") return { status: "invalid" };
 	return orgWrite("hide", command.data);
+}
+
+export async function saveOriginalArticle(raw: unknown): Promise<OrgResult> {
+	const command = orgCommand.safeParse(raw);
+	if (!command.success || command.data.article === undefined) return { status: "invalid" };
+	return orgWrite(command.data.expectedRevision === "0" ? "add" : "edit", command.data);
+}
+
+export async function publishOriginalArticle(raw: unknown): Promise<OrgResult> {
+	const command = orgCommand.safeParse(raw);
+	if (!command.success || command.data.article === undefined) return { status: "invalid" };
+	return orgWrite("publish", command.data);
+}
+
+export type PromptResult = { status: "ok" } | { status: "denied" } | { status: "conflict" } | Lost;
+
+const promptKey = z.object({
+	requestKey: z.string(),
+	organizationId: z.string(),
+	organizationKind: z.enum(["sending_church", "sending_network"]),
+	relationshipId: z.string(),
+	revision: z.string(),
+	consentRevision: z.string(),
+});
+
+export async function turnOnWikiSharing(raw: unknown): Promise<PromptResult> {
+	const parsed = promptKey.safeParse(raw);
+	if (!parsed.success) return { status: "denied" };
+	const v = parsed.data;
+	const who = await viewerOf();
+	if (who.kind !== "viewer") return { status: "denied" };
+	const plant = who.viewer.selected;
+	if (plant.kind !== "plant") return { status: "denied" };
+	const reply = await organizationCommand(who.mount, who.authority, plant, (tx, session, selected) =>
+		who.mount.adapter["privacy.setSharing"](tx, session, selected, {
+			requestKey: v.requestKey,
+			expectedRevision: v.revision,
+			input: {
+				plant,
+				organization: { kind: "organization", id: v.organizationId, organizationKind: v.organizationKind },
+				relationshipId: v.relationshipId,
+				expectedConsentRevision: v.consentRevision,
+				category: "wiki",
+				enabled: true,
+			},
+		}),
+	);
+	if (reply.status === "ok") {
+		refreshPrompt();
+		return { status: "ok" };
+	}
+	return reply.code === "stale_revision" ? { status: "conflict" } : { status: "denied" };
+}
+
+export async function dismissWikiSharingPrompt(organizationId: unknown): Promise<PromptResult> {
+	const id = z.string().safeParse(organizationId);
+	if (!id.success) return { status: "denied" };
+	const ready = await actorMount();
+	if (ready.status !== "ready") return ready;
+	return transient(
+		{ component: "wiki", outcome: "prompt-dismiss-failed" },
+		async () => {
+			const reply = await ready.mount.producer.dismissSharingPrompt(ready.mount.db, ready.actor, {
+				organizationId: id.data,
+			});
+			if (reply.status !== "ok") return { status: "denied" } as const;
+			refreshPrompt();
+			return { status: "ok" } as const;
+		},
+		lost,
+	);
+}
+
+function refreshPrompt() {
+	try {
+		revalidatePath("/wiki");
+		revalidatePath("/settings/sharing");
+	} catch (error) {
+		logFailure({ component: "wiki", outcome: "revalidate-failed" }, error);
+	}
 }

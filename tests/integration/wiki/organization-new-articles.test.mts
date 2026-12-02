@@ -430,7 +430,7 @@ test("an invited church plant with Wiki sharing off sees the prompt until it dis
 	assert.equal((await dismiss(c.member, org)).status, "refused");
 	const flags = sql`SELECT share_people,share_meetings,share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings
 		FROM affiliation WHERE id=${c.link(org)}`;
-	const before = await w.one(flags);
+	const before = await w.one<Record<string, boolean>>(flags);
 	assert.equal(before.share_wiki, false, "nothing changes until they turn it on");
 	assert.equal((await w.view(c.admin, articleId)).article, null);
 

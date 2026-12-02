@@ -18,6 +18,7 @@ const PROMPT_SECTION = "wiki_sharing_prompt";
 
 const listRow = z.object({
 	allowed: z.boolean(),
+	name: z.string(),
 	articles: z.unknown(),
 	sections: z.unknown(),
 	editing: z.unknown(),
@@ -52,6 +53,7 @@ export function listOrganizationArticles(db: Database | Transaction, authority: 
 			)
 			SELECT
 				EXISTS (SELECT FROM me) AS allowed,
+				(SELECT name FROM organization WHERE id = ${owner.id}::uuid) AS name,
 				COALESCE((
 					SELECT json_agg(json_build_object(
 						'articleId', o.article_id, 'slug', o.slug, 'title', o.title, 'phase', o.phase,
@@ -77,6 +79,7 @@ export function listOrganizationArticles(db: Database | Transaction, authority: 
 		const row = listRow.parse(result.rows[0]);
 		if (!row.allowed) deny("access_denied");
 		return organizationArticles.parse({
+			organizationName: row.name,
 			canWrite,
 			articles: json(row.articles),
 			sections: json(row.sections),
