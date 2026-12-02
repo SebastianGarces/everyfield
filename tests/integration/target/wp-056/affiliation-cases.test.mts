@@ -416,7 +416,9 @@ test("AC:AF-028 AC:AF-038 a new link shares the seven approved categories by def
 				assert.deepEqual(Object.keys(page.sections).sort(), SECTIONS);
 				assert.deepEqual(Object.keys(page).sort(), [
 					"assessment",
+					"guidedSteps",
 					"launch",
+					"organizationName",
 					"plant",
 					"sections",
 					"summary",
