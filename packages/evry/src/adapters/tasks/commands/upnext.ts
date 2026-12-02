@@ -1,4 +1,5 @@
 import { templateKey } from "@everyfield/contracts/tasks";
+import { articlePath } from "@everyfield/contracts/wiki";
 import { gatedTransaction } from "@everyfield/domain/operations";
 import { createTaskWriter, createTemplateReader } from "@everyfield/domain/tasks";
 import { z } from "zod";
@@ -117,7 +118,13 @@ export const addArticleSteps = reviewed<z.infer<typeof articleInput>>({
 		const me = (await accountNamer(context, actor, "any"))(["me"]).ids[0] ?? actor.accountId;
 		return card(
 			{
-				target: { kind: "article", id: v.articleId, label: found.article.title },
+				target: {
+					kind: "article",
+					id: found.article.revisionId,
+					label: found.article.title,
+					articleId: found.article.articleId,
+					href: articlePath(found.article.slug),
+				},
 				changes: open.map((s) => ({ field: s.title, before: null, after: s.subtasks.length ? s.subtasks : null })),
 				notes: [UP_NEXT_NOTES.article(found.article.title, sourceName)],
 				...(open.length ? {} : { refusal: "Every task from this article is already in your list." }),

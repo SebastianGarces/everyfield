@@ -74,6 +74,7 @@
 			"actor": "admin",
 			"ask": "Add \"Confirm the venue\" to my tasks",
 			"calls": ["tasks.readUpNext"],
+			"answer": ["I prepared a review. Nothing changes until you approve it."],
 			"proposal": {
 				"operation": "tasks.answerUpNext",
 				"target": "Hope Fellowship",
@@ -132,6 +133,7 @@
 			"actor": "owner",
 			"ask": "Set \"Set the vision meeting date and time\" to later",
 			"calls": ["tasks.readUpNext"],
+			"answer": ["I prepared a review. Nothing changes until you approve it."],
 			"proposal": {
 				"operation": "tasks.answerUpNext",
 				"target": "Hope Fellowship",
@@ -163,6 +165,7 @@
 			"actor": "owner",
 			"ask": "\"Decide whether the meeting needs childcare, and arrange it if so\" is not for us",
 			"calls": ["tasks.readUpNext"],
+			"answer": ["I prepared a review. Nothing changes until you approve it."],
 			"proposal": {
 				"operation": "tasks.answerUpNext",
 				"target": "Hope Fellowship",
@@ -203,6 +206,7 @@
 			"ask": "Add tasks from this article",
 			"article": true,
 			"calls": [],
+			"answer": ["I prepared a review. Nothing changes until you approve it."],
 			"proposal": {
 				"operation": "tasks.addSteps",
 				"target": "Planning Your Vision Meeting",
