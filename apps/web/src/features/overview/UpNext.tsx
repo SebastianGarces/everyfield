@@ -23,8 +23,8 @@ const FAILED = "Couldn't save that. Try again.";
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 const JOURNEY = "/intelligence/journey";
 const FINDING = {
-	attention: ["Brought forward because Plant Intelligence marks ", " for attention."],
-	watch: ["Brought forward because Plant Intelligence is watching ", "."],
+	attention: ["Moved up because Plant Intelligence marks ", " for attention."],
+	watch: ["Moved up because Plant Intelligence is watching ", "."],
 } as const;
 
 const articleHref = (a: NonNullable<UpNextStep["article"]>) =>

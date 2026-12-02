@@ -101,11 +101,11 @@ test("a brought-forward step names its lens and links it in Plant Intelligence; 
 			],
 		);
 		const lines = view.byTag("P").map((p) => p.textContent);
-		assert.ok(lines.includes("Brought forward because Plant Intelligence marks Prayer for attention."));
-		assert.ok(lines.includes("Brought forward because Plant Intelligence is watching Core Group Cohesion."));
-		assert.equal(lines.filter((l) => l.startsWith("Brought forward")).length, 2, "the first step has no line");
+		assert.ok(lines.includes("Moved up because Plant Intelligence marks Prayer for attention."));
+		assert.ok(lines.includes("Moved up because Plant Intelligence is watching Core Group Cohesion."));
+		assert.equal(lines.filter((l) => l.startsWith("Moved up")).length, 2, "the first step has no line");
 		assert.doesNotMatch(
-			lines.filter((l) => l.startsWith("Brought forward")).join(" "),
+			lines.filter((l) => l.startsWith("Moved up")).join(" "),
 			/\b(score|grade|behind|required|missing|\d+)\b/i,
 		);
 		await view.unmount();
