@@ -42,6 +42,7 @@ const LAUNCH_OPERATIONS = [
 	"launch.saveDebriefDraft",
 	"launch.saveDebriefSummaryDraft",
 	"launch.correctGuestAttendance",
+	"launch.setTeamGoal",
 ] as const;
 export type LaunchOperation = (typeof LAUNCH_OPERATIONS)[number];
 export const isLaunch = (operation: Operation): operation is LaunchOperation => operation.startsWith("launch.");
@@ -492,6 +493,7 @@ const FIELD_LABEL: Record<string, string> = {
 	adultClassification: "Age group",
 	columnPlace: "Place in column",
 	guestsNamed: "Guests named",
+	launchTeamGoal: "Launch-team goal",
 	reason: "Reason",
 	photo: "Photo",
 	state: "Status",
@@ -1279,6 +1281,7 @@ const TITLE: Record<Operation, string> = {
 	"launch.saveDebriefDraft": "Save the Launch debrief draft",
 	"launch.saveDebriefSummaryDraft": "Save the Launch summary draft",
 	"launch.correctGuestAttendance": "Correct a Launch Sunday guest",
+	"launch.setTeamGoal": "Change the launch-team goal",
 	"intelligence.requestRefresh": "Refresh Plant Intelligence",
 	"intelligence.submitFeedback": "Rate a finding",
 	"development.draftNextVersion": "Draft the next version",

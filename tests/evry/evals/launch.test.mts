@@ -31,6 +31,7 @@ import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
 import { seatedNotificationService } from "../../../packages/domain/src/jobs/seated-notifications.ts";
 import { launchNotices } from "../../../apps/web/src/features/launch/notices.ts";
 import { ACTOR_SPECS, evalDatabase, PLANT, seedHope } from "./golden-church.mts";
+import { RECORDED } from "./golden-harness.mts";
 import {
 	authorityOf,
 	COMPLETED,
@@ -63,7 +64,7 @@ import {
 } from "./launch-church.mts";
 
 type Change = { field: string; before: unknown; after: unknown };
-type Expected = { operation: string; target: string; changes?: Change[]; notes?: string[] };
+type Expected = { operation: string; target: string; changes?: Change[]; notes?: string[]; refusal?: string };
 type Case = {
 	id: string;
 	criterion: number;
@@ -91,6 +92,7 @@ type Case = {
 	stop?: string;
 	forbid?: string[];
 	unchanged?: true;
+	goal?: number | null;
 };
 const { cases } = JSON.parse(readFileSync(new URL("./launch.cases.json", import.meta.url), "utf8")) as {
 	cases: Case[];
@@ -303,6 +305,43 @@ const outcomeNow = async () => {
 		submitted: p.debrief?.submitted?.answers ?? null,
 		draft: p.debrief?.draft?.answers ?? null,
 	};
+};
+const launchRow = async () =>
+	(await admin.execute(sql`SELECT to_jsonb(l) AS row FROM launch l WHERE plant_id=${PLANT}`)).rows[0]?.row ?? null;
+const goalAudits = async () =>
+	(
+		await admin.execute(sql`SELECT before_value AS before,after_value AS after,metadata->>'event' AS event,
+			actor_id::text AS actor FROM audit_event WHERE tenant_id=${PLANT} AND action='launch.changed'
+			AND metadata->>'event' LIKE 'team_goal_%' ORDER BY recorded_at,id`)
+	).rows;
+const footprint = async () =>
+	(
+		await admin.execute(sql`SELECT
+		(SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'stage',stage,'state',state,'revision',revision::text) ORDER BY id),'[]')
+			FROM person WHERE tenant_id=${PLANT}) people,
+		(SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'status',status,'due',due_date,'revision',revision::text) ORDER BY id),'[]')
+			FROM task WHERE plant_id=${PLANT}) tasks,
+		(SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'done',completed_at,'revision',revision::text) ORDER BY id),'[]')
+			FROM launch_milestone WHERE plant_id=${PLANT}) milestones,
+		(SELECT count(*)::int FROM phase_transition WHERE plant_id=${PLANT}) moves,
+		(SELECT jsonb_build_object('phase',phase,'material',material_revision::text) FROM plant WHERE id=${PLANT}) plant,
+		(SELECT to_jsonb(l)-'team_goal'-'revision' FROM launch l WHERE plant_id=${PLANT}) launch,
+		(SELECT count(*)::int FROM audit_event WHERE tenant_id=${PLANT} AND action<>'launch.changed'
+			AND action NOT LIKE 'evry.%') other_audits,
+		(SELECT count(*)::int FROM notice WHERE tenant_id=${PLANT}) notices`)
+	).rows[0];
+const goalOnPlan = async (goal: number | null) => {
+	const plan = await planOf(db);
+	assert.equal(
+		(
+			await writer.setTeamGoal(db, await authorityOf(db, "owner"), {
+				requestKey: randomUUID(),
+				expectedRevision: plan.launch?.revision ?? plan.revision,
+				input: { goal },
+			})
+		).status,
+		"ok",
+	);
 };
 const namedGuests = async () => ((await planOf(db)).guests.named ?? []).map((g) => g.displayName).sort();
 const entriesOf = async (kind: "guest" | "outcome") =>
@@ -799,6 +838,53 @@ const SETTLED: Record<
 			assert.equal(await livePeople(), kept.people);
 		},
 	},
+	"LAU-70": {
+		before: async () => {
+			assert.deepEqual(await launchRow(), kept.launchRow, "the launch row is unchanged before approval");
+			assert.equal((await planOf(db)).launchTeam.goal, null, "the Launch plan still shows no goal");
+			kept.goal = (await goalAudits()).length;
+		},
+		after: async () => {
+			const entry = (await journal()).value.entries.find((e) => e.change.kind === "team_goal");
+			assert.deepEqual(
+				[entry?.actor?.displayName, entry?.change],
+				["Nate Ellis", { kind: "team_goal", from: null, to: 30 }],
+			);
+			const audits = await goalAudits();
+			assert.equal(audits.length, Number(kept.goal) + 1, "one audit row");
+			assert.deepEqual(audits.at(-1), {
+				before: { teamGoal: null },
+				after: { teamGoal: 30 },
+				event: "team_goal_set",
+				actor: ACTOR_SPECS.owner.account,
+			});
+		},
+	},
+	"LAU-72": {
+		after: async () => {
+			const entry = (await journal()).value.entries.find((e) => e.change.kind === "team_goal");
+			assert.deepEqual(entry?.change, { kind: "team_goal", from: 30, to: 40 });
+		},
+	},
+	"LAU-80": {
+		after: async () => {
+			const entry = (await journal()).value.entries.find((e) => e.change.kind === "team_goal");
+			assert.deepEqual(
+				[entry?.actor?.displayName, entry?.change],
+				["Lena Park", { kind: "team_goal", from: 40, to: 45 }],
+			);
+		},
+	},
+	"LAU-81": {
+		before: async () => goalOnPlan(48),
+		after: async (p) => {
+			const card = await readReview(db, await actorOf("owner"), p!.id);
+			assert.deepEqual(
+				[card.receipt?.code, card.receipt?.current],
+				["revision_conflict", [{ id: PLANT, label: "Launch-team goal", value: "48 people" }]],
+			);
+		},
+	},
 	"LAU-19": {
 		after: async (p) => {
 			const shown = p!.review.changes.find((c) => c.field === "summary")?.after;
@@ -807,12 +893,19 @@ const SETTLED: Record<
 	},
 };
 const kept: {
+	launchRow?: unknown;
+	goal?: unknown;
 	untouched?: unknown;
 	people?: number;
 	notices?: { owner: number; admin: number };
 	outcome?: unknown;
 	guests?: string[];
 } = {};
+
+async function goalIs(c: Case) {
+	if (c.goal !== undefined)
+		assert.deepEqual((await planOf(db)).launchTeam, { count: 14, goal: c.goal }, `${c.id} goal`);
+}
 
 async function unloadable(body: () => Promise<void>) {
 	await admin.execute(sql`ALTER TABLE launch RENAME TO launch_unloadable`);
@@ -843,6 +936,7 @@ test("INV-evry-launch: every Launch case passes on the scripted model, and each 
 		previous = conversation;
 		let turn!: Awaited<ReturnType<typeof ask>>;
 		const was = c.unchanged ? await standing() : null;
+		kept.launchRow = await launchRow();
 		const run = async () => {
 			turn = await ask(actor, conversation, c.ask);
 		};
@@ -859,6 +953,7 @@ test("INV-evry-launch: every Launch case passes on the scripted model, and each 
 		if (!cards.length) {
 			assert.equal(turn.proposals.length, 0, `${c.id} prepares no review`);
 			await SETTLED[c.id]?.after?.();
+			await goalIs(c);
 			continue;
 		}
 		assert.equal(turn.proposals.length, cards.length, `${c.id} prepares ${cards.length}: ${turn.answer}`);
@@ -867,7 +962,13 @@ test("INV-evry-launch: every Launch case passes on the scripted model, and each 
 			assert.equal(proposal.operation, expected.operation, c.id);
 			assert.equal(proposal.status, "pending", `${c.id}: nothing runs before approval`);
 			assert.equal(proposal.review.target?.label, expected.target, `${c.id} target`);
-			assert.equal(proposal.review.refusal, undefined, `${c.id} refusal`);
+			assert.equal(proposal.review.refusal, expected.refusal, `${c.id} refusal`);
+			if (expected.refusal)
+				await assert.rejects(
+					approveProposal(db, actor, proposal.id, { revision: proposal.revision, digest: proposal.digest }, null),
+					{ code: "review_closed" },
+					`${c.id} a refused card can't be approved`,
+				);
 			if (expected.changes) assert.deepEqual(proposal.review.changes, expected.changes, `${c.id} changes`);
 			for (const line of expected.notes ?? [])
 				assert.ok(
@@ -876,7 +977,10 @@ test("INV-evry-launch: every Launch case passes on the scripted model, and each 
 				);
 		}
 		await SETTLED[c.id]?.before?.(turn.proposals[0]);
-		if (!c.approve) continue;
+		if (!c.approve) {
+			await goalIs(c);
+			continue;
+		}
 		for (const [n, proposal] of turn.proposals.entries()) {
 			assert.equal(await approveAndRun(actor, proposal), c.outcome, c.id);
 			const done = await readReview(db, actor, proposal.id);
@@ -884,7 +988,37 @@ test("INV-evry-launch: every Launch case passes on the scripted model, and each 
 			await SETTLED[c.id]?.each?.(n, proposal);
 		}
 		await SETTLED[c.id]?.after?.(turn.proposals[0]);
+		await goalIs(c);
 	}
+});
+
+test("AC:CASE-LCH-012 an approved Evry goal card saves once through the Launch plan's write, a stale card is refused, and only the launch row and one audit row change", async () => {
+	const owner = await actorOf("owner");
+	await goalOnPlan(20);
+	const stale = (await propose(owner, "launch.setTeamGoal", { goal: 77 }))!;
+	assert.deepEqual(stale.review.changes, [{ field: "launchTeamGoal", before: "20 people", after: "77 people" }]);
+	await goalOnPlan(66);
+	assert.equal(await approveAndRun(owner, stale), "refused");
+	assert.deepEqual(
+		[(await readReview(db, owner, stale.id)).receipt?.code, (await planOf(db)).launchTeam.goal],
+		["revision_conflict", 66],
+		"the newer goal is kept",
+	);
+
+	const card = (await propose(owner, "launch.setTeamGoal", { goal: 88 }))!;
+	const before = await footprint();
+	const audits = (await goalAudits()).length;
+	const revision = (await planOf(db)).launch!.revision;
+	assert.equal(await approveAndRun(owner, card), "completed");
+	const again = await approveProposal(db, owner, card.id, { revision: card.revision, digest: card.digest }, null);
+	assert.deepEqual([again.replayed, again.proposal.outcome], [true, "completed"], "a second approval replays");
+	assert.deepEqual(await claimDue(db, ["evry_effect"], 1, 60), [], "and queues nothing");
+	assert.equal((await goalAudits()).length, audits + 1, "saved once, with one audit row");
+	assert.deepEqual(await footprint(), before, "no person, stage, task, milestone, phase or other launch field changed");
+	assert.deepEqual(
+		[(await planOf(db)).launchTeam, (await planOf(db)).launch!.revision],
+		[{ count: 14, goal: 88 }, String(BigInt(revision) + 1n)],
+	);
 });
 
 test("INV-evry-launch-tools: only an Owner or Admin may propose a Launch change, and only an approved card completes a milestone", async () => {
@@ -918,6 +1052,7 @@ test("INV-evry-launch-tools: only an Owner or Admin may propose a Launch change,
 			"launch.reopenMilestone",
 			"launch.addGuestAttendance",
 			"launch.correctOutcome",
+			"launch.setTeamGoal",
 		])
 			assert.equal(proposes.includes(op), who !== "member", `${who} ${op}`);
 		assert.match(
@@ -938,6 +1073,7 @@ test("INV-evry-launch-tools: only an Owner or Admin may propose a Launch change,
 			),
 		);
 	}
+	assert.equal(RECORDED("launch.setTeamGoal"), false, "the goal card waits for the next batched re-record");
 	assert.ok(LAUNCH_RULES.ownerOnly.startsWith("Only an Owner or Admin can change the Launch plan"));
 	assert.equal(LINKED_TASK, "Send the press release to local media");
 });

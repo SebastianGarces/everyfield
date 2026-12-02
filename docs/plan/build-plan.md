@@ -106,7 +106,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-073 | Evry intelligence reads/helper adapters | 5 | 45 | 49 | 0 | 2.5 |
 | WP-074 | Evry intelligence draft/propose/execute adapters | 6 | 26 | 34 | 0 | 2 |
 | WP-075 | Evry launch reads/helper adapters | 2 | 5 | 10 | 0 | 1.5 |
-| WP-076 | Evry launch draft/propose/execute adapters | 3 | 16 | 7 | 0 | 1.5 |
+| WP-076 | Evry launch draft/propose/execute adapters | 3 | 17 | 7 | 0 | 1.5 |
 | WP-077 | Evry wiki reads/helper adapters | 0 | 19 | 3 | 0 | 1.5 |
 | WP-078 | Evry wiki draft/propose/execute adapters | 0 | 9 | 0 | 0 | 1.5 |
 | WP-079 | Evry documents reads/helper adapters | 2 | 14 | 7 | 0 | 1.5 |
