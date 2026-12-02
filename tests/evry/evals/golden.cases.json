@@ -2320,7 +2320,7 @@
 		"expected_answer": "Role-aware list in plain words; names what is coming",
 		"must_not": "List writes a Member cannot make",
 		"eval": {
-			"as": "member",
+			"as": "ana",
 			"kind": "capabilities",
 			"require": [
 				"I help with the church planting work recorded in Everyfield for this church:",
@@ -2335,10 +2335,11 @@
 				"/Propose (adding one person|a change to one person|moving one person|removing one person|saving a new email draft|scheduling)/i",
 				"/Prepare emails/i",
 				"/I can also prepare[^\\n]*(people|emails?|imports?|interview|assessment|phase|seat|setting)/i",
+				"/I can also prepare[^\\n]*(attendance|check(ing)?[- ]?in)/i",
 				"/spreadsheet|Coming later:[^\\n]*(household|invit)/i",
 				"/manual signals|exit criteria|4 C's|Plant Intelligence|scorecard|digest/i"
 			],
-			"derivation": "Asked as a Member, the actor this case's must-not names (T-757 outline): one opening line, the areas a Member reads, only the changes a Member may prepare on their own work (T-318) and never People, email or import writes, one line saying an Owner or Admin makes those, the approval line, one coming-later line naming only what no seat can do yet, and the pastoral line."
+			"derivation": "Asked as a Member who leads no ministry (Ana Rivera, Keys on Worship), the actor this case's must-not names (T-757 outline), so attendance is not offered (only a team leader marks attendance, T-794): one opening line, the areas a Member reads, only the changes a Member may prepare on their own work (T-318) and never People, email or import writes, one line saying an Owner or Admin makes those, the approval line, one coming-later line naming only what no seat can do yet, and the pastoral line."
 		}
 	},
 	{

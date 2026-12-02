@@ -230,7 +230,7 @@ const MEMBER_MEETINGS_WRITES = [
 ];
 const MEETINGS_WRITES = Object.keys(MEETINGS_COMMANDS);
 
-test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-01 pastoral requests get the fixed boundary before any tool; capabilities follow the current catalog and the role, with what is coming later", async () => {
+test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-01 pastoral requests get the fixed boundary before any tool; capabilities follow the current catalog, the role and whether a Member leads a team, with what is coming later", async () => {
 	const owner = await actor("owner");
 	const pastoral = await ask(
 		owner,
@@ -271,22 +271,40 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-0
 		].join("\n"),
 	);
 	const member = await actor("member");
-	const asked = await ask(member, "hi! what are you able to do?");
-	assert.equal(await work(), "succeeded");
-	const memberAnswer = (await events(member, asked)).text;
-	assert.equal(
-		memberAnswer,
+	const memberAnswer = async () => {
+		const asked = await ask(member, "hi! what are you able to do?");
+		assert.equal(await work(), "succeeded");
+		return (await events(member, asked)).text;
+	};
+	const memberText = (changes: string) =>
 		[
 			opening,
 			...areas,
 			"",
-			"I can also prepare a few changes of your own: completing or reopening your tasks and checklists, recording how a follow-up went, your RSVPs, taking attendance, Wiki bookmarks and your own notifications.",
+			`I can also prepare a few changes of your own: completing or reopening your tasks and checklists, recording how a follow-up went, your RSVPs, ${changes}Wiki bookmarks and your own notifications.`,
 			"Changes to people, emails and imports are made by an Owner or Admin of this church.",
 			approve,
 			"Coming later: finding who was added in a given week or month.",
 			noCounsel,
-		].join("\n"),
-	);
+		].join("\n");
+	assert.equal(await memberAnswer(), memberText(""), "a Member who leads no team is not offered attendance");
+	const [leaderPerson, team] = [randomUUID(), randomUUID()];
+	await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,created_at,stage,adult_classification,commitment_state,pipeline_position,state,linked_account_id)
+		VALUES(${leaderPerson},${plant},${plant},'Team Leader','other',clock_timestamp(),'attendee','unknown','unknown',9,'live',${accounts.member.id})`);
+	await admin.execute(sql`INSERT INTO team(id,plant_id,name,state,sort_order,leader_person_id,leader_source)
+		VALUES(${team},${plant},'Greeters','active',1,${leaderPerson},'explicit')`);
+	try {
+		assert.equal(
+			await memberAnswer(),
+			memberText("taking attendance at your team's meetings, "),
+			"a Member who leads a live team is offered attendance at that team's meetings",
+		);
+		await admin.execute(sql`UPDATE team SET archived_at=clock_timestamp() WHERE id=${team}`);
+		assert.equal(await memberAnswer(), memberText(""), "an archived team gives no attendance");
+	} finally {
+		await admin.execute(sql`DELETE FROM team WHERE id=${team}`);
+		await admin.execute(sql`DELETE FROM person WHERE id=${leaderPerson}`);
+	}
 	const seatless = await actor("seatless");
 	const none = await ask(seatless, "What can you do for me?");
 	assert.equal(await work(), "succeeded");

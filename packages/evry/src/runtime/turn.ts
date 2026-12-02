@@ -7,7 +7,7 @@ import { stepPointer } from "../adapters/tasks/reads/upnext.ts";
 import { liveRowKeys } from "../conversations/liveness.ts";
 import type { ReadAdapter, SourceResult } from "../catalog/types.ts";
 import { sameContext, type EvryActor } from "../context/actor.ts";
-import { resolveSelf } from "../context/self.ts";
+import { resolveLeadsTeam, resolveSelf } from "../context/self.ts";
 import { resolveResidency } from "../context/residency.ts";
 import {
 	BOUNDARY_TEXT,
@@ -178,7 +178,12 @@ async function run(
 		usage.outputTokens += classified.usage.outputTokens ?? 0;
 		if (classified.kind !== "application") {
 			stop = classified.kind === "capabilities" ? "completed" : "policy_boundary";
-			text = classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind];
+			const leads =
+				classified.kind === "capabilities" &&
+				actor.role === "member" &&
+				(await traced("team leader", () => resolveLeadsTeam(db, actor)));
+			text =
+				classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor, leads) : BOUNDARY_TEXT[classified.kind];
 			const pointer = classified.kind === "pastoral_boundary" ? await stepPointer(db, actor, request) : null;
 			if (pointer) text = `${text} ${pointer}`;
 			await save("assistant_text", { text });

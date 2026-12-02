@@ -327,10 +327,10 @@ const PHASE_TOOLS = {
 	writes: ["phases.declare", "phases.transition", "signals.attest", "signals.correct", "signals.reaffirm"],
 };
 
-test("AC:META-01 a church seat's capabilities answer is short and plain, names only the changes its catalog offers, and names what is coming later", () => {
-	const answer = (role: EvryActor["role"], offered?: (op: string) => boolean) => {
+test("AC:META-01 a church seat's capabilities answer is short and plain, names only the changes its catalog offers, offers attendance only to a Member who leads a team, and names what is coming later", () => {
+	const answer = (role: EvryActor["role"], offered?: (op: string) => boolean, leadsTeam?: boolean) => {
 		const seat = as("plant", role);
-		return capabilitiesAnswer(offered ? readCatalog(seat, offered) : readCatalog(seat), seat);
+		return capabilitiesAnswer(offered ? readCatalog(seat, offered) : readCatalog(seat), seat, leadsTeam);
 	};
 	const lineOf = (text: string, start: string) => text.split("\n").filter((l) => l.startsWith(start));
 	const owner = answer("owner");
@@ -349,8 +349,17 @@ test("AC:META-01 a church seat's capabilities answer is short and plain, names o
 		"I can also prepare changes for your approval: people, stage moves, emails, tasks and follow-ups, meetings, ministries, the launch plan and church settings.",
 	]);
 	assert.deepEqual(lineOf(member, "I can also prepare"), [
-		"I can also prepare a few changes of your own: completing or reopening your tasks and checklists, recording how a follow-up went, your RSVPs, taking attendance, Wiki bookmarks and your own notifications.",
+		"I can also prepare a few changes of your own: completing or reopening your tasks and checklists, recording how a follow-up went, your RSVPs, Wiki bookmarks and your own notifications.",
 	]);
+	assert.doesNotMatch(member, /attendance|check(ing)?[- ]?in/i);
+	const leader = answer("member", undefined, true);
+	assert.deepEqual(lineOf(leader, "I can also prepare"), [
+		"I can also prepare a few changes of your own: completing or reopening your tasks and checklists, recording how a follow-up went, your RSVPs, taking attendance at your team's meetings, Wiki bookmarks and your own notifications.",
+	]);
+	const others = (text: string) => text.split("\n").filter((l) => !l.startsWith("I can also prepare"));
+	assert.deepEqual(others(leader), others(member));
+	assert.equal(answer("owner", undefined, true), owner);
+	assert.equal(answer("admin", undefined, true), owner);
 	assert.deepEqual(lineOf(member, "Changes to people"), [
 		"Changes to people, emails and imports are made by an Owner or Admin of this church.",
 	]);

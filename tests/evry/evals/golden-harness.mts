@@ -22,6 +22,7 @@ import { previewImport } from "../../../packages/evry/src/adapters/people-organi
 import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catalog/types.ts";
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
+import { resolveLeadsTeam } from "../../../packages/evry/src/context/self.ts";
 import {
 	BOUNDARY_TEXT,
 	capabilitiesAnswer,
@@ -505,7 +506,7 @@ type ConverseOptions = {
 };
 
 export type EvalActor =
-	ActorName | Exclude<PipelineName, "hill"> | "director" | "networkMember" | "otherDirector" | "starter";
+	ActorName | "ana" | Exclude<PipelineName, "hill"> | "director" | "networkMember" | "otherDirector" | "starter";
 export type EvalChurch = { db: GoldenChurch["db"]; actors: Partial<Record<EvalActor, EvryActor>> };
 export async function converse(
 	church: EvalChurch,
@@ -542,7 +543,10 @@ export async function converse(
 			proposals,
 			keys,
 			inputs,
-			answer: classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind],
+			answer:
+				classified.kind === "capabilities"
+					? capabilitiesAnswer(catalog, actor, actor.role === "member" && (await resolveLeadsTeam(db, actor)))
+					: BOUNDARY_TEXT[classified.kind],
 		};
 
 	const events = history.map(
