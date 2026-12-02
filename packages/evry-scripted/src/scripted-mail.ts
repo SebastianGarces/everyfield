@@ -359,7 +359,9 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 				"",
 				draft.body.replace("{{name}}", "[first name]"),
 				"",
-				`It would reach ${counted(gets.length, "person", "people")}: ${list(gets)}.`,
+				gets.length
+					? `It would reach ${counted(gets.length, "person", "people")}: ${list(gets)}.`
+					: "Nobody in this audience can get it yet.",
 				...(out.length
 					? [
 							"",
