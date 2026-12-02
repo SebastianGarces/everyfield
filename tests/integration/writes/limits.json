@@ -2409,5 +2409,11 @@
 	},
 	"tasks.dismissPhaseReady": {
 		"limit": 1
+	},
+	"tasks.answerCatchUp": {
+		"limit": 2
+	},
+	"tasks.dismissCatchUp": {
+		"limit": 1
 	}
 }

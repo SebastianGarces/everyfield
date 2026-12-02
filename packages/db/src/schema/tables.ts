@@ -4528,6 +4528,7 @@ export const up_next_plant = pgTable(
 		dismissed_phase: integer("dismissed_phase"),
 		dismissed_at: timestamp("dismissed_at", { withTimezone: true, mode: "date" }),
 		notified: integer("notified").notNull().default(0),
+		catch_up_dismissed_at: timestamp("catch_up_dismissed_at", { withTimezone: true, mode: "date" }),
 	},
 	(): PgTableExtraConfigValue[] => [
 		check("up_next_plant_releases", sql`releases >= 0`),
@@ -4561,6 +4562,21 @@ export const up_next_step = pgTable(
 			sql`(answer IS NULL) = (answered_at IS NULL) AND (answer IS NULL) = (answered_phase IS NULL)`,
 		),
 		index("up_next_step_release").using("btree", t.plant_id.asc().nullsLast(), t.released_at.asc().nullsLast()),
+	],
+);
+export const catch_up_step = pgTable(
+	"catch_up_step",
+	{
+		plant_id: uuid("plant_id")
+			.notNull()
+			.references(() => plant.id, { onDelete: "cascade" }),
+		step_key: text("step_key").notNull(),
+		answer: text("answer", { enum: ["done", "declined"] }).notNull(),
+		answered_at: timestamp("answered_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "catch_up_step_pkey", columns: [t.plant_id, t.step_key] }),
+		check("catch_up_step_answer", sql`answer IN ('done','declined')`),
 	],
 );
 export const record = pgTable(

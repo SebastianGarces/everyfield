@@ -4812,6 +4812,21 @@
       "requirement": "REQ-TSK-009",
       "operation": "tasks.readArticleSteps",
       "reason": "T-738: sending church and network task lists on their article copies."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.readCatchUp",
+      "reason": "T-737: Catch up for church plants that start partway through."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.answerCatchUp",
+      "reason": "T-737: Catch up for church plants that start partway through."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.dismissCatchUp",
+      "reason": "T-737: Catch up for church plants that start partway through."
     }
   ],
   "rule_additions": [
@@ -4892,6 +4907,24 @@
       "operation": "tasks.answerUpNext",
       "rule": "Checklist means actual one-level child Task rows with optional assignee and own status/history, no child deadlines/recurrence/obligation/contact hooks. No separate public bare checkbox command or competing completion state. Template/editor definitions are inert before reviewed instantiation; recurring parent creates fresh/reset real children only.",
       "reason": "T-736: Add makes a task with the step's subtasks as one-level child tasks."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.readCatchUp",
+      "rule": "Visible to plant_owner and plant_admin of a plant with earlier phases only: the steps of phases it never worked in Everyfield, grouped by phase, with their reason and article; no dates.",
+      "reason": "T-737: Catch up for church plants that start partway through."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.answerCatchUp",
+      "rule": "Already done and Not for us store an answer per step and create no task and move no phase; Add creates undated tasks for the caller; Undo deletes the answers; a Member is refused with nothing changed.",
+      "reason": "T-737: Catch up for church plants that start partway through."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.dismissCatchUp",
+      "rule": "Hides the Catch up intro card for every Owner and Admin; adds and marks nothing.",
+      "reason": "T-737: Catch up for church plants that start partway through."
     }
   ],
   "operation_additions": [
@@ -5314,6 +5347,21 @@
       "id": "tasks.readArticleSteps",
       "requirement": "REQ-TSK-009",
       "reason": "T-738: a reader sees the suggested steps of the article source they opened, Everyfield's or an organization's."
+    },
+    {
+      "id": "tasks.readCatchUp",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-737: Owners and Admins read the earlier phases' steps in Catch up."
+    },
+    {
+      "id": "tasks.answerCatchUp",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-737: Already done, Not for us, Add and Undo on Catch up steps, one or many at a time."
+    },
+    {
+      "id": "tasks.dismissCatchUp",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-737: an Owner or Admin hides the Catch up intro card."
     }
   ],
   "shared_rewrites": {

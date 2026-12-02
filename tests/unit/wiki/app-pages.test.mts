@@ -8,6 +8,7 @@ const app = fileURLToPath(new URL("../../../apps/web/src/app/(product)/(frame)/"
 const SETTINGS = ["church", "brand", "notifications", "wiki", "account"].map((section) => `/settings/${section}`);
 const NOT_A_CHURCH_PAGE =
 	/^\/(?:network|assessment-review|feedback\/triage|me\/check-in|my-discovery|settings\/\[section\])(?:\/|$)/;
+const NOT_FOR_EVRY_YET = new Set(["/overview/catch-up"]);
 
 test("INV-page: the pages Evry can be told about are exactly the app's church pages", () => {
 	const routes = globSync("**/page.tsx", { cwd: app })
@@ -20,7 +21,7 @@ test("INV-page: the pages Evry can be told about are exactly the app's church pa
 					.filter((part) => !/^[(@]/.test(part))
 					.join("/"),
 		)
-		.filter((route) => !NOT_A_CHURCH_PAGE.test(route));
+		.filter((route) => !NOT_A_CHURCH_PAGE.test(route) && !NOT_FOR_EVRY_YET.has(route));
 	assert.deepEqual(APP_PAGES.map((page) => page.route).sort(), [...new Set([...routes, ...SETTINGS, "/wiki"])].sort());
 });
 

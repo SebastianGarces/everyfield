@@ -70,9 +70,9 @@
   "contract_status": "Reviewed starting design; builders may change it through a reviewed migration.",
   "as_of": "2026-10-17",
   "implementation_authorized": false,
-  "table_count": 132,
-  "column_count": 1470,
-  "foreign_key_count": 422,
+  "table_count": 133,
+  "column_count": 1475,
+  "foreign_key_count": 423,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
     "date": "YYYY-MM-DD local calendar date, never UTC midnight instant.",
@@ -140,6 +140,10 @@
       "corrected",
       "retracted",
       "reaffirmed"
+    ],
+    "catch_up_step.answer": [
+      "done",
+      "declined"
     ],
     "commitment.kind": [
       "core_group",
@@ -14798,6 +14802,111 @@
         ],
         "foreign": [],
         "checks": []
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "catch_up_step",
+      "domain": "tasks",
+      "purpose": "One row per earlier-phase Wiki step an Owner or Admin answered in Catch up: Already done or Not for us (T-737).",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-B-019"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-026"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "additional_producers": [
+          "WP-026"
+        ],
+        "rule": "T-737 Catch up through Drizzle Kit."
+      },
+      "feature_ids": [
+        "PHASE-006",
+        "TSK-009",
+        "TSK-010"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "tasks",
+      "invariants": [
+        "One answer per plant and step (primary key).",
+        "A step answered here is never released into Up next.",
+        "Already done creates no task and changes no phase; Undo deletes the row."
+      ],
+      "revision": "Inserted by an answer, deleted by Undo.",
+      "idempotency": "The primary key makes a repeated answer of the same step a no-op.",
+      "deletion": "Holds suggestion state only; goes with its plant.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "plant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "The steps.json key of the earlier-phase step.",
+          "name": "step_key",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "done (Already done) or declined (Not for us).",
+          "name": "answer",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "answered_at",
+          "type": "timestamptz",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "plant_id",
+        "step_key"
+      ],
+      "unique_keys": [],
+      "foreign_keys": [
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "Catch up answers go with their plant."
+          },
+          "columns": [
+            "plant_id"
+          ],
+          "references": {
+            "table": "plant",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [
+        "answer in ('done','declined')"
+      ],
+      "indexes": {},
+      "constraint_names": {
+        "primary": [
+          "catch_up_step_pkey"
+        ],
+        "unique": [],
+        "foreign": [
+          "catch_up_step_plant_id_plant_id_fk"
+        ],
+        "checks": [
+          "catch_up_step_answer"
+        ]
       },
       "policies": {},
       "rls": false
@@ -47257,6 +47366,12 @@
           "type": "integer",
           "nullable": false,
           "default": 0
+        },
+        {
+          "note": "When an Owner or Admin hid the Catch up intro card with Not now or Close Catch up (T-737); null while it shows.",
+          "name": "catch_up_dismissed_at",
+          "type": "timestamptz",
+          "nullable": true
         }
       ],
       "primary_key": [

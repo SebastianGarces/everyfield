@@ -58,11 +58,23 @@ const PLAN = JSON.stringify(
 				];
 	}),
 );
+const ARTICLES = JSON.stringify(ORDERED.map((s) => ({ key: s.key, article: s.articleId })));
+const BEST = sql`best AS (SELECT DISTINCT ON (c.article_id) c.article_id,c.slug,c.title,c.source_kind,c.source_id,c.revision_id,c.phase
+		FROM candidates c WHERE NOT c.hidden AND c.state='published' ORDER BY c.article_id,c.rank,c.accepted_at,c.source_id)`;
+const sourcesJson = (
+	articles: SQL,
+) => sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('article_id',b.article_id,'slug',b.slug,
+		'title',b.title,'source_kind',b.source_kind,'source_id',b.source_id,'org_name',o.name)),'[]')
+		FROM best b LEFT JOIN organization o ON o.id=b.source_id WHERE EXISTS(SELECT FROM me) AND b.article_id IN (${articles}))`;
+export const articleSources = (keys: SQL) => ({
+	best: BEST,
+	json: sourcesJson(sql`SELECT s.article FROM jsonb_to_recordset(${ARTICLES}::jsonb) s(key text,article uuid)
+		JOIN ${keys} v ON v.step_key=s.key`),
+});
 function effectiveCtes(access: CorpusAccess): SQL {
 	return sql`${corpusCtes(access, { kind: "current" })},
 	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text,article uuid)),
-	best AS (SELECT DISTINCT ON (c.article_id) c.article_id,c.slug,c.title,c.source_kind,c.source_id,c.revision_id,c.phase
-		FROM candidates c WHERE NOT c.hidden AND c.state='published' ORDER BY c.article_id,c.rank,c.accepted_at,c.source_id),
+	${BEST},
 	lists AS (SELECT b.article_id,b.source_id,b.phase,r.steps FROM best b JOIN article_revision r ON r.id=b.revision_id
 		AND r.tenant_id=b.source_id WHERE b.source_kind<>'global' AND r.steps IS NOT NULL),
 	eff AS (SELECT DISTINCT ON (x.key) x.* FROM (
@@ -82,6 +94,20 @@ const plantSteps = (plantId: string): CorpusAccess => ({
 	job: "steps",
 	owner: { kind: "plant", id: tenantId.parse(plantId) },
 });
+
+export const earlierPhases = (plant: SQL) => sql`(SELECT coalesce(array_agg(DISTINCT g.n ORDER BY g.n),'{}')
+	FROM phase_transition t
+	CROSS JOIN LATERAL generate_series(CASE t.kind WHEN 'initial_declaration' THEN 0 ELSE t.from_phase+1 END,t.to_phase-1) g(n)
+	WHERE t.plant_id=${plant} AND t.kind IN ('initial_declaration','movement')
+	AND NOT EXISTS(SELECT FROM phase_transition e WHERE e.plant_id=${plant} AND e.kind IN ('initial_declaration','movement')
+		AND (e.to_phase=g.n OR (e.kind='movement' AND e.from_phase=g.n))))`;
+const startedPhase = (plant: SQL) => sql`coalesce((SELECT t.to_phase FROM phase_transition t
+	WHERE t.plant_id=${plant} AND t.kind='initial_declaration' ORDER BY t.occurred_at LIMIT 1),1)`;
+export const openCatchUp = (plant: SQL, phases: SQL) => sql`SELECT s.key,s.ord,s.phase
+	FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int) WHERE s.phase=ANY(${phases}::int[])
+	AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=${plant} AND t.step_key=s.key)
+	AND NOT EXISTS(SELECT FROM up_next_step u WHERE u.plant_id=${plant} AND u.step_key=s.key)
+	AND NOT EXISTS(SELECT FROM catch_up_step c WHERE c.plant_id=${plant} AND c.step_key=s.key)`;
 const NOTICE_BODY = "A few suggested steps are ready in Up next. Add what fits.";
 const NOTICES = JSON.stringify({
 	many: { title: "New steps for {plant}", body: NOTICE_BODY },
@@ -106,6 +132,7 @@ export async function releaseUpNext(
 	cand AS (SELECT s.key,s.ord,s.cause FROM eff s JOIN pl ON s.phase=pl.phase
 		WHERE NOT EXISTS(SELECT FROM known k WHERE k.key=s.key)
 		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=s.key)
+		AND NOT EXISTS(SELECT FROM catch_up_step c WHERE c.plant_id=pl.id AND c.step_key=s.key)
 		AND CASE s.cause WHEN 'phase' THEN true
 			WHEN 'launch_sunday' THEN EXISTS(SELECT FROM launch l WHERE l.plant_id=pl.id AND l.target_date IS NOT NULL)
 			WHEN 'first_vision_meeting' THEN EXISTS(SELECT FROM meeting m WHERE m.plant_id=pl.id AND m.type='vision_meeting'
@@ -204,8 +231,12 @@ const readRow = z.object({
 	moved: z.boolean().nullable(),
 	dismissed: z.number().int().nullable(),
 	articles: z.array(z.unknown()),
+	earlier: z.array(z.number().int()).nullable(),
+	started: z.number().int().nullable(),
+	catch_up_open: z.boolean().nullable(),
+	catch_up_dismissed: z.boolean().nullable(),
 });
-const sourceRow = z.object({
+export const sourceRow = z.object({
 	article_id: z.uuid(),
 	slug: z.string(),
 	title: z.string(),
@@ -229,7 +260,8 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 	pl AS (SELECT p.id,p.name,p.phase FROM plant p,g WHERE g.live AND p.id=${viewer.plantId}::uuid),
 	vis AS (SELECT e.key,e.ord,e.article,e.phase,e.step FROM up_next_step u JOIN pl ON u.plant_id=pl.id
 		JOIN eff e ON e.key=u.step_key WHERE ${VISIBLE}
-		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key))
+		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)),
+	ear AS (SELECT ${earlierPhases(sql`pl.id`)} AS phases FROM pl)
 	SELECT g.live, pl.name, pl.phase,
 	(SELECT jsonb_agg(jsonb_build_object('key',v.key,'article',v.article,'phase',v.phase,'step',v.step) ORDER BY v.ord) FROM vis v) AS visible,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id AND u.answer='later' AND NOT ${VISIBLE}
@@ -239,11 +271,11 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 	(SELECT bool_and(u.after_move AND u.phase=pl.phase) FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.release_number=up.releases) AS moved,
 	up.dismissed_phase AS dismissed,
-	(SELECT coalesce(jsonb_agg(jsonb_build_object('article_id',b.article_id,'slug',b.slug,'title',b.title,
-		'source_kind',b.source_kind,'source_id',b.source_id,'org_name',o.name)),'[]')
-		FROM best b LEFT JOIN organization o ON o.id=b.source_id WHERE EXISTS(SELECT FROM me)
-		AND b.article_id IN (SELECT v.article FROM vis v)) AS articles
-	FROM g LEFT JOIN pl ON true LEFT JOIN up_next_plant up ON up.plant_id=pl.id`);
+	${sourcesJson(sql`SELECT v.article FROM vis v`)} AS articles,
+	ear.phases AS earlier, ${startedPhase(sql`pl.id`)} AS started,
+	EXISTS(${openCatchUp(sql`pl.id`, sql`ear.phases`)}) AS catch_up_open,
+	up.catch_up_dismissed_at IS NOT NULL AS catch_up_dismissed
+	FROM g LEFT JOIN pl ON true LEFT JOIN ear ON true LEFT JOIN up_next_plant up ON up.plant_id=pl.id`);
 				const row = readRow.parse(r.rows[0]);
 				if (!row.live || row.phase === null || row.name === null) deny("unavailable");
 				const phase = row.phase;
@@ -275,13 +307,24 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 					handled: steps.length === 0 && (row.recent ?? 0) > 0,
 					moved: Boolean(row.moved) && steps.length > 0,
 					ready: isReady && next ? { next: { phase: next.phase, name: next.name } } : null,
+					catchUp: row.earlier?.length
+						? {
+								started: phaseRefOf(catalog, row.started ?? phase),
+								intro: !row.catch_up_dismissed && Boolean(row.catch_up_open),
+							}
+						: null,
 				});
 			});
 		},
 	};
 }
 
-function sourcesOf(found: z.infer<typeof sourceRow>[]) {
+export const phaseRefOf = (catalog: Awaited<ReturnType<typeof readCatalog>>, phase: number) => {
+	const found = catalog.phases[phase] ?? deny("unavailable");
+	return { phase: found.phase, name: found.name };
+};
+
+export function sourcesOf(found: z.infer<typeof sourceRow>[]) {
 	return new Map(
 		found.map((a) => [
 			a.article_id,
