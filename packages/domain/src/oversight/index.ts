@@ -259,11 +259,10 @@ async function readSection<T>(
 ): Promise<SectionOf<T>> {
 	const p = uuid(plantId),
 		o = uuid(org.id);
-	const share: ShareColumn = s.share;
 	const rows = await liveRows(
 		db,
 		live(authority),
-		sql`SELECT k.${sql.raw(share)} AS shared, CASE WHEN k.${sql.raw(share)} THEN (${s.body(p, o)}) END AS counts
+		sql`SELECT k.${sql.raw(s.share)} AS shared, CASE WHEN k.${sql.raw(s.share)} THEN (${s.body(p, o)}) END AS counts
 		FROM affiliation k WHERE k.organization_id=${o} AND k.plant_id=${p} AND ${linkActive("k")}`,
 	);
 	if (!rows) return { status: "unavailable" };
