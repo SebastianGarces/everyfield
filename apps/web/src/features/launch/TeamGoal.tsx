@@ -60,8 +60,8 @@ export function TeamGoalCard({
 
 	return (
 		<Card className="mt-5" aria-labelledby="launch-team">
-			<CardHeader>
-				<CardHeading>
+			<CardHeader className="flex-wrap gap-y-3">
+				<CardHeading className="min-w-[240px]">
 					<CardTitle id="launch-team">Launch team</CardTitle>
 					<CardDescription>People in the Launch team stage, against the goal your church sets.</CardDescription>
 				</CardHeading>
