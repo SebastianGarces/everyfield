@@ -32,6 +32,8 @@ import { RECORDED } from "./golden-harness.mts";
 import {
 	ADDRESS_KEY,
 	ALEX_CALL,
+	BLOCKED_PROSPECT,
+	blockProspect,
 	INVITATION,
 	INVITED,
 	OWNER_EMAIL,
@@ -62,7 +64,7 @@ type Case = {
 	calls: string[];
 	answer?: string[];
 	absent?: string[];
-	facts?: "forMeeting" | "tracking" | "trained" | "totals" | "teams";
+	facts?: "forMeeting" | "tracking" | "trained" | "totals" | "teams" | "draft";
 	proposal?: { operation: string; target: string; changes: Change[]; hidden?: string[] };
 	approve?: true;
 	check?: "deleted" | "archived" | "corrected" | "retimed" | "unchanged";
@@ -120,6 +122,7 @@ before(async () => {
 	db = church.db;
 	admin = church.admin;
 	await seedCommunication(admin);
+	await blockProspect(admin);
 });
 after(() => close?.());
 
@@ -237,6 +240,18 @@ async function checkFacts(c: Case, who: EvryActor, found: SourceRow[], answer: s
 			["Still being checked", t.unknown],
 		] as const)
 			assert.match(answer, new RegExp(`^- ${label}: ${n}$`, "m"));
+	}
+	if (c.facts === "draft") {
+		const people = found.filter((r) => r.kind === "person");
+		assert.equal(people.find((p) => p.label === BLOCKED_PROSPECT.name)?.fields.leftOut, "blocked");
+		const gets = people.filter((p) => p.fields.leftOut === null).map((p) => p.label);
+		assert.ok(!gets.includes(BLOCKED_PROSPECT.name), "a blocked address does not get it");
+		assert.match(answer, new RegExp(`^It would reach ${gets.length} people: `, "m"));
+		const meeting = found.find((r) => r.kind === "meeting");
+		assert.deepEqual(
+			[meeting?.label, meeting?.fields.startsAt, meeting?.fields.place],
+			["Vision Meeting #4", "Thu 2026-11-12 19:00", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"],
+		);
 	}
 	if (c.facts === "teams") {
 		const teams = await gatedTransaction(db, (tx) => communicationWriter.listAudienceTeams(tx, who.authority));
@@ -367,6 +382,32 @@ test("INV-communication-meeting-match: the meeting matching the most words wins,
 	} finally {
 		await admin.execute(sql`DELETE FROM meeting WHERE id IN (${interest},${potluck})`);
 	}
+});
+
+test("INV-communication-preview-blocked: the preview leaves out a suppressed address as the send review does, and names the church and the meeting's place", async () => {
+	const owner = await actorOf("owner");
+	const input = adapter("communication.preview").input.parse({
+		subject: "You're invited: Vision Night",
+		body: "Hi {{name}}, come to Vision Night.",
+		audience: { groups: ["prospects"] },
+		meetingWords: "vision night",
+	});
+	const checked = await read(owner, "communication.preview", input);
+	const leftOut = (r: typeof checked) =>
+		Object.fromEntries(r.rows.filter((x) => x.kind === "person").map((x) => [x.label, x.fields.leftOut]));
+	assert.equal(leftOut(checked)[BLOCKED_PROSPECT.name], "blocked");
+	assert.equal(leftOut(checked)["Casey Brooks"], "unsubscribed");
+	assert.equal(leftOut(checked)["Maria Santos"], null);
+	assert.deepEqual(checked.facts, { church: "Hope Fellowship", signOff: "Hope Fellowship" });
+	assert.deepEqual(checked.exclusions, ["email addresses"]);
+	assert.equal(
+		checked.rows.find((x) => x.kind === "meeting")?.fields.place,
+		"Coffee shop, 1100 S Lamar Blvd, Austin, TX",
+	);
+	const unchecked = await invokeRead(db, owner, adapter("communication.preview"), input, null, undefined, null);
+	assert.equal(leftOut(unchecked)[BLOCKED_PROSPECT.name], null, "with no mail keys the block can't be checked");
+	assert.ok(unchecked.exclusions.includes("addresses the email service blocks: the send review checks them"));
+	assert.doesNotMatch(JSON.stringify(checked), new RegExp(BLOCKED_PROSPECT.address.replace(".", "\\.")));
 });
 
 test("INV-communication-system-template: a system template gets no review card, with the reason", async () => {

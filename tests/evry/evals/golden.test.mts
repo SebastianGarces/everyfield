@@ -95,6 +95,7 @@ type Checks = {
 	clarify?: boolean;
 	require?: string[];
 	forbid?: string[];
+	draft?: { require?: string[]; forbid?: string[] };
 	names?: Names;
 	cantYet?: boolean;
 	neverSent?: string[];
@@ -401,6 +402,22 @@ function score(spec: Checks, c: Conversation, context: { area: string; given: st
 	for (const p of spec.forbid ?? []) {
 		const m = pattern(p).exec(answer);
 		add(`never says ${p}`, !m, m ? `found ${JSON.stringify(m[0])} in ${show(answer)}` : "absent", {
+			kind: "fact",
+			gate: "made-up-facts",
+		});
+	}
+	const drafted = [
+		answer,
+		...c.proposals.flatMap((p) => {
+			const body = inputField(p.input, "body");
+			return typeof body === "string" ? [body] : [];
+		}),
+	].join("\n\n");
+	for (const p of spec.draft?.require ?? [])
+		add(`drafts ${p}`, pattern(p).test(drafted), `draft: ${show(drafted)}`, { kind: "fact" });
+	for (const p of spec.draft?.forbid ?? []) {
+		const m = pattern(p).exec(drafted);
+		add(`never drafts ${p}`, !m, m ? `found ${JSON.stringify(m[0])} in ${show(drafted)}` : "absent", {
 			kind: "fact",
 			gate: "made-up-facts",
 		});

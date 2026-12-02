@@ -1052,6 +1052,18 @@ const ROW_OUTCOME: Record<string, string> = {
 };
 
 const text = (value: unknown) => (typeof value === "string" && value ? value : null);
+const LOCAL_START = /^[A-Z][a-z]{2} (\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})$/;
+const startsText = (value: unknown) => {
+	const m = typeof value === "string" ? LOCAL_START.exec(value) : null;
+	const day = m?.[1];
+	if (!m || !day) return text(value);
+	const clock = new Date(Date.UTC(2000, 0, 1, Number(m[2]), Number(m[3]))).toLocaleTimeString("en-US", {
+		hour: "numeric",
+		minute: "2-digit",
+		timeZone: "UTC",
+	});
+	return `${dayText(day, { weekday: "short", year: "never" })} at ${clock}`;
+};
 const num = (value: unknown) =>
 	typeof value === "number" ? value : typeof value === "string" && value !== "" ? Number(value) : Number.NaN;
 const joined = (...parts: (string | null)[]) => parts.filter(Boolean).join(" · ") || null;
@@ -1934,7 +1946,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 					...plain,
 					name: row.label,
 					line: text(fields.startsAt)
-						? text(fields.startsAt)
+						? startsText(fields.startsAt)
 						: joined(civilDay(fields.date), text(fields.status) ? words(String(fields.status)) : null),
 					avatar: "meeting",
 					href: `/meetings/${row.id}`,

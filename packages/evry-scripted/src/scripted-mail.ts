@@ -12,6 +12,7 @@ type Result = {
 	proposalId?: string;
 	error?: unknown;
 	problem?: unknown;
+	facts?: Record<string, unknown>;
 };
 
 const text = (value: string): LanguageModelV4Content[] => [{ type: "text", text: value }];
@@ -61,14 +62,27 @@ const LEFT_OUT: Record<string, string> = {
 	blocked: "the address is blocked after a bounce",
 };
 const thursdays = (meetings: Row[]) => meetings.find((m) => /^Thu\b/.test(String(m.fields.startsAt))) ?? meetings[0];
-function invitation(meeting: Row | undefined) {
-	const when = meeting ? String(meeting.fields.startsAt) : "Thursday";
+const LOCAL_START = /^[A-Z][a-z]{2} (\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/;
+function startText(startsAt: unknown) {
+	const m = typeof startsAt === "string" ? LOCAL_START.exec(startsAt) : null;
+	if (!m) return String(startsAt);
+	const at = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])));
+	const day = at.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+	const clock = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+	return `${day} at ${clock}`;
+}
+function invitation(found: Result | undefined) {
+	const meeting = thursdays(rowsOf(found, "meeting"));
+	const church = typeof found?.facts?.church === "string" ? found.facts.church : null;
+	const when = meeting ? startText(meeting.fields.startsAt) : "Thursday";
+	const place = typeof meeting?.fields.place === "string" ? ` at ${meeting.fields.place}` : "";
 	const title = meeting?.label ?? "Vision Night";
 	return {
 		title,
 		when,
+		meeting,
 		subject: `You're invited: ${title}`,
-		body: `Hi {{name}},\n\nYou're invited to ${title} on ${when}. Come hear where our church is headed, meet the team and bring your questions.\n\nWe'd love to see you there.`,
+		body: `Hi {{name}},\n\nYou're invited to ${title} on ${when}${place}. Come hear where ${church ?? "our church"} is headed, meet the team and bring your questions.\n\nWe'd love to see you there.${church ? `\n\n${church}` : ""}`,
 	};
 }
 
@@ -333,7 +347,7 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 
 	if (INVITE.test(ask)) {
 		if (!last) return previewDraft();
-		const draft = invitation(thursdays(rowsOf(last, "meeting")));
+		const draft = invitation(last);
 		const persons = rowsOf(last, "person");
 		const gets = persons.filter((p) => p.fields.leftOut === null).map((p) => p.label);
 		const out = persons.filter((p) => p.fields.leftOut !== null);
@@ -345,7 +359,9 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 				"",
 				draft.body.replace("{{name}}", "[first name]"),
 				"",
-				`It would reach ${counted(gets.length, "person", "people")}: ${list(gets)}.`,
+				gets.length
+					? `It would reach ${counted(gets.length, "person", "people")}: ${list(gets)}.`
+					: "Nobody in this audience can get it yet.",
 				...(out.length
 					? [
 							"",
@@ -366,8 +382,8 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 		if (!last) return previewDraft();
 		if (last.proposalId)
 			return text("Here's the exact email and who gets it. Nothing is sent until you press Approve.");
-		const meeting = thursdays(rowsOf(last, "meeting"));
-		const draft = invitation(meeting);
+		const draft = invitation(last);
+		const { meeting } = draft;
 		return propose("communication.sendReviewed", {
 			subject: draft.subject,
 			body: draft.body,
@@ -481,7 +497,7 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 		if (!canPropose) return null;
 		if (!last) return previewDraft();
 		if (last.proposalId) return text("Here's the template to review. Nothing is saved until you press Approve.");
-		const draft = invitation(thursdays(rowsOf(last, "meeting")));
+		const draft = invitation(last);
 		return propose("communication.templates.create", {
 			name: "Vision night invitation",
 			category: "meeting_invitation",

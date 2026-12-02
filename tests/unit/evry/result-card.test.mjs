@@ -1084,3 +1084,28 @@ test("INV-result-card-tasks: an empty task list names the filter that matched no
 	assert.equal(missing.summary, "Not found");
 	assert.deepEqual(missing.facts, ["This task is not available, or you can't see it."]);
 });
+
+test("INV-communication-preview-card: the meeting reads as a weekday, date and clock time, and a blocked address is left out", () => {
+	const meeting = {
+		kind: "meeting",
+		id: H,
+		label: "QA vision meeting",
+		fields: { startsAt: "Mon 2026-12-07 18:30", type: "vision_meeting", place: "Travis Elementary cafeteria" },
+	};
+	const leo = { kind: "person", id: P1, label: "Leo Pratt", fields: { leftOut: "blocked" } };
+	const sara = { kind: "person", id: P2, label: "Sara Nunez", fields: { leftOut: null } };
+	const view = cardView(
+		"communication.preview",
+		result("communication.preview", [meeting, leo, sara], { total: 2, exclusions: ["email addresses"] }),
+		null,
+	);
+	assert.deepEqual(
+		view.rows.map((r) => [r.name, r.line]),
+		[
+			["QA vision meeting", "Mon, Dec 7 at 6:30 PM"],
+			["Leo Pratt", "Left out: Blocked after a bounce"],
+			["Sara Nunez", "Gets it"],
+		],
+	);
+	assert.ok(!view.rows.some((r) => /\d{4}-\d{2}-\d{2}/.test(r.line ?? "")));
+});
