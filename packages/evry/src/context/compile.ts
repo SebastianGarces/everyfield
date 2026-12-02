@@ -447,7 +447,6 @@ const MEMBER_CHANGES: [operation: string, text: string][] = [
 	["tasks.complete", "completing or reopening your tasks and checklists"],
 	["followups.recordOutcome", "recording how a follow-up went"],
 	["meetings.saveOwnRsvp", "your RSVPs"],
-	["meetings.checkIn", "taking attendance"],
 	["wiki.bookmarks.set", "Wiki bookmarks"],
 	["notifications.setPreferences", "your own notifications"],
 ];
@@ -455,11 +454,18 @@ const CHURCH_COMING_LATER = "finding who was added in a given week or month";
 const spoken = (items: string[]) =>
 	items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? "");
 
-function churchCapabilities(catalog: Catalog, actor: Pick<EvryActor, "role">) {
+const LEADER_CHANGES: [operation: string, text: string][] = [
+	...MEMBER_CHANGES.slice(0, 3),
+	["meetings.checkIn", "taking attendance at your team's meetings"],
+	...MEMBER_CHANGES.slice(3),
+];
+
+function churchCapabilities(catalog: Catalog, actor: Pick<EvryActor, "role">, leadsTeam: boolean) {
 	const reads = new Set(catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
 	const writes = new Set(catalog.reviewedWrites.map((w) => w.operation));
 	const member = actor.role === "member";
-	const changes = (member ? MEMBER_CHANGES : OWNER_CHANGES).filter(([op]) => writes.has(op)).map(([, t]) => t);
+	const offered = member ? (leadsTeam ? LEADER_CHANGES : MEMBER_CHANGES) : OWNER_CHANGES;
+	const changes = offered.filter(([op]) => writes.has(op)).map(([, t]) => t);
 	return [
 		"I help with the church planting work recorded in Everyfield for this church:",
 		...CHURCH_AREAS.filter(([ops]) => ops.every((op) => reads.has(op))).map(([, line]) => "- " + line),
@@ -478,8 +484,8 @@ function churchCapabilities(catalog: Catalog, actor: Pick<EvryActor, "role">) {
 	].join("\n");
 }
 
-export function capabilitiesAnswer(catalog: Catalog, actor: Pick<EvryActor, "role">) {
-	if (catalog.context === "plant") return churchCapabilities(catalog, actor);
+export function capabilitiesAnswer(catalog: Catalog, actor: Pick<EvryActor, "role">, leadsTeam = false) {
+	if (catalog.context === "plant") return churchCapabilities(catalog, actor, leadsTeam);
 	const own = catalog.context === "account";
 	const reads = catalog.domains
 		.map((d) => (own ? ACCOUNT_READ_AREAS : READ_AREAS)[d.domain])
