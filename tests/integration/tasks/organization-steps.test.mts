@@ -328,7 +328,8 @@ const upNextReader = createUpNextReader({ criteria: async () => ({}) });
 const BUDGET_PHASE = [0, 1, 2, 3, 4, 5, 6].find((n) => stepsOfPhase(n).some((s) => s.key === budget.key))!;
 async function upNextOf(c: Awaited<ReturnType<typeof plant>>) {
 	await w.admin.execute(sql`UPDATE plant SET phase=${BUDGET_PHASE} WHERE id=${c.P.id}`);
-	await w.admin.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
+	await w.admin
+		.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
 		answer,answered_at,answered_phase)
 		SELECT ${c.P.id}::uuid,k,${BUDGET_PHASE},'phase',0,false,clock_timestamp()-interval '30 days','declined',
 		clock_timestamp()-interval '30 days',${BUDGET_PHASE}
@@ -357,9 +358,8 @@ test("AC:TARGET-TSK-009 Up next offers the plant-level source's list: its wordin
 
 	const c = await plant([empty, org]);
 	assert.equal(
-		ok(
-			await w.api.setSourceOrder(w.db, await w.actor(c.A), w.cmd({ churches: [], networks: [empty.id, org.id] }, "0")),
-		).errorCode,
+		ok(await w.api.setSourceOrder(w.db, await w.actor(c.A), w.cmd({ churches: [], networks: [empty.id, org.id] }, "0")))
+			.errorCode,
 		null,
 	);
 	assert.equal(
@@ -374,9 +374,7 @@ test("AC:TARGET-TSK-009 Up next offers the plant-level source's list: its wordin
 	assert.deepEqual(await upNextOf(c), orgSteps);
 
 	const unconnected = await plant([]);
-	assert.deepEqual(await upNextOf(unconnected), [
-		{ key: EF, title: everyfield[0]!.title, source: "Everyfield" },
-	]);
+	assert.deepEqual(await upNextOf(unconnected), [{ key: EF, title: everyfield[0]!.title, source: "Everyfield" }]);
 
 	const q = await plant([org]);
 	ok(await add(q.A, [EF]));

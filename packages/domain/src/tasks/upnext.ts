@@ -78,7 +78,10 @@ function effectiveCtes(access: CorpusAccess): SQL {
 		WHERE NOT EXISTS(SELECT FROM plan p WHERE p.key=e->>'key')) x
 		ORDER BY x.key,x.ord)`;
 }
-const plantSteps = (plantId: string): CorpusAccess => ({ job: "steps", owner: { kind: "plant", id: tenantId.parse(plantId) } });
+const plantSteps = (plantId: string): CorpusAccess => ({
+	job: "steps",
+	owner: { kind: "plant", id: tenantId.parse(plantId) },
+});
 const NOTICE_BODY = "A few suggested steps are ready in Up next. Add what fits.";
 const NOTICES = JSON.stringify({
 	many: { title: "New steps for {plant}", body: NOTICE_BODY },
@@ -248,10 +251,7 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 					const s = v.step ?? STEPS.byKey.get(v.key);
 					return s ? [{ key: v.key, title: s.title, reason: s.reason, articleId: v.article, phase: v.phase }] : [];
 				});
-				const steps = [
-					...listed.filter((s) => s.phase === phase),
-					...listed.filter((s) => s.phase !== phase),
-				];
+				const steps = [...listed.filter((s) => s.phase === phase), ...listed.filter((s) => s.phase !== phase)];
 				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 				const catalog = await readCatalog();
 				const current = catalog.phases[phase] ?? deny("unavailable");
@@ -341,9 +341,7 @@ export function upNextWriter() {
 							priority: "medium",
 							assignees: [assignee],
 						});
-						cmd.writes.push(
-							...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows, undefined, row.listed.org),
-						);
+						cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows, undefined, row.listed.org));
 						auditCreated(cmd, rows);
 						const [task] = rows;
 						return { value: done(task ? itemOf(task, instant.parse(new Date().toISOString())) : null) };

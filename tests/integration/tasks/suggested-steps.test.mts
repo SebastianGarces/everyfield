@@ -326,11 +326,7 @@ test("AC:TARGET-TSK-009 a task added from a step names its Everyfield article", 
 	const detail = ok(await gatedTransaction(f.db, (tx) => taskReader.get(tx, c.owner.actor, { taskId: task.id })));
 	assert.equal(detail.status === "available" && detail.task.stepKey, "first-year-budget");
 	assert.deepEqual(
-		ok(
-			await gatedTransaction(f.db, (tx) =>
-				templates.readStepOrigin(tx, c.member.actor, { taskId: task.id }),
-			),
-		),
+		ok(await gatedTransaction(f.db, (tx) => templates.readStepOrigin(tx, c.member.actor, { taskId: task.id }))),
 		{ slug: budget.slug, title: "First-Year Budget Planning", source: { kind: "global" } },
 	);
 });
