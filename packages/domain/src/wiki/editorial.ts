@@ -13,11 +13,12 @@ import {
 	organizationDraftRequest,
 	upstreamReviewRequest,
 	upstreamReviewResult,
+	type OriginalArticle,
 	type WikiReply,
 } from "@everyfield/contracts/wiki";
 import type { PeopleContext } from "@everyfield/contracts/people";
 import type { Database, Transaction } from "@everyfield/db/client";
-import { sql } from "@everyfield/db/query";
+import { sql, type SQL } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
 import type { RequestActor, WriteTx } from "../access/session.ts";
@@ -202,6 +203,7 @@ async function mutate(
 	const owner = orgEditor(authority, input.input.organizationId);
 	if (!owner) return { status: "ok", value: deniedOrg() };
 	if (input.input.adapter === "Evry") return { status: "ok", value: orgValue({ errorCode: "review_required" }) };
+	if (mode !== "hide" && input.input.article) return writeOriginal(db, authority, owner, input, input.input.article, mode);
 	if (mode !== "hide" && !input.input.body) return refused("invalid_input");
 	const body = input.input.body ?? "";
 	const contentHash = createHash("sha256").update(body).digest("hex");
@@ -400,6 +402,188 @@ async function mutate(
 			state: row.state,
 		});
 	});
+}
+
+type OrgCommand = z.output<typeof organizationArticleCommand>;
+
+function slugWords(title: string): string {
+	const words = title
+		.normalize("NFKD")
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "")
+		.slice(0, 60)
+		.replace(/-+$/, "");
+	return words || "article";
+}
+
+function ownKeysCheck(owner: Owner, articleId: string, steps: readonly { key: string }[]): SQL {
+	const keys = steps.map((s) => s.key);
+	if (!keys.every((k) => ownsStepKey(owner.id, k))) return sql`SELECT false AS ok`;
+	if (!keys.length) return sql`SELECT true AS ok`;
+	return sql`SELECT NOT EXISTS (
+		SELECT FROM article_revision r CROSS JOIN LATERAL jsonb_array_elements(r.steps) s
+		WHERE r.tenant_id = ${owner.id}::uuid AND r.article_id <> ${articleId}::uuid
+			AND r.steps IS NOT NULL AND s->>'key' = ANY(${sql.param(keys)}::text[])
+	) AS ok`;
+}
+
+function writeOriginal(
+	db: Database,
+	authority: RequestActor,
+	owner: Owner,
+	input: OrgCommand,
+	article: OriginalArticle,
+	mode: "add" | "edit" | "publish",
+): Promise<WikiReply<OrgValue>> {
+	const title = article.title.trim();
+	const excerpt = article.excerpt.trim() || null;
+	const body = input.input.body ?? "";
+	const steps = input.input.steps ?? [];
+	if (!title) return Promise.resolve(refused("invalid_input"));
+	if (mode === "publish" && (article.phase === null || !body.trim())) return Promise.resolve(refused("invalid_input"));
+	const articleId = input.input.articleId;
+	const publish = mode === "publish";
+	const contentHash = createHash("sha256").update(body).digest("hex");
+	const words = `${slugWords(title)}-${articleId.slice(0, 8)}`;
+	return runWrite(
+		db,
+		authority,
+		owner,
+		`wiki.organizationArticles.${mode}`,
+		input,
+		organizationArticleResult,
+		async (tx) => {
+			const result = await tx.execute(sql`
+			WITH ${meSql(authority, owner, true)},
+			item AS (
+				SELECT id, kind, tenant_id FROM reference_item WHERE id = ${articleId}::uuid
+			),
+			section AS (
+				SELECT id, canonical_key FROM reference_item
+				WHERE id = ${article.sectionId}::uuid AND kind = 'section' AND tenant_id = ${GLOBAL}::uuid
+			),
+			editor AS (
+				SELECT id, state, revision::text AS revision
+				FROM article_editor_state
+				WHERE organization_id = ${owner.id}::uuid AND article_id = ${articleId}::uuid
+				FOR UPDATE
+			),
+			prior AS (
+				SELECT COALESCE(MAX(revision_number), 0) AS n,
+					(SELECT slug FROM article_revision
+						WHERE article_id = ${articleId}::uuid AND tenant_id = ${owner.id}::uuid
+						ORDER BY revision_number LIMIT 1) AS slug
+				FROM article_revision
+				WHERE article_id = ${articleId}::uuid AND tenant_id = ${owner.id}::uuid
+			),
+			keyed AS (${ownKeysCheck(owner, articleId, steps)}),
+			checked AS (
+				SELECT
+					EXISTS (SELECT FROM me)
+					AND (
+						NOT EXISTS (SELECT FROM item)
+						OR EXISTS (SELECT FROM item WHERE kind = 'article' AND tenant_id = ${owner.id}::uuid)
+					)
+					AND NOT EXISTS (
+						SELECT FROM article_revision g WHERE g.article_id = ${articleId}::uuid AND g.tenant_id <> ${owner.id}::uuid
+					)
+					AND EXISTS (SELECT FROM section)
+					AND (SELECT ok FROM keyed)
+					AND (
+						(NOT EXISTS (SELECT FROM editor) AND ${input.expectedRevision} = '0')
+						OR (SELECT revision FROM editor) = ${input.expectedRevision}
+					) AS ok
+			),
+			item_ins AS (
+				INSERT INTO reference_item (id, kind, canonical_key, tenant_id)
+				SELECT ${articleId}::uuid, 'article', ${owner.id}::text || '/' || ${articleId}::text, ${owner.id}::uuid
+				WHERE (SELECT ok FROM checked) AND NOT EXISTS (SELECT FROM item)
+				RETURNING id
+			),
+			ins AS (
+				INSERT INTO article_revision (
+					id, article_id, tenant_id, release_id, revision_number, upstream_revision_id, title, slug, excerpt,
+					body, content_type, phase, position, content_hash, published_at, meaningful, meaningful_sequence, section_id,
+					steps
+				)
+				SELECT
+					gen_random_uuid(), ${articleId}::uuid, ${owner.id}::uuid, NULL, prior.n + 1, NULL, ${title},
+					COALESCE(prior.slug, section.canonical_key || '/' || ${words}), ${excerpt}, ${body}, 'safe_nodes',
+					${article.phase}, 0, ${contentHash},
+					CASE WHEN ${publish} THEN clock_timestamp() ELSE NULL END,
+					${publish}, prior.n + 1, section.id, ${JSON.stringify(steps)}::jsonb
+				FROM prior CROSS JOIN section
+				WHERE (SELECT ok FROM checked)
+				RETURNING id, revision_number
+			),
+			saved AS (
+				UPDATE article_editor_state e SET
+					state = CASE WHEN ${publish} THEN 'published' WHEN e.state = 'published' THEN 'published' ELSE 'draft' END,
+					current_revision_id = CASE WHEN ${publish} THEN (SELECT id FROM ins) ELSE e.current_revision_id END,
+					draft_revision_id = CASE WHEN ${publish} THEN NULL ELSE (SELECT id FROM ins) END,
+					revision = e.revision + 1
+				WHERE e.id = (SELECT id FROM editor) AND EXISTS (SELECT FROM ins)
+				RETURNING e.state
+			),
+			created AS (
+				INSERT INTO article_editor_state (
+					id, organization_id, article_id, state, current_revision_id, draft_revision_id, based_on_upstream_id, revision
+				)
+				SELECT
+					gen_random_uuid(), ${owner.id}::uuid, ${articleId}::uuid,
+					CASE WHEN ${publish} THEN 'published' ELSE 'draft' END,
+					CASE WHEN ${publish} THEN ins.id ELSE NULL END,
+					CASE WHEN ${publish} THEN NULL ELSE ins.id END,
+					NULL, 1
+				FROM ins
+				WHERE NOT EXISTS (SELECT FROM editor)
+				RETURNING state
+			)${
+				publish
+					? sql`,
+			embedding AS (${queueJobsFor(sql`FROM ins`, {
+				kind: "wiki_embedding",
+				tenant: sql`${owner.id}::uuid`,
+				subject: sql`ins.id`,
+				key: sql`'wiki_embedding/' || ins.id::text`,
+				conflict: "skip",
+			})})`
+					: sql``
+			}
+			SELECT
+				EXISTS (SELECT FROM me) AS allowed,
+				(SELECT ok FROM checked) AS ok,
+				EXISTS (SELECT FROM editor) AS has_editor,
+				(SELECT revision FROM editor) AS stored_revision,
+				(SELECT revision_number FROM ins) AS written_number,
+				(SELECT count(*)::int FROM item_ins) AS items,
+				COALESCE((SELECT state FROM saved), (SELECT state FROM created)) AS state`);
+			const row = z
+				.object({
+					allowed: z.boolean(),
+					ok: z.boolean(),
+					has_editor: z.boolean(),
+					stored_revision: z.string().nullable(),
+					written_number: z.number().int().nullable(),
+					items: z.number().int(),
+					state: z.enum(["published", "draft"]).nullable(),
+				})
+				.parse(result.rows[0]);
+			if (!row.allowed) deny("access_denied");
+			const revisionOk = row.has_editor
+				? row.stored_revision === input.expectedRevision
+				: input.expectedRevision === "0";
+			if (!revisionOk) deny("conflict");
+			if (!row.ok || row.written_number == null || row.state == null) deny("invalid_input");
+			return orgValue({
+				publishedRevision: publish ? row.written_number : null,
+				organizationId: owner.id,
+				additionalHistoryEntries: 1,
+				state: row.state,
+			});
+		},
+	);
 }
 
 export function addOrganizationArticle(db: Database, authority: RequestActor, raw: unknown) {

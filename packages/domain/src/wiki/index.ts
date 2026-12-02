@@ -34,6 +34,7 @@ import {
 	setMineIn,
 } from "./editorial.ts";
 import { readDefaultSource, setDefaultSource } from "./defaults.ts";
+import { dismissSharingPrompt, listOrganizationArticles, readSharingPrompts } from "./organization.ts";
 import { recordView, setBookmark, setBookmarkIn, setSourceOrder, updateProgress } from "./writes.ts";
 import { getReadingRevision, listCompletedArticles, listOrganizationNames, readEditorState } from "./page.ts";
 
@@ -79,6 +80,9 @@ export function createWikiProducer(config: WikiConfig = {}) {
 		hideOrganizationArticle,
 		publishOrganizationArticle,
 		getOrganizationDraft,
+		listOrganizationArticles,
+		readSharingPrompts,
+		dismissSharingPrompt,
 		emitUpstreamReview,
 		readEditorState,
 		getReadingRevision,
