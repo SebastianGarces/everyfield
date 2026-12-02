@@ -877,7 +877,6 @@ const pickedStepsRow = z.object({
 	source_id: z.uuid(),
 	source_kind: z.enum(["church", "network", "global"]),
 	state: z.string(),
-	hidden: z.boolean(),
 	name: z.string().nullable(),
 	steps: z.unknown(),
 	slug: z.string(),
@@ -896,7 +895,7 @@ export async function pickedSteps(
 	source: SourceView,
 ): Promise<PickedSteps | null> {
 	const result = await db.execute(sql`WITH ${corpusCtes(access, source)}
-		SELECT p.source_id, p.source_kind, p.state, p.hidden, o.name, p.slug, p.title, CASE WHEN p.hidden THEN '[]'::jsonb ELSE r.steps END AS steps
+		SELECT p.source_id, p.source_kind, p.state, o.name, p.slug, p.title, CASE WHEN p.hidden THEN '[]'::jsonb ELSE r.steps END AS steps
 		FROM picked p
 		LEFT JOIN article_revision r ON r.id = p.revision_id AND r.tenant_id = p.source_id AND p.state = 'published'
 		LEFT JOIN organization o ON o.id = p.source_id

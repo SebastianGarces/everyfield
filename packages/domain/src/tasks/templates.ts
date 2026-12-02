@@ -120,8 +120,7 @@ async function sourceList(
 ): Promise<StepList | null> {
 	const picked = await pickedSteps(tx, access, articleId, source);
 	if (!picked) return null;
-	if (picked.source.kind === "global" || picked.steps === null)
-		return { source: { kind: "global" }, steps: everyfieldRows(articleId) };
+	if (picked.source.kind === "global") return { source: { kind: "global" }, steps: everyfieldRows(articleId) };
 	return { source: picked.source, steps: c.stepList.parse(picked.steps) };
 }
 export const plantAccess = (plantId: string): CorpusAccess => ({
