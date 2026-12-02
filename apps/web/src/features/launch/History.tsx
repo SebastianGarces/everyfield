@@ -46,7 +46,9 @@ export function LaunchHistory({ today }: { today: string }) {
 			<CardHeader>
 				<CardHeading>
 					<CardTitle id="launch-history">Launch history</CardTitle>
-					<CardDescription>Every date change, milestone and outcome, with who made it and when.</CardDescription>
+					<CardDescription>
+						Every date change, milestone, outcome and launch-team goal, with who made it and when.
+					</CardDescription>
 				</CardHeading>
 				<CardActions>
 					<Button variant="secondary" size="sm" disabled={loading} onClick={load}>

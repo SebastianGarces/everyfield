@@ -5186,6 +5186,130 @@
       }
     },
     {
+      "id": "CASE-LCH-012",
+      "requirement": "REQ-LCH-012",
+      "feature_ids": [
+        "LCH-012"
+      ],
+      "acceptance_ids": [
+        "AC-LCH-012--LCH-012"
+      ],
+      "work_packages": [
+        "WP-045"
+      ],
+      "status": "run",
+      "run_by": [
+        "tests/integration/launch/team-goal.test.mts"
+      ],
+      "description": "Admin sets, changes and clears the launch-team goal; stale revision, replay, out-of-range values and a Member write are refused; Launch plan shows goal beside the Launch team stage count.",
+      "given": {
+        "P": {
+          "fixture_type": "plant",
+          "id": "P",
+          "timezone": "America/Chicago",
+          "observed_state": "fixture-state-7",
+          "assessment_input_state": "fixture-state-11",
+          "phase": "Phase1"
+        },
+        "A": {
+          "fixture_type": "account",
+          "id": "A",
+          "email": "alex@example.test",
+          "personal_timezone": "America/Chicago",
+          "registration": "active"
+        },
+        "seat-A": {
+          "fixture_type": "seat",
+          "account": "A",
+          "tenant": "P",
+          "role": "Admin",
+          "active": true
+        },
+        "session-A": {
+          "fixture_type": "session",
+          "account": "A",
+          "expires_at": "2026-11-12T16:00:00Z"
+        },
+        "L": {
+          "fixture_type": "launch",
+          "id": "L",
+          "plant": "P",
+          "planned_date": "2026-11-10",
+          "actual_date": null,
+          "team_goal": null,
+          "observed_state": "fixture-state-4"
+        },
+        "M": {
+          "fixture_type": "account",
+          "id": "M",
+          "email": "morgan@example.test"
+        },
+        "seat-M": {
+          "fixture_type": "seat",
+          "account": "M",
+          "tenant": "P",
+          "role": "Member",
+          "active": true
+        },
+        "behavior-inputs": {
+          "fixture_type": "behavior_inputs",
+          "launch_team_stage_people": 12,
+          "expected_revision": "fixture-state-4",
+          "request_key": "goal-1"
+        }
+      },
+      "actor": {
+        "account": "A",
+        "session": "session-A",
+        "context": "P"
+      },
+      "clock": {
+        "now": "2026-10-13T16:00:00Z",
+        "zone": "America/Chicago"
+      },
+      "action": {
+        "operation": "launch.setTeamGoal",
+        "arguments": {
+          "subject": "P",
+          "launch": "L",
+          "team_goal": 40,
+          "expected_revision": "fixture-state-4",
+          "request_key": "goal-1"
+        }
+      },
+      "expected": {
+        "state": {
+          "L": {
+            "team_goal": 40
+          }
+        },
+        "result": {
+          "team_goal": 40,
+          "launch_team_count": 12,
+          "history_event": "team_goal_set",
+          "stale_revision_refused": true,
+          "replay_same_receipt": true,
+          "zero_or_over_10000_refused": true,
+          "member_write_refused": true,
+          "cleared_shows_none_recorded": true,
+          "default_substituted": false,
+          "people_stages_tasks_phase_changed": false
+        },
+        "event": {
+          "audit_action": "launch.changed",
+          "metadata": {
+            "event": "team_goal_set",
+            "before": {
+              "teamGoal": null
+            },
+            "after": {
+              "teamGoal": 40
+            }
+          }
+        }
+      }
+    },
+    {
       "id": "GAP-LCH-011",
       "requirement": "Phase-six unmeasured contact signal cannot borrow Vision/service facts",
       "feature_ids": [

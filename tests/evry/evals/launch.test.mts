@@ -50,6 +50,7 @@ import {
 	seedNeedsReview,
 	seedReadiness,
 	seedScheduled,
+	seedTeamGoal,
 	sessionOf,
 	setVenue,
 	setVenueTask,
@@ -75,7 +76,8 @@ type Case = {
 		| "needsReview"
 		| "guestMatch"
 		| "outcomeNote"
-		| "readiness";
+		| "readiness"
+		| "teamGoal";
 	continue?: true;
 	actor: LaunchName;
 	ask: string;
@@ -833,6 +835,7 @@ test("INV-evry-launch: every Launch case passes on the scripted model, and each 
 		if (c.setup === "guestMatch") await seedGuestMatch(db);
 		if (c.setup === "outcomeNote") await seedOutcomeNote(db);
 		if (c.setup === "readiness") await seedReadiness(admin, db);
+		if (c.setup === "teamGoal") await seedTeamGoal(db);
 		const actor = await actorOf(c.actor);
 		const conversation: string = c.continue
 			? previous!

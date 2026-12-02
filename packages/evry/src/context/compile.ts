@@ -2,6 +2,7 @@ import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { Database } from "@everyfield/db/client";
 import { generateText, Output, type ModelMessage } from "ai";
 import { sql } from "@everyfield/db/query";
+import { counted } from "@everyfield/contracts/common";
 import { z } from "zod";
 import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
@@ -10,6 +11,7 @@ import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
 import type { ConversationEvent, ConversationState, Reference, ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "./actor.ts";
 import type { Residency } from "./residency.ts";
+import type { LaunchTeamGoal } from "./launch-goal.ts";
 import { scrub } from "./errors.ts";
 import { LIMITS } from "./limits.ts";
 import { present } from "../runtime/captured.ts";
@@ -191,17 +193,25 @@ export const LAUNCH_RULES = {
 		"I couldn't load the Launch plan just now, so I can't answer that. Try again in a moment, or open [Launch](/launch).",
 	derived:
 		"Guest data entered and Debrief done follow the submitted debrief, so they can't be checked off by hand. Nothing was prepared.",
+	goal: (n: number) => `Your church's recorded launch-team goal is ${counted(n, "person", "people")}.`,
 	whichCount:
 		"Which number is wrong: the headcount (everyone who attended), or the guests named on the Launch plan? If it's the named guests, tell me which guest. I prepared nothing.",
 } as const;
-function launchRules() {
+function goalRule(goal: LaunchTeamGoal) {
+	if (goal === null)
+		return `When the user asks about a launch-team goal, give the launch_team count from People and reply: ${LAUNCH_RULES.noGoal} If you mention the Playbook's guidance, say it is the Playbook's guidance, not the church's goal.`;
+	if (goal === "unloaded")
+		return `When the user asks about a launch-team goal, give the launch_team count from People and reply: ${LAUNCH_RULES.unloaded}`;
+	return `When the user asks about a launch-team goal, give the launch_team count from People and compare it with the church's own goal: ${LAUNCH_RULES.goal(goal)} If you mention the Playbook's guidance, say it is the Playbook's guidance, not the church's goal.`;
+}
+function launchRules(goal: LaunchTeamGoal) {
 	return [
 		"Launch counts and dates come only from the launch tools: say the countdown as launch.readCountdown gives it (daysLeft) and never count days from a date yourself. When a launch read says the plan couldn't be loaded, reply: " +
 			LAUNCH_RULES.unloaded,
 		"Never mark or call a launch milestone complete yourself: only a person marks one complete, on a review card they approve or on the Launch plan. A milestone is blocked only by its own linked prep tasks, never by a task with similar wording.",
 		"To complete or reopen a launch milestone, find it by name in launch.readWorkspace (filter all) and propose launch.completeMilestone or launch.reopenMilestone with its id. When the name matches no milestone, or more than one, propose nothing: say none matched, or list the matching milestones and ask which. When it is already complete, or for a reopen not complete, propose nothing and say so. Open linked prep tasks don't stop a completion and stay open. When the user asks to complete or reopen Guest data entered or Debrief done, prepare nothing and reply: " +
 			LAUNCH_RULES.derived,
-		`When the user asks about a launch-team goal, give the launch_team count from People and reply: ${LAUNCH_RULES.noGoal} If you mention the Playbook's guidance, say it is the Playbook's guidance, not the church's goal.`,
+		goalRule(goal),
 		"Launch Sunday guests are only the guests launch.readDebrief names; never use Vision Meeting or other meeting attendance in their place, and say so when the recorded attendance is higher than the guests named.",
 		"To name a Launch Sunday guest, read launch.readDebrief with guestName for each name first. When it finds no live Person, propose launch.addGuestAttendance with displayName. When it finds any, propose nothing for that name: list each match with its detail and ask which one, or whether to add a new Person; propose personId only for the match the user picks, never one you choose. One card per guest. Propose nothing and say why when Launch Sunday isn't recorded, the person picked is already a named guest, or the name is empty or over 255 characters. No count ever creates a Person.",
 		"To correct Launch Sunday's recorded outcome, propose launch.correctOutcome with only the fields the user names and their reason in their own words; ask for the reason when they gave none. \"We don't know\" a count is null (Not recorded), never 0. Propose nothing and say why when Launch Sunday isn't recorded, the new values are what is already recorded, the date is after today or a count is outside 0 to 1,000,000.",
@@ -281,7 +291,7 @@ const DISCOVERY_TEMPLATES = [
 const REGION_RULE =
 	"To correct this church's reporting Region, read geography.listReportingRegionCandidates, with the place the user states or none for the saved one. With one candidate propose organizations.correctReportingLocation; with more than one ask which; with none say the official Region list has no Region for that place and prepare nothing.";
 
-function roleRule(actor: EvryActor, residency: Residency) {
+function roleRule(actor: EvryActor, residency: Residency, goal: LaunchTeamGoal) {
 	if (actor.role === null)
 		return actor.contextKind === "account"
 			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}` : ""}\n${ACCOUNT_WIKI}${residencyRule(residency)}`
@@ -292,7 +302,7 @@ function roleRule(actor: EvryActor, residency: Residency) {
 			: "invite people, change seats and invitations, change this organization's profile, move people between pipeline stages, change stages or sending goals, create programs or enroll people";
 	const setup =
 		actor.contextKind === "plant"
-			? ` ${SETUP_RULE} When the user asks to answer the lead question and no tool offers it, prepare nothing and reply: ${LEAD_RULE}\nWhen the user asks to change the Launch plan and no tool offers it, prepare nothing and reply: ${LAUNCH_RULES.ownerOnly}\n${launchRules()}\n${intelligenceRules()}\n${REGION_RULE}`
+			? ` ${SETUP_RULE} When the user asks to answer the lead question and no tool offers it, prepare nothing and reply: ${LEAD_RULE}\nWhen the user asks to change the Launch plan and no tool offers it, prepare nothing and reply: ${LAUNCH_RULES.ownerOnly}\n${launchRules(goal)}\n${intelligenceRules()}\n${REGION_RULE}`
 			: `\n${pipelineRules()}\n${wikiEditorRules(actor.contextKind)}\n${oversightRules(actor)}`;
 	return `The user's role here is ${actor.role}. When the user asks for a change none of your tools offers, prepare nothing and say who can make it: Only an Owner or Admin can ${scope}.${setup}`;
 }
@@ -709,6 +719,7 @@ export function compileContext(input: {
 	state?: ConversationState | null;
 	settingsGuidance?: boolean;
 	residency?: Residency;
+	launchTeamGoal?: LaunchTeamGoal;
 }) {
 	const turns: ModelMessage[] = [];
 	for (const e of input.history) {
@@ -718,6 +729,7 @@ export function compileContext(input: {
 			turns.push({ role: "assistant", content: scrub(e.body.text) });
 	}
 	const refs = input.references.slice(0, LIMITS.references);
+	const goal = input.launchTeamGoal ?? null;
 	const guidance =
 		input.settingsGuidance === false
 			? []
@@ -726,7 +738,7 @@ export function compileContext(input: {
 						"These are done only in Settings, never with a tool or a review card. When the user asks for one, reply with its answer, link included:",
 						...SETTINGS_ONLY.map((s) => `- ${s.request}: ${s.answer}`),
 					].join("\n"),
-					roleRule(input.actor, input.residency ?? null),
+					roleRule(input.actor, input.residency ?? null, goal),
 					churchRule(input.actor),
 				];
 	const { role } = input.actor;
@@ -747,7 +759,10 @@ export function compileContext(input: {
 		role
 			? `The user is ${ROLE_NAME[role]} of this church.${churchWrites ? "" : " Only an Owner or Admin of this church can change people, emails or imports. When the user asks for such a change, tell them an Owner or Admin has to make it, and prepare nothing."}`
 			: "",
-		input.actor.contextKind === "plant"
+		input.actor.contextKind === "plant" && typeof goal === "number"
+			? `This church records its own launch-team goal on its Launch plan: ${counted(goal, "person", "people")}. Asked how the launch team compares with a goal, give the launch-team count and this goal. Never put another number in its place: Plant Intelligence's 30 committed adults is a phase criterion, and a network's sending goal is not the church's. A team the user names, such as the core team, is a ministry in teams.list, never a People stage.`
+			: "",
+		input.actor.contextKind === "plant" && goal === null
 			? "No church records a launch-team goal. Asked how the launch team compares with a goal, give the launch-team count and say plainly that no launch-team goal is recorded. Never put another number in its place: Plant Intelligence's 30 committed adults is a phase criterion, and a network's sending goal is not the church's. A team the user names, such as the core team, is a ministry in teams.list, never a People stage."
 			: "",
 		`${NOT_TRACKED} When asked about something Everyfield does not track, say plainly that Everyfield doesn't track it, and call no tool for it.`,

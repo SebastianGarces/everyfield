@@ -8137,14 +8137,15 @@
 					"old_target_tables": ["launch"],
 					"rule": "Union of producer packages of replaced tables."
 				},
-				"feature_ids": ["LCH-001", "LCH-002", "LCH-006", "LCH-007", "LCH-008", "LCH-010"],
+				"feature_ids": ["LCH-001", "LCH-002", "LCH-006", "LCH-007", "LCH-008", "LCH-010", "LCH-012"],
 				"acceptance_ids": [
 					"AC-LCH-001--LCH-001",
 					"AC-LCH-002--LCH-002",
 					"AC-LCH-006--LCH-006",
 					"AC-LCH-007--LCH-007",
 					"AC-LCH-008--LCH-008",
-					"AC-LCH-010--LCH-010"
+					"AC-LCH-010--LCH-010",
+					"AC-LCH-012--LCH-012"
 				],
 				"future_case_ids": [
 					"AUDIT-006",
@@ -8164,6 +8165,7 @@
 					"CASE-LCH-007",
 					"CASE-LCH-008",
 					"CASE-LCH-010",
+					"CASE-LCH-012",
 					"INH-LAUNCH-02",
 					"INH-LAUNCH-03",
 					"INH-LAUNCH-04",
@@ -16484,6 +16486,7 @@
 					"LCH-008",
 					"LCH-009",
 					"LCH-010",
+					"LCH-012",
 					"MTG-002",
 					"MTG-003",
 					"MTG-004",
@@ -16638,6 +16641,7 @@
 					"AC-LCH-008--LCH-008",
 					"AC-LCH-009--LCH-009",
 					"AC-LCH-010--LCH-010",
+					"AC-LCH-012--LCH-012",
 					"AC-MTG-002--MTG-002",
 					"AC-MTG-003--MTG-003",
 					"AC-MTG-004--MTG-004",
@@ -16906,6 +16910,7 @@
 					"CASE-LCH-008",
 					"CASE-LCH-009",
 					"CASE-LCH-010",
+					"CASE-LCH-012",
 					"CASE-NTF-002",
 					"CASE-NTF-004",
 					"CASE-NTF-011",

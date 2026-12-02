@@ -6963,6 +6963,23 @@
     ]
   },
   {
+    "id": "AC-LCH-012--LCH-012",
+    "shared_gate_id": "AC-LCH-012",
+    "feature_id": "LCH-012",
+    "requirement_ids": [
+      "REQ-LCH-012"
+    ],
+    "case_ids": [
+      "CASE-LCH-012"
+    ],
+    "operations": [
+      "launch.setTeamGoal"
+    ],
+    "work_packages": [
+      "WP-045"
+    ]
+  },
+  {
     "id": "AC-REF-001--REF-001",
     "shared_gate_id": "AC-REF-001",
     "feature_id": "REF-001",

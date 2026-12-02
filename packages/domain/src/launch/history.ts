@@ -47,6 +47,12 @@ function changeOf(r: Row): z.input<typeof c.historyChange> | null {
 					organization: value(side?.organization) as string | null,
 				};
 			}
+			if (event === "team_goal_set" || event === "team_goal_changed" || event === "team_goal_cleared")
+				return {
+					kind: "team_goal",
+					from: value(r.before?.teamGoal) as number | null,
+					to: value(r.after?.teamGoal) as number | null,
+				};
 			if (event === "gathering_recorded" || event === "gathering_corrected" || event === "gathering_cleared")
 				return {
 					kind: "gathering",

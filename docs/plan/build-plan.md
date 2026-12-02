@@ -76,7 +76,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-036 | Document template and format contracts | 27 | 5 | 15 | 3 | 2 |
 | WP-037 | Generated files and native owned documents | 27 | 21 | 30 | 3 | 2.5 |
 | WP-039 | Check-ins manual signals and corrections | 15 | 11 | 41 | 6 | 2 |
-| WP-045 | Launch plan/readiness/milestones | 18 | 10 | 19 | 7 | 2 |
+| WP-045 | Launch plan/readiness/milestones | 19 | 11 | 20 | 7 | 2 |
 | WP-046 | Launch outcomes/events/history | 43 | 11 | 45 | 8 | 3 |
 | WP-040 | Assessment facts, metrics and their source history | 41 | 4 | 125 | 0 | 3 |
 | WP-041 | Rubric/reference retrieval and history C3a | 6 | 3 | 17 | 6 | 1.5 |
@@ -125,11 +125,11 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-100 | My residency and consented progress | 2 | 3 | 2 | 0 | 2.5 |
 | WP-101 | Pipeline and development Evry adapters | 1 | 16 | 1 | 0 | 3 |
 | WP-102 | Multiplication privacy, race and parity integration | 17 | 0 | 17 | 1 | 4.5 |
-| WP-056 | Complete cross-feature privacy, concurrency and correction behavior | 0 | 0 | 1181 | 0 | 15 |
+| WP-056 | Complete cross-feature privacy, concurrency and correction behavior | 0 | 0 | 1182 | 0 | 15 |
 | WP-094 | Core browser, file and native/Evry feature parity | 4 | 0 | 6 | 0 | 1.5 |
 | WP-095 | Knowledge browser, file and native/Evry feature parity | 7 | 0 | 8 | 0 | 1.5 |
 | WP-096 | Intelligence browser, file and native/Evry feature parity | 3 | 0 | 18 | 0 | 1.5 |
-| WP-057 | Complete browser, file and native/Evry feature parity | 0 | 0 | 1181 | 4 | 15 |
+| WP-057 | Complete browser, file and native/Evry feature parity | 0 | 0 | 1182 | 4 | 15 |
 | WP-058 | Fresh bootstrap and release rehearsal | 12 | 0 | 29 | 0 | 1.5 |
 | WP-103 | Everyfield brand spelling in app copy | 0 | 0 | 0 | 0 | 0.5 |
 | WP-104 | Church brand kit | 7 | 6 | 9 | 1 | 1.5 |

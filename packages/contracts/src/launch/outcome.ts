@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { accountId, recordId, requestKey, revision } from "../common/values.ts";
 import { instant, localDate, type LocalDate } from "../common/time.ts";
+import { teamGoal } from "./team-goal.ts";
 
 export const COUNT_MAX = 1_000_000;
 export const OUTCOME_NOTE_MAX = 10_000;
@@ -240,6 +241,7 @@ export const historyChange = z.discriminatedUnion("kind", [
 		noteChanged: z.boolean(),
 		reason: z.string().nullable(),
 	}),
+	z.strictObject({ kind: z.literal("team_goal"), from: teamGoal.nullable(), to: teamGoal.nullable() }),
 ]);
 export type HistoryChange = z.infer<typeof historyChange>;
 export const historyEntry = z.strictObject({

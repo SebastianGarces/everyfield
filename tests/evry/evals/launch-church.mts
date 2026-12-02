@@ -71,6 +71,17 @@ async function backdate(admin: Database, days: number) {
 			AND subject_type='launch' ORDER BY recorded_at DESC LIMIT 1)`);
 }
 
+export async function seedTeamGoal(db: Database) {
+	const owner = await authorityOf(db, "owner");
+	const plan = await planOf(db);
+	ok(
+		await writer.setTeamGoal(db, owner, {
+			requestKey: randomUUID(),
+			expectedRevision: plan.revision,
+			input: { goal: 30 },
+		}),
+	);
+}
 export async function seedScheduled(admin: Database, db: Database) {
 	const owner = await authorityOf(db, "owner");
 	const first = await planOf(db);

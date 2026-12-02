@@ -709,7 +709,8 @@
         "LCH-002",
         "LCH-006",
         "LCH-007",
-        "LCH-010"
+        "LCH-010",
+        "LCH-012"
       ],
       "persists": true,
       "entities": [
@@ -719,7 +720,8 @@
       "facts": [
         "One plant launch identity, active target LocalDate, actual nonfuture occurrence LocalDate and planning/scheduled/postponed/completed state.",
         "Nullable actual attendance/decisions counts from 0 to 1000000 and optional outcome text up to 10000 characters.",
-        "Revision, original outcome receipt, old/new date/status/outcome/milestone facts, event kind, actor, actual occurrence and recording time, attributed reason up to 2000 characters."
+        "Revision, original outcome receipt, old/new date/status/outcome/milestone facts, event kind, actor, actual occurrence and recording time, attributed reason up to 2000 characters.",
+        "Nullable launch-team goal, a whole number from 1 to 10000; each set, change or clear is one launch.changed audit row with the old and new goal."
       ],
       "history": "append-only events",
       "invariants": [
@@ -727,7 +729,8 @@
         "Accepted changes use expected revisions and durable operation receipts; required current facts, history and material revision commit atomically.",
         "Planned date is not actual occurrence; absent count is Unknown and recorded zero remains zero.",
         "Postponement deliberately clears current target but retains former dates.",
-        "Replay/no-op does not duplicate change events; date edits do not rewrite Tasks or automatically move phase."
+        "Replay/no-op does not duplicate change events; date edits do not rewrite Tasks or automatically move phase.",
+        "A missing launch-team goal stays Unknown with no default and changes no Person, stage, milestone, task or phase (D-3466)."
       ],
       "retention": "Plant-owned operational records follow the plant deletion policy. Account deletion preserves legitimate shared history with minimal scrubbed actor attribution. Soft deletion, retirement and correction preserve performed evidence; history is not a retention exemption.",
       "current_tables": [
@@ -735,7 +738,7 @@
         "launch_event",
         "command_receipt"
       ],
-      "notes": "docs/product/launch.md, LCH-001/002/006/007/010. Actor deletion leaves minimal legitimate attribution."
+      "notes": "docs/product/launch.md, LCH-001/002/006/007/010/012. Actor deletion leaves minimal legitimate attribution."
     },
     {
       "id": "CAP-B-023",
