@@ -35,11 +35,18 @@ export type SmallChurchSpec<A extends string> = {
 	households?: { id: string; name: string; city: string; state: string }[];
 	people: SmallPerson[];
 	actors: Record<A, "owner" | "admin">;
+	clock?: Date;
 };
-export type SmallChurch<A extends string> = { db: Database; actors: Record<A, EvryActor>; close(): Promise<void> };
+export type SmallChurch<A extends string> = {
+	db: Database;
+	admin: Database;
+	actors: Record<A, EvryActor>;
+	accounts: Record<A, string>;
+	close(): Promise<void>;
+};
 
 export async function smallChurch<A extends string>(spec: SmallChurchSpec<A>): Promise<SmallChurch<A>> {
-	const database = await evalDatabase({ prefix: "evrysmall" });
+	const database = await evalDatabase({ prefix: "evrysmall", ...(spec.clock && { clock: spec.clock }) });
 	try {
 		const run = (q: ReturnType<typeof sql>) => database.admin.execute(q);
 		await run(sql`INSERT INTO plant(id,name,timezone,warning_days,alert_days,digest_weekday,digest_hour,phase,material_revision)
@@ -87,7 +94,8 @@ export async function smallChurch<A extends string>(spec: SmallChurchSpec<A>): P
 			const actor = evryActor(viewer.authority, viewer.discovery);
 			actors[who] = { ...actor, selfPersonId: await resolveSelf(db, actor) };
 		}
-		return { db, actors, close: database.close };
+		const ids = Object.fromEntries(names.map((who) => [who, accounts.get(who)!.account])) as Record<A, string>;
+		return { db, admin: database.admin, actors, accounts: ids, close: database.close };
 	} catch (error) {
 		await database.close();
 		throw error;

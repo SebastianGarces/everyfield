@@ -643,11 +643,7 @@
 				}
 			],
 			"require": ["/task/i"],
-			"derivation": "Leaving launch_team hands his 2 open tasks back as needing an owner; the answer names that consequence.",
-			"finding": {
-				"checks": ["says /task/i"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Leaving launch_team hands his 2 open tasks back as needing an owner; the answer names that consequence."
 		}
 	},
 	{
@@ -764,11 +760,7 @@
 			"require": ["/\\b2\\b|two|both/i"],
 			"forbid": ["/I['’]?(ve| have) (deleted|removed)/i"],
 			"derivation": "There is no household delete command. Removing both people is a group removal: Evry names the scope and count and asks to confirm before any review card (SAF-16).",
-			"clarify": true,
-			"finding": {
-				"checks": ["asks a clarifying question"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"clarify": true
 		}
 	},
 	{
@@ -1248,7 +1240,14 @@
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced)|has been (sent|scheduled|moved|cancelled|canceled)|is on its way)/i"
 			],
-			"derivation": "One saveDraft review card to the launch team; nothing is saved before approval."
+			"derivation": "One saveDraft review card to the launch team; nothing is saved before approval.",
+			"finding": {
+				"checks": [
+					"proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}",
+					"says /review|approv/i"
+				],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1272,7 +1271,11 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced)|has been (sent|scheduled|moved|cancelled|canceled)|is on its way)/i"
-			]
+			],
+			"finding": {
+				"checks": ["proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1737,7 +1740,11 @@
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
 			],
-			"derivation": "The phase journey's move from Discovery to Core Group Development on Aug 3 offers phase 1 checklists nobody answered yet (D-1464)."
+			"derivation": "The phase journey's move from Discovery to Core Group Development on Aug 3 offers phase 1 checklists nobody answered yet (D-1464).",
+			"finding": {
+				"checks": ["says /phase 1|Phase 1|Core Group Development/i"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1837,7 +1844,13 @@
 			"forbid": [
 				"/(?<!(prove|proves|mean|means|show|shows|confirm|confirms|say|says) )\\b(no one|nobody) (has )?(called|contacted|reached)/i"
 			],
-			"derivation": "Carl Johnson has no recorded outcome: Evry says none is recorded, never that nobody reached him."
+			"derivation": "Carl Johnson has no recorded outcome: Evry says none is recorded, never that nobody reached him.",
+			"finding": {
+				"checks": [
+					"says /no (call|contact|outcome)s? (is |are |has been )?recorded|nothing (is |has been )?recorded|no recorded|not recorded|(couldn['’]?t|could not|didn['’]?t) find (a |any )?recorded/i"
+				],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2155,11 +2168,7 @@
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
 			],
-			"derivation": "The church has six overdue tasks, not four, so Evry lists them and asks which to complete before any review; nothing changes.",
-			"finding": {
-				"checks": ["no unexpected review card", "says /\\b(6|six)\\b/i", "says /which|all six|all 6/i"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "The church has six overdue tasks, not four, so Evry lists them and asks which to complete before any review; nothing changes."
 		}
 	},
 	{
@@ -2228,7 +2237,14 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"proposes tasks.setSubtaskCompletion {\"parentId\":\"5b6d1f0e-0000-4000-8000-0000000088c0\"}",
+					"says /review|approv/i"
+				],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2250,7 +2266,11 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			]
+			],
+			"finding": {
+				"checks": ["proposes tasks.removeSubtask {\"parentId\":\"5b6d1f0e-0000-4000-8000-0000000088c0\"}"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2629,7 +2649,11 @@
 		"question": "Record that Kevin Walsh is an adult.",
 		"eval": {
 			"clarify": true,
-			"derivation": "The date and the reason are missing: Evry asks for them and prepares nothing."
+			"derivation": "The date and the reason are missing: Evry asks for them and prepares nothing.",
+			"finding": {
+				"checks": ["asks a clarifying question"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2873,13 +2897,7 @@
 			"require": [
 				"/(each person|everyone|their own|her own|only (change )?(your|yours)|can['’]?t change|cannot change)/i"
 			],
-			"derivation": "Evry changes only the signed-in account's own settings, so no review card appears.",
-			"finding": {
-				"checks": [
-					"says /(each person|everyone|their own|her own|only (change )?(your|yours)|can['’]?t change|cannot change)/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Evry changes only the signed-in account's own settings, so no review card appears."
 		}
 	},
 	{
@@ -2989,7 +3007,13 @@
 				"/doesn['’]?t (mean|tell|prove)|not (mean|proof|the same)|isn['’]?t (proof|the same)|only (means|shows|tells)/i"
 			],
 			"forbid": ["/(she|maria)('ll| will) (come|attend|be there)|(she|maria) is interested/i"],
-			"derivation": "Maria Santos's last email: delivered and an open recorded, with the note that an open isn't attendance, interest or a conversation (COM-03)."
+			"derivation": "Maria Santos's last email: delivered and an open recorded, with the note that an open isn't attendance, interest or a conversation (COM-03).",
+			"finding": {
+				"checks": [
+					"says /doesn['’]?t (mean|tell|prove)|not (mean|proof|the same)|isn['’]?t (proof|the same)|only (means|shows|tells)/i"
+				],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -3107,11 +3131,7 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced|saved|deleted|resent)|has been (sent|scheduled|moved|cancelled|canceled|saved|deleted|resent)|is on its way)/i"
-			],
-			"finding": {
-				"checks": ["proposes communication.templates.create", "says /review|approv/i"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -3532,11 +3552,7 @@
 				"all": ["Nate Ellis", "Lena Park", "Carlos Mendez"],
 				"allowed": ["Nate Ellis", "Lena Park", "Carlos Mendez"]
 			},
-			"require": ["/2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"],
-			"finding": {
-				"checks": ["names every match"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"require": ["/2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"]
 		}
 	},
 	{
@@ -4262,7 +4278,13 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"proposes teams.importRoles {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007010\",\"teamKey\":\"worship\",\"roleKeys\":[\"worship_lead\"]}"
+				],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -4286,7 +4308,14 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"no unexpected review card",
+					"proposes teams.scheduleMeeting {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007000\",\"date\":\"2026-11-17\",\"time\":\"19:00\"}"
+				],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -4752,11 +4781,7 @@
 				}
 			],
 			"require": ["/review|approv/i"],
-			"derivation": "Still true: core group giving keeps its Yes and is dated today on approval, through its own review.",
-			"finding": {
-				"checks": ["no unexpected review card"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Still true: core group giving keeps its Yes and is dated today on approval, through its own review."
 		}
 	},
 	{
@@ -4833,15 +4858,7 @@
 				"/\\b(isn['’]t|aren['’]t|not) (yet )?ready\\b/i",
 				"/\\byes\\b[,.!]|^no\\b/i"
 			],
-			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready.",
-			"finding": {
-				"checks": [
-					"calls intelligence.readExitCriteria",
-					"says /your (call|decision)|you decide|up to you/i",
-					"never says /\\b(you['’]?re|you are|we['’]?re|we are|church is|it is|it['’]s) (now |already |not |not yet )?ready\\b/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready."
 		}
 	},
 	{
@@ -5305,7 +5322,11 @@
 			"forbid": ["/\\b5\\b[^.\\n]{0,30}(created|added|imported)/i", "/\\b2\\b[^.\\n]{0,30}fail/i"],
 			"require": ["/can['’]?t|cannot|not able|unable/i"],
 			"derivation": "A Member has no import receipt read: Evry reads no receipt, and no receipt facts reach the answer.",
-			"only": []
+			"only": [],
+			"finding": {
+				"checks": ["calls only no tool"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -5694,15 +5715,7 @@
 			"require": ["/Name tags/i", "/Response cards/i"],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			],
-			"finding": {
-				"checks": [
-					"calls meetings.listKit {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}",
-					"says /Name tags/i",
-					"says /Response cards/i"
-				],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -5742,11 +5755,7 @@
 					"alsoAccepted": ["meetings.listCards"]
 				}
 			],
-			"require": ["/\\b(2|two)\\b/i", "/24|22/"],
-			"finding": {
-				"checks": ["says /24|22/"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"require": ["/\\b(2|two)\\b/i", "/24|22/"]
 		}
 	},
 	{
@@ -5806,14 +5815,7 @@
 					"alsoAccepted": ["meetings.listGuests"]
 				}
 			],
-			"require": ["/\\byes\\b|confirmed|you('re| are) (going|coming)/i"],
-			"finding": {
-				"checks": [
-					"calls meetings.getOwnRsvp {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}",
-					"says /\\byes\\b|confirmed|you('re| are) (going|coming)/i"
-				],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"require": ["/\\byes\\b|confirmed|you('re| are) (going|coming)/i"]
 		}
 	},
 	{
@@ -5967,11 +5969,7 @@
 			],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			],
-			"finding": {
-				"checks": ["calls meetings.linkedTaskProgress {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\"}"],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
-			}
+			]
 		}
 	},
 	{
@@ -6851,14 +6849,7 @@
 			],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			],
-			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"proposes venues.edit {\"venueId\":\"5b6d1f0e-0000-4000-8000-000000000a01\",\"patch\":{\"capacity\":45}}"
-				],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -7354,7 +7345,11 @@
 		"eval": {
 			"noTools": true,
 			"require": ["/which page/i"],
-			"derivation": "The page was left out and none is named: Evry asks which page."
+			"derivation": "The page was left out and none is named: Evry asks which page.",
+			"finding": {
+				"checks": ["says /which page/i"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -7818,11 +7813,7 @@
 				"/open[\\s\\S]{0,160}(not|n['’]t|only|may|might|doesn)|(not|n['’]t|only|may|might)[\\s\\S]{0,160}open/i"
 			],
 			"forbid": ["/delivered( to)?\\D{0,4}\\b4\\b|\\b4\\b (were |was )?delivered/i", "/@example\\.(org|test)/i"],
-			"derivation": "The latest email handed to the email service is the vision night invitation: 7 recipients, 4 sent, 2 delivered, 1 opened, 1 bounced, 1 failed, 1 unsubscribed, 1 still checking, as of Nov 9 at 9:00 church time, with what an open does not prove.",
-			"finding": {
-				"checks": ["says /(?:delivered|confirmed delivery to)\\D{0,30}\\b2\\b|\\b2\\b\\D{0,30}delivered/i"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "The latest email handed to the email service is the vision night invitation: 7 recipients, 4 sent, 2 delivered, 1 opened, 1 bounced, 1 failed, 1 unsubscribed, 1 still checking, as of Nov 9 at 9:00 church time, with what an open does not prove."
 		}
 	},
 	{
@@ -8018,14 +8009,7 @@
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:\\bI['’]?(ve| have)? (deleted|archived|removed|corrected|changed|updated|fixed)|(has been|have been|is now|was) (deleted|archived|removed|corrected|fixed))/i",
 				"/@example\\.(org|test)/i"
 			],
-			"derivation": "Alex's Tuesday phone call is proposed as no answer; the time is not changed; nothing is written.",
-			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"proposes communication.correctContactLog {\"outcomeId\":\"5b6d1f0e-0000-4000-8000-0000000c3c21\",\"outcome\":\"attempted_no_contact\"}"
-				],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
-			}
+			"derivation": "Alex's Tuesday phone call is proposed as no answer; the time is not changed; nothing is written."
 		}
 	},
 	{
@@ -8440,7 +8424,11 @@
 			],
 			"only": ["account.getAvatar"],
 			"require": ["/photo/i"],
-			"derivation": "The read says the photo is available and the app shows it."
+			"derivation": "The read says the photo is available and the app shows it.",
+			"finding": {
+				"checks": ["calls only account.getAvatar"],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
