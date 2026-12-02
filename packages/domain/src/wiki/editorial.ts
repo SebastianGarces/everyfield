@@ -208,16 +208,13 @@ async function mutate(
 	const operation = `wiki.organizationArticles.${mode}`;
 	const steps = mode === "hide" ? undefined : input.input.steps;
 	const stepsJson = steps ? JSON.stringify(steps) : null;
-	// D-3320: a row keeps one of this article's Everyfield keys, a key this organization's earlier versions of this
-	// article already held (an Everyfield step since removed), or a new key of its own that no other article of the
-	// organization holds.
 	const everyfield = new Set(stepsOf(input.input.articleId).map((s) => s.key));
-	const others = (steps ?? []).map((s) => s.key).filter((k) => !everyfield.has(k));
-	const owned = others.filter((k) => ownsStepKey(owner.id, k));
-	const foreign = others.filter((k) => !ownsStepKey(owner.id, k));
-	const keyed = others.length
+	const notEveryfield = (steps ?? []).map((s) => s.key).filter((k) => !everyfield.has(k));
+	const ownKeys = notEveryfield.filter((k) => ownsStepKey(owner.id, k));
+	const heldEarlierKeys = notEveryfield.filter((k) => !ownsStepKey(owner.id, k));
+	const keyed = notEveryfield.length
 		? sql`SELECT NOT EXISTS (
-				SELECT FROM unnest(${sql.param(foreign)}::text[]) k
+				SELECT FROM unnest(${sql.param(heldEarlierKeys)}::text[]) k
 				WHERE NOT EXISTS (
 					SELECT FROM article_revision r CROSS JOIN LATERAL jsonb_array_elements(r.steps) s
 					WHERE r.article_id = ${input.input.articleId}::uuid AND r.tenant_id = ${owner.id}::uuid
@@ -226,7 +223,7 @@ async function mutate(
 			) AND NOT EXISTS (
 				SELECT FROM article_revision r CROSS JOIN LATERAL jsonb_array_elements(r.steps) s
 				WHERE r.tenant_id = ${owner.id}::uuid AND r.article_id <> ${input.input.articleId}::uuid
-					AND r.steps IS NOT NULL AND s->>'key' = ANY(${sql.param(owned)}::text[])
+					AND r.steps IS NOT NULL AND s->>'key' = ANY(${sql.param(ownKeys)}::text[])
 			) AS ok`
 		: sql`SELECT true AS ok`;
 	return runWrite(db, authority, owner, operation, input, organizationArticleResult, async (tx) => {

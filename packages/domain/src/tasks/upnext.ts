@@ -74,8 +74,6 @@ export const articleSources = (keys: SQL) => ({
 	json: sourcesJson(sql`SELECT s.article FROM jsonb_to_recordset(${ARTICLES}::jsonb) s(key text,article uuid)
 		JOIN ${keys} v ON v.step_key=s.key`),
 });
-// eff: the plant's steps, read from each article's best source. Organization-added rows sort after the article's
-// last Everyfield step, take its earliest phase and carry no lenses, so lens ranking only lifts Everyfield steps.
 function effectiveCtes(access: CorpusAccess): SQL {
 	return sql`${corpusCtes(access, { kind: "current" })},
 	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text,article uuid,
