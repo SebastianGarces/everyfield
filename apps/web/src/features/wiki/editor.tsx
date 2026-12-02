@@ -185,8 +185,6 @@ function TextFields({
 	);
 }
 
-export type BlockDoc = Doc;
-export type BlockEdit = Edit;
 export { edit as editBlocks, seedDoc as seedBlocks };
 
 export function BlockList({
@@ -203,63 +201,63 @@ export function BlockList({
 	const { rows } = doc;
 	return (
 		<>
-				<ol className="flex flex-col gap-8">
-					{rows.map((row, index) => (
-						<li key={row.key}>
-							<fieldset className="flex flex-col gap-4" disabled={locked}>
-								<legend className="text-sm font-medium text-ink">Block {index + 1}</legend>
-								{row.block.kind === "fixed" ? (
-									<FixedView block={row.block.block} />
-								) : (
-									<TextFields
-										block={row.block}
-										index={index}
-										error={
-											error &&
-											!row.block.text.trim() &&
-											rows.findIndex((item) => item.block.kind !== "fixed" && !item.block.text.trim()) === index
-												? error
-												: undefined
-										}
-										focusRequest={doc.focus?.key === row.key ? doc.focus.n : 0}
-										onChange={(block) => dispatch({ type: "update", key: row.key, block })}
-									/>
-								)}
-								<div className="flex flex-wrap gap-2">
-									<Button
-										type="button"
-										variant="ghost"
-										disabled={index === 0}
-										onClick={() => dispatch({ type: "move", index, direction: -1 })}
-									>
-										Move up
-									</Button>
-									<Button
-										type="button"
-										variant="ghost"
-										disabled={index === rows.length - 1}
-										onClick={() => dispatch({ type: "move", index, direction: 1 })}
-									>
-										Move down
-									</Button>
-									<Button
-										type="button"
-										variant="ghost"
-										disabled={rows.length < 2}
-										onClick={() => dispatch({ type: "remove", key: row.key })}
-									>
-										Remove
-									</Button>
-								</div>
-							</fieldset>
-						</li>
-					))}
-				</ol>
-				<div>
-					<Button type="button" variant="outline" disabled={locked} onClick={() => dispatch({ type: "add" })}>
-						Add a paragraph
-					</Button>
-				</div>
+			<ol className="flex flex-col gap-8">
+				{rows.map((row, index) => (
+					<li key={row.key}>
+						<fieldset className="flex flex-col gap-4" disabled={locked}>
+							<legend className="text-sm font-medium text-ink">Block {index + 1}</legend>
+							{row.block.kind === "fixed" ? (
+								<FixedView block={row.block.block} />
+							) : (
+								<TextFields
+									block={row.block}
+									index={index}
+									error={
+										error &&
+										!row.block.text.trim() &&
+										rows.findIndex((item) => item.block.kind !== "fixed" && !item.block.text.trim()) === index
+											? error
+											: undefined
+									}
+									focusRequest={doc.focus?.key === row.key ? doc.focus.n : 0}
+									onChange={(block) => dispatch({ type: "update", key: row.key, block })}
+								/>
+							)}
+							<div className="flex flex-wrap gap-2">
+								<Button
+									type="button"
+									variant="ghost"
+									disabled={index === 0}
+									onClick={() => dispatch({ type: "move", index, direction: -1 })}
+								>
+									Move up
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									disabled={index === rows.length - 1}
+									onClick={() => dispatch({ type: "move", index, direction: 1 })}
+								>
+									Move down
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									disabled={rows.length < 2}
+									onClick={() => dispatch({ type: "remove", key: row.key })}
+								>
+									Remove
+								</Button>
+							</div>
+						</fieldset>
+					</li>
+				))}
+			</ol>
+			<div>
+				<Button type="button" variant="outline" disabled={locked} onClick={() => dispatch({ type: "add" })}>
+					Add a paragraph
+				</Button>
+			</div>
 		</>
 	);
 }

@@ -203,7 +203,8 @@ async function mutate(
 	const owner = orgEditor(authority, input.input.organizationId);
 	if (!owner) return { status: "ok", value: deniedOrg() };
 	if (input.input.adapter === "Evry") return { status: "ok", value: orgValue({ errorCode: "review_required" }) };
-	if (mode !== "hide" && input.input.article) return writeOriginal(db, authority, owner, input, input.input.article, mode);
+	if (mode !== "hide" && input.input.article)
+		return writeOriginal(db, authority, owner, input, input.input.article, mode);
 	if (mode !== "hide" && !input.input.body) return refused("invalid_input");
 	const body = input.input.body ?? "";
 	const contentHash = createHash("sha256").update(body).digest("hex");

@@ -8,7 +8,10 @@ export function OriginalScreen({ page }: { page: OriginalPage }) {
 		<div className="mx-auto flex w-full max-w-[880px] flex-col gap-6 pb-10">
 			<PageHeader
 				title={title}
-				breadcrumb={[{ label: "Wiki", href: "/wiki" }, { label: page.kind === "form" && page.draft ? "Edit" : "New article" }]}
+				breadcrumb={[
+					{ label: "Wiki", href: "/wiki" },
+					{ label: page.kind === "form" && page.draft ? "Edit" : "New article" },
+				]}
 				subtitle={`This article belongs to ${page.organizationName}`}
 			/>
 			{page.kind === "form" ? (

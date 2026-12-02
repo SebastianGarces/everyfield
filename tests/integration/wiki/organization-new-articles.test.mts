@@ -40,8 +40,9 @@ const organizations = createOrganizationAdapter(
 
 before(async () => {
 	w = await wikiWorld("orgnew");
-	section = (await w.one<{ id: string }>(sql`SELECT id FROM reference_item WHERE kind='section' AND canonical_key='section-1'`))
-		.id;
+	section = (
+		await w.one<{ id: string }>(sql`SELECT id FROM reference_item WHERE kind='section' AND canonical_key='section-1'`)
+	).id;
 });
 after(() => w?.close());
 
@@ -119,10 +120,12 @@ async function plant(affiliations: { org: { id: string }; share: boolean; invite
 	for (const { org, share, invited } of affiliations) {
 		const invitation = invited ? randomUUID() : null;
 		if (invitation)
-			await w.admin.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,token_hash,state,created_at,revision)
+			await w.admin
+				.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,token_hash,state,created_at,revision)
 				VALUES(${invitation},${org.id},'plant_network',${`${invitation}@example.test`},${randomUUID()},'accepted',clock_timestamp(),1)`);
 		const id = randomUUID();
-		await w.admin.execute(sql`INSERT INTO affiliation(id,plant_id,organization_id,accepted_at,invitation_id,share_people,share_meetings,
+		await w.admin
+			.execute(sql`INSERT INTO affiliation(id,plant_id,organization_id,accepted_at,invitation_id,share_people,share_meetings,
 			share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
 			VALUES(${id},${P.id},${org.id},clock_timestamp()-interval '10 minutes',${invitation},true,false,true,false,${share},false,false)`);
 		links.set(org.id, id);
@@ -152,14 +155,17 @@ test("an Owner or Admin writes, saves and reopens a draft of a brand-new article
 	const listed = ok(await own(org.owner));
 	assert.equal(listed.canWrite, true);
 	const row = listed.articles.find((a) => a.articleId === articleId)!;
-	assert.deepEqual({ ...row, slug: undefined }, {
-		articleId,
-		slug: undefined,
-		title: "Planting with a coach",
-		phase: OWN_PHASE,
-		state: "draft",
-		original: true,
-	});
+	assert.deepEqual(
+		{ ...row, slug: undefined },
+		{
+			articleId,
+			slug: undefined,
+			title: "Planting with a coach",
+			phase: OWN_PHASE,
+			state: "draft",
+			original: true,
+		},
+	);
 	assert.match(row.slug, new RegExp(`^section-1/planting-with-a-coach-${articleId.slice(0, 8)}$`));
 	assert.ok(listed.sections.some((s) => s.id === section && s.key === "section-1"));
 	const reopened = ok(await own(org.owner, row.slug)).editing!;
@@ -188,7 +194,10 @@ test("an Owner or Admin writes, saves and reopens a draft of a brand-new article
 
 	for (const who of [reader.A, reader.member, org.member]) {
 		assert.equal((await w.view(who, articleId)).article, null);
-		assert.equal((await nav(who)).some((a) => a.articleId === articleId), false);
+		assert.equal(
+			(await nav(who)).some((a) => a.articleId === articleId),
+			false,
+		);
 		assert.deepEqual(await found(who, "coaching"), []);
 	}
 	assert.equal(await stepsFor(reader.A, articleId, org.id), null);
@@ -231,11 +240,7 @@ test("publish refuses a missing title, phase or body and accepts an article with
 	const org = await organization("sending_network", "Valley Network");
 	const articleId = randomUUID();
 	const before = await revisions(org);
-	for (const input of [
-		{ article: fields({ title: "  " }) },
-		{ article: fields({ phase: null }) },
-		{ body: "   " },
-	]) {
+	for (const input of [{ article: fields({ title: "  " }) }, { article: fields({ phase: null }) }, { body: "   " }]) {
 		const reply = await write(org, org.editor, "publish", { articleId, ...input }, "0");
 		assert.deepEqual(reply.status === "refused" ? reply.error.code : reply, "invalid_input");
 	}
@@ -282,11 +287,18 @@ test("a sharing church plant reads the published article under the organization'
 	for (const who of [hidden.A, hidden.member, stranger.A]) {
 		assert.equal((await w.view(who, articleId)).article, null);
 		assert.equal(
-			ok(await w.api.getArticle(w.db, await w.actor(who), { articleId, source: { kind: "organization", organizationId: org.id } }))
-				.article,
+			ok(
+				await w.api.getArticle(w.db, await w.actor(who), {
+					articleId,
+					source: { kind: "organization", organizationId: org.id },
+				}),
+			).article,
 			null,
 		);
-		assert.equal((await nav(who)).some((a) => a.articleId === articleId), false);
+		assert.equal(
+			(await nav(who)).some((a) => a.articleId === articleId),
+			false,
+		);
 		assert.deepEqual(await found(who, "coach"), []);
 		assert.equal(await stepsFor(who, articleId, org.id), null);
 	}
@@ -323,7 +335,8 @@ test("the article's steps reach Up next only for sharing plants in its phase, un
 
 	const settle = async (c: Awaited<ReturnType<typeof plant>>, phase: number, recent: number) => {
 		const everyfield = stepsOfPhase(phase).map((s) => s.key);
-		await w.admin.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
+		await w.admin
+			.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
 			answer,answered_at,answered_phase)
 			SELECT ${c.P.id}::uuid,k,${phase},'phase',0,false,clock_timestamp()-interval '30 days','declined',
 			clock_timestamp()-interval '30 days',${phase}
@@ -331,7 +344,8 @@ test("the article's steps reach Up next only for sharing plants in its phase, un
 		const filler = stepsOfPhase(phase === 0 ? 1 : 0)
 			.map((s) => s.key)
 			.slice(0, recent);
-		await w.admin.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
+		await w.admin
+			.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
 			answer,answered_at,answered_phase)
 			SELECT ${c.P.id}::uuid,k,${phase},'phase',0,false,clock_timestamp()-interval '1 day','declined',
 			clock_timestamp()-interval '1 day',${phase}

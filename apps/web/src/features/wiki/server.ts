@@ -44,7 +44,6 @@ import type { Suggestions } from "../tasks/model.ts";
 import type { StepsView } from "./steps-editor.tsx";
 import { articleSuggestions } from "../tasks/server.ts";
 
-
 type Producer = ReturnType<typeof createWikiProducer>;
 type Mount = { db: Database; producer: Producer };
 
@@ -245,7 +244,7 @@ export async function loadWiki(
 			slug ? Promise.resolve(null) : mount.producer.recommendForPhase(mount.db, actor, {}),
 			slug && seat.plantId && !editing ? defaultSource(mount, actor) : null,
 			organization ? ownArticles(mount, actor) : null,
-			slug || !seat.canOrder ? [] : sharingPrompts(actor),
+			slug ? [] : sharingPrompts(actor),
 		]);
 		if (nav.status !== "ok") return "lost";
 		const personal = personalDefault(defaults);
@@ -493,11 +492,7 @@ export async function sharingPrompts(actor: RequestActor | null): Promise<Sharin
 	);
 }
 
-async function ownArticles(
-	mount: Mount,
-	actor: RequestActor,
-	slug?: string,
-): Promise<OrganizationArticles | "lost"> {
+async function ownArticles(mount: Mount, actor: RequestActor, slug?: string): Promise<OrganizationArticles | "lost"> {
 	return transient(
 		{ component: "wiki", outcome: "own-articles-failed" },
 		async () => {
@@ -509,7 +504,13 @@ async function ownArticles(
 }
 
 export type OriginalPage =
-	| { kind: "form"; organizationId: string; organizationName: string; sections: OrganizationArticles["sections"]; draft: OriginalDraft | null }
+	| {
+			kind: "form";
+			organizationId: string;
+			organizationName: string;
+			sections: OrganizationArticles["sections"];
+			draft: OriginalDraft | null;
+	  }
 	| { kind: "notice"; organizationName: string };
 
 export async function loadOriginal(slug: string | null): Promise<OriginalPage | "lost" | "signed-out" | null> {

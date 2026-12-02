@@ -265,7 +265,7 @@ async function orgWrite(mode: "add" | "edit" | "publish" | "hide", command: OrgC
 	if (!editor || editor.organizationId !== command.organizationId) return { status: "denied" };
 	if (!/^(0|[1-9]\d*)$/.test(command.expectedRevision)) return { status: "invalid" };
 	const original = mode !== "hide" && command.article !== undefined;
-	if (original ? command.body !== undefined && !organizationBodyFits(command.body) : false) return { status: "invalid" };
+	if (original && command.body !== undefined && !organizationBodyFits(command.body)) return { status: "invalid" };
 	if (!original && mode !== "hide" && (!command.body || !organizationBodyFits(command.body)))
 		return { status: "invalid" };
 	const cachePath = command.cachePath?.slice(0, 400);
