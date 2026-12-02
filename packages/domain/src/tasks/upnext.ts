@@ -33,13 +33,13 @@ type Signs = Partial<Record<string, CriterionStatus>>;
 const PHASE_OF: ReadonlyMap<string, number> = new Map(
 	CATALOG.checklists.flatMap((k) => k.items.map((i) => [i.key, k.phase] as const)),
 );
-const ORDERED = [...STEPS.byKey.values()].sort((a, b) => a.order - b.order);
+const ORDERED = [...STEPS.byKey.values()];
 const WAITED_ON: ReadonlySet<string> = new Set(
 	ORDERED.flatMap((s) => (s.release?.on === "step" ? [s.release.step] : [])),
 );
 export const stepsOfPhase = (phase: number) => ORDERED.filter((s) => PHASE_OF.get(s.key) === phase);
 const PLAN = JSON.stringify(
-	ORDERED.flatMap((s) => {
+	ORDERED.flatMap((s, ord) => {
 		const phase = PHASE_OF.get(s.key);
 		const r = s.release;
 		return phase === undefined
@@ -47,7 +47,7 @@ const PLAN = JSON.stringify(
 			: [
 					{
 						key: s.key,
-						ord: s.order,
+						ord,
 						phase,
 						cause: r?.on ?? "phase",
 						dep: r?.on === "step" ? r.step : null,

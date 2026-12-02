@@ -31,7 +31,7 @@ const stepFile = z.strictObject({
 	),
 });
 
-export type SuggestedStep = z.infer<typeof step> & { articleId: string; slug: string; order: number };
+export type SuggestedStep = z.infer<typeof step> & { articleId: string; slug: string };
 export type StepRelease = z.infer<typeof release>;
 
 function index(raw: unknown) {
@@ -40,12 +40,7 @@ function index(raw: unknown) {
 	const byArticle = new Map<string, readonly SuggestedStep[]>();
 	for (const article of file.articles) {
 		if (byArticle.has(article.articleId)) throw Error(`steps.json lists article ${article.articleId} twice`);
-		const steps = article.steps.map((s) => ({
-			...s,
-			articleId: article.articleId,
-			slug: article.slug,
-			order: byKey.size + article.steps.indexOf(s),
-		}));
+		const steps = article.steps.map((s) => ({ ...s, articleId: article.articleId, slug: article.slug }));
 		for (const s of steps) {
 			if (byKey.has(s.key)) throw Error(`steps.json repeats step ${s.key}`);
 			byKey.set(s.key, s);
