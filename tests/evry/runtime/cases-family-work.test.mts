@@ -5,7 +5,9 @@ import { LENSES } from "../../../packages/contracts/src/intelligence/index.ts";
 import { teamsWriter, trainingWriter, withTeamsWrite } from "../../../packages/domain/src/teams/index.ts";
 import { referenceTeamKey } from "../../../packages/domain/src/teams/responsibilities/playbook.ts";
 import { GLOBAL } from "../adapters/wiki/corpus.mts";
+import { approveProposal, readReview, submitTurn } from "../../../packages/evry/src/index.ts";
 import { ok, refused, type Actor } from "../../support/fixture.mts";
+import { pinSchemaClock } from "../../support/test-database.mts";
 import { caseWorld, propose, read, rowsOf, sql, type CaseWorld, type Church, type Reply } from "./case-world.mts";
 
 let w: CaseWorld;
@@ -750,4 +752,26 @@ test("AC:EVRY-FAMILY-TASKS exact cohorts and owners, contact credit only for a c
 	await c.failedWrite(card, "task");
 	assert.equal((await taskRow(S)).status, "complete");
 	assert.equal((await taskRow(complete)).status, "complete");
+});
+
+test("an approved effect and a submitted turn still run when the database clock steps back before the worker claims them", async () => {
+	const c = await w.church();
+	const stepBack = async () => {
+		const { at } = await w.one<{ at: string }>(sql`SELECT (clock_timestamp()-interval '50 milliseconds')::text AS at`);
+		await pinSchemaClock(w.admin, w.schema, new Date(at));
+	};
+	const who = await w.actorOf(c.A);
+	const card = await w.prepare(c.A, "tasks.create", {
+		title: "Stack the chairs",
+		priority: "low",
+		assigneeIds: ["me"],
+	});
+	await approveProposal(w.db, who, card.id, w.witness(card), null);
+	await stepBack();
+	const effect = [await w.effect(), (await readReview(w.db, who, card.id)).outcome];
+	const conversation = await w.converse(who);
+	await submitTurn(w.db, who, conversation, { requestKey: randomUUID(), text: "Show my tasks", references: [] });
+	await stepBack();
+	const { outcome: turn } = await w.work([() => read("tasks.list", { mine: true }), () => "Here they are."]);
+	assert.deepEqual({ effect, turn }, { effect: ["completed", "completed"], turn: "succeeded" });
 });

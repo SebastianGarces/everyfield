@@ -10,7 +10,7 @@ import { sql, type SQL } from "../../../packages/db/src/query.ts";
 import type { PrivateStorage } from "../../../packages/db/src/schema/storage.ts";
 import { readViewer, RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
-import { claimDue, finishClaim, type Claim } from "../../../packages/domain/src/jobs/queue.ts";
+import { claimSchema, finishClaim, type Claim } from "../../../packages/domain/src/jobs/queue.ts";
 import {
 	approveProposal,
 	cancelProposal,
@@ -273,6 +273,15 @@ export async function caseWorld(
 		assert.ok(authority instanceof RequestActor);
 		return authority;
 	};
+	const claimQueued = async (kind: "assistant_turn" | "evry_effect", leaseSeconds: number) => {
+		const { rows } = await db.execute(sql`WITH next AS (
+			SELECT id FROM job WHERE kind=${kind} AND state='ready' AND attempt_count<max_attempts
+			ORDER BY eligible_at,id FOR UPDATE SKIP LOCKED LIMIT 1
+		) UPDATE job j SET state='claimed',attempt_count=j.attempt_count+1,claim_generation=j.claim_generation+1,
+			lease_owner=${randomUUID()},lease_until=clock_timestamp()+make_interval(secs=>${leaseSeconds}),revision=j.revision+1
+		FROM next WHERE j.id=next.id RETURNING j.*`);
+		return rows.map((row) => claimSchema.parse(row))[0];
+	};
 	const finish = (claim: Claim, outcome: string) =>
 		transaction(db, (tx) => finishClaim(tx, claim, { state: outcome === "failed" ? "failed" : "succeeded" }));
 	const lease = (claim: Claim) => ({
@@ -319,7 +328,7 @@ export async function caseWorld(
 		}: Pick<Options, "storage" | "during" | "map" | "model" | "at" | "onError" | "usage"> = {},
 	) {
 		const played = playing(play, { ...(during && { during }), map, goOn: onError === "go_on", usage });
-		const [claim] = await claimDue(db, ["assistant_turn"], 1, 240);
+		const claim = await claimQueued("assistant_turn", 240);
 		if (!claim) return { played, outcome: null };
 		const outcome = await runTurn(
 			{
@@ -372,7 +381,7 @@ export async function caseWorld(
 		};
 	}
 	async function effect(mail: MailPort | null = null) {
-		const [claim] = await claimDue(db, ["evry_effect"], 1, 60);
+		const claim = await claimQueued("evry_effect", 60);
 		if (!claim) return null;
 		const outcome = await executeProposal(
 			db,
@@ -387,9 +396,9 @@ export async function caseWorld(
 	const witness = (p: Proposal) => ({ revision: p.revision, digest: p.digest });
 	async function approve(a: Actor, p: Proposal, mail: MailPort | null = null) {
 		const who = await actorOf(a);
-		await approveProposal(db, who, p.id, witness(p), null);
+		const approved = await approveProposal(db, who, p.id, witness(p), null);
 		const outcome = await effect(mail);
-		return { outcome, review: await readReview(db, who, p.id) };
+		return { outcome, queued: approved.proposal.outcome === null, review: await readReview(db, who, p.id) };
 	}
 
 	async function prepare(a: Actor, operation: string, input: unknown, options: Options = {}) {
@@ -401,10 +410,10 @@ export async function caseWorld(
 	async function apply(a: Actor, operation: string, input: unknown, options: Options & { mail?: MailPort } = {}) {
 		const card = await prepare(a, operation, input, options);
 		assert.equal(card.review.refusal ?? null, null, `${operation} is refused`);
-		const { outcome, review } = await approve(a, card, options.mail);
+		const { outcome, queued, review } = await approve(a, card, options.mail);
 		assert.deepEqual(
-			[outcome ?? "completed", review.outcome],
-			["completed", "completed"],
+			[outcome, review.outcome],
+			[queued ? "completed" : null, "completed"],
 			`${operation} ${JSON.stringify(review)}`,
 		);
 		const again = await approveProposal(db, await actorOf(a), card.id, witness(card), null);
