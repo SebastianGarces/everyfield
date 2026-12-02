@@ -3,6 +3,7 @@ import {
 	calendarContext,
 	frozenClock,
 	instant,
+	tenantId,
 	timeZone,
 	type LocalDate,
 	type TimeZone,
@@ -14,7 +15,9 @@ import "server-only";
 import { z } from "zod";
 import { liveRead, type RequestActor } from "../access/session.ts";
 import { actorToken } from "../operations/canonical.ts";
-import { getArticle } from "../wiki/reads.ts";
+import { selectedOwner } from "../wiki/core.ts";
+import type { CorpusAccess } from "../wiki/corpus.ts";
+import { getArticle, pickedSteps } from "../wiki/reads.ts";
 import { CATALOG, type Catalog, type Checklist } from "./catalog.ts";
 import { STEPS, stepsOf, type SuggestedStep } from "./steps.ts";
 import {
@@ -93,20 +96,60 @@ function adminReader(authority: RequestActor) {
 	return viewer;
 }
 
-export const articleSteps = (articleId: string): z.output<typeof c.suggestedStep>[] =>
-	stepsOf(articleId).map((s) => ({ key: s.key, title: s.title, reason: s.reason, subtasks: [...(s.subtasks ?? [])] }));
+export const everyfieldRows = (articleId: string): c.ListedStep[] =>
+	stepsOf(articleId).map((s) => ({
+		key: s.key,
+		title: s.title,
+		description: s.description,
+		reason: s.reason,
+		subtasks: [...(s.subtasks ?? [])],
+	}));
+const suggested = (s: c.ListedStep): z.output<typeof c.suggestedStep> => ({
+	key: s.key,
+	title: s.title,
+	reason: s.reason,
+	subtasks: [...s.subtasks],
+});
+
+type StepList = { source: z.output<typeof c.namedStepSource>; steps: c.ListedStep[] };
+async function sourceList(
+	tx: Pick<Database, "execute">,
+	access: CorpusAccess,
+	articleId: string,
+	source: z.output<typeof c.stepSource>,
+): Promise<StepList | null> {
+	const picked = await pickedSteps(tx, access, articleId, source);
+	if (!picked) return null;
+	if (picked.source.kind === "global") return { source: { kind: "global" }, steps: everyfieldRows(articleId) };
+	return { source: picked.source, steps: c.stepList.parse(picked.steps) };
+}
+export const plantAccess = (plantId: string): CorpusAccess => ({
+	job: "steps",
+	owner: { kind: "plant", id: tenantId.parse(plantId) },
+});
 
 export function createTemplateReader(catalog: Catalog = CATALOG) {
 	return {
+		async readArticleSteps(tx: Pick<Database, "execute">, authority: RequestActor, raw: unknown) {
+			return readReply(async () => {
+				const input = parse(c.articleStepsRequest, raw);
+				const list = await sourceList(
+					tx,
+					{ authority, owner: selectedOwner(authority) },
+					input.articleId,
+					input.source,
+				);
+				return list ? c.articleStepList.parse({ source: list.source, steps: list.steps.map(suggested) }) : null;
+			});
+		},
 		async readStepStates(tx: Pick<Database, "execute">, authority: RequestActor, raw: unknown) {
 			return readReply(async () => {
 				const viewer = adminReader(authority);
 				const input = parse(c.stepStatesRequest, raw);
-				const keys = stepsOf(input.articleId).map((s) => s.key);
 				const live = liveRead({ session: viewer.session, owner: viewer.owner, seatId: viewer.seatId }, true);
 				const r = await tx.execute(sql`SELECT g.live, (SELECT coalesce(jsonb_agg(jsonb_build_object('key',t.step_key,
 					'taskId',t.id,'done',t.status='complete') ORDER BY t.step_key),'[]') FROM task t
-					WHERE g.live AND t.plant_id=${viewer.plantId}::uuid AND t.step_key=ANY(${sql.param(keys)}::text[])
+					WHERE g.live AND t.plant_id=${viewer.plantId}::uuid AND t.step_key=ANY(${sql.param(input.stepKeys)}::text[])
 					AND t.deleted_at IS NULL) AS states FROM (SELECT ${live} AS live) g`);
 				const row = z.object({ live: z.boolean(), states: z.unknown() }).parse(r.rows[0]);
 				if (!row.live) deny("unavailable");
@@ -115,16 +158,42 @@ export function createTemplateReader(catalog: Catalog = CATALOG) {
 		},
 		async readStepOrigin(tx: Pick<Database, "execute">, authority: RequestActor, raw: unknown) {
 			return readReply(async () => {
-				readerOf(authority);
+				const viewer = readerOf(authority);
 				const input = parse(c.stepOriginRequest, raw);
-				const step = STEPS.byKey.get(input.stepKey);
-				if (!step) return null;
-				const found = await getArticle(tx as Database, authority, {
-					articleId: step.articleId,
-					source: { kind: "global" },
-				});
+				const live = liveRead({ session: viewer.session, owner: viewer.owner, seatId: viewer.seatId });
+				const r = await tx.execute(sql`SELECT g.live, t.step_key, t.step_organization_id,
+					(SELECT rv.article_id FROM article_editor_state e JOIN article_revision rv ON rv.id=e.current_revision_id
+						WHERE e.organization_id=t.step_organization_id AND e.state='published'
+						AND rv.steps @> jsonb_build_array(jsonb_build_object('key',t.step_key)) LIMIT 1) AS listed_on
+					FROM (SELECT ${live} AS live) g
+					LEFT JOIN task t ON g.live AND t.id=${input.taskId}::uuid AND t.plant_id=${viewer.plantId}::uuid`);
+				const row = z
+					.object({
+						live: z.boolean(),
+						step_key: z.string().nullish(),
+						step_organization_id: z.uuid().nullish(),
+						listed_on: z.uuid().nullish(),
+					})
+					.parse(r.rows[0]);
+				if (!row.live) deny("unavailable");
+				if (!row.step_key) return null;
+				const organizationId = row.step_organization_id ?? null;
+				const articleId = STEPS.byKey.get(row.step_key)?.articleId ?? row.listed_on ?? null;
+				if (!articleId) return null;
+				if (organizationId) {
+					const picked = await pickedSteps(tx, { authority, owner: viewer.owner }, articleId, {
+						kind: "organization",
+						organizationId,
+					});
+					return picked?.source.kind === "organization" && picked.source.organizationId === organizationId
+						? c.stepOrigin.parse({ slug: picked.slug, title: picked.title, source: picked.source })
+						: null;
+				}
+				const found = await getArticle(tx as Database, authority, { articleId, source: { kind: "global" } });
 				const article = found.status === "ok" ? found.value.article : null;
-				return c.stepOrigin.parse(article ? { slug: article.slug, title: article.title } : null);
+				return c.stepOrigin.parse(
+					article ? { slug: article.slug, title: article.title, source: { kind: "global" } } : null,
+				);
 			});
 		},
 		async listTemplates(tx: Pick<Database, "execute">, authority: RequestActor, raw: unknown = {}) {
@@ -290,7 +359,17 @@ export function templateWriter(reminders: TaskReminders, catalog: Catalog = CATA
 				return command(tx, context, "tasks.addSteps", input, async (cmd) => {
 					if (!administers(cmd.actor)) deny("unavailable");
 					const v = input.input;
-					const steps = v.stepKeys.map((key) => STEPS.byKey.get(key) ?? deny("invalid_input"));
+					const from = v.from
+						? await sourceList(tx, plantAccess(cmd.actor.plantId), v.from.articleId, {
+								kind: "organization",
+								organizationId: v.from.organizationId,
+							})
+						: null;
+					if (v.from && from?.source.kind !== "organization") deny("invalid_input");
+					const listed = new Map(from?.steps.map((s) => [s.key, s]));
+					const steps = v.stepKeys.map(
+						(key) => (from ? listed.get(key) : STEPS.byKey.get(key)) ?? deny("invalid_input"),
+					);
 					const facts = await tx.execute(
 						sql`SELECT ${assigneeFacts(cmd.actor.plantId, [v.assigneeId])} AS assignee,
 						${stepsInTasks(sql`${cmd.actor.plantId}::uuid`)} AS in_tasks`,
@@ -302,7 +381,12 @@ export function templateWriter(reminders: TaskReminders, catalog: Catalog = CATA
 					const rows = missing.flatMap((s) =>
 						stepTasks(cmd.actor.zone, s, { category: "general", priority: "medium", assignees: [assignee] }),
 					);
-					if (rows.length) cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows));
+					if (rows.length)
+						cmd.writes.push(
+							...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows, {
+								stepOrganizationId: v.from?.organizationId,
+							}),
+						);
 					auditCreated(cmd, rows);
 					const asOf = now();
 					return {

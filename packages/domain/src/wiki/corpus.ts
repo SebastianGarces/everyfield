@@ -6,7 +6,8 @@ import type { RequestActor } from "../access/session.ts";
 import { GLOBAL, meSql, PAGE } from "./core.ts";
 
 export type CorpusAccess =
-	{ authority: RequestActor; owner: Owner; admin?: boolean } | { job: "assessment"; owner: Owner & { kind: "plant" } };
+	| { authority: RequestActor; owner: Owner; admin?: boolean }
+	| { job: "assessment" | "steps"; owner: Owner & { kind: "plant" } };
 
 function sourceSql(source: SourceView) {
 	const organizationId = source.kind === "organization" ? source.organizationId : GLOBAL;

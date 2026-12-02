@@ -1,6 +1,7 @@
 import type { Database, Transaction } from "@everyfield/db/client";
 import { alias, and, eq, inArray } from "@everyfield/db/query";
 import { article_editor_state, article_revision, organization, reading } from "@everyfield/db/tables";
+import { stepList, type ListedStep } from "@everyfield/contracts/tasks";
 import "server-only";
 import type { RequestActor } from "../access/session.ts";
 
@@ -14,6 +15,8 @@ export type StoredEditor = {
 	draftType: "safe_mdx" | "safe_nodes" | null;
 	currentBody: string | null;
 	currentType: "safe_mdx" | "safe_nodes" | null;
+	draftSteps: ListedStep[] | null;
+	currentSteps: ListedStep[] | null;
 };
 
 const unedited: StoredEditor = {
@@ -23,7 +26,10 @@ const unedited: StoredEditor = {
 	draftType: null,
 	currentBody: null,
 	currentType: null,
+	draftSteps: null,
+	currentSteps: null,
 };
+const storedSteps = stepList.nullable();
 
 export async function readEditorState(db: Database, organizationId: string, articleId: string): Promise<StoredEditor> {
 	const draft = alias(article_revision, "wiki_draft_revision");
@@ -36,6 +42,8 @@ export async function readEditorState(db: Database, organizationId: string, arti
 			draftType: draft.content_type,
 			currentBody: current.body,
 			currentType: current.content_type,
+			draftSteps: draft.steps,
+			currentSteps: current.steps,
 		})
 		.from(article_editor_state)
 		.leftJoin(draft, eq(draft.id, article_editor_state.draft_revision_id))
@@ -44,7 +52,13 @@ export async function readEditorState(db: Database, organizationId: string, arti
 			and(eq(article_editor_state.organization_id, organizationId), eq(article_editor_state.article_id, articleId)),
 		)
 		.limit(1);
-	return rows[0] ?? unedited;
+	const row = rows[0];
+	if (!row) return unedited;
+	return {
+		...row,
+		draftSteps: storedSteps.parse(row.draftSteps ?? null),
+		currentSteps: storedSteps.parse(row.currentSteps ?? null),
+	};
 }
 
 export async function getReadingRevision(db: Database, actor: RequestActor, articleId: string): Promise<string> {

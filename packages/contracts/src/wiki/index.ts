@@ -2,6 +2,7 @@ import { z } from "zod";
 import { commandEnvelope } from "../common/writes.ts";
 import { requestKey, safeError, type Reply } from "../common/values.ts";
 import { phaseNumber as phase } from "../phases/index.ts";
+import { stepList } from "../tasks/index.ts";
 
 export const wikiError = safeError;
 export type WikiError = z.infer<typeof wikiError>;
@@ -344,6 +345,7 @@ export const organizationArticleCommand = commandEnvelope(
 		articleId: z.uuid(),
 		organizationId: z.string().min(1).max(80),
 		body: z.string().refine(organizationBodyFits, "The article is too long to save.").optional(),
+		steps: stepList.optional(),
 		adapter: z.enum(["Evry", "human"]).optional(),
 		cachePath: z.string().max(400).optional(),
 	}),

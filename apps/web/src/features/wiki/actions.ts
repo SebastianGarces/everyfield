@@ -243,6 +243,7 @@ const orgCommand = z.object({
 	articleId: z.string(),
 	organizationId: z.string(),
 	body: z.string().optional(),
+	steps: z.array(z.unknown()).optional(),
 	cachePath: z.string().optional(),
 });
 type OrgCommand = z.output<typeof orgCommand>;
@@ -266,6 +267,7 @@ async function orgWrite(mode: "add" | "edit" | "publish" | "hide", command: OrgC
 		articleId: command.articleId,
 		organizationId: command.organizationId,
 		...(mode === "hide" || !command.body ? {} : { body: command.body }),
+		...(mode === "hide" || !command.steps ? {} : { steps: command.steps }),
 		...(cachePath ? { cachePath } : {}),
 	};
 	try {

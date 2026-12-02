@@ -7249,6 +7249,9 @@
 				"step_key": {
 					"note": "Suggested Wiki step this top-level task was added from (docs/reference/wiki/steps.json); writes under the plant write gate keep one live task per step per plant, and a deleted one frees it."
 				},
+				"step_organization_id": {
+					"note": "Sending church or network whose article list the step was added from; null means Everyfield's list. The task keeps it after the plant leaves the organization or stops sharing Wiki."
+				},
 				"parent_id": {
 					"note": "Real FK; enforce the serialized owner/context and target-kind rule in README where a compound tenant FK does not apply."
 				},
@@ -7281,6 +7284,12 @@
 				}
 			},
 			"foreignKeys": {
+				"step_organization_id->organization(id)": {
+					"deletion": {
+						"action": "restrict",
+						"policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."
+					}
+				},
 				"plant_id->plant(id)": {
 					"deletion": {
 						"action": "restrict",
@@ -9699,7 +9708,12 @@
 				"domain": "wiki",
 				"purpose": "Immutable global or exact-organization published and draft content revision.",
 				"library_owned": false,
-				"jsonb_keys": {},
+				"jsonb_keys": {
+					"steps": [
+						"key: an Everyfield step key kept by a reworded row, or org-{organization id}-{suffix} for a row the organization added (D-3320)",
+						"title, description, reason, subtasks: the row text a church plant adds as a task"
+					]
+				},
 				"capabilities": ["CAP-C-001", "CAP-C-003"],
 				"replaces": ["wiki_article_version", "wiki_source", "reference_section"],
 				"producer_work_packages": ["WP-004", "WP-033", "WP-035"],
@@ -9890,6 +9904,9 @@
 				},
 				"search_vector": {
 					"note": "Wiki search vector (title A, excerpt B, body words C), written by the search_vector trigger on every insert and update."
+				},
+				"steps": {
+					"note": "Organization revisions only: the suggested-task list this version carries (key, title, description, reason, subtasks per row). Null means the version follows Everyfield's list for the article; a published row set never changes with Everyfield's (D-3319)."
 				}
 			},
 			"foreignKeys": {

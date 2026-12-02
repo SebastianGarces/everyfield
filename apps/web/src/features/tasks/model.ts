@@ -31,7 +31,10 @@ export type StepsAdded = z.infer<typeof c.stepsAdded>;
 export type SuggestedStep = z.infer<typeof c.suggestedStep>;
 export type StepState = z.infer<typeof c.stepStates>["states"][number];
 export type StepOrigin = z.infer<typeof c.stepOrigin>;
+export type StepSource = z.infer<typeof c.stepSource>;
 export type Suggestions = {
+	articleId: string;
+	source: z.infer<typeof c.namedStepSource>;
 	steps: SuggestedStep[];
 	viewer:
 		| { kind: "admin"; accountId: string; states: StepState[] }

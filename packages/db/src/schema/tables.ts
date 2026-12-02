@@ -286,6 +286,7 @@ export const article_revision = pgTable(
 			.notNull()
 			.default(sql`ARRAY[]::text[]`),
 		search_vector: tsvector("search_vector").notNull(),
+		steps: jsonb("steps"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "article_revision_fk_0", columns: [table.article_id], foreignColumns: [reference_item.id] })
@@ -340,6 +341,10 @@ export const article_revision = pgTable(
 		check(
 			"article_revision_ck_3",
 			sql`((tenant_id = '00000000-0000-0000-0000-000000000000'::uuid) = (release_id IS NOT NULL))`,
+		),
+		check(
+			"article_revision_ck_4",
+			sql`((steps IS NULL) OR ((tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid) AND (jsonb_typeof(steps) = 'array'::text)))`,
 		),
 		index("article_revision_ref_1").using("btree", table.tenant_id.asc().nullsLast()),
 		index("article_revision_ref_2").using(
@@ -5315,8 +5320,16 @@ export const task = pgTable(
 			.default(sql`'{}'::uuid[]`),
 		launch_task_key: text("launch_task_key"),
 		step_key: text("step_key"),
+		step_organization_id: uuid("step_organization_id"),
 	},
 	(table): PgTableExtraConfigValue[] => [
+		foreignKey({
+			name: "task_fk_15",
+			columns: [table.step_organization_id],
+			foreignColumns: [organization.id],
+		})
+			.onDelete("restrict")
+			.onUpdate("no action"),
 		foreignKey({ name: "task_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })
 			.onDelete("restrict")
 			.onUpdate("no action"),
@@ -5412,6 +5425,7 @@ export const task = pgTable(
 			sql`((cardinality(prerequisite_ids) <= 50) AND (NOT (id = ANY (prerequisite_ids))) AND ((parent_id IS NULL) OR (cardinality(prerequisite_ids) = 0)))`,
 		),
 		check("task_ck_12", sql`((step_key IS NULL) OR (parent_id IS NULL))`),
+		check("task_ck_13", sql`((step_organization_id IS NULL) OR (step_key IS NOT NULL))`),
 		check("task_timezone_iana", sql`(timezone = ANY (${canonicalZones7}))`),
 		index("task_ref_0").using("btree", table.plant_id.asc().nullsLast()),
 		index("task_ref_1").using("btree", table.creator_id.asc().nullsLast()),

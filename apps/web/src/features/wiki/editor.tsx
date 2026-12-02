@@ -1,7 +1,7 @@
 "use client";
 
 import { articlePath, organizationBodyFits } from "@everyfield/contracts/wiki";
-import { Button, ConfirmDialog, Field, InlineAlert, Select, Textarea } from "@everyfield/ui/controls";
+import { Button, ConfirmDialog, Field, InlineAlert, Select, Textarea, toast } from "@everyfield/ui/controls";
 import { useFocusRequest } from "@everyfield/ui/foundations";
 import { useReducer, useRef, useState, useTransition } from "react";
 import { hideWikiSource, publishWikiArticle, saveWikiDraft, type OrgResult } from "./actions.ts";
@@ -15,6 +15,7 @@ import {
 	type FixedBlock,
 } from "./model.ts";
 import { ArticleBlocks } from "./prose.tsx";
+import { StepsEditor, useStepList, type StepsView } from "./steps-editor.tsx";
 import "./editor.css";
 
 type Row = { key: string; block: EditorBlock };
@@ -194,6 +195,7 @@ export function WikiEditor({
 	initialContentType,
 	baselineBody,
 	baselineContentType,
+	steps,
 }: {
 	articleId: string;
 	slug: string;
@@ -204,7 +206,9 @@ export function WikiEditor({
 	initialContentType: string;
 	baselineBody: string | null;
 	baselineContentType: string;
+	steps: StepsView;
 }) {
+	const stepList = useStepList(steps);
 	const [doc, dispatch] = useReducer(edit, { body: initialBody, contentType: initialContentType }, seedDoc);
 	const [saved, setSaved] = useState({ revision: initialRevision, state: initialState });
 	const [notice, setNotice] = useState({ status: "", error: "" });
@@ -242,6 +246,7 @@ export function WikiEditor({
 			articleId,
 			organizationId,
 			body: writeBody(),
+			steps: stepList.steps(),
 			cachePath: articlePath(slug).slice(0, 400),
 		};
 		try {
@@ -254,6 +259,11 @@ export function WikiEditor({
 			if (result.status !== "ok") return failureCopy(result.status);
 			setSaved({ revision: result.revision, state: result.state });
 			setNotice({ status: successCopy(kind, result.state), error: "" });
+			if (kind === "publish" && command.steps.length)
+				toast({
+					tone: "success",
+					message: `Published. Church plants reading ${steps.organizationName}'s version will see your suggested tasks.`,
+				});
 			return null;
 		} catch {
 			return "That did not save. Try again.";
@@ -274,6 +284,7 @@ export function WikiEditor({
 			showProblem(invalid);
 			return;
 		}
+		if (!stepList.check()) return;
 		startSave(async () => {
 			const message = await commit("save");
 			if (message) showProblem(message);
@@ -286,6 +297,7 @@ export function WikiEditor({
 			showProblem(message);
 			return;
 		}
+		if (!stepList.check()) return;
 		setNotice((current) => ({ ...current, error: "" }));
 		setConfirm("publish");
 	}
@@ -363,11 +375,13 @@ export function WikiEditor({
 						Add a paragraph
 					</Button>
 				</div>
+				<StepsEditor view={steps} state={stepList} disabled={locked} />
 				<div className="sticky bottom-0 z-[2] -mx-6 -mb-8 flex flex-col gap-3 rounded-b-card border-t border-line bg-surface px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] max-app-sm:-mx-4 max-app-sm:px-4 sm:-mx-11 sm:px-11">
 					<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
 					<p role="status" className="min-h-6 text-sm text-text-2">
 						{notice.status}
 					</p>
+					<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>
 					<div className="flex flex-wrap gap-3">
 						<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
 							Save draft

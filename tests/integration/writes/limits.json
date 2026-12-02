@@ -1812,7 +1812,7 @@
 		"limit": 4
 	},
 	"tasks.addSteps": {
-		"limit": 2
+		"limit": 3
 	},
 	"tasks.bulkComplete": {
 		"limit": 5
@@ -1869,7 +1869,7 @@
 		"limit": 1
 	},
 	"tasks.readStepOrigin": {
-		"limit": 1
+		"limit": 2
 	},
 	"tasks.readStepStates": {
 		"limit": 1

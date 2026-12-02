@@ -27,7 +27,8 @@ import {
 } from "./core.ts";
 import { itemOf } from "./queries.ts";
 import { STEPS, type StepRelease } from "./steps.ts";
-import { stepTasks } from "./templates.ts";
+import type { CorpusAccess } from "../wiki/corpus.ts";
+import { plantAccess, stepTasks } from "./templates.ts";
 import { assigneeFacts, auditCreated, checkAssignees, insertTasks } from "./writes.ts";
 
 type Signs = Partial<Record<string, CriterionStatus>>;
@@ -54,12 +55,45 @@ const PLAN = JSON.stringify(
 						cause: r?.on ?? "phase",
 						dep: r?.on === "step" ? r.step : null,
 						sign: r?.on === "sign" ? r.sign : null,
+						article: s.articleId,
 						lenses: s.lenses ?? [],
 					},
 				];
 	}),
 );
 const ARTICLES = JSON.stringify(ORDERED.map((s) => ({ key: s.key, article: s.articleId })));
+const BEST = sql`best AS (SELECT DISTINCT ON (c.article_id) c.article_id,c.slug,c.title,c.source_kind,c.source_id,c.revision_id,c.phase
+		FROM candidates c WHERE NOT c.hidden AND c.state='published' ORDER BY c.article_id,c.rank,c.accepted_at,c.source_id)`;
+const sourcesJson = (
+	articles: SQL,
+) => sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('article_id',b.article_id,'slug',b.slug,
+		'title',b.title,'source_kind',b.source_kind,'source_id',b.source_id,'org_name',o.name)),'[]')
+		FROM best b LEFT JOIN organization o ON o.id=b.source_id WHERE EXISTS(SELECT FROM me) AND b.article_id IN (${articles}))`;
+export const articleSources = (keys: SQL) => ({
+	best: BEST,
+	json: sourcesJson(sql`SELECT s.article FROM jsonb_to_recordset(${ARTICLES}::jsonb) s(key text,article uuid)
+		JOIN ${keys} v ON v.step_key=s.key`),
+});
+function effectiveCtes(access: CorpusAccess): SQL {
+	return sql`${corpusCtes(access, { kind: "current" })},
+	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text,article uuid,
+		lenses jsonb)),
+	${BEST},
+	lists AS (SELECT b.article_id,b.source_id,b.phase,r.steps FROM best b JOIN article_revision r ON r.id=b.revision_id
+		AND r.tenant_id=b.source_id WHERE b.source_kind<>'global' AND r.steps IS NOT NULL),
+	eff AS (SELECT DISTINCT ON (x.key) x.* FROM (
+		SELECT s.key,s.ord::numeric AS ord,s.phase,s.cause,s.dep,s.sign,s.article,l.source_id AS org,
+			(SELECT e FROM jsonb_array_elements(l.steps) e WHERE e->>'key'=s.key LIMIT 1) AS step,s.lenses
+		FROM plan s LEFT JOIN lists l ON l.article_id=s.article
+		WHERE l.article_id IS NULL OR l.steps @> jsonb_build_array(jsonb_build_object('key',s.key))
+		UNION ALL
+		SELECT e->>'key',coalesce((SELECT max(p.ord) FROM plan p WHERE p.article=l.article_id),1000000)+n/1000.0,
+			coalesce((SELECT min(p.phase) FROM plan p WHERE p.article=l.article_id),l.phase),'phase',NULL,NULL,
+			l.article_id,l.source_id,e,'[]'::jsonb
+		FROM lists l CROSS JOIN LATERAL jsonb_array_elements(l.steps) WITH ORDINALITY x(e,n)
+		WHERE NOT EXISTS(SELECT FROM plan p WHERE p.key=e->>'key')) x
+		ORDER BY x.key,x.ord)`;
+}
 
 export const earlierPhases = (plant: SQL) => sql`(SELECT coalesce(array_agg(DISTINCT g.n ORDER BY g.n),'{}')
 	FROM phase_transition t
@@ -74,15 +108,6 @@ export const openCatchUp = (plant: SQL, phases: SQL) => sql`SELECT s.key,s.ord,s
 	AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=${plant} AND t.step_key=s.key)
 	AND NOT EXISTS(SELECT FROM up_next_step u WHERE u.plant_id=${plant} AND u.step_key=s.key)
 	AND NOT EXISTS(SELECT FROM catch_up_step c WHERE c.plant_id=${plant} AND c.step_key=s.key)`;
-export const articleSources = (keys: SQL) => ({
-	best: sql`best AS (SELECT DISTINCT ON (c.article_id) c.article_id,c.slug,c.title,c.source_kind,c.source_id FROM candidates c
-		WHERE c.article_id IN (SELECT s.article FROM jsonb_to_recordset(${ARTICLES}::jsonb) s(key text,article uuid)
-			JOIN ${keys} v ON v.step_key=s.key) AND NOT c.hidden AND c.state='published'
-		ORDER BY c.article_id,c.rank,c.accepted_at,c.source_id)`,
-	json: sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('article_id',b.article_id,'slug',b.slug,'title',b.title,
-		'source_kind',b.source_kind,'source_id',b.source_id,'org_name',o.name)),'[]')
-		FROM best b LEFT JOIN organization o ON o.id=b.source_id WHERE EXISTS(SELECT FROM me))`,
-});
 const NOTICE_BODY = "A few suggested steps are ready in Up next. Add what fits.";
 const NOTICES = JSON.stringify({
 	many: { title: "New steps for {plant}", body: NOTICE_BODY },
@@ -102,11 +127,10 @@ export async function releaseUpNext(
 ): Promise<{ phase: number; released: readonly string[] } | null> {
 	const r = await tx.execute(sql`WITH pl AS MATERIALIZED (SELECT p.id,p.name,p.phase FROM plant p
 		WHERE p.id=${plantId}::uuid FOR UPDATE),
-	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text,
-		lenses jsonb)),
+	${effectiveCtes(plantAccess(plantId))},
 	weak AS (SELECT w.* FROM pl, LATERAL ${weakLensesSql(sql`pl.id`, sql`pl.phase`)} w),
 	known AS (SELECT u.step_key AS key,u.answer FROM up_next_step u WHERE u.plant_id=${plantId}::uuid),
-	cand AS (SELECT s.key,s.ord,s.cause,(SELECT min(w.rank) FROM weak w WHERE s.lenses ? w.lens) AS rank FROM plan s JOIN pl ON s.phase=pl.phase
+	cand AS (SELECT s.key,s.ord,s.cause,(SELECT min(w.rank) FROM weak w WHERE s.lenses ? w.lens) AS rank FROM eff s JOIN pl ON s.phase=pl.phase
 		WHERE NOT EXISTS(SELECT FROM known k WHERE k.key=s.key)
 		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=s.key)
 		AND NOT EXISTS(SELECT FROM catch_up_step c WHERE c.plant_id=pl.id AND c.step_key=s.key)
@@ -200,7 +224,17 @@ const readRow = z.object({
 	live: z.boolean(),
 	name: z.string().nullable(),
 	phase: z.number().int().nullable(),
-	visible: z.array(z.string()).nullable(),
+	visible: z
+		.array(
+			z.object({
+				key: z.string(),
+				article: z.uuid(),
+				phase: z.number().int(),
+				lenses: z.array(lensKey),
+				step: c.listedStep.nullable(),
+			}),
+		)
+		.nullable(),
 	weak: z.partialRecord(lensKey, z.literal([WEAK_RANK.attention, WEAK_RANK.watch])).nullable(),
 	later: z.number().int().nullable(),
 	recent: z.number().int().nullable(),
@@ -231,25 +265,26 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				if (!administers(viewer)) deny("unavailable");
 				parse(c.readUpNextRequest, raw);
 				const live = liveRead({ session: viewer.session, owner: viewer.owner, seatId: viewer.seatId }, true);
-				const sources = articleSources(sql`vis`);
-				const r = await db.execute(sql`WITH ${corpusCtes({ authority, owner: viewer.owner }, { kind: "current" })},
+				const r = await db.execute(sql`WITH ${effectiveCtes({ authority, owner: viewer.owner })},
 	g AS (SELECT ${live} AS live),
 	pl AS (SELECT p.id,p.name,p.phase FROM plant p,g WHERE g.live AND p.id=${viewer.plantId}::uuid),
 	weak AS (SELECT w.* FROM pl, LATERAL ${weakLensesSql(sql`pl.id`, sql`pl.phase`)} w),
-	vis AS (SELECT u.step_key FROM up_next_step u,pl WHERE u.plant_id=pl.id AND ${VISIBLE}
+	vis AS (SELECT e.key,e.ord,e.article,e.phase,e.lenses,e.step FROM up_next_step u JOIN pl ON u.plant_id=pl.id
+		JOIN eff e ON e.key=u.step_key WHERE ${VISIBLE}
 		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)),
-	ear AS (SELECT ${earlierPhases(sql`pl.id`)} AS phases FROM pl),
-	${sources.best}
-	SELECT g.live, pl.name, pl.phase, (SELECT jsonb_agg(step_key) FROM vis) AS visible,
+	ear AS (SELECT ${earlierPhases(sql`pl.id`)} AS phases FROM pl)
+	SELECT g.live, pl.name, pl.phase,
+	(SELECT jsonb_agg(jsonb_build_object('key',v.key,'article',v.article,'phase',v.phase,'lenses',v.lenses,'step',v.step)
+		ORDER BY v.ord) FROM vis v) AS visible,
 	(SELECT jsonb_object_agg(w.lens,w.rank) FROM weak w) AS weak,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id AND u.answer='later' AND NOT ${VISIBLE}
-		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)) AS later,
+		AND EXISTS(SELECT FROM eff e WHERE e.key=u.step_key) AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)) AS later,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.released_at>clock_timestamp()-interval '7 days') AS recent,
 	(SELECT bool_and(u.after_move AND u.phase=pl.phase) FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.release_number=up.releases) AS moved,
 	up.dismissed_phase AS dismissed,
-	${sources.json} AS articles,
+	${sourcesJson(sql`SELECT v.article FROM vis v`)} AS articles,
 	ear.phases AS earlier, ${startedPhase(sql`pl.id`)} AS started,
 	EXISTS(${openCatchUp(sql`pl.id`, sql`ear.phases`)}) AS catch_up_open,
 	up.catch_up_dismissed_at IS NOT NULL AS catch_up_dismissed
@@ -257,8 +292,12 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				const row = readRow.parse(r.rows[0]);
 				if (!row.live || row.phase === null || row.name === null) deny("unavailable");
 				const phase = row.phase;
-				const shown = new Set(row.visible ?? []);
-				const open = ORDERED.filter((s) => shown.has(s.key));
+				const open = (row.visible ?? []).flatMap((v) => {
+					const s = v.step ?? STEPS.byKey.get(v.key);
+					return s
+						? [{ key: v.key, title: s.title, reason: s.reason, articleId: v.article, phase: v.phase, lenses: v.lenses }]
+						: [];
+				});
 				const weak = row.weak ?? {};
 				const findingOf = (lenses: readonly LensKey[] = []): c.UpNextFinding | null => {
 					const lens = lenses.filter((l) => l in weak).sort((a, b) => (weak[a] ?? 0) - (weak[b] ?? 0))[0];
@@ -266,14 +305,12 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 					const label = LENSES.find((l) => l.key === lens)?.label ?? lens;
 					return { lens, label, standing: weak[lens] === WEAK_RANK.attention ? "attention" : "watch" };
 				};
-				const inPhase = open
-					.filter((s) => PHASE_OF.get(s.key) === phase)
-					.map((s) => ({ s, finding: findingOf(s.lenses) }));
+				const inPhase = open.filter((s) => s.phase === phase).map((s) => ({ s, finding: findingOf(s.lenses) }));
 				const steps = [
 					...inPhase.filter((x) => x.finding?.standing === "attention"),
 					...inPhase.filter((x) => x.finding?.standing === "watch"),
 					...inPhase.filter((x) => !x.finding),
-					...open.filter((s) => PHASE_OF.get(s.key) !== phase).map((s) => ({ s, finding: null })),
+					...open.filter((s) => s.phase !== phase).map((s) => ({ s, finding: null })),
 				];
 				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 				const catalog = await readCatalog();
@@ -338,6 +375,7 @@ const answerRow = z.object({
 	in_tasks: z.boolean(),
 	phase: z.number().int(),
 	assignee: z.unknown(),
+	listed: z.object({ org: z.uuid().nullable(), step: c.listedStep.nullable() }).nullable(),
 });
 
 export function upNextWriter() {
@@ -348,10 +386,11 @@ export function upNextWriter() {
 				return command(tx, context, "tasks.answerUpNext", input, async (cmd) => {
 					if (!administers(cmd.actor)) deny("unavailable");
 					const { stepKey, answer } = input.input;
-					const step = STEPS.byKey.get(stepKey) ?? deny("invalid_input");
-					const r = await tx.execute(sql`SELECT u.answer, ${VISIBLE} AS visible, pl.phase,
+					const r = await tx.execute(sql`WITH ${effectiveCtes(plantAccess(cmd.actor.plantId))}
+	SELECT u.answer, ${VISIBLE} AS visible, pl.phase,
 	EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key) AS in_tasks,
-	${assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId])} AS assignee
+	${assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId])} AS assignee,
+	(SELECT jsonb_build_object('org',e.org,'step',e.step) FROM eff e WHERE e.key=u.step_key) AS listed
 	FROM up_next_step u JOIN plant pl ON pl.id=u.plant_id
 	WHERE u.plant_id=${cmd.actor.plantId}::uuid AND u.step_key=${stepKey}`);
 					const row = r.rows[0] ? answerRow.parse(r.rows[0]) : deny("conflict");
@@ -364,8 +403,9 @@ export function upNextWriter() {
 						auditAnswer(cmd, stepKey, { answer: row.answer }, { answer: null });
 						return { value: done(null) };
 					}
-					if (!row.visible) deny("conflict");
+					if (!row.visible || !row.listed) deny("conflict");
 					if (answer === "add") {
+						const step = row.listed.step ?? STEPS.byKey.get(stepKey) ?? deny("conflict");
 						const [assignee] = checkAssignees(row.assignee, false);
 						if (!assignee) deny("unavailable");
 						const rows = stepTasks(cmd.actor.zone, step, {
@@ -373,7 +413,11 @@ export function upNextWriter() {
 							priority: "medium",
 							assignees: [assignee],
 						});
-						cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows));
+						cmd.writes.push(
+							...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows, {
+								stepOrganizationId: row.listed.org,
+							}),
+						);
 						auditCreated(cmd, rows);
 						const [task] = rows;
 						return { value: done(task ? itemOf(task, instant.parse(new Date().toISOString())) : null) };

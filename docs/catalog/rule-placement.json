@@ -4809,6 +4809,11 @@
       "reason": "T-736: Up next replaces the phase offer."
     },
     {
+      "requirement": "REQ-TSK-009",
+      "operation": "tasks.readArticleSteps",
+      "reason": "T-738: sending church and network task lists on their article copies."
+    },
+    {
       "requirement": "REQ-TSK-010",
       "operation": "tasks.readCatchUp",
       "reason": "T-737: Catch up for church plants that start partway through."
@@ -5343,6 +5348,11 @@
       "id": "tasks.dismissPhaseReady",
       "requirement": "REQ-TSK-010",
       "reason": "T-736: an Owner or Admin dismisses the phase-ready card until a sign changes."
+    },
+    {
+      "id": "tasks.readArticleSteps",
+      "requirement": "REQ-TSK-009",
+      "reason": "T-738: a reader sees the suggested steps of the article source they opened, Everyfield's or an organization's."
     },
     {
       "id": "tasks.readCatchUp",

@@ -14,6 +14,7 @@ import {
 } from "@everyfield/contracts/wiki";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
+import { everyfieldRows } from "@everyfield/domain/tasks";
 import { createWikiProducer, type StoredEditor } from "@everyfield/domain/wiki";
 import { cache } from "react";
 import "server-only";
@@ -37,6 +38,7 @@ import { mutatingRoute } from "../../server/platform/boundary.ts";
 import { transient, unexpected } from "../../server/platform/transient.ts";
 import { privateNoStore } from "../../server/platform/cache-control.ts";
 import type { Suggestions } from "../tasks/model.ts";
+import type { StepsView } from "./steps-editor.tsx";
 import { articleSuggestions } from "../tasks/server.ts";
 
 type Producer = ReturnType<typeof createWikiProducer>;
@@ -60,6 +62,11 @@ export function editorContext(actor: RequestActor): { organizationId: string } |
 	const seat = organizationSeatOf(actor);
 	if (!seat || (seat.role !== "owner" && seat.role !== "admin")) return null;
 	return { organizationId: seat.organization.id };
+}
+
+function memberOrganization(actor: RequestActor): string | null {
+	const seat = organizationSeatOf(actor);
+	return seat && seat.role === "member" ? seat.organization.id : null;
 }
 
 async function editorRevision(mount: Mount, organizationId: string, articleId: string): Promise<StoredEditor | "lost"> {
@@ -145,6 +152,7 @@ export type WikiPageData = {
 	editing: boolean;
 	draft: WikiDraft | null;
 	draftLost: boolean;
+	readOnlySteps: StepsView | null;
 };
 
 type WikiDraft = {
@@ -155,7 +163,20 @@ type WikiDraft = {
 	initialContentType: string;
 	baselineBody: string | null;
 	baselineContentType: string;
+	steps: StepsView;
 };
+
+function stepsView(organization: { id: string; name: string }, articleId: string, stored: StoredEditor): StepsView {
+	const everyfield = everyfieldRows(articleId);
+	const kept = stored.draftSteps ?? stored.currentSteps;
+	return {
+		organizationId: organization.id,
+		organizationName: organization.name,
+		steps: kept ?? everyfield,
+		everyfield,
+		fresh: kept === null,
+	};
+}
 
 async function feedbackVote(
 	mount: Mount,
@@ -208,6 +229,7 @@ export async function loadWiki(
 	if (!actor) return "signed-out";
 	const seat = plantContext(actor);
 	const editor = editorContext(actor);
+	const member = editing ? memberOrganization(actor) : null;
 	try {
 		const [nav, recent, marks, recommended, defaults] = await Promise.all([
 			mount.producer.navigation(mount.db, actor, { source: { kind: "current" } }),
@@ -247,11 +269,13 @@ export async function loadWiki(
 				editing,
 				draft: null,
 				draftLost: false,
+				readOnlySteps: null,
 			};
 		}
 		let article: ArticleView | null = null;
 		let phaseRead: WikiPageData["phaseRead"] = null;
 		let editorName: string | null = null;
+		let memberName = "Your organization";
 		let draft: WikiDraft | null = null;
 		let draftLost = false;
 		let feedback: WikiPageData["feedback"] = null;
@@ -284,6 +308,7 @@ export async function loadWiki(
 					editing,
 					draft: null,
 					draftLost: false,
+					readOnlySteps: null,
 				};
 			}
 			const block = !viewed
@@ -302,18 +327,27 @@ export async function loadWiki(
 					...preferred.alternates.map((item) => item.sourceId),
 					...shown.alternates.map((item) => item.sourceId),
 					...(editor ? [editor.organizationId] : []),
+					...(member ? [member] : []),
 				]),
 				mount.producer.getReadingRevision(mount.db, actor, shown.articleId),
 				block === null && seat.plantId && !editing
 					? feedbackVote(mount, actor, shown.articleId).then((v) => ({ vote: v }))
 					: null,
 				seat.canOrder && !editing ? sourceOrder(mount, actor) : null,
-				block === null && shown.sourceKind === "global" && !editing
-					? articleSuggestions(actor, shown.articleId, viewer.discovery)
+				block === null && !editing
+					? articleSuggestions(
+							actor,
+							shown.articleId,
+							shown.sourceKind === "global"
+								? { kind: "global" }
+								: { kind: "organization", organizationId: shown.sourceId },
+							viewer.discovery,
+						)
 					: null,
 			]);
 			feedback = vote;
 			if (editor) editorName = names.get(editor.organizationId) ?? "Your organization";
+			if (member) memberName = names.get(member) ?? "Your organization";
 			phaseRead = phaseCounts.find((count) => count.phase === shown.phase) ?? null;
 			article = {
 				article: shown,
@@ -384,6 +418,7 @@ export async function loadWiki(
 								initialContentType,
 								baselineBody: stored.currentBody ?? (article.block === null ? article.article.body : null),
 								baselineContentType: stored.currentType ?? article.article.contentType,
+								steps: stepsView({ id: editor.organizationId, name: editorName }, article.article.articleId, stored),
 							};
 						}
 					} catch (error) {
@@ -392,6 +427,16 @@ export async function loadWiki(
 						draftLost = true;
 					}
 				}
+			}
+		}
+		let readOnlySteps: StepsView | null = null;
+		if (article && member) {
+			const stored = await editorRevision(mount, member, article.article.articleId);
+			if (stored !== "lost") {
+				readOnlySteps = stepsView({ id: member, name: memberName }, article.article.articleId, {
+					...stored,
+					draftSteps: null,
+				});
 			}
 		}
 		if (!article) editorName = null;
@@ -411,6 +456,7 @@ export async function loadWiki(
 			editing,
 			draft,
 			draftLost,
+			readOnlySteps,
 		};
 	} catch (error) {
 		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "page-failed" }, error);

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Owner } from "@everyfield/contracts/common";
+import { ownsStepKey } from "@everyfield/contracts/tasks";
 import {
 	feedbackGetMineRequest,
 	feedbackListMineRequest,
@@ -22,6 +23,7 @@ import { z } from "zod";
 import type { RequestActor, WriteTx } from "../access/session.ts";
 import { organizationSeatContext } from "../access/organization-seat.ts";
 import { queueJobsFor } from "../jobs/queue.ts";
+import { stepsOf } from "../tasks/steps.ts";
 import { corpusCtes } from "./corpus.ts";
 import {
 	GLOBAL,
@@ -194,7 +196,9 @@ async function mutate(
 	raw: unknown,
 	mode: "add" | "edit" | "publish" | "hide",
 ): Promise<WikiReply<OrgValue>> {
-	const input = parse(organizationArticleCommand, raw);
+	const parsed = organizationArticleCommand.safeParse(raw);
+	if (!parsed.success) return refused("invalid_input");
+	const input = parsed.data;
 	const owner = orgEditor(authority, input.input.organizationId);
 	if (!owner) return { status: "ok", value: deniedOrg() };
 	if (input.input.adapter === "Evry") return { status: "ok", value: orgValue({ errorCode: "review_required" }) };
@@ -202,6 +206,26 @@ async function mutate(
 	const body = input.input.body ?? "";
 	const contentHash = createHash("sha256").update(body).digest("hex");
 	const operation = `wiki.organizationArticles.${mode}`;
+	const steps = mode === "hide" ? undefined : input.input.steps;
+	const stepsJson = steps ? JSON.stringify(steps) : null;
+	const everyfield = new Set(stepsOf(input.input.articleId).map((s) => s.key));
+	const notEveryfield = (steps ?? []).map((s) => s.key).filter((k) => !everyfield.has(k));
+	const ownKeys = notEveryfield.filter((k) => ownsStepKey(owner.id, k));
+	const heldEarlierKeys = notEveryfield.filter((k) => !ownsStepKey(owner.id, k));
+	const keyed = notEveryfield.length
+		? sql`SELECT NOT EXISTS (
+				SELECT FROM unnest(${sql.param(heldEarlierKeys)}::text[]) k
+				WHERE NOT EXISTS (
+					SELECT FROM article_revision r CROSS JOIN LATERAL jsonb_array_elements(r.steps) s
+					WHERE r.article_id = ${input.input.articleId}::uuid AND r.tenant_id = ${owner.id}::uuid
+						AND r.steps IS NOT NULL AND s->>'key' = k
+				)
+			) AND NOT EXISTS (
+				SELECT FROM article_revision r CROSS JOIN LATERAL jsonb_array_elements(r.steps) s
+				WHERE r.tenant_id = ${owner.id}::uuid AND r.article_id <> ${input.input.articleId}::uuid
+					AND r.steps IS NOT NULL AND s->>'key' = ANY(${sql.param(ownKeys)}::text[])
+			) AS ok`
+		: sql`SELECT true AS ok`;
 	return runWrite(db, authority, owner, operation, input, organizationArticleResult, async (tx) => {
 		if (mode === "hide") {
 			const result = await tx.execute(sql`
@@ -258,15 +282,20 @@ async function mutate(
 				WHERE organization_id = ${owner.id}::uuid AND article_id = ${input.input.articleId}::uuid
 				FOR UPDATE
 			),
+			keyed AS (${keyed}),
 			prior AS (
-				SELECT COALESCE(MAX(revision_number), 0) AS n
+				SELECT COALESCE(MAX(revision_number), 0) AS n,
+					(SELECT steps FROM article_revision
+						WHERE article_id = ${input.input.articleId}::uuid AND tenant_id = ${owner.id}::uuid
+						ORDER BY revision_number DESC LIMIT 1) AS steps
 				FROM article_revision
 				WHERE article_id = ${input.input.articleId}::uuid AND tenant_id = ${owner.id}::uuid
 			),
 			ins AS (
 				INSERT INTO article_revision (
 					id, article_id, tenant_id, release_id, revision_number, upstream_revision_id, title, slug, excerpt,
-					body, content_type, phase, position, content_hash, published_at, meaningful, meaningful_sequence, section_id
+					body, content_type, phase, position, content_hash, published_at, meaningful, meaningful_sequence, section_id,
+					steps
 				)
 				SELECT
 					gen_random_uuid(),
@@ -286,10 +315,12 @@ async function mutate(
 					CASE WHEN ${mode} = 'publish' THEN clock_timestamp() ELSE NULL END,
 					${mode === "publish"},
 					prior.n + 1,
-					base.section_id
+					base.section_id,
+					COALESCE(${stepsJson}::jsonb, prior.steps)
 				FROM base
 				CROSS JOIN prior
 				WHERE EXISTS (SELECT FROM me)
+					AND (SELECT ok FROM keyed)
 					AND (
 						(NOT EXISTS (SELECT FROM editor) AND ${input.expectedRevision} = '0')
 						OR (SELECT revision FROM editor) = ${input.expectedRevision}
@@ -341,6 +372,7 @@ async function mutate(
 			SELECT
 				EXISTS (SELECT FROM me) AS allowed,
 				EXISTS (SELECT FROM base) AS has_base,
+				(SELECT ok FROM keyed) AS keyed,
 				EXISTS (SELECT FROM editor) AS has_editor,
 				(SELECT revision FROM editor) AS stored_revision,
 				(SELECT revision_number FROM ins) AS written_number,
@@ -349,6 +381,7 @@ async function mutate(
 			.object({
 				allowed: z.boolean(),
 				has_base: z.boolean(),
+				keyed: z.boolean(),
 				has_editor: z.boolean(),
 				stored_revision: z.string().nullable(),
 				written_number: z.number().int().nullable(),
@@ -357,6 +390,7 @@ async function mutate(
 			.parse(result.rows[0]);
 		if (!row.allowed) deny("access_denied");
 		if (!row.has_base) deny("invalid_subject");
+		if (!row.keyed) deny("invalid_input");
 		const revisionOk = row.has_editor ? row.stored_revision === input.expectedRevision : input.expectedRevision === "0";
 		if (!revisionOk || row.written_number == null || row.state == null) deny("conflict");
 		return orgValue({

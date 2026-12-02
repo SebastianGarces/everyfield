@@ -49,10 +49,12 @@ export function SuggestedTasks({ data }: { data: Suggestions }) {
 			<h2 id={headingId} className="font-title text-[22px] tracking-[-0.02em] text-ink">
 				Suggested tasks
 			</h2>
-			<p className="mt-1 text-sm text-text-3">Suggested by Everyfield</p>
+			<p className="mt-1 text-sm text-text-3">
+				Suggested by {data.source.kind === "organization" ? data.source.name : "Everyfield"}
+			</p>
 			<p className="mt-3 text-md text-text-2">{NOTE[viewer.kind]}</p>
 			{viewer.kind === "admin" ? (
-				<AdminSteps steps={data.steps} viewer={viewer} />
+				<AdminSteps data={data} viewer={viewer} />
 			) : (
 				<ul className="mt-4 flex flex-col">
 					{data.steps.map((s) => (
@@ -69,7 +71,12 @@ export function SuggestedTasks({ data }: { data: Suggestions }) {
 	);
 }
 
-function AdminSteps({ steps, viewer }: { steps: SuggestedStep[]; viewer: Admin }) {
+function AdminSteps({ data, viewer }: { data: Suggestions; viewer: Admin }) {
+	const steps = data.steps;
+	const from =
+		data.source.kind === "organization"
+			? { organizationId: data.source.organizationId, articleId: data.articleId }
+			: null;
 	const router = useRouter();
 	const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
 	const [assignee, setAssignee] = useState<Assignee | null>(null);
@@ -86,9 +93,11 @@ function AdminSteps({ steps, viewer }: { steps: SuggestedStep[]; viewer: Admin }
 		const signature = `${who}:${keys.join(",")}`;
 		if (intent.current?.signature !== signature) intent.current = { signature, key: crypto.randomUUID() };
 		setBusy(busyKey);
-		const r = await addSuggestedSteps(intent.current.key, { stepKeys: keys, assigneeId: who }).catch(
-			(): Outcome<StepsAdded> => lost,
-		);
+		const r = await addSuggestedSteps(intent.current.key, {
+			stepKeys: keys,
+			assigneeId: who,
+			...(from ? { from } : {}),
+		}).catch((): Outcome<StepsAdded> => lost);
 		setBusy(null);
 		if (r.status === "lost") return void toast({ tone: "error", message: FAILED });
 		intent.current = null;

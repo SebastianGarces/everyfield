@@ -447,9 +447,9 @@
 				},
 				{
 					"id": "suggested-tasks",
-					"says": "An Owner or Admin adds suggested steps to Tasks, never twice.",
+					"says": "Adds the shown version's suggested steps to Tasks, never twice.",
 					"catalog": ["TSK-009"],
-					"operations": ["tasks.addSteps", "tasks.readStepStates", "tasks.readStepOrigin"],
+					"operations": ["tasks.addSteps", "tasks.readStepStates", "tasks.readStepOrigin", "tasks.readArticleSteps"],
 					"proof": {
 						"tests": [
 							{
