@@ -14,8 +14,7 @@ import { accountNamer, card, reviewed } from "./index.ts";
 
 const MAX_STEPS = 30;
 const answer = z.enum(["add", "later", "decline"]);
-export type UpNextAnswer = z.infer<typeof answer>;
-export const UP_NEXT_NOTES = {
+const UP_NEXT_NOTES = {
 	add: (name: string) => `Evry will add these to your tasks. Assigned to ${name} · no due date.`,
 	later: () => "These will come back in two weeks, or when you move to your next phase.",
 	decline: () => "These won't come back in Up next. You can still add them from their articles.",

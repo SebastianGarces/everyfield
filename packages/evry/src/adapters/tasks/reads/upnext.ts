@@ -29,7 +29,6 @@ export const UP_NEXT_WORDS = {
 		`Only an Owner or Admin can add suggested steps to ${plant}'s tasks. I can list the ones that look useful so you can pass them along.`,
 	phase: (from: string, to: string) =>
 		`The signs for ${from} look met. Moving to ${to} is your call. Here's the change if you'd like it.`,
-	declined: "Okay, nothing changed.",
 	counsel: (step: string, article: string) =>
 		`For "${step}", read ${article} and talk it through with your own church's leaders.`,
 } as const;
@@ -38,7 +37,7 @@ const lowered = (reason: string) => {
 	const text = reason.trim().replace(/\.$/, "");
 	return /^[A-Z](?![A-Z])/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 };
-export function stepLines(step: Pick<UpNextStep, "title" | "reason" | "article">) {
+function stepLines(step: Pick<UpNextStep, "title" | "reason" | "article">) {
 	const a = step.article;
 	if (!a) return { line: `${step.title}: ${step.reason}`, why: `It's suggested because ${lowered(step.reason)}.` };
 	const from = `"[${a.title}](${upNextArticleHref(a)})", suggested by ${a.source.name}`;

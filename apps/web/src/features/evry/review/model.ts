@@ -1580,8 +1580,7 @@ function upNextHead(review: Review, phase: string): { title: string; tone: "ambe
 	if (phase === "pending" && !review.review.refusal && !review.stale)
 		return { title: UP_NEXT_PENDING[answer] ?? "Review before saving", tone: "amber" };
 	if (phase !== "completed") return null;
-	const added = Number(review.receipt?.revision ?? review.review.changes.length);
-	const n = review.operation === "tasks.addSteps" ? added : review.review.changes.length;
+	const n = Number(review.receipt?.revision ?? review.review.changes.length);
 	return {
 		title:
 			answer === "later"
