@@ -523,6 +523,7 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-0
 						"launch.saveDebriefDraft",
 						"launch.saveDebriefSummaryDraft",
 						"launch.correctGuestAttendance",
+						"launch.setTeamGoal",
 					]
 				: who === "member"
 					? [

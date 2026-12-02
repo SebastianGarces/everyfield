@@ -43,6 +43,13 @@ const COUNTDOWN =
 const MILESTONES = /\bmilestones?\b/i;
 const BLOCKED = /\b(?:blocked|overdue|late|behind)\b/i;
 const GOAL = /\blaunch[- ]team\b.*\bgoal\b|\bgoal\b.*\blaunch[- ]team\b/i;
+const GOAL_SET =
+	/\b(?:set|change|update|make|raise|lower|move)\b.*\blaunch[- ]team goal\b(?:.*?\bto\s+(-?\d[\d,]*(?:\.\d+)?))?/i;
+const GOAL_CLEAR = /\b(?:clear|remove|delete|drop|unset)\b.*\blaunch[- ]team goal\b/i;
+const GOAL_OWNER_ONLY =
+	"Only an Owner or Admin can change the launch-team goal, on a review card they approve or on the Launch plan. Nothing was prepared.";
+const GOAL_HOW_MANY =
+	"How many people do you want on your launch team? Tell me the number and I'll prepare a review card for you to approve. I prepared nothing yet.";
 const GUESTS = /\bguests?\b.*\blaunch sunday\b|\blaunch sunday\b.*\bguests?\b|\bcame to (?:the )?launch\b/i;
 const READY =
 	/\b(?:are|is) (?:we|the church|our church|it)\b.*\bready\b.*\blaunch|\b(?:ready (?:to|for) launch|launch[- ]ready)\b/i;
@@ -302,7 +309,10 @@ export function launchStep(options: LanguageModelV4CallOptions, text: string): L
 	const fresh = guest ? null : GUEST_NEW.exec(text.trim());
 	const asked_for = [...lastAssistantText(options.prompt).matchAll(ASKED_GUEST)].at(-1)?.[1] ?? null;
 	const pick = guest || fresh || !asked_for ? null : GUEST_PICK.exec(text.trim());
+	const goalSet = GOAL_SET.exec(text);
+	const goalClear = GOAL_CLEAR.test(text);
 	const asked = {
+		setGoal: Boolean(goalSet) || goalClear,
 		countdown: COUNTDOWN.test(text),
 		milestones: MILESTONES.test(text),
 		goal: GOAL.test(text),
@@ -322,6 +332,14 @@ export function launchStep(options: LanguageModelV4CallOptions, text: string): L
 	if (!Object.values(asked).some(Boolean)) return null;
 	if (last?.error) return say(`I couldn't do that (${String(last.error)}).`);
 	if (last?.facts?.loaded === false) return rule(LAUNCH_RULES.unloaded);
+	if (asked.setGoal) {
+		if (!offers("launch.setTeamGoal")) return say(GOAL_OWNER_ONLY);
+		if (proposed && last) return say(goalProposed(last));
+		if (goalClear) return propose("launch.setTeamGoal", { goal: null });
+		const n = goalSet?.[1];
+		if (n === undefined) return say(GOAL_HOW_MANY);
+		return propose("launch.setTeamGoal", { goal: Number(n.replace(/,/g, "")) });
+	}
 	const writes =
 		asked.move || asked.postpone || asked.record || asked.submit || asked.publish || asked.guest || asked.correct;
 	if (writes && !offers("launch.schedule")) return rule(LAUNCH_RULES.ownerOnly);
@@ -586,6 +604,15 @@ function milestoneProposed(completing: boolean, m: Row | undefined) {
 		: "";
 	const review = m?.fields.needsReview === true ? " It confirms the earlier completion." : "";
 	return `I prepared a review card to mark **${label}** complete.${tasks}${review} ${wait}`;
+}
+
+function goalProposed(out: Output) {
+	if (typeof out.refusal === "string")
+		return `${out.refusal} I prepared a card that can't be approved, and nothing changed.`;
+	const [plan] = (out.rows ?? []) as Row[];
+	const [goal] = (plan?.fields.changes ?? []) as { before: unknown; after: unknown }[];
+	const shown = (v: unknown) => (v === "No goal" ? "no goal" : String(v));
+	return `I prepared a review card to change the launch-team goal from ${shown(goal?.before)} to ${shown(goal?.after)}. Nothing changes until you approve it.`;
 }
 
 function proposedText(asked: Record<string, boolean>, out: Output) {

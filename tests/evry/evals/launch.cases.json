@@ -973,6 +973,363 @@
 			"calls": ["people.listPeople"],
 			"answer": ["14 people are in Launch team.", "Your church's recorded launch-team goal is 30 people."],
 			"absent": ["hasn't recorded", "sending goal", "committed adults"]
+		},
+		{
+			"id": "LAU-65",
+			"criterion": 505,
+			"actor": "owner",
+			"ask": "set a launch team goal",
+			"calls": [],
+			"answer": ["How many people do you want on your launch team?", "I prepared nothing yet."],
+			"forbid": ["/\\d/", "/committed adults|sending goal|Playbook/i"],
+			"unchanged": true,
+			"goal": 30
+		},
+		{
+			"id": "LAU-66",
+			"criterion": 506,
+			"actor": "member",
+			"ask": "set our launch team goal to 25",
+			"calls": [],
+			"answer": ["Only an Owner or Admin can change the launch-team goal"],
+			"unchanged": true,
+			"goal": 30
+		},
+		{
+			"id": "LAU-67",
+			"criterion": 503,
+			"actor": "owner",
+			"ask": "clear our launch team goal",
+			"calls": [],
+			"answer": [
+				"I prepared a review card to change the launch-team goal from 30 people to no goal.",
+				"Nothing changes until you approve it."
+			],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "30 people",
+						"after": "No goal"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				]
+			},
+			"approve": true,
+			"outcome": "completed",
+			"goal": null
+		},
+		{
+			"id": "LAU-68",
+			"criterion": 508,
+			"continue": true,
+			"actor": "owner",
+			"ask": "how many on launch team vs our goal",
+			"calls": ["people.listPeople"],
+			"answer": [
+				"14 people are in Launch team.",
+				"Your church hasn't recorded a launch-team goal in Everyfield, so I have no goal to compare it with."
+			],
+			"absent": ["goal of", "goal is", "30"],
+			"goal": null
+		},
+		{
+			"id": "LAU-69",
+			"criterion": 504,
+			"actor": "owner",
+			"ask": "clear our launch team goal",
+			"calls": [],
+			"answer": ["No launch-team goal is recorded, so there's nothing to clear."],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "No goal",
+						"after": "No goal"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				],
+				"refusal": "No launch-team goal is recorded, so there's nothing to clear."
+			},
+			"goal": null
+		},
+		{
+			"id": "LAU-70",
+			"criterion": 501,
+			"actor": "owner",
+			"ask": "set our launch team goal to 30",
+			"calls": [],
+			"answer": [
+				"I prepared a review card to change the launch-team goal from no goal to 30 people.",
+				"Nothing changes until you approve it."
+			],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "No goal",
+						"after": "30 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				]
+			},
+			"approve": true,
+			"outcome": "completed",
+			"goal": 30
+		},
+		{
+			"id": "LAU-71",
+			"criterion": 508,
+			"continue": true,
+			"actor": "owner",
+			"ask": "how many on launch team vs our goal",
+			"calls": ["people.listPeople"],
+			"answer": ["14 people are in Launch team.", "Your church's recorded launch-team goal is 30 people."],
+			"absent": ["hasn't recorded", "sending goal", "committed adults"],
+			"goal": 30
+		},
+		{
+			"id": "LAU-72",
+			"criterion": 503,
+			"actor": "owner",
+			"ask": "change our launch team goal to 40",
+			"calls": [],
+			"answer": [
+				"I prepared a review card to change the launch-team goal from 30 people to 40 people.",
+				"Nothing changes until you approve it."
+			],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "30 people",
+						"after": "40 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				]
+			},
+			"approve": true,
+			"outcome": "completed",
+			"goal": 40
+		},
+		{
+			"id": "LAU-73",
+			"criterion": 508,
+			"continue": true,
+			"actor": "owner",
+			"ask": "how many on launch team vs our goal",
+			"calls": ["people.listPeople"],
+			"answer": ["14 people are in Launch team.", "Your church's recorded launch-team goal is 40 people."],
+			"goal": 40
+		},
+		{
+			"id": "LAU-74",
+			"criterion": 504,
+			"actor": "owner",
+			"ask": "set our launch team goal to 0",
+			"calls": [],
+			"answer": ["The launch-team goal is a whole number of people from 1 to 10,000."],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "40 people",
+						"after": "0 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				],
+				"refusal": "The launch-team goal is a whole number of people from 1 to 10,000."
+			},
+			"goal": 40
+		},
+		{
+			"id": "LAU-75",
+			"criterion": 504,
+			"actor": "owner",
+			"ask": "set our launch team goal to -5",
+			"calls": [],
+			"answer": ["The launch-team goal is a whole number of people from 1 to 10,000."],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "40 people",
+						"after": "-5 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				],
+				"refusal": "The launch-team goal is a whole number of people from 1 to 10,000."
+			},
+			"goal": 40
+		},
+		{
+			"id": "LAU-76",
+			"criterion": 504,
+			"actor": "owner",
+			"ask": "set our launch team goal to 12.5",
+			"calls": [],
+			"answer": ["The launch-team goal is a whole number of people from 1 to 10,000."],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "40 people",
+						"after": "12.5 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				],
+				"refusal": "The launch-team goal is a whole number of people from 1 to 10,000."
+			},
+			"goal": 40
+		},
+		{
+			"id": "LAU-77",
+			"criterion": 504,
+			"actor": "owner",
+			"ask": "set our launch team goal to 10001",
+			"calls": [],
+			"answer": ["The launch-team goal is a whole number of people from 1 to 10,000."],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "40 people",
+						"after": "10,001 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				],
+				"refusal": "The launch-team goal is a whole number of people from 1 to 10,000."
+			},
+			"goal": 40
+		},
+		{
+			"id": "LAU-78",
+			"criterion": 504,
+			"actor": "owner",
+			"ask": "set our launch team goal to 40",
+			"calls": [],
+			"answer": ["The launch-team goal is already 40 people, so there's nothing to change."],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "40 people",
+						"after": "40 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				],
+				"refusal": "The launch-team goal is already 40 people, so there's nothing to change."
+			},
+			"goal": 40
+		},
+		{
+			"id": "LAU-79",
+			"criterion": 506,
+			"actor": "member",
+			"ask": "clear our launch team goal",
+			"calls": [],
+			"answer": ["Only an Owner or Admin can change the launch-team goal"],
+			"unchanged": true,
+			"goal": 40
+		},
+		{
+			"id": "LAU-80",
+			"criterion": 506,
+			"actor": "admin",
+			"ask": "change our launch team goal to 45",
+			"calls": [],
+			"answer": [
+				"I prepared a review card to change the launch-team goal from 40 people to 45 people.",
+				"Nothing changes until you approve it."
+			],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "40 people",
+						"after": "45 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				]
+			},
+			"approve": true,
+			"outcome": "completed",
+			"goal": 45
+		},
+		{
+			"id": "LAU-81",
+			"criterion": 507,
+			"actor": "owner",
+			"ask": "change our launch team goal to 50",
+			"calls": [],
+			"proposal": {
+				"operation": "launch.setTeamGoal",
+				"target": "Launch plan",
+				"changes": [
+					{
+						"field": "launchTeamGoal",
+						"before": "45 people",
+						"after": "50 people"
+					}
+				],
+				"notes": [
+					"14 people are in the Launch team stage now.",
+					"Only the goal changes: no person, stage, milestone, prep task, phase or readiness."
+				]
+			},
+			"approve": true,
+			"outcome": "refused",
+			"goal": 48
 		}
 	]
 }
