@@ -1,5 +1,6 @@
 import { dayText, type Lost } from "@everyfield/contracts/common";
-import type { upNext } from "@everyfield/contracts/tasks";
+import type { catchUp, upNext } from "@everyfield/contracts/tasks";
+import { articlePath } from "@everyfield/contracts/wiki";
 import type { z } from "zod";
 import type { ActivityEntry, PromptKey, SetupStep } from "@everyfield/contracts/dashboard";
 import { countdown, type Plan } from "@everyfield/contracts/launch";
@@ -8,6 +9,25 @@ import { SHORT_NAME } from "../phases/model.ts";
 
 export type UpNext = z.infer<typeof upNext>;
 export type UpNextStep = UpNext["steps"][number];
+export type CatchUp = z.infer<typeof catchUp>;
+export type CatchUpStep = CatchUp["groups"][number]["steps"][number];
+
+export const articleHref = (a: NonNullable<UpNextStep["article"]>) =>
+	`${articlePath(a.slug)}?source=${a.source.kind === "global" ? "global" : encodeURIComponent(a.source.organizationId)}`;
+
+export type CatchUpChoice = "done" | "decline" | "add";
+export function catchUpToast(choice: Exclude<CatchUpChoice, "add">, n: number) {
+	if (choice === "done")
+		return n === 1
+			? "Marked as already done. It won't show up in Up next."
+			: `Marked ${n} steps as already done. They won't show up in Up next.`;
+	return n === 1
+		? "Set aside. It won't show up in Up next. You can still add it from its article."
+		: `Set aside ${n} steps. They won't show up in Up next. You can still add them from their articles.`;
+}
+export const addedToast = (n: number) => (n === 1 ? "Added to your tasks." : `Added ${n} tasks.`);
+export const undoneToast = (n: number) =>
+	n === 1 ? "Undone. The step is back in Catch up." : "Undone. Those steps are back in Catch up.";
 
 export type Loaded<T> = { status: "ok"; value: T } | { status: "denied" } | Lost;
 

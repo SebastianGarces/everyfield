@@ -20,7 +20,7 @@
 	"surfaces": [
 		{
 			"id": "tasks.list",
-			"says": "The church's tasks: yours or everyone's, searched, filtered and changed in bulk.",
+			"says": "The church's tasks: yours or everyone's, searched, filtered and changed in bulk. Steps added from Up next or Catch up arrive as undated tasks.",
 			"routes": ["/tasks"],
 			"endpoints": ["/tasks/read"],
 			"catalog": ["TSK-001", "TSK-002", "TSK-008", "TSK-014", "TSK-016"],

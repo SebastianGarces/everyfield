@@ -2,7 +2,7 @@
 
 [target.json](target.json) is generated from the Drizzle declarations in [tables.ts](../../packages/db/src/schema/tables.ts). Those declarations own modeled structure; reviewed custom migrations and supplemental catalog expectations own triggers, functions and privileges. Applied SQL remains immutable.
 
-The schema has 132 tables, 1468 columns, 421 declared FKs and 37 JSONB columns. These are counts of definitions, including compound FKs as one constraint. They exclude indexes, triggers, packaged artifacts and external backups.
+The schema has 133 tables, 1473 columns, 422 declared FKs and 37 JSONB columns. These are counts of definitions, including compound FKs as one constraint. They exclude indexes, triggers, packaged artifacts and external backups.
 
 Run documentation/tooling checks from the repository root:
 
@@ -46,6 +46,7 @@ Each replaced table inherits the union of producer packages from its previous ta
 | `assessment_seen` | WP-044 writes it from intelligence.markAssessmentSeen. | WP-044 |
 | `assignment_feedback` | WP-099 development programs own their plans, completions and feedback. | WP-099 |
 | `attestation_revision` | WP-039 appends a revision when a signal or candidate attestation changes. | WP-039 |
+| `catch_up_step` | T-737 Catch up through Drizzle Kit. | WP-026 |
 | `church_brand_kit` | WP-104 stores one brand kit for each church plant. The plant owns the row. | WP-104 |
 | `commitment_change` | WP-014 commitment lifecycle storage through Drizzle Kit (C100). | WP-014 |
 | `communication` | WP-027 composition storage through Drizzle Kit (C100). | WP-027 |

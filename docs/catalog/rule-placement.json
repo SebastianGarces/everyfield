@@ -4807,6 +4807,21 @@
       "requirement": "REQ-TSK-010",
       "operation": "tasks.dismissPhaseReady",
       "reason": "T-736: Up next replaces the phase offer."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.readCatchUp",
+      "reason": "T-737: Catch up for church plants that start partway through."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.answerCatchUp",
+      "reason": "T-737: Catch up for church plants that start partway through."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.dismissCatchUp",
+      "reason": "T-737: Catch up for church plants that start partway through."
     }
   ],
   "rule_additions": [
@@ -4893,6 +4908,24 @@
       "operation": "tasks.readUpNext",
       "rule": "Current-phase steps for an Attention lens first, then Watch, then the rest; a brought-forward step carries its lens and standing for one line linking that lens in Plant Intelligence. Reads only the persisted latest complete result for the current phase; no model call, nothing for Members or oversight seats.",
       "reason": "T-744: Plant Intelligence findings order Up next."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.readCatchUp",
+      "rule": "Visible to plant_owner and plant_admin of a plant with earlier phases only: the steps of phases it never worked in Everyfield, grouped by phase, with their reason and article; no dates.",
+      "reason": "T-737: Catch up for church plants that start partway through."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.answerCatchUp",
+      "rule": "Already done and Not for us store an answer per step and create no task and move no phase; Add creates undated tasks for the caller; Undo deletes the answers; a Member is refused with nothing changed.",
+      "reason": "T-737: Catch up for church plants that start partway through."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.dismissCatchUp",
+      "rule": "Hides the Catch up intro card for every Owner and Admin; adds and marks nothing.",
+      "reason": "T-737: Catch up for church plants that start partway through."
     }
   ],
   "operation_additions": [
@@ -5310,6 +5343,21 @@
       "id": "tasks.dismissPhaseReady",
       "requirement": "REQ-TSK-010",
       "reason": "T-736: an Owner or Admin dismisses the phase-ready card until a sign changes."
+    },
+    {
+      "id": "tasks.readCatchUp",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-737: Owners and Admins read the earlier phases' steps in Catch up."
+    },
+    {
+      "id": "tasks.answerCatchUp",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-737: Already done, Not for us, Add and Undo on Catch up steps, one or many at a time."
+    },
+    {
+      "id": "tasks.dismissCatchUp",
+      "requirement": "REQ-TSK-010",
+      "reason": "T-737: an Owner or Admin hides the Catch up intro card."
     }
   ],
   "shared_rewrites": {

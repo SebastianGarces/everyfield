@@ -190,12 +190,12 @@ test("a corrected living generation replaces the bootstrap one, and rollback wor
 });
 
 test("the real living generation replaces the bootstrap one, and rollback works and replays", async () => {
-	assert.deepEqual([approvedWiki.articles, approvedWiki.sections, approvedWiki.systemTemplates], [145, 21, 7]);
+	assert.deepEqual([approvedWiki.articles, approvedWiki.sections, approvedWiki.systemTemplates], [146, 21, 7]);
 	const { body, exported } = await upgradeAndRollBack(approvedWiki);
 	assertCorrected(body);
 	assert.deepEqual(
 		[exported.articles, exported.sections, exported.systemTemplates, exported.discoveryArticles],
-		[145, 21, 7, 6],
+		[146, 21, 7, 6],
 	);
 });
 
@@ -214,7 +214,7 @@ test("the seed step's wiki:install activates the living seed on a seed schema, a
 	const first = run();
 	assert.deepEqual(
 		[first.changed, first.activeRelease, first.activationNumber, first.insertedArticles],
-		[true, approvedWiki.version, "1", 145],
+		[true, approvedWiki.version, "1", 146],
 	);
 	assert.equal((await activeArticle(db, slug)).body, await seedContent(approvedWiki.payloadPath, slug));
 	assert.deepEqual(run(), { activeRelease: approvedWiki.version, activationNumber: "1", changed: false });

@@ -15,7 +15,7 @@ const upNextSource = z.discriminatedUnion("kind", [
 ]);
 const upNextFinding = z.strictObject({ lens: lensKey, label: z.string(), standing: z.enum(["attention", "watch"]) });
 export type UpNextFinding = z.infer<typeof upNextFinding>;
-const upNextStep = z.strictObject({
+export const upNextStep = z.strictObject({
 	key: templateKey,
 	title: z.string(),
 	reason: z.string(),
@@ -23,7 +23,7 @@ const upNextStep = z.strictObject({
 	finding: upNextFinding.nullable(),
 });
 export const readUpNextRequest = z.strictObject({});
-const phaseRef = z.strictObject({ phase: phaseNumber, name: z.string() });
+export const phaseRef = z.strictObject({ phase: phaseNumber, name: z.string() });
 export const upNext = z.strictObject({
 	plantName: z.string(),
 	phase: phaseRef,
@@ -32,6 +32,7 @@ export const upNext = z.strictObject({
 	handled: z.boolean(),
 	moved: z.boolean(),
 	ready: z.strictObject({ next: phaseRef }).nullable(),
+	catchUp: z.strictObject({ started: phaseRef, intro: z.boolean() }).nullable(),
 });
 
 const upNextAnswer = z.enum(["add", "later", "decline", "restore"]);

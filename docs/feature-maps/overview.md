@@ -7,6 +7,7 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   rail(["rail"])
   s0_link1(["link /overview"])
+  s1_link0(["link /overview/catch-up"])
   s0["overview.home<br/>/overview"]
   rail -- "Overview" --> s0
   s0_link1 --> s0
@@ -20,6 +21,18 @@ flowchart LR
   s0 --- s0_b2["home-routing<br/>tests + cases"]
   s0 --- s0_b3["dismiss-prompt<br/>tests + cases"]
   s0 --- s0_b4["up-next<br/>tests + cases + browser presence"]
+  s1["overview.catch-up<br/>/overview/catch-up"]
+  s1_link0 --> s1
+  s1 -.- s1_st0(("list (manual)"))
+  s1 -.- s1_st1(("all-handled (manual)"))
+  s1 -.- s1_st2(("member"))
+  s1 -.- s1_st3(("loading (manual)"))
+  s1 -.- s1_st4(("overview-loading (manual)"))
+  s1 --- s1_b0["intro<br/>tests + cases"]
+  s1 --- s1_b1["bulk-answer<br/>tests + cases"]
+  s1 --- s1_b2["add<br/>tests + cases"]
+  s1 --- s1_b3["earlier-phases<br/>tests + cases"]
+  s1 --- s1_b4["member-refused<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -151,3 +164,84 @@ Up next lists the released suggested steps with their reason and article, steps 
 ```bash
 agent-browser find role heading text --name "Up next" --exact
 ```
+
+### overview.catch-up
+
+Catch up: the steps of phases a church plant never worked in Everyfield, grouped by phase, to mark Already done, set aside as Not for us or add as undated tasks, one at a time or in bulk. Owners and Admins only.
+
+- Routes: `/overview/catch-up`
+- Personas: `owner` write, `admin` write, `member` none, `signup` none, `visitor` none
+- Catalog: TSK-010
+
+Reach:
+
+- Link `/overview/catch-up`
+
+States:
+
+- **list**: heading "Catch up"; text "Steps from earlier phases, in case you want them. All optional. Mark what's done, skip what doesn't fit, or add anything you still want to do."; button "Close Catch up". Not scripted: an Owner or Admin of a church plant declared at a later phase in onboarding (or moved forward past a phase); open Overview and choose Open Catch up, or Catch up on earlier phases, in Up next.
+- **all-handled**: text "You're all caught up. Nothing left from earlier phases.". Not scripted: as for list, after every step is marked, set aside or added.
+- **member**: no text "Steps from earlier phases, in case you want them. All optional. Mark what's done, skip what doesn't fit, or add anything you still want to do."; no text "Close Catch up". As `member`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/overview/catch-up"
+agent-browser wait --load networkidle
+agent-browser wait --fn "!document.body.innerText.includes(\"Steps from earlier phases, in case you want them. All optional. Mark what's done, skip what doesn't fit, or add anything you still want to do.\")"
+agent-browser wait --fn "!document.body.innerText.includes(\"Close Catch up\")"
+```
+
+- **loading** (`loading.tsx`): text "Loading Catch up". Not scripted: shows only while the server renders Catch up.
+- **overview-loading** (`loading.tsx`): text "Loading your overview". Not scripted: the Overview loading boundary also wraps Catch up; Catch up's own loading state normally shows first.
+
+#### overview.catch-up#intro
+
+For a church plant that started partway through, Up next opens with a Catch up intro card until Not now or Close Catch up; after that a Catch up on earlier phases link stays at the bottom. A plant that started at its first phase and never skipped one sees neither.
+
+- Operations: tasks.readUpNext, tasks.dismissCatchUp
+- Catalog: TSK-010
+- Cases: TARGET-TSK-010
+- Test: `tests/unit/overview/catch-up.test.mts`: `Up next shows the Catch up intro once, and Not now leaves the permanent link`
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 Not now hides the intro for every Owner and Admin, writes no task or answer, and Catch up stays reachable`
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 a plant that started at its first phase and moved one phase at a time has no Catch up`
+
+#### overview.catch-up#bulk-answer
+
+Ticked steps, by row or Select all in a phase, are marked Already done or set aside as Not for us in one go, with Undo; no task is created and the phase does not change, and they never appear in Up next.
+
+- Operations: tasks.readCatchUp, tasks.answerCatchUp
+- Catalog: TSK-010
+- Cases: TARGET-TSK-010
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 Already done marks several steps in one go, creates no task, keeps the phase, and Undo brings them back`
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 Not for us sets steps aside, Undo restores them, and a set-aside step can still be added from its article`
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 steps answered in Catch up never reach Up next, even if the plant later moves into their phase`
+- Test: `tests/unit/overview/catch-up.test.mts`: `Catch up groups earlier steps by phase, and Already done on a whole phase marks them in one go with Undo`
+
+#### overview.catch-up#add
+
+Add on a row, or Add to tasks for the ticked steps, makes ordinary undated tasks with the step's subtasks, and the steps leave Catch up.
+
+- Operations: tasks.answerCatchUp
+- Catalog: TSK-010
+- Cases: TARGET-TSK-010
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 Add makes ordinary undated tasks with the step's subtasks, one or several at a time, and they leave Catch up for good`
+- Test: `tests/unit/overview/catch-up.test.mts`: `Not for us and Add on single steps use the one-step copy, and Add offers View on the new task`
+
+#### overview.catch-up#earlier-phases
+
+Steps of phases below the declared one, or skipped by a forward move, never enter Up next or Tasks on their own; an emptied phase group is hidden.
+
+- Operations: tasks.readCatchUp, tasks.readUpNext
+- Catalog: TSK-010
+- Cases: TARGET-TSK-010
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 a plant declared at Phase 3 gets no Phase 0-2 steps in Up next or Tasks, and Catch up lists them by phase`
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 a forward move past phases keeps the skipped phases' steps out of Up next through every later release`
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 Catch up hides an emptied phase group and is all caught up once every step is answered`
+
+#### overview.catch-up#member-refused
+
+A Member cannot open Catch up, and every Catch up command refuses them with nothing changed.
+
+- Operations: tasks.readCatchUp, tasks.answerCatchUp, tasks.dismissCatchUp
+- Catalog: TSK-010
+- Cases: TARGET-TSK-010
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 a Member cannot read Catch up and every Catch up command refuses them with nothing changed`
