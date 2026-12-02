@@ -1593,7 +1593,8 @@ async function seedIntelligence(admin: Database, db: Database, owner: EvryActor,
 	);
 }
 
-export const evalDatabase = (options: { prefix: string; max?: number }) => testDatabase({ ...options, clock: NOW });
+export const evalDatabase = (options: { prefix: string; max?: number; clock?: Date }) =>
+	testDatabase({ clock: NOW, ...options });
 
 export type GoldenChurch = {
 	db: Database;
