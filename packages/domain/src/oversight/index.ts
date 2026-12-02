@@ -255,6 +255,7 @@ async function readSection<T>(
 	authority: RequestActor,
 	org: Organization,
 	plantId: string,
+	share: ShareColumn,
 	s: SectionRead<T>,
 ): Promise<SectionOf<T>> {
 	const p = uuid(plantId),
@@ -262,7 +263,7 @@ async function readSection<T>(
 	const rows = await liveRows(
 		db,
 		live(authority),
-		sql`SELECT k.${sql.raw(s.share)} AS shared, CASE WHEN k.${sql.raw(s.share)} THEN (${s.body(p, o)}) END AS counts
+		sql`SELECT k.${sql.raw(share)} AS shared, CASE WHEN k.${sql.raw(share)} THEN (${s.body(p, o)}) END AS counts
 		FROM affiliation k WHERE k.organization_id=${o} AND k.plant_id=${p} AND ${linkActive("k")}`,
 	);
 	if (!rows) return { status: "unavailable" };
@@ -296,7 +297,7 @@ export async function getPlant(
 	const sections: Partial<Record<C.SectionKey, unknown>> = {};
 	const read = async <T>(key: C.SectionKey | "guidedSteps", s: SectionRead<T>): Promise<SectionOf<T>> => {
 		try {
-			return await readSection(db, authority, org, plantId, s);
+			return await readSection(db, authority, org, plantId, s.share, s);
 		} catch (error) {
 			report(key, error);
 			return { status: "unavailable" };
