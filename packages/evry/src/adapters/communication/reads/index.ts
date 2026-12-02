@@ -219,7 +219,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 				...(hashes ? [] : ["addresses the email service blocks: the send review checks them"]),
 				...(wantMeeting && !found.meetings?.length ? ["no meeting matched"] : []),
 			],
-			facts: { church: found.church },
+			facts: { church: found.church, signOff: found.church },
 		};
 	},
 };

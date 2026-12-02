@@ -398,7 +398,7 @@ test("INV-communication-preview-blocked: the preview leaves out a suppressed add
 	assert.equal(leftOut(checked)[BLOCKED_PROSPECT.name], "blocked");
 	assert.equal(leftOut(checked)["Casey Brooks"], "unsubscribed");
 	assert.equal(leftOut(checked)["Maria Santos"], null);
-	assert.deepEqual(checked.facts, { church: "Hope Fellowship" });
+	assert.deepEqual(checked.facts, { church: "Hope Fellowship", signOff: "Hope Fellowship" });
 	assert.deepEqual(checked.exclusions, ["email addresses"]);
 	assert.equal(
 		checked.rows.find((x) => x.kind === "meeting")?.fields.place,
