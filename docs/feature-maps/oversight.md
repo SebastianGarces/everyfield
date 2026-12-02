@@ -14,6 +14,7 @@ flowchart LR
   s0 -.- s0_st3(("not-available"))
   s0 --- s0_b0["open-plant<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["health<br/>tests"]
+  s0 --- s0_b2["guided-steps<br/>tests + cases + browser behavior"]
   s1["oversight.sending-churches<br/>/network/sending-churches /network/sending-churches/[churchId]"]
   s0 -- "link #quot;Sending churches#quot;" --> s1
   s1 -.- s1_st0(("empty"))
@@ -112,6 +113,27 @@ The plant view shows Limited visibility, readiness and a released assessment onl
 - Catalog: PI-031
 - Test: `tests/integration/oversight/health.test.mts`: `the home shows Limited visibility, Launch readiness and no concern, never On track from silence`
 - Test: `tests/integration/oversight/health.test.mts`: `the plant view shows Launch status and readiness, then the recorded outcome`
+
+#### oversight.plants#guided-steps
+
+The plant view's Guided steps section gives Owners and Admins counts only, per phase, launch milestones and the organization's own steps, under the plant's Tasks sharing; Not shared when Tasks sharing is off.
+
+- Operations: oversight.getPlant
+- Catalog: IDN-023
+- Cases: TARGET-IDN-023
+- Test: `tests/integration/oversight/guided-steps.test.mts`: `AC:TARGET-IDN-023 a network Admin sees per-phase counts, launch milestones like the launch read, and its own steps`
+- Test: `tests/integration/oversight/guided-steps.test.mts`: `AC:TARGET-IDN-023 the counts never carry step names, task wording, notes or who did what, on the page read or in Evry`
+- Test: `tests/integration/oversight/guided-steps.test.mts`: `AC:TARGET-IDN-023 Owners and Admins only: a Member, the planter and an unlinked plant get nothing new`
+- Test: `tests/integration/oversight/guided-steps.test.mts`: `AC:AF-029 AC:AF-030 Tasks sharing off for one organization withholds the section there only`
+- Test: `tests/integration/oversight/guided-steps.test.mts`: `AC:AF-031 AC:AF-040 a plant that leaves the organization takes every count with it`
+- Browser, behavior proof (acts and checks the result), from state network:
+
+```bash
+agent-browser find role link click --name "Harvest Point (QA)"
+agent-browser wait --load networkidle
+agent-browser wait --url "**/network/plants/*"
+agent-browser find role heading text --name "Guided steps" --exact
+```
 
 ### oversight.sending-churches
 

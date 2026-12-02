@@ -4,6 +4,7 @@ import type {
 	PlantDirectory,
 	PlantDirectoryRow,
 	PlantPath,
+	GuidedSteps,
 	PlantView,
 	Section,
 	SectionKey,
@@ -21,6 +22,7 @@ import {
 	LockKeyIcon,
 	News01Icon,
 	Pulse02Icon,
+	Route01Icon,
 	StartUp02Icon,
 	ShieldUserIcon,
 	Task01Icon,
@@ -287,6 +289,9 @@ export function PlantScreen({ view }: { view: PlantView }) {
 					<SectionCard key={key} name={key} label={label} section={sections[key]} plantName={plant.name} />
 				))}
 			</div>
+			{view.guidedSteps ? (
+				<GuidedStepsCard section={view.guidedSteps} plantName={plant.name} organizationName={view.organizationName} />
+			) : null}
 			<PrivacyNote />
 		</div>
 	);
@@ -551,6 +556,95 @@ function SectionCard({
 						</span>
 					)}
 				</p>
+			)}
+		</Card>
+	);
+}
+
+function GuidedStepsCard({
+	section,
+	plantName,
+	organizationName,
+}: {
+	section: GuidedSteps;
+	plantName: string;
+	organizationName: string;
+}) {
+	const tag = SHARE_TAG[section.status];
+	const counts = section.status === "shared" ? section.counts : null;
+	const phases = counts?.phases ?? [];
+	return (
+		<Card
+			as="section"
+			size="sm"
+			aria-labelledby="guided-steps-title"
+			className="mt-4"
+			data-section="guidedSteps"
+			data-share={section.status}
+		>
+			<div className="mb-2 flex items-center gap-3">
+				<CardIcon icon={section.status === "withheld" ? LockKeyIcon : Route01Icon} tone="amber" size={36} />
+				<h3 id="guided-steps-title" className="min-w-0 flex-1 font-semibold text-ink">
+					Guided steps
+				</h3>
+				<StatusBadge status={tag.status} size="sm">
+					{tag.label}
+				</StatusBadge>
+			</div>
+			{section.status === "withheld" ? (
+				<p className="text-md text-text-2 text-pretty">
+					Not shared. {plantName} hasn&apos;t turned on Tasks sharing with {organizationName}.
+				</p>
+			) : section.status === "unavailable" ? (
+				<p className="flex items-start gap-2 text-md text-text-2 text-pretty">
+					<Icon icon={AlertCircleIcon} size={16} className="mt-0.5 flex-none text-magenta-600" />
+					This section couldn&apos;t load. Reload the page to try again.
+				</p>
+			) : (
+				<>
+					<p className="text-sm text-text-3 text-pretty">
+						Counts only. {plantName} decides what it shares. Task names, notes, comments and who did what stay with the
+						church plant.
+					</p>
+					<ul
+						className="mt-3 divide-y divide-line text-md text-text-2"
+						aria-describedby={phases.length ? "guided-open-note" : undefined}
+					>
+						{phases.length ? (
+							<>
+								{phases.map((p) => (
+									<li key={p.phase} className="py-2.5" data-phase={p.phase}>
+										<span className="font-medium text-ink">{p.name}</span> · <span className="num">{p.done}</span> done
+										· <span className="num">{p.open}</span> open
+									</li>
+								))}
+								{counts?.organization ? (
+									<li className="py-2.5" data-guided-row="organization">
+										<span className="font-medium text-ink">Suggested by {organizationName}</span> ·{" "}
+										<span className="num">{counts.organization.added}</span> added ·{" "}
+										<span className="num">{counts.organization.finished}</span> finished
+									</li>
+								) : null}
+							</>
+						) : (
+							<li className="py-2.5" data-guided-row="none">
+								No guided steps added yet.
+							</li>
+						)}
+						{counts?.launchMilestones ? (
+							<li className="py-2.5" data-guided-row="milestones">
+								<span className="font-medium text-ink">Launch milestones</span> ·{" "}
+								<span className="num">{counts.launchMilestones.completed}</span> of{" "}
+								<span className="num">{counts.launchMilestones.total}</span> completed
+							</li>
+						) : null}
+					</ul>
+					{phases.length ? (
+						<p id="guided-open-note" className="mt-2 text-sm text-text-3">
+							Open: added to the church plant&apos;s tasks, not finished yet.
+						</p>
+					) : null}
+				</>
 			)}
 		</Card>
 	);

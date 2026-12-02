@@ -9,6 +9,7 @@ import { createLaunchReader, offersTo } from "../launch/reads.ts";
 import { linkActive, type Reader } from "../organizations/core.ts";
 import { areaOf, latestGeography } from "../organizations/geography.ts";
 import { compatible } from "../teams/training/reads.ts";
+import { guidedStepsBody, guidedStepsOf } from "./guided.ts";
 import { launchJson, plantLaunchOf, preparationJson } from "./launch.ts";
 import { released, releasedHealth, releasedJson, releasedOf } from "./released.ts";
 export {
@@ -233,31 +234,43 @@ const SECTIONS = {
 			return r.finished + r.inProgress ? r : null;
 		},
 	},
-} as const satisfies Record<
-	C.SectionKey,
-	{ share: string; body: (plant: SQL) => SQL; parse: (raw: unknown) => object | null }
->;
+} as const satisfies Record<C.SectionKey, SectionRead<object>>;
 
-async function readSection<K extends C.SectionKey>(
+type ShareColumn = "share_people" | "share_meetings" | "share_tasks" | "share_ministry_teams" | "share_wiki";
+type SectionRead<T> = {
+	share: ShareColumn;
+	body: (plant: SQL, org: SQL) => SQL;
+	parse: (raw: unknown) => T | null | Promise<T | null>;
+};
+type SectionOf<T> =
+	{ status: "withheld" } | { status: "empty" } | { status: "shared"; counts: T } | { status: "unavailable" };
+const GUIDED_STEPS: SectionRead<C.GuidedStepCounts> = {
+	share: "share_tasks",
+	body: guidedStepsBody,
+	parse: guidedStepsOf,
+};
+
+async function readSection<T>(
 	db: Reader,
 	authority: RequestActor,
 	org: Organization,
 	plantId: string,
-	key: K,
-): Promise<C.Section<K>> {
-	const s = SECTIONS[key],
-		p = uuid(plantId);
+	s: SectionRead<T>,
+): Promise<SectionOf<T>> {
+	const p = uuid(plantId),
+		o = uuid(org.id);
+	const share: ShareColumn = s.share;
 	const rows = await liveRows(
 		db,
 		live(authority),
-		sql`SELECT k.${sql.raw(s.share)} AS shared, CASE WHEN k.${sql.raw(s.share)} THEN (${s.body(p)}) END AS counts
-		FROM affiliation k WHERE k.organization_id=${uuid(org.id)} AND k.plant_id=${p} AND ${linkActive("k")}`,
+		sql`SELECT k.${sql.raw(share)} AS shared, CASE WHEN k.${sql.raw(share)} THEN (${s.body(p, o)}) END AS counts
+		FROM affiliation k WHERE k.organization_id=${o} AND k.plant_id=${p} AND ${linkActive("k")}`,
 	);
-	if (!rows) return { status: "unavailable" } as C.Section<K>;
+	if (!rows) return { status: "unavailable" };
 	const row = rows[0];
-	if (row?.shared !== true) return { status: "withheld" } as C.Section<K>;
-	const counts = s.parse(row.counts);
-	return (counts ? { status: "shared", counts } : { status: "empty" }) as C.Section<K>;
+	if (row?.shared !== true) return { status: "withheld" };
+	const counts = await s.parse(row.counts);
+	return counts ? { status: "shared", counts } : { status: "empty" };
 }
 
 const KEYS = Object.keys(SECTIONS) as C.SectionKey[];
@@ -265,36 +278,42 @@ export async function getPlant(
 	db: Reader,
 	authority: RequestActor,
 	plantId: string,
-	report: (section: C.SectionKey, error: unknown) => void = () => {},
+	report: (section: C.SectionKey | "guidedSteps", error: unknown) => void = () => {},
 	clock?: Clock,
 ): Promise<C.PlantView | null> {
-	const org = organizationOf(authority);
-	if (!org || !recordId.safeParse(plantId).success) return null;
+	const seat = organizationSeatContext(authority);
+	const org = seat?.owner;
+	if (!seat || !org || !recordId.safeParse(plantId).success) return null;
 	const p = uuid(plantId);
 	const rows = await liveRows(
 		db,
 		live(authority),
 		sql`SELECT d.*, CASE WHEN d.shared_findings THEN ${launchJson(p)} END AS launch,
-			(SELECT timezone FROM plant WHERE id=${p}) AS timezone
+			(SELECT timezone FROM plant WHERE id=${p}) AS timezone,
+			(SELECT name FROM organization WHERE id=${uuid(org.id)}) AS organization_name
 		FROM (${directory(uuid(org.id), sql`p.id=${p}`, nowOf(clock))}) d`,
 	);
 	if (!rows?.[0]) return null;
 	const sections: Partial<Record<C.SectionKey, unknown>> = {};
-	for (const key of KEYS) {
+	const read = async <T>(key: C.SectionKey | "guidedSteps", s: SectionRead<T>): Promise<SectionOf<T>> => {
 		try {
-			sections[key] = await readSection(db, authority, org, plantId, key);
+			return await readSection(db, authority, org, plantId, s);
 		} catch (error) {
 			report(key, error);
-			sections[key] = { status: "unavailable" };
+			return { status: "unavailable" };
 		}
-	}
+	};
+	for (const key of KEYS) sections[key] = await read<object>(key, SECTIONS[key]);
+	const guidedSteps = seat.role === "member" ? null : await read("guidedSteps", GUIDED_STEPS);
 	const row = rows[0];
 	const launch = row.launch ? plantLaunchOf(row.launch, row.preparation) : { status: "withheld" };
 	const summary = await createLaunchReader().readPublishedSummary(db, authority, plantId);
 	return C.plantView.parse({
 		plant: plantRow(row),
 		timeZone: row.timezone,
+		organizationName: row.organization_name,
 		sections,
+		guidedSteps,
 		launch,
 		summary,
 		assessment: assessmentOf(directoryRow.parse(row)),

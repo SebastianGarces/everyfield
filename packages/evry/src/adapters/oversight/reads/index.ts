@@ -120,6 +120,24 @@ const sectionState = (s: { status: string }, value: string | number | null) =>
 				? "Couldn't be loaded"
 				: value;
 
+function guidedStepsText(view: C.PlantView): string | null {
+	const g = view.guidedSteps;
+	if (!g || g.status === "withheld") return null;
+	if (g.status === "unavailable") return "Couldn't be loaded";
+	const c = g.status === "shared" ? g.counts : null;
+	const phases = c?.phases ?? [];
+	const rows = phases.length
+		? phases.map((p) => `${p.name} · ${p.done} done · ${p.open} open`)
+		: ["No guided steps added yet."];
+	if (phases.length && c?.organization)
+		rows.push(
+			`Suggested by ${view.organizationName} · ${c.organization.added} added · ${c.organization.finished} finished`,
+		);
+	if (c?.launchMilestones)
+		rows.push(`Launch milestones · ${c.launchMilestones.completed} of ${c.launchMilestones.total} completed`);
+	return rows.join("; ");
+}
+
 export const readOverseenPlant: ReadAdapter<{ plantId: string }> = {
 	operation: "oversight.getPlant",
 	description:
@@ -131,6 +149,7 @@ export const readOverseenPlant: ReadAdapter<{ plantId: string }> = {
 		if (!view) return { ...result("oversight.getPlant", [], {}), status: "not_found", total: 0 };
 		const s = view.sections;
 		const people = s.people.status === "shared" ? s.people.counts : null;
+		const guidedSteps = guidedStepsText(view);
 		const a = view.assessment;
 		return result(
 			"oversight.getPlant",
@@ -148,6 +167,7 @@ export const readOverseenPlant: ReadAdapter<{ plantId: string }> = {
 							leaders: people.byStage.leader,
 						}),
 						tasks: sectionState(s.tasks, SECTION_TEXT.tasks(s.tasks)),
+						...(guidedSteps && { guidedSteps }),
 						meetings: sectionState(s.meetings, SECTION_TEXT.meetings(s.meetings)),
 						ministryTeams: sectionState(
 							s.ministryTeams,
