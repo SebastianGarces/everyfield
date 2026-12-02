@@ -65,7 +65,10 @@ function calloutBlock(lines: string[]): WikiBlock {
 	return {
 		kind: "callout",
 		label: type ? type.charAt(0).toUpperCase() + type.slice(1) : "",
-		text: inner.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+		text: inner
+			.join("\n")
+			.replace(/\n{3,}/g, "\n\n")
+			.trim(),
 		lines,
 	};
 }

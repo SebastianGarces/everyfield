@@ -37,7 +37,10 @@ test("BUG-1552: a scripture callout renders its quote in <em> with no literal st
 			"</Callout>",
 		].join("\n"),
 	);
-	assert.match(out, /<em>&quot;And the things which you have heard from me, entrust these to faithful men\.&quot;<\/em>/);
+	assert.match(
+		out,
+		/<em>&quot;And the things which you have heard from me, entrust these to faithful men\.&quot;<\/em>/,
+	);
 	assert.equal(text(out).includes("*"), false);
 });
 
