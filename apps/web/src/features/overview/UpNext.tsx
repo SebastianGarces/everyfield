@@ -22,6 +22,10 @@ type Choice = "add" | "later" | "decline";
 const FAILED = "Couldn't save that. Try again.";
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 const JOURNEY = "/intelligence/journey";
+const FINDING = {
+	attention: ["Moved up because Plant Intelligence marks ", " for attention."],
+	watch: ["Moved up because Plant Intelligence is watching ", "."],
+} as const;
 
 export function UpNextCard({ data }: { data: UpNext }) {
 	const router = useRouter();
@@ -185,6 +189,15 @@ export function UpNextCard({ data }: { data: UpNext }) {
 									{s.title}
 									<span className="font-normal text-text-2"> · {s.reason}</span>
 								</p>
+								{s.finding ? (
+									<p className="mt-1 text-sm text-text-2 text-pretty" data-finding={s.finding.standing}>
+										{FINDING[s.finding.standing][0]}
+										<IntentLink href={`/intelligence#lens-${s.finding.lens}`} className={LINK}>
+											{s.finding.label}
+										</IntentLink>
+										{FINDING[s.finding.standing][1]}
+									</p>
+								) : null}
 								{s.article ? (
 									<p className="mt-1 text-sm text-text-3">
 										From “{s.article.title}” · Suggested by {s.article.source.name} ·{" "}

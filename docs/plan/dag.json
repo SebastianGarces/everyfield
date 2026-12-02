@@ -1989,7 +1989,7 @@
         "WP-032",
         "WP-038"
       ],
-      "estimate_engineer_days": 1.5,
+      "estimate_engineer_days": 2.0,
       "outputs": [
         "PHASE-005: Typed phase.changed and assessment.created events",
         "PHASE-006: Phase-driven task-template prompt and Wiki recommendations",
@@ -9062,7 +9062,7 @@
     "WP-058"
   ],
   "critical_path_unconstrained_days": 90.0,
-  "total_engineer_days": 233.5,
+  "total_engineer_days": 234.0,
   "contract_milestones": {
     "C0": [
       "WP-002"

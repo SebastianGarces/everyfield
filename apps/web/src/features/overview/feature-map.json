@@ -230,7 +230,7 @@
 				},
 				{
 					"id": "up-next",
-					"says": "Up next lists the released suggested steps with their reason and article; Add, Later and Not for us answer one, and a phase-ready card links the Journey page.",
+					"says": "Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, and a phase-ready card links the Journey page.",
 					"catalog": ["TSK-010"],
 					"operations": ["tasks.readUpNext", "tasks.answerUpNext", "tasks.dismissPhaseReady"],
 					"proof": {
@@ -246,9 +246,17 @@
 							{
 								"file": "tests/integration/tasks/up-next.test.mts",
 								"name": "AC:TARGET-TSK-010 a Member sees no Up next and every Up next command refuses them with nothing changed"
+							},
+							{
+								"file": "tests/integration/tasks/up-next.test.mts",
+								"name": "AC:UPNEXT-FIND-005 Up next lists Attention steps first, then Watch, then the rest as released"
+							},
+							{
+								"file": "tests/integration/tasks/up-next.test.mts",
+								"name": "AC:UPNEXT-FIND-006 a brought-forward row names its lens and standing; article-order rows carry no finding"
 							}
 						],
-						"cases": ["TARGET-TSK-010"],
+						"cases": ["TARGET-TSK-010", "UPNEXT-FIND-005", "UPNEXT-FIND-006"],
 						"browser": {
 							"state": "owner",
 							"steps": [],

@@ -19,7 +19,10 @@ once released: tasks remember the step they came from by its key. An optional `r
 into a church plant's Up next: absent means when the plant is in the step's phase; `{"on": "launch_sunday"}` waits for
 Launch Sunday to be set, `{"on": "first_vision_meeting"}` for the first finalized Vision Meeting, `{"on": "step",
 "step": "<key>"}` for another step's task to be completed or marked Not for us, and `{"on": "sign", "sign": "<sign>"}`
-for that phase sign to show Met.
+for that phase sign to show Met. An optional `lenses` list names the Plant Intelligence lenses a step plainly helps, from
+`vision`, `ownership`, `critical_mass`, `cohesion`, `prayer`, `generosity`, `leadership` and `training`; Up next brings those
+steps forward when the church plant's latest assessment marks the lens Attention or Watch. `bin/wiki check-steps` validates
+the file and refuses an unknown lens.
 
 One JSON file holds one draft at `drafts/<slug>.json`, with directories mirroring the slug.
 For example, `drafts/administrative/legal/obtaining-an-ein.json`. The unchanged research backlog is

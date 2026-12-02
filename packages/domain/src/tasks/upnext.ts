@@ -1,4 +1,5 @@
 import { instant } from "@everyfield/contracts/common";
+import { LENSES, lensKey, type LensKey } from "@everyfield/contracts/intelligence";
 import { type CriterionStatus, type PhaseNumber } from "@everyfield/contracts/phases";
 import * as c from "@everyfield/contracts/tasks";
 import type { Database } from "@everyfield/db/client";
@@ -8,6 +9,7 @@ import { z } from "zod";
 import { liveRead, seatHeld, type RequestActor } from "../access/session.ts";
 import { actorToken } from "../operations/canonical.ts";
 import { readCatalog } from "../phases/catalog.ts";
+import { WEAK_RANK, weakLensesSql } from "../intelligence/views.ts";
 import { readinessOf } from "../phases/readiness.ts";
 import { corpusCtes } from "../wiki/corpus.ts";
 import { CATALOG } from "./catalog.ts";
@@ -54,6 +56,7 @@ const PLAN = JSON.stringify(
 						dep: r?.on === "step" ? r.step : null,
 						sign: r?.on === "sign" ? r.sign : null,
 						article: s.articleId,
+						lenses: s.lenses ?? [],
 					},
 				];
 	}),
@@ -71,21 +74,24 @@ export const articleSources = (keys: SQL) => ({
 	json: sourcesJson(sql`SELECT s.article FROM jsonb_to_recordset(${ARTICLES}::jsonb) s(key text,article uuid)
 		JOIN ${keys} v ON v.step_key=s.key`),
 });
+// eff: the plant's steps, read from each article's best source. Organization-added rows sort after the article's
+// last Everyfield step, take its earliest phase and carry no lenses, so lens ranking only lifts Everyfield steps.
 function effectiveCtes(access: CorpusAccess): SQL {
 	return sql`${corpusCtes(access, { kind: "current" })},
-	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text,article uuid)),
+	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text,article uuid,
+		lenses jsonb)),
 	${BEST},
 	lists AS (SELECT b.article_id,b.source_id,b.phase,r.steps FROM best b JOIN article_revision r ON r.id=b.revision_id
 		AND r.tenant_id=b.source_id WHERE b.source_kind<>'global' AND r.steps IS NOT NULL),
 	eff AS (SELECT DISTINCT ON (x.key) x.* FROM (
 		SELECT s.key,s.ord::numeric AS ord,s.phase,s.cause,s.dep,s.sign,s.article,l.source_id AS org,
-			(SELECT e FROM jsonb_array_elements(l.steps) e WHERE e->>'key'=s.key LIMIT 1) AS step
+			(SELECT e FROM jsonb_array_elements(l.steps) e WHERE e->>'key'=s.key LIMIT 1) AS step,s.lenses
 		FROM plan s LEFT JOIN lists l ON l.article_id=s.article
 		WHERE l.article_id IS NULL OR l.steps @> jsonb_build_array(jsonb_build_object('key',s.key))
 		UNION ALL
 		SELECT e->>'key',coalesce((SELECT max(p.ord) FROM plan p WHERE p.article=l.article_id),1000000)+n/1000.0,
 			coalesce((SELECT min(p.phase) FROM plan p WHERE p.article=l.article_id),l.phase),'phase',NULL,NULL,
-			l.article_id,l.source_id,e
+			l.article_id,l.source_id,e,'[]'::jsonb
 		FROM lists l CROSS JOIN LATERAL jsonb_array_elements(l.steps) WITH ORDINALITY x(e,n)
 		WHERE NOT EXISTS(SELECT FROM plan p WHERE p.key=e->>'key')) x
 		ORDER BY x.key,x.ord)`;
@@ -124,8 +130,9 @@ export async function releaseUpNext(
 	const r = await tx.execute(sql`WITH pl AS MATERIALIZED (SELECT p.id,p.name,p.phase FROM plant p
 		WHERE p.id=${plantId}::uuid FOR UPDATE),
 	${effectiveCtes(plantAccess(plantId))},
+	weak AS (SELECT w.* FROM pl, LATERAL ${weakLensesSql(sql`pl.id`, sql`pl.phase`)} w),
 	known AS (SELECT u.step_key AS key,u.answer FROM up_next_step u WHERE u.plant_id=${plantId}::uuid),
-	cand AS (SELECT s.key,s.ord,s.cause FROM eff s JOIN pl ON s.phase=pl.phase
+	cand AS (SELECT s.key,s.ord,s.cause,(SELECT min(w.rank) FROM weak w WHERE s.lenses ? w.lens) AS rank FROM eff s JOIN pl ON s.phase=pl.phase
 		WHERE NOT EXISTS(SELECT FROM known k WHERE k.key=s.key)
 		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=s.key)
 		AND NOT EXISTS(SELECT FROM catch_up_step c WHERE c.plant_id=pl.id AND c.step_key=s.key)
@@ -139,7 +146,7 @@ export async function releaseUpNext(
 			ELSE false END),
 	room AS (SELECT greatest(0,${c.UP_NEXT_WEEKLY}-(SELECT count(*) FROM up_next_step u WHERE u.plant_id=${plantId}::uuid
 		AND u.released_at>clock_timestamp()-interval '7 days'))::int AS n),
-	take AS (SELECT * FROM cand ORDER BY ord LIMIT (SELECT n FROM room)),
+	take AS (SELECT * FROM cand ORDER BY rank NULLS LAST,ord LIMIT (SELECT n FROM room)),
 	num AS (INSERT INTO up_next_plant(plant_id,releases) SELECT ${plantId}::uuid,1 WHERE EXISTS(SELECT FROM take)
 		ON CONFLICT (plant_id) DO UPDATE SET releases=up_next_plant.releases+1 RETURNING releases),
 	ins AS (INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at)
@@ -220,8 +227,17 @@ const readRow = z.object({
 	name: z.string().nullable(),
 	phase: z.number().int().nullable(),
 	visible: z
-		.array(z.object({ key: z.string(), article: z.uuid(), phase: z.number().int(), step: c.listedStep.nullable() }))
+		.array(
+			z.object({
+				key: z.string(),
+				article: z.uuid(),
+				phase: z.number().int(),
+				lenses: z.array(lensKey),
+				step: c.listedStep.nullable(),
+			}),
+		)
 		.nullable(),
+	weak: z.partialRecord(lensKey, z.literal([WEAK_RANK.attention, WEAK_RANK.watch])).nullable(),
 	later: z.number().int().nullable(),
 	recent: z.number().int().nullable(),
 	moved: z.boolean().nullable(),
@@ -254,12 +270,15 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				const r = await db.execute(sql`WITH ${effectiveCtes({ authority, owner: viewer.owner })},
 	g AS (SELECT ${live} AS live),
 	pl AS (SELECT p.id,p.name,p.phase FROM plant p,g WHERE g.live AND p.id=${viewer.plantId}::uuid),
-	vis AS (SELECT e.key,e.ord,e.article,e.phase,e.step FROM up_next_step u JOIN pl ON u.plant_id=pl.id
+	weak AS (SELECT w.* FROM pl, LATERAL ${weakLensesSql(sql`pl.id`, sql`pl.phase`)} w),
+	vis AS (SELECT e.key,e.ord,e.article,e.phase,e.lenses,e.step FROM up_next_step u JOIN pl ON u.plant_id=pl.id
 		JOIN eff e ON e.key=u.step_key WHERE ${VISIBLE}
 		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)),
 	ear AS (SELECT ${earlierPhases(sql`pl.id`)} AS phases FROM pl)
 	SELECT g.live, pl.name, pl.phase,
-	(SELECT jsonb_agg(jsonb_build_object('key',v.key,'article',v.article,'phase',v.phase,'step',v.step) ORDER BY v.ord) FROM vis v) AS visible,
+	(SELECT jsonb_agg(jsonb_build_object('key',v.key,'article',v.article,'phase',v.phase,'lenses',v.lenses,'step',v.step)
+		ORDER BY v.ord) FROM vis v) AS visible,
+	(SELECT jsonb_object_agg(w.lens,w.rank) FROM weak w) AS weak,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id AND u.answer='later' AND NOT ${VISIBLE}
 		AND EXISTS(SELECT FROM eff e WHERE e.key=u.step_key) AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)) AS later,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id
@@ -275,11 +294,26 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				const row = readRow.parse(r.rows[0]);
 				if (!row.live || row.phase === null || row.name === null) deny("unavailable");
 				const phase = row.phase;
-				const listed = (row.visible ?? []).flatMap((v) => {
+				const open = (row.visible ?? []).flatMap((v) => {
 					const s = v.step ?? STEPS.byKey.get(v.key);
-					return s ? [{ key: v.key, title: s.title, reason: s.reason, articleId: v.article, phase: v.phase }] : [];
+					return s
+						? [{ key: v.key, title: s.title, reason: s.reason, articleId: v.article, phase: v.phase, lenses: v.lenses }]
+						: [];
 				});
-				const steps = [...listed.filter((s) => s.phase === phase), ...listed.filter((s) => s.phase !== phase)];
+				const weak = row.weak ?? {};
+				const findingOf = (lenses: readonly LensKey[] = []): c.UpNextFinding | null => {
+					const lens = lenses.filter((l) => l in weak).sort((a, b) => (weak[a] ?? 0) - (weak[b] ?? 0))[0];
+					if (!lens) return null;
+					const label = LENSES.find((l) => l.key === lens)?.label ?? lens;
+					return { lens, label, standing: weak[lens] === WEAK_RANK.attention ? "attention" : "watch" };
+				};
+				const inPhase = open.filter((s) => s.phase === phase).map((s) => ({ s, finding: findingOf(s.lenses) }));
+				const steps = [
+					...inPhase.filter((x) => x.finding?.standing === "attention"),
+					...inPhase.filter((x) => x.finding?.standing === "watch"),
+					...inPhase.filter((x) => !x.finding),
+					...open.filter((s) => s.phase !== phase).map((s) => ({ s, finding: null })),
+				];
 				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 				const catalog = await readCatalog();
 				const current = catalog.phases[phase] ?? deny("unavailable");
@@ -293,11 +327,12 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				return c.upNext.parse({
 					plantName: row.name,
 					phase: { phase, name: current.name },
-					steps: steps.map((s) => ({
+					steps: steps.map(({ s, finding }) => ({
 						key: s.key,
 						title: s.title,
 						reason: s.reason,
 						article: articles.get(s.articleId) ?? null,
+						finding,
 					})),
 					later: row.later ?? 0,
 					handled: steps.length === 0 && (row.recent ?? 0) > 0,

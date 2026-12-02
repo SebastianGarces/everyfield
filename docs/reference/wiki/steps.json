@@ -81,7 +81,10 @@
 					"key": "set-date",
 					"title": "Set the vision meeting date and time",
 					"description": "Every invitation, booking and reminder counts from this. Pick an evening people can actually come.",
-					"reason": "A fixed date gives your invitations and bookings a deadline to work toward"
+					"reason": "A fixed date gives your invitations and bookings a deadline to work toward",
+					"lenses": [
+						"vision"
+					]
 				},
 				{
 					"key": "confirm-venue",
@@ -99,7 +102,10 @@
 					"key": "prepare-talk",
 					"title": "Prepare the vision talk",
 					"description": "Twenty minutes: why this place, why now, and what you are asking people to do next.",
-					"reason": "A clear, practised talk is what turns curiosity into a next step"
+					"reason": "A clear, practised talk is what turns curiosity into a next step",
+					"lenses": [
+						"vision"
+					]
 				},
 				{
 					"key": "set-the-room",
@@ -109,7 +115,10 @@
 					"release": {
 						"on": "step",
 						"step": "prepare-talk"
-					}
+					},
+					"lenses": [
+						"vision"
+					]
 				}
 			]
 		},
@@ -121,7 +130,11 @@
 					"key": "invite-list",
 					"title": "Ask each core group member to personally invite at least five people",
 					"description": "Personal invitations fill the room; posters do not. Ask each member for their five names, so you know who to expect.",
-					"reason": "Most people who come to a vision meeting were asked by someone they know"
+					"reason": "Most people who come to a vision meeting were asked by someone they know",
+					"lenses": [
+						"critical_mass",
+						"ownership"
+					]
 				},
 				{
 					"key": "send-invitations",
@@ -131,7 +144,10 @@
 					"release": {
 						"on": "step",
 						"step": "invite-list"
-					}
+					},
+					"lenses": [
+						"critical_mass"
+					]
 				},
 				{
 					"key": "confirm-attendance",
@@ -141,7 +157,10 @@
 					"release": {
 						"on": "step",
 						"step": "send-invitations"
-					}
+					},
+					"lenses": [
+						"critical_mass"
+					]
 				}
 			]
 		},
@@ -213,7 +232,11 @@
 					"reason": "Interest fades fast, and a prompt call is the clearest sign you meant it",
 					"release": {
 						"on": "first_vision_meeting"
-					}
+					},
+					"lenses": [
+						"ownership",
+						"critical_mass"
+					]
 				},
 				{
 					"key": "note-declines",
@@ -237,7 +260,10 @@
 					"reason": "A personal conversation is the best way to judge fit before commitment",
 					"release": {
 						"on": "first_vision_meeting"
-					}
+					},
+					"lenses": [
+						"critical_mass"
+					]
 				}
 			]
 		},
@@ -249,7 +275,11 @@
 					"key": "share-vision-doc",
 					"title": "Go through the Expectations of a Core Group Member with the core group",
 					"description": "Everyone should know what this church is for and what it asks of them. Share the document from Documents, then talk it through together.",
-					"reason": "Shared expectations early prevent quiet disappointment later"
+					"reason": "Shared expectations early prevent quiet disappointment later",
+					"lenses": [
+						"ownership",
+						"cohesion"
+					]
 				},
 				{
 					"key": "covenant",
@@ -259,7 +289,11 @@
 					"release": {
 						"on": "step",
 						"step": "share-vision-doc"
-					}
+					},
+					"lenses": [
+						"critical_mass",
+						"ownership"
+					]
 				}
 			]
 		},
@@ -271,7 +305,10 @@
 					"key": "weekly-gathering",
 					"title": "Set the weekly core group gathering",
 					"description": "Same day, same time, every week. A rhythm is what turns interested people into a group.",
-					"reason": "A steady weekly rhythm is what builds unity in a new core group"
+					"reason": "A steady weekly rhythm is what builds unity in a new core group",
+					"lenses": [
+						"cohesion"
+					]
 				}
 			]
 		},
@@ -283,7 +320,11 @@
 					"key": "serving-conversation",
 					"title": "Ask each member where they want to serve",
 					"description": "Ask one by one, not by sign-up sheet. Note their gifts and what they would rather not do.",
-					"reason": "Serving where they are gifted keeps members engaged through the long build"
+					"reason": "Serving where they are gifted keeps members engaged through the long build",
+					"lenses": [
+						"leadership",
+						"ownership"
+					]
 				},
 				{
 					"key": "giving-conversation",
@@ -293,13 +334,19 @@
 					"release": {
 						"on": "sign",
 						"sign": "committed_adults"
-					}
+					},
+					"lenses": [
+						"generosity"
+					]
 				},
 				{
 					"key": "pray-for-launch-team",
 					"title": "Pray together for the people you hope will join the core group",
 					"description": "Name by name, together. It keeps people in view and shows where the gaps are.",
-					"reason": "Praying by name keeps growth personal and shows who is still missing"
+					"reason": "Praying by name keeps growth personal and shows who is still missing",
+					"lenses": [
+						"prayer"
+					]
 				}
 			]
 		},
@@ -311,7 +358,10 @@
 					"key": "name-coordinator",
 					"title": "Name the launch coordinator",
 					"description": "One person who holds every team's progress and knows who to ask. Not the planter.",
-					"reason": "A dedicated coordinator frees the planter to lead rather than track tasks"
+					"reason": "A dedicated coordinator frees the planter to lead rather than track tasks",
+					"lenses": [
+						"leadership"
+					]
 				},
 				{
 					"key": "first-leaders-meeting",
@@ -321,7 +371,10 @@
 					"release": {
 						"on": "sign",
 						"sign": "all_team_leaders"
-					}
+					},
+					"lenses": [
+						"leadership"
+					]
 				},
 				{
 					"key": "meeting-rhythm",
@@ -345,31 +398,46 @@
 					"key": "decide-teams",
 					"title": "Check which of the eight ministry areas plus Prayer still need a leader",
 					"description": "The areas are set: eight launch responsibilities plus Prayer. List each one with its leader or its gap, so you know who to ask.",
-					"reason": "Seeing every gap at once makes it clear where to recruit first"
+					"reason": "Seeing every gap at once makes it clear where to recruit first",
+					"lenses": [
+						"leadership"
+					]
 				},
 				{
 					"key": "name-leaders",
 					"title": "Name a leader for each ministry area, plus a Prayer Leader",
 					"description": "One name against each area, asked personally, with a clear yes. An area without a leader is a wish, and Prayer needs its own leader too.",
-					"reason": "Teams with a named leader tend to be ready well before launch"
+					"reason": "Teams with a named leader tend to be ready well before launch",
+					"lenses": [
+						"leadership"
+					]
 				},
 				{
 					"key": "team-descriptions",
 					"title": "Write a one-paragraph description for each team",
 					"description": "What the team does, when it serves and what it asks of people. It is the recruiting pitch and the job description.",
-					"reason": "Clear descriptions make it easier for people to say yes to the right team"
+					"reason": "Clear descriptions make it easier for people to say yes to the right team",
+					"lenses": [
+						"ownership"
+					]
 				},
 				{
 					"key": "core-group-picks",
 					"title": "Ask core group members to pick a team",
 					"description": "Give everyone the team descriptions and ask for a first and second choice by a set date.",
-					"reason": "A first and second choice helps balance teams without losing anyone"
+					"reason": "A first and second choice helps balance teams without losing anyone",
+					"lenses": [
+						"ownership"
+					]
 				},
 				{
 					"key": "recruit-for-gaps",
 					"title": "Review the team gaps and recruit for them",
 					"description": "Count the people each team needs against the names it has. Ask personally to fill the difference.",
-					"reason": "Gaps found months out are far easier to fill than gaps found in launch week"
+					"reason": "Gaps found months out are far easier to fill than gaps found in launch week",
+					"lenses": [
+						"leadership"
+					]
 				}
 			]
 		},
@@ -423,7 +491,11 @@
 					"reason": "Hearing it first from you builds trust and marks a clear new season",
 					"release": {
 						"on": "launch_sunday"
-					}
+					},
+					"lenses": [
+						"vision",
+						"cohesion"
+					]
 				},
 				{
 					"key": "tell-oversight",
@@ -454,7 +526,10 @@
 					"release": {
 						"on": "step",
 						"step": "list-milestones"
-					}
+					},
+					"lenses": [
+						"ownership"
+					]
 				}
 			]
 		},
@@ -472,7 +547,10 @@
 					"key": "budget-review",
 					"title": "Set a monthly budget review",
 					"description": "Once a month, compare spending with the budget, so a surprise is small when you find it.",
-					"reason": "Regular reviews keep spending in line with what the church plant can afford"
+					"reason": "Regular reviews keep spending in line with what the church plant can afford",
+					"lenses": [
+						"generosity"
+					]
 				},
 				{
 					"key": "define-ready",
@@ -496,19 +574,28 @@
 					"key": "book-dates",
 					"title": "Book the class dates",
 					"description": "Book the whole series at once, so the Launch Team can plan around it and nobody misses a session.",
-					"reason": "Dates set early make full attendance across the series far more likely"
+					"reason": "Dates set early make full attendance across the series far more likely",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "invite-core-group",
 					"title": "Invite every Launch Team member to the classes",
 					"description": "Every Launch Team member should complete the series. Send every date and ask for a reply so you know who is coming.",
-					"reason": "A shared foundation across the Launch Team keeps the DNA consistent"
+					"reason": "A shared foundation across the Launch Team keeps the DNA consistent",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "order-materials",
 					"title": "Prepare the slides and handouts for each session",
 					"description": "Peak Performance is your own class, so there is nothing to buy. Prepare simple slides and a handout for each session, with copies for everyone.",
-					"reason": "Simple handouts help people remember and revisit each session"
+					"reason": "Simple handouts help people remember and revisit each session",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "room-and-childcare",
@@ -520,7 +607,11 @@
 					"key": "session-one",
 					"title": "Run Peak Performance I, II and III",
 					"description": "Vision, beliefs and commitment, one session each. Start on time, set the tone and take attendance at every session.",
-					"reason": "Taking each session in turn builds vision, beliefs and commitment in order"
+					"reason": "Taking each session in turn builds vision, beliefs and commitment in order",
+					"lenses": [
+						"training",
+						"vision"
+					]
 				},
 				{
 					"key": "collect-feedback",
@@ -540,7 +631,11 @@
 					"release": {
 						"on": "step",
 						"step": "session-one"
-					}
+					},
+					"lenses": [
+						"training",
+						"cohesion"
+					]
 				}
 			]
 		},
@@ -552,13 +647,19 @@
 					"key": "training-plan",
 					"title": "Write the training plan for each team",
 					"description": "What each team must be able to do on a Sunday, and how long it takes to learn it.",
-					"reason": "A plan per team makes training time match what each Sunday asks"
+					"reason": "A plan per team makes training time match what each Sunday asks",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "book-training-dates",
 					"title": "Book the team training dates",
 					"description": "Book every team's sessions before launch, with room left for a second go if needed.",
-					"reason": "Booked dates leave time for a second round before launch if needed"
+					"reason": "Booked dates leave time for a second round before launch if needed",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "worship-run-sheet",
@@ -570,37 +671,55 @@
 					"key": "safeguarding",
 					"title": "Train the children's ministry team on check-in, safety and ratios",
 					"description": "Nothing about launch day is more expensive to get wrong. Background checks come first.",
-					"reason": "Parents judge a church plant first by how safe their children feel"
+					"reason": "Parents judge a church plant first by how safe their children feel",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "welcome-flow",
 					"title": "Train greeters and ushers on the welcome flow",
 					"description": "From the car park to a seat: who stands where, what they say and where guests go next.",
-					"reason": "First impressions often decide whether a guest comes back"
+					"reason": "First impressions often decide whether a guest comes back",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "room-plan",
 					"title": "Train the setup and teardown team on the room plan",
 					"description": "Where everything goes, in what order, and how long it takes. Practise it once against the clock.",
-					"reason": "A timed practice shows how early setup really needs to start"
+					"reason": "A timed practice shows how early setup really needs to start",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "tech-training",
 					"title": "Train the tech team on sound and slides",
 					"description": "Mixer, microphones and slides, run by more than one person, so one absence does not stop the service.",
-					"reason": "More than one trained person keeps the service running through absences"
+					"reason": "More than one trained person keeps the service running through absences",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "all-teams",
 					"title": "Run a combined all-teams training",
 					"description": "Walk through a full Sunday together, so each team sees how its part meets the others.",
-					"reason": "A full walk-through shows where one team hands off to another"
+					"reason": "A full walk-through shows where one team hands off to another",
+					"lenses": [
+						"training"
+					]
 				},
 				{
 					"key": "record-completion",
 					"title": "Record who completed each training",
 					"description": "A record of who was trained shows which teams are ready and who still needs a session.",
-					"reason": "A clear record makes readiness easy to check before launch"
+					"reason": "A clear record makes readiness easy to check before launch",
+					"lenses": [
+						"training"
+					]
 				}
 			]
 		},
@@ -624,7 +743,10 @@
 					"key": "identify-leaders",
 					"title": "Identify the first small group leaders",
 					"description": "People the core group already follows, who can host and care. Ask them personally.",
-					"reason": "Leaders people already trust tend to fill their groups faster"
+					"reason": "Leaders people already trust tend to fill their groups faster",
+					"lenses": [
+						"leadership"
+					]
 				},
 				{
 					"key": "leader-session-one",
@@ -634,19 +756,29 @@
 					"release": {
 						"on": "step",
 						"step": "identify-leaders"
-					}
+					},
+					"lenses": [
+						"training",
+						"leadership"
+					]
 				},
 				{
 					"key": "assign-coaches",
 					"title": "Give each leader a coach to meet with regularly",
 					"description": "Every leader has someone to call when a group gets hard. Name each coach before the groups start.",
-					"reason": "Coached leaders are more likely to keep going when a group is hard"
+					"reason": "Coached leaders are more likely to keep going when a group is hard",
+					"lenses": [
+						"leadership"
+					]
 				},
 				{
 					"key": "start-date",
 					"title": "Set the small group start date",
 					"description": "A date gives leaders something to work towards and gives guests a group to join soon after launch.",
-					"reason": "Groups ready soon after launch give new guests a place to connect"
+					"reason": "Groups ready soon after launch give new guests a place to connect",
+					"lenses": [
+						"cohesion"
+					]
 				}
 			]
 		},
@@ -664,6 +796,9 @@
 						"Set a limit for online ads",
 						"Cost the website and any paid tools",
 						"Agree the total with your leadership"
+					],
+					"lenses": [
+						"generosity"
 					]
 				},
 				{
@@ -690,7 +825,11 @@
 					"release": {
 						"on": "step",
 						"step": "order-invites"
-					}
+					},
+					"lenses": [
+						"critical_mass",
+						"ownership"
+					]
 				},
 				{
 					"key": "final-reminder",
@@ -802,7 +941,10 @@
 					"key": "team-gaps",
 					"title": "Confirm every team has the people it needs",
 					"description": "Check every team's Sunday rota against the names it has, and fill the gaps now, not on the morning.",
-					"reason": "Gaps filled in advance keep launch morning calm for every team"
+					"reason": "Gaps filled in advance keep launch morning calm for every team",
+					"lenses": [
+						"leadership"
+					]
 				},
 				{
 					"key": "venue-contract",
@@ -837,7 +979,10 @@
 					"key": "brief-leaders",
 					"title": "Brief every team leader on the run sheet",
 					"description": "Walk every leader through the run sheet, so each knows their times, their cues and who to ask.",
-					"reason": "Leaders who know the plan can solve problems without finding you"
+					"reason": "Leaders who know the plan can solve problems without finding you",
+					"lenses": [
+						"leadership"
+					]
 				},
 				{
 					"key": "rest",

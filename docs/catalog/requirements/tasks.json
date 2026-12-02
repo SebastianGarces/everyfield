@@ -540,7 +540,7 @@
       "feature_ids": [
         "TSK-010"
       ],
-      "text": "Owners and Admins see an \"Up next\" list on the Overview home: suggested Wiki steps of the phase the church plant is in, released a few at a time as real things happen. A release puts at most 3 new steps into Up next in any 7 days, across every cause together, in article order (steps.json order within the phase); the rest wait for later weeks. A step is released at phase entry by default, or when its `release` cause in `docs/reference/wiki/steps.json` holds: Launch Sunday set for the first time, the first Vision Meeting finalized, another step finished (its task completed) or marked Not for us, or a sign of the current phase showing Met. Changing the Launch Sunday date later, or finalizing a second Vision Meeting, releases nothing new. Up next releases only the current phase's steps, never earlier phases'. Nothing in Up next is dated, overdue or behind; no task is created and no phase moves on their own. Catch up: phases a church plant never worked in Everyfield (below the phase declared at onboarding, or passed over by a forward move) are earlier phases; their steps never enter Up next or Tasks on their own. Owners and Admins of such a plant get an optional Catch up list of those steps grouped by phase, where they mark steps Already done or Not for us (with Undo), or add them as undated tasks, one at a time or in bulk; an answered or added step leaves Catch up and never appears in Up next.",
+      "text": "Owners and Admins see an \"Up next\" list on the Overview home: suggested Wiki steps of the phase the church plant is in, released a few at a time as real things happen. A release puts at most 3 new steps into Up next in any 7 days, across every cause together; the rest wait for later weeks. It takes first the steps that name a lens the church plant's latest complete Plant Intelligence result for its current phase marks Attention, then Watch (a step naming several ranks by its weakest), then article order (steps.json order within the phase); with no such result, article order alone. A new result reorders the waiting steps but releases nothing by itself. A step is released at phase entry by default, or when its `release` cause in `docs/reference/wiki/steps.json` holds: Launch Sunday set for the first time, the first Vision Meeting finalized, another step finished (its task completed) or marked Not for us, or a sign of the current phase showing Met. Changing the Launch Sunday date later, or finalizing a second Vision Meeting, releases nothing new. Up next releases only the current phase's steps, never earlier phases'. Nothing in Up next is dated, overdue or behind; no task is created and no phase moves on their own. Catch up: phases a church plant never worked in Everyfield (below the phase declared at onboarding, or passed over by a forward move) are earlier phases; their steps never enter Up next or Tasks on their own. Owners and Admins of such a plant get an optional Catch up list of those steps grouped by phase, where they mark steps Already done or Not for us (with Undo), or add them as undated tasks, one at a time or in bulk; an answered or added step leaves Catch up and never appears in Up next.",
       "spec": "docs/product/tasks.md#req-tsk-010",
       "operations": [
         "tasks.readUpNext",
@@ -554,7 +554,14 @@
         "AC-TSK-010--TSK-010"
       ],
       "case_ids": [
-        "TARGET-TSK-010"
+        "TARGET-TSK-010",
+        "UPNEXT-FIND-004",
+        "UPNEXT-FIND-005",
+        "UPNEXT-FIND-006",
+        "UPNEXT-FIND-007",
+        "UPNEXT-FIND-008",
+        "UPNEXT-FIND-009",
+        "UPNEXT-FIND-010"
       ],
       "shared_contract_ids": [
         "REQ-IDN-029",
@@ -567,6 +574,10 @@
         {
           "operation": "tasks.readUpNext",
           "rule": "Visible to plant_owner and plant_admin only: released steps, their reason, the article on the plant's preferred source, the Later count and the phase-ready card; no dates."
+        },
+        {
+          "operation": "tasks.readUpNext",
+          "rule": "Current-phase steps for an Attention lens first, then Watch, then the rest; a brought-forward step carries its lens and standing for one line linking that lens in Plant Intelligence. Reads only the persisted latest complete result for the current phase; no model call, nothing for Members or oversight seats."
         },
         {
           "operation": "tasks.answerUpNext",

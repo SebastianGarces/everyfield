@@ -8,7 +8,17 @@ export const CATCH_UP_PATH = "/overview/catch-up";
 
 export const readCatchUpRequest = z.strictObject({});
 export const catchUp = z.strictObject({
-	groups: z.array(z.strictObject({ phase: phaseRef, steps: z.array(upNextStep).min(1).max(200) })).max(7),
+	groups: z
+		.array(
+			z.strictObject({
+				phase: phaseRef,
+				steps: z
+					.array(upNextStep.omit({ finding: true }))
+					.min(1)
+					.max(200),
+			}),
+		)
+		.max(7),
 });
 
 export const catchUpAnswer = z.enum(["done", "decline", "add", "restore"]);
