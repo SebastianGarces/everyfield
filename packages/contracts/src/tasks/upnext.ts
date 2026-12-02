@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { operationId, recordId, requestKey } from "../common/values.ts";
 import { lensKey } from "../intelligence/views.ts";
-import { articlePath } from "../wiki/tree.ts";
+import { articlePath } from "../wiki/index.ts";
 import { phaseNumber } from "../phases/index.ts";
 import { taskItem } from "./results.ts";
 import { templateKey } from "./templates.ts";

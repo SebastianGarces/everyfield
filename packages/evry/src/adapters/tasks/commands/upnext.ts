@@ -3,9 +3,10 @@ import { articlePath } from "@everyfield/contracts/wiki";
 import { gatedTransaction } from "@everyfield/domain/operations";
 import { createTaskWriter, createTemplateReader } from "@everyfield/domain/tasks";
 import { z } from "zod";
+import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import type { EffectResult } from "../../../proposals/types.ts";
-import { shown } from "../../wiki/shared.ts";
+import { createWikiProducer } from "@everyfield/domain/wiki";
 import { ownerOrAdmin, value } from "../reads/index.ts";
 import { upNextReader } from "../reads/upnext.ts";
 import { id } from "../values.ts";
@@ -79,6 +80,12 @@ export const answerUpNext = reviewed<z.infer<typeof answerInput>>({
 });
 
 const templates = createTemplateReader();
+const wiki = createWikiProducer();
+async function shown(tx: Parameters<typeof wiki.getArticle>[0], actor: EvryActor, articleId: string) {
+	const reply = await wiki.getArticle(tx, actor.authority, { articleId });
+	const article = reply.status === "ok" ? reply.value.article : null;
+	return article && !article.hidden && article.body != null ? article : null;
+}
 const articleInput = z.strictObject({
 	articleId: id.describe("The Wiki article's articleId, from the article page reference or a Wiki result"),
 });

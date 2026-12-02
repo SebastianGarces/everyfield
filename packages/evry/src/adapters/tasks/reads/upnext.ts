@@ -88,6 +88,7 @@ export const readUpNext: ReadAdapter<z.infer<typeof input>> = {
 				facts: {
 					church: plant,
 					opener: openTasks ? UP_NEXT_WORDS.member(plant) : UP_NEXT_WORDS.memberNone(plant),
+					memberAdd: UP_NEXT_WORDS.memberAdd(plant),
 					openTasks: tasks.total,
 				},
 			};

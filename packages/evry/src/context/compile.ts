@@ -7,7 +7,6 @@ import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { verifyArticles, verifyPage } from "../adapters/wiki/reads/index.ts";
 import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
-import { UP_NEXT_WORDS } from "../adapters/tasks/reads/upnext.ts";
 import type { ConversationEvent, ConversationState, Reference, ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "./actor.ts";
 import type { Residency } from "./residency.ts";
@@ -562,7 +561,7 @@ function upNextRules(catalog: Catalog, role: EvryActor["role"]) {
 	if (role === "member")
 		return [
 			"When the user asks what needs them or what's assigned to them this week, read tasks.readUpNext, open the reply with its facts.opener as written, then list only the tasks it returns with their due dates. Never list another person's tasks or Up next steps.",
-			`When the user asks to add a suggested step or Wiki task to the church's tasks, or to set a step to Later or Not for us, prepare nothing and reply with this line, with the church's name from tasks.readUpNext facts.church: ${UP_NEXT_WORDS.memberAdd("{church}")}`,
+			"When the user asks to add a suggested step or Wiki task to the church's tasks, or to set a step to Later or Not for us, read tasks.readUpNext, prepare nothing and reply with its facts.memberAdd as written.",
 		];
 	if (!proposes("tasks.answerUpNext")) return [];
 	return [
