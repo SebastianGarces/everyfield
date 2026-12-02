@@ -38010,6 +38010,7 @@
         "launch.saveDebriefDraft",
         "launch.saveDebriefSummaryDraft",
         "launch.schedule",
+        "launch.setTeamGoal",
         "launch.submitDebrief"
       ],
       "case_requirements_at_start": [],
@@ -38025,7 +38026,8 @@
         "REQ-LCH-006",
         "REQ-LCH-007",
         "REQ-LCH-008",
-        "REQ-LCH-009"
+        "REQ-LCH-009",
+        "REQ-LCH-012"
       ],
       "shared_requirement_ids": [
         "REQ-EVR-020",
@@ -38036,7 +38038,8 @@
         "REQ-LCH-006",
         "REQ-LCH-007",
         "REQ-LCH-008",
-        "REQ-LCH-009"
+        "REQ-LCH-009",
+        "REQ-LCH-012"
       ],
       "consumed_acceptance_requirement_ids": [
         "REQ-EVR-020",
@@ -38082,6 +38085,7 @@
         "CASE-LCH-007",
         "CASE-LCH-008",
         "CASE-LCH-009",
+        "CASE-LCH-012",
         "EVRY-ACCOUNT-PRIVATE-DISCOVERY",
         "EVRY-FAMILY-LAUNCH",
         "EVRY-FAMILY-RUNTIME-CATALOG",
@@ -38136,6 +38140,7 @@
         "launch.saveDebriefDraft",
         "launch.saveDebriefSummaryDraft",
         "launch.schedule",
+        "launch.setTeamGoal",
         "launch.submitDebrief",
         "tasks.changeStatus"
       ],

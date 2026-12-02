@@ -1,4 +1,4 @@
-import { countWord, dayText } from "@everyfield/contracts/common";
+import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/launch";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
@@ -713,6 +713,44 @@ export const correctOutcome = launchWrite({
 	current: outcomeNow,
 });
 
+const goalText = (n: number | null) => (n === null ? "No goal" : counted(n, "person", "people"));
+const teamGoalNow = (
+	p: SQL,
+) => sql`(SELECT jsonb_build_array(jsonb_build_object('id',${p}.tenant_id,'label','Launch-team goal',
+	'value',CASE WHEN l.team_goal IS NULL THEN 'No goal' WHEN l.team_goal=1 THEN '1 person'
+		ELSE trim(to_char(l.team_goal,'FM9,999,990'))||' people' END))
+	FROM plant x LEFT JOIN launch l ON l.plant_id=x.id WHERE x.id=${p}.tenant_id)`;
+export const setTeamGoal = launchWrite({
+	operation: "launch.setTeamGoal",
+	description:
+		"Propose setting, changing or clearing the church's launch-team goal: goal is the number of people the user said they want on the launch team (a whole number from 1 to 10,000), or null to clear it. Use only a number the user gave: when they give none, ask how many people and propose nothing; never use the Playbook's guidance, a network's or sending church's goal, or any number of your own. The goal is compared with the People in the Launch team stage; no person, stage, milestone, task, phase or readiness changes. Nothing changes until the user approves",
+	input: z.strictObject({ goal: z.number().nullable() }),
+	prepare(plan, input) {
+		const was = plan.launchTeam.goal;
+		const checked = input.goal === null ? null : c.checkTeamGoal(input.goal);
+		const refusal =
+			checked && !checked.ok
+				? "The launch-team goal is a whole number of people from 1 to 10,000."
+				: input.goal === was
+					? was === null
+						? "No launch-team goal is recorded, so there's nothing to clear."
+						: `The launch-team goal is already ${goalText(was)}, so there's nothing to change.`
+					: null;
+		return {
+			changes: [{ field: "launchTeamGoal", before: goalText(was), after: goalText(input.goal) }],
+			notes: [
+				`${counted(plan.launchTeam.count, "person is", "people are")} in the Launch team stage now.`,
+				"Only the goal changes: no person, stage, milestone, prep task, phase or readiness. Launch history keeps the old and new goal.",
+			],
+			refusal,
+			args: { expectedRevision: plan.launch?.revision ?? plan.revision, input: { goal: input.goal } },
+		};
+	},
+	run: async (db, authority, args, key) =>
+		settled(await writer.setTeamGoal(db, authority, { ...args, requestKey: key })),
+	current: teamGoalNow,
+});
+
 export const LAUNCH_COMMANDS = {
 	"launch.schedule": schedule,
 	"launch.postpone": postpone,
@@ -726,4 +764,5 @@ export const LAUNCH_COMMANDS = {
 	"launch.saveDebriefDraft": saveDebriefDraft,
 	"launch.saveDebriefSummaryDraft": saveDebriefSummaryDraft,
 	"launch.correctGuestAttendance": correctGuestAttendance,
+	"launch.setTeamGoal": setTeamGoal,
 } as const;

@@ -5199,9 +5199,10 @@
       ],
       "status": "run",
       "run_by": [
-        "tests/integration/launch/team-goal.test.mts"
+        "tests/integration/launch/team-goal.test.mts",
+        "tests/evry/evals/launch.test.mts"
       ],
-      "description": "Admin sets, changes and clears the launch-team goal; stale revision, replay, out-of-range values and a Member write are refused; Launch plan shows goal beside the Launch team stage count.",
+      "description": "Admin sets, changes and clears the launch-team goal; stale revision, replay, out-of-range values and a Member write are refused; Launch plan shows goal beside the Launch team stage count; Evry's review card sets, changes and clears it only when an Owner or Admin approves.",
       "given": {
         "P": {
           "fixture_type": "plant",

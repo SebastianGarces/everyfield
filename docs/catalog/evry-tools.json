@@ -145,6 +145,7 @@
     "launch.saveDebriefDraft",
     "launch.saveDebriefSummaryDraft",
     "launch.schedule",
+    "launch.setTeamGoal",
     "launch.submitDebrief",
     "mail.suppression.listForSelf",
     "meetings.addAttendeeNote",
