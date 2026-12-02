@@ -672,6 +672,7 @@ const FIXTURE = [
 	"Grace Point (QA)",
 	"Redeemer Church (QA) overseen by Hill Country Church (Hope QA)",
 	...HOPE_LOGINS.map((login) => `login ${login}`),
+	"launch-team goal 12",
 ].join(", ");
 const NOV4_MAIL =
 	"suppressed address of Leo Pratt, message QA delivery check, suppressed admin address, past restore of the admin address";

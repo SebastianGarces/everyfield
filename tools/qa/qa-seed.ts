@@ -9,6 +9,7 @@ import type { Instant } from "../../packages/contracts/src/common/time.ts";
 import { nativeFromText } from "../../packages/contracts/src/documents/native.ts";
 import { discoverySteps } from "../../packages/contracts/src/onboarding/results.ts";
 import { documentsWriter } from "../../packages/domain/src/documents/index.ts";
+import { createLaunchWriter } from "../../packages/domain/src/launch/index.ts";
 import { createFollowUpWriter } from "../../packages/domain/src/followups/index.ts";
 import { createIdentityService, createInvitationService } from "../../packages/domain/src/identity/index.ts";
 import { meetingsWriter } from "../../packages/domain/src/meetings/index.ts";
@@ -29,7 +30,8 @@ import { accountPersonProducer, peopleWriter, personFields } from "../../package
 import { createTaskWriter } from "../../packages/domain/src/tasks/index.ts";
 import { teamsWriter } from "../../packages/domain/src/teams/index.ts";
 import { resendWebhook } from "../../apps/web/src/server/jobs/webhook-route.ts";
-import { seedFixture } from "./fixture.ts";
+import { PLANT as HOPE_PLANT } from "../../tests/evry/evals/golden-church.mts";
+import { LAUNCH_TEAM_GOAL, seedFixture } from "./fixture.ts";
 import { FULL_ADDRESS, QA_LOGINS, QA_PASSWORD, QA_ROLES as ROLES, roleUrl, seedRefusal } from "./qa-guard.ts";
 import { gatedTransaction } from "../../packages/domain/src/operations/writes.ts";
 import { errorClass } from "../../packages/domain/src/log.ts";
@@ -665,6 +667,7 @@ async function fill(
 	done.push(...(await checkIns(admin, runtime, owner, plantId, ownerSession)));
 	await discoveryPlanter(m, onboarding, proofs);
 	done.push(...(await seedFixture(admin)));
+	done.push(...(await launchTeamGoal(admin, runtime, sessionOf)));
 
 	for (const id of sessions.values()) await admin.execute(sql`DELETE FROM auth_session WHERE id=${id}`);
 	const summary = done.length ? `QA seed wrote: ${done.join(", ")}.` : "QA seed: the branch is already complete.";
@@ -1592,6 +1595,35 @@ async function checkIns(
 	});
 	done.push(`${n} check-in weeks`);
 	return done;
+}
+
+async function launchTeamGoal(
+	admin: Database,
+	runtime: Database,
+	sessionOf: (email: string) => Promise<string>,
+): Promise<string[]> {
+	const recorded = await rows(
+		admin,
+		sql`SELECT 1 FROM audit_event WHERE tenant_id=${HOPE_PLANT} AND action='launch.changed'
+			AND metadata->>'event' IN ('team_goal_set','team_goal_changed','team_goal_cleared')`,
+	);
+	if (recorded.length) return [];
+	const [plan] = await rows(admin, sql`SELECT revision::text AS r FROM launch WHERE plant_id=${HOPE_PLANT}`);
+	if (!plan) throw new SeedFailed("launch-team goal: the fixture church has no launch plan");
+	const actor = await RequestActor.resolve(runtime, (await sessionOf(QA_LOGINS.hopeOwner)) as never);
+	if (!(actor instanceof RequestActor)) throw new SeedFailed(`launch-team goal actor: ${JSON.stringify(actor)}`);
+	const writer = createLaunchWriter({ notices: async () => {} });
+	ok(
+		"launch-team goal",
+		await gatedTransaction(runtime, (tx) =>
+			writer.setTeamGoal(tx as never, actor, {
+				requestKey: randomUUID(),
+				expectedRevision: plan.r as string,
+				input: { goal: LAUNCH_TEAM_GOAL },
+			}),
+		),
+	);
+	return [`launch-team goal ${LAUNCH_TEAM_GOAL}`];
 }
 
 const STEP_ARTICLES = (() => {

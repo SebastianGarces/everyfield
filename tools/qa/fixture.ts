@@ -32,6 +32,7 @@ export const HOPE = {
 	network: "Hill Country Network (Hope QA)",
 	graceAustin: "Grace Austin (Hope QA)",
 } as const;
+export const LAUNCH_TEAM_GOAL = 12;
 export const REDEEMER = "5b6d1f0e-0000-4000-8001-000000000001";
 const REDEEMER_PEOPLE = [
 	["Redeemer Person 1", "core_group"],
