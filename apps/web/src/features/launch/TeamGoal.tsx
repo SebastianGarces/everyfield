@@ -63,9 +63,7 @@ export function TeamGoalCard({
 			<CardHeader>
 				<CardHeading>
 					<CardTitle id="launch-team">Launch team</CardTitle>
-					<CardDescription>
-						People in the Launch team stage, against the goal your church records. The goal changes no one&apos;s stage.
-					</CardDescription>
+					<CardDescription>People in the Launch team stage, against the goal your church sets.</CardDescription>
 				</CardHeading>
 				{admin ? (
 					<CardActions>
