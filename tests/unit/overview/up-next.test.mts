@@ -48,6 +48,10 @@ mock.module(new URL("../../../apps/web/src/features/overview/actions.ts", import
 		dismissCatchUp: async () => ({ status: "ok" }),
 	},
 });
+let evryOpened = 0;
+mock.module(new URL("../../../apps/web/src/components/evry-opener.ts", import.meta.url).href, {
+	exports: { useEvryOpener: () => () => evryOpened++ },
+});
 const { UpNextCard } = await import("../../../apps/web/src/features/overview/UpNext.tsx");
 
 async function card() {
@@ -115,4 +119,12 @@ test("a brought-forward step names its lens and links it in Plant Intelligence; 
 		STEPS[1]!.finding = null;
 		STEPS[2]!.finding = null;
 	}
+});
+
+test("Ask Evry about these steps opens Evry", async () => {
+	const { view } = await card();
+	evryOpened = 0;
+	await view.click("Ask Evry about these steps");
+	assert.equal(evryOpened, 1);
+	await view.unmount();
 });

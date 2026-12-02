@@ -201,6 +201,7 @@ const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResu
 		return read("tasks.previewTemplate", { checklistKey: first.id });
 	},
 	"tasks.importReceipt": {},
+	"tasks.readUpNext": {},
 	"tasks.listFollowUpOwners": {},
 	"tasks.followUpCoverage": {},
 	"tasks.planHandoff": { fromAccountId: church.actors.owner.accountId },
