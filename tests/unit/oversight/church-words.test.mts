@@ -147,11 +147,22 @@ const raised = [
 	...LENSES.map((lens, n) => concern(n, lens.key, n % 2 ? "high" : "medium")),
 	concern(LENSES.length, null, "high"),
 ];
+const GUIDED = {
+	phases: [
+		{ phase: 0, name: "Discovery", done: 3, open: 1 },
+		{ phase: 1, name: "Core Group Development", done: 2, open: 2 },
+	],
+	launchMilestones: { completed: 3, total: 9 },
+	organization: { added: 3, finished: 2 },
+};
+const guided = (over: object = {}) => ({ status: "shared", counts: { ...GUIDED, ...over } });
 const view = (over: object) =>
 	plantView.parse({
 		plant: row(),
 		timeZone: "America/Chicago",
+		organizationName: CHURCH,
 		sections: sections("shared"),
+		guidedSteps: guided(),
 		launch: launched("scheduled"),
 		summary: { version: 1, body: "We launched.", publishedAt: "2026-11-01T00:00:00.000Z" },
 		assessment: released(raised, 2),
@@ -165,6 +176,10 @@ const PLANTS = [
 	...Object.keys(LAUNCH_STATE).map((state) => view({ launch: launched(state) })),
 	view({ launch: { status: "withheld" }, assessment: { status: "withheld" } }),
 	view({ assessment: { status: "not_assessed" } }),
+	...["withheld", "empty", "unavailable"].map((status) => view({ guidedSteps: { status } })),
+	view({ guidedSteps: null }),
+	view({ guidedSteps: guided({ phases: [] }) }),
+	view({ guidedSteps: guided({ launchMilestones: null, organization: null }) }),
 	view({ assessment: released([], 0) }),
 	...[0, 1, 9].map((daysToLaunch) =>
 		view({
@@ -322,4 +337,43 @@ test("AC:TARGET-IDN-024 a sending church's Intelligence refresh and rating never
 		says(page.lines(), "rating");
 		await page.unmount();
 	}
+});
+
+test("AC:TARGET-IDN-023 a plant's Guided steps read Maya's copy in each state, counts only", async () => {
+	signedIn = church;
+	const text = async (guidedSteps: unknown) => {
+		loaded = { status: "ok", value: view({ guidedSteps }) };
+		return (await seen(await routes.PlantPage({ params }))).join("");
+	};
+	const helper =
+		"Counts only. Harvest Point decides what it shares. Task names, notes, comments and who did what stay with the church plant.";
+	const full = await text(guided());
+	for (const line of [
+		"Guided steps",
+		helper,
+		"Discovery · 3 done · 1 open",
+		"Core Group Development · 2 done · 2 open",
+		"Launch milestones · 3 of 9 completed",
+		"Suggested by Grace Austin · 3 added · 2 finished",
+		"Open: added to the church plant's tasks, not finished yet.",
+	])
+		assert.ok(full.includes(line), line);
+	assert.ok(
+		full.indexOf("Launch milestones") < full.indexOf("Suggested by"),
+		"milestones come before the organization's row",
+	);
+
+	const unset = await text(guided({ launchMilestones: null }));
+	assert.equal(unset.includes("Launch milestones"), false);
+
+	const none = await text(guided({ phases: [] }));
+	assert.ok(none.includes("No guided steps added yet.Launch milestones · 3 of 9 completed"));
+	for (const gone of ["Suggested by", "Open: added", " done · "]) assert.equal(none.includes(gone), false, gone);
+	assert.ok((await text({ status: "empty" })).includes(`${helper}No guided steps added yet.`));
+
+	const withheld = await text({ status: "withheld" });
+	assert.ok(withheld.includes("Not shared. Harvest Point hasn't turned on Tasks sharing with Grace Austin."));
+	for (const gone of [helper, "No guided steps", " done · "]) assert.equal(withheld.includes(gone), false, gone);
+
+	assert.equal((await text(null)).includes("Guided steps"), false);
 });
