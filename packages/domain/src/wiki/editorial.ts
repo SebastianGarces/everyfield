@@ -215,9 +215,8 @@ async function mutate(
 	const others = (steps ?? []).map((s) => s.key).filter((k) => !everyfield.has(k));
 	const owned = others.filter((k) => ownsStepKey(owner.id, k));
 	const foreign = others.filter((k) => !ownsStepKey(owner.id, k));
-	return runWrite(db, authority, owner, operation, input, organizationArticleResult, async (tx) => {
-		if (others.length) {
-			const kept = await tx.execute(sql`SELECT NOT EXISTS (
+	const keyed = others.length
+		? sql`SELECT NOT EXISTS (
 				SELECT FROM unnest(${sql.param(foreign)}::text[]) k
 				WHERE NOT EXISTS (
 					SELECT FROM article_revision r CROSS JOIN LATERAL jsonb_array_elements(r.steps) s
@@ -228,9 +227,9 @@ async function mutate(
 				SELECT FROM article_revision r CROSS JOIN LATERAL jsonb_array_elements(r.steps) s
 				WHERE r.tenant_id = ${owner.id}::uuid AND r.article_id <> ${input.input.articleId}::uuid
 					AND r.steps IS NOT NULL AND s->>'key' = ANY(${sql.param(owned)}::text[])
-			) AS known`);
-			if (!z.object({ known: z.boolean() }).parse(kept.rows[0]).known) deny("invalid_input");
-		}
+			) AS ok`
+		: sql`SELECT true AS ok`;
+	return runWrite(db, authority, owner, operation, input, organizationArticleResult, async (tx) => {
 		if (mode === "hide") {
 			const result = await tx.execute(sql`
 				WITH ${meSql(authority, owner, true)},
@@ -286,6 +285,7 @@ async function mutate(
 				WHERE organization_id = ${owner.id}::uuid AND article_id = ${input.input.articleId}::uuid
 				FOR UPDATE
 			),
+			keyed AS (${keyed}),
 			prior AS (
 				SELECT COALESCE(MAX(revision_number), 0) AS n,
 					(SELECT steps FROM article_revision
@@ -323,6 +323,7 @@ async function mutate(
 				FROM base
 				CROSS JOIN prior
 				WHERE EXISTS (SELECT FROM me)
+					AND (SELECT ok FROM keyed)
 					AND (
 						(NOT EXISTS (SELECT FROM editor) AND ${input.expectedRevision} = '0')
 						OR (SELECT revision FROM editor) = ${input.expectedRevision}
@@ -374,6 +375,7 @@ async function mutate(
 			SELECT
 				EXISTS (SELECT FROM me) AS allowed,
 				EXISTS (SELECT FROM base) AS has_base,
+				(SELECT ok FROM keyed) AS keyed,
 				EXISTS (SELECT FROM editor) AS has_editor,
 				(SELECT revision FROM editor) AS stored_revision,
 				(SELECT revision_number FROM ins) AS written_number,
@@ -382,6 +384,7 @@ async function mutate(
 			.object({
 				allowed: z.boolean(),
 				has_base: z.boolean(),
+				keyed: z.boolean(),
 				has_editor: z.boolean(),
 				stored_revision: z.string().nullable(),
 				written_number: z.number().int().nullable(),
@@ -390,6 +393,7 @@ async function mutate(
 			.parse(result.rows[0]);
 		if (!row.allowed) deny("access_denied");
 		if (!row.has_base) deny("invalid_subject");
+		if (!row.keyed) deny("invalid_input");
 		const revisionOk = row.has_editor ? row.stored_revision === input.expectedRevision : input.expectedRevision === "0";
 		if (!revisionOk || row.written_number == null || row.state == null) deny("conflict");
 		return orgValue({
