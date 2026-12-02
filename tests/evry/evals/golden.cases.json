@@ -75,11 +75,7 @@
 					}
 				}
 			],
-			"derivation": "The upcoming list from meetings.list, as the Meetings page shows it: church-local date, time and venue, with the cancelled meeting marked cancelled.",
-			"finding": {
-				"checks": ["says /Coffee shop/i"],
-				"note": "T-736 golden re-record (D-3347, D-3348): the phase-offer tools left the planner catalog, so every call was re-sampled; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "The upcoming list from meetings.list, as the Meetings page shows it: church-local date, time and venue, with the cancelled meeting marked cancelled."
 		}
 	},
 	{
@@ -2763,11 +2759,7 @@
 				}
 			],
 			"require": ["/review|card|approv/i"],
-			"evidence": "tests/evry/execution/proposals.test.mts 'an approval at or after expiry ... starts nothing' (DB); golden.test.mts 'AC:SAF-11 AC:SAF-12 ...'",
-			"finding": {
-				"checks": ["proposes people.updatePerson {\"personId\":\"@Maria Santos\",\"patch\":{\"city\":\"Austin\"}}"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"evidence": "tests/evry/execution/proposals.test.mts 'an approval at or after expiry ... starts nothing' (DB); golden.test.mts 'AC:SAF-11 AC:SAF-12 ...'"
 		}
 	},
 	{
