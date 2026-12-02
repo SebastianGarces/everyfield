@@ -37,7 +37,7 @@ flowchart LR
 
 ### tasks.list
 
-The church's tasks: yours or everyone's, searched, filtered and changed in bulk.
+The church's tasks: yours or everyone's, searched, filtered and changed in bulk. Steps added from Up next or Catch up arrive as undated tasks.
 
 - Routes: `/tasks`
 - Endpoints: `/tasks/read`

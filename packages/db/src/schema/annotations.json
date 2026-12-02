@@ -20515,25 +20515,15 @@
 				"purpose": "One row per earlier-phase Wiki step an Owner or Admin answered in Catch up: Already done or Not for us (T-737).",
 				"library_owned": false,
 				"jsonb_keys": {},
-				"capabilities": [
-					"CAP-B-019"
-				],
+				"capabilities": ["CAP-B-019"],
 				"replaces": [],
-				"producer_work_packages": [
-					"WP-026"
-				],
+				"producer_work_packages": ["WP-026"],
 				"producer_derivation": {
 					"old_target_tables": [],
-					"additional_producers": [
-						"WP-026"
-					],
+					"additional_producers": ["WP-026"],
 					"rule": "T-737 Catch up through Drizzle Kit."
 				},
-				"feature_ids": [
-					"PHASE-006",
-					"TSK-009",
-					"TSK-010"
-				],
+				"feature_ids": ["PHASE-006", "TSK-009", "TSK-010"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "tasks",

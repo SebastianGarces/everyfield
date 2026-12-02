@@ -103,8 +103,7 @@ export function catchUpWriter() {
 		AND c.step_key=ANY(${sql.param([...stepKeys])}::text[])) AS answered,
 	${answer === "add" ? assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId]) : sql`NULL`} AS assignee`);
 					const row = answerRow.parse(r.rows[0]);
-					const done = (tasks: unknown[]) =>
-						c.catchUpAnswered.parse({ receiptId: cmd.id, stepKeys, answer, tasks });
+					const done = (tasks: unknown[]) => c.catchUpAnswered.parse({ receiptId: cmd.id, stepKeys, answer, tasks });
 					if (answer === "restore") {
 						if ((row.answered ?? []).length !== stepKeys.length) deny("conflict");
 						cmd.writes.push(sql`DELETE FROM catch_up_step WHERE plant_id=${plant}

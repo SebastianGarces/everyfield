@@ -40,3 +40,11 @@ export async function answerUpNext(requestKey: string, stepKey: string, answer: 
 export async function dismissPhaseReady(requestKey: string, phase: number) {
 	return taskWrite((w, tx, ctx) => w.dismissPhaseReady(tx, ctx, { requestKey, input: { phase } }));
 }
+
+export async function answerCatchUp(requestKey: string, stepKeys: unknown, answer: unknown) {
+	return taskWrite((w, tx, ctx) => w.answerCatchUp(tx, ctx, { requestKey, input: { stepKeys, answer } }));
+}
+
+export async function dismissCatchUp(requestKey: string) {
+	return taskWrite((w, tx, ctx) => w.dismissCatchUp(tx, ctx, { requestKey, input: {} }));
+}

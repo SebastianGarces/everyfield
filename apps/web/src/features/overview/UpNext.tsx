@@ -1,7 +1,6 @@
 "use client";
 
 import { counted, lost } from "@everyfield/contracts/common";
-import { articlePath } from "@everyfield/contracts/wiki";
 import {
 	Button,
 	buttonVariants,
@@ -15,22 +14,21 @@ import {
 } from "@everyfield/ui/controls";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { answerUpNext, dismissPhaseReady } from "./actions.ts";
-import type { UpNext, UpNextStep } from "./model.ts";
+import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
+import { answerUpNext, dismissCatchUp, dismissPhaseReady } from "./actions.ts";
+import { articleHref, type UpNext, type UpNextStep } from "./model.ts";
 
 type Choice = "add" | "later" | "decline";
 const FAILED = "Couldn't save that. Try again.";
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 const JOURNEY = "/intelligence/journey";
 
-const articleHref = (a: NonNullable<UpNextStep["article"]>) =>
-	`${articlePath(a.slug)}?source=${a.source.kind === "global" ? "global" : encodeURIComponent(a.source.organizationId)}`;
-
 export function UpNextCard({ data }: { data: UpNext }) {
 	const router = useRouter();
 	const [gone, setGone] = useState<ReadonlyMap<string, Choice>>(new Map());
 	const [busy, setBusy] = useState<string | null>(null);
 	const [readyHidden, setReadyHidden] = useState(false);
+	const [introHidden, setIntroHidden] = useState(false);
 	const intents = useRef(new Map<string, string>());
 	const keyOf = (signature: string) => {
 		const known = intents.current.get(signature);
@@ -104,7 +102,19 @@ export function UpNextCard({ data }: { data: UpNext }) {
 		toast({ tone: "success", message: "Got it. We'll show this again if a sign changes." });
 	}
 
+	async function notNow() {
+		setIntroHidden(true);
+		const r = await dismissCatchUp(crypto.randomUUID()).catch(() => lost);
+		if (r.status !== "ok") {
+			setIntroHidden(false);
+			return void toast({ tone: "error", message: FAILED });
+		}
+		toast({ tone: "success", message: "Catch up is hidden. You can open it from Up next anytime." });
+	}
+
 	const ready = data.ready && !readyHidden ? data.ready : null;
+	const catchUp = data.catchUp;
+	const intro = catchUp?.intro && !introHidden ? catchUp : null;
 	return (
 		<Card id="up-next" className="scroll-mt-6">
 			<CardHeader>
@@ -116,6 +126,26 @@ export function UpNextCard({ data }: { data: UpNext }) {
 					</CardDescription>
 				</CardHeading>
 			</CardHeader>
+			{intro ? (
+				<section aria-labelledby="catch-up-intro" className="mb-4 rounded-md bg-surface px-4 py-3.5">
+					<h3 id="catch-up-intro" className="text-[15px] font-semibold text-ink">
+						Starting partway through?
+					</h3>
+					<p className="mt-1 text-md text-text-2 text-pretty">
+						{plant} started in Everyfield in {intro.started.name}. Steps from earlier phases aren&apos;t in your tasks,
+						so nothing from them is waiting on you. If it helps, Catch up lets you mark what you&apos;ve already done
+						and skip what doesn&apos;t fit.
+					</p>
+					<div className="mt-3 flex flex-wrap gap-2">
+						<IntentLink href={CATCH_UP_PATH} className={buttonVariants({ variant: "primary", size: "sm" })}>
+							Open Catch up
+						</IntentLink>
+						<Button size="sm" variant="ghost" onClick={() => void notNow()}>
+							Not now
+						</Button>
+					</div>
+				</section>
+			) : null}
 			{ready ? (
 				<div className="mb-4 rounded-md bg-green-50 px-4 py-3.5">
 					<h3 className="text-[15px] font-semibold text-ink">{data.phase.name} looks ready</h3>
@@ -207,6 +237,13 @@ export function UpNextCard({ data }: { data: UpNext }) {
 			{later ? (
 				<p className="mt-3 border-t border-line pt-3 text-sm text-text-3">
 					{counted(later, "saved for later", "saved for later")}
+				</p>
+			) : null}
+			{catchUp && !intro ? (
+				<p className="mt-3 border-t border-line pt-3 text-sm">
+					<IntentLink href={CATCH_UP_PATH} className={LINK}>
+						Catch up on earlier phases
+					</IntentLink>
 				</p>
 			) : null}
 		</Card>

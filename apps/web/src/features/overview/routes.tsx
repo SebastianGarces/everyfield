@@ -3,16 +3,26 @@ import { readFlag } from "@/server/flags";
 import { getViewer } from "@/server/request-context";
 import { signIn } from "@/server/sign-in";
 import { DASHBOARD_HOME, landingFor } from "@everyfield/contracts/identity";
+import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import { dashboardReader } from "@everyfield/domain/dashboard";
 import { PageHeader, Skeleton, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActivityCard, CardFailed, CardLoading, LaunchCard, MetricsCards, MetricsLoading } from "./cards.tsx";
 import { GetStarted, QuickActions } from "./client.tsx";
 import { IntelligenceCard } from "./IntelligenceCard.tsx";
 import { overviewSubtitle } from "./model.ts";
-import { loadActivity, loadFrame, loadIntelligence, loadLaunch, loadMetrics, loadUpNext } from "./server.ts";
+import { CatchUpList } from "./CatchUp.tsx";
+import {
+	loadActivity,
+	loadCatchUp,
+	loadFrame,
+	loadIntelligence,
+	loadLaunch,
+	loadMetrics,
+	loadUpNext,
+} from "./server.ts";
 import { UpNextCard } from "./UpNext.tsx";
 
 export const overviewMetadata: Metadata = { title: "Overview", robots: { index: false, follow: false } };
@@ -98,6 +108,38 @@ async function RecentChanges() {
 }
 async function Launch({ admin }: { admin: boolean }) {
 	return <LaunchCard loaded={await loadLaunch()} admin={admin} />;
+}
+
+export const catchUpMetadata: Metadata = { title: "Catch up", robots: { index: false, follow: false } };
+
+export async function CatchUpPage() {
+	const viewer = await getViewer();
+	if (viewer.status === "unauthenticated") signIn(CATCH_UP_PATH);
+	const loaded = await loadCatchUp();
+	if (loaded.status === "denied") notFound();
+	if (loaded.status !== "ok")
+		return (
+			<>
+				<PageHeader
+					title="Catch up"
+					breadcrumb={[{ label: "Overview", href: DASHBOARD_HOME }, { label: "Catch up" }]}
+				/>
+				<CardFailed what="Catch up" loaded={loaded} />
+			</>
+		);
+	return <CatchUpList data={loaded.value} />;
+}
+
+export function CatchUpLoading() {
+	return (
+		<div aria-busy="true" className="flex flex-col gap-5">
+			<span className="sr-only" role="status">
+				Loading Catch up
+			</span>
+			<Skeleton className="h-14 w-72" />
+			<CardLoading label="Catch up" height={420} />
+		</div>
+	);
 }
 
 export function OverviewLoading() {

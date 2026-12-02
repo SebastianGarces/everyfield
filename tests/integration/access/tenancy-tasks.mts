@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { createTaskWriter, taskReader, withTaskWrite } from "../../../packages/domain/src/tasks/index.ts";
+import {
+	catchUpReader,
+	createTaskWriter,
+	taskReader,
+	withTaskWrite,
+} from "../../../packages/domain/src/tasks/index.ts";
 import { planNoReminders } from "./tenancy-meetings.mts";
 import type { WriteTx } from "../../../packages/domain/src/access/index.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
@@ -122,5 +127,13 @@ export function tasksCases(t: Tenancy, who: TenancyOwner) {
 			() => read((tx) => taskReader.findOpenOccurrence(tx, who.actor, { taskId: a.weekly })),
 			unavailable,
 		),
+		casesFor("tasks:catchUpReader.")("readCatchUp", () => read((tx) => catchUpReader.readCatchUp(tx, who.actor)), {
+			...unavailable,
+			control: (value) =>
+				assert.deepEqual(
+					value.groups.map((g) => g.phase.phase),
+					[0],
+				),
+		}),
 	];
 }

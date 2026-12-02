@@ -104,7 +104,10 @@ test("AC:TARGET-TSK-010 a plant declared at Phase 3 gets no Phase 0-2 steps in U
 	await sweepUpNext(f.db, 1000);
 	const view = await upNext(c.owner);
 	assert.ok(view.steps.length > 0);
-	assert.ok(view.steps.every((s) => keysOf(3).includes(s.key)), "only Phase 3 steps");
+	assert.ok(
+		view.steps.every((s) => keysOf(3).includes(s.key)),
+		"only Phase 3 steps",
+	);
 	assert.deepEqual(await tasksOf(c.w), []);
 	const names = (await readCatalog()).phases;
 	assert.deepEqual(view.catchUp, { started: { phase: 3, name: names[3]!.name }, intro: true });
@@ -124,12 +127,17 @@ test("AC:TARGET-TSK-010 a forward move past phases keeps the skipped phases' ste
 	await move(c.owner, c.w, 4);
 	await sweepUpNext(f.db, 1000);
 	for (let n = 0; n < 6; n += 1) {
-		await f.admin.execute(sql`UPDATE up_next_step SET released_at=released_at-interval '7 days' WHERE plant_id=${c.w.id}`);
+		await f.admin.execute(
+			sql`UPDATE up_next_step SET released_at=released_at-interval '7 days' WHERE plant_id=${c.w.id}`,
+		);
 		await f.db.transaction((tx) => releaseUpNext(tx, c.w.id, { met: ["committed_adults", "all_team_leaders"] }));
 	}
 	const released = await rows<{ step_key: string }>(sql`SELECT step_key FROM up_next_step WHERE plant_id=${c.w.id}`);
 	assert.ok(released.length > 0);
-	assert.ok(released.every((r) => keysOf(4).includes(r.step_key)), "only Phase 4 steps were released");
+	assert.ok(
+		released.every((r) => keysOf(4).includes(r.step_key)),
+		"only Phase 4 steps were released",
+	);
 	assert.deepEqual(await tasksOf(c.w), []);
 	const view = await upNext(c.owner);
 	assert.equal(view.catchUp?.started.phase, 1, "the phase it started in Everyfield");
@@ -192,13 +200,18 @@ test("AC:TARGET-TSK-010 steps answered in Catch up never reach Up next, even if 
 	ok(await answer(c.admin, declinedKeys, "decline"));
 	await move(c.owner, c.w, 2);
 	for (let n = 0; n < 8; n += 1) {
-		await f.admin.execute(sql`UPDATE up_next_step SET released_at=released_at-interval '7 days' WHERE plant_id=${c.w.id}`);
+		await f.admin.execute(
+			sql`UPDATE up_next_step SET released_at=released_at-interval '7 days' WHERE plant_id=${c.w.id}`,
+		);
 		await release(c.w);
 	}
-	const released = (await rows<{ step_key: string }>(sql`SELECT step_key FROM up_next_step WHERE plant_id=${c.w.id}`)).map(
-		(r) => r.step_key,
+	const released = (
+		await rows<{ step_key: string }>(sql`SELECT step_key FROM up_next_step WHERE plant_id=${c.w.id}`)
+	).map((r) => r.step_key);
+	assert.ok(
+		released.some((k) => keysOf(2).includes(k)),
+		"Phase 2 is now worked in Everyfield",
 	);
-	assert.ok(released.some((k) => keysOf(2).includes(k)), "Phase 2 is now worked in Everyfield");
 	for (const k of [...doneKeys, ...declinedKeys]) assert.ok(!released.includes(k), k);
 	assert.deepEqual(
 		(await listed(c.owner)).map(([phase]) => phase),
@@ -219,7 +232,10 @@ test("AC:TARGET-TSK-010 Not for us sets steps aside, Undo restores them, and a s
 	assert.deepEqual((await listed(c.owner))[0]![1], keysOf(0));
 	ok(await answer(c.admin, picked, "decline"));
 	const added = ok(
-		await write(c.owner, "addSteps", { requestKey: randomUUID(), input: { stepKeys: [picked[0]], assigneeId: c.owner.id } }),
+		await write(c.owner, "addSteps", {
+			requestKey: randomUUID(),
+			input: { stepKeys: [picked[0]], assigneeId: c.owner.id },
+		}),
 	);
 	assert.equal(added.added.length, 1);
 	assert.ok((await tasksOf(c.w)).some((t) => t.step_key === picked[0]));
@@ -239,7 +255,10 @@ test("AC:TARGET-TSK-010 Add makes ordinary undated tasks with the step's subtask
 		tasks.filter((t) => t.parent_id === null).map((t) => t.step_key),
 		[one, ...more.slice(0, 3)],
 	);
-	assert.ok(tasks.some((t) => t.parent_id !== null), "subtasks came along");
+	assert.ok(
+		tasks.some((t) => t.parent_id !== null),
+		"subtasks came along",
+	);
 	assert.ok(
 		tasks.every((t) => t.due_kind === "undated"),
 		"no task has a due date",
@@ -249,9 +268,9 @@ test("AC:TARGET-TSK-010 Add makes ordinary undated tasks with the step's subtask
 	refused(await answer(c.owner, [one!], "done"), "conflict");
 	await move(c.owner, c.w, 1);
 	await release(c.w);
-	const released = (await rows<{ step_key: string }>(sql`SELECT step_key FROM up_next_step WHERE plant_id=${c.w.id}`)).map(
-		(r) => r.step_key,
-	);
+	const released = (
+		await rows<{ step_key: string }>(sql`SELECT step_key FROM up_next_step WHERE plant_id=${c.w.id}`)
+	).map((r) => r.step_key);
 	assert.ok(!released.includes(one!));
 });
 

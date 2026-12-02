@@ -539,12 +539,15 @@
       "feature_ids": [
         "TSK-010"
       ],
-      "text": "Owners and Admins see an \"Up next\" list on the Overview home: suggested Wiki steps of the phase the church plant is in, released a few at a time as real things happen. A release puts at most 3 new steps into Up next in any 7 days, across every cause together, in article order (steps.json order within the phase); the rest wait for later weeks. A step is released at phase entry by default, or when its `release` cause in `docs/reference/wiki/steps.json` holds: Launch Sunday set for the first time, the first Vision Meeting finalized, another step finished (its task completed) or marked Not for us, or a sign of the current phase showing Met. Changing the Launch Sunday date later, or finalizing a second Vision Meeting, releases nothing new. Up next releases only the current phase's steps, never earlier phases'. Nothing in Up next is dated, overdue or behind; no task is created and no phase moves on their own.",
+      "text": "Owners and Admins see an \"Up next\" list on the Overview home: suggested Wiki steps of the phase the church plant is in, released a few at a time as real things happen. A release puts at most 3 new steps into Up next in any 7 days, across every cause together, in article order (steps.json order within the phase); the rest wait for later weeks. A step is released at phase entry by default, or when its `release` cause in `docs/reference/wiki/steps.json` holds: Launch Sunday set for the first time, the first Vision Meeting finalized, another step finished (its task completed) or marked Not for us, or a sign of the current phase showing Met. Changing the Launch Sunday date later, or finalizing a second Vision Meeting, releases nothing new. Up next releases only the current phase's steps, never earlier phases'. Nothing in Up next is dated, overdue or behind; no task is created and no phase moves on their own. Catch up: phases a church plant never worked in Everyfield (below the phase declared at onboarding, or passed over by a forward move) are earlier phases; their steps never enter Up next or Tasks on their own. Owners and Admins of such a plant get an optional Catch up list of those steps grouped by phase, where they mark steps Already done or Not for us (with Undo), or add them as undated tasks, one at a time or in bulk; an answered or added step leaves Catch up and never appears in Up next.",
       "spec": "docs/product/tasks.md#req-tsk-010",
       "operations": [
         "tasks.readUpNext",
         "tasks.answerUpNext",
-        "tasks.dismissPhaseReady"
+        "tasks.dismissPhaseReady",
+        "tasks.readCatchUp",
+        "tasks.answerCatchUp",
+        "tasks.dismissCatchUp"
       ],
       "acceptance_ids": [
         "AC-TSK-010--TSK-010"
@@ -575,6 +578,18 @@
         {
           "operation": "tasks.answerUpNext",
           "rule": "Checklist means actual one-level child Task rows with optional assignee and own status/history, no child deadlines/recurrence/obligation/contact hooks. No separate public bare checkbox command or competing completion state. Template/editor definitions are inert before reviewed instantiation; recurring parent creates fresh/reset real children only."
+        },
+        {
+          "operation": "tasks.readCatchUp",
+          "rule": "Visible to plant_owner and plant_admin of a plant with earlier phases only: the steps of phases it never worked in Everyfield, grouped by phase, with their reason and article; no dates."
+        },
+        {
+          "operation": "tasks.answerCatchUp",
+          "rule": "Already done and Not for us store an answer per step and create no task and move no phase; Add creates undated tasks for the caller; Undo deletes the answers; a Member is refused with nothing changed."
+        },
+        {
+          "operation": "tasks.dismissCatchUp",
+          "rule": "Hides the Catch up intro card for every Owner and Admin; adds and marks nothing."
         }
       ],
       "title": "Up next: suggested steps released by phase and real signals",
@@ -589,6 +604,18 @@
         },
         {
           "operation_id": "tasks.dismissPhaseReady",
+          "catalog": "docs/catalog/operations.json"
+        },
+        {
+          "operation_id": "tasks.readCatchUp",
+          "catalog": "docs/catalog/operations.json"
+        },
+        {
+          "operation_id": "tasks.answerCatchUp",
+          "catalog": "docs/catalog/operations.json"
+        },
+        {
+          "operation_id": "tasks.dismissCatchUp",
           "catalog": "docs/catalog/operations.json"
         }
       ]

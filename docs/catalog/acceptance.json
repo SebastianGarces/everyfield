@@ -2266,9 +2266,12 @@
       "TARGET-TSK-010"
     ],
     "operations": [
+      "tasks.answerCatchUp",
       "tasks.answerUpNext",
+      "tasks.dismissCatchUp",
       "tasks.dismissPhaseReady",
       "tasks.importReceipt",
+      "tasks.readCatchUp",
       "tasks.readUpNext"
     ],
     "work_packages": [
