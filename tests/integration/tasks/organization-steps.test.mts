@@ -377,3 +377,29 @@ test("AC:TARGET-TSK-009 Up next offers the plant-level source's list: its wordin
 	await c.leave(org);
 	assert.deepEqual(await read(c), [{ key: EF, title: everyfield[0]!.title, source: "Everyfield" }]);
 });
+
+test("AC:TARGET-TSK-010 Up next never offers an organization's steps on an article of a phase the plant has passed", async () => {
+	const org = await organization("sending_network", "Earlier Phase Network");
+	const OWN = organizationStepKey(org.id, "abba0002");
+	await published(org, [reworded(everyfield[0]!), own(org, "abba0002")], "0");
+	const c = await plant([org]);
+	const phase = BUDGET_PHASE + 1;
+	const others = [BUDGET_PHASE, phase].flatMap((n) =>
+		stepsOfPhase(n).flatMap((s) => (s.key === everyfield[0]!.key ? [] : [s.key])),
+	);
+	await w.admin.execute(sql`UPDATE plant SET phase=${phase} WHERE id=${c.P.id}`);
+	await w.admin
+		.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
+		answer,answered_at,answered_phase)
+		SELECT ${c.P.id}::uuid,k,${phase},'phase',0,false,clock_timestamp()-interval '30 days','declined',
+		clock_timestamp()-interval '30 days',${phase}
+		FROM unnest(${sql.param(others)}::text[]) k`);
+	await w.db.transaction((tx) => releaseUpNext(tx, c.P.id));
+	assert.deepEqual(await read(c), []);
+	await w.admin.execute(sql`UPDATE plant SET phase=${BUDGET_PHASE} WHERE id=${c.P.id}`);
+	await w.db.transaction((tx) => releaseUpNext(tx, c.P.id));
+	assert.deepEqual(
+		(await read(c)).map((s) => s.key),
+		[everyfield[0]!.key, OWN],
+	);
+});
