@@ -36,14 +36,14 @@ type Change =
 const same = (a: ListedStep, b: ListedStep) =>
 	a.title === b.title && a.reason === b.reason && a.subtasks.join("\n") === b.subtasks.join("\n");
 
-export function rowProblem(step: ListedStep): { task?: string; reason?: string } | null {
+function rowProblem(step: ListedStep): { task?: string; reason?: string } | null {
 	const task = step.title.trim() ? undefined : EMPTY_TASK;
 	const reason =
 		/[\r\n]/.test(step.reason.trim()) || step.reason.trim().length > STEP_LIMITS.reason ? ONE_LINE : undefined;
 	return task || reason ? { task, reason } : null;
 }
 
-export function cleanStep(step: ListedStep): ListedStep {
+function cleanStep(step: ListedStep): ListedStep {
 	return {
 		...step,
 		title: step.title.trim(),
@@ -113,7 +113,7 @@ export function useStepList(view: StepsView) {
 		},
 	};
 }
-export type StepList = ReturnType<typeof useStepList>;
+type StepList = ReturnType<typeof useStepList>;
 
 function tagOf(
 	step: ListedStep,

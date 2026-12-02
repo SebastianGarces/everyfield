@@ -883,7 +883,7 @@ const pickedStepsRow = z.object({
 	slug: z.string(),
 	title: z.string(),
 });
-export type PickedSteps = {
+type PickedSteps = {
 	source: { kind: "global" } | { kind: "organization"; organizationId: string; name: string };
 	steps: unknown;
 	slug: string;

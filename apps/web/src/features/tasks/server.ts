@@ -3,7 +3,6 @@ import type { RequestActor, WriteTx } from "@everyfield/domain/access";
 import { followUpReader } from "@everyfield/domain/followups";
 import {
 	createTemplateReader,
-	everyfieldRows,
 	taskReader,
 	withTaskWrite,
 	type TaskContext,
@@ -45,8 +44,6 @@ export const reader = {
 	history: (tx: WriteTx, v: PlantSeat, taskId: string, page = 1) =>
 		taskReader.statusHistory(tx, v.authority, { taskId, page, limit: 50 }).then(withError),
 };
-
-export const everyfieldSteps = everyfieldRows;
 
 export async function articleSuggestions(
 	authority: RequestActor,

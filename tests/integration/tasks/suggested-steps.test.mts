@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 import { sql, type SQL } from "../../../packages/db/src/query.ts";
 import { fixture } from "../identity/invitations-support.mts";
 import {
-	articleSteps,
 	CATALOG,
 	createTaskWriter,
 	createTemplateReader,
+	everyfieldRows,
 	type TaskContext,
 	type TaskReply,
 	type TaskWriter,
@@ -40,7 +40,7 @@ const adding = (who: Who, stepKeys: string[], assigneeId: string = who.id, reque
 	write(who, "addSteps", { requestKey, input: { stepKeys, assigneeId } });
 const states = (who: Who, articleId: string) =>
 	gatedTransaction(f.db, (tx) =>
-		templates.readStepStates(tx, who.actor, { stepKeys: articleSteps(articleId).map((s) => s.key) }),
+		templates.readStepStates(tx, who.actor, { stepKeys: everyfieldRows(articleId).map((s) => s.key) }),
 	);
 const live = (w: Workspace) =>
 	rows<{ id: string; title: string; step_key: string | null; parent_id: string | null; due_kind: string }>(
@@ -64,7 +64,7 @@ async function church() {
 
 const budget = STEPS.byKey.get("first-year-budget")!;
 const article = budget.articleId;
-const onArticle = articleSteps(article).map((s) => s.key);
+const onArticle = everyfieldRows(article).map((s) => s.key);
 
 before(async () => {
 	f = await fixture();
@@ -90,7 +90,7 @@ test("AC:TARGET-TSK-009 every checklist item is a suggested step on an Everyfiel
 		assert.deepEqual([page?.slug, page?.phase], [step.slug, k.phase], i.key);
 	}
 	assert.deepEqual(onArticle, ["first-year-budget"]);
-	assert.deepEqual(articleSteps(randomUUID()), []);
+	assert.deepEqual(everyfieldRows(randomUUID()), []);
 });
 
 test("AC:TARGET-TSK-009 INV-idempotency an Owner or Admin adds one step: an undated task for themselves with its subtasks underneath, and a retry, a second click or two clicks at once add nothing more", async () => {

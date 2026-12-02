@@ -96,7 +96,7 @@ function adminReader(authority: RequestActor) {
 	return viewer;
 }
 
-const everyfieldRows = (articleId: string): c.ListedStep[] =>
+export const everyfieldRows = (articleId: string): c.ListedStep[] =>
 	stepsOf(articleId).map((s) => ({
 		key: s.key,
 		title: s.title,
@@ -110,9 +110,6 @@ const suggested = (s: c.ListedStep): z.output<typeof c.suggestedStep> => ({
 	reason: s.reason,
 	subtasks: [...s.subtasks],
 });
-export const articleSteps = (articleId: string): z.output<typeof c.suggestedStep>[] =>
-	everyfieldRows(articleId).map(suggested);
-export { everyfieldRows };
 
 type StepList = { source: z.output<typeof c.namedStepSource>; steps: c.ListedStep[] };
 async function sourceList(

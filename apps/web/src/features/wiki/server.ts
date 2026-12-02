@@ -14,6 +14,7 @@ import {
 } from "@everyfield/contracts/wiki";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
+import { everyfieldRows } from "@everyfield/domain/tasks";
 import { createWikiProducer, type StoredEditor } from "@everyfield/domain/wiki";
 import { cache } from "react";
 import "server-only";
@@ -38,7 +39,7 @@ import { transient, unexpected } from "../../server/platform/transient.ts";
 import { privateNoStore } from "../../server/platform/cache-control.ts";
 import type { Suggestions } from "../tasks/model.ts";
 import type { StepsView } from "./steps-editor.tsx";
-import { articleSuggestions, everyfieldSteps } from "../tasks/server.ts";
+import { articleSuggestions } from "../tasks/server.ts";
 
 type Producer = ReturnType<typeof createWikiProducer>;
 type Mount = { db: Database; producer: Producer };
@@ -166,7 +167,7 @@ type WikiDraft = {
 };
 
 function stepsView(organization: { id: string; name: string }, articleId: string, stored: StoredEditor): StepsView {
-	const everyfield = everyfieldSteps(articleId);
+	const everyfield = everyfieldRows(articleId);
 	const kept = stored.draftSteps ?? stored.currentSteps;
 	return {
 		organizationId: organization.id,
