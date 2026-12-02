@@ -377,3 +377,34 @@ test("AC:TARGET-IDN-023 a plant's Guided steps read Maya's copy in each state, c
 
 	assert.equal((await text(null)).includes("Guided steps"), false);
 });
+
+test("AC:TARGET-IDN-023 a plant's Guided steps counts rows wrap only before a ·, each · n label piece kept whole", async () => {
+	signedIn = church;
+	loaded = { status: "ok", value: view({ guidedSteps: guided() }) };
+	const element = await routes.PlantPage({ params });
+	const page = await mount(() => element, {});
+	type Node = ReturnType<typeof page.all>[number];
+	const rows = page
+		.byTag("LI")
+		.filter((li) => li.getAttribute("data-phase") || li.getAttribute("data-guided-row") !== null);
+	const kept = (node: Node) => (node.getAttribute("class") ?? "").split(" ").includes("whitespace-nowrap");
+	const loose = (node: Node): string =>
+		node.nodeType === 3 ? (node.nodeValue ?? "") : kept(node) ? "" : node.childNodes.map(loose).join("");
+	const pieces = rows.map((li) =>
+		li
+			.all()
+			.filter(kept)
+			.map((n) => n.textContent),
+	);
+	assert.deepEqual(
+		pieces.map((p) => p.length),
+		[2, 2, 1, 2],
+		"two phases, milestones, the organization's row",
+	);
+	for (const [i, li] of rows.entries()) {
+		assert.equal(loose(li).includes("·"), false, li.textContent);
+		for (const piece of pieces[i]!) assert.match(piece, /^· \d+ [^·]+$/, li.textContent);
+	}
+	assert.equal(rows.at(-1)!.textContent, "Suggested by Grace Austin · 3 added · 2 finished");
+	await page.unmount();
+});
