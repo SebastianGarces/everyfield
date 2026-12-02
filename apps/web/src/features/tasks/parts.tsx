@@ -115,14 +115,14 @@ export function Assignee({ task, you }: { task: Pick<TaskItem, "assignees" | "fo
 	const full = names.join(", ");
 	const room = full.length <= 28;
 	return (
-		<span
-			className="inline-flex max-w-[260px] min-w-0 items-center gap-2 max-app-sm:max-w-[120px]"
-			title={who.join(", ")}
-		>
+		<span className="inline-flex max-w-[260px] min-w-0 items-center gap-2" title={who.join(", ")}>
 			<Avatar name={firstName} label={label} size="xs" ring={own} />
-			<span className="min-w-0 truncate text-sm text-text-2" aria-hidden="true">
+			<span
+				className={cn("min-w-0 truncate text-sm text-text-2", names.length === 1 && "max-app-sm:hidden")}
+				aria-hidden="true"
+			>
 				<span className="max-app-sm:hidden">{room ? full : assigneeSummary(task.assignees)}</span>
-				<span className="app-sm:hidden">{assigneeSummary(task.assignees)}</span>
+				<span className="app-sm:hidden">+{names.length - 1}</span>
 			</span>
 		</span>
 	);

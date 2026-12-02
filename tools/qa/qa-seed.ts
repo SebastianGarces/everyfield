@@ -1594,6 +1594,27 @@ async function checkIns(
 	return done;
 }
 
+const STEP_ARTICLES = (() => {
+	const guide = (
+		JSON.parse(readFileSync(new URL("../../docs/reference/wiki/seed.json", import.meta.url), "utf8")) as {
+			articles: { id: string; slug: string; title: string; content: string; phase: number }[];
+		}
+	).articles;
+	const steps = (
+		JSON.parse(readFileSync(new URL("../../docs/reference/wiki/steps.json", import.meta.url), "utf8")) as {
+			articles: { articleId: string; slug: string }[];
+		}
+	).articles;
+	const foundations = new Set(FOUNDATIONS.map((a) => a.id));
+	return steps
+		.filter((s) => !foundations.has(s.articleId))
+		.map((s) => {
+			const article = guide.find((a) => a.id === s.articleId && a.slug === s.slug);
+			if (!article) throw Error(`wiki: steps.json article ${s.slug} is not in docs/reference/wiki/seed.json`);
+			return article;
+		});
+})();
+
 async function wiki(admin: Database): Promise<boolean> {
 	if ((await rows(admin, sql`SELECT 1 FROM reference_activation LIMIT 1`)).length) return false;
 	const release = randomUUID(),
@@ -1607,15 +1628,18 @@ async function wiki(admin: Database): Promise<boolean> {
 		);
 		await tx.execute(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,complete_at,validated_at,approval_locator,approval_hash,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
 			VALUES(${release},${"qa-" + release},'memory://qa-seed',${digest()},'validated',clock_timestamp(),clock_timestamp(),'memory://approval',${digest()},'v','profile',1,${GLOBAL},0)`);
-		for (const [position, article] of corpus.articles.slice(0, 3).entries()) {
-			const id = randomUUID();
+		const articles = [
+			...corpus.articles.slice(0, 3).map((a, i) => ({ ...a, id: randomUUID(), phase: 1, position: i + 1 })),
+			...STEP_ARTICLES.map((a, i) => ({ ...a, position: i + 100 })),
+		];
+		for (const article of articles) {
 			await tx.execute(
-				sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${id},'article',${article.slug},${GLOBAL})`,
+				sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${article.id},'article',${article.slug},${GLOBAL})`,
 			);
 			await tx.execute(sql`INSERT INTO article_revision(id,article_id,tenant_id,release_id,revision_number,title,slug,excerpt,body,content_type,phase,position,content_hash,published_at,meaningful,meaningful_sequence,section_id,parent_article_id,related_slugs)
-				VALUES(${randomUUID()},${id},${GLOBAL},${release},1,${article.title},${article.slug},${article.title},${article.content},'safe_mdx',1,${position + 1},${digest()},clock_timestamp(),true,1,${section},NULL,ARRAY[]::text[])`);
+				VALUES(${randomUUID()},${article.id},${GLOBAL},${release},1,${article.title},${article.slug},${article.title},${article.content},'safe_mdx',${article.phase},${article.position},${digest()},clock_timestamp(),true,1,${section},NULL,ARRAY[]::text[])`);
 			await tx.execute(sql`INSERT INTO reference_version(id,item_id,release_id,version_number,artifact_path,content_hash,source_credit)
-				VALUES(${randomUUID()},${id},${release},1,${"wiki/" + article.slug},${digest()},'QA seed')`);
+				VALUES(${randomUUID()},${article.id},${release},1,${"wiki/" + article.slug},${digest()},'QA seed')`);
 		}
 		await tx.execute(sql`INSERT INTO reference_activation(id,release_id,activation_number,activated_at,actor_tombstone,reason,expected_prior_number)
 			VALUES(${randomUUID()},${release},1,clock_timestamp(),'qa-seed','qa seed',0)`);

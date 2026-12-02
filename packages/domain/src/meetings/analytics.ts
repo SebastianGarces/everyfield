@@ -129,11 +129,12 @@ const point = (p: z.infer<typeof pointRow>) => ({
 });
 const pointColumns = sql`m.id, m.type, m.title, m.vision_number, ${here} AS occurred_at, m.local_date::text AS local_date`;
 
+export const leadsLiveTeam = (accountId: string, team: SQL) =>
+	sql`EXISTS (SELECT FROM team t JOIN person lp ON lp.id = t.leader_person_id
+		WHERE ${team} AND t.archived_at IS NULL AND lp.state = 'live' AND lp.linked_account_id = ${accountId}::uuid)`;
 export const attendanceColumns = (i: z.infer<typeof c.attendanceListRequest>, accountId: string) =>
 	sql`m.attendance_revision::text AS attendance_revision, m.finalized_at,
-				(m.type = 'team_meeting' AND EXISTS (SELECT FROM team t JOIN person lp ON lp.id = t.leader_person_id
-					WHERE t.id = m.team_id AND t.plant_id = m.plant_id AND t.archived_at IS NULL AND lp.state = 'live'
-					AND lp.linked_account_id = ${accountId}::uuid)) AS leads,
+				(m.type = 'team_meeting' AND ${leadsLiveTeam(accountId, sql`t.id = m.team_id AND t.plant_id = m.plant_id`)}) AS leads,
 				m.finalized_revision::text AS finalized_revision,
 				(SELECT count(*)::int FROM participation g WHERE g.meeting_id = m.id AND g.removed_at IS NULL) AS matched,
 				(SELECT coalesce(json_agg(x ORDER BY x.n), '[]') FROM (SELECT g.id, g.revision::text AS revision, g.person_id,

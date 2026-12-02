@@ -373,7 +373,7 @@ export const ACTOR_SPECS = {
 	},
 } as const satisfies Record<string, ActorSpec>;
 export const SEATS = {
-	ana: { account: ACCOUNT(6), user: id(0xf16), name: "Ana Rivera", linked: true },
+	ana: { account: ACCOUNT(6), user: id(0xf16), session: id(0xf26), name: "Ana Rivera", linked: true },
 	carlos: { account: ACCOUNT(7), user: id(0xf17), name: "Carlos Mendez", linked: false },
 	alex: { account: ACCOUNT(8), user: id(0xf18), name: "Alex Rivera", linked: true },
 } as const;
@@ -441,6 +441,9 @@ export async function seedHope(admin: Database, options: SeedOptions = {}) {
 		);
 		await run(sql`INSERT INTO account(id,auth_user_id,registration_state,registration_kind)
 			VALUES(${a.account},${a.user},'active','planter')`);
+		if ("session" in a)
+			await run(sql`INSERT INTO auth_session(id,user_id,token,expires_at)
+				VALUES(${a.session},${a.user},${`golden-${who}`},clock_timestamp()+interval '1 day')`);
 		await run(sql`INSERT INTO seat(account_id,plant_id,role,accepted_at)
 			VALUES(${a.account},${PLANT},'member',clock_timestamp()-interval '1 day')`);
 	}
@@ -1499,8 +1502,8 @@ async function seedMinistries(admin: Database, templateVersion?: string) {
 	}
 }
 
-async function actorFor(db: Database, who: ActorName): Promise<EvryActor> {
-	const viewer = await readViewer(db, ACTOR_SPECS[who].session as never);
+async function actorFor(db: Database, who: ActorName | "ana"): Promise<EvryActor> {
+	const viewer = await readViewer(db, (who === "ana" ? SEATS.ana : ACTOR_SPECS[who]).session as never);
 	if (!viewer?.authority) throw Error(`No live authority for the ${who} actor`);
 	const actor = evryActor(viewer.authority, viewer.discovery);
 	return { ...actor, selfPersonId: await resolveSelf(db, actor) };
@@ -1599,7 +1602,7 @@ export const evalDatabase = (options: { prefix: string; max?: number; clock?: Da
 export type GoldenChurch = {
 	db: Database;
 	admin: Database;
-	actors: Record<ActorName, EvryActor>;
+	actors: Record<ActorName | "ana", EvryActor>;
 	close(): Promise<void>;
 };
 export async function goldenChurch(options: SeedOptions = {}): Promise<GoldenChurch> {
@@ -1607,8 +1610,9 @@ export async function goldenChurch(options: SeedOptions = {}): Promise<GoldenChu
 	try {
 		await seedGolden(database.admin, options);
 		const db = database.pools.runtime;
-		const actors = {} as Record<ActorName, EvryActor>;
-		for (const who of Object.keys(ACTOR_SPECS) as ActorName[]) actors[who] = await actorFor(db, who);
+		const actors = {} as Record<ActorName | "ana", EvryActor>;
+		for (const who of [...(Object.keys(ACTOR_SPECS) as ActorName[]), "ana" as const])
+			actors[who] = await actorFor(db, who);
 		await seedIntelligence(database.admin, db, actors.owner, actors.other);
 		pinHostClock();
 		return { db, admin: database.admin, actors, close: database.close };

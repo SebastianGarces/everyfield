@@ -1,7 +1,7 @@
 import { Prose, WikiDiagram } from "@everyfield/ui/display";
 import { diagramSummary } from "@everyfield/contracts/wiki";
 import { HEADING_STOP } from "./layout.ts";
-import { articleBlocks, inlineParts, type Block, type Inline } from "./model.ts";
+import { articleBlocks, calloutParagraphs, inlineParts, listItem, type Block, type Inline } from "./model.ts";
 
 function InlineText({ text }: { text: string }) {
 	const parts = inlineParts(text);
@@ -16,21 +16,54 @@ function InlineText({ text }: { text: string }) {
 
 function Piece({ part }: { part: Inline }) {
 	if (part.kind === "strong") return <strong className="font-medium text-ink">{part.text}</strong>;
+	if (part.kind === "em") return <em>{part.text}</em>;
 	if (part.kind === "link") return <a href={part.href}>{part.text}</a>;
 	return part.text;
 }
 
-function Lines({ text }: { text: string }) {
-	const lines = text.split("\n");
-	return lines.map((line, index) => (
+function Paragraphs({ text }: { text: string }) {
+	return calloutParagraphs(text).map((paragraph, index) => (
 		<p key={index}>
-			<InlineText text={line} />
+			<InlineText text={paragraph} />
 		</p>
 	));
 }
 
+function Item({ text }: { text: string }) {
+	const item = listItem(text);
+	if (!item.check)
+		return (
+			<li>
+				<InlineText text={text} />
+			</li>
+		);
+	return (
+		<li className="relative list-none">
+			<span
+				aria-hidden="true"
+				className={`absolute top-[0.4em] -left-[22px] grid size-[0.9em] place-items-center rounded-xs ${item.check === "done" ? "bg-ink text-on-ink" : "shadow-[inset_0_0_0_1.5px_var(--ef-text-3)]"}`}
+			>
+				{item.check === "done" ? (
+					<svg viewBox="0 0 12 12" className="size-[0.75em]">
+						<path
+							d="M2.5 6.2 4.9 8.5 9.5 3.6"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="2"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						/>
+					</svg>
+				) : null}
+			</span>
+			{item.check === "done" ? <span className="sr-only">Done: </span> : null}
+			<InlineText text={item.text} />
+		</li>
+	);
+}
+
 const TABLE_LINES =
-	"[&_td]:border [&_td]:border-line [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:border [&_th]:border-line [&_th]:px-2.5 [&_th]:py-1.5 [&_table]:w-full [&_table]:border-collapse";
+	"[&_td]:border [&_td]:border-line [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:border [&_th]:border-line [&_th]:px-2.5 [&_th]:py-1.5 [&_table]:w-full [&_table]:border-collapse max-sm:[&_table]:text-[14px] max-sm:[&_table]:leading-[1.5] max-sm:[&_td]:px-2 max-sm:[&_th]:px-2";
 
 function ArticleBlock({ block }: { block: Block }) {
 	if (block.kind === "heading") {
@@ -48,9 +81,7 @@ function ArticleBlock({ block }: { block: Block }) {
 		return (
 			<Tag>
 				{block.items.map((item, itemIndex) => (
-					<li key={itemIndex}>
-						<InlineText text={item} />
-					</li>
+					<Item key={itemIndex} text={item} />
 				))}
 			</Tag>
 		);
@@ -87,7 +118,7 @@ function ArticleBlock({ block }: { block: Block }) {
 		return (
 			<aside role="note" className="my-5 rounded-card bg-surface-2 px-5 py-4">
 				{block.label ? <p className="mb-1 font-medium text-ink">{block.label}</p> : null}
-				<Lines text={block.text} />
+				<Paragraphs text={block.text} />
 			</aside>
 		);
 	return (

@@ -559,12 +559,32 @@ async function orderCaseHolds(b: Branch, title: string) {
 	);
 }
 
+test("INV-qa-seed: every Up next step article in steps.json is a published global article of the active release", async () => {
+	const b = await fresh();
+	const steps = (
+		JSON.parse(readFileSync(join(source, "docs/reference/wiki/steps.json"), "utf8")) as {
+			articles: { articleId: string; slug: string }[];
+		}
+	).articles;
+	const found = await b.query(
+		`SELECT DISTINCT r.article_id::text AS id, r.slug FROM article_revision r
+		WHERE r.tenant_id = $1 AND r.published_at IS NOT NULL AND r.article_id = ANY($2::uuid[])
+		AND r.release_id = (SELECT release_id FROM reference_activation ORDER BY activation_number DESC LIMIT 1)
+		ORDER BY 1`,
+		[GLOBAL, steps.map((s) => s.articleId)],
+	);
+	assert.deepEqual(
+		found,
+		steps.map((s) => ({ id: s.articleId, slug: s.slug })).sort((x, y) => x.id.localeCompare(y.id)),
+	);
+});
+
 test("INV-qa-seed: article C has church versions from Grace Fellowship (QA) and Grace Church (QA), and needs an order", async () => {
 	await orderCaseHolds(await fresh(), corpus.articles[2]!.title);
 	await orderCaseHolds(await development(), "Dev training/overview r1");
 });
 
-test("INV-qa-seed: the seed's own wiki has three articles and the six Discovery foundations, and a release with fewer than three stops the seed", async () => {
+test("INV-qa-seed: the seed's own wiki has three articles, the six Discovery foundations and every Up next step article, and a release with fewer than three stops the seed", async () => {
 	const b = await fresh();
 	assert.deepEqual(
 		await b.query(
@@ -572,7 +592,7 @@ test("INV-qa-seed: the seed's own wiki has three articles and the six Discovery 
 			AND release_id = (SELECT release_id FROM reference_activation ORDER BY activation_number DESC LIMIT 1)`,
 			[GLOBAL],
 		),
-		[{ n: 9 }],
+		[{ n: 40 }],
 	);
 	const db = startQuietDatabase(source, "qa-wiki-two");
 	started.push(db);
