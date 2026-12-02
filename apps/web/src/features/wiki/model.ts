@@ -224,7 +224,10 @@ export function articleBlocks(contentType: string, body: string): Block[] {
 }
 
 export type Inline =
-	{ kind: "text"; text: string } | { kind: "strong"; text: string } | { kind: "link"; text: string; href: string };
+	| { kind: "text"; text: string }
+	| { kind: "strong"; text: string }
+	| { kind: "em"; text: string }
+	| { kind: "link"; text: string; href: string };
 
 function safeHref(raw: string): string | null {
 	if (raw.startsWith("/wiki/") || raw.startsWith("#")) return raw;
@@ -239,21 +242,43 @@ function safeHref(raw: string): string | null {
 
 export function inlineParts(text: string): Inline[] {
 	const parts: Inline[] = [];
-	const pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+	const pattern = /\*\*([^*]+)\*\*|\*(?![\s*])([^*]+?)(?<!\s)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
 	let cursor = 0;
 	for (const match of text.matchAll(pattern)) {
 		const index = match.index ?? 0;
 		if (index > cursor) parts.push({ kind: "text", text: text.slice(cursor, index) });
 		if (match[1]) parts.push({ kind: "strong", text: match[1] });
-		else if (match[2] && match[3]) {
-			const href = safeHref(match[3]);
-			if (href) parts.push({ kind: "link", text: match[2], href });
+		else if (match[2]) parts.push({ kind: "em", text: match[2] });
+		else if (match[3] && match[4]) {
+			const href = safeHref(match[4]);
+			if (href) parts.push({ kind: "link", text: match[3], href });
 			else parts.push({ kind: "text", text: match[0] });
 		}
 		cursor = index + match[0].length;
 	}
 	if (cursor < text.length) parts.push({ kind: "text", text: text.slice(cursor) });
 	return parts.length ? parts : [{ kind: "text", text }];
+}
+
+export type ListItem = { check: "open" | "done" | null; text: string };
+
+export function listItem(text: string): ListItem {
+	const marker = /^\[([ xX])\](?:\s+|$)/.exec(text);
+	if (!marker) return { check: null, text };
+	return { check: marker[1] === " " ? "open" : "done", text: text.slice(marker[0].length) };
+}
+
+export function calloutParagraphs(text: string): string[] {
+	return text
+		.split(/\n\s*\n/)
+		.map((paragraph) =>
+			paragraph
+				.split("\n")
+				.map((line) => line.trim())
+				.filter(Boolean)
+				.join(" "),
+		)
+		.filter(Boolean);
 }
 
 export type SnippetPart = { text: string; mark: boolean };
