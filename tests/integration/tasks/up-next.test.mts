@@ -533,7 +533,7 @@ const waitingPhaseSteps = (phase: number) =>
 		.filter((s) => !s.release)
 		.map((s) => s.key);
 
-test("AC:UPNEXT-FIND-001 every lens a step names is one of the eight, and the Wiki step check refuses an unknown one", async () => {
+test("AC:TARGET-TSK-010 every lens a step names is one of the eight, and the Wiki step check refuses an unknown one", async () => {
 	const { parseSteps } = await import("../../../packages/domain/src/tasks/steps.ts");
 	const file = JSON.parse(readFileSync(new URL("../../../docs/reference/wiki/steps.json", import.meta.url), "utf8"));
 	assert.ok([...STEPS.byKey.values()].some((s) => s.lenses?.length));
@@ -543,7 +543,7 @@ test("AC:UPNEXT-FIND-001 every lens a step names is one of the eight, and the Wi
 	assert.throws(() => parseSteps(file), /each lens once/);
 });
 
-test("AC:UPNEXT-FIND-001 the lens standings that order Up next are the ones the Plant Intelligence view shows", async () => {
+test("AC:TARGET-TSK-010 the lens standings that order Up next are the ones the Plant Intelligence view shows", async () => {
 	const c = await church(1);
 	const weak: Weak = { attention: ["prayer", "cohesion"], watch: ["cohesion", "training", "vision"] };
 	await assessed(c.w, 1, weak);

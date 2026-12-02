@@ -136,14 +136,16 @@ After the first week, an optional prompt can be dismissed for this person in eve
 
 #### overview.home#up-next
 
-Up next lists the released suggested steps with their reason and article; Add, Later and Not for us answer one, and a phase-ready card links the Journey page.
+Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, and a phase-ready card links the Journey page.
 
 - Operations: tasks.readUpNext, tasks.answerUpNext, tasks.dismissPhaseReady
 - Catalog: TSK-010
-- Cases: TARGET-TSK-010
+- Cases: TARGET-TSK-010, UPNEXT-FIND-005, UPNEXT-FIND-006
 - Test: `tests/integration/tasks/up-next.test.mts`: `AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article order, never more than 3 new in 7 days, and each Owner and Admin one notice per release`
 - Test: `tests/integration/tasks/up-next.test.mts`: `AC:TARGET-TSK-010 INV-idempotency Add makes one undated task for whoever clicked, and Add, Not for us or a deleted task keep a step out of Up next for good`
 - Test: `tests/integration/tasks/up-next.test.mts`: `AC:TARGET-TSK-010 a Member sees no Up next and every Up next command refuses them with nothing changed`
+- Test: `tests/integration/tasks/up-next.test.mts`: `AC:UPNEXT-FIND-005 Up next lists Attention steps first, then Watch, then the rest as released`
+- Test: `tests/integration/tasks/up-next.test.mts`: `AC:UPNEXT-FIND-006 a brought-forward row names its lens and standing; article-order rows carry no finding`
 - Browser, presence proof only (the control is there; the tests prove the outcome), from state owner:
 
 ```bash

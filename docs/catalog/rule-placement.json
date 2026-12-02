@@ -4887,6 +4887,12 @@
       "operation": "tasks.answerUpNext",
       "rule": "Checklist means actual one-level child Task rows with optional assignee and own status/history, no child deadlines/recurrence/obligation/contact hooks. No separate public bare checkbox command or competing completion state. Template/editor definitions are inert before reviewed instantiation; recurring parent creates fresh/reset real children only.",
       "reason": "T-736: Add makes a task with the step's subtasks as one-level child tasks."
+    },
+    {
+      "requirement": "REQ-TSK-010",
+      "operation": "tasks.readUpNext",
+      "rule": "Current-phase steps for an Attention lens first, then Watch, then the rest; a brought-forward step carries its lens and standing for one line linking that lens in Plant Intelligence. Reads only the persisted latest complete result for the current phase; no model call, nothing for Members or oversight seats.",
+      "reason": "T-744: Plant Intelligence findings order Up next."
     }
   ],
   "operation_additions": [

@@ -2263,7 +2263,14 @@
     ],
     "case_ids": [
       "EVRY-FAMILY-TASKS",
-      "TARGET-TSK-010"
+      "TARGET-TSK-010",
+      "UPNEXT-FIND-004",
+      "UPNEXT-FIND-005",
+      "UPNEXT-FIND-006",
+      "UPNEXT-FIND-007",
+      "UPNEXT-FIND-008",
+      "UPNEXT-FIND-009",
+      "UPNEXT-FIND-010"
     ],
     "operations": [
       "tasks.answerUpNext",

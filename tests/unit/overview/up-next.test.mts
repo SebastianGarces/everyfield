@@ -14,7 +14,8 @@ const STEPS = [
 	{ key: "phase-0.commitments", title: "Agree the commitments", reason: "Families know what you ask." },
 	{ key: "phase-0.prayer", title: "Start a prayer rhythm", reason: "The team prays together." },
 	{ key: "phase-0.budget", title: "Draft a first budget", reason: "Money questions come early." },
-].map((s) => ({ ...s, article: null }));
+].map((s) => ({ ...s, article: null, finding: null as Finding | null }));
+type Finding = { lens: "prayer" | "cohesion"; label: string; standing: "attention" | "watch" };
 
 const answers = new Map<string, Answer>();
 const toasts: Toast[] = [];
@@ -84,4 +85,32 @@ test("Later on one step then Not for us on another counts one step saved for lat
 	assert.match(view.text(), /1 saved for later/);
 	assert.doesNotMatch(view.text(), /2 saved for later/);
 	await view.unmount();
+});
+
+test("a brought-forward step names its lens and links it in Plant Intelligence; other steps show no such line", async () => {
+	STEPS[1]!.finding = { lens: "prayer", label: "Prayer", standing: "attention" };
+	STEPS[2]!.finding = { lens: "cohesion", label: "Core Group Cohesion", standing: "watch" };
+	try {
+		const { view } = await card();
+		const links = view.byTag("A").map((a) => [a.textContent, a.getAttribute("href")]);
+		assert.deepEqual(
+			links.filter(([, href]) => href?.startsWith("/intelligence")),
+			[
+				["Prayer", "/intelligence#lens-prayer"],
+				["Core Group Cohesion", "/intelligence#lens-cohesion"],
+			],
+		);
+		const lines = view.byTag("P").map((p) => p.textContent);
+		assert.ok(lines.includes("Brought forward because Plant Intelligence marks Prayer for attention."));
+		assert.ok(lines.includes("Brought forward because Plant Intelligence is watching Core Group Cohesion."));
+		assert.equal(lines.filter((l) => l.startsWith("Brought forward")).length, 2, "the first step has no line");
+		assert.doesNotMatch(
+			lines.filter((l) => l.startsWith("Brought forward")).join(" "),
+			/\b(score|grade|behind|required|missing|\d+)\b/i,
+		);
+		await view.unmount();
+	} finally {
+		STEPS[1]!.finding = null;
+		STEPS[2]!.finding = null;
+	}
 });
