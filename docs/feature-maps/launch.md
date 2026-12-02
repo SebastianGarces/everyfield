@@ -224,6 +224,8 @@ The Launch team card shows the People in the Launch team stage against the goal 
 ```bash
 agent-browser find role button click --name "Set goal" --exact
 agent-browser wait --load networkidle
+agent-browser press Tab
+agent-browser wait --load networkidle
 agent-browser press 3
 agent-browser wait --load networkidle
 agent-browser press 0
