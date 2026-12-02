@@ -48,10 +48,6 @@ const atText = (at: unknown) =>
 					new Date(at),
 				);
 
-const ACCEPT = /\b(?:add|accept|take) (?:all )?(?:of )?the phase(?: \d)? (?:checklists|offer)\b/i;
-const DECLINE =
-	/\b(?:don'?t|do not) want the phase(?: \d)? checklists\b|\bdecline the phase(?: \d)? (?:checklists|offer)\b/i;
-const ANSWER = /\btake (?:only |just )?(?:the )?(.+?) checklist\b.*\bnot the others?\b/i;
 const IMPORT = /\bimport the (.+?) checklist,? just (.+?)\.?$/i;
 const RECEIPT = /\bimport receipt\b|\bwhat did the (?:last|latest) (?:checklist )?import\b/i;
 const HANDOFF = /\bhand (my|[A-Z][\w'-]+?)(?:'s)? follow-?ups (?:over )?to (me|[A-Z][\w'-]+)/i;
@@ -59,7 +55,6 @@ const WAIT = /\bmake (?:the )?["“]?(.+?)["”]?(?: task)? wait on (.+?)\.?$/i;
 const CLEAR = /\bclear (?:the )?prerequisites (?:of|on|for) (?:the )?["“]?(.+?)["”]?(?: task)?\.?$/i;
 
 const OWNER_ONLY: Record<string, string> = {
-	offer: "Only an Owner or Admin can answer the phase offer.",
 	import: "Only an Owner or Admin can import a checklist.",
 	handoff: "Only an Owner or Admin can hand off follow-ups.",
 	prerequisites: "Only an Owner or Admin can change which tasks a task waits on.",
@@ -70,11 +65,6 @@ const REVIEWED = "I prepared a review. Nothing changes until you approve it.";
 
 function intent(text: string) {
 	if (RECEIPT.test(text)) return { kind: "receipt" as const, area: "import" };
-	const answer = ANSWER.exec(text);
-	if (answer)
-		return { kind: "answer" as const, area: "offer", op: "tasks.answerPhaseOffer", name: captured(answer, 1) };
-	if (DECLINE.test(text)) return { kind: "decline" as const, area: "offer", op: "tasks.declinePhaseOffer" };
-	if (ACCEPT.test(text)) return { kind: "accept" as const, area: "offer", op: "tasks.acceptPhaseOffer" };
 	const imported = IMPORT.exec(text);
 	if (imported)
 		return {
@@ -112,47 +102,6 @@ function intent(text: string) {
 			on: [],
 		};
 	return null;
-}
-
-function answeredBefore(out: Output[]) {
-	const receipts = out.findLast((o) => o.operation === "tasks.importReceipt");
-	if (!receipts) return read("tasks", "tasks.importReceipt", {});
-	const catalog = out.findLast((o) => o.operation === "tasks.listTemplates");
-	if (!catalog) return read("tasks", "tasks.listTemplates", {});
-	const answer = rows(receipts).find((r) => r.fields.receipt === "phase offer answer");
-	if (!answer) return say("No phase offer is open right now, so there's nothing to answer. I prepared nothing.");
-	const checklists = rows(catalog);
-	const phase = Number(checklists[0]?.fields.currentPhase);
-	const nameOf = (key: string) => checklists.find((k) => k.id === key)?.label ?? key;
-	const accepted = answer.label === "Phase offer declined" ? [] : answer.label.split(", ");
-	const declined = checklists.filter((k) => k.fields.phase === phase && !accepted.includes(k.id)).map((k) => k.label);
-	const when = atText(answer.fields.at);
-	if (!accepted.length)
-		return say(
-			`The phase ${phase} offer was already answered on ${when}: every checklist was declined and no task was added. I prepared nothing.`,
-		);
-	const created = Number(answer.fields.tasksCreated);
-	return say(
-		`The phase ${phase} offer was already answered on ${when}: ${list(accepted.map(nameOf))} ${countWord(accepted.length, "was", "were")} accepted (${counted(created, "task")})${declined.length ? ` and ${list(declined)} declined` : ""}. I prepared nothing.`,
-	);
-}
-
-function offerStep(out: Output[], want: NonNullable<ReturnType<typeof intent>>, failed: Output | undefined) {
-	if (failed?.error === "offer_answered") return answeredBefore(out);
-	if (failed) return say(`I couldn't prepare that (${String(failed.error)}).`);
-	const offer = out.findLast((o) => o.operation === "tasks.readPhaseOffer");
-	if (!offer) return read("tasks", "tasks.readPhaseOffer", {});
-	const offered = rows(offer).filter((r) => r.kind === "template");
-	if (!offered.length) return answeredBefore(out);
-	if (want.kind === "accept") return propose("tasks.acceptPhaseOffer", {});
-	if (want.kind === "decline") return propose("tasks.declinePhaseOffer", {});
-	const name = want.kind === "answer" ? want.name : "";
-	const picked = offered.filter((k) => k.label.toLowerCase().includes(name.toLowerCase()));
-	if (picked.length !== 1)
-		return say(
-			`The phase offer has no single checklist called "${name}". It offers ${list(offered.map((k) => k.label))}. Which do you want? I prepared nothing.`,
-		);
-	return propose("tasks.answerPhaseOffer", { accept: picked.map((k) => k.id) });
 }
 
 function importStep(out: Output[], want: { name: string; items: string[] }, failed: Output | undefined) {
@@ -264,10 +213,6 @@ export function planStep(options: LanguageModelV4CallOptions, text: string): Lan
 	if (out.some((o) => typeof o.proposalId === "string")) return say(REVIEWED);
 	const failed = out.findLast((o) => typeof o.error === "string");
 	switch (want.kind) {
-		case "accept":
-		case "decline":
-		case "answer":
-			return offerStep(out, want, failed);
 		case "import":
 			return importStep(out, want, failed);
 		case "handoff":

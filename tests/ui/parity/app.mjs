@@ -45,7 +45,9 @@ function session(persona, page, base, shots) {
 			return s;
 		},
 		async reload() {
-			await page.reload();
+			const url = page.url();
+			assert.equal(new URL(url).hash, "", `reload of ${url} would stay in the document`);
+			await page.goto(url);
 			await settle(page);
 			return s;
 		},

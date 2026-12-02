@@ -200,7 +200,6 @@ const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResu
 		assert.ok(first, "Everyfield has a phase checklist");
 		return read("tasks.previewTemplate", { checklistKey: first.id });
 	},
-	"tasks.readPhaseOffer": {},
 	"tasks.importReceipt": {},
 	"tasks.listFollowUpOwners": {},
 	"tasks.followUpCoverage": {},

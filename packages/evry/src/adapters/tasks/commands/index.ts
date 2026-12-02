@@ -1,18 +1,10 @@
-import { counted, dayText, weekdayOf } from "@everyfield/contracts/common";
+import { counted, weekdayOf } from "@everyfield/contracts/common";
 import type { WriteTx } from "@everyfield/domain/access";
 import { gatedTransaction } from "@everyfield/domain/operations";
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 import { createTaskWriter, createTemplateReader, taskReader, type TaskReminders } from "@everyfield/domain/tasks";
 import type { PeopleContext } from "@everyfield/contracts/people";
-import {
-	category,
-	phaseOffer,
-	priority,
-	recurrenceFrequency,
-	taskStatus,
-	templateKey,
-	title,
-} from "@everyfield/contracts/tasks";
+import { category, priority, recurrenceFrequency, taskStatus, templateKey, title } from "@everyfield/contracts/tasks";
 import { z } from "zod";
 import { id, localDue, dueOf as nativeDue } from "../values.ts";
 import type { EvryActor } from "../../../context/actor.ts";
@@ -541,111 +533,6 @@ export const removeSubtask = checklistWrite({
 const templates = createTemplateReader();
 const card = (review: unknown, args: unknown) => sql`SELECT ${json(review)} AS review, ${json(args)} AS args`;
 
-type Open = Extract<z.infer<typeof phaseOffer>, { status: "open" }>;
-async function openOffer(context: ReviewContext, actor: EvryActor): Promise<Open> {
-	const offer = await gatedTransaction(context.db, async (tx) =>
-		value(await templates.readPhaseOffer(tx, actor.authority, {})),
-	);
-	if (offer.status === "open") return offer;
-	const r = await context.db.execute(sql`SELECT t.offer_answer IS NOT NULL AS answered FROM phase_transition t
-		WHERE t.plant_id=${actor.owner.id}::uuid AND t.kind='movement' ORDER BY t.occurred_at DESC, t.id DESC LIMIT 1`);
-	throw new EvryRefusal(r.rows[0]?.answered === true ? "offer_answered" : "not_found");
-}
-function offerReview(offer: Open, accepted: readonly string[]) {
-	const taken = offer.checklists.filter((k) => accepted.includes(k.key));
-	const created = taken.reduce((n, k) => n + k.tasks.length, 0);
-	return {
-		target: { kind: "template", id: offer.transition.id, label: `Phase ${offer.transition.toPhase} checklists` },
-		changes: offer.checklists.map((k) =>
-			accepted.includes(k.key)
-				? { field: `Accept ${k.name}`, before: null, after: k.tasks.map((t) => `${t.title}, due ${dayText(t.due)}`) }
-				: { field: `Decline ${k.name}`, before: null, after: "No tasks" },
-		),
-		notes: created
-			? [
-					`${counted(created, "new task")}, assigned to you. Due dates count from the phase move on ${dayText(offer.transition.anchorDate)}, so some may already be past.`,
-				]
-			: ["No task is created, and the offer closes for this phase move."],
-	};
-}
-type Answered =
-	{ status: "ok"; value: { receiptId: string; created: unknown[] } } | { status: "refused"; error: { code: string } };
-const answered = (reply: Answered): EffectResult =>
-	reply.status === "ok"
-		? { receiptId: reply.value.receiptId, revision: String(reply.value.created.length) }
-		: { refused: reply.error.code };
-const offerArgs = z.strictObject({
-	input: z.strictObject({ transitionId: id, catalogVersion: z.int().optional(), checklistKeys: z.array(z.string()) }),
-});
-
-function offerWrite<I>(spec: {
-	operation: string;
-	description: string;
-	input: z.ZodType<I>;
-	accepted(offer: Open, input: I): readonly string[];
-}) {
-	return reviewed<I>({
-		operation: spec.operation,
-		description: spec.description,
-		input: spec.input,
-		allowed: ownerOrAdmin,
-		async review(actor, input, context) {
-			const offer = await openOffer(context, actor);
-			const accepted = spec.accepted(offer, input);
-			if (accepted.some((key) => !offer.checklists.some((k) => k.key === key))) throw new EvryRefusal("invalid_input");
-			const checklistKeys = offer.checklists.filter((k) => accepted.includes(k.key)).map((k) => k.key);
-			return card(offerReview(offer, checklistKeys), {
-				input: {
-					transitionId: offer.transition.id,
-					...(checklistKeys.length ? { catalogVersion: offer.catalogVersion } : {}),
-					checklistKeys,
-				},
-			});
-		},
-		async run(tx, context, args, key, reminders) {
-			const { transitionId, catalogVersion, checklistKeys } = offerArgs.parse(args).input;
-			const tasks = writer(reminders);
-			const requestKey = key("offer");
-			return answered(
-				checklistKeys.length
-					? await tasks.acceptPhaseOffer(tx, context, {
-							requestKey,
-							input: { transitionId, catalogVersion, checklistKeys },
-						})
-					: await tasks.declinePhaseOffer(tx, context, { requestKey, input: { transitionId } }),
-			);
-		},
-	});
-}
-
-export const acceptPhaseOffer = offerWrite<Record<string, never>>({
-	operation: "tasks.acceptPhaseOffer",
-	description:
-		"Propose accepting every checklist the open phase offer holds (tasks.readPhaseOffer): one review listing each checklist and the tasks it creates, as the Tasks page's offer does.",
-	input: z.strictObject({}),
-	accepted: (offer) => offer.checklists.map((k) => k.key),
-});
-const answerInput = z.strictObject({
-	accept: z
-		.array(templateKey)
-		.max(20)
-		.refine((keys) => new Set(keys).size === keys.length, "repeated checklist")
-		.describe("Ids of the offered checklists to accept, from tasks.readPhaseOffer; every other one is declined"),
-});
-export const answerPhaseOffer = offerWrite<z.infer<typeof answerInput>>({
-	operation: "tasks.answerPhaseOffer",
-	description:
-		"Propose answering the open phase offer checklist by checklist: accept the named checklists and decline the rest, on one review. [] declines them all.",
-	input: answerInput,
-	accepted: (_offer, input) => input.accept,
-});
-export const declinePhaseOffer = offerWrite<Record<string, never>>({
-	operation: "tasks.declinePhaseOffer",
-	description: "Propose declining every checklist the open phase offer holds. No task is created.",
-	input: z.strictObject({}),
-	accepted: () => [],
-});
-
 const importInput = z.strictObject({
 	checklistKey: templateKey.describe("A checklist id from tasks.listTemplates"),
 	itemKeys: z
@@ -769,9 +656,6 @@ export const TASK_COMMANDS = {
 	"tasks.createSubtask": createSubtask,
 	"tasks.setSubtaskCompletion": setSubtaskCompletion,
 	"tasks.removeSubtask": removeSubtask,
-	"tasks.acceptPhaseOffer": acceptPhaseOffer,
-	"tasks.answerPhaseOffer": answerPhaseOffer,
-	"tasks.declinePhaseOffer": declinePhaseOffer,
 	"tasks.importTemplate": importTemplate,
 	"tasks.replacePrerequisites": replacePrerequisites,
 } as const;

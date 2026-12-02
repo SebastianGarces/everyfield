@@ -2,7 +2,7 @@
 
 import * as c from "@everyfield/contracts/tasks";
 import { z } from "zod";
-import type { BulkResult, OfferAnswered, Outcome, Saved, StepsAdded, TemplateImport } from "./model.ts";
+import type { BulkResult, Outcome, Saved, StepsAdded, TemplateImport } from "./model.ts";
 import { seated, type PlantSeat } from "@/server/request-context";
 import { write } from "./server.ts";
 
@@ -167,15 +167,4 @@ export async function addSuggestedSteps(requestKey: string, input: unknown): Pro
 
 export async function importTemplate(requestKey: string, input: unknown): Promise<Outcome<TemplateImport>> {
 	return seated("access_denied", (v) => write(v, (w, tx, ctx) => w.importTemplate(tx, ctx, { requestKey, input })));
-}
-const offerAnswer = z.object({ transitionId: z.unknown(), checklistKeys: z.array(z.unknown()) });
-export async function answerOffer(requestKey: string, input: unknown): Promise<Outcome<OfferAnswered>> {
-	const offer = offerAnswer.safeParse(input);
-	if (!offer.success) return invalid;
-	const { transitionId, checklistKeys } = offer.data;
-	return seated("access_denied", (v) =>
-		checklistKeys.length
-			? write(v, (w, tx, ctx) => w.acceptPhaseOffer(tx, ctx, { requestKey, input }))
-			: write(v, (w, tx, ctx) => w.declinePhaseOffer(tx, ctx, { requestKey, input: { transitionId } })),
-	);
 }

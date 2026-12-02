@@ -418,6 +418,8 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `training_credit(verifier_account_id)` | `account(id)` | set_null |  |
 | `training_program(plant_id)` | `plant(id)` | restrict |  |
 | `training_program(team_id, plant_id)` | `team(id, plant_id)` | restrict |  |
+| `up_next_plant(plant_id)` | `plant(id)` | cascade |  |
+| `up_next_step(plant_id)` | `plant(id)` | cascade |  |
 | `venue(plant_id)` | `plant(id)` | restrict |  |
 | `venue(id, plant_id)` | `record(id, tenant_id)` | restrict |  |
 | `wiki_default_source(account_id)` | `account(id)` | cascade |  |

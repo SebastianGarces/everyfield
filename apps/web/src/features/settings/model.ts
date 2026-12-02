@@ -135,6 +135,7 @@ export const CATEGORY_TEXT: Record<Category, { label: string; description: strin
 	},
 	residency_feedback: { label: "Feedback", description: "Your director writes feedback on one of your milestones" },
 	answer_review: { label: "Answers to review", description: "Someone sends you a person's answers to review" },
+	up_next: { label: "Up next", description: "New suggested steps for your church plant" },
 };
 
 const SENT: ReadonlySet<Category> = new Set([
@@ -152,6 +153,7 @@ const SENT: ReadonlySet<Category> = new Set([
 	"residency_confirmation",
 	"residency_feedback",
 	"answer_review",
+	"up_next",
 ]);
 
 export function preferenceRows(choices: readonly NotificationChoice[]) {

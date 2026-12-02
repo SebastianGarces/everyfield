@@ -605,7 +605,7 @@
     },
     {
       "id": "CAP-B-019",
-      "name": "Task template imports and phase-offer answer",
+      "name": "Task template imports and Up next",
       "feature_ids": [
         "TSK-009",
         "TSK-010",
@@ -615,18 +615,18 @@
       "entities": [
         "task template reference",
         "template import receipt",
-        "phase offer answer"
+        "Up next step state"
       ],
       "facts": [
         "Immutable canonical template version/key, phase/category, safe description, priority, relative LocalDate offsets and inert checklist definitions.",
-        "Actual phase-transition identity, one accept/decline answer, selected exact valid template keys/versions, author/time and receipt.",
+        "Each suggested step released into Up next once per plant, with its release cause, phase and time, and its Later or Not for us answer.",
         "Import operation identity, anchor LocalDate, actual created task IDs and source-template lineage."
       ],
       "history": "append-only events",
       "invariants": [
         "Every plant-owned fact and referenced Person, meeting, task or team belongs to the same plant.",
         "Accepted changes use expected revisions and durable operation receipts; required current facts, history and material revision commit atomically.",
-        "One answer per actual transition; selected tasks and answer commit together or neither persists.",
+        "At most 3 steps are released per plant in any 7 days; an added, declined or ever-tasked step never returns.",
         "Transport retry repeats the same receipt; a deliberate new import identity may create another set.",
         "Reference updates never rewrite imported ordinary Tasks."
       ],

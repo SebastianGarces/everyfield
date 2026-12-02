@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "project_id": "everyfield-v3",
-  "revision": 170,
-  "updated_at": "2026-11-27T00:00:00.000Z",
+  "revision": 171,
+  "updated_at": "2026-12-01T00:00:00.000Z",
   "packages": {
     "WP-001": {
       "status": "in_progress",
@@ -2803,12 +2803,69 @@
       "updated_at": "2026-11-27T00:00:00.000Z"
     },
     "WP-057": {
-      "status": "not_started",
-      "evidence": [],
-      "notes": "",
+      "status": "done",
+      "evidence": [
+        {
+          "path": "tests/ui/parity/run.mjs",
+          "commit": "4587fad327c44faf131256de0222cf6f7e2d2f56",
+          "test": "node tests/ui/parity/run.mjs and tests/ui/parity/overview-speed.mjs on bin/app up --mode prod",
+          "result": "passed",
+          "note": "T-713: role rows for six kinds of people, search, counts and private items in the browser; Overview speed (Q-GRADIENT-RENDERING)."
+        },
+        {
+          "path": "tests/ui/parity/evry-core.mjs",
+          "commit": "a4f340258adc75ed9293b10fc609edd3e3cae6ea",
+          "test": "Evry rows of node tests/ui/parity/run.mjs (scripted Evry)",
+          "result": "passed",
+          "note": "T-717: People, Meetings, Tasks, Teams and Messages give the same saved result on the screen and through Evry."
+        },
+        {
+          "path": "tests/ui/parity/evry-rest.mjs",
+          "commit": "d9acf3f94a882335b9a7bb9b92fe4f7bf427cabe",
+          "test": "Evry rows of node tests/ui/parity/run.mjs (scripted Evry)",
+          "result": "passed",
+          "note": "T-718: Documents, Wiki, Launch, Plant Intelligence, Overview, Settings and Discovery match between screen and Evry."
+        },
+        {
+          "path": "tests/ui/parity/files.mjs",
+          "commit": "8d61cd1fa5b6a0e5c26e959bbb85371171d4886a",
+          "test": "node tests/ui/parity/run.mjs --files",
+          "result": "passed",
+          "note": "T-719: imports, exports, document downloads, photos and uploads match the screens; refused downloads return no bytes."
+        },
+        {
+          "path": "tests/ui/parity/corrections.mjs",
+          "commit": "7765128c06635d7105229dc6ee9d76d349544cd8",
+          "test": "node tests/ui/parity/run.mjs --corrections",
+          "result": "passed",
+          "note": "T-720: two browser sessions never lose a save silently; corrections reach every screen and file."
+        },
+        {
+          "path": "tests/ui/parity/evry-org.mjs",
+          "commit": "c0efe4123259d0de8ec577475f95dff302080ba1",
+          "test": "Evry rows of node tests/ui/parity/run.mjs (scripted Evry)",
+          "result": "passed",
+          "note": "T-726: pipeline, programs, oversight, Network Intelligence, Wiki copies and residents match between screen and Evry."
+        },
+        {
+          "path": "tests/integration/target/wp-056/private-support.mts",
+          "commit": "587873f1a9ef4d8b491b32f0f6586f9357a587e1",
+          "test": "INV-privacy in tests/integration/target/wp-056/private-counts.test.mts (CI census)",
+          "result": "passed",
+          "note": "T-786: census INV-privacy passes again after the people export."
+        },
+        {
+          "path": "docs/plan/release-gates.json",
+          "commit": "6e0b6a10525e829b9fe618ae3bdc3784f6db8e4f",
+          "test": "python3 docs/acceptance/check.py --release; every run_by file on local Postgres; tests/ui/parity run.mjs (roles, --files, --corrections) in chromium and webkit and overview-speed.mjs on bin/app up --mode prod",
+          "result": "passed",
+          "note": "T-721 gate run on e867d2c290; evidence in G-RUNTIME parts.WP-057."
+        }
+      ],
+      "notes": "T-721 gate (D-3352, D-3387) on e867d2c290 with every WP-057 slice merged: the release check passes with 1183 selected, 1183 run, 0 excepted; all 214 run_by files pass; tests/ui/parity run.mjs (370 rows), --files (79) and --corrections (15) pass in chromium and webkit; overview-speed.mjs stays under the D-3118 limits. WP-057 closes WP-095 and WP-096 with it. G-RUNTIME records only WP-057's part.",
       "owner": null,
-      "revision": 0,
-      "updated_at": null
+      "revision": 1,
+      "updated_at": "2026-12-01T00:00:00.000Z"
     },
     "WP-058": {
       "status": "in_progress",
@@ -3468,9 +3525,9 @@
       "notes": "T-712 (WP-094): all six owned gate cases and UI45-005 run; python3 docs/acceptance/check.py --release passes with only AI44-001 (WP-058) excepted. Screen and Evry merge and unmerge call the same domain functions; EVRY-FAMILY-PEOPLE-CORE covers the Evry route."
     },
     "WP-095": {
-      "status": "in_progress",
-      "revision": 1,
-      "updated_at": "2026-11-24T00:00:00.000Z",
+      "status": "done",
+      "revision": 2,
+      "updated_at": "2026-12-01T00:00:00.000Z",
       "evidence": [
         {
           "path": "tests/integration/target/sql/knowledge/backup-gate.test.mts",
@@ -3527,16 +3584,31 @@
           "test": "Real drill on synthetic data with the everyfield-backup bucket and Neon history",
           "result": "passed",
           "note": "T-627: 37.6 seconds lost, 2 minutes 28 seconds to verified readable data. Not a customer promise; G-RECOVERY stays open."
+        },
+        {
+          "path": "tests/integration/target/sql/knowledge/backup-gate.test.mts",
+          "commit": "6e0b6a10525e829b9fe618ae3bdc3784f6db8e4f",
+          "test": "AC:BKT60-003, BKT60-004, DEL58-008, OPS54-002, ORG55-008, REC59-004, REC59-005 and REC59-006 run_by files on local Postgres",
+          "result": "passed",
+          "note": "T-721: all eight owned gate cases pass on e867d2c290."
         }
       ],
-      "notes": "T-627. No production backup has run. Owner steps remain: load the schedule, second key copy, production source and key restriction."
+      "notes": "T-627. No production backup has run. Owner steps remain: load the schedule, second key copy, production source and key restriction. T-721 (D-3387): closes with WP-057. Its owned gate cases pass on e867d2c290 in the T-721 run_by run, its prerequisites WP-048 and WP-056 landed, and its parity scope was delivered by WP-057 slices T-713, T-718 and T-719 (Documents, Wiki, document files). Production backups stay WP-058 and go-live work."
     },
     "WP-096": {
-      "status": "not_started",
-      "revision": 0,
-      "updated_at": null,
-      "evidence": [],
-      "notes": ""
+      "status": "done",
+      "revision": 1,
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "evidence": [
+        {
+          "path": "tests/integration/oversight/locations.test.mts",
+          "commit": "6e0b6a10525e829b9fe618ae3bdc3784f6db8e4f",
+          "test": "AC:B02-029, GEO-001..013, MW-CASE-023, ORG55-005, SCHEMA-011 and TEN-007 run_by files on local Postgres",
+          "result": "passed",
+          "note": "T-721: all 18 owned gate cases pass on e867d2c290."
+        }
+      ],
+      "notes": "T-721 (D-3387): closes with WP-057. Its owned gate cases pass on e867d2c290 in the T-721 run_by run, its prerequisites WP-048 and WP-056 landed, and its parity scope was delivered by WP-057 slices T-713, T-718 and T-726 (Plant and Network Intelligence, oversight, pipeline)."
     },
     "WP-097": {
       "status": "done",

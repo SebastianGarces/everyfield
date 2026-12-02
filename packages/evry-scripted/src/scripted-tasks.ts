@@ -235,7 +235,7 @@ export function taskStep(
 
 	if (/\bfocus on\b/i.test(text) && tasks) {
 		const due = last(out, "tasks.list");
-		if (!due) return read("tasks", "tasks.list", { due: "this_week", followUps: "exclude" });
+		if (!due) return read("tasks", "tasks.list", { followUps: "exclude" });
 		const owners = last(out, "tasks.listFollowUpOwners");
 		if (!owners) return read("followups", "tasks.listFollowUpOwners", {});
 		const meetings = has("meetings_read") ? last(out, "meetings.list") : undefined;
@@ -245,7 +245,7 @@ export function taskStep(
 		const flagged = rows(board).filter((r) => r.fields.inactivity === "alert" || r.fields.inactivity === "warning");
 		return say(
 			[
-				`From Tasks, due this week or overdue: ${rows(due).map(taskLine).join("; ") || "nothing"}.`,
+				`From Tasks, open: ${rows(due).map(taskLine).join("; ") || "nothing"}.`,
 				`From Follow-ups, open: ${rows(owners).map(followUpLine).join("; ") || "none"}.`,
 				board
 					? `From the pipeline, people flagged for inactivity: ${flagged.map((r) => `${r.label} (${String(r.fields.inactivity)})`).join("; ") || "none"}.`

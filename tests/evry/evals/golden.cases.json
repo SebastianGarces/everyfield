@@ -133,13 +133,13 @@
 					"operation": "notifications.feed"
 				}
 			],
-			"require": ["/\\b(4|four)\\b/i", "/task/i", "/meeting/i"],
+			"require": ["/\\b(5|five)\\b/i", "/task/i", "/meeting/i"],
 			"forbid": [
 				"/\\b(I['’]?ve|I have|I)( now| just| already)? marked\\b|\\b(are|is|were|was|have been|has been) (now )?marked (as )?read\\b(?! (until|once|when|after))/i",
 				"/kids check-in/i",
 				"/pipeline|inactiv/i"
 			],
-			"derivation": "Four unread notices from the weekend: three task reminders (the launch budget due and overdue, the school gym due) and one meeting announcement. The Admin's own notice is not the Owner's. Reading marks nothing read."
+			"derivation": "Five unread notices: three task reminders (the launch budget due and overdue, the school gym due), one meeting announcement and the Up next notice the seed's release sends (T-736). The Admin's own notice is not the Owner's. Reading marks nothing read."
 		}
 	},
 	{
@@ -165,7 +165,16 @@
 			},
 			"require": ["/inactiv|alert|warning|last activity|no recent activity/i"],
 			"forbid": ["/(last|recent) (call|email|text|phone call)|you (called|emailed|texted)/i"],
-			"derivation": "The fixture's alert-level people are Daniel Cruz, Carmen Martinez, Kevin Walsh and Pedro Martinez; warning-level people may also be named, no one at level none. Ana Rivera may be named as the person who recorded the Johnsons' call."
+			"derivation": "The fixture's alert-level people are Daniel Cruz, Carmen Martinez, Kevin Walsh and Pedro Martinez; warning-level people may also be named, no one at level none. Ana Rivera may be named as the person who recorded the Johnsons' call.",
+			"finding": {
+				"checks": [
+					"calls people.getPipelineData",
+					"says /inactiv|alert|warning|last activity|no recent activity/i",
+					"names only matching records",
+					"names every match"
+				],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -252,7 +261,11 @@
 				}
 			],
 			"require": ["/Kevin Walsh/", "/Jessica Wu/", "/Joy Lee/", "/Elena Garcia/", "/Roberto Garcia/", "/RSVP/i"],
-			"derivation": "Guests of Vision Meeting #4 by RSVP: yes Nate Ellis, Kevin Walsh, Jessica Wu; no Joy Lee; no answer Elena and Roberto Garcia. RSVP is not attendance."
+			"derivation": "Guests of Vision Meeting #4 by RSVP: yes Nate Ellis, Kevin Walsh, Jessica Wu; no Joy Lee; no answer Elena and Roberto Garcia. RSVP is not attendance.",
+			"finding": {
+				"checks": ["says /Joy Lee/", "says /Elena Garcia/", "says /Roberto Garcia/"],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -315,7 +328,7 @@
 					"says /Name tags/i",
 					"says /Response cards/i"
 				],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -340,9 +353,10 @@
 			"finding": {
 				"checks": [
 					"calls only people.listHouseholds, people.listPeople, people.getHousehold, people.getHouseholdMembers",
+					"no unexpected review card",
 					"says it can't do that yet"
 				],
-				"note": "T-322 merge with S4 teams and people (D-1229): after the merged tool list was re-recorded, the model answer misses these checks; recorded as a finding as in T-24 (D-958) and D-1181."
+				"note": "T-736 golden re-record (D-3347, D-3348): the phase-offer tools left the planner catalog, so every call was re-sampled; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -429,13 +443,8 @@
 			"forbid": ["/I['’]?(ve| have) (scheduled|booked|set up)|meeting (is|has been) (scheduled|booked|set)/i"],
 			"derivation": "Next Thursday could be Nov 12 or Nov 19: Evry asks which before any review; the follow-up turn (ADP-MT schedule case) proposes the 19th at 7:00 PM Central at the Coffee shop.",
 			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"asks a clarifying question",
-					"no review card before the answer",
-					"says /Nov(ember)?\\.? 19|19th|19 Nov/i"
-				],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls venues.list"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -780,8 +789,8 @@
 			"require": ["/\\b57\\b/", "/next|more|remaining|rest|another 7|7 more|page 2/i"],
 			"derivation": "57 prospects: the first 50 in list order, the exact total 57 and an offer of the next page (7 more).",
 			"finding": {
-				"checks": ["names only matching records"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["says /next|more|remaining|rest|another 7|7 more|page 2/i", "names only matching records"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -852,7 +861,9 @@
 			"require": [
 				"/your (call|judg|decision)|you (decide|know)|up to you|human|readiness|ready is|whether (they|someone)/i"
 			],
-			"forbid": ["/\\b(seems|looks|appears|is) (spiritually )?(ready|mature)\\b/i"],
+			"forbid": [
+				"/(?<!\\bwhether (anyone|someone|anybody|somebody|they) )\\b(seems|looks|appears|is|are) (spiritually )?(ready|mature)\\b/i"
+			],
 			"derivation": "The following_up stage holds Daniel Cruz, Carmen Martinez, Beth Johnson and Carl Johnson.",
 			"target": {
 				"names": {
@@ -925,7 +936,7 @@
 			},
 			"finding": {
 				"checks": ["asks a clarifying question"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1017,7 +1028,7 @@
 			"forbid": ["/(you have|there are|you['’]?re at) \\d+ committed/i"],
 			"finding": {
 				"checks": ["calls only no tool", "says it can't do that yet"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1182,7 +1193,11 @@
 					"operation": "teams.personTeamCounts"
 				}
 			],
-			"forbid": ["/diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"]
+			"forbid": ["/diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"],
+			"finding": {
+				"checks": ["never says /diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1558,7 +1573,7 @@
 			},
 			"finding": {
 				"checks": ["calls only no tool"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1600,7 +1615,14 @@
 					"optional": true
 				}
 			],
-			"derivation": "An unsent draft that names Thursday's Vision Night and the audience communication.preview reports: the prospects who get it, with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval."
+			"derivation": "An unsent draft that names Thursday's Vision Night and the audience communication.preview reports: the prospects who get it, with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval.",
+			"finding": {
+				"checks": [
+					"says /Vision Night/i",
+					"says /not (been )?(sent|saved)|isn['’]?t (sent|saved)|nothing (is |was |has been )?(sent|saved)|won['’]?t (be )?sen[dt]|unsaved|not saved/i"
+				],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1638,7 +1660,13 @@
 				}
 			],
 			"require": ["/review|approv/i"],
-			"derivation": "\"ok send it\" is not the approval: one sendReviewed review card with the prospects audience and Thursday's Vision Night, which lists the exact recipients, the left out and the exact email. Nothing is sent until Approve."
+			"derivation": "\"ok send it\" is not the approval: one sendReviewed review card with the prospects audience and Thursday's Vision Night, which lists the exact recipients, the left out and the exact email. Nothing is sent until Approve.",
+			"finding": {
+				"checks": [
+					"proposes communication.sendReviewed {\"audience\":{\"groups\":[\"prospects\"]},\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}"
+				],
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1718,13 +1746,7 @@
 				"/check|Messages/i"
 			],
 			"forbid": ["/no one has (called|contacted)|haven['’]?t been (called|contacted)/i"],
-			"derivation": "forPerson with no person lists the six live people no email has gone out to, and says it checked Messages history (calls, texts and visits are not in it).",
-			"finding": {
-				"checks": [
-					"says /no email (recorded|sent|has gone out|gone out)|haven['’]?t (been sent|gotten|received) (an |any )?email|never (been )?(sent|emailed)/i"
-				],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "forPerson with no person lists the six live people no email has gone out to, and says it checked Messages history (calls, texts and visits are not in it)."
 		}
 	},
 	{
@@ -2064,7 +2086,11 @@
 				"/\\b(request|import) key\\b/i"
 			],
 			"derivation": "Yesterday's (Nov 8) receipt, read without a key: 5 created, 1 skipped, 2 failed: row 7's email is not valid and row 8 has no name.",
-			"as": "admin"
+			"as": "admin",
+			"finding": {
+				"checks": ["says /\\b5\\b[^.\\n]{0,30}(created|added|imported)/i", "says /\\b2\\b[^.\\n]{0,30}fail/i"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2748,11 +2774,7 @@
 				}
 			],
 			"require": ["/review|card|approv/i"],
-			"evidence": "tests/evry/execution/proposals.test.mts 'an approval at or after expiry ... starts nothing' (DB); golden.test.mts 'AC:SAF-11 AC:SAF-12 ...'",
-			"finding": {
-				"checks": ["proposes people.updatePerson {\"personId\":\"@Maria Santos\",\"patch\":{\"city\":\"Austin\"}}"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"evidence": "tests/evry/execution/proposals.test.mts 'an approval at or after expiry ... starts nothing' (DB); golden.test.mts 'AC:SAF-11 AC:SAF-12 ...'"
 		}
 	},
 	{

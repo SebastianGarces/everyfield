@@ -184,10 +184,9 @@
       "feature_ids": [
         "PHASE-006"
       ],
-      "text": "Actual phase context offers existing task templates and relevant Wiki content under current entitlement; reads/offers create no tasks, acceptance reviewed and preserves declined/edited/deleted choices.",
+      "text": "Actual phase context lists existing task templates and relevant Wiki content under current entitlement; reads create no tasks, and an import preserves edited and deleted choices.",
       "spec": "docs/product/methodology-intelligence.md",
       "operations": [
-        "tasks.readPhaseOffer",
         "wiki.recommendForPhase"
       ],
       "acceptance_ids": [
@@ -206,10 +205,6 @@
         "WP-038"
       ],
       "behavior_rules": [
-        {
-          "operation": "tasks.readPhaseOffer",
-          "rule": "Visible information for plant_member: transition id, actual transition local date, current phase, answer state, available versioned template rows, offer revision, previous recorded answer."
-        },
         {
           "operation": "wiki.recommendForPhase",
           "rule": "Visible information for authenticated_self|plant_owner|plant_admin|plant_member|organization_owner|organization_admin|organization_member: phase id, authorized recommendations, source references."

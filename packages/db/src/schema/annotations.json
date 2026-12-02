@@ -20380,6 +20380,130 @@
 				}
 			},
 			"foreignKeys": {}
+		},
+		"up_next_plant": {
+			"table": {
+				"name": "up_next_plant",
+				"domain": "tasks",
+				"purpose": "Per church plant Up next bookkeeping: how many releases it has had, when the release sweep last looked at it, and the phase whose ready card an Owner or Admin dismissed (T-736).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-019"],
+				"replaces": [],
+				"producer_work_packages": ["WP-026"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-026"],
+					"rule": "T-736 Up next through Drizzle Kit."
+				},
+				"feature_ids": ["PHASE-006", "TSK-009", "TSK-010"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tasks",
+				"invariants": ["releases only grows.", "dismissed_phase and dismissed_at are set and cleared together."],
+				"revision": "One row per plant, updated in place by a release, the sweep or a dismissal.",
+				"idempotency": "A release that finds nothing new leaves releases unchanged.",
+				"deletion": "Holds suggestion bookkeeping only; goes with its plant.",
+				"physical_verified": false
+			},
+			"columns": {
+				"plant_id": {
+					"note": ""
+				},
+				"releases": {
+					"note": "Count of Up next releases so far; the next release takes releases+1 as its number and its notice revision."
+				},
+				"notified": {
+					"note": "The last release number whose notices were sent; the cron's Up next step sends the rest."
+				},
+				"swept_at": {
+					"note": "When the release sweep last ran for this plant."
+				},
+				"dismissed_phase": {
+					"note": "The phase whose phase-ready card was dismissed; cleared when the sweep sees one of that phase's signs not Met."
+				},
+				"dismissed_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Up next bookkeeping goes with its plant."
+					}
+				}
+			}
+		},
+		"up_next_step": {
+			"table": {
+				"name": "up_next_step",
+				"domain": "tasks",
+				"purpose": "One row per suggested Wiki step released into a church plant's Up next, with what released it and the Owner or Admin answer Later or Not for us (T-736).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-019"],
+				"replaces": [],
+				"producer_work_packages": ["WP-026"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-026"],
+					"rule": "T-736 Up next through Drizzle Kit."
+				},
+				"feature_ids": ["PHASE-006", "TSK-009", "TSK-010"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tasks",
+				"invariants": [
+					"A step is released at most once per plant (primary key).",
+					"At most 3 steps are released per plant in any 7 days; a Later step that comes back is not released again.",
+					"Added steps are not stored here: a task with the step's step_key, live or deleted, keeps the step out of Up next."
+				],
+				"revision": "Inserted by a release; answer columns change on Later, Not for us and undo.",
+				"idempotency": "The primary key makes a repeated release of the same step a no-op.",
+				"deletion": "Holds suggestion state only; goes with its plant.",
+				"physical_verified": false
+			},
+			"columns": {
+				"plant_id": {
+					"note": ""
+				},
+				"step_key": {
+					"note": "The steps.json key of the released step."
+				},
+				"phase": {
+					"note": "The plant's phase when the step was released."
+				},
+				"cause": {
+					"note": "What released the step: phase entry, Launch Sunday set, first Vision Meeting finalized, another step, or a phase sign."
+				},
+				"release_number": {
+					"note": "The plant's release this step came in; one notice per release."
+				},
+				"after_move": {
+					"note": "True when the release was made by a phase move."
+				},
+				"released_at": {
+					"note": "When the step was released; the weekly limit counts these."
+				},
+				"answer": {
+					"note": "later or declined; null while the step is open in Up next."
+				},
+				"answered_at": {
+					"note": ""
+				},
+				"answered_phase": {
+					"note": "The plant's phase when Later or Not for us was chosen; a Later step returns at a phase move."
+				}
+			},
+			"foreignKeys": {
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Released steps go with their plant."
+					}
+				}
+			}
 		}
 	}
 }

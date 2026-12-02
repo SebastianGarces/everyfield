@@ -671,6 +671,7 @@ test("AC:REF-CASE-004 twenty checklists and nine Launch milestones with twenty-t
 	const [{ revision: plantRevision } = assert.fail("plant")] = await rows<{ revision: string }>(
 		sql`SELECT revision::text AS revision FROM plant WHERE id=${R.id}`,
 	);
+	const beforeMove = await footprint();
 	ok(
 		await phases.transition(runtime, owner, {
 			requestKey: randomUUID(),
@@ -678,18 +679,7 @@ test("AC:REF-CASE-004 twenty checklists and nine Launch milestones with twenty-t
 			input: { toPhase: 2, reason: "The core group is ready for the next phase" },
 		}),
 	);
-	const [moved] = await rows<{ id: string }>(
-		sql`SELECT id FROM phase_transition WHERE plant_id=${R.id} ORDER BY occurred_at DESC, id DESC LIMIT 1`,
-	);
-	const offered = await footprint();
-	const declined = ok(
-		await withTaskWrite(runtime, owner, (tx, ctx) =>
-			tasks.declinePhaseOffer(tx, ctx, { requestKey: randomUUID(), input: { transitionId: moved!.id } }),
-		),
-	);
-	assert.equal(declined.answer.answer, "declined");
-	assert.equal(declined.created.length, expected.result.declined_offer_new_rows);
-	assert.equal((await footprint()).tasks - offered.tasks, expected.result.declined_offer_new_rows);
+	assert.equal((await footprint()).tasks - beforeMove.tasks, expected.result.declined_offer_new_rows);
 });
 
 test("AC:REF-CASE-005 ten team templates package; importing only Worship maps no custom team of the same name, forces no other team and keeps a renamed team, with eight areas and a separate Prayer Leader", async () => {

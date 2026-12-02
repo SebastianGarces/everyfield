@@ -12,7 +12,8 @@ import { ActivityCard, CardFailed, CardLoading, LaunchCard, MetricsCards, Metric
 import { GetStarted, QuickActions } from "./client.tsx";
 import { IntelligenceCard } from "./IntelligenceCard.tsx";
 import { overviewSubtitle } from "./model.ts";
-import { loadActivity, loadFrame, loadIntelligence, loadLaunch, loadMetrics } from "./server.ts";
+import { loadActivity, loadFrame, loadIntelligence, loadLaunch, loadMetrics, loadUpNext } from "./server.ts";
+import { UpNextCard } from "./UpNext.tsx";
 
 export const overviewMetadata: Metadata = { title: "Overview", robots: { index: false, follow: false } };
 
@@ -53,6 +54,11 @@ export async function OverviewPage() {
 			/>
 			{ready ? <GetStarted frame={ready} /> : null}
 			{failed ? <CardFailed what="Your next steps" loaded={failed} /> : null}
+			{ready && ready.role !== "member" ? (
+				<Suspense fallback={<CardLoading label="Up next" height={240} />}>
+					<UpNextSection />
+				</Suspense>
+			) : null}
 			<Suspense fallback={<MetricsLoading />}>
 				<Metrics />
 			</Suspense>
@@ -76,6 +82,11 @@ export async function OverviewPage() {
 	);
 }
 
+async function UpNextSection() {
+	const loaded = await loadUpNext();
+	if (loaded.status === "ok") return <UpNextCard data={loaded.value} />;
+	return loaded.status === "denied" ? null : <CardFailed what="Up next" loaded={loaded} />;
+}
 async function Metrics() {
 	return <MetricsCards loaded={await loadMetrics()} />;
 }

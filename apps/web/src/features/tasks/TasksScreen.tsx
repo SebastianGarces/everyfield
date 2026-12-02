@@ -107,7 +107,6 @@ import {
 	type TaskItem,
 	type TaskQuery,
 	type BulkResult,
-	type OpenOffer,
 	type DueInput,
 	type Prerequisite,
 	type Rule,
@@ -128,7 +127,6 @@ import {
 	type TaskForm,
 	type TasksPageState,
 } from "./TasksScreen.store.ts";
-import { PhaseOffer } from "./PhaseOffer.tsx";
 import { Templates } from "./Templates.tsx";
 import { READ_FAILED } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -138,7 +136,6 @@ export type TasksAnswer = {
 	page: { items: TaskItem[]; total: number; page: number };
 	counts: TaskCounts;
 	opened: TaskLoad | null;
-	offer: OpenOffer | null;
 };
 
 const GROUP: Record<Group["key"], { label: string; tone: "risk" | "measured" | "unknown" | "positive" } | null> = {
@@ -796,9 +793,6 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 					</>
 				}
 			/>
-			{admin && loaded.offer ? (
-				<PhaseOffer key={loaded.offer.transition.id} initial={loaded.offer} year={year} onAdded={addTasks} />
-			) : null}
 			<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
 				<Card className="gap-2 px-[18px]">
 					<Toolbar query={query} go={go} admin={admin} rows={items} />

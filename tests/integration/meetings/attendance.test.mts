@@ -237,7 +237,7 @@ test("INV-statements: finalizing 500 attendees sends the same statements as fina
 		await meeting("vision_meeting", "2026-09-17T23:00:00Z"),
 		many.map((r) => r.id),
 	);
-	assert.equal(one, 5);
+	assert.equal(one, 6);
 	assert.equal(fiveHundred, one);
 });
 
@@ -1096,7 +1096,7 @@ test("INV-statements: a finalize preview runs the command once and saves nothing
 	assert.equal((await one(sql`SELECT finalized_at FROM meeting WHERE id=${m}`)).finalized_at, null);
 	assert.deepEqual(await work(m), []);
 	assert.equal(await revision(m), request.expectedRevision);
-	assert.equal(preview.statements, 6);
+	assert.equal(preview.statements, 7);
 	assert.deepEqual(
 		ok(await write(owner, writer.finalizeAttendance, request)).classifications,
 		ok(preview.value).classifications,

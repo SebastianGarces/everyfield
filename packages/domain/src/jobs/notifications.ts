@@ -90,6 +90,7 @@ const policy = {
 	residency_feedback: { category: "residency", purpose: "residency_feedback", source: "development_enrollment" },
 	answer_review: { category: "review", purpose: "answer_review", source: "answer_review" },
 	scheduled_email_unsubscribe: { category: "communication", purpose: "communication_unsubscribed", source: null },
+	up_next: { category: "task", purpose: "up_next", source: null },
 } as const;
 export function createNotificationService(config: {
 	mail: ReturnType<typeof createMailService>;

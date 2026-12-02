@@ -31,5 +31,4 @@ export const GET = defineReads(plantSeat, "access_denied", (get) => ({
 	preview: get(c.previewTemplateRequest, (viewer, v) =>
 		readTx("tasks", async (tx) => outcomeOf(await templates.previewTemplate(tx, viewer.authority, v))),
 	),
-	offer: get(c.readPhaseOfferRequest, (viewer, v) => readTx("tasks", (tx) => reader.offer(tx, viewer, v.transitionId))),
 }));

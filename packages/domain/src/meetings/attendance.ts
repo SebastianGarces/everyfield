@@ -18,6 +18,7 @@ import {
 } from "../tasks/index.ts";
 import { assigneeList, idsOf, sortPeople } from "../tasks/assignees.ts";
 import { TaskRefusal } from "../tasks/core.ts";
+import { releaseUpNext } from "../tasks/upnext.ts";
 import {
 	command,
 	deny,
@@ -706,10 +707,12 @@ async function settle(
 		reason: input.reason,
 		metadata: { event: mode === "finalize" ? "attendance_finalized" : "attendance_reconciled" },
 	};
+	const first = vision && mode === "finalize" && !f.finalized_at;
 	return {
 		change,
 		after: async () => {
 			for (const a of after) await a();
+			if (first) await releaseUpNext(tx, w.plant.id);
 		},
 	};
 }

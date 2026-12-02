@@ -21,6 +21,7 @@ blob that can match a push-protection pattern by chance. `recorder.test.mts` (`t
 | `classify.test.mts`      | `classify.cases.json`                                                                                                    | `evry.classifyRequest` labels                                                               |
 | `households.test.mts`    | `households.cases.json`                                                                                                  | Household tool selection and the household list answer                                      |
 | `followups.test.mts`     | `followups.cases.json`                                                                                                   | Follow-up suggestions never name the signed-in user                                         |
+| `week.test.mts`          | `week.cases.json`                                                                                                        | MON-01 on a Sunday: undated tasks owned by another account are in the week plan             |
 | `settings.test.mts`      | `settings.cases.json`                                                                                                    | Seat, Settings, sharing, connection, account and organization tools (scripted model)        |
 | `connections.test.mts`   | `connections.cases.json` (21 cases)                                                                                      | Settings reads and changes, link invitations, link history and the own photo (scripted)     |
 | `documents.test.mts`     | `documents.cases.json` (17 cases)                                                                                        | Documents written, changed and made from templates, and downloads (scripted model)          |
@@ -229,20 +230,18 @@ the same afterwards. The recorded suites leave these tools out too.
 
 ## The task plan suite (scripted model)
 
-`task-plan.test.mts` scores six reviewed writes (T-347, WP-068) on the scripted model
-(`packages/evry-scripted/src/scripted-task-plan.ts`), not a recording (D-1997): accepting every checklist of the phase
-offer (`tasks.acceptPhaseOffer`), accepting some and declining the rest (`tasks.answerPhaseOffer`, which answers as the
-Tasks page's offer does, D-1996), declining them all (`tasks.declinePhaseOffer`), importing named items of one checklist
+`task-plan.test.mts` scores three reviewed writes (T-347, WP-068) on the scripted model
+(`packages/evry-scripted/src/scripted-task-plan.ts`), not a recording (D-1997): importing named items of one checklist
 (`tasks.importTemplate`), handing one seat's open follow-ups to another (`tasks.executeHandoff`) and setting what a task
-waits on (`tasks.replacePrerequisites`). It runs on the golden church (`goldenChurch()`), whose phase 1 offer from the
-Aug 3 move is open, plus one fixture row: Ana's attempted call to Daniel Cruz, so the handoff has contact history to
-leave unchanged. Each case is a real turn (`runTurn`) with the real catalog, reads and review card; a case with
-`approve` is approved and its effect runs once through the WP-031 queue, and its `check` reads the result back through
-the readers the Tasks and Follow-ups pages use. `setup: openOffer` reopens the offer before a case. `between` changes
-the offer or the task natively after the card is shown, and the approval must end refused (`offer_answered`,
-`revision_conflict`) with nothing created. The suite also holds the refusals: an answered offer, an item the checklist
-doesn't hold, a handoff to a seat that can't own follow-ups or from an Owner, a cycle and a checklist row, a Member
-(only an Owner or Admin, D-1998) and an organization seat. The recorded suites leave these six writes out too.
+waits on (`tasks.replacePrerequisites`). The phase offer writes left with the offer (T-736: Up next replaced it). It
+runs on the golden church (`goldenChurch()`) plus one fixture row: Ana's attempted call to Daniel Cruz, so the handoff
+has contact history to leave unchanged. Each case is a real turn (`runTurn`) with the real catalog, reads and review
+card; a case with `approve` is approved and its effect runs once through the WP-031 queue, and its `check` reads the
+result back through the readers the Tasks and Follow-ups pages use. `between` changes the task natively after the card
+is shown, and the approval must end refused (`revision_conflict`) with nothing changed. The suite also holds the
+refusals: an item the checklist doesn't hold, a handoff to a seat that can't own follow-ups or from an Owner, a cycle
+and a checklist row, a Member (only an Owner or Admin, D-1998) and an organization seat. The recorded suites leave these
+three writes out too.
 
 ## The phase readiness suite (scripted model)
 

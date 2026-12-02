@@ -1,0 +1,302 @@
+{
+	"model": "gpt-6-luna",
+	"recordedAt": "2026-12-02T02:12:48.557Z",
+	"spend": {
+		"newCalls": 2,
+		"newMicroUsd": 7296,
+		"allCalls": 2,
+		"allMicroUsd": 7296
+	},
+	"calls": {
+		"1d13d11f30ddf8e7": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_01ca9bfa1e9b3b28016b0f7e9b51d887d2adf582d869a80a96",
+					"timestamp": "2026-12-02T02:12:43.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_04b14c0926144198809fd5bc82a90e4c",
+					"toolName": "tasks_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_04b14c0926144198809fd5bc82a90e4c",
+					"delta": "{\"operation\": \"tasks.list\", \"input\": {}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_04b14c0926144198809fd5bc82a90e4c"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_04b14c0926144198809fd5bc82a90e4c",
+					"toolName": "tasks_read",
+					"input": "{\"operation\": \"tasks.list\", \"input\": {}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_01ca9bfa1e9b3b28016b0f7e9c30ac87d2a4823b8ffe3dc7b8"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_e8bdb32d911a4042b9a882b6e5e13f55",
+					"toolName": "meetings_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_e8bdb32d911a4042b9a882b6e5e13f55",
+					"delta": "{\"operation\": \"meetings.list\", \"input\": {\"window\": \"upcoming\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_e8bdb32d911a4042b9a882b6e5e13f55"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_e8bdb32d911a4042b9a882b6e5e13f55",
+					"toolName": "meetings_read",
+					"input": "{\"operation\": \"meetings.list\", \"input\": {\"window\": \"upcoming\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_01ca9bfa1e9b3b28016b0f7e9cc72487d292a4149ddcef06a8"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_7f38e57d00ad418ab9aeba92de47e5c4",
+					"toolName": "followups_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_7f38e57d00ad418ab9aeba92de47e5c4",
+					"delta": "{\"operation\": \"tasks.listFollowUpOwners\", \"input\": {}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_7f38e57d00ad418ab9aeba92de47e5c4"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_7f38e57d00ad418ab9aeba92de47e5c4",
+					"toolName": "followups_read",
+					"input": "{\"operation\": \"tasks.listFollowUpOwners\", \"input\": {}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_01ca9bfa1e9b3b28016b0f7e9cc72487d2a171821637bacae9"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_27f5e14667694e8c8574d677437860be",
+					"toolName": "peopleOrganization_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_27f5e14667694e8c8574d677437860be",
+					"delta": "{\"operation\": \"people.getPipelineData\", \"input\": {}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_27f5e14667694e8c8574d677437860be"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_27f5e14667694e8c8574d677437860be",
+					"toolName": "peopleOrganization_read",
+					"input": "{\"operation\": \"people.getPipelineData\", \"input\": {}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_01ca9bfa1e9b3b28016b0f7e9cc72887d298d89e96d6fd17b1"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_230c2bdaf2664a7caf0c3dbf6aa98632",
+					"toolName": "dashboard_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_230c2bdaf2664a7caf0c3dbf6aa98632",
+					"delta": "{\"operation\": \"dashboard.availableActions\", \"input\": {}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_230c2bdaf2664a7caf0c3dbf6aa98632"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_230c2bdaf2664a7caf0c3dbf6aa98632",
+					"toolName": "dashboard_read",
+					"input": "{\"operation\": \"dashboard.availableActions\", \"input\": {}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_01ca9bfa1e9b3b28016b0f7e9cc72887d2bad0a821d6328a64"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34098,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 34095
+						},
+						"outputTokens": {
+							"total": 130,
+							"text": 130,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 34098,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 34095,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 34095,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 130,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 34228
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_01ca9bfa1e9b3b28016b0f7e9b51d887d2adf582d869a80a96",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34098,
+				"output": 130
+			}
+		},
+		"ec2a616af55b7c31": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_06a8dc514eb1d01e016b0f7e9d1b6487d2bc480931d63e8daf",
+					"timestamp": "2026-12-02T02:12:45.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_06a8dc514eb1d01e016b0f7e9ee5d887d2bfa9df0193fb57cf:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_06a8dc514eb1d01e016b0f7e9ee5d887d2bfa9df0193fb57cf"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_06a8dc514eb1d01e016b0f7e9ee5d887d2bfa9df0193fb57cf:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_06a8dc514eb1d01e016b0f7e9ee5d887d2bfa9df0193fb57cf"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_06a8dc514eb1d01e016b0f7e9eea1c87d29908b98764296362",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_06a8dc514eb1d01e016b0f7e9eea1c87d29908b98764296362",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_06a8dc514eb1d01e016b0f7e9eea1c87d29908b98764296362",
+					"delta": "Here are the records to consider this week, **without ranking them**:\n\n- **Overview:** No next steps are currently offered. The church is in **Phase 1, Core group development**.\n- **Open tasks — 5 total, including 2 person follow-ups:**\n  - Book the school gym for launch Sunday — owner: Lena Park; no due date recorded.\n  - Order welcome cards — owner: Lena Park; no due date recorded.\n  - Draft the first-year budget — owner: Lena Park; no due date recorded.\n- **Open follow-ups — 2** (included in the task total above):\n  - James Okafor — owner: Lena Park; no due date recorded.\n  - Leo Pratt — owner: Lena Park; no due date recorded.\n- **Upcoming meetings:** None recorded.\n- **Pipeline:** 5 people total: 2 prospects (Leo Pratt, with an open follow-up; Mia Hall, with no open follow-up), 1 in following_up (James Okafor, with an open follow-up), and 2 in the core_group column—1 at core_group (Lena Park) and 1 at leader (you). The stage shows where someone is, not whether they’re ready for a next step."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_06a8dc514eb1d01e016b0f7e9eea1c87d29908b98764296362",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_06a8dc514eb1d01e016b0f7e9eea1c87d29908b98764296362",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 35915,
+							"noCache": 3,
+							"cacheRead": 34095,
+							"cacheWrite": 1817
+						},
+						"outputTokens": {
+							"total": 459,
+							"text": 265,
+							"reasoning": 194
+						},
+						"raw": {
+							"input_tokens": 35915,
+							"input_tokens_details": {
+								"cached_tokens": 34095,
+								"cache_write_tokens": 1817,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 1817,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 459,
+							"output_tokens_details": {
+								"reasoning_tokens": 194
+							},
+							"total_tokens": 36374
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_06a8dc514eb1d01e016b0f7e9d1b6487d2bc480931d63e8daf",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 35915,
+				"output": 459
+			}
+		}
+	}
+}
