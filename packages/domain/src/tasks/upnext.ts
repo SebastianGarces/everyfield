@@ -58,10 +58,6 @@ const PLAN = JSON.stringify(
 				];
 	}),
 );
-// The plant-level source of each article (preferred source, falling through the source order, never a
-// person's choice) decides whose list Up next draws from: an organization version's published list replaces
-// Everyfield's steps on that article, rewording them (same key), dropping the ones it removed and adding its own
-// at the article's phase, after Everyfield's steps of that article (D-3319, D-3320).
 function effectiveCtes(access: CorpusAccess): SQL {
 	return sql`${corpusCtes(access, { kind: "current" })},
 	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text,article uuid)),
@@ -255,7 +251,7 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				const steps = [
 					...listed.filter((s) => s.phase === phase),
 					...listed.filter((s) => s.phase !== phase),
-				].map(({ phase: _, ...s }) => s);
+				];
 				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 				const catalog = await readCatalog();
 				const current = catalog.phases[phase] ?? deny("unavailable");

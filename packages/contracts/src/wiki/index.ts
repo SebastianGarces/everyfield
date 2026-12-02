@@ -2,7 +2,7 @@ import { z } from "zod";
 import { commandEnvelope } from "../common/writes.ts";
 import { requestKey, safeError, type Reply } from "../common/values.ts";
 import { phaseNumber as phase } from "../phases/index.ts";
-import { stepList } from "../tasks/templates.ts";
+import { stepList } from "../tasks/index.ts";
 
 export const wikiError = safeError;
 export type WikiError = z.infer<typeof wikiError>;
