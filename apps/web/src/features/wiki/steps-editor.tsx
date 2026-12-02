@@ -17,6 +17,7 @@ export type StepsView = {
 const EMPTY_TASK = "Add a task name, or remove this row.";
 const ONE_LINE = "Keep this to one line.";
 
+type Field = "task" | "reason";
 type Row = { uid: string; step: ListedStep };
 type Removed = { step: ListedStep; at: number };
 type List = {
@@ -24,14 +25,14 @@ type List = {
 	removed: Removed[];
 	next: number;
 	checked: boolean;
-	focus: { uid: string; n: number } | null;
+	focus: { uid: string; n: number; field: Field } | null;
 };
 type Change =
 	| { type: "edit"; uid: string; step: ListedStep }
 	| { type: "remove"; uid: string }
 	| { type: "restore"; index: number }
 	| { type: "add"; key: string }
-	| { type: "check"; uid: string | null };
+	| { type: "check"; uid: string | null; field: Field };
 
 const same = (a: ListedStep, b: ListedStep) =>
 	a.title === b.title && a.reason === b.reason && a.subtasks.join("\n") === b.subtasks.join("\n");
@@ -63,7 +64,7 @@ function seed(view: StepsView): List {
 	};
 }
 
-const focusOn = (list: List, uid: string) => ({ uid, n: (list.focus?.n ?? 0) + 1 });
+const focusOn = (list: List, uid: string, field: Field = "task") => ({ uid, n: (list.focus?.n ?? 0) + 1, field });
 
 function edit(list: List, change: Change): List {
 	if (change.type === "edit")
@@ -97,7 +98,7 @@ function edit(list: List, change: Change): List {
 		const step = { key: change.key, title: "", description: "", reason: "", subtasks: [] };
 		return { ...list, rows: [...list.rows, { uid, step }], next: list.next + 1, focus: focusOn(list, uid) };
 	}
-	return { ...list, checked: true, focus: change.uid ? focusOn(list, change.uid) : list.focus };
+	return { ...list, checked: true, focus: change.uid ? focusOn(list, change.uid, change.field) : list.focus };
 }
 
 export function useStepList(view: StepsView) {
@@ -108,7 +109,8 @@ export function useStepList(view: StepsView) {
 		steps: () => list.rows.map((r) => cleanStep(r.step)),
 		check: () => {
 			const bad = list.rows.find((r) => rowProblem(r.step));
-			change({ type: "check", uid: bad?.uid ?? null });
+			const field = bad && !rowProblem(bad.step)?.task ? "reason" : "task";
+			change({ type: "check", uid: bad?.uid ?? null, field });
 			return !bad;
 		},
 	};
@@ -186,7 +188,7 @@ export function StepsEditor({
 								index={index}
 								tag={tagOf(row.step, everyfield, organization)}
 								problem={list.checked ? rowProblem(row.step) : null}
-								focus={list.focus?.uid === row.uid ? list.focus.n : 0}
+								focus={list.focus?.uid === row.uid ? list.focus : null}
 								readOnly={readOnly}
 								disabled={disabled}
 								onChange={(step) => change({ type: "edit", uid: row.uid, step })}
@@ -248,18 +250,24 @@ function StepRow({
 	index: number;
 	tag: ReturnType<typeof tagOf>;
 	problem: ReturnType<typeof rowProblem>;
-	focus: number;
+	focus: { n: number; field: Field } | null;
 	readOnly: boolean;
 	disabled: boolean;
 	onChange: (step: ListedStep) => void;
 	onRemove: () => void;
 }) {
-	const focusTask = useFocusRequest<HTMLInputElement>(problem?.reason && !problem.task ? 0 : focus);
-	const focusReason = useFocusRequest<HTMLTextAreaElement>(problem?.reason && !problem.task ? focus : 0);
+	const focusRow = useFocusRequest<HTMLFieldSetElement>(
+		focus?.n ?? 0,
+		focus?.field === "reason" ? reasonField : taskField,
+	);
 	const step = row.step;
 	const subtasks = step.subtasks.length < STEP_LIMITS.subtasks && !readOnly ? [...step.subtasks, ""] : step.subtasks;
 	return (
-		<fieldset className="flex flex-col gap-4 rounded-card border border-line px-4 py-4" disabled={disabled || readOnly}>
+		<fieldset
+			ref={focusRow}
+			className="flex flex-col gap-4 rounded-card border border-line px-4 py-4"
+			disabled={disabled}
+		>
 			<legend className="sr-only">Task {index + 1}</legend>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<Tag tone={tag.tone}>{tag.label}</Tag>
@@ -278,7 +286,7 @@ function StepRow({
 			</div>
 			<Field label="Task" error={problem?.task}>
 				<Input
-					ref={focusTask}
+					data-field="task"
 					value={step.title}
 					maxLength={STEP_LIMITS.title}
 					readOnly={readOnly}
@@ -288,7 +296,7 @@ function StepRow({
 			</Field>
 			<Field label="Why it helps (one line)" error={problem?.reason}>
 				<Textarea
-					ref={focusReason}
+					data-field="reason"
 					value={step.reason}
 					rows={2}
 					readOnly={readOnly}
@@ -324,4 +332,6 @@ function StepRow({
 	);
 }
 
+const taskField = (row: HTMLFieldSetElement) => row.querySelector<HTMLElement>('[data-field="task"]');
+const reasonField = (row: HTMLFieldSetElement) => row.querySelector<HTMLElement>('[data-field="reason"]');
 const pick = (base: ListedStep) => ({ title: base.title, reason: base.reason, subtasks: [...base.subtasks] });
