@@ -104,6 +104,8 @@ const TASK_OPERATIONS = [
 	"tasks.importTemplate",
 	"tasks.executeHandoff",
 	"tasks.replacePrerequisites",
+	"tasks.answerUpNext",
+	"tasks.addSteps",
 	"followups.recordOutcome",
 	"followups.correctOutcome",
 	"communication.correctContactLog",
@@ -880,6 +882,8 @@ const ITEM_FIELD: Partial<Record<Operation, string>> = {
 	"tasks.assignFollowUp": "owners",
 	"tasks.importTemplate": "due",
 	"tasks.executeHandoff": "owners",
+	"tasks.answerUpNext": "step",
+	"tasks.addSteps": "step",
 };
 export const itemField = (operation: Operation) => ITEM_FIELD[operation] ?? null;
 const CREATES = new Set<Operation>([
@@ -1212,6 +1216,8 @@ const TITLE: Record<Operation, string> = {
 	"tasks.importTemplate": "Import a checklist",
 	"tasks.executeHandoff": "Hand off follow-ups",
 	"tasks.replacePrerequisites": "Set what a task waits on",
+	"tasks.answerUpNext": "Answer Up next steps",
+	"tasks.addSteps": "Add an article's tasks",
 	"followups.recordOutcome": "Log a contact",
 	"followups.correctOutcome": "Correct a contact log entry",
 	"communication.correctContactLog": "Correct a contact log entry",
@@ -1560,10 +1566,37 @@ const LOCAL_ONLY = new Set<Operation>([
 	"communication.templates.archiveOrDelete",
 ]);
 const MERGED_TITLE = "Someone was merged or unmerged";
+const UP_NEXT_PENDING: Record<string, string> = {
+	add: "Review before adding",
+	later: "Review before saving for later",
+	decline: "Review before setting aside",
+};
+export const DECLINED_UP_NEXT = "Okay, nothing changed.";
+export const declinesQuietly = (operation: Operation) =>
+	operation === "tasks.answerUpNext" || operation === "tasks.addSteps" || operation === "phases.transition";
+function upNextHead(review: Review, phase: string): { title: string; tone: "amber" | "green" } | null {
+	if (review.operation !== "tasks.answerUpNext" && review.operation !== "tasks.addSteps") return null;
+	const answer = review.operation === "tasks.addSteps" ? "add" : String(review.review.changes[0]?.after);
+	if (phase === "pending" && !review.review.refusal && !review.stale)
+		return { title: UP_NEXT_PENDING[answer] ?? "Review before saving", tone: "amber" };
+	if (phase !== "completed") return null;
+	const n = Number(review.receipt?.revision ?? review.review.changes.length);
+	return {
+		title:
+			answer === "later"
+				? `Saved ${n} for later.`
+				: answer === "decline"
+					? `Set aside ${n}.`
+					: `Added ${counted(n, "task")}.`,
+		tone: "green",
+	};
+}
 export function mailHead(
 	review: Review,
 	phase: string,
 ): { title: string; tone: "amber" | "green" | "magenta" | "gray" } | null {
+	const upNext = upNextHead(review, phase);
+	if (upNext) return upNext;
 	if (isInvitation(review.operation)) {
 		if (phase === "pending")
 			return {

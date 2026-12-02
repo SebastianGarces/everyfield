@@ -1,3 +1,4 @@
+import type { ListedStep } from "@everyfield/contracts/tasks";
 import type { SitePath } from "@everyfield/contracts/identity";
 import {
 	articlePath,
@@ -277,6 +278,19 @@ function stripTags(text: string): string {
 
 export type ArticleVersion = { kind: "church" | "network"; name: string };
 
+export type OriginalDraft = {
+	articleId: string;
+	slug: string;
+	title: string;
+	phase: number | null;
+	sectionId: string;
+	excerpt: string;
+	body: string;
+	steps: ListedStep[];
+	revision: string;
+	state: "published" | "hide" | "draft";
+};
+
 export type Listed = {
 	articleId: string;
 	title: string;
@@ -285,7 +299,17 @@ export type Listed = {
 	observedFraction: string;
 	completed: boolean;
 	updated: boolean;
+	originalBy: string | null;
+	section: string | null;
 };
+
+export function sectionLabel(key: string | null): string | null {
+	if (!key) return null;
+	return key
+		.split("/")
+		.map((part) => part.replace(/-/g, " ").replace(/^\w/, (first) => first.toUpperCase()))
+		.join(" · ");
+}
 
 export function listed(article: WikiArticle): Listed {
 	return {
@@ -296,6 +320,8 @@ export function listed(article: WikiArticle): Listed {
 		observedFraction: article.observedFraction,
 		completed: article.completed,
 		updated: article.updatedLabel,
+		originalBy: article.originalBy,
+		section: article.originalBy ? sectionLabel(article.sectionKey) : null,
 	};
 }
 

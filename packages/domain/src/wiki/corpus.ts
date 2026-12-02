@@ -52,7 +52,7 @@ export function corpusCtes(access: CorpusAccess, source: SourceView): SQL {
 			) e ON true
 		),
 		links AS (
-			SELECT o.id AS org_id, o.kind, f.accepted_at
+			SELECT o.id AS org_id, o.kind, o.name AS org_name, f.accepted_at
 			FROM affiliation f
 			JOIN organization o ON o.id = f.organization_id
 			WHERE ${owner.kind} = 'plant'
@@ -62,7 +62,7 @@ export function corpusCtes(access: CorpusAccess, source: SourceView): SQL {
 				AND o.kind IN ('sending_church', 'sending_network')
 				AND EXISTS (SELECT FROM me)
 			UNION ALL
-			SELECT o.id, o.kind, clock_timestamp()
+			SELECT o.id, o.kind, o.name, clock_timestamp()
 			FROM organization o
 			WHERE ${owner.kind} = 'organization'
 				AND o.id = ${owner.id}::uuid
@@ -133,7 +133,8 @@ export function corpusCtes(access: CorpusAccess, source: SourceView): SQL {
 						ELSE 100000
 					END
 				)::int AS rank,
-				l.accepted_at
+				l.accepted_at,
+				CASE WHEN g.article_id IS NULL THEN l.org_name END AS original_by
 			FROM links l
 			JOIN article_editor_state e ON e.organization_id = l.org_id AND e.state IN ('published', 'hide')
 			LEFT JOIN global_rev g ON g.article_id = e.article_id
@@ -169,7 +170,8 @@ export function corpusCtes(access: CorpusAccess, source: SourceView): SQL {
 				false AS hidden,
 				'published'::text AS state,
 				(2000000 + g.position)::int AS rank,
-				'epoch'::timestamptz AS accepted_at
+				'epoch'::timestamptz AS accepted_at,
+				NULL::text AS original_by
 			FROM global_rev g
 		),
 		inherited AS (
@@ -199,7 +201,8 @@ export function corpusCtes(access: CorpusAccess, source: SourceView): SQL {
 				false AS hidden,
 				'inherited'::text AS state,
 				(3000000 + g.position)::int AS rank,
-				clock_timestamp() AS accepted_at
+				clock_timestamp() AS accepted_at,
+				NULL::text AS original_by
 			FROM global_rev g
 			WHERE ${pick.inherited}::boolean
 				AND EXISTS (SELECT FROM links l WHERE l.org_id = ${pick.organizationId}::uuid)
@@ -305,7 +308,8 @@ export function articleJson({ body = true }: { body?: boolean } = {}): SQL {
 		'alternates', p.alternates,
 		'credit', COALESCE(cr.source_credit, p.source_kind || ':' || p.source_id::text),
 		'relatedIds', p.related_ids,
-		'snippet', p.snippet
+		'snippet', p.snippet,
+		'originalBy', p.original_by
 	)`;
 }
 
@@ -394,7 +398,8 @@ export function navigationJson(): SQL {
 			'title', p.title,
 			'slug', p.slug,
 			'phase', p.phase,
-			'sectionKey', p.section_key
+			'sectionKey', p.section_key,
+			'originalBy', p.original_by
 		) ORDER BY p.section_key, p.phase NULLS LAST, p.position, p.title, p.article_id)
 		FROM picked p
 	), '[]'::json)`;

@@ -20,6 +20,8 @@ import {
 	saveSharingChoice,
 } from "./real";
 import { ResidencySharing, type ResidencyRow } from "./Residency";
+import type { SharingPrompt } from "@everyfield/contracts/wiki";
+import { WikiSharingCard } from "../wiki/prompt-card.tsx";
 
 export type SharingPageData = {
 	kind: "plant" | "sending_church" | "sending_network" | "discovery" | "account";
@@ -32,6 +34,7 @@ export type SharingPageData = {
 	aggregate: z.infer<typeof pipelineAggregateAccessResult> | null;
 	residencies: ({ linkId: string; organizationName: string } & ResidencyRow)[];
 	connections: ConnectionsData | null;
+	prompts: SharingPrompt[];
 };
 
 const INTRO: Record<SharingPageData["kind"], string> = {
@@ -66,6 +69,16 @@ export function RealSharing({ data }: { data: SharingPageData }) {
 					end={names.end}
 					readSharing={data.kind === "plant" ? { read: readSharing, save: saveSharingChoice } : undefined}
 					saveDiscovery={data.kind === "discovery" ? saveDiscovery : undefined}
+					aside={
+						data.prompts.length
+							? (relationship, reload) => {
+									const prompt = data.prompts.find(
+										(p) => p.relationshipId === relationship.id && p.revision === relationship.revision,
+									);
+									return prompt ? <WikiSharingCard prompt={prompt} onDone={reload} className="mb-3" /> : null;
+								}
+							: undefined
+					}
 					invite={
 						data.kind !== "sending_network"
 							? { targets: data.targets, readDisclosure: names.readDisclosure, expectedRevision: data.revision }

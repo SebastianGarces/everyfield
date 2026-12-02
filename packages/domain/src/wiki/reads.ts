@@ -405,8 +405,15 @@ const navRow = z.object({
 	slug: z.string(),
 	phase: z.coerce.number().int().nullable(),
 	sectionKey: z.string(),
+	originalBy: z.string().nullable(),
 });
-function articleLink({ articleId, revisionId, sourceKind, title, slug }: Omit<z.infer<typeof navRow>, "sectionKey">) {
+function articleLink({
+	articleId,
+	revisionId,
+	sourceKind,
+	title,
+	slug,
+}: Omit<z.infer<typeof navRow>, "sectionKey" | "originalBy">) {
 	return { articleId, revisionId, sourceKind, title, slug };
 }
 function navGroups(articles: z.infer<typeof navRow>[]) {
@@ -423,6 +430,7 @@ function navGroups(articles: z.infer<typeof navRow>[]) {
 				hidden: item.hidden,
 				encodedSlug: encodeURIComponent(item.slug),
 				phase: item.phase,
+				originalBy: item.originalBy,
 			})),
 		})),
 	}).groups;

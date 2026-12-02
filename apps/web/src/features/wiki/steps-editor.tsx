@@ -12,6 +12,7 @@ export type StepsView = {
 	steps: ListedStep[];
 	everyfield: ListedStep[];
 	fresh: boolean;
+	original?: boolean;
 };
 
 const EMPTY_TASK = "Add a task name, or remove this row.";
@@ -157,11 +158,13 @@ export function StepsEditor({
 	const everyfield = new Map(view.everyfield.map((s) => [s.key, s]));
 	const helper = readOnly
 		? `Only ${view.organizationName}'s Owners and Admins can edit this list.`
-		: view.fresh && view.everyfield.length
-			? "This starts as Everyfield's list. Reword, remove or add tasks for your church plants. They'll see your list when they read your version of this article, and they choose what to add."
-			: view.fresh || (!view.everyfield.length && !list.rows.length)
-				? "Everyfield doesn't suggest tasks for this article. Add your own if you'd like your church plants to have some."
-				: null;
+		: view.original
+			? "Add tasks that help your church plants put this article into practice. They'll choose what to add."
+			: view.fresh && view.everyfield.length
+				? "This starts as Everyfield's list. Reword, remove or add tasks for your church plants. They'll see your list when they read your version of this article, and they choose what to add."
+				: view.fresh || (!view.everyfield.length && !list.rows.length)
+					? "Everyfield doesn't suggest tasks for this article. Add your own if you'd like your church plants to have some."
+					: null;
 	const emptyLine =
 		!list.rows.length && view.everyfield.length
 			? "No suggested tasks. Church plants reading your version won't see a Suggested tasks section."

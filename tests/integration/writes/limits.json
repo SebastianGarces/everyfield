@@ -110,13 +110,15 @@
 		"limit": 2
 	},
 	"GET /settings/sharing (plant)": {
-		"limit": 9
+		"limit": 10,
+		"reason": "One more read finds the Wiki sharing prompts shown next to each organization."
 	},
 	"GET /signin (signed out)": {
 		"limit": 0
 	},
 	"GET /wiki": {
-		"limit": 6
+		"limit": 7,
+		"reason": "The Wiki home adds one read for an Owner's or Admin's Wiki sharing prompts."
 	},
 	"GET /wiki/[slug]": {
 		"limit": 8
@@ -2100,7 +2102,8 @@
 		"limit": 1
 	},
 	"wiki.addOrganizationArticle": {
-		"limit": 5
+		"limit": 5,
+		"retry": 9
 	},
 	"wiki.editOrganizationArticle": {
 		"limit": 5,
@@ -2116,6 +2119,15 @@
 	},
 	"wiki.emitUpstreamReview": {
 		"limit": 5
+	},
+	"wiki.listOrganizationArticles": {
+		"limit": 1
+	},
+	"wiki.readSharingPrompts": {
+		"limit": 1
+	},
+	"wiki.dismissSharingPrompt": {
+		"limit": 1
 	},
 	"phases.declare": {
 		"limit": 2

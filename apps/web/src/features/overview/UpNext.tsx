@@ -14,6 +14,7 @@ import {
 } from "@everyfield/ui/controls";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useEvryOpener } from "../../components/evry-opener.ts";
 import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import { answerUpNext, dismissCatchUp, dismissPhaseReady } from "./actions.ts";
 import { articleHref, type UpNext, type UpNextStep } from "./model.ts";
@@ -33,6 +34,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 	const [busy, setBusy] = useState<string | null>(null);
 	const [readyHidden, setReadyHidden] = useState(false);
 	const [introHidden, setIntroHidden] = useState(false);
+	const askEvry = useEvryOpener();
 	const intents = useRef(new Map<string, string>());
 	const keyOf = (signature: string) => {
 		const known = intents.current.get(signature);
@@ -128,6 +130,11 @@ export function UpNextCard({ data }: { data: UpNext }) {
 						Suggested steps for where {plant} is now. Add what fits and skip what doesn&apos;t. Nothing here has a due
 						date.
 					</CardDescription>
+					{askEvry ? (
+						<button type="button" onClick={askEvry} className={`mt-1.5 text-sm ${LINK}`}>
+							Ask Evry about these steps
+						</button>
+					) : null}
 				</CardHeading>
 			</CardHeader>
 			{intro ? (

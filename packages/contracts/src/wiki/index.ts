@@ -55,6 +55,7 @@ export const wikiArticle = z.strictObject({
 	relatedIds: z.array(z.uuid()),
 	encodedSlug: z.string(),
 	snippet: z.string().nullable(),
+	originalBy: z.string().nullable(),
 });
 export type WikiArticle = z.infer<typeof wikiArticle>;
 
@@ -157,6 +158,7 @@ export const navigationResult = z.strictObject({
 					slug: z.string(),
 					encodedSlug: z.string(),
 					phase: phase.nullable(),
+					originalBy: z.string().nullable(),
 				}),
 			),
 		}),
@@ -303,6 +305,7 @@ export const organizationArticleResult = z.strictObject({
 	publicationsAdded: z.number().int().nonnegative(),
 	invalidationCalls: z.number().int().nonnegative(),
 	state: z.enum(["published", "hide", "draft", "inherited"]).nullable(),
+	slug: z.string().optional(),
 });
 export const ORGANIZATION_BODY_LIMIT = { visible: 20_000, stored: 100_000 } as const;
 
@@ -340,12 +343,22 @@ export function humanCredit(credit: string | null | undefined): string | null {
 	return text;
 }
 
+export const ORIGINAL_ARTICLE_LIMIT = { title: 160, excerpt: 300 } as const;
+export const originalArticle = z.strictObject({
+	title: z.string().max(ORIGINAL_ARTICLE_LIMIT.title),
+	phase: phase.nullable(),
+	sectionId: z.uuid(),
+	excerpt: z.string().max(ORIGINAL_ARTICLE_LIMIT.excerpt),
+});
+export type OriginalArticle = z.infer<typeof originalArticle>;
+
 export const organizationArticleCommand = commandEnvelope(
 	z.strictObject({
 		articleId: z.uuid(),
 		organizationId: z.string().min(1).max(80),
 		body: z.string().refine(organizationBodyFits, "The article is too long to save.").optional(),
 		steps: stepList.optional(),
+		article: originalArticle.optional(),
 		adapter: z.enum(["Evry", "human"]).optional(),
 		cachePath: z.string().max(400).optional(),
 	}),
@@ -362,6 +375,48 @@ export const organizationDraft = z.strictObject({
 	revisionNumber: z.number().int().nullable(),
 	state: z.enum(["published", "hide", "draft", "inherited"]).nullable(),
 });
+const ownState = z.enum(["published", "hide", "draft"]);
+export const organizationArticlesRequest = z.strictObject({ slug: z.string().max(400).optional() });
+export const organizationArticles = z.strictObject({
+	organizationName: z.string(),
+	canWrite: z.boolean(),
+	articles: z.array(
+		z.strictObject({
+			articleId: z.uuid(),
+			slug: z.string(),
+			title: z.string(),
+			phase: phase.nullable(),
+			state: ownState,
+			original: z.boolean(),
+		}),
+	),
+	sections: z.array(z.strictObject({ id: z.uuid(), key: z.string() })),
+	editing: originalArticle
+		.extend({
+			articleId: z.uuid(),
+			slug: z.string(),
+			body: z.string(),
+			steps: stepList,
+			revision: z.string(),
+			state: ownState,
+		})
+		.nullable(),
+});
+export type OrganizationArticles = z.infer<typeof organizationArticles>;
+
+export const sharingPrompt = z.strictObject({
+	organizationId: z.uuid(),
+	organizationKind: z.enum(["sending_church", "sending_network"]),
+	name: z.string(),
+	relationshipId: z.uuid(),
+	revision: z.string(),
+	consentRevision: z.string(),
+});
+export type SharingPrompt = z.infer<typeof sharingPrompt>;
+export const sharingPromptsResult = z.strictObject({ prompts: z.array(sharingPrompt) });
+export const dismissSharingPromptRequest = z.strictObject({ organizationId: z.uuid() });
+export const sharingPromptDismissed = z.strictObject({ outcome: z.enum(["changed", "noop"]) });
+
 export const upstreamReviewRequest = commandEnvelope(z.strictObject({ articleId: z.uuid() }));
 export const upstreamReviewResult = z.strictObject({
 	inAppCues: z.number().int().nonnegative(),

@@ -46,7 +46,7 @@ agent-browser wait --load networkidle
 
 States:
 
-- **new-chat**: heading "Ask Evry"; button "List the people in this church"; textbox "Message Evry". As `owner`, on the QA seed:
+- **new-chat**: heading "Ask Evry"; button "What needs me this week?"; textbox "Message Evry". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/overview"
@@ -58,7 +58,7 @@ agent-browser wait --load networkidle
 agent-browser find role button click --name "New chat" --exact
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Ask Evry" --exact
-agent-browser find role button text --name "List the people in this church" --exact
+agent-browser find role button text --name "What needs me this week?" --exact
 agent-browser find role textbox text --name "Message Evry" --exact
 ```
 
@@ -98,9 +98,9 @@ A question runs one turn in the signed-in person's own conversation; what Evry r
 - Browser, behavior proof (acts and checks the result), from state new-chat:
 
 ```bash
-agent-browser find role button click --name "List the people in this church" --exact
+agent-browser find role button click --name "What needs me this week?" --exact
 agent-browser wait --load networkidle
-agent-browser find role region text --name "People"
+agent-browser find role region text --name "Up next and your tasks"
 ! agent-browser find role heading text --name "Ask Evry" --exact
 ```
 
@@ -160,7 +160,7 @@ agent-browser wait --load networkidle
 
 States:
 
-- **new-chat**: heading "Ask Evry"; button "List the people in this church"; textbox "Message Evry". As `owner`, on the QA seed:
+- **new-chat**: heading "Ask Evry"; button "What needs me this week?"; textbox "Message Evry". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/overview"
@@ -172,7 +172,7 @@ agent-browser wait --load networkidle
 agent-browser find role button click --name "New chat" --exact
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Ask Evry" --exact
-agent-browser find role button text --name "List the people in this church" --exact
+agent-browser find role button text --name "What needs me this week?" --exact
 agent-browser find role textbox text --name "Message Evry" --exact
 ```
 
