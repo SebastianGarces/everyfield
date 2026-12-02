@@ -181,6 +181,26 @@ export const releasedRun = (plant: SQL, now: SQL) => sql`(SELECT r.* FROM assess
 	JOIN assessment_release x ON x.run_id=r.id AND x.plant_id=r.plant_id WHERE r.plant_id=${plant}
 	AND r.outcome='published' AND x.released_at<=${now} ORDER BY r.available_at DESC,r.id DESC LIMIT 1)`;
 
+const LENS_OF_KEY = JSON.stringify(
+	Object.fromEntries(
+		c.LENSES.flatMap((l) => [
+			...l.facts.map((g) => [g, l.key]),
+			...l.attestations.map((a) => [`attestations.${a}`, l.key]),
+		]),
+	),
+);
+export const WEAK_RANK = { attention: 0, watch: 1 } as const;
+export const weakLensesSql = (plant: SQL, phase: SQL) => sql`(SELECT k.lens,
+	min(CASE e.p->>'urgency' WHEN 'urgent' THEN ${WEAK_RANK.attention}::int ELSE ${WEAK_RANK.watch}::int END) AS rank
+	FROM (SELECT r.result FROM assessment_run r WHERE r.plant_id=${plant} AND r.phase=${phase} AND r.outcome='published'
+		ORDER BY r.available_at DESC,r.id DESC LIMIT 1) r
+	CROSS JOIN LATERAL jsonb_array_elements(jsonb_build_array(r.result->'draft'->'focus')||(r.result->'draft'->'supporting')
+		||coalesce(r.result->'draft'->'positives','[]'::jsonb)) e(p)
+	CROSS JOIN LATERAL jsonb_array_elements_text(e.p->'citations') x(v)
+	CROSS JOIN LATERAL (SELECT ${LENS_OF_KEY}::jsonb->>(CASE WHEN split_part(x.v,'.',1)='attestations'
+		THEN 'attestations.'||split_part(x.v,'.',2) ELSE split_part(x.v,'.',1) END) AS lens) k
+	WHERE e.p->>'urgency' IN ('urgent','watch') AND k.lens IS NOT NULL GROUP BY k.lens)`;
+
 const UNKNOWN_WITH_STATUS = new Set(["followUps", "training", "cohesion"]);
 export const trendCellsSql = <RName extends string>(r: SqlLiteral<RName>) =>
 	sql`json_build_array(${sql.join(

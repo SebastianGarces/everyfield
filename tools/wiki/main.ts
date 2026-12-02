@@ -22,6 +22,8 @@ const help = `Wiki authoring tools (Node 24; install: cd tools/wiki && pnpm inst
   wiki sort-order <seed-slug> <n>
       move one published article to sort_order n in its section; changes nothing else in the row
   wiki check-seed
+  wiki check-steps [--file <steps.json>]
+      validate suggested steps: keys, release causes and the Plant Intelligence lenses each step names
   wiki roundtrip
 Seed commands also accept --seed-dir <dir> for disposable proof copies; lint also accepts --allowlist <file>.
 Promotion records human approval given in chat or a PR comment. It does not grant approval.`;
@@ -47,6 +49,7 @@ async function main() {
 		"promote-all": ["--pr", "--reviewed-sha", "--base"],
 		"sort-order": ["--seed-dir"],
 		"check-seed": ["--seed-dir"],
+		"check-steps": ["--file"],
 		roundtrip: ["--seed-dir"],
 	};
 	if (!options[command]) throw new Error(`Unknown command ${command}; run bin/wiki help`);
@@ -120,6 +123,17 @@ async function main() {
 		if (result.status !== 0) throw new Error(result.stderr.trim().replace(/^wiki: /, "") || `seed.py ${cmd} failed`);
 		return result.stdout;
 	};
+	if (command === "check-steps") {
+		if (positionals.length) throw new Error("This command has no positional arguments");
+		const file = optional("--file") ?? "docs/reference/wiki/steps.json";
+		const { parseSteps } = await import("../../packages/domain/src/tasks/steps.ts");
+		const steps = [
+			...parseSteps(await readJson(optional("--file") ? resolve(file) : resolve(root, file))).byKey.values(),
+		];
+		const named = steps.filter((s) => s.lenses).length;
+		console.log(`${file}: ${steps.length} steps, ${named} name a Plant Intelligence lens`);
+		return;
+	}
 	if (command === "check-seed" || command === "roundtrip") {
 		if (positionals.length) throw new Error("This command has no positional arguments");
 		console.log(python(command === "check-seed" ? "check" : "roundtrip").trim());

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { operationId, recordId, requestKey } from "../common/values.ts";
+import { lensKey } from "../intelligence/views.ts";
 import { phaseNumber } from "../phases/index.ts";
 import { taskItem } from "./results.ts";
 import { templateKey } from "./templates.ts";
@@ -12,11 +13,14 @@ const upNextSource = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("global"), name: z.string() }),
 	z.strictObject({ kind: z.literal("organization"), organizationId: recordId, name: z.string() }),
 ]);
+const upNextFinding = z.strictObject({ lens: lensKey, label: z.string(), standing: z.enum(["attention", "watch"]) });
+export type UpNextFinding = z.infer<typeof upNextFinding>;
 const upNextStep = z.strictObject({
 	key: templateKey,
 	title: z.string(),
 	reason: z.string(),
 	article: z.strictObject({ slug: z.string(), title: z.string(), source: upNextSource }).nullable(),
+	finding: upNextFinding.nullable(),
 });
 export const readUpNextRequest = z.strictObject({});
 const phaseRef = z.strictObject({ phase: phaseNumber, name: z.string() });
