@@ -1,4 +1,4 @@
-import { instant, tenantId } from "@everyfield/contracts/common";
+import { instant } from "@everyfield/contracts/common";
 import { type CriterionStatus, type PhaseNumber } from "@everyfield/contracts/phases";
 import * as c from "@everyfield/contracts/tasks";
 import type { Database } from "@everyfield/db/client";
@@ -26,7 +26,7 @@ import {
 import { itemOf } from "./queries.ts";
 import { STEPS, type StepRelease } from "./steps.ts";
 import type { CorpusAccess } from "../wiki/corpus.ts";
-import { stepTasks } from "./templates.ts";
+import { plantAccess, stepTasks } from "./templates.ts";
 import { assigneeFacts, auditCreated, checkAssignees, insertTasks } from "./writes.ts";
 
 type Signs = Partial<Record<string, CriterionStatus>>;
@@ -90,10 +90,6 @@ function effectiveCtes(access: CorpusAccess): SQL {
 		WHERE NOT EXISTS(SELECT FROM plan p WHERE p.key=e->>'key')) x
 		ORDER BY x.key,x.ord)`;
 }
-const plantSteps = (plantId: string): CorpusAccess => ({
-	job: "steps",
-	owner: { kind: "plant", id: tenantId.parse(plantId) },
-});
 
 export const earlierPhases = (plant: SQL) => sql`(SELECT coalesce(array_agg(DISTINCT g.n ORDER BY g.n),'{}')
 	FROM phase_transition t
@@ -127,7 +123,7 @@ export async function releaseUpNext(
 ): Promise<{ phase: number; released: readonly string[] } | null> {
 	const r = await tx.execute(sql`WITH pl AS MATERIALIZED (SELECT p.id,p.name,p.phase FROM plant p
 		WHERE p.id=${plantId}::uuid FOR UPDATE),
-	${effectiveCtes(plantSteps(plantId))},
+	${effectiveCtes(plantAccess(plantId))},
 	known AS (SELECT u.step_key AS key,u.answer FROM up_next_step u WHERE u.plant_id=${plantId}::uuid),
 	cand AS (SELECT s.key,s.ord,s.cause FROM eff s JOIN pl ON s.phase=pl.phase
 		WHERE NOT EXISTS(SELECT FROM known k WHERE k.key=s.key)
@@ -357,7 +353,7 @@ export function upNextWriter() {
 				return command(tx, context, "tasks.answerUpNext", input, async (cmd) => {
 					if (!administers(cmd.actor)) deny("unavailable");
 					const { stepKey, answer } = input.input;
-					const r = await tx.execute(sql`WITH ${effectiveCtes(plantSteps(cmd.actor.plantId))}
+					const r = await tx.execute(sql`WITH ${effectiveCtes(plantAccess(cmd.actor.plantId))}
 	SELECT u.answer, ${VISIBLE} AS visible, pl.phase,
 	EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key) AS in_tasks,
 	${assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId])} AS assignee,

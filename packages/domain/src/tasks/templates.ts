@@ -124,7 +124,7 @@ async function sourceList(
 		return { source: { kind: "global" }, steps: everyfieldRows(articleId) };
 	return { source: picked.source, steps: c.stepList.parse(picked.steps) };
 }
-const plantAccess = (plantId: string): CorpusAccess => ({
+export const plantAccess = (plantId: string): CorpusAccess => ({
 	job: "steps",
 	owner: { kind: "plant", id: tenantId.parse(plantId) },
 });
