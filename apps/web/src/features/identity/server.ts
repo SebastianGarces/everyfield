@@ -1,11 +1,10 @@
 import "server-only";
-import type { MailDelay } from "@everyfield/domain/flags";
 import { invitationRefusals } from "@everyfield/domain/identity";
 import { z } from "zod";
 import { withMailDelay } from "../../server/switches.ts";
+import type { Reply } from "./invitation/model.ts";
 
-export type Reply =
-	({ status: "ok"; value: unknown } & MailDelay) | { status: "refused"; code: string; retryAt: string | null };
+export type { Reply };
 
 export const refused = (code: string, retryAt: string | null = null): Reply => ({ status: "refused", code, retryAt });
 

@@ -28,7 +28,6 @@ import { gatedTransaction } from "../../../packages/domain/src/operations/writes
 import { frozenClock as frozenSchemaClock } from "../../support/test-database.mts";
 import { failingWrite } from "../../support/recorded.mts";
 import { createFacts, createSignals } from "../../../packages/domain/src/intelligence/index.ts";
-import { createTemplateReader } from "../../../packages/domain/src/tasks/index.ts";
 import { church as assessmentChurch } from "../intelligence/assessment-church.mts";
 
 let f: Awaited<ReturnType<typeof fixture>>;
@@ -104,7 +103,6 @@ type PhaseCase = {
 const phaseCase = (id: string) => caseOf("intelligence", id) as unknown as PhaseCase;
 const given = <T,>(k: PhaseCase, name: string) => k.given[name]!.value as T;
 const facts = createFacts();
-const templates = createTemplateReader();
 async function at<T>(instant: string, body: () => Promise<T>) {
 	const main = f;
 	f = await fixture({ clock: new Date(instant) });
@@ -581,11 +579,10 @@ test("AC:PHASE-CASE-003 the same phase returns a noop receipt and changes nothin
 	await at(k.clock.now, async () => {
 		const { plant, owner } = await churchAt(phase);
 		await connect(plant);
-		const offer = () => gatedTransaction(f.db, (tx) => templates.readPhaseOffer(tx, owner.actor, {}));
 		const inputs = async () => ok(await facts.readFacts(f.db, owner.actor, {})).sourceRevision;
 		const before = await footprint(plant);
-		const [offered, sourceBefore] = [ok(await offer()), await inputs()];
-		assert.equal(offered.status, "open");
+		const released = Number((await one(sql`SELECT count(*)::int n FROM up_next_step WHERE plant_id=${plant.id}`)).n);
+		const sourceBefore = await inputs();
 		const entries = (await historyOf(owner)).entries;
 		const key = randomUUID();
 		const reason = given<string>(k, "reason");
@@ -603,10 +600,10 @@ test("AC:PHASE-CASE-003 the same phase returns a noop receipt and changes nothin
 		);
 		assert.deepEqual((await historyOf(owner)).entries, entries);
 		assert.equal(await inputs(), sourceBefore);
-		const reoffered = ok(await offer());
-		assert.ok(reoffered.status === "open" && offered.status === "open");
-		assert.deepEqual(reoffered, offered);
-		assert.equal(Number(reoffered.transition.id !== offered.transition.id), k.expected.result.new_offers);
+		assert.equal(
+			Number((await one(sql`SELECT count(*)::int n FROM up_next_step WHERE plant_id=${plant.id}`)).n) - released,
+			k.expected.result.new_offers,
+		);
 		assert.equal((await one(sql`SELECT count(*)::int n FROM task WHERE plant_id=${plant.id}`)).n, 0);
 		refused(await move(owner, 4, "Something else", before.revision, key), "idempotency_conflict");
 	});

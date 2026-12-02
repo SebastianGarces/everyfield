@@ -25,8 +25,6 @@ import {
 import { tasksMount } from "./mount.ts";
 import { readTx, guardedWrite } from "../../server/platform/tx.ts";
 
-const administers = (v: Pick<PlantSeat, "role">) => v.role !== "member";
-
 export async function write<T>(
 	viewer: PlantSeat,
 	run: (writer: TaskWriter, tx: WriteTx, context: TaskContext) => Promise<TaskReply<T>>,
@@ -40,8 +38,6 @@ export async function write<T>(
 export const templates = createTemplateReader();
 
 export const reader = {
-	offer: (tx: WriteTx, v: PlantSeat, transitionId?: string) =>
-		templates.readPhaseOffer(tx, v.authority, transitionId ? { transitionId } : {}).then(withError),
 	list: (tx: WriteTx, v: PlantSeat, q: TaskQuery) => taskReader.list(tx, v.authority, listRequest(q)).then(withError),
 	count: (tx: WriteTx, v: PlantSeat, q: TaskQuery) =>
 		taskReader.count(tx, v.authority, countRequest(q)).then(withError),
@@ -129,7 +125,6 @@ export async function loadTasksPage(viewer: PlantSeat, query: TaskQuery, open: s
 		const counts = await reader.count(tx, viewer, query);
 		if (counts.status !== "ok") return counts;
 		const opened = open ? await loadTask(tx, viewer, open) : null;
-		const offer = administers(viewer) ? await reader.offer(tx, viewer) : null;
 		return {
 			status: "ok",
 			value: {
@@ -137,7 +132,6 @@ export async function loadTasksPage(viewer: PlantSeat, query: TaskQuery, open: s
 				page: list.value,
 				counts: counts.value,
 				opened: opened?.status === "ok" ? opened.value : null,
-				offer: offer?.status === "ok" && offer.value.status === "open" ? offer.value : null,
 			},
 		};
 	});

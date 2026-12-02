@@ -5,21 +5,17 @@ import { z } from "zod";
 import { invitationService } from "@/server/invitations";
 import { requestMailDelay } from "@/server/switches";
 import { answer, refused, type Reply } from "../server";
+import type { InvitationRead } from "./model";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
-
-export type InvitationRead = {
-	description: unknown;
-	session: "signed_out" | "pending_domain" | "active" | "unavailable";
-	mailDelayed?: true;
-};
+import { privateNoStore } from "../../../server/platform/cache-control.ts";
 
 const request = z.discriminatedUnion("op", [
 	z.strictObject({ op: z.literal("read"), proof: z.string() }),
 	z.strictObject({ op: z.literal("accept_seat"), command: z.unknown() }),
 	z.strictObject({ op: z.literal("respond_resident"), command: z.unknown() }),
 ]);
-const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
+const headers = { ...privateNoStore, "Referrer-Policy": "no-referrer" };
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers });
 
 async function read(proof: string): Promise<InvitationRead> {

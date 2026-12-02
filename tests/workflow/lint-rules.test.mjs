@@ -2898,7 +2898,7 @@ export const a = sql\`INSERT INTO phase_transition(plant_id) VALUES (1)\`;
 export const b = (db, t) => db.insert(t.phase_transition).values({});
 export const c = sql\`insert into "public"."phase_transition" (plant_id) select 1\`;
 export const d = sql\`SELECT kind FROM phase_transition\`;
-export const e = sql\`UPDATE phase_transition SET offer_answer = 'yes'\`;
+export const e = sql\`UPDATE phase_transition SET reason = 'yes'\`;
 `;
 	const named = `import { phase_transition, plant } from "@everyfield/db/schema";
 import * as t from "@everyfield/db/schema";
@@ -3887,7 +3887,79 @@ test("INV-lint: the lost-outcome rule allows the module that defines lost", () =
 	assert.deepEqual(files, ["packages/contracts/src/common/other.ts"]);
 });
 
-test("INV-lint: a type assertion on a fetched .json() body is refused in the cleaned folders, naming the route's schema; unknown reads, parses and other casts pass", () => {
+test("INV-lint: a no-store header spelled by hand in apps/web/src is refused, naming the shared module; the fetch cache option and the shared values pass", () => {
+	const source = `import { noStore } from "../../../server/platform/cache-control.ts";
+export const a = { "Cache-Control": "private, no-store" };
+export const b = { "cache-control": "no-store" };
+export const c = \`private, no-store\`;
+export const d = (headers: Headers) => headers.set("Cache-Control", "no-store");
+export const e = (u: string) => fetch(u, { cache: "no-store" });
+export const f = () => new Response(null, { headers: noStore });
+export const g = { "Cache-Control": "private, no-cache" };
+`;
+	const hits = lint({ "apps/web/src/features/x/headers.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" no-store-header "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[2, 3, 4, 5],
+	);
+	assert.match(hits[0], /privateNoStore, noStore or privateNoStoreNoTransform.*server\/platform\/cache-control\.ts/);
+});
+
+test("INV-lint: the no-store-header rule allows the shared cache-control module itself", () => {
+	const shared = `export const noStore = Object.freeze({ "Cache-Control": "no-store" });\n`;
+	assert.deepEqual(
+		lint({
+			"apps/web/src/server/platform/cache-control.ts": shared,
+			"apps/web/src/server/platform/other.ts": shared,
+		}).filter((hit) => hit.endsWith(" no-store-header")),
+		["apps/web/src/server/platform/other.ts:1 no-store-header"],
+	);
+});
+
+test("INV-lint: a hand-written revision bump in apps/web/src is refused, naming nextRevision; nextRevision, other sums and a decrement pass", () => {
+	const source = `import { nextRevision } from "@everyfield/contracts/common";
+declare const r: string;
+declare const a: string;
+declare const b: string;
+declare const n: bigint;
+export const c = String(BigInt(r) + 1n);
+export const d = (BigInt(r) + 1n).toString();
+export const e = 1n + BigInt(r);
+export const f = nextRevision(r);
+export const g = BigInt(a) + BigInt(b);
+export const h = n + 1n;
+export const i = BigInt(r) - 1n;
+`;
+	const hits = lint({ "apps/web/src/features/x/revision.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" revision-bump "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[6, 7, 8],
+	);
+	assert.match(hits[0], /nextRevision.*@everyfield\/contracts\/common/);
+});
+
+test("INV-lint: a hand-written revision bump in packages/domain/src is refused; nextRevision and a decrement pass", () => {
+	const source = `import { nextRevision } from "@everyfield/contracts/common";
+declare const r: string;
+export const c = String(BigInt(r) + 1n);
+export const d = (BigInt(r) + 1n).toString();
+export const f = nextRevision(r);
+export const i = BigInt(r) - 1n;
+`;
+	const hits = lint({ "packages/domain/src/people/revision.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" revision-bump "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => Number.parseInt(hit.split(":")[1], 10)),
+		[3, 4],
+	);
+});
+
+test("INV-lint: a type assertion on a fetched .json() body is refused anywhere in apps/web/src, naming the route's schema; unknown reads, parses and other casts pass", () => {
 	const source = `type T = { a: number };
 declare const r: Response;
 declare const schema: { safeParse(v: unknown): unknown };
@@ -3902,28 +3974,43 @@ export const g = () => JSON.stringify(x) as string;
 export const h = "a" as const;
 `;
 	const files = {
-		"apps/web/src/features/people/import-export/fetch.ts": source,
-		"apps/web/src/features/organizations/import/fetch.ts": source,
-		"apps/web/src/features/settings/brand/fetch.ts": source,
 		"apps/web/src/features/x/fetch.ts": source,
+		"apps/web/src/marketing/fetch.ts": source,
+		"packages/domain/src/fetch.ts": source,
 	};
 	const hits = lint(files, undefined, true).filter((hit) => hit.includes(" no-json-cast "));
 	assert.deepEqual(
 		hits.map((hit) => hit.slice(0, hit.indexOf(" "))),
 		[
-			"apps/web/src/features/organizations/import/fetch.ts:5",
-			"apps/web/src/features/organizations/import/fetch.ts:6",
-			"apps/web/src/features/organizations/import/fetch.ts:7",
-			"apps/web/src/features/organizations/import/fetch.ts:8",
-			"apps/web/src/features/people/import-export/fetch.ts:5",
-			"apps/web/src/features/people/import-export/fetch.ts:6",
-			"apps/web/src/features/people/import-export/fetch.ts:7",
-			"apps/web/src/features/people/import-export/fetch.ts:8",
-			"apps/web/src/features/settings/brand/fetch.ts:5",
-			"apps/web/src/features/settings/brand/fetch.ts:6",
-			"apps/web/src/features/settings/brand/fetch.ts:7",
-			"apps/web/src/features/settings/brand/fetch.ts:8",
+			"apps/web/src/features/x/fetch.ts:5",
+			"apps/web/src/features/x/fetch.ts:6",
+			"apps/web/src/features/x/fetch.ts:7",
+			"apps/web/src/features/x/fetch.ts:8",
+			"apps/web/src/marketing/fetch.ts:5",
+			"apps/web/src/marketing/fetch.ts:6",
+			"apps/web/src/marketing/fetch.ts:7",
+			"apps/web/src/marketing/fetch.ts:8",
 		],
+	);
+	assert.match(hits[0], /unknown.*route's schema/);
+});
+
+test("INV-lint: a type assertion on a variable that holds a fetched .json() body is refused; a parse of it passes", () => {
+	const source = `type T = { a: number };
+declare const r: Response;
+declare const schema: { safeParse(v: unknown): unknown };
+export const a = async () => { const j = await r.json(); return j as T; };
+export const b = async () => { const j: unknown = await r.json().catch(() => null); return j as T; };
+export const c = async () => { const j: unknown = await r.json(); return schema.safeParse(j); };
+export const d = async () => { const j = await (r.json()); return (j) as T; };
+export const e = async () => { const j: unknown = await r.text(); return j as T; };
+`;
+	const hits = lint({ "apps/web/src/features/x/fetch.ts": source }, undefined, true).filter((hit) =>
+		hit.includes(" no-json-cast "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => hit.slice(0, hit.indexOf(" "))),
+		["apps/web/src/features/x/fetch.ts:4", "apps/web/src/features/x/fetch.ts:5", "apps/web/src/features/x/fetch.ts:7"],
 	);
 	assert.match(hits[0], /unknown.*route's schema/);
 });

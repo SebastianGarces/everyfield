@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/meetings";
+import { nextRevision } from "@everyfield/contracts/common";
 import { sql, type SQL } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import "server-only";
@@ -6,7 +7,7 @@ import { z } from "zod";
 import { peopleValues } from "../people/core.ts";
 import { appendPeople, appendPerson, newPerson } from "../people/people.ts";
 import type { AuditWrite } from "../operations/writes.ts";
-import { command, deny, next, parse, reply, type Change, type MeetingsContext, type Tx, type Writer } from "./core.ts";
+import { command, deny, parse, reply, type Change, type MeetingsContext, type Tx, type Writer } from "./core.ts";
 import { meetingColumns, meetingRow, plantMeeting, type MeetingRow } from "./rows.ts";
 
 export const guestColumns = sql`g.id, g.revision::text AS revision, coalesce(g.rsvp, 'pending') AS rsvp, g.rsvp_source,
@@ -90,7 +91,7 @@ function changeAttended(audit: AuditWrite, meetingId: string, finalized: boolean
 	audit.writes.push(
 		sql`UPDATE meeting SET attendance_revision = attendance_revision + 1 WHERE id = ${meetingId}::uuid`,
 	);
-	return next(attendance);
+	return nextRevision(attendance);
 }
 const current = (g: GuestRow | null) => {
 	if (!g || g.removed_at) deny("unavailable");
@@ -129,7 +130,7 @@ function setRsvp(g: GuestRow, rsvp: z.infer<typeof c.rsvp>, source: z.infer<type
 			rsvp_source: source,
 			rsvp_at: at ? new Date(at) : null,
 			rsvp_token_open: false,
-			revision: next(g.revision),
+			revision: nextRevision(g.revision),
 		},
 		write: sql`UPDATE participation SET rsvp = ${rsvp}, rsvp_source = ${source}, rsvp_at = ${at}::timestamptz,
 			rsvp_token_open = false, revision = revision + 1 WHERE id = ${g.id}::uuid AND revision = ${g.revision}::bigint`,
@@ -171,7 +172,7 @@ export const guestsWriter = {
 				const id = g?.id ?? randomUUID();
 				const after: GuestRow = {
 					id,
-					revision: g ? next(g.revision) : "1",
+					revision: g ? nextRevision(g.revision) : "1",
 					rsvp: "pending",
 					rsvp_source: null,
 					rsvp_at: null,
@@ -244,7 +245,7 @@ export const guestsWriter = {
 					else if (g)
 						restored.push({
 							...g,
-							revision: next(g.revision),
+							revision: nextRevision(g.revision),
 							rsvp: "pending",
 							rsvp_source: null,
 							rsvp_at: null,
@@ -361,7 +362,7 @@ export const guestsWriter = {
 					card_notes: null,
 					card_occurred_at: null,
 					card_recorded_at: null,
-					revision: next(g.revision),
+					revision: nextRevision(g.revision),
 				};
 				audit.writes
 					.push(sql`UPDATE participation SET removed_at = ${now.toISOString()}::timestamptz, rsvp_token_open = false,
@@ -411,7 +412,7 @@ export const guestsWriter = {
 					inviter_person_id: inviterPersonId,
 					inviter_name: f.name,
 					inviter_state: inviterPersonId ? "live" : null,
-					revision: next(g.revision),
+					revision: nextRevision(g.revision),
 				};
 				audit.writes
 					.push(sql`UPDATE participation SET inviter_person_id = ${inviterPersonId}::uuid, revision = revision + 1
@@ -509,7 +510,7 @@ export const guestsWriter = {
 					card_notes: notes,
 					card_occurred_at: occurredAt,
 					card_recorded_at: now,
-					revision: next(g.revision),
+					revision: nextRevision(g.revision),
 				};
 				audit.writes.push(sql`UPDATE participation SET card_response = ${response}, card_notes = ${notes},
 					card_occurred_at = ${occurredAt.toISOString()}::timestamptz, card_recorded_at = ${now.toISOString()}::timestamptz,
@@ -548,7 +549,7 @@ export const guestsWriter = {
 						.push(sql`UPDATE participation SET card_response = NULL, card_notes = NULL, card_occurred_at = NULL,
 						card_recorded_at = NULL, card_author_id = NULL, revision = revision + 1
 						WHERE id = ${g.id}::uuid AND revision = ${g.revision}::bigint`);
-				const after = noop ? g : { ...g, card_response: null, card_notes: null, revision: next(g.revision) };
+				const after = noop ? g : { ...g, card_response: null, card_notes: null, revision: nextRevision(g.revision) };
 				return guestChange(
 					c.cardMutationResult.parse({
 						receiptId: audit.id,

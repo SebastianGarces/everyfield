@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, lost } from "@everyfield/contracts/common";
+import { counted } from "@everyfield/contracts/common";
 import { Archive02Icon, Clock01Icon, Delete02Icon, Download01Icon, ViewIcon } from "@hugeicons/core-free-icons";
 import {
 	CHURCH_REVISION_LIST_MAX,
@@ -22,7 +22,8 @@ import { SavedExports, savedExportHref } from "./SavedExports.tsx";
 import { VersionHistory } from "./VersionHistory.tsx";
 import { archiveChurchDocument, deleteChurchDocument, type ChurchActionResult } from "./actions.ts";
 import { CLASS_LABEL } from "./labels.ts";
-import type { ChurchView, ExportResult, RevisionRow, TemplateState } from "./server.ts";
+import { requestExport } from "../fetch.ts";
+import type { ChurchView, RevisionRow, TemplateState } from "./server.ts";
 
 const ChurchEditor = dynamic(() => import("./editor/ChurchEditor.tsx"), {
 	ssr: false,
@@ -342,21 +343,4 @@ function ReadOnly({
 			)}
 		</div>
 	);
-}
-
-async function requestExport(
-	documentId: string,
-	body: { revision: string; format: string; requestKey: string },
-): Promise<ExportResult> {
-	try {
-		const response = await fetch(`/documents/church/${documentId}/exports`, {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify(body),
-		});
-		if (!response.ok) return lost;
-		return (await response.json()) as ExportResult;
-	} catch {
-		return lost;
-	}
 }

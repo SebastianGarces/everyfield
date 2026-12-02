@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/meetings";
+import { nextRevision } from "@everyfield/contracts/common";
 import { sql } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import "server-only";
@@ -6,7 +7,6 @@ import { z } from "zod";
 import {
 	command,
 	deny,
-	next,
 	one,
 	parse,
 	read,
@@ -117,7 +117,7 @@ function change(
 				if (before.revision !== input.expectedRevision) deny("conflict");
 				const target = apply(before, input.input);
 				const noop = JSON.stringify(fields(target)) === JSON.stringify(fields(before));
-				const after = noop ? before : { ...target, revision: c.venue.shape.revision.parse(next(before.revision)) };
+				const after = noop ? before : { ...target, revision: nextRevision(before.revision) };
 				if (!noop) audit.writes.push(update(before, after));
 				return {
 					value: c.venueMutationResult.parse({ receiptId: audit.id, outcome: noop ? "noop" : "changed", venue: after }),

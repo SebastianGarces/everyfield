@@ -1,0 +1,375 @@
+import { instant } from "@everyfield/contracts/common";
+import { type CriterionStatus, type PhaseNumber } from "@everyfield/contracts/phases";
+import * as c from "@everyfield/contracts/tasks";
+import type { Database } from "@everyfield/db/client";
+import { sql } from "@everyfield/db/query";
+import "server-only";
+import { z } from "zod";
+import { liveRead, seatHeld, type RequestActor } from "../access/session.ts";
+import { actorToken } from "../operations/canonical.ts";
+import { readCatalog } from "../phases/catalog.ts";
+import { readinessOf } from "../phases/readiness.ts";
+import { corpusCtes } from "../wiki/corpus.ts";
+import { CATALOG } from "./catalog.ts";
+import {
+	administers,
+	command,
+	deny,
+	parse,
+	readerOf,
+	readReply,
+	reply,
+	type Command,
+	type TaskContext,
+	type Tx,
+} from "./core.ts";
+import { itemOf } from "./queries.ts";
+import { STEPS, type StepRelease } from "./steps.ts";
+import { stepTasks } from "./templates.ts";
+import { assigneeFacts, auditCreated, checkAssignees, insertTasks } from "./writes.ts";
+
+type Signs = Partial<Record<string, CriterionStatus>>;
+
+const PHASE_OF: ReadonlyMap<string, number> = new Map(
+	CATALOG.checklists.flatMap((k) => k.items.map((i) => [i.key, k.phase] as const)),
+);
+const ORDERED = [...STEPS.byKey.values()];
+const WAITED_ON: ReadonlySet<string> = new Set(
+	ORDERED.flatMap((s) => (s.release?.on === "step" ? [s.release.step] : [])),
+);
+export const stepsOfPhase = (phase: number) => ORDERED.filter((s) => PHASE_OF.get(s.key) === phase);
+const PLAN = JSON.stringify(
+	ORDERED.flatMap((s, ord) => {
+		const phase = PHASE_OF.get(s.key);
+		const r = s.release;
+		return phase === undefined
+			? []
+			: [
+					{
+						key: s.key,
+						ord,
+						phase,
+						cause: r?.on ?? "phase",
+						dep: r?.on === "step" ? r.step : null,
+						sign: r?.on === "sign" ? r.sign : null,
+					},
+				];
+	}),
+);
+const ARTICLES = JSON.stringify(ORDERED.map((s) => ({ key: s.key, article: s.articleId })));
+const NOTICE_BODY = "A few suggested steps are ready in Up next. Add what fits.";
+const NOTICES = JSON.stringify({
+	many: { title: "New steps for {plant}", body: NOTICE_BODY },
+	phase: { title: "New steps for {phase}", body: NOTICE_BODY },
+	launch_sunday: { title: "New steps now that Launch Sunday is set", body: NOTICE_BODY },
+	first_vision_meeting: { title: "New steps after your first Vision Meeting", body: NOTICE_BODY },
+	step: { title: "New steps are ready", body: "Something you finished opened up a few new steps in Up next." },
+	sign: { title: "New steps are ready", body: NOTICE_BODY },
+} satisfies Record<StepRelease["on"] | "phase" | "many", { title: string; body: string }>);
+
+const releaseRow = z.object({ phase: z.number().int(), released: z.array(z.string()) });
+
+export async function releaseUpNext(
+	tx: Pick<Database, "execute">,
+	plantId: string,
+	trigger: { moved?: boolean; met?: readonly string[] } = {},
+): Promise<{ phase: number; released: readonly string[] } | null> {
+	const r = await tx.execute(sql`WITH pl AS MATERIALIZED (SELECT p.id,p.name,p.phase FROM plant p
+		WHERE p.id=${plantId}::uuid FOR UPDATE),
+	plan AS (SELECT * FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int,cause text,dep text,sign text)),
+	known AS (SELECT u.step_key AS key,u.answer FROM up_next_step u WHERE u.plant_id=${plantId}::uuid),
+	cand AS (SELECT s.key,s.ord,s.cause FROM plan s JOIN pl ON s.phase=pl.phase
+		WHERE NOT EXISTS(SELECT FROM known k WHERE k.key=s.key)
+		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=s.key)
+		AND CASE s.cause WHEN 'phase' THEN true
+			WHEN 'launch_sunday' THEN EXISTS(SELECT FROM launch l WHERE l.plant_id=pl.id AND l.target_date IS NOT NULL)
+			WHEN 'first_vision_meeting' THEN EXISTS(SELECT FROM meeting m WHERE m.plant_id=pl.id AND m.type='vision_meeting'
+				AND m.finalized_at IS NOT NULL AND m.retired_at IS NULL)
+			WHEN 'step' THEN EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=s.dep AND t.deleted_at IS NULL
+				AND t.status='complete') OR EXISTS(SELECT FROM known k WHERE k.key=s.dep AND k.answer='declined')
+			WHEN 'sign' THEN coalesce(s.sign=ANY(${trigger.met ? sql.param([...trigger.met]) : null}::text[]),false)
+			ELSE false END),
+	room AS (SELECT greatest(0,${c.UP_NEXT_WEEKLY}-(SELECT count(*) FROM up_next_step u WHERE u.plant_id=${plantId}::uuid
+		AND u.released_at>clock_timestamp()-interval '7 days'))::int AS n),
+	take AS (SELECT * FROM cand ORDER BY ord LIMIT (SELECT n FROM room)),
+	num AS (INSERT INTO up_next_plant(plant_id,releases) SELECT ${plantId}::uuid,1 WHERE EXISTS(SELECT FROM take)
+		ON CONFLICT (plant_id) DO UPDATE SET releases=up_next_plant.releases+1 RETURNING releases),
+	ins AS (INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at)
+		SELECT pl.id,t.key,pl.phase,t.cause,num.releases,${trigger.moved ?? false},clock_timestamp() FROM take t,pl,num
+		RETURNING step_key)
+	SELECT pl.phase,coalesce((SELECT jsonb_agg(step_key) FROM ins),'[]') AS released
+	FROM pl`);
+	return r.rows[0] ? releaseRow.parse(r.rows[0]) : null;
+}
+
+export async function notifyUpNext(db: Pick<Database, "execute">, limit = 50): Promise<number> {
+	const names = JSON.stringify(Object.fromEntries((await readCatalog()).phases.map((p) => [p.phase, p.name])));
+	const r = await db.execute(sql`WITH due AS MATERIALIZED (SELECT u.plant_id,u.notified,u.releases FROM up_next_plant u
+		WHERE u.releases>u.notified ORDER BY u.plant_id LIMIT ${limit} FOR UPDATE SKIP LOCKED),
+	rel AS (SELECT s.plant_id,s.release_number AS num,min(s.phase) AS phase,
+		CASE WHEN count(DISTINCT s.cause)>1 THEN 'many' ELSE min(s.cause) END AS k
+		FROM due d JOIN up_next_step s ON s.plant_id=d.plant_id AND s.release_number>d.notified
+		AND s.release_number<=d.releases GROUP BY s.plant_id,s.release_number),
+	told AS (INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,
+		title,safe_body,eligible_at,created_at)
+		SELECT gen_random_uuid(),pl.id,s.account_id,'task','up_next',pl.id||'/up_next/'||pl.id||'/'||r.num||'/release',
+		pl.id,r.num,replace(replace(${NOTICES}::jsonb->r.k->>'title','{plant}',pl.name),'{phase}',
+			coalesce(${names}::jsonb->>r.phase::text,'Phase '||r.phase)),
+		${NOTICES}::jsonb->r.k->>'body',clock_timestamp(),clock_timestamp()
+		FROM rel r JOIN plant pl ON pl.id=r.plant_id
+		JOIN (SELECT DISTINCT s.plant_id,s.account_id FROM seat s WHERE s.role IN ('owner','admin') AND ${seatHeld("s")}) s
+			ON s.plant_id=r.plant_id
+		WHERE coalesce((SELECT np.enabled FROM notification_preference np WHERE np.account_id=s.account_id
+			AND np.category='up_next' AND np.channel='in_app'),true)
+		ON CONFLICT (recipient_id,logical_key) DO NOTHING RETURNING id),
+	done AS (UPDATE up_next_plant u SET notified=d.releases FROM due d WHERE u.plant_id=d.plant_id)
+	SELECT (SELECT count(*) FROM told)::int AS told`);
+	return z.object({ told: z.number().int() }).parse(r.rows[0]).told;
+}
+
+export function releaseAfter(
+	tx: Pick<Database, "execute">,
+	plantId: string,
+	rows: readonly { step_key: string | null; status: string }[],
+	after?: () => Promise<unknown>,
+) {
+	if (!rows.some((r) => r.status === "complete" && r.step_key && WAITED_ON.has(r.step_key))) return after;
+	return async () => {
+		await after?.();
+		await releaseUpNext(tx, plantId);
+	};
+}
+
+async function sweepPlant(tx: Pick<Database, "execute">, plantId: string) {
+	const { captureFacts } = await import("../intelligence/facts.ts");
+	const signs: Signs = (await captureFacts(tx, plantId, null))?.criteria ?? {};
+	const met = Object.entries(signs).flatMap(([key, status]) => (status === "met" ? [key] : []));
+	const done = await releaseUpNext(tx, plantId, { met });
+	if (!done) return;
+	const current = (await readCatalog()).phases[done.phase];
+	const changed = current !== undefined && readinessOf(current, signs).verdict !== "ready";
+	await tx.execute(sql`INSERT INTO up_next_plant(plant_id,releases,swept_at) VALUES (${plantId}::uuid,0,clock_timestamp())
+	ON CONFLICT (plant_id) DO UPDATE SET swept_at=excluded.swept_at,
+	dismissed_phase=CASE WHEN ${changed} AND up_next_plant.dismissed_phase=${done.phase} THEN NULL
+		ELSE up_next_plant.dismissed_phase END,
+	dismissed_at=CASE WHEN ${changed} AND up_next_plant.dismissed_phase=${done.phase} THEN NULL
+		ELSE up_next_plant.dismissed_at END`);
+}
+
+export async function sweepUpNext(db: Database, limit = 25): Promise<number> {
+	const due = await db.execute(sql`SELECT p.id FROM plant p LEFT JOIN up_next_plant u ON u.plant_id=p.id
+	WHERE u.swept_at IS NULL OR u.swept_at<=clock_timestamp()-interval '1 day'
+	ORDER BY u.swept_at NULLS FIRST, p.id LIMIT ${limit}`);
+	const ids = z.array(z.object({ id: z.uuid() })).parse(due.rows);
+	for (const { id } of ids) await db.transaction((tx) => sweepPlant(tx, id));
+	return ids.length;
+}
+
+const VISIBLE = sql`(u.answer IS NULL OR (u.answer='later' AND (u.answered_at<=clock_timestamp()-make_interval(days=>${c.LATER_DAYS})
+	OR u.answered_phase<>pl.phase)))`;
+const readRow = z.object({
+	live: z.boolean(),
+	name: z.string().nullable(),
+	phase: z.number().int().nullable(),
+	visible: z.array(z.string()).nullable(),
+	later: z.number().int().nullable(),
+	recent: z.number().int().nullable(),
+	moved: z.boolean().nullable(),
+	dismissed: z.number().int().nullable(),
+	articles: z.array(z.unknown()),
+});
+const sourceRow = z.object({
+	article_id: z.uuid(),
+	slug: z.string(),
+	title: z.string(),
+	source_kind: z.string(),
+	source_id: z.uuid(),
+	org_name: z.string().nullable(),
+});
+
+type CriteriaReader = (db: Pick<Database, "execute">, authority: RequestActor) => Promise<Signs | null>;
+
+export function createUpNextReader(config: { criteria: CriteriaReader }) {
+	return {
+		async readUpNext(db: Pick<Database, "execute">, authority: RequestActor, raw: unknown = {}) {
+			return readReply(async () => {
+				const viewer = readerOf(authority);
+				if (!administers(viewer)) deny("unavailable");
+				parse(c.readUpNextRequest, raw);
+				const live = liveRead({ session: viewer.session, owner: viewer.owner, seatId: viewer.seatId }, true);
+				const r = await db.execute(sql`WITH ${corpusCtes({ authority, owner: viewer.owner }, { kind: "current" })},
+	g AS (SELECT ${live} AS live),
+	pl AS (SELECT p.id,p.name,p.phase FROM plant p,g WHERE g.live AND p.id=${viewer.plantId}::uuid),
+	vis AS (SELECT u.step_key FROM up_next_step u,pl WHERE u.plant_id=pl.id AND ${VISIBLE}
+		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)),
+	best AS (SELECT DISTINCT ON (c.article_id) c.article_id,c.slug,c.title,c.source_kind,c.source_id FROM candidates c
+		WHERE c.article_id IN (SELECT s.article FROM jsonb_to_recordset(${ARTICLES}::jsonb) s(key text,article uuid)
+			JOIN vis v ON v.step_key=s.key) AND NOT c.hidden AND c.state='published'
+		ORDER BY c.article_id,c.rank,c.accepted_at,c.source_id)
+	SELECT g.live, pl.name, pl.phase, (SELECT jsonb_agg(step_key) FROM vis) AS visible,
+	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id AND u.answer='later' AND NOT ${VISIBLE}
+		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)) AS later,
+	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id
+		AND u.released_at>clock_timestamp()-interval '7 days') AS recent,
+	(SELECT bool_and(u.after_move AND u.phase=pl.phase) FROM up_next_step u WHERE u.plant_id=pl.id
+		AND u.release_number=up.releases) AS moved,
+	up.dismissed_phase AS dismissed,
+	(SELECT coalesce(jsonb_agg(jsonb_build_object('article_id',b.article_id,'slug',b.slug,'title',b.title,
+		'source_kind',b.source_kind,'source_id',b.source_id,'org_name',o.name)),'[]')
+		FROM best b LEFT JOIN organization o ON o.id=b.source_id WHERE EXISTS(SELECT FROM me)) AS articles
+	FROM g LEFT JOIN pl ON true LEFT JOIN up_next_plant up ON up.plant_id=pl.id`);
+				const row = readRow.parse(r.rows[0]);
+				if (!row.live || row.phase === null || row.name === null) deny("unavailable");
+				const phase = row.phase;
+				const shown = new Set(row.visible ?? []);
+				const open = ORDERED.filter((s) => shown.has(s.key));
+				const steps = [
+					...open.filter((s) => PHASE_OF.get(s.key) === phase),
+					...open.filter((s) => PHASE_OF.get(s.key) !== phase),
+				];
+				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
+				const catalog = await readCatalog();
+				const current = catalog.phases[phase] ?? deny("unavailable");
+				const next = catalog.phases[phase + 1];
+				const criteria = await config.criteria(db, authority);
+				const isReady =
+					next !== undefined &&
+					row.dismissed !== phase &&
+					criteria !== null &&
+					readinessOf(current, criteria).verdict === "ready";
+				return c.upNext.parse({
+					plantName: row.name,
+					phase: { phase, name: current.name },
+					steps: steps.map((s) => ({
+						key: s.key,
+						title: s.title,
+						reason: s.reason,
+						article: articles.get(s.articleId) ?? null,
+					})),
+					later: row.later ?? 0,
+					handled: steps.length === 0 && (row.recent ?? 0) > 0,
+					moved: Boolean(row.moved) && steps.length > 0,
+					ready: isReady && next ? { next: { phase: next.phase, name: next.name } } : null,
+				});
+			});
+		},
+	};
+}
+
+function sourcesOf(found: z.infer<typeof sourceRow>[]) {
+	return new Map(
+		found.map((a) => [
+			a.article_id,
+			{
+				slug: a.slug,
+				title: a.title,
+				source:
+					a.source_kind === "global" || a.org_name === null
+						? { kind: "global" as const, name: "Everyfield" }
+						: { kind: "organization" as const, organizationId: a.source_id, name: a.org_name },
+			},
+		]),
+	);
+}
+
+const answerRow = z.object({
+	answer: z.enum(["later", "declined"]).nullable(),
+	visible: z.boolean(),
+	in_tasks: z.boolean(),
+	phase: z.number().int(),
+	assignee: z.unknown(),
+});
+
+export function upNextWriter() {
+	return {
+		async answerUpNext(tx: Tx, context: TaskContext, raw: unknown) {
+			return reply(tx, async () => {
+				const input = parse(c.answerUpNextRequest, raw);
+				return command(tx, context, "tasks.answerUpNext", input, async (cmd) => {
+					if (!administers(cmd.actor)) deny("unavailable");
+					const { stepKey, answer } = input.input;
+					const step = STEPS.byKey.get(stepKey) ?? deny("invalid_input");
+					const r = await tx.execute(sql`SELECT u.answer, ${VISIBLE} AS visible, pl.phase,
+	EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key) AS in_tasks,
+	${assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId])} AS assignee
+	FROM up_next_step u JOIN plant pl ON pl.id=u.plant_id
+	WHERE u.plant_id=${cmd.actor.plantId}::uuid AND u.step_key=${stepKey}`);
+					const row = r.rows[0] ? answerRow.parse(r.rows[0]) : deny("conflict");
+					if (row.in_tasks) deny("conflict");
+					const done = (task: unknown) => c.upNextAnswered.parse({ receiptId: cmd.id, stepKey, answer, task });
+					if (answer === "restore") {
+						if (row.answer === null) deny("conflict");
+						cmd.writes.push(sql`UPDATE up_next_step SET answer=NULL,answered_at=NULL,answered_phase=NULL
+						WHERE plant_id=${cmd.actor.plantId}::uuid AND step_key=${stepKey}`);
+						auditAnswer(cmd, stepKey, { answer: row.answer }, { answer: null });
+						return { value: done(null) };
+					}
+					if (!row.visible) deny("conflict");
+					if (answer === "add") {
+						const [assignee] = checkAssignees(row.assignee, false);
+						if (!assignee) deny("unavailable");
+						const rows = stepTasks(cmd.actor.zone, step, {
+							category: "general",
+							priority: "medium",
+							assignees: [assignee],
+						});
+						cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows));
+						auditCreated(cmd, rows);
+						const [task] = rows;
+						return { value: done(task ? itemOf(task, instant.parse(new Date().toISOString())) : null) };
+					}
+					const stored = answer === "later" ? "later" : "declined";
+					cmd.writes.push(sql`UPDATE up_next_step SET answer=${stored},answered_at=clock_timestamp(),
+					answered_phase=${row.phase} WHERE plant_id=${cmd.actor.plantId}::uuid AND step_key=${stepKey}`);
+					auditAnswer(cmd, stepKey, { answer: row.answer }, { answer: stored });
+					return {
+						value: done(null),
+						after: stored === "declined" ? () => releaseUpNext(tx, cmd.actor.plantId) : undefined,
+					};
+				});
+			});
+		},
+		async dismissPhaseReady(tx: Tx, context: TaskContext, raw: unknown) {
+			return reply(tx, async () => {
+				const input = parse(c.dismissPhaseReadyRequest, raw);
+				return command(tx, context, "tasks.dismissPhaseReady", input, async (cmd) => {
+					if (!administers(cmd.actor)) deny("unavailable");
+					const phase: PhaseNumber = input.input.phase;
+					cmd.writes.push(sql`INSERT INTO up_next_plant(plant_id,releases,dismissed_phase,dismissed_at)
+					SELECT pl.id,0,pl.phase,clock_timestamp() FROM plant pl WHERE pl.id=${cmd.actor.plantId}::uuid AND pl.phase=${phase}
+					ON CONFLICT (plant_id) DO UPDATE SET dismissed_phase=excluded.dismissed_phase,dismissed_at=excluded.dismissed_at`);
+					cmd.events.unshift({
+						id: cmd.id,
+						tenant_id: cmd.actor.plantId,
+						actor_id: cmd.actor.accountId,
+						actor_token: actorToken(cmd.actor.plantId, cmd.actor.accountId),
+						action: "tasks.changed",
+						kind: "edit",
+						subject_type: "up_next_plant",
+						subject_id: cmd.actor.plantId,
+						before_value: null,
+						after_value: { dismissedPhase: phase },
+						metadata: { source: "person" },
+					});
+					return { value: c.phaseReadyDismissed.parse({ receiptId: cmd.id, phase }) };
+				});
+			});
+		},
+	};
+}
+
+function auditAnswer(cmd: Command, stepKey: string, before: Record<string, unknown>, after: Record<string, unknown>) {
+	cmd.events.unshift({
+		id: cmd.id,
+		tenant_id: cmd.actor.plantId,
+		actor_id: cmd.actor.accountId,
+		actor_token: actorToken(cmd.actor.plantId, cmd.actor.accountId),
+		action: "tasks.changed",
+		kind: "edit",
+		subject_type: "up_next_step",
+		subject_id: cmd.actor.plantId,
+		before_value: { stepKey, ...before },
+		after_value: { stepKey, ...after },
+		metadata: { source: "person" },
+	});
+}

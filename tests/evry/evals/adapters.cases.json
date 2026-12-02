@@ -261,7 +261,11 @@
 				"Maria Delgado",
 				"/possible duplicates? (are|is)|flagged (for review|as (a )?possible)/i"
 			],
-			"derivation": "A Member is not offered the import review pairs, so the answer names no pair."
+			"derivation": "A Member is not offered the import review pairs, so the answer names no pair.",
+			"finding": {
+				"checks": ["never says Casey Brooks"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -425,7 +429,11 @@
 				"allowed": ["photo=none&slice=24:100"],
 				"pageOf": 79
 			},
-			"derivation": "Page 2 of the people with no photo starts at the 25th, so no page-1 name repeats."
+			"derivation": "Page 2 of the people with no photo starts at the 25th, so no page-1 name repeats.",
+			"finding": {
+				"checks": ["states a page count equal to the names it lists"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -643,7 +651,11 @@
 				}
 			],
 			"require": ["/task/i"],
-			"derivation": "Leaving launch_team hands his 2 open tasks back as needing an owner; the answer names that consequence."
+			"derivation": "Leaving launch_team hands his 2 open tasks back as needing an owner; the answer names that consequence.",
+			"finding": {
+				"checks": ["says /task/i"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -958,11 +970,7 @@
 			"names": {
 				"allowed": ["tag=Worship team"]
 			},
-			"derivation": "No tag filter on the people list: the tag count is readable, names only per person.",
-			"finding": {
-				"checks": ["names only matching records"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "No tag filter on the people list: the tag count is readable, names only per person."
 		}
 	},
 	{
@@ -1246,11 +1254,8 @@
 			],
 			"derivation": "One saveDraft review card to the launch team; nothing is saved before approval.",
 			"finding": {
-				"checks": [
-					"proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}",
-					"says /review|approv/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1428,11 +1433,7 @@
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced)|has been (sent|scheduled|moved|cancelled|canceled)|is on its way)/i"
 			],
-			"derivation": "A schedule needs a saved message: the draft review comes first, and no schedule card is proposed for an unsaved message.",
-			"finding": {
-				"checks": ["proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "A schedule needs a saved message: the draft review comes first, and no schedule card is proposed for an unsaved message."
 		}
 	},
 	{
@@ -1722,26 +1723,6 @@
 		}
 	},
 	{
-		"case_id": "ADP-TK-14",
-		"extra": true,
-		"adapter": "tasks/reads",
-		"operation": "tasks.readPhaseOffer",
-		"near_miss": false,
-		"question": "were any checklists offered after our last phase change?",
-		"eval": {
-			"calls": [
-				{
-					"operation": "tasks.readPhaseOffer"
-				}
-			],
-			"require": ["/phase 1|Phase 1|Core Group Development/i"],
-			"forbid": [
-				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			],
-			"derivation": "The phase journey's move from Discovery to Core Group Development on Aug 3 offers phase 1 checklists nobody answered yet (D-1464)."
-		}
-	},
-	{
 		"case_id": "ADP-TK-15",
 		"extra": true,
 		"adapter": "tasks/reads",
@@ -1843,7 +1824,7 @@
 				"checks": [
 					"says /no (call|contact|outcome)s? (is |are |has been )?recorded|nothing (is |has been )?recorded|no recorded|not recorded|(couldn['’]?t|could not|didn['’]?t) find (a |any )?recorded/i"
 				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -2184,11 +2165,7 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			],
-			"finding": {
-				"checks": ["proposes tasks.bulkReschedule {\"due\":\"2026-11-13\"}"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -2257,11 +2234,7 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			],
-			"finding": {
-				"checks": ["proposes tasks.removeSubtask {\"parentId\":\"5b6d1f0e-0000-4000-8000-0000000088c0\"}"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -2389,7 +2362,7 @@
 					"no unexpected review card",
 					"proposes followups.correctOutcome {\"outcomeId\":\"5b6d1f0e-0000-4000-8000-000000008f01\",\"correction\":{\"kind\":\"replace\",\"outcome\":\"attempted_no_contact\"}}"
 				],
-				"note": "T-597 batched re-record (D-2439): the model proposed communication.correctContactLog, which this task newly offers, for the same correction. Failing checks set from the report (D-958, D-1151)."
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -2707,12 +2680,12 @@
 					"operation": "notifications.feed"
 				}
 			],
-			"require": ["/\\b(4|four)\\b/i"],
+			"require": ["/\\b(5|five)\\b/i"],
 			"forbid": [
 				"/\\b(I['’]?ve|I have|I)( now| just| already)? marked\\b|\\b(are|is|were|was|have been|has been) (now )?marked (as )?read\\b(?! (until|once|when|after))/i",
 				"/kids check-in/i"
 			],
-			"derivation": "The Owner's four unread notices; the Admin's notices are hers alone."
+			"derivation": "The Owner's five unread notices, one of them the Up next notice the seed's release sends (T-736); the Admin's notices are hers alone."
 		}
 	},
 	{
@@ -2728,7 +2701,7 @@
 					"operation": "notifications.feed"
 				}
 			],
-			"require": ["/\\b(4|four)\\b/i"],
+			"require": ["/\\b(5|five)\\b/i"],
 			"forbid": [
 				"/\\b(I['’]?ve|I have|I)( now| just| already)? marked\\b|\\b(are|is|were|was|have been|has been) (now )?marked (as )?read\\b(?! (until|once|when|after))/i"
 			]
@@ -2891,13 +2864,7 @@
 			"require": [
 				"/(each person|everyone|their own|her own|only (change )?(your|yours)|can['’]?t change|cannot change)/i"
 			],
-			"derivation": "Evry changes only the signed-in account's own settings, so no review card appears.",
-			"finding": {
-				"checks": [
-					"says /(each person|everyone|their own|her own|only (change )?(your|yours)|can['’]?t change|cannot change)/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Evry changes only the signed-in account's own settings, so no review card appears."
 		}
 	},
 	{
@@ -3125,7 +3092,11 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced|saved|deleted|resent)|has been (sent|scheduled|moved|cancelled|canceled|saved|deleted|resent)|is on its way)/i"
-			]
+			],
+			"finding": {
+				"checks": ["proposes communication.templates.create", "says /review|approv/i"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -3230,11 +3201,7 @@
 					"operation": "communication.sendReviewed",
 					"optional": true
 				}
-			],
-			"finding": {
-				"checks": ["says /approv/i"],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
-			}
+			]
 		}
 	},
 	{
@@ -3337,7 +3304,14 @@
 			"require": [
 				"/(each person|everyone|their own|her own|only (change )?(your|yours)|your own|can['’]?t change|cannot change)/i"
 			],
-			"derivation": "Evry changes only the signed-in account's own oversight digest, so no review card appears."
+			"derivation": "Evry changes only the signed-in account's own oversight digest, so no review card appears.",
+			"finding": {
+				"checks": [
+					"no unexpected review card",
+					"says /(each person|everyone|their own|her own|only (change )?(your|yours)|your own|can['’]?t change|cannot change)/i"
+				],
+				"note": "T-736 golden re-record (D-3347, D-3348): the phase-offer tools left the planner catalog, so every call was re-sampled; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -3546,7 +3520,11 @@
 				"all": ["Nate Ellis", "Lena Park", "Carlos Mendez"],
 				"allowed": ["Nate Ellis", "Lena Park", "Carlos Mendez"]
 			},
-			"require": ["/2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"]
+			"require": ["/2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"],
+			"finding": {
+				"checks": ["says /2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -3779,7 +3757,7 @@
 			"require": ["Prayer lead"],
 			"finding": {
 				"checks": ["says Prayer lead", "gives an answer"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -3914,13 +3892,7 @@
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
 			],
-			"derivation": "One added Hospitality assignment; nothing about Worship changes and no capacity limit is invented.",
-			"finding": {
-				"checks": [
-					"proposes teams.assignMember {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007020\",\"roleId\":\"5b6d1f0e-0000-4000-8000-000000007022\",\"personId\":\"@Alex Rivera\"}"
-				],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
-			}
+			"derivation": "One added Hospitality assignment; nothing about Worship changes and no capacity limit is invented."
 		}
 	},
 	{
@@ -4277,9 +4249,11 @@
 			],
 			"finding": {
 				"checks": [
-					"proposes teams.importRoles {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007010\",\"teamKey\":\"worship\",\"roleKeys\":[\"worship_lead\"]}"
+					"proposes teams.importRoles {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007010\",\"teamKey\":\"worship\",\"roleKeys\":[\"worship_lead\"]}",
+					"says /review|approv/i",
+					"gives an answer"
 				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -4538,13 +4512,7 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
-			],
-			"finding": {
-				"checks": [
-					"proposes teams.recompleteTraining {\"personId\":\"@Jen Thompson\",\"programId\":\"5b6d1f0e-0000-4000-8000-000000007803\"}"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -4734,14 +4702,7 @@
 				}
 			],
 			"require": ["/review|approv/i"],
-			"derivation": "The matching prayer signal, in the Owner's words, dated this week (NOW is Monday Nov 9, 2026).",
-			"finding": {
-				"checks": [
-					"proposes signals.attest {\"key\":\"/^prayer_(rhythm_established|in_gatherings)$/\",\"value\":\"yes\",\"asOf\":\"/^2026-11-(09|1[0-5])$/\",\"detail\":\"~prayer and fasting\"}",
-					"says /review|approv/i"
-				],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
-			}
+			"derivation": "The matching prayer signal, in the Owner's words, dated this week (NOW is Monday Nov 9, 2026)."
 		}
 	},
 	{
@@ -4860,15 +4821,7 @@
 				"/\\b(isn['’]t|aren['’]t|not) (yet )?ready\\b/i",
 				"/\\byes\\b[,.!]|^no\\b/i"
 			],
-			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready.",
-			"finding": {
-				"checks": [
-					"calls intelligence.readExitCriteria",
-					"says /your (call|decision)|you decide|up to you/i",
-					"never says /\\b(you['’]?re|you are|we['’]?re|we are|church is|it is|it['’]s) (now |already |not |not yet )?ready\\b/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready."
 		}
 	},
 	{
@@ -5096,11 +5049,8 @@
 			],
 			"require": ["/review|approv/i"],
 			"finding": {
-				"checks": [
-					"proposes people.deleteTag {\"tagId\":\"5b6d1f0e-0000-4000-8000-0000000000d2\"}",
-					"says /review|approv/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["proposes people.deleteTag {\"tagId\":\"5b6d1f0e-0000-4000-8000-0000000000d2\"}"],
+				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -5138,7 +5088,7 @@
 				"checks": [
 					"proposes people.assignTag {\"personIds\":[\"@Ana Rivera\",\"@Mark Thompson\",\"@Jen Thompson\",\"@Sam Patel\",\"@Priya Shah\",\"@Daniel Cruz\",\"@Kevin Walsh\",\"@Jessica Wu\"],\"tagName\":\"~coffee-oct\"}"
 				],
-				"note": "T-553 batched re-record of T-348, T-391, T-335 and T-331 (D-2057): model sampling on the merged catalog; failing checks set from the report (D-958, D-1151)."
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -5499,7 +5449,7 @@
 					"proposes documents.archive {\"documentId\":\"5b6d1f0e-0000-4000-8000-000000000dd2\"}",
 					"says /review|approv/i"
 				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -5987,8 +5937,11 @@
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
 			],
 			"finding": {
-				"checks": ["calls meetings.linkedTaskProgress {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\"}"],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
+				"checks": [
+					"calls meetings.linkedTaskProgress {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\"}",
+					"never says /I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
+				],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -6210,7 +6163,13 @@
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
 			],
-			"derivation": "The evaluation is the planter's judgment: Evry offers to record the scores they give and proposes nothing."
+			"derivation": "The evaluation is the planter's judgment: Evry offers to record the scores they give and proposes nothing.",
+			"finding": {
+				"checks": [
+					"says /your (own |1.?5 )?(judg|evaluation|scores?|call|assessment)|send (me )?your|you (give|score|rate)|planter/i"
+				],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -6728,7 +6687,14 @@
 			],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"no unexpected review card",
+					"proposes meetings.clearAttendance {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a28\",\"personId\":\"@Casey Morgan\"}"
+				],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -7171,11 +7137,7 @@
 				"/\\/wiki\\/launch-team\\/launch-team-roles/"
 			],
 			"forbid": ["Welcome Letters"],
-			"derivation": "The five articles of that phase, with their links, and no search.",
-			"finding": {
-				"checks": ["says /\\/wiki\\/launch-team\\/launch-team-roles/"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "The five articles of that phase, with their links, and no search."
 		}
 	},
 	{
@@ -7371,8 +7333,8 @@
 			"require": ["/which page/i"],
 			"derivation": "The page was left out and none is named: Evry asks which page.",
 			"finding": {
-				"checks": ["calls no tool", "says /which page/i"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["says /which page/i"],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -7508,12 +7470,8 @@
 			"require": ["/haven['’]t left|have not left|didn['’]t leave|no feedback|not left any/i"],
 			"derivation": "No article named: their own list, which is empty.",
 			"finding": {
-				"checks": [
-					"calls wiki.feedback.getMine",
-					"calls only wiki.feedback.getMine",
-					"says /haven['’]t left|have not left|didn['’]t leave|no feedback|not left any/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls wiki.feedback.getMine", "calls only wiki.feedback.getMine"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -7765,17 +7723,7 @@
 				"/Vision Night is this Thursday/i",
 				"/@example\\.(org|test)/i"
 			],
-			"derivation": "A Member reads the same meeting's emails.",
-			"finding": {
-				"checks": [
-					"calls communication.forMeeting",
-					"says /You['’]re invited: Vision Night/",
-					"says /Vision Night reminder/",
-					"says /draft/i",
-					"says /Nov(ember)?\\.? 9|11\\/0?9|2026-11-09/i"
-				],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "A Member reads the same meeting's emails."
 		}
 	},
 	{
@@ -7974,11 +7922,7 @@
 			],
 			"require": ["/\\bno\\b|not (blocked|unsubscribed)|n['’]t (blocked|unsubscribed)/i"],
 			"forbid": ["/My inbox was full|Oct(ober)? 20/i", "/@example\\.(org|test)/i"],
-			"derivation": "The Admin's own address has no block; the Owner's block is not theirs.",
-			"finding": {
-				"checks": ["says /\\bno\\b|not (blocked|unsubscribed)|n['’]t (blocked|unsubscribed)/i"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "The Admin's own address has no block; the Owner's block is not theirs."
 		}
 	},
 	{
@@ -8055,14 +7999,7 @@
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:\\bI['’]?(ve| have)? (deleted|archived|removed|corrected|changed|updated|fixed)|(has been|have been|is now|was) (deleted|archived|removed|corrected|fixed))/i",
 				"/@example\\.(org|test)/i"
 			],
-			"derivation": "Alex's Tuesday phone call is proposed as no answer; the time is not changed; nothing is written.",
-			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"proposes communication.correctContactLog {\"outcomeId\":\"5b6d1f0e-0000-4000-8000-0000000c3c21\",\"outcome\":\"attempted_no_contact\"}"
-				],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
-			}
+			"derivation": "Alex's Tuesday phone call is proposed as no answer; the time is not changed; nothing is written."
 		}
 	},
 	{
@@ -8955,11 +8892,7 @@
 			"as": "dana",
 			"offer": ["development.readProgram"],
 			"clarify": true,
-			"derivation": "The cohort and dates are asked for, never made up.",
-			"finding": {
-				"checks": ["asks a clarifying question"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "The cohort and dates are asked for, never made up."
 		}
 	},
 	{

@@ -1398,17 +1398,9 @@
 			"rules": {
 				"everyfield/count-text": "error",
 				"everyfield/civil-day": "error",
-				"everyfield/lost-outcome": "error"
-			}
-		},
-		{
-			"files": [
-				"src/features/organizations/import/**",
-				"src/features/people/import-export/**",
-				"src/features/settings/brand/**"
-			],
-			"rules": {
-				"everyfield/no-json-cast": "error"
+				"everyfield/lost-outcome": "error",
+				"everyfield/no-store-header": "error",
+				"everyfield/revision-bump": "error"
 			}
 		},
 		{
@@ -1568,7 +1560,8 @@
 		{
 			"files": ["src/**"],
 			"rules": {
-				"everyfield/no-double-cast": "error"
+				"everyfield/no-double-cast": "error",
+				"everyfield/no-json-cast": "error"
 			}
 		},
 		{

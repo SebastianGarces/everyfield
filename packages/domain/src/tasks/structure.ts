@@ -1,4 +1,4 @@
-import { instant } from "@everyfield/contracts/common";
+import { instant, nextRevision } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/tasks";
 import { sql } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
@@ -17,11 +17,11 @@ import {
 	type Tx,
 } from "./core.ts";
 import { detailOf, loadTasks, lockTaskWith, type LockedTask, type TaskRow } from "./queries.ts";
+import { releaseAfter } from "./upnext.ts";
 import {
 	assigneeFacts,
 	audited,
 	auditCreated,
-	bump,
 	changeTo,
 	checkAssignees,
 	checkCurrent,
@@ -104,7 +104,7 @@ export function structureWriter(reminders: TaskReminders) {
 					if (!administers(cmd.actor)) deny("unavailable");
 					const row = await current(tx, cmd, input.input.taskId, input.expectedRevision, false);
 					if (row.parent_id !== input.input.parentId) deny("unavailable");
-					const next: TaskRow = { ...row, deleted_at: new Date(), revision: bump(row.revision) };
+					const next: TaskRow = { ...row, deleted_at: new Date(), revision: nextRevision(row.revision) };
 					cmd.writes.push(...update(cmd.actor.plantId, row, next));
 					auditRow(cmd, {
 						taskId: row.id,
@@ -152,7 +152,7 @@ export function structureWriter(reminders: TaskReminders) {
 						...row,
 						prerequisite_ids: ids,
 						open_prerequisites: found.open,
-						revision: bump(row.revision),
+						revision: nextRevision(row.revision),
 					};
 					cmd.writes.push(
 						sql`UPDATE task SET prerequisite_ids=${sql.param(ids)}::uuid[], revision=revision+1
@@ -186,7 +186,7 @@ export function structureWriter(reminders: TaskReminders) {
 					const plant = cmd.actor.plantId;
 					if (JSON.stringify(before) === JSON.stringify(after))
 						return { value: mutation(cmd, noop(cmd, row).row, "noop") };
-					let next: TaskRow = { ...row, revision: bump(row.revision) };
+					let next: TaskRow = { ...row, revision: nextRevision(row.revision) };
 					if (!after) {
 						if (!live) throw Error(`Task ${row.id} stops a recurrence it does not hold`);
 						cmd.writes.push(
@@ -240,7 +240,7 @@ export function structureWriter(reminders: TaskReminders) {
 							...mutation(cmd, r.row, r.outcome, r.recounted),
 							successor: r.successor && detailOf(r.successor, now()),
 						}),
-						after: syncAll(reminders, tx, r.changes),
+						after: releaseAfter(tx, cmd.actor.plantId, [r.row], syncAll(reminders, tx, r.changes)),
 					};
 				});
 			});
@@ -272,7 +272,7 @@ export function structureWriter(reminders: TaskReminders) {
 						const next: TaskRow = { ...row, ...due };
 						const delta = changes(audited(row), audited(next));
 						if (!Object.keys(delta.after).length) return "noop";
-						next.revision = bump(row.revision);
+						next.revision = nextRevision(row.revision);
 						cmd.writes.push(...update(cmd.actor.plantId, row, next));
 						auditRow(cmd, {
 							taskId: row.id,
@@ -308,6 +308,7 @@ export function structureWriter(reminders: TaskReminders) {
 		);
 		const pending: ReturnType<typeof reminderChange>[] = [];
 		const moves: Parameters<typeof recount>[0][number][] = [];
+		const changed: TaskRow[] = [];
 		const remaining: string[] = [];
 		const asOf = now();
 		const results = selected.map((item) => {
@@ -327,6 +328,7 @@ export function structureWriter(reminders: TaskReminders) {
 			if (typeof r === "string") return done(r);
 			pending.push(...r.changes);
 			moves.push({ from: row, to: r.row });
+			changed.push(r.row);
 			return done("changed", r.row.revision, r.successor ?? null);
 		});
 		return {
@@ -337,7 +339,7 @@ export function structureWriter(reminders: TaskReminders) {
 				remaining,
 				recounted: recount(moves),
 			}),
-			after: syncAll(reminders, tx, pending),
+			after: releaseAfter(tx, cmd.actor.plantId, changed, syncAll(reminders, tx, pending)),
 		};
 	}
 }

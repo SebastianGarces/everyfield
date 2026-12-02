@@ -15,7 +15,11 @@ article by its seed `articleId` and `slug` and lists its steps in order. A step 
 hyphens, unique across the file), a `title`, a `description`, a one-line `reason` and optional `subtasks` (titles).
 Reasons are benchmarks, never requirements, and say "church plant". Phase checklists in
 `packages/domain/src/tasks/catalog.ts` refer to steps by key, so a step's text lives only here. A key stays the same
-once released: tasks remember the step they came from by its key.
+once released: tasks remember the step they came from by its key. An optional `release` says what puts the step
+into a church plant's Up next: absent means when the plant is in the step's phase; `{"on": "launch_sunday"}` waits for
+Launch Sunday to be set, `{"on": "first_vision_meeting"}` for the first finalized Vision Meeting, `{"on": "step",
+"step": "<key>"}` for another step's task to be completed or marked Not for us, and `{"on": "sign", "sign": "<sign>"}`
+for that phase sign to show Met.
 
 One JSON file holds one draft at `drafts/<slug>.json`, with directories mirroring the slug.
 For example, `drafts/administrative/legal/obtaining-an-ein.json`. The unchanged research backlog is

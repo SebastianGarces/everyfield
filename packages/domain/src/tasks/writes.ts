@@ -1,5 +1,12 @@
 import type { Transaction } from "@everyfield/db/client";
-import { accountId, instant, resolveCalendar, revision, type TimeZone } from "@everyfield/contracts/common";
+import {
+	accountId,
+	instant,
+	resolveCalendar,
+	revision,
+	type TimeZone,
+	nextRevision,
+} from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/tasks";
 import { and, eq, isNull, sql, type SQL, type SQLWrapper } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
@@ -27,6 +34,7 @@ import { successorOf } from "./recurrence.ts";
 import { structureWriter } from "./structure.ts";
 import type { Catalog } from "./catalog.ts";
 import { templateWriter } from "./templates.ts";
+import { releaseAfter, upNextWriter } from "./upnext.ts";
 
 export type ReminderSource = {
 	plantId: string;
@@ -291,7 +299,6 @@ export const audited = (r: TaskRow) => ({
 	completed_at: r.completed_at?.toISOString() ?? null,
 	deleted_at: r.deleted_at?.toISOString() ?? null,
 });
-export const bump = (r: string) => revision.parse(String(BigInt(r) + 1n));
 export function noop(cmd: AuditCommand, row: TaskRow) {
 	auditRow(cmd, {
 		taskId: row.id,
@@ -360,7 +367,7 @@ export function setStatus(
 		...row,
 		status: input.status,
 		completed_at: input.status === "complete" ? at : null,
-		revision: bump(row.revision),
+		revision: nextRevision(row.revision),
 	};
 	cmd.writes.push(...update(cmd.actor.plantId, row, next));
 	if (row.obligation_id && (input.status === "no_longer_needed" || row.status === "no_longer_needed"))
@@ -422,7 +429,10 @@ export function changeTo(
 	input: Parameters<typeof setStatus>[3],
 ) {
 	const r = setStatus(tx, cmd, row, input);
-	return { value: mutation(cmd, r.row, r.outcome, r.recounted), after: syncAll(reminders, tx, r.changes) };
+	return {
+		value: mutation(cmd, r.row, r.outcome, r.recounted),
+		after: releaseAfter(tx, cmd.actor.plantId, [r.row], syncAll(reminders, tx, r.changes)),
+	};
 }
 export function newTask(
 	zone: TimeZone,
@@ -482,6 +492,7 @@ export function createTaskWriter(deps: { reminders: TaskReminders; catalog?: Cat
 	return {
 		...structureWriter(reminders),
 		...templateWriter(reminders, deps.catalog),
+		...upNextWriter(),
 		async create(tx: Tx, context: TaskContext, raw: unknown) {
 			return reply(tx, async () => {
 				const input = parse(c.createTaskRequest, raw);
@@ -567,7 +578,7 @@ export function createTaskWriter(deps: { reminders: TaskReminders; catalog?: Cat
 					};
 					const delta = changes(audited(row), audited(next));
 					if (!Object.keys(delta.after).length) return { value: mutation(cmd, noop(cmd, next).row, "noop") };
-					next.revision = bump(row.revision);
+					next.revision = nextRevision(row.revision);
 					cmd.writes.push(...update(cmd.actor.plantId, row, next));
 					auditRow(cmd, {
 						taskId: row.id,
@@ -611,12 +622,12 @@ export function createTaskWriter(deps: { reminders: TaskReminders; catalog?: Cat
 							before: { deleted_at: null },
 							after: { deleted_at: at.toISOString() },
 							beforeRevision: k.revision,
-							afterRevision: bump(k.revision),
+							afterRevision: nextRevision(k.revision),
 						});
 					const next: TaskRow = {
 						...row,
 						deleted_at: at,
-						revision: bump(row.revision),
+						revision: nextRevision(row.revision),
 						checklist: [],
 						child_total: 0,
 						child_complete: 0,

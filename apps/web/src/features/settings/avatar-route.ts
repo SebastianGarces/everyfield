@@ -2,8 +2,8 @@ import "server-only";
 import { readBoundedBody } from "@everyfield/domain/operations";
 import { avatarBytes, storeAvatarBytes } from "./server";
 import { mutatingRoute } from "../../server/platform/boundary.ts";
+import { privateNoStore } from "../../server/platform/cache-control.ts";
 
-const PRIVATE = { "Cache-Control": "private, no-store" };
 const MAX_BYTES = 3 * 1024 * 1024;
 
 type Params = { params: Promise<{ accountId: string; versionId: string }> };
@@ -12,18 +12,18 @@ export const avatarPut = mutatingRoute(async function avatarPut(request: Request
 	const { accountId, versionId } = await params;
 	const declared = Number(request.headers.get("content-length") ?? NaN);
 	const bytes = declared > 0 ? await readBoundedBody(request, MAX_BYTES) : null;
-	if (!bytes) return new Response(null, { status: 413, headers: PRIVATE });
-	if (bytes.length !== declared) return new Response(null, { status: 400, headers: PRIVATE });
+	if (!bytes) return new Response(null, { status: 413, headers: privateNoStore });
+	if (bytes.length !== declared) return new Response(null, { status: 400, headers: privateNoStore });
 	const stored = await storeAvatarBytes(accountId, versionId, bytes);
 	const status = stored === "stored" ? 204 : stored === "invalid" ? 422 : 404;
-	return new Response(null, { status, headers: PRIVATE });
+	return new Response(null, { status, headers: privateNoStore });
 });
 
 export async function avatarGet(_request: Request, { params }: Params) {
 	const { accountId, versionId } = await params;
 	const bytes = await avatarBytes(accountId, versionId);
-	if (!bytes) return new Response(null, { status: 404, headers: PRIVATE });
-	return new Response(Buffer.from(bytes), { headers: { ...PRIVATE, "Content-Type": mediaType(bytes) } });
+	if (!bytes) return new Response(null, { status: 404, headers: privateNoStore });
+	return new Response(Buffer.from(bytes), { headers: { ...privateNoStore, "Content-Type": mediaType(bytes) } });
 }
 
 function mediaType(bytes: Uint8Array) {

@@ -1097,28 +1097,15 @@ try {
 		await guest(boardMeeting, who);
 	}
 	const tasks = "apps/web/src/features/tasks/actions.ts";
-	const latestMove = async () =>
-		(
-			await admin.execute(sql`SELECT id FROM phase_transition WHERE plant_id=${plant.id} AND kind='movement'
-				ORDER BY occurred_at DESC, id DESC LIMIT 1`)
-		).rows[0].id;
 	const checklist = CATALOG.checklists.find((k) => k.key === "vision-meeting-preparation");
-	await get("GET /tasks (phase offer)", "/tasks", owner.cookie);
+	await get("GET /tasks (checklists)", "/tasks", owner.cookie);
 	const imported = await act("POST tasks.importTemplate", "/tasks", tasks, "importTemplate", [
 		randomUUID(),
 		{ catalogVersion: CATALOG.version, checklistKey: checklist.key, itemKeys: checklist.items.map((i) => i.key) },
 	]);
 	assert.equal(imported.status, "ok", JSON.stringify(imported));
-	await get("GET /tasks (phase offer)", "/tasks", owner.cookie);
-	const accepted = await act("POST tasks.acceptPhaseOffer", "/tasks", tasks, "answerOffer", [
-		randomUUID(),
-		{ transitionId: await latestMove(), catalogVersion: CATALOG.version, checklistKeys: ["launch-date-planning"] },
-	]);
-	assert.equal(accepted.status, "ok", JSON.stringify(accepted));
-	for (const [toPhase, answer] of [
-		[1, "POST tasks.declinePhaseOffer"],
-		[2, null],
-	]) {
+	await get("GET /tasks (checklists)", "/tasks", owner.cookie);
+	for (const toPhase of [1, 2]) {
 		const moved = await act(null, "/intelligence/journey", phases, "movePhase", [
 			randomUUID(),
 			await plantRevision(),
@@ -1126,12 +1113,6 @@ try {
 			`Checklist move ${toPhase}`,
 		]);
 		assert.equal(moved.status, "ok", JSON.stringify(moved));
-		if (!answer) continue;
-		const declined = await act(answer, "/tasks", tasks, "answerOffer", [
-			randomUUID(),
-			{ transitionId: await latestMove(), catalogVersion: CATALOG.version, checklistKeys: [] },
-		]);
-		assert.equal(declined.status, "ok", JSON.stringify(declined));
 	}
 	await sendingChurch("Cedar Sending Church");
 	await saveWritten(

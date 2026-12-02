@@ -1,10 +1,11 @@
 import type { OrganizationOperations as Ops } from "@everyfield/contracts/organizations";
-import type { Reply } from "../mount";
-import type { RelationshipInvitationRead } from "./handler.ts";
+import { z } from "zod";
+import { relationshipInvitationRead, replyOf } from "../model.ts";
 
 type Respond = Ops["associations.respondInvitation"];
+const respondReply = replyOf(z.custom<Respond["output"]>());
 
-async function post<T>(body: unknown): Promise<T> {
+async function post<T>(schema: z.ZodType<T>, body: unknown): Promise<T> {
 	const response = await fetch("/api/connections/invitation", {
 		method: "POST",
 		credentials: "same-origin",
@@ -13,10 +14,12 @@ async function post<T>(body: unknown): Promise<T> {
 		body: JSON.stringify(body),
 	});
 	if (!response.ok) throw new Error("unavailable");
-	return (await response.json()) as T;
+	const parsed = schema.safeParse(await response.json().catch(() => undefined));
+	if (!parsed.success) throw new Error("unavailable");
+	return parsed.data;
 }
 
 export const readRelationshipInvitation = (invitationId: string, proof: string) =>
-	post<RelationshipInvitationRead>({ op: "read", invitationId, proof });
+	post(relationshipInvitationRead, { op: "read", invitationId, proof });
 export const respondRelationshipInvitation = (command: Respond["input"]) =>
-	post<Reply<Respond["output"]>>({ op: "respond", command });
+	post(respondReply, { op: "respond", command });

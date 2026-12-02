@@ -1,4 +1,4 @@
-import { instant, revision, type Instant } from "@everyfield/contracts/common";
+import { instant, revision, type Instant, nextRevision } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/followups";
 import { sql, type SQL } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
@@ -330,7 +330,7 @@ export function outcomeWriter(reminders: TaskReminders) {
 					const voided: Stored = {
 						...old,
 						voided_at: clock,
-						revision: revision.parse(String(BigInt(old.revision) + 1n)),
+						revision: nextRevision(old.revision),
 					};
 					cmd.writes.push(
 						sql`UPDATE contact_outcome SET voided_at=${clock.toISOString()}::timestamptz, revision=revision+1

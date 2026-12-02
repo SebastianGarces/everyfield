@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/people";
+import { nextRevision } from "@everyfield/contracts/common";
 import { taskStatus } from "@everyfield/contracts/tasks";
 import { sql, type SQL } from "@everyfield/db/query";
 import "server-only";
@@ -440,8 +441,8 @@ export const peopleUnmerge = {
 					audit.writes.push(
 						sql`UPDATE person_merge SET unmerged_at=clock_timestamp() WHERE id=${id}::uuid AND tenant_id=${owner}::uuid`,
 					);
-					const sourceRevision = String(BigInt(source.revision) + 1n),
-						survivorRevision = String(BigInt(survivor.revision) + 1n);
+					const sourceRevision = nextRevision(source.revision),
+						survivorRevision = nextRevision(survivor.revision);
 					return {
 						value: value("changed", sourceRevision, survivorRevision),
 						subject: survivor.id,

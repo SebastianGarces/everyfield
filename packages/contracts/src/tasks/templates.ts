@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { instant, localDate } from "../common/time.ts";
+import { localDate } from "../common/time.ts";
 import { accountId, operationId, recordId, requestKey } from "../common/values.ts";
 import { phaseNumber } from "../phases/index.ts";
 import { taskItem } from "./results.ts";
@@ -51,57 +51,6 @@ export const templateImport = z.strictObject({
 	checklistKey: templateKey,
 	catalogVersion,
 	tasks: z.array(taskItem).max(100),
-	skipped: z.int().min(0),
-});
-
-export const readPhaseOfferRequest = z.strictObject({ transitionId: recordId.optional() });
-export const offerTransition = z.strictObject({
-	id: recordId,
-	fromPhase: phaseNumber,
-	toPhase: phaseNumber,
-	occurredAt: instant,
-	anchorDate: localDate,
-});
-export const wikiRecommendation = z.strictObject({
-	slug: z.string(),
-	title: z.string(),
-	excerpt: z.string().nullable(),
-});
-export const offerAnswer = z.strictObject({
-	answer: z.enum(["accepted", "declined"]),
-	answeredAt: instant,
-	accepted: z.array(templateKey).max(20),
-	declined: z.array(templateKey).max(20),
-	tasks: z.array(z.strictObject({ id: recordId, title: z.string() })).max(200),
-});
-export const phaseOffer = z.discriminatedUnion("status", [
-	z.strictObject({ status: z.literal("none") }),
-	z.strictObject({
-		status: z.literal("open"),
-		transition: offerTransition,
-		catalogVersion,
-		checklists: z.array(checklistPreview).min(1).max(20),
-		recommendations: z.array(wikiRecommendation).max(50),
-	}),
-	z.strictObject({ status: z.literal("answered"), transition: offerTransition, answer: offerAnswer }),
-]);
-export const acceptPhaseOfferRequest = z.strictObject({
-	requestKey,
-	input: z.strictObject({
-		transitionId: recordId,
-		catalogVersion,
-		checklistKeys: z.array(templateKey).min(1).max(20).refine(unique),
-	}),
-});
-export const declinePhaseOfferRequest = z.strictObject({
-	requestKey,
-	input: z.strictObject({ transitionId: recordId }),
-});
-export const offerAnswered = z.strictObject({
-	receiptId: operationId,
-	transitionId: recordId,
-	answer: offerAnswer,
-	created: z.array(taskItem).max(200),
 	skipped: z.int().min(0),
 });
 

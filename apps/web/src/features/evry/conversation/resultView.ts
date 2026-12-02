@@ -7,9 +7,9 @@ import { CHANNEL_LABEL } from "../../followups/model.ts";
 import { STAGE_LABEL, type StageValue } from "../../people/model.ts";
 import { CATEGORY_LABEL } from "../../tasks/model.ts";
 import { CATEGORY_TEXT } from "../../settings/model.ts";
-import type { SourceResult, SourceRow } from "./model.ts";
+import type { REVIEW_ONLY_KINDS, SourceResult, SourceRow } from "./model.ts";
 
-type Kind = SourceRow["kind"];
+type Kind = Exclude<SourceRow["kind"], (typeof REVIEW_ONLY_KINDS)[number]>;
 export type Glyph = "person" | "people" | Exclude<Kind, "person" | "import">;
 
 type OpView = {
@@ -581,13 +581,6 @@ const VIEWS: Record<string, OpView> = {
 		counts: "template",
 		quiet: true,
 		empty: "This checklist is not available.",
-	},
-	"tasks.readPhaseOffer": {
-		title: "Phase checklists",
-		noun: ["item", "items"],
-		icon: "template",
-		counts: "all",
-		empty: "No checklist is offered after the latest phase move.",
 	},
 	"tasks.importReceipt": {
 		title: "Checklist imports",
@@ -1213,7 +1206,27 @@ function wikiLine(operation: string, { label, fields }: SourceRow): string | nul
 		);
 	return null;
 }
+const TASK_DUE: Record<string, string> = {
+	overdue: "overdue",
+	today: "due today or overdue",
+	this_week: "due in the next 7 days or overdue",
+	undated: "without a due date",
+};
+function noTasks(facts: Record<string, unknown>) {
+	const filters = [
+		facts.mine === true ? "assigned to you" : null,
+		typeof facts.due === "string" ? (TASK_DUE[facts.due] ?? null) : null,
+		typeof facts.search === "string" ? `matching “${facts.search}”` : null,
+		facts.narrowed === true ? "with the status or category asked for" : null,
+	].filter((f) => f !== null);
+	const only = facts.followUps === "only";
+	const apart = facts.followUps === "exclude";
+	if (!filters.length)
+		return `This church has no open ${only ? "follow-ups" : apart ? "tasks apart from follow-ups" : "tasks"}.`;
+	return `${only ? "No follow-up" : "None"} ${filters.join(" and ")}${apart ? ", leaving out follow-ups" : ""}.`;
+}
 function emptyText(view: OpView, operation: string, facts: Record<string, unknown>): string {
+	if (operation === "tasks.list") return noTasks(facts);
 	if (operation === "wiki.contextGuide" && text(facts.page)) return `${String(facts.page)} has no guide.`;
 	if (operation === "wiki.articles.list" && text(facts.section))
 		return facts.sectionFound === false
@@ -2366,22 +2379,13 @@ function taskView(operation: string, row: SourceRow, key: string): RowView {
 					? { kind: "status", text: label(TASK_STATUS, fields.status) ?? "", warn: false }
 					: null;
 	const owner = fields.needsOwner === true ? "Needs owner" : owners(fields.owners);
-	const phase =
-		fields.fromPhase !== undefined && fields.toPhase !== undefined
-			? `Added after the move to Phase ${fields.toPhase}`
-			: null;
-	const line =
-		operation === "tasks.readPhaseOffer"
-			? phase
-			: joined(
-					due(fields.due),
-					owner,
-					fields.followUp === true && text(fields.person)
-						? `Follow-up with ${fields.person}`
-						: capital(fields.relatedTo),
-					text(fields.checklist),
-					fields.status === "complete" ? (day(fields.completedAt) ? `Done ${day(fields.completedAt)}` : null) : null,
-				);
+	const line = joined(
+		due(fields.due),
+		owner,
+		fields.followUp === true && text(fields.person) ? `Follow-up with ${fields.person}` : capital(fields.relatedTo),
+		text(fields.checklist),
+		fields.status === "complete" ? (day(fields.completedAt) ? `Done ${day(fields.completedAt)}` : null) : null,
+	);
 	return {
 		key,
 		name: row.label,
@@ -2448,12 +2452,7 @@ function templateView(operation: string, row: SourceRow, key: string): RowView {
 	return {
 		...plain,
 		name: row.label,
-		line: joined(
-			`Phase ${fields.phase}`,
-			label(CATEGORY, fields.category),
-			counted(tasks, "task"),
-			fields.toPhase !== undefined ? `Offered after the move to Phase ${fields.toPhase}` : null,
-		),
+		line: joined(`Phase ${fields.phase}`, label(CATEGORY, fields.category), counted(tasks, "task")),
 		mark:
 			fields.currentPhase !== undefined && fields.currentPhase === fields.phase
 				? { kind: "status", text: "Current phase", warn: false }

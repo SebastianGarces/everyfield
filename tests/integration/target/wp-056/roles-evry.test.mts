@@ -44,6 +44,7 @@ const church = (value: unknown): Record<Role, unknown> => ({
 	member: value,
 	director: DENIED,
 });
+const everyone = (value: unknown): Record<Role, unknown> => ({ ...church(value), director: value });
 const leaders = (value: unknown): Record<Role, unknown> => ({
 	owner: value,
 	admin: value,
@@ -160,9 +161,9 @@ const READS: Row[] = [
 		operation: "wiki.search",
 		input: () => ({ query: "gather" }),
 		project: (r) => r.rows.map((row) => row.label).sort(),
-		expected: church(["Gathering core groups", "Grace gathering guide"]),
+		expected: everyone(["Gathering core groups", "Grace gathering guide"]),
 	},
-	{ operation: "wiki.search", input: () => ({ query: "cedar" }), expected: church([[], 0]) },
+	{ operation: "wiki.search", input: () => ({ query: "cedar" }), expected: everyone([[], 0]) },
 	{
 		operation: "launch.readCountdown",
 		project: (r) => r.rows.map((row) => [row.label, row.fields.plannedDate]),
@@ -204,8 +205,14 @@ const READS: Row[] = [
 		project: (r) => r.rows.slice(1).map((row) => row.label),
 		expected: {
 			...leaders(null),
-			owner: ["Overdue task, due Oct 24, 2026: Call Ben."],
-			admin: ["Overdue task, due Oct 30, 2026: Sign the lease."],
+			owner: [
+				"Up next: 3 new suggested steps for Core Group Development.",
+				"Overdue task, due Oct 24, 2026: Call Ben.",
+			],
+			admin: [
+				"Up next: 3 new suggested steps for Core Group Development.",
+				"Overdue task, due Oct 30, 2026: Sign the lease.",
+			],
 		},
 	},
 	{

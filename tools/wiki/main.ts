@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, realpath, rm } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
@@ -19,6 +19,8 @@ const help = `Wiki authoring tools (Node 24; install: cd tools/wiki && pnpm inst
   wiki promote <draft.json> --approved-by <Sebastian|Bryan> --pr <n> --reviewed-sha <sha>
   wiki promote-all --pr <n> [--reviewed-sha <sha>] [--base <ref>]
       promote every draft of this branch whose claim check passed, in one local commit, then check the seed
+  wiki sort-order <seed-slug> <n>
+      move one published article to sort_order n in its section; changes nothing else in the row
   wiki check-seed
   wiki roundtrip
 Seed commands also accept --seed-dir <dir> for disposable proof copies; lint also accepts --allowlist <file>.
@@ -43,6 +45,7 @@ async function main() {
 		"claim-check": ["--reviewer", "--approval", "--base"],
 		promote: ["--approved-by", "--pr", "--reviewed-sha", "--seed-dir"],
 		"promote-all": ["--pr", "--reviewed-sha", "--base"],
+		"sort-order": ["--seed-dir"],
 		"check-seed": ["--seed-dir"],
 		roundtrip: ["--seed-dir"],
 	};
@@ -96,8 +99,8 @@ async function main() {
 		return;
 	}
 	const seedDir = resolve(String(flags.get("--seed-dir") || resolve(root, "docs/reference/wiki")));
-	const python = (cmd: string, extra: string[] = []) =>
-		execFileSync(
+	const python = (cmd: string, extra: string[] = []) => {
+		const result = spawnSync(
 			"python3",
 			[
 				"-I",
@@ -113,9 +116,24 @@ async function main() {
 			],
 			{ encoding: "utf8" },
 		);
+		if (result.error) throw result.error;
+		if (result.status !== 0) throw new Error(result.stderr.trim().replace(/^wiki: /, "") || `seed.py ${cmd} failed`);
+		return result.stdout;
+	};
 	if (command === "check-seed" || command === "roundtrip") {
 		if (positionals.length) throw new Error("This command has no positional arguments");
 		console.log(python(command === "check-seed" ? "check" : "roundtrip").trim());
+		return;
+	}
+	if (command === "sort-order") {
+		if (positionals.length !== 2) throw new Error("Use wiki sort-order <seed-slug> <n>");
+		const lock = resolve(seedDir, ".wiki-promote.lock");
+		await mkdir(lock);
+		try {
+			console.log(python("sort-order", ["--slug", positionals[0], "--sort-order", positionals[1]]).trim());
+		} finally {
+			await rm(lock, { recursive: true });
+		}
 		return;
 	}
 	if (command === "pr-images") {

@@ -1,4 +1,4 @@
-import { revision, type Owner, type sessionId } from "@everyfield/contracts/common";
+import { revision, type Owner, type sessionId, nextRevision } from "@everyfield/contracts/common";
 import type { OrganizationAdapter } from "@everyfield/contracts/organizations";
 import * as Q from "@everyfield/contracts/organizations";
 import { eq, sql, type SQLWrapper } from "@everyfield/db/query";
@@ -61,7 +61,7 @@ export function discoverySharingOperations(
 							})
 							.where(eq(tables.affiliation.id, a.id)),
 					);
-					const next = String(BigInt(a.revision) + 1n);
+					const next = nextRevision(a.revision);
 					await appendEvent(tx, c, a.id, "preference", "sharing.changed", a.revision, next);
 					invalidate(tx, effects, c, pair, a.id, next);
 				}

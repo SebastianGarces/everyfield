@@ -7,7 +7,7 @@ import { viewerActor } from "@/server/request-context";
 import { editorContext, plantContext, mountFor } from "./server.ts";
 import { isTransient, logFailure } from "@everyfield/domain/log";
 import { transient, unexpected } from "../../server/platform/transient.ts";
-import { lost, type Lost } from "@everyfield/contracts/common";
+import { lost, nextRevision, type Lost } from "@everyfield/contracts/common";
 
 type WriteOk = {
 	status: "ok";
@@ -247,10 +247,6 @@ const orgCommand = z.object({
 	cachePath: z.string().optional(),
 });
 type OrgCommand = z.output<typeof orgCommand>;
-
-function nextRevision(current: string): string {
-	return (BigInt(current) + 1n).toString();
-}
 
 function refreshWiki(path: string | undefined) {
 	if (!path || path.length > 400 || !path.startsWith("/wiki")) return;

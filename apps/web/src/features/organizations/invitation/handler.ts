@@ -1,20 +1,17 @@
 import "server-only";
 import { command, invitationFor, namesFor, subjectFacts, viewerOf, type RefusalCode, type Reply } from "../mount";
 import { z } from "zod";
+import type { RelationshipInvitationRead } from "../model";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
-
-export type RelationshipInvitationRead =
-	| { kind: "signed_out" }
-	| { kind: "unavailable" }
-	| { kind: "invitation" | "expired"; invitation: unknown; names: Record<string, string>; zone: string };
+import { privateNoStore } from "../../../server/platform/cache-control.ts";
 
 const request = z.discriminatedUnion("op", [
 	z.strictObject({ op: z.literal("read"), invitationId: z.string().max(200), proof: z.string().max(4096) }),
 	z.strictObject({ op: z.literal("respond"), command: z.unknown() }),
 ]);
 const LIMIT = 16384;
-const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
+const headers = { ...privateNoStore, "Referrer-Policy": "no-referrer" };
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers });
 const refused = (code: RefusalCode): Reply<never> => ({ status: "refused", code });
 

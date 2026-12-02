@@ -59,6 +59,7 @@ const subjectSql = sql`CASE split_part(n.logical_key,'/',2)
 	WHEN 'residency_confirmation' THEN json_build_object('kind','residency_milestone','id',split_part(n.logical_key,'/',5))
 	WHEN 'residency_feedback' THEN json_build_object('kind','residency_milestone','id',split_part(n.logical_key,'/',5))
 	WHEN 'answer_review' THEN json_build_object('kind','answer_review','id',n.source_record_id)
+	WHEN 'up_next' THEN json_build_object('kind','up_next','id',n.source_record_id)
 	WHEN 'wiki_upstream_review' THEN (
 		SELECT json_build_object('kind','article','id',r.article_id,'slug',r.slug) FROM article_revision r
 		WHERE r.id = CASE WHEN split_part(n.logical_key,'/',3) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'

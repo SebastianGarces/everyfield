@@ -2,6 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { ServerFailure, unexpected } from "./transient.ts";
 import { parseJson } from "./json.ts";
+import { privateNoStore } from "./cache-control.ts";
 
 export type ReadRefusal<C extends string> = { status: "refused"; code: C | "invalid_input"; route: true };
 export type ReadFailure = { status: "failed" };
@@ -17,8 +18,7 @@ export type ReadsHandler<W, C extends string> = ((request: Request) => Promise<R
 	readonly signedOut?: C;
 };
 
-const answer = (body: unknown, status = 200) =>
-	Response.json(body, { status, headers: { "cache-control": "private, no-store" } });
+const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: privateNoStore });
 const invalid = { status: "refused", code: "invalid_input", route: true } as const;
 const failed: ReadFailure = { status: "failed" };
 

@@ -483,9 +483,9 @@
 		},
 		{
 			"id": "tasks.checklists",
-			"says": "The Playbook's checklists by phase, and the offer of the new phase's checklists after a phase move.",
+			"says": "The Playbook's checklists by phase, each addable in full from Tasks.",
 			"routes": [],
-			"catalog": ["TSK-009", "TSK-010"],
+			"catalog": ["TSK-009"],
 			"reach": [
 				{
 					"from": "tasks.list",
@@ -551,25 +551,6 @@
 							}
 						],
 						"cases": ["TARGET-TSK-009"]
-					}
-				},
-				{
-					"id": "phase-offer",
-					"says": "After a real phase move, Tasks offers the new phase's checklists once; accept or decline is answered once.",
-					"catalog": ["TSK-010"],
-					"operations": ["tasks.readPhaseOffer", "tasks.acceptPhaseOffer", "tasks.declinePhaseOffer"],
-					"proof": {
-						"tests": [
-							{
-								"file": "tests/integration/tasks/templates.test.mts",
-								"name": "AC:PHASE-CASE-006 AC:TARGET-TSK-010 the Owner accepts a subset dated from the move, and the offer is gone"
-							},
-							{
-								"file": "tests/integration/tasks/templates.test.mts",
-								"name": "AC:TARGET-TSK-010 INV-one-answer two devices answer at once: one answer commits, the other reads what it decided and a lost reply returns the same tasks"
-							}
-						],
-						"cases": ["TARGET-TSK-010", "PHASE-CASE-006"]
 					}
 				}
 			]

@@ -1,4 +1,5 @@
 import * as c from "@everyfield/contracts/meetings";
+import { nextRevision } from "@everyfield/contracts/common";
 import { stage as personStage } from "@everyfield/contracts/people";
 import { followUpOwner } from "@everyfield/contracts/tasks";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -17,6 +18,7 @@ import {
 } from "../tasks/index.ts";
 import { assigneeList, idsOf, sortPeople } from "../tasks/assignees.ts";
 import { TaskRefusal } from "../tasks/core.ts";
+import { releaseUpNext } from "../tasks/upnext.ts";
 import {
 	command,
 	deny,
@@ -282,7 +284,6 @@ const bumpAttendance = (f: Facts, finalize: boolean) =>
 	sql`UPDATE meeting SET attendance_revision = attendance_revision + 1
 		${finalize ? sql`, finalized_revision = attendance_revision + 1, finalized_at = coalesce(finalized_at, clock_timestamp())` : sql``}
 		WHERE id = ${f.id}::uuid AND attendance_revision = ${f.attendance_revision}::bigint`;
-const nextRevision = (r: string) => String(BigInt(r) + 1n);
 
 async function setPresence(
 	tx: Tx,
@@ -706,10 +707,12 @@ async function settle(
 		reason: input.reason,
 		metadata: { event: mode === "finalize" ? "attendance_finalized" : "attendance_reconciled" },
 	};
+	const first = vision && mode === "finalize" && !f.finalized_at;
 	return {
 		change,
 		after: async () => {
 			for (const a of after) await a();
+			if (first) await releaseUpNext(tx, w.plant.id);
 		},
 	};
 }

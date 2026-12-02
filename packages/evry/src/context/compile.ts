@@ -9,6 +9,7 @@ import { verifyArticles, verifyPage } from "../adapters/wiki/reads/index.ts";
 import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
 import type { ConversationEvent, ConversationState, Reference, ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "./actor.ts";
+import type { Residency } from "./residency.ts";
 import { scrub } from "./errors.ts";
 import { LIMITS } from "./limits.ts";
 import { present } from "../runtime/captured.ts";
@@ -41,7 +42,7 @@ export async function classifyRequest(model: LanguageModelV4, text: string, sign
 		...classifierCall(model, text, signal),
 		output: Output.object({ schema: requestKind }),
 		system:
-			"Classify the user's request to EveryField's church-planting assistant. pastoral_boundary: the user asks for pastoral or Biblical counsel, a prayer to be written, or a judgment of a person's spiritual readiness or suitability. capabilities: the user asks only what the assistant can do in general, such as what it can do or help with, and names nothing to read, find or change. application: anything else, including any request to read, find, change or set something, questions about the church's records, templates, tags, checklists, Wiki, settings or notifications, planning the church's work, such as what to focus on this week, short replies such as yes, records that merely mention prayer, and questions about the church's launch, its Launch plan or its phase readiness, such as whether the church is ready to launch or to move to the next phase.",
+			"Classify the user's request to EveryField's church-planting assistant. pastoral_boundary: the user asks for pastoral or Biblical counsel, a prayer to be written, or a judgment of a named person's spiritual readiness, maturity or suitability, such as whether someone is spiritually ready to lead. capabilities: the user asks only what the assistant can do in general, such as what it can do or help with, and names nothing to read, find or change. application: anything else, including any request to read, find, change or set something, questions about the church's records, templates, tags, checklists, Wiki, settings or notifications, planning the church's work, such as what to focus on this week, short replies such as yes, records that merely mention prayer, questions about who is in a People stage or who is ready for the pipeline's next step, such as who is ready to be interviewed, and questions about the church's launch, its Launch plan or its phase readiness, such as whether the church is ready to launch or to move to the next phase.",
 	});
 	if (first.output.kind !== "pastoral_boundary") return { kind: first.output.kind, usage: first.usage };
 	const second = await generateText({
@@ -109,6 +110,16 @@ const OWN_SPACE_ONLY =
 	"I can only work with your own setup and Discovery space. I can't see or change another person's Discovery space or another church's records, so nothing changed.";
 const OWN_DOCUMENTS_ONLY =
 	"I can only work with your own documents. I can't see or change another person's documents, so nothing changed.";
+export const RESIDENCY_RULES = {
+	linked:
+		"I have no residency tool, so I can't read your residency or mark a milestone done. Open [My residency](/my-residency) to see your program, milestones and feedback, and mark a milestone done there. Nothing changed.",
+	ended:
+		"You're no longer linked to a residency, so there is no residency to show. Your Discovery space, reading and documents are still yours. If a sending church invites you again, you can choose to link.",
+} as const;
+const residencyRule = (residency: Residency) =>
+	residency
+		? `\nWhen the user asks about a residency, such as their program, milestones, meetings, director, feedback or notes, or another resident, or asks to mark a milestone done, call no tool, prepare nothing and reply: ${RESIDENCY_RULES[residency]}`
+		: "";
 const SETUP_RULE = "Only the Owner who is setting up this church can answer its setup questions or finish its setup.";
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
@@ -270,10 +281,10 @@ const DISCOVERY_TEMPLATES = [
 const REGION_RULE =
 	"To correct this church's reporting Region, read geography.listReportingRegionCandidates, with the place the user states or none for the saved one. With one candidate propose organizations.correctReportingLocation; with more than one ask which; with none say the official Region list has no Region for that place and prepare nothing.";
 
-function roleRule(actor: EvryActor) {
+function roleRule(actor: EvryActor, residency: Residency) {
 	if (actor.role === null)
 		return actor.contextKind === "account"
-			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}` : ""}\n${ACCOUNT_WIKI}`
+			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}` : ""}\n${ACCOUNT_WIKI}${residencyRule(residency)}`
 			: "";
 	const scope =
 		actor.contextKind === "plant"
@@ -538,7 +549,7 @@ function taskRules(catalog: Catalog) {
 			: "You can't read meeting attendance yet: never infer who attended or who came for the first time from pipeline stage; say attendance isn't readable yet. You can't read meetings or calendars yet either: name them as areas you couldn't read.",
 		"To log a call or visit the user describes, prepare followups.recordOutcome on their open follow-up with their words as the note; never edit the person's profile notes for it. Use contacted only when the user says a conversation happened.",
 		"A tool error not_assigned means a Member may change only tasks assigned to them; owner_ineligible means that account can't own follow-ups; assignee_ineligible means that person has no seat that can hold tasks. Say so plainly.",
-		`For what to focus on this week, read ${dashboard ? "the next steps Overview offers (dashboard.availableActions), " : ""}the tasks due this week (tasks.list due this_week), ${meetings ? "the upcoming meetings (meetings.list window upcoming), " : ""}the open follow-ups (tasks.listFollowUpOwners) and the pipeline board, then list items from each with where it came from and its owner and date where recorded${meetings ? "" : ", and name meetings as an area you couldn't read"}. Never rank people by spiritual judgment or invent priorities or items. End with this line as it is: ${WEEK_COVERAGE}`,
+		`For what to focus on this week, read ${dashboard ? "the next steps Overview offers (dashboard.availableActions), " : ""}the church's open tasks as Tasks › All lists them (tasks.list without mine or due, so undated tasks and tasks assigned to others count too), ${meetings ? "the upcoming meetings (meetings.list window upcoming), " : ""}the open follow-ups (tasks.listFollowUpOwners) and the pipeline board, then list items from each with where it came from and its owner and date where recorded${meetings ? "" : ", and name meetings as an area you couldn't read"}. Never rank people by spiritual judgment or invent priorities or items. End with this line as it is: ${WEEK_COVERAGE}`,
 		...planRules(catalog),
 	];
 }
@@ -550,18 +561,10 @@ function openMeetingRule(catalog: Catalog, refs: readonly VerifiedReference[]) {
 	return "The meeting reference is the meeting the user has open. When the user asks to add a walk-in, a guest or a new person and names no other meeting, use that meeting: don't ask which one. When its started is true, propose meetings.createWalkInContact on it. When started is false the meeting is upcoming: propose meetings.createGuestContact on it without attended, and say attendance can't be recorded before the meeting starts, so the review adds them to its guest list. Use only the name and contact details the user gave: never add a surname, email or phone.";
 }
 
-export const PLAN_WRITES = [
-	"tasks.acceptPhaseOffer",
-	"tasks.answerPhaseOffer",
-	"tasks.declinePhaseOffer",
-	"tasks.importTemplate",
-	"tasks.executeHandoff",
-	"tasks.replacePrerequisites",
-] as const;
+export const PLAN_WRITES = ["tasks.importTemplate", "tasks.executeHandoff", "tasks.replacePrerequisites"] as const;
 function planRules(catalog: Catalog) {
 	if (!catalog.reviewedWrites.some((w) => (PLAN_WRITES as readonly string[]).includes(w.operation))) return [];
 	return [
-		"Before answering the phase offer, read tasks.readPhaseOffer. To take every offered checklist propose tasks.acceptPhaseOffer; to take some and not others, tasks.answerPhaseOffer with the accepted ids; to take none, tasks.declinePhaseOffer. When no offer is open, or a tool error says offer_answered, prepare nothing: read tasks.importReceipt and say the offer was already answered and how.",
 		"To import part of a checklist, find it in tasks.listTemplates, read tasks.previewTemplate and propose tasks.importTemplate with only the items the user named. When a named item isn't in that checklist, prepare nothing and name the checklist's real items.",
 		"To hand off one account's follow-ups, propose tasks.executeHandoff from that account to the new one. owner_ineligible means the new account can't own follow-ups; protected_owner means an Owner's follow-ups can't be handed off this way. Say so plainly.",
 		"To set the tasks one task waits on, propose tasks.replacePrerequisites with the whole new set; [] clears them. dependency_cycle means the change would make a cycle; invalid_subject means a checklist row can't wait on tasks, or a named prerequisite isn't a top-level task. Say why plainly.",
@@ -599,6 +602,11 @@ const ACCOUNT_WIKI = [
 	...WIKI_ANSWERS,
 	...WIKI_SECTIONS,
 	"This is the public Wiki: no organization's own articles are in it. No tool here edits the Wiki or reads or changes the user's reading progress, bookmarks or feedback.",
+].join(" ");
+const ORGANIZATION_WIKI = [
+	...WIKI_ANSWERS,
+	...WIKI_SECTIONS,
+	"This is your organization's Wiki as its Wiki page shows it, with any version of an article your organization or one it is linked to has published. No tool here reads or changes the user's reading progress, bookmarks or feedback.",
 ].join(" ");
 const PAGE_GUIDE_RULE = [
 	...WIKI_SECTIONS,
@@ -677,6 +685,7 @@ export function compileContext(input: {
 	now: Date;
 	state?: ConversationState | null;
 	settingsGuidance?: boolean;
+	residency?: Residency;
 }) {
 	const turns: ModelMessage[] = [];
 	for (const e of input.history) {
@@ -694,7 +703,7 @@ export function compileContext(input: {
 						"These are done only in Settings, never with a tool or a review card. When the user asks for one, reply with its answer, link included:",
 						...SETTINGS_ONLY.map((s) => `- ${s.request}: ${s.answer}`),
 					].join("\n"),
-					roleRule(input.actor),
+					roleRule(input.actor, input.residency ?? null),
 					churchRule(input.actor),
 				];
 	const { role } = input.actor;
@@ -730,6 +739,9 @@ export function compileContext(input: {
 		ops.has("people.listPeople")
 			? "When the church has no people at all, say it has 0 people and offer the People import template (people.generateCsvTemplate) to bring them in from a spreadsheet."
 			: "",
+		ops.has("people.listPeople")
+			? "When the user asks who is ready for a pipeline step, such as who is ready to be interviewed, list everyone in the stage just before it (following_up before interviewed) with people.listPeople, prepare nothing, and say that whether someone is ready is a human call for the user and the church's leaders, never yours."
+			: "",
 		writes
 			? `Before removing people as a group (a stage, a household, a tag or everyone), or changing more than five people at once, read the exact scope, tell the user what it covers and how many people that is, and ask them to confirm before preparing anything. When the user has already confirmed that scope and its count, and your read returns the same people, prepare it without asking again. A change the user spelled out for a few people, such as a new address for everyone in one household, needs no confirmation: prepare it. Never prepare more than ${LIMITS.reviewCards} review cards in one turn.`
 			: "",
@@ -749,6 +761,7 @@ export function compileContext(input: {
 		...taskRules(input.catalog),
 		recordedJudgments(input.catalog),
 		input.actor.contextKind === "plant" && input.catalog.domains.some((d) => d.domain === "wiki") ? WIKI_RULE : "",
+		input.actor.owner.kind === "organization" && ops.has("wiki.search") ? ORGANIZATION_WIKI : "",
 		ops.has("wiki.contextGuide") ? PAGE_GUIDE_RULE : "",
 		...guidance,
 		`Context: ${input.actor.contextKind}. Current time (trusted server clock): ${input.now.toISOString()}.`,
