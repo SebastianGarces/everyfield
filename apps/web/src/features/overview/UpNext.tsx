@@ -127,7 +127,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				</CardHeading>
 			</CardHeader>
 			{intro ? (
-				<section aria-labelledby="catch-up-intro" className="mb-4 rounded-md bg-surface px-4 py-3.5">
+				<section aria-labelledby="catch-up-intro" className="mb-4 rounded-md bg-surface-2 px-4 py-3.5">
 					<h3 id="catch-up-intro" className="text-[15px] font-semibold text-ink">
 						Starting partway through?
 					</h3>

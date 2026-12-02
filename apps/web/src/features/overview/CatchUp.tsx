@@ -214,7 +214,7 @@ function Row({
 				{step.article ? (
 					<span className="text-sm text-text-3">
 						{" · "}
-						<IntentLink href={articleHref(step.article)} className={LINK}>
+						<IntentLink href={articleHref(step.article)} className={`${LINK} whitespace-nowrap`}>
 							Read the article
 						</IntentLink>
 					</span>
