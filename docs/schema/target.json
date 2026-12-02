@@ -71,7 +71,7 @@
   "as_of": "2026-10-17",
   "implementation_authorized": false,
   "table_count": 133,
-  "column_count": 1475,
+  "column_count": 1476,
   "foreign_key_count": 423,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
@@ -24674,6 +24674,12 @@
           "name": "gathering_note",
           "type": "text",
           "nullable": true
+        },
+        {
+          "note": "How many people the church wants on its launch team (T-551), a whole number from 1 to 10,000; null when none is recorded. Compared with the People in the Launch team stage; it changes no person, stage, milestone, task or phase.",
+          "name": "team_goal",
+          "type": "integer",
+          "nullable": true
         }
       ],
       "primary_key": [
@@ -24757,7 +24763,8 @@
         "(((gathering_reached_on IS NULL) = (gathering_reached_name IS NULL)) AND ((gathering_reached_on IS NOT NULL) OR (gathering_note IS NULL)))",
         "((gathering_path = 'milestone'::text) OR ((gathering_organization_id IS NULL) AND (gathering_reached_on IS NULL)))",
         "((outcome_note IS NULL) OR (length(outcome_note) <= 10000))",
-        "((actual_date IS NULL) = (outcome_recorded_at IS NULL))"
+        "((actual_date IS NULL) = (outcome_recorded_at IS NULL))",
+        "((team_goal IS NULL) OR ((team_goal >= 1) AND (team_goal <= 10000)))"
       ],
       "indexes": {
         "launch_ref_1": {
@@ -24828,7 +24835,8 @@
           "launch_gathering_path",
           "launch_gathering_sunday",
           "launch_gathering_reached",
-          "launch_gathering_lengths"
+          "launch_gathering_lengths",
+          "launch_team_goal"
         ]
       },
       "policies": {},

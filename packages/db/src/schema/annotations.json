@@ -8257,6 +8257,9 @@
 				},
 				"gathering_note": {
 					"note": "The planter's note on reaching the milestone, at most 2,000 characters."
+				},
+				"team_goal": {
+					"note": "How many people the church wants on its launch team (T-551), a whole number from 1 to 10,000; null when none is recorded. Compared with the People in the Launch team stage; it changes no person, stage, milestone, task or phase."
 				}
 			},
 			"foreignKeys": {

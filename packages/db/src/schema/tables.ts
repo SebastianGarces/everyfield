@@ -2098,6 +2098,7 @@ export const launch = pgTable(
 		gathering_reached_on: date("gathering_reached_on", { mode: "string" }),
 		gathering_reached_name: text("gathering_reached_name"),
 		gathering_note: text("gathering_note"),
+		team_goal: integer("team_goal"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "launch_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })
@@ -2147,6 +2148,7 @@ export const launch = pgTable(
 			.onDelete("set null")
 			.onUpdate("no action"),
 		index("launch_gathering_organization_idx").using("btree", table.gathering_organization_id.asc().nullsLast()),
+		check("launch_team_goal", sql`((team_goal IS NULL) OR ((team_goal >= 1) AND (team_goal <= 10000)))`),
 	],
 );
 export const launch_milestone = pgTable(

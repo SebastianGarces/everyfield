@@ -11060,6 +11060,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "team_goal": {
+          "name": "team_goal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -11217,6 +11223,10 @@
         "launch_gathering_lengths": {
           "name": "launch_gathering_lengths",
           "value": "(((gathering_reached_name IS NULL) OR (length(gathering_reached_name) <= 120)) AND ((gathering_note IS NULL) OR (length(gathering_note) <= 2000)))"
+        },
+        "launch_team_goal": {
+          "name": "launch_team_goal",
+          "value": "((team_goal IS NULL) OR ((team_goal >= 1) AND (team_goal <= 10000)))"
         }
       },
       "isRLSEnabled": false
