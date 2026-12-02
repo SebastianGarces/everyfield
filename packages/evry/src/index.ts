@@ -19,6 +19,7 @@ export {
 } from "./context/compile.ts";
 export { captured, present } from "./runtime/captured.ts";
 export { invokeRead } from "./catalog/invoke.ts";
+export { UP_NEXT_WORDS } from "./adapters/tasks/reads/upnext.ts";
 export { pipelineListsPeople } from "./adapters/pipeline/reads/index.ts";
 export {
 	cancelTurn,

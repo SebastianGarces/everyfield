@@ -3,6 +3,7 @@ import { streamText, type ModelMessage, type StopCondition, type ToolSet } from 
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
+import { stepPointer } from "../adapters/tasks/reads/upnext.ts";
 import { liveRowKeys } from "../conversations/liveness.ts";
 import type { ReadAdapter, SourceResult } from "../catalog/types.ts";
 import { sameContext, type EvryActor } from "../context/actor.ts";
@@ -178,6 +179,8 @@ async function run(
 		if (classified.kind !== "application") {
 			stop = classified.kind === "capabilities" ? "completed" : "policy_boundary";
 			text = classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor) : BOUNDARY_TEXT[classified.kind];
+			const pointer = classified.kind === "pastoral_boundary" ? await stepPointer(db, actor, request) : null;
+			if (pointer) text = `${text} ${pointer}`;
 			await save("assistant_text", { text });
 			return await finish();
 		}

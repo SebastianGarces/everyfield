@@ -16,6 +16,7 @@ import { PEOPLE_COMMANDS } from "../adapters/people/commands/index.ts";
 import { ASSESSMENT_COMMANDS } from "../adapters/people-assessments/commands/index.ts";
 import { SETTINGS_COMMANDS } from "../adapters/settings/index.ts";
 import { TASK_COMMANDS } from "../adapters/tasks/commands/index.ts";
+import { UP_NEXT_COMMANDS } from "../adapters/tasks/commands/upnext.ts";
 import { DOCUMENTS_COMMANDS } from "../adapters/documents/commands/index.ts";
 import { ORGANIZATION_COMMANDS } from "../adapters/people-organization/commands/index.ts";
 import { TEAMS_COMMANDS } from "../adapters/teams/commands/index.ts";
@@ -48,6 +49,7 @@ export const REVIEWED_WRITES = {
 	...PIPELINE_COMMANDS,
 	...ASSESSMENT_INTELLIGENCE_COMMANDS,
 	...TASK_COMMANDS,
+	...UP_NEXT_COMMANDS,
 	...FOLLOWUP_COMMANDS,
 	...WIKI_COMMANDS,
 	...DOCUMENTS_COMMANDS,

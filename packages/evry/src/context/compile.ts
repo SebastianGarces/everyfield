@@ -7,6 +7,7 @@ import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { verifyArticles, verifyPage } from "../adapters/wiki/reads/index.ts";
 import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
+import { UP_NEXT_WORDS } from "../adapters/tasks/reads/upnext.ts";
 import type { ConversationEvent, ConversationState, Reference, ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "./actor.ts";
 import type { Residency } from "./residency.ts";
@@ -535,7 +536,7 @@ export async function resolveReferences(
 	return [...people, ...attached, ...(await verifyArticles(db, actor, slugs)), ...pages, ...meetings];
 }
 
-function taskRules(catalog: Catalog) {
+function taskRules(catalog: Catalog, role: EvryActor["role"]) {
 	const has = (domain: string) => catalog.domains.some((d) => d.domain === domain);
 	if (!has("tasks") && !has("followups")) return [];
 	const meetings = has("meetings");
@@ -551,7 +552,28 @@ function taskRules(catalog: Catalog) {
 		"A tool error not_assigned means a Member may change only tasks assigned to them; owner_ineligible means that account can't own follow-ups; assignee_ineligible means that person has no seat that can hold tasks. Say so plainly.",
 		`For what to focus on this week, read ${dashboard ? "the next steps Overview offers (dashboard.availableActions), " : ""}the church's open tasks as Tasks › All lists them (tasks.list without mine or due, so undated tasks and tasks assigned to others count too), ${meetings ? "the upcoming meetings (meetings.list window upcoming), " : ""}the open follow-ups (tasks.listFollowUpOwners) and the pipeline board, then list items from each with where it came from and its owner and date where recorded${meetings ? "" : ", and name meetings as an area you couldn't read"}. Never rank people by spiritual judgment or invent priorities or items. End with this line as it is: ${WEEK_COVERAGE}`,
 		...planRules(catalog),
+		...upNextRules(catalog, role),
 	];
+}
+
+function upNextRules(catalog: Catalog, role: EvryActor["role"]) {
+	if (!catalog.domains.some((d) => d.operations.some((o) => o.operation === "tasks.readUpNext"))) return [];
+	const proposes = (op: string) => catalog.reviewedWrites.some((w) => w.operation === op);
+	if (role === "member")
+		return [
+			"When the user asks what needs them or what's assigned to them this week, read tasks.readUpNext, open the reply with its facts.opener as written, then list only the tasks it returns with their due dates. Never list another person's tasks or Up next steps.",
+			`When the user asks to add a suggested step or Wiki task to the church's tasks, or to set a step to Later or Not for us, prepare nothing and reply with this line, with the church's name from tasks.readUpNext facts.church: ${UP_NEXT_WORDS.memberAdd("{church}")}`,
+		];
+	if (!proposes("tasks.answerUpNext")) return [];
+	return [
+		"When the user asks what needs them this week, what's up next or about suggested steps, read tasks.readUpNext instead of the broader focus reads. Open the reply with its facts.opener as written. Then give each step row's line field as written, one per line, then the open tasks with their owners and due dates as the rows give them. When there are no steps and no open tasks, facts.opener is the whole reply.",
+		"When the user asks why a step was suggested, read tasks.readUpNext and reply with that step row's why field as written. Name no other reason.",
+		'To add Up next steps to tasks, or set them to Later or Not for us, propose tasks.answerUpNext once with answer add, later or decline and the step row ids; "these" means the steps you last listed. To add the suggested tasks of the Wiki article the user has open, propose tasks.addSteps with that article\'s articleId.',
+		proposes("phases.transition")
+			? "When the user asks to move the phase because the signs look met, read tasks.readUpNext. When its facts.phaseLeadIn is set, say it as written and propose phases.transition to facts.nextPhase with the user's words as the reason; the phase stays until they approve."
+			: "",
+		"When the user asks whether a step is right for them theologically or Biblically, give no pastoral or Biblical counsel: point them to the step's article (the link in its line) and to their own church's leaders.",
+	].filter(Boolean);
 }
 
 const CONTACT_WRITES = ["meetings.createGuestContact", "meetings.createWalkInContact"];
@@ -758,7 +780,7 @@ export function compileContext(input: {
 		input.state?.attachments.some((a) => PHOTO_NAME.test(a.name))
 			? "To make a photo attached here (a .jpg, .jpeg, .png or .webp file in the list of attached files) someone's People photo, find the person, then propose people.setPersonPhoto with that photo's attachmentId as uploadId. Use only a photo listed as available; for any other, ask the user to attach it here. An \"Attached photo\" reference is only for the user's own account photo (account.finalizeAvatar)."
 			: "",
-		...taskRules(input.catalog),
+		...taskRules(input.catalog, input.actor.role),
 		recordedJudgments(input.catalog),
 		input.actor.contextKind === "plant" && input.catalog.domains.some((d) => d.domain === "wiki") ? WIKI_RULE : "",
 		input.actor.owner.kind === "organization" && ops.has("wiki.search") ? ORGANIZATION_WIKI : "",

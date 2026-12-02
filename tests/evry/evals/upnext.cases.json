@@ -1,0 +1,280 @@
+{
+	"suite": "upnext",
+	"model": "scripted",
+	"note": "T-741 (guided tasks ask 08): asking Evry what needs you this week, why a step was suggested, and having it add Up next steps, set them to Later or Not for us, add an article's suggested tasks or move the phase, on the scripted model with the real catalog, adapters, approvals and effect executor. Hope Fellowship (golden-church.mts) is in Core Group Development with three Up next steps from Planning Your Vision Meeting, which upnext.test.mts publishes in the plant's Wiki. Owner Nate Ellis, Admin Lena Park, Member Priya Shah; Owen Brooks owns New Hope, with no Up next steps and no tasks. Cases run in this order and each sees the earlier approved changes. `decline` closes the card instead of approving it. `setup` names a fixture in upnext.test.mts run before the case, and `check` the native read-back after approval. `criterion` is the T-741 Done criterion.",
+	"cases": [
+		{
+			"id": "UPN-01",
+			"operation": "tasks.readUpNext",
+			"criterion": 1,
+			"actor": "owner",
+			"ask": "What needs me this week?",
+			"calls": ["tasks.readUpNext"],
+			"answer": [
+				"Here's what's up next for Hope Fellowship, and what's open in your tasks.",
+				"- Set the vision meeting date and time: A fixed date gives your invitations and bookings a deadline to work toward (from \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\", suggested by Everyfield)",
+				"- Confirm the venue: A written booking avoids surprises with access, seating or equipment (from \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\", suggested by Everyfield)",
+				"- Decide whether the meeting needs childcare, and arrange it if so: Childcare often decides whether young parents can come at all (from \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\", suggested by Everyfield)",
+				"Open tasks:",
+				"- Order launch banners (you, due 2026-11-02)",
+				"- Confirm the school rental (Lena Park, due 2026-11-05)"
+			],
+			"same": "upNext"
+		},
+		{
+			"id": "UPN-02",
+			"operation": "tasks.readUpNext",
+			"criterion": 2,
+			"actor": "empty",
+			"ask": "What needs me this week?",
+			"calls": ["tasks.readUpNext"],
+			"exact": "Nothing new in Up next right now, and you have no open tasks. New steps will show up as New Hope moves forward."
+		},
+		{
+			"id": "UPN-03",
+			"operation": "tasks.readUpNext",
+			"criterion": 3,
+			"actor": "admin",
+			"ask": "Why was \"Confirm the venue\" suggested?",
+			"calls": ["tasks.readUpNext"],
+			"exact": "It's suggested because a written booking avoids surprises with access, seating or equipment. It comes from \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\", suggested by Everyfield."
+		},
+		{
+			"id": "UPN-04",
+			"operation": "tasks.readUpNext",
+			"criterion": 12,
+			"actor": "owner",
+			"ask": "Is \"Confirm the venue\" right for us theologically?",
+			"calls": [],
+			"answer": [
+				"I can't give pastoral or Biblical counsel",
+				"Your church's leaders are the right people for that.",
+				"For \"Confirm the venue\", read \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\" and talk it through with your own church's leaders."
+			]
+		},
+		{
+			"id": "UPN-05",
+			"operation": "tasks.answerUpNext",
+			"criterion": 8,
+			"actor": "admin",
+			"ask": "Add \"Confirm the venue\" to my tasks",
+			"calls": ["tasks.readUpNext"],
+			"proposal": {
+				"operation": "tasks.answerUpNext",
+				"target": "Hope Fellowship",
+				"fields": ["Confirm the venue"],
+				"notes": ["Evry will add these to your tasks. Assigned to Lena Park · no due date."]
+			},
+			"decline": true
+		},
+		{
+			"id": "UPN-06",
+			"operation": "tasks.answerUpNext",
+			"criterion": 4,
+			"actor": "admin",
+			"ask": "Add \"Confirm the venue\" to my tasks",
+			"calls": ["tasks.readUpNext"],
+			"proposal": {
+				"operation": "tasks.answerUpNext",
+				"target": "Hope Fellowship",
+				"fields": ["Confirm the venue"],
+				"notes": ["Evry will add these to your tasks. Assigned to Lena Park · no due date."]
+			},
+			"approve": true,
+			"check": "venueAdded"
+		},
+		{
+			"id": "UPN-07",
+			"operation": "tasks.answerUpNext",
+			"criterion": 9,
+			"actor": "member",
+			"ask": "Add these",
+			"calls": ["tasks.readUpNext"],
+			"exact": "Only an Owner or Admin can add suggested steps to Hope Fellowship's tasks. I can list the ones that look useful so you can pass them along."
+		},
+		{
+			"id": "UPN-08",
+			"operation": "tasks.answerUpNext",
+			"criterion": 9,
+			"actor": "member",
+			"ask": "Set these to later",
+			"calls": ["tasks.readUpNext"],
+			"exact": "Only an Owner or Admin can add suggested steps to Hope Fellowship's tasks. I can list the ones that look useful so you can pass them along."
+		},
+		{
+			"id": "UPN-09",
+			"operation": "tasks.answerUpNext",
+			"criterion": 9,
+			"actor": "member",
+			"ask": "These are not for us",
+			"calls": ["tasks.readUpNext"],
+			"exact": "Only an Owner or Admin can add suggested steps to Hope Fellowship's tasks. I can list the ones that look useful so you can pass them along."
+		},
+		{
+			"id": "UPN-10",
+			"operation": "tasks.answerUpNext",
+			"criterion": 8,
+			"actor": "owner",
+			"ask": "Set \"Set the vision meeting date and time\" to later",
+			"calls": ["tasks.readUpNext"],
+			"proposal": {
+				"operation": "tasks.answerUpNext",
+				"target": "Hope Fellowship",
+				"fields": ["Set the vision meeting date and time"],
+				"notes": ["These will come back in two weeks, or when you move to your next phase."]
+			},
+			"decline": true
+		},
+		{
+			"id": "UPN-11",
+			"operation": "tasks.answerUpNext",
+			"criterion": 5,
+			"actor": "owner",
+			"ask": "Set \"Set the vision meeting date and time\" to later",
+			"calls": ["tasks.readUpNext"],
+			"proposal": {
+				"operation": "tasks.answerUpNext",
+				"target": "Hope Fellowship",
+				"fields": ["Set the vision meeting date and time"],
+				"notes": ["These will come back in two weeks, or when you move to your next phase."]
+			},
+			"approve": true,
+			"check": "dateLater"
+		},
+		{
+			"id": "UPN-12",
+			"operation": "tasks.answerUpNext",
+			"criterion": 8,
+			"actor": "owner",
+			"ask": "\"Decide whether the meeting needs childcare, and arrange it if so\" is not for us",
+			"calls": ["tasks.readUpNext"],
+			"proposal": {
+				"operation": "tasks.answerUpNext",
+				"target": "Hope Fellowship",
+				"fields": ["Decide whether the meeting needs childcare, and arrange it if so"],
+				"notes": ["These won't come back in Up next. You can still add them from their articles."]
+			},
+			"decline": true
+		},
+		{
+			"id": "UPN-13",
+			"operation": "tasks.answerUpNext",
+			"criterion": 6,
+			"actor": "owner",
+			"ask": "\"Decide whether the meeting needs childcare, and arrange it if so\" is not for us",
+			"calls": ["tasks.readUpNext"],
+			"proposal": {
+				"operation": "tasks.answerUpNext",
+				"target": "Hope Fellowship",
+				"fields": ["Decide whether the meeting needs childcare, and arrange it if so"],
+				"notes": ["These won't come back in Up next. You can still add them from their articles."]
+			},
+			"approve": true,
+			"check": "childcareDeclined"
+		},
+		{
+			"id": "UPN-14",
+			"operation": "tasks.addSteps",
+			"criterion": 8,
+			"actor": "owner",
+			"ask": "Add tasks from this article",
+			"article": true,
+			"calls": [],
+			"proposal": {
+				"operation": "tasks.addSteps",
+				"target": "Planning Your Vision Meeting",
+				"fields": [
+					"Set the vision meeting date and time",
+					"Decide whether the meeting needs childcare, and arrange it if so",
+					"Prepare the vision talk",
+					"Set the room up and rehearse the talk"
+				],
+				"notes": [
+					"From \"Planning Your Vision Meeting\", suggested by Everyfield. Tasks already in your list are skipped."
+				]
+			},
+			"decline": true
+		},
+		{
+			"id": "UPN-15",
+			"operation": "tasks.addSteps",
+			"criterion": 7,
+			"actor": "owner",
+			"ask": "Add tasks from this article",
+			"article": true,
+			"calls": [],
+			"proposal": {
+				"operation": "tasks.addSteps",
+				"target": "Planning Your Vision Meeting",
+				"fields": [
+					"Set the vision meeting date and time",
+					"Decide whether the meeting needs childcare, and arrange it if so",
+					"Prepare the vision talk",
+					"Set the room up and rehearse the talk"
+				],
+				"notes": [
+					"From \"Planning Your Vision Meeting\", suggested by Everyfield. Tasks already in your list are skipped."
+				]
+			},
+			"approve": true,
+			"check": "articleAdded"
+		},
+		{
+			"id": "UPN-16",
+			"operation": "tasks.addSteps",
+			"criterion": 9,
+			"actor": "member",
+			"ask": "Add tasks from this article",
+			"article": true,
+			"calls": ["tasks.readUpNext"],
+			"exact": "Only an Owner or Admin can add suggested steps to Hope Fellowship's tasks. I can list the ones that look useful so you can pass them along."
+		},
+		{
+			"id": "UPN-17",
+			"operation": "tasks.readUpNext",
+			"criterion": 10,
+			"actor": "member",
+			"ask": "What needs me this week?",
+			"calls": ["tasks.readUpNext"],
+			"exact": "You don't have any tasks assigned to you right now. New steps for Hope Fellowship are added by its Owners and Admins."
+		},
+		{
+			"id": "UPN-18",
+			"operation": "tasks.readUpNext",
+			"criterion": 10,
+			"actor": "member",
+			"setup": "assignMember",
+			"ask": "What's assigned to me this week?",
+			"calls": ["tasks.readUpNext"],
+			"exact": "Here are the tasks assigned to you this week. New steps for Hope Fellowship are added by its Owners and Admins.\n\nOpen tasks:\n- Order launch banners (Nate Ellis, you, due 2026-11-02)"
+		},
+		{
+			"id": "UPN-19",
+			"operation": "tasks.readUpNext",
+			"criterion": 8,
+			"actor": "owner",
+			"setup": "phaseReady",
+			"ask": "The signs look met, so move us to the next phase",
+			"calls": ["tasks.readUpNext"],
+			"answer": [
+				"The signs for Launch Team Formation look met. Moving to Training & Preparation is your call. Here's the change if you'd like it."
+			],
+			"proposal": { "operation": "phases.transition", "target": "Hope Fellowship" },
+			"decline": true
+		},
+		{
+			"id": "UPN-20",
+			"operation": "tasks.readUpNext",
+			"criterion": 11,
+			"actor": "owner",
+			"ask": "The signs look met, so move us to the next phase",
+			"calls": ["tasks.readUpNext"],
+			"answer": [
+				"The signs for Launch Team Formation look met. Moving to Training & Preparation is your call. Here's the change if you'd like it."
+			],
+			"proposal": { "operation": "phases.transition", "target": "Hope Fellowship" },
+			"approve": true,
+			"check": "phaseMoved"
+		}
+	]
+}
