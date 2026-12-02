@@ -129,12 +129,12 @@ function guidedStepsText(view: C.PlantView): string | null {
 	const rows = phases.length
 		? phases.map((p) => `${p.name} · ${p.done} done · ${p.open} open`)
 		: ["No guided steps added yet."];
+	if (c?.launchMilestones)
+		rows.push(`Launch milestones · ${c.launchMilestones.completed} of ${c.launchMilestones.total} completed`);
 	if (phases.length && c?.organization)
 		rows.push(
 			`Suggested by ${view.organizationName} · ${c.organization.added} added · ${c.organization.finished} finished`,
 		);
-	if (c?.launchMilestones)
-		rows.push(`Launch milestones · ${c.launchMilestones.completed} of ${c.launchMilestones.total} completed`);
 	return rows.join("; ");
 }
 

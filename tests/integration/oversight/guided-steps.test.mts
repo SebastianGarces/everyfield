@@ -188,7 +188,7 @@ test("AC:TARGET-IDN-023 the counts never carry step names, task wording, notes o
 	const evry = await readOverseenPlant.invoke(S.runtime as never, { authority: actor } as never, { plantId: HP.id });
 	assert.equal(
 		evry.rows[0]!.fields.guidedSteps,
-		"Discovery · 2 done · 1 open; Core Group Development · 1 done · 2 open; Suggested by Hill Country Network · 2 added · 1 finished; Launch milestones · 1 of 3 completed",
+		"Discovery · 2 done · 1 open; Core Group Development · 1 done · 2 open; Launch milestones · 1 of 3 completed; Suggested by Hill Country Network · 2 added · 1 finished",
 	);
 	const secrets = [
 		NAMED,

@@ -611,21 +611,12 @@ function GuidedStepsCard({
 						aria-describedby={phases.length ? "guided-open-note" : undefined}
 					>
 						{phases.length ? (
-							<>
-								{phases.map((p) => (
-									<li key={p.phase} className="py-2.5" data-phase={p.phase}>
-										<span className="font-medium text-ink">{p.name}</span> · <span className="num">{p.done}</span> done
-										· <span className="num">{p.open}</span> open
-									</li>
-								))}
-								{counts?.organization ? (
-									<li className="py-2.5" data-guided-row="organization">
-										<span className="font-medium text-ink">Suggested by {organizationName}</span> ·{" "}
-										<span className="num">{counts.organization.added}</span> added ·{" "}
-										<span className="num">{counts.organization.finished}</span> finished
-									</li>
-								) : null}
-							</>
+							phases.map((p) => (
+								<li key={p.phase} className="py-2.5" data-phase={p.phase}>
+									<span className="font-medium text-ink">{p.name}</span> · <span className="num">{p.done}</span> done ·{" "}
+									<span className="num">{p.open}</span> open
+								</li>
+							))
 						) : (
 							<li className="py-2.5" data-guided-row="none">
 								No guided steps added yet.
@@ -636,6 +627,13 @@ function GuidedStepsCard({
 								<span className="font-medium text-ink">Launch milestones</span> ·{" "}
 								<span className="num">{counts.launchMilestones.completed}</span> of{" "}
 								<span className="num">{counts.launchMilestones.total}</span> completed
+							</li>
+						) : null}
+						{phases.length && counts?.organization ? (
+							<li className="py-2.5" data-guided-row="organization">
+								<span className="font-medium text-ink">Suggested by {organizationName}</span> ·{" "}
+								<span className="num">{counts.organization.added}</span> added ·{" "}
+								<span className="num">{counts.organization.finished}</span> finished
 							</li>
 						) : null}
 					</ul>
