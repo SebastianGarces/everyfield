@@ -6,8 +6,8 @@ import type { AssessmentReply, AssessmentView } from "@everyfield/contracts/inte
 import type { RequestActor } from "@everyfield/domain/access";
 import { dashboardReader } from "@everyfield/domain/dashboard";
 import { createAssessments, createFacts } from "@everyfield/domain/intelligence";
-import { createUpNextReader } from "@everyfield/domain/tasks";
-import type { UpNext } from "./model.ts";
+import { catchUpReader, createUpNextReader } from "@everyfield/domain/tasks";
+import type { CatchUp, UpNext } from "./model.ts";
 import { createLaunchReader } from "@everyfield/domain/launch";
 import { cache } from "react";
 import "server-only";
@@ -61,3 +61,5 @@ export const loadLaunch = (): Promise<Loaded<Plan>> =>
 export const loadIntelligence = (): Promise<Loaded<AssessmentView>> =>
 	load("intelligence", (db, a) => assessments.readAssessment(db, a, {}));
 export const loadUpNext = (): Promise<Loaded<UpNext>> => load("up_next", (db, a) => upNext.readUpNext(db, a));
+export const loadCatchUp = (): Promise<Loaded<CatchUp>> =>
+	load("catch_up", (db, a) => catchUpReader.readCatchUp(db, a));

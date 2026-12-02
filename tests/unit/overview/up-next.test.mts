@@ -27,6 +27,7 @@ const server = () => ({
 	handled: answers.size > 0,
 	moved: false,
 	ready: null,
+	catchUp: null,
 });
 
 mock.module(pathToFileURL(web.resolve("next/navigation")).href, {
@@ -43,6 +44,7 @@ mock.module(new URL("../../../apps/web/src/features/overview/actions.ts", import
 			return { status: "ok", value: { receiptId: "r", stepKey, answer, task: null } };
 		},
 		dismissPhaseReady: async () => ({ status: "ok" }),
+		dismissCatchUp: async () => ({ status: "ok" }),
 	},
 });
 const { UpNextCard } = await import("../../../apps/web/src/features/overview/UpNext.tsx");
