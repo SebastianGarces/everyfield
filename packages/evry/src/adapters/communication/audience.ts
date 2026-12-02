@@ -1,5 +1,6 @@
+import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
-import { audiencePeople, optedOutSql } from "@everyfield/domain/communication";
+import { audiencePeople, mailAddressHash, optedOutSql } from "@everyfield/domain/communication";
 import { z } from "zod";
 
 const GROUPS = ["all", "core_group", "launch_team", "leaders", "prospects"] as const;
@@ -20,6 +21,27 @@ export const audiencePerson = z.strictObject({
 		z.strictObject({ id: z.uuid(), displayName: z.string(), email: z.string().nullable(), optedOut: z.boolean() }),
 	),
 });
+
+export async function audienceAddresses(
+	db: Database | Transaction,
+	plantId: string,
+	audience: AudienceValue,
+	addressKey: Uint8Array,
+) {
+	const [row] = (await db.execute(sql`SELECT ${audiencePeople(plantId, audience)} AS people`)).rows;
+	if (!row) throw new Error("The audience query returned no row");
+	const hashes = Object.fromEntries(
+		z
+			.array(audiencePerson)
+			.parse(row.people)
+			.flatMap((p) => [p, ...p.guardians])
+			.flatMap((p) => {
+				const address = p.email?.trim().toLowerCase();
+				return address ? [[address, mailAddressHash(addressKey, address)]] : [];
+			}),
+	);
+	return { people: row.people, hashes };
+}
 
 export const LEFT_OUT_CHILD = "marked as a child";
 export const ROUTED_CHILD = "sent to a parent or guardian instead";

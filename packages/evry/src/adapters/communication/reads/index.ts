@@ -14,7 +14,7 @@ import { captured } from "../../../runtime/captured.ts";
 import { churchZone, localTime, ownerOrAdmin } from "../../tasks/reads/index.ts";
 import { id } from "../../tasks/values.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
-import { audienceInput, classifiedPeople, LEFT_OUT_CHILD, ROUTED_CHILD } from "../audience.ts";
+import { audienceAddresses, audienceInput, classifiedPeople, LEFT_OUT_CHILD, ROUTED_CHILD } from "../audience.ts";
 
 const inPlant = (actor: EvryActor) => actor.owner.kind === "plant" && actor.role !== null;
 const listInput = z.strictObject({
@@ -137,6 +137,7 @@ const meetingRow = z.strictObject({
 	vision: z.number().int().nullable(),
 	starts: z.string(),
 });
+const previewMeeting = meetingRow.extend({ place: z.string().nullable() });
 const previewInput = z.strictObject({
 	subject: z.string().trim().min(1).max(200).describe("The drafted subject"),
 	body: z.string().trim().min(1).max(20_000).describe("The drafted body, plain text"),
@@ -170,14 +171,17 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 		"Check an email you have drafted (subject and body) before it is saved or sent: exactly who its audience reaches. Each person row says leftOut: null when they get it, or why they are left out (no_address, unsubscribed, duplicate_address); the left-out come first: name every one of them with their reason in your answer, however large the audience. When the email is about a meeting, meetingWords or meetingOn also returns the church's matching meetings, upcoming ones soonest first, then past ones latest first: the email is about the first one unless the user named another, so name it without asking which. Saves and sends nothing.",
 	input: previewInput,
 	allowed: inPlant,
-	async invoke(tx, actor, input): Promise<SourceResult> {
+	async invoke(tx, actor, input, _native, _loaded, mail): Promise<SourceResult> {
 		const plant = actor.owner.id;
 		const words = meetingPatterns(input.meetingWords);
 		const wantMeeting = words.length > 0 || input.meetingOn !== undefined;
-		const r = await tx.execute(sql`WITH ${classifiedPeople(plant, input.audience, null)}
-			SELECT coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'name',name,'reason',reason) ORDER BY reason IS NULL,lower(name) COLLATE "C",id) FROM classified),'[]'::jsonb) AS people,
-				CASE WHEN ${wantMeeting} THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',x.id,'title',x.title,'type',x.type,'vision',x.vision_number,'starts',x.starts) ORDER BY x.n)
+		const hashes = mail ? (await audienceAddresses(tx, plant, input.audience, mail.keys.addressKey)).hashes : null;
+		const r = await tx.execute(sql`WITH ${classifiedPeople(plant, input.audience, hashes)}
+			SELECT (SELECT pl.name FROM plant pl WHERE pl.id=${plant}::uuid) AS church,
+				coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'name',name,'reason',reason) ORDER BY reason IS NULL,lower(name) COLLATE "C",id) FROM classified),'[]'::jsonb) AS people,
+				CASE WHEN ${wantMeeting} THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',x.id,'title',x.title,'type',x.type,'vision',x.vision_number,'starts',x.starts,'place',x.place) ORDER BY x.n)
 					FROM (SELECT mt.id,mt.title,mt.type,mt.vision_number,${sql.raw(local("mt.starts_at", "mt.timezone"))} AS starts,
+							nullif(concat_ws(', ',nullif(btrim(mt.venue_name),''),nullif(btrim(mt.venue_address),'')),'') AS place,
 							row_number() OVER (ORDER BY ${SOONEST}) AS n
 						FROM meeting mt WHERE mt.plant_id=${plant}::uuid AND mt.status<>'cancelled'
 							AND (${input.meetingOn ?? null}::date IS NULL OR mt.local_date=${input.meetingOn ?? null}::date)
@@ -188,8 +192,9 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 		if (!r.rows.length) throw new EvryRefusal("access_denied");
 		const found = z
 			.strictObject({
+				church: z.string(),
 				people: z.array(z.strictObject({ id: z.uuid(), name: z.string(), reason: z.string().nullable() })),
-				meetings: z.array(meetingRow).nullable(),
+				meetings: z.array(previewMeeting).nullable(),
 			})
 			.parse(r.rows[0]);
 		const rows: SourceRow[] = [
@@ -197,7 +202,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 				kind: "meeting" as const,
 				id: m.id,
 				label: meetingTitle({ title: m.title, type: m.type, visionNumber: m.vision }),
-				fields: { startsAt: m.starts, type: m.type },
+				fields: { startsAt: m.starts, type: m.type, place: m.place },
 			})),
 			...found.people.map((p) => personRow(actor, p.id, p.name, { leftOut: p.reason })),
 		];
@@ -211,9 +216,10 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 			completeness: "complete",
 			exclusions: [
 				"email addresses",
-				"addresses the email service blocks: the send review checks them",
+				...(hashes ? [] : ["addresses the email service blocks: the send review checks them"]),
 				...(wantMeeting && !found.meetings?.length ? ["no meeting matched"] : []),
 			],
+			facts: { church: found.church },
 		};
 	},
 };

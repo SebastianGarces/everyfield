@@ -59,6 +59,16 @@ const PEOPLE: [name: string, stage: string, label: string | null][] = [
 const TEAMS = ["Worship", "Kids", "Hospitality"];
 const TASKS = ["Book the school gym for launch Sunday", "Order welcome cards", "Draft the first-year budget"];
 const MEETINGS = ["QA vision meeting", "QA orientation"];
+const VISION_VENUE = {
+	name: "Travis Elementary cafeteria",
+	address: "1200 Congress Ave, Austin, TX",
+	contactName: null,
+	phone: null,
+	email: null,
+	costDescription: null,
+	capacity: null,
+	notes: null,
+};
 const DOCUMENT = "QA welcome letter";
 const MESSAGE = "Welcome to Harvest Point";
 const ORGANIZATIONS = [
@@ -414,7 +424,14 @@ async function fill(
 			await write((tx) =>
 				meetingsWriter.schedule(tx, c as never, {
 					requestKey: randomUUID(),
-					input: { type: index === 0 ? "vision_meeting" : "orientation", title, date, time: "18:30", guests },
+					input: {
+						type: index === 0 ? "vision_meeting" : "orientation",
+						title,
+						date,
+						time: "18:30",
+						guests,
+						...(index === 0 ? { venue: { kind: "new", venue: VISION_VENUE } } : {}),
+					},
 				}),
 			),
 		);

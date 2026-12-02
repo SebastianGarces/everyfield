@@ -5,7 +5,6 @@ import { RequestActor } from "@everyfield/domain/access";
 import {
 	audiencePeople,
 	communicationWriter,
-	mailAddressHash,
 	recipientsDigest,
 	type CommunicationContext,
 	type CommunicationReply,
@@ -34,8 +33,8 @@ import {
 } from "../../../proposals/types.ts";
 import { held, resendCandidates, unanswered, untouchedMail } from "../reads/index.ts";
 import {
+	audienceAddresses,
 	audienceInput,
-	audiencePerson,
 	audienceRefusal,
 	classifiedPeople,
 	heldCount,
@@ -181,20 +180,8 @@ const SAMPLE_NAME = "RECIPIENT_NAME_TOKEN_7F3A";
 export async function audienceFacts(context: ReviewContext, plantId: string, audience: AudienceValue) {
 	const { mail } = context;
 	if (!mail) return null;
-	const [row] = (await context.db.execute(sql`SELECT ${audiencePeople(plantId, audience)} AS people`)).rows;
-	if (!row) throw new Error("The audience query returned no row");
-	const raw = row.people;
-	const hashes = Object.fromEntries(
-		z
-			.array(audiencePerson)
-			.parse(raw)
-			.flatMap((p) => [p, ...p.guardians])
-			.flatMap((p) => {
-				const address = p.email?.trim().toLowerCase();
-				return address ? [[address, mailAddressHash(mail.keys.addressKey, address)]] : [];
-			}),
-	);
-	return { audience, hashes, digest: recipientsDigest(raw) };
+	const { people, hashes } = await audienceAddresses(context.db, plantId, audience, mail.keys.addressKey);
+	return { audience, hashes, digest: recipientsDigest(people) };
 }
 
 type Handoff = Awaited<ReturnType<typeof communicationWriter.handOffScheduled>>;

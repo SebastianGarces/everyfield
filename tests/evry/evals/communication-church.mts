@@ -15,6 +15,8 @@ const SUPPRESSION = id(0xc3c41);
 const BOUNCE = id(0xc3c42);
 const RESTORE = id(0xc3c43);
 const MEMBER_BOUNCE = id(0xc3c44);
+const PROSPECT_BOUNCE = id(0xc3c45);
+export const BLOCKED_PROSPECT = { name: "Jon Smith", address: "jon.smith@example.org" } as const;
 const TRAINING = id(0xc3c05);
 const CHILDREN: Record<string, string> = { "Kit Young": id(0xc3c32), "Lucia Young": id(0xc3c33) };
 const TRAINING_AT = "2026-11-08T15:00:00.000Z";
@@ -140,4 +142,11 @@ export async function seedCommunication(admin: Database, { training = true } = {
 	await run(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_type,subject_id,reason,event_key,metadata,occurred_at,recorded_at)
 		VALUES(${RESTORE},${PLANT},${owner},'mail.reconciled','suppression_clear','record',${SUPPRESSION},'My inbox was full',
 			'suppress/seed-restore','{}'::jsonb,'2026-10-20T15:00:00.000Z','2026-10-20T15:00:00.000Z')`);
+}
+
+export async function blockProspect(admin: Database) {
+	await admin.execute(sql`INSERT INTO provider_event(id,event_key,message_id,kind,occurred_at,received_at,payload_hash,safe_payload)
+		VALUES(${PROSPECT_BOUNCE},'seed-prospect-bounce','seed-prospect-bounce','bounced','2026-11-08T16:00:00.000Z','2026-11-08T16:00:00.000Z','x','{"hard_bounce":true}'::jsonb)`);
+	await admin.execute(sql`INSERT INTO suppression(address_hash,reason,source_event_id,suppressed_at)
+		VALUES(${addressHash(BLOCKED_PROSPECT.address)},'hard_bounce',${PROSPECT_BOUNCE},'2026-11-08T16:00:00.000Z')`);
 }
