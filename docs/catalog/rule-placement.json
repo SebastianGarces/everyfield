@@ -4905,6 +4905,12 @@
     },
     {
       "requirement": "REQ-TSK-010",
+      "operation": "tasks.readUpNext",
+      "rule": "Current-phase steps for an Attention lens first, then Watch, then the rest; a brought-forward step carries its lens and standing for one line linking that lens in Plant Intelligence. Reads only the persisted latest complete result for the current phase; no model call, nothing for Members or oversight seats.",
+      "reason": "T-744: Plant Intelligence findings order Up next."
+    },
+    {
+      "requirement": "REQ-TSK-010",
       "operation": "tasks.readCatchUp",
       "rule": "Visible to plant_owner and plant_admin of a plant with earlier phases only: the steps of phases it never worked in Everyfield, grouped by phase, with their reason and article; no dates.",
       "reason": "T-737: Catch up for church plants that start partway through."

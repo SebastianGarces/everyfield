@@ -10,6 +10,7 @@ import { SHORT_NAME } from "../phases/model.ts";
 export type UpNext = z.infer<typeof upNext>;
 export type UpNextStep = UpNext["steps"][number];
 export type CatchUp = z.infer<typeof catchUp>;
+export type CatchUpStep = CatchUp["groups"][number]["steps"][number];
 
 export const articleHref = (a: NonNullable<UpNextStep["article"]>) =>
 	`${articlePath(a.slug)}?source=${a.source.kind === "global" ? "global" : encodeURIComponent(a.source.organizationId)}`;

@@ -18,6 +18,8 @@ import {
 import { stepsOfPhase } from "../../../packages/domain/src/tasks/upnext.ts";
 import { COMPUTED_RELEASE_SIGNS, STEPS } from "../../../packages/domain/src/tasks/steps.ts";
 import { captureFacts } from "../../../packages/domain/src/intelligence/facts.ts";
+import { lensesOf } from "../../../packages/domain/src/intelligence/views.ts";
+import type { DraftOutput, LensKey } from "../../../packages/contracts/src/intelligence/index.ts";
 import { createPhaseWriter, readCatalog } from "../../../packages/domain/src/phases/index.ts";
 import { createLaunchWriter } from "../../../packages/domain/src/launch/index.ts";
 import { compilePlanterDigest, renderPlanterDigest } from "../../../packages/domain/src/notifications/index.ts";
@@ -475,4 +477,264 @@ test("AC:TARGET-TSK-010 the planter digest carries one Up next line for steps re
 	assert.deepEqual(text.lines, [`Up next: 3 new suggested steps for ${name}.`]);
 	const member = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.member.id, asOf, through, since });
 	assert.equal(member.live, false, "Members never get a planter digest");
+});
+
+const CITES: Record<LensKey, string> = {
+	vision: "vision.daysSince",
+	ownership: "followUps.onTime",
+	critical_mass: "committedAdults.atLeast",
+	cohesion: "cohesion.disengaged",
+	prayer: "attestations.prayer_rhythm_established",
+	generosity: "attestations.core_group_giving",
+	leadership: "coverage.filled",
+	training: "training.complete",
+};
+type Weak = { attention?: LensKey[]; watch?: LensKey[] };
+function draftOf(weak: Weak): DraftOutput {
+	const point = (urgency: "urgent" | "watch" | "info", lenses: readonly LensKey[]) => ({
+		title: "A point",
+		body: "A point about the church plant.",
+		urgency,
+		citations: lenses.map((l) => CITES[l]),
+	});
+	return {
+		summary: "A summary.",
+		focus: point("urgent", weak.attention ?? []),
+		supporting: [point("watch", weak.watch ?? []), point("info", [])],
+		positives: [{ ...point("info", []), urgency: "positive", citations: [CITES.prayer] }],
+	} as DraftOutput;
+}
+async function assessed(w: Workspace, phase: number, weak: Weak, outcome = "published") {
+	const done = outcome !== "pending";
+	const shows = outcome === "published";
+	await f.admin.execute(sql`INSERT INTO assessment_run(id,plant_id,as_of,phase,source_revision,formula_version,
+		rubric_version,rubric_sha256,model,outcome,grounding,facts,model_input,drafts,result,attempts,input_tokens,output_tokens,
+		demand,demand_key,captured_at,deadline_at,settled_at,available_at)
+		VALUES(${randomUUID()},${w.id},clock_timestamp(),${phase},${randomUUID()},'f1','v1','sha','scripted',${outcome},'grounded',
+		'{}'::jsonb,'{}'::jsonb,'[]'::jsonb,${shows ? JSON.stringify({ draft: draftOf(weak), citations: {} }) : null}::jsonb,
+		1,0,0,'manual',${randomUUID()},clock_timestamp(),clock_timestamp(),${done ? sql`clock_timestamp()` : null},
+		${shows ? sql`clock_timestamp()` : null})`);
+}
+const RANK = { attention: 0, watch: 1 } as const;
+function expectedOrder(keys: readonly string[], weak: Weak) {
+	const rank = (key: string) =>
+		Math.min(
+			...(STEPS.byKey.get(key)?.lenses ?? []).map((l) =>
+				weak.attention?.includes(l) ? RANK.attention : weak.watch?.includes(l) ? RANK.watch : 2,
+			),
+			2,
+		);
+	return [...keys].sort((a, b) => rank(a) - rank(b));
+}
+const findings = async (who: Who) =>
+	ok(await upNext(who)).steps.map((s) => [s.key, s.finding ? `${s.finding.lens}:${s.finding.standing}` : null]);
+const waitingPhaseSteps = (phase: number) =>
+	stepsOfPhase(phase)
+		.filter((s) => !s.release)
+		.map((s) => s.key);
+
+test("AC:TARGET-TSK-010 every lens a step names is one of the eight, and the Wiki step check refuses an unknown one", async () => {
+	const { parseSteps } = await import("../../../packages/domain/src/tasks/steps.ts");
+	const file = JSON.parse(readFileSync(new URL("../../../docs/reference/wiki/steps.json", import.meta.url), "utf8"));
+	assert.ok([...STEPS.byKey.values()].some((s) => s.lenses?.length));
+	file.articles[0].steps[0].lenses = ["prayer", "worship"];
+	assert.throws(() => parseSteps(file), /lenses/);
+});
+
+test("AC:TARGET-TSK-010 the lens standings that order Up next are the ones the Plant Intelligence view shows", async () => {
+	const c = await church(1);
+	const weak: Weak = { attention: ["prayer", "cohesion"], watch: ["cohesion", "training", "vision"] };
+	await assessed(c.w, 1, weak);
+	await release(c.w);
+	const tiles = lensesOf({}, draftOf(weak));
+	const standing = Object.fromEntries(tiles.map((t) => [t.key, t.standing]));
+	assert.deepEqual(
+		[standing.prayer, standing.cohesion, standing.training, standing.vision],
+		["attention", "attention", "watch", "watch"],
+	);
+	assert.ok(!["attention", "watch"].includes(standing.ownership!), "a lens no point cites is not weak");
+	for (const [key, finding] of await findings(c.owner)) {
+		const lens = finding?.split(":")[0] as LensKey | undefined;
+		if (lens) assert.equal(finding, `${lens}:${standing[lens]}`, key!);
+	}
+});
+
+test("AC:UPNEXT-FIND-004 an Attention lens releases its steps first, then Watch, then article order, still 3 in 7 days", async () => {
+	const c = await church(1);
+	const weak: Weak = { attention: ["prayer"], watch: ["cohesion"] };
+	const waiting = waitingPhaseSteps(1);
+	assert.ok(waiting.length > 3);
+	await assessed(c.w, 1, weak);
+	await release(c.w);
+	const first = expectedOrder(waiting, weak).slice(0, 3);
+	assert.deepEqual(await shown(c.owner), first);
+	assert.deepEqual(
+		(await findings(c.owner)).map((x) => x[1]?.split(":")[1]),
+		["attention", "watch", "watch"],
+	);
+	await release(c.w);
+	assert.equal((await released(c.w)).length, 3, "no fourth step inside the same 7 days");
+	await aWeekPasses(c.w);
+	await release(c.w);
+	assert.deepEqual(
+		await shown(c.owner),
+		[...first, ...expectedOrder(waiting, weak).slice(3, 6)],
+		"the rest follow in article order",
+	);
+});
+
+test("AC:UPNEXT-FIND-004 a step that names several weak lenses ranks by its weakest one", async () => {
+	const c = await church(1);
+	const weak: Weak = { attention: ["ownership"], watch: ["cohesion"] };
+	const both = waitingPhaseSteps(1).find((k) => {
+		const l = STEPS.byKey.get(k)?.lenses ?? [];
+		return l.includes("ownership") && l.includes("cohesion");
+	})!;
+	assert.ok(both, "a phase 1 step names both lenses");
+	await assessed(c.w, 1, weak);
+	await release(c.w);
+	const view = ok(await upNext(c.owner)).steps.find((s) => s.key === both);
+	assert.deepEqual(view?.finding, { lens: "ownership", label: "Shared Ownership", standing: "attention" });
+	assert.deepEqual(await shown(c.owner), expectedOrder(waitingPhaseSteps(1), weak).slice(0, 3));
+});
+
+test("AC:UPNEXT-FIND-005 Up next lists Attention steps first, then Watch, then the rest as released", async () => {
+	const c = await church(1);
+	await release(c.w);
+	const before = await shown(c.owner);
+	assert.deepEqual(before, waitingPhaseSteps(1).slice(0, 3), "no result: article order");
+	assert.ok((await findings(c.owner)).every(([, x]) => x === null));
+	const named = before.find((k) => STEPS.byKey.get(k)?.lenses?.length)!;
+	const watched = STEPS.byKey.get(named)!.lenses![0]!;
+	await assessed(c.w, 1, { attention: ["prayer"], watch: [watched] });
+	await aWeekPasses(c.w);
+	await release(c.w);
+	const after = await shown(c.owner);
+	assert.equal(after[0], "pray-for-launch-team");
+	assert.deepEqual((await findings(c.owner)).map(([, x]) => x?.split(":")[1] ?? null).slice(0, 2), [
+		"attention",
+		"watch",
+	]);
+	assert.deepEqual(after.slice(0, 2), ["pray-for-launch-team", named]);
+	assert.deepEqual(
+		after.filter((k) => before.includes(k) && k !== named),
+		before.filter((k) => k !== named),
+		"the rest keep their order",
+	);
+});
+
+test("AC:UPNEXT-FIND-006 a brought-forward row names its lens and standing; article-order rows carry no finding", async () => {
+	const c = await church(1);
+	await assessed(c.w, 1, { attention: ["prayer"] });
+	await release(c.w);
+	const view = ok(await upNext(c.owner));
+	assert.deepEqual(view.steps[0]!.finding, { lens: "prayer", label: "Prayer", standing: "attention" });
+	assert.ok(view.steps.slice(1).every((s) => s.finding === null));
+	assert.doesNotMatch(
+		JSON.stringify(view.steps.map((s) => s.finding)),
+		/\b(score|grade|behind|required|missing|\d+)\b/i,
+	);
+});
+
+test("AC:UPNEXT-FIND-007 a result for another phase, a pending or a failed newer run never reorders; the latest complete one for the phase does", async () => {
+	const c = await church(1);
+	await assessed(c.w, 1, { attention: ["prayer"] });
+	await assessed(c.w, 1, {}, "pending");
+	await assessed(c.w, 1, {}, "failed");
+	await release(c.w);
+	assert.equal((await shown(c.owner))[0], "pray-for-launch-team", "the complete result still orders");
+
+	const moved = await church(1);
+	await assessed(moved.w, 1, { attention: ["leadership", "training", "ownership"] });
+	await inPhase(moved.w, 2);
+	await release(moved.w);
+	assert.deepEqual(await shown(moved.owner), waitingPhaseSteps(2).slice(0, 3), "phase 1 result: article order");
+	assert.ok((await findings(moved.owner)).every(([, x]) => x === null));
+
+	const fresh = await church(2);
+	await assessed(fresh.w, 2, { attention: ["generosity"] });
+	await assessed(fresh.w, 1, { attention: ["leadership"] });
+	await release(fresh.w);
+	assert.equal(
+		STEPS.byKey.get((await shown(fresh.owner))[0]!)?.lenses?.includes("generosity"),
+		true,
+		"a newer result for another phase is ignored",
+	);
+});
+
+test("AC:UPNEXT-FIND-008 a new result changes the next release and the list, and releases nothing early", async () => {
+	const c = await church(1);
+	const keep = new Set([
+		"pray-for-launch-team",
+		"weekly-gathering",
+		"share-vision-doc",
+		"covenant",
+		"giving-conversation",
+		"set-date",
+		"confirm-venue",
+		"arrange-childcare",
+	]);
+	await handled(
+		c.w,
+		phaseKeys(1).filter((k) => !keep.has(k)),
+	);
+	await assessed(c.w, 1, { attention: ["prayer"] });
+	await release(c.w);
+	assert.equal((await shown(c.owner))[0], "pray-for-launch-team");
+	ok(await answer(c.owner, (await shown(c.owner))[1]!, "later"));
+	await assessed(c.w, 1, { attention: ["ownership", "generosity", "critical_mass"], watch: ["cohesion"] });
+	await aWeekPasses(c.w);
+	await release(c.w);
+	const now = await shown(c.owner);
+	for (const waiting of ["covenant", "giving-conversation"])
+		assert.ok(!now.includes(waiting), `${waiting} still waits on its own release`);
+	assert.equal(STEPS.byKey.get(now[0]!)?.lenses?.includes("ownership"), true, "the new result orders the list");
+	const [week] = await rows<{ n: number }>(sql`SELECT count(*)::int n FROM up_next_step WHERE plant_id=${c.w.id}
+		AND released_at>clock_timestamp()-interval '7 days'`);
+	assert.equal(week!.n, 3, "the weekly limit holds");
+	assert.equal(
+		(await findings(c.owner)).find(([k]) => k === "pray-for-launch-team")?.[1] ?? null,
+		null,
+		"prayer is no longer weak",
+	);
+});
+
+test("AC:UPNEXT-FIND-009 a brought-forward step can be added, set aside or declined, and nothing else becomes a task", async () => {
+	const c = await church(1);
+	await assessed(c.w, 1, { attention: ["prayer"], watch: ["cohesion"] });
+	await release(c.w);
+	const [a, b, d] = await shown(c.owner);
+	ok(await answer(c.owner, a!, "add"));
+	ok(await answer(c.owner, b!, "later"));
+	ok(await answer(c.owner, d!, "decline"));
+	const tasks = await rows<{ step_key: string; due_kind: string; status: string }>(
+		sql`SELECT step_key, due_kind, status FROM task WHERE plant_id=${c.w.id}`,
+	);
+	assert.deepEqual(
+		tasks.map((t) => [t.step_key, t.due_kind]),
+		[[a, "undated"]],
+	);
+	assert.notEqual(tasks[0]!.status, "complete");
+	const answers = await rows<{ step_key: string; answer: string | null }>(
+		sql`SELECT step_key, answer FROM up_next_step WHERE plant_id=${c.w.id} ORDER BY step_key`,
+	);
+	assert.deepEqual(Object.fromEntries(answers.map((r) => [r.step_key, r.answer])), {
+		[a!]: null,
+		[b!]: "later",
+		[d!]: "declined",
+	});
+});
+
+test("AC:UPNEXT-FIND-010 notices for a brought-forward release keep their wording, and a Member still sees no Up next", async () => {
+	const c = await church(1);
+	await assessed(c.w, 1, { attention: ["prayer"] });
+	await release(c.w);
+	const name = (await readCatalog()).phases[1]!.name;
+	const told = await notices(c.w);
+	assert.deepEqual(
+		told.map((n) => [n.title, n.safe_body]),
+		[0, 1].map(() => [`New steps for ${name}`, "A few suggested steps are ready in Up next. Add what fits."]),
+	);
+	assert.doesNotMatch(JSON.stringify(told), /prayer|intelligence|attention|watch/i);
+	assert.equal(refused(await upNext(c.member)).code, "unavailable");
 });

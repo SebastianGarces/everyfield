@@ -13,7 +13,7 @@ import {
 	undoneToast,
 	type CatchUp,
 	type CatchUpChoice,
-	type UpNextStep,
+	type CatchUpStep,
 } from "./model.ts";
 
 const FAILED = "Couldn't save that. Try again.";
@@ -192,7 +192,7 @@ function Row({
 	onCheck,
 	onAdd,
 }: {
-	step: UpNextStep;
+	step: CatchUpStep;
 	checked: boolean;
 	busy: boolean;
 	onCheck: (on: boolean) => void;

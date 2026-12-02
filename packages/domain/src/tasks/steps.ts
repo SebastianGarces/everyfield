@@ -1,3 +1,4 @@
+import { lensKey } from "@everyfield/contracts/intelligence";
 import { templateKey } from "@everyfield/contracts/tasks";
 import { z } from "zod";
 import source from "../../../../docs/reference/wiki/steps.json" with { type: "json" };
@@ -23,6 +24,7 @@ const step = z.strictObject({
 	reason: line(120),
 	subtasks: z.array(line(200)).min(1).max(10).optional(),
 	release: release.optional(),
+	lenses: z.array(lensKey).min(1).optional(),
 });
 const stepFile = z.strictObject({
 	version: z.literal(1),
@@ -34,7 +36,7 @@ const stepFile = z.strictObject({
 export type SuggestedStep = z.infer<typeof step> & { articleId: string; slug: string };
 export type StepRelease = z.infer<typeof release>;
 
-function index(raw: unknown) {
+export function parseSteps(raw: unknown) {
 	const file = stepFile.parse(raw);
 	const byKey = new Map<string, SuggestedStep>();
 	const byArticle = new Map<string, readonly SuggestedStep[]>();
@@ -53,7 +55,7 @@ function index(raw: unknown) {
 	return { byKey, byArticle };
 }
 
-export const STEPS = index(source);
+export const STEPS = parseSteps(source);
 export const stepsOf = (articleId: string): readonly SuggestedStep[] => STEPS.byArticle.get(articleId) ?? [];
 export function stepOf(key: string): SuggestedStep {
 	const found = STEPS.byKey.get(key);
