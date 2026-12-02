@@ -3,6 +3,7 @@ import type { RequestActor, WriteTx } from "@everyfield/domain/access";
 import { followUpReader } from "@everyfield/domain/followups";
 import {
 	createTemplateReader,
+	everyfieldRows,
 	taskReader,
 	withTaskWrite,
 	type TaskContext,
@@ -45,6 +46,13 @@ export const reader = {
 		taskReader.statusHistory(tx, v.authority, { taskId, page, limit: 50 }).then(withError),
 };
 
+type StepList = Pick<Suggestions, "steps" | "source">;
+
+function everyfieldList(articleId: string): StepList {
+	const steps = everyfieldRows(articleId).map(({ key, title, reason, subtasks }) => ({ key, title, reason, subtasks }));
+	return { steps, source: { kind: "global" } };
+}
+
 export async function articleSuggestions(
 	authority: RequestActor,
 	articleId: string,
@@ -53,15 +61,25 @@ export async function articleSuggestions(
 ): Promise<Suggestions | null> {
 	const context = authority.actor.context;
 	if (context.kind !== "seat" && !discovery) return null;
+	const admin = context.kind === "seat" && context.owner.kind === "plant" && context.role !== "member";
+	const viewer: Exclude<Suggestions["viewer"], { kind: "admin" }> =
+		context.kind !== "seat"
+			? { kind: "discovery" }
+			: context.owner.kind !== "plant"
+				? { kind: "organization" }
+				: { kind: "member" };
+	const known = source.kind === "global" ? everyfieldList(articleId) : null;
+	if (known && (!known.steps.length || !admin)) return known.steps.length ? { articleId, ...known, viewer } : null;
 	const read = await readTx("tasks", async (tx): Promise<Suggestions | null> => {
-		const list = withError(await templates.readArticleSteps(tx, authority, { articleId, source }));
-		if (list.status !== "ok" || !list.value?.steps.length) return null;
-		const { steps, source: by } = list.value;
-		const base = { articleId, steps, source: by };
-		if (context.kind !== "seat") return { ...base, viewer: { kind: "discovery" } };
-		if (context.owner.kind !== "plant") return { ...base, viewer: { kind: "organization" } };
-		if (context.role === "member") return { ...base, viewer: { kind: "member" } };
-		const states = withError(await templates.readStepStates(tx, authority, { stepKeys: steps.map((s) => s.key) }));
+		let list: StepList | null = known;
+		if (!list) {
+			const found = withError(await templates.readArticleSteps(tx, authority, { articleId, source }));
+			list = found.status === "ok" ? found.value : null;
+		}
+		if (!list?.steps.length) return null;
+		const base = { articleId, steps: list.steps, source: list.source };
+		if (!admin) return { ...base, viewer };
+		const states = withError(await templates.readStepStates(tx, authority, { stepKeys: list.steps.map((s) => s.key) }));
 		if (states.status !== "ok") return null;
 		return {
 			...base,
