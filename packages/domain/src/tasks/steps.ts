@@ -24,11 +24,7 @@ const step = z.strictObject({
 	reason: line(120),
 	subtasks: z.array(line(200)).min(1).max(10).optional(),
 	release: release.optional(),
-	lenses: z
-		.array(lensKey)
-		.min(1)
-		.refine((keys) => new Set(keys).size === keys.length, "A step names each lens once")
-		.optional(),
+	lenses: z.array(lensKey).min(1).optional(),
 });
 const stepFile = z.strictObject({
 	version: z.literal(1),

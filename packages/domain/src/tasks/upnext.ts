@@ -231,29 +231,35 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				const phase = row.phase;
 				const shown = new Set(row.visible ?? []);
 				const open = ORDERED.filter((s) => shown.has(s.key));
-				const findingOf = weakestOf(row.weak ?? {});
-				const current = open
+				const weak = row.weak ?? {};
+				const findingOf = (lenses: readonly LensKey[] = []): c.UpNextFinding | null => {
+					const lens = lenses.filter((l) => l in weak).sort((a, b) => (weak[a] ?? 0) - (weak[b] ?? 0))[0];
+					if (!lens) return null;
+					const label = LENSES.find((l) => l.key === lens)?.label ?? lens;
+					return { lens, label, standing: weak[lens] === WEAK_RANK.attention ? "attention" : "watch" };
+				};
+				const inPhase = open
 					.filter((s) => PHASE_OF.get(s.key) === phase)
 					.map((s) => ({ s, finding: findingOf(s.lenses) }));
 				const steps = [
-					...current.filter((x) => x.finding?.standing === "attention"),
-					...current.filter((x) => x.finding?.standing === "watch"),
-					...current.filter((x) => !x.finding),
+					...inPhase.filter((x) => x.finding?.standing === "attention"),
+					...inPhase.filter((x) => x.finding?.standing === "watch"),
+					...inPhase.filter((x) => !x.finding),
 					...open.filter((s) => PHASE_OF.get(s.key) !== phase).map((s) => ({ s, finding: null })),
 				];
 				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 				const catalog = await readCatalog();
-				const here = catalog.phases[phase] ?? deny("unavailable");
+				const current = catalog.phases[phase] ?? deny("unavailable");
 				const next = catalog.phases[phase + 1];
 				const criteria = await config.criteria(db, authority);
 				const isReady =
 					next !== undefined &&
 					row.dismissed !== phase &&
 					criteria !== null &&
-					readinessOf(here, criteria).verdict === "ready";
+					readinessOf(current, criteria).verdict === "ready";
 				return c.upNext.parse({
 					plantName: row.name,
-					phase: { phase, name: here.name },
+					phase: { phase, name: current.name },
 					steps: steps.map(({ s, finding }) => ({
 						key: s.key,
 						title: s.title,
@@ -270,20 +276,6 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 		},
 	};
 }
-
-const STANDING_OF = { [WEAK_RANK.attention]: "attention", [WEAK_RANK.watch]: "watch" } as const;
-const weakestOf =
-	(weak: Partial<Record<LensKey, 0 | 1>>) =>
-	(lenses: readonly LensKey[] | undefined): c.UpNextFinding | null => {
-		const ranked = (lenses ?? []).flatMap((lens) => {
-			const rank = weak[lens];
-			return rank === undefined ? [] : [{ lens, rank }];
-		});
-		const top = ranked.reduce<(typeof ranked)[number] | null>((a, b) => (a && a.rank <= b.rank ? a : b), null);
-		if (!top) return null;
-		const label = LENSES.find((l) => l.key === top.lens)?.label ?? top.lens;
-		return { lens: top.lens, label, standing: STANDING_OF[top.rank] };
-	};
 
 function sourcesOf(found: z.infer<typeof sourceRow>[]) {
 	return new Map(

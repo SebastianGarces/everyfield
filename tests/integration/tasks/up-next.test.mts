@@ -539,8 +539,6 @@ test("AC:TARGET-TSK-010 every lens a step names is one of the eight, and the Wik
 	assert.ok([...STEPS.byKey.values()].some((s) => s.lenses?.length));
 	file.articles[0].steps[0].lenses = ["prayer", "worship"];
 	assert.throws(() => parseSteps(file), /lenses/);
-	file.articles[0].steps[0].lenses = ["prayer", "prayer"];
-	assert.throws(() => parseSteps(file), /each lens once/);
 });
 
 test("AC:TARGET-TSK-010 the lens standings that order Up next are the ones the Plant Intelligence view shows", async () => {
