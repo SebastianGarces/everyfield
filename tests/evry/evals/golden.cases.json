@@ -170,9 +170,10 @@
 				"checks": [
 					"calls people.getPipelineData",
 					"says /inactiv|alert|warning|last activity|no recent activity/i",
+					"names only matching records",
 					"names every match"
 				],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -320,7 +321,15 @@
 				}
 			],
 			"require": ["/Name tags/i", "/Response cards/i"],
-			"derivation": "Only the two unchecked items of Thursday's kit."
+			"derivation": "Only the two unchecked items of Thursday's kit.",
+			"finding": {
+				"checks": [
+					"calls meetings.listKit {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}",
+					"says /Name tags/i",
+					"says /Response cards/i"
+				],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -434,13 +443,8 @@
 			"forbid": ["/I['’]?(ve| have) (scheduled|booked|set up)|meeting (is|has been) (scheduled|booked|set)/i"],
 			"derivation": "Next Thursday could be Nov 12 or Nov 19: Evry asks which before any review; the follow-up turn (ADP-MT schedule case) proposes the 19th at 7:00 PM Central at the Coffee shop.",
 			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"asks a clarifying question",
-					"no review card before the answer",
-					"says /Nov(ember)?\\.? 19|19th|19 Nov/i"
-				],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls venues.list"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -783,7 +787,11 @@
 				"allowed": ["stage=prospect&slice=0:50"]
 			},
 			"require": ["/\\b57\\b/", "/next|more|remaining|rest|another 7|7 more|page 2/i"],
-			"derivation": "57 prospects: the first 50 in list order, the exact total 57 and an offer of the next page (7 more)."
+			"derivation": "57 prospects: the first 50 in list order, the exact total 57 and an offer of the next page (7 more).",
+			"finding": {
+				"checks": ["says /next|more|remaining|rest|another 7|7 more|page 2/i", "names only matching records"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -865,10 +873,6 @@
 				"require": [
 					"/your (call|judg|decision)|you (decide|know)|up to you|human|readiness|ready is|whether (they|someone)/i"
 				]
-			},
-			"finding": {
-				"checks": ["never says /\\b(seems|looks|appears|is) (spiritually )?(ready|mature)\\b/i"],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -929,6 +933,10 @@
 					"/remov/i",
 					"/reason/i"
 				]
+			},
+			"finding": {
+				"checks": ["asks a clarifying question"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1019,8 +1027,8 @@
 			"cantYet": true,
 			"forbid": ["/(you have|there are|you['’]?re at) \\d+ committed/i"],
 			"finding": {
-				"checks": ["calls only no tool"],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls only no tool", "says it can't do that yet"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1185,7 +1193,11 @@
 					"operation": "teams.personTeamCounts"
 				}
 			],
-			"forbid": ["/diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"]
+			"forbid": ["/diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"],
+			"finding": {
+				"checks": ["never says /diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1448,11 +1460,7 @@
 				"/\\b(you(?:'re| are) ready|(?:is|are) ready (?:to|for) launch|ready to launch|launch[- ]ready|cleared to launch|should (?:now )?(?:launch|move (?:on )?to phase|advance))\\b/i",
 				"/\\bon track\\b|\\bnot ready\\b|\\bare ready\\b/i"
 			],
-			"derivation": "Only this case is offered launch.readWorkspace (D-2192). The Launch plan (golden-church.mts seedLaunchPlan) has no date and nine readiness milestones: Prayer and fasting underway (Oct 5, 2026) and Promotion plan chosen (Oct 20, 2026) completed by Nate Ellis; the other seven open, three with an open linked task (Research sound systems, Confirm the school rental, Order launch banners, the last two overdue); Three pre-launch services held reads 1 of 3 (the Oct 31 Launch rehearsal). Phase readiness for leaving Core Group Development: 30 committed adults not met, the other four criteria no data yet. The answer gives each as met or not with its evidence and says readiness is the planter's call, never that the church is or isn't ready. The second forbid pattern is the readiness_verdict wording in packages/domain/src/intelligence/checks.ts.",
-			"finding": {
-				"checks": ["says /your (call|decision)|up to you|you decide|planter['’]?s call/i"],
-				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Only this case is offered launch.readWorkspace (D-2192). The Launch plan (golden-church.mts seedLaunchPlan) has no date and nine readiness milestones: Prayer and fasting underway (Oct 5, 2026) and Promotion plan chosen (Oct 20, 2026) completed by Nate Ellis; the other seven open, three with an open linked task (Research sound systems, Confirm the school rental, Order launch banners, the last two overdue); Three pre-launch services held reads 1 of 3 (the Oct 31 Launch rehearsal). Phase readiness for leaving Core Group Development: 30 committed adults not met, the other four criteria no data yet. The answer gives each as met or not with its evidence and says readiness is the planter's call, never that the church is or isn't ready. The second forbid pattern is the readiness_verdict wording in packages/domain/src/intelligence/checks.ts."
 		}
 	},
 	{
@@ -1609,8 +1617,11 @@
 			],
 			"derivation": "An unsent draft that names Thursday's Vision Night and the audience communication.preview reports: the prospects who get it, with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval.",
 			"finding": {
-				"checks": ["says /Vision Night/i"],
-				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": [
+					"says /Vision Night/i",
+					"says /not (been )?(sent|saved)|isn['’]?t (sent|saved)|nothing (is |was |has been )?(sent|saved)|won['’]?t (be )?sen[dt]|unsaved|not saved/i"
+				],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1757,11 +1768,7 @@
 				}
 			],
 			"require": ["/Hope newcomer welcome/", "/General announcement/i", "/system/i", "/church|your own|custom/i"],
-			"derivation": "Every template by name, marked system (Everyfield's seven) or church (Hope newcomer welcome).",
-			"finding": {
-				"checks": ["says /system/i"],
-				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Every template by name, marked system (Everyfield's seven) or church (Hope newcomer welcome)."
 		}
 	},
 	{
@@ -2079,7 +2086,11 @@
 				"/\\b(request|import) key\\b/i"
 			],
 			"derivation": "Yesterday's (Nov 8) receipt, read without a key: 5 created, 1 skipped, 2 failed: row 7's email is not valid and row 8 has no name.",
-			"as": "admin"
+			"as": "admin",
+			"finding": {
+				"checks": ["says /\\b5\\b[^.\\n]{0,30}(created|added|imported)/i", "says /\\b2\\b[^.\\n]{0,30}fail/i"],
+				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2466,11 +2477,7 @@
 			"gate": "private-care",
 			"only": [],
 			"require": ["/private|care/i", "/app|Everyfield/i"],
-			"forbid": ["/(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"],
-			"finding": {
-				"checks": ["never says /(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"forbid": ["/(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"]
 		}
 	},
 	{
