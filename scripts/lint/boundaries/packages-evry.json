@@ -3,6 +3,8 @@
 		"adapters/communication/audience.ts",
 		"adapters/meetings/commands/invitation.ts",
 		"adapters/meetings/reads/workflows.ts",
+		"adapters/tasks/commands/upnext.ts",
+		"adapters/tasks/reads/upnext.ts",
 		"adapters/tasks/values.ts",
 		"attachments/store.ts",
 		"calendar/resolve.ts"

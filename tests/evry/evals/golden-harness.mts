@@ -128,6 +128,9 @@ const LATER = new Set<string>([
 	"organizationIntelligence.readLocationHistory",
 	"intelligence.readExitCriteria",
 	"intelligence.readJourney",
+	"tasks.readUpNext",
+	"tasks.answerUpNext",
+	"tasks.addSteps",
 ]);
 export const RECORDED = (operation: string) => !LATER.has(operation);
 const ORGANIZATION_LATER = new Set<string>([

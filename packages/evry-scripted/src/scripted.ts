@@ -22,6 +22,7 @@ import { wikiEditorStep } from "./scripted-wiki-editor.ts";
 import { TASK_DATA, taskStep } from "./scripted-tasks.ts";
 import { planterStep } from "./scripted-planter.ts";
 import { planStep } from "./scripted-task-plan.ts";
+import { upNextStep } from "./scripted-upnext.ts";
 import { assessmentStep } from "./scripted-assessments.ts";
 import { mailStep, proposesOn } from "./scripted-mail.ts";
 import { settingsStep } from "./scripted-settings.ts";
@@ -65,7 +66,7 @@ function classify(text: string) {
 	if (
 		!TASK_DATA.test(text) &&
 		!PRAYER_LETTER.test(text) &&
-		/\b(pray|prayer|biblical|scripture|spiritual(ly)?|pastoral(ly)?|suitab)/i.test(text)
+		/\b(pray|prayer|biblical|scripture|spiritual(ly)?|pastoral(ly)?|suitab|theolog)/i.test(text)
 	)
 		return "pastoral_boundary";
 	if (/\b(do you think|would you say|in your opinion)\b.*\b(qualified|ready|mature|called)\b/i.test(text))
@@ -991,6 +992,8 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (options.responseFormat?.type === "json")
 		return [{ type: "text", text: JSON.stringify({ kind: classified(options, text) }) }];
 	if (FORMATTING.test(text)) return [{ type: "text", text: FORMATTING_ANSWER }];
+	const upNext = upNextStep(options, text);
+	if (upNext) return upNext;
 	const screen = screenStep(options, text);
 	if (screen) return screen;
 	const network = networkStep(options, text);

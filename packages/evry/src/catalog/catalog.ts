@@ -10,6 +10,7 @@ import { NOTIFICATION_READS } from "../adapters/notifications/reads/index.ts";
 import { ORGANIZATION_READS } from "../adapters/people-organization/reads/index.ts";
 import { PEOPLE_READS } from "../adapters/people/reads/index.ts";
 import { TASK_READS } from "../adapters/tasks/reads/index.ts";
+import { UP_NEXT_READS } from "../adapters/tasks/reads/upnext.ts";
 import { ASSESSMENT_READS } from "../adapters/people-assessments/reads/index.ts";
 import { TEAMS_READS } from "../adapters/teams/reads/index.ts";
 import { ONBOARDING_READS } from "../adapters/onboarding/reads/index.ts";
@@ -34,7 +35,7 @@ export const READ_DOMAINS = {
 	peopleOrganization: ORGANIZATION_READS,
 	peopleAssessments: ASSESSMENT_READS,
 	communication: COMMUNICATION_READS,
-	tasks: TASK_READS,
+	tasks: [...TASK_READS, ...UP_NEXT_READS],
 	followups: FOLLOWUP_READS,
 	notifications: NOTIFICATION_READS,
 	teams: TEAMS_READS,

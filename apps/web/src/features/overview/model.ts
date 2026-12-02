@@ -1,6 +1,5 @@
 import { dayText, type Lost } from "@everyfield/contracts/common";
 import type { catchUp, upNext } from "@everyfield/contracts/tasks";
-import { articlePath } from "@everyfield/contracts/wiki";
 import type { z } from "zod";
 import type { ActivityEntry, PromptKey, SetupStep } from "@everyfield/contracts/dashboard";
 import { countdown, type Plan } from "@everyfield/contracts/launch";
@@ -12,8 +11,7 @@ export type UpNextStep = UpNext["steps"][number];
 export type CatchUp = z.infer<typeof catchUp>;
 export type CatchUpStep = CatchUp["groups"][number]["steps"][number];
 
-export const articleHref = (a: NonNullable<UpNextStep["article"]>) =>
-	`${articlePath(a.slug)}?source=${a.source.kind === "global" ? "global" : encodeURIComponent(a.source.organizationId)}`;
+export { upNextArticleHref as articleHref } from "@everyfield/contracts/tasks";
 
 export type CatchUpChoice = "done" | "decline" | "add";
 export function catchUpToast(choice: Exclude<CatchUpChoice, "add">, n: number) {

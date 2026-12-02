@@ -531,7 +531,7 @@ export const removeSubtask = checklistWrite({
 });
 
 const templates = createTemplateReader();
-const card = (review: unknown, args: unknown) => sql`SELECT ${json(review)} AS review, ${json(args)} AS args`;
+export const card = (review: unknown, args: unknown) => sql`SELECT ${json(review)} AS review, ${json(args)} AS args`;
 
 const importInput = z.strictObject({
 	checklistKey: templateKey.describe("A checklist id from tasks.listTemplates"),

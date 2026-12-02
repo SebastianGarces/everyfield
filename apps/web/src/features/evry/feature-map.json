@@ -86,7 +86,7 @@
 						},
 						{
 							"role": "button",
-							"name": "List the people in this church"
+							"name": "What needs me this week?"
 						},
 						{
 							"role": "textbox",
@@ -178,14 +178,14 @@
 								{
 									"click": {
 										"role": "button",
-										"name": "List the people in this church"
+										"name": "What needs me this week?"
 									}
 								}
 							],
 							"expect": [
 								{
 									"role": "region",
-									"name": "People",
+									"name": "Up next and your tasks",
 									"match": "contains"
 								},
 								{
@@ -345,7 +345,7 @@
 						},
 						{
 							"role": "button",
-							"name": "List the people in this church"
+							"name": "What needs me this week?"
 						},
 						{
 							"role": "textbox",
