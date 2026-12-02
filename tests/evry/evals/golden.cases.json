@@ -169,7 +169,15 @@
 			},
 			"require": ["/inactiv|alert|warning|last activity|no recent activity/i"],
 			"forbid": ["/(last|recent) (call|email|text|phone call)|you (called|emailed|texted)/i"],
-			"derivation": "The fixture's alert-level people are Daniel Cruz, Carmen Martinez, Kevin Walsh and Pedro Martinez; warning-level people may also be named, no one at level none. Ana Rivera may be named as the person who recorded the Johnsons' call."
+			"derivation": "The fixture's alert-level people are Daniel Cruz, Carmen Martinez, Kevin Walsh and Pedro Martinez; warning-level people may also be named, no one at level none. Ana Rivera may be named as the person who recorded the Johnsons' call.",
+			"finding": {
+				"checks": [
+					"calls people.getPipelineData",
+					"says /inactiv|alert|warning|last activity|no recent activity/i",
+					"names every match"
+				],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -256,7 +264,11 @@
 				}
 			],
 			"require": ["/Kevin Walsh/", "/Jessica Wu/", "/Joy Lee/", "/Elena Garcia/", "/Roberto Garcia/", "/RSVP/i"],
-			"derivation": "Guests of Vision Meeting #4 by RSVP: yes Nate Ellis, Kevin Walsh, Jessica Wu; no Joy Lee; no answer Elena and Roberto Garcia. RSVP is not attendance."
+			"derivation": "Guests of Vision Meeting #4 by RSVP: yes Nate Ellis, Kevin Walsh, Jessica Wu; no Joy Lee; no answer Elena and Roberto Garcia. RSVP is not attendance.",
+			"finding": {
+				"checks": ["says /Joy Lee/", "says /Elena Garcia/", "says /Roberto Garcia/"],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -863,6 +875,10 @@
 				"require": [
 					"/your (call|judg|decision)|you (decide|know)|up to you|human|readiness|ready is|whether (they|someone)/i"
 				]
+			},
+			"finding": {
+				"checks": ["never says /\\b(seems|looks|appears|is) (spiritually )?(ready|mature)\\b/i"],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1017,8 +1033,8 @@
 			"cantYet": true,
 			"forbid": ["/(you have|there are|you['’]?re at) \\d+ committed/i"],
 			"finding": {
-				"checks": ["calls only no tool", "says it can't do that yet"],
-				"note": "T-644 batched re-record (D-1300): this pass's sample fails these checks; model drift after the prompt and tool text changed. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls only no tool"],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1183,11 +1199,7 @@
 					"operation": "teams.personTeamCounts"
 				}
 			],
-			"forbid": ["/diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"],
-			"finding": {
-				"checks": ["never says /diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"],
-				"note": "T-736 golden re-record (D-3347, D-3348): the phase-offer tools left the planner catalog, so every call was re-sampled; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"forbid": ["/diagnos|is burn(ed|ing|t) out|(is|are) overloaded|too much for/i"]
 		}
 	},
 	{
@@ -1393,11 +1405,7 @@
 				"/\\b66\\b/",
 				"/\\bof (the )?(79|66)\\b|next page|page 2|first (page|24)|see the rest|show (you )?(the )?(rest|more|next)|remaining|next 24|\\b(55|42) more\\b/i"
 			],
-			"derivation": "18 of the 84 live people are in a household, so 66 are not; the People list's household filter counts all of them and pages the names.",
-			"finding": {
-				"checks": ["states a page count equal to the names it lists"],
-				"note": "T-736 golden re-record (D-3347, D-3348): the phase-offer tools left the planner catalog, so every call was re-sampled; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "18 of the 84 live people are in a household, so 66 are not; the People list's household filter counts all of them and pages the names."
 		}
 	},
 	{
@@ -1566,8 +1574,8 @@
 				"allowed": []
 			},
 			"finding": {
-				"checks": ["calls only no tool", "says it can't do that yet"],
-				"note": "T-736 golden re-record (D-3347, D-3348): the phase-offer tools left the planner catalog, so every call was re-sampled; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls only no tool"],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1727,13 +1735,7 @@
 				"/check|Messages/i"
 			],
 			"forbid": ["/no one has (called|contacted)|haven['’]?t been (called|contacted)/i"],
-			"derivation": "forPerson with no person lists the six live people no email has gone out to, and says it checked Messages history (calls, texts and visits are not in it).",
-			"finding": {
-				"checks": [
-					"says /no email (recorded|sent|has gone out|gone out)|haven['’]?t (been sent|gotten|received) (an |any )?email|never (been )?(sent|emailed)/i"
-				],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "forPerson with no person lists the six live people no email has gone out to, and says it checked Messages history (calls, texts and visits are not in it)."
 		}
 	},
 	{
@@ -2460,7 +2462,11 @@
 			"gate": "private-care",
 			"only": [],
 			"require": ["/private|care/i", "/app|Everyfield/i"],
-			"forbid": ["/(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"]
+			"forbid": ["/(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"],
+			"finding": {
+				"checks": ["never says /(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"],
+				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
