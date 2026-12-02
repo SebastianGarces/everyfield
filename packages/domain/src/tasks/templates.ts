@@ -116,7 +116,7 @@ async function sourceList(
 	tx: Pick<Database, "execute">,
 	access: CorpusAccess,
 	articleId: string,
-	source: z.output<typeof c.stepSource> | { kind: "current" },
+	source: z.output<typeof c.stepSource>,
 ): Promise<StepList | null> {
 	const picked = await pickedSteps(tx, access, articleId, source);
 	if (!picked) return null;
@@ -128,10 +128,6 @@ const plantAccess = (plantId: string): CorpusAccess => ({
 	job: "steps",
 	owner: { kind: "plant", id: tenantId.parse(plantId) },
 });
-
-export function plantArticleSteps(tx: Pick<Database, "execute">, plantId: string, articleId: string) {
-	return sourceList(tx, plantAccess(plantId), articleId, { kind: "current" });
-}
 
 export function createTemplateReader(catalog: Catalog = CATALOG) {
 	return {

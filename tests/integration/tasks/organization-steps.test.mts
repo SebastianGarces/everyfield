@@ -9,7 +9,6 @@ import {
 	createTemplateReader,
 	createUpNextReader,
 	everyfieldRows,
-	plantArticleSteps,
 	releaseUpNext,
 	withTaskWrite,
 } from "../../../packages/domain/src/tasks/index.ts";
@@ -27,8 +26,6 @@ const writer = createTaskWriter({ reminders: async () => {} });
 
 const budget = STEPS.byKey.get("first-year-budget")!;
 const ARTICLE = budget.articleId;
-const other = [...STEPS.byArticle.entries()].find(([id]) => id !== ARTICLE)!;
-const OTHER = other[0];
 const everyfield = everyfieldRows(ARTICLE);
 const shown = (rows: readonly ListedStep[]) =>
 	rows.map((r) => ({ key: r.key, title: r.title, reason: r.reason, subtasks: r.subtasks }));
@@ -48,7 +45,6 @@ const reworded = (row: ListedStep): ListedStep => ({
 before(async () => {
 	w = await wikiWorld("orgsteps");
 	await w.article({ id: ARTICLE, slug: budget.slug, title: "First-Year Budget Planning", phase: 0 });
-	await w.article({ id: OTHER, slug: other[1][0]!.slug, title: "Another article", phase: 0 });
 });
 after(() => w?.close());
 
@@ -118,6 +114,27 @@ async function plant(orgs: readonly { id: string }[]) {
 	const c = await w.church(orgs);
 	return { ...c, member: await w.f.actor(c.P, "member") };
 }
+
+const upNextReader = createUpNextReader({ criteria: async () => ({}) });
+const BUDGET_PHASE = [0, 1, 2, 3, 4, 5, 6].find((n) => stepsOfPhase(n).some((s) => s.key === budget.key))!;
+async function upNextOf(c: Awaited<ReturnType<typeof plant>>) {
+	await w.admin.execute(sql`UPDATE plant SET phase=${BUDGET_PHASE} WHERE id=${c.P.id}`);
+	await w.admin
+		.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
+		answer,answered_at,answered_phase)
+		SELECT ${c.P.id}::uuid,k,${BUDGET_PHASE},'phase',0,false,clock_timestamp()-interval '30 days','declined',
+		clock_timestamp()-interval '30 days',${BUDGET_PHASE}
+		FROM unnest(${sql.param(stepsOfPhase(BUDGET_PHASE).flatMap((s) => (s.key === budget.key ? [] : [s.key])))}::text[]) k
+		ON CONFLICT DO NOTHING`);
+	await w.db.transaction((tx) => releaseUpNext(tx, c.P.id));
+	return read(c);
+}
+const read = async (c: { A: Actor }) =>
+	ok(await upNextReader.readUpNext(w.db, await w.actor(c.A))).steps.map((s) => ({
+		key: s.key,
+		title: s.title,
+		source: s.article?.source.kind === "organization" ? s.article.source.name : (s.article?.source.name ?? null),
+	}));
 
 test("AC:TARGET-TSK-009 an organization publishes a reworded, trimmed and extended step list with its article, a draft list changes nothing plants see, and Everyfield's later change leaves it as published", async () => {
 	const org = await organization("sending_network", "Harvest Network");
@@ -247,7 +264,7 @@ test("AC:TARGET-TSK-009 a sharing church plant adds from the organization's list
 		assert.equal((await add(c.A, [OWN])).status, "refused");
 		assert.equal((await add(c.A, [EF], org)).status, "refused");
 		assert.deepEqual(await tasks(c.P.id), []);
-		assert.equal(await plantArticleSteps(w.db, c.P.id, ARTICLE).then((l) => l?.source.kind), "global");
+		assert.deepEqual(await upNextOf(c), [{ key: EF, title: everyfield[0]!.title, source: "Everyfield" }]);
 	}
 });
 
@@ -293,57 +310,14 @@ test("AC:TARGET-TSK-009 a step the organization drops, a hidden copy, leaving th
 		assert.equal((await add(c.A, [OWN], org)).status, "refused", name);
 		assert.deepEqual(await tasks(c.P.id), before, name);
 		assert.equal(await originOf(c.A, added.id), null, name);
-		const up = await plantArticleSteps(w.db, c.P.id, ARTICLE);
-		assert.ok(!up?.steps.some((s) => s.key === OWN), name);
+		const left = name === "drops the step" ? `Exit ${name}` : "Everyfield";
+		assert.deepEqual(
+			(await upNextOf(c)).map((s) => [s.key, s.source]),
+			[[everyfield[0]!.key, left]],
+			name,
+		);
 	}
 });
-
-test("AC:TARGET-TSK-009 Up next's list for an article is the plant's preferred source with a copy, falling through the source order, and one person's default never changes it", async () => {
-	const empty = await organization("sending_network", "No Copy Network");
-	const org = await organization("sending_network", "Copy Network");
-	const list = [own(org, "feed0001")];
-	await published(org, list, "0");
-	const c = await plant([empty, org]);
-	const order = ok(
-		await w.api.setSourceOrder(w.db, await w.actor(c.A), w.cmd({ churches: [], networks: [empty.id, org.id] }, "0")),
-	);
-	assert.equal(order.errorCode, null);
-	const expected = { source: { kind: "organization", organizationId: org.id, name: "Copy Network" }, steps: list };
-	assert.deepEqual(await plantArticleSteps(w.db, c.P.id, ARTICLE), expected);
-	const otherList = await plantArticleSteps(w.db, c.P.id, OTHER);
-	assert.deepEqual(otherList, { source: { kind: "global" }, steps: everyfieldRows(OTHER) });
-	assert.equal(
-		ok(
-			await w.api.setDefaultSource(w.db, await w.actor(c.A), {
-				requestKey: randomUUID(),
-				input: { source: { kind: "global" } },
-			}),
-		).errorCode,
-		null,
-	);
-	assert.deepEqual(await plantArticleSteps(w.db, c.P.id, ARTICLE), expected);
-});
-
-const upNextReader = createUpNextReader({ criteria: async () => ({}) });
-const BUDGET_PHASE = [0, 1, 2, 3, 4, 5, 6].find((n) => stepsOfPhase(n).some((s) => s.key === budget.key))!;
-async function upNextOf(c: Awaited<ReturnType<typeof plant>>) {
-	await w.admin.execute(sql`UPDATE plant SET phase=${BUDGET_PHASE} WHERE id=${c.P.id}`);
-	await w.admin
-		.execute(sql`INSERT INTO up_next_step(plant_id,step_key,phase,cause,release_number,after_move,released_at,
-		answer,answered_at,answered_phase)
-		SELECT ${c.P.id}::uuid,k,${BUDGET_PHASE},'phase',0,false,clock_timestamp()-interval '30 days','declined',
-		clock_timestamp()-interval '30 days',${BUDGET_PHASE}
-		FROM unnest(${sql.param(stepsOfPhase(BUDGET_PHASE).flatMap((s) => (s.key === budget.key ? [] : [s.key])))}::text[]) k
-		ON CONFLICT DO NOTHING`);
-	await w.db.transaction((tx) => releaseUpNext(tx, c.P.id));
-	return read(c);
-}
-const read = async (c: { A: Actor }) =>
-	ok(await upNextReader.readUpNext(w.db, await w.actor(c.A))).steps.map((s) => ({
-		key: s.key,
-		title: s.title,
-		source: s.article?.source.kind === "organization" ? s.article.source.name : (s.article?.source.name ?? null),
-	}));
 
 test("AC:TARGET-TSK-009 Up next offers the plant-level source's list: its wording and own steps at the article's phase, falling through the order, never a personal default, never a step already added from either list, and Add records the organization", async () => {
 	const empty = await organization("sending_network", "Quiet Network");
