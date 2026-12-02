@@ -227,6 +227,22 @@ test("AC:TARGET-TSK-010 a phase move releases that phase's first steps at once a
 	assert.equal(view.phase.phase, 3);
 });
 
+test("AC:TARGET-TSK-010 after a move the new phase's steps lead Up next, and earlier phases' open steps follow them", async () => {
+	const c = await church(1);
+	await release(c.w);
+	const earlier = await shown(c.owner);
+	assert.ok(earlier.length > 0);
+	await aWeekPasses(c.w);
+	await movePhase(c.owner, c.w, 3);
+	const view = ok(await upNext(c.owner));
+	const keys = view.steps.map((s) => s.key);
+	const current = new Set(phaseKeys(3));
+	const lead = keys.filter((k) => current.has(k));
+	assert.ok(lead.length > 0);
+	assert.deepEqual(keys, [...lead, ...earlier], "Phase 3 steps first, then the unanswered Phase 1 steps");
+	assert.equal(view.moved, true);
+});
+
 test("AC:TARGET-TSK-010 Launch Sunday set the first time releases the steps that wait on it, and a later date change releases nothing", async () => {
 	const c = await church(2);
 	const gated = stepsOfPhase(2)

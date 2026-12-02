@@ -222,7 +222,11 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				if (!row.live || row.phase === null || row.name === null) deny("unavailable");
 				const phase = row.phase;
 				const shown = new Set(row.visible ?? []);
-				const steps = ORDERED.filter((s) => shown.has(s.key));
+				const open = ORDERED.filter((s) => shown.has(s.key));
+				const steps = [
+					...open.filter((s) => PHASE_OF.get(s.key) === phase),
+					...open.filter((s) => PHASE_OF.get(s.key) !== phase),
+				];
 				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 				const catalog = await readCatalog();
 				const current = catalog.phases[phase] ?? deny("unavailable");
