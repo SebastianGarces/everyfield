@@ -8,8 +8,6 @@ export const CATCH_UP_PATH = "/overview/catch-up";
 
 export const readCatchUpRequest = z.strictObject({});
 export const catchUp = z.strictObject({
-	plantName: z.string(),
-	started: phaseRef,
 	groups: z.array(z.strictObject({ phase: phaseRef, steps: z.array(upNextStep).min(1).max(200) })).max(7),
 });
 

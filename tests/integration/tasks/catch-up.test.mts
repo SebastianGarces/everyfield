@@ -117,7 +117,6 @@ test("AC:TARGET-TSK-010 a plant declared at Phase 3 gets no Phase 0-2 steps in U
 		[2, keysOf(2)],
 	]);
 	const read = ok(await catchUp(c.owner));
-	assert.equal(read.started.phase, 3);
 	assert.equal(read.groups[0]!.phase.name, names[0]!.name);
 	assert.doesNotMatch(JSON.stringify(read), /\b(due|overdue|late|behind)\b/i);
 });

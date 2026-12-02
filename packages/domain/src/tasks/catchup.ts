@@ -20,15 +20,12 @@ import {
 	phaseRefOf,
 	sourceRow,
 	sourcesOf,
-	startedPhase,
 	stepsOfPhase,
 } from "./upnext.ts";
 import { assigneeFacts, auditCreated, checkAssignees, insertTasks } from "./writes.ts";
 
 const readRow = z.object({
 	live: z.boolean(),
-	name: z.string().nullable(),
-	started: z.number().int().nullable(),
 	earlier: z.array(z.number().int()).nullable(),
 	open: z.array(z.string()).nullable(),
 	articles: z.array(z.unknown()),
@@ -44,21 +41,19 @@ export const catchUpReader = {
 			const sources = articleSources(sql`(SELECT key AS step_key FROM open)`);
 			const r = await db.execute(sql`WITH ${corpusCtes({ authority, owner: viewer.owner }, { kind: "current" })},
 	g AS (SELECT ${live} AS live),
-	pl AS (SELECT p.id,p.name,${earlierPhases(sql`p.id`)} AS earlier,${startedPhase(sql`p.id`)} AS started
+	pl AS (SELECT p.id,${earlierPhases(sql`p.id`)} AS earlier
 		FROM plant p,g WHERE g.live AND p.id=${viewer.plantId}::uuid),
 	open AS (${openCatchUp(sql`(SELECT id FROM pl)`, sql`(SELECT earlier FROM pl)`)}),
 	${sources.best}
-	SELECT g.live,pl.name,pl.started,pl.earlier,(SELECT jsonb_agg(key ORDER BY ord) FROM open) AS open,
+	SELECT g.live,pl.earlier,(SELECT jsonb_agg(key ORDER BY ord) FROM open) AS open,
 	${sources.json} AS articles
 	FROM g LEFT JOIN pl ON true`);
 			const row = readRow.parse(r.rows[0]);
-			if (!row.live || row.name === null || !row.earlier?.length) deny("unavailable");
+			if (!row.live || !row.earlier?.length) deny("unavailable");
 			const open = new Set(row.open ?? []);
 			const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 			const catalog = await readCatalog();
 			return c.catchUp.parse({
-				plantName: row.name,
-				started: phaseRefOf(catalog, row.started ?? 1),
 				groups: row.earlier.flatMap((phase) => {
 					const steps = stepsOfPhase(phase).filter((s) => open.has(s.key));
 					return steps.length

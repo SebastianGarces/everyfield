@@ -64,7 +64,7 @@ export const earlierPhases = (plant: SQL) => sql`(SELECT coalesce(array_agg(DIST
 	WHERE t.plant_id=${plant} AND t.kind IN ('initial_declaration','movement')
 	AND NOT EXISTS(SELECT FROM phase_transition e WHERE e.plant_id=${plant} AND e.kind IN ('initial_declaration','movement')
 		AND (e.to_phase=g.n OR (e.kind='movement' AND e.from_phase=g.n))))`;
-export const startedPhase = (plant: SQL) => sql`coalesce((SELECT t.to_phase FROM phase_transition t
+const startedPhase = (plant: SQL) => sql`coalesce((SELECT t.to_phase FROM phase_transition t
 	WHERE t.plant_id=${plant} AND t.kind='initial_declaration' ORDER BY t.occurred_at LIMIT 1),1)`;
 export const openCatchUp = (plant: SQL, phases: SQL) => sql`SELECT s.key,s.ord,s.phase
 	FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int) WHERE s.phase=ANY(${phases}::int[])

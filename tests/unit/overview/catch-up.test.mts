@@ -14,8 +14,6 @@ const step = (key: string, title: string) => ({ key, title, reason: `Why ${title
 const DISCOVERY = [step("vision-summary", "Write a vision summary"), step("intercessors", "Recruit intercessors")];
 const CORE = [step("set-date", "Set a date")];
 const data = {
-	plantName: "Hope Church",
-	started: { phase: 2, name: "Launch Team Formation" },
 	groups: [
 		{ phase: { phase: 0, name: "Discovery" }, steps: DISCOVERY },
 		{ phase: { phase: 1, name: "Core Group Development" }, steps: CORE },
