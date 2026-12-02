@@ -41,7 +41,7 @@ const WAITED_ON: ReadonlySet<string> = new Set(
 	ORDERED.flatMap((s) => (s.release?.on === "step" ? [s.release.step] : [])),
 );
 export const stepsOfPhase = (phase: number) => ORDERED.filter((s) => PHASE_OF.get(s.key) === phase);
-const PLAN = JSON.stringify(
+export const PLAN = JSON.stringify(
 	ORDERED.flatMap((s, ord) => {
 		const phase = PHASE_OF.get(s.key);
 		const r = s.release;

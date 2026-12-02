@@ -180,6 +180,59 @@
 							}
 						]
 					}
+				},
+				{
+					"id": "guided-steps",
+					"says": "The plant view's Guided steps section gives Owners and Admins counts only, per phase, launch milestones and the organization's own steps, under the plant's Tasks sharing; Not shared when Tasks sharing is off.",
+					"catalog": ["IDN-023"],
+					"operations": ["oversight.getPlant"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/oversight/guided-steps.test.mts",
+								"name": "AC:TARGET-IDN-023 a network Admin sees per-phase counts, launch milestones like the launch read, and its own steps"
+							},
+							{
+								"file": "tests/integration/oversight/guided-steps.test.mts",
+								"name": "AC:TARGET-IDN-023 the counts never carry step names, task wording, notes or who did what, on the page read or in Evry"
+							},
+							{
+								"file": "tests/integration/oversight/guided-steps.test.mts",
+								"name": "AC:TARGET-IDN-023 Owners and Admins only: a Member, the planter and an unlinked plant get nothing new"
+							},
+							{
+								"file": "tests/integration/oversight/guided-steps.test.mts",
+								"name": "AC:AF-029 AC:AF-030 Tasks sharing off for one organization withholds the section there only"
+							},
+							{
+								"file": "tests/integration/oversight/guided-steps.test.mts",
+								"name": "AC:AF-031 AC:AF-040 a plant that leaves the organization takes every count with it"
+							}
+						],
+						"cases": ["TARGET-IDN-023"],
+						"browser": {
+							"state": "network",
+							"steps": [
+								{
+									"click": {
+										"role": "link",
+										"name": "Harvest Point (QA)",
+										"match": "contains"
+									}
+								}
+							],
+							"expect": [
+								{
+									"url": "/network/plants/{plantId}"
+								},
+								{
+									"role": "heading",
+									"name": "Guided steps"
+								}
+							],
+							"kind": "behavior"
+						}
+					}
 				}
 			]
 		},

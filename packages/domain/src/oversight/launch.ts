@@ -28,15 +28,19 @@ export const preparationJson = (p: SQL, teams: SQL) => sql`(SELECT json_build_ob
 		FROM ${requiredObligations(sql`pl.id`)}) END)
 	FROM plant pl LEFT JOIN launch l ON l.plant_id=pl.id WHERE pl.id=${p})`;
 
+export const milestonesTotal = (p: SQL) =>
+	sql`(SELECT count(*)::int FROM launch_milestone m WHERE m.plant_id=${p} AND m.removed_at IS NULL)`;
+export const milestonesCompleted = (p: SQL) => sql`(SELECT count(*)::int FROM launch_milestone m
+	WHERE m.plant_id=${p} AND m.removed_at IS NULL AND m.completed_at IS NOT NULL
+	AND NOT EXISTS(SELECT FROM task k WHERE k.id=ANY(m.completed_task_ids)
+		AND k.plant_id=m.plant_id AND k.deleted_at IS NULL AND k.status NOT IN ('complete','no_longer_needed')))`;
+
 export const launchJson = (p: SQL) => sql`(SELECT json_build_object('status', l.status,
 	'targetDate', l.target_date::text, 'today', ${today("pl")}::text,
 	'lastDateEvent', (SELECT a.metadata->>'event' FROM audit_event a WHERE a.tenant_id=pl.id AND a.action='launch.changed'
 		AND a.subject_type='launch' AND a.metadata->>'event' IN ('scheduled','moved','postponed','rescheduled')
 		ORDER BY a.occurred_at DESC, a.id DESC LIMIT 1),
-	'milestones', (SELECT count(*)::int FROM launch_milestone m WHERE m.plant_id=pl.id AND m.removed_at IS NULL),
-	'completed', (SELECT count(*)::int FROM launch_milestone m WHERE m.plant_id=pl.id AND m.removed_at IS NULL
-		AND m.completed_at IS NOT NULL AND NOT EXISTS(SELECT FROM task k WHERE k.id=ANY(m.completed_task_ids)
-			AND k.plant_id=m.plant_id AND k.deleted_at IS NULL AND k.status NOT IN ('complete','no_longer_needed'))),
+	'milestones', ${milestonesTotal(sql`pl.id`)}, 'completed', ${milestonesCompleted(sql`pl.id`)},
 	'actualDate', l.actual_date::text, 'attendance', l.attendance, 'decisions', l.decisions)
 	FROM plant pl LEFT JOIN launch l ON l.plant_id=pl.id WHERE pl.id=${p})`;
 
