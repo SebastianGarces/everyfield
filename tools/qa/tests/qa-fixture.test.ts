@@ -17,6 +17,7 @@ const GAPS = [
 	"GST-09",
 	"PIP-07",
 	"PREP-06",
+	"LCH-05",
 	"TEAM-03",
 	"HH-01",
 	"HH-05",
@@ -153,6 +154,26 @@ test("INV-qa-fixture: PREP-06 fails when Vision Meeting #2 is not a held, past, 
 	} finally {
 		await query(`UPDATE participation SET presence='attended' WHERE meeting_id='${VISION_2}' AND rsvp='confirmed'
 			AND person_id=(SELECT id FROM person WHERE plant_id='${PLANT}' AND display_name='Casey Morgan')`);
+	}
+	assert.deepEqual(probe().failures, []);
+});
+
+test("INV-qa-fixture: LCH-05 fails when Hope Fellowship (QA) has no recorded launch-team goal of 12, and the seed records it once", async () => {
+	const { probe, query } = await seeded();
+	const goalSet = () =>
+		query(`SELECT metadata->>'event' AS event, kind, after_value FROM audit_event WHERE tenant_id='${PLANT}'
+			AND action='launch.changed' AND metadata->>'event' LIKE 'team_goal%'`);
+	assert.deepEqual(await goalSet(), [{ event: "team_goal_set", kind: "create", after_value: { teamGoal: 12 } }]);
+	for (const [broken, failure] of [
+		["NULL", "LCH-05: Hope Fellowship (QA) has no recorded launch-team goal"],
+		["30", "LCH-05: the launch-team goal is 30, not 12"],
+	] as const) {
+		await query(`UPDATE launch SET team_goal=${broken} WHERE plant_id='${PLANT}'`);
+		try {
+			assert.deepEqual(probe().failures, [failure]);
+		} finally {
+			await query(`UPDATE launch SET team_goal=12 WHERE plant_id='${PLANT}'`);
+		}
 	}
 	assert.deepEqual(probe().failures, []);
 });

@@ -19,7 +19,7 @@ import {
 	SEATS,
 	teamId,
 } from "../../../../tests/evry/evals/golden-church.mts";
-import { HOPE, interestForm, REDEEMER } from "../../fixture.ts";
+import { HOPE, interestForm, LAUNCH_TEAM_GOAL, REDEEMER } from "../../fixture.ts";
 import { QA_LOGINS, QA_PASSWORD, QA_ROLES, roleUrl } from "../../qa-guard.ts";
 
 type Row = Record<string, unknown>;
@@ -75,6 +75,14 @@ export const GIVENS: Record<string, Check> = {
 		const attended = await q(sql`SELECT 1 FROM participation p JOIN person x ON x.id=p.person_id
 			WHERE p.meeting_id=${MEETINGS.lastWeek} AND p.presence='attended' AND p.removed_at IS NULL AND x.state='live'`);
 		return attended.length ? null : "nobody is marked attended at Vision Meeting #2";
+	},
+	"LCH-05": async (q) => {
+		const plan = await one(q(sql`SELECT team_goal FROM launch WHERE plant_id=${PLANT}`));
+		if (!plan) return `${HOPE.church} has no launch plan`;
+		if (plan.team_goal === null) return `${HOPE.church} has no recorded launch-team goal`;
+		return plan.team_goal === LAUNCH_TEAM_GOAL
+			? null
+			: `the launch-team goal is ${plan.team_goal}, not ${LAUNCH_TEAM_GOAL}`;
 	},
 	"TEAM-03": async (q) => {
 		const roster = await q(sql`SELECT DISTINCT p.display_name FROM team_tenure t JOIN team_role r ON r.id=t.role_id
