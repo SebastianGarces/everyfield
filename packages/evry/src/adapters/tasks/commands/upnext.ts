@@ -27,7 +27,9 @@ const many = (replies: readonly Reply[], count: number): EffectResult => {
 	const refused = replies.find((r) => r.status === "refused");
 	if (refused?.status === "refused") return { refused: refused.error.code };
 	const first = replies[0];
-	return first?.status === "ok" ? { receiptId: first.value.receiptId, revision: String(count) } : { refused: "conflict" };
+	return first?.status === "ok"
+		? { receiptId: first.value.receiptId, revision: String(count) }
+		: { refused: "conflict" };
 };
 
 const answerInput = z.strictObject({

@@ -4,7 +4,13 @@ import { UP_NEXT_WORDS } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
-type Output = { operation?: string; rows?: Row[]; facts?: Record<string, unknown>; error?: string; proposalId?: string };
+type Output = {
+	operation?: string;
+	rows?: Row[];
+	facts?: Record<string, unknown>;
+	error?: string;
+	proposalId?: string;
+};
 
 const WEEK = /\bwhat needs me this week\b|\bwhat'?s assigned to me this week\b/i;
 const WHY = /\bwhy was (?:this step|["“](.+?)["”]) suggested\b/i;
@@ -87,7 +93,8 @@ export function upNextStep(options: LanguageModelV4CallOptions, text: string): L
 	if (!tool("tasks_read").includes('"tasks.readUpNext"')) return null;
 	const proposes = (op: string) => tool("propose_change").includes(`"${op}"`);
 	const out = outputs(options.prompt);
-	if (out.some((o) => typeof o.proposalId === "string")) return say("I prepared a review. Nothing changes until you approve it.");
+	if (out.some((o) => typeof o.proposalId === "string"))
+		return say("I prepared a review. Nothing changes until you approve it.");
 	const failed = out.findLast((o) => typeof o.error === "string");
 	if (failed) return say(`I couldn't prepare that (${String(failed.error)}).`);
 	if (want.kind === "article" && proposes("tasks.addSteps")) {

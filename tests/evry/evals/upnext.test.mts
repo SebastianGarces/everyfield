@@ -143,7 +143,9 @@ const snapshot = async () => ({
 	tasks: await rows(sql`SELECT t.id,t.title,t.step_key,t.status,t.due_kind,t.deleted_at,
 		(SELECT jsonb_agg(a.account_id ORDER BY a.account_id) FROM task_assignee a WHERE a.task_id=t.id) AS assignees
 		FROM task t WHERE t.plant_id=${PLANT} ORDER BY t.id`),
-	upNext: await rows(sql`SELECT step_key,answer,answered_at FROM up_next_step WHERE plant_id=${PLANT} ORDER BY step_key`),
+	upNext: await rows(
+		sql`SELECT step_key,answer,answered_at FROM up_next_step WHERE plant_id=${PLANT} ORDER BY step_key`,
+	),
 	phase: await rows(sql`SELECT phase,revision FROM plant WHERE id=${PLANT}`),
 });
 type Snapshot = Awaited<ReturnType<typeof snapshot>>;
