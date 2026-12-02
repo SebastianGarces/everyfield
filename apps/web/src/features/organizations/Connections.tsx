@@ -4,7 +4,7 @@ import { invitationCommandRequest } from "@everyfield/contracts/organizations";
 import { ChurchIcon, HierarchyIcon, Link01Icon, MailSend01Icon } from "@hugeicons/core-free-icons";
 import { Button, Card, CardIcon, Skeleton } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { NotAvailable } from "../access/AccessStates";
 import { EndDialog, type EndConnection, type Side } from "./EndDialog";
 import { HistoryList, otherSide, type ReadHistory } from "./History";
@@ -45,6 +45,7 @@ export function Connections({
 	readSharing,
 	saveDiscovery,
 	initial,
+	aside,
 }: {
 	side: Side;
 	load: () => Promise<ConnectionsData>;
@@ -59,6 +60,7 @@ export function Connections({
 	invite?: { targets: InviteTarget[]; readDisclosure: ReadDisclosure; expectedRevision: string };
 	readSharing?: { read: ReadSharing; save: SaveSharing };
 	saveDiscovery?: SaveDiscoverySharing;
+	aside?: Aside;
 }) {
 	const [status, setStatus] = useState("");
 	const fetch = useCallback(() => load(), [load]);
@@ -145,6 +147,7 @@ export function Connections({
 								discovery={discovery}
 								foundations={foundations}
 								saveDiscovery={saveDiscovery}
+								aside={aside ? (relationship) => aside(relationship, reload) : undefined}
 								onDiscovery={(row) =>
 									update((d) => ({
 										...d,
@@ -191,6 +194,8 @@ export function Connections({
 	);
 }
 
+export type Aside = (relationship: Relationship, reload: () => void) => ReactNode;
+type RowAside = (relationship: Relationship) => ReactNode;
 type EndAnswer = Parameters<Parameters<typeof EndDialog>[0]["onEnded"]>[0];
 type SharingPort = { read: ReadSharing; save: SaveSharing };
 
@@ -236,6 +241,7 @@ function ActiveList({
 	saveDiscovery,
 	onDiscovery,
 	stale,
+	aside,
 }: {
 	side: Side;
 	history: History;
@@ -252,6 +258,7 @@ function ActiveList({
 	saveDiscovery?: SaveDiscoverySharing;
 	onDiscovery: (row: DiscoveryRow) => void;
 	stale: boolean;
+	aside?: RowAside;
 }) {
 	const rows = history.activeRelationships;
 	if (rows.length === 0)
@@ -282,6 +289,7 @@ function ActiveList({
 					saveDiscovery={saveDiscovery}
 					onDiscovery={onDiscovery}
 					stale={stale}
+					aside={aside}
 				/>
 			))}
 		</ul>
@@ -304,6 +312,7 @@ function ActiveRow({
 	saveDiscovery,
 	onDiscovery,
 	stale,
+	aside,
 }: {
 	side: Side;
 	relationship: Relationship;
@@ -320,6 +329,7 @@ function ActiveRow({
 	saveDiscovery?: SaveDiscoverySharing;
 	onDiscovery: (row: DiscoveryRow) => void;
 	stale: boolean;
+	aside?: RowAside;
 }) {
 	const subject = side === "subject";
 	const other = subject ? relationship.pair.organization : subjectOf(relationship.pair);
@@ -358,7 +368,9 @@ function ActiveRow({
 			</div>
 			{subject && readSharing && relationship.pair.kind === "plant" ? (
 				<div className="mt-2 pl-12 max-app-sm:pl-0">
+					{aside?.(relationship)}
 					<SharingChoices
+						key={sharing?.relationshipRevision}
 						relationship={relationship}
 						organizationName={name}
 						initial={sharing}
