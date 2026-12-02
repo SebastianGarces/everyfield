@@ -53,7 +53,14 @@ const revisions = async (org: { id: string }) =>
 async function editorOf(org: Org) {
 	return w.actor(org.editor);
 }
-async function write(org: Org, mode: "publish" | "edit" | "add", steps: unknown, expected: string, who?: Actor) {
+async function write(
+	org: Org,
+	mode: "publish" | "edit" | "add",
+	steps: unknown,
+	expected: string,
+	who?: Actor,
+	articleId = ARTICLE,
+) {
 	const run =
 		mode === "publish"
 			? w.api.publishOrganizationArticle
@@ -63,7 +70,7 @@ async function write(org: Org, mode: "publish" | "edit" | "add", steps: unknown,
 	return run(
 		w.db,
 		await w.actor(who ?? org.editor),
-		w.cmd({ articleId: ARTICLE, organizationId: org.id, body: "Our version of this article.", steps }, expected),
+		w.cmd({ articleId, organizationId: org.id, body: "Our version of this article.", steps }, expected),
 	);
 }
 async function published(org: Org, steps: unknown, expected: string) {
@@ -216,6 +223,22 @@ test("AC:TARGET-TSK-009 the list write refuses an empty task, a reason past one 
 		(await w.one(sql`SELECT count(*)::int AS n FROM article_editor_state WHERE organization_id=${org.id}`)).n,
 		0,
 	);
+});
+
+test("AC:TARGET-TSK-009 a step row keeps a key of its own article: another article's Everyfield step, or an organization key its other article holds, is refused and stores nothing", async () => {
+	const org = await organization("sending_network", "Keyed Network");
+	const other = { id: randomUUID(), slug: `keyed-${randomUUID().slice(0, 8)}` };
+	await w.article({ ...other, title: "Another Article", phase: 0 });
+	const mine = own(org, "f00d0001");
+	await published(org, [mine], "0");
+	const before = await revisions(org);
+	const elsewhere = [...STEPS.byKey.values()].find((s) => s.articleId !== ARTICLE)!;
+	const borrowed = { ...everyfield[0]!, key: elsewhere.key };
+	const second = (steps: unknown) => write(org, "publish", steps, "0", undefined, other.id);
+	assert.equal((await second([mine])).status, "refused");
+	assert.equal((await write(org, "publish", [borrowed], "1")).status, "refused");
+	assert.equal(await revisions(org), before);
+	assert.equal(ok(await second([own(org, "f00d0002")])).errorCode, null);
 });
 
 test("AC:TARGET-TSK-009 a sharing church plant adds from the organization's list once per step across both lists, the task names the organization's version, and an unconnected or non-sharing plant never sees or adds it", async () => {

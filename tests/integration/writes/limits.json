@@ -1812,7 +1812,8 @@
 		"limit": 4
 	},
 	"tasks.addSteps": {
-		"limit": 3
+		"limit": 3,
+		"reason": "Adding steps from an organization's list first reads that organization's published version of the article through the plant's Wiki source access (T-738), so a step can only come from a list the plant may read; an Everyfield add skips that read and stays at 2."
 	},
 	"tasks.bulkComplete": {
 		"limit": 5
@@ -1869,7 +1870,8 @@
 		"limit": 1
 	},
 	"tasks.readStepOrigin": {
-		"limit": 2
+		"limit": 2,
+		"reason": "The origin line reads the task (its step key and the organization whose list it came from, T-738), then the article through that organization's source access, so a task from an organization the plant no longer shares Wiki with names no version the plant cannot read."
 	},
 	"tasks.readStepStates": {
 		"limit": 1

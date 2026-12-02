@@ -23,7 +23,7 @@ import { z } from "zod";
 import type { RequestActor, WriteTx } from "../access/session.ts";
 import { organizationSeatContext } from "../access/organization-seat.ts";
 import { queueJobsFor } from "../jobs/queue.ts";
-import { STEPS } from "../tasks/steps.ts";
+import { stepsOf } from "../tasks/steps.ts";
 import { corpusCtes } from "./corpus.ts";
 import {
 	GLOBAL,
@@ -208,9 +208,15 @@ async function mutate(
 	const operation = `wiki.organizationArticles.${mode}`;
 	const steps = mode === "hide" ? undefined : input.input.steps;
 	const stepsJson = steps ? JSON.stringify(steps) : null;
-	const foreign = (steps ?? []).map((s) => s.key).filter((k) => !STEPS.byKey.has(k) && !ownsStepKey(owner.id, k));
+	// D-3320: a row keeps one of this article's Everyfield keys, a key this organization's earlier versions of this
+	// article already held (an Everyfield step since removed), or a new key of its own that no other article of the
+	// organization holds.
+	const everyfield = new Set(stepsOf(input.input.articleId).map((s) => s.key));
+	const others = (steps ?? []).map((s) => s.key).filter((k) => !everyfield.has(k));
+	const owned = others.filter((k) => ownsStepKey(owner.id, k));
+	const foreign = others.filter((k) => !ownsStepKey(owner.id, k));
 	return runWrite(db, authority, owner, operation, input, organizationArticleResult, async (tx) => {
-		if (foreign.length) {
+		if (others.length) {
 			const kept = await tx.execute(sql`SELECT NOT EXISTS (
 				SELECT FROM unnest(${sql.param(foreign)}::text[]) k
 				WHERE NOT EXISTS (
@@ -218,6 +224,10 @@ async function mutate(
 					WHERE r.article_id = ${input.input.articleId}::uuid AND r.tenant_id = ${owner.id}::uuid
 						AND r.steps IS NOT NULL AND s->>'key' = k
 				)
+			) AND NOT EXISTS (
+				SELECT FROM article_revision r CROSS JOIN LATERAL jsonb_array_elements(r.steps) s
+				WHERE r.tenant_id = ${owner.id}::uuid AND r.article_id <> ${input.input.articleId}::uuid
+					AND r.steps IS NOT NULL AND s->>'key' = ANY(${sql.param(owned)}::text[])
 			) AS known`);
 			if (!z.object({ known: z.boolean() }).parse(kept.rows[0]).known) deny("invalid_input");
 		}

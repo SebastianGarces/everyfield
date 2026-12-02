@@ -185,8 +185,7 @@ export function insertTasks(
 	plantId: string,
 	creatorId: string,
 	rows: readonly TaskRow[],
-	after?: SQLWrapper,
-	stepOrganizationId: string | null = null,
+	{ after, stepOrganizationId = null }: { after?: SQLWrapper; stepOrganizationId?: string | null } = {},
 ): SQL[] {
 	const values = rows.map((r) => ({
 		id: r.id,
@@ -407,7 +406,7 @@ export function setStatus(
 	});
 	const created = input.status === "complete" ? successorOf(row, at) : null;
 	if (created) {
-		cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, created, lastWrite(cmd)));
+		cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, created, { after: lastWrite(cmd) }));
 		auditCreated(cmd, created, "recurrence");
 	}
 	const successor = created?.[0] ?? null;

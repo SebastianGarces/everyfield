@@ -415,7 +415,11 @@ export function upNextWriter() {
 							priority: "medium",
 							assignees: [assignee],
 						});
-						cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows, undefined, row.listed.org));
+						cmd.writes.push(
+							...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows, {
+								stepOrganizationId: row.listed.org,
+							}),
+						);
 						auditCreated(cmd, rows);
 						const [task] = rows;
 						return { value: done(task ? itemOf(task, instant.parse(new Date().toISOString())) : null) };

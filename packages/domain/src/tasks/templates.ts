@@ -384,7 +384,9 @@ export function templateWriter(reminders: TaskReminders, catalog: Catalog = CATA
 					);
 					if (rows.length)
 						cmd.writes.push(
-							...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows, undefined, v.from?.organizationId),
+							...insertTasks(cmd.actor.plantId, cmd.actor.accountId, rows, {
+								stepOrganizationId: v.from?.organizationId,
+							}),
 						);
 					auditCreated(cmd, rows);
 					const asOf = now();
