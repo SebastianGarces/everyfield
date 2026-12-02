@@ -1,11 +1,8 @@
 import { z } from "zod";
 import { requestKey, revision } from "../common/values.ts";
 
-export const TEAM_GOAL_MIN = 1;
-export const TEAM_GOAL_MAX = 10_000;
-export const teamGoal = z.int().min(TEAM_GOAL_MIN).max(TEAM_GOAL_MAX);
+export const teamGoal = z.int().min(1).max(10_000);
 export const launchTeam = z.strictObject({ count: z.int().min(0), goal: teamGoal.nullable() });
-export type LaunchTeam = z.infer<typeof launchTeam>;
 
 export function checkTeamGoal(raw: number | string): { ok: true; goal: number } | { ok: false } {
 	const text = typeof raw === "number" ? String(raw) : raw.trim();

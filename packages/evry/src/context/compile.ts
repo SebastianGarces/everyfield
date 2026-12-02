@@ -198,11 +198,9 @@ export const LAUNCH_RULES = {
 		"Which number is wrong: the headcount (everyone who attended), or the guests named on the Launch plan? If it's the named guests, tell me which guest. I prepared nothing.",
 } as const;
 function goalRule(goal: LaunchTeamGoal) {
-	if (goal === null)
-		return `When the user asks about a launch-team goal, give the launch_team count from People and reply: ${LAUNCH_RULES.noGoal} If you mention the Playbook's guidance, say it is the Playbook's guidance, not the church's goal.`;
-	if (goal === "unloaded")
-		return `When the user asks about a launch-team goal, give the launch_team count from People and reply: ${LAUNCH_RULES.unloaded}`;
-	return `When the user asks about a launch-team goal, give the launch_team count from People and compare it with the church's own goal: ${LAUNCH_RULES.goal(goal)} If you mention the Playbook's guidance, say it is the Playbook's guidance, not the church's goal.`;
+	const asked = "When the user asks about a launch-team goal, give the launch_team count from People and";
+	if (goal === "unloaded") return `${asked} reply: ${LAUNCH_RULES.unloaded}`;
+	return `${asked} ${goal === null ? `reply: ${LAUNCH_RULES.noGoal}` : `compare it with the church's own goal: ${LAUNCH_RULES.goal(goal)}`} If you mention the Playbook's guidance, say it is the Playbook's guidance, not the church's goal.`;
 }
 function launchRules(goal: LaunchTeamGoal) {
 	return [
@@ -759,11 +757,8 @@ export function compileContext(input: {
 		role
 			? `The user is ${ROLE_NAME[role]} of this church.${churchWrites ? "" : " Only an Owner or Admin of this church can change people, emails or imports. When the user asks for such a change, tell them an Owner or Admin has to make it, and prepare nothing."}`
 			: "",
-		input.actor.contextKind === "plant" && typeof goal === "number"
-			? `This church records its own launch-team goal on its Launch plan: ${counted(goal, "person", "people")}. Asked how the launch team compares with a goal, give the launch-team count and this goal. Never put another number in its place: Plant Intelligence's 30 committed adults is a phase criterion, and a network's sending goal is not the church's. A team the user names, such as the core team, is a ministry in teams.list, never a People stage.`
-			: "",
-		input.actor.contextKind === "plant" && goal === null
-			? "No church records a launch-team goal. Asked how the launch team compares with a goal, give the launch-team count and say plainly that no launch-team goal is recorded. Never put another number in its place: Plant Intelligence's 30 committed adults is a phase criterion, and a network's sending goal is not the church's. A team the user names, such as the core team, is a ministry in teams.list, never a People stage."
+		input.actor.contextKind === "plant" && goal !== "unloaded"
+			? `${goal === null ? "No church records a launch-team goal. Asked how the launch team compares with a goal, give the launch-team count and say plainly that no launch-team goal is recorded." : `This church records its own launch-team goal on its Launch plan: ${counted(goal, "person", "people")}. Asked how the launch team compares with a goal, give the launch-team count and this goal.`} Never put another number in its place: Plant Intelligence's 30 committed adults is a phase criterion, and a network's sending goal is not the church's. A team the user names, such as the core team, is a ministry in teams.list, never a People stage.`
 			: "",
 		`${NOT_TRACKED} When asked about something Everyfield does not track, say plainly that Everyfield doesn't track it, and call no tool for it.`,
 		input.actor.contextKind === "plant" ? PRIVATE_CARE : "",
