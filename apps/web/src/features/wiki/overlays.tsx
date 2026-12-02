@@ -25,6 +25,7 @@ import { guides } from "./guides.ts";
 import { PHASE_NAME } from "@everyfield/contracts/wiki";
 import { snippetParts } from "./model.ts";
 import { ArticleBody } from "./prose.tsx";
+import { OriginalBadge } from "./badge.tsx";
 import { READ_FAILED, loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 import { lost } from "@everyfield/contracts/common";
@@ -230,7 +231,10 @@ function SearchResults({ result }: { result: SearchResult | ReadFailure }) {
 						tabIndex={-1}
 						className="block rounded-md px-3 py-2.5 data-[selected=true]:bg-surface-2"
 					>
-						<span className="block font-medium text-ink">{hit.title}</span>
+						<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+							<span className="font-medium text-ink">{hit.title}</span>
+							{hit.originalBy ? <OriginalBadge by={hit.originalBy} /> : null}
+						</span>
 						{hit.excerpt ? <Snippet text={hit.excerpt} /> : null}
 					</Link>
 				</Command.Item>

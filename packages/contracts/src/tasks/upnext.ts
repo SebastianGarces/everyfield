@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { operationId, recordId, requestKey } from "../common/values.ts";
 import { lensKey } from "../intelligence/views.ts";
+import { articlePath } from "../wiki/index.ts";
 import { phaseNumber } from "../phases/index.ts";
 import { taskItem } from "./results.ts";
 import { templateKey } from "./templates.ts";
@@ -22,6 +23,9 @@ export const upNextStep = z.strictObject({
 	article: z.strictObject({ slug: z.string(), title: z.string(), source: upNextSource }).nullable(),
 	finding: upNextFinding.nullable(),
 });
+export type UpNextStep = z.infer<typeof upNextStep>;
+export const upNextArticleHref = (a: NonNullable<UpNextStep["article"]>) =>
+	`${articlePath(a.slug)}?source=${a.source.kind === "global" ? "global" : encodeURIComponent(a.source.organizationId)}`;
 export const readUpNextRequest = z.strictObject({});
 export const phaseRef = z.strictObject({ phase: phaseNumber, name: z.string() });
 export const upNext = z.strictObject({

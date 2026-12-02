@@ -110,10 +110,21 @@ export type PlantSections = z.infer<typeof plantSections>;
 export type SectionKey = keyof PlantSections;
 export type Section<K extends SectionKey> = PlantSections[K];
 
+export const guidedStepCounts = z.strictObject({
+	phases: z.array(z.strictObject({ phase: phaseNumber, name: z.string().min(1), done: count, open: count })),
+	launchMilestones: z.strictObject({ completed: count, total: count }).nullable(),
+	organization: z.strictObject({ added: count, finished: count }).nullable(),
+});
+export type GuidedStepCounts = z.infer<typeof guidedStepCounts>;
+export const guidedSteps = section(guidedStepCounts);
+export type GuidedSteps = z.infer<typeof guidedSteps>;
+
 export const plantView = z.strictObject({
 	plant: plantDirectoryRow,
 	timeZone: z.string(),
+	organizationName: z.string().min(1),
 	sections: plantSections,
+	guidedSteps: guidedSteps.nullable(),
 	launch: plantLaunch,
 	summary: publishedSummary.nullable(),
 	assessment: releasedAssessment,

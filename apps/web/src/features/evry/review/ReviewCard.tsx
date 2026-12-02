@@ -94,6 +94,8 @@ import {
 	isWiki,
 	MAIL_DISMISSED,
 	mailHead,
+	declinesQuietly,
+	DECLINED_UP_NEXT,
 	launchRefusalText,
 	mailRefusalText,
 	invitationRefusalText,
@@ -287,7 +289,9 @@ function note(view: View, review: Review | null, lapsed: boolean, unknown?: Acti
 				? "This review expired, so nothing was changed. Ask Evry to prepare it again."
 				: "This review expired, so nothing was changed. Prepare it again to check the current values.";
 		case "cancelled":
-			return "You cancelled this change. Nothing was changed.";
+			return review && declinesQuietly(review.operation)
+				? DECLINED_UP_NEXT
+				: "You cancelled this change. Nothing was changed.";
 		case "closed":
 			return `This chat stays in Discovery, so this review is no longer open. Nothing was changed.${
 				review && isDocument(review.operation) ? " You can edit the document directly in Documents." : ""
@@ -1168,7 +1172,15 @@ function Changes({ review, staged, onRetry }: { review: Review; staged: StagedPh
 				return item ? (
 					<div key={n} className="flex min-w-0 flex-col gap-0.5">
 						<dt className="font-medium break-words text-ink">{c.field}</dt>
-						{item === "checklist" ? <ChecklistTasks value={c.after} /> : values(c, item)}
+						{item === "checklist" ? (
+							<ChecklistTasks value={c.after} />
+						) : item === "step" ? (
+							Array.isArray(c.after) ? (
+								<ChecklistTasks value={c.after} />
+							) : null
+						) : (
+							values(c, item)
+						)}
 					</div>
 				) : c.field === "photo" && review.review.target ? (
 					<PhotoChange

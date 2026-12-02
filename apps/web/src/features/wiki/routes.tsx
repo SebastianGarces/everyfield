@@ -7,7 +7,10 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { editPath, isCrawler, parseSource, splitWikiPath, wikiReturn } from "./model.ts";
 import { WikiScreen } from "./screen.tsx";
-import { loadPreview, loadWiki } from "./server.ts";
+import { loadOriginal, loadPreview, loadWiki } from "./server.ts";
+import { OriginalScreen } from "./original-screen.tsx";
+
+const NEW_ARTICLE = "new";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -27,6 +30,7 @@ function requestPath(slug: string): SitePath {
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
 	const { slug, editing } = splitWikiPath((await params).slug);
 	const userAgent = (await headers()).get("user-agent");
+	if (slug === NEW_ARTICLE && !editing) return { title: "New article", robots: { index: false, follow: false } };
 	if (editing || !isCrawler(userAgent))
 		return { title: editing ? "Edit article" : "Wiki", robots: { index: false, follow: false } };
 	const path = requestPath(slug);
@@ -50,32 +54,45 @@ export async function WikiPage({
 		if (preview?.crawler && preview.allowed) return <PublicPreview title={preview.title} excerpt={preview.excerpt} />;
 	}
 	const query = await searchParams;
+	if (editing || slug === NEW_ARTICLE) {
+		const original = await loadOriginal(editing ? slug : null);
+		if (original === "signed-out") signIn(path);
+		if (original === "lost") return <LoadFailed path={path} />;
+		if (original)
+			return (
+				<ProductFrameLayout>
+					<OriginalScreen page={original} />
+				</ProductFrameLayout>
+			);
+	}
 	const source = parseSource(one(query.source));
 	const data = await loadWiki(slug, source, editing);
 	if (data === "signed-out") signIn(wikiReturn(path, source));
-	if (data === "lost") {
-		return (
-			<ProductFrameLayout>
-				<Card>
-					<StatePanel
-						tone="error"
-						title="We could not load the wiki"
-						headingLevel="h1"
-						actions={
-							<Button asChild>
-								<Link href={path}>Try again</Link>
-							</Button>
-						}
-					>
-						This is a loading problem, not an empty wiki. Try again in a moment.
-					</StatePanel>
-				</Card>
-			</ProductFrameLayout>
-		);
-	}
+	if (data === "lost") return <LoadFailed path={path} />;
 	return (
 		<ProductFrameLayout>
 			<WikiScreen data={data} source={one(query.source) ?? null} />
+		</ProductFrameLayout>
+	);
+}
+
+function LoadFailed({ path }: { path: SitePath }) {
+	return (
+		<ProductFrameLayout>
+			<Card>
+				<StatePanel
+					tone="error"
+					title="We could not load the wiki"
+					headingLevel="h1"
+					actions={
+						<Button asChild>
+							<Link href={path}>Try again</Link>
+						</Button>
+					}
+				>
+					This is a loading problem, not an empty wiki. Try again in a moment.
+				</StatePanel>
+			</Card>
 		</ProductFrameLayout>
 	);
 }

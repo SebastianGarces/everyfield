@@ -245,7 +245,9 @@ export function EvryPanel({
 							actions.cancel();
 							focusComposer();
 						}}
-						suggestions={chat.conversation || chat.sends.length ? [] : suggestionsFor(inPlant, pipeline)}
+						suggestions={
+							chat.conversation || chat.sends.length ? [] : suggestionsFor(inPlant, attaches === "church", pipeline)
+						}
 					/>
 				)
 			}
@@ -284,9 +286,14 @@ export function EvryPanel({
 	);
 }
 
-const suggestionsFor = (inPlant: boolean, pipeline: boolean) =>
+const ARTICLE_CHIP = "Add tasks from this article";
+const articleAddable = () =>
+	typeof document !== "undefined" && document.querySelector('[data-suggested-tasks="addable"]') !== null;
+const suggestionsFor = (inPlant: boolean, ownerOrAdmin: boolean, pipeline: boolean) =>
 	inPlant
-		? ["List the people in this church", "What can you help with?"]
+		? ownerOrAdmin
+			? ["What needs me this week?", "Why was this step suggested?"]
+			: ["What's assigned to me this week?"]
 		: pipeline
 			? ["Who hasn't moved in six months?", "What can you help with?"]
 			: ["What can you help with?"];
@@ -640,6 +647,10 @@ function Composer({
 	const pathname = usePathname();
 	const [usePage, setUsePage] = useState(true);
 	const page = pageReferences(pathname, inPlant);
+	const chips =
+		suggestions.length && attaches === "church" && page.some((r) => r.kind === "article") && articleAddable()
+			? [ARTICLE_CHIP, ...suggestions]
+			: suggestions;
 	const hint = useId();
 	const text = draft.trim();
 	const tooLong = draft.length > MAX_MESSAGE;
@@ -676,9 +687,9 @@ function Composer({
 
 	return (
 		<form onSubmit={onSubmit} className="flex w-full flex-col gap-2.5">
-			{suggestions.length ? (
+			{chips.length ? (
 				<div className="flex flex-wrap gap-2">
-					{suggestions.map((s) => (
+					{chips.map((s) => (
 						<button
 							key={s}
 							type="button"
