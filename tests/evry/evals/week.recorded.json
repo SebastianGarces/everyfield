@@ -1,14 +1,14 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-30T08:26:02.017Z",
+	"recordedAt": "2026-12-01T23:15:14.867Z",
 	"spend": {
-		"newCalls": 1,
-		"newMicroUsd": 3821,
-		"allCalls": 2,
-		"allMicroUsd": 7307
+		"newCalls": 4,
+		"newMicroUsd": 14410,
+		"allCalls": 4,
+		"allMicroUsd": 14410
 	},
 	"calls": {
-		"92c0a521847607d1": {
+		"3327d67878417e09": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -17,49 +17,235 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_033180437331405c016b0d3315c87c87d2ac5f1b1f38bc772d",
-					"timestamp": "2026-11-30T08:25:58.000Z",
+					"id": "resp_095ec3f75ad77c8c016b0f54fcd40c87d2a05e70d6a6ff510a",
+					"timestamp": "2026-12-01T23:15:08.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_295a5bcc6f714946a3ce68f86c5851c0",
+					"toolName": "dashboard_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_295a5bcc6f714946a3ce68f86c5851c0",
+					"delta": "{\"operation\": \"dashboard.availableActions\", \"input\": {}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_295a5bcc6f714946a3ce68f86c5851c0"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_295a5bcc6f714946a3ce68f86c5851c0",
+					"toolName": "dashboard_read",
+					"input": "{\"operation\": \"dashboard.availableActions\", \"input\": {}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_095ec3f75ad77c8c016b0f54fd29dc87d2ac19492dd71e537a"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_677a407e2f184033b5a1ac967cff20ef",
+					"toolName": "tasks_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_677a407e2f184033b5a1ac967cff20ef",
+					"delta": "{\"operation\": \"tasks.list\"}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_677a407e2f184033b5a1ac967cff20ef"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_677a407e2f184033b5a1ac967cff20ef",
+					"toolName": "tasks_read",
+					"input": "{\"operation\": \"tasks.list\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_095ec3f75ad77c8c016b0f54fdc0dc87d2bd900148d7bca51e"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_f677ecd439ce406e9f5e485389bf19d7",
+					"toolName": "meetings_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_f677ecd439ce406e9f5e485389bf19d7",
+					"delta": "{\"operation\": \"meetings.list\", \"input\": {\"window\": \"upcoming\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_f677ecd439ce406e9f5e485389bf19d7"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_f677ecd439ce406e9f5e485389bf19d7",
+					"toolName": "meetings_read",
+					"input": "{\"operation\": \"meetings.list\", \"input\": {\"window\": \"upcoming\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_095ec3f75ad77c8c016b0f54fdc0dc87d2ae51c2e124154c34"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_6f403ab0e80d4381a68d519baa6adbdb",
+					"toolName": "followups_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_6f403ab0e80d4381a68d519baa6adbdb",
+					"delta": "{\"operation\": \"tasks.listFollowUpOwners\", \"input\": {}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_6f403ab0e80d4381a68d519baa6adbdb"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_6f403ab0e80d4381a68d519baa6adbdb",
+					"toolName": "followups_read",
+					"input": "{\"operation\": \"tasks.listFollowUpOwners\", \"input\": {}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_095ec3f75ad77c8c016b0f54fdc0dc87d297b7b4769b9fdc5a"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_60b2380abfc94028b3c77a331049e563",
+					"toolName": "peopleOrganization_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_60b2380abfc94028b3c77a331049e563",
+					"delta": "{\"operation\": \"people.getPipelineData\", \"input\": {}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_60b2380abfc94028b3c77a331049e563"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_60b2380abfc94028b3c77a331049e563",
+					"toolName": "peopleOrganization_read",
+					"input": "{\"operation\": \"people.getPipelineData\", \"input\": {}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_095ec3f75ad77c8c016b0f54fdc0dc87d29c24171f3fb87e39"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34408,
+							"noCache": 3,
+							"cacheRead": 34273,
+							"cacheWrite": 132
+						},
+						"outputTokens": {
+							"total": 126,
+							"text": 126,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 34408,
+							"input_tokens_details": {
+								"cached_tokens": 34273,
+								"cache_write_tokens": 132,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 132,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 126,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 34534
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_095ec3f75ad77c8c016b0f54fcd40c87d2a05e70d6a6ff510a",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34408,
+				"output": 126
+			}
+		},
+		"4a30ccc82c1c8daf": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0ffbac83d3e67771016b0f54ff313887d28dd72ab4381c1fa2",
+					"timestamp": "2026-12-01T23:15:11.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
 					"type": "reasoning-start",
-					"id": "rs_033180437331405c016b0d3318085087d2a294616fe3792bbb:0",
+					"id": "rs_0ffbac83d3e67771016b0f5500f65887d2a055cb759e42a61b:0",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "rs_033180437331405c016b0d3318085087d2a294616fe3792bbb"
+							"itemId": "rs_0ffbac83d3e67771016b0f5500f65887d2a055cb759e42a61b"
 						}
 					}
 				},
 				{
 					"type": "reasoning-end",
-					"id": "rs_033180437331405c016b0d3318085087d2a294616fe3792bbb:0",
+					"id": "rs_0ffbac83d3e67771016b0f5500f65887d2a055cb759e42a61b:0",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "rs_033180437331405c016b0d3318085087d2a294616fe3792bbb"
+							"itemId": "rs_0ffbac83d3e67771016b0f5500f65887d2a055cb759e42a61b"
 						}
 					}
 				},
 				{
 					"type": "text-start",
-					"id": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
+					"id": "msg_0ffbac83d3e67771016b0f5500fb4487d299d73e62da53cbb2",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
+							"itemId": "msg_0ffbac83d3e67771016b0f5500fb4487d299d73e62da53cbb2",
 							"phase": "final_answer"
 						}
 					}
 				},
 				{
 					"type": "text-delta",
-					"id": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
-					"delta": "Here’s what Everyfield shows for this week (church-local today: **Nov 29, 2026**):\n\n- **Overview:** No next steps are currently offered. The church is in **Phase 1, Core group development**.\n- **Open tasks — 3, all undated and assigned to Lena Park:**\n  - Book the school gym for launch Sunday\n  - Order welcome cards\n  - Draft the first-year budget\n- **Open follow-ups — 2, both undated and assigned to Lena Park:**\n  - James Okafor — Follow up with James Okafor\n  - Leo Pratt — Follow up with Leo Pratt\n- **Upcoming meetings:** None recorded.\n- **Pipeline board — 5 people total:** 2 prospects (Leo Pratt, covered; Mia Hall, uncovered), 1 in following_up (James Okafor, covered), and 2 in the core_group column (Lena Park at core_group and Daniel Reyes—you—at leader; both marked uncovered). These are recorded stages and coverage, not a readiness assessment.\n\nNot covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too."
+					"id": "msg_0ffbac83d3e67771016b0f5500fb4487d299d73e62da53cbb2",
+					"delta": "Here’s what Everyfield shows for this week (church-local date: **Sunday, November 29, 2026**). This is a list of recorded items, not a ranking of priorities.\n\n- **Overview:** No next steps are currently offered. The church is in **Phase 1, Core group development**.\n- **Open tasks:** **3** top-level tasks; all are not started, assigned to **Lena Park**, and have no due date:\n  - Book the school gym for launch Sunday\n  - Order welcome cards\n  - Draft the first-year budget\n- **Open follow-ups:** **2**, both assigned to **Lena Park** with no due date:\n  - James Okafor\n  - Leo Pratt\n- **Upcoming meetings:** **0** recorded.\n- **Pipeline:** **5 people total**: 2 prospects (Leo Pratt and Mia Hall), 1 following up (James Okafor), and 2 in the core-group column—1 at core group (Lena Park) and 1 leader (you). Leo and James have open follow-ups; Mia has no open follow-up. \n\nNot covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too."
 				},
 				{
 					"type": "text-end",
-					"id": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
+					"id": "msg_0ffbac83d3e67771016b0f5500fb4487d299d73e62da53cbb2",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "msg_033180437331405c016b0d331811dc87d2a75007ca424550f4",
+							"itemId": "msg_0ffbac83d3e67771016b0f5500fb4487d299d73e62da53cbb2",
 							"phase": "final_answer"
 						}
 					}
@@ -71,36 +257,36 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 36017,
+							"total": 36389,
 							"noCache": 3,
-							"cacheRead": 34207,
-							"cacheWrite": 1807
+							"cacheRead": 35603,
+							"cacheWrite": 783
 						},
 						"outputTokens": {
-							"total": 438,
-							"text": 250,
-							"reasoning": 188
+							"total": 473,
+							"text": 264,
+							"reasoning": 209
 						},
 						"raw": {
-							"input_tokens": 36017,
+							"input_tokens": 36389,
 							"input_tokens_details": {
-								"cached_tokens": 34207,
-								"cache_write_tokens": 1807,
+								"cached_tokens": 35603,
+								"cache_write_tokens": 783,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 1807,
+									"ttl_30m_tokens": 783,
 									"ttl_12h_tokens": 0
 								}
 							},
-							"output_tokens": 438,
+							"output_tokens": 473,
 							"output_tokens_details": {
-								"reasoning_tokens": 188
+								"reasoning_tokens": 209
 							},
-							"total_tokens": 36455
+							"total_tokens": 36862
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_033180437331405c016b0d3315c87c87d2ac5f1b1f38bc772d",
+							"responseId": "resp_0ffbac83d3e67771016b0f54ff313887d28dd72ab4381c1fa2",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -108,11 +294,11 @@
 				}
 			],
 			"usage": {
-				"input": 36017,
-				"output": 438
+				"input": 36389,
+				"output": 473
 			}
 		},
-		"eb38816501f1924a": {
+		"6ab9f38b77c04712": {
 			"kind": "stream",
 			"parts": [
 				{
@@ -121,132 +307,50 @@
 				},
 				{
 					"type": "response-metadata",
-					"id": "resp_04d82fae03f14bd8016b0d318cb1c487d2aecb03b25199ec57",
-					"timestamp": "2026-11-30T08:19:24.000Z",
+					"id": "resp_0ffbac83d3e67771016b0f54fe246087d2b09208c920fd82ed",
+					"timestamp": "2026-12-01T23:15:10.000Z",
 					"modelId": "gpt-6-luna"
 				},
 				{
-					"type": "tool-input-start",
-					"id": "call_9ec8af27b29c406e8305bbcf4561995d",
-					"toolName": "dashboard_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_9ec8af27b29c406e8305bbcf4561995d",
-					"delta": "{\"operation\": \"dashboard.availableActions\", \"input\": {}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_9ec8af27b29c406e8305bbcf4561995d"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_9ec8af27b29c406e8305bbcf4561995d",
-					"toolName": "dashboard_read",
-					"input": "{\"operation\": \"dashboard.availableActions\", \"input\": {}}",
+					"type": "reasoning-start",
+					"id": "rs_0ffbac83d3e67771016b0f54fec32487d29a844f0e687d8d4e:0",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "fc_04d82fae03f14bd8016b0d318d60f487d29cce63124437cb48"
+							"itemId": "rs_0ffbac83d3e67771016b0f54fec32487d29a844f0e687d8d4e"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0ffbac83d3e67771016b0f54fec32487d29a844f0e687d8d4e:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0ffbac83d3e67771016b0f54fec32487d29a844f0e687d8d4e"
 						}
 					}
 				},
 				{
 					"type": "tool-input-start",
-					"id": "call_276016134ea64d669bddd479459b8416",
+					"id": "call_288423bded934b699f80fb72219be723",
 					"toolName": "tasks_read"
 				},
 				{
 					"type": "tool-input-delta",
-					"id": "call_276016134ea64d669bddd479459b8416",
-					"delta": "{\"operation\": \"tasks.list\", \"input\": {}}"
+					"id": "call_288423bded934b699f80fb72219be723",
+					"delta": "{\"operation\":\"tasks.list\",\"input\":{}}"
 				},
 				{
 					"type": "tool-input-end",
-					"id": "call_276016134ea64d669bddd479459b8416"
+					"id": "call_288423bded934b699f80fb72219be723"
 				},
 				{
 					"type": "tool-call",
-					"toolCallId": "call_276016134ea64d669bddd479459b8416",
+					"toolCallId": "call_288423bded934b699f80fb72219be723",
 					"toolName": "tasks_read",
-					"input": "{\"operation\": \"tasks.list\", \"input\": {}}",
+					"input": "{\"operation\":\"tasks.list\",\"input\":{}}",
 					"providerMetadata": {
 						"openai": {
-							"itemId": "fc_04d82fae03f14bd8016b0d318e03a087d2a02432fc6aa5552d"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_36bedaf624ce46cf9c92c9a0edbb0e41",
-					"toolName": "meetings_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_36bedaf624ce46cf9c92c9a0edbb0e41",
-					"delta": "{\"operation\": \"meetings.list\", \"input\": {\"window\": \"upcoming\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_36bedaf624ce46cf9c92c9a0edbb0e41"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_36bedaf624ce46cf9c92c9a0edbb0e41",
-					"toolName": "meetings_read",
-					"input": "{\"operation\": \"meetings.list\", \"input\": {\"window\": \"upcoming\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_04d82fae03f14bd8016b0d318e03a087d2997fd82cca51bda6"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_7a5988d9ef5d4a3a884af6f5b949f9c5",
-					"toolName": "followups_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_7a5988d9ef5d4a3a884af6f5b949f9c5",
-					"delta": "{\"operation\": \"tasks.listFollowUpOwners\", \"input\": {}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_7a5988d9ef5d4a3a884af6f5b949f9c5"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_7a5988d9ef5d4a3a884af6f5b949f9c5",
-					"toolName": "followups_read",
-					"input": "{\"operation\": \"tasks.listFollowUpOwners\", \"input\": {}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_04d82fae03f14bd8016b0d318e03a087d2883b398e262f537d"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_5ac977d531324f189735590521ea2fb6",
-					"toolName": "peopleOrganization_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_5ac977d531324f189735590521ea2fb6",
-					"delta": "{\"operation\": \"people.getPipelineData\", \"input\": {}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_5ac977d531324f189735590521ea2fb6"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_5ac977d531324f189735590521ea2fb6",
-					"toolName": "peopleOrganization_read",
-					"input": "{\"operation\": \"people.getPipelineData\", \"input\": {}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_04d82fae03f14bd8016b0d318e03a087d2beb00fe9c0a5414d"
+							"itemId": "fc_0ffbac83d3e67771016b0f54fed78c87d2bd153ea9577ebc60"
 						}
 					}
 				},
@@ -257,36 +361,36 @@
 					},
 					"usage": {
 						"inputTokens": {
-							"total": 34210,
+							"total": 35606,
 							"noCache": 3,
-							"cacheRead": 0,
-							"cacheWrite": 34207
+							"cacheRead": 34405,
+							"cacheWrite": 1198
 						},
 						"outputTokens": {
-							"total": 130,
-							"text": 130,
-							"reasoning": 0
+							"total": 58,
+							"text": 25,
+							"reasoning": 33
 						},
 						"raw": {
-							"input_tokens": 34210,
+							"input_tokens": 35606,
 							"input_tokens_details": {
-								"cached_tokens": 0,
-								"cache_write_tokens": 34207,
+								"cached_tokens": 34405,
+								"cache_write_tokens": 1198,
 								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 34207,
+									"ttl_30m_tokens": 1198,
 									"ttl_12h_tokens": 0
 								}
 							},
-							"output_tokens": 130,
+							"output_tokens": 58,
 							"output_tokens_details": {
-								"reasoning_tokens": 0
+								"reasoning_tokens": 33
 							},
-							"total_tokens": 34340
+							"total_tokens": 35664
 						}
 					},
 					"providerMetadata": {
 						"openai": {
-							"responseId": "resp_04d82fae03f14bd8016b0d318cb1c487d2aecb03b25199ec57",
+							"responseId": "resp_0ffbac83d3e67771016b0f54fe246087d2b09208c920fd82ed",
 							"serviceTier": "default",
 							"reasoningContext": "all_turns"
 						}
@@ -294,8 +398,94 @@
 				}
 			],
 			"usage": {
-				"input": 34210,
-				"output": 130
+				"input": 35606,
+				"output": 58
+			}
+		},
+		"eb7d14f660333826": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0a7c15a2f7509a67016b0f54fc03b087d2baf93a66e72d91a9",
+					"timestamp": "2026-12-01T23:15:08.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_7c04961f19194456a8091f857c90fcda",
+					"toolName": "calendar_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_7c04961f19194456a8091f857c90fcda",
+					"delta": "{\"operation\":\"calendar.getContext\",\"input\":{} }"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_7c04961f19194456a8091f857c90fcda"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_7c04961f19194456a8091f857c90fcda",
+					"toolName": "calendar_read",
+					"input": "{\"operation\":\"calendar.getContext\",\"input\":{} }",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0a7c15a2f7509a67016b0f54fc72ec87d29bca1dd9af749589"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 34276,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 34273
+						},
+						"outputTokens": {
+							"total": 24,
+							"text": 24,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 34276,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 34273,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 34273,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 24,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 34300
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0a7c15a2f7509a67016b0f54fc03b087d2baf93a66e72d91a9",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 34276,
+				"output": 24
 			}
 		}
 	}
