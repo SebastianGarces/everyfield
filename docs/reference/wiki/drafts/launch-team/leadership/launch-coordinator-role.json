@@ -28,13 +28,14 @@
     "replaces_id": "6d66c53e-8b11-4a20-a809-83209471d53e",
     "sources": [],
     "claim_check": {
-      "status": "pending",
-      "reviewer": "",
-      "notes": ""
+      "status": "passed",
+      "reviewer": "Opus independent claim check (claude-opus-5-5), 2026-12-01",
+      "notes": "One question under 'Communication Systems': 'How do leaders report progress?' -> 'How do leaders check in on progress?'. It is grammatical and parallel with the other questions. No other byte or field differs from the seed row. The nearby 'Track the timeline in Everyfield' paragraph is untouched, so no product claim changes. Scripture Luke 14:28 unchanged. Desktop and mobile shots render the list and the Warning callout correctly. Lint passes."
     },
     "rulings": [
       "T-787 (D-3393): replaced report-to-oversight wording; the purpose stays, described as a conversation or check-in. \"- How do leaders report progress?\" → \"- How do leaders check in on progress?\". No other change to body, title or excerpt.",
-      "T-787 (D-3394): edit draft only; promotion into seed.json waits for Sebastian's copy approval."
+      "T-787 (D-3394): edit draft only; promotion into seed.json waits for Sebastian's copy approval.",
+      "Copy approval, T-788: Jonah, Sebastian's standing evf delegate for wiki and copy gates, approved this draft's copy as Sebastian's in D-3397 (T-787, PR #1541, head 4bf7d20fb3). The owner confirmed in D-3398 that this approval counts as Sebastian's. --approved-by Sebastian records that approval, not a new one."
     ]
   }
 }
