@@ -5,6 +5,7 @@ import { sql, type SQL } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
+import { releaseUpNext } from "../tasks/upnext.ts";
 import { seatHeld, type RequestActor } from "../access/session.ts";
 import { auditTransaction } from "../operations/writes.ts";
 import { SEED } from "./catalog.ts";
@@ -132,6 +133,7 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 		change.seed ? sql`,'milestonesSeeded',(SELECT count(*) FROM ms),'tasksSeeded',(SELECT count(*) FROM tk)` : sql``
 	}))
  SELECT 1`);
+			if (current.target_date === null && change.date !== null) await releaseUpNext(tx, scope.plantId);
 			return c.scheduleResult.parse({ outcome: "changed", plan: await planAfter(tx, scope, clock) });
 		});
 	}

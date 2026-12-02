@@ -4228,9 +4228,9 @@
       ],
       "status": "run",
       "run_by": [
-        "tests/integration/tasks/templates.test.mts"
+        "tests/integration/tasks/up-next.test.mts"
       ],
-      "description": "Two devices answer accept/decline, subset selection, stale/forged key, fail mid insert and response loss.",
+      "description": "Up next releases at most 3 steps a week by phase and real signals; Add, Later and Not for us hold across phases; a Member changes nothing.",
       "given": {
         "P": {
           "fixture_type": "plant",
@@ -4297,16 +4297,13 @@
         },
         "case-input": {
           "fixture_type": "domain_inputs",
-          "offer": "offer-1",
-          "selected_keys": [
-            "line-1",
-            "line-2"
-          ],
-          "concurrent_answers": [
-            "accept",
+          "releasable_steps": 5,
+          "answers": [
+            "add",
+            "add",
+            "later",
             "decline"
-          ],
-          "fault": "required_task_insert"
+          ]
         }
       },
       "actor": {
@@ -4319,22 +4316,15 @@
         "zone": "America/Chicago"
       },
       "action": {
-        "operation": "tasks.readPhaseOffer",
+        "operation": "tasks.answerUpNext",
         "arguments": {
           "subject": "P",
-          "person": "Alex",
-          "reviewed_state": "fixture-state-3",
-          "task": "T",
           "request_key": "TARGET-TSK-010-request-1",
           "repeat": 2,
-          "fault": "required_task_insert",
-          "offer": "offer-1",
-          "selected_keys": [
-            "line-1",
-            "line-2"
-          ],
-          "concurrent_answers": [
-            "accept",
+          "answers": [
+            "add",
+            "add",
+            "later",
             "decline"
           ]
         }
@@ -4342,9 +4332,10 @@
       "expected": {
         "state": {},
         "result": {
-          "answers_committed": 0,
-          "tasks_created": 0,
-          "receipt_rows": 0
+          "released_this_week": 3,
+          "tasks_created": 1,
+          "later": 1,
+          "declined": 1
         },
         "event": null
       }

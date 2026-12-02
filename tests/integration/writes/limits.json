@@ -81,7 +81,7 @@
 		"limit": 2
 	},
 	"GET /overview": {
-		"limit": 8,
+		"limit": 10,
 		"writes": 0
 	},
 	"GET /overview (member)": {
@@ -134,10 +134,10 @@
 		"limit": 2
 	},
 	"GET /tasks": {
-		"limit": 6
+		"limit": 5
 	},
 	"GET /tasks?task=<follow-up>": {
-		"limit": 9
+		"limit": 8
 	},
 	"GET /tasks/follow-ups": {
 		"limit": 5
@@ -145,8 +145,8 @@
 	"GET /tasks/read?what=rows": {
 		"limit": 4
 	},
-	"GET /tasks (phase offer)": {
-		"limit": 7
+	"GET /tasks (checklists)": {
+		"limit": 5
 	},
 	"POST notifications.markAllVisibleRead": {
 		"limit": 6
@@ -258,18 +258,11 @@
 		"limit": 8,
 		"reason": "The session lookup, then BEGIN, the write gate, the importer's seat read, the tasks with their assignees and audit rows in one statement, and COMMIT. Every imported task is dated and assigned, so the shared reminder sync (notifications.syncTaskReminders) adds its 2 statements (F10) for the whole set, whatever its size. Its largest first run: 2 transaction, 3 locked read, 1 read, 2 write."
 	},
-	"POST tasks.acceptPhaseOffer": {
-		"limit": 8,
-		"reason": "The session lookup, then BEGIN, the write gate, the locked read of the move with the checklists earlier answers settled and the accepter's seat, the answer with its tasks, assignees and audit rows in one statement, and COMMIT. Every accepted task is dated and assigned, so the shared reminder sync (notifications.syncTaskReminders) adds its 2 statements (F10) for the whole set. Its largest first run: 2 transaction, 3 locked read, 1 read, 2 write."
-	},
-	"POST tasks.declinePhaseOffer": {
-		"limit": 6
-	},
 	"POST phases.declarePhase": {
 		"limit": 2
 	},
 	"POST phases.movePhase": {
-		"limit": 4
+		"limit": 5
 	},
 	"POST intelligence.attestSignal": {
 		"limit": 2
@@ -869,7 +862,7 @@
 		"limit": 1
 	},
 	"meetings.finalizeAttendance": {
-		"limit": 4
+		"limit": 5
 	},
 	"meetings.getEvaluation": {
 		"limit": 1
@@ -935,9 +928,9 @@
 		"retry": 11
 	},
 	"meetings/core.withMeetingsWrite:meetings.finalizeAttendance": {
-		"limit": 7,
+		"limit": 8,
 		"retry": 11,
-		"reason": "meetings.finalizeAttendance in its native write: BEGIN and COMMIT around the gate, the locked read and the one write, and the shared reminder sync (notifications.syncTaskReminders) with its 2 statements (F10) for the dated, assigned follow-ups it makes. Its largest first run: 2 transaction, 3 locked read, 2 write."
+		"reason": "meetings.finalizeAttendance in its native write: BEGIN and COMMIT around the gate, the locked read and the one write, the shared reminder sync (notifications.syncTaskReminders) with its 2 statements (F10) for the dated, assigned follow-ups it makes, and, on a Vision Meeting's first finalize, the one-statement Up next release (TSK-010). The Up next release must read the finalized meeting, so it is its own statement after the meeting writes. Its largest first run: 2 transaction, 3 locked read, 3 write."
 	},
 	"meetings/core.withMeetingsWrite:meetings.reconcileAttendance": {
 		"limit": 6,
@@ -948,11 +941,11 @@
 		"retry": 11
 	},
 	"meetings/core.withMeetingsWrite:native.meetings.finalizeAttendance": {
-		"limit": 5
+		"limit": 6
 	},
 	"meetings/core.withMeetingsWrite:native.meetings.finalizeAttendance.assigned": {
-		"limit": 7,
-		"reason": "BEGIN and COMMIT around finalizing a meeting with assigned follow-up and evaluation tasks, whose reminders the shared reminder sync (notifications.syncTaskReminders) plans in 2 statements (F10). Its largest first run: 2 transaction, 3 locked read, 2 write."
+		"limit": 8,
+		"reason": "BEGIN and COMMIT around finalizing a meeting with assigned follow-up and evaluation tasks, whose reminders the shared reminder sync (notifications.syncTaskReminders) plans in 2 statements (F10), and, on a Vision Meeting's first finalize, the one-statement Up next release (TSK-010). Its largest first run: 2 transaction, 3 locked read, 3 write."
 	},
 	"meetings/core.withMeetingsWrite:native.meetings.reconcileAttendance": {
 		"limit": 5
@@ -973,11 +966,11 @@
 		"limit": 5
 	},
 	"native.meetings.finalizeAttendance": {
-		"limit": 5
+		"limit": 6
 	},
 	"native.meetings.finalizeAttendance.assigned": {
-		"limit": 7,
-		"reason": "BEGIN and COMMIT around finalizing a meeting with assigned follow-up and evaluation tasks, whose reminders the shared reminder sync (notifications.syncTaskReminders) plans in 2 statements (F10). Its largest first run: 2 transaction, 3 locked read, 2 write."
+		"limit": 8,
+		"reason": "BEGIN and COMMIT around finalizing a meeting with assigned follow-up and evaluation tasks, whose reminders the shared reminder sync (notifications.syncTaskReminders) plans in 2 statements (F10), and, on a Vision Meeting's first finalize, the one-statement Up next release (TSK-010). Its largest first run: 2 transaction, 3 locked read, 3 write."
 	},
 	"native.meetings.reconcileAttendance": {
 		"limit": 5
@@ -1818,9 +1811,6 @@
 	"settings/deletion.issueRestrictedDeletionSession": {
 		"limit": 4
 	},
-	"tasks.acceptPhaseOffer": {
-		"limit": 2
-	},
 	"tasks.addSteps": {
 		"limit": 2
 	},
@@ -1846,9 +1836,6 @@
 		"limit": 4
 	},
 	"tasks.createSubtask": {
-		"limit": 2
-	},
-	"tasks.declinePhaseOffer": {
 		"limit": 2
 	},
 	"tasks.delete": {
@@ -1880,9 +1867,6 @@
 	},
 	"tasks.previewTemplate": {
 		"limit": 1
-	},
-	"tasks.readPhaseOffer": {
-		"limit": 2
 	},
 	"tasks.readStepOrigin": {
 		"limit": 1
@@ -2146,7 +2130,7 @@
 		"limit": 1
 	},
 	"launch.schedule": {
-		"limit": 5,
+		"limit": 6,
 		"retry": 3
 	},
 	"launch.postpone": {
@@ -2320,9 +2304,9 @@
 		"writes": 0
 	},
 	"phases.transition": {
-		"limit": 8,
+		"limit": 9,
 		"retry": 3,
-		"reason": "A forward move with connected sending churches or networks queues their phase-advance notices in the move's transaction through the notification service (NTF-009): BEGIN, the move, the notice source and preference read, the notice insert, the mail read, its authorization, the mail insert and COMMIT. Every other move sends BEGIN, the move and COMMIT. Its largest first run: 2 transaction, 3 locked read, 3 write."
+		"reason": "A forward move with connected sending churches or networks queues their phase-advance notices in the move's transaction through the notification service (NTF-009): BEGIN, the move, the notice source and preference read, the notice insert, the mail read, its authorization, the mail insert, the Up next release (one statement that releases the new phase's first steps; the per-minute up-next job writes their notices, TSK-010) and COMMIT. Every other move sends BEGIN, the move, the Up next release and COMMIT. Its largest first run: 2 transaction, 3 locked read, 4 write."
 	},
 	"teams.removeRole": {
 		"limit": 6,
@@ -2419,5 +2403,11 @@
 	"residency.markMilestone": {
 		"limit": 5,
 		"retry": 5
+	},
+	"tasks.answerUpNext": {
+		"limit": 3
+	},
+	"tasks.dismissPhaseReady": {
+		"limit": 1
 	}
 }

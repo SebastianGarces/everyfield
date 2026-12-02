@@ -39,7 +39,6 @@ const errorCode = z.enum([
 	"not_assigned",
 	"assignee_ineligible",
 	"owner_ineligible",
-	"offer_answered",
 	"invalid_subject",
 	"dependency_cycle",
 	"protected_owner",

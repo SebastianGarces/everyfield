@@ -24,6 +24,7 @@ import type { Database } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import { defaultDigestCadence } from "@everyfield/contracts/settings";
 import { z } from "zod";
+import { readCatalog } from "../phases/catalog.ts";
 import { RequestActor, deny, jsonValue, parse, readReply, seatAccess } from "./core.ts";
 
 function automatic(wall: string, zone: TimeZone): Instant {
@@ -199,7 +200,7 @@ const meetingTitleSql = sql`coalesce(nullif(btrim(m.title), ''),
 
 export async function compilePlanterDigest(
 	db: Execute,
-	input: { plant: string; recipient: string; asOf: string; through: string },
+	input: { plant: string; recipient: string; asOf: string; through: string; since?: string },
 ) {
 	const r = await db.execute(sql`WITH items AS (
 			SELECT 'task' AS kind, coalesce(t.due_date, (t.due_at AT TIME ZONE p.timezone)::date) AS date, t.title
@@ -217,8 +218,22 @@ export async function compilePlanterDigest(
 		SELECT (SELECT ok FROM live) AS live,
 			CASE WHEN (SELECT ok FROM live) THEN (SELECT count(*) FROM items) ELSE 0 END::int AS total,
 			CASE WHEN (SELECT ok FROM live) THEN coalesce((SELECT json_agg(json_build_object('kind', kind, 'date', date, 'title', title))
-				FROM (SELECT * FROM items ORDER BY date, kind DESC, title LIMIT ${DIGEST_LINES}) shown), '[]'::json) ELSE '[]'::json END AS lines`);
-	return compiled(planterItem).parse({ ...r.rows[0], lines: jsonValue(r.rows[0]?.lines) });
+				FROM (SELECT * FROM items ORDER BY date, kind DESC, title LIMIT ${DIGEST_LINES}) shown), '[]'::json) ELSE '[]'::json END AS lines,
+			CASE WHEN (SELECT ok FROM live) AND ${input.since ?? null}::date IS NOT NULL THEN (SELECT count(*)::int FROM up_next_step u
+				JOIN plant p ON p.id = u.plant_id WHERE u.plant_id = ${input.plant}::uuid AND u.phase = p.phase
+				AND u.released_at >= (${input.since ?? null}::date::timestamp AT TIME ZONE p.timezone)
+				AND u.released_at <= ${input.asOf}::timestamptz) END AS up_next,
+			(SELECT phase FROM plant WHERE id = ${input.plant}::uuid) AS phase`);
+	const row = compiled(planterItem)
+		.extend({ up_next: z.number().int().nullable(), phase: z.number().int() })
+		.parse({ ...r.rows[0], lines: jsonValue(r.rows[0]?.lines) });
+	const phaseName = row.up_next ? (await readCatalog()).phases[row.phase]?.name : undefined;
+	return {
+		live: row.live,
+		total: row.total,
+		lines: row.lines,
+		upNext: row.up_next && phaseName ? { count: row.up_next, phaseName } : null,
+	};
 }
 
 export async function compileOversightDigest(
@@ -267,10 +282,13 @@ export function renderPlanterDigest(input: {
 	today: string;
 	total: number;
 	lines: readonly PlanterDigestItem[];
+	upNext?: { count: number; phaseName: string } | null;
 }) {
+	const up = input.upNext;
 	return {
 		title: `Church digest: ${counted(input.total, "open item")}, ${range(input.start, input.end)}`,
 		lines: [
+			...(up ? [`Up next: ${counted(up.count, "new suggested step")} for ${up.phaseName}.`] : []),
 			...input.lines.map((l) =>
 				l.kind === "meeting"
 					? `Meeting on ${dayText(l.date)}: ${l.title}.`
@@ -338,6 +356,7 @@ export async function previewPlanterDigest(db: Execute, authority: RequestActor,
 			recipient: me,
 			asOf: sendAt,
 			through: period.next,
+			since: period.start,
 		});
 		if (!digest.live) deny("access_denied");
 		const text = renderPlanterDigest({ ...period, ...digest });

@@ -385,7 +385,7 @@ test("AC:TARGET-IDN-010 AC:TARGET-IDN-011 AC:ROLE43-002 AC:ROLE43-005 scoped set
 test("AC:TARGET-IDN-012 account preferences keep exact category/channel choices independent and scoped", async () => {
 	const a = await seated(await actor());
 	const current = ok(await section(a, { section: "notifications" }));
-	assert.equal(current.values.choices.length, 20);
+	assert.equal(current.values.choices.length, 21);
 	assert.deepEqual(
 		current.values.choices.filter((c) => c.category === "scheduled_email_unsubscribe"),
 		[{ category: "scheduled_email_unsubscribe", channel: "in_app", enabled: true }],

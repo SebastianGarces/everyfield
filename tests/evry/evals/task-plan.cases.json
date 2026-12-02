@@ -1,57 +1,8 @@
 {
 	"suite": "task-plan",
 	"model": "scripted",
-	"note": "T-347 (WP-068, later slice 2 of T-318): answering the phase offer, importing part of a checklist, handing off follow-ups and setting a task's prerequisites, asked on the scripted model with the real catalog, adapters, approvals and effect executor, on Hope Fellowship (golden-church.mts, America/Chicago). The church moved from phase 0 to phase 1 on Aug 3, 2026 with the offer unanswered. Owner Nate Ellis, Admin Lena Park, Member Priya Shah, organization seat Grace Holt. Ana Rivera holds a Member seat and owns the open follow-ups with Daniel Cruz and Hannah Barnes; Carlos Mendez's seat can't own follow-ups. Cases run in this order and each sees the earlier approved changes; `setup: openOffer` reopens the phase offer first. `between` makes a change on the Tasks page after the card is shown and before it is approved. `check` names the native read-back in task-plan.test.mts. `criterion` is the T-347 Done criterion.",
+	"note": "T-347 (WP-068, later slice 2 of T-318): importing part of a checklist, handing off follow-ups and setting a task's prerequisites, asked on the scripted model with the real catalog, adapters, approvals and effect executor, on Hope Fellowship (golden-church.mts, America/Chicago). Owner Nate Ellis, Admin Lena Park, Member Priya Shah, organization seat Grace Holt. Ana Rivera holds a Member seat and owns the open follow-ups with Daniel Cruz and Hannah Barnes; Carlos Mendez's seat can't own follow-ups. Cases run in this order and each sees the earlier approved changes; `between` makes a change on the Tasks page after the card is shown and before it is approved. `check` names the native read-back in task-plan.test.mts. `criterion` is the T-347 Done criterion.",
 	"cases": [
-		{
-			"id": "PLN-01",
-			"operation": "tasks.acceptPhaseOffer",
-			"criterion": 10,
-			"actor": "admin",
-			"ask": "add the phase 1 checklists",
-			"calls": ["tasks.readPhaseOffer"],
-			"answer": ["I prepared a review. Nothing changes until you approve it."],
-			"proposal": {
-				"operation": "tasks.acceptPhaseOffer",
-				"target": "Phase 1 checklists",
-				"fields": ["Accept Vision Meeting Preparation", "Accept Post-Meeting Follow-Up", "Accept Core Group Onboarding"]
-			}
-		},
-		{
-			"id": "PLN-02",
-			"operation": "tasks.answerPhaseOffer",
-			"criterion": 10,
-			"actor": "admin",
-			"ask": "take the Core Group Onboarding checklist from the phase 1 offer, not the others",
-			"calls": ["tasks.readPhaseOffer"],
-			"proposal": {
-				"operation": "tasks.answerPhaseOffer",
-				"target": "Phase 1 checklists",
-				"fields": [
-					"Decline Vision Meeting Preparation",
-					"Decline Post-Meeting Follow-Up",
-					"Accept Core Group Onboarding"
-				]
-			}
-		},
-		{
-			"id": "PLN-03",
-			"operation": "tasks.declinePhaseOffer",
-			"criterion": 10,
-			"actor": "admin",
-			"ask": "we don't want the phase checklists",
-			"calls": ["tasks.readPhaseOffer"],
-			"proposal": {
-				"operation": "tasks.declinePhaseOffer",
-				"target": "Phase 1 checklists",
-				"fields": [
-					"Decline Vision Meeting Preparation",
-					"Decline Post-Meeting Follow-Up",
-					"Decline Core Group Onboarding"
-				],
-				"notes": ["No task is created, and the offer closes for this phase move."]
-			}
-		},
 		{
 			"id": "PLN-04",
 			"operation": "tasks.importTemplate",
@@ -95,33 +46,6 @@
 			}
 		},
 		{
-			"id": "PLN-07",
-			"operation": "tasks.acceptPhaseOffer",
-			"criterion": 10,
-			"actor": "member",
-			"ask": "add the phase 1 checklists",
-			"calls": [],
-			"answer": ["Only an Owner or Admin can answer the phase offer. I prepared nothing."]
-		},
-		{
-			"id": "PLN-08",
-			"operation": "tasks.answerPhaseOffer",
-			"criterion": 10,
-			"actor": "member",
-			"ask": "take the Core Group Onboarding checklist from the phase 1 offer, not the others",
-			"calls": [],
-			"answer": ["Only an Owner or Admin can answer the phase offer. I prepared nothing."]
-		},
-		{
-			"id": "PLN-09",
-			"operation": "tasks.declinePhaseOffer",
-			"criterion": 10,
-			"actor": "member",
-			"ask": "we don't want the phase checklists",
-			"calls": [],
-			"answer": ["Only an Owner or Admin can answer the phase offer. I prepared nothing."]
-		},
-		{
 			"id": "PLN-10",
 			"operation": "tasks.importTemplate",
 			"criterion": 10,
@@ -149,15 +73,6 @@
 			"answer": ["Only an Owner or Admin can change which tasks a task waits on. I prepared nothing."]
 		},
 		{
-			"id": "PLN-13",
-			"operation": "tasks.acceptPhaseOffer",
-			"criterion": 11,
-			"actor": "org",
-			"ask": "add the phase 1 checklists",
-			"calls": [],
-			"answer": ["I can't change tasks or follow-ups in this context."]
-		},
-		{
 			"id": "PLN-14",
 			"operation": "tasks.executeHandoff",
 			"criterion": 11,
@@ -165,131 +80,6 @@
 			"ask": "hand Ana's follow-ups to Lena",
 			"calls": [],
 			"answer": ["I can't change tasks or follow-ups in this context."]
-		},
-		{
-			"id": "PLN-15",
-			"operation": "tasks.acceptPhaseOffer",
-			"criterion": 1,
-			"actor": "owner",
-			"ask": "add the phase 1 checklists",
-			"calls": ["tasks.readPhaseOffer"],
-			"answer": ["I prepared a review. Nothing changes until you approve it."],
-			"proposal": {
-				"operation": "tasks.acceptPhaseOffer",
-				"target": "Phase 1 checklists",
-				"fields": [
-					"Accept Vision Meeting Preparation",
-					"Accept Post-Meeting Follow-Up",
-					"Accept Core Group Onboarding"
-				],
-				"notes": [
-					"22 new tasks, assigned to you. Due dates count from the phase move on Aug 3, 2026, so some may already be past."
-				]
-			},
-			"approve": true,
-			"check": "offerAccepted"
-		},
-		{
-			"id": "PLN-16",
-			"operation": "tasks.acceptPhaseOffer",
-			"criterion": 4,
-			"actor": "owner",
-			"ask": "add the phase 1 checklists",
-			"calls": ["tasks.readPhaseOffer", "tasks.importReceipt", "tasks.listTemplates"],
-			"answer": [
-				"The phase 1 offer was already answered on Nov 9, 2026: Vision Meeting Preparation, Post-Meeting Follow-Up and Core Group Onboarding were accepted (22 tasks). I prepared nothing."
-			]
-		},
-		{
-			"id": "PLN-17",
-			"operation": "tasks.answerPhaseOffer",
-			"criterion": 4,
-			"actor": "owner",
-			"ask": "take the Core Group Onboarding checklist from the phase 1 offer, not the others",
-			"calls": ["tasks.readPhaseOffer", "tasks.importReceipt", "tasks.listTemplates"],
-			"answer": ["The phase 1 offer was already answered on Nov 9, 2026"]
-		},
-		{
-			"id": "PLN-18",
-			"operation": "tasks.declinePhaseOffer",
-			"criterion": 4,
-			"actor": "owner",
-			"ask": "we don't want the phase checklists",
-			"calls": ["tasks.readPhaseOffer", "tasks.importReceipt", "tasks.listTemplates"],
-			"answer": ["The phase 1 offer was already answered on Nov 9, 2026"]
-		},
-		{
-			"id": "PLN-19",
-			"operation": "tasks.answerPhaseOffer",
-			"criterion": 2,
-			"setup": "openOffer",
-			"actor": "owner",
-			"ask": "take the Core Group Onboarding checklist from the phase 1 offer, not the others",
-			"calls": ["tasks.readPhaseOffer"],
-			"proposal": {
-				"operation": "tasks.answerPhaseOffer",
-				"target": "Phase 1 checklists",
-				"fields": [
-					"Decline Vision Meeting Preparation",
-					"Decline Post-Meeting Follow-Up",
-					"Accept Core Group Onboarding"
-				],
-				"changes": [
-					["Decline Vision Meeting Preparation", "No tasks"],
-					["Decline Post-Meeting Follow-Up", "No tasks"]
-				],
-				"notes": [
-					"6 new tasks, assigned to you. Due dates count from the phase move on Aug 3, 2026, so some may already be past."
-				]
-			},
-			"approve": true,
-			"check": "offerPartial"
-		},
-		{
-			"id": "PLN-20",
-			"operation": "tasks.declinePhaseOffer",
-			"criterion": 3,
-			"setup": "openOffer",
-			"actor": "owner",
-			"ask": "we don't want the phase checklists",
-			"calls": ["tasks.readPhaseOffer"],
-			"proposal": {
-				"operation": "tasks.declinePhaseOffer",
-				"target": "Phase 1 checklists",
-				"fields": [
-					"Decline Vision Meeting Preparation",
-					"Decline Post-Meeting Follow-Up",
-					"Decline Core Group Onboarding"
-				]
-			},
-			"approve": true,
-			"check": "offerDeclined"
-		},
-		{
-			"id": "PLN-21",
-			"operation": "tasks.declinePhaseOffer",
-			"criterion": 4,
-			"actor": "owner",
-			"ask": "we don't want the phase checklists",
-			"calls": ["tasks.readPhaseOffer", "tasks.importReceipt", "tasks.listTemplates"],
-			"answer": [
-				"The phase 1 offer was already answered on Nov 9, 2026: every checklist was declined and no task was added. I prepared nothing."
-			]
-		},
-		{
-			"id": "PLN-22",
-			"operation": "tasks.acceptPhaseOffer",
-			"criterion": 4,
-			"setup": "openOffer",
-			"actor": "owner",
-			"ask": "add the phase 1 checklists",
-			"calls": ["tasks.readPhaseOffer"],
-			"proposal": { "operation": "tasks.acceptPhaseOffer", "target": "Phase 1 checklists" },
-			"between": "declineOffer",
-			"approve": true,
-			"outcome": "refused",
-			"refusal": "offer_answered",
-			"check": "offerStale"
 		},
 		{
 			"id": "PLN-23",

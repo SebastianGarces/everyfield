@@ -32,7 +32,7 @@ All body access is current: direct route/ID, search/snippet/count, navigation, r
 
 ## Suggested tasks on articles
 
-An Everyfield Source article can carry a short list of suggested steps, kept in `docs/reference/wiki/steps.json` beside the seed and approved through the same Wiki review. The article shows them below its body as "Suggested tasks", each with a one-line reason and never as a requirement; an article without steps shows no block, and a sending church or network version of an article shows none. Adding a step makes an ordinary task, as [Tasks](tasks.md#req-tsk-009) describes.
+An Everyfield Source article can carry a short list of suggested steps, kept in `docs/reference/wiki/steps.json` beside the seed and approved through the same Wiki review. The article shows them below its body as "Suggested tasks", each with a one-line reason and never as a requirement; an article without steps shows no block, and a sending church or network version of an article shows none. Adding a step makes an ordinary task, as [Tasks](tasks.md#req-tsk-009) describes. Each step's optional `release` says what puts it into a church plant's Up next: phase entry when absent, `launch_sunday`, `first_vision_meeting`, another `step`, or a phase `sign`; Up next links the article on the plant's preferred source for it, as [Tasks](tasks.md#req-tsk-010) describes.
 
 ## Reading and Discovery evidence
 

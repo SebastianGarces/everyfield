@@ -1,13 +1,13 @@
 {
 	"$schema": "../../../feature-map.schema.json",
 	"feature": "overview",
-	"catalog": ["ADM-004", "ADM-005", "LCH-008", "PPL-002"],
+	"catalog": ["ADM-004", "ADM-005", "LCH-008", "PPL-002", "TSK-010"],
 	"surfaces": [
 		{
 			"id": "overview.home",
-			"says": "A seated church's home: the first week's steps, four key numbers, recent changes, the Launch Sunday card and quick actions.",
+			"says": "A seated church's home: the first week's steps, Up next for Owners and Admins, four key numbers, recent changes, the Launch Sunday card and quick actions.",
 			"routes": ["/overview"],
-			"catalog": ["ADM-004", "ADM-005", "LCH-008"],
+			"catalog": ["ADM-004", "ADM-005", "LCH-008", "TSK-010"],
 			"reach": [
 				{
 					"rail": "Overview",
@@ -38,6 +38,10 @@
 							"name": "Your first week"
 						},
 						{
+							"role": "heading",
+							"name": "Up next"
+						},
+						{
 							"role": "region",
 							"name": "Key numbers"
 						},
@@ -65,6 +69,9 @@
 						},
 						{
 							"noText": "Quick actions"
+						},
+						{
+							"noText": "Up next"
 						}
 					]
 				},
@@ -219,6 +226,40 @@
 							}
 						],
 						"cases": ["CASE-ADM-005"]
+					}
+				},
+				{
+					"id": "up-next",
+					"says": "Up next lists the released suggested steps with their reason and article; Add, Later and Not for us answer one, and a phase-ready card links the Journey page.",
+					"catalog": ["TSK-010"],
+					"operations": ["tasks.readUpNext", "tasks.answerUpNext", "tasks.dismissPhaseReady"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/tasks/up-next.test.mts",
+								"name": "AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article order, never more than 3 new in 7 days, and each Owner and Admin one notice per release"
+							},
+							{
+								"file": "tests/integration/tasks/up-next.test.mts",
+								"name": "AC:TARGET-TSK-010 INV-idempotency Add makes one undated task for whoever clicked, and Add, Not for us or a deleted task keep a step out of Up next for good"
+							},
+							{
+								"file": "tests/integration/tasks/up-next.test.mts",
+								"name": "AC:TARGET-TSK-010 a Member sees no Up next and every Up next command refuses them with nothing changed"
+							}
+						],
+						"cases": ["TARGET-TSK-010"],
+						"browser": {
+							"state": "owner",
+							"steps": [],
+							"expect": [
+								{
+									"role": "heading",
+									"name": "Up next"
+								}
+							],
+							"kind": "presence"
+						}
 					}
 				}
 			]

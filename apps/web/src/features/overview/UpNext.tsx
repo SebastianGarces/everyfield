@@ -1,0 +1,214 @@
+"use client";
+
+import { counted, lost } from "@everyfield/contracts/common";
+import { articlePath } from "@everyfield/contracts/wiki";
+import {
+	Button,
+	buttonVariants,
+	Card,
+	CardDescription,
+	CardHeader,
+	CardHeading,
+	CardTitle,
+	IntentLink,
+	toast,
+} from "@everyfield/ui/controls";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { answerUpNext, dismissPhaseReady } from "./actions.ts";
+import type { UpNext, UpNextStep } from "./model.ts";
+
+type Choice = "add" | "later" | "decline";
+const FAILED = "Couldn't save that. Try again.";
+const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
+const JOURNEY = "/intelligence/journey";
+
+const articleHref = (a: NonNullable<UpNextStep["article"]>) =>
+	`${articlePath(a.slug)}?source=${a.source.kind === "global" ? "global" : encodeURIComponent(a.source.organizationId)}`;
+
+export function UpNextCard({ data }: { data: UpNext }) {
+	const router = useRouter();
+	const [gone, setGone] = useState<ReadonlyMap<string, Choice>>(new Map());
+	const [busy, setBusy] = useState<string | null>(null);
+	const [readyHidden, setReadyHidden] = useState(false);
+	const intents = useRef(new Map<string, string>());
+	const keyOf = (signature: string) => {
+		const known = intents.current.get(signature);
+		if (known) return known;
+		const fresh = crypto.randomUUID();
+		intents.current.set(signature, fresh);
+		return fresh;
+	};
+	const mark = (key: string, choice: Choice | null) =>
+		setGone((g) => {
+			const n = new Map(g);
+			if (choice) n.set(key, choice);
+			else n.delete(key);
+			return n;
+		});
+
+	const shown = new Set(data.steps.map((s) => s.key));
+	const steps = data.steps.filter((s) => !gone.has(s.key));
+	const later = data.later + [...gone].filter(([key, c]) => c === "later" && shown.has(key)).length;
+	const plant = data.plantName;
+
+	async function undo(step: UpNextStep) {
+		const r = await answerUpNext(crypto.randomUUID(), step.key, "restore").catch(() => lost);
+		if (r.status !== "ok") return void toast({ tone: "error", message: "Couldn't undo that. Try again." });
+		mark(step.key, null);
+		router.refresh();
+		toast({ tone: "success", message: "Undone. The step is back in Up next." });
+	}
+
+	async function choose(step: UpNextStep, choice: Choice) {
+		const signature = `${step.key}:${choice}`;
+		setBusy(step.key);
+		if (choice !== "add") mark(step.key, choice);
+		const r = await answerUpNext(keyOf(signature), step.key, choice).catch(() => lost);
+		setBusy(null);
+		if (r.status !== "lost") intents.current.delete(signature);
+		if (r.status !== "ok") {
+			mark(step.key, null);
+			return void toast({ tone: "error", message: FAILED });
+		}
+		if (choice === "add") {
+			mark(step.key, "add");
+			const task = r.value.task;
+			return void toast({
+				tone: "success",
+				message: "Added to your tasks.",
+				action: {
+					label: "View",
+					onSelect: () => router.push(task ? `/tasks?task=${encodeURIComponent(task.id)}` : "/tasks"),
+				},
+			});
+		}
+		if (choice === "decline") router.refresh();
+		toast({
+			tone: "success",
+			message:
+				choice === "later"
+					? "Saved for later. It'll come back in two weeks, or when you move to your next phase."
+					: "Got it. This step won't come back in Up next. You can still add it from the article.",
+			action: { label: "Undo", onSelect: () => void undo(step) },
+		});
+	}
+
+	async function dismiss() {
+		setReadyHidden(true);
+		const r = await dismissPhaseReady(crypto.randomUUID(), data.phase.phase).catch(() => lost);
+		if (r.status !== "ok") {
+			setReadyHidden(false);
+			return void toast({ tone: "error", message: FAILED });
+		}
+		toast({ tone: "success", message: "Got it. We'll show this again if a sign changes." });
+	}
+
+	const ready = data.ready && !readyHidden ? data.ready : null;
+	return (
+		<Card id="up-next" className="scroll-mt-6">
+			<CardHeader>
+				<CardHeading>
+					<CardTitle>Up next</CardTitle>
+					<CardDescription>
+						Suggested steps for where {plant} is now. Add what fits and skip what doesn&apos;t. Nothing here has a due
+						date.
+					</CardDescription>
+				</CardHeading>
+			</CardHeader>
+			{ready ? (
+				<div className="mb-4 rounded-md bg-green-50 px-4 py-3.5">
+					<h3 className="text-[15px] font-semibold text-ink">{data.phase.name} looks ready</h3>
+					<p className="mt-1 text-md text-text-2 text-pretty">
+						Every sign for {data.phase.name} shows Met. Moving to {ready.next.name} is your call, whenever it feels
+						right. Nothing changes until you do.
+					</p>
+					<div className="mt-3 flex flex-wrap gap-2">
+						<IntentLink href={JOURNEY} className={buttonVariants({ variant: "primary", size: "sm" })}>
+							Review on the Journey page
+						</IntentLink>
+						<Button size="sm" variant="ghost" onClick={() => void dismiss()}>
+							Dismiss
+						</Button>
+					</div>
+				</div>
+			) : null}
+			{data.moved && steps.length ? (
+				<div className="mb-2 text-md">
+					<p className="font-medium text-ink">
+						You&apos;re now in {data.phase.name}. Here are the first steps for this phase.
+					</p>
+					<IntentLink href="/tasks" className={`mt-0.5 inline-block text-sm ${LINK}`}>
+						Want the whole list at once? Add a phase checklist from Tasks.
+					</IntentLink>
+				</div>
+			) : null}
+			{steps.length ? (
+				<ul className="flex flex-col">
+					{steps.map((s) => (
+						<li
+							key={s.key}
+							className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 border-t border-line py-4 first:border-t-0 max-app-sm:grid-cols-1"
+						>
+							<div className="min-w-0">
+								<p className="text-[15px] font-medium text-ink text-pretty">
+									{s.title}
+									<span className="font-normal text-text-2"> · {s.reason}</span>
+								</p>
+								{s.article ? (
+									<p className="mt-1 text-sm text-text-3">
+										From “{s.article.title}” · Suggested by {s.article.source.name} ·{" "}
+										<IntentLink href={articleHref(s.article)} className={LINK}>
+											Read the article
+										</IntentLink>
+									</p>
+								) : null}
+							</div>
+							<div className="flex flex-wrap items-center gap-1.5">
+								<Button
+									size="sm"
+									variant="secondary"
+									loading={busy === s.key}
+									disabled={busy !== null && busy !== s.key}
+									aria-label={`Add: ${s.title}`}
+									onClick={() => void choose(s, "add")}
+								>
+									Add
+								</Button>
+								<Button
+									size="sm"
+									variant="ghost"
+									disabled={busy !== null}
+									aria-label={`Later: ${s.title}`}
+									onClick={() => void choose(s, "later")}
+								>
+									Later
+								</Button>
+								<Button
+									size="sm"
+									variant="ghost"
+									disabled={busy !== null}
+									aria-label={`Not for us: ${s.title}`}
+									onClick={() => void choose(s, "decline")}
+								>
+									Not for us
+								</Button>
+							</div>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p role="status" className="text-md text-text-2">
+					{data.handled || gone.size
+						? `That's everything for now. More steps will come as ${plant} moves forward.`
+						: `Nothing new right now. New steps show up as ${plant} moves forward.`}
+				</p>
+			)}
+			{later ? (
+				<p className="mt-3 border-t border-line pt-3 text-sm text-text-3">
+					{counted(later, "saved for later", "saved for later")}
+				</p>
+			) : null}
+		</Card>
+	);
+}

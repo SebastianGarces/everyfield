@@ -10,6 +10,7 @@ import { hash } from "../operations/canonical.ts";
 import { auditTransaction } from "../operations/writes.ts";
 import { declarable, deny, entryJson, entryOf, parse, scopeOf, settle, type Scope } from "./core.ts";
 import { declaration } from "./declaration.ts";
+import { releaseUpNext } from "../tasks/upnext.ts";
 
 type PhaseAdvance = {
 	plantName: string;
@@ -187,6 +188,7 @@ export function createPhaseWriter(config: { notices: PhaseNotices }) {
 					if (r.prior) return transitionAnswer(replay(r.prior, identity));
 					if (!r.result) return null;
 					const answer = transitionAnswer(r.result);
+					if (answer.outcome === "moved") await releaseUpNext(tx, scope.plantId, { moved: true });
 					if (answer.outcome === "moved" && r.recipients.length) {
 						const { entry } = answer;
 						if (entry.kind !== "movement") throw Error(`A phase move answered with a ${entry.kind} entry`);

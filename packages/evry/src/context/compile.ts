@@ -561,18 +561,10 @@ function openMeetingRule(catalog: Catalog, refs: readonly VerifiedReference[]) {
 	return "The meeting reference is the meeting the user has open. When the user asks to add a walk-in, a guest or a new person and names no other meeting, use that meeting: don't ask which one. When its started is true, propose meetings.createWalkInContact on it. When started is false the meeting is upcoming: propose meetings.createGuestContact on it without attended, and say attendance can't be recorded before the meeting starts, so the review adds them to its guest list. Use only the name and contact details the user gave: never add a surname, email or phone.";
 }
 
-export const PLAN_WRITES = [
-	"tasks.acceptPhaseOffer",
-	"tasks.answerPhaseOffer",
-	"tasks.declinePhaseOffer",
-	"tasks.importTemplate",
-	"tasks.executeHandoff",
-	"tasks.replacePrerequisites",
-] as const;
+export const PLAN_WRITES = ["tasks.importTemplate", "tasks.executeHandoff", "tasks.replacePrerequisites"] as const;
 function planRules(catalog: Catalog) {
 	if (!catalog.reviewedWrites.some((w) => (PLAN_WRITES as readonly string[]).includes(w.operation))) return [];
 	return [
-		"Before answering the phase offer, read tasks.readPhaseOffer. To take every offered checklist propose tasks.acceptPhaseOffer; to take some and not others, tasks.answerPhaseOffer with the accepted ids; to take none, tasks.declinePhaseOffer. When no offer is open, or a tool error says offer_answered, prepare nothing: read tasks.importReceipt and say the offer was already answered and how.",
 		"To import part of a checklist, find it in tasks.listTemplates, read tasks.previewTemplate and propose tasks.importTemplate with only the items the user named. When a named item isn't in that checklist, prepare nothing and name the checklist's real items.",
 		"To hand off one account's follow-ups, propose tasks.executeHandoff from that account to the new one. owner_ineligible means the new account can't own follow-ups; protected_owner means an Owner's follow-ups can't be handed off this way. Say so plainly.",
 		"To set the tasks one task waits on, propose tasks.replacePrerequisites with the whole new set; [] clears them. dependency_cycle means the change would make a cycle; invalid_subject means a checklist row can't wait on tasks, or a named prerequisite isn't a top-level task. Say why plainly.",

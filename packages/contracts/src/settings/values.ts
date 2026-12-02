@@ -67,10 +67,11 @@ export const notificationCategory = z.enum([
 	"residency_confirmation",
 	"residency_feedback",
 	"answer_review",
+	"up_next",
 ]);
 export const residencyCategories = ["residency_confirmation", "residency_feedback"] as const;
 export const organizationCategories = ["oversight_digest", "answer_review"] as const;
-export const inAppOnlyCategories = ["wiki_upstream_review", "scheduled_email_unsubscribe"] as const;
+export const inAppOnlyCategories = ["wiki_upstream_review", "scheduled_email_unsubscribe", "up_next"] as const;
 export function notificationChannels(category: z.infer<typeof notificationCategory>): readonly ("email" | "in_app")[] {
 	return (inAppOnlyCategories as readonly string[]).includes(category) ? ["in_app"] : ["email", "in_app"];
 }

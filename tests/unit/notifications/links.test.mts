@@ -44,6 +44,7 @@ test("AC:CASE-NTF-003 each subject opens its page", () => {
 		subjectHref({ kind: "article", id, slug: "launch/core group" }),
 		"/wiki/launch/core%20group?source=global",
 	);
+	assert.equal(subjectHref({ kind: "up_next", id }), "/overview#up-next");
 	assert.equal(subjectHref(null), null);
 });
 

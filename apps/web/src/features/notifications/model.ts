@@ -1,5 +1,6 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
 import { dayText, daysBetween } from "@everyfield/contracts/common";
+import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Alert02Icon,
 	BookOpen01Icon,
@@ -74,6 +75,7 @@ const AREA: Record<Category, { area: string; icon: IconSvgElement; tone: Tone }>
 	residency_confirmation: { area: "My residency", icon: CheckmarkBadge01Icon, tone: "green" },
 	residency_feedback: { area: "My residency", icon: Comment01Icon, tone: "blue" },
 	answer_review: { area: "Sent for review", icon: FileSearchIcon, tone: "teal" },
+	up_next: { area: "Up next", icon: Task01Icon, tone: "green" },
 };
 export const areaOf = (category: Category) => AREA[category];
 export const categoryLabel = (category: Category) => CATEGORY_TEXT[category].label;
@@ -93,6 +95,8 @@ export function subjectHref(subject: FeedItem["subject"]): string | null {
 			return milestonePath(subject.id);
 		case "answer_review":
 			return reviewPath(subject.id);
+		case "up_next":
+			return UP_NEXT_PATH;
 	}
 }
 

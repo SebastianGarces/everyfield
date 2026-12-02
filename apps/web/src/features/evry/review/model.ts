@@ -101,9 +101,6 @@ const TASK_OPERATIONS = [
 	"tasks.createFollowUp",
 	"tasks.assignFollowUp",
 	"tasks.reopenObligation",
-	"tasks.acceptPhaseOffer",
-	"tasks.answerPhaseOffer",
-	"tasks.declinePhaseOffer",
 	"tasks.importTemplate",
 	"tasks.executeHandoff",
 	"tasks.replacePrerequisites",
@@ -881,9 +878,6 @@ const ITEM_FIELD: Partial<Record<Operation, string>> = {
 	"tasks.setSubtaskCompletion": "status",
 	"tasks.removeSubtask": "status",
 	"tasks.assignFollowUp": "owners",
-	"tasks.acceptPhaseOffer": "checklist",
-	"tasks.answerPhaseOffer": "checklist",
-	"tasks.declinePhaseOffer": "checklist",
 	"tasks.importTemplate": "due",
 	"tasks.executeHandoff": "owners",
 };
@@ -1045,11 +1039,6 @@ export function savedText(review: Review): string {
 			return `Saved. ${name} has a new follow-up.`;
 		case "tasks.assignFollowUp":
 			return "Saved. The follow-up owners are updated.";
-		case "tasks.acceptPhaseOffer":
-		case "tasks.answerPhaseOffer":
-			return "Saved. The phase offer is answered, and its new tasks are in Tasks.";
-		case "tasks.declinePhaseOffer":
-			return "Saved. The phase offer is declined. No task was added.";
 		case "tasks.importTemplate":
 			return `Saved. The ${name} tasks are in Tasks.`;
 		case "tasks.executeHandoff":
@@ -1220,9 +1209,6 @@ const TITLE: Record<Operation, string> = {
 	"tasks.createFollowUp": "Add a follow-up",
 	"tasks.assignFollowUp": "Assign follow-ups",
 	"tasks.reopenObligation": "Reopen a follow-up",
-	"tasks.acceptPhaseOffer": "Accept the phase checklists",
-	"tasks.answerPhaseOffer": "Answer the phase offer",
-	"tasks.declinePhaseOffer": "Decline the phase checklists",
 	"tasks.importTemplate": "Import a checklist",
 	"tasks.executeHandoff": "Hand off follow-ups",
 	"tasks.replacePrerequisites": "Set what a task waits on",
@@ -2244,8 +2230,6 @@ function taskRefusalText(code: string | undefined, target: string | null): strin
 			return `${TASK_REFUSAL[code]} Nothing was saved.`;
 		case "open_successor":
 			return "Another occurrence of this task is open, so nothing was saved.";
-		case "offer_answered":
-			return "The phase offer was answered after Evry prepared this, so this review is out of date and nothing was created. Ask Evry how it was answered.";
 		case "stale_catalog":
 			return "Everyfield's checklists changed after Evry prepared this, so nothing was created. Ask Evry to prepare it again.";
 		case "dependency_cycle":

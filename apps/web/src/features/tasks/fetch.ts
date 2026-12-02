@@ -7,7 +7,6 @@ import type {
 	Candidate,
 	Occurrence,
 	Outcome,
-	PhaseOffer,
 	Prerequisites,
 	StepOrigin,
 	TaskDetail,
@@ -47,5 +46,3 @@ export const relationOptions = (
 export const loadTemplates = (): Promise<Outcome<TemplateCatalog> | ReadFailure> => get("templates");
 export const loadPreview = (checklistKey: string): Promise<Outcome<TemplatePreview> | ReadFailure> =>
 	get("preview", { checklistKey });
-export const loadOffer = (transitionId?: string): Promise<Outcome<PhaseOffer> | ReadFailure> =>
-	get("offer", transitionId ? { transitionId } : {});

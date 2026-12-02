@@ -1,8 +1,13 @@
 import { dayText, type Lost } from "@everyfield/contracts/common";
+import type { upNext } from "@everyfield/contracts/tasks";
+import type { z } from "zod";
 import type { ActivityEntry, PromptKey, SetupStep } from "@everyfield/contracts/dashboard";
 import { countdown, type Plan } from "@everyfield/contracts/launch";
 import { TYPE_LABEL } from "../meetings/model.ts";
 import { SHORT_NAME } from "../phases/model.ts";
+
+export type UpNext = z.infer<typeof upNext>;
+export type UpNextStep = UpNext["steps"][number];
 
 export type Loaded<T> = { status: "ok"; value: T } | { status: "denied" } | Lost;
 

@@ -582,13 +582,6 @@ const VIEWS: Record<string, OpView> = {
 		quiet: true,
 		empty: "This checklist is not available.",
 	},
-	"tasks.readPhaseOffer": {
-		title: "Phase checklists",
-		noun: ["item", "items"],
-		icon: "template",
-		counts: "all",
-		empty: "No checklist is offered after the latest phase move.",
-	},
 	"tasks.importReceipt": {
 		title: "Checklist imports",
 		noun: ["import", "imports"],
@@ -2386,22 +2379,13 @@ function taskView(operation: string, row: SourceRow, key: string): RowView {
 					? { kind: "status", text: label(TASK_STATUS, fields.status) ?? "", warn: false }
 					: null;
 	const owner = fields.needsOwner === true ? "Needs owner" : owners(fields.owners);
-	const phase =
-		fields.fromPhase !== undefined && fields.toPhase !== undefined
-			? `Added after the move to Phase ${fields.toPhase}`
-			: null;
-	const line =
-		operation === "tasks.readPhaseOffer"
-			? phase
-			: joined(
-					due(fields.due),
-					owner,
-					fields.followUp === true && text(fields.person)
-						? `Follow-up with ${fields.person}`
-						: capital(fields.relatedTo),
-					text(fields.checklist),
-					fields.status === "complete" ? (day(fields.completedAt) ? `Done ${day(fields.completedAt)}` : null) : null,
-				);
+	const line = joined(
+		due(fields.due),
+		owner,
+		fields.followUp === true && text(fields.person) ? `Follow-up with ${fields.person}` : capital(fields.relatedTo),
+		text(fields.checklist),
+		fields.status === "complete" ? (day(fields.completedAt) ? `Done ${day(fields.completedAt)}` : null) : null,
+	);
 	return {
 		key,
 		name: row.label,
@@ -2468,12 +2452,7 @@ function templateView(operation: string, row: SourceRow, key: string): RowView {
 	return {
 		...plain,
 		name: row.label,
-		line: joined(
-			`Phase ${fields.phase}`,
-			label(CATEGORY, fields.category),
-			counted(tasks, "task"),
-			fields.toPhase !== undefined ? `Offered after the move to Phase ${fields.toPhase}` : null,
-		),
+		line: joined(`Phase ${fields.phase}`, label(CATEGORY, fields.category), counted(tasks, "task")),
 		mark:
 			fields.currentPhase !== undefined && fields.currentPhase === fields.phase
 				? { kind: "status", text: "Current phase", warn: false }

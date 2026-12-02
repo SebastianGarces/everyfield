@@ -48,6 +48,7 @@
 		"tasks/origin.ts",
 		"tasks/owner.ts",
 		"tasks/queries.ts",
+		"tasks/upnext.ts",
 		"tasks/writes.ts",
 		"teams/reads.ts",
 		"teams/training/reads.ts",

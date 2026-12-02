@@ -2898,7 +2898,7 @@ export const a = sql\`INSERT INTO phase_transition(plant_id) VALUES (1)\`;
 export const b = (db, t) => db.insert(t.phase_transition).values({});
 export const c = sql\`insert into "public"."phase_transition" (plant_id) select 1\`;
 export const d = sql\`SELECT kind FROM phase_transition\`;
-export const e = sql\`UPDATE phase_transition SET offer_answer = 'yes'\`;
+export const e = sql\`UPDATE phase_transition SET reason = 'yes'\`;
 `;
 	const named = `import { phase_transition, plant } from "@everyfield/db/schema";
 import * as t from "@everyfield/db/schema";

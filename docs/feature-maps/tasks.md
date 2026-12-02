@@ -31,7 +31,6 @@ flowchart LR
   s0 -- "button #quot;Phase checklists#quot;" --> s2
   s2 -.- s2_st0(("browse"))
   s2 --- s2_b0["checklists<br/>tests + cases"]
-  s2 --- s2_b1["phase-offer<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -245,11 +244,11 @@ agent-browser find role button text --name "Reopen" --exact
 
 ### tasks.checklists
 
-The Playbook's checklists by phase, and the offer of the new phase's checklists after a phase move.
+The Playbook's checklists by phase, each addable in full from Tasks.
 
 - Routes: none
 - Personas: `owner` write, `admin` write, `member` none
-- Catalog: TSK-009, TSK-010
+- Catalog: TSK-009
 
 Reach:
 
@@ -282,13 +281,3 @@ Phase checklists lists the Playbook checklists by phase; an import adds the prev
 - Cases: TARGET-TSK-009
 - Test: `tests/integration/tasks/templates.test.mts`: `AC:TARGET-TSK-009 an Owner or Admin browses all 20 checklists with the current phase; a Member is refused`
 - Test: `tests/integration/tasks/templates.test.mts`: `AC:TARGET-TSK-009 an import adds exactly the previewed tasks; a retry replays it and a new import skips every step already in the tasks`
-
-#### tasks.checklists#phase-offer
-
-After a real phase move, Tasks offers the new phase's checklists once; accept or decline is answered once.
-
-- Operations: tasks.readPhaseOffer, tasks.acceptPhaseOffer, tasks.declinePhaseOffer
-- Catalog: TSK-010
-- Cases: TARGET-TSK-010, PHASE-CASE-006
-- Test: `tests/integration/tasks/templates.test.mts`: `AC:PHASE-CASE-006 AC:TARGET-TSK-010 the Owner accepts a subset dated from the move, and the offer is gone`
-- Test: `tests/integration/tasks/templates.test.mts`: `AC:TARGET-TSK-010 INV-one-answer two devices answer at once: one answer commits, the other reads what it decided and a lost reply returns the same tasks`

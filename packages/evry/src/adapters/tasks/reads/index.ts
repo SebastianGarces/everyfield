@@ -14,7 +14,6 @@ import {
 	findOpenOccurrenceRequest,
 	prerequisiteCandidatesRequest,
 	previewTemplateRequest,
-	readPhaseOfferRequest,
 	relationOptionsRequest,
 	statusHistoryRequest,
 	taskStatus,
@@ -546,35 +545,6 @@ export const previewTemplate: ReadAdapter<z.infer<typeof previewTemplateRequest>
 	},
 };
 
-export const readPhaseOffer: ReadAdapter<z.infer<typeof readPhaseOfferRequest>> = {
-	operation: "tasks.readPhaseOffer",
-	description:
-		"Read the checklists offered after the church's latest phase move, or what an earlier answer decided. Not found when nothing is offered.",
-	input: readPhaseOfferRequest,
-	allowed: ownerOrAdmin,
-	async invoke(tx, actor, input): Promise<SourceResult> {
-		const offer = value(await templates.readPhaseOffer(tx, actor.authority, input));
-		if (offer.status === "none") return result("tasks.readPhaseOffer", [], []);
-		const move = { fromPhase: offer.transition.fromPhase, toPhase: offer.transition.toPhase };
-		if (offer.status === "answered")
-			return result(
-				"tasks.readPhaseOffer",
-				offer.answer.tasks.map((t) => ({
-					kind: "task" as const,
-					id: t.id,
-					label: t.title,
-					fields: { ...move, answer: offer.answer.answer, answeredAt: offer.answer.answeredAt },
-				})),
-				[],
-			);
-		return result(
-			"tasks.readPhaseOffer",
-			offer.checklists.map((k) => templateRow(k, { ...move, offered: "open" })),
-			["Wiki reading list"],
-		);
-	},
-};
-
 const receiptInput = z.strictObject({
 	receiptId: id.optional().describe("One import's receipt id; omitted lists the latest imports"),
 });
@@ -632,6 +602,5 @@ export const TASK_READS = [
 	relationOptions,
 	listTemplates,
 	previewTemplate,
-	readPhaseOffer,
 	importReceipt,
 ] as const;
