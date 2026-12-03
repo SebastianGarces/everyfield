@@ -75,6 +75,7 @@ export const taskCounts = z.strictObject({
 	byStatus: tally(taskStatus),
 	byPriority: tally(priority),
 	byCategory: tally(category),
+	byDue: z.strictObject({ overdue: count, upcoming: count, undated: count, settled: count }),
 	childTaskTotal: count,
 	childTaskComplete: count,
 	completeness: z.literal("complete"),

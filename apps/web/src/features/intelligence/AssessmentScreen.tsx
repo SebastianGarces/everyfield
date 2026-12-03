@@ -11,7 +11,6 @@ import type {
 	PlantFacts,
 } from "@everyfield/contracts/intelligence";
 import { coldStartGuidance } from "@everyfield/contracts/intelligence";
-import type { Catalog } from "@everyfield/contracts/phases";
 import {
 	ArrowRight01Icon,
 	Coins01Icon,
@@ -58,13 +57,22 @@ import { createRead, useRead } from "../../components/read.tsx";
 import { markAssessmentSeen, submitAssessmentFeedback } from "./assessment-actions.ts";
 import type { ActionOutcome } from "./assessment-model.ts";
 import { resolveAssessmentCitation } from "./fetch.ts";
-import { CRITERION, factText, newestText, QUALITY, SEVERITY_LABEL, STANDING } from "./assessment-model.ts";
+import {
+	CRITERION,
+	factText,
+	launchDistanceText,
+	newestText,
+	QUALITY,
+	SEVERITY_LABEL,
+	STANDING,
+} from "./assessment-model.ts";
+import { phaseText, SHORT_NAME } from "../phases/model.ts";
 import { OutOfDate } from "./OutOfDate.tsx";
 import { IntelligenceTabs } from "./IntelligenceTabs.tsx";
 import { loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 
-type Props = { view: AssessmentView; facts: PlantFacts; outOfDate: boolean; catalog: Catalog };
+type Props = { view: AssessmentView; facts: PlantFacts; outOfDate: boolean };
 type Point = Assessment["focus"];
 
 const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
@@ -77,9 +85,8 @@ const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
 	leadership: FavouriteIcon,
 	training: Dumbbell01Icon,
 };
-const phaseName = (catalog: Catalog, n: number) => `Phase ${n} · ${catalog.phases[n]?.name ?? ""}`;
 
-export function AssessmentScreen({ view, facts, outOfDate, catalog }: Props) {
+export function AssessmentScreen({ view, facts, outOfDate }: Props) {
 	const current = view.current;
 	return (
 		<>
@@ -88,13 +95,13 @@ export function AssessmentScreen({ view, facts, outOfDate, catalog }: Props) {
 				title="Plant Intelligence"
 				subtitle={
 					current
-						? `${phaseName(catalog, current.phase)} assessment, measured ${dayText(current.measuredOn)} against rubric ${current.rubricVersion}.`
+						? `${phaseText(current.phase)} assessment, measured ${dayText(current.measuredOn)} against rubric ${current.rubricVersion}.`
 						: "Where your church stands on the road to Launch Sunday."
 				}
 			/>
 			<IntelligenceTabs current="overview" />
 			{current ? (
-				<Current view={view} assessment={current} outOfDate={outOfDate} catalog={catalog} />
+				<Current view={view} assessment={current} outOfDate={outOfDate} />
 			) : (
 				<ColdStart view={view} facts={facts} />
 			)}
@@ -110,12 +117,10 @@ function Current({
 	view,
 	assessment: a,
 	outOfDate,
-	catalog,
 }: {
 	view: AssessmentView;
 	assessment: Assessment;
 	outOfDate: boolean;
-	catalog: Catalog;
 }) {
 	const [citation, setCitation] = useState<{ key: string; label: string } | null>(null);
 	const runId = a.runId;
@@ -150,18 +155,18 @@ function Current({
 				<div className="flex flex-col gap-3">
 					<p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2">
 						<StatusBadge status="measured" size="sm">
-							{phaseName(catalog, a.phase)} assessment
+							{phaseText(a.phase)} assessment
 						</StatusBadge>
 						<span>
 							As of {dayText(a.measuredOn)}
 							{a.ageDays ? ` · ${counted(a.ageDays, "day")} ago` : " · today"}
-							{a.daysToLaunch !== null ? ` · ${a.daysToLaunch} days to the launch date then` : ""}
+							{a.daysToLaunch !== null ? ` · ${launchDistanceText(a.daysToLaunch)}` : ""}
 						</span>
 					</p>
 					{otherPhase !== null ? (
 						<Alert tone="warning" data-current-phase={otherPhase}>
-							Your church is now in <b>{phaseName(catalog, otherPhase)}</b>. This assessment was written for Phase{" "}
-							{a.phase}, so its criteria and standings are Phase {a.phase}&apos;s, not Phase {otherPhase}&apos;s.
+							Your church is now in <b>{phaseText(otherPhase)}</b>. This assessment was written for Phase {a.phase}, so
+							its criteria and standings are Phase {a.phase}&apos;s, not Phase {otherPhase}&apos;s.
 						</Alert>
 					) : null}
 					{outOfDate ? (
@@ -208,7 +213,7 @@ function Current({
 				)}
 			</Card>
 			<Lenses lenses={a.lenses} onCite={open} />
-			<Criteria assessment={a} catalog={catalog} onCite={open} />
+			<Criteria assessment={a} onCite={open} />
 			{citation ? <CitationDialog runId={a.runId} citation={citation} onClose={() => setCitation(null)} /> : null}
 		</div>
 	);
@@ -535,23 +540,15 @@ function FactButton({ fact: e, onCite }: { fact: EvidenceFact; onCite: (key: str
 	);
 }
 
-function Criteria({
-	assessment: a,
-	catalog,
-	onCite,
-}: {
-	assessment: Assessment;
-	catalog: Catalog;
-	onCite: (key: string, label: string) => void;
-}) {
+function Criteria({ assessment: a, onCite }: { assessment: Assessment; onCite: (key: string, label: string) => void }) {
 	return (
 		<Card as="section" aria-labelledby="criteria-heading">
 			<CardHeader>
 				<CardHeading>
 					<CardTitle id="criteria-heading">Phase {a.phase} exit criteria</CardTitle>
 					<CardDescription>
-						{catalog.phases[a.phase]?.name}, as this assessment measured them on {dayText(a.measuredOn)}. Unknown is not
-						the same as not met.
+						{SHORT_NAME[a.phase]}, as this assessment measured them on {dayText(a.measuredOn)}. Unknown is not the same
+						as not met.
 					</CardDescription>
 				</CardHeading>
 			</CardHeader>

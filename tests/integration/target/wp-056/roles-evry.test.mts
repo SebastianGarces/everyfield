@@ -293,7 +293,7 @@ const TURNS: [ask: string, expected: Record<Role, unknown>, withheld: string[]][
 			admin: EVERYONE,
 			lead: EVERYONE,
 			member: EVERYONE,
-			director: [["oversight.listPlants"], "I can't find this church among your plants."],
+			director: [["oversight.listPlants"], "I can't find this church among your church plants."],
 		},
 		["Alma Reyes", "Ben Cole"],
 	],
@@ -306,7 +306,7 @@ const TURNS: [ask: string, expected: Record<Role, unknown>, withheld: string[]][
 			member: NO_PLANTS,
 			director: [
 				["oversight.listPlants"],
-				"Here is how your 2 plants look on your oversight pages:\n- **Harvest Point**: health Not shared. Launch: Not shared.\n- **Hidden Hollow**: health Not shared. Launch: Not shared.\n\nI don't rank or score plants against each other.",
+				"Here is how your 2 church plants look on your oversight pages:\n- **Harvest Point**: health Not shared. Launch: Not shared.\n- **Hidden Hollow**: health Not shared. Launch: Not shared.\n\nI don't rank or score church plants against each other.",
 			],
 		},
 		["Hidden Hollow"],

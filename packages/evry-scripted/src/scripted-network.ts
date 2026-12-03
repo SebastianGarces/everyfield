@@ -89,7 +89,7 @@ function oversightStep(t: Turn): Step {
 			const plants = rows(detail);
 			return say(
 				[
-					`[${text(detail.facts?.church)}](${text(detail.facts?.href)}) has ${counted(plants.length, "plant")} linked to both of you:`,
+					`[${text(detail.facts?.church)}](${text(detail.facts?.href)}) has ${counted(plants.length, "church plant")} linked to both of you:`,
 					...plants.map(
 						(p) =>
 							`- [${p.label}](${text(p.fields.href)}): health ${text(p.fields.health)}, ${p.fields.launchSunday ? `Launch Sunday ${text(p.fields.launchSunday)}` : `${text(p.fields.milestone)}, ${text(p.fields.milestoneProgress)}`}, linked: ${text(p.fields.linked)}.`,
@@ -101,7 +101,9 @@ function oversightStep(t: Turn): Step {
 		return say(
 			[
 				`Your network has ${counted(churches.length, "linked sending church", "linked sending churches")}:`,
-				...churches.map((c) => `- [${c.label}](${text(c.fields.href)}): ${counted(Number(c.fields.plants), "plant")}`),
+				...churches.map(
+					(c) => `- [${c.label}](${text(c.fields.href)}): ${counted(Number(c.fields.plants), "church plant")}`,
+				),
 				`Pending invitations: ${text(list.facts?.pendingInvitations)}.`,
 			].join("\n"),
 		);
@@ -114,13 +116,13 @@ function oversightStep(t: Turn): Step {
 		if (t.last?.proposalId)
 			return say(
 				refreshed
-					? `${CARD} It refreshes Network Intelligence from what plants share now. Only ${refreshed[1]} can ask for its own assessment.`
+					? `${CARD} It refreshes Network Intelligence from what church plants share now. Only ${refreshed[1]} can ask for its own assessment.`
 					: CARD,
 			);
 		if (!refreshed) return propose("organizationIntelligence.requestRefresh", {});
 		if (!plants) return read("oversight.listPlants");
 		const plant = plantNamed(captured(refreshed, 1));
-		if (!plant) return say(`I can't find ${refreshed[1]} among your plants.`);
+		if (!plant) return say(`I can't find ${refreshed[1]} among your church plants.`);
 		return propose("organizationIntelligence.requestRefresh", { plantId: plant.id });
 	}
 	const rate = RATE.exec(t.text);
@@ -142,7 +144,7 @@ function oversightStep(t: Turn): Step {
 	if (!asked) return null;
 	if (!plants) return read("oversight.listPlants");
 	const plant = plantNamed(captured(asked, 1));
-	if (!plant) return say(`I can't find ${asked[1]} among your plants.`);
+	if (!plant) return say(`I can't find ${asked[1]} among your church plants.`);
 	const view = t.of("oversight.getPlant");
 	if (!view) return read("oversight.getPlant", { plantId: plant.id });
 	const histories = t.all(HISTORY);

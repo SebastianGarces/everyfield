@@ -873,9 +873,9 @@ test("AC:TARGET-IDN-016 INV-discovery-steps: a church started through Evry carri
 	assert.deepEqual(
 		carried.rows,
 		[
-			["Agree the commitments this plant will ask of your family", null],
+			["Agree the commitments this church plant will ask of your family", null],
 			["Draft a budget for the first year", null],
-			["List the people already praying for this plant", null],
+			["List the people already praying for this church plant", null],
 			["Meet a potential coach", doneAt],
 			["Walk your target area and write down what you see", null],
 			["Write your vision and core values on one page and save it in Documents", doneAt],

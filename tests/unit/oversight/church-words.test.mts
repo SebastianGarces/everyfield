@@ -56,9 +56,13 @@ const { IntelligenceScreen } = await import("../../../apps/web/src/features/over
 const { default: Missing } = await import("../../../apps/web/src/app/(product)/(frame)/not-found.tsx");
 const { default: Failed } = await import("../../../apps/web/src/app/(product)/(frame)/error.tsx");
 
+const BARE_PLANT = /(?<!\bchurch )\bplants?\b(?! Intelligence)/i;
+let rubric: string[] = [];
 const says = (lines: readonly string[], where: string) => {
 	assert.ok(lines.length > 0, `${where} shows nothing`);
 	for (const line of lines) assert.doesNotMatch(line, /network/i, where);
+	for (const line of lines.filter((l) => !rubric.some((words) => l.includes(words))))
+		assert.doesNotMatch(line, BARE_PLANT, `${where} says church plant: ${line}`);
 };
 async function seen(element: unknown) {
 	const page = await mount(() => element, {});
@@ -208,6 +212,7 @@ const PATTERNS: IntelligencePattern[] = [
 	{ rule: "NIR-05", theme: "stalled", asOf: "2026-11-01" },
 	{ rule: "NIR-06", theme: "required_training", outstanding: 3, applicable: 5, complete: 2 },
 ].map((p, n) => intelligencePattern.parse({ ...base, ...p, key: `p${n}`, citation: citationOf(p.rule as "NIR-01") }));
+rubric = PATTERNS.flatMap((p) => [patternText(p).lines[0]!, patternText(p).nextStep]);
 const RESULTS = [
 	["gap", "gap", "slowed", "gap"],
 	["clear", "clear", "stalled", "clear"],
@@ -256,7 +261,7 @@ test("AC:TARGET-IDN-024 a sending church's plants home, plant page and Intellige
 		loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants }) };
 		const lines = await seen(await routes.NetworkPage());
 		says(lines, `plants home with ${plants.length}`);
-		assert.ok(lines.includes("Your plants"));
+		assert.ok(lines.includes("Your church plants"));
 	}
 	for (const value of PLANTS) {
 		loaded = { status: "ok", value };

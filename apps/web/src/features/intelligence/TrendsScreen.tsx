@@ -1,6 +1,5 @@
 import { dayText } from "@everyfield/contracts/common";
 import { TREND_FACTS, type AssessmentHistory } from "@everyfield/contracts/intelligence";
-import type { Catalog } from "@everyfield/contracts/phases";
 import {
 	Card,
 	CardDescription,
@@ -13,8 +12,9 @@ import {
 import { cn } from "@everyfield/ui/foundations";
 import { trendText } from "./assessment-model.ts";
 import { IntelligenceTabs } from "./IntelligenceTabs.tsx";
+import { SHORT_NAME } from "../phases/model.ts";
 
-export function TrendsScreen({ history, catalog }: { history: AssessmentHistory; catalog: Catalog }) {
+export function TrendsScreen({ history }: { history: AssessmentHistory }) {
 	return (
 		<>
 			<PageHeader
@@ -58,7 +58,7 @@ export function TrendsScreen({ history, catalog }: { history: AssessmentHistory;
 										<th scope="row" className="py-2.5 pr-4 text-left font-medium whitespace-nowrap text-ink">
 											{dayText(r.measuredOn)}
 										</th>
-										<td className="py-2.5 pr-4 whitespace-nowrap text-ink-2" title={catalog.phases[r.phase]?.name}>
+										<td className="py-2.5 pr-4 whitespace-nowrap text-ink-2" title={SHORT_NAME[r.phase]}>
 											Phase {r.phase}
 										</td>
 										{r.values.map((v, i) => {

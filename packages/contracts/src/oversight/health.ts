@@ -230,7 +230,7 @@ export function patternText(p: IntelligencePattern): {
 	const rule = RULES[p.rule];
 	const fill = (values: Record<string, string | number>) =>
 		Object.entries(values).reduce((t, [k, v]) => t.replace(`{${k}}`, String(v)), rule.template);
-	const evidence = (what: string) => `From ${counted(p.observed, "plant")} with ${what} evidence available.`;
+	const evidence = (what: string) => `From ${counted(p.observed, "church plant")} with ${what} evidence available.`;
 	const base = { nextStep: rule.nextStep };
 	switch (p.theme) {
 		case "shared_concern":
@@ -262,7 +262,7 @@ export function patternText(p: IntelligencePattern): {
 					fill({ support_count: p.support, sum_overdue_obligations: p.overdue }),
 					...(p.unowned
 						? [
-								`Of these, ${counted(p.unowned.support, "plant")} have ${p.unowned.overdue} overdue follow-up obligations with no owner.`,
+								`Of these, ${counted(p.unowned.support, "church plant")} have ${p.unowned.overdue} overdue follow-up obligations with no owner.`,
 							]
 						: []),
 				],
@@ -282,7 +282,7 @@ export function patternText(p: IntelligencePattern): {
 				title: "Required training",
 				lines: [
 					fill({ support_count: p.support, sum_outstanding_required_obligations: p.outstanding }),
-					`${p.complete} of ${p.applicable} saved required obligations are complete across these plants.`,
+					`${p.complete} of ${p.applicable} saved required obligations are complete across these church plants.`,
 				],
 				evidence: evidence("required-training"),
 			};

@@ -210,6 +210,11 @@ test("fast-check's formal step fails a branch that changes a mapped file without
 		/mapped in \.agents\/skills\/formal-permissions\/map\.json \(model formal\/permissions\/\)/,
 	);
 	assert.match(formal.detail, /Formal-model: unchanged/);
+	assert.match(
+		formal.detail,
+		/in its last paragraph, in the same block as the other trailers \(such as Co-Authored-By\), with no blank line between them/,
+	);
+	assert.doesNotMatch(formal.detail, /not in its trailer block/);
 
 	const human = fx.dev(["fast-check"]);
 	assert.equal(human.status, 1);
@@ -266,6 +271,35 @@ test("fast-check's formal step passes on a branch commit with the Formal-model: 
 		human.stdout,
 		new RegExp(`^formal +passed \\d+ ms: .*Formal-model: unchanged trailer in commit ${trailed.slice(0, 9)}`, "m"),
 	);
+});
+
+test("fast-check's formal step fails a commit whose Formal-model: unchanged line sits above a blank line before Co-Authored-By, and names that commit", () => {
+	const fx = formalFixture();
+	fx.commit(
+		{ [SESSION]: "// lockWriteAuthority\n// refactor\n" },
+		"Refactor the lock\n\nFormal-model: unchanged\n\nCo-Authored-By: A Helper <helper@example.test>",
+	);
+	const misplaced = fx.ok("rev-parse", "HEAD");
+	const formal = fx.check().step("formal");
+	assert.equal(formal.status, "failed");
+	assert.match(
+		formal.detail,
+		new RegExp(
+			`Commit ${misplaced.slice(0, 9)} has a "Formal-model: unchanged" line that is not in its trailer block.*move it into the last paragraph`,
+		),
+	);
+});
+
+test("fast-check's formal step passes a Formal-model: unchanged line in one trailer block with Co-Authored-By", () => {
+	const fx = formalFixture();
+	fx.commit(
+		{ [SESSION]: "// lockWriteAuthority\n// refactor\n" },
+		"Refactor the lock\n\nFormal-model: unchanged\nCo-Authored-By: A Helper <helper@example.test>",
+	);
+	const trailed = fx.ok("rev-parse", "HEAD");
+	const formal = fx.check().step("formal");
+	assert.equal(formal.status, "passed");
+	assert.match(formal.detail, new RegExp(`Formal-model: unchanged trailer in commit ${trailed.slice(0, 9)}`));
 });
 
 test("fast-check's formal step passes a branch that touches no mapped file and reads a second subsystem's map with no code change", () => {

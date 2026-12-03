@@ -21,6 +21,8 @@ export const SHORT_NAME: readonly string[] = [
 	"Post-launch",
 ];
 
+export const phaseText = (phase: number) => `Phase ${phase} · ${SHORT_NAME[phase] ?? ""}`;
+
 const DIRECTION_LABEL: Record<Direction, string> = {
 	forward: "Moved forward",
 	skip_forward: "Skipped ahead",

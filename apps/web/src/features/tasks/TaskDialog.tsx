@@ -16,6 +16,7 @@ import { offsetText } from "../../components/dates.ts";
 import { createTask, editTask } from "./actions.ts";
 import { AssigneePicker, reloadAssignees } from "./AssigneePicker.tsx";
 import { relationOptions } from "./fetch.ts";
+import { TitleField } from "./parts.tsx";
 import {
 	CATEGORIES,
 	CATEGORY_LABEL,
@@ -336,12 +337,7 @@ function Form({
 			onSubmit={submit}
 		>
 			<Field label="Title" error={titleError}>
-				<Input
-					value={draft.title}
-					maxLength={500}
-					autoComplete="off"
-					onChange={(e) => set({ title: e.target.value })}
-				/>
+				<TitleField value={draft.title} maxLength={500} autoComplete="off" onValue={(title) => set({ title })} />
 			</Field>
 			<Field
 				label="Description"
@@ -408,6 +404,7 @@ function Form({
 					owners={task?.followUpOwners ?? []}
 					refused={draft.ineligible}
 					viewer={viewer}
+					replacesViewer={!task && !form.draft}
 					onChange={(assigneeIds, assigneeNames) => set({ assigneeIds, assigneeNames })}
 				/>
 				<Field label="Priority">
@@ -444,6 +441,7 @@ function AssigneeField({
 	owners,
 	refused,
 	viewer,
+	replacesViewer,
 	onChange,
 }: {
 	value: string[];
@@ -453,6 +451,7 @@ function AssigneeField({
 	refused?: string;
 	owners: TaskItem["followUpOwners"];
 	viewer: Viewer;
+	replacesViewer: boolean;
 	onChange: (ids: string[], names: Record<string, string>) => void;
 }) {
 	return (
@@ -466,6 +465,7 @@ function AssigneeField({
 				purpose={followUp ? "committed_follow_up" : "any"}
 				held={heldAssignees(value, names, current, owners, refused)}
 				viewerId={viewer.accountId}
+				replaces={replacesViewer ? viewer.accountId : undefined}
 			/>
 		</Field>
 	);
