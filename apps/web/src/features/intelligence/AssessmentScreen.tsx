@@ -58,7 +58,16 @@ import { createRead, useRead } from "../../components/read.tsx";
 import { markAssessmentSeen, submitAssessmentFeedback } from "./assessment-actions.ts";
 import type { ActionOutcome } from "./assessment-model.ts";
 import { resolveAssessmentCitation } from "./fetch.ts";
-import { CRITERION, factText, newestText, QUALITY, SEVERITY_LABEL, STANDING } from "./assessment-model.ts";
+import {
+	CRITERION,
+	factText,
+	launchDistanceText,
+	newestText,
+	QUALITY,
+	SEVERITY_LABEL,
+	STANDING,
+} from "./assessment-model.ts";
+import { phaseText, SHORT_NAME } from "../phases/model.ts";
 import { OutOfDate } from "./OutOfDate.tsx";
 import { IntelligenceTabs } from "./IntelligenceTabs.tsx";
 import { loadProblem, failedIcon } from "../../components/read-failed.ts";
@@ -77,7 +86,6 @@ const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
 	leadership: FavouriteIcon,
 	training: Dumbbell01Icon,
 };
-const phaseName = (catalog: Catalog, n: number) => `Phase ${n} · ${catalog.phases[n]?.name ?? ""}`;
 
 export function AssessmentScreen({ view, facts, outOfDate, catalog }: Props) {
 	const current = view.current;
@@ -88,7 +96,7 @@ export function AssessmentScreen({ view, facts, outOfDate, catalog }: Props) {
 				title="Plant Intelligence"
 				subtitle={
 					current
-						? `${phaseName(catalog, current.phase)} assessment, measured ${dayText(current.measuredOn)} against rubric ${current.rubricVersion}.`
+						? `${phaseText(current.phase)} assessment, measured ${dayText(current.measuredOn)} against rubric ${current.rubricVersion}.`
 						: "Where your church stands on the road to Launch Sunday."
 				}
 			/>
@@ -150,17 +158,17 @@ function Current({
 				<div className="flex flex-col gap-3">
 					<p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2">
 						<StatusBadge status="measured" size="sm">
-							{phaseName(catalog, a.phase)} assessment
+							{phaseText(a.phase)} assessment
 						</StatusBadge>
 						<span>
 							As of {dayText(a.measuredOn)}
 							{a.ageDays ? ` · ${counted(a.ageDays, "day")} ago` : " · today"}
-							{a.daysToLaunch !== null ? ` · ${a.daysToLaunch} days to the launch date then` : ""}
+							{a.daysToLaunch !== null ? ` · ${launchDistanceText(a.daysToLaunch)}` : ""}
 						</span>
 					</p>
 					{otherPhase !== null ? (
 						<Alert tone="warning" data-current-phase={otherPhase}>
-							Your church is now in <b>{phaseName(catalog, otherPhase)}</b>. This assessment was written for Phase{" "}
+							Your church is now in <b>{phaseText(otherPhase)}</b>. This assessment was written for Phase{" "}
 							{a.phase}, so its criteria and standings are Phase {a.phase}&apos;s, not Phase {otherPhase}&apos;s.
 						</Alert>
 					) : null}
@@ -550,7 +558,7 @@ function Criteria({
 				<CardHeading>
 					<CardTitle id="criteria-heading">Phase {a.phase} exit criteria</CardTitle>
 					<CardDescription>
-						{catalog.phases[a.phase]?.name}, as this assessment measured them on {dayText(a.measuredOn)}. Unknown is not
+						{SHORT_NAME[a.phase]}, as this assessment measured them on {dayText(a.measuredOn)}. Unknown is not
 						the same as not met.
 					</CardDescription>
 				</CardHeading>

@@ -63,12 +63,12 @@ export async function loadAssessment(
 
 export async function loadTrends(
 	authority: RequestActor,
-): Promise<Loaded<{ history: AssessmentHistory; catalog: Catalog }>> {
+): Promise<Loaded<{ history: AssessmentHistory }>> {
 	const db = requestDatabase();
 	try {
-		const [history, catalog] = await Promise.all([assessments.readHistory(db, authority, {}), readCatalog()]);
+		const history = await assessments.readHistory(db, authority, {});
 		if (history.status !== "ok") return { status: "denied" };
-		return { status: "ok", value: { history: history.value, catalog } };
+		return { status: "ok", value: { history: history.value } };
 	} catch (error) {
 		if (!isTransient(error))
 			throw unexpected({ component: "plant-intelligence", what: "trends", outcome: "read_failed" }, error);

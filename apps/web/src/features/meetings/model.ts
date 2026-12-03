@@ -61,6 +61,23 @@ export function evaluationIssues(issues: readonly Issue[]): EvaluationIssues {
 	return out;
 }
 
+const CORE_GROUP_START = "Vision meetings are how a core group starts. The Playbook suggests one every 14 days.";
+
+const NO_MEETINGS_BY_PHASE = [
+	CORE_GROUP_START,
+	CORE_GROUP_START,
+	"Orientations and team meetings turn your core group into a launch team. Plan one to bring people onto the eight teams.",
+	"Team meetings are where your ministry teams train for launch. Plan one to get a team ready.",
+	"Pre-launch practice services test your teams and systems before Launch Sunday. Plan one to rehearse the day.",
+	"A team meeting walks every team through Launch Sunday before it comes, and another holds the debrief after it.",
+	"Team meetings and orientations keep your teams in a weekly rhythm and bring new people onto them after launch.",
+] as const;
+
+export const NO_MEETINGS_READ_ONLY = "When an Owner or Admin plans a meeting, it appears here.";
+
+export const noMeetingsText = (phase: number | null): string =>
+	NO_MEETINGS_BY_PHASE[phase ?? 1] ?? CORE_GROUP_START;
+
 export const TYPES = ["vision_meeting", "orientation", "team_meeting", "prelaunch_practice"] as const;
 export const TYPE_LABEL: Record<MeetingType, string> = {
 	vision_meeting: "Vision meeting",
