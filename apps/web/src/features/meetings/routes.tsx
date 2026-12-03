@@ -86,7 +86,23 @@ export async function CheckInPage({ params: route }: { params: Promise<{ meeting
 	const loaded = await loadCheckIn(viewer, id.data);
 	if (loaded.status === "missing") notFound();
 	if (loaded.status === "found" && !canWrite(viewer) && !loaded.attendance?.viewerCanMarkAttendance)
-		redirect(`/meetings/${id.data}`);
+		return (
+			<main className="mx-auto flex min-h-dvh max-w-[560px] flex-col justify-center px-4">
+				<StatePanel
+					tone="lock"
+					title="Check-in is for the people taking attendance"
+					headingLevel="h1"
+					actions={
+						<IntentLink href={`/meetings/${id.data}`} className={buttonVariants({ variant: "primary" })}>
+							Back to the meeting
+						</IntentLink>
+					}
+				>
+					The Owner and Admins mark who came, and so does the team leader at a team meeting. You can still open the
+					meeting itself. Nothing was changed.
+				</StatePanel>
+			</main>
+		);
 	if (loaded.status === "failed")
 		return (
 			<main className="mx-auto flex min-h-dvh max-w-[560px] flex-col justify-center px-4">

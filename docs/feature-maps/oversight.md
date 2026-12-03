@@ -7,7 +7,7 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   rail(["rail"])
   s0["oversight.plants<br/>/network /network/plants/[plantId]"]
-  rail -- "Plants" --> s0
+  rail -- "Church plants" --> s0
   s0 -.- s0_st0(("network"))
   s0 -.- s0_st1(("sending-church"))
   s0 -.- s0_st2(("plant"))
@@ -41,32 +41,32 @@ An organization's plant directory and each linked plant's view: phase, Launch Su
 
 Reach:
 
-- Rail "Plants" for `network`, `graceOwner`, `hillOwner`, `graceDirector`
+- Rail "Church plants" for `network`, `graceOwner`, `hillOwner`, `graceDirector`
 
 States:
 
-- **network**: heading "Harvest Network (QA)"; region "Plants"; link containing "Harvest Point (QA)"; navigation "Network views". As `network`, on the QA seed:
+- **network**: heading "Harvest Network (QA)"; region "Church plants"; link containing "Harvest Point (QA)"; navigation "Network views". As `network`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/network"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Harvest Network (QA)" --exact
-agent-browser find role region text --name "Plants" --exact
+agent-browser find role region text --name "Church plants" --exact
 agent-browser find role link text --name "Harvest Point (QA)"
 agent-browser find role navigation text --name "Network views" --exact
 ```
 
-- **sending-church**: heading "Grace Austin (QA)"; region "Your plants"; link containing "Harvest Point (QA)". As `graceOwner`, on the QA seed:
+- **sending-church**: heading "Grace Austin (QA)"; region "Your church plants"; link containing "Harvest Point (QA)". As `graceOwner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/network"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Grace Austin (QA)" --exact
-agent-browser find role region text --name "Your plants" --exact
+agent-browser find role region text --name "Your church plants" --exact
 agent-browser find role link text --name "Harvest Point (QA)"
 ```
 
-- **plant**: heading "Harvest Point (QA)"; text "Planned Launch Sunday"; text "Plant health". As `network`, on the QA seed:
+- **plant**: heading "Harvest Point (QA)"; text "Planned Launch Sunday"; text "Health". As `network`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/network"
@@ -75,7 +75,7 @@ agent-browser find role link click --name "Harvest Point (QA)"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Harvest Point (QA)" --exact
 agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Planned Launch Sunday\")"
-agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Plant health\")"
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Health\")"
 ```
 
 - **not-available**: heading "This page is not available". As `owner`, on the QA seed:
@@ -173,7 +173,7 @@ agent-browser find role region text --name "Linked sending churches" --exact
 agent-browser find role link text --name "Grace Austin (QA)"
 ```
 
-- **church**: heading "Grace Austin (QA)"; text containing "Plants linked to both"; link containing "Harvest Point (QA)". As `hillOwner`, on the QA seed:
+- **church**: heading "Grace Austin (QA)"; text containing "Church plants linked to both"; link containing "Harvest Point (QA)". As `hillOwner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/network/sending-churches"
@@ -181,7 +181,7 @@ agent-browser wait --load networkidle
 agent-browser find role link click --name "Grace Austin (QA)"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Grace Austin (QA)" --exact
-agent-browser wait --text "Plants linked to both"
+agent-browser wait --text "Church plants linked to both"
 agent-browser find role link text --name "Harvest Point (QA)"
 ```
 
@@ -207,7 +207,7 @@ A linked sending church opens its plants that are linked to both, each with what
 agent-browser find role link click --name "Grace Austin (QA)"
 agent-browser wait --load networkidle
 agent-browser wait --url "**/network/sending-churches/*"
-agent-browser wait --text "Plants linked to both"
+agent-browser wait --text "Church plants linked to both"
 ```
 
 ### oversight.intelligence
@@ -240,18 +240,18 @@ agent-browser find role button text --name "Refresh" --exact
 agent-browser find role link text --name "Sending churches" --exact
 ```
 
-- **sending-church**: button "Refresh"; link "Your plants". As `graceOwner`, on the QA seed:
+- **sending-church**: button "Refresh"; link "Your church plants". As `graceOwner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/network/intelligence"
 agent-browser wait --load networkidle
 agent-browser find role button text --name "Refresh" --exact
-agent-browser find role link text --name "Your plants" --exact
+agent-browser find role link text --name "Your church plants" --exact
 ```
 
 #### oversight.intelligence#refresh
 
-Refresh runs the network rubric on what the plants share now and keeps the run, which reads back after a reload.
+Refresh runs the network rubric on what the church plants share now and keeps the run, which reads back after a reload.
 
 - Operations: organizationIntelligence.requestRefresh, organizationIntelligence.read
 - Catalog: PI-043

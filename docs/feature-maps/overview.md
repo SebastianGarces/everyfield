@@ -26,8 +26,9 @@ flowchart LR
   s1 -.- s1_st0(("list (manual)"))
   s1 -.- s1_st1(("all-handled (manual)"))
   s1 -.- s1_st2(("member"))
-  s1 -.- s1_st3(("loading (manual)"))
-  s1 -.- s1_st4(("overview-loading (manual)"))
+  s1 -.- s1_st3(("nothing-due"))
+  s1 -.- s1_st4(("loading (manual)"))
+  s1 -.- s1_st5(("overview-loading (manual)"))
   s1 --- s1_b0["intro<br/>tests + cases"]
   s1 --- s1_b1["bulk-answer<br/>tests + cases"]
   s1 --- s1_b2["add<br/>tests + cases"]
@@ -181,12 +182,23 @@ States:
 
 - **list**: heading "Catch up"; text "Steps from earlier phases, in case you want them. All optional. Mark what's done, skip what doesn't fit, or add anything you still want to do."; button "Close Catch up". Not scripted: an Owner or Admin of a church plant declared at a later phase in onboarding (or moved forward past a phase); open Overview and choose Open Catch up, or Catch up on earlier phases, in Up next.
 - **all-handled**: text "You're all caught up. Nothing left from earlier phases.". Not scripted: as for list, after every step is marked, set aside or added.
-- **member**: no text "Steps from earlier phases, in case you want them. All optional. Mark what's done, skip what doesn't fit, or add anything you still want to do."; no text "Close Catch up". As `member`, on the QA seed:
+- **member**: heading "Catch up is for Owners and Admins"; link "Back to Overview"; no text "Close Catch up". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/overview/catch-up"
 agent-browser wait --load networkidle
-agent-browser wait --fn "!document.body.innerText.includes(\"Steps from earlier phases, in case you want them. All optional. Mark what's done, skip what doesn't fit, or add anything you still want to do.\")"
+agent-browser find role heading text --name "Catch up is for Owners and Admins" --exact
+agent-browser find role link text --name "Back to Overview" --exact
+agent-browser wait --fn "!document.body.innerText.includes(\"Close Catch up\")"
+```
+
+- **nothing-due**: heading "Nothing to catch up on"; link "Back to Overview"; no text "Close Catch up". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/overview/catch-up"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "Nothing to catch up on" --exact
+agent-browser find role link text --name "Back to Overview" --exact
 agent-browser wait --fn "!document.body.innerText.includes(\"Close Catch up\")"
 ```
 

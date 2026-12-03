@@ -209,10 +209,15 @@ test("AC:EVRY-FAMILY-ORGANIZATION-INTELLIGENCE an organization reads patterns of
 				rowsOf(got).map((r) => [r.fields.plants, r.fields.evidence]),
 				level === "region"
 					? []
-					: [["Harvest Point, Redeemer Church", "From 2 plants with first-adult-acquisition evidence available."]],
+					: [
+							[
+								"Harvest Point, Redeemer Church",
+								"From 2 church plants with first-adult-acquisition evidence available.",
+							],
+						],
 				level,
 			);
-			assert.match(got.facts.patternRule, /two or more distinct plants/);
+			assert.match(got.facts.patternRule, /two or more distinct church plants/);
 			assert.match(got.facts.groups, /Hill Country Church \(Not shared\)/);
 		}
 		const region = await w.look(who, "organizationIntelligence.read", { level: "region" });

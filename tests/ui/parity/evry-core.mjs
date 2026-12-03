@@ -436,7 +436,7 @@ async function oversight(s) {
 		.getByRole("link", { name: /^Harvest Point \(QA\)/ })
 		.click();
 	await s.page.waitForURL(/\/network\/plants\/[0-9a-f-]{36}/);
-	await s.sees("Plant health");
+	await s.sees("Health");
 	const region = async (name) =>
 		(await s.main().getByRole("region", { name, exact: true }).innerText()).replace(/\s+/g, " ");
 	return {
@@ -493,7 +493,7 @@ const DIRECTOR_READS = DIRECTORS.map((role) =>
 				meetings && page.meetings.toLowerCase().includes(meetings.toLowerCase()),
 				`${meetings} is not on the page: ${page.meetings}`,
 			);
-			assert.match(answers.messages, /doesn't show a plant's messages/);
+			assert.match(answers.messages, /doesn't show a church plant's messages/);
 			await s.shot("evry-oversight");
 		},
 	),
@@ -912,7 +912,7 @@ const LIST_ROWS = [
 				await s.main().getByRole("searchbox", { name: "Search tasks by title" }).fill("Order welcome cards");
 				await s.page.waitForLoadState("networkidle");
 				await s.page.waitForTimeout(600);
-				const [, shown = "0"] = /(\d+) open tasks? match the filters/.exec(await s.text()) ?? [];
+				const [, shown = "0"] = /(\d+) open tasks? match(?:es)? the filters/.exec(await s.text()) ?? [];
 				const { answer } = await ask(s, 'Find the task titled "Order welcome cards"');
 				const [, listed = "0"] = /\bTasks (\d+) tasks?\b/.exec(answer) ?? [];
 				assert.equal(Number(listed), Number(shown), answer);

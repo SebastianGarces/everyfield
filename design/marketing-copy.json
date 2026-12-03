@@ -539,7 +539,7 @@
           "error": "Enter your role."
         },
         "plants": {
-          "label": "Plants you send or support",
+          "label": "Church plants you send or support",
           "optional": true,
           "help": "A rough number is fine.",
           "error": "Enter a whole number, such as 4."
@@ -547,7 +547,7 @@
         "message": {
           "label": "What would you like to talk about?",
           "optional": true,
-          "help": "Tell us about your plants or what you want to see."
+          "help": "Tell us about your church plants or what you want to see."
         }
       },
       "organization": {

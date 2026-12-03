@@ -114,7 +114,7 @@ async function plantCounts(s) {
 		.getByRole("link", { name: /^Harvest Point \(QA\)/ })
 		.click();
 	await s.page.waitForURL(/\/network\/plants\/[0-9a-f-]{36}/);
-	await s.sees("Plant health");
+	await s.sees("Health");
 	return s.text();
 }
 

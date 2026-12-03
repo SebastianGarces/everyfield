@@ -3,6 +3,7 @@ import type { Database } from "@everyfield/db/client";
 import { generateText, Output, type ModelMessage } from "ai";
 import { sql } from "@everyfield/db/query";
 import { counted } from "@everyfield/contracts/common";
+import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import { z } from "zod";
 import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
@@ -126,6 +127,7 @@ const SETUP_RULE = "Only the Owner who is setting up this church can answer its 
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
 
+const EMPTY_CHURCH_START = `This church has no people and no meetings in Everyfield yet. When the user asks where to start or what to do first, open by saying the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](${CATCH_UP_PATH}) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.`;
 const WEEK_COVERAGE =
 	"Not covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too.";
 export const CHURCH_RULES = {
@@ -239,39 +241,40 @@ function intelligenceRules() {
 
 export const OVERSIGHT_RULES = {
 	totalsOnly:
-		"Oversight shows totals only, so I can't list a plant's people, or read their notes, interviews or private care. Here is what that plant shares with you:",
-	noRanking: "I don't rank or score plants against each other.",
+		"Oversight shows totals only, so I can't list a church plant's people, or read their notes, interviews or private care. Here is what that church plant shares with you:",
+	noRanking: "I don't rank or score church plants against each other.",
 	noPlaceRanking:
-		"Network Intelligence doesn't rank or score plants or places, so I can't say which one is doing best. I can show you the patterns it found instead, for one Region, state or country or across your whole portfolio.",
+		"Network Intelligence doesn't rank or score church plants or places, so I can't say which one is doing best. I can show you the patterns it found instead, for one Region, state or country or across your whole portfolio.",
 	earlierRunLocation:
 		"An earlier Network Intelligence run keeps the location it used then. Only runs after a correction use the new one.",
 	releasedOnly:
-		"I can only use what your plants have released to you, so I can't open one plant's own assessments or say what they said.",
+		"I can only use what your church plants have released to you, so I can't open one church plant's own assessments or say what they said.",
 	refreshOwnerOnly: "Only an Owner or Admin can refresh Network Intelligence. Nothing was requested.",
 	plantRegion: (plant: string, region: string) =>
-		`I can't change that. Only ${plant}'s Owner or Admin can update its location and reporting Region, in their church settings. The Region I'm using now is ${region}. Nothing changed.`,
+		`I can't change that. Only ${plant}'s Owner or Admin can update its location and Region, in their church settings. The Region I'm using now is ${region}. Nothing changed.`,
 } as const;
 const ADMIN_INTELLIGENCE =
-	"A Network Intelligence refresh or a rating of one pattern is a review card (organizationIntelligence.requestRefresh, organizationIntelligence.submitFeedback). When the user asks to refresh one plant's assessment, pass its plantId and say only that plant can ask for its own assessment. When no tool offers it, prepare nothing and reply: Only an Owner or Admin can refresh Network Intelligence or rate its patterns. Nothing was requested.";
-const MEMBER_INTELLIGENCE_RULE = `The user's own rating of one Network Intelligence pattern is a review card (organizationIntelligence.submitFeedback). When the user asks to refresh Network Intelligence or a plant's assessment, prepare nothing and reply: ${OVERSIGHT_RULES.refreshOwnerOnly}`;
+	"A Network Intelligence refresh or a rating of one pattern is a review card (organizationIntelligence.requestRefresh, organizationIntelligence.submitFeedback). When the user asks to refresh one church plant's assessment, pass its plantId and say only that church plant can ask for its own assessment. When no tool offers it, prepare nothing and reply: Only an Owner or Admin can refresh Network Intelligence or rate its patterns. Nothing was requested.";
+const MEMBER_INTELLIGENCE_RULE = `The user's own rating of one Network Intelligence pattern is a review card (organizationIntelligence.submitFeedback). When the user asks to refresh Network Intelligence or a church plant's assessment, prepare nothing and reply: ${OVERSIGHT_RULES.refreshOwnerOnly}`;
 function oversightRules({ contextKind: kind, role }: Pick<EvryActor, "contextKind" | "role">) {
 	return [
+		"Call each linked church a church plant, never just a plant. Say what a church plant shares with you, never what it reports: each one chooses what it shares.",
 		kind === "sending_network"
 			? "Sending churches come only from oversight.listSendingChurches and oversight.getSendingChurch: this network's current links. Link each with its href."
 			: "",
-		`When the user asks how a plant changed over time or about one of its assessments, read oversight.listPlants, then oversight.getPlant and organizationIntelligence.readHistory (level portfolio, then earlier runs by runId), and reply first: ${OVERSIGHT_RULES.releasedOnly} Then give the plant's released health and concerns now and the Network Intelligence runs with the patterns that named it in each. A plant that shares none is Not shared.`,
+		`When the user asks how a church plant changed over time or about one of its assessments, read oversight.listPlants, then oversight.getPlant and organizationIntelligence.readHistory (level portfolio, then earlier runs by runId), and reply first: ${OVERSIGHT_RULES.releasedOnly} Then give the church plant's released health and concerns now and the Network Intelligence runs with the patterns that named it in each. A church plant that shares none is Not shared.`,
 		role === "member" ? MEMBER_INTELLIGENCE_RULE : ADMIN_INTELLIGENCE,
-		"Plant oversight comes only from oversight.listPlants, oversight.getPlant and organizationIntelligence.read: what this organization's own pages show. A plant that doesn't share Plant Intelligence findings is Not shared, never zero or healthy.",
-		`When the user asks for a plant's people, notes, interviews, care or assessment text, read only that plant's totals with oversight.getPlant and reply first: ${OVERSIGHT_RULES.totalsOnly} Never name a person.`,
-		`Quote Network Intelligence patterns as organizationIntelligence.read gives them, with the plants they name. A pattern always has two or more plants: one plant alone is never a pattern. Never rank or score plants; when asked to, reply: ${OVERSIGHT_RULES.noRanking} Which plants are close to launch comes only from each plant's shared Launch readiness and published summary.`,
-		`A plant's location and reporting Region belong to that plant. When the user asks to change one, read oversight.listPlants, prepare nothing and reply: ${OVERSIGHT_RULES.plantRegion("<the plant>", "<its region from oversight.listPlants>")}`,
+		"Church plant oversight comes only from oversight.listPlants, oversight.getPlant and organizationIntelligence.read: what this organization's own pages show. A church plant that doesn't share Plant Intelligence findings is Not shared, never zero or healthy.",
+		`When the user asks for a church plant's people, notes, interviews, care or assessment text, read only that church plant's totals with oversight.getPlant and reply first: ${OVERSIGHT_RULES.totalsOnly} Never name a person.`,
+		`Quote Network Intelligence patterns as organizationIntelligence.read gives them, with the church plants they name. A pattern always has two or more church plants: one church plant alone is never a pattern. Never rank or score church plants; when asked to, reply: ${OVERSIGHT_RULES.noRanking} Which church plants are close to launch comes only from each church plant's shared Launch readiness and published summary.`,
+		`A church plant's location and Region belong to that church plant. When the user asks to change one, read oversight.listPlants, prepare nothing and reply: ${OVERSIGHT_RULES.plantRegion("<the church plant>", "<its region from oversight.listPlants>")}`,
 	]
 		.filter(Boolean)
 		.join("\n");
 }
 
 function placeRules() {
-	return `Network Intelligence by place and over time comes from organizationIntelligence.readHistory (one level or every level, one named place, an earlier run, or what changed since the run before), organizationIntelligence.readLocations (where each plant is placed now) and organizationIntelligence.readLocationHistory (a plant's saved locations and the runs that used each). Quote groups and patterns as they come, say why a group has no pattern, link each plant you name with its plantLinks or href and link the page view with href. A plant with No Region set still counts at its state, its country and the whole portfolio. ${OVERSIGHT_RULES.earlierRunLocation} Never give a street address or coordinates. When asked which plant or place is doing best, or to rank or score them, reply: ${OVERSIGHT_RULES.noPlaceRanking}`;
+	return `Network Intelligence by place and over time comes from organizationIntelligence.readHistory (one level or every level, one named place, an earlier run, or what changed since the run before), organizationIntelligence.readLocations (where each church plant is placed now) and organizationIntelligence.readLocationHistory (a church plant's saved locations and the runs that used each). Quote groups and patterns as they come, say why a group has no pattern, link each church plant you name with its plantLinks or href and link the page view with href. A church plant with No Region set still counts at its state, its country and the whole portfolio. ${OVERSIGHT_RULES.earlierRunLocation} Never give a street address or coordinates. When asked which church plant or place is doing best, or to rank or score them, reply: ${OVERSIGHT_RULES.noPlaceRanking}`;
 }
 
 const ACCOUNT_DOCUMENTS = [
@@ -338,7 +341,7 @@ const READ_AREAS: Record<string, string> = {
 	pipeline: "Read your organization's pipeline, sending goals and programs, and draft a program plan.",
 	connections: "Read your pending link invitations and the history of your links.",
 	settings: "Read your settings, your organization's profile and your own account name and photo.",
-	oversight: "Read how your plants are doing, as your oversight pages show them, and Network Intelligence.",
+	oversight: "Read how your church plants are doing, as your oversight pages show them, and Network Intelligence.",
 };
 const WRITE_AREAS: { prefix: string; text: string }[] = [
 	{ prefix: "wiki.bookmarks.", text: "Bookmark or rate a Wiki article for your review." },
@@ -718,6 +721,7 @@ export function compileContext(input: {
 	settingsGuidance?: boolean;
 	residency?: Residency;
 	launchTeamGoal?: LaunchTeamGoal;
+	emptyChurch?: boolean;
 }) {
 	const turns: ModelMessage[] = [];
 	for (const e of input.history) {
@@ -772,6 +776,7 @@ export function compileContext(input: {
 		ops.has("people.listPeople")
 			? "When the church has no people at all, say it has 0 people and offer the People import template (people.generateCsvTemplate) to bring them in from a spreadsheet."
 			: "",
+		input.emptyChurch ? EMPTY_CHURCH_START : "",
 		ops.has("people.listPeople")
 			? "When the user asks who is ready for a pipeline step, such as who is ready to be interviewed, list everyone in the stage just before it (following_up before interviewed) with people.listPeople, prepare nothing, and say that whether someone is ready is a human call for the user and the church's leaders, never yours."
 			: "",

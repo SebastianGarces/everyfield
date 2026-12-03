@@ -5,14 +5,33 @@ import {
 	pipelineDuty,
 } from "@everyfield/contracts/access";
 import { owner, type Owner, type sessionId } from "@everyfield/contracts/common";
-import { alias, and, eq, isNull, sql, type SQL } from "@everyfield/db/query";
+import { and, eq, isNull, sql, type SQL } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import "server-only";
 import { z } from "zod";
 import { currentActor, liveOwner, liveRead, observedActor, type WriteTx } from "./session.ts";
 
-const development_enrollment_e = alias(tables.development_enrollment, "e");
-const development_program_p = alias(tables.development_program, "p");
+const responsibleFor = (organizationId: SQL, personId: SQL, seatId: string) =>
+	sql<boolean>`EXISTS(SELECT FROM pipeline_person dp WHERE dp.organization_id=${organizationId}
+ AND dp.person_id=${personId} AND dp.responsible_seat_id=${seatId}::uuid)`;
+
+const directs = (organizationId: SQL, personId: SQL, seatId: string) =>
+	sql<boolean>`EXISTS(SELECT FROM development_enrollment de JOIN development_program dg
+ ON dg.id=de.program_id AND dg.organization_id=de.organization_id WHERE de.organization_id=${organizationId}
+ AND de.person_id=${personId} AND de.status='active' AND dg.director_seat_id=${seatId}::uuid)`;
+
+export const seesLinkedPerson = (
+	actor: { context: { kind: string; role?: string; seatId?: string } },
+	organizationId: SQL,
+	accountId: SQL,
+) => {
+	if (actor.context.kind !== "seat" || !actor.context.seatId) return sql<boolean>`false`;
+	if (isAdministrator(actor)) return sql<boolean>`true`;
+	const seat = actor.context.seatId;
+	return sql<boolean>`EXISTS(SELECT FROM person lp WHERE lp.tenant_id=${organizationId} AND lp.organization_id=${organizationId}
+ AND lp.plant_id IS NULL AND lp.state='live' AND lp.linked_account_id=${accountId}
+ AND (${responsibleFor(organizationId, sql`lp.id`, seat)} OR ${directs(organizationId, sql`lp.id`, seat)}))`;
+};
 
 export async function readPipelinePerson(
 	tx: WriteTx,
@@ -44,44 +63,13 @@ export async function readPipelinePerson(
 	if (person.length !== 1) return unavailable();
 	const duties: z.input<typeof pipelineDuty>[] = [];
 	if (isAdministrator(actor)) duties.push({ kind: "organization_administration", canReadStaffNotes: true });
-	const staff = await tx
-		.select({ id: tables.pipeline_person.id })
-		.from(tables.pipeline_person)
-		.where(
-			and(
-				and(
-					eq(tables.pipeline_person.organization_id, selected.id),
-					eq(tables.pipeline_person.person_id, input.data.personId),
-				),
-				eq(tables.pipeline_person.responsible_seat_id, actor.context.seatId),
-			),
-		);
-
-	if (staff.length) duties.push({ kind: "responsible_staff", canReadStaffNotes: true });
-	const director = await tx
-		.select({ id: development_enrollment_e.id })
-		.from(development_enrollment_e)
-		.innerJoin(
-			development_program_p,
-			and(
-				eq(development_program_p.id, development_enrollment_e.program_id),
-				eq(development_program_p.organization_id, development_enrollment_e.organization_id),
-			),
-		)
-		.where(
-			and(
-				and(
-					and(
-						eq(development_enrollment_e.organization_id, selected.id),
-						eq(development_enrollment_e.person_id, input.data.personId),
-					),
-					eq(development_enrollment_e.status, "active"),
-				),
-				eq(development_program_p.director_seat_id, actor.context.seatId),
-			),
-		);
-
-	if (director.length) duties.push({ kind: "program_director", canReadStaffNotes: false });
+	const held = await tx.execute<{ responsible: boolean; director: boolean }>(
+		sql`SELECT ${responsibleFor(sql`${selected.id}::uuid`, sql`${input.data.personId}::uuid`, actor.context.seatId)} AS responsible,
+		${directs(sql`${selected.id}::uuid`, sql`${input.data.personId}::uuid`, actor.context.seatId)} AS director`,
+	);
+	const [staff, director] = [held.rows[0]?.responsible === true, held.rows[0]?.director === true];
+	if (staff) duties.push({ kind: "responsible_staff", canReadStaffNotes: true });
+	if (director) duties.push({ kind: "program_director", canReadStaffNotes: false });
 	return duties.length
 		? ({ status: "allowed", organization: selected, personId: input.data.personId, duties } satisfies z.output<
 				typeof pipelineAccessResult
