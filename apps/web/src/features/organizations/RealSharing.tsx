@@ -40,8 +40,8 @@ export type SharingPageData = {
 const INTRO: Record<SharingPageData["kind"], string> = {
 	plant: "Choose who your church works with. Names and personal details are never shared.",
 	discovery: "Sending churches and networks you are connected with while you explore planting.",
-	sending_church: "Churches connected with you, the networks you work with, and what you share with each.",
-	sending_network: "Churches and sending churches connected with your network.",
+	sending_church: "Churches, networks and people connected with you, and what you share with each.",
+	sending_network: "Churches, sending churches and people connected with your network.",
 	account: "What you share from your residency. Only you can change it.",
 };
 

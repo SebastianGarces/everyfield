@@ -30,7 +30,7 @@ export const CATALOG: Catalog = {
 			key: "discernment-and-preparation",
 			name: "Discernment & Preparation",
 			description:
-				"The work that happens before anyone is gathered — prayer, ground work and the commitments this plant will ask for.",
+				"The work that happens before anyone is gathered — prayer, ground work and the commitments this church plant will ask for.",
 			phase: 0,
 			category: "administrative",
 			items: [

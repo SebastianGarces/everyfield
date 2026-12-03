@@ -323,7 +323,7 @@ test("AC:NI-001 AC:NI-033 AC:NI-037 two distinct released contributors make a pa
 
 const groupRows = async (who: { session: string }, level: Level) =>
 	(await evryHistory(who, { level })).rows.filter((r) => r.fields.row === "group").map((r) => r.fields);
-const ONE_PLANT = "Only one plant here shares findings, and one plant alone isn't a pattern.";
+const ONE_PLANT = "Only one church plant here shares findings, and one church plant alone isn't a pattern.";
 
 test("AC:NI-002 AC:NI-012 AC:NI-041 one relevant contributor is a named row and never a pattern, at the whole organization, its metro and its state; findings off is Not shared", async () => {
 	const o = await org("Singleton Network");

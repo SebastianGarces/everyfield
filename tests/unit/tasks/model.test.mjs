@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
 	bulkActions,
 	countsAfter,
+	openTasksText,
 	dueInputOf,
 	heldAssignees,
 	listRequest,
@@ -99,11 +100,18 @@ test("INV-counts: a confirmed change moves one task between tallies; a deleted t
 		byStatus: [{ value: "not_started", count: 2 }],
 		byPriority: [{ value: "medium", count: 2 }],
 		byCategory: [{ value: "general", count: 2 }],
+		byDue: { overdue: 0, upcoming: 2, undated: 0, settled: 0 },
 		childTaskTotal: 0,
 		childTaskComplete: 0,
 		completeness: "complete",
 	};
-	const before = { status: "not_started", priority: "medium", category: "general" };
+	const before = {
+		status: "not_started",
+		priority: "medium",
+		category: "general",
+		overdue: false,
+		due: { kind: "local_date", date: "2026-12-10" },
+	};
 	const done = countsAfter(counts, before, { ...before, status: "complete" });
 	assert.deepEqual(done, {
 		...counts,
@@ -111,6 +119,7 @@ test("INV-counts: a confirmed change moves one task between tallies; a deleted t
 			{ value: "not_started", count: 1 },
 			{ value: "complete", count: 1 },
 		],
+		byDue: { overdue: 0, upcoming: 1, undated: 0, settled: 1 },
 	});
 	const gone = countsAfter(done, { ...before, status: "complete" }, null);
 	assert.deepEqual(gone, {
@@ -119,7 +128,18 @@ test("INV-counts: a confirmed change moves one task between tallies; a deleted t
 		byStatus: [{ value: "not_started", count: 1 }],
 		byPriority: [{ value: "medium", count: 1 }],
 		byCategory: [{ value: "general", count: 1 }],
+		byDue: { overdue: 0, upcoming: 1, undated: 0, settled: 0 },
 	});
+	const undated = countsAfter(gone, before, { ...before, due: { kind: "undated" }, overdue: null });
+	assert.deepEqual(undated.byDue, { overdue: 0, upcoming: 0, undated: 1, settled: 0 });
+});
+
+test("INV-count-line: the open count agrees with its verb, filtered or not", () => {
+	assert.equal(openTasksText(1, true), "open task matches the filters");
+	assert.equal(openTasksText(3, true), "open tasks match the filters");
+	assert.equal(openTasksText(0, true), "open tasks match the filters");
+	assert.equal(openTasksText(1, false), "open task");
+	assert.equal(openTasksText(114, false), "open tasks");
 });
 
 test("INV-optimistic: changes in flight show at once; the confirmed rows stand when they fall away", () => {

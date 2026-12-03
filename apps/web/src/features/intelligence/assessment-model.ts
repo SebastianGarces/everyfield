@@ -1,4 +1,4 @@
-import { dayText, localDate, type Outcome } from "@everyfield/contracts/common";
+import { counted, dayText, localDate, type Outcome } from "@everyfield/contracts/common";
 import type {
 	AssessedCriterion,
 	Assessment,
@@ -10,6 +10,11 @@ import type {
 
 export type ActionOutcome<T> =
 	Outcome<T, AssessmentError["code"], { error: AssessmentError }> | { status: "signed_out" };
+
+export function launchDistanceText(daysToLaunch: number): string {
+	if (daysToLaunch === 0) return "on the launch date";
+	return `${counted(Math.abs(daysToLaunch), "day")} ${daysToLaunch > 0 ? "before" : "after"} the launch date`;
+}
 
 type Status = "positive" | "measured" | "attention" | "risk" | "unknown";
 

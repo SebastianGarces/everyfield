@@ -45,7 +45,10 @@ const HELP = `Browser runs, the local preview stack, its logs and the fast pre-p
   dev fast-check [--base <ref>] [--json]   format, lint and typecheck of only the files changed since the merge base
         of origin/main (else main), in seconds, with no database, stack or network. Prints each fix command. Its
         formal step fails a branch that changes a file in a .agents/skills/formal-*/map.json without that map or its
-        model, unless a branch commit has the trailer "Formal-model: unchanged"
+        model, unless a branch commit has the trailer "Formal-model: unchanged" in the last paragraph of its message,
+        with the other trailers and no blank line between them, e.g.:
+            Formal-model: unchanged
+            Co-Authored-By: <name> <email>
   dev checklist [--base <ref>]   prints each docs/reliability-checklist.json item whose trigger matches the diff since
         the merge base of origin/main (else main): path globs match changed paths, the regex matches added lines.
         Verifiers answer each printed item in the review report; it never blocks landing

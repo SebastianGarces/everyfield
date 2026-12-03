@@ -670,21 +670,21 @@ agent-browser find role button text --name "Connect" --exact
 agent-browser find role switch text --name "Share"
 ```
 
-- **network**: region "Connected churches"; region "Pipeline totals from churches". As `network`, on the QA seed:
+- **network**: region "Connections"; region "Pipeline totals from churches". As `network`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/settings/sharing"
 agent-browser wait --load networkidle
-agent-browser find role region text --name "Connected churches" --exact
+agent-browser find role region text --name "Connections" --exact
 agent-browser find role region text --name "Pipeline totals from churches" --exact
 ```
 
-- **sending-church**: region "Connected churches"; switch containing "Share pipeline totals with". As `graceOwner`, on the QA seed:
+- **sending-church**: region "Connections"; switch containing "Share pipeline totals with". As `graceOwner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/settings/sharing"
 agent-browser wait --load networkidle
-agent-browser find role region text --name "Connected churches" --exact
+agent-browser find role region text --name "Connections" --exact
 agent-browser find role switch text --name "Share pipeline totals with"
 ```
 

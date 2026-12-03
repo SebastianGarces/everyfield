@@ -10,7 +10,7 @@
 			"catalog": ["IDN-023", "PI-031"],
 			"reach": [
 				{
-					"rail": "Plants",
+					"rail": "Church plants",
 					"personas": ["network", "graceOwner", "hillOwner", "graceDirector"]
 				}
 			],
@@ -37,7 +37,7 @@
 						},
 						{
 							"role": "region",
-							"name": "Plants"
+							"name": "Church plants"
 						},
 						{
 							"role": "link",
@@ -64,7 +64,7 @@
 						},
 						{
 							"role": "region",
-							"name": "Your plants"
+							"name": "Your church plants"
 						},
 						{
 							"role": "link",
@@ -98,7 +98,7 @@
 							"text": "Planned Launch Sunday"
 						},
 						{
-							"text": "Plant health"
+							"text": "Health"
 						}
 					]
 				},
@@ -327,7 +327,7 @@
 							"name": "Grace Austin (QA)"
 						},
 						{
-							"text": "Plants linked to both",
+							"text": "Church plants linked to both",
 							"match": "contains"
 						},
 						{
@@ -382,7 +382,7 @@
 									"url": "/network/sending-churches/{churchId}"
 								},
 								{
-									"text": "Plants linked to both",
+									"text": "Church plants linked to both",
 									"match": "contains"
 								}
 							],
@@ -460,7 +460,7 @@
 						},
 						{
 							"role": "link",
-							"name": "Your plants"
+							"name": "Your church plants"
 						}
 					]
 				}
@@ -468,7 +468,7 @@
 			"behaviors": [
 				{
 					"id": "refresh",
-					"says": "Refresh runs the network rubric on what the plants share now and keeps the run, which reads back after a reload.",
+					"says": "Refresh runs the network rubric on what the church plants share now and keeps the run, which reads back after a reload.",
 					"catalog": ["PI-043"],
 					"operations": ["organizationIntelligence.requestRefresh", "organizationIntelligence.read"],
 					"proof": {

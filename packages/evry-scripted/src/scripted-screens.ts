@@ -124,11 +124,11 @@ export function screenStep(options: LanguageModelV4CallOptions, text: string): C
 	if (plant && reads("oversight")) {
 		const [, what = "", where = ""] = plant;
 		if (what.toLowerCase() === "messages")
-			return say(`Oversight doesn't show a plant's messages, so I can't list ${where}'s messages.`);
+			return say(`Oversight doesn't show a church plant's messages, so I can't list ${where}'s messages.`);
 		const plants = of("oversight.listPlants");
 		if (!plants) return read("oversight", "oversight.listPlants", {});
 		const found = named(rowsOf(plants), where.replace(/^the\s+/i, ""));
-		if (!found) return say(`I can't find ${where} among your plants.`);
+		if (!found) return say(`I can't find ${where} among your church plants.`);
 		const view = of("oversight.getPlant");
 		if (!view) return read("oversight", "oversight.getPlant", { plantId: found.id });
 		const f = rowsOf(view)[0]?.fields ?? {};

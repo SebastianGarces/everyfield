@@ -33,6 +33,11 @@ export type LibraryTemplate = CatalogTemplate & { facts: LibraryFacts };
 
 const FILE_ONLY = ["bylaws", "prayer-letter"];
 
+const DESCRIPTIONS: Record<string, string> = {
+	"launch-team-commitment":
+		"An editable commitment letter launch-team members sign as the church plant moves toward Launch Sunday.",
+};
+
 const AUTO_FILL: Record<string, string> = { "church.name": "church_name", "church.pastor": "pastor_name" };
 
 function fieldRefs(node: unknown, out = new Set<string>()): Set<string> {
@@ -75,7 +80,10 @@ async function loadLibrary() {
 		const mergeFields = fills ? template.mergeFields.filter((field) => fills.has(field.key)) : template.mergeFields;
 		return { ...template, mergeFields, formats: [facts.format], pageCount: facts.pageCount, facts };
 	};
-	const rows = z.array(templateSchema).parse(starter.catalogs.documents);
+	const rows = z
+		.array(templateSchema)
+		.parse(starter.catalogs.documents)
+		.map((row) => ({ ...row, description: DESCRIPTIONS[row.id] ?? row.description }));
 	const files = FILE_ONLY.filter((id) => !rows.some((row) => row.id === id)).map((id): CatalogTemplate => {
 		const file = docTemplateById(id);
 		if (!file) throw new Error(`templates/${id}.json is missing.`);

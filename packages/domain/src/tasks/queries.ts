@@ -284,6 +284,11 @@ function scope(viewer: Viewer, f: z.infer<typeof c.countTasksRequest>): SQL {
 	].filter((p) => p !== null);
 	return sql.join(parts, sql` AND `);
 }
+const DUE_GROUPS = ["overdue", "upcoming", "undated", "settled"] as const;
+const dueGroup = (asOf: string) => sql`(CASE WHEN t.status IN ('complete','no_longer_needed') THEN 'settled'
+	WHEN t.due_kind='undated' THEN 'undated'
+	WHEN coalesce(t.due_at < ${asOf}::timestamptz, ((t.due_date + 1)::timestamp AT TIME ZONE pl.timezone) <= ${asOf}::timestamptz)
+	THEN 'overdue' ELSE 'upcoming' END)`;
 const sortKey = {
 	due: sql`coalesce(t.due_at, ((t.due_date + 1)::timestamp AT TIME ZONE pl.timezone))`,
 	priority: sql`array_position(ARRAY['low','medium','high','urgent'], t.priority)`,
@@ -352,9 +357,13 @@ export const taskReader = {
 			const [found] = await gated(
 				tx,
 				viewer,
-				sql`WITH scope AS MATERIALIZED (SELECT t.id, t.status, t.priority, t.category
-				FROM task t WHERE ${scope(viewer, v)})
+				sql`WITH scope AS MATERIALIZED (SELECT t.id, t.status, t.priority, t.category, ${dueGroup(now())} AS due_group
+				FROM task t JOIN plant pl ON pl.id=t.plant_id WHERE ${scope(viewer, v)})
 				SELECT 1 AS ord, (SELECT count(*)::int FROM scope) AS total, ${tally(sql`status`)} AS by_status,
+					(SELECT jsonb_build_object(${sql.join(
+						DUE_GROUPS.map((g) => sql`${g}::text, count(*) FILTER (WHERE due_group=${g})`),
+						sql`, `,
+					)}) FROM scope) AS by_due,
 					${tally(sql`priority`)} AS by_priority, ${tally(sql`category`)} AS by_category,
 					(SELECT count(*)::int FROM task k JOIN scope s ON k.parent_id=s.id WHERE k.deleted_at IS NULL) AS child_total,
 					(SELECT count(*)::int FROM task k JOIN scope s ON k.parent_id=s.id WHERE k.deleted_at IS NULL
@@ -366,6 +375,7 @@ export const taskReader = {
 					by_status: z.unknown(),
 					by_priority: z.unknown(),
 					by_category: z.unknown(),
+					by_due: z.unknown(),
 					child_total: z.int(),
 					child_complete: z.int(),
 				})
@@ -375,6 +385,7 @@ export const taskReader = {
 				byStatus: row.by_status,
 				byPriority: row.by_priority,
 				byCategory: row.by_category,
+				byDue: row.by_due,
 				childTaskTotal: row.child_total,
 				childTaskComplete: row.child_complete,
 				completeness: "complete",
