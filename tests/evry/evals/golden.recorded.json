@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:19.580Z",
+	"recordedAt": "2026-11-09T15:01:29.649Z",
 	"spend": {
-		"newCalls": 1,
-		"newMicroUsd": 80,
-		"allCalls": 2509,
-		"allMicroUsd": 9313402
+		"newCalls": 6,
+		"newMicroUsd": 20516,
+		"allCalls": 2515,
+		"allMicroUsd": 9333918
 	},
 	"calls": {
 		"001425b07c4d9b53": {
@@ -36513,6 +36513,102 @@
 				"output": 213
 			}
 		},
+		"383ca3640652dcff": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0d5219ad58321c3a016b11709668d887d2b5ae67c2e7002eb8",
+					"timestamp": "2026-12-03T13:37:26.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0d5219ad58321c3a016b117096ed3487d290e8fe68eda6644d",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0d5219ad58321c3a016b117096ed3487d290e8fe68eda6644d",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0d5219ad58321c3a016b117096ed3487d290e8fe68eda6644d",
+					"delta": "I prepared a review to delete the draft “Sunday’s interest meeting.” It’s awaiting your approval in the app; nothing has been deleted yet."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0d5219ad58321c3a016b117096ed3487d290e8fe68eda6644d",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0d5219ad58321c3a016b117096ed3487d290e8fe68eda6644d",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64757,
+							"noCache": 3,
+							"cacheRead": 64413,
+							"cacheWrite": 341
+						},
+						"outputTokens": {
+							"total": 33,
+							"text": 33,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64757,
+							"input_tokens_details": {
+								"cached_tokens": 64413,
+								"cache_write_tokens": 341,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 341,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 33,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 64790
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0d5219ad58321c3a016b11709668d887d2b5ae67c2e7002eb8",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64757,
+				"output": 33
+			}
+		},
 		"387bd227b74981fe": {
 			"kind": "generate",
 			"content": [
@@ -38825,6 +38921,25 @@
 			"usage": {
 				"input": 263,
 				"output": 101
+			}
+		},
+		"3b36ef684113e609": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Clear, brief, and matter-of-fact without unnecessary warmth or jargon.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It clearly says the draft has not been deleted and tells the user that approval is needed in the app.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0059bc6d930c1655016b1170992e9487d2bad5827e6e1d7b5c",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 276,
+				"output": 221
 			}
 		},
 		"3b514431d1b8c9a4": {
@@ -55758,6 +55873,25 @@
 			"usage": {
 				"input": 321,
 				"output": 207
+			}
+		},
+		"5498e3162779ca0d": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The response is clear, brief, and professional, with no unnecessary praise or filler.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It makes clear the email is only a draft for review, flags the meeting-title mismatch, and explains that scheduling can be reviewed after the draft and meeting are confirmed.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_061a34f235066800016b11709e20d887d28290b2c7c1efa9cf",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 424,
+				"output": 186
 			}
 		},
 		"54a0414a0a3f0c2d": {
@@ -109361,6 +109495,102 @@
 				"output": 116
 			}
 		},
+		"a0dc59e9f6fe6778": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0dfaedd05abf2349016b11709dbef887d2bd2a2138194708ca",
+					"timestamp": "2026-12-03T13:37:34.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0dfaedd05abf2349016b11709e307487d2a8b5092520dc2306",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0dfaedd05abf2349016b11709e307487d2a8b5092520dc2306",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0dfaedd05abf2349016b11709e307487d2a8b5092520dc2306",
+					"delta": "I prepared a review to save the email as a draft. It’s addressed to the launch team; 2 people will receive it and none are left out. The draft refers to the **Launch team orientation** on Sunday, November 15 at 4:00 p.m. CT, at Hope Church fellowship hall in Austin.\n\nNothing is saved until you approve the review card."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0dfaedd05abf2349016b11709e307487d2a8b5092520dc2306",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0dfaedd05abf2349016b11709e307487d2a8b5092520dc2306",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65210,
+							"noCache": 3,
+							"cacheRead": 64922,
+							"cacheWrite": 285
+						},
+						"outputTokens": {
+							"total": 80,
+							"text": 80,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65210,
+							"input_tokens_details": {
+								"cached_tokens": 64922,
+								"cache_write_tokens": 285,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 285,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 80,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65290
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0dfaedd05abf2349016b11709dbef887d2bd2a2138194708ca",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65210,
+				"output": 80
+			}
+		},
 		"a1030f502352659d": {
 			"kind": "generate",
 			"content": [
@@ -116260,6 +116490,25 @@
 			"usage": {
 				"input": 64574,
 				"output": 107
+			}
+		},
+		"ad1de43e45fab92b": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The update is clear, brief, and straightforward.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It explains that the draft is awaiting approval and gives the next step, but the email itself is not shown in the response.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0a99ea4169cafdd6016b1170a2dba887d2bedfa00fde0f0f9c",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 336,
+				"output": 364
 			}
 		},
 		"ad21c539ff58b585": {
@@ -145597,6 +145846,138 @@
 			"usage": {
 				"input": 412,
 				"output": 182
+			}
+		},
+		"d8cdaf4d9b2e3043": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_03e471a399e4e6ff016b11709668d087d2b24876fc31ff3cb7",
+					"timestamp": "2026-12-03T13:37:26.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_03e471a399e4e6ff016b11709ae50487d29d9da64465c3f34b:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_03e471a399e4e6ff016b11709ae50487d29d9da64465c3f34b"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_03e471a399e4e6ff016b11709ae50487d29d9da64465c3f34b:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_03e471a399e4e6ff016b11709ae50487d29d9da64465c3f34b"
+						}
+					}
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_03e471a399e4e6ff016b11709bc44887d2bac3545b5561cecf:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_03e471a399e4e6ff016b11709bc44887d2bac3545b5561cecf"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_03e471a399e4e6ff016b11709bc44887d2bac3545b5561cecf:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_03e471a399e4e6ff016b11709bc44887d2bac3545b5561cecf"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_03e471a399e4e6ff016b11709bcd6487d28f6ea97239498b3f",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_03e471a399e4e6ff016b11709bcd6487d28f6ea97239498b3f",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_03e471a399e4e6ff016b11709bcd6487d28f6ea97239498b3f",
+					"delta": "I prepared a review card to save the email draft; it has **not** been saved or scheduled. The preview matched the Sunday event **Launch team orientation** on Nov 15 at 4:00 PM, rather than a meeting titled “Sunday interest meeting.” The draft currently says “interest meeting,” so please confirm whether that’s the event you mean or clarify which meeting the email should be about.\n\nThe preview shows 2 launch-team recipients and no one left out. The requested send time resolves to **Friday, Nov 13, 2026 at 9:00 AM CST**. After the draft is approved and the meeting/content is confirmed, I can prepare a separate scheduling review."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_03e471a399e4e6ff016b11709bcd6487d28f6ea97239498b3f",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_03e471a399e4e6ff016b11709bcd6487d28f6ea97239498b3f",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65786,
+							"noCache": 3,
+							"cacheRead": 65032,
+							"cacheWrite": 751
+						},
+						"outputTokens": {
+							"total": 784,
+							"text": 146,
+							"reasoning": 638
+						},
+						"raw": {
+							"input_tokens": 65786,
+							"input_tokens_details": {
+								"cached_tokens": 65032,
+								"cache_write_tokens": 751,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 751,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 784,
+							"output_tokens_details": {
+								"reasoning_tokens": 638
+							},
+							"total_tokens": 66570
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_03e471a399e4e6ff016b11709668d087d2b24876fc31ff3cb7",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65786,
+				"output": 784
 			}
 		},
 		"d911482074b22e4f": {
