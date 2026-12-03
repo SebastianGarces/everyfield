@@ -22,10 +22,8 @@ export function coldStartTitle(newest: NewestRun | null): { title: string; body:
 	};
 }
 
-// Gathering 30 committed adults and holding Vision meetings are Phase 1 work, so a church plant past Phase 1 is not
-// pointed back to them.
 function nextSteps(facts: PlantFacts, phase: PhaseNumber): ColdStartStep[] {
-	const gathering = phase <= 1;
+	const gatheringCoreGroup = phase <= 1;
 	const steps: ColdStartStep[] = [];
 	const a = facts.committedAdults;
 	if (a.needsClassifying.length)
@@ -34,13 +32,13 @@ function nextSteps(facts: PlantFacts, phase: PhaseNumber): ColdStartStep[] {
 			detail: "Committed adults stay Unknown until everyone with a commitment is classified.",
 			href: "/people",
 		});
-	if (gathering && a.status !== "met")
+	if (gatheringCoreGroup && a.status !== "met")
 		steps.push({
 			title: "Record commitments as people join",
 			detail: `${counted(a.known, "committed adult")} known so far. The Phase 1 criterion is 30.`,
 			href: "/people",
 		});
-	if (gathering && facts.vision.status === "unknown")
+	if (gatheringCoreGroup && facts.vision.status === "unknown")
 		steps.push({
 			title: "Record your Vision meetings and who came",
 			detail: "Vision rhythm is measured from held meetings with their attendance.",
