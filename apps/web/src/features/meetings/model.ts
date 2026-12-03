@@ -1,10 +1,9 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { dateText, daysBetween, timeText } from "@everyfield/contracts/common";
+import { churchTime, daysBetween } from "@everyfield/contracts/common";
 import { meetingStatusMachine, targets } from "@everyfield/contracts/machines";
 import type * as c from "@everyfield/contracts/meetings";
 import type { Status } from "@everyfield/ui/display";
 import type { z } from "zod";
-import { MONTHS } from "../../components/dates.ts";
 
 export type MeetingType = z.infer<typeof c.meetingType>;
 export type MeetingStatus = z.infer<typeof c.meetingStatus>;
@@ -217,19 +216,8 @@ export const NEXT_REQUEST = {
 export const isFiltered = (q: MeetingsQuery) => q.window !== "all" || q.type !== null || q.status !== null;
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-function parts(localDate: string) {
-	const [y, m, d] = localDate.split("-").map(Number) as [number, number, number];
-	return { y, m, d, weekday: new Date(Date.UTC(y, m - 1, d)).getUTCDay() };
-}
-
-export function longDateText(localDate: string): string {
-	const { m, d, weekday } = parts(localDate);
-	return `${LONG_DAYS[weekday]}, ${MONTHS[m - 1]} ${d}`;
-}
-
-export function whenText(m: { localDate: string; localTime: string }, thisYear?: number): string {
-	return `${dateText(m.localDate, thisYear)} · ${timeText(m.localTime)}`;
+export function whenText(m: { startsAt: string; zone: string }, thisYear?: number): string {
+	return churchTime(m.startsAt, m.zone, thisYear);
 }
 
 function civilDate(instant: string, zone: string): string {

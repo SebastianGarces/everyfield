@@ -41,12 +41,14 @@ import {
 	type SeatCommand,
 } from "./model";
 import { FullPageLink } from "@/components/native";
+import { ChurchZoneContext, useChurchZone } from "@/components/church-zone";
 
 const PAGE = "/invitation";
 
 type Session = Awaited<ReturnType<typeof readInvitation>>["session"];
 type Read = {
 	description: ReturnType<typeof invitationDescriptionResult.parse>;
+	zone: string;
 	session: Session;
 	mailDelayed: boolean;
 };
@@ -63,6 +65,7 @@ function InvitationFor({ proof }: { proof: string }) {
 		const r = await readInvitation(proof);
 		return {
 			description: invitationDescriptionResult.parse(r.description),
+			zone: r.zone,
 			session: r.session,
 			mailDelayed: r.mailDelayed === true,
 		};
@@ -90,7 +93,7 @@ function InvitationFor({ proof }: { proof: string }) {
 			</div>
 		);
 	if (state.status !== "ready") return <Loading />;
-	const { description, session, mailDelayed } = state.data;
+	const { description, session, mailDelayed, zone } = state.data;
 	if (held)
 		return (
 			<Unconfirmed
@@ -139,10 +142,17 @@ function InvitationFor({ proof }: { proof: string }) {
 		onHeld: setHeld,
 		joining,
 	};
-	if (description.subject.purpose === "seat")
-		return <SeatFlow {...answer} mailDelayed={mailDelayed} signedIn={signedIn} onJoined={joined} />;
-	if (!signedIn) return <SignedOut description={description} proof={proof} onJoined={joined} />;
-	return <ResidentAnswer {...answer} />;
+	return (
+		<ChurchZoneContext value={zone}>
+			{description.subject.purpose === "seat" ? (
+				<SeatFlow {...answer} mailDelayed={mailDelayed} signedIn={signedIn} onJoined={joined} />
+			) : !signedIn ? (
+				<SignedOut description={description} proof={proof} onJoined={joined} />
+			) : (
+				<ResidentAnswer {...answer} />
+			)}
+		</ChurchZoneContext>
+	);
 }
 
 function Loading() {
@@ -171,6 +181,7 @@ function Unavailable() {
 }
 
 function Notice({ description }: { description: Description }) {
+	const zone = useChurchZone();
 	const s = description.subject;
 	return (
 		<div className="mb-7 flex items-start gap-3 rounded-md bg-blue-50 px-4 py-3.5 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]">
@@ -191,7 +202,7 @@ function Notice({ description }: { description: Description }) {
 					)}
 				</p>
 				<p className="mt-1 text-text-3">
-					Expires <time dateTime={description.expiresAt}>{formatExpiry(description.expiresAt)}</time>
+					Expires <time dateTime={description.expiresAt}>{formatExpiry(description.expiresAt, zone)}</time>
 				</p>
 			</div>
 		</div>

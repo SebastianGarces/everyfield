@@ -222,7 +222,7 @@ test("INV-notification-card: a notifications card shows only the viewer's own no
 		"notifications.markSelectedRead": {
 			changes: [change("notice", "read", notice(NOTICE_N, "Ana Lee needs a follow-up", "task_due"))],
 			subject: "Your notifications",
-			lines: ["Ana Lee needs a follow-up", "Wed, Oct 21, 10:00 AM", "This notification"],
+			lines: ["Ana Lee needs a follow-up", "Wed Oct 21 · 10:00 AM CT", "This notification"],
 		},
 		"notifications.markAllVisibleRead": {
 			changes: [{ ...change("unread", 0, 12), ...foreign }],

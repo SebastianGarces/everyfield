@@ -13,6 +13,8 @@ import {
 	refuse,
 	residencyLinks,
 	readSharingDisclosure,
+	subjectFacts,
+	workspaceZone,
 	type Kind,
 	type OrganizationEffects,
 	type Viewer,
@@ -133,6 +135,16 @@ export async function viewerOf(): Promise<
 		},
 	};
 }
+
+export const churchZone = cache(async () => {
+	const who = await viewerOf();
+	return who.kind === "viewer" && who.viewer.selected.kind !== "account"
+		? (await subjectFacts(who.mount.db, who.viewer)).zone
+		: "UTC";
+});
+
+export const workspaceZoneOf = (owner: { kind: "plant" | "organization"; id: string }) =>
+	workspaceZone(current().db, owner);
 
 export const ownResidencyLinks = cache(async () => {
 	const who = await viewerOf();

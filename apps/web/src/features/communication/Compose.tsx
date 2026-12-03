@@ -1,5 +1,6 @@
 "use client";
-import { counted, countWord, lost } from "@everyfield/contracts/common";
+import { counted, countWord, localChurchTime, lost } from "@everyfield/contracts/common";
+import { useChurchZone } from "../../components/church-zone.ts";
 
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Alert, Button, ConfirmDialog, Field, Select, TextButton } from "@everyfield/ui/controls";
@@ -36,15 +37,6 @@ const STEPS: { value: Step; label: string }[] = [
 	{ value: "write", label: "Write" },
 	{ value: "review", label: "Review and send" },
 ];
-
-function meetingWhen(date: string, time: string): string {
-	const [y, m, d] = date.split("-").map(Number);
-	const [h, min] = time.split(":").map(Number);
-	if (!y || !m || !d || h === undefined || min === undefined) return `${date}, ${time}`;
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeStyle: "short" }).format(
-		new Date(y, m - 1, d, h, min),
-	);
-}
 
 async function open(id: string, handoff: Handoff | null): Promise<Opening> {
 	if (id !== "new") {
@@ -178,6 +170,7 @@ function ComposeForm({
 	onDeleted,
 	onDone,
 }: ComposeProps & { opening: Opened; onHeld: (id: string) => void }) {
+	const zone = useChurchZone();
 	const keys = useKeys();
 	const store = useLocalStore(() => createComposeStore({ opening, templates: data.templates }));
 	const {
@@ -350,7 +343,7 @@ function ComposeForm({
 		}
 		onDone(
 			communicationId,
-			plan.kind === "now" ? deliveryText(report) : scheduleText(report, formatWhen(result.value.scheduledAt)),
+			plan.kind === "now" ? deliveryText(report) : scheduleText(report, formatWhen(result.value.scheduledAt, zone)),
 		);
 	};
 
@@ -420,7 +413,7 @@ function ComposeForm({
 			{meeting ? (
 				<p className="rounded-md bg-surface px-4 py-3 text-md text-ink">
 					<span className="font-medium">{meeting.title}</span>
-					{` · ${meetingWhen(meeting.date, meeting.time)}${meeting.place ? ` · ${meeting.place}` : ""}`}
+					{` · ${localChurchTime(meeting.date, meeting.time, zone)}${meeting.place ? ` · ${meeting.place}` : ""}`}
 				</p>
 			) : null}
 			{notes.map((note) => (
@@ -590,11 +583,13 @@ function ComposeForm({
 				}}
 				title={
 					plan?.kind === "at"
-						? `Schedule for ${formatWhen(plan.at.toISOString())}?`
+						? `Schedule for ${formatWhen(plan.at.toISOString(), zone)}?`
 						: `Send to ${counted(eligible, "person", "people")} now?`
 				}
 				description={`"${form.subject}"`}
-				consequences={consequences(plan?.kind === "at" ? `on ${formatWhen(plan.at.toISOString())}` : "right away")}
+				consequences={consequences(
+					plan?.kind === "at" ? `on ${formatWhen(plan.at.toISOString(), zone)}` : "right away",
+				)}
 				confirmLabel={plan?.kind === "at" ? "Schedule email" : "Send now"}
 				onConfirm={confirm}
 			/>

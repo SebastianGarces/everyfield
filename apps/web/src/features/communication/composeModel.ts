@@ -1,4 +1,4 @@
-import { counted } from "@everyfield/contracts/common";
+import { churchTime, counted } from "@everyfield/contracts/common";
 import { bodyToTextResult, textToBody } from "./body.ts";
 import { fieldProblem, fieldProblemText, usableKeys } from "./fields.ts";
 import {
@@ -108,8 +108,8 @@ export function writeReason(
 
 export const isLocked = (form: Form) => form.state === "reviewed" || form.state === "scheduled";
 
-export function formatWhen(iso: string): string {
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+export function formatWhen(iso: string, zone: string): string {
+	return churchTime(iso, zone);
 }
 
 export function listed(items: string[], max = 4): string {

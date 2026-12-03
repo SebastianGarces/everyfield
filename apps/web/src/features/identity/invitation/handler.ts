@@ -5,6 +5,7 @@ import { z } from "zod";
 import { invitationService } from "@/server/invitations";
 import { requestMailDelay } from "@/server/switches";
 import { answer, refused, type Reply } from "../server";
+import { workspaceZoneOf } from "../../organizations/mount";
 import type { InvitationRead } from "./model";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { parseJson } from "../../../server/platform/json.ts";
@@ -27,8 +28,18 @@ async function read(proof: string): Promise<InvitationRead> {
 			: Promise.resolve(invitationDescriptionResult.parse({ status: "unavailable" })),
 		getViewer(),
 	]);
-	if (session.status === "unauthenticated") return { description, session: "signed_out" };
-	return { description, session: session.status, ...(await requestMailDelay()) };
+	const subject = description.status === "pending" ? description.subject : null;
+	const zone = subject
+		? await workspaceZoneOf(
+				subject.purpose === "seat"
+					? subject.workspace
+					: subject.purpose === "residency_link"
+						? subject.organization
+						: subject.pair.organization,
+			)
+		: "UTC";
+	if (session.status === "unauthenticated") return { description, zone, session: "signed_out" };
+	return { description, zone, session: session.status, ...(await requestMailDelay()) };
 }
 
 async function asSelf(call: (sessionId: string) => Promise<unknown>): Promise<Reply> {

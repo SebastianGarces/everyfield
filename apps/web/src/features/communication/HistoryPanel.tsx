@@ -29,7 +29,7 @@ import {
 } from "./fetch.ts";
 import { MailingAddressPrompt } from "./MailingAddressPrompt.tsx";
 import { PreviewStage } from "./EmailFrame.tsx";
-import { deliveryName, Tile, Totals, when } from "./SentTotals.tsx";
+import { deliveryName, Tile, Totals, useWhen } from "./SentTotals.tsx";
 import {
 	cancelText,
 	CHILD_RULE,
@@ -194,7 +194,7 @@ function StateBadge({ state }: { state: HubState }) {
 	return <TonePill tone={stateTone[state]}>{hubLabel[state]}</TonePill>;
 }
 
-function rowTime(item: HistoryItem): string {
+function rowTime(item: HistoryItem, when: (iso: string | null) => string): string {
 	if (item.sentAt) return when(item.sentAt);
 	if (item.scheduledAt) return `For ${when(item.scheduledAt)}`;
 	return when(item.createdAt);
@@ -209,6 +209,7 @@ function MessageButton({
 	selected: boolean;
 	onSelect: (item: HistoryItem) => void;
 }) {
+	const when = useWhen();
 	return (
 		<RowButton
 			aria-current={selected ? "true" : undefined}
@@ -220,7 +221,7 @@ function MessageButton({
 				<StateBadge state={item.state} />
 			</span>
 			<span className="text-sm text-text-3">
-				{rowTime(item)} · {recipientCount(item.reachable, item.state)}
+				{rowTime(item, when)} · {recipientCount(item.reachable, item.state)}
 			</span>
 		</RowButton>
 	);
@@ -253,7 +254,7 @@ type ScheduledActions = {
 const handoffCounts = (totals: MessageView["totals"]) =>
 	`Accepted ${totals.accepted}. Refused ${totals.failed}. No answer ${totals.unknown}.${leftOutNote(totals.unsubscribed, totals.child)}${guardianNote(totals.guardian)}`;
 
-function heldStatus(view: MessageView): { title: string; body: string } {
+function heldStatus(view: MessageView, when: (iso: string | null) => string): { title: string; body: string } {
 	const { totals, detail } = view;
 	const went = sentNote(totals.sent);
 	switch (totals.state) {
@@ -324,6 +325,7 @@ function ResultNotice({ notice }: { notice: Notice }) {
 }
 
 function ScheduledPanel({ view, actions }: { view: MessageView; actions: ScheduledActions }) {
+	const when = useWhen();
 	const [when_, setWhen] = useState("");
 	const [error, setError] = useState<string | undefined>();
 	const now = useViewerNow();
@@ -331,7 +333,7 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 	const bounds = now === null || zone === null ? null : windowBounds(now, zone);
 	const busy = actions.pending !== null;
 	const state = view.totals.state;
-	const status = heldStatus(view);
+	const status = heldStatus(view, when);
 	const requestedAt = view.detail.requestedAt;
 	const held = state === "scheduled" || state === "time_unconfirmed" || state === "held";
 	const unconfirmed = state === "cancel_unconfirmed" || state === "time_unconfirmed";
@@ -438,6 +440,7 @@ export function Detail({
 	scheduled: ScheduledActions | null;
 	notice: Notice | null;
 }) {
+	const when = useWhen();
 	const detail = view.detail;
 	const names = new Map(view.recipients.map((row) => [row.personId, row.name]));
 	const shown = view.recipientsComplete ? detail.recipients : detail.recipients.slice(0, view.recipients.length);
@@ -665,6 +668,7 @@ function Browser({
 	origin,
 	banner,
 }: BrowserProps) {
+	const when = useWhen();
 	const history = useHistory(list);
 	const keys = useKeys();
 	const opened = useRead(selected ? messages : null, selected ?? "");
@@ -1018,6 +1022,7 @@ function Browser({
 }
 
 function OptOutNote({ at, churchName }: { at: string; churchName: string }) {
+	const when = useWhen();
 	return (
 		<div className="flex flex-col gap-1 rounded-md bg-surface-2 px-3.5 py-3">
 			<p className="font-medium text-ink">Unsubscribed from email</p>
@@ -1037,6 +1042,7 @@ function ContactLog({
 	contacts: ContactRow[];
 	lastConfirmedContactAt: string | null;
 }) {
+	const when = useWhen();
 	return (
 		<div className="flex flex-col gap-3">
 			<h2 className="text-sm font-medium text-ink-2">Contact log</h2>
@@ -1135,7 +1141,6 @@ export function History({
 
 	return (
 		<div className="flex flex-col gap-4">
-			<p className="text-sm text-text-3">Times use the clock on this device.</p>
 			{scope.kind === "hub" ? (
 				<div className="grid gap-4 md:grid-cols-3">
 					<Field label="Subject or message">

@@ -1,10 +1,20 @@
+import { churchDay, churchTime } from "@everyfield/contracts/common";
+import { useViewerNow } from "@everyfield/ui/foundations";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { GUARDIAN_LABEL, rateText, type DeliveryTotals } from "./model.ts";
 
-export function when(iso: string | null): string {
+export function whenIn(iso: string | null, zone: string, thisYear?: number): string {
 	if (!iso) return "Not recorded";
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return iso;
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+	return churchTime(date, zone, thisYear);
+}
+
+export function useWhen() {
+	const zone = useChurchZone();
+	const now = useViewerNow();
+	const thisYear = now === null ? undefined : Number(churchDay(new Date(now), zone).slice(0, 4));
+	return (iso: string | null) => whenIn(iso, zone, thisYear);
 }
 
 export function deliveryName(status: string, gone = true): string {
@@ -37,6 +47,7 @@ export function Tile({ label, value }: { label: string; value: number }) {
 }
 
 export function Totals({ totals }: { totals: DeliveryTotals }) {
+	const when = useWhen();
 	const groups: { title: string; rows: { label: string; value: number }[] }[] = [
 		{
 			title: "Delivery",

@@ -1,5 +1,6 @@
 "use client";
-import { counted, countWord, lost } from "@everyfield/contracts/common";
+import { churchDay, counted, countWord, dayText, lost } from "@everyfield/contracts/common";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { listText } from "@everyfield/contracts/people";
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -25,8 +26,8 @@ import { loadProblem } from "../../components/read-failed.ts";
 
 const MAX_CHIPS = 8;
 
-const onDay = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(iso));
-const unsubscribedReason = (iso: string) => `Unsubscribed from this church's email on ${onDay(iso)}`;
+const unsubscribedReason = (iso: string, zone: string) =>
+	`Unsubscribed from this church's email on ${dayText(churchDay(iso, zone))}`;
 
 const toGuardians = (names: string[]) =>
 	`Goes to their ${countWord(names.length, "parent or guardian", "parents or guardians")}, ${listText(names)}`;
@@ -171,6 +172,7 @@ function Counts({
 	failed: string | null;
 	empty: boolean;
 }) {
+	const zone = useChurchZone();
 	const tiles: { label: string; value: number | null }[] = [
 		{ label: "Selected, after duplicates", value: summary?.resolvedDistinctPeople ?? (empty ? 0 : null) },
 		{ label: "Will get this email", value: summary?.eligibleRecipients ?? (empty ? 0 : null) },
@@ -208,7 +210,7 @@ function Counts({
 							{summary.unsubscribedExclusions.map((person) => (
 								<li key={person.id} className="flex flex-wrap justify-between gap-x-3 text-md text-ink">
 									<span>{person.displayName}</span>
-									<span className="text-text-2">{unsubscribedReason(person.unsubscribedAt)}</span>
+									<span className="text-text-2">{unsubscribedReason(person.unsubscribedAt, zone)}</span>
 								</li>
 							))}
 							{summary.missingEmailExclusions.map((name, index) => (
@@ -251,6 +253,7 @@ function ToField({
 	known: { id: string; displayName: string; email: string }[];
 	routes: AudienceSummary["guardianRoutes"];
 }) {
+	const zone = useChurchZone();
 	const id = useId();
 	const form = useStore(store, (state) => state.form);
 	const { query, searched, open } = useStore(store, (state) => state.search);
@@ -431,7 +434,7 @@ function ToField({
 													: !person.email
 														? "No email address"
 														: person.unsubscribedAt
-															? unsubscribedReason(person.unsubscribedAt)
+															? unsubscribedReason(person.unsubscribedAt, zone)
 															: person.email}
 										</span>
 									</Command.Item>

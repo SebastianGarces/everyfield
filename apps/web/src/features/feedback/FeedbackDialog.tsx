@@ -1,5 +1,6 @@
 "use client";
 
+import { useChurchZone } from "../../components/church-zone.ts";
 import {
 	ArrowDown01Icon,
 	Bug01Icon,
@@ -143,6 +144,7 @@ function FeedbackForm({
 	onSent: (sent: SubmittedFeedback) => void;
 	onClose: () => void;
 }) {
+	const zone = useChurchZone();
 	const [text, setText] = useState("");
 	const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
 	const [failure, setFailure] = useState<Failure | null>(null);
@@ -191,7 +193,7 @@ function FeedbackForm({
 		["Screen", details.screenWidth && details.screenHeight ? `${details.screenWidth} × ${details.screenHeight}` : null],
 		["Theme", details.theme === "dark" ? "Dark" : details.theme === "light" ? "Light" : null],
 		["App version", context?.appVersion ?? null],
-		["Time", timeLabel(details.openedAt)],
+		["Time", timeLabel(details.openedAt, zone)],
 	];
 
 	return (

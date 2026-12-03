@@ -33,7 +33,7 @@ import { programProblem, KIND } from "../organizations/programs/model";
 import { useResidency } from "./context.ts";
 import { markMilestone } from "./actions";
 import { articlePath } from "@everyfield/contracts/wiki";
-import { meetingDay, meetingTime, milestoneAnchor, readingPath, zoneName } from "./model";
+import { milestoneAnchor, readingPath, sessionWhen } from "./model";
 
 type Linked = Extract<MyResidency, { status: "linked" }>;
 type Enrollment = Linked["enrollments"][number];
@@ -149,7 +149,7 @@ function EnrollmentView({
 							<p className="text-sm text-text-2">Program stage</p>
 							<p className="mt-1 font-title text-title-sm tracking-[-0.02em] text-ink">{e.stage}</p>
 						</div>
-						<NextMeeting meeting={e.nextMeeting} timezone={residency.timezone} church={church} />
+						<NextMeeting meeting={e.nextMeeting} />
 						<dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
 							<Detail term="Cohort">{e.cohort}</Detail>
 							<Detail term="Started">{dayText(e.startedOn)}</Detail>
@@ -212,34 +212,14 @@ function Detail({ term, children }: { term: string; children: React.ReactNode })
 	);
 }
 
-function NextMeeting({
-	meeting,
-	timezone,
-	church,
-}: {
-	meeting: Enrollment["nextMeeting"];
-	timezone: string;
-	church: string;
-}) {
+function NextMeeting({ meeting }: { meeting: Enrollment["nextMeeting"] }) {
 	return (
 		<div className="flex items-start gap-3 rounded-md bg-surface-2 p-3">
 			<Icon icon={Calendar03Icon} size={18} className="mt-0.5 flex-none text-text-2" />
 			<div className="min-w-0 text-sm">
 				<p className="font-medium text-ink">Next meeting</p>
 				{meeting ? (
-					<>
-						<p className="text-ink">
-							{meetingDay(meeting.at)} · {meetingTime(meeting.at)}
-						</p>
-						{meeting.churchTimezone === timezone ? (
-							<p className="text-text-2">{zoneName(timezone)}</p>
-						) : (
-							<p className="text-text-2">
-								Your time ({zoneName(timezone)}). That’s {meetingTime(meeting.churchAt)}{" "}
-								{zoneName(meeting.churchTimezone)} for {church}.
-							</p>
-						)}
-					</>
+					<p className="text-ink">{sessionWhen(meeting.churchAt, meeting.churchTimezone)}</p>
 				) : (
 					<p className="text-text-2">Not scheduled yet.</p>
 				)}
