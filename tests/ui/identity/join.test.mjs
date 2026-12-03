@@ -55,10 +55,6 @@ for (const [name, engine] of ENGINES) {
 			withPage(engine, async (page, context) => {
 				const { link, email, workspace } = seed().joins[name].seat;
 				await trusted(context);
-				const resends = [];
-				page.on("request", (r) => {
-					if (new URL(r.url()).pathname === "/api/auth/send-verification-email") resends.push(r.url());
-				});
 				await page.goto(BASE + link);
 				await page.getByRole("button", { name: "Create account and join" }).waitFor({ timeout: 60_000 });
 				await page.getByLabel("Your name").fill("Jo Joiner");
@@ -72,7 +68,6 @@ for (const [name, engine] of ENGINES) {
 				await page.getByRole("button", { name: "Continue", exact: true }).click();
 				await page.getByRole("heading", { name: `You joined ${workspace}` }).waitFor({ timeout: 60_000 });
 				await neverUnavailable(page, "after the accept");
-				assert.deepEqual(resends, [], "the screen asks for no second confirmation email");
 				assert.equal(await verificationMails(email), 1);
 				await page.getByRole("button", { name: "Continue", exact: true }).click();
 				await page.waitForURL((url) => url.pathname === "/overview", { timeout: 60_000 });

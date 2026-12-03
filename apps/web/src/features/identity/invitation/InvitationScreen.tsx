@@ -447,7 +447,7 @@ function SeatFlow({
 						return await sendSeat(command);
 					} catch (e) {
 						if (e instanceof Refusal && e.code !== "temporary" && asJoining) {
-							if (!confirm && !mailDelayed) link.sentAtSignUp();
+							if (!mailDelayed) link.sentAtSignUp();
 							setConfirm((c) => c ?? { tries: 1 });
 						}
 						throw e;
