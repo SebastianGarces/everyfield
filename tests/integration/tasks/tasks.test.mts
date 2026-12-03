@@ -633,6 +633,43 @@ test("AC:TARGET-TSK-001 AC:B03-001 AC:B03-002 AC:B03-003 views, stable pages, co
 	);
 });
 
+test("INV-group-totals: due groups count every matching task across pages, the way each row is grouped", async () => {
+	const w = await f.workspace();
+	await f.admin.execute(sql`UPDATE plant SET timezone='America/Chicago' WHERE id=${w.id}`);
+	const a = await f.account();
+	await f.seat(a, w, "owner");
+	const me = { ...a, actor: await f.actor(a.session) };
+	const dues = [
+		{ kind: "local_date", date: "2020-01-01" },
+		{ kind: "resolved_instant", local: "2020-01-01T09:00:00" },
+		{ kind: "local_date", date: "2099-01-01" },
+		{ kind: "resolved_instant", local: "2099-01-01T09:00:00" },
+		{ kind: "undated" },
+	];
+	for (const due of dues) await create(me, { title: "Grouped", due });
+	const settled = await create(me, { title: "Grouped", due: { kind: "local_date", date: "2020-01-01" } });
+	ok(
+		await write(me, "complete", {
+			requestKey: randomUUID(),
+			expectedRevision: settled.revision,
+			input: { taskId: settled.id },
+		}),
+	);
+	const counts = ok(await read(me, "count", { view: "all" }));
+	assert.deepEqual(counts.byDue, { overdue: 2, upcoming: 2, undated: 1, settled: 1 });
+	const pages = await Promise.all(
+		[1, 2, 3].map(async (page) => ok(await read(me, "list", { view: "all", sort: "due", limit: 2, page })).items),
+	);
+	const grouped = { overdue: 0, upcoming: 0, undated: 0, settled: 0 };
+	for (const t of pages.flat())
+		grouped[
+			t.status === "complete" ? "settled" : t.overdue ? "overdue" : t.due.kind === "undated" ? "undated" : "upcoming"
+		]++;
+	assert.deepEqual(grouped, counts.byDue);
+	const open = ok(await read(me, "count", { view: "all", statuses: ["not_started"], search: "Grouped" }));
+	assert.deepEqual(open.byDue, { overdue: 2, upcoming: 2, undated: 1, settled: 0 });
+});
+
 test("AC:TARGET-TSK-003 AC:TARGET-TSK-015 own-duty completion, one result per request, reopen and history", async () => {
 	const command = <K extends keyof Writes>(who: Who, op: K, t: Versioned, extra: object = {}) =>
 		write(who, op, { requestKey: randomUUID(), expectedRevision: t.revision, input: { taskId: t.id, ...extra } });

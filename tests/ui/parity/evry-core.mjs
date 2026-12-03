@@ -912,7 +912,7 @@ const LIST_ROWS = [
 				await s.main().getByRole("searchbox", { name: "Search tasks by title" }).fill("Order welcome cards");
 				await s.page.waitForLoadState("networkidle");
 				await s.page.waitForTimeout(600);
-				const [, shown = "0"] = /(\d+) open tasks? match the filters/.exec(await s.text()) ?? [];
+				const [, shown = "0"] = /(\d+) open tasks? match(?:es)? the filters/.exec(await s.text()) ?? [];
 				const { answer } = await ask(s, 'Find the task titled "Order welcome cards"');
 				const [, listed = "0"] = /\bTasks (\d+) tasks?\b/.exec(answer) ?? [];
 				assert.equal(Number(listed), Number(shown), answer);

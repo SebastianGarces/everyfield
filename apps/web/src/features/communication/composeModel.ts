@@ -123,6 +123,7 @@ export function toLine(form: Form, summary: AudienceSummary | null, teams: reado
 		...(summary?.childExclusions ?? []).map((person) => person.id),
 		...(summary?.guardianRoutes ?? []).map((person) => person.id),
 		...(summary?.unsubscribedExclusions ?? []).map((person) => person.id),
+		...(summary?.blockedExclusions ?? []).map((person) => person.id),
 	]);
 	const noEmailNames = new Set(summary?.missingEmailExclusions ?? []);
 	const hasNoEmail = (p: PersonRef) => !p.email?.trim() && p.displayName !== null && noEmailNames.has(p.displayName);
