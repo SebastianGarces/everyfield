@@ -51,6 +51,7 @@ const viewRow = z.object({
 	local_date: z.string(),
 	local_time: z.string(),
 	timezone: z.string(),
+	minutes: z.number().int(),
 	venue_name: z.string().nullable(),
 	venue_address: z.string().nullable(),
 });
@@ -60,7 +61,8 @@ export async function describeRsvpToken(db: Reader, raw: unknown) {
 	const r = await db.execute(sql`SELECT g.rsvp_token_open AS open, NOT (${meetingOpenSql("m")}) AS closed,
 			g.rsvp_token_expires_at <= clock_timestamp() AS expired,
 			coalesce(g.rsvp, 'pending') AS rsvp, p.first_name, p.display_name, m.title, m.type, m.vision_number, m.starts_at,
-			m.local_date::text AS local_date, to_char(m.local_time, 'HH24:MI') AS local_time, m.timezone, m.venue_name, m.venue_address
+			m.local_date::text AS local_date, to_char(m.local_time, 'HH24:MI') AS local_time, m.timezone,
+			(SELECT coalesce(sum((s->>'minutes')::int), 0)::int FROM jsonb_array_elements(m.agenda) s) AS minutes, m.venue_name, m.venue_address
 		FROM participation g JOIN meeting m ON m.id = g.meeting_id JOIN person p ON p.id = g.person_id
 		WHERE g.rsvp_token_hash = ${rsvpTokenDigest(input.data.token)} AND g.removed_at IS NULL AND m.retired_at IS NULL AND p.state = 'live'
 			AND ${plantVisible(sql`g.plant_id`)}`);
@@ -74,6 +76,7 @@ export async function describeRsvpToken(db: Reader, raw: unknown) {
 			localDate: v.local_date,
 			localTime: v.local_time,
 			zone: v.timezone,
+			minutes: v.minutes,
 			venue: v.venue_name === null ? null : { name: v.venue_name, address: v.venue_address ?? "" },
 		},
 		guestFirstName: v.first_name?.trim() || v.display_name.split(/\s+/)[0],

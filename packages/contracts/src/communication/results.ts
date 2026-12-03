@@ -91,6 +91,9 @@ export const audienceResult = z.strictObject({
 		.array(z.strictObject({ id: recordId, displayName: z.string(), unsubscribedAt: instant }))
 		.max(200),
 	childExclusions: z.array(z.strictObject({ id: recordId, displayName: z.string() })).max(200),
+	blockedExclusions: z
+		.array(z.strictObject({ id: recordId, displayName: z.string(), reason: z.enum(["hard_bounce", "complaint"]) }))
+		.max(200),
 	guardianRoutes: z
 		.array(
 			z.strictObject({

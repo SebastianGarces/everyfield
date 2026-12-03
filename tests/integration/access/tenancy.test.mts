@@ -546,6 +546,7 @@ function cases(who: TenancyOwner) {
 					missingEmailExclusions: [],
 					unsubscribedExclusions: [],
 					childExclusions: [],
+					blockedExclusions: [],
 					guardianRoutes: [],
 					duplicateAddressesRemoved: 0,
 					eligibleEmails: [],

@@ -1475,7 +1475,8 @@ type AudienceValue = {
 	teamIds: string[];
 	personIds: string[];
 	recipients: number;
-	noAddress: number;
+	getsIt?: number;
+	leftOut?: number;
 };
 const audienceOf = (value: unknown): AudienceValue | null =>
 	value && typeof value === "object" && "recipients" in value ? (value as AudienceValue) : null;
@@ -1491,10 +1492,11 @@ export function audienceText(value: unknown) {
 		...(a.teamIds.length ? [counted(a.teamIds.length, "team")] : []),
 		...(a.personIds.length ? [counted(a.personIds.length, "person", "people")] : []),
 	].join(", ");
-	const count = `${a.recipients} with an email address`;
-	return [who || "Nobody chosen", count, a.noAddress ? `${a.noAddress} with no email address` : null]
-		.filter(Boolean)
-		.join(" · ");
+	const count =
+		a.getsIt === undefined
+			? `${a.recipients} with an email address`
+			: `${a.getsIt} ${countWord(a.getsIt, "gets", "get")} it`;
+	return [who || "Nobody chosen", count, a.leftOut ? `${a.leftOut} left out` : null].filter(Boolean).join(" · ");
 }
 export const LEFT_OUT_REASON: Record<string, string> = {
 	no_address: "No email address",
