@@ -71,11 +71,11 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 		"organization" in scope
 			? sql`(${tables.affiliation.account_id} IS NULL OR ${seesLinkedPerson(actor, sql`${tables.affiliation.organization_id}`, sql`${tables.affiliation.account_id}`)})`
 			: sql`true`;
-	const residencyLeft =
+	const subject =
 		"organization" in scope
-			? sql`(${tables.audit_event.kind}='remove' AND EXISTS(SELECT FROM residency_link r
-				WHERE r.id=${tables.audit_event.subject_id} AND r.affiliation_id=${tables.affiliation.id}))`
-			: sql`false`;
+			? sql`${tables.audit_event.subject_id}=ANY(ARRAY[${tables.affiliation.id}]||ARRAY(SELECT r.id FROM residency_link r
+				WHERE r.affiliation_id=${tables.affiliation.id}))`
+			: eq(tables.affiliation.id, tables.audit_event.subject_id);
 	const linked =
 		"organization" in scope
 			? sql`(NOT EXISTS(SELECT FROM residency_link r WHERE r.affiliation_id=${tables.affiliation.id})
@@ -108,15 +108,13 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 			actor_token: tables.audit_event.actor_token,
 		})
 		.from(tables.audit_event)
-		.innerJoin(tables.affiliation, or(eq(tables.affiliation.id, tables.audit_event.subject_id), residencyLeft))
+		.innerJoin(tables.affiliation, subject)
 		.where(
 			and(
 				where,
 				visible,
-				or(
-					and(eq(tables.affiliation.id, tables.audit_event.subject_id), sql`${tables.audit_event.metadata} ? 'pair'`),
-					residencyLeft,
-				),
+				sql`CASE WHEN ${tables.audit_event.subject_id}=${tables.affiliation.id} THEN ${tables.audit_event.metadata} ? 'pair'
+					ELSE ${tables.audit_event.kind}='remove' END`,
 				q.after ? gt(tables.audit_event.id, q.after) : undefined,
 			),
 		)

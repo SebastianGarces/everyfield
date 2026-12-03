@@ -22,7 +22,7 @@ type Actor = Pick<SeededActor, "id" | "session" | "email">;
 let f: Awaited<ReturnType<typeof fixture>>;
 let grace: Workspace & { kind: "organization" };
 let hill: Workspace & { kind: "organization" };
-let dana: Actor, luis: Actor, ana: Actor, dee: Actor, ben: Actor, casey: Actor, riley: Actor;
+let dana: Actor, luis: Actor, ana: Actor, dee: Actor, ben: Actor, casey: Actor, riley: Actor, jordan: Actor;
 const caseyPerson = randomUUID();
 const rileyPerson = randomUUID();
 const jordanPerson = randomUUID();
@@ -92,7 +92,11 @@ async function sharingAs(a: Actor) {
 	const people = (pairs: { pair: { kind: string; accountId?: string } }[]) =>
 		[
 			...new Set(
-				pairs.flatMap((p) => (p.pair.kind === "discovery" ? [p.pair.accountId === casey.id ? "Casey" : "Riley"] : [])),
+				pairs.flatMap((p) =>
+					p.pair.kind === "discovery"
+						? [p.pair.accountId === casey.id ? "Casey" : p.pair.accountId === riley.id ? "Riley" : "Jordan"]
+						: [],
+				),
 			),
 		].sort();
 	return {
@@ -122,6 +126,7 @@ before(async () => {
 	};
 	casey = await discovery("casey@example.test", "Casey Lee");
 	riley = await discovery("riley@example.test", "Riley Hart");
+	jordan = await discovery("jordan@example.test", "Jordan Reyes");
 	const seatOf = async (a: Actor) =>
 		(
 			await f.admin.execute(
@@ -141,7 +146,7 @@ before(async () => {
 	for (const [personId, displayName, email, responsibleSeatId] of [
 		[caseyPerson, "Casey Lee", casey.email, null],
 		[rileyPerson, "Riley Hart", riley.email, null],
-		[jordanPerson, "Jordan Reyes", null, await seatOf(dee)],
+		[jordanPerson, "Jordan Reyes", jordan.email, await seatOf(dee)],
 	] as const)
 		ok(
 			await pipelineWriter.addPerson(f.db, await authority(dana), {
@@ -193,25 +198,26 @@ before(async () => {
 	);
 	await link(caseyPerson, casey);
 	await link(rileyPerson, riley);
+	await link(jordanPerson, jordan);
 });
 after(() => f?.close());
 
 test("INV-privacy: Sharing and privacy lists a linked person only to a seat the pipeline lets see them, and a resident who left as no longer linked", async (t) => {
 	const before = await sharingAs(dana);
-	assert.deepEqual(before.active, ["Casey", "Riley"]);
+	assert.deepEqual(before.active, ["Casey", "Jordan", "Riley"]);
 	assert.deepEqual(before.churches, [hill.id]);
 	await leave(riley);
 
 	const rows: [string, Actor, { active: string[]; history: string[] }][] = [
 		["counts-only Member sees no person", ben, { active: [], history: [] }],
-		["responsible Member sees no one they are not responsible for", dee, { active: [], history: [] }],
-		["residency director sees only her resident", ana, { active: ["Casey"], history: [] }],
+		["responsible Member sees only the person they are responsible for", dee, { active: ["Jordan"], history: [] }],
+		["residency director sees only their resident", ana, { active: ["Casey"], history: [] }],
 		[
 			"Owner sees the current resident; the one who left is only in History",
 			dana,
-			{ active: ["Casey"], history: ["Riley"] },
+			{ active: ["Casey", "Jordan"], history: ["Riley"] },
 		],
-		["Admin sees the same as the Owner", luis, { active: ["Casey"], history: ["Riley"] }],
+		["Admin sees the same as the Owner", luis, { active: ["Casey", "Jordan"], history: ["Riley"] }],
 	];
 	for (const [name, actor, expected] of rows)
 		await t.test(name, async () => {
