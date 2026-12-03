@@ -23,7 +23,7 @@ export function factText(value: string | number | boolean | number[] | null): st
 	if (typeof value === "boolean") return value ? "Yes" : "No";
 	if (Array.isArray(value)) return value.length ? value.join(", ") : "None";
 	if (typeof value === "number") return String(value);
-	if (localDate.safeParse(value).success) return dayText(value);
+	if (localDate.safeParse(value).success) return dayText(value, { weekday: "short" });
 	const words = value.replaceAll("_", " ");
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }

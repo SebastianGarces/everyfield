@@ -4,8 +4,8 @@
 	"spend": {
 		"newCalls": 130,
 		"newMicroUsd": 162041,
-		"allCalls": 2509,
-		"allMicroUsd": 9320918
+		"allCalls": 2511,
+		"allMicroUsd": 9328069
 	},
 	"calls": {
 		"001425b07c4d9b53": {
@@ -11720,6 +11720,25 @@
 			"usage": {
 				"input": 292,
 				"output": 212
+			}
+		},
+		"1270d8983e093d16": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"adequate\",\"reason\":\"The wording is clear and professional, but the long list of findings and scorecard details is more than a busy planter may need.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It identifies the earlier assessment’s guest follow-up focus, gives its supporting findings and status, and preserves the recorded next step to finish guest follow-up.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0dfe9741efed4853016b10d68501f087d2a6b96baf96b49c4b",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 646,
+				"output": 363
 			}
 		},
 		"1278fa3068a895fb": {
@@ -110906,6 +110925,116 @@
 			"usage": {
 				"input": 64429,
 				"output": 24
+			}
+		},
+		"a39ad48d8c027b95": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_01ae39525d9f5b2f016b10d67ec1b487d2826920d7d8e605d8",
+					"timestamp": "2026-12-03T02:39:59.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_01ae39525d9f5b2f016b10d68097dc87d2aadc261fb52fb06e:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_01ae39525d9f5b2f016b10d68097dc87d2aadc261fb52fb06e"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_01ae39525d9f5b2f016b10d68097dc87d2aadc261fb52fb06e:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_01ae39525d9f5b2f016b10d68097dc87d2aadc261fb52fb06e"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_01ae39525d9f5b2f016b10d6809c5087d28956abf73ec8a8c8",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_01ae39525d9f5b2f016b10d6809c5087d28956abf73ec8a8c8",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_01ae39525d9f5b2f016b10d6809c5087d28956abf73ec8a8c8",
+					"delta": "The assessment **before the latest one** was measured **Nov 9, 2026** (Phase 1). Its summary was: “This looks at your launch progress in Phase 1. The main thing to look at now: finish guest follow-up from the vision meeting.”\n\n**Findings**\n- **Focus — “Finish guest follow-up from the Vision meeting”** (*Watch*): “Follow-up timing isn't measured yet. You might finish calling the guests from your last Vision meeting.”\n- **Supporting — “Set a regular prayer rhythm”** (*Watch*): “No prayer rhythm is recorded yet. You might ask your team when to meet to pray.”\n- **Supporting — “Required training isn't assigned yet”** (*Worth knowing*): “No required training is assigned yet, so training progress is unknown.”\n- **Positive — “New adults keep joining”** (*Going well*): “The newest adult commitment was 5 days ago, and 1 adult committed in the last 28 days.”\n- **Positive — “Vision meetings are on rhythm”** (*Going well*): “Your last Vision meeting was on Thu, Nov 5, 2026, 4 days ago. The rhythm aims for one every 14 days.”\n\n**Scorecard and criteria:** Vision Casting, Shared Ownership and Prayer were **Watch**; Critical Mass was **Strength**; Generosity & Financial Readiness was **Not enough evidence**; Comprehensive Training was **Noted**; Core Group Cohesion and Emerging Leadership were **Not raised**. The exit criteria recorded **Met** for “Growth still moving” and “Worship leader identified,” **Unknown** for “30 committed adults,” “Launch funding viable” and “Geographic area set.” The assessment recorded 28 committed adults known and 2 people needing adult-or-child classification."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_01ae39525d9f5b2f016b10d6809c5087d28956abf73ec8a8c8",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_01ae39525d9f5b2f016b10d6809c5087d28956abf73ec8a8c8",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 66467,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 66464
+						},
+						"outputTokens": {
+							"total": 513,
+							"text": 378,
+							"reasoning": 135
+						},
+						"raw": {
+							"input_tokens": 66467,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 66464,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 66464,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 513,
+							"output_tokens_details": {
+								"reasoning_tokens": 135
+							},
+							"total_tokens": 66980
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_01ae39525d9f5b2f016b10d67ec1b487d2826920d7d8e605d8",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 66467,
+				"output": 513
 			}
 		},
 		"a3b14ee13d9ed20b": {

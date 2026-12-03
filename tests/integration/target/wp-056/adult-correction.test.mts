@@ -1,5 +1,6 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
+import { dayText } from "../../../../packages/contracts/src/common/day.ts";
 import "../../platform/setup.mts";
 import { sql } from "../../../../packages/db/src/query.ts";
 import { communicationWriter } from "../../../../packages/domain/src/communication/index.ts";
@@ -289,7 +290,11 @@ test("INV-corrections: correcting a child recorded as an adult moves every recip
 				["Committed adults", 2, 2],
 				["Core Group Development", null, null],
 				["30 committed adults", "not met", "2 of 30 committed adults"],
-				["Growth still moving", "met", `5 days since the newest committed adult, on ${w.day(-5)}`],
+				[
+					"Growth still moving",
+					"met",
+					`5 days since the newest committed adult, on ${dayText(w.day(-5), { weekday: "short" })}`,
+				],
 				["Launch funding viable", "no data yet", null],
 				["Worship leader identified", "no data yet", null],
 				["Geographic area set", "no data yet", null],
@@ -298,7 +303,11 @@ test("INV-corrections: correcting a child recorded as an adult moves every recip
 				["Committed adults", 1, 1],
 				["Core Group Development", null, null],
 				["30 committed adults", "not met", "1 of 30 committed adults"],
-				["Growth still moving", "not met", `60 days since the newest committed adult, on ${w.day(-60)}`],
+				[
+					"Growth still moving",
+					"not met",
+					`60 days since the newest committed adult, on ${dayText(w.day(-60), { weekday: "short" })}`,
+				],
 				["Launch funding viable", "no data yet", null],
 				["Worship leader identified", "no data yet", null],
 				["Geographic area set", "no data yet", null],

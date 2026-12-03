@@ -115,7 +115,7 @@ test("AC:EVRY-FAMILY-INTELLIGENCE-PHASE measures stay measured, attested or Unkn
 	const native = ok(await createFacts().readFacts(w.db, await authority())) as Reply;
 	assert.deepEqual(native.training, { status: "unknown", complete: 0, total: 0, programs: [] });
 
-	const acquired = ["met", "5 days since the newest committed adult, on 2026-10-08"];
+	const acquired = ["met", "5 days since the newest committed adult, on Thu, Oct 8, 2026"];
 	const D0 = ch.day(-5);
 	assert.deepEqual(await status(1, "growth_trajectory"), acquired);
 	const [newest] = await w.rows<{ id: string }>(

@@ -485,7 +485,7 @@ test("AC:B01-005 a dated agreement names a worship leader who has no account; an
 		"no responsibility is filled",
 	);
 	const row = (await exit(p, 1)).worship_leader!;
-	assert.deepEqual([row.status, row.reading], ["met", "Robin Agreed agreed to lead worship as of 2026-10-01"]);
+	assert.deepEqual([row.status, row.reading], ["met", "Robin Agreed agreed to lead worship as of Thu, Oct 1, 2026"]);
 
 	const q = await w.plant("Assigned worship church");
 	await imported(q, ["worship"]);
@@ -564,7 +564,7 @@ test("AC:B01-008 a dated statement names the chosen community; the reporting Reg
 	assert.equal(row.status, "met");
 	const named = row.evidence.find((e) => e.key === "readiness.community")!.value;
 	assert.equal(named, k.expected.result.named_area);
-	assert.equal(row.reading, `Chosen community: ${k.expected.result.named_area} as of 2026-10-13`);
+	assert.equal(row.reading, `Chosen community: ${k.expected.result.named_area} as of Tue, Oct 13, 2026`);
 });
 
 test("AC:B01-022 an attested outside relationship meets the coach criterion and creates no plant, seat, affiliation or grant", async () => {
@@ -583,7 +583,7 @@ test("AC:B01-022 an attested outside relationship meets the coach criterion and 
 	const after = await roots();
 	const coach = (await exit(p, 0)).coach_assigned!;
 	assert.equal(coach.status, k.expected.result.relationship_criterion);
-	assert.equal(coach.reading, "Relationship with Sending Church of Austin attested as of 2026-09-01");
+	assert.equal(coach.reading, "Relationship with Sending Church of Austin attested as of Tue, Sep 1, 2026");
 	assert.equal(after.plants !== before.plants, k.expected.result.plant_created);
 	assert.equal(
 		after.seats - before.seats + (after.affiliations - before.affiliations) + (after.grants - before.grants),

@@ -10,6 +10,7 @@ import {
 	type Diagram,
 	type WikiArticle,
 	type WikiBlock,
+	wikiSectionName,
 } from "@everyfield/contracts/wiki";
 import { z } from "zod";
 
@@ -328,14 +329,6 @@ export type Listed = {
 	section: string | null;
 };
 
-export function sectionLabel(key: string | null): string | null {
-	if (!key) return null;
-	return key
-		.split("/")
-		.map((part) => part.replace(/-/g, " ").replace(/^\w/, (first) => first.toUpperCase()))
-		.join(" · ");
-}
-
 export function listed(article: WikiArticle): Listed {
 	return {
 		articleId: article.articleId,
@@ -346,7 +339,7 @@ export function listed(article: WikiArticle): Listed {
 		completed: article.completed,
 		updated: article.updatedLabel,
 		originalBy: article.originalBy,
-		section: article.originalBy ? sectionLabel(article.sectionKey) : null,
+		section: article.originalBy ? wikiSectionName(article.sectionKey) : null,
 	};
 }
 
