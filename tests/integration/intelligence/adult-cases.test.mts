@@ -1,6 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { dayText } from "../../../packages/contracts/src/common/day.ts";
 import { frozenClock, instant } from "../../../packages/contracts/src/common/time.ts";
 import type { PlantFacts } from "../../../packages/contracts/src/intelligence/index.ts";
 import { sql } from "../../../packages/db/src/query.ts";
@@ -1148,7 +1149,7 @@ test("AC:PI-PURPOSE-001 retained interviews, 4 C's scores, notes and a private c
 		interviews.map((f) => [f.key, f.value]),
 		[
 			["humanRecords.interviews", 1],
-			["humanRecords.interviewsLatestOn", input.interview_date],
+			["humanRecords.interviewsLatestOn", dayText(input.interview_date, { weekday: "short" })],
 		],
 	);
 });

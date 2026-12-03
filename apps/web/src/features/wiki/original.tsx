@@ -5,7 +5,7 @@ import { Button, ConfirmDialog, Field, InlineAlert, Input, Select, Textarea, toa
 import { useReducer, useRef, useState, useTransition } from "react";
 import { publishOriginalArticle, saveOriginalArticle, type OrgResult } from "./actions.ts";
 import { BlockList, editBlocks, seedBlocks } from "./editor.tsx";
-import { editorHasText, editorWriteBody, editPath, sectionLabel, type OriginalDraft } from "./model.ts";
+import { editorHasText, editorWriteBody, editPath, type OriginalDraft } from "./model.ts";
 import { StepsEditor, useStepList, type StepsView } from "./steps-editor.tsx";
 import { writeAddress } from "../../components/location.ts";
 import "./editor.css";
@@ -37,7 +37,7 @@ export function OriginalEditor({
 }: {
 	organizationId: string;
 	organizationName: string;
-	sections: { id: string; key: string }[];
+	sections: { id: string; name: string }[];
 	draft: OriginalDraft | null;
 }) {
 	const [fields, setFields] = useState<Fields>({
@@ -173,7 +173,7 @@ export function OriginalEditor({
 					</Field>
 					<Field label="Section">
 						<Select
-							options={sections.map((section) => ({ value: section.id, label: sectionLabel(section.key) ?? "" }))}
+							options={sections.map((section) => ({ value: section.id, label: section.name }))}
 							value={fields.sectionId}
 							onValueChange={(sectionId) => set({ sectionId })}
 						/>

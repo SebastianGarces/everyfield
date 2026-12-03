@@ -1,3 +1,4 @@
+import { churchDay, dayText } from "@everyfield/contracts/common";
 import {
 	canonicalAddress,
 	DESCRIPTION_MAX,
@@ -125,13 +126,4 @@ export function pageDetails(view: PageView): PageDetails {
 	};
 }
 
-export const dateLabel = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-export const timeLabel = (iso: string | Date) =>
-	new Date(iso).toLocaleString("en-US", {
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-	});
+export const dateLabel = (iso: string, zone: string) => dayText(churchDay(iso, zone));

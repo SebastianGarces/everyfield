@@ -28,6 +28,7 @@ import "server-only";
 import { z } from "zod";
 import { mailDelay, readSwitches } from "../flags/index.ts";
 import { logFailure } from "../log.ts";
+import { protectedTemplate } from "../jobs/templates.ts";
 import { readBoundedBody } from "../operations/body.ts";
 import { identityAuth } from "./auth.ts";
 import { attemptBudget, deny, identityRefusals, transaction } from "./budget.ts";
@@ -42,6 +43,7 @@ export type IdentityMail = {
 	logicalKey: string;
 	subject: string;
 	text: string;
+	html?: string;
 };
 export type IdentityConfig = {
 	db: Database;
@@ -124,15 +126,14 @@ export function createIdentityService(config: IdentityConfig) {
 			if (!a) throw Error("account_unavailable");
 			const url = new URL(purpose === "password_reset" ? "/reset-password" : "/verify-email", origin);
 			url.searchParams.set("token", token);
-			const subject = purpose === "password_reset" ? "Reset your password" : "Verify your email";
+			const content = protectedTemplate({ purpose, url: url.href }, origin);
 			await transaction(config.db, (tx) =>
 				config.enqueueMail(tx, {
 					accountId: a.id,
 					address: user.email,
 					purpose,
 					logicalKey: `${purpose}/${correlationId}`,
-					subject,
-					text: `${subject}\n\n${url.href}\n\nIf you did not request this, you can ignore this email.`,
+					...content,
 				}),
 			);
 		} catch {

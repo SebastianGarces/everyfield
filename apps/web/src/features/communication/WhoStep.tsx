@@ -1,5 +1,6 @@
 "use client";
 import { counted, countWord, lost } from "@everyfield/contracts/common";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { listText } from "@everyfield/contracts/people";
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -169,7 +170,8 @@ function Counts({
 	failed: string | null;
 	empty: boolean;
 }) {
-	const leftOut = leftOutOf(summary);
+	const zone = useChurchZone();
+	const leftOut = leftOutOf(summary, zone);
 	const tiles: { label: string; value: number | null }[] = [
 		{ label: "Selected, after duplicates", value: summary?.resolvedDistinctPeople ?? (empty ? 0 : null) },
 		{ label: "Will get this email", value: summary?.eligibleRecipients ?? (empty ? 0 : null) },
@@ -238,6 +240,7 @@ function ToField({
 	known: { id: string; displayName: string; email: string }[];
 	routes: AudienceSummary["guardianRoutes"];
 }) {
+	const zone = useChurchZone();
 	const id = useId();
 	const form = useStore(store, (state) => state.form);
 	const { query, searched, open } = useStore(store, (state) => state.search);
@@ -418,7 +421,7 @@ function ToField({
 													: !person.email
 														? "No email address"
 														: person.unsubscribedAt
-															? sentence(unsubscribedReason(person.unsubscribedAt))
+															? sentence(unsubscribedReason(person.unsubscribedAt, zone))
 															: person.email}
 										</span>
 									</Command.Item>

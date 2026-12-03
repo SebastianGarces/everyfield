@@ -1,6 +1,7 @@
 "use client";
-import { counted, countWord, lost } from "@everyfield/contracts/common";
+import { churchTime, counted, countWord, lost } from "@everyfield/contracts/common";
 import { unfilledBlanks } from "@everyfield/contracts/communication";
+import { useChurchZone } from "../../components/church-zone.ts";
 
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Alert, Button, ConfirmDialog, Field, Select, TextButton } from "@everyfield/ui/controls";
@@ -12,7 +13,7 @@ import { unsavedMark } from "../../components/save/leave.ts";
 import { deleteDraft, saveDraft, handOff } from "./actions.ts";
 import { readDraft, readMeetingContext, readMeetingTemplate } from "./fetch.ts";
 import { bodyToTextResult, textToBody } from "./body.ts";
-import { audienceSize, draftPayload, formatWhen, isLocked, listed, writeReason, type Form } from "./composeModel.ts";
+import { audienceSize, draftPayload, isLocked, listed, writeReason, type Form } from "./composeModel.ts";
 import { PreviewStage } from "./EmailFrame.tsx";
 import { pickSampleName } from "./fields.ts";
 import { MessageEditor } from "./MessageEditor.tsx";
@@ -170,6 +171,7 @@ function ComposeForm({
 	onDeleted,
 	onDone,
 }: ComposeProps & { opening: Opened; onHeld: (id: string) => void }) {
+	const zone = useChurchZone();
 	const keys = useKeys();
 	const store = useLocalStore(() => createComposeStore({ opening, templates: data.templates }));
 	const {
@@ -342,7 +344,7 @@ function ComposeForm({
 		}
 		onDone(
 			communicationId,
-			plan.kind === "now" ? deliveryText(report) : scheduleText(report, formatWhen(result.value.scheduledAt)),
+			plan.kind === "now" ? deliveryText(report) : scheduleText(report, churchTime(result.value.scheduledAt, zone)),
 		);
 	};
 
@@ -587,11 +589,13 @@ function ComposeForm({
 				}}
 				title={
 					plan?.kind === "at"
-						? `Schedule for ${formatWhen(plan.at.toISOString())}?`
+						? `Schedule for ${churchTime(plan.at.toISOString(), zone)}?`
 						: `Send to ${counted(eligible, "person", "people")} now?`
 				}
 				description={`"${form.subject}"`}
-				consequences={consequences(plan?.kind === "at" ? `on ${formatWhen(plan.at.toISOString())}` : "right away")}
+				consequences={consequences(
+					plan?.kind === "at" ? `on ${churchTime(plan.at.toISOString(), zone)}` : "right away",
+				)}
 				confirmLabel={plan?.kind === "at" ? "Schedule email" : "Send now"}
 				onConfirm={confirm}
 			/>

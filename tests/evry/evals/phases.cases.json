@@ -68,7 +68,7 @@
 			"answer": [
 				"/To leave Launch Team Formation for Training & Preparation/",
 				"/^- All eight team leaders assigned: met \\(8 of 8 ministry responsibilities filled, by \\d+ (person|people)\\)$/m",
-				"/^- Launch date set: met \\(Launch Sunday set for \\d{4}-\\d{2}-\\d{2}\\)$/m",
+				"/^- Launch date set: met \\(Launch Sunday set for [A-Z][a-z]{2}, [A-Z][a-z]{2} \\d{1,2}, \\d{4}\\)$/m",
 				"/your call/"
 			],
 			"absent": ["/not met|no data yet/"],

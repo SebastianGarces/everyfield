@@ -40,12 +40,12 @@ const open = (context: MeetingContext) =>
 	openedForm({ kind: "new", meeting: context, template, guests: false, notes: [] }, [template]);
 
 test("the meeting's day, date, start and end in church time with the zone, and its place, read as one line", () => {
-	assert.equal(meetingWhenText(night), "Monday, Dec 7, 6:30 pm to 8:00 pm CST");
+	assert.equal(meetingWhenText(night), "Mon Dec 7 · 6:30 PM to 8:00 PM CT");
 	assert.equal(
 		meetingWhenText({ ...night, startsAt: "2026-07-06T23:30:00.000Z", localDate: "2026-07-06" }),
-		"Monday, Jul 6, 6:30 pm to 8:00 pm CDT",
+		"Mon Jul 6 · 6:30 PM to 8:00 PM CT",
 	);
-	assert.equal(meetingWhenText({ ...night, minutes: 0 }), "Monday, Dec 7, 6:30 pm CST", "no agenda, no end time");
+	assert.equal(meetingWhenText({ ...night, minutes: 0 }), "Mon Dec 7 · 6:30 PM CT", "no agenda, no end time");
 	assert.equal(
 		meetingPlaceText({ name: "Travis Elementary cafeteria", address: "1200 Congress Ave, Austin, TX" }),
 		"Travis Elementary cafeteria, 1200 Congress Ave, Austin, TX",
@@ -58,7 +58,7 @@ test("Send invites from a meeting fills the invitation's when, where and sign-of
 	const form = open(meeting("Travis Elementary cafeteria, 1200 Congress Ave, Austin, TX"));
 	assert.match(
 		form.text,
-		/\*\*When:\*\* Monday, Dec 7, 6:30 pm to 8:00 pm CST\n\*\*Where:\*\* Travis Elementary cafeteria, 1200 Congress Ave, Austin, TX/,
+		/\*\*When:\*\* Mon Dec 7 · 6:30 PM to 8:00 PM CT\n\*\*Where:\*\* Travis Elementary cafeteria, 1200 Congress Ave, Austin, TX/,
 	);
 	assert.match(form.text, /Warmly,\nDaniel Reyes$/);
 	assert.deepEqual(unfilledBlanks(form.subject, form.text), []);

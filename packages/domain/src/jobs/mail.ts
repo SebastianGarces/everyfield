@@ -46,7 +46,11 @@ export const mailPurpose = z.enum([
 	"relationship_receipt",
 	"seat_invitation",
 ]);
-const contentSchema = z.strictObject({ subject: z.string().min(1).max(500), text: z.string().min(1).max(100_000) });
+const contentSchema = z.strictObject({
+	subject: z.string().min(1).max(500),
+	text: z.string().min(1).max(100_000),
+	html: z.string().min(1).max(100_000).optional(),
+});
 const storedContentSchema = contentSchema.extend({ from: z.email() });
 const intentSchema = z.strictObject({
 	owner,
@@ -146,7 +150,7 @@ function render(
 	content: z.infer<typeof storedContentSchema>,
 	links: { page: string; oneClick: string; settings: string } | null,
 ): MailPayload {
-	const html = `<p>${escapeHtml(content.text).replaceAll("\n", "<br>")}</p>`;
+	const html = content.html ?? `<p>${escapeHtml(content.text).replaceAll("\n", "<br>")}</p>`;
 	if (!links) return { to, ...content, html };
 	return {
 		to,

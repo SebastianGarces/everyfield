@@ -172,24 +172,24 @@
 					}
 				},
 				{
-					"id": "viewer-times",
-					"says": "Each entry's time and its Today, Yesterday or Earlier day follow the viewer's own time zone, so two people see the same entry in their own time.",
+					"id": "church-times",
+					"says": "Each entry's time, labeled with a short zone, and its Today, Yesterday or Earlier day follow the church's time zone, whatever clock the viewer's device is on.",
 					"catalog": ["NTF-003"],
 					"operations": [],
-					"noOperation": "times are formatted in the browser, or on the server from the ef-zone cookie, from the instant the feed returns",
+					"noOperation": "times are formatted from the instant the feed returns in the church's zone, which the product frame reads once for the seat",
 					"proof": {
 						"tests": [
 							{
 								"file": "tests/unit/notifications/viewer-zone.test.mts",
-								"name": "a planter in Pacific time sees a notification's time in Pacific time"
+								"name": "a church in Pacific time sees a notification's time in Pacific time, labeled with its zone"
 							},
 							{
 								"file": "tests/unit/notifications/viewer-zone.test.mts",
-								"name": "two people in different time zones each see the same notification in their own time"
+								"name": "two churches in different time zones each see the same notification in church time"
 							},
 							{
 								"file": "tests/unit/notifications/viewer-zone.test.mts",
-								"name": "the notifications page puts the same notification under each viewer's own day"
+								"name": "the notifications page puts the same notification under each church's own day"
 							}
 						]
 					}

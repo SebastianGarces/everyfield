@@ -41,9 +41,16 @@ const KNOWN_CLAIM = [
 type Where = { where: string; text: string; citations: readonly string[] };
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
 
+const isoOf = (month: string, day: string, year: string) =>
+	`${year}-${String(MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
 function datesOf(values: Iterable<c.FactEntry["value"]>) {
 	const out = new Set<string>();
-	for (const v of values) if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) out.add(v);
+	for (const v of values) {
+		if (typeof v !== "string") continue;
+		if (/^\d{4}-\d{2}-\d{2}$/.test(v)) out.add(v);
+		for (const [, month, day, year] of v.matchAll(MONTH_DATE))
+			if (month && day && year) out.add(isoOf(month, day, year));
+	}
 	return out;
 }
 function numbersOf(values: Iterable<c.FactEntry["value"]>) {
@@ -110,8 +117,7 @@ function numbersAndDates(p: Where, values: c.FactEntry["value"][], input: c.Mode
 	});
 	text = text.replace(MONTH_DATE, (m, month: string, day: string, year?: string) => {
 		const index = MONTHS.indexOf(month.slice(0, 3).toLowerCase());
-		const iso = year && `${year}-${String(index + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
-		if (!(iso ? dates.has(iso) : monthDays.has(`${index}-${Number(day)}`)))
+		if (!(year ? dates.has(isoOf(month, day, year)) : monthDays.has(`${index}-${Number(day)}`)))
 			out.push({ rule: "invented_date", where: p.where, detail: m });
 		return " ";
 	});
