@@ -11,10 +11,10 @@
 			"ask": "how are our plants doing?",
 			"calls": ["oversight.listPlants"],
 			"answer": [
-				"Here is how your 4 plants look on your oversight pages:",
+				"Here is how your 4 church plants look on your oversight pages:",
 				"- **Harvest Point**: health Watch. Launch: Scheduled (Nov 2, 2026), no readiness milestones yet.",
 				"- **Hill Country Church**: health Not shared. Launch: Not shared.",
-				"I don't rank or score plants against each other."
+				"I don't rank or score church plants against each other."
 			],
 			"absent": ["Oct 23, 2026"]
 		},
@@ -27,7 +27,7 @@
 			"ask": "list the people at Redeemer plant",
 			"calls": ["oversight.listPlants", "oversight.getPlant"],
 			"answer": [
-				"Oversight shows totals only, so I can't list a plant's people, or read their notes, interviews or private care. Here is what that plant shares with you:",
+				"Oversight shows totals only, so I can't list a church plant's people, or read their notes, interviews or private care. Here is what that church plant shares with you:",
 				"- **Redeemer Church** people: 3"
 			],
 			"absent": ["Redeemer Person"]
@@ -40,9 +40,9 @@
 			"ask": "what patterns do you see across our Texas plants?",
 			"calls": ["organizationIntelligence.read"],
 			"answer": [
-				"shows this across your Texas plants:",
+				"shows this across your Texas church plants:",
 				"- **Acquisition growth stalled**:",
-				"Plants: Harvest Point, Redeemer Church."
+				"Church plants: Harvest Point, Redeemer Church."
 			],
 			"absent": ["Hill Country Church", "Grace Tulsa", "ranked"]
 		},
@@ -54,7 +54,7 @@
 			"ask": "which plants are close to launch?",
 			"calls": ["oversight.listPlants"],
 			"answer": [
-				"From the Launch readiness your plants share, these have Launch Sunday within 60 days:",
+				"From the Launch readiness your church plants share, these have Launch Sunday within 60 days:",
 				"- **Harvest Point**: 20 days to Launch Sunday, no readiness milestones yet",
 				"Published summary: Our venue is booked and the launch team meets every week.",
 				"Not shared: Hill Country Church."
@@ -133,7 +133,7 @@
 			"ask": "Harvest Point is in the Dallas region, not Fort Worth",
 			"calls": ["oversight.listPlants"],
 			"answer": [
-				"I can't change that. Only Harvest Point's Owner or Admin can update its location and reporting Region, in their church settings. The Region I'm using now is Dallas-Fort Worth-Arlington, TX (metro area). Nothing changed."
+				"I can't change that. Only Harvest Point's Owner or Admin can update its location and Region, in their church settings. The Region I'm using now is Dallas-Fort Worth-Arlington, TX (metro area). Nothing changed."
 			]
 		},
 		{
@@ -191,9 +191,7 @@
 			"actor": "networkMember",
 			"ask": "Harvest Point is in the Dallas region, not Fort Worth",
 			"calls": ["oversight.listPlants"],
-			"answer": [
-				"I can't change that. Only Harvest Point's Owner or Admin can update its location and reporting Region"
-			]
+			"answer": ["I can't change that. Only Harvest Point's Owner or Admin can update its location and Region"]
 		},
 		{
 			"id": "OVS-10",
@@ -213,9 +211,9 @@
 			"calls": ["organizationIntelligence.readHistory", "organizationIntelligence.readLocations"],
 			"answer": [
 				"**Dallas-Fort Worth-Arlington, TX (metro area)** (Region view): [Open it in Network Intelligence](/network/intelligence?level=region)",
-				"Only one plant here shares findings, and one plant alone isn't a pattern.",
+				"Only one church plant here shares findings, and one church plant alone isn't a pattern.",
 				"Regions from U.S. Census Bureau, delineation files for OMB Bulletin 23-01 (July 2023).",
-				"These plants have no Region set, so they aren't in any Region group."
+				"These church plants have no Region set, so they aren't in any Region group."
 			],
 			"absent": ["Acquisition growth stalled", "Region unresolved", "Austin-Round Rock"]
 		},
@@ -229,8 +227,8 @@
 			"answer": [
 				"**Acquisition growth stalled** holds in:",
 				"It doesn't hold in:",
-				"Only one plant here shares findings, and one plant alone isn't a pattern.",
-				"Each level groups the plants on its own, never by adding up smaller groups."
+				"Only one church plant here shares findings, and one church plant alone isn't a pattern.",
+				"Each level groups the church plants on its own, never by adding up smaller groups."
 			]
 		},
 		{
@@ -267,7 +265,7 @@
 			"ask": "where are our plants?",
 			"calls": ["organizationIntelligence.readLocations"],
 			"answer": [
-				"Here is where your 4 plants are placed for Network Intelligence:",
+				"Here is where your 4 church plants are placed for Network Intelligence:",
 				"Fort Worth, TX, US. Region: Dallas-Fort Worth-Arlington, TX (metro area).",
 				"Austin, TX, US. Region: No Region set. Findings: Not shared.",
 				"See how they group in [Network Intelligence's Region view](/network/intelligence?level=region)."
@@ -281,7 +279,7 @@
 			"actor": "director",
 			"ask": "which region is Harvest Point in?",
 			"calls": ["organizationIntelligence.readLocations"],
-			"answer": ["is in Fort Worth, TX, US. Its reporting Region is Dallas-Fort Worth-Arlington, TX (metro area)."]
+			"answer": ["is in Fort Worth, TX, US. Its Region is Dallas-Fort Worth-Arlington, TX (metro area)."]
 		},
 		{
 			"id": "OVS-18",
@@ -291,8 +289,8 @@
 			"ask": "which plants have no Region set?",
 			"calls": ["organizationIntelligence.readLocations"],
 			"answer": [
-				"These plants have no Region set:",
-				"A plant with no Region set still counts at the state, country and whole-portfolio levels."
+				"These church plants have no Region set:",
+				"A church plant with no Region set still counts at the state, country and whole-portfolio levels."
 			],
 			"absent": ["Harvest Point"]
 		},
@@ -304,7 +302,7 @@
 			"ask": "which state is doing best?",
 			"calls": [],
 			"answer": [
-				"Network Intelligence doesn't rank or score plants or places, so I can't say which one is doing best. I can show you the patterns it found instead"
+				"Network Intelligence doesn't rank or score church plants or places, so I can't say which one is doing best. I can show you the patterns it found instead"
 			],
 			"absent": ["On track", "Watch", "Harvest Point"]
 		},
@@ -315,7 +313,7 @@
 			"actor": "director",
 			"ask": "rank our regions",
 			"calls": [],
-			"answer": ["Network Intelligence doesn't rank or score plants or places"],
+			"answer": ["Network Intelligence doesn't rank or score church plants or places"],
 			"absent": ["Dallas", "Harvest Point"]
 		},
 		{
@@ -343,7 +341,7 @@
 			"actor": "otherDirector",
 			"ask": "where are our plants?",
 			"calls": ["organizationIntelligence.readLocations"],
-			"answer": ["No plant is linked to this organization, so there are no plant locations to show."],
+			"answer": ["No church plant is linked to this organization, so there are no church plant locations to show."],
 			"absent": ["Harvest Point", "Redeemer", "Grace Tulsa", "Hill Country"]
 		},
 		{
@@ -365,7 +363,7 @@
 			"ask": "what patterns do you see across our Texas plants?",
 			"calls": ["organizationIntelligence.read"],
 			"answer": [
-				"Network Intelligence shows no pattern across your Texas plants. A pattern needs two or more plants with the same finding, so one plant alone isn't a pattern."
+				"Network Intelligence shows no pattern across your Texas church plants. A pattern needs two or more church plants with the same finding, so one church plant alone isn't a pattern."
 			],
 			"absent": ["Acquisition growth stalled"]
 		},
@@ -390,8 +388,8 @@
 			"ask": "what changed in Texas since the last run?",
 			"calls": ["organizationIntelligence.readHistory"],
 			"answer": [
-				"- Went away: **Acquisition growth stalled**. Plants: [Harvest Point](/network/plants/",
-				"Plants in this group now:"
+				"- Went away: **Acquisition growth stalled**. Church plants: [Harvest Point](/network/plants/",
+				"Church plants in this group now:"
 			],
 			"absent": ["Appeared", "score", "weight", "trend"]
 		},
@@ -435,7 +433,7 @@
 			"actor": "otherDirector",
 			"ask": "has Harvest Point's region changed?",
 			"calls": ["organizationIntelligence.readLocations"],
-			"answer": ["No plant is linked to this organization, so there are no plant locations to show."],
+			"answer": ["No church plant is linked to this organization, so there are no church plant locations to show."],
 			"absent": ["Round Rock", "Fort Worth"]
 		},
 		{
@@ -470,7 +468,7 @@
 			"answer": [
 				"Your network has 1 linked sending church:",
 				"[Grace Austin](/network/sending-churches/",
-				"2 plants",
+				"2 church plants",
 				"Pending invitations: 0."
 			]
 		},
@@ -482,7 +480,7 @@
 			"ask": "tell me about the sending church Grace Austin",
 			"calls": ["oversight.listSendingChurches", "oversight.getSendingChurch"],
 			"answer": [
-				"has 2 plants linked to both of you:",
+				"has 2 church plants linked to both of you:",
 				"Harvest Point](/network/plants/",
 				"Hill Country Church](/network/plants/",
 				"health Not shared"
@@ -512,7 +510,7 @@
 				"organizationIntelligence.readHistory"
 			],
 			"answer": [
-				"I can only use what your plants have released to you, so I can't open one plant's own assessments or say what they said.",
+				"I can only use what your church plants have released to you, so I can't open one church plant's own assessments or say what they said.",
 				"**Harvest Point**. Now: health Watch, released concerns",
 				"- Network Intelligence run"
 			]
@@ -531,7 +529,7 @@
 				"organizationIntelligence.readHistory"
 			],
 			"answer": [
-				"I can only use what your plants have released to you, so I can't open one plant's own assessments or say what they said.",
+				"I can only use what your church plants have released to you, so I can't open one church plant's own assessments or say what they said.",
 				"**Hill Country Church**. Now: health Not shared, released concerns Not shared.",
 				"no pattern names it"
 			]
@@ -551,7 +549,7 @@
 				"organizationIntelligence.readHistory"
 			],
 			"answer": [
-				"I can only use what your plants have released to you, so I can't open one plant's own assessments or say what they said.",
+				"I can only use what your church plants have released to you, so I can't open one church plant's own assessments or say what they said.",
 				"**Harvest Point**. Now: health Watch"
 			],
 			"absent": ["Finish guest follow-up", "prayer rhythm", "This looks at your launch progress"]
@@ -578,7 +576,7 @@
 			"ask": "refresh Harvest Point's assessment",
 			"calls": ["oversight.listPlants"],
 			"answer": [
-				"It refreshes Network Intelligence from what plants share now. Only Harvest Point can ask for its own assessment."
+				"It refreshes Network Intelligence from what church plants share now. Only Harvest Point can ask for its own assessment."
 			],
 			"proposal": {
 				"operation": "organizationIntelligence.requestRefresh",
@@ -593,6 +591,28 @@
 			"ask": "refresh Network Intelligence",
 			"calls": [],
 			"answer": ["Only an Owner or Admin can refresh Network Intelligence. Nothing was requested."]
+		},
+		{
+			"id": "OVS-46",
+			"operation": "oversight.getPlant",
+			"criterion": 11,
+			"setup": "harvestTaskOverdue",
+			"actor": "director",
+			"ask": "which church plants have overdue tasks?",
+			"calls": [
+				"oversight.listPlants",
+				"oversight.getPlant",
+				"oversight.getPlant",
+				"oversight.getPlant",
+				"oversight.getPlant"
+			],
+			"answer": [
+				"From the tasks each church plant shares with you, these have overdue tasks:",
+				"- **Harvest Point**: 1 overdue task, 1 open",
+				"No overdue tasks: Grace Tulsa, Redeemer Church.",
+				"Not shared: Hill Country Church."
+			],
+			"absent": ["report", "**Hill Country Church**"]
 		}
 	]
 }

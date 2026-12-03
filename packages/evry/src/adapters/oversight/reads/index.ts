@@ -68,7 +68,7 @@ const PLANTS = 25;
 export const listOverseenPlants: ReadAdapter<Record<string, never>> = {
 	operation: "oversight.listPlants",
 	description:
-		"The plants linked to this organization, by name, as its Plants page shows them: each plant's health (On track, Watch, Launch readiness, Limited visibility or Not yet assessed; Not shared when the plant doesn't share Plant Intelligence findings), its Launch status and readiness only when shared (milestones complete, days to Launch Sunday) with its latest published Launch summary, its place and its reporting Region. Counts and dates only, never a person. Never rank or score plants against each other",
+		"The church plants linked to this organization, by name, as its Church plants page shows them: each church plant's health (On track, Watch, Launch readiness, Limited visibility or Not yet assessed; Not shared when the church plant doesn't share Plant Intelligence findings), its Launch status and readiness only when shared (milestones complete, days to Launch Sunday) with its latest published Launch summary, its place and its Region. Counts and dates only, never a person. Never rank or score church plants against each other",
 	input: z.strictObject({}),
 	allowed: organizationSeat,
 	async invoke(tx, actor): Promise<SourceResult> {
@@ -141,7 +141,7 @@ function guidedStepsText(view: C.PlantView): string | null {
 export const readOverseenPlant: ReadAdapter<{ plantId: string }> = {
 	operation: "oversight.getPlant",
 	description:
-		"One linked plant as its page in this organization shows it, by its plantId from oversight.listPlants: totals only for each category it shares (people by stage, open and overdue tasks, recent meetings, ministry teams), Not shared for the rest, its Launch status, readiness and latest published summary, and how many concerns its released assessment raised by lens. Never a person's name, note, interview, care record or an assessment's words: oversight shows totals only",
+		"One linked church plant as its page in this organization shows it, by its plantId from oversight.listPlants: totals only for each category it shares (people by stage, open and overdue tasks, recent meetings, ministry teams), Not shared for the rest, its Launch status, readiness and latest published summary, and how many concerns its released assessment raised by lens. Never a person's name, note, interview, care record or an assessment's words: oversight shows totals only",
 	input: z.strictObject({ plantId: z.uuid() }),
 	allowed: organizationSeat,
 	async invoke(tx, actor, input): Promise<SourceResult> {
@@ -200,7 +200,7 @@ const intelligenceInput = z.strictObject({
 export const readNetworkIntelligence: ReadAdapter<z.infer<typeof intelligenceInput>> = {
 	operation: "organizationIntelligence.read",
 	description:
-		"Network Intelligence as its page shows it for the latest run, grouped by level (region, state, country or portfolio; default state): each group's plants and its patterns (item rows), each the rubric's own words with the plants it names. A pattern always names two or more distinct plants; one plant alone is never a pattern. Plants that don't share findings are Not shared. No scores, weights or rankings",
+		"Network Intelligence as its page shows it for the latest run, grouped by level (region, state, country or portfolio; default state): each group's church plants and its patterns (item rows), each the rubric's own words with the church plants it names. A pattern always names two or more distinct church plants; one church plant alone is never a pattern. Church plants that don't share findings are Not shared. No scores, weights or rankings",
 	input: intelligenceInput,
 	allowed: organizationSeat,
 	async invoke(tx, actor, input): Promise<SourceResult> {
@@ -239,7 +239,7 @@ export const readNetworkIntelligence: ReadAdapter<z.infer<typeof intelligenceInp
 					return `${g.label}: ${[...shared, ...unshared.map((n) => `${n} (Not shared)`)].join(", ")}`;
 				})
 				.join("; "),
-			patternRule: "A pattern needs two or more distinct plants with the same rule theme in a group.",
+			patternRule: "A pattern needs two or more distinct church plants with the same rule theme in a group.",
 		});
 	},
 };
@@ -276,13 +276,13 @@ function placeMatches(group: C.IntelligenceGroup, place: string) {
 function noPatternNote(level: C.Level, g: C.IntelligenceGroup) {
 	if (g.placement !== "placed")
 		return level === "region"
-			? "These plants have no Region set, so they aren't in a Region group. They still count at the state, country and whole-portfolio levels."
-			: "These plants have no location at this level. They still count at the larger levels.";
+			? "These church plants have no Region set, so they aren't in a Region group. They still count at the state, country and whole-portfolio levels."
+			: "These church plants have no location at this level. They still count at the larger levels.";
 	const sharing = g.rows.filter((r) => r.status === "shared").length;
-	if (sharing === 0) return "No plant here shares findings, so there's no pattern.";
+	if (sharing === 0) return "No church plant here shares findings, so there's no pattern.";
 	return sharing === 1
-		? "Only one plant here shares findings, and one plant alone isn't a pattern."
-		: "No two plants here share the same recorded result, so there's no pattern.";
+		? "Only one church plant here shares findings, and one church plant alone isn't a pattern."
+		: "No two church plants here share the same recorded result, so there's no pattern.";
 }
 const groupPlants = (g: C.IntelligenceGroup) =>
 	g.rows.map((r) => (r.status === "shared" ? r.name : `${r.name} (${NOT_SHARED})`)).join(", ");
@@ -322,7 +322,7 @@ const historyInput = z.strictObject({
 export const readIntelligenceHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 	operation: "organizationIntelligence.readHistory",
 	description:
-		"Network Intelligence for any run and place, as its page shows it with ?level= and ?run=: give level (region, state, country or portfolio; leave it out for every level, to follow one pattern across them), place to keep only one named group (a Region such as Dallas-Fort Worth, a state such as Texas, a country such as US, or Whole portfolio), runId for an earlier run (default the latest; every run is listed as a run row), and changes: true for the patterns that appeared or went away in each group since the run before it. Each level groups the plants on its own. Group rows name every plant in the group, Not shared ones included, and say why there is no pattern; pattern rows give the rubric's words with the plants they name. A pattern always names two or more plants. Each row has plantLinks and href to link the plants and the page view; a pattern row also has its patternKey and yourRating, the user's own rating of it. No scores, weights or rankings",
+		"Network Intelligence for any run and place, as its page shows it with ?level= and ?run=: give level (region, state, country or portfolio; leave it out for every level, to follow one pattern across them), place to keep only one named group (a Region such as Dallas-Fort Worth, a state such as Texas, a country such as US, or Whole portfolio), runId for an earlier run (default the latest; every run is listed as a run row), and changes: true for the patterns that appeared or went away in each group since the run before it. Each level groups the church plants on its own. Group rows name every church plant in the group, Not shared ones included, and say why there is no pattern; pattern rows give the rubric's words with the church plants they name. A pattern always names two or more church plants. Each row has plantLinks and href to link the church plants and the page view; a pattern row also has its patternKey and yourRating, the user's own rating of it. No scores, weights or rankings",
 	input: historyInput,
 	allowed: organizationSeat,
 	async invoke(tx, actor, input): Promise<SourceResult> {
@@ -402,7 +402,7 @@ export const readIntelligenceHistory: ReadAdapter<z.infer<typeof historyInput>> 
 		}
 		return result("organizationIntelligence.readHistory", rows, {
 			...facts,
-			patternRule: "A pattern needs two or more distinct plants with the same rule theme in a group.",
+			patternRule: "A pattern needs two or more distinct church plants with the same rule theme in a group.",
 		});
 	},
 };
@@ -410,7 +410,7 @@ export const readIntelligenceHistory: ReadAdapter<z.infer<typeof historyInput>> 
 export const readPlantLocations: ReadAdapter<Record<string, never>> = {
 	operation: "organizationIntelligence.readLocations",
 	description:
-		"Where each linked plant is placed for Network Intelligence now, as its oversight page shows it: city, state or province, country and reporting Region (No Region set when there is none), the groups it counts in (a plant with no Region set still counts in its state, its country and the Whole portfolio), whether it shares Plant Intelligence findings (Not shared when it doesn't) and href to its page; regionView links the page's Region view. Never a street address or coordinates",
+		"Where each linked church plant is placed for Network Intelligence now, as its oversight page shows it: city, state or province, country and Region (No Region set when there is none), the groups it counts in (a church plant with no Region set still counts in its state, its country and the Whole portfolio), whether it shares Plant Intelligence findings (Not shared when it doesn't) and href to its page; regionView links the page's Region view. Never a street address or coordinates",
 	input: z.strictObject({}),
 	allowed: organizationSeat,
 	async invoke(tx, actor): Promise<SourceResult> {
@@ -447,7 +447,7 @@ export const readPlantLocations: ReadAdapter<Record<string, never>> = {
 export const readPlantLocationHistory: ReadAdapter<{ plantId: string }> = {
 	operation: "organizationIntelligence.readLocationHistory",
 	description:
-		"One linked plant's saved locations for Network Intelligence, newest first, by its plantId from organizationIntelligence.readLocations: each location's city, state or province, country and reporting Region, the date it took effect and the Network Intelligence runs that used it. An earlier run keeps the location it used then; only runs after a correction use the new one. Only the plant's Owner or Admin can change it. Never a street address or coordinates",
+		"One linked church plant's saved locations for Network Intelligence, newest first, by its plantId from organizationIntelligence.readLocations: each location's city, state or province, country and Region, the date it took effect and the Network Intelligence runs that used it. An earlier run keeps the location it used then; only runs after a correction use the new one. Only the church plant's Owner or Admin can change it. Never a street address or coordinates",
 	input: z.strictObject({ plantId: z.uuid() }),
 	allowed: organizationSeat,
 	async invoke(tx, actor, input): Promise<SourceResult> {
@@ -498,7 +498,7 @@ function pathFields(path: C.PlantPath): Record<string, string | null> {
 export const listOverseenChurches: ReadAdapter<Record<string, never>> = {
 	operation: "oversight.listSendingChurches",
 	description:
-		"The sending churches linked to this network, by name, as its Sending churches page shows them: each with how many of its plants are linked to this network too, its href, and how many invitations to a sending church are still waiting (pendingInvitations). Only current links of this network",
+		"The sending churches linked to this network, by name, as its Sending churches page shows them: each with how many of its church plants are linked to this network too, its href, and how many invitations to a sending church are still waiting (pendingInvitations). Only current links of this network",
 	input: z.strictObject({}),
 	allowed: networkSeat,
 	async invoke(tx, actor): Promise<SourceResult> {
@@ -519,7 +519,7 @@ export const listOverseenChurches: ReadAdapter<Record<string, never>> = {
 export const readOverseenChurch: ReadAdapter<{ churchId: string }> = {
 	operation: "oversight.getSendingChurch",
 	description:
-		"One linked sending church as its page in this network shows it, by its churchId from oversight.listSendingChurches: its name and its plants that are linked to this network, each with its health, its Launch Sunday date or milestone, place, Region, phase, how it is linked, the lead planter the page names and href. Health and progress are Not shared when the plant doesn't share Plant Intelligence findings. A church outside this network is not found",
+		"One linked sending church as its page in this network shows it, by its churchId from oversight.listSendingChurches: its name and its church plants that are linked to this network, each with its health, its Launch Sunday date or milestone, place, Region, phase, how it is linked, the lead planter the page names and href. Health and progress are Not shared when the church plant doesn't share Plant Intelligence findings. A church outside this network is not found",
 	input: z.strictObject({ churchId: rowId }),
 	allowed: networkSeat,
 	async invoke(tx, actor, input): Promise<SourceResult> {
