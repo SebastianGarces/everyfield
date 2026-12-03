@@ -1265,9 +1265,9 @@
 		"reads": "A yes that reuses an existing role locks the reviewed team, then its role, then the role's open tenure, checking each one's revision before the next. Each locking SELECT starts after the wait for the row before it, so it sees what the last holder of that lock committed."
 	},
 	"onboarding.complete": {
-		"limit": 7,
+		"limit": 8,
 		"retry": 3,
-		"reason": "Above the pattern: the claim, setup and audit writes run beside one plant UPDATE that sets the completion time and both revisions. Its largest first run: 2 transaction, 1 locked read, 1 read, 3 write."
+		"reason": "Above the pattern: the claim, setup and audit writes run beside one plant UPDATE that sets the completion time and both revisions, and the first completion releases Up next for the declared phase in one statement. Its largest first run: 2 transaction, 1 locked read, 1 read, 4 write."
 	},
 	"onboarding.convertDiscovery": {
 		"limit": 13,
