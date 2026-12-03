@@ -148,12 +148,12 @@ const textOf = (html: string) =>
 		.replace(/\s+/g, " ")
 		.trim();
 
-function Guests() {
+function Guests({ list = guests }: { list?: typeof guests }) {
 	const lane = useGuestLane();
 	const presence = usePresence({ meetingId, onSaved() {}, onStale() {} });
 	return createElement(GuestList, {
 		meeting: detail,
-		guests,
+		guests: list,
 		emailOpens: [],
 		photos: [],
 		cards: [],
@@ -181,6 +181,42 @@ test("a walk-in reads Walk-in with no RSVP, and Pending counts only guests still
 	assert.doesNotMatch(walkIn, /Pending/);
 	assert.match(invited, /Pending/);
 	assert.match(textOf(html), /Pending 1 /);
+});
+
+const invitedGuest = (n: number, displayName: string, rsvp: "confirmed" | "pending", presence: "absent" | "attended") =>
+	guest.parse({
+		id: `10000000-0000-4000-8000-00000000000${n}`,
+		revision: "1",
+		person: person(n, displayName),
+		inviter: null,
+		rsvp,
+		rsvpSource: rsvp === "pending" ? null : "own",
+		rsvpAt: rsvp === "pending" ? null : "2026-12-01T00:00:00.000Z",
+		presence,
+		hasCard: false,
+		walkIn: false,
+	});
+
+test("an invited guest who checks in without answering reads Attended, one who said Yes keeps Yes, and only a walk-in reads Walk-in", () => {
+	const list = [
+		guests[1]!,
+		invitedGuest(3, "Ben Checkedin", "pending", "attended"),
+		invitedGuest(4, "Cara Yes", "confirmed", "attended"),
+		invitedGuest(5, "Dev Waiting", "pending", "absent"),
+	];
+	const html: string = renderToStaticMarkup(createElement(Guests, { list }));
+	const rows = [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, row]) => textOf(row!));
+	const row = (name: string) => rows.find((r) => r.includes(name)) ?? assert.fail(rows.join("\n"));
+	assert.match(row("Priya Walkin"), /Walk-in/);
+	assert.match(row("Ben Checkedin"), /Not recorded Attended No open/);
+	assert.doesNotMatch(row("Ben Checkedin"), /Walk-in|Pending/);
+	assert.match(row("Cara Yes"), /\bYes\b/);
+	assert.doesNotMatch(row("Cara Yes"), /Walk-in/);
+	assert.match(row("Dev Waiting"), /Pending/);
+	assert.doesNotMatch(row("Dev Waiting"), /Walk-in|Attended/);
+	assert.match(textOf(html), /Yes 1 /);
+	assert.match(textOf(html), /Pending 1 /);
+	assert.match(textOf(html), /No 0 /);
 });
 
 function Card({ at }: { at: string }) {

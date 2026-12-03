@@ -126,16 +126,21 @@ export const STATUS_ACTION: Record<MeetingStatus, string> = {
 };
 
 export const RSVP_LABEL: Record<Rsvp, string> = { confirmed: "Yes", declined: "No", pending: "Pending" };
-export type Reply = Rsvp | "walk_in";
-export const REPLY_LABEL: Record<Reply, string> = { ...RSVP_LABEL, walk_in: "Walk-in" };
+export type Reply = Rsvp | "attended" | "walk_in";
+export const REPLY_LABEL: Record<Reply, string> = { ...RSVP_LABEL, attended: "Attended", walk_in: "Walk-in" };
 export const REPLY_TONE: Record<Reply, Status> = {
 	confirmed: "positive",
 	declined: "risk",
 	pending: "attention",
+	attended: "positive",
 	walk_in: "measured",
 };
-export const replyOf = (g: Pick<Guest, "rsvp" | "presence">): Reply =>
-	g.rsvp === "pending" && g.presence === "attended" ? "walk_in" : g.rsvp;
+/** The RSVP badge: a walk-in by its stored marker, an invited guest who checked in without answering as Attended. */
+export const replyOf = (g: Pick<Guest, "rsvp" | "presence" | "walkIn">): Reply =>
+	g.walkIn ? "walk_in" : g.rsvp === "pending" && g.presence === "attended" ? "attended" : g.rsvp;
+/** The RSVP count a guest falls in; a guest who checked in without answering is no longer Pending. */
+export const rsvpBucket = (g: Pick<Guest, "rsvp" | "presence">): Rsvp | null =>
+	g.rsvp === "pending" && g.presence === "attended" ? null : g.rsvp;
 export const RSVP_SOURCE_LABEL = {
 	invitation: "from the invitation",
 	token: "from their link",
@@ -257,8 +262,11 @@ export function untilText(m: { localDate: string; zone: string }, now: string): 
 }
 
 export function rsvpCounts(guests: readonly Pick<Guest, "rsvp" | "presence">[]) {
-	const out: Record<Reply, number> = { confirmed: 0, declined: 0, pending: 0, walk_in: 0 };
-	for (const g of guests) out[replyOf(g)]++;
+	const out: Record<Rsvp, number> = { confirmed: 0, declined: 0, pending: 0 };
+	for (const g of guests) {
+		const bucket = rsvpBucket(g);
+		if (bucket) out[bucket]++;
+	}
 	return out;
 }
 

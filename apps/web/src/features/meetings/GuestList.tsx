@@ -64,6 +64,7 @@ import {
 	REPLY_LABEL,
 	REPLY_TONE,
 	replyOf,
+	rsvpBucket,
 	PRESENCE_LABEL,
 	rsvpCounts,
 	type Attendance,
@@ -162,7 +163,7 @@ export function GuestList({
 	const marker = attendance?.viewerCanMarkAttendance === true;
 	const final = attendance?.finalized != null;
 	const classOf = new Map((attendance?.items ?? []).map((a) => [a.person.personId, a.classification]));
-	const rows = filter === "all" ? shown : shown.filter((g) => replyOf(g) === filter);
+	const rows = filter === "all" ? shown : shown.filter((g) => rsvpBucket(g) === filter);
 	const open = answeringStatuses.includes(meeting.status);
 	const busy = lane.wait !== null;
 
