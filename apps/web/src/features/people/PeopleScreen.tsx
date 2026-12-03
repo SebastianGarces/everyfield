@@ -439,6 +439,9 @@ const COLUMNS: Column<ListRow>[] = [
 						{p.displayName}
 					</PersonLink>
 					<div className="truncate text-sm text-text-3">{p.email ?? p.phone ?? "No contact details"}</div>
+					<div className="mt-1.5 app-sm:hidden">
+						<PersonBadges person={p} />
+					</div>
 				</div>
 			</div>
 		),

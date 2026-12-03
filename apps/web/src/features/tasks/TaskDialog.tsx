@@ -16,6 +16,7 @@ import { offsetText } from "../../components/dates.ts";
 import { createTask, editTask } from "./actions.ts";
 import { AssigneePicker, reloadAssignees } from "./AssigneePicker.tsx";
 import { relationOptions } from "./fetch.ts";
+import { TitleField } from "./parts.tsx";
 import {
 	CATEGORIES,
 	CATEGORY_LABEL,
@@ -336,11 +337,11 @@ function Form({
 			onSubmit={submit}
 		>
 			<Field label="Title" error={titleError}>
-				<Input
+				<TitleField
 					value={draft.title}
 					maxLength={500}
 					autoComplete="off"
-					onChange={(e) => set({ title: e.target.value })}
+					onValue={(title) => set({ title })}
 				/>
 			</Field>
 			<Field
