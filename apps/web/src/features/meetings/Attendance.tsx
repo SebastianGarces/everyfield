@@ -40,6 +40,7 @@ import { AssigneePicker, warmAssignees } from "../tasks/AssigneePicker.tsx";
 import { previewSettlement, setPresence } from "./actions.ts";
 import { evaluationHistory } from "./fetch.ts";
 import {
+	civilDate,
 	CLASSIFICATION_LABEL,
 	deltaText,
 	FACTORS,
@@ -161,7 +162,7 @@ export function AttendanceCard({
 								<Spinner size={12} /> Saving…
 							</span>
 						) : final ? (
-							`Final since ${dateText(final.at.slice(0, 10))}`
+							`Final since ${dateText(civilDate(final.at, m.zone))}`
 						) : open ? (
 							"Not final yet"
 						) : m.status === "cancelled" ? (

@@ -279,11 +279,17 @@ function NextMeeting({ meeting: m, now, thisYear }: { meeting: Summary; now: str
 					</div>
 				</div>
 				<div className="flex w-[240px] flex-col gap-2 max-app-sm:w-full">
-					<p className="text-sm text-text-2">
-						<b className="font-title text-xl font-normal text-ink tabular-nums">{m.confirmedCount}</b> of {m.guestCount}{" "}
-						guests said yes
-					</p>
-					<RsvpBar yes={m.confirmedCount} other={m.guestCount - m.confirmedCount} className="max-w-none" />
+					{m.guestCount === 0 ? (
+						<p className="text-sm text-text-3">No guests yet</p>
+					) : (
+						<>
+							<p className="text-sm text-text-2">
+								<b className="font-title text-xl font-normal text-ink tabular-nums">{m.confirmedCount}</b> of{" "}
+								{m.guestCount} guests said yes
+							</p>
+							<RsvpBar yes={m.confirmedCount} other={m.guestCount - m.confirmedCount} className="max-w-none" />
+						</>
+					)}
 				</div>
 				<Icon icon={ArrowRight01Icon} size={18} className="text-text-3 max-app-sm:hidden" />
 			</Card>

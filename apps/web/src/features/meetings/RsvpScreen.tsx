@@ -1,6 +1,6 @@
 "use client";
 
-import { timeText, lost } from "@everyfield/contracts/common";
+import { lost, meetingWhenText } from "@everyfield/contracts/common";
 
 import { Alert02Icon, Calendar03Icon, Location01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import type * as c from "@everyfield/contracts/meetings";
@@ -9,7 +9,7 @@ import { Icon, LogoMark } from "@everyfield/ui/foundations";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import type { z } from "zod";
 import { answerRsvp, readRsvpLink } from "./actions.ts";
-import { longDateText, problemText } from "./model.ts";
+import { problemText } from "./model.ts";
 
 type View = z.infer<typeof c.rsvpTokenView>;
 type Open = Extract<View, { meeting: unknown }>;
@@ -82,7 +82,7 @@ function Invitation({ token, view }: { token: string; view: Open }) {
 			<div className="flex flex-col gap-5 px-6 py-6">
 				<dl className="flex flex-col">
 					<Row icon={Calendar03Icon} label="When">
-						{longDateText(m.localDate)} · {timeText(m.localTime)}
+						{meetingWhenText(m)}
 					</Row>
 					<Row icon={Location01Icon} label="Where">
 						{m.venue ? (

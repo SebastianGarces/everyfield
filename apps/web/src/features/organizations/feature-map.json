@@ -1279,7 +1279,7 @@
 					"expect": [
 						{
 							"role": "region",
-							"name": "Connected churches"
+							"name": "Connections"
 						},
 						{
 							"role": "region",
@@ -1297,7 +1297,7 @@
 					"expect": [
 						{
 							"role": "region",
-							"name": "Connected churches"
+							"name": "Connections"
 						},
 						{
 							"role": "switch",
