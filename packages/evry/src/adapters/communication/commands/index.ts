@@ -37,11 +37,12 @@ import {
 	audienceInput,
 	audienceRefusal,
 	classifiedPeople,
+	getsItCount,
 	heldCount,
+	leftOutCount,
 	leftOutIds,
 	leftOutPeople,
 	recipientNames,
-	ROUTED_CHILD,
 	type AudienceValue,
 } from "../audience.ts";
 import { gatedTransaction } from "@everyfield/domain/operations";
@@ -63,9 +64,7 @@ const audienceShape = (plantId: string, audience: AudienceValue, hashes: Record<
 		'personIds',${JSON.stringify(audience.personIds)}::jsonb,
 		'recipients',(SELECT count(*) FROM people WHERE btrim(coalesce(email,''))<>''),
 		'noAddress',(SELECT count(*) FROM people WHERE btrim(coalesce(email,''))=''),
-		'getsIt',count(*) FILTER (WHERE reason IS NULL),
-		'leftOut',count(*) FILTER (WHERE reason IS NOT NULL AND reason<>${ROUTED_CHILD}::text))
-		FROM classified)`;
+		'getsIt',${getsItCount},'leftOut',${leftOutCount}))`;
 const hashesOf = async (context: ReviewContext, plantId: string, audience: AudienceValue) =>
 	context.mail ? (await audienceAddresses(context.db, plantId, audience, context.mail.keys.addressKey)).hashes : null;
 
