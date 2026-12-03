@@ -158,6 +158,7 @@ export const rsvpTokenView = z.discriminatedUnion("state", [
 			localDate,
 			localTime: z.string(),
 			zone: timeZone,
+			minutes: z.int().min(0),
 			venue: z.strictObject({ name: z.string(), address: z.string() }).nullable(),
 		}),
 		guestFirstName: z.string(),

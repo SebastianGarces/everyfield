@@ -141,6 +141,7 @@ test("AC:CASE-NTF-016-CHILD: the send texts name the child marking, and an audie
 		complete: true,
 		unsubscribedExclusions: [],
 		childExclusions: [kid],
+		blockedExclusions: [],
 		guardianRoutes: [],
 	};
 	assert.equal(

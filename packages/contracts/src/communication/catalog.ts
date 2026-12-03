@@ -1,3 +1,5 @@
+import { escapeHtml } from "./html.ts";
+
 export const templateCategories = ["meeting_invitation", "meeting_reminder", "follow_up", "announcement"] as const;
 export const meetingTemplateTypes = ["vision_meeting", "orientation", "team_meeting"] as const;
 export type TemplateCategory = (typeof templateCategories)[number];
@@ -140,4 +142,22 @@ export function systemInvitation(meetingType: MeetingTemplateType): SystemTempla
 	return systemTemplates.find(
 		(template) => template.category === "meeting_invitation" && template.meetingType === meetingType,
 	);
+}
+
+const WHEN_BLANK = /\[Day, date\], \[Start time\](?: to \[End time\])?/g;
+
+export function fillMeetingBlanks(
+	bodyHtml: string,
+	facts: { when: string; place: string | null; sender: string },
+): string {
+	const put = (text: string, blank: string | RegExp, value: string | null) =>
+		value ? text.replaceAll(blank, () => escapeHtml(value)) : text;
+	const when = put(bodyHtml, WHEN_BLANK, facts.when);
+	return put(put(when, "[Address or meeting link]", facts.place), "[Your name]", facts.sender.trim());
+}
+
+const BLANK = /\[[^[\]\n]+\](?!\()/g;
+
+export function unfilledBlanks(...texts: readonly string[]): string[] {
+	return [...new Set(texts.flatMap((text) => text.match(BLANK) ?? []))];
 }

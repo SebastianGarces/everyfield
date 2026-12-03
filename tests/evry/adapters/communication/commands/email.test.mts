@@ -21,6 +21,7 @@ import {
 	type Proposal,
 } from "../../../../../packages/evry/src/index.ts";
 import { REVIEWED_WRITES } from "../../../../../packages/evry/src/proposals/store.ts";
+import { proposalForModel } from "../../../../../packages/evry/src/runtime/tools.ts";
 import { listMessages } from "../../../../../packages/evry/src/adapters/communication/reads/index.ts";
 import { transaction } from "../../../../../packages/domain/src/jobs/transaction.ts";
 import { replayStoredCallbacks } from "../../../../../packages/domain/src/jobs/webhook.ts";
@@ -271,13 +272,17 @@ test("a draft review shows the subject, audience, recipient count and body, and 
 	assert.ok(proposal);
 	assert.equal(proposal.operation, "communication.saveDraft");
 	assert.equal(change(proposal, "subject")!.after, SUBJECT);
-	const shown = change(proposal, "audience")!.after as { recipients: number; noAddress: number; personIds: string[] };
-	assert.equal(shown.recipients, 4, "four of the five people have an address");
-	assert.equal(shown.noAddress, 1);
+	const shown = change(proposal, "audience")!.after as { getsIt: number; leftOut: number; personIds: string[] };
+	assert.equal(shown.getsIt, 2, "only the two Alexes can get it: Casey is blocked and Dana unsubscribed");
+	assert.equal(shown.leftOut, 3, "Casey, Dana and the person with no address are left out");
+	const forModel = JSON.stringify(proposalForModel(proposal));
+	assert.doesNotMatch(forModel, /getsIt|leftOut/, "the model's copy keeps its recorded audience shape");
+	assert.match(forModel, /"noAddress":1,/);
+	assert.match(forModel, /"recipients":4\}/);
 	assert.match(String(change(proposal, "body")!.after), /Come to Sunday's interest meeting at 4 pm\./);
 	assert.equal(proposal.status, "pending");
 	assert.equal((await rows(sql`SELECT count(*)::int n FROM communication WHERE plant_id=${plant}`))[0]!.n, before);
-	assert.equal(counted(start), 1, "one statement to prepare a draft review");
+	assert.equal(counted(start), 2, "one address lookup and one statement to prepare a draft review");
 });
 
 test("approving a draft saves it in Messages drafts with no mail and no email service call", async () => {

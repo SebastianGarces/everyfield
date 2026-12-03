@@ -9,7 +9,9 @@ import { useState, useTransition, type ReactNode } from "react";
 import { applyUnsubscribe, undoUnsubscribe } from "./unsubscribeActions.ts";
 
 export type UnsubscribeView =
-	{ state: "unavailable" } | { state: "invalid" } | { state: "open"; churchName: string; unsubscribed: boolean };
+	| { state: "unavailable" }
+	| { state: "invalid" }
+	| { state: "open"; churchName: string; unsubscribed: boolean; undoToken: string | null };
 
 type Done = { kind: "off"; undoToken: string | null } | { kind: "on" } | { kind: "late" };
 
@@ -30,12 +32,12 @@ export function UnsubscribeScreen({ token, view }: { token: string; view: Unsubs
 				</Notice>
 			</Shell>
 		);
-	return <Choice token={token} churchName={view.churchName} unsubscribed={view.unsubscribed} />;
+	return <Choice token={token} view={view} />;
 }
 
-function Choice({ token, churchName, unsubscribed }: { token: string; churchName: string; unsubscribed: boolean }) {
-	const church = churchName.trim() || "this church";
-	const [done, setDone] = useState<Done | null>(unsubscribed ? { kind: "off", undoToken: null } : null);
+function Choice({ token, view }: { token: string; view: Extract<UnsubscribeView, { state: "open" }> }) {
+	const church = view.churchName.trim() || "this church";
+	const [done, setDone] = useState<Done | null>(view.unsubscribed ? { kind: "off", undoToken: view.undoToken } : null);
 	const [problem, setProblem] = useState<string | null>(null);
 	const [pending, start] = useTransition();
 

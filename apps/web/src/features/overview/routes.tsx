@@ -7,13 +7,14 @@ import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import { dashboardReader } from "@everyfield/domain/dashboard";
 import { PageHeader, Skeleton, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActivityCard, CardFailed, CardLoading, LaunchCard, MetricsCards, MetricsLoading } from "./cards.tsx";
 import { GetStarted, QuickActions } from "./client.tsx";
 import { IntelligenceCard } from "./IntelligenceCard.tsx";
 import { overviewSubtitle } from "./model.ts";
 import { CatchUpList } from "./CatchUp.tsx";
+import { CatchUpState } from "./CatchUpState.tsx";
 import {
 	loadActivity,
 	loadCatchUp,
@@ -116,7 +117,11 @@ export async function CatchUpPage() {
 	const viewer = await getViewer();
 	if (viewer.status === "unauthenticated") signIn(CATCH_UP_PATH);
 	const loaded = await loadCatchUp();
-	if (loaded.status === "denied") notFound();
+	if (loaded.status === "denied") {
+		const frame = await loadFrame();
+		if (frame.status !== "lost")
+			return <CatchUpState state={frame.status === "ok" && frame.value.role !== "member" ? "nothing" : "member"} />;
+	}
 	if (loaded.status !== "ok")
 		return (
 			<>

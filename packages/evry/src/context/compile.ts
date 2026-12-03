@@ -3,6 +3,7 @@ import type { Database } from "@everyfield/db/client";
 import { generateText, Output, type ModelMessage } from "ai";
 import { sql } from "@everyfield/db/query";
 import { counted } from "@everyfield/contracts/common";
+import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import { z } from "zod";
 import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
@@ -126,6 +127,7 @@ const SETUP_RULE = "Only the Owner who is setting up this church can answer its 
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
 
+const EMPTY_CHURCH_START = `This church has no people and no meetings in Everyfield yet. When the user asks where to start or what to do first, open by saying the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](${CATCH_UP_PATH}) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.`;
 const WEEK_COVERAGE =
 	"Not covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too.";
 export const CHURCH_RULES = {
@@ -719,6 +721,7 @@ export function compileContext(input: {
 	settingsGuidance?: boolean;
 	residency?: Residency;
 	launchTeamGoal?: LaunchTeamGoal;
+	emptyChurch?: boolean;
 }) {
 	const turns: ModelMessage[] = [];
 	for (const e of input.history) {
@@ -773,6 +776,7 @@ export function compileContext(input: {
 		ops.has("people.listPeople")
 			? "When the church has no people at all, say it has 0 people and offer the People import template (people.generateCsvTemplate) to bring them in from a spreadsheet."
 			: "",
+		input.emptyChurch ? EMPTY_CHURCH_START : "",
 		ops.has("people.listPeople")
 			? "When the user asks who is ready for a pipeline step, such as who is ready to be interviewed, list everyone in the stage just before it (following_up before interviewed) with people.listPeople, prepare nothing, and say that whether someone is ready is a human call for the user and the church's leaders, never yours."
 			: "",
