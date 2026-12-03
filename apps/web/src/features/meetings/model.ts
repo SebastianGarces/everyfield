@@ -135,10 +135,10 @@ export const REPLY_TONE: Record<Reply, Status> = {
 	attended: "positive",
 	walk_in: "measured",
 };
-export const replyOf = (g: Pick<Guest, "rsvp" | "presence" | "walkIn">): Reply =>
-	g.walkIn ? "walk_in" : g.rsvp === "pending" && g.presence === "attended" ? "attended" : g.rsvp;
 export const rsvpBucket = (g: Pick<Guest, "rsvp" | "presence">): Rsvp | null =>
 	g.rsvp === "pending" && g.presence === "attended" ? null : g.rsvp;
+export const replyOf = (g: Pick<Guest, "rsvp" | "presence" | "walkIn">): Reply =>
+	g.walkIn ? "walk_in" : (rsvpBucket(g) ?? "attended");
 export const RSVP_SOURCE_LABEL = {
 	invitation: "from the invitation",
 	token: "from their link",
