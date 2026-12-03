@@ -27,14 +27,22 @@ const ANSWERING_SQL = c.answeringStatuses.map((s) => `'${s}'`).join(", ");
 export const meetingOpenSql = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>
 	sql`${sql.raw(alias)}.retired_at IS NULL AND ${sql.raw(alias)}.status IN (${sql.raw(ANSWERING_SQL)})`;
 
-export function rsvpTokenUpdate(plantId: string, meetingId: string, pairs: SQLWrapper) {
-	return sql`UPDATE participation g SET rsvp_token_hash = t.token_hash,
-			rsvp_token_expires_at = greatest(clock_timestamp() + make_interval(days => ${TOKEN_DAYS}), m.starts_at),
-			rsvp_token_open = true, revision = g.revision + 1
+export function rsvpTokenIssue(plantId: string, meetingId: string, pairs: SQLWrapper) {
+	return sql`INSERT INTO participation AS g (plant_id, meeting_id, person_id, roster_member, rsvp, presence,
+			rsvp_token_hash, rsvp_token_expires_at, rsvp_token_open)
+		SELECT m.plant_id, m.id, t.person_id, false, 'pending', 'absent', t.token_hash,
+			greatest(clock_timestamp() + make_interval(days => ${TOKEN_DAYS}), m.starts_at), true
 		FROM ${pairs} t, meeting m
 		WHERE m.id = ${meetingId}::uuid AND m.plant_id = ${plantId}::uuid AND ${meetingOpenSql("m")}
-			AND g.meeting_id = m.id AND g.plant_id = ${plantId}::uuid AND g.person_id = t.person_id AND g.removed_at IS NULL
-		RETURNING g.id`;
+		ON CONFLICT (meeting_id, person_id) DO UPDATE SET rsvp_token_hash = excluded.rsvp_token_hash,
+			rsvp_token_expires_at = excluded.rsvp_token_expires_at, rsvp_token_open = true, revision = g.revision + 1,
+			removed_at = NULL,
+			rsvp = CASE WHEN g.removed_at IS NULL THEN g.rsvp ELSE 'pending' END,
+			rsvp_source = CASE WHEN g.removed_at IS NULL THEN g.rsvp_source END,
+			rsvp_at = CASE WHEN g.removed_at IS NULL THEN g.rsvp_at END,
+			inviter_person_id = CASE WHEN g.removed_at IS NULL THEN g.inviter_person_id END
+		WHERE g.plant_id = excluded.plant_id
+		RETURNING g.id, g.person_id`;
 }
 
 const viewRow = z.object({

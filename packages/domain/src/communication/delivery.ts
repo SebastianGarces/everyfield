@@ -41,7 +41,7 @@ import {
 	newRsvpToken,
 	rsvpLink,
 	rsvpTokenDigest,
-	rsvpTokenUpdate,
+	rsvpTokenIssue,
 	type MintedRsvpToken,
 } from "../meetings/tokens.ts";
 import type { OptOutKeyRing } from "../notifications/opt-out.ts";
@@ -511,6 +511,7 @@ async function prepare(
 		seen.has(row.id) || (out.has(row.id) && reached.has(address(row))) ? false : (seen.add(row.id), true),
 	);
 	const children = people.filter((row) => row.child);
+	const childIds = new Set(children.map((row) => row.id));
 	const routing = routeChildren(children, (guardian) => !out.has(guardian.id));
 	const routedTo = new Map(routing.routed.map((route) => [route.child.id, route.guardians]));
 	const content = {
@@ -522,7 +523,7 @@ async function prepare(
 	};
 	const copy = (person: { id: string; displayName: string; email: string }, guardianOf: readonly string[] | null) =>
 		renderCopy(keys, actor.plantId, content, person, {
-			token: !guardianOf && canLink && guests.has(person.id) ? newRsvpToken() : null,
+			token: !guardianOf && canLink && (guests.has(person.id) || !childIds.has(person.id)) ? newRsvpToken() : null,
 			guardianOf,
 		});
 	const ownRows = own.map((person) => ({
@@ -572,14 +573,36 @@ async function prepare(
 	const waiting = mode === "scheduled" ? "scheduled" : "dispatched";
 	const tokens = minted
 		? sql`,
-			ins_tok AS (${rsvpTokenUpdate(
+			ins_tok AS (${rsvpTokenIssue(
 				actor.plantId,
 				meetingId,
 				sql`(SELECT i.person AS person_id, i.token_hash FROM input i JOIN ins_mail m ON m.id = i.id AND m.state IN ('dispatched', 'scheduled')
 					WHERE i.token_hash IS NOT NULL)`,
-			)})`
+			)}),
+			prior AS (
+				SELECT g.person_id, g.removed_at IS NULL AS listed FROM participation g
+				WHERE g.meeting_id = ${meetingId}::uuid AND g.plant_id = ${actor.plantId}::uuid
+			),
+			joined AS (
+				SELECT t.person_id, p.person_id IS NOT NULL AS restored FROM ins_tok t
+				LEFT JOIN prior p ON p.person_id = t.person_id WHERE p.listed IS NOT TRUE
+			),
+			ins_guests AS (
+				INSERT INTO audit_event (tenant_id, actor_id, action, kind, subject_type, subject_id, event_key, metadata, before_value, after_value)
+				SELECT ${actor.plantId}::uuid, ${actor.accountId}::uuid, 'meetings.changed', 'edit', 'meeting', ${meetingId}::uuid,
+					${"guests/communication/" + found.id}, jsonb_build_object('communicationId', ${found.id}::uuid),
+					jsonb_build_object('guestsInvited', '[]'::jsonb, 'guestsRestored', '[]'::jsonb),
+					jsonb_build_object(
+						'guestsInvited', coalesce(jsonb_agg(j.person_id ORDER BY j.person_id) FILTER (WHERE NOT j.restored), '[]'::jsonb),
+						'guestsRestored', coalesce(jsonb_agg(j.person_id ORDER BY j.person_id) FILTER (WHERE j.restored), '[]'::jsonb))
+				FROM joined j
+				HAVING count(*) > 0
+				ON CONFLICT (subject_id, event_key) DO NOTHING
+				RETURNING id
+			)`
 		: sql``;
 	const issued = minted ? sql`(SELECT count(*) FROM ins_tok)` : sql`0`;
+	const added = minted ? sql`(SELECT count(*) FROM joined)` : sql`0`;
 	const firstGroup = groups[0];
 	if (!firstGroup) throw Error(`Communication ${found.id} reached dispatch with no recipient`);
 	const stored = one(
@@ -649,7 +672,7 @@ async function prepare(
 				INSERT INTO audit_event (tenant_id, actor_id, action, kind, subject_type, subject_id, event_key, metadata, after_value)
 				SELECT ${actor.plantId}::uuid, ${actor.accountId}::uuid, 'communication.send_intended', 'outcome', 'record',
 					${found.id}::uuid, ${"dispatch/" + firstGroup.provider_key}, '{}'::jsonb,
-					jsonb_build_object('recipients', (SELECT count(*) FROM ins_mail), 'rsvpLinks', ${issued})
+					jsonb_build_object('recipients', (SELECT count(*) FROM ins_mail), 'rsvpLinks', ${issued}, 'guestsAdded', ${added})
 				WHERE EXISTS (SELECT 1 FROM ins_mail)
 				ON CONFLICT (subject_id, event_key) DO NOTHING
 				RETURNING id

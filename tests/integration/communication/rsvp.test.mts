@@ -156,7 +156,7 @@ before(async () => {
 });
 after(() => f?.close());
 
-test("AC:COM-010 AC:MTG-018 a send gives each guest their own link and no link to a non-guest", async () => {
+test("AC:COM-010 AC:MTG-018 a send gives each guest their own link and puts a non-guest on the guest list with a working link", async () => {
 	const orientation = await meeting("orientation", new Date(Date.now() + 3 * day));
 	const ann = await person("Ann Lee", "ann@example.test");
 	const ben = await person("Ben Ray", "ben@example.test");
@@ -179,26 +179,113 @@ test("AC:COM-010 AC:MTG-018 a send gives each guest their own link and no link t
 	assert.match(catMail.html, /Hi Cat Fox,/);
 	const a = tokenOf(annMail);
 	const b = tokenOf(benMail);
-	assert.ok(a && b && a.token !== b.token);
+	const c = tokenOf(catMail);
+	assert.equal(new Set([a.token, b.token, c.token]).size, 3);
 	assert.ok(a.url.startsWith(origin + "/rsvp/"), a.url);
 	assert.ok(annMail.text.includes(a.url));
-	assert.equal(linkOf(catMail), null);
-	assert.equal(catMail.html.includes("/rsvp/"), false);
-	assert.equal(catMail.html.includes("<p></p>"), false);
+	assert.ok(catMail.text.includes(c.url));
+	assert.match(catMail.html, /data-rsvp-button/);
 	assert.equal((await guestRow(orientation, ann)).rsvp_token_hash, sha(a.token));
 	assert.equal((await guestRow(orientation, ben)).rsvp_token_hash, sha(b.token));
 	assert.equal((await guestRow(orientation, ben)).rsvp_token_open, true);
-	assert.equal((await rows(sql`SELECT 1 FROM participation WHERE person_id = ${cat}`)).length, 0);
+	assert.deepEqual(
+		await rows(
+			sql`SELECT rsvp, presence, roster_member, removed_at, rsvp_token_hash, rsvp_token_open FROM participation WHERE person_id = ${cat}`,
+		),
+		[
+			{
+				rsvp: "pending",
+				presence: "absent",
+				roster_member: false,
+				removed_at: null,
+				rsvp_token_hash: sha(c.token),
+				rsvp_token_open: true,
+			},
+		],
+	);
+	const list = ok(await meetingsReader.listGuests(f.db, owner.actor, { meetingId: orientation }));
+	assert.deepEqual(list.guests.map((g) => g.person.personId).sort(), [ann, ben, cat].sort());
+	assert.equal((await describeRsvpToken(f.db, { token: c.token })).state, "pending");
+	assert.equal(ok(await answerRsvpToken(f.db, { token: c.token, rsvp: "confirmed" })).rsvp, "confirmed");
+	assert.equal((await guestRow(orientation, cat)).rsvp, "confirmed");
 	const audit = await rows<{ after_value: Record<string, unknown> }>(
 		sql`SELECT after_value FROM audit_event WHERE action = 'communication.send_intended' AND subject_id = ${s.communicationId}`,
 	);
-	assert.equal(audit[0]!.after_value.rsvpLinks, 2);
+	assert.equal(audit[0]!.after_value.rsvpLinks, 3);
+	assert.equal(audit[0]!.after_value.guestsAdded, 1);
+	assert.deepEqual(
+		await rows(
+			sql`SELECT action, kind, subject_type, before_value, after_value, metadata FROM audit_event WHERE action = 'meetings.changed' AND subject_id = ${orientation}`,
+		),
+		[
+			{
+				action: "meetings.changed",
+				kind: "edit",
+				subject_type: "meeting",
+				before_value: { guestsInvited: [], guestsRestored: [] },
+				after_value: { guestsInvited: [cat], guestsRestored: [] },
+				metadata: { communicationId: s.communicationId },
+			},
+		],
+	);
 	const stored = JSON.stringify([
 		audit,
 		result,
 		await rows(sql`SELECT * FROM mail WHERE logical_key LIKE ${"communication/" + s.communicationId + "/%"}`),
 	]);
 	assert.equal(stored.includes(a.token) || stored.includes(b.token), false);
+});
+
+test("AC:COM-010 a send to someone removed from the guest list puts them back as pending with a working link", async () => {
+	const m = await meeting("vision_meeting", new Date(Date.now() + 3 * day));
+	const g = await person("Rae Moon", "rae@example.test");
+	await f.admin
+		.execute(sql`INSERT INTO participation(id,plant_id,meeting_id,person_id,roster_member,rsvp,rsvp_source,presence,removed_at)
+		VALUES(${randomUUID()},${plant.id},${m},${g},false,'declined','admin','absent',clock_timestamp())`);
+	const s = await send(m, [g]);
+	ok(await s.dispatch());
+	const link = tokenOf(s.transport.sent[0]!);
+	assert.deepEqual(
+		await rows(sql`SELECT rsvp, rsvp_source, removed_at, rsvp_token_open FROM participation WHERE meeting_id = ${m}`),
+		[{ rsvp: "pending", rsvp_source: null, removed_at: null, rsvp_token_open: true }],
+	);
+	assert.equal((await describeRsvpToken(f.db, { token: link.token })).state, "pending");
+	const [audit] = await rows<{ after_value: unknown }>(
+		sql`SELECT after_value FROM audit_event WHERE action = 'meetings.changed' AND subject_id = ${m}`,
+	);
+	assert.deepEqual(audit!.after_value, { guestsInvited: [], guestsRestored: [g] });
+});
+
+test("AC:COM-010 a left-out recipient is not added to the guest list and gets no link", async () => {
+	const m = await meeting("orientation", new Date(Date.now() + 3 * day));
+	const kept = await person("Kit Lane", "kit@example.test");
+	const out = await person("Lou Park", "lou@example.test");
+	const draft = await scheduled(m, [kept, out]);
+	const accepted = ok(await draft.schedule());
+	const transport = capture();
+	ok(
+		await communicationWriter.dispatchAttempt(
+			f.db,
+			owner.actor,
+			{
+				requestKey: key(),
+				expectedRevision: accepted.revision,
+				input: { communicationId: draft.saved.communicationId, leftOut: [out] },
+			},
+			transport,
+			keys,
+		),
+	);
+	assert.deepEqual(
+		transport.sent.map((message) => message.to),
+		["kit@example.test"],
+	);
+	assert.deepEqual(
+		(await rows<{ person_id: string }>(sql`SELECT person_id FROM participation WHERE meeting_id = ${m}`)).map(
+			(r) => r.person_id,
+		),
+		[kept],
+	);
 });
 
 for (const [type, title] of [
@@ -348,36 +435,37 @@ test("AC:COM-010 a message with an RSVP link needs an open meeting", async () =>
 	assert.equal(state.state, "draft");
 });
 
-test("AC:COM-010 the preview equals the sent message apart from the name and the token", async () => {
-	const m = await meeting("vision_meeting", new Date(Date.now() + 4 * day));
-	const g = await person("Gus Pike", "gus@example.test");
-	await guest(m, g);
-	const s = await send(m, [g]);
-	ok(await s.dispatch());
-	const sent = s.transport.sent[0]!;
-	const link = tokenOf(sent);
-	const preview = ok(
-		await read("readPreview", {
-			bodyHtml: BODY,
-			meetingId: m,
-			merge: { name: "Sample Person", rsvp_link: `${origin}/rsvp/preview` },
-		}),
-	);
-	assert.equal(
-		preview.previewHtml.replaceAll("Sample Person", "Gus Pike").replaceAll("/rsvp/preview", "/rsvp/" + link.token),
-		sent.html,
-	);
-	const church = firstRow(await rows<{ name: string }>(sql`SELECT name FROM plant WHERE id = ${plant.id}`));
-	assert.equal(
-		sent.html,
-		renderEmailHtml(
-			BODY,
-			{ name: "Gus Pike", rsvp_link: link.url },
-			{ churchName: church.name, mailingAddress: MAILING_LINE },
-		),
-	);
-	assert.equal(preview.previewBody, renderBody(BODY, { name: "Sample Person", rsvp_link: `${origin}/rsvp/preview` }));
-});
+for (const listed of [true, false])
+	test(`AC:COM-010 the preview equals the message sent to ${listed ? "a guest" : "someone not on the guest list"} apart from the name and the token`, async () => {
+		const m = await meeting("vision_meeting", new Date(Date.now() + 4 * day));
+		const g = await person("Gus Pike", `gus-${listed}@example.test`);
+		if (listed) await guest(m, g);
+		const s = await send(m, [g]);
+		ok(await s.dispatch());
+		const sent = s.transport.sent[0]!;
+		const link = tokenOf(sent);
+		const preview = ok(
+			await read("readPreview", {
+				bodyHtml: BODY,
+				meetingId: m,
+				merge: { name: "Sample Person", rsvp_link: `${origin}/rsvp/preview` },
+			}),
+		);
+		assert.equal(
+			preview.previewHtml.replaceAll("Sample Person", "Gus Pike").replaceAll("/rsvp/preview", "/rsvp/" + link.token),
+			sent.html,
+		);
+		const church = firstRow(await rows<{ name: string }>(sql`SELECT name FROM plant WHERE id = ${plant.id}`));
+		assert.equal(
+			sent.html,
+			renderEmailHtml(
+				BODY,
+				{ name: "Gus Pike", rsvp_link: link.url },
+				{ churchName: church.name, mailingAddress: MAILING_LINE },
+			),
+		);
+		assert.equal(preview.previewBody, renderBody(BODY, { name: "Sample Person", rsvp_link: `${origin}/rsvp/preview` }));
+	});
 
 test("AC:COM-010 a send without the RSVP field mints no token", async () => {
 	const m = await meeting("orientation", new Date(Date.now() + 2 * day));
