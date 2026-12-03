@@ -22,8 +22,8 @@ import { SHORT_NAME } from "../phases/model.ts";
 export type OrganizationKind = "sending_church" | "sending_network";
 
 export const HOME_HEADING: Record<OrganizationKind, string> = {
-	sending_church: "Your plants",
-	sending_network: "Plants",
+	sending_church: "Your church plants",
+	sending_network: "Church plants",
 };
 
 export const phaseLabel = (phase: number) => `${phase} · ${SHORT_NAME[phase] ?? ""}`;
@@ -149,7 +149,7 @@ export const VIEWS: Record<
 	sending_network: {
 		label: "Network views",
 		tabs: [
-			{ view: "plants", href: "/network", label: "Plants" },
+			{ view: "plants", href: "/network", label: "Church plants" },
 			{ view: "churches", href: "/network/sending-churches", label: "Sending churches" },
 			{ view: "intelligence", href: "/network/intelligence", label: "Network Intelligence" },
 		],
@@ -172,7 +172,7 @@ export type IntelligenceWords = {
 	failed: string;
 };
 const PRIVACY = (rubric: string) =>
-	`${rubric} reads only counts and dates each plant shares with you: launch dates, unfilled roles, overdue follow-ups, when its newest committed adult signed and required training, plus the concerns of its released Plant Intelligence assessment. It never names a person, ranks or scores plants. A plant that doesn't share counts as Not shared, never as zero.`;
+	`${rubric} reads only counts and dates each church plant shares with you: launch dates, unfilled roles, overdue follow-ups, when its newest committed adult signed and required training, plus the concerns of its released Plant Intelligence assessment. It never names a person, ranks or scores church plants. A church plant that doesn't share counts as Not shared, never as zero.`;
 export function intelligenceWords(kind: OrganizationKind, organizationName: string): IntelligenceWords {
 	const church = kind === "sending_church";
 	const title = church ? `${organizationName} Intelligence` : "Network Intelligence";

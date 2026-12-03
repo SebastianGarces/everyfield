@@ -95,7 +95,7 @@ const SET_UP = {
 	icon: ChurchIcon,
 	prefetch: false,
 } as const;
-const PLANTS = { kind: "link", key: "plants", label: "Plants", href: "/network", icon: HierarchyIcon } as const;
+const PLANTS = { kind: "link", key: "plants", label: "Church plants", href: "/network", icon: HierarchyIcon } as const;
 const ORGANIZATION_PAGES = [
 	{ kind: "link", key: "connections", label: "Connections", href: "/settings/sharing#connections", icon: Link01Icon },
 	{ kind: "link", key: "sharing", label: "Sharing", href: "/settings/sharing", icon: ShieldUserIcon },

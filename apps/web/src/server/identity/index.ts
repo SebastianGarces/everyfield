@@ -40,7 +40,7 @@ function identityMailQueue(v: ServerConfig): IdentityConfig["enqueueMail"] {
 			logicalKey: m.logicalKey,
 			recipient: m.accountId,
 			address: m.address,
-			content: { subject: m.subject, text: m.text },
+			content: { subject: m.subject, text: m.text, html: m.html },
 			operation: null,
 			notice: null,
 			eligibleAt: new Date().toISOString(),

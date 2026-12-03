@@ -1,5 +1,5 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { dateText, daysBetween, timeText } from "@everyfield/contracts/common";
+import { churchTime, daysBetween } from "@everyfield/contracts/common";
 import { meetingStatusMachine, targets } from "@everyfield/contracts/machines";
 import type * as c from "@everyfield/contracts/meetings";
 import type { Status } from "@everyfield/ui/display";
@@ -59,6 +59,20 @@ export function evaluationIssues(issues: readonly Issue[]): EvaluationIssues {
 	}
 	return out;
 }
+
+const CORE_GROUP_START = "Vision meetings are how a core group starts. The Playbook suggests one every 14 days.";
+
+const NO_MEETINGS_BY_PHASE = [
+	CORE_GROUP_START,
+	CORE_GROUP_START,
+	"Orientations and team meetings turn your core group into a launch team. Plan one to bring people onto the eight teams.",
+	"Team meetings are where your ministry teams train for launch. Plan one to get a team ready.",
+	"Pre-launch practice services test your teams and systems before Launch Sunday. Plan one to rehearse the day.",
+	"A team meeting walks every team through Launch Sunday before it comes, and another holds the debrief after it.",
+	"Team meetings and orientations keep your teams in a weekly rhythm and bring new people onto them after launch.",
+] as const;
+
+export const noMeetingsText = (phase: number | null): string => NO_MEETINGS_BY_PHASE[phase ?? 1] ?? CORE_GROUP_START;
 
 export const TYPES = ["vision_meeting", "orientation", "team_meeting", "prelaunch_practice"] as const;
 export const TYPE_LABEL: Record<MeetingType, string> = {
@@ -225,8 +239,8 @@ export const NEXT_REQUEST = {
 export const isFiltered = (q: MeetingsQuery) => q.window !== "all" || q.type !== null || q.status !== null;
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-export function whenText(m: { localDate: string; localTime: string }, thisYear?: number): string {
-	return `${dateText(m.localDate, thisYear)} · ${timeText(m.localTime)}`;
+export function whenText(m: { startsAt: string; zone: string }, thisYear?: number): string {
+	return churchTime(m.startsAt, m.zone, thisYear);
 }
 
 export function civilDate(instant: string, zone: string): string {

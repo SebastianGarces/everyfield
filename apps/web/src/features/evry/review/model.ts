@@ -2408,9 +2408,6 @@ export function actionNotice(error: ProjectedError | "lost", mail: boolean): str
 	}
 }
 
-const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-export const clock = (iso: string) => time.format(new Date(iso));
-
 export const pollDelay = (attempt: number) => [350, 50, 50, 50, 50, 800, 1200][attempt] ?? 2000;
 
 export const isNotification = (operation: Operation) => operation.startsWith("notifications.");
@@ -2420,15 +2417,6 @@ const isNotice = (value: unknown): value is ReviewedNotice =>
 	!!value && typeof value === "object" && "id" in value && "title" in value && "at" in value;
 export const reviewedNotices = (review: Review) =>
 	review.review.changes.flatMap((c) => (c.field === "notice" && isNotice(c.before) ? [c.before] : []));
-export const noticeWhen = ({ at, zone }: ReviewedNotice) =>
-	new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-	}).format(new Date(at));
 
 const NOTICE_CHANNEL: Record<string, string> = { email: "Email", in_app: "In-app" };
 export function settingChanges(review: Review) {

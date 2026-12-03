@@ -520,7 +520,7 @@ async function omitted(
 			const text = patternText(p);
 			assert.deepEqual(text.lines, [
 				"2 plants have 5 recorded overdue follow-up obligations in the available shared evidence.",
-				"Of these, 2 plants have 3 overdue follow-up obligations with no owner.",
+				"Of these, 2 church plants have 3 overdue follow-up obligations with no owner.",
 			]);
 			assert.match(text.nextStep, /do not blame a person or claim unsuccessful contact/);
 			assert.doesNotMatch(text.lines.join(" "), /contact/i, `${id}: no claim about contact from task status`);

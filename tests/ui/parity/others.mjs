@@ -27,7 +27,7 @@ export const DISCOVERY_ROWS = [
 		await s.shot("home");
 	}),
 	act("discovery", "Tasks", "tick a starter step", "the step keeps its new state after a reload", async ({ as }) => {
-		await flip(await as("discovery"), "/tasks", "List the people already praying for this plant");
+		await flip(await as("discovery"), "/tasks", "List the people already praying for this church plant");
 		await (await as("discovery")).shot("starter-steps");
 	}),
 	act(
@@ -194,7 +194,7 @@ export const DIRECTOR_ROWS = [
 				.getByRole("link", { name: /^Harvest Point \(QA\)/ })
 				.click();
 			await s.page.waitForURL(/\/network\/plants\/[0-9a-f-]{36}/);
-			await s.sees("Plant health");
+			await s.sees("Health");
 			for (const name of ["Maria Santos", "James Okafor", "Ruth Allen"]) await s.lacks(name);
 			await s.shot("plant");
 		},

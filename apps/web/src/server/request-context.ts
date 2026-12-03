@@ -72,6 +72,7 @@ export const getViewer = cache(async () => {
 		discovery: v.authority?.actor.context.kind === "account" ? v.discovery : false,
 		verified,
 		avatar: v.avatar && avatarReference.parse({ accountId: v.accountId, versionId: v.avatar }),
+		zone: v.zone,
 	};
 });
 

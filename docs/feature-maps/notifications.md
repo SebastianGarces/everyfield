@@ -17,7 +17,7 @@ flowchart LR
   s0 -.- s0_st3(("load-failed (manual)"))
   s0 --- s0_b0["unread-filter<br/>tests + cases + browser presence"]
   s0 --- s0_b1["mark-read<br/>tests + cases"]
-  s0 --- s0_b2["viewer-times<br/>tests"]
+  s0 --- s0_b2["church-times<br/>tests"]
   s0 --- s0_b3["milestones<br/>tests + cases"]
   s0 --- s0_b4["digests<br/>tests + cases"]
   s1["notifications.email-preferences<br/>/email-preferences/[token]"]
@@ -100,15 +100,15 @@ Opening or marking an entry reads it; Mark all read reads everything shown, only
 - Test: `tests/integration/notifications/notifications.test.mts`: `AC:CASE-NTF-003 each feed entry names its subject page's record, digests and phases name none, and the entries are the same`
 - Test: `tests/unit/notifications/links.test.mts`: `AC:CASE-NTF-003 a linked entry is one link read or unread; an unlinked one is a button, then text`
 
-#### notifications.feed#viewer-times
+#### notifications.feed#church-times
 
-Each entry's time and its Today, Yesterday or Earlier day follow the viewer's own time zone, so two people see the same entry in their own time.
+Each entry's time, labeled with a short zone, and its Today, Yesterday or Earlier day follow the church's time zone, whatever clock the viewer's device is on.
 
-- No operation: times are formatted in the browser, or on the server from the ef-zone cookie, from the instant the feed returns
+- No operation: times are formatted from the instant the feed returns in the church's zone, which the product frame reads once for the seat
 - Catalog: NTF-003
-- Test: `tests/unit/notifications/viewer-zone.test.mts`: `a planter in Pacific time sees a notification's time in Pacific time`
-- Test: `tests/unit/notifications/viewer-zone.test.mts`: `two people in different time zones each see the same notification in their own time`
-- Test: `tests/unit/notifications/viewer-zone.test.mts`: `the notifications page puts the same notification under each viewer's own day`
+- Test: `tests/unit/notifications/viewer-zone.test.mts`: `a church in Pacific time sees a notification's time in Pacific time, labeled with its zone`
+- Test: `tests/unit/notifications/viewer-zone.test.mts`: `two churches in different time zones each see the same notification in church time`
+- Test: `tests/unit/notifications/viewer-zone.test.mts`: `the notifications page puts the same notification under each church's own day`
 
 #### notifications.feed#milestones
 

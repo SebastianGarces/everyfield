@@ -6,3 +6,4 @@ export * from "./links.ts";
 export * from "./text.ts";
 export * from "./day.ts";
 export * from "./assets.ts";
+export * from "./church-time.ts";

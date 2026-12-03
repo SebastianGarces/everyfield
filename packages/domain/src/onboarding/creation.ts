@@ -407,7 +407,7 @@ export function creation(effects: OnboardingEffects) {
 				for (const { old, selection } of selected) {
 					const link = newLinks.find((link) => link.organization_id === old.organization_id);
 					if (!link) throw Error(`Conversion wrote no relationship for organization ${old.organization_id}`);
-					const id = await event(tx, cx, link.id, "affiliation.approved", "accept");
+					const id = await event(tx, cx, link.id, "affiliation.approved", "accept", tenantId.parse(result.plant.id));
 
 					setAuditDetails(
 						cx,

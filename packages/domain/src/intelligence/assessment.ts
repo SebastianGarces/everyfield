@@ -606,13 +606,24 @@ const storedCurrent = z.object({
 });
 function present(row: z.infer<typeof storedCurrent>, catalog: Catalog): c.Assessment {
 	const draft = row.result.draft;
+	const snapshot = c.plantFacts.safeParse(row.facts);
+	const named = new Map(
+		snapshot.success
+			? [...c.factCatalog(snapshot.data), ...c.readinessCatalog(snapshot.data)].map((f) => [f.key, f.label])
+			: [],
+	);
 	const label = (k: string) => {
 		const cite = row.result.citations[k];
 		if (!cite) throw new Error(`the assessment cites an unknown key: ${k}`);
 		return {
 			key: k,
 			kind: cite.kind,
-			label: cite.kind === "fact" ? cite.label : cite.section ? `${cite.title} — ${cite.section}` : cite.title,
+			label:
+				cite.kind === "fact"
+					? (named.get(k) ?? cite.label)
+					: cite.section
+						? `${cite.title} — ${cite.section}`
+						: cite.title,
 		};
 	};
 	const point = (p: c.DraftPoint) => ({
@@ -677,8 +688,8 @@ function checkCitation(key: string, r: z.infer<typeof citationRow>): c.CitationV
 		if (!snapshot.success || !fact) return r.cite ? { status: "unverifiable", key } : null;
 		if (r.cite) {
 			const cite = storedFact.safeParse(r.cite);
-			if (!cite.success || JSON.stringify(fact.value) !== JSON.stringify(cite.data.value))
-				return { status: "unverifiable", key };
+			const saved = cite.success ? c.readableFactValue(key, cite.data.value) : undefined;
+			if (!cite.success || JSON.stringify(fact.value) !== JSON.stringify(saved)) return { status: "unverifiable", key };
 		}
 		return {
 			status: "verified",

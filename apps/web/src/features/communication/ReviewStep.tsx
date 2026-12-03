@@ -16,6 +16,7 @@ import {
 } from "@everyfield/ui/controls";
 import { useViewerNow, useViewerZone } from "@everyfield/ui/foundations";
 import { useState } from "react";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { PreviewStage } from "./EmailFrame.tsx";
 import { MailingAddressPrompt } from "./MailingAddressPrompt.tsx";
 import { textToBody } from "./body.ts";
@@ -90,7 +91,8 @@ export function ReviewStep({
 	const eligible = summary?.eligibleRecipients ?? 0;
 	const template = templates.find((t) => t.templateId === form.templateKey);
 	const routed = summary?.guardianRoutes ?? [];
-	const left = leftOutOf(summary);
+	const churchZone = useChurchZone();
+	const left = leftOutOf(summary, churchZone);
 	const ready = canSend && blanks.length === 0;
 
 	const schedulePicked = () => {

@@ -51,6 +51,7 @@ export {
 	residencyLinks,
 	subjectFacts,
 	targetsFor,
+	workspaceZone,
 } from "./reads.ts";
 export type { Kind, Viewer } from "./reads.ts";
 export {

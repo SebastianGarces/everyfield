@@ -810,7 +810,7 @@ test("AC:DC-019 an attested relationship with an optional mentor meets the coach
 	const after = await r.roots(c.P);
 	const row = await r.coach(c);
 	assert.equal(row.status, k.expected.result.criterion);
-	assert.equal(row.reading, "Relationship with Hill Country Network attested as of 2026-10-01");
+	assert.equal(row.reading, "Relationship with Hill Country Network attested as of Thu, Oct 1, 2026");
 	assert.deepEqual(after, before, "no plant, affiliation, grant, invitation or seat role is added");
 	const coachRole = after.roles === before.roles ? null : after.roles;
 	assert.equal(coachRole, k.expected.result.coach_role);

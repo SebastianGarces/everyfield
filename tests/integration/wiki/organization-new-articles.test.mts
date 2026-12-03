@@ -166,8 +166,8 @@ test("an Owner or Admin writes, saves and reopens a draft of a brand-new article
 			original: true,
 		},
 	);
-	assert.match(row.slug, new RegExp(`^section-1/planting-with-a-coach-${articleId.slice(0, 8)}$`));
-	assert.ok(listed.sections.some((s) => s.id === section && s.key === "section-1"));
+	assert.equal(row.slug, `planting-with-a-coach-${articleId.slice(0, 8)}`);
+	assert.ok(listed.sections.some((s) => s.id === section && s.name === "Section 1"));
 	const reopened = ok(await own(org.owner, row.slug)).editing!;
 	assert.deepEqual(
 		{ ...reopened, revision: reopened.revision },

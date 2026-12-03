@@ -169,18 +169,18 @@ test("AC:PI-CASE-018 a legacy index citation never reads as the stored answer: t
 	});
 	const before = await stored();
 	const snapshotValue = c.factCatalog(c.plantFacts.parse(before.facts)).find((f) => f.key === key)!.value;
-	assert.equal(snapshotValue === "yes", k.expected.result.legacy_stored);
+	assert.equal(snapshotValue === "Yes", k.expected.result.legacy_stored);
 
 	const resolve = (citation: string) => assessments.resolveCitation(c0.db, p.actor, { runId: r.id, key: citation });
 	const current = ok(await resolve(key));
 	assert.ok(current.status === "verified" && current.kind === "fact");
-	assert.equal(current.value === "yes", k.expected.result.current_value);
+	assert.equal(current.value === "Yes", k.expected.result.current_value);
 	assert.equal(current.asOf, new Date(r.as_of).toISOString());
 	const legacy = ok(await resolve(legacyPath));
 	assert.deepEqual(legacy, { status: k.expected.result.unknown_path, key: legacyPath });
 	const legacyCited = (before.result!.citations[legacyPath] as { value: string }).value === "yes";
 	assert.equal(legacyCited, k.expected.result.legacy_cited);
-	assert.equal(legacyCited !== (current.value === "yes"), k.expected.result.disagreement);
+	assert.equal(legacyCited !== (current.value === "Yes"), k.expected.result.disagreement);
 
 	await cite({ [key]: fact(key, answer(!typed.value)) });
 	assert.deepEqual(

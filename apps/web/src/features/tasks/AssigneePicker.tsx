@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_ASSIGNEES } from "@everyfield/contracts/tasks";
+import { useState } from "react";
 import { Combobox } from "@everyfield/ui/controls";
 import { createRead, useRead } from "../../components/read.tsx";
 import { assigneeOptions } from "./fetch.ts";
@@ -20,12 +21,19 @@ export const reloadAssignees = () => {
 	for (const purpose of ["any", "committed_follow_up"] as const) if (seats.peek(purpose)) void seats.refresh(purpose);
 };
 
+export function afterPick(before: readonly string[], picked: string[], replaces: string | undefined) {
+	const added = picked.filter((id) => !before.includes(id));
+	const untouched = replaces !== undefined && before.length === 1 && before[0] === replaces;
+	return untouched && added.length === 1 && picked.length === 2 ? added : picked;
+}
+
 export function AssigneePicker({
 	value,
 	onChange,
 	purpose,
 	held = [],
 	viewerId,
+	replaces,
 	label = "Search people",
 	placeholder = "No one yet",
 	onOpenChange,
@@ -36,12 +44,14 @@ export function AssigneePicker({
 	purpose: Purpose;
 	held?: readonly Held[];
 	viewerId?: string;
+	replaces?: string;
 	label?: string;
 	placeholder?: string;
 	onOpenChange?: (open: boolean) => void;
 	className?: string;
 }) {
 	const read = useRead(seats, purpose);
+	const [starting, setStarting] = useState(replaces);
 	const people: { accountId: string; displayName: string }[] | null =
 		read.value?.status === "ok" ? read.value.value.items : null;
 	const failed = read.value !== undefined && read.value.status !== "ok";
@@ -86,9 +96,11 @@ export function AssigneePicker({
 				}
 				emptyText={purpose === "committed_follow_up" ? "No one can own follow-ups yet" : "No matches"}
 				onOpenChange={onOpenChange}
-				onValueChange={(ids) =>
-					onChange(ids, Object.fromEntries(ids.map((accountId) => [accountId, names.get(accountId) ?? ""])))
-				}
+				onValueChange={(picked) => {
+					const ids = afterPick(value, picked, starting);
+					setStarting(undefined);
+					onChange(ids, Object.fromEntries(ids.map((accountId) => [accountId, names.get(accountId) ?? ""])));
+				}}
 			/>
 			{atLimit ? (
 				<p role="status" className="text-xs text-text-2">

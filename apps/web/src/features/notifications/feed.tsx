@@ -2,7 +2,8 @@
 
 import { toast } from "@everyfield/ui/controls";
 import type { Loadable } from "@everyfield/ui/display";
-import { useDocumentHidden, useViewerNow, useViewerZone } from "@everyfield/ui/foundations";
+import { useDocumentHidden, useViewerNow } from "@everyfield/ui/foundations";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { createRead, useReadWith } from "../../components/read.tsx";
 import { storeContext, useLocalStore } from "../../components/store.ts";
@@ -87,9 +88,9 @@ export function useReadElsewhere(): (ids: readonly string[]) => void {
 }
 
 export function useClock(): Clock | null {
-	const zone = useViewerZone();
+	const zone = useChurchZone();
 	const now = useViewerNow();
-	return useMemo(() => (zone === null || now === null ? null : { zone, now }), [zone, now]);
+	return useMemo(() => (now === null ? null : { zone, now }), [zone, now]);
 }
 
 type Ready = {

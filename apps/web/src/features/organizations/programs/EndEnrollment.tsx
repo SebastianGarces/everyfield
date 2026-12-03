@@ -115,7 +115,7 @@ function EndForm({
 							<Detail term="Cohort">{enrollment.cohort}</Detail>
 							<Detail term="Expected end">{dayText(enrollment.expectedEndOn)}</Detail>
 							<Detail term="Next meeting">
-								{enrollment.nextMeeting ? formatMeeting(enrollment.nextMeeting.at, dayText) : "Not set"}
+								{enrollment.nextMeeting ? formatMeeting(enrollment.nextMeeting) : "Not set"}
 							</Detail>
 						</dl>
 					</section>

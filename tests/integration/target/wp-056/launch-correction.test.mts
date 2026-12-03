@@ -216,8 +216,8 @@ test("INV-corrections: correcting a wrong Launch debrief answer and outcome move
 				(await w.shown("intelligence.readExitCriteria", { phase: 5 }, ["status", "reading"])).filter(
 					([label]) => label === "First service held",
 				),
-			before: [["First service held", "met", `Launch Sunday held on ${w.day(-1)}`]],
-			after: [["First service held", "met", `Launch Sunday held on ${w.day(-2)}`]],
+			before: [["First service held", "met", `Launch Sunday held on ${dayText(w.day(-1), { weekday: "short" })}`]],
+			after: [["First service held", "met", `Launch Sunday held on ${dayText(w.day(-2), { weekday: "short" })}`]],
 		},
 		{
 			name: "Evry: the dashboard activity",

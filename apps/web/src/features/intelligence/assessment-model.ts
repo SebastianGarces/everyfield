@@ -1,4 +1,4 @@
-import { dayText, localDate, type Outcome } from "@everyfield/contracts/common";
+import { counted, dayText, localDate, type Outcome } from "@everyfield/contracts/common";
 import type {
 	AssessedCriterion,
 	Assessment,
@@ -11,6 +11,11 @@ import type {
 export type ActionOutcome<T> =
 	Outcome<T, AssessmentError["code"], { error: AssessmentError }> | { status: "signed_out" };
 
+export function launchDistanceText(daysToLaunch: number): string {
+	if (daysToLaunch === 0) return "on the launch date";
+	return `${counted(Math.abs(daysToLaunch), "day")} ${daysToLaunch > 0 ? "before" : "after"} the launch date`;
+}
+
 type Status = "positive" | "measured" | "attention" | "risk" | "unknown";
 
 export function factText(value: string | number | boolean | number[] | null): string {
@@ -18,7 +23,7 @@ export function factText(value: string | number | boolean | number[] | null): st
 	if (typeof value === "boolean") return value ? "Yes" : "No";
 	if (Array.isArray(value)) return value.length ? value.join(", ") : "None";
 	if (typeof value === "number") return String(value);
-	if (localDate.safeParse(value).success) return dayText(value);
+	if (localDate.safeParse(value).success) return dayText(value, { weekday: "short" });
 	const words = value.replaceAll("_", " ");
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }

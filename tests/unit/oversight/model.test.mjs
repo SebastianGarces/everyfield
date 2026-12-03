@@ -105,7 +105,7 @@ test("AC:TARGET-IDN-023 how a plant is linked, its locality, phase and Launch Su
 });
 
 test("AC:TARGET-IDN-024 a sending church's home heading never says network", () => {
-	assert.equal(HOME_HEADING.sending_church, "Your plants");
+	assert.equal(HOME_HEADING.sending_church, "Your church plants");
 	assert.doesNotMatch(HOME_HEADING.sending_church, /network/i);
 });
 
@@ -114,16 +114,24 @@ const stringsOf = (value) => (typeof value === "string" ? [value] : Object.value
 test("a sending church's Intelligence page and view switch use its own name and never say network", () => {
 	const words = intelligenceWords("sending_church", "Grace Austin");
 	assert.equal(words.title, "Grace Austin Intelligence");
-	assert.deepEqual(words.levels, { region: "Region", state: "State", country: "Country", portfolio: "Your plants" });
+	assert.deepEqual(words.levels, {
+		region: "Region",
+		state: "State",
+		country: "Country",
+		portfolio: "Your church plants",
+	});
 	assert.equal(words.notRun, "Grace Austin Intelligence hasn't run yet");
 	assert.equal(words.refused, "Only Owners and Admins can refresh Grace Austin Intelligence.");
 	assert.equal(words.failed, "We couldn't run Grace Austin Intelligence. Nothing was changed. Try again in a moment.");
-	assert.match(words.howItWorks, /^Everyfield's rubric v1 reads only counts and dates each plant shares with you/);
-	assert.match(words.howItWorks, /It never names a person, ranks or scores plants\./);
+	assert.match(
+		words.howItWorks,
+		/^Everyfield's rubric v1 reads only counts and dates each church plant shares with you/,
+	);
+	assert.match(words.howItWorks, /It never names a person, ranks or scores church plants\./);
 	assert.deepEqual(
 		VIEWS.sending_church.tabs.map((t) => [t.label, t.href]),
 		[
-			["Your plants", "/network"],
+			["Your church plants", "/network"],
 			["Intelligence", "/network/intelligence"],
 		],
 	);
@@ -140,7 +148,7 @@ test("a network's Intelligence page and view switch keep their wording", () => {
 		title: "Network Intelligence",
 		levels: { region: "Region", state: "State", country: "Country", portfolio: "Whole portfolio" },
 		howItWorks:
-			"Everyfield's network rubric v1 reads only counts and dates each plant shares with you: launch dates, unfilled roles, overdue follow-ups, when its newest committed adult signed and required training, plus the concerns of its released Plant Intelligence assessment. It never names a person, ranks or scores plants. A plant that doesn't share counts as Not shared, never as zero.",
+			"Everyfield's network rubric v1 reads only counts and dates each church plant shares with you: launch dates, unfilled roles, overdue follow-ups, when its newest committed adult signed and required training, plus the concerns of its released Plant Intelligence assessment. It never names a person, ranks or scores church plants. A church plant that doesn't share counts as Not shared, never as zero.",
 		notRun: "Network Intelligence hasn't run yet",
 		refused: "Only Owners and Admins can refresh Network Intelligence.",
 		failed: "We couldn't run Network Intelligence. Nothing was changed. Try again in a moment.",
@@ -148,7 +156,7 @@ test("a network's Intelligence page and view switch keep their wording", () => {
 	assert.equal(VIEWS.sending_network.label, "Network views");
 	assert.deepEqual(
 		VIEWS.sending_network.tabs.map((t) => t.label),
-		["Plants", "Sending churches", "Network Intelligence"],
+		["Church plants", "Sending churches", "Network Intelligence"],
 	);
 });
 
