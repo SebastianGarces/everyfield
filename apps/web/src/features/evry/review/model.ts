@@ -1,11 +1,4 @@
-import {
-	accountAvatarPath,
-	churchTime,
-	counted,
-	countWord,
-	dayText,
-	personPhotoPath,
-} from "@everyfield/contracts/common";
+import { accountAvatarPath, counted, countWord, dayText, personPhotoPath } from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
 import { z } from "zod";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
@@ -2424,7 +2417,6 @@ const isNotice = (value: unknown): value is ReviewedNotice =>
 	!!value && typeof value === "object" && "id" in value && "title" in value && "at" in value;
 export const reviewedNotices = (review: Review) =>
 	review.review.changes.flatMap((c) => (c.field === "notice" && isNotice(c.before) ? [c.before] : []));
-export const noticeWhen = ({ at, zone }: ReviewedNotice) => churchTime(at, zone);
 
 const NOTICE_CHANNEL: Record<string, string> = { email: "Email", in_app: "In-app" };
 export function settingChanges(review: Review) {

@@ -1,4 +1,4 @@
-import { churchDay, churchTime, dayText } from "@everyfield/contracts/common";
+import { churchDay, dayText } from "@everyfield/contracts/common";
 import {
 	canonicalAddress,
 	DESCRIPTION_MAX,
@@ -127,4 +127,3 @@ export function pageDetails(view: PageView): PageDetails {
 }
 
 export const dateLabel = (iso: string, zone: string) => dayText(churchDay(iso, zone));
-export const timeLabel = (iso: string | Date, zone: string) => churchTime(iso, zone);

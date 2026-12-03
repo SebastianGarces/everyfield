@@ -27,8 +27,8 @@ import { useId, useState, useTransition, type ReactNode } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { sendFeedback, type DialogContext, type Run } from "./actions.ts";
 import { loadSendContext } from "./fetch.ts";
-import { CATEGORIES, counter, pageDetails, PROMPT, timeLabel, type PageDetails } from "./model.ts";
-import { lost } from "@everyfield/contracts/common";
+import { CATEGORIES, counter, pageDetails, PROMPT, type PageDetails } from "./model.ts";
+import { churchTime, lost } from "@everyfield/contracts/common";
 
 const ICON: Record<FeedbackCategory, IconSvgElement> = {
 	bug: Bug01Icon,
@@ -193,7 +193,7 @@ function FeedbackForm({
 		["Screen", details.screenWidth && details.screenHeight ? `${details.screenWidth} × ${details.screenHeight}` : null],
 		["Theme", details.theme === "dark" ? "Dark" : details.theme === "light" ? "Light" : null],
 		["App version", context?.appVersion ?? null],
-		["Time", timeLabel(details.openedAt, zone)],
+		["Time", churchTime(details.openedAt, zone)],
 	];
 
 	return (
