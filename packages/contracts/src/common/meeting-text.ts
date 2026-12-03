@@ -48,20 +48,20 @@ export function sectionStarts(localTime: string, sections: readonly { minutes: n
 	});
 }
 
-export function longDateText(localDate: string): string {
+function longDateText(localDate: string): string {
 	const [y, m, d] = localDate.split("-").map(Number) as [number, number, number];
 	const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 	return `${LONG_DAYS[weekday]}, ${MONTHS[m - 1]} ${d}`;
 }
 
-export function zoneText(startsAt: string, zone: string): string {
+function zoneText(startsAt: string, zone: string): string {
 	const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(
 		new Date(startsAt),
 	);
 	return parts.find((part) => part.type === "timeZoneName")?.value ?? zone;
 }
 
-export type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };
+type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };
 
 export function meetingWhenText(m: MeetingWhen): string {
 	const end = m.minutes > 0 ? ` to ${timeText(addMinutes(m.localTime, m.minutes))}` : "";

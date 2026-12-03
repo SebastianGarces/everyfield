@@ -144,16 +144,16 @@ export function systemInvitation(meetingType: MeetingTemplateType): SystemTempla
 	);
 }
 
-export type MeetingBlanks = { when: string; place: string | null; sender: string | null };
-
 const WHEN_BLANK = /\[Day, date\], \[Start time\](?: to \[End time\])?/g;
 
-export function fillMeetingBlanks(bodyHtml: string, facts: MeetingBlanks): string {
-	const sender = facts.sender?.trim();
-	const put = (text: string, blank: string | RegExp, value: string | null | undefined) =>
+export function fillMeetingBlanks(
+	bodyHtml: string,
+	facts: { when: string; place: string | null; sender: string },
+): string {
+	const put = (text: string, blank: string | RegExp, value: string | null) =>
 		value ? text.replaceAll(blank, () => escapeHtml(value)) : text;
 	const when = put(bodyHtml, WHEN_BLANK, facts.when);
-	return put(put(when, "[Address or meeting link]", facts.place), "[Your name]", sender);
+	return put(put(when, "[Address or meeting link]", facts.place), "[Your name]", facts.sender.trim());
 }
 
 const BLANK = /\[[^[\]\n]+\](?!\()/g;
