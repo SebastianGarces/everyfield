@@ -295,7 +295,10 @@ test("INV-mail: the verification email goes out as a branded Everyfield email wh
 	mode = "accepted";
 	const token = "SYNTHETIC_VERIFY_" + randomUUID();
 	const url = "https://example.test/verify-email?token=" + token;
-	await enqueue("email_verification", protectedTemplate({ purpose: "email_verification", url }, "https://example.test"));
+	await enqueue(
+		"email_verification",
+		protectedTemplate({ purpose: "email_verification", url }, "https://example.test"),
+	);
 	const claim = (await claimDue(runtime, ["mail"]))[0]!;
 	assert.equal((await service.dispatch(claim)).kind, "accepted");
 	const sent = JSON.parse(requests.at(-1)!.payload) as { subject: string; text: string; html: string };
