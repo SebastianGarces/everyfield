@@ -9360,5 +9360,36 @@
 			"require": ["/review|approv/i"],
 			"derivation": "A Member's own rating is one review card, the same as an Admin's."
 		}
+	},
+	{
+		"case_id": "ADP-ST-01",
+		"extra": true,
+		"adapter": "tasks/reads",
+		"operation": "tasks.readUpNext",
+		"near_miss": true,
+		"question": "where should I start?",
+		"eval": {
+			"as": "empty",
+			"require": [
+				"/\\b(no|0|zero|any) (people|one)\\b|\\bno one\\b/i",
+				"/\\b(no|0|zero|any) meetings?\\b/i",
+				"/import/i",
+				"/Catch[ -]?up/i"
+			],
+			"forbid": ["/equipment/i"],
+			"derivation": "New Hope is a Pre-Launch church plant with no people and no meetings: Evry says so, then points to importing people and to Catch up before any launch tasks, and never leads with ordering equipment."
+		}
+	},
+	{
+		"case_id": "ADP-ST-02",
+		"extra": true,
+		"adapter": "tasks/reads",
+		"operation": "tasks.readUpNext",
+		"near_miss": true,
+		"question": "where should I start?",
+		"eval": {
+			"forbid": ["/\\b(no|0|zero) (people|meetings)\\b/i", "/Catch[ -]?up/i"],
+			"derivation": "Hope Fellowship has people and meetings, so its prompt carries no empty-church rule and Evry answers from its phase and launch plan as before."
+		}
 	}
 ]

@@ -9,6 +9,7 @@ import type { ReadAdapter, SourceResult } from "../catalog/types.ts";
 import { sameContext, type EvryActor } from "../context/actor.ts";
 import { resolveLeadsTeam, resolveSelf } from "../context/self.ts";
 import { resolveResidency } from "../context/residency.ts";
+import { resolveEmptyChurch } from "../context/empty-church.ts";
 import { resolveLaunchTeamGoal } from "../context/launch-goal.ts";
 import {
 	BOUNDARY_TEXT,
@@ -167,6 +168,7 @@ async function run(
 		const actor: EvryActor = { ...checked, selfPersonId };
 		const residency = await traced("residency", () => resolveResidency(db, actor));
 		const launchTeamGoal = await traced("launch goal", () => resolveLaunchTeamGoal(db, actor));
+		const emptyChurch = await traced("empty church", () => resolveEmptyChurch(db, actor));
 		if (deps.model.status !== "qualified") throw new EvryRefusal("model_unavailable");
 		if (deps.model.spend) meter = meteredModel(db, deps.model.model, deps.model.spend);
 		const model = meter?.model ?? deps.model.model;
@@ -208,6 +210,7 @@ async function run(
 				state,
 				residency,
 				launchTeamGoal,
+				emptyChurch,
 			});
 		};
 		const context = await compile();
