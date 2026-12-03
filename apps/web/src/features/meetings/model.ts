@@ -4,7 +4,6 @@ import { meetingStatusMachine, targets } from "@everyfield/contracts/machines";
 import type * as c from "@everyfield/contracts/meetings";
 import type { Status } from "@everyfield/ui/display";
 import type { z } from "zod";
-import { MONTHS } from "../../components/dates.ts";
 
 export type MeetingType = z.infer<typeof c.meetingType>;
 export type MeetingStatus = z.infer<typeof c.meetingStatus>;
@@ -61,6 +60,20 @@ export function evaluationIssues(issues: readonly Issue[]): EvaluationIssues {
 	return out;
 }
 
+const CORE_GROUP_START = "Vision meetings are how a core group starts. The Playbook suggests one every 14 days.";
+
+const NO_MEETINGS_BY_PHASE = [
+	CORE_GROUP_START,
+	CORE_GROUP_START,
+	"Orientations and team meetings turn your core group into a launch team. Plan one to bring people onto the eight teams.",
+	"Team meetings are where your ministry teams train for launch. Plan one to get a team ready.",
+	"Pre-launch practice services test your teams and systems before Launch Sunday. Plan one to rehearse the day.",
+	"A team meeting walks every team through Launch Sunday before it comes, and another holds the debrief after it.",
+	"Team meetings and orientations keep your teams in a weekly rhythm and bring new people onto them after launch.",
+] as const;
+
+export const noMeetingsText = (phase: number | null): string => NO_MEETINGS_BY_PHASE[phase ?? 1] ?? CORE_GROUP_START;
+
 export const TYPES = ["vision_meeting", "orientation", "team_meeting", "prelaunch_practice"] as const;
 export const TYPE_LABEL: Record<MeetingType, string> = {
 	vision_meeting: "Vision meeting",
@@ -113,7 +126,16 @@ export const STATUS_ACTION: Record<MeetingStatus, string> = {
 };
 
 export const RSVP_LABEL: Record<Rsvp, string> = { confirmed: "Yes", declined: "No", pending: "Pending" };
-export const RSVP_TONE: Record<Rsvp, Status> = { confirmed: "positive", declined: "risk", pending: "attention" };
+export type Reply = Rsvp | "walk_in";
+export const REPLY_LABEL: Record<Reply, string> = { ...RSVP_LABEL, walk_in: "Walk-in" };
+export const REPLY_TONE: Record<Reply, Status> = {
+	confirmed: "positive",
+	declined: "risk",
+	pending: "attention",
+	walk_in: "measured",
+};
+export const replyOf = (g: Pick<Guest, "rsvp" | "presence">): Reply =>
+	g.rsvp === "pending" && g.presence === "attended" ? "walk_in" : g.rsvp;
 export const RSVP_SOURCE_LABEL = {
 	invitation: "from the invitation",
 	token: "from their link",
@@ -217,22 +239,11 @@ export const NEXT_REQUEST = {
 export const isFiltered = (q: MeetingsQuery) => q.window !== "all" || q.type !== null || q.status !== null;
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-function parts(localDate: string) {
-	const [y, m, d] = localDate.split("-").map(Number) as [number, number, number];
-	return { y, m, d, weekday: new Date(Date.UTC(y, m - 1, d)).getUTCDay() };
-}
-
-export function longDateText(localDate: string): string {
-	const { m, d, weekday } = parts(localDate);
-	return `${LONG_DAYS[weekday]}, ${MONTHS[m - 1]} ${d}`;
-}
-
 export function whenText(m: { localDate: string; localTime: string }, thisYear?: number): string {
 	return `${dateText(m.localDate, thisYear)} · ${timeText(m.localTime)}`;
 }
 
-function civilDate(instant: string, zone: string): string {
+export function civilDate(instant: string, zone: string): string {
 	return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
 		new Date(instant),
 	);
@@ -245,9 +256,9 @@ export function untilText(m: { localDate: string; zone: string }, now: string): 
 	return `in ${Math.round(days / 7)} weeks`;
 }
 
-export function rsvpCounts(guests: readonly Pick<Guest, "rsvp">[]) {
-	const out = { confirmed: 0, declined: 0, pending: 0 };
-	for (const g of guests) out[g.rsvp]++;
+export function rsvpCounts(guests: readonly Pick<Guest, "rsvp" | "presence">[]) {
+	const out: Record<Reply, number> = { confirmed: 0, declined: 0, pending: 0, walk_in: 0 };
+	for (const g of guests) out[replyOf(g)]++;
 	return out;
 }
 

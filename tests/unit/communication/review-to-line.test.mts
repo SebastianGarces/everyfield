@@ -47,6 +47,7 @@ const summary = (
 		unsubscribedAt: "2026-11-01T00:00:00.000Z",
 	})),
 	childExclusions: children.map(({ id, displayName }) => ({ id, displayName })),
+	blockedExclusions: [],
 	guardianRoutes: routed.map(({ child, guardian }) => ({
 		id: child.id,
 		displayName: child.displayName,

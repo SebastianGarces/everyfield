@@ -1,4 +1,5 @@
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const MEETING_TYPE_TITLE = {
 	vision_meeting: "Vision Meeting",
@@ -45,4 +46,30 @@ export function sectionStarts(localTime: string, sections: readonly { minutes: n
 		at = addMinutes(at, section.minutes);
 		return start;
 	});
+}
+
+function longDateText(localDate: string): string {
+	const [y, m, d] = localDate.split("-").map(Number) as [number, number, number];
+	const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+	return `${LONG_DAYS[weekday]}, ${MONTHS[m - 1]} ${d}`;
+}
+
+function zoneText(startsAt: string, zone: string): string {
+	const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(
+		new Date(startsAt),
+	);
+	return parts.find((part) => part.type === "timeZoneName")?.value ?? zone;
+}
+
+type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };
+
+export function meetingWhenText(m: MeetingWhen): string {
+	const end = m.minutes > 0 ? ` to ${timeText(addMinutes(m.localTime, m.minutes))}` : "";
+	return `${longDateText(m.localDate)}, ${timeText(m.localTime)}${end} ${zoneText(m.startsAt, m.zone)}`;
+}
+
+export function meetingPlaceText(venue: { name: string; address: string } | null): string | null {
+	if (!venue) return null;
+	const address = venue.address.trim();
+	return address ? `${venue.name}, ${address}` : venue.name;
 }

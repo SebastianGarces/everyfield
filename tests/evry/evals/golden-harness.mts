@@ -23,6 +23,7 @@ import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catal
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
 import { resolveLeadsTeam } from "../../../packages/evry/src/context/self.ts";
+import { resolveEmptyChurch } from "../../../packages/evry/src/context/empty-church.ts";
 import {
 	BOUNDARY_TEXT,
 	capabilitiesAnswer,
@@ -613,6 +614,7 @@ export async function converse(
 		now: NOW,
 		state,
 		settingsGuidance: guidance,
+		emptyChurch: await resolveEmptyChurch(db, actor),
 	});
 	let cards = 0;
 	const saved = new Set<ToolCall>();

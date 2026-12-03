@@ -24,6 +24,7 @@ import { READ_DOMAINS, readCatalog } from "../../../packages/evry/src/catalog/ca
 import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
 import type { ReadAdapter, SourceRow } from "../../../packages/evry/src/catalog/types.ts";
 import { listForSelf } from "../../../packages/evry/src/adapters/communication/reads/index.ts";
+import { ROUTED_CHILD } from "../../../packages/evry/src/adapters/communication/audience.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import { claimDue, finishClaim } from "../../../packages/domain/src/jobs/queue.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
@@ -408,6 +409,73 @@ test("INV-communication-preview-blocked: the preview leaves out a suppressed add
 	assert.equal(leftOut(unchecked)[BLOCKED_PROSPECT.name], null, "with no mail keys the block can't be checked");
 	assert.ok(unchecked.exclusions.includes("addresses the email service blocks: the send review checks them"));
 	assert.doesNotMatch(JSON.stringify(checked), new RegExp(BLOCKED_PROSPECT.address.replace(".", "\\.")));
+});
+
+test("INV-communication-reach-parity: Evry's preview and draft card count exactly the people the Messages review sends to", async () => {
+	const owner = await actorOf("owner");
+	const audience = { groups: ["prospects"], teamIds: [], personIds: [] };
+	const reviewed = await gatedTransaction(db, (tx) =>
+		communicationWriter.readAudience(tx, owner.authority, audience, mail.keys),
+	);
+	assert.equal(reviewed.status, "ok");
+	const messages = reviewed.status === "ok" ? reviewed.value : null;
+	assert.ok(messages);
+	assert.deepEqual(
+		messages.blockedExclusions.map((p) => [p.displayName, p.reason]),
+		[[BLOCKED_PROSPECT.name, "hard_bounce"]],
+	);
+	assert.ok(messages.unsubscribedExclusions.some((p) => p.displayName === "Casey Brooks"));
+	const messagesLeftOut = [
+		...messages.childExclusions.map((p) => p.displayName),
+		...messages.unsubscribedExclusions.map((p) => p.displayName),
+		...messages.blockedExclusions.map((p) => p.displayName),
+		...messages.missingEmailExclusions,
+	].sort();
+
+	const input = adapter("communication.preview").input.parse({
+		subject: "You're invited: Vision Night",
+		body: "Hi {{name}}, come to Vision Night.",
+		audience: { groups: ["prospects"] },
+	});
+	const people = (await read(owner, "communication.preview", input)).rows.filter((r) => r.kind === "person");
+	const getsIt = people.filter((r) => r.fields.leftOut === null).map((r) => r.label);
+	const leftOut = people
+		.filter((r) => r.fields.leftOut !== null && r.fields.leftOut !== ROUTED_CHILD)
+		.map((r) => r.label)
+		.sort();
+	assert.equal(getsIt.length, messages.eligibleRecipients, "the preview's count is the Messages review number");
+	assert.deepEqual(getsIt.sort(), messages.recipients.map((r) => r.displayName).sort());
+	assert.deepEqual(leftOut, messagesLeftOut, "the same people are left out");
+
+	const conversation = await createConversation(db, owner, { requestKey: randomUUID() });
+	await submitTurn(db, owner, conversation.id, { requestKey: randomUUID(), text: "hold this turn", references: [] });
+	const [claim] = await claimDue(db, ["assistant_turn"], 1, 240);
+	assert.ok(claim);
+	const lease = {
+		turnId: claim.id,
+		tenantId: claim.tenant_id,
+		leaseOwner: claim.lease_owner,
+		generation: claim.claim_generation,
+	};
+	try {
+		const card = await prepareProposal(
+			db,
+			owner,
+			lease,
+			conversation.id,
+			{ operation: "communication.saveDraft", input: { subject: "Vision Night", body: "Hi {{name}}", audience } },
+			mail,
+		);
+		assert.ok(card);
+		const shown = card.review.changes.find((c) => c.field === "audience")?.after as { getsIt: number; leftOut: number };
+		assert.deepEqual(
+			[shown.getsIt, shown.leftOut],
+			[messages.eligibleRecipients, messagesLeftOut.length],
+			"the draft card counts the same people as the Messages review",
+		);
+	} finally {
+		await transaction(db, (tx) => finishClaim(tx, claim, { state: "succeeded" }));
+	}
 });
 
 test("INV-communication-system-template: a system template gets no review card, with the reason", async () => {

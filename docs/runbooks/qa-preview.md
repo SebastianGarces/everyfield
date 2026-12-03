@@ -109,7 +109,7 @@ Each of these two organizations oversees Harvest Point (QA): the church's Owner 
 and the organization's login accepted it.
 
 - To see the connection, sign in as one of these logins and open `/settings/sharing`. Harvest Point (QA) is in the
-  "Connected churches" list.
+  "Connections" list, under Churches.
 - Signing in lands on the organization home at `/network`, which lists Harvest Point (QA) among its plants (#766).
 - These logins do not see planter-private data such as check-ins. They see the church only through what the
   connection shares.

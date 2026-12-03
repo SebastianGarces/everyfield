@@ -21,6 +21,7 @@ import { useState, useTransition } from "react";
 import {
 	DEFAULT_QUERY,
 	isFiltered,
+	noMeetingsText,
 	pageCount,
 	querySearch,
 	STATUS_LABEL,
@@ -106,9 +107,7 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 			{!hasHistory && page ? (
 				<Card>
 					<EmptyState icon={Calendar03Icon} title="No meetings yet" headingLevel="h2" action={plan}>
-						{canWrite
-							? "Vision meetings are how a core group starts. The Playbook suggests one every 14 days."
-							: "When an Owner or Admin plans a meeting, it appears here."}
+						{canWrite ? noMeetingsText(view.phase) : "When an Owner or Admin plans a meeting, it appears here."}
 					</EmptyState>
 				</Card>
 			) : (
@@ -280,11 +279,17 @@ function NextMeeting({ meeting: m, now, thisYear }: { meeting: Summary; now: str
 					</div>
 				</div>
 				<div className="flex w-[240px] flex-col gap-2 max-app-sm:w-full">
-					<p className="text-sm text-text-2">
-						<b className="font-title text-xl font-normal text-ink tabular-nums">{m.confirmedCount}</b> of {m.guestCount}{" "}
-						guests said yes
-					</p>
-					<RsvpBar yes={m.confirmedCount} other={m.guestCount - m.confirmedCount} className="max-w-none" />
+					{m.guestCount === 0 ? (
+						<p className="text-sm text-text-3">No guests yet</p>
+					) : (
+						<>
+							<p className="text-sm text-text-2">
+								<b className="font-title text-xl font-normal text-ink tabular-nums">{m.confirmedCount}</b> of{" "}
+								{m.guestCount} guests said yes
+							</p>
+							<RsvpBar yes={m.confirmedCount} other={m.guestCount - m.confirmedCount} className="max-w-none" />
+						</>
+					)}
 				</div>
 				<Icon icon={ArrowRight01Icon} size={18} className="text-text-3 max-app-sm:hidden" />
 			</Card>
