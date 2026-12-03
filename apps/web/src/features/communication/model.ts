@@ -1,4 +1,4 @@
-import { counted } from "@everyfield/contracts/common";
+import { churchDay, counted, dayText } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 import type { hubStates as contractHubStates } from "@everyfield/contracts/communication";
 import { audienceGroups } from "@everyfield/contracts/communication/values";
@@ -83,8 +83,36 @@ export type AudienceSummary = {
 	complete: boolean;
 	unsubscribedExclusions: { id: string; displayName: string; unsubscribedAt: string }[];
 	childExclusions: { id: string; displayName: string }[];
+	blockedExclusions: { id: string; displayName: string; reason: "hard_bounce" | "complaint" }[];
 	guardianRoutes: { id: string; displayName: string; guardians: { id: string; displayName: string }[] }[];
 };
+
+export const unsubscribedReason = (iso: string, zone: string) =>
+	`unsubscribed from this church's email on ${dayText(churchDay(iso, zone))}`;
+const blockedReason = {
+	hard_bounce: "address blocked after a bounce",
+	complaint: "address blocked after a spam complaint",
+} as const;
+
+export type LeftOut = { key: string; name: string; why: string };
+
+export function leftOutOf(summary: AudienceSummary | null, zone: string): LeftOut[] {
+	if (!summary) return [];
+	return [
+		...summary.childExclusions.map((p) => ({ key: p.id, name: p.displayName, why: "marked as a child" })),
+		...summary.unsubscribedExclusions.map((p) => ({
+			key: p.id,
+			name: p.displayName,
+			why: unsubscribedReason(p.unsubscribedAt, zone),
+		})),
+		...summary.blockedExclusions.map((p) => ({ key: p.id, name: p.displayName, why: blockedReason[p.reason] })),
+		...summary.missingEmailExclusions.map((name, index) => ({
+			key: `${name}-${index}`,
+			name,
+			why: "no email address",
+		})),
+	];
+}
 
 export const CHILD_RULE = "Messages are not sent to people marked as a child.";
 
@@ -439,9 +467,9 @@ export type MeetingContext = {
 	id: string;
 	type: MeetingType | "prelaunch_practice";
 	title: string;
-	date: string;
-	time: string;
+	when: string;
 	place: string | null;
+	sender: string;
 	guests: { id: string; displayName: string }[];
 };
 

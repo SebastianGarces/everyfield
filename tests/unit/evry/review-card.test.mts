@@ -56,7 +56,7 @@ const claims = (text: string) =>
 	[...Object.values(CANNED), ...DEFERRED].reduce((t, sentence) => t.replaceAll(sentence, ""), text).match(DELIVERY);
 
 const SEND_AT = { at: "2026-10-23T20:00:00Z", zone: "America/Chicago" };
-const audience = { groups: ["prospects"], teamIds: [ID], personIds: [ID], recipients: 2, noAddress: 1 };
+const audience = { groups: ["prospects"], teamIds: [ID], personIds: [ID], recipients: 3, getsIt: 2, leftOut: 1 };
 const mailChanges = [
 	change("subject", "Friday note"),
 	change("sendAt", SEND_AT, SEND_AT),

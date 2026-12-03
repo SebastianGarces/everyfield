@@ -61,7 +61,9 @@ import {
 	problemText,
 	RSVP_LABEL,
 	RSVP_SOURCE_LABEL,
-	RSVP_TONE,
+	REPLY_LABEL,
+	REPLY_TONE,
+	replyOf,
 	PRESENCE_LABEL,
 	rsvpCounts,
 	type Attendance,
@@ -160,7 +162,7 @@ export function GuestList({
 	const marker = attendance?.viewerCanMarkAttendance === true;
 	const final = attendance?.finalized != null;
 	const classOf = new Map((attendance?.items ?? []).map((a) => [a.person.personId, a.classification]));
-	const rows = filter === "all" ? shown : shown.filter((g) => g.rsvp === filter);
+	const rows = filter === "all" ? shown : shown.filter((g) => replyOf(g) === filter);
 	const open = answeringStatuses.includes(meeting.status);
 	const busy = lane.wait !== null;
 
@@ -376,8 +378,8 @@ export function GuestList({
 			header: "RSVP",
 			cell: (g) => (
 				<div className="flex flex-col items-start gap-1">
-					<StatusBadge status={RSVP_TONE[g.rsvp]} size="sm">
-						{RSVP_LABEL[g.rsvp]}
+					<StatusBadge status={REPLY_TONE[replyOf(g)]} size="sm">
+						{REPLY_LABEL[replyOf(g)]}
 					</StatusBadge>
 					{g.rsvpSource && g.rsvp !== "pending" ? (
 						<span className="text-xs text-text-3">{RSVP_SOURCE_LABEL[g.rsvpSource]}</span>

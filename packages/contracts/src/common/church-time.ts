@@ -1,4 +1,4 @@
-import { dateText } from "./meeting-text.ts";
+import { addMinutes, dateText } from "./meeting-text.ts";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -41,6 +41,11 @@ function civil(at: Date, zone: string) {
 const clock = (h: number, min: number) =>
 	`${h % 12 === 0 ? 12 : h % 12}:${String(min).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 
+const localClock = (localTime: string) => {
+	const [h, min] = localTime.split(":").map(Number) as [number, number];
+	return clock(h, min);
+};
+
 export function churchDay(at: Date | string, zone: string): string {
 	const { y, m, d } = civil(new Date(at), zone);
 	return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -62,6 +67,12 @@ export function churchTime(at: Date | string, zone: string, thisYear?: number): 
 }
 
 export function localChurchTime(localDate: string, localTime: string, zone: string, thisYear?: number): string {
-	const [h, min] = localTime.split(":").map(Number) as [number, number];
-	return `${dateText(localDate, thisYear)} · ${clock(h, min)} ${zoneAbbr(zone, `${localDate}T${localTime}:00Z`)}`;
+	return `${dateText(localDate, thisYear)} · ${localClock(localTime)} ${zoneAbbr(zone, `${localDate}T${localTime}:00Z`)}`;
+}
+
+type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };
+
+export function meetingWhenText(m: MeetingWhen): string {
+	const end = m.minutes > 0 ? ` to ${localClock(addMinutes(m.localTime, m.minutes))}` : "";
+	return `${dateText(m.localDate)} · ${localClock(m.localTime)}${end} ${zoneAbbr(m.zone, m.startsAt)}`;
 }

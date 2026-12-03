@@ -208,11 +208,14 @@ export const dashboardReader = {
 	CASE WHEN g.ok THEN (SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.occurred_at DESC,e.id DESC),'[]') FROM (
 	SELECT a.id,a.occurred_at,${iso(sql`a.occurred_at`)} AS at,a.action,a.kind,a.metadata->>'event' AS event,
 		a.after_value,a.actor_id,(SELECT i.display_name FROM seat_identity(a.actor_id) i LIMIT 1) AS actor_name,
-		a.subject_id,x.display_name AS person_name,m.title AS meeting_title,m.type AS meeting_type,t.title AS task_title
+		a.subject_id,x.display_name AS person_name,m.title AS meeting_title,m.type AS meeting_type,t.title AS task_title,
+		pt.to_phase
 	FROM audit_event a
 	LEFT JOIN person x ON a.subject_type='person' AND x.id=a.subject_id AND x.tenant_id=${p}
 	LEFT JOIN meeting m ON a.subject_type='meeting' AND m.id=a.subject_id AND m.plant_id=${p}
 	LEFT JOIN task t ON a.subject_type='task' AND t.id=a.subject_id AND t.plant_id=${p}
+	LEFT JOIN phase_transition pt ON a.action IN ('phase.declared','phase.transitioned') AND pt.operation_id=a.id
+		AND pt.plant_id=${p}
 	WHERE a.tenant_id=${p} AND a.action IN (${sql.join(actions, sql`,`)}) AND a.kind<>'noop' AND (
 		(a.action='people.created' AND x.id IS NOT NULL)
 		OR (a.action='meetings.finalized' AND a.kind IN ('finalize','complete','reconcile') AND m.retired_at IS NULL
@@ -220,7 +223,7 @@ export const dashboardReader = {
 		OR (a.action='tasks.completed' AND t.deleted_at IS NULL AND t.id IS NOT NULL)
 		OR (a.action IN ('launch.changed','launch.outcome_recorded') AND a.subject_type='launch')
 		OR (a.action='launch.corrected' AND a.subject_type='launch' AND a.metadata->>'event'='outcome_corrected')
-		OR (a.action IN ('phase.declared','phase.transitioned') AND g.admin))
+		OR (a.action IN ('phase.declared','phase.transitioned') AND g.admin AND pt.id IS NOT NULL))
 	ORDER BY a.occurred_at DESC,a.id DESC LIMIT ${c.ACTIVITY_LIMIT + 1}) e) END AS entries
  FROM (SELECT ${scope.live} AS ok, ${scope.admin} AS admin) g`);
 			const r = z
@@ -274,6 +277,7 @@ const eventRow = z.object({
 	meeting_title: z.string().nullable(),
 	meeting_type: z.string().nullable(),
 	task_title: z.string().nullable(),
+	to_phase: z.number().int().nullable(),
 });
 function changeOf(e: z.infer<typeof eventRow>): c.Change | null {
 	const after = e.after_value ?? {};
@@ -302,7 +306,7 @@ function changeOf(e: z.infer<typeof eventRow>): c.Change | null {
 			return c.change.parse({ kind: "launch_corrected", date: date(after.actualDate) });
 		case "phase.declared":
 		case "phase.transitioned":
-			return c.change.parse({ kind: "phase_changed", phase: after.phase });
+			return c.change.parse({ kind: "phase_changed", phase: e.to_phase });
 	}
 }
 

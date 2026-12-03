@@ -1,5 +1,6 @@
 "use client";
-import { churchTime, counted, countWord, localChurchTime, lost } from "@everyfield/contracts/common";
+import { churchTime, counted, countWord, lost } from "@everyfield/contracts/common";
+import { unfilledBlanks } from "@everyfield/contracts/communication";
 import { useChurchZone } from "../../components/church-zone.ts";
 
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
@@ -350,6 +351,9 @@ function ComposeForm({
 	const names = summary?.missingEmailExclusions ?? [];
 	const children = (summary?.childExclusions ?? []).map((person) => person.displayName);
 	const routed = summary?.guardianRoutes ?? [];
+	const stopped = [...(summary?.unsubscribedExclusions ?? []), ...(summary?.blockedExclusions ?? [])].map(
+		(person) => person.displayName,
+	);
 	const consequences = (when: string) => [
 		`${counted(eligible, "person gets", "people get")} this email ${when}.`,
 		...(children.length
@@ -358,6 +362,7 @@ function ComposeForm({
 		...(names.length
 			? [`${listed(names)} ${countWord(names.length, "has", "have")} no email and will be skipped.`]
 			: []),
+		...(stopped.length ? [`${listed(stopped)} cannot get email from your church now and will be skipped.`] : []),
 		...routed.map(
 			(route) =>
 				`${route.displayName}'s email goes to ${listed(route.guardians.map((guardian) => guardian.displayName))} instead.`,
@@ -413,7 +418,7 @@ function ComposeForm({
 			{meeting ? (
 				<p className="rounded-md bg-surface px-4 py-3 text-md text-ink">
 					<span className="font-medium">{meeting.title}</span>
-					{` · ${localChurchTime(meeting.date, meeting.time, zone)}${meeting.place ? ` · ${meeting.place}` : ""}`}
+					{` · ${meeting.when}${meeting.place ? ` · ${meeting.place}` : ""}`}
 				</p>
 			) : null}
 			{notes.map((note) => (
@@ -516,6 +521,7 @@ function ComposeForm({
 					origin={data.origin}
 					sampleName={SAMPLE}
 					canSend={eligible > 0 && audienceSize(form.audience) > 0}
+					blanks={unfilledBlanks(form.subject, form.text)}
 					busy={pending !== null}
 					onPlan={actions.plan}
 					onSaveDraft={saveOnly}

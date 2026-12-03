@@ -46,3 +46,9 @@ export function sectionStarts(localTime: string, sections: readonly { minutes: n
 		return start;
 	});
 }
+
+export function meetingPlaceText(venue: { name: string; address: string } | null): string | null {
+	if (!venue) return null;
+	const address = venue.address.trim();
+	return address ? `${venue.name}, ${address}` : venue.name;
+}
