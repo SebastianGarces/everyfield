@@ -493,7 +493,7 @@ const DIRECTOR_READS = DIRECTORS.map((role) =>
 				meetings && page.meetings.toLowerCase().includes(meetings.toLowerCase()),
 				`${meetings} is not on the page: ${page.meetings}`,
 			);
-			assert.match(answers.messages, /doesn't show a plant's messages/);
+			assert.match(answers.messages, /doesn't show a church plant's messages/);
 			await s.shot("evry-oversight");
 		},
 	),
