@@ -61,7 +61,7 @@ export async function fixture() {
 				logicalKey: m.logicalKey,
 				recipient: m.accountId,
 				address: m.address,
-				content: { subject: m.subject, text: m.text, ...(m.html ? { html: m.html } : {}) },
+				content: { subject: m.subject, text: m.text, html: m.html },
 				operation: null,
 				notice: null,
 				eligibleAt: new Date().toISOString(),
