@@ -373,6 +373,7 @@ function Results({
 				<DataTable
 					caption="People"
 					columns={COLUMNS}
+					fitBelow="app-sm"
 					state={{ status: "ready", data: rows }}
 					rowId={(p) => p.id}
 					rowLabel={(p) => p.displayName}
@@ -446,9 +447,10 @@ const COLUMNS: Column<ListRow>[] = [
 			</div>
 		),
 	},
-	{ key: "stage", header: "Stage", cell: (p) => <PersonBadges person={p} /> },
+	{ key: "stage", header: "Stage", hideBelow: "app-sm", cell: (p) => <PersonBadges person={p} /> },
 	{
 		key: "commitment",
+		hideBelow: "app-sm",
 		header: "Commitment",
 		cell: (p) =>
 			p.commitment.state === "unknown" ? (
@@ -461,6 +463,7 @@ const COLUMNS: Column<ListRow>[] = [
 	},
 	{
 		key: "adult",
+		hideBelow: "app-sm",
 		header: "Adult or child",
 		cell: (p) =>
 			p.adultClassification === "unknown" ? (
@@ -469,8 +472,8 @@ const COLUMNS: Column<ListRow>[] = [
 				CLASSIFICATION_LABEL[p.adultClassification]
 			),
 	},
-	{ key: "source", header: "Source", cell: (p) => SOURCE_LABEL[p.source] },
-	{ key: "added", header: "Added", cell: (p) => <When at={p.createdAt} /> },
+	{ key: "source", header: "Source", hideBelow: "app-sm", cell: (p) => SOURCE_LABEL[p.source] },
+	{ key: "added", header: "Added", hideBelow: "app-sm", cell: (p) => <When at={p.createdAt} /> },
 ];
 
 function TagChip({ label, onRemove }: { label: string; onRemove: () => void }) {
