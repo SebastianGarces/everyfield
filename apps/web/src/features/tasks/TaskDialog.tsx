@@ -408,6 +408,7 @@ function Form({
 					owners={task?.followUpOwners ?? []}
 					refused={draft.ineligible}
 					viewer={viewer}
+					replacesViewer={!task && !form.draft}
 					onChange={(assigneeIds, assigneeNames) => set({ assigneeIds, assigneeNames })}
 				/>
 				<Field label="Priority">
@@ -444,6 +445,7 @@ function AssigneeField({
 	owners,
 	refused,
 	viewer,
+	replacesViewer,
 	onChange,
 }: {
 	value: string[];
@@ -453,6 +455,7 @@ function AssigneeField({
 	refused?: string;
 	owners: TaskItem["followUpOwners"];
 	viewer: Viewer;
+	replacesViewer: boolean;
 	onChange: (ids: string[], names: Record<string, string>) => void;
 }) {
 	return (
@@ -466,6 +469,7 @@ function AssigneeField({
 				purpose={followUp ? "committed_follow_up" : "any"}
 				held={heldAssignees(value, names, current, owners, refused)}
 				viewerId={viewer.accountId}
+				replaces={replacesViewer ? viewer.accountId : undefined}
 			/>
 		</Field>
 	);
