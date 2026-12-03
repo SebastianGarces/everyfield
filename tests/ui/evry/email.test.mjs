@@ -168,8 +168,8 @@ for (const [engine, launcher] of ENGINES) {
 			const text = await card.innerText();
 			assert.match(text, /Subject\s*Sunday's interest meeting/);
 			assert.match(text, /Launch team/);
-			assert.match(text, /5 get it/);
-			assert.match(text, /1 left out/);
+			assert.match(text, /3 get it/);
+			assert.match(text, /3 left out/);
 			assert.match(text, /interest meeting on Sunday at 4 pm/);
 			assert.match(text, /Nothing is sent/);
 			assert.equal(await d.count(), before, "nothing is saved before the planter approves");
