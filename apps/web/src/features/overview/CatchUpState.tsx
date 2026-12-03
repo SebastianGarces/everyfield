@@ -2,8 +2,6 @@ import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { DASHBOARD_HOME } from "@everyfield/contracts/identity";
 import { buttonVariants, Card, IntentLink, PageHeader, StatePanel } from "@everyfield/ui/controls";
 
-export type CatchUpEmpty = "member" | "nothing";
-
 const STATE = {
 	member: {
 		tone: "lock",
@@ -19,7 +17,7 @@ const STATE = {
 	},
 } as const;
 
-export function CatchUpState({ state }: { state: CatchUpEmpty }) {
+export function CatchUpState({ state }: { state: keyof typeof STATE }) {
 	const s = STATE[state];
 	return (
 		<div className="flex flex-col gap-5">

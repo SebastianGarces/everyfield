@@ -127,7 +127,7 @@ const SETUP_RULE = "Only the Owner who is setting up this church can answer its 
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
 
-export const EMPTY_CHURCH_START = `This church has no people and no meetings in Everyfield yet. When the user asks where to start or what to do first, open by saying the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](${CATCH_UP_PATH}) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.`;
+const EMPTY_CHURCH_START = `This church has no people and no meetings in Everyfield yet. When the user asks where to start or what to do first, open by saying the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](${CATCH_UP_PATH}) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.`;
 const WEEK_COVERAGE =
 	"Not covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too.";
 export const CHURCH_RULES = {
