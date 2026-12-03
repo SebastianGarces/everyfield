@@ -22,6 +22,7 @@ import {
 import { liveAccess, liveRead, readViewer, requestWrite } from "../access/session.ts";
 import { sessionId } from "@everyfield/contracts/common";
 import { declaration } from "../phases/declaration.ts";
+import { releaseUpNext } from "../tasks/upnext.ts";
 import { pending } from "./creation.ts";
 import { readingFrom, foundationArticles, type ReadingRow } from "./reading.ts";
 
@@ -286,6 +287,7 @@ export const setup: Pick<OnboardingProducer<Tx>, "answerLead" | "declareJourney"
 					.update(t.onboarding_setup)
 					.set({ completed_material_revision: plant.material_revision })
 					.where(eq(t.onboarding_setup.plant_id, a.plant.id));
+				await releaseUpNext(tx, a.plant.id);
 			}
 			const completion = {
 				status: "completed",
