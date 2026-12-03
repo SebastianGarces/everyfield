@@ -249,7 +249,8 @@ function updateRows(plantId: string, rows: readonly RowWrite[]): SQL {
 		actual_occurrence_at: r.actual_occurrence_at?.toISOString() ?? null,
 	}));
 	return sql`UPDATE participation g SET presence = v.presence,
-		removed_at = CASE WHEN v.removed THEN g.removed_at ELSE NULL END, classification = v.classification,
+		removed_at = CASE WHEN v.removed THEN g.removed_at ELSE NULL END,
+		walk_in = g.walk_in OR (g.removed_at IS NOT NULL AND NOT v.removed), classification = v.classification,
 		classification_stage = v.classification_stage, classification_person_revision = v.classification_person_revision,
 		classification_as_of = v.classification_as_of, prior_vision_id = v.prior_vision_id,
 		actual_occurrence_at = v.actual_occurrence_at, revision = g.revision + 1
@@ -270,10 +271,10 @@ function insertRows(plantId: string, meetingId: string, rows: readonly RowWrite[
 		prior_vision_id: r.prior_vision_id,
 		actual_occurrence_at: r.actual_occurrence_at?.toISOString() ?? null,
 	}));
-	return sql`INSERT INTO participation (id, plant_id, meeting_id, person_id, roster_member, rsvp, presence,
+	return sql`INSERT INTO participation (id, plant_id, meeting_id, person_id, roster_member, rsvp, presence, walk_in,
 		classification, classification_stage, classification_person_revision, classification_as_of, prior_vision_id,
 		actual_occurrence_at)
-		SELECT v.id, ${plantId}::uuid, ${meetingId}::uuid, v.person_id, false, 'pending', v.presence, v.classification,
+		SELECT v.id, ${plantId}::uuid, ${meetingId}::uuid, v.person_id, false, 'pending', v.presence, true, v.classification,
 			v.classification_stage, v.classification_person_revision, v.classification_as_of, v.prior_vision_id,
 			v.actual_occurrence_at
 		FROM jsonb_to_recordset(${JSON.stringify(values)}::jsonb) AS v(id uuid, person_id uuid, presence text,

@@ -104,6 +104,7 @@ const guests = [
 		rsvpAt: null,
 		presence: "absent",
 		hasCard: false,
+		walkIn: false,
 	}),
 	guest.parse({
 		id: "10000000-0000-4000-8000-000000000002",
@@ -115,6 +116,7 @@ const guests = [
 		rsvpAt: null,
 		presence: "attended",
 		hasCard: false,
+		walkIn: true,
 	}),
 ];
 const attendance = (finalizedAt: string | null) =>

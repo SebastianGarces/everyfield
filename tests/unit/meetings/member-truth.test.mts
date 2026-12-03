@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { mock, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { meetingDetail } from "../../../packages/contracts/src/meetings/results.ts";
+import { guest, meetingDetail } from "../../../packages/contracts/src/meetings/results.ts";
 
 const at = (path: string) => new URL(`../../../apps/web/src/${path}`, import.meta.url).href;
 const web = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
@@ -87,12 +87,12 @@ const textOf = (html: string) =>
 		.replace(/<[^>]+>/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
-const notesOf = (canWrite: boolean) => {
+const screen = (canWrite: boolean, guests: readonly unknown[] = []): string => {
 	const data = {
 		status: "found",
 		meeting,
 		agendaTemplate: null,
-		guests: [],
+		guests,
 		emailOpens: [],
 		photos: [],
 		kit: null,
@@ -103,7 +103,10 @@ const notesOf = (canWrite: boolean) => {
 		evaluation: null,
 		now: "2026-12-02T18:00:00.000Z",
 	};
-	const html: string = renderToStaticMarkup(createElement(MeetingScreen, { data, canWrite }));
+	return renderToStaticMarkup(createElement(MeetingScreen, { data, canWrite }));
+};
+const notesOf = (canWrite: boolean) => {
+	const html = screen(canWrite);
 	const notes = html.match(/<section[^>]*aria-labelledby="notes-title"[^>]*>(.*?)<\/section>/s);
 	assert.ok(notes, "the page has a Notes card");
 	return textOf(notes[1]!);
@@ -145,4 +148,32 @@ test("check-in opens as today for the Owner, an Admin and a Member who leads the
 		assert.match(html, /data-check-in/, role);
 		assert.doesNotMatch(textOf(html), /people taking attendance/, role);
 	}
+});
+
+const guestRow = (n: number, displayName: string, presence: "absent" | "attended", walkIn: boolean) =>
+	guest.parse({
+		id: `10000000-0000-4000-8000-00000000000${n}`,
+		revision: "1",
+		person: { personId: `00000000-0000-4000-8000-00000000000${n}`, displayName, state: "live" },
+		inviter: null,
+		rsvp: "pending",
+		rsvpSource: null,
+		rsvpAt: null,
+		presence,
+		hasCard: false,
+		walkIn,
+	});
+const rsvpLine = (guests: readonly unknown[]) => {
+	const card = screen(true, guests).match(/<section[^>]*aria-labelledby="rsvps-title"[^>]*>(.*?)<\/section>/s);
+	assert.ok(card, "the Guests tab has an RSVPs card");
+	return textOf(card[1]!).match(/\d+ invited(?: · \d+ attended so far)?/)?.[0];
+};
+
+test("a walk-in counts as attended but not as invited, and an invited guest who checks in stays invited and counts as attended", () => {
+	const ana = (presence: "absent" | "attended") => guestRow(1, "Ana Invited", presence, false);
+	const priya = guestRow(2, "Priya Walkin", "attended", true);
+	assert.equal(rsvpLine([ana("absent")]), "1 invited");
+	assert.equal(rsvpLine([ana("absent"), priya]), "1 invited · 1 attended so far");
+	assert.equal(rsvpLine([ana("attended")]), "1 invited · 1 attended so far");
+	assert.equal(rsvpLine([ana("attended"), priya]), "1 invited · 2 attended so far");
 });

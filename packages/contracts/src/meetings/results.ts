@@ -111,6 +111,7 @@ export const guest = z.strictObject({
 	rsvpAt: instant.nullable(),
 	presence,
 	hasCard: z.boolean(),
+	walkIn: z.boolean(),
 });
 export const guestList = z.strictObject({
 	meetingId,
