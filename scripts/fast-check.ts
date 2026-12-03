@@ -462,13 +462,6 @@ async function formal(root: string, sha: string): Promise<Step> {
 		.map((line) => line.split(" "))
 		.find(([, value]) => value?.split(",").some((v) => v.trim() === "unchanged"))?.[0];
 	const files = [...new Set(drifted.flatMap(({ mapped }) => mapped))];
-	const misplaced = trailed
-		? []
-		: (git(root, ["log", "--format=%H%x00%B%x1e", `${sha}..HEAD`]) ?? "")
-				.split("\x1e")
-				.map((record) => record.replace(/^\n/, "").split("\0"))
-				.filter(([, body]) => /^Formal-model:\s*unchanged\s*$/im.test(body ?? ""))
-				.map(([commit]) => commit!.slice(0, 9));
 	if (trailed)
 		return {
 			name: "formal",
@@ -477,6 +470,11 @@ async function formal(root: string, sha: string): Promise<Step> {
 			files: [],
 			detail: `${files.length} mapped file(s) changed; the ${TRAILER} trailer in commit ${trailed.slice(0, 9)} records the model still holds.`,
 		};
+	const misplaced = (git(root, ["log", "--format=%H%x00%B%x1e", `${sha}..HEAD`]) ?? "")
+		.split("\x1e")
+		.map((record) => record.replace(/^\n/, "").split("\0"))
+		.filter(([, body]) => /^Formal-model:\s*unchanged\s*$/im.test(body ?? ""))
+		.map(([commit]) => commit!.slice(0, 9));
 	return {
 		name: "formal",
 		status: "failed",
