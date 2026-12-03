@@ -361,6 +361,8 @@ export const listRequest = (q: TaskQuery) => ({
 	limit: PAGE_SIZE,
 	page: q.page,
 });
+export const openTasksText = (open: number, filtered: boolean) =>
+	`${countWord(open, "open task")}${filtered ? ` ${countWord(open, "matches", "match")} the filters` : ""}`;
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
 export function rangeText(q: TaskQuery, shown: number, total: number): string {
 	if (total === 0) return "No tasks";
@@ -418,7 +420,7 @@ export const sameDue = (a: DueDraft, b: DueDraft) =>
 	(a.kind === "undated" ||
 		(a.date === b.date && (a.kind === "local_date" || (a.time === b.time && a.offsetSeconds === b.offsetSeconds))));
 
-type Tallied = Pick<TaskItem, "status" | "priority" | "category">;
+type Tallied = Pick<TaskItem, "status" | "priority" | "category" | "overdue" | "due">;
 function bump<V extends string>(tally: { value: V; count: number }[], value: V, by: number) {
 	const found = tally.some((t) => t.value === value);
 	const next = found
@@ -439,6 +441,7 @@ export function countsAfter(counts: TaskCounts, before: Tallied | null, after: T
 			byStatus: bump(next.byStatus, t.status, by),
 			byPriority: bump(next.byPriority, t.priority, by),
 			byCategory: bump(next.byCategory, t.category, by),
+			byDue: { ...next.byDue, [dueGroupOf(t)]: next.byDue[dueGroupOf(t)] + by },
 		};
 	}
 	return next;
@@ -446,16 +449,17 @@ export function countsAfter(counts: TaskCounts, before: Tallied | null, after: T
 export const tallyOf = <V extends string>(tally: { value: V; count: number }[], value: V) =>
 	tally.find((t) => t.value === value)?.count ?? 0;
 
-export type Group = { key: "overdue" | "upcoming" | "undated" | "settled" | "all"; items: TaskItem[] };
+type DueGroup = keyof TaskCounts["byDue"];
+export type Group = { key: DueGroup | "all"; items: TaskItem[] };
+function dueGroupOf(t: Pick<TaskItem, "status" | "overdue" | "due">): DueGroup {
+	if (isSettled(t.status)) return "settled";
+	if (t.overdue) return "overdue";
+	return t.due.kind === "undated" ? "undated" : "upcoming";
+}
 export function groupsOf(items: TaskItem[], sort: TaskQuery["sort"]): Group[] {
 	if (sort !== "due") return [{ key: "all", items }];
-	const by: Record<Group["key"], TaskItem[]> = { overdue: [], upcoming: [], undated: [], settled: [], all: [] };
-	for (const t of items) {
-		if (isSettled(t.status)) by.settled.push(t);
-		else if (t.overdue) by.overdue.push(t);
-		else if (t.due.kind === "undated") by.undated.push(t);
-		else by.upcoming.push(t);
-	}
+	const by: Record<DueGroup, TaskItem[]> = { overdue: [], upcoming: [], undated: [], settled: [] };
+	for (const t of items) by[dueGroupOf(t)].push(t);
 	return (["overdue", "upcoming", "undated", "settled"] as const)
 		.map((key) => ({ key, items: by[key] }))
 		.filter((g) => g.items.length > 0);

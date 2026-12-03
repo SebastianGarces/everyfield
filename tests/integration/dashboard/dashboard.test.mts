@@ -94,10 +94,12 @@ async function audit(row: {
 	after?: object;
 	metadata?: object;
 }) {
-	await run(sql`INSERT INTO audit_event(tenant_id,actor_id,system_cause,action,kind,subject_type,subject_id,after_value,
+	const saved =
+		await one(sql`INSERT INTO audit_event(tenant_id,actor_id,system_cause,action,kind,subject_type,subject_id,after_value,
 		occurred_at,metadata) VALUES(${P},${row.actor},${row.actor ? null : "test"},${row.action},${row.kind},
 		${row.subjectType},${row.subject},${row.after ? JSON.stringify(row.after) : null}::jsonb,
-		clock_timestamp()-make_interval(mins=>${row.ago}),${JSON.stringify(row.metadata ?? {})}::jsonb)`);
+		clock_timestamp()-make_interval(mins=>${row.ago}),${JSON.stringify(row.metadata ?? {})}::jsonb) RETURNING id`);
+	return String(saved.id);
 }
 
 test("AC:CASE-ADM-004 home comes from the seat and the saved setup, never from the address", async () => {
@@ -311,7 +313,7 @@ test("AC:CASE-ADM-005 the activity feed: 20 newest, who and when, corrections as
 		after: { status: "scheduled", targetDate: "2026-11-10" },
 		metadata: { event: "moved" },
 	});
-	await audit({
+	const moved = await audit({
 		actor: owner,
 		action: "phase.transitioned",
 		kind: "edit",
@@ -320,6 +322,8 @@ test("AC:CASE-ADM-005 the activity feed: 20 newest, who and when, corrections as
 		ago: 4,
 		after: { phase: 2 },
 	});
+	await run(sql`INSERT INTO phase_transition(plant_id,kind,from_phase,to_phase,reason,occurred_at,recorded_at,operation_id)
+		VALUES(${P},'movement',1,2,'Ready for the next phase.',clock_timestamp(),clock_timestamp(),${moved})`);
 	await audit({
 		actor: actors.admin.id,
 		action: "meetings.finalized",

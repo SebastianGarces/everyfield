@@ -18,7 +18,8 @@ import {
 	Textarea,
 	InlineAlert,
 } from "@everyfield/ui/controls";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { editMeeting, scheduleMeeting } from "./actions.ts";
 import { listMinistries, listVenues } from "./fetch.ts";
@@ -178,7 +179,9 @@ function Form<E extends { problem?: string }>({
 	const ministries = useRead(editing ? null : teamMinistries).value;
 	const choices = fold?.choices ?? null;
 	const offset = fold?.offset ?? null;
-	const pending = lane.saving;
+	const router = useRouter();
+	const [opening, startOpening] = useTransition();
+	const pending = lane.saving || opening;
 	const set = (patch: Partial<Draft>) => {
 		merged.set(patch);
 		if ("date" in patch || "time" in patch) setFold(null);
@@ -208,7 +211,7 @@ function Form<E extends { problem?: string }>({
 		event.preventDefault();
 		setTouched(true);
 		setProblem(null);
-		if (lane.wait) return;
+		if (lane.wait || opening) return;
 		if (Object.values(missing).some(Boolean) || merged.unchosen) return refuseProblem();
 		if (choices && offset === null) return setProblem(problemText("ambiguous_local_time"));
 		if (editing) {
@@ -270,8 +273,8 @@ function Form<E extends { problem?: string }>({
 		await lane.save({
 			what: "The meeting",
 			done: "planned",
-			send: (key) => scheduleMeeting(key, input).then((r) => (r ? keepChoices(r) : new Promise<never>(() => {}))),
-			ok: () => {},
+			send: (key) => scheduleMeeting(key, input).then(keepChoices),
+			ok: (value: { meeting: Detail }) => startOpening(() => router.push(`/meetings/${value.meeting.id}`)),
 		});
 	}
 	function keepChoices<T extends Outcome<unknown>>(r: T): T {

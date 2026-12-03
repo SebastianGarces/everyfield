@@ -25,7 +25,7 @@ import {
 	type TaskDetail,
 	type TaskItem,
 } from "./model.ts";
-import { DoneBox } from "./parts.tsx";
+import { DoneBox, TitleField } from "./parts.tsx";
 import { warmAssignees } from "./AssigneePicker.tsx";
 import { READ_FAILED, loadProblem } from "../../components/read-failed.ts";
 import { lost } from "@everyfield/contracts/common";
@@ -180,7 +180,7 @@ function AddStep({
 	const [who, setWho] = useState(INHERIT);
 	const [touched, setTouched] = useState(false);
 	const [seats, setSeats] = useState<{ value: string; label: string }[] | "loading" | "lost" | "failed" | null>(null);
-	const input = useRef<HTMLInputElement>(null);
+	const input = useRef<HTMLTextAreaElement>(null);
 	const warm = () => {
 		if (seats !== null && seats !== "lost" && seats !== "failed") return;
 		setSeats("loading");
@@ -231,13 +231,14 @@ function AddStep({
 				error={touched && !title.trim() ? "Say what the step is." : null}
 				hint={admin ? undefined : "Steps go under your own task and are assigned to you."}
 			>
-				<Input
+				<TitleField
 					ref={input}
 					value={title}
 					maxLength={500}
 					autoComplete="off"
 					autoFocus
-					onChange={(e) => setTitle(e.target.value)}
+					data-first=""
+					onValue={setTitle}
 				/>
 			</Field>
 			{admin ? (

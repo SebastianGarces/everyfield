@@ -31,6 +31,7 @@ import {
 	routedSql,
 	storedAudiencePeople,
 	usable,
+	type BlockReason,
 	type Guardian,
 } from "./audience.ts";
 import { z } from "zod";
@@ -149,6 +150,34 @@ export function mailAddressHash(key: Uint8Array, address: string) {
 	const addressKey = Buffer.from(key);
 	if (addressKey.length !== 32) throw new Error("mail_keys_required");
 	return addressHash(addressKey, address);
+}
+export async function blockedAddresses(
+	db: Pick<Database, "execute">,
+	people: unknown,
+	key: Uint8Array,
+): Promise<Map<string, BlockReason>> {
+	const emails = [
+		...new Set(
+			z
+				.array(personRow)
+				.parse(people ?? [])
+				.flatMap((row) => [row.email, ...row.guardians.map((guardian) => guardian.email)])
+				.flatMap((email) => (email?.trim() ? [email.trim().toLowerCase()] : [])),
+		),
+	];
+	if (!emails.length) return new Map();
+	const byHash = new Map(emails.map((email) => [mailAddressHash(key, email), email]));
+	const found = await db.execute(sql`SELECT s.address_hash, s.reason FROM suppression s
+		WHERE s.address_hash = ANY(${sql.param([...byHash.keys()])}::text[]) AND s.cleared_at IS NULL`);
+	return new Map(
+		z
+			.array(z.object({ address_hash: z.string(), reason: z.enum(["hard_bounce", "complaint"]) }))
+			.parse(found.rows)
+			.flatMap((row) => {
+				const email = byHash.get(row.address_hash);
+				return email ? [[email, row.reason] as const] : [];
+			}),
+	);
 }
 function adminGate(actor: Actor) {
 	return communicationAccess(actor, actor.session, true);

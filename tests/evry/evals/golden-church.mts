@@ -409,13 +409,13 @@ export async function seedHope(admin: Database, options: SeedOptions = {}) {
 	const seatNames = options.seatNames ?? true;
 	const run = (q: ReturnType<typeof sql>) => admin.execute(q);
 	const at = (value: string) => (options.shiftHistory ? shifted(value, options.shiftDays) : value);
-	for (const [plant, name, weekday, hour] of [
-		[PLANT, "Hope Fellowship", 0, 16],
-		[EMPTY_PLANT, "New Hope", 1, 8],
-		[OTHER_PLANT, "Grace Point", 1, 8],
+	for (const [plant, name, weekday, hour, phase] of [
+		[PLANT, "Hope Fellowship", 0, 16, 2],
+		[EMPTY_PLANT, "New Hope", 1, 8, 4],
+		[OTHER_PLANT, "Grace Point", 1, 8, 2],
 	] as const)
 		await run(sql`INSERT INTO plant(id,name,timezone,warning_days,alert_days,digest_weekday,digest_hour,phase,material_revision,street,city,state_province,country)
-			VALUES(${plant},${name},'America/Chicago',7,14,${weekday},${hour},2,1,'1200 Congress Ave','Austin','TX','US')`);
+			VALUES(${plant},${name},'America/Chicago',7,14,${weekday},${hour},${phase},1,'1200 Congress Ave','Austin','TX','US')`);
 	await run(sql`INSERT INTO organization(id,kind,name,timezone,material_revision)
 		VALUES(${ORGANIZATION},'sending_church','Hill Country Church','America/Chicago',1)`);
 	await run(sql`INSERT INTO organization(id,kind,name,timezone,material_revision,description)

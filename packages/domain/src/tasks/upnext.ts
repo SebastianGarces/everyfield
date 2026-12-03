@@ -211,7 +211,7 @@ async function sweepPlant(tx: Pick<Database, "execute">, plantId: string) {
 
 export async function sweepUpNext(db: Database, limit = 25): Promise<number> {
 	const due = await db.execute(sql`SELECT p.id FROM plant p LEFT JOIN up_next_plant u ON u.plant_id=p.id
-	WHERE u.swept_at IS NULL OR u.swept_at<=clock_timestamp()-interval '1 day'
+	WHERE p.onboarding_completed_at IS NOT NULL AND (u.swept_at IS NULL OR u.swept_at<=clock_timestamp()-interval '1 day')
 	ORDER BY u.swept_at NULLS FIRST, p.id LIMIT ${limit}`);
 	const ids = z.array(z.object({ id: z.uuid() })).parse(due.rows);
 	for (const { id } of ids) await db.transaction((tx) => sweepPlant(tx, id));
