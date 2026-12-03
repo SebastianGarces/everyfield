@@ -1,8 +1,5 @@
 import { addMinutes, dateText } from "./meeting-text.ts";
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 const zoneName = (zone: string, at: Date, style: "shortGeneric" | "short") =>
 	new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: style })
 		.formatToParts(at)
@@ -32,10 +29,7 @@ function civil(at: Date, zone: string) {
 			.formatToParts(at)
 			.map((x) => [x.type, x.value]),
 	);
-	const y = Number(p.year),
-		m = Number(p.month),
-		d = Number(p.day);
-	return { y, m, d, h: Number(p.hour), min: Number(p.minute), weekday: new Date(Date.UTC(y, m - 1, d)).getUTCDay() };
+	return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), min: Number(p.minute) };
 }
 
 const clock = (h: number, min: number) =>
@@ -51,11 +45,6 @@ export function churchDay(at: Date | string, zone: string): string {
 	return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
-function churchDate(at: Date | string, zone: string, thisYear?: number): string {
-	const { y, m, d, weekday } = civil(new Date(at), zone);
-	return `${DAYS[weekday]} ${MONTHS[m - 1]} ${d}${thisYear !== undefined && y !== thisYear ? `, ${y}` : ""}`;
-}
-
 export function churchClock(at: Date | string, zone: string): string {
 	const when = new Date(at);
 	const { h, min } = civil(when, zone);
@@ -63,7 +52,7 @@ export function churchClock(at: Date | string, zone: string): string {
 }
 
 export function churchTime(at: Date | string, zone: string, thisYear?: number): string {
-	return `${churchDate(at, zone, thisYear)} · ${churchClock(at, zone)}`;
+	return `${dateText(churchDay(at, zone), thisYear)} · ${churchClock(at, zone)}`;
 }
 
 export function localChurchTime(localDate: string, localTime: string, zone: string, thisYear?: number): string {
