@@ -7039,6 +7039,9 @@
 				},
 				"card_occurred_at": {
 					"note": "When the response card was filled in."
+				},
+				"walk_in": {
+					"note": "True when the person came without being invited (a walk-in recorded at the meeting); a walk-in is not counted as invited."
 				}
 			},
 			"foreignKeys": {

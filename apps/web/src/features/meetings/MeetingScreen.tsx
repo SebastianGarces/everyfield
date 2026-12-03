@@ -91,6 +91,7 @@ import {
 	CARD_LABEL,
 	CARD_RESPONSES,
 	problemText,
+	invitedCount,
 	rsvpCounts,
 	RSVP_LABEL,
 	STATUS_ACTION,
@@ -935,7 +936,7 @@ function OccurrenceDialog({
 
 function RsvpSummary({ guests, attended, started }: { guests: GuestRow[] | null; attended: number; started: boolean }) {
 	const c = rsvpCounts(guests ?? []);
-	const total = guests?.length ?? 0;
+	const total = invitedCount(guests ?? []);
 	return (
 		<Card as="section" aria-labelledby="rsvps-title">
 			<CardHeader>

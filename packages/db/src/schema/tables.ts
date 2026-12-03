@@ -3180,6 +3180,7 @@ export const participation = pgTable(
 		rsvp_token_expires_at: timestamp("rsvp_token_expires_at", { withTimezone: true, mode: "date" }),
 		rsvp_token_open: boolean("rsvp_token_open").notNull().default(false),
 		card_occurred_at: timestamp("card_occurred_at", { withTimezone: true, mode: "date" }),
+		walk_in: boolean("walk_in").notNull().default(false),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "participation_fk_0", columns: [table.plant_id], foreignColumns: [plant.id] })

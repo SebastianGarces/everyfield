@@ -705,6 +705,7 @@ function pendingGuest(person: PickedPerson | null, name: string, key = crypto.ra
 		rsvpAt: null,
 		presence: "absent",
 		hasCard: false,
+		walkIn: false,
 	};
 }
 

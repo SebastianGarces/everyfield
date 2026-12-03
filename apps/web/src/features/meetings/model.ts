@@ -256,6 +256,8 @@ export function untilText(m: { localDate: string; zone: string }, now: string): 
 	return `in ${Math.round(days / 7)} weeks`;
 }
 
+export const invitedCount = (guests: readonly Pick<Guest, "walkIn">[]) => guests.filter((g) => !g.walkIn).length;
+
 export function rsvpCounts(guests: readonly Pick<Guest, "rsvp" | "presence">[]) {
 	const out: Record<Reply, number> = { confirmed: 0, declined: 0, pending: 0, walk_in: 0 };
 	for (const g of guests) out[replyOf(g)]++;

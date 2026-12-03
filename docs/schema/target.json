@@ -71,7 +71,7 @@
   "as_of": "2026-10-17",
   "implementation_authorized": false,
   "table_count": 133,
-  "column_count": 1476,
+  "column_count": 1477,
   "foreign_key_count": 423,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
@@ -32007,6 +32007,13 @@
           "name": "card_occurred_at",
           "type": "timestamptz",
           "nullable": true
+        },
+        {
+          "note": "True when the person came without being invited (a walk-in recorded at the meeting); a walk-in is not counted as invited.",
+          "name": "walk_in",
+          "type": "boolean",
+          "nullable": false,
+          "default": false
         }
       ],
       "primary_key": [

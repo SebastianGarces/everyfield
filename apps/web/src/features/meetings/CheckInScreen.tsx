@@ -106,6 +106,7 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 			rsvpAt: null,
 			presence: "attended",
 			hasCard: false,
+			walkIn: true,
 		};
 		const done = (guestId: string) => {
 			setDraft(null);
@@ -136,6 +137,7 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 						rsvpAt: null,
 						presence: a.presence,
 						hasCard: a.hasCard,
+						walkIn: true,
 					};
 					setData((d) => withAttendees({ ...d, guests: [...d.guests, g] }, value.attendees, value.attendanceRevision));
 					done(g.id);
