@@ -11,7 +11,6 @@ import type {
 	PlantFacts,
 } from "@everyfield/contracts/intelligence";
 import { coldStartGuidance } from "@everyfield/contracts/intelligence";
-import type { Catalog } from "@everyfield/contracts/phases";
 import {
 	ArrowRight01Icon,
 	Coins01Icon,
@@ -73,7 +72,7 @@ import { IntelligenceTabs } from "./IntelligenceTabs.tsx";
 import { loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 
-type Props = { view: AssessmentView; facts: PlantFacts; outOfDate: boolean; catalog: Catalog };
+type Props = { view: AssessmentView; facts: PlantFacts; outOfDate: boolean };
 type Point = Assessment["focus"];
 
 const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
@@ -87,7 +86,7 @@ const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
 	training: Dumbbell01Icon,
 };
 
-export function AssessmentScreen({ view, facts, outOfDate, catalog }: Props) {
+export function AssessmentScreen({ view, facts, outOfDate }: Props) {
 	const current = view.current;
 	return (
 		<>
@@ -102,7 +101,7 @@ export function AssessmentScreen({ view, facts, outOfDate, catalog }: Props) {
 			/>
 			<IntelligenceTabs current="overview" />
 			{current ? (
-				<Current view={view} assessment={current} outOfDate={outOfDate} catalog={catalog} />
+				<Current view={view} assessment={current} outOfDate={outOfDate} />
 			) : (
 				<ColdStart view={view} facts={facts} />
 			)}
@@ -118,12 +117,10 @@ function Current({
 	view,
 	assessment: a,
 	outOfDate,
-	catalog,
 }: {
 	view: AssessmentView;
 	assessment: Assessment;
 	outOfDate: boolean;
-	catalog: Catalog;
 }) {
 	const [citation, setCitation] = useState<{ key: string; label: string } | null>(null);
 	const runId = a.runId;
@@ -216,7 +213,7 @@ function Current({
 				)}
 			</Card>
 			<Lenses lenses={a.lenses} onCite={open} />
-			<Criteria assessment={a} catalog={catalog} onCite={open} />
+			<Criteria assessment={a} onCite={open} />
 			{citation ? <CitationDialog runId={a.runId} citation={citation} onClose={() => setCitation(null)} /> : null}
 		</div>
 	);
@@ -545,11 +542,9 @@ function FactButton({ fact: e, onCite }: { fact: EvidenceFact; onCite: (key: str
 
 function Criteria({
 	assessment: a,
-	catalog,
 	onCite,
 }: {
 	assessment: Assessment;
-	catalog: Catalog;
 	onCite: (key: string, label: string) => void;
 }) {
 	return (

@@ -8,10 +8,8 @@ import type {
 	PlantFacts,
 } from "@everyfield/contracts/intelligence";
 import type { Database } from "@everyfield/db/client";
-import type { Catalog } from "@everyfield/contracts/phases";
 import type { RequestActor } from "@everyfield/domain/access";
 import { createAssessments, createFacts, type Assessments } from "@everyfield/domain/intelligence";
-import { readCatalog } from "@everyfield/domain/phases";
 import "server-only";
 import type { ActionOutcome } from "./assessment-model.ts";
 import { isTransient, logFailure, type LogWord } from "@everyfield/domain/log";
@@ -41,18 +39,17 @@ const report = <W extends string>(what: LogWord<W>, error: unknown) =>
 
 export async function loadAssessment(
 	authority: RequestActor,
-): Promise<Loaded<{ view: AssessmentView; facts: PlantFacts; outOfDate: boolean; catalog: Catalog }>> {
+): Promise<Loaded<{ view: AssessmentView; facts: PlantFacts; outOfDate: boolean }>> {
 	const db = requestDatabase();
 	try {
-		const [view, measured, catalog] = await Promise.all([
+		const [view, measured] = await Promise.all([
 			assessments.readAssessment(db, authority, {}),
 			facts.readFactsSinceRun(db, authority),
-			readCatalog(),
 		]);
 		if (view.status !== "ok" || measured.status !== "ok") return { status: "denied" };
 		const current = view.value.current;
 		const outOfDate = current !== null && current.runId === measured.value.outOfDateRunId;
-		return { status: "ok", value: { view: view.value, facts: measured.value.facts, outOfDate, catalog } };
+		return { status: "ok", value: { view: view.value, facts: measured.value.facts, outOfDate } };
 	} catch (error) {
 		if (!isTransient(error))
 			throw unexpected({ component: "plant-intelligence", what: "assessment", outcome: "read_failed" }, error);
