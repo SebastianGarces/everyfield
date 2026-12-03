@@ -247,7 +247,10 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 		const url = new URL(window.location.href);
 		if (id) url.searchParams.set("task", id);
 		else url.searchParams.delete("task");
-		writeAddress(url.pathname + url.search, push || onTaskEntry() ? { replace: !push, state: TASK_ENTRY } : { replace: true });
+		writeAddress(
+			url.pathname + url.search,
+			push || onTaskEntry() ? { replace: !push, state: TASK_ENTRY } : { replace: true },
+		);
 	};
 	const warm = (id: string) => {
 		const cached = known()[id];
@@ -1311,9 +1314,7 @@ function Summary({ counts, query }: { counts: TaskCounts; query: TaskQuery }) {
 			<CardTitle size="sm">{query.view === "my" ? "Your tasks" : "All tasks"}</CardTitle>
 			<div className="mt-3 flex items-end gap-3">
 				<span className="num font-display text-[40px] leading-[0.95] tracking-[-0.03em] text-ink">{open}</span>
-				<span className="pb-1 text-sm text-text-2">
-					{openTasksText(open, isFiltered(query))}
-				</span>
+				<span className="pb-1 text-sm text-text-2">{openTasksText(open, isFiltered(query))}</span>
 			</div>
 			<KeyValueList className="mt-4">
 				{rows.map(([k, v], i) => (

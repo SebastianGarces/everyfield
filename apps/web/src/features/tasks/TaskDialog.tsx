@@ -337,12 +337,7 @@ function Form({
 			onSubmit={submit}
 		>
 			<Field label="Title" error={titleError}>
-				<TitleField
-					value={draft.title}
-					maxLength={500}
-					autoComplete="off"
-					onValue={(title) => set({ title })}
-				/>
+				<TitleField value={draft.title} maxLength={500} autoComplete="off" onValue={(title) => set({ title })} />
 			</Field>
 			<Field
 				label="Description"
