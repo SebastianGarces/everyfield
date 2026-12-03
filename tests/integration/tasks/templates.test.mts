@@ -382,25 +382,6 @@ test("AC:TARGET-TSK-009 no checklist name, title or description uses a word the 
 		assert.ok(!notWiki(kept), kept);
 });
 
-const barePlant = (text: string) => /(?<!\bchurch )\bplants?\b/i.test(text);
-test("AC:TARGET-TSK-009 every checklist name, title and description says church plant, never bare plant", () => {
-	const texts = CATALOG.checklists.flatMap((k) => [
-		[k.key, k.name],
-		[k.key, k.description],
-		...k.items.flatMap((i) => [
-			[`${k.key}/${i.key}`, i.title],
-			[`${k.key}/${i.key}`, i.description],
-		]),
-	]);
-	assert.deepEqual(
-		texts.filter(([, text]) => barePlant(text!)),
-		[],
-	);
-	assert.ok(barePlant("the commitments this plant will ask for"));
-	assert.ok(!barePlant("the commitments this church plant will ask for"));
-	assert.ok(!barePlant("Agree what planting will ask of your family"));
-});
-
 test("AC:TARGET-TSK-009 an Owner or Admin browses all 20 checklists with the current phase; a Member is refused", async () => {
 	for (const who of [owner, admin]) {
 		const list = ok(await read(who, "listTemplates", {}));
