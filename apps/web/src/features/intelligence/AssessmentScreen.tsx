@@ -165,8 +165,8 @@ function Current({
 					</p>
 					{otherPhase !== null ? (
 						<Alert tone="warning" data-current-phase={otherPhase}>
-							Your church is now in <b>{phaseText(otherPhase)}</b>. This assessment was written for Phase{" "}
-							{a.phase}, so its criteria and standings are Phase {a.phase}&apos;s, not Phase {otherPhase}&apos;s.
+							Your church is now in <b>{phaseText(otherPhase)}</b>. This assessment was written for Phase {a.phase}, so
+							its criteria and standings are Phase {a.phase}&apos;s, not Phase {otherPhase}&apos;s.
 						</Alert>
 					) : null}
 					{outOfDate ? (
@@ -540,21 +540,15 @@ function FactButton({ fact: e, onCite }: { fact: EvidenceFact; onCite: (key: str
 	);
 }
 
-function Criteria({
-	assessment: a,
-	onCite,
-}: {
-	assessment: Assessment;
-	onCite: (key: string, label: string) => void;
-}) {
+function Criteria({ assessment: a, onCite }: { assessment: Assessment; onCite: (key: string, label: string) => void }) {
 	return (
 		<Card as="section" aria-labelledby="criteria-heading">
 			<CardHeader>
 				<CardHeading>
 					<CardTitle id="criteria-heading">Phase {a.phase} exit criteria</CardTitle>
 					<CardDescription>
-						{SHORT_NAME[a.phase]}, as this assessment measured them on {dayText(a.measuredOn)}. Unknown is not
-						the same as not met.
+						{SHORT_NAME[a.phase]}, as this assessment measured them on {dayText(a.measuredOn)}. Unknown is not the same
+						as not met.
 					</CardDescription>
 				</CardHeading>
 			</CardHeader>

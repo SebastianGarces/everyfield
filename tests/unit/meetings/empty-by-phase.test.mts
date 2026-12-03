@@ -65,5 +65,8 @@ test("phases 2 to 6 each have their own line and none says Vision meetings start
 
 test("a person who cannot plan meetings reads the same line in every phase", () => {
 	for (const phase of [1, 2, 4, null])
-		assert.match(emptyState(phase, false), /^No meetings yet When an Owner or Admin plans a meeting, it appears here\./);
+		assert.match(
+			emptyState(phase, false),
+			/^No meetings yet When an Owner or Admin plans a meeting, it appears here\./,
+		);
 });

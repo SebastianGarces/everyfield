@@ -58,9 +58,7 @@ export async function loadAssessment(
 	}
 }
 
-export async function loadTrends(
-	authority: RequestActor,
-): Promise<Loaded<{ history: AssessmentHistory }>> {
+export async function loadTrends(authority: RequestActor): Promise<Loaded<{ history: AssessmentHistory }>> {
 	const db = requestDatabase();
 	try {
 		const history = await assessments.readHistory(db, authority, {});

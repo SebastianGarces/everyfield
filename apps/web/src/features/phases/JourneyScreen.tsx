@@ -487,8 +487,8 @@ function MoveDialog({
 					<DialogBody className="flex flex-col gap-5">
 						{draft.changed ? (
 							<Alert role="alert" tone="warning">
-								Someone changed this church while you were reviewing. It is now in {phaseText(draft.changed.phase)}. Your reason is kept. Check the
-								move and try again.
+								Someone changed this church while you were reviewing. It is now in {phaseText(draft.changed.phase)}.
+								Your reason is kept. Check the move and try again.
 							</Alert>
 						) : null}
 						<Field label="Move to">

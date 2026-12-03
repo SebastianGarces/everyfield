@@ -73,10 +73,7 @@ const NO_MEETINGS_BY_PHASE = [
 	"Team meetings and orientations keep your teams in a weekly rhythm and bring new people onto them after launch.",
 ] as const;
 
-export const NO_MEETINGS_READ_ONLY = "When an Owner or Admin plans a meeting, it appears here.";
-
-export const noMeetingsText = (phase: number | null): string =>
-	NO_MEETINGS_BY_PHASE[phase ?? 1] ?? CORE_GROUP_START;
+export const noMeetingsText = (phase: number | null): string => NO_MEETINGS_BY_PHASE[phase ?? 1] ?? CORE_GROUP_START;
 
 export const TYPES = ["vision_meeting", "orientation", "team_meeting", "prelaunch_practice"] as const;
 export const TYPE_LABEL: Record<MeetingType, string> = {

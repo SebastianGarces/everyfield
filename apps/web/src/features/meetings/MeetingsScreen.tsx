@@ -21,7 +21,6 @@ import { useState, useTransition } from "react";
 import {
 	DEFAULT_QUERY,
 	isFiltered,
-	NO_MEETINGS_READ_ONLY,
 	noMeetingsText,
 	pageCount,
 	querySearch,
@@ -108,7 +107,7 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 			{!hasHistory && page ? (
 				<Card>
 					<EmptyState icon={Calendar03Icon} title="No meetings yet" headingLevel="h2" action={plan}>
-						{canWrite ? noMeetingsText(view.phase) : NO_MEETINGS_READ_ONLY}
+						{canWrite ? noMeetingsText(view.phase) : "When an Owner or Admin plans a meeting, it appears here."}
 					</EmptyState>
 				</Card>
 			) : (
