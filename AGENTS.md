@@ -48,6 +48,7 @@ pings him for `evf ask owner`, stuck or environment failures, usage limits and l
 - The repository is public. PR bodies, commit messages and committed docs never describe an unfixed security
   weakness in detail: no affected route, field, input or way to trigger it. Reference the task id only, for example
   "fixes a weakness tracked in T-NNN". The detail stays in the evf task. Read `.agents/skills/policy-writing/SKILL.md` before you change public legal text (privacy, terms).
+- "Playbook" is approved product language in the signed-in app, always capitalized, never on a screen before sign-in (D-3521).
 - Prove actual behavior. Tooling checks establish tooling behavior, not application acceptance.
 - Keep screenshots, traces and temporary verification scripts outside the repository.
 - Encode repeated corrections in a type, lint rule or test before adding written rules.
@@ -139,8 +140,7 @@ by your role, then others when needed. These are verbatim upstream copies pinned
 `docs/build-progress.json` froze on 2026-10-22 at PR #235. T-290 refreshed WP-017–039, WP-071 and WP-072 on
 2026-11-13; other packages stay as of 2026-10-22. evf v2's task records are still the live state.
 Read `docs/build-agent-workflow.md` for milestone and integration closure.
-Generate the explorer outside the repo with
-`python3 docs/render-build-explorer.py --output /tmp/everyfield-build-explorer.html`.
+Generate the explorer outside the repo with `python3 docs/render-build-explorer.py --output /tmp/everyfield-build-explorer.html`.
 Run documentation checks with `python3 docs/check-all.py`.
 
 Generate assigned context with `docs/package-context.py` from `docs/plan/context-manifest.json`.
