@@ -135,10 +135,8 @@ export const REPLY_TONE: Record<Reply, Status> = {
 	attended: "positive",
 	walk_in: "measured",
 };
-/** The RSVP badge: a walk-in by its stored marker, an invited guest who checked in without answering as Attended. */
 export const replyOf = (g: Pick<Guest, "rsvp" | "presence" | "walkIn">): Reply =>
 	g.walkIn ? "walk_in" : g.rsvp === "pending" && g.presence === "attended" ? "attended" : g.rsvp;
-/** The RSVP count a guest falls in; a guest who checked in without answering is no longer Pending. */
 export const rsvpBucket = (g: Pick<Guest, "rsvp" | "presence">): Rsvp | null =>
 	g.rsvp === "pending" && g.presence === "attended" ? null : g.rsvp;
 export const RSVP_SOURCE_LABEL = {
