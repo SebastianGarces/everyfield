@@ -447,7 +447,7 @@ function SeatFlow({
 						return await sendSeat(command);
 					} catch (e) {
 						if (e instanceof Refusal && e.code !== "temporary" && asJoining) {
-							if (!confirm) void link.send(asJoining);
+							if (!mailDelayed) link.sentAtSignUp();
 							setConfirm((c) => c ?? { tries: 1 });
 						}
 						throw e;
@@ -599,7 +599,7 @@ function useConfirmationLink() {
 		const r = await identityApi.sendVerification(email);
 		setSent(r.status !== "ok" ? "failed" : r.value.mailDelayed ? "delayed" : "sent");
 	};
-	return { sent, send };
+	return { sent, send, sentAtSignUp: () => setSent((s) => (s === "idle" ? "sent" : s)) };
 }
 
 function ConfirmHint({ email }: { email: string }) {

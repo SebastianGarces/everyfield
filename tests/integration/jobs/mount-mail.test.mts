@@ -113,6 +113,7 @@ async function connection() {
 	return { invite, resendInvitation };
 }
 
+const BRANDED = '<table role="presentation"><tr><td>Everyfield</td></tr></table>';
 const day = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
 before(() => resend.take());
@@ -138,6 +139,7 @@ test("INV-mount-mail: one tick sends the identity, relationship, settings and on
 					logicalKey,
 					subject: purpose === "password_reset" ? "Reset your password" : "Verify your email",
 					text: `${purpose} link https://app.example.test/${purpose}?token=x`,
+					...(purpose === "email_verification" ? { html: BRANDED } : {}),
 				}),
 			)
 			.then(() => logicalKey);
@@ -227,7 +229,11 @@ test("INV-mount-mail: one tick sends the identity, relationship, settings and on
 		});
 	assert.equal(calls.length, 7, "seven mails reached the email service");
 	assert.equal(sent(reader.email, "Reset your password").length, 1, "password_reset/");
-	assert.equal(sent(reader.email, "Verify your email").length, 1, "email_verification/");
+	assert.deepEqual(
+		sent(reader.email, "Verify your email").map((c) => (c.body as { html: string }).html),
+		[BRANDED],
+		"email_verification/ goes out with its own HTML part",
+	);
 	assert.equal(sent(invitee, /asks to connect on Everyfield$/).length, 1, "relationship/");
 	assert.equal(sent(newAddress, /./).length, 1, "email-change/");
 	assert.equal(sent(changer.email, "Your Everyfield password changed").length, 1, "security/");
