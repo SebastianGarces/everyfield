@@ -1,5 +1,5 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { dateText, daysBetween, timeText } from "@everyfield/contracts/common";
+import { churchTime, daysBetween } from "@everyfield/contracts/common";
 import { meetingStatusMachine, targets } from "@everyfield/contracts/machines";
 import type * as c from "@everyfield/contracts/meetings";
 import type { Status } from "@everyfield/ui/display";
@@ -239,8 +239,8 @@ export const NEXT_REQUEST = {
 export const isFiltered = (q: MeetingsQuery) => q.window !== "all" || q.type !== null || q.status !== null;
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-export function whenText(m: { localDate: string; localTime: string }, thisYear?: number): string {
-	return `${dateText(m.localDate, thisYear)} · ${timeText(m.localTime)}`;
+export function whenText(m: { startsAt: string; zone: string }, thisYear?: number): string {
+	return churchTime(m.startsAt, m.zone, thisYear);
 }
 
 export function civilDate(instant: string, zone: string): string {

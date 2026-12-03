@@ -1,9 +1,9 @@
-import { counted, countWord } from "@everyfield/contracts/common";
+import { churchTime, counted, countWord } from "@everyfield/contracts/common";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@everyfield/ui/foundations";
 import type { ReactNode } from "react";
 import { CATEGORY_TEXT } from "../../settings/model.ts";
-import { digestSchedule, noticeWhen, reviewedNotices, settingChanges, type Review } from "./model.ts";
+import { digestSchedule, reviewedNotices, settingChanges, type Review } from "./model.ts";
 
 const category = (key: string) => CATEGORY_TEXT[key as keyof typeof CATEGORY_TEXT]?.label ?? key;
 const onOff = (on: boolean) => (on ? "On" : "Off");
@@ -40,7 +40,7 @@ export function NoticeChanges({ review }: { review: Review }) {
 						<li key={n.id} className="flex flex-col">
 							<span className="font-medium break-words text-ink">{n.title}</span>
 							<span className="text-xs text-text-3">
-								{category(n.category)} · {noticeWhen(n)}
+								{category(n.category)} · {churchTime(n.at, n.zone)}
 							</span>
 						</li>
 					))}

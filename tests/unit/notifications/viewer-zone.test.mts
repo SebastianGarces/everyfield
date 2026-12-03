@@ -40,21 +40,21 @@ const shown = (item: FeedItem, clock: Clock) => {
 	);
 	return html.match(/<time dateTime="[^"]+">([^<]+)<\/time>/)?.[1];
 };
-test("a planter in Pacific time sees a notification's time in Pacific time", () => {
-	assert.equal(shown(notice("2026-11-19T20:15:00.000Z"), pacific), "12:15 pm");
+test("a church in Pacific time sees a notification's time in Pacific time, labeled with its zone", () => {
+	assert.equal(shown(notice("2026-11-19T20:15:00.000Z"), pacific), "12:15 PM PT");
 });
 
-test("two people in different time zones each see the same notification in their own time", () => {
+test("two churches in different time zones each see the same notification in church time", () => {
 	const item = notice("2026-11-19T20:15:00.000Z");
-	assert.equal(shown(item, pacific), "12:15 pm");
-	assert.equal(shown(item, eastern), "3:15 pm");
+	assert.equal(shown(item, pacific), "12:15 PM PT");
+	assert.equal(shown(item, eastern), "3:15 PM ET");
 
 	const lateNight = notice("2026-11-19T06:30:00.000Z");
 	assert.equal(shown(lateNight, pacific), "Nov 18");
-	assert.equal(shown(lateNight, eastern), "1:30 am");
+	assert.equal(shown(lateNight, eastern), "1:30 AM ET");
 });
 
-test("the notifications page puts the same notification under each viewer's own day", () => {
+test("the notifications page puts the same notification under each church's own day", () => {
 	const items = [notice("2026-11-19T06:30:00.000Z")];
 	assert.deepEqual(
 		groupByDay(items, pacific).map((g) => g.label),

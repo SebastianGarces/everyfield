@@ -108,10 +108,6 @@ export function writeReason(
 
 export const isLocked = (form: Form) => form.state === "reviewed" || form.state === "scheduled";
 
-export function formatWhen(iso: string): string {
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
-}
-
 export function listed(items: string[], max = 4): string {
 	if (items.length <= max) return items.join(", ");
 	return `${items.slice(0, max).join(", ")}, and ${items.length - max} more`;

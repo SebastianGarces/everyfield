@@ -13,6 +13,7 @@ import {
 	refuse,
 	residencyLinks,
 	readSharingDisclosure,
+	workspaceZone,
 	type Kind,
 	type OrganizationEffects,
 	type Viewer,
@@ -133,6 +134,9 @@ export async function viewerOf(): Promise<
 		},
 	};
 }
+
+export const workspaceZoneOf = (owner: { kind: "plant" | "organization"; id: string }) =>
+	workspaceZone(current().db, owner);
 
 export const ownResidencyLinks = cache(async () => {
 	const who = await viewerOf();

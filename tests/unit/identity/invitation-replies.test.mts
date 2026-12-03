@@ -36,10 +36,10 @@ const pending = invitationDescriptionResult.parse({
 });
 const unavailable = invitationDescriptionResult.parse({ status: "unavailable" });
 const reads = [
-	{ description: pending, session: "signed_out" },
-	{ description: pending, session: "active", mailDelayed: true },
-	{ description: pending, session: "pending_domain" },
-	{ description: unavailable, session: "unavailable" },
+	{ description: pending, zone: "America/Chicago", session: "signed_out" },
+	{ description: pending, zone: "America/Chicago", session: "active", mailDelayed: true },
+	{ description: pending, zone: "America/Chicago", session: "pending_domain" },
+	{ description: unavailable, zone: "UTC", session: "unavailable" },
 ];
 const declined = residentInvitationDecisionResult.parse({ status: "declined", invitationId: INVITATION });
 const replies = [
