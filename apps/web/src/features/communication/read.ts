@@ -1,4 +1,4 @@
-import type { Outcome } from "@everyfield/contracts/common";
+import { meetingPlaceText, meetingWhenText, type Outcome } from "@everyfield/contracts/common";
 import { historyQuery } from "@everyfield/contracts/communication";
 import { communicationWriter } from "@everyfield/domain/communication";
 import { meetingsReader } from "@everyfield/domain/meetings";
@@ -85,16 +85,16 @@ export const GET = defineReads(seat, "access_denied", (get) => ({
 		const context = await readMeeting(viewer, (db, a) => meetingsReader.communicationContext(db, a, v));
 		if (context.status === "lost") return context;
 		if (context.status === "refused") return { status: "refused", code: "not_found" };
-		const { meeting: m, guests } = context.value;
+		const { meeting: m, agenda, guests } = context.value;
 		return {
 			status: "ok",
 			value: {
 				id: m.id,
 				type: m.type,
 				title: m.displayTitle,
-				date: m.localDate,
-				time: m.localTime,
-				place: m.venue?.name ?? null,
+				when: meetingWhenText({ ...m, minutes: agenda.reduce((sum, section) => sum + section.minutes, 0) }),
+				place: meetingPlaceText(m.venue),
+				sender: viewer.accountName,
 				guests: guests.map((g) => ({ id: g.personId, displayName: g.displayName })),
 			},
 		};

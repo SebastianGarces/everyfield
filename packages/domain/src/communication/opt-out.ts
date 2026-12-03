@@ -166,7 +166,7 @@ async function writeOptOut(db: Database, value: Claim) {
 	return stateRow.parse(result.rows[0]);
 }
 
-export type MessagesOptOutView = { churchName: string; unsubscribed: boolean };
+export type MessagesOptOutView = { churchName: string; unsubscribed: boolean; undoToken: string | null };
 export type MessagesOptOutResult = { churchName: string; changed: boolean; undoToken: string | null };
 export type MessagesOptInResult = { churchName: string; changed: boolean; expired: boolean };
 
@@ -178,12 +178,40 @@ function openDisable(ring: OptOutKeyRing, raw: unknown) {
 	return value;
 }
 
-export function describeMessagesOptOut(db: Database, ring: OptOutKeyRing, raw: unknown) {
+function undoTokenFor(
+	ring: OptOutKeyRing,
+	value: Claim,
+	optOut: { id: string; at: string },
+	now: () => Date,
+): string | null {
+	const exp = new Date(Date.parse(optOut.at) + HOUR);
+	if (exp.getTime() <= now().getTime()) return null;
+	return seal(
+		ring,
+		{
+			v: 1,
+			kind: "messages",
+			purpose: "undo",
+			plantId: value.plantId,
+			personId: value.personId,
+			optOutId: optOut.id,
+			exp: exp.toISOString(),
+		},
+		() => randomBytes(12),
+	);
+}
+
+export function describeMessagesOptOut(db: Database, ring: OptOutKeyRing, now: () => Date, raw: unknown) {
 	return readReply<MessagesOptOutView>(async () => {
 		const value = openDisable(ring, raw);
 		const row = await readState(db, value);
 		if (row.church_name === null) deny("access_denied");
-		return { churchName: row.church_name, unsubscribed: row.opt_out_id !== null };
+		const optOut = row.opt_out_id && row.opted_out_at ? { id: row.opt_out_id, at: row.opted_out_at } : null;
+		return {
+			churchName: row.church_name,
+			unsubscribed: optOut !== null,
+			undoToken: optOut ? undoTokenFor(ring, value, optOut, now) : null,
+		};
 	});
 }
 
@@ -192,23 +220,7 @@ export function applyMessagesOptOut(db: Database, ring: OptOutKeyRing, now: () =
 		const value = openDisable(ring, raw);
 		const row = await writeOptOut(db, value);
 		if (row.church_name === null || row.opt_out_id === null || row.opted_out_at === null) deny("access_denied");
-		const exp = new Date(Date.parse(row.opted_out_at) + HOUR);
-		const undoToken =
-			exp.getTime() > now().getTime()
-				? seal(
-						ring,
-						{
-							v: 1,
-							kind: "messages",
-							purpose: "undo",
-							plantId: value.plantId,
-							personId: value.personId,
-							optOutId: row.opt_out_id,
-							exp: exp.toISOString(),
-						},
-						() => randomBytes(12),
-					)
-				: null;
+		const undoToken = undoTokenFor(ring, value, { id: row.opt_out_id, at: row.opted_out_at }, now);
 		return { churchName: row.church_name, changed: row.changed, undoToken };
 	});
 }
