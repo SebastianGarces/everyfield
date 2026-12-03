@@ -83,7 +83,7 @@ test("AC:B01-005 the assessed phase's criteria as the snapshot measured them, wi
 		criteriaOf(catalog, 2, facts).map((x) => [x.key, x.status, x.evidence.map((e) => `${e.key}=${e.value}`)]),
 		[
 			["all_team_leaders", "not_met", ["coverage.filled=2", "coverage.slots=8", "coverage.people=2"]],
-			["launch_date_set", "met", ["launch.targetOn=2027-03-07"]],
+			["launch_date_set", "met", ["launch.targetOn=Sun, Mar 7, 2027"]],
 		],
 	);
 	assert.deepEqual(
@@ -114,7 +114,7 @@ test("Phase 5 shows First service held with the milestone it rests on; a snapsho
 		status: "met",
 		evidence: [
 			{ key: "firstService.milestone", label: "Gathering milestone", value: "Constituted as a church" },
-			{ key: "firstService.heldOn", label: "Milestone reached", value: "2026-10-11" },
+			{ key: "firstService.heldOn", label: "Milestone reached", value: "Sun, Oct 11, 2026" },
 		],
 	});
 	const held = {
@@ -122,7 +122,7 @@ test("Phase 5 shows First service held with the milestone it rests on; a snapsho
 		firstService: { path: "launch_sunday", status: "met", heldOn: "2026-10-04" },
 	};
 	assert.deepEqual(row(held).evidence, [
-		{ key: "firstService.heldOn", label: "Launch Sunday held", value: "2026-10-04" },
+		{ key: "firstService.heldOn", label: "Launch Sunday held", value: "Sun, Oct 4, 2026" },
 	]);
 	assert.equal(facts.formulaVersion, "plant-facts/1");
 	assert.deepEqual(row(facts), {

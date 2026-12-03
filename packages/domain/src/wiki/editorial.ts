@@ -461,7 +461,7 @@ function writeOriginal(
 				SELECT id, kind, tenant_id FROM reference_item WHERE id = ${articleId}::uuid
 			),
 			section AS (
-				SELECT id, canonical_key FROM reference_item
+				SELECT id FROM reference_item
 				WHERE id = ${article.sectionId}::uuid AND kind = 'section' AND tenant_id = ${GLOBAL}::uuid
 			),
 			editor AS (
@@ -510,7 +510,7 @@ function writeOriginal(
 				)
 				SELECT
 					gen_random_uuid(), ${articleId}::uuid, ${owner.id}::uuid, NULL, prior.n + 1, NULL, ${title},
-					COALESCE(prior.slug, section.canonical_key || '/' || ${words}), ${excerpt}, ${body}, 'safe_nodes',
+					COALESCE(prior.slug, ${words}), ${excerpt}, ${body}, 'safe_nodes',
 					${article.phase}, 0, ${contentHash},
 					CASE WHEN ${publish} THEN clock_timestamp() ELSE NULL END,
 					${publish}, prior.n + 1, section.id, ${JSON.stringify(steps)}::jsonb

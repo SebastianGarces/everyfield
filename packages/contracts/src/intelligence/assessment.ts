@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { defineSafeError, recordId, type Reply } from "../common/values.ts";
+import { dayText } from "../common/day.ts";
 import { instant, localDate } from "../common/time.ts";
 import { phaseNumber } from "../phases/index.ts";
+import { definitionOf } from "./signals.ts";
 import { ADULT_TARGET, GROWTH_SLOWED_DAYS, GROWTH_STALLED_DAYS, VISION_TARGET_DAYS, type PlantFacts } from "./facts.ts";
 import { assessedCriterion, concern, lensTile, ownFeedback } from "./views.ts";
 
@@ -75,6 +77,15 @@ export type FactEntry = z.infer<typeof factEntry>;
 export const FACT_TOPICS = ["committedAdults", "growth", "vision", "cohesion", "followUps", "training"] as const;
 export type FactTopic = (typeof FACT_TOPICS)[number];
 
+const NOT_ANSWERED = "Not answered yet";
+const ANSWER_WORDS: Record<string, string> = { yes: "Yes", not_yet: "Not yet" };
+export function readableFactValue(key: string, value: FactEntry["value"]): FactEntry["value"] {
+	if (typeof value === "string" && localDate.safeParse(value).success) return dayText(value, { weekday: "short" });
+	if (!key.startsWith("attestations.")) return value;
+	if (value === null) return NOT_ANSWERED;
+	return typeof value === "string" ? (ANSWER_WORDS[value] ?? value) : value;
+}
+
 const READINESS_LABELS = {
 	relationship: "Attested sending church or network relationship",
 	worship_agreement: "Person who agreed to lead worship",
@@ -90,7 +101,7 @@ export function readinessCatalog(f: PlantFacts): FactEntry[] {
 				status: r.state,
 			},
 			{ key: `readiness.${r.key}.asOf`, label: `${READINESS_LABELS[r.key]}: date`, value: r.asOf, status: r.state },
-		].map((e) => factEntry.parse(e)),
+		].map((e) => factEntry.parse({ ...e, value: readableFactValue(e.key, e.value) })),
 	);
 }
 
@@ -222,12 +233,14 @@ export function factCatalog(f: PlantFacts): FactEntry[] {
 			status: s.status,
 		});
 	}
-	for (const s of f.attestations)
+	for (const s of f.attestations) {
+		const question = definitionOf(s.key).label;
 		entries.push(
-			{ key: `attestations.${s.key}`, label: `Answer: ${s.key}`, value: s.value, status: s.state },
-			{ key: `attestations.${s.key}.asOf`, label: `Answer date: ${s.key}`, value: s.asOf, status: s.state },
+			{ key: `attestations.${s.key}`, label: question, value: s.value, status: s.state },
+			{ key: `attestations.${s.key}.asOf`, label: `${question} (answer date)`, value: s.asOf, status: s.state },
 		);
-	return entries.map((e) => factEntry.parse(e));
+	}
+	return entries.map((e) => factEntry.parse({ ...e, value: readableFactValue(e.key, e.value) }));
 }
 
 export const passage = z.strictObject({
