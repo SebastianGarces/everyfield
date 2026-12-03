@@ -298,7 +298,7 @@ export function relationshipCommands(
 				to = accept ? "accepted" : "declined",
 				subject = subjectOf(i);
 			if (!allows(invitationMachine, name, i.state, to, subject) || !i.inviter_live) refuse();
-			if ("proof" in q.input && !proofMatches(q.input.proof, i.token_hash)) refuse();
+			if ("proof" in q.input && q.input.proof !== undefined && !proofMatches(q.input.proof, i.token_hash)) refuse();
 			const next = nextRevision(i.revision);
 			c.writes.push(
 				tx
@@ -568,9 +568,13 @@ export async function readAnswerableInvitation(
 			expiredAt: expiryOf(i),
 			inviterDescription: i.inviter_description,
 		});
-	if (!allows(invitationMachine, "associations.acceptInvitation", i.state, "accepted", subject) || !i.inviter_live)
-		return { status: "unavailable" } as const;
-	return Q.invitationResult.parse({
+	return answerable(i, subject) ? pendingResult(i, pair) : ({ status: "unavailable" } as const);
+}
+
+const answerable = (i: Invite, subject: ReturnType<typeof subjectOf>) =>
+	allows(invitationMachine, "associations.acceptInvitation", i.state, "accepted", subject) && i.inviter_live;
+const pendingResult = (i: Invite, pair: RelationshipPair) =>
+	Q.invitationResult.parse({
 		status: "pending",
 		invitationId: i.id,
 		pair,
@@ -578,4 +582,28 @@ export async function readAnswerableInvitation(
 		expiresAt: expiryOf(i),
 		inviterDescription: i.inviter_description,
 	});
+const RECEIVED = 20;
+
+export async function readReceivedInvitations(tx: WriteTx, session: z.infer<typeof sessionId>, selected: Owner) {
+	if (selected.kind !== "organization") return [];
+	const actor = await currentActor(tx, session, selected);
+	if (actor.status !== "active" || !administrator(actor)) return [];
+	const found = await tx.execute(
+		sql`SELECT i.id FROM relationship_invitation r JOIN invitation i ON i.id=r.invitation_id
+		WHERE r.organization_id=${selected.id}::uuid AND i.state='pending' AND i.recipient_email=relationship_recipient(${session})
+		AND coalesce(i.resent_at,i.created_at)>clock_timestamp()-interval '720 hours'
+		ORDER BY coalesce(i.resent_at,i.created_at) DESC, i.id LIMIT ${RECEIVED}`,
+	);
+	const received: z.infer<typeof Q.receivedInvitation>[] = [];
+	for (const row of found.rows) {
+		const i = await loadInvitation(tx, recordId.parse(row.id), session, false);
+		if (!i || !i.pair_live) continue;
+		const pair = pairFor(i),
+			subject = subjectOf(i);
+		if (!authorizedReceiver(actor, i, pair) || !subject.fresh || !answerable(i, subject)) continue;
+		received.push(
+			Q.receivedInvitation.parse({ ...pendingResult(i, pair), sentAt: new Date(lastSent(i)).toISOString() }),
+		);
+	}
+	return received;
 }

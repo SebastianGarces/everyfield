@@ -330,7 +330,11 @@ export const readColdStartGuidance: ReadAdapter<Record<string, never>> = {
 		const operation = "intelligence.readColdStartGuidance";
 		const view = valueOf(await assessments.readAssessment(tx, actor.authority, {}));
 		if (view.current) return result(operation, [], assessedFacts(view.current));
-		const guidance = c.coldStartGuidance(view.newest, valueOf(await facts.readFacts(tx, actor.authority, {})));
+		const guidance = c.coldStartGuidance(
+			view.newest,
+			valueOf(await facts.readFacts(tx, actor.authority, {})),
+			view.currentPhase,
+		);
 		return result(
 			operation,
 			guidance.steps.map((s, n) => ({

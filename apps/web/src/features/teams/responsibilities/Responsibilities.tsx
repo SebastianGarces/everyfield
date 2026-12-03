@@ -375,9 +375,9 @@ export function ResponsibilitiesPanel({
 						{archived
 							? "This ministry is archived. Its responsibilities stay as they were."
 							: offer === "declined"
-								? "The playbook offer was declined. Those lines stay off. You can add your own."
+								? "The Playbook offer was declined. Those lines stay off. You can add your own."
 								: canChange
-									? "Add a responsibility, or accept playbook lines when they are offered."
+									? "Add a responsibility, or accept Playbook lines when they are offered."
 									: "When responsibilities are added, they appear here."}
 					</EmptyState>
 				) : (
@@ -424,7 +424,7 @@ export function ResponsibilitiesPanel({
 				title="Delete this responsibility?"
 				consequences={[
 					"It leaves this ministry.",
-					"A playbook line deleted here does not come back, including after a later playbook update.",
+					"A Playbook line deleted here does not come back, including after a later Playbook update.",
 				]}
 				confirmLabel="Delete responsibility"
 				onConfirm={() => {
@@ -477,7 +477,7 @@ function OfferCard({
 		const { lines: reviewed, templateVersion, reviewDigest } = loaded.value;
 		startTransition(async () => {
 			await lane.save({
-				what: decision === "accept" ? "The selected responsibilities" : "The playbook offer",
+				what: decision === "accept" ? "The selected responsibilities" : "The Playbook offer",
 				done: decision === "accept" ? "added" : "declined",
 				send: (key) =>
 					offerResponsibilities(key, teamRevision, {
@@ -498,7 +498,7 @@ function OfferCard({
 						message:
 							result.decision === "accept"
 								? "The selected responsibilities are on this ministry."
-								: "The playbook lines stay off this ministry.",
+								: "The Playbook lines stay off this ministry.",
 					});
 				},
 				refused: (code) => {
@@ -515,12 +515,12 @@ function OfferCard({
 					<CardHeader>
 						<CardHeading>
 							<CardTitle id="offer-title">
-								{offer === "accepted" ? "New playbook lines" : "Playbook responsibilities"}
+								{offer === "accepted" ? "New Playbook lines" : "Playbook responsibilities"}
 							</CardTitle>
 							<CardDescription>
 								{offer === "accepted"
-									? "The playbook has lines this ministry has not reviewed. Choose the ones to add. Lines you leave out stay off."
-									: "Choose the lines to keep. Lines you leave out stay off this ministry, including after a later playbook update."}
+									? "The Playbook has lines this ministry has not reviewed. Choose the ones to add. Lines you leave out stay off."
+									: "Choose the lines to keep. Lines you leave out stay off this ministry, including after a later Playbook update."}
 							</CardDescription>
 						</CardHeading>
 					</CardHeader>
@@ -555,7 +555,7 @@ function OfferCard({
 						</Button>
 						{offer === null ? (
 							<Button variant="secondary" onClick={() => setDeclineOpen(true)} disabled={busy}>
-								Decline playbook lines
+								Decline Playbook lines
 							</Button>
 						) : null}
 					</div>
@@ -570,13 +570,13 @@ function OfferCard({
 				open={declineOpen}
 				onOpenChange={setDeclineOpen}
 				tone="danger"
-				title="Decline playbook lines?"
+				title="Decline Playbook lines?"
 				consequences={[
 					"These lines stay off this ministry.",
-					"Later playbook updates are not offered.",
+					"Later Playbook updates are not offered.",
 					"Responsibilities you add yourself stay.",
 				]}
-				confirmLabel="Decline playbook lines"
+				confirmLabel="Decline Playbook lines"
 				onConfirm={() => {
 					setDeclineOpen(false);
 					saveOffer("decline");

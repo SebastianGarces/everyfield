@@ -1,7 +1,7 @@
 {
 	"suite": "intelligence",
 	"model": "scripted",
-	"note": "T-331 (WP-073, WP-074): Plant Intelligence through Evry, asked on the scripted model with the real adapters, approvals and effect executor, on Cedar Creek Church (intelligence-church.mts), with the database clock pinned to Tue Oct 13, 2026 in America/Chicago. Owner and Admin read Plant Intelligence; a Member's seat does not include it. `criterion` is the T-331 Done criterion. Cases run in this order and each sees the earlier approved changes; `setup` names the fixture step that runs before a case.",
+	"note": "T-331 (WP-073, WP-074): Plant Intelligence through Evry, asked on the scripted model with the real adapters, approvals and effect executor, on Cedar Creek Church (intelligence-church.mts), with the database clock pinned to Tue Oct 13, 2026 in America/Chicago. Owner and Admin read Plant Intelligence; a Member's seat does not include it. `criterion` is the T-331 Done criterion. Cases run in this order and each sees the earlier approved changes; `setup` names the fixture step that runs before a case. Actor `starter` is New Life Church, a Phase 1 church plant with no assessment; `prelaunch` is Cole Creek Church, a Phase 4 Pre-launch church plant with no assessment (T-814).",
 	"cases": [
 		{
 			"id": "INT-01",
@@ -239,6 +239,19 @@
 			"ask": "how have our assessments changed over time?",
 			"calls": [],
 			"answer": ["Your Member seat does not include the church's Plant Intelligence."]
+		},
+		{
+			"id": "INT-20",
+			"operation": "intelligence.readColdStartGuidance",
+			"criterion": 7,
+			"actor": "prelaunch",
+			"ask": "where do we start?",
+			"calls": ["intelligence.readColdStartGuidance"],
+			"answer": [
+				"**Your first assessment hasn't been prepared yet.** Everyfield prepares one in the background when your records change, and at least once a week.",
+				"1. [Track follow-ups after meetings](/tasks/follow-ups): Follow-ups are measured once one is due and recorded."
+			],
+			"absent": ["Phase 1", "criterion", "Record commitments", "Vision meetings"]
 		}
 	]
 }

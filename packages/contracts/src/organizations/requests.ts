@@ -26,9 +26,12 @@ export const respondInvitationRequest = commandEnvelope(
 );
 export const acceptInvitationRequest = commandEnvelope(
 	invitation.extend({
-		proof: z.string().min(1).max(4096),
+		proof: z.string().min(1).max(4096).optional(),
 		decision: z.literal("accept"),
 	}),
+);
+export const answerReceivedInvitationRequest = commandEnvelope(
+	invitation.extend({ decision: z.enum(["accept", "decline"]) }),
 );
 export const declineInvitationRequest = commandEnvelope(invitation.extend({ decision: z.literal("decline") }));
 export const endRelationshipRequest = commandEnvelope(
