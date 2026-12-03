@@ -157,7 +157,8 @@ const TRIAGE_COLUMNS = sql`f.id, f.category, f.description, f.status, f.revision
  f.held_reason, f.issue_url, (SELECT m.state FROM mail m WHERE m.tenant_id=f.account_id
   AND m.logical_key='feedback/'||f.id::text) AS mail_state, (SELECT coalesce(p.timezone, o.timezone) FROM seat s
   LEFT JOIN plant p ON p.id=s.plant_id LEFT JOIN organization o ON o.id=s.organization_id
-  WHERE s.account_id=f.account_id AND coalesce(p.name, o.name)=f.church_label ORDER BY s.id LIMIT 1) AS zone`;
+  WHERE s.account_id=f.account_id ORDER BY coalesce(p.name, o.name) IS NOT DISTINCT FROM f.church_label DESC,
+  s.ended_at IS NULL DESC, s.id LIMIT 1) AS zone`;
 
 async function replay(db: Pick<Database, "execute">, sender: FeedbackSender, requestKey: string) {
 	const [row] = await rows(
