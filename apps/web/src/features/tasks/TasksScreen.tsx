@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord, lost } from "@everyfield/contracts/common";
+import { counted, countWord, lost, recordId } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
 	Delete02Icon,
@@ -42,7 +42,7 @@ import { cn, createDebouncer, Icon } from "@everyfield/ui/foundations";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useOptimistic, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { localToday } from "../../components/clock.ts";
-import { writeAddress } from "../../components/location.ts";
+import { useAddress, writeAddress, type AddressParams } from "../../components/location.ts";
 import type { SaveLane, SaveSpec, Wait } from "../../components/save/model.ts";
 import { NoticeInDialog, SaveNotice } from "../../components/save/parts.tsx";
 import { useLocalStore, useShallow, useStore } from "../../components/store.ts";
@@ -81,6 +81,7 @@ import {
 	DUE_KINDS,
 	groupsOf,
 	isFiltered,
+	openTasksText,
 	isSettled,
 	OPEN_STATUSES,
 	pageCount,
@@ -182,6 +183,13 @@ const noticeOf = (lane: SaveLane<TaskForm> | null) => ({
 	busy: lane ? lane.wait() === "saving" : false,
 	onDismiss: () => lane?.dismiss(),
 });
+const TASK_ENTRY = { efTask: true };
+const onTaskEntry = () => (window.history.state as { efTask?: unknown } | null)?.efTask === true;
+const taskIn = (params: AddressParams) => {
+	const id = recordId.safeParse(params.get("task"));
+	return id.success ? id.data : null;
+};
+
 function Notices({ lanes }: { lanes: [string, SaveLane<TaskForm>][] }) {
 	return lanes.map(([id, lane]) => <SaveNotice key={id} dialogOpen={false} className="mb-3" {...noticeOf(lane)} />);
 }
@@ -235,11 +243,14 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 	const go = (next: TaskQuery, replace = false) =>
 		startNav(() => (replace ? router.replace : router.push)(pathname + querySearch(next), { scroll: false }));
 
-	const address = (id: string | null) => {
+	const address = (id: string | null, push: boolean) => {
 		const url = new URL(window.location.href);
 		if (id) url.searchParams.set("task", id);
 		else url.searchParams.delete("task");
-		writeAddress(url.pathname + url.search, { replace: true });
+		writeAddress(
+			url.pathname + url.search,
+			push || onTaskEntry() ? { replace: !push, state: TASK_ENTRY } : { replace: true },
+		);
 	};
 	const warm = (id: string) => {
 		const cached = known()[id];
@@ -259,17 +270,27 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 				}));
 			});
 	};
-	const open = (id: string) => {
-		warm(id);
-		if (id !== store.getState().openId) leaveForm(id);
+	const show = (id: string | null) => {
+		if (id) warm(id);
+		if (id !== store.getState().openId) leaveForm(id ?? undefined);
 		actions.show(id);
-		address(id);
+	};
+	const open = (id: string) => {
+		const closed = store.getState().openId === null;
+		show(id);
+		address(id, closed);
 	};
 	const close = () => {
-		leaveForm();
-		actions.show(null);
-		address(null);
+		show(null);
+		if (onTaskEntry()) window.history.back();
+		else address(null, false);
 	};
+	const addressed = taskIn(useAddress().params);
+	const [followed, setFollowed] = useState(addressed);
+	if (followed !== addressed) {
+		setFollowed(addressed);
+		if (addressed !== openId) show(addressed);
+	}
 
 	const confirm = (before: TaskItem | null, saved: Saved, fields = false) => {
 		const task = {
@@ -810,6 +831,8 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 						) : (
 							groups.map((g) => {
 								const heading = GROUP[g.key];
+								const here = g.items.length;
+								const whole = g.key === "all" ? here : Math.max(here, counts.byDue[g.key]);
 								return (
 									<section key={g.key} aria-labelledby={heading ? `group-${g.key}` : undefined}>
 										{heading ? (
@@ -821,8 +844,9 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 													{heading.label}
 												</StatusBadge>
 												<span className="font-normal text-text-3">
-													{g.items.length}
-													<span className="sr-only"> {countWord(g.items.length, "task")}</span>
+													{whole}
+													<span className="sr-only"> {countWord(whole, "task")}</span>
+													{here < whole ? ` · ${here} on this page` : null}
 												</span>
 											</h2>
 										) : null}
@@ -1290,10 +1314,7 @@ function Summary({ counts, query }: { counts: TaskCounts; query: TaskQuery }) {
 			<CardTitle size="sm">{query.view === "my" ? "Your tasks" : "All tasks"}</CardTitle>
 			<div className="mt-3 flex items-end gap-3">
 				<span className="num font-display text-[40px] leading-[0.95] tracking-[-0.03em] text-ink">{open}</span>
-				<span className="pb-1 text-sm text-text-2">
-					{countWord(open, "open task")}
-					{isFiltered(query) ? " match the filters" : ""}
-				</span>
+				<span className="pb-1 text-sm text-text-2">{openTasksText(open, isFiltered(query))}</span>
 			</div>
 			<KeyValueList className="mt-4">
 				{rows.map(([k, v], i) => (
