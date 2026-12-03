@@ -28,12 +28,12 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { markSubjectRead } from "../notifications/actions";
 import { useReadElsewhere } from "../notifications/feed";
-import { dayText, lost } from "@everyfield/contracts/common";
+import { dayText, localChurchTime, lost } from "@everyfield/contracts/common";
 import { programProblem, KIND } from "../organizations/programs/model";
 import { useResidency } from "./context.ts";
 import { markMilestone } from "./actions";
 import { articlePath } from "@everyfield/contracts/wiki";
-import { milestoneAnchor, readingPath, sessionWhen } from "./model";
+import { milestoneAnchor, readingPath } from "./model";
 
 type Linked = Extract<MyResidency, { status: "linked" }>;
 type Enrollment = Linked["enrollments"][number];
@@ -219,7 +219,9 @@ function NextMeeting({ meeting }: { meeting: Enrollment["nextMeeting"] }) {
 			<div className="min-w-0 text-sm">
 				<p className="font-medium text-ink">Next meeting</p>
 				{meeting ? (
-					<p className="text-ink">{sessionWhen(meeting.churchAt, meeting.churchTimezone)}</p>
+					<p className="text-ink">
+						{localChurchTime(meeting.churchAt.slice(0, 10), meeting.churchAt.slice(11, 16), meeting.churchTimezone)}
+					</p>
 				) : (
 					<p className="text-text-2">Not scheduled yet.</p>
 				)}
