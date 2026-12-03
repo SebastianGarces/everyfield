@@ -11,10 +11,18 @@ import {
 	Tick02Icon,
 	UserIcon,
 } from "@hugeicons/core-free-icons";
-import { Checkbox, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator } from "@everyfield/ui/controls";
+import {
+	Checkbox,
+	MenuItem,
+	MenuLabel,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuSeparator,
+	Textarea,
+} from "@everyfield/ui/controls";
 import { Avatar, StatusBadge, type Status as Tone } from "@everyfield/ui/display";
 import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
-import type { PointerEvent, ReactNode } from "react";
+import type { ComponentPropsWithRef, PointerEvent, ReactNode } from "react";
 import type { Wait } from "../../components/save/model.ts";
 import type { StatusAction } from "./actions.ts";
 import { originText } from "../followups/model.ts";
@@ -52,6 +60,26 @@ export function intentHandlers(warm: () => void) {
 		onTouchStart: warm,
 		onFocus: (e: { currentTarget: Element }) => void (e.currentTarget.matches(":focus-visible") && warm()),
 	};
+}
+
+export function TitleField({
+	onValue,
+	...props
+}: Omit<ComponentPropsWithRef<"textarea">, "onChange" | "rows" | "className"> & { onValue: (value: string) => void }) {
+	return (
+		<Textarea
+			{...props}
+			rows={1}
+			enterKeyHint="done"
+			className="min-h-11 resize-none py-2.5 field-sizing-content"
+			onChange={(e) => onValue(e.target.value.replace(/[\r\n]+/g, " "))}
+			onKeyDown={(e) => {
+				if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+				e.preventDefault();
+				e.currentTarget.form?.requestSubmit();
+			}}
+		/>
+	);
 }
 
 export function DoneBox({
