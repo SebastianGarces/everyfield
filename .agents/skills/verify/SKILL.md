@@ -35,8 +35,16 @@ base of `origin/main`, needs no database or stack, and prints the exact fix comm
 `formal`: the `formal` step fails a branch that changes a code file named in a `.agents/skills/formal-*/map.json`
 without changing that map or its model folder, and points at
 [maintain-formal-verification](../maintain-formal-verification/SKILL.md); a branch commit with the trailer
-`Formal-model: unchanged` passes it. It skips the non-ESLint parts of `apps/web` lint and every file the branch did not
-change, so GitHub CI's full run stays required.
+`Formal-model: unchanged` passes it. The trailer must be in the last paragraph of the message, with the other trailers
+and no blank line between them, or git does not read it as a trailer:
+
+```
+Formal-model: unchanged
+Co-Authored-By: <name> <email>
+```
+
+Fast-check skips the non-ESLint parts of `apps/web` lint and every file the branch did not change, so GitHub CI's
+full run stays required.
 
 Independent verification of a PR uses [verify-preview](../verify-preview/SKILL.md): a fresh Opus
 verifier session runs the exact PR head on its own preview, publishes the evidence and records

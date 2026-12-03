@@ -462,6 +462,13 @@ async function formal(root: string, sha: string): Promise<Step> {
 		.map((line) => line.split(" "))
 		.find(([, value]) => value?.split(",").some((v) => v.trim() === "unchanged"))?.[0];
 	const files = [...new Set(drifted.flatMap(({ mapped }) => mapped))];
+	const misplaced = trailed
+		? []
+		: (git(root, ["log", "--format=%H%x00%B%x1e", `${sha}..HEAD`]) ?? "")
+				.split("\x1e")
+				.map((record) => record.replace(/^\n/, "").split("\0"))
+				.filter(([, body]) => /^Formal-model:\s*unchanged\s*$/im.test(body ?? ""))
+				.map(([commit]) => commit!.slice(0, 9));
 	if (trailed)
 		return {
 			name: "formal",
@@ -481,7 +488,11 @@ async function formal(root: string, sha: string): Promise<Step> {
 				({ map, model, mapped }) =>
 					`${mapped.join(", ")}: mapped in ${map} (model ${model}/), and the branch changes neither the map nor the model.`,
 			),
-			`Update the model or map as ${MAINTAIN} says, or, when the behavior did not change, add the trailer "${TRAILER}" to a branch commit.`,
+			`Update the model or map as ${MAINTAIN} says, or, when the behavior did not change, add the trailer "${TRAILER}" to a branch commit's message: in its last paragraph, in the same block as the other trailers (such as Co-Authored-By), with no blank line between them.`,
+			...misplaced.map(
+				(commit) =>
+					`Commit ${commit} has a "${TRAILER}" line that is not in its trailer block, so git does not read it as a trailer: move it into the last paragraph of the message, directly above Co-Authored-By.`,
+			),
 		].join("\n"),
 	};
 }
