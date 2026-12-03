@@ -5,6 +5,7 @@ import { eq, sql, type SQLWrapper } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import { z } from "zod";
 import { liveAccess, liveRead, type RequestActor, type WriteTx } from "../access/session.ts";
+import { seesLinkedPerson } from "../access/pipeline.ts";
 import { foundationArticles } from "../onboarding/reading.ts";
 import { auditSavepoint } from "../operations/writes.ts";
 import {
@@ -113,6 +114,7 @@ export async function readSharedFoundations(db: Reader, authority: RequestActor)
 					AND r.completed_at IS NOT NULL AND v.published_at IS NOT NULL),'[]'::jsonb) AS completed
 		FROM affiliation a WHERE a.organization_id=${owner.id}::uuid AND a.account_id IS NOT NULL AND a.share_foundations
 			AND ${linkActive("a")} AND ${ordinaryLink(sql`a.id`)} AND ${seatless(sql`a.account_id`)}
+			AND ${seesLinkedPerson(authority.actor, sql`a.organization_id`, sql`a.account_id`)}
 			AND ${liveRead(liveAccess(authority))}`,
 	);
 	return Object.fromEntries(

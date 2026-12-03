@@ -655,7 +655,7 @@ test("AC:SEC-06 forged hosts, origins and actor headers, an unsafe return, a GET
 				await inRequest({ cookie }, () =>
 					people.GET(new Request(readUrl(what, what === "view" ? { search: "" } : { personId: w.ids.alma, page: 1 }))),
 				);
-			assert.equal((await describeMessagesOptOut(w.db, ring, { token })).status, "ok");
+			assert.equal((await describeMessagesOptOut(w.db, ring, () => new Date(), { token })).status, "ok");
 			await describeRsvpToken(w.db, { token: randomBytes(32).toString("base64url").slice(0, 43) });
 			assert.equal(webhook.resendWebhookGet().status, 405);
 			for (const path of ["sign-in/email", "register", "sign-out", "reset-password"])

@@ -15,8 +15,8 @@ export async function UnsubscribePage({ params }: { params: Promise<{ token: str
 }
 
 async function describe(token: string): Promise<UnsubscribeView> {
-	const r = await unsubscribeCall(({ db, ring }) => describeMessagesOptOut(db, ring, { token }));
+	const r = await unsubscribeCall(({ db, ring }) => describeMessagesOptOut(db, ring, () => new Date(), { token }));
 	if (r.status === "lost") return { state: "unavailable" };
 	if (r.status === "refused") return r.code === "unavailable" ? { state: "unavailable" } : { state: "invalid" };
-	return { state: "open", churchName: r.value.churchName, unsubscribed: r.value.unsubscribed };
+	return { state: "open", ...r.value };
 }

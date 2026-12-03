@@ -2,6 +2,7 @@
 
 import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import {
+	Alert,
 	Button,
 	Field,
 	IconButton,
@@ -22,6 +23,7 @@ import { insideWindow, windowBounds } from "./scheduleWindow.ts";
 import { listed, toLine, type Form } from "./composeModel.ts";
 import {
 	GUARDIAN_LABEL,
+	leftOutOf,
 	noRecipientReason,
 	type AudienceSummary,
 	type MeetingContext,
@@ -52,6 +54,7 @@ export function ReviewStep({
 	origin,
 	sampleName,
 	canSend,
+	blanks,
 	busy,
 	onPlan,
 	onSaveDraft,
@@ -67,6 +70,7 @@ export function ReviewStep({
 	origin: string;
 	sampleName: string;
 	canSend: boolean;
+	blanks: readonly string[];
 	busy: boolean;
 	onPlan: (plan: SendPlan) => void;
 	onSaveDraft: () => void;
@@ -86,10 +90,8 @@ export function ReviewStep({
 	const eligible = summary?.eligibleRecipients ?? 0;
 	const template = templates.find((t) => t.templateId === form.templateKey);
 	const routed = summary?.guardianRoutes ?? [];
-	const left = [
-		...(summary?.childExclusions ?? []).map((person) => ({ name: person.displayName, why: "marked as a child" })),
-		...(summary?.missingEmailExclusions ?? []).map((name) => ({ name, why: "no email address" })),
-	];
+	const left = leftOutOf(summary);
+	const ready = canSend && blanks.length === 0;
 
 	const schedulePicked = () => {
 		const at = custom ? new Date(custom) : null;
@@ -162,8 +164,8 @@ export function ReviewStep({
 									className="flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
 									aria-label="Left out"
 								>
-									{left.map((n, i) => (
-										<li key={`${n.name}-${i}`}>
+									{left.map((n) => (
+										<li key={n.key}>
 											{n.name}
 											<span className="text-text-3">, {n.why}</span>
 										</li>
@@ -203,6 +205,24 @@ export function ReviewStep({
 						schedule this email.
 					</MailingAddressPrompt>
 				) : null}
+				{blanks.length > 0 ? (
+					<Alert
+						tone="warning"
+						title="Fill in the blanks before you send"
+						actions={
+							<Button variant="secondary" size="sm" onClick={onBack}>
+								Back to Write
+							</Button>
+						}
+					>
+						<p>Guests would see these words in brackets. Replace each one in the message:</p>
+						<ul aria-label="Blanks to fill" className="mt-1 flex flex-col gap-0.5 font-medium">
+							{blanks.map((blank) => (
+								<li key={blank}>{blank}</li>
+							))}
+						</ul>
+					</Alert>
+				) : null}
 				{!canSend ? (
 					<p className="text-sm text-text-2">
 						{noRecipientReason(summary, "Choose at least one person who can get email before you send.")}
@@ -212,7 +232,7 @@ export function ReviewStep({
 					<Button
 						variant="primary"
 						className="rounded-r-none"
-						disabled={!canSend || busy}
+						disabled={!ready || busy}
 						onClick={() => onPlan({ kind: "now" })}
 					>
 						{`Send now to ${eligible}`}
@@ -229,11 +249,11 @@ export function ReviewStep({
 						</MenuTrigger>
 						<MenuContent align="end">
 							{presets().map((preset) => (
-								<MenuItem key={preset.label} disabled={!canSend} onSelect={() => onPlan({ kind: "at", at: preset.at })}>
+								<MenuItem key={preset.label} disabled={!ready} onSelect={() => onPlan({ kind: "at", at: preset.at })}>
 									{`Schedule: ${preset.label}`}
 								</MenuItem>
 							))}
-							<MenuItem disabled={!canSend} onSelect={() => setPicking(true)}>
+							<MenuItem disabled={!ready} onSelect={() => setPicking(true)}>
 								Schedule: pick a date and time
 							</MenuItem>
 							<MenuSeparator />
@@ -256,7 +276,7 @@ export function ReviewStep({
 								}}
 							/>
 						</Field>
-						<Button variant="secondary" onClick={schedulePicked} disabled={!canSend || busy}>
+						<Button variant="secondary" onClick={schedulePicked} disabled={!ready || busy}>
 							Schedule
 						</Button>
 					</div>

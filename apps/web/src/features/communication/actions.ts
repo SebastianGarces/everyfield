@@ -22,7 +22,7 @@ import type {
 import { canWrite } from "../../components/seat-role.ts";
 import { communicationViewer, deliver, read, write, type Viewer } from "./server.ts";
 import { chainHandoff, chainSendNow } from "./sendNowChain.ts";
-import { anticipateProvider, deliveryTransport } from "../../server/mail/transport.ts";
+import { anticipateProvider, deliveryTransport, mailReady } from "../../server/mail/transport.ts";
 import type { WriteTx } from "@everyfield/domain/access";
 import { switchedOff } from "@everyfield/domain/flags";
 import { requestSwitches } from "../../server/switches.ts";
@@ -235,7 +235,8 @@ export async function restoreOwnSuppression(requestKey: string, reason: string):
 }
 
 export async function resolveAudience(input: unknown): Promise<Outcome<AudienceSummary>> {
-	return look((tx, viewer) => communicationWriter.readAudience(tx, viewer.authority, input));
+	const keys = mailReady()?.keys;
+	return look((tx, viewer) => communicationWriter.readAudience(tx, viewer.authority, input, keys));
 }
 
 export async function createTemplate(requestKey: string, input: unknown): Promise<Outcome<Template>> {

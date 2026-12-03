@@ -1091,7 +1091,7 @@ test("INV-qa-runbook: the runbook's login table lists exactly the QA logins and 
 		ORGS.sending,
 		"oversees Harvest Point (QA)",
 		"/settings/sharing",
-		"Connected churches",
+		'"Connections" list',
 		"lands on the organization home at `/network`",
 		"check-ins",
 	])

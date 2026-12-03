@@ -16,6 +16,8 @@ import {
 	audienceGroups,
 	CHILD_RULE,
 	groupLabel,
+	leftOutOf,
+	unsubscribedReason,
 	type Audience,
 	type AudienceSummary,
 	type Recipient,
@@ -25,16 +27,12 @@ import { loadProblem } from "../../components/read-failed.ts";
 
 const MAX_CHIPS = 8;
 
-const onDay = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(iso));
-const unsubscribedReason = (iso: string) => `Unsubscribed from this church's email on ${onDay(iso)}`;
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const toGuardians = (names: string[]) =>
 	`Goes to their ${countWord(names.length, "parent or guardian", "parents or guardians")}, ${listText(names)}`;
 const reachable = (person: Recipient) =>
 	person.guardians.length > 0 || (Boolean(person.email) && !person.unsubscribedAt);
-
-const leftOutCount = (summary: AudienceSummary) =>
-	summary.childExclusions.length + summary.missingEmailExclusions.length + summary.unsubscribedExclusions.length;
 
 const audienceSummaries = createRead((audience: Audience) => resolveAudience(audience), {
 	failed: () => lost,
@@ -171,12 +169,13 @@ function Counts({
 	failed: string | null;
 	empty: boolean;
 }) {
+	const leftOut = leftOutOf(summary);
 	const tiles: { label: string; value: number | null }[] = [
 		{ label: "Selected, after duplicates", value: summary?.resolvedDistinctPeople ?? (empty ? 0 : null) },
 		{ label: "Will get this email", value: summary?.eligibleRecipients ?? (empty ? 0 : null) },
 		{
 			label: "Left out",
-			value: summary ? leftOutCount(summary) : empty ? 0 : null,
+			value: summary ? leftOut.length : empty ? 0 : null,
 		},
 	];
 	return (
@@ -195,26 +194,14 @@ function Counts({
 			{summary ? (
 				<section aria-label="Left out, and why" className="flex max-w-3xl flex-col gap-2">
 					<h3 className="text-sm font-medium text-ink-2">Left out, and why</h3>
-					{leftOutCount(summary) === 0 ? (
+					{leftOut.length === 0 ? (
 						<p className="text-sm text-text-2">Everyone selected can get this email.</p>
 					) : (
 						<ul className="flex flex-col gap-1">
-							{summary.childExclusions.map((person) => (
-								<li key={person.id} className="flex flex-wrap justify-between gap-x-3 text-md text-ink">
-									<span>{person.displayName}</span>
-									<span className="text-text-2">Marked as a child</span>
-								</li>
-							))}
-							{summary.unsubscribedExclusions.map((person) => (
-								<li key={person.id} className="flex flex-wrap justify-between gap-x-3 text-md text-ink">
-									<span>{person.displayName}</span>
-									<span className="text-text-2">{unsubscribedReason(person.unsubscribedAt)}</span>
-								</li>
-							))}
-							{summary.missingEmailExclusions.map((name, index) => (
-								<li key={`${name}-${index}`} className="flex justify-between gap-3 text-md text-ink">
-									<span>{name}</span>
-									<span className="text-text-2">No email address</span>
+							{leftOut.map((person) => (
+								<li key={person.key} className="flex flex-wrap justify-between gap-x-3 text-md text-ink">
+									<span>{person.name}</span>
+									<span className="text-text-2">{sentence(person.why)}</span>
 								</li>
 							))}
 						</ul>
@@ -431,7 +418,7 @@ function ToField({
 													: !person.email
 														? "No email address"
 														: person.unsubscribedAt
-															? unsubscribedReason(person.unsubscribedAt)
+															? sentence(unsubscribedReason(person.unsubscribedAt))
 															: person.email}
 										</span>
 									</Command.Item>
