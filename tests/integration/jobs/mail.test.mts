@@ -291,6 +291,32 @@ test("INV-mail: protected token bytes stay encrypted and fixed content survives 
 	);
 	await db.execute(querySql`UPDATE seat SET ended_at=NULL WHERE account_id=${querySql.param(account)}`);
 });
+test("INV-mail: the verification email goes out as a branded Everyfield email whose button and text line open the link", async () => {
+	mode = "accepted";
+	const token = "SYNTHETIC_VERIFY_" + randomUUID();
+	const url = "https://example.test/verify-email?token=" + token;
+	await enqueue("email_verification", protectedTemplate({ purpose: "email_verification", url }, "https://example.test"));
+	const claim = (await claimDue(runtime, ["mail"]))[0]!;
+	assert.equal((await service.dispatch(claim)).kind, "accepted");
+	const sent = JSON.parse(requests.at(-1)!.payload) as { subject: string; text: string; html: string };
+	assert.equal(sent.subject, "Verify your email");
+	const lines = sent.text.split("\n");
+	assert.equal(lines[0], "Verify your email");
+	assert.equal(lines[2], url);
+	assert.match(sent.text, /The link expires in 1 hour\. If you did not request this, you can ignore this email\./);
+	assert.match(sent.text, /Everyfield · church planting, one step at a time/);
+	const html = sent.html;
+	assert.match(html, /<meta name="color-scheme" content="light">/);
+	assert.match(html, /max-width:600px/);
+	assert.match(html, /<td data-email-brand [^>]*>Everyfield<\/td>/);
+	assert.match(html, /<h1 [^>]*>Verify your email<\/h1>/);
+	const action = html.match(/<a data-email-action href="([^"]+)"[^>]*>([^<]+)<\/a>/);
+	assert.deepEqual(action?.slice(1), [url, "Verify your email"]);
+	assert.match(html, />The link expires in 1 hour\. If you did not request this, you can ignore this email\.</);
+	assert.match(html, /Everyfield · church planting, one step at a time/);
+	assert.equal(html.replace(/href="[^"]*"/g, "").includes(token), false);
+	assert.doesNotMatch(html, /Unsubscribe/);
+});
 test("INV-mail: known retryable refusals back off and exhaust exactly three retries", async () => {
 	mode = "refused";
 	const id = await enqueue();

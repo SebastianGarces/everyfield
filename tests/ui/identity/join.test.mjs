@@ -8,7 +8,7 @@ const seed = () => fixture("invitation");
 const UNAVAILABLE = "This page is not available";
 
 let env = null;
-async function confirmAddress(email) {
+async function seedDb() {
 	if (!env) {
 		if (!process.env.DATABASE_URL && !process.env.DATABASE_URL_UNPOOLED) {
 			const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
@@ -20,7 +20,19 @@ async function confirmAddress(email) {
 		env = await openSeedEnvironment(seed().origin);
 	}
 	const { sql } = await import("../../../packages/db/node_modules/drizzle-orm/index.js");
-	await env.admin.execute(sql`UPDATE auth_user SET email_verified=true WHERE email=${email}`);
+	return { admin: env.admin, sql };
+}
+async function confirmAddress(email) {
+	const { admin, sql } = await seedDb();
+	await admin.execute(sql`UPDATE auth_user SET email_verified=true WHERE email=${email}`);
+}
+async function verificationMails(email) {
+	const { admin, sql } = await seedDb();
+	const r = await admin.execute(
+		sql`SELECT count(*)::int n FROM mail m JOIN account a ON a.id=m.tenant_id JOIN auth_user u ON u.id=a.auth_user_id
+			WHERE u.email=${email} AND m.purpose='email_verification'`,
+	);
+	return r.rows[0].n;
 }
 test.after(async () => {
 	if (env) await env.close();
@@ -37,12 +49,16 @@ async function neverUnavailable(page, step) {
 
 for (const [name, engine] of ENGINES) {
 	test(
-		`AC:TARGET-IDN-017 (${name}): a signed-out invitee creates an account from the seat link and is seated in the workspace`,
+		`AC:TARGET-IDN-017 (${name}): a signed-out invitee creates an account from the seat link, gets one confirmation email and is seated in the workspace`,
 		{ timeout: 180_000 },
 		() =>
 			withPage(engine, async (page, context) => {
 				const { link, email, workspace } = seed().joins[name].seat;
 				await trusted(context);
+				const resends = [];
+				page.on("request", (r) => {
+					if (new URL(r.url()).pathname === "/api/auth/send-verification-email") resends.push(r.url());
+				});
 				await page.goto(BASE + link);
 				await page.getByRole("button", { name: "Create account and join" }).waitFor({ timeout: 60_000 });
 				await page.getByLabel("Your name").fill("Jo Joiner");
@@ -51,10 +67,13 @@ for (const [name, engine] of ENGINES) {
 				await page.getByRole("button", { name: "Create account and join" }).click();
 				await page.getByRole("heading", { name: "Confirm your email to join" }).waitFor({ timeout: 60_000 });
 				await neverUnavailable(page, "after sign-up");
+				await page.getByText(`We sent a link to ${email}.`).waitFor({ timeout: 60_000 });
 				await confirmAddress(email);
 				await page.getByRole("button", { name: "Continue", exact: true }).click();
 				await page.getByRole("heading", { name: `You joined ${workspace}` }).waitFor({ timeout: 60_000 });
 				await neverUnavailable(page, "after the accept");
+				assert.deepEqual(resends, [], "the screen asks for no second confirmation email");
+				assert.equal(await verificationMails(email), 1);
 				await page.getByRole("button", { name: "Continue", exact: true }).click();
 				await page.waitForURL((url) => url.pathname === "/overview", { timeout: 60_000 });
 				await hydrated(page);

@@ -1,5 +1,7 @@
 import "server-only";
 import { z } from "zod";
+import { FONT, escapeHtml } from "@everyfield/contracts/communication";
+import { IDENTITY_LINK_SECONDS } from "@everyfield/contracts/identity";
 const purpose = z.enum([
 	"password_reset",
 	"email_verification",
@@ -7,6 +9,44 @@ const purpose = z.enum([
 	"seat_invitation",
 	"relationship_invitation",
 ]);
+const INK = "#181D19";
+const DISPLAY = "'DM Serif Display',Georgia,'Times New Roman',serif";
+const FOOTER = "Everyfield · church planting, one step at a time";
+const IGNORE = "If you did not request this, you can ignore this email.";
+const hours = IDENTITY_LINK_SECONDS / 3600;
+const EXPIRY = `The link expires in ${hours} hour${hours === 1 ? "" : "s"}.`;
+
+function systemEmail(m: { title: string; lead: string; action: string; url: string; note: string; reason: string }) {
+	const url = escapeHtml(m.url);
+	return (
+		`<!DOCTYPE html><html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
+		`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">` +
+		`<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->` +
+		`<style>@media (max-width:480px){.ef-card{padding:24px 20px !important}.ef-h1{font-size:24px !important}.ef-btn,.ef-btn a{display:block !important;width:100% !important;box-sizing:border-box}}</style>` +
+		`<title>${escapeHtml(m.title)}</title></head>` +
+		`<body style="margin:0;padding:0;background-color:#F4F2EE;font-family:${FONT};color:${INK};">` +
+		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F2EE" style="background-color:#F4F2EE;"><tr>` +
+		`<td align="center" style="padding:22px 18px 26px 18px;">` +
+		`<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->` +
+		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;">` +
+		`<tr><td data-email-brand style="padding:4px 6px 16px 6px;font-family:${DISPLAY};font-size:22px;line-height:1.2;color:${INK};">Everyfield</td></tr>` +
+		`<tr><td class="ef-card" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 30px 28px 30px;font-family:${FONT};">` +
+		`<h1 class="ef-h1" style="margin:0 0 12px 0;font-family:${DISPLAY};font-size:28px;line-height:1.15;font-weight:400;letter-spacing:-0.02em;color:${INK};">${escapeHtml(m.title)}</h1>` +
+		`<p style="margin:0 0 14px 0;font-size:17px;line-height:1.6;color:${INK};">${escapeHtml(m.lead)}</p>` +
+		`<table class="ef-btn" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;"><tr>` +
+		`<td align="center" bgcolor="${INK}" style="background-color:${INK};">` +
+		`<!--[if mso]><v:rect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:46px;v-text-anchor:middle;width:220px;" stroke="f" fillcolor="${INK}"><w:anchorlock/><center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${escapeHtml(m.action)}</center></v:rect><![endif]-->` +
+		`<!--[if !mso]><!--><a data-email-action href="${url}" style="display:inline-block;padding:13px 22px;background-color:${INK};color:#FFFFFF;font-family:${FONT};font-size:15px;font-weight:600;line-height:20px;text-align:center;text-decoration:none;">${escapeHtml(m.action)}</a><!--<![endif]-->` +
+		`</td></tr></table>` +
+		`<p style="margin:12px 0 0 0;font-size:14px;line-height:1.6;color:#6B6F68;">${escapeHtml(m.note)}</p>` +
+		`</td></tr>` +
+		`<tr><td align="center" style="padding:18px 10px 0 10px;font-family:${FONT};font-size:12.5px;line-height:1.6;color:#666A64;">${escapeHtml(m.reason)}<br>${escapeHtml(FOOTER)}</td></tr>` +
+		`</table>` +
+		`<!--[if mso]></td></tr></table><![endif]-->` +
+		`</td></tr></table></body></html>`
+	);
+}
+
 export function protectedTemplate(input: { purpose: z.infer<typeof purpose>; url: string }, publicOrigin: string) {
 	const p = purpose.parse(input.purpose),
 		url = new URL(input.url),
@@ -34,8 +74,18 @@ export function protectedTemplate(input: { purpose: z.infer<typeof purpose>; url
 		seat_invitation: "Your Everyfield invitation",
 		relationship_invitation: "Your Everyfield relationship invitation",
 	} as const;
+	if (p === "email_verification") {
+		const lead = "Confirm this email address for your Everyfield account.",
+			note = `${EXPIRY} ${IGNORE}`,
+			reason = "You get this email because someone entered this address on Everyfield.";
+		return {
+			subject: subjects[p],
+			text: `${subjects[p]}\n\n${url.href}\n\nOpen the link to confirm this email address for your Everyfield account. ${note}\n\n--\n${reason}\n${FOOTER}`,
+			html: systemEmail({ title: subjects[p], lead, action: subjects[p], url: url.href, note, reason }),
+		};
+	}
 	return {
 		subject: subjects[p],
-		text: `${subjects[p]}\n\n${url.href}\n\nIf you did not request this, you can ignore this email.`,
+		text: `${subjects[p]}\n\n${url.href}\n\n${IGNORE}`,
 	};
 }

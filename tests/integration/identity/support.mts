@@ -13,7 +13,7 @@ export async function fixture() {
 		{ runtime, auth: authDb } = t.pools;
 	const admissionDb = t.connect("runtime", { max: 3 });
 	const deliveryRequests: Array<() => Promise<void>> = [];
-	const effects: Array<{ to: string; text: string; key: string }> = [],
+	const effects: Array<{ to: string; text: string; html: string; key: string }> = [],
 		diagnostics: unknown[] = [];
 	let mailFault = false,
 		ip: string | null = "127.0.0.1",
@@ -31,7 +31,7 @@ export async function fixture() {
 		transport: {
 			async send(payload, key) {
 				if (providerFault) return { kind: "unknown" };
-				effects.push({ to: payload.to, text: payload.text, key });
+				effects.push({ to: payload.to, text: payload.text, html: payload.html, key });
 				return { kind: "accepted", id: randomUUID() };
 			},
 			async lookup() {
@@ -61,7 +61,7 @@ export async function fixture() {
 				logicalKey: m.logicalKey,
 				recipient: m.accountId,
 				address: m.address,
-				content: { subject: m.subject, text: m.text },
+				content: { subject: m.subject, text: m.text, ...(m.html ? { html: m.html } : {}) },
 				operation: null,
 				notice: null,
 				eligibleAt: new Date().toISOString(),
