@@ -19,7 +19,7 @@ type Options = z.infer<typeof registrationOptions>;
 const KINDS: Record<Kind, { label: string; description: string; organization?: string }> = {
 	plant_precreation: {
 		label: "I’m planting a church",
-		description: "Set up your church plant, your people and the Playbook.",
+		description: "Set up your church plant, your people and your first steps.",
 	},
 	sending_church: {
 		label: "We’re a sending church",
