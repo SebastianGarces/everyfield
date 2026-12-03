@@ -76,12 +76,12 @@ export function Connections({
 			<div className="flex flex-wrap items-start gap-x-4 gap-y-3">
 				<div className="min-w-0 flex-1 basis-64">
 					<h2 id={titleId} className="font-title text-title-sm tracking-[-0.02em] text-ink">
-						{subject ? "Connections" : "Connected churches"}
+						Connections
 					</h2>
 					<p className="mt-1 text-text-2">
 						{subject
 							? "Sending churches and networks you work with. Each one sees only what you choose to share with it."
-							: "Churches that chose to connect with you. You see only what each one shares."}
+							: "Churches, networks and people connected with you. You see only what each one shares."}
 					</p>
 				</div>
 				{canManage && invite ? (
@@ -129,6 +129,7 @@ export function Connections({
 						<>
 							<ActiveList
 								side={side}
+								labelId={titleId}
 								history={history}
 								sharing={sharing}
 								canManage={canManage}
@@ -173,7 +174,13 @@ export function Connections({
 									stale={refreshing}
 								/>
 							) : null}
-							{canManage ? null : <p className="mt-4 text-sm text-text-3">Owners and Admins manage connections.</p>}
+							{canManage ? null : (
+								<p className="mt-4 text-sm text-text-3">
+									{subject
+										? "Owners and Admins manage connections."
+										: "Owners and Admins manage connections. You see only the people you are responsible for."}
+								</p>
+							)}
 							<section aria-labelledby={`${titleId}-history`} className="mt-8">
 								<h3 id={`${titleId}-history`} className="font-semibold text-ink">
 									History
@@ -225,8 +232,21 @@ function sideIn(scope: History["scope"], relationship: Relationship): Side {
 		: "subject";
 }
 
+const GROUPS = [
+	{ key: "churches", label: "Churches" },
+	{ key: "networks", label: "Networks" },
+	{ key: "people", label: "People" },
+] as const;
+
+function groupOf(scope: History["scope"], relationship: Relationship): (typeof GROUPS)[number]["key"] {
+	if (sideIn(scope, relationship) === "subject")
+		return relationship.pair.organization.organizationKind === "sending_network" ? "networks" : "churches";
+	return relationship.pair.kind === "discovery" ? "people" : "churches";
+}
+
 function ActiveList({
 	side,
+	labelId,
 	history,
 	canManage,
 	nameOf,
@@ -244,6 +264,7 @@ function ActiveList({
 	aside,
 }: {
 	side: Side;
+	labelId: string;
 	history: History;
 	canManage: boolean;
 	nameOf: NameOf;
@@ -266,33 +287,47 @@ function ActiveList({
 			<p className="mt-5 text-text-2">
 				{side === "subject"
 					? "Not connected to a sending church or network. Nothing is shared."
-					: "No churches are connected yet."}
+					: "Nothing is connected yet."}
 			</p>
 		);
 	return (
-		<ul className="mt-5 flex flex-col" aria-label="Current connections">
-			{rows.map((relationship) => (
-				<ActiveRow
-					key={relationship.id}
-					side={sideIn(history.scope, relationship)}
-					relationship={relationship}
-					name={otherSide(history.scope, relationship.pair, nameOf)}
-					canManage={canManage}
-					zone={zone}
-					end={end}
-					onEnded={onEnded}
-					readSharing={readSharing}
-					sharing={sharing[relationship.id]}
-					onRevision={onRevision}
-					discovery={discovery[relationship.id]}
-					foundations={foundations[relationship.id]}
-					saveDiscovery={saveDiscovery}
-					onDiscovery={onDiscovery}
-					stale={stale}
-					aside={aside}
-				/>
-			))}
-		</ul>
+		<div className="mt-5 flex flex-col gap-6">
+			{GROUPS.map(({ key, label }) => {
+				const list = rows.filter((r) => groupOf(history.scope, r) === key);
+				if (list.length === 0) return null;
+				const id = `${labelId}-${key}`;
+				return (
+					<section key={key} aria-labelledby={id}>
+						<h3 id={id} className="font-semibold text-ink">
+							{label}
+						</h3>
+						<ul className="mt-1 flex flex-col">
+							{list.map((relationship) => (
+								<ActiveRow
+									key={relationship.id}
+									side={sideIn(history.scope, relationship)}
+									relationship={relationship}
+									name={otherSide(history.scope, relationship.pair, nameOf)}
+									canManage={canManage}
+									zone={zone}
+									end={end}
+									onEnded={onEnded}
+									readSharing={readSharing}
+									sharing={sharing[relationship.id]}
+									onRevision={onRevision}
+									discovery={discovery[relationship.id]}
+									foundations={foundations[relationship.id]}
+									saveDiscovery={saveDiscovery}
+									onDiscovery={onDiscovery}
+									stale={stale}
+									aside={aside}
+								/>
+							))}
+						</ul>
+					</section>
+				);
+			})}
+		</div>
 	);
 }
 

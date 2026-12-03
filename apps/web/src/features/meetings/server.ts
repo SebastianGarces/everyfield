@@ -4,6 +4,7 @@ import type { Lost } from "@everyfield/contracts/common";
 import type { MeetingsContext } from "@everyfield/domain/meetings";
 import { documentsReader } from "@everyfield/domain/documents";
 import { attendanceReader, meetingsReader, withMeetingsWrite } from "@everyfield/domain/meetings";
+import { phaseReader } from "@everyfield/domain/phases";
 import type { MeetingsReply } from "@everyfield/contracts/meetings";
 import type { Database } from "@everyfield/db/client";
 import "server-only";
@@ -71,8 +72,14 @@ export async function loadMeetings(viewer: Viewer, query: MeetingsQuery) {
 		page: items,
 		next: value(upcoming)?.items[0] ?? null,
 		hasHistory: history,
+		phase: !history && items && canWrite(viewer) ? await currentPhase(viewer) : null,
 		now: new Date().toISOString(),
 	};
+}
+
+async function currentPhase(viewer: Viewer) {
+	const reply = await readDb("meetings", (db) => phaseReader.readHistory(db, viewer.authority));
+	return reply.status === "ok" ? reply.value.state.phase : null;
 }
 
 async function readAgendaTemplate(viewer: Viewer, meetingId: string) {
