@@ -311,8 +311,6 @@ test("AC:PI-PROVIDER-001 INV-spend: with 180 seconds left the shipped paid draft
 	assert.equal(ASSESSMENT_BUDGET.attemptsPerDraft * ASSESSMENT_BUDGET.drafts, ceiling);
 	await setCounter(0);
 	await c.admin.execute(sql`DELETE FROM job WHERE kind='assessment'`);
-	let clockMs = Date.now() + 5000;
-	const clocked = createAssessmentJob({ clock: { now: () => instant.parse(new Date(clockMs).toISOString()) } });
 	const reply = (status: number, body: object, headers: Record<string, string> = {}) =>
 		new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 	const busy = (status: number, retryAfter?: number) => () =>
@@ -355,17 +353,19 @@ test("AC:PI-PROVIDER-001 INV-spend: with 180 seconds left the shipped paid draft
 			);
 		return { p, stored };
 	};
+
+	const responses = value<number[]>("providerResponses");
+	assert.deepEqual(responses, [429, 503, 503, 200]);
+	queue.push(...responses.map((s) => (s === 200 ? drafted() : busy(s))));
+	const main = await start("Ladder Chapel");
+	let clockMs = Date.now() + 5000;
+	const clocked = createAssessmentJob({ clock: { now: () => instant.parse(new Date(clockMs).toISOString()) } });
 	const ticks = async (n: number) => {
 		for (let i = 0; i < n; i++) {
 			await runAssessmentBatch(clocked, c.db, drafter, 1);
 			clockMs += 5 * 60_000;
 		}
 	};
-
-	const responses = value<number[]>("providerResponses");
-	assert.deepEqual(responses, [429, 503, 503, 200]);
-	queue.push(...responses.map((s) => (s === 200 ? drafted() : busy(s))));
-	const main = await start("Ladder Chapel");
 	const budgetMs = value<number>("remainingRunTimeSeconds") * 1000;
 	const firstAt = clockMs;
 	const sentAfter: number[] = [];
