@@ -48,6 +48,7 @@ mock.module(new URL("../../../apps/web/src/features/overview/actions.ts", import
 });
 const { CatchUpList } = await import("../../../apps/web/src/features/overview/CatchUp.tsx");
 const { UpNextCard } = await import("../../../apps/web/src/features/overview/UpNext.tsx");
+const { CatchUpState } = await import("../../../apps/web/src/features/overview/CatchUpState.tsx");
 
 const reset = () => {
 	toasts.length = 0;
@@ -169,4 +170,29 @@ test("Up next shows the Catch up intro once, and Not now leaves the permanent li
 	const none = await mount(UpNextCard, { data: { ...upNext(false), catchUp: null } });
 	assert.ok(!none.text().includes("Catch up"));
 	await none.unmount();
+});
+
+test("A Member sees who Catch up is for and a link back to Overview, not a missing page", async () => {
+	const view = await mount(CatchUpState, { state: "member" });
+	const text = view.text();
+	assert.ok(text.includes("Catch up is for Owners and Admins"), text);
+	assert.ok(!text.includes("Page not found"));
+	assert.ok(!text.includes("Nothing to catch up on"));
+	assert.deepEqual(
+		view.byTag("A").map((a) => [a.textContent.trim(), a.getAttribute("href")]),
+		[
+			["Overview", "/overview"],
+			["Back to Overview", "/overview"],
+		],
+	);
+	await view.unmount();
+});
+
+test("An Owner or Admin with nothing due sees Nothing to catch up on and a link back to Overview", async () => {
+	const view = await mount(CatchUpState, { state: "nothing" });
+	const text = view.text();
+	assert.ok(text.includes("Nothing to catch up on"), text);
+	assert.ok(!text.includes("Catch up is for Owners and Admins"));
+	assert.ok(view.byTag("A").some((a) => a.textContent.trim() === "Back to Overview" && a.getAttribute("href") === "/overview"));
+	await view.unmount();
 });
