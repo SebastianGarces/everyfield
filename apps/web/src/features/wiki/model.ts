@@ -13,6 +13,7 @@ import {
 	wikiSectionName,
 } from "@everyfield/contracts/wiki";
 import { z } from "zod";
+import type { OrgResult } from "./actions.ts";
 
 const uuid = z.uuid();
 
@@ -352,6 +353,15 @@ export function splitWikiPath(parts: string[] | undefined): { slug: string; edit
 
 export function editPath(slug: string): SitePath {
 	return `${articlePath(slug)}/edit`;
+}
+
+export type AfterWrite = { kind: "open" | "address"; path: SitePath } | null;
+
+export function afterWrite(kind: "save" | "publish", result: OrgResult, knownSlug: string | null): AfterWrite {
+	if (result.status !== "ok") return null;
+	const slug = result.slug ?? knownSlug;
+	if (kind === "publish") return slug ? { kind: "open", path: articlePath(slug) } : null;
+	return result.slug && !knownSlug ? { kind: "address", path: editPath(result.slug) } : null;
 }
 
 export type FixedBlock = Extract<Block, { kind: "table" | "callout" | "code" | "diagram" }>;

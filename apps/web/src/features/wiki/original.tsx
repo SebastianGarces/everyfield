@@ -2,10 +2,11 @@
 
 import { ORIGINAL_ARTICLE_LIMIT, PHASE_NAME, organizationBodyFits } from "@everyfield/contracts/wiki";
 import { Button, ConfirmDialog, Field, InlineAlert, Input, Select, Textarea, toast } from "@everyfield/ui/controls";
+import { useRouter } from "next/navigation";
 import { useReducer, useRef, useState, useTransition } from "react";
 import { publishOriginalArticle, saveOriginalArticle, type OrgResult } from "./actions.ts";
 import { BlockList, editBlocks, seedBlocks } from "./editor.tsx";
-import { editorHasText, editorWriteBody, editPath, type OriginalDraft } from "./model.ts";
+import { afterWrite, editorHasText, editorWriteBody, type OriginalDraft } from "./model.ts";
 import { StepsEditor, useStepList, type StepsView } from "./steps-editor.tsx";
 import { writeAddress } from "../../components/location.ts";
 import "./editor.css";
@@ -66,6 +67,7 @@ export function OriginalEditor({
 	};
 	const stepList = useStepList(view);
 	const lock = useRef(false);
+	const router = useRouter();
 	const blocks = doc.rows.map((row) => row.block);
 	const body = () => (editorHasText(blocks) ? editorWriteBody(null, "safe_nodes", blocks) : "");
 	const set = (change: Partial<Fields>) => setFields((current) => ({ ...current, ...change }));
@@ -105,6 +107,7 @@ export function OriginalEditor({
 		try {
 			const result = kind === "publish" ? await publishOriginalArticle(command) : await saveOriginalArticle(command);
 			if (result.status !== "ok") return failureCopy(result.status);
+			const next = afterWrite(kind, result, progress.slug);
 			setProgress((current) => ({
 				...current,
 				revision: result.revision,
@@ -112,8 +115,9 @@ export function OriginalEditor({
 				status: kind === "publish" ? "" : "Draft saved.",
 				problems: {},
 			}));
-			if (result.slug && !progress.slug) writeAddress(editPath(result.slug), { replace: true });
 			if (kind === "publish") toast({ tone: "success", message: "Published." });
+			if (next?.kind === "open") router.replace(next.path);
+			if (next?.kind === "address") writeAddress(next.path, { replace: true });
 			return null;
 		} catch {
 			return "That did not save. Try again.";
