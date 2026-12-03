@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/src/query.ts";
 import { fixture } from "../identity/invitations-support.mts";
-import { seeds, type Workspace } from "../../support/fixture.mts";
+import { seeds, type Actor as SeededActor, type Workspace } from "../../support/fixture.mts";
 import { authorityOf } from "../people/people-support.mts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { accountId } from "../../../packages/contracts/src/common/index.ts";
@@ -18,7 +18,7 @@ import {
 } from "../../../packages/domain/src/organizations/index.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
-type Actor = { id: string; session: string; email: string };
+type Actor = Pick<SeededActor, "id" | "session" | "email">;
 let f: Awaited<ReturnType<typeof fixture>>;
 let grace: Workspace & { kind: "organization" };
 let hill: Workspace & { kind: "organization" };
