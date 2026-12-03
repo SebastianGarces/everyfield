@@ -43,6 +43,7 @@ const sessionRow = z.strictObject({
 	own_person: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 	discovery: z.boolean(),
 	avatar: z.uuid().nullable(),
+	zone: z.string(),
 });
 type SessionRow = z.infer<typeof sessionRow>;
 type Executor = Pick<Transaction, "execute">;
@@ -138,7 +139,10 @@ async function viewerRow(db: Executor, identity: SQL, requested?: Owner) {
 				WHERE selected.owner->>'kind'='plant' AND p.tenant_id=(selected.owner->>'id')::uuid
 					AND p.linked_account_id=i.account_id AND p.state='live' LIMIT 1) AS own_person,
 			EXISTS (SELECT 1 FROM discovery d WHERE d.account_id=i.account_id AND d.converted_at IS NULL) AS discovery,
-			(SELECT a.avatar_object_id FROM account a WHERE a.id=i.account_id) AS avatar
+			(SELECT a.avatar_object_id FROM account a WHERE a.id=i.account_id) AS avatar,
+			coalesce((SELECT p.timezone FROM plant p WHERE selected.owner->>'kind'='plant' AND p.id=(selected.owner->>'id')::uuid),
+				(SELECT o.timezone FROM organization o WHERE selected.owner->>'kind'='organization'
+					AND o.id=(selected.owner->>'id')::uuid), 'UTC') AS zone
 		FROM identity i CROSS JOIN selected
 	`);
 	const [row] = r.rows;
@@ -195,6 +199,7 @@ function viewerOf(row: SessionRow, session: z.infer<typeof sessionId>) {
 		person: row.own_person,
 		discovery: row.discovery,
 		avatar: row.avatar,
+		zone: row.zone,
 	};
 }
 
