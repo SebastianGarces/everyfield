@@ -31,15 +31,8 @@ import { refusalMessage } from "../messages";
 import { FormMessage, Outcome, PasswordInput } from "../parts";
 import { AFTER_SIGN_IN, SignInForm } from "../SignInScreen";
 import { acceptSeatInvitation, readInvitation, respondResidentInvitation, tabStore } from "./client";
-import {
-	formatExpiry,
-	joinTitle,
-	ROLE_TEXT,
-	type Description,
-	type Held,
-	type ResidentCommand,
-	type SeatCommand,
-} from "./model";
+import { joinTitle, ROLE_TEXT, type Description, type Held, type ResidentCommand, type SeatCommand } from "./model";
+import { churchTime } from "@everyfield/contracts/common";
 import { FullPageLink } from "@/components/native";
 import { ChurchZoneContext, useChurchZone } from "@/components/church-zone";
 
@@ -202,7 +195,7 @@ function Notice({ description }: { description: Description }) {
 					)}
 				</p>
 				<p className="mt-1 text-text-3">
-					Expires <time dateTime={description.expiresAt}>{formatExpiry(description.expiresAt, zone)}</time>
+					Expires <time dateTime={description.expiresAt}>{churchTime(description.expiresAt, zone)}</time>
 				</p>
 			</div>
 		</div>

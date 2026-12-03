@@ -46,7 +46,7 @@ export function churchDay(at: Date | string, zone: string): string {
 	return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
-export function churchDate(at: Date | string, zone: string, thisYear?: number): string {
+function churchDate(at: Date | string, zone: string, thisYear?: number): string {
 	const { y, m, d, weekday } = civil(new Date(at), zone);
 	return `${DAYS[weekday]} ${MONTHS[m - 1]} ${d}${thisYear !== undefined && y !== thisYear ? `, ${y}` : ""}`;
 }

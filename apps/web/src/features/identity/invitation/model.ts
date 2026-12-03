@@ -1,4 +1,3 @@
-import { churchTime } from "@everyfield/contracts/common";
 import {
 	acceptSeatInvitationRequest,
 	invitationDescriptionResult,
@@ -24,10 +23,6 @@ export const ROLE_TEXT: Record<Role, { name: string; withArticle: string; detail
 		detail: "You can read what your seat allows and work on tasks assigned to you.",
 	},
 };
-
-export function formatExpiry(instant: string, zone: string): string {
-	return churchTime(instant, zone);
-}
 
 export function joinTitle(d: Description): string {
 	return d.subject.purpose === "seat" ? `Join ${d.workspaceName}` : `Link your account to ${d.workspaceName}`;

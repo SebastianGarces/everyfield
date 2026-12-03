@@ -1,5 +1,5 @@
 "use client";
-import { counted, countWord, localChurchTime, lost } from "@everyfield/contracts/common";
+import { churchTime, counted, countWord, localChurchTime, lost } from "@everyfield/contracts/common";
 import { useChurchZone } from "../../components/church-zone.ts";
 
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
@@ -12,7 +12,7 @@ import { unsavedMark } from "../../components/save/leave.ts";
 import { deleteDraft, saveDraft, handOff } from "./actions.ts";
 import { readDraft, readMeetingContext, readMeetingTemplate } from "./fetch.ts";
 import { bodyToTextResult, textToBody } from "./body.ts";
-import { audienceSize, draftPayload, formatWhen, isLocked, listed, writeReason, type Form } from "./composeModel.ts";
+import { audienceSize, draftPayload, isLocked, listed, writeReason, type Form } from "./composeModel.ts";
 import { PreviewStage } from "./EmailFrame.tsx";
 import { pickSampleName } from "./fields.ts";
 import { MessageEditor } from "./MessageEditor.tsx";
@@ -343,7 +343,7 @@ function ComposeForm({
 		}
 		onDone(
 			communicationId,
-			plan.kind === "now" ? deliveryText(report) : scheduleText(report, formatWhen(result.value.scheduledAt, zone)),
+			plan.kind === "now" ? deliveryText(report) : scheduleText(report, churchTime(result.value.scheduledAt, zone)),
 		);
 	};
 
@@ -583,12 +583,12 @@ function ComposeForm({
 				}}
 				title={
 					plan?.kind === "at"
-						? `Schedule for ${formatWhen(plan.at.toISOString(), zone)}?`
+						? `Schedule for ${churchTime(plan.at.toISOString(), zone)}?`
 						: `Send to ${counted(eligible, "person", "people")} now?`
 				}
 				description={`"${form.subject}"`}
 				consequences={consequences(
-					plan?.kind === "at" ? `on ${formatWhen(plan.at.toISOString(), zone)}` : "right away",
+					plan?.kind === "at" ? `on ${churchTime(plan.at.toISOString(), zone)}` : "right away",
 				)}
 				confirmLabel={plan?.kind === "at" ? "Schedule email" : "Send now"}
 				onConfirm={confirm}
