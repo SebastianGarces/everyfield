@@ -45,6 +45,7 @@ const PEOPLE_AT = /\b(?:list|show|who are|name) (?:me )?(?:all )?the people (?:a
 const MEETINGS_AT = /\bhow (?:are|were) (?:the )?meetings attended (?:at|in) (.+?)(?: plant)?\s*[?.!]?$/i;
 const PATTERNS = /\bpatterns?\b.*?\b(?:across|in|among) (?:our |the )?(.+?) plants\b/i;
 const NEAR_LAUNCH = /\bclose to launch(?:ing)?\b|\bnear(?:ing)? launch\b/i;
+const OVERDUE_TASKS = /\bwhich (?:church )?plants have overdue tasks\b/i;
 const REGION = /^(.+?) is in the (.+?) region\b/i;
 const CHANNEL = /\bsend my oversight digest (?:by |to (?:my |the )?)(email|bell|in-app)\b/i;
 const ORDINALS = ["first", "second", "third"];
@@ -255,11 +256,11 @@ function groupLines(out: Output) {
 		const own = patterns.filter((p) => p.fields.group === g.label && p.fields.level === g.fields.level);
 		return [
 			`**${g.label}** (${fieldText(g, "level")} view): [Open it in Network Intelligence](${fieldText(g, "href")})`,
-			`Plants in this group: ${fieldText(g, "plantLinks")}`,
+			`Church plants in this group: ${fieldText(g, "plantLinks")}`,
 			...(own.length
 				? own.map(
 						(p) =>
-							`- **${p.label}**: ${fieldText(p, "pattern")} Plants: ${fieldText(p, "plantLinks")}. Suggested next step: ${fieldText(p, "nextStep")}`,
+							`- **${p.label}**: ${fieldText(p, "pattern")} Church plants: ${fieldText(p, "plantLinks")}. Suggested next step: ${fieldText(p, "nextStep")}`,
 					)
 				: [fieldText(g, "noPattern")]),
 			"",
@@ -298,7 +299,7 @@ function placeStep(
 				...(unplaced.length
 					? [
 							"",
-							"These plants have no Region set, so they aren't in any Region group. They still count at the larger levels:",
+							"These church plants have no Region set, so they aren't in any Region group. They still count at the larger levels:",
 							...unplaced.map(
 								(r) =>
 									`- [${r.label}](${fieldText(r, "href")})${r.fields.findings === "Not shared" ? " (Not shared)" : ""} still counts in ${listed(fieldText(r, "countsIn").split(", "))}.`,
@@ -354,7 +355,7 @@ function placeStep(
 						`- ${fieldText(g, "level")}, ${g.label}: ${fieldText(g, "noPattern") || "a different pattern holds here."}`,
 				),
 				"",
-				"Each level groups the plants on its own, never by adding up smaller groups.",
+				"Each level groups the church plants on its own, never by adding up smaller groups.",
 			].join("\n"),
 		);
 	}
@@ -362,17 +363,18 @@ function placeStep(
 	if (WHERE_PLANTS.test(text) || WHICH_REGION.test(text) || NO_REGION.test(text) || REGION_CHANGED.test(text)) {
 		if (!locations) return read(LOCATIONS);
 		const rows = locations.rows ?? [];
-		if (!rows.length) return say("No plant is linked to this organization, so there are no plant locations to show.");
+		if (!rows.length)
+			return say("No church plant is linked to this organization, so there are no church plant locations to show.");
 		const regionView = `See how they group in [Network Intelligence's Region view](${String(locations.facts?.regionView)}).`;
 		const which = WHICH_REGION.exec(text) ?? REGION_CHANGED.exec(text);
 		if (which) {
 			const plant = plantNamed(which[1] ?? "");
-			if (!plant) return say(`I can't find ${which[1]} among your plants.`);
+			if (!plant) return say(`I can't find ${which[1]} among your church plants.`);
 			if (WHICH_REGION.test(text))
 				return say(
 					plant.fields.region === "No Region set"
 						? `[${plant.label}](${fieldText(plant, "href")}) is in ${placeOf(plant)} and has no Region set. It still counts in ${listed(fieldText(plant, "countsIn").split(", "))}. ${regionView}`
-						: `[${plant.label}](${fieldText(plant, "href")}) is in ${placeOf(plant)}. Its reporting Region is ${fieldText(plant, "region")}. ${regionView}`,
+						: `[${plant.label}](${fieldText(plant, "href")}) is in ${placeOf(plant)}. Its Region is ${fieldText(plant, "region")}. ${regionView}`,
 				);
 			const saved = lastOf(outputs, LOCATION_HISTORY);
 			if (!saved) return read(LOCATION_HISTORY, { plantId: plant.id });
@@ -396,23 +398,23 @@ function placeStep(
 		}
 		if (NO_REGION.test(text)) {
 			const none = rows.filter((r) => r.fields.region === "No Region set");
-			if (!none.length) return say("Every plant has a Region set.");
+			if (!none.length) return say("Every church plant has a Region set.");
 			return say(
 				[
-					"These plants have no Region set:",
+					"These church plants have no Region set:",
 					...none.map(
 						(r) =>
 							`- [${r.label}](${fieldText(r, "href")}) (${placeOf(r)})${r.fields.findings === "Not shared" ? ", Not shared" : ""}: still counts in ${listed(fieldText(r, "countsIn").split(", "))}.`,
 					),
 					"",
-					"A plant with no Region set still counts at the state, country and whole-portfolio levels. Only each plant's Owner or Admin can set its Region.",
+					"A church plant with no Region set still counts at the state, country and whole-portfolio levels. Only each church plant's Owner or Admin can set its Region.",
 					regionView,
 				].join("\n"),
 			);
 		}
 		return say(
 			[
-				`Here is where your ${counted(rows.length, "plant is", "plants are")} placed for Network Intelligence:`,
+				`Here is where your ${counted(rows.length, "church plant is", "church plants are")} placed for Network Intelligence:`,
 				...rows.map(
 					(r) =>
 						`- [${r.label}](${fieldText(r, "href")}): ${placeOf(r)}. Region: ${fieldText(r, "region")}.${findingsNote(r)}`,
@@ -455,13 +457,42 @@ function placeStep(
 			[
 				`Between the run on [${String(out.facts.earlierRanOn)}](${earlierHref}) and the latest run on [${ranOn(out)}](${group ? fieldText(group, "href") : `/network/intelligence?level=${level}`}), in **${group?.label ?? place}**:`,
 				...(changes.length
-					? changes.map((c) => `- ${fieldText(c, "change")}: **${c.label}**. Plants: ${fieldText(c, "plantLinks")}.`)
+					? changes.map(
+							(c) => `- ${fieldText(c, "change")}: **${c.label}**. Church plants: ${fieldText(c, "plantLinks")}.`,
+						)
 					: ["No pattern appeared or went away."]),
-				...(group ? ["", `Plants in this group now: ${fieldText(group, "plantLinks")}`] : []),
+				...(group ? ["", `Church plants in this group now: ${fieldText(group, "plantLinks")}`] : []),
 			].join("\n"),
 		);
 	}
 	return null;
+}
+
+function overdueAnswer(views: Row[]) {
+	const tasks = views.map((v) => {
+		const m = /^(\d+) open, (\d+) overdue$/.exec(String(v.fields.tasks));
+		return {
+			label: v.label,
+			said: String(v.fields.tasks),
+			open: m?.[1] ?? "0",
+			overdue: Number(m?.[2] ?? 0),
+			read: !!m,
+		};
+	});
+	const shared = tasks.filter((t) => t.read || t.said === "Nothing recorded");
+	const late = shared.filter((t) => t.overdue > 0);
+	const clear = shared.filter((t) => t.overdue === 0).map((t) => t.label);
+	const unshared = tasks.filter((t) => t.said === "Not shared").map((t) => t.label);
+	const failed = tasks.filter((t) => t.said === "Couldn't be loaded").map((t) => t.label);
+	return [
+		late.length
+			? "From the tasks each church plant shares with you, these have overdue tasks:"
+			: "None of the church plants that share their tasks with you has an overdue task.",
+		...late.map((t) => `- **${t.label}**: ${counted(t.overdue, "overdue task")}, ${t.open} open`),
+		...(late.length && clear.length ? ["", `No overdue tasks: ${clear.join(", ")}.`] : []),
+		...(unshared.length ? ["", `Not shared: ${unshared.join(", ")}.`] : []),
+		...(failed.length ? ["", `Couldn't be loaded: ${failed.join(", ")}.`] : []),
+	].join("\n");
 }
 
 function organizationStep(options: LanguageModelV4CallOptions, text: string, system: string, outputs: Output[]) {
@@ -481,8 +512,8 @@ function organizationStep(options: LanguageModelV4CallOptions, text: string, sys
 	const named = (name: string) =>
 		(plants?.rows ?? []).find((r) => r.label.toLowerCase().includes(name.toLowerCase().replace(/^the\s+/, "")));
 	const cadence = /\bsend my oversight digest (daily|weekly)\b/i;
-	const asked = [CHANNEL, cadence, REGION, PEOPLE_AT, MEETINGS_AT, PATTERNS, PLANTS, NEAR_LAUNCH].some((r) =>
-		r.test(text),
+	const asked = [CHANNEL, cadence, REGION, PEOPLE_AT, MEETINGS_AT, PATTERNS, PLANTS, NEAR_LAUNCH, OVERDUE_TASKS].some(
+		(r) => r.test(text),
 	);
 	if (!asked) return null;
 	if (proposed(outputs)) return say(REVIEW);
@@ -510,7 +541,7 @@ function organizationStep(options: LanguageModelV4CallOptions, text: string, sys
 	if (region) {
 		if (!plants) return read("oversight.listPlants");
 		const plant = named((region[1] ?? "").trim());
-		if (!plant) return say(`I can't find ${region[1]} among your plants.`);
+		if (!plant) return say(`I can't find ${region[1]} among your church plants.`);
 		return say(OVERSIGHT_RULES.plantRegion(plant.label, String(plant.fields.region ?? "not set yet")));
 	}
 	const people = PEOPLE_AT.exec(text);
@@ -519,7 +550,7 @@ function organizationStep(options: LanguageModelV4CallOptions, text: string, sys
 	if (at) {
 		if (!plants) return read("oversight.listPlants");
 		const plant = named((at[1] ?? "").trim());
-		if (!plant) return say(`I can't find ${at[1]} among your plants.`);
+		if (!plant) return say(`I can't find ${at[1]} among your church plants.`);
 		const view = lastOf(outputs, "oversight.getPlant");
 		if (!view) return read("oversight.getPlant", { plantId: plant.id });
 		const f = view.rows?.[0]?.fields ?? {};
@@ -547,19 +578,26 @@ function organizationStep(options: LanguageModelV4CallOptions, text: string, sys
 		if (!out.facts?.ranOn) return say("Network Intelligence hasn't run yet, so there are no patterns to show.");
 		if (!rows.length)
 			return say(
-				`Network Intelligence shows no pattern across your ${where} plants. A pattern needs two or more plants with the same finding, so one plant alone isn't a pattern.`,
+				`Network Intelligence shows no pattern across your ${where} church plants. A pattern needs two or more church plants with the same finding, so one church plant alone isn't a pattern.`,
 			);
 		return say(
 			[
-				`Network Intelligence (run ${String(out.facts.ranOn)}) shows this across your ${where} plants:`,
+				`Network Intelligence (run ${String(out.facts.ranOn)}) shows this across your ${where} church plants:`,
 				...rows.map(
 					(r) =>
-						`- **${r.label}**: ${String(r.fields.pattern)} Plants: ${String(r.fields.plants)}. Suggested next step: ${String(r.fields.nextStep)}`,
+						`- **${r.label}**: ${String(r.fields.pattern)} Church plants: ${String(r.fields.plants)}. Suggested next step: ${String(r.fields.nextStep)}`,
 				),
 				"",
 				OVERSIGHT_RULES.noRanking,
 			].join("\n"),
 		);
+	}
+	if (OVERDUE_TASKS.test(text)) {
+		if (!plants) return read("oversight.listPlants");
+		const views = outputs.filter((o) => o.operation === "oversight.getPlant").flatMap((o) => o.rows ?? []);
+		const unread = (plants.rows ?? []).find((r) => !views.some((v) => v.id === r.id));
+		if (unread) return read("oversight.getPlant", { plantId: unread.id });
+		return say(overdueAnswer(views));
 	}
 	if (PLANTS.test(text) || NEAR_LAUNCH.test(text)) {
 		if (!plants) return read("oversight.listPlants");
@@ -572,8 +610,8 @@ function organizationStep(options: LanguageModelV4CallOptions, text: string, sys
 			return say(
 				[
 					near.length
-						? `From the Launch readiness your plants share, these have Launch Sunday within 60 days:`
-						: "None of the plants that share Launch readiness has Launch Sunday within 60 days.",
+						? `From the Launch readiness your church plants share, these have Launch Sunday within 60 days:`
+						: "None of the church plants that share Launch readiness has Launch Sunday within 60 days.",
 					...near.map(
 						(r) =>
 							`- **${r.label}**: ${counted(Number(r.fields.daysToLaunch), "day")} to Launch Sunday, ${String(r.fields.milestones)}${r.fields.publishedSummary ? `. Published summary: ${String(r.fields.publishedSummary)}` : ""}`,
@@ -584,7 +622,7 @@ function organizationStep(options: LanguageModelV4CallOptions, text: string, sys
 		}
 		return say(
 			[
-				`Here is how your ${counted(rows.length, "plant")} look on your oversight pages:`,
+				`Here is how your ${counted(rows.length, "church plant")} look on your oversight pages:`,
 				...rows.map((r) => {
 					const launch =
 						r.fields.launch === "Not shared"

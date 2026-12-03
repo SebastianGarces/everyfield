@@ -118,7 +118,7 @@ export const ROWS = [
 	refused("discovery", "Network oversight", "/network"),
 	refused("discovery", "Pipeline", "/organization/pipeline"),
 
-	opens("sending", "Oversight", "/network", "Grace Church (QA)", { has: ["region:Your plants"] }),
+	opens("sending", "Oversight", "/network", "Grace Church (QA)", { has: ["region:Your church plants"] }),
 	opens("sending", "Intelligence", "/network/intelligence", "Grace Church (QA) Intelligence"),
 	opens("sending", "Wiki", "/wiki", "Wiki", { has: ["Designated Giving Policies (Grace Church (QA))"] }),
 	refused("sending", "Sending churches", "/network/sending-churches"),

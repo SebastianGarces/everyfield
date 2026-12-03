@@ -174,6 +174,8 @@ const OWNED_BY_LAUNCH = [
 ];
 const WIKI_WORDING = {
 	checklists: {
+		"discernment-and-preparation":
+			"The work that happens before anyone is gathered — prayer, ground work and the commitments this church plant will ask for.",
 		"ministry-team-setup":
 			"Putting a leader on each of the eight ministry areas and Prayer, and getting every team meeting.",
 		"peak-performance-classes": "Booking, filling and running the Peak Performance series with the Launch Team.",
@@ -197,6 +199,10 @@ const WIKI_WORDING = {
 		],
 	} as Record<string, { key: string; title: string; priority: string; offsetDays: number }[]>,
 	items: {
+		"discernment-and-preparation/intercessors": { title: "List the people already praying for this church plant" },
+		"discernment-and-preparation/family-commitments": {
+			title: "Agree the commitments this church plant will ask of your family",
+		},
 		"discernment-and-preparation/vision-summary": {
 			title: "Write your vision and core values on one page and save it in Documents",
 		},
@@ -242,7 +248,7 @@ const WIKI_WORDING = {
 			title: "Add your own milestones alongside the nine launch-readiness milestones",
 		},
 		"project-timeline-creation/define-ready": {
-			title: "Review the launch-readiness milestones and note anything else your plant needs",
+			title: "Review the launch-readiness milestones and note anything else your church plant needs",
 		},
 		"peak-performance-classes/invite-core-group": { title: "Invite every Launch Team member to the classes" },
 		"peak-performance-classes/order-materials": { title: "Prepare the slides and handouts for each session" },
@@ -374,6 +380,25 @@ test("AC:TARGET-TSK-009 no checklist name, title or description uses a word the 
 		assert.ok(notWiki(caught), caught);
 	for (const kept of ["bring a friend", "pre-launch service", "during the week", "Everyfield"])
 		assert.ok(!notWiki(kept), kept);
+});
+
+const barePlant = (text: string) => /(?<!\bchurch )\bplants?\b/i.test(text);
+test("AC:TARGET-TSK-009 every checklist name, title and description says church plant, never bare plant", () => {
+	const texts = CATALOG.checklists.flatMap((k) => [
+		[k.key, k.name],
+		[k.key, k.description],
+		...k.items.flatMap((i) => [
+			[`${k.key}/${i.key}`, i.title],
+			[`${k.key}/${i.key}`, i.description],
+		]),
+	]);
+	assert.deepEqual(
+		texts.filter(([, text]) => barePlant(text!)),
+		[],
+	);
+	assert.ok(barePlant("the commitments this plant will ask for"));
+	assert.ok(!barePlant("the commitments this church plant will ask for"));
+	assert.ok(!barePlant("Agree what planting will ask of your family"));
 });
 
 test("AC:TARGET-TSK-009 an Owner or Admin browses all 20 checklists with the current phase; a Member is refused", async () => {

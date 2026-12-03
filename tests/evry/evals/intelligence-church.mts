@@ -195,6 +195,12 @@ async function seed(ch: Church) {
 		await meetingHeld("Redeemer Church", { daysAgo: 17, came: 2, finalized: false });
 		await meetingHeld("Redeemer Church", { daysAgo: 10, came: 1, finalized: false });
 	}
+	async function harvestTaskOverdue() {
+		const p = plants["Harvest Point"]!;
+		await admin.execute(sql`INSERT INTO task(id,plant_id,title,category,priority,status,creator_id,created_at,due_kind,due_date)
+			VALUES(${randomUUID()},${p.id},'Book the launch venue','general','medium','not_started',${p.owner.id},
+				clock_timestamp()-interval '10 days','date_only',(clock_timestamp()-interval '3 days')::date)`);
+	}
 	const otherNetwork = await ch.database.organization("sending_network", {
 		name: "Prairie Network",
 		timezone: "America/Chicago",
@@ -241,6 +247,7 @@ async function seed(ch: Church) {
 		meetingHeld,
 		finalizeMeeting,
 		meetingsHeld,
+		harvestTaskOverdue,
 		churchLinked,
 		names,
 	};

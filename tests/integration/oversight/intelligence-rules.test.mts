@@ -235,10 +235,10 @@ test("NIR-04, NIR-05 and NIR-06 name the two qualifying plants in the rubric's w
 		title: "Follow-up ownership",
 		lines: [
 			"2 plants have 5 recorded overdue follow-up obligations in the available shared evidence.",
-			"Of these, 2 plants have 3 overdue follow-up obligations with no owner.",
+			"Of these, 2 church plants have 3 overdue follow-up obligations with no owner.",
 		],
 		nextStep: RULES["NIR-04"].nextStep,
-		evidence: "From 3 plants with follow-up evidence available.",
+		evidence: "From 3 church plants with follow-up evidence available.",
 	});
 	assert.match(RULES["NIR-04"].nextStep, /^Offer help reviewing existing task ownership/);
 
@@ -266,10 +266,10 @@ test("NIR-04, NIR-05 and NIR-06 name the two qualifying plants in the rubric's w
 		title: "Required training",
 		lines: [
 			"2 plants have 4 outstanding saved required-training obligations in the available shared evidence.",
-			"3 of 7 saved required obligations are complete across these plants.",
+			"3 of 7 saved required obligations are complete across these church plants.",
 		],
 		nextStep: RULES["NIR-06"].nextStep,
-		evidence: "From 3 plants with required-training evidence available.",
+		evidence: "From 3 church plants with required-training evidence available.",
 	});
 
 	assert.deepEqual(
@@ -361,7 +361,7 @@ test("growth themes keep their boundaries; an unclassified newer signer is Unkno
 	assert.deepEqual(patternText(stalled).lines, [
 		`2 plants show growth has stalled in their available first-adult-acquisition evidence as of ${asOfLabel(view)}.`,
 	]);
-	assert.equal(patternText(stalled).evidence, "From 5 plants with first-adult-acquisition evidence available.");
+	assert.equal(patternText(stalled).evidence, "From 5 church plants with first-adult-acquisition evidence available.");
 	assert.deepEqual(results((await read(admin)).groups[0]!, "NIR-05")[3], ["Oak Cliff Church", "slowed"]);
 });
 

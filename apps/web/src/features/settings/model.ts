@@ -119,10 +119,10 @@ export const CATEGORY_TEXT: Record<Category, { label: string; description: strin
 	meeting_announcement: { label: "Meeting announcements", description: "A meeting is scheduled or changed" },
 	meeting_reminder: { label: "Meeting reminders", description: "Before meetings you are part of" },
 	planter_digest: { label: "Church digest", description: "Open items for your church" },
-	oversight_digest: { label: "Oversight digest", description: "The plants you support" },
+	oversight_digest: { label: "Oversight digest", description: "The church plants you support" },
 	relationship_milestone: { label: "Connections", description: "A connection is approved or ends" },
 	sharing_milestone: { label: "Sharing changes", description: "A church changes what it shares" },
-	phase_milestone: { label: "Phase milestones", description: "A plant moves to its next phase" },
+	phase_milestone: { label: "Phase milestones", description: "A church plant moves to its next phase" },
 	launch_milestone: { label: "Launch milestones", description: "Completed or reopened" },
 	wiki_upstream_review: { label: "Wiki review requests", description: "Changes waiting for your review" },
 	scheduled_email_unsubscribe: {

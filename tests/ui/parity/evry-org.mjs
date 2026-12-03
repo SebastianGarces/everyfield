@@ -1135,7 +1135,7 @@ const STALE_ORG_ROWS = [
 		"network",
 		"Network Intelligence",
 		"ask Evry to refresh Network Intelligence, refresh it on the screen first, then approve",
-		"a refresh has no earlier state to go stale, so the review still saves a new run from what plants share now, and its card opens Network Intelligence, where Refresh works too",
+		"a refresh has no earlier state to go stale, so the review still saves a new run from what church plants share now, and its card opens Network Intelligence, where Refresh works too",
 		async ({ as, app }) => {
 			const s = await as("network");
 			const asked = await ask(s, "Refresh Network Intelligence", { path: "/network/intelligence" });
