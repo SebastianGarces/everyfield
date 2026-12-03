@@ -2,7 +2,6 @@
 
 import { requestDatabase } from "@/server/database";
 import { seated } from "@/server/request-context";
-import { redirect } from "next/navigation";
 import {
 	answerRsvpToken,
 	describeRsvpToken,
@@ -37,9 +36,7 @@ const command = (requestKey: string, expectedRevision: string, input: unknown) =
 });
 
 export async function scheduleMeeting(requestKey: string, input: unknown) {
-	const r = await act((tx, ctx) => meetingsWriter.schedule(tx, ctx, { requestKey, input }));
-	if (r.status === "ok") redirect(`/meetings/${r.value.meeting.id}`);
-	return r;
+	return act((tx, ctx) => meetingsWriter.schedule(tx, ctx, { requestKey, input }));
 }
 export async function editMeeting(requestKey: string, expectedRevision: string, meetingId: string, patch: unknown) {
 	return act((tx, ctx) => meetingsWriter.edit(tx, ctx, command(requestKey, expectedRevision, { meetingId, patch })));

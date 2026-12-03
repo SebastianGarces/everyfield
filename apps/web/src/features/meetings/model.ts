@@ -113,7 +113,16 @@ export const STATUS_ACTION: Record<MeetingStatus, string> = {
 };
 
 export const RSVP_LABEL: Record<Rsvp, string> = { confirmed: "Yes", declined: "No", pending: "Pending" };
-export const RSVP_TONE: Record<Rsvp, Status> = { confirmed: "positive", declined: "risk", pending: "attention" };
+export type Reply = Rsvp | "walk_in";
+export const REPLY_LABEL: Record<Reply, string> = { ...RSVP_LABEL, walk_in: "Walk-in" };
+export const REPLY_TONE: Record<Reply, Status> = {
+	confirmed: "positive",
+	declined: "risk",
+	pending: "attention",
+	walk_in: "measured",
+};
+export const replyOf = (g: Pick<Guest, "rsvp" | "presence">): Reply =>
+	g.rsvp === "pending" && g.presence === "attended" ? "walk_in" : g.rsvp;
 export const RSVP_SOURCE_LABEL = {
 	invitation: "from the invitation",
 	token: "from their link",
@@ -232,7 +241,7 @@ export function whenText(m: { localDate: string; localTime: string }, thisYear?:
 	return `${dateText(m.localDate, thisYear)} · ${timeText(m.localTime)}`;
 }
 
-function civilDate(instant: string, zone: string): string {
+export function civilDate(instant: string, zone: string): string {
 	return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
 		new Date(instant),
 	);
@@ -245,9 +254,9 @@ export function untilText(m: { localDate: string; zone: string }, now: string): 
 	return `in ${Math.round(days / 7)} weeks`;
 }
 
-export function rsvpCounts(guests: readonly Pick<Guest, "rsvp">[]) {
-	const out = { confirmed: 0, declined: 0, pending: 0 };
-	for (const g of guests) out[g.rsvp]++;
+export function rsvpCounts(guests: readonly Pick<Guest, "rsvp" | "presence">[]) {
+	const out: Record<Reply, number> = { confirmed: 0, declined: 0, pending: 0, walk_in: 0 };
+	for (const g of guests) out[replyOf(g)]++;
 	return out;
 }
 
