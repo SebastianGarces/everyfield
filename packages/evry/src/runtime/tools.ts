@@ -180,8 +180,17 @@ export function refusalForModel(code: string): { error: string; detail?: string 
 const RECORDED_CRITERIA = z.array(
 	z.strictObject({ label: z.string(), status: z.string(), reading: z.string().nullable() }),
 );
-function forModel(c: Proposal["review"]["changes"][number]) {
+const CARD_ONLY = new Set(["getsIt", "leftOut"]);
+const recordedAudience = (value: unknown) =>
+	value && typeof value === "object"
+		? Object.fromEntries(Object.entries(value).filter(([key]) => !CARD_ONLY.has(key)))
+		: value;
+type Change = Proposal["review"]["changes"][number];
+const recorded = (c: Change): Change =>
+	c.field === "audience" ? { ...c, before: recordedAudience(c.before), after: recordedAudience(c.after) } : c;
+function forModel(c: Change) {
 	if (c.field === "note") return { ...c, before: c.before === null ? null : "(the current note)" };
+	if (c.field === "audience") return recorded(c);
 	const open = c.field === "openCriteria" ? RECORDED_CRITERIA.safeParse(c.after) : null;
 	return open?.success ? { ...c, after: open.data.map(({ label, status }) => ({ label, status })) } : c;
 }
@@ -215,7 +224,7 @@ export function proposalForModel(proposal: Pick<Proposal, "id" | "expiresAt" | "
 							...people,
 						]
 					: people,
-				...(target ? {} : { changes: proposal.review.changes }),
+				...(target ? {} : { changes: proposal.review.changes.map(recorded) }),
 			}),
 		),
 	) as ModelReply;

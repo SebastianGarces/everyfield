@@ -168,10 +168,11 @@ test("AC:CASE-NTF-016 an announcement ends with an Unsubscribe link whose token 
 		plantId: churchA.id,
 		personId: ana.id,
 	});
-	const view = ok(await describeMessagesOptOut(f.db, ring, { token }));
+	const view = ok(await describeMessagesOptOut(f.db, ring, now, { token }));
 	assert.deepEqual(view, {
 		churchName: (await rows(sql`SELECT name FROM plant WHERE id = ${churchA.id}`))[0]!.name,
 		unsubscribed: false,
+		undoToken: null,
 	});
 	assert.equal(JSON.stringify(view).includes(ana.email), false);
 });
@@ -293,7 +294,9 @@ test("AC:CASE-NTF-016 one church's opt-out never stops another church's email to
 		[shared],
 	);
 	assert.deepEqual([fromB.result.acceptedCount, fromB.result.unsubscribedCount], [1, 0]);
-	const viewB = ok(await describeMessagesOptOut(f.db, ring, { token: linkOf(emailFor(fromB.resend, shared)).token }));
+	const viewB = ok(
+		await describeMessagesOptOut(f.db, ring, now, { token: linkOf(emailFor(fromB.resend, shared)).token }),
+	);
 	assert.equal(viewB.unsubscribed, false);
 });
 
@@ -349,8 +352,8 @@ test("AC:CASE-NTF-016 the page changes nothing until the button; one-click needs
 	const jo = await person(churchA, "Jo");
 	const sent = await send(ownerA, [jo]);
 	const { token } = linkOf(emailFor(sent.resend, jo.email));
-	ok(await describeMessagesOptOut(f.db, ring, { token }));
-	ok(await describeMessagesOptOut(f.db, ring, { token }));
+	ok(await describeMessagesOptOut(f.db, ring, now, { token }));
+	ok(await describeMessagesOptOut(f.db, ring, now, { token }));
 	assert.equal((await optOutsOf(jo.id)).length, 0, "opening the page changes nothing");
 	const bare = await oneClick(new Request(`${origin}/unsubscribe/${token}/one-click`, { method: "POST", body: "" }), {
 		params: Promise.resolve({ token }),
@@ -363,14 +366,18 @@ test("AC:CASE-NTF-016 the page changes nothing until the button; one-click needs
 	const again = ok(await applyMessagesOptOut(f.db, ring, now, { token }));
 	assert.equal(again.changed, false, "a second unsubscribe changes nothing");
 	assert.equal((await optOutsOf(jo.id)).length, 1);
-	assert.equal(ok(await describeMessagesOptOut(f.db, ring, { token })).unsubscribed, true);
+	const reopened = ok(await describeMessagesOptOut(f.db, ring, now, { token }));
+	assert.equal(reopened.unsubscribed, true);
+	assert.ok(reopened.undoToken, "reopening the email link within the hour still offers Undo");
+	const later = ok(await describeMessagesOptOut(f.db, ring, () => new Date(Date.now() + HOUR + 60_000), { token }));
+	assert.deepEqual([later.unsubscribed, later.undoToken], [true, null], "after the hour the link offers no Undo");
 
 	const late = ok(
 		await undoMessagesOptOut(f.db, ring, () => new Date(Date.now() + HOUR + 60_000), { token: first.undoToken }),
 	);
 	assert.deepEqual([late.changed, late.expired], [false, true]);
 	assert.equal((await optOutsOf(jo.id))[0]!.undone_at, null);
-	const undone = ok(await undoMessagesOptOut(f.db, ring, now, { token: first.undoToken }));
+	const undone = ok(await undoMessagesOptOut(f.db, ring, now, { token: reopened.undoToken }));
 	assert.deepEqual([undone.changed, undone.expired], [true, false]);
 	assert.notEqual((await optOutsOf(jo.id))[0]!.undone_at, null);
 	assert.equal(ok(await undoMessagesOptOut(f.db, ring, now, { token: again.undoToken })).changed, false);
@@ -398,7 +405,7 @@ test("AC:CASE-NTF-016 a forged, tampered, other-key or wrong-purpose token fails
 	const otherRing = { current: randomBytes(32), previous: [] };
 	const bad = [randomBytes(60).toString("base64url"), flip(token, 20), flip(token, token.length - 2), accountToken];
 	for (const t of bad) {
-		refused(await describeMessagesOptOut(f.db, ring, { token: t }), "access_denied");
+		refused(await describeMessagesOptOut(f.db, ring, now, { token: t }), "access_denied");
 		refused(await applyMessagesOptOut(f.db, ring, now, { token: t }), "access_denied");
 		refused(await undoMessagesOptOut(f.db, ring, now, { token: t }), "access_denied");
 	}
@@ -406,12 +413,12 @@ test("AC:CASE-NTF-016 a forged, tampered, other-key or wrong-purpose token fails
 	refused(await undoMessagesOptOut(f.db, ring, now, { token }), "access_denied");
 	const applied = ok(await applyMessagesOptOut(f.db, ring, now, { token }));
 	refused(await applyMessagesOptOut(f.db, ring, now, { token: applied.undoToken }), "access_denied");
-	refused(await describeMessagesOptOut(f.db, ring, { token: applied.undoToken }), "access_denied");
-	refused(await describeMessagesOptOut(f.db, ring, { token: "" }), "invalid_input");
+	refused(await describeMessagesOptOut(f.db, ring, now, { token: applied.undoToken }), "access_denied");
+	refused(await describeMessagesOptOut(f.db, ring, now, { token: "" }), "invalid_input");
 	assert.equal((await optOutsOf(kai.id)).length, 1);
 	assert.equal((await optOutsOf(kai.id))[0]!.undone_at, null);
 	const rotated = { current: randomBytes(32), previous: [ring.current] };
-	assert.equal(ok(await describeMessagesOptOut(f.db, rotated, { token })).unsubscribed, true);
+	assert.equal(ok(await describeMessagesOptOut(f.db, rotated, now, { token })).unsubscribed, true);
 });
 
 test("AC:CASE-NTF-016 an Owner sees the opt-out and when on the person's record; staff cannot clear or rewrite it", async () => {

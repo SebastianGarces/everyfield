@@ -1,4 +1,5 @@
 import { type Outcome, lost } from "@everyfield/contracts/common";
+import { fillMeetingBlanks } from "@everyfield/contracts/communication";
 import { createDebouncer } from "@everyfield/ui/foundations";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { createRead } from "../../components/read.tsx";
@@ -78,12 +79,13 @@ const sameAudience = (a: Audience, b: Audience) => JSON.stringify(a) === JSON.st
 export function openedForm(opening: Opened, templates: readonly Template[]): Form {
 	if (opening.kind === "draft") return formFrom(opening.draft, templates);
 	let form: Form = { ...blankForm(), meetingId: opening.meeting?.id ?? null };
-	const template = opening.template;
+	const { template, meeting } = opening;
 	if (template) {
+		const bodyHtml = meeting ? fillMeetingBlanks(template.bodyHtml, meeting) : template.bodyHtml;
 		form = {
 			...form,
 			subject: template.subject,
-			text: bodyToTextResult(template.bodyHtml).text,
+			text: bodyToTextResult(bodyHtml).text,
 			templateKey: template.templateId,
 			...templateBinding(template),
 		};
