@@ -1,5 +1,5 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { dayText, daysBetween } from "@everyfield/contracts/common";
+import { churchClock, dayText, daysBetween } from "@everyfield/contracts/common";
 import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Alert02Icon,
@@ -116,11 +116,7 @@ export function timeLabel(eligibleAt: string, clock: Clock): string {
 	if (days <= 0 && minutes < 1) return "Just now";
 	if (days <= 0 && minutes < 60) return `${minutes} min ago`;
 	if (days <= 0) return `${Math.floor(minutes / 60)} h ago`;
-	if (days === 1)
-		return new Intl.DateTimeFormat("en-US", { timeZone: clock.zone, hour: "numeric", minute: "2-digit" })
-			.format(at)
-			.replace(" AM", " am")
-			.replace(" PM", " pm");
+	if (days === 1) return churchClock(eligibleAt, clock.zone);
 	const sameYear = day(at, clock.zone).slice(0, 4) === day(clock.now, clock.zone).slice(0, 4);
 	return new Intl.DateTimeFormat("en-US", {
 		timeZone: clock.zone,

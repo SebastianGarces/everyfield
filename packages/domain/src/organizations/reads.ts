@@ -176,6 +176,14 @@ export async function targetsFor(db: Database, viewer: Viewer, active: Set<strin
 		}));
 }
 
+export async function workspaceZone(db: Database, owner: { kind: "plant" | "organization"; id: string }) {
+	const [r] =
+		owner.kind === "plant"
+			? await db.select({ zone: t.plant.timezone }).from(t.plant).where(eq(t.plant.id, owner.id))
+			: await db.select({ zone: t.organization.timezone }).from(t.organization).where(eq(t.organization.id, owner.id));
+	return r?.zone ?? "UTC";
+}
+
 export async function subjectFacts(db: Database, viewer: Viewer) {
 	if (viewer.kind === "discovery" || viewer.kind === "account") {
 		const [a] = await db

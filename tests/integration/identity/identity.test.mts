@@ -173,6 +173,10 @@ test("AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a r
 	assert.ok(link);
 	const proof = new URL(link.text.split("\n")[2]!).searchParams.get("token");
 	assert.ok(proof);
+	assert.equal(
+		link.html.match(/<a data-email-action href="([^"]+)"[^>]*>Verify your email<\/a>/)?.[1]?.replaceAll("&amp;", "&"),
+		link.text.split("\n")[2],
+	);
 	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
 	assert.equal(
 		(await f.db.execute(querySql`SELECT email_verified FROM auth_user WHERE email=${email}`)).rows[0]!.email_verified,

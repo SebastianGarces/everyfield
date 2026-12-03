@@ -684,3 +684,92 @@ test("INV-lock-order: a link write locks its gate's account, seat and root, then
 			}
 		});
 });
+test("a church plant converted from Discovery shows each kept connection's approval in its own and the organization's history", async () => {
+	const onboarding = createOnboardingProducer({
+		relationships: (c, inputs) => sendOnboardingRelationships(c, inputs, S.mail),
+		async enqueue() {},
+	});
+	const d = await S.identity();
+	const [discovery] = (
+		await S.db.execute(sql`INSERT INTO discovery(account_id) VALUES(${sql.param(d.account)}) RETURNING id`)
+	).rows as { id: string }[];
+	const church = await S.tenant("sending_church"),
+		network = await S.tenant("sending_network"),
+		dropped = await S.tenant("sending_church"),
+		churchAdmin = await S.identity(church, "admin");
+	const links = new Map<string, string>();
+	for (const o of [church, network, dropped]) links.set(o.id, await S.affiliation(d.selected, o));
+	const revisions = async (id: string) =>
+		(
+			await S.db.execute(
+				sql`SELECT revision::text AS revision, consent_revision::text AS consent FROM affiliation WHERE id=${sql.param(id)}`,
+			)
+		).rows[0] as { revision: string; consent: string };
+	const kept = async (o: typeof church) => {
+		const id = links.get(o.id)!,
+			r = await revisions(id);
+		return {
+			relationshipId: id,
+			organization: o,
+			expectedRelationshipRevision: r.revision,
+			expectedConsentRevision: r.consent,
+			choices: {
+				people: false,
+				meetings: false,
+				tasks: false,
+				ministry_teams: false,
+				wiki: false,
+				activity: false,
+				shared_findings: false,
+			},
+		};
+	};
+	const q = S.command({
+		discoveryId: discovery!.id,
+		name: "Rivera Commons",
+		confirmed: true,
+		relationships: [await kept(church), await kept(network)],
+		ended: [
+			{
+				relationshipId: links.get(dropped.id)!,
+				organization: dropped,
+				expectedRelationshipRevision: (await revisions(links.get(dropped.id)!)).revision,
+			},
+		],
+	});
+	const converted = (await S.tx((c) =>
+		onboarding.convertDiscovery(
+			c,
+			{ session: d.session, selected: { kind: "account", id: accountId.parse(d.account) } },
+			q,
+		),
+	)) as { value: { status: "converted"; plant: typeof church } };
+	assert.equal(converted.value.status, "converted", JSON.stringify(converted));
+	const plant = converted.value.plant;
+	const approvals = async (actor: Awaited<ReturnType<typeof S.identity>>, scope: object) => {
+		const h = Q.relationshipHistoryResult.parse(await S.call("associations.getHistory", actor, scope));
+		if (h.status !== "available") return assert.fail(JSON.stringify(h));
+		return h.items.map((i) => ({
+			event: i.event,
+			organization: i.pair.organization.id,
+			subject: "subject" in i.pair ? i.pair.subject.id : null,
+			actor: i.actor,
+		}));
+	};
+	const approved = (organization: string) => ({
+		event: "approved",
+		organization,
+		subject: plant.id,
+		actor: { kind: "account", accountId: d.account },
+	});
+	assert.deepEqual(
+		(await approvals({ ...d, selected: plant }, { plant })).sort((a, b) =>
+			a.organization.localeCompare(b.organization),
+		),
+		[church.id, network.id].sort().map(approved),
+	);
+	assert.deepEqual(
+		(await approvals(churchAdmin, { organization: church })).filter((i) => i.subject === plant.id),
+		[approved(church.id)],
+	);
+});

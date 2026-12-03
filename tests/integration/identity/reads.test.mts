@@ -177,6 +177,23 @@ test("INV-reads: one lock-free statement reads the request session, its user and
 	assert.equal(await readRequestViewer(f.db, token), null);
 });
 
+test("the request viewer reads its church's time zone in the same one statement", async () => {
+	const s = await f.setup();
+	const { token } = (
+		await f.admin.execute<{ token: string }>(sql`SELECT token FROM auth_session WHERE id=${s.sender.session}`)
+	).rows[0]!;
+	const before = await readRequestViewer(f.db, token);
+	const owner = before?.viewer?.authority?.actor.context.owner;
+	assert.ok(owner && owner.kind !== "account", JSON.stringify(owner));
+	await f.admin.execute(
+		owner.kind === "plant"
+			? sql`UPDATE plant SET timezone='America/Chicago' WHERE id=${owner.id}::uuid`
+			: sql`UPDATE organization SET timezone='America/Chicago' WHERE id=${owner.id}::uuid`,
+	);
+	const request = await count(() => readRequestViewer(f.db, token));
+	assert.deepEqual([request.statements.length, request.value?.viewer?.zone], [1, "America/Chicago"]);
+});
+
 test("BUG-d77ac46e4: only Better Auth's exact signed session cookie yields a token; malformed values are refused, never thrown", () => {
 	const secret = "s".repeat(32),
 		token = "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6";
