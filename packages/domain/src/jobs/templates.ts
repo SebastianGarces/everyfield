@@ -22,7 +22,7 @@ function systemEmail(m: { title: string; lead: string; action: string; url: stri
 		`<!DOCTYPE html><html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
 		`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">` +
 		`<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->` +
-		`<style>@media (max-width:480px){.ef-card{padding:24px 20px !important}.ef-h1{font-size:24px !important}.ef-btn,.ef-btn a{display:block !important;width:100% !important;box-sizing:border-box}}</style>` +
+		`<style>@media (max-width:480px){.ef-card{padding:24px 20px !important}.ef-h1{font-size:24px !important}.ef-btn{width:100% !important}.ef-btn a{display:block !important}}</style>` +
 		`<title>${escapeHtml(m.title)}</title></head>` +
 		`<body style="margin:0;padding:0;background-color:#F4F2EE;font-family:${FONT};color:${INK};">` +
 		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F2EE" style="background-color:#F4F2EE;"><tr>` +
