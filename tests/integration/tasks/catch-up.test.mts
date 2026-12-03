@@ -65,7 +65,7 @@ async function seated(w: Workspace, role: "owner" | "admin" | "member") {
 }
 async function church() {
 	const w = await f.workspace();
-	await f.admin.execute(sql`UPDATE plant SET phase=1 WHERE id=${w.id}`);
+	await f.admin.execute(sql`UPDATE plant SET phase=1,onboarding_completed_at=clock_timestamp() WHERE id=${w.id}`);
 	return { w, owner: await seated(w, "owner"), admin: await seated(w, "admin"), member: await seated(w, "member") };
 }
 const revisionOf = async (w: Workspace) =>
