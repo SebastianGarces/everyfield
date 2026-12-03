@@ -329,7 +329,33 @@
 					},
 					"expect": [
 						{
-							"noText": "Steps from earlier phases, in case you want them. All optional. Mark what's done, skip what doesn't fit, or add anything you still want to do."
+							"role": "heading",
+							"name": "Catch up is for Owners and Admins"
+						},
+						{
+							"role": "link",
+							"name": "Back to Overview"
+						},
+						{
+							"noText": "Close Catch up"
+						}
+					]
+				},
+				{
+					"id": "nothing-due",
+					"reach": {
+						"persona": "owner",
+						"open": "/overview/catch-up",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Nothing to catch up on"
+						},
+						{
+							"role": "link",
+							"name": "Back to Overview"
 						},
 						{
 							"noText": "Close Catch up"

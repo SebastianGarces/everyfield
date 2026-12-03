@@ -193,6 +193,8 @@ test("An Owner or Admin with nothing due sees Nothing to catch up on and a link 
 	const text = view.text();
 	assert.ok(text.includes("Nothing to catch up on"), text);
 	assert.ok(!text.includes("Catch up is for Owners and Admins"));
-	assert.ok(view.byTag("A").some((a) => a.textContent.trim() === "Back to Overview" && a.getAttribute("href") === "/overview"));
+	assert.ok(
+		view.byTag("A").some((a) => a.textContent.trim() === "Back to Overview" && a.getAttribute("href") === "/overview"),
+	);
 	await view.unmount();
 });
