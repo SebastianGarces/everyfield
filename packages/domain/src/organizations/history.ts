@@ -17,6 +17,7 @@ import {
 	type Reader,
 } from "./core.ts";
 import type { WriteTx } from "../access/session.ts";
+import { seesLinkedPerson } from "../access/pipeline.ts";
 const historyRow = z.object({
 	id: eventId,
 	pair: Q.relationshipPair,
@@ -66,7 +67,24 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 							eq(tables.affiliation.organization_id, endpoint.id),
 							eq(tables.affiliation.sending_church_id, endpoint.id),
 						);
-	const links = await loadAffiliations(db, sql`${where} AND ${tables.affiliation.ended_at} IS NULL`);
+	const visible =
+		"organization" in scope
+			? sql`(${tables.affiliation.account_id} IS NULL OR ${seesLinkedPerson(actor, sql`${tables.affiliation.organization_id}`, sql`${tables.affiliation.account_id}`)})`
+			: sql`true`;
+	const residencyLeft =
+		"organization" in scope
+			? sql`(${tables.audit_event.kind}='remove' AND EXISTS(SELECT FROM residency_link r
+				WHERE r.id=${tables.audit_event.subject_id} AND r.affiliation_id=${tables.affiliation.id}))`
+			: sql`false`;
+	const linked =
+		"organization" in scope
+			? sql`(NOT EXISTS(SELECT FROM residency_link r WHERE r.affiliation_id=${tables.affiliation.id})
+				OR EXISTS(SELECT FROM residency_link r WHERE r.affiliation_id=${tables.affiliation.id} AND r.ended_at IS NULL))`
+			: sql`true`;
+	const links = await loadAffiliations(
+		db,
+		sql`${where} AND ${tables.affiliation.ended_at} IS NULL AND ${visible} AND ${linked}`,
+	);
 	const activeRelationships = links
 		.filter((a) => a.active)
 		.map((a) => projection(a))
@@ -77,7 +95,10 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 	const rows = await db
 		.select({
 			id: tables.audit_event.id,
-			pair: sql`${tables.audit_event.metadata}->'pair'`,
+			pair: sql`coalesce(${tables.audit_event.metadata}->'pair',jsonb_build_object('kind','discovery',
+				'accountId',${tables.affiliation.account_id},'organization',jsonb_build_object('kind','organization',
+				'id',${tables.affiliation.organization_id},
+				'organizationKind',(SELECT o.kind FROM organization o WHERE o.id=${tables.affiliation.organization_id}))))`,
 			reason: tables.audit_event.reason,
 			source_invitation_id: sql`${tables.audit_event.metadata}->>'sourceInvitationId'`,
 			kind: tables.audit_event.kind,
@@ -87,11 +108,15 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 			actor_token: tables.audit_event.actor_token,
 		})
 		.from(tables.audit_event)
-		.innerJoin(tables.affiliation, eq(tables.affiliation.id, tables.audit_event.subject_id))
+		.innerJoin(tables.affiliation, or(eq(tables.affiliation.id, tables.audit_event.subject_id), residencyLeft))
 		.where(
 			and(
 				where,
-				sql`${tables.audit_event.metadata} ? 'pair'`,
+				visible,
+				or(
+					and(eq(tables.affiliation.id, tables.audit_event.subject_id), sql`${tables.audit_event.metadata} ? 'pair'`),
+					residencyLeft,
+				),
 				q.after ? gt(tables.audit_event.id, q.after) : undefined,
 			),
 		)
