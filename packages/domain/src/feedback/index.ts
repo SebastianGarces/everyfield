@@ -132,6 +132,7 @@ function triageItem(row: Record<string, unknown>) {
 		status: row.status,
 		revision: row.revision,
 		submittedAt: row.at,
+		zone: row.zone ?? null,
 		author: { name: row.author_name ?? "Removed account", email: row.author_email ?? "" },
 		details: {
 			page: row.page_label,
@@ -154,7 +155,9 @@ const TRIAGE_COLUMNS = sql`f.id, f.category, f.description, f.status, f.revision
  f.app_version, (SELECT display_name FROM seat_identity(f.account_id)) AS author_name,
  (SELECT email FROM access_account_contact(f.account_id)) AS author_email, f.reference, f.publication_state,
  f.held_reason, f.issue_url, (SELECT m.state FROM mail m WHERE m.tenant_id=f.account_id
-  AND m.logical_key='feedback/'||f.id::text) AS mail_state`;
+  AND m.logical_key='feedback/'||f.id::text) AS mail_state, (SELECT coalesce(p.timezone, o.timezone) FROM seat s
+  LEFT JOIN plant p ON p.id=s.plant_id LEFT JOIN organization o ON o.id=s.organization_id
+  WHERE s.account_id=f.account_id AND coalesce(p.name, o.name)=f.church_label ORDER BY s.id LIMIT 1) AS zone`;
 
 async function replay(db: Pick<Database, "execute">, sender: FeedbackSender, requestKey: string) {
 	const [row] = await rows(

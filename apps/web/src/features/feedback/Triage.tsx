@@ -133,7 +133,7 @@ export function TriageList({
 											CATEGORY_NAME[item.category],
 											item.details.page ?? "Unknown page",
 											item.author.name,
-											dateLabel(item.submittedAt, zone),
+											dateLabel(item.submittedAt, item.zone ?? zone),
 										].join(" · ")}
 										<span className="mt-2 flex flex-wrap gap-2">
 											<Delivery item={item} setup={setup} />
@@ -205,7 +205,7 @@ export function TriageItem({ initial, setup }: { initial: TriageDetail; setup: P
 
 	const rows: [string, string | null][] = [
 		["From", `${initial.author.name} · ${initial.author.email}`],
-		["Sent", timeLabel(initial.submittedAt, zone)],
+		["Sent", timeLabel(initial.submittedAt, initial.zone ?? zone)],
 		["Page", d.page],
 		["Address", d.address],
 		["Church", d.church],
@@ -258,7 +258,7 @@ export function TriageItem({ initial, setup }: { initial: TriageDetail; setup: P
 									<span className="text-ink">
 										{STATUS_NAME[h.from]} → <b className="font-semibold">{STATUS_NAME[h.to]}</b> by {h.by}
 									</span>
-									<span className="text-text-3">{timeLabel(h.at, zone)}</span>
+									<span className="text-text-3">{timeLabel(h.at, initial.zone ?? zone)}</span>
 								</li>
 							))}
 						</ol>

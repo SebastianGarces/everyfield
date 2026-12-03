@@ -302,3 +302,12 @@ test("AC:CASE-ADM-001 a suspended or deleted account cannot send feedback", asyn
 		);
 	}
 });
+
+test("a triager reads each feedback in its sender's church zone, not the triager's own", async () => {
+	await admin.execute(sql`UPDATE plant SET timezone='America/Chicago' WHERE name='Harvest Point'`);
+	const sent = ok(await send(daniel, { description: "Sent after dinner" }));
+	const t = await authority(triager);
+	const detail = ok(await feedbackWriter["admin.get"](db, t, { feedbackId: sent.id }));
+	const listed = ok(await feedbackWriter["admin.list"](db, t, {})).items.find((i) => i.id === sent.id);
+	assert.deepEqual([detail.zone, listed?.zone], ["America/Chicago", "America/Chicago"]);
+});

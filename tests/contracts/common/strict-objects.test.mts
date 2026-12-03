@@ -24,6 +24,7 @@ const triage = {
 	status: "reviewed",
 	revision: "2",
 	submittedAt: AT,
+	zone: "America/Chicago",
 	author: { name: "Ann Lee", email: "ann@example.test" },
 	details: {
 		page: "People",
