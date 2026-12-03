@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { FONT, escapeHtml } from "@everyfield/contracts/communication";
 import { IDENTITY_LINK_SECONDS } from "@everyfield/contracts/identity";
+import { counted } from "@everyfield/contracts/common";
 const purpose = z.enum([
 	"password_reset",
 	"email_verification",
@@ -13,8 +14,7 @@ const INK = "#181D19";
 const DISPLAY = "'DM Serif Display',Georgia,'Times New Roman',serif";
 const FOOTER = "Everyfield · church planting, one step at a time";
 const IGNORE = "If you did not request this, you can ignore this email.";
-const hours = IDENTITY_LINK_SECONDS / 3600;
-const EXPIRY = `The link expires in ${hours} hour${hours === 1 ? "" : "s"}.`;
+const EXPIRY = `The link expires in ${counted(IDENTITY_LINK_SECONDS / 3600, "hour")}.`;
 
 function systemEmail(m: { title: string; lead: string; action: string; url: string; note: string; reason: string }) {
 	const url = escapeHtml(m.url);
