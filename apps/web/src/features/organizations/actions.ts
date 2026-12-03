@@ -1,5 +1,6 @@
 "use server";
 
+import { answerReceivedInvitationRequest } from "@everyfield/contracts/organizations";
 import { z } from "zod";
 import { command, sendCommand, residentOwner, type Reply } from "./mount";
 import {
@@ -38,6 +39,19 @@ export async function revokeAssociationInvitation(input: unknown) {
 	if (!w) return refused;
 	return command(w.mount, w.authority, w.viewer.selected, (tx, s, o) =>
 		w.mount.adapter["associations.revokeInvitation"](tx, s, o, input),
+	);
+}
+export async function answerReceivedInvitation(input: unknown) {
+	const w = await who();
+	const q = answerReceivedInvitationRequest.safeParse(input);
+	if (!w || !q.success) return refused;
+	const answer = q.data;
+	if (answer.input.decision === "accept")
+		return command(w.mount, w.authority, w.viewer.selected, (tx, s, o) =>
+			w.mount.adapter["associations.acceptInvitation"](tx, s, o, answer),
+		);
+	return command(w.mount, w.authority, w.viewer.selected, (tx, s, o) =>
+		w.mount.adapter["associations.declineInvitation"](tx, s, o, answer),
 	);
 }
 async function endAssociation(input: unknown) {

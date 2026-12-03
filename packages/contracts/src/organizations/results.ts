@@ -24,6 +24,7 @@ export const invitationResult = z.strictObject({
 	expiresAt: instant,
 	inviterDescription: z.string().trim().min(1).max(500),
 });
+export const receivedInvitation = invitationResult.extend({ sentAt: instant });
 export const expiredInvitationResult = z.strictObject({
 	status: z.literal("expired"),
 	pair: relationshipPair,

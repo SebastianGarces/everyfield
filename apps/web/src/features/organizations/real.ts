@@ -1,6 +1,7 @@
 import type { OrganizationOperations as Ops } from "@everyfield/contracts/organizations";
 import type { Reply } from "./mount";
 import {
+	answerReceivedInvitation,
 	endConnection,
 	inviteAssociation,
 	leaveResidency,
@@ -27,7 +28,7 @@ import { UNKNOWN_ACCOUNT } from "./model";
 import type { EndConnection } from "./EndDialog";
 import type { ReadDisclosure } from "./InviteDialog";
 import type { ReadConsent, SaveConsent } from "./Pipeline";
-import type { NameOf, OperationName, Run, SendInvitation, SendOperation } from "./port";
+import type { AnswerReceived, NameOf, OperationName, Run, SendInvitation, SendOperation } from "./port";
 import type { ReadResidency, SaveResidency } from "./Residency";
 import type { ReadSharing, SaveSharing } from "./Sharing";
 import type { SaveDiscoverySharing } from "./DiscoverySharing";
@@ -39,6 +40,11 @@ const ACTIONS: Actions = {
 	"residency.leave": leaveResidency,
 };
 
+export const answerReceived: AnswerReceived = async (command) => {
+	const reply = await answerReceivedInvitation(command);
+	if (reply.status === "refused") throw new Refusal(reply.code);
+	return reply.value;
+};
 export const readResidency: ReadResidency = loadResidency;
 export const saveResidency: SaveResidency = async (command) => {
 	const r = await saveResidencySharing(command);
@@ -95,6 +101,7 @@ export function createNames(initial: Record<string, string>) {
 		return {
 			history: r.history,
 			pending: r.pending,
+			received: r.received,
 			sharing: r.sharing,
 			discovery: r.discovery,
 			foundations: r.foundations,

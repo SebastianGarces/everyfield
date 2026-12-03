@@ -1,4 +1,4 @@
-import type { OrganizationOperations as Ops } from "@everyfield/contracts/organizations";
+import type { OrganizationOperations as Ops, RelationshipPair } from "@everyfield/contracts/organizations";
 import "server-only";
 import {
 	disclosureFor,
@@ -10,6 +10,7 @@ import {
 	readPipelineConsents,
 	readPlantSharing,
 	readSharedFoundations,
+	receivedFor,
 	residencyLinks,
 	scopeOf,
 	viewerOf,
@@ -35,25 +36,39 @@ export async function loadConnections(w: Who | null) {
 		return {
 			history: { status: "unavailable" as const },
 			pending: [],
+			received: [],
 			sharing: {},
 			discovery: {},
 			foundations: {},
 			names: {},
 		};
-	const [first, pending, sharing, discovery, foundations] = await Promise.all([
+	const [first, pending, received, sharing, discovery, foundations] = await Promise.all([
 		loadHistoryPage(w, null),
 		pendingFor(w.mount.db, w.viewer),
+		receivedFor(w.mount, w.authority, w.viewer),
 		readPlantSharing(w.mount.db, w.authority),
 		readDiscoverySharing(w.mount.db, w.authority),
 		readSharedFoundations(w.mount.db, w.authority),
 	]);
-	const extra = await namesFor(
-		w.mount.db,
-		w.viewer,
-		pending.map((p) => p.pair.organization.id),
-	);
-	return { history: first.page, pending, sharing, discovery, foundations, names: { ...first.names, ...extra } };
+	const extra = await namesFor(w.mount.db, w.viewer, [
+		...pending.map((p) => p.pair.organization.id),
+		...received.flatMap(receivedIds),
+	]);
+	return {
+		history: first.page,
+		pending,
+		received,
+		sharing,
+		discovery,
+		foundations,
+		names: { ...first.names, ...extra },
+	};
 }
+
+export const receivedIds = ({ pair }: { pair: RelationshipPair }) => [
+	pair.organization.id,
+	pair.kind === "discovery" ? pair.accountId : pair.subject.id,
+];
 
 export async function loadDisclosure(w: Who | null, pair: unknown) {
 	if (!w) return null;

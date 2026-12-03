@@ -10,6 +10,7 @@ import {
 	geographyReference,
 	OrganizationRefusal,
 	readAnswerableInvitation,
+	readReceivedInvitations,
 	refuse,
 	residencyLinks,
 	readSharingDisclosure,
@@ -214,6 +215,12 @@ export async function invitationFor(
 		readAnswerableInvitation(tx, s, o, { invitationId, proof }),
 	);
 	return reply.status === "ok" && reply.value.status !== "unavailable" ? reply.value : null;
+}
+
+export async function receivedFor(m: Mount, authority: RequestActor, viewer: Viewer) {
+	if (viewer.selected.kind !== "organization" || !viewer.canManage) return [];
+	const reply = await query(m, authority, viewer.selected, (tx, s, o) => readReceivedInvitations(tx, s, o));
+	return reply.status === "ok" ? reply.value : [];
 }
 
 export {
