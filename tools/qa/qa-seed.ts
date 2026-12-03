@@ -644,6 +644,32 @@ async function fill(
 		);
 		done.push(`person ${SHARED.name} in ${RIVERSIDE.name}`);
 	}
+	const harvest = await organizationRow("sending_network", ORGANIZATIONS[0].name);
+	if (
+		!(
+			await rows(
+				admin,
+				sql`SELECT 1 FROM relationship_invitation WHERE plant_id=${riverside} AND organization_id=${harvest.id}`,
+			)
+		).length
+	) {
+		const [plantRow] = await rows(admin, sql`SELECT revision::text AS r FROM plant WHERE id=${riverside}`);
+		const subject = { kind: "plant", id: riverside } as const;
+		const sender = (await sessionOf(QA_LOGINS.riverside)) as never;
+		await gatedTransaction(runtime, (tx) =>
+			organizations["associations.invite"](
+				tx,
+				sender,
+				subject as never,
+				{
+					requestKey: randomUUID(),
+					expectedRevision: plantRow!.r as string,
+					input: { pair: { kind: "plant", subject, organization: harvest }, recipientEmail: QA_LOGINS.network },
+				} as never,
+			),
+		);
+		done.push(`pending request from ${RIVERSIDE.name} to ${ORGANIZATIONS[0].name}`);
+	}
 
 	const m: Multiplication = {
 		admin,

@@ -8,6 +8,7 @@ import { Connections, type ConnectionsData } from "./Connections";
 import type { InviteTarget } from "./InviteDialog";
 import { PipelineAccessNote, PipelineTotals } from "./Pipeline";
 import {
+	answerReceived,
 	createNames,
 	readConsent,
 	readResidency,
@@ -69,6 +70,7 @@ export function RealSharing({ data }: { data: SharingPageData }) {
 					end={names.end}
 					readSharing={data.kind === "plant" ? { read: readSharing, save: saveSharingChoice } : undefined}
 					saveDiscovery={data.kind === "discovery" ? saveDiscovery : undefined}
+					answer={subject ? undefined : answerReceived}
 					aside={
 						data.prompts.length
 							? (relationship, reload) => {

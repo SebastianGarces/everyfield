@@ -21,11 +21,22 @@ import {
 	type SaveDiscoverySharing,
 	type SharedFoundations,
 } from "./DiscoverySharing";
-import type { History, NameOf, Invitation, Relationship, Run, SendInvitation } from "./port";
+import { ReceivedList } from "./Received";
+import type {
+	AnswerReceived,
+	History,
+	NameOf,
+	Invitation,
+	ReceivedInvitation,
+	Relationship,
+	Run,
+	SendInvitation,
+} from "./port";
 
 export type ConnectionsData = {
 	history: { status: "unavailable" } | History;
 	pending: Invitation[];
+	received: ReceivedInvitation[];
 	sharing: Record<string, SharingRow>;
 	discovery: Record<string, DiscoveryRow>;
 	foundations: Record<string, SharedFoundations>;
@@ -46,6 +57,7 @@ export function Connections({
 	saveDiscovery,
 	initial,
 	aside,
+	answer,
 }: {
 	side: Side;
 	load: () => Promise<ConnectionsData>;
@@ -61,6 +73,7 @@ export function Connections({
 	readSharing?: { read: ReadSharing; save: SaveSharing };
 	saveDiscovery?: SaveDiscoverySharing;
 	aside?: Aside;
+	answer?: AnswerReceived;
 }) {
 	const [status, setStatus] = useState("");
 	const fetch = useCallback(() => load(), [load]);
@@ -122,11 +135,25 @@ export function Connections({
 					</div>
 				}
 			>
-				{({ history, pending, sharing, discovery, foundations }) =>
+				{({ history, pending, received, sharing, discovery, foundations }) =>
 					history.status === "unavailable" ? (
 						<NotAvailable scope="section" />
 					) : (
 						<>
+							{answer && received.length > 0 ? (
+								<ReceivedList
+									requests={received}
+									nameOf={nameOf}
+									zone={zone}
+									answer={answer}
+									onAnswered={(text) => {
+										setStatus(text);
+										reload();
+									}}
+									onStale={reload}
+									stale={refreshing}
+								/>
+							) : null}
 							<ActiveList
 								side={side}
 								labelId={titleId}
