@@ -66,7 +66,6 @@ import {
 	choicesFor,
 	checkable,
 	emptyText,
-	clock,
 	consequence,
 	carryOver,
 	carryOverText,
@@ -137,7 +136,8 @@ import {
 	type Phase,
 	type Review,
 } from "./model.ts";
-import type { AppAssetPath } from "@everyfield/contracts/common";
+import { churchClock, type AppAssetPath } from "@everyfield/contracts/common";
+import { useChurchZone } from "@/components/church-zone";
 import { NativeImage } from "@/components/native";
 import { useRead } from "@/components/read";
 import { useLocalStore } from "@/components/store";
@@ -340,6 +340,7 @@ export function ReviewCard({
 	church: Church;
 }) {
 	const r = useReview(proposalId, seed, church);
+	const zone = useChurchZone();
 	const [reason, setReason] = useState("");
 	const [editing, setEditing] = useState<number | null>(null);
 	const [closes, setCloses] = useState(0);
@@ -388,7 +389,7 @@ export function ReviewCard({
 	const title = view === "loading" || view === "lost" ? (target ? `Change for ${target}` : "Prepared change") : h.title;
 	const meta =
 		view === "completed" && review?.approvedAt
-			? clock(review.approvedAt)
+			? churchClock(review.approvedAt, zone)
 			: view === "pending" && review && review.revision > 1
 				? `Revision ${review.revision}`
 				: null;
@@ -506,7 +507,7 @@ export function ReviewCard({
 						)}
 						{view === "pending" && !review.review.refusal && !review.stale ? (
 							<p className="text-xs text-text-3">
-								Nothing changes until you approve. Approve by {clock(review.expiresAt)}.
+								Nothing changes until you approve. Approve by {churchClock(review.expiresAt, zone)}.
 							</p>
 						) : null}
 					</div>

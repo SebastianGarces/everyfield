@@ -5,6 +5,7 @@ import {
 	organizationArticlesRequest,
 	sharingPromptDismissed,
 	sharingPromptsResult,
+	wikiSectionName,
 } from "@everyfield/contracts/wiki";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
@@ -24,6 +25,12 @@ const listRow = z.object({
 	editing: z.unknown(),
 });
 const json = (raw: unknown) => (typeof raw === "string" ? JSON.parse(raw) : raw);
+const sectionRows = z.array(z.object({ id: z.string(), key: z.string() }));
+const namedSections = (raw: unknown) =>
+	sectionRows
+		.parse(json(raw))
+		.map((s) => ({ id: s.id, name: wikiSectionName(s.key) ?? "Unnamed section" }))
+		.sort((a, b) => a.name.localeCompare(b.name, "en"));
 
 export function listOrganizationArticles(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	return runRead(async () => {
@@ -82,7 +89,7 @@ export function listOrganizationArticles(db: Database | Transaction, authority: 
 			organizationName: row.name,
 			canWrite,
 			articles: json(row.articles),
-			sections: json(row.sections),
+			sections: namedSections(row.sections),
 			editing: row.editing == null ? null : { ...json(row.editing), steps: stepList.parse(json(row.editing).steps) },
 		});
 	});

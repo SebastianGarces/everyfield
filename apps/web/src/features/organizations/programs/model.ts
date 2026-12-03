@@ -1,4 +1,4 @@
-import { counted } from "@everyfield/contracts/common";
+import { counted, localChurchTime } from "@everyfield/contracts/common";
 import type { SitePath } from "@everyfield/contracts/identity";
 import type { Lost } from "@everyfield/contracts/common";
 import {
@@ -43,9 +43,8 @@ export function readingHref(slug: string, source: "global" | "organization", org
 	return `${path}?source=${source === "global" ? "global" : encodeURIComponent(organizationId)}`;
 }
 
-const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
-export function formatMeeting(at: string, day: (value: string) => string) {
-	return `${day(at.slice(0, 10))} at ${time.format(new Date(`${at}Z`))}`;
+export function formatMeeting({ at, timezone }: { at: string; timezone: string }) {
+	return localChurchTime(at.slice(0, 10), at.slice(11, 16), timezone);
 }
 
 const ENDED = "This enrollment has already ended, so nothing was saved.";

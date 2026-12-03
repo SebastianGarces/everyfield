@@ -878,8 +878,11 @@ test("INV-qa-seed: each organization has one active connection to the church, ma
 	assert.deepEqual(
 		await query(`SELECT u.email, count(*)::int AS n FROM audit_event e JOIN account a ON a.id = e.actor_id
 			JOIN auth_user u ON u.id = a.auth_user_id JOIN invitation i ON i.id = e.subject_id
-			WHERE i.purpose IN ('plant_network', 'plant_church') AND e.kind = 'create' GROUP BY 1`),
-		[{ email: QA_LOGINS.owner, n: 4 }],
+			WHERE i.purpose IN ('plant_network', 'plant_church') AND e.kind = 'create' GROUP BY 1 ORDER BY 1`),
+		[
+			{ email: QA_LOGINS.owner, n: 4 },
+			{ email: QA_LOGINS.riverside, n: 1 },
+		],
 	);
 });
 
@@ -992,7 +995,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 			`${ORGS.network}, ${ORGS.network} admin seat, ` +
 			`connection ${ORGS.network}, ${ORGS.sending}, ${ORGS.sending} owner seat, connection ${ORGS.sending}, ` +
 			`login ${QA_LOGINS.riverside}, church Riverside (QA), onboarding Riverside (QA), person Ana Lee in Riverside (QA), ` +
-			`${MULTIPLICATION}, ` +
+			`pending request from Riverside (QA) to ${ORGS.network}, ${MULTIPLICATION}, ` +
 			"sending church Grace Fellowship (QA), affiliation with Grace Fellowship (QA), ",
 		`, ministry templates, owner timezone, 13 check-in weeks, ${DISCOVERY_PLANTER}, ${FIXTURE}.`,
 	]);
@@ -1598,7 +1601,12 @@ const refused = { refused: { code: "unavailable" } };
 
 test("INV-qa-seed: the multiplication example's parts are written once, and the second run writes none", async () => {
 	const { first, second } = await fresh();
-	assert.ok(first.includes(`person Ana Lee in Riverside (QA), ${MULTIPLICATION}, `), first);
+	assert.ok(
+		first.includes(
+			`person Ana Lee in Riverside (QA), pending request from Riverside (QA) to ${ORGS.network}, ${MULTIPLICATION}, `,
+		),
+		first,
+	);
 	assert.equal(second, "QA seed: the branch is already complete.");
 });
 

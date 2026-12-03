@@ -1,6 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { localChurchTime } from "../../../../packages/contracts/src/common/index.ts";
 import { sql } from "../../../../packages/db/src/query.ts";
 import { authorizeDigestMail, createDigestWorker, planDigests } from "../../../../packages/domain/src/jobs/digest.ts";
 import { authorizeNoticeMail, authorizeNotificationMail } from "../../../../packages/domain/src/jobs/notice-mail.ts";
@@ -11,10 +12,10 @@ import { ok } from "../../../support/fixture.mts";
 import { FUTURE, origin, rolesWorld, ROLES, type Role, type RolesWorld } from "./roles-world.mts";
 
 const feed = createNotificationProducer({ optOutKey: randomBytes(32) });
-const at = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" }).format(
-	new Date(`${FUTURE}T00:00:00Z`),
-);
-const PLANNING = ["New meeting: Welcome planning", `Welcome planning is on ${at} at 6:00 PM.`];
+const PLANNING = [
+	"New meeting: Welcome planning",
+	`Welcome planning is on ${localChurchTime(FUTURE, "18:00", "America/Chicago")}.`,
+];
 const APPROVED = ["Connection approved: Grace Austin", "Grace Austin is now connected with your church."];
 const SHARING = ["Sharing changed: Grace Austin", "What your church shares with Grace Austin changed."];
 const due = (title: string) => [`Task due: ${title}`, `"${title}" is assigned to you in Everyfield.`];

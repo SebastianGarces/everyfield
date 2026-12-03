@@ -69,9 +69,8 @@ export function criteriaOf(catalog: Catalog, phase: number, facts: unknown): c.A
 	);
 }
 
-const ANSWERED = { yes: "Answered yes", not_yet: "Answered not yet" } as const;
 const answerReading = (value: c.EvidenceFact["value"], asOf: c.EvidenceFact["value"]) =>
-	value === "yes" || value === "not_yet" ? `${ANSWERED[value]} as of ${String(asOf)}` : null;
+	value === "Yes" || value === "Not yet" ? `Answered ${value.toLowerCase()} as of ${String(asOf)}` : null;
 const named = (value: c.EvidenceFact["value"], asOf: c.EvidenceFact["value"], say: (name: string) => string) =>
 	typeof value === "string" ? `${say(value)} as of ${String(asOf)}` : null;
 const READINGS: Partial<Record<CriterionKey, (v: (key: string) => c.EvidenceFact["value"]) => string | null>> = {

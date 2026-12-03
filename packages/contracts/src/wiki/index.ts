@@ -390,7 +390,7 @@ export const organizationArticles = z.strictObject({
 			original: z.boolean(),
 		}),
 	),
-	sections: z.array(z.strictObject({ id: z.uuid(), key: z.string() })),
+	sections: z.array(z.strictObject({ id: z.uuid(), name: z.string() })),
 	editing: originalArticle
 		.extend({
 			articleId: z.uuid(),
@@ -429,3 +429,4 @@ export * from "./diagram.ts";
 export * from "./blocks.ts";
 export * from "./tree.ts";
 export * from "./pages.ts";
+export * from "./sections.ts";

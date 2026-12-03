@@ -1,7 +1,7 @@
 import "../runs-in/render.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { endProblem } from "../../../apps/web/src/features/organizations/programs/model.ts";
+import { endProblem, formatMeeting } from "../../../apps/web/src/features/organizations/programs/model.ts";
 import { removedLines } from "../../../apps/web/src/features/organizations/data/model.ts";
 
 const refused = (code: "conflict" | "enrollment_ended" | "unavailable") => ({
@@ -43,4 +43,10 @@ test("a removal counts withdrawn enrollments apart from those in progress", () =
 	};
 	const lines = removedLines({ removed } as Parameters<typeof removedLines>[0]);
 	assert.deepEqual(lines.slice(2), ["1 enrollment in progress", "2 withdrawn enrollments"]);
+});
+
+test("an enrollment's next meeting reads in church time with a short zone, never the IANA name", () => {
+	const text = formatMeeting({ at: "2026-12-09T19:00:00", timezone: "America/Chicago" });
+	assert.match(text, /^Wed Dec 9(, 2026)? · 7:00 PM CT$/);
+	assert.doesNotMatch(text, /America/);
 });

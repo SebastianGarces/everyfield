@@ -147,14 +147,14 @@ test("AC:PI-PURPOSE-001 the model input and the draft hold counts and dates of i
 		interviews.map((f) => [f.key, f.value]),
 		[
 			["humanRecords.interviews", 2],
-			["humanRecords.interviewsLatestOn", c.day(-10)],
+			["humanRecords.interviewsLatestOn", dayText(c.day(-10), { weekday: "short" })],
 			["humanRecords.fourCs", 2],
-			["humanRecords.fourCsLatestOn", c.day(-10)],
+			["humanRecords.fourCsLatestOn", dayText(c.day(-10), { weekday: "short" })],
 		],
 	);
 	const positives = (await view(H)).current!.positives.map((p) => p.body);
 	assert.ok(
-		positives.includes(`2 interviews recorded, latest ${dayText(c.day(-10), { year: "never" })}.`),
+		positives.includes(`2 interviews recorded, latest ${dayText(c.day(-10), { weekday: "short" })}.`),
 		positives.join(" | "),
 	);
 });

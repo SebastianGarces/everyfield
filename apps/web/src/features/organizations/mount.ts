@@ -10,9 +10,11 @@ import {
 	geographyReference,
 	OrganizationRefusal,
 	readAnswerableInvitation,
+	readReceivedInvitations,
 	refuse,
 	residencyLinks,
 	readSharingDisclosure,
+	workspaceZone,
 	type Kind,
 	type OrganizationEffects,
 	type Viewer,
@@ -134,6 +136,9 @@ export async function viewerOf(): Promise<
 	};
 }
 
+export const workspaceZoneOf = (owner: { kind: "plant" | "organization"; id: string }) =>
+	workspaceZone(current().db, owner);
+
 export const ownResidencyLinks = cache(async () => {
 	const who = await viewerOf();
 	return who.kind === "viewer" ? residencyLinks(who.mount.db, who.viewer) : [];
@@ -210,6 +215,12 @@ export async function invitationFor(
 		readAnswerableInvitation(tx, s, o, { invitationId, proof }),
 	);
 	return reply.status === "ok" && reply.value.status !== "unavailable" ? reply.value : null;
+}
+
+export async function receivedFor(m: Mount, authority: RequestActor, viewer: Viewer) {
+	if (viewer.selected.kind !== "organization" || !viewer.canManage) return [];
+	const reply = await query(m, authority, viewer.selected, (tx, s, o) => readReceivedInvitations(tx, s, o));
+	return reply.status === "ok" ? reply.value : [];
 }
 
 export {

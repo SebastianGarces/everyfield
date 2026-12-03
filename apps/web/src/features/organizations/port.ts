@@ -1,8 +1,10 @@
 import type {
 	OrganizationOperations,
+	answerReceivedInvitationRequest,
 	RelationshipPair,
 	expiredInvitationResult,
 	invitationResult,
+	receivedInvitation,
 	relationshipHistoryResult,
 	relationshipProjection,
 	sharingChoices,
@@ -21,6 +23,7 @@ export type SendInvitation = <K extends SendOperation>(operation: K, input: Ops[
 
 export type Relationship = z.infer<typeof relationshipProjection>;
 export type Invitation = z.infer<typeof invitationResult>;
+export type ReceivedInvitation = z.infer<typeof receivedInvitation>;
 export type ExpiredInvitation = z.infer<typeof expiredInvitationResult>;
 export type Disclosure = z.infer<typeof sharingDisclosure>;
 export type Choices = z.infer<typeof sharingChoices>;
@@ -33,3 +36,7 @@ export type { RelationshipPair };
 export type NameOf = (
 	endpoint: { kind: "account"; id: string } | { kind: "plant" | "organization"; id: string },
 ) => string;
+
+export type AnswerReceived = (
+	command: z.input<typeof answerReceivedInvitationRequest>,
+) => Promise<Ops["associations.acceptInvitation"]["output"] | Ops["associations.declineInvitation"]["output"]>;

@@ -87,7 +87,7 @@ test("every next step opens a page that exists, and follow-ups open the follow-u
 test("fact values and trend cells read as words, Unknown and Not measured never as zero", () => {
 	assert.equal(factText(null), "Unknown");
 	assert.equal(factText(0), "0");
-	assert.equal(factText("2026-11-02"), "Nov 2, 2026");
+	assert.equal(factText("2026-11-02"), "Mon, Nov 2, 2026");
 	assert.equal(factText("not_met"), "Not met");
 	assert.equal(factText([18, 16]), "18, 16");
 	assert.equal(trendText({ state: "not_measured" }), "Not measured");

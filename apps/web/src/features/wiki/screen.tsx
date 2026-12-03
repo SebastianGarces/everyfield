@@ -15,7 +15,14 @@ import {
 	PageHeader,
 	StatePanel,
 } from "@everyfield/ui/controls";
-import { articlePath, humanCredit, PHASE_NAME, stepsAround, type Step } from "@everyfield/contracts/wiki";
+import {
+	articlePath,
+	humanCredit,
+	PHASE_NAME,
+	stepsAround,
+	type Step,
+	wikiSectionName,
+} from "@everyfield/contracts/wiki";
 import { Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import {
@@ -35,7 +42,7 @@ import { ArticleFeedback } from "./feedback.tsx";
 import { OriginalBadge } from "./badge.tsx";
 import { WikiSharingCard } from "./prompt-card.tsx";
 import type { OrganizationArticles } from "@everyfield/contracts/wiki";
-import { type ArticleVersion, articleBlocks, editPath, percentLabel, sectionLabel, type Listed } from "./model.ts";
+import { type ArticleVersion, articleBlocks, editPath, percentLabel, type Listed } from "./model.ts";
 import { ArticleBody } from "./prose.tsx";
 import { SuggestedTasks } from "../tasks/Suggested.tsx";
 import type { WikiPageData } from "./server.ts";
@@ -365,7 +372,7 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 								<div className="mx-auto mb-6 flex max-w-[700px] flex-col gap-2 border-b border-line pb-5">
 									<div className="flex flex-wrap items-center gap-2 text-sm text-text-2">
 										<OriginalBadge by={article.article.originalBy} />
-										<span>{sectionLabel(article.article.sectionKey)}</span>
+										<span>{wikiSectionName(article.article.sectionKey)}</span>
 									</div>
 									{article.article.excerpt ? <p className="text-text-2">{article.article.excerpt}</p> : null}
 								</div>

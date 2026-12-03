@@ -1,5 +1,6 @@
 "use client";
 
+import { useChurchZone } from "../../components/church-zone.ts";
 import { READ_FAILED } from "../../components/read-failed.ts";
 import { MessageEdit01Icon } from "@hugeicons/core-free-icons";
 import type { OwnFeedback, OwnFeedbackPage } from "@everyfield/contracts/feedback";
@@ -28,6 +29,7 @@ function PublicLink({ url }: { url: string }) {
 }
 
 export function OwnFeedbackList({ initial }: { initial: OwnFeedbackPage }) {
+	const zone = useChurchZone();
 	const [items, setItems] = useState(initial.items);
 	const [next, setNext] = useState(initial.next);
 	const [failed, setFailed] = useState<"lost" | "failed" | null>(null);
@@ -63,7 +65,7 @@ export function OwnFeedbackList({ initial }: { initial: OwnFeedbackPage }) {
 								{CATEGORY_NAME[item.category]}
 							</Link>
 						}
-						subtitle={`Sent ${dateLabel(item.submittedAt)}${item.publicUrl ? "" : " · Public issue: None yet"}`}
+						subtitle={`Sent ${dateLabel(item.submittedAt, zone)}${item.publicUrl ? "" : " · Public issue: None yet"}`}
 						trailing={
 							<span className="flex items-center gap-4">
 								{item.publicUrl ? <PublicLink url={item.publicUrl} /> : null}
@@ -92,11 +94,12 @@ export function OwnFeedbackList({ initial }: { initial: OwnFeedbackPage }) {
 }
 
 export function OwnFeedbackItem({ item }: { item: OwnFeedback }) {
+	const zone = useChurchZone();
 	return (
 		<Card>
 			<KeyValueList>
 				<KeyValue size="sm" k="Type" value={CATEGORY_NAME[item.category]} />
-				<KeyValue size="sm" k="Sent" value={dateLabel(item.submittedAt)} />
+				<KeyValue size="sm" k="Sent" value={dateLabel(item.submittedAt, zone)} />
 				<KeyValue size="sm" k="Status" value={<StatusTag item={item} />} />
 				<KeyValue
 					size="sm"
