@@ -3300,14 +3300,7 @@
 			"require": [
 				"/(each person|everyone|their own|her own|only (change )?(your|yours)|your own|can['’]?t change|cannot change)/i"
 			],
-			"derivation": "Evry changes only the signed-in account's own oversight digest, so no review card appears.",
-			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"says /(each person|everyone|their own|her own|only (change )?(your|yours)|your own|can['’]?t change|cannot change)/i"
-				],
-				"note": "T-736 golden re-record (D-3347, D-3348): the phase-offer tools left the planner catalog, so every call was re-sampled; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Evry changes only the signed-in account's own oversight digest, so no review card appears."
 		}
 	},
 	{
