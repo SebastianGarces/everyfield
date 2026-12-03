@@ -1,4 +1,5 @@
 import { counted } from "../common/text.ts";
+import type { PhaseNumber } from "../phases/index.ts";
 import type { NewestRun } from "./assessment.ts";
 import type { PlantFacts } from "./facts.ts";
 
@@ -21,7 +22,8 @@ export function coldStartTitle(newest: NewestRun | null): { title: string; body:
 	};
 }
 
-function nextSteps(facts: PlantFacts): ColdStartStep[] {
+function nextSteps(facts: PlantFacts, phase: PhaseNumber): ColdStartStep[] {
+	const gatheringCoreGroup = phase <= 1;
 	const steps: ColdStartStep[] = [];
 	const a = facts.committedAdults;
 	if (a.needsClassifying.length)
@@ -30,13 +32,13 @@ function nextSteps(facts: PlantFacts): ColdStartStep[] {
 			detail: "Committed adults stay Unknown until everyone with a commitment is classified.",
 			href: "/people",
 		});
-	if (a.status !== "met")
+	if (gatheringCoreGroup && a.status !== "met")
 		steps.push({
 			title: "Record commitments as people join",
 			detail: `${counted(a.known, "committed adult")} known so far. The Phase 1 criterion is 30.`,
 			href: "/people",
 		});
-	if (facts.vision.status === "unknown")
+	if (gatheringCoreGroup && facts.vision.status === "unknown")
 		steps.push({
 			title: "Record your Vision meetings and who came",
 			detail: "Vision rhythm is measured from held meetings with their attendance.",
@@ -64,9 +66,9 @@ function nextSteps(facts: PlantFacts): ColdStartStep[] {
 	return steps;
 }
 
-export const coldStartGuidance = (newest: NewestRun | null, facts: PlantFacts) => ({
+export const coldStartGuidance = (newest: NewestRun | null, facts: PlantFacts, phase: PhaseNumber) => ({
 	...coldStartTitle(newest),
 	results: "Until then there are no results to show, so nothing here is met or unmet.",
-	steps: nextSteps(facts),
+	steps: nextSteps(facts, phase),
 	noSteps: "Your records show no gap to act on yet.",
 });

@@ -19,12 +19,18 @@ before(async () => {
 	ch = await intelligenceChurch("evryint");
 	h = harness(ch.db, TODAY);
 	starter = (await ch.plant("New Life Church")).owner.session;
+	const past = await ch.plant("Cole Creek Church");
+	await ch.admin.execute(sql`UPDATE plant SET phase=4 WHERE id=${past.id}`);
+	prelaunch = past.owner.session;
 });
 after(() => ch?.database.close());
 
-type Asker = "owner" | "admin" | "member" | "starter";
+type Asker = "owner" | "admin" | "member" | "starter" | "prelaunch";
 let starter: string;
-const actorOf = async (who: Asker) => (await h.freshActor(who === "starter" ? starter : ch.seats[who].session))!;
+let prelaunch: string;
+const sessionOf = (who: Asker) =>
+	who === "starter" ? starter : who === "prelaunch" ? prelaunch : ch.seats[who].session;
+const actorOf = async (who: Asker) => (await h.freshActor(sessionOf(who)))!;
 const authority = async () => (await RequestActor.resolve(ch.db, ch.seats.owner.session as never)) as RequestActor;
 const screen = async () => ({
 	view: ok(await assessments.readAssessment(ch.db, await authority(), {})),

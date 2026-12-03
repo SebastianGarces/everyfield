@@ -682,7 +682,7 @@ function CitationBody({ view }: { view: CitationView }) {
 }
 
 function ColdStart({ view, facts }: { view: AssessmentView; facts: PlantFacts }) {
-	const { title, body, results, steps, noSteps } = coldStartGuidance(view.newest, facts);
+	const { title, body, results, steps, noSteps } = coldStartGuidance(view.newest, facts, view.currentPhase);
 	return (
 		<div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
 			<Card as="section" data-cold-start={view.newest?.state ?? "not_generated"}>

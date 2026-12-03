@@ -208,7 +208,7 @@ test("AC:PI-CASE-025 cold-start guidance is the screen's own title, body and ste
 	const matches = async () => {
 		const view = ok(await assessments.readAssessment(ch.db, plant.actor, {})) as c.AssessmentView;
 		const measured = ok(await facts.readFactsSinceRun(ch.db, plant.actor));
-		const screen = c.coldStartGuidance(view.newest, (measured as { facts: c.PlantFacts }).facts);
+		const screen = c.coldStartGuidance(view.newest, (measured as { facts: c.PlantFacts }).facts, view.currentPhase);
 		const got = await read(readColdStartGuidance, actor);
 		assert.deepEqual(
 			[got.facts?.title, got.facts?.body, got.facts?.results, got.facts?.noSteps],
@@ -246,7 +246,7 @@ test("AC:PI-CASE-025 cold-start guidance is the screen's own title, body and ste
 		attestations: [],
 	};
 	assert.deepEqual(
-		[c.coldStartGuidance(null, full).steps, c.coldStartGuidance(null, full).noSteps],
+		[c.coldStartGuidance(null, full, 1).steps, c.coldStartGuidance(null, full, 1).noSteps],
 		[[], "Your records show no gap to act on yet."],
 	);
 });

@@ -12,7 +12,7 @@ import {
 } from "../../../apps/web/src/features/intelligence/assessment-model.ts";
 import { facts } from "./views-fixture.mjs";
 
-const nextSteps = (measured) => coldStartGuidance(null, measured).steps;
+const nextSteps = (measured) => coldStartGuidance(null, measured, 1).steps;
 
 test("AC:PI-CASE-025 cold start says not prepared, on its way or couldn't be prepared, never a result", () => {
 	assert.equal(coldStartTitle(null).title, "Your first assessment hasn't been prepared yet");
