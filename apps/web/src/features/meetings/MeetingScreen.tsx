@@ -761,7 +761,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 									setData((d) => ({ ...d, meeting: { ...d.meeting, agenda, revision: agenda.revision } }))
 								}
 							/>
-							<NotesCard notes={m.notes} />
+							<NotesCard notes={m.notes} canWrite={canWrite} />
 						</aside>
 					</div>
 				</FixedFrame>
@@ -1015,7 +1015,7 @@ function CardsSummary({ guests, cards }: { guests: GuestRow[] | null; cards: Mee
 	);
 }
 
-function NotesCard({ notes }: { notes: string | null }) {
+function NotesCard({ notes, canWrite }: { notes: string | null; canWrite: boolean }) {
 	return (
 		<Card as="section" aria-labelledby="notes-title">
 			<CardHeader>
@@ -1026,7 +1026,9 @@ function NotesCard({ notes }: { notes: string | null }) {
 			{notes ? (
 				<p className="text-md whitespace-pre-line text-text-2">{notes}</p>
 			) : (
-				<p className="text-md text-text-3">No notes. Add them with Edit.</p>
+				<p className="text-md text-text-3">
+					{canWrite ? "No notes. Add them with Edit." : "No notes for this meeting."}
+				</p>
 			)}
 		</Card>
 	);

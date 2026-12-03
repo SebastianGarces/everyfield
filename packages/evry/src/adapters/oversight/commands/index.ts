@@ -21,7 +21,7 @@ const target = (actor: EvryActor, label: string) => ({ kind: "organization", id:
 export const requestRefresh = approvedNow({
 	operation: "organizationIntelligence.requestRefresh",
 	description:
-		"Propose a new Network Intelligence run from what linked plants share now, as the page's Refresh makes. Give plantId (from oversight.listPlants) when the user asked to refresh one plant's assessment: the card says this refreshes Network Intelligence and that only that plant can ask for its own assessment. Owner or Admin. Nothing runs until the user approves",
+		"Propose a new Network Intelligence run from what linked church plants share now, as the page's Refresh makes. Give plantId (from oversight.listPlants) when the user asked to refresh one church plant's assessment: the card says this refreshes Network Intelligence and that only that church plant can ask for its own assessment. Owner or Admin. Nothing runs until the user approves",
 	input: z.strictObject({ plantId: rowId.optional() }),
 	async review(actor, value, { db }) {
 		const view = await readIntelligence(db, actor.authority, { level: "portfolio", runId: null });
@@ -36,7 +36,7 @@ export const requestRefresh = approvedNow({
 					{
 						field: "networkIntelligence",
 						before: view.run ? `Latest run, ${runText(view.run.ranAt, view.timeZone)}` : "No run yet",
-						after: "A new run, from what plants share now",
+						after: "A new run, from what church plants share now",
 					},
 				],
 				notes: [
@@ -93,7 +93,7 @@ export const submitFeedback = approvedNow({
 					},
 				],
 				notes: [
-					`Group: ${found.place}. Plants: ${pattern.plants.map((p) => p.name).join(", ")}. Your rating of this pattern in the run of ${runText(found.ranAt, found.timeZone)}. It changes nothing in Network Intelligence.`,
+					`Group: ${found.place}. Church plants: ${pattern.plants.map((p) => p.name).join(", ")}. Your rating of this pattern in the run of ${runText(found.ranAt, found.timeZone)}. It changes nothing in Network Intelligence.`,
 				],
 				...(pattern.rating === value.rating && {
 					refusal: "You already rated this pattern that way, so nothing would change.",

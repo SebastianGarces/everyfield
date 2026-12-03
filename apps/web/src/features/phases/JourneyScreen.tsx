@@ -48,6 +48,7 @@ import {
 	isPending,
 	pendingDeclaration,
 	pendingMove,
+	phaseText,
 	POST_LAUNCH_MEASURES,
 	REASON_MESSAGE,
 	refusalMessage,
@@ -86,7 +87,7 @@ export function JourneyScreen({ history, catalog, readiness, facts, launchDates,
 	const [lost, setLost] = useState<LostAttempts>({ move: null, declare: null });
 	const keys = useRef<ReturnType<typeof requestKeys> | null>(null);
 	const keysNow = () => (keys.current ??= requestKeys(() => crypto.randomUUID()));
-	const phase = atPhase(catalog.phases, journey.state.phase, "catalog entry");
+	const phase = journey.state.phase;
 	const currentReadiness = atPhase(readiness, journey.state.phase, "readiness");
 	const actor = { accountId: viewer.accountId, displayName: viewer.name } as JourneyEntry["actor"];
 	const busy = journey.entries.some(isPending);
@@ -158,8 +159,8 @@ export function JourneyScreen({ history, catalog, readiness, facts, launchDates,
 				<Card>
 					<CardHeader>
 						<CardHeading>
-							<CardTitle>Phase {phase.phase}</CardTitle>
-							<CardDescription>{phase.name}</CardDescription>
+							<CardTitle>Phase {phase}</CardTitle>
+							<CardDescription>{SHORT_NAME[phase]}</CardDescription>
 						</CardHeading>
 						<CardActions>
 							<Button variant="outline" size="sm" disabled={busy} onClick={openMove}>
@@ -409,7 +410,7 @@ function Phases({ catalog, current }: { catalog: Catalog; current: PhaseNumber }
 					>
 						<p className="flex items-baseline justify-between gap-2">
 							<span className="font-semibold text-ink">
-								{p.phase} · {p.name}
+								{p.phase} · {SHORT_NAME[p.phase]}
 							</span>
 							{p.phase === current ? <span className="text-xs font-semibold text-green-700">Current</span> : null}
 						</p>
@@ -451,7 +452,7 @@ function Phases({ catalog, current }: { catalog: Catalog; current: PhaseNumber }
 const phaseOptions = (catalog: Catalog, current?: PhaseNumber) =>
 	catalog.phases.map((p) => ({
 		value: String(p.phase),
-		label: `Phase ${p.phase} · ${p.name}${p.phase === current ? " (current)" : ""}`,
+		label: `${phaseText(p.phase)}${p.phase === current ? " (current)" : ""}`,
 	}));
 
 function MoveDialog({
@@ -486,9 +487,8 @@ function MoveDialog({
 					<DialogBody className="flex flex-col gap-5">
 						{draft.changed ? (
 							<Alert role="alert" tone="warning">
-								Someone changed this church while you were reviewing. It is now in Phase {draft.changed.phase} ·{" "}
-								{atPhase(catalog.phases, draft.changed.phase, "catalog entry").name}. Your reason is kept. Check the
-								move and try again.
+								Someone changed this church while you were reviewing. It is now in {phaseText(draft.changed.phase)}.
+								Your reason is kept. Check the move and try again.
 							</Alert>
 						) : null}
 						<Field label="Move to">

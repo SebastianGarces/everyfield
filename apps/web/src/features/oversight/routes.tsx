@@ -12,8 +12,8 @@ import { intelligenceWords } from "./model.ts";
 import { DirectoryScreen, IntelligenceScreen, PlantScreen, RosterScreen, SendingChurchScreen } from "./screens.tsx";
 
 const hidden = { robots: { index: false, follow: false } } as const;
-export const networkMetadata: Metadata = { title: "Plants", ...hidden };
-export const plantMetadata: Metadata = { title: "Plant", ...hidden };
+export const networkMetadata: Metadata = { title: "Church plants", ...hidden };
+export const plantMetadata: Metadata = { title: "Church plant", ...hidden };
 export const rosterMetadata: Metadata = { title: "Sending churches", ...hidden };
 export const sendingChurchMetadata: Metadata = { title: "Sending church", ...hidden };
 

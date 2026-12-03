@@ -50,6 +50,7 @@ const SETUP: Record<string, () => Promise<void>> = {
 	redeemerGrows: () => ch.redeemerGrows(),
 	harvestRegionCorrected: () => ch.harvestRegionCorrected(),
 	meetingsHeld: () => ch.meetingsHeld(),
+	harvestTaskOverdue: () => ch.harvestTaskOverdue(),
 	churchLinked: () => ch.churchLinked(),
 	unreleasedRun: async () => {
 		const harvest = ch.plants["Harvest Point"]!;
@@ -147,7 +148,7 @@ const SETTLED: Record<string, (got: Got) => Promise<void>> = {
 			["Harvest Point"],
 		);
 		assert.equal(dfw.patterns.length, 0);
-		assert.ok(got.answer.includes(`Plants in this group: ${link("Harvest Point")}`));
+		assert.ok(got.answer.includes(`Church plants in this group: ${link("Harvest Point")}`));
 		assert.ok(got.answer.includes(`Regions from ${region.geographyReleases[0]!.credit}.`));
 		assert.ok(
 			got.answer.includes(`- ${link("Redeemer Church")} still counts in Texas, United States and Whole portfolio.`),
@@ -176,7 +177,7 @@ const SETTLED: Record<string, (got: Got) => Promise<void>> = {
 		const [whole] = (await view("portfolio")).groups;
 		assert.ok(
 			got.answer.includes(
-				`Plants in this group: ${whole!.rows.map((r) => link(r.name) + (r.status === "shared" ? "" : " (Not shared)")).join(", ")}`,
+				`Church plants in this group: ${whole!.rows.map((r) => link(r.name) + (r.status === "shared" ? "" : " (Not shared)")).join(", ")}`,
 			),
 		);
 		assert.ok(whole!.rows.some((r) => r.name === "Grace Tulsa"));
@@ -185,7 +186,7 @@ const SETTLED: Record<string, (got: Got) => Promise<void>> = {
 		const us = (await view("country")).groups.find((g) => g.key === "US")!;
 		assert.ok(
 			got.answer.includes(
-				`Plants in this group: ${us.rows.map((r) => link(r.name) + (r.status === "shared" ? "" : " (Not shared)")).join(", ")}`,
+				`Church plants in this group: ${us.rows.map((r) => link(r.name) + (r.status === "shared" ? "" : " (Not shared)")).join(", ")}`,
 			),
 		);
 		const texas = (await view("state")).groups.find((g) => g.label === "Texas")!;
@@ -245,7 +246,7 @@ const SETTLED: Record<string, (got: Got) => Promise<void>> = {
 		const text = C.patternText(texas.patterns[0]!);
 		assert.ok(
 			got.answer.includes(
-				`- **${text.title}**: ${text.lines.join(" ")} Plants: ${link("Harvest Point")}, ${link("Redeemer Church")}.`,
+				`- **${text.title}**: ${text.lines.join(" ")} Church plants: ${link("Harvest Point")}, ${link("Redeemer Church")}.`,
 			),
 		);
 	},

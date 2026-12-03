@@ -226,7 +226,7 @@ flowchart LR
   rail -- "Connections" --> f14s7
   links -.-> f14s8
   links -.-> f14s9
-  rail -- "Plants" --> f15s0
+  rail -- "Church plants" --> f15s0
   f15s0 --> f15s1
   f15s0 --> f15s2
   rail -- "Overview" --> f16s0
