@@ -1,5 +1,6 @@
 "use client";
-import { type Outcome, lost } from "@everyfield/contracts/common";
+import { churchTime, type Outcome, lost } from "@everyfield/contracts/common";
+import { useChurchZone } from "../../components/church-zone.ts";
 
 import {
 	Button,
@@ -28,6 +29,7 @@ export const ownSuppression = createRead(() => readOwnSuppression(), {
 });
 
 export function Address() {
+	const zone = useChurchZone();
 	const keys = useKeys();
 	const reasonRef = useRef<HTMLInputElement>(null);
 	const read = useRead(ownSuppression);
@@ -143,7 +145,7 @@ export function Address() {
 								{report.restores.map((restore) => (
 									<li key={restore.at} className="flex flex-col gap-0.5 rounded-md bg-surface px-4 py-3">
 										<p className="text-sm text-text-2">
-											<time dateTime={restore.at}>{restoredOn(restore.at)}</time> · Restored by{" "}
+											<time dateTime={restore.at}>{churchTime(restore.at, zone)}</time> · Restored by{" "}
 											{restore.actorName ?? "a person with no name on record"}
 										</p>
 										<p className="text-md text-ink">{restore.reason}</p>
@@ -156,8 +158,4 @@ export function Address() {
 			) : null}
 		</Card>
 	);
-}
-
-function restoredOn(iso: string): string {
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 }

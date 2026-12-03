@@ -1,5 +1,6 @@
 "use client";
 
+import { churchTime } from "@everyfield/contracts/common";
 import type { History } from "@everyfield/contracts/launch";
 import {
 	Button,
@@ -31,16 +32,6 @@ export function LaunchHistory({ today }: { today: string }) {
 		setError(refusalMessage(r));
 	}
 
-	const at = (instant: string, timeZone: string) =>
-		new Intl.DateTimeFormat("en-US", {
-			timeZone,
-			month: "short",
-			day: "numeric",
-			year: "numeric",
-			hour: "numeric",
-			minute: "2-digit",
-		}).format(new Date(instant));
-
 	return (
 		<Card className="mt-5" aria-labelledby="launch-history">
 			<CardHeader>
@@ -71,7 +62,7 @@ export function LaunchHistory({ today }: { today: string }) {
 										</p>
 									))}
 									<p className="mt-1 text-xs text-text-3">
-										{actorText(e)} · {at(e.at, history.timeZone)}
+										{actorText(e)} · {churchTime(e.at, history.timeZone, Number(today.slice(0, 4)))}
 									</p>
 								</li>
 							);

@@ -28,6 +28,7 @@ export async function ProductFrameLayout({
 			settings={settings}
 			settingsDialog={settingsDialog}
 			residency={residency}
+			churchZone={v.status === "active" ? v.zone : "UTC"}
 			discovery={v.discovery}
 			evryAvailable={evryAvailable(serverEnv())}
 		>

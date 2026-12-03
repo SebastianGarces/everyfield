@@ -116,8 +116,8 @@ export function IntelligenceBody({ initial, words }: { initial: IntelligenceView
 						))
 					) : (
 						<Card>
-							<EmptyState icon={UserGroupIcon} title="No plants in this run" headingLevel="h3">
-								No plant was linked to you when this run read your portfolio.
+							<EmptyState icon={UserGroupIcon} title="No church plants in this run" headingLevel="h3">
+								No church plant was linked to you when this run read your portfolio.
 							</EmptyState>
 						</Card>
 					)}
@@ -127,7 +127,7 @@ export function IntelligenceBody({ initial, words }: { initial: IntelligenceView
 				<Card>
 					<EmptyState icon={UserGroupIcon} title={words.notRun} headingLevel="h3">
 						{view.canRefresh
-							? "Press Refresh to read what your plants share now. Each run is kept, so you can look back at earlier ones."
+							? "Press Refresh to read what your church plants share now. Each run is kept, so you can look back at earlier ones."
 							: "An Owner or Admin of your organization can run it. Each run is kept, so you can look back at earlier ones."}
 					</EmptyState>
 				</Card>
@@ -148,7 +148,7 @@ function Group({ group, rate }: { group: IntelligenceGroup; rate: Rate }) {
 					{group.label}
 				</h2>
 				<p className="text-sm text-text-3">
-					{counted(group.rows.length, "plant")} · {shared} share findings
+					{counted(group.rows.length, "church plant")} · {shared} share findings
 				</p>
 			</div>
 			{group.patterns.length ? (
@@ -160,11 +160,11 @@ function Group({ group, rate }: { group: IntelligenceGroup; rate: Rate }) {
 			) : (
 				<p className="mb-3 text-md text-text-2 text-pretty">
 					{group.placement !== "placed"
-						? "These plants have no location at this level. They still count at the larger levels."
-						: "Not enough plants for a pattern here. A pattern needs at least 2 sharing plants with the same recorded result."}
+						? "These church plants have no location at this level. They still count at the larger levels."
+						: "Not enough church plants for a pattern here. A pattern needs at least 2 sharing church plants with the same recorded result."}
 				</p>
 			)}
-			<ul aria-label={`Plants in ${group.label}`}>
+			<ul aria-label={`Church plants in ${group.label}`}>
 				{group.rows.map((r) => (
 					<li
 						key={r.plantId}
@@ -271,7 +271,7 @@ function History({ view }: { view: IntelligenceView }) {
 				Earlier runs
 			</h2>
 			<p className="mb-3 text-sm text-text-3">
-				Each run keeps only plants that still share with you. A plant that stops sharing leaves every run.
+				Each run keeps only church plants that still share with you. A church plant that stops sharing leaves every run.
 			</p>
 			<ul className="flex flex-col gap-1">
 				{view.history.map((h, i) => (

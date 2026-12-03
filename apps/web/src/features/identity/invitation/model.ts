@@ -24,22 +24,13 @@ export const ROLE_TEXT: Record<Role, { name: string; withArticle: string; detail
 	},
 };
 
-export function formatExpiry(instant: string): string {
-	return new Intl.DateTimeFormat("en-US", {
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		timeZoneName: "short",
-	}).format(new Date(instant));
-}
-
 export function joinTitle(d: Description): string {
 	return d.subject.purpose === "seat" ? `Join ${d.workspaceName}` : `Link your account to ${d.workspaceName}`;
 }
 
 export const invitationRead = z.object({
 	description: z.unknown(),
+	zone: z.string(),
 	session: z.enum(["signed_out", "pending_domain", "active", "unavailable"]),
 	mailDelayed: z.literal(true).optional(),
 });

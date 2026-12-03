@@ -98,6 +98,7 @@ export const triageFeedback = z.strictObject({
 	status: feedbackStatus,
 	revision: z.string(),
 	submittedAt: z.string(),
+	zone: z.string().nullable(),
 	author: z.strictObject({ name: z.string(), email: z.string() }),
 	details: z.strictObject({
 		page: z.string().nullable(),

@@ -470,9 +470,9 @@ const VIEWS: Record<string, OpView> = {
 		empty: "No sending church is linked to this network yet.",
 	}),
 	"oversight.getSendingChurch": items("Sending church", {
-		noun: ["plant", "plants"],
+		noun: ["church plant", "church plants"],
 		icon: "item",
-		empty: "No plant is linked to both that church and this network.",
+		empty: "No church plant is linked to both that church and this network.",
 	}),
 	"pipeline.readGoals": items("Sending goals", {
 		noun: ["goal", "goals"],
@@ -484,35 +484,35 @@ const VIEWS: Record<string, OpView> = {
 		icon: "item",
 		empty: "No conversation counts to show.",
 	}),
-	"oversight.listPlants": items("Your plants", {
-		noun: ["plant", "plants"],
+	"oversight.listPlants": items("Your church plants", {
+		noun: ["church plant", "church plants"],
 		icon: "item",
-		empty: "No plant is linked to this organization yet.",
+		empty: "No church plant is linked to this organization yet.",
 	}),
-	"oversight.getPlant": items("Plant totals", {
-		noun: ["plant", "plants"],
+	"oversight.getPlant": items("Church plant totals", {
+		noun: ["church plant", "church plants"],
 		icon: "item",
-		empty: "That plant isn't linked to this organization.",
+		empty: "That church plant isn't linked to this organization.",
 	}),
 	"organizationIntelligence.read": items("Network Intelligence", {
 		noun: ["pattern", "patterns"],
 		icon: "item",
-		empty: "No pattern: each needs two or more plants with the same finding.",
+		empty: "No pattern: each needs two or more church plants with the same finding.",
 	}),
 	"organizationIntelligence.readHistory": items("Network Intelligence by place", {
 		noun: ["row", "rows"],
 		icon: "item",
 		empty: "Network Intelligence hasn't run yet.",
 	}),
-	"organizationIntelligence.readLocations": items("Where your plants are", {
-		noun: ["plant", "plants"],
+	"organizationIntelligence.readLocations": items("Where your church plants are", {
+		noun: ["church plant", "church plants"],
 		icon: "item",
-		empty: "No plant is linked to this organization yet.",
+		empty: "No church plant is linked to this organization yet.",
 	}),
 	"organizationIntelligence.readLocationHistory": items("Saved locations", {
 		noun: ["location", "locations"],
 		icon: "item",
-		empty: "That plant has no saved location here.",
+		empty: "That church plant has no saved location here.",
 	}),
 	"development.draftPlan": {
 		title: "Who can direct a program",

@@ -122,9 +122,7 @@ export function EnrollmentScreen({ initial }: { initial: EnrollmentDetail }) {
 							<Detail term="Expected end">{dayText(enrollment.expectedEndOn)}</Detail>
 							<Detail term="Program stage">{enrollment.stage.label}</Detail>
 							<Detail term="Next meeting">
-								{enrollment.nextMeeting
-									? `${formatMeeting(enrollment.nextMeeting.at, dayText)} (${enrollment.nextMeeting.timezone})`
-									: "Not set"}
+								{enrollment.nextMeeting ? formatMeeting(enrollment.nextMeeting) : "Not set"}
 							</Detail>
 							<Detail term="Plan">{`Version ${enrollment.versionNumber}`}</Detail>
 							<Detail term="Status">{ENROLLMENT_STATUS[enrollment.status]}</Detail>

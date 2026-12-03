@@ -19,13 +19,13 @@
 			"steps": [
 				{
 					"key": "intercessors",
-					"title": "List the people already praying for this plant",
+					"title": "List the people already praying for this church plant",
 					"description": "Names, not a vague sense of support. Ask each one if they will pray weekly and hear a short update.",
 					"reason": "Planters who last usually have a named circle praying for them from the start"
 				},
 				{
 					"key": "family-commitments",
-					"title": "Agree the commitments this plant will ask of your family",
+					"title": "Agree the commitments this church plant will ask of your family",
 					"description": "Time, money, Sundays and the home. Agree them out loud now so nobody discovers them in month six.",
 					"reason": "Family strain is one of the most common reasons planters step back early"
 				}
@@ -329,7 +329,7 @@
 				{
 					"key": "giving-conversation",
 					"title": "Start the giving conversation with the core group",
-					"description": "Be plain about the budget and what giving makes possible. A group that gives early owns the plant.",
+					"description": "Be plain about the budget and what giving makes possible. A group that gives early owns the church plant.",
 					"reason": "Early givers usually become the most invested members of a church plant",
 					"release": {
 						"on": "sign",
@@ -515,7 +515,7 @@
 				{
 					"key": "list-milestones",
 					"title": "Add your own milestones alongside the nine launch-readiness milestones",
-					"description": "Everyfield creates nine launch-readiness milestones when the launch date is set. Add only what your plant needs beyond them, each one dated.",
+					"description": "Everyfield creates nine launch-readiness milestones when the launch date is set. Add only what your church plant needs beyond them, each one dated.",
 					"reason": "A short list of extra milestones keeps the timeline focused on your context"
 				},
 				{
@@ -554,8 +554,8 @@
 				},
 				{
 					"key": "define-ready",
-					"title": "Review the launch-readiness milestones and note anything else your plant needs",
-					"description": "The readiness milestones already say what ready means, with every team trained before launch. Note anything your plant needs on top of them.",
+					"title": "Review the launch-readiness milestones and note anything else your church plant needs",
+					"description": "The readiness milestones already say what ready means, with every team trained before launch. Note anything your church plant needs on top of them.",
 					"reason": "A shared view of ready helps the team judge progress honestly"
 				},
 				{

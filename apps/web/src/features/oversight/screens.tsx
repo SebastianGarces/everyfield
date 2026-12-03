@@ -103,8 +103,8 @@ function PrivacyNote() {
 				Privacy
 			</CalloutLabel>
 			<CalloutText className="text-md">
-				Names and personal details of people in each plant are never shown here. Each plant decides what it shares with
-				you, and can change it at any time.
+				Names and personal details of people in each church plant are never shown here. Each church plant decides what
+				it shares with you, and can change it at any time.
 			</CalloutText>
 		</Card>
 	);
@@ -176,7 +176,7 @@ function PlantList({ plants, caption }: { plants: readonly PlantDirectoryRow[]; 
 				aria-hidden="true"
 				className="grid grid-cols-[minmax(0,1fr)_9rem_11rem_10rem_11rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-md:hidden"
 			>
-				<span>Plant</span>
+				<span>Church plant</span>
 				<span>Phase</span>
 				<span>Launch or milestone</span>
 				<span>Status</span>
@@ -200,8 +200,8 @@ export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory
 				title={organizationName}
 				subtitle={
 					plants.length
-						? `${counted(plants.length, "plant")} linked to you. You only see what each plant chooses to share.`
-						: "You only see what each plant chooses to share."
+						? `${counted(plants.length, "church plant")} linked to you. You only see what each church plant chooses to share.`
+						: "You only see what each church plant chooses to share."
 				}
 			/>
 			<ViewTabs kind={kind} current="plants" />
@@ -211,13 +211,15 @@ export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory
 				</h2>
 				{plants.length ? (
 					<>
-						<p className="mt-1 mb-3 text-text-2">In order of name. Select a plant to see what it shares with you.</p>
+						<p className="mt-1 mb-3 text-text-2">
+							In order of name. Select a church plant to see what it shares with you.
+						</p>
 						<PlantList plants={plants} caption={HOME_HEADING[kind]} />
 					</>
 				) : (
 					<EmptyState
 						icon={ChurchIcon}
-						title="No plants are linked yet"
+						title="No church plants are linked yet"
 						headingLevel="h3"
 						action={
 							<Button asChild variant="primary">
@@ -258,7 +260,7 @@ export function PlantScreen({ view }: { view: PlantView }) {
 	return (
 		<div className="flex flex-col">
 			<PageHeader
-				breadcrumb={[{ label: "Plants", href: "/network" }, { label: plant.name }]}
+				breadcrumb={[{ label: "Church plants", href: "/network" }, { label: plant.name }]}
 				title={plant.name}
 				subtitle={
 					<span className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -429,7 +431,7 @@ function HealthCard({ view }: { view: PlantView }) {
 				<CardIcon icon={Pulse02Icon} tone="green" size={36} />
 				<div className="min-w-0 flex-1">
 					<h2 id="health-title" className="text-sm text-text-3">
-						Plant health
+						Health
 					</h2>
 					<p className="font-medium text-ink">
 						{assessment.status === "withheld"
@@ -505,7 +507,7 @@ export function IntelligenceScreen({ view, kind }: { view: IntelligenceView; kin
 		<div className="flex flex-col">
 			<PageHeader
 				title={words.title}
-				subtitle="Patterns across your plants, from what each one shares with you. A pattern needs at least 2 plants."
+				subtitle="Patterns across your church plants, from what each one shares with you. A pattern needs at least 2 church plants."
 			/>
 			<ViewTabs kind={kind} current="intelligence" />
 			<Card variant="callout" tone="ink" className="mb-5">
@@ -764,7 +766,7 @@ export function RosterScreen({ roster }: { roster: SendingChurchRoster }) {
 		<div className="flex flex-col">
 			<PageHeader
 				title="Sending churches"
-				subtitle="Sending churches linked to your network. Their plants show here only when each plant links to you too."
+				subtitle="Sending churches linked to your network. Their church plants show here only when each church plant links to you too."
 			/>
 			<ViewTabs kind="sending_network" current="churches" />
 			<Card as="section" aria-labelledby="churches-title">
@@ -797,8 +799,8 @@ export function RosterScreen({ roster }: { roster: SendingChurchRoster }) {
 										<span className="block text-[15px] font-medium text-ink">{c.name}</span>
 										<span className="mt-0.5 block text-md text-text-3">
 											{c.plants
-												? `${counted(c.plants, "plant")} linked to both you and ${c.name}`
-												: `No plant is linked to both you and ${c.name} yet`}
+												? `${counted(c.plants, "church plant")} linked to both you and ${c.name}`
+												: `No church plant is linked to both you and ${c.name} yet`}
 										</span>
 									</span>
 									<Icon icon={ArrowRight01Icon} size={16} className="text-text-3" />
@@ -822,18 +824,18 @@ export function SendingChurchScreen({ church }: { church: SendingChurchView }) {
 			<PageHeader
 				breadcrumb={[{ label: "Sending churches", href: "/network/sending-churches" }, { label: church.name }]}
 				title={church.name}
-				subtitle={`Plants linked to both ${church.name} and your network. Each opens what that plant shares with you.`}
+				subtitle={`Church plants linked to both ${church.name} and your network. Each opens what that church plant shares with you.`}
 			/>
 			<Card as="section" aria-labelledby="church-plants-title">
 				<h2 id="church-plants-title" className="mb-3 font-title text-title-sm tracking-[-0.02em] text-ink">
-					Plants
+					Church plants
 				</h2>
 				{church.plants.length ? (
-					<PlantList plants={church.plants} caption={`Plants of ${church.name}`} />
+					<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
 				) : (
-					<EmptyState icon={ChurchIcon} title="No shared plants yet">
-						No plant is linked to both {church.name} and your network. A plant appears here once it links to each of
-						you.
+					<EmptyState icon={ChurchIcon} title="No shared church plants yet">
+						No church plant is linked to both {church.name} and your network. A church plant appears here once it links
+						to each of you.
 					</EmptyState>
 				)}
 			</Card>

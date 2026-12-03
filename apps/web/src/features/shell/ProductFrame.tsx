@@ -8,6 +8,7 @@ import { initials } from "@everyfield/ui/display";
 import { AppShell, RoleBanner, type ShellNav } from "@everyfield/ui/shell";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { ChurchZoneContext } from "../../components/church-zone.ts";
 import { EvryOpenerContext } from "../../components/evry-opener.ts";
 import { useEvryPanel } from "../evry/conversation/panel.tsx";
 import { FeedbackOverlay, whenFeedbackLoaded } from "../feedback/FeedbackOverlay.tsx";
@@ -34,12 +35,13 @@ type FrameProps = {
 	settings: SettingsViewer | null;
 	settingsDialog?: ReactNode;
 	residency?: { organizationName: string } | null;
+	churchZone: string;
 	discovery?: boolean;
 	evryAvailable: boolean;
 	children: ReactNode;
 };
 
-export function ProductFrame({ settings: initial, residency = null, ...props }: FrameProps) {
+export function ProductFrame({ settings: initial, residency = null, churchZone, ...props }: FrameProps) {
 	const [left, setLeft] = useState<{ from: typeof residency } | null>(null);
 	const ended = left !== null && left.from === residency;
 	const residencyState = useMemo<ResidencyState>(
@@ -64,15 +66,17 @@ export function ProductFrame({ settings: initial, residency = null, ...props }: 
 	return (
 		<>
 			<Toaster />
-			<OwnSeatContext value={change}>
-				<ResidencyContext value={residencyState}>
-					<NotificationsProvider account={initial?.accountId ?? ""}>
-						<WikiChrome>
-							<Frame {...props} settings={settings} seedFits={settings === initial} />
-						</WikiChrome>
-					</NotificationsProvider>
-				</ResidencyContext>
-			</OwnSeatContext>
+			<ChurchZoneContext value={churchZone}>
+				<OwnSeatContext value={change}>
+					<ResidencyContext value={residencyState}>
+						<NotificationsProvider account={initial?.accountId ?? ""}>
+							<WikiChrome>
+								<Frame {...props} settings={settings} seedFits={settings === initial} />
+							</WikiChrome>
+						</NotificationsProvider>
+					</ResidencyContext>
+				</OwnSeatContext>
+			</ChurchZoneContext>
 		</>
 	);
 }
@@ -86,7 +90,7 @@ function Frame({
 	discovery = false,
 	evryAvailable,
 	children,
-}: FrameProps & { seedFits: boolean }) {
+}: Omit<FrameProps, "churchZone"> & { seedFits: boolean }) {
 	const dialog = useProductSettings(settings, seedFits);
 	const pathname = usePathname();
 	const privatePage = evryOff(pathname, settings);

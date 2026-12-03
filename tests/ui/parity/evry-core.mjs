@@ -436,7 +436,7 @@ async function oversight(s) {
 		.getByRole("link", { name: /^Harvest Point \(QA\)/ })
 		.click();
 	await s.page.waitForURL(/\/network\/plants\/[0-9a-f-]{36}/);
-	await s.sees("Plant health");
+	await s.sees("Health");
 	const region = async (name) =>
 		(await s.main().getByRole("region", { name, exact: true }).innerText()).replace(/\s+/g, " ");
 	return {
@@ -493,7 +493,7 @@ const DIRECTOR_READS = DIRECTORS.map((role) =>
 				meetings && page.meetings.toLowerCase().includes(meetings.toLowerCase()),
 				`${meetings} is not on the page: ${page.meetings}`,
 			);
-			assert.match(answers.messages, /doesn't show a plant's messages/);
+			assert.match(answers.messages, /doesn't show a church plant's messages/);
 			await s.shot("evry-oversight");
 		},
 	),

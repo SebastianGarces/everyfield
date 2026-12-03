@@ -1,6 +1,8 @@
 "use client";
 
+import { useChurchZone } from "../../components/church-zone.ts";
 import { READ_FAILED } from "../../components/read-failed.ts";
+import { churchTime } from "@everyfield/contracts/common";
 import { InboxIcon } from "@hugeicons/core-free-icons";
 import type {
 	FeedbackCategory,
@@ -35,7 +37,6 @@ import {
 	publicationShown,
 	STATUS_NAME,
 	STATUS_TONE,
-	timeLabel,
 	type PublicationSetup,
 } from "./model.ts";
 
@@ -67,6 +68,7 @@ export function TriageList({
 	filter: Filter;
 	setup: PublicationSetup;
 }) {
+	const zone = useChurchZone();
 	const router = useRouter();
 	const pathname = usePathname();
 	const [items, setItems] = useState(initial.items);
@@ -131,7 +133,7 @@ export function TriageList({
 											CATEGORY_NAME[item.category],
 											item.details.page ?? "Unknown page",
 											item.author.name,
-											dateLabel(item.submittedAt),
+											dateLabel(item.submittedAt, item.zone ?? zone),
 										].join(" · ")}
 										<span className="mt-2 flex flex-wrap gap-2">
 											<Delivery item={item} setup={setup} />
@@ -169,6 +171,7 @@ export function TriageList({
 type Notice = { tone: "info" | "error"; text: string } | null;
 
 export function TriageItem({ initial, setup }: { initial: TriageDetail; setup: PublicationSetup }) {
+	const zone = useChurchZone();
 	const [status, setStatus] = useState(initial.status);
 	const [revision, setRevision] = useState(initial.revision);
 	const [history, setHistory] = useState<TriageChange[]>(initial.history);
@@ -202,7 +205,7 @@ export function TriageItem({ initial, setup }: { initial: TriageDetail; setup: P
 
 	const rows: [string, string | null][] = [
 		["From", `${initial.author.name} · ${initial.author.email}`],
-		["Sent", timeLabel(initial.submittedAt)],
+		["Sent", churchTime(initial.submittedAt, initial.zone ?? zone)],
 		["Page", d.page],
 		["Address", d.address],
 		["Church", d.church],
@@ -255,7 +258,7 @@ export function TriageItem({ initial, setup }: { initial: TriageDetail; setup: P
 									<span className="text-ink">
 										{STATUS_NAME[h.from]} → <b className="font-semibold">{STATUS_NAME[h.to]}</b> by {h.by}
 									</span>
-									<span className="text-text-3">{timeLabel(h.at)}</span>
+									<span className="text-text-3">{churchTime(h.at, initial.zone ?? zone)}</span>
 								</li>
 							))}
 						</ol>

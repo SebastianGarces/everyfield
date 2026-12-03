@@ -37,7 +37,7 @@ import {
 	toast,
 	ProblemText,
 } from "@everyfield/ui/controls";
-import { counted, countWord, instant, nextRevision } from "@everyfield/contracts/common";
+import { churchTime, counted, countWord, instant, nextRevision } from "@everyfield/contracts/common";
 import { answeringStatuses } from "@everyfield/contracts/meetings";
 import { listPhotoRoute, type PersonPhoto } from "@everyfield/contracts/people";
 import { Avatar, DataTable, StatusBadge, type Column } from "@everyfield/ui/display";
@@ -107,12 +107,6 @@ export const ADD_GUEST: GuestForm = { kind: "add", draft: EMPTY_ADD };
 export const useGuestLane = () => useSaveIntent<GuestForm>({ explain: problemText });
 
 const EMAIL_COLUMN_WIDTH = 140;
-
-function openedText(iso: string, zone: string | undefined): string {
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: zone }).format(
-		new Date(iso),
-	);
-}
 
 export function GuestList({
 	meeting,
@@ -404,7 +398,7 @@ export function GuestList({
 								<div className="flex flex-col items-start">
 									<span className="text-sm text-ink">Email opened</span>
 									<time dateTime={at} className="text-xs text-text-3">
-										{openedText(at, meeting.zone ?? undefined)}
+										{churchTime(at, meeting.zone)}
 									</time>
 								</div>
 							) : (
