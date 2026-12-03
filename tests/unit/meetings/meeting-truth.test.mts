@@ -1,0 +1,224 @@
+import "../runs-in/render-module-mocks.mjs";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mock, test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { attendanceList } from "../../../packages/contracts/src/meetings/attendance.ts";
+import { guest, meetingDetail, meetingSummary } from "../../../packages/contracts/src/meetings/results.ts";
+
+const web = createRequire(fileURLToPath(new URL("../../../apps/web/package.json", import.meta.url)));
+const { renderToStaticMarkup } = web("react-dom/server");
+const { createElement } = web("react");
+const noAction = () => assert.fail("no action runs while rendering");
+
+mock.module(pathToFileURL(web.resolve("next/navigation")).href, {
+	exports: { useRouter: () => ({ push: noAction, refresh: noAction, prefetch() {} }), usePathname: () => "/meetings" },
+});
+mock.module(new URL("../../../apps/web/src/features/meetings/actions.ts", import.meta.url).href, {
+	exports: Object.fromEntries(
+		[
+			"scheduleMeeting",
+			"editMeeting",
+			"changeStatus",
+			"deleteMeeting",
+			"completePractice",
+			"correctPractice",
+			"correctOccurrence",
+			"replaceAgenda",
+			"updateRoster",
+			"populateKit",
+			"updateKitItem",
+			"addGuests",
+			"removeGuest",
+			"setInviter",
+			"correctRsvp",
+			"saveOwnRsvp",
+			"recordCard",
+			"clearCard",
+			"setPresence",
+			"addWalkIn",
+			"settleAttendance",
+			"previewSettlement",
+			"recordEvaluation",
+			"correctEvaluation",
+			"addAttendeeNote",
+			"createVenue",
+			"changeVenue",
+			"answerRsvp",
+			"readRsvpLink",
+		].map((name) => [name, noAction]),
+	),
+});
+const { MeetingsScreen } = await import("../../../apps/web/src/features/meetings/MeetingsScreen.tsx");
+const { AttendanceCard, usePresence } = await import("../../../apps/web/src/features/meetings/Attendance.tsx");
+const { GuestList, useGuestLane } = await import("../../../apps/web/src/features/meetings/GuestList.tsx");
+const { useSaveIntent } = await import("../../../apps/web/src/components/save/parts.tsx");
+const { DEFAULT_QUERY } = await import("../../../apps/web/src/features/meetings/model.ts");
+
+const meetingId = "6a1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const summary = (guestCount: number, confirmedCount: number) =>
+	meetingSummary.parse({
+		id: meetingId,
+		revision: "3",
+		type: "vision_meeting",
+		team: null,
+		status: "planning",
+		displayTitle: "Vision Meeting #1",
+		title: null,
+		startsAt: "2026-12-11T00:30:00.000Z",
+		localDate: "2026-12-10",
+		localTime: "18:30",
+		zone: "America/Chicago",
+		visionNumber: 1,
+		venue: null,
+		guestCount,
+		confirmedCount,
+		preparation: "complete",
+	});
+const detail = meetingDetail.parse({
+	...summary(2, 1),
+	status: "completed",
+	startsAt: "2026-12-03T00:00:00.000Z",
+	localDate: "2026-12-02",
+	localTime: "18:00",
+	subtype: null,
+	notes: null,
+	agenda: { meetingId, revision: "1", sections: [], totalMinutes: 0, defaultVersion: null },
+	kit: null,
+	occurrence: { heldAt: "2026-12-03T00:00:00.000Z", voidedAt: null },
+	retiredAt: null,
+});
+const person = (n: number, displayName: string) => ({
+	personId: `00000000-0000-4000-8000-00000000000${n}`,
+	displayName,
+	state: "live" as const,
+});
+const guests = [
+	guest.parse({
+		id: "10000000-0000-4000-8000-000000000001",
+		revision: "2",
+		person: person(1, "Ana Invited"),
+		inviter: null,
+		rsvp: "pending",
+		rsvpSource: null,
+		rsvpAt: null,
+		presence: "absent",
+		hasCard: false,
+	}),
+	guest.parse({
+		id: "10000000-0000-4000-8000-000000000002",
+		revision: "1",
+		person: person(2, "Priya Walkin"),
+		inviter: null,
+		rsvp: "pending",
+		rsvpSource: null,
+		rsvpAt: null,
+		presence: "attended",
+		hasCard: false,
+	}),
+];
+const attendance = (finalizedAt: string | null) =>
+	attendanceList.parse({
+		meetingId,
+		attendanceRevision: "4",
+		finalized: finalizedAt ? { at: finalizedAt, revision: "4" } : null,
+		items: guests.map((g) => ({
+			guestId: g.id,
+			revision: g.revision,
+			person: g.person,
+			presence: g.presence,
+			rsvp: g.rsvp,
+			hasCard: false,
+			classification: null,
+			classificationStage: null,
+			priorVisionId: null,
+		})),
+		matched: 2,
+		returned: 2,
+		page: 1,
+		next: null,
+		completeness: "complete",
+		viewerCanMarkAttendance: true,
+	});
+const textOf = (html: string) =>
+	html
+		.replace(/<[^>]+>/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+
+function Guests() {
+	const lane = useGuestLane();
+	const presence = usePresence({ meetingId, onSaved() {}, onStale() {} });
+	return createElement(GuestList, {
+		meeting: detail,
+		guests,
+		emailOpens: [],
+		photos: [],
+		cards: [],
+		attendance: attendance(null),
+		presence,
+		canMark: false,
+		canWrite: true,
+		project() {},
+		onGuest() {},
+		onRemoved() {},
+		onCard() {},
+		onStale() {},
+		lane,
+		cardsRequest: 0,
+	});
+}
+
+test("a walk-in reads Walk-in with no RSVP, and Pending counts only guests still waiting to answer", () => {
+	const html: string = renderToStaticMarkup(createElement(Guests));
+	const rows = [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, row]) => textOf(row!));
+	const walkIn = rows.find((r) => r.includes("Priya Walkin"));
+	const invited = rows.find((r) => r.includes("Ana Invited"));
+	assert.ok(walkIn && invited, rows.join("\n"));
+	assert.match(walkIn, /Walk-in/);
+	assert.doesNotMatch(walkIn, /Pending/);
+	assert.match(invited, /Pending/);
+	assert.match(textOf(html), /Pending 1 /);
+});
+
+function Card({ at }: { at: string }) {
+	const lane = useSaveIntent({ explain: (code: string) => code });
+	return createElement(AttendanceCard, {
+		meeting: detail,
+		attendance: attendance(at),
+		analytics: null,
+		canSettle: true,
+		lane,
+		blocked: false,
+		onSettle() {},
+		onPrefetch() {},
+	});
+}
+
+test("attendance finalized on a church-time evening that is already the next day in UTC reads that church day", () => {
+	const html: string = renderToStaticMarkup(createElement(Card, { at: "2026-12-03T00:24:00.000Z" }));
+	assert.match(textOf(html), /Final since Wed Dec 2\b/);
+	const morning: string = renderToStaticMarkup(createElement(Card, { at: "2026-12-03T15:00:00.000Z" }));
+	assert.match(textOf(morning), /Final since Thu Dec 3\b/);
+});
+
+const screen = (guestCount: number, confirmedCount: number) => {
+	const next = summary(guestCount, confirmedCount);
+	const view = {
+		query: DEFAULT_QUERY,
+		page: { items: [next], page: 1, total: 1, next: null },
+		next,
+		hasHistory: true,
+		now: "2026-12-02T18:00:00.000Z",
+	};
+	const html: string = renderToStaticMarkup(createElement(MeetingsScreen, { view, canWrite: false }));
+	const card = html.slice(0, html.indexOf("All meetings"));
+	return textOf(card);
+};
+
+test("the next-meeting card says No guests yet for a meeting with no guests, and counts yes answers once there are guests", () => {
+	const empty = screen(0, 0);
+	assert.match(empty, /No guests yet/);
+	assert.doesNotMatch(empty, /of 0/);
+	assert.match(screen(3, 1), /1 of 3 guests said yes/);
+});

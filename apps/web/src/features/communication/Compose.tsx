@@ -1,5 +1,6 @@
 "use client";
 import { counted, countWord, lost } from "@everyfield/contracts/common";
+import { unfilledBlanks } from "@everyfield/contracts/communication";
 
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Alert, Button, ConfirmDialog, Field, Select, TextButton } from "@everyfield/ui/controls";
@@ -36,15 +37,6 @@ const STEPS: { value: Step; label: string }[] = [
 	{ value: "write", label: "Write" },
 	{ value: "review", label: "Review and send" },
 ];
-
-function meetingWhen(date: string, time: string): string {
-	const [y, m, d] = date.split("-").map(Number);
-	const [h, min] = time.split(":").map(Number);
-	if (!y || !m || !d || h === undefined || min === undefined) return `${date}, ${time}`;
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeStyle: "short" }).format(
-		new Date(y, m - 1, d, h, min),
-	);
-}
 
 async function open(id: string, handoff: Handoff | null): Promise<Opening> {
 	if (id !== "new") {
@@ -357,6 +349,9 @@ function ComposeForm({
 	const names = summary?.missingEmailExclusions ?? [];
 	const children = (summary?.childExclusions ?? []).map((person) => person.displayName);
 	const routed = summary?.guardianRoutes ?? [];
+	const stopped = [...(summary?.unsubscribedExclusions ?? []), ...(summary?.blockedExclusions ?? [])].map(
+		(person) => person.displayName,
+	);
 	const consequences = (when: string) => [
 		`${counted(eligible, "person gets", "people get")} this email ${when}.`,
 		...(children.length
@@ -365,6 +360,7 @@ function ComposeForm({
 		...(names.length
 			? [`${listed(names)} ${countWord(names.length, "has", "have")} no email and will be skipped.`]
 			: []),
+		...(stopped.length ? [`${listed(stopped)} cannot get email from your church now and will be skipped.`] : []),
 		...routed.map(
 			(route) =>
 				`${route.displayName}'s email goes to ${listed(route.guardians.map((guardian) => guardian.displayName))} instead.`,
@@ -420,7 +416,7 @@ function ComposeForm({
 			{meeting ? (
 				<p className="rounded-md bg-surface px-4 py-3 text-md text-ink">
 					<span className="font-medium">{meeting.title}</span>
-					{` · ${meetingWhen(meeting.date, meeting.time)}${meeting.place ? ` · ${meeting.place}` : ""}`}
+					{` · ${meeting.when}${meeting.place ? ` · ${meeting.place}` : ""}`}
 				</p>
 			) : null}
 			{notes.map((note) => (
@@ -523,6 +519,7 @@ function ComposeForm({
 					origin={data.origin}
 					sampleName={SAMPLE}
 					canSend={eligible > 0 && audienceSize(form.audience) > 0}
+					blanks={unfilledBlanks(form.subject, form.text)}
 					busy={pending !== null}
 					onPlan={actions.plan}
 					onSaveDraft={saveOnly}

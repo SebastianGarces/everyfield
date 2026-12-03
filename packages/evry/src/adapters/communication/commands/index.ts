@@ -41,6 +41,7 @@ import {
 	leftOutIds,
 	leftOutPeople,
 	recipientNames,
+	ROUTED_CHILD,
 	type AudienceValue,
 } from "../audience.ts";
 import { gatedTransaction } from "@everyfield/domain/operations";
@@ -56,12 +57,17 @@ const message = sql`jsonb_build_object('kind','message','id',c.id,'label',coales
 const change = (field: string, before: SQL | null, after: SQL) =>
 	sql`jsonb_build_object('field',${field}::text,'before',${before ?? sql`NULL::jsonb`},'after',${after})`;
 const instantAt = (at: SQL) => sql`jsonb_build_object('at',${iso(at)},'zone',${zone})`;
-const audienceShape = (plantId: string, audience: AudienceValue) =>
-	sql`(SELECT jsonb_build_object('groups',${JSON.stringify(audience.groups)}::jsonb,'teamIds',${JSON.stringify(audience.teamIds)}::jsonb,
+const audienceShape = (plantId: string, audience: AudienceValue, hashes: Record<string, string> | null) =>
+	sql`(WITH ${classifiedPeople(plantId, audience, hashes)}
+		SELECT jsonb_build_object('groups',${JSON.stringify(audience.groups)}::jsonb,'teamIds',${JSON.stringify(audience.teamIds)}::jsonb,
 		'personIds',${JSON.stringify(audience.personIds)}::jsonb,
-		'recipients',count(*) FILTER (WHERE btrim(coalesce(x.email,''))<>''),
-		'noAddress',count(*) FILTER (WHERE btrim(coalesce(x.email,''))=''))
-		FROM jsonb_to_recordset(${audiencePeople(plantId, audience)}) x(email text))`;
+		'recipients',(SELECT count(*) FROM people WHERE btrim(coalesce(email,''))<>''),
+		'noAddress',(SELECT count(*) FROM people WHERE btrim(coalesce(email,''))=''),
+		'getsIt',count(*) FILTER (WHERE reason IS NULL),
+		'leftOut',count(*) FILTER (WHERE reason IS NOT NULL AND reason<>${ROUTED_CHILD}::text))
+		FROM classified)`;
+const hashesOf = async (context: ReviewContext, plantId: string, audience: AudienceValue) =>
+	context.mail ? (await audienceAddresses(context.db, plantId, audience, context.mail.keys.addressKey)).hashes : null;
 
 const localTime = z
 	.string()
@@ -136,11 +142,12 @@ export const saveDraft: ReviewedWrite<z.infer<typeof draftInput>> = {
 		"Propose saving a new email draft with its subject, audience and body. The draft is saved in Messages and nothing is sent. Nothing changes until the user approves the exact review.",
 	input: draftInput,
 	allowed: ownerOrAdmin,
-	review(actor, value) {
+	async review(actor, value, context) {
 		const html = paragraphs(value.body);
+		const hashes = await hashesOf(context, actor.owner.id, value.audience);
 		return sql`SELECT jsonb_build_object('target','null'::jsonb,'changes',jsonb_build_array(
 				${change("subject", null, sql`${JSON.stringify(value.subject)}::jsonb`)},
-				${change("audience", null, audienceShape(actor.owner.id, value.audience))},
+				${change("audience", null, audienceShape(actor.owner.id, value.audience, hashes))},
 				${change("body", null, sql`${JSON.stringify(readable(html))}::jsonb`)})) AS review,
 			jsonb_build_object('input',jsonb_build_object('subject',${value.subject}::text,'bodyHtml',${html}::text,'audience',${JSON.stringify(value.audience)}::jsonb)) AS args`;
 	},
@@ -574,7 +581,11 @@ export const replace: ReviewedWrite<z.infer<typeof replaceInput>> = {
 			);
 		if (value.audience)
 			changes.push(
-				change("audience", audienceShape(actor.owner.id, oldAudience), audienceShape(actor.owner.id, value.audience)),
+				change(
+					"audience",
+					audienceShape(actor.owner.id, oldAudience, await hashesOf(context, actor.owner.id, oldAudience)),
+					audienceShape(actor.owner.id, value.audience, facts.hashes),
+				),
 			);
 		const needsMeeting = usesRsvpLink(html ?? before.body_html);
 		const refusal = sql`coalesce(${acceptedWindow(sql`c.scheduled_at`)},
@@ -963,9 +974,10 @@ export const deleteDraft: ReviewedWrite<z.infer<typeof draftId>> = {
 		);
 		if (!found.rows.length) return null;
 		const audience = audienceInput.parse(z.strictObject({ audience: z.unknown() }).parse(found.rows[0]).audience ?? {});
+		const hashes = await hashesOf(context, actor.owner.id, audience);
 		return sql`SELECT jsonb_build_object('target','null'::jsonb,'changes',jsonb_build_array(
 				${change("draft", sql`to_jsonb(coalesce(nullif(c.subject,''),'Untitled draft'))`, sql`NULL::jsonb`)},
-				${change("audience", null, audienceShape(actor.owner.id, audience))})) AS review,
+				${change("audience", null, audienceShape(actor.owner.id, audience, hashes))})) AS review,
 			jsonb_build_object('expectedRevision',c.revision::text,'input',jsonb_build_object('communicationId',c.id)) AS args
 			FROM communication c WHERE c.id=${value.communicationId}::uuid AND c.plant_id=${actor.owner.id}::uuid AND c.state='draft'`;
 	},

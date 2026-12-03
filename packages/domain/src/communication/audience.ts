@@ -186,7 +186,9 @@ function peopleOf(plantId: string, { groups, teamIds, personIds }: AudienceLists
 
 const NAMED_CAP = 200;
 
-export function summarizeAudience(raw: unknown) {
+export type BlockReason = "hard_bounce" | "complaint";
+
+export function summarizeAudience(raw: unknown, blocked: ReadonlyMap<string, BlockReason> = new Map()) {
 	const all = z.array(personRow).parse(raw ?? []);
 	const byName = (a: { displayName: string; id: string }, b: { displayName: string; id: string }) =>
 		a.displayName.localeCompare(b.displayName) || a.id.localeCompare(b.id);
@@ -204,12 +206,21 @@ export function summarizeAudience(raw: unknown) {
 	const unsubscribed = addressed
 		.flatMap((row) => (row.optedOutAt ? [{ ...row, optedOutAt: row.optedOutAt }] : []))
 		.sort(byName);
+	const blockOf = (row: { email: string }) => blocked.get(row.email.toLowerCase());
 	const withEmail = addressed.filter((row) => !row.optedOutAt);
 	const own = new Set(rows.map((row) => row.id));
 	const extra = byGuardian(routed, (guardian) => own.has(guardian.id));
+	const blockedRows = [...withEmail, ...extra.map(({ guardian }) => guardian)]
+		.flatMap((row) => {
+			const reason = blockOf(row);
+			return reason ? [{ id: row.id, displayName: row.displayName, reason }] : [];
+		})
+		.sort(byName);
 	const reached = [
-		...withEmail.map((row) => ({ ...row, guardianOf: [] as string[] })),
-		...extra.map(({ guardian, children }) => ({ ...guardian, n: 1, guardianOf: children })),
+		...withEmail.filter((row) => !blockOf(row)).map((row) => ({ ...row, guardianOf: [] as string[] })),
+		...extra
+			.filter(({ guardian }) => !blockOf(guardian))
+			.map(({ guardian, children }) => ({ ...guardian, n: 1, guardianOf: children })),
 	];
 	const named = [...reached].sort(byName);
 	const emails = new Set(reached.map((row) => row.email.toLowerCase()));
@@ -230,6 +241,7 @@ export function summarizeAudience(raw: unknown) {
 			.slice(0, NAMED_CAP)
 			.map((row) => ({ id: row.id, displayName: row.displayName, unsubscribedAt: row.optedOutAt })),
 		childExclusions: children.slice(0, NAMED_CAP).map((row) => ({ id: row.id, displayName: row.displayName })),
+		blockedExclusions: blockedRows.slice(0, NAMED_CAP),
 		guardianRoutes: [...routed]
 			.sort((a, b) => byName(a.child, b.child))
 			.slice(0, NAMED_CAP)

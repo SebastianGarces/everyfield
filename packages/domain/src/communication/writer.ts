@@ -47,6 +47,7 @@ import {
 	recordContactFromTask as recordContactFromTaskCommand,
 } from "./history.ts";
 import {
+	blockedAddresses,
 	cancelScheduled,
 	dispatchReviewed,
 	handOffScheduled,
@@ -323,7 +324,8 @@ export const communicationWriter = {
 	},
 	readPreview: (tx: Tx, authority: RequestActor, raw: unknown, previewOrigin?: string) =>
 		readReply(() => preview(tx, authority, raw, previewOrigin)),
-	readAudience: (tx: Tx, authority: RequestActor, raw: unknown) => readReply(() => audience(tx, authority, raw)),
+	readAudience: (tx: Tx, authority: RequestActor, raw: unknown, keys?: DeliveryKeys) =>
+		readReply(() => audience(tx, authority, raw, keys)),
 	readRecipients: (tx: Tx, authority: RequestActor, raw: unknown) => readReply(() => recipients(tx, authority, raw)),
 	readMergeFields: (tx: Tx, authority: RequestActor, raw: unknown) => readReply(() => merge(tx, authority, raw)),
 	readMeetingTemplate: (tx: Tx, authority: RequestActor, raw: unknown) =>
@@ -847,7 +849,7 @@ async function preview(tx: Tx, authority: RequestActor, request: unknown, previe
 		duplicateAddressesRemoved: summary.duplicateAddressesRemoved,
 	} satisfies z.output<typeof c.previewResult>;
 }
-async function audience(tx: Tx, authority: RequestActor, request: unknown) {
+async function audience(tx: Tx, authority: RequestActor, request: unknown, keys?: DeliveryKeys) {
 	const input = parse(c.resolveAudienceRequest, request);
 	const reader = readerOf(authority);
 	const raw = one(
@@ -859,7 +861,7 @@ async function audience(tx: Tx, authority: RequestActor, request: unknown) {
 		),
 	) as { allowed: boolean; people: unknown };
 	requireAllowed(raw.allowed);
-	return summarizeAudience(raw.people);
+	return summarizeAudience(raw.people, keys ? await blockedAddresses(tx, raw.people, keys.addressKey) : undefined);
 }
 async function recipients(tx: Tx, authority: RequestActor, request: unknown) {
 	const input = parse(c.searchRecipientsRequest, request);
