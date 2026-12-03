@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft01Icon, ArrowRight01Icon, Search01Icon } from "@hugeicons/core-free-icons";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button, Checkbox, EmptyState, Skeleton, StatePanel } from "../controls";
 import { cn, Icon, type IconSvgElement } from "../foundations";
 import type { Loadable } from "./values";
@@ -71,6 +71,7 @@ export type Column<Row> = {
 	numeric?: boolean;
 	width?: string;
 	srOnlyHeader?: boolean;
+	hideBelow?: "app-sm";
 };
 
 export type Selection = { selected: ReadonlySet<string>; onChange: (next: Set<string>) => void };
@@ -87,6 +88,7 @@ export function DataTable<Row>({
 	empty,
 	skeletonRows = 3,
 	minWidth = 720,
+	fitBelow,
 	className,
 }: {
 	caption: string;
@@ -100,8 +102,15 @@ export function DataTable<Row>({
 	empty: EmptyCopy;
 	skeletonRows?: number;
 	minWidth?: number;
+	fitBelow?: "app-sm";
 	className?: string;
 }) {
+	const widthProps: { className: string; style: CSSProperties } = fitBelow
+		? {
+				className: "app-sm:min-w-(--table-min-width)",
+				style: { "--table-min-width": `${minWidth}px` } as CSSProperties,
+			}
+		: { className: "", style: { minWidth } };
 	return (
 		<LoadableView
 			state={state}
@@ -118,7 +127,10 @@ export function DataTable<Row>({
 					data-focus-inset=""
 					className={cn("relative -mx-1 overflow-x-auto rounded-md px-1", className)}
 				>
-					<table className="w-full border-separate border-spacing-0" style={{ minWidth }}>
+					<table
+						className={cn("w-full border-separate border-spacing-0", widthProps.className)}
+						style={widthProps.style}
+					>
 						<caption className={captionHidden ? "sr-only" : "pb-3 text-left font-medium text-ink"}>{caption}</caption>
 						<thead>
 							<tr>
@@ -132,7 +144,7 @@ export function DataTable<Row>({
 										key={c.key}
 										scope="col"
 										style={{ width: c.width }}
-										className={cn(TH, c.align === "right" && "text-right")}
+										className={cn(TH, c.align === "right" && "text-right", c.hideBelow && HIDE_BELOW[c.hideBelow])}
 									>
 										{c.srOnlyHeader ? <span className="sr-only">{c.header}</span> : c.header}
 									</th>
@@ -167,7 +179,12 @@ export function DataTable<Row>({
 										{columns.map((c) => (
 											<td
 												key={c.key}
-												className={cn(TD, c.align === "right" && "text-right", c.numeric && "text-base tabular-nums")}
+												className={cn(
+													TD,
+													c.align === "right" && "text-right",
+													c.numeric && "text-base tabular-nums",
+													c.hideBelow && HIDE_BELOW[c.hideBelow],
+												)}
 											>
 												{c.cell(row)}
 											</td>
@@ -183,6 +200,7 @@ export function DataTable<Row>({
 	);
 }
 
+const HIDE_BELOW = { "app-sm": "max-app-sm:hidden" } as const;
 const TH = "border-b border-line px-3.5 pb-3 text-left text-sm font-normal whitespace-nowrap text-text-3";
 const TD =
 	"border-b border-line p-3.5 align-middle text-ink group-last/row:border-b-0 first:rounded-l-md last:rounded-r-md";
