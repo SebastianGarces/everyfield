@@ -322,9 +322,9 @@ function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block
 			const ids = new Set(b.result.rows.map((r) => r.id));
 			const keys = b.result.rows.map(rowKey);
 			const again = (l: (typeof reads)[number]) => {
-				if (l.operation !== b.operation || l.result.status !== b.result.status || l.result.total !== b.result.total)
-					return false;
-				if (!keys.length) return !l.result.rows.length && asked(l) === asked(b);
+				const same = l.operation === b.operation;
+				if (same && (l.result.status !== b.result.status || l.result.total !== b.result.total)) return false;
+				if (!keys.length) return same && !l.result.rows.length && asked(l) === asked(b);
 				const shown = new Set(l.result.rows.map(rowKey));
 				return keys.every((k) => shown.has(k));
 			};

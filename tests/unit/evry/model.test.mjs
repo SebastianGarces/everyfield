@@ -150,6 +150,15 @@ test("INV-answer-cards: a repeated identical read shows one card, the latest, in
 	);
 	assert.deepEqual(
 		cardsOf([
+			ask(1),
+			read(2, "meetings.list", [vision], { window: "upcoming" }),
+			read(3, "communication.preview", [vision, casey, sam], { meetingWords: "vision night" }, 2),
+		]),
+		[3],
+		"the audience card shows the meeting the list found",
+	);
+	assert.deepEqual(
+		cardsOf([
 			ask(1, "how many people do we have and how many are core group?"),
 			read(4, "people.listPeople", [casey], { stages: ["core_group"] }),
 			{ ...read(5, "people.listPeople", [casey, sam]) },
