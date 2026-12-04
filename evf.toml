@@ -61,7 +61,6 @@ judge_paths = [
   "bin/dev",
   "tools/ci/",
   ".agents/roles/verifier.md",
-  ".agents/skills/verify/",
   ".agents/skills/verify-preview/",
 ]
 
