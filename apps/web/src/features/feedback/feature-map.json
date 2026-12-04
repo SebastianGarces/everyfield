@@ -64,7 +64,7 @@
 						},
 						{
 							"role": "textbox",
-							"name": "What would make this better?"
+							"name": "What would you like to tell us?"
 						}
 					]
 				}
@@ -91,6 +91,12 @@
 							"kind": "behavior",
 							"state": "open",
 							"steps": [
+								{
+									"click": {
+										"role": "radio",
+										"name": "Idea"
+									}
+								},
 								{
 									"type": "Map feedback idea",
 									"into": "What would make this better?"
@@ -206,6 +212,12 @@
 								"click": {
 									"role": "button",
 									"name": "Send feedback"
+								}
+							},
+							{
+								"click": {
+									"role": "radio",
+									"name": "Idea"
 								}
 							},
 							{
@@ -339,6 +351,12 @@
 								"click": {
 									"role": "button",
 									"name": "Send feedback"
+								}
+							},
+							{
+								"click": {
+									"role": "radio",
+									"name": "Idea"
 								}
 							},
 							{
