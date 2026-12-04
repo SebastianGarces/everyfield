@@ -99,7 +99,7 @@ the existing logins new passwords and overwrites their URLs (`--force`). Never r
 
 ## Verify
 
-- Vercel logs for production show `/api/cron/jobs` answering 200 each minute, with no `IDENTITY_*` or database
+- Vercel logs for production show `/api/cron/jobs` answering 200 every 15 minutes, with no `IDENTITY_*` or database
   authentication error.
 - Sign-in works on the production origin: sign in with an existing account, and request a password reset to see mail
   queue and send.
