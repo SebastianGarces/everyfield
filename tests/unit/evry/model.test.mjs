@@ -255,7 +255,7 @@ test("INV-answer-cards: COM-01 asked live shows one audience card when Evry chec
 	assert.equal(view.title, "Who it reaches");
 	assert.equal(view.summary, "1 person gets it");
 	assert.deepEqual(
-		view.rows.map((r) => r.name),
+		[view.lead, ...view.rows].map((r) => r.name),
 		["Vision Meeting #4", "Alex Rivera", "Casey Brooks", "Sam Lee"],
 	);
 });

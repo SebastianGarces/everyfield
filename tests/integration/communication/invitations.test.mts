@@ -178,3 +178,82 @@ test("AC:CASE-NTF-011 an invitation to an address blocked after a bounce is not 
 		assert.deepEqual(pending.items, []);
 	}
 });
+
+function churchClockText(at: Date, zone: string, abbreviation: string) {
+	const part = Object.fromEntries(
+		new Intl.DateTimeFormat("en-US", {
+			timeZone: zone,
+			weekday: "short",
+			month: "short",
+			day: "numeric",
+			hour: "numeric",
+			minute: "2-digit",
+			hour12: true,
+		})
+			.formatToParts(at)
+			.map((p) => [p.type, p.value]),
+	);
+	return `${part.weekday} ${part.month} ${part.day} · ${part.hour}:${part.minute} ${part.dayPeriod} ${abbreviation}`;
+}
+
+test("a seat invitation email shows its expiry in the church's own time and a Review invitation button", async () => {
+	const cases = [
+		{
+			kind: "plant",
+			zone: "America/Chicago",
+			abbreviation: "CT",
+			role: "member",
+			name: "Synthetic plant",
+			says: "a Member",
+		},
+		{
+			kind: "plant",
+			zone: "America/Chicago",
+			abbreviation: "CT",
+			role: "admin",
+			name: "Synthetic plant",
+			says: "an Admin",
+		},
+		{
+			kind: "sending_church",
+			zone: "America/Denver",
+			abbreviation: "MT",
+			role: "admin",
+			name: "Synthetic organization",
+			says: "an Admin",
+		},
+	] as const;
+	for (const c of cases) {
+		const w = await f.workspace(c.kind, { timezone: c.zone }),
+			sender = await f.account(),
+			recipient = await f.account("pending_domain");
+		await f.seat(sender, w);
+		const made = await f.invitations.invite(await f.actor(sender.session), {
+			requestKey: randomUUID(),
+			expectedRevision: "1",
+			input: { workspace: w, role: c.role, recipientEmail: recipient.email },
+		});
+		await f.dispatch();
+		const sent = sentTo(recipient.email);
+		assert.equal(sent.length, 1, `${c.zone} ${c.role}: one email`);
+		const { text, html } = firstRow(sent);
+		const expires = churchClockText(new Date(made.invitation.expiresAt), c.zone, c.abbreviation);
+		const lead = `Synthetic person invited you to join ${c.name} as ${c.says}.`;
+		assert.ok(text.startsWith(`${lead}\n\nReview the invitation:\n`), text);
+		assert.ok(text.includes(`This invitation expires ${expires}.`), `${expires} in ${text}`);
+		assert.ok(html.includes(`>${lead}</p>`), "the HTML names the inviter, church and role");
+		assert.ok(html.includes(`This invitation expires ${expires}.`), `${expires} in the HTML`);
+		for (const part of [text, html]) assert.doesNotMatch(part, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+		const [, link] = text.match(/^(http:\/\/invitation\.example\.test\/invitation#proof=\S+)$/m) ?? [];
+		assert.ok(link, "the text part carries the full link on its own line");
+		const buttons = [...html.matchAll(/<a data-email-action href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+		assert.deepEqual(
+			buttons.map(([, href, label]) => [href?.replaceAll("&amp;", "&"), label]),
+			[[link, "Review invitation"]],
+		);
+		assert.equal(html.replace(/href="[^"]*"/g, "").includes("invitation#proof"), false, "no bare URL in the HTML");
+		const proof = new URLSearchParams(new URL(link).hash.slice(1)).get("proof");
+		const described = await f.invitations.describe({ proof });
+		assert.equal(described.status === "pending" && described.invitationId, made.invitation.invitationId);
+	}
+});

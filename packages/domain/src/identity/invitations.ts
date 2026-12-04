@@ -14,6 +14,7 @@ import { timedTransaction, timeouts, transaction } from "./budget.ts";
 import { lastWrite } from "../operations/writes.ts";
 import * as d from "./invitation-core.ts";
 import { invitationLink, linkProofDigest, MintedProof } from "../proofs.ts";
+import { invitationTemplate } from "../jobs/templates.ts";
 export interface InvitationMail {
 	owner: z.output<typeof tenantOwner>;
 	invitationId: string;
@@ -24,6 +25,7 @@ export interface InvitationMail {
 	logicalKey: string;
 	subject: string;
 	text: string;
+	html?: string;
 }
 export interface InvitationConfig {
 	db: Database;
@@ -106,21 +108,26 @@ export function createInvitationService(config: InvitationConfig) {
 		});
 	}
 	async function mail(tx: WriteTx, i: d.Invitation, cmd: d.Command, proof: MintedProof<"invitation">) {
-		const { selected, name } = await d.workspace(tx, i.tenant_id),
-			link = invitationLink(origin, proof);
+		const { selected, name, zone } = await d.workspace(tx, i.tenant_id);
+		if (zone === null) d.deny("invitation_unavailable");
+		const purpose = i.purpose === "seat" ? "seat_invitation" : "relationship_invitation";
 		return enqueue(tx, cmd, {
 			owner: selected,
 			invitationId: i.id,
 			operationId: cmd.id,
 			recipientEmail: i.recipient_email,
 			recipientAccountId: null,
-			purpose: i.purpose === "seat" ? "seat_invitation" : "relationship_invitation",
+			purpose,
 			logicalKey: `invitation/${i.id}/${i.revision}`,
-			subject: "Your Everyfield invitation",
-			text:
-				i.purpose === "seat"
-					? `${i.inviter_description} invited you to join ${name} as ${i.role === "admin" ? "an Admin" : "a Member"}.\n\nReview the invitation: ${link}\n\nExpires ${d.expires(i).toISOString()}.`
-					: `${i.inviter_description} invited you to link your account to ${name}. You can accept or decline. This link does not add a seat in ${name}'s account.\n\nReview the invitation: ${link}\n\nExpires ${d.expires(i).toISOString()}.`,
+			...invitationTemplate({
+				purpose,
+				inviter: i.inviter_description,
+				workspace: name ?? "Everyfield",
+				role: i.role,
+				url: invitationLink(origin, proof),
+				expiresAt: d.expires(i),
+				zone,
+			}),
 		});
 	}
 	function residentOf(i: { resident_person_id: string | null }) {
