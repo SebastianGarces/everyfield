@@ -435,11 +435,11 @@ const COLUMNS: Column<ListRow>[] = [
 		cell: (p) => (
 			<div className="flex items-center gap-3">
 				<Avatar name={p.displayName} src={p.photo} size="sm" decorative />
-				<div className="min-w-0">
+				<div className="min-w-0 max-app-sm:wrap-anywhere">
 					<PersonLink href={`/people/${p.id}`} className="scroll-mb-24 font-semibold text-ink hover:underline">
 						{p.displayName}
 					</PersonLink>
-					<div className="truncate text-sm text-text-3">{p.email ?? p.phone ?? "No contact details"}</div>
+					<div className="text-sm text-text-3 app-sm:truncate">{p.email ?? p.phone ?? "No contact details"}</div>
 					<div className="mt-1.5 app-sm:hidden">
 						<PersonBadges person={p} />
 					</div>
