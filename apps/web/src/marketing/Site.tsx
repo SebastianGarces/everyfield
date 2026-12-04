@@ -25,11 +25,20 @@ export function Site({
 	const S = COPY.shared;
 	const links = S.nav.map((n) => ({ ...n, current: n.href === path }));
 	const cta = { href: ACCESS_PATH, label: S.nav_cta, current: path === ACCESS_PATH };
+	const signin = { href: "/signin", label: S.nav_signin };
 	return (
 		<div>
 			<SkipLink />
 			<LogoSymbols />
-			<SiteNav links={links} cta={cta} logo={navLogo} pillLogo={pillLogo} arrow={arrow} menuIcon={menuIcon} />
+			<SiteNav
+				links={links}
+				cta={cta}
+				signin={signin}
+				logo={navLogo}
+				pillLogo={pillLogo}
+				arrow={arrow}
+				menuIcon={menuIcon}
+			/>
 			<main id="view" tabIndex={-1} className="focus:outline-none">
 				{children}
 			</main>
