@@ -61,6 +61,7 @@ const PEOPLE: [name: string, stage: string, label: string | null][] = [
 const TEAMS = ["Worship", "Kids", "Hospitality"];
 const TASKS = ["Book the school gym for launch Sunday", "Order welcome cards", "Draft the first-year budget"];
 const MEETINGS = ["QA vision meeting", "QA orientation"];
+const TIMED_TASK = "Confirm the launch Sunday sound check";
 const VISION_VENUE = {
 	name: "Travis Elementary cafeteria",
 	address: "1200 Congress Ave, Austin, TX",
@@ -441,15 +442,15 @@ async function fill(
 	}
 
 	const tasks = createTaskWriter({ reminders: async () => {} } as never);
-	for (const title of TASKS) {
+	const taskInputs = [
+		...TASKS.map((title) => ({ title, assigneeIds: [adminAccount] })),
+		{ title: TIMED_TASK, due: { kind: "resolved_instant", local: `${date}T19:00:00` }, assigneeIds: [owner] },
+	];
+	for (const input of taskInputs) {
+		const { title } = input;
 		if ((await rows(admin, sql`SELECT 1 FROM task WHERE plant_id=${plantId} AND title=${title}`)).length) continue;
 		const c = await ctx();
-		ok(
-			`task ${title}`,
-			await write((tx) =>
-				tasks.create(tx, c as never, { requestKey: randomUUID(), input: { title, assigneeIds: [adminAccount] } }),
-			),
-		);
+		ok(`task ${title}`, await write((tx) => tasks.create(tx, c as never, { requestKey: randomUUID(), input })));
 		done.push(`task ${title}`);
 	}
 
