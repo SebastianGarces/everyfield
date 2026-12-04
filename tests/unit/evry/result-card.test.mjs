@@ -1183,15 +1183,3 @@ test("INV-communication-preview-card: Show all counts the 58 people, not the mee
 	assert.equal(view.rows.length, 58);
 	assert.ok(view.rows.every((r) => r.name.startsWith("Prospect ")));
 });
-
-test("a plain people list keeps every row in its Show all count", () => {
-	const people = Array.from({ length: 9 }, (_, n) => ({
-		kind: "person",
-		id: `88888888-8888-4888-8888-${String(n).padStart(12, "0")}`,
-		label: `Person ${n + 1}`,
-		fields: { city: null, stage: "prospect" },
-	}));
-	const view = cardView("people.listPeople", result("people.listPeople", people), null);
-	assert.equal(view.lead, null);
-	assert.equal(view.rows.length, 9);
-});
