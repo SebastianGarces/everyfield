@@ -1,6 +1,6 @@
 {
 	"owner": {
-		"says": "Daniel Reyes, Owner of Harvest Point (QA)",
+		"says": "Daniel Reyes, Owner of Harvest Point (QA). Daniel's own time zone is Eastern (America/New_York); Harvest Point is a Central-time (America/Chicago) church plant whose two meetings start at 6:30 PM CT and whose task \"Confirm the launch Sunday sound check\" is due at 7:00 PM CT, for checking church time with its zone",
 		"context": "plant",
 		"role": "owner",
 		"seed": "qa"

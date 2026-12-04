@@ -321,7 +321,7 @@ defect shows a bug that is not fixed yet: it passes while the bug is there, and 
 
 | Persona | Context | Who | Sign in with |
 |---|---|---|---|
-| `owner` | plant owner | Daniel Reyes, Owner of Harvest Point (QA) | `QA_LOGINS.owner` and `QA_PASSWORD` |
+| `owner` | plant owner | Daniel Reyes, Owner of Harvest Point (QA). Daniel's own time zone is Eastern (America/New_York); Harvest Point is a Central-time (America/Chicago) church plant whose two meetings start at 6:30 PM CT and whose task "Confirm the launch Sunday sound check" is due at 7:00 PM CT, for checking church time with its zone | `QA_LOGINS.owner` and `QA_PASSWORD` |
 | `admin` | plant admin | Lena Park, Admin of Harvest Point (QA) | `QA_LOGINS.admin` and `QA_PASSWORD` |
 | `member` | plant member | Ruth Allen, Member of Harvest Point (QA) | `QA_LOGINS.member` and `QA_PASSWORD` |
 | `network` | organization | Marcus Bell, Admin of Harvest Network (QA) | `QA_LOGINS.network` and `QA_PASSWORD` |

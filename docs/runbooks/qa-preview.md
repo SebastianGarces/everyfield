@@ -84,6 +84,10 @@ These accounts exist only on QA Neon branches, behind Vercel Deployment Protecti
 Member land on the test church "Harvest Point (QA)". The church has people, a household, three teams, two meetings,
 tasks, two follow-ups, a written document, a draft message, a sent message, the wiki and the Owner's private check-in
 history (below).
+Harvest Point (QA) is in Central time (America/Chicago) and the Owner's own time zone is Eastern (America/New_York).
+Both meetings start at 6:30 PM CT and the task "Confirm the launch Sunday sound check", assigned to the Owner, is due at
+7:00 PM CT, so signing in as the Owner checks church time with its zone. A Network Admin sees only shared counts for the
+church (D-3537), never its times (T-837).
 The Feedback triager has no church seat. It holds the `feedback_triage` platform grant and opens `/feedback/triage`.
 
 The five Hope logins belong to the Evry golden-set fixture churches (T-725, "Evry golden-set fixture churches" below).

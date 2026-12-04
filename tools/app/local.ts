@@ -37,7 +37,8 @@ import {
 export type Persona = keyof typeof QA_LOGINS;
 
 export const PERSONAS: Record<Persona, string> = {
-	owner: "Daniel Reyes, Owner of Harvest Point (QA): every planter screen, Settings, seats, sharing",
+	owner:
+		"Daniel Reyes, Owner of Harvest Point (QA): every planter screen, Settings, seats, sharing; own zone Eastern on a Central-time church",
 	admin: "Lena Park, Admin of Harvest Point (QA): planter screens, Settings without ownership transfer",
 	member: "Ruth Allen, Member of Harvest Point (QA): read-mostly planter screens, own tasks",
 	member2: "Owen Price, second Member of Harvest Point (QA): a seat the Owner may remove",

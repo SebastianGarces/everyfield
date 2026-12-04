@@ -684,6 +684,7 @@ function oldRows(rows: Array<Record<string, unknown>>, before: Array<Record<stri
 		.filter(
 			(r) =>
 				!(r.t === "person" && row(r).display_name === "Owen Price") &&
+				!(r.t === "task" && row(r).title === "Confirm the launch Sunday sound check") &&
 				!(r.t === "communication" && row(r).subject === "QA delivery check") &&
 				!(r.t === "seat" && !seats.has(row(r).account_id)),
 		)
@@ -843,6 +844,32 @@ test("INV-qa-seed: the network login holds an admin seat and the sending-church 
 	});
 });
 
+test("INV-qa-seed: the Owner's own zone is Eastern on the Central-time church, with timed meetings and a 7 PM CT task", async () => {
+	const { query } = await fresh();
+	assert.deepEqual(
+		await query(`SELECT a.personal_timezone AS own, p.timezone AS church, s.role FROM seat s
+			JOIN account a ON a.id = s.account_id JOIN auth_user u ON u.id = a.auth_user_id JOIN plant p ON p.id = s.plant_id
+			WHERE u.email = '${QA_LOGINS.owner}'`),
+		[{ own: "America/New_York", church: "America/Chicago", role: "owner" }],
+	);
+	assert.deepEqual(
+		await query(`SELECT title, to_char(starts_at AT TIME ZONE 'America/Chicago', 'HH24:MI') AS central FROM meeting
+			WHERE plant_id = (SELECT id FROM plant WHERE name = 'Harvest Point (QA)') ORDER BY title`),
+		[
+			{ title: "QA orientation", central: "18:30" },
+			{ title: "QA vision meeting", central: "18:30" },
+		],
+	);
+	assert.deepEqual(
+		await query(`SELECT t.due_kind AS kind, t.timezone AS zone, to_char(t.due_time, 'HH24:MI') AS local,
+			to_char(t.due_at AT TIME ZONE 'America/Chicago', 'HH24:MI') AS central, u.email AS assignee
+			FROM task t JOIN plant p ON p.id = t.plant_id JOIN task_assignee x ON x.task_id = t.id
+			JOIN account a ON a.id = x.account_id JOIN auth_user u ON u.id = a.auth_user_id
+			WHERE p.name = 'Harvest Point (QA)' AND t.title = 'Confirm the launch Sunday sound check'`),
+		[{ kind: "timed", zone: "America/Chicago", local: "19:00", central: "19:00", assignee: QA_LOGINS.owner }],
+	);
+});
+
 test("INV-qa-seed: each organization has one active connection to the church, made by invitation and acceptance, with the build's defaults", async () => {
 	const { query } = await fresh();
 	assert.deepEqual(
@@ -991,7 +1018,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 	assert.deepEqual(upgrade, [
 		`QA seed wrote: login ${QA_LOGINS.network}, login ${QA_LOGINS.sending}, login ${QA_LOGINS.member2}, ` +
 			`login ${QA_LOGINS.signup}, login ${QA_LOGINS.triage}, feedback triage grant, spare member seat Owen Price, ` +
-			`${NOV4_MAIL.replace("message QA delivery check", "church mailing address, message QA delivery check")}, ` +
+			`task Confirm the launch Sunday sound check, ${NOV4_MAIL.replace("message QA delivery check", "church mailing address, message QA delivery check")}, ` +
 			`${ORGS.network}, ${ORGS.network} admin seat, ` +
 			`connection ${ORGS.network}, ${ORGS.sending}, ${ORGS.sending} owner seat, connection ${ORGS.sending}, ` +
 			`login ${QA_LOGINS.riverside}, church Riverside (QA), onboarding Riverside (QA), person Ana Lee in Riverside (QA), ` +

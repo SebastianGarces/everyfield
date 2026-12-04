@@ -61,6 +61,7 @@ const PEOPLE: [name: string, stage: string, label: string | null][] = [
 const TEAMS = ["Worship", "Kids", "Hospitality"];
 const TASKS = ["Book the school gym for launch Sunday", "Order welcome cards", "Draft the first-year budget"];
 const MEETINGS = ["QA vision meeting", "QA orientation"];
+const TIMED_TASK = "Confirm the launch Sunday sound check";
 const VISION_VENUE = {
 	name: "Travis Elementary cafeteria",
 	address: "1200 Congress Ave, Austin, TX",
@@ -451,6 +452,24 @@ async function fill(
 			),
 		);
 		done.push(`task ${title}`);
+	}
+
+	if (!(await rows(admin, sql`SELECT 1 FROM task WHERE plant_id=${plantId} AND title=${TIMED_TASK}`)).length) {
+		const c = await ctx();
+		ok(
+			`task ${TIMED_TASK}`,
+			await write((tx) =>
+				tasks.create(tx, c as never, {
+					requestKey: randomUUID(),
+					input: {
+						title: TIMED_TASK,
+						due: { kind: "resolved_instant", local: `${date}T19:00:00` },
+						assigneeIds: [owner],
+					},
+				}),
+			),
+		);
+		done.push(`task ${TIMED_TASK}`);
 	}
 
 	const followups = createFollowUpWriter({ reminders: async () => {} } as never);
