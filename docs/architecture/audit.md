@@ -65,4 +65,4 @@ Live actor links are nullable. Personal purge preserves legitimate shared attrib
 
 Account-owned audit details purge with the account; plant-owned history purges with the plant. Counterparts retain only minimum independent relationship evidence. There is no blanket audit retention exception or separately approved retention period. Ordinary writers cannot change or delete history; corrections append evidence, and restricted policy cleanup may scrub or purge. This is not a tamper-proof storage guarantee. Current deletion/access authority overrides restored history before access and cannot reset copy expiry.
 
-AUDIT-001 through AUDIT-008 and relevant tenancy/schema/deletion cases remain future SQL and application proof.
+The tests named for AUDIT-001 through AUDIT-008 and the tenancy, schema and deletion cases prove this contract.

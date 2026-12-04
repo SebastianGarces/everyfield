@@ -106,13 +106,8 @@
     },
     "docs/acceptance/tasks.json": {},
     "docs/acceptance/teams-training.json": {},
-    "docs/architecture/audit.md": {
-      "asOf": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
-    },
-    "docs/architecture/auth.md": {
-      "revokeOtherSessions": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
-      "revokeSessionsOnPasswordReset": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
-    },
+    "docs/architecture/audit.md": {},
+    "docs/architecture/auth.md": {},
     "docs/catalog/features.json": {
       "revokeOtherSessions": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
       "revokeSessionsOnPasswordReset": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
@@ -141,9 +136,7 @@
     },
     "docs/catalog/requirements/communications-notifications.json": {
       "sentAt": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
-      "NeedsYou": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
-      "firstDispatchedAt": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
-      "createdAt": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
+      "NeedsYou": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
     },
     "docs/catalog/requirements/identity-access.json": {
       "revokeOtherSessions": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
@@ -208,46 +201,11 @@
       "templateKey": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
       "asOf": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
     },
-    "docs/lessons.md": {
-      "FollowUpObligation": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
-    },
-    "docs/plan/adapter-ownership.json": {
-      "PersonId": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "ActorContext": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "CommandContext": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt."
-    },
-    "docs/plan/context-manifest.json": {
-      "totalPages": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "selectedCount": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt."
-    },
-    "docs/plan/dag.json": {
-      "applySharingPatchInTransaction": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "DomainTransaction": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "CreateChurchFromDiscovery": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "PersonalTimezonePreference": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "updateProfile": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "orgOwner": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "manualOwner": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "PersonName": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "suppliedDisplayName": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "givenName": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "familyName": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "persistFollowUpObligation": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "scheduledAt": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "SharedNativeEditorContract": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "meaningfulUpdate": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "OwnedDocumentOperations": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "DocumentSubject": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "CoreValuesEvidence": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "DiscoveryEvidenceProvider": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "asOf": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "frozenC0": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "currentPhase": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
-      "getOwnStatus": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt."
-    },
+    "docs/plan/adapter-ownership.json": {},
+    "docs/plan/context-manifest.json": {},
+    "docs/plan/dag.json": {},
     "docs/product/communications-notifications.md": {
-      "firstDispatchedAt": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
-      "createdAt": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
+      "firstDispatchedAt": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
     },
     "docs/product/identity-access.md": {
       "originalAuthorAccountId": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",

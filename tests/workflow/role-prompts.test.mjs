@@ -73,3 +73,25 @@ test("the workflow-gates class asks the owner for .github/, evf.toml and the tim
 		assert.ok(paths.includes(path), `workflow-gates holds ${path}`);
 	assert.match(block, /^outcome = "owner"$/m);
 });
+
+const ROOT_LIMIT = { lines: 80, bytes: 7000 };
+
+function rootProblems(text) {
+	const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+	const bytes = Buffer.byteLength(text);
+	return lines > ROOT_LIMIT.lines || bytes > ROOT_LIMIT.bytes
+		? [
+				`AGENTS.md has ${lines} lines and ${bytes} bytes; the cap is ${ROOT_LIMIT.lines} lines and ${ROOT_LIMIT.bytes} bytes. It loads into every session, so keep only what no check can catch and move detail to a skill (.agents/skills/) or a role note (.agents/roles/).`,
+			]
+		: [];
+}
+
+test("AGENTS.md stays within its always-on budget", () => {
+	assert.deepEqual(rootProblems(read("AGENTS.md")), []);
+});
+
+test("an AGENTS.md over the line or byte cap fails with where the detail goes", () => {
+	assert.deepEqual(rootProblems("rule\n".repeat(80)), []);
+	assert.match(rootProblems("rule\n".repeat(81))[0], /81 lines .* a skill \(\.agents\/skills\/\)/);
+	assert.match(rootProblems(`${"x".repeat(7001)}\n`)[0], /7002 bytes/);
+});

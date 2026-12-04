@@ -15,6 +15,7 @@ Flip a switch with `bin/flag` (T-471):
 ```sh
 bin/flag set <name> off --all   # stop it for everyone
 bin/flag set <name> on --all    # turn it back on
+bin/flag set <name> off --all --production   # production, after Sebastian's OK
 ```
 
 ## `evry-model-calls`

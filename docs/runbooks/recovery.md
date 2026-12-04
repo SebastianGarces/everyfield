@@ -169,12 +169,8 @@ This uses a throwaway Postgres, a loopback bucket and a throwaway key, and no li
 run of the whole sequence, with the wrong key refused at the end:
 
 ```sh
-docker run -d --rm --name backup-test -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=everyfield_ci \
-  -p 127.0.0.1:55999:5432 pgvector/pgvector:0.8.7-pg18
-export DATABASE_URL_UNPOOLED=postgres://ci:ci@127.0.0.1:55999/everyfield_ci EVERYFIELD_DISPOSABLE_DATABASE=1
-export DATABASE_URL="$DATABASE_URL_UNPOOLED"
-pnpm db:migrate
-packages/db/node_modules/.bin/tsx --tsconfig packages/domain/tsconfig.json --conditions=react-server \
+bin/dev pg up --name backup-test
+EVERYFIELD_DISPOSABLE_DATABASE=1 bin/dev pg run --name backup-test -- packages/db/node_modules/.bin/tsx --tsconfig packages/domain/tsconfig.json --conditions=react-server \
   --test tests/integration/target/sql/knowledge/backup-cli.test.mts
 ```
 

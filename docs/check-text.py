@@ -442,6 +442,15 @@ def check(root):
             labels = set(fixture_tokens(json.loads((root / name).read_text())))
             for label in sorted(fixture_labels - labels):
                 failures.append(f'{name}: fixture-label exemption absent from literal case data: {label!r}')
+    for name, entries in allowlist.get('files', {}).items():
+        path = root / name
+        if not path.is_file():
+            failures.append(f'{name}: text-allowlist.json exempts spellings in a file that no longer exists; remove the entry')
+            continue
+        text = path.read_text()
+        for token in sorted(entries):
+            if token not in text:
+                failures.append(f'{name}: text-allowlist.json exempts {token!r}, which the file no longer contains; remove it')
     files = current_files(root)
     for path in files:
         text = path.read_text()
@@ -489,11 +498,40 @@ def check_brand(root):
     return bool(failures or stale)
 
 
+def self_test():
+    import contextlib, io, tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / 'docs/reference').mkdir(parents=True)
+        (root / 'docs/reference/manifest.json').write_text('{"files": []}')
+        (root / 'README.md').write_text('Everyfield\n')
+        (root / 'docs/note.md').write_text('The field createdAt is set once.\n')
+        allowlist = {'tokens': [], 'files': {'docs/note.md': {'createdAt': 'identifier'}}}
+        write = lambda: (root / 'docs/text-allowlist.json').write_text(json.dumps(allowlist))
+        quiet = lambda: contextlib.redirect_stdout(io.StringIO())
+        write()
+        with quiet():
+            assert not check(root), 'a used exemption passes'
+        allowlist['files']['docs/note.md']['updatedAt'] = 'identifier'
+        write()
+        with quiet():
+            assert check(root), 'an exemption the file no longer contains fails'
+        allowlist['files'] = {'docs/gone.md': {}}
+        write()
+        with quiet():
+            assert check(root), 'an exemption for a deleted file fails'
+    print('PASS: text lint self-test')
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--brand', action='store_true', help='Check brand spelling in all tracked text files')
+    parser.add_argument('--self-test', action='store_true', help='Prove a stale exemption fails')
     args = parser.parse_args()
+    if args.self_test:
+        return self_test()
     return check_brand(args.root.resolve()) if args.brand else check(args.root.resolve())
 
 

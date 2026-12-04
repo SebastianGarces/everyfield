@@ -28,4 +28,4 @@ An account may request its personal deletion; a plant's current Owner alone may 
 
 Deletion records the exact current request and immutable 30-day cancellation deadline. Normal affected access stops immediately. Narrow native cancellation-only proof permits status/cancel strictly before the deadline without exposing private bodies or granting Evry access. Cancellation restores only independently valid grants and requires fresh sign-in. Shared plant-owned Person, training, meeting and Launch facts survive personal removal with minimal attribution; private account bodies and credentials purge. Completed live purge starts the seven-day recovery-copy horizon. [Recovery](recovery.md) defines restore denial and required lifecycle evidence.
 
-AUTH-001 through AUTH-008 and the relevant tenancy/deletion cases remain future runtime proof. Incompatible supported mapping blocks the affected slice until repaired within Better Auth.
+The tests named for AUTH-001 through AUTH-008 and the tenancy and deletion cases prove this contract. Incompatible supported mapping blocks the affected slice until repaired within Better Auth.
