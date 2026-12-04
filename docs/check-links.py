@@ -25,9 +25,6 @@ WEB_SCHEMES = {'http', 'https', 'mailto', 'tel', 'data', 'javascript'}
 # check-skills-lock.py proves those skills keep their pinned bytes.
 UPSTREAM_LINKS = {
     ('.agents/skills/principle-explain-the-number/SKILL.md', '../benchmark-checklist/SKILL.md'),
-    ('.agents/skills/vercel-react-best-practices/AGENTS.md', './async-defer-await.md'),
-    ('.agents/skills/vercel-react-best-practices/AGENTS.md', './async-cheap-condition-before-await.md'),
-    ('.agents/skills/vercel-react-best-practices/AGENTS.md', './server-hoist-static-io.md'),
 }
 FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[`~]*\s*$', re.M | re.S)
 JSON_REF = re.compile(r'(?<![\w./-])((?:[\w.-]+/)*[\w.-]+\.md)#([^\s"\'<>)\]]+)')

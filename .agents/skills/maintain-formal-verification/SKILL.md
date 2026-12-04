@@ -16,21 +16,8 @@ Your diff touches a file named in a map, or a model under `formal/`. List the ma
 node -e 'for (const f of require("fs").globSync(".agents/skills/formal-*/map.json")) { const m = JSON.parse(require("fs").readFileSync(f)); for (const e of [...m.actions, ...(m.rules ?? []), ...m.properties]) for (const c of e.code) console.log(c.file, c.function, "<-", e.name, f) }' | sort -u
 ```
 
-Today that is the permissions model (`.agents/skills/formal-permissions/`): `packages/domain/src/access/session.ts`,
-`packages/domain/src/identity/{seats,invitations,invitation-core,service}.ts`, the invitation contracts and the seat
-indexes and session functions in `packages/db/migrations/`.
-
-`bin/dev fast-check` (and so the pre-push hook) enforces this: its `formal` step fails a branch that changes, deletes or
-renames a mapped file without changing that map or the model folder its `"model"` names, and lists the files. When you
-followed the steps below and the behavior did not change, so neither the model nor the map needs an edit, add the
-trailer `Formal-model: unchanged` to a branch commit's message; the step then passes and names that commit. Put it in
-the last paragraph of the message, in one block with the other trailers such as `Co-Authored-By`. A blank line between
-them makes it body text that git does not parse as a trailer, and the step stays red and names that commit:
-
-```
-Formal-model: unchanged
-Co-Authored-By: <name> <email>
-```
+`bin/dev fast-check` (and so the pre-push hook) fails a branch that changes a mapped file without its map or model, and
+its message says how to record, with a commit trailer, that you followed the steps below and the behavior did not change.
 
 ## Steps
 
@@ -48,7 +35,7 @@ Co-Authored-By: <name> <email>
    run regenerates `traces.json`; any model change can reshuffle every behavior, so do not read that diff line by line,
    but the command must still report that the traces cover every action. A new action in `Next` must be added to the
    subsystem's `SIMULATIONS` entry in `tools/formal/formal.ts` (its translation and its coverage list).
-5. **Rerun the conformance test** on a throwaway Postgres (see `.agents/skills/verify/SKILL.md`), for permissions:
+5. **Rerun the conformance test** on a throwaway Postgres (`bin/dev pg run -- ...`), for permissions:
    from `packages/domain`, `npx tsx --conditions=react-server --test ../../tests/integration/access/formal-permissions.test.mts`.
    A row that fails means the code and the model disagree: fix whichever is wrong for this task.
 6. **Rerun the trace replay** the same way, for permissions `../../tests/integration/access/formal-replay.test.mts`,
