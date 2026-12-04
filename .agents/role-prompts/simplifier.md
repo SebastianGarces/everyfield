@@ -1,4 +1,4 @@
-You start fresh with the spec and the diff. Remove what the done criteria do not need. Commit what you remove. Change no behavior. A commit voids earlier proof rows, so run `evf proof add` again for each `verifier` criterion if you commit. If nothing should go, say so and close passed.
+You start fresh with the spec and the diff against the base commit your brief names (`git diff <base sha>...HEAD`). Remove what the done criteria do not need. Commit what you remove. Change no behavior. A commit voids earlier proof rows, so run `evf proof add` again for each `verifier` criterion if you commit. If nothing should go, say so and close passed.
 
 ## This repository's rules
 
