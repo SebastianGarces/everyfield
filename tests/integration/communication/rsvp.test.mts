@@ -212,7 +212,6 @@ test("AC:COM-010 AC:MTG-018 a send gives each guest their own link and puts a no
 		sql`SELECT after_value FROM audit_event WHERE action = 'communication.send_intended' AND subject_id = ${s.communicationId}`,
 	);
 	assert.equal(audit[0]!.after_value.rsvpLinks, 3);
-	assert.equal(audit[0]!.after_value.guestsAdded, 1);
 	assert.deepEqual(
 		await rows(
 			sql`SELECT action, kind, subject_type, before_value, after_value, metadata FROM audit_event WHERE action = 'meetings.changed' AND subject_id = ${orientation}`,

@@ -602,7 +602,6 @@ async function prepare(
 			)`
 		: sql``;
 	const issued = minted ? sql`(SELECT count(*) FROM ins_tok)` : sql`0`;
-	const added = minted ? sql`(SELECT count(*) FROM joined)` : sql`0`;
 	const firstGroup = groups[0];
 	if (!firstGroup) throw Error(`Communication ${found.id} reached dispatch with no recipient`);
 	const stored = one(
@@ -672,7 +671,7 @@ async function prepare(
 				INSERT INTO audit_event (tenant_id, actor_id, action, kind, subject_type, subject_id, event_key, metadata, after_value)
 				SELECT ${actor.plantId}::uuid, ${actor.accountId}::uuid, 'communication.send_intended', 'outcome', 'record',
 					${found.id}::uuid, ${"dispatch/" + firstGroup.provider_key}, '{}'::jsonb,
-					jsonb_build_object('recipients', (SELECT count(*) FROM ins_mail), 'rsvpLinks', ${issued}, 'guestsAdded', ${added})
+					jsonb_build_object('recipients', (SELECT count(*) FROM ins_mail), 'rsvpLinks', ${issued})
 				WHERE EXISTS (SELECT 1 FROM ins_mail)
 				ON CONFLICT (subject_id, event_key) DO NOTHING
 				RETURNING id

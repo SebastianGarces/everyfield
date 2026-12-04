@@ -81,4 +81,4 @@ export const leftOutIds: SQL = sql`coalesce((SELECT jsonb_agg(id) FROM classifie
 export const heldCount: SQL = sql`(SELECT count(*)::int FROM classified WHERE reason NOT IN ('no_address','duplicate_address') AND reason NOT IN ${childReasons})`;
 export const getsItCount: SQL = sql`(SELECT count(*)::int FROM classified WHERE reason IS NULL)`;
 export const leftOutCount: SQL = sql`(SELECT count(*)::int FROM classified WHERE reason IS NOT NULL AND reason<>${ROUTED_CHILD}::text)`;
-export const audienceRefusal: SQL = sql`CASE WHEN (SELECT count(*) FROM classified WHERE reason IS NULL)=0 THEN 'Nobody in this audience can get this email.' END`;
+export const audienceRefusal: SQL = sql`CASE WHEN ${getsItCount}=0 THEN 'Nobody in this audience can get this email.' END`;
