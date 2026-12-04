@@ -62,14 +62,14 @@ const LEFT_OUT: Record<string, string> = {
 	blocked: "the address is blocked after a bounce",
 };
 const thursdays = (meetings: Row[]) => meetings.find((m) => /^Thu\b/.test(String(m.fields.startsAt))) ?? meetings[0];
-const LOCAL_START = /^[A-Z][a-z]{2} (\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/;
+const LOCAL_START = /^[A-Z][a-z]{2} (\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?: (\S+))?$/;
 function startText(startsAt: unknown) {
 	const m = typeof startsAt === "string" ? LOCAL_START.exec(startsAt) : null;
 	if (!m) return String(startsAt);
 	const at = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])));
 	const day = at.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 	const clock = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
-	return `${day} at ${clock}`;
+	return `${day} at ${clock}${m[6] ? ` ${m[6]}` : ""}`;
 }
 function invitation(found: Result | undefined) {
 	const meeting = thursdays(rowsOf(found, "meeting"));

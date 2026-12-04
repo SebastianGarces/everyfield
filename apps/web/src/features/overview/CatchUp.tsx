@@ -10,6 +10,8 @@ import {
 	addedToast,
 	articleHref,
 	catchUpToast,
+	phaseShort,
+	phaseText,
 	undoneToast,
 	type CatchUp,
 	type CatchUpChoice,
@@ -109,10 +111,10 @@ export function CatchUpList({ data }: { data: CatchUp }) {
 						<Card key={g.phase.phase} aria-labelledby={`catch-up-${g.phase.phase}`}>
 							<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
 								<h2 id={`catch-up-${g.phase.phase}`} className="text-title-sm text-ink">
-									{g.phase.name}
+									{phaseText(g.phase.phase)}
 								</h2>
 								<Checkbox
-									label={`Select all in ${g.phase.name}`}
+									label={`Select all in ${phaseShort(g.phase.phase)}`}
 									className="py-1"
 									checked={chosen === keys.length ? true : chosen ? "indeterminate" : false}
 									disabled={busy}

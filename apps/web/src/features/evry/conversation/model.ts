@@ -307,8 +307,40 @@ export type Turn = {
 	end: TurnEnd | null;
 };
 
+const strings = (value: unknown): string[] =>
+	typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
+
+const CONTEXT_READS = new Set(["calendar.getContext", "calendar.resolve", "communication.templates.list"]);
+
+function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block[] {
+	const reads = blocks.filter((b) => b.kind === "result");
+	const rowKey = (r: SourceRow) => `${r.kind}:${r.id}`;
+	const asked = (b: (typeof reads)[number]) => JSON.stringify(inputs.get(b.sequence) ?? null);
+	const hidden = new Set(
+		reads.filter((b) => {
+			const later = reads.filter((l) => l.sequence > b.sequence);
+			const ids = new Set(b.result.rows.map((r) => r.id));
+			const keys = b.result.rows.map(rowKey);
+			const again = (l: (typeof reads)[number]) => {
+				const same = l.operation === b.operation;
+				if (same && (l.result.status !== b.result.status || l.result.total !== b.result.total)) return false;
+				if (!keys.length) return same && !l.result.rows.length && asked(l) === asked(b);
+				const shown = new Set(l.result.rows.map(rowKey));
+				return keys.every((k) => shown.has(k));
+			};
+			return (
+				(CONTEXT_READS.has(b.operation) && blocks.some((l) => l.kind !== "text" && l.sequence > b.sequence)) ||
+				later.some((l) => strings(inputs.get(l.sequence)).some((s) => ids.has(s))) ||
+				later.some(again)
+			);
+		}),
+	);
+	return blocks.filter((b) => b.kind !== "result" || !hidden.has(b));
+}
+
 export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Record<string, string>> = {}): Turn[] {
 	const turns = new Map<string, Turn>();
+	const inputs = new Map<number, unknown>();
 	for (const e of events) {
 		const id = e.turnId ?? `event-${e.sequence}`;
 		let turn = turns.get(id);
@@ -338,7 +370,8 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 						proposalId: e.body.result.proposalId,
 						target: e.body.result.rows[0]?.label ?? null,
 					});
-				else
+				else {
+					inputs.set(e.sequence, e.body.input);
 					turn.blocks.push({
 						kind: "result",
 						sequence: e.sequence,
@@ -346,12 +379,14 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 						result: e.body.result,
 						originalTotal: e.body.originalTotal ?? null,
 					});
+				}
 				break;
 			case "status":
 				turn.end = { state: e.body.state, reason: e.body.reason, error: e.body.error ?? null };
 				break;
 		}
 	}
+	for (const turn of turns.values()) turn.blocks = answering(turn.blocks, inputs);
 	for (const turn of turns.values()) {
 		const streamed = live[turn.id];
 		if (!streamed || turn.end) continue;

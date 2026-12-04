@@ -609,6 +609,12 @@ const VIEWS: Record<string, OpView> = {
 	"tasks.followUpCoverage": people("Follow-up coverage"),
 	"communication.preview": people("Who it reaches", {
 		empty: "Nobody in this church is in that audience, or you can't see them.",
+		summary: (result) =>
+			counted(
+				result.rows.filter((r) => r.kind === "person" && r.fields.leftOut == null).length,
+				"person gets it",
+				"people get it",
+			),
 	}),
 	"communication.get": people("Email results", {
 		icon: "message",
@@ -1052,7 +1058,7 @@ const ROW_OUTCOME: Record<string, string> = {
 };
 
 const text = (value: unknown) => (typeof value === "string" && value ? value : null);
-const LOCAL_START = /^[A-Z][a-z]{2} (\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})$/;
+const LOCAL_START = /^[A-Z][a-z]{2} (\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})(?: (\S+))?$/;
 const startsText = (value: unknown) => {
 	const m = typeof value === "string" ? LOCAL_START.exec(value) : null;
 	const day = m?.[1];
@@ -1062,7 +1068,7 @@ const startsText = (value: unknown) => {
 		minute: "2-digit",
 		timeZone: "UTC",
 	});
-	return `${dayText(day, { weekday: "short", year: "never" })} at ${clock}`;
+	return `${dayText(day, { weekday: "short", year: "never" })} at ${clock}${m[4] ? ` ${m[4]}` : ""}`;
 };
 const num = (value: unknown) =>
 	typeof value === "number" ? value : typeof value === "string" && value !== "" ? Number(value) : Number.NaN;
