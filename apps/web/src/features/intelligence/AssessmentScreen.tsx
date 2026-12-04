@@ -50,9 +50,10 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { cn, Icon, observeIntersection, type IconSvgElement } from "@everyfield/ui/foundations";
+import { cn, Icon, observeIntersection, subscribeMinute, type IconSvgElement } from "@everyfield/ui/foundations";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { markAssessmentSeen, submitAssessmentFeedback } from "./assessment-actions.ts";
 import type { ActionOutcome } from "./assessment-model.ts";
@@ -681,7 +682,17 @@ function CitationBody({ view }: { view: CitationView }) {
 	);
 }
 
+const unchanged = () => 0;
+const noSubscribe = () => () => {};
+
+function useRecheckEachMinute(on: boolean) {
+	const router = useRouter();
+	const subscribe = useCallback(() => subscribeMinute(() => router.refresh()), [router]);
+	useSyncExternalStore(on ? subscribe : noSubscribe, unchanged, unchanged);
+}
+
 function ColdStart({ view, facts }: { view: AssessmentView; facts: PlantFacts }) {
+	useRecheckEachMinute(view.newest?.state === "preparing" || view.newest?.state === "deferred");
 	const { title, body, results, steps, noSteps } = coldStartGuidance(view.newest, facts, view.currentPhase);
 	return (
 		<div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
