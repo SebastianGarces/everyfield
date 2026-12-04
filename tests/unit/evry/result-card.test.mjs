@@ -1112,7 +1112,12 @@ test("INV-communication-preview-card: Who it reaches counts the people who get t
 });
 
 test("INV-communication-preview-card: Who it reaches names only the meeting the email is about, not the church's other matches", () => {
-	const meeting = (id, label, startsAt, type) => ({ kind: "meeting", id, label, fields: { startsAt, type, place: null } });
+	const meeting = (id, label, startsAt, type) => ({
+		kind: "meeting",
+		id,
+		label,
+		fields: { startsAt, type, place: null },
+	});
 	const rows = [
 		meeting(H, "Vision Meeting #4", "Mon 2026-12-07 19:00 CT", "vision_meeting"),
 		meeting(P1, "Launch team orientation", "Thu 2026-12-10 16:00 CT", "vision_meeting"),
