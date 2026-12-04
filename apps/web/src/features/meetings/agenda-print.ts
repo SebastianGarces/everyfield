@@ -6,9 +6,7 @@ import { documentsReader } from "@everyfield/domain/documents";
 import { NextResponse } from "next/server";
 import { transient } from "../../server/platform/transient.ts";
 import { privateNoStore } from "../../server/platform/cache-control.ts";
-
-const missing = () =>
-	new Response("Not found", { status: 404, headers: { ...privateNoStore, "Content-Type": "text/plain" } });
+import { missingPage as missing } from "../../server/platform/refusal-page.ts";
 
 export async function agendaRoute(request: Request, context: { params: Promise<{ meetingId: string }> }) {
 	const raw = (await context.params).meetingId;

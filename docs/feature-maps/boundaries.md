@@ -7,11 +7,12 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   s0_link0(["link /{path}"])
   s1_link0(["link /{path}"])
-  s0["boundaries.not-found<br/>no page"]
+  s0["boundaries.not-found<br/>/missing"]
   s0_link0 --> s0
   s0 -.- s0_st0(("outside-frame"))
   s0 -.- s0_st1(("outside-frame-signed-in"))
   s0 -.- s0_st2(("inside-frame"))
+  s0 -.- s0_st3(("dead-file-link"))
   s1["boundaries.error<br/>no page"]
   s1_link0 --> s1
   s1 -.- s1_st0(("inside-frame (manual)"))
@@ -23,9 +24,9 @@ flowchart LR
 
 ### boundaries.not-found
 
-The page an unknown address shows: outside the product frame with a link to the public home page, or to the viewer's own home once signed in, and inside it, around the frame, with a link to the viewer's own home.
+The page an unknown address shows: outside the product frame with a link to the public home page, or to the viewer's own home once signed in, and inside it, around the frame, with a link to the viewer's own home. A followed file or print link that names nothing the viewer can open (a meeting agenda, a commitment document, a wiki PDF) sends them to /missing, which shows the same page inside the frame.
 
-- Routes: none
+- Routes: `/missing`
 - Personas: `visitor` read, `owner` read, `network` read
 
 Reach:
@@ -60,6 +61,15 @@ agent-browser wait --load networkidle
 agent-browser find role heading text --name "Page not found" --exact
 agent-browser find role link text --name "Go to home" --exact
 agent-browser find role navigation text --name "Main" --exact
+```
+
+- **dead-file-link** (`page.tsx`): heading "Page not found"; link "Go to home". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/meetings/00000000-0000-4000-8000-000000000000/agenda"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "Page not found" --exact
+agent-browser find role link text --name "Go to home" --exact
 ```
 
 ### boundaries.error

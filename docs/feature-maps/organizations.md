@@ -8,11 +8,12 @@ flowchart LR
   rail(["rail"])
   s8_link0(["email relationship_invitation"])
   s9_link0(["link /design/organizations/{flow}"])
-  s0["organizations.pipeline<br/>/organization/pipeline"]
+  s0["organizations.pipeline<br/>/organization/pipeline /organization/pipeline/export/denied"]
   rail -- "Pipeline" --> s0
   s0 -.- s0_st0(("board"))
   s0 -.- s0_st1(("empty"))
   s0 -.- s0_st2(("not-available"))
+  s0 -.- s0_st3(("export-refused"))
   s0 --- s0_b0["add-person<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["search<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["goals<br/>tests + cases + browser presence"]
@@ -84,7 +85,7 @@ flowchart LR
 
 A sending church's or network's pipeline board: one column per stage, search and the six-month filter in the address, goals, Add person and Export.
 
-- Routes: `/organization/pipeline`
+- Routes: `/organization/pipeline`, `/organization/pipeline/export/denied`
 - Endpoints: `/organization/pipeline/export`, `/organization/pipeline/read`
 - Personas: `graceOwner` write, `network` write, `hillOwner` write, `graceDirector` read, `resident` none, `owner` none, `visitor` none
 - Catalog: MUL-001, MUL-005, MUL-007, MUL-008
@@ -121,6 +122,15 @@ agent-browser find role region text --name "Potential leader" --exact
 agent-browser open "$ORIGIN/organization/pipeline"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "This page is not available" --exact
+```
+
+- **export-refused** (`page.tsx`): heading "You don’t have access to export the pipeline"; link "Back to the pipeline". As `graceDirector`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/organization/pipeline/export"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "You don’t have access to export the pipeline" --exact
+agent-browser find role link text --name "Back to the pipeline" --exact
 ```
 
 #### organizations.pipeline#add-person

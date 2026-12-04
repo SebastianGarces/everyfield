@@ -29,9 +29,9 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 	const download = async () => {
 		setState({ kind: "exporting" });
 		try {
-			const res = await fetch(`${PIPELINE_PATH}/export`, { cache: "no-store" });
+			const res = await fetch(`${PIPELINE_PATH}/export`, { cache: "no-store", redirect: "manual" });
 			if (!res.ok) {
-				setState({ kind: "failed", denied: res.status === 403 });
+				setState({ kind: "failed", denied: res.type === "opaqueredirect" });
 				return;
 			}
 			const blob = await res.blob();

@@ -108,15 +108,29 @@ const cases: { route: string; respond: () => Promise<Response>; status: number; 
 					"@/server/request-context": { getViewer: 'async () => ({ status: "pending_domain" })' },
 				})
 			)(get(), params({ meetingId: "x" })),
-		status: 404,
-		headers: { "cache-control": PRIVATE, "content-type": "text/plain" },
+		status: 303,
+		headers: { "cache-control": PRIVATE, location: "/missing" },
 	},
 	{
 		route: "organizations/data/export-route.ts exportRoute",
 		respond: async () =>
 			(await load("features/organizations/data/export-route.ts", "exportRoute", signedOut("organizationSeat")))(get()),
-		status: 403,
-		headers: { "cache-control": PRIVATE },
+		status: 303,
+		headers: { "cache-control": PRIVATE, location: "/organization/pipeline/export/denied" },
+	},
+	{
+		route: "organizations/data/export-route.ts exportRoute, a seat that may not export",
+		respond: async () =>
+			(
+				await load("features/organizations/data/export-route.ts", "exportRoute", {
+					"@/server/request-context": { organizationSeat: "async () => ({ authority: {} })" },
+					"../pipeline-mount": {
+						loadPipelineExport: 'async () => ({ status: "refused", refusal: { code: "access_denied" } })',
+					},
+				})
+			)(get()),
+		status: 303,
+		headers: { "cache-control": PRIVATE, location: "/organization/pipeline/export/denied" },
 	},
 	{
 		route: "organizations/import/import-route.ts previewRoute",
@@ -173,8 +187,8 @@ const cases: { route: string; respond: () => Promise<Response>; status: number; 
 					"@everyfield/db/schema": { privateStorage: "() => null" },
 				})
 			)(get(), params({ personId: "x", commitmentId: "x" })),
-		status: 404,
-		headers: { "cache-control": "no-store", ...text },
+		status: 303,
+		headers: { "cache-control": PRIVATE, location: "/missing" },
 	},
 	{
 		route: "people/fields/photo-route.ts GET",
@@ -210,6 +224,17 @@ const cases: { route: string; respond: () => Promise<Response>; status: number; 
 			"content-disposition": 'attachment; filename="care-plan.pdf"',
 			"content-type": "application/pdf",
 		},
+	},
+	{
+		route: "wiki/server.ts pdfRoute, an article that does not exist",
+		respond: async () =>
+			(
+				await load("features/wiki/server.ts", "pdfRoute", {
+					"@/server/request-context": { viewerActor: "async () => ({})" },
+				})
+			)(get("/x?article=not-an-article")),
+		status: 303,
+		headers: { "cache-control": PRIVATE, location: "/missing" },
 	},
 	{
 		route: "identity/invitation/handler.ts invitationRoute",

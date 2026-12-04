@@ -350,14 +350,17 @@ function peopleExportMatches(role) {
 	);
 }
 
-function exportRefused(role, path, screen = "People export", expectStatus = 403) {
-	return act(role, screen, `fetch ${path}`, `refused ${expectStatus} with an empty body`, async ({ as }) => {
+function exportRefused(role, path, screen = "People export", expectStatus = 403, location = undefined) {
+	const outcome = location ? `sent to ${location} with an empty body` : `refused ${expectStatus} with an empty body`;
+	return act(role, screen, `fetch ${path}`, outcome, async ({ as }) => {
 		const s = await (await as(role)).go("/");
 		const seen = await fetchAs(s, path);
 		assert.equal(seen.status, expectStatus);
+		assert.equal(seen.headers.location, location);
 		assert.equal(seen.body.length, 0, `the refusal holds ${seen.body.length} bytes`);
 	});
 }
+const DENIED = "/organization/pipeline/export/denied";
 
 function pipelineRows(text) {
 	const lines = text.replace(/^﻿/, "").split("\r\n");
@@ -466,10 +469,10 @@ const PIPELINE_ROWS = [
 			}
 		},
 	),
-	exportRefused("graceDirector", "/organization/pipeline/export", "Pipeline export"),
-	exportRefused("graceMember", "/organization/pipeline/export", "Pipeline export"),
-	exportRefused("owner", "/organization/pipeline/export", "Pipeline export"),
-	exportRefused("resident", "/organization/pipeline/export", "Pipeline export"),
+	exportRefused("graceDirector", "/organization/pipeline/export", "Pipeline export", 303, DENIED),
+	exportRefused("graceMember", "/organization/pipeline/export", "Pipeline export", 303, DENIED),
+	exportRefused("owner", "/organization/pipeline/export", "Pipeline export", 303, DENIED),
+	exportRefused("resident", "/organization/pipeline/export", "Pipeline export", 303, DENIED),
 ];
 
 const FORMATS = { pdf: "PDF", docx: "Word", xlsx: "Excel" };
