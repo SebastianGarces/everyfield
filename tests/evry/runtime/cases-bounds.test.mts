@@ -49,7 +49,7 @@ test("AC:EVRY-CONTEXT-BOUNDS a long conversation keeps at most 24 messages, 32,0
 		Array.from({ length: n }, (_, i) => ({
 			sequence: i + 1,
 			turnId: null,
-			kind: i % 2 ? ("status" as const) : ("user_message" as const),
+			kind: (n - i) % 2 ? ("status" as const) : ("user_message" as const),
 			body: { text: `${i} ${text}` },
 			createdAt: new Date(),
 		}));

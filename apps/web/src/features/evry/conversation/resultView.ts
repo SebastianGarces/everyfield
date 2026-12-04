@@ -609,6 +609,12 @@ const VIEWS: Record<string, OpView> = {
 	"tasks.followUpCoverage": people("Follow-up coverage"),
 	"communication.preview": people("Who it reaches", {
 		empty: "Nobody in this church is in that audience, or you can't see them.",
+		summary: (result) =>
+			counted(
+				result.rows.filter((r) => r.kind === "person" && r.fields.leftOut == null).length,
+				"person gets it",
+				"people get it",
+			),
 	}),
 	"communication.get": people("Email results", {
 		icon: "message",
