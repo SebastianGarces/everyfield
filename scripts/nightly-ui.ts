@@ -64,7 +64,7 @@ const fixtureEnv = (dir: string) =>
 	);
 const shared = (dir: string): NodeJS.ProcessEnv => {
 	const { NODE_TEST_CONTEXT: _, ...env } = process.env;
-	return { ...env, ...fixtureEnv(dir), EVERYFIELD_DEV_OUTBOX: join(dir, "outbox") };
+	return { ...env, ...fixtureEnv(dir) };
 };
 
 function seed(dir: string, action: "up" | "down") {

@@ -334,7 +334,7 @@
 								"name": "AC:CASE-COM-004 recipient search matches word prefixes of the name and the email local part, never the domain"
 							},
 							{
-								"file": "tests/unit/communication/capture.test.mts",
+								"file": "tests/integration/communication/outbox.test.mts",
 								"name": "AC:CASE-COM-003 a development server records each send and calls no provider"
 							}
 						],

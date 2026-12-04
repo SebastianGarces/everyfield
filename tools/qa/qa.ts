@@ -28,6 +28,9 @@ import {
 	writeCronSecret,
 } from "./store.ts";
 
+const OUTBOX_LINE =
+	"Read every mail this preview sends, to delivered+...@resend.dev and to any other address, at /api/dev/outbox on the preview.";
+
 const VERCEL = { orgId: "team_JKEPRxDWACtp9hugEthW215I", projectId: "prj_N6MhFGqi0UW5Iaa6RBDpusMKxMwu" };
 const QA_ID = /^qa-[a-z0-9]+(-[a-z0-9]+)*$/;
 const aliasHost = (id: string) => `everyfield-${id}.vercel.app`;
@@ -195,8 +198,8 @@ export function qaUp(root: string, branch: string, recipients: string[] = []): n
 	);
 	console.error(
 		recipients.length
-			? `Real mail on this preview also reaches: ${recipients.join(", ")}. Ana Lee uses ${recipients[0]} in both churches. Other addresses go to /api/dev/outbox.`
-			: "Real mail on this preview reaches no extra address: only delivered+...@resend.dev. Other addresses go to /api/dev/outbox.",
+			? `Real mail on this preview also reaches: ${recipients.join(", ")}. Ana Lee uses ${recipients[0]} in both churches. ${OUTBOX_LINE} These addresses also get it in their real inbox.`
+			: `Real mail on this preview reaches no extra address: only delivered+...@resend.dev. ${OUTBOX_LINE}`,
 	);
 	console.error(cron);
 	return 0;

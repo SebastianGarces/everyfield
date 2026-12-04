@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, rename, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
 import { BASE, ENGINES, fixture, hydrated, signIn, withPage } from "../setup.mjs";
 
 const owner = () => fixture("people").owner.cookie;
 const SUBJECT = "Sunday's interest meeting";
-const systemTmp = /\/browser-run-[^/]+$/.test(tmpdir()) ? dirname(tmpdir()) : tmpdir();
-const outbox = process.env.EVERYFIELD_DEV_OUTBOX?.trim() || join(systemTmp, "everyfield-dev-outbox");
 
 let db = null;
 async function database() {
@@ -69,12 +65,13 @@ test.after(async () => {
 
 const UNANSWERED = ".unanswered";
 const silence = async (on) => {
-	await mkdir(outbox, { recursive: true });
-	for (const name of await readdir(outbox)) {
-		if (on && /^capture-.+\.json$/.test(name)) await rename(join(outbox, name), join(outbox, name + UNANSWERED));
-		if (!on && name.endsWith(UNANSWERED))
-			await rename(join(outbox, name), join(outbox, name.slice(0, -UNANSWERED.length)));
-	}
+	if (!on && !db) return;
+	const d = await database();
+	await d.rows(
+		on
+			? d.sql`UPDATE dev_outbox SET message_id = message_id || ${UNANSWERED} WHERE message_id LIKE 'capture-%' AND message_id NOT LIKE ${"%" + UNANSWERED}`
+			: d.sql`UPDATE dev_outbox SET message_id = left(message_id, -${UNANSWERED.length}::int) WHERE message_id LIKE ${"%" + UNANSWERED}`,
+	);
 };
 
 async function newChat(panel) {
@@ -125,13 +122,10 @@ async function heldByService(d, id) {
 		d.sql`SELECT m.id,to_char(m.scheduled_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS scheduled_at
 			FROM mail m WHERE m.tenant_id=${d.plant}::uuid AND m.logical_key LIKE ${"communication/" + id + "/%"} AND m.state='scheduled'`,
 	);
-	await mkdir(outbox, { recursive: true });
 	for (const row of waiting) {
 		const capture = `capture-${randomUUID()}`;
-		await writeFile(
-			join(outbox, `${capture}.json`),
-			JSON.stringify({ id: capture, at: new Date().toISOString(), scheduledAt: row.scheduled_at, cancelled: false }),
-		);
+		await d.rows(d.sql`INSERT INTO dev_outbox (message_id, sender, recipient, subject, html, body_text, scheduled_at)
+			VALUES (${capture}, 'held@example.test', 'held@example.test', ${SUBJECT}, '', '', ${row.scheduled_at}::timestamptz)`);
 		await d.rows(d.sql`UPDATE mail SET state='accepted',provider_message_id=${capture} WHERE id=${row.id}::uuid`);
 	}
 }

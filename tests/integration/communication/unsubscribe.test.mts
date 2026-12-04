@@ -2,15 +2,11 @@ import test, { after, before, mock } from "node:test";
 import assert from "node:assert/strict";
 import { createDecipheriv, randomBytes, randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { closeDatabase } from "../../../packages/db/src/client.ts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { createNotificationProducer } from "../../../packages/domain/src/notifications/index.ts";
 import { issueEmailOptOutToken } from "../../../packages/domain/src/notifications/opt-out.ts";
 import { GET as outboxRoute } from "../../../apps/web/src/app/api/dev/outbox/route.ts";
-import { readOutbox } from "../../../apps/web/src/features/communication/outbox.ts";
 import { createMailService, mailPurpose, mailUnsubscribe } from "../../../packages/domain/src/jobs/mail.ts";
 import { createNotificationService } from "../../../packages/domain/src/jobs/notifications.ts";
 import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
@@ -55,7 +51,7 @@ function service(
 		...keys,
 		from: "no-reply@example.test",
 		authorize: async (_tx, list) => new Set(list.map((m) => m.id)),
-		transport: createResendTransport("re_test_key", provider, env),
+		transport: createResendTransport("re_test_key", runtime, provider, env),
 		unsubscribe,
 	});
 }
@@ -183,6 +179,7 @@ test("AC:CASE-NTF-012 a retried send of the same mail repeats the same body unde
 		authorize: async (_tx, list) => new Set(list.map((m) => m.id)),
 		transport: createResendTransport(
 			"re_test_key",
+			runtime,
 			async (input, init) => {
 				await provider(input, init);
 				throw new Error("timeout");
@@ -308,31 +305,27 @@ test("AC:CASE-NTF-012 with no NOTIFICATION_OPT_OUT_KEYS the notification still g
 });
 
 test("AC:CASE-NTF-012 a captured notification records its List-Unsubscribe headers, and the dev outbox shows them", async () => {
-	const outbox = mkdtempSync(join(tmpdir(), "t25-outbox-"));
-	const saved = process.env.EVERYFIELD_DEV_OUTBOX;
-	process.env.EVERYFIELD_DEV_OUTBOX = outbox;
-	try {
-		const captured = service({ origin: ORIGIN, keys: ring }, {});
-		await notify(captured, "task_overdue");
-		const before = requests.length;
-		await dispatchAll(captured);
-		assert.equal(requests.length, before, "a capture never reaches the provider");
-		const [entry] = await readOutbox(outbox);
-		const token = entry && headerToken(entry);
-		assert.ok(token);
-		assert.deepEqual(entry.headers, {
-			"List-Unsubscribe": `<${ORIGIN}/email-preferences/${token}/one-click>`,
-			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-		});
-		assert.equal(pageToken(entry), token);
-		const page = await (await outboxRoute(new Request("http://localhost/api/dev/outbox"))).text();
-		assert.ok(page.includes(`List-Unsubscribe: &#60;${ORIGIN}/email-preferences/${token}/one-click&#62;`), page);
-		assert.ok(page.includes("List-Unsubscribe-Post: List-Unsubscribe=One-Click"), page);
-	} finally {
-		if (saved === undefined) delete process.env.EVERYFIELD_DEV_OUTBOX;
-		else process.env.EVERYFIELD_DEV_OUTBOX = saved;
-		rmSync(outbox, { recursive: true, force: true });
-	}
+	setServerEnv({ IDENTITY_DATABASE_URL: runtimeSettings.connectionString });
+	const captured = service({ origin: ORIGIN, keys: ring }, {});
+	await notify(captured, "task_overdue");
+	const before = requests.length;
+	await dispatchAll(captured);
+	assert.equal(requests.length, before, "a capture never reaches the provider");
+	const [entry] = (
+		await db.execute(
+			sql`SELECT sender AS "from", recipient AS "to", subject, body_text AS text, html, headers FROM dev_outbox`,
+		)
+	).rows as Sent[];
+	const token = entry && headerToken(entry);
+	assert.ok(token);
+	assert.deepEqual(entry.headers, {
+		"List-Unsubscribe": `<${ORIGIN}/email-preferences/${token}/one-click>`,
+		"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+	});
+	assert.equal(pageToken(entry), token);
+	const page = await (await outboxRoute(new Request("http://localhost/api/dev/outbox"))).text();
+	assert.ok(page.includes(`List-Unsubscribe: &#60;${ORIGIN}/email-preferences/${token}/one-click&#62;`), page);
+	assert.ok(page.includes("List-Unsubscribe-Post: List-Unsubscribe=One-Click"), page);
 });
 
 test("AC:CASE-NTF-012 no token reaches a job error or an audit row", async () => {

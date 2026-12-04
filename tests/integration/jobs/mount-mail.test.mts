@@ -9,6 +9,7 @@ import { executeWrites, gatedTransaction } from "../../../packages/domain/src/op
 import { testDatabase } from "../../support/test-database.mts";
 import { seeds } from "../../support/fixture.mts";
 import { resendRecorder } from "../communication/resend-recorder.mts";
+import { unusedOutbox } from "../../support/unused-outbox.mts";
 import { queuedMailTransport } from "../../../apps/web/src/server/mail/transport.ts";
 import { settingsMail, settingsMailPass } from "../../../apps/web/src/features/settings/mail.ts";
 import { identityMailEnqueue, identityMailPass } from "../../../apps/web/src/server/identity/index.ts";
@@ -44,6 +45,7 @@ const ready = {
 		optOutKeys: null,
 	},
 	apiKey: "re_test_key",
+	outbox: unusedOutbox,
 };
 const transport = () => queuedMailTransport(ready, resend.fetch, { VERCEL_ENV: "production" });
 

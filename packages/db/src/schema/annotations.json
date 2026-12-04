@@ -18721,6 +18721,73 @@
 			},
 			"foreignKeys": {}
 		},
+		"dev_outbox": {
+			"table": {
+				"name": "dev_outbox",
+				"domain": "communication",
+				"purpose": "Every mail a non-production deployment produced, readable at /api/dev/outbox from any server instance: captures for addresses that are not allowed (keyed capture- message ids) and copies of mail Resend accepted (its message ids) (T-844, D-3570).",
+				"library_owned": false,
+				"jsonb_keys": {
+					"headers": ["key: a mail header name, such as List-Unsubscribe", "value: that header's value"]
+				},
+				"capabilities": ["CAP-B-037"],
+				"replaces": [],
+				"producer_work_packages": ["WP-029"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-029"],
+					"rule": "T-844 shared dev outbox through Drizzle Kit."
+				},
+				"feature_ids": ["COM-005", "COM-006", "NTF-002", "NTF-013"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "communication",
+				"invariants": [
+					"Production writes no row and serves no outbox.",
+					"One capture key names one row; a repeated insert leaves the first row unchanged."
+				],
+				"revision": "Rows are inserted once; a capture's cancel or time change updates scheduled_at or cancelled under a row lock.",
+				"idempotency": "Inserts skip an existing message id, so a replayed send records nothing new.",
+				"deletion": "Test-deployment mail only, with no retention job; a development database reset may clear it.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"message_id": {
+					"note": "The mail's provider message id: a keyed capture- id, or the id Resend returned."
+				},
+				"recorded_at": {
+					"note": ""
+				},
+				"sender": {
+					"note": ""
+				},
+				"recipient": {
+					"note": ""
+				},
+				"subject": {
+					"note": ""
+				},
+				"html": {
+					"note": ""
+				},
+				"body_text": {
+					"note": ""
+				},
+				"headers": {
+					"note": ""
+				},
+				"scheduled_at": {
+					"note": ""
+				},
+				"cancelled": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {}
+		},
 		"evry_question_day": {
 			"table": {
 				"name": "evry_question_day",
