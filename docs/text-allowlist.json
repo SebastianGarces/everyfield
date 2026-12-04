@@ -208,9 +208,6 @@
       "templateKey": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt.",
       "asOf": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
     },
-    "docs/lessons.md": {
-      "FollowUpObligation": "Reviewed existing schema/operation property or technical identifier in prose; only this exact spelling is exempt."
-    },
     "docs/plan/adapter-ownership.json": {
       "PersonId": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
       "ActorContext": "Existing plan interface/type/property label. Round 2-3 owns code-shape cleanup here; only this exact label is exempt.",
