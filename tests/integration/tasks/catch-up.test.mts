@@ -121,6 +121,24 @@ test("AC:TARGET-TSK-010 a plant declared at Phase 3 gets no Phase 0-2 steps in U
 	assert.doesNotMatch(JSON.stringify(read), /\b(due|overdue|late|behind)\b/i);
 });
 
+test("AC:TARGET-TSK-010 a plant set up as Launch Sunday that moves back to Pre-launch gets a Catch up intro naming Pre-launch, before and after it moves forward again", async () => {
+	const c = await church();
+	await declare(c.owner, c.w, 5);
+	await release(c.w);
+	const names = (await readCatalog()).phases;
+	assert.deepEqual((await upNext(c.owner)).catchUp?.started, { phase: 5, name: names[5]!.name });
+	await move(c.owner, c.w, 4);
+	const back = await upNext(c.owner);
+	assert.deepEqual(back.catchUp, { started: { phase: 4, name: names[4]!.name }, intro: true });
+	assert.deepEqual(
+		(await listed(c.admin)).map(([p]) => p),
+		[0, 1, 2, 3],
+		"Catch up offers only the phases before Pre-launch",
+	);
+	await move(c.owner, c.w, 5);
+	assert.deepEqual((await upNext(c.admin)).catchUp?.started, { phase: 4, name: names[4]!.name });
+});
+
 test("AC:TARGET-TSK-010 a forward move past phases keeps the skipped phases' steps out of Up next through every later release", async () => {
 	const c = await church();
 	await move(c.owner, c.w, 4);
