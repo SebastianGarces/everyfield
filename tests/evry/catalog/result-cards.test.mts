@@ -554,6 +554,6 @@ test("INV-result-card-views: a rendered template preview carries what the card d
 test("INV-result-card-views: the meeting on an email's audience card shows its time with the church's time zone", async () => {
 	const result = await read("communication.preview", PROBES["communication.preview"] as Record<string, unknown>);
 	const view = cardView("communication.preview", result, null);
-	const meeting = view.rows.find((r) => r.avatar === "meeting");
-	assert.equal(meeting?.line, "Thu, Nov 12 at 7:00 PM CT");
+	assert.equal(view.lead?.avatar, "meeting");
+	assert.equal(view.lead?.line, "Thu, Nov 12 at 7:00 PM CT");
 });
