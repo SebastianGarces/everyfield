@@ -36,9 +36,10 @@ flowchart LR
   s2 -.- s2_st0(("guests"))
   s2 --- s2_b0["tap-to-check-in<br/>tests + cases + browser behavior"]
   s2 --- s2_b1["walk-in<br/>tests + cases + browser behavior"]
-  s3["meetings.rsvp<br/>/rsvp/[token]"]
+  s3["meetings.rsvp<br/>/rsvp/[token] /rsvp/preview"]
   s3_link0 --> s3
   s3 -.- s3_st0(("unavailable"))
+  s3 -.- s3_st1(("preview"))
   s3 --- s3_b0["answer<br/>tests + cases"]
 ```
 
@@ -333,7 +334,7 @@ agent-browser wait --text "is checked in."
 
 The public RSVP page an invitation email links to: no sign-in, one answer per guest.
 
-- Routes: `/rsvp/[token]`
+- Routes: `/rsvp/[token]`, `/rsvp/preview`
 - Personas: `visitor` write
 - Catalog: MTG-009
 
@@ -349,6 +350,14 @@ States:
 agent-browser open "$ORIGIN/rsvp/not-a-token"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "This link does not work" --exact
+```
+
+- **preview**: heading "You're invited to the meeting". As `visitor`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/rsvp/preview"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "You're invited to the meeting" --exact
 ```
 
 #### meetings.rsvp#answer

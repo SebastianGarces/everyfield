@@ -978,6 +978,39 @@ test("INV-attendance: guest list writes that change the attended set move its re
 	assert.deepEqual(await attended(), ["Alex"]);
 });
 
+test("a walk-in, a check-in of someone not on the list and a finalize addition are walk-ins, while an invited guest who checks in stays invited", async () => {
+	const m = await meeting();
+	const [ana, bo, cy] = [await person("Ana"), await person("Bo"), await person("Cy")];
+	const guests = async () =>
+		Object.fromEntries(
+			ok(await meetingsReader.listGuests(f.db, owner.actor, { meetingId: m })).guests.map((g) => [
+				g.person.displayName,
+				[g.walkIn, g.presence],
+			]),
+		);
+	ok(await write(owner, guestsWriter.inviteGuest, { requestKey: key(), input: { meetingId: m, personId: ana } }));
+	const priya = ok(
+		await write(owner, guestsWriter.createWalkInContact, {
+			requestKey: key(),
+			input: { meetingId: m, displayName: "Priya" },
+		}),
+	);
+	assert.equal(priya.guest.walkIn, true);
+	assert.deepEqual(await guests(), { Ana: [false, "absent"], Priya: [true, "attended"] });
+
+	for (const personId of [ana, bo])
+		ok(await write(owner, writer.checkIn, { requestKey: key(), input: { meetingId: m, personId } }));
+	assert.deepEqual(await guests(), { Ana: [false, "attended"], Bo: [true, "attended"], Priya: [true, "attended"] });
+
+	ok(await finalize(owner, m, [ana, bo, priya.guest.person.personId, cy]));
+	assert.deepEqual(await guests(), {
+		Ana: [false, "attended"],
+		Bo: [true, "attended"],
+		Cy: [true, "attended"],
+		Priya: [true, "attended"],
+	});
+});
+
 test("BUG-ce8e6b7f7: guest, walk-in, finalize and reconcile results carry the revisions they wrote, so the next save goes through", async () => {
 	const m = await meeting();
 	const [alex, casey, dana, newcomer] = [

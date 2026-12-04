@@ -4,6 +4,21 @@
   "actual_provider_accounts_inspected": false,
   "spending_approved": false,
   "paid_tier_selected": false,
+  "neon_compute": {
+    "bounds": {
+      "production": { "min_cu": 0.25, "max_cu": 2 },
+      "development": { "min_cu": 0.25, "max_cu": 1 },
+      "qa": { "min_cu": 0.25, "max_cu": 1 },
+      "suspend_after_idle_minutes": 5
+    },
+    "polling_rule": "No cron or background job may query Postgres more often than the 5-minute suspend window without an explicit cost review. /api/cron/jobs runs every 15 minutes (apps/web/vercel.json), and the pg pool closes idle connections after 10 seconds (packages/db/src/client.ts). Tightening either one needs that review (docs/runbooks/background-jobs.md).",
+    "notes": [
+      {
+        "date": "2026-12-03",
+        "note": "After the IDENTITY_* env vars landed in Vercel production on 2026-11-19, the every-minute /api/cron/jobs schedule queried Postgres every minute, so production never suspended and ran at a fixed 1 CU, about 24 CU-hours a day (about 76 USD a month). T-824 moved the cron to every 15 minutes and cut the pool idle timeout from 5 minutes to 10 seconds."
+      }
+    ]
+  },
   "rates": {
     "vercel": {
       "plan_example": "Pro one developer seat; not selected/approved",

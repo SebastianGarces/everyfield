@@ -4,6 +4,7 @@ import {
 	churchClock,
 	churchDay,
 	churchTime,
+	localChurchClock,
 	localChurchTime,
 	zoneAbbr,
 } from "../../../packages/contracts/src/common/index.ts";
@@ -51,4 +52,10 @@ test("midnight and noon read as 12 AM and 12 PM", () => {
 test("a meeting kept as a local date and time reads the same as its instant in church time", () => {
 	assert.equal(localChurchTime("2026-12-14", "19:00", CHICAGO), churchTime(SEVEN_PM_CENTRAL, CHICAGO));
 	assert.equal(localChurchTime("2027-01-04", "09:30", CHICAGO, 2026), "Mon Jan 4, 2027 · 9:30 AM CT");
+});
+
+test("a meeting-local clock time carries the church's zone, standard or daylight", () => {
+	assert.equal(localChurchClock("2026-12-14", "19:00", CHICAGO), "7:00 PM CT");
+	assert.equal(localChurchClock("2026-07-05", "09:05", "America/New_York"), "9:05 AM ET");
+	assert.equal(localChurchClock("2026-07-05", "00:30", "America/Los_Angeles"), "12:30 AM PT");
 });

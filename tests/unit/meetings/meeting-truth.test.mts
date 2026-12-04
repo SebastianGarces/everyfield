@@ -54,6 +54,7 @@ const { AttendanceCard, usePresence } = await import("../../../apps/web/src/feat
 const { GuestList, useGuestLane } = await import("../../../apps/web/src/features/meetings/GuestList.tsx");
 const { useSaveIntent } = await import("../../../apps/web/src/components/save/parts.tsx");
 const { DEFAULT_QUERY } = await import("../../../apps/web/src/features/meetings/model.ts");
+const { RsvpPreview } = await import("../../../apps/web/src/features/meetings/RsvpScreen.tsx");
 
 const meetingId = "6a1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const summary = (guestCount: number, confirmedCount: number) =>
@@ -104,6 +105,7 @@ const guests = [
 		rsvpAt: null,
 		presence: "absent",
 		hasCard: false,
+		walkIn: false,
 	}),
 	guest.parse({
 		id: "10000000-0000-4000-8000-000000000002",
@@ -115,21 +117,23 @@ const guests = [
 		rsvpAt: null,
 		presence: "attended",
 		hasCard: false,
+		walkIn: true,
 	}),
 ];
-const attendance = (finalizedAt: string | null) =>
+type Classified = "first_time" | "returning" | "core_group" | null;
+const attendance = (finalizedAt: string | null, classes: Classified[] = []) =>
 	attendanceList.parse({
 		meetingId,
 		attendanceRevision: "4",
 		finalized: finalizedAt ? { at: finalizedAt, revision: "4" } : null,
-		items: guests.map((g) => ({
+		items: guests.map((g, n) => ({
 			guestId: g.id,
 			revision: g.revision,
 			person: g.person,
-			presence: g.presence,
+			presence: classes[n] ? "attended" : g.presence,
 			rsvp: g.rsvp,
 			hasCard: false,
-			classification: null,
+			classification: classes[n] ?? null,
 			classificationStage: null,
 			priorVisionId: null,
 		})),
@@ -146,12 +150,12 @@ const textOf = (html: string) =>
 		.replace(/\s+/g, " ")
 		.trim();
 
-function Guests() {
+function Guests({ list = guests }: { list?: typeof guests }) {
 	const lane = useGuestLane();
 	const presence = usePresence({ meetingId, onSaved() {}, onStale() {} });
 	return createElement(GuestList, {
 		meeting: detail,
-		guests,
+		guests: list,
 		emailOpens: [],
 		photos: [],
 		cards: [],
@@ -181,11 +185,47 @@ test("a walk-in reads Walk-in with no RSVP, and Pending counts only guests still
 	assert.match(textOf(html), /Pending 1 /);
 });
 
-function Card({ at }: { at: string }) {
+const invitedGuest = (n: number, displayName: string, rsvp: "confirmed" | "pending", presence: "absent" | "attended") =>
+	guest.parse({
+		id: `10000000-0000-4000-8000-00000000000${n}`,
+		revision: "1",
+		person: person(n, displayName),
+		inviter: null,
+		rsvp,
+		rsvpSource: rsvp === "pending" ? null : "own",
+		rsvpAt: rsvp === "pending" ? null : "2026-12-01T00:00:00.000Z",
+		presence,
+		hasCard: false,
+		walkIn: false,
+	});
+
+test("an invited guest who checks in without answering reads Attended, one who said Yes keeps Yes, and only a walk-in reads Walk-in", () => {
+	const list = [
+		guests[1]!,
+		invitedGuest(3, "Ben Checkedin", "pending", "attended"),
+		invitedGuest(4, "Cara Yes", "confirmed", "attended"),
+		invitedGuest(5, "Dev Waiting", "pending", "absent"),
+	];
+	const html: string = renderToStaticMarkup(createElement(Guests, { list }));
+	const rows = [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, row]) => textOf(row!));
+	const row = (name: string) => rows.find((r) => r.includes(name)) ?? assert.fail(rows.join("\n"));
+	assert.match(row("Priya Walkin"), /Walk-in/);
+	assert.match(row("Ben Checkedin"), /Not recorded Attended No open/);
+	assert.doesNotMatch(row("Ben Checkedin"), /Walk-in|Pending/);
+	assert.match(row("Cara Yes"), /\bYes\b/);
+	assert.doesNotMatch(row("Cara Yes"), /Walk-in/);
+	assert.match(row("Dev Waiting"), /Pending/);
+	assert.doesNotMatch(row("Dev Waiting"), /Walk-in|Attended/);
+	assert.match(textOf(html), /Yes 1 /);
+	assert.match(textOf(html), /Pending 1 /);
+	assert.match(textOf(html), /No 0 /);
+});
+
+function Card({ at, classes = [] }: { at: string; classes?: Classified[] }) {
 	const lane = useSaveIntent({ explain: (code: string) => code });
 	return createElement(AttendanceCard, {
 		meeting: detail,
-		attendance: attendance(at),
+		attendance: attendance(at, classes),
 		analytics: null,
 		canSettle: true,
 		lane,
@@ -221,4 +261,21 @@ test("the next-meeting card says No guests yet for a meeting with no guests, and
 	assert.match(empty, /No guests yet/);
 	assert.doesNotMatch(empty, /of 0/);
 	assert.match(screen(3, 1), /1 of 3 guests said yes/);
+});
+
+test("the final attendance card names one first visit in the singular and two in the plural", () => {
+	const at = "2026-12-03T15:00:00.000Z";
+	const two = textOf(renderToStaticMarkup(createElement(Card, { at, classes: ["first_time", "first_time"] })));
+	assert.match(two, /First visits 2 Returning 0 Core group 0/);
+	const one = textOf(renderToStaticMarkup(createElement(Card, { at, classes: ["first_time", "returning"] })));
+	assert.match(one, /First visit 1 Returning 1 Core group 0/);
+});
+
+test("the RSVP link in an invitation preview opens a sample page marked as a preview that asks the guest's question", () => {
+	const page = textOf(renderToStaticMarkup(createElement(RsvpPreview))).replaceAll("&#x27;", "'");
+	assert.match(page, /Invitation preview/);
+	assert.match(page, /Nothing you choose here is saved/);
+	assert.match(page, /You're invited to the meeting/);
+	assert.match(page, /Yes, I'll come Can't make it/);
+	assert.doesNotMatch(page, /This link does not work/);
 });

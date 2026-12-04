@@ -37,6 +37,7 @@ const PROOF_PAGES = [
 	"app/(product)/(identity)/verify-email/page.tsx",
 	"app/(product)/confirm-email/page.tsx",
 	"app/(product)/rsvp/[token]/page.tsx",
+	"app/(product)/rsvp/preview/page.tsx",
 	"app/(product)/unsubscribe/[token]/page.tsx",
 	"app/(product)/email-preferences/[token]/page.tsx",
 ];

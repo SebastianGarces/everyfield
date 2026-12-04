@@ -1,7 +1,7 @@
 {
 	"crons": [
 		{ "path": "/api/cron/access-retention", "schedule": "0 5 * * *" },
-		{ "path": "/api/cron/jobs", "schedule": "* * * * *" }
+		{ "path": "/api/cron/jobs", "schedule": "*/15 * * * *" }
 	],
 	"git": {
 		"deploymentEnabled": false

@@ -109,6 +109,7 @@ export const rosterWriter = {
 						removed_at: null,
 						rsvp_token_open: false,
 						inviter_person_id: was?.inviter_person_id ?? null,
+						walk_in: false,
 						person_id: a.personId,
 						person_name: a.displayName,
 						person_state: "live",
@@ -135,7 +136,7 @@ export const rosterWriter = {
 						SELECT v.id, ${w.plant.id}::uuid, ${m.id}::uuid, v.person_id, true, 'pending', 'absent'
 						FROM unnest(${sql.param(added.map((g) => g.id))}::uuid[], ${sql.param(added.map((g) => g.person_id))}::uuid[])
 							AS v(id, person_id)
-						ON CONFLICT (meeting_id, person_id) DO UPDATE SET removed_at = NULL, roster_member = true,
+						ON CONFLICT (meeting_id, person_id) DO UPDATE SET removed_at = NULL, roster_member = true, walk_in = false,
 							rsvp = 'pending', rsvp_source = NULL, rsvp_at = NULL, revision = participation.revision + 1
 							WHERE participation.removed_at IS NOT NULL`);
 				return {

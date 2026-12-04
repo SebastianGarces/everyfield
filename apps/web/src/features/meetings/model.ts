@@ -117,6 +117,10 @@ export function statusView(status: MeetingStatus, startsAt: string, now: string)
 export function statusMoves(type: MeetingType, status: MeetingStatus): readonly MeetingStatus[] {
 	return targets(meetingStatusMachine, "meetings.changeStatus", status, { type });
 }
+export const statusSavedText = (title: string, to: MeetingStatus) =>
+	to === "cancelled"
+		? `${title} is cancelled. No one was notified, and its reminders will not go out.`
+		: `${title}: ${STATUS_ACTION[to].toLowerCase()} is saved.`;
 export const STATUS_ACTION: Record<MeetingStatus, string> = {
 	planning: "Back to planning",
 	ready: "Mark as ready",
@@ -126,16 +130,19 @@ export const STATUS_ACTION: Record<MeetingStatus, string> = {
 };
 
 export const RSVP_LABEL: Record<Rsvp, string> = { confirmed: "Yes", declined: "No", pending: "Pending" };
-export type Reply = Rsvp | "walk_in";
-export const REPLY_LABEL: Record<Reply, string> = { ...RSVP_LABEL, walk_in: "Walk-in" };
+export type Reply = Rsvp | "attended" | "walk_in";
+export const REPLY_LABEL: Record<Reply, string> = { ...RSVP_LABEL, attended: "Attended", walk_in: "Walk-in" };
 export const REPLY_TONE: Record<Reply, Status> = {
 	confirmed: "positive",
 	declined: "risk",
 	pending: "attention",
+	attended: "positive",
 	walk_in: "measured",
 };
-export const replyOf = (g: Pick<Guest, "rsvp" | "presence">): Reply =>
-	g.rsvp === "pending" && g.presence === "attended" ? "walk_in" : g.rsvp;
+export const rsvpBucket = (g: Pick<Guest, "rsvp" | "presence">): Rsvp | null =>
+	g.rsvp === "pending" && g.presence === "attended" ? null : g.rsvp;
+export const replyOf = (g: Pick<Guest, "rsvp" | "presence" | "walkIn">): Reply =>
+	g.walkIn ? "walk_in" : (rsvpBucket(g) ?? "attended");
 export const RSVP_SOURCE_LABEL = {
 	invitation: "from the invitation",
 	token: "from their link",
@@ -173,6 +180,9 @@ export const CLASSIFICATION_LABEL: Record<Classification, string> = {
 	returning: "Returning",
 	core_group: "Core group",
 };
+export const classificationLabel = (k: Classification, n: number) =>
+	k === "first_time" && n !== 1 ? "First visits" : CLASSIFICATION_LABEL[k];
+export const classificationCount = (k: Classification, n: number) => `${n} ${classificationLabel(k, n).toLowerCase()}`;
 
 export const FACTORS: { key: Factor; label: string; hint: string }[] = [
 	{ key: "attendanceScore", label: "Attendance", hint: "The core group invited people actively" },
@@ -225,6 +235,7 @@ export function listRequest(q: MeetingsQuery) {
 		window: q.window,
 		types: q.type ? [q.type] : [],
 		statuses: q.status ? [q.status] : [],
+		heldOnly: q.status === "completed",
 		page: q.page,
 		limit: PAGE_SIZE,
 	};
@@ -257,8 +268,11 @@ export function untilText(m: { localDate: string; zone: string }, now: string): 
 }
 
 export function rsvpCounts(guests: readonly Pick<Guest, "rsvp" | "presence">[]) {
-	const out: Record<Reply, number> = { confirmed: 0, declined: 0, pending: 0, walk_in: 0 };
-	for (const g of guests) out[replyOf(g)]++;
+	const out: Record<Rsvp, number> = { confirmed: 0, declined: 0, pending: 0 };
+	for (const g of guests) {
+		const bucket = rsvpBucket(g);
+		if (bucket) out[bucket]++;
+	}
 	return out;
 }
 

@@ -266,7 +266,7 @@ function heldStatus(view: MessageView, when: (iso: string | null) => string): { 
 		case "held":
 			return {
 				title: "Held: no mailing address",
-				body: `It was due ${when(detail.scheduledAt)} and has not gone out. Add your church's mailing address in Church profile and it goes out within a minute. You can also cancel it.`,
+				body: `It was due ${when(detail.scheduledAt)} and has not gone out. Add your church's mailing address in Church profile and it goes out at the next scheduled send, within about 15 minutes. You can also cancel it.`,
 			};
 		case "unsubscribed":
 			return {

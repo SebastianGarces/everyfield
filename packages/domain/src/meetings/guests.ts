@@ -12,7 +12,7 @@ import { meetingColumns, meetingRow, plantMeeting, type MeetingRow } from "./row
 
 export const guestColumns = sql`g.id, g.revision::text AS revision, coalesce(g.rsvp, 'pending') AS rsvp, g.rsvp_source,
 	g.rsvp_at, g.presence, g.card_response, g.card_notes, g.card_occurred_at, g.card_recorded_at, g.removed_at,
-	g.rsvp_token_open, g.inviter_person_id,
+	g.rsvp_token_open, g.inviter_person_id, g.walk_in,
 	p.id AS person_id, p.display_name AS person_name, p.state AS person_state,
 	i.display_name AS inviter_name, i.state AS inviter_state
 	FROM participation g JOIN person p ON p.id = g.person_id LEFT JOIN person i ON i.id = g.inviter_person_id`;
@@ -31,6 +31,7 @@ export const guestRow = z.object({
 	removed_at: z.coerce.date().nullable(),
 	rsvp_token_open: z.boolean(),
 	inviter_person_id: z.uuid().nullable(),
+	walk_in: z.boolean(),
 	person_id: z.uuid(),
 	person_name: z.string(),
 	person_state: state,
@@ -51,6 +52,7 @@ export const guest = (g: GuestRow) =>
 		rsvpAt: g.rsvp_at?.toISOString() ?? null,
 		presence: g.presence,
 		hasCard: g.card_response !== null,
+		walkIn: g.walk_in,
 	});
 export const card = (g: GuestRow, notes: boolean) => {
 	if (g.card_response === null) return null;
@@ -184,6 +186,7 @@ export const guestsWriter = {
 					removed_at: null,
 					rsvp_token_open: false,
 					inviter_person_id: inviterPersonId,
+					walk_in: false,
 					person_id: personId,
 					person_name: f.names?.[personId] ?? "",
 					person_state: "live",
@@ -193,7 +196,7 @@ export const guestsWriter = {
 				audit.writes.push(
 					g
 						? sql`UPDATE participation SET removed_at = NULL, rsvp = 'pending', rsvp_source = NULL, rsvp_at = NULL,
-							inviter_person_id = ${inviterPersonId}::uuid, revision = revision + 1
+							inviter_person_id = ${inviterPersonId}::uuid, walk_in = false, revision = revision + 1
 							WHERE id = ${g.id}::uuid AND revision = ${g.revision}::bigint`
 						: sql`INSERT INTO participation (id, plant_id, meeting_id, person_id, inviter_person_id, roster_member, rsvp, presence)
 							VALUES (${id}::uuid, ${w.plant.id}::uuid, ${m.id}::uuid, ${personId}::uuid, ${inviterPersonId}::uuid, false,
@@ -251,6 +254,7 @@ export const guestsWriter = {
 							rsvp_at: null,
 							removed_at: null,
 							inviter_person_id: null,
+							walk_in: false,
 							inviter_name: null,
 							inviter_state: null,
 						});
@@ -283,7 +287,7 @@ export const guestsWriter = {
 				appendPeople(tx, ctx, made, audit.writes);
 				if (restored.length)
 					audit.writes.push(sql`UPDATE participation SET removed_at = NULL, rsvp = 'pending', rsvp_source = NULL,
-						rsvp_at = NULL, inviter_person_id = NULL, revision = revision + 1
+						rsvp_at = NULL, inviter_person_id = NULL, walk_in = false, revision = revision + 1
 						WHERE id = ANY(${sql.param(restored.map((g) => g.id))}::uuid[]) AND removed_at IS NOT NULL`);
 				const inserted = [...invited, ...fresh];
 				if (inserted.length)
@@ -587,6 +591,7 @@ const newGuest = (id: string, personId: string, name: string, presence: GuestRow
 	removed_at: null,
 	rsvp_token_open: false,
 	inviter_person_id: null,
+	walk_in: false,
 	person_id: personId,
 	person_name: name,
 	person_state: "live",
@@ -621,29 +626,14 @@ function contact(
 					audit.writes,
 				);
 				const id = randomUUID();
+				const walkIn = operation === "meetings.createWalkInContact";
 				audit.writes
-					.push(sql`INSERT INTO participation (id, plant_id, meeting_id, person_id, roster_member, rsvp, presence)
+					.push(sql`INSERT INTO participation (id, plant_id, meeting_id, person_id, roster_member, rsvp, presence, walk_in)
 					VALUES (${id}::uuid, ${w.plant.id}::uuid, ${m.id}::uuid, ${person.id}::uuid, false, 'pending',
-						${attended ? "attended" : "absent"})`);
+						${attended ? "attended" : "absent"}, ${walkIn})`);
 				const g: GuestRow = {
-					id,
-					revision: "1",
-					rsvp: "pending",
-					rsvp_source: null,
-					rsvp_at: null,
-					presence: attended ? "attended" : "absent",
-					card_response: null,
-					card_notes: null,
-					card_occurred_at: null,
-					card_recorded_at: null,
-					removed_at: null,
-					rsvp_token_open: false,
-					inviter_person_id: null,
-					person_id: person.id,
-					person_name: person.display_name,
-					person_state: "live",
-					inviter_name: null,
-					inviter_state: null,
+					...newGuest(id, person.id, person.display_name, attended ? "attended" : "absent"),
+					walk_in: walkIn,
 				};
 				return {
 					value: c.guestContactResult.parse({

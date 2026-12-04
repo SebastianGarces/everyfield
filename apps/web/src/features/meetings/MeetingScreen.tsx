@@ -94,6 +94,7 @@ import {
 	rsvpCounts,
 	RSVP_LABEL,
 	STATUS_ACTION,
+	statusSavedText,
 	statusMoves,
 	statusView,
 	TYPE_LABEL,
@@ -231,8 +232,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 				what: "The status",
 				done: "changed",
 				send: (key) => changeStatus(key, m.revision, m.id, to),
-				ok: () =>
-					toast({ message: `${m.displayTitle}: ${STATUS_ACTION[to].toLowerCase()} is saved.`, tone: "success" }),
+				ok: () => toast({ message: statusSavedText(m.displayTitle, to), tone: "success" }),
 			});
 		});
 	}
@@ -935,7 +935,7 @@ function OccurrenceDialog({
 
 function RsvpSummary({ guests, attended, started }: { guests: GuestRow[] | null; attended: number; started: boolean }) {
 	const c = rsvpCounts(guests ?? []);
-	const total = guests?.length ?? 0;
+	const total = guests?.filter((g) => !g.walkIn).length ?? 0;
 	return (
 		<Card as="section" aria-labelledby="rsvps-title">
 			<CardHeader>

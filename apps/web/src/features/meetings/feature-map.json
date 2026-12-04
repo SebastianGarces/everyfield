@@ -661,7 +661,7 @@
 		{
 			"id": "meetings.rsvp",
 			"says": "The public RSVP page an invitation email links to: no sign-in, one answer per guest.",
-			"routes": ["/rsvp/[token]"],
+			"routes": ["/rsvp/[token]", "/rsvp/preview"],
 			"catalog": ["MTG-009"],
 			"reach": [
 				{
@@ -687,6 +687,20 @@
 						{
 							"role": "heading",
 							"name": "This link does not work"
+						}
+					]
+				},
+				{
+					"id": "preview",
+					"reach": {
+						"persona": "visitor",
+						"open": "/rsvp/preview",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "You're invited to the meeting"
 						}
 					]
 				}

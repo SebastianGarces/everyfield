@@ -16,7 +16,7 @@ export type DatabaseOptions = {
 };
 
 export function createDatabase(options: DatabaseOptions) {
-	const pool = new pg.Pool({ connectionTimeoutMillis: 10_000, idleTimeoutMillis: 300_000, ...options });
+	const pool = new pg.Pool({ connectionTimeoutMillis: 10_000, idleTimeoutMillis: 10_000, ...options });
 	return drizzle({ client: pool, schema });
 }
 
