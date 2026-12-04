@@ -108,3 +108,19 @@ the root file); paths in an `evf.toml` owner class (deletion is proposed to Seba
 reads (deleted only together with that reader in the same change). Files in a kept set that no replicate opened are
 reported as untested by these tasks, not deleted. Recurring failure modes seen in two or more replicates become a test
 or lint, not prose.
+
+## Amendments before any run
+
+Made while building and smoke-testing the harness, before the manifest froze and before any candidate session:
+
+1. Only Markdown under `.agents/` varies between conditions; scripts, `map.json`, licenses and YAML stay identical,
+   because a workflow test imports the verify-preview scripts. The formal step is reported, not scored, because the
+   formal map is absent in C.
+2. "The changed packages' existing tests" is fixed per task: the communication and identity invitation tests for
+   task 1, the attendance and meetings tests for task 2, plus any existing test file the candidate modified.
+3. A diff that changes no product file earns no checks points.
+4. `WebFetch` and `WebSearch` are denied and audited, because the repository is public.
+5. In C, documentation checks that read the removed architecture docs fail regardless of the candidate; graded checks
+   (fast-check, the fixed suites, probes) do not read them.
+6. In B, the "Where to look" rows that point only at removed files are dropped.
+7. Task 2's "removed guest" probe already passes on the base; it stays as a regression guard and is counted.
