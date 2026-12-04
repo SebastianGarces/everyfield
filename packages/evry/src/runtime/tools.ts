@@ -180,10 +180,10 @@ export function refusalForModel(code: string): { error: string; detail?: string 
 const RECORDED_CRITERIA = z.array(
 	z.strictObject({ label: z.string(), status: z.string(), reading: z.string().nullable() }),
 );
-const CARD_ONLY = new Set(["getsIt", "leftOut"]);
+const ADDRESS_COUNTS = new Set(["recipients", "noAddress"]);
 const recordedAudience = (value: unknown) =>
-	value && typeof value === "object"
-		? Object.fromEntries(Object.entries(value).filter(([key]) => !CARD_ONLY.has(key)))
+	value && typeof value === "object" && "getsIt" in value
+		? Object.fromEntries(Object.entries(value).filter(([key]) => !ADDRESS_COUNTS.has(key)))
 		: value;
 type Change = Proposal["review"]["changes"][number];
 const recorded = (c: Change): Change =>

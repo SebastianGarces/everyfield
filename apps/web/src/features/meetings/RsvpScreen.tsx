@@ -4,7 +4,7 @@ import { lost, meetingWhenText } from "@everyfield/contracts/common";
 
 import { Alert02Icon, Calendar03Icon, Location01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import type * as c from "@everyfield/contracts/meetings";
-import { Button, InlineAlert } from "@everyfield/ui/controls";
+import { Alert, Button, InlineAlert } from "@everyfield/ui/controls";
 import { Icon, LogoMark } from "@everyfield/ui/foundations";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import type { z } from "zod";
@@ -159,6 +159,62 @@ function Invitation({ token, view }: { token: string; view: Open }) {
 				<p className="text-center text-xs text-text-3">
 					No account needed. This link is only for you, so please do not share it.
 				</p>
+			</div>
+		</Shell>
+	);
+}
+
+export function RsvpPreview() {
+	const [answer, setAnswer] = useState<Answer | null>(null);
+	return (
+		<Shell>
+			<Alert tone="warning" title="Invitation preview" className="rounded-none px-6">
+				This is how a guest&apos;s RSVP page looks. Each guest gets their own link with the meeting&apos;s details.
+				Nothing you choose here is saved.
+			</Alert>
+			<header className="relative bg-ink-fixed px-6 pt-10 pb-7 text-cream">
+				<LogoMark className="h-8 w-8 text-green-500" />
+				<h1 className="mt-5 font-display text-[26px] leading-[1.15] tracking-[-0.02em] text-balance">
+					{answer === "confirmed"
+						? "See you there"
+						: answer === "declined"
+							? "Thanks for letting us know"
+							: "You're invited to the meeting"}
+				</h1>
+			</header>
+			<div className="flex flex-col gap-5 px-6 py-6">
+				<dl className="flex flex-col">
+					<Row icon={Calendar03Icon} label="When">
+						<span className="text-text-3">The meeting&apos;s date and time</span>
+					</Row>
+					<Row icon={Location01Icon} label="Where">
+						<span className="text-text-3">The meeting&apos;s place</span>
+					</Row>
+				</dl>
+				{answer ? (
+					<div className="flex flex-col items-center gap-2 text-center" aria-live="polite">
+						<span className="grid size-12 place-items-center rounded-full bg-green-500 text-ink-fixed">
+							<Icon icon={Tick02Icon} size={24} />
+						</span>
+						<p className="font-semibold text-ink">
+							{answer === "confirmed" ? "Your answer: Yes, I'll come" : "Your answer: I can't make it"}
+						</p>
+						<p className="text-sm text-text-3">This is a preview, so nothing was saved.</p>
+						<Button variant="secondary" size="sm" onClick={() => setAnswer(null)}>
+							Show the question again
+						</Button>
+					</div>
+				) : (
+					<div className="flex flex-col gap-3">
+						<p className="font-semibold text-ink">Hi, will you come?</p>
+						<Button variant="primary" onClick={() => setAnswer("confirmed")} className="w-full">
+							Yes, I&apos;ll come
+						</Button>
+						<Button variant="secondary" onClick={() => setAnswer("declined")} className="w-full">
+							Can&apos;t make it
+						</Button>
+					</div>
+				)}
 			</div>
 		</Shell>
 	);

@@ -55,8 +55,12 @@ export function churchTime(at: Date | string, zone: string, thisYear?: number): 
 	return `${dateText(churchDay(at, zone), thisYear)} · ${churchClock(at, zone)}`;
 }
 
+export function localChurchClock(localDate: string, localTime: string, zone: string): string {
+	return `${localClock(localTime)} ${zoneAbbr(zone, `${localDate}T${localTime}:00Z`)}`;
+}
+
 export function localChurchTime(localDate: string, localTime: string, zone: string, thisYear?: number): string {
-	return `${dateText(localDate, thisYear)} · ${localClock(localTime)} ${zoneAbbr(zone, `${localDate}T${localTime}:00Z`)}`;
+	return `${dateText(localDate, thisYear)} · ${localChurchClock(localDate, localTime, zone)}`;
 }
 
 type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };

@@ -373,8 +373,8 @@
 			"calls": ["communication.preview"],
 			"facts": "draft",
 			"answer": [
-				"/^Here's a draft for Vision Meeting #4 \\(Thursday, November 12 at 7:00 PM\\)\\. It isn't saved or sent\\.$/m",
-				"/You're invited to Vision Meeting #4 on Thursday, November 12 at 7:00 PM at Coffee shop, 1100 S Lamar Blvd, Austin, TX\\./",
+				"/^Here's a draft for Vision Meeting #4 \\(Thursday, November 12 at 7:00 PM CT\\)\\. It isn't saved or sent\\.$/m",
+				"/You're invited to Vision Meeting #4 on Thursday, November 12 at 7:00 PM CT at Coffee shop, 1100 S Lamar Blvd, Austin, TX\\./",
 				"/Come hear where Hope Fellowship is headed/",
 				"/^Hope Fellowship$/m",
 				"/^- Jon Smith: the address is blocked after a bounce$/m"
@@ -384,7 +384,7 @@
 				"/\\d{4}-\\d{2}-\\d{2}/",
 				"/^It would reach [^\\n]*Jon Smith/m"
 			],
-			"derivation": "The draft names Thursday's Vision Meeting #4 with its date, time and place from communication.preview and is signed Hope Fellowship. Jon Smith's address is suppressed after a hard bounce, so the preview leaves him out as blocked and the reach count does not include him."
+			"derivation": "The draft names Thursday's Vision Meeting #4 with its date, time with the church's time zone (CT) and place from communication.preview and is signed Hope Fellowship. Jon Smith's address is suppressed after a hard bounce, so the preview leaves him out as blocked and the reach count does not include him."
 		}
 	]
 }

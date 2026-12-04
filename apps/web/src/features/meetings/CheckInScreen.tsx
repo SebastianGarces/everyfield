@@ -1,6 +1,6 @@
 "use client";
 
-import { timeText } from "@everyfield/contracts/common";
+import { localChurchClock } from "@everyfield/contracts/common";
 
 import { ArrowLeft01Icon, CheckListIcon, Tick02Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import {
@@ -211,7 +211,7 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 					<div className="min-w-0 text-center">
 						<h1 className="font-semibold text-ink">Check-in</h1>
 						<p className="truncate text-xs text-text-3">
-							{m.displayTitle} · {timeText(m.localTime)}
+							{m.displayTitle} · {localChurchClock(m.localDate, m.localTime, m.zone)}
 						</p>
 					</div>
 					<StatusBadge status="positive" size="sm">

@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, durationText, sectionStarts, timeText } from "@everyfield/contracts/common";
+import { counted, durationText, localChurchClock, sectionStarts } from "@everyfield/contracts/common";
 
 import {
 	Add01Icon,
@@ -130,7 +130,9 @@ export function AgendaCard({
 								key={s.id}
 								className="flex items-center gap-4 rounded-md bg-surface-raised px-4 py-3 shadow-[0_1px_2px_var(--ef-line)]"
 							>
-								<span className="w-[60px] flex-none text-sm text-text-3 tabular-nums">{timeText(start)}</span>
+								<span className="w-[84px] flex-none text-sm whitespace-nowrap text-text-3 tabular-nums">
+									{localChurchClock(meeting.localDate, start, meeting.zone)}
+								</span>
 								<span className="min-w-0 flex-1">
 									<span className="block font-medium text-ink">{s.title}</span>
 									<span className="block text-sm text-text-3">{s.minutes} min</span>
