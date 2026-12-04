@@ -8,6 +8,7 @@ import {
 	listRequest,
 	statusSavedText,
 } from "../../../apps/web/src/features/meetings/model.ts";
+import { isRsvpPreview, renderPreview } from "../../../apps/web/src/features/communication/preview.ts";
 import { applyChange } from "../../../apps/web/src/features/meetings/page-state.ts";
 
 test("BUG-01aca6707: each issue maps to its factor, notes, reason or the dialog", () => {
@@ -77,4 +78,22 @@ test("the Completed filter lists only meetings that were held, and other filters
 	assert.equal(listRequest({ ...DEFAULT_QUERY, type: "vision_meeting", status: "completed" }).heldOnly, true);
 	assert.equal(listRequest({ ...DEFAULT_QUERY, status: "cancelled" }).heldOnly, false);
 	assert.equal(listRequest(DEFAULT_QUERY).heldOnly, false);
+});
+
+test("an invitation preview's RSVP button links to this app's RSVP preview page, the one link the preview frame opens", () => {
+	const origin = "https://app.everyfield.test";
+	const out = renderPreview({
+		bodyHtml: "<p>Come along.</p><p>{{rsvp_link}}</p>",
+		name: "Ana",
+		hasMeeting: true,
+		origin,
+		churchName: "Harvest Point",
+		mailingAddress: null,
+	});
+	assert.ok("html" in out, JSON.stringify(out));
+	const href = [...out.html.matchAll(/href="([^"]+)"/g)].map(([, h]) => h).find((h) => h.includes("/rsvp/"));
+	assert.equal(href, `${origin}/rsvp/preview`);
+	assert.equal(isRsvpPreview(new URL(href), origin), true);
+	assert.equal(isRsvpPreview(new URL("https://elsewhere.test/rsvp/preview"), origin), false);
+	assert.equal(isRsvpPreview(new URL(`${origin}/unsubscribe/preview`), origin), false);
 });

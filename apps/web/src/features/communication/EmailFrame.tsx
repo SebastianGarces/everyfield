@@ -4,7 +4,7 @@ import { ComputerIcon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
 import { Alert, SegmentedControl, Spinner } from "@everyfield/ui/controls";
 import { observeSize } from "@everyfield/ui/foundations";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { renderPreview, type PreviewInput } from "./preview.ts";
+import { isRsvpPreview, renderPreview, type PreviewInput } from "./preview.ts";
 
 type Width = "desktop" | "phone";
 const widthPx: Record<Width, number> = { desktop: 600, phone: 375 };
@@ -26,7 +26,10 @@ function EmailFrame({ html, width, label = "Email preview" }: { html: string; wi
 		const doc = frame.current?.contentDocument;
 		if (!doc) return;
 		doc.addEventListener("click", (event) => {
-			if ((event.target as Element | null)?.closest?.("a")) event.preventDefault();
+			const link = (event.target as Element | null)?.closest?.("a");
+			if (!link) return;
+			event.preventDefault();
+			if (isRsvpPreview(link, window.location.origin)) window.open(link.href, "_blank", "noopener");
 		});
 		new ResizeObserver(measure).observe(doc.documentElement);
 		measure();
