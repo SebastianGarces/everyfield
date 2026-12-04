@@ -71,6 +71,19 @@ for (const file of repoFiles().filter((f) => f === "package.json" || f.endsWith(
 			if (pattern.test(name)) failures.push(`${file}: depends on ${name}; ${why}`);
 }
 
+const PROOF_MEDIA = /\.(?:png|jpe?g|webp|gif|webm|mp4|zip|trace)$/i;
+const PRODUCT_MEDIA = [
+	/^apps\/web\/src\/app\/(?:.+\/)?(?:opengraph|twitter)-image\.png$/,
+	/^apps\/web\/src\/marketing\/photo\/files\//,
+	/^apps\/web\/public\//,
+	/^design\/assets\/photos\//,
+	/^tests\/integration\/documents\/fixtures\//,
+];
+for (const file of repoFiles().filter((f) => PROOF_MEDIA.test(f) && !PRODUCT_MEDIA.some((place) => place.test(f))))
+	failures.push(
+		`${file}: screenshots, traces, videos and archives stay outside the repository; keep proof under .git/evf-evidence/ or ~/dev/everyfield-evidence/`,
+	);
+
 if (failures.length) {
 	console.error(`Repo file checks failed (scripts/lint/check-repo-files.mjs):\n${failures.join("\n")}`);
 	process.exit(1);

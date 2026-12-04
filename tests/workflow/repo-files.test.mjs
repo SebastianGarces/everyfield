@@ -31,6 +31,31 @@ const manifest = (dependencies, devDependencies = {}) => JSON.stringify({ depend
 const BACKEND =
 	"Next.js server actions and route handlers are the backend; no separate server, queue, workflow engine or client query cache";
 
+test("product images and fixtures pass where they belong", (t) => {
+	const { status, stderr } = check(t, {
+		"apps/web/src/app/discovery/opengraph-image.png": "png",
+		"apps/web/src/marketing/photo/files/hero.jpg": "jpg",
+		"design/assets/photos/team.jpg": "jpg",
+		"tests/integration/documents/fixtures/photo.jpg": "jpg",
+	});
+	assert.equal(status, 0, stderr);
+});
+
+test("a screenshot, trace, video or archive anywhere else fails by name, tracked or not", (t) => {
+	const proof = ["shot-390.png", "apps/web/src/features/tasks/after.webp", "trace.zip", "docs/run.webm"];
+	const { status, failures } = check(t, Object.fromEntries(proof.map((file) => [file, "x"])));
+	assert.equal(status, 1);
+	assert.deepEqual(
+		failures.sort(),
+		proof
+			.map(
+				(file) =>
+					`${file}: screenshots, traces, videos and archives stay outside the repository; keep proof under .git/evf-evidence/ or ~/dev/everyfield-evidence/`,
+			)
+			.sort(),
+	);
+});
+
 test("Hugeicons and the Next.js stack pass", (t) => {
 	const { status, stderr } = check(t, {
 		"package.json": manifest({ next: "16.0.0" }),
