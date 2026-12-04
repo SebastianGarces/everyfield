@@ -32,7 +32,6 @@ import { asLogWord, logFailure } from "@everyfield/domain/log";
 import { readSwitches, switchedOff, type KillSwitch } from "@everyfield/domain/flags";
 
 const START_MS = 60_000;
-const BATCH = 100;
 
 type StepStatus =
 	{ status: "ok"; count: unknown } | { status: "skipped" } | { status: "paused" } | { status: "failed" };
@@ -93,7 +92,7 @@ export function scheduledJobs(config: {
 		const mailing = (run: Run | null) => held("outbound-mail", run);
 		const pass = (name: keyof NonNullable<typeof config.mountMail>): Step => {
 			const run = config.mountMail?.[name] ?? null;
-			return [`${name}-mail`, null, mailing(run && (() => run(BATCH, until)))];
+			return [`${name}-mail`, null, mailing(run && (() => run(20, until)))];
 		};
 		const steps: Step[] = [
 			["close-lost-jobs", "closed", () => transaction(db, (tx) => closeLostJobs(tx))],
@@ -104,10 +103,10 @@ export function scheduledJobs(config: {
 			["lifecycle-purge", "purged", cleanup && storage && (() => runDuePurges(db, cleanup, storage, 2, until))],
 			["evry-effect", "effects", effects && (() => runEffects(db, switches, effects, 4, until))],
 			["assistant-turn", "turns", () => runTurns(db, switches, 4, until)],
-			["up-next", null, upNext && (() => upNext(BATCH))],
+			["up-next", null, upNext && (() => upNext(25))],
 			["digest-planning", "planned", digests && (() => planDigests(db, asOf))],
 			["digest-delivery", "digests", digests && (() => digests.run(db, asOf, undefined, until))],
-			["notification", "notified", notifications && (() => notifications.run(db, asOf, BATCH, until))],
+			["notification", "notified", notifications && (() => notifications.run(db, asOf, undefined, until))],
 			["assessment-release", null, () => releasing.releaseDueAssessments(db)],
 			["assessment-demand", null, assessments && (() => assessing.scheduleAssessments(db))],
 			[
@@ -123,7 +122,7 @@ export function scheduledJobs(config: {
 			["feedback-publication", null, feedbackPublication && (() => feedbackPublication(10, until))],
 			["wiki-embedding", null, wikiEmbedding && (() => wikiEmbedding(10, until))],
 			["mail-expiry", null, () => expireStaleMail(db)],
-			["mail", "mailed", mailing(mail && (() => mail(BATCH, until)))],
+			["mail", "mailed", mailing(mail && (() => mail(20, until)))],
 			pass("identity"),
 			pass("organization"),
 			pass("settings"),
@@ -132,7 +131,7 @@ export function scheduledJobs(config: {
 			pass("digest"),
 			pass("feedback"),
 			["message-cancels", null, config.messageCancels ?? null],
-			["messages", "messages", mailing(messages && (() => messages(BATCH, until)))],
+			["messages", "messages", mailing(messages && (() => messages(20, until)))],
 			["mail-callbacks", null, () => replayStoredCallbacks(db)],
 		];
 		const counts: Record<string, unknown> = {

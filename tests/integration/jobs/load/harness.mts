@@ -131,8 +131,8 @@ export type LoadResult = {
 };
 
 export const LIMITS: Record<JobKind, number> = {
-	mail: 100,
-	notification: 100,
+	mail: 20,
+	notification: 20,
 	digest: 20,
 	object_cleanup: 4,
 	lifecycle_purge: 2,
