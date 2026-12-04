@@ -1,7 +1,7 @@
 "use client";
 
 import { InlineAlert } from "@everyfield/ui/controls";
-import { useViewerZone } from "@everyfield/ui/foundations";
+import { useViewerNow } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useSyncExternalStore, type ComponentProps } from "react";
@@ -14,7 +14,8 @@ import { useLocalStore } from "../../components/store.ts";
 import { createPersonStore, withServer, type PersonState, type PersonStore, type Saved } from "./person.store.ts";
 import { READ_FAILED } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
-import { lost } from "@everyfield/contracts/common";
+import { churchDay, churchTime, lost } from "@everyfield/contracts/common";
+import { useChurchZone } from "../../components/church-zone.ts";
 
 export function problemText(code: string): string {
 	switch (code) {
@@ -58,22 +59,19 @@ export const isConflict = <T,>(o: Outcome<T> | null) => o?.status === "refused" 
 export const problemOf = <T,>(o: Outcome<T> | ReadFailure | null): string | undefined =>
 	!o || o.status === "ok" ? undefined : o.status === "refused" ? o.code : o.status;
 
-const DATE = { month: "short", day: "numeric", year: "numeric" } as const;
-const TIME = { ...DATE, hour: "numeric", minute: "2-digit" } as const;
-const DAY = new Intl.DateTimeFormat("en-US", { ...DATE, timeZone: "UTC" });
+const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const dayLabel = (day: string) => {
+	const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+	return DAY.format(new Date(Date.UTC(y, m - 1, d)));
+};
 export function When({ at, withTime = false }: { at: string; withTime?: boolean }) {
-	const zone = useViewerZone() ?? "UTC";
-	const parts = Object.fromEntries(
-		new Intl.DateTimeFormat("en-US", { ...(withTime ? TIME : DATE), timeZone: zone })
-			.formatToParts(new Date(at))
-			.map((p) => [p.type, p.value]),
-	);
-	const text = `${parts.month} ${parts.day}, ${parts.year}${withTime ? `, ${parts.hour}:${parts.minute} ${parts.dayPeriod}` : ""}`;
-	return <time dateTime={at}>{text}</time>;
+	const zone = useChurchZone();
+	const now = useViewerNow();
+	const thisYear = now === null ? undefined : Number(churchDay(new Date(now), zone).slice(0, 4));
+	return <time dateTime={at}>{withTime ? churchTime(at, zone, thisYear) : dayLabel(churchDay(at, zone))}</time>;
 }
 export function LocalDay({ day }: { day: string }) {
-	const [y, m, d] = day.split("-").map(Number) as [number, number, number];
-	return <time dateTime={day}>{DAY.format(new Date(Date.UTC(y, m - 1, d)))}</time>;
+	return <time dateTime={day}>{dayLabel(day)}</time>;
 }
 
 type Warnings = Outcome<z.infer<typeof people.statusWarningsResult>> | ReadFailure;
