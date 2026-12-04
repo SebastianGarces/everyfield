@@ -118,7 +118,7 @@ export const RULES: readonly Rule[] = [
 	},
 	{
 		name: "role prompts and evf roles",
-		paths: [".agents/role-prompts/**", ".agents/roles/**", "evf.toml"],
+		paths: ["AGENTS.md", ".agents/role-prompts/**", ".agents/roles/**", "evf.toml"],
 		tests: ["tests/workflow/role-prompts.test.mjs"],
 	},
 	{ name: "dev command", paths: ["bin/dev"], tests: ["tests/workflow/dev.test.mjs"] },
