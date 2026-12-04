@@ -36,7 +36,7 @@ export async function fixture({
 	const { admin, schema } = database;
 	const db = database.connect("runtime", { options: `-c lock_timeout=${lockTimeout}` });
 	const runtimeUrl = database.logins.runtime.url;
-	const effects: { text: string; to: string; key: string }[] = [];
+	const effects: { text: string; html: string; to: string; key: string }[] = [];
 	let mailFault = false;
 	let relay: MailTransport | null = null;
 	const addressKey = mailKeys?.addressKey ?? randomBytes(32);
@@ -49,7 +49,7 @@ export async function fixture({
 		authorize: (tx, m) => authorizeInvitationMail(tx, m, hash),
 		transport: {
 			async send(payload, key, signal) {
-				effects.push({ text: payload.text, to: payload.to, key });
+				effects.push({ text: payload.text, html: payload.html, to: payload.to, key });
 				return relay ? relay.send(payload, key, signal) : { kind: "accepted", id: randomUUID() };
 			},
 			async lookup() {
@@ -78,7 +78,7 @@ export async function fixture({
 					logicalKey: m.logicalKey,
 					recipient: m.recipientAccountId,
 					address: m.recipientEmail,
-					content: { subject: m.subject, text: m.text },
+					content: { subject: m.subject, text: m.text, html: m.html },
 					operation: m.operationId,
 					notice: null,
 					eligibleAt: new Date().toISOString(),
@@ -176,7 +176,7 @@ export async function fixture({
 		const w: Workspace =
 			kind === "plant"
 				? await seed.plant({ name: "Synthetic plant", timezone: "UTC", ...columns })
-				: await seed.organization(kind, { name: "Synthetic organization" });
+				: await seed.organization(kind, { name: "Synthetic organization", ...columns });
 		return { ...w, id: tenantId.parse(w.id) };
 	}
 	async function seat(a: { id: string }, w: Workspace, role: "owner" | "admin" | "member" = "owner") {
