@@ -10,6 +10,7 @@ export {
 	useViewerZone,
 	type ServedClock,
 } from "./browser";
+export { subscribeMinute } from "./minute-clock";
 export { cn } from "./cn";
 export { createDebouncer, type Debouncer } from "./debounce";
 export { EvryBot, type EvryBotSize, type EvryMood } from "./EvryBot";

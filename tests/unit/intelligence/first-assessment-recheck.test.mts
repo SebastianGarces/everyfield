@@ -1,0 +1,72 @@
+import "../runs-in/render.mjs";
+import assert from "node:assert/strict";
+import { createRequire, registerHooks } from "node:module";
+import { mock, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import type { AssessmentView, NewestRun } from "../../../packages/contracts/src/intelligence/assessment.ts";
+import { mount } from "../evry/fake-dom.mts";
+import { facts } from "./views-fixture.mjs";
+
+registerHooks({
+	resolve: (specifier, context, next) =>
+		specifier === "server-only" ? { url: "data:text/javascript,", shortCircuit: true } : next(specifier, context),
+});
+const web = createRequire(fileURLToPath(new URL("../../../apps/web/package.json", import.meta.url)));
+const { createElement } = web("react");
+const { AppRouterContext } = web("next/dist/shared/lib/app-router-context.shared-runtime");
+const { AssessmentScreen } = await import("../../../apps/web/src/features/intelligence/AssessmentScreen.tsx");
+
+const MINUTE = 60_000;
+const firstRun = (state: NewestRun["state"] | null): AssessmentView => ({
+	current: null,
+	newest: state ? { state, retryAt: null, grounding: null } : null,
+	currentPhase: 1,
+	seen: false,
+	feedback: [],
+});
+
+async function openPage(view: AssessmentView) {
+	let rechecks = 0;
+	const router = { back() {}, forward() {}, push() {}, replace() {}, prefetch() {}, refresh: () => rechecks++ };
+	const Page = ({ view }: { view: AssessmentView }) =>
+		createElement(
+			AppRouterContext.Provider,
+			{ value: router },
+			createElement(AssessmentScreen, { view, facts, outOfDate: false }),
+		);
+	const page = await mount(Page, { view });
+	return { page, rechecks: () => rechecks, show: (next: AssessmentView) => page.update({ view: next }) };
+}
+
+test("an open Plant Intelligence page re-reads each minute while the first assessment is on its way, and stops once it is not", async (t) => {
+	mock.timers.enable({ apis: ["setInterval"] });
+	t.after(() => mock.timers.reset());
+	const { page, rechecks, show } = await openPage(firstRun("preparing"));
+	assert.match(page.text(), /Your first assessment is on its way/);
+	assert.equal(rechecks(), 0, "nothing is re-read before a minute passes");
+	mock.timers.tick(MINUTE);
+	assert.equal(rechecks(), 1, "a preparing first run is re-checked after a minute");
+	await show(firstRun("deferred"));
+	mock.timers.tick(MINUTE);
+	assert.equal(rechecks(), 2, "a deferred first run is still re-checked");
+	await show(firstRun("failed"));
+	mock.timers.tick(3 * MINUTE);
+	assert.equal(rechecks(), 2, "a failed first run is not re-checked");
+	await show(firstRun("preparing"));
+	mock.timers.tick(MINUTE);
+	assert.equal(rechecks(), 3);
+	await page.unmount();
+	mock.timers.tick(3 * MINUTE);
+	assert.equal(rechecks(), 3, "a page that has been left re-reads nothing");
+});
+
+test("a page with no first run under way never re-reads on its own", async (t) => {
+	mock.timers.enable({ apis: ["setInterval"] });
+	t.after(() => mock.timers.reset());
+	for (const state of [null, "failed", "needs_review"] as const) {
+		const { page, rechecks } = await openPage(firstRun(state));
+		mock.timers.tick(5 * MINUTE);
+		assert.equal(rechecks(), 0, String(state));
+		await page.unmount();
+	}
+});
