@@ -2,7 +2,7 @@
 
 evf v2 runs the work and its task records are the live state (`evf status`, the dashboard at `http://localhost:4384`).
 `evf.toml` sets the roles, their prompt files, the checks and the owner classes; the seat brief evf writes gives each
-step. `docs/build-progress.json` is a frozen record that the explorer reads.
+step. `docs/build-progress.json` holds package gate evidence that the explorer reads; it is not the live task state.
 
 Split packages ship an api part, then a ui part that `--depends-on` it; dependencies are set when a task is filed. The
 merged api part unlocks dependents and leaves the package in progress. Feedback and maintenance do not complete build
