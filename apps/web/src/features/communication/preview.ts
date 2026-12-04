@@ -12,9 +12,13 @@ export type PreviewInput = {
 };
 type PreviewResult = { html: string } | { error: string };
 
+const RSVP_PREVIEW_PATH = "/rsvp/preview";
+export const isRsvpPreview = (link: { origin: string; pathname: string }, origin: string) =>
+	link.origin === origin && link.pathname === RSVP_PREVIEW_PATH;
+
 export function renderPreview(input: PreviewInput): PreviewResult {
 	const merge: Record<string, string> = { name: input.name };
-	if (input.hasMeeting) merge.rsvp_link = input.guardianOf?.length ? "" : `${input.origin}/rsvp/preview`;
+	if (input.hasMeeting) merge.rsvp_link = input.guardianOf?.length ? "" : `${input.origin}${RSVP_PREVIEW_PATH}`;
 	const bodyHtml = prepareBody(input.bodyHtml, usableKeys(input.hasMeeting));
 	try {
 		return {

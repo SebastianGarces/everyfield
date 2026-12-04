@@ -8,6 +8,7 @@ import { liveRead, type RequestActor } from "../access/session.ts";
 import { organizationSeatContext } from "../access/organization-seat.ts";
 import { plantViewer } from "../documents/access.ts";
 import { readPlantSetupComplete } from "../identity/reads.ts";
+import { heldMeeting } from "../meetings/index.ts";
 
 type Db = Pick<Database, "execute">;
 type Scope = { plantId: string; accountId: string; seatId: string; live: SQL; admin: SQL; member: boolean };
@@ -185,9 +186,7 @@ export const dashboardReader = {
 		AND ((t.due_kind='timed' AND t.due_at<clock_timestamp())
 			OR (t.due_kind='date_only' AND ((t.due_date+1)::timestamp AT TIME ZONE pl.timezone)<=clock_timestamp())))
 		AS my_overdue,
-	(SELECT count(*)::int FROM meeting m WHERE m.plant_id=${p} AND m.type='vision_meeting' AND m.status='completed'
-		AND m.retired_at IS NULL AND m.occurrence_voided_at IS NULL AND coalesce(m.actual_occurrence_at,m.starts_at)<=clock_timestamp())
-		AS vision) q ON g.ok`);
+	(SELECT count(*)::int FROM meeting m WHERE m.plant_id=${p} AND m.type='vision_meeting' AND ${heldMeeting}) AS vision) q ON g.ok`);
 			const r = rows[0];
 			if (!r || r.ok !== true) return deny();
 			return c.metrics.parse({

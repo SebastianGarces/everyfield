@@ -173,6 +173,7 @@ export const listMeetingsRequest = z.strictObject({
 	window: meetingWindow.default("all"),
 	types: z.array(meetingType).max(8).default([]),
 	statuses: z.array(meetingStatus).max(10).default([]),
+	heldOnly: z.boolean().default(false),
 	preparation: preparation.default("any"),
 	teamId: recordId.optional(),
 	...pageInput,
