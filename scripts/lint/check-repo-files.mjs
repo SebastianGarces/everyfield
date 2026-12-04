@@ -56,6 +56,21 @@ for (const file of scripted) {
 		failures.push(`${file}: sets VERCEL_ENV; only a Vercel deployment may, since it opens the mail guard`);
 }
 
+const SECOND_STACK = [
+	[/^(?:lucide|lucide-react|react-icons|@heroicons\/.+|@tabler\/icons-react|@phosphor-icons\/.+)$/, "Hugeicons only"],
+	[
+		/^(?:hono|elysia|express|fastify|bullmq|ioredis|@temporalio\/.+|inngest|@tanstack\/react-query|swr)$/,
+		"Next.js server actions and route handlers are the backend; no separate server, queue, workflow engine or client query cache",
+	],
+];
+const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+for (const file of repoFiles().filter((f) => f === "package.json" || f.endsWith("/package.json"))) {
+	const manifest = JSON.parse(read(file));
+	for (const name of DEPENDENCY_FIELDS.flatMap((field) => Object.keys(manifest[field] ?? {})))
+		for (const [pattern, why] of SECOND_STACK)
+			if (pattern.test(name)) failures.push(`${file}: depends on ${name}; ${why}`);
+}
+
 if (failures.length) {
 	console.error(`Repo file checks failed (scripts/lint/check-repo-files.mjs):\n${failures.join("\n")}`);
 	process.exit(1);
