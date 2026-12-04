@@ -17,6 +17,7 @@ import {
 	documentRefusalText,
 	mailRefusalText,
 } from "../../../apps/web/src/features/evry/review/model.ts";
+import { cardView } from "../../../apps/web/src/features/evry/conversation/resultView.ts";
 
 const T = "11111111-1111-4111-8111-111111111111";
 const at = "2026-10-21T00:00:00Z";
@@ -174,6 +175,44 @@ test("INV-answer-cards: a repeated identical read shows one card, the latest, in
 		]),
 		[2, 3],
 		"two empty reads that asked different things both answer",
+	);
+});
+
+test("INV-answer-cards: COM-01 with every prospect left out shows one audience card that still names each one and why", () => {
+	const vision = {
+		kind: "meeting",
+		id: "m1",
+		label: "Vision Night",
+		fields: { startsAt: null, type: "vision_meeting" },
+	};
+	const blocked = { kind: "person", id: "p1", label: "Casey Brooks", fields: { leftOut: "blocked" } };
+	const noAddress = { kind: "person", id: "p2", label: "Alex Rivera", fields: { leftOut: "no_address" } };
+	const preview = (sequence, subject) =>
+		read(
+			sequence,
+			"communication.preview",
+			[vision, blocked, noAddress],
+			{ subject, audience: { groups: ["prospects"] }, meetingWords: "vision night" },
+			2,
+		);
+	const templates = read(2, "communication.templates.list", [
+		{ kind: "template", id: "t1", label: "Welcome", fields: {} },
+	]);
+	const events = [ask(1), templates, preview(3, "Vision Night"), preview(4, "You're invited: Vision Night")];
+	const cards = turnsOf(events)[0].blocks.filter((b) => b.kind === "result");
+	assert.deepEqual(
+		cards.map((b) => b.sequence),
+		[4],
+	);
+	const view = cardView(cards[0].operation, cards[0].result, cards[0].originalTotal);
+	assert.equal(view.title, "Who it reaches");
+	assert.equal(view.summary, "0 people get it");
+	assert.deepEqual(
+		view.rows.filter((r) => r.name !== "Vision Night").map((r) => [r.name, r.line]),
+		[
+			["Casey Brooks", "Left out: Blocked after a bounce"],
+			["Alex Rivera", "Left out: No email address"],
+		],
 	);
 });
 
