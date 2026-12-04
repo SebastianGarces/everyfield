@@ -110,15 +110,13 @@
 		"limit": 2
 	},
 	"GET /settings/sharing (plant)": {
-		"limit": 10,
-		"reason": "One more read finds the Wiki sharing prompts shown next to each organization."
+		"limit": 10
 	},
 	"GET /signin (signed out)": {
 		"limit": 0
 	},
 	"GET /wiki": {
-		"limit": 7,
-		"reason": "The Wiki home adds one read for an Owner's or Admin's Wiki sharing prompts."
+		"limit": 7
 	},
 	"GET /wiki/[slug]": {
 		"limit": 8
@@ -701,6 +699,10 @@
 	},
 	"invitations.invite": {
 		"limit": 6
+	},
+	"invitations.offered": {
+		"limit": 5,
+		"retry": 4
 	},
 	"invitations.inviteResident": {
 		"limit": 7,

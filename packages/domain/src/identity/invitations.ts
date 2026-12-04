@@ -275,24 +275,20 @@ export function createInvitationService(config: InvitationConfig) {
 	}
 	async function offered(session: string) {
 		const handle = z.uuid().parse(session);
-		return transaction(config.db, async (tx) => {
-			const found = await tx.execute(sql`SELECT i.id FROM invitation_identity(${handle}::uuid) a
+		const newest = sql`(SELECT i.id FROM invitation_identity(${handle}::uuid) a
  JOIN invitation i ON i.recipient_email=a.email AND i.purpose='seat' AND i.state='pending'
  AND i.created_at>clock_timestamp()-interval '720 hours'
  WHERE a.verified AND NOT EXISTS(SELECT FROM seat s WHERE s.account_id=a.account_id AND s.ended_at IS NULL)
  AND NOT EXISTS(SELECT FROM affiliation f WHERE f.account_id=a.account_id AND f.ended_at IS NULL)
- ORDER BY i.created_at DESC, i.id LIMIT 1`);
-			const [newest] = z.object({ id: z.uuid() }).array().parse(found.rows);
-			if (!newest) return null;
+ ORDER BY i.created_at DESC, i.id LIMIT 1)`;
+		return transaction(config.db, async (tx) => {
 			const {
 				invitation: i,
 				selected,
 				tenant,
 				name,
 				now,
-			} = await d.lockInvitation(tx, (row) => sql`${row}.id=${newest.id}::uuid AND ${row}.purpose='seat'`, {
-				root: true,
-			});
+			} = await d.lockInvitation(tx, (row) => sql`${row}.id=${newest} AND ${row}.purpose='seat'`, { root: true });
 			d.current(i, tenant, now, "seats.acceptInvitation", "accepted");
 			if (await ownerHidden(tx, selected)) d.deny("invitation_unavailable");
 			return describedOf(i, selected, name);
