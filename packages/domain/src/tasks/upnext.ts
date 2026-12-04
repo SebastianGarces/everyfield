@@ -118,6 +118,8 @@ const NOTICES = JSON.stringify({
 	sign: { title: "New steps are ready", body: NOTICE_BODY },
 } satisfies Record<StepRelease["on"] | "phase" | "many", { title: string; body: string }>);
 
+const VISIBLE = sql`(u.phase<=pl.phase AND (u.answer IS NULL OR (u.answer='later'
+	AND (u.answered_at<=clock_timestamp()-make_interval(days=>${c.LATER_DAYS}) OR u.answered_phase<>pl.phase))))`;
 const releaseRow = z.object({ phase: z.number().int(), released: z.array(z.string()) });
 
 export async function releaseUpNext(
@@ -142,8 +144,11 @@ export async function releaseUpNext(
 				AND t.status='complete') OR EXISTS(SELECT FROM known k WHERE k.key=s.dep AND k.answer='declined')
 			WHEN 'sign' THEN coalesce(s.sign=ANY(${trigger.met ? sql.param([...trigger.met]) : null}::text[]),false)
 			ELSE false END),
-	room AS (SELECT greatest(0,${c.UP_NEXT_WEEKLY}-(SELECT count(*) FROM up_next_step u WHERE u.plant_id=${plantId}::uuid
-		AND u.released_at>clock_timestamp()-interval '7 days'))::int AS n),
+	room AS (SELECT greatest(0,${c.UP_NEXT_WEEKLY}-CASE WHEN ${trigger.moved ?? false}
+		THEN (SELECT count(*) FROM up_next_step u, pl WHERE u.plant_id=pl.id AND u.phase=pl.phase AND ${VISIBLE}
+			AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key))
+		ELSE (SELECT count(*) FROM up_next_step u WHERE u.plant_id=${plantId}::uuid
+			AND u.released_at>clock_timestamp()-interval '7 days') END)::int AS n),
 	take AS (SELECT * FROM cand ORDER BY rank NULLS LAST,ord LIMIT (SELECT n FROM room)),
 	num AS (INSERT INTO up_next_plant(plant_id,releases) SELECT ${plantId}::uuid,1 WHERE EXISTS(SELECT FROM take)
 		ON CONFLICT (plant_id) DO UPDATE SET releases=up_next_plant.releases+1 RETURNING releases),
@@ -218,8 +223,6 @@ export async function sweepUpNext(db: Database, limit = 25): Promise<number> {
 	return ids.length;
 }
 
-const VISIBLE = sql`(u.answer IS NULL OR (u.answer='later' AND (u.answered_at<=clock_timestamp()-make_interval(days=>${c.LATER_DAYS})
-	OR u.answered_phase<>pl.phase)))`;
 const readRow = z.object({
 	live: z.boolean(),
 	name: z.string().nullable(),
@@ -277,7 +280,8 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 	(SELECT jsonb_agg(jsonb_build_object('key',v.key,'article',v.article,'phase',v.phase,'lenses',v.lenses,'step',v.step)
 		ORDER BY v.ord) FROM vis v) AS visible,
 	(SELECT jsonb_object_agg(w.lens,w.rank) FROM weak w) AS weak,
-	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id AND u.answer='later' AND NOT ${VISIBLE}
+	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id AND u.answer='later'
+		AND u.phase<=pl.phase AND NOT ${VISIBLE}
 		AND EXISTS(SELECT FROM eff e WHERE e.key=u.step_key) AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)) AS later,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.released_at>clock_timestamp()-interval '7 days') AS recent,
