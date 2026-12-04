@@ -67,7 +67,7 @@ function invitationConfig(): InvitationConfig {
 					logicalKey: m.logicalKey,
 					recipient: m.recipientAccountId,
 					address: m.recipientEmail,
-					content: { subject: m.subject, text: m.text },
+					content: { subject: m.subject, text: m.text, html: m.html },
 					operation: m.operationId,
 					notice: null,
 					eligibleAt: new Date().toISOString(),

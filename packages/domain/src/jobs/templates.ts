@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { FONT, escapeHtml } from "@everyfield/contracts/communication";
 import { IDENTITY_LINK_SECONDS } from "@everyfield/contracts/identity";
-import { counted } from "@everyfield/contracts/common";
+import { churchTime, counted } from "@everyfield/contracts/common";
 const purpose = z.enum([
 	"password_reset",
 	"email_verification",
@@ -45,6 +45,29 @@ function systemEmail(m: { title: string; lead: string; action: string; url: stri
 		`<!--[if mso]></td></tr></table><![endif]-->` +
 		`</td></tr></table></body></html>`
 	);
+}
+
+export function invitationTemplate(m: {
+	purpose: "seat_invitation" | "relationship_invitation";
+	inviter: string;
+	workspace: string;
+	role: "admin" | "member" | null;
+	url: string;
+	expiresAt: Date;
+	zone: string;
+}) {
+	const subject = "Your Everyfield invitation",
+		lead =
+			m.purpose === "seat_invitation"
+				? `${m.inviter} invited you to join ${m.workspace} as ${m.role === "admin" ? "an Admin" : "a Member"}.`
+				: `${m.inviter} invited you to link your account to ${m.workspace}. You can accept or decline. This link does not add a seat in ${m.workspace}'s account.`,
+		note = `This invitation expires ${churchTime(m.expiresAt, m.zone)}. If you did not expect it, you can ignore this email.`,
+		reason = `You get this email because ${m.inviter} invited this address on Everyfield.`;
+	return {
+		subject,
+		text: `${lead}\n\nReview the invitation:\n${m.url}\n\n${note}\n\n--\n${reason}\n${FOOTER}`,
+		html: systemEmail({ title: subject, lead, action: "Review invitation", url: m.url, note, reason }),
+	};
 }
 
 export function protectedTemplate(input: { purpose: z.infer<typeof purpose>; url: string }, publicOrigin: string) {

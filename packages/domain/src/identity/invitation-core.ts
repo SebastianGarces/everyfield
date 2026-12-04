@@ -183,13 +183,19 @@ export async function workspace(tx: WriteTx, id: string) {
 	const bound = requestWrite(tx);
 	const held = bound?.selected;
 	if (held?.id === id && (held.kind === "plant" || held.kind === "organization"))
-		return { selected: held, name: bound?.plant?.name ?? bound?.organization?.name ?? null };
+		return {
+			selected: held,
+			name: bound?.plant?.name ?? bound?.organization?.name ?? null,
+			zone: bound?.plant?.timezone ?? bound?.organization?.timezone ?? null,
+		};
 	const [r] = await tx
 		.select({
 			kind: t.tenant.kind,
 			organizationKind: t.organization.kind,
 			organizationName: t.organization.name,
 			plantName: t.plant.name,
+			organizationZone: t.organization.timezone,
+			plantZone: t.plant.timezone,
 		})
 		.from(t.tenant)
 		.leftJoin(t.organization, eq(t.organization.id, t.tenant.id))
@@ -200,7 +206,7 @@ export async function workspace(tx: WriteTx, id: string) {
 		r.kind === "plant" ? { kind: "plant", id } : { kind: "organization", id, organizationKind: r.organizationKind },
 	);
 	if (!(await liveOwner(tx, selected))) deny("invitation_unavailable");
-	return { selected, name: r.organizationName ?? r.plantName };
+	return { selected, name: r.organizationName ?? r.plantName, zone: r.organizationZone ?? r.plantZone };
 }
 export const expires = (i: Pick<Invitation, "created_at">) => new Date(i.created_at.getTime() + 30 * 86400000);
 export type InvitationEvent = (typeof invitationMachine.events)[number];
