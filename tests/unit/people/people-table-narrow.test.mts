@@ -115,7 +115,10 @@ test("A long email in the People table wraps below app-sm instead of setting the
 	const line = [...markup.matchAll(/<div class="([^"]*)">([^<]*)<\/div>/g)].find(([, , text]) => text === LONG_EMAIL);
 	assert.ok(line, "the full address is in the markup");
 	const own = (line[1] ?? "").split(/\s+/);
-	assert.ok(!own.includes("truncate") && !own.includes("whitespace-nowrap"), `${line[1]} keeps the address on one line`);
+	assert.ok(
+		!own.includes("truncate") && !own.includes("whitespace-nowrap"),
+		`${line[1]} keeps the address on one line`,
+	);
 	assert.ok(own.includes("app-sm:truncate"), "from app-sm up the address truncates as before");
 	const at = markup.indexOf(line[0]);
 	const holder = [...markup.slice(0, at).matchAll(/<div class="([^"]*)">/g)].map(([, c]) => c ?? "");
