@@ -1,12 +1,12 @@
 import { appPage } from "@everyfield/contracts/wiki";
 import type { Database } from "@everyfield/db/client";
-import { readCatalog as phaseCatalog } from "@everyfield/domain/phases";
 import { namedSection, sectionExcerpt } from "@everyfield/domain/wiki";
 import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 import { present } from "../../../runtime/captured.ts";
+import { phaseName } from "../../../catalog/labels.ts";
 import { articleRow, inPlant, read, reader, shown, value, wiki } from "../shared.ts";
 import { BROWSE_READS } from "./browse.ts";
 
@@ -86,11 +86,11 @@ export const recommendForPhase: ReadAdapter<Record<string, never>> = {
 	allowed: inPlant,
 	async invoke(tx, actor): Promise<SourceResult> {
 		const picks = value(await wiki.recommendForPhase(tx, actor.authority, {}));
-		const phase = picks.phase === null ? null : (await phaseCatalog()).phases[picks.phase]?.name;
+		const phase = picks.phase === null ? null : phaseName(picks.phase);
 		const rows = picks.articles
 			.filter((a) => !a.hidden)
 			.slice(0, SUGGESTED)
-			.map((a) => articleRow(a, { phase: phase ?? null }));
+			.map((a) => articleRow(a, { phase }));
 		return listed("wiki.recommendForPhase", rows, ["articles of other phases"]);
 	},
 };

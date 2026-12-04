@@ -11,6 +11,7 @@ import {
 } from "@everyfield/domain/oversight";
 import { z } from "zod";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
+import { phaseName } from "../../../catalog/labels.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { networkSeat, organizationSeat, rowId } from "../../native.ts";
 
@@ -127,7 +128,7 @@ function guidedStepsText(view: C.PlantView): string | null {
 	const c = g.status === "shared" ? g.counts : null;
 	const phases = c?.phases ?? [];
 	const rows = phases.length
-		? phases.map((p) => `${p.name} · ${p.done} done · ${p.open} open`)
+		? phases.map((p) => `${phaseName(p.phase)} · ${p.done} done · ${p.open} open`)
 		: ["No guided steps added yet."];
 	if (c?.launchMilestones)
 		rows.push(`Launch milestones · ${c.launchMilestones.completed} of ${c.launchMilestones.total} completed`);

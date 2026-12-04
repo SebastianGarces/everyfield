@@ -1,3 +1,5 @@
+import { PHASE_NAME as CATALOG_PHASE_NAME } from "@everyfield/contracts/phases";
+
 export const ROLE_LABEL = { owner: "Owner", admin: "Admin", member: "Member" } as const;
 
 export const SHARING_CATEGORY_LABEL = {
@@ -31,6 +33,7 @@ const PHASE_NAME = [
 	"Launch Sunday",
 	"Post-launch",
 ] as const;
+export const phaseName = (phase: number): string => CATALOG_PHASE_NAME[phase] ?? `Phase ${phase}`;
 export const phaseText = (phase: number) => `Phase ${phase}, ${PHASE_NAME[phase] ?? "unknown"}`;
 
 const part = (at: Date, zone: string, options: Intl.DateTimeFormatOptions) =>

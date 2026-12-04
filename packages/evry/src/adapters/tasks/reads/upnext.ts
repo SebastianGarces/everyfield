@@ -7,6 +7,7 @@ import { upNextArticleHref, type UpNextStep } from "@everyfield/contracts/tasks"
 import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
+import { phaseName } from "../../../catalog/labels.ts";
 import { inPlant, listTasks, ownerOrAdmin, value } from "./index.ts";
 
 const facts = createFacts();
@@ -109,10 +110,12 @@ export const readUpNext: ReadAdapter<z.infer<typeof input>> = {
 				upNextSteps: found.steps.length,
 				openTasks: tasks.total,
 				savedForLater: found.later,
-				phase: found.phase.name,
-				nextPhase: found.ready?.next.name ?? null,
+				phase: phaseName(found.phase.phase),
+				nextPhase: found.ready ? phaseName(found.ready.next.phase) : null,
 				nextPhaseNumber: found.ready?.next.phase ?? null,
-				phaseLeadIn: found.ready ? UP_NEXT_WORDS.phase(found.phase.name, found.ready.next.name) : null,
+				phaseLeadIn: found.ready
+					? UP_NEXT_WORDS.phase(phaseName(found.phase.phase), phaseName(found.ready.next.phase))
+					: null,
 			},
 		};
 	},
