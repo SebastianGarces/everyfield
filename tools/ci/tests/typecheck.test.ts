@@ -35,16 +35,27 @@ const scriptsOf = (dir: string): Record<string, string> =>
 	JSON.parse(readFileSync(join(repo, dir, "package.json"), "utf8")).scripts;
 const bunScript = scriptsOf("packages/ui")["typecheck:bun"]!;
 
-function pathWithoutBun(): string {
+const BUN_BINARIES = new Set(["bun", "bunx"]);
+
+// A PATH on which bun is not reachable but every other tool is. A directory
+// that holds an executable bun (Homebrew's /opt/homebrew/bin also holds node
+// and pnpm) is replaced by a temporary directory of links to every entry
+// except bun and bunx, removed when the test ends.
+function pathWithoutBun(t: { after: (fn: () => void) => void }): string {
 	return (process.env.PATH ?? "")
 		.split(delimiter)
-		.filter((dir) => {
+		.map((dir) => {
 			try {
 				accessSync(join(dir, "bun"), constants.X_OK);
-				return false;
 			} catch {
-				return true;
+				return dir;
 			}
+			const shadow = mkdtempSync(join(tmpdir(), "path-without-bun-"));
+			t.after(() => rmSync(shadow, { recursive: true, force: true }));
+			for (const name of readdirSync(dir)) {
+				if (!BUN_BINARIES.has(name)) symlinkSync(join(dir, name), join(shadow, name));
+			}
+			return shadow;
 		})
 		.join(delimiter);
 }
@@ -378,16 +389,24 @@ test("INV-typecheck: every package's typecheck runs tsc, and its typecheck:bun t
 	t.after(() => rmSync(fake, { recursive: true, force: true }));
 	const marker = join(fake, "called");
 	writeFileSync(join(fake, "bun"), `#!/bin/sh\ntouch '${marker}'\nexit 99\n`, { mode: 0o755 });
-	const PATH = [fake, pathWithoutBun()].join(delimiter);
+	const withoutBun = pathWithoutBun(t);
+	const PATH = [fake, withoutBun].join(delimiter);
 	const stripped = spawnSync("sh", ["-c", "command -v bun"], {
 		encoding: "utf8",
-		env: env({ PATH: pathWithoutBun() }),
+		env: env({ PATH: withoutBun }),
 	});
 	assert.notEqual(stripped.status, 0, "the stripped PATH has no bun");
+	for (const bin of ["pnpm", "node"]) {
+		const found = spawnSync("sh", ["-c", `command -v ${bin} && ${bin} --version`], {
+			encoding: "utf8",
+			env: env({ PATH: withoutBun }),
+		});
+		assert.equal(found.status, 0, `${bin} resolves and runs on the stripped PATH: ${found.stderr}`);
+	}
 	const version = spawnSync("sh", ["-c", `${bunScript.split(" ")[0]} --version`], {
 		cwd: join(repo, "packages/ui"),
 		encoding: "utf8",
-		env: env({ PATH: pathWithoutBun() }),
+		env: env({ PATH: withoutBun }),
 	});
 	assert.equal(version.stdout.trim(), "1.4.4");
 	const run = spawnSync("pnpm", ["run", "typecheck:bun"], {
