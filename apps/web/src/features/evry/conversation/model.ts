@@ -311,14 +311,13 @@ const strings = (value: unknown): string[] =>
 	typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
 
 const CONTEXT_READS = new Set(["calendar.getContext", "calendar.resolve", "communication.templates.list"]);
-const DRAFT_CHECKS = new Set(["communication.preview"]);
 
 function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block[] {
 	const reads = blocks.filter((b) => b.kind === "result");
 	const rowKey = (r: SourceRow) => `${r.kind}:${r.id}`;
 	const asked = (b: (typeof reads)[number]) => JSON.stringify(inputs.get(b.sequence) ?? null);
 	const reached = (b: (typeof reads)[number]) =>
-		b.result.rows.filter((r) => !(DRAFT_CHECKS.has(b.operation) && r.kind === "meeting"));
+		b.result.rows.filter((r) => !(b.operation === "communication.preview" && r.kind === "meeting"));
 	const hidden = new Set(
 		reads.filter((b) => {
 			const later = reads.filter((l) => l.sequence > b.sequence);
