@@ -68,7 +68,13 @@ export function When({ at, withTime = false }: { at: string; withTime?: boolean 
 	const zone = useChurchZone();
 	const now = useViewerNow();
 	const thisYear = now === null ? undefined : Number(churchDay(new Date(now), zone).slice(0, 4));
-	return <time dateTime={at}>{withTime ? churchTime(at, zone, thisYear) : dayLabel(churchDay(at, zone))}</time>;
+	return withTime ? (
+		<time dateTime={at} className="whitespace-nowrap">
+			{churchTime(at, zone, thisYear)}
+		</time>
+	) : (
+		<time dateTime={at}>{dayLabel(churchDay(at, zone))}</time>
+	);
 }
 export function LocalDay({ day }: { day: string }) {
 	return <time dateTime={day}>{dayLabel(day)}</time>;

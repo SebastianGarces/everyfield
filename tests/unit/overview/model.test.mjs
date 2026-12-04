@@ -15,13 +15,19 @@ test("with overview-role-subtitle on, the Overview subtitle also names the viewe
 });
 
 for (const tz of ["UTC", "Asia/Tokyo"]) {
-	test(`a Recent changes byline reads in church time with its zone, whatever the process clock (${tz})`, () => {
+	test(`a Recent changes byline reads in church time with its zone, kept on one line, whatever the process clock (${tz})`, () => {
 		const before = process.env.TZ;
 		process.env.TZ = tz;
 		try {
 			const entry = { actor: { displayName: "Ana Ruiz" }, at: "2026-12-03T12:47:00.000Z" };
-			assert.equal(entryByline(entry, "America/Chicago"), "Ana Ruiz · Thu Dec 3 · 6:47 AM CT");
-			assert.equal(entryByline({ ...entry, actor: null }, "America/New_York"), "Everyfield · Thu Dec 3 · 7:47 AM ET");
+			assert.equal(
+				entryByline(entry, "America/Chicago"),
+				"Ana Ruiz · Thu\u00a0Dec\u00a03\u00a0·\u00a06:47\u00a0AM\u00a0CT",
+			);
+			assert.equal(
+				entryByline({ ...entry, actor: null }, "America/New_York"),
+				"Everyfield · Thu\u00a0Dec\u00a03\u00a0·\u00a07:47\u00a0AM\u00a0ET",
+			);
 		} finally {
 			if (before === undefined) delete process.env.TZ;
 			else process.env.TZ = before;

@@ -140,4 +140,4 @@ export function entryText(e: ActivityEntry): { title: string; href: string } {
 	}
 }
 export const entryByline = (e: ActivityEntry, timeZone: string) =>
-	`${e.actor?.displayName ?? "Everyfield"} · ${churchTime(e.at, timeZone)}`;
+	`${e.actor?.displayName ?? "Everyfield"} · ${churchTime(e.at, timeZone).replaceAll(" ", "\u00a0")}`;
