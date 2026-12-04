@@ -27,7 +27,7 @@ test("facts handed to the drafter carry readable dates and plain-word answers, n
 		]),
 		[
 			["Corporate prayer rhythm established", "Yes"],
-			["Corporate prayer rhythm established (answer date)", "Fri, Sep 18, 2026"],
+			["Corporate prayer rhythm established, answered on", "Fri, Sep 18, 2026"],
 		],
 	);
 	assert.deepEqual(
@@ -38,7 +38,7 @@ test("facts handed to the drafter carry readable dates and plain-word answers, n
 		]),
 		[
 			["Launch systems tested", "Not answered yet", "unanswered"],
-			["Launch systems tested (answer date)", "Not answered yet", "unanswered"],
+			["Launch systems tested, answered on", "Not answered yet", "unanswered"],
 		],
 	);
 	for (const f of catalog) {
@@ -85,7 +85,7 @@ test("criteria evidence and readings show the question in plain words with Not a
 		{ key: "attestations.systems_tested", label: "Launch systems tested", value: "Not answered yet" },
 		{
 			key: "attestations.systems_tested.asOf",
-			label: "Launch systems tested (answer date)",
+			label: "Launch systems tested, answered on",
 			value: "Not answered yet",
 		},
 	]);

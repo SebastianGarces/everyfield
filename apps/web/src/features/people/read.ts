@@ -3,6 +3,7 @@ import { personId, lost } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/people";
 import {
 	assessments,
+	checkForDuplicates,
 	commitments,
 	interviews,
 	peopleMerge,
@@ -44,6 +45,9 @@ export const GET = defineReads(plantSeat, "access_denied", (get) => ({
 			value: { person: found.person, activities: activities?.status === "ok" ? activities.value : null },
 		} as const;
 	}),
+	duplicates: get(c.duplicateCheckRequest.omit({ excludePersonId: true }), async (viewer, v) =>
+		outcome(await read(viewer, (tx, ctx) => checkForDuplicates(tx, ctx, v)), (r) => r),
+	),
 	warnings: get(c.personRequest, async (viewer, v) =>
 		outcome(await read(viewer, (tx, ctx) => peopleReader.getStatusWarnings(tx, ctx, v)), (r) => r),
 	),
