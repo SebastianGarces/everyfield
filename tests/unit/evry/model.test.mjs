@@ -216,6 +216,50 @@ test("INV-answer-cards: COM-01 with every prospect left out shows one audience c
 	);
 });
 
+test("INV-answer-cards: COM-01 asked live shows one audience card when Evry checks the draft twice and the meetings it matched change", () => {
+	const meeting = (id, label, startsAt, type = "vision_meeting") => ({
+		kind: "meeting",
+		id,
+		label,
+		fields: { startsAt, type, place: "Coffee shop" },
+	});
+	const visionFour = meeting("m4", "Vision Meeting #4", "Mon 2026-12-07 19:00 CT");
+	const orientation = meeting("m5", "Launch team orientation", "Thu 2026-12-10 16:00 CT");
+	const visionThree = meeting("m3", "Vision Meeting #3", "Thu 2026-12-03 18:00 CT");
+	const training = meeting("m6", "Worship team training", "Sat 2026-12-12 18:30 CT", "team_meeting");
+	const alex = { kind: "person", id: "p3", label: "Alex Rivera", fields: { leftOut: "no_address" } };
+	const people = [alex, casey, sam];
+	const audience = { groups: ["prospects"] };
+	const events = [
+		ask(1, "draft an email inviting all our prospects to vision night"),
+		read(2, "communication.preview", [visionFour, orientation, visionThree, ...people], {
+			subject: "Vision Night",
+			body: "Hi {{name}}",
+			audience,
+			meetingWords: "vision night",
+		}),
+		read(3, "communication.preview", [visionFour, orientation, training, ...people], {
+			subject: "You're invited to Vision Night on December 7",
+			body: "Hi {{name}}, you're invited to Vision Night on Monday, December 7 at 7:00 PM CT.",
+			audience,
+			meetingWords: "vision night meeting",
+		}),
+		say(4, "Here's a draft for Vision Night on Monday, December 7. It would reach 1 person: Casey Brooks."),
+	];
+	const cards = turnsOf(events)[0].blocks.filter((b) => b.kind === "result");
+	assert.deepEqual(
+		cards.map((b) => b.sequence),
+		[3],
+	);
+	const view = cardView(cards[0].operation, cards[0].result, cards[0].originalTotal);
+	assert.equal(view.title, "Who it reaches");
+	assert.equal(view.summary, "1 person gets it");
+	assert.deepEqual(
+		view.rows.map((r) => r.name),
+		["Vision Meeting #4", "Alex Rivera", "Casey Brooks", "Sam Lee"],
+	);
+});
+
 test("INV-answer-cards: today's date, a date check and the template list show a card only when the answer ends with them", () => {
 	const templates = read(2, "communication.templates.list", [
 		{ kind: "template", id: "t1", label: "Welcome", fields: {} },

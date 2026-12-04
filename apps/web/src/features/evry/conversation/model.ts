@@ -316,15 +316,17 @@ function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block
 	const reads = blocks.filter((b) => b.kind === "result");
 	const rowKey = (r: SourceRow) => `${r.kind}:${r.id}`;
 	const asked = (b: (typeof reads)[number]) => JSON.stringify(inputs.get(b.sequence) ?? null);
+	const reached = (b: (typeof reads)[number]) =>
+		b.result.rows.filter((r) => !(b.operation === "communication.preview" && r.kind === "meeting"));
 	const hidden = new Set(
 		reads.filter((b) => {
 			const later = reads.filter((l) => l.sequence > b.sequence);
 			const ids = new Set(b.result.rows.map((r) => r.id));
-			const keys = b.result.rows.map(rowKey);
+			const keys = reached(b).map(rowKey);
 			const again = (l: (typeof reads)[number]) => {
 				const same = l.operation === b.operation;
 				if (same && (l.result.status !== b.result.status || l.result.total !== b.result.total)) return false;
-				if (!keys.length) return same && !l.result.rows.length && asked(l) === asked(b);
+				if (!keys.length) return same && !reached(l).length && asked(l) === asked(b);
 				const shown = new Set(l.result.rows.map(rowKey));
 				return keys.every((k) => shown.has(k));
 			};
