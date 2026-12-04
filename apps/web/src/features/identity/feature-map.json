@@ -154,7 +154,7 @@
 		},
 		{
 			"id": "identity.home",
-			"says": "The landing address every home and post-sign-in link uses; it only redirects.",
+			"says": "The landing address every home and post-sign-in link uses; it only redirects: a seatless feedback triager to feedback triage, and a seatless account with a pending seat invitation to its own address to the invitation offer.",
 			"routes": ["/home"],
 			"catalog": ["IDN-001"],
 			"reach": [
@@ -164,7 +164,8 @@
 			],
 			"personas": {
 				"visitor": "read",
-				"owner": "read"
+				"owner": "read",
+				"triage": "read"
 			},
 			"states": [
 				{
@@ -190,6 +191,19 @@
 					"expect": [
 						{
 							"url": "/overview"
+						}
+					]
+				},
+				{
+					"id": "triage-without-seat",
+					"reach": {
+						"persona": "triage",
+						"open": "/home",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"url": "/feedback/triage"
 						}
 					]
 				}
@@ -583,6 +597,63 @@
 						]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				}
+			]
+		},
+		{
+			"id": "identity.invitation-offer",
+			"says": "After sign-in, a seatless account whose verified email has a pending seat invitation is offered it again (church, role, inviter, expiry) instead of create-a-church. Accept and join gives the invited seat with no emailed proof; Start a new church instead opens create-a-church and leaves the invitation pending.",
+			"routes": ["/invitation/offer"],
+			"catalog": ["IDN-017"],
+			"reach": [
+				{
+					"link": "/home"
+				}
+			],
+			"personas": {
+				"signup": "write",
+				"owner": "none"
+			},
+			"states": [
+				{
+					"id": "offer",
+					"reach": {
+						"manual": "as owner, invite the signup persona's address (delivered+qa-signup@resend.dev) from /settings/seats, then sign in as signup and open /home"
+					},
+					"expect": [
+						{
+							"role": "button",
+							"name": "Accept and join"
+						},
+						{
+							"role": "link",
+							"name": "Start a new church instead"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "accept-offered",
+					"says": "Only a pending, unexpired seat invitation to the account's own verified email is offered or accepted this way; another account, an unverified address or a revoked invitation gets nothing.",
+					"catalog": ["IDN-017"],
+					"operations": ["seats.acceptInvitation"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/invitation-offer.test.mts",
+								"name": "INV-invitations: a signed-in account is offered only the pending seat invitation sent to its own verified email, never its proof"
+							},
+							{
+								"file": "tests/integration/identity/invitation-offer.test.mts",
+								"name": "INV-acceptance: the offered seat invitation is accepted by its addressee without the proof, and by no one else"
+							},
+							{
+								"file": "tests/integration/identity/invitation-offer.test.mts",
+								"name": "INV-invitations: a revoked seat invitation is no longer offered"
+							}
+						]
+					}
 				}
 			]
 		},

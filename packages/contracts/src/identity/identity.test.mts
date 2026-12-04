@@ -60,6 +60,19 @@ test("AC:TARGET-IDN-028 AC:CASE-ADM-004 landingFor sends a finished seat to a sa
 	}
 });
 
+test("INV-landing: a pending seat invitation is offered before create-a-church, and a seatless triager lands on triage", () => {
+	for (const status of ["active", "pending_domain"] as const) {
+		assert.equal(landingFor({ status, plant: "invited" }), "/invitation/offer", status);
+		for (const returnTo of ["/overview", "/people", "/home", "https://evil.example"])
+			assert.equal(landingFor({ status, plant: "invited", returnTo }), "/invitation/offer", returnTo);
+		assert.equal(landingFor({ status, plant: "invited", returnTo: "/confirm-email" }), "/confirm-email", status);
+		assert.equal(landingFor({ status, plant: "none" }), "/onboarding", status);
+	}
+	assert.equal(landingFor({ status: "active", plant: "triage" }), "/feedback/triage");
+	assert.equal(landingFor({ status: "active", plant: "triage", returnTo: "/wiki" }), "/wiki");
+	assert.equal(landingFor({ status: "active", plant: "complete" }), "/overview");
+});
+
 test("BUG-PR551: a seat change that leaves a duty remaining is partial, never changed", () => {
 	const result = (outcome: string, status: string) => ({
 		seatId: "0b6c3f1e-2a7d-4c3b-9f5e-1d2c3b4a5f60",

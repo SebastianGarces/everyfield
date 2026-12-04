@@ -11,7 +11,8 @@ flowchart LR
   s4_link0(["email password_reset"])
   s5_link0(["email email_verification"])
   s6_link0(["email seat_invitation"])
-  s7_link1(["link /settings/seats"])
+  s7_link0(["link /home"])
+  s8_link1(["link /settings/seats"])
   x_people_list(["people.list"])
   s0["identity.signin<br/>/signin"]
   s0_link0 --> s0
@@ -23,6 +24,7 @@ flowchart LR
   s1_link0 --> s1
   s1 -.- s1_st0(("signed-out"))
   s1 -.- s1_st1(("plant-seat"))
+  s1 -.- s1_st2(("triage-without-seat"))
   s1 --- s1_b0["redirect<br/>tests + cases"]
   s2["identity.register<br/>/register"]
   s0 -- "link #quot;Start your church#quot;" --> s2
@@ -49,15 +51,19 @@ flowchart LR
   s6 -.- s6_st1(("mail-delayed (manual)"))
   s6 --- s6_b0["accept<br/>tests + cases"]
   s6 --- s6_b1["mail-delayed<br/>tests"]
-  s7["identity.seats<br/>/settings/seats"]
-  x_people_list -- "button containing #quot;account menu#quot;, then menuitem #quot;Seats and invitations#quot;" --> s7
-  s7_link1 --> s7
-  s7 -.- s7_st0(("manage"))
-  s7 -.- s7_st1(("member"))
-  s7 -.- s7_st2(("mail-delayed (manual)"))
-  s7 --- s7_b0["invite<br/>tests + cases + browser behavior"]
-  s7 --- s7_b1["roles-and-removal<br/>tests + cases + browser presence"]
-  s7 --- s7_b2["mail-delayed<br/>tests"]
+  s7["identity.invitation-offer<br/>/invitation/offer"]
+  s7_link0 --> s7
+  s7 -.- s7_st0(("offer (manual)"))
+  s7 --- s7_b0["accept-offered<br/>tests"]
+  s8["identity.seats<br/>/settings/seats"]
+  x_people_list -- "button containing #quot;account menu#quot;, then menuitem #quot;Seats and invitations#quot;" --> s8
+  s8_link1 --> s8
+  s8 -.- s8_st0(("manage"))
+  s8 -.- s8_st1(("member"))
+  s8 -.- s8_st2(("mail-delayed (manual)"))
+  s8 --- s8_b0["invite<br/>tests + cases + browser behavior"]
+  s8 --- s8_b1["roles-and-removal<br/>tests + cases + browser presence"]
+  s8 --- s8_b2["mail-delayed<br/>tests"]
 ```
 
 ## Surfaces
@@ -136,10 +142,10 @@ A safe local return address wins over the landing rule; an unsafe one is ignored
 
 ### identity.home
 
-The landing address every home and post-sign-in link uses; it only redirects.
+The landing address every home and post-sign-in link uses; it only redirects: a seatless feedback triager to feedback triage, and a seatless account with a pending seat invitation to its own address to the invitation offer.
 
 - Routes: `/home`
-- Personas: `visitor` read, `owner` read
+- Personas: `visitor` read, `owner` read, `triage` read
 - Catalog: IDN-001
 
 Reach:
@@ -162,6 +168,14 @@ agent-browser wait --url "**/signin?returnTo=%2Fhome"
 agent-browser open "$ORIGIN/home"
 agent-browser wait --load networkidle
 agent-browser wait --url "**/overview"
+```
+
+- **triage-without-seat**: URL `/feedback/triage`. As `triage`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/home"
+agent-browser wait --load networkidle
+agent-browser wait --url "**/feedback/triage"
 ```
 
 #### identity.home#redirect
@@ -374,6 +388,32 @@ With email paused, Confirm your email to join says confirmation email is delayed
 - No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
 - Catalog: IDN-017
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a confirmation email with mail off says delayed for a known and an unknown address alike and queues the mail; back on it answers as before`
+
+### identity.invitation-offer
+
+After sign-in, a seatless account whose verified email has a pending seat invitation is offered it again (church, role, inviter, expiry) instead of create-a-church. Accept and join gives the invited seat with no emailed proof; Start a new church instead opens create-a-church and leaves the invitation pending.
+
+- Routes: `/invitation/offer`
+- Personas: `signup` write, `owner` none
+- Catalog: IDN-017
+
+Reach:
+
+- Link `/home`
+
+States:
+
+- **offer**: button "Accept and join"; link "Start a new church instead". Not scripted: as owner, invite the signup persona's address (delivered+qa-signup@resend.dev) from /settings/seats, then sign in as signup and open /home.
+
+#### identity.invitation-offer#accept-offered
+
+Only a pending, unexpired seat invitation to the account's own verified email is offered or accepted this way; another account, an unverified address or a revoked invitation gets nothing.
+
+- Operations: seats.acceptInvitation
+- Catalog: IDN-017
+- Test: `tests/integration/identity/invitation-offer.test.mts`: `INV-invitations: a signed-in account is offered only the pending seat invitation sent to its own verified email, never its proof`
+- Test: `tests/integration/identity/invitation-offer.test.mts`: `INV-acceptance: the offered seat invitation is accepted by its addressee without the proof, and by no one else`
+- Test: `tests/integration/identity/invitation-offer.test.mts`: `INV-invitations: a revoked seat invitation is no longer offered`
 
 ### identity.seats
 

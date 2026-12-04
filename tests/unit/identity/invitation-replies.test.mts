@@ -2,12 +2,14 @@ import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	acceptOfferedSeatInvitationRequest,
 	acceptSeatInvitationRequest,
 	invitationDescriptionResult,
 	residentInvitationDecisionResult,
 	respondResidentInvitationRequest,
 } from "../../../packages/contracts/src/identity/index.ts";
 import {
+	acceptOfferedSeatInvitation,
 	acceptSeatInvitation,
 	readInvitation,
 	respondResidentInvitation,
@@ -54,6 +56,11 @@ const seat = acceptSeatInvitationRequest.parse({
 	expectedRevision: "1",
 	input: { invitationId: INVITATION, proof: PROOF },
 });
+const offered = acceptOfferedSeatInvitationRequest.parse({
+	requestKey: "seat-accept-offered-1",
+	expectedRevision: "1",
+	input: { invitationId: INVITATION },
+});
 const resident = respondResidentInvitationRequest.parse({
 	requestKey: "resident-decline-1",
 	expectedRevision: "1",
@@ -83,6 +90,16 @@ const CASES: Case[] = [
 		name: "accepting a seat invitation",
 		run: () => acceptSeatInvitation(seat),
 		op: { op: "accept_seat", command: seat },
+		valid: replies,
+		wrong: [
+			{ status: "refused", code: "expired" },
+			{ status: "accepted", value: declined },
+		],
+	},
+	{
+		name: "accepting an offered seat invitation",
+		run: () => acceptOfferedSeatInvitation(offered),
+		op: { op: "accept_offered_seat", command: offered },
 		valid: replies,
 		wrong: [
 			{ status: "refused", code: "expired" },

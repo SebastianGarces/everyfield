@@ -1,4 +1,5 @@
 import {
+	acceptOfferedSeatInvitationRequest,
 	acceptSeatInvitationRequest,
 	invitationDescriptionResult,
 	respondResidentInvitationRequest,
@@ -8,6 +9,7 @@ import { z } from "zod";
 
 export type Description = Extract<z.infer<typeof invitationDescriptionResult>, { status: "pending" }>;
 export type SeatCommand = ReturnType<typeof acceptSeatInvitationRequest.parse>;
+export type OfferedSeatCommand = ReturnType<typeof acceptOfferedSeatInvitationRequest.parse>;
 export type ResidentCommand = ReturnType<typeof respondResidentInvitationRequest.parse>;
 export type Role = Extract<InvitationSubject, { purpose: "seat" }>["role"];
 

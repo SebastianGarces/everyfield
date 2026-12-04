@@ -102,6 +102,28 @@ async function audit(row: {
 	return String(saved.id);
 }
 
+test("INV-landing: a seatless feedback triager lands on triage, and a triager with a church seat keeps that home", async () => {
+	const grant = (a: Actor, revoked = false) =>
+		run(sql`INSERT INTO platform_grant(account_id,capability,revoked_at)
+			VALUES(${a.id}::uuid,'feedback_triage',${revoked ? sql`clock_timestamp()` : sql`NULL`})`);
+	const triager = await database.actor(null);
+	await grant(triager);
+	const triage = await dashboardReader.resolveHome(db, await authority(triager));
+	assert.equal(triage, "triage");
+	assert.equal(landingFor({ status: "active", plant: triage }), "/feedback/triage");
+	assert.equal(landingFor({ status: "active", plant: triage, returnTo: "/wiki" }), "/wiki");
+
+	const lapsed = await database.actor(null);
+	await grant(lapsed, true);
+	assert.equal(await dashboardReader.resolveHome(db, await authority(lapsed)), "none");
+
+	const seated = await database.actor(tenant, "admin");
+	await grant(seated);
+	const home = await dashboardReader.resolveHome(db, await authority(seated));
+	assert.equal(home, "complete");
+	assert.equal(landingFor({ status: "active", plant: home }), "/overview");
+});
+
 test("AC:CASE-ADM-004 home comes from the seat and the saved setup, never from the address", async () => {
 	const { result, event } = ADM_004.expected;
 	const input = ADM_004.given["case-input"]!;

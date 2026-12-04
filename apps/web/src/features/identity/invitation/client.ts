@@ -17,6 +17,7 @@ async function post<T>(schema: z.ZodType<T>, body: unknown): Promise<T> {
 
 export const readInvitation = (proof: string) => post(invitationRead, { op: "read", proof });
 export const acceptSeatInvitation = (command: unknown) => post(reply, { op: "accept_seat", command });
+export const acceptOfferedSeatInvitation = (command: unknown) => post(reply, { op: "accept_offered_seat", command });
 export const respondResidentInvitation = (command: unknown) => post(reply, { op: "respond_resident", command });
 
 const HELD = "ef-invitation-held";

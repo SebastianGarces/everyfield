@@ -8,6 +8,7 @@ import { liveRead, type RequestActor } from "../access/session.ts";
 import { organizationSeatContext } from "../access/organization-seat.ts";
 import { plantViewer } from "../documents/access.ts";
 import { readPlantSetupComplete } from "../identity/reads.ts";
+import { authorizeTriage } from "../feedback/index.ts";
 
 type Db = Pick<Database, "execute">;
 type Scope = { plantId: string; accountId: string; seatId: string; live: SQL; admin: SQL; member: boolean };
@@ -101,6 +102,7 @@ export const dashboardReader = {
 		if (!authority) return "none";
 		if (organizationSeatContext(authority)) return "organization";
 		const context = authority.actor.context;
+		if (context.kind === "account") return (await authorizeTriage(db, authority)) ? "triage" : "none";
 		if (context.kind !== "seat" || context.owner.kind !== "plant") return "none";
 		return (await readPlantSetupComplete(db, authority.session, context.owner)) ? "complete" : "incomplete";
 	},
