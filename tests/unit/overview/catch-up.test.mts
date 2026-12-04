@@ -82,14 +82,14 @@ test("Catch up groups earlier steps by phase, and Already done on a whole phase 
 	for (const words of [
 		"Catch up",
 		"Steps from earlier phases, in case you want them. All optional. Mark what's done, skip what doesn't fit, or add anything you still want to do.",
-		"Discovery",
-		"Core Group Development",
+		"Phase 0 · Discovery",
+		"Phase 1 · Core group",
 		"Select all in Discovery",
 		"Write a vision summary · Why Write a vision summary.",
 		"Close Catch up",
 	])
 		assert.ok(text.includes(words), words);
-	assert.ok(text.indexOf("Discovery") < text.indexOf("Core Group Development"), "phase order");
+	assert.ok(text.indexOf("Phase 0 · Discovery") < text.indexOf("Phase 1 · Core group"), "phase order");
 	await selectAll(view, "Discovery");
 	assert.match(view.text(), /2 selected/);
 	await view.click("Already done");
@@ -133,15 +133,16 @@ test("Not for us and Add on single steps use the one-step copy, and Add offers V
 	await view.unmount();
 });
 
+const PRE_LAUNCH = { phase: 4, name: "Pre-Launch (final three to four weeks)" };
 const upNext = (intro: boolean) => ({
 	plantName: "Hope Church",
-	phase: { phase: 3, name: "Training & Preparation" },
+	phase: PRE_LAUNCH,
 	steps: [],
 	later: 0,
 	handled: false,
 	moved: false,
 	ready: null,
-	catchUp: { started: { phase: 3, name: "Training & Preparation" }, intro },
+	catchUp: { started: PRE_LAUNCH, intro },
 });
 
 test("Up next shows the Catch up intro once, and Not now leaves the permanent link", async () => {
@@ -152,9 +153,10 @@ test("Up next shows the Catch up intro once, and Not now leaves the permanent li
 		view
 			.text()
 			.includes(
-				"Hope Church started in Everyfield in Training & Preparation. Steps from earlier phases aren't in your tasks, so nothing from them is waiting on you. If it helps, Catch up lets you mark what you've already done and skip what doesn't fit.",
+				"Hope Church started in Everyfield in Phase 4, Pre-launch. Steps from earlier phases aren't in your tasks, so nothing from them is waiting on you. If it helps, Catch up lets you mark what you've already done and skip what doesn't fit.",
 			),
 	);
+	assert.ok(!view.text().includes("three to four weeks"), "no launch window the plant's real date can contradict");
 	assert.ok(view.text().includes("Open Catch up"));
 	assert.ok(!view.text().includes("Catch up on earlier phases"));
 	await view.click("Not now");
@@ -170,6 +172,15 @@ test("Up next shows the Catch up intro once, and Not now leaves the permanent li
 	const none = await mount(UpNextCard, { data: { ...upNext(false), catchUp: null } });
 	assert.ok(!none.text().includes("Catch up"));
 	await none.unmount();
+});
+
+test("A plant that started on Launch Sunday reads Pre-launch on Catch up, with no launch window in the heading", async () => {
+	reset();
+	const view = await mount(CatchUpList, { data: { groups: [{ phase: PRE_LAUNCH, steps: CORE }] } });
+	assert.ok(view.text().includes("Phase 4 · Pre-launch"));
+	assert.ok(view.text().includes("Select all in Pre-launch"));
+	assert.ok(!view.text().includes("three to four weeks"));
+	await view.unmount();
 });
 
 test("A Member sees who Catch up is for and a link back to Overview, not a missing page", async () => {

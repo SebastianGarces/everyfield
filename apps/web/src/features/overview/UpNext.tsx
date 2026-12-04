@@ -17,7 +17,7 @@ import { useRef, useState } from "react";
 import { useEvryOpener } from "../../components/evry-opener.ts";
 import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import { answerUpNext, dismissCatchUp, dismissPhaseReady } from "./actions.ts";
-import { articleHref, type UpNext, type UpNextStep } from "./model.ts";
+import { articleHref, phaseShort, type UpNext, type UpNextStep } from "./model.ts";
 
 type Choice = "add" | "later" | "decline";
 const FAILED = "Couldn't save that. Try again.";
@@ -143,9 +143,9 @@ export function UpNextCard({ data }: { data: UpNext }) {
 						Starting partway through?
 					</h3>
 					<p className="mt-1 text-md text-text-2 text-pretty">
-						{plant} started in Everyfield in {intro.started.name}. Steps from earlier phases aren&apos;t in your tasks,
-						so nothing from them is waiting on you. If it helps, Catch up lets you mark what you&apos;ve already done
-						and skip what doesn&apos;t fit.
+						{plant} started in Everyfield in Phase {intro.started.phase}, {phaseShort(intro.started.phase)}. Steps from
+						earlier phases aren&apos;t in your tasks, so nothing from them is waiting on you. If it helps, Catch up lets
+						you mark what you&apos;ve already done and skip what doesn&apos;t fit.
 					</p>
 					<div className="mt-3 flex flex-wrap gap-2">
 						<IntentLink href={CATCH_UP_PATH} className={buttonVariants({ variant: "primary", size: "sm" })}>
