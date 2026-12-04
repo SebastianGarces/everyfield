@@ -37,6 +37,7 @@ export const resendInvitationRequest = commandEnvelope(invitationIdInput);
 export const revokeInvitationRequest = commandEnvelope(invitationIdInput);
 export const describeInvitationRequest = z.strictObject({ proof });
 export const acceptSeatInvitationRequest = commandEnvelope(invitationIdInput.extend({ proof }));
+export const acceptOfferedSeatInvitationRequest = commandEnvelope(invitationIdInput);
 export const respondResidentInvitationRequest = commandEnvelope(
 	z.discriminatedUnion("decision", [
 		invitationIdInput.extend({ proof, decision: z.literal("accept"), choices: residentChoices }),

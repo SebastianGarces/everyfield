@@ -27,8 +27,10 @@ export const ORGANIZATION_HOME = "/network";
 export const LANDING_ROUTE = "/home";
 export const DISCOVERY_HOME = "/my-discovery";
 export const START_CHURCH = "/onboarding?start=church";
+export const FEEDBACK_TRIAGE = "/feedback/triage";
+export const INVITATION_OFFER = "/invitation/offer";
 
-export type PlantSetup = "complete" | "incomplete" | "organization" | "discovery" | "none";
+export type PlantSetup = "complete" | "incomplete" | "organization" | "discovery" | "triage" | "invited" | "none";
 
 const BEFORE_SETUP = /^\/(?:invitation|confirm-email|connections\/respond|account-deletion)(?:[/?#]|$)/;
 
@@ -39,11 +41,13 @@ export function landingFor(input: {
 }): string {
 	const safe = safeReturn(input.returnTo);
 	const back = safe && !/^\/home(?:[/?#]|$)/.test(safe) ? safe : null;
-	if (input.status === "pending_domain" || input.plant === "incomplete")
-		return back && BEFORE_SETUP.test(back) ? back : ONBOARDING_HOME;
+	const beforeSetup = back && BEFORE_SETUP.test(back) ? back : null;
+	if (input.plant === "invited") return beforeSetup ?? INVITATION_OFFER;
+	if (input.status === "pending_domain" || input.plant === "incomplete") return beforeSetup ?? ONBOARDING_HOME;
 	if (back) return back;
 	if (input.plant === "organization") return ORGANIZATION_HOME;
 	if (input.plant === "discovery") return DISCOVERY_HOME;
+	if (input.plant === "triage") return FEEDBACK_TRIAGE;
 	return input.plant === "complete" ? DASHBOARD_HOME : ONBOARDING_HOME;
 }
 

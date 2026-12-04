@@ -93,6 +93,18 @@ export function createInvitationService(config: InvitationConfig) {
 			resendAvailableAt: new Date((i.resent_at ?? i.created_at).getTime() + 60000).toISOString(),
 		});
 	}
+	function describedOf(i: Listed, selected: Owner, name: string | null) {
+		const p = pendingOf(i, selected, name);
+		return c.invitationDescriptionResult.parse({
+			status: p.status,
+			invitationId: p.invitationId,
+			subject: p.subject,
+			revision: p.revision,
+			inviterDescription: p.inviterDescription,
+			workspaceName: p.workspaceName,
+			expiresAt: p.expiresAt,
+		});
+	}
 	async function mail(tx: WriteTx, i: d.Invitation, cmd: d.Command, proof: MintedProof<"invitation">) {
 		const { selected, name } = await d.workspace(tx, i.tenant_id),
 			link = invitationLink(origin, proof);
@@ -254,19 +266,34 @@ export function createInvitationService(config: InvitationConfig) {
 			if (i.token_hash !== proof) d.deny("invitation_unavailable");
 			if (i.purpose === "residency_link") await activePerson(tx, i.tenant_id, residentOf(i));
 			if (await ownerHidden(tx, selected)) d.deny("invitation_unavailable");
-			const p = pendingOf(i, selected, name);
-			return c.invitationDescriptionResult.parse({
-				status: p.status,
-				invitationId: p.invitationId,
-				subject: p.subject,
-				revision: p.revision,
-				inviterDescription: p.inviterDescription,
-				workspaceName: p.workspaceName,
-				expiresAt: p.expiresAt,
-			});
+			return describedOf(i, selected, name);
 		}).catch((e) => {
 			if (e instanceof d.invitationRefusals.Refusal)
 				return c.invitationDescriptionResult.parse({ status: "unavailable" });
+			throw e;
+		});
+	}
+	async function offered(session: string) {
+		const handle = z.uuid().parse(session);
+		const newest = sql`(SELECT i.id FROM invitation_identity(${handle}::uuid) a
+ JOIN invitation i ON i.recipient_email=a.email AND i.purpose='seat' AND i.state='pending'
+ AND i.created_at>clock_timestamp()-interval '720 hours'
+ WHERE a.verified AND NOT EXISTS(SELECT FROM seat s WHERE s.account_id=a.account_id AND s.ended_at IS NULL)
+ AND NOT EXISTS(SELECT FROM affiliation f WHERE f.account_id=a.account_id AND f.ended_at IS NULL)
+ ORDER BY i.created_at DESC, i.id LIMIT 1)`;
+		return transaction(config.db, async (tx) => {
+			const {
+				invitation: i,
+				selected,
+				tenant,
+				name,
+				now,
+			} = await d.lockInvitation(tx, (row) => sql`${row}.id=${newest} AND ${row}.purpose='seat'`, { root: true });
+			d.current(i, tenant, now, "seats.acceptInvitation", "accepted");
+			if (await ownerHidden(tx, selected)) d.deny("invitation_unavailable");
+			return describedOf(i, selected, name);
+		}).catch((e) => {
+			if (e instanceof d.invitationRefusals.Refusal) return null;
 			throw e;
 		});
 	}
@@ -337,9 +364,14 @@ export function createInvitationService(config: InvitationConfig) {
 		raw: unknown,
 		resident = false,
 		resume?: { proof: string; requestKey: string },
+		offered = false,
 	) {
 		const parse = (value: unknown) =>
-			resident ? c.respondResidentInvitationRequest.parse(value) : c.acceptSeatInvitationRequest.parse(value);
+			resident
+				? c.respondResidentInvitationRequest.parse(value)
+				: offered
+					? c.acceptOfferedSeatInvitationRequest.parse(value)
+					: c.acceptSeatInvitationRequest.parse(value);
 		const entry:
 			| { kind: "resume"; resume: { proof: string; requestKey: string } }
 			| { kind: "given"; given: ReturnType<typeof parse> } = resume
@@ -368,10 +400,11 @@ export function createInvitationService(config: InvitationConfig) {
 				now,
 			} = await d.lockInvitation(tx, (row) => sql`${row}.id=${v.input.invitationId}::uuid`, { session, root: true });
 			if (!a) d.deny("invitation_unavailable");
+			const proof = "proof" in v.input && typeof v.input.proof === "string" ? v.input.proof : null;
 			if (
 				i.resident_person_id !== source.resident_person_id ||
 				i.purpose !== (resident ? "residency_link" : "seat") ||
-				i.token_hash !== d.hash(v.input.proof) ||
+				(proof === null ? !offered : i.token_hash !== d.hash(proof)) ||
 				i.recipient_email !== a.email
 			)
 				d.deny("invitation_unavailable");
@@ -610,9 +643,11 @@ export function createInvitationService(config: InvitationConfig) {
 		inviteResident: (s: RequestActor, v: unknown) => invite(s, v, true),
 		list,
 		describe,
+		offered,
 		resend: (s: RequestActor, v: unknown) => change(s, v, true),
 		revoke: (s: RequestActor, v: unknown) => change(s, v, false),
 		accept: (s: string, v: unknown) => accept(s, v),
+		acceptOffered: (s: string, v: unknown) => accept(s, v, false, undefined, true),
 		respondResident: (s: string, v: unknown) => accept(s, v, true),
 	};
 }

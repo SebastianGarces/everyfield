@@ -7,18 +7,20 @@ import { shortcutMark } from "../save/leave.ts";
 import { buttonClass } from "../ButtonLink";
 
 type NavLink = { href: string; label: string; current: boolean; tag?: string };
+type SignIn = { href: string; label: string };
 type Which = "inflow" | "pill";
 
 type Props = {
 	links: NavLink[];
 	cta: NavLink;
+	signin: SignIn;
 	logo: ReactNode;
 	pillLogo: ReactNode;
 	arrow: ReactNode;
 	menuIcon: ReactNode;
 };
 
-export function SiteNav({ links, cta, logo, pillLogo, arrow, menuIcon }: Props) {
+export function SiteNav({ links, cta, signin, logo, pillLogo, arrow, menuIcon }: Props) {
 	const pillOnRef = useRef(false);
 	const [pillOn, setPillOn] = useState(false);
 	const [focusInHeader, setFocusInHeader] = useState(false);
@@ -38,7 +40,7 @@ export function SiteNav({ links, cta, logo, pillLogo, arrow, menuIcon }: Props) 
 
 	const pillLive = pillOn && !focusInHeader;
 	const toggle = (which: Which) => setOpen((o) => (o === which ? null : which));
-	const shared = { links, cta, arrow, menuIcon, onLinkClick: () => setOpen(null) };
+	const shared = { links, cta, signin, arrow, menuIcon, onLinkClick: () => setOpen(null) };
 
 	return (
 		<>
@@ -76,6 +78,7 @@ type BarProps = {
 	which: Which;
 	links: NavLink[];
 	cta: NavLink;
+	signin: SignIn;
 	logo: ReactNode;
 	arrow: ReactNode;
 	menuIcon: ReactNode;
@@ -87,6 +90,14 @@ type BarProps = {
 const LINK =
 	"whitespace-nowrap rounded-nav-item px-[11px] py-2 text-text-2 no-underline hover:bg-mk-line hover:text-ink " +
 	"aria-[current=page]:font-semibold aria-[current=page]:text-ink max-mk-nav:px-2 max-mk-nav:py-3 max-mk-nav:type-lg";
+const SIGNIN = {
+	inflow: "max-mk-sm:hidden max-mk-xs:inline-flex",
+	pill: "max-mk-sm:hidden",
+};
+const SIGNIN_IN_MENU = {
+	inflow: "hidden max-mk-sm:inline-flex max-mk-xs:hidden",
+	pill: "hidden max-mk-sm:inline-flex",
+};
 const TAG =
 	"ml-1.5 inline-block rounded-nav-item bg-mk-ink-05 px-1.5 py-[3px] align-[1px] type-xs leading-none font-medium text-text-3";
 const MENU = {
@@ -102,7 +113,7 @@ const focusWhenNotPointed = (e: MouseEvent<HTMLButtonElement>) => {
 	if (e.detail === 0) e.currentTarget.focus();
 };
 
-function NavBar({ which, links, cta, logo, arrow, menuIcon, open, onToggle, onLinkClick }: BarProps) {
+function NavBar({ which, links, cta, signin, logo, arrow, menuIcon, open, onToggle, onLinkClick }: BarProps) {
 	const pill = which === "pill";
 	const menuId = pill ? "pill-menu" : "site-menu";
 	return (
@@ -129,6 +140,9 @@ function NavBar({ which, links, cta, logo, arrow, menuIcon, open, onToggle, onLi
 						{l.tag ? <span className={TAG}>{l.tag}</span> : null}
 					</Link>
 				))}
+				<Link href={signin.href} onClick={onLinkClick} className={cn(LINK, SIGNIN_IN_MENU[which])}>
+					{signin.label}
+				</Link>
 				{pill ? null : (
 					<Link
 						href={cta.href}
@@ -141,6 +155,15 @@ function NavBar({ which, links, cta, logo, arrow, menuIcon, open, onToggle, onLi
 				)}
 			</nav>
 			<div className="ml-auto flex items-center gap-2">
+				<Link
+					href={signin.href}
+					className={cn(
+						"inline-flex rounded-nav-item px-3 py-2 type-md whitespace-nowrap text-text-2 no-underline hover:text-ink",
+						SIGNIN[which],
+					)}
+				>
+					{signin.label}
+				</Link>
 				<Link
 					href={cta.href}
 					aria-current={cta.current ? "page" : undefined}

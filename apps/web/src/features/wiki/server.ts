@@ -40,6 +40,7 @@ import { parseJson } from "../../server/platform/json.ts";
 import { mutatingRoute } from "../../server/platform/boundary.ts";
 import { transient, unexpected } from "../../server/platform/transient.ts";
 import { privateNoStore } from "../../server/platform/cache-control.ts";
+import { missingPage } from "../../server/platform/refusal-page.ts";
 import type { Suggestions } from "../tasks/model.ts";
 import type { StepsView } from "./steps-editor.tsx";
 import { articleSuggestions } from "../tasks/server.ts";
@@ -613,8 +614,7 @@ export function mountFor(actor: RequestActor | null) {
 
 export async function pdfRoute(request: Request): Promise<Response> {
 	const articleId = new URL(request.url).searchParams.get("article") ?? "";
-	if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(articleId))
-		return new Response(null, { status: 404 });
+	if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(articleId)) return missingPage();
 	const actor = await viewerActor();
 	if (!actor) return new Response(null, { status: 401 });
 	const mount = wikiMount();
@@ -624,7 +624,7 @@ export async function pdfRoute(request: Request): Promise<Response> {
 			mount.producer.exportPdf(mount.db, actor, { articleId }),
 		]);
 		const article = shown.status === "ok" ? shown.value.article : null;
-		if (!article || made.status !== "ok" || made.value.errorCode) return new Response(null, { status: 404 });
+		if (!article || made.status !== "ok" || made.value.errorCode) return missingPage();
 		if (made.value.bytes)
 			return new Response(Buffer.from(made.value.bytes, "base64"), {
 				headers: {
@@ -637,7 +637,7 @@ export async function pdfRoute(request: Request): Promise<Response> {
 			return new Response(made.value.html, {
 				headers: { ...privateNoStore, "content-type": "text/html; charset=utf-8" },
 			});
-		return new Response(null, { status: 404 });
+		return missingPage();
 	} catch (error) {
 		if (!isTransient(error)) throw unexpected({ component: "wiki", outcome: "pdf-route-failed" }, error);
 		logFailure({ component: "wiki", outcome: "pdf-route-failed" }, error);

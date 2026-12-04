@@ -5,8 +5,8 @@
 	"surfaces": [
 		{
 			"id": "boundaries.not-found",
-			"says": "The page an unknown address shows: outside the product frame with a link to the public home page, or to the viewer's own home once signed in, and inside it, around the frame, with a link to the viewer's own home.",
-			"routes": [],
+			"says": "The page an unknown address shows: outside the product frame with a link to the public home page, or to the viewer's own home once signed in, and inside it, around the frame, with a link to the viewer's own home. A followed file or print link that names nothing the viewer can open (a meeting agenda, a commitment document, a wiki PDF) sends them to /missing, which shows the same page inside the frame.",
+			"routes": ["/missing"],
 			"reach": [
 				{
 					"link": "/{path}",
@@ -79,6 +79,25 @@
 						{
 							"role": "navigation",
 							"name": "Main"
+						}
+					]
+				},
+				{
+					"id": "dead-file-link",
+					"file": "apps/web/src/app/(product)/(frame)/missing/page.tsx",
+					"reach": {
+						"persona": "owner",
+						"open": "/meetings/00000000-0000-4000-8000-000000000000/agenda",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Page not found"
+						},
+						{
+							"role": "link",
+							"name": "Go to home"
 						}
 					]
 				}

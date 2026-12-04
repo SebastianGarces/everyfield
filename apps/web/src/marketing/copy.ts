@@ -122,6 +122,7 @@ const schema = z.object({
 	shared: z.object({
 		nav: z.array(z.object({ label: text, href: z.enum(LIVE_PAGES), tag: text.optional() })),
 		nav_cta: text,
+		nav_signin: text,
 		footer: z.object({
 			headline: text,
 			headline_home_oversight: text,

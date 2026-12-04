@@ -23,7 +23,7 @@
 		{
 			"id": "organizations.pipeline",
 			"says": "A sending church's or network's pipeline board: one column per stage, search and the six-month filter in the address, goals, Add person and Export.",
-			"routes": ["/organization/pipeline"],
+			"routes": ["/organization/pipeline", "/organization/pipeline/export/denied"],
 			"endpoints": ["/organization/pipeline/export", "/organization/pipeline/read"],
 			"catalog": ["MUL-001", "MUL-005", "MUL-007", "MUL-008"],
 			"reach": [
@@ -97,6 +97,25 @@
 						{
 							"role": "heading",
 							"name": "This page is not available"
+						}
+					]
+				},
+				{
+					"id": "export-refused",
+					"file": "apps/web/src/app/(product)/organization/pipeline/export/denied/page.tsx",
+					"reach": {
+						"persona": "graceDirector",
+						"open": "/organization/pipeline/export",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "You don’t have access to export the pipeline"
+						},
+						{
+							"role": "link",
+							"name": "Back to the pipeline"
 						}
 					]
 				}

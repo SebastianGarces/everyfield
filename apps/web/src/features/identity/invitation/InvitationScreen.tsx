@@ -9,8 +9,10 @@ import {
 	WifiDisconnected01Icon,
 } from "@hugeicons/core-free-icons";
 import {
+	acceptOfferedSeatInvitationRequest,
 	acceptSeatInvitationRequest,
 	invitationDescriptionResult,
+	ONBOARDING_HOME,
 	nativePassword,
 	normalizedEmail,
 	respondResidentInvitationRequest,
@@ -30,8 +32,22 @@ import { AuthFooter, AuthHeading } from "../AuthFrame";
 import { refusalMessage } from "../messages";
 import { FormMessage, Outcome, PasswordInput } from "../parts";
 import { AFTER_SIGN_IN, SignInForm } from "../SignInScreen";
-import { acceptSeatInvitation, readInvitation, respondResidentInvitation, tabStore } from "./client";
-import { joinTitle, ROLE_TEXT, type Description, type Held, type ResidentCommand, type SeatCommand } from "./model";
+import {
+	acceptOfferedSeatInvitation,
+	acceptSeatInvitation,
+	readInvitation,
+	respondResidentInvitation,
+	tabStore,
+} from "./client";
+import {
+	joinTitle,
+	ROLE_TEXT,
+	type Description,
+	type Held,
+	type OfferedSeatCommand,
+	type ResidentCommand,
+	type SeatCommand,
+} from "./model";
 import { churchTime } from "@everyfield/contracts/common";
 import { FullPageLink } from "@/components/native";
 import { ChurchZoneContext, useChurchZone } from "@/components/church-zone";
@@ -371,6 +387,12 @@ async function sendSeat(command: SeatCommand) {
 	return seatInvitationAcceptedResult.parse(reply.value);
 }
 
+async function sendOfferedSeat(command: OfferedSeatCommand) {
+	const reply = await acceptOfferedSeatInvitation(command);
+	if (reply.status === "refused") throw new Refusal(reply.code);
+	return seatInvitationAcceptedResult.parse(reply.value);
+}
+
 async function sendResident(command: ResidentCommand): Promise<ResidentDone> {
 	const reply = await respondResidentInvitation(command);
 	if (reply.status === "refused" && reply.code === "already_linked") return { status: "already_linked" };
@@ -491,21 +513,7 @@ function SeatFlow({
 				}}
 			/>
 		);
-	if (done)
-		return (
-			<Outcome
-				icon={CheckmarkCircle02Icon}
-				tone="green"
-				title={`You joined ${description.workspaceName}`}
-				actions={
-					<Button variant="primary" className="w-full" onClick={() => loadPage(AFTER_SIGN_IN)}>
-						Continue
-					</Button>
-				}
-			>
-				Your {ROLE_TEXT[done.seat.role].name} seat is ready. {ROLE_TEXT[done.seat.role].detail}
-			</Outcome>
-		);
+	if (done) return <Joined workspaceName={description.workspaceName} accepted={done} />;
 	if (joining && confirm)
 		return (
 			<ConfirmEmail
@@ -537,6 +545,61 @@ function SeatFlow({
 			</Button>
 			<SignOutLine />
 		</>
+	);
+}
+
+function Joined({ workspaceName, accepted }: { workspaceName: string; accepted: SeatAccepted }) {
+	return (
+		<Outcome
+			icon={CheckmarkCircle02Icon}
+			tone="green"
+			title={`You joined ${workspaceName}`}
+			actions={
+				<Button variant="primary" className="w-full" onClick={() => loadPage(AFTER_SIGN_IN)}>
+					Continue
+				</Button>
+			}
+		>
+			Your {ROLE_TEXT[accepted.seat.role].name} seat is ready. {ROLE_TEXT[accepted.seat.role].detail}
+		</Outcome>
+	);
+}
+
+export function InvitationOffer({ description, zone }: { description: Description; zone: string }) {
+	const intent = useIntent<OfferedSeatCommand>("seat-accept-offered");
+	const [done, setDone] = useState<SeatAccepted | null>(null);
+	const role = description.subject.purpose === "seat" ? description.subject.role : "member";
+
+	async function accept() {
+		const result = await intent.run(
+			description.invitationId,
+			(requestKey) =>
+				acceptOfferedSeatInvitationRequest.parse({
+					requestKey,
+					expectedRevision: description.revision,
+					input: { invitationId: description.invitationId },
+				}),
+			sendOfferedSeat,
+			() => true,
+		);
+		if (result.ok) setDone(result.reply);
+	}
+
+	if (done) return <Joined workspaceName={description.workspaceName} accepted={done} />;
+	return (
+		<ChurchZoneContext value={zone}>
+			<Notice description={description} />
+			<AuthHeading title={joinTitle(description)}>
+				You have an invitation waiting. Accept to get your {ROLE_TEXT[role].name} seat. {ROLE_TEXT[role].detail}
+			</AuthHeading>
+			<ProblemLine problem={intent.problem} refused={refusedText(intent.code)} />
+			<Button variant="primary" className="mt-6 w-full" loading={intent.pending !== null} onClick={() => void accept()}>
+				Accept and join
+			</Button>
+			<Button asChild variant="ghost" className="mt-3 w-full">
+				<a href={ONBOARDING_HOME}>Start a new church instead</a>
+			</Button>
+		</ChurchZoneContext>
 	);
 }
 

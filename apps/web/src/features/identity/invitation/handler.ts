@@ -14,6 +14,7 @@ import { privateNoStore } from "../../../server/platform/cache-control.ts";
 const request = z.discriminatedUnion("op", [
 	z.strictObject({ op: z.literal("read"), proof: z.string() }),
 	z.strictObject({ op: z.literal("accept_seat"), command: z.unknown() }),
+	z.strictObject({ op: z.literal("accept_offered_seat"), command: z.unknown() }),
 	z.strictObject({ op: z.literal("respond_resident"), command: z.unknown() }),
 ]);
 const headers = { ...privateNoStore, "Referrer-Policy": "no-referrer" };
@@ -62,7 +63,11 @@ export const invitationRoute = mutatingRoute(async function invitationRoute(inco
 	if (v.op === "read") return json(await read(v.proof));
 	return json(
 		await asSelf((session) =>
-			v.op === "accept_seat" ? service.accept(session, v.command) : service.respondResident(session, v.command),
+			v.op === "accept_seat"
+				? service.accept(session, v.command)
+				: v.op === "accept_offered_seat"
+					? service.acceptOffered(session, v.command)
+					: service.respondResident(session, v.command),
 		),
 	);
 });
