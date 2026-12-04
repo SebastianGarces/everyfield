@@ -83,7 +83,7 @@ const sendContexts = createRead(() => loadSendContext(), {
 
 function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void }) {
 	const [details] = useState<PageDetails>(readPageDetails);
-	const [category, setCategory] = useState<FeedbackCategory>("suggestion");
+	const [category, setCategory] = useState<FeedbackCategory | null>(null);
 	const [sent, setSent] = useState<SubmittedFeedback | null>(null);
 	const loaded = useRead(sendContexts).value;
 	const context = loaded?.status === "ok" ? loaded.value : null;
@@ -139,7 +139,7 @@ function FeedbackForm({
 	details: PageDetails;
 	context: DialogContext | null;
 	blocked: Failure | null;
-	category: FeedbackCategory;
+	category: FeedbackCategory | null;
 	onCategory: (category: FeedbackCategory) => void;
 	onSent: (sent: SubmittedFeedback) => void;
 	onClose: () => void;
@@ -147,10 +147,10 @@ function FeedbackForm({
 	const zone = useChurchZone();
 	const [text, setText] = useState("");
 	const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
-	const [failure, setFailure] = useState<Failure | null>(null);
+	const [failure, setFailure] = useState<Failure | "no_type" | null>(null);
 	const [pending, start] = useTransition();
 	const count = counter(text);
-	const ids = { count: useId() };
+	const ids = { count: useId(), type: useId() };
 
 	function edit(change: () => void) {
 		change();
@@ -160,6 +160,7 @@ function FeedbackForm({
 
 	function send() {
 		if (count.problem || blocked || pending) return;
+		if (!category) return setFailure("no_type");
 		setFailure(null);
 		start(async () => {
 			const r = await sendFeedback({
@@ -181,7 +182,8 @@ function FeedbackForm({
 	}
 
 	const page = details.page ?? "this page";
-	const shown = failure ?? blocked;
+	const noType = failure === "no_type";
+	const shown = noType ? blocked : (failure ?? blocked);
 
 	const none = context ? "None" : "Unknown";
 	const rows: [string, string | null, string?][] = [
@@ -203,33 +205,44 @@ function FeedbackForm({
 				description="Tell us what went wrong or what would help. The Everyfield team reads every message."
 			/>
 			<DialogBody className="flex flex-col gap-4 pb-1">
-				<div role="radiogroup" aria-label="Type" className="grid grid-cols-4 gap-2">
-					{CATEGORIES.map((c) => (
-						<label
-							key={c.value}
-							className={cn(
-								"flex flex-col items-start gap-2 rounded-card px-3 pt-3 pb-[11px] text-sm font-medium transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:shadow-[0_0_0_1.5px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
-								category === c.value
-									? "bg-surface-raised text-ink shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]"
-									: "bg-surface-2 text-ink-2 hover:bg-surface-raised hover:shadow-[inset_0_0_0_1px_var(--ef-line-2)]",
-							)}
-						>
-							<input
-								type="radio"
-								name="feedback-type"
-								value={c.value}
-								checked={category === c.value}
-								onChange={() => edit(() => onCategory(c.value))}
-								className="sr-only"
-							/>
-							<Icon icon={ICON[c.value]} size={18} className={category === c.value ? "text-ink" : "text-text-2"} />
-							{c.label}
-						</label>
-					))}
+				<div className="flex flex-col gap-1.5">
+					<div
+						role="radiogroup"
+						aria-label="Type"
+						aria-invalid={noType || undefined}
+						aria-describedby={noType ? `${ids.type}-problem` : undefined}
+						className="grid grid-cols-4 gap-2"
+					>
+						{CATEGORIES.map((c) => (
+							<label
+								key={c.value}
+								className={cn(
+									"flex flex-col items-start gap-2 rounded-card px-3 pt-3 pb-[11px] text-sm font-medium transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:shadow-[0_0_0_1.5px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
+									category === c.value
+										? "bg-surface-raised text-ink shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]"
+										: "bg-surface-2 text-ink-2 hover:bg-surface-raised hover:shadow-[inset_0_0_0_1px_var(--ef-line-2)]",
+								)}
+							>
+								<input
+									type="radio"
+									name="feedback-type"
+									value={c.value}
+									checked={category === c.value}
+									onChange={() => edit(() => onCategory(c.value))}
+									className="sr-only"
+								/>
+								<Icon icon={ICON[c.value]} size={18} className={category === c.value ? "text-ink" : "text-text-2"} />
+								{c.label}
+							</label>
+						))}
+					</div>
+					<InlineAlert id={`${ids.type}-problem`}>
+						{noType ? "Choose a type: something broke, an idea, a question or other." : null}
+					</InlineAlert>
 				</div>
 				<div className="flex flex-col gap-1.5">
 					<label htmlFor={`${ids.count}-text`} className="text-sm font-medium text-ink-2">
-						{PROMPT[category]}
+						{category ? PROMPT[category] : "What would you like to tell us?"}
 					</label>
 					<Textarea
 						id={`${ids.count}-text`}

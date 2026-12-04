@@ -15,7 +15,7 @@ import {
 const dmSerifDisplay = DM_Serif_Display({ weight: "400", subsets: ["latin"], display: "swap", preload: false });
 const playfairDisplay = Playfair_Display({ subsets: ["latin"], display: "swap", preload: false });
 const lora = Lora({ subsets: ["latin"], display: "swap", preload: false });
-const merriweather = Merriweather({ weight: ["400", "700"], subsets: ["latin"], display: "swap", preload: false });
+const merriweather = Merriweather({ subsets: ["latin"], display: "swap", preload: false });
 const sourceSerif4 = Source_Serif_4({ subsets: ["latin"], display: "swap", preload: false });
 const dmSans = DM_Sans({ subsets: ["latin"], display: "swap", preload: false });
 const inter = Inter({ subsets: ["latin"], display: "swap", preload: false });

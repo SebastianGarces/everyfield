@@ -152,7 +152,7 @@ export async function church(
 	}
 
 	async function plant(name: string, { phase = 1, network: org }: { phase?: number; network?: { id: string } } = {}) {
-		const w = await database.plant({ name, timezone: ZONE, phase });
+		const w = await database.plant({ name, timezone: ZONE, phase, onboarding_completed_at: sql`clock_timestamp()` });
 		const owner = await database.actor(w, "owner");
 		await admin.execute(sql`UPDATE account SET personal_timezone=${ZONE} WHERE id=${owner.id}`);
 		let affiliation: string | null = null;

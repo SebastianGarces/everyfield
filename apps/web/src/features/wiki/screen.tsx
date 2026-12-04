@@ -29,6 +29,7 @@ import {
 	ArticleColumns,
 	ArticleSession,
 	ArticleTools,
+	Meter,
 	OrderSettingsButton,
 	ReadStatus,
 	SourceBar,
@@ -46,30 +47,6 @@ import { type ArticleVersion, articleBlocks, editPath, percentLabel, type Listed
 import { ArticleBody } from "./prose.tsx";
 import { SuggestedTasks } from "../tasks/Suggested.tsx";
 import type { WikiPageData } from "./server.ts";
-
-function Meter({ label, done, total }: { label: string; done: number; total: number }) {
-	const width = total === 0 ? 0 : Math.round((done / total) * 100);
-	return (
-		<div className="rounded-md bg-surface-2 p-3.5">
-			<div className="flex items-center justify-between gap-3 text-sm">
-				<span className="text-text-2">{label}</span>
-				<span className="font-medium text-ink">
-					{done} of {total}
-				</span>
-			</div>
-			<div
-				className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface"
-				role="progressbar"
-				aria-valuemin={0}
-				aria-valuemax={total}
-				aria-valuenow={done}
-				aria-label={label}
-			>
-				<div className="h-full bg-ink" style={{ width: `${width}%` }} />
-			</div>
-		</div>
-	);
-}
 
 function ArticleList({ title, articles }: { title: string; articles: Listed[] }) {
 	if (!articles.length) return null;
@@ -294,9 +271,15 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 							label={`Phase ${data.phaseRead.phase} read`}
 							done={data.phaseRead.done}
 							total={data.phaseRead.total}
+							counted={article?.article.completed}
 						/>
 					) : data.articleCount ? (
-						<Meter label="Articles read" done={data.readCount} total={data.articleCount} />
+						<Meter
+							label="Articles read"
+							done={data.readCount}
+							total={data.articleCount}
+							counted={article?.article.completed}
+						/>
 					) : null
 				}
 			>

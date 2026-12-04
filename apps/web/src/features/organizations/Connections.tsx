@@ -1,7 +1,7 @@
 "use client";
 
 import { invitationCommandRequest } from "@everyfield/contracts/organizations";
-import { ChurchIcon, HierarchyIcon, Link01Icon, MailSend01Icon } from "@hugeicons/core-free-icons";
+import { ChurchIcon, HierarchyIcon, Link01Icon, MailSend01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { Button, Card, CardIcon, Skeleton } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
 import { useCallback, useState, type ReactNode } from "react";
@@ -400,7 +400,11 @@ function ActiveRow({
 	return (
 		<li className="border-t border-line py-3.5 first:border-t-0">
 			<div className="flex items-center gap-3">
-				<CardIcon icon={other.kind === "organization" ? HierarchyIcon : ChurchIcon} tone="blue" size={36} />
+				<CardIcon
+					icon={other.kind === "organization" ? HierarchyIcon : other.kind === "plant" ? ChurchIcon : UserIcon}
+					tone="blue"
+					size={36}
+				/>
 				<div className="min-w-0 flex-1">
 					<p className="font-semibold text-ink">{name}</p>
 					<p className="text-sm text-text-3">

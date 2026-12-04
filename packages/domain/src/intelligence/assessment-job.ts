@@ -355,7 +355,8 @@ s AS (SELECT p.id AS plant,lr.captured_at,lr.as_of AS last_as_of,lr.reference_ac
 	LEFT JOIN LATERAL (SELECT r.as_of FROM assessment_run r WHERE r.plant_id=p.id AND r.outcome='published'
 		ORDER BY r.available_at DESC,r.id DESC LIMIT 1) cur ON true
 	CROSS JOIN LATERAL ${heldSql(sql`p.id`)} h
-	WHERE NOT ${plantHidden(sql`p.id`)} AND NOT EXISTS(SELECT FROM job j WHERE j.kind='assessment'
+	WHERE p.onboarding_completed_at IS NOT NULL AND NOT ${plantHidden(sql`p.id`)}
+		AND NOT EXISTS(SELECT FROM job j WHERE j.kind='assessment'
 		AND j.subject_record_id=p.id AND j.state IN ('ready','claimed','retry_wait'))),
 d AS (SELECT plant,1 AS rank,'change/'||floor(extract(epoch FROM changed_at)*1000000)::bigint::text AS key FROM s
 		WHERE changed_at IS NOT NULL

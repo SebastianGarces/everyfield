@@ -237,7 +237,7 @@ export function factCatalog(f: PlantFacts): FactEntry[] {
 		const question = definitionOf(s.key).label;
 		entries.push(
 			{ key: `attestations.${s.key}`, label: question, value: s.value, status: s.state },
-			{ key: `attestations.${s.key}.asOf`, label: `${question} (answer date)`, value: s.asOf, status: s.state },
+			{ key: `attestations.${s.key}.asOf`, label: `${question}, answered on`, value: s.asOf, status: s.state },
 		);
 	}
 	return entries.map((e) => factEntry.parse({ ...e, value: readableFactValue(e.key, e.value) }));
