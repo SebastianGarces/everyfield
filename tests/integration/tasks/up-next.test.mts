@@ -288,7 +288,10 @@ test("AC:TARGET-TSK-010 a plant set up as Launch Sunday moves back to Pre-launch
 	view = ok(await upNext(c.owner));
 	const keys = view.steps.map((s) => s.key);
 	assert.equal(view.phase.phase, 5);
-	assert.deepEqual(keys.slice(0, 3).map((k) => phaseKeys(5).includes(k)), [true, true, true]);
+	assert.deepEqual(
+		keys.slice(0, 3).map((k) => phaseKeys(5).includes(k)),
+		[true, true, true],
+	);
 	assert.equal(keys[0], open, "the step left open in Launch Sunday is back first");
 	assert.deepEqual(keys.slice(3), prelaunch, "Pre-launch steps follow, never on top");
 	assert.equal(new Set(keys).size, keys.length);
@@ -297,10 +300,11 @@ test("AC:TARGET-TSK-010 a plant set up as Launch Sunday moves back to Pre-launch
 		sql`SELECT step_key, count(*)::int n, min(answer) answer FROM up_next_step WHERE plant_id=${c.w.id}
 		AND step_key IN (${added!}, ${declined!}, ${open!}) GROUP BY step_key ORDER BY step_key`,
 	);
-	assert.deepEqual(
-		Object.fromEntries(counted.map((r) => [r.step_key, [r.n, r.answer]])),
-		{ [added!]: [1, null], [declined!]: [1, "declined"], [open!]: [1, null] },
-	);
+	assert.deepEqual(Object.fromEntries(counted.map((r) => [r.step_key, [r.n, r.answer]])), {
+		[added!]: [1, null],
+		[declined!]: [1, "declined"],
+		[open!]: [1, null],
+	});
 	assert.deepEqual(await tasks(), before, "moving forward again loses no task and changes no status");
 
 	await movePhase(c.owner, c.w, 4);
