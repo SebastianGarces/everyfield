@@ -42,6 +42,8 @@ import { evaluationHistory } from "./fetch.ts";
 import {
 	civilDate,
 	CLASSIFICATION_LABEL,
+	classificationCount,
+	classificationLabel,
 	deltaText,
 	FACTORS,
 	PRESENCE_LABEL,
@@ -193,7 +195,7 @@ export function AttendanceCard({
 				<dl className="mt-4 grid grid-cols-3 gap-2">
 					{(Object.keys(CLASSIFICATION_LABEL) as Classification[]).map((k) => (
 						<CardInset key={k} className="flex flex-col gap-0.5">
-							<dt className="text-xs text-text-3">{CLASSIFICATION_LABEL[k]}</dt>
+							<dt className="text-xs text-text-3">{classificationLabel(k, counts[k])}</dt>
 							<dd className="font-semibold text-ink tabular-nums">{counts[k]}</dd>
 						</CardInset>
 					))}
@@ -586,7 +588,7 @@ function effectLines(
 	const counts = { first_time: 0, returning: 0, core_group: 0 };
 	for (const c of r.classifications) counts[c.classification]++;
 	const lines = [
-		`Counts ${(Object.keys(counts) as Classification[]).map((k) => `${counts[k]} ${CLASSIFICATION_LABEL[k].toLowerCase()}`).join(", ")}.`,
+		`Counts ${(Object.keys(counts) as Classification[]).map((k) => classificationCount(k, counts[k])).join(", ")}.`,
 		...r.work
 			.filter((w) => w.kind === "first_vision_follow_up" && w.outcome !== "existing")
 			.map((w) =>
