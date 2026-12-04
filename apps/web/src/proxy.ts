@@ -1,6 +1,7 @@
 import { IDENTITY_LINK_SECONDS } from "@everyfield/contracts/identity";
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
+import { qaWriteStop } from "./server/qa-stop.ts";
 
 export const EMAIL_CHANGE_PROOF_COOKIE = "ef-email-change-proof";
 export const EMAIL_CHANGE_PATH = "/confirm-email";
@@ -45,8 +46,37 @@ function keepEmailChangeProof(request: NextRequest, proof: string) {
 	return response;
 }
 
-export function proxy(request: NextRequest) {
+const SIGNED_IN_FAMILIES = [
+	"/communication",
+	"/documents",
+	"/follow-ups",
+	"/intelligence",
+	"/me",
+	"/meetings",
+	"/ministries",
+	"/network",
+	"/notifications",
+	"/overview",
+	"/people",
+	"/settings",
+	"/tasks",
+	"/onboarding",
+];
+const SIGNED_IN_PAGES = ["/home", "/confirm-email", "/reset-password", "/verify-email"];
+
+export const sessionPath = (path: string): boolean =>
+	path !== "/documents/written/import" &&
+	(SIGNED_IN_PAGES.includes(path) ||
+		SIGNED_IN_FAMILIES.some((family) => path === family || path.startsWith(`${family}/`)));
+
+export function proxy(request: NextRequest): NextResponse | Promise<Response> {
+	const stop = qaWriteStop(request);
+	return stop ? stop.then((refused) => refused ?? sessionProxy(request)) : sessionProxy(request);
+}
+
+function sessionProxy(request: NextRequest): NextResponse {
 	const path = request.nextUrl.pathname;
+	if (!sessionPath(path)) return NextResponse.next();
 	const token = request.nextUrl.searchParams.get("token");
 	if (isLinkProofPage(path)) return token ? keepLinkProof(request, path, token) : NextResponse.next();
 	if (path === EMAIL_CHANGE_PATH && token) return keepEmailChangeProof(request, token);
@@ -78,5 +108,7 @@ export const config = {
 		"/confirm-email",
 		"/reset-password",
 		"/verify-email",
+		"/api/:path*",
+		{ source: "/((?!_next/|api/).*)", has: [{ type: "header", key: "content-type" }] },
 	],
 };

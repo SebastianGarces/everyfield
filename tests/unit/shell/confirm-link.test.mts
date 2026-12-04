@@ -1,7 +1,12 @@
 import "../runs-in/render.mjs";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import { test } from "node:test";
+
+registerHooks({
+	resolve: (specifier, context, next) =>
+		specifier === "server-only" ? { url: "data:text/javascript,", shortCircuit: true } : next(specifier, context),
+});
 
 const web = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
 const { NextRequest } = web("next/server");
@@ -9,7 +14,8 @@ const { getPathMatch } = web("next/dist/shared/lib/router/utils/path-match.js");
 const { proxy, config, EMAIL_CHANGE_PROOF_COOKIE } = await import("../../../apps/web/src/proxy.ts");
 
 const token = "Sentinel_tok-123";
-const proxied = (url: string) => config.matcher.some((source: string) => getPathMatch(source)(new URL(url).pathname));
+const proxied = (url: string) =>
+	config.matcher.some((source: unknown) => typeof source === "string" && getPathMatch(source)(new URL(url).pathname));
 
 test("INV-link: an email-change link leaves the address and the sign-in return path, and its value is kept only for the confirm page", () => {
 	const arrival = `https://everyfield.test/confirm-email?token=${token}`;

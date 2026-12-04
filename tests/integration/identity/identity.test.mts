@@ -1217,8 +1217,8 @@ test("AC:TARGET-IDN-028 a missing, forged, expired or revoked cookie reads nothi
 	assert.ok(viewer?.viewer?.authority, "the live cookie reads its own seat");
 	assert.deepEqual({ ...(await effects()), sessions: null }, before);
 	const families = config.matcher
-		.map((path) => path.split("/:")[0]!)
-		.filter((path) => !["/confirm-email", "/reset-password", "/verify-email"].includes(path));
+		.flatMap((path) => (typeof path === "string" ? [path.split("/:")[0]!] : []))
+		.filter((path) => !["/confirm-email", "/reset-password", "/verify-email", "/api"].includes(path));
 	assert.ok(families.includes("/people") && families.includes("/settings"));
 	for (const path of families) {
 		const answer = proxy(new NextRequest("https://everyfield.test" + path + "?q=Alex", { headers }));

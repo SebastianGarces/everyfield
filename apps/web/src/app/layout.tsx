@@ -1,9 +1,10 @@
 import { deploymentKind } from "@everyfield/db/deployment";
 import { VercelToolbar } from "@vercel/toolbar/next";
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import "../styles/marketing.css";
 import { PageScroll } from "../components/frame/PageScroll";
+import { QaStopNotice } from "../components/QaStopNotice";
 import { JS_FLAG_SCRIPT } from "../components/frame/reader-input";
 import { ServerInsertedScript } from "../components/frame/ServerInsertedScript";
 import { ONE_TIME_LINK_SCRIPT } from "../components/one-time-link";
@@ -34,6 +35,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 						}}
 					/>
 				</ServerInsertedScript>
+				<Suspense fallback={null}>
+					<QaStopNotice />
+				</Suspense>
 				{children}
 				<PageScroll />
 				{deploymentKind(serverEnv()) === "preview" ? <VercelToolbar /> : null}
