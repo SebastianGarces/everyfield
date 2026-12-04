@@ -91,6 +91,8 @@ export async function fixture({
 		...service,
 		accept: async (session: string, command: unknown) =>
 			seatInvitationAcceptedResult.parse(await service.accept(session, command)),
+		acceptOffered: async (session: string, command: unknown) =>
+			seatInvitationAcceptedResult.parse(await service.acceptOffered(session, command)),
 		respondResident: async (session: string, command: unknown) =>
 			residentInvitationDecisionResult.parse(await service.respondResident(session, command)),
 	};
