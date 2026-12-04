@@ -37,10 +37,6 @@ const bunScript = scriptsOf("packages/ui")["typecheck:bun"]!;
 
 const BUN_BINARIES = new Set(["bun", "bunx"]);
 
-// A PATH on which bun is not reachable but every other tool is. A directory
-// that holds an executable bun (Homebrew's /opt/homebrew/bin also holds node
-// and pnpm) is replaced by a temporary directory of links to every entry
-// except bun and bunx, removed when the test ends.
 function pathWithoutBun(t: { after: (fn: () => void) => void }): string {
 	return (process.env.PATH ?? "")
 		.split(delimiter)
@@ -50,12 +46,12 @@ function pathWithoutBun(t: { after: (fn: () => void) => void }): string {
 			} catch {
 				return dir;
 			}
-			const shadow = mkdtempSync(join(tmpdir(), "path-without-bun-"));
-			t.after(() => rmSync(shadow, { recursive: true, force: true }));
+			const dirWithoutBun = mkdtempSync(join(tmpdir(), "path-without-bun-"));
+			t.after(() => rmSync(dirWithoutBun, { recursive: true, force: true }));
 			for (const name of readdirSync(dir)) {
-				if (!BUN_BINARIES.has(name)) symlinkSync(join(dir, name), join(shadow, name));
+				if (!BUN_BINARIES.has(name)) symlinkSync(join(dir, name), join(dirWithoutBun, name));
 			}
-			return shadow;
+			return dirWithoutBun;
 		})
 		.join(delimiter);
 }
