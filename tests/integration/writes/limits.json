@@ -696,7 +696,8 @@
 	},
 	"invitations.acceptOffered": {
 		"limit": 10,
-		"reason": "The same transaction as invitations.accept, entered from the sign-in offer with no emailed proof (T-829): BEGIN; the timeouts, source invitation and workspace seat lock; the session's account, the invitation and the workspace root; the request-key and lifecycle read; the account's seats and links; the account's Person (its lock, the linked Person lock and the write); one final statement with every change and audit row; COMMIT."
+		"reason": "The same transaction as invitations.accept, entered from the sign-in offer with no emailed proof (T-829): BEGIN; the timeouts, source invitation and workspace seat lock; one statement that locks the session's account (invitation_identity), the invitation and the workspace root, and reads the workspace and the clock; the request-key and lifecycle read (prepareWrite); the account's seats and links locked together; the account's Person (ensureAccountPerson: its account and plant lock, the linked Person lock and the write); one final statement with every change and audit row; COMMIT. Its largest first run: 2 transaction, 5 locked read, 1 read, 2 write.",
+		"reads": "The first statement sets the statement and lock timeouts and takes the workspace seat lock. A statement timeout set inside a statement applies only from the next statement, so the account, invitation and workspace locks run in the next statement, under it."
 	},
 	"invitations.invite": {
 		"limit": 6
