@@ -1,5 +1,5 @@
 import type { Transaction } from "@everyfield/db/client";
-import { meetingTitle } from "@everyfield/contracts/common";
+import { meetingTitle, zoneAbbr } from "@everyfield/contracts/common";
 import { plainText } from "@everyfield/contracts/communication";
 import { meetingType } from "@everyfield/contracts/meetings";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -14,7 +14,15 @@ import { captured } from "../../../runtime/captured.ts";
 import { churchZone, localTime, ownerOrAdmin } from "../../tasks/reads/index.ts";
 import { id } from "../../tasks/values.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
-import { audienceAddresses, audienceInput, classifiedPeople, LEFT_OUT_CHILD, ROUTED_CHILD } from "../audience.ts";
+import {
+	audienceAddresses,
+	audienceInput,
+	classifiedPeople,
+	getsItCount,
+	LEFT_OUT_CHILD,
+	leftOutCount,
+	ROUTED_CHILD,
+} from "../audience.ts";
 
 const inPlant = (actor: EvryActor) => actor.owner.kind === "plant" && actor.role !== null;
 const listInput = z.strictObject({
@@ -137,7 +145,7 @@ const meetingRow = z.strictObject({
 	vision: z.number().int().nullable(),
 	starts: z.string(),
 });
-const previewMeeting = meetingRow.extend({ place: z.string().nullable() });
+const previewMeeting = meetingRow.extend({ at: z.string(), zone: z.string(), place: z.string().nullable() });
 const previewInput = z.strictObject({
 	subject: z.string().trim().min(1).max(200).describe("The drafted subject"),
 	body: z.string().trim().min(1).max(20_000).describe("The drafted body, plain text"),
@@ -179,8 +187,10 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 		const r = await tx.execute(sql`WITH ${classifiedPeople(plant, input.audience, hashes)}
 			SELECT (SELECT pl.name FROM plant pl WHERE pl.id=${plant}::uuid) AS church,
 				coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'name',name,'reason',reason) ORDER BY reason IS NULL,lower(name) COLLATE "C",id) FROM classified),'[]'::jsonb) AS people,
-				CASE WHEN ${wantMeeting} THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',x.id,'title',x.title,'type',x.type,'vision',x.vision_number,'starts',x.starts,'place',x.place) ORDER BY x.n)
-					FROM (SELECT mt.id,mt.title,mt.type,mt.vision_number,${sql.raw(local("mt.starts_at", "mt.timezone"))} AS starts,
+				${getsItCount} AS gets_it,${leftOutCount} AS left_out,
+				CASE WHEN ${wantMeeting} THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',x.id,'title',x.title,'type',x.type,'vision',x.vision_number,'starts',x.starts,'at',x.at,'zone',x.timezone,'place',x.place) ORDER BY x.n)
+					FROM (SELECT mt.id,mt.title,mt.type,mt.vision_number,mt.timezone,${sql.raw(local("mt.starts_at", "mt.timezone"))} AS starts,
+							to_char(mt.starts_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS at,
 							nullif(concat_ws(', ',nullif(btrim(mt.venue_name),''),nullif(btrim(mt.venue_address),'')),'') AS place,
 							row_number() OVER (ORDER BY ${SOONEST}) AS n
 						FROM meeting mt WHERE mt.plant_id=${plant}::uuid AND mt.status<>'cancelled'
@@ -194,6 +204,8 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 			.strictObject({
 				church: z.string(),
 				people: z.array(z.strictObject({ id: z.uuid(), name: z.string(), reason: z.string().nullable() })),
+				gets_it: z.int(),
+				left_out: z.int(),
 				meetings: z.array(previewMeeting).nullable(),
 			})
 			.parse(r.rows[0]);
@@ -202,7 +214,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 				kind: "meeting" as const,
 				id: m.id,
 				label: meetingTitle({ title: m.title, type: m.type, visionNumber: m.vision }),
-				fields: { startsAt: m.starts, type: m.type, place: m.place },
+				fields: { startsAt: `${m.starts} ${zoneAbbr(m.zone, m.at)}`, type: m.type, place: m.place },
 			})),
 			...found.people.map((p) => personRow(actor, p.id, p.name, { leftOut: p.reason })),
 		];
@@ -219,7 +231,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 				...(hashes ? [] : ["addresses the email service blocks: the send review checks them"]),
 				...(wantMeeting && !found.meetings?.length ? ["no meeting matched"] : []),
 			],
-			facts: { church: found.church, signOff: found.church },
+			facts: { church: found.church, signOff: found.church, getsIt: found.gets_it, leftOut: found.left_out },
 		};
 	},
 };

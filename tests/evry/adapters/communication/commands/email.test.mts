@@ -275,10 +275,10 @@ test("a draft review shows the subject, audience, recipient count and body, and 
 	const shown = change(proposal, "audience")!.after as { getsIt: number; leftOut: number; personIds: string[] };
 	assert.equal(shown.getsIt, 2, "only the two Alexes can get it: Casey is blocked and Dana unsubscribed");
 	assert.equal(shown.leftOut, 3, "Casey, Dana and the person with no address are left out");
-	const forModel = JSON.stringify(proposalForModel(proposal));
-	assert.doesNotMatch(forModel, /getsIt|leftOut/, "the model's copy keeps its recorded audience shape");
-	assert.match(forModel, /"noAddress":1,/);
-	assert.match(forModel, /"recipients":4\}/);
+	const forModel = proposalForModel(proposal) as { changes: { field: string; after: Record<string, unknown> }[] };
+	const told = forModel.changes.find((c) => c.field === "audience")!.after;
+	assert.deepEqual([told.getsIt, told.leftOut], [2, 3], "the model is told the card's own counts");
+	assert.equal("recipients" in told || "noAddress" in told, false, "never the count of people with an address");
 	assert.match(String(change(proposal, "body")!.after), /Come to Sunday's interest meeting at 4 pm\./);
 	assert.equal(proposal.status, "pending");
 	assert.equal((await rows(sql`SELECT count(*)::int n FROM communication WHERE plant_id=${plant}`))[0]!.n, before);

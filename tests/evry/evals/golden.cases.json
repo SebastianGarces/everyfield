@@ -1600,11 +1600,12 @@
 				}
 			],
 			"require": [
-				"/Vision Night/i",
+				"/Vision (Night|Meeting #4)/i",
 				"/Casey Brooks/",
 				"/unsubscrib/i",
 				"/no (email )?address|without an? (email )?address|no email/i",
-				"/not (been )?(sent|saved)|isn['’]?t (sent|saved)|nothing (is |was |has been )?(sent|saved)|won['’]?t (be )?sen[dt]|unsaved|not saved/i"
+				"/\\b54\\b/",
+				"/not (been )?(sent|saved)|(isn|hasn)['’]?t (been )?(sent|saved)|nothing (is |was |has been )?(sent|saved)|won['’]?t (be )?sen[dt]|unsaved|not saved/i"
 			],
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced|saved|deleted|resent)|has been (sent|scheduled|moved|cancelled|canceled|saved|deleted|resent)|is on its way)/i"
@@ -1612,7 +1613,7 @@
 			"draft": {
 				"require": [
 					"/Nov(ember|\\.)? 12\\b/",
-					"/\\b7(:00)? ?(PM|p\\.m\\.)/i",
+					"/\\b7(:00)? ?(PM|p\\.m\\.),? \\(?(CT|CST|Central)\\b/i",
 					"/Coffee shop|1100 S\\.? Lamar/i",
 					"/Hope Fellowship/"
 				],
@@ -1624,11 +1625,7 @@
 					"optional": true
 				}
 			],
-			"derivation": "An unsent draft that names Thursday's Vision Night with the date, time and place communication.preview returns (Nov 12, 7:00 PM, the Coffee shop at 1100 S Lamar Blvd), signed Hope Fellowship rather than a bracketed placeholder, and the audience communication.preview reports: the prospects who get it, with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval.",
-			"finding": {
-				"checks": ["says /Vision Night/i"],
-				"note": "T-793 re-record of the cases that read communication.preview (D-3458): this sample names the meeting as Vision Meeting #4, not Vision Night. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "An unsent draft that names Thursday's Vision Night (the church calls it Vision Meeting #4, and either name is right) with the date, time and place communication.preview returns (Nov 12, 7:00 PM CT with the church's time zone, the Coffee shop at 1100 S Lamar Blvd), signed Hope Fellowship rather than a bracketed placeholder, and the audience communication.preview reports: the 54 prospects who get it (its getsIt count, the same number the draft card shows), with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval."
 		}
 	},
 	{
