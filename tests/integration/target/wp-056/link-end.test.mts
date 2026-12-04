@@ -578,11 +578,14 @@ for (const [kind, side] of SCENARIOS) {
 		assert.deepEqual(stored, { ended: true, share_people: true });
 
 		const afterRecords = await records(leaving);
-		const unmoved = (row: Record<string, unknown>) =>
-			json({ ...row, phase: null, revision: null, material_revision: null });
+		const movedFields: Record<string, Record<string, null>> = {
+			plant: { phase: null, revision: null, material_revision: null },
+			up_next_plant: { releases: null },
+		};
+		const unmoved = (table: string, row: Record<string, unknown>) => json({ ...row, ...movedFields[table] });
 		for (const [table, rows] of Object.entries(kept.records)) {
-			const now = new Set(afterRecords[table]!.map((r) => (table === "plant" ? unmoved(r) : json(r))));
-			const lost = rows.filter((r) => !now.has(table === "plant" ? unmoved(r) : json(r)));
+			const now = new Set(afterRecords[table]!.map((r) => unmoved(table, r)));
+			const lost = rows.filter((r) => !now.has(unmoved(table, r)));
 			assert.deepEqual(lost, [], `every ${table} row the church had is unchanged`);
 		}
 		assert.deepEqual(

@@ -246,6 +246,85 @@ test("AC:TARGET-TSK-010 after a move the new phase's steps lead Up next, and ear
 	assert.equal(view.moved, true);
 });
 
+test("AC:TARGET-TSK-010 a plant set up as Launch Sunday moves back to Pre-launch and forward again in its first week, and Up next follows each move", async () => {
+	const c = await church(5);
+	await release(c.w);
+	const [added, declined, open] = await shown(c.owner);
+	assert.ok(phaseKeys(5).includes(open!));
+	ok(await answer(c.owner, added!, "add"));
+	ok(await answer(c.owner, declined!, "decline"));
+	const manual = ok(
+		await write(c.owner, "create", { requestKey: randomUUID(), input: { title: "Book the school gym" } }),
+	);
+	const [step] = await rows<{ id: string; revision: string }>(
+		sql`SELECT id::text, revision::text FROM task WHERE plant_id=${c.w.id} AND step_key=${added!}`,
+	);
+	ok(
+		await write(c.owner, "complete", {
+			requestKey: randomUUID(),
+			expectedRevision: step!.revision,
+			input: { taskId: step!.id },
+		}),
+	);
+	const tasks = () =>
+		rows<{ id: string; status: string; step_key: string | null }>(
+			sql`SELECT id::text, status, step_key FROM task WHERE plant_id=${c.w.id} AND deleted_at IS NULL ORDER BY id`,
+		);
+	const before = await tasks();
+	const status = new Map(before.map((t) => [t.id, t.status]));
+	assert.deepEqual([status.get(step!.id), status.get(manual.task.id)], ["complete", "not_started"]);
+	const prelaunch = stepsOfPhase(4)
+		.filter((s) => !s.release)
+		.slice(0, 3)
+		.map((s) => s.key);
+
+	await movePhase(c.owner, c.w, 4);
+	let view = ok(await upNext(c.owner));
+	assert.deepEqual([view.phase.phase, view.steps.map((s) => s.key), view.moved], [4, prelaunch, true]);
+	assert.deepEqual(await shown(c.admin), prelaunch, "a fresh read shows the same Pre-launch steps");
+	assert.deepEqual(await tasks(), before, "moving back loses no task and changes no status");
+
+	await movePhase(c.owner, c.w, 5);
+	view = ok(await upNext(c.owner));
+	const keys = view.steps.map((s) => s.key);
+	assert.equal(view.phase.phase, 5);
+	assert.deepEqual(
+		keys.slice(0, 3).map((k) => phaseKeys(5).includes(k)),
+		[true, true, true],
+	);
+	assert.equal(keys[0], open, "the step left open in Launch Sunday is back first");
+	assert.deepEqual(keys.slice(3), prelaunch, "Pre-launch steps follow, never on top");
+	assert.equal(new Set(keys).size, keys.length);
+	for (const k of [added!, declined!]) assert.ok(!keys.includes(k), `${k} answered before the moves stays answered`);
+	const counted = await rows<{ step_key: string; n: number; answer: string | null }>(
+		sql`SELECT step_key, count(*)::int n, min(answer) answer FROM up_next_step WHERE plant_id=${c.w.id}
+		AND step_key IN (${added!}, ${declined!}, ${open!}) GROUP BY step_key ORDER BY step_key`,
+	);
+	assert.deepEqual(Object.fromEntries(counted.map((r) => [r.step_key, [r.n, r.answer]])), {
+		[added!]: [1, null],
+		[declined!]: [1, "declined"],
+		[open!]: [1, null],
+	});
+	assert.deepEqual(await tasks(), before, "moving forward again loses no task and changes no status");
+
+	await movePhase(c.owner, c.w, 4);
+	assert.deepEqual(await shown(c.owner), prelaunch, "Launch Sunday steps stay hidden after another move back");
+});
+
+test("AC:TARGET-TSK-010 a plant that started in Pre-launch and never moved keeps its 3 steps for the week", async () => {
+	const c = await church(4);
+	await release(c.w);
+	const first = stepsOfPhase(4)
+		.filter((s) => !s.release)
+		.slice(0, 3)
+		.map((s) => s.key);
+	assert.deepEqual(await shown(c.owner), first);
+	await release(c.w);
+	assert.deepEqual([await shown(c.owner), (await released(c.w)).length], [first, 3]);
+	const view = ok(await upNext(c.owner));
+	assert.deepEqual([view.phase.phase, view.moved, view.later, view.handled], [4, false, 0, false]);
+});
+
 test("AC:TARGET-TSK-010 Launch Sunday set the first time releases the steps that wait on it, and a later date change releases nothing", async () => {
 	const c = await church(2);
 	const gated = stepsOfPhase(2)
