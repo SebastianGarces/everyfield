@@ -114,6 +114,42 @@ function ProgressBeacon({ store }: { store: SessionStore }) {
 	return <span hidden {...leaveBeaconMark(useStore(store, (state) => state.beacon))} />;
 }
 
+type MeterProps = { label: string; done: number; total: number };
+
+export function Meter({ counted, ...props }: MeterProps & { counted?: boolean }) {
+	const session = use(SessionContext);
+	return session && counted === false ? <SessionMeter store={session.store} {...props} /> : <MeterBar {...props} />;
+}
+
+function SessionMeter({ store, ...props }: MeterProps & { store: SessionStore }) {
+	const read = useStore(store, (state) => state.done);
+	return <MeterBar {...props} done={Math.min(props.total, props.done + (read ? 1 : 0))} />;
+}
+
+function MeterBar({ label, done, total }: MeterProps) {
+	const width = total === 0 ? 0 : Math.round((done / total) * 100);
+	return (
+		<div className="rounded-md bg-surface-2 p-3.5">
+			<div className="flex items-center justify-between gap-3 text-sm">
+				<span className="text-text-2">{label}</span>
+				<span className="font-medium text-ink">
+					{done} of {total}
+				</span>
+			</div>
+			<div
+				className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface"
+				role="progressbar"
+				aria-valuemin={0}
+				aria-valuemax={total}
+				aria-valuenow={done}
+				aria-label={label}
+			>
+				<div className="h-full bg-ink" style={{ width: `${width}%` }} />
+			</div>
+		</div>
+	);
+}
+
 export function ArticleTools() {
 	const { store, exporting, exportAs } = useSession();
 	const marked = useStore(store, (state) => state.marked);

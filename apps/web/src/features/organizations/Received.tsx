@@ -1,7 +1,7 @@
 "use client";
 
 import { answerReceivedInvitationRequest } from "@everyfield/contracts/organizations";
-import { ChurchIcon, HierarchyIcon } from "@hugeicons/core-free-icons";
+import { ChurchIcon, HierarchyIcon, UserIcon } from "@hugeicons/core-free-icons";
 import { Button, CardIcon, ConfirmDialog } from "@everyfield/ui/controls";
 import { useState } from "react";
 import { formatDay } from "../../components/dates.ts";
@@ -85,7 +85,13 @@ export function ReceivedList({
 						<li key={id} className="border-t border-line py-3.5 first:border-t-0">
 							<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 								<CardIcon
-									icon={request.pair.kind === "sending_church" ? HierarchyIcon : ChurchIcon}
+									icon={
+										request.pair.kind === "sending_church"
+											? HierarchyIcon
+											: request.pair.kind === "discovery"
+												? UserIcon
+												: ChurchIcon
+									}
 									tone="amber"
 									size={36}
 								/>

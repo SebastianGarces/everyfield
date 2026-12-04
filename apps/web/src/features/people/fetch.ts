@@ -9,6 +9,8 @@ export const loadPeopleView = async (search: string) => {
 	return "status" in r ? null : r;
 };
 export const reloadPerson = (personId: string) => get("person", { personId });
+export const findDuplicates = (contact: { displayName: string; email?: string; phone?: string }) =>
+	get("duplicates", contact);
 export const statusWarnings = (personId: string) => get("warnings", { personId });
 export const loadActivities = (personId: string, page = 1) => get("activities", { personId, page });
 export const loadColumn = (query: Record<string, unknown>, column: ColumnValue, page: number) =>

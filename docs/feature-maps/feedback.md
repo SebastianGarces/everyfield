@@ -51,7 +51,7 @@ agent-browser find role dialog text --name "Send feedback" --exact
 
 States:
 
-- **open**: dialog "Send feedback"; radio "Idea"; textbox "What would make this better?". As `owner`, on the QA seed:
+- **open**: dialog "Send feedback"; radio "Idea"; textbox "What would you like to tell us?". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/feedback"
@@ -60,7 +60,7 @@ agent-browser find role button click --name "Send feedback" --exact
 agent-browser wait --load networkidle
 agent-browser find role dialog text --name "Send feedback" --exact
 agent-browser find role radio text --name "Idea" --exact
-agent-browser find role textbox text --name "What would make this better?" --exact
+agent-browser find role textbox text --name "What would you like to tell us?" --exact
 ```
 
 #### feedback.dialog#send
@@ -75,6 +75,8 @@ Send saves the feedback as the author's own; Sent feedback then lists it.
 - Browser, behavior proof (acts and checks the result), from state open:
 
 ```bash
+agent-browser find role radio click --name "Idea" --exact
+agent-browser wait --load networkidle
 agent-browser find label "What would make this better?" fill "Map feedback idea"
 agent-browser find role button click --name "Send" --exact
 agent-browser wait --load networkidle
@@ -127,6 +129,8 @@ agent-browser find role heading text --name "You have not sent feedback yet" --e
 agent-browser open "$ORIGIN/feedback"
 agent-browser wait --load networkidle
 agent-browser find role button click --name "Send feedback" --exact
+agent-browser wait --load networkidle
+agent-browser find role radio click --name "Idea" --exact
 agent-browser wait --load networkidle
 agent-browser find label "What would make this better?" fill "Map member idea"
 agent-browser find role button click --name "Send" --exact
@@ -188,6 +192,8 @@ States:
 agent-browser open "$ORIGIN/feedback"
 agent-browser wait --load networkidle
 agent-browser find role button click --name "Send feedback" --exact
+agent-browser wait --load networkidle
+agent-browser find role radio click --name "Idea" --exact
 agent-browser wait --load networkidle
 agent-browser find label "What would make this better?" fill "Map triage idea"
 agent-browser find role button click --name "Send" --exact

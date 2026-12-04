@@ -8,6 +8,7 @@ import * as c from "../../../packages/contracts/src/intelligence/index.ts";
 import {
 	createAssessmentJob,
 	createAssessments,
+	createFacts,
 	runAssessmentBatch,
 } from "../../../packages/domain/src/intelligence/index.ts";
 import { commitments, peopleWriter } from "../../../packages/domain/src/people/index.ts";
@@ -99,6 +100,24 @@ test("a never-assessed plant: the next tick queues its first assessment unasked;
 	const run = (await runs(p))[0]!;
 	assert.deepEqual([run.outcome, run.demand], ["published", "time"]);
 	assert.equal((await c0.one(sql`SELECT count(*)::int AS n FROM notice WHERE tenant_id=${p.id}`)).n, 0, "no notice");
+});
+
+test("a church plant still in onboarding gets no assessment; once it finishes onboarding at Phase 4, its first assessment is a Phase 4 one and is not out of date", async () => {
+	clockMs = Date.now();
+	const p = await c0.plant("Cole Creek Church");
+	await c0.admin.execute(sql`UPDATE plant SET onboarding_completed_at=NULL WHERE id=${p.id}`);
+	await job.scheduleAssessments(c0.db);
+	await drain();
+	assert.deepEqual(await runs(p), [], "no assessment while onboarding is open");
+	await c0.admin.execute(
+		sql`UPDATE plant SET phase=4,onboarding_completed_at=clock_timestamp(),revision=revision+1 WHERE id=${p.id}`,
+	);
+	await job.scheduleAssessments(c0.db);
+	await drain();
+	const v = await view(p);
+	assert.deepEqual([v.current?.phase, v.currentPhase, v.newest], [4, 4, null]);
+	const since = ok(await createFacts({ clock }).readFactsSinceRun(c0.db, p.actor, {}));
+	assert.equal(since.outOfDateRunId, null);
 });
 
 test("a new committed adult publishes a new assessment dated after the change; the earlier one is unchanged; a failed write, an exact retry, a no-op and an unrelated field queue no run", async () => {

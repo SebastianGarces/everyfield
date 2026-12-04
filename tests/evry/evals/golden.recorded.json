@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:17.720Z",
+	"recordedAt": "2026-11-09T15:00:24.362Z",
 	"spend": {
 		"newCalls": 2,
-		"newMicroUsd": 6962,
-		"allCalls": 2509,
-		"allMicroUsd": 9313559
+		"newMicroUsd": 7059,
+		"allCalls": 2511,
+		"allMicroUsd": 9320618
 	},
 	"calls": {
 		"001425b07c4d9b53": {
@@ -78926,6 +78926,116 @@
 				"output": 176
 			}
 		},
+		"756817c92d9c2935": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0461d44a87ca4d9e016b124c5bcd7887d2ba523c3cf03e4fae",
+					"timestamp": "2026-12-04T05:15:08.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0461d44a87ca4d9e016b124c5ce5e487d2a7e57a4c81db9ce6:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0461d44a87ca4d9e016b124c5ce5e487d2a7e57a4c81db9ce6"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0461d44a87ca4d9e016b124c5ce5e487d2a7e57a4c81db9ce6:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0461d44a87ca4d9e016b124c5ce5e487d2a7e57a4c81db9ce6"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0461d44a87ca4d9e016b124c5cee5c87d29a078f097b1bb434",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0461d44a87ca4d9e016b124c5cee5c87d29a078f097b1bb434",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0461d44a87ca4d9e016b124c5cee5c87d29a078f097b1bb434",
+					"delta": "The assessment before the latest was measured **Nov 9, 2026**, in **Phase 1**. Its summary said: “This looks at your launch progress in Phase 1. The main thing to look at now: finish guest follow-up from the vision meeting.”\n\n**Findings**\n- **Focus — Watch:** “Follow-up timing isn't measured yet. You might finish calling the guests from your last Vision meeting.”\n- **Supporting — Watch:** “No prayer rhythm is recorded yet. You might ask your team when to meet to pray.”\n- **Supporting — Worth knowing:** “No required training is assigned yet, so training progress is unknown.”\n- **Positive — Going well:** “The newest adult commitment was 5 days ago, and 1 adult committed in the last 28 days.”\n- **Positive — Going well:** “Your last Vision meeting was on Thu, Nov 5, 2026, 4 days ago. The rhythm aims for one every 14 days.”\n\n**Scorecard standings:** Vision Casting—Watch; Shared Ownership—Watch; Critical Mass—Strength; Core Group Cohesion—Not raised; Prayer—Watch; Generosity & Financial Readiness—Not enough evidence; Emerging Leadership—Not raised; Comprehensive Training—Noted.\n\n**Phase exit criteria:** 30 committed adults—Unknown; Growth still moving—Met; Launch funding viable—Unknown; Worship leader identified—Met; Geographic area set—Unknown."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0461d44a87ca4d9e016b124c5cee5c87d29a078f097b1bb434",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0461d44a87ca4d9e016b124c5cee5c87d29a078f097b1bb434",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 66467,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 66464
+						},
+						"outputTokens": {
+							"total": 411,
+							"text": 298,
+							"reasoning": 113
+						},
+						"raw": {
+							"input_tokens": 66467,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 66464,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 66464,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 411,
+							"output_tokens_details": {
+								"reasoning_tokens": 113
+							},
+							"total_tokens": 66878
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0461d44a87ca4d9e016b124c5bcd7887d2ba523c3cf03e4fae",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 66467,
+				"output": 411
+			}
+		},
 		"757da125b357fe7a": {
 			"kind": "stream",
 			"parts": [
@@ -117922,6 +118032,25 @@
 			"usage": {
 				"input": 293,
 				"output": 214
+			}
+		},
+		"af74914c9a42f029": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"adequate\",\"reason\":\"It’s clear and professional, but the detailed findings and scorecard make it longer than needed for a brief question.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It identifies guest follow-up as the main focus and provides the assessment details, but doesn’t suggest a next step in Evry.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0e72861ef8efcae1016b124c60462087d2b780f6a308f9e2aa",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 568,
+				"output": 298
 			}
 		},
 		"af91f3e49bec5d5b": {
