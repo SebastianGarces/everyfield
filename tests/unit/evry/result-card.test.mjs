@@ -1085,6 +1085,32 @@ test("INV-result-card-tasks: an empty task list names the filter that matched no
 	assert.deepEqual(missing.facts, ["This task is not available, or you can't see it."]);
 });
 
+test("INV-communication-preview-card: Who it reaches counts the people who get the email, not the rows", () => {
+	const meeting = {
+		kind: "meeting",
+		id: H,
+		label: "Vision Night",
+		fields: { startsAt: null, type: "vision_meeting", place: null },
+	};
+	const leo = { kind: "person", id: P1, label: "Leo Pratt", fields: { leftOut: "no_address" } };
+	const sara = { kind: "person", id: P2, label: "Sara Nunez", fields: { leftOut: "unsubscribed" } };
+	const header = (people) =>
+		cardView(
+			"communication.preview",
+			result("communication.preview", [meeting, ...people], { total: people.length }),
+			null,
+		).summary;
+	assert.equal(header([leo, sara]), "0 people get it");
+	assert.equal(header([leo, { ...sara, fields: { leftOut: null } }]), "1 person gets it");
+	assert.equal(
+		header([
+			{ ...leo, fields: { leftOut: null } },
+			{ ...sara, fields: { leftOut: null } },
+		]),
+		"2 people get it",
+	);
+});
+
 test("INV-communication-preview-card: the meeting reads as a weekday, date and clock time, and a blocked address is left out", () => {
 	const meeting = {
 		kind: "meeting",

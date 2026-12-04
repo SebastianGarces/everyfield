@@ -30,6 +30,7 @@ export const undoneToast = (n: number) =>
 export type Loaded<T> = { status: "ok"; value: T } | { status: "denied" } | Lost;
 
 export const phaseText = (phase: number) => `Phase ${phase} · ${SHORT_NAME[phase] ?? ""}`;
+export const phaseShort = (phase: number) => SHORT_NAME[phase] ?? `Phase ${phase}`;
 
 const ROLE_TEXT = { owner: "Owner", admin: "Admin", member: "Member" } as const;
 

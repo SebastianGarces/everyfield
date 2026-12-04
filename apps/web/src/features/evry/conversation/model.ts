@@ -307,8 +307,34 @@ export type Turn = {
 	end: TurnEnd | null;
 };
 
+const strings = (value: unknown): string[] =>
+	typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
+
+function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block[] {
+	const reads = blocks.filter((b) => b.kind === "result");
+	const card = (b: (typeof reads)[number]) =>
+		JSON.stringify([
+			b.operation,
+			b.result.status,
+			b.result.rows.map((r) => [r.kind, r.id]),
+			b.result.rows.length ? null : (inputs.get(b.sequence) ?? null),
+		]);
+	const hidden = new Set(
+		reads.filter((b, n) => {
+			const later = reads.slice(n + 1);
+			const ids = new Set(b.result.rows.map((r) => r.id));
+			return (
+				later.some((l) => strings(inputs.get(l.sequence)).some((s) => ids.has(s))) ||
+				later.some((l) => card(l) === card(b))
+			);
+		}),
+	);
+	return blocks.filter((b) => b.kind !== "result" || !hidden.has(b));
+}
+
 export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Record<string, string>> = {}): Turn[] {
 	const turns = new Map<string, Turn>();
+	const inputs = new Map<number, unknown>();
 	for (const e of events) {
 		const id = e.turnId ?? `event-${e.sequence}`;
 		let turn = turns.get(id);
@@ -338,7 +364,8 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 						proposalId: e.body.result.proposalId,
 						target: e.body.result.rows[0]?.label ?? null,
 					});
-				else
+				else {
+					inputs.set(e.sequence, e.body.input);
 					turn.blocks.push({
 						kind: "result",
 						sequence: e.sequence,
@@ -346,12 +373,14 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 						result: e.body.result,
 						originalTotal: e.body.originalTotal ?? null,
 					});
+				}
 				break;
 			case "status":
 				turn.end = { state: e.body.state, reason: e.body.reason, error: e.body.error ?? null };
 				break;
 		}
 	}
+	for (const turn of turns.values()) turn.blocks = answering(turn.blocks, inputs);
 	for (const turn of turns.values()) {
 		const streamed = live[turn.id];
 		if (!streamed || turn.end) continue;

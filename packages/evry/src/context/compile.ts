@@ -123,6 +123,8 @@ const residencyRule = (residency: Residency) =>
 	residency
 		? `\nWhen the user asks about a residency, such as their program, milestones, meetings, director, feedback or notes, or another resident, or asks to mark a milestone done, call no tool, prepare nothing and reply: ${RESIDENCY_RULES[residency]}`
 		: "";
+export const UNANSWERED =
+	"(No answer to this message was kept: it stopped before it finished or is no longer shown. It is closed. Answer only the newest message, and answer this one again only if that message asks for it.)";
 const SETUP_RULE = "Only the Owner who is setting up this church can answer its setup questions or finish its setup.";
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
@@ -724,12 +726,18 @@ export function compileContext(input: {
 	emptyChurch?: boolean;
 }) {
 	const turns: ModelMessage[] = [];
+	const close = () => {
+		if (turns.at(-1)?.role === "user") turns.push({ role: "assistant", content: UNANSWERED });
+	};
 	for (const e of input.history) {
-		if (e.kind === "user_message" && typeof e.body.text === "string")
+		if (e.kind === "user_message" && typeof e.body.text === "string") {
+			close();
 			turns.push({ role: "user", content: scrub(e.body.text) });
+		}
 		if (e.kind === "status" && typeof e.body.text === "string" && e.body.text)
 			turns.push({ role: "assistant", content: scrub(e.body.text) });
 	}
+	close();
 	const refs = input.references.slice(0, LIMITS.references);
 	const goal = input.launchTeamGoal ?? null;
 	const guidance =

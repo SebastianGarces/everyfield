@@ -106,6 +106,71 @@ test("AC:GAP-EVR-405 INV-turns: text and cards keep their saved order and a with
 	assert.equal(turn.blocks[2].withheld, true);
 });
 
+const read = (sequence, operation, rows, input = {}) => ({
+	sequence,
+	turnId: T,
+	kind: "tool_result",
+	body: {
+		operation,
+		input,
+		result: {
+			operation,
+			status: rows.length ? "available" : "not_found",
+			rows,
+			total: rows.length,
+			page: 1,
+			next: null,
+			completeness: "complete",
+			exclusions: [],
+		},
+	},
+	createdAt: at,
+});
+const casey = { kind: "person", id: "p1", label: "Casey Brooks", fields: { leftOut: null } };
+const sam = { kind: "person", id: "p2", label: "Sam Lee", fields: { leftOut: "no_address" } };
+const cardsOf = (events) =>
+	turnsOf(events)[0]
+		.blocks.filter((b) => b.kind === "result")
+		.map((b) => b.sequence);
+
+test("INV-answer-cards: a repeated identical read shows one card, the latest, in the same answer", () => {
+	const preview = (sequence, subject) =>
+		read(sequence, "communication.preview", [casey, sam], { subject, audience: { groups: ["prospects"] } });
+	assert.deepEqual(cardsOf([ask(1), preview(2, "Vision Night"), preview(3, "You're invited: Vision Night")]), [3]);
+	assert.deepEqual(cardsOf([ask(1), read(2, "people.getPerson", [casey]), read(3, "people.getPerson", [sam])]), [2, 3]);
+	assert.deepEqual(
+		cardsOf([
+			ask(1),
+			read(2, "people.listPeople", [], { stage: "prospect" }),
+			read(3, "people.listPeople", [], { stage: "guest" }),
+		]),
+		[2, 3],
+		"two empty reads that asked different things both answer",
+	);
+});
+
+test("INV-answer-cards: a read made only to look up ids for a later read shows no card", () => {
+	const events = [
+		ask(1, "What has Casey done lately?"),
+		read(2, "people.searchPeople", [casey], { query: "Casey" }),
+		read(3, "people.getActivities", [], { personId: "p1" }),
+	];
+	assert.deepEqual(cardsOf(events), [3]);
+	assert.deepEqual(
+		cardsOf([
+			ask(1),
+			read(2, "people.listPeople", [casey, sam]),
+			read(3, "communication.preview", [casey], { audience: { personIds: ["p1"] } }),
+		]),
+		[3],
+	);
+	assert.deepEqual(
+		cardsOf([ask(1), read(2, "people.listPeople", [casey, sam]), read(3, "meetings.list", [], { window: "upcoming" })]),
+		[2, 3],
+		"an unrelated later read keeps the earlier card",
+	);
+});
+
 test("INV-retry: only the last turn that did not complete, with no run active and no final refusal", () => {
 	const failed = (code, retry) =>
 		end(2, { state: "failed", reason: "failed", error: { code, correlationId: "x", retry, outcome: "refused" } });
