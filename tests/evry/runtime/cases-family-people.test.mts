@@ -737,3 +737,42 @@ test("AC:EVRY-FAMILY-PEOPLE-CORE three own people keep identity, stage, order an
 	await c.failedWrite(again, "person_merge");
 	assert.equal((await row(twin)).state, "merged");
 });
+
+test("INV-privacy: the stage-move preview reads the same to a Member whether or not an interview or 4 C's assessment exists, and unchanged to Owners and Admins", async () => {
+	await w.at(NOW);
+	const c = await w.church();
+	const member = await w.seated(c.P, "member");
+	const owner = await w.seated(c.P, "owner");
+	const ana = await c.person("Ana Rivera");
+	const daniel = await c.person("Daniel Cruz", { stage: "interviewed" });
+	await w.apply(c.A, "people.createInterview", { personId: daniel, ...INTERVIEW });
+	const reminders = async (who: typeof member, personId: string) =>
+		String(rowsOf(await w.look(who, "people.getStatusWarnings", { personId, stage: "leader" }))[0].fields.reminders);
+	const shared = [
+		"No current commitment is recorded for this person.",
+		"Only an Owner or Admin can move people between stages.",
+	];
+	assert.deepEqual((await reminders(member, ana)).split("\n"), [
+		"Skips 5 stages: Attendee, Following up, Interviewed, Core group, Launch team",
+		...shared,
+	]);
+	assert.deepEqual((await reminders(member, daniel)).split("\n"), [
+		"Skips 2 stages: Core group, Launch team",
+		...shared,
+	]);
+	for (const who of [c.A, owner]) {
+		assert.deepEqual((await reminders(who, ana)).split("\n"), [
+			"Skips 5 stages: Attendee, Following up, Interviewed, Core group, Launch team",
+			"No 4 C's assessment is recorded for this person.",
+			"No interview is recorded for this person.",
+			"No current commitment is recorded for this person.",
+			"These are reminders from the records. You can still move the person.",
+		]);
+		assert.deepEqual((await reminders(who, daniel)).split("\n"), [
+			"Skips 2 stages: Core group, Launch team",
+			"No 4 C's assessment is recorded for this person.",
+			"No current commitment is recorded for this person.",
+			"These are reminders from the records. You can still move the person.",
+		]);
+	}
+});

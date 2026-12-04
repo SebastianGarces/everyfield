@@ -133,7 +133,9 @@ const changeStatus = reviewed({
 	input: changeStatusInput,
 	async review(actor, value, context) {
 		const found = await gatedTransaction(context.db, (tx) => stageWarnings(tx, actor, value.personId));
-		const lines = found ? moveWarningLines(moveWarnings(found.person.stage, value.stage, found.warnings)) : [];
+		const lines = found
+			? moveWarningLines(moveWarnings(found.person.stage, value.stage, found.warnings), ownerOrAdmin(actor))
+			: [];
 		const notes = lines.length ? sql`||jsonb_build_object('notes',${JSON.stringify(lines)}::jsonb)` : sql``;
 		const handoffs = sql`CASE WHEN p.stage IN ${core} AND ${value.stage}::text NOT IN ${core} THEN ${openTasks} ELSE '[]'::jsonb END`;
 		return sql`SELECT jsonb_build_object('target',${person},'changes',
