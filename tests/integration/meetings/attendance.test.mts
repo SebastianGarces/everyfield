@@ -1054,9 +1054,11 @@ test("a meeting's summary counts invited guests without walk-ins, as the meeting
 
 	ok(await walkIn(lone, "Door"));
 	assert.deepEqual(await counts(lone), [0, 0], "a meeting with only a walk-in has no invited guests");
-	const listed = [];
-	for (let page: number | null = 1; page !== null; ) {
-		const shown = ok(await read(owner, meetingsReader.list, { page, limit: 100 }));
+	const listed: { id: string; guestCount: number; confirmedCount: number }[] = [];
+	for (let page: number | null = 1; page !== null;) {
+		const shown: { items: typeof listed; next: number | null } = ok(
+			await read(owner, meetingsReader.list, { page, limit: 100 }),
+		);
 		listed.push(...shown.items);
 		page = shown.next;
 	}
