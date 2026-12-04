@@ -47,7 +47,13 @@ test("an org article listed in Wiki shows its section name and summary, not the 
 });
 
 test("the Wiki groups Phase 4 articles under Pre-launch, spelled as the Overview spells it", () => {
-	const article = { articleId: "a4", title: "Pre-Launch Services", slug: "pre-launch-services", phase: 4, hidden: false };
+	const article = {
+		articleId: "a4",
+		title: "Pre-Launch Services",
+		slug: "pre-launch-services",
+		phase: 4,
+		hidden: false,
+	};
 	const groups = treeGroups(treeModel([{ name: "Journey 4", articles: [article] }], new Set()));
 	assert.deepEqual(
 		groups.map((g) => g.label),

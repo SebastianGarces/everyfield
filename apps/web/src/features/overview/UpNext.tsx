@@ -162,8 +162,8 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				<div className="mb-4 rounded-md bg-green-50 px-4 py-3.5">
 					<h3 className="text-[15px] font-semibold text-ink">{current} looks ready</h3>
 					<p className="mt-1 text-md text-text-2 text-pretty">
-						Every sign for {current} shows Met. Moving to {phaseShort(ready.next.phase)} is your call, whenever it
-						feels right. Nothing changes until you do.
+						Every sign for {current} shows Met. Moving to {phaseShort(ready.next.phase)} is your call, whenever it feels
+						right. Nothing changes until you do.
 					</p>
 					<div className="mt-3 flex flex-wrap gap-2">
 						<IntentLink href={JOURNEY} className={buttonVariants({ variant: "primary", size: "sm" })}>
@@ -177,9 +177,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 			) : null}
 			{data.moved && steps.length ? (
 				<div className="mb-2 text-md">
-					<p className="font-medium text-ink">
-						You&apos;re now in {current}. Here are the first steps for this phase.
-					</p>
+					<p className="font-medium text-ink">You&apos;re now in {current}. Here are the first steps for this phase.</p>
 					<IntentLink href="/tasks" className={`mt-0.5 inline-block text-sm ${LINK}`}>
 						Want the whole list at once? Add a phase checklist from Tasks.
 					</IntentLink>

@@ -15,13 +15,7 @@ import {
 	PageHeader,
 	StatePanel,
 } from "@everyfield/ui/controls";
-import {
-	articlePath,
-	humanCredit,
-	stepsAround,
-	type Step,
-	wikiSectionName,
-} from "@everyfield/contracts/wiki";
+import { articlePath, humanCredit, stepsAround, type Step, wikiSectionName } from "@everyfield/contracts/wiki";
 import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";

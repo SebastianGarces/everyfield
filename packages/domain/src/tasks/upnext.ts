@@ -337,9 +337,7 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 					handled: steps.length === 0 && (row.recent ?? 0) > 0,
 					moved: Boolean(row.moved) && steps.length > 0,
 					ready: isReady && next ? { next: { phase: next.phase, name: next.name } } : null,
-					catchUp: row.earlier?.length
-						? { intro: !row.catch_up_dismissed && Boolean(row.catch_up_open) }
-						: null,
+					catchUp: row.earlier?.length ? { intro: !row.catch_up_dismissed && Boolean(row.catch_up_open) } : null,
 				});
 			});
 		},

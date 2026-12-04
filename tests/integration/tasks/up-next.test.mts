@@ -152,7 +152,10 @@ test("AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article or
 	assert.deepEqual(first.map((n) => n.recipient_id).sort(), [c.owner.id, c.admin.id].sort());
 	assert.deepEqual(
 		first.map((n) => [n.title, n.safe_body]),
-		[0, 1].map(() => ["New steps for Core Group Development", "A few suggested steps are ready in Up next. Add what fits."]),
+		[0, 1].map(() => [
+			"New steps for Core Group Development",
+			"A few suggested steps are ready in Up next. Add what fits.",
+		]),
 	);
 	await aWeekPasses(c.w);
 	await release(c.w);
@@ -816,7 +819,10 @@ test("AC:UPNEXT-FIND-010 notices for a brought-forward release keep their wordin
 	const told = await notices(c.w);
 	assert.deepEqual(
 		told.map((n) => [n.title, n.safe_body]),
-		[0, 1].map(() => ["New steps for Core Group Development", "A few suggested steps are ready in Up next. Add what fits."]),
+		[0, 1].map(() => [
+			"New steps for Core Group Development",
+			"A few suggested steps are ready in Up next. Add what fits.",
+		]),
 	);
 	assert.doesNotMatch(JSON.stringify(told), /prayer|intelligence|attention|watch/i);
 	assert.equal(refused(await upNext(c.member)).code, "unavailable");
