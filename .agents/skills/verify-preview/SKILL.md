@@ -60,8 +60,8 @@ start. These rules apply to every role that opens a browser.
   click --name "Save changes" && wait --fn "document.body.innerText.includes('Provo')"`. Its `fill`
   does not check the result (a date or time input stays empty and it still prints done), and
   `screenshot --full` at 390 or 1440 comes out 375 or 1425 px wide when the page scrolls.
-- Stop only processes you started, by PID or process group. Never stop processes by a name
-  pattern (`pkill chrome`, `killall`): other agents' browsers run on the same machine.
+- Stop only processes you started, by PID or process group: other agents' browsers run on the
+  same machine.
 - Before you end, none of your browsers or agent-browser sessions may still be running.
 
 Install the pinned tools once per machine. Video needs `ffmpeg` on `PATH`.

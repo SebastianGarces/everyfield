@@ -54,6 +54,10 @@ heavy = [
   "env *pnpm build", "env *pnpm build *", "env *pnpm * build", "env *pnpm * build *",
   "npx *pnpm build", "npx *pnpm build *", "npx *pnpm * build", "npx *pnpm * build *",
   "corepack pnpm build", "corepack pnpm build *", "corepack pnpm * build", "corepack pnpm * build *",
+  "vercel*", "npx vercel*",
+  "docker run*postgres*", "docker run*pgvector*",
+  "pkill*", "killall*",
+  "drizzle-kit*", "*/drizzle-kit*", "npx *drizzle-kit*", "pnpm *drizzle-kit*", "corepack pnpm *drizzle-kit*",
 ]
 
 [policy]
