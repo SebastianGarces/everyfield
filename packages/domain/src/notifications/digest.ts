@@ -24,7 +24,7 @@ import type { Database } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import { defaultDigestCadence } from "@everyfield/contracts/settings";
 import { z } from "zod";
-import { readCatalog } from "../phases/catalog.ts";
+import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { RequestActor, deny, jsonValue, parse, readReply, seatAccess } from "./core.ts";
 
 function automatic(wall: string, zone: TimeZone): Instant {
@@ -227,7 +227,7 @@ export async function compilePlanterDigest(
 	const row = compiled(planterItem)
 		.extend({ up_next: z.number().int().nullable(), phase: z.number().int() })
 		.parse({ ...r.rows[0], lines: jsonValue(r.rows[0]?.lines) });
-	const phaseName = row.up_next ? (await readCatalog()).phases[row.phase]?.name : undefined;
+	const phaseName = row.up_next ? PHASE_NAME[row.phase] : undefined;
 	return {
 		live: row.live,
 		total: row.total,

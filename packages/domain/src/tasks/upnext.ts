@@ -1,6 +1,6 @@
 import { instant } from "@everyfield/contracts/common";
 import { LENSES, lensKey, type LensKey } from "@everyfield/contracts/intelligence";
-import { type CriterionStatus, type PhaseNumber } from "@everyfield/contracts/phases";
+import { type CriterionStatus, PHASE_NAME, type PhaseNumber } from "@everyfield/contracts/phases";
 import * as c from "@everyfield/contracts/tasks";
 import type { Database } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -101,9 +101,6 @@ export const earlierPhases = (plant: SQL) => sql`(SELECT coalesce(array_agg(DIST
 	WHERE t.plant_id=${plant} AND t.kind IN ('initial_declaration','movement')
 	AND NOT EXISTS(SELECT FROM phase_transition e WHERE e.plant_id=${plant} AND e.kind IN ('initial_declaration','movement')
 		AND (e.to_phase=g.n OR (e.kind='movement' AND e.from_phase=g.n))))`;
-const startedPhase = (plant: SQL) => sql`least(coalesce((SELECT t.to_phase FROM phase_transition t
-	WHERE t.plant_id=${plant} AND t.kind='initial_declaration' ORDER BY t.occurred_at LIMIT 1),1),
-	(SELECT min(t.to_phase) FROM phase_transition t WHERE t.plant_id=${plant} AND t.kind='movement'))`;
 export const openCatchUp = (plant: SQL, phases: SQL) => sql`SELECT s.key,s.ord,s.phase
 	FROM jsonb_to_recordset(${PLAN}::jsonb) s(key text,ord int,phase int) WHERE s.phase=ANY(${phases}::int[])
 	AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=${plant} AND t.step_key=s.key)
@@ -162,7 +159,7 @@ export async function releaseUpNext(
 }
 
 export async function notifyUpNext(db: Pick<Database, "execute">, limit = 50): Promise<number> {
-	const names = JSON.stringify(Object.fromEntries((await readCatalog()).phases.map((p) => [p.phase, p.name])));
+	const names = JSON.stringify({ ...PHASE_NAME });
 	const r = await db.execute(sql`WITH due AS MATERIALIZED (SELECT u.plant_id,u.notified,u.releases FROM up_next_plant u
 		WHERE u.releases>u.notified ORDER BY u.plant_id LIMIT ${limit} FOR UPDATE SKIP LOCKED),
 	rel AS (SELECT s.plant_id,s.release_number AS num,min(s.phase) AS phase,
@@ -246,7 +243,6 @@ const readRow = z.object({
 	dismissed: z.number().int().nullable(),
 	articles: z.array(z.unknown()),
 	earlier: z.array(z.number().int()).nullable(),
-	started: z.number().int().nullable(),
 	catch_up_open: z.boolean().nullable(),
 	catch_up_dismissed: z.boolean().nullable(),
 });
@@ -290,7 +286,7 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 		AND u.release_number=up.releases) AS moved,
 	up.dismissed_phase AS dismissed,
 	${sourcesJson(sql`SELECT v.article FROM vis v`)} AS articles,
-	ear.phases AS earlier, ${startedPhase(sql`pl.id`)} AS started,
+	ear.phases AS earlier,
 	EXISTS(${openCatchUp(sql`pl.id`, sql`ear.phases`)}) AS catch_up_open,
 	up.catch_up_dismissed_at IS NOT NULL AS catch_up_dismissed
 	FROM g LEFT JOIN pl ON true LEFT JOIN ear ON true LEFT JOIN up_next_plant up ON up.plant_id=pl.id`);
@@ -342,10 +338,7 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 					moved: Boolean(row.moved) && steps.length > 0,
 					ready: isReady && next ? { next: { phase: next.phase, name: next.name } } : null,
 					catchUp: row.earlier?.length
-						? {
-								started: phaseRefOf(catalog, row.started ?? phase),
-								intro: !row.catch_up_dismissed && Boolean(row.catch_up_open),
-							}
+						? { intro: !row.catch_up_dismissed && Boolean(row.catch_up_open) }
 						: null,
 				});
 			});

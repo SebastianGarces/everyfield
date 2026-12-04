@@ -152,7 +152,7 @@ test("AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article or
 	assert.deepEqual(first.map((n) => n.recipient_id).sort(), [c.owner.id, c.admin.id].sort());
 	assert.deepEqual(
 		first.map((n) => [n.title, n.safe_body]),
-		[0, 1].map(() => [`New steps for ${name}`, "A few suggested steps are ready in Up next. Add what fits."]),
+		[0, 1].map(() => ["New steps for Core Group Development", "A few suggested steps are ready in Up next. Add what fits."]),
 	);
 	await aWeekPasses(c.w);
 	await release(c.w);
@@ -323,6 +323,11 @@ test("AC:TARGET-TSK-010 a plant that started in Pre-launch and never moved keeps
 	assert.deepEqual([await shown(c.owner), (await released(c.w)).length], [first, 3]);
 	const view = ok(await upNext(c.owner));
 	assert.deepEqual([view.phase.phase, view.moved, view.later, view.handled], [4, false, 0, false]);
+	assert.deepEqual(
+		(await notices(c.w)).map((n) => n.title),
+		["New steps for Pre-launch", "New steps for Pre-launch"],
+		"the notice names the phase as the Overview does, with no launch window",
+	);
 });
 
 test("AC:TARGET-TSK-010 Launch Sunday set the first time releases the steps that wait on it, and a later date change releases nothing", async () => {
@@ -543,7 +548,7 @@ test("AC:TARGET-TSK-010 a Member sees no Up next and every Up next command refus
 });
 
 test("AC:TARGET-TSK-010 the planter digest carries one Up next line for steps released in its period", async () => {
-	const c = await church(1);
+	const c = await church(4);
 	const since = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 	const asOf = new Date(Date.now() + 60_000).toISOString();
 	const through = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
@@ -551,10 +556,9 @@ test("AC:TARGET-TSK-010 the planter digest carries one Up next line for steps re
 	assert.equal(before.upNext, null);
 	await release(c.w);
 	const digest = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, since });
-	const name = (await readCatalog()).phases[1]!.name;
-	assert.deepEqual(digest.upNext, { count: 3, phaseName: name });
+	assert.deepEqual(digest.upNext, { count: 3, phaseName: "Pre-launch" });
 	const text = renderPlanterDigest({ start: since, end: through, today: since, ...digest });
-	assert.deepEqual(text.lines, [`Up next: 3 new suggested steps for ${name}.`]);
+	assert.deepEqual(text.lines, ["Up next: 3 new suggested steps for Pre-launch."]);
 	const member = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.member.id, asOf, through, since });
 	assert.equal(member.live, false, "Members never get a planter digest");
 });
@@ -809,11 +813,10 @@ test("AC:UPNEXT-FIND-010 notices for a brought-forward release keep their wordin
 	const c = await church(1);
 	await assessed(c.w, 1, { attention: ["prayer"] });
 	await release(c.w);
-	const name = (await readCatalog()).phases[1]!.name;
 	const told = await notices(c.w);
 	assert.deepEqual(
 		told.map((n) => [n.title, n.safe_body]),
-		[0, 1].map(() => [`New steps for ${name}`, "A few suggested steps are ready in Up next. Add what fits."]),
+		[0, 1].map(() => ["New steps for Core Group Development", "A few suggested steps are ready in Up next. Add what fits."]),
 	);
 	assert.doesNotMatch(JSON.stringify(told), /prayer|intelligence|attention|watch/i);
 	assert.equal(refused(await upNext(c.member)).code, "unavailable");

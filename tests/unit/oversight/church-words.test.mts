@@ -371,6 +371,12 @@ test("AC:TARGET-IDN-023 a plant's Guided steps read Maya's copy in each state, c
 	const unset = await text(guided({ launchMilestones: null }));
 	assert.equal(unset.includes("Launch milestones"), false);
 
+	const prelaunch = await text(
+		guided({ phases: [{ phase: 4, name: "Pre-Launch (final three to four weeks)", done: 1, open: 2 }] }),
+	);
+	assert.ok(prelaunch.includes("Pre-launch · 1 done · 2 open"), "Pre-launch as the Overview spells it");
+	assert.equal(prelaunch.includes("three to four weeks"), false);
+
 	const none = await text(guided({ phases: [] }));
 	assert.ok(none.includes("No guided steps added yet.Launch milestones · 3 of 9 completed"));
 	for (const gone of ["Suggested by", "Open: added", " done · "]) assert.equal(none.includes(gone), false, gone);
