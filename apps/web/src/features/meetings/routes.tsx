@@ -21,7 +21,7 @@ import { CheckInScreen } from "./CheckInScreen.tsx";
 import { MeetingScreen } from "./MeetingScreen.tsx";
 import { MeetingsScreen } from "./MeetingsScreen.tsx";
 import { parseQuery, querySearch } from "./model.ts";
-import { RsvpScreen } from "./RsvpScreen.tsx";
+import { RsvpPreview, RsvpScreen } from "./RsvpScreen.tsx";
 import { canWrite } from "../../components/seat-role.ts";
 import { loadCheckIn, loadMeeting, loadMeetings, type Viewer } from "./server.ts";
 import { params } from "../../components/search-params.ts";
@@ -163,6 +163,13 @@ export const rsvpMetadata: Metadata = {
 	robots: { index: false, follow: false },
 	referrer: "no-referrer",
 };
+export const rsvpPreviewMetadata: Metadata = {
+	title: "Invitation preview",
+	robots: { index: false, follow: false },
+};
+export function RsvpPreviewPage() {
+	return <RsvpPreview />;
+}
 export async function RsvpPage({ params: route }: { params: Promise<{ token: string }> }) {
 	const raw = (await route).token;
 	const token = rsvpToken.safeParse(raw);

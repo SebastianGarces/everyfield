@@ -23,15 +23,15 @@ const meetingsFor = async (input: Record<string, unknown>) =>
 
 test("An invitation's meeting words list the next matching meeting first, then later ones, before any past meeting", async () => {
 	assert.deepEqual(await meetingsFor({ meetingWords: "vision night" }), [
-		[MEETINGS.thursday, "Vision Meeting #4", "Thu 2026-11-12 19:00"],
-		[MEETINGS.sunday, "Launch team orientation", "Sun 2026-11-15 16:00"],
-		[INTEREST_MEETING, "Interest meeting", "Thu 2026-11-19 18:30"],
+		[MEETINGS.thursday, "Vision Meeting #4", "Thu 2026-11-12 19:00 CT"],
+		[MEETINGS.sunday, "Launch team orientation", "Sun 2026-11-15 16:00 CT"],
+		[INTEREST_MEETING, "Interest meeting", "Thu 2026-11-19 18:30 CT"],
 	]);
 });
 
 test("With no upcoming match, the meeting words list past meetings latest first", async () => {
 	assert.deepEqual(await meetingsFor({ meetingWords: "vision", meetingOn: "2026-11-08" }), [
-		[MEETINGS.lastNight, "Vision Meeting #3", "Sun 2026-11-08 18:00"],
+		[MEETINGS.lastNight, "Vision Meeting #3", "Sun 2026-11-08 18:00 CT"],
 	]);
 	assert.deepEqual(
 		(await meetingsFor({ meetingWords: "rehearsal practice" })).map(([id]) => id),

@@ -117,6 +117,10 @@ export function statusView(status: MeetingStatus, startsAt: string, now: string)
 export function statusMoves(type: MeetingType, status: MeetingStatus): readonly MeetingStatus[] {
 	return targets(meetingStatusMachine, "meetings.changeStatus", status, { type });
 }
+export const statusSavedText = (title: string, to: MeetingStatus) =>
+	to === "cancelled"
+		? `${title} is cancelled. No one was notified, and its reminders will not go out.`
+		: `${title}: ${STATUS_ACTION[to].toLowerCase()} is saved.`;
 export const STATUS_ACTION: Record<MeetingStatus, string> = {
 	planning: "Back to planning",
 	ready: "Mark as ready",
@@ -176,6 +180,9 @@ export const CLASSIFICATION_LABEL: Record<Classification, string> = {
 	returning: "Returning",
 	core_group: "Core group",
 };
+export const classificationLabel = (k: Classification, n: number) =>
+	k === "first_time" && n !== 1 ? "First visits" : CLASSIFICATION_LABEL[k];
+export const classificationCount = (k: Classification, n: number) => `${n} ${classificationLabel(k, n).toLowerCase()}`;
 
 export const FACTORS: { key: Factor; label: string; hint: string }[] = [
 	{ key: "attendanceScore", label: "Attendance", hint: "The core group invited people actively" },
@@ -228,6 +235,7 @@ export function listRequest(q: MeetingsQuery) {
 		window: q.window,
 		types: q.type ? [q.type] : [],
 		statuses: q.status ? [q.status] : [],
+		heldOnly: q.status === "completed",
 		page: q.page,
 		limit: PAGE_SIZE,
 	};

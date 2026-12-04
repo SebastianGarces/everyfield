@@ -1,7 +1,14 @@
 import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { evaluationIssues } from "../../../apps/web/src/features/meetings/model.ts";
+import {
+	classificationCount,
+	DEFAULT_QUERY,
+	evaluationIssues,
+	listRequest,
+	statusSavedText,
+} from "../../../apps/web/src/features/meetings/model.ts";
+import { isRsvpPreview, renderPreview } from "../../../apps/web/src/features/communication/preview.ts";
 import { applyChange } from "../../../apps/web/src/features/meetings/page-state.ts";
 
 test("BUG-01aca6707: each issue maps to its factor, notes, reason or the dialog", () => {
@@ -48,4 +55,45 @@ test("INV-roster-projection: the update adds its people and removes guests by Pe
 		applyChange({ ...view, guests: null }, { kind: "roster", add: [added], removePersonIds: [] }).guests,
 		null,
 	);
+});
+
+test("attendance counts say first visit for one and first visits for zero or many; returning and core group never change", () => {
+	assert.equal(classificationCount("first_time", 0), "0 first visits");
+	assert.equal(classificationCount("first_time", 1), "1 first visit");
+	assert.equal(classificationCount("first_time", 2), "2 first visits");
+	assert.equal(classificationCount("returning", 1), "1 returning");
+	assert.equal(classificationCount("returning", 2), "2 returning");
+	assert.equal(classificationCount("core_group", 0), "0 core group");
+});
+
+test("cancelling a meeting says it is cancelled, that no one was notified and that its reminders stop", () => {
+	assert.equal(
+		statusSavedText("Vision Meeting #3", "cancelled"),
+		"Vision Meeting #3 is cancelled. No one was notified, and its reminders will not go out.",
+	);
+	assert.equal(statusSavedText("Vision Meeting #3", "ready"), "Vision Meeting #3: mark as ready is saved.");
+});
+
+test("the Completed filter lists only meetings that were held, and other filters do not narrow by occurrence", () => {
+	assert.equal(listRequest({ ...DEFAULT_QUERY, type: "vision_meeting", status: "completed" }).heldOnly, true);
+	assert.equal(listRequest({ ...DEFAULT_QUERY, status: "cancelled" }).heldOnly, false);
+	assert.equal(listRequest(DEFAULT_QUERY).heldOnly, false);
+});
+
+test("an invitation preview's RSVP button links to this app's RSVP preview page, the one link the preview frame opens", () => {
+	const origin = "https://app.everyfield.test";
+	const out = renderPreview({
+		bodyHtml: "<p>Come along.</p><p>{{rsvp_link}}</p>",
+		name: "Ana",
+		hasMeeting: true,
+		origin,
+		churchName: "Harvest Point",
+		mailingAddress: null,
+	});
+	assert.ok("html" in out, JSON.stringify(out));
+	const href = [...out.html.matchAll(/href="([^"]+)"/g)].map(([, h]) => h).find((h) => h.includes("/rsvp/"));
+	assert.equal(href, `${origin}/rsvp/preview`);
+	assert.equal(isRsvpPreview(new URL(href), origin), true);
+	assert.equal(isRsvpPreview(new URL("https://elsewhere.test/rsvp/preview"), origin), false);
+	assert.equal(isRsvpPreview(new URL(`${origin}/unsubscribe/preview`), origin), false);
 });

@@ -1,4 +1,4 @@
-import { dayText, type Lost } from "@everyfield/contracts/common";
+import { churchTime, dayText, type Lost } from "@everyfield/contracts/common";
 import type { catchUp, upNext } from "@everyfield/contracts/tasks";
 import type { z } from "zod";
 import type { ActivityEntry, PromptKey, SetupStep } from "@everyfield/contracts/dashboard";
@@ -83,15 +83,6 @@ export const PROMPT_TEXT: Record<PromptKey, { title: string }> = {
 	invite_team: { title: "Invite your team" },
 };
 
-export const churchTime = (instant: string, timeZone: string) =>
-	new Intl.DateTimeFormat("en-US", {
-		timeZone,
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-	}).format(new Date(instant));
-
 export type LaunchShown =
 	| { kind: "held"; date: string; attendance: number | null }
 	| { kind: "ahead"; days: number; date: string }
@@ -149,4 +140,4 @@ export function entryText(e: ActivityEntry): { title: string; href: string } {
 	}
 }
 export const entryByline = (e: ActivityEntry, timeZone: string) =>
-	`${e.actor?.displayName ?? "Everyfield"} · ${churchTime(e.at, timeZone)}`;
+	`${e.actor?.displayName ?? "Everyfield"} · ${churchTime(e.at, timeZone).replaceAll(" ", "\u00a0")}`;

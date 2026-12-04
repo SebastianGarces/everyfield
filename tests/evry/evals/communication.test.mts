@@ -251,7 +251,7 @@ async function checkFacts(c: Case, who: EvryActor, found: SourceRow[], answer: s
 		const meeting = found.find((r) => r.kind === "meeting");
 		assert.deepEqual(
 			[meeting?.label, meeting?.fields.startsAt, meeting?.fields.place],
-			["Vision Meeting #4", "Thu 2026-11-12 19:00", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"],
+			["Vision Meeting #4", "Thu 2026-11-12 19:00 CT", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"],
 		);
 	}
 	if (c.facts === "teams") {
@@ -399,11 +399,19 @@ test("INV-communication-preview-blocked: the preview leaves out a suppressed add
 	assert.equal(leftOut(checked)[BLOCKED_PROSPECT.name], "blocked");
 	assert.equal(leftOut(checked)["Casey Brooks"], "unsubscribed");
 	assert.equal(leftOut(checked)["Maria Santos"], null);
-	assert.deepEqual(checked.facts, { church: "Hope Fellowship", signOff: "Hope Fellowship" });
+	const gets = Object.values(leftOut(checked)).filter((reason) => reason === null).length;
+	assert.deepEqual(checked.facts, {
+		church: "Hope Fellowship",
+		signOff: "Hope Fellowship",
+		getsIt: gets,
+		leftOut: Object.keys(leftOut(checked)).length - gets,
+	});
 	assert.deepEqual(checked.exclusions, ["email addresses"]);
-	assert.equal(
-		checked.rows.find((x) => x.kind === "meeting")?.fields.place,
-		"Coffee shop, 1100 S Lamar Blvd, Austin, TX",
+	const meeting = checked.rows.find((x) => x.kind === "meeting")?.fields;
+	assert.deepEqual(
+		[meeting?.startsAt, meeting?.place],
+		["Thu 2026-11-12 19:00 CT", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"],
+		"the meeting time carries the church's time zone",
 	);
 	const unchecked = await invokeRead(db, owner, adapter("communication.preview"), input, null, undefined, null);
 	assert.equal(leftOut(unchecked)[BLOCKED_PROSPECT.name], null, "with no mail keys the block can't be checked");
@@ -437,7 +445,8 @@ test("INV-communication-reach-parity: Evry's preview and draft card count exactl
 		body: "Hi {{name}}, come to Vision Night.",
 		audience: { groups: ["prospects"] },
 	});
-	const people = (await read(owner, "communication.preview", input)).rows.filter((r) => r.kind === "person");
+	const previewed = await read(owner, "communication.preview", input);
+	const people = previewed.rows.filter((r) => r.kind === "person");
 	const getsIt = people.filter((r) => r.fields.leftOut === null).map((r) => r.label);
 	const leftOut = people
 		.filter((r) => r.fields.leftOut !== null && r.fields.leftOut !== ROUTED_CHILD)
@@ -446,6 +455,21 @@ test("INV-communication-reach-parity: Evry's preview and draft card count exactl
 	assert.equal(getsIt.length, messages.eligibleRecipients, "the preview's count is the Messages review number");
 	assert.deepEqual(getsIt.sort(), messages.recipients.map((r) => r.displayName).sort());
 	assert.deepEqual(leftOut, messagesLeftOut, "the same people are left out");
+	assert.deepEqual(
+		[previewed.facts?.getsIt, previewed.facts?.leftOut],
+		[messages.eligibleRecipients, messagesLeftOut.length],
+		"the counts Evry is given are the Messages review numbers",
+	);
+	const excluded = {
+		groups: [],
+		teamIds: [],
+		personIds: people.filter((r) => r.fields.leftOut !== null).map((r) => r.id),
+	};
+	const none = await read(owner, "communication.preview", {
+		subject: "You're invited: Vision Night",
+		body: "Hi {{name}}, come to Vision Night.",
+		audience: excluded,
+	});
 
 	const conversation = await createConversation(db, owner, { requestKey: randomUUID() });
 	await submitTurn(db, owner, conversation.id, { requestKey: randomUUID(), text: "hold this turn", references: [] });
@@ -472,6 +496,27 @@ test("INV-communication-reach-parity: Evry's preview and draft card count exactl
 			[shown.getsIt, shown.leftOut],
 			[messages.eligibleRecipients, messagesLeftOut.length],
 			"the draft card counts the same people as the Messages review",
+		);
+		const empty = await prepareProposal(
+			db,
+			owner,
+			lease,
+			conversation.id,
+			{
+				operation: "communication.saveDraft",
+				input: { subject: "Vision Night", body: "Hi {{name}}", audience: excluded },
+			},
+			mail,
+		);
+		assert.ok(empty);
+		const emptyShown = empty.review.changes.find((c) => c.field === "audience")?.after as {
+			getsIt: number;
+			leftOut: number;
+		};
+		assert.deepEqual(
+			[none.facts?.getsIt, none.facts?.leftOut, emptyShown.getsIt, emptyShown.leftOut],
+			[0, excluded.personIds.length, 0, excluded.personIds.length],
+			"when everyone is left out, Evry is told 0 get it, as the card says",
 		);
 	} finally {
 		await transaction(db, (tx) => finishClaim(tx, claim, { state: "succeeded" }));
