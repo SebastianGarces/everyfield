@@ -93,6 +93,18 @@ export function createInvitationService(config: InvitationConfig) {
 			resendAvailableAt: new Date((i.resent_at ?? i.created_at).getTime() + 60000).toISOString(),
 		});
 	}
+	function describedOf(i: Listed, selected: Owner, name: string | null) {
+		const p = pendingOf(i, selected, name);
+		return c.invitationDescriptionResult.parse({
+			status: p.status,
+			invitationId: p.invitationId,
+			subject: p.subject,
+			revision: p.revision,
+			inviterDescription: p.inviterDescription,
+			workspaceName: p.workspaceName,
+			expiresAt: p.expiresAt,
+		});
+	}
 	async function mail(tx: WriteTx, i: d.Invitation, cmd: d.Command, proof: MintedProof<"invitation">) {
 		const { selected, name } = await d.workspace(tx, i.tenant_id),
 			link = invitationLink(origin, proof);
@@ -254,16 +266,7 @@ export function createInvitationService(config: InvitationConfig) {
 			if (i.token_hash !== proof) d.deny("invitation_unavailable");
 			if (i.purpose === "residency_link") await activePerson(tx, i.tenant_id, residentOf(i));
 			if (await ownerHidden(tx, selected)) d.deny("invitation_unavailable");
-			const p = pendingOf(i, selected, name);
-			return c.invitationDescriptionResult.parse({
-				status: p.status,
-				invitationId: p.invitationId,
-				subject: p.subject,
-				revision: p.revision,
-				inviterDescription: p.inviterDescription,
-				workspaceName: p.workspaceName,
-				expiresAt: p.expiresAt,
-			});
+			return describedOf(i, selected, name);
 		}).catch((e) => {
 			if (e instanceof d.invitationRefusals.Refusal)
 				return c.invitationDescriptionResult.parse({ status: "unavailable" });
@@ -292,16 +295,7 @@ export function createInvitationService(config: InvitationConfig) {
 			});
 			d.current(i, tenant, now, "seats.acceptInvitation", "accepted");
 			if (await ownerHidden(tx, selected)) d.deny("invitation_unavailable");
-			const p = pendingOf(i, selected, name);
-			return c.invitationDescriptionResult.parse({
-				status: p.status,
-				invitationId: p.invitationId,
-				subject: p.subject,
-				revision: p.revision,
-				inviterDescription: p.inviterDescription,
-				workspaceName: p.workspaceName,
-				expiresAt: p.expiresAt,
-			});
+			return describedOf(i, selected, name);
 		}).catch((e) => {
 			if (e instanceof d.invitationRefusals.Refusal) return null;
 			throw e;
