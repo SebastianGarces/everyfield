@@ -2,7 +2,13 @@ import "../runs-in/render.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { wikiSectionName, type WikiArticle } from "../../../packages/contracts/src/wiki/index.ts";
+import {
+	findGroup,
+	treeGroups,
+	treeModel,
+	wikiSectionName,
+	type WikiArticle,
+} from "../../../packages/contracts/src/wiki/index.ts";
 import { listed } from "../../../apps/web/src/features/wiki/model.ts";
 
 const payload = JSON.parse(
@@ -38,4 +44,21 @@ test("an org article listed in Wiki shows its section name and summary, not the 
 	assert.equal(card.section, "Training");
 	assert.equal(card.excerpt, "How a coach walks with you.");
 	assert.doesNotMatch(JSON.stringify([card.section, card.slug]), new RegExp(training.id));
+});
+
+test("the Wiki groups Phase 4 articles under Pre-launch, spelled as the Overview spells it", () => {
+	const article = {
+		articleId: "a4",
+		title: "Pre-Launch Services",
+		slug: "pre-launch-services",
+		phase: 4,
+		hidden: false,
+	};
+	const groups = treeGroups(treeModel([{ name: "Journey 4", articles: [article] }], new Set()));
+	assert.deepEqual(
+		groups.map((g) => g.label),
+		["Phase 4 · Pre-launch"],
+	);
+	assert.equal(findGroup(groups, "Pre-launch")?.phase, 4);
+	assert.equal(groups[0]!.items[0]!.title, "Pre-Launch Services", "an article title keeps its own words");
 });

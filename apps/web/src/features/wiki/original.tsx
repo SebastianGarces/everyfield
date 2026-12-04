@@ -1,6 +1,7 @@
 "use client";
 
-import { ORIGINAL_ARTICLE_LIMIT, PHASE_NAME, organizationBodyFits } from "@everyfield/contracts/wiki";
+import { PHASE_NAME } from "@everyfield/contracts/phases";
+import { ORIGINAL_ARTICLE_LIMIT, organizationBodyFits } from "@everyfield/contracts/wiki";
 import { Button, ConfirmDialog, Field, InlineAlert, Input, Select, Textarea, toast } from "@everyfield/ui/controls";
 import { useRouter } from "next/navigation";
 import { useReducer, useRef, useState, useTransition } from "react";

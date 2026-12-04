@@ -55,6 +55,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 	const steps = data.steps.filter((s) => !gone.has(s.key));
 	const later = data.later + [...gone].filter(([key, c]) => c === "later" && shown.has(key)).length;
 	const plant = data.plantName;
+	const current = phaseShort(data.phase.phase);
 
 	async function undo(step: UpNextStep) {
 		const r = await answerUpNext(crypto.randomUUID(), step.key, "restore").catch(() => lost);
@@ -143,9 +144,9 @@ export function UpNextCard({ data }: { data: UpNext }) {
 						Starting partway through?
 					</h3>
 					<p className="mt-1 text-md text-text-2 text-pretty">
-						{plant} started in Everyfield in Phase {intro.started.phase}, {phaseShort(intro.started.phase)}. Steps from
-						earlier phases aren&apos;t in your tasks, so nothing from them is waiting on you. If it helps, Catch up lets
-						you mark what you&apos;ve already done and skip what doesn&apos;t fit.
+						{plant} is in Phase {data.phase.phase}, {current}. Steps from earlier phases aren&apos;t in your tasks, so
+						nothing from them is waiting on you. If it helps, Catch up lets you mark what you&apos;ve already done and
+						skip what doesn&apos;t fit.
 					</p>
 					<div className="mt-3 flex flex-wrap gap-2">
 						<IntentLink href={CATCH_UP_PATH} className={buttonVariants({ variant: "primary", size: "sm" })}>
@@ -159,9 +160,9 @@ export function UpNextCard({ data }: { data: UpNext }) {
 			) : null}
 			{ready ? (
 				<div className="mb-4 rounded-md bg-green-50 px-4 py-3.5">
-					<h3 className="text-[15px] font-semibold text-ink">{data.phase.name} looks ready</h3>
+					<h3 className="text-[15px] font-semibold text-ink">{current} looks ready</h3>
 					<p className="mt-1 text-md text-text-2 text-pretty">
-						Every sign for {data.phase.name} shows Met. Moving to {ready.next.name} is your call, whenever it feels
+						Every sign for {current} shows Met. Moving to {phaseShort(ready.next.phase)} is your call, whenever it feels
 						right. Nothing changes until you do.
 					</p>
 					<div className="mt-3 flex flex-wrap gap-2">
@@ -176,9 +177,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 			) : null}
 			{data.moved && steps.length ? (
 				<div className="mb-2 text-md">
-					<p className="font-medium text-ink">
-						You&apos;re now in {data.phase.name}. Here are the first steps for this phase.
-					</p>
+					<p className="font-medium text-ink">You&apos;re now in {current}. Here are the first steps for this phase.</p>
 					<IntentLink href="/tasks" className={`mt-0.5 inline-block text-sm ${LINK}`}>
 						Want the whole list at once? Add a phase checklist from Tasks.
 					</IntentLink>

@@ -110,7 +110,7 @@ test("AC:TARGET-TSK-010 a plant declared at Phase 3 gets no Phase 0-2 steps in U
 	);
 	assert.deepEqual(await tasksOf(c.w), []);
 	const names = (await readCatalog()).phases;
-	assert.deepEqual(view.catchUp, { started: { phase: 3, name: names[3]!.name }, intro: true });
+	assert.deepEqual([view.phase.phase, view.catchUp], [3, { intro: true }]);
 	assert.deepEqual(await listed(c.admin), [
 		[0, keysOf(0)],
 		[1, keysOf(1)],
@@ -121,22 +121,23 @@ test("AC:TARGET-TSK-010 a plant declared at Phase 3 gets no Phase 0-2 steps in U
 	assert.doesNotMatch(JSON.stringify(read), /\b(due|overdue|late|behind)\b/i);
 });
 
-test("AC:TARGET-TSK-010 a plant set up as Launch Sunday that moves back to Pre-launch gets a Catch up intro naming Pre-launch, before and after it moves forward again", async () => {
+test("AC:TARGET-TSK-010 a plant set up as Launch Sunday that moves back to Pre-launch and forward again keeps its Catch up intro on the current phase", async () => {
 	const c = await church();
 	await declare(c.owner, c.w, 5);
 	await release(c.w);
-	const names = (await readCatalog()).phases;
-	assert.deepEqual((await upNext(c.owner)).catchUp?.started, { phase: 5, name: names[5]!.name });
+	const first = await upNext(c.owner);
+	assert.deepEqual([first.phase.phase, first.catchUp], [5, { intro: true }]);
 	await move(c.owner, c.w, 4);
 	const back = await upNext(c.owner);
-	assert.deepEqual(back.catchUp, { started: { phase: 4, name: names[4]!.name }, intro: true });
+	assert.deepEqual([back.phase.phase, back.catchUp], [4, { intro: true }]);
 	assert.deepEqual(
 		(await listed(c.admin)).map(([p]) => p),
 		[0, 1, 2, 3],
 		"Catch up offers only the phases before Pre-launch",
 	);
 	await move(c.owner, c.w, 5);
-	assert.deepEqual((await upNext(c.admin)).catchUp?.started, { phase: 4, name: names[4]!.name });
+	const ahead = await upNext(c.admin);
+	assert.deepEqual([ahead.phase.phase, ahead.catchUp], [5, { intro: true }]);
 });
 
 test("AC:TARGET-TSK-010 a forward move past phases keeps the skipped phases' steps out of Up next through every later release", async () => {
@@ -157,7 +158,7 @@ test("AC:TARGET-TSK-010 a forward move past phases keeps the skipped phases' ste
 	);
 	assert.deepEqual(await tasksOf(c.w), []);
 	const view = await upNext(c.owner);
-	assert.equal(view.catchUp?.started.phase, 1, "the phase it started in Everyfield");
+	assert.deepEqual([view.phase.phase, view.catchUp], [4, { intro: true }]);
 	assert.deepEqual(
 		(await listed(c.owner)).map(([phase]) => phase),
 		[2, 3],
@@ -295,7 +296,7 @@ test("AC:TARGET-TSK-010 Not now hides the intro for every Owner and Admin, write
 	const c = await declaredAt3();
 	ok(await dismiss(c.owner));
 	assert.deepEqual((await upNext(c.admin)).catchUp?.intro, false);
-	assert.deepEqual((await upNext(c.owner)).catchUp?.started.phase, 3);
+	assert.deepEqual((await upNext(c.owner)).catchUp, { intro: false });
 	ok(await dismiss(c.admin));
 	assert.deepEqual([await tasksOf(c.w), await answers(c.w)], [[], []]);
 	assert.equal((await listed(c.owner)).length, 3);

@@ -44,6 +44,7 @@ import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LENSES } from "@everyfield/contracts/intelligence";
+import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { factText } from "../intelligence/assessment-model.ts";
 import { IntelligenceBody } from "./Intelligence.tsx";
 import {
@@ -615,7 +616,7 @@ function GuidedStepsCard({
 						{phases.length ? (
 							phases.map((p) => (
 								<li key={p.phase} className="py-2.5" data-phase={p.phase}>
-									<span className="font-medium text-ink">{p.name}</span>{" "}
+									<span className="font-medium text-ink">{PHASE_NAME[p.phase] ?? p.name}</span>{" "}
 									<span className="whitespace-nowrap">
 										· <span className="num">{p.done}</span> done
 									</span>{" "}

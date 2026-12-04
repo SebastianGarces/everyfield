@@ -1,14 +1,5 @@
 import type { SitePath } from "../identity/index.ts";
-
-export const PHASE_NAME = [
-	"Discovery",
-	"Core Group Development",
-	"Launch Team Formation",
-	"Training & Preparation",
-	"Pre-Launch",
-	"Launch Sunday",
-	"Post-Launch",
-] as const;
+import { PHASE_NAME } from "../phases/index.ts";
 
 export function articlePath(slug: string): SitePath {
 	if (!slug) return "/wiki";

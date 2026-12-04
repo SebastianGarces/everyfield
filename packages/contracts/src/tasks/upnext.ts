@@ -36,7 +36,7 @@ export const upNext = z.strictObject({
 	handled: z.boolean(),
 	moved: z.boolean(),
 	ready: z.strictObject({ next: phaseRef }).nullable(),
-	catchUp: z.strictObject({ started: phaseRef, intro: z.boolean() }).nullable(),
+	catchUp: z.strictObject({ intro: z.boolean() }).nullable(),
 });
 
 const upNextAnswer = z.enum(["add", "later", "decline", "restore"]);

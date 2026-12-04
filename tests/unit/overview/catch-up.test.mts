@@ -134,15 +134,16 @@ test("Not for us and Add on single steps use the one-step copy, and Add offers V
 });
 
 const PRE_LAUNCH = { phase: 4, name: "Pre-Launch (final three to four weeks)" };
-const upNext = (intro: boolean) => ({
+const LAUNCH_SUNDAY = { phase: 5, name: "Launch Sunday" };
+const upNext = (intro: boolean, phase: { phase: number; name: string } = PRE_LAUNCH) => ({
 	plantName: "Hope Church",
-	phase: PRE_LAUNCH,
+	phase,
 	steps: [],
 	later: 0,
 	handled: false,
 	moved: false,
 	ready: null,
-	catchUp: { started: PRE_LAUNCH, intro },
+	catchUp: { intro },
 });
 
 test("Up next shows the Catch up intro once, and Not now leaves the permanent link", async () => {
@@ -153,7 +154,7 @@ test("Up next shows the Catch up intro once, and Not now leaves the permanent li
 		view
 			.text()
 			.includes(
-				"Hope Church started in Everyfield in Phase 4, Pre-launch. Steps from earlier phases aren't in your tasks, so nothing from them is waiting on you. If it helps, Catch up lets you mark what you've already done and skip what doesn't fit.",
+				"Hope Church is in Phase 4, Pre-launch. Steps from earlier phases aren't in your tasks, so nothing from them is waiting on you. If it helps, Catch up lets you mark what you've already done and skip what doesn't fit.",
 			),
 	);
 	assert.ok(!view.text().includes("three to four weeks"), "no launch window the plant's real date can contradict");
@@ -172,6 +173,46 @@ test("Up next shows the Catch up intro once, and Not now leaves the permanent li
 	const none = await mount(UpNextCard, { data: { ...upNext(false), catchUp: null } });
 	assert.ok(!none.text().includes("Catch up"));
 	await none.unmount();
+});
+
+test("After Change phase moves a plant forward to Launch Sunday, the Catch up intro names Phase 5 and no phase it started in", async () => {
+	reset();
+	const view = await mount(UpNextCard, { data: upNext(true, LAUNCH_SUNDAY) });
+	const text = view.text();
+	assert.ok(text.includes("Hope Church is in Phase 5, Launch Sunday. Steps from earlier phases"), text);
+	assert.ok(!text.includes("started in"), text);
+	assert.ok(!text.includes("Phase 4"), text);
+	await view.unmount();
+});
+
+test("A plant moved back to Pre-launch reads You're now in Pre-launch, with no claim about weeks left", async () => {
+	reset();
+	const moved = { ...upNext(false), moved: true, catchUp: null, steps: [step("promote", "Promote the launch")] };
+	const view = await mount(UpNextCard, { data: moved });
+	const text = view.text();
+	assert.ok(text.includes("You're now in Pre-launch. Here are the first steps for this phase."), text);
+	assert.ok(!/weeks/.test(text), text);
+	await view.unmount();
+});
+
+test("The looks-ready card names Training and Pre-launch by their Overview names", async () => {
+	reset();
+	const ready = {
+		...upNext(false, { phase: 3, name: "Training & Preparation" }),
+		catchUp: null,
+		ready: { next: PRE_LAUNCH },
+	};
+	const view = await mount(UpNextCard, { data: ready });
+	const text = view.text();
+	assert.ok(text.includes("Training looks ready"), text);
+	assert.ok(
+		text.includes(
+			"Every sign for Training shows Met. Moving to Pre-launch is your call, whenever it feels right. Nothing changes until you do.",
+		),
+		text,
+	);
+	assert.ok(!text.includes("Pre-Launch") && !text.includes("&"), text);
+	await view.unmount();
 });
 
 test("A plant that started on Launch Sunday reads Pre-launch on Catch up, with no launch window in the heading", async () => {

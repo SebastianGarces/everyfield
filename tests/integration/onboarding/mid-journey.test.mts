@@ -136,7 +136,7 @@ for (const [how, start, phase] of [
 			[],
 			"Up next lists only the started phase's steps",
 		);
-		assert.deepEqual(read.upNext.catchUp, { started: { phase, name: names[phase]!.name }, intro: true });
+		assert.deepEqual(read.upNext.catchUp, { intro: true }, "the intro shows, and the card names read.upNext.phase");
 		const earlier = read.catchUp.groups.map((g) => g.phase.phase);
 		assert.ok(earlier.length > 0, "Catch up lists earlier phases");
 		assert.deepEqual(

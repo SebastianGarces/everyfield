@@ -22,7 +22,7 @@ import { createRead, useRead } from "../../components/read.tsx";
 import type { GuideResult, SearchResult } from "./actions.ts";
 import { searchWiki } from "./fetch.ts";
 import { guides } from "./guides.ts";
-import { PHASE_NAME } from "@everyfield/contracts/wiki";
+import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { snippetParts } from "./model.ts";
 import { ArticleBody } from "./prose.tsx";
 import { OriginalBadge } from "./badge.tsx";

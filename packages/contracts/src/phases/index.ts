@@ -5,6 +5,15 @@ import { instant, localDate } from "../common/time.ts";
 export const phaseNumber = z.int().min(0).max(6);
 export type PhaseNumber = z.infer<typeof phaseNumber>;
 export const TERMINAL_PHASE = 6;
+export const PHASE_NAME = [
+	"Discovery",
+	"Core Group Development",
+	"Launch Team Formation",
+	"Training & Preparation",
+	"Pre-launch",
+	"Launch Sunday",
+	"Post-Launch",
+] as const;
 
 export const CRITERION_KEYS = [
 	"values_documented",
