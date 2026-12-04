@@ -44,6 +44,8 @@ const person = (n: number, displayName: string, stage: string) => ({
 	commitment: { state: "unknown" },
 });
 
+const LONG_EMAIL = "delivered+qa-hope-mark.thompson-household@resend.dev";
+
 const html = () =>
 	renderToStaticMarkup(
 		createElement(PeopleScreen, {
@@ -60,11 +62,12 @@ const html = () =>
 							person(1, "Ana Lee", "prospect"),
 							person(2, "Ben Cho", "core_group"),
 							person(3, "Cara Diaz", "launch_team"),
+							{ ...person(4, "Mark Thompson", "prospect"), email: LONG_EMAIL },
 						],
 						photos: [],
 						next: null,
 						completeness: "complete",
-						total: 3,
+						total: 4,
 					},
 				},
 			},
@@ -95,7 +98,7 @@ test("People table below app-sm shows only the Person column, whose cell carries
 		],
 	);
 	const shownCells = cells(markup, "td").filter((c) => !c.hidden);
-	assert.equal(shownCells.length, 3, "one visible cell per person");
+	assert.equal(shownCells.length, 4, "one visible cell per person");
 	for (const [i, label] of ["Prospect", "Core group", "Launch team"].entries())
 		assert.ok(shownCells[i]?.text.includes(label), `${shownCells[i]?.text} shows ${label}`);
 });
@@ -105,4 +108,22 @@ test("People table keeps its desktop minimum width only from app-sm up, so it ne
 	assert.doesNotMatch(table, /style="[^"]*(?:^|;|\s)min-width:/, "no unconditional min-width");
 	assert.match(table, /\bapp-sm:min-w-\(--table-min-width\)/);
 	assert.match(table, /--table-min-width:\s*720px/);
+});
+
+test("A long email in the People table wraps below app-sm instead of setting the row's minimum width", () => {
+	const markup = html();
+	const line = [...markup.matchAll(/<div class="([^"]*)">([^<]*)<\/div>/g)].find(([, , text]) => text === LONG_EMAIL);
+	assert.ok(line, "the full address is in the markup");
+	const own = (line[1] ?? "").split(/\s+/);
+	assert.ok(
+		!own.includes("truncate") && !own.includes("whitespace-nowrap"),
+		`${line[1]} keeps the address on one line`,
+	);
+	assert.ok(own.includes("app-sm:truncate"), "from app-sm up the address truncates as before");
+	const at = markup.indexOf(line[0]);
+	const holder = [...markup.slice(0, at).matchAll(/<div class="([^"]*)">/g)].map(([, c]) => c ?? "");
+	assert.ok(
+		holder.some((c) => c.split(/\s+/).includes("max-app-sm:wrap-anywhere")),
+		"below app-sm the Person cell may break the address anywhere, so its min-content width fits the row",
+	);
 });
