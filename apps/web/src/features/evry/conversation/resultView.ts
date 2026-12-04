@@ -1817,7 +1817,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 			return {
 				key,
 				name:
-					outcome === "contacted" ? (by ? `${by} — conversation` : "Conversation") : (label(OUTCOME, outcome) ?? ""),
+					outcome === "contacted" ? (by ? `${by}: conversation` : "Conversation") : (label(OUTCOME, outcome) ?? ""),
 				line: joined(
 					day(fields.occurredAt),
 					outcome === "contacted" ? null : label(CHANNEL, fields.channel),
