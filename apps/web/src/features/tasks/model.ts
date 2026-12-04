@@ -1,5 +1,5 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { counted, countWord, dateText, recordId } from "@everyfield/contracts/common";
+import { counted, countWord, dateText, localChurchTime, recordId } from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/tasks";
 import type { z } from "zod";
 import { READ_FAILED } from "../../components/read-failed.ts";
@@ -377,7 +377,7 @@ export function timeText(time: string): string {
 export function dueText(due: Due, year?: number): string | null {
 	if (due.kind === "undated") return null;
 	if (due.kind === "local_date") return dateText(due.date, year);
-	return `${dateText(due.local.slice(0, 10), year)} · ${timeText(due.local.slice(11))}`;
+	return localChurchTime(due.local.slice(0, 10), due.local.slice(11, 16), due.zone, year);
 }
 
 export type DueDraft = {
