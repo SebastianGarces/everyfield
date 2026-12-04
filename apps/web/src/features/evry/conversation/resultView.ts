@@ -2674,6 +2674,10 @@ function itemMark(operation: string, f: Record<string, unknown>): RowMark {
 function shownRows(operation: string, view: OpView, result: SourceResult) {
 	if (view.countAnswer) return [];
 	if (operation === "people.getImportReceipt") return result.rows.filter((r) => r.kind !== "person");
+	if (operation === "communication.preview") {
+		const about = result.rows.find((r) => r.kind === "meeting");
+		return result.rows.filter((r) => r.kind !== "meeting" || r === about);
+	}
 	if (operation === "teams.get")
 		return ["team", "person", "role"].flatMap((kind) => result.rows.filter((r) => r.kind === kind));
 	return result.rows;

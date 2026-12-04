@@ -61,7 +61,6 @@ const LEFT_OUT: Record<string, string> = {
 	duplicate_address: "the same address as someone who gets it, so it goes once",
 	blocked: "the address is blocked after a bounce",
 };
-const thursdays = (meetings: Row[]) => meetings.find((m) => /^Thu\b/.test(String(m.fields.startsAt))) ?? meetings[0];
 const LOCAL_START = /^[A-Z][a-z]{2} (\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?: (\S+))?$/;
 function startText(startsAt: unknown) {
 	const m = typeof startsAt === "string" ? LOCAL_START.exec(startsAt) : null;
@@ -72,7 +71,7 @@ function startText(startsAt: unknown) {
 	return `${day} at ${clock}${m[6] ? ` ${m[6]}` : ""}`;
 }
 function invitation(found: Result | undefined) {
-	const meeting = thursdays(rowsOf(found, "meeting"));
+	const meeting = rowsOf(found, "meeting")[0];
 	const church = typeof found?.facts?.church === "string" ? found.facts.church : null;
 	const when = meeting ? startText(meeting.fields.startsAt) : "Thursday";
 	const place = typeof meeting?.fields.place === "string" ? ` at ${meeting.fields.place}` : "";

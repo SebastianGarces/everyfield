@@ -1111,6 +1111,30 @@ test("INV-communication-preview-card: Who it reaches counts the people who get t
 	);
 });
 
+test("INV-communication-preview-card: Who it reaches names only the meeting the email is about, not the church's other matches", () => {
+	const meeting = (id, label, startsAt, type) => ({
+		kind: "meeting",
+		id,
+		label,
+		fields: { startsAt, type, place: null },
+	});
+	const rows = [
+		meeting(H, "Vision Meeting #4", "Mon 2026-12-07 19:00 CT", "vision_meeting"),
+		meeting(P1, "Launch team orientation", "Thu 2026-12-10 16:00 CT", "vision_meeting"),
+		meeting(P2, "Worship team training", "Sat 2026-12-12 18:30 CT", "team_meeting"),
+		{ kind: "person", id: "44444444-4444-4444-8444-444444444444", label: "Leo Pratt", fields: { leftOut: null } },
+	];
+	const view = cardView("communication.preview", result("communication.preview", rows, { total: 1 }), null);
+	assert.deepEqual(
+		view.rows.map((r) => [r.name, r.line]),
+		[
+			["Vision Meeting #4", "Mon, Dec 7 at 7:00 PM CT"],
+			["Leo Pratt", "Gets it"],
+		],
+	);
+	assert.equal(view.summary, "1 person gets it");
+});
+
 test("INV-communication-preview-card: the meeting reads as a weekday, date and clock time, and a blocked address is left out", () => {
 	const meeting = {
 		kind: "meeting",
