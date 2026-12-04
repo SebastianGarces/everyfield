@@ -1011,6 +1011,66 @@ test("a walk-in, a check-in of someone not on the list and a finalize addition a
 	});
 });
 
+test("a meeting's summary counts invited guests without walk-ins, as the meeting page does, and keeps its said-yes count", async () => {
+	const m = await meeting();
+	const lone = await meeting();
+	const [ana, bo, cy] = [await person("Ana"), await person("Bo"), await person("Cy")];
+	const counts = async (meetingId: string) => {
+		const shown = ok(await read(owner, meetingsReader.get, { meetingId }));
+		assert.ok(shown.status === "available");
+		return [shown.meeting.guestCount, shown.meeting.confirmedCount];
+	};
+	const guestRevision = async (personId: string) =>
+		ok(await meetingsReader.listGuests(f.db, owner.actor, { meetingId: m })).guests.find(
+			(g) => g.person.personId === personId,
+		)!.revision;
+	const walkIn = (meetingId: string, displayName: string) =>
+		write(owner, guestsWriter.createWalkInContact, { requestKey: key(), input: { meetingId, displayName } });
+
+	ok(await write(owner, guestsWriter.inviteGuest, { requestKey: key(), input: { meetingId: m, personId: ana } }));
+	ok(
+		await write(owner, guestsWriter.correctRsvp, {
+			requestKey: key(),
+			expectedRevision: await guestRevision(ana),
+			input: { meetingId: m, personId: ana, rsvp: "confirmed" },
+		}),
+	);
+	ok(await walkIn(m, "Priya"));
+	assert.deepEqual(await counts(m), [1, 1], "1 of 1 guests said yes: the walk-in is not invited");
+
+	ok(await write(owner, guestsWriter.inviteGuest, { requestKey: key(), input: { meetingId: m, personId: bo } }));
+	for (const personId of [bo, cy])
+		ok(await write(owner, writer.checkIn, { requestKey: key(), input: { meetingId: m, personId } }));
+	assert.deepEqual(await counts(m), [2, 1], "an invited guest who checks in stays invited; a door check-in does not");
+
+	ok(
+		await write(owner, guestsWriter.removeGuest, {
+			requestKey: key(),
+			expectedRevision: await guestRevision(bo),
+			input: { meetingId: m, personId: bo },
+		}),
+	);
+	assert.deepEqual(await counts(m), [1, 1], "a removed guest is not counted");
+
+	ok(await walkIn(lone, "Door"));
+	assert.deepEqual(await counts(lone), [0, 0], "a meeting with only a walk-in has no invited guests");
+	const listed: { id: string; guestCount: number; confirmedCount: number }[] = [];
+	for (let page: number | null = 1; page !== null;) {
+		const shown: { items: typeof listed; next: number | null } = ok(
+			await read(owner, meetingsReader.list, { page, limit: 100 }),
+		);
+		listed.push(...shown.items);
+		page = shown.next;
+	}
+	assert.deepEqual(
+		[m, lone].map((id) => listed.find((x) => x.id === id)).map((x) => [x?.guestCount, x?.confirmedCount]),
+		[
+			[1, 1],
+			[0, 0],
+		],
+	);
+});
+
 test("BUG-ce8e6b7f7: guest, walk-in, finalize and reconcile results carry the revisions they wrote, so the next save goes through", async () => {
 	const m = await meeting();
 	const [alex, casey, dana, newcomer] = [
