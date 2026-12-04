@@ -71,12 +71,10 @@ Postgres more often than that keeps it awake around the clock. From 2026-11-19 t
 are in [the cost envelope](../plan/cost-envelope.json).
 
 - `/api/cron/jobs` runs every 15 minutes (`*/15 * * * *` in `apps/web/vercel.json`). Queued mail and scheduled sends can
-  go out up to about 15 minutes late. Each tick starts work for up to 60 seconds (`START_MS`, inside the route's
-  300-second `maxDuration`) with the same per-tick limits as before (`apps/web/src/server/jobs/scheduled.ts`): 20 a
-  tick for each mail pass, Messages batch, notice and digest, 25 for the Up next sweep, and fewer for the heavy kinds.
-  At four ticks an hour that drains about 80 mails an hour per pass, well above pre-launch volume. A burst larger than
-  one tick's limit waits for later ticks, and nothing is dropped. AC:EXEC-003 and CASE-OPS-001 pin these limits. If
-  volume outgrows them, raise them together with those cases rather than tightening the schedule.
+  go out up to about 15 minutes late. The per-tick limits in `apps/web/src/server/jobs/scheduled.ts` are unchanged: at
+  20 mails a tick, each mail pass drains about 80 an hour, and a larger burst waits for later ticks without dropping
+  anything. AC:EXEC-003 and CASE-OPS-001 pin these limits. If volume outgrows them, raise them with those cases rather
+  than tightening the schedule.
 - The `pg` pool closes idle connections after 10 seconds (`idleTimeoutMillis` in `packages/db/src/client.ts`), well
   inside the 5-minute suspend window.
 - No cron, background job, keepalive or `SELECT 1` pinger may query Postgres more often than every 5 minutes, and no

@@ -438,9 +438,9 @@ scheduled-send job, which `bin/qa drive` below runs. Evry turns also run in the 
 
 In production, Vercel calls `/api/cron/jobs` every 15 minutes (`apps/web/vercel.json`). That route sends scheduled
 Messages email at the first tick after its send time, so a production send can be up to about 15 minutes late, and runs
-the other background jobs. Vercel does not run crons on previews, so one process on the lead's Mac, `bin/qa drive`, calls the same route on every open QA preview once a minute, a couple of seconds after the
-minute starts. A message scheduled for 10:03 goes out by about 10:03:02, through the same code as production, with no
-manual step.
+the other background jobs. Vercel does not run crons on previews, so one process on the lead's Mac, `bin/qa drive`,
+calls the same route on every open QA preview once a minute, a couple of seconds after the minute starts. A message
+scheduled for 10:03 goes out by about 10:03:02, through the same code as production, with no manual step.
 
 - Jonah starts it himself, in a terminal outside any seat, from the home checkout: `bin/qa drive`. A seat's processes
   end when its turn ends, so a seat never starts a driver: `bin/qa up` and `bin/qa down` from a seat only add and remove

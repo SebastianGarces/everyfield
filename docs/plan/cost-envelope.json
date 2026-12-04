@@ -11,7 +11,6 @@
       "qa": { "min_cu": 0.25, "max_cu": 1 },
       "suspend_after_idle_minutes": 5
     },
-    "settings_owner": "Sebastian sets the bounds and scale-to-zero in the Neon console; this file records the intended values.",
     "polling_rule": "No cron or background job may query Postgres more often than the 5-minute suspend window without an explicit cost review. /api/cron/jobs runs every 15 minutes (apps/web/vercel.json), and the pg pool closes idle connections after 10 seconds (packages/db/src/client.ts). Tightening either one needs that review (docs/runbooks/background-jobs.md).",
     "notes": [
       {
