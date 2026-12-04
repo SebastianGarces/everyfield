@@ -116,7 +116,6 @@
     "docs/schema/capabilities/c-knowledge-intelligence-evry.json",
     "docs/schema/check.py",
     "docs/schema/design-rules.md",
-    "docs/schema/relations.md",
     "docs/schema/render-diagram.py",
     "docs/schema/render-docs.py",
     "docs/schema/target.json"
