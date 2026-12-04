@@ -608,6 +608,7 @@ const VIEWS: Record<string, OpView> = {
 	},
 	"tasks.followUpCoverage": people("Follow-up coverage"),
 	"communication.preview": people("Who it reaches", {
+		lead: "meeting",
 		empty: "Nobody in this church is in that audience, or you can't see them.",
 		summary: (result) =>
 			counted(

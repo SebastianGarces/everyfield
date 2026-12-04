@@ -61,3 +61,23 @@ test("household rows keep their icon, and member rows of a household card show t
 	]);
 	assert.deepEqual(images(render("people.getHousehold", saved, { [LINKED]: photo, [H]: "/not-a-photo" })), [photo]);
 });
+
+test("INV-communication-preview-card: the Who it reaches button counts the 58 people, not the meeting row", () => {
+	const meeting = {
+		kind: "meeting",
+		id: H,
+		label: "Vision Meeting #4",
+		fields: { startsAt: null, type: "vision_meeting" },
+	};
+	const people = Array.from({ length: 58 }, (_, n) => ({
+		kind: "person",
+		id: `77777777-7777-4777-8777-${String(n).padStart(12, "0")}`,
+		label: `Prospect ${n + 1}`,
+		fields: { leftOut: n < 4 ? "no_address" : null },
+	}));
+	const html = render("communication.preview", result("communication.preview", [meeting, ...people]), {});
+	assert.match(html, /Show all (<!-- -->)?58</);
+	assert.match(html, /Vision Meeting #4/);
+	const plain = render("people.listPeople", result("people.listPeople", people.slice(0, 9)), {});
+	assert.match(plain, /Show all (<!-- -->)?9</);
+});

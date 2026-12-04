@@ -1126,7 +1126,7 @@ test("INV-communication-preview-card: Who it reaches names only the meeting the 
 	];
 	const view = cardView("communication.preview", result("communication.preview", rows, { total: 1 }), null);
 	assert.deepEqual(
-		view.rows.map((r) => [r.name, r.line]),
+		[view.lead, ...view.rows].map((r) => [r.name, r.line]),
 		[
 			["Vision Meeting #4", "Mon, Dec 7 at 7:00 PM CT"],
 			["Leo Pratt", "Gets it"],
@@ -1150,7 +1150,7 @@ test("INV-communication-preview-card: the meeting reads as a weekday, date and c
 		null,
 	);
 	assert.deepEqual(
-		view.rows.map((r) => [r.name, r.line]),
+		[view.lead, ...view.rows].map((r) => [r.name, r.line]),
 		[
 			["QA vision meeting", "Mon, Dec 7 at 6:30 PM"],
 			["Leo Pratt", "Left out: Blocked after a bounce"],
@@ -1158,4 +1158,40 @@ test("INV-communication-preview-card: the meeting reads as a weekday, date and c
 		],
 	);
 	assert.ok(!view.rows.some((r) => /\d{4}-\d{2}-\d{2}/.test(r.line ?? "")));
+});
+
+test("INV-communication-preview-card: Show all counts the 58 people, not the meeting row above them", () => {
+	const meeting = {
+		kind: "meeting",
+		id: H,
+		label: "Vision Meeting #4",
+		fields: { startsAt: "Mon 2026-12-07 19:00 CT", type: "vision_meeting", place: null },
+	};
+	const people = Array.from({ length: 58 }, (_, n) => ({
+		kind: "person",
+		id: `77777777-7777-4777-8777-${String(n).padStart(12, "0")}`,
+		label: `Prospect ${n + 1}`,
+		fields: { leftOut: n < 4 ? "no_address" : null },
+	}));
+	const view = cardView(
+		"communication.preview",
+		result("communication.preview", [meeting, ...people], { total: 58 }),
+		null,
+	);
+	assert.equal(view.summary, "54 people get it");
+	assert.equal(view.lead?.name, "Vision Meeting #4");
+	assert.equal(view.rows.length, 58);
+	assert.ok(view.rows.every((r) => r.name.startsWith("Prospect ")));
+});
+
+test("a plain people list keeps every row in its Show all count", () => {
+	const people = Array.from({ length: 9 }, (_, n) => ({
+		kind: "person",
+		id: `88888888-8888-4888-8888-${String(n).padStart(12, "0")}`,
+		label: `Person ${n + 1}`,
+		fields: { city: null, stage: "prospect" },
+	}));
+	const view = cardView("people.listPeople", result("people.listPeople", people), null);
+	assert.equal(view.lead, null);
+	assert.equal(view.rows.length, 9);
 });
