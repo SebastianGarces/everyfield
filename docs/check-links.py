@@ -5,7 +5,10 @@ Markdown and literal HTML links must name an existing file. A `#fragment` on a l
 `#fragment`) must match one of that file's headings (GitHub slugs, `-1`/`-2` for repeats, fenced code ignored), an
 explicit `id`/`name` anchor or a first-column table row label (D-592). `path.md#anchor` strings in the catalog JSON and
 docs/plan/dag.json resolve from the repository root under the same rules. Every pinned skill must still match
-skills-lock.json (D-591, via docs/check-skills-lock.py). `--self-test` proves each of these failures on a fixture.
+skills-lock.json (D-591, via docs/check-skills-lock.py). A backticked repository path (`docs/...`, `.agents/...`, `apps/...`,
+`packages/...`, `tools/...`, `scripts/...`, `tests/...`, `bin/...`) in AGENTS.md, a role note, a role prompt or an
+unpinned skill must exist; placeholders, globs and `:line` suffixes are allowed. `--self-test` proves each of these
+failures on a fixture.
 """
 from html.parser import HTMLParser
 import hashlib
@@ -27,6 +30,8 @@ UPSTREAM_LINKS = {
     ('.agents/skills/principle-explain-the-number/SKILL.md', '../benchmark-checklist/SKILL.md'),
 }
 FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[`~]*\s*$', re.M | re.S)
+CODE_PATH = re.compile(r'`((?:docs|\.agents|apps|packages|tools|scripts|tests|bin)/[^`\s]*)`')
+PLACEHOLDER = re.compile(r'[<>*{}$…]|\.\.\.')
 JSON_REF = re.compile(r'(?<![\w./-])((?:[\w.-]+/)*[\w.-]+\.md)#([^\s"\'<>)\]]+)')
 
 
@@ -83,6 +88,37 @@ def anchors(text):
     return found
 
 
+def agent_text(root, tracked):
+    lock = root / 'skills-lock.json'
+    pinned = set(json.loads(lock.read_text())['skills']) if lock.is_file() else set()
+    for relative in tracked:
+        parts = relative.split('/')
+        if relative == 'AGENTS.md' or (
+            len(parts) == 3 and parts[0] == '.agents' and parts[1] in {'roles', 'role-prompts'} and relative.endswith('.md')
+        ) or (len(parts) == 4 and parts[:2] == ['.agents', 'skills'] and parts[3] == 'SKILL.md' and parts[2] not in pinned):
+            yield relative
+
+
+def ignored(root, relative):
+    found = subprocess.run(['git', 'check-ignore', '-q', relative], cwd=root, capture_output=True)
+    return found.returncode == 0
+
+
+def code_path_problems(root, tracked):
+    errors = []
+    for relative in agent_text(root, tracked):
+        path = root / relative
+        if not path.is_file():
+            continue
+        for ref in sorted(set(CODE_PATH.findall(path.read_text()))):
+            if PLACEHOLDER.search(ref):
+                continue
+            target = re.sub(r'(?::\d[\d,-]*|#.*)$', '', ref).rstrip('.,;:')
+            if not (root / target).exists() and not ignored(root, target):
+                errors.append(f'{relative}: `{ref}` names no file or folder')
+    return errors
+
+
 def check(root, tracked):
     """Disallowed-scheme links, then every other failure."""
     schemes, errors = [], []
@@ -133,6 +169,7 @@ def check(root, tracked):
                 errors.append(f'{relative}: {url}')
             elif parts.fragment and target.suffix == '.md' and not resolves(target, parts.fragment):
                 errors.append(f'{relative}: {url}')
+    errors += code_path_problems(root, tracked)
     errors += skills_lock_problems(root)
     return schemes, errors
 
@@ -171,12 +208,22 @@ def self_test():
             failures()
         (root / 'docs/catalog/x.json').write_text(files['docs/catalog/x.json'])
 
+        (root / '.agents/roles').mkdir(parents=True)
+        (root / 'AGENTS.md').write_text('See `docs/a.md`, `docs/a.md:3`, `docs/<area>/x.md` and `tests/**/*.mjs`.\n')
+        (root / '.agents/roles/x.md').write_text('Run `bin/gone` and read `docs/b.md#local`.\n')
+        (root / '.agents/skills/demo/extra.md').write_text('`docs/missing.md` outside SKILL.md is not scanned.\n')
+        tracked += ['AGENTS.md', '.agents/roles/x.md', '.agents/skills/demo/extra.md']
+        assert failures() == ['.agents/roles/x.md: `bin/gone` names no file or folder'], failures()
+        (root / '.agents/roles/x.md').write_text('Read `docs/b.md#local`.\n')
+        assert failures() == [], failures()
+
         (root / '.agents/skills/demo/SKILL.md').write_text('demo!\n')
         found = failures()
         assert len(found) == 1 and 'does not match its skills-lock.json hash' in found[0], found
         (root / '.agents/skills/demo/SKILL.md').write_text('demo\n')
         assert failures() == []
-    print('PASS: link check self-test (bad heading anchor, disallowed scheme, bad JSON anchor ref, changed lock hash)')
+    print('PASS: link check self-test (bad heading anchor, disallowed scheme, bad JSON anchor ref, missing code path, '
+          'changed lock hash)')
     return 0
 
 
