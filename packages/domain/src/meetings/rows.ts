@@ -10,7 +10,7 @@ export const meetingColumns = sql`m.id, m.plant_id, m.revision::text AS revision
 	m.vision_number, m.venue_id, m.venue_name, m.venue_address, m.agenda, m.agenda_version, m.kit_version,
 	m.actual_occurrence_at, m.occurrence_voided_at, m.retired_at, m.creator_id, m.team_id,
 	(SELECT t.name FROM team t WHERE t.id = m.team_id AND t.plant_id = m.plant_id) AS team_name,
-	(SELECT count(*) FROM participation g WHERE g.meeting_id = m.id AND g.removed_at IS NULL)::int AS guest_count,
+	(SELECT count(*) FROM participation g WHERE g.meeting_id = m.id AND g.removed_at IS NULL AND NOT g.walk_in)::int AS guest_count,
 	(SELECT count(*) FROM participation g WHERE g.meeting_id = m.id AND g.removed_at IS NULL AND g.rsvp = 'confirmed')::int AS confirmed_count,
 	(SELECT count(*) FROM meeting_kit_item k WHERE k.meeting_id = m.id)::int AS kit_total,
 	(SELECT count(*) FROM meeting_kit_item k WHERE k.meeting_id = m.id AND k.checked)::int AS kit_checked`;
