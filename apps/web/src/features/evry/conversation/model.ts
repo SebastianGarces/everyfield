@@ -310,22 +310,28 @@ export type Turn = {
 const strings = (value: unknown): string[] =>
 	typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
 
+const CONTEXT_READS = new Set(["calendar.getContext", "calendar.resolve", "communication.templates.list"]);
+
 function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block[] {
 	const reads = blocks.filter((b) => b.kind === "result");
-	const card = (b: (typeof reads)[number]) =>
-		JSON.stringify([
-			b.operation,
-			b.result.status,
-			b.result.rows.map((r) => [r.kind, r.id]),
-			b.result.rows.length ? null : (inputs.get(b.sequence) ?? null),
-		]);
+	const rowKey = (r: SourceRow) => `${r.kind}:${r.id}`;
+	const asked = (b: (typeof reads)[number]) => JSON.stringify(inputs.get(b.sequence) ?? null);
 	const hidden = new Set(
-		reads.filter((b, n) => {
-			const later = reads.slice(n + 1);
+		reads.filter((b) => {
+			const later = reads.filter((l) => l.sequence > b.sequence);
 			const ids = new Set(b.result.rows.map((r) => r.id));
+			const keys = b.result.rows.map(rowKey);
+			const again = (l: (typeof reads)[number]) => {
+				if (l.operation !== b.operation || l.result.status !== b.result.status || l.result.total !== b.result.total)
+					return false;
+				if (!keys.length) return !l.result.rows.length && asked(l) === asked(b);
+				const shown = new Set(l.result.rows.map(rowKey));
+				return keys.every((k) => shown.has(k));
+			};
 			return (
+				(CONTEXT_READS.has(b.operation) && blocks.some((l) => l.kind !== "text" && l.sequence > b.sequence)) ||
 				later.some((l) => strings(inputs.get(l.sequence)).some((s) => ids.has(s))) ||
-				later.some((l) => card(l) === card(b))
+				later.some(again)
 			);
 		}),
 	);

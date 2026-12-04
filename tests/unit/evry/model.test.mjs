@@ -106,7 +106,7 @@ test("AC:GAP-EVR-405 INV-turns: text and cards keep their saved order and a with
 	assert.equal(turn.blocks[2].withheld, true);
 });
 
-const read = (sequence, operation, rows, input = {}) => ({
+const read = (sequence, operation, rows, input = {}, total = rows.length) => ({
 	sequence,
 	turnId: T,
 	kind: "tool_result",
@@ -117,7 +117,7 @@ const read = (sequence, operation, rows, input = {}) => ({
 			operation,
 			status: rows.length ? "available" : "not_found",
 			rows,
-			total: rows.length,
+			total,
 			page: 1,
 			next: null,
 			completeness: "complete",
@@ -138,6 +138,25 @@ test("INV-answer-cards: a repeated identical read shows one card, the latest, in
 		read(sequence, "communication.preview", [casey, sam], { subject, audience: { groups: ["prospects"] } });
 	assert.deepEqual(cardsOf([ask(1), preview(2, "Vision Night"), preview(3, "You're invited: Vision Night")]), [3]);
 	assert.deepEqual(cardsOf([ask(1), read(2, "people.getPerson", [casey]), read(3, "people.getPerson", [sam])]), [2, 3]);
+	const vision = { kind: "meeting", id: "m1", label: "Vision Night", fields: {} };
+	assert.deepEqual(
+		cardsOf([
+			ask(1),
+			read(2, "communication.preview", [casey, sam], { audience: { groups: ["prospects"] } }),
+			read(3, "communication.preview", [vision, casey, sam], { meetingWords: "vision night" }, 2),
+		]),
+		[3],
+		"a second audience read that adds the meeting shows the same people again",
+	);
+	assert.deepEqual(
+		cardsOf([
+			ask(1, "how many people do we have and how many are core group?"),
+			read(4, "people.listPeople", [casey], { stages: ["core_group"] }),
+			{ ...read(5, "people.listPeople", [casey, sam]) },
+		]),
+		[4, 5],
+		"a narrower count and the whole count each answer",
+	);
 	assert.deepEqual(
 		cardsOf([
 			ask(1),
@@ -146,6 +165,33 @@ test("INV-answer-cards: a repeated identical read shows one card, the latest, in
 		]),
 		[2, 3],
 		"two empty reads that asked different things both answer",
+	);
+});
+
+test("INV-answer-cards: today's date, a date check and the template list show a card only when the answer ends with them", () => {
+	const templates = read(2, "communication.templates.list", [
+		{ kind: "template", id: "t1", label: "Welcome", fields: {} },
+	]);
+	assert.deepEqual(cardsOf([ask(1, "what templates do we have?"), templates]), [2]);
+	assert.deepEqual(cardsOf([ask(1), templates, read(3, "communication.preview", [casey], { subject: "Hi" })]), [3]);
+	const today = read(2, "calendar.getContext", [{ kind: "date", id: "2026-12-03", label: "Today", fields: {} }]);
+	const review = {
+		sequence: 3,
+		turnId: T,
+		kind: "tool_result",
+		body: {
+			operation: "evry.prepareProposal",
+			input: { operation: "communication.saveDraft" },
+			result: {
+				...read(0, "evry.prepareProposal", []).body.result,
+				proposalId: "11111111-2222-4333-8444-555555555555",
+			},
+		},
+		createdAt: at,
+	};
+	assert.deepEqual(
+		turnsOf([ask(1), today, review])[0].blocks.map((b) => b.kind),
+		["review"],
 	);
 });
 
