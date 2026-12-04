@@ -49,8 +49,9 @@ refuse a missing or wrong secret.
 - `/api/cron/access-retention`, daily at 05:00 UTC: deletes early access requests older than twelve calendar months,
   clears request IPs older than thirty days and deletes limiter attempts older than 24 hours. A missing secret or a
   database failure returns HTTP 503. Rerunning it is safe.
-- `/api/cron/jobs`, every minute: runs due background jobs (task reminders, digests, queued invitation mail) and
-  closes lost ones (`src/server/jobs/scheduled.ts`).
+- `/api/cron/jobs`, every 15 minutes (`*/15 * * * *`): runs due background jobs (task reminders, digests, queued
+  invitation mail) and closes lost ones (`src/server/jobs/scheduled.ts`). Queued mail can go out up to about 15 minutes
+  late. Do not schedule it more often without a cost review (`docs/runbooks/background-jobs.md`).
 
 ## Checks
 

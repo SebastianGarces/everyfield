@@ -7,7 +7,7 @@ reference. The sender's words and private details stay in Everyfield for triage.
 
 ## How it runs
 
-`/api/cron/jobs` (every minute, `apps/web/vercel.json`) runs two steps for feedback:
+`/api/cron/jobs` (every 15 minutes, `apps/web/vercel.json`) runs two steps for feedback:
 
 - `feedback-publication` creates the issue with the configured token (`apps/web/src/server/jobs/github.ts`) and, in the
   same statement that records the result, queues the operator email. Without the GitHub configuration the step reports

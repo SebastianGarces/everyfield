@@ -62,3 +62,22 @@ Options: `--shape test` for the small shape the test uses, `--keep` to leave the
 `bin/dev pg down`) for `jobs.mts list --schema`. It runs in about a minute. `tests/integration/jobs/load.test.mts` runs
 the small shape and fails if a church waits behind another church's work, if a recovered job's effect happens twice, or
 if the operator commands stop finding the failures. The measured results are in [load measurement 2026-11-29](load-measurement-2026-11-29.md).
+
+## Cadence and compute cost
+
+Neon suspends a database after 5 minutes without a query and bills compute only while it is awake. Anything that queries
+Postgres more often than that keeps it awake around the clock. From 2026-11-19 to 2026-12-03, an every-minute
+`/api/cron/jobs` kept production at 1 CU all day (about 24 CU-hours, or $2.50, a day). The bounds and the dated cause
+are in [the cost envelope](../plan/cost-envelope.json).
+
+- `/api/cron/jobs` runs every 15 minutes (`*/15 * * * *` in `apps/web/vercel.json`). Queued mail and scheduled sends can
+  go out up to about 15 minutes late. The per-tick limits in `apps/web/src/server/jobs/scheduled.ts` are unchanged: at
+  20 mails a tick, each mail pass drains about 80 an hour, and a larger burst waits for later ticks without dropping
+  anything. AC:EXEC-003 and CASE-OPS-001 pin these limits. If volume outgrows them, raise them with those cases rather
+  than tightening the schedule.
+- The `pg` pool closes idle connections after 10 seconds (`idleTimeoutMillis` in `packages/db/src/client.ts`), well
+  inside the 5-minute suspend window.
+- No cron, background job, keepalive or `SELECT 1` pinger may query Postgres more often than every 5 minutes, and no
+  pool may hold an idle connection that long. A schedule more often than every 15 minutes for `/api/cron/jobs`, a longer
+  pool idle timeout, or a new poller needs an explicit cost review by Sebastian first. QA's `bin/qa drive` is the one
+  exception, on QA previews only.
