@@ -8,6 +8,9 @@ import { NOTHING, recorded, untouched } from "../../support/recorded.mts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { afterSignIn, landingFor } from "../../../packages/contracts/src/identity/navigation.ts";
 import { dashboardReader, dashboardWriter } from "../../../packages/domain/src/dashboard/index.ts";
+import { meetingsReader } from "../../../packages/domain/src/meetings/index.ts";
+import { listRequest, parseQuery } from "../../../apps/web/src/features/meetings/model.ts";
+import { METRICS } from "../../../apps/web/src/features/overview/model.ts";
 
 type Case = {
 	id: string;
@@ -217,6 +220,13 @@ test("AC:CASE-ADM-005 four counts: recruited without the church's own logins, li
 		myOverdueTasks: 3,
 		visionMeetings: 4,
 	});
+	const card = METRICS.find((m) => m.key === "visionMeetings") ?? assert.fail("no Vision Meetings card");
+	const linked = listRequest(parseQuery(new URL(card.href, "https://everyfield.test").searchParams));
+	const listed = ok(await meetingsReader.list(db, await authority(owner), linked));
+	assert.equal(listed.total, 4);
+	assert.equal(listed.items.length, 4);
+	const everyCompleted = ok(await meetingsReader.list(db, await authority(owner), { ...linked, heldOnly: false }));
+	assert.equal(everyCompleted.total, 5);
 	const mine = ok(await dashboardReader.readMetrics(db, await authority(owner)));
 	const theirs = ok(await dashboardReader.readMetrics(db, await authority(other)));
 	assert.equal(mine.recruited, result.recruited_count);
