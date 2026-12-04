@@ -1,3 +1,4 @@
+import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { Tag } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
 import {
@@ -49,15 +50,6 @@ function Sq({ icon }: { icon: IconSvgElement }) {
 	);
 }
 
-const PHASES = [
-	"Discovery",
-	"Core Group Development",
-	"Launch Team Formation",
-	"Training & Preparation",
-	"Pre-Launch",
-	"Launch Sunday",
-	"Post-Launch",
-];
 const PHASE_ONE = [
 	["What is a Core Group?", "read"],
 	["What is a Vision Meeting?", "on"],
@@ -105,7 +97,7 @@ export function WikiScreen() {
 			</div>
 			<div className="grid flex-1 grid-cols-[250px_minmax(0,1fr)_220px] items-start @max-[1000px]:grid-cols-[230px_minmax(0,1fr)] @max-[639px]:grid-cols-[minmax(0,1fr)] @max-[639px]:gap-3.5">
 				<div className="pr-3 @max-[639px]:pr-0">
-					{PHASES.map((p, i) => (
+					{PHASE_NAME.map((p, i) => (
 						<div key={p}>
 							<div className="flex items-center gap-2.5 px-2.5 py-[9px] font-medium text-ink @max-[639px]:px-0 @max-[639px]:py-[5px]">
 								<span
