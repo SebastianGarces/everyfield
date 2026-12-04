@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import type { EffectResult, ReviewedWrite } from "../../../proposals/types.ts";
 import { ownerOrAdmin, STATUS_WORDS } from "../reads/index.ts";
+import { phaseName } from "../../../catalog/labels.ts";
 import { present } from "../../../runtime/captured.ts";
 
 const plant = sql`jsonb_build_object('kind','plant','id',p.id,'label',p.name)`;
@@ -23,7 +24,7 @@ const refused = (reply: { status: "refused"; error: { code: string } }): EffectR
 	refused: reply.error.code,
 });
 
-const phaseValues = (catalog: c.Catalog) => catalog.phases.map((p) => ({ phase: p.phase, name: p.name }));
+const phaseValues = (catalog: c.Catalog) => catalog.phases.map((p) => ({ phase: p.phase, name: phaseName(p.phase) }));
 
 const declareInput = z.strictObject({ phase: c.phaseNumber });
 export const declarePhase: ReviewedWrite<z.infer<typeof declareInput>> = {
@@ -79,7 +80,7 @@ export const transitionPhase: ReviewedWrite<z.infer<typeof transitionInput>> = {
 				${change("direction", sql`NULL`, sql`to_jsonb(${direction})`)},
 				${change("reason", sql`NULL`, json(value.reason.trim()))})
 				||CASE WHEN ${to}>p.phase THEN jsonb_build_array(${change("openCriteria", sql`NULL`, sql`${json(open)}->p.phase`)}) ELSE '[]'::jsonb END)
-				||${refusal(sql`${to}=p.phase`, `The church is already in ${present(phases[value.toPhase]).name}.`)} AS review,
+				||${refusal(sql`${to}=p.phase`, `The church is already in ${phaseName(value.toPhase)}.`)} AS review,
 			jsonb_build_object('expectedRevision',p.revision::text,'input',jsonb_build_object('toPhase',${to},'reason',${value.reason.trim()}::text)) AS args
 			${inPlant(actor)}`;
 	},

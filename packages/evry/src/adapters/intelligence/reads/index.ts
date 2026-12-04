@@ -9,6 +9,7 @@ import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 import { present } from "../../../runtime/captured.ts";
+import { phaseName } from "../../../catalog/labels.ts";
 
 export const ownerOrAdmin = (actor: EvryActor) =>
 	actor.owner.kind === "plant" && (actor.role === "owner" || actor.role === "admin");
@@ -29,7 +30,6 @@ const complete = (operation: string, rows: SourceRow[], exclusions: string[] = [
 	exclusions,
 });
 
-const phaseName = (catalog: c.Catalog, phase: number) => present(catalog.phases.find((p) => p.phase === phase)).name;
 const localDay = (at: string, zone: string) =>
 	new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
 		new Date(at),
@@ -59,7 +59,7 @@ const readPhaseCatalog: ReadAdapter<z.infer<typeof none>> = {
 			catalog.phases.map((p) => ({
 				kind: "phase",
 				id: String(p.phase),
-				label: p.name,
+				label: phaseName(p.phase),
 				fields: {
 					phase: String(p.phase),
 					terminal: p.terminal,
@@ -70,7 +70,7 @@ const readPhaseCatalog: ReadAdapter<z.infer<typeof none>> = {
 	},
 };
 
-function journeyRow(catalog: c.Catalog, zone: string, e: c.JourneyEntry, id: string): SourceRow {
+function journeyRow(zone: string, e: c.JourneyEntry, id: string): SourceRow {
 	const row = (label: string, fields: SourceRow["fields"]): SourceRow => ({ kind: "phase", id, label, fields });
 	const by = e.actor?.displayName || null;
 	if (e.kind === "launch_sunday")
@@ -93,10 +93,10 @@ function journeyRow(catalog: c.Catalog, zone: string, e: c.JourneyEntry, id: str
 			by,
 			on: e.reachedOn,
 		});
-	return row(phaseName(catalog, e.toPhase), {
+	return row(phaseName(e.toPhase), {
 		entry: e.kind,
-		fromPhase: e.fromPhase === null ? null : phaseName(catalog, e.fromPhase),
-		toPhase: phaseName(catalog, e.toPhase),
+		fromPhase: e.fromPhase === null ? null : phaseName(e.fromPhase),
+		toPhase: phaseName(e.toPhase),
 		direction: e.kind === "movement" ? e.direction : null,
 		reason: e.kind === "movement" ? e.reason : null,
 		by,
@@ -111,14 +111,13 @@ const readHistory: ReadAdapter<z.infer<typeof none>> = {
 	input: none,
 	allowed: ownerOrAdmin,
 	async invoke(tx, actor) {
-		const [history, catalog] = await Promise.all([phaseReader.readHistory(tx, actor.authority), readCatalog()]);
-		const h = valueOf(history);
+		const h = valueOf(await phaseReader.readHistory(tx, actor.authority));
 		const zone = h.timeZone;
 		const latest = h.entries.at(-1);
 		const current: SourceRow = {
 			kind: "phase",
 			id: "current",
-			label: phaseName(catalog, h.state.phase),
+			label: phaseName(h.state.phase),
 			fields: {
 				current: true,
 				phase: String(h.state.phase),
@@ -127,7 +126,7 @@ const readHistory: ReadAdapter<z.infer<typeof none>> = {
 				declarable: h.state.declarable,
 			},
 		};
-		const entries = h.entries.map((e, n) => journeyRow(catalog, zone, e, `entry:${n + 1}`));
+		const entries = h.entries.map((e, n) => journeyRow(zone, e, `entry:${n + 1}`));
 		return complete("phases.readHistory", [current, ...entries]);
 	},
 };
@@ -153,13 +152,13 @@ const readReadinessAdapter: ReadAdapter<z.infer<typeof readinessInput>> = {
 		const head: SourceRow = {
 			kind: "phase",
 			id: String(phase),
-			label: phaseName(catalog, phase),
+			label: phaseName(phase),
 			fields: {
 				phase: String(phase),
 				current: phase === h.state.phase,
 				terminal: readiness.verdict === "terminal",
 				measured: readiness.measured,
-				next: phase < c.TERMINAL_PHASE ? phaseName(catalog, phase + 1) : null,
+				next: phase < c.TERMINAL_PHASE ? phaseName(phase + 1) : null,
 			},
 		};
 		const criteria: SourceRow[] = readiness.criteria.map((x) => ({
@@ -193,11 +192,11 @@ const readExitCriteria: ReadAdapter<z.infer<typeof exitInput>> = {
 		const head: SourceRow = {
 			kind: "phase",
 			id: String(phase),
-			label: phaseName(catalog, phase),
+			label: phaseName(phase),
 			fields: {
 				phase: String(phase),
 				current: phase === h.state.phase,
-				next: phase < c.TERMINAL_PHASE ? phaseName(catalog, phase + 1) : null,
+				next: phase < c.TERMINAL_PHASE ? phaseName(phase + 1) : null,
 			},
 		};
 		const criteria: SourceRow[] = criteriaOf(catalog, phase, valueOf(measured)).map((x) => ({
@@ -223,15 +222,14 @@ const readJourney: ReadAdapter<z.infer<typeof none>> = {
 	input: none,
 	allowed: ownerOrAdmin,
 	async invoke(tx, actor) {
-		const [history, catalog, journal] = await Promise.all([
+		const [history, journal] = await Promise.all([
 			phaseReader.readHistory(tx, actor.authority),
-			readCatalog(),
 			launch.readJournal(tx, actor.authority),
 		]);
 		const h = valueOf(history);
 		const zone = h.timeZone;
 		const steps = [
-			...h.entries.map((e) => ({ at: e.occurredAt, row: journeyRow(catalog, zone, e, e.id) })),
+			...h.entries.map((e) => ({ at: e.occurredAt, row: journeyRow(zone, e, e.id) })),
 			...valueOf(journal).entries.flatMap((e) =>
 				e.change.kind === "date"
 					? [
