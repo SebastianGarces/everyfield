@@ -442,34 +442,16 @@ async function fill(
 	}
 
 	const tasks = createTaskWriter({ reminders: async () => {} } as never);
-	for (const title of TASKS) {
+	const taskInputs = [
+		...TASKS.map((title) => ({ title, assigneeIds: [adminAccount] })),
+		{ title: TIMED_TASK, due: { kind: "resolved_instant", local: `${date}T19:00:00` }, assigneeIds: [owner] },
+	];
+	for (const input of taskInputs) {
+		const { title } = input;
 		if ((await rows(admin, sql`SELECT 1 FROM task WHERE plant_id=${plantId} AND title=${title}`)).length) continue;
 		const c = await ctx();
-		ok(
-			`task ${title}`,
-			await write((tx) =>
-				tasks.create(tx, c as never, { requestKey: randomUUID(), input: { title, assigneeIds: [adminAccount] } }),
-			),
-		);
+		ok(`task ${title}`, await write((tx) => tasks.create(tx, c as never, { requestKey: randomUUID(), input })));
 		done.push(`task ${title}`);
-	}
-
-	if (!(await rows(admin, sql`SELECT 1 FROM task WHERE plant_id=${plantId} AND title=${TIMED_TASK}`)).length) {
-		const c = await ctx();
-		ok(
-			`task ${TIMED_TASK}`,
-			await write((tx) =>
-				tasks.create(tx, c as never, {
-					requestKey: randomUUID(),
-					input: {
-						title: TIMED_TASK,
-						due: { kind: "resolved_instant", local: `${date}T19:00:00` },
-						assigneeIds: [owner],
-					},
-				}),
-			),
-		);
-		done.push(`task ${TIMED_TASK}`);
 	}
 
 	const followups = createFollowUpWriter({ reminders: async () => {} } as never);
