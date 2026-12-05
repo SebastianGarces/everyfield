@@ -44,6 +44,7 @@ export const account = pgTable(
 		personal_timezone_revision: int64("personal_timezone_revision")
 			.notNull()
 			.default(sql`1`),
+		registration_organization_name: text("registration_organization_name"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "account_fk_0", columns: [table.auth_user_id], foreignColumns: [auth_user.id] })
@@ -72,6 +73,10 @@ export const account = pgTable(
 		),
 		check("account_ck_3", sql`(id <> '00000000-0000-0000-0000-000000000000'::uuid)`),
 		check("account_personal_timezone_iana", sql`(personal_timezone = ANY (${canonicalZones7}))`),
+		check(
+			"account_registration_organization_name",
+			sql`((registration_organization_name IS NULL) OR ((registration_kind = ANY (ARRAY['sending_church'::text, 'network'::text])) AND (length(btrim(registration_organization_name)) > 0) AND (length(registration_organization_name) <= 200)))`,
+		),
 		index("account_ref_1").using("btree", table.avatar_object_id.asc().nullsLast(), table.id.asc().nullsLast()),
 	],
 );

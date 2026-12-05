@@ -659,7 +659,7 @@
 		},
 		{
 			"id": "identity.seats",
-			"says": "Seats and invitations: who can sign in to the church, pending invitations, roles and removal.",
+			"says": "Seats and invitations: who can sign in to the church, pending invitations with whether each email went out, roles and removal.",
 			"routes": ["/settings/seats"],
 			"endpoints": ["/settings/seats/read"],
 			"catalog": ["IDN-017", "IDN-019"],
@@ -739,12 +739,29 @@
 							"match": "contains"
 						}
 					]
+				},
+				{
+					"id": "delivery-not-sent",
+					"reach": {
+						"manual": "as owner, invite an address on /settings/seats, then make its mail fail (provider refusal, hard bounce or a blocked address) and run the mail job; or reach Settings from the Overview getting-started item \"Invite your spouse or co-leader\""
+					},
+					"expect": [
+						{
+							"text": "Not sent",
+							"match": "contains"
+						},
+						{
+							"role": "button",
+							"name": "Resend",
+							"match": "contains"
+						}
+					]
 				}
 			],
 			"behaviors": [
 				{
 					"id": "invite",
-					"says": "Send invitation emails a link that works for 30 days and lists it under Waiting for an answer.",
+					"says": "Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.invite", "seats.listInvitations"],
 					"proof": {
@@ -775,7 +792,7 @@
 							],
 							"expect": [
 								{
-									"text": "Invitation sent to",
+									"text": "Invitation created for",
 									"match": "contains"
 								},
 								{
@@ -827,6 +844,24 @@
 							{
 								"file": "tests/integration/flags/mail-delay.test.mts",
 								"name": "a seat invitation and its resend succeed with mail off and say delayed; back on they and a replay of the off command do not"
+							}
+						]
+					}
+				},
+				{
+					"id": "delivery",
+					"says": "Each pending invitation shows whether its latest email is Sending, Sent, Delayed or Not sent with a reason; the list re-reads each minute while a row is Sending or Delayed, and Resend on a Not sent or Delayed row skips the resend wait but keeps the 3-in-30-days limit.",
+					"catalog": ["IDN-017"],
+					"operations": ["seats.listInvitations", "seats.resendInvitation"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/invitation-delivery.test.mts",
+								"name": "INV-invitation-delivery: a new invitation reads Sending until the mail job runs, then Sent at the provider's accept time"
+							},
+							{
+								"file": "tests/integration/identity/invitation-delivery.test.mts",
+								"name": "INV-invitation-delivery: Resend on a Not sent row skips the resend wait, reads Sending again, and the 4th send to the address is refused by the 3-in-30-days limit"
 							}
 						]
 					}

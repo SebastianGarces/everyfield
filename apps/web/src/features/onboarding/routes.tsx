@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { onboardingCommand, onboardingEntry } from "./mount";
+import { onboardingCommand, onboardingEntry, provisionOrganizationFor } from "./mount";
 import { namesFor, viewerOf } from "../organizations/mount";
 import { getViewer, organizationSeatOf } from "@/server/request-context";
 import { signIn } from "@/server/sign-in";
@@ -10,7 +10,11 @@ import { addressStep, initialState, parseStep } from "./model";
 import { parseEntry } from "./port";
 import { RealOnboarding } from "./RealOnboarding";
 
-export const onboardingMetadata: Metadata = { title: "Set up your church", robots: { index: false, follow: false } };
+export async function onboardingMetadata(): Promise<Metadata> {
+	const viewer = await getViewer();
+	const confirm = viewer.status === "pending_domain" && !viewer.verified;
+	return { title: confirm ? "Confirm your email" : "Set up your church", robots: { index: false, follow: false } };
+}
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 export async function OnboardingPage({ searchParams }: { searchParams: Search }) {
@@ -19,6 +23,10 @@ export async function OnboardingPage({ searchParams }: { searchParams: Search })
 	const context = viewer.authority?.actor.context;
 	const load = parseEntry(await onboardingEntry(viewer));
 	if (load.kind === "signed_out") signIn("/onboarding");
+	if (load.kind === "organization") {
+		if (await provisionOrganizationFor(viewer)) redirect(ORGANIZATION_HOME);
+		return <RealOnboarding entry={{ kind: "elsewhere", reason: "unavailable" }} step={null} articles={[]} />;
+	}
 	const search = await searchParams;
 	const raw = search.step;
 	const requested = parseStep(typeof raw === "string" ? raw : null);

@@ -6,7 +6,7 @@ import { compileContext } from "../../../packages/evry/src/context/compile.ts";
 
 const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const START =
-	"This church has no people and no meetings in Everyfield yet. When the user asks where to start or what to do first, open by saying the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](/overview/catch-up) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.";
+	"This church has no people and no meetings in Everyfield yet, other than the accounts of its own team. When the user asks where to start or what to do first, read launch.readCountdown and open with its countdown, saying daysLeft as it gives it. Then say the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](/overview/catch-up) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.";
 
 function prompt(role: "owner" | "admin", emptyChurch?: boolean) {
 	const actor = { owner: { kind: "plant", id }, contextKind: "plant", role } as unknown as EvryActor;
@@ -22,7 +22,7 @@ function prompt(role: "owner" | "admin", emptyChurch?: boolean) {
 	}).system;
 }
 
-test("An Owner or Admin of a church with no people and no meetings is pointed to importing people and Catch up before launch tasks", () => {
+test("BUG-C-FLOW-C08 an Owner or Admin of a church with no people and no meetings hears the Launch Sunday countdown first, then is pointed to importing people and Catch up before launch tasks", () => {
 	for (const role of ["owner", "admin"] as const) {
 		const empty = prompt(role, true);
 		assert.ok(empty.includes(START), role);

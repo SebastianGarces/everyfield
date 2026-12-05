@@ -310,22 +310,22 @@ function apply(w: World, op: Op, cmd: Command): unknown {
 	const plant = resume.plant as Raw;
 	const bump = () => (resume.revision = String(Number(resume.revision) + 1));
 	if (op === "declareJourney") {
-		const journey = input.journey as Raw;
-		const launch = input.launch as Raw;
-		if (journey.answer === "existing") {
+		const journey = input.journey as Raw | undefined;
+		const launch = input.launch as Raw | undefined;
+		if (journey?.answer === "existing") {
 			if (w.declared) refuse("already_declared");
 			w.declared = true;
 			resume.currentPhase = journey.phase;
 		}
-		if (launch.answer === "planned") {
+		if (launch?.answer === "planned") {
 			if (launch.expectedScheduleRevision !== (w.scheduleRevision ?? "1")) refuse("conflict");
 			w.scheduleRevision = w.scheduleRevision ? String(Number(w.scheduleRevision) + 1) : "1";
 			resume.scheduleRevision = w.scheduleRevision;
 			resume.scheduledLaunchDate = launch.date;
 		}
 		const at = now();
-		resume.journey = { status: "saved", value: journey, savedAt: at };
-		resume.launch = { status: "saved", value: launch, savedAt: at };
+		if (journey) resume.journey = { status: "saved", value: journey, savedAt: at };
+		if (launch) resume.launch = { status: "saved", value: launch, savedAt: at };
 		bump();
 		return C.journeyResult.parse({
 			plant,

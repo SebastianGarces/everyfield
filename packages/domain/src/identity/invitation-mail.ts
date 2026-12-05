@@ -1,6 +1,7 @@
 import "server-only";
 import type { Transaction } from "@everyfield/db/client";
-import { sql } from "@everyfield/db/query";
+import { sql, type SQL } from "@everyfield/db/query";
+import { invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
 import { z } from "zod";
 
 export async function authorizeInvitationMail(
@@ -101,4 +102,47 @@ export async function authorizeInvitationMail(
 			})
 			.map((m) => m.id),
 	);
+}
+
+export const INVITATION_MAIL_DELAYED_MS = 10 * 60_000;
+export const latestInvitationMail = z.object({
+	mail_state: z
+		.enum(["pending", "dispatched", "unknown", "refused", "accepted", "scheduled", "sent", "cancelled", "failed"])
+		.nullable(),
+	mail_created_at: z.coerce.date().nullable(),
+	mail_accepted_at: z.coerce.date().nullable(),
+	mail_bounced_at: z.coerce.date().nullable(),
+	job_state: z.string().nullable(),
+	job_error: z.string().nullable(),
+	queued_at: z.coerce.date(),
+	read_at: z.coerce.date(),
+});
+export function latestInvitationMailOf(invitation: SQL) {
+	return sql`LEFT JOIN LATERAL (SELECT m.state AS mail_state, m.created_at AS mail_created_at,
+ coalesce(m.accepted_at,m.sent_at,m.delivered_at) AS mail_accepted_at, m.bounced_at AS mail_bounced_at,
+ j.state AS job_state, j.error_code AS job_error
+ FROM mail m LEFT JOIN job j ON j.id=m.job_id AND j.tenant_id=m.tenant_id
+ WHERE m.tenant_id=${invitation}.tenant_id AND m.logical_key=concat('invitation/',${invitation}.id,'/',${invitation}.revision)) latest ON true`;
+}
+export function invitationDeliveryOf(m: z.infer<typeof latestInvitationMail>): InvitationDelivery {
+	return invitationDelivery.parse(deliveryOf(m));
+}
+function deliveryOf(m: z.infer<typeof latestInvitationMail>) {
+	if (m.mail_bounced_at) return { state: "not_sent", reason: "bounced" };
+	if (m.mail_state === "accepted" || m.mail_state === "scheduled" || m.mail_state === "sent")
+		return { state: "sent", at: (m.mail_accepted_at ?? m.mail_created_at ?? m.queued_at).toISOString() };
+	if (m.job_state === "failed" && m.job_error === "suppressed") return { state: "not_sent", reason: "blocked" };
+	if (m.mail_state === "refused" && m.job_state === "failed") return { state: "not_sent", reason: "refused" };
+	if (
+		m.mail_state === "cancelled" ||
+		m.mail_state === "failed" ||
+		m.job_state === "failed" ||
+		m.job_state === "cancelled"
+	)
+		return { state: "not_sent", reason: "failed" };
+	const since = m.mail_created_at ?? m.queued_at;
+	return {
+		state: m.read_at.getTime() - since.getTime() > INVITATION_MAIL_DELAYED_MS ? "delayed" : "sending",
+		since: since.toISOString(),
+	};
 }

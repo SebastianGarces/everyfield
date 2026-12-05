@@ -3199,6 +3199,9 @@
 				},
 				"personal_timezone_revision": {
 					"note": "Independent confirmed personal-zone compare-and-set revision, unrelated to private calendar metadata."
+				},
+				"registration_organization_name": {
+					"note": "Organization name typed at a sending-church or network sign-up, kept while the account is pending_domain and cleared when that organization and its Owner seat are provisioned."
 				}
 			},
 			"foreignKeys": {
