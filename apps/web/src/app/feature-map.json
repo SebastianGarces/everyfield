@@ -35,6 +35,36 @@
 			"behaviors": []
 		},
 		{
+			"id": "app.qa-stop",
+			"says": "The STOP-P0 switch bin/qa drive pushes to a QA preview: with that preview's cron secret it stops or reopens writes on every server instance; while stopped every write is refused with the STOP message and each page shows it at the top. It answers 404 off QA previews and in production.",
+			"routes": [],
+			"endpoints": ["/api/qa/stop"],
+			"reach": [
+				{
+					"link": "/api/qa/stop"
+				}
+			],
+			"personas": {
+				"visitor": "none",
+				"owner": "read"
+			},
+			"states": [
+				{
+					"id": "stopped",
+					"reach": {
+						"manual": "run the app as a QA preview (QA_PREVIEW_ID set) with bin/qa drive --run on a run folder, write STOP-P0.md there, then submit any form as the Owner (docs/runbooks/qa-preview.md, STOP-P0)"
+					},
+					"expect": [
+						{
+							"text": "STOP-P0",
+							"match": "contains"
+						}
+					]
+				}
+			],
+			"behaviors": []
+		},
+		{
 			"id": "app.home",
 			"says": "The public home page for church planters: the hero with its demo animation, the phases, what Evry does, the oversight teaser and links to request early access. It needs no sign-in.",
 			"routes": ["/"],
@@ -160,17 +190,39 @@
 				{
 					"from": "app.home",
 					"persona": "visitor",
-					"path": [{ "click": { "role": "link", "name": "Discovery", "match": "contains" } }]
+					"path": [
+						{
+							"click": {
+								"role": "link",
+								"name": "Discovery",
+								"match": "contains"
+							}
+						}
+					]
 				},
 				{
 					"from": "app.home",
 					"persona": "visitor",
-					"path": [{ "click": { "role": "link", "name": "Start with Discovery, free." } }]
+					"path": [
+						{
+							"click": {
+								"role": "link",
+								"name": "Start with Discovery, free."
+							}
+						}
+					]
 				},
 				{
 					"from": "app.oversight-page",
 					"persona": "visitor",
-					"path": [{ "click": { "role": "link", "name": "Send them to Discovery, free." } }]
+					"path": [
+						{
+							"click": {
+								"role": "link",
+								"name": "Send them to Discovery, free."
+							}
+						}
+					]
 				}
 			],
 			"personas": {

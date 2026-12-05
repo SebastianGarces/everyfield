@@ -3,7 +3,7 @@ import type { Transaction } from "@everyfield/db/client";
 import { isTestDeployment } from "@everyfield/db/deployment";
 import { readFlags, setFlag } from "@everyfield/domain/flags";
 import { z } from "zod";
-import { QA_STOP_MESSAGE } from "../components/qa-stop.ts";
+import { QA_STOP_HEADER, QA_STOP_MESSAGE } from "../components/qa-stop.ts";
 import { serverEnv, type ServerEnv } from "./config.ts";
 import { jobDatabase, requestDatabase } from "./database.ts";
 import { cronRoute } from "./platform/cron.ts";
@@ -26,8 +26,7 @@ const OPEN_DURING_STOP = [
 export const stopRefuses = (method: string, path: string): boolean =>
 	!READS.has(method) && !OPEN_DURING_STOP.some((open) => open.test(path));
 
-export const readWritesStopped = async (db: Db): Promise<boolean> =>
-	!(await readFlags(db, null)).value("qa-writes");
+export const readWritesStopped = async (db: Db): Promise<boolean> => !(await readFlags(db, null)).value("qa-writes");
 
 export const setWritesStopped = (db: Db, stopped: boolean): Promise<void> =>
 	setFlag(db, {
@@ -47,7 +46,7 @@ export function writeStopRefusal(
 		yes
 			? new Response(QA_STOP_MESSAGE, {
 					status: 503,
-					headers: { ...privateHeaders, "Content-Type": "text/plain" },
+					headers: { ...privateHeaders, "Content-Type": "text/plain", [QA_STOP_HEADER]: "STOP-P0" },
 				})
 			: null,
 	);

@@ -528,7 +528,8 @@ output and in the preview's `.cron.log`. A stopped preview stores the state in i
 flag), so every server instance refuses at once, usually within 10 seconds of the file appearing. It refuses every
 form submit, server action, API write, replayed request, sign-up and invitation acceptance with HTTP 503 and the text
 "Writes are stopped on this QA preview: STOP-P0 was raised (STOP-P0.md in the run folder). Do read-only checks only."
-Each page also shows that line at the top. Sign-in, sign-out, page loads, GET requests and Evry questions keep
+Each page also shows that line at the top, and a page whose write was just refused shows it at once, above the
+form's own "we did not hear back" message. Sign-in, sign-out, page loads, GET requests and Evry questions keep
 working; applying an Evry proposal is refused. Read-only checks that run as server actions (an RSVP link read, a
 roster or time-zone preview) are POSTs, so they are refused too.
 
@@ -564,7 +565,8 @@ folder, or `--settings`), with the home checkout's path:
 Set `$RUN` in the command to the run folder itself if the seat's shell has no `RUN` variable. Without `--run` the hook
 reads the folder drive watches. Before each tool call it prints nothing while there is no `STOP-P0.md`. Once there is
 one, it adds a notice to the session naming the file, the time it was raised and the exempt preview ids, so a working
-seat learns of the stop at its next tool call.
+seat learns of the stop at its next tool call. The notice arrives with that call's result, so a write made in that
+same call is refused by the preview, not stopped by the hook.
 
 **COMMON.md stop rule.** Replace the old stop-rule line with:
 

@@ -37,8 +37,15 @@ test("on a QA preview a write reads the stop, and a read, sign-in or Evry questi
 	])
 		assert.equal(writeStopRefusal(request, env, stopped), null, `${request.method} ${request.url}`);
 	assert.equal(reads, 0);
-	for (const path of ["/people", "/api/auth/register", "/api/evry/proposals/0b9f/approve", "/api/evry/photos"])
-		assert.equal((await writeStopRefusal(post(path), env, stopped))?.status, 503, path);
+	for (const path of ["/people", "/api/auth/register", "/api/evry/proposals/0b9f/approve", "/api/evry/photos"]) {
+		const refused = await writeStopRefusal(post(path), env, stopped);
+		assert.equal(refused?.status, 503, path);
+		assert.equal(
+			refused?.headers.get("x-qa-stop"),
+			"STOP-P0",
+			`${path}: the page cannot tell the refusal from an outage`,
+		);
+	}
 	assert.equal(reads, 4);
 	assert.equal(await writeStopRefusal(post("/people"), { ...env, VERCEL_ENV: undefined }, async () => false), null);
 });
