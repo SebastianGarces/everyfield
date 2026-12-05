@@ -176,7 +176,7 @@ test("INV-proof-link: a confirmation link used a second time answers already con
 	assert.equal((await register(f, email)).status, 200);
 	const proof = await mailedProof(email, "send-verification-email", "Verify your email");
 	const kept = `ef-verify-proof=${encodeURIComponent(proof)}`;
-	assert.deepEqual(await f.service.verificationLink(proof), { status: "unused" });
+	assert.deepEqual(await f.service.readVerificationLink(proof), { status: "unused" });
 
 	const first = await post("verify-email", {}, kept);
 	assert.deepEqual([first.status, first.answer], [200, "email_verified"]);
@@ -185,7 +185,7 @@ test("INV-proof-link: a confirmation link used a second time answers already con
 	const afterFirst = await writesFor(email);
 	assert.equal(afterFirst?.verified, true);
 
-	assert.deepEqual(await f.service.verificationLink(proof), { status: "already_confirmed" });
+	assert.deepEqual(await f.service.readVerificationLink(proof), { status: "already_confirmed" });
 	const second = await post("verify-email", {}, kept);
 	assert.deepEqual(
 		[second.status, second.answer, second.cookies],
@@ -203,7 +203,7 @@ test("INV-proof-link: an expired confirmation link offers a resend only while th
 	assert.equal((await register(f, email)).status, 200);
 	await f.runDeliveryRequests();
 	const expired = expiredLink(email);
-	assert.deepEqual(await f.service.verificationLink(expired), { status: "expired", email });
+	assert.deepEqual(await f.service.readVerificationLink(expired), { status: "expired", email });
 	const refused = await post("verify-email", {}, `ef-verify-proof=${encodeURIComponent(expired)}`);
 	assert.deepEqual([refused.status, refused.answer], [400, "invalid_proof"]);
 	assert.equal((await writesFor(email))?.verified, false);
@@ -211,7 +211,7 @@ test("INV-proof-link: an expired confirmation link offers a resend only while th
 	const fresh = await mailedProof(email, "send-verification-email", "Verify your email");
 	const confirmed = await post("verify-email", {}, `ef-verify-proof=${encodeURIComponent(fresh)}`);
 	assert.deepEqual([confirmed.status, confirmed.answer], [200, "email_verified"]);
-	assert.deepEqual(await f.service.verificationLink(expired), { status: "already_confirmed" });
+	assert.deepEqual(await f.service.readVerificationLink(expired), { status: "already_confirmed" });
 
 	const [head, body, signature] = fresh.split(".") as [string, string, string];
 	const tampered = `${head}.${body}.${signature.slice(0, -2)}${signature.endsWith("AA") ? "BB" : "AA"}`;
@@ -222,6 +222,6 @@ test("INV-proof-link: an expired confirmation link offers a resend only while th
 		expiredLink("nobody-here@example.test"),
 		signedLink({ email, updateTo: "other@example.test", exp: Math.floor(Date.now() / 1000) + 600 }),
 	])
-		assert.deepEqual(await f.service.verificationLink(unreadable), { status: "unreadable" });
+		assert.deepEqual(await f.service.readVerificationLink(unreadable), { status: "unreadable" });
 	f.setIp(null);
 });

@@ -82,7 +82,7 @@ function identityMount() {
 
 export const identityHandler = loggedRoute((request: Request): Promise<Response> => identityMount().handle(request));
 
-export const readVerificationLink = (proof: string) => identityMount().verificationLink(proof);
+export const readVerificationLink = (proof: string) => identityMount().readVerificationLink(proof);
 
 export function requestAuth() {
 	return identityMount().auth;

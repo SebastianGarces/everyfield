@@ -35,7 +35,7 @@ import { attemptBudget, deny, identityRefusals, transaction } from "./budget.ts"
 import { invitationRefusals } from "./invitation-core.ts";
 import type { createInvitationService } from "./invitations.ts";
 import { lookupIdentityAccount, readIdentityAccount, readIdentitySession, userRow } from "./reads.ts";
-import { readVerificationLink } from "./verification-link.ts";
+import { verificationLinkOf } from "./verification-link.ts";
 
 export type IdentityMail = {
 	accountId: string;
@@ -100,7 +100,7 @@ export function createIdentityService(config: IdentityConfig) {
 			: (config.registrationMode ?? "open");
 
 	const account = (authUser: string) => readIdentityAccount(config.db, authUser);
-	const verificationLink = (proof: string) => readVerificationLink(config.authDb, config.secret, proof);
+	const readVerificationLink = (proof: string) => verificationLinkOf(config.authDb, config.secret, proof);
 
 	async function pending(
 		authUser: string,
@@ -452,7 +452,7 @@ export function createIdentityService(config: IdentityConfig) {
 			}
 			if (path === "verify-email") {
 				const v = verifyEmailRequest.parse(input),
-					link = await verificationLink(v.proof);
+					link = await readVerificationLink(v.proof);
 				if (link.status === "already_confirmed") return json({ status: "already_confirmed" });
 				if (link.status !== "unused") deny("invalid_proof");
 				const response = await call(request, `verify-email?token=${encodeURIComponent(v.proof)}`);
@@ -525,5 +525,5 @@ export function createIdentityService(config: IdentityConfig) {
 			.returning({ id: tables.audit_event.id });
 		return z.uuid().parse(result[0]?.id);
 	}
-	return { handle, auth, verificationLink };
+	return { handle, auth, readVerificationLink };
 }

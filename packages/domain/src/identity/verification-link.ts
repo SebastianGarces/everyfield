@@ -28,7 +28,7 @@ function signedClaims(proof: string, secret: string) {
 	return claims.safeParse(decoded(body)).data ?? null;
 }
 
-export async function readVerificationLink(
+export async function verificationLinkOf(
 	authDb: Database,
 	secret: string,
 	proof: string,
