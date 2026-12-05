@@ -17,7 +17,7 @@
 	"surfaces": [
 		{
 			"id": "launch.plan",
-			"says": "Launch Sunday's date and countdown, its readiness, and the outcome form once a date is set.",
+			"says": "The church plant's phase, named as Overview names it (for example Phase 4 · Pre-launch), Launch Sunday's date and countdown, its readiness, and the outcome form once a date is set.",
 			"routes": ["/launch"],
 			"endpoints": ["/launch/read"],
 			"catalog": ["LCH-001", "LCH-003", "LCH-006", "LCH-007", "LCH-008"],

@@ -35,7 +35,7 @@ flowchart LR
 
 ### launch.plan
 
-Launch Sunday's date and countdown, its readiness, and the outcome form once a date is set.
+The church plant's phase, named as Overview names it (for example Phase 4 · Pre-launch), Launch Sunday's date and countdown, its readiness, and the outcome form once a date is set.
 
 - Routes: `/launch`
 - Endpoints: `/launch/read`
