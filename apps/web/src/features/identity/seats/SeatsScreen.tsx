@@ -1,9 +1,11 @@
 "use client";
 
 import { counted } from "@everyfield/contracts/common";
+import type { z } from "zod";
 import {
 	appointAdminRequest,
 	demoteSeatRequest,
+	invitationDelivery,
 	invitationListResult,
 	inviteSeatRequest,
 	normalizedEmail,
@@ -28,18 +30,20 @@ import {
 	Select,
 } from "@everyfield/ui/controls";
 import { avatarRoute } from "@everyfield/contracts/settings";
-import { Avatar, Tag } from "@everyfield/ui/display";
-import { Icon } from "@everyfield/ui/foundations";
-import { useCallback, useRef, useState, type FormEvent } from "react";
+import { Avatar, StatusBadge, Tag } from "@everyfield/ui/display";
+import { Icon, subscribeMinute } from "@everyfield/ui/foundations";
+import { useCallback, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { NotAvailable } from "../../access/AccessStates";
 import { Refusal, useIntent } from "../../../components/intent.ts";
 import { ProblemLine } from "../../organizations/parts";
 import { useOwnSeatChange } from "../seat-context.ts";
 import { FormMessage } from "../parts";
 import { runSeatCommand, type SeatOperation } from "./actions";
-import { readSeats, readSeatsPage } from "./fetch.ts";
+import { readInvitations, readSeats, readSeatsPage } from "./fetch.ts";
 import { RemoveDialog } from "./RemoveDialog";
 import {
+	awaitingDelivery,
+	deliveryView,
 	emailProblem,
 	formatMoment,
 	invitationText,
@@ -51,6 +55,7 @@ import {
 	parseSeats,
 	type Seat,
 	type SeatsData,
+	withDeliveries,
 	withInvitation,
 	withOwnDemotion,
 	withoutInvitation,
@@ -75,6 +80,19 @@ async function sendInvitation(op: "invite" | "resend", command: unknown) {
 	return { ...invitationSentResult.parse(value), mailDelayed };
 }
 
+const sending = (invitation: z.infer<typeof invitationSentResult>["invitation"]): PendingInvitation => ({
+	...invitation,
+	delivery: invitationDelivery.parse({ state: "sending", since: new Date().toISOString() }),
+});
+
+const unchanged = () => 0;
+const noSubscribe = () => () => {};
+
+function useDeliveryRefresh(on: boolean, refresh: () => Promise<void>) {
+	const subscribe = useCallback(() => subscribeMinute(() => void refresh()), [refresh]);
+	useSyncExternalStore(on ? subscribe : noSubscribe, unchanged, unchanged);
+}
+
 class SeatRefusal extends Refusal {
 	constructor(
 		code: string,
@@ -93,6 +111,18 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 	const [status, setStatus] = useState<string | null>(null);
 	const attempt = useRef(0);
 	const frameSeat = useOwnSeatChange();
+
+	const refreshDeliveries = useCallback(async () => {
+		try {
+			const r = await readInvitations();
+			if (r.status !== "ok") return;
+			const fresh = invitationListResult.parse(r.value);
+			setState((s) => ("gone" in s ? s : { data: withDeliveries(s.data, fresh) }));
+		} catch {
+			return;
+		}
+	}, []);
+	useDeliveryRefresh("data" in state && awaitingDelivery(state.data), refreshDeliveries);
 
 	const reload = useCallback(async () => {
 		const mine = ++attempt.current;
@@ -265,10 +295,10 @@ function InviteCard({
 			setChecked(false);
 			const { invitation, mailDelayed } = result.reply;
 			onApply(
-				(d) => withInvitation(d, invitation),
+				(d) => withInvitation(d, sending(invitation)),
 				mailDelayed
 					? `The invitation to ${invitation.recipientEmail} is saved, but its email is delayed. You do not need to send it again unless it expires.`
-					: `Invitation sent to ${invitation.recipientEmail}.`,
+					: `Invitation created for ${invitation.recipientEmail}. Its email is on its way, and the list below shows if it can't be sent.`,
 			);
 		} else if (stale) onStale();
 	}
@@ -541,6 +571,9 @@ type InvitationCommand = ReturnType<typeof resendInvitationRequest.parse>;
 type Action = "resend" | "revoke";
 
 function resendRefused(code: string | null, retryAt: string | null, zone: string): string {
+	if (code === "invitation_rate_limited")
+		return `This address has had 3 invitation emails in the last 30 days.${retryAt ? ` You can send it again after ${formatMoment(retryAt, zone)}.` : ""}`;
+	if (code === "address_blocked") return "Invitation not sent: this address is blocked after an earlier bounce.";
 	if (code === "invitation_cooldown")
 		return retryAt
 			? `This invitation was just sent. You can resend it after ${formatMoment(retryAt, zone)}.`
@@ -599,11 +632,11 @@ function PendingCard({
 			);
 			if (result.ok) {
 				const at = formatMoment(result.reply.invitation.sentAt, data.zone);
-				onApply((d) => withInvitation(d, result.reply.invitation), null);
+				onApply((d) => withInvitation(d, sending(result.reply.invitation)), null);
 				setSent(
 					result.reply.mailDelayed
 						? `The invitation to ${invitation.recipientEmail} was saved with a new link at ${at}, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`
-						: `Sent again to ${invitation.recipientEmail} at ${at}. The old link no longer works.`,
+						: `Sent again to ${invitation.recipientEmail} at ${at}. The old link no longer works, and the list below shows if the email can't be sent.`,
 				);
 			}
 			return;
@@ -681,6 +714,7 @@ function PendingCard({
 								<div className="min-w-0 flex-1 basis-48">
 									<p className="font-semibold break-all text-ink">{invitation.recipientEmail}</p>
 									<p className="text-sm text-text-3">{invitationText(invitation, data.zone)}</p>
+									{invitation.status === "pending" && <DeliveryLine delivery={invitation.delivery} zone={data.zone} />}
 								</div>
 								{invitation.status === "expired" ? (
 									<div className="flex flex-col items-end gap-1 max-app-sm:w-full max-app-sm:items-start max-app-sm:pl-11">
@@ -752,5 +786,20 @@ function PendingCard({
 				</div>
 			) : null}
 		</Card>
+	);
+}
+
+function DeliveryLine({ delivery, zone }: { delivery: PendingInvitation["delivery"]; zone: string }) {
+	const view = deliveryView(delivery, zone);
+	return (
+		<p
+			className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-2"
+			data-delivery={delivery.state}
+		>
+			<StatusBadge status={view.status} size="sm">
+				{view.label}
+			</StatusBadge>
+			<span>{view.detail}</span>
+		</p>
 	);
 }

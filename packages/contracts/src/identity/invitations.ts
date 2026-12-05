@@ -79,7 +79,17 @@ const sent = {
 	resendAvailableAt: instant,
 };
 export const pendingInvitation = z.strictObject({ status: z.literal("pending"), ...sent });
-export const listedInvitation = z.strictObject({ status: z.enum(["pending", "expired"]), ...sent });
+export const invitationDelivery = z.discriminatedUnion("state", [
+	z.strictObject({ state: z.literal("sending"), since: instant }),
+	z.strictObject({ state: z.literal("delayed"), since: instant }),
+	z.strictObject({ state: z.literal("sent"), at: instant }),
+	z.strictObject({ state: z.literal("not_sent"), reason: z.enum(["refused", "failed", "bounced", "blocked"]) }),
+]);
+export const listedInvitation = z.strictObject({
+	status: z.enum(["pending", "expired"]),
+	...sent,
+	delivery: invitationDelivery,
+});
 export const invitationListResult = z
 	.strictObject({
 		workspace: tenantOwner,
@@ -147,3 +157,4 @@ export const invitationError = z.discriminatedUnion("code", [
 ]);
 export type InvitationSubject = z.infer<typeof invitationSubject>;
 export type InvitationViewerFit = z.infer<typeof invitationViewerFit>;
+export type InvitationDelivery = z.infer<typeof invitationDelivery>;

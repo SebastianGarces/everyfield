@@ -23,6 +23,7 @@ import { lastWrite } from "../operations/writes.ts";
 import * as d from "./invitation-core.ts";
 import { invitationLink, linkProofDigest, MintedProof } from "../proofs.ts";
 import { invitationTemplate } from "../jobs/templates.ts";
+import { invitationDeliveryOf, latestInvitationMail, latestInvitationMailOf } from "./invitation-mail.ts";
 export interface InvitationMail {
 	owner: z.output<typeof tenantOwner>;
 	invitationId: string;
@@ -64,6 +65,7 @@ const listRow = z.object({
 	workspace_name: z.string().nullable(),
 	expired: z.boolean(),
 });
+const listedRow = listRow.extend(latestInvitationMail.shape);
 type Listed = Pick<
 	d.Invitation,
 	| "id"
@@ -170,6 +172,7 @@ export function createInvitationService(config: InvitationConfig) {
 		selected: Owner & { kind: "plant" | "organization" },
 		email: string,
 		resident: boolean,
+		resend: { invitation: d.Invitation; retry: Date } | null = null,
 	) {
 		const h = addressHash(email),
 			kind = resident ? "relationship_invite" : "seat_invite";
@@ -177,10 +180,12 @@ export function createInvitationService(config: InvitationConfig) {
 		const result = await tx.execute(sql`WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS at),
  expired AS (UPDATE invitation SET state='expired',revision=revision+1 FROM clock WHERE tenant_id=${selected.id}::uuid AND recipient_email=${email} AND state = ANY(${sql.param(fromStates(invitationMachine, resident ? "residency.invite" : "seats.invite", "expired", stale))}::text[]) AND created_at<=clock.at-interval '720 hours' RETURNING 1),
  budget AS MATERIALIZED (SELECT count(*)::int AS n,min(reserved_at)+interval '720 hours' AS retry FROM admission_attempt,clock WHERE kind=${kind} AND workspace_key=${selected.id} AND identifier_hash=${h} AND reserved_at>clock.at-interval '720 hours'),
- duplicate AS MATERIALIZED (SELECT EXISTS(SELECT FROM invitation,clock WHERE tenant_id=${selected.id}::uuid AND recipient_email=${email} AND state='pending' AND created_at>clock.at-interval '720 hours') AS found),
+ duplicate AS MATERIALIZED (SELECT ${resend === null} AND EXISTS(SELECT FROM invitation,clock WHERE tenant_id=${selected.id}::uuid AND recipient_email=${email} AND state='pending' AND created_at>clock.at-interval '720 hours') AS found),
  blocked AS MATERIALIZED (SELECT ${config.addressBlocked(email)} AS found),
  reserved AS (INSERT INTO admission_attempt(kind,identifier_hash,workspace_key,reserved_at,state,expires_at) SELECT ${kind},${h},${selected.id},clock.at,'counted',clock.at+interval '720 hours' FROM clock,budget,duplicate,blocked WHERE budget.n<3 AND NOT duplicate.found AND NOT blocked.found RETURNING 1)
- SELECT budget.n,budget.retry,duplicate.found,blocked.found AS blocked,(SELECT count(*)::int FROM reserved) AS reserved FROM budget,duplicate,blocked`);
+ SELECT budget.n,budget.retry,duplicate.found,blocked.found AS blocked,(SELECT count(*)::int FROM reserved) AS reserved,
+ ${resend === null ? sql`NULL::jsonb` : sql`(SELECT to_jsonb(x) FROM (SELECT coalesce(i.resent_at, i.created_at) AS queued_at, c.at AS read_at, latest.* FROM clock c CROSS JOIN invitation i ${latestInvitationMailOf(sql`i`)} WHERE i.id=${resend.invitation.id}::uuid AND i.tenant_id=${selected.id}::uuid) x)`} AS delivery
+ FROM budget,duplicate,blocked`);
 		const row = z
 			.object({
 				n: z.number().int(),
@@ -188,8 +193,14 @@ export function createInvitationService(config: InvitationConfig) {
 				found: z.boolean(),
 				blocked: z.boolean(),
 				reserved: z.number().int(),
+				delivery: latestInvitationMail.nullable(),
 			})
 			.parse(result.rows[0]);
+		if (resend) {
+			const state = row.delivery ? invitationDeliveryOf(row.delivery).state : "sending";
+			if (state !== "not_sent" && state !== "delayed")
+				d.deny("invitation_cooldown", { retryAt: resend.retry.toISOString() });
+		}
 		if (row.blocked) d.deny("address_blocked");
 		if (row.n >= 3) d.deny("invitation_rate_limited", { retryAt: z.date().parse(row.retry).toISOString() });
 		if (row.found || row.reserved !== 1) d.deny("invitation_unavailable");
@@ -242,8 +253,10 @@ export function createInvitationService(config: InvitationConfig) {
 			liveRead(liveAccess(authority), true),
 			sql`SELECT i.id, i.purpose, i.role, i.resident_person_id, i.revision::text AS revision, i.inviter_description,
  i.recipient_email, i.created_at, i.resent_at, coalesce(p.name, o.name) AS workspace_name,
- (i.state='expired' OR i.created_at<=clock_timestamp()-interval '720 hours') AS expired
+ (i.state='expired' OR i.created_at<=clock_timestamp()-interval '720 hours') AS expired,
+ coalesce(i.resent_at, i.created_at) AS queued_at, clock_timestamp() AS read_at, latest.*
  FROM invitation i LEFT JOIN plant p ON p.id=i.tenant_id LEFT JOIN organization o ON o.id=i.tenant_id
+ ${latestInvitationMailOf(sql`i`)}
  WHERE i.tenant_id=${v.workspace.id}::uuid AND i.purpose IN ('seat','residency_link') AND i.state IN ('pending','expired')
  AND i.created_at>clock_timestamp()-interval '1440 hours'
  AND (i.state='pending' AND i.created_at>clock_timestamp()-interval '720 hours' OR NOT EXISTS(SELECT FROM invitation n
@@ -252,15 +265,16 @@ export function createInvitationService(config: InvitationConfig) {
  ORDER BY i.id LIMIT 101`,
 		);
 		if (!found) d.deny("invitation_unavailable");
-		const rows = listRow
+		const rows = listedRow
 			.array()
 			.parse(found)
 			.sort((x, y) => (x.id < y.id ? -1 : 1));
-		const items = rows
-			.slice(0, 100)
-			.map(({ workspace_name, expired, ...i }) =>
-				c.listedInvitation.parse(sentOf(i, v.workspace, workspace_name, expired ? "expired" : "pending")),
-			);
+		const items = rows.slice(0, 100).map(({ workspace_name, expired, ...i }) =>
+			c.listedInvitation.parse({
+				...sentOf(i, v.workspace, workspace_name, expired ? "expired" : "pending"),
+				delivery: invitationDeliveryOf(i),
+			}),
+		);
 		return c.invitationListResult.parse({
 			workspace: v.workspace,
 			items,
@@ -405,7 +419,8 @@ export function createInvitationService(config: InvitationConfig) {
 
 			if (resend) {
 				const retry = new Date((i.resent_at ?? i.created_at).getTime() + 60000);
-				if (retry > now) d.deny("invitation_cooldown", { retryAt: retry.toISOString() });
+				if (retry > now)
+					await charge(tx, selected, i.recipient_email, i.purpose === "residency_link", { invitation: i, retry });
 				const proof = new MintedProof("invitation");
 				const [changedInvitation] = await tx
 					.update(t.invitation)

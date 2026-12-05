@@ -36,6 +36,52 @@ export function invitationText(invitation: PendingInvitation, zone: string): str
 		: `${what} · sent ${formatMoment(invitation.sentAt, zone)} · expires ${formatDay(invitation.expiresAt, zone)}`;
 }
 
+export type Delivery = PendingInvitation["delivery"];
+
+const NOT_SENT: Record<Extract<Delivery, { state: "not_sent" }>["reason"], string> = {
+	refused: "The email provider refused it.",
+	failed: "The email could not be sent.",
+	bounced: "The email bounced.",
+	blocked: "This address is blocked after an earlier bounce or complaint.",
+};
+
+export function deliveryView(delivery: Delivery, zone: string) {
+	switch (delivery.state) {
+		case "sending":
+			return { status: "measured", label: "Sending", detail: "The email is on its way." } as const;
+		case "sent":
+			return { status: "positive", label: "Sent", detail: `Email sent ${formatMoment(delivery.at, zone)}.` } as const;
+		case "delayed":
+			return {
+				status: "attention",
+				label: "Delayed",
+				detail: "The email has not gone out after 10 minutes. You can resend it.",
+			} as const;
+		case "not_sent":
+			return { status: "risk", label: "Not sent", detail: NOT_SENT[delivery.reason] } as const;
+	}
+}
+
+export const awaitingDelivery = (d: SeatsData) =>
+	!!d.invitations?.items.some(
+		(i) => i.status === "pending" && (i.delivery.state === "sending" || i.delivery.state === "delayed"),
+	);
+
+export function withDeliveries(d: SeatsData, fresh: Invitations): SeatsData {
+	if (!d.invitations) return d;
+	const latest = new Map(fresh.items.map((i) => [i.invitationId, i]));
+	return {
+		...d,
+		invitations: {
+			...d.invitations,
+			items: d.invitations.items.map((i) => {
+				const now = latest.get(i.invitationId);
+				return now && now.revision === i.revision ? { ...i, delivery: now.delivery } : i;
+			}),
+		},
+	};
+}
+
 export function emailProblem(value: string, valid: boolean): string | undefined {
 	if (!value.trim()) return "Enter the email address of the person you are inviting.";
 	if (value.trim().length > 320 || !valid) return "Enter a full email address, like name@church.org.";

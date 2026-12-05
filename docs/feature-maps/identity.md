@@ -71,10 +71,12 @@ flowchart LR
   s8 -.- s8_st2(("mail-delayed (manual)"))
   s8 -.- s8_st3(("resent (manual)"))
   s8 -.- s8_st4(("expired-invitation (manual)"))
+  s8 -.- s8_st5(("delivery-not-sent (manual)"))
   s8 --- s8_b0["invite<br/>tests + cases + browser behavior"]
   s8 --- s8_b1["roles-and-removal<br/>tests + cases + browser presence"]
   s8 --- s8_b2["mail-delayed<br/>tests"]
   s8 --- s8_b3["invitation-times<br/>tests"]
+  s8 --- s8_b4["delivery<br/>tests"]
 ```
 
 ## Surfaces
@@ -449,7 +451,7 @@ Only a pending, unexpired seat invitation to the account's own verified email is
 
 ### identity.seats
 
-Seats and invitations: who can sign in to the church, pending invitations, roles and removal.
+Seats and invitations: who can sign in to the church, pending invitations with whether each email went out, roles and removal.
 
 - Routes: `/settings/seats`
 - Endpoints: `/settings/seats/read`
@@ -490,12 +492,13 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Send invitation\")"
 ```
 
 - **mail-delayed**: text containing "is saved, but its email is delayed.". Not scripted: as owner, open /settings/seats and send or resend an invitation with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
-- **resent**: text containing "Sent again to"; text containing "· sent". Not scripted: as owner, open /settings/seats and press Resend on a pending invitation sent more than a minute ago.
-- **expired-invitation**: text containing "Expired"; text containing "Invite them again above". Not scripted: as owner, move a pending invitation's created_at back 31 days in the app's database, then open /settings/seats.
+- **resent**: text containing "Sent again to"; text containing "· sent". Not scripted: as owner, on /settings/seats press Resend on an invitation over a minute old.
+- **expired-invitation**: text containing "Expired"; text containing "Invite them again above". Not scripted: as owner, set a pending invitation's created_at 31 days back, then open /settings/seats.
+- **delivery-not-sent**: text containing "Not sent"; button containing "Resend". Not scripted: as owner, invite an address on /settings/seats, then make its mail fail (provider refusal, hard bounce or a blocked address) and run the mail job; or reach Settings from the Overview getting-started item "Invite your spouse or co-leader".
 
 #### identity.seats#invite
 
-Send invitation emails a link that works for 30 days and lists it under Waiting for an answer.
+Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it.
 
 - Operations: seats.invite, seats.listInvitations
 - Catalog: IDN-017
@@ -508,7 +511,7 @@ Send invitation emails a link that works for 30 days and lists it under Waiting 
 agent-browser find label "Email address" fill "map-proof@example.test"
 agent-browser find role button click --name "Send invitation" --exact
 agent-browser wait --load networkidle
-agent-browser wait --text "Invitation sent to"
+agent-browser wait --text "Invitation created for"
 agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"map-proof@example.test\")"
 ```
 
@@ -537,9 +540,18 @@ With email paused, an invitation and a resend are saved and the status says the 
 
 #### identity.seats#invitation-times
 
-Resend confirms with the time it was sent and the row shows that sent time; an expired invitation shows as expired until the address is invited again.
+Resend confirms with its sent time, also shown on the row; an expired invitation shows Expired until invited again.
 
 - Operations: seats.resendInvitation
 - Catalog: IDN-017
 - Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-invitations: a resend returns the time it was sent, and the Owner's list shows that sent time`
 - Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-expiry: an expired invitation link says it expired and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable`
+
+#### identity.seats#delivery
+
+Each pending invitation shows whether its latest email is Sending, Sent, Delayed or Not sent with a reason; the list re-reads each minute while a row is Sending or Delayed, and Resend on a Not sent or Delayed row skips the resend wait but keeps the 3-in-30-days limit.
+
+- Operations: seats.listInvitations, seats.resendInvitation
+- Catalog: IDN-017
+- Test: `tests/integration/identity/invitation-delivery.test.mts`: `INV-invitation-delivery: a new invitation reads Sending until the mail job runs, then Sent at the provider's accept time`
+- Test: `tests/integration/identity/invitation-delivery.test.mts`: `INV-invitation-delivery: Resend on a Not sent row skips the resend wait, reads Sending again, and the 4th send to the address is refused by the 3-in-30-days limit`
