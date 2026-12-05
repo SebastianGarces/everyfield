@@ -58,7 +58,7 @@ const DIGEST_IN_BELL: Record<Role, boolean> = { ...EMAILED_DIGEST, owner: false,
 let w: RolesWorld;
 before(async () => {
 	w = await rolesWorld("roles_notices");
-	const worker = createNotificationWorker({ mail: w.mailFor(authorizeNotificationMail), origin });
+	const worker = createNotificationWorker({ mail: w.mailFor(authorizeNotificationMail) });
 	await worker.run(w.db, new Date().toISOString());
 	const digests = createDigestWorker({ mail: w.mailFor(authorizeDigestMail), origin });
 	for (const plant of [w.plant.id, w.hidden.id])

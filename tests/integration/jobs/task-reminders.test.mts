@@ -17,7 +17,7 @@ import { taskReminders } from "../../../apps/web/src/features/tasks/reminders.ts
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
 type Due = ReminderSource["due"];
-type CivilDue = Exclude<Due, { kind: "date_only" }> | { kind: "date_only"; date: string };
+type CivilDue = { kind: "undated" } | { kind: "timed"; at: string } | { kind: "date_only"; date: string };
 type Name = "ana" | "ben" | "cy" | "dee";
 const NAMES: readonly Name[] = ["ana", "ben", "cy", "dee"];
 let reminders: TaskReminders;
@@ -117,7 +117,7 @@ async function put(
 		revision: String(t.revision),
 		title: name,
 		assigneeIds: names.map((name) => people[name].id),
-		due: t.due.kind === "date_only" ? { ...t.due, zone } : t.due,
+		due: t.due.kind === "undated" ? t.due : { ...t.due, zone },
 		open: !t.status || t.status === "not_started",
 		created: t.created ?? false,
 	};

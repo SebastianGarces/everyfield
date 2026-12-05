@@ -139,6 +139,7 @@ before(async () => {
 		addressKey: randomBytes(32),
 		from: "notices@example.test",
 		authorize: authorizeNotificationMail,
+		origin: ORIGIN,
 		unsubscribe: { origin: ORIGIN, keys: { current: randomBytes(32) } },
 		transport: {
 			async send(payload) {
@@ -150,7 +151,7 @@ before(async () => {
 			},
 		},
 	});
-	worker = createNotificationWorker({ mail, origin: ORIGIN });
+	worker = createNotificationWorker({ mail });
 	const seed = seeds(f.admin);
 	grace = await seed.organization("sending_church", { name: "Grace Austin", timezone: "America/Chicago" });
 	const staff = async (role: "owner" | "admin" | "member", name: string) => {

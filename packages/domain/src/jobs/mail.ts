@@ -22,6 +22,7 @@ import {
 	type Turns,
 } from "./queue.ts";
 import { transaction } from "./transaction.ts";
+import { emailHtml, emailLinkHtml, emailText, mailSender, type EmailLink } from "./templates.ts";
 import { logFailure, logLine } from "../log.ts";
 
 const owner = z.discriminatedUnion("kind", [
@@ -50,6 +51,17 @@ const contentSchema = z.strictObject({
 	subject: z.string().min(1).max(500),
 	text: z.string().min(1).max(100_000),
 	html: z.string().min(1).max(100_000).optional(),
+	about: z.string().min(1).max(300).optional(),
+	action: z
+		.strictObject({
+			label: z.string().min(1).max(80),
+			href: z
+				.string()
+				.max(2000)
+				.regex(/^(\/(?![/\\])|mailto:\S+$)/),
+		})
+		.optional(),
+	reason: z.string().min(1).max(500).optional(),
 });
 const storedContentSchema = contentSchema.extend({ from: z.email() });
 const intentSchema = z.strictObject({
@@ -145,20 +157,54 @@ export function mailUnsubscribe(env: Readonly<Record<string, string | undefined>
 }
 export const escapeHtml = (text: string) =>
 	text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
-function render(
+const SETTINGS_PURPOSES: ReadonlySet<string> = new Set([
+	"notification",
+	"planter_digest",
+	"oversight_digest",
+	"discovery_receipt",
+	"relationship_receipt",
+]);
+const REASONS: Partial<Record<z.infer<typeof mailPurpose>, string>> = {
+	notification: "You get this email because notification email is on for your Everyfield account.",
+	planter_digest: "You get this digest because digest email is on for your Everyfield account.",
+	oversight_digest: "You get this digest because digest email is on for your Everyfield account.",
+	discovery_receipt: "You get this email because your Everyfield account is part of this connection.",
+	relationship_receipt: "You get this email because your Everyfield account is part of this connection.",
+};
+const actionLink = (a: { label: string; href: string }, origin: string | null) =>
+	a.href.startsWith("mailto:") ? { label: a.label, url: a.href } : origin ? { label: a.label, url: origin + a.href } : null;
+const DEFAULT_REASON = "You get this email because of your Everyfield account.";
+export function render(
 	to: string,
+	purpose: z.infer<typeof mailPurpose>,
 	content: z.infer<typeof storedContentSchema>,
-	links: { page: string; oneClick: string; settings: string } | null,
+	origin: string | null,
+	unsubscribe: { page: string; oneClick: string } | null,
 ): MailPayload {
-	const html = content.html ?? `<p>${escapeHtml(content.text).replaceAll("\n", "<br>")}</p>`;
-	if (!links) return { to, ...content, html };
-	return {
-		to,
-		...content,
-		text: `${content.text}\n\n--\nUnsubscribe: ${links.page}\nNotification settings: ${links.settings}`,
-		html: `${html}<hr><p><a href="${escapeHtml(links.page)}">Unsubscribe</a> · <a href="${escapeHtml(links.settings)}">Notification settings</a></p>`,
-		headers: { "List-Unsubscribe": `<${links.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+	const { from, subject, html, text, about, action, reason } = content;
+	const links: EmailLink[] = [
+		...(unsubscribe ? [{ label: "Unsubscribe", url: unsubscribe.page }] : []),
+		...(origin && SETTINGS_PURPOSES.has(purpose)
+			? [{ label: "Notification settings", url: `${origin}/settings/notifications` }]
+			: []),
+	];
+	const headers = unsubscribe
+		? { headers: { "List-Unsubscribe": `<${unsubscribe.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }
+		: {};
+	if (html) {
+		const footer = links.map((l) => `\n${l.label}: ${l.url}`).join("");
+		const linked = links.map((l) => `<p>${emailLinkHtml(l)}</p>`).join("");
+		return { from: mailSender(from), to, subject, text: text + footer, html: html + linked, ...headers };
+	}
+	const layout = {
+		title: subject,
+		about: about ?? null,
+		paragraphs: text.split(/\n{2,}/),
+		action: action ? actionLink(action, origin) : null,
+		reason: reason ?? REASONS[purpose] ?? DEFAULT_REASON,
+		links,
 	};
+	return { from: mailSender(from), to, subject, text: emailText(layout), html: emailHtml(layout), ...headers };
 }
 export const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 
@@ -171,8 +217,10 @@ export function createMailService(config: {
 	transport?: MailTransport | undefined;
 	authorizeRecovery?: AuthorizeRecovery;
 	unsubscribe?: MailUnsubscribe;
+	origin?: string;
 }) {
 	const unsubscribe = config.unsubscribe ?? null;
+	const origin = config.origin ? new URL(config.origin).origin : (unsubscribe?.origin ?? null);
 	const transport = () => {
 		if (!config.transport) throw Error("mail_transport_unconfigured");
 		return config.transport;
@@ -458,7 +506,7 @@ export function createMailService(config: {
 			iat: m.created_at.toISOString(),
 		});
 		const page = `${unsubscribe.origin}/email-preferences/${token}`;
-		return { page, oneClick: `${page}/one-click`, settings: `${unsubscribe.origin}/settings/notifications` };
+		return { page, oneClick: `${page}/one-click` };
 	}
 
 	async function dispatch(claim: Claim) {
@@ -535,7 +583,7 @@ export function createMailService(config: {
 				tx.update(tables.mail).set({ state: "dispatched" }).where(eq(tables.mail.id, m.id)),
 			]);
 			await checkpoint(tx, claim, "external");
-			return { m, attempt, key: r.provider_key, payload: render(to, content, optOutLinks(m, current.optOut)) };
+			return { m, attempt, key: r.provider_key, payload: render(to, m.purpose, content, origin, optOutLinks(m, current.optOut)) };
 		});
 		if (!prepared) return { kind: "not_dispatched" } as const;
 		let outcome: TransportOutcome;

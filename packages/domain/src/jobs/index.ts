@@ -79,6 +79,6 @@ export {
 	seatedNotificationService,
 	type MailKeys,
 } from "./seated-notifications.ts";
-export { protectedTemplate } from "./templates.ts";
+export { connectionRequestTemplate, mailSender, protectedTemplate, securityNoticeContent } from "./templates.ts";
 export { transaction } from "./transaction.ts";
 export { applyMailCallback, callbackVisibility, replayStoredCallbacks } from "./webhook.ts";

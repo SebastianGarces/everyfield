@@ -39,6 +39,7 @@ function onboardingMail(v: ServerConfig, transport?: MailTransport) {
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey: Buffer.from(v.IDENTITY_ADDRESS_KEY, "hex"),
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: async (_tx, mail) =>
 			new Set(
 				mail

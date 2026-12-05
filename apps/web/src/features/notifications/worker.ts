@@ -13,8 +13,6 @@ import {
 } from "@everyfield/domain/organizations";
 import "server-only";
 import { z } from "zod";
-import { reviewPath } from "../organizations/reviews/model.ts";
-import { milestonePath } from "../residency/model.ts";
 import { serverConfig, serverEnv } from "../../server/config.ts";
 import {
 	authorizeNoticeMail,
@@ -53,7 +51,6 @@ const finish: Record<Exclude<Outcome, "lost">, JobResult> = {
 
 export function createNotificationWorker(config: {
 	mail: ReturnType<typeof createMailService>;
-	origin?: string | null;
 }) {
 	const notifications = seatedNotificationService(config.mail);
 	const accounts = accountNotificationService(config.mail);
@@ -72,7 +69,6 @@ export function createNotificationWorker(config: {
 		const plan = await planResidencyNotice(tx, org, { enrollmentId, ...job });
 		if (!plan) return "stale";
 		if (!plan.holds) return "suppressed";
-		const link = config.origin ? `\n\nOpen My residency: ${config.origin}${milestonePath(job.milestoneId)}` : "";
 		await accounts.enqueue(tx, {
 			owner: { kind: "organization", id: org, organizationKind: plan.organizationKind },
 			source: { kind: "development_enrollment", id: enrollmentId, revision: "1" },
@@ -82,7 +78,6 @@ export function createNotificationWorker(config: {
 			eligibleAt: new Date().toISOString(),
 			title: plan.title,
 			text: plan.text,
-			mailText: plan.text + link,
 			operation: null,
 		});
 		return "planned";
@@ -94,7 +89,6 @@ export function createNotificationWorker(config: {
 		const plan = await planReviewNotice(tx, org, reviewId);
 		if (!plan) return "stale";
 		if (!plan.holds) return "suppressed";
-		const link = config.origin ? `\n\nOpen it in Everyfield: ${config.origin}${reviewPath(reviewId)}` : "";
 		await accounts.enqueue(tx, {
 			owner: { kind: "organization", id: org, organizationKind: plan.organizationKind },
 			source: { kind: "answer_review", id: reviewId, revision: "1" },
@@ -104,7 +98,6 @@ export function createNotificationWorker(config: {
 			eligibleAt: new Date().toISOString(),
 			title: plan.title,
 			text: plan.text,
-			mailText: plan.text + link,
 			operation: null,
 		});
 		return "planned";
@@ -203,7 +196,6 @@ export function notificationsMount(db: Database): NotificationWorker {
 			authorize: authorizeNotificationMail,
 			unsubscribe: mailUnsubscribe(serverEnv()),
 		}),
-		origin: new URL(config.IDENTITY_ORIGIN).origin,
 	});
 	return mounted;
 }

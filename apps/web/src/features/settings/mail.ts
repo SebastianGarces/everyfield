@@ -9,7 +9,9 @@ import {
 	type MailPass,
 	type MailTransport,
 	protectedTemplate,
+	securityNoticeContent,
 } from "@everyfield/domain/jobs";
+import { accountZone } from "@everyfield/domain/notifications";
 import { serverConfig, type ServerConfig } from "../../server/config.ts";
 import { workspaceDeletionContent } from "./deletion-mail.ts";
 
@@ -22,6 +24,7 @@ function settingsMailService(v: ServerConfig, transport?: MailTransport) {
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey,
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: (tx, list) => authorizeSettingsMail(tx, list, addressHash),
 		transport,
 	});
@@ -32,6 +35,7 @@ export function settingsMail(): Pick<CredentialConfig, "deliverVerification" | "
 	const config = serverConfig();
 	const origin = config.IDENTITY_ORIGIN;
 	const mail = settingsMailService(config);
+	const db = database(config.IDENTITY_DATABASE_URL);
 	return {
 		deliverVerification: async (tx, i, writes) => {
 			const url = `${origin}/confirm-email?token=${encodeURIComponent(i.token)}`;
@@ -51,7 +55,7 @@ export function settingsMail(): Pick<CredentialConfig, "deliverVerification" | "
 				writes,
 			);
 		},
-		securityNotice: (tx, i, writes) =>
+		securityNotice: async (tx, i, writes) =>
 			mail.append(
 				tx,
 				{
@@ -60,16 +64,7 @@ export function settingsMail(): Pick<CredentialConfig, "deliverVerification" | "
 					logicalKey: `security/${i.correlationId}`,
 					recipient: i.accountId,
 					address: i.address,
-					content:
-						i.action === "password_changed"
-							? {
-									subject: "Your Everyfield password changed",
-									text: "The password for your Everyfield account changed. Other devices were signed out.\n\nIf you did not change it, reset your password now.",
-								}
-							: {
-									subject: "Your Everyfield sign-in email changed",
-									text: "The email you use to sign in to Everyfield changed. This address no longer signs in.\n\nIf you did not change it, contact Everyfield support now.",
-								},
+					content: securityNoticeContent(i.action, new Date(), await accountZone(db, i.accountId)),
 					operation: null,
 					notice: null,
 					eligibleAt: new Date().toISOString(),

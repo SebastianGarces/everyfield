@@ -25,6 +25,7 @@ function identityMail(v: ServerConfig, transport?: MailTransport) {
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey,
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: (tx, mail) =>
 			authorizeAccountMail(tx, mail, (email) => createHmac("sha256", addressKey).update(email).digest("hex")),
 		transport,

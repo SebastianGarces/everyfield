@@ -25,6 +25,7 @@ import { z } from "zod";
 import { serverConfig, type ServerConfig } from "../../server/config.ts";
 import { database } from "../../server/database";
 import {
+	connectionRequestTemplate,
 	createMailService,
 	MAIL_PASSES,
 	runDueMail,
@@ -40,14 +41,13 @@ export type RefusalCode = z.infer<typeof refusalCode>;
 export type Reply<T = unknown> = z.infer<ReturnType<typeof replyOf<z.ZodType<T>>>>;
 export type Mount = ReturnType<typeof current>;
 
-const expiryDay = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
-
 function organizationMail(v: ServerConfig, transport?: MailTransport) {
 	return createMailService({
 		db: database(v.IDENTITY_DATABASE_URL),
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey: Buffer.from(v.IDENTITY_ADDRESS_KEY, "hex"),
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: async (_tx, mail) =>
 			new Set(mail.filter((m) => m.purpose === "relationship_invitation" && m.recipient === null).map((m) => m.id)),
 		transport,
@@ -77,10 +77,15 @@ function create(v: ServerConfig) {
 					logicalKey: `relationship/${input.invitationId}/${input.operationId}`,
 					recipient: null,
 					address: input.recipientEmail,
-					content: {
-						subject: `${input.inviterDescription} asks to connect on Everyfield`,
-						text: `${input.inviterDescription} asks to connect on Everyfield. Open this link to accept or decline. It works until ${expiryDay.format(new Date(input.expiresAt))} (UTC).\n\n${link}`,
-					},
+					content: connectionRequestTemplate({
+						sender: input.inviterDescription,
+						person: input.letter.person,
+						kind: input.letter.kind,
+						organization: input.letter.organization,
+						url: link,
+						expiresAt: input.expiresAt,
+						zone: input.letter.zone,
+					}),
 					operation: input.operationId,
 					notice: null,
 					eligibleAt: new Date().toISOString(),

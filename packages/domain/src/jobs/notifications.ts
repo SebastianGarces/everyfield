@@ -92,6 +92,43 @@ const policy = {
 	scheduled_email_unsubscribe: { category: "communication", purpose: "communication_unsubscribed", source: null },
 	up_next: { category: "task", purpose: "up_next", source: null },
 } as const;
+type Action = NonNullable<MailIntent["content"]["action"]>;
+function noticeAction(v: NoticeInput, plant: string | null): Action | null {
+	switch (v.category) {
+		case "task_due":
+		case "task_overdue":
+			return { label: "Open the task", href: `/tasks?task=${v.source.id}` };
+		case "meeting_announcement":
+		case "meeting_reminder":
+			return { label: "Open the meeting", href: `/meetings/${v.source.id}` };
+		case "relationship_milestone":
+		case "sharing_milestone":
+		case "phase_milestone":
+			return v.owner.kind === "organization" && plant
+				? { label: "Open the church plant", href: `/network/plants/${plant}` }
+				: { label: "Open connections", href: "/settings/sharing#connections" };
+		case "launch_milestone":
+			return { label: "Open Launch", href: "/launch" };
+		case "residency_confirmation":
+		case "residency_feedback": {
+			const milestone = v.occurrence.split("/")[0];
+			return { label: "Open My residency", href: `/my-residency?milestone=${milestone}#milestone-${milestone}` };
+		}
+		case "answer_review":
+			return { label: "Open the review", href: `/organization/reviews/${v.source.id}` };
+		default:
+			return null;
+	}
+}
+export function noticeContent(v: NoticeInput, about: string | null, plant: string | null): MailIntent["content"] {
+	const action = noticeAction(v, plant);
+	return {
+		subject: v.title,
+		text: v.mailText ?? v.text,
+		...(about ? { about } : {}),
+		...(action ? { action } : {}),
+	};
+}
 export function createNotificationService(config: {
 	mail: ReturnType<typeof createMailService>;
 	eligible: (tx: Transaction, input: readonly NoticeInput[]) => Promise<readonly ({ address: string | null } | null)[]>;
@@ -141,8 +178,12 @@ export function createNotificationService(config: {
  ELSE true END AND (i.category<>'wiki_upstream_review' OR EXISTS(SELECT FROM admins s WHERE s.account_id=i.recipient AND s.organization_id=i.owner)) AS deliverable,
  coalesce((SELECT enabled FROM notification_preference p WHERE p.account_id=i.recipient AND p.category=i.category AND p.channel='in_app'),i.category<>'planter_digest') AS in_app,
  i.category<>'wiki_upstream_review' AND coalesce((SELECT enabled FROM notification_preference p WHERE p.account_id=i.recipient AND p.category=i.category AND p.channel='email'),true) AS email,
- n.id AS old_id,n.title AS old_title,n.safe_body AS old_body,n.eligible_at AS old_at,(SELECT m.id FROM mail m WHERE m.notice_id=n.id LIMIT 1) AS old_mail
- FROM input i LEFT JOIN tenant t ON t.id=i.owner LEFT JOIN organization o ON o.id=i.owner LEFT JOIN notice n ON n.recipient_id=i.recipient AND n.logical_key=i.key ORDER BY i.n`);
+ n.id AS old_id,n.title AS old_title,n.safe_body AS old_body,n.eligible_at AS old_at,(SELECT m.id FROM mail m WHERE m.notice_id=n.id LIMIT 1) AS old_mail,
+ pl.id AS plant_id,coalesce(pl.name,o.name) AS about
+ FROM input i LEFT JOIN tenant t ON t.id=i.owner LEFT JOIN organization o ON o.id=i.owner LEFT JOIN notice n ON n.recipient_id=i.recipient AND n.logical_key=i.key
+ LEFT JOIN LATERAL (SELECT CASE i."sourceKind" WHEN 'affiliation' THEN (SELECT s.plant_id FROM affiliations s WHERE s.id=i.source)
+  WHEN 'phase_transition' THEN (SELECT s.plant_id FROM phases s WHERE s.id=i.source) WHEN 'task' THEN i.owner WHEN 'meeting' THEN i.owner
+  WHEN 'launch_milestone' THEN i.owner END AS id) sp ON true LEFT JOIN plant pl ON pl.id=sp.id ORDER BY i.n`);
 		const rows = z
 			.array(
 				z.object({
@@ -158,6 +199,8 @@ export function createNotificationService(config: {
 					old_body: z.string().nullable(),
 					old_at: z.coerce.date().nullable(),
 					old_mail: z.uuid().nullable(),
+					plant_id: z.uuid().nullable(),
+					about: z.string().nullable(),
 				}),
 			)
 			.parse(result.rows);
@@ -245,7 +288,7 @@ export function createNotificationService(config: {
 					notice: row.id,
 					operation: v.operation,
 					eligibleAt: v.eligibleAt,
-					content: { subject: v.title, text: v.mailText ?? v.text },
+					content: noticeContent(v, r.about, r.plant_id),
 				});
 			}
 		}
@@ -266,8 +309,9 @@ export function createNotificationService(config: {
 	async function syncTaskReminders(
 		tx: Transaction,
 		inputs: readonly {
-			base: Omit<NoticeInput, "category" | "occurrence" | "eligibleAt" | "recipient" | "title">;
+			base: Omit<NoticeInput, "category" | "occurrence" | "eligibleAt" | "recipient" | "title" | "text">;
 			titles: Record<ReturnType<typeof taskReminderTimes>[number]["slot"], string>;
+			texts: Record<ReturnType<typeof taskReminderTimes>[number]["slot"], string>;
 			recipients: readonly string[];
 			due: Parameters<typeof taskReminderTimes>[0];
 			open: boolean;
@@ -300,6 +344,7 @@ export function createNotificationService(config: {
 							v: noticeInput.parse({
 								...i.base,
 								title: i.titles[t.slot],
+								text: i.texts[t.slot],
 								recipient,
 								category: t.slot === "due" ? "task_due" : "task_overdue",
 								occurrence: t.slot,
@@ -340,6 +385,7 @@ export function createNotificationService(config: {
 	    barriers AS MATERIALIZED (SELECT w.opaque_subject_id AS id FROM lifecycle_witness w WHERE w.opaque_subject_id IN (SELECT recipient FROM cand UNION SELECT ${tenant}::uuid)
 	      AND w.state IN ('pending_deletion','purging','purged') FOR SHARE)
 	    SELECT i.n,(SELECT count(*) FROM locked)::int AS locked,(SELECT kind FROM tenant WHERE id=${tenant}) AS kind,
+	     (SELECT name FROM plant WHERE id=${tenant}) AS about,
 	     (SELECT count(*) FROM accounts)+(SELECT count(*) FROM plants)>=0 AS rooted,
 	     EXISTS(SELECT FROM reached r WHERE r.source=i.source AND r.recipient=i.recipient AND r.category=i.category) AS reached,
 	     EXISTS(SELECT FROM tasks s WHERE s.id=i.source AND s.plant_id=${tenant} AND s.revision=i.revision) AS source_live,
@@ -356,6 +402,7 @@ export function createNotificationService(config: {
 						n: z.number().int(),
 						locked: z.number().int(),
 						kind: z.string().nullable(),
+						about: z.string().nullable(),
 						reached: z.boolean(),
 						source_live: z.boolean(),
 						deliverable: z.boolean(),
@@ -405,7 +452,7 @@ export function createNotificationService(config: {
 					notice: result.notice,
 					operation: v.operation,
 					eligibleAt: v.eligibleAt,
-					content: { subject: v.title, text: v.text },
+					content: noticeContent(v, r.about, tenant),
 				});
 			}
 		}

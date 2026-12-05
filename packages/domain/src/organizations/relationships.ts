@@ -46,6 +46,7 @@ import {
 	type Actor,
 	type Affiliation,
 	type OrganizationEffects,
+	invitationLetter,
 } from "./core.ts";
 import { queueMilestoneJob } from "./notifications.ts";
 
@@ -251,6 +252,7 @@ export function relationshipCommands(
 					inviterDescription: description,
 					expiresAt: expiry,
 					operationId: c.id,
+					letter: await invitationLetter(tx, session, pair),
 				},
 				c.writes,
 			);
@@ -476,6 +478,7 @@ export function relationshipCommands(
 					inviterDescription: i.inviter_description,
 					expiresAt,
 					operationId: c.id,
+					letter: await invitationLetter(tx, session, pair),
 				},
 				c.writes,
 			);
