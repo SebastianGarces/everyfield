@@ -25,8 +25,11 @@ import {
 	removePreview,
 	repoHome,
 	setDeployment,
+	stopStatePath,
+	watchedRun,
 	writeCronSecret,
 } from "./store.ts";
+import { inEastern, readStop, refuseWhileStopped, writeState } from "./stop.ts";
 
 const VERCEL = { orgId: "team_JKEPRxDWACtp9hugEthW215I", projectId: "prj_N6MhFGqi0UW5Iaa6RBDpusMKxMwu" };
 const QA_ID = /^qa-[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -274,10 +277,11 @@ function deployCheckout(
 			...mailKeys,
 			NOTIFICATION_OPT_OUT_KEYS: randomBytes(32).toString("base64"),
 			CRON_SECRET: cronSecret,
+			QA_PREVIEW_ID: p.id,
 			LIFECYCLE_CLEANUP_DATABASE_URL: p.direct,
 			...(p.recipients.length ? { EMAIL_TEST_RECIPIENTS: p.recipients.join(",") } : {}),
 		};
-		const notSecret = new Set(["IDENTITY_ORIGIN", "EMAIL_TEST_RECIPIENTS"]);
+		const notSecret = new Set(["IDENTITY_ORIGIN", "EMAIL_TEST_RECIPIENTS", "QA_PREVIEW_ID"]);
 		redactor.add(...Object.entries(settings).flatMap(([k, v]) => (notSecret.has(k) ? [] : [v])));
 		mkdirSync(join(checkout, ".vercel"));
 		writeFileSync(join(checkout, ".vercel/project.json"), JSON.stringify(VERCEL));
@@ -302,16 +306,52 @@ const age = (from: string) => {
 	return hours < 48 ? `${hours}h ${minutes % 60}m` : `${Math.floor(hours / 24)}d ${hours % 24}h`;
 };
 
+function pushedState(root: string, id: string): string {
+	try {
+		return readFileSync(stopStatePath(root, id), "utf8").trim();
+	} catch {
+		return "";
+	}
+}
+
 export function qaList(root: string): number {
 	const open = readPreviews(root);
 	if (!open.length) {
 		console.log("No open QA previews.");
 		return 0;
 	}
-	for (const r of open)
+	const pid = drivePid(root),
+		run = watchedRun(root);
+	const stop = run ? readStop(run) : undefined;
+	for (const r of open) {
+		const pushed = pushedState(root, r.id);
+		const state =
+			pushed === "unsupported" ? "open" : stop ? writeState(stop, r.id) : pushed === "stopped" ? "stopped" : "open";
+		const confirmed =
+			pushed === "unsupported"
+				? " (built before the stop route: STOP-P0 cannot reach it)"
+				: stop && pushed !== (state === "stopped" ? "stopped" : "open")
+					? " (not confirmed by the preview yet)"
+					: "";
 		console.log(
-			[r.id, r.branch, r.url, `neon:${r.neon_branch}`, `age ${age(r.created_at)}`, r.head.slice(0, 12)].join("  "),
+			[
+				r.id,
+				r.branch,
+				r.url,
+				`neon:${r.neon_branch}`,
+				`age ${age(r.created_at)}`,
+				r.head.slice(0, 12),
+				`writes:${state}${confirmed}`,
+			].join("  "),
 		);
+	}
+	console.log(
+		!pid
+			? "qa drive is not running: STOP-P0 is not enforced and scheduled sends are off."
+			: !stop
+				? `qa drive (pid ${pid}) is not watching a run folder: STOP-P0 is not enforced. Restart it with: bin/qa drive --run <run folder>`
+				: `qa drive (pid ${pid}) watches ${run}: ${stop.raised ? `STOP-P0 raised ${inEastern(stop.since)}` : "no STOP-P0"}.`,
+	);
 	return 0;
 }
 
@@ -320,6 +360,7 @@ const JOHNSON_STATES = ["contacted", "attempted", "admin", "none"];
 export function qaJohnsons(root: string, id: string, state: string): number {
 	if (!QA_ID.test(id)) fail(`${id} is not a QA preview id (qa-...). See bin/qa list.`);
 	if (!JOHNSON_STATES.includes(state)) fail(`qa johnsons takes ${JOHNSON_STATES.join(", ")}, not ${state}.`);
+	refuseWhileStopped(watchedRun(root), id, "qa johnsons");
 	const redactor = new Redactor();
 	const branch = neonBranches(redactor).find((b) => b.name === id);
 	if (!branch) fail(`No Neon branch for QA preview ${id}. See bin/qa list.`);
@@ -373,6 +414,7 @@ export function qaDown(root: string, id: string): number {
 		for (let waited = 0; waited < STOP_WAIT_MS && existsSync(log) && !/ stopped: /.test(lastLine(log)); waited += 100)
 			pause(100);
 	rmSync(log, { force: true });
+	rmSync(stopStatePath(root, id), { force: true });
 	if (row) removePreview(root, id);
 	console.log(
 		row || branch

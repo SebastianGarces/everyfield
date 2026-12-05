@@ -124,6 +124,15 @@ if (fs.existsSync(path.join(S, "FAIL_SEED"))) {
 			next: [{ command: "vercel curl https://everyfield-json456-team.vercel.app", when: "Verify deployment" }],
 		}, null, 2));
 	} else console.log("https://everyfield-abc123-team.vercel.app");
+} else if (a[0] === "curl" && a[1] === "/api/qa/stop") {
+	// The STOP-P0 push: record the preview's secret and the state it sets; STOP_404 plays a deployment built before the route.
+	fs.appendFileSync(path.join(S, "stop-calls.log"), JSON.stringify({
+		at: Date.now(),
+		authorization: fs.readFileSync(a[a.indexOf("--header") + 1].slice(1), "utf8"),
+		body: JSON.parse(a[a.indexOf("--data") + 1]),
+	}) + "\n");
+	if (fs.existsSync(path.join(S, "STOP_404"))) { process.stdout.write("Not Found\nqa-cron-http:404\n"); process.exit(0); }
+	process.stdout.write('{"status":"ok"}\nqa-cron-http:200\n');
 } else if (a[0] === "curl") {
 	// T-255: the scheduled-send driver. Record the target, the linked project and the Authorization header curl got.
 	const file = a[a.indexOf("--header") + 1].slice(1);
@@ -164,11 +173,13 @@ else if ((a[0] === "alias" && a[1] === "rm") || a[0] === "remove") {
 	const main = ["--disable-warning=ExperimentalWarning", join(source, "tools/qa/main.ts")];
 	const qa = (...args: string[]) =>
 		spawnSync(process.execPath, [...main, ...args], { cwd: root, encoding: "utf8", env });
+	const hook = (input: string, ...args: string[]) =>
+		spawnSync(process.execPath, [...main, "stop-hook", ...args], { cwd: root, encoding: "utf8", env, input });
 	const hosts: ChildProcess[] = [];
-	const drive = () => {
+	const drive = (...flags: string[]) => {
 		const out = join(dir, `drive-${hosts.length}.out`),
 			tickLog = join(dir, `drive-${hosts.length}.ticks`);
-		const child = spawn(process.execPath, [...main, "drive"], {
+		const child = spawn(process.execPath, [...main, "drive", ...flags], {
 			cwd: root,
 			env: { ...env, QA_DRIVE_MINUTE_MS: String(TEST_MINUTE), QA_DRIVE_TICK_LOG: tickLog },
 			stdio: ["ignore", openSync(out, "w"), openSync(out, "a")],
@@ -200,7 +211,7 @@ else if ((a[0] === "alias" && a[1] === "rm") || a[0] === "remove") {
 		for (const host of hosts) if (host.exitCode === null && host.signalCode === null) host.kill("SIGKILL");
 		rmSync(dir, { recursive: true, force: true });
 	};
-	return { dir, root, temp, state, qa, drive, calls, stubState, done };
+	return { dir, root, temp, state, qa, hook, drive, calls, stubState, done };
 }
 
 function files(dir: string): Array<[string, string]> {
@@ -304,7 +315,12 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 
 		const list = s.qa("list");
 		assert.equal(list.status, 0, list.stderr);
-		assert.match(list.stdout.trim(), new RegExp(`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}$`));
+		assert.match(
+			list.stdout.trim(),
+			new RegExp(
+				`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  writes:open\nqa drive is not running: STOP-P0 is not enforced and scheduled sends are off\.$`,
+			),
+		);
 
 		const down = s.qa("down", id);
 		assert.equal(down.status, 0, down.stderr);
@@ -1330,6 +1346,8 @@ const okLines = (file: string) => lines(file).filter((l) => / ok: HTTP 200 \{"st
 const upId = (up: { stdout: string }) => up.stdout.split("\n")[0]!.replace("QA preview ", "");
 const deploySecret = (s: ReturnType<typeof setup>) =>
 	s.stubState<Record<string, string>>("deploy-env.json").CRON_SECRET!;
+const stopSecret = (s: ReturnType<typeof setup>, id: string) =>
+	readFileSync(join(s.root, `.git/qa/${id}.cron-secret`), "utf8");
 
 test("INV-qa-cron: qa up writes the cron secret to a private file and starts no driver; it names the drive command", () => {
 	const s = setup();
@@ -1484,6 +1502,172 @@ test("INV-qa-cron: with qa drive running, a failed first call is reported by qa 
 		await until(() => lines(log).filter((l) => / failed: HTTP 401 /.test(l)).length >= 3);
 		host.child.kill("SIGTERM");
 		assert.equal(await host.exited, 0);
+	} finally {
+		s.done();
+	}
+});
+
+const stopCalls = (state: string) =>
+	lines(join(state, "stop-calls.log")).map(
+		(l) => JSON.parse(l) as { at: number; authorization: string; body: { stopped: boolean } },
+	);
+const stopsOf = (state: string, secret: string) =>
+	stopCalls(state)
+		.filter((c) => c.authorization === `Authorization: Bearer ${secret}\n`)
+		.map((c) => ({ at: c.at, stopped: c.body.stopped }));
+const ET_TIME = String.raw`[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}:\d{2} [AP]M ET`;
+
+const EXEMPT_F = (id: string) => `# Jonah · STOP-P0 exemption · Dec 4, 6:22 PM ET
+
+STOP-P0.md (Seat 1, 6:16 PM ET) is an Evry read-only disclosure on R. F2 (${id}) is a separate preview and database, so F sign-ups and F onboarding writes cannot change the R evidence.
+
+**Exemption:** STOP-P0 does NOT block F2 work. R stays read-only; W stays under STOP-P0 until Jonah says otherwise.
+`;
+
+test("INV-qa-stop: drive --run pushes STOP-P0 to every preview no exemption names within 15 seconds, logs it in ET, and lifts it when the file goes", async () => {
+	const s = setup();
+	try {
+		const [w, f] = [s.qa("up", "feature/nora-qa"), s.qa("up", "feature/nora-qa")].map((up) => {
+			assert.equal(up.status, 0, up.stderr);
+			return { id: upId(up), secret: "" };
+		});
+		w!.secret = stopSecret(s, w!.id);
+		f!.secret = stopSecret(s, f!.id);
+		const run = join(s.dir, "qa-full-run");
+		mkdirSync(run);
+		const host = s.drive("--run", run);
+		await until(() => stopsOf(s.state, w!.secret).length === 1 && stopsOf(s.state, f!.secret).length === 1);
+		assert.deepEqual(
+			[w, f].map((p) => stopsOf(s.state, p!.secret).map((c) => c.stopped)),
+			[[false], [false]],
+		);
+		assert.match(host.output(), new RegExp(`watching ${run} for STOP-P0\\.md`));
+		const watching = s.qa("list").stdout.trim().split("\n");
+		assert.match(watching.at(-1)!, new RegExp(`^qa drive \\(pid ${host.child.pid}\\) watches ${run}: no STOP-P0\\.$`));
+		assert.deepEqual(
+			watching.slice(0, 2).map((l) => l.split("  ").at(-1)),
+			["writes:open", "writes:open"],
+		);
+		assert.equal(s.hook('{"hook_event_name":"PreToolUse"}').stdout, "", "the hook spoke with no STOP file");
+
+		writeFileSync(join(run, "STOP-P0-EXEMPT-F.md"), EXEMPT_F(f!.id));
+		const raised = Date.now();
+		writeFileSync(join(run, "STOP-P0.md"), "# STOP-P0 · Seat 1\n");
+		await until(() => stopsOf(s.state, w!.secret).length === 2, "the stop was not pushed", 15_000);
+		const stop = stopsOf(s.state, w!.secret)[1]!;
+		assert.deepEqual(stop.stopped, true);
+		assert.ok(stop.at - raised < 15_000, `the stop reached the preview ${stop.at - raised} ms after the file`);
+		await sleep(1_000);
+		assert.deepEqual(
+			stopsOf(s.state, f!.secret).map((c) => c.stopped),
+			[false],
+			"the exempt preview was stopped",
+		);
+		const wLog = join(s.root, `.git/qa/${w!.id}.cron.log`);
+		assert.match(
+			lines(wLog).at(-1)!,
+			new RegExp(`stop pushed: writes refused at ${ET_TIME} \\(${run}/STOP-P0\\.md, raised ${ET_TIME}\\)$`),
+		);
+		assert.match(host.output(), new RegExp(`qa drive: ${ET_TIME} ${w!.id}: stop pushed: writes refused`));
+
+		const stopped = s.qa("list").stdout.trim().split("\n");
+		assert.deepEqual(
+			stopped.slice(0, 2).map((l) => [l.split("  ")[0], l.split("  ").at(-1)]),
+			[
+				[w!.id, "writes:stopped"],
+				[f!.id, "writes:exempt"],
+			],
+		);
+		assert.match(stopped.at(-1)!, new RegExp(`watches ${run}: STOP-P0 raised ${ET_TIME}\\.$`));
+
+		const before = { neon: s.calls("neonctl").length, corepack: s.calls("corepack").length };
+		const refused = s.qa("johnsons", w!.id, "contacted");
+		assert.equal(refused.status, 1);
+		assert.equal(
+			refused.stderr.trim(),
+			`qa: qa johnsons refused before writing: STOP-P0 is raised (${run}/STOP-P0.md, since ${refused.stderr.match(new RegExp(ET_TIME))![0]}) and no STOP-P0-EXEMPT-*.md in that folder names ${w!.id}. Do read-only checks only. Writes resume when Jonah removes STOP-P0.md.`,
+		);
+		assert.deepEqual({ neon: s.calls("neonctl").length, corepack: s.calls("corepack").length }, before);
+		const exempt = s.qa("johnsons", f!.id, "contacted");
+		assert.equal(exempt.status, 0, exempt.stderr);
+		assert.equal(s.calls("corepack").at(-1)!.includes("johnsons"), true);
+		const fresh = s.qa("up", "feature/nora-qa");
+		assert.equal(fresh.status, 0, "qa up of a new preview was refused during a stop");
+
+		for (const event of ["PreToolUse", "PostToolUse"]) {
+			const notice = s.hook(JSON.stringify({ hook_event_name: event, session_id: "seat-04" }));
+			assert.equal(notice.status, 0);
+			const said = JSON.parse(notice.stdout) as { hookSpecificOutput: Record<string, string> };
+			assert.deepEqual(Object.keys(said.hookSpecificOutput), ["hookEventName", "additionalContext"]);
+			assert.equal(said.hookSpecificOutput.hookEventName, event);
+			assert.match(
+				said.hookSpecificOutput.additionalContext!,
+				new RegExp(
+					`^STOP-P0 is raised: ${run}/STOP-P0\\.md exists \\(since ${ET_TIME}\\)\\. Stop every write on QA previews now.* Exempt previews, where writes still go through: ${f!.id}\\.$`,
+				),
+			);
+		}
+		const elsewhere = spawnSync(
+			process.execPath,
+			["--disable-warning=ExperimentalWarning", join(source, "tools/qa/main.ts"), "stop-hook", "--run", run],
+			{ cwd: s.temp, encoding: "utf8", input: "{}" },
+		);
+		assert.match(elsewhere.stdout, /"hookEventName":"PreToolUse".*STOP-P0 is raised/);
+
+		rmSync(join(run, "STOP-P0.md"));
+		const lifted = Date.now();
+		await until(() => stopsOf(s.state, w!.secret).length === 3, "the lift was not pushed", 15_000);
+		const lift = stopsOf(s.state, w!.secret)[2]!;
+		assert.equal(lift.stopped, false);
+		assert.ok(lift.at - lifted < 15_000);
+		assert.match(lines(wLog).at(-1)!, new RegExp(`lift pushed: writes open at ${ET_TIME} \\(no STOP-P0\\.md in ${run}\\)$`));
+		assert.equal(s.hook("{}").stdout, "");
+		assert.equal(s.qa("list").stdout.split("\n")[0]!.split("  ").at(-1), "writes:open");
+
+		host.child.kill("SIGTERM");
+		assert.equal(await host.exited, 0);
+		assert.ok(!existsSync(join(s.root, ".git/qa/drive.run")), "the host left its run folder record");
+		assert.match(s.qa("list").stdout.trim().split("\n").at(-1)!, /^qa drive is not running: STOP-P0 is not enforced/);
+	} finally {
+		s.done();
+	}
+});
+
+test("INV-qa-stop: drive without --run says STOP-P0 is not enforced, and a deployment without the stop route is listed as unreachable", async () => {
+	const s = setup();
+	try {
+		const up = s.qa("up", "feature/nora-qa");
+		assert.equal(up.status, 0, up.stderr);
+		const id = upId(up);
+		const plain = s.drive();
+		await until(() => /pid \d+ calls/.test(plain.output()));
+		assert.match(plain.output(), /watching no run folder, so STOP-P0 is not enforced/);
+		assert.equal(
+			s.qa("list").stdout.trim().split("\n").at(-1),
+			`qa drive (pid ${plain.child.pid}) is not watching a run folder: STOP-P0 is not enforced. Restart it with: bin/qa drive --run <run folder>`,
+		);
+		assert.deepEqual(stopCalls(s.state), []);
+		plain.child.kill("SIGTERM");
+		assert.equal(await plain.exited, 0);
+
+		const run = join(s.dir, "run");
+		mkdirSync(run);
+		writeFileSync(join(run, "STOP-P0.md"), "stop\n");
+		writeFileSync(join(s.state, "STOP_404"), "");
+		const old = s.drive(`--run=${run}`);
+		const log = join(s.root, `.git/qa/${id}.cron.log`);
+		await until(() => lines(log).some((l) => / stop push failed: HTTP 404/.test(l)));
+		await sleep(1_000);
+		assert.equal(stopCalls(s.state).length, 1, "the host kept pushing to a deployment without the route");
+		assert.match(
+			s.qa("list").stdout.split("\n")[0]!,
+			/  writes:open \(built before the stop route: STOP-P0 cannot reach it\)$/,
+		);
+		old.child.kill("SIGTERM");
+		assert.equal(await old.exited, 0);
+		const missing = s.drive("--run", join(s.dir, "no-such-run"));
+		assert.equal(await missing.exited, 1);
+		assert.match(missing.output(), /qa drive --run needs an existing run folder/);
 	} finally {
 		s.done();
 	}

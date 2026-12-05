@@ -7,20 +7,37 @@ import {
 	mkdtempSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { cronSecretPath, driveLockPath, drivePid, driverLogPath, fail, previewsPath, readPreviews } from "./store.ts";
+import { dirname, join, resolve } from "node:path";
+import { inEastern, readStop, STOP_FILE, writeState, type Stop } from "./stop.ts";
+import {
+	cronSecretPath,
+	driveLockPath,
+	drivePid,
+	driveRunPath,
+	driverLogPath,
+	fail,
+	previewsPath,
+	readPreviews,
+	stopStatePath,
+} from "./store.ts";
 
 const VERCEL_PROJECT = { orgId: "team_JKEPRxDWACtp9hugEthW215I", projectId: "prj_N6MhFGqi0UW5Iaa6RBDpusMKxMwu" };
 const ROUTE = "/api/cron/jobs";
 const MAX_SECONDS = "330";
 const MARK = "qa-cron-http:";
+const STOP_ROUTE = "/api/qa/stop";
 
-type Driven = { deployment: string; secret: string; header: string; log: string };
+type Pushed = "stopped" | "open" | "unsupported";
+type Driven = { deployment: string; secret: string; header: string; log: string; pushed?: Pushed; pushing?: boolean };
 
-export function drive(root: string): number {
+export function drive(root: string, runArg?: string): number {
+	const run = runArg === undefined ? undefined : resolve(runArg);
+	if (run !== undefined && !statSync(run, { throwIfNoEntry: false })?.isDirectory())
+		fail(`qa drive --run needs an existing run folder; ${run} is not one.`);
 	const minute = Number(process.env.QA_DRIVE_MINUTE_MS) || 60_000;
 	const offset = Math.round(minute / 30);
 	const scanMs = Math.min(5_000, Math.round(minute / 5));
@@ -31,11 +48,16 @@ export function drive(root: string): number {
 
 	const lock = driveLockPath(root);
 	takeLock(root, lock);
+	if (run) writeFileSync(driveRunPath(root), `${run}\n`, { mode: 0o600 });
+	else rmSync(driveRunPath(root), { force: true });
 	const dir = mkdtempSync(join(tmpdir(), "evf-qa-cron-"));
 	const cleanup = () => {
 		rmSync(dir, { recursive: true, force: true });
 		try {
-			if (readFileSync(lock, "utf8").trim() === String(process.pid)) rmSync(lock, { force: true });
+			if (readFileSync(lock, "utf8").trim() === String(process.pid)) {
+				rmSync(driveRunPath(root), { force: true });
+				rmSync(lock, { force: true });
+			}
 		} catch {}
 	};
 	process.on("exit", cleanup);
@@ -96,6 +118,74 @@ export function drive(root: string): number {
 		});
 	}
 
+	function push(id: string, d: Driven, stop: Stop): void {
+		const state = writeState(stop, id);
+		const target = state === "stopped" ? "stopped" : "open";
+		if (d.pushing || d.pushed === target || d.pushed === "unsupported") return;
+		d.pushing = true;
+		note(`push ${id} ${target}`);
+		const child = spawn(
+			"vercel",
+			[
+				"curl",
+				STOP_ROUTE,
+				"--deployment",
+				d.deployment,
+				"--",
+				"--silent",
+				"--show-error",
+				"--max-time",
+				"30",
+				"--request",
+				"POST",
+				"--header",
+				`@${d.header}`,
+				"--header",
+				"Content-Type: application/json",
+				"--data",
+				JSON.stringify({ stopped: target === "stopped" }),
+				"--write-out",
+				`\n${MARK}%{http_code}\n`,
+			],
+			{ cwd: dir, stdio: ["ignore", "pipe", "pipe"] },
+		);
+		let out = "";
+		child.stdout.on("data", (chunk) => (out += chunk));
+		child.stderr.on("data", () => {});
+		const settle = (pushed: Pushed | undefined, line: string) => {
+			d.pushing = false;
+			if (driven.get(id) !== d) return;
+			write(d, line);
+			if (!pushed) return;
+			d.pushed = pushed;
+			writeFileSync(stopStatePath(root, id), `${pushed}\n`, { mode: 0o600 });
+			console.log(`qa drive: ${inEastern(new Date())} ${id}: ${line}`);
+		};
+		child.on("error", (error: NodeJS.ErrnoException) =>
+			settle(undefined, `stop push failed: vercel could not start (${error.code ?? error.name})`),
+		);
+		child.on("close", () => {
+			const at = out.lastIndexOf(MARK);
+			const status = at === -1 ? "" : out.slice(at + MARK.length).trim();
+			const why = !stop.raised
+				? `no ${STOP_FILE} in ${run}`
+				: state === "exempt"
+					? `a STOP-P0-EXEMPT-*.md in ${run} names ${id}`
+					: `${stop.file}, raised ${inEastern(stop.since)}`;
+			if (status === "200")
+				settle(
+					target,
+					`${target === "stopped" ? "stop pushed: writes refused" : "lift pushed: writes open"} at ${inEastern(new Date())} (${why})`,
+				);
+			else if (status === "404")
+				settle(
+					"unsupported",
+					`stop push failed: HTTP 404, this deployment has no ${STOP_ROUTE} (built before T-847), so STOP-P0 cannot reach it`,
+				);
+			else settle(undefined, `stop push failed: ${status ? `HTTP ${status}` : "no answer"}; retrying`);
+		});
+	}
+
 	function sync(): void {
 		note("scan");
 		let records;
@@ -118,12 +208,15 @@ export function drive(root: string): number {
 			}
 			const header = join(dir, `${r.id}.header`);
 			writeFileSync(header, `Authorization: Bearer ${secret}\n`, { mode: 0o600 });
-			const d = { deployment: r.deployment, secret, header, log: driverLogPath(root, r.id) };
+			const d: Driven = { deployment: r.deployment, secret, header, log: driverLogPath(root, r.id) };
 			driven.set(r.id, d);
 			write(d, `started: qa drive pid ${process.pid}, ${ROUTE} every minute on ${r.deployment}`);
 			console.log(`qa drive: driving ${r.id} (${r.deployment}). Log: ${d.log}`);
 			tick(r.id, d, "now");
 		}
+		if (!run) return;
+		const stop = readStop(run);
+		for (const [id, d] of driven) push(id, d, stop);
 	}
 
 	function schedule(): void {
@@ -149,6 +242,11 @@ export function drive(root: string): number {
 
 	console.log(
 		`qa drive: pid ${process.pid} calls ${ROUTE} once a minute for every preview in ${previewsPath(root)}. Stop it with Ctrl-C.`,
+	);
+	console.log(
+		run
+			? `qa drive: watching ${run} for ${STOP_FILE}: while it exists, every preview no STOP-P0-EXEMPT-*.md names refuses writes.`
+			: `qa drive: watching no run folder, so STOP-P0 is not enforced. To enforce it, restart with: bin/qa drive --run <run folder>`,
 	);
 	sync();
 	schedule();
