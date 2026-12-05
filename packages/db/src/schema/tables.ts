@@ -7086,3 +7086,17 @@ export const dev_outbox = pgTable("dev_outbox", {
 	scheduled_at: timestamp("scheduled_at", { withTimezone: true, mode: "date" }),
 	cancelled: boolean("cancelled").notNull().default(false),
 });
+
+export const qa_drive_heartbeat = pgTable(
+	"qa_drive_heartbeat",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`'00000000-0000-0000-0000-000000000000'::uuid`),
+		heard_at: timestamp("heard_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(t): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "qa_drive_heartbeat_pkey", columns: [t.id] }),
+		check("qa_drive_heartbeat_one_row", sql`id = '00000000-0000-0000-0000-000000000000'::uuid`),
+	],
+);

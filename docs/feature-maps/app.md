@@ -20,6 +20,7 @@ flowchart LR
   s1["app.qa-stop<br/>no page"]
   s1_link0 --> s1
   s1 -.- s1_st0(("stopped (manual)"))
+  s1 -.- s1_st1(("drive-silent (manual)"))
   s2["app.home<br/>/"]
   s2_link0 --> s2
   s2 -.- s2_st0(("visitor"))
@@ -87,10 +88,10 @@ agent-browser wait --text "unauthorized"
 
 ### app.qa-stop
 
-The STOP-P0 switch bin/qa drive pushes to a QA preview: with that preview's cron secret it stops or reopens writes on every server instance; while stopped every write is refused with the STOP message and each page shows it at the top. It answers 404 off QA previews and in production.
+The STOP-P0 switch and heartbeat bin/qa drive sends a QA preview: with that preview's cron secret it stops or reopens writes on every server instance, and each heartbeat records when the preview last heard from drive. While stopped, or after 2 minutes without a heartbeat, every write is refused with the STOP or drive-silent message and each page shows it at the top. It answers 404 off QA previews and in production.
 
 - Routes: none
-- Endpoints: `/api/qa/stop`
+- Endpoints: `/api/qa/stop`, `/api/qa/heartbeat`
 - Personas: `visitor` none, `owner` read
 
 Reach:
@@ -100,6 +101,7 @@ Reach:
 States:
 
 - **stopped**: text containing "STOP-P0". Not scripted: run the app as a QA preview (QA_PREVIEW_ID set) with bin/qa drive --run on a run folder, write STOP-P0.md there, then submit any form as the Owner (docs/runbooks/qa-preview.md, STOP-P0).
+- **drive-silent**: text containing "bin/qa drive is silent". Not scripted: run the app as a QA preview (QA_PREVIEW_ID set) with bin/qa drive driving it, stop drive for more than 2 minutes, then submit any form as the Owner (docs/runbooks/qa-preview.md, Fail closed).
 
 ### app.home
 

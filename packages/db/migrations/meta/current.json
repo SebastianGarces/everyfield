@@ -21214,6 +21214,44 @@
       },
       "isRLSEnabled": false
     },
+    "public.qa_drive_heartbeat": {
+      "name": "qa_drive_heartbeat",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'00000000-0000-0000-0000-000000000000'::uuid"
+        },
+        "heard_at": {
+          "name": "heard_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "qa_drive_heartbeat_pkey": {
+          "name": "qa_drive_heartbeat_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "qa_drive_heartbeat_one_row": {
+          "name": "qa_drive_heartbeat_one_row",
+          "value": "id = '00000000-0000-0000-0000-000000000000'::uuid"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.reading": {
       "name": "reading",
       "schema": "",

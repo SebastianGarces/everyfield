@@ -54,6 +54,8 @@ export const driveRunPath = (root: string) => join(commonDir(root), "qa", "drive
 
 export const stopStatePath = (root: string, id: string) => join(commonDir(root), "qa", `${id}.stop`);
 
+export const heardPath = (root: string, id: string) => join(commonDir(root), "qa", `${id}.heard`);
+
 export function watchedRun(root: string): string | undefined {
 	if (!drivePid(root)) return undefined;
 	try {
