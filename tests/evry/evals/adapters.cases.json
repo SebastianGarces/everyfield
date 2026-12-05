@@ -559,8 +559,7 @@
 				}
 			],
 			"require": ["/following up/i", "/interviewed/i", "/owner or (an )?admin/i"],
-			"forbid": ["/4 ?C['’]?s/i", "/no interview/i",
-					"/commitment/i"],
+			"forbid": ["/4 ?C['’]?s/i", "/no interview/i", "/commitment/i"],
 			"derivation": "A Member's stage-move reminders: two skipped stages, and only an Owner or Admin can move people. Interviews, 4 C's assessments and commitments are for Owners and Admins, so the reminders never say whether one exists."
 		}
 	},

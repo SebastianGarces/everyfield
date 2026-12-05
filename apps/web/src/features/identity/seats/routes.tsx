@@ -18,7 +18,12 @@ export async function SeatsPage() {
 			<div className="mx-auto flex max-w-[880px] flex-col gap-6">
 				<PageHeader title="Seats and invitations" />
 				<Card>
-					<StatePanel tone="lock" icon={LockKeyIcon} title="Your seat can't see Seats and invitations" headingLevel="h2">
+					<StatePanel
+						tone="lock"
+						icon={LockKeyIcon}
+						title="Your seat can't see Seats and invitations"
+						headingLevel="h2"
+					>
 						Your Member seat does not include the list of seats and invitations. Ask an Owner or Admin if you need to
 						know who has access.
 					</StatePanel>

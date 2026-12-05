@@ -137,7 +137,13 @@ test("INV-staff-people: a person's commitment reaches only an Owner or Admin thr
 			warnings: ["commitment_not_recorded"],
 		};
 	};
-	const hidden = { list: "unknown", person: { state: "unknown" }, page: { state: "unknown" }, records: null, warnings: [] };
+	const hidden = {
+		list: "unknown",
+		person: { state: "unknown" },
+		page: { state: "unknown" },
+		records: null,
+		warnings: [],
+	};
 	assert.deepEqual(seen, {
 		owner: staff("owner"),
 		admin: staff("admin"),
@@ -150,7 +156,9 @@ test("INV-staff-people: a commitment filter answers an Owner or Admin and is ref
 	const outcomes: Record<string, string[]> = {};
 	for (const role of ROLES.filter((r) => r !== "director")) {
 		const a = await w.actor(role);
-		const list = await read(a, (tx, ctx) => peopleReader.listPeople(tx, ctx, listPeopleRequest.parse({ commitment: "active", limit: 100 })));
+		const list = await read(a, (tx, ctx) =>
+			peopleReader.listPeople(tx, ctx, listPeopleRequest.parse({ commitment: "active", limit: 100 })),
+		);
 		const board = await read(a, (tx, ctx) =>
 			peopleReader.getPipelineData(tx, ctx, listPeopleRequest.parse({ commitment: "active", view: "pipeline" })),
 		);

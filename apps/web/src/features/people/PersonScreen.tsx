@@ -478,7 +478,9 @@ export function PersonScreen({
 							<Card>
 								<CardHeader>
 									<CardHeading>
-										<CardTitle size="sm">{commitmentFact ? "Adult or child and commitment" : "Adult or child"}</CardTitle>
+										<CardTitle size="sm">
+											{commitmentFact ? "Adult or child and commitment" : "Adult or child"}
+										</CardTitle>
 									</CardHeading>
 								</CardHeader>
 								<KeyValueList>

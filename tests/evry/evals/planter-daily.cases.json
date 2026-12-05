@@ -122,10 +122,7 @@
 			"actor": "member",
 			"ask": "before I move Kevin Walsh to core group, what should I know?",
 			"calls": ["people.listPeople", "people.getStatusWarnings"],
-			"answer": [
-				"Skips 2 stages: Following up, Interviewed",
-				"Only an Owner or Admin can move people between stages."
-			],
+			"answer": ["Skips 2 stages: Following up, Interviewed", "Only an Owner or Admin can move people between stages."],
 			"absent": ["No interview", "4 C's", "commitment", "You can still move"]
 		},
 		{
