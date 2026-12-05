@@ -1397,7 +1397,8 @@ test("INV-evry-golden: a case offers beyond the recorded catalog only the reads 
 			...["07", "08", "09", "10", "11", "12", "13"].map((n) => [`ADP-NW-${n}`, ["development.readProgram"]]),
 			["ADP-OV-06", ["organizationIntelligence.readHistory"]],
 			["ADP-OV-07", ["organizationIntelligence.readHistory"]],
-			...["ADP-ST-01", "ADP-ST-02"].map((id) => [id, ["tasks.readUpNext", "launch.readWorkspace"]]),
+			["ADP-ST-01", ["tasks.readUpNext", "launch.readWorkspace", "launch.readCountdown"]],
+			["ADP-ST-02", ["tasks.readUpNext", "launch.readWorkspace"]],
 		],
 	);
 	for (const c of offering)

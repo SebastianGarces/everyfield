@@ -180,7 +180,7 @@ function Frame({
 					detail={seat}
 					onAccount={() => dialog.open("account")}
 					checkIn={hasCheckIn(settings)}
-					seats={!discovery}
+					seats={!discovery && role !== "member"}
 				/>
 			}
 			homeHref={
