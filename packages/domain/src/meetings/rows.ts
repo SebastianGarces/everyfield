@@ -5,6 +5,10 @@ import "server-only";
 import { z } from "zod";
 
 const date = z.coerce.date();
+export const heldMeeting = (m: SQL = sql`m`, at: SQL = sql`clock_timestamp()`) =>
+	sql`(${m}.retired_at IS NULL AND ${m}.occurrence_voided_at IS NULL AND ${m}.status <> 'cancelled'
+	AND (${m}.status = 'completed' OR ${m}.finalized_at IS NOT NULL)
+	AND coalesce(${m}.actual_occurrence_at, ${m}.starts_at) <= ${at})`;
 export const meetingColumns = sql`m.id, m.plant_id, m.revision::text AS revision, m.type, m.subtype, m.status, m.title,
 	m.notes, m.local_date::text AS local_date, to_char(m.local_time, 'HH24:MI') AS local_time, m.timezone, m.starts_at,
 	m.vision_number, m.venue_id, m.venue_name, m.venue_address, m.agenda, m.agenda_version, m.kit_version,

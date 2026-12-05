@@ -1,7 +1,7 @@
 import * as c from "@everyfield/contracts/dashboard";
 import type { PlantSetup } from "@everyfield/contracts/identity";
 import type { Database } from "@everyfield/db/client";
-import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
+import { sql, type SQL } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
 import { liveRead, type RequestActor } from "../access/session.ts";
@@ -10,6 +10,7 @@ import { plantViewer } from "../documents/access.ts";
 import { readPlantSetupComplete } from "../identity/reads.ts";
 import { authorizeTriage } from "../feedback/index.ts";
 import { heldMeeting } from "../meetings/index.ts";
+import { teamLogin } from "../people/team-login.ts";
 
 type Db = Pick<Database, "execute">;
 type Scope = { plantId: string; accountId: string; seatId: string; live: SQL; admin: SQL; member: boolean };
@@ -47,14 +48,10 @@ function scopeOf(authority: RequestActor): Scope {
 }
 const iso = (value: SQL) => sql`to_char(${value} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
-const seatPerson = <XName extends string>(x: SqlLiteral<XName>) => {
-	const p = sql.raw(x);
-	return sql`(${p}.linked_account_id IS NOT NULL AND EXISTS(SELECT FROM seat s WHERE s.plant_id=${p}.plant_id
-		AND s.account_id=${p}.linked_account_id AND s.ended_at IS NULL AND s.accepted_at<=clock_timestamp()))`;
-};
+const seatPerson = teamLogin(sql`x.linked_account_id`, sql`x.plant_id`);
 
 const gapColumns = (p: SQL) => sql`
-	NOT EXISTS(SELECT FROM person x WHERE x.plant_id=${p} AND x.state='live' AND NOT ${seatPerson("x")}) AS gap_add_people,
+	NOT EXISTS(SELECT FROM person x WHERE x.plant_id=${p} AND x.state='live' AND NOT ${seatPerson}) AS gap_add_people,
 	NOT EXISTS(SELECT FROM meeting m WHERE m.plant_id=${p} AND m.type='vision_meeting' AND m.retired_at IS NULL
 		AND m.status<>'cancelled') AS gap_plan_vision_meeting,
 	(SELECT count(*) FROM seat s WHERE s.plant_id=${p} AND s.ended_at IS NULL)
@@ -180,7 +177,7 @@ export const dashboardReader = {
 			const { rows } = await db.execute(sql`SELECT g.ok,q.* FROM (SELECT ${scope.live} AS ok) g
 	LEFT JOIN LATERAL (SELECT
 	(SELECT count(*)::int FROM person x WHERE x.plant_id=${p} AND x.state='live'
-		AND x.stage IN ('core_group','launch_team','leader') AND NOT ${seatPerson("x")}) AS recruited,
+		AND x.stage IN ('core_group','launch_team','leader') AND NOT ${seatPerson}) AS recruited,
 	(SELECT count(*)::int FROM person x WHERE x.plant_id=${p} AND x.state='live') AS people,
 	(SELECT count(*)::int FROM task t JOIN plant pl ON pl.id=t.plant_id WHERE t.plant_id=${p} AND t.parent_id IS NULL
 		AND t.deleted_at IS NULL AND t.status NOT IN ('complete','no_longer_needed')
@@ -188,7 +185,7 @@ export const dashboardReader = {
 		AND ((t.due_kind='timed' AND t.due_at<clock_timestamp())
 			OR (t.due_kind='date_only' AND ((t.due_date+1)::timestamp AT TIME ZONE pl.timezone)<=clock_timestamp())))
 		AS my_overdue,
-	(SELECT count(*)::int FROM meeting m WHERE m.plant_id=${p} AND m.type='vision_meeting' AND ${heldMeeting}) AS vision) q ON g.ok`);
+	(SELECT count(*)::int FROM meeting m WHERE m.plant_id=${p} AND m.type='vision_meeting' AND ${heldMeeting()}) AS vision) q ON g.ok`);
 			const r = rows[0];
 			if (!r || r.ok !== true) return deny();
 			return c.metrics.parse({

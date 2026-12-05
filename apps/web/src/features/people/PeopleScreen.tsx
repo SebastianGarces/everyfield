@@ -276,12 +276,20 @@ function Toolbar({
 				/>
 			) : null}
 			{query.tags.map((tag, i) => (
-				<TagChip
+				<RemovableChip
 					key={tag}
 					label={query.tags.length === 1 ? "Tag" : `Tag ${i + 1}`}
+					value="Selected"
 					onRemove={() => go(withFilters(query, { tags: query.tags.filter((t) => t !== tag) }))}
 				/>
 			))}
+			{query.withoutLogins ? (
+				<RemovableChip
+					label="Team logins"
+					value="Not counted"
+					onRemove={() => go(withFilters(query, { withoutLogins: false }))}
+				/>
+			) : null}
 			<span className="grow" />
 			<SegmentedControl
 				label="View"
@@ -338,6 +346,7 @@ function Results({
 						classification: null,
 						commitment: "any",
 						archived: "exclude",
+						withoutLogins: false,
 						tags: [],
 					}),
 				)
@@ -476,11 +485,11 @@ const COLUMNS: Column<ListRow>[] = [
 	{ key: "added", header: "Added", hideBelow: "app-sm", cell: (p) => <When at={p.createdAt} /> },
 ];
 
-function TagChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+function RemovableChip({ label, value, onRemove }: { label: string; value: string; onRemove: () => void }) {
 	return (
 		<span className="inline-flex h-10 flex-none items-center gap-2 rounded-md bg-amber-100 pr-1.5 pl-3.5 font-medium whitespace-nowrap text-amber-600 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-amber-500)_35%,transparent)]">
 			{label}
-			<span className="font-normal">Selected</span>
+			<span className="font-normal">{value}</span>
 			<IconButton icon={Cancel01Icon} label={`Remove ${label.toLowerCase()} filter`} size="sm" onClick={onRemove} />
 		</span>
 	);

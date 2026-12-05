@@ -7,7 +7,7 @@ import { attendee, evaluationColumns, evaluationOf, guestRow, parseEvaluationFac
 import type { MeetingsReply } from "@everyfield/contracts/meetings";
 import { deny, one, parse, read, type Reader } from "./core.ts";
 import { eligibleOwner } from "../tasks/owner.ts";
-import { displayTitle } from "./rows.ts";
+import { displayTitle, heldMeeting } from "./rows.ts";
 
 const date = z.coerce.date();
 
@@ -363,7 +363,7 @@ export const attendanceReader = {
 			c.reportRequest,
 			raw,
 			(plant, i) => sql`WITH w AS (SELECT m.* FROM meeting m WHERE m.plant_id = ${plant} AND ${window(i)}
-					AND ${counted("m")} AND ${here} <= clock_timestamp()),
+					AND ${heldMeeting()}),
 				a AS (SELECT g.person_id, g.classification FROM w m JOIN participation g ON g.meeting_id = m.id
 					WHERE m.finalized_at IS NOT NULL AND g.presence = 'attended' AND g.removed_at IS NULL)
 				SELECT (SELECT count(*)::int FROM w) AS held,

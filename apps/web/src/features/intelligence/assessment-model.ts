@@ -18,6 +18,26 @@ export function launchDistanceText(daysToLaunch: number): string {
 
 type Status = "positive" | "measured" | "attention" | "risk" | "unknown";
 
+const FACT_SOURCE: Record<string, string> = {
+	committedAdults: "Counted from your People records",
+	growth: "Counted from your People records",
+	vision: "Counted from your Meetings records",
+	cohesion: "Counted from your People and Meetings records",
+	followUps: "Counted from your follow-up tasks and recorded contacts",
+	coverage: "Counted from your ministry teams",
+	training: "Counted from your training records",
+	humanRecords: "Counted from the interviews and 4 C's recorded in People",
+	launch: "Taken from your Launch records",
+	firstService: "Taken from your Launch records",
+	attestations: "Taken from the answers saved in Plant Intelligence",
+	readiness: "Taken from the answers saved in Plant Intelligence",
+};
+export function factSourceText(key: string, measuredOn: string): string {
+	const area = key.split(".")[0] ?? "";
+	const source = Object.hasOwn(FACT_SOURCE, area) ? FACT_SOURCE[area] : "Counted from your church's records";
+	return `${source} as of ${dayText(measuredOn)}.`;
+}
+
 export function factText(value: string | number | boolean | number[] | null): string {
 	if (value === null) return "Unknown";
 	if (typeof value === "boolean") return value ? "Yes" : "No";

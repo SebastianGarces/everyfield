@@ -60,6 +60,7 @@ import type { ActionOutcome } from "./assessment-model.ts";
 import { resolveAssessmentCitation } from "./fetch.ts";
 import {
 	CRITERION,
+	factSourceText,
 	factText,
 	launchDistanceText,
 	newestText,
@@ -621,7 +622,7 @@ function CitationDialog({
 	);
 }
 
-function CitationBody({ view }: { view: CitationView }) {
+export function CitationBody({ view }: { view: CitationView }) {
 	if (view.status === "unverifiable")
 		return (
 			<p className="text-sm text-ink-2">
@@ -637,7 +638,7 @@ function CitationBody({ view }: { view: CitationView }) {
 					{factText(view.value)}
 				</p>
 				<p className="text-sm text-text-2">
-					{view.label}, as of {dayText(view.measuredOn)}. Measured with {view.formulaVersion}.
+					{view.label}. {factSourceText(view.key, view.measuredOn)}
 				</p>
 				{view.people.shown.length || view.people.hidden ? (
 					<div>
