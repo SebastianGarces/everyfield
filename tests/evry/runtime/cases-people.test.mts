@@ -15,6 +15,7 @@ import {
 	type Play,
 } from "./case-world.mts";
 import { sameOnBothRoutes } from "./journeys.mts";
+import { assessments, interviews, withPeopleWrite } from "../../../packages/domain/src/people/index.ts";
 
 let w: CaseWorld;
 before(async () => {
@@ -280,4 +281,49 @@ test("AC:INH-REGRESSION-CLARIFICATION-NAME which Alex is asked once, the note's 
 
 test("INV-screen-parity a commitment recorded on the People screen and through an approved Evry review saves the same rows", async () => {
 	await sameOnBothRoutes(w, "commitment");
+});
+
+test("AC:TARGET-PPL-012 AC:TARGET-PPL-013 Evry reads a Member's person history without 4 C's or interview entries, an interview's stage move as a plain one", async () => {
+	const c = await w.church();
+	const M = await w.seated(c.P, "member");
+	const on = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+	const rated = { score: 3, notes: null };
+	const save = async (body: Parameters<typeof withPeopleWrite>[2]) =>
+		assert.equal((await withPeopleWrite(w.db, await w.authorityOf(c.A), body)).status, "ok");
+	await save((t, ctx) =>
+		assessments.createAssessment(t, ctx, {
+			requestKey: randomUUID(),
+			input: {
+				personId: c.rivera,
+				occurredOn: on,
+				committed: rated,
+				compelled: rated,
+				contagious: rated,
+				courageous: rated,
+			},
+		}),
+	);
+	await save((t, ctx) =>
+		interviews.createInterview(t, ctx, {
+			requestKey: randomUUID(),
+			input: {
+				personId: c.rivera,
+				occurredOn: on,
+				...Object.fromEntries(
+					["maturity", "gifted", "chemistry", "rightReasons", "season"].map((k) => [k, { rating: "pass" }]),
+				),
+				result: "qualified",
+			},
+		}),
+	);
+	const history = async (who: typeof M) =>
+		rowsOf(
+			(await w.ask(who, "What happened with Alex?", [reads("people.getActivities", { personId: c.rivera })]))
+				.replies[0],
+		).map((r) => [r.label, r.fields.kind, r.fields.from, r.fields.to]);
+	assert.deepEqual(await history(c.A), [
+		["interview_recorded", "activity", "prospect", "interviewed"],
+		["assessment_recorded", "activity", null, null],
+	]);
+	assert.deepEqual(await history(M), [["Stage", "stage_changed", "prospect", "interviewed"]]);
 });

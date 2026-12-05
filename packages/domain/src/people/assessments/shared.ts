@@ -74,7 +74,17 @@ export function personUpdate(
 export const nextRevision = (p: Subject, set: object) =>
 	Object.keys(set).length ? common.nextRevision(p.revision) : p.revision;
 
-export const recordEvent = (event: string, recordId?: string): Record<string, string> =>
+export const recordEvents = [
+	"assessment_recorded",
+	"assessment_corrected",
+	"interview_recorded",
+	"interview_corrected",
+	"commitment_recorded",
+	"commitment_corrected",
+	"commitment_withdrawn",
+	"commitment_reactivated",
+] as const;
+export const recordEvent = (event: (typeof recordEvents)[number], recordId?: string): Record<string, string> =>
 	recordId ? { event, recordId } : { event };
 
 export const recorderSql = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>

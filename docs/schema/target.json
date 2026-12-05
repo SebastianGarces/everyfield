@@ -70,8 +70,8 @@
   "contract_status": "Reviewed starting design; builders may change it through a reviewed migration.",
   "as_of": "2026-10-17",
   "implementation_authorized": false,
-  "table_count": 133,
-  "column_count": 1477,
+  "table_count": 134,
+  "column_count": 1488,
   "foreign_key_count": 423,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
@@ -17169,6 +17169,143 @@
         "checks": [
           "conversation_event_body"
         ]
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "dev_outbox",
+      "domain": "communication",
+      "purpose": "Every mail a non-production deployment produced, readable at /api/dev/outbox from any server instance: captures for addresses that are not allowed (keyed capture- message ids) and copies of mail Resend accepted (its message ids) (T-844, D-3570).",
+      "library_owned": false,
+      "jsonb_keys": {
+        "headers": [
+          "key: a mail header name, such as List-Unsubscribe",
+          "value: that header's value"
+        ]
+      },
+      "capabilities": [
+        "CAP-B-037"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-029"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "additional_producers": [
+          "WP-029"
+        ],
+        "rule": "T-844 shared dev outbox through Drizzle Kit."
+      },
+      "feature_ids": [
+        "COM-005",
+        "COM-006",
+        "NTF-002",
+        "NTF-013"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "communication",
+      "invariants": [
+        "Production writes no row and serves no outbox.",
+        "One capture key names one row; a repeated insert leaves the first row unchanged."
+      ],
+      "revision": "Rows are inserted once; a capture's cancel or time change updates scheduled_at or cancelled under a row lock.",
+      "idempotency": "Inserts skip an existing message id, so a replayed send records nothing new.",
+      "deletion": "Test-deployment mail only, with no retention job; a development database reset may clear it.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "note": "The mail's provider message id: a keyed capture- id, or the id Resend returned.",
+          "name": "message_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "recorded_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "note": "",
+          "name": "sender",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "recipient",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "subject",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "html",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "body_text",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "headers",
+          "type": "jsonb",
+          "nullable": true
+        },
+        {
+          "note": "",
+          "name": "scheduled_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "note": "",
+          "name": "cancelled",
+          "type": "boolean",
+          "nullable": false,
+          "default": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        {
+          "columns": [
+            "message_id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "indexes": {},
+      "constraint_names": {
+        "primary": [],
+        "unique": [
+          "dev_outbox_message_key"
+        ],
+        "foreign": [],
+        "checks": []
       },
       "policies": {},
       "rls": false

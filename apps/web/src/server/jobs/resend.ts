@@ -1,13 +1,21 @@
 import "server-only";
 import { z } from "zod";
 import { mailRecipientAllowed, type MailEnv } from "@everyfield/domain/mail-recipients";
-import { capture, captured, isCaptureId } from "../mail/capture.ts";
-import type { MailTransport, TransportOutcome } from "@everyfield/domain/jobs";
+import type { Database } from "@everyfield/db/client";
+import {
+	capture,
+	captured,
+	copySent,
+	isCaptureId,
+	type MailTransport,
+	type TransportOutcome,
+} from "@everyfield/domain/jobs";
 import { serverEnv } from "../config.ts";
 import { logFailure } from "@everyfield/domain/log";
 const accepted = z.object({ id: z.string().min(1).max(128) });
 export function createResendTransport(
 	apiKey: string,
+	outbox: Database,
 	request: typeof fetch = fetch,
 	env: MailEnv = serverEnv(),
 ): MailTransport {
@@ -23,7 +31,7 @@ export function createResendTransport(
 		async send(payload, key, signal): Promise<TransportOutcome> {
 			try {
 				if (!mailRecipientAllowed(env, payload.to))
-					return { kind: "accepted", id: (await capture(payload, null, key)).id };
+					return { kind: "accepted", id: (await capture(outbox, payload, null, key)).id };
 				const response = await call("/emails", {
 					method: "POST",
 					signal,
@@ -32,7 +40,9 @@ export function createResendTransport(
 				});
 				if (response.ok) {
 					const result = accepted.safeParse(await response.json());
-					return result.success ? { kind: "accepted", id: result.data.id } : { kind: "unknown" };
+					if (!result.success) return { kind: "unknown" };
+					await copySent(outbox, env, [{ id: result.data.id, message: payload }], null);
+					return { kind: "accepted", id: result.data.id };
 				}
 				if (response.status === 429) {
 					const value = response.headers.get("retry-after");
@@ -55,7 +65,7 @@ export function createResendTransport(
 			}
 		},
 		async lookup(id, signal) {
-			if (isCaptureId(id)) return (await captured(id)) ? { kind: "accepted", id } : { kind: "unknown" };
+			if (isCaptureId(id)) return (await captured(outbox, id)) ? { kind: "accepted", id } : { kind: "unknown" };
 			try {
 				const response = await call(`/emails/${encodeURIComponent(id)}`, { method: "GET", signal });
 				if (!response.ok) return { kind: "unknown" };

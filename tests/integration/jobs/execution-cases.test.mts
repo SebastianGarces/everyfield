@@ -50,6 +50,7 @@ import { WikiRefusal } from "../../../packages/reference/src/starter/verify/snap
 import { createNotificationWorker } from "../../../apps/web/src/features/notifications/worker.ts";
 import { githubIssues } from "../../../apps/web/src/server/jobs/github.ts";
 import { createResendTransport } from "../../../apps/web/src/server/jobs/resend.ts";
+import { unusedOutbox } from "../../support/unused-outbox.mts";
 import { scheduledJobs } from "../../../apps/web/src/server/jobs/scheduled.ts";
 import { cronRoute } from "../../../apps/web/src/server/platform/cron.ts";
 import { readiness } from "../../../ops/maintenance/readiness.mts";
@@ -759,6 +760,7 @@ test("AC:EXEC-005 three refusals the provider calls retryable back off, a perman
 	const calls: { key: string | null; body: string }[] = [];
 	const provider = createResendTransport(
 		"synthetic",
+		unusedOutbox,
 		async (_url, init) => {
 			calls.push({
 				key: new Headers(init?.headers).get("idempotency-key"),
@@ -830,6 +832,7 @@ test("AC:EXEC-005 three refusals the provider calls retryable back off, a perman
 	const replays: (string | null)[] = [];
 	const dropped = createResendTransport(
 		"synthetic",
+		unusedOutbox,
 		async (_url, init) => {
 			replays.push(new Headers(init?.headers).get("idempotency-key"));
 			throw Error("socket closed");

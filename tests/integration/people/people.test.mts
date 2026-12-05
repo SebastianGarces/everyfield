@@ -2813,8 +2813,10 @@ test("AC:TARGET-PPL-006 leader back to attendee with a declined duty changes the
 			["leader", "attendee"],
 			["prospect", "leader"],
 			["core_group", "prospect"],
+			["prospect", "core_group"],
 		],
 	);
+	assert.ok(!feed.some((i) => i.kind === "activity" && i.action === "commitment_recorded"));
 	const after = await person();
 	assert.deepEqual(
 		[after.commitment, after.adultClassification, after.adultClassificationSource],

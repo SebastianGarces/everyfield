@@ -3162,7 +3162,7 @@ const featureBoundaries = ratcheted("feature-boundaries", (context, push) => {
 const PRIVATE_IMPORTERS = {
 	"apps/web/src/features/communication/outbox.ts": {
 		importers: ["apps/web/src/features/communication/outbox-route.ts"],
-		why: "it reads the dev outbox folder, so the send path stays free of directory reads and the production bundle does not trace the filesystem",
+		why: "it reads every recorded test-deployment mail, and only the dev outbox route may show them",
 	},
 	"apps/web/src/features/communication/outbox-route.ts": {
 		importers: ["apps/web/src/app/api/dev/outbox/route.ts"],
