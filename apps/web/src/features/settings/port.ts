@@ -11,6 +11,7 @@ export type SettingsError = S.SettingsError;
 export type Reply<T> = { status: "ok"; value: T } | { status: "refused"; error: SettingsError };
 
 export type SectionResult = z.infer<typeof S.sectionResult>;
+export type PendingEmailChange = S.PendingEmailChange;
 export type SavedSection = z.infer<typeof S.savedSectionResult>;
 export type SaveSectionRequest = z.input<typeof S.saveSectionRequest>;
 export type SaveChurchRequest = z.input<typeof S.saveChurchRequest>;

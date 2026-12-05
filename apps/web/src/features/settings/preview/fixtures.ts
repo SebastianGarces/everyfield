@@ -671,8 +671,14 @@ export function createFixturePort(
 			async requestEmailChange(request) {
 				const fault = await tick("requestEmailChange");
 				if (fault && fault !== "mail_delayed") return refuse(fault as SettingsError["code"]);
-				N.requestEmailChange.parse(request);
-				return { status: "ok", value: { status: "verification_requested", ...(fault ? { mailDelayed: true } : {}) } };
+				const { newEmail } = N.requestEmailChange.parse(request);
+				const pending = S.pendingEmailChange.parse({ requestId: nextId(), email: newEmail });
+				const row = store.sections.get("account");
+				if (row?.section === "account") store.sections.set("account", { ...row, pendingEmail: pending });
+				return {
+					status: "ok",
+					value: { status: "verification_requested", pending, ...(fault ? { mailDelayed: true } : {}) },
+				};
 			},
 			async changePassword(request) {
 				const fault = await enter("changePassword");

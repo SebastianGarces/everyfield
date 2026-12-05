@@ -215,14 +215,18 @@ test("an email change with mail off says delayed and queues the mail with the sa
 		session: sessionId.parse(session!.session.id),
 		selected: owner.parse({ kind: "account", id: accountId }),
 	};
-	const change = () => credentials.requestEmailChange(context, { newEmail: `${randomUUID()}@example.test` });
-	assert.deepEqual(await mailOff(change), {
-		status: "ok",
-		value: { status: "verification_requested", mailDelayed: true },
-	});
+	const change = async () => {
+		const newEmail = `${randomUUID()}@example.test`;
+		const reply = await credentials.requestEmailChange(context, { newEmail });
+		assert.ok(reply.status === "ok");
+		const { pending, ...value } = reply.value;
+		assert.equal(pending.email, newEmail);
+		return value;
+	};
+	assert.deepEqual(await mailOff(change), { status: "verification_requested", mailDelayed: true });
 	assert.deepEqual(await queuedFor("email_change", accountId), [QUEUED]);
 	const counted = await attempts("email_change");
-	assert.deepEqual(await change(), { status: "ok", value: { status: "verification_requested" } });
+	assert.deepEqual(await change(), { status: "verification_requested" });
 	assert.deepEqual(
 		(await queuedFor("email_change", accountId)).map((r) => r.state),
 		["pending", "pending"],

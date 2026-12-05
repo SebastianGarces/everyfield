@@ -3,6 +3,7 @@
 import { Button, Field, Input, Skeleton } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
 import { useState } from "react";
+import { loadPage } from "../../identity/api";
 import { SessionActions } from "../../identity/SessionActions";
 import { AvatarControl } from "../flows/AvatarControl";
 import { AccountDeletionDialog } from "../flows/DeletionDialogs";
@@ -14,7 +15,7 @@ import type { DeletionStatus, SectionResult, SettingsViewer } from "../port";
 import { attempt } from "../save";
 import { SaveFooter, SectionBody, SettingRow } from "../SectionParts";
 import { SaveError } from "../SaveError";
-import { useDraft, useSection, useSettings } from "../store";
+import { useDraft, useReads, useSection, useSettings } from "../store";
 
 type Account = Extract<SectionResult, { section: "account" }>;
 
@@ -60,9 +61,18 @@ function AccountForm({
 	reload: () => void;
 	onDeletionRequested: (status: DeletionStatus | null) => void;
 }) {
-	const { draft, setDraft, dirty, saving, refusal, save: runSave } = useDraft("account", { name: account.name });
+	const {
+		draft,
+		setDraft,
+		dirty,
+		saving,
+		refusal,
+		save: runSave,
+		discard,
+	} = useDraft("account", { name: account.name });
 	const [showError, setShowError] = useState(false);
 	const { port, viewer } = useSettings();
+	const reads = useReads();
 	const nameError = !draft.name.trim()
 		? "Enter your name."
 		: draft.name.trim().length > 200
@@ -82,6 +92,16 @@ function AccountForm({
 			const now = result.value.current.section === "account" ? result.value.current.name : account.name;
 			return { status: "ok", value: { name: now } };
 		});
+	};
+
+	const loadLatest = async () => {
+		const latest = await reads.section.refresh({ section: "account" });
+		if (latest.status === "ok") {
+			replace(latest.value);
+			setShowError(false);
+			return discard();
+		}
+		if (navigator.onLine) loadPage("/settings/account");
 	};
 
 	if (viewer.context === "account" && viewer.signup)
@@ -104,6 +124,7 @@ function AccountForm({
 				</SettingRow>
 			</SectionBody>
 		);
+
 	return (
 		<>
 			<SectionBody>
@@ -131,7 +152,11 @@ function AccountForm({
 					</Field>
 				</SettingRow>
 				<SettingRow label="Email" description="You sign in with it. We send a link to a new address to confirm it.">
-					<EmailChange currentEmail={account.email} />
+					<EmailChange
+						currentEmail={account.email}
+						pending={account.pendingEmail}
+						onRequested={(pendingEmail) => replace({ ...account, pendingEmail })}
+					/>
 				</SettingRow>
 				<SettingRow label="Password" description="Changing it signs you out on your other devices.">
 					<PasswordDialog />
@@ -169,8 +194,12 @@ function AccountForm({
 							message={refusal.message}
 							reference={refusal.reference}
 							action={
-								refusal.code === "conflict" || refusal.code === "unknown" ? (
+								refusal.code === "conflict" ? (
 									<Button size="sm" variant="secondary" onClick={reload}>
+										Load latest
+									</Button>
+								) : refusal.code === "unknown" || refusal.code === "access_denied" ? (
+									<Button size="sm" variant="secondary" onClick={() => void loadLatest()}>
 										Load latest
 									</Button>
 								) : undefined
