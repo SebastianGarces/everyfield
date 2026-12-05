@@ -4,9 +4,9 @@ import { Mail01Icon } from "@hugeicons/core-free-icons";
 import { normalizedEmail } from "@everyfield/contracts/identity";
 import { Button, Field, Input } from "@everyfield/ui/controls";
 import { Icon } from "@everyfield/ui/foundations";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { refusalOf } from "../save";
-import type { SettingsError } from "../port";
+import type { PendingEmailChange, SettingsError } from "../port";
 import { useFlowState, useFlows } from "../store";
 
 function notSent(error: SettingsError | null): string {
@@ -17,14 +17,45 @@ function notSent(error: SettingsError | null): string {
 	return `The link was not sent. ${refusalOf(error).message}`;
 }
 
-type State =
-	| { step: "idle" }
-	| { step: "editing"; value: string; error?: string; sending: boolean }
-	| { step: "sent"; email: string; delayed: boolean };
+type State = { step: "idle"; delayed?: string } | { step: "editing"; value: string; error?: string; sending: boolean };
 
-export function EmailChange({ currentEmail }: { currentEmail: string }) {
+const DISMISSED = "everyfield:email-change-notice-dismissed";
+const listeners = new Set<() => void>();
+
+function dismissedRequest(): string | null {
+	try {
+		return window.localStorage.getItem(DISMISSED);
+	} catch {
+		return null;
+	}
+}
+
+function subscribe(listener: () => void) {
+	listeners.add(listener);
+	return () => void listeners.delete(listener);
+}
+
+function dismiss(requestId: string) {
+	try {
+		window.localStorage.setItem(DISMISSED, requestId);
+	} catch {
+		return;
+	}
+	for (const listener of listeners) listener();
+}
+
+export function EmailChange({
+	currentEmail,
+	pending,
+	onRequested,
+}: {
+	currentEmail: string;
+	pending: PendingEmailChange | null;
+	onRequested: (pending: PendingEmailChange) => void;
+}) {
 	const port = useFlows();
 	const [state, setState] = useFlowState<State>("email-change", { step: "idle" });
+	const dismissed = useSyncExternalStore(subscribe, dismissedRequest, () => null);
 	const field = useRef<HTMLInputElement>(null);
 	const start = () => setState({ step: "editing", value: "", sending: false });
 	const refuse = (error: string) => {
@@ -32,6 +63,7 @@ export function EmailChange({ currentEmail }: { currentEmail: string }) {
 		field.current?.focus();
 	};
 	const cancel = () => setState({ step: "idle" });
+	const notice = state.step === "idle" && pending && pending.requestId !== dismissed ? pending : null;
 
 	const send = async () => {
 		if (state.step !== "editing") return;
@@ -45,8 +77,13 @@ export function EmailChange({ currentEmail }: { currentEmail: string }) {
 		} catch {
 			reply = null;
 		}
-		if (reply?.status === "ok")
-			return setState({ step: "sent", email: parsed.data, delayed: reply.value.mailDelayed === true });
+		if (reply?.status === "ok") {
+			onRequested(reply.value.pending);
+			return setState({
+				step: "idle",
+				...(reply.value.mailDelayed ? { delayed: reply.value.pending.requestId } : {}),
+			});
+		}
 		refuse(notSent(reply?.status === "refused" ? reply.error : null));
 	};
 
@@ -56,7 +93,7 @@ export function EmailChange({ currentEmail }: { currentEmail: string }) {
 				<span className="font-medium [overflow-wrap:anywhere] text-ink" data-current-email>
 					{currentEmail}
 				</span>
-				{state.step === "idle" ? (
+				{state.step === "idle" && !notice ? (
 					<Button size="sm" variant="secondary" onClick={start}>
 						Change
 					</Button>
@@ -90,26 +127,35 @@ export function EmailChange({ currentEmail }: { currentEmail: string }) {
 					</div>
 				</form>
 			) : null}
-			{state.step === "sent" ? (
-				<div role="status" className="flex items-start gap-3 rounded-md bg-blue-50 px-4 py-3 text-sm text-ink-2">
+			{notice ? (
+				<div
+					role="status"
+					className="flex items-start gap-3 rounded-md bg-blue-50 px-4 py-3 text-sm text-ink-2"
+					data-pending-email
+				>
 					<Icon icon={Mail01Icon} size={18} className="mt-px text-blue-600" />
 					<div className="min-w-0 flex-1">
-						{state.delayed ? (
+						{state.step === "idle" && state.delayed === notice.requestId ? (
 							<p>
-								The email to <b className="font-semibold [overflow-wrap:anywhere] text-ink">{state.email}</b> is
+								The email to <b className="font-semibold [overflow-wrap:anywhere] text-ink">{notice.email}</b> is
 								delayed. Its link works for 24 hours from your request, so ask again only if it has expired. Until you
 								open the link, you sign in with {currentEmail}.
 							</p>
 						) : (
 							<p>
-								We sent a link to <b className="font-semibold [overflow-wrap:anywhere] text-ink">{state.email}</b>. Open
-								it within 24 hours to finish. Until then you sign in with {currentEmail}.
+								We sent a link to <b className="font-semibold [overflow-wrap:anywhere] text-ink">{notice.email}</b>.
+								Open it within 24 hours to finish. Until then you sign in with {currentEmail}.
 							</p>
 						)}
 						<p className="mt-1 text-text-3">A new request replaces this one, and only the newest link works.</p>
-						<Button size="sm" variant="ghost" className="mt-1.5 -ml-2.5" onClick={start}>
-							Use a different address
-						</Button>
+						<div className="mt-1.5 -ml-2.5 flex flex-wrap gap-1">
+							<Button size="sm" variant="ghost" onClick={start}>
+								Use a different address
+							</Button>
+							<Button size="sm" variant="ghost" onClick={() => dismiss(notice.requestId)}>
+								Dismiss
+							</Button>
+						</div>
 					</div>
 				</div>
 			) : null}
