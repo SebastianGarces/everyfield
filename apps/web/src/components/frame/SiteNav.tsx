@@ -7,20 +7,21 @@ import { shortcutMark } from "../save/leave.ts";
 import { buttonClass } from "../ButtonLink";
 
 type NavLink = { href: string; label: string; current: boolean; tag?: string };
-type SignIn = { href: string; label: string };
+type Plain = { href: string; label: string };
 type Which = "inflow" | "pill";
 
 type Props = {
 	links: NavLink[];
 	cta: NavLink;
-	signin: SignIn;
+	signin: Plain;
+	start: Plain;
 	logo: ReactNode;
 	pillLogo: ReactNode;
 	arrow: ReactNode;
 	menuIcon: ReactNode;
 };
 
-export function SiteNav({ links, cta, signin, logo, pillLogo, arrow, menuIcon }: Props) {
+export function SiteNav({ links, cta, signin, start, logo, pillLogo, arrow, menuIcon }: Props) {
 	const pillOnRef = useRef(false);
 	const [pillOn, setPillOn] = useState(false);
 	const [focusInHeader, setFocusInHeader] = useState(false);
@@ -40,7 +41,7 @@ export function SiteNav({ links, cta, signin, logo, pillLogo, arrow, menuIcon }:
 
 	const pillLive = pillOn && !focusInHeader;
 	const toggle = (which: Which) => setOpen((o) => (o === which ? null : which));
-	const shared = { links, cta, signin, arrow, menuIcon, onLinkClick: () => setOpen(null) };
+	const shared = { links, cta, signin, start, arrow, menuIcon, onLinkClick: () => setOpen(null) };
 
 	return (
 		<>
@@ -78,7 +79,8 @@ type BarProps = {
 	which: Which;
 	links: NavLink[];
 	cta: NavLink;
-	signin: SignIn;
+	signin: Plain;
+	start: Plain;
 	logo: ReactNode;
 	arrow: ReactNode;
 	menuIcon: ReactNode;
@@ -113,7 +115,7 @@ const focusWhenNotPointed = (e: MouseEvent<HTMLButtonElement>) => {
 	if (e.detail === 0) e.currentTarget.focus();
 };
 
-function NavBar({ which, links, cta, signin, logo, arrow, menuIcon, open, onToggle, onLinkClick }: BarProps) {
+function NavBar({ which, links, cta, signin, start, logo, arrow, menuIcon, open, onToggle, onLinkClick }: BarProps) {
 	const pill = which === "pill";
 	const menuId = pill ? "pill-menu" : "site-menu";
 	return (
@@ -143,6 +145,9 @@ function NavBar({ which, links, cta, signin, logo, arrow, menuIcon, open, onTogg
 				<Link href={signin.href} onClick={onLinkClick} className={cn(LINK, SIGNIN_IN_MENU[which])}>
 					{signin.label}
 				</Link>
+				<Link href={start.href} onClick={onLinkClick} className={cn(LINK, "hidden max-mk-nav:inline-flex")}>
+					{start.label}
+				</Link>
 				{pill ? null : (
 					<Link
 						href={cta.href}
@@ -163,6 +168,12 @@ function NavBar({ which, links, cta, signin, logo, arrow, menuIcon, open, onTogg
 					)}
 				>
 					{signin.label}
+				</Link>
+				<Link
+					href={start.href}
+					className="inline-flex rounded-nav-item px-3 py-2 type-md font-semibold whitespace-nowrap text-ink no-underline hover:bg-mk-line max-mk-nav:hidden"
+				>
+					{start.label}
 				</Link>
 				<Link
 					href={cta.href}

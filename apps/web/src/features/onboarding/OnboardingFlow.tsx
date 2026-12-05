@@ -1,5 +1,6 @@
 "use client";
 
+import { LANDING_ROUTE } from "@everyfield/contracts/identity";
 import { Button } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -176,7 +177,7 @@ export function ConfirmEmail({
 	);
 }
 
-function Elsewhere({
+export function Elsewhere({
 	entry,
 	onReload,
 	account,
@@ -223,6 +224,10 @@ function Elsewhere({
 							<Link href="/settings/account">Your account</Link>
 						</Button>
 					</div>
+				) : entry.reason === "member" ? (
+					<Button asChild variant="primary">
+						<a href={LANDING_ROUTE}>Go to your church</a>
+					</Button>
 				) : (
 					<Button variant="primary" onClick={onReload}>
 						Try again

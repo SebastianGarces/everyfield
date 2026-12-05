@@ -105,7 +105,7 @@ States:
 
 ### app.home
 
-The public home page for church planters: the hero with its demo animation, the phases, what Evry does, the oversight teaser and links to request early access. It needs no sign-in.
+The public home page for church planters: the hero with its demo animation, the phases, what Evry does, the oversight teaser, links to request early access and a Start your church link to sign-up. It needs no sign-in.
 
 - Routes: `/`
 - Personas: `visitor` read
@@ -117,13 +117,14 @@ Reach:
 
 States:
 
-- **visitor**: heading "From calling to Launch Sunday."; link "Request early access"; heading "Everything a church plant needs, in the order you need it."; link "Learn more about the oversight view". As `visitor`, on the QA seed:
+- **visitor**: heading "From calling to Launch Sunday."; link "Request early access"; link "Start your church"; heading "Everything a church plant needs, in the order you need it."; link "Learn more about the oversight view". As `visitor`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "From calling to Launch Sunday." --exact
 agent-browser find role link text --name "Request early access" --exact
+agent-browser find role link text --name "Start your church" --exact
 agent-browser find role heading text --name "Everything a church plant needs, in the order you need it." --exact
 agent-browser find role link text --name "Learn more about the oversight view" --exact
 ```

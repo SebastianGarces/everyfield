@@ -123,6 +123,7 @@ const schema = z.object({
 		nav: z.array(z.object({ label: text, href: z.enum(LIVE_PAGES), tag: text.optional() })),
 		nav_cta: text,
 		nav_signin: text,
+		nav_start: text,
 		footer: z.object({
 			headline: text,
 			headline_home_oversight: text,

@@ -7,12 +7,13 @@ import { requestDatabase } from "@/server/database";
 import { hasLinkProof } from "@/server/link-proof";
 import { getViewer } from "@/server/request-context";
 import { invitationService } from "@/server/invitations";
+import { onboardingEntry } from "../onboarding/mount";
 import { workspaceZoneOf } from "../organizations/mount";
 import { AuthFrame } from "./AuthFrame";
 import { InvitationOffer, InvitationScreen } from "./invitation/InvitationScreen";
 import { RecoverScreen, ResetPasswordScreen, VerifyEmailScreen } from "./RecoveryScreens";
 import { RegisterScreen } from "./RegisterScreen";
-import { SignInScreen } from "./SignInScreen";
+import { SignInScreen, type SignedIn } from "./SignInScreen";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : null);
@@ -24,8 +25,14 @@ export function IdentityLayout({ children }: { children: ReactNode }) {
 export const signInMetadata: Metadata = { title: "Sign in" };
 export async function SignInPage({ searchParams }: { searchParams: Search }) {
 	const [search, viewer] = await Promise.all([searchParams, getViewer()]);
-	const signedIn = viewer && viewer.status !== "unauthenticated" ? viewer.status : null;
-	return <SignInScreen returnTo={safeReturn(one(search.returnTo))} signedIn={signedIn} />;
+	return <SignInScreen returnTo={safeReturn(one(search.returnTo))} signedIn={await signedInAs(viewer)} />;
+}
+
+async function signedInAs(viewer: Awaited<ReturnType<typeof getViewer>>): Promise<SignedIn | null> {
+	if (viewer.status === "unauthenticated") return null;
+	if (viewer.status === "active") return "active";
+	const entry = await onboardingEntry(viewer);
+	return entry.kind === "start" && entry.offer === "discovery" ? "pending_discovery" : "pending_church";
 }
 
 export const homeMetadata: Metadata = { title: "Home", robots: { index: false, follow: false } };
