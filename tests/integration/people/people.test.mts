@@ -26,6 +26,7 @@ import { effectiveAdult, effectiveAdultSql, plantTodaySql } from "../../../packa
 import {
 	assessments,
 	commitments,
+	interviews,
 	peopleMerge,
 	peopleUnmerge,
 	peopleWriter as write,
@@ -1534,6 +1535,129 @@ test("INV-reads: the person page and the status warnings use a fixed number of s
 	);
 });
 
+test("INV-privacy: stage warnings name a missing interview or 4 C's assessment to Owners and Admins only", async () => {
+	const ana = await create("Ana no records", { adultClassification: "adult" });
+	const daniel = await create("Daniel with records", { adultClassification: "adult" });
+	const authority = await tx((t) => authorityOf(t, actors[0]));
+	const rated = { rating: "pass", notes: null } as const;
+	const lens = { score: 1, notes: null };
+	ok(
+		await withPeopleWrite(db, authority, (t, c) =>
+			interviews.createInterview(t, c, {
+				requestKey: randomUUID(),
+				input: {
+					personId: daniel.id,
+					occurredOn: "2026-10-01",
+					maturity: rated,
+					gifted: rated,
+					chemistry: rated,
+					rightReasons: rated,
+					season: rated,
+					result: "qualified",
+					nextSteps: null,
+				},
+			}),
+		),
+	);
+	ok(
+		await withPeopleWrite(db, authority, (t, c) =>
+			assessments.createAssessment(t, c, {
+				requestKey: randomUUID(),
+				input: {
+					personId: daniel.id,
+					occurredOn: "2026-10-01",
+					committed: lens,
+					compelled: lens,
+					contagious: lens,
+					courageous: lens,
+				},
+			}),
+		),
+	);
+	const warnings = async (who: Who, personId: string) => {
+		const reply = await tx((t) => read.getStatusWarnings(t, ctx(who), { personId }));
+		return reply.status === "ok" ? reply.value.warnings : reply.error.code;
+	};
+	for (const who of [0, 4] as const) {
+		assert.deepEqual(await warnings(who, ana.id), [
+			"assessment_not_recorded",
+			"interview_not_recorded",
+			"commitment_not_recorded",
+		]);
+		assert.deepEqual(await warnings(who, daniel.id), ["commitment_not_recorded"]);
+	}
+	const member = await seatedReader("member", church(plants[0]));
+	const memberWarnings = async (personId: string) => {
+		const reply = await tx((t) => read.getStatusWarnings(t, member.reader, { personId }));
+		return reply.status === "ok" ? reply.value.warnings : reply.error.code;
+	};
+	for (const seen of [
+		await warnings(1, ana.id),
+		await warnings(1, daniel.id),
+		await memberWarnings(ana.id),
+		await memberWarnings(daniel.id),
+	])
+		assert.deepEqual(seen, ["commitment_not_recorded"]);
+	assert.deepEqual([await warnings(3, ana.id), await warnings(3, daniel.id)], ["unavailable", "unavailable"]);
+});
+
+test("INV-privacy: a recorded interview or 4 C's assessment resets a person's pipeline inactivity for Owners and Admins only", async () => {
+	const ana = await create("Pipeline Ana", { adultClassification: "adult" });
+	const daniel = await create("Pipeline Daniel", { adultClassification: "adult" });
+	const both = [ana.id, daniel.id];
+	await admin.execute(sql`UPDATE person SET created_at=created_at-interval '30 days' WHERE id IN ${both}`);
+	await admin.execute(
+		sql`UPDATE audit_event SET occurred_at=occurred_at-interval '30 days' WHERE subject_id IN ${both}`,
+	);
+	const authority = await tx((t) => authorityOf(t, actors[0]));
+	const rated = { rating: "pass", notes: null } as const;
+	const lens = { score: 1, notes: null };
+	const day = "2026-10-01";
+	ok(
+		await withPeopleWrite(db, authority, (t, c) =>
+			interviews.createInterview(t, c, {
+				requestKey: randomUUID(),
+				input: {
+					personId: daniel.id,
+					occurredOn: day,
+					maturity: rated,
+					gifted: rated,
+					chemistry: rated,
+					rightReasons: rated,
+					season: rated,
+					result: "qualified",
+					nextSteps: null,
+				},
+			}),
+		),
+	);
+	ok(
+		await withPeopleWrite(db, authority, (t, c) =>
+			assessments.createAssessment(t, c, {
+				requestKey: randomUUID(),
+				input: {
+					personId: daniel.id,
+					occurredOn: day,
+					committed: lens,
+					compelled: lens,
+					contagious: lens,
+					courageous: lens,
+				},
+			}),
+		),
+	);
+	const inactivity = async (reader: Parameters<typeof read.getPipelineData>[1]) => {
+		const reply = await tx((t) => read.getPipelineData(t, reader, { search: "Pipeline" }));
+		if (reply.status !== "ok") return reply.error.code;
+		const cards = reply.value.groups.flatMap((g) => g.cards);
+		return both.map((id) => cards.find((c) => c.person.id === id)?.inactivity.level);
+	};
+	for (const who of [0, 4] as const) assert.deepEqual(await inactivity(ctx(who)), ["alert", "none"]);
+	const member = await seatedReader("member", church(plants[0]));
+	for (const reader of [ctx(1), member.reader]) assert.deepEqual(await inactivity(reader), ["alert", "alert"]);
+	assert.equal(await inactivity(orgCtx()), "unavailable");
+});
+
 test("INV-tenancy (C13): a seat ended, signed out, held or demoted after the viewer lookup reads no People data", async (t) => {
 	const plant = randomUUID(),
 		made: string[] = [];
@@ -2746,8 +2870,10 @@ test("AC:TARGET-PPL-006 leader back to attendee with a declined duty changes the
 			["leader", "attendee"],
 			["prospect", "leader"],
 			["core_group", "prospect"],
+			["prospect", "core_group"],
 		],
 	);
+	assert.ok(!feed.some((i) => i.kind === "activity" && i.action === "commitment_recorded"));
 	const after = await person();
 	assert.deepEqual(
 		[after.commitment, after.adultClassification, after.adultClassificationSource],

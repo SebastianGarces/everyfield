@@ -639,42 +639,34 @@ async function blockAddress(address: string) {
 }
 
 test("AC:CASE-COM-012 in dev capture mode schedule, cancel, time change and Check again work against the outbox", async () => {
-	const { mkdtemp, rm } = await import("node:fs/promises");
-	const { tmpdir } = await import("node:os");
-	const { join } = await import("node:path");
 	const { deliveryTransport } = await import("../../../apps/web/src/server/mail/transport.ts");
-	const outbox = await mkdtemp(join(tmpdir(), "wp028-outbox-"));
-	const saved = process.env.EVERYFIELD_DEV_OUTBOX;
-	process.env.EVERYFIELD_DEV_OUTBOX = outbox;
-	try {
-		const sender = { keys: { ...keys, from: "church@example.test", optOutKeys: null }, apiKey: null };
-		const refuse = () => Promise.reject(new Error("provider called"));
-		const capture = deliveryTransport(sender, refuse, { settle: async () => {} });
-		const quietCapture = deliveryTransport(sender, refuse, { silent: true });
-		const friday = plantTime("Fri", 9);
-		const saturday = plantTime("Sat", 9, new Date(friday));
-		const held = await reviewed(friday);
-		assert.equal(ok(await handOff(held, capture)).acceptedCount, 3);
-		assert.equal((await heldAtProvider(f.admin, held.id, capture, keys)).accepted, 3);
-		assert.equal((await shown(held)).item.state, "scheduled");
-		assert.equal(ok(await move(held, saturday, capture)).rescheduleStatus, "accepted");
-		assert.equal((await shown(held)).detail.scheduledAt, saturday);
-		assert.equal(ok(await cancel(held, capture)).scheduledCancel, "confirmed");
-		assert.equal((await shown(held)).item.state, "cancelled");
+	const sender = {
+		keys: { ...keys, from: "church@example.test", optOutKeys: null },
+		apiKey: null,
+		outbox: f.db,
+	};
+	const refuse = () => Promise.reject(new Error("provider called"));
+	const capture = deliveryTransport(sender, refuse, { settle: async () => {} });
+	const quietCapture = deliveryTransport(sender, refuse, { silent: true });
+	const friday = plantTime("Fri", 9);
+	const saturday = plantTime("Sat", 9, new Date(friday));
+	const held = await reviewed(friday);
+	assert.equal(ok(await handOff(held, capture)).acceptedCount, 3);
+	assert.equal((await heldAtProvider(f.admin, held.id, capture, keys)).accepted, 3);
+	assert.equal((await shown(held)).item.state, "scheduled");
+	assert.equal(ok(await move(held, saturday, capture)).rescheduleStatus, "accepted");
+	assert.equal((await shown(held)).detail.scheduledAt, saturday);
+	assert.equal(ok(await cancel(held, capture)).scheduledCancel, "confirmed");
+	assert.equal((await shown(held)).item.state, "cancelled");
 
-		const quiet = await reviewed(friday);
-		ok(await handOff(quiet, capture));
-		await heldAtProvider(f.admin, quiet.id, capture, keys);
-		assert.equal(ok(await move(quiet, saturday, quietCapture)).rescheduleStatus, "unknown");
-		assert.equal((await shown(quiet)).item.state, "time_unconfirmed");
-		assert.equal(ok(await move(quiet, saturday, capture)).rescheduleStatus, "accepted");
-		assert.equal(ok(await cancel(quiet, quietCapture)).scheduledCancel, "reconcile");
-		assert.equal((await shown(quiet)).item.state, "cancel_unconfirmed");
-		assert.equal(ok(await cancel(quiet, capture)).scheduledCancel, "confirmed");
-		assert.equal((await shown(quiet)).item.state, "cancelled");
-	} finally {
-		if (saved === undefined) delete process.env.EVERYFIELD_DEV_OUTBOX;
-		else process.env.EVERYFIELD_DEV_OUTBOX = saved;
-		await rm(outbox, { recursive: true, force: true });
-	}
+	const quiet = await reviewed(friday);
+	ok(await handOff(quiet, capture));
+	await heldAtProvider(f.admin, quiet.id, capture, keys);
+	assert.equal(ok(await move(quiet, saturday, quietCapture)).rescheduleStatus, "unknown");
+	assert.equal((await shown(quiet)).item.state, "time_unconfirmed");
+	assert.equal(ok(await move(quiet, saturday, capture)).rescheduleStatus, "accepted");
+	assert.equal(ok(await cancel(quiet, quietCapture)).scheduledCancel, "reconcile");
+	assert.equal((await shown(quiet)).item.state, "cancel_unconfirmed");
+	assert.equal(ok(await cancel(quiet, capture)).scheduledCancel, "confirmed");
+	assert.equal((await shown(quiet)).item.state, "cancelled");
 });

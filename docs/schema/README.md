@@ -2,7 +2,7 @@
 
 [target.json](target.json) is generated from the Drizzle declarations in [tables.ts](../../packages/db/src/schema/tables.ts). Those declarations own modeled structure; reviewed custom migrations and supplemental catalog expectations own triggers, functions and privileges. Applied SQL remains immutable.
 
-The schema has 133 tables, 1477 columns, 423 declared FKs and 38 JSONB columns. These are counts of definitions, including compound FKs as one constraint. They exclude indexes, triggers, packaged artifacts and external backups.
+The schema has 134 tables, 1488 columns, 423 declared FKs and 39 JSONB columns. These are counts of definitions, including compound FKs as one constraint. They exclude indexes, triggers, packaged artifacts and external backups.
 
 Run documentation/tooling checks from the repository root:
 
@@ -52,6 +52,7 @@ Each replaced table inherits the union of producer packages from its previous ta
 | `communication` | WP-027 composition storage through Drizzle Kit (C100). | WP-027 |
 | `conversation` | WP-051 Evry conversation storage through Drizzle Kit. | WP-051 |
 | `conversation_event` | WP-051 Evry conversation storage through Drizzle Kit. | WP-051 |
+| `dev_outbox` | T-844 shared dev outbox through Drizzle Kit. | WP-029 |
 | `development_enrollment` | Accepted ADR-001: baseline SQL is WP-004; named domain producer owns behavior. | WP-004, WP-099 |
 | `development_milestone` | WP-099 development programs own their plans, completions and feedback. | WP-099 |
 | `development_program` | Accepted ADR-001: baseline SQL is WP-004; named domain producer owns behavior. | WP-004, WP-099 |

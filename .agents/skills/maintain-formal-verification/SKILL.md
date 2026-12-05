@@ -48,7 +48,7 @@ Co-Authored-By: <name> <email>
    run regenerates `traces.json`; any model change can reshuffle every behavior, so do not read that diff line by line,
    but the command must still report that the traces cover every action. A new action in `Next` must be added to the
    subsystem's `SIMULATIONS` entry in `tools/formal/formal.ts` (its translation and its coverage list).
-5. **Rerun the conformance test** on a throwaway Postgres (see `.agents/skills/verify/SKILL.md`), for permissions:
+5. **Rerun the conformance test** on a throwaway Postgres (`bin/dev pg run`, see `bin/dev help`), for permissions:
    from `packages/domain`, `npx tsx --conditions=react-server --test ../../tests/integration/access/formal-permissions.test.mts`.
    A row that fails means the code and the model disagree: fix whichever is wrong for this task.
 6. **Rerun the trace replay** the same way, for permissions `../../tests/integration/access/formal-replay.test.mts`,

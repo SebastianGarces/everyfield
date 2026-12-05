@@ -390,8 +390,9 @@ without a Resend key. Only `VERCEL_ENV=production` lets mail reach any address. 
 - The full address is in `EMAIL_TEST_RECIPIENTS`, a comma-separated list that is empty by default. The list holds full
   addresses. A domain or a wildcard approves nobody. The list adds addresses and it cannot turn the rule off.
 
-Every other address goes to the capture outbox and never appears in a request to Resend, also when a tester types a real
-address. Read the outbox at `/api/dev/outbox` on the preview. "Accepted" in Messages does not say which mode ran.
+Every other address is captured: it never appears in a request to Resend, also when a tester types a real address.
+`/api/dev/outbox` on the preview lists every mail the preview produced, captured or sent to Resend, with its full HTML.
+"Accepted" in Messages does not say which mode ran.
 
 #### Real test inboxes: `--test-recipients`
 
@@ -412,15 +413,16 @@ opted-out person gets nothing:
 
 #### See what was delivered
 
-Three places together show what a preview really sent:
+Each kind of mail can be read here:
 
-- **The real inbox.** Mail to an address given to `--test-recipients` arrives there, like any other email. Check spam
-  too.
-- **The Resend email log.** In the Resend dashboard, open Emails. Every email the preview handed to Resend is listed
-  with its recipient, subject, time and status. All previews share one Resend key, so filter by the recipient address.
-  `delivered+…@resend.dev` sends show there too.
-- **The capture outbox.** Every other address is in `/api/dev/outbox` on the preview, never in Resend. It has the
-  one-instance limit described above.
+- **The outbox, for all mail.** `/api/dev/outbox` on the preview lists every mail the preview produced: mail to
+  `delivered+…@resend.dev` and `--test-recipients` addresses, which also went to Resend, and captured mail to every
+  other address, which did not. Open a subject to see the full message, for example a sign-up verify link. No Resend
+  access is needed.
+- **The real inbox, for `--test-recipients`.** Mail to an address given to `--test-recipients` also arrives there, like
+  any other email. Check spam too.
+- **The Resend email log, optional.** In the Resend dashboard, open Emails to see the delivery status of every email
+  the preview handed to Resend. All previews share one Resend key, so filter by the recipient address.
 
 To prove that an opted-out person got nothing:
 
@@ -432,8 +434,9 @@ To prove that an opted-out person got nothing:
 5. Check that nothing new reached the opted-out person's inbox, that the Resend log has no email to that address
    after the opt-out time, and that `/api/dev/outbox` has none either.
 
-The outbox is a temp folder on one server instance. On Vercel, another instance may not see a capture, so the outbox can
-miss it and a cancel or time change can answer unknown. Nothing is sent in that case.
+The outbox is a table in the preview's database, so every server instance, the cron included, writes the same list the
+route reads. The QA branch starts as a copy of the development database, so the list can also hold older development
+mail: check the Recorded time. Production keeps no outbox.
 
 "Send now" in Messages hands the mail to Resend or the outbox in the same request. A scheduled send waits for the
 scheduled-send job, which `bin/qa drive` below runs. Evry turns also run in the request.

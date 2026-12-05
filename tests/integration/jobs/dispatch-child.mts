@@ -4,6 +4,7 @@ import { sql as querySql } from "../../../packages/db/node_modules/drizzle-orm/i
 import { randomBytes } from "node:crypto";
 import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
 import { createResendTransport } from "../../../apps/web/src/server/jobs/resend.ts";
+import { unusedOutbox } from "../../support/unused-outbox.mts";
 import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
 let url: URL;
 try {
@@ -29,6 +30,7 @@ const service = createMailService({
 	},
 	transport: createResendTransport(
 		"synthetic",
+		unusedOutbox,
 		async (url, init) => fetch(endpoint.origin + new URL(new Request(url).url).pathname, init),
 		{ VERCEL_ENV: "production" },
 	),

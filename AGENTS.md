@@ -39,9 +39,8 @@ pings him for `evf ask owner`, stuck or environment failures, usage limits and l
   3. Never read or print secrets: `.env*` files, credentials or connection strings.
 - UI tasks run in the `ui` seat, which reads `.agents/roles/ui-designer.md`, `.agents/roles/implementor.md` and the
   better-* skills. `evf.toml` sets every role to Opus 5.5 medium.
-- Use one portless preview per worktree (`bin/dev stack up`). No Vercel preview deployments, except `bin/qa` for Nora's
-  QA previews (`docs/runbooks/qa-preview.md`).
-- Never start a database container by hand; use `bin/dev pg` or `bin/app up`, which the sweep cleans (`bin/dev help`).
+- Use one portless preview per worktree (`bin/dev stack up`). A scratch database comes from `bin/dev pg` or `bin/app up`,
+  which the sweep cleans (`bin/dev help`).
 - The shared development database may be wiped and reseeded. Run the repo seed and preview scripts freely.
 - Follow `docs/architecture/patterns.md` and `docs/architecture/decisions.md` for shared mechanisms
   and durable rulings. Requirements describe end-state behavior.
@@ -89,7 +88,7 @@ Each `[role.*]` in `evf.toml` and the role notes its `.agents/role-prompts/<role
 | Task context | `docs/plan/context.md` and `docs/package-context.py` |
 | Architecture | `docs/architecture/README.md` |
 | Regression tests | `.agents/skills/test-standard/SKILL.md` |
-| Local checks | `.agents/skills/verify/SKILL.md` |
+| Local checks | `bin/dev help` |
 | Verify a change as the independent verifier | `.agents/skills/verify-preview/SKILL.md` |
 | Workflow, progress and merge rules | `docs/build-agent-workflow.md` |
 | PR visual examples | `.agents/skills/pr/SKILL.md` |

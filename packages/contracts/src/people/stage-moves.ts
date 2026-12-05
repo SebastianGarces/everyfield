@@ -50,11 +50,14 @@ export const dutiesNeedOwner = (duties: MoveWarnings["duties"]) =>
 	`${counted(duties.length, "open duty needs", "open duties need")} an owner`;
 export const MOVE_REMINDER = "These are reminders from the records. You can still move the person.";
 
-export function moveWarningLines(w: MoveWarnings): string[] {
+export const OWNER_ADMIN_MOVES = "Only an Owner or Admin can move people between stages.";
+
+export function moveWarningLines(w: MoveWarnings, canMove: boolean): string[] {
 	const lines = [
 		...(w.skipped ? [`${w.skipped.count}: ${w.skipped.stages}`] : []),
 		...w.notRecorded,
 		...(w.duties.length ? [dutiesNeedOwner(w.duties)] : []),
 	];
+	if (!canMove) return [...lines, OWNER_ADMIN_MOVES];
 	return lines.length ? [...lines, MOVE_REMINDER] : [];
 }

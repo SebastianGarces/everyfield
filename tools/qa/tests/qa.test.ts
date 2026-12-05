@@ -303,7 +303,10 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 		assert.ok(!s.calls("vercel").some((c) => c.includes("--prod") || c.includes("production")));
 		assert.ok(!s.calls("vercel").some((c) => c[0] === "env"));
 		assert.deepEqual(s.stubState("seed-recipients.json"), { QA_TEST_RECIPIENTS: null });
-		assert.match(up.stderr, /Real mail on this preview reaches no extra address: only delivered\+\.\.\.@resend\.dev\./);
+		assert.match(
+			up.stderr,
+			/Real mail on this preview reaches no extra address: only delivered\+\.\.\.@resend\.dev\. Read every mail this preview sends, to delivered\+\.\.\.@resend\.dev and to any other address, at \/api\/dev\/outbox on the preview\./,
+		);
 		assert.ok(up.stderr.includes(`Sign in as ${QA_LOGINS.owner} (also qa-admin, qa-member;`), up.stderr);
 		assert.ok(
 			up.stderr.includes(
@@ -1271,7 +1274,7 @@ test("INV-qa-preview: --test-recipients sets EMAIL_TEST_RECIPIENTS on that one d
 			["deploy", "alias"],
 		);
 		assert.deepEqual(s.stubState("seed-recipients.json"), { QA_TEST_RECIPIENTS: `${ANA},${OTHER}` });
-		const line = `Real mail on this preview also reaches: ${ANA}, ${OTHER}. Ana Lee uses ${ANA} in both churches.`;
+		const line = `Real mail on this preview also reaches: ${ANA}, ${OTHER}. Ana Lee uses ${ANA} in both churches. Read every mail this preview sends, to delivered+...@resend.dev and to any other address, at /api/dev/outbox on the preview. These addresses also get it in their real inbox.`;
 		assert.ok(up.stderr.includes(line), up.stderr);
 		for (const [k, v] of Object.entries(env))
 			if (!["IDENTITY_ORIGIN", "EMAIL_TEST_RECIPIENTS", "QA_PREVIEW_ID"].includes(k))

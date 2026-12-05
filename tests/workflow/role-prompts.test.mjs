@@ -73,3 +73,18 @@ test("the workflow-gates class asks the owner for .github/, evf.toml and the tim
 		assert.ok(paths.includes(path), `workflow-gates holds ${path}`);
 	assert.match(block, /^outcome = "owner"$/m);
 });
+
+test("the landing-marketing class holds the public legal copy in design/marketing-copy.json for the owner", () => {
+	const holds = (entry, path) => (entry.endsWith("/") ? path.startsWith(entry) : path === entry);
+	const block = toml
+		.replace(/^\s*#.*$/gm, "")
+		.split("[[policy.class]]")
+		.find((text) => /^name = "landing-marketing"$/m.test(text));
+	assert.ok(block, "evf.toml has a landing-marketing class");
+	const paths = [.../^paths = \[(.*?)\]/ms.exec(block)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+	assert.ok(
+		paths.some((entry) => holds(entry, "design/marketing-copy.json")),
+		"landing-marketing holds design/marketing-copy.json",
+	);
+	assert.match(block, /^outcome = "owner"$/m);
+});
