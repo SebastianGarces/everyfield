@@ -350,6 +350,22 @@ function peopleExportMatches(role) {
 	);
 }
 
+function memberExportRefused() {
+	return act(
+		"member",
+		"People export",
+		"open People, then fetch /api/people/export",
+		'People shows no Export CSV, and the download is refused 403 with "Your seat can\'t do this." and no rows',
+		async ({ as }) => {
+			const s = await (await as("member")).go("/people");
+			assert.equal(await button(s.main(), "Export CSV").count(), 0, "People shows Export CSV to a Member");
+			const seen = await fetchAs(s, "/api/people/export");
+			assert.equal(seen.status, 403);
+			assert.equal(seen.body.toString(), "Your seat can't do this.");
+		},
+	);
+}
+
 function exportRefused(role, path, screen = "People export", expectStatus = 403, location = undefined) {
 	const outcome = location ? `sent to ${location} with an empty body` : `refused ${expectStatus} with an empty body`;
 	return act(role, screen, `fetch ${path}`, outcome, async ({ as }) => {
@@ -1289,7 +1305,8 @@ const IMPORT_REFUSAL_ROWS = [
 
 export const FILE_ROWS = [
 	...IMPORT_ROWS,
-	...["owner", "admin", "member"].map(peopleExportMatches),
+	...["owner", "admin"].map(peopleExportMatches),
+	memberExportRefused(),
 	...PIPELINE_ROWS,
 	...IMPORT_REFUSAL_ROWS,
 	...CHURCH_DOC_ROWS,

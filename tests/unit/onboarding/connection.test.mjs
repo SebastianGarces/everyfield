@@ -8,7 +8,7 @@ import {
 	setView,
 	shownLaunch,
 } from "../../../apps/web/src/features/onboarding/model.ts";
-import { createPort, runCommand } from "../../../apps/web/src/features/onboarding/port.ts";
+import { createPort, refreshEntry, runCommand } from "../../../apps/web/src/features/onboarding/port.ts";
 import { createFixturePort } from "../../../apps/web/src/features/onboarding/preview/fixtures.ts";
 
 const OPS = ["createPlant", "createDiscovery", "convertDiscovery", "declareJourney", "answerLead", "complete"];
@@ -137,4 +137,15 @@ test("BUG-58bc5acb8: when the reload after a lost reply arrives, the notice says
 	assert.deepEqual(c.get().notice, { op: "complete", code: "unknown", reloaded: true });
 	assert.equal(c.get().entry.kind, "plant");
 	assert.equal(c.get().view, "finish");
+});
+
+test("ONB-32: a confirmed sending-church or network account that refreshes the confirm-email step leaves for its organization instead of a church setup screen", async () => {
+	const confirm = { kind: "confirm_email", email: "director@example.test" };
+	const left = [];
+	const port = createPort({ entry: async () => ({ kind: "organization" }), command: offline });
+	const c = cell(initialState(confirm, null));
+	const before = c.get();
+	await refreshEntry(port, c, (to) => left.push(to));
+	assert.deepEqual(left, ["organization"]);
+	assert.equal(c.get(), before, "the confirm-email step stays until the page moves");
 });

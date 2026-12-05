@@ -1,1 +1,1 @@
-export { OnboardingPage as default, onboardingMetadata as metadata } from "@/features/onboarding/routes";
+export { OnboardingPage as default, onboardingMetadata as generateMetadata } from "@/features/onboarding/routes";
