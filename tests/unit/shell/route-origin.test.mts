@@ -68,6 +68,7 @@ test("AC:TARGET-IDN-028 INV-security: every route that writes is built with a ro
 		[
 			"POST app/(product)/email-preferences/[token]/one-click/route.ts token",
 			"POST app/(product)/unsubscribe/[token]/one-click/route.ts token",
+			"POST app/api/qa/heartbeat/route.ts token",
 			"POST app/api/qa/stop/route.ts token",
 			"POST app/api/webhooks/resend/route.ts signed",
 		],

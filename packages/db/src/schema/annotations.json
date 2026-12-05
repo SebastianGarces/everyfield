@@ -20654,6 +20654,54 @@
 					}
 				}
 			}
+		},
+		"qa_drive_heartbeat": {
+			"table": {
+				"name": "qa_drive_heartbeat",
+				"domain": "operations",
+				"purpose": "When a QA preview last heard from bin/qa drive, stamped by the database clock as each signed heartbeat arrives (T-852, D-3610, D-3611). A QA preview refuses writes while this time is more than 2 minutes old or there is no row.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-053"],
+				"replaces": [],
+				"producer_work_packages": ["WP-050"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-050"],
+					"rule": "WP-050 engineering tooling: the T-852 QA preview drive heartbeat."
+				},
+				"feature_ids": [
+					"OPS-002",
+					"OPS-003",
+					"OPS-005",
+					"OPS-006",
+					"OPS-007",
+					"OPS-008",
+					"OPS-009",
+					"OPS-010",
+					"OPS-011"
+				],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "operations",
+				"invariants": [
+					"At most one row.",
+					"Only the heartbeat route of a QA preview writes it; production and other deployments never read it."
+				],
+				"revision": "Each heartbeat replaces heard_at with the database clock; no history is kept.",
+				"idempotency": "A repeated heartbeat moves heard_at forward and changes nothing else.",
+				"deletion": "Holds one time and no personal data; a development database reset may clear it.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": "Always the nil UUID: the check keeps the table to one row."
+				},
+				"heard_at": {
+					"note": "The database time of the last heartbeat from bin/qa drive."
+				}
+			},
+			"foreignKeys": {}
 		}
 	}
 }

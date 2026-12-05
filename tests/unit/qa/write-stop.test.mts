@@ -7,12 +7,14 @@ const web = createRequire(new URL("../../../apps/web/package.json", import.meta.
 const { getPathMatch } = web("next/dist/shared/lib/router/utils/path-match.js");
 const { config, sessionPath } = await import("../../../apps/web/src/proxy.ts");
 const { writeStopRefusal } = await import("../../../apps/web/src/server/qa-stop.ts");
+const { driveSilentMessage, QA_STOP_MESSAGE } = await import("../../../apps/web/src/components/qa-stop.ts");
+const STOP = { kind: "STOP-P0" as const, message: QA_STOP_MESSAGE };
 
 const post = (path: string) => new Request(`https://everyfield.test${path}`, { method: "POST", body: "{}" });
 
-test("off a QA preview the stop is never read: production, a non-QA preview and a local app with no preview id", () => {
+test("off a QA preview neither the stop nor the heartbeat is read: production, a non-QA preview and a local app with no preview id", () => {
 	let reads = 0;
-	const stopped = async () => (++reads, true);
+	const stopped = async () => (++reads, STOP);
 	for (const env of [
 		{ VERCEL_ENV: "production", QA_PREVIEW_ID: "qa-main-e444" },
 		{ VERCEL_ENV: "preview" },
@@ -26,7 +28,7 @@ test("off a QA preview the stop is never read: production, a non-QA preview and 
 test("on a QA preview a write reads the stop, and a read, sign-in or Evry question never does", async () => {
 	const env = { VERCEL_ENV: "preview", QA_PREVIEW_ID: "qa-main-e444" };
 	let reads = 0;
-	const stopped = async () => (++reads, true);
+	const stopped = async () => (++reads, STOP);
 	for (const request of [
 		new Request("https://everyfield.test/people"),
 		new Request("https://everyfield.test/api/people/export", { method: "HEAD" }),
@@ -34,6 +36,7 @@ test("on a QA preview a write reads the stop, and a read, sign-in or Evry questi
 		post("/api/auth/sign-out"),
 		post("/api/evry/conversations/0b9f/turns"),
 		post("/api/qa/stop"),
+		post("/api/qa/heartbeat"),
 	])
 		assert.equal(writeStopRefusal(request, env, stopped), null, `${request.method} ${request.url}`);
 	assert.equal(reads, 0);
@@ -47,7 +50,26 @@ test("on a QA preview a write reads the stop, and a read, sign-in or Evry questi
 		);
 	}
 	assert.equal(reads, 4);
-	assert.equal(await writeStopRefusal(post("/people"), { ...env, VERCEL_ENV: undefined }, async () => false), null);
+	assert.equal(await writeStopRefusal(post("/people"), { ...env, VERCEL_ENV: undefined }, async () => null), null);
+});
+
+test("on a QA preview whose drive is silent a write gets a 503 with the drive-silent header and the time it was last heard in ET", async () => {
+	const env = { VERCEL_ENV: "preview", QA_PREVIEW_ID: "qa-main-e444" };
+	const heardAt = new Date("2026-12-05T23:16:05.400Z");
+	const refused = await writeStopRefusal(post("/api/invitation"), env, async () => ({
+		kind: "drive-silent",
+		message: driveSilentMessage(heardAt),
+	}));
+	assert.equal(refused?.status, 503);
+	assert.equal(refused?.headers.get("x-qa-stop"), "drive-silent");
+	assert.equal(
+		await refused?.text(),
+		"Writes are refused on this QA preview: it has not heard from bin/qa drive since Dec 5, 6:16:05 PM ET. Writes resume once drive runs again (for example bin/qa drive --run <run folder>).",
+	);
+	assert.equal(
+		driveSilentMessage(null),
+		"Writes are refused on this QA preview: it has never heard from bin/qa drive. Writes resume once drive runs again (for example bin/qa drive --run <run folder>).",
+	);
 });
 
 test("the proxy applies the session redirect to exactly the paths its session matchers name", () => {

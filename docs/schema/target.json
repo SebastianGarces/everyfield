@@ -70,8 +70,8 @@
   "contract_status": "Reviewed starting design; builders may change it through a reviewed migration.",
   "as_of": "2026-10-17",
   "implementation_authorized": false,
-  "table_count": 134,
-  "column_count": 1488,
+  "table_count": 135,
+  "column_count": 1490,
   "foreign_key_count": 423,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
@@ -38721,6 +38721,85 @@
         ],
         "checks": [
           "provider_event_ck_0"
+        ]
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "qa_drive_heartbeat",
+      "domain": "operations",
+      "purpose": "When a QA preview last heard from bin/qa drive, stamped by the database clock as each signed heartbeat arrives (T-852, D-3610, D-3611). A QA preview refuses writes while this time is more than 2 minutes old or there is no row.",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-A-053"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-050"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "additional_producers": [
+          "WP-050"
+        ],
+        "rule": "WP-050 engineering tooling: the T-852 QA preview drive heartbeat."
+      },
+      "feature_ids": [
+        "OPS-002",
+        "OPS-003",
+        "OPS-005",
+        "OPS-006",
+        "OPS-007",
+        "OPS-008",
+        "OPS-009",
+        "OPS-010",
+        "OPS-011"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "operations",
+      "invariants": [
+        "At most one row.",
+        "Only the heartbeat route of a QA preview writes it; production and other deployments never read it."
+      ],
+      "revision": "Each heartbeat replaces heard_at with the database clock; no history is kept.",
+      "idempotency": "A repeated heartbeat moves heard_at forward and changes nothing else.",
+      "deletion": "Holds one time and no personal data; a development database reset may clear it.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "Always the nil UUID: the check keeps the table to one row.",
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "'00000000-0000-0000-0000-000000000000'::uuid"
+        },
+        {
+          "note": "The database time of the last heartbeat from bin/qa drive.",
+          "name": "heard_at",
+          "type": "timestamptz",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [],
+      "foreign_keys": [],
+      "checks": [
+        "id = '00000000-0000-0000-0000-000000000000'::uuid"
+      ],
+      "indexes": {},
+      "constraint_names": {
+        "primary": [
+          "qa_drive_heartbeat_pkey"
+        ],
+        "unique": [],
+        "foreign": [],
+        "checks": [
+          "qa_drive_heartbeat_one_row"
         ]
       },
       "policies": {},

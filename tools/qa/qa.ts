@@ -19,6 +19,7 @@ import {
 	cronSecretPath,
 	drivePid,
 	driverLogPath,
+	heardPath,
 	fail,
 	QaError,
 	readPreviews,
@@ -218,7 +219,7 @@ const shellQuote = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
 function scheduledSends(root: string, id: string, deployment: string): string {
 	const pid = drivePid(root);
 	if (!pid)
-		return `Scheduled sends: off until you run, outside a seat: cd ${shellQuote(repoHome(root))} && bin/qa drive`;
+		return `Scheduled sends: off, and the preview refuses writes, until you run, outside a seat: cd ${shellQuote(repoHome(root))} && bin/qa drive`;
 	const log = driverLogPath(root, id);
 	let first = "";
 	for (let waited = 0; waited < FIRST_RUN_WAIT_MS && !first; waited += 250) {
@@ -309,6 +310,20 @@ const age = (from: string) => {
 	return hours < 48 ? `${hours}h ${minutes % 60}m` : `${Math.floor(hours / 24)}d ${hours % 24}h`;
 };
 
+const SILENT_MS = 120_000;
+
+function lastHeard(root: string, id: string): Date | "unsupported" | null {
+	let text: string;
+	try {
+		text = readFileSync(heardPath(root, id), "utf8").trim();
+	} catch {
+		return null;
+	}
+	if (text === "unsupported") return text;
+	const at = new Date(text);
+	return Number.isNaN(at.getTime()) ? null : at;
+}
+
 function pushedState(root: string, id: string): string {
 	try {
 		return readFileSync(stopStatePath(root, id), "utf8").trim();
@@ -328,14 +343,19 @@ export function qaList(root: string): number {
 	const stop = run ? readStop(run) : undefined;
 	for (const r of open) {
 		const pushed = pushedState(root, r.id);
-		const state =
+		const heard = lastHeard(root, r.id);
+		const stopState =
 			pushed === "unsupported" ? "open" : stop ? writeState(stop, r.id) : pushed === "stopped" ? "stopped" : "open";
+		const silent = heard !== "unsupported" && (!heard || Date.now() - heard.getTime() > SILENT_MS);
+		const state = stopState !== "stopped" && silent ? "refused (drive silent)" : stopState;
 		const confirmed =
-			pushed === "unsupported"
-				? " (built before the stop route: STOP-P0 cannot reach it)"
-				: stop && pushed !== (state === "stopped" ? "stopped" : "open")
-					? " (not confirmed by the preview yet)"
-					: "";
+			state === "refused (drive silent)"
+				? ""
+				: pushed === "unsupported"
+					? " (built before the stop route: STOP-P0 cannot reach it)"
+					: stop && pushed !== (state === "stopped" ? "stopped" : "open")
+						? " (not confirmed by the preview yet)"
+						: "";
 		console.log(
 			[
 				r.id,
@@ -344,13 +364,16 @@ export function qaList(root: string): number {
 				`neon:${r.neon_branch}`,
 				`age ${age(r.created_at)}`,
 				r.head.slice(0, 12),
+				heard === "unsupported"
+					? "heard n/a (built before the heartbeat route)"
+					: `heard ${heard ? inEastern(heard) : "never"}`,
 				`writes:${state}${confirmed}`,
 			].join("  "),
 		);
 	}
 	console.log(
 		!pid
-			? "qa drive is not running: STOP-P0 is not enforced and scheduled sends are off."
+			? "qa drive is not running: scheduled sends are off, STOP-P0 cannot reach the previews, and each QA preview refuses writes 2 minutes after its last heartbeat. Start it with: bin/qa drive --run <run folder>"
 			: !stop
 				? `qa drive (pid ${pid}) is not watching a run folder: STOP-P0 is not enforced. Restart it with: bin/qa drive --run <run folder>`
 				: `qa drive (pid ${pid}) watches ${run}: ${stop.raised ? `STOP-P0 raised ${inEastern(stop.since)}` : "no STOP-P0"}.`,
@@ -418,6 +441,7 @@ export function qaDown(root: string, id: string): number {
 			pause(100);
 	rmSync(log, { force: true });
 	rmSync(stopStatePath(root, id), { force: true });
+	rmSync(heardPath(root, id), { force: true });
 	if (row) removePreview(root, id);
 	console.log(
 		row || branch

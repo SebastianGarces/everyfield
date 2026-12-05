@@ -16,9 +16,11 @@ const HELP = `QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebasti
                    Jonah starts it in a terminal outside any seat (a seat's processes end with its turn);
                    seats never start it. One per repository; previews that qa up adds join without a restart.
                    --run: while <run folder>/STOP-P0.md exists, every preview no STOP-P0-EXEMPT-*.md there names
-                   refuses writes (pushed within 15 seconds); removing the file lifts the stop
-  qa list          open QA previews: id, branch, URL, Neon branch, age, head, writes stopped|exempt|open,
-                   and whether qa drive watches a run folder
+                   refuses writes (pushed within 15 seconds); removing the file lifts the stop.
+                   With or without --run, drive sends each preview a heartbeat at least every 30 seconds;
+                   a QA preview that has not heard one for 2 minutes refuses writes until drive runs again
+  qa list          open QA previews: id, branch, URL, Neon branch, age, head, last heartbeat (ET),
+                   writes stopped|exempt|open|refused (drive silent), and whether qa drive watches a run folder
   qa stop-hook [--run <run folder>]
                    a seat session's PreToolUse hook: while STOP-P0.md exists in the run folder (default: the one
                    qa drive watches), adds a notice naming it and any exempt previews; otherwise prints nothing

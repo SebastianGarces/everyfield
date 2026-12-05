@@ -133,6 +133,16 @@ if (fs.existsSync(path.join(S, "FAIL_SEED"))) {
 	}) + "\\n");
 	if (fs.existsSync(path.join(S, "STOP_404"))) { process.stdout.write("Not Found\\nqa-cron-http:404\\n"); process.exit(0); }
 	process.stdout.write('{"status":"ok"}\\nqa-cron-http:200\\n');
+} else if (a[0] === "curl" && a[1] === "/api/qa/heartbeat") {
+	// T-852: drive's heartbeat. HEARTBEAT_FAIL plays a preview that does not answer; HEARTBEAT_404 one built before the route.
+	fs.appendFileSync(path.join(S, "heartbeat-calls.log"), JSON.stringify({
+		at: Date.now(),
+		authorization: fs.readFileSync(a[a.indexOf("--header") + 1].slice(1), "utf8"),
+		method: a[a.indexOf("--request") + 1],
+	}) + "\\n");
+	if (fs.existsSync(path.join(S, "HEARTBEAT_404"))) { process.stdout.write("Not Found\\nqa-cron-http:404\\n"); process.exit(0); }
+	if (fs.existsSync(path.join(S, "HEARTBEAT_FAIL"))) { process.stdout.write("Bad Gateway\\nqa-cron-http:502\\n"); process.exit(0); }
+	process.stdout.write('{"status":"ok","heard_at":"' + new Date().toISOString() + '"}\\nqa-cron-http:200\\n');
 } else if (a[0] === "curl") {
 	// T-255: the scheduled-send driver. Record the target, the linked project and the Authorization header curl got.
 	const file = a[a.indexOf("--header") + 1].slice(1);
@@ -323,7 +333,7 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 		assert.match(
 			list.stdout.trim(),
 			new RegExp(
-				`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  writes:open\nqa drive is not running: STOP-P0 is not enforced and scheduled sends are off\.$`,
+				`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  heard never  writes:refused \\(drive silent\\)\nqa drive is not running: scheduled sends are off, STOP-P0 cannot reach the previews, and each QA preview refuses writes 2 minutes after its last heartbeat\. Start it with: bin/qa drive --run <run folder>$`,
 			),
 		);
 
@@ -1284,7 +1294,7 @@ test("INV-qa-preview: --test-recipients sets EMAIL_TEST_RECIPIENTS on that one d
 		assert.match(
 			s.qa("list").stdout.trim(),
 			new RegExp(
-				`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  writes:open\nqa drive is not running`,
+				`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  heard never  writes:refused \\(drive silent\\)\nqa drive is not running`,
 			),
 		);
 	} finally {
@@ -1370,7 +1380,7 @@ test("INV-qa-cron: qa up writes the cron secret to a private file and starts no 
 		assert.ok(!(up.stdout + up.stderr).includes(deploySecret(s)), "the cron secret was printed");
 		assert.equal(
 			up.stderr.trim().split("\n").pop(),
-			`Scheduled sends: off until you run, outside a seat: cd '${s.root}' && bin/qa drive`,
+			`Scheduled sends: off, and the preview refuses writes, until you run, outside a seat: cd '${s.root}' && bin/qa drive`,
 		);
 		assert.ok(!existsSync(join(s.root, ".git/qa/drive.lock")), "qa up started a driver");
 		assert.deepEqual(cronCalls(s.state), [], "qa up started a driver");
@@ -1403,7 +1413,12 @@ test("INV-qa-cron: qa drive calls every preview each minute, picks up new ones, 
 			second.stderr.trim().split("\n").pop(),
 			`Scheduled sends: on. qa drive (pid ${pid}) calls /api/cron/jobs on https://everyfield-abc123-team.vercel.app every minute until bin/qa down. Log: ${logB}`,
 		);
-		assert.match(lines(logB)[0]!, new RegExp(`started: qa drive pid ${pid}, /api/cron/jobs every minute on https://`));
+		assert.match(
+			lines(logB)[0]!,
+			new RegExp(
+				`started: qa drive pid ${pid}, /api/cron/jobs every minute and /api/qa/heartbeat every 0.5 seconds on https://`,
+			),
+		);
 
 		const [startA, startB] = [host.ticks(a).length, host.ticks(b).length];
 		await until(
@@ -1524,6 +1539,11 @@ const stopsOf = (state: string, secret: string) =>
 		.filter((c) => c.authorization === `Authorization: Bearer ${secret}\n`)
 		.map((c) => ({ at: c.at, stopped: c.body.stopped }));
 const ET_TIME = String.raw`[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}:\d{2} [AP]M ET`;
+const heartbeats = (state: string, secret?: string) =>
+	lines(join(state, "heartbeat-calls.log"))
+		.map((l) => JSON.parse(l) as { at: number; authorization: string; method: string })
+		.filter((c) => secret === undefined || c.authorization === `Authorization: Bearer ${secret}\n`);
+const heardFile = (s: ReturnType<typeof setup>, id: string) => join(s.root, `.git/qa/${id}.heard`);
 
 const EXEMPT_F = (id: string) => `# Jonah · STOP-P0 exemption · Dec 4, 6:22 PM ET
 
@@ -1545,6 +1565,7 @@ test("INV-qa-stop: drive --run pushes STOP-P0 to every preview no exemption name
 		mkdirSync(run);
 		const host = s.drive("--run", run);
 		await until(() => stopsOf(s.state, w!.secret).length === 1 && stopsOf(s.state, f!.secret).length === 1);
+		await until(() => existsSync(heardFile(s, w!.id)) && existsSync(heardFile(s, f!.id)), "no heartbeat answered");
 		assert.deepEqual(
 			[w, f].map((p) => stopsOf(s.state, p!.secret).map((c) => c.stopped)),
 			[[false], [false]],
@@ -1642,7 +1663,10 @@ test("INV-qa-stop: drive --run pushes STOP-P0 to every preview no exemption name
 		host.child.kill("SIGTERM");
 		assert.equal(await host.exited, 0);
 		assert.ok(!existsSync(join(s.root, ".git/qa/drive.run")), "the host left its run folder record");
-		assert.match(s.qa("list").stdout.trim().split("\n").at(-1)!, /^qa drive is not running: STOP-P0 is not enforced/);
+		assert.match(
+			s.qa("list").stdout.trim().split("\n").at(-1)!,
+			/^qa drive is not running: scheduled sends are off, STOP-P0 cannot reach the previews, and each QA preview refuses writes 2 minutes after its last heartbeat\. Start it with: bin\/qa drive --run <run folder>$/,
+		);
 	} finally {
 		s.done();
 	}
@@ -1662,6 +1686,7 @@ test("INV-qa-stop: drive without --run says STOP-P0 is not enforced, and a deplo
 			`qa drive (pid ${plain.child.pid}) is not watching a run folder: STOP-P0 is not enforced. Restart it with: bin/qa drive --run <run folder>`,
 		);
 		assert.deepEqual(stopCalls(s.state), []);
+		await until(() => heartbeats(s.state).length >= 2, "plain drive sent no heartbeat");
 		plain.child.kill("SIGTERM");
 		assert.equal(await plain.exited, 0);
 
@@ -1669,20 +1694,136 @@ test("INV-qa-stop: drive without --run says STOP-P0 is not enforced, and a deplo
 		mkdirSync(run);
 		writeFileSync(join(run, "STOP-P0.md"), "stop\n");
 		writeFileSync(join(s.state, "STOP_404"), "");
+		writeFileSync(join(s.state, "HEARTBEAT_404"), "");
+		const beatsBefore = heartbeats(s.state).length;
 		const old = s.drive(`--run=${run}`);
 		const log = join(s.root, `.git/qa/${id}.cron.log`);
 		await until(() => lines(log).some((l) => / stop push failed: HTTP 404/.test(l)));
+		await until(() => lines(log).some((l) => / heartbeat failed: HTTP 404/.test(l)));
 		await sleep(1_000);
 		assert.equal(stopCalls(s.state).length, 1, "the host kept pushing to a deployment without the route");
+		assert.equal(heartbeats(s.state).length, beatsBefore + 1, "the host kept beating a deployment without the route");
+		const beatLines = lines(log).filter((l) => / heartbeat /.test(l));
+		assert.equal(beatLines.length, 2, beatLines.join("\n"));
+		assert.match(beatLines[0]!, / heartbeat ok at /);
+		assert.match(
+			beatLines[1]!,
+			/ heartbeat failed: HTTP 404, this deployment has no \/api\/qa\/heartbeat \(built before T-852\), so it does not fail closed$/,
+		);
 		assert.match(
 			s.qa("list").stdout.split("\n")[0]!,
-			/  writes:open \(built before the stop route: STOP-P0 cannot reach it\)$/,
+			/  heard n\/a \(built before the heartbeat route\)  writes:open \(built before the stop route: STOP-P0 cannot reach it\)$/,
 		);
 		old.child.kill("SIGTERM");
 		assert.equal(await old.exited, 0);
 		const missing = s.drive("--run", join(s.dir, "no-such-run"));
 		assert.equal(await missing.exited, 1);
 		assert.match(missing.output(), /qa drive --run needs an existing run folder/);
+	} finally {
+		s.done();
+	}
+});
+
+test("INV-qa-heartbeat: drive beats every preview with its own cron secret at least twice a minute, with or without --run; a failed beat is logged and retried; a good one is logged only after a start or a failure", async () => {
+	const s = setup();
+	try {
+		const ups = [s.qa("up", "feature/nora-qa"), s.qa("up", "feature/nora-qa")];
+		const previews = ups.map((up) => {
+			assert.equal(up.status, 0, up.stderr);
+			const id = upId(up);
+			return { id, secret: stopSecret(s, id), log: join(s.root, `.git/qa/${id}.cron.log`) };
+		});
+		const host = s.drive();
+		const started = Date.now();
+		await until(() => previews.every((p) => heartbeats(s.state, p.secret).length >= 1), "no first heartbeat");
+		assert.ok(Date.now() - started < 15_000);
+		assert.match(
+			host.output(),
+			/sends each preview a heartbeat every 0\.5 seconds at most\. A QA preview that has not heard one for 2 minutes refuses writes\./,
+		);
+		await sleep(TEST_MINUTE * 3);
+		for (const p of previews) {
+			const beats = heartbeats(s.state, p.secret);
+			assert.ok(beats.every((b) => b.method === "POST"));
+			const gaps = beats.slice(1).map((b, i) => b.at - beats[i]!.at);
+			assert.ok(beats.length >= 5, `${p.id} got ${beats.length} heartbeats in 3 minutes`);
+			assert.ok(
+				Math.max(...gaps) <= TEST_MINUTE / 2 + TEST_MINUTE / 5,
+				`${p.id} went ${Math.max(...gaps)} ms between heartbeats: ${gaps.join(", ")}`,
+			);
+			assert.equal(lines(p.log).filter((l) => / heartbeat /.test(l)).length, 1, "each good heartbeat was logged");
+			assert.match(
+				lines(p.log).find((l) => / heartbeat /.test(l))!,
+				new RegExp(` heartbeat ok at ${ET_TIME}: writes open unless STOP-P0 applies$`),
+			);
+			const heard = new Date(readFileSync(heardFile(s, p.id), "utf8").trim());
+			assert.ok(Date.now() - heard.getTime() < TEST_MINUTE, "the last good heartbeat was not recorded");
+		}
+		const [first] = previews;
+		assert.match(s.qa("list").stdout.split("\n")[0]!, new RegExp(`^${first!.id}  .*  heard ${ET_TIME}  writes:open$`));
+
+		writeFileSync(join(s.state, "HEARTBEAT_FAIL"), "");
+		await until(
+			() => lines(first!.log).filter((l) => / heartbeat failed at /.test(l)).length >= 3,
+			"failed heartbeats were not logged and retried",
+		);
+		assert.match(
+			lines(first!.log).filter((l) => / heartbeat failed at /.test(l))[0]!,
+			new RegExp(` heartbeat failed at ${ET_TIME}: HTTP 502; retrying$`),
+		);
+		rmSync(join(s.state, "HEARTBEAT_FAIL"));
+		await until(() => lines(first!.log).filter((l) => / heartbeat ok at /.test(l)).length === 2, "no recovery logged");
+		await sleep(TEST_MINUTE);
+		assert.equal(lines(first!.log).filter((l) => / heartbeat ok at /.test(l)).length, 2);
+
+		host.child.kill("SIGKILL");
+		await host.exited;
+		const beforeRestart = heartbeats(s.state, first!.secret).length;
+		const run = join(s.dir, "run");
+		mkdirSync(run);
+		const restarted = s.drive("--run", run);
+		const restartedAt = Date.now();
+		await until(() => heartbeats(s.state, first!.secret).length > beforeRestart, "the restarted drive did not beat");
+		const firstScan = restarted.scans()[0]!;
+		assert.ok(
+			heartbeats(s.state, first!.secret)[beforeRestart]!.at - firstScan < 15_000 && Date.now() - restartedAt < 15_000,
+			"the restarted drive's first heartbeat came more than 15 seconds after its first scan",
+		);
+		restarted.child.kill("SIGTERM");
+		assert.equal(await restarted.exited, 0);
+	} finally {
+		s.done();
+	}
+});
+
+test("INV-qa-heartbeat: qa list shows each preview's last good heartbeat in ET and marks it refused (drive silent) after 2 minutes or never; STOP-P0 is shown over it", () => {
+	const s = setup();
+	try {
+		const ids = [1, 2, 3, 4].map(() => {
+			const up = s.qa("up", "feature/nora-qa");
+			assert.equal(up.status, 0, up.stderr);
+			return upId(up);
+		});
+		const [fresh, stale, never, stopped] = ids as [string, string, string, string];
+		writeFileSync(heardFile(s, fresh), `${new Date(Date.now() - 119_000).toISOString()}\n`);
+		writeFileSync(heardFile(s, stale), `${new Date(Date.now() - 121_000).toISOString()}\n`);
+		writeFileSync(heardFile(s, stopped), `${new Date(Date.now() - 600_000).toISOString()}\n`);
+		writeFileSync(join(s.root, `.git/qa/${stopped}.stop`), "stopped\n");
+		const listed = s.qa("list").stdout.trim().split("\n");
+		const tail = (id: string) =>
+			listed
+				.find((l) => l.startsWith(`${id}  `))!
+				.split("  ")
+				.slice(-2)
+				.join("  ");
+		assert.match(tail(fresh), new RegExp(`^heard ${ET_TIME}  writes:open$`));
+		assert.match(tail(stale), new RegExp(`^heard ${ET_TIME}  writes:refused \\(drive silent\\)$`));
+		assert.equal(tail(never), "heard never  writes:refused (drive silent)");
+		assert.match(tail(stopped), new RegExp(`^heard ${ET_TIME}  writes:stopped$`));
+		assert.ok(
+			s.qa("down", stale).status === 0 && !existsSync(heardFile(s, stale)),
+			"qa down left the heartbeat record",
+		);
 	} finally {
 		s.done();
 	}

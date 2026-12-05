@@ -36,9 +36,9 @@
 		},
 		{
 			"id": "app.qa-stop",
-			"says": "The STOP-P0 switch bin/qa drive pushes to a QA preview: with that preview's cron secret it stops or reopens writes on every server instance; while stopped every write is refused with the STOP message and each page shows it at the top. It answers 404 off QA previews and in production.",
+			"says": "The STOP-P0 switch and heartbeat bin/qa drive sends a QA preview: with that preview's cron secret it stops or reopens writes on every server instance, and each heartbeat records when the preview last heard from drive. While stopped, or after 2 minutes without a heartbeat, every write is refused with the STOP or drive-silent message and each page shows it at the top. It answers 404 off QA previews and in production.",
 			"routes": [],
-			"endpoints": ["/api/qa/stop"],
+			"endpoints": ["/api/qa/stop", "/api/qa/heartbeat"],
 			"reach": [
 				{
 					"link": "/api/qa/stop"
@@ -57,6 +57,18 @@
 					"expect": [
 						{
 							"text": "STOP-P0",
+							"match": "contains"
+						}
+					]
+				},
+				{
+					"id": "drive-silent",
+					"reach": {
+						"manual": "run the app as a QA preview (QA_PREVIEW_ID set) with bin/qa drive driving it, stop drive for more than 2 minutes, then submit any form as the Owner (docs/runbooks/qa-preview.md, Fail closed)"
+					},
+					"expect": [
+						{
+							"text": "bin/qa drive is silent",
 							"match": "contains"
 						}
 					]

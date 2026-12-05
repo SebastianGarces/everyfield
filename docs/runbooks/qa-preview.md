@@ -454,7 +454,8 @@ scheduled for 10:03 goes out by about 10:03:02, through the same code as product
   preview records. Nothing starts `bin/qa drive` automatically, and it does not survive a restart of the Mac.
 - It stops with Ctrl-C, or `kill <pid>` (SIGTERM). It writes `stopped` in each preview's log, removes its temporary
   files and its lock, and exits 0. While it is stopped, scheduled sends wait; due messages go out on the first run
-  after it starts again.
+  after it starts again. Two minutes after it stops, every QA preview also refuses writes until it runs again (see
+  "Fail closed" below).
 - One runs per repository. A second `bin/qa drive` refuses and prints the pid of the one already running. A lock left
   by one that died does not block a new start.
 - It reads `previews.json` every few seconds. A preview that `bin/qa up` adds gets its first run at once, with no
@@ -538,8 +539,9 @@ roster or time-zone preview) are POSTs, so they are refused too.
 
 Only previews made by `bin/qa up` after T-847 have the stop route. `bin/qa list` marks an older one "built before the
 stop route: STOP-P0 cannot reach it". `bin/qa list` shows each preview as `writes:stopped`, `writes:exempt` or
-`writes:open`, and its last line says whether drive watches a run folder. Plain `bin/qa drive` enforces nothing, and
-neither does a stopped drive: a preview keeps the last state drive pushed until a drive on a run folder changes it.
+`writes:open`, and its last line says whether drive watches a run folder. Plain `bin/qa drive` pushes no stop and no
+lift: a preview keeps the last state a drive on a run folder pushed. A stopped drive does not leave writes open,
+though: after 2 minutes without it, every QA preview refuses writes ("Fail closed" below).
 
 **Writing bin/qa commands.** `bin/qa johnsons` (and any later `bin/qa` command that writes to an existing preview)
 reads the run folder drive watches and refuses before writing, exit 1, naming the STOP file. `bin/qa up` of a new
@@ -551,6 +553,36 @@ like; drive only looks for the ids.
 
 **Lift the stop.** Delete (or rename) `$RUN/STOP-P0.md`. Within 15 seconds drive pushes "open" and writes work again.
 Nothing else is needed.
+
+**Fail closed: writes need drive running (T-852).** Every QA preview refuses writes whenever it has not heard from
+`bin/qa drive` for more than 2 minutes, so a STOP-P0 raised while drive is stopped or was never started cannot let
+writes through. This holds for every QA preview, including one shared with an outside tester: keep drive running for
+as long as anyone should write to it.
+
+- Drive, with or without `--run`, sends each preview a heartbeat at least every 30 seconds through
+  `POST /api/qa/heartbeat`, signed with that preview's cron secret. The preview stores the time it heard it, by its own
+  database clock, where every server instance reads it. A heartbeat never changes the stop state: a preview a drive on
+  a run folder stopped stays stopped under plain `bin/qa drive`, and an open one stays open.
+- A heartbeat that fails is logged in the preview's `.cron.log` (`heartbeat failed at <time> ET: ...; retrying`) and
+  sent again at the next scan, 5 seconds later. A heartbeat that succeeds is logged only after drive starts or after a
+  failure (`heartbeat ok at <time> ET`). One late or lost heartbeat changes nothing: only 2 minutes of silence refuse.
+- While drive is silent, the preview refuses the same writes a stop does (form submits, server actions, API writes,
+  replays, sign-ups, invitation acceptances, Evry proposal applies, imports and uploads) with HTTP 503, the header
+  `X-QA-Stop: drive-silent` and the text "Writes are refused on this QA preview: it has not heard from bin/qa drive
+  since Dec 5, 6:16:05 PM ET. Writes resume once drive runs again (for example bin/qa drive --run <run folder>)." A
+  preview that never heard from drive says "it has never heard from bin/qa drive" instead. Each page shows that line
+  at the top under "bin/qa drive is silent". Sign-in, sign-out, page loads, GET requests, Evry questions and webhooks
+  keep working, as during a stop. When STOP-P0 also applies, the preview shows the STOP-P0 text.
+- To recover, start drive again (`bin/qa drive --run "$RUN"`, or plain `bin/qa drive`). Its first scan sends the
+  heartbeat, so writes work again within seconds, unless a pushed STOP-P0 still applies to the preview.
+- A new preview refuses writes until drive picks it up, which takes a few seconds while drive runs. `bin/qa up` itself
+  is not affected: its seed writes the database directly, not through the app.
+- If the Mac sleeps, previews refuse writes 2 minutes later and open again within seconds of it waking.
+- `bin/qa list` shows each preview's last heartbeat that succeeded (`heard Dec 5, 6:16:05 PM ET`, or `heard never`) and
+  marks it `writes:refused (drive silent)` when that was more than 2 minutes ago or never.
+- Previews made before T-852 have no heartbeat route and keep the T-847 behavior: drive logs one
+  `heartbeat failed: HTTP 404` line for each, and `bin/qa list` shows `heard n/a (built before the heartbeat route)`.
+  Remake one to have it fail closed.
 
 **Tell each seat.** Give every seat session this hook in its settings (`.claude/settings.local.json` of the seat's
 folder, or `--settings`), with the home checkout's path:
@@ -576,6 +608,7 @@ same call is refused by the preview, not stopped by the hook.
 > STOP-P0: if you find a P0, write `$RUN/STOP-P0.md` (what, steps, shots) and stop writing. While that file exists,
 > QA previews refuse every write and your hook tells you so before each tool call; do read-only checks only, and do not
 > retry a refused write. Writes resume only when Jonah removes the file, or on a preview a `STOP-P0-EXEMPT-*.md` names.
+> If a write is refused because `bin/qa drive` is silent, stop writing and tell Jonah; never start drive from a seat.
 
 ## 3. How a bot gets in: Protection Bypass for Automation
 
@@ -615,5 +648,6 @@ which is why `qa list` exists.
 
 `bin/qa` keeps its records in `<git common dir>/qa/previews.json`, one file for every worktree. It holds names and URLs,
 never a connection string, key or password. Each open preview also has its scheduled-send log, `<id>.cron.log`, and its
-private cron secret, `<id>.cron-secret` (0600), in the same folder. `drive.lock` holds the pid of the running
+private cron secret, `<id>.cron-secret` (0600), in the same folder, with `<id>.stop` (the last stop state drive pushed)
+and `<id>.heard` (when the preview last answered a heartbeat). `drive.lock` holds the pid of the running
 `bin/qa drive`.
