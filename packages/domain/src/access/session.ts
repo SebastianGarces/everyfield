@@ -95,7 +95,6 @@ export async function ownerHidden(tx: Transaction, selected: Owner): Promise<boo
 	const hidden = await hiddenLock(tx, selected);
 	return hidden.length > 0;
 }
-/** The share-locked witness read of ownerHidden, for callers that fold it into a larger statement. */
 export function hiddenLock(tx: Transaction, selected: Owner) {
 	return tx
 		.select({ id: tables.lifecycle_witness.id })
