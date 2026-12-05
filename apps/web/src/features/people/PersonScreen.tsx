@@ -535,7 +535,7 @@ export function PersonScreen({
 				</TabsPanel>
 				{canWrite ? (
 					<TabsPanel value="communication">
-						<PersonCommunication personId={p.id} canWrite />
+						<PersonCommunication personId={p.id} />
 					</TabsPanel>
 				) : null}
 			</Tabs>

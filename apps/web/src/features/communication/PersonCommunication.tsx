@@ -13,7 +13,7 @@ const previewContexts = createRead(() => readPreviewContext(), {
 	failed: (): Outcome<{ churchName: string; mailingAddress: string | null; origin: string }> | ReadFailure => lost,
 });
 
-export function PersonCommunication({ personId, canWrite }: { personId: string; canWrite: boolean }) {
+export function PersonCommunication({ personId }: { personId: string }) {
 	const [saved, setSaved] = useState(false);
 	const previews = useRead(previewContexts);
 	return (
@@ -30,7 +30,7 @@ export function PersonCommunication({ personId, canWrite }: { personId: string; 
 							</p>
 						) : null}
 						<History
-							canWrite={canWrite}
+							canWrite
 							personId={personId}
 							meetingId={null}
 							keepScope
