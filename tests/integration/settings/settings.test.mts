@@ -1285,7 +1285,7 @@ test("AC:TARGET-IDN-007 AC:ROLE43-018 email proof is requester-bound, superseded
 
 test("INV-proof-link: opening an email-change link writes nothing and its proof still confirms the change", async () => {
 	const { NextRequest } = createRequire(new URL("../../../apps/web/package.json", import.meta.url))("next/server");
-	const { proxy, EMAIL_CHANGE_PROOF_COOKIE } = await import("../../../apps/web/src/proxy.ts");
+	const { sessionProxy: proxy, EMAIL_CHANGE_PROOF_COOKIE } = await import("../../../apps/web/src/proxy.ts");
 	const a = await credentialActor();
 	ok(await credential("requestEmailChange", a, { newEmail: randomUUID() + "@example.test" }));
 	const mailed = deliveries.at(-1)!;

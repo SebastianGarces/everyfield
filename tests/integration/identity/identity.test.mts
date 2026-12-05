@@ -1163,7 +1163,7 @@ test("AC:TARGET-IDN-004 the isolated fixture sign-in gives a session to a named 
 test("AC:TARGET-IDN-028 a missing, forged, expired or revoked cookie reads nothing private, whatever crawler or preview headers it carries", async () => {
 	f.setIp("127.0.1.8");
 	const { NextRequest } = createRequire(new URL("../../../apps/web/package.json", import.meta.url))("next/server");
-	const { proxy, config } = await import("../../../apps/web/src/proxy.ts");
+	const { sessionProxy: proxy, config } = await import("../../../apps/web/src/proxy.ts");
 	const canary = "CARE-CANARY-" + randomUUID();
 	await register(f, "cookie-life@example.test");
 	const signed = () => signIn(f, "cookie-life@example.test").then(cookie);

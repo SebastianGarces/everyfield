@@ -9,7 +9,7 @@ import { fixture, password, register, signIn } from "./support.mts";
 let f: Awaited<ReturnType<typeof fixture>>;
 let identityWrite: typeof import("../../../apps/web/src/server/identity/index.ts").identityWrite;
 const { NextRequest } = createRequire(new URL("../../../apps/web/package.json", import.meta.url))("next/server");
-const { proxy } = await import("../../../apps/web/src/proxy.ts");
+const { sessionProxy: proxy } = await import("../../../apps/web/src/proxy.ts");
 before(async () => {
 	f = await fixture();
 	setServerEnv({ ...f.previewSettings, IDENTITY_ORIGIN: f.origin });

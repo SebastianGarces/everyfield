@@ -11,7 +11,7 @@ registerHooks({
 const web = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
 const { NextRequest } = web("next/server");
 const { getPathMatch } = web("next/dist/shared/lib/router/utils/path-match.js");
-const { proxy, config, EMAIL_CHANGE_PROOF_COOKIE } = await import("../../../apps/web/src/proxy.ts");
+const { sessionProxy: proxy, config, EMAIL_CHANGE_PROOF_COOKIE } = await import("../../../apps/web/src/proxy.ts");
 
 const token = "Sentinel_tok-123";
 const proxied = (url: string) =>

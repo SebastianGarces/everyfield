@@ -74,7 +74,7 @@ export function proxy(request: NextRequest): NextResponse | Promise<Response> {
 	return stop ? stop.then((refused) => refused ?? sessionProxy(request)) : sessionProxy(request);
 }
 
-function sessionProxy(request: NextRequest): NextResponse {
+export function sessionProxy(request: NextRequest): NextResponse {
 	const path = request.nextUrl.pathname;
 	if (!sessionPath(path)) return NextResponse.next();
 	const token = request.nextUrl.searchParams.get("token");
