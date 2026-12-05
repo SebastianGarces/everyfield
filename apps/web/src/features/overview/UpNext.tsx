@@ -15,7 +15,8 @@ import {
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { useEvryOpener } from "../../components/evry-opener.ts";
-import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
+import { CATCH_UP_PATH, UP_NEXT_PATH } from "@everyfield/contracts/tasks";
+import { addressHash } from "../../components/location.ts";
 import { answerUpNext, dismissCatchUp, dismissPhaseReady } from "./actions.ts";
 import { articleHref, phaseShort, type UpNext, type UpNextStep } from "./model.ts";
 
@@ -23,10 +24,15 @@ type Choice = "add" | "later" | "decline";
 const FAILED = "Couldn't save that. Try again.";
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 const JOURNEY = "/intelligence/journey";
+const UP_NEXT_HASH = UP_NEXT_PATH.slice(UP_NEXT_PATH.indexOf("#"));
 const FINDING = {
 	attention: ["Moved up because Plant Intelligence marks ", " for attention."],
 	watch: ["Moved up because Plant Intelligence is watching ", "."],
 } as const;
+
+const landWhenTargeted = (card: HTMLElement | null) => {
+	if (card && addressHash() === UP_NEXT_HASH) document.getElementById(UP_NEXT_HASH.slice(1))?.scrollIntoView();
+};
 
 export function UpNextCard({ data }: { data: UpNext }) {
 	const router = useRouter();
@@ -124,7 +130,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 	const catchUp = data.catchUp;
 	const intro = catchUp?.intro && !introHidden ? catchUp : null;
 	return (
-		<Card>
+		<Card ref={landWhenTargeted}>
 			<CardHeader>
 				<CardHeading>
 					<CardTitle>Up next</CardTitle>
