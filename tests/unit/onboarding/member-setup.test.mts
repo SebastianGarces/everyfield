@@ -19,6 +19,12 @@ test("BUG-onboarding-member: a Member on /onboarding is sent home instead of a T
 	assert.match(member, /<a href="\/home"[^>]*>Go to your church<\/a>/);
 	assert.doesNotMatch(member, /Try again/);
 
+	const waiting = render("member_waiting");
+	assert.match(waiting, /Setup belongs to the Owner/);
+	assert.match(waiting, /hasn’t finished setting it up/);
+	assert.doesNotMatch(waiting, /href="\/home"/, "home sends a Member of an unfinished church straight back here");
+	assert.doesNotMatch(waiting, /Try again/);
+
 	const unavailable = render("unavailable");
 	assert.match(unavailable, /Setup isn’t available right now/);
 	assert.match(unavailable, /<button[^>]*>Try again<\/button>/);

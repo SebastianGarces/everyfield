@@ -177,6 +177,34 @@ export function ConfirmEmail({
 	);
 }
 
+type Reason = Extract<Entry, { kind: "elsewhere" }>["reason"];
+const ELSEWHERE: Record<Reason, { title: string; body: string }> = {
+	member: {
+		title: "Setup belongs to the Owner",
+		body: "Only the church’s Owner sets it up. You can use the church as it is.",
+	},
+	member_waiting: {
+		title: "Setup belongs to the Owner",
+		body: "Your church’s Owner hasn’t finished setting it up yet. Check back once they have.",
+	},
+	organization: {
+		title: "This account is for an organization",
+		body: "Church setup is for church planters. Your organization is set up separately.",
+	},
+	church_deletion: {
+		title: "Your church is scheduled for deletion",
+		body: "The church stays closed while its deletion is pending. To keep it, cancel the deletion before the cancel window ends. Your own account still works.",
+	},
+	church_closed: {
+		title: "Your church is closed",
+		body: "The church’s Owner asked to delete it, so it is closed. Your own account still works.",
+	},
+	unavailable: {
+		title: "Setup isn’t available right now",
+		body: "We couldn’t load your setup. Try again in a moment.",
+	},
+};
+
 export function Elsewhere({
 	entry,
 	onReload,
@@ -186,28 +214,7 @@ export function Elsewhere({
 	onReload: () => void;
 	account?: ReactNode;
 }) {
-	const copy =
-		entry.reason === "member"
-			? {
-					title: "Setup belongs to the Owner",
-					body: "Only the church’s Owner sets it up. You can use the church as it is.",
-				}
-			: entry.reason === "organization"
-				? {
-						title: "This account is for an organization",
-						body: "Church setup is for church planters. Your organization is set up separately.",
-					}
-				: entry.reason === "church_deletion"
-					? {
-							title: "Your church is scheduled for deletion",
-							body: "The church stays closed while its deletion is pending. To keep it, cancel the deletion before the cancel window ends. Your own account still works.",
-						}
-					: entry.reason === "church_closed"
-						? {
-								title: "Your church is closed",
-								body: "The church’s Owner asked to delete it, so it is closed. Your own account still works.",
-							}
-						: { title: "Setup isn’t available right now", body: "We couldn’t load your setup. Try again in a moment." };
+	const copy = ELSEWHERE[entry.reason];
 	const closed = entry.reason === "church_deletion" || entry.reason === "church_closed" ? entry.reason : null;
 	return (
 		<section data-onboarding-step="elsewhere">
@@ -228,7 +235,7 @@ export function Elsewhere({
 					<Button asChild variant="primary">
 						<a href={LANDING_ROUTE}>Go to your church</a>
 					</Button>
-				) : (
+				) : entry.reason === "member_waiting" ? null : (
 					<Button variant="primary" onClick={onReload}>
 						Try again
 					</Button>

@@ -33,7 +33,7 @@ const entry = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("discovery"), profile: C.discoveryProfileResult.options[1].shape.profile }),
 	z.strictObject({
 		kind: z.literal("elsewhere"),
-		reason: z.enum(["member", "organization", "unavailable", "church_deletion", "church_closed"]),
+		reason: z.enum(["member", "member_waiting", "organization", "unavailable", "church_deletion", "church_closed"]),
 	}),
 ]);
 const RESULT: { [K in Op]: z.ZodType<Results[K]> } = {

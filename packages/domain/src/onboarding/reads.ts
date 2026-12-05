@@ -7,6 +7,7 @@ import type { OnboardingProducer } from "@everyfield/contracts/onboarding/server
 import type { RequestActor } from "../access/index.ts";
 import { OnboardingReadContext, readReply } from "./core.ts";
 import { plantEntry } from "./setup.ts";
+import { readPlantSetupComplete } from "../identity/reads.ts";
 import type { WriteTx } from "../access/session.ts";
 import { gatedTransaction } from "../operations/writes.ts";
 
@@ -16,7 +17,10 @@ export type RawEntry =
 	| { kind: "start"; offer: "planter" | "discovery" | "either"; accountRevision: string }
 	| { kind: "plant"; plantName: string | null; resume: unknown }
 	| { kind: "discovery"; profile: unknown }
-	| { kind: "elsewhere"; reason: "member" | "organization" | "unavailable" | "church_deletion" | "church_closed" };
+	| {
+			kind: "elsewhere";
+			reason: "member" | "member_waiting" | "organization" | "unavailable" | "church_deletion" | "church_closed";
+	  };
 
 export async function readOnboardingEntry(
 	db: Database,
@@ -31,7 +35,11 @@ export async function readOnboardingEntry(
 	if (authority && context?.kind === "seat") {
 		const w = context.owner;
 		if (w.kind !== "plant") return { kind: "elsewhere", reason: "organization" };
-		if (context.role !== "owner") return { kind: "elsewhere", reason: "member" };
+		if (context.role !== "owner")
+			return {
+				kind: "elsewhere",
+				reason: (await readPlantSetupComplete(db, authority.session, w)) ? "member" : "member_waiting",
+			};
 		const entry = await readReply(() => plantEntry(db, new OnboardingReadContext(authority)));
 		if (entry.status !== "ok" || entry.value.resume.status !== "available")
 			return { kind: "elsewhere", reason: "member" };
