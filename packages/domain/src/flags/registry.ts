@@ -45,6 +45,14 @@ export const registry = {
 		created: "2026-11-19",
 		expires: "2027-11-19",
 	},
+	"qa-writes": {
+		owner: "Jonah",
+		task: "T-847",
+		kind: "ops",
+		default: true,
+		created: "2026-12-04",
+		expires: "2027-12-04",
+	},
 } as const satisfies Registry;
 
 export type FlagName = keyof typeof registry;

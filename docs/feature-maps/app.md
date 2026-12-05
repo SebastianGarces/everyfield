@@ -6,55 +6,59 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 ```mermaid
 flowchart LR
   s0_link0(["link /api/cron/jobs"])
-  s1_link0(["link /"])
-  s3_link0(["link /discovery"])
-  s4_link2(["link /access?role={role}"])
-  s6_link0(["link /robots.txt"])
-  s6_link1(["link /sitemap.xml"])
-  s6_link2(["link /apple-icon"])
-  s7_link0(["link /api/webhooks/resend"])
+  s1_link0(["link /api/qa/stop"])
+  s2_link0(["link /"])
+  s4_link0(["link /discovery"])
+  s5_link2(["link /access?role={role}"])
+  s7_link0(["link /robots.txt"])
+  s7_link1(["link /sitemap.xml"])
+  s7_link2(["link /apple-icon"])
+  s8_link0(["link /api/webhooks/resend"])
   s0["app.cron-jobs<br/>no page"]
   s0_link0 --> s0
   s0 -.- s0_st0(("refused"))
-  s1["app.home<br/>/"]
+  s1["app.qa-stop<br/>no page"]
   s1_link0 --> s1
-  s1 -.- s1_st0(("visitor"))
-  s2["app.oversight-page<br/>/oversight"]
-  s1 -- "link #quot;Churches & Networks#quot;" --> s2
-  s1 -- "link #quot;Learn more about the oversight view#quot;" --> s2
+  s1 -.- s1_st0(("stopped (manual)"))
+  s2["app.home<br/>/"]
+  s2_link0 --> s2
   s2 -.- s2_st0(("visitor"))
-  s3["app.discovery-page<br/>/discovery"]
-  s3_link0 --> s3
-  s1 -- "link containing #quot;Discovery#quot;" --> s3
-  s1 -- "link #quot;Start with Discovery, free.#quot;" --> s3
-  s2 -- "link #quot;Send them to Discovery, free.#quot;" --> s3
+  s3["app.oversight-page<br/>/oversight"]
+  s2 -- "link #quot;Churches & Networks#quot;" --> s3
+  s2 -- "link #quot;Learn more about the oversight view#quot;" --> s3
   s3 -.- s3_st0(("visitor"))
-  s4["app.access-request<br/>/access"]
-  s1 -- "link #quot;Request early access#quot;" --> s4
-  s2 -- "link #quot;Talk to us about your network#quot;" --> s4
-  s4_link2 --> s4
-  s4 -.- s4_st0(("choose"))
-  s4 -.- s4_st1(("choose-required"))
-  s4 -.- s4_st2(("contact"))
-  s4 -.- s4_st3(("email-invalid"))
-  s4 -.- s4_st4(("network-from-link"))
-  s4 --- s4_b0["send<br/>tests"]
-  s5["app.legal<br/>/privacy /terms"]
-  s1 -- "link #quot;Privacy policy#quot;" --> s5
-  s1 -- "link #quot;Terms#quot;" --> s5
-  s5 -.- s5_st0(("privacy"))
-  s5 -.- s5_st1(("terms"))
-  s6["app.site-files<br/>no page"]
-  s6_link0 --> s6
-  s6_link1 --> s6
-  s6_link2 --> s6
-  s6 -.- s6_st0(("robots"))
-  s6 -.- s6_st1(("sitemap"))
-  s6 -.- s6_st2(("apple-icon"))
-  s7["app.resend-webhook<br/>no page"]
+  s4["app.discovery-page<br/>/discovery"]
+  s4_link0 --> s4
+  s2 -- "link containing #quot;Discovery#quot;" --> s4
+  s2 -- "link #quot;Start with Discovery, free.#quot;" --> s4
+  s3 -- "link #quot;Send them to Discovery, free.#quot;" --> s4
+  s4 -.- s4_st0(("visitor"))
+  s5["app.access-request<br/>/access"]
+  s2 -- "link #quot;Request early access#quot;" --> s5
+  s3 -- "link #quot;Talk to us about your network#quot;" --> s5
+  s5_link2 --> s5
+  s5 -.- s5_st0(("choose"))
+  s5 -.- s5_st1(("choose-required"))
+  s5 -.- s5_st2(("contact"))
+  s5 -.- s5_st3(("email-invalid"))
+  s5 -.- s5_st4(("network-from-link"))
+  s5 --- s5_b0["send<br/>tests"]
+  s6["app.legal<br/>/privacy /terms"]
+  s2 -- "link #quot;Privacy policy#quot;" --> s6
+  s2 -- "link #quot;Terms#quot;" --> s6
+  s6 -.- s6_st0(("privacy"))
+  s6 -.- s6_st1(("terms"))
+  s7["app.site-files<br/>no page"]
   s7_link0 --> s7
-  s7 -.- s7_st0(("refused"))
-  s7 --- s7_b0["record-delivery<br/>tests + cases"]
+  s7_link1 --> s7
+  s7_link2 --> s7
+  s7 -.- s7_st0(("robots"))
+  s7 -.- s7_st1(("sitemap"))
+  s7 -.- s7_st2(("apple-icon"))
+  s8["app.resend-webhook<br/>no page"]
+  s8_link0 --> s8
+  s8 -.- s8_st0(("refused"))
+  s8 --- s8_b0["record-delivery<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -80,6 +84,22 @@ agent-browser open "$ORIGIN/api/cron/jobs"
 agent-browser wait --load networkidle
 agent-browser wait --text "unauthorized"
 ```
+
+### app.qa-stop
+
+The STOP-P0 switch bin/qa drive pushes to a QA preview: with that preview's cron secret it stops or reopens writes on every server instance; while stopped every write is refused with the STOP message and each page shows it at the top. It answers 404 off QA previews and in production.
+
+- Routes: none
+- Endpoints: `/api/qa/stop`
+- Personas: `visitor` none, `owner` read
+
+Reach:
+
+- Link `/api/qa/stop`
+
+States:
+
+- **stopped**: text containing "STOP-P0". Not scripted: run the app as a QA preview (QA_PREVIEW_ID set) with bin/qa drive --run on a run folder, write STOP-P0.md there, then submit any form as the Owner (docs/runbooks/qa-preview.md, STOP-P0).
 
 ### app.home
 

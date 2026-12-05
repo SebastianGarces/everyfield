@@ -519,6 +519,64 @@ checks the Toolbar's Vercel-signed tokens. A private window cannot use route 2, 
 Nora tests both states: the flag on, then off again. When she signs off, the flag goes on for everyone through
 `bin/flag set <flag> on --all`, which needs an approved `evf flip` (`bin/flag help`).
 
+### STOP-P0: stopping every seat's writes (T-847)
+
+When a seat finds a P0 it writes `STOP-P0.md` in the run folder (`$RUN`). From then on no seat may write to a QA
+preview until Jonah lifts the stop. The previews enforce this themselves; seats no longer have to remember to look.
+
+**Start drive on the run folder.** Run `bin/qa drive --run "$RUN"` (instead of plain `bin/qa drive`), outside any seat.
+Every 5 seconds it reads the folder. While `STOP-P0.md` exists, it pushes "stopped" to every open preview through
+`POST /api/qa/stop`, signed with that preview's cron secret, and each push is logged with its time in ET in the drive
+output and in the preview's `.cron.log`. A stopped preview stores the state in its own database (the `qa-writes` ops
+flag), so every server instance refuses at once, usually within 10 seconds of the file appearing. It refuses every
+form submit, server action, API write, replayed request, sign-up and invitation acceptance with HTTP 503 and the text
+"Writes are stopped on this QA preview: STOP-P0 was raised (STOP-P0.md in the run folder). Do read-only checks only."
+Each page also shows that line at the top, and a page whose write was just refused shows it at once, above the
+form's own "we did not hear back" message. Sign-in, sign-out, page loads, GET requests and Evry questions keep
+working; applying an Evry proposal is refused. Read-only checks that run as server actions (an RSVP link read, a
+roster or time-zone preview) are POSTs, so they are refused too.
+
+Only previews made by `bin/qa up` after T-847 have the stop route. `bin/qa list` marks an older one "built before the
+stop route: STOP-P0 cannot reach it". `bin/qa list` shows each preview as `writes:stopped`, `writes:exempt` or
+`writes:open`, and its last line says whether drive watches a run folder. Plain `bin/qa drive` enforces nothing, and
+neither does a stopped drive: a preview keeps the last state drive pushed until a drive on a run folder changes it.
+
+**Writing bin/qa commands.** `bin/qa johnsons` (and any later `bin/qa` command that writes to an existing preview)
+reads the run folder drive watches and refuses before writing, exit 1, naming the STOP file. `bin/qa up` of a new
+preview is not refused.
+
+**Exemptions.** A file `$RUN/STOP-P0-EXEMPT-<anything>.md` whose text contains a preview id, for example
+`qa-main-e444`, lets writes through on that preview only. Every other preview stays stopped. Write the reason as you
+like; drive only looks for the ids.
+
+**Lift the stop.** Delete (or rename) `$RUN/STOP-P0.md`. Within 15 seconds drive pushes "open" and writes work again.
+Nothing else is needed.
+
+**Tell each seat.** Give every seat session this hook in its settings (`.claude/settings.local.json` of the seat's
+folder, or `--settings`), with the home checkout's path:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "/path/to/everyfield_v3/bin/qa stop-hook --run \"$RUN\"" }] }
+    ]
+  }
+}
+```
+
+Set `$RUN` in the command to the run folder itself if the seat's shell has no `RUN` variable. Without `--run` the hook
+reads the folder drive watches. Before each tool call it prints nothing while there is no `STOP-P0.md`. Once there is
+one, it adds a notice to the session naming the file, the time it was raised and the exempt preview ids, so a working
+seat learns of the stop at its next tool call. The notice arrives with that call's result, so a write made in that
+same call is refused by the preview, not stopped by the hook.
+
+**COMMON.md stop rule.** Replace the old stop-rule line with:
+
+> STOP-P0: if you find a P0, write `$RUN/STOP-P0.md` (what, steps, shots) and stop writing. While that file exists,
+> QA previews refuse every write and your hook tells you so before each tool call; do read-only checks only, and do not
+> retry a refused write. Writes resume only when Jonah removes the file, or on a preview a `STOP-P0-EXEMPT-*.md` names.
+
 ## 3. How a bot gets in: Protection Bypass for Automation
 
 Deployment Protection stays on for every preview. A remote-browser bot gets in with Vercel's Protection Bypass for
