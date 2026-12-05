@@ -15,6 +15,8 @@ import {
 	Radio,
 	RadioGroup,
 } from "@everyfield/ui/controls";
+import { StatusBadge } from "@everyfield/ui/display";
+import { cn } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { createRead, useRead } from "../../../components/read.tsx";
@@ -157,10 +159,11 @@ function MergeReview({ pair }: { pair: Pair }) {
 				<p className="mt-0.5 text-sm text-text-2">The other one becomes part of it.</p>
 				<RadioGroup className="mt-1" value={keep ?? ""} onValueChange={choose} aria-label="Record that stays">
 					{people.map((p) => (
-						<Radio key={p.id} value={p.id} label={p.displayName} />
+						<Radio key={p.id} value={p.id} label={p.displayName} description={pipelineText(p)} />
 					))}
 				</RadioGroup>
 			</fieldset>
+			<PipelineCompare pair={pair} keeps={keep ? (people.find((p) => p.id === keep) ?? null) : null} />
 			{review && blocked ? (
 				<Alert role="alert" title="These records can’t be merged">
 					<ul className="mt-1 flex flex-col gap-1">
@@ -221,6 +224,76 @@ function MergeReview({ pair }: { pair: Pair }) {
 			) : (
 				<InlineAlert live="polite">{shownProblem}</InlineAlert>
 			)}
+		</div>
+	);
+}
+
+const STAFF_NONE = "No one responsible";
+const pipelineText = (p: Pair["person"]) => `${p.stage ?? "No stage"} · ${p.responsible ?? STAFF_NONE}`;
+
+function PipelineCompare({ pair, keeps }: { pair: Pair; keeps: Pair["person"] | null }) {
+	const people = [pair.person, pair.with];
+	const rows = [
+		{ label: "Stage", value: (p: Pair["person"]) => p.stage ?? "No stage" },
+		{ label: "Staff responsible", value: (p: Pair["person"]) => p.responsible ?? STAFF_NONE },
+	];
+	return (
+		<div className="flex flex-col gap-2">
+			<table className="w-full table-fixed border-collapse text-sm">
+				<caption className="mb-1.5 text-left text-sm font-medium text-ink">Stage and staff on each record</caption>
+				<thead>
+					<tr>
+						<th scope="col" className="w-[34%] py-1.5 pr-3 text-left text-xs font-semibold text-text-3">
+							<span className="sr-only">Detail</span>
+						</th>
+						{people.map((p, i) => (
+							<th
+								key={p.id}
+								scope="col"
+								className="py-1.5 pr-3 text-left text-xs font-semibold text-text-3 [overflow-wrap:anywhere]"
+							>
+								{p.displayName}
+								<span className="sr-only"> (record {i + 1})</span>
+							</th>
+						))}
+					</tr>
+				</thead>
+				<tbody>
+					{rows.map((row) => {
+						const differs = row.value(pair.person) !== row.value(pair.with);
+						return (
+							<tr key={row.label} className="border-t border-line align-top">
+								<th scope="row" className="py-2 pr-3 text-left font-normal text-text-2">
+									<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+										{row.label}
+										{differs ? (
+											<StatusBadge status="attention" size="sm">
+												Differs
+											</StatusBadge>
+										) : null}
+									</span>
+								</th>
+								{people.map((p) => (
+									<td
+										key={p.id}
+										className={cn(
+											"py-2 pr-3 [overflow-wrap:anywhere]",
+											differs ? "font-medium text-ink" : "text-text-2",
+										)}
+									>
+										{row.value(p)}
+									</td>
+								))}
+							</tr>
+						);
+					})}
+				</tbody>
+			</table>
+			{keeps ? (
+				<p className="text-sm text-text-2 text-pretty">
+					The record that stays keeps its own stage and staff: {pipelineText(keeps)}.
+				</p>
+			) : null}
 		</div>
 	);
 }

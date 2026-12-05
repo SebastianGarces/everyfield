@@ -1,6 +1,6 @@
 import * as f from "@everyfield/contracts/people";
 import { nextRevision } from "@everyfield/contracts/common";
-import { and, eq, ne, sql, type SQL } from "@everyfield/db/query";
+import { and, eq, inArray, ne, sql, type SQL } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import { randomUUID } from "node:crypto";
 import "server-only";
@@ -486,8 +486,10 @@ export const households = {
 					const h = await readHousehold(tx, plant, input.input.householdId);
 					expectRevision(h.revision, input.expectedRevision);
 					const reviewed = new Map<string, string>(input.input.members.map((m) => [m.personId, m.revision]));
-					if (reviewed.size !== h.members.length || h.members.some((m) => reviewed.get(m.id) !== m.revision))
-						deny("conflict");
+					if (reviewed.size !== input.input.members.length) deny("invalid_input");
+					const current = new Map(h.members.map((m) => [m.id, m.revision]));
+					if ([...reviewed].some(([id, revision]) => current.get(id) !== revision)) deny("conflict");
+					const chosen = [...reviewed.keys()];
 					const home = addressOf(h);
 					audit.writes.push(
 						tx
@@ -495,6 +497,7 @@ export const households = {
 							.set({ ...home, revision: sql`${tables.person.revision}+1` })
 							.where(
 								and(
+									inArray(tables.person.id, chosen),
 									eq(tables.person.household_id, h.id),
 									eq(tables.person.tenant_id, plant),
 									eq(tables.person.state, "live"),
@@ -503,20 +506,22 @@ export const households = {
 					);
 					const after = {
 						...h,
-						members: h.members.map((m) => ({ ...m, ...home, revision: nextRevision(m.revision) })),
+						members: h.members.map((m) =>
+							reviewed.has(m.id) ? { ...m, ...home, revision: nextRevision(m.revision) } : m,
+						),
 					};
 					return {
 						value: {
 							result: view(after),
 							outcome: "changed",
 							receiptId,
-							updatedPeople: h.members.length,
+							updatedPeople: chosen.length,
 						} satisfies HouseholdValue,
 						subject: h.id,
 						subjectType: "household",
 						action: "people.updated",
 						before: { revision: h.revision, propagated: null },
-						after: { revision: h.revision, propagated: { ...home, people: [...reviewed.keys()].sort() } },
+						after: { revision: h.revision, propagated: { ...home, people: chosen.sort() } },
 					};
 				}),
 			);

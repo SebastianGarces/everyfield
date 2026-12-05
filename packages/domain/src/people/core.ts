@@ -374,6 +374,9 @@ function contactPatch(patch: object) {
 		Object.entries(contactValues(patch)).map(([key, value]) => [key, sql`${sql.param(value)}`]),
 	);
 }
+const accountOwned = ["display_name", "first_name", "last_name", "email"] as const;
+export const seatedAccount = (account: SQL, plant: SQL) =>
+	sql`EXISTS(SELECT FROM seat s WHERE s.account_id=${account} AND s.plant_id=${plant} AND s.ended_at IS NULL)`;
 export async function patchPerson(
 	tx: Tx,
 	ctx: Pick<Context, "selected">,
@@ -387,6 +390,12 @@ export async function patchPerson(
 	expected(before, rev);
 	const values = contactValues(patch),
 		advance = Object.keys(values).length ? 1n : 0n;
+	if (before.linked_account_id && accountOwned.some((col) => col in values && values[col] !== before[col])) {
+		const r = await tx.execute(
+			sql`SELECT ${seatedAccount(sql`${before.linked_account_id}::uuid`, sql`${ctx.selected.id}::uuid`)} AS owned`,
+		);
+		if (z.object({ owned: z.boolean() }).parse(r.rows[0]).owned) deny("unsupported_field");
+	}
 	const after = personRow.parse({ ...before, ...values, revision: String(BigInt(before.revision) + advance) });
 	writes.push(
 		tx

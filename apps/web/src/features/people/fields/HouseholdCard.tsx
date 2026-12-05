@@ -8,6 +8,7 @@ import {
 	UserAdd01Icon,
 	UserRemove01Icon,
 } from "@hugeicons/core-free-icons";
+import { counted } from "@everyfield/contracts/common";
 import type * as people from "@everyfield/contracts/people";
 import {
 	Button,
@@ -54,6 +55,7 @@ import {
 	JoinHouseholdDialog,
 	LeaveHouseholdDialog,
 	StartHouseholdDialog,
+	type CopyValue,
 	type EditValue,
 	type JoinValue,
 	type LeaveValue,
@@ -464,27 +466,34 @@ export function HouseholdCard({
 				{editing?.kind === "copy" && h ? (
 					<CopyAddressDialog
 						household={h}
-						{...form<Household>("copy")}
-						onSubmit={(preview) => {
-							const members = preview.members.map((m) => ({ personId: m.personId, revision: m.revision }));
-							const copied = addressOf(preview.household);
+						{...form<CopyValue>("copy")}
+						onSubmit={(value) => {
+							const chosen = new Set(value.personIds);
+							const members = h.members
+								.filter((m) => chosen.has(m.personId))
+								.map((m) => ({ personId: m.personId, revision: m.revision }));
+							const copied = addressOf(h.household);
+							const who = counted(members.length, "member", "members");
 							change(
-								{ ...preview, members: preview.members.map((m) => ({ ...m, ...copied })) },
+								{
+									...h,
+									members: h.members.map((m) => (chosen.has(m.personId) ? { ...m, ...copied } : m)),
+								},
 								{
 									what: "The address",
-									done: "copied to every member",
-									form: { kind: "copy" },
+									done: `copied to ${who}`,
+									form: { kind: "copy", value },
 									...membership(
 										"household-copy",
 										(key) =>
-											propagateAddress(key, preview.household.revision, {
-												householdId: preview.household.id,
+											propagateAddress(key, h.household.revision, {
+												householdId: h.household.id,
 												members,
 											}),
-										() => startTransition(() => setNotice("Address copied to every member.")),
+										() => startTransition(() => setNotice(`Address copied to ${who}.`)),
 									),
 								},
-								copied,
+								chosen.has(person.id) ? copied : undefined,
 							);
 						}}
 					/>
