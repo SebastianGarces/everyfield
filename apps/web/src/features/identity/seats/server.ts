@@ -29,6 +29,11 @@ export async function workspaceViewer() {
 	return { viewer, mount, authority: who.authority, kind: viewer.kind, selected: viewer.selected };
 }
 
+export async function staffWorkspace() {
+	const w = await workspaceViewer();
+	return w?.viewer.canManage ? w : null;
+}
+
 export async function loadSeats(w: Workspace | null): Promise<SeatsRead> {
 	const service = invitationService();
 	if (!w) return { status: "unavailable" };
