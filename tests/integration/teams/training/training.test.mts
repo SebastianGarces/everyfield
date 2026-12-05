@@ -2168,4 +2168,10 @@ test("AC:TARGET-TEAM-008 the required list names everyone on it, and an unused p
 		"its earlier events and the retirement stay in the ministry's training history",
 	);
 	assert.ok(changes.some((c) => c.kind === "required_list" && c.programName === "Course In Use"));
+
+	ok(await leads(team.id, memberPerson));
+	const theirs = await program("Leader Unused Course", { teamId: team.id });
+	const churchwide = await program("Churchwide Unused Course");
+	assert.equal(ok(await retire(theirs.id, 1)).outcome, "changed", "the ministry's leader retires its own program");
+	refused(await retire(churchwide.id, 1), "access_denied");
 });

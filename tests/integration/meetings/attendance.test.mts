@@ -12,6 +12,7 @@ import {
 	guestsWriter,
 	describeRsvpToken,
 	meetingsReader,
+	meetingsWriter,
 	previewMeetingsWrite,
 	withMeetingsWrite,
 	type AttendanceWriter,
@@ -37,6 +38,9 @@ import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
 import { createNotificationService } from "../../../packages/domain/src/jobs/notifications.ts";
 import { taskReminders } from "../../../apps/web/src/features/tasks/reminders.ts";
 import { ok, raced, refused } from "../../support/fixture.mts";
+import { dashboardReader } from "../../../packages/domain/src/dashboard/index.ts";
+import { listRequest, parseQuery } from "../../../apps/web/src/features/meetings/model.ts";
+import { METRICS } from "../../../apps/web/src/features/overview/model.ts";
 
 let f: Fixture;
 let writer: AttendanceWriter;
@@ -375,6 +379,35 @@ test("AC:TARGET-MTG-020 AC:TARGET-MTG-012 an Owner can finalize a Vision meeting
 	const cancelled = await meeting("vision_meeting", at);
 	await f.admin.execute(sql`UPDATE meeting SET status='cancelled' WHERE id=${cancelled}`);
 	refused(await finalize(owner, cancelled, [alex]), "status_transition");
+});
+
+test("a Vision Meeting finalized six days ahead stays upcoming and counts as held only once it has started", async () => {
+	const at = new Date(Date.now() + 6 * 24 * 3600_000).toISOString();
+	const v = await meeting("vision_meeting", at);
+	const card = METRICS.find((m) => m.key === "visionMeetings") ?? assert.fail("no Vision Meetings card");
+	const heldList = listRequest(parseQuery(new URL(card.href, "https://everyfield.test").searchParams));
+	const counts = async () => ({
+		overview: ok(await dashboardReader.readMetrics(f.db, owner.actor)).visionMeetings,
+		held: ok(await read(owner, meetingsReader.list, heldList)).total,
+		upcoming: ok(await read(owner, meetingsReader.list, { window: "upcoming" })).total,
+	});
+	const before = await counts();
+	ok(await finalize(owner, v, [await person("Six Days Ahead")]));
+	const { r } = await one<{ r: string }>(sql`SELECT revision::text r FROM meeting WHERE id=${v}`);
+	ok(
+		await write(owner, meetingsWriter.changeStatus, {
+			requestKey: key(),
+			expectedRevision: r,
+			input: { meetingId: v, to: "completed" },
+		}),
+	);
+	assert.deepEqual(await counts(), before, "finalized ahead is upcoming, not held");
+	await f.admin.execute(sql`UPDATE meeting SET starts_at = clock_timestamp() - interval '1 hour' WHERE id=${v}`);
+	assert.deepEqual(
+		await counts(),
+		{ overview: before.overview + 1, held: before.held + 1, upcoming: before.upcoming - 1 },
+		"once it has started it counts",
+	);
 });
 
 test("AC:TARGET-MTG-020 AC:TARGET-MTG-012 AC:TARGET-TSK-017 AC:GAP-PPL-020 AC:CASE-OPS-004 finalize commits attendance, progression and generated work together", async () => {

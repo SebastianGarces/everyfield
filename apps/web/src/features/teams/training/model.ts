@@ -51,7 +51,7 @@ export function problemText(code: string): string {
 }
 
 function orderPrograms(programs: readonly ShownProgram[], teamId: string): ShownProgram[] {
-	const rank = (p: ShownProgram) => (p.archived ? 2 : p.teamId === teamId ? 0 : 1);
+	const rank = (p: ShownProgram) => (p.teamId === teamId ? 0 : 1);
 	return [...programs].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
