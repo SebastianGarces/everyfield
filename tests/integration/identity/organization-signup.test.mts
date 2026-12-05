@@ -29,7 +29,7 @@ async function verify(email: string) {
 	await f.dispatch();
 	const link = f.effects.find((v) => v.to === email && v.text.startsWith("Verify your email"));
 	assert.ok(link);
-	const proof = new URL(link.text.split("\n")[2]!).searchParams.get("token");
+	const proof = new URL(link.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(proof);
 	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
 }

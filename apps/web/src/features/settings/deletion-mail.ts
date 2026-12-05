@@ -18,6 +18,7 @@ export function workspaceDeletionContent(
 		return {
 			subject: `${church} is no longer being deleted`,
 			text: `${owner} cancelled the deletion of ${church}'s account on Everyfield. The church is back.\n\nSign in to Everyfield again to use it.`,
+			settingsLink: false as const,
 		};
 	const until = deadline(notice.cancelUntil, recipient.timeZone ?? notice.plant.timeZone);
 	const keep =
@@ -27,5 +28,6 @@ export function workspaceDeletionContent(
 	return {
 		subject: `${church} is scheduled for deletion`,
 		text: `${owner} asked to delete ${church}'s account on Everyfield.\n\nChurch access is paused for everyone until ${until}. Only ${owner}, the Owner who asked, can cancel the deletion before then.\n\n${keep}`,
+		settingsLink: false as const,
 	};
 }

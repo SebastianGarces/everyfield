@@ -62,6 +62,7 @@ const contentSchema = z.strictObject({
 		})
 		.optional(),
 	reason: z.string().min(1).max(500).optional(),
+	settingsLink: z.literal(false).optional(),
 });
 const storedContentSchema = contentSchema.extend({ from: z.email() });
 const intentSchema = z.strictObject({
@@ -185,10 +186,10 @@ export function render(
 	origin: string | null,
 	unsubscribe: { page: string; oneClick: string } | null,
 ): MailPayload {
-	const { from, subject, html, text, about, action, reason } = content;
+	const { from, subject, html, text, about, action, reason, settingsLink } = content;
 	const links: EmailLink[] = [
 		...(unsubscribe ? [{ label: "Unsubscribe", url: unsubscribe.page }] : []),
-		...(origin && SETTINGS_PURPOSES.has(purpose)
+		...(origin && settingsLink !== false && SETTINGS_PURPOSES.has(purpose)
 			? [{ label: "Notification settings", url: `${origin}/settings/notifications` }]
 			: []),
 	];
