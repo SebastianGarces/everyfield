@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:14.810Z",
+	"recordedAt": "2026-11-09T15:00:21.843Z",
 	"spend": {
-		"newCalls": 8,
-		"newMicroUsd": 33098,
-		"allCalls": 2509,
-		"allMicroUsd": 9313413
+		"newCalls": 2,
+		"newMicroUsd": 3015,
+		"allCalls": 2511,
+		"allMicroUsd": 9316428
 	},
 	"calls": {
 		"001425b07c4d9b53": {
@@ -71970,6 +71970,102 @@
 			"usage": {
 				"input": 64433,
 				"output": 113
+			}
+		},
+		"6c68c6892f884c8b": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_07d54ce2579f2c58016b134d56cd2487d2bfd5e18606449adb",
+					"timestamp": "2026-12-04T23:31:35.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_07d54ce2579f2c58016b134d57241c87d2aa727b1f9e5b8937",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_07d54ce2579f2c58016b134d57241c87d2aa727b1f9e5b8937",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_07d54ce2579f2c58016b134d57241c87d2aa727b1f9e5b8937",
+					"delta": "Kevin Walsh is currently in **Attendee**. The move to **Core Group** would skip **Following Up** and **Interviewed**. The stage dialog also notes that **no current commitment is recorded** and that he has **0 open duties**.\n\nThese are reminders, not a judgment about readiness; readiness is a human call. Only an Owner or Admin can move people between stages."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_07d54ce2579f2c58016b134d57241c87d2aa727b1f9e5b8937",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_07d54ce2579f2c58016b134d57241c87d2aa727b1f9e5b8937",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 27679,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 27676
+						},
+						"outputTokens": {
+							"total": 83,
+							"text": 83,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 27679,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 27676,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 27676,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 83,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 27762
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_07d54ce2579f2c58016b134d56cd2487d2bfd5e18606449adb",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 27679,
+				"output": 83
 			}
 		},
 		"6c88d4dbc582f38b": {
@@ -166910,6 +167006,25 @@
 			"usage": {
 				"input": 64434,
 				"output": 175
+			}
+		},
+		"fa823631ec81180a": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Clear, brief, and matter-of-fact without overstating readiness.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It covers the skipped stages, missing commitment, and who can move him, but doesn’t clarify that the reminders don’t show whether an interview or 4 C’s assessment exists.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0b08103dfc33864a016b134d5972f487d28c826ff57c0b058a",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 380,
+				"output": 334
 			}
 		},
 		"fa85893ff5f36167~r3": {
