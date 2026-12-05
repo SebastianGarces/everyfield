@@ -5,7 +5,6 @@ import { useSyncExternalStore } from "react";
 import { QA_STOP_HEADER, type QaRefusal } from "./qa-stop";
 
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
-const TITLES = { "STOP-P0": "STOP-P0", "drive-silent": "bin/qa drive is silent" } as const;
 let lastWrite: QaRefusal | null = null;
 
 const refusalOf = async (response: Response): Promise<QaRefusal | null> => {
@@ -37,11 +36,17 @@ function watchWrites(changed: () => void): () => void {
 const lastWriteNow = () => lastWrite;
 const notOnServer = () => null;
 
-export function QaStopWatch({ refusal }: { refusal: QaRefusal | null }) {
+export function QaStopWatch({
+	refusal,
+	titles,
+}: {
+	refusal: QaRefusal | null;
+	titles: Readonly<Record<QaRefusal["kind"], string>>;
+}) {
 	const shown = useSyncExternalStore(watchWrites, lastWriteNow, notOnServer) ?? refusal;
 	if (!shown) return null;
 	return (
-		<Alert role="alert" tone="error" title={TITLES[shown.kind]} className="rounded-none px-4">
+		<Alert role="alert" tone="error" title={titles[shown.kind]} className="rounded-none px-4">
 			{shown.message}
 		</Alert>
 	);
