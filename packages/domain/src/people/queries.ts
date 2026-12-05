@@ -68,8 +68,8 @@ const warningsRow = z.object({
 	review: z.string(),
 	assessment_missing: z.boolean(),
 	interview_missing: z.boolean(),
-	committed: z.boolean(),
-	duties: z.array(z.object({ id: z.uuid(), revision: z.string() })),
+	commitment_missing: z.boolean(),
+	duties: z.array(z.object({ id: z.uuid(), revision: z.string(), title: z.string(), followUp: z.boolean() })),
 });
 type PeopleFilters = Omit<z.infer<typeof c.listPeopleRequest>, "page" | "limit" | "view" | "sort">;
 const listPhoto = () =>
@@ -112,6 +112,9 @@ function matchJson(ctx: Pick<Context, "selected">, input: PeopleFilters) {
 			: []),
 	];
 	return parts.length ? sql<unknown>`json_build_object(${sql.join(parts, sql`,`)})` : null;
+}
+function filterGate(ctx: Context, input: Pick<PeopleFilters, "commitment">, seated: SQL) {
+	return input.commitment === "any" ? seated : sql`(${seated} AND ${adminRead(ctx)})`;
 }
 export function peopleFilters(ctx: Pick<Context, "selected">, input: PeopleFilters, gate: SQL) {
 	const filters = [eq(tables.person.plant_id, ctx.selected.id), gate];
@@ -156,7 +159,7 @@ const matchRow = z.object({
 async function list(tx: Tx, ctx: Context, raw: unknown) {
 	if (ctx.selected.kind !== "plant") deny("unavailable");
 	const input = parse(c.listPeopleRequest, raw);
-	const { gate } = await authorizeRead(tx, ctx);
+	const gate = filterGate(ctx, input, (await authorizeRead(tx, ctx)).gate);
 	const filters = peopleFilters(ctx, input, gate);
 	const { total, allowed } = only(
 		await tx
@@ -252,8 +255,9 @@ export const peopleReader: PeopleReader<Tx> = {
 			const result = await tx.execute(sql`SELECT pl.material_revision::text AS review,
       (${adminRead(ctx)} AND NOT EXISTS(SELECT FROM four_cs f WHERE f.person_id=${p.id} AND f.plant_id=${ctx.selected.id})) AS assessment_missing,
       (${adminRead(ctx)} AND NOT EXISTS(SELECT FROM interview i WHERE i.person_id=${p.id} AND i.plant_id=${ctx.selected.id})) AS interview_missing,
-      (${p.commitment_state === "active"} AND EXISTS(SELECT FROM commitment e WHERE e.plant_id=${ctx.selected.id} AND e.person_id=${p.id} AND e.voided_at IS NULL)) AS committed,
-      coalesce((SELECT jsonb_agg(jsonb_build_object('id',t.id,'revision',t.revision::text) ORDER BY t.id) FROM task t
+      (${adminRead(ctx)} AND NOT (${p.commitment_state === "active"} AND EXISTS(SELECT FROM commitment e WHERE e.plant_id=${ctx.selected.id} AND e.person_id=${p.id} AND e.voided_at IS NULL))) AS commitment_missing,
+      coalesce((SELECT jsonb_agg(jsonb_build_object('id',t.id,'revision',t.revision::text,'title',t.title,
+        'followUp',t.category='follow_up' AND t.parent_id IS NULL AND t.person_id=${p.id}::uuid) ORDER BY t.created_at, t.id) FROM task t
         WHERE t.plant_id=${ctx.selected.id} AND ${openDutiesOf(p.id, p.linked_account_id)}),'[]'::jsonb) AS duties
       FROM plant pl WHERE pl.id=${ctx.selected.id} AND ${gate}`);
 			if (!result.rows[0]) deny("unavailable");
@@ -266,7 +270,7 @@ export const peopleReader: PeopleReader<Tx> = {
 				warnings: [
 					...(row.assessment_missing ? ["assessment_not_recorded"] : []),
 					...(row.interview_missing ? ["interview_not_recorded"] : []),
-					...(!row.committed ? ["commitment_not_recorded"] : []),
+					...(row.commitment_missing ? ["commitment_not_recorded"] : []),
 					...(row.duties.length ? ["open_duties"] : []),
 				],
 				allowedStages: c.stage.options,
@@ -278,7 +282,7 @@ export const peopleReader: PeopleReader<Tx> = {
 		return readReply(async () => {
 			const input = parse(c.listPeopleRequest, raw);
 			if (ctx.selected.kind !== "plant") deny("unavailable");
-			const { gate } = await authorizeRead(tx, ctx);
+			const gate = filterGate(ctx, input, (await authorizeRead(tx, ctx)).gate);
 			const columns: readonly z.infer<typeof c.pipelineColumn>[] = input.column
 				? [input.column]
 				: c.pipelineColumn.options;

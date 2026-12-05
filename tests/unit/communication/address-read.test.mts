@@ -92,7 +92,7 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
 const LINE = "We couldn't load your church's address.";
 
 test("a failed address read shows Maya's line and a Try again button that reloads in place, again after a second failure", async () => {
-	const report = { address: "owner@church.test", active: false, restores: [] };
+	const report = { address: "owner@church.test", active: false, reason: null, optedOutAt: null, restores: [] };
 	let answer = () => {};
 	const answered = new Promise<void>((resolve) => (answer = resolve));
 	const replies: (() => Promise<Response>)[] = [
@@ -154,7 +154,7 @@ test("a failed address read shows Maya's line and a Try again button that reload
 		});
 		assert.equal(asked.length, 3, "Try again starts another read after a second failure");
 		assert.ok(text().includes("owner@church.test"), "the address is shown");
-		assert.ok(text().includes("This address is not suppressed. It can receive church email."));
+		assert.ok(text().includes("Church email is on. It reaches this address."), "the on state is shown");
 		assert.equal(tryAgain(), undefined, "Try again goes once the address loads");
 		assert.ok(!text().includes(LINE));
 		await act(async () => root.unmount());
