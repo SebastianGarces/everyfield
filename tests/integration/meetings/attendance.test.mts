@@ -599,7 +599,10 @@ test("AC:TARGET-MTG-014 AC:GAP-MTG-015 AC:TARGET-MTG-015 one evaluation, compute
 		record(owner, v, { scores: scores(5), notes: "Room was cold" }),
 	]);
 	const kept = ok([a, b].find((r) => r.status === "ok")!);
-	refused([a, b].find((r) => r.status !== "ok"), "conflict");
+	refused(
+		[a, b].find((r) => r.status !== "ok"),
+		"conflict",
+	);
 	assert.deepEqual(await shownEvaluation(owner, v), kept.evaluation);
 	assert.equal(kept.taskCompleted, true);
 	const evaluationTask = async () =>
@@ -2499,7 +2502,10 @@ test("AC:TARGET-MTG-014 AC:TARGET-MTG-015 a save from a page opened before anoth
 	const recordedByOwner = ok(await write(c.owner, writer.recordEvaluation, first));
 	await refusedUntouched(() => evaluate(c.admin, m, every(4), { notes: "Admin notes" }), "conflict");
 	await refusedUntouched(() => evaluate(c.admin, m, every(3), { notes: "Admin notes" }), "conflict");
-	await refusedUntouched(() => evaluate(c.admin, m, { ...every(3), vibeScore: 5 }, { notes: "Owner notes" }), "conflict");
+	await refusedUntouched(
+		() => evaluate(c.admin, m, { ...every(3), vibeScore: 5 }, { notes: "Owner notes" }),
+		"conflict",
+	);
 	assert.deepEqual(await shownEvaluation(c.owner, m), recordedByOwner.evaluation);
 	assert.deepEqual(ok(await untouched(f.admin, () => write(c.owner, writer.recordEvaluation, first))), recordedByOwner);
 	const same = ok(await evaluate(c.admin, m, every(3), { notes: "Owner notes" }));

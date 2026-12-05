@@ -1367,7 +1367,9 @@ test("AC:TARGET-MTG-022 an outcome from a follow-up page opened before another p
 	assert.deepEqual(await outcomes(), []);
 	const retried = ok(await adminCall(assigned));
 	assert.equal(retried.task?.status, "complete");
-	assert.deepEqual(await outcomes(), [{ outcome: "contacted", notes: "Admin phoned from a stale page.", channel: "phone" }]);
+	assert.deepEqual(await outcomes(), [
+		{ outcome: "contacted", notes: "Admin phoned from a stale page.", channel: "phone" },
+	]);
 
 	const kim = await person(c, "Kim Ross");
 	const other = present((await generated(c, kim, "Vision Closed", origin)).obligation.task, "task");
@@ -1380,10 +1382,9 @@ test("AC:TARGET-MTG-022 an outcome from a follow-up page opened before another p
 		}),
 	);
 	await refusedUntouched(() => adminCall(other), "conflict");
-	assert.deepEqual(
-		await rows(sql`SELECT outcome, notes FROM contact_outcome WHERE person_id=${kim}`),
-		[{ outcome: "contacted", notes: "Owner texted." }],
-	);
+	assert.deepEqual(await rows(sql`SELECT outcome, notes FROM contact_outcome WHERE person_id=${kim}`), [
+		{ outcome: "contacted", notes: "Owner texted." },
+	]);
 });
 
 test("INV-statements an outcome locks its task and reads its Person in one statement, whatever it finishes", async () => {
