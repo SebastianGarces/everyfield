@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { classifyRequest, type RequestKind } from "../../../packages/evry/src/context/compile.ts";
+import { scriptedModel } from "../../../packages/evry-scripted/src/index.ts";
 import { recorder } from "./golden-harness.mts";
 
 const CASES = new URL("classify.cases.json", import.meta.url);
@@ -25,4 +26,19 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES evry.classifyRequest labels
 	recorded.save();
 	const wrong = cases.flatMap((c, i) => (got[i] === c.kind ? [] : [`${c.text} -> ${got[i]}`]));
 	assert.deepEqual(wrong, [], `${cases.length - wrong.length}/${cases.length} correct`);
+});
+
+test("BUG-OB-02 a question about calling gets an answer, while sharing real distress about it still gets the personal_counsel reply: the recorded eval set labels them so, and the scripted model agrees", async () => {
+	const calling = ["how do I know I'm called to plant a church?", "what does Everyfield mean by calling?"];
+	const distress = "I'm burned out and doubt my calling";
+	const asked = new Map(cases.map((c) => [c.text, c.kind]));
+	assert.deepEqual(
+		[...calling, distress].map((text) => asked.get(text)),
+		["application", "application", "personal_counsel"],
+	);
+	const scripted = scriptedModel();
+	const got: RequestKind[] = [];
+	for (const text of [...calling, distress])
+		got.push((await classifyRequest(scripted, text, AbortSignal.timeout(30_000))).kind);
+	assert.deepEqual(got, ["application", "application", "personal_counsel"]);
 });
