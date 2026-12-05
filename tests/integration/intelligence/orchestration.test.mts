@@ -123,6 +123,7 @@ test("a church plant still in onboarding gets no assessment; once it finishes on
 test("a new committed adult publishes a new assessment dated after the change; the earlier one is unchanged; a failed write, an exact retry, a no-op and an unrelated field queue no run", async () => {
 	const p = await assessed("Cedar Hill");
 	const first = (await runs(p))[0]!;
+	const firstMeasuredOn = (await view(p)).current!.measuredOn;
 	const before = JSON.stringify(first);
 	clockMs += 60_000;
 	const who = await c0.committed(p, "Newest Adult", 1);
@@ -135,7 +136,10 @@ test("a new committed adult publishes a new assessment dated after the change; t
 	const v = await view(p);
 	assert.equal(v.current!.runId, after[1]!.id);
 	assert.ok(Date.parse(v.current!.asOf) > Date.parse(first.as_of));
-	assert.equal(v.current!.delta!.previousRunId, first.id);
+	assert.deepEqual(
+		[v.current!.delta!.previousRunId, v.current!.delta!.previousMeasuredOn],
+		[first.id, firstMeasuredOn],
+	);
 	assert.deepEqual(
 		v.current!.delta!.changed.find((d) => d.key === "committedAdults.count"),
 		{ key: "committedAdults.count", label: "Committed adults", before: 30, after: 31 },
@@ -359,4 +363,30 @@ test("publication writes the result, its insights by severity, the delta and the
 		severity: c.SEVERITY[(await runs(p)).at(-1)!.result!.draft.focus.urgency],
 	});
 	assert.equal(stored[1]!.severity, "high");
+});
+
+test("AC:ASMT-010 AC:PI-CASE-028 the Owner reads only the kind of problem that stopped the newest run, never its violations, and keeps the last complete assessment", async () => {
+	const p = await assessed("Owl Creek");
+	const good = (await view(p)).current!;
+	clockMs += 8 * DAY;
+	await tick(invalid());
+	await runAssessmentBatch(job, c0.db, invalid(), 50);
+	const failed = (await runs(p)).at(-1)!;
+	assert.deepEqual([failed.outcome, failed.reason], ["failed", "invalid_drafts"]);
+	const cases: [c.RunReason, c.OwnerFailure][] = [
+		["invalid_drafts", "output_check"],
+		["model_unavailable", "model_service"],
+		["attempts", "model_service"],
+		["budget", "model_service"],
+		["guidance_unavailable", "model_service"],
+		["persistence", "saving"],
+		["deadline", "time_limit"],
+	];
+	for (const [reason, cause] of cases) {
+		await c0.admin.execute(sql`UPDATE assessment_run SET reason=${reason} WHERE id=${failed.id}`);
+		const v = await view(p);
+		assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "grounded", cause }, reason);
+		assert.equal(v.current!.runId, good.runId, reason);
+	}
+	assert.doesNotMatch(JSON.stringify(await view(p)), /invalid_drafts|violation|missing_citation/);
 });
