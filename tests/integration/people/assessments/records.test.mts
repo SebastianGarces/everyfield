@@ -1834,7 +1834,7 @@ test("AC:TARGET-PPL-012 AC:TARGET-PPL-013 AC:TARGET-PPL-014 a Member or team-lea
  VALUES (${sql.param(plants[0])}::uuid,'Greeters','active',1,${sql.param(owen.id)}::uuid,'explicit')`);
 	const alex = await person("Alex Rivera");
 	const write = <T,>(body: (t: WriteTx, expectedRevision: string) => Promise<Reply<T>>) =>
-		tx(async (t) => ok(await body(t, await revisionOf(alex.id))));
+		tx(async (t) => ok(await body(t, String(await revisionOf(alex.id)))));
 	await write((t, expectedRevision) =>
 		people.changeStatus(
 			t,
@@ -1983,8 +1983,10 @@ test("AC:TARGET-PPL-012 AC:TARGET-PPL-013 AC:TARGET-PPL-014 a Member or team-lea
 
 		const viewer = new PeopleReadContext(await tx((t) => authorityOf(t, who)));
 		const page = ok(await readPersonPage(db, viewer, { personId: alex.id }, 24, { records: 10 }));
+		const feed = page.activities;
+		assert.ok(feed?.status === "ok");
 		assert.deepEqual(
-			[page.records, shape(ok(page.activities).items)],
+			[page.records, shape(feed.value.items)],
 			[{ assessments: null, interviews: null, commitments: null }, visible],
 		);
 	}

@@ -28,7 +28,6 @@ import type { Tx, Context } from "./core.ts";
 import { columnStages, committedStagesSql, openDutiesOf } from "./pipeline.ts";
 import { adminRead, recordEvents } from "./assessments/shared.ts";
 import { listPhotoSql } from "./photos.ts";
-import { adminRead } from "./assessments/shared.ts";
 const task_t = alias(tables.task, "t");
 const plant_p = alias(tables.plant, "p");
 const obligation_o = alias(tables.obligation, "o");
