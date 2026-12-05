@@ -76,6 +76,9 @@ export const nextRevision = (p: Subject, set: object) =>
 
 export const recordEvent = (event: string, recordId?: string): Record<string, string> =>
 	recordId ? { event, recordId } : { event };
+const ADMIN_EVENTS = ["assessment_recorded", "assessment_corrected", "interview_recorded", "interview_corrected"];
+export const seenEvent = (ctx: Pick<Context, "session" | "selected">, metadata: SQL) =>
+	sql`(${adminRead(ctx)} OR coalesce(${metadata}->>'event','') <> ALL(${sql.param(ADMIN_EVENTS)}::text[]))`;
 
 export const recorderSql = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>
 	sql.raw(`(SELECT a.actor_id FROM audit_event a WHERE a.tenant_id=${alias}.plant_id AND a.subject_id IN (SELECT ${alias}.person_id

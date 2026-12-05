@@ -27,7 +27,7 @@ import { revision } from "@everyfield/contracts/common";
 import type { Tx, Context } from "./core.ts";
 import { columnStages, committedStagesSql, openDutiesOf } from "./pipeline.ts";
 import { listPhotoSql } from "./photos.ts";
-import { adminRead } from "./assessments/shared.ts";
+import { adminRead, seenEvent } from "./assessments/shared.ts";
 const task_t = alias(tables.task, "t");
 const plant_p = alias(tables.plant, "p");
 const obligation_o = alias(tables.obligation, "o");
@@ -357,7 +357,7 @@ export const peopleReader: PeopleReader<Tx> = {
 				.as("duties");
 			const lastActivity = sql`greatest(${tables.person.created_at},
 				(SELECT max(n.occurred_at) FROM person_note n WHERE n.tenant_id=${tables.person.tenant_id} AND n.person_id=${tables.person.id}),
-				(SELECT max(a.occurred_at) FROM audit_event a WHERE a.tenant_id=${tables.person.tenant_id} AND a.subject_id=${tables.person.id} AND a.kind<>'noop'),
+				(SELECT max(a.occurred_at) FROM audit_event a WHERE a.tenant_id=${tables.person.tenant_id} AND a.subject_id=${tables.person.id} AND a.kind<>'noop' AND ${seenEvent(ctx, sql`a.metadata`)}),
 				(SELECT max(x.occurred_at) FROM contact_outcome x WHERE x.plant_id=${tables.person.tenant_id} AND x.person_id=${tables.person.id} AND x.voided_at IS NULL))`;
 			const cards = ids.length
 				? await tx
