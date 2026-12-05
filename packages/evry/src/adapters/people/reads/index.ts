@@ -281,7 +281,7 @@ export const getStatusWarnings: ReadAdapter<z.infer<typeof warningsInput>> = {
 		const found = await stageWarnings(tx, actor, input.personId);
 		if (!found) return one("people.getStatusWarnings", [], []);
 		const { person, warnings } = found;
-		const lines = moveWarningLines(moveWarnings(person.stage, input.stage ?? null, warnings));
+		const lines = moveWarningLines(moveWarnings(person.stage, input.stage ?? null, warnings), ownerOrAdmin(actor));
 		const fields = {
 			stage: person.stage,
 			movingTo: input.stage ?? null,
