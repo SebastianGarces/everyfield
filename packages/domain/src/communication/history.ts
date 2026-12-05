@@ -334,6 +334,14 @@ export async function listForPerson(tx: Tx, authority: RequestActor, request: un
 							cursor.id,
 						)},
 						'emailOptOutAt', CASE WHEN ${reader.role} <> 'member' THEN ${optedOutAtSql(sql`${reader.plantId}::uuid`, sql`${input.personId}::uuid`)} END,
+						'emailOptOuts', CASE WHEN ${reader.role} <> 'member' THEN coalesce((
+							SELECT jsonb_agg(jsonb_build_object(
+								'optedOutAt', ${stamp(sql`o.opted_out_at`)}, 'undoneAt', ${stamp(sql`o.undone_at`)}
+							) ORDER BY o.opted_out_at, o.id)
+							FROM person_email_opt_out o
+							WHERE o.plant_id = ${reader.plantId}::uuid AND (o.person_id = ${input.personId}::uuid OR o.person_id IN (
+								SELECT q.id FROM person q WHERE q.merged_into_person_id = ${input.personId}::uuid AND q.tenant_id = ${reader.plantId}::uuid))
+						), '[]'::jsonb) ELSE '[]'::jsonb END,
 						'lastConfirmedContactAt', (
 							SELECT ${stamp(sql`max(o.occurred_at)`)} FROM contact_outcome o
 							WHERE o.plant_id = ${reader.plantId}::uuid AND o.person_id = ${input.personId}::uuid
@@ -359,6 +367,7 @@ export async function listForPerson(tx: Tx, authority: RequestActor, request: un
 			items: z.array(rawItem),
 			lastConfirmedContactAt: z.string().nullable(),
 			emailOptOutAt: z.string().nullable(),
+			emailOptOuts: z.array(z.object({ optedOutAt: z.string(), undoneAt: z.string().nullable() })),
 			contacts: z.array(contactRow),
 		})
 		.parse(asJson(raw.payload));
@@ -367,6 +376,7 @@ export async function listForPerson(tx: Tx, authority: RequestActor, request: un
 		personId: input.personId,
 		lastConfirmedContactAt: payload.lastConfirmedContactAt,
 		emailOptOutAt: payload.emailOptOutAt,
+		emailOptOuts: payload.emailOptOuts,
 		contacts: payload.contacts,
 	});
 }
@@ -697,7 +707,12 @@ export async function getExecutionResult(tx: Tx, authority: RequestActor, reques
 	return c.executionResult.parse({ communicationId: input.communicationId, status, ...counts });
 }
 
-const resendPerson = z.object({ id: z.uuid(), name: z.string(), eligible: z.boolean() });
+const resendPerson = z.object({
+	id: z.uuid(),
+	name: z.string(),
+	reason: z.enum(c.resendExclusions).nullable(),
+	eligibleAt: z.string().nullable(),
+});
 const resendLoad = z.object({
 	communication: z
 		.object({
@@ -713,16 +728,18 @@ const resendLoad = z.object({
 });
 
 function resendDoc(plantId: string, communicationId: string, selection: string) {
-	const eligible = sql`(
-		p.state = 'live' AND p.email IS NOT NULL AND btrim(p.email) <> ''
-		AND NOT EXISTS (SELECT 1 FROM suppression s WHERE s.address_hash = m.address_hash AND s.cleared_at IS NULL)
-		AND (
-			(${selection} = 'delivered_nonopeners' AND m.delivered_at IS NOT NULL AND m.opened_at IS NULL
-				AND m.clicked_at IS NULL AND m.sent_at IS NOT NULL AND m.sent_at <= clock_timestamp() - interval '24 hours')
-			OR (${selection} = 'proven_failed' AND m.delivered_at IS NULL AND m.state <> 'unknown'
-				AND (m.state IN ('refused', 'failed') OR m.bounced_at IS NOT NULL))
-		)
-	)`;
+	const sentAt = sql`coalesce(m.sent_at, m.delivered_at)`;
+	const reason = sql`CASE
+		WHEN p.state <> 'live' OR p.email IS NULL OR btrim(p.email) = '' THEN 'no_address'
+		WHEN ${optedOutAtSql(sql`m.tenant_id`, sql`p.id`)} IS NOT NULL THEN 'opted_out'
+		WHEN EXISTS (SELECT 1 FROM suppression s WHERE s.address_hash = m.address_hash AND s.cleared_at IS NULL) THEN 'suppressed'
+		WHEN ${selection} = 'proven_failed' THEN CASE
+			WHEN m.delivered_at IS NULL AND m.state <> 'unknown' AND (m.state IN ('refused', 'failed') OR m.bounced_at IS NOT NULL)
+			THEN NULL ELSE 'not_failed' END
+		WHEN m.opened_at IS NOT NULL OR m.clicked_at IS NOT NULL THEN 'opened'
+		WHEN m.delivered_at IS NULL THEN 'not_delivered'
+		WHEN ${sentAt} > clock_timestamp() - interval '24 hours' THEN 'too_soon'
+	END`;
 	return sql`jsonb_build_object(
 		'communication', jsonb_build_object(
 			'id', c.id, 'subject', c.subject, 'body_html', c.body_html, 'body_text', c.body_text, 'meeting_id', c.meeting_id
@@ -732,10 +749,11 @@ function resendDoc(plantId: string, communicationId: string, selection: string) 
 			WHERE d.tenant_id = c.plant_id AND d.communication_id = c.id AND d.delivered_at IS NOT NULL
 		),
 		'people', coalesce((
-			SELECT jsonb_agg(jsonb_build_object('id', picked.id, 'name', picked.name, 'eligible', picked.eligible)
+			SELECT jsonb_agg(jsonb_build_object('id', picked.id, 'name', picked.name, 'reason', picked.reason,
+				'eligibleAt', CASE WHEN picked.reason = 'too_soon' THEN ${stamp(sql`(picked.sent_at + interval '24 hours')`)} END)
 				ORDER BY picked.name, picked.id)
 			FROM (
-				SELECT DISTINCT ON (p.id) p.id, p.display_name AS name, ${eligible} AS eligible
+				SELECT DISTINCT ON (p.id) p.id, p.display_name AS name, ${reason} AS reason, ${sentAt} AS sent_at
 				FROM mail m
 				${currentPersonJoin(sql`m.recipient_person_id`, sql`m.tenant_id`)}
 				WHERE m.tenant_id = c.plant_id AND m.communication_id = c.id
@@ -771,8 +789,8 @@ async function loadResend(
 	return loaded;
 }
 
-function namesOf(people: z.infer<typeof resendPerson>[], eligible: boolean) {
-	return people.filter((person) => person.eligible === eligible);
+function eligibleOf(people: z.infer<typeof resendPerson>[]) {
+	return people.filter((person) => person.reason === null);
 }
 
 export async function listResendCandidates(tx: Tx, authority: RequestActor, request: unknown) {
@@ -786,13 +804,13 @@ export async function listResendCandidates(tx: Tx, authority: RequestActor, requ
 		input.selection,
 		false,
 	);
-	const eligible = namesOf(loaded.people, true);
+	const eligible = eligibleOf(loaded.people);
 	return c.resendCandidatesResult.parse({
 		communicationId: input.communicationId,
 		selection: input.selection,
 		eligibleIds: eligible.map((person) => person.id),
 		eligibleNames: eligible.map((person) => person.name),
-		excludedNames: namesOf(loaded.people, false).map((person) => person.name),
+		excluded: loaded.people.flatMap(({ name, reason, eligibleAt }) => (reason ? [{ name, reason, eligibleAt }] : [])),
 		openTrackingIsCertain: false,
 		confirmedDelivery: loaded.confirmed,
 	});
@@ -841,7 +859,7 @@ export async function executeResend(tx: Tx, context: CommunicationContext, raw: 
 		);
 		const source = loaded.communication;
 		if (!source) deny("not_found");
-		const eligible = namesOf(loaded.people, true);
+		const eligible = eligibleOf(loaded.people);
 		if (eligible.length === 0) deny("invalid_subject");
 		const id = randomUUID();
 		const audience = { groups: [], teamIds: [], personIds: eligible.map((person) => person.id) };

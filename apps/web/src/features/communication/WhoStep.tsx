@@ -12,7 +12,7 @@ import { createRead, useRead, useReadWith } from "../../components/read.tsx";
 import { useStore } from "../../components/store.ts";
 import { resolveAudience } from "./actions.ts";
 import { recipientSearches, type ComposeStore } from "./Compose.store.ts";
-import { audienceSize } from "./composeModel.ts";
+import { audienceSize, chipLabel } from "./composeModel.ts";
 import {
 	audienceGroups,
 	CHILD_RULE,
@@ -134,7 +134,7 @@ function ChosenChip({ value, label, remove }: { value: string; label: string; re
 	const count = useRead(chipCounts, value).value;
 	return (
 		<Chip
-			label={`${label}${count?.status === "ok" ? ` · ${counted(count.value.eligibleRecipients, "person", "people")}` : ""}`}
+			label={count?.status === "ok" ? chipLabel(label, count.value) : label}
 			remove={remove}
 			removeLabel={`Remove ${label}`}
 		/>
@@ -215,7 +215,8 @@ function Counts({
 					) : null}
 					{summary.unsubscribedExclusions.length > 0 ? (
 						<p className="text-sm text-text-2">
-							Only the person can undo an unsubscribe, from the link in an email. Staff cannot clear it.
+							Only the person can undo an unsubscribe: from the link in an email, or in their own Settings when they
+							have an account here. Staff cannot clear it.
 						</p>
 					) : null}
 					{summary.duplicateAddressesRemoved > 0 ? (
