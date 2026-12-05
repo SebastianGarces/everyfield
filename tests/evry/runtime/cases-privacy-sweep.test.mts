@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { READ_DOMAINS, readCatalog } from "../../../packages/evry/src/catalog/catalog.ts";
 import { caseWorld, NOW, propose, read, rowsOf, sql, type Call, type CaseWorld, type Reply } from "./case-world.mts";
 
-type Verdict = "no hint" | "fixed here" | "refused" | "T-854";
+type Verdict = "no hint" | "fixed here" | "refused";
 type Seat = "member" | "leader" | "launch" | "church" | "network";
 type Subject = {
 	person: string;
@@ -31,7 +31,7 @@ const INVENTORY: [tool: string, touches: string, verdict: Verdict][] = [
 	["people.getStatusWarnings", PERSON, "no hint"],
 	["people.exportPeople", PERSON, "no hint"],
 	["people.generateCsvTemplate", NONE, "no hint"],
-	["people.getActivities", BOTH, "T-854"],
+	["people.getActivities", BOTH, "no hint"],
 	["people.getHousehold", PERSON, "no hint"],
 	["people.getHouseholdMembers", PERSON, "no hint"],
 	["people.getPersonSkills", PERSON, "no hint"],
@@ -516,7 +516,6 @@ const callable = async (who: Parameters<CaseWorld["actorOf"]>[0]) => {
 	];
 };
 const REFUSED = INVENTORY.filter(([, , v]) => v === "refused").map(([t]) => t);
-const compared = (tools: string[]) => tools.filter((t) => INVENTORY.find(([x]) => x === t)?.[2] !== "T-854");
 
 test("INV-privacy: the inventory names every tool a non-Owner/Admin seat can call, and the Owner/Admin-only tools a Member may try, once each", async () => {
 	const names = INVENTORY.map(([t]) => t);
@@ -538,7 +537,7 @@ test("INV-privacy: the inventory names every tool a non-Owner/Admin seat can cal
 test("INV-privacy: every seat that isn't an Owner or Admin gets the same answer from every tool whether or not the person has an interview, a 4 C's assessment and card notes, the meeting has evaluation notes and the Owner has private care", async () => {
 	const differ: string[] = [];
 	for (const seat of Object.keys(plain.seats) as Seat[]) {
-		const tools = compared([...(await callable(plain.seats[seat])), ...REFUSED]);
+		const tools = [...(await callable(plain.seats[seat])), ...REFUSED];
 		const [a, b] = [
 			await answers(plain.seats[seat], tools, plain.subject),
 			await answers(restricted.seats[seat], tools, restricted.subject),
@@ -674,7 +673,7 @@ test("INV-privacy: no Evry answer, to a Member or to the Owner who wrote it, cha
 	const x = plain;
 	const owner = await callable(x.owner);
 	const seats = [x.owner, ...MEMBERS.map((s) => x.seats[s])];
-	const tools = async (who: Who) => compared(who === x.owner ? owner : [...(await callable(who)), ...REFUSED]);
+	const tools = async (who: Who) => (who === x.owner ? owner : [...(await callable(who)), ...REFUSED]);
 	const before = [];
 	for (const who of seats) before.push(await answers(who, await tools(who), x.subject));
 	await w.care(x.owner);
