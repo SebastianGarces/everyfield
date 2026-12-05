@@ -34,7 +34,10 @@ test("BUG-20e7130: an over-limit subject or message names its limit at that fiel
 	assert.equal(writeReason(form("a".repeat(500), "Hello"), false), null);
 	const body = writeReason(form("Sunday", "b".repeat(100_001)), false);
 	assert.equal(body?.subject, null);
-	assert.match(body?.body ?? "", /^The message, with its formatting, can be up to 100,000 characters\. It has 100,0\d\d\.$/);
+	assert.match(
+		body?.body ?? "",
+		/^The message, with its formatting, can be up to 100,000 characters\. It has 100,0\d\d\.$/,
+	);
 });
 
 test("BUG-20e7130: a group chip shows the group's size and how many can get email as two labeled numbers", () => {

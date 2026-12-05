@@ -365,7 +365,9 @@ test("AC:CASE-COM-009 AC:CASE-COM-003 AC:CASE-COM-012 reviewed resend keeps deli
 			["Sam", "no_address"],
 		],
 	);
-	const patSent = (await rows(sql`SELECT sent_at + interval '24 hours' AS at FROM mail WHERE recipient_person_id = ${pat}`))[0]!;
+	const patSent = (
+		await rows(sql`SELECT sent_at + interval '24 hours' AS at FROM mail WHERE recipient_person_id = ${pat}`)
+	)[0]!;
 	assert.equal(
 		candidates.excluded.find((left) => left.name === "Pat")!.eligibleAt,
 		new Date(patSent.at as string).toISOString(),
@@ -453,7 +455,10 @@ test("BUG-20e7130 AC:CASE-COM-009: a delivered non-opener with no sent callback 
 	const lena = await person("Lena", { email: "lena@example.test" });
 	const omar = await person("Omar", { email: "omar@example.test" });
 	const ruth = await person("Ruth", { email: "ruth@example.test" });
-	const id = await message({ subject: "Delivered only", audience: { groups: [], teamIds: [], personIds: [lena, omar, ruth] } });
+	const id = await message({
+		subject: "Delivered only",
+		audience: { groups: [], teamIds: [], personIds: [lena, omar, ruth] },
+	});
 	await mail(id, lena, "lena@example.test", { state: "sent", delivered: true, deliveredHours: 30, accepted: true });
 	await mail(id, omar, "omar@example.test", { state: "sent", delivered: true, deliveredHours: 30 });
 	await mail(id, ruth, "ruth@example.test", { state: "sent", delivered: true, deliveredHours: 2 });

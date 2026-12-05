@@ -472,8 +472,9 @@ export function resendNobody(review: ResendReview, when: (iso: string | null) =>
 	if (!review.confirmedDelivery)
 		return "No delivery of this message is confirmed, so no follow-up can go. Nothing was saved.";
 	const waits = review.excluded.flatMap((left) => (left.eligibleAt ? [left.eligibleAt] : [])).sort();
-	if (waits.length > 0)
-		return `Nobody can receive it yet. The message went out less than 24 hours ago for everyone else on it. The first follow-up can go from ${when(waits[0]!)}.`;
+	const [first] = waits;
+	if (first)
+		return `Nobody can receive it yet. The first follow-up can go from ${when(first)}, 24 hours after it was sent.`;
 	return "Nobody on this message can receive a follow-up. Each person's reason is below. Nothing was saved.";
 }
 

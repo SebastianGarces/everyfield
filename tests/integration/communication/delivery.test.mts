@@ -1360,7 +1360,9 @@ test("AC:CASE-NTF-011 AC:CASE-NTF-016 a Member sees why their own email is off a
 		],
 	);
 	const otherBlock = firstRow(
-		await rows(sql`SELECT cleared_at IS NULL AS active FROM suppression WHERE address_hash = ${hashOf("someone-else@example.test")}`),
+		await rows(
+			sql`SELECT cleared_at IS NULL AS active FROM suppression WHERE address_hash = ${hashOf("someone-else@example.test")}`,
+		),
 	);
 	assert.equal(otherBlock.active, true);
 });

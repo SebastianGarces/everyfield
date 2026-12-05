@@ -86,7 +86,10 @@ export function draftPayload(form: Form) {
 	};
 }
 
-export const chipLabel = (label: string, summary: Pick<AudienceSummary, "resolvedDistinctPeople" | "eligibleRecipients">) =>
+export const chipLabel = (
+	label: string,
+	summary: Pick<AudienceSummary, "resolvedDistinctPeople" | "eligibleRecipients">,
+) =>
 	`${label} · ${counted(summary.resolvedDistinctPeople, "person", "people")} · ${summary.eligibleRecipients} can get email`;
 
 export const audienceSize = (audience: Audience) =>

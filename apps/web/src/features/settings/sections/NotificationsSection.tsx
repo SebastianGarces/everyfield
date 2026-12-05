@@ -1,12 +1,6 @@
 "use client";
 
-import {
-	Button,
-	SegmentedControl,
-	Skeleton,
-	Spinner,
-	Switch,
-} from "@everyfield/ui/controls";
+import { Button, SegmentedControl, Skeleton, Spinner, Switch } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
 import { useState } from "react";
 import { OwnEmail } from "../../communication/OwnEmail.tsx";

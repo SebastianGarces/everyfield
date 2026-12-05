@@ -37,8 +37,5 @@ test("BUG-20e7130: the meeting page lists an invitation sent for it with its sen
 	const html = render([item]);
 	assert.match(html, new RegExp(`href="/communication\\?message=${item.id}&amp;meeting=${meetingId}"`));
 	assert.equal(text(html), "|Join us for vision night|Sent Tue Dec 1 · 3:05 PM UTC · 12 recipients|");
-	assert.equal(
-		text(render([])),
-		"|No email has been sent for this meeting yet.|",
-	);
+	assert.equal(text(render([])), "|No email has been sent for this meeting yet.|");
 });
