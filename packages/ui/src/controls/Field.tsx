@@ -99,7 +99,7 @@ function useLengthLimit<E extends Typed>(props: LimitProps<E>) {
 		describedBy: [props["aria-describedby"], id].filter(Boolean).join(" "),
 		handlers: {
 			onChange: (event: ChangeEvent<E>) => {
-				const next = event.currentTarget.value.length;
+				const next = event.target.value.length;
 				setTyped(next);
 				if (next < max) setCut(false);
 				props.onChange?.(event);

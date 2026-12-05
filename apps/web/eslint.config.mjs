@@ -18,7 +18,7 @@ const restrictedSyntax = {
 			{
 				selector: 'JSXOpeningElement[name.name=/^(input|textarea)$/] > JSXAttribute[name.name="maxLength"]',
 				message:
-					"A raw <input> or <textarea> stops at maxLength without saying so. Use Input or Textarea from @everyfield/ui, which show the count and the limit message.",
+					"A raw <input> or <textarea> stops at maxLength without saying so. Use the shared Input or Textarea control, which show the count and the limit message.",
 			},
 		],
 	},

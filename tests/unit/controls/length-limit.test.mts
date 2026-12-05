@@ -23,14 +23,13 @@ const line = (view: Mounted) => {
 	return found;
 };
 
-const type = (view: Mounted, value: string) =>
-	view.run(() => propsOf(control(view)).onChange?.({ currentTarget: { value }, target: { value } }));
+const type = (view: Mounted, value: string) => view.run(() => propsOf(control(view)).onChange?.({ target: { value } }));
 
 const paste = (view: Mounted, before: string, pasted: string, after: string) =>
 	view.run(() => {
 		const target = { value: before, selectionStart: before.length, selectionEnd: before.length };
 		propsOf(control(view)).onPaste?.({ currentTarget: target, target, clipboardData: { getData: () => pasted } });
-		return propsOf(control(view)).onChange?.({ currentTarget: { value: after }, target: { value: after } });
+		return propsOf(control(view)).onChange?.({ target: { value: after } });
 	});
 
 function Controlled({ as, label }: { as: unknown; label?: string }) {
@@ -38,7 +37,7 @@ function Controlled({ as, label }: { as: unknown; label?: string }) {
 	const box = createElement(as, {
 		maxLength: 200,
 		value,
-		onChange: (event: { currentTarget: { value: string } }) => setValue(event.currentTarget.value),
+		onChange: (event: { target: { value: string } }) => setValue(event.target.value),
 	});
 	return label ? createElement(Field, { label, hint: "Shown on the card." }, box) : box;
 }

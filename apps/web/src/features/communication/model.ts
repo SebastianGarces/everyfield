@@ -1,7 +1,12 @@
 import { churchDay, counted, dayText } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 import type { hubStates as contractHubStates } from "@everyfield/contracts/communication";
-import { audienceGroups } from "@everyfield/contracts/communication/values";
+import {
+	audienceGroups,
+	templateDescription,
+	templateName,
+	templateSubject,
+} from "@everyfield/contracts/communication/values";
 import { READ_FAILED } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 
@@ -124,6 +129,18 @@ export function noRecipientReason(summary: AudienceSummary | null, fallback: str
 			? `${only.displayName} is marked as a child. ${CHILD_RULE}`
 			: `No one here can get this email. ${CHILD_RULE}`;
 	return fallback;
+}
+
+export const TEMPLATE_LIMIT = {
+	name: templateName.maxLength ?? undefined,
+	description: templateDescription.unwrap().unwrap().maxLength ?? undefined,
+	subject: templateSubject.maxLength ?? undefined,
+} as const;
+
+export function overLimitText(field: "name" | "subject", value: string): string | undefined {
+	const max = TEMPLATE_LIMIT[field];
+	if (max === undefined || value.trim().length <= max) return undefined;
+	return `The ${field} can be up to ${max} characters. Shorten it, then save again.`;
 }
 
 export type PageData = {

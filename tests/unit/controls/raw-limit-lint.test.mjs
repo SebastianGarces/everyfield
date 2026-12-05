@@ -25,7 +25,7 @@ export function Form() {
 test("INV-a11y: a raw input or textarea with maxLength fails the web lint, since it stops at its limit without saying so", async () => {
 	for (const body of ["<input maxLength={200} />", '<textarea maxLength={5000} name="notes" />']) {
 		const [message, ...rest] = await refusals(body);
-		assert.match(message ?? "", /Use Input or Textarea from @everyfield\/ui/, body);
+		assert.match(message ?? "", /Use the shared Input or Textarea control/, body);
 		assert.deepEqual(rest, [], body);
 	}
 });
