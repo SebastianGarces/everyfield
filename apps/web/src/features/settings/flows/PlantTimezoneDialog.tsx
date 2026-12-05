@@ -138,7 +138,7 @@ function PreviewList({ preview, oldZone }: { preview: PlantTimezonePreview; oldZ
 			? "No future meetings, messages, tasks, digests or reminders change."
 			: [
 					preview.kept.length > 0
-						? `${counted(preview.kept.length, "planned time keeps its moment", "planned times keep their moment")} and shows in the new zone.`
+						? `${counted(preview.kept.length, "planned time stays at the same moment", "planned times stay at the same moment")}, shown in the new zone.`
 						: null,
 					moved > 0
 						? `${counted(moved, "repeating time keeps", "repeating times keep")} the same clock time in the new zone.`
