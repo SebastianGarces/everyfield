@@ -158,6 +158,7 @@ function decorate(prefix, value) {
 	}
 	return value;
 }
+const nonProductionOutbox = /\bdev_outbox\b/;
 export function observeDatabase(db) {
 	const connect = db.$client.connect;
 	db.$client.connect = function (callback) {
@@ -167,6 +168,7 @@ export function observeDatabase(db) {
 		const query = client.query;
 		client.query = function (...args) {
 			const text = typeof args[0] === "string" ? args[0] : (args[0]?.text ?? "");
+			if (nonProductionOutbox.test(text)) return Reflect.apply(query, this, args);
 			const values = (typeof args[0] === "string" ? undefined : args[0]?.values) ?? args[1];
 			const id = proc + ":" + issued++;
 			const store = frames.getStore() ?? [];

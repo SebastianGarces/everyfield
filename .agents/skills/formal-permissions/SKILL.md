@@ -202,7 +202,7 @@ cd packages/domain && FORMAL_TRACES=/tmp/formal-seed-<seed> \
   npx tsx --conditions=react-server --test ../../tests/integration/access/formal-replay.test.mts
 ```
 
-on a throwaway Postgres (`.agents/skills/verify/SKILL.md`). Or run the whole nightly step locally with
+on a throwaway Postgres (`bin/dev pg run`, listed in `bin/dev help`). Or run the whole nightly step locally with
 `node scripts/nightly-formal.ts --seed <seed>` against `DATABASE_URL` on a throwaway `everyfield_ci` (with
 `EVERYFIELD_DISPOSABLE_DATABASE=1`, after `pnpm db:migrate`); it prints where its `replay.log` is. Then follow
 `.agents/skills/maintain-formal-verification/SKILL.md` ("A filed nightly seed").

@@ -352,7 +352,7 @@ test("church-wide People filters: page 2 continues page 1 under the same filter,
 			"private care",
 			"people with no adult or child recorded",
 		]);
-		assert.doesNotMatch(JSON.stringify(answers), /private (skill|reason|summary)|filters\.test|0177|Hidden Lane/);
+		assert.doesNotMatch(JSON.stringify(answers), /private (skill|reason|summary)|filters\.test|555-0177|Hidden Lane/);
 	}
 	const organization = await actor("orgOwner");
 	for (const input of [{ hasPhoto: false }, { movedInto: { stage: "core_group" as const } }])

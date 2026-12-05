@@ -1,4 +1,6 @@
 import { deliveryTransport, type CaptureOptions } from "../../../apps/web/src/server/mail/transport.ts";
+import type { Database } from "../../../packages/db/src/client.ts";
+import { unusedOutbox } from "../../support/unused-outbox.mts";
 
 export type Recorded = { method: string; path: string; idempotencyKey: string | null; body: unknown };
 export type SentEmail = {
@@ -32,6 +34,7 @@ export function resendRecorder(
 			throw new Error("a provider transport never settles captures");
 		},
 	},
+	outbox: Database = unusedOutbox,
 ) {
 	const requests: Recorded[] = [];
 	const emails = new Map<string, Held>();
@@ -100,6 +103,7 @@ export function resendRecorder(
 				optOutKeys: null,
 			},
 			apiKey: "re_test_key",
+			outbox,
 		},
 		fetchFake as typeof fetch,
 		capture,

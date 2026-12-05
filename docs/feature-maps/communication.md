@@ -204,7 +204,7 @@ Send now mails each recipient once; the proof slot's capture outbox (/api/dev/ou
 - Cases: CASE-COM-012, CASE-COM-004, CASE-COM-003
 - Test: `tests/integration/communication/ui-reads.test.mts`: `AC:CASE-COM-012 the real Send now chain sends once for a double confirm`
 - Test: `tests/integration/communication/ui-reads.test.mts`: `AC:CASE-COM-004 recipient search matches word prefixes of the name and the email local part, never the domain`
-- Test: `tests/unit/communication/capture.test.mts`: `AC:CASE-COM-003 a development server records each send and calls no provider`
+- Test: `tests/integration/communication/outbox.test.mts`: `AC:CASE-COM-003 a development server records each send and calls no provider`
 - Browser, behavior proof (acts and checks the result), from state who:
 
 ```bash

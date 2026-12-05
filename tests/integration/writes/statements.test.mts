@@ -161,7 +161,7 @@ test("BUG-PR193: a pooled query counts in the request that issued it", { skip: c
 });
 
 test(
-	"INV-census: a real write over its budget fails, and a per-row loop fails as N+1 where its batched twin passes",
+	"INV-census: a real write over its budget fails, a per-row loop fails as N+1 where its batched twin passes, and QA outbox statements are not counted",
 	{ skip: census.kind === "union" },
 	async () => {
 		const {
@@ -182,6 +182,11 @@ test(
 			await measure("census.perRow", async () => {
 				for (const id of ids) await pool.query("INSERT INTO census_note (id, body) VALUES ($1, $2)", [id, "row"]);
 			});
+			await pool.query("CREATE TEMP TABLE dev_outbox (id int PRIMARY KEY)");
+			await measure("census.devOutbox", async () => {
+				await pool.query("SELECT 1");
+				for (const id of ids) await pool.query("INSERT INTO dev_outbox (id) VALUES ($1)", [id]);
+			});
 			await measure("census.batched", () =>
 				pool.query("INSERT INTO census_note (id, body) SELECT id, 'set' FROM unnest($1::int[]) AS id", [
 					ids.map((id) => id + 10),
@@ -193,7 +198,12 @@ test(
 		const rows = (await countedRows(output)).filter(
 			(row): row is Sample => row.kind === "sample" && row.name.startsWith("census."),
 		);
-		const limits = { "census.overBudget": { limit: 2 }, "census.perRow": { limit: 6 }, "census.batched": { limit: 1 } };
+		const limits = {
+			"census.overBudget": { limit: 2 },
+			"census.perRow": { limit: 6 },
+			"census.devOutbox": { limit: 1 },
+			"census.batched": { limit: 1 },
+		};
 		const perRow =
 			"census.perRow: N+1, sends the same statement 3 times in one run: INSERT INTO census_note (id, body) VALUES (?); batch it into one set-based statement, or give limits.json a repeats reason";
 		assert.deepEqual(checkSamples(rows, limits), [
@@ -205,6 +215,7 @@ test(
 			[
 				["census.overBudget", 3],
 				["census.perRow", 3],
+				["census.devOutbox", 1],
 				["census.batched", 1],
 			],
 		);

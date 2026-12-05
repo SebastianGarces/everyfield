@@ -1,15 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import {
-	existsSync,
-	mkdirSync,
-	openSync,
-	readdirSync,
-	readFileSync,
-	realpathSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { existsSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -180,7 +171,6 @@ function appEnv(app: LocalApp, secrets: Secrets, repo: Repo): Record<string, str
 		IDENTITY_ADDRESS_KEY: secrets.addressKey,
 		IDENTITY_MAIL_FROM: `app-${repo.name}@example.test`,
 		NOTIFICATION_OPT_OUT_KEYS: secrets.optOutKey,
-		EVERYFIELD_DEV_OUTBOX: join(appDir(repo), "outbox"),
 		EVRY_SCRIPTED_MODEL: "1",
 		CRON_SECRET: secrets.cronSecret,
 		AWS_BUCKET_NAME: `app-${repo.name}`,
@@ -219,7 +209,6 @@ export async function up(repo: Repo, options: { mode: string; timeoutSeconds: nu
 		);
 	const started = Date.now();
 	removeAppDir(repo);
-	mkdirSync(join(appDir(repo), "outbox"), { recursive: true, mode: 0o700 });
 	const hex = (bytes: number) => randomBytes(bytes).toString("hex");
 	const secrets: Secrets = {
 		pgPassword: hex(18),

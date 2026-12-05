@@ -3,10 +3,7 @@ import test, { after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { closeDatabase } from "../../../packages/db/src/client.ts";
+import { closeDatabase, type Database } from "../../../packages/db/src/client.ts";
 import { z } from "../../../packages/contracts/node_modules/zod/index.js";
 import type { ProviderKey } from "../../../packages/contracts/src/common/index.ts";
 import { sql } from "../../../packages/db/src/query.ts";
@@ -26,7 +23,7 @@ import {
 	mailReady,
 	queuedMailTransport,
 } from "../../../apps/web/src/server/mail/transport.ts";
-import { readOutbox } from "../../../apps/web/src/features/communication/outbox.ts";
+import { listOutbox, outboxHtml } from "../../../packages/domain/src/jobs/outbox.ts";
 import { createIdentityService } from "../../../packages/domain/src/identity/index.ts";
 import { identityMailEnqueue, identityMailPass } from "../../../apps/web/src/server/identity/index.ts";
 import { runDueInvitationMail } from "../../../apps/web/src/server/invitations/index.ts";
@@ -35,6 +32,7 @@ import { createResendTransport } from "../../../apps/web/src/server/jobs/resend.
 import type { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { fixture } from "../identity/invitations-support.mts";
 import { emailsIn, resendRecorder } from "./resend-recorder.mts";
+import { unusedOutbox } from "../../support/unused-outbox.mts";
 import { atSendTime, heldAtProvider } from "./scheduled-support.mts";
 import { ok } from "../../support/fixture.mts";
 import { MAILING } from "./church-address.mts";
@@ -57,7 +55,7 @@ const RESTRICTED: readonly (readonly [string, Env])[] = [
 ];
 const mailKeys = { encryptionKey: randomBytes(32), addressKey: randomBytes(32) };
 const keys = { ...mailKeys, from: "church@resend.dev", origin: "https://app.example.test", optOutKeys: null };
-const ready = { keys, apiKey: "re_test_key" };
+const ready = (outbox: Database = unusedOutbox) => ({ keys, apiKey: "re_test_key", outbox });
 const message = (to: string, subject = "Hello") => ({ to, subject, html: `<p>${subject}</p>`, text: subject });
 const signal = () => AbortSignal.timeout(5_000);
 const key = () => randomUUID();
@@ -65,7 +63,18 @@ const providerKey = () => randomUUID() as string as ProviderKey;
 const hasTo = z.object({ to: z.string() });
 const holds = (requests: unknown, address: string) =>
 	JSON.stringify(requests).toLowerCase().includes(address.toLowerCase());
-const outboxTo = async () => (await readOutbox()).map((entry) => entry.to);
+const outboxDb = async () => (await database()).f.db;
+const outboxTo = async () => (await listOutbox(await outboxDb())).map((entry) => entry.to);
+const outboxCount = async () => (await listOutbox(await outboxDb())).length;
+async function outboxRow(id: string) {
+	const { rows } = await (
+		await database()
+	).f.admin.execute<{ scheduledAt: string | null; cancelled: boolean }>(
+		sql`SELECT to_char(scheduled_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "scheduledAt", cancelled
+			FROM dev_outbox WHERE message_id = ${id}`,
+	);
+	return firstRow(rows);
+}
 
 async function withProcessEnv<T>(values: Env, body: () => T | Promise<T>) {
 	const saved = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]));
@@ -83,8 +92,8 @@ async function withProcessEnv<T>(values: Env, body: () => T | Promise<T>) {
 	}
 }
 
-beforeEach(() => {
-	process.env.EVERYFIELD_DEV_OUTBOX = mkdtempSync(join(tmpdir(), "wp029-outbox-"));
+beforeEach(async () => {
+	if (world) await world.f.admin.execute(sql`DELETE FROM dev_outbox`);
 });
 
 type World = { f: Fixture; plant: Church; owner: RequestActor };
@@ -216,7 +225,7 @@ async function queuedInvitation(address: string, env: Env, request: typeof fetch
 			IDENTITY_ADDRESS_KEY: mailKeys.addressKey.toString("hex"),
 			IDENTITY_MAIL_FROM: "invitations@resend.dev",
 		},
-		() => runDueInvitationMail(queuedMailTransport(ready, request, env), 5, Infinity),
+		() => runDueInvitationMail(queuedMailTransport(ready(f.db), request, env), 5, Infinity),
 	);
 	assert.equal(mailed, 1);
 	const { rows } = await f.admin
@@ -315,7 +324,7 @@ test("INV-email-safety: a restricted environment approves Resend test addresses 
 test("INV-email-safety: on a preview with a key a typed address is captured on Send now, scheduled hand-off and transactional mail", async () => {
 	const typed = await person(TYPED);
 	const settled: string[] = [];
-	const recorded = resendRecorder(PREVIEW, { settle: async (_db, ids) => void settled.push(...ids) });
+	const recorded = resendRecorder(PREVIEW, { settle: async (_db, ids) => void settled.push(...ids) }, await outboxDb());
 
 	const now = await sendNow([typed], recorded.transport);
 	assert.equal(now.acceptedCount, 1);
@@ -325,7 +334,7 @@ test("INV-email-safety: on a preview with a key a typed address is captured on S
 	);
 	assert.deepEqual(await outboxTo(), [TYPED]);
 
-	const resend = resendRecorder(PREVIEW, {});
+	const resend = resendRecorder(PREVIEW, {}, await outboxDb());
 	const scheduled = await handOff([typed], resend.transport);
 	assert.equal(scheduled.report.acceptedCount, 1);
 	const held = firstRow(await providerIds(scheduled.message.id));
@@ -339,7 +348,20 @@ test("INV-email-safety: on a preview with a key a typed address is captured on S
 
 	assert.deepEqual([...recorded.take(), ...resend.take()], [], "no request at all");
 
-	const response = await withProcessEnv(PREVIEW, () => outboxRoute(new Request("https://preview.test/api/dev/outbox")));
+	const { f } = await database();
+	const response = await withProcessEnv(
+		{
+			...PREVIEW,
+			IDENTITY_DATABASE_URL: f.runtimeUrl,
+			IDENTITY_AUTH_DATABASE_URL: f.runtimeUrl,
+			IDENTITY_ORIGIN: "https://app.example.test",
+			IDENTITY_SECRET: "s".repeat(32),
+			IDENTITY_MAIL_KEY: mailKeys.encryptionKey.toString("hex"),
+			IDENTITY_ADDRESS_KEY: mailKeys.addressKey.toString("hex"),
+			IDENTITY_MAIL_FROM: "invitations@resend.dev",
+		},
+		() => outboxRoute(new Request("https://preview.test/api/dev/outbox")),
+	);
 	assert.equal(response.status, 200);
 	const page = await response.text();
 	assert.match(page, /real\.person@example\.com/);
@@ -351,7 +373,7 @@ test("INV-email-safety: a mixed batch splits, whatever the position of the appro
 	const typed = await person("real.mixed@example.com");
 	const maria = await person(APPROVED);
 	const settled: string[] = [];
-	const resend = resendRecorder(PREVIEW, { settle: async (_db, ids) => void settled.push(...ids) });
+	const resend = resendRecorder(PREVIEW, { settle: async (_db, ids) => void settled.push(...ids) }, f.db);
 	const report = await sendNow([typed, maria], resend.transport);
 	assert.equal(report.acceptedCount, 2);
 	const [call, ...others] = resend.take();
@@ -362,7 +384,7 @@ test("INV-email-safety: a mixed batch splits, whatever the position of the appro
 		[[APPROVED]],
 	);
 	assert.equal(holds([call], "real.mixed@example.com"), false);
-	assert.deepEqual(await outboxTo(), ["real.mixed@example.com"]);
+	assert.deepEqual((await outboxTo()).sort(), [APPROVED, "real.mixed@example.com"]);
 	assert.equal(settled.length, 1);
 	assert.match(settled[0]!, /^capture-/);
 
@@ -373,7 +395,7 @@ test("INV-email-safety: a mixed batch splits, whatever the position of the appro
 	] as const) {
 		for (const nullId of [false, true]) {
 			const seen: string[] = [];
-			const split = resendRecorder(PREVIEW, { settle: async (_db, ids) => void seen.push(...ids) });
+			const split = resendRecorder(PREVIEW, { settle: async (_db, ids) => void seen.push(...ids) }, f.db);
 			if (nullId) split.batch(() => false);
 			const messages = ["one@example.com", "two@example.com"].map((to) => message(to));
 			messages.splice(position, 0, message(APPROVED));
@@ -388,7 +410,7 @@ test("INV-email-safety: a mixed batch splits, whatever the position of the appro
 			assert.deepEqual(seen, [], "nothing settles before the ids are recorded");
 			await answer.afterRecord!(f.db);
 			assert.deepEqual(seen, captured, "settle receives capture ids only");
-			const outbox = await readOutbox();
+			const outbox = await listOutbox(f.db);
 			for (const [index, id] of answer.ids.entries()) {
 				if (index === position) continue;
 				assert.equal(outbox.find((entry) => entry.id === id)?.to, messages[index]!.to, "each id is its own message");
@@ -406,8 +428,8 @@ test("INV-email-safety: a mixed batch splits, whatever the position of the appro
 test("INV-email-safety: cancel and time change pick capture or Resend from the message id", async () => {
 	const at = new Date(Date.now() + 3 * DAY).toISOString();
 	const later = new Date(Date.now() + 4 * DAY).toISOString();
-	const entry = async (id: string) => (await readOutbox()).find((row) => row.id === id)!;
-	const resend = resendRecorder(PREVIEW, { settle: async () => {} });
+	const entry = outboxRow;
+	const resend = resendRecorder(PREVIEW, { settle: async () => {} }, await outboxDb());
 	const sent = await resend.transport.send(
 		{
 			key: providerKey(),
@@ -434,7 +456,7 @@ test("INV-email-safety: cancel and time change pick capture or Resend from the m
 		[`PATCH /emails/${provider}`, `POST /emails/${provider}/cancel`],
 	);
 
-	const noKey = deliveryTransport({ keys, apiKey: null }, resend.fetch, {}, PREVIEW);
+	const noKey = deliveryTransport({ keys, apiKey: null, outbox: await outboxDb() }, resend.fetch, {}, PREVIEW);
 	assert.deepEqual(await noKey.reschedule([first], later, signal()), [{ outcome: "done" }]);
 	assert.deepEqual(await noKey.cancel(["re-unknown"], signal()), [{ outcome: "unknown" }]);
 	assert.deepEqual(resend.take(), []);
@@ -467,7 +489,7 @@ test("INV-email-safety: refusals and capture faults never reach the provider", a
 		fetched++;
 		return Response.json({ data: [{ name: "verified.example.org", status: "verified" }] });
 	};
-	const unverified = { keys: { ...keys, from: "news@unverified.example.org" }, apiKey: "re_test_key" };
+	const unverified = { keys: { ...keys, from: "news@unverified.example.org" }, apiKey: "re_test_key", outbox: f.db };
 	try {
 		anticipateProvider(unverified);
 		await setImmediate();
@@ -475,7 +497,7 @@ test("INV-email-safety: refusals and capture faults never reach the provider", a
 	} finally {
 		globalThis.fetch = realFetch;
 	}
-	const reserved = { keys: { ...keys, from: "news@example.test" }, apiKey: "re_test_key" };
+	const reserved = { keys: { ...keys, from: "news@example.test" }, apiKey: "re_test_key", outbox: f.db };
 	for (const [name, sender] of [
 		["reserved", reserved],
 		["unverified", unverified],
@@ -488,7 +510,7 @@ test("INV-email-safety: refusals and capture faults never reach the provider", a
 			{ settle: async (_db, ids) => void settled.push(...ids) },
 			PREVIEW,
 		);
-		const before = (await readOutbox()).length;
+		const before = await outboxCount();
 		const captured = await transport.send(
 			{ key: providerKey(), messages: [message(TYPED)], scheduledAt: null },
 			signal(),
@@ -497,19 +519,17 @@ test("INV-email-safety: refusals and capture faults never reach the provider", a
 		assert.match(captured.ids[0]!, /^capture-/);
 		await captured.afterRecord!(f.db);
 		assert.deepEqual(settled, captured.ids);
-		assert.equal((await readOutbox()).length, before + 1);
+		assert.equal(await outboxCount(), before + 1);
 		const mixed = await transport.send(
 			{ key: providerKey(), messages: [message(TYPED), message(APPROVED)], scheduledAt: null },
 			signal(),
 		);
 		assert.deepEqual(mixed, { outcome: "refused" }, name);
-		assert.equal((await readOutbox()).length, before + 1, "a refused batch leaves no capture a retry would duplicate");
+		assert.equal(await outboxCount(), before + 1, "a refused batch leaves no capture a retry would duplicate");
 		assert.deepEqual(resend.take(), [], name);
 	}
 
-	const blocked = join(process.env.EVERYFIELD_DEV_OUTBOX!, "a-file");
-	writeFileSync(blocked, "");
-	await withProcessEnv({ EVERYFIELD_DEV_OUTBOX: blocked }, async () => {
+	{
 		const resend = resendRecorder(PREVIEW, { settle: async () => assert.fail("no capture to settle") });
 		assert.deepEqual(
 			await resend.transport.send({ key: providerKey(), messages: [message(TYPED)], scheduledAt: null }, signal()),
@@ -524,11 +544,11 @@ test("INV-email-safety: refusals and capture faults never reach the provider", a
 			{ outcome: "unknown" },
 		);
 		assert.equal(holds(resend.take(), TYPED), false);
-		const queued = queuedMailTransport(ready, resend.fetch, PREVIEW);
+		const queued = queuedMailTransport(ready(unusedOutbox), resend.fetch, PREVIEW);
 		const payload = { from: "a@resend.dev", ...message(TYPED) };
 		assert.deepEqual(await queued.send(payload, providerKey(), signal()), { kind: "unknown" });
 		assert.deepEqual(resend.take(), []);
-	});
+	}
 
 	const quiet = resendRecorder(PREVIEW, { silent: true });
 	assert.deepEqual(
@@ -557,9 +577,9 @@ test("INV-email-safety: queued invitation mail captures a typed address, sends a
 	assert.equal(call.path, "/emails");
 	assert.equal(hasTo.parse(call.body).to, "delivered+qa-invitee@resend.dev");
 	assert.equal(call.idempotencyKey, approved.key);
-	assert.deepEqual(await outboxTo(), ["real.invitee@example.com"]);
+	assert.deepEqual((await outboxTo()).sort(), ["delivered+qa-invitee@resend.dev", "real.invitee@example.com"]);
 
-	const transport = queuedMailTransport(ready, resend.fetch, PREVIEW);
+	const transport = queuedMailTransport(ready(await outboxDb()), resend.fetch, PREVIEW);
 	assert.deepEqual(await transport.lookup(typed.id, signal()), { kind: "accepted", id: typed.id });
 	assert.deepEqual(resend.take(), [], "a capture id never asks Resend");
 	const { rows } = await (
@@ -569,7 +589,7 @@ test("INV-email-safety: queued invitation mail captures a typed address, sends a
 		WHERE m.provider_message_id = ${typed.id}`);
 	const payload = { from: "invitations@resend.dev", ...message("real.invitee@example.com") };
 	assert.deepEqual(await transport.send(payload, firstRow(rows).key, signal()), { kind: "accepted", id: typed.id });
-	assert.deepEqual(await outboxTo(), ["real.invitee@example.com"]);
+	assert.deepEqual((await outboxTo()).sort(), ["delivered+qa-invitee@resend.dev", "real.invitee@example.com"]);
 	assert.deepEqual(resend.take(), []);
 	assert.deepEqual(await transport.lookup(approved.id, signal()), { kind: "accepted", id: approved.id });
 	assert.equal(resend.take().length, 1, "a Resend id still asks Resend");
@@ -578,14 +598,14 @@ test("INV-email-safety: queued invitation mail captures a typed address, sends a
 test("INV-email-safety: the guard is inside createResendTransport.send", async () => {
 	const payload = { from: "a@resend.dev", ...message(TYPED) };
 	const resend = resendRecorder();
-	const transport = createResendTransport("re_test_key", resend.fetch, { VERCEL_ENV: "preview" });
+	const transport = createResendTransport("re_test_key", await outboxDb(), resend.fetch, { VERCEL_ENV: "preview" });
 	const outcome = await transport.send(payload, providerKey(), signal());
 	assert.equal(outcome.kind, "accepted");
 	assert.match(outcome.id, /^capture-/);
 	assert.deepEqual(resend.take(), []);
 	assert.deepEqual(await outboxTo(), [TYPED]);
 
-	const worker = createResendTransport("re_test_key", resend.fetch);
+	const worker = createResendTransport("re_test_key", await outboxDb(), resend.fetch);
 	await withProcessEnv({ VERCEL_ENV: "preview" }, () => worker.send(payload, providerKey(), signal()));
 	await withProcessEnv({ VERCEL_ENV: undefined }, () => worker.send(payload, providerKey(), signal()));
 	assert.deepEqual(resend.take(), []);
@@ -676,7 +696,7 @@ test("INV-email-safety: production sends the typed address on all four paths, wi
 	assert.equal(queuedCall.idempotencyKey, invited.key);
 	const queuedKey = providerKey();
 	const payload = { from: "a@resend.dev", ...message(TYPED) };
-	await queuedMailTransport(ready, resend.fetch, PRODUCTION).send(payload, queuedKey, signal());
+	await queuedMailTransport(ready(), resend.fetch, PRODUCTION).send(payload, queuedKey, signal());
 	assert.deepEqual(resend.take(), [{ method: "POST", path: "/emails", idempotencyKey: queuedKey, body: payload }]);
 
 	const early = countingFetch();
@@ -706,19 +726,19 @@ test("INV-email-safety: production sends the typed address on all four paths, wi
 		].join("\n"),
 	});
 
-	assert.deepEqual(await readOutbox(), [], "no capture file appears");
+	assert.deepEqual(await outboxTo(), [], "production records nothing in the outbox");
 });
 
 test("INV-email-safety: unknown, development and absent environments stay restricted, and the outbox stays closed elsewhere", async () => {
 	for (const [name, env] of RESTRICTED) {
-		const resend = resendRecorder(env, { settle: async () => {} });
+		const resend = resendRecorder(env, { settle: async () => {} }, await outboxDb());
 		const batch = await resend.transport.send(
 			{ key: providerKey(), messages: [message(TYPED)], scheduledAt: null },
 			signal(),
 		);
 		assert.equal(batch.outcome, "ids", name);
 		assert.match(batch.ids[0]!, /^capture-/, name);
-		const queued = await queuedMailTransport(ready, resend.fetch, env).send(
+		const queued = await queuedMailTransport(ready(await outboxDb()), resend.fetch, env).send(
 			{ from: "a@resend.dev", ...message(TYPED) },
 			providerKey(),
 			signal(),
@@ -756,25 +776,23 @@ test("INV-email-safety: unknown, development and absent environments stay restri
 });
 
 test("INV-email-safety: no variable other than VERCEL_ENV turns the guard off", async () => {
-	const outbox = process.env.EVERYFIELD_DEV_OUTBOX;
 	const others: readonly (readonly [string, Env])[] = [
 		["NODE_ENV", { NODE_ENV: "production" }],
 		["list star", { EMAIL_TEST_RECIPIENTS: "*" }],
 		["list domain", { EMAIL_TEST_RECIPIENTS: "example.com" }],
 		["list at-domain", { EMAIL_TEST_RECIPIENTS: "@example.com" }],
 		["list wildcard", { EMAIL_TEST_RECIPIENTS: "*@example.com" }],
-		["outbox folder", { EVERYFIELD_DEV_OUTBOX: outbox }],
 	];
 	for (const [name, extra] of others) {
 		const env = { ...PREVIEW, ...extra };
-		const resend = resendRecorder(env, { settle: async () => {} });
+		const resend = resendRecorder(env, { settle: async () => {} }, await outboxDb());
 		const batch = await resend.transport.send(
 			{ key: providerKey(), messages: [message(TYPED)], scheduledAt: null },
 			signal(),
 		);
 		assert.ok(batch.outcome === "ids", name);
 		assert.match(batch.ids[0]!, /^capture-/, name);
-		const queued = await queuedMailTransport(ready, resend.fetch, env).send(
+		const queued = await queuedMailTransport(ready(await outboxDb()), resend.fetch, env).send(
 			{ from: "a@resend.dev", ...message(TYPED) },
 			providerKey(),
 			signal(),
@@ -784,7 +802,7 @@ test("INV-email-safety: no variable other than VERCEL_ENV turns the guard off", 
 		assert.deepEqual(resend.take(), [], name);
 	}
 	const env = { ...PREVIEW, EMAIL_TEST_RECIPIENTS: "tester@example.org" };
-	const resend = resendRecorder(env, { settle: async () => {} });
+	const resend = resendRecorder(env, { settle: async () => {} }, await outboxDb());
 	const answer = await resend.transport.send(
 		{
 			key: providerKey(),
@@ -848,16 +866,16 @@ test("a password-reset request reaches the capture outbox within one runner tick
 				effects: null,
 				digests: null,
 				mail: null,
-				mountMail: { identity: identityMailPass(queuedMailTransport({ keys, apiKey: null })) },
+				mountMail: { identity: identityMailPass(queuedMailTransport({ keys, apiKey: null, outbox: f.db })) },
 			})();
 			const body = await tick.json();
 			assert.deepEqual(body.steps["identity-mail"], { status: "ok", count: 1 });
-			const [entry, ...others] = await readOutbox();
+			const [entry, ...others] = await listOutbox(f.db);
 			assert.deepEqual(others, []);
 			assert.ok(entry);
 			assert.equal(entry.to, reader.email);
 			assert.equal(entry.subject, "Reset your password");
-			assert.match(entry.text, /https:\/\/app\.example\.test\/reset-password\?token=/);
+			assert.match((await outboxHtml(f.db, entry.id)) ?? "", /https:\/\/app\.example\.test\/reset-password\?token=/);
 		},
 	);
 });

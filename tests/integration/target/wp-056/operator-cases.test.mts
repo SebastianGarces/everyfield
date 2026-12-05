@@ -589,9 +589,8 @@ test("AC:CASE-OPS-008 a preview of another checkout or server is not accepted, a
 				optOutKeys: null,
 			},
 			apiKey: "re_real_sender",
+			outbox: db,
 		};
-		const outbox = process.env.EVERYFIELD_DEV_OUTBOX;
-		process.env.EVERYFIELD_DEV_OUTBOX = join(base, "outbox");
 		const payload = { from: ready.keys.from, to: A.email, subject: "Hello", html: "<p>Hello</p>", text: "Hello" };
 		const send = (environment: Record<string, string>) =>
 			queuedMailTransport(ready, resend.fetch, environment).send(
@@ -599,23 +598,18 @@ test("AC:CASE-OPS-008 a preview of another checkout or server is not accepted, a
 				randomUUID() as never,
 				AbortSignal.any([]),
 			);
-		try {
-			for (const environment of [
-				{},
-				{ VERCEL_ENV: "preview" },
-				{ VERCEL_ENV: "development" },
-				{ VERCEL_ENV: "preview", EMAIL_TEST_RECIPIENTS: "someone@example.test" },
-			]) {
-				const sent = await send(environment as Record<string, string>);
-				assert.match(str((sent as { id?: string }).id), /^capture-/);
-			}
-			assert.equal(resend.requests.length, result.real_sends);
-			await send({ VERCEL_ENV: "production" });
-			assert.equal(resend.requests.length, 1);
-		} finally {
-			if (outbox === undefined) delete process.env.EVERYFIELD_DEV_OUTBOX;
-			else process.env.EVERYFIELD_DEV_OUTBOX = outbox;
+		for (const environment of [
+			{},
+			{ VERCEL_ENV: "preview" },
+			{ VERCEL_ENV: "development" },
+			{ VERCEL_ENV: "preview", EMAIL_TEST_RECIPIENTS: "someone@example.test" },
+		]) {
+			const sent = await send(environment as Record<string, string>);
+			assert.match(str((sent as { id?: string }).id), /^capture-/);
 		}
+		assert.equal(resend.requests.length, result.real_sends);
+		await send({ VERCEL_ENV: "production" });
+		assert.equal(resend.requests.length, 1);
 	});
 	assert.equal(c.expected.event, null);
 });

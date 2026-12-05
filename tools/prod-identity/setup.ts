@@ -89,12 +89,7 @@ function shapes(production: Set<string> | null, values: ReadonlyMap<string, stri
 		});
 }
 
-export const NOT_IN_PRODUCTION = [
-	"EMAIL_TEST_RECIPIENTS",
-	"PLATFORM_PROOF_SECRET",
-	"EVERYFIELD_DEV_OUTBOX",
-	"EVRY_SCRIPTED_MODEL",
-];
+export const NOT_IN_PRODUCTION = ["EMAIL_TEST_RECIPIENTS", "PLATFORM_PROOF_SECRET", "EVRY_SCRIPTED_MODEL"];
 
 export type Role = {
 	name: string;

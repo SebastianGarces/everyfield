@@ -2694,6 +2694,7 @@
         "communication",
         "conversation",
         "conversation_event",
+        "dev_outbox",
         "development_milestone",
         "development_reading",
         "early_access_attempt",
@@ -2979,6 +2980,7 @@
       ],
       "consumer_table_names": [
         "audit_event",
+        "dev_outbox",
         "mail",
         "mail_attempt",
         "mail_request",
@@ -4278,6 +4280,7 @@
         "account",
         "admission_attempt",
         "affiliation",
+        "dev_outbox",
         "mail",
         "mail_attempt",
         "mail_request",
@@ -8991,6 +8994,7 @@
       "consumer_table_names": [
         "audit_event",
         "communication",
+        "dev_outbox",
         "participation"
       ],
       "proof_stage": "producer or adapter portions, with downstream native/assistant integration owned separately",
@@ -9257,7 +9261,9 @@
         "WP-089",
         "WP-090"
       ],
-      "producer_table_names": [],
+      "producer_table_names": [
+        "dev_outbox"
+      ],
       "consumer_table_names": [
         "audit_event",
         "communication",
@@ -9962,6 +9968,7 @@
       "consumer_table_names": [
         "audit_event",
         "communication",
+        "dev_outbox",
         "digest_coverage",
         "job",
         "notice",
@@ -26571,6 +26578,7 @@
         "contact_outcome",
         "conversation",
         "conversation_event",
+        "dev_outbox",
         "development_enrollment",
         "development_milestone",
         "development_program",
@@ -32799,6 +32807,7 @@
         "contact_outcome",
         "conversation",
         "conversation_event",
+        "dev_outbox",
         "development_enrollment",
         "development_milestone",
         "development_program",
