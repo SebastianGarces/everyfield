@@ -62,8 +62,10 @@
 					},
 					"expect": [
 						{
-							"role": "link",
-							"name": "Messages"
+							"absent": {
+								"role": "link",
+								"name": "Messages"
+							}
 						},
 						{
 							"absent": {
