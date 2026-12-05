@@ -1188,7 +1188,7 @@
 		"limit": 6
 	},
 	"native.settings.account": {
-		"limit": 4
+		"limit": 5
 	},
 	"notifications.applyEmailOptOut": {
 		"limit": 1
