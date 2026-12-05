@@ -10,7 +10,6 @@ import {
 	type Reply,
 } from "../mount";
 import { z } from "zod";
-import { cookies } from "next/headers";
 import { viewerZone, ZONE_COOKIE } from "../../../components/viewer-zone";
 import type { RelationshipInvitationRead } from "../model";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
@@ -26,7 +25,21 @@ const headers = { ...privateNoStore, "Referrer-Policy": "no-referrer" };
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers });
 const refused = (code: RefusalCode): Reply<never> => ({ status: "refused", code });
 
-async function read(invitationId: string, proof: string): Promise<RelationshipInvitationRead> {
+const cookieZone = (incoming: Request) => {
+	const pair = incoming.headers
+		.get("cookie")
+		?.split(/;\s*/)
+		.find((c) => c.startsWith(`${ZONE_COOKIE}=`));
+	let value = pair?.slice(ZONE_COOKIE.length + 1);
+	try {
+		value = value === undefined ? undefined : decodeURIComponent(value);
+	} catch {
+		value = undefined;
+	}
+	return viewerZone(value) ?? "UTC";
+};
+
+async function read(invitationId: string, proof: string, deviceZone: string): Promise<RelationshipInvitationRead> {
 	const withdrawn = await withdrawnInvitationFor(invitationId, proof);
 	if (withdrawn) return { kind: "withdrawn", inviterDescription: withdrawn.inviterDescription };
 	const w = await viewerOf();
@@ -37,7 +50,7 @@ async function read(invitationId: string, proof: string): Promise<RelationshipIn
 	const p = invitation.pair;
 	const [names, facts] = await Promise.all([
 		namesFor(w.mount.db, w.viewer, [p.organization.id, p.kind === "discovery" ? p.accountId : p.subject.id]),
-		subjectFacts(w.mount.db, w.viewer, viewerZone((await cookies()).get(ZONE_COOKIE)?.value) ?? "UTC"),
+		subjectFacts(w.mount.db, w.viewer, deviceZone),
 	]);
 	return { kind: invitation.status === "expired" ? "expired" : "invitation", invitation, names, zone: facts.zone };
 }
@@ -62,5 +75,5 @@ export const relationshipInvitationRoute = mutatingRoute(async function relation
 	const body = request.safeParse(raw);
 	if (!body.success) return json(refused("invalid_input"), 400);
 	const v = body.data;
-	return json(v.op === "read" ? await read(v.invitationId, v.proof) : await respond(v.command));
+	return json(v.op === "read" ? await read(v.invitationId, v.proof, cookieZone(incoming)) : await respond(v.command));
 });

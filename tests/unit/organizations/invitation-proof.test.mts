@@ -73,6 +73,10 @@ const stubs: Record<string, string> = {
 				? { invitationId, revision: "1", pair: ${JSON.stringify(pair)}, inviterDescription: "Ana", expiresAt: "2026-12-01T00:00:00.000Z" }
 				: null;
 		};
+		export const withdrawnInvitationFor = async (invitationId, proof) => {
+			state.domain.push(["withdrawnInvitationFor", invitationId, proof]);
+			return proof === "Withdrawn-proof" ? { inviterDescription: "Ana" } : null;
+		};
 		export const namesFor = async (_db, _v, ids) => Object.fromEntries(ids.map((id) => [id, "Name " + id]));
 		export const subjectFacts = async () => ({ zone: "America/Chicago" });
 		export const command = async (_m, _a, selected, body) => ({ status: "ok", value: await body({}, {}, selected) });
@@ -143,6 +147,7 @@ test("the read and the answer send the proof only in the route's body, never in 
 		"both requests carry the proof in the body",
 	);
 	assert.deepEqual(state.domain, [
+		["withdrawnInvitationFor", INVITATION, PROOF],
 		["viewerOf"],
 		["invitationFor", INVITATION, PROOF],
 		["viewerOf"],
@@ -150,7 +155,7 @@ test("the read and the answer send the proof only in the route's body, never in 
 	]);
 });
 
-test("the route answers the read as the page did: signed out, unavailable, expired or the request", async () => {
+test("the route answers the read as the page did: withdrawn to anyone holding its link, signed out, unavailable, expired or the request", async () => {
 	const read = (proof: string) => post(JSON.stringify({ op: "read", invitationId: INVITATION, proof }));
 
 	reset({ kind: "signed_out" });
@@ -189,6 +194,11 @@ test("the route answers the read as the page did: signed out, unavailable, expir
 		names: { "o-1": "Name o-1", "p-1": "Name p-1" },
 		zone: "America/Chicago",
 	});
+
+	for (const v of [{ kind: "signed_out" } as const, viewer]) {
+		reset(v);
+		assert.deepEqual(await (await read("Withdrawn-proof")).json(), { kind: "withdrawn", inviterDescription: "Ana" });
+	}
 
 	reset({ kind: "signed_out" });
 	response = await post(JSON.stringify({ op: "respond", command: {} }));
