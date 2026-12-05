@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:18.656Z",
+	"recordedAt": "2026-11-09T15:01:25.219Z",
 	"spend": {
-		"newCalls": 3,
-		"newMicroUsd": 4996,
-		"allCalls": 2509,
-		"allMicroUsd": 9297269
+		"newCalls": 1,
+		"newMicroUsd": 184,
+		"allCalls": 2510,
+		"allMicroUsd": 9297572
 	},
 	"calls": {
 		"001425b07c4d9b53": {
@@ -16324,25 +16324,6 @@
 			"usage": {
 				"input": 280,
 				"output": 12
-			}
-		},
-		"19ad823511d4418f": {
-			"kind": "generate",
-			"content": [
-				{
-					"type": "text",
-					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Plain, brief, and appropriately cautious without sounding judgmental.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"Clearly gives the skipped stages, missing commitment, open duties, and permission limit, while not claiming anything about an interview or assessment.\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0560c67f6286b86c016b1373af8cd887d2941e9c75b8fd15c1",
-							"phase": "final_answer"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 367,
-				"output": 65
 			}
 		},
 		"19bd1b27b71caa92": {
@@ -56641,116 +56622,6 @@
 				"output": 262
 			}
 		},
-		"569615406009dd49": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0f09d7eeffd270b1016b1374249f0887d2bd6fd8ce13ded564",
-					"timestamp": "2026-12-05T02:17:08.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0f09d7eeffd270b1016b1374259a0c87d2832069afd7b1e367:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f09d7eeffd270b1016b1374259a0c87d2832069afd7b1e367"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0f09d7eeffd270b1016b1374259a0c87d2832069afd7b1e367:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f09d7eeffd270b1016b1374259a0c87d2832069afd7b1e367"
-						}
-					}
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0f09d7eeffd270b1016b1374259e8087d2b7089c7ac3a52af3",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f09d7eeffd270b1016b1374259e8087d2b7089c7ac3a52af3",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0f09d7eeffd270b1016b1374259e8087d2b7089c7ac3a52af3",
-					"delta": "I can’t see import history or tell whether yesterday’s import succeeded. The current directory export contains 84 people, but that doesn’t show what the import added or changed."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0f09d7eeffd270b1016b1374259e8087d2b7089c7ac3a52af3",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f09d7eeffd270b1016b1374259e8087d2b7089c7ac3a52af3",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 24433,
-							"noCache": 3,
-							"cacheRead": 24295,
-							"cacheWrite": 135
-						},
-						"outputTokens": {
-							"total": 152,
-							"text": 41,
-							"reasoning": 111
-						},
-						"raw": {
-							"input_tokens": 24433,
-							"input_tokens_details": {
-								"cached_tokens": 24295,
-								"cache_write_tokens": 135,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 135,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 152,
-							"output_tokens_details": {
-								"reasoning_tokens": 111
-							},
-							"total_tokens": 24585
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0f09d7eeffd270b1016b1374249f0887d2bd6fd8ce13ded564",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 24433,
-				"output": 152
-			}
-		},
 		"56a523b2702369b9": {
 			"kind": "stream",
 			"parts": [
@@ -66250,6 +66121,116 @@
 			"usage": {
 				"input": 415,
 				"output": 124
+			}
+		},
+		"64f4ea16cf36bc92": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0afc7b4c5b2554c4016b141b056acc87d2b0ed054b7f26b0cd",
+					"timestamp": "2026-12-05T14:09:09.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0afc7b4c5b2554c4016b141b0692b887d28da09f5cbe8415e1:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0afc7b4c5b2554c4016b141b0692b887d28da09f5cbe8415e1"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0afc7b4c5b2554c4016b141b0692b887d28da09f5cbe8415e1:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0afc7b4c5b2554c4016b141b0692b887d28da09f5cbe8415e1"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0afc7b4c5b2554c4016b141b06966087d29503f881972de9a1",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0afc7b4c5b2554c4016b141b06966087d29503f881972de9a1",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0afc7b4c5b2554c4016b141b06966087d29503f881972de9a1",
+					"delta": "I can’t see yesterday’s import history or its results in Evry, so I can’t tell how it went. A Member seat also can’t export the directory; only an Owner or Admin can."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0afc7b4c5b2554c4016b141b06966087d29503f881972de9a1",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0afc7b4c5b2554c4016b141b06966087d29503f881972de9a1",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 24387,
+							"noCache": 3,
+							"cacheRead": 24284,
+							"cacheWrite": 100
+						},
+						"outputTokens": {
+							"total": 176,
+							"text": 47,
+							"reasoning": 129
+						},
+						"raw": {
+							"input_tokens": 24387,
+							"input_tokens_details": {
+								"cached_tokens": 24284,
+								"cache_write_tokens": 100,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 100,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 176,
+							"output_tokens_details": {
+								"reasoning_tokens": 129
+							},
+							"total_tokens": 24563
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0afc7b4c5b2554c4016b141b056acc87d2b0ed054b7f26b0cd",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 24387,
+				"output": 176
 			}
 		},
 		"65138dbe9d1abb21": {
@@ -101555,6 +101536,25 @@
 				"output": 147
 			}
 		},
+		"9549355598ce387c": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"It is brief, clear, and matter-of-fact without overclaiming.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It gives the skipped stages and permission limit, but doesn’t explicitly say whether interviews, 4 C’s assessments, or commitments exist isn’t shown in these reminders.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_04c96ea1f2e0f5d3016b141b06f11887d29af4b229d4c0af08",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 377,
+				"output": 283
+			}
+		},
 		"956c61c80f13ef97": {
 			"kind": "generate",
 			"content": [
@@ -120345,98 +120345,6 @@
 				"output": 79
 			}
 		},
-		"b2df11dc999d6c73": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_021381c38b3d0d29016b1373ae668887d2bb05f91a7de25d6c",
-					"timestamp": "2026-12-05T02:15:10.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "text-start",
-					"id": "msg_021381c38b3d0d29016b1373aea33c87d2bdb98dc99f3cbed2",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_021381c38b3d0d29016b1373aea33c87d2bdb98dc99f3cbed2",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_021381c38b3d0d29016b1373aea33c87d2bdb98dc99f3cbed2",
-					"delta": "Kevin Walsh is currently in **Attendee**. The stage dialog’s reminders say this move to **Core Group** would skip **Following up** and **Interviewed**; no current commitment is recorded, and he has **0 open duties**. These reminders don’t determine readiness. Only an Owner or Admin can move people between stages."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_021381c38b3d0d29016b1373aea33c87d2bdb98dc99f3cbed2",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_021381c38b3d0d29016b1373aea33c87d2bdb98dc99f3cbed2",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 24669,
-							"noCache": 3,
-							"cacheRead": 24438,
-							"cacheWrite": 228
-						},
-						"outputTokens": {
-							"total": 72,
-							"text": 72,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 24669,
-							"input_tokens_details": {
-								"cached_tokens": 24438,
-								"cache_write_tokens": 228,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 228,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 72,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 24741
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_021381c38b3d0d29016b1373ae668887d2bb05f91a7de25d6c",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 24669,
-				"output": 72
-			}
-		},
 		"b2f1b4691d79f443": {
 			"kind": "stream",
 			"parts": [
@@ -122132,6 +122040,102 @@
 			"usage": {
 				"input": 64563,
 				"output": 91
+			}
+		},
+		"b5725733c9df2f1a": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_034b1d566cfce405016b141a9a51b887d29f157b7953e0cc91",
+					"timestamp": "2026-12-05T14:07:22.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_034b1d566cfce405016b141a9ad97887d2a82c9d78e3ea206b",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_034b1d566cfce405016b141a9ad97887d2a82c9d78e3ea206b",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_034b1d566cfce405016b141a9ad97887d2a82c9d78e3ea206b",
+					"delta": "Kevin Walsh is currently in **Attendee**. The stage-move reminders say this move to **Core Group** would skip **Following Up** and **Interviewed**. He has **0 open duties**.\n\nOnly an Owner or Admin can move people between stages. These reminders are not a readiness assessment; whether he is ready is a human call for you and the church’s leaders."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_034b1d566cfce405016b141a9ad97887d2a82c9d78e3ea206b",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_034b1d566cfce405016b141a9ad97887d2a82c9d78e3ea206b",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 24633,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 24630
+						},
+						"outputTokens": {
+							"total": 82,
+							"text": 82,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 24633,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 24630,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 24630,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 82,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 24715
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_034b1d566cfce405016b141a9a51b887d29f157b7953e0cc91",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 24633,
+				"output": 82
 			}
 		},
 		"b57cddc59eea3f77": {
@@ -153721,6 +153725,25 @@
 			"usage": {
 				"input": 347,
 				"output": 249
+			}
+		},
+		"e6ec08ea2fbe2471": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The response is brief, plain, and respectful without unnecessary filler.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It states the limitation and names no email details, but telling a Member to check Messages may not help if they cannot access the meeting’s emails.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_03eabe96c91fd861016b141bebd76887d2a830566725bf21e6",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 296,
+				"output": 307
 			}
 		},
 		"e6f1f448b02dc764": {

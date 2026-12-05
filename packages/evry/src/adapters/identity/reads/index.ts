@@ -14,7 +14,17 @@ export const SEAT_READS = [
 		input: z.strictObject({}),
 		allowed: plantSeat,
 		async invoke(tx, actor): Promise<SourceResult> {
-			if (!plantAdmin(actor)) throw new EvryRefusal("access_denied");
+			if (!plantAdmin(actor))
+				return {
+					operation: "seats.list",
+					status: "not_found",
+					rows: [],
+					total: 0,
+					page: 1,
+					next: null,
+					completeness: "complete",
+					exclusions: ["Only an Owner or Admin can see the church's seats and invitations."],
+				};
 			const list = await createSeatService(tx).list(actor.authority, {
 				workspace: actor.owner,
 			});

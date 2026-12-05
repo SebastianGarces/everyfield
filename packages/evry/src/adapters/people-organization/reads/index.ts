@@ -567,7 +567,7 @@ export const exportPeople: ReadAdapter<z.infer<typeof exportInput>> = {
 	input: exportInput,
 	allowed: inPlant,
 	async invoke(tx, actor, input) {
-		if (!ownerOrAdmin(actor)) throw new EvryRefusal("access_denied");
+		if (!ownerOrAdmin(actor)) return missing("people.exportPeople", ["Only an Owner or Admin can export people."]);
 		const request = exportPeopleRequest.parse(input);
 		const found = valueOf<Omit<z.infer<typeof peopleExport>, "text">>(
 			await peopleCsv.countExport(tx, readCtx(actor), request),

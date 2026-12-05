@@ -163,7 +163,11 @@ test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipel
 	assert.equal(counted(empty), PIPELINE_EMPTY);
 	assert.deepEqual([none.rows, none.total, none.completeness, none.next], [[], 0, "complete", null]);
 
-	await denied(async () => invokeRead(db, member, exportPeople, {}));
+	const refused = await invokeRead(db, member, exportPeople, {});
+	assert.deepEqual(
+		[refused.status, refused.rows, refused.total, refused.exclusions],
+		["not_found", [], 0, ["Only an Owner or Admin can export people."]],
+	);
 	const owner = await actor("owner");
 	const exported = queries.length;
 	const file = await invokeRead(db, owner, exportPeople, {});
