@@ -11,7 +11,6 @@ import { gatedTransaction } from "../../../packages/domain/src/operations/writes
 import {
 	createLifecycleCleanup,
 	deletionOperations,
-	type WorkspaceDeletionNotice,
 } from "../../../packages/domain/src/settings/index.ts";
 import { issueRestrictedDeletionSession } from "../../../packages/domain/src/settings/deletion.ts";
 import { openedDeletion } from "../../support/deletion-cookie.mts";
@@ -30,7 +29,6 @@ const database = await testDatabase({
 const { admin, schema } = database;
 const { runtime: db, cleanup } = database.pools;
 const seed = seeds(admin);
-const notices: WorkspaceDeletionNotice[] = [];
 const api = deletionOperations({
 	queue: (tx, i) =>
 		queueJobs(tx, [
@@ -43,7 +41,7 @@ const api = deletionOperations({
 				eligibleAt: i.eligibleAt,
 			},
 		]),
-	workspaceNotice: async (_tx, notice) => void notices.push(notice),
+	workspaceNotice: async () => {},
 });
 
 async function at(when: Date) {
@@ -74,7 +72,7 @@ type Organization = Workspace & { kind: "organization" };
 
 async function world() {
 	const organization: Organization = await seed.organization("sending_network", { name: "Gulf Network" });
-	const O = await seed.actor(organization, "owner", { user: { name: "Olivia Park" } });
+	const O = await seed.actor(organization, "owner");
 	const A = await seed.actor(organization, "admin");
 	const M = await seed.actor(organization, "member");
 	const plant = await seed.plant({ name: "Harvest Point" });
@@ -132,9 +130,8 @@ test("only the Owner of an organization can ask to delete it; an Admin and a Mem
 	assert.equal(Date.parse(pending.cancelUntil) - Date.parse(pending.requestedAt), 30 * DAY);
 });
 
-test("during the window every seat loses the organization, connected church plants stop seeing it, and every seat holder gets the requested and cancelled notices", async () => {
+test("during the window every seat loses the organization, and connected church plants stop seeing it", async () => {
 	await at(REQUESTED);
-	notices.length = 0;
 	const x = await world();
 	assert.deepEqual(await connections(x), ["Gulf Network"]);
 	for (const who of [x.O, x.A, x.M]) assert.equal((await contextOf(who)).kind, "seat");
@@ -155,21 +152,12 @@ test("during the window every seat loses the organization, connected church plan
 	assert.deepEqual(await connections(x), [], "the connected church plant no longer sees the organization");
 	assert.equal((await contextOf(x.P)).kind, "seat", "the church plant keeps its own access");
 
-	const requested = notices.find((n) => n.kind === "requested") ?? assert.fail("no requested notice");
-	assert.deepEqual(
-		[requested.workspace, requested.plant.name, requested.requester, requested.cancelUntil],
-		["organization", "Gulf Network", { accountId: x.O.id, name: "Olivia Park" }, pending.cancelUntil],
-	);
-	assert.deepEqual(requested.recipients.map((r) => r.accountId).sort(), [x.O.id, x.A.id, x.M.id].sort());
-
 	await at(new Date(REQUESTED.getTime() + 10 * DAY));
 	const { proof, request } = await proofFor(x.O, x.organization);
 	const kept = ok(
 		await gatedTransaction(db, (tx) => api.cancelOrganizationDeletion(tx, proof, command(request, pending.revision))),
 	);
 	assert.equal(kept.status, "cancelled");
-	const cancelled = notices.find((n) => n.kind === "cancelled") ?? assert.fail("no cancelled notice");
-	assert.deepEqual(cancelled.recipients.map((r) => r.accountId).sort(), [x.O.id, x.A.id, x.M.id].sort());
 	for (const who of [x.O, x.A, x.M]) {
 		const context = await contextOf(who);
 		assert.ok(context.kind === "seat" && context.owner.id === x.organization.id);

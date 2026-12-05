@@ -434,11 +434,8 @@ const EVENTS = {
 } as const;
 async function organizationOwner(tx: Tx, ctx: SettingsContext, organization: Owner) {
 	const a = await actor(tx, ctx, "command");
-	if (!sameOwner(ctx.selected, organization) || ctx.selected.kind !== "organization") deny("unavailable");
-	if (a.organization) return { ...a, organization: a.organization };
-	const [row] = await tx.select().from(t.organization).where(eq(t.organization.id, organization.id));
-	if (!row) deny("unavailable");
-	return { ...a, organization: row };
+	if (!sameOwner(ctx.selected, organization) || !a.organization) deny("unavailable");
+	return a;
 }
 async function signup(tx: Tx, ctx: SettingsContext) {
 	if (ctx.selected.kind !== "account") deny("unavailable");
