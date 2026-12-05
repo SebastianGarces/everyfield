@@ -24,8 +24,9 @@ export function IdentityLayout({ children }: { children: ReactNode }) {
 export const signInMetadata: Metadata = { title: "Sign in" };
 export async function SignInPage({ searchParams }: { searchParams: Search }) {
 	const [search, viewer] = await Promise.all([searchParams, getViewer()]);
-	const signedIn = viewer && viewer.status !== "unauthenticated" ? viewer.status : null;
-	return <SignInScreen returnTo={safeReturn(one(search.returnTo))} signedIn={signedIn} />;
+	const signedIn = viewer.status !== "unauthenticated" ? viewer.status : null;
+	const invited = viewer.status === "pending_domain" && (await invitationService().offered(viewer.sessionId)) !== null;
+	return <SignInScreen returnTo={safeReturn(one(search.returnTo))} signedIn={signedIn} invited={invited} />;
 }
 
 export const homeMetadata: Metadata = { title: "Home", robots: { index: false, follow: false } };
@@ -39,7 +40,10 @@ export async function HomePage({ searchParams }: { searchParams: Search }) {
 			: viewer.discovery
 				? "discovery"
 				: await dashboardReader.resolveHome(requestDatabase(), viewer.authority ?? null);
-	const plant = setup === "none" && (await invitationService().offered(viewer.sessionId)) ? "invited" : setup;
+	const plant =
+		(setup === "none" || setup === "discovery") && (await invitationService().offered(viewer.sessionId))
+			? "invited"
+			: setup;
 	redirect(landingFor({ status: viewer.status, plant, returnTo }));
 }
 
@@ -76,5 +80,12 @@ export async function InvitationOfferPage() {
 	if (viewer.status === "unauthenticated") redirect("/signin");
 	const offer = await invitationService().offered(viewer.sessionId);
 	if (offer?.status !== "pending" || offer.subject.purpose !== "seat") redirect(LANDING_ROUTE);
-	return <InvitationOffer description={offer} zone={await workspaceZoneOf(offer.subject.workspace)} />;
+	const discovery = viewer.status === "active" && viewer.discovery;
+	return (
+		<InvitationOffer
+			description={offer}
+			zone={await workspaceZoneOf(offer.subject.workspace)}
+			later={discovery ? "discovery" : "church"}
+		/>
+	);
 }

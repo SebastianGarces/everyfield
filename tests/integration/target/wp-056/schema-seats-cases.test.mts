@@ -59,7 +59,7 @@ test("AC:SCHEMA-002 one account accepts into P and Q at once and keeps one live 
 	]);
 	assert.deepEqual(
 		[...outcomes].sort(),
-		["accepted", "invitation_unavailable"],
+		["accepted", "already_seated"],
 		"one accept wins and the other is refused",
 	);
 	const [seat] = await f.admin

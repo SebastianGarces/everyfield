@@ -1,7 +1,13 @@
 "use client";
 
 import { Mail01Icon } from "@hugeicons/core-free-icons";
-import { afterSignIn, LANDING_ROUTE, ONBOARDING_HOME, normalizedEmail } from "@everyfield/contracts/identity";
+import {
+	afterSignIn,
+	INVITATION_OFFER,
+	LANDING_ROUTE,
+	ONBOARDING_HOME,
+	normalizedEmail,
+} from "@everyfield/contracts/identity";
 import { Button, Field, Input } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
@@ -15,8 +21,16 @@ export const AFTER_SIGN_IN = LANDING_ROUTE;
 
 export type SignedIn = "pending_domain" | "active";
 
-export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; signedIn: SignedIn | null }) {
-	if (signedIn) return <SignedInState status={signedIn} returnTo={returnTo} />;
+export function SignInScreen({
+	returnTo,
+	signedIn,
+	invited = false,
+}: {
+	returnTo: string | null;
+	signedIn: SignedIn | null;
+	invited?: boolean;
+}) {
+	if (signedIn) return <SignedInState status={signedIn} returnTo={returnTo} invited={invited} />;
 	return (
 		<>
 			<AuthHeading title="Welcome back">{returnTo ? "Sign in to continue." : "Sign in to your church."}</AuthHeading>
@@ -28,8 +42,20 @@ export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; 
 	);
 }
 
-function SignedInState({ status, returnTo }: { status: SignedIn; returnTo: string | null }) {
+function SignedInState({ status, returnTo, invited }: { status: SignedIn; returnTo: string | null; invited: boolean }) {
 	const pending = status === "pending_domain";
+	if (pending && invited)
+		return (
+			<>
+				<AuthHeading title="You’re signed in">
+					Your account is ready. An invitation to join a church is waiting for you.
+				</AuthHeading>
+				<Button asChild variant="primary" className="mt-6 w-full">
+					<a href={INVITATION_OFFER}>See your invitation</a>
+				</Button>
+				<SessionActions className="mt-6" />
+			</>
+		);
 	return (
 		<>
 			<AuthHeading title="You’re signed in">
