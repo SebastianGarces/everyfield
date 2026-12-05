@@ -12,7 +12,8 @@ import type { MailTransport } from "@everyfield/domain/jobs";
 import { createResendTransport } from "../jobs/resend.ts";
 import type { Database } from "@everyfield/db/client";
 import { isTestDeployment } from "@everyfield/db/deployment";
-import { capture, captured, changeCaptured, isCaptureId } from "./capture.ts";
+import { capture, captured, changeCaptured, copySent, isCaptureId } from "@everyfield/domain/jobs";
+import { requestDatabase } from "../database.ts";
 import { settleCaptured } from "./settle.ts";
 import { parseJson } from "../platform/json.ts";
 import { logFailure } from "@everyfield/domain/log";
@@ -118,6 +119,7 @@ export type MailReady = {
 		optOutKeys: OptOutKeyRing | null;
 	};
 	apiKey: string | null;
+	outbox: Database;
 };
 
 type Outgoing = { to: string; subject: string; html: string; text: string; headers?: Readonly<Record<string, string>> };
@@ -162,6 +164,7 @@ export function mailReady(): MailReady | null {
 			optOutKeys: parseKeyRing(env.NOTIFICATION_OPT_OUT_KEYS),
 		},
 		apiKey,
+		outbox: requestDatabase(),
 	};
 }
 
@@ -170,13 +173,13 @@ export function queuedMailTransport(
 	request: typeof fetch = fetch,
 	environment: MailEnv = serverEnv(),
 ): MailTransport {
-	if (ready.apiKey) return createResendTransport(ready.apiKey, request, environment);
+	if (ready.apiKey) return createResendTransport(ready.apiKey, ready.outbox, request, environment);
 	return {
 		async send(payload, key) {
-			return { kind: "accepted", id: (await capture(payload, null, key)).id };
+			return { kind: "accepted", id: (await capture(ready.outbox, payload, null, key)).id };
 		},
 		async lookup(id) {
-			return (await captured(id)) ? { kind: "accepted", id } : { kind: "unknown" };
+			return (await captured(ready.outbox, id)) ? { kind: "accepted", id } : { kind: "unknown" };
 		},
 	};
 }
@@ -240,7 +243,7 @@ export function deliveryTransport(
 	async function change(id: string, movedTo: string | null, signal: AbortSignal): Promise<"done" | "sent" | "unknown"> {
 		if (isCaptureId(id)) {
 			if (silent) return "unknown";
-			return changeCaptured(id, movedTo);
+			return changeCaptured(ready.outbox, id, movedTo);
 		}
 		if (ready.apiKey === null) return "unknown";
 		try {
@@ -275,6 +278,15 @@ export function deliveryTransport(
 		const batch: Batch =
 			approved.length > 0 ? await postApproved(key, approved, scheduledAt, signal) : { outcome: "ids", ids: [] };
 		if (batch.outcome !== "ids") return batch;
+		await copySent(
+			ready.outbox,
+			environment,
+			approved.map((message, index) => ({
+				id: batch.ids[index] ?? null,
+				message: { from: ready.keys.from, ...message },
+			})),
+			scheduledAt,
+		);
 		let routed: Routed[];
 		try {
 			routed = await Promise.all(
@@ -284,6 +296,7 @@ export function deliveryTransport(
 						: {
 								sent: false,
 								capture: await capture(
+									ready.outbox,
 									{ from: ready.keys.from, ...message },
 									scheduledAt,
 									`${key}/${JSON.stringify(message)}`,

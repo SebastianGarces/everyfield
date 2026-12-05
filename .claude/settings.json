@@ -30,6 +30,17 @@
 			"Bash(git branch -d *)",
 			"Bash(git worktree remove*)",
 			"Bash(git worktree prune*)",
+			"Bash(vercel*)",
+			"Bash(npx vercel*)",
+			"Bash(docker run*postgres*)",
+			"Bash(docker run*pgvector*)",
+			"Bash(pkill*)",
+			"Bash(killall*)",
+			"Bash(drizzle-kit*)",
+			"Bash(*/drizzle-kit*)",
+			"Bash(npx *drizzle-kit*)",
+			"Bash(pnpm *drizzle-kit*)",
+			"Bash(corepack pnpm *drizzle-kit*)",
 			"Read(./**/.env*)",
 			"Read(~/Library/Application Support/everyfield-actionable-watch/**)"
 		]

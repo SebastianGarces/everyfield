@@ -6,6 +6,7 @@ import { sql, type SQL } from "../../../packages/db/src/query.ts";
 import { notificationCategory, notificationChannels } from "../../../packages/contracts/src/settings/values.ts";
 import { fixture } from "../identity/invitations-support.mts";
 import { resendRecorder } from "./resend-recorder.mts";
+import { unusedOutbox } from "../../support/unused-outbox.mts";
 import { queuedMailTransport } from "../../../apps/web/src/server/mail/transport.ts";
 import { createMailService, runDueMail } from "../../../packages/domain/src/jobs/mail.ts";
 import { scheduledJobs } from "../../../apps/web/src/server/jobs/scheduled.ts";
@@ -43,6 +44,7 @@ test("AC:CASE-NTF-013 the scheduled runner hands a seat and a residency invitati
 					optOutKeys: null,
 				},
 				apiKey: "re_test_key",
+				outbox: unusedOutbox,
 			},
 			resend.fetch,
 			{ VERCEL_ENV: "production" },

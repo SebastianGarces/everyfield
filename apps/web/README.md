@@ -25,14 +25,13 @@ never a value. To recover, set or correct the named keys and start it again
 - `IDENTITY_MAIL_KEY`: 64 lowercase hex characters; encrypts stored mail payloads.
 - `IDENTITY_ADDRESS_KEY`: 64 lowercase hex characters; keys the hash that matches email addresses.
 - `IDENTITY_MAIL_FROM`: the sender address for product mail, a bare address with no display name.
-- `RESEND_API_KEY`: Resend send permission. Without it, mail outside production is captured to the dev outbox.
+- `RESEND_API_KEY`: Resend send permission. Without it, mail outside production is only captured. Outside production every mail, sent or captured, is also recorded in the database and listed at `/api/dev/outbox`.
 - `RESEND_WEBHOOK_SECRET`: verifies Resend delivery webhooks at `/api/webhooks/resend`.
 - `NOTIFICATION_OPT_OUT_KEYS`: the key ring that seals email opt-out and unsubscribe links.
 - `CRON_SECRET`: the bearer secret both scheduled routes require, `/api/cron/access-retention` and `/api/cron/jobs`
   (see Scheduled routes). Set it in the Vercel Production environment: Vercel runs cron there only, not on previews
   (`docs/runbooks/qa-preview.md`).
 - `PLATFORM_PROOF_SECRET`: outside production only, turns on proof mode for a request sending it in `x-platform-proof`.
-- `EVERYFIELD_DEV_OUTBOX`: optional folder for captured dev mail; defaults to a folder under the system temp dir.
 
 Set by the platform, read but never configured here: `VERCEL`, `VERCEL_ENV`, `NODE_ENV`, `NEXT_RUNTIME`, `PGOPTIONS`.
 

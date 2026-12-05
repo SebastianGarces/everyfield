@@ -12,6 +12,16 @@ export {
 } from "./feedback-publication.ts";
 export { runDuePurges } from "./lifecycle-purge.ts";
 export {
+	capture,
+	captured,
+	changeCaptured,
+	copySent,
+	isCaptureId,
+	listOutbox,
+	outboxHtml,
+	type OutboxEntry,
+} from "./outbox.ts";
+export {
 	addressSuppressed,
 	claimUnknownMail,
 	createMailService,
