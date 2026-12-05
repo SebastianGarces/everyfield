@@ -232,35 +232,40 @@ export const setup: Pick<OnboardingProducer<Tx>, "answerLead" | "declareJourney"
 				cx = await begin(tx, ctx, a.account.id, "onboarding.declareJourney", q);
 			if (cx.kind === "replay") return c.journeyResult.parse(cx.value);
 			revision(q.expectedRevision, a.plant.revision);
-			if (q.input.launch.answer === "planned" && !plausibleLaunchDate(q.input.launch.date)) deny("invalid_input");
-			if (q.input.journey.answer === "existing") {
+			const { journey: journeyIn, launch: launchIn } = q.input;
+			if (launchIn?.answer === "planned" && !plausibleLaunchDate(launchIn.date)) deny("invalid_input");
+			if (journeyIn?.answer === "existing") {
 				const { rows } = await tx.execute(sql`WITH src AS (SELECT id,phase FROM plant WHERE id=${a.plant.id}::uuid),
- ${declaration(sql`src`, q.input.journey.phase, cx.id)},
+ ${declaration(sql`src`, journeyIn.phase, cx.id)},
  moved AS (UPDATE plant p SET phase=d.to_phase FROM declared d WHERE p.id=d.plant_id) SELECT d.id FROM declared d`);
 				if (!rows[0]) deny("already_declared");
 				await event(tx, cx, z.uuid().parse(rows[0].id), "phase.declared", "declaration");
 			}
 			const [schedule] = await tx.select().from(t.launch).where(eq(t.launch.plant_id, a.plant.id)).for("update");
 			let written: { revision: string } | undefined;
-			if (q.input.launch.answer === "planned") {
-				revision(q.input.launch.expectedScheduleRevision, schedule?.revision ?? "1");
+			if (launchIn?.answer === "planned") {
+				revision(launchIn.expectedScheduleRevision, schedule?.revision ?? "1");
 				if (schedule?.status === "completed") deny("conflict");
 				[written] = await tx
 					.insert(t.launch)
-					.values({ plant_id: a.plant.id, target_date: q.input.launch.date, status: "scheduled" })
+					.values({ plant_id: a.plant.id, target_date: launchIn.date, status: "scheduled" })
 					.onConflictDoUpdate({
 						target: t.launch.plant_id,
-						set: { target_date: q.input.launch.date, status: "scheduled", revision: sql`${t.launch.revision}+1` },
+						set: { target_date: launchIn.date, status: "scheduled", revision: sql`${t.launch.revision}+1` },
 					})
 					.returning({ revision: t.launch.revision });
 				await event(tx, cx, a.plant.id, "launch.changed");
 			}
 			const plant = await bump(tx, a.plant.id, {
-				journey_answer: q.input.journey.answer,
-				launch_answer: q.input.launch.answer,
+				...(journeyIn ? { journey_answer: journeyIn.answer } : {}),
+				...(launchIn ? { launch_answer: launchIn.answer } : {}),
 			});
-			const journey = savedJourney.parse({ status: "saved", value: q.input.journey, savedAt: plant.at }),
-				launch = savedLaunch.parse({ status: "saved", value: q.input.launch, savedAt: plant.at });
+			const journey = savedJourney.parse(
+					journeyIn ? { status: "saved", value: journeyIn, savedAt: plant.at } : (a.setup.journey ?? pending),
+				),
+				launch = savedLaunch.parse(
+					launchIn ? { status: "saved", value: launchIn, savedAt: plant.at } : (a.setup.launch ?? pending),
+				);
 			await tx.update(t.onboarding_setup).set({ journey, launch }).where(eq(t.onboarding_setup.plant_id, a.plant.id));
 			await event(tx, cx, a.plant.id, "attestation.recorded");
 			return finish(tx, cx, c.journeyResult, () => ({
@@ -269,8 +274,7 @@ export const setup: Pick<OnboardingProducer<Tx>, "answerLead" | "declareJourney"
 				currentPhase: plant.phase,
 				journey,
 				launch,
-				scheduledLaunchDate:
-					q.input.launch.answer === "planned" ? q.input.launch.date : (schedule?.target_date ?? null),
+				scheduledLaunchDate: launchIn?.answer === "planned" ? launchIn.date : (schedule?.target_date ?? null),
 				scheduleRevision: written?.revision ?? schedule?.revision ?? "1",
 			}));
 		});
