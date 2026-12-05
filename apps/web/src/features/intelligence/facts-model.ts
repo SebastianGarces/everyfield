@@ -147,7 +147,10 @@ export function contactDetail(c: Contact): string[] {
 	const lines = [
 		`Of ${counted(n.total, "committed person", "committed people")}: ${n.recent} contacted in the last ${counted(c.recentDays, "day")}, ${n.older} longer ago, ${n.none} with no contact on record.`,
 	];
-	if (n.unclear) lines.push(`${n.unclear} with a contact dated later than this reading ${countWord(n.unclear, "is", "are")} not counted.`);
+	if (n.unclear)
+		lines.push(
+			`${n.unclear} with a contact dated later than this reading ${countWord(n.unclear, "is", "are")} not counted.`,
+		);
 	return lines;
 }
 

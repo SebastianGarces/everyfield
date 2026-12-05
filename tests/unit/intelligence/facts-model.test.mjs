@@ -76,7 +76,11 @@ test("AC:PI-TASK-CONTACT-001 AC:B01-002 AC:B01-020 follow-ups, coverage and trai
 });
 
 test("AC:PI-CASE-002 the source reading lists each recorded source with its count, Unknown apart, and the total", () => {
-	const s = { cohort: "live_people", total: 7, counts: { partner_church: 2, personal_referral: 1, other: 1, unknown: 3 } };
+	const s = {
+		cohort: "live_people",
+		total: 7,
+		counts: { partner_church: 2, personal_referral: 1, other: 1, unknown: 3 },
+	};
 	assert.deepEqual(
 		sourceRows(s).map((r) => [r.label, r.count]),
 		[

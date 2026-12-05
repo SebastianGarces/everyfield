@@ -37,8 +37,14 @@ test("AC:ASMT-005 a newer run that is pending or failed is its own line, and the
 		newestText({ state: "preparing", retryAt: null, grounding: null, cause: null }, true),
 		/being prepared\. The assessment below is still the latest complete one\./,
 	);
-	assert.match(newestText({ state: "failed", retryAt: null, grounding: "grounded", cause: "saving" }, true), /couldn't be finished/);
-	assert.match(newestText({ state: "needs_review", retryAt: null, grounding: "grounded", cause: "saving" }, true), /Everyfield team/);
+	assert.match(
+		newestText({ state: "failed", retryAt: null, grounding: "grounded", cause: "saving" }, true),
+		/couldn't be finished/,
+	);
+	assert.match(
+		newestText({ state: "needs_review", retryAt: null, grounding: "grounded", cause: "saving" }, true),
+		/Everyfield team/,
+	);
 });
 
 test("INV-freshness: a refresh that failed says so plainly and never claims a new assessment was requested", () => {

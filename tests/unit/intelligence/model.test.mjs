@@ -116,7 +116,9 @@ test("BUG-58bc5acb8: weekStartIn is the Monday of the week that holds the instan
 const STRUGGLING = { ...STEADY, pace: "struggling" };
 test("AC:PI-CARE-002 three adjacent hard weeks in one area show the support question; a Steady or missing week breaks it; an ended run is dated, never current", () => {
 	const weeks = (...answers) =>
-		answers.map((a, i) => week(answers.length - i, ["2026-10-26", "2026-10-19", "2026-10-12", "2026-10-05"][i], a, [], i === 0));
+		answers.map((a, i) =>
+			week(answers.length - i, ["2026-10-26", "2026-10-19", "2026-10-12", "2026-10-05"][i], a, [], i === 0),
+		);
 	const current = supportNote(weeks(STRAINED, STRUGGLING, STRAINED, STEADY));
 	assert.deepEqual(current, {
 		current: true,
@@ -126,10 +128,13 @@ test("AC:PI-CARE-002 three adjacent hard weeks in one area show the support ques
 	assert.equal(supportNote(weeks(STRAINED, STEADY, STRAINED, STRAINED)), null);
 	assert.equal(supportNote(weeks(STRAINED, null, STRAINED, STRAINED)), null);
 	const ended = supportNote(weeks(STEADY, STRAINED, STRAINED, STRAINED));
-	assert.deepEqual([ended.current, ended.body], [
-		false,
-		"Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of Oct 19. That run has ended.",
-	]);
+	assert.deepEqual(
+		[ended.current, ended.body],
+		[
+			false,
+			"Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of Oct 19. That run has ended.",
+		],
+	);
 	assert.doesNotMatch(ended.title, /talk with someone/);
 });
 
