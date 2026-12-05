@@ -145,9 +145,11 @@ export function shellNav(viewer: NavViewer): RailNav {
 		};
 	if (viewer.context === "account")
 		return { main: viewer.residencyLinked ? [MY_RESIDENCY, WIKI] : [WIKI], pages: [DOCUMENTS], guide: true };
+	if (viewer.role === "member")
+		return { main: [OVERVIEW, PEOPLE, MEETINGS, TASKS, MINISTRIES, WIKI], pages: [LAUNCH, DOCUMENTS], guide: true };
 	return {
 		main: [OVERVIEW, PEOPLE, MEETINGS, MESSAGES, TASKS, MINISTRIES, WIKI],
-		pages: viewer.role === "member" ? [LAUNCH, DOCUMENTS] : [LAUNCH, INTELLIGENCE, DOCUMENTS],
+		pages: [LAUNCH, INTELLIGENCE, DOCUMENTS],
 		guide: true,
 	};
 }

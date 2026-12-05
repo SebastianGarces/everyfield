@@ -311,7 +311,7 @@ async function checkAfter(c: Case, who: EvryActor) {
 const alexId = async () =>
 	(await rows<{ id: string }>(sql`SELECT person_id AS id FROM contact_outcome WHERE id=${ALEX_CALL}`))[0]!.id;
 
-test("INV-communication-catalog: the recorded suites offer the eight tools, a Member is offered the four meeting and delivery reads and correctContactLog, never teams, recipients or template removal", async () => {
+test("INV-communication-catalog: the recorded suites offer the eight tools, a Member is offered its own address and correctContactLog, never message history, delivery, teams, recipients or template removal", async () => {
 	for (const op of TOOLS) assert.equal(RECORDED(op), true, op);
 	const offered = (who: EvryActor) => {
 		const catalog = readCatalog(who);
@@ -323,15 +323,12 @@ test("INV-communication-catalog: the recorded suites offer the eight tools, a Me
 	const owner = offered(await actorOf("owner"));
 	for (const op of TOOLS) assert.ok(owner.includes(op), `owner ${op}`);
 	const member = offered(await actorOf("member"));
+	for (const op of ["mail.suppression.listForSelf", "communication.correctContactLog"])
+		assert.ok(member.includes(op), `member ${op}`);
 	for (const op of [
 		"communication.forMeeting",
 		"communication.meetingRecipientTracking",
 		"communication.deliveryTotals",
-		"mail.suppression.listForSelf",
-		"communication.correctContactLog",
-	])
-		assert.ok(member.includes(op), `member ${op}`);
-	for (const op of [
 		"communication.listAudienceTeams",
 		"communication.searchRecipients",
 		"communication.templates.archiveOrDelete",

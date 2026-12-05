@@ -305,7 +305,7 @@ test("AC:INH-COMMUNICATION-05 the preview of an invitation to three prospects sh
 	const told = await c.foreign(said, play.slice(2), {
 		secrets: ["alex@example.test", "casey@example.test", "Our invitation"],
 	});
-	assert.equal(told.replies[0].total, 0, "no recipient of the other church exists for the caller");
+	assert.equal(told.replies[0].error, "not_offered", "the other church's Member is not offered the preview");
 	assert.deepEqual(
 		[(await messages(c)).length, (await mails(c)).length],
 		[refusedCase.domain_writes, refusedCase.provider_effects],

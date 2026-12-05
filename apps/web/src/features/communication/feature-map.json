@@ -11,7 +11,7 @@
 			"reach": [
 				{
 					"rail": "Messages",
-					"personas": ["owner", "admin", "member", "discovery", "resident"]
+					"personas": ["owner", "admin", "discovery", "resident"]
 				},
 				{
 					"link": "/communication?message={communicationId}",
@@ -23,7 +23,7 @@
 			"personas": {
 				"owner": "write",
 				"admin": "write",
-				"member": "read",
+				"member": "none",
 				"triage": "none",
 				"visitor": "none",
 				"discovery": "read",
@@ -62,7 +62,14 @@
 					},
 					"expect": [
 						{
-							"text": "You can read messages. An Owner or Admin writes, schedules, and saves a follow-up."
+							"role": "heading",
+							"name": "Your seat can't see Messages"
+						},
+						{
+							"absent": {
+								"role": "heading",
+								"name": "History"
+							}
 						},
 						{
 							"absent": {
@@ -558,7 +565,7 @@
 			"personas": {
 				"owner": "write",
 				"admin": "write",
-				"member": "read"
+				"member": "none"
 			},
 			"states": [
 				{

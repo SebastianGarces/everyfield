@@ -60,12 +60,15 @@ const canStillGoOut = sql.raw(
 export const untouchedMail = (message: string) =>
 	`(SELECT count(*)::int FROM mail m WHERE ${holding(message)} AND m.cancel_requested_at IS NULL)`;
 
+const live = (actor: EvryActor) =>
+	liveRead({ session: actor.session, owner: actor.owner, seatId: actor.seatId ?? undefined }, true);
+
 export const listMessages: ReadAdapter<z.infer<typeof listInput>> = {
 	operation: "communication.list",
 	description:
 		"Find this church's email drafts and scheduled messages by subject words, state or send date. Each row has the message id, subject, state and send time in the church's time zone.",
 	input: listInput,
-	allowed: inPlant,
+	allowed: ownerOrAdmin,
 	async invoke(tx: Transaction, actor: EvryActor, input): Promise<SourceResult> {
 		const limit = input.limit ?? 20;
 		const words = input.subject ? `%${input.subject.replace(/[\\%_]/g, "\\$&")}%` : null;
@@ -76,7 +79,7 @@ export const listMessages: ReadAdapter<z.infer<typeof listInput>> = {
 				${held} AS held
 			FROM communication c JOIN plant pl ON pl.id=c.plant_id
 			WHERE c.plant_id=${actor.owner.id}::uuid AND c.state IN ('draft','scheduled') AND ${canStillGoOut}
-				AND ${liveRead({ session: actor.session, owner: actor.owner, seatId: actor.seatId ?? undefined })}
+				AND ${live(actor)}
 				AND (${input.state ?? null}::text IS NULL OR c.state=${input.state ?? null})
 				AND (${words}::text IS NULL OR c.subject ILIKE ${words} ESCAPE '\\')
 				AND (${input.sendOn ?? null}::text IS NULL OR to_char(c.scheduled_at AT TIME ZONE pl.timezone,'YYYY-MM-DD')=${input.sendOn ?? null})
@@ -107,8 +110,6 @@ export const listMessages: ReadAdapter<z.infer<typeof listInput>> = {
 	},
 };
 
-const live = (actor: EvryActor) =>
-	liveRead({ session: actor.session, owner: actor.owner, seatId: actor.seatId ?? undefined });
 const local = (at: string, zone = "pl.timezone") => `to_char((${at}) AT TIME ZONE ${zone},'Dy YYYY-MM-DD HH24:MI')`;
 
 const RESULT = `CASE WHEN m.refusal='unsubscribed' THEN 'unsubscribed'
@@ -178,7 +179,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 	description:
 		"Check an email you have drafted (subject and body) before it is saved or sent: exactly who its audience reaches. Each person row says leftOut: null when they get it, or why they are left out (no_address, unsubscribed, duplicate_address); the left-out come first: name every one of them with their reason in your answer, however large the audience. When the email is about a meeting, meetingWords or meetingOn also returns the church's matching meetings, upcoming ones soonest first, then past ones latest first: the email is about the first one unless the user named another, so name it without asking which. Saves and sends nothing.",
 	input: previewInput,
-	allowed: inPlant,
+	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input, _native, _loaded, mail): Promise<SourceResult> {
 		const plant = actor.owner.id;
 		const words = meetingPatterns(input.meetingWords);
@@ -269,7 +270,7 @@ export const getMessage: ReadAdapter<z.infer<typeof getInput>> = {
 	description:
 		"What happened to one email: by id, or else the most recent email handed to the email service whose subject matches. Each recipient row has result: waiting (held for its send time), checking (the email service has not answered, so it may or may not have gone), sent (accepted, delivery not confirmed yet), delivered, opened, bounced, failed, cancelled or unsubscribed. Never call an email delivered before its result says delivered.",
 	input: getInput,
-	allowed: inPlant,
+	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const words = input.subject ? `%${input.subject.replace(/[\\%_]/g, "\\$&")}%` : null;
 		const r = await tx.execute(sql`
@@ -352,7 +353,7 @@ export const getDraft: ReadAdapter<z.infer<typeof draftInput>> = {
 	description:
 		"Read back one email's subject and full body as Messages holds it, by its id from communication.list. A long body comes in parts: when next is not null, read that page too before saying you read it all, or say how many parts are left",
 	input: draftInput,
-	allowed: inPlant,
+	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const reply = await communicationWriter.getDraft(tx, actor.authority, { id: input.communicationId });
 		if (reply.status !== "ok") {
@@ -399,7 +400,7 @@ export const forPerson: ReadAdapter<z.infer<typeof forPersonInput>> = {
 	description:
 		"The emails Messages sent one person, newest first, each with that person's result (sent, delivered, opened, bounced, failed, checking). Use it whenever someone asks whether a person or household was called, emailed or contacted: list their emails by subject, apart from calls. Calls, visits and other recorded contacts are not in it, and an email is never one. An opened result does not mean they will come or that anyone talked to them: say so. With no personId: the live people in this church that no email has gone out to.",
 	input: forPersonInput,
-	allowed: inPlant,
+	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const limit = input.limit ?? 20;
 		const plant = actor.owner.id;
@@ -660,7 +661,7 @@ export const forMeeting: ReadAdapter<MeetingInput> = {
 	description:
 		"The emails Messages holds about one meeting: by meetingId, or the church's matching meeting from meetingWords or meetingOn (the meeting matching the most words, then one that has emails, then upcoming soonest, then past latest). The first row is the meeting; each email row has its subject, state (draft, scheduled, sending, sent, cancelled, failed and the like) and its send time in the church's time zone. Emails about other meetings are not in it. A sent state is not a confirmed delivery.",
 	input: meetingInput,
-	allowed: inPlant,
+	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const meeting = await findMeeting(tx, actor, input, HAS_EMAILS);
 		if (!meeting) return notFound("communication.forMeeting", [NO_MEETING]);
@@ -704,7 +705,7 @@ export const meetingRecipientTracking: ReadAdapter<MeetingInput> = {
 	description:
 		"Who the emails about one meeting went to (its invitation and the rest), found like communication.forMeeting, and each person's latest result: waiting (held for its send time), checking (the email service has not answered, so it may or may not have gone), sent (accepted, delivery not confirmed yet), delivered, opened, bounced, failed, cancelled or unsubscribed. Never call one delivered before its result says delivered, and say what an open does not prove.",
 	input: meetingInput,
-	allowed: inPlant,
+	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const meeting = await findMeeting(tx, actor, input, HAS_RECIPIENTS);
 		if (!meeting) return notFound("communication.meetingRecipientTracking", [NO_MEETING]);
@@ -757,7 +758,7 @@ export const deliveryTotals: ReadAdapter<z.infer<typeof totalsInput>> = {
 	description:
 		"How one email did, as counts: by id, or else the most recent email handed to the email service whose subject matches (leave both out for the latest one). sent counts every recipient the email service accepted, delivered only those it confirmed delivered, so never call sent delivered; deliveryNotConfirmed is the difference. opened, bounced, failed, unsubscribed and stillChecking (the email service has not answered yet) follow, with asOf: the time the counts were read, in the church's time zone. Say how many recipients it had, give every count that isn't zero and say what an open does not prove.",
 	input: totalsInput,
-	allowed: inPlant,
+	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const words = input.subject ? `%${input.subject.replace(/[\\%_]/g, "\\$&")}%` : null;
 		const found = await tx.execute(sql`

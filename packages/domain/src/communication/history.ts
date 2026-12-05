@@ -246,7 +246,7 @@ async function readPage(
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT ${found} AS found,
 					CASE WHEN ${found} THEN jsonb_build_object(
 						'asOf', ${stamp(sql`clock_timestamp()`)},
@@ -318,7 +318,7 @@ export async function listForPerson(tx: Tx, authority: RequestActor, request: un
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT
 					EXISTS (SELECT 1 FROM person parent WHERE parent.id = ${input.personId}::uuid AND parent.tenant_id = ${reader.plantId}::uuid) AS found,
 					CASE WHEN EXISTS (SELECT 1 FROM person parent WHERE parent.id = ${input.personId}::uuid AND parent.tenant_id = ${reader.plantId}::uuid)
@@ -407,7 +407,7 @@ export async function getDeliveryTotals(tx: Tx, authority: RequestActor, request
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT (c.id IS NOT NULL) AS found,
 					CASE WHEN c.id IS NULL THEN NULL ELSE jsonb_build_object(
 						'state', ${hubState(reader.plantId)},
@@ -503,7 +503,7 @@ export async function getDetail(tx: Tx, authority: RequestActor, request: unknow
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT (c.id IS NOT NULL) AS found,
 					CASE WHEN c.id IS NULL THEN NULL ELSE jsonb_build_object(
 						'id', c.id, 'revision', c.revision::text, 'state', c.state, 'subject', c.subject,
@@ -574,7 +574,7 @@ export async function listHistoryRecipients(tx: Tx, authority: RequestActor, req
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT
 					EXISTS (SELECT 1 FROM communication c WHERE c.id = ${input.communicationId}::uuid AND c.plant_id = ${reader.plantId}::uuid) AS found,
 					coalesce((
@@ -633,7 +633,7 @@ export async function listMeetingTracking(tx: Tx, authority: RequestActor, reque
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT
 					EXISTS (SELECT 1 FROM meeting parent WHERE parent.id = ${input.meetingId}::uuid AND parent.plant_id = ${reader.plantId}::uuid) AS found,
 					coalesce((
@@ -669,7 +669,7 @@ export async function getExecutionResult(tx: Tx, authority: RequestActor, reques
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT (c.id IS NOT NULL) AS found,
 					CASE WHEN c.id IS NULL THEN NULL ELSE jsonb_build_object(
 						'accepted', (SELECT count(*)::int FROM mail m WHERE ${mailOn(reader.plantId)} AND ${bucket} = 'accepted'),

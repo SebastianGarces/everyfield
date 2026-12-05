@@ -51,3 +51,12 @@ test("a Discovery planter has a home, the Wiki and Documents, and sees the churc
 		"/my-discovery",
 	);
 });
+
+test("Messages shows in the church nav for an Owner and an Admin, and not for a Member", () => {
+	assert.ok(labels({ context: "plant", role: "owner" }).links.includes("Messages"));
+	assert.ok(labels({ context: "plant", role: "admin" }).links.includes("Messages"));
+	assert.deepEqual(labels({ context: "plant", role: "member" }), {
+		links: ["Overview", "People", "Meetings", "Tasks", "Ministries", "Wiki", "Launch", "Documents"],
+		guide: true,
+	});
+});

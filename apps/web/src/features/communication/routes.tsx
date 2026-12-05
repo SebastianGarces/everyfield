@@ -14,7 +14,21 @@ import { communicationViewer, isReviewedFollowUp, loadCommunicationPage, type Vi
 async function gate(returnTo: SitePath, title: string): Promise<{ viewer: Viewer } | { blocked: ReactNode }> {
 	const seat = await communicationViewer();
 	if (seat.signedOut) signIn(returnTo);
-	if (seat.viewer) return { viewer: seat.viewer };
+	if (seat.viewer && canWrite(seat.viewer)) return { viewer: seat.viewer };
+	if (seat.viewer)
+		return {
+			blocked: (
+				<>
+					<PageHeader size="xl" title={title} />
+					<Card>
+						<StatePanel tone="lock" icon={LockKeyIcon} title="Your seat can't see Messages" headingLevel="h2">
+							Your Member seat does not include the church&apos;s messages, their recipients or drafts. Ask an Owner or
+							Admin if you need one.
+						</StatePanel>
+					</Card>
+				</>
+			),
+		};
 	return {
 		blocked: (
 			<>

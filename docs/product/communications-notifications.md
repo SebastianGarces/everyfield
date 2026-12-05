@@ -43,7 +43,7 @@ Signed webhook handling verifies raw body, signature and timestamp before lookup
 | COM-011 interface | Communication log projects the explicit typed task/follow-up outcome and occurrence/correction receipt from Meetings/Tasks. Only confirmed contact refreshes contact freshness. Completion, attempted no contact, administrative work and no-longer-needed remain distinct; no provider-send claim. The producer and semantic cases are owned by Meetings and follow-up. |
 | COM-012 | Native save/reload/edit/delete incomplete draft uses existing communication aggregate, revision and history. Native reviewed immediate send and provider scheduling implement the following contract. SMS, inbound email, beyond-window/custom scheduling and recurring services are excluded. |
 
-Owner/Admin share routine communication administration. Current plant read capability permits authorized history/templates/audience reads; no arbitrary actor/tenant/address is accepted as authority. Public RSVP capability is deliberately narrower than a session. Token secrets never enter Evry arguments, citations, feedback, logs or general histories.
+Owner/Admin share routine communication administration. Only a current Owner or Admin of the church plant reads Messages history, message detail, recipients and their addresses, person and meeting message lists, delivery tracking and totals, and drafts; Messages and its nav item are absent for every other seat. Templates and the reader's own address suppression stay open to every seat. No arbitrary actor/tenant/address is accepted as authority. Public RSVP capability is deliberately narrower than a session. Token secrets never enter Evry arguments, citations, feedback, logs or general histories.
 
 ## Drafts and provider scheduling
 

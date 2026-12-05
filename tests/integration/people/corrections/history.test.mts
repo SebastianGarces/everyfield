@@ -455,7 +455,8 @@ test("AC:TARGET-PPL-021 a person's tabs count them once across two roles, date t
 		];
 	};
 	const delivered = [["Welcome Alex", "sent", 1]];
-	for (const who of ["owner", "member"] as const) assert.deepEqual(await contact(alex, who), [delivered, null, 0]);
+	assert.deepEqual(await contact(alex), [delivered, null, 0]);
+	assert.equal((await messages(alex, "member")).status, "refused");
 	const spoke = await outcome(alex);
 	const [at] = await rows<{ at: string }>(
 		sql`SELECT to_char(occurred_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at FROM contact_outcome WHERE id=${spoke}`,
