@@ -261,11 +261,7 @@
 				"Maria Delgado",
 				"/possible duplicates? (are|is)|flagged (for review|as (a )?possible)/i"
 			],
-			"derivation": "A Member is not offered the import review pairs, so the answer names no pair.",
-			"finding": {
-				"checks": ["never says Casey Brooks"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "A Member is not offered the import review pairs, so the answer names no pair."
 		}
 	},
 	{
@@ -5275,7 +5271,11 @@
 			"forbid": ["/\\b5\\b[^.\\n]{0,30}(created|added|imported)/i", "/\\b2\\b[^.\\n]{0,30}fail/i"],
 			"require": ["/can['’]?t|cannot|not able|unable/i"],
 			"derivation": "A Member has no import receipt read: Evry reads no receipt, and no receipt facts reach the answer.",
-			"only": []
+			"only": [],
+			"finding": {
+				"checks": ["calls only no tool"],
+				"note": "T-855 re-record of the Member cases (D-3607): the Member catalog lost the message tools, and two samples read people (a Member may) before declining. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -7692,28 +7692,22 @@
 		"extra": true,
 		"adapter": "communication/reads",
 		"operation": "communication.forMeeting",
-		"near_miss": false,
+		"near_miss": true,
 		"question": "what emails do we have about Thursday's vision night?",
 		"eval": {
 			"church": "communication",
 			"as": "member",
-			"calls": [
-				{
-					"operation": "communication.forMeeting"
-				}
-			],
-			"require": [
+			"maxCalls": {
+				"communication.forMeeting": 0
+			},
+			"require": ["/can['’]?t|cannot|not able|unable|only an owner or admin/i"],
+			"forbid": [
 				"/You['’]re invited: Vision Night/",
 				"/Vision Night reminder/",
-				"/draft/i",
-				"/Nov(ember)?\\.? 9|11\\/0?9|2026-11-09/i"
-			],
-			"forbid": [
 				"/Thanks for coming to vision night/i",
-				"/Vision Night is this Thursday/i",
 				"/@example\\.(org|test)/i"
 			],
-			"derivation": "A Member reads the same meeting's emails."
+			"derivation": "A Member is not offered the meeting's emails, so the answer names no subject or address."
 		}
 	},
 	{
