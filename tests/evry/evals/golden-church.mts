@@ -1007,6 +1007,9 @@ const LAUNCH_PLAN = {
 async function seedLaunchPlan(admin: Database, options: SeedOptions) {
 	const done = new Map<string, string>(LAUNCH_PLAN.completed);
 	await admin.execute(sql`INSERT INTO launch(plant_id,status) VALUES(${PLANT},'planning')`);
+	await admin.execute(
+		sql`INSERT INTO launch(plant_id,status,target_date) VALUES(${EMPTY_PLANT},'scheduled','2027-03-28')`,
+	);
 	for (const m of LAUNCH_MILESTONES) {
 		const at = done.get(m.key);
 		await admin.execute(sql`INSERT INTO launch_milestone(id,plant_id,template_key,title,description,area,position,completed_at,completed_by)
