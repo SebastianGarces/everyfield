@@ -90,24 +90,29 @@ export const skippedFill = (lead: Resume["lead"]) =>
 		: null;
 export const finished = (r: Resume) => r.completion.status === "completed";
 
-export function stepDone(key: StepKey, r: Resume): boolean {
+export type StepStatus = "done" | "skipped" | "todo";
+const answered = (answer: string | null): StepStatus =>
+	answer === null ? "todo" : answer === "skip" ? "skipped" : "done";
+export function stepStatus(key: StepKey, r: Resume): StepStatus {
 	switch (key) {
 		case "church":
-			return true;
+			return "done";
 		case "journey":
-			return r.journey.status === "saved";
+			return answered(r.journey.status === "saved" ? r.journey.value.answer : null);
 		case "launch":
-			return r.launch.status === "saved";
+			return answered(r.launch.status === "saved" ? r.launch.value.answer : null);
 		case "team":
-			return r.lead.answer !== "pending";
+			return answered(r.lead.answer === "pending" ? null : r.lead.answer);
 		case "finish":
-			return finished(r);
+			return finished(r) ? "done" : "todo";
 	}
 }
+const stepDone = (key: StepKey, r: Resume) => stepStatus(key, r) !== "todo";
 
 function resumeStep(r: Resume): StepKey {
 	if (finished(r)) return "finish";
-	if (!stepDone("journey", r) || !stepDone("launch", r)) return "journey";
+	if (!stepDone("journey", r)) return "journey";
+	if (!stepDone("launch", r)) return "launch";
 	if (!stepDone("team", r)) return "team";
 	return "finish";
 }
@@ -225,12 +230,15 @@ function expectedRevision(entry: Entry, op: Op): string | null {
 	return entry.kind === "plant" ? entry.resume.revision : null;
 }
 
-function locked(entry: Entry, op: Op): boolean {
+const carriesJourney = (input: unknown) => typeof input === "object" && input !== null && "journey" in input;
+
+function locked(entry: Entry, op: Op, input: unknown): boolean {
 	if (op === "createPlant") return entry.kind !== "start" || entry.offer === "discovery";
 	if (op === "createDiscovery") return entry.kind !== "start" || entry.offer === "planter";
 	if (op === "convertDiscovery") return entry.kind !== "discovery";
 	if (entry.kind !== "plant") return true;
-	if (op === "declareJourney") return journeyLocked(entry.resume);
+	if (op === "declareJourney")
+		return journeyLocked(entry.resume) && (carriesJourney(input) || entry.resume.launch.status === "saved");
 	if (op === "answerLead") return leadLocked(entry.resume);
 	return finished(entry.resume);
 }
@@ -242,7 +250,7 @@ export function begin(
 	newKey: () => string,
 ): { state: State; send: Command } | { state: State; hold: Hold } {
 	if (state.pending) return { state, hold: "busy" };
-	if (locked(state.entry, op)) return { state, hold: "locked" };
+	if (locked(state.entry, op, input)) return { state, hold: "locked" };
 	const revision = expectedRevision(state.entry, op);
 	if (revision === null) return { state, hold: "unavailable" };
 	const digest = stable({ op, input, revision });
@@ -312,12 +320,13 @@ export function settle(state: State, s: Settled, fresh: Entry | null): State {
 				scheduledLaunchDate: v.scheduledLaunchDate,
 				scheduleRevision: v.scheduleRevision,
 			};
+			const fromJourney = state.view === "journey";
 			const next = {
 				...done,
 				entry: { ...state.entry, resume },
-				drafts: { ...done.drafts, journey: null, launch: null },
+				drafts: { ...done.drafts, journey: null, launch: fromJourney ? done.drafts.launch : null },
 			};
-			return { ...next, view: stepDone("team", resume) ? "finish" : "team" };
+			return { ...next, view: fromJourney ? "launch" : stepDone("team", resume) ? "finish" : "team" };
 		}
 		case "answerLead": {
 			if (state.entry.kind !== "plant") return done;
@@ -344,6 +353,23 @@ export function setView(state: State, view: StepKey): State {
 }
 export function editDrafts(state: State, patch: Partial<Drafts>): State {
 	return { ...state, drafts: { ...state.drafts, ...patch } };
+}
+
+export function phaseLine(journey: JourneyDraft | null, currentPhase: number): { phase: number; note: string } {
+	if (journey?.answer !== "existing") {
+		const note =
+			journey?.answer === "unsure"
+				? "You weren’t sure yet. Nothing declared."
+				: journey?.answer === "discerning"
+					? "Still discerning. Nothing declared."
+					: "Where the church started. Nothing declared.";
+		return { phase: currentPhase, note };
+	}
+	if (journey.phase === currentPhase) return { phase: journey.phase, note: "Declared at setup." };
+	return {
+		phase: journey.phase,
+		note: `Declared at setup. Now Phase ${currentPhase}, ${PHASES[currentPhase]?.name ?? ""}.`,
+	};
 }
 
 export type Missing = { key: "journey" | "launch" | "lead" | "people" | "reading" | "values"; label: string };

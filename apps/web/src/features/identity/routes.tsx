@@ -1,5 +1,6 @@
 import { LANDING_ROUTE, landingFor, safeReturn } from "@everyfield/contracts/identity";
 import { dashboardReader } from "@everyfield/domain/dashboard";
+import { provisionOrganization } from "@everyfield/domain/identity";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -25,7 +26,12 @@ export function IdentityLayout({ children }: { children: ReactNode }) {
 export const signInMetadata: Metadata = { title: "Sign in" };
 export async function SignInPage({ searchParams }: { searchParams: Search }) {
 	const [search, viewer] = await Promise.all([searchParams, getViewer()]);
-	const signedIn = viewer && viewer.status !== "unauthenticated" ? viewer.status : null;
+	const signedIn =
+		viewer.status === "pending_domain" && viewer.verified
+			? ((await provisionOrganization(requestDatabase(), viewer.sessionId)) ?? viewer.status)
+			: viewer.status !== "unauthenticated"
+				? viewer.status
+				: null;
 	return <SignInScreen returnTo={safeReturn(one(search.returnTo))} signedIn={signedIn} />;
 }
 

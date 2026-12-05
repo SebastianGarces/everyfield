@@ -8,7 +8,7 @@ export async function resolveEmptyChurch(db: Pick<Database, "execute">, actor: E
 	if (actor.owner.kind !== "plant" || actor.role === null || actor.role === "member") return false;
 	const plant = sql`${actor.owner.id}::uuid`;
 	const read = db.execute(sql`
-		SELECT NOT EXISTS(SELECT FROM person p WHERE p.tenant_id=${plant} AND p.retired_at IS NULL)
+		SELECT NOT EXISTS(SELECT FROM person p WHERE p.tenant_id=${plant} AND p.retired_at IS NULL AND p.linked_account_id IS NULL)
 			AND NOT EXISTS(SELECT FROM meeting m WHERE m.plant_id=${plant}) AS empty
 		WHERE ${liveRead({ session: actor.session, owner: actor.owner, seatId: actor.seatId ?? undefined })}`);
 	const r = await read.catch(() => null);
