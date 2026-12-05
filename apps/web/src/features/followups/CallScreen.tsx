@@ -138,7 +138,7 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 									Needs owner
 								</StatusBadge>
 							) : null}
-							{admin && open && (!person.live || owners.some((o) => !o.eligible)) ? (
+							{admin && open && owners.some((o) => !o.eligible) ? (
 								<AssignMenu
 									duty={dutyFrom(task)}
 									lane={lane}
@@ -267,7 +267,7 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 					<p className="text-sm text-text-2">
 						{!person.live
 							? open && admin
-								? `${person.label} is retired, so new outcomes cannot be recorded. The follow-up stays open until you close it on Tasks or give it to someone else.`
+								? `${person.label} is retired, so new outcomes cannot be recorded. The follow-up stays open until you close it on Tasks or give it an owner on Follow-ups.`
 								: `${person.label} is no longer active. Their history stays, and new outcomes cannot be recorded.`
 							: !open
 								? task.status === "no_longer_needed"
