@@ -685,7 +685,8 @@
 		"limit": 5
 	},
 	"identity.handle:verify-email": {
-		"limit": 2
+		"limit": 3,
+		"reason": "Everyfield reads the link's address and whether it is already confirmed (one read), so a used link answers already confirmed with no further statement; an unused link then goes to Better Auth, which reads the user and writes the confirmation. Its largest first run: 2 read, 1 write."
 	},
 	"invitations.accept": {
 		"limit": 10,
