@@ -234,6 +234,7 @@ function pending(p: Person): PendingGuest {
 		inviter: null,
 		rsvp: "pending",
 		rsvpSource: null,
+		rsvpBy: null,
 		rsvpAt: null,
 		presence: "absent",
 		hasCard: false,

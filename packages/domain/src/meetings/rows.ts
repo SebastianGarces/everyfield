@@ -55,6 +55,7 @@ export function summary(m: MeetingRow): z.infer<typeof c.meetingSummary> {
 		id: m.id,
 		revision: m.revision,
 		type: m.type,
+		subtype: m.subtype,
 		team: m.team_id && m.team_name !== null ? { id: m.team_id, name: m.team_name } : null,
 		status: m.status,
 		displayTitle: displayTitle(m),
@@ -87,7 +88,6 @@ export function agendaOf(m: MeetingRow): z.infer<typeof c.agendaResult> {
 export function detail(m: MeetingRow): z.infer<typeof c.meetingDetail> {
 	return c.meetingDetail.parse({
 		...summary(m),
-		subtype: m.subtype,
 		notes: m.notes,
 		agenda: agendaOf(m),
 		kit: m.kit_version === null ? null : { version: m.kit_version, checked: m.kit_checked, total: m.kit_total },

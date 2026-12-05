@@ -737,6 +737,44 @@ test("BUG-01aca6707 AC:TARGET-MTG-014: the evaluation modal's payload saves for 
 	}
 });
 
+test("an evaluation correction reason at the limit saves whole and the History reads it back", async () => {
+	const all = Object.fromEntries(
+		[
+			"attendanceScore",
+			"locationScore",
+			"logisticsScore",
+			"agendaScore",
+			"vibeScore",
+			"messageScore",
+			"closeScore",
+			"nextStepsScore",
+		].map((k) => [k, 4]),
+	);
+	const v = await meeting("vision_meeting", "2026-10-14T23:00:00Z");
+	ok(await finalize(owner, v, [await person("Long reason guest")]));
+	const saved = ok(
+		await write(owner, writer.recordEvaluation, { requestKey: key(), input: { meetingId: v, scores: all } }),
+	);
+	const reason = "The sign-in sheet was read twice and the room count was off by one. ".repeat(8).slice(0, 500);
+	const correct = (why: string, revision: string, vibeScore: number) =>
+		write(owner, writer.correctEvaluation, {
+			requestKey: key(),
+			expectedRevision: revision,
+			input: { meetingId: v, changes: { vibeScore }, reason: why },
+		});
+	const over = refused(await correct(`${reason}x`, saved.evaluation.revision, 2), "invalid_input");
+	assert.ok(over.details.issues.some((x: { path: string }) => x.path === "input.reason"));
+	ok(await correct(reason, saved.evaluation.revision, 2));
+	const entries = ok(await read(owner, reads.evaluationHistory, { meetingId: v })).entries;
+	assert.deepEqual(
+		entries.map((e) => [e.kind, e.reason]),
+		[
+			["recorded", null],
+			["corrected", reason],
+		],
+	);
+});
+
 test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as zero", async () => {
 	const w = await f.workspace();
 	await f.admin.execute(sql`UPDATE plant SET timezone='America/Chicago' WHERE id=${w.id}`);
@@ -909,6 +947,55 @@ test("AC:GAP-MTG-017 AC:TARGET-MTG-017 an attendee note names its attended meeti
 	assert.equal((await one(sql`SELECT count(*)::int n FROM person_note`)).n, 1);
 	const progress = ok(await read(owner, reads.linkedTaskProgress, { meetingId: v }));
 	assert.deepEqual(progress.followUps, { total: 1, open: 1, complete: 0, closed: 0, needsOwner: 1 });
+
+	await f.admin.execute(sql`UPDATE meeting SET title='Fall Vision Night' WHERE id=${v}`);
+	const guest = ok(await meetingsReader.listGuests(f.db, owner.actor, { meetingId: v })).guests.find(
+		(g) => g.person.personId === alex,
+	)!;
+	ok(
+		await write(owner, guestsWriter.recordCard, {
+			requestKey: key(),
+			expectedRevision: guest.revision,
+			input: { meetingId: v, personId: alex, response: "ready_commit" },
+		}),
+	);
+	const feed = async (who: Seated) =>
+		ok(
+			await gatedTransaction(f.db, (tx) =>
+				peopleReader.getActivities(
+					tx,
+					new PeopleReadContext(who.actor),
+					activityRequest.parse({ personId: alex, kinds: ["note", "meeting"] }),
+				),
+			),
+		).items.map((i) =>
+			i.kind === "note"
+				? ["note", i.meeting]
+				: i.kind === "card"
+					? ["card", i.response, i.meeting, i.actor]
+					: [i.kind],
+		);
+	const named = { id: v, title: "Fall Vision Night" };
+	const shown = await feed(owner);
+	assert.deepEqual(shown.length, 2);
+	assert.deepEqual(
+		new Set(shown.map((e) => JSON.stringify(e))),
+		new Set([
+			JSON.stringify(["note", named]),
+			JSON.stringify(["card", "ready_commit", named, { kind: "current_account", accountId: owner.id }]),
+		]),
+		"the person's activity names the meeting on the note and shows the card's outcome",
+	);
+	assert.deepEqual(await feed(member), [["note", named]], "a Member does not see response cards");
+	const plain = ok(
+		await gatedTransaction(f.db, (tx) =>
+			peopleReader.getActivities(tx, new PeopleReadContext(owner.actor), activityRequest.parse({ personId: alex })),
+		),
+	).items;
+	assert.ok(
+		plain.every((i) => i.kind !== "card"),
+		"cards stay out of the default feed Evry reads",
+	);
 });
 
 test("AC:TARGET-TSK-012 a meeting counts a follow-up whose stored owner is no longer committed as Needs owner", async () => {

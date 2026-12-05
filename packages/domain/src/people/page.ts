@@ -55,7 +55,7 @@ export async function readPersonPage(
 ) {
 	return readReply(async () => {
 		const { personId } = parse(c.personRequest, raw);
-		const feed = parse(c.activityRequest, { personId, limit, page: 1 });
+		const feed = parse(c.activityRequest, { personId, limit, page: 1, kinds: c.activityKinds.options });
 		if (ctx instanceof PeopleReadContext && ctx.selected.kind === "plant")
 			return plantPage(db, ctx, feed, parts, authorizeCachedRead(ctx).gate);
 		const run = async (tx: Tx) => {

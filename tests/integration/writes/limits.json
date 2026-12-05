@@ -1924,6 +1924,10 @@
 		"limit": 6,
 		"retry": 6
 	},
+	"teams.retireProgram": {
+		"limit": 6,
+		"retry": 6
+	},
 	"teams.create": {
 		"limit": 6,
 		"retry": 3

@@ -53,7 +53,7 @@ export const GET = defineReads(plantSeat, "access_denied", (get) => ({
 	),
 	activities: get(c.activityRequest.pick({ personId: true, page: true }), async (viewer, v) =>
 		outcome(
-			await read(viewer, (tx, ctx) => peopleReader.getActivities(tx, ctx, { ...v, limit: ACTIVITY_PAGE })),
+			await read(viewer, (tx, ctx) => peopleReader.getActivities(tx, ctx, { ...v, limit: ACTIVITY_PAGE, kinds: c.activityKinds.options })),
 			(r) => r,
 		),
 	),

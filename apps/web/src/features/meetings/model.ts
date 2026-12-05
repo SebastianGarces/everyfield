@@ -7,6 +7,7 @@ import type { z } from "zod";
 
 export type MeetingType = z.infer<typeof c.meetingType>;
 export type MeetingStatus = z.infer<typeof c.meetingStatus>;
+export type MeetingSubtype = z.infer<typeof c.meetingSubtype>;
 export type Summary = z.infer<typeof c.meetingSummary>;
 export type Detail = z.infer<typeof c.meetingDetail>;
 export type Guest = z.infer<typeof c.guest>;
@@ -81,6 +82,14 @@ export const TYPE_LABEL: Record<MeetingType, string> = {
 	team_meeting: "Team meeting",
 	prelaunch_practice: "Pre-launch practice",
 };
+export const SUBTYPES = ["regular", "training", "planning", "special", "rehearsal"] as const satisfies readonly MeetingSubtype[];
+export const SUBTYPE_LABEL: Record<MeetingSubtype, string> = {
+	regular: "Regular",
+	training: "Training",
+	planning: "Planning",
+	special: "Special",
+	rehearsal: "Rehearsal",
+};
 export const TYPE_SHORT: Record<MeetingType, string> = {
 	vision_meeting: "Vision",
 	orientation: "Orientation",
@@ -143,12 +152,17 @@ export const rsvpBucket = (g: Pick<Guest, "rsvp" | "presence">): Rsvp | null =>
 	g.rsvp === "pending" && g.presence === "attended" ? null : g.rsvp;
 export const replyOf = (g: Pick<Guest, "rsvp" | "presence" | "walkIn">): Reply =>
 	g.walkIn ? "walk_in" : (rsvpBucket(g) ?? "attended");
-export const RSVP_SOURCE_LABEL = {
+const RSVP_SOURCE_LABEL = {
 	invitation: "from the invitation",
 	token: "from their link",
 	own: "answered in Everyfield",
-	admin: "set by an Admin",
 } as const;
+export function rsvpSourceText(g: Pick<Guest, "rsvpSource" | "rsvpAt" | "rsvpBy">, zone: string): string | null {
+	if (g.rsvpSource === null) return null;
+	if (g.rsvpSource !== "admin") return RSVP_SOURCE_LABEL[g.rsvpSource];
+	const by = `set by ${g.rsvpBy ?? "an Admin"}`;
+	return g.rsvpAt ? `${by}, ${churchTime(g.rsvpAt, zone)}` : by;
+}
 
 export const CARD_RESPONSES = [
 	"ready_commit",

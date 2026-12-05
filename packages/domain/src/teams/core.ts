@@ -165,6 +165,7 @@ type TeamWrite =
 	| "teams.deleteResponsibility"
 	| "teams.createProgram"
 	| "teams.correctProgram"
+	| "teams.retireProgram"
 	| "teams.setRequiredTrainingParticipants"
 	| "teams.attestCompletion"
 	| "teams.revokeCompletion"

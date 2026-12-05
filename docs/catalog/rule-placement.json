@@ -4832,6 +4832,11 @@
       "requirement": "REQ-LCH-012",
       "operation": "launch.setTeamGoal",
       "reason": "T-551, D-3466: one nullable whole-number launch-team goal on the launch row, set by Owner/Admin, revision-checked and in Launch history."
+    },
+    {
+      "requirement": "REQ-TEAM-008",
+      "operation": "teams.retireProgram",
+      "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
     }
   ],
   "rule_additions": [
@@ -4942,6 +4947,12 @@
       "operation": "launch.setTeamGoal",
       "rule": "Owner/Admin only; whole number 1-10,000 or clear; expected Launch revision and request key; one launch.changed audit row with the old and new goal.",
       "reason": "T-551, D-3466: one nullable whole-number launch-team goal on the launch row, set by Owner/Admin, revision-checked and in Launch history."
+    },
+    {
+      "requirement": "REQ-TEAM-008",
+      "operation": "teams.retireProgram",
+      "rule": "Retire only a program with no active required person and no recorded completion; it leaves active lists and keeps its history.",
+      "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
     }
   ],
   "operation_additions": [
@@ -5384,6 +5395,11 @@
       "id": "launch.setTeamGoal",
       "requirement": "REQ-LCH-012",
       "reason": "T-551, D-3466: one nullable whole-number launch-team goal on the launch row, set by Owner/Admin, revision-checked and in Launch history."
+    },
+    {
+      "id": "teams.retireProgram",
+      "requirement": "REQ-TEAM-008",
+      "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
     }
   ],
   "shared_rewrites": {
