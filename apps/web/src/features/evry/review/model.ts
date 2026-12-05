@@ -2,7 +2,7 @@ import { accountAvatarPath, counted, countWord, dayText, personPhotoPath } from 
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
 import { invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
 import { z } from "zod";
-import { deliveryView } from "../../identity/seats/delivery.ts";
+import { deliveryUndecided, deliveryView } from "../../identity/seats/delivery.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
 import { ROLE_LABEL, SHARING_CATEGORIES, SHARING_CATEGORY_LABEL, ZONE_NAME } from "@everyfield/evry/labels";
 import { SOURCE_LABEL, STAGE_LABEL, type SourceValue, type StageValue } from "../../people/model.ts";
@@ -974,8 +974,8 @@ export function invitationEmail(review: Review, zone: string) {
 }
 
 export const emailUndecided = (review: Review) => {
-	const state = delivered(review)?.state;
-	return state === "sending" || state === "delayed";
+	const delivery = delivered(review);
+	return !!delivery && deliveryUndecided(delivery);
 };
 
 const EMAIL_SAID: Record<InvitationDelivery["state"], string> = {

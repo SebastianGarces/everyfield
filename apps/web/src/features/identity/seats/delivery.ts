@@ -1,16 +1,14 @@
 import type { InvitationDelivery } from "@everyfield/contracts/identity";
 import { formatMoment } from "./model.ts";
 
-export type Delivery = InvitationDelivery;
-
-const NOT_SENT: Record<Extract<Delivery, { state: "not_sent" }>["reason"], string> = {
+const NOT_SENT: Record<Extract<InvitationDelivery, { state: "not_sent" }>["reason"], string> = {
 	refused: "The email provider refused it.",
 	failed: "The email could not be sent.",
 	bounced: "The email bounced.",
 	blocked: "This address is blocked after an earlier bounce or complaint.",
 };
 
-export function deliveryView(delivery: Delivery, zone: string) {
+export function deliveryView(delivery: InvitationDelivery, zone: string) {
 	switch (delivery.state) {
 		case "sending":
 			return { status: "measured", label: "Sending", detail: "The email is on its way." } as const;
@@ -27,4 +25,5 @@ export function deliveryView(delivery: Delivery, zone: string) {
 	}
 }
 
-export const deliveryUndecided = (delivery: Delivery) => delivery.state === "sending" || delivery.state === "delayed";
+export const deliveryUndecided = (delivery: InvitationDelivery) =>
+	delivery.state === "sending" || delivery.state === "delayed";
