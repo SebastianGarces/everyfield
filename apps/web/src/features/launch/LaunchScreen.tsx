@@ -71,6 +71,7 @@ import { LaunchHistory } from "./History.tsx";
 import { OutcomeCard } from "./Outcome.tsx";
 import { TeamGoalCard } from "./TeamGoal.tsx";
 import { daysText, gapText } from "../oversight/model.ts";
+import { phaseText } from "../phases/model.ts";
 import {
 	instantDate,
 	isOpen,
@@ -189,7 +190,12 @@ export function LaunchScreen({
 						</StatusBadge>
 					</span>
 				}
-				subtitle="Launch Sunday, the nine Playbook milestones, the prep work behind them and what happened on the day."
+				subtitle={
+					<>
+						<span className="font-medium text-ink">{phaseText(plan.phase)}</span> · Launch Sunday, the nine Playbook
+						milestones, the prep work behind them and what happened on the day.
+					</>
+				}
 				actions={actions}
 			/>
 			<PreparationNotice plan={plan} />

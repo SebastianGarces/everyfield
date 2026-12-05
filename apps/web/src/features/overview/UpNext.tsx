@@ -13,7 +13,7 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useEvryOpener } from "../../components/evry-opener.ts";
 import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import { answerUpNext, dismissCatchUp, dismissPhaseReady } from "./actions.ts";
@@ -53,7 +53,8 @@ export function UpNextCard({ data }: { data: UpNext }) {
 
 	const shown = new Set(data.steps.map((s) => s.key));
 	const steps = data.steps.filter((s) => !gone.has(s.key));
-	const later = data.later + [...gone].filter(([key, c]) => c === "later" && shown.has(key)).length;
+	const saved = data.saved.filter((s) => gone.get(s.key) !== "add");
+	const later = saved.length + [...gone].filter(([key, c]) => c === "later" && shown.has(key)).length;
 	const plant = data.plantName;
 	const current = phaseShort(data.phase.phase);
 
@@ -88,7 +89,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				},
 			});
 		}
-		if (choice === "decline") router.refresh();
+		router.refresh();
 		toast({
 			tone: "success",
 			message:
@@ -186,34 +187,53 @@ export function UpNextCard({ data }: { data: UpNext }) {
 			{steps.length ? (
 				<ul className="flex flex-col">
 					{steps.map((s) => (
-						<li
-							key={s.key}
-							className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 border-t border-line py-4 first:border-t-0 max-app-sm:grid-cols-1"
-						>
-							<div className="min-w-0">
-								<p className="text-[15px] font-medium text-ink text-pretty">
-									{s.title}
-									<span className="font-normal text-text-2"> · {s.reason}</span>
-								</p>
-								{s.finding ? (
-									<p className="mt-1 text-sm text-text-2 text-pretty" data-finding={s.finding.standing}>
-										{FINDING[s.finding.standing][0]}
-										<IntentLink href={`/intelligence#lens-${s.finding.lens}`} className={LINK}>
-											{s.finding.label}
-										</IntentLink>
-										{FINDING[s.finding.standing][1]}
-									</p>
-								) : null}
-								{s.article ? (
-									<p className="mt-1 text-sm text-text-3">
-										From “{s.article.title}” · Suggested by {s.article.source.name} ·{" "}
-										<IntentLink href={articleHref(s.article)} className={LINK}>
-											Read the article
-										</IntentLink>
-									</p>
-								) : null}
-							</div>
-							<div className="flex flex-wrap items-center gap-1.5">
+						<StepRow key={s.key} step={s}>
+							<Button
+								size="sm"
+								variant="secondary"
+								loading={busy === s.key}
+								disabled={busy !== null && busy !== s.key}
+								aria-label={`Add: ${s.title}`}
+								onClick={() => void choose(s, "add")}
+							>
+								Add
+							</Button>
+							<Button
+								size="sm"
+								variant="ghost"
+								disabled={busy !== null}
+								aria-label={`Later: ${s.title}`}
+								onClick={() => void choose(s, "later")}
+							>
+								Later
+							</Button>
+							<Button
+								size="sm"
+								variant="ghost"
+								disabled={busy !== null}
+								aria-label={`Not for us: ${s.title}`}
+								onClick={() => void choose(s, "decline")}
+							>
+								Not for us
+							</Button>
+						</StepRow>
+					))}
+				</ul>
+			) : (
+				<p role="status" className="text-md text-text-2">
+					{data.handled || gone.size
+						? `That's everything for now. More steps will come as ${plant} moves forward.`
+						: `Nothing new right now. New steps show up as ${plant} moves forward.`}
+				</p>
+			)}
+			{saved.length ? (
+				<details className="mt-3 border-t border-line pt-3">
+					<summary className="w-max text-sm font-medium text-ink-2">
+						{counted(later, "saved for later", "saved for later")}
+					</summary>
+					<ul className="mt-1 flex flex-col">
+						{saved.map((s) => (
+							<StepRow key={s.key} step={s}>
 								<Button
 									size="sm"
 									variant="secondary"
@@ -224,36 +244,11 @@ export function UpNextCard({ data }: { data: UpNext }) {
 								>
 									Add
 								</Button>
-								<Button
-									size="sm"
-									variant="ghost"
-									disabled={busy !== null}
-									aria-label={`Later: ${s.title}`}
-									onClick={() => void choose(s, "later")}
-								>
-									Later
-								</Button>
-								<Button
-									size="sm"
-									variant="ghost"
-									disabled={busy !== null}
-									aria-label={`Not for us: ${s.title}`}
-									onClick={() => void choose(s, "decline")}
-								>
-									Not for us
-								</Button>
-							</div>
-						</li>
-					))}
-				</ul>
-			) : (
-				<p role="status" className="text-md text-text-2">
-					{data.handled || gone.size
-						? `That's everything for now. More steps will come as ${plant} moves forward.`
-						: `Nothing new right now. New steps show up as ${plant} moves forward.`}
-				</p>
-			)}
-			{later ? (
+							</StepRow>
+						))}
+					</ul>
+				</details>
+			) : later ? (
 				<p className="mt-3 border-t border-line pt-3 text-sm text-text-3">
 					{counted(later, "saved for later", "saved for later")}
 				</p>
@@ -266,5 +261,36 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				</p>
 			) : null}
 		</Card>
+	);
+}
+
+function StepRow({ step: s, children }: { step: UpNextStep; children: ReactNode }) {
+	return (
+		<li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 border-t border-line py-4 first:border-t-0 max-app-sm:grid-cols-1">
+			<div className="min-w-0">
+				<p className="text-[15px] font-medium text-ink text-pretty">
+					{s.title}
+					<span className="font-normal text-text-2"> · {s.reason}</span>
+				</p>
+				{s.finding ? (
+					<p className="mt-1 text-sm text-text-2 text-pretty" data-finding={s.finding.standing}>
+						{FINDING[s.finding.standing][0]}
+						<IntentLink href={`/intelligence#lens-${s.finding.lens}`} className={LINK}>
+							{s.finding.label}
+						</IntentLink>
+						{FINDING[s.finding.standing][1]}
+					</p>
+				) : null}
+				{s.article ? (
+					<p className="mt-1 text-sm text-text-3">
+						From “{s.article.title}” · Suggested by {s.article.source.name} ·{" "}
+						<IntentLink href={articleHref(s.article)} className={LINK}>
+							Read the article
+						</IntentLink>
+					</p>
+				) : null}
+			</div>
+			<div className="flex flex-wrap items-center gap-1.5">{children}</div>
+		</li>
 	);
 }

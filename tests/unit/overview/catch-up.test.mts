@@ -140,6 +140,7 @@ const upNext = (intro: boolean, phase: { phase: number; name: string } = PRE_LAU
 	phase,
 	steps: [],
 	later: 0,
+	saved: [],
 	handled: false,
 	moved: false,
 	ready: null,

@@ -120,6 +120,19 @@ test("AC:PI-CASE-012 a number or date the cited facts do not hold is invented", 
 	assert.deepEqual(rules("Your last Vision meeting was on 2026-10-03.", ["vision.lastHeldOn"]), []);
 });
 
+test("a later-phase draft may name a phase its fact labels name, and any other phase number stays invented", () => {
+	const later: c.ModelInput = {
+		...input,
+		phase: 4,
+		facts: input.facts.map((f) => (f.key === "committedAdults.target" ? { ...f, label: "Phase 1 committed-adult target" } : f)),
+	};
+	const said = (body: string) =>
+		checkDraft({ ...draft(body, ["committedAdults.target"]), summary: "This looks at Phase 4." }, later).map((v) => v.rule);
+	assert.deepEqual(said("The Phase 1 committed-adult target is 30."), []);
+	assert.deepEqual(said("Phase 4 asks for a team that is ready."), []);
+	assert.deepEqual(said("Phase 3 training comes next."), ["invented_number"]);
+});
+
 test("AC:PI-CASE-012 every point needs a citation the run offered", () => {
 	assert.deepEqual(rules("Keep going with your plans this month.", []), ["missing_citation"]);
 	assert.deepEqual(rules("Keep going with your plans this month.", ["passage:7"]), ["invented_citation"]);

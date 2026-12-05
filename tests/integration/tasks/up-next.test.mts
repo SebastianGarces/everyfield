@@ -15,7 +15,7 @@ import {
 	type TaskWriter,
 	withTaskWrite,
 } from "../../../packages/domain/src/tasks/index.ts";
-import { stepsOfPhase } from "../../../packages/domain/src/tasks/upnext.ts";
+import { LAUNCH_WEEK_STEPS, stepsOfPhase } from "../../../packages/domain/src/tasks/upnext.ts";
 import { COMPUTED_RELEASE_SIGNS, STEPS } from "../../../packages/domain/src/tasks/steps.ts";
 import { captureFacts } from "../../../packages/domain/src/intelligence/facts.ts";
 import { lensesOf } from "../../../packages/domain/src/intelligence/views.ts";
@@ -75,6 +75,15 @@ const notices = async (w: Workspace) => {
 	);
 };
 const phaseKeys = (phase: number) => stepsOfPhase(phase).map((s) => s.key);
+const launchIn = (w: Workspace, days: number) =>
+	f.admin.execute(sql`INSERT INTO launch(plant_id,status,target_date)
+	SELECT p.id,'scheduled',(clock_timestamp() AT TIME ZONE p.timezone)::date+${days}::int FROM plant p WHERE p.id=${w.id}
+	ON CONFLICT (plant_id) DO UPDATE SET status='scheduled',target_date=excluded.target_date`);
+const firstOpen = (phase: number) =>
+	stepsOfPhase(phase)
+		.filter((s) => !s.release && !LAUNCH_WEEK_STEPS.includes(s.key))
+		.slice(0, 3)
+		.map((s) => s.key);
 const waitingOn = (on: string) => (s: typeof STEPS.byKey extends Map<string, infer V> ? V : never) =>
 	s.release?.on === on;
 
@@ -97,6 +106,36 @@ async function movePhase(who: Who, w: Workspace, toPhase: number) {
 		input: { toPhase, reason: "Ready for the next phase." },
 	});
 	assert.equal(r.status, "ok");
+}
+
+async function wikiRelease() {
+	const GLOBAL = "00000000-0000-0000-0000-000000000000";
+	const hash = () => randomBytes(32).toString("hex");
+	const run = (q: SQL) => f.admin.execute(q);
+	const wiki = randomUUID(),
+		section = randomUUID();
+	await run(
+		sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${section},'section',${section},${GLOBAL})`,
+	);
+	await run(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,complete_at,validated_at,
+	approval_locator,approval_hash,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
+	VALUES(${wiki},${wiki},'memory://up-next',${hash()},'validated',clock_timestamp(),clock_timestamp(),'memory://approval',
+	${hash()},'v','profile',1,${GLOBAL},0)`);
+	await run(sql`INSERT INTO reference_activation(id,release_id,activation_number,activated_at,actor_tombstone,reason,expected_prior_number)
+	SELECT gen_random_uuid(),${wiki},coalesce(max(activation_number),0)+1,clock_timestamp(),'synthetic','up-next',
+	coalesce(max(activation_number),0) FROM reference_activation`);
+	const revision = async (step: string, tenant: string, title: string) => {
+		const s = STEPS.byKey.get(step)!;
+		const id = randomUUID();
+		await run(sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${s.articleId},'article',${s.slug},${GLOBAL})
+		ON CONFLICT DO NOTHING`);
+		await run(sql`INSERT INTO article_revision(id,article_id,tenant_id,release_id,revision_number,title,slug,excerpt,body,
+		content_type,phase,position,content_hash,published_at,meaningful,meaningful_sequence,section_id,related_slugs)
+		VALUES(${id},${s.articleId},${tenant},${tenant === GLOBAL ? wiki : null},1,${title},${s.slug},${title},${title},
+		${tenant === GLOBAL ? "safe_mdx" : "safe_nodes"},0,1,${hash()},clock_timestamp(),true,1,${section},ARRAY[]::text[])`);
+		return id;
+	};
+	return { GLOBAL, run, revision };
 }
 
 before(async () => {
@@ -173,35 +212,10 @@ test("AC:TARGET-TSK-010 a plant in a phase gets that phase's steps in article or
 test("AC:TARGET-TSK-010 each step links its article on the plant's preferred source that has a copy, else the next source, and one person's default changes nothing", async () => {
 	const c = await church(0);
 	const network = await f.workspace("sending_network");
-	const GLOBAL = "00000000-0000-0000-0000-000000000000";
-	const hash = () => randomBytes(32).toString("hex");
-	const run = (q: SQL) => f.admin.execute(q);
+	const { GLOBAL, run, revision } = await wikiRelease();
 	await run(sql`INSERT INTO affiliation(id,plant_id,organization_id,accepted_at,share_people,share_meetings,share_tasks,
 	share_ministry_teams,share_wiki,share_activity,shared_findings)
 	VALUES(gen_random_uuid(),${c.w.id},${network.id},clock_timestamp(),false,false,false,false,true,false,false)`);
-	const wiki = randomUUID(),
-		section = randomUUID();
-	await run(
-		sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${section},'section',${section},${GLOBAL})`,
-	);
-	await run(sql`INSERT INTO reference_release(id,release_key,artifact_locator,manifest_hash,state,complete_at,validated_at,
-	approval_locator,approval_hash,chunker_version,embedding_profile,embedding_dimensions,tenant_id,expected_passages)
-	VALUES(${wiki},${wiki},'memory://up-next',${hash()},'validated',clock_timestamp(),clock_timestamp(),'memory://approval',
-	${hash()},'v','profile',1,${GLOBAL},0)`);
-	await run(sql`INSERT INTO reference_activation(id,release_id,activation_number,activated_at,actor_tombstone,reason,expected_prior_number)
-	SELECT gen_random_uuid(),${wiki},coalesce(max(activation_number),0)+1,clock_timestamp(),'synthetic','up-next',
-	coalesce(max(activation_number),0) FROM reference_activation`);
-	const revision = async (step: string, tenant: string, title: string) => {
-		const s = STEPS.byKey.get(step)!;
-		const id = randomUUID();
-		await run(sql`INSERT INTO reference_item(id,kind,canonical_key,tenant_id) VALUES(${s.articleId},'article',${s.slug},${GLOBAL})
-		ON CONFLICT DO NOTHING`);
-		await run(sql`INSERT INTO article_revision(id,article_id,tenant_id,release_id,revision_number,title,slug,excerpt,body,
-		content_type,phase,position,content_hash,published_at,meaningful,meaningful_sequence,section_id,related_slugs)
-		VALUES(${id},${s.articleId},${tenant},${tenant === GLOBAL ? wiki : null},1,${title},${s.slug},${title},${title},
-		${tenant === GLOBAL ? "safe_mdx" : "safe_nodes"},0,1,${hash()},clock_timestamp(),true,1,${section},ARRAY[]::text[])`);
-		return id;
-	};
 	const upstream = await revision("vision-summary", GLOBAL, "Defining Your Church Values");
 	await revision("intercessors", GLOBAL, "Is Church Planting Your Calling?");
 	const copy = await revision("vision-summary", network.id, "Our values, network edition");
@@ -251,6 +265,7 @@ test("AC:TARGET-TSK-010 after a move the new phase's steps lead Up next, and ear
 
 test("AC:TARGET-TSK-010 a plant set up as Launch Sunday moves back to Pre-launch and forward again in its first week, and Up next follows each move", async () => {
 	const c = await church(5);
+	await launchIn(c.w, 5);
 	await release(c.w);
 	const [added, declined, open] = await shown(c.owner);
 	assert.ok(phaseKeys(5).includes(open!));
@@ -317,10 +332,7 @@ test("AC:TARGET-TSK-010 a plant set up as Launch Sunday moves back to Pre-launch
 test("AC:TARGET-TSK-010 a plant that started in Pre-launch and never moved keeps its 3 steps for the week", async () => {
 	const c = await church(4);
 	await release(c.w);
-	const first = stepsOfPhase(4)
-		.filter((s) => !s.release)
-		.slice(0, 3)
-		.map((s) => s.key);
+	const first = firstOpen(4);
 	assert.deepEqual(await shown(c.owner), first);
 	await release(c.w);
 	assert.deepEqual([await shown(c.owner), (await released(c.w)).length], [first, 3]);
@@ -331,6 +343,64 @@ test("AC:TARGET-TSK-010 a plant that started in Pre-launch and never moved keeps
 		["New steps for Pre-launch", "New steps for Pre-launch"],
 		"the notice names the phase as the Overview does, with no launch window",
 	);
+});
+
+test("AC:TARGET-TSK-010 launch-week steps wait until Launch Sunday is 7 days or fewer away, and never come with no Launch Sunday set", async () => {
+	const week = (keys: readonly string[]) => keys.filter((k) => LAUNCH_WEEK_STEPS.includes(k));
+	assert.ok(["final-reminder", "rest", "road-signs", "greeter-brief", "brief-team"].every((k) => LAUNCH_WEEK_STEPS.includes(k)));
+	assert.deepEqual(week(phaseKeys(5)), phaseKeys(5), "every Launch Sunday-day checklist step waits for launch week");
+
+	const pre = await church(4);
+	await launchIn(pre.w, 44);
+	await release(pre.w);
+	assert.deepEqual(await shown(pre.owner), firstOpen(4), "44 days out, Pre-launch gets its ordinary steps");
+	await handled(
+		pre.w,
+		phaseKeys(4).filter((k) => !LAUNCH_WEEK_STEPS.includes(k) && !firstOpen(4).includes(k)),
+	);
+	for (const k of firstOpen(4)) ok(await answer(pre.owner, k, "decline"));
+	await aWeekPasses(pre.w);
+	await release(pre.w);
+	assert.deepEqual(week(await released(pre.w)), [], "no launch-week step is released 44 days out");
+	await launchIn(pre.w, 7);
+	await release(pre.w);
+	assert.deepEqual((await shown(pre.owner)).sort(), ["final-reminder", "rest"], "7 days out they are released");
+
+	for (const days of [null, 44, 7] as const) {
+		const day = await church(5);
+		if (days !== null) await launchIn(day.w, days);
+		await release(day.w);
+		const keys = await shown(day.owner);
+		if (days === 7) assert.deepEqual(keys, phaseKeys(5).slice(0, 3), "Launch Sunday week releases the day's steps");
+		else assert.deepEqual(keys, [], `no Launch Sunday-day step with ${days === null ? "no date" : `${days} days out`}`);
+	}
+});
+
+test("AC:TARGET-TSK-010 steps saved for later stay readable with their reason and source, and can still be added", async () => {
+	const c = await church(1);
+	await release(c.w);
+	const [a, b, rest] = await shown(c.owner);
+	const { GLOBAL, revision } = await wikiRelease();
+	const slugOf = (k: string) => STEPS.byKey.get(k)!.slug;
+	for (const k of new Map([a!, b!].map((k) => [slugOf(k), k])).values()) await revision(k, GLOBAL, slugOf(k));
+	ok(await answer(c.owner, a!, "later"));
+	ok(await answer(c.owner, b!, "later"));
+	ok(await answer(c.owner, rest!, "add"));
+	const view = ok(await upNext(c.owner));
+	assert.deepEqual([view.steps, view.later], [[], 2], "every visible step is handled");
+	assert.deepEqual(
+		view.saved.map((s) => [s.key, s.title, s.reason]),
+		[a!, b!].map((k) => [k, STEPS.byKey.get(k)!.title, STEPS.byKey.get(k)!.reason]),
+	);
+	assert.deepEqual(
+		view.saved.map((s) => s.article && [s.article.title, s.article.source]),
+		[a!, b!].map((k) => [slugOf(k), { kind: "global", name: "Everyfield" }]),
+		"each saved step names its article and who suggested it",
+	);
+	const added = ok(await answer(c.owner, a!, "add"));
+	assert.equal(added.task?.title, STEPS.byKey.get(a!)!.title);
+	const after = ok(await upNext(c.owner));
+	assert.deepEqual([after.saved.map((s) => s.key), after.later], [[b!], 1]);
 });
 
 test("AC:TARGET-TSK-010 Launch Sunday set the first time releases the steps that wait on it, and a later date change releases nothing", async () => {

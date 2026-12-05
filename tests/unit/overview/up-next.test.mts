@@ -5,9 +5,9 @@ import { mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const web = createRequire(fileURLToPath(new URL("../../../apps/web/package.json", import.meta.url)));
-const { mount } = await import("../evry/fake-dom.mts");
+const { mount, propsOf } = await import("../evry/fake-dom.mts");
 
-type Answer = "later" | "decline";
+type Answer = "later" | "decline" | "add";
 type Toast = { message: string; action?: { label: string; onSelect: () => void } };
 
 const STEPS = [
@@ -24,7 +24,8 @@ const server = () => ({
 	plantName: "Hope Church",
 	phase: { phase: 0, name: "Discovery" },
 	steps: STEPS.filter((s) => !answers.has(s.key)),
-	later: [...answers.values()].filter((a) => a === "later").length,
+	later: STEPS.filter((s) => answers.get(s.key) === "later").length,
+	saved: STEPS.filter((s) => answers.get(s.key) === "later"),
 	handled: answers.size > 0,
 	moved: false,
 	ready: null,
@@ -91,6 +92,37 @@ test("Later on one step then Not for us on another counts one step saved for lat
 	assert.match(view.text(), /1 saved for later/);
 	assert.doesNotMatch(view.text(), /2 saved for later/);
 	await view.unmount();
+});
+
+test("steps saved for later open from the count with their reason and source, and Add takes one to Tasks", async () => {
+	const article = { slug: "core-group/planning", title: "Planning Your Vision Meeting", source: { kind: "global", name: "Everyfield" } };
+	STEPS[0]!.article = article as never;
+	try {
+		const { view, sync } = await card();
+		for (const title of ["Agree the commitments", "Start a prayer rhythm"]) {
+			const later = view.byTag("BUTTON").find((n) => n.getAttribute("aria-label") === `Later: ${title}`)!;
+			await view.run(() => propsOf(later).onClick?.({ preventDefault() {}, defaultPrevented: false }));
+			await sync();
+		}
+		await view.click("Add");
+		await sync();
+		assert.match(view.text(), /That's everything for now/);
+		const summary = view.byTag("SUMMARY")[0];
+		assert.equal(summary?.textContent, "2 saved for later", "the count opens the saved steps");
+		const saved = view.text();
+		assert.match(saved, /Agree the commitments · Families know what you ask\./);
+		assert.match(saved, /From “Planning Your Vision Meeting” · Suggested by Everyfield · Read the article/);
+		assert.match(saved, /Start a prayer rhythm · The team prays together\./);
+		const add = view.byTag("BUTTON").find((n) => n.getAttribute("aria-label") === "Add: Agree the commitments")!;
+		await view.run(() => propsOf(add).onClick?.({ preventDefault() {}, defaultPrevented: false }));
+		await sync();
+		assert.equal(answers.get("phase-0.commitments"), "add");
+		assert.equal(toasts.at(-1)?.message, "Added to your tasks.");
+		assert.equal(view.byTag("SUMMARY")[0]?.textContent, "1 saved for later");
+		await view.unmount();
+	} finally {
+		STEPS[0]!.article = null;
+	}
 });
 
 test("a brought-forward step names its lens and links it in Plant Intelligence; other steps show no such line", async () => {
