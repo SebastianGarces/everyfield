@@ -704,6 +704,9 @@
 		"limit": 5,
 		"retry": 4
 	},
+	"invitations.fit": {
+		"limit": 4
+	},
 	"invitations.inviteResident": {
 		"limit": 7,
 		"reason": "BEGIN; the write gate; the lifecycle read; the resident person locked; one statement that expires the person's earlier open link invitations; one statement with the invitation, its mail and audit; COMMIT. The expiry is its own statement because the new invitation must not meet the expired one's unique key. Its largest first run: 2 transaction, 2 locked read, 1 read, 2 write."
