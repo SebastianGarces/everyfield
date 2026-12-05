@@ -422,7 +422,6 @@ function renderCopy(
 				preferencesUrl: `${keys.origin}/email-preferences/church/${optOut}`,
 			}
 		: null;
-	const unsubscribe = links ? links.unsubscribeUrl : null;
 	const context = { churchName: content.churchName, mailingAddress: content.mailingAddress, ...links };
 	const html = renderEmailHtml(content.body, merge, {
 		...context,
@@ -431,8 +430,11 @@ function renderCopy(
 	const rendered = plainText(renderBody(content.body, merge)) || content.subject;
 	const body = options.guardianOf ? `${guardianNote(options.guardianOf)}\n\n${rendered}` : rendered;
 	const text = renderEmailText(body, context);
-	const headers = unsubscribe
-		? { "List-Unsubscribe": `<${unsubscribe}/one-click>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+	const headers = links
+		? {
+				"List-Unsubscribe": `<${links.unsubscribeUrl}/one-click>`,
+				"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			}
 		: undefined;
 	const payloadHash = hash({
 		purpose: "communication",
