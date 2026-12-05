@@ -130,10 +130,7 @@ test("AC:PI-CARE-002 three adjacent hard weeks in one area show the support ques
 	const ended = supportNote(weeks(STEADY, STRAINED, STRAINED, STRAINED));
 	assert.deepEqual(
 		[ended.current, ended.body],
-		[
-			false,
-			"Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of Oct 19. That run has ended.",
-		],
+		[false, "Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of Oct 19."],
 	);
 	assert.doesNotMatch(ended.title, /talk with someone/);
 });

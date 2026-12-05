@@ -312,14 +312,12 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 					</Card>
 					{support ? (
 						<Card as="section" aria-labelledby="support-heading" data-support={support.current ? "current" : "earlier"}>
-							<CardHeader>
-								<CardHeading>
-									<CardTitle id="support-heading" size="sm">
-										{support.title}
-									</CardTitle>
-									<CardDescription className="leading-(--text-sm--line-height)">{support.body}</CardDescription>
-								</CardHeading>
-							</CardHeader>
+							<CardHeading>
+								<CardTitle id="support-heading" size="sm">
+									{support.title}
+								</CardTitle>
+								<CardDescription className="leading-(--text-sm--line-height)">{support.body}</CardDescription>
+							</CardHeading>
 						</Card>
 					) : null}
 					<Card>

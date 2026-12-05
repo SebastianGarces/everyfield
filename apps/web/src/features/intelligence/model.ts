@@ -128,7 +128,7 @@ export function supportNote(weeks: readonly CareWeek[]): SupportNote | null {
 		return {
 			current: false,
 			title: "An earlier run of hard weeks",
-			body: `Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of ${dayText(s.historicalEndsOn, { year: "never" })}. That run has ended.`,
+			body: `Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of ${dayText(s.historicalEndsOn, { year: "never" })}.`,
 		};
 	return null;
 }
