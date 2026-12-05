@@ -137,7 +137,7 @@ export function applyCorrect(
 }
 
 export const applyRetire = (programs: readonly ShownProgram[], result: { program: ProgramBody }): ShownProgram[] =>
-	programs.filter((p) => p.id !== result.program.id || !result.program.archived);
+	programs.filter((p) => p.id !== result.program.id);
 
 export function applyRoster(
 	programs: readonly ShownProgram[],
