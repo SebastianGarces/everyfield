@@ -78,7 +78,7 @@
 		},
 		{
 			"id": "app.home",
-			"says": "The public home page for church planters: the hero with its demo animation, the phases, what Evry does, the oversight teaser, links to request early access and a Start your church link to sign-up. It needs no sign-in.",
+			"says": "The public home page for church planters: the hero with its demo animation, the phases, what Evry does, the oversight teaser and links to request early access. It needs no sign-in.",
 			"routes": ["/"],
 			"catalog": ["ADM-006"],
 			"reach": [
@@ -105,10 +105,6 @@
 						{
 							"role": "link",
 							"name": "Request early access"
-						},
-						{
-							"role": "link",
-							"name": "Start your church"
 						},
 						{
 							"role": "heading",

@@ -28,7 +28,6 @@ export default function Home() {
 				subhead={J.hero.subhead}
 				primary={{ label: J.hero.cta_primary, href: ACCESS_PATH }}
 				secondary={J.hero.cta_secondary ? { label: J.hero.cta_secondary, href: "#vision" } : undefined}
-				start={{ label: S.nav_start, href: "/register" }}
 			>
 				<HeroAnimation demo={HERO} />
 			</HeroPanel>

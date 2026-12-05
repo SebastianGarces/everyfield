@@ -1,6 +1,5 @@
 import { cn } from "@everyfield/ui/foundations";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Display } from "@/components/Display";
@@ -15,7 +14,6 @@ type Props = {
 	subhead: string;
 	primary: { label: string; href: string };
 	secondary?: { label: string; href: string };
-	start?: { label: string; href: string };
 	note?: string;
 	children: ReactNode;
 	band?: "dashboard" | "tour";
@@ -23,20 +21,8 @@ type Props = {
 };
 
 const arrow = <Icon icon={ArrowRight02Icon} size={17} />;
-const smallArrow = <Icon icon={ArrowRight02Icon} size={15} />;
 
-export function HeroPanel({
-	eyebrow,
-	headline,
-	subhead,
-	primary,
-	secondary,
-	start,
-	note,
-	children,
-	band,
-	photo,
-}: Props) {
+export function HeroPanel({ eyebrow, headline, subhead, primary, secondary, note, children, band, photo }: Props) {
 	const dash = band === "dashboard";
 	const tour = band === "tour";
 	return (
@@ -113,15 +99,6 @@ export function HeroPanel({
 									</ButtonLink>
 								) : null}
 							</div>
-							{start ? (
-								<Link
-									href={start.href}
-									className="inline-flex items-center gap-1.5 type-md font-semibold text-ink underline decoration-mk-line-strong underline-offset-4 hover:decoration-ink"
-								>
-									{start.label}
-									{smallArrow}
-								</Link>
-							) : null}
 							{note ? (
 								<p
 									className={cn(
