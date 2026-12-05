@@ -65,7 +65,12 @@ const activityRow = z.object({
 	actor_exists: z.boolean(),
 	author_name: z.string().nullable(),
 	meeting: z
-		.object({ id: z.uuid(), type: meetingType, title: z.string().nullable(), visionNumber: z.number().int().nullable() })
+		.object({
+			id: z.uuid(),
+			type: meetingType,
+			title: z.string().nullable(),
+			visionNumber: z.number().int().nullable(),
+		})
 		.nullable(),
 });
 const warningsRow = z.object({

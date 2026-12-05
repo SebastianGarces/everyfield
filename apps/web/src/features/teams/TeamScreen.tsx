@@ -1121,7 +1121,9 @@ function TrainingChanges({ changes }: { changes: TeamPast["changes"] }) {
 			<CardHeader>
 				<CardHeading>
 					<CardTitle id="training-changes-title">Training changes</CardTitle>
-					<CardDescription>Programs added, corrected or retired, and required lists saved, newest first.</CardDescription>
+					<CardDescription>
+						Programs added, corrected or retired, and required lists saved, newest first.
+					</CardDescription>
 				</CardHeading>
 			</CardHeader>
 			<ol className="flex flex-col divide-y divide-line">

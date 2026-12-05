@@ -77,10 +77,7 @@ export const activityKinds = z.enum(["note", "activity", "follow_up", "meeting"]
 export const activityRequest = z.strictObject({
 	personId,
 	...pageInput,
-	kinds: z
-		.array(activityKinds)
-		.max(4)
-		.optional(),
+	kinds: z.array(activityKinds).max(4).optional(),
 });
 export const addNoteRequest = commandEnvelope(
 	z.strictObject({ personId, body: longText, meetingId: recordId.optional() }),

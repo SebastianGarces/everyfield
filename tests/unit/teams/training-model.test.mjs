@@ -25,9 +25,13 @@ test("Who must finish opens with every saved person's name, and a saved list kee
 	const [shown] = toShown(load, team);
 	const form = assignForm(shown);
 	assert.deepEqual([form.personIds, form.names], [["p1"], { p1: "Outside Ministry" }]);
-	const [saved] = applyRoster([shown], { outcome: "changed", programId: "a", personIds: ["p1", "p2"] }, {
-		p2: "Picked Later",
-	});
+	const [saved] = applyRoster(
+		[shown],
+		{ outcome: "changed", programId: "a", personIds: ["p1", "p2"] },
+		{
+			p2: "Picked Later",
+		},
+	);
 	assert.deepEqual(assignForm(saved).names, { p1: "Outside Ministry", p2: "Picked Later" });
 });
 

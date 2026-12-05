@@ -334,7 +334,10 @@ function Row({
 				{(item.kind === "note" || item.kind === "card") && item.meeting ? (
 					<p className="mt-1 text-md text-ink-2 [overflow-wrap:anywhere]">
 						At{" "}
-						<IntentLink href={`/meetings/${item.meeting.id}`} className="font-medium text-ink underline-offset-2 hover:underline">
+						<IntentLink
+							href={`/meetings/${item.meeting.id}`}
+							className="font-medium text-ink underline-offset-2 hover:underline"
+						>
 							{item.meeting.title}
 						</IntentLink>
 					</p>

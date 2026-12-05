@@ -969,11 +969,7 @@ test("AC:GAP-MTG-017 AC:TARGET-MTG-017 an attendee note names its attended meeti
 				),
 			),
 		).items.map((i) =>
-			i.kind === "note"
-				? ["note", i.meeting]
-				: i.kind === "card"
-					? ["card", i.response, i.meeting, i.actor]
-					: [i.kind],
+			i.kind === "note" ? ["note", i.meeting] : i.kind === "card" ? ["card", i.response, i.meeting, i.actor] : [i.kind],
 		);
 	const named = { id: v, title: "Fall Vision Night" };
 	const shown = await feed(owner);

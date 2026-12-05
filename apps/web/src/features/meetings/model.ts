@@ -82,7 +82,13 @@ export const TYPE_LABEL: Record<MeetingType, string> = {
 	team_meeting: "Team meeting",
 	prelaunch_practice: "Pre-launch practice",
 };
-export const SUBTYPES = ["regular", "training", "planning", "special", "rehearsal"] as const satisfies readonly MeetingSubtype[];
+export const SUBTYPES = [
+	"regular",
+	"training",
+	"planning",
+	"special",
+	"rehearsal",
+] as const satisfies readonly MeetingSubtype[];
 export const SUBTYPE_LABEL: Record<MeetingSubtype, string> = {
 	regular: "Regular",
 	training: "Training",

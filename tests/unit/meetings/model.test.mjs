@@ -105,6 +105,9 @@ test("an RSVP an Admin corrected names that Admin and when, in the church's time
 		rsvpSourceText({ rsvpSource: "admin", rsvpAt: at, rsvpBy: "Maria Lopez" }, "America/Chicago"),
 		/^set by Maria Lopez, Thu Dec 3(, 2026)? · 2:14 PM CT$/,
 	);
-	assert.equal(rsvpSourceText({ rsvpSource: "admin", rsvpAt: null, rsvpBy: null }, "America/Chicago"), "set by an Admin");
+	assert.equal(
+		rsvpSourceText({ rsvpSource: "admin", rsvpAt: null, rsvpBy: null }, "America/Chicago"),
+		"set by an Admin",
+	);
 	assert.equal(rsvpSourceText({ rsvpSource: "token", rsvpAt: at, rsvpBy: null }, "America/Chicago"), "from their link");
 });
