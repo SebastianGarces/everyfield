@@ -23,12 +23,10 @@ export async function OnboardingPage({ searchParams }: { searchParams: Search })
 	const context = viewer.authority?.actor.context;
 	const load = parseEntry(await onboardingEntry(viewer));
 	if (load.kind === "signed_out") signIn("/onboarding");
-	if (
-		load.entry.kind === "elsewhere" &&
-		load.entry.reason === "organization" &&
-		(await provisionOrganizationFor(viewer))
-	)
-		redirect(ORGANIZATION_HOME);
+	if (load.kind === "organization") {
+		if (await provisionOrganizationFor(viewer)) redirect(ORGANIZATION_HOME);
+		return <RealOnboarding entry={{ kind: "elsewhere", reason: "unavailable" }} step={null} articles={[]} />;
+	}
 	const search = await searchParams;
 	const raw = search.step;
 	const requested = parseStep(typeof raw === "string" ? raw : null);
