@@ -683,7 +683,7 @@
 						"tests": [
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
-								"name": "INV-expiry: an expired invitation link says it expired and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable"
+								"name": "INV-expiry: an expired link says so and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable"
 							},
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
@@ -890,7 +890,7 @@
 				{
 					"id": "resent",
 					"reach": {
-						"manual": "as owner, on /settings/seats press Resend on an invitation over a minute old"
+						"manual": "as owner, press Resend on an invitation over a minute old"
 					},
 					"expect": [
 						{
@@ -906,13 +906,9 @@
 				{
 					"id": "expired-invitation",
 					"reach": {
-						"manual": "as owner, set a pending invitation's created_at 31 days back, then open /settings/seats"
+						"manual": "as owner, set a pending invitation's created_at 31 days back"
 					},
 					"expect": [
-						{
-							"text": "Expired",
-							"match": "contains"
-						},
 						{
 							"text": "Invite them again above",
 							"match": "contains"
@@ -1029,18 +1025,18 @@
 				},
 				{
 					"id": "invitation-times",
-					"says": "Resend confirms with its sent time, also shown on the row; an expired invitation shows Expired until invited again.",
+					"says": "Resend confirms its sent time, also shown on the row; an expired invitation shows Expired.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.resendInvitation"],
 					"proof": {
 						"tests": [
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
-								"name": "INV-invitations: a resend returns the time it was sent, and the Owner's list shows that sent time"
+								"name": "INV-invitations: a resend returns its sent time, which the Owner's list shows"
 							},
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
-								"name": "INV-expiry: an expired invitation link says it expired and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable"
+								"name": "INV-expiry: an expired link says so and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable"
 							}
 						]
 					}

@@ -84,7 +84,7 @@ test("INV-invitations: a seatless Discovery account is offered a pending seat in
 	assert.deepEqual(await liveSeats(s.recipient.id), [{ plant: s.w.id, role: "member" }]);
 });
 
-test("INV-expiry: an expired invitation link says it expired and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable", async () => {
+test("INV-expiry: an expired link says so and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable", async () => {
 	const s = await f.setup(),
 		admin = await f.account();
 	await f.seat(admin, s.w, "admin");
@@ -164,7 +164,7 @@ test("INV-claim: a different signed-in account learns the invited address and is
 	assert.equal(await f.invitations.fit(other.session, { proof: "not-a-live-proof" }), null);
 });
 
-test("INV-invitations: a resend returns the time it was sent, and the Owner's list shows that sent time", async () => {
+test("INV-invitations: a resend returns its sent time, which the Owner's list shows", async () => {
 	const s = await f.setup(),
 		i = await f.invitation(s),
 		id = i.result.invitation.invitationId;
