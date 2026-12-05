@@ -16,6 +16,7 @@ import { bodyToTextResult, textToBody } from "./body.ts";
 import { audienceSize, draftPayload, isLocked, listed, writeReason, type Form } from "./composeModel.ts";
 import { PreviewStage } from "./EmailFrame.tsx";
 import { pickSampleName } from "./fields.ts";
+import { meetingInvitations } from "./MeetingInvitations.tsx";
 import { MessageEditor } from "./MessageEditor.tsx";
 import {
 	deliveryText,
@@ -347,6 +348,7 @@ function ComposeForm({
 					outcomeText(result) ?? (plan.kind === "now" ? "The email was not sent." : "The email was not scheduled."),
 			};
 		keys.settle("send", { status: "ok", value: null });
+		if (form.meetingId) meetingInvitations.forget(form.meetingId);
 		const { report, communicationId } = result.value;
 		if (report === null) {
 			actions.edit(() => ({ ...form, communicationId, revision: result.value.revision, state: "scheduled" }));
