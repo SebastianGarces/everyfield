@@ -303,6 +303,7 @@ export const personHistoryResult = historyPage.extend({
 	personId: recordId,
 	lastConfirmedContactAt: instant.nullable(),
 	emailOptOutAt: instant.nullable(),
+	emailOptOuts: z.array(z.strictObject({ optedOutAt: instant, undoneAt: instant.nullable() })),
 	contacts: z.array(
 		z.strictObject({
 			outcomeId: recordId,

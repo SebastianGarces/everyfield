@@ -334,6 +334,14 @@ export async function listForPerson(tx: Tx, authority: RequestActor, request: un
 							cursor.id,
 						)},
 						'emailOptOutAt', CASE WHEN ${reader.role} <> 'member' THEN ${optedOutAtSql(sql`${reader.plantId}::uuid`, sql`${input.personId}::uuid`)} END,
+						'emailOptOuts', CASE WHEN ${reader.role} <> 'member' THEN coalesce((
+							SELECT jsonb_agg(jsonb_build_object(
+								'optedOutAt', ${stamp(sql`o.opted_out_at`)}, 'undoneAt', ${stamp(sql`o.undone_at`)}
+							) ORDER BY o.opted_out_at, o.id)
+							FROM person_email_opt_out o
+							WHERE o.plant_id = ${reader.plantId}::uuid AND (o.person_id = ${input.personId}::uuid OR o.person_id IN (
+								SELECT q.id FROM person q WHERE q.merged_into_person_id = ${input.personId}::uuid AND q.tenant_id = ${reader.plantId}::uuid))
+						), '[]'::jsonb) ELSE '[]'::jsonb END,
 						'lastConfirmedContactAt', (
 							SELECT ${stamp(sql`max(o.occurred_at)`)} FROM contact_outcome o
 							WHERE o.plant_id = ${reader.plantId}::uuid AND o.person_id = ${input.personId}::uuid
@@ -359,6 +367,7 @@ export async function listForPerson(tx: Tx, authority: RequestActor, request: un
 			items: z.array(rawItem),
 			lastConfirmedContactAt: z.string().nullable(),
 			emailOptOutAt: z.string().nullable(),
+			emailOptOuts: z.array(z.object({ optedOutAt: z.string(), undoneAt: z.string().nullable() })),
 			contacts: z.array(contactRow),
 		})
 		.parse(asJson(raw.payload));
@@ -367,6 +376,7 @@ export async function listForPerson(tx: Tx, authority: RequestActor, request: un
 		personId: input.personId,
 		lastConfirmedContactAt: payload.lastConfirmedContactAt,
 		emailOptOutAt: payload.emailOptOutAt,
+		emailOptOuts: payload.emailOptOuts,
 		contacts: payload.contacts,
 	});
 }

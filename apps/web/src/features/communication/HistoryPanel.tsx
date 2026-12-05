@@ -1041,6 +1041,30 @@ function OptOutNote({ at, churchName }: { at: string; churchName: string }) {
 	);
 }
 
+function OptOutHistory({ optOuts }: { optOuts: PersonHistory["emailOptOuts"] }) {
+	const when = useWhen();
+	const events = optOuts
+		.flatMap((row) => [
+			{ at: row.optedOutAt, text: "Unsubscribed from email" },
+			...(row.undoneAt ? [{ at: row.undoneAt, text: "Email turned back on" }] : []),
+		])
+		.sort((a, b) => a.at.localeCompare(b.at));
+	return (
+		<section aria-labelledby="opt-out-history-title" className="flex flex-col gap-2">
+			<h3 id="opt-out-history-title" className="text-sm font-medium text-ink-2">
+				Email opt-out history
+			</h3>
+			<ol className="flex flex-col gap-1.5">
+				{events.map((event) => (
+					<li key={`${event.at}-${event.text}`} className="text-sm text-text-2">
+						<span className="text-ink">{event.text}</span> · <time dateTime={event.at}>{when(event.at)}</time>
+					</li>
+				))}
+			</ol>
+		</section>
+	);
+}
+
 function ContactLog({
 	contacts,
 	lastConfirmedContactAt,
@@ -1217,6 +1241,7 @@ export function History({
 					personPage ? (
 						<div className="flex flex-col gap-4">
 							{personPage.emailOptOutAt ? <OptOutNote at={personPage.emailOptOutAt} churchName={churchName} /> : null}
+							{personPage.emailOptOuts.length > 0 ? <OptOutHistory optOuts={personPage.emailOptOuts} /> : null}
 							<ContactLog contacts={personPage.contacts} lastConfirmedContactAt={personPage.lastConfirmedContactAt} />
 						</div>
 					) : scope.kind === "meeting" && tracking ? (

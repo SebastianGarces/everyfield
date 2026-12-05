@@ -503,6 +503,7 @@ export type PersonHistory = HistoryPage & {
 	personId: string;
 	lastConfirmedContactAt: string | null;
 	emailOptOutAt: string | null;
+	emailOptOuts: { optedOutAt: string; undoneAt: string | null }[];
 	contacts: ContactRow[];
 };
 
