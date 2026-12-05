@@ -240,11 +240,11 @@ SELECT g.allowed,(SELECT today::text FROM o) AS as_of,(SELECT revision::text FRO
    WHEN ${seat.administrator} AND i.id IS NOT NULL THEN jsonb_build_object('status','pending','invitationId',i.id,
     'revision',i.revision::text,'recipientEmail',i.recipient_email,
     'sentOn',(coalesce(i.resent_at,i.created_at) AT TIME ZONE o.timezone)::date::text,
-    'expiresOn',((i.created_at+interval '720 hours') AT TIME ZONE o.timezone)::date::text)
+    'expiresOn',((coalesce(i.resent_at,i.created_at)+interval '720 hours') AT TIME ZONE o.timezone)::date::text)
    ELSE jsonb_build_object('status','not_linked') END
   FROM x CROSS JOIN o LEFT JOIN LATERAL (SELECT * FROM invitation i WHERE i.tenant_id=${org}::uuid
    AND i.purpose='residency_link' AND i.resident_person_id=x.person_id AND i.state='pending'
-   AND i.created_at>clock_timestamp()-interval '720 hours' ORDER BY i.created_at DESC LIMIT 1) i ON true) AS residency,
+   AND coalesce(i.resent_at,i.created_at)>clock_timestamp()-interval '720 hours' ORDER BY i.created_at DESC LIMIT 1) i ON true) AS residency,
  (SELECT jsonb_build_object('personId',x.person_id,'name',x.display_name,'email',x.email,'state',x.state,
   'revision',x.revision::text,'assessedOn',x.assessed_on::text,'assessor',x.assessor_label,
   'stage',(SELECT jsonb_build_object('id',s.id,'label',s.label,'kind',s.stable_kind) FROM pipeline_stage s WHERE s.id=x.stage_id),
