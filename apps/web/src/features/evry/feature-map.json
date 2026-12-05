@@ -277,8 +277,8 @@
 			"routes": [],
 			"reach": [
 				{
-					"from": "onboarding.setup",
-					"persona": "signup",
+					"from": "onboarding.discovery-home",
+					"persona": "discovery",
 					"path": [
 						{
 							"click": {
@@ -290,14 +290,14 @@
 				}
 			],
 			"personas": {
-				"signup": "read",
+				"discovery": "read",
 				"visitor": "none"
 			},
 			"states": [
 				{
 					"id": "confirm-email-first",
 					"reach": {
-						"manual": "sign up a new account at /register, leave the confirmation email unopened, sign in and select Ask Evry (the signup persona's email is already confirmed, so it sees the usual panel)"
+						"manual": "a new sign-up stops at onboarding's Confirm your email gate and never reaches the shell; that gate stops only accounts still pending a domain, so the accounts that reach the shell unconfirmed are ones that already hold a church seat or a Discovery home. For the check, set auth_user.email_verified to false for the discovery persona (Jo Rivera), sign in, open /my-discovery and select Ask Evry; set it back to true to see the usual panel"
 					},
 					"expect": [
 						{
