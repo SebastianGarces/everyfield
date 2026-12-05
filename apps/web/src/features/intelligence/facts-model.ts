@@ -64,7 +64,7 @@ export function visionDetail(v: VisionRhythm): string {
 	const next = v.nextScheduledOn ? ` Next scheduled ${dayText(v.nextScheduledOn)}; it counts once it is held.` : "";
 	if (v.reason === "no_vision_meeting") return `No Vision meeting has been held with attendance yet.${next}`;
 	const seen = v.lastAttendance.length === 2 ? ` ${v.lastAttendance[1]} then ${v.lastAttendance[0]} attended.` : "";
-	return `Since the last completed Vision meeting on ${knownDay(v.lastHeldOn, "The last Vision meeting")}.${seen}${next}`;
+	return `Since the last Vision meeting, held ${knownDay(v.lastHeldOn, "The last Vision meeting")}.${seen}${next}`;
 }
 
 export const COHESION_LABEL: Record<Cohesion["status"], Verdict> = {
