@@ -500,6 +500,12 @@ const SETTLED: Record<
 			await refusals();
 		},
 	},
+	"LAU-82": {
+		before: async () => {
+			assert.deepEqual(await launchRow(), kept.launchRow, "the launch row is unchanged");
+			assert.equal((await outcomeNow()).outcome, null, "nothing is recorded");
+		},
+	},
 	"LAU-04": {
 		after: async () => assert.equal(await doneCount(), COMPLETED.length),
 	},
