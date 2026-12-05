@@ -1,22 +1,23 @@
+import { churchClock, churchDay, dayText } from "@everyfield/contracts/common";
 import type { Refusal } from "./api";
 
 export type Screen = "sign_in" | "register" | "recover" | "reset" | "session" | "confirm";
 
-function retryTime(retryAt: string, now = new Date()): string {
-	const at = new Date(retryAt);
-	const sameDay = at.toDateString() === now.toDateString();
-	return new Intl.DateTimeFormat(undefined, {
-		...(sameDay ? {} : { month: "short", day: "numeric" }),
-		hour: "numeric",
-		minute: "2-digit",
-	}).format(at);
+export type Clock = { zone: string; now: Date };
+
+const browserClock = (): Clock => ({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date() });
+
+function retryTime(retryAt: string, { zone, now }: Clock): string {
+	const day = churchDay(retryAt, zone);
+	if (day === churchDay(now, zone)) return churchClock(retryAt, zone);
+	return `${dayText(day, { year: "never" })}, ${churchClock(retryAt, zone)}`;
 }
 
 const UNREACHABLE = "Unable to reach Everyfield. Check your connection and try again.";
 
-export function refusalMessage(screen: Screen, error: Refusal): string {
+export function refusalMessage(screen: Screen, error: Refusal, clock: Clock = browserClock()): string {
 	if (error.status === "lost") return UNREACHABLE;
-	const later = error.retryAt ? ` Try again after ${retryTime(error.retryAt)}.` : " Try again later.";
+	const later = error.retryAt ? ` Try again after ${retryTime(error.retryAt, clock)}.` : " Try again later.";
 	switch (error.code) {
 		case "invalid_credentials":
 		case "unauthenticated":
