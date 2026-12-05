@@ -977,7 +977,7 @@
     "id": "IDN-026",
     "title": "Organization profile and account/workspace deletion boundaries",
     "module": "identity",
-    "behavior": "Implement the accepted target follow-through for formerly unwired organization settings: exact own sending-church/network Owner/Admin edit bounded name/contact/profile fields with protected org kind/identity, current state and audit. No billing, ownership transfer, delete-org or wider intelligence/CRM access is implied. Personal self deletion and Owner-only church workspace deletion follow REQ-IDN-032 with explicit review, shared church history/minimal attribution and restricted native cancellation. Admin/Member/CRM lead cannot delete workspace or another login. Leaving Owner who keeps church running uses external manual exception; no claim/transfer/special rejoin UI.",
+    "behavior": "Implement the accepted target follow-through for formerly unwired organization settings: exact own sending-church/network Owner/Admin edit bounded name/contact/profile fields with protected org kind/identity, current state and audit. No billing, ownership transfer or wider intelligence/CRM access is implied. The Owner alone may delete the organization the same way as church workspace deletion (D-3621). Personal self deletion and Owner-only church workspace deletion follow REQ-IDN-032 with explicit review, shared church history/minimal attribution and restricted native cancellation. Admin/Member/CRM lead cannot delete workspace or another login. Leaving Owner who keeps church running uses external manual exception; no claim/transfer/special rejoin UI.",
     "spec_file": "docs/product/identity-access.md#req-idn-026",
     "requirement_ids": [
       "REQ-IDN-026",
@@ -1002,7 +1002,10 @@
       "churches.requestWorkspaceDeletion",
       "maintenance.purgeEligibleSubject",
       "maintenance.restoreWithCurrentManifest",
+      "organizations.cancelDeletion",
+      "organizations.getDeletionStatus",
       "organizations.getProfile",
+      "organizations.requestDeletion",
       "organizations.updateProfile"
     ],
     "acceptance_ids": [

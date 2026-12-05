@@ -67,7 +67,8 @@ async function fresh(who: Actor) {
 }
 const contextOf = async (who: Actor) => {
 	const actor = await RequestActor.resolve(db, await fresh(who));
-	return actor instanceof RequestActor ? actor.actor.context : actor;
+	assert.ok(actor instanceof RequestActor, JSON.stringify(actor));
+	return actor.actor.context;
 };
 type Organization = Workspace & { kind: "organization" };
 
@@ -111,7 +112,9 @@ async function proofFor(who: Actor, o: Organization) {
 const connections = async (x: Awaited<ReturnType<typeof world>>) => {
 	const actor = await RequestActor.resolve(db, await fresh(x.P));
 	assert.ok(actor instanceof RequestActor);
-	return Object.values(await readPlantSharing(db, actor)).map((c) => c.sharing.organizationDisplayName);
+	return Object.values(await readPlantSharing(db, actor)).map((c) =>
+		"organizationDisplayName" in c.sharing ? c.sharing.organizationDisplayName : c.sharing.status,
+	);
 };
 
 test("only the Owner of an organization can ask to delete it; an Admin and a Member are refused", async () => {

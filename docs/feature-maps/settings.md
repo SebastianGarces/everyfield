@@ -8,7 +8,8 @@ flowchart LR
   s0_link1(["link /settings/{section}"])
   s3_link0(["link /account-deletion"])
   s3_link1(["link /workspace-deletion"])
-  s3_link2(["link /confirm-email?token={token}"])
+  s3_link2(["link /organization-deletion"])
+  s3_link3(["link /confirm-email?token={token}"])
   s4_link0(["link /design/settings/{section}"])
   s4_link1(["link /design/restricted/{flow}"])
   x_communication_messages(["communication.messages"])
@@ -35,14 +36,16 @@ flowchart LR
   s2 -.- s2_st0(("kit"))
   s2 --- s2_b0["primary-color<br/>tests + cases + browser behavior"]
   s2 --- s2_b1["logo<br/>tests + cases + browser presence"]
-  s3["settings.restricted<br/>/account-deletion /workspace-deletion /confirm-email"]
+  s3["settings.restricted<br/>/account-deletion /workspace-deletion /organization-deletion /confirm-email"]
   s3_link0 --> s3
   s3_link1 --> s3
   s3_link2 --> s3
+  s3_link3 --> s3
   s3 -.- s3_st0(("account-deletion"))
   s3 -.- s3_st1(("workspace-deletion"))
-  s3 -.- s3_st2(("confirm-no-token"))
-  s3 -.- s3_st3(("confirm-signed-out"))
+  s3 -.- s3_st2(("organization-deletion"))
+  s3 -.- s3_st3(("confirm-no-token"))
+  s3 -.- s3_st4(("confirm-signed-out"))
   s3 --- s3_b0["deletion-proof<br/>tests + cases + browser behavior"]
   s4["settings.design-preview<br/>/design/settings/[[...section]] /design/restricted/[flow]"]
   s4_link0 --> s4
@@ -324,7 +327,7 @@ agent-browser find role button text --name "Choose file" --exact
 
 The pages outside the app that a deletion request or an email-change link opens.
 
-- Routes: `/account-deletion`, `/workspace-deletion`, `/confirm-email`
+- Routes: `/account-deletion`, `/workspace-deletion`, `/organization-deletion`, `/confirm-email`
 - Personas: `visitor` write, `owner` write
 - Catalog: IDN-007, IDN-026
 
@@ -332,6 +335,7 @@ Reach:
 
 - Link `/account-deletion`
 - Link `/workspace-deletion`
+- Link `/organization-deletion`
 - Link `/confirm-email?token={token}` where `{token}` is the proof in the email-change message
 
 States:
@@ -352,6 +356,15 @@ agent-browser find role button text --name "Continue" --exact
 agent-browser open "$ORIGIN/workspace-deletion"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Church plant account deletion" --exact
+agent-browser find role button text --name "Continue" --exact
+```
+
+- **organization-deletion**: heading "Organization deletion"; button "Continue". As `visitor`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/organization-deletion"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "Organization deletion" --exact
 agent-browser find role button text --name "Continue" --exact
 ```
 

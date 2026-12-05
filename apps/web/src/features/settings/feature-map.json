@@ -584,7 +584,7 @@
 		{
 			"id": "settings.restricted",
 			"says": "The pages outside the app that a deletion request or an email-change link opens.",
-			"routes": ["/account-deletion", "/workspace-deletion", "/confirm-email"],
+			"routes": ["/account-deletion", "/workspace-deletion", "/organization-deletion", "/confirm-email"],
 			"catalog": ["IDN-007", "IDN-026"],
 			"reach": [
 				{
@@ -592,6 +592,9 @@
 				},
 				{
 					"link": "/workspace-deletion"
+				},
+				{
+					"link": "/organization-deletion"
 				},
 				{
 					"link": "/confirm-email?token={token}",
@@ -638,6 +641,24 @@
 						{
 							"role": "heading",
 							"name": "Church plant account deletion"
+						},
+						{
+							"role": "button",
+							"name": "Continue"
+						}
+					]
+				},
+				{
+					"id": "organization-deletion",
+					"reach": {
+						"persona": "visitor",
+						"open": "/organization-deletion",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Organization deletion"
 						},
 						{
 							"role": "button",

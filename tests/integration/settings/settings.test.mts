@@ -1224,6 +1224,62 @@ test("AC:TARGET-IDN-026 AC:TARGET-IDN-032: only the Owner requests workspace del
 	);
 });
 
+test("AC:TARGET-IDN-026: only the Owner requests organization deletion; only the Owner's fresh proof opens and cancels it", async () => {
+	const organization = {
+		kind: "organization" as const,
+		id: tenantId.parse(randomUUID()),
+		organizationKind: "sending_network" as const,
+	};
+	await admin.insert(t.organization).values({
+		id: organization.id,
+		kind: "sending_network",
+		name: "Gulf Network",
+		timezone: "UTC",
+		material_revision: "1",
+	});
+	const seated = async (role: "owner" | "admin") => {
+		const a = await credentialActor();
+		await admin
+			.insert(t.seat)
+			.values({ organization_id: organization.id, account_id: a.id, role, accepted_at: new Date(), revision: "1" });
+		return a;
+	};
+	const owner = await seated("owner"),
+		seatedAdmin = await seated("admin");
+	const [row] = await admin.select().from(t.organization).where(eq(t.organization.id, organization.id));
+	const ask = (a: Session) =>
+		call("requestOrganizationDeletion", a, command({ organization, confirmed: true }, row!.revision), organization);
+	const open = (a: Login) =>
+		producerDeps.credentials.openOrganizationDeletion({ email: a.email, password: a.password }, null);
+	denied(await ask(seatedAdmin));
+	assert.deepEqual(await open(owner), PROOF_REFUSED);
+	const pending = ok(await ask(owner));
+	assert.deepEqual(pending.subject, { kind: "organization", id: organization.id });
+	assert.deepEqual(await open(seatedAdmin), PROOF_REFUSED);
+	const opened = await open(owner);
+	assert.ok(opened.status === "ok", JSON.stringify(opened));
+	const request = { subject: opened.value.subject, requestId: opened.value.requestId };
+	const proof = await openedDeletion(opened.value.session, request);
+	assert.deepEqual(
+		ok(await gatedTransaction(db, (tx) => api.getOrganizationDeletionStatus(tx, proof, request))),
+		pending,
+	);
+	const cancelled = ok(
+		await gatedTransaction(db, (tx) => api.cancelOrganizationDeletion(tx, proof, command(request, pending.revision))),
+	);
+	assert.equal(cancelled.status, "cancelled");
+	const back = (await viewerOf(await login(owner)))?.authority.actor.context;
+	assert.ok(back?.kind === "seat" && back.owner.id === organization.id);
+});
+
+test("AC:TARGET-IDN-032: an account that signed up but has no church yet cancels its sign-up", async () => {
+	const a = await credentialActor();
+	await admin.update(t.account).set({ registration_state: "pending_domain" }).where(eq(t.account.id, a.id));
+	const [row] = await admin.select().from(t.account).where(eq(t.account.id, a.id));
+	const pending = ok(await call("requestSignupDeletion", a, command({ confirmed: true }, row!.revision)));
+	assert.deepEqual([pending.status, pending.subject], ["pending_deletion", { kind: "account", id: a.id }]);
+});
+
 test("AC:DEL58-007: a workspace cancel after the stored deadline is refused even before the purge runs", async () => {
 	const owner = await credentialActor();
 	const f = await plant(owner);

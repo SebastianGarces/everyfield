@@ -86,6 +86,10 @@ export function sectionRequest(viewer: SettingsViewer, section: DialogSection): 
 	}
 }
 
+export function canDeleteOrganization(viewer: SettingsViewer): boolean {
+	return viewer.context === "organization" && viewer.role === "owner";
+}
+
 export function canDeleteWorkspace(viewer: SettingsViewer): boolean {
 	return viewer.context === "plant" && viewer.role === "owner";
 }
