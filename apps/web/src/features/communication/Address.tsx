@@ -19,7 +19,7 @@ export function Address() {
 					<CardDescription>Only the verified email on this account can be restored.</CardDescription>
 				</CardHeading>
 			</CardHeader>
-			<OwnEmail />
+			<OwnEmail checking="Checking this address." unavailable="We couldn't load your church's address." />
 			{report ? (
 				<section aria-labelledby="restores-title" className="flex flex-col gap-3">
 					<h3 id="restores-title" className="text-sm font-medium text-ink-2">

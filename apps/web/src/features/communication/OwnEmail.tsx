@@ -1,6 +1,7 @@
 "use client";
 import { type Outcome, lost } from "@everyfield/contracts/common";
-import { Button, Field, Input } from "@everyfield/ui/controls";
+import { Mail01Icon } from "@hugeicons/core-free-icons";
+import { Button, CalloutLabel, CalloutText, Card, Field, InlineAlert, Input } from "@everyfield/ui/controls";
 import { useRef, useState, useTransition } from "react";
 import { useChurchZone } from "../../components/church-zone.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -16,7 +17,13 @@ export const ownSuppression = createRead(() => readOwnSuppression(), {
 	failed: (): Outcome<SuppressionReport> | ReadFailure => lost,
 });
 
-export function OwnEmail() {
+export function OwnEmail({
+	checking = "Checking your email address.",
+	unavailable = "Your email status is not available right now.",
+}: {
+	checking?: string;
+	unavailable?: string;
+}) {
 	const zone = useChurchZone();
 	const keys = useKeys();
 	const reasonRef = useRef<HTMLInputElement>(null);
@@ -52,25 +59,39 @@ export function OwnEmail() {
 	if (read.value === undefined)
 		return (
 			<p role="status" className="text-md text-text-2">
-				Checking your email address.
+				{checking}
 			</p>
 		);
 	if (read.value.status === "failed" || read.value.status === "lost")
 		return (
-			<div className="flex flex-wrap items-center gap-3">
-				<p className="text-sm text-text-2">Your email status is not available right now.</p>
-				<Button size="sm" variant="outline" onClick={read.retry}>
-					Try again
-				</Button>
-			</div>
+			<InlineAlert
+				actions={
+					<Button size="sm" variant="outline" onClick={read.retry}>
+						Try again
+					</Button>
+				}
+			>
+				{unavailable}
+			</InlineAlert>
 		);
 	if (!report) return null;
+	const off = ownEmailOff(report);
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-1">
-				<p className="text-md text-ink">{report.address}</p>
-				<p className="text-md text-ink">{ownEmailText(report, zone)}</p>
-			</div>
+			{off ? (
+				<Card variant="callout" tone="ink">
+					<CalloutLabel tone="ink" icon={Mail01Icon}>
+						Email is paused
+					</CalloutLabel>
+					<CalloutText>{report.address}</CalloutText>
+					<CalloutText>{ownEmailText(report, zone)}</CalloutText>
+				</Card>
+			) : (
+				<div className="flex flex-col gap-1">
+					<p className="text-md text-ink">{report.address}</p>
+					<p className="text-md text-ink">{ownEmailText(report, zone)}</p>
+				</div>
+			)}
 			{restored ? (
 				<p
 					role={restored.tone}
@@ -79,7 +100,7 @@ export function OwnEmail() {
 					{restored.text}
 				</p>
 			) : null}
-			{ownEmailOff(report) ? (
+			{off ? (
 				<div className="flex flex-col items-start gap-4">
 					<Field label="Reason" hint="Say why church email should reach you again." error={reasonError}>
 						<Input
