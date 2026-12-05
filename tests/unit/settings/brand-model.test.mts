@@ -77,9 +77,20 @@ test("INV-brand-offered: Owner and Admin of a plant see Brand kit after Church p
 		assert.deepEqual(offeredSections(viewer, []), sections, JSON.stringify(viewer));
 });
 
-test("INV-settings-seats-link: a viewer with a workspace is offered Seats; an account-context viewer is not", () => {
+test("INV-settings-seats-link: an Owner or Admin with a workspace is offered Seats; a Member and an account are not", () => {
+	for (const role of ["owner", "admin"] as const)
+		assert.deepEqual(offeredSections({ context: "plant", accountId: "a", plant: PLANT, role }, ["seats"]), [
+			"church",
+			"brand",
+			"seats",
+			"notifications",
+			"wiki",
+			"account",
+		]);
 	const member = { context: "plant", accountId: "a", plant: PLANT, role: "member" } as const;
-	assert.deepEqual(offeredSections(member, ["seats"]), ["seats", "notifications", "account"]);
+	assert.deepEqual(offeredSections(member, ["seats"]), ["notifications", "account"]);
+	const orgMember = { context: "organization", accountId: "a", organization: ORG, role: "member" } as const;
+	assert.deepEqual(offeredSections(orgMember, ["seats"]), ["organization", "notifications", "account"]);
 	const account = { context: "account", accountId: "a" } as const;
 	assert.deepEqual(offeredSections(account, ["seats"]), ["notifications", "account"]);
 });
@@ -97,12 +108,11 @@ test("INV-settings-sharing-link: a plant viewer is offered Sharing after Notific
 		"account",
 	]);
 	const member = { context: "plant", accountId: "a", plant: PLANT, role: "member" } as const;
-	assert.deepEqual(offeredSections(member, pages), ["seats", "notifications", "sharing", "account"]);
+	assert.deepEqual(offeredSections(member, pages), ["notifications", "sharing", "account"]);
 	const organization = { context: "organization", accountId: "a", organization: ORG, role: "owner" } as const;
 	assert.deepEqual(offeredSections(organization, pages), ["organization", "seats", "notifications", "account"]);
 	assert.deepEqual(offeredSections({ ...organization, role: "member" }, pages), [
 		"organization",
-		"seats",
 		"notifications",
 		"account",
 	]);

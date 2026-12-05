@@ -76,13 +76,15 @@ agent-browser find role radiogroup text --name "View" --exact
 agent-browser find role button text --name "Add person" --exact
 ```
 
-- **member**: radiogroup "View"; no text "Import CSV". As `member`, on the QA seed:
+- **member**: radiogroup "View"; no text "Import CSV"; no text "Export CSV"; no text "Commitment". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/people"
 agent-browser wait --load networkidle
 agent-browser find role radiogroup text --name "View" --exact
 agent-browser wait --fn "!document.body.innerText.includes(\"Import CSV\")"
+agent-browser wait --fn "!document.body.innerText.includes(\"Export CSV\")"
+agent-browser wait --fn "!document.body.innerText.includes(\"Commitment\")"
 ```
 
 - **loading** (`loading.tsx`): text "Loading people". Not scripted: shows only while the server renders the list.

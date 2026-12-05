@@ -168,13 +168,19 @@ function exportFilters(search: URLSearchParams) {
 	});
 }
 
+const seatRefused = () =>
+	new Response("Your seat can't do this.", {
+		status: 403,
+		headers: { ...privateNoStore, "Content-Type": "text/plain; charset=utf-8" },
+	});
+
 export async function exportRoute(request: Request) {
 	const v = await plantSeat();
 	if (!v) return new Response(null, { status: 403, headers: privateNoStore });
 	const filters = exportFilters(new URL(request.url).searchParams);
 	const reply = await read(v, (tx, ctx) => peopleCsv.exportPeople(tx, ctx, filters));
-	if (reply.status !== "ok")
-		return new Response(null, { status: reply.status === "lost" ? 503 : 403, headers: privateNoStore });
+	if (reply.status === "lost") return new Response(null, { status: 503, headers: privateNoStore });
+	if (reply.status !== "ok") return seatRefused();
 	const { text, filename, mediaType, receipt } = reply.value;
 	return new Response(text, {
 		headers: {
