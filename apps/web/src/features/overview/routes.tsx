@@ -66,7 +66,7 @@ export async function OverviewPage() {
 			{ready ? <GetStarted frame={ready} /> : null}
 			{failed ? <CardFailed what="Your next steps" loaded={failed} /> : null}
 			{ready && ready.role !== "member" ? (
-				<div id="up-next" className="scroll-mt-6">
+				<div id="up-next" className="scroll-mt-28">
 					<Suspense fallback={<CardLoading label="Up next" height={240} />}>
 						<UpNextSection />
 					</Suspense>
