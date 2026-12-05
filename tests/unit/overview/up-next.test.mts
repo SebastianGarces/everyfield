@@ -33,7 +33,11 @@ const server = () => ({
 });
 
 mock.module(pathToFileURL(web.resolve("next/navigation")).href, {
-	exports: { useRouter: () => ({ refresh: () => refreshes++, push() {} }) },
+	exports: {
+		useRouter: () => ({ refresh: () => refreshes++, push() {} }),
+		usePathname: () => "/overview",
+		useSearchParams: () => new URLSearchParams(),
+	},
 });
 mock.module(new URL("../../../packages/ui/src/controls/Toaster.tsx", import.meta.url).href, {
 	exports: { toast: (t: Toast) => toasts.push(t), Toaster: () => null },

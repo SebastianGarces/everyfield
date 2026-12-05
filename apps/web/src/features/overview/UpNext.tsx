@@ -15,6 +15,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useEvryOpener } from "../../components/evry-opener.ts";
+import { addressHash } from "../../components/location.ts";
 import { CATCH_UP_PATH, UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import { answerUpNext, dismissCatchUp, dismissPhaseReady } from "./actions.ts";
 import { articleHref, phaseShort, type UpNext, type UpNextStep } from "./model.ts";
@@ -30,7 +31,7 @@ const FINDING = {
 } as const;
 
 const landWhenTargeted = (card: HTMLElement | null) => {
-	if (card && location.hash === UP_NEXT_HASH) document.getElementById(UP_NEXT_HASH.slice(1))?.scrollIntoView();
+	if (card && addressHash() === UP_NEXT_HASH) card.scrollIntoView({ block: "start" });
 };
 
 export function UpNextCard({ data }: { data: UpNext }) {
@@ -129,7 +130,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 	const catchUp = data.catchUp;
 	const intro = catchUp?.intro && !introHidden ? catchUp : null;
 	return (
-		<Card ref={landWhenTargeted}>
+		<Card ref={landWhenTargeted} className="scroll-mt-6">
 			<CardHeader>
 				<CardHeading>
 					<CardTitle>Up next</CardTitle>
