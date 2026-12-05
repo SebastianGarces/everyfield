@@ -43,7 +43,10 @@ export type ReminderSource = {
 	revision: string;
 	title: string;
 	assigneeIds: string[];
-	due: { kind: "undated" } | { kind: "date_only"; date: string; zone: string } | { kind: "timed"; at: string; zone: string };
+	due:
+		| { kind: "undated" }
+		| { kind: "date_only"; date: string; zone: string }
+		| { kind: "timed"; at: string; zone: string };
 	open: boolean;
 	created: boolean;
 };

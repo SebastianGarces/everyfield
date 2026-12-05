@@ -246,7 +246,8 @@ test("a seat invitation email shows its expiry in the church's own time and a Re
 		assert.ok(html.includes(`>${lead}</p>`), "the HTML names the inviter, church and role");
 		assert.ok(html.includes(`This invitation expires ${expires}.`), `${expires} in the HTML`);
 		for (const part of [text, html]) assert.doesNotMatch(part, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
-		const [, link] = text.match(/^Review invitation: (http:\/\/invitation\.example\.test\/invitation#proof=\S+)$/m) ?? [];
+		const [, link] =
+			text.match(/^Review invitation: (http:\/\/invitation\.example\.test\/invitation#proof=\S+)$/m) ?? [];
 		assert.ok(link, "the text part carries the full link on its own line");
 		const buttons = [...html.matchAll(/<a data-email-action href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
 		assert.deepEqual(

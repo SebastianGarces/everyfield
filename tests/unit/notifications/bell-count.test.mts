@@ -16,16 +16,16 @@ const { ProductRoot } = await import("../../../packages/ui/src/foundations/Produ
 
 const bell = (unread: number) => {
 	const shell = createElement(AppShell, {
-			nav: previewNav("owner", "/overview", { onFeedback() {}, onGuide() {}, guideOpen: false }),
-			user: PREVIEW_USER.owner,
-			userMenu: null,
-			homeHref: "/overview",
-			unread,
-			onSearch() {},
-			onNotifications() {},
-			notificationsOpen: false,
-			children: null,
-		});
+		nav: previewNav("owner", "/overview", { onFeedback() {}, onGuide() {}, guideOpen: false }),
+		user: PREVIEW_USER.owner,
+		userMenu: null,
+		homeHref: "/overview",
+		unread,
+		onSearch() {},
+		onNotifications() {},
+		notificationsOpen: false,
+		children: null,
+	});
 	const html: string = renderToStaticMarkup(
 		createElement(ProductRoot, { initialTheme: "light", served: { zone: "America/Chicago", now: 0 } }, shell),
 	);

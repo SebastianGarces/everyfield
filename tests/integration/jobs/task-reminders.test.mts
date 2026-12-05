@@ -16,7 +16,6 @@ import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
 import { taskReminders } from "../../../apps/web/src/features/tasks/reminders.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
-type Due = ReminderSource["due"];
 type CivilDue = { kind: "undated" } | { kind: "timed"; at: string } | { kind: "date_only"; date: string };
 type Name = "ana" | "ben" | "cy" | "dee";
 const NAMES: readonly Name[] = ["ana", "ben", "cy", "dee"];
@@ -280,8 +279,16 @@ test("AC:CASE-NTF-005 one sync plans and replans the owed reminders of mixed tas
 });
 
 test("BUG-20e713099: a task's due reminder gives the due day and time with the church zone in the bell and the email, and opens the task", async () => {
-	const timed = await put("Book the venue", { assignee: "ana", due: { kind: "timed", at: "2027-03-05T00:15:00.000Z" }, revision: 1 });
-	const dated = await put("Print the flyers", { assignee: "ana", due: { kind: "date_only", date: "2027-03-04" }, revision: 1 });
+	const timed = await put("Book the venue", {
+		assignee: "ana",
+		due: { kind: "timed", at: "2027-03-05T00:15:00.000Z" },
+		revision: 1,
+	});
+	const dated = await put("Print the flyers", {
+		assignee: "ana",
+		due: { kind: "date_only", date: "2027-03-04" },
+		revision: 1,
+	});
 	await sync([timed, dated]);
 	const bell = await db.execute<{ task: string; title: string; body: string }>(
 		sql`SELECT source_record_id AS task,title,safe_body AS body FROM notice

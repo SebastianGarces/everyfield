@@ -26,7 +26,10 @@ test("BUG-20e713099: every protected email is the phone-width Everyfield layout 
 		seat_invitation: ["/accept-invitation", "Review invitation"],
 		relationship_invitation: ["/accept-relationship", "Review invitation"],
 	} as const;
-	for (const [purpose, [path, label]] of Object.entries(links) as [keyof typeof links, (typeof links)[keyof typeof links]][]) {
+	for (const [purpose, [path, label]] of Object.entries(links) as [
+		keyof typeof links,
+		(typeof links)[keyof typeof links],
+	][]) {
 		const url = `${ORIGIN}${path}?token=synthetic-${purpose}`;
 		const email = protectedTemplate({ purpose, url }, ORIGIN);
 		assert.ok(email.html.includes(PHONE), purpose);
@@ -38,7 +41,13 @@ test("BUG-20e713099: every protected email is the phone-width Everyfield layout 
 
 test("BUG-20e713099: every notification purpose's final message ends with a Notification settings link; the others do not", () => {
 	const settings = `${ORIGIN}/settings/notifications`;
-	for (const purpose of ["notification", "planter_digest", "oversight_digest", "discovery_receipt", "relationship_receipt"] as const) {
+	for (const purpose of [
+		"notification",
+		"planter_digest",
+		"oversight_digest",
+		"discovery_receipt",
+		"relationship_receipt",
+	] as const) {
 		const email = finalMessage(purpose, { subject: "A notice", text: "Something happened." });
 		assert.ok(footerOf(email.html).includes(`href="${settings}"`), purpose);
 		assert.ok(email.text.includes(`\nNotification settings: ${settings}\n`), purpose);
@@ -53,7 +62,10 @@ test("BUG-20e713099: every notification purpose's final message ends with a Noti
 		ORIGIN,
 		{ page: `${ORIGIN}/email-preferences/tok`, oneClick: `${ORIGIN}/email-preferences/tok/one-click` },
 	);
-	assert.match(footerOf(unsubscribed.html), /href="https:\/\/app\.everyfield\.test\/email-preferences\/tok"[^>]*>Unsubscribe<\/a>/);
+	assert.match(
+		footerOf(unsubscribed.html),
+		/href="https:\/\/app\.everyfield\.test\/email-preferences\/tok"[^>]*>Unsubscribe<\/a>/,
+	);
 	assert.ok(footerOf(unsubscribed.html).includes(`href="${settings}"`));
 });
 
@@ -96,9 +108,21 @@ test("BUG-20e713099: a notice email names its church and has one button to the t
 		plantId = crypto.randomUUID();
 	const cases = [
 		[notice("task_due", { kind: "task", id: task, revision: "1" }, plant), `/tasks?task=${task}`, "Open the task"],
-		[notice("meeting_announcement", { kind: "meeting", id: meeting, revision: "1" }, plant), `/meetings/${meeting}`, "Open the meeting"],
-		[notice("relationship_milestone", { kind: "affiliation", id: affiliation, revision: "1" }, org), `/network/plants/${plantId}`, "Open the church plant"],
-		[notice("relationship_milestone", { kind: "affiliation", id: affiliation, revision: "1" }, plant), "/settings/sharing#connections", "Open connections"],
+		[
+			notice("meeting_announcement", { kind: "meeting", id: meeting, revision: "1" }, plant),
+			`/meetings/${meeting}`,
+			"Open the meeting",
+		],
+		[
+			notice("relationship_milestone", { kind: "affiliation", id: affiliation, revision: "1" }, org),
+			`/network/plants/${plantId}`,
+			"Open the church plant",
+		],
+		[
+			notice("relationship_milestone", { kind: "affiliation", id: affiliation, revision: "1" }, plant),
+			"/settings/sharing#connections",
+			"Open connections",
+		],
 	] as const;
 	for (const [input, path, label] of cases) {
 		const email = finalMessage("notification", noticeContent(input, "Hope Fellowship", plantId));
@@ -124,7 +148,11 @@ test("BUG-20e713099: a connection request names who sent it and for whom, says w
 	assert.ok(email.text.includes("Grace Network sees only what Hope Fellowship chooses to share"), email.text);
 	assert.ok(email.text.includes("This request works until Sun Jan 3 (CT)."), email.text);
 	assert.ok(!email.text.includes("UTC"), email.text);
-	assert.ok(footerOf(email.html).includes("You get this email because Pia Planter of Hope Fellowship sent a connection request"));
+	assert.ok(
+		footerOf(email.html).includes(
+			"You get this email because Pia Planter of Hope Fellowship sent a connection request",
+		),
+	);
 	assert.ok(email.html.includes(PHONE));
 });
 
@@ -136,7 +164,10 @@ test("BUG-20e713099: a church Messages email links to Email preferences before i
 		preferencesUrl: `${ORIGIN}/email-preferences/church/tok`,
 	};
 	const html = renderEmailHtml("<p>Hello.</p>", { name: "Ana", rsvp_link: "" }, context);
-	assert.match(html, /href="https:\/\/app\.everyfield\.test\/email-preferences\/church\/tok"[^>]*>Email preferences<\/a> · <a href="https:\/\/app\.everyfield\.test\/unsubscribe\/tok"[^>]*>Unsubscribe<\/a>/);
+	assert.match(
+		html,
+		/href="https:\/\/app\.everyfield\.test\/email-preferences\/church\/tok"[^>]*>Email preferences<\/a> · <a href="https:\/\/app\.everyfield\.test\/unsubscribe\/tok"[^>]*>Unsubscribe<\/a>/,
+	);
 	assert.ok(
 		renderEmailText("Hello.", context).endsWith(
 			`\nEmail preferences: ${ORIGIN}/email-preferences/church/tok\nUnsubscribe: ${ORIGIN}/unsubscribe/tok`,

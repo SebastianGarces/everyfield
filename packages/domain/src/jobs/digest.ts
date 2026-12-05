@@ -104,7 +104,6 @@ const parseKey = (key: string) => {
 };
 
 export function createDigestWorker(config: { mail: ReturnType<typeof createMailService>; origin: string }) {
-
 	async function deliver(tx: Transaction, claim: Claim, asOf: string) {
 		if (!(await lockClaim(tx, claim))) return "lost" as const;
 		const tenant = claim.tenant_id;

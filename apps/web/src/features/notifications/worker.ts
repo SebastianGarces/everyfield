@@ -49,9 +49,7 @@ const finish: Record<Exclude<Outcome, "lost">, JobResult> = {
 	suppressed: { state: "cancelled", code: "suppressed" },
 };
 
-export function createNotificationWorker(config: {
-	mail: ReturnType<typeof createMailService>;
-}) {
+export function createNotificationWorker(config: { mail: ReturnType<typeof createMailService> }) {
 	const notifications = seatedNotificationService(config.mail);
 	const accounts = accountNotificationService(config.mail);
 

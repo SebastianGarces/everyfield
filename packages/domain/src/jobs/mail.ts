@@ -172,7 +172,11 @@ const REASONS: Partial<Record<z.infer<typeof mailPurpose>, string>> = {
 	relationship_receipt: "You get this email because your Everyfield account is part of this connection.",
 };
 const actionLink = (a: { label: string; href: string }, origin: string | null) =>
-	a.href.startsWith("mailto:") ? { label: a.label, url: a.href } : origin ? { label: a.label, url: origin + a.href } : null;
+	a.href.startsWith("mailto:")
+		? { label: a.label, url: a.href }
+		: origin
+			? { label: a.label, url: origin + a.href }
+			: null;
 const DEFAULT_REASON = "You get this email because of your Everyfield account.";
 export function render(
 	to: string,
@@ -189,7 +193,12 @@ export function render(
 			: []),
 	];
 	const headers = unsubscribe
-		? { headers: { "List-Unsubscribe": `<${unsubscribe.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }
+		? {
+				headers: {
+					"List-Unsubscribe": `<${unsubscribe.oneClick}>`,
+					"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+				},
+			}
 		: {};
 	if (html) {
 		const footer = links.map((l) => `\n${l.label}: ${l.url}`).join("");
@@ -583,7 +592,12 @@ export function createMailService(config: {
 				tx.update(tables.mail).set({ state: "dispatched" }).where(eq(tables.mail.id, m.id)),
 			]);
 			await checkpoint(tx, claim, "external");
-			return { m, attempt, key: r.provider_key, payload: render(to, m.purpose, content, origin, optOutLinks(m, current.optOut)) };
+			return {
+				m,
+				attempt,
+				key: r.provider_key,
+				payload: render(to, m.purpose, content, origin, optOutLinks(m, current.optOut)),
+			};
 		});
 		if (!prepared) return { kind: "not_dispatched" } as const;
 		let outcome: TransportOutcome;

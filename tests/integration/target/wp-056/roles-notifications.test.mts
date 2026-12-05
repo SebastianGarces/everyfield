@@ -111,10 +111,7 @@ test("INV-roles: the mail rendered for each role holds exactly its own notices a
 	await runDueMail(w.db, w.mailFor(authorizeDigestMail), MAIL_PASSES.digest, 100, Infinity);
 	for (const role of ROLES) {
 		const digest = DIGESTS[role];
-		const emailed =
-			digest && EMAILED_DIGEST[role]
-				? [[digest.title, digest.lines.join("\n")]]
-				: [];
+		const emailed = digest && EMAILED_DIGEST[role] ? [[digest.title, digest.lines.join("\n")]] : [];
 		const body = (text: string) => text.slice(text.indexOf("\n\n") + 2, text.indexOf("\n\n--\n"));
 		assert.deepEqual(
 			sorted(w.sentMail.filter((m) => m.to === w.people[role].email).map((m) => [m.subject, body(m.text)])),

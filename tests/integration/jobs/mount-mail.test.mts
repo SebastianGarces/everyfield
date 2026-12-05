@@ -349,7 +349,11 @@ test("BUG-20e713099: a Discovery connection accepted, declined or ended emails t
 	const jo = await seed.actor(null, "owner", { user: { name: "Jo Planter" } });
 	await admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${jo.id})`);
 	const m = organizationMount()!;
-	const as = <T,>(who: { id: string; session: string }, selected: unknown, body: (tx: WriteTx, s: never) => Promise<T>) =>
+	const as = <T,>(
+		who: { id: string; session: string },
+		selected: unknown,
+		body: (tx: WriteTx, s: never) => Promise<T>,
+	) =>
 		gatedTransaction(m.db, async (tx) => {
 			const session = sessionId.parse(who.session);
 			if (!(await RequestActor.claimWrite(tx, session, selected as never))) throw Error("unavailable");
@@ -393,18 +397,27 @@ test("BUG-20e713099: a Discovery connection accepted, declined or ended emails t
 	assert.deepEqual(await receipts(), mailed("Jo Planter and First Church are now connected on Everyfield"));
 	assert.deepEqual(await bell("Connected: Jo Planter"), owners);
 
-	const [link] = (
-		await admin.execute(sql`SELECT id FROM affiliation WHERE account_id=${jo.id} AND ended_at IS NULL`)
-	).rows as [{ id: string }];
+	const [link] = (await admin.execute(sql`SELECT id FROM affiliation WHERE account_id=${jo.id} AND ended_at IS NULL`))
+		.rows as [{ id: string }];
 	await as(director, org, (tx, s) =>
-		m.adapter["associations.end"](tx, s, org as never, command({ relationshipId: link.id, pair, confirmed: true, reason: null })),
+		m.adapter["associations.end"](
+			tx,
+			s,
+			org as never,
+			command({ relationshipId: link.id, pair, confirmed: true, reason: null }),
+		),
 	);
 	assert.deepEqual(await receipts(), mailed("Jo Planter and First Church are no longer connected"));
 	assert.deepEqual(await bell("Connection ended: Jo Planter"), owners);
 
 	const second = await request();
 	await as(director, org, (tx, s) =>
-		m.adapter["associations.declineInvitation"](tx, s, org as never, command({ invitationId: second.invitationId, decision: "decline" })),
+		m.adapter["associations.declineInvitation"](
+			tx,
+			s,
+			org as never,
+			command({ invitationId: second.invitationId, decision: "decline" }),
+		),
 	);
 	assert.deepEqual(await receipts(), mailed("First Church declined Jo Planter's connection request"));
 	assert.deepEqual(await bell("Connection request declined: Jo Planter"), owners);
