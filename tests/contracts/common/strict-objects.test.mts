@@ -53,7 +53,14 @@ const CASES: Case[] = [
 	{
 		name: "feedback submittedFeedback",
 		schema: feedback.submittedFeedback,
-		valid: { id: ID, category: "bug", page: null, replyTo: "ann@example.test", submittedAt: AT },
+		valid: {
+			id: ID,
+			category: "bug",
+			page: null,
+			replyTo: "ann@example.test",
+			submittedAt: AT,
+			reference: "FB-0123456789AB",
+		},
 	},
 	{
 		name: "feedback sendContext",

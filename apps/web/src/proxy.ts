@@ -63,7 +63,7 @@ const SIGNED_IN_FAMILIES = [
 	"/onboarding",
 ];
 const SIGNED_IN_PAGES = ["/home", "/confirm-email", "/reset-password", "/verify-email"];
-const SIGNED_OUT_PAGES = ["/", "/register"];
+export const SIGNED_OUT_PAGES = ["/", "/register"];
 
 export const sessionPath = (path: string): boolean =>
 	path !== "/documents/written/import" &&

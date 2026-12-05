@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 const web = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
 const { getPathMatch } = web("next/dist/shared/lib/router/utils/path-match.js");
-const { config, sessionPath } = await import("../../../apps/web/src/proxy.ts");
+const { config, sessionPath, SIGNED_OUT_PAGES } = await import("../../../apps/web/src/proxy.ts");
 const { writeStopRefusal } = await import("../../../apps/web/src/server/qa-stop.ts");
 const { driveSilentMessage, QA_STOP_MESSAGE } = await import("../../../apps/web/src/components/qa-stop.ts");
 const STOP = { kind: "STOP-P0" as const, message: QA_STOP_MESSAGE };
@@ -73,7 +73,9 @@ test("on a QA preview whose drive is silent a write gets a 503 with the drive-si
 });
 
 test("the proxy applies the session redirect to exactly the paths its session matchers name", () => {
-	const sessionMatchers = config.matcher.filter((m): m is string => typeof m === "string" && !m.startsWith("/api"));
+	const sessionMatchers = config.matcher.filter(
+		(m): m is string => typeof m === "string" && !m.startsWith("/api") && !SIGNED_OUT_PAGES.includes(m),
+	);
 	for (const path of [
 		"/people",
 		"/people/8d0f",
@@ -89,6 +91,7 @@ test("the proxy applies the session redirect to exactly the paths its session ma
 		"/api/auth/sign-in/email",
 		"/wiki/read",
 		"/",
+		"/register",
 	])
 		assert.equal(
 			sessionPath(path),
