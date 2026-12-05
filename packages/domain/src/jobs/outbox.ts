@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Database } from "@everyfield/db/client";
 import { isProduction } from "@everyfield/db/deployment";
-import { desc, eq } from "@everyfield/db/query";
+import { and, desc, eq, gt } from "@everyfield/db/query";
 import { dev_outbox } from "@everyfield/db/tables";
 import { logFailure } from "../log.ts";
 import type { MailEnv } from "../mail-recipients.ts";
@@ -79,23 +79,22 @@ export async function changeCaptured(
 	movedTo: string | null,
 ): Promise<"done" | "sent" | "unknown"> {
 	if (!captureId.test(id)) return "unknown";
-	return db.transaction(async (tx) => {
-		const [entry] = await tx
-			.select({ scheduledAt: dev_outbox.scheduled_at, cancelled: dev_outbox.cancelled })
-			.from(dev_outbox)
-			.where(eq(dev_outbox.message_id, id))
-			.for("update");
-		if (!entry) return "unknown";
-		const held = entry.scheduledAt?.getTime() ?? null;
-		if (movedTo === null ? entry.cancelled : !entry.cancelled && held === Date.parse(movedTo)) return "done";
-		if (entry.cancelled) return "unknown";
-		if (held === null || held <= Date.now()) return "sent";
-		await tx
-			.update(dev_outbox)
-			.set(movedTo === null ? { cancelled: true } : { scheduled_at: new Date(movedTo) })
-			.where(eq(dev_outbox.message_id, id));
-		return "done";
-	});
+	const now = new Date();
+	const changed = await db
+		.update(dev_outbox)
+		.set(movedTo === null ? { cancelled: true } : { scheduled_at: new Date(movedTo) })
+		.where(and(eq(dev_outbox.message_id, id), eq(dev_outbox.cancelled, false), gt(dev_outbox.scheduled_at, now)))
+		.returning({ id: dev_outbox.id });
+	if (changed.length > 0) return "done";
+	const [entry] = await db
+		.select({ scheduledAt: dev_outbox.scheduled_at, cancelled: dev_outbox.cancelled })
+		.from(dev_outbox)
+		.where(eq(dev_outbox.message_id, id));
+	if (!entry) return "unknown";
+	const held = entry.scheduledAt?.getTime() ?? null;
+	if (movedTo === null ? entry.cancelled : !entry.cancelled && held === Date.parse(movedTo)) return "done";
+	if (entry.cancelled) return "unknown";
+	return "sent";
 }
 
 export async function listOutbox(db: Database): Promise<OutboxEntry[]> {
