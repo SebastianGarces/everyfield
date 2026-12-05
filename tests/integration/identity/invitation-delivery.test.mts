@@ -6,6 +6,7 @@ import { codeOf, fixture, key, type Fixture } from "./invitations-support.mts";
 import { applyMailCallback } from "../../../packages/domain/src/jobs/webhook.ts";
 import { and, eq, isNull, sql } from "../../../packages/db/src/query.ts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
+import { invitationSentResult } from "../../../packages/contracts/src/identity/invitations.ts";
 import type { TransportOutcome } from "../../../packages/domain/src/jobs/mail.ts";
 
 let f: Fixture;
@@ -36,11 +37,13 @@ async function row(r: Awaited<ReturnType<typeof invited>>) {
 }
 
 const resend = async (r: Awaited<ReturnType<typeof invited>>) =>
-	f.invitations.resend(await f.actor(r.s.sender.session), {
-		requestKey: key(),
-		expectedRevision: (await row(r)).revision,
-		input: { invitationId: r.id },
-	});
+	invitationSentResult.parse(
+		await f.invitations.resend(await f.actor(r.s.sender.session), {
+			requestKey: key(),
+			expectedRevision: (await row(r)).revision,
+			input: { invitationId: r.id },
+		}),
+	);
 
 const refusedWith = (promise: Promise<unknown>, code: string) =>
 	assert.rejects(promise, (e) => {
