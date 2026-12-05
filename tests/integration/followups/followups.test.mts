@@ -1338,6 +1338,55 @@ test("AC:TARGET-MTG-022 AC:TARGET-MTG-021 one follow-up state: a done follow-up 
 	);
 });
 
+test("AC:TARGET-MTG-022 an outcome from a follow-up page opened before another person saved is refused and records nothing", async () => {
+	const c = await church();
+	await committed(c, c.owner);
+	const lee = await person(c, "Lee Park");
+	const origin = { at: "2026-09-14T15:00:00Z", date: "2026-09-14", zone: "America/Chicago" };
+	const opened = present((await generated(c, lee, "Vision Stale", origin)).obligation.task, "task");
+	const outcomes = async () =>
+		rows(sql`SELECT outcome, notes, contact_channel AS channel FROM contact_outcome WHERE person_id=${lee}
+			ORDER BY recorded_at, id`);
+	const adminCall = (task: { id: string; revision: string }) =>
+		record(c.admin, onTask(task), "contacted", {
+			occurredAt: "2026-09-14T17:00:00Z",
+			channel: "phone",
+			notes: "Admin phoned from a stale page.",
+			completeTask: true,
+		});
+
+	const assigned = ok(
+		await write(c.owner, "assignFollowUp", {
+			requestKey: key(),
+			expectedRevision: opened.revision,
+			input: { taskId: opened.id, assigneeIds: [c.owner.id] },
+		}),
+	).task;
+	assert.notEqual(assigned.revision, opened.revision);
+	await refusedUntouched(() => adminCall(opened), "conflict");
+	assert.deepEqual(await outcomes(), []);
+	const retried = ok(await adminCall(assigned));
+	assert.equal(retried.task?.status, "complete");
+	assert.deepEqual(await outcomes(), [
+		{ outcome: "contacted", notes: "Admin phoned from a stale page.", channel: "phone" },
+	]);
+
+	const kim = await person(c, "Kim Ross");
+	const other = present((await generated(c, kim, "Vision Closed", origin)).obligation.task, "task");
+	ok(
+		await record(c.owner, onTask(other), "contacted", {
+			occurredAt: "2026-09-14T16:00:00Z",
+			channel: "text",
+			notes: "Owner texted.",
+			completeTask: true,
+		}),
+	);
+	await refusedUntouched(() => adminCall(other), "conflict");
+	assert.deepEqual(await rows(sql`SELECT outcome, notes FROM contact_outcome WHERE person_id=${kim}`), [
+		{ outcome: "contacted", notes: "Owner texted." },
+	]);
+});
+
 test("INV-statements an outcome locks its task and reads its Person in one statement, whatever it finishes", async () => {
 	const c = await church();
 	const lee = await person(c, "Lee Park");

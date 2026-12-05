@@ -65,12 +65,12 @@ agent-browser find role heading text --name "Recent changes" --exact
 agent-browser find role heading text --name "Quick actions" --exact
 ```
 
-- **member**: region "Key numbers"; no text "Quick actions"; no text "Up next". As `member`, on the QA seed:
+- **member**: heading "What you can do here"; no text "Quick actions"; no text "Up next". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/overview"
 agent-browser wait --load networkidle
-agent-browser find role region text --name "Key numbers" --exact
+agent-browser find role heading text --name "What you can do here" --exact
 agent-browser wait --fn "!document.body.innerText.includes(\"Quick actions\")"
 agent-browser wait --fn "!document.body.innerText.includes(\"Up next\")"
 ```

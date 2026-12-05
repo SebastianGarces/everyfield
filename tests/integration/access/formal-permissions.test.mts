@@ -11,6 +11,7 @@ import {
 	invitationRefusals,
 } from "../../../packages/domain/src/identity/index.ts";
 import { accountPersonProducer } from "../../../packages/domain/src/people/index.ts";
+import { readLeadPlanter } from "../../../packages/domain/src/settings/index.ts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { owner, sessionId } from "../../../packages/contracts/src/common/index.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
@@ -196,7 +197,10 @@ for (const [, kind, role, event, expected] of table.filter((r) => r[0] === "stat
 		else assert.equal(event, "none");
 		const read =
 			kind === "read"
-				? () => seats.list(authority, { workspace: plant })
+				? async () => {
+						if (!(await readLeadPlanter(fx.pools.runtime, authority)))
+							invitationRefusals.deny("invitation_unavailable");
+					}
 				: () => invitations.list(authority, { workspace: plant });
 		assert.equal(await outcome(read), expected);
 	});

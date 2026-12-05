@@ -541,6 +541,24 @@ test("AC:TARGET-IDN-015 an Owner saves a planned launch date again and again, ea
 	assert.equal(r.scheduleRevision, "5");
 });
 
+test("a setup launch date whose year is outside 2000 to 2100 is refused and stores nothing; a four-digit year saves", async () => {
+	const f = await makePlant();
+	const r = await resume(f);
+	const answer = (date: string) =>
+		command(
+			{ journey: { answer: "unsure" }, launch: { answer: "planned", date, expectedScheduleRevision: "1" } },
+			r.revision,
+		);
+	for (const date of ["0027-12-09", "9999-12-31"])
+		denied(await untouched(admin, () => call("declareJourney", f.a, answer(date), f.p)), "invalid_input");
+	assert.equal((await resume(f)).scheduledLaunchDate, null);
+	assert.equal(ok(await call("declareJourney", f.a, answer("2027-01-10"), f.p)).scheduledLaunchDate, "2027-01-10");
+	assert.equal(
+		present((await admin.select().from(t.launch).where(eq(t.launch.plant_id, f.p.id)))[0], "row").target_date,
+		"2027-01-10",
+	);
+});
+
 test("AC:TARGET-IDN-015 a lock timeout or statement timeout refuses as temporary with retry same_request and writes nothing", async () => {
 	for (const [setting, code] of [
 		["lock_timeout", "55P03"],
@@ -1945,6 +1963,31 @@ test("AC:TARGET-IDN-029 onboarding reads: a request actor whose seat or session 
 		kind: "elsewhere",
 		reason: "unavailable",
 	});
+});
+
+test("a Member of a church whose setup isn't finished is told to wait, not sent home to a page that loops back to setup", async () => {
+	const f = await makePlant();
+	const m = await reader(f, "member");
+	const authority = present(
+		present(await readViewer(db, writeSessionId.parse(m.session)), "viewer").authority,
+		"authority",
+	);
+	const entry = () =>
+		readOnboardingEntry(
+			db,
+			api,
+			{
+				status: "active" as const,
+				accountId: m.id,
+				sessionId: m.session,
+				expiresAt: instant.parse(new Date(Date.now() + 3600000).toISOString()),
+			},
+			authority,
+			true,
+		);
+	assert.deepEqual(await entry(), { kind: "elsewhere", reason: "member_waiting" });
+	await admin.update(t.plant).set({ onboarding_completed_at: new Date() }).where(eq(t.plant.id, f.p.id));
+	assert.deepEqual(await entry(), { kind: "elsewhere", reason: "member" });
 });
 
 test("INV-write-clock: answerLead, declareJourney and complete each write the plant once, and their saved times are that write's clock", async () => {

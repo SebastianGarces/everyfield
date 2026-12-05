@@ -150,20 +150,18 @@ const church = (value: unknown, director: unknown): Record<Role, unknown> => ({
 	member: value,
 	director,
 });
+const PEOPLE_CSV = {
+	rows: [
+		"first_name,last_name,email,phone",
+		"Alma,Reyes,alma@example.test,'+1 555 0101",
+		"Ben,Cole,ben@example.test,",
+		"Lena,Lead,lead@example.test,",
+		"Max,Member,member@example.test,",
+	],
+	matched: 4,
+};
 const EXPECTED: Record<string, Record<Role, unknown>> = {
-	"people CSV": church(
-		{
-			rows: [
-				"first_name,last_name,email,phone",
-				"Alma,Reyes,alma@example.test,'+1 555 0101",
-				"Ben,Cole,ben@example.test,",
-				"Lena,Lead,lead@example.test,",
-				"Max,Member,member@example.test,",
-			],
-			matched: 4,
-		},
-		NO,
-	),
+	"people CSV": { owner: PEOPLE_CSV, admin: PEOPLE_CSV, lead: NO, member: NO, director: NO },
 	"signed commitment document": { owner: 300, admin: 300, lead: NO, member: NO, director: NO },
 	"church document PDF": church(["%PDF", "conflict-of-interest-policy-revision-2.pdf"], DENIED),
 	"church document Word": church(
