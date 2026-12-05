@@ -332,9 +332,7 @@ export function HouseholdCard({
 						? `${listText(staying)} ${countWord(staying.length, "stays", "stay")} as ${first}'s parent or guardian contact.`
 						: `${first} will have no parent or guardian contact left.`
 				}
-				consequences={
-					removing ? [guardianLine(first, staying), `${removing.displayName} stays in the household.`] : []
-				}
+				consequences={removing ? [guardianLine(first, staying), `${removing.displayName} stays in the household.`] : []}
 				confirmLabel="Remove contact"
 				onConfirm={() => {
 					if (removing) changeContact(removing, false);

@@ -915,10 +915,9 @@ test("INV-followups: retiring a Person names their open follow-ups, which stay o
 			input: { taskId: call.id, assigneeIds: [keeper.id] },
 		}),
 	).task;
-	assert.deepEqual(
-		ok(await read(keeper, "listFollowUpOwners", { owner: keeper.id })).items.map(shown),
-		[[call.id, dana, true, 1]],
-	);
+	assert.deepEqual(ok(await read(keeper, "listFollowUpOwners", { owner: keeper.id })).items.map(shown), [
+		[call.id, dana, true, 1],
+	]);
 	ok(
 		await taskWrite(c.owner, "complete", {
 			requestKey: key(),

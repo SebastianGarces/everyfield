@@ -2551,7 +2551,11 @@ test("INV-tasks: a delete leaves its linked work findable; a deleted prerequisit
 	);
 	const waiting = available(ok(await read(owner, "get", { taskId: moveIn.id })));
 	assert.deepEqual(
-		[waiting.deleted, waiting.openPrerequisites, ok(await read(owner, "listPrerequisites", { taskId: moveIn.id })).items],
+		[
+			waiting.deleted,
+			waiting.openPrerequisites,
+			ok(await read(owner, "listPrerequisites", { taskId: moveIn.id })).items,
+		],
 		[false, 0, [{ id: lease.id, title: "Sign the lease", status: "not_started", deleted: true, blocking: false }]],
 	);
 	const shown = available(ok(await read(owner, "get", { taskId: room.id })));

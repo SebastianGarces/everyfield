@@ -362,8 +362,7 @@ export function TaskSheet({
 										task={task}
 										items={
 											(
-												panel?.prerequisites ??
-												(state?.status === "ok" ? (state.prerequisites?.items ?? null) : null)
+												panel?.prerequisites ?? (state?.status === "ok" ? (state.prerequisites?.items ?? null) : null)
 											)?.filter((p) => !p.deleted) ?? null
 										}
 										admin={admin}
