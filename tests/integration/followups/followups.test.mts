@@ -1977,8 +1977,7 @@ test("AC:TARGET-COM-011 each typed outcome keeps its own label and only a contac
 		const mailed = async () =>
 			Promise.all(
 				people.map(
-					async (id) =>
-						ok(await readAs(f.db, c.admin.actor, "listForPerson", { personId: id })).lastConfirmedContactAt,
+					async (id) => ok(await readAs(f.db, c.admin.actor, "listForPerson", { personId: id })).lastConfirmedContactAt,
 				),
 			);
 		const contact = "2026-10-12T16:00:00.000Z";
