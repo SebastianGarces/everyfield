@@ -19,7 +19,6 @@ import {
 	signPeopleImport,
 } from "@everyfield/domain/people";
 import { listRequest, parseQuery } from "../model.ts";
-import { canWrite } from "../../../components/seat-role.ts";
 import { read } from "../server.ts";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
 import { refusedWhileStopped } from "../../../server/qa-stop.ts";
@@ -178,7 +177,6 @@ const seatRefused = () =>
 export async function exportRoute(request: Request) {
 	const v = await plantSeat();
 	if (!v) return new Response(null, { status: 403, headers: privateNoStore });
-	if (!canWrite(v)) return seatRefused();
 	const filters = exportFilters(new URL(request.url).searchParams);
 	const reply = await read(v, (tx, ctx) => peopleCsv.exportPeople(tx, ctx, filters));
 	if (reply.status === "lost") return new Response(null, { status: 503, headers: privateNoStore });
