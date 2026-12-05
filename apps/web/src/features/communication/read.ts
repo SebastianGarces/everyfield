@@ -24,7 +24,7 @@ import type {
 	Template,
 	TrackingRow,
 } from "./model.ts";
-import { communicationViewer, deliverAs, read } from "./server.ts";
+import { communicationViewer, deliverOwn, read } from "./server.ts";
 
 const HISTORY_PAGE = 50;
 const denied = { status: "refused", code: "access_denied" } as const;
@@ -52,15 +52,13 @@ export const GET = defineReads(seat, "access_denied", (get) => ({
 			: Promise.resolve(denied),
 	),
 	suppression: get(z.undefined(), async (gate): Promise<Outcome<SuppressionReport>> => {
-		if (!canWrite(gate.viewer)) return denied;
 		const address = gate.email;
-		if (!address) return denied;
-		const result = await deliverAs(gate, (db, viewer, mail) =>
+		const result = await deliverOwn(gate, (db, viewer, mail) =>
 			communicationWriter.listForSelf(db, viewer.authority, { address }, mail.keys),
 		);
 		if (result.status !== "ok") return result;
-		const { active, restores } = result.value;
-		return { status: "ok", value: { address: result.value.address, active, restores } };
+		const { active, reason, optedOutAt, restores } = result.value;
+		return { status: "ok", value: { address: result.value.address, active, reason, optedOutAt, restores } };
 	}),
 	history: get(historyQuery, ({ viewer }, query): Promise<Outcome<HistoryPage>> =>
 		canWrite(viewer)

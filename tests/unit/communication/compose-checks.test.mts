@@ -1,7 +1,7 @@
 import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankForm, writeReason } from "../../../apps/web/src/features/communication/composeModel.ts";
+import { blankForm, chipLabel, writeReason } from "../../../apps/web/src/features/communication/composeModel.ts";
 
 const form = (subject: string, text: string) => ({ ...blankForm(), subject, text });
 
@@ -35,4 +35,15 @@ test("BUG-20e7130: an over-limit subject or message names its limit at that fiel
 	const body = writeReason(form("Sunday", "b".repeat(100_001)), false);
 	assert.equal(body?.subject, null);
 	assert.match(body?.body ?? "", /^The message, with its formatting, can be up to 100,000 characters\. It has 100,0\d\d\.$/);
+});
+
+test("BUG-20e7130: a group chip shows the group's size and how many can get email as two labeled numbers", () => {
+	assert.equal(
+		chipLabel("Prospects", { resolvedDistinctPeople: 78, eligibleRecipients: 40 }),
+		"Prospects · 78 people · 40 can get email",
+	);
+	assert.equal(
+		chipLabel("Leaders", { resolvedDistinctPeople: 1, eligibleRecipients: 1 }),
+		"Leaders · 1 person · 1 can get email",
+	);
 });

@@ -206,8 +206,14 @@ export type RescheduleReport = ProviderTally & {
 	heldAt: string | null;
 };
 type Restore = { at: string; actorName: string | null; reason: string };
-export type SuppressionReport = { address: string; active: boolean; restores: Restore[] };
-export type RestoreReport = { suppressionClears: number };
+export type SuppressionReport = {
+	address: string;
+	active: boolean;
+	reason: "hard_bounce" | "complaint" | null;
+	optedOutAt: string | null;
+	restores: Restore[];
+};
+export type RestoreReport = { suppressionClears: number; optOutsLifted: number };
 
 const counts = (report: DeliveryReport) =>
 	`Accepted ${report.acceptedCount}. Refused ${report.rejectedCount}. No answer ${report.unknownCount}.` +
@@ -281,8 +287,25 @@ export function rescheduleText(report: RescheduleReport, when: (iso: string) => 
 	return `The send time is now ${when(report.scheduledAt)}. This change did not send the email.`;
 }
 
+const blockedCause = {
+	hard_bounce: "email to this address bounced",
+	complaint: "an email to this address was marked as spam",
+} as const;
+
+export const ownEmailOff = (report: SuppressionReport) => report.active || report.optedOutAt !== null;
+
+export function ownEmailText(report: SuppressionReport, zone: string): string {
+	const causes = [
+		...(report.optedOutAt ? [`you ${unsubscribedReason(report.optedOutAt, zone)}`] : []),
+		...(report.active && report.reason ? [blockedCause[report.reason]] : []),
+	];
+	if (causes.length === 0) return "Church email is on. It reaches this address.";
+	return `Church email to this address is off: ${causes.join(", and ")}. You still get updates in Everyfield.`;
+}
+
 export function restoreText(report: RestoreReport): string {
-	if (report.suppressionClears > 0) return "This address can receive email again. No new email was sent.";
+	if (report.suppressionClears > 0 || report.optOutsLifted > 0)
+		return "Church email reaches this address again. No new email was sent.";
 	return "This address was already clear. No new email was sent.";
 }
 

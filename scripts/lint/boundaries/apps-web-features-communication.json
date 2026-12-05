@@ -1,5 +1,6 @@
 {
 	"public": {
+		"OwnEmail.tsx": "the signed-in account's own church email status and restore, which Settings > Notifications shows",
 		"PersonCommunication.tsx": "the communication section the person page embeds"
 	}
 }

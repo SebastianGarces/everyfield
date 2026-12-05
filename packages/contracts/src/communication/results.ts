@@ -188,12 +188,15 @@ export const transactionalResult = z.strictObject({
 export const suppressionListResult = z.strictObject({
 	address: z.email(),
 	active: z.boolean(),
+	reason: z.enum(["hard_bounce", "complaint"]).nullable(),
+	optedOutAt: instant.nullable(),
 	restores: z.array(z.strictObject({ at: instant, actorName: z.string().nullable(), reason: z.string() })),
 	suppressionClears: z.literal(0),
 	newSends: z.literal(0),
 });
 export const restoreSuppressionResult = z.strictObject({
 	suppressionClears: z.number().int().nonnegative(),
+	optOutsLifted: z.number().int().nonnegative(),
 	newSends: z.literal(0),
 });
 
