@@ -30,7 +30,7 @@ export function AccountSection({
 	return (
 		<LoadableView
 			state={state}
-			empty={{ title: "" }}
+			empty={{ title: "Your account did not load" }}
 			loadingLabel="Loading your account"
 			skeleton={
 				<SectionBody>
@@ -84,6 +84,26 @@ function AccountForm({
 		});
 	};
 
+	if (viewer.context === "account" && viewer.signup)
+		return (
+			<SectionBody>
+				<SettingRow label="Name">
+					<p className="text-ink">{account.name}</p>
+				</SettingRow>
+				<SettingRow label="Email" description="You sign in with it.">
+					<p className="break-all text-ink">{account.email}</p>
+				</SettingRow>
+				<SettingRow label="Sessions" description="Sign out here, or on every other device at once.">
+					<SessionActions />
+				</SettingRow>
+				<SettingRow
+					label="Delete your account"
+					description="You have not set up a church yet. This cancels your sign-up and deletes your login. You have 30 days to change your mind."
+				>
+					<AccountDeletionDialog section={account} viewer={viewer} onRequested={onDeletionRequested} />
+				</SettingRow>
+			</SectionBody>
+		);
 	return (
 		<>
 			<SectionBody>

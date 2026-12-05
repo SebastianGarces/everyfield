@@ -41,6 +41,7 @@ export function parseSectionKey(value: string | undefined): SectionKey | null {
 }
 
 export function offeredSections(viewer: SettingsViewer, slots: readonly SectionKey[]): SectionKey[] {
+	if (viewer.context === "account" && viewer.signup) return ["account"];
 	const admin = viewer.context !== "account" && (viewer.role === "owner" || viewer.role === "admin");
 	return SECTION_ORDER.filter((key) => {
 		switch (key) {

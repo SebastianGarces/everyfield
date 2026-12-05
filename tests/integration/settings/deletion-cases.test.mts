@@ -25,6 +25,7 @@ import {
 	createLifecycleCleanup,
 	deletionOperations,
 	readAvatar,
+	readSignupAccount,
 	type DeletionSubject,
 	type WorkspaceDeletionNotice,
 } from "../../../packages/domain/src/settings/index.ts";
@@ -1263,4 +1264,59 @@ test("an Owner of a live church or of an organization still cannot delete their 
 	const { context } = (await actorOf(back)).actor;
 	assert.ok(context.kind === "seat" && context.owner.id === x.plant.id && context.role === "owner");
 	assert.notDeepEqual((await landing(back)).entry, { kind: "elsewhere", reason: "church_deletion" });
+});
+
+test("an account that signed up but has no church yet, with its email confirmed or not, reads its account and deletes it", async () => {
+	await begin("2026-10-01T15:00:00Z");
+	for (const verified of [false, true]) {
+		const A = await seed.actor(null, "owner", {
+			email: address(),
+			account: { registration_state: "pending_domain", registration_kind: "planter" },
+			user: { email_verified: verified, name: "Sam Lee" },
+		});
+		const principal = { display_name: "Sam Lee", email: A.email, verified };
+		const read = ok(await readSignupAccount(db, A.session, principal));
+		assert.ok(read.section === "account");
+		assert.deepEqual([read.section, read.accountId, read.name, read.email], ["account", A.id, "Sam Lee", A.email]);
+		const revision = await accountRevision(A);
+		refused(await askAccount(A.session, A, revision));
+		const stranger = await seed.actor(null, "owner", { email: address() });
+		refused(
+			await gatedTransaction(db, (tx) =>
+				api.requestSignupDeletion(
+					tx,
+					{ session: stranger.session, selected: subjectOf(A) },
+					command({ confirmed: true }, revision),
+				),
+			),
+		);
+		const strangerRevision = await accountRevision(stranger);
+		refused(
+			await gatedTransaction(db, (tx) =>
+				api.requestSignupDeletion(
+					tx,
+					{ session: stranger.session, selected: subjectOf(stranger) },
+					command({ confirmed: true }, strangerRevision),
+				),
+			),
+			"unavailable",
+		);
+
+		const pending = ok(
+			await gatedTransaction(db, (tx) =>
+				api.requestSignupDeletion(
+					tx,
+					{ session: A.session, selected: subjectOf(A) },
+					command({ confirmed: true }, revision),
+				),
+			),
+		);
+		assert.deepEqual([pending.status, pending.subject], ["pending_deletion", subjectOf(A)]);
+		assert.equal(Date.parse(pending.cancelUntil) - Date.parse(pending.requestedAt), 30 * DAY);
+		refused(await readSignupAccount(db, (await signedIn(A)).session, principal));
+		assert.equal((await deletionStatus(A)).status, "pending_deletion");
+		ok(await cancelled(A));
+		const kept = ok(await readSignupAccount(db, (await signedIn(A)).session, principal));
+		assert.deepEqual([kept.section, kept.section === "account" && kept.accountId], ["account", A.id]);
+	}
 });

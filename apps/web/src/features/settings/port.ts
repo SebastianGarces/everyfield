@@ -61,7 +61,7 @@ export type SectionKey =
 export type SettingsViewer =
 	| { context: "plant"; accountId: string; plant: PlantOwner; role: "owner" | "admin" | "member" }
 	| { context: "organization"; accountId: string; organization: OrganizationOwner; role: "owner" | "admin" | "member" }
-	| { context: "account"; accountId: string };
+	| { context: "account"; accountId: string; signup?: true };
 
 export type Relationship = {
 	relationshipId: string;

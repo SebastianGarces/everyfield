@@ -5,6 +5,7 @@ import { afterSignIn, LANDING_ROUTE, ONBOARDING_HOME, normalizedEmail } from "@e
 import { Button, Field, Input } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
+import { openAccountDeletion } from "../settings/actions";
 import { identityApi, loadPage } from "./api";
 import { AuthFooter, AuthHeading, AuthLink } from "./AuthFrame";
 import { refusalMessage } from "./messages";
@@ -85,8 +86,9 @@ export function SignInForm({
 			...(returnTo ? { returnTo } : {}),
 		});
 		if (result.status === "ok") {
-			loadPage(afterSignIn(result.value.returnTo));
-			return;
+			if (result.value.status === "signed_in") return loadPage(afterSignIn(result.value.returnTo));
+			await openAccountDeletion({ email: email.data, password }).catch(() => null);
+			return loadPage("/account-deletion");
 		}
 		setBusy(false);
 		setRefusal(refusalMessage("sign_in", result));

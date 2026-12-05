@@ -1,6 +1,7 @@
 import "server-only";
 import { asLogId, isTransient, logFailure, logLine, type LogWord } from "@everyfield/domain/log";
 import { owner, sessionId, type Owner } from "@everyfield/contracts/common";
+import * as S from "@everyfield/contracts/settings";
 import { sectionResult, settingsError, type SettingsError } from "@everyfield/contracts/settings";
 import * as N from "@everyfield/contracts/settings/native";
 import type { SettingsReply } from "@everyfield/contracts/settings/server";
@@ -15,6 +16,7 @@ import {
 	deletionOperations,
 	leadOperations,
 	readAvatar,
+	readSignupAccount,
 	Refusal,
 	sectionOperations,
 	timezoneOperations,
@@ -199,6 +201,7 @@ export function settingsCommands() {
 }
 
 export function settingsViewerOf(v: Viewer): SettingsViewer | null {
+	if (v.status === "pending_domain") return { context: "account", accountId: v.accountId, signup: true };
 	const authority = v.authority;
 	if (!authority || v.status !== "active") return null;
 	const context = authority.actor.context;
@@ -227,9 +230,23 @@ export async function readSection(
 	session: Session,
 	raw: unknown,
 ): Promise<SettingsReply<z.infer<typeof sectionResult>>> {
+	const ops = settingsMount();
+	if (session.status === "pending_domain") {
+		const principal = {
+			display_name: session.displayName ?? "",
+			email: session.email ?? "",
+			verified: session.verified,
+		};
+		return S.getSectionRequest.safeParse(raw).data?.section === "account"
+			? transient(
+					{ component: "settings", outcome: "read_failed" },
+					() => readSignupAccount(ops.db, session.sessionId, principal),
+					refusal("temporary"),
+				)
+			: refusal("access_denied");
+	}
 	const viewer = signedAs(session);
 	if (!viewer) return refusal("access_denied");
-	const ops = settingsMount();
 	return transient(
 		{ component: "settings", outcome: "read_failed" },
 		() => ops.sections.getSection(ops.db, viewer, raw),
@@ -254,6 +271,26 @@ export async function run<S extends z.ZodType, T>(
 	return transient(
 		{ component: "settings", outcome: "write_failed" },
 		() => withSettingsWrite(ops.db, viewer.authority, context, (tx) => operation(ops, tx, context, input.data)),
+		refusal("unknown"),
+	);
+}
+
+export async function signupDeletion(raw: unknown): Promise<SettingsReply<N.DeletionStatus> | null> {
+	const viewer = await getViewer();
+	if (viewer.status !== "pending_domain") return null;
+	const input = S.requestAccountDeletion.safeParse(raw);
+	if (!input.success) return refusal("invalid_input");
+	const context = {
+		session: sessionId.parse(viewer.sessionId),
+		selected: owner.parse({ kind: "account", id: viewer.accountId }),
+	};
+	const ops = settingsMount();
+	return transient(
+		{ component: "settings", outcome: "write_failed" },
+		() =>
+			withSettingsWrite(ops.db, undefined, context, (tx) =>
+				ops.deletion.requestSignupDeletion(tx, context, input.data),
+			),
 		refusal("unknown"),
 	);
 }

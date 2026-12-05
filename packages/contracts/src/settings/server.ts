@@ -33,6 +33,7 @@ export interface NativeAccountProducer<Tx> {
 
 export interface DeletionProducer<Tx> {
 	requestAccountDeletion: Operation<Tx, SettingsContext, typeof native.deletionStatus>;
+	requestSignupDeletion: Operation<Tx, SettingsContext, typeof native.deletionStatus>;
 	requestWorkspaceDeletion: Operation<Tx, SettingsContext, typeof native.deletionStatus>;
 	getAccountDeletionStatus: Operation<Tx, native.RestrictedDeletionContext, typeof native.deletionStatus>;
 	cancelAccountDeletion: Operation<Tx, native.RestrictedDeletionContext, typeof native.deletionStatus>;

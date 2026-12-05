@@ -227,11 +227,15 @@ async function restricted(tx: Tx, ctx: n.RestrictedDeletionContext, subject: Del
 	return { w, clock };
 }
 export function deletionOperations(effects: DeletionEffects): DeletionProducer<Tx> {
-	async function request(tx: Tx, ctx: SettingsContext, raw: unknown, kind: "account" | "plant") {
+	async function request(tx: Tx, ctx: SettingsContext, raw: unknown, kind: "account" | "plant" | "signup") {
 		const plantRequest = kind === "plant" ? parse(q.requestWorkspaceDeletion, raw) : null;
 		const v = plantRequest ?? parse(q.requestAccountDeletion, raw);
 		const workspace = plantRequest?.input.plant ?? null;
-		const a = workspace ? await plantAdmin(tx, ctx, workspace, "command") : await self(tx, ctx);
+		const a = workspace
+			? await plantAdmin(tx, ctx, workspace, "command")
+			: kind === "signup"
+				? await signup(tx, ctx)
+				: await self(tx, ctx);
 		const subject: DeletionSubject = workspace ?? { kind: "account", id: accountId.parse(a.account.id) };
 		if (subject.kind === "plant" && (a.identity.context.kind !== "seat" || a.identity.context.role !== "owner"))
 			deny("unavailable");
@@ -362,6 +366,7 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 	}
 	return {
 		requestAccountDeletion: (tx, ctx, v) => reply(tx, (s) => request(s, ctx, v, "account")),
+		requestSignupDeletion: (tx, ctx, v) => reply(tx, (s) => request(s, ctx, v, "signup")),
 		requestWorkspaceDeletion: (tx, ctx, v) => reply(tx, (s) => request(s, ctx, v, "plant")),
 		getAccountDeletionStatus: (tx, ctx, raw) =>
 			reply(tx, async (s) => {
@@ -376,6 +381,21 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 		cancelAccountDeletion: (tx, ctx, v) => reply(tx, (s) => cancel(s, ctx, v, "account")),
 		cancelWorkspaceDeletion: (tx, ctx, v) => reply(tx, (s) => cancel(s, ctx, v, "plant")),
 	};
+}
+async function signup(tx: Tx, ctx: SettingsContext) {
+	if (ctx.selected.kind !== "account") deny("unavailable");
+	const [account] = await tx
+		.select()
+		.from(t.account)
+		.where(
+			and(
+				eq(t.account.id, ctx.selected.id),
+				sql`${t.account.id}=(SELECT i.account_id FROM access_session(${ctx.session}::uuid) i WHERE i.registration_state='pending_domain')`,
+			),
+		)
+		.for("update");
+	if (!account) deny("unavailable");
+	return { account, identity: { context: { kind: "account" as const } }, plant: null };
 }
 async function mintable(tx: Tx, account: SQL, subject: { kind: DeletionSubject["kind"]; id: SQL }) {
 	const read = await tx.execute(

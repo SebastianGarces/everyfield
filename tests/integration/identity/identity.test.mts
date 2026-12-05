@@ -347,7 +347,7 @@ test("AC:TARGET-IDN-001 INV-identity: real database session renews, expired/revo
 	assert.equal((await f.req("resume-registration", { requestKey: randomUUID() }, c4)).status, 401);
 });
 
-test("AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session", async () => {
+test("AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session but is sent to its deletion status", async () => {
 	f.setIp("127.0.0.23");
 	await register(f, "enum@example.test");
 	const refusal = async (r: Response) => {
@@ -362,8 +362,16 @@ test("AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and
 	await f.db
 		.execute(querySql`INSERT INTO lifecycle_witness(kind,opaque_subject_id,request_revision,state,witness_checkpoint,cleanup_state,request_id,requested_at,cancel_until)
     VALUES('account',${s.accountId},1,'pending_deletion',1,'not_started',${randomUUID()},statement_timestamp(),statement_timestamp()+interval '720 hours')`);
+	assert.deepEqual(await refusal(await signIn(f, "enum@example.test", "Wrong-password-1")), expected);
 	const blocked = await signIn(f, "enum@example.test");
-	assert.deepEqual(await refusal(blocked), [401, "", { code: "unauthenticated", details: {}, retry: "never" }]);
+	assert.deepEqual(
+		[blocked.status, cookie(blocked), await blocked.json()],
+		[200, "", { status: "deletion_scheduled" }],
+	);
+	const live = await f.db.execute(
+		querySql`SELECT count(*)::int AS n FROM auth_session s JOIN account a ON a.auth_user_id=s.user_id WHERE a.id=${s.accountId}::uuid`,
+	);
+	assert.equal(live.rows[0]?.n, 1, "only the session opened before the request remains; the blocked sign-in kept none");
 });
 
 test("AC:TARGET-IDN-001 AC:TARGET-IDN-028 INV-proof-link INV-identity: real routes reject wrong/missing origins, method and raw handler bypasses, unknown keys and unsafe returns", async () => {

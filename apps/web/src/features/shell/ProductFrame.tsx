@@ -69,7 +69,9 @@ export function ProductFrame({ settings: initial, residency = null, churchZone, 
 			<ChurchZoneContext value={churchZone}>
 				<OwnSeatContext value={change}>
 					<ResidencyContext value={residencyState}>
-						<NotificationsProvider account={initial?.accountId ?? ""}>
+						<NotificationsProvider
+							account={initial && !(initial.context === "account" && initial.signup) ? initial.accountId : ""}
+						>
 							<WikiChrome>
 								<Frame {...props} settings={settings} seedFits={settings === initial} />
 							</WikiChrome>

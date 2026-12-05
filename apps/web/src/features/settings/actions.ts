@@ -17,7 +17,14 @@ import type {
 	Reply,
 	SavedSection,
 } from "./port";
-import { cancelRestrictedDeletion, credential, openRestrictedDeletion, restrictedStatus, run } from "./server";
+import {
+	cancelRestrictedDeletion,
+	credential,
+	openRestrictedDeletion,
+	restrictedStatus,
+	run,
+	signupDeletion,
+} from "./server";
 
 export async function saveSection(request: unknown): Promise<Reply<SavedSection>> {
 	return run(
@@ -139,6 +146,8 @@ export async function setPersonalTimezone(request: unknown): Promise<Reply<Perso
 }
 
 export async function requestAccountDeletion(request: unknown): Promise<Reply<DeletionStatus>> {
+	const signup = await signupDeletion(request);
+	if (signup) return signup;
 	return run(
 		S.requestAccountDeletion,
 		request,
