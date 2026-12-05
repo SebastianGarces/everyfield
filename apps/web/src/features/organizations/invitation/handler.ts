@@ -30,12 +30,9 @@ const cookieZone = (incoming: Request) => {
 		.get("cookie")
 		?.split(/;\s*/)
 		.find((c) => c.startsWith(`${ZONE_COOKIE}=`));
-	let value = pair?.slice(ZONE_COOKIE.length + 1);
-	try {
-		value = value === undefined ? undefined : decodeURIComponent(value);
-	} catch {
-		value = undefined;
-	}
+	const value = pair
+		?.slice(ZONE_COOKIE.length + 1)
+		.replace(/%([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 	return viewerZone(value) ?? "UTC";
 };
 
