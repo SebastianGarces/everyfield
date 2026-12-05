@@ -3,7 +3,7 @@ import type { Refusal } from "./api";
 
 export type Screen = "sign_in" | "register" | "recover" | "reset" | "session" | "confirm";
 
-export type Clock = { zone: string; now: Date };
+type Clock = { zone: string; now: Date };
 
 const browserClock = (): Clock => ({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date() });
 
