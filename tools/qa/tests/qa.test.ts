@@ -1279,7 +1279,7 @@ test("INV-qa-preview: --test-recipients sets EMAIL_TEST_RECIPIENTS on that one d
 		assert.ok(!stored.includes("example."), stored);
 		assert.match(
 			s.qa("list").stdout.trim(),
-			new RegExp(`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  writes:open\nqa drive is not running),
+			new RegExp(`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  writes:open\nqa drive is not running`),
 		);
 	} finally {
 		s.done();
