@@ -200,6 +200,20 @@ export function LaunchCard({ loaded, admin }: { loaded: Loaded<Plan>; admin: boo
 				</CardActions>
 			</CardHeader>
 			<LaunchFigure shown={shown} />
+			{shown.kind === "implausible" ? (
+				<div className="mt-4 flex flex-wrap items-center gap-3">
+					<p className="text-md text-text-2">
+						{admin
+							? "Change it on the Launch plan to start the countdown."
+							: "An Owner or Admin can change it on the Launch plan."}
+					</p>
+					{admin ? (
+						<IntentLink href="/launch" className={buttonVariants({ variant: "primary", size: "sm" })}>
+							Change date
+						</IntentLink>
+					) : null}
+				</div>
+			) : null}
 			{shown.kind === "none" ? (
 				<div className="mt-4 flex flex-wrap items-center gap-3">
 					<p className="text-md text-text-2">Set Launch Sunday to start the countdown and the readiness milestones.</p>
@@ -267,6 +281,13 @@ function LaunchFigure({ shown }: { shown: ReturnType<typeof launchShown> }) {
 				<div>
 					<p className={cn(big, "text-magenta-600")}>{dayText(shown.date, { weekday: "short" })}</p>
 					<p className="mt-3 text-md text-text-2">This date has passed and no Launch Sunday is recorded yet.</p>
+				</div>
+			);
+		case "implausible":
+			return (
+				<div>
+					<p className={cn(big, "text-magenta-600")}>Check the date</p>
+					<p className="mt-3 text-md text-text-2">Launch Sunday is saved as {shown.date}, which looks wrong.</p>
 				</div>
 			);
 		case "postponed":

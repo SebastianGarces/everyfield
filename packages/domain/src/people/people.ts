@@ -595,7 +595,7 @@ async function classify(tx: Tx, ctx: WriteContext, raw: unknown, correction: boo
 						tx,
 						ctx,
 						input.input.personId,
-						sql`${evidenceJson(ctx.selected.id, sql`subject.id`)} AS evidence`,
+						sql`${evidenceJson(ctx.selected.id, sql`subject.id`, lockedWrite)} AS evidence`,
 					);
 					live(before);
 					expected(before, input.expectedRevision);

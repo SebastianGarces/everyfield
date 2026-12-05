@@ -51,11 +51,12 @@ export function createSeatService(db: Database | Transaction) {
 		const v = c.listSeatsRequest.parse(raw),
 			a = authority.actor,
 			seat = a.context;
-		if (seat.kind !== "seat" || !sameOwner(seat.owner, v.workspace)) d.deny("invitation_unavailable");
+		if (seat.kind !== "seat" || seat.role === "member" || !sameOwner(seat.owner, v.workspace))
+			d.deny("invitation_unavailable");
 		const column = v.workspace.kind === "plant" ? sql`s.plant_id` : sql`s.organization_id`;
 		const found = await liveRows(
 			db,
-			liveRead(liveAccess(authority)),
+			liveRead(liveAccess(authority), true),
 			sql`SELECT s.id, s.account_id, s.role, s.revision::text AS revision, s.ended_at,
 					i.display_name, i.created_at, inv.id AS invitation_id, inv.acted_at,
 					${workspaceAvatar(sql`s.account_id`, sql`${v.workspace.id}::uuid`)} AS avatar
@@ -82,7 +83,7 @@ export function createSeatService(db: Database | Transaction) {
 				? { source: "accepted_invitation", invitationId: s.invitation_id, at: s.acted_at.toISOString() }
 				: { source: "original_account_fallback", at: s.created_at.toISOString() },
 			allowedActions:
-				seat.role !== "member" && s.role !== "owner" && !s.ended_at
+				s.role !== "owner" && !s.ended_at
 					? s.role === "admin"
 						? ["demote", "remove"]
 						: ["appoint_admin", "remove"]
