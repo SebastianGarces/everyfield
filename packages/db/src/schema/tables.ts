@@ -2439,7 +2439,6 @@ export const lifecycle_witness = pgTable(
 		index("lifecycle_witness_ref_0").using("btree", table.account_id.asc().nullsLast()),
 		index("lifecycle_witness_ref_1").using("btree", table.plant_id.asc().nullsLast()),
 		index("lifecycle_witness_ref_2").using("btree", table.requester_id.asc().nullsLast()),
-		index("lifecycle_witness_ref_5").using("btree", table.organization_id.asc().nullsLast()),
 	],
 );
 export const mail = pgTable(

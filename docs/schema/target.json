@@ -26704,21 +26704,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "lifecycle_witness_ref_5": {
-          "name": "lifecycle_witness_ref_5",
-          "isUnique": false,
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "constraint_names": {
