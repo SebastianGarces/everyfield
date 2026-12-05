@@ -917,10 +917,7 @@ test("AC:ADR1-003 AC:ADR1-013 Casey leaves: My residency is gone at once and Gra
 	});
 	const ended = await mine();
 	assert.equal(ended.status, "ended");
-	assert.deepEqual(
-		"history" in ended ? ended.history.map((h) => h.kind) : [],
-		["left", "linked"],
-	);
+	assert.deepEqual("history" in ended ? ended.history.map((h) => h.kind) : [], ["left", "linked"]);
 	assert.deepEqual(await discoveries(casey), [fresh]);
 	assert.equal(await entryOf(casey), "discovery");
 	assert.equal(await navLink(casey), null);
@@ -1035,9 +1032,7 @@ test("a resident who also holds a church plant seat opens My residency from that
 	assert.equal(linked.status, "linked");
 	const day = churchDay();
 	const linkEvents = async () =>
-		(await record(luis, moPerson)).history
-			.filter((h) => h.kind !== "placed")
-			.map((h) => [h.kind, h.actor, h.on]);
+		(await record(luis, moPerson)).history.filter((h) => h.kind !== "placed").map((h) => [h.kind, h.actor, h.on]);
 	assert.deepEqual(await linkEvents(), [
 		["residency_linked", "Mo Reyes", day],
 		["residency_invited", "Luis", day],

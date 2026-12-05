@@ -31,6 +31,14 @@ const historyRow = z.object({
 	actor_token: z.string().nullable(),
 	tenant_id: tenantId,
 });
+const endpointOf = (scope: Q.RelationshipHistoryScope) =>
+	"plant" in scope
+		? scope.plant
+		: "sendingChurch" in scope
+			? scope.sendingChurch
+			: "organization" in scope
+				? scope.organization
+				: owner.parse({ kind: "account", id: scope.discoveryAccountId });
 async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 	const q = Q.relationshipHistoryRequest.parse(raw),
 		scope = Q.relationshipHistoryScope.parse(
@@ -42,14 +50,7 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 						? { organization: q.organization }
 						: { discoveryAccountId: q.discoveryAccountId },
 		);
-	const endpoint =
-		"plant" in scope
-			? scope.plant
-			: "sendingChurch" in scope
-				? scope.sendingChurch
-				: "organization" in scope
-					? scope.organization
-					: owner.parse({ kind: "account", id: scope.discoveryAccountId });
+	const endpoint = endpointOf(scope);
 	if (!sameOwner(actor.context.owner, endpoint)) return unavailable();
 	if (endpoint.kind === "account") {
 		const d = await db
@@ -188,14 +189,7 @@ const WITHDRAWN = 50;
 export async function readWithdrawnInvitations(db: Reader, authority: RequestActor, raw: unknown) {
 	const scope = Q.relationshipHistoryScope.parse(raw),
 		actor = authority.actor;
-	const endpoint =
-		"plant" in scope
-			? scope.plant
-			: "sendingChurch" in scope
-				? scope.sendingChurch
-				: "organization" in scope
-					? scope.organization
-					: owner.parse({ kind: "account", id: scope.discoveryAccountId });
+	const endpoint = endpointOf(scope);
 	if (!sameOwner(actor.context.owner, endpoint)) return [];
 	if ("organization" in scope && !administrator(actor)) return [];
 	const where =

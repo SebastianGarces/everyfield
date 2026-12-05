@@ -58,7 +58,14 @@ const invitation = {
 	inviterDescription: "Harvest Point",
 };
 const data = (pending: unknown[]) => ({
-	history: { status: "available", scope: { plant }, activeRelationships: [], items: [], next: null, completeness: "complete" },
+	history: {
+		status: "available",
+		scope: { plant },
+		activeRelationships: [],
+		items: [],
+		next: null,
+		completeness: "complete",
+	},
 	pending,
 	received: [],
 	sharing: {},
@@ -94,7 +101,10 @@ test("a church plant's Owner presses Resend on a pending invitation and sees who
 	});
 	await page.click("Resend");
 	assert.equal(sent.length, 1);
-	assert.ok(page.text().includes("A new link went to Hill Country Network. It now works until Jan 4, 2027."), page.text());
+	assert.ok(
+		page.text().includes("A new link went to Hill Country Network. It now works until Jan 4, 2027."),
+		page.text(),
+	);
 	assert.ok(page.text().includes("Pending, expires Jan 4, 2027"), page.text());
 	await page.unmount();
 });

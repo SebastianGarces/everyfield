@@ -112,8 +112,8 @@ export function ResidencyLink({ record, onChanged }: { record: Record; onChanged
 							</p>
 						) : notice?.operation === "resend" ? (
 							<p role="status" className="text-ink-2">
-								A new link went to <span className="text-ink [overflow-wrap:anywhere]">{link.recipientEmail}</span>.
-								It works until {dayText(link.expiresOn)}.
+								A new link went to <span className="text-ink [overflow-wrap:anywhere]">{link.recipientEmail}</span>. It
+								works until {dayText(link.expiresOn)}.
 							</p>
 						) : (
 							<p className="text-ink-2">
@@ -150,8 +150,8 @@ export function ResidencyLink({ record, onChanged }: { record: Record; onChanged
 					<>
 						{notice?.operation === "revoke" ? (
 							<p role="status" className="text-ink-2">
-								The invitation to <span className="text-ink [overflow-wrap:anywhere]">{notice.email}</span> was
-								revoked. Its link no longer works.
+								The invitation to <span className="text-ink [overflow-wrap:anywhere]">{notice.email}</span> was revoked.
+								Its link no longer works.
 							</p>
 						) : null}
 						<p className="text-ink-2">

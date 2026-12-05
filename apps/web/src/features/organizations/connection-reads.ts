@@ -17,6 +17,7 @@ import {
 	viewerOf,
 } from "./mount";
 import type { ResidencyRow } from "./Residency";
+import type { Withdrawn } from "./port";
 
 type Who = Extract<Awaited<ReturnType<typeof viewerOf>>, { kind: "viewer" }>;
 
@@ -75,9 +76,9 @@ export const receivedIds = ({ pair }: { pair: RelationshipPair }) => [
 	pair.kind === "discovery" ? pair.accountId : pair.subject.id,
 ];
 
-export const withdrawnIds = (w: { pair: RelationshipPair; actor: { kind: string; accountId?: string } }) => [
+export const withdrawnIds = (w: Withdrawn) => [
 	...receivedIds(w),
-	...(w.actor.kind === "account" && w.actor.accountId ? [w.actor.accountId] : []),
+	...(w.actor.kind === "account" ? [w.actor.accountId] : []),
 ];
 
 export async function loadDisclosure(w: Who | null, pair: unknown) {

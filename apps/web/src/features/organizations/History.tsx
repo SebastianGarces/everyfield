@@ -71,13 +71,7 @@ export function HistoryList({
 								zone={zone}
 							/>
 						) : (
-							<WithdrawnRow
-								key={entry.item.id}
-								item={entry.item}
-								scope={first.scope}
-								nameOf={nameOf}
-								zone={zone}
-							/>
+							<WithdrawnRow key={entry.item.id} item={entry.item} scope={first.scope} nameOf={nameOf} zone={zone} />
 						),
 					)}
 				</ol>
@@ -100,10 +94,7 @@ export function HistoryList({
 	);
 }
 
-export function actorName(
-	item: Pick<HistoryItem, "actor" | "pair"> & { by: "subject" | "organization" },
-	nameOf: NameOf,
-) {
+function actorName(item: Pick<HistoryItem, "actor" | "pair"> & { by: "subject" | "organization" }, nameOf: NameOf) {
 	if (item.actor.kind !== "account") return "a deleted account";
 	const known = nameOf({ kind: "account", id: item.actor.accountId });
 	if (known !== UNKNOWN_ACCOUNT) return known;

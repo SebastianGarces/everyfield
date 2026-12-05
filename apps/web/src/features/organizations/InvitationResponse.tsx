@@ -47,8 +47,8 @@ export function InvitationWithdrawn({ inviterDescription }: { inviterDescription
 	return (
 		<Card className="mx-auto w-full max-w-[560px]">
 			<StatePanel icon={MailRemove01Icon} title="This request was withdrawn" headingLevel="h1">
-				<span className="font-medium text-ink">{inviterDescription}</span> withdrew this request to connect, so
-				there is nothing to answer and nothing changed. To connect, ask them to send a new request.
+				<span className="font-medium text-ink">{inviterDescription}</span> withdrew this request to connect, so there is
+				nothing to answer and nothing changed. To connect, ask them to send a new request.
 			</StatePanel>
 		</Card>
 	);

@@ -16,7 +16,10 @@ type Reply<T> = C.ProgramReply<T>;
 
 function residentOf(authority: RequestActor) {
 	const accountId = authority.actor.accountId;
-	return { accountId, live: liveRead({ session: authority.session, owner: owner.parse({ kind: "account", id: accountId }) }) };
+	return {
+		accountId,
+		live: liveRead({ session: authority.session, owner: owner.parse({ kind: "account", id: accountId }) }),
+	};
 }
 
 const linkCte = (account: string) => sql`l AS (SELECT l.* FROM residency_link l JOIN g ON g.allowed

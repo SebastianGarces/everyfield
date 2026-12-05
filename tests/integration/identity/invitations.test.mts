@@ -1924,7 +1924,11 @@ test("a resent residency invitation stays open 30 days from the resend, and a se
 		.update(t.invitation)
 		.set({ created_at: sql`clock_timestamp()-interval '700 hours'`, resent_at: null })
 		.where(eq(t.invitation.id, s.id));
-	const sent = await f.invitations.resend(sender, { requestKey: key(), expectedRevision: "1", input: { invitationId: s.id } });
+	const sent = await f.invitations.resend(sender, {
+		requestKey: key(),
+		expectedRevision: "1",
+		input: { invitationId: s.id },
+	});
 	assert.ok("invitation" in sent);
 	const [row] = await s.token();
 	assert.ok(row?.resent_at);

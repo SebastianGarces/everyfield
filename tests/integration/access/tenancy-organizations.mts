@@ -109,7 +109,8 @@ export async function seedOrganizations(t: Tenancy) {
 	await f.admin
 		.execute(sql`INSERT INTO relationship_invitation(invitation_id,plant_id,organization_id,inviter_description,subject_revision)
 		VALUES(${a.withdrawn},${t.plantA.id},${a.network},${`${MARK} plant`},1)`);
-	await f.admin.execute(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_id,before_revision,after_revision)
+	await f.admin
+		.execute(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_id,before_revision,after_revision)
 		VALUES(${key()},${t.plantA.id},${t.ownerA.id},'invitation.revoked','revoke',${a.withdrawn},1,2)`);
 }
 

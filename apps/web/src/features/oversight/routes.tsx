@@ -78,9 +78,7 @@ export async function NetworkPage() {
 export async function PlantPage({ params }: Params<"plantId">) {
 	const { plantId } = await params;
 	return organizationOnly(`/network/plants/${plantId}`, async (viewer) =>
-		shown(await loadPlant(viewer, plantId), (view) => (
-			<PlantScreen view={view} settingsLink={churchSettingsLink()} />
-		)),
+		shown(await loadPlant(viewer, plantId), (view) => <PlantScreen view={view} settingsLink={churchSettingsLink()} />),
 	);
 }
 
