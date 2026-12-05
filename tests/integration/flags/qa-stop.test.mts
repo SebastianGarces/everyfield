@@ -23,7 +23,10 @@ const pushed = database.pools.runtime;
 const otherInstance = database.connect("runtime");
 
 const push = (body: unknown, env: Record<string, string> = QA, authorization = `Bearer ${SECRET}`) =>
-	stopRoute(env, () => pushed)(
+	stopRoute(
+		env,
+		() => pushed,
+	)(
 		new Request(`${ORIGIN}/api/qa/stop`, {
 			method: "POST",
 			headers: { authorization, "content-type": "application/json" },
@@ -70,8 +73,7 @@ const requests = {
 			headers: { "content-type": "application/json" },
 			body: "{}",
 		}),
-	signOut: () =>
-		new NextRequest(`${ORIGIN}/api/auth/sign-out`, { method: "POST", headers: { cookie: session } }),
+	signOut: () => new NextRequest(`${ORIGIN}/api/auth/sign-out`, { method: "POST", headers: { cookie: session } }),
 	evryQuestion: () =>
 		new NextRequest(`${ORIGIN}/api/evry/conversations/0b9f/turns`, {
 			method: "POST",
@@ -125,7 +127,8 @@ test("lifting the stop opens writes again on every instance, and each push is on
 	const lifted = await push({ stopped: false });
 	assert.deepEqual([lifted.status, await lifted.json()], [200, { status: "ok", stopped: false }]);
 	assert.equal(await readWritesStopped(otherInstance), false);
-	for (const name of WRITES) assert.ok(passes(await proxy(requests[name]())), `${name} is still refused after the lift`);
+	for (const name of WRITES)
+		assert.ok(passes(await proxy(requests[name]())), `${name} is still refused after the lift`);
 
 	const changes = (
 		await database.admin.execute(sql`SELECT a.system_cause AS cause, a.after_value->>'value' AS value
@@ -163,7 +166,8 @@ test("in production and on a non-QA preview the proxy never reads the stop and r
 			{ VERCEL_ENV: "preview", QA_PREVIEW_ID: "" },
 		]) {
 			Object.assign(process.env, env);
-			for (const name of WRITES) assert.ok(passes(await proxy(requests[name]())), `${name} refused on ${env.VERCEL_ENV}`);
+			for (const name of WRITES)
+				assert.ok(passes(await proxy(requests[name]())), `${name} refused on ${env.VERCEL_ENV}`);
 		}
 	} finally {
 		Object.assign(process.env, QA);

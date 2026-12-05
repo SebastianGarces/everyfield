@@ -7,8 +7,7 @@ const EXEMPT_FILE = /^STOP-P0-EXEMPT-.*\.md$/;
 const PREVIEW_ID = /qa-[a-z0-9]+(?:-[a-z0-9]+)*/g;
 
 export type Stop =
-	| { raised: false; file: string }
-	| { raised: true; file: string; since: Date; exempt: ReadonlySet<string> };
+	{ raised: false; file: string } | { raised: true; file: string; since: Date; exempt: ReadonlySet<string> };
 
 export type WriteState = "stopped" | "exempt" | "open";
 
@@ -21,7 +20,9 @@ export function readStop(run: string): Stop {
 		return { raised: false, file };
 	}
 	const exempt = new Set<string>();
-	for (const name of readdirSync(run).filter((name) => EXEMPT_FILE.test(name)).sort()) {
+	for (const name of readdirSync(run)
+		.filter((name) => EXEMPT_FILE.test(name))
+		.sort()) {
 		let text: string;
 		try {
 			text = readFileSync(join(run, name), "utf8");
