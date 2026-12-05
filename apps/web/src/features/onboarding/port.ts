@@ -68,10 +68,11 @@ function parseReply<T>(schema: z.ZodType<T>, raw: unknown): Reply<T> {
 	return { status: "refused", error: refusal("unavailable") };
 }
 
-export type ParsedEntry = { kind: "entry"; entry: Entry } | { kind: "signed_out" };
+export type ParsedEntry = { kind: "entry"; entry: Entry } | { kind: "signed_out" } | { kind: "organization" };
 type EntryLoad = ParsedEntry | { kind: "offline" };
 export function parseEntry(raw: unknown): ParsedEntry {
-	if (z.object({ kind: z.literal("signed_out") }).safeParse(raw).success) return { kind: "signed_out" };
+	const away = z.object({ kind: z.enum(["signed_out", "organization"]) }).safeParse(raw);
+	if (away.success) return { kind: away.data.kind };
 	const parsed = entry.safeParse(raw);
 	return { kind: "entry", entry: parsed.success ? parsed.data : { kind: "elsewhere", reason: "unavailable" } };
 }
@@ -104,9 +105,11 @@ export function createPort(transport: OnboardingTransport): OnboardingPort {
 
 export type StateCell = { get(): State; set(next: State): void };
 
-async function freshEntry(port: OnboardingPort, signIn: () => void): Promise<Entry | null> {
+export type Leave = (to: "sign_in" | "organization") => void;
+async function freshEntry(port: OnboardingPort, leave: Leave): Promise<Entry | null> {
 	const load = await port.entry();
-	if (load.kind === "signed_out") signIn();
+	if (load.kind === "signed_out") leave("sign_in");
+	if (load.kind === "organization") leave("organization");
 	return load.kind === "entry" ? load.entry : null;
 }
 
@@ -116,19 +119,19 @@ export async function runCommand(
 	op: Op,
 	input: unknown,
 	newKey: () => string,
-	signIn: () => void,
+	leave: Leave,
 ): Promise<Hold | "ok" | "refused"> {
 	const started = begin(cell.get(), op, input, newKey);
 	if ("hold" in started) return started.hold;
 	cell.set(started.state);
 	const reply = await port.command(op, started.send);
 	const settled = { op, reply } as Settled;
-	const entry = needsReload(settled) ? await freshEntry(port, signIn) : null;
+	const entry = needsReload(settled) ? await freshEntry(port, leave) : null;
 	cell.set(settle(cell.get(), settled, entry));
 	return reply.status;
 }
 
-export async function refreshEntry(port: OnboardingPort, cell: StateCell, signIn: () => void): Promise<void> {
-	const entry = await freshEntry(port, signIn);
+export async function refreshEntry(port: OnboardingPort, cell: StateCell, leave: Leave): Promise<void> {
+	const entry = await freshEntry(port, leave);
 	if (entry) cell.set(reload(cell.get(), entry));
 }

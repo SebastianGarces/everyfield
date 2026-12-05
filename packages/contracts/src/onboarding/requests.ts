@@ -92,7 +92,11 @@ export const launchAnswer = z.discriminatedUnion("answer", [
 	z.strictObject({ answer: z.literal("no_date") }),
 	z.strictObject({ answer: z.literal("skip") }),
 ]);
-export const declareJourneyRequest = commandEnvelope(z.strictObject({ journey: journeyAnswer, launch: launchAnswer }));
+export const declareJourneyRequest = commandEnvelope(
+	z
+		.strictObject({ journey: journeyAnswer.optional(), launch: launchAnswer.optional() })
+		.refine((input) => input.journey !== undefined || input.launch !== undefined),
+);
 
 export const DISCOVERY_CHATS_STAY =
 	"Your Evry chats from Discovery stay in Discovery. You can still read them in Evry's History after you start the church.";

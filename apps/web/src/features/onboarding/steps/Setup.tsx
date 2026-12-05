@@ -1,6 +1,7 @@
 "use client";
 
 import { DASHBOARD_HOME } from "@everyfield/contracts/identity";
+import { LAUNCH_DATE_MESSAGE, plausibleLaunchDate } from "@everyfield/contracts/launch";
 import { Button, Field, InlineAlert, IntentLink, Input, Switch } from "@everyfield/ui/controls";
 import { cn } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
@@ -17,6 +18,7 @@ import {
 	leadText,
 	skippedFill,
 	missingFacts,
+	phaseLine,
 	nextStep,
 	previousStep,
 	shownJourney,
@@ -80,6 +82,7 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 		actions.edit({ journey: draft });
 	};
 	const current = resume.currentPhase;
+	const save = (journey: JourneyDraft) => void actions.run("declareJourney", { journey: journeyInput(journey) });
 	return (
 		<section data-onboarding-step="journey">
 			<StepHeading title={`Where is ${name} today?`}>
@@ -127,14 +130,12 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 			<Notice notice={state.notice} op="declareJourney" />
 			<StepFooter
 				onBack={() => actions.go("church")}
-				onSkip={() => {
-					actions.edit({ journey: { answer: "skip" } });
-					actions.go("launch");
-				}}
+				busy={state.pending === "declareJourney"}
+				onSkip={() => save({ answer: "skip" })}
 				onContinue={() => {
 					if (!shown) return setProblem("Choose a phase, or one of the answers below the phases.");
-					if (!state.drafts.journey) actions.edit({ journey: shown });
-					actions.go("launch");
+					if (!state.drafts.journey) return actions.go("launch");
+					save(shown);
 				}}
 			/>
 		</section>
@@ -145,8 +146,8 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 	const [problem, setProblem] = useState<string | null>(null);
 	const name = churchName(plantName);
 	const back = () => actions.go("journey");
-	if (journeyLocked(resume)) {
-		const launch = resume.launch.status === "saved" ? resume.launch.value : null;
+	if (journeyLocked(resume) && resume.launch.status === "saved") {
+		const launch = resume.launch.value;
 		return (
 			<section data-onboarding-step="launch">
 				<StepHeading title="When do you plan to launch?" />
@@ -155,19 +156,19 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 						resume.scheduledLaunchDate ? `Launch date: ${longDate(resume.scheduledLaunchDate)}` : "No launch date yet"
 					}
 				>
-					{launch?.answer === "skip" ? "You skipped this step. " : ""}Add or change the date in the launch plan later.
+					{launch.answer === "skip" ? "You skipped this step. " : ""}Add or change the date in the launch plan later.
 				</SavedCard>
 				<StepFooter onBack={back} onContinue={() => actions.go(nextStep("launch"))} />
 			</section>
 		);
 	}
 	const shown = shownLaunch(state);
-	const journey = shownJourney(state);
+	const journey = state.drafts.journey;
 	const busy = state.pending === "declareJourney";
 	const save = (launch: LaunchDraft) => {
-		if (!journey) return actions.go("journey");
+		if (!journey && resume.journey.status !== "saved") return actions.go("journey");
 		void actions.run("declareJourney", {
-			journey: journeyInput(journey),
+			...(journey ? { journey: journeyInput(journey) } : {}),
 			launch: launchInput(launch, resume.scheduleRevision),
 		});
 	};
@@ -231,6 +232,7 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 					if (!shown) return setProblem("Choose a date, or No date yet.");
 					if (shown.answer === "planned" && !/^\d{4}-\d{2}-\d{2}$/.test(shown.date))
 						return setProblem("Enter a launch date, like 2027-09-12.");
+					if (shown.answer === "planned" && !plausibleLaunchDate(shown.date)) return setProblem(LAUNCH_DATE_MESSAGE);
 					save(shown);
 				}}
 			/>
@@ -369,7 +371,7 @@ export function FinishStep({
 }: Props & { articleCount: number; after?: ReactNode }) {
 	const done = finished(resume);
 	const missing = missingFacts(resume, articleCount);
-	const journey = resume.journey.status === "saved" ? resume.journey.value : null;
+	const phase = phaseLine(resume.journey.status === "saved" ? resume.journey.value : null, resume.currentPhase);
 	return (
 		<section data-onboarding-step="finish">
 			<StepHeading title={done ? "Setup is finished" : "Ready to start?"} mood={done ? "happy" : "idle"}>
@@ -381,16 +383,8 @@ export function FinishStep({
 				<dl>
 					<Fact label="Church">{plantName ?? "Your church"}</Fact>
 					<Fact label="Phase">
-						Phase {resume.currentPhase}, {phaseName(resume.currentPhase)}
-						<span className="block text-sm text-text-3">
-							{journey?.answer === "existing"
-								? "Declared at setup."
-								: journey?.answer === "unsure"
-									? "You weren’t sure yet. Nothing declared."
-									: journey?.answer === "discerning"
-										? "Still discerning. Nothing declared."
-										: "Where the church started. Nothing declared."}
-						</span>
+						Phase {phase.phase}, {phaseName(phase.phase)}
+						<span className="block text-sm text-text-3">{phase.note}</span>
 					</Fact>
 					<Fact label="Launch date">
 						{resume.scheduledLaunchDate ? longDate(resume.scheduledLaunchDate) : "Not set"}

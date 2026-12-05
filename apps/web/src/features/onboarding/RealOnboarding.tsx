@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ONBOARDING_HOME } from "@everyfield/contracts/identity";
 import { loadPage } from "../identity/api";
 import { SessionActions } from "../identity/SessionActions";
 import { runOnboardingCommand } from "./actions";
@@ -30,7 +31,7 @@ export function RealOnboarding({
 			step={step}
 			articles={articles}
 			linkNames={linkNames}
-			signIn={() => loadPage(SIGN_IN)}
+			leave={(to) => loadPage(to === "sign_in" ? SIGN_IN : ONBOARDING_HOME)}
 			account={<SessionActions />}
 		/>
 	);

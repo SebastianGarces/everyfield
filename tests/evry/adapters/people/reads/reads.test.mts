@@ -362,3 +362,11 @@ test("church-wide People filters: page 2 continues page 1 under the same filter,
 		);
 	assert.ok(!JSON.stringify(readCatalog(organization)).includes("people.listPeople"));
 });
+
+test("INV-counts: a People list of 43 prospects gives the exact total and all 43 rows in one read, never a 24-row page", async () => {
+	for (let n = 0; n < 43; n++)
+		await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,created_at,stage,adult_classification,commitment_state,pipeline_position,state,city)
+			VALUES(${randomUUID()},${plant},${plant},${`Prospect ${n}`},'other',clock_timestamp(),'prospect','unknown','unknown',8000+${n},'live','Countville')`);
+	const read = await invokeRead(db, await actor("owner"), listPeople, { stages: ["prospect"], city: "Countville" });
+	assert.deepEqual([read.total, read.rows.length, read.next, read.completeness], [43, 43, null, "complete"]);
+});
