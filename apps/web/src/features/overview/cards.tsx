@@ -144,8 +144,6 @@ export function MemberStart() {
 	);
 }
 
-const OWNER_AND_ADMIN_PAGES: ReadonlySet<Activity["entries"][number]["change"]["kind"]> = new Set(["phase_changed"]);
-
 export function ActivityCard({ loaded, admin }: { loaded: Loaded<Activity>; admin: boolean }) {
 	if (loaded.status !== "ok") return <CardFailed what="Recent changes" loaded={loaded} />;
 	const { entries, timeZone, more } = loaded.value;
@@ -171,7 +169,7 @@ export function ActivityCard({ loaded, admin }: { loaded: Loaded<Activity>; admi
 								tone={tone}
 								title={title}
 								subtitle={entryByline(e, timeZone)}
-								href={admin || !OWNER_AND_ADMIN_PAGES.has(e.change.kind) ? href : undefined}
+								href={admin || e.change.kind !== "phase_changed" ? href : undefined}
 								linkAs={Link}
 							/>
 						);
