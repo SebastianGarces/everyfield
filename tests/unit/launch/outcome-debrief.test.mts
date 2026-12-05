@@ -45,7 +45,7 @@ const plan = (today: string, targetDate: string): Plan =>
 const keys = { keyFor: () => "k", settle() {} };
 const card = (p: Plan, admin = true) => text(createElement(OutcomeCard, { plan: p, admin, keys, onPlan() {} }));
 
-test("Launch Sunday 39 days away shows when recording opens and no Record button; on the planned day the button is there", () => {
+test("Record shows from the planned date", () => {
 	const ahead = card(plan("2026-12-02", "2027-01-10"));
 	assert.doesNotMatch(ahead, /Record Launch Sunday/);
 	assert.match(ahead, /You can record Launch Sunday from Sun, Jan 10, 2027\./);
@@ -85,7 +85,7 @@ const debriefStore = () => {
 	return { store, sent };
 };
 
-test("a debrief area over 10,000 characters keeps every character and refuses a draft or submit, naming the area", async () => {
+test("an over-limit debrief area is kept and refused", async () => {
 	const { store, sent } = debriefStore();
 	const long = "y".repeat(10_050);
 	store.getState().actions.edit({ wentWell: long, missingNames: "no" });

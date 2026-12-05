@@ -17,7 +17,7 @@
 	"surfaces": [
 		{
 			"id": "launch.plan",
-			"says": "Launch Sunday's date and countdown, its readiness, and the outcome form from Launch Sunday's planned date.",
+			"says": "Launch Sunday's date and countdown, its readiness, and the outcome form from its planned date.",
 			"routes": ["/launch"],
 			"endpoints": ["/launch/read"],
 			"catalog": ["LCH-001", "LCH-003", "LCH-006", "LCH-007", "LCH-008"],
@@ -126,7 +126,7 @@
 			"behaviors": [
 				{
 					"id": "outcome",
-					"says": "The Record Launch Sunday form opens on Launch Sunday's planned date and saves what happened; before that the card says when it opens. Named guests become People, corrections keep history, and an unchanged correction says No changes to save.",
+					"says": "Record Launch Sunday opens on its planned date and saves what happened; named guests become People and corrections keep history.",
 					"catalog": ["LCH-006", "LCH-007"],
 					"operations": ["launch.recordOutcome", "launch.correctOutcome"],
 					"proof": {
@@ -137,7 +137,7 @@
 							},
 							{
 								"file": "tests/integration/launch/outcome.test.mts",
-								"name": "a launch with no date, a postponement or a planned date still ahead refuses an outcome with nothing written; it records from the planned date, and a launch held early moves its date first"
+								"name": "no date, postponed or a date ahead refuses an outcome; an early launch moves its date first"
 							},
 							{
 								"file": "tests/integration/launch/outcome.test.mts",
@@ -149,15 +149,11 @@
 							},
 							{
 								"file": "tests/unit/launch/outcome-debrief.test.mts",
-								"name": "Launch Sunday 39 days away shows when recording opens and no Record button; on the planned day the button is there"
-							},
-							{
-								"file": "tests/evry/runtime/cases-launch.test.mts",
-								"name": "Evry's Launch Sunday record review refuses before the planned date, says the day it opens and writes nothing"
+								"name": "Record shows from the planned date"
 							},
 							{
 								"file": "tests/unit/launch/outcome-debrief.test.mts",
-								"name": "a debrief area over 10,000 characters keeps every character and refuses a draft or submit, naming the area"
+								"name": "an over-limit debrief area is kept and refused"
 							}
 						],
 						"cases": ["CASE-LCH-006", "CASE-LCH-007"],

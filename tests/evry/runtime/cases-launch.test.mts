@@ -324,7 +324,7 @@ test("AC:INH-LAUNCH-04 an Owner or Admin gets the same review of October 18 with
 	await c.outage(said, [reads("launch.readWorkspace", { filter: "open" })], "launch", { told: unloaded });
 });
 
-test("Evry's Launch Sunday record review refuses before the planned date, says the day it opens and writes nothing", async () => {
+test("Evry won't record before the planned date", async () => {
 	const c = await w.church();
 	await scheduled(c, "2026-10-20");
 	const launch = () =>

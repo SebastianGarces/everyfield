@@ -194,7 +194,7 @@ test("AC:LAUNCH46-001 AC:CASE-LCH-006 Launch Sunday held on Oct 11 sits beside t
 	refused(await record(c.owner, { actualDate: "2026-10-11" }, p.revision), "conflict");
 });
 
-test("a launch with no date, a postponement or a planned date still ahead refuses an outcome with nothing written; it records from the planned date, and a launch held early moves its date first", async () => {
+test("no date, postponed or a date ahead refuses an outcome; an early launch moves its date first", async () => {
 	const early = async (c: Church, actualDate = "2026-10-11") => {
 		const p = await plan(c.owner);
 		const before = await footprint(c.w);
