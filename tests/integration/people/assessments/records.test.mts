@@ -39,6 +39,7 @@ import {
 	peopleMerge,
 	peopleUnmerge,
 	peopleWriter as people,
+	readPersonPage,
 	recordCorrections,
 	saveCommitmentDocument,
 	signCommitmentDocument,
@@ -1821,4 +1822,170 @@ test("INV-reads (C22, C32): assessment, interview and commitment reads hold no l
 				}
 			});
 	assert.deepEqual(waited, []);
+});
+
+test("AC:TARGET-PPL-012 AC:TARGET-PPL-013 AC:TARGET-PPL-014 a Member or team-lead Member's Activity has no 4 C's, interview or commitment entry, record stage moves read as plain ones and pages count visible rows only", async () => {
+	const lead = await database.actor({ kind: "plant", id: plants[0] }, "member");
+	const owen = await person("Owen Price", "leader");
+	await admin.execute(
+		sql`UPDATE person SET linked_account_id=${sql.param(lead.id)}::uuid WHERE id=${sql.param(owen.id)}::uuid`,
+	);
+	await admin.execute(sql`INSERT INTO team(plant_id,name,state,sort_order,leader_person_id,leader_source)
+ VALUES (${sql.param(plants[0])}::uuid,'Greeters','active',1,${sql.param(owen.id)}::uuid,'explicit')`);
+	const alex = await person("Alex Rivera");
+	const write = <T,>(body: (t: WriteTx, expectedRevision: string) => Promise<Reply<T>>) =>
+		tx(async (t) => ok(await body(t, await revisionOf(alex.id))));
+	await write((t, expectedRevision) =>
+		people.changeStatus(
+			t,
+			ctx(),
+			{
+				requestKey: key(),
+				expectedRevision,
+				input: { personId: alex.id, stage: "attendee", reason: "Came twice", handoffs: [] },
+			},
+			noReminders,
+		),
+	);
+	const first = ok(await assess(alex.id, day(4), 2)).assessment;
+	ok(await assess(alex.id, day(3), 4, 3));
+	const talked = ok(await interview(alex.id, "qualified", day(2))).interview;
+	const correct = (input: object) =>
+		tx((t) => recordCorrections.correctPersonRecord(t, ctx(), { requestKey: key(), ...input }));
+	ok(
+		await correct({
+			expectedRevision: first.revision,
+			input: {
+				recordType: "assessment",
+				personId: alex.id,
+				recordId: first.id,
+				reason: "Typo",
+				changes: { compelled: { score: 3, notes: null } },
+			},
+		}),
+	);
+	ok(
+		await correct({
+			expectedRevision: talked.revision,
+			input: {
+				recordType: "interview",
+				personId: alex.id,
+				recordId: talked.id,
+				reason: "Typo",
+				changes: { nextSteps: "Call Friday" },
+			},
+		}),
+	);
+	const card = ok(
+		await tx((t) =>
+			commitments.createCommitment(t, ctx(), {
+				requestKey: key(),
+				input: { personId: alex.id, kind: "core_group", occurredOn: day(2) },
+			}),
+		),
+	).commitment;
+	await write((t, expectedRevision) =>
+		commitments.withdrawCommitment(t, ctx(), {
+			requestKey: key(),
+			expectedRevision,
+			input: { personId: alex.id, effectiveOn: day(1), reason: "Moved away" },
+		}),
+	);
+	await write((t, expectedRevision) =>
+		commitments.reactivateCommitment(t, ctx(), {
+			requestKey: key(),
+			expectedRevision,
+			input: { personId: alex.id, effectiveOn: day(0) },
+		}),
+	);
+	ok(
+		await tx((t) =>
+			commitments.correctCommitmentLifecycle(t, ctx(), {
+				requestKey: key(),
+				expectedRevision: card.revision,
+				input: { commitmentId: card.id, correction: { action: "correct", occurredOn: day(3) }, reason: "Wrong date" },
+			}),
+		),
+	);
+
+	const records = [
+		"commitment_corrected",
+		"commitment_reactivated",
+		"commitment_withdrawn",
+		"commitment_recorded",
+		"interview_corrected",
+		"assessment_corrected",
+		"interview_recorded",
+		"assessment_recorded",
+		"assessment_recorded",
+	];
+	const timeline = async (who: Actor, input: object = {}) =>
+		ok(
+			await tx((t) =>
+				reads.getActivities(t, { session: who.session, selected: church(plants[0]) }, { personId: alex.id, ...input }),
+			),
+		);
+	const shape = (items: Awaited<ReturnType<typeof timeline>>["items"]) =>
+		items.map((i) =>
+			i.kind === "stage_changed"
+				? ["stage_changed", i.from, i.to]
+				: i.kind === "activity"
+					? [i.action, ...(i.stage ? [i.stage.from, i.stage.to] : [])]
+					: [i.kind],
+		);
+	for (const who of [actors[0], actors[3]]) {
+		const all = await timeline(who);
+		assert.deepEqual(shape(all.items), [
+			["commitment_corrected"],
+			["commitment_reactivated"],
+			["commitment_withdrawn"],
+			["commitment_recorded", "interviewed", "core_group"],
+			["interview_corrected"],
+			["assessment_corrected"],
+			["interview_recorded", "attendee", "interviewed"],
+			["assessment_recorded"],
+			["assessment_recorded"],
+			["stage_changed", "prospect", "attendee"],
+			["created"],
+		]);
+		assert.deepEqual(
+			all.items.flatMap((i) =>
+				i.kind === "activity" && records.includes(i.action ?? "") && i.recordId ? [i.action] : [],
+			),
+			records.filter((r) => r !== "commitment_withdrawn" && r !== "commitment_reactivated"),
+		);
+	}
+	const visible = [
+		["stage_changed", "interviewed", "core_group"],
+		["stage_changed", "attendee", "interviewed"],
+		["stage_changed", "prospect", "attendee"],
+		["created"],
+	];
+	for (const who of [actors[1], lead]) {
+		const seen = await timeline(who);
+		assert.deepEqual([shape(seen.items), seen.next, seen.completeness], [visible, null, "complete"]);
+		const [moved, , plain] = seen.items;
+		assert.ok(moved?.kind === "stage_changed" && plain?.kind === "stage_changed");
+		assert.deepEqual(Object.keys(moved).sort(), Object.keys(plain).sort());
+		assert.deepEqual(moved.actor, plain.actor);
+		assert.ok(!JSON.stringify(seen).match(/assessment|interview_|commitment|recordId/));
+
+		const pages = [await timeline(who, { limit: 3 }), await timeline(who, { limit: 3, page: 2 })];
+		assert.deepEqual(
+			pages.map((p) => [shape(p.items), p.next, p.completeness]),
+			[
+				[visible.slice(0, 3), 2, "partial"],
+				[visible.slice(3), null, "complete"],
+			],
+		);
+		const exact = await timeline(who, { limit: visible.length });
+		assert.deepEqual([exact.next, exact.completeness], [null, "complete"]);
+
+		const viewer = new PeopleReadContext(await tx((t) => authorityOf(t, who)));
+		const page = ok(await readPersonPage(db, viewer, { personId: alex.id }, 24, { records: 10 }));
+		assert.deepEqual(
+			[page.records, shape(ok(page.activities).items)],
+			[{ assessments: null, interviews: null, commitments: null }, visible],
+		);
+	}
 });
