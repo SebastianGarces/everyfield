@@ -116,7 +116,7 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 					{canWrite ? <VisionReport thisYear={thisYear} /> : null}
 					<Card as="section" aria-labelledby="all-meetings">
 						<CardHeader className="flex-wrap">
-							<CardHeading>
+							<CardHeading className="max-app-md:basis-full">
 								<CardTitle id="all-meetings">All meetings</CardTitle>
 							</CardHeading>
 							<SegmentedControl
