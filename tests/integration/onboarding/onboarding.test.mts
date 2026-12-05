@@ -456,6 +456,36 @@ test("AC:DC-022 AC:DC-032 explicit journey allows 0..6 once with fixed reason; l
 	);
 });
 
+test("AC:TARGET-IDN-015 Where you are saves on its own and Launch date stays unanswered until the Owner answers it", async () => {
+	for (const journey of [{ answer: "existing", phase: 3 }, { answer: "unsure" }]) {
+		const f = await makePlant(),
+			r = await resume(f);
+		denied(await call("declareJourney", f.a, command({}, r.revision), f.p), "invalid_input");
+		const saved = ok(await call("declareJourney", f.a, command({ journey }, r.revision), f.p));
+		const phase = journey.answer === "existing" ? 3 : 1;
+		const back = await resume(f);
+		assert.deepEqual(
+			[back.currentPhase, back.journey.status === "saved" && back.journey.value, back.launch, back.scheduledLaunchDate],
+			[phase, journey, { status: "pending" }, null],
+		);
+		assert.equal(back.revision, saved.revision);
+		const [plant] = await admin.select().from(t.plant).where(eq(t.plant.id, f.p.id));
+		assert.deepEqual([plant?.journey_answer, plant?.launch_answer], [journey.answer, null]);
+		assert.equal((await admin.select().from(t.launch).where(eq(t.launch.plant_id, f.p.id))).length, 0);
+		const launch = ok(await call("declareJourney", f.a, command({ launch: { answer: "skip" } }, saved.revision), f.p));
+		const last = await resume(f);
+		assert.deepEqual(
+			[last.currentPhase, last.journey, last.launch.status === "saved" && last.launch.value, last.revision],
+			[phase, back.journey, { answer: "skip" }, launch.revision],
+		);
+		const declared = await admin
+			.select()
+			.from(t.phase_transition)
+			.where(and(eq(t.phase_transition.plant_id, f.p.id), eq(t.phase_transition.kind, "initial_declaration")));
+		assert.equal(declared.length, journey.answer === "existing" ? 1 : 0);
+	}
+});
+
 test("AC:TARGET-IDN-015 an Owner saves a planned launch date again and again, each time sending the revision it last read", async () => {
 	const f = await makePlant();
 	let r = await resume(f);
@@ -567,7 +597,7 @@ test("AC:TARGET-IDN-015 AC:DC-030 unsure, discerning and skip preserve phase and
 		);
 		assert.equal(journey.currentPhase, 1);
 		assert.equal(journey.scheduledLaunchDate, "2026-11-10");
-		assert.equal(journey.journey.value.answer, answer);
+		assert.deepEqual(journey.journey.status === "saved" && journey.journey.value, { answer });
 		const q = command({}, journey.revision),
 			done = ok(await call("complete", f.a, q, f.p));
 		assert.deepEqual(ok(await call("complete", f.a, q, f.p)), done);
@@ -1981,8 +2011,11 @@ test("INV-write-clock: answerLead, declareJourney and complete each write the pl
 	);
 	assert.equal(journey.writes.length, 1, journey.writes.join("\n"));
 	assert.equal(journey.value.currentPhase, 3);
-	assert.equal(journey.value.journey.savedAt, journey.value.launch.savedAt);
-	assert.ok(journey.value.journey.savedAt > lead.value.lead.savedAt);
+	const savedJourney = journey.value.journey,
+		savedLaunch = journey.value.launch;
+	assert.ok(savedJourney.status === "saved" && savedLaunch.status === "saved");
+	assert.equal(savedJourney.savedAt, savedLaunch.savedAt);
+	assert.ok(savedJourney.savedAt > lead.value.lead.savedAt);
 	row = await stored();
 	assert.equal(row.plant.journey_answer, "existing");
 	assert.equal(row.plant.launch_answer, "planned");
