@@ -102,10 +102,12 @@ export function SignInForm({
 		});
 		if (result.status === "ok") {
 			if (result.value.status === "signed_in") return loadPage(afterSignIn(result.value.returnTo));
-			await import("../settings/actions")
-				.then(({ openAccountDeletion }) => openAccountDeletion({ email: email.data, password }))
-				.catch(() => null);
-			return loadPage("/account-deletion");
+			const { openAccountDeletion } = await import("../settings/actions");
+			const opened = await openAccountDeletion({ email: email.data, password }).catch(() => null);
+			if (opened?.status === "ok") return loadPage("/account-deletion");
+			setBusy(false);
+			setRefusal("Your account is scheduled for deletion, but its status page did not open. Try again.");
+			return;
 		}
 		setBusy(false);
 		setRefusal(refusalMessage("sign_in", result));

@@ -94,7 +94,7 @@ export function readSignupAccount(db: Reader, session: string, principal: Princi
 				),
 			);
 		if (!account) deny("unavailable");
-		return { status: "ok" as const, value: accountValue({ account, principal }) };
+		return { status: "ok" as const, value: accountValue({ account, principal, pendingEmail: null }) };
 	});
 }
 function live(v: Viewer, owner: Owner) {

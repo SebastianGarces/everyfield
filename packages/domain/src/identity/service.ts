@@ -360,6 +360,7 @@ export function createIdentityService(config: IdentityConfig) {
 					const found = await lookupIdentityAccount(config.db, resultBody.user.id);
 					if (found?.blocked) {
 						await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
+						if (!found.scheduled) deny("unauthenticated");
 						return json({ status: "deletion_scheduled" });
 					}
 					if (!found) {

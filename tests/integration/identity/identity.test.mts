@@ -372,6 +372,15 @@ test("AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and
 		querySql`SELECT count(*)::int AS n FROM auth_session s JOIN account a ON a.auth_user_id=s.user_id WHERE a.id=${s.accountId}::uuid`,
 	);
 	assert.equal(live.rows[0]?.n, 1, "only the session opened before the request remains; the blocked sign-in kept none");
+	await f.db.execute(
+		querySql`UPDATE lifecycle_witness SET state='purging' WHERE kind='account' AND opaque_subject_id=${s.accountId}::uuid`,
+	);
+	const purging = await signIn(f, "enum@example.test");
+	assert.deepEqual(
+		[purging.status, cookie(purging), (await purging.json()).code],
+		[401, "", "unauthenticated"],
+		"once the purge starts there is nothing to keep, so sign-in is refused, not sent to the Keep path",
+	);
 });
 
 test("AC:TARGET-IDN-001 AC:TARGET-IDN-028 INV-proof-link INV-identity: real routes reject wrong/missing origins, method and raw handler bypasses, unknown keys and unsafe returns", async () => {
