@@ -690,7 +690,7 @@
 			"personas": {
 				"owner": "write",
 				"admin": "write",
-				"member": "read"
+				"member": "none"
 			},
 			"states": [
 				{
@@ -721,10 +721,16 @@
 					"expect": [
 						{
 							"role": "heading",
-							"name": "Seats and invitations"
+							"name": "Your seat can't see Seats and invitations"
 						},
 						{
 							"noText": "Send invitation"
+						},
+						{
+							"absent": {
+								"role": "region",
+								"name": "Seats"
+							}
 						}
 					]
 				},

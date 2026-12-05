@@ -14,6 +14,7 @@ export const SEAT_READS = [
 		input: z.strictObject({}),
 		allowed: plantSeat,
 		async invoke(tx, actor): Promise<SourceResult> {
+			if (!plantAdmin(actor)) throw new EvryRefusal("access_denied");
 			const list = await createSeatService(tx).list(actor.authority, {
 				workspace: actor.owner,
 			});

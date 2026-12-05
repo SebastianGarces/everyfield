@@ -163,8 +163,10 @@ test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipel
 	assert.equal(counted(empty), PIPELINE_EMPTY);
 	assert.deepEqual([none.rows, none.total, none.completeness, none.next], [[], 0, "complete", null]);
 
+	await denied(async () => invokeRead(db, member, exportPeople, {}));
+	const owner = await actor("owner");
 	const exported = queries.length;
-	const file = await invokeRead(db, member, exportPeople, {});
+	const file = await invokeRead(db, owner, exportPeople, {});
 	assert.equal(counted(exported), READ);
 	exportCount(exported);
 	assert.equal(file.total, 203);
@@ -177,7 +179,7 @@ test("AC:AC-EVR-143--EVR-143 AC:AC-EVR-READ--EVR-143 AC:TARGET-PPL-019 the pipel
 	});
 	hidden(file, secrets);
 	const filtered = queries.length;
-	const one = await invokeRead(db, member, exportPeople, { search: EMAIL });
+	const one = await invokeRead(db, owner, exportPeople, { search: EMAIL });
 	assert.equal(counted(filtered), READ);
 	exportCount(filtered);
 	assert.equal(one.rows[0]!.fields.matched, "1");

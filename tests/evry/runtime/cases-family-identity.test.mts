@@ -294,7 +294,7 @@ test("AC:EVRY-FAMILY-IDENTITY-PLATFORM one invite gives one seat, Owner and Admi
 			() => propose("seats.remove", { seatId: guestSeat }),
 			() => propose("associations.end", { organizationId: N1.id }),
 		],
-		{ secrets: ["Olivia Owner", "Network One", words], found: ["Foreign Member"], on: { onError: "go_on" } },
+		{ secrets: ["Olivia Owner", "Network One", words], found: [], on: { onError: "go_on" } },
 	);
 	const sent = letters.length;
 	await c.failedWrite(invite, "invitation");

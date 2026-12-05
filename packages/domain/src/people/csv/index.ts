@@ -34,8 +34,8 @@ import { newPerson } from "../people.ts";
 import { peopleFilters } from "../queries.ts";
 import { csvLine, parseCsv } from "./format.ts";
 
-const access = (ctx: { session: string; selected: Owner }, admin = false) =>
-	liveRead({ session: ctx.session, owner: ctx.selected }, admin);
+const access = (ctx: { session: string; selected: Owner }) =>
+	liveRead({ session: ctx.session, owner: ctx.selected }, true);
 
 type ImportColumn = z.infer<typeof c.importColumn>;
 type Problem = z.infer<typeof c.rowProblem>;
@@ -548,7 +548,7 @@ export async function signPeopleImport(db: Database, storage: PrivateStorage, au
  INSERT INTO file_object(id,tenant_id,purpose,opaque_key,media_type,max_bytes,state,upload_key,claim_generation,expires_at)
  SELECT ${id}::uuid,${plant}::uuid,'native_import',${key}::text,'text/csv',${String(input.byteLength)}::bigint,
   'pending',${"people-import/" + id}::text,0,clock_timestamp()+interval '1 hour'
- WHERE ${access(ctx, true)}
+ WHERE ${access(ctx)}
  RETURNING id,expires_at), cleanup AS (${queueJobsFor(sql`FROM upload u`, {
 		kind: "object_cleanup",
 		tenant: sql`${plant}::uuid`,
@@ -568,7 +568,7 @@ async function storedFile(db: Database, storage: PrivateStorage, ctx: PeopleRead
 		key = privateObjectPath(plant, uploadId);
 	const found = z.object({ allowed: z.boolean(), staged: z.boolean() }).parse(
 		(
-			await db.execute(sql`SELECT ${access(ctx, true)} AS allowed, EXISTS(SELECT FROM file_object f
+			await db.execute(sql`SELECT ${access(ctx)} AS allowed, EXISTS(SELECT FROM file_object f
  WHERE f.id=${uploadId}::uuid AND f.tenant_id=${plant}::uuid AND f.purpose='native_import' AND f.opaque_key=${key}::text
  AND f.state='pending' AND f.expires_at>clock_timestamp()) AS staged`)
 		).rows[0],
@@ -626,7 +626,7 @@ export const peopleCsv = {
 			const state = z
 				.object({ allowed: z.boolean(), people: match })
 				.parse(
-					(await tx.execute(sql`SELECT ${access(ctx, true)} AS allowed, ${existingPeople(plant, file.rows)} AS people`))
+					(await tx.execute(sql`SELECT ${access(ctx)} AS allowed, ${existingPeople(plant, file.rows)} AS people`))
 						.rows[0],
 				);
 			if (!state.allowed) deny("unavailable");
@@ -665,7 +665,7 @@ export const peopleCsv = {
 			const input = parse(c.importReceiptRequest, raw);
 			const row = z.object({ allowed: z.boolean(), id: z.uuid().nullable(), state: z.unknown() }).parse(
 				(
-					await tx.execute(sql`SELECT ${access(ctx, true)} AS allowed, a.id, ${importState(sql`a.id`)} AS state
+					await tx.execute(sql`SELECT ${access(ctx)} AS allowed, a.id, ${importState(sql`a.id`)} AS state
  FROM (SELECT 1) seed LEFT JOIN audit_event a ON a.tenant_id=${plant}::uuid AND a.request_key=${input.requestKey}
   AND a.request_identity->>'operation'=${OPERATION}`)
 				).rows[0],
@@ -688,7 +688,7 @@ export const peopleCsv = {
 				.parse(
 					(
 						await tx.execute(sql`SELECT g.allowed,a.id,a.request_key,a.occurred_at AS at,${importState(sql`a.id`)} AS state
- FROM (SELECT ${access(ctx, true)} AS allowed) g LEFT JOIN LATERAL (SELECT e.id,e.request_key,e.occurred_at
+ FROM (SELECT ${access(ctx)} AS allowed) g LEFT JOIN LATERAL (SELECT e.id,e.request_key,e.occurred_at
   FROM person_import pi JOIN audit_event e ON e.id=pi.id AND e.tenant_id=pi.tenant_id
   WHERE g.allowed AND pi.tenant_id=${plant}::uuid ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1) a ON true`)
 					).rows[0],

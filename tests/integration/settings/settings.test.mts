@@ -1073,7 +1073,7 @@ test("AC:TARGET-IDN-006: the Seats roster and the People list name each visible 
 		"Former/removed": null,
 	};
 	assert.deepEqual(await roster(f.a), expected);
-	assert.deepEqual(await roster(member), expected);
+	await assert.rejects(roster(member), (error: unknown) => (error as { code?: string }).code === "invitation_unavailable");
 	assert.doesNotMatch(JSON.stringify(await roster(f.a)), /private\/|https?:/);
 	assert.equal(formerPhoto.accountId, former.id);
 

@@ -4,8 +4,7 @@ import { and, eq, sql, type SQL, type SQLWrapper, type SqlLiteral } from "@every
 import * as tables from "@everyfield/db/tables";
 import "server-only";
 import { z } from "zod";
-import { deny, hash, type Context, type Tx } from "../core.ts";
-import { liveRead } from "../../access/session.ts";
+import { adminRead, deny, hash, type Context, type Tx } from "../core.ts";
 import { plantId } from "../fields/shared.ts";
 import { columnsChanged, freshPosition, sameColumn } from "../people.ts";
 
@@ -46,8 +45,7 @@ export function notFuture(p: Pick<Subject, "today">, date: string) {
 	if (date > p.today) deny("invalid_input", { reason: "future_date" });
 }
 
-export const adminRead = (ctx: Pick<Context, "session" | "selected">) =>
-	liveRead({ session: ctx.session, owner: ctx.selected }, true);
+export { adminRead };
 
 const order = c.stage.options;
 export function advance(p: Subject, target: Stage) {
@@ -86,9 +84,8 @@ export const recordEvents = [
 ] as const;
 export const recordEvent = (event: (typeof recordEvents)[number], recordId?: string): Record<string, string> =>
 	recordId ? { event, recordId } : { event };
-const adminEvents = recordEvents.filter((e) => !e.startsWith("commitment_"));
 export const seenEvent = (ctx: Pick<Context, "session" | "selected">, metadata: SQL) =>
-	sql`(${adminRead(ctx)} OR coalesce(${metadata}->>'event','') <> ALL(${sql.param(adminEvents)}::text[]))`;
+	sql`(${adminRead(ctx)} OR coalesce(${metadata}->>'event','') <> ALL(${sql.param([...recordEvents])}::text[]))`;
 
 export const recorderSql = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>
 	sql.raw(`(SELECT a.actor_id FROM audit_event a WHERE a.tenant_id=${alias}.plant_id AND a.subject_id IN (SELECT ${alias}.person_id
