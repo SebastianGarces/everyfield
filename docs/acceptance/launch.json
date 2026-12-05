@@ -4217,7 +4217,7 @@
       "run_by": [
         "tests/integration/launch/guest-cases.test.mts"
       ],
-      "description": "Actual occurrence before/after planned date, single-name new guest, Yes 3 debrief and separate summary publish.",
+      "description": "Recording opens on the planned date; a launch held earlier moves its date first, then records; single-name new guest, Yes 3 debrief and separate summary publish.",
       "given": {
         "P": {
           "fixture_type": "plant",
