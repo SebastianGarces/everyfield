@@ -150,7 +150,7 @@ async function plantPage(
  ${parts.fields ? sql`CASE WHEN ${own} THEN ${personHouseholdJson(plant)} END` : sql`NULL`} AS household,
  ${parts.fields ? sql`CASE WHEN ${own} THEN ${personTenuresJson(sql`person.id`, sql`${plant}::uuid`)} END` : sql`NULL`} AS ministries,
  ${parts.fields ? sql`CASE WHEN ${own} AND ${adminRead(ctx)} THEN ${personTrainingJson} END` : sql`NULL`} AS training,
- coalesce(person.linked_account_id IS NOT NULL AND ${seatedAccount(sql`person.linked_account_id`, sql`${plant}::uuid`)},false) AS account_owned,
+ ${seatedAccount(sql`person.linked_account_id`, sql`${plant}::uuid`)} AS account_owned,
  ${
 		parts.records
 			? sql`(SELECT jsonb_build_object('assessments',${assessmentsJson(plant, records)},'interviews',${interviewsJson(plant, records)},

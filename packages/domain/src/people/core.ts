@@ -175,26 +175,36 @@ export const personColumns = {
 	plant_today: sql<string | null>`${plantTodaySql(sql`${tables.person.plant_id}`)}`.as("plant_today"),
 };
 export type Person = z.infer<typeof personRow>;
-export const personQuery = (tx: Tx, context: Pick<Context, "selected">, id: string, where?: SQL) =>
+export const personQuery = (
+	tx: Tx,
+	context: Pick<Context, "selected">,
+	id: string,
+	where?: SQL,
+	columns: typeof personColumns = personColumns,
+) =>
 	tx
-		.select(personColumns)
+		.select(columns)
 		.from(tables.person)
 		.where(and(eq(tables.person.id, id), eq(tables.person.tenant_id, context.selected.id), where, unremoved(tx)));
+async function personRead(
+	tx: Tx,
+	context: Pick<Context, "selected">,
+	id: string,
+	lock: true | SQL,
+	columns?: typeof personColumns,
+): Promise<Record<string, unknown>> {
+	const query = personQuery(tx, context, id, lock === true ? undefined : lock, columns);
+	const checked = lock === true ? await checkedRead(tx, query.getSQL(), sql`FOR UPDATE OF ${tables.person}`) : null;
+	const rows = checked ?? (await (lock === true ? query.for("update", { of: tables.person }) : query));
+	return rows[0] ?? deny("unavailable");
+}
 export async function person(
 	tx: Tx,
 	context: Pick<Context, "selected">,
 	id: string,
 	lock: true | SQL,
 ): Promise<Person> {
-	const query = personQuery(tx, context, id, lock === true ? undefined : lock);
-	const checked = lock === true ? await checkedRead(tx, query.getSQL(), sql`FOR UPDATE OF ${tables.person}`) : null;
-	if (checked) {
-		if (!checked[0]) deny("unavailable");
-		return personRow.parse(checked[0]);
-	}
-	const rows = await (lock === true ? query.for("update", { of: tables.person }) : query);
-	if (!rows[0]) deny("unavailable");
-	return personRow.parse(rows[0]);
+	return personRow.parse(await personRead(tx, context, id, lock));
 }
 export async function lockPersonWith(tx: Tx, context: Pick<Context, "selected">, id: string, columns: SQL) {
 	const subject = sql`subject AS MATERIALIZED (${personQuery(tx, context, id).getSQL()} FOR UPDATE OF ${tables.person})`;
@@ -389,17 +399,18 @@ export async function patchPerson(
 	patch: object,
 	writes: SQLWrapper[],
 ) {
-	const before = await person(tx, ctx, id, true);
+	const owned = seatedAccount(sql`${tables.person.linked_account_id}`, sql`${ctx.selected.id}::uuid`);
+	const row = await personRead(tx, ctx, id, true, {
+		...personColumns,
+		account_owned: sql<boolean>`${owned}`.as("account_owned"),
+	} as typeof personColumns);
+	const before = personRow.parse(row);
 	live(before);
 	expected(before, rev);
 	const values = contactValues(patch),
 		advance = Object.keys(values).length ? 1n : 0n;
-	if (before.linked_account_id && accountOwned.some((col) => col in values && values[col] !== before[col])) {
-		const r = await tx.execute(
-			sql`SELECT ${seatedAccount(sql`${before.linked_account_id}::uuid`, sql`${ctx.selected.id}::uuid`)} AS owned`,
-		);
-		if (z.object({ owned: z.boolean() }).parse(r.rows[0]).owned) deny("unsupported_field");
-	}
+	if (row.account_owned === true && accountOwned.some((col) => col in values && values[col] !== before[col]))
+		deny("unsupported_field");
 	const after = personRow.parse({ ...before, ...values, revision: String(BigInt(before.revision) + advance) });
 	writes.push(
 		tx
