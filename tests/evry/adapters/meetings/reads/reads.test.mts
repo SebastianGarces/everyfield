@@ -39,6 +39,20 @@ test("AC:GAP-EVR-408 INV-meetings-upcoming: upcoming meetings list church-local 
 	assert.equal(r.total, 3);
 });
 
+test("BUG-A11 INV-meetings-next: the next meeting is the soonest upcoming one still on, though meetings were created out of date order; no past or later meeting comes first", async () => {
+	const created = await read(owner, "meetings.list", { window: "all", limit: 50 });
+	const order = (ids: string[]) => ids.map((id) => created.rows.findIndex((r) => r.id === id));
+	const [vision, past, training] = order([seeded.vision.id, seeded.last.id, seeded.training.id]);
+	assert.ok(training! < vision! && vision! < past!, "the list of all meetings runs latest first");
+	const upcoming = await read(owner, "meetings.list", { window: "upcoming" });
+	const next = upcoming.rows.find((r) => r.fields.status !== "cancelled")!;
+	assert.deepEqual(
+		[next.id, next.label, next.fields.date, next.fields.time],
+		[seeded.vision.id, "Vision night", localDate(2), "19:00"],
+	);
+	assert.ok(!upcoming.rows.some((r) => [seeded.first.id, seeded.middle.id, seeded.last.id].includes(r.id)));
+});
+
 test("INV-meetings-none: a church with no upcoming meetings gets an answer with no rows, not a missing source", async () => {
 	const r = await read(owner, "meetings.list", { window: "upcoming", types: ["prelaunch_practice"] });
 	assert.deepEqual([r.status, r.rows, r.total], ["available", [], 0]);

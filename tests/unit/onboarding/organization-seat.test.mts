@@ -36,6 +36,7 @@ mock.module(at("features/onboarding/mount.ts"), {
 	namedExports: {
 		onboardingEntry: recorded("onboardingEntry", {}),
 		onboardingCommand: () => assert.fail("no command runs here"),
+		provisionOrganizationFor: () => assert.fail("no organization is provisioned here"),
 	},
 });
 mock.module(at("features/organizations/mount.ts"), {
