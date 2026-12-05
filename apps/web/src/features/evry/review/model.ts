@@ -1,6 +1,8 @@
 import { accountAvatarPath, counted, countWord, dayText, personPhotoPath } from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
+import { invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
 import { z } from "zod";
+import { deliveryView } from "../../identity/seats/delivery.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
 import { ROLE_LABEL, SHARING_CATEGORIES, SHARING_CATEGORY_LABEL, ZONE_NAME } from "@everyfield/evry/labels";
 import { SOURCE_LABEL, STAGE_LABEL, type SourceValue, type StageValue } from "../../people/model.ts";
@@ -401,6 +403,7 @@ export const review = z.object({
 		.nullable(),
 	stale: z.enum(["message", "merge"]).nullable(),
 	mailDelayed: z.literal(true).optional(),
+	invitationDelivery: invitationDelivery.optional(),
 	now: z.string(),
 	closed: z.literal(true).optional(),
 });
@@ -951,6 +954,46 @@ export function delayedText(review: Review): string | null {
 	}
 }
 
+const delivered = (review: Review): InvitationDelivery | null =>
+	review.outcome === "completed" && !review.mailDelayed ? (review.invitationDelivery ?? null) : null;
+
+const RESEND_ON_SEATS = "You can resend it from Seats and invitations.";
+export function invitationEmail(review: Review, zone: string) {
+	const delivery = delivered(review);
+	if (!delivery) return null;
+	const view = deliveryView(delivery, zone);
+	if (delivery.state === "delayed")
+		return {
+			...view,
+			state: delivery.state,
+			detail: `The email has not gone out after 10 minutes. ${RESEND_ON_SEATS}`,
+		};
+	if (delivery.state === "not_sent")
+		return { ...view, state: delivery.state, detail: `${view.detail} ${RESEND_ON_SEATS}` };
+	return { ...view, state: delivery.state };
+}
+
+export const emailUndecided = (review: Review) => {
+	const state = delivered(review)?.state;
+	return state === "sending" || state === "delayed";
+};
+
+const EMAIL_SAID: Record<InvitationDelivery["state"], string> = {
+	sending: "Its email is sending.",
+	sent: "Its email was sent.",
+	delayed: `Its email is delayed and not sent. ${RESEND_ON_SEATS}`,
+	not_sent: `Its email was not sent. ${RESEND_ON_SEATS}`,
+};
+function invitationSaved(review: Review): string | null {
+	const delivery = delivered(review);
+	if (!delivery) return null;
+	const head =
+		review.operation === "seats.invite"
+			? `Saved. The invitation to ${String(review.review.changes.find((c) => c.field === "invitation")?.after ?? "them")} is created.`
+			: `Saved. ${review.review.target?.label ?? "The invitation"} has a new link.`;
+	return `${head} ${EMAIL_SAID[delivery.state]}`;
+}
+
 const DELAYED_VALUE: Record<string, string> = {
 	sent_again: "new_link",
 	"sending church": "requested_church",
@@ -995,13 +1038,14 @@ export function draftRows(review: Review): DraftRow[] | null {
 }
 
 export const shownNotes = (review: Review): string[] =>
-	delayedText(review) !== null &&
-	(review.operation.startsWith("seats.") || review.operation === "associations.resendInvitation")
+	delivered(review) ||
+	(delayedText(review) !== null &&
+		(review.operation.startsWith("seats.") || review.operation === "associations.resendInvitation"))
 		? []
 		: (review.review.notes ?? []);
 
 export function savedText(review: Review): string {
-	const delayed = delayedText(review);
+	const delayed = delayedText(review) ?? invitationSaved(review);
 	if (delayed !== null) return delayed;
 	const who = review.review.target?.label;
 	if (isWikiEditor(review.operation)) return WIKI_EDITOR_SAVED[review.operation](who ?? "the article");
@@ -1164,7 +1208,10 @@ export const photoRef = (value: unknown) => String(value).slice(0, 8).toUpperCas
 const handedBack = (changes: readonly Change[]) => Number(changes.find((c) => c.field === HANDED_BACK)?.after ?? 0);
 
 export const shownChanges = (review: Review) =>
-	(delayedText(review) === null ? review.review.changes : review.review.changes.map(delayedChange)).filter(
+	(delayedText(review) === null && (delivered(review)?.state ?? "sent") === "sent"
+		? review.review.changes
+		: review.review.changes.map(delayedChange)
+	).filter(
 		(c) =>
 			c.field !== HANDED_BACK &&
 			c.field !== "createTag" &&

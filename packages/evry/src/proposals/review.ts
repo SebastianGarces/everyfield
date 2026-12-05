@@ -1,5 +1,6 @@
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 import { liveRead } from "@everyfield/domain/access";
+import { invitationDeliveryOf, latestInvitationMail, latestInvitationMailOf } from "@everyfield/domain/identity";
 import { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
 import { discoveryRead, fromDiscovery } from "../context/authority.ts";
@@ -133,7 +134,16 @@ export const projection = <AliasName extends string>(alias: SqlLiteral<AliasName
 			AND ${liveJob("j")}),
 		'stale',${staleCause(alias)},
 		'receipt',${alias}.receipt,'now',clock_timestamp())
-		||CASE WHEN ${alias}.state='pending' AND ${inDiscoveryChat(alias)} THEN '{"closed":true}'::jsonb ELSE '{}'::jsonb END`)}`;
+		||CASE WHEN ${alias}.state='pending' AND ${inDiscoveryChat(alias)} THEN '{"closed":true}'::jsonb ELSE '{}'::jsonb END`)}
+		||${invitationDeliveryRow(alias)}`;
+
+const DELIVERED_INVITES = ["seats.invite", "seats.resendInvitation"] as const;
+const invitationDeliveryRow = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>
+	sql`${sql.raw(`CASE WHEN ${alias}.outcome='completed' AND ${alias}.operation IN ('${DELIVERED_INVITES.join("','")}')
+		AND ${alias}.receipt->>'receiptId' IS NOT NULL AND ${alias}.receipt->>'revision' IS NOT NULL
+		THEN jsonb_build_object('invitationDelivery',(SELECT to_jsonb(x) FROM (SELECT ${alias}.approved_at AS queued_at,clock_timestamp() AS read_at,latest.*
+			FROM (SELECT ${alias}.tenant_id,(${alias}.receipt->>'receiptId')::uuid AS id,${alias}.receipt->>'revision' AS revision) inv `)}${latestInvitationMailOf(sql`inv`)}${sql.raw(`) x))
+		ELSE '{}'::jsonb END`)}`;
 
 const targetKind = z.enum([
 	"person",
@@ -222,6 +232,7 @@ export const proposalRow = z.strictObject({
 		.nullable(),
 	now: z.coerce.date(),
 	closed: z.literal(true).optional(),
+	invitationDelivery: latestInvitationMail.transform(invitationDeliveryOf).optional(),
 });
 export type Proposal = z.infer<typeof proposalRow>;
 
