@@ -124,10 +124,14 @@ test("a later-phase draft may name a phase its fact labels name, and any other p
 	const later: c.ModelInput = {
 		...input,
 		phase: 4,
-		facts: input.facts.map((f) => (f.key === "committedAdults.target" ? { ...f, label: "Phase 1 committed-adult target" } : f)),
+		facts: input.facts.map((f) =>
+			f.key === "committedAdults.target" ? { ...f, label: "Phase 1 committed-adult target" } : f,
+		),
 	};
 	const said = (body: string) =>
-		checkDraft({ ...draft(body, ["committedAdults.target"]), summary: "This looks at Phase 4." }, later).map((v) => v.rule);
+		checkDraft({ ...draft(body, ["committedAdults.target"]), summary: "This looks at Phase 4." }, later).map(
+			(v) => v.rule,
+		);
 	assert.deepEqual(said("The Phase 1 committed-adult target is 30."), []);
 	assert.deepEqual(said("Phase 4 asks for a team that is ready."), []);
 	assert.deepEqual(said("Phase 3 training comes next."), ["invented_number"]);

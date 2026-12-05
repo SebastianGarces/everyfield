@@ -95,7 +95,11 @@ test("Later on one step then Not for us on another counts one step saved for lat
 });
 
 test("steps saved for later open from the count with their reason and source, and Add takes one to Tasks", async () => {
-	const article = { slug: "core-group/planning", title: "Planning Your Vision Meeting", source: { kind: "global", name: "Everyfield" } };
+	const article = {
+		slug: "core-group/planning",
+		title: "Planning Your Vision Meeting",
+		source: { kind: "global", name: "Everyfield" },
+	};
 	STEPS[0]!.article = article as never;
 	try {
 		const { view, sync } = await card();

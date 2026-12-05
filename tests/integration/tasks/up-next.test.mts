@@ -347,7 +347,9 @@ test("AC:TARGET-TSK-010 a plant that started in Pre-launch and never moved keeps
 
 test("AC:TARGET-TSK-010 launch-week steps wait until Launch Sunday is 7 days or fewer away, and never come with no Launch Sunday set", async () => {
 	const week = (keys: readonly string[]) => keys.filter((k) => LAUNCH_WEEK_STEPS.includes(k));
-	assert.ok(["final-reminder", "rest", "road-signs", "greeter-brief", "brief-team"].every((k) => LAUNCH_WEEK_STEPS.includes(k)));
+	assert.ok(
+		["final-reminder", "rest", "road-signs", "greeter-brief", "brief-team"].every((k) => LAUNCH_WEEK_STEPS.includes(k)),
+	);
 	assert.deepEqual(week(phaseKeys(5)), phaseKeys(5), "every Launch Sunday-day checklist step waits for launch week");
 
 	const pre = await church(4);

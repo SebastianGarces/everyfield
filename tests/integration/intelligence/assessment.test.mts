@@ -239,7 +239,10 @@ test("a new Pre-launch plant's first run publishes its Phase 4 reading when the 
 		},
 	});
 	const { result } = await run(fresh, quoting);
-	assert.deepEqual([result.outcome, result.reason, result.drafts], ["published", null, [{ ordinal: 1, violations: [] }]]);
+	assert.deepEqual(
+		[result.outcome, result.reason, result.drafts],
+		["published", null, [{ ordinal: 1, violations: [] }]],
+	);
 	const v = await view(fresh);
 	assert.deepEqual([v.current?.phase, v.newest], [4, null]);
 });

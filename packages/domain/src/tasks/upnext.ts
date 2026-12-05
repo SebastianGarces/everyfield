@@ -124,7 +124,9 @@ export const LAUNCH_WEEK_STEPS: readonly string[] = [
 	"rest",
 	...CATALOG.checklists.filter((k) => k.phase === 5).flatMap((k) => k.items.map((i) => i.key)),
 ];
-const launchWeekDue = (plant: SQL) => sql`EXISTS(SELECT FROM launch l JOIN plant p ON p.id=l.plant_id WHERE l.plant_id=${plant}
+const launchWeekDue = (
+	plant: SQL,
+) => sql`EXISTS(SELECT FROM launch l JOIN plant p ON p.id=l.plant_id WHERE l.plant_id=${plant}
 	AND l.target_date IS NOT NULL AND l.target_date-(clock_timestamp() AT TIME ZONE p.timezone)::date<=${LAUNCH_WEEK_DAYS})`;
 const releaseRow = z.object({ phase: z.number().int(), released: z.array(z.string()) });
 
@@ -324,7 +326,10 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				];
 				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
 				const saved = (row.saved ?? []).flatMap(listed);
-				const stepOut = (s: { key: string; title: string; reason: string; articleId: string }, finding: c.UpNextFinding | null) => ({
+				const stepOut = (
+					s: { key: string; title: string; reason: string; articleId: string },
+					finding: c.UpNextFinding | null,
+				) => ({
 					key: s.key,
 					title: s.title,
 					reason: s.reason,
