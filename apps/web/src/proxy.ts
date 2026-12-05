@@ -1,4 +1,4 @@
-import { IDENTITY_LINK_SECONDS } from "@everyfield/contracts/identity";
+import { IDENTITY_LINK_SECONDS, LANDING_ROUTE } from "@everyfield/contracts/identity";
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import { qaWriteStop } from "./server/qa-stop.ts";
@@ -63,6 +63,7 @@ const SIGNED_IN_FAMILIES = [
 	"/onboarding",
 ];
 const SIGNED_IN_PAGES = ["/home", "/confirm-email", "/reset-password", "/verify-email"];
+const SIGNED_OUT_PAGES = ["/", "/register"];
 
 export const sessionPath = (path: string): boolean =>
 	path !== "/documents/written/import" &&
@@ -76,6 +77,10 @@ export function proxy(request: NextRequest): NextResponse | Promise<Response> {
 
 export function sessionProxy(request: NextRequest): NextResponse {
 	const path = request.nextUrl.pathname;
+	if (SIGNED_OUT_PAGES.includes(path))
+		return request.method === "GET" && getSessionCookie(request)
+			? NextResponse.redirect(new URL(LANDING_ROUTE, request.url))
+			: NextResponse.next();
 	if (!sessionPath(path)) return NextResponse.next();
 	const token = request.nextUrl.searchParams.get("token");
 	if (isLinkProofPage(path)) return token ? keepLinkProof(request, path, token) : NextResponse.next();
@@ -90,6 +95,8 @@ export function sessionProxy(request: NextRequest): NextResponse {
 
 export const config = {
 	matcher: [
+		"/",
+		"/register",
 		"/communication/:path*",
 		"/documents/:path((?!written/import$).*)?",
 		"/follow-ups/:path*",

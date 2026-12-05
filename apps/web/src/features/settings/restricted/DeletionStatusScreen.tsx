@@ -54,6 +54,11 @@ export function DeletionStatusScreen(props: Props) {
 						<Deletion {...props} />
 					</Suspense>
 				</Card>
+				<p className="mt-6 text-center text-sm">
+					<a href="/" className="rounded-md font-semibold text-ink underline-offset-4 hover:underline">
+						Back to Everyfield
+					</a>
+				</p>
 			</div>
 		</main>
 	);

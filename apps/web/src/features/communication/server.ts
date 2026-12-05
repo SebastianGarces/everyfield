@@ -99,9 +99,10 @@ export function loadCommunicationPage(viewer: Viewer): Promise<Outcome<PageData>
 	});
 }
 
-export async function isReviewedFollowUp(viewer: Viewer, communicationId: string): Promise<boolean> {
+export async function messageLink(viewer: Viewer, communicationId: string): Promise<"reviewed" | "missing" | "shown"> {
 	const detail = await read(viewer, (tx) =>
 		communicationWriter.getDetail(tx, viewer.authority, { id: communicationId }),
 	);
-	return detail.status === "ok" && detail.value.state === "reviewed";
+	if (detail.status === "ok") return detail.value.state === "reviewed" ? "reviewed" : "shown";
+	return detail.status === "refused" ? "missing" : "shown";
 }

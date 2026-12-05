@@ -141,6 +141,9 @@ function Notice({ icon, title, children }: { icon: IconSvgElement; title: string
 			</span>
 			<h1 className="font-semibold text-ink text-balance">{title}</h1>
 			<p className="max-w-[320px] text-md text-text-2 text-pretty">{children}</p>
+			<Button asChild variant="secondary" className="mt-4">
+				<a href="/">Go to Everyfield</a>
+			</Button>
 		</div>
 	);
 }
