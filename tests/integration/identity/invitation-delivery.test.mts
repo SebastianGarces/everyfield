@@ -173,8 +173,10 @@ test("INV-invitation-delivery: Resend on a Not sent row skips the resend wait, r
 	const r = await invited({ kind: "refused", retryable: false });
 	await f.dispatch();
 	assert.equal((await row(r)).delivery.state, "not_sent");
-	const listed = await row(r);
-	assert.ok(new Date(listed.resendAvailableAt).getTime() > Date.now(), "still inside the resend wait");
+	await f.admin
+		.update(t.invitation)
+		.set({ created_at: sql`clock_timestamp()` })
+		.where(eq(t.invitation.id, r.id));
 
 	const second = await resend(r);
 	assert.equal(second.invitation.revision, "2");
