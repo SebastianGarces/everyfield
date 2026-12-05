@@ -1,8 +1,9 @@
 "use client";
 
+import { MailValidation01Icon } from "@hugeicons/core-free-icons";
 import { EvryBot, useHydrated } from "@everyfield/ui/foundations";
-import { Sheet } from "@everyfield/ui/controls";
-import { Suspense } from "react";
+import { Sheet, StatePanel } from "@everyfield/ui/controls";
+import { Suspense, useState, type ReactNode } from "react";
 import { lazyModule, LoadFailed, Opened, useLazyModule, type Failure } from "@/components/lazy";
 import { storeContext, useLocalStore, useStore } from "@/components/store";
 import * as api from "./api.ts";
@@ -50,11 +51,26 @@ export function useEvryPanel({
 	off = false,
 	available,
 	context,
-}: Omit<PanelProps, "attaches"> & { canAttach?: boolean; off?: boolean }) {
+	unconfirmed = null,
+}: Omit<PanelProps, "attaches"> & { canAttach?: boolean; off?: boolean; unconfirmed?: string | null }) {
 	const store = useLocalStore(() => createEvryPanelStore({ context, port: PORT }));
+	const [noteOpen, setNoteOpen] = useState(false);
 	const attaches = canAttach ? "church" : context === "account" ? "documents" : "photo";
 	const hydrated = useHydrated();
 	const open = useStore(store, (s) => s.open) && hydrated;
+	if (unconfirmed !== null)
+		return {
+			open: noteOpen && hydrated,
+			toggle: () => setNoteOpen((was) => !was),
+			element: off ? null : (
+				<EvrySheet open={noteOpen} onOpenChange={setNoteOpen}>
+					<StatePanel icon={MailValidation01Icon} title="Confirm your email first" headingLevel="h3">
+						Evry opens once your email is confirmed. Open the link we sent to{" "}
+						<span className="font-medium text-ink">{unconfirmed}</span>, then come back here.
+					</StatePanel>
+				</EvrySheet>
+			),
+		};
 	return {
 		open,
 		toggle: () => {
@@ -79,15 +95,23 @@ function Loaded(props: PanelProps) {
 	return <Failed failure={loaded} />;
 }
 
-function Failed({ failure }: { failure: Failure }) {
-	const open = Panel.useSelect((s) => s.open);
-	const show = Panel.useSelect((s) => s.actions.show);
+function EvrySheet({
+	open,
+	onOpenChange,
+	onCloseAutoFocus,
+	children,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	onCloseAutoFocus?: (event: Event) => void;
+	children: ReactNode;
+}) {
 	return (
 		<Sheet
 			open={open}
-			onOpenChange={show}
+			onOpenChange={onOpenChange}
 			modal={false}
-			onCloseAutoFocus={failure.keepFocusOnRetry}
+			onCloseAutoFocus={onCloseAutoFocus}
 			size="xl"
 			title={
 				<span className="flex items-center gap-3">
@@ -97,7 +121,17 @@ function Failed({ failure }: { failure: Failure }) {
 			}
 			description="Reads and drafts. You approve every change."
 		>
-			<LoadFailed what="Evry" retry={failure.retry} />
+			{children}
 		</Sheet>
+	);
+}
+
+function Failed({ failure }: { failure: Failure }) {
+	const open = Panel.useSelect((s) => s.open);
+	const show = Panel.useSelect((s) => s.actions.show);
+	return (
+		<EvrySheet open={open} onOpenChange={show} onCloseAutoFocus={failure.keepFocusOnRetry}>
+			<LoadFailed what="Evry" retry={failure.retry} />
+		</EvrySheet>
 	);
 }
