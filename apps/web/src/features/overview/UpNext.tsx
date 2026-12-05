@@ -124,7 +124,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 	const catchUp = data.catchUp;
 	const intro = catchUp?.intro && !introHidden ? catchUp : null;
 	return (
-		<Card id="up-next" className="scroll-mt-6">
+		<Card>
 			<CardHeader>
 				<CardHeading>
 					<CardTitle>Up next</CardTitle>
