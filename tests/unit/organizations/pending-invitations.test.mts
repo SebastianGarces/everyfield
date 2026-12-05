@@ -1,8 +1,6 @@
 import "../runs-in/render.mjs";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { mount, propsOf } from "../evry/fake-dom.mts";
 
 class Control {
@@ -40,8 +38,6 @@ Object.assign(globalThis, {
 	},
 });
 
-const web = createRequire(fileURLToPath(new URL("../../../apps/web/package.json", import.meta.url)));
-const { createElement } = web("react");
 const { Connections } = await import("../../../apps/web/src/features/organizations/Connections.tsx");
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
