@@ -108,7 +108,10 @@ export const config = {
 		"/confirm-email",
 		"/reset-password",
 		"/verify-email",
-		"/api/:path*",
-		{ source: "/((?!_next/|api/).*)", has: [{ type: "header", key: "content-type" }] },
+		"/api/:path((?!people/import/upload$|evry/conversations/[^/]+/attachments$).*)",
+		{
+			source: "/((?!_next/|api/|documents/written/import$).*)",
+			has: [{ type: "header", key: "content-type" }],
+		},
 	],
 };

@@ -55,6 +55,11 @@ export function writeStopRefusal(
 export const qaWriteStop = (request: Request): Promise<Response | null> | null =>
 	writeStopRefusal(request, serverEnv(), () => readWritesStopped(requestDatabase()));
 
+export const refusedWhileStopped =
+	<A extends unknown[]>(handler: (request: Request, ...rest: A) => Promise<Response>) =>
+	async (request: Request, ...rest: A): Promise<Response> =>
+		(await qaWriteStop(request)) ?? handler(request, ...rest);
+
 const stopBody = z.object({ stopped: z.boolean() }).strict();
 
 export function stopRoute(env: ServerEnv, db: () => Db) {

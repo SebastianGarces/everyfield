@@ -74,3 +74,18 @@ test("the proxy applies the session redirect to exactly the paths its session ma
 			path,
 		);
 });
+
+test("the proxy never runs on the routes that take bodies of 10 MB, so Next never cuts those bodies short", () => {
+	const matches = (path: string) =>
+		config.matcher.some((m) =>
+			typeof m === "string" ? getPathMatch(m)(path) !== false : getPathMatch(m.source)(path) !== false,
+		);
+	for (const path of [
+		"/documents/written/import",
+		"/api/people/import/upload",
+		"/api/evry/conversations/0b9f/attachments",
+	])
+		assert.equal(matches(path), false, path);
+	for (const path of ["/api/people/import", "/api/evry/conversations/0b9f/turns", "/documents/written/new", "/tasks"])
+		assert.equal(matches(path), true, path);
+});

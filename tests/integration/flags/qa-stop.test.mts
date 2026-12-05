@@ -11,7 +11,7 @@ setServerEnv({ IDENTITY_DATABASE_URL: database.logins.runtime.url.href });
 
 const { NextRequest } = createRequire(new URL("../../../apps/web/package.json", import.meta.url))("next/server");
 const { proxy } = await import("../../../apps/web/src/proxy.ts");
-const { readWritesStopped, stopRoute } = await import("../../../apps/web/src/server/qa-stop.ts");
+const { readWritesStopped, refusedWhileStopped, stopRoute } = await import("../../../apps/web/src/server/qa-stop.ts");
 const { QA_STOP_MESSAGE } = await import("../../../apps/web/src/components/qa-stop.ts");
 
 const SECRET = "c".repeat(64);
@@ -104,6 +104,12 @@ const records = async () =>
  (SELECT count(*)::int FROM audit_event) AS audits`)
 	).rows[0];
 
+const ran: string[] = [];
+const upload = refusedWhileStopped(async (request: Request) => {
+	ran.push(new URL(request.url).pathname);
+	return new Response(null, { status: 204 });
+});
+
 test("a stop pushed to one server instance refuses UI submits, replays, sign-ups and invite acceptances on every instance, with the STOP message", async () => {
 	for (const name of WRITES) assert.ok(passes(await proxy(requests[name]())), `${name} was refused before any stop`);
 
@@ -120,6 +126,15 @@ test("a stop pushed to one server instance refuses UI submits, replays, sign-ups
 			name,
 		);
 	for (const name of READS) assert.ok(passes(await proxy(requests[name]())), `${name} was refused while stopped`);
+	for (const path of ["/documents/written/import", "/api/people/import/upload"])
+		assert.deepEqual(
+			await refusedText(
+				await upload(new Request(`${ORIGIN}${path}`, { method: "POST", headers: { cookie: session }, body: "x" })),
+			),
+			{ status: 503, type: "text/plain", body: QA_STOP_MESSAGE },
+			`${path}, which the proxy skips so Next never cuts its body at 10 MB`,
+		);
+	assert.deepEqual(ran, [], "an upload handler ran while writes were stopped");
 });
 
 test("lifting the stop opens writes again on every instance, and each push is one audited flag change by qa-drive", async () => {
@@ -129,6 +144,11 @@ test("lifting the stop opens writes again on every instance, and each push is on
 	assert.equal(await readWritesStopped(otherInstance), false);
 	for (const name of WRITES)
 		assert.ok(passes(await proxy(requests[name]())), `${name} is still refused after the lift`);
+	assert.equal(
+		(await upload(new Request(`${ORIGIN}/api/people/import/upload`, { method: "POST", body: "x" }))).status,
+		204,
+	);
+	assert.deepEqual(ran, ["/api/people/import/upload"], "an upload handler did not run after the lift");
 
 	const changes = (
 		await database.admin.execute(sql`SELECT a.system_cause AS cause, a.after_value->>'value' AS value
