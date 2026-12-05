@@ -10,7 +10,7 @@ import { plantViewer } from "../documents/access.ts";
 import { readPlantSetupComplete } from "../identity/reads.ts";
 import { authorizeTriage } from "../feedback/index.ts";
 import { heldMeeting } from "../meetings/index.ts";
-import { teamLogin } from "../people/team-login.ts";
+import { teamLogin } from "../people/index.ts";
 
 type Db = Pick<Database, "execute">;
 type Scope = { plantId: string; accountId: string; seatId: string; live: SQL; admin: SQL; member: boolean };

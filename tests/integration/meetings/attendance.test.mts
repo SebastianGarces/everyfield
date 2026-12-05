@@ -784,7 +784,7 @@ test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as
 	const unmeasured = ok(await read(admin, reads.summaryStats, { from: "2026-09-15", to: "2026-09-15" }));
 	assert.deepEqual(
 		[unmeasured.held, unmeasured.finalized, unmeasured.averageAttendance, unmeasured.averageEvaluation],
-		[1, 0, { status: "unknown" }, { status: "unknown" }],
+		[0, 0, { status: "unknown" }, { status: "unknown" }],
 	);
 	const nobody = ok(await read(admin, reads.summaryStats, { from: "2026-09-01", to: "2026-09-01" }));
 	assert.deepEqual(nobody.averageAttendance, { status: "known", value: 0 });
@@ -824,7 +824,7 @@ test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as
 			stats.averageAttendance,
 			stats.averageEvaluation,
 		],
-		[3, 2, 2, 2, { status: "known", value: 1 }, { status: "unknown" }],
+		[2, 2, 2, 2, { status: "known", value: 1 }, { status: "unknown" }],
 	);
 	assert.equal(
 		ok(await read(admin, reads.evaluationTrend, { from: "2025-01-01", to: "2025-12-31", limit: 3 })).points.length,

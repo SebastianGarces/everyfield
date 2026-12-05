@@ -9,7 +9,12 @@ import {
 	createFacts,
 	runAssessmentBatch,
 } from "../../../packages/domain/src/intelligence/index.ts";
-import type { Assessment, AssessmentReply, CitationView } from "../../../packages/contracts/src/intelligence/index.ts";
+import {
+	factCatalog,
+	type Assessment,
+	type AssessmentReply,
+	type CitationView,
+} from "../../../packages/contracts/src/intelligence/index.ts";
 import { dayText } from "../../../packages/contracts/src/common/index.ts";
 import { scriptedAssessmentDrafter } from "../../../packages/evry-scripted/src/scripted-assessment.ts";
 import { ok } from "../../support/fixture.mts";
@@ -105,7 +110,7 @@ test("AC:PI-CASE-018 every citation of a Phase 1 assessment opens the exact fact
 		const opened = await cite(H, runId, key);
 		assert.equal(opened.status, "verified", key);
 		if (opened.kind === "fact") {
-			assert.deepEqual([opened.measuredOn, opened.formulaVersion], [today, "plant-facts/3"]);
+			assert.equal(opened.measuredOn, today);
 			assert.equal(opened.asOf, a.asOf);
 		} else {
 			assert.equal(opened.version.release, "methodology-2026.10");
@@ -120,19 +125,50 @@ test("AC:PI-CASE-018 every citation of a Phase 1 assessment opens the exact fact
 	}
 	const holders = await c.rows(sql`SELECT id AS "personId",display_name AS name FROM person WHERE plant_id=${H.id}
 		AND display_name IN ('Adult 04','Adult 05') ORDER BY display_name`);
-	assert.deepEqual(await cite(H, runId, "coverage.filled"), {
+	assert.deepEqual(await cite(H, runId, "coverage.people"), {
 		status: "verified",
 		kind: "fact",
-		key: "coverage.filled",
-		label: "Ministry responsibilities filled",
+		key: "coverage.people",
+		label: "Distinct people across the responsibilities",
 		value: 2,
 		people: { shown: holders, hidden: 0 },
 		asOf: a.asOf,
 		measuredOn: today,
-		formulaVersion: "plant-facts/3",
 	});
 	const missing = await assessments.resolveCitation(c.db, H.actor, { runId, key: "nothing.here" });
 	assert.equal(missing.status === "refused" && missing.error.code, "not_found");
+});
+
+test("INV-counts: every fact citation that lists people shows as many as its number, counting those no longer in the records", async () => {
+	const P = await c.harvest("Counted Fellowship", { network: N });
+	const [holder, gone] = await c.rows<{ id: string }>(sql`SELECT id FROM person WHERE plant_id=${P.id}
+		AND display_name IN ('Adult 04','Adult 09') ORDER BY display_name`);
+	await c.role(P, "assimilation", holder!);
+	await c.role(P, "prayer", holder!);
+	await c.committed(P, "Unsure Age", 60, {});
+	const { runId } = await run(P);
+	await c.database.admin.execute(sql`UPDATE person SET state='retired' WHERE id=${gone!.id}`);
+	const snapshot = (await stored(runId)).facts;
+	const listed: string[] = [];
+	for (const fact of factCatalog(snapshot)) {
+		const opened = await cite(P, runId, fact.key);
+		assert.ok(opened.status === "verified" && opened.kind === "fact", fact.key);
+		if (!opened.people.shown.length && !opened.people.hidden) continue;
+		listed.push(fact.key);
+		if (typeof opened.value === "number")
+			assert.equal(opened.people.shown.length + opened.people.hidden, opened.value, fact.key);
+	}
+	assert.deepEqual(listed.sort(), [
+		"committedAdults.atLeast",
+		"committedAdults.count",
+		"committedAdults.needsClassifying",
+		"committedAdults.status",
+		"coverage.people",
+		"coverage.prayerLeader",
+	]);
+	const adults = await cite(P, runId, "committedAdults.atLeast");
+	assert.ok(adults.status === "verified" && adults.kind === "fact");
+	assert.deepEqual([adults.value, adults.people.shown.length, adults.people.hidden], [30, 29, 1]);
 });
 
 test("AC:PI-PURPOSE-001 the model input and the draft hold counts and dates of interviews, never notes, scores or check-ins", async () => {

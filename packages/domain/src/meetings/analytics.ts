@@ -363,10 +363,10 @@ export const attendanceReader = {
 			c.reportRequest,
 			raw,
 			(plant, i) => sql`WITH w AS (SELECT m.* FROM meeting m WHERE m.plant_id = ${plant} AND ${window(i)}
-					AND ${heldMeeting()}),
+					AND ${counted("m")} AND ${here} <= clock_timestamp()),
 				a AS (SELECT g.person_id, g.classification FROM w m JOIN participation g ON g.meeting_id = m.id
 					WHERE m.finalized_at IS NOT NULL AND g.presence = 'attended' AND g.removed_at IS NULL)
-				SELECT (SELECT count(*)::int FROM w) AS held,
+				SELECT (SELECT count(*)::int FROM w m WHERE ${heldMeeting()}) AS held,
 				(SELECT count(*)::int FROM w WHERE finalized_at IS NOT NULL) AS finalized,
 				(SELECT count(*)::int FROM a) AS attendances, (SELECT count(DISTINCT person_id)::int FROM a) AS unique_attendees,
 				(SELECT count(*)::int FROM a WHERE classification = 'first_time') AS first_time,

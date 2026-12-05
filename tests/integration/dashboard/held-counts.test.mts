@@ -5,6 +5,7 @@ import { sql } from "../../../packages/db/src/query.ts";
 import { fixture, ok } from "../../support/fixture.mts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { METRIC_HREF } from "../../../packages/contracts/src/dashboard/index.ts";
+import { listPeopleRequest } from "../../../packages/contracts/src/people/requests.ts";
 import { dashboardReader } from "../../../packages/domain/src/dashboard/index.ts";
 import { attendanceReader, meetingsReader } from "../../../packages/domain/src/meetings/index.ts";
 import { createFacts } from "../../../packages/domain/src/intelligence/index.ts";
@@ -68,7 +69,11 @@ async function vision(
 const hrefOf = (key: keyof typeof METRIC_HREF) => new URL(METRIC_HREF[key], "https://everyfield.test");
 
 test("INV-held: Vision Meetings with finalized attendance but never marked Completed count as held on Overview, its list, the Meetings report and Plant Intelligence; cancelled, retired, voided and future ones count nowhere", async () => {
-	const w = await database.plant({ name: "Held Church", timezone: ZONE, onboarding_completed_at: sql`clock_timestamp()` });
+	const w = await database.plant({
+		name: "Held Church",
+		timezone: ZONE,
+		onboarding_completed_at: sql`clock_timestamp()`,
+	});
 	const owner = await authority(await database.actor(w, "owner"));
 	const people = [];
 	for (let i = 0; i < 9; i++) people.push(await person(w.id, "attendee"));
@@ -138,7 +143,11 @@ test("INV-counts: Recruited opens a People list of the same number, leaving out 
 	assert.equal(peopleList.isFiltered(query), true);
 	const list = ok(
 		await gatedTransaction(db, (t) =>
-			peopleReader.listPeople(t as never, new PeopleReadContext(owner), peopleList.listRequest(query)),
+			peopleReader.listPeople(
+				t as never,
+				new PeopleReadContext(owner),
+				listPeopleRequest.parse(peopleList.listRequest(query)),
+			),
 		),
 	);
 	assert.equal(list.total, metrics.recruited);
@@ -147,7 +156,7 @@ test("INV-counts: Recruited opens a People list of the same number, leaving out 
 			peopleReader.listPeople(
 				t as never,
 				new PeopleReadContext(owner),
-				peopleList.listRequest({ ...query, withoutLogins: false }),
+				listPeopleRequest.parse(peopleList.listRequest({ ...query, withoutLogins: false })),
 			),
 		),
 	);

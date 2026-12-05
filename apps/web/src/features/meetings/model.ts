@@ -235,7 +235,7 @@ export function listRequest(q: MeetingsQuery) {
 		window: q.window === "held" ? "all" : q.window,
 		types: q.type ? [q.type] : [],
 		statuses: q.status ? [q.status] : [],
-		heldOnly: q.window === "held",
+		heldOnly: q.window === "held" || q.status === "completed",
 		page: q.page,
 		limit: PAGE_SIZE,
 	};
