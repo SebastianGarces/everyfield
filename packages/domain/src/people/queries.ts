@@ -27,6 +27,7 @@ import { revision } from "@everyfield/contracts/common";
 import type { Tx, Context } from "./core.ts";
 import { columnStages, committedStagesSql, openDutiesOf } from "./pipeline.ts";
 import { listPhotoSql } from "./photos.ts";
+import { adminRead } from "./assessments/shared.ts";
 const task_t = alias(tables.task, "t");
 const plant_p = alias(tables.plant, "p");
 const obligation_o = alias(tables.obligation, "o");
@@ -65,8 +66,8 @@ const activityRow = z.object({
 });
 const warningsRow = z.object({
 	review: z.string(),
-	assessment: z.boolean(),
-	interview: z.boolean(),
+	assessment_missing: z.boolean(),
+	interview_missing: z.boolean(),
 	committed: z.boolean(),
 	duties: z.array(z.object({ id: z.uuid(), revision: z.string() })),
 });
@@ -249,8 +250,8 @@ export const peopleReader: PeopleReader<Tx> = {
 			const p = await person(tx, ctx, input.personId, gate);
 			await canReadPerson(tx, ctx, p, actor);
 			const result = await tx.execute(sql`SELECT pl.material_revision::text AS review,
-      EXISTS(SELECT FROM four_cs f WHERE f.person_id=${p.id} AND f.plant_id=${ctx.selected.id}) AS assessment,
-      EXISTS(SELECT FROM interview i WHERE i.person_id=${p.id} AND i.plant_id=${ctx.selected.id}) AS interview,
+      (${adminRead(ctx)} AND NOT EXISTS(SELECT FROM four_cs f WHERE f.person_id=${p.id} AND f.plant_id=${ctx.selected.id})) AS assessment_missing,
+      (${adminRead(ctx)} AND NOT EXISTS(SELECT FROM interview i WHERE i.person_id=${p.id} AND i.plant_id=${ctx.selected.id})) AS interview_missing,
       (${p.commitment_state === "active"} AND EXISTS(SELECT FROM commitment e WHERE e.plant_id=${ctx.selected.id} AND e.person_id=${p.id} AND e.voided_at IS NULL)) AS committed,
       coalesce((SELECT jsonb_agg(jsonb_build_object('id',t.id,'revision',t.revision::text) ORDER BY t.id) FROM task t
         WHERE t.plant_id=${ctx.selected.id} AND ${openDutiesOf(p.id, p.linked_account_id)}),'[]'::jsonb) AS duties
@@ -263,8 +264,8 @@ export const peopleReader: PeopleReader<Tx> = {
 				reviewRevision: row.review,
 				openDuties: row.duties,
 				warnings: [
-					...(!row.assessment ? ["assessment_not_recorded"] : []),
-					...(!row.interview ? ["interview_not_recorded"] : []),
+					...(row.assessment_missing ? ["assessment_not_recorded"] : []),
+					...(row.interview_missing ? ["interview_not_recorded"] : []),
 					...(!row.committed ? ["commitment_not_recorded"] : []),
 					...(row.duties.length ? ["open_duties"] : []),
 				],

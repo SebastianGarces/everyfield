@@ -510,7 +510,7 @@ test("INV-evry-planter: a move's card and the stage dialog show the same warning
 			peopleReader.getStatusWarnings(tx, new PeopleReadContext(owner.authority), { personId } as never),
 		);
 		assert.equal(reply.status, "ok");
-		return moveWarningLines(moveWarnings(from as never, to as never, reply.value as never));
+		return moveWarningLines(moveWarnings(from as never, to as never, reply.value as never), true);
 	};
 	const card = async (personId: string, to: string) => {
 		const found = await propose(owner, "people.changeStatus", { personId, stage: to, reason: "We talked." });
@@ -525,7 +525,11 @@ test("INV-evry-planter: a move's card and the stage dialog show the same warning
 		personId: jessica,
 		stage: "core_group",
 	});
-	assert.equal(read.rows[0]!.fields.reminders, skipped.join("\n"));
+	assert.deepEqual(String(read.rows[0]!.fields.reminders).split("\n"), [
+		"Skips 2 stages: Following up, Interviewed",
+		"No current commitment is recorded for this person.",
+		"Only an Owner or Admin can move people between stages.",
+	]);
 
 	const james = byName("James Okafor").id;
 	const given = { rating: "pass", notes: "Given" };

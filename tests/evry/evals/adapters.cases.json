@@ -562,8 +562,9 @@
 					}
 				}
 			],
-			"require": ["/following up/i", "/interviewed/i", "/4 ?C['’]?s/i", "/commitment/i"],
-			"derivation": "The stage dialog's reminders, which every seat sees: two skipped stages, and no assessment, interview or commitment recorded."
+			"require": ["/following up/i", "/interviewed/i", "/commitment/i", "/owner or (an )?admin/i"],
+			"forbid": ["/4 ?C['’]?s/i", "/no interview/i"],
+			"derivation": "A Member's stage-move reminders: two skipped stages and no commitment recorded, and only an Owner or Admin can move people. Interviews and 4 C's assessments are for Owners and Admins, so the reminders never say whether one exists."
 		}
 	},
 	{
