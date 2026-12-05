@@ -364,14 +364,13 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 					const now = latest?.evaluation?.status === "available" ? latest.evaluation.evaluation : null;
 					const notesChanged = input.notes !== (before?.notes ?? "");
 					evaluationLane.open({
-						input: now
-							? {
-									scores: { ...now.scores, ...changed },
-									notes: notesChanged ? input.notes : (now.notes ?? ""),
-									reason: input.reason,
-								}
-							: null,
-						problem: !latest ? "conflict_unloaded" : now ? "conflict_kept" : "conflict",
+						input: {
+							scores: { ...(now ?? before)?.scores, ...changed },
+							notes: notesChanged || !now ? input.notes : (now.notes ?? ""),
+							reason: input.reason,
+						},
+						reloaded: now?.revision ?? "unloaded",
+						problem: !latest ? "conflict_unloaded" : now ? "evaluation_changed" : "conflict",
 					});
 				});
 			},
@@ -807,6 +806,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 								evaluation={saved}
 								title={m.displayTitle}
 								initial={evaluationLane.editing.input}
+								reloaded={evaluationLane.editing.reloaded}
 								problem={evaluationLane.problem}
 								issues={evaluationLane.editing.problem ? issues : []}
 								onClose={evaluationLane.close}
