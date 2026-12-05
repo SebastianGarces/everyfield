@@ -13,7 +13,7 @@ import { administers, parse, readerOf, type Tx } from "../tasks/core.ts";
 import { dueOf, storedKind } from "../tasks/queries.ts";
 import { originJson, originOf, outcomeEvidence } from "../tasks/origin.ts";
 import { COMMITTED, eligibleOwner, ownerView } from "../tasks/owner.ts";
-import { followUpTask, gated, now, OPEN, readAnswer, refuse } from "./core.ts";
+import { followUpTask, gated, KEPT_PERSON, now, OPEN, readAnswer, refuse } from "./core.ts";
 
 const at = (d: Date) => instant.parse(d.toISOString());
 const lastPageAtMost = (v: { page: number; limit: number }, total: number) =>
@@ -30,12 +30,13 @@ function reader(authority: RequestActor, admin = false) {
 	if (admin && !administers(viewer)) refuse("unavailable");
 	return viewer;
 }
-const duties = (plant: SQL, where: SQL = sql`true`) => sql`SELECT d.*,
+const duties = (plant: SQL, where: SQL = sql`true`, people: SQL = KEPT_PERSON) => sql`SELECT d.*,
 	(SELECT coalesce(array_agg((o->>'accountId')::uuid),'{}') FROM jsonb_array_elements(d.owners) o) AS assignee_ids,
 	(SELECT coalesce(array_agg((o->>'accountId')::uuid),'{}') FROM jsonb_array_elements(d.owners) o
 		WHERE (o->>'eligible')='true') AS owner_ids FROM (SELECT t.id, t.revision::text AS revision,
 	t.title, t.status, t.due_kind, t.due_date::text AS due_date, t.due_time::text AS due_time, t.timezone, t.due_at,
-	t.obligation_id, t.person_id, p.display_name AS person_label, pl.timezone AS plant_zone,
+	t.obligation_id, t.person_id, p.display_name AS person_label, p.state='retired' AS person_retired,
+	pl.timezone AS plant_zone,
 	(SELECT coalesce(jsonb_agg(${ownerView(sql`a.account_id`, sql`t.plant_id`)}),'[]'::jsonb) FROM task_assignee a
 		WHERE a.task_id=t.id) AS owners, ${originJson(sql`t`)} AS origin,
 	coalesce(t.due_at, ((t.due_date + 1)::timestamp AT TIME ZONE pl.timezone)) AS due_key,
@@ -47,12 +48,13 @@ const duties = (plant: SQL, where: SQL = sql`true`) => sql`SELECT d.*,
 		AND x.voided_at IS NULL AND x.outcome='contacted' AND x.recorded_at>=t.created_at
 		ORDER BY x.occurred_at DESC, x.id DESC LIMIT 1) AS contacted
 	FROM task t JOIN plant pl ON pl.id=t.plant_id
-	JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state='live'
+	JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state IN ${people}
 	WHERE t.plant_id=${plant} AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN} AND ${where}) d`;
+const NETWORK_OBSERVED_PERSON = sql`('live')`;
 export const overdueFollowUpsJson = (plant: SQL) => sql`(SELECT CASE WHEN EXISTS(SELECT FROM task t
-	JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state='live'
+	JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state IN ${NETWORK_OBSERVED_PERSON}
 	WHERE t.plant_id=${plant} AND ${followUpTask(sql`t`)}) THEN json_build_object('overdue', count(*)::int,
-	'unowned', (count(*) FILTER (WHERE cardinality(d.owner_ids)=0))::int) END FROM (${duties(plant)}) d
+	'unowned', (count(*) FILTER (WHERE cardinality(d.owner_ids)=0))::int) END FROM (${duties(plant, sql`true`, NETWORK_OBSERVED_PERSON)}) d
 	WHERE CASE d.due_kind WHEN 'timed' THEN clock_timestamp() > d.due_at
 		WHEN 'date_only' THEN clock_timestamp() >= d.due_key ELSE false END)`;
 const dutyJson = (d: SQL) => sql`to_jsonb(${d})`;
@@ -79,6 +81,7 @@ const dutyRow = z.object({
 	obligation_id: z.uuid().nullable(),
 	person_id: z.uuid(),
 	person_label: z.string(),
+	person_retired: z.boolean(),
 	plant_zone: timeZone,
 	owners: z.array(followUpOwner),
 	origin: z.unknown(),
@@ -96,7 +99,7 @@ function dutyOf(raw: unknown, asOf: Instant) {
 		due,
 		overdue: due.kind === "undated" ? null : tc.overdueAt(due, d.plant_zone, asOf),
 		obligationId: d.obligation_id,
-		person: { id: d.person_id, label: d.person_label },
+		person: { id: d.person_id, label: d.person_label, retired: d.person_retired },
 		owners: sortPeople(d.owners),
 		origin: originOf(d.origin),
 		lastOutcome: d.last_outcome,
@@ -322,21 +325,23 @@ export const followUpReader = {
 				tx,
 				viewer,
 				sql`WITH duty AS MATERIALIZED (${duties(sql`${viewer.plantId}::uuid`, onePerson(sql`t.person_id`))}),
-				people AS MATERIALIZED (SELECT p.id, p.display_name, p.stage,
+				people AS MATERIALIZED (SELECT p.id, p.display_name, p.stage, p.state='retired' AS retired,
 					CASE WHEN NOT EXISTS(SELECT FROM duty d WHERE d.person_id=p.id) THEN 'uncovered'
 						WHEN EXISTS(SELECT FROM duty d WHERE d.person_id=p.id AND cardinality(d.owner_ids)=0) THEN 'needs_owner'
 						ELSE 'owned' END AS coverage
-					FROM person p WHERE p.tenant_id=${plant} AND p.plant_id IS NOT NULL AND p.state='live'
+					FROM person p WHERE p.tenant_id=${plant} AND p.plant_id IS NOT NULL
+					AND (p.state='live' OR (p.state='retired' AND EXISTS(SELECT FROM duty d WHERE d.person_id=p.id)))
 					AND ${onePerson(sql`p.id`)}
 					AND (p.stage IS NULL OR p.stage NOT IN ${COMMITTED} OR EXISTS(SELECT FROM duty d WHERE d.person_id=p.id))),
 				matched AS MATERIALIZED (SELECT * FROM people ${v.coverage === "any" ? sql`` : sql`WHERE coverage=${v.coverage}`})
-				SELECT 0::bigint AS ord, NULL::uuid AS id, NULL::text AS label, NULL::text AS stage, NULL::text AS coverage,
+				SELECT 0::bigint AS ord, NULL::uuid AS id, NULL::text AS label, NULL::text AS stage, NULL::boolean AS retired,
+					NULL::text AS coverage,
 					NULL::jsonb AS duties, (SELECT count(*)::int FROM matched) AS total,
 					(SELECT count(*)::int FROM people WHERE coverage='uncovered') AS uncovered,
 					(SELECT count(*)::int FROM duty WHERE cardinality(owner_ids)=0) AS needs_owner, ${ownerTally} AS owners,
 					${formerTally} AS former
 				UNION ALL (SELECT row_number() OVER (ORDER BY array_position(ARRAY['needs_owner','uncovered','owned'], m.coverage),
-					lower(m.display_name), m.id), m.id, m.display_name, m.stage, m.coverage,
+					lower(m.display_name), m.id), m.id, m.display_name, m.stage, m.retired, m.coverage,
 					(SELECT coalesce(jsonb_agg(${dutyJson(sql`d`)} ORDER BY ${dutyOrder(sql`d`)}),'[]') FROM
 						(SELECT * FROM duty d WHERE d.person_id=m.id ORDER BY ${dutyOrder(sql`d`)} LIMIT 20) d),
 					NULL, NULL, NULL, NULL, NULL
@@ -354,12 +359,13 @@ export const followUpReader = {
 							id: z.uuid(),
 							label: z.string(),
 							stage: z.string().nullable(),
+							retired: z.boolean(),
 							coverage: z.enum(["owned", "needs_owner", "uncovered"]),
 							duties: z.array(z.unknown()),
 						})
 						.parse(r);
 					return {
-						person: { id: row.id, label: row.label, stage: row.stage },
+						person: { id: row.id, label: row.label, stage: row.stage, retired: row.retired },
 						coverage: row.coverage,
 						duties: row.duties.map((d) => dutyOf(d, asOf)),
 					};

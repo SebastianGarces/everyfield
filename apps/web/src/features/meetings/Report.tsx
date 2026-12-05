@@ -144,33 +144,35 @@ function Body({ report, thisYear }: { report: MeetingsReport; thisYear: number }
 						))}
 						<span className="text-text-3">Numbers under the line: evaluation average</span>
 					</figcaption>
-					<table className="sr-only">
-						<caption>Attendance and evaluation of the last Vision meetings</caption>
-						<thead>
-							<tr>
-								<th scope="col">Meeting</th>
-								<th scope="col">Attended</th>
-								<th scope="col">First visits</th>
-								<th scope="col">Returning</th>
-								<th scope="col">Core group</th>
-								<th scope="col">Evaluation</th>
-							</tr>
-						</thead>
-						<tbody>
-							{points.map((p) => (
-								<tr key={p.meetingId}>
-									<th scope="row">
-										{p.displayTitle}, {dateText(p.localDate, thisYear)}
-									</th>
-									<td>{p.attended}</td>
-									<td>{p.classifications.first_time}</td>
-									<td>{p.classifications.returning}</td>
-									<td>{p.classifications.core_group}</td>
-									<td>{scoreCell(scores.get(p.meetingId))}</td>
+					<div className="sr-only">
+						<table>
+							<caption>Attendance and evaluation of the last Vision meetings</caption>
+							<thead>
+								<tr>
+									<th scope="col">Meeting</th>
+									<th scope="col">Attended</th>
+									<th scope="col">First visits</th>
+									<th scope="col">Returning</th>
+									<th scope="col">Core group</th>
+									<th scope="col">Evaluation</th>
 								</tr>
-							))}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{points.map((p) => (
+									<tr key={p.meetingId}>
+										<th scope="row">
+											{p.displayTitle}, {dateText(p.localDate, thisYear)}
+										</th>
+										<td>{p.attended}</td>
+										<td>{p.classifications.first_time}</td>
+										<td>{p.classifications.returning}</td>
+										<td>{p.classifications.core_group}</td>
+										<td>{scoreCell(scores.get(p.meetingId))}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
 				</figure>
 			)}
 		</div>

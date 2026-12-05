@@ -23,7 +23,7 @@ test("AC:CASE-ADM-005 a card whose read failed says so, with no zero or empty fe
 	const metrics = text(createElement(MetricsCards, { loaded: lost }));
 	assert.match(metrics, /Your numbers could not load/);
 	assert.doesNotMatch(metrics, /\d/);
-	const feed = text(createElement(ActivityCard, { loaded: lost }));
+	const feed = text(createElement(ActivityCard, { loaded: lost, admin: true }));
 	assert.match(feed, /Recent changes could not load/);
 	assert.doesNotMatch(feed, /Nothing has changed yet/);
 	const launch = text(createElement(LaunchCard, { loaded: lost, admin: true }));
@@ -38,7 +38,10 @@ test("AC:CASE-ADM-005 a card whose read failed says so, with no zero or empty fe
 	assert.doesNotMatch(zeros, /met|target|goal/i);
 	assert.match(
 		text(
-			createElement(ActivityCard, { loaded: { status: "ok", value: { timeZone: "UTC", entries: [], more: false } } }),
+			createElement(ActivityCard, {
+				loaded: { status: "ok", value: { timeZone: "UTC", entries: [], more: false } },
+				admin: true,
+			}),
 		),
 		/Nothing has changed yet/,
 	);

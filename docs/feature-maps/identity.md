@@ -61,9 +61,11 @@ flowchart LR
   s8 -.- s8_st0(("manage"))
   s8 -.- s8_st1(("member"))
   s8 -.- s8_st2(("mail-delayed (manual)"))
+  s8 -.- s8_st3(("delivery-not-sent (manual)"))
   s8 --- s8_b0["invite<br/>tests + cases + browser behavior"]
   s8 --- s8_b1["roles-and-removal<br/>tests + cases + browser presence"]
   s8 --- s8_b2["mail-delayed<br/>tests"]
+  s8 --- s8_b3["delivery<br/>tests"]
 ```
 
 ## Surfaces
@@ -417,11 +419,11 @@ Only a pending, unexpired seat invitation to the account's own verified email is
 
 ### identity.seats
 
-Seats and invitations: who can sign in to the church, pending invitations, roles and removal.
+Seats and invitations: who can sign in to the church, pending invitations with whether each email went out, roles and removal.
 
 - Routes: `/settings/seats`
 - Endpoints: `/settings/seats/read`
-- Personas: `owner` write, `admin` write, `member` read
+- Personas: `owner` write, `admin` write, `member` none
 - Catalog: IDN-017, IDN-019
 
 Reach:
@@ -448,20 +450,22 @@ agent-browser find role heading text --name "Seats and invitations" --exact
 agent-browser find role button text --name "Send invitation" --exact
 ```
 
-- **member**: heading "Seats and invitations"; no text "Send invitation". As `member`, on the QA seed:
+- **member**: heading "Your seat can't see Seats and invitations"; no text "Send invitation"; no region "Seats". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/settings/seats"
 agent-browser wait --load networkidle
-agent-browser find role heading text --name "Seats and invitations" --exact
+agent-browser find role heading text --name "Your seat can't see Seats and invitations" --exact
 agent-browser wait --fn "!document.body.innerText.includes(\"Send invitation\")"
+! agent-browser find role region text --name "Seats" --exact
 ```
 
 - **mail-delayed**: text containing "is saved, but its email is delayed.". Not scripted: as owner, open /settings/seats and send or resend an invitation with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
+- **delivery-not-sent**: text containing "Not sent"; button containing "Resend". Not scripted: as owner, invite an address on /settings/seats, then make its mail fail (provider refusal, hard bounce or a blocked address) and run the mail job; or reach Settings from the Overview getting-started item "Invite your spouse or co-leader".
 
 #### identity.seats#invite
 
-Send invitation emails a link that works for 30 days and lists it under Waiting for an answer.
+Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it.
 
 - Operations: seats.invite, seats.listInvitations
 - Catalog: IDN-017
@@ -474,7 +478,7 @@ Send invitation emails a link that works for 30 days and lists it under Waiting 
 agent-browser find label "Email address" fill "map-proof@example.test"
 agent-browser find role button click --name "Send invitation" --exact
 agent-browser wait --load networkidle
-agent-browser wait --text "Invitation sent to"
+agent-browser wait --text "Invitation created for"
 agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"map-proof@example.test\")"
 ```
 
@@ -500,3 +504,12 @@ With email paused, an invitation and a resend are saved and the status says the 
 - Operations: seats.invite, seats.resendInvitation
 - Catalog: IDN-017
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a seat invitation and its resend succeed with mail off and say delayed; back on they and a replay of the off command do not`
+
+#### identity.seats#delivery
+
+Each pending invitation shows whether its latest email is Sending, Sent, Delayed or Not sent with a reason; the list re-reads each minute while a row is Sending or Delayed, and Resend on a Not sent or Delayed row skips the resend wait but keeps the 3-in-30-days limit.
+
+- Operations: seats.listInvitations, seats.resendInvitation
+- Catalog: IDN-017
+- Test: `tests/integration/identity/invitation-delivery.test.mts`: `INV-invitation-delivery: a new invitation reads Sending until the mail job runs, then Sent at the provider's accept time`
+- Test: `tests/integration/identity/invitation-delivery.test.mts`: `INV-invitation-delivery: Resend on a Not sent row skips the resend wait, reads Sending again, and the 4th send to the address is refused by the 3-in-30-days limit`

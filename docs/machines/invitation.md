@@ -18,6 +18,11 @@ finds a write of the column that does not carry the machine's guard.
 - A sweep changes only the rows in its from-states and leaves every other row as it is
 
 - `withinThirtyDays`: a seat or residency invitation was created, and a relationship invitation was last sent, less than 720 hours before the database clock. Resending a relationship invitation restarts its 30 days. Nothing expires an invitation on a timer: an invite to the same address in the same tenant sweeps the older stale ones.
+- Delivery: each pending seat or residency invitation on Seats and invitations shows the delivery of its latest email, the `mail` row whose logical key is `invitation/<id>/<revision>` (a resend makes a new one). It is not an invitation state and writes nothing.
+- Delivery `sent` ("Sent" with the accept time): the provider accepted the mail (`mail.state` `accepted`, `scheduled` or `sent`; a `sent` or `delivered` callback keeps it there).
+- Delivery `not_sent` ("Not sent" with a reason and Resend): `bounced` when a bounce callback set `bounced_at`, even after the provider accepted it; `blocked` when the mail job ended `failed` with `suppressed` (address blocked after a bounce or complaint); `refused` when the provider refused it and the job ended `failed`; `failed` when the mail or its job ended `failed` or `cancelled` any other way.
+- Delivery `sending`: the mail is `pending`, `dispatched`, `unknown` or `refused` with a retry still due, and was queued 10 minutes ago or less. `delayed`: the same after more than 10 minutes; the row shows "Delayed" with Resend.
+- Resend inside the one-minute resend wait goes through only for a `not_sent` or `delayed` row: it takes a send from the address budget (3 in 30 days, `invitation_rate_limited`) and refuses a blocked address (`address_blocked`); a `sending` or `sent` row is refused with `invitation_cooldown`. Resend after the wait works as before and takes no budget.
 
 ```mermaid
 stateDiagram-v2

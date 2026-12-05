@@ -46,6 +46,7 @@ export type ComposeState = {
 	undo: Undo | null;
 	pending: string | null;
 	problem: string | null;
+	checked: boolean;
 	plan: SendPlan | null;
 	scheduledId: string | null;
 	counted: Audience;
@@ -57,6 +58,7 @@ export type ComposeState = {
 		begin: (name: string) => boolean;
 		end: () => void;
 		fail: (problem: string | null) => void;
+		check: () => void;
 		note: (notes: string[]) => void;
 		offerUndo: (undo: Undo | null) => void;
 		plan: (plan: SendPlan | null) => void;
@@ -110,6 +112,7 @@ export function createComposeStore(init: { opening: Opened; templates: readonly 
 		undo: null,
 		pending: null,
 		problem: null,
+		checked: false,
 		plan: null,
 		scheduledId: null,
 		counted: form.audience,
@@ -132,6 +135,7 @@ export function createComposeStore(init: { opening: Opened; templates: readonly 
 			},
 			end: () => set({ pending: null }),
 			fail: (problem) => set({ problem }),
+			check: () => set({ checked: true }),
 			note: (notes) => set({ notes }),
 			offerUndo: (undo) => set({ undo }),
 			plan: (plan) => set({ plan }),

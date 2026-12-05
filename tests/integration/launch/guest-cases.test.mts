@@ -460,7 +460,7 @@ test("AC:LAUNCH46-022 merging guest Alex-2 into Alex-1 leaves one active link, a
 	assert.equal(c.expected.event, null);
 });
 
-test("AC:CASE-LCH-006 the held date sits apart from the plan, Jamie is one new linked guest, a Yes 3 debrief meets only the debrief, and no summary, task or message follows", async () => {
+test("AC:CASE-LCH-006 a launch held before its planned date is refused until the date moves to it, Jamie is one new linked guest, a Yes 3 debrief meets only the debrief, and no summary, task or message follows", async () => {
 	const c = caseOf("CASE-LCH-006");
 	const input = given(c, "case-input");
 	const L = given(c, "L");
@@ -474,10 +474,15 @@ test("AC:CASE-LCH-006 the held date sits apart from the plan, Jamie is one new l
 	ok(await move(ch.owner, String(input.planned_date), "Moved up for the school calendar", p.launch!.revision));
 	p = await plan(ch.owner);
 	assert.deepEqual([p.launch!.status, p.launch!.targetDate, p.today], ["scheduled", input.planned_date, "2026-10-13"]);
-	refused(await record(ch.owner, { actualDate: "2026-10-14" }, p.revision), "invalid_outcome");
 	const untouchedP = await footprint(ch.w);
+	refused(await record(ch.owner, { actualDate: input.actual_date, attendance: 40 }, p.revision), "not_ready");
+	assert.deepEqual(await footprint(ch.w), untouchedP, "nothing is recorded before the planned date");
+	ok(await move(ch.owner, String(input.actual_date), "We launched two days early", p.launch!.revision));
+	p = await plan(ch.owner);
+	refused(await record(ch.owner, { actualDate: "2026-10-14" }, p.revision), "invalid_outcome");
+	const untouchedMoved = await footprint(ch.w);
 	refused(await record(casey, { actualDate: input.actual_date }, p.revision), "not_ready");
-	assert.deepEqual(await footprint(ch.w), untouchedP, "another church's Admin acts only on their own launch");
+	assert.deepEqual(await footprint(ch.w), untouchedMoved, "another church's Admin acts only on their own launch");
 	assert.equal((await plan(casey)).outcome, null);
 	refused(await record(ch.owner, { actualDate: input.actual_date }, String(Number(p.revision) - 1)), "conflict");
 	const before = await footprint(ch.w);
@@ -511,7 +516,7 @@ test("AC:CASE-LCH-006 the held date sits apart from the plan, Jamie is one new l
 		},
 		c.expected.result,
 	);
-	assert.equal(p.launch!.targetDate, input.planned_date, "the planned date stays as it was");
+	assert.equal(p.launch!.targetDate, input.actual_date, "the planned date is the one it was moved to");
 	assert.deepEqual(named(p), [input.new_guest_name]);
 	assert.deepEqual(p.evidence.guestNamesEntered.remaining, input.debrief_count);
 	assert.deepEqual(await one(alexRow), alexBefore, "Alex is not touched");

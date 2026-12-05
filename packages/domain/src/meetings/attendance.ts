@@ -873,6 +873,11 @@ export function createAttendanceWriter(deps: { reminders: TaskReminders }) {
 					const e = await lockEvaluation(tx, w, i.meetingId);
 					if (e.type !== "vision_meeting") deny("wrong_meeting_type");
 					const existing = evaluationOf(e, true);
+					if (
+						existing &&
+						(existing.notes !== i.notes || c.evaluationFactors.some((k) => existing.scores[k] !== i.scores[k]))
+					)
+						deny("conflict");
 					if (existing)
 						return {
 							value: c.evaluationMutationResult.parse({

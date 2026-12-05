@@ -132,6 +132,8 @@ function readGate(context: Context, actor: ActiveActor) {
 	};
 }
 export const lockedWrite = sql`true`;
+export const adminRead = (ctx: Pick<Context, "session" | "selected">) =>
+	liveRead({ session: ctx.session, owner: ctx.selected }, true);
 export async function lockOwner(tx: Tx, context: Context) {
 	const locked = boundWrite(tx);
 	if (locked && locked.selected.id === context.selected.id && locked.selected.kind === context.selected.kind) return;
@@ -248,6 +250,7 @@ export async function projectPeople(tx: Tx, context: Context, rows: Person[], ga
 						),
 						isNull(tables.commitment.voided_at),
 						gate,
+						adminRead(context),
 					),
 				)
 				.orderBy(tables.commitment.person_id, desc(tables.commitment.signed_on), desc(tables.commitment.id))
@@ -285,9 +288,10 @@ export const evidenceOf = (raw: unknown): Evidence[] =>
 					.parse(raw),
 			]
 		: [];
-export const evidenceJson = (plant: string, person: SQL) =>
+export const evidenceJson = (plant: string, person: SQL, visible: SQL) =>
 	sql`(SELECT jsonb_build_object('person_id',k.person_id,'id',k.id,'kind',k.kind,'signed_on',k.signed_on::text,'revision',k.revision::text)
- FROM commitment k WHERE k.plant_id=${plant}::uuid AND k.person_id=${person} AND k.voided_at IS NULL ORDER BY k.signed_on DESC,k.id DESC LIMIT 1)`;
+ FROM commitment k WHERE k.plant_id=${plant}::uuid AND k.person_id=${person} AND k.voided_at IS NULL AND ${visible}
+ ORDER BY k.signed_on DESC,k.id DESC LIMIT 1)`;
 export function projectWith(context: Pick<Context, "selected">, people: Person[], evidence: Evidence[]) {
 	const byPerson = new Map(evidence.map((e) => [e.person_id, e]));
 	return people.map((p) => {
