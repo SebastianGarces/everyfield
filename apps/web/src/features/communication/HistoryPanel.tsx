@@ -1034,8 +1034,8 @@ function OptOutNote({ at, churchName }: { at: string; churchName: string }) {
 			<p className="font-medium text-ink">Unsubscribed from email</p>
 			<p className="text-sm text-text-2">
 				They unsubscribed from {churchName.trim() || "this church"}&rsquo;s email on {when(at)}. Messages are not sent
-				to them. They could undo it for one hour on the page their Unsubscribe link opened; it can&rsquo;t be undone
-				here.
+				to them. They could undo it for one hour on the page their Unsubscribe link opened, or turn email back on in
+				their own Settings when they have an account here; it can&rsquo;t be undone here.
 			</p>
 		</div>
 	);

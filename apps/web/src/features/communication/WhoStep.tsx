@@ -215,7 +215,8 @@ function Counts({
 					) : null}
 					{summary.unsubscribedExclusions.length > 0 ? (
 						<p className="text-sm text-text-2">
-							Only the person can undo an unsubscribe, from the link in an email. Staff cannot clear it.
+							Only the person can undo an unsubscribe: from the link in an email, or in their own Settings when they
+							have an account here. Staff cannot clear it.
 						</p>
 					) : null}
 					{summary.duplicateAddressesRemoved > 0 ? (
