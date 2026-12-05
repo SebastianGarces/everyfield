@@ -106,8 +106,8 @@ export const journeyResult = z.strictObject({
 	plant: plantOwner,
 	revision,
 	currentPhase: phase,
-	journey: savedJourney.options[1],
-	launch: savedLaunch.options[1],
+	journey: savedJourney,
+	launch: savedLaunch,
 	scheduledLaunchDate: localDate.nullable(),
 	scheduleRevision: revision,
 });
