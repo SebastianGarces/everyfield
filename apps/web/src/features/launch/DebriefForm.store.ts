@@ -21,17 +21,19 @@ export const AREAS: { key: Written; label: string }[] = [
 	{ key: "followUpPlan", label: "Guest follow-up plan" },
 	{ key: "supportNeeded", label: "Support needed from sending churches and networks" },
 ];
-const COUNT_FROM = 9_000;
 const LIMIT = ANSWER_MAX.toLocaleString("en-US");
+const COUNT_FROM = 0.9;
 
-export function areaLength(text: string): { hint: string | null; error: string | null } {
+/** Length note for a text that is kept whole: a count from 90% of `max`, and how far over it is past `max`. */
+export function areaLength(text: string, max = ANSWER_MAX): { hint: string | null; error: string | null } {
 	const n = text.trim().length;
-	if (n > ANSWER_MAX)
+	const limit = max.toLocaleString("en-US");
+	if (n > max)
 		return {
 			hint: null,
-			error: `${counted(n - ANSWER_MAX, "character")} over the ${LIMIT}-character limit. Shorten it to save. Nothing has been cut.`,
+			error: `${counted(n - max, "character")} over the ${limit}-character limit. Shorten it to save. Nothing has been cut.`,
 		};
-	return { hint: n >= COUNT_FROM ? `${n.toLocaleString("en-US")} of ${LIMIT} characters` : null, error: null };
+	return { hint: n >= max * COUNT_FROM ? `${n.toLocaleString("en-US")} of ${limit} characters` : null, error: null };
 }
 const tooLong = (f: Form) => AREAS.find((a) => f[a.key].trim().length > ANSWER_MAX);
 

@@ -8,6 +8,7 @@ flowchart LR
   rail(["rail"])
   s1_link0(["link /launch"])
   s2_link0(["link /launch"])
+  s3_link0(["link /launch"])
   x_overview_home(["overview.home"])
   s0["launch.plan<br/>/launch"]
   rail -- "Launch" --> s0
@@ -19,16 +20,20 @@ flowchart LR
   s0 --- s0_b0["outcome<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["set-date<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["move-postpone<br/>tests + cases"]
-  s1["launch.team<br/>no page"]
+  s1["launch.debrief<br/>no page"]
   s1_link0 --> s1
-  s1 -.- s1_st0(("no-goal"))
-  s1 -.- s1_st1(("member"))
-  s1 --- s1_b0["team-goal<br/>tests + cases + browser behavior"]
-  s2["launch.progress<br/>no page"]
+  s1 -.- s1_st0(("after-outcome (manual)"))
+  s1 --- s1_b0["long-text<br/>tests"]
+  s2["launch.team<br/>no page"]
   s2_link0 --> s2
-  s2 -.- s2_st0(("scheduled (setup)"))
-  s2 --- s2_b0["milestone<br/>tests + cases + browser behavior"]
-  s2 --- s2_b1["history<br/>tests + cases + browser behavior"]
+  s2 -.- s2_st0(("no-goal"))
+  s2 -.- s2_st1(("member"))
+  s2 --- s2_b0["team-goal<br/>tests + cases + browser behavior"]
+  s3["launch.progress<br/>no page"]
+  s3_link0 --> s3
+  s3 -.- s3_st0(("scheduled (setup)"))
+  s3 --- s3_b0["milestone<br/>tests + cases + browser behavior"]
+  s3 --- s3_b1["history<br/>tests + cases + browser behavior"]
 ```
 
 ## Surfaces
@@ -96,7 +101,6 @@ Record Launch Sunday opens on its planned date and saves what happened; named gu
 - Test: `tests/integration/launch/outcome.test.mts`: `AC:LAUNCH46-003 AC:CASE-LCH-006 typing only Mara adds a new Person named Mara, linked as a Launch Sunday guest, with nothing made up`
 - Test: `tests/integration/launch/outcome.test.mts`: `AC:CASE-LCH-007 AC:B02-021 correcting 40 to 50 with a reason is history once; the phase stays and no task is made`
 - Test: `tests/unit/launch/outcome-debrief.test.mts`: `Record shows from the planned date`
-- Test: `tests/unit/launch/outcome-debrief.test.mts`: `an over-limit debrief area is kept and refused`
 - Browser, behavior proof (acts and checks the result), from state no-date:
 
 ```bash
@@ -175,6 +179,33 @@ Moving or postponing Launch Sunday keeps every task's due date, assignee and sta
 - Cases: CASE-LCH-001
 - Test: `tests/integration/launch/launch.test.mts`: `AC:CASE-LCH-001 moving Launch Sunday keeps every task's due date, assignee and status and the phase`
 - Test: `tests/integration/launch/launch.test.mts`: `AC:CASE-LCH-001 postponing clears the countdown and a later date schedules Launch Sunday again`
+
+### launch.debrief
+
+The debrief and the summary for the sending church or network, under Launch Sunday's record once its outcome is saved.
+
+- Routes: none
+- Personas: `owner` write, `admin` write, `member` read
+- Catalog: LCH-006, LCH-007
+
+Reach:
+
+- Link `/launch`
+
+States:
+
+- **after-outcome**: heading "Debrief". Not scripted: record Launch Sunday's outcome on /launch first; the QA seed records none.
+
+#### launch.debrief#long-text
+
+The debrief areas and the summary keep everything typed or pasted, show each limit and a count near it, and refuse an over-limit save with a message.
+
+- Operations: launch.saveDebriefDraft, launch.submitDebrief, launch.saveDebriefSummaryDraft, launch.publishDebriefSummary
+- Catalog: LCH-006, LCH-007
+- Test: `tests/unit/launch/outcome-debrief.test.mts`: `an over-limit debrief area is kept and refused`
+- Test: `tests/unit/launch/outcome-debrief.test.mts`: `the summary shows its count from 3,600 characters and says how far over 4,000 it is, without cutting`
+- Test: `tests/unit/launch/outcome-debrief.test.mts`: `the Summary field keeps over-limit text, says so, and keeps the privacy note at every length`
+- Test: `tests/integration/launch/summary-cases.test.mts`: `a summary of 4,001 characters is refused as too long, as a draft or a publish, and writes nothing`
 
 ### launch.team
 

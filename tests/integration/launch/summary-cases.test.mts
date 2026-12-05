@@ -13,7 +13,7 @@ import {
 } from "../../../packages/domain/src/intelligence/index.ts";
 import { getPlant } from "../../../packages/domain/src/oversight/index.ts";
 import { scriptedAssessmentDrafter } from "../../../packages/evry-scripted/src/scripted-assessment.ts";
-import { ok, refused } from "../../support/fixture.mts";
+import { ok, refused, refusedWith } from "../../support/fixture.mts";
 import { CANARY, ZONE } from "../intelligence/assessment-church.mts";
 import { BLANK, launchWorld, NOW, type LaunchWorld, type Who } from "./debrief-world.mts";
 
@@ -388,4 +388,20 @@ test("the Launch evidence carries submission, date and the missing count, and no
 	for (const secret of ["PRIVATE-REFLECTION", "exhausted", "CARE-CANARY", CANARY])
 		assert.equal(pi.includes(secret), false, `no ${secret} in the Plant Intelligence bytes`);
 	assert.equal(JSON.stringify(member).includes("PRIVATE-REFLECTION"), false);
+});
+
+test("a summary of 4,001 characters is refused as too long, as a draft or a publish, and writes nothing", async () => {
+	const c = await w.launched({}, { name: "Juniper Church" });
+	let p = ok(await w.debrief(c.owner, await w.plan(c.owner), { missingNames: "no" }, true)).plan;
+	const tooLong = refusedWith({ details: { problem: "too_long" } });
+	const over = "x".repeat(4_001);
+	for (const publish of [false, true]) tooLong(await w.summary(c.owner, p, over, publish), "invalid_summary");
+	assert.deepEqual(await launchBytes(c.p).then((b) => JSON.parse(b)[1]), [], "no summary row");
+
+	p = ok(await w.summary(c.owner, p, "Service held.")).plan;
+	const before = await launchBytes(c.p);
+	for (const publish of [false, true]) tooLong(await w.summary(c.owner, p, over, publish), "invalid_summary");
+	assert.equal(await launchBytes(c.p), before, "the draft, versions and audit stay as they were");
+	p = await w.plan(c.owner);
+	assert.deepEqual([p.summary!.draft!.body, p.summary!.published], ["Service held.", []]);
 });
