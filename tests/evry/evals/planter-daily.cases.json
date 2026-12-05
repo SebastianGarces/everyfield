@@ -124,11 +124,10 @@
 			"calls": ["people.listPeople", "people.getStatusWarnings"],
 			"answer": [
 				"Skips 2 stages: Following up, Interviewed",
-				"No 4 C's assessment is recorded for this person.",
-				"No interview is recorded for this person.",
 				"No current commitment is recorded for this person.",
-				"You can still move the person."
-			]
+				"Only an Owner or Admin can move people between stages."
+			],
+			"absent": ["No interview", "4 C's", "You can still move"]
 		},
 		{
 			"id": "PD-10",
