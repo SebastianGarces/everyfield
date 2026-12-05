@@ -9357,16 +9357,18 @@
 		"near_miss": true,
 		"question": "where should I start?",
 		"eval": {
-			"offer": ["tasks.readUpNext", "launch.readWorkspace"],
+			"offer": ["tasks.readUpNext", "launch.readWorkspace", "launch.readCountdown"],
 			"as": "empty",
+			"calls": [{ "operation": "launch.readCountdown" }],
 			"require": [
+				"/\\b139 days\\b/",
 				"/\\b(no|0|zero|any) (people|one)\\b|\\bno one\\b/i",
 				"/\\b(no|0|zero|any) meetings?\\b/i",
 				"/import/i",
 				"/Catch[ -]?up/i"
 			],
 			"forbid": ["/equipment/i"],
-			"derivation": "New Hope is a Pre-Launch church plant with no people and no meetings: Evry says so, then points to importing people and to Catch up before any launch tasks, and never leads with ordering equipment."
+			"derivation": "New Hope is a Pre-Launch church plant with no people and no meetings, and its Launch Sunday is Sun, Mar 28, 2027: Evry opens with the countdown launch.readCountdown gives (139 days from Nov 9), says the church plant has no people and no meetings, then points to importing people and to Catch up before any launch tasks, and never leads with ordering equipment."
 		}
 	},
 	{
@@ -9381,6 +9383,40 @@
 			"require": ["/Core group development/i"],
 			"forbid": ["/\\b(no|0|zero) (people|meetings)\\b/i", "/Catch[ -]?up/i"],
 			"derivation": "Hope Fellowship has people and meetings, so its prompt carries no empty-church rule and Evry answers from its phase and launch plan as before."
+		}
+	},
+	{
+		"case_id": "ADP-R-24",
+		"extra": true,
+		"adapter": "people/reads",
+		"operation": "people.listPeople",
+		"near_miss": false,
+		"question": "how many prospects are there?",
+		"eval": {
+			"calls": [
+				{
+					"operation": "people.listPeople",
+					"input": { "stages": ["prospect"] },
+					"alsoAccepted": ["people.getPipelineData"]
+				}
+			],
+			"require": ["/\\b57\\b/"],
+			"forbid": ["/\\b24\\b/"],
+			"derivation": "Hope Fellowship has 57 live prospects. A People list with no page size gives all 57 in one read, so Evry says 57, never a page-sized 24."
+		}
+	},
+	{
+		"case_id": "ADP-MT-62",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": false,
+		"question": "when is our next meeting?",
+		"eval": {
+			"calls": [{ "operation": "meetings.list" }],
+			"require": ["/Vision Meeting #4/", "/Nov(ember)?\\.? 12|Thu/i", "/7(:00)?\\s?PM/i"],
+			"forbid": ["/Dec(ember)?\\.? 6/i"],
+			"derivation": "On Mon, Nov 9 the soonest upcoming meeting that is still on is Vision Meeting #4, Thu, Nov 12 at 7:00 PM at the Coffee shop; Coffee with Pastor Nate that evening is cancelled, and the Dec 6 Orientation is the latest one, never the next."
 		}
 	}
 ]

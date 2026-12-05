@@ -1,5 +1,6 @@
 import { LANDING_ROUTE, landingFor, safeReturn } from "@everyfield/contracts/identity";
 import { dashboardReader } from "@everyfield/domain/dashboard";
+import { provisionOrganization } from "@everyfield/domain/identity";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -30,7 +31,11 @@ export async function SignInPage({ searchParams }: { searchParams: Search }) {
 
 async function signedInAs(viewer: Awaited<ReturnType<typeof getViewer>>): Promise<SignedIn | null> {
 	if (viewer.status === "unauthenticated") return null;
-	if (viewer.status === "active") return "active";
+	const status =
+		viewer.status === "pending_domain" && viewer.verified
+			? ((await provisionOrganization(requestDatabase(), viewer.sessionId)) ?? viewer.status)
+			: viewer.status;
+	if (status === "active") return "active";
 	const entry = await onboardingEntry(viewer);
 	return entry.kind === "start" && entry.offer === "discovery" ? "pending_discovery" : "pending_church";
 }

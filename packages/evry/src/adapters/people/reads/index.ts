@@ -117,7 +117,8 @@ export const listPeople: ReadAdapter<z.infer<typeof listInput>> = {
 			input.inHousehold !== undefined ||
 			input.adultClassification !== undefined ||
 			input.movedInto !== undefined;
-		const limit = Math.min(input.limit ?? PAGE, churchWide ? PAGE : 100);
+		const most = churchWide ? PAGE : 100;
+		const limit = Math.min(input.limit ?? most, most);
 		const named = (input.skillNames ?? []).flatMap((n) => skillCategory.safeParse(n.toLowerCase()).data ?? []);
 		const skillCategories = [...new Set([...(input.skillCategories ?? []), ...named])];
 		const request = listPeopleRequest.parse({

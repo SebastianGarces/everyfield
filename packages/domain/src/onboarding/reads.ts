@@ -17,6 +17,7 @@ export type RawEntry =
 	| { kind: "start"; offer: "planter" | "discovery" | "either"; accountRevision: string }
 	| { kind: "plant"; plantName: string | null; resume: unknown }
 	| { kind: "discovery"; profile: unknown }
+	| { kind: "organization" }
 	| {
 			kind: "elsewhere";
 			reason: "member" | "member_waiting" | "organization" | "unavailable" | "church_deletion" | "church_closed";
@@ -58,6 +59,7 @@ export async function readOnboardingEntry(
 		.select({
 			state: t.account.registration_state,
 			kind: t.account.registration_kind,
+			organizationName: t.account.registration_organization_name,
 			revision: t.account.revision,
 			closed: sql<string | null>`(SELECT s.role FROM seat s JOIN lifecycle_witness w ON w.kind='plant'
 				AND w.opaque_subject_id=s.plant_id AND w.state <> 'cancelled'
@@ -78,6 +80,7 @@ export async function readOnboardingEntry(
 	if (row.state === "active") return { kind: "start", offer: "either", accountRevision: String(row.revision) };
 	if (row.kind === "planter") return { kind: "start", offer: "planter", accountRevision: String(row.revision) };
 	if (row.kind === "discovery") return { kind: "start", offer: "discovery", accountRevision: String(row.revision) };
+	if (row.organizationName) return { kind: "organization" };
 	return { kind: "elsewhere", reason: "organization" };
 }
 

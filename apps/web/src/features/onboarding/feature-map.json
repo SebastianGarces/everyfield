@@ -465,7 +465,7 @@
 			"behaviors": [
 				{
 					"id": "journey",
-					"says": "Picking the phase the church is already in and a launch answer saves both together; the phase then shows as declared and cannot be picked again here.",
+					"says": "Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.",
 					"catalog": ["IDN-015"],
 					"operations": ["onboarding.declareJourney"],
 					"proof": {
@@ -473,6 +473,10 @@
 							{
 								"file": "tests/integration/onboarding/onboarding.test.mts",
 								"name": "AC:DC-022 AC:DC-032 explicit journey allows 0..6 once with fixed reason; launch and phase commit together"
+							},
+							{
+								"file": "tests/integration/onboarding/onboarding.test.mts",
+								"name": "AC:TARGET-IDN-015 Where you are saves on its own and Launch date stays unanswered until the Owner answers it"
 							},
 							{
 								"file": "tests/integration/onboarding/onboarding.test.mts",
