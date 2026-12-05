@@ -7,7 +7,6 @@ import {
 	linkInvitations,
 	readHistory,
 	readPlantSharing,
-	readWithdrawnInvitations,
 	readSentInvitations,
 	readReportingLocation,
 	suggestRegions,
@@ -131,18 +130,6 @@ export function organizationsCases(t: Tenancy, who: TenancyOwner) {
 					);
 					assert.ok(value.items.some((item) => item.event === "approved"));
 				},
-			},
-		),
-		tenancyCase(
-			"organizations:readWithdrawnInvitations",
-			() => plain(() => readWithdrawnInvitations(t.f.db, who.actor, { plant: t.plantA })),
-			{
-				value: [],
-				control: (value) =>
-					assert.deepEqual(
-						value.map((w) => [w.invitationId, w.pair.organization.id]),
-						[[a.withdrawn, a.network]],
-					),
 			},
 		),
 		tenancyCase(

@@ -210,11 +210,6 @@ export function withdrawnQuery(authority: RequestActor, raw: unknown) {
 		ORDER BY a.occurred_at DESC,a.id DESC LIMIT ${WITHDRAWN}`;
 }
 
-export async function readWithdrawnInvitations(db: Reader, authority: RequestActor, raw: unknown) {
-	const query = withdrawnQuery(authority, raw);
-	return query ? (await db.execute(query)).rows.map(withdrawnOf) : [];
-}
-
 export function withdrawnOf(raw: unknown) {
 	const r = withdrawnRow.parse(raw);
 	const organization = { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind };

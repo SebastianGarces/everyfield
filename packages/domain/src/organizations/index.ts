@@ -3,7 +3,7 @@ import { consentOperations } from "./consent.ts";
 export { readPipelineConsents } from "./consent.ts";
 import type { OrganizationEffects, OrganizationRefusalCode, RelationshipNotice } from "./core.ts";
 import { getHistory } from "./history.ts";
-export { readHistory, readWithdrawnInvitations } from "./history.ts";
+export { readHistory } from "./history.ts";
 import type { GeographyReference } from "./profile.ts";
 import { profileOperations } from "./profile.ts";
 import { relationshipCommands } from "./relationships.ts";

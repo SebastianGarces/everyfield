@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import * as S from "./support.mts";
 import * as Q from "../../../packages/contracts/src/organizations/index.ts";
 import {
+	readSentInvitations,
 	readWithdrawnInvitation,
-	readWithdrawnInvitations,
 	subjectFacts,
 } from "../../../packages/domain/src/organizations/index.ts";
 import { liveAccess, RequestActor } from "../../../packages/domain/src/access/index.ts";
@@ -41,6 +41,18 @@ const accept = async (i: Invitation, by: Identity) => {
 };
 const withdraw = (i: Invitation, by: Identity) =>
 	S.call("associations.revokeInvitation", by, S.command({ invitationId: i.invitationId }, i.revision));
+async function withdrawn(who: Identity, kind: "plant" | "sending_church" | "sending_network", scope: object) {
+	const authority = await as(who);
+	const viewer = {
+		kind,
+		session: who.session,
+		accountId: who.account,
+		selected: who.selected,
+		canManage: true,
+		access: liveAccess(authority),
+	};
+	return (await readSentInvitations(S.runtime, authority, viewer, scope)).withdrawn;
+}
 async function history(by: Identity, scope: object) {
 	const h = Q.relationshipHistoryResult.parse(await S.call("associations.getHistory", by, scope));
 	if (h.status !== "available") throw Error(h.status);
@@ -71,17 +83,17 @@ test("withdrawing a pending network invitation is recorded as that invitation wi
 		items.map((i) => [i.event, i.pair.organization.id]),
 		[["approved", s.church.id]],
 	);
-	const mine = await readWithdrawnInvitations(S.runtime, await as(s.planter), { plant: s.plant });
+	const mine = await withdrawn(s.planter, "plant", { plant: s.plant });
 	assert.deepEqual(
 		mine.map((w) => [w.invitationId, w.pair.organization.id, w.actor]),
 		[[pending.invitationId, s.network.id, { kind: "account", accountId: s.planter.account }]],
 	);
-	const theirs = await readWithdrawnInvitations(S.runtime, await as(s.director), { organization: s.network });
+	const theirs = await withdrawn(s.director, "sending_network", { organization: s.network });
 	assert.deepEqual(
 		theirs.map((w) => w.invitationId),
 		[pending.invitationId],
 	);
-	assert.deepEqual(await readWithdrawnInvitations(S.runtime, await as(s.pastor), { organization: s.church }), []);
+	assert.deepEqual(await withdrawn(s.pastor, "sending_church", { organization: s.church }), []);
 });
 
 test("an ended connection's history says which side ended it, newest first", async () => {
