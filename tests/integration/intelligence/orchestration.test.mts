@@ -87,7 +87,7 @@ test("a never-assessed plant: the next tick queues its first assessment unasked;
 	await drain();
 	assert.deepEqual(during, {
 		current: null,
-		newest: { state: "preparing", retryAt: null, grounding: "grounded" },
+		newest: { state: "preparing", retryAt: null, grounding: "grounded", cause: null },
 		currentPhase: 1,
 		seen: false,
 		feedback: [],
@@ -206,7 +206,7 @@ test("an Owner's or Admin's fresh-assessment request reads being prepared and th
 		state: "preparing",
 	});
 	ok(await assessments.requestRefresh(c0.db, p.actor, { requestId }));
-	assert.deepEqual((await view(p)).newest, { state: "preparing", retryAt: null, grounding: null });
+	assert.deepEqual((await view(p)).newest, { state: "preparing", retryAt: null, grounding: null, cause: null });
 	await tick();
 	await drain();
 	const all = await runs(p);
@@ -254,7 +254,7 @@ test("AC:PI-CASE-028 three scheduled failures in a row hold the plant for review
 	assert.equal((await runs(p)).length, before, "a held plant gets no more scheduled runs");
 	const v = await view(p);
 	assert.equal(v.current!.runId, good.runId);
-	assert.deepEqual(v.newest, { state: "needs_review", retryAt: null, grounding: "grounded" });
+	assert.deepEqual(v.newest, { state: "needs_review", retryAt: null, grounding: "grounded", cause: "output_check" });
 
 	const operator = await c0.database.actor(null);
 	await c0.admin.execute(

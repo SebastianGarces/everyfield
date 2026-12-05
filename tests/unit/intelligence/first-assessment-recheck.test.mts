@@ -19,7 +19,7 @@ const { AssessmentScreen } = await import("../../../apps/web/src/features/intell
 const MINUTE = 60_000;
 const firstRun = (state: NewestRun["state"] | null): AssessmentView => ({
 	current: null,
-	newest: state ? { state, retryAt: null, grounding: null } : null,
+	newest: state ? { state, retryAt: null, grounding: null, cause: null } : null,
 	currentPhase: 1,
 	seen: false,
 	feedback: [],

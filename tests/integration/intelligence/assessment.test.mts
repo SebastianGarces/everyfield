@@ -69,7 +69,7 @@ test("with no activated methodology reference a run publishes nothing and says g
 	assert.equal(drafter.calls.length, 0, "no model call without grounding");
 	const v = await view(H);
 	assert.equal(v.current, null);
-	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "degraded" });
+	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "degraded", cause: "model_service" });
 	assert.equal(ok(await facts.readFacts(c.db, H.actor, {})).committedAdults.exact, 30);
 	const row = await stored(runId);
 	assert.deepEqual([row.result, row.model_input, row.reference_release], [null, null, null]);
@@ -232,7 +232,7 @@ test("when the methodology can't be read the facts stay, the previous assessment
 	const v = await view(H);
 	assert.deepEqual(v.current, previous);
 	assert.equal(v.current!.ageDays, 0);
-	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "degraded" });
+	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "degraded", cause: "model_service" });
 	assert.equal((await stored(result.runId)).outcome, "degraded");
 	assert.equal(ok(await facts.readFacts(c.db, H.actor, {})).committedAdults.exact, 30);
 });

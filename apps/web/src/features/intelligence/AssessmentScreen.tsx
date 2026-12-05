@@ -60,12 +60,14 @@ import type { ActionOutcome } from "./assessment-model.ts";
 import { resolveAssessmentCitation } from "./fetch.ts";
 import {
 	CRITERION,
+	deltaText,
 	factText,
 	launchDistanceText,
 	newestText,
 	QUALITY,
 	SEVERITY_LABEL,
 	STANDING,
+	stoppedText,
 } from "./assessment-model.ts";
 import { phaseText, SHORT_NAME } from "../phases/model.ts";
 import { OutOfDate } from "./OutOfDate.tsx";
@@ -213,10 +215,53 @@ function Current({
 					<p className="text-sm text-text-3">This assessment didn&apos;t name a strength this time.</p>
 				)}
 			</Card>
+			<Changes delta={a.delta} />
 			<Lenses lenses={a.lenses} onCite={open} />
 			<Criteria assessment={a} onCite={open} />
 			{citation ? <CitationDialog runId={a.runId} citation={citation} onClose={() => setCitation(null)} /> : null}
 		</div>
+	);
+}
+
+function Changes({ delta }: { delta: Assessment["delta"] }) {
+	return (
+		<Card as="section" aria-labelledby="changes-heading" data-delta={delta ? delta.changed.length : "first"}>
+			<CardHeader>
+				<CardHeading>
+					<CardTitle id="changes-heading">What changed</CardTitle>
+					<CardDescription>{deltaText(delta)}</CardDescription>
+				</CardHeading>
+			</CardHeader>
+			{delta?.changed.length ? (
+				<table className="w-full text-sm">
+					<caption className="sr-only">Measured facts that changed, with the earlier and the new value</caption>
+					<thead>
+						<tr className="text-left text-xs text-text-3">
+							<th scope="col" className="pb-2 font-semibold">
+								Fact
+							</th>
+							<th scope="col" className="pb-2 pl-3 font-semibold">
+								{dayText(delta.previousMeasuredOn, { year: "never" })}
+							</th>
+							<th scope="col" className="pb-2 pl-3 font-semibold">
+								Now
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{delta.changed.map((x) => (
+							<tr key={x.key} className="border-t border-line align-top">
+								<th scope="row" className="py-2 text-left font-normal text-ink-2">
+									{x.label}
+								</th>
+								<td className="py-2 pl-3 text-text-3 tabular-nums">{factText(x.before)}</td>
+								<td className="py-2 pl-3 font-medium text-ink tabular-nums">{factText(x.after)}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			) : null}
+		</Card>
 	);
 }
 
@@ -698,7 +743,7 @@ function ColdStart({ view, facts }: { view: AssessmentView; facts: PlantFacts })
 		<div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
 			<Card as="section" data-cold-start={view.newest?.state ?? "not_generated"}>
 				<StatePanel tone="neutral" title={title} headingLevel="h2">
-					{body} {results}
+					{body} {stoppedText(view.newest)} {results}
 				</StatePanel>
 			</Card>
 			<Card as="section" aria-labelledby="next-heading">

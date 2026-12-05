@@ -395,10 +395,10 @@ test("AC:ASMT-005 while a newer run is pending, deferred, failed or invalid the 
 	seen.failed = await view(p);
 
 	const newest: Record<string, c.AssessmentView["newest"]> = {
-		pending: { state: "preparing", retryAt: null, grounding: "grounded" },
-		invalid: { state: "failed", retryAt: null, grounding: "grounded" },
-		deferred: { state: "deferred", retryAt: retryAt as never, grounding: "grounded" },
-		failed: { state: "failed", retryAt: null, grounding: "grounded" },
+		pending: { state: "preparing", retryAt: null, grounding: "grounded", cause: null },
+		invalid: { state: "failed", retryAt: null, grounding: "grounded", cause: "output_check" },
+		deferred: { state: "deferred", retryAt: retryAt as never, grounding: "grounded", cause: null },
+		failed: { state: "failed", retryAt: null, grounding: "grounded", cause: "time_limit" },
 	};
 	assert.deepEqual(Object.keys(seen).sort(), [...states].sort());
 	for (const s of states) {
