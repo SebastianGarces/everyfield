@@ -89,7 +89,7 @@ Each `[role.*]` in `evf.toml` and the role notes its `.agents/role-prompts/<role
 | Task context | `docs/plan/context.md` and `docs/package-context.py` |
 | Architecture | `docs/architecture/README.md` |
 | Regression tests | `.agents/skills/test-standard/SKILL.md` |
-| Local checks | `.agents/skills/verify/SKILL.md` |
+| Local checks | `bin/dev help` |
 | Verify a change as the independent verifier | `.agents/skills/verify-preview/SKILL.md` |
 | Workflow, progress and merge rules | `docs/build-agent-workflow.md` |
 | PR visual examples | `.agents/skills/pr/SKILL.md` |
