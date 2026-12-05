@@ -190,39 +190,17 @@
 				{
 					"from": "app.home",
 					"persona": "visitor",
-					"path": [
-						{
-							"click": {
-								"role": "link",
-								"name": "Discovery",
-								"match": "contains"
-							}
-						}
-					]
+					"path": [{ "click": { "role": "link", "name": "Discovery", "match": "contains" } }]
 				},
 				{
 					"from": "app.home",
 					"persona": "visitor",
-					"path": [
-						{
-							"click": {
-								"role": "link",
-								"name": "Start with Discovery, free."
-							}
-						}
-					]
+					"path": [{ "click": { "role": "link", "name": "Start with Discovery, free." } }]
 				},
 				{
 					"from": "app.oversight-page",
 					"persona": "visitor",
-					"path": [
-						{
-							"click": {
-								"role": "link",
-								"name": "Send them to Discovery, free."
-							}
-						}
-					]
+					"path": [{ "click": { "role": "link", "name": "Send them to Discovery, free." } }]
 				}
 			],
 			"personas": {
