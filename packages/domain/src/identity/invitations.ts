@@ -319,17 +319,25 @@ export function createInvitationService(config: InvitationConfig) {
 		const handle = z.uuid().parse(session);
 		return transaction(config.db, async (tx) => {
 			const found = await tx.execute(sql`SELECT i.recipient_email, i.purpose, a.email,
- EXISTS(SELECT FROM seat s WHERE s.account_id=a.account_id AND s.ended_at IS NULL) AS seated
+ EXISTS(SELECT FROM seat s WHERE s.account_id=a.account_id AND s.ended_at IS NULL) AS seated,
+ EXISTS(SELECT FROM affiliation f WHERE f.account_id=a.account_id AND f.ended_at IS NULL) AS linked
  FROM invitation_identity(${handle}::uuid) a JOIN invitation i ON i.token_hash=${d.hash(v.proof)}
  AND i.purpose IN ('seat','residency_link')`);
 			const [row] = z
-				.object({ recipient_email: z.string(), purpose: z.string(), email: z.string(), seated: z.boolean() })
+				.object({
+					recipient_email: z.string(),
+					purpose: z.string(),
+					email: z.string(),
+					seated: z.boolean(),
+					linked: z.boolean(),
+				})
 				.array()
 				.parse(found.rows);
 			if (!row) return null;
 			if (row.recipient_email !== row.email)
 				return c.invitationViewerFit.parse({ fit: "other_account", recipientEmail: row.recipient_email });
-			return c.invitationViewerFit.parse({ fit: row.purpose === "seat" && row.seated ? "seated" : "recipient" });
+			const fit = row.purpose !== "seat" ? "recipient" : row.seated ? "seated" : row.linked ? "linked" : "recipient";
+			return c.invitationViewerFit.parse({ fit });
 		});
 	}
 	async function offered(session: string) {
@@ -338,7 +346,6 @@ export function createInvitationService(config: InvitationConfig) {
  JOIN invitation i ON i.recipient_email=a.email AND i.purpose='seat' AND i.state='pending'
  AND i.created_at>clock_timestamp()-interval '720 hours'
  WHERE a.verified AND NOT EXISTS(SELECT FROM seat s WHERE s.account_id=a.account_id AND s.ended_at IS NULL)
- AND NOT EXISTS(SELECT FROM affiliation f WHERE f.account_id=a.account_id AND f.ended_at IS NULL)
  ORDER BY i.created_at DESC, i.id LIMIT 1)`;
 		return transaction(config.db, async (tx) => {
 			const {
@@ -347,10 +354,19 @@ export function createInvitationService(config: InvitationConfig) {
 				tenant,
 				name,
 				now,
-			} = await d.lockInvitation(tx, (row) => sql`${row}.id=${newest} AND ${row}.purpose='seat'`, { root: true });
+				identity,
+			} = await d.lockInvitation(tx, (row) => sql`${row}.id=${newest} AND ${row}.purpose='seat'`, {
+				root: true,
+				session: handle,
+			});
 			d.current(i, tenant, now, "seats.acceptInvitation", "accepted");
-			if (await ownerHidden(tx, selected)) d.deny("invitation_unavailable");
-			return describedOf(i, selected, name);
+			if (!identity || (await ownerHidden(tx, selected))) d.deny("invitation_unavailable");
+			const [link] = await tx
+				.select({ id: t.affiliation.id })
+				.from(t.affiliation)
+				.where(and(eq(t.affiliation.account_id, identity.account_id), isNull(t.affiliation.ended_at)))
+				.limit(1);
+			return { offer: describedOf(i, selected, name), linked: link !== undefined };
 		}).catch((e) => {
 			if (e instanceof d.invitationRefusals.Refusal) return null;
 			throw e;

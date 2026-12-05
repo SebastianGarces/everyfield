@@ -70,6 +70,7 @@ export const invitationViewerFit = z.discriminatedUnion("fit", [
 	z.strictObject({ fit: z.literal("recipient") }),
 	z.strictObject({ fit: z.literal("other_account"), recipientEmail: addressedEmail }),
 	z.strictObject({ fit: z.literal("seated") }),
+	z.strictObject({ fit: z.literal("linked") }),
 ]);
 const sent = {
 	...description,

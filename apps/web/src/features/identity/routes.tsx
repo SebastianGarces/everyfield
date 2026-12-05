@@ -78,7 +78,8 @@ export const invitationOfferMetadata: Metadata = { title: "Your invitation", rob
 export async function InvitationOfferPage() {
 	const viewer = await getViewer();
 	if (viewer.status === "unauthenticated") redirect("/signin");
-	const offer = await invitationService().offered(viewer.sessionId);
+	const found = await invitationService().offered(viewer.sessionId);
+	const offer = found?.offer;
 	if (offer?.status !== "pending" || offer.subject.purpose !== "seat") redirect(LANDING_ROUTE);
 	const discovery = viewer.status === "active" && viewer.discovery;
 	return (
@@ -86,6 +87,7 @@ export async function InvitationOfferPage() {
 			description={offer}
 			zone={await workspaceZoneOf(offer.subject.workspace)}
 			later={discovery ? "discovery" : "church"}
+			linked={found?.linked === true}
 		/>
 	);
 }

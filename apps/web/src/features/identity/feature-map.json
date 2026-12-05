@@ -625,6 +625,18 @@
 							"match": "contains"
 						}
 					]
+				},
+				{
+					"id": "linked",
+					"reach": {
+						"manual": "as owner, invite the discovery persona's address from /settings/seats, then open its emailed link signed in as discovery"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "End your current link to join"
+						}
+					]
 				}
 			],
 			"behaviors": [
@@ -676,6 +688,10 @@
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
 								"name": "INV-claim: a different signed-in account learns the invited address and is refused, while the invited account that already holds a seat is told one seat per account"
+							},
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused"
 							}
 						]
 					}
@@ -684,7 +700,7 @@
 		},
 		{
 			"id": "identity.invitation-offer",
-			"says": "After sign-in, a seatless account (new, pending or Discovery) whose verified email has a pending seat invitation is offered it (church, role, inviter, expiry) instead of create-a-church or My Discovery. Accept and join gives the invited seat with no emailed proof; Start a new church instead (or Not now, go to Discovery) leaves the invitation pending.",
+			"says": "After sign-in, a seatless account (new, pending or Discovery) whose verified email has a pending seat invitation is offered it (church, role, inviter, expiry) instead of create-a-church or My Discovery. Accept and join gives the invited seat with no emailed proof; Start a new church instead (or Not now, go to Discovery) leaves the invitation pending. An account with a live organization link sees the invitation with a note to end that link first, and no Accept and join.",
 			"routes": ["/invitation/offer"],
 			"catalog": ["IDN-017"],
 			"reach": [
@@ -728,6 +744,21 @@
 							"name": "Not now, go to Discovery"
 						}
 					]
+				},
+				{
+					"id": "offer-linked",
+					"reach": {
+						"manual": "as owner, invite the discovery persona's address (it holds a link to Grace Church (QA)) from /settings/seats, then sign in as discovery"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "End your current link to join"
+						},
+						{
+							"noText": "Accept and join"
+						}
+					]
 				}
 			],
 			"behaviors": [
@@ -757,6 +788,10 @@
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
 								"name": "INV-invitations: a seatless Discovery account is offered a pending seat invitation to its email and accepts it"
+							},
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused"
 							}
 						]
 					}

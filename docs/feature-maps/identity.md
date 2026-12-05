@@ -53,6 +53,7 @@ flowchart LR
   s6 -.- s6_st2(("expired (manual)"))
   s6 -.- s6_st3(("other-account (manual)"))
   s6 -.- s6_st4(("seated (manual)"))
+  s6 -.- s6_st5(("linked (manual)"))
   s6 --- s6_b0["accept<br/>tests + cases"]
   s6 --- s6_b1["mail-delayed<br/>tests"]
   s6 --- s6_b2["link-states<br/>tests"]
@@ -60,6 +61,7 @@ flowchart LR
   s7_link0 --> s7
   s7 -.- s7_st0(("offer (manual)"))
   s7 -.- s7_st1(("offer-discovery (manual)"))
+  s7 -.- s7_st2(("offer-linked (manual)"))
   s7 --- s7_b0["accept-offered<br/>tests"]
   s8["identity.seats<br/>/settings/seats"]
   x_people_list -- "button containing #quot;account menu#quot;, then menuitem #quot;Seats and invitations#quot;" --> s8
@@ -384,6 +386,7 @@ agent-browser find role heading text --name "This page is not available" --exact
 - **expired**: heading "This invitation has expired"; text containing "the Owner of". Not scripted: as owner, invite an address from /settings/seats, move that invitation's created_at back 31 days in the app's database, then open its emailed link signed out or signed in.
 - **other-account**: heading "This invitation is for another email"; button "Sign out and switch accounts". Not scripted: as owner, invite an address from /settings/seats, then open its emailed link signed in as another account.
 - **seated**: heading "Your account already has a seat"; text containing "one seat at a time". Not scripted: as owner, invite the address of an account that already holds a seat in another church, then open the emailed link signed in as that account.
+- **linked**: heading "End your current link to join". Not scripted: as owner, invite the discovery persona's address from /settings/seats, then open its emailed link signed in as discovery.
 
 #### identity.invitation#accept
 
@@ -411,10 +414,11 @@ An expired link says so and names the inviter and the Owner; a link opened under
 - Catalog: IDN-017
 - Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-expiry: an expired invitation link says it expired and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable`
 - Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-claim: a different signed-in account learns the invited address and is refused, while the invited account that already holds a seat is told one seat per account`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused`
 
 ### identity.invitation-offer
 
-After sign-in, a seatless account (new, pending or Discovery) whose verified email has a pending seat invitation is offered it (church, role, inviter, expiry) instead of create-a-church or My Discovery. Accept and join gives the invited seat with no emailed proof; Start a new church instead (or Not now, go to Discovery) leaves the invitation pending.
+After sign-in, a seatless account (new, pending or Discovery) whose verified email has a pending seat invitation is offered it (church, role, inviter, expiry) instead of create-a-church or My Discovery. Accept and join gives the invited seat with no emailed proof; Start a new church instead (or Not now, go to Discovery) leaves the invitation pending. An account with a live organization link sees the invitation with a note to end that link first, and no Accept and join.
 
 - Routes: `/invitation/offer`
 - Personas: `signup` write, `owner` none
@@ -428,6 +432,7 @@ States:
 
 - **offer**: button "Accept and join"; link "Start a new church instead". Not scripted: as owner, invite the signup persona's address (delivered+qa-signup@resend.dev) from /settings/seats, then sign in as signup and open /home.
 - **offer-discovery**: button "Accept and join"; link "Not now, go to Discovery". Not scripted: as owner, invite the discovery persona's address from /settings/seats, then sign in as that Discovery account.
+- **offer-linked**: heading "End your current link to join"; no text "Accept and join". Not scripted: as owner, invite the discovery persona's address (it holds a link to Grace Church (QA)) from /settings/seats, then sign in as discovery.
 
 #### identity.invitation-offer#accept-offered
 
@@ -440,6 +445,7 @@ Only a pending, unexpired seat invitation to the account's own verified email is
 - Test: `tests/integration/identity/invitation-offer.test.mts`: `INV-invitations: a revoked seat invitation is no longer offered`
 - Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-invitations: a new invitee who signs up from the link and confirms the email is offered that invitation and ends seated in its plant`
 - Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-invitations: a seatless Discovery account is offered a pending seat invitation to its email and accepts it`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused`
 
 ### identity.seats
 

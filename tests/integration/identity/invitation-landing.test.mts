@@ -59,7 +59,7 @@ test("INV-invitations: a new invitee who signs up from the link and confirms the
 
 	assert.equal(await f.invitations.offered(session.id), null, "an unconfirmed address is offered nothing");
 	await f.admin.update(t.auth_user).set({ email_verified: true }).where(eq(t.auth_user.id, user.id));
-	const offer = await f.invitations.offered(session.id);
+	const offer = (await f.invitations.offered(session.id))?.offer;
 	assert.ok(offer?.status === "pending" && offer.subject.purpose === "seat");
 	assert.equal(offer.invitationId, i.result.invitation.invitationId);
 	assert.equal(offer.workspaceName, "Synthetic plant");
@@ -77,7 +77,7 @@ test("INV-invitations: a seatless Discovery account is offered a pending seat in
 	await f.admin.update(t.account).set({ registration_state: "active" }).where(eq(t.account.id, s.recipient.id));
 	await f.admin.insert(t.discovery).values({ id: randomUUID(), account_id: s.recipient.id, revision: "1" });
 	const i = await f.invitation(s);
-	const offer = await f.invitations.offered(s.recipient.session);
+	const offer = (await f.invitations.offered(s.recipient.session))?.offer;
 	assert.ok(offer?.status === "pending");
 	assert.equal(offer.invitationId, i.result.invitation.invitationId);
 	await f.invitations.acceptOffered(s.recipient.session, claim(offer.invitationId));
@@ -176,7 +176,7 @@ test("INV-invitations: a resend returns the time it was sent, and the Owner's li
 		.where(eq(t.invitation.id, id));
 	const resent = await f.invitations.resend(await f.actor(s.sender.session), claim(id));
 	const [row] = await f.admin.select().from(t.invitation).where(eq(t.invitation.id, id));
-	assert.ok(row?.resent_at);
+	assert.ok(row?.resent_at && "invitation" in resent);
 	assert.equal(resent.invitation.sentAt, row.resent_at.toISOString());
 	assert.ok(row.resent_at > row.created_at);
 	const listed = await f.invitations.list(await f.actor(s.sender.session), { workspace: s.w });
@@ -184,4 +184,36 @@ test("INV-invitations: a resend returns the time it was sent, and the Owner's li
 		listed.items.map((item) => [item.invitationId, item.status, item.sentAt]),
 		[[id, "pending", row.resent_at.toISOString()]],
 	);
+});
+
+test("INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused", async () => {
+	const s = await f.setup(),
+		org = await f.workspace("sending_church");
+	await f.admin.update(t.account).set({ registration_state: "active" }).where(eq(t.account.id, s.recipient.id));
+	await f.admin.insert(t.affiliation).values({
+		account_id: s.recipient.id,
+		organization_id: org.id,
+		accepted_at: new Date(),
+		share_people: false,
+		share_meetings: false,
+		share_tasks: false,
+		share_ministry_teams: false,
+		share_wiki: false,
+		share_activity: false,
+		shared_findings: false,
+	});
+	const i = await f.invitation(s);
+	const found = await f.invitations.offered(s.recipient.session);
+	assert.equal(found?.linked, true);
+	assert.equal(found.offer.status === "pending" && found.offer.invitationId, i.result.invitation.invitationId);
+	assert.deepEqual(await f.invitations.fit(s.recipient.session, { proof: i.proof }), { fit: "linked" });
+	await refused(
+		f.invitations.acceptOffered(s.recipient.session, claim(i.result.invitation.invitationId)),
+		"invitation_unavailable",
+	);
+	assert.deepEqual(await liveSeats(s.recipient.id), []);
+
+	const plain = await f.setup();
+	await f.invitation(plain);
+	assert.equal((await f.invitations.offered(plain.recipient.session))?.linked, false);
 });

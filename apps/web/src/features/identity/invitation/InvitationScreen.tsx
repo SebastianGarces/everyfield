@@ -564,6 +564,17 @@ function SeatFlow({
 	if (fit?.fit === "other_account")
 		return <OtherAccount description={description} proof={proof} email={fit.recipientEmail} />;
 	if (fit?.fit === "seated") return <Seated description={description} />;
+	if (fit?.fit === "linked")
+		return (
+			<>
+				<Notice description={description} />
+				<LinkedNote description={description} />
+				<Button asChild variant="primary" className="mt-6 w-full">
+					<a href={AFTER_SIGN_IN}>Continue</a>
+				</Button>
+				<SignOutLine />
+			</>
+		);
 
 	return (
 		<>
@@ -631,6 +642,15 @@ function Seated({ description }: { description: Description }) {
 	);
 }
 
+function LinkedNote({ description }: { description: Description }) {
+	return (
+		<AuthHeading title="End your current link to join">
+			Your account is linked to an organization, and a linked account cannot hold a seat. End your current link first,
+			then come back to accept this invitation to {description.workspaceName}.
+		</AuthHeading>
+	);
+}
+
 function Joined({ workspaceName, accepted }: { workspaceName: string; accepted: SeatAccepted }) {
 	return (
 		<Outcome
@@ -652,10 +672,12 @@ export function InvitationOffer({
 	description,
 	zone,
 	later,
+	linked,
 }: {
 	description: Description;
 	zone: string;
 	later: "church" | "discovery";
+	linked: boolean;
 }) {
 	const intent = useIntent<OfferedSeatCommand>("seat-accept-offered");
 	const [done, setDone] = useState<SeatAccepted | null>(null);
@@ -680,13 +702,24 @@ export function InvitationOffer({
 	return (
 		<ChurchZoneContext value={zone}>
 			<Notice description={description} />
-			<AuthHeading title={joinTitle(description)}>
-				You have an invitation waiting. Accept to get your {ROLE_TEXT[role].name} seat. {ROLE_TEXT[role].detail}
-			</AuthHeading>
-			<ProblemLine problem={intent.problem} refused={refusedText(intent.code)} />
-			<Button variant="primary" className="mt-6 w-full" loading={intent.pending !== null} onClick={() => void accept()}>
-				Accept and join
-			</Button>
+			{linked ? (
+				<LinkedNote description={description} />
+			) : (
+				<>
+					<AuthHeading title={joinTitle(description)}>
+						You have an invitation waiting. Accept to get your {ROLE_TEXT[role].name} seat. {ROLE_TEXT[role].detail}
+					</AuthHeading>
+					<ProblemLine problem={intent.problem} refused={refusedText(intent.code)} />
+					<Button
+						variant="primary"
+						className="mt-6 w-full"
+						loading={intent.pending !== null}
+						onClick={() => void accept()}
+					>
+						Accept and join
+					</Button>
+				</>
+			)}
 			<Button asChild variant="ghost" className="mt-3 w-full">
 				{later === "discovery" ? (
 					<a href={DISCOVERY_HOME}>Not now, go to Discovery</a>
