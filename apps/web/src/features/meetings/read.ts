@@ -1,11 +1,14 @@
 import { plantSeat } from "@/server/request-context";
 import { outcomeOf } from "@everyfield/contracts/common";
 import { listVenuesRequest } from "@everyfield/contracts/meetings";
+import { recordId } from "@everyfield/contracts/common";
+import { taskReader } from "@everyfield/domain/tasks";
 import { attendanceReader, rosterReader, venuesReader } from "@everyfield/domain/meetings";
 import { searchPeople } from "@everyfield/domain/people";
 import "server-only";
 import { z } from "zod";
 import { defineReads } from "../../server/platform/reads.ts";
+import { readTx } from "../../server/platform/tx.ts";
 import { read as readPeople } from "../people/server.ts";
 import { readMinistries } from "../teams/server.ts";
 import type { Outcome } from "./model.ts";
@@ -38,6 +41,11 @@ export const GET = defineReads(plantSeat, "unavailable", (get) => ({
 		status: "ok" as const,
 		value: await loadCheckIn(viewer, v.meetingId),
 	})),
+	linkedTasks: get(z.strictObject({ meetingId: recordId }), (viewer, v) =>
+		readTx("tasks", async (tx) =>
+			outcomeOf(await taskReader.list(tx, viewer.authority, { meetingId: v.meetingId, sort: "created", limit: 3 })),
+		),
+	),
 	evaluations: get(z.strictObject({ meetingId: z.string() }), async (viewer, v) =>
 		outcome(await read(viewer, (db, a) => attendanceReader.evaluationHistory(db, a, v))),
 	),

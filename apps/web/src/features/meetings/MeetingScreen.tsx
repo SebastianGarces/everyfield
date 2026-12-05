@@ -12,7 +12,7 @@ import {
 	MoreHorizontalIcon,
 	Undo02Icon,
 } from "@hugeicons/core-free-icons";
-import { localDate } from "@everyfield/contracts/common";
+import { counted, countWord, localDate, lost, namesText } from "@everyfield/contracts/common";
 import {
 	Button,
 	buttonVariants,
@@ -64,7 +64,8 @@ import {
 	saveOwnRsvp,
 	settleAttendance,
 } from "./actions.ts";
-import { reloadMeeting } from "./fetch.ts";
+import { linkedTasks, reloadMeeting } from "./fetch.ts";
+import { createRead, useRead } from "../../components/read.tsx";
 import {
 	AttendanceCard,
 	attendanceAfter,
@@ -859,17 +860,12 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 						) : null}
 					</NoticeInDialog>
 					{dialog === "delete" ? (
-						<ReasonDialog
-							danger
-							title={`Delete ${m.displayTitle}?`}
-							consequences={[
-								"It leaves the meetings list for everyone.",
-								"Its guests, answers and history are kept.",
-								...(practice && held ? ["A practice that really happened still counts toward Launch."] : []),
-							]}
-							confirmLabel="Delete meeting"
+						<DeleteMeetingDialog
+							meeting={m}
+							guests={view.guests ? guestList.length : null}
+							countsTowardLaunch={practice && held}
 							onClose={closeDialog}
-							onSubmit={(why) => {
+							onDelete={(why) => {
 								const { id, displayTitle, revision } = m;
 								deleteFromList({ id, title: displayTitle, revision }, why);
 								router.push("/meetings");
@@ -879,6 +875,53 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 				</>
 			) : null}
 		</>
+	);
+}
+
+const linked = createRead((meetingId: string) => linkedTasks(meetingId), { failed: () => lost });
+
+function DeleteMeetingDialog({
+	meeting,
+	guests,
+	countsTowardLaunch,
+	onClose,
+	onDelete,
+}: {
+	meeting: { id: string; displayTitle: string };
+	guests: number | null;
+	countsTowardLaunch: boolean;
+	onClose: () => void;
+	onDelete: (reason: string) => void;
+}) {
+	const read = useRead(linked, meeting.id).value;
+	const tasks = read?.status === "ok" ? read.value : null;
+	return (
+		<ReasonDialog
+			danger
+			title={`Delete ${meeting.displayTitle}?`}
+			consequences={[
+				"It leaves the meetings list for everyone, and its page closes.",
+				guests === null
+					? "Its guests stay in People with their answers and history."
+					: guests === 0
+						? "It has no guests."
+						: `Its ${counted(guests, "guest stays", "guests stay")} in People with their answers and history.`,
+				read === undefined
+					? "Checking for linked tasks…"
+					: tasks === null
+						? "Linked tasks did not load. Any task linked to it stays on Tasks."
+						: tasks.total === 0
+							? "No task is linked to it."
+							: `${countWord(tasks.total, "Its linked task stays", "Its linked tasks stay")} on Tasks: ${namesText(
+									tasks.items.map((t) => t.title),
+									tasks.total,
+								)}. ${countWord(tasks.total, "It keeps", "They keep")} the meeting's name, with no link to it.`,
+				...(countsTowardLaunch ? ["A practice that really happened still counts toward Launch."] : []),
+			]}
+			confirmLabel="Delete meeting"
+			onClose={onClose}
+			onSubmit={onDelete}
+		/>
 	);
 }
 
