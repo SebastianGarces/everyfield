@@ -1925,8 +1925,9 @@
 		"retry": 6
 	},
 	"teams.retireProgram": {
-		"limit": 6,
-		"retry": 6
+		"limit": 8,
+		"retry": 6,
+		"reason": "A ministry leader's retire also reads the program's team and checks the leader. Its largest first run: 2 transaction, 2 locked read, 3 read, 1 write."
 	},
 	"teams.create": {
 		"limit": 6,
