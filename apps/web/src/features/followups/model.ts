@@ -141,9 +141,13 @@ export function reasonOf(text: string): { ok: true; reason: string } | { ok: fal
 
 export function contactRange(now: Date, zone: string): { from: Date; through: Date } {
 	const today = churchDay(now, zone);
-	const [y, m, d] = today.split("-").map(Number) as [number, number, number];
-	const yearAgo = new Date(Date.UTC(y - 1, m - 1, d)).toISOString().slice(0, 10);
-	const midnight = (day: string) => instantOfInput(`${day}T00:00`, zone) ?? new Date(`${day}T00:00:00Z`);
+	const year = Number(today.slice(0, 4)) - 1;
+	const yearAgo = today.endsWith("-02-29") ? `${year}-03-01` : `${year}${today.slice(4)}`;
+	const midnight = (day: string) => {
+		const at = instantOfInput(`${day}T00:00`, zone);
+		if (!at) throw new RangeError(`No church midnight on ${day} in ${zone}`);
+		return at;
+	};
 	return { from: midnight(yearAgo), through: midnight(addDays(today, 1)) };
 }
 const rangeText = (from: Date, zone: string) =>
