@@ -4,14 +4,11 @@ import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { Button, Card, StatePanel } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { ButtonLink, buttonClass } from "@/components/ButtonLink";
-import { isQaStopMessage } from "@/components/qa-stop";
 import { RootState } from "./RootState";
 
 export type BoundaryProps = { error: Error & { digest?: string }; reset: () => void };
 
 const MESSAGE = "This page ran into a problem. Try again, and if it keeps happening, come back in a few minutes.";
-
-const shown = (error: BoundaryProps["error"]) => (isQaStopMessage(error.message) ? error.message : MESSAGE);
 
 function reference(error: BoundaryProps["error"]) {
 	return error.digest ? `Error reference ${error.digest}` : undefined;
@@ -37,7 +34,7 @@ export function FrameError({ error, reset }: BoundaryProps) {
 					</>
 				}
 			>
-				{shown(error)}
+				{MESSAGE}
 			</StatePanel>
 		</Card>
 	);
@@ -59,7 +56,7 @@ export function RootError({ error, reset }: BoundaryProps) {
 				</>
 			}
 		>
-			{shown(error)}
+			{MESSAGE}
 			{ref ? <span className="mt-3 block type-md text-text-3">{ref}</span> : null}
 		</RootState>
 	);

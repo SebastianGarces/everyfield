@@ -7,7 +7,7 @@ import { QA_STOP_MESSAGE } from "../components/qa-stop.ts";
 import { serverEnv, type ServerEnv } from "./config.ts";
 import { jobDatabase, requestDatabase } from "./database.ts";
 import { cronRoute } from "./platform/cron.ts";
-import { privateHeaders } from "./platform/boundary.ts";
+import { privateHeaders, tokenRoute } from "./platform/boundary.ts";
 
 type Db = Pick<Transaction, "execute">;
 
@@ -62,7 +62,7 @@ export function stopRoute(env: ServerEnv, db: () => Db) {
 	return async (request: Request): Promise<Response> => {
 		if (!isQaPreview(env)) return new Response(null, { status: 404 });
 		return cronRoute(env.CRON_SECRET, async (authorized) => {
-			const body = stopBody.safeParse(await authorized.json().catch(() => null));
+			const body = stopBody.safeParse(await authorized.json());
 			if (!body.success) return Response.json({ status: "invalid_input" }, { status: 400, headers: privateHeaders });
 			await setWritesStopped(db(), body.data.stopped);
 			return Response.json({ status: "ok", stopped: body.data.stopped }, { headers: privateHeaders });
@@ -70,4 +70,4 @@ export function stopRoute(env: ServerEnv, db: () => Db) {
 	};
 }
 
-export const qaStopRoute = (request: Request): Promise<Response> => stopRoute(serverEnv(), jobDatabase)(request);
+export const qaStopPost = tokenRoute((request: Request) => stopRoute(serverEnv(), jobDatabase)(request));
