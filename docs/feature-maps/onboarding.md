@@ -20,7 +20,8 @@ flowchart LR
   s0 -.- s0_st3(("organization"))
   s0 -.- s0_st4(("signed-out"))
   s0 -.- s0_st5(("confirm-email (manual)"))
-  s0 -.- s0_st6(("mail-delayed (manual)"))
+  s0 -.- s0_st6(("org-name (manual)"))
+  s0 -.- s0_st7(("mail-delayed (manual)"))
   s0 --- s0_b0["create-church<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["discovery<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["confirm-resend<br/>tests"]
@@ -122,6 +123,7 @@ agent-browser wait --url "**/signin?returnTo=%2Fonboarding"
 ```
 
 - **confirm-email**: heading "Confirm your email first"; button "I’ve confirmed it"; button "Send the link again". Not scripted: sign up on /register, sign in and open /onboarding before opening the confirmation link.
+- **org-name**: textbox "Church name". Not scripted: confirmed legacy sending church.
 - **mail-delayed**: text containing "Confirmation email is delayed.". Not scripted: sign up with an unconfirmed address and open /onboarding with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
 
 #### onboarding.setup#create-church

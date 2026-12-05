@@ -154,6 +154,18 @@
 					]
 				},
 				{
+					"id": "org-name",
+					"reach": {
+						"manual": "confirmed legacy sending church"
+					},
+					"expect": [
+						{
+							"role": "textbox",
+							"name": "Church name"
+						}
+					]
+				},
+				{
 					"id": "mail-delayed",
 					"reach": {
 						"manual": "sign up with an unconfirmed address and open /onboarding with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards)"

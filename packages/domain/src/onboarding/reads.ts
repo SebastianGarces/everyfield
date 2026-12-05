@@ -17,6 +17,7 @@ export type RawEntry =
 	| { kind: "plant"; plantName: string | null; resume: unknown }
 	| { kind: "discovery"; profile: unknown }
 	| { kind: "organization" }
+	| { kind: "organization_name"; organization: "sending_church" | "network" }
 	| { kind: "elsewhere"; reason: "member" | "organization" | "unavailable" | "church_deletion" | "church_closed" };
 
 export async function readOnboardingEntry(
@@ -73,6 +74,8 @@ export async function readOnboardingEntry(
 	if (row.kind === "planter") return { kind: "start", offer: "planter", accountRevision: String(row.revision) };
 	if (row.kind === "discovery") return { kind: "start", offer: "discovery", accountRevision: String(row.revision) };
 	if (row.organizationName) return { kind: "organization" };
+	if (row.kind === "sending_church" || row.kind === "network")
+		return { kind: "organization_name", organization: row.kind };
 	return { kind: "elsewhere", reason: "organization" };
 }
 
