@@ -86,11 +86,13 @@ function withFallbacks(element: ReactElement<Styled>): ReactElement<Styled> {
 	});
 }
 
-export function layOut(element: ReactElement<Styled>) {
-	return renderDocumentWithLayout(lacksGlyphs(element) ? withFallbacks(element) : element);
+export function layOut(element: ReactElement) {
+	return renderDocumentWithLayout(
+		isValidElement<Styled>(element) && lacksGlyphs(element) ? withFallbacks(element) : element,
+	);
 }
 
-export async function renderPdfElement(element: ReactElement<Styled>): Promise<PdfRender> {
+export async function renderPdfElement(element: ReactElement): Promise<PdfRender> {
 	const laid = await layOut(element);
 	const text = laid.layout.pages.map((page) => {
 		const lines: string[] = [];

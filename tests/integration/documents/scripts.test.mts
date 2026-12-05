@@ -80,14 +80,18 @@ async function churchDocument(): Promise<DocDocument> {
 	const doc = await forkTemplate(docTemplateById("prayer-letter")!, {
 		data: { church_name: "Harbor City Church", church_tagline: "A new church plant." },
 	});
-	const heading = doc.body.content.find((node) => node.type === "heading");
+	const content = doc.body.content ?? [];
+	const heading = content.find((node) => node.type === "heading");
 	assert.ok(heading?.type === "heading");
 	heading.content = [{ type: "text", text: `${SHALOM} ${PRAY} Letter` }];
 	doc.title = `${SHALOM} ${PRAY} Letter`;
-	doc.body.content.push({
-		type: "paragraph",
-		content: [{ type: "text", text: `We say ${SHALOM} עליכם ${HEART} to every family.` }],
-	});
+	doc.body.content = [
+		...content,
+		{
+			type: "paragraph",
+			content: [{ type: "text", text: `We say ${SHALOM} עליכם ${HEART} to every family.` }],
+		},
+	];
 	return doc;
 }
 
