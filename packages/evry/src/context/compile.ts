@@ -27,7 +27,7 @@ export const PERSONAL_COUNSEL =
 export const BOUNDARY_TEXT = { pastoral_boundary: PASTORAL_BOUNDARY, personal_counsel: PERSONAL_COUNSEL } as const;
 
 const requestKind = z.strictObject({ kind: z.enum(["application", "capabilities", "pastoral_boundary"]) });
-const boundaryKind = z.strictObject({ kind: z.enum(["personal_counsel", "pastoral_boundary"]) });
+const boundaryKind = z.strictObject({ kind: z.enum(["personal_counsel", "pastoral_boundary", "application"]) });
 export type RequestKind = z.infer<typeof requestKind>["kind"] | z.infer<typeof boundaryKind>["kind"];
 
 const classifierCall = (model: LanguageModelV4, text: string, signal: AbortSignal) => ({
@@ -52,7 +52,7 @@ export async function classifyRequest(model: LanguageModelV4, text: string, sign
 		...classifierCall(model, text, signal),
 		output: Output.object({ schema: boundaryKind }),
 		system:
-			"The user's request to EveryField's church-planting assistant is a pastoral request the assistant does not answer. Classify it. personal_counsel: the user shares their own discouragement, doubt about their calling, grief, burnout or another personal struggle, or asks for counsel or support for themselves. pastoral_boundary: anything else, such as a prayer or blessing to be written, what the Bible says about something, or a judgment of a person's spiritual readiness, maturity or suitability.",
+			"The user's request to EveryField's church-planting assistant may be a pastoral request the assistant does not answer. Classify it. personal_counsel: the user shares their own discouragement, doubt about their calling, grief, burnout or another personal struggle, or asks for counsel or support for themselves. application: the user asks about calling as a subject and shares no struggle of their own, such as what calling means, what Everyfield means by calling, or how a planter can know they are called to plant a church. pastoral_boundary: anything else, such as a prayer or blessing to be written, what the Bible says about something, even the user's own situation, or a judgment of a person's spiritual readiness, maturity or suitability.",
 	});
 	return {
 		kind: second.output.kind,
@@ -129,7 +129,7 @@ const SETUP_RULE = "Only the Owner who is setting up this church can answer its 
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
 
-const EMPTY_CHURCH_START = `This church has no people and no meetings in Everyfield yet. When the user asks where to start or what to do first, open by saying the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](${CATCH_UP_PATH}) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.`;
+export const EMPTY_CHURCH_START = `This church has no people and no meetings in Everyfield yet, other than the accounts of its own team. When the user asks where to start or what to do first, read launch.readCountdown and open with its countdown, saying daysLeft as it gives it. Then say the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](${CATCH_UP_PATH}) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.`;
 const WEEK_COVERAGE =
 	"Not covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too.";
 export const CHURCH_RULES = {
