@@ -16,6 +16,7 @@ const { archivedText, updatedText } = await import("../../../apps/web/src/featur
 const { savedAt } = await import("../../../apps/web/src/features/intelligence/model.ts");
 const { dateLabel } = await import("../../../apps/web/src/features/feedback/model.ts");
 const { ChurchRevisions } = await import("../../../apps/web/src/features/documents/church/ChurchRevisions.tsx");
+const { VersionHistory } = await import("../../../apps/web/src/features/documents/church/VersionHistory.tsx");
 const { PlaceHistory } = await import("../../../apps/web/src/features/meetings/VenuesSheet.tsx");
 
 const CHICAGO = "America/Chicago";
@@ -84,6 +85,17 @@ test("INV-church-day: version history and place history show church time from a 
 			}),
 		);
 		assert.match(revisions, /Saved Fri Dec 4 · 5:38 PM CT by Alex Rivera/);
+		const panel = inChurch(
+			CHICAGO,
+			createElement(VersionHistory, {
+				revisions: [{ number: 2, recordedAt: DEC_4_5_38_PM_CT, savedBy: "Alex Rivera", formats: ["pdf"] }],
+				title: "Bylaws",
+				current: "2",
+				file: () => "/file.pdf",
+				page: { width: 612, height: 792 },
+			}),
+		);
+		assert.match(panel, /Fri Dec 4 · 5:38 PM CT/);
 		const history = inChurch(
 			CHICAGO,
 			createElement(PlaceHistory, {
