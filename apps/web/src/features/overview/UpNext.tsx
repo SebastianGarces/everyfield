@@ -13,7 +13,7 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useEvryOpener } from "../../components/evry-opener.ts";
 import { CATCH_UP_PATH, UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import { answerUpNext, dismissCatchUp, dismissPhaseReady } from "./actions.ts";
@@ -232,27 +232,20 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				</p>
 			)}
 			{saved.length ? (
-				<details className="mt-3 border-t border-line pt-3">
-					<summary className="w-max text-sm font-medium text-ink-2">
-						{counted(later, "saved for later", "saved for later")}
-					</summary>
-					<ul className="mt-1 flex flex-col">
-						{saved.map((s) => (
-							<StepRow key={s.key} step={s}>
-								<Button
-									size="sm"
-									variant="secondary"
-									loading={busy === s.key}
-									disabled={busy !== null && busy !== s.key}
-									aria-label={`Add: ${s.title}`}
-									onClick={() => void choose(s, "add")}
-								>
-									Add
-								</Button>
-							</StepRow>
-						))}
-					</ul>
-				</details>
+				<SavedForLater steps={saved} count={later}>
+					{(s) => (
+						<Button
+							size="sm"
+							variant="secondary"
+							loading={busy === s.key}
+							disabled={busy !== null && busy !== s.key}
+							aria-label={`Add: ${s.title}`}
+							onClick={() => void choose(s, "add")}
+						>
+							Add
+						</Button>
+					)}
+				</SavedForLater>
 			) : later ? (
 				<p className="mt-3 border-t border-line pt-3 text-sm text-text-3">
 					{counted(later, "saved for later", "saved for later")}
@@ -266,6 +259,39 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				</p>
 			) : null}
 		</Card>
+	);
+}
+
+function SavedForLater({
+	steps,
+	count,
+	children,
+}: {
+	steps: readonly UpNextStep[];
+	count: number;
+	children: (step: UpNextStep) => ReactNode;
+}) {
+	const [open, setOpen] = useState(false);
+	const list = useId();
+	return (
+		<div className="mt-3 border-t border-line pt-3">
+			<button
+				type="button"
+				aria-expanded={open}
+				aria-controls={list}
+				onClick={() => setOpen((o) => !o)}
+				className={`text-sm ${LINK}`}
+			>
+				{counted(count, "saved for later", "saved for later")}
+			</button>
+			<ul id={list} hidden={!open} className="mt-1 flex flex-col">
+				{steps.map((s) => (
+					<StepRow key={s.key} step={s}>
+						{children(s)}
+					</StepRow>
+				))}
+			</ul>
+		</div>
 	);
 }
 

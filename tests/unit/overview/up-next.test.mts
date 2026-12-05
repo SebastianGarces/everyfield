@@ -111,8 +111,10 @@ test("steps saved for later open from the count with their reason and source, an
 		await view.click("Add");
 		await sync();
 		assert.match(view.text(), /That's everything for now/);
-		const summary = view.byTag("SUMMARY")[0];
-		assert.equal(summary?.textContent, "2 saved for later", "the count opens the saved steps");
+		const toggle = () => view.byTag("BUTTON").find((n) => /saved for later$/.test(n.textContent))!;
+		assert.equal(toggle().getAttribute("aria-expanded"), "false");
+		await view.click("2 saved for later");
+		assert.equal(toggle().getAttribute("aria-expanded"), "true", "the count opens the saved steps");
 		const saved = view.text();
 		assert.match(saved, /Agree the commitments · Families know what you ask\./);
 		assert.match(saved, /From “Planning Your Vision Meeting” · Suggested by Everyfield · Read the article/);
@@ -122,7 +124,7 @@ test("steps saved for later open from the count with their reason and source, an
 		await sync();
 		assert.equal(answers.get("phase-0.commitments"), "add");
 		assert.equal(toasts.at(-1)?.message, "Added to your tasks.");
-		assert.equal(view.byTag("SUMMARY")[0]?.textContent, "1 saved for later");
+		assert.equal(toggle().textContent, "1 saved for later");
 		await view.unmount();
 	} finally {
 		STEPS[0]!.article = null;
