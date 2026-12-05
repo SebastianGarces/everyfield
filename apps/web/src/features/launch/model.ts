@@ -1,6 +1,7 @@
 import { counted, dayText, lost, type Lost } from "@everyfield/contracts/common";
 import {
 	countdown,
+	LAUNCH_DATE_MESSAGE,
 	type Countdown,
 	type DebriefProblem,
 	type EvidenceStatus,
@@ -43,6 +44,8 @@ export function shownOf(plan: Plan): Shown {
 	switch (c.kind) {
 		case "none":
 			return { kind: c.kind, badge: "No date", tone: "unknown" };
+		case "implausible":
+			return { kind: c.kind, badge: "Check date", tone: "attention" };
 		case "postponed":
 			return { kind: c.kind, badge: "Postponed", tone: "attention" };
 		case "overdue":
@@ -224,6 +227,8 @@ export function refusalMessage(outcome: Exclude<Outcome<unknown>, { status: "ok"
 		return "Everyfield's answer did not come back, so this may not have saved. Try again: the same change will not apply twice.";
 	const error = outcome.error;
 	switch (error.code) {
+		case "invalid_date":
+			return LAUNCH_DATE_MESSAGE;
 		case "invalid_reason":
 			return NOTE_MESSAGE[error.details.problem];
 		case "conflict":

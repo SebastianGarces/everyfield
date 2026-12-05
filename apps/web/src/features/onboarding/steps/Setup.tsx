@@ -1,6 +1,7 @@
 "use client";
 
 import { DASHBOARD_HOME } from "@everyfield/contracts/identity";
+import { LAUNCH_DATE_MESSAGE, plausibleLaunchDate } from "@everyfield/contracts/launch";
 import { Button, Field, InlineAlert, IntentLink, Input, Switch } from "@everyfield/ui/controls";
 import { cn } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
@@ -231,6 +232,7 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 					if (!shown) return setProblem("Choose a date, or No date yet.");
 					if (shown.answer === "planned" && !/^\d{4}-\d{2}-\d{2}$/.test(shown.date))
 						return setProblem("Enter a launch date, like 2027-09-12.");
+					if (shown.answer === "planned" && !plausibleLaunchDate(shown.date)) return setProblem(LAUNCH_DATE_MESSAGE);
 					save(shown);
 				}}
 			/>

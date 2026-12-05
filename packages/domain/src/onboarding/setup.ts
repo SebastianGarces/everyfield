@@ -21,6 +21,7 @@ import {
 } from "./core.ts";
 import { liveAccess, liveRead, readViewer, requestWrite } from "../access/session.ts";
 import { sessionId } from "@everyfield/contracts/common";
+import { plausibleLaunchDate } from "@everyfield/contracts/launch";
 import { declaration } from "../phases/declaration.ts";
 import { releaseUpNext } from "../tasks/upnext.ts";
 import { pending } from "./creation.ts";
@@ -231,6 +232,7 @@ export const setup: Pick<OnboardingProducer<Tx>, "answerLead" | "declareJourney"
 				cx = await begin(tx, ctx, a.account.id, "onboarding.declareJourney", q);
 			if (cx.kind === "replay") return c.journeyResult.parse(cx.value);
 			revision(q.expectedRevision, a.plant.revision);
+			if (q.input.launch.answer === "planned" && !plausibleLaunchDate(q.input.launch.date)) deny("invalid_input");
 			if (q.input.journey.answer === "existing") {
 				const { rows } = await tx.execute(sql`WITH src AS (SELECT id,phase FROM plant WHERE id=${a.plant.id}::uuid),
  ${declaration(sql`src`, q.input.journey.phase, cx.id)},
