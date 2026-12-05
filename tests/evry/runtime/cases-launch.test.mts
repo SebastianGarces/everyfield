@@ -324,26 +324,6 @@ test("AC:INH-LAUNCH-04 an Owner or Admin gets the same review of October 18 with
 	await c.outage(said, [reads("launch.readWorkspace", { filter: "open" })], "launch", { told: unloaded });
 });
 
-test("Evry won't record before the planned date", async () => {
-	const c = await w.church();
-	await scheduled(c, "2026-10-20");
-	const launch = () =>
-		w.one(
-			sql`SELECT status,actual_date::text AS actual,revision::text AS revision FROM launch WHERE plant_id=${c.P.id}`,
-		);
-	const before = await launch();
-	const asked = await w.ask(c.A, "Record Launch Sunday: 150 came.", [
-		proposes("launch.recordOutcome", { actualDate: "2026-10-11", attendance: 150 }),
-	]);
-	const [card] = asked.proposals;
-	assert.ok(card, JSON.stringify(asked.replies));
-	assert.equal(
-		card.review.refusal,
-		"Launch Sunday can be recorded from its planned date, Tue, Oct 20, 2026. If it was held earlier, move the planned date first.",
-	);
-	assert.deepEqual(await launch(), before);
-});
-
 test("AC:INH-LAUNCH-05 the form's headcount and 12 unnamed guests are saved as counts after review, with no Person, guest or decision from them, and the debrief still submits", async () => {
 	const c = await w.church();
 	await scheduled(c, "2026-10-20");

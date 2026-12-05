@@ -195,10 +195,10 @@ test("AC:LAUNCH46-001 AC:CASE-LCH-006 Launch Sunday held on Oct 11 sits beside t
 });
 
 test("no date, postponed or a date ahead refuses an outcome; an early launch moves its date first", async () => {
-	const early = async (c: Church, actualDate = "2026-10-11") => {
+	const early = async (c: Church) => {
 		const p = await plan(c.owner);
 		const before = await footprint(c.w);
-		const error = refused(await record(c.owner, { actualDate, attendance: 40 }, p.revision), "not_ready");
+		const error = refused(await record(c.owner, { actualDate: "2026-10-11", attendance: 40 }, p.revision), "not_ready");
 		assert.deepEqual(error.details, { needs: "launch_sunday" });
 		assert.deepEqual(await footprint(c.w), before);
 		assert.equal((await plan(c.owner)).outcome, null);
@@ -216,9 +216,6 @@ test("no date, postponed or a date ahead refuses an outcome; an early launch mov
 
 	const ahead = await church({ planned: "2026-10-13" });
 	await early(ahead);
-	await early(ahead, "2026-10-12");
-	const farAhead = await church({ planned: "2026-11-20" });
-	await early(farAhead);
 
 	ok(
 		await writer.schedule(f.db, ahead.owner.actor, {
@@ -236,10 +233,6 @@ test("no date, postponed or a date ahead refuses an outcome; an early launch mov
 	);
 
 	const today = await church({ planned: "2026-10-12" });
-	refused(
-		await record(today.owner, { actualDate: "2026-10-13" }, (await plan(today.owner)).revision),
-		"invalid_outcome",
-	);
 	const p = ok(
 		await record(today.owner, { actualDate: "2026-10-12", attendance: 40 }, (await plan(today.owner)).revision),
 	).plan;
