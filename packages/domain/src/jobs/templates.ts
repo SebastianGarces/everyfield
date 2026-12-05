@@ -19,7 +19,7 @@ const EXPIRY = `The link expires in ${counted(IDENTITY_LINK_SECONDS / 3600, "hou
 export const mailSender = (address: string) => `Everyfield <${address}>`;
 
 export type EmailLink = Readonly<{ label: string; url: string }>;
-export type EmailLayout = Readonly<{
+type EmailLayout = Readonly<{
 	title: string;
 	about?: string | null;
 	paragraphs: readonly string[];

@@ -171,7 +171,7 @@ export const choices = (a: Affiliation) =>
 		shared_findings: a.shared_findings,
 	}) satisfies z.output<typeof sharingChoices>;
 export const active = (a: Affiliation) => a.active;
-export type InvitationLetter = {
+type InvitationLetter = {
 	kind: RelationshipPair["kind"];
 	person: string | null;
 	organization: string;

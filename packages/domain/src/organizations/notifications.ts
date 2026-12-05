@@ -209,9 +209,8 @@ export function reviewMailGrants(input: SQLWrapper): SQLWrapper {
 		FOR SHARE OF n, r, s`;
 }
 
-export type AssociationOccurrence = "approved" | "declined" | "ended";
 export type AssociationEvent = {
-	occurrence: AssociationOccurrence;
+	occurrence: "approved" | "declined" | "ended";
 	organizationId: string;
 	organizationName: string;
 	discoveryAccountId: string;
