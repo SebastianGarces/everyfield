@@ -11,7 +11,7 @@ import { connectionStep } from "./scripted-connections.ts";
 import { accountTurn } from "./scripted-account.ts";
 import { documentTurn } from "./scripted-documents.ts";
 import { onboardingStep } from "./scripted-onboarding.ts";
-import { launchStep } from "./scripted-launch.ts";
+import { emptyChurchStart, launchStep } from "./scripted-launch.ts";
 import { intelligenceStep } from "./scripted-intelligence.ts";
 import { overviewStep } from "./scripted-overview.ts";
 import { invitationStep } from "./scripted-invitation.ts";
@@ -59,7 +59,7 @@ const pageSize = (text: string) =>
 	Number(/\b(\d{1,3}) at a time\b/.exec(text)?.[1] ?? (/\b(?:every|all)\b/i.test(text) ? 100 : 24));
 
 const PRAYER_LETTER = /\bprayer letter\b/i;
-const PERSONAL_STRUGGLE = /\b(discouraged|doubting my calling|burn(ed|t) out|counsel me)\b/i;
+const PERSONAL_STRUGGLE = /\b(discouraged|doubt(ing)? my calling|burn(ed|t) out|counsel me)\b/i;
 function classify(text: string) {
 	if (SIGNAL.test(text)) return "application";
 	if (PERSONAL_STRUGGLE.test(text)) return "personal_counsel";
@@ -393,6 +393,9 @@ function emailStep(text: string, canPropose: boolean, canRead: boolean, result: 
 }
 
 const WIKI_ASK = /\bwhat does the wiki say about\s+(.+?)[?.!\s]*$/i;
+const CALLING = /\b(?:called to plant|mean by (?:a )?calling|what is (?:a )?calling)\b/i;
+const NO_CALLING_ARTICLE =
+	"Your Wiki has no article on calling yet. A call to plant is something to talk through with your coach, your network or your sending church, who know you and your church plant. I can't judge anyone's calling, but I can help with the church planting work recorded in Everyfield.";
 const WIKI_NEXT = /\bwhat should i read next\b/i;
 const WIKI_RESUME = /\bwhere did i leave off\b/i;
 const WIKI_BOOKMARK = /\bbookmark (?:this|it)\b/i;
@@ -422,7 +425,11 @@ function wikiStep(
 	result: Record<string, unknown> | null,
 ): LanguageModelV4Content[] | null {
 	if (!options.tools?.some((t) => t.name === "wiki_read")) return null;
-	if (![WIKI_ASK, WIKI_NEXT, WIKI_RESUME, WIKI_BOOKMARK, WIKI_VOTE, WIKI_PDF, WIKI_EDIT].some((ask) => ask.test(text)))
+	if (
+		![WIKI_ASK, CALLING, WIKI_NEXT, WIKI_RESUME, WIKI_BOOKMARK, WIKI_VOTE, WIKI_PDF, WIKI_EDIT].some((ask) =>
+			ask.test(text),
+		)
+	)
 		return null;
 	const read = (operation: string, input: unknown) => [toolCall("wiki_read", { operation, input })];
 	const say = (answer: string) => [{ type: "text" as const, text: answer }];
@@ -432,15 +439,15 @@ function wikiStep(
 		return say(`I prepared a review for ${rows[0].label}. Nothing changes until you approve it.`);
 	if (result?.error) return say(`I could not read the Wiki (${String(result.error)}).`);
 	const ask = WIKI_ASK.exec(text);
-	if (ask) {
-		const topic = captured(ask, 1);
+	const calling = !ask && CALLING.test(text);
+	if (ask || calling) {
+		const topic = ask ? captured(ask, 1) : "calling";
+		const nothing = () => say(calling ? NO_CALLING_ARTICLE : `The Wiki has nothing on ${topic}.`);
 		if (!result) return read("wiki.search", { query: topic });
 		if (result.operation === "wiki.search")
-			return rows[0]
-				? read("wiki.referenceExcerpt", { articleId: rows[0].fields.articleId })
-				: say(`The Wiki has nothing on ${topic}.`);
+			return rows[0] ? read("wiki.referenceExcerpt", { articleId: rows[0].fields.articleId }) : nothing();
 		const [row] = rows;
-		if (!row) return say(`The Wiki has nothing on ${topic}.`);
+		if (!row) return nothing();
 		const whose = row.fields.source === "global" ? "" : ` This is your ${String(row.fields.source)}'s version.`;
 		return say(`Here is what the Wiki's article ${linked(row)} says, quoted above.${whose}`);
 	}
@@ -776,9 +783,23 @@ const FACTORS = [
 ];
 const meetingLine = (r: Row) =>
 	`${r.label}: ${String(r.fields.when)}${r.fields.venue ? ` at ${String(r.fields.venue)}` : ""}${r.fields.status === "cancelled" ? " (cancelled)" : ""}`;
+const NEXT_MEETING = /\bnext meeting\b/i;
 const MEETINGS_INTENT =
-	/\bupcoming meetings\b|\brsvp'?d for\b|\bagenda for \w+|\bvision kit\b|\bvision nights? growing\b|\bset up a vision meeting\b|\badd a walk-in\b|\bas attended and finalize\b|\bscore last night'?s vision meeting\b/i;
+	/\bnext meeting\b|\bupcoming meetings\b|\brsvp'?d for\b|\bagenda for \w+|\bvision kit\b|\bvision nights? growing\b|\bset up a vision meeting\b|\badd a walk-in\b|\bas attended and finalize\b|\bscore last night'?s vision meeting\b/i;
 const SET_UP = /\bset up a vision meeting next thursday (\d{1,2})\s*(am|pm) at the (.+?)\.?$/i;
+
+const STAGE_COUNT = /\bhow many (prospects|attendees|leaders)\b/i;
+function stageCountStep(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
+	const asked = STAGE_COUNT.exec(text);
+	if (!asked || !options.tools?.some((t) => t.name === "people_read")) return null;
+	const many = captured(asked, 1).toLowerCase();
+	const one = many.slice(0, -1);
+	const out = turnOutputs(options.prompt).findLast((o) => o.operation === "people.listPeople");
+	if (!out) return [toolCall("people_read", { operation: "people.listPeople", input: { stages: [one] } })];
+	if (out.error) return say(`I could not finish that read (${String(out.error)}).`);
+	const total = Number(out.total);
+	return say(`There ${countWord(total, "is", "are")} ${counted(total, one, many)} in this church.`);
+}
 
 function meetingsStep(
 	text: string,
@@ -806,6 +827,14 @@ function meetingsStep(
 	if (typeof last?.proposalId === "string") return say("I prepared a review. Nothing changes until you approve it.");
 	if (last?.error) return say(`I could not finish that (${last.error}).`);
 
+	if (NEXT_MEETING.test(text)) {
+		if (!outputs.length) return read("meetings.list", { window: "upcoming", limit: 5 });
+		const next = rowsOf(last, "meeting").find((r) => r.fields.status !== "cancelled");
+		if (!next) return say("You have no upcoming meetings in Meetings.");
+		return say(
+			`Your next meeting is **${next.label}**, ${String(next.fields.when)}${next.fields.venue ? ` at ${String(next.fields.venue)}` : ""}.`,
+		);
+	}
 	if (/\bupcoming meetings\b/i.test(text)) {
 		if (!outputs.length) return read("meetings.list", { window: "upcoming" });
 		const rows = rowsOf(last, "meeting");
@@ -992,6 +1021,8 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (options.responseFormat?.type === "json")
 		return [{ type: "text", text: JSON.stringify({ kind: classified(options, text) }) }];
 	if (FORMATTING.test(text)) return [{ type: "text", text: FORMATTING_ANSWER }];
+	const start = emptyChurchStart(options, text);
+	if (start) return start;
 	const upNext = upNextStep(options, text);
 	if (upNext) return upNext;
 	const screen = screenStep(options, text);
@@ -1028,6 +1059,8 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (settings) return settings;
 	const people = peopleStep(options, text);
 	if (people) return people;
+	const stageCount = stageCountStep(options, text);
+	if (stageCount) return stageCount;
 	const hasPeople = options.tools?.some((t) => t.name === "people_read") ?? false;
 	const canPropose = options.tools?.some((t) => t.name === "propose_change") ?? false;
 	const canProposePeople = proposesOn(options, "people");
