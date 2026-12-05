@@ -1,8 +1,19 @@
 "use client";
 
 import { Search01Icon } from "@hugeicons/core-free-icons";
-import { createContext, use, useId, useMemo, type ComponentPropsWithRef, type ReactNode } from "react";
+import {
+	createContext,
+	use,
+	useId,
+	useMemo,
+	useState,
+	type ChangeEvent,
+	type ClipboardEvent,
+	type ComponentPropsWithRef,
+	type ReactNode,
+} from "react";
 import { cn, Icon, type IconSvgElement } from "../foundations";
+import { lengthLimitText } from "./length-limit";
 import { ProblemText } from "./ProblemText";
 
 type FieldState = { id: string; labelId: string; describedBy: string | undefined; invalid: boolean };
@@ -66,6 +77,63 @@ export function Field({ label, hint, error, optional, children, className }: Fie
 	);
 }
 
+type Typed = HTMLInputElement | HTMLTextAreaElement;
+type LimitProps<E extends Typed> = {
+	maxLength?: number;
+	value?: unknown;
+	defaultValue?: unknown;
+	onChange?: (event: ChangeEvent<E>) => void;
+	onPaste?: (event: ClipboardEvent<E>) => void;
+	"aria-describedby"?: string;
+};
+
+function useLengthLimit<E extends Typed>(props: LimitProps<E>) {
+	const id = useId();
+	const [typed, setTyped] = useState(() => String(props.defaultValue ?? "").length);
+	const [cut, setCut] = useState(false);
+	const max = props.maxLength;
+	if (max === undefined || max <= 0) return null;
+	const length = props.value === undefined ? typed : String(props.value ?? "").length;
+	const text = lengthLimitText(length, max, cut);
+	return {
+		describedBy: [props["aria-describedby"], id].filter(Boolean).join(" "),
+		handlers: {
+			onChange: (event: ChangeEvent<E>) => {
+				const next = event.currentTarget.value.length;
+				setTyped(next);
+				if (next < max) setCut(false);
+				props.onChange?.(event);
+			},
+			onPaste: (event: ClipboardEvent<E>) => {
+				const target = event.currentTarget;
+				const kept = target.value.length - ((target.selectionEnd ?? 0) - (target.selectionStart ?? 0));
+				const pasted = event.clipboardData.getData("text").replace(/\r\n/g, "\n").length;
+				setCut(kept + pasted > max);
+				props.onPaste?.(event);
+			},
+		},
+		line: (
+			<p
+				id={id}
+				aria-live="polite"
+				className={cn("text-xs tabular-nums empty:sr-only", length >= max ? "font-medium text-ink-2" : "text-text-3")}
+			>
+				{text}
+			</p>
+		),
+	};
+}
+
+function Limited({ limit, children }: { limit: { line: ReactNode } | null; children: ReactNode }) {
+	if (!limit) return children;
+	return (
+		<div className="flex w-full min-w-0 flex-col gap-1.5">
+			{children}
+			{limit.line}
+		</div>
+	);
+}
+
 export const inputBox =
 	"flex h-11 w-full min-w-0 items-center gap-2.5 rounded-md bg-surface-raised px-3.5 text-md text-ink shadow-[0_0_0_1px_var(--control-edge,var(--ef-line-2))] transition-[box-shadow] duration-150";
 const inputFocus =
@@ -83,32 +151,36 @@ type InputProps = Omit<ComponentPropsWithRef<"input">, "size"> & {
 };
 
 export function Input({ icon, trailing, invalid, boxClassName, className, id, ...props }: InputProps) {
+	const limit = useLengthLimit(props);
 	const control = useFieldControl({
 		id,
-		"aria-describedby": props["aria-describedby"],
+		"aria-describedby": limit?.describedBy ?? props["aria-describedby"],
 		"aria-invalid": invalid || props["aria-invalid"],
 	});
 	const isInvalid = control["aria-invalid"] === true || control["aria-invalid"] === "true";
 	return (
-		<div
-			className={cn(
-				inputBox,
-				isInvalid ? cn(inputInvalid, inputInvalidFocus) : inputFocus,
-				props.disabled && "opacity-60",
-				boxClassName,
-			)}
-		>
-			{icon ? <Icon icon={icon} size={18} className="text-text-3" /> : null}
-			<input
-				{...props}
-				{...control}
+		<Limited limit={limit}>
+			<div
 				className={cn(
-					"h-full min-w-0 flex-1 bg-transparent text-inherit outline-none placeholder:text-text-3 focus-visible:outline-none",
-					className,
+					inputBox,
+					isInvalid ? cn(inputInvalid, inputInvalidFocus) : inputFocus,
+					props.disabled && "opacity-60",
+					boxClassName,
 				)}
-			/>
-			{trailing}
-		</div>
+			>
+				{icon ? <Icon icon={icon} size={18} className="text-text-3" /> : null}
+				<input
+					{...props}
+					{...limit?.handlers}
+					{...control}
+					className={cn(
+						"h-full min-w-0 flex-1 bg-transparent text-inherit outline-none placeholder:text-text-3 focus-visible:outline-none",
+						className,
+					)}
+				/>
+				{trailing}
+			</div>
+		</Limited>
 	);
 }
 
@@ -122,24 +194,28 @@ export function Textarea({
 	id,
 	...props
 }: ComponentPropsWithRef<"textarea"> & { invalid?: boolean }) {
+	const limit = useLengthLimit(props);
 	const control = useFieldControl({
 		id,
-		"aria-describedby": props["aria-describedby"],
+		"aria-describedby": limit?.describedBy ?? props["aria-describedby"],
 		"aria-invalid": invalid || props["aria-invalid"],
 	});
 	const isInvalid = control["aria-invalid"] === true || control["aria-invalid"] === "true";
 	return (
-		<textarea
-			{...props}
-			{...control}
-			className={cn(
-				"min-h-24 w-full resize-y rounded-md bg-surface-raised px-3.5 py-3 text-md leading-normal text-ink shadow-[0_0_0_1px_var(--ef-line-2)] outline-none transition-[box-shadow] duration-150 placeholder:text-text-3 focus-visible:outline-none disabled:opacity-60",
-				isInvalid
-					? cn(inputInvalid, textareaInvalidFocus)
-					: "focus-visible:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
-				className,
-			)}
-		/>
+		<Limited limit={limit}>
+			<textarea
+				{...props}
+				{...limit?.handlers}
+				{...control}
+				className={cn(
+					"min-h-24 w-full resize-y rounded-md bg-surface-raised px-3.5 py-3 text-md leading-normal text-ink shadow-[0_0_0_1px_var(--ef-line-2)] outline-none transition-[box-shadow] duration-150 placeholder:text-text-3 focus-visible:outline-none disabled:opacity-60",
+					isInvalid
+						? cn(inputInvalid, textareaInvalidFocus)
+						: "focus-visible:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
+					className,
+				)}
+			/>
+		</Limited>
 	);
 }
 
