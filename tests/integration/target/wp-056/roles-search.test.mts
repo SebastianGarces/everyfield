@@ -76,6 +76,13 @@ const everyone = (church: unknown, director: unknown = NO): Record<Role, unknown
 	member: church,
 	director,
 });
+const staffOnly = (church: unknown): Record<Role, unknown> => ({
+	owner: church,
+	admin: church,
+	lead: NO,
+	member: NO,
+	director: NO,
+});
 const leaders = (church: unknown, director: unknown = DENIED): Record<Role, unknown> => ({
 	owner: church,
 	admin: church,
@@ -93,8 +100,8 @@ const CASES: [search: string, term: string, expected: Record<Role, unknown>, els
 	["people picker", "quinn", everyone([]), ["Quinn Hidden"]],
 	["pipeline", "cole", everyone([["interviewed", "Ben Cole", 1]])],
 	["pipeline", "quinn", everyone([]), [["prospect", "Quinn Hidden", 1]]],
-	["people export count", "cole", everyone(1)],
-	["people export count", "quinn", everyone(0), 1],
+	["people export count", "cole", staffOnly(1)],
+	["people export count", "quinn", staffOnly(0), 1],
 	["tasks", "chairs", everyone([["Set out chairs"], 1])],
 	["tasks", "hollow", everyone([[], 0]), [["Walk the hollow"], 1]],
 	["task count", "chairs", everyone(1)],

@@ -129,6 +129,7 @@ export function PersonScreen({
 		corrected: [] as CorrectedRecord[],
 	});
 	const { fields, records, duplicates, generation, household, corrected } = parts;
+	const commitmentFact = canWrite && !records;
 	const setHousehold = (next: HouseholdResult | null) => setParts((old) => ({ ...old, household: next }));
 	const changed = (receipt: Receipt) => saved(receipt, { kind: "activity", action: "updated" });
 	const householdName = household?.status === "available" ? household.household.name : null;
@@ -491,7 +492,9 @@ export function PersonScreen({
 							<Card>
 								<CardHeader>
 									<CardHeading>
-										<CardTitle size="sm">{records ? "Adult or child" : "Adult or child and commitment"}</CardTitle>
+										<CardTitle size="sm">
+											{commitmentFact ? "Adult or child and commitment" : "Adult or child"}
+										</CardTitle>
 									</CardHeading>
 								</CardHeader>
 								<KeyValueList>
@@ -509,7 +512,7 @@ export function PersonScreen({
 											)
 										}
 									/>
-									{records ? null : (
+									{commitmentFact ? (
 										<KeyValue
 											size="sm"
 											k="Commitment"
@@ -527,7 +530,7 @@ export function PersonScreen({
 												)
 											}
 										/>
-									)}
+									) : null}
 								</KeyValueList>
 								<p className="mt-3 text-xs text-text-3">
 									Recorded facts only. A birth date sets adult or child. The stage alone never counts as a commitment or

@@ -138,9 +138,10 @@ async function plantPage(
 	const plant = ctx.selected.id;
 	const records = { page: 1, limit: parts.records ?? 1 };
 	const own = sql`person.plant_id=${plant}::uuid`;
+	const staff = adminRead(ctx);
 	const result = await db.execute(sql`SELECT ${personJson(sql`person`)} AS person,
- ${evidenceJson(plant, sql`person.id`)} AS evidence,
- (SELECT jsonb_build_object('person',${personJson(sql`s`)},'evidence',${evidenceJson(plant, sql`s.id`)}) FROM person s
+ ${evidenceJson(plant, sql`person.id`, staff)} AS evidence,
+ (SELECT jsonb_build_object('person',${personJson(sql`s`)},'evidence',${evidenceJson(plant, sql`s.id`, staff)}) FROM person s
    WHERE person.state='merged' AND s.id=person.merged_into_person_id AND s.tenant_id=${plant}::uuid
    AND NOT EXISTS(SELECT FROM organization_person_removal w WHERE w.person_record_id=s.id AND w.organization_id=s.tenant_id)) AS survivor,
  ${activitiesJson(ctx, sql`person.id`, feed, sql`true`)} AS activities,
@@ -153,7 +154,7 @@ async function plantPage(
  ${
 		parts.records
 			? sql`(SELECT jsonb_build_object('assessments',${assessmentsJson(plant, records)},'interviews',${interviewsJson(plant, records)},
-   'commitments',${commitmentsJson(plant, records)}) FROM person p WHERE ${adminRead(ctx)} AND p.id=person.id AND p.plant_id=${plant}::uuid)`
+   'commitments',${commitmentsJson(plant, records)}) FROM person p WHERE ${staff} AND p.id=person.id AND p.plant_id=${plant}::uuid)`
 			: sql`NULL`
  } AS records,
  ${parts.duplicates ? sql`CASE WHEN person.state='live' THEN ${personDuplicatesJson(plant)} END` : sql`NULL`} AS duplicates

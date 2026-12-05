@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord, dayText } from "@everyfield/contracts/common";
+import { counted, countWord, dayText, namesText } from "@everyfield/contracts/common";
 import { Delete02Icon, Edit02Icon, UserIcon } from "@hugeicons/core-free-icons";
 import type * as people from "@everyfield/contracts/people";
 import {
@@ -506,7 +506,8 @@ export function RetireDialog({
 		}
 	}
 
-	const duties = ready?.openDuties.length ?? 0;
+	const followUps = ready?.openDuties.filter((d) => d.followUp).map((d) => d.title) ?? [];
+	const others = (ready?.openDuties.length ?? 0) - followUps.length;
 	return (
 		<Dialog open={open} onOpenChange={close}>
 			<DialogContent size="sm" aria-busy={pending || undefined}>
@@ -527,12 +528,17 @@ export function RetireDialog({
 							{[
 								"They leave the active list and every picker. New meetings, tasks and teams cannot use them.",
 								"Their history, notes and relations stay, and anyone who can see people can still find them under Retired.",
-								duties
-									? `${counted(duties, "open duty stays", "open duties stay")} open and ${countWord(duties, "is", "are")} marked Needs owner.`
-									: "They have no open follow-up work.",
+								followUps.length
+									? `${countWord(followUps.length, "Their open follow-up stays", "Their open follow-ups stay")} on Follow-ups: ${namesText(followUps)}. ${countWord(followUps.length, "It is", "They are")} marked Needs owner until someone closes or reassigns ${countWord(followUps.length, "it", "them")}.`
+									: "They have no open follow-ups.",
+								...(others
+									? [
+											`${counted(others, "other open task stays", "other open tasks stay")} open and ${countWord(others, "is", "are")} marked Needs owner.`,
+										]
+									: []),
 								"An Owner or Admin can restore them later.",
 							].map((c) => (
-								<li key={c} className="flex gap-2.5">
+								<li key={c} className="flex gap-2.5 [overflow-wrap:anywhere]">
 									<span aria-hidden="true" className="mt-[9px] size-1.5 flex-none rounded-full bg-text-3" />
 									{c}
 								</li>

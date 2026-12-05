@@ -61,7 +61,7 @@
         },
         {
           "feature": "PPL-001",
-          "rule": "Before DB query/count/group, reject hidden assessment/interview/full-signature/document/witness existence/date/rating filters and sorts. Visible stage/current Person-level commitment lifecycle remains allowed summary. Never silently drop forbidden predicates."
+          "rule": "Before DB query/count/group, reject hidden assessment/interview/full-signature/document/witness existence/date/rating filters and sorts. Visible stage remains allowed summary; the current Person-level commitment lifecycle, its column and its filter are for plant Owner and Admin only, and a Member's commitment filter is refused. Never silently drop forbidden predicates."
         },
         {
           "operation": "people.getPerson",
@@ -893,7 +893,7 @@
       "behavior_rules": [
         {
           "operation": "people.exportPeople",
-          "rule": "Visible information for plant_member: UTF-8 CSV bytes, safe filename, mime type, matched, returned, completeness."
+          "rule": "Visible information for plant Owner and Admin: UTF-8 CSV bytes, safe filename, mime type, matched, returned, completeness. A Member seat, a team lead included, gets a plain refusal with no file, rows or count."
         }
       ],
       "title": "Filtered CSV export and file serialization"

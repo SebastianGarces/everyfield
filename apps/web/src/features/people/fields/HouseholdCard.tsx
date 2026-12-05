@@ -10,6 +10,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { counted } from "@everyfield/contracts/common";
 import type * as people from "@everyfield/contracts/people";
+import { listText } from "@everyfield/contracts/people";
+import { countWord } from "@everyfield/contracts/common";
 import {
 	Button,
 	Card,
@@ -17,6 +19,7 @@ import {
 	CardHeader,
 	CardHeading,
 	CardTitle,
+	ConfirmDialog,
 	IconButton,
 	Menu,
 	MenuContent,
@@ -104,6 +107,7 @@ export function HouseholdCard({
 }) {
 	const [saving, start] = useTransition();
 	const [notice, setNotice] = useState<string | null>(null);
+	const [removing, setRemoving] = useState<Household["members"][number] | null>(null);
 	const [shown, expect] = useOptimistic(household, (_h, next: HouseholdResult) => next);
 	const first = person.displayName.split(" ")[0] ?? person.displayName;
 	usePersonState(store);
@@ -258,6 +262,11 @@ export function HouseholdCard({
 		h?.guardians.filter((l) => l.childPersonId === person.id).map((l) => l.guardianPersonId) ?? [],
 	);
 	const adults = h?.members.filter((m) => m.personId !== person.id && m.adult === "adult") ?? [];
+	const staying = removing
+		? (h?.members.filter((m) => contacts.has(m.personId) && m.personId !== removing.personId) ?? []).map(
+				(m) => m.displayName,
+			)
+		: [];
 
 	return (
 		<Card>
@@ -287,7 +296,7 @@ export function HouseholdCard({
 										) : (
 											adults.map((m) =>
 												contacts.has(m.personId) ? (
-													<MenuItem key={m.personId} icon={UserRemove01Icon} onSelect={() => changeContact(m, false)}>
+													<MenuItem key={m.personId} icon={UserRemove01Icon} onSelect={() => setRemoving(m)}>
 														Remove {m.displayName}
 													</MenuItem>
 												) : (
@@ -314,6 +323,22 @@ export function HouseholdCard({
 						</Menu>
 					) : null
 				}
+			/>
+			<ConfirmDialog
+				open={removing !== null}
+				onOpenChange={(next) => !next && setRemoving(null)}
+				tone="danger"
+				title={removing ? `Remove ${removing.displayName} as ${first}'s contact?` : "Remove this contact?"}
+				description={
+					staying.length
+						? `${listText(staying)} ${countWord(staying.length, "stays", "stay")} as ${first}'s parent or guardian contact.`
+						: `${first} will have no parent or guardian contact left.`
+				}
+				consequences={removing ? [guardianLine(first, staying), `${removing.displayName} stays in the household.`] : []}
+				confirmLabel="Remove contact"
+				onConfirm={() => {
+					if (removing) changeContact(removing, false);
+				}}
 			/>
 			<p role="status" aria-live="polite" className="-mt-1 mb-2 text-xs text-text-3 empty:sr-only">
 				{saving ? "Saving…" : notice}

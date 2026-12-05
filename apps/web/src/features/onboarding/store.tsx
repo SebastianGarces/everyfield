@@ -15,7 +15,7 @@ import {
 	type State,
 	type StepKey,
 } from "./model";
-import { refreshEntry, runCommand, type OnboardingPort } from "./port";
+import { refreshEntry, runCommand, type Leave, type OnboardingPort } from "./port";
 
 type Store = {
 	get(): State;
@@ -68,13 +68,13 @@ export function OnboardingProvider({
 	port,
 	entry,
 	step,
-	signIn,
+	leave,
 	children,
 }: {
 	port: OnboardingPort;
 	entry: Entry;
 	step: StepKey | null;
-	signIn: () => void;
+	leave: Leave;
 	children: ReactNode;
 }) {
 	const [{ store, start }] = useState(() => {
@@ -107,13 +107,13 @@ export function OnboardingProvider({
 				store.set(editDrafts(cell.get(), patch));
 			},
 			async run(op, input) {
-				const result = await runCommand(port, cell, op, input, () => crypto.randomUUID(), signIn);
+				const result = await runCommand(port, cell, op, input, () => crypto.randomUUID(), leave);
 				if (result === "ok" || result === "refused") write(true);
 				return result;
 			},
-			refresh: () => refreshEntry(port, cell, signIn),
+			refresh: () => refreshEntry(port, cell, leave),
 		};
-	}, [port, signIn, store, start]);
+	}, [port, leave, store, start]);
 
 	const value = useMemo(() => ({ store, start, actions }), [store, start, actions]);
 	return <Context.Provider value={value}>{children}</Context.Provider>;
