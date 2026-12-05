@@ -13,10 +13,12 @@ import {
 	DEFAULT_LEAD,
 	basicsInput,
 	needsReload,
+	phaseLine,
 	reload,
 	setView,
 	settle,
 	stable,
+	stepStatus,
 } from "../../../apps/web/src/features/onboarding/model.ts";
 
 const PLANT = "11111111-1111-4111-8111-111111111111";
@@ -74,21 +76,21 @@ function server() {
 		if (cmd.expectedRevision !== s.resume.revision) return { refused: "conflict" };
 		if (op === "declareJourney") {
 			const { journey, launch } = cmd.input;
-			if (launch.answer === "planned" && launch.expectedScheduleRevision !== s.resume.scheduleRevision)
+			if (launch?.answer === "planned" && launch.expectedScheduleRevision !== s.resume.scheduleRevision)
 				return { refused: "conflict" };
-			if (journey.answer === "existing") {
+			if (journey?.answer === "existing") {
 				if (s.declared) return { refused: "already_declared" };
 				s.declared = true;
 				s.declarations++;
 				s.resume.currentPhase = journey.phase;
 			}
-			if (launch.answer === "planned") {
+			if (launch?.answer === "planned") {
 				if (s.scheduled) s.resume.scheduleRevision = String(Number(s.resume.scheduleRevision) + 1);
 				s.scheduled = true;
 				s.resume.scheduledLaunchDate = launch.date;
 			}
-			s.resume.journey = { status: "saved", value: journey, savedAt: "2026-10-18T00:00:00.000Z" };
-			s.resume.launch = { status: "saved", value: launch, savedAt: "2026-10-18T00:00:00.000Z" };
+			if (journey) s.resume.journey = { status: "saved", value: journey, savedAt: "2026-10-18T00:00:00.000Z" };
+			if (launch) s.resume.launch = { status: "saved", value: launch, savedAt: "2026-10-18T00:00:00.000Z" };
 			bump();
 			const r = s.resume;
 			return {
@@ -179,7 +181,7 @@ function run(seed) {
 			assert.equal(out.send.requestKey, lastTemporary.requestKey, "invariant 2: a retry must reuse its request key");
 		else if (lastTemporary)
 			assert.notEqual(out.send.requestKey, lastTemporary.requestKey, "invariant 2: new payload, new key");
-		if (op === "declareJourney") sentJourneys.push(out.send.input.journey);
+		if (op === "declareJourney" && out.send.input.journey) sentJourneys.push(out.send.input.journey);
 		if (op === "createPlant") assert.equal(srv.created, false, "invariant 6: a second creation was sent");
 		wire = { op, cmd: out.send, digest, fault: random() < 0.15 ? pick(["temporary", "conflict"]) : null };
 		return "sent";
@@ -225,12 +227,19 @@ function run(seed) {
 			send("createPlant", basicsInput(state.drafts.basics));
 		} else if (state.entry.kind === "plant") {
 			const r = state.entry.resume;
-			const which = pick(["journey", "lead", "complete", "double"]);
-			if (which === "journey" || which === "double") {
+			const which = pick(["journey", "lead", "complete", "double", "journeyOnly", "launchOnly"]);
+			if (which === "launchOnly") {
+				const l = pick(LAUNCHES);
+				state = editDrafts(state, { launch: l });
+				send("declareJourney", { launch: launchInput(l, r.scheduleRevision) });
+			} else if (which === "journey" || which === "double" || which === "journeyOnly") {
 				const j = pick(JOURNEYS);
 				const l = pick(LAUNCHES);
 				state = editDrafts(state, { journey: j, launch: l });
-				const input = { journey: journeyInput(j), launch: launchInput(l, r.scheduleRevision) };
+				const input =
+					which === "journeyOnly"
+						? { journey: journeyInput(j) }
+						: { journey: journeyInput(j), launch: launchInput(l, r.scheduleRevision) };
 				const held = send("declareJourney", input);
 				if (which === "double") send("declareJourney", input);
 				if (r.journey.status === "saved" && r.journey.value.answer === "existing")
@@ -324,4 +333,104 @@ test("BUG-58bc5acb8: an organization login's onboarding address carries no churc
 	}
 	assert.equal(addressStep(initialState({ kind: "start", offer: "planter", accountRevision: "1" }, null)), "church");
 	assert.equal(addressStep(initialState({ kind: "start", offer: "either", accountRevision: "1" }, "church")), "church");
+});
+
+const AT = "2026-12-05T00:00:00.000Z";
+const resumeOf = (patch) => ({
+	status: "available",
+	basics: "created",
+	plant: { kind: "plant", id: PLANT },
+	revision: "2",
+	materialRevision: "2",
+	currentPhase: 1,
+	lead: { answer: "pending" },
+	journey: { status: "pending" },
+	launch: { status: "pending" },
+	scheduledLaunchDate: null,
+	scheduleRevision: "1",
+	peopleStep: "pending",
+	completion: { status: "unfinished" },
+	reading: { status: "incomplete" },
+	values: "missing",
+	...patch,
+});
+const plantEntry = (patch) => ({ kind: "plant", plantName: "Harvest Point", resume: resumeOf(patch) });
+const saved = (value) => ({ status: "saved", value, savedAt: AT });
+
+test("Setup resumes on Launch date with the saved Where you are answer when Launch date has no answer", () => {
+	for (const [journey, phase] of [
+		[{ answer: "existing", phase: 3 }, 3],
+		[{ answer: "unsure" }, 1],
+		[{ answer: "skip" }, 1],
+	]) {
+		const state = initialState(plantEntry({ currentPhase: phase, journey: saved(journey) }), null);
+		assert.equal(state.view, "launch", JSON.stringify(journey));
+		assert.equal(stepStatus("launch", state.entry.resume), "todo");
+	}
+	assert.equal(initialState(plantEntry({}), null).view, "journey");
+	const both = { journey: saved({ answer: "unsure" }), launch: saved({ answer: "no_date" }) };
+	assert.equal(initialState(plantEntry(both), null).view, "team");
+});
+
+test("Saving Where you are alone sends no launch answer, moves to Launch date and keeps Launch date unanswered", () => {
+	let state = setView(initialState(plantEntry({}), null), "journey");
+	state = editDrafts(state, { journey: { answer: "existing", phase: 3 } });
+	const out = begin(state, "declareJourney", { journey: journeyInput(state.drafts.journey) }, () => "k");
+	assert.deepEqual(out.send.input, { journey: { answer: "existing", phase: 3 } });
+	const value = {
+		plant: { kind: "plant", id: PLANT },
+		revision: "3",
+		currentPhase: 3,
+		journey: saved({ answer: "existing", phase: 3 }),
+		launch: { status: "pending" },
+		scheduledLaunchDate: null,
+		scheduleRevision: "1",
+	};
+	state = settle(out.state, { op: "declareJourney", reply: { status: "ok", value } }, null);
+	assert.equal(state.view, "launch");
+	assert.deepEqual(
+		[stepStatus("journey", state.entry.resume), stepStatus("launch", state.entry.resume)],
+		["done", "todo"],
+	);
+	assert.equal(
+		begin(state, "declareJourney", { journey: { answer: "existing", phase: 4 } }, () => "k2").hold,
+		"locked",
+	);
+	const launch = begin(state, "declareJourney", { launch: { answer: "skip" } }, () => "k3");
+	assert.deepEqual(launch.send, { requestKey: "k3", expectedRevision: "3", input: { launch: { answer: "skip" } } });
+});
+
+test("The step bar marks skipped steps skipped, answered steps done and unanswered steps to do", () => {
+	const skipped = resumeOf({
+		journey: saved({ answer: "skip" }),
+		launch: saved({ answer: "skip" }),
+		lead: { answer: "skip", savedAt: AT },
+	});
+	assert.deepEqual(
+		["church", "journey", "launch", "team"].map((k) => stepStatus(k, skipped)),
+		["done", "skipped", "skipped", "skipped"],
+	);
+	const answered = resumeOf({
+		journey: saved({ answer: "unsure" }),
+		launch: saved({ answer: "no_date" }),
+		lead: { answer: "no", savedAt: AT },
+	});
+	assert.deepEqual(
+		["church", "journey", "launch", "team"].map((k) => stepStatus(k, answered)),
+		["done", "done", "done", "done"],
+	);
+	assert.deepEqual(
+		["church", "journey", "launch", "team"].map((k) => stepStatus(k, resumeOf({}))),
+		["done", "todo", "todo", "todo"],
+	);
+});
+
+test("The setup summary's Phase line names the declared phase, and the current phase when it moved", () => {
+	assert.deepEqual(phaseLine({ answer: "existing", phase: 3 }, 3), { phase: 3, note: "Declared at setup." });
+	assert.deepEqual(phaseLine({ answer: "existing", phase: 3 }, 6), {
+		phase: 3,
+		note: "Declared at setup. Now Phase 6, Post-launch.",
+	});
+	assert.deepEqual(phaseLine({ answer: "unsure" }, 6), { phase: 6, note: "You weren’t sure yet. Nothing declared." });
+	assert.deepEqual(phaseLine(null, 1), { phase: 1, note: "Where the church started. Nothing declared." });
 });

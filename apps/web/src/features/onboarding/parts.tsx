@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowLeft01Icon, ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowRight01Icon, MinusSignIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Button, InlineAlert } from "@everyfield/ui/controls";
 import { cn, EvryBot, Icon, Lockup, useFocusRequest } from "@everyfield/ui/foundations";
 import type { ReactNode } from "react";
-import { STEPS, type ErrorCode, type Notice as NoticeState, type Op, type StepKey } from "./model";
+import { STEPS, type ErrorCode, type Notice as NoticeState, type Op, type StepKey, type StepStatus } from "./model";
 
 export function OnboardingFrame({
 	steps,
@@ -31,18 +31,18 @@ export function OnboardingFrame({
 
 export function StepPills({
 	current,
-	done,
+	status,
 	onGo,
 }: {
 	current: StepKey;
-	done: (key: StepKey) => boolean;
+	status: (key: StepKey) => StepStatus;
 	onGo?: (key: StepKey) => void;
 }) {
 	return (
 		<nav aria-label="Setup steps">
 			<ol className="flex gap-1.5 rounded-pill bg-surface-raised p-[5px] shadow-nav">
 				{STEPS.map((step, index) => {
-					const state = step.key === current ? "current" : done(step.key) ? "done" : "todo";
+					const state = step.key === current ? "current" : status(step.key);
 					const inner = (
 						<>
 							<span
@@ -51,18 +51,24 @@ export function StepPills({
 									"grid size-6 flex-none place-items-center rounded-full text-xs font-semibold",
 									state === "current" && "bg-on-ink-soft text-on-ink",
 									state === "done" && "bg-green-100 text-green-700",
-									state === "todo" && "bg-surface-2",
+									(state === "todo" || state === "skipped") && "bg-surface-2",
 								)}
 							>
-								{state === "done" ? <Icon icon={Tick02Icon} size={16} /> : index + 1}
+								{state === "done" ? (
+									<Icon icon={Tick02Icon} size={16} />
+								) : state === "skipped" ? (
+									<Icon icon={MinusSignIcon} size={16} />
+								) : (
+									index + 1
+								)}
 							</span>
 							<span className={cn(state === "current" ? "inline" : "sr-only md:not-sr-only")}>{step.label}</span>
-							{state === "done" ? <span className="sr-only"> (done)</span> : null}
+							{state === "done" || state === "skipped" ? <span className="sr-only"> ({state})</span> : null}
 						</>
 					);
 					const pill = cn(
 						"inline-flex h-9 items-center gap-2 rounded-pill pr-3.5 pl-1.5 text-sm font-medium whitespace-nowrap max-md:pr-1.5",
-						state === "current" ? "bg-ink text-on-ink max-md:pr-3.5" : state === "done" ? "text-text-2" : "text-text-3",
+						state === "current" ? "bg-ink text-on-ink max-md:pr-3.5" : state === "todo" ? "text-text-3" : "text-text-2",
 					);
 					return (
 						<li key={step.key}>

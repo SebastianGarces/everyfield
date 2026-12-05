@@ -87,3 +87,11 @@ test("AC:WP009-MUL-006 ordinary plant creation takes only the account's confirme
 	for (const confirmed of [false, undefined])
 		assert.equal(createPlantRequest.safeParse({ ...command, input: { ...command.input, confirmed } }).success, false);
 });
+
+test("A journey request saves Where you are, Launch date or both, and refuses one with neither", () => {
+	const journey = { answer: "existing", phase: 3 },
+		launch = { answer: "skip" };
+	for (const input of [{ journey }, { launch }, { journey, launch }])
+		assert.deepEqual(declareJourneyRequest.parse(envelope(input)).input, input);
+	assert.equal(declareJourneyRequest.safeParse(envelope({})).success, false);
+});
