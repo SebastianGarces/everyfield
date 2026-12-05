@@ -1,7 +1,6 @@
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import type { z } from "zod";
 import * as S from "./support.mts";
 import * as Q from "../../../packages/contracts/src/organizations/index.ts";
 import {
@@ -28,7 +27,8 @@ const invite = async (by: Identity, subject: Tenant | Identity, o: Tenant, email
 	Q.invitationResult.parse(
 		await S.call("associations.invite", by, S.command({ pair: pairOf(subject, o), recipientEmail: email })),
 	);
-const accept = async (i: z.infer<typeof Q.invitationResult>, by: Identity) => {
+type Invitation = ReturnType<typeof Q.invitationResult.parse>;
+const accept = async (i: Invitation, by: Identity) => {
 	const r = Q.acceptedInvitationResult.parse(
 		await S.call(
 			"associations.acceptInvitation",
@@ -39,7 +39,7 @@ const accept = async (i: z.infer<typeof Q.invitationResult>, by: Identity) => {
 	if (r.status !== "accepted") throw Error(r.status);
 	return r.relationship;
 };
-const withdraw = (i: z.infer<typeof Q.invitationResult>, by: Identity) =>
+const withdraw = (i: Invitation, by: Identity) =>
 	S.call("associations.revokeInvitation", by, S.command({ invitationId: i.invitationId }, i.revision));
 async function history(by: Identity, scope: object) {
 	const h = Q.relationshipHistoryResult.parse(await S.call("associations.getHistory", by, scope));
