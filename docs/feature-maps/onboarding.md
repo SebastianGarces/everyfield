@@ -123,7 +123,7 @@ agent-browser wait --url "**/signin?returnTo=%2Fonboarding"
 ```
 
 - **confirm-email**: heading "Confirm your email first"; button "I’ve confirmed it"; button "Send the link again". Not scripted: sign up on /register, sign in and open /onboarding before opening the confirmation link.
-- **org-name**: textbox "Church name". Not scripted: confirmed legacy sending church.
+- **org-name**: textbox "Church name". Not scripted: confirmed legacy church.
 - **mail-delayed**: text containing "Confirmation email is delayed.". Not scripted: sign up with an unconfirmed address and open /onboarding with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
 
 #### onboarding.setup#create-church
