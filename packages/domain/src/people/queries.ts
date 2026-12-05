@@ -441,7 +441,6 @@ const currentNames = (owner: string, v: SQL) =>
  WHEN jsonb_typeof(${v}->'guardian')='object' THEN jsonb_set(${v},'{guardian,displayName}',coalesce((SELECT to_jsonb(n.display_name)
  FROM person n WHERE n.id=(${v}#>>'{guardian,personId}')::uuid AND n.tenant_id=${sql.param(owner)}),'"A removed person"'))
  ELSE ${v} END`;
-const DEFAULT_KINDS: NonNullable<z.infer<typeof c.activityRequest>["kinds"]> = ["note", "activity", "follow_up"];
 export function activitiesJson(ctx: Context, personId: SQL, input: z.infer<typeof c.activityRequest>, gate: SQL) {
 	const records = sql`(coalesce(metadata->>'event'=ANY(${sql.param([...recordEvents])}),false) AND NOT ${adminRead(ctx)})`;
 	const moved = sql`(before_value->'stage' IS NOT NULL AND after_value->'stage' IS NOT NULL AND before_value->'stage'<>after_value->'stage')`;
@@ -462,7 +461,7 @@ export function activitiesJson(ctx: Context, personId: SQL, input: z.infer<typeo
       SELECT id,occurred_at,recorded_at,(SELECT actor_id FROM audit_event WHERE subject_id=contact_outcome.id ORDER BY recorded_at,id LIMIT 1),revision,notes,NULL,NULL,'follow_up','follow_up',contact_channel,NULL,NULL,obligation_id,outcome,NULL,NULL,NULL FROM contact_outcome WHERE plant_id=${sql.param(ctx.selected.id)} AND person_id=${personId} AND voided_at IS NULL
       UNION ALL
       SELECT g.id,coalesce(g.card_occurred_at,g.card_recorded_at),g.card_recorded_at,g.card_author_id,g.revision,NULL,NULL,NULL,'meeting','card',g.card_response,NULL,NULL,NULL,NULL,NULL,NULL,${meetingOf(sql`g.id`)} FROM participation g WHERE g.plant_id=${sql.param(ctx.selected.id)} AND g.person_id IN ${feed} AND g.card_response IS NOT NULL AND g.removed_at IS NULL AND ${adminRead(ctx)}
-    ) x WHERE ${gate} AND category=ANY(${sql.param(input.kinds ?? DEFAULT_KINDS)}) ORDER BY occurred_at DESC,id DESC LIMIT ${sql.param(input.limit + 1)} OFFSET ${sql.param((input.page - 1) * input.limit)}) a)`;
+    ) x WHERE ${gate} AND category=ANY(${sql.param(input.kinds ?? ["note", "activity", "follow_up"])}) ORDER BY occurred_at DESC,id DESC LIMIT ${sql.param(input.limit + 1)} OFFSET ${sql.param((input.page - 1) * input.limit)}) a)`;
 }
 export function activityFeed(ctx: Context, personId: string, input: z.infer<typeof c.activityRequest>, raw: unknown) {
 	const found = z.array(z.unknown()).parse(raw);

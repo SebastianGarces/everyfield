@@ -82,7 +82,7 @@ export function applyChange(v: PageView, change: Change): PageView {
 				...v,
 				guests:
 					v.guests?.map((g) =>
-						g.id === v.own?.guestId ? { ...g, rsvp: change.rsvp, rsvpSource: "own" as const, rsvpBy: null } : g,
+						g.id === v.own?.guestId ? { ...g, rsvp: change.rsvp, rsvpSource: "own" as const } : g,
 					) ?? null,
 				own: v.own ? { ...v.own, rsvp: change.rsvp } : null,
 			};
