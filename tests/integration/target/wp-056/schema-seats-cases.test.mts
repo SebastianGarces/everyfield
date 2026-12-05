@@ -57,11 +57,7 @@ test("AC:SCHEMA-002 one account accepts into P and Q at once and keeps one live 
 		failure(f.invitations.accept(P.recipient.session, intoP.claim)),
 		failure(f.invitations.accept(P.recipient.session, intoQ.claim)),
 	]);
-	assert.deepEqual(
-		[...outcomes].sort(),
-		["accepted", "already_seated"],
-		"one accept wins and the other is refused",
-	);
+	assert.deepEqual([...outcomes].sort(), ["accepted", "already_seated"], "one accept wins and the other is refused");
 	const [seat] = await f.admin
 		.select()
 		.from(t.seat)
