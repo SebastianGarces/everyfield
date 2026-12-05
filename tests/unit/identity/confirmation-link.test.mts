@@ -43,7 +43,11 @@ test("pressing Confirm email on a link another tab already used shows Already co
 });
 
 for (const [name, reply, says] of [
-	["sent", () => Response.json({ status: "accepted" }), `We sent a new link to ${EMAIL}. Open it to confirm your email.`],
+	[
+		"sent",
+		() => Response.json({ status: "accepted" }),
+		`We sent a new link to ${EMAIL}. Open it to confirm your email.`,
+	],
 	[
 		"delayed",
 		() => Response.json({ status: "accepted", mailDelayed: true }),
