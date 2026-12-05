@@ -606,8 +606,7 @@
 						},
 						{
 							"role": "button",
-							"name": "Sign out and continue as",
-							"match": "contains"
+							"name": "Sign out and switch accounts"
 						}
 					]
 				},

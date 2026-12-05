@@ -382,7 +382,7 @@ agent-browser find role heading text --name "This page is not available" --exact
 
 - **mail-delayed**: text containing "Confirmation email is delayed.". Not scripted: join from a seat invitation with an unconfirmed address with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
 - **expired**: heading "This invitation has expired"; text containing "the Owner of". Not scripted: as owner, invite an address from /settings/seats, move that invitation's created_at back 31 days in the app's database, then open its emailed link signed out or signed in.
-- **other-account**: heading "This invitation is for another email"; button containing "Sign out and continue as". Not scripted: as owner, invite an address from /settings/seats, then open its emailed link signed in as another account.
+- **other-account**: heading "This invitation is for another email"; button "Sign out and switch accounts". Not scripted: as owner, invite an address from /settings/seats, then open its emailed link signed in as another account.
 - **seated**: heading "Your account already has a seat"; text containing "one seat at a time". Not scripted: as owner, invite the address of an account that already holds a seat in another church, then open the emailed link signed in as that account.
 
 #### identity.invitation#accept

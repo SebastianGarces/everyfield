@@ -593,7 +593,7 @@ function OtherAccount({ description, proof, email }: { description: Description;
 			<Notice description={description} />
 			<AuthHeading title="This invitation is for another email">
 				It was sent to <b className="font-semibold break-all text-ink">{email}</b>, and you are signed in with a
-				different account. Sign in as {email} to accept it.
+				different account. Sign in with that email to accept it.
 			</AuthHeading>
 			<Button
 				variant="primary"
@@ -606,7 +606,7 @@ function OtherAccount({ description, proof, email }: { description: Description;
 					loadPage(PAGE);
 				}}
 			>
-				Sign out and continue as {email}
+				Sign out and switch accounts
 			</Button>
 			<Button asChild variant="ghost" className="mt-3 w-full">
 				<a href={AFTER_SIGN_IN}>Stay signed in</a>
