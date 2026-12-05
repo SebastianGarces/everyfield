@@ -3,7 +3,7 @@ import "server-only";
 import type { createNotificationService } from "@everyfield/domain/jobs";
 import { churchTime, dateText } from "@everyfield/contracts/common";
 
-export function dueText(due: ReminderSource["due"]): string {
+function dueText(due: ReminderSource["due"]): string {
 	if (due.kind === "undated") return "";
 	return due.kind === "timed" ? churchTime(due.at, due.zone) : dateText(due.date);
 }

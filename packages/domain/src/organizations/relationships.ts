@@ -73,7 +73,7 @@ async function discovered(
 		operationId: e.operationId,
 	};
 	writes.push(associationNotices(event));
-	await effects.association?.(tx, event, writes);
+	await effects.association?.(tx, event);
 }
 
 const DAY = 86400000;

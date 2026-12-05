@@ -16,8 +16,7 @@ const DISPLAY = "'DM Serif Display',Georgia,'Times New Roman',serif";
 const FOOTER = "Everyfield · church planting, one step at a time";
 const IGNORE = "If you did not request this, you can ignore this email.";
 const EXPIRY = `The link expires in ${counted(IDENTITY_LINK_SECONDS / 3600, "hour")}.`;
-export const SENDER_NAME = "Everyfield";
-export const mailSender = (address: string) => `${SENDER_NAME} <${address}>`;
+export const mailSender = (address: string) => `Everyfield <${address}>`;
 
 export type EmailLink = Readonly<{ label: string; url: string }>;
 export type EmailLayout = Readonly<{
@@ -84,7 +83,7 @@ export function emailText(m: EmailLayout): string {
 	].join("\n\n");
 }
 
-const email = (m: EmailLayout & { title: string }) => ({ subject: m.title, text: emailText(m), html: emailHtml(m) });
+const email = (m: EmailLayout) => ({ subject: m.title, text: emailText(m), html: emailHtml(m) });
 
 export function invitationTemplate(m: {
 	purpose: "seat_invitation" | "relationship_invitation";
@@ -176,7 +175,7 @@ export function protectedTemplate(input: { purpose: z.infer<typeof purpose>; url
 	});
 }
 
-export const SUPPORT_EMAIL = "hello@everyfield.app";
+const SUPPORT_EMAIL = "hello@everyfield.app";
 
 export function securityNoticeContent(action: "password_changed" | "email_changed", at: Date, zone: string) {
 	const when = churchTime(at, zone);
@@ -204,8 +203,7 @@ export function connectionRequestTemplate(m: {
 	expiresAt: string;
 	zone: string;
 }) {
-	const who =
-		m.kind === "discovery" || !m.person || m.person === m.sender ? m.sender : `${m.person} of ${m.sender}`;
+	const who = m.kind === "discovery" || !m.person || m.person === m.sender ? m.sender : `${m.person} of ${m.sender}`;
 	const subject =
 		m.kind === "discovery"
 			? `${m.sender} asks to connect with ${m.organization} on Everyfield`

@@ -171,7 +171,12 @@ export const choices = (a: Affiliation) =>
 		shared_findings: a.shared_findings,
 	}) satisfies z.output<typeof sharingChoices>;
 export const active = (a: Affiliation) => a.active;
-export type InvitationLetter = { kind: RelationshipPair["kind"]; person: string | null; organization: string; zone: string };
+export type InvitationLetter = {
+	kind: RelationshipPair["kind"];
+	person: string | null;
+	organization: string;
+	zone: string;
+};
 export async function invitationLetter(
 	tx: Pick<Transaction, "execute">,
 	session: string,
@@ -202,7 +207,7 @@ export interface OrganizationEffects {
 		writes: SQLWrapper[],
 	): Promise<void>;
 	invalidate(tx: Transaction, input: { owners: readonly Owner[]; sourceId: string; revision: string }): SQLWrapper;
-	association?(tx: Transaction, event: AssociationEvent, writes: SQLWrapper[]): Promise<void>;
+	association?(tx: Transaction, event: AssociationEvent): Promise<void>;
 }
 export type RelationshipNotice = {
 	eventId: string;
