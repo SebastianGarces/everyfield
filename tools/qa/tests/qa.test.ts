@@ -280,8 +280,10 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 			"IDENTITY_SECRET",
 			"LIFECYCLE_CLEANUP_DATABASE_URL",
 			"NOTIFICATION_OPT_OUT_KEYS",
+			"QA_PREVIEW_ID",
 		]);
 		assert.equal(env.IDENTITY_ORIGIN, url);
+		assert.equal(env.QA_PREVIEW_ID, id);
 		assert.equal(
 			env.FLAGS_SECRET,
 			undefined,
@@ -342,7 +344,7 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 			API_KEY,
 			readFileSync(join(s.state, "role-password"), "utf8"),
 			...Object.entries(env)
-				.filter(([k]) => k !== "IDENTITY_ORIGIN")
+				.filter(([k]) => k !== "IDENTITY_ORIGIN" && k !== "QA_PREVIEW_ID")
 				.map(([, v]) => v),
 		];
 		assert.ok(secrets.every((v) => v.length >= 16));
@@ -1272,7 +1274,7 @@ test("INV-qa-preview: --test-recipients sets EMAIL_TEST_RECIPIENTS on that one d
 		const line = `Real mail on this preview also reaches: ${ANA}, ${OTHER}. Ana Lee uses ${ANA} in both churches.`;
 		assert.ok(up.stderr.includes(line), up.stderr);
 		for (const [k, v] of Object.entries(env))
-			if (!["IDENTITY_ORIGIN", "EMAIL_TEST_RECIPIENTS"].includes(k)) assert.ok(!(up.stdout + up.stderr).includes(v), k);
+			if (!["IDENTITY_ORIGIN", "EMAIL_TEST_RECIPIENTS", "QA_PREVIEW_ID"].includes(k)) assert.ok(!(up.stdout + up.stderr).includes(v), k);
 		const stored = readFileSync(join(s.root, ".git/qa/previews.json"), "utf8");
 		assert.ok(!stored.includes("example."), stored);
 		assert.match(
@@ -1565,7 +1567,7 @@ test("INV-qa-stop: drive --run pushes STOP-P0 to every preview no exemption name
 		);
 		const wLog = join(s.root, `.git/qa/${w!.id}.cron.log`);
 		assert.match(
-			lines(wLog).at(-1)!,
+			lines(wLog).filter((l) => / stop pushed: /.test(l)).at(-1)!,
 			new RegExp(`stop pushed: writes refused at ${ET_TIME} \\(${run}/STOP-P0\\.md, raised ${ET_TIME}\\)$`),
 		);
 		assert.match(host.output(), new RegExp(`qa drive: ${ET_TIME} ${w!.id}: stop pushed: writes refused`));
@@ -1620,7 +1622,7 @@ test("INV-qa-stop: drive --run pushes STOP-P0 to every preview no exemption name
 		const lift = stopsOf(s.state, w!.secret)[2]!;
 		assert.equal(lift.stopped, false);
 		assert.ok(lift.at - lifted < 15_000);
-		assert.match(lines(wLog).at(-1)!, new RegExp(`lift pushed: writes open at ${ET_TIME} \\(no STOP-P0\\.md in ${run}\\)$`));
+		assert.match(lines(wLog).filter((l) => / lift pushed: /.test(l)).at(-1)!, new RegExp(`lift pushed: writes open at ${ET_TIME} \\(no STOP-P0\\.md in ${run}\\)$`));
 		assert.equal(s.hook("{}").stdout, "");
 		assert.equal(s.qa("list").stdout.split("\n")[0]!.split("  ").at(-1), "writes:open");
 
