@@ -130,9 +130,9 @@ if (fs.existsSync(path.join(S, "FAIL_SEED"))) {
 		at: Date.now(),
 		authorization: fs.readFileSync(a[a.indexOf("--header") + 1].slice(1), "utf8"),
 		body: JSON.parse(a[a.indexOf("--data") + 1]),
-	}) + "\n");
-	if (fs.existsSync(path.join(S, "STOP_404"))) { process.stdout.write("Not Found\nqa-cron-http:404\n"); process.exit(0); }
-	process.stdout.write('{"status":"ok"}\nqa-cron-http:200\n');
+	}) + "\\n");
+	if (fs.existsSync(path.join(S, "STOP_404"))) { process.stdout.write("Not Found\\nqa-cron-http:404\\n"); process.exit(0); }
+	process.stdout.write('{"status":"ok"}\\nqa-cron-http:200\\n');
 } else if (a[0] === "curl") {
 	// T-255: the scheduled-send driver. Record the target, the linked project and the Authorization header curl got.
 	const file = a[a.indexOf("--header") + 1].slice(1);
