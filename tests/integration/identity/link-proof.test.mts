@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { after, before, test } from "node:test";
 import { createRequire } from "node:module";
 import { closeDatabase } from "../../../packages/db/src/client.ts";
@@ -148,4 +149,79 @@ test("INV-proof-link: opening a reset or verify link writes nothing and leaves t
 		assert.deepEqual([kind, used.status, used.answer], [kind, 200, done]);
 		f.setIp(null);
 	}
+});
+
+const signedLink = (claims: Record<string, unknown>) => {
+	const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+	const body = `${part({ alg: "HS256" })}.${part(claims)}`;
+	return `${body}.${createHmac("sha256", f.previewSettings.IDENTITY_SECRET).update(body).digest("base64url")}`;
+};
+const expiredLink = (email: string) => {
+	const now = Math.floor(Date.now() / 1000);
+	return signedLink({ email, iat: now - 7200, exp: now - 3600 });
+};
+const writesFor = async (email: string) =>
+	(
+		await f.db.execute(
+			querySql`SELECT (SELECT count(*)::int FROM mail m JOIN account a ON a.id=m.tenant_id JOIN auth_user u ON u.id=a.auth_user_id WHERE u.email=${email}) AS mail,
+				(SELECT count(*)::int FROM audit_event) AS audits,
+				(SELECT updated_at FROM auth_user WHERE email=${email}) AS touched,
+				(SELECT email_verified FROM auth_user WHERE email=${email}) AS verified`,
+		)
+	).rows[0];
+
+test("INV-proof-link: a confirmation link used a second time answers already confirmed and writes nothing", async () => {
+	const email = "used-twice@example.test";
+	f.setIp("127.0.0.56");
+	assert.equal((await register(f, email)).status, 200);
+	const proof = await mailedProof(email, "send-verification-email", "Verify your email");
+	const kept = `ef-verify-proof=${encodeURIComponent(proof)}`;
+	assert.deepEqual(await f.service.verificationLink(proof), { status: "unused" });
+
+	const first = await post("verify-email", {}, kept);
+	assert.deepEqual([first.status, first.answer], [200, "email_verified"]);
+	await f.runDeliveryRequests();
+	await f.dispatch();
+	const afterFirst = await writesFor(email);
+	assert.equal(afterFirst?.verified, true);
+
+	assert.deepEqual(await f.service.verificationLink(proof), { status: "already_confirmed" });
+	const second = await post("verify-email", {}, kept);
+	assert.deepEqual(
+		[second.status, second.answer, second.cookies],
+		[200, "already_confirmed", ended("ef-verify-proof", "/verify-email")],
+	);
+	await f.runDeliveryRequests();
+	await f.dispatch();
+	assert.deepEqual(await writesFor(email), afterFirst);
+	f.setIp(null);
+});
+
+test("INV-proof-link: an expired confirmation link offers a resend only while the account is unconfirmed, and an unreadable link offers none", async () => {
+	const email = "expired-link@example.test";
+	f.setIp("127.0.0.57");
+	assert.equal((await register(f, email)).status, 200);
+	await f.runDeliveryRequests();
+	const expired = expiredLink(email);
+	assert.deepEqual(await f.service.verificationLink(expired), { status: "expired", email });
+	const refused = await post("verify-email", {}, `ef-verify-proof=${encodeURIComponent(expired)}`);
+	assert.deepEqual([refused.status, refused.answer], [400, "invalid_proof"]);
+	assert.equal((await writesFor(email))?.verified, false);
+
+	const fresh = await mailedProof(email, "send-verification-email", "Verify your email");
+	const confirmed = await post("verify-email", {}, `ef-verify-proof=${encodeURIComponent(fresh)}`);
+	assert.deepEqual([confirmed.status, confirmed.answer], [200, "email_verified"]);
+	assert.deepEqual(await f.service.verificationLink(expired), { status: "already_confirmed" });
+
+	const [head, body, signature] = fresh.split(".") as [string, string, string];
+	const tampered = `${head}.${body}.${signature.slice(0, -2)}${signature.endsWith("AA") ? "BB" : "AA"}`;
+	for (const unreadable of [
+		tampered,
+		fresh.slice(0, -10),
+		"not-a-link-value",
+		expiredLink("nobody-here@example.test"),
+		signedLink({ email, updateTo: "other@example.test", exp: Math.floor(Date.now() / 1000) + 600 }),
+	])
+		assert.deepEqual(await f.service.verificationLink(unreadable), { status: "unreadable" });
+	f.setIp(null);
 });

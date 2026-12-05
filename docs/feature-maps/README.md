@@ -38,7 +38,8 @@ flowchart LR
   end
   subgraph f5["evry"]
     f5s0["evry.panel"]
-    f5s1["evry.review"]
+    f5s1["evry.confirm-email"]
+    f5s2["evry.review"]
   end
   subgraph f6["feedback"]
     f6s0["feedback.dialog"]
@@ -176,7 +177,8 @@ flowchart LR
   f4s0 --> f4s3
   links -.-> f4s4
   f16s0 --> f5s0
-  f5s0 --> f5s1
+  f13s0 --> f5s1
+  f5s0 --> f5s2
   f3s0 --> f6s0
   links -.-> f6s1
   links -.-> f6s2
@@ -285,10 +287,10 @@ flowchart LR
 | [boundaries](boundaries.md) | [`apps/web/src/features/boundaries/feature-map.json`](../../apps/web/src/features/boundaries/feature-map.json) | 2 | 1 | 0 | 0 | 0 |
 | [communication](communication.md) | [`apps/web/src/features/communication/feature-map.json`](../../apps/web/src/features/communication/feature-map.json) | 4 | 5 | 10 | 8 | 0 |
 | [documents](documents.md) | [`apps/web/src/features/documents/feature-map.json`](../../apps/web/src/features/documents/feature-map.json) | 5 | 13 | 10 | 7 | 3 |
-| [evry](evry.md) | [`apps/web/src/features/evry/feature-map.json`](../../apps/web/src/features/evry/feature-map.json) | 2 | 17 | 8 | 2 | 2 |
+| [evry](evry.md) | [`apps/web/src/features/evry/feature-map.json`](../../apps/web/src/features/evry/feature-map.json) | 3 | 17 | 8 | 2 | 2 |
 | [feedback](feedback.md) | [`apps/web/src/features/feedback/feature-map.json`](../../apps/web/src/features/feedback/feature-map.json) | 3 | 5 | 4 | 3 | 0 |
 | [followups](followups.md) | [`apps/web/src/features/followups/feature-map.json`](../../apps/web/src/features/followups/feature-map.json) | 2 | 3 | 6 | 3 | 1 |
-| [identity](identity.md) | [`apps/web/src/features/identity/feature-map.json`](../../apps/web/src/features/identity/feature-map.json) | 9 | 12 | 16 | 4 | 1 |
+| [identity](identity.md) | [`apps/web/src/features/identity/feature-map.json`](../../apps/web/src/features/identity/feature-map.json) | 9 | 12 | 18 | 4 | 1 |
 | [intelligence](intelligence.md) | [`apps/web/src/features/intelligence/feature-map.json`](../../apps/web/src/features/intelligence/feature-map.json) | 4 | 5 | 5 | 2 | 1 |
 | [launch](launch.md) | [`apps/web/src/features/launch/feature-map.json`](../../apps/web/src/features/launch/feature-map.json) | 3 | 2 | 6 | 5 | 0 |
 | [meetings](meetings.md) | [`apps/web/src/features/meetings/feature-map.json`](../../apps/web/src/features/meetings/feature-map.json) | 4 | 7 | 10 | 4 | 4 |

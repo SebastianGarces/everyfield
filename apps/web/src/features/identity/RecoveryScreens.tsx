@@ -277,7 +277,12 @@ function ExpiredLink({ email }: { email: string | null }) {
 					<FormMessage tone="error">
 						{resend.status === "failed" ? `The link to ${address} was not sent. ${resend.message}` : null}
 					</FormMessage>
-					<Button variant="primary" loading={resend.status === "sending"} onClick={() => void send()} className="w-full">
+					<Button
+						variant="primary"
+						loading={resend.status === "sending"}
+						onClick={() => void send()}
+						className="w-full"
+					>
 						Send the link again
 					</Button>
 				</>

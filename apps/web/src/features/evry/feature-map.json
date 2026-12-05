@@ -272,6 +272,44 @@
 			]
 		},
 		{
+			"id": "evry.confirm-email",
+			"says": "Ask Evry for an account whose email is not confirmed: instead of a chat, the panel says to confirm the email first, names the address and says to open the emailed link. Once the email is confirmed, Ask Evry opens the usual panel.",
+			"routes": [],
+			"reach": [
+				{
+					"from": "onboarding.setup",
+					"persona": "signup",
+					"path": [
+						{
+							"click": {
+								"role": "button",
+								"name": "Ask Evry"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"signup": "read",
+				"visitor": "none"
+			},
+			"states": [
+				{
+					"id": "confirm-email-first",
+					"reach": {
+						"manual": "sign up a new account at /register, leave the confirmation email unopened, sign in and select Ask Evry (the signup persona's email is already confirmed, so it sees the usual panel)"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Confirm your email first"
+						}
+					]
+				}
+			],
+			"behaviors": []
+		},
+		{
 			"id": "evry.review",
 			"says": "A change Evry prepared, shown in the panel as Review before saving with the exact old and new values: Approve runs it once, Revise replaces it, Cancel ends it. Nothing changes until you approve.",
 			"routes": [],

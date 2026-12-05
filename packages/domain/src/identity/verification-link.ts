@@ -7,7 +7,7 @@ import "server-only";
 import { z } from "zod";
 
 const header = z.object({ alg: z.literal("HS256") });
-const claims = z.object({ email: z.email(), exp: z.number(), updateTo: z.undefined() });
+const claims = z.object({ email: z.email(), exp: z.number(), updateTo: z.never().optional() });
 
 function decoded(part: string): unknown {
 	try {
