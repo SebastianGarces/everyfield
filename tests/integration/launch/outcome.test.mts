@@ -194,11 +194,11 @@ test("AC:LAUNCH46-001 AC:CASE-LCH-006 Launch Sunday held on Oct 11 sits beside t
 	refused(await record(c.owner, { actualDate: "2026-10-11" }, p.revision), "conflict");
 });
 
-test("a launch with no date or a postponement refuses an outcome, with nothing written, and a scheduled launch records a held date before or on its planned date", async () => {
-	const early = async (c: Church) => {
+test("a launch with no date, a postponement or a planned date still ahead refuses an outcome with nothing written; it records from the planned date, and a launch held early moves its date first", async () => {
+	const early = async (c: Church, actualDate = "2026-10-11") => {
 		const p = await plan(c.owner);
 		const before = await footprint(c.w);
-		const error = refused(await record(c.owner, { actualDate: "2026-10-11", attendance: 40 }, p.revision), "not_ready");
+		const error = refused(await record(c.owner, { actualDate, attendance: 40 }, p.revision), "not_ready");
 		assert.deepEqual(error.details, { needs: "launch_sunday" });
 		assert.deepEqual(await footprint(c.w), before);
 		assert.equal((await plan(c.owner)).outcome, null);
@@ -215,19 +215,31 @@ test("a launch with no date or a postponement refuses an outcome, with nothing w
 	await early(postponed);
 
 	const ahead = await church({ planned: "2026-10-13" });
-	refused(
-		await record(ahead.owner, { actualDate: "2026-10-13" }, (await plan(ahead.owner)).revision),
-		"invalid_outcome",
+	await early(ahead);
+	await early(ahead, "2026-10-12");
+	const farAhead = await church({ planned: "2026-11-20" });
+	await early(farAhead);
+
+	ok(
+		await writer.schedule(f.db, ahead.owner.actor, {
+			requestKey: key(),
+			expectedRevision: (await plan(ahead.owner)).launch!.revision,
+			input: { date: "2026-10-11", reason: "We launched two days early." },
+		}),
 	);
 	const held = ok(
 		await record(ahead.owner, { actualDate: "2026-10-11", attendance: 40 }, (await plan(ahead.owner)).revision),
 	).plan;
 	assert.deepEqual(
 		[held.launch!.status, held.launch!.targetDate, held.outcome!.actualDate],
-		["completed", "2026-10-13", "2026-10-11"],
+		["completed", "2026-10-11", "2026-10-11"],
 	);
 
 	const today = await church({ planned: "2026-10-12" });
+	refused(
+		await record(today.owner, { actualDate: "2026-10-13" }, (await plan(today.owner)).revision),
+		"invalid_outcome",
+	);
 	const p = ok(
 		await record(today.owner, { actualDate: "2026-10-12", attendance: 40 }, (await plan(today.owner)).revision),
 	).plan;

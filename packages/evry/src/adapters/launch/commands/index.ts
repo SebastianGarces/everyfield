@@ -198,9 +198,13 @@ export const recordOutcome = launchWrite({
 					};
 		const refusal = plan.outcome
 			? "Launch Sunday is already recorded. Ask Evry to correct it on a review card, or correct it on the Launch plan."
-			: !checked.ok
-				? OUTCOME_REFUSAL[checked.problem]
-				: null;
+			: !c.outcomeRecordable(plan.launch, plan.today)
+				? planned && plan.launch?.status === "scheduled"
+					? `Launch Sunday can be recorded from its planned date, ${dayText(planned, { weekday: "short" })}. If it was held earlier, move the planned date first.`
+					: "Schedule Launch Sunday before recording what happened."
+				: !checked.ok
+					? OUTCOME_REFUSAL[checked.problem]
+					: null;
 		const changes: Change[] = [
 			{ field: "actualDate", before: null, after: dayText(actualDate, { weekday: "short" }) },
 			{ field: "attendance", before: null, after: input.attendance },
