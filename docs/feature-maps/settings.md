@@ -328,6 +328,7 @@ agent-browser find role button text --name "Choose file" --exact
 The pages outside the app that a deletion request or an email-change link opens.
 
 - Routes: `/account-deletion`, `/workspace-deletion`, `/organization-deletion`, `/confirm-email`
+- Endpoints: `/organization-deletion/read`
 - Personas: `visitor` write, `owner` write
 - Catalog: IDN-007, IDN-026
 

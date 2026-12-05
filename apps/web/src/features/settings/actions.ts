@@ -202,10 +202,6 @@ export async function openOrganizationDeletion(request: unknown): Promise<Reply<
 	return openRestrictedDeletion("organization", request);
 }
 
-export async function getOrganizationDeletionStatus(): Promise<Reply<DeletionStatus>> {
-	return restrictedStatus("organization");
-}
-
 export async function cancelOrganizationDeletion(expectedRevision: string): Promise<Reply<DeletionStatus>> {
 	return cancelRestrictedDeletion("organization", expectedRevision);
 }

@@ -585,6 +585,7 @@
 			"id": "settings.restricted",
 			"says": "The pages outside the app that a deletion request or an email-change link opens.",
 			"routes": ["/account-deletion", "/workspace-deletion", "/organization-deletion", "/confirm-email"],
+			"endpoints": ["/organization-deletion/read"],
 			"catalog": ["IDN-007", "IDN-026"],
 			"reach": [
 				{

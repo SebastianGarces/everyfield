@@ -1,6 +1,7 @@
 "use client";
 
-import { cancelOrganizationDeletion, getOrganizationDeletionStatus, openOrganizationDeletion } from "../actions";
+import { cancelOrganizationDeletion, openOrganizationDeletion } from "../actions";
+import { getOrganizationDeletionStatus } from "../fetch";
 import type { DeletionPort, DeletionStatus, Reply } from "../port";
 import { useBrowserZone } from "@everyfield/ui/foundations";
 import { DeletionStatusScreen } from "./DeletionStatusScreen";
