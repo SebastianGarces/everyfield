@@ -213,7 +213,7 @@ export function connectionRequestTemplate(m: {
 	const lead =
 		m.kind === "discovery"
 			? `${m.sender} is exploring church planting on Everyfield and asks to connect their Discovery account with ${m.organization}.`
-			: `${who} asks to connect ${m.sender} with ${m.organization} on Everyfield.`;
+			: `${m.sender} is ${m.kind === "plant" ? "a church plant" : "a sending church"} that uses Everyfield to plan and track its work.`;
 	return email({
 		title: subject,
 		paragraphs: [

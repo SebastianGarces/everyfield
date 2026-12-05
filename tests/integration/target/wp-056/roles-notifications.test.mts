@@ -1,7 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { localChurchTime } from "../../../../packages/contracts/src/common/index.ts";
+import { dateText, localChurchTime } from "../../../../packages/contracts/src/common/index.ts";
 import { sql } from "../../../../packages/db/src/query.ts";
 import { authorizeDigestMail, createDigestWorker, planDigests } from "../../../../packages/domain/src/jobs/digest.ts";
 import { authorizeNoticeMail, authorizeNotificationMail } from "../../../../packages/domain/src/jobs/notice-mail.ts";
@@ -18,8 +18,11 @@ const PLANNING = [
 ];
 const APPROVED = ["Connection approved: Grace Austin", "Grace Austin is now connected with your church."];
 const SHARING = ["Sharing changed: Grace Austin", "What your church shares with Grace Austin changed."];
-const due = (title: string) => [`Task due: ${title}`, `"${title}" is assigned to you in Everyfield.`];
-const overdue = (title: string) => [`Task overdue: ${title}`, `"${title}" is assigned to you in Everyfield.`];
+const due = (title: string) => [`Task due: ${title}`, `Due ${dateText(FUTURE)}. "${title}" is assigned to you.`];
+const overdue = (title: string) => [
+	`Task overdue: ${title}`,
+	`Overdue since ${dateText(FUTURE)}. "${title}" is assigned to you.`,
+];
 const RELATIONSHIP = [APPROVED, SHARING, SHARING, SHARING, SHARING];
 
 const NOTICES: Record<Role, string[][]> = {
@@ -110,17 +113,11 @@ test("INV-roles: the mail rendered for each role holds exactly its own notices a
 		const digest = DIGESTS[role];
 		const emailed =
 			digest && EMAILED_DIGEST[role]
-				? [
-						[
-							digest.title,
-							[digest.title, "", ...digest.lines, "", "Open Everyfield: https://everyfield.test/notifications"].join(
-								"\n",
-							),
-						],
-					]
+				? [[digest.title, digest.lines.join("\n")]]
 				: [];
+		const body = (text: string) => text.slice(text.indexOf("\n\n") + 2, text.indexOf("\n\n--\n"));
 		assert.deepEqual(
-			sorted(w.sentMail.filter((m) => m.to === w.people[role].email).map((m) => [m.subject, m.text])),
+			sorted(w.sentMail.filter((m) => m.to === w.people[role].email).map((m) => [m.subject, body(m.text)])),
 			sorted([...NOTICES[role], ...emailed]),
 			role,
 		);

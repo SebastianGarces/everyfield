@@ -84,7 +84,7 @@ function Choice({
 
 	return (
 		<Shell>
-			<Header>
+			<Header label={preferences ? "Email preferences" : "Unsubscribe"}>
 				{done?.kind === "on"
 					? `You will get email from ${church} again`
 					: done
@@ -144,12 +144,12 @@ function Shell({ children }: { children: ReactNode }) {
 	);
 }
 
-function Header({ children }: { children: ReactNode }) {
+function Header({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<header className="bg-ink-fixed px-6 pt-14 pb-7 text-cream max-app-sm:pt-12">
 			<LogoMark className="h-8 w-8 text-green-500" />
 			<h1 className="mt-5 font-display text-[26px] leading-[1.15] tracking-[-0.02em] text-balance">{children}</h1>
-			<p className="mt-1.5 text-sm text-cream/75">Unsubscribe</p>
+			<p className="mt-1.5 text-sm text-cream/75">{label}</p>
 		</header>
 	);
 }

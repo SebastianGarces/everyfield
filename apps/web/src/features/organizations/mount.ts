@@ -51,7 +51,17 @@ function organizationMail(v: ServerConfig, transport?: MailTransport) {
 		from: v.IDENTITY_MAIL_FROM,
 		origin: v.IDENTITY_ORIGIN,
 		authorize: async (_tx, mail) =>
-			new Set(mail.filter((m) => m.purpose === "relationship_invitation" && m.recipient === null).map((m) => m.id)),
+			new Set(
+				mail
+					.filter(
+						(m) =>
+							(m.purpose === "relationship_invitation" && m.recipient === null) ||
+							(m.purpose === "discovery_receipt" &&
+								m.recipient === m.tenant &&
+								m.logicalKey.startsWith("association/")),
+					)
+					.map((m) => m.id),
+			),
 		transport,
 	});
 }

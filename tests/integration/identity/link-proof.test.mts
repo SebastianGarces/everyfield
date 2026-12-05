@@ -51,7 +51,7 @@ async function mailedLink(email: string, request: string, subject: string) {
 	await f.dispatch();
 	const mail = f.effects.filter((v) => v.to === email && v.text.startsWith(subject)).at(-1);
 	assert.ok(mail);
-	return new URL(mail.text.split("\n")[2]!);
+	return new URL(mail.text.match(/https?:\/\/\S+/)?.[0]!);
 }
 
 async function mailedProof(email: string, request: string, subject: string) {

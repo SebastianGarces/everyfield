@@ -104,7 +104,6 @@ const parseKey = (key: string) => {
 };
 
 export function createDigestWorker(config: { mail: ReturnType<typeof createMailService>; origin: string }) {
-	const origin = new URL(config.origin).origin;
 
 	async function deliver(tx: Transaction, claim: Claim, asOf: string) {
 		if (!(await lockClaim(tx, claim))) return "lost" as const;
@@ -187,14 +186,10 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 							eligibleAt: new Date().toISOString(),
 							content: {
 								subject: text.title,
-								text: [
-									text.title,
-									"",
-									...text.lines,
-									"",
-									...(upNext ? [`Open Up next: ${origin}${UP_NEXT_PATH}`] : []),
-									`Open Everyfield: ${origin}/notifications`,
-								].join("\n"),
+								text: text.lines.join("\n"),
+								action: upNext
+									? { label: "Open Up next", href: UP_NEXT_PATH }
+									: { label: "Open notifications", href: "/notifications" },
 							},
 						},
 					]
