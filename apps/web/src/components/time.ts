@@ -1,3 +1,5 @@
+import { localDateTime, resolveCalendar, timeZone } from "@everyfield/contracts/common";
+
 const zoneCache = new Map<string, string>();
 
 export function zoneLabel(zone: string): string {
@@ -102,4 +104,12 @@ export function localInputAt(instant: number, zone: string): string {
 	}).formatToParts(new Date(instant));
 	const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
 	return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+export function instantOfInput(value: string, zone: string): Date | null {
+	const wall = localDateTime.safeParse(`${value}:00`);
+	const church = timeZone.safeParse(zone);
+	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) || !wall.success || !church.success) return null;
+	const resolved = resolveCalendar(wall.data, church.data, "automatic");
+	return resolved.kind === "resolved" ? new Date(resolved.occurrence.instant) : null;
 }

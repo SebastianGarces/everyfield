@@ -12,6 +12,7 @@ import {
 } from "@everyfield/ui/controls";
 import { Avatar, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon, useFocusRequest, useMinuteClock } from "@everyfield/ui/foundations";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { useState } from "react";
 import { dueText, lacksOwner, ownerText } from "../tasks/model.ts";
 import { AssignMenu, dutyFrom } from "./duties.tsx";
@@ -54,12 +55,13 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 		? task.followUpOwners
 		: task.assignees.map((a) => ({ ...a, eligible: true, reason: null }));
 	const now = useMinuteClock();
+	const zone = useChurchZone();
 	const left48 =
 		now !== null && obligation?.kind === "first_vision_follow_up" && open ? windowAt(obligation.origin.at, now) : null;
 	const due = dueText(task.due);
 
 	async function submit() {
-		const parsed = outcomeInput(draft, { completable: open, now: new Date() });
+		const parsed = outcomeInput(draft, { completable: open, now: new Date(), zone });
 		if (!parsed.ok) {
 			setErrors(parsed.errors);
 			refuseProblem();

@@ -1,6 +1,6 @@
 "use client";
 
-import { counted } from "@everyfield/contracts/common";
+import { counted, zoneAbbr } from "@everyfield/contracts/common";
 import { Clock01Icon } from "@hugeicons/core-free-icons";
 import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@everyfield/ui/controls";
 import { useState } from "react";
@@ -120,20 +120,36 @@ export function PlantTimezoneDialog({
 	);
 }
 
+const shown = (instant: string, zone: string) => `${formatInstant(instant, zone)} ${zoneAbbr(zone, instant)}`;
+
 function PreviewList({ preview, oldZone }: { preview: PlantTimezonePreview; oldZone: string }) {
+	const kept = (kind: PlantTimezonePreview["kept"][number]["kind"]) =>
+		preview.kept.filter((k) => k.kind === kind).map((k) => ({ id: k.id, before: k.at, after: k.at }));
 	const groups = [
-		{ title: "Meetings", rows: preview.meetings },
+		{ title: "Meetings", rows: [...preview.meetings, ...kept("meeting")] },
+		{ title: "Scheduled messages", rows: kept("message") },
+		{ title: "Tasks and follow-ups", rows: kept("task") },
 		{ title: "Digests", rows: preview.digests },
 		{ title: "Reminders", rows: preview.reminders },
 	];
-	const total = groups.reduce((n, g) => n + g.rows.length, 0);
+	const moved = preview.meetings.length + preview.digests.length + preview.reminders.length;
+	const summary =
+		moved + preview.kept.length === 0
+			? "No future meetings, messages, tasks, digests or reminders change."
+			: [
+					preview.kept.length > 0
+						? `${counted(preview.kept.length, "planned time keeps its moment", "planned times keep their moment")} and shows in the new zone.`
+						: null,
+					moved > 0
+						? `${counted(moved, "repeating time keeps", "repeating times keep")} the same clock time in the new zone.`
+						: null,
+				]
+					.filter(Boolean)
+					.join(" ");
 	return (
 		<section aria-label="What changes" className="flex flex-col gap-4 rounded-md bg-surface px-5 py-4">
 			<p className="text-ink">
-				{total === 0
-					? "No future meetings, digests or reminders move."
-					: `${counted(total, "future time keeps", "future times keep")} the same clock time in the new zone.`}{" "}
-				<span className="text-text-2">Past times and one-time appointments do not change.</span>
+				{summary} <span className="text-text-2">Past times do not change.</span>
 			</p>
 			{groups
 				.filter((g) => g.rows.length > 0)
@@ -144,9 +160,9 @@ function PreviewList({ preview, oldZone }: { preview: PlantTimezonePreview; oldZ
 						</h3>
 						<ul className="mt-1.5 flex flex-col gap-1 text-sm text-text-2">
 							{g.rows.slice(0, 5).map((row) => (
-								<li key={row.id} className="num font-title">
-									{formatInstant(row.before, oldZone, true)} <span aria-hidden="true">→</span>
-									<span className="sr-only">becomes</span> {formatInstant(row.after, preview.newZone, true)}
+								<li key={`${row.id}-${row.before}`} className="num font-title">
+									{shown(row.before, oldZone)} <span aria-hidden="true">→</span>
+									<span className="sr-only">becomes</span> {shown(row.after, preview.newZone)}
 								</li>
 							))}
 							{g.rows.length > 5 ? <li className="text-text-3">and {g.rows.length - 5} more</li> : null}
@@ -173,9 +189,7 @@ function PreviewList({ preview, oldZone }: { preview: PlantTimezonePreview; oldZ
 					))}
 				</ul>
 			) : null}
-			<p className="text-xs text-text-3">
-				This preview is valid until {formatInstant(preview.expiresAt, preview.newZone)}.
-			</p>
+			<p className="text-xs text-text-3">This preview is valid until {shown(preview.expiresAt, oldZone)}.</p>
 		</section>
 	);
 }

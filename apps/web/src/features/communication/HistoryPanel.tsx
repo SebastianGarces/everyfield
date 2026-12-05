@@ -1,13 +1,15 @@
 "use client";
-import { counted, lost } from "@everyfield/contracts/common";
+import { counted, lost, zoneAbbr } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import { Mail01Icon } from "@hugeicons/core-free-icons";
 import { Alert, Button, ConfirmDialog, EmptyState, Field, Input, RowButton, Select } from "@everyfield/ui/controls";
 import { TonePill, type PillTone } from "@everyfield/ui/display";
-import { useViewerNow, useViewerZone } from "@everyfield/ui/foundations";
+import { useViewerNow } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { currentAddress } from "../../components/location.ts";
+import { instantOfInput } from "../../components/time.ts";
 import { createRead, useRead } from "../../components/read.tsx";
 import { useLocalStore, useStore } from "../../components/store.ts";
 import {
@@ -329,8 +331,8 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 	const [when_, setWhen] = useState("");
 	const [error, setError] = useState<string | undefined>();
 	const now = useViewerNow();
-	const zone = useViewerZone();
-	const bounds = now === null || zone === null ? null : windowBounds(now, zone);
+	const zone = useChurchZone();
+	const bounds = now === null ? null : windowBounds(now, zone);
 	const busy = actions.pending !== null;
 	const state = view.totals.state;
 	const status = heldStatus(view, when);
@@ -381,7 +383,11 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 			</div>
 			{(held && state !== "held") || state === "not_scheduled" ? (
 				<div className="flex flex-wrap items-end gap-3">
-					<Field label="Change send time" hint="From now through the next 30 days." error={error}>
+					<Field
+						label={`Change send time (${zoneAbbr(zone, new Date(now ?? 0))})`}
+						hint="In church time, from now through the next 30 days."
+						error={error}
+					>
 						<Input
 							type="datetime-local"
 							value={when_}
@@ -394,7 +400,7 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 						/>
 					</Field>
 					{action("reschedule", "Change send time", () => {
-						const at = when_ ? new Date(when_) : null;
+						const at = instantOfInput(when_, zone);
 						if (!at || !insideWindow(at)) {
 							setError("Choose a send time from now through the next 30 days.");
 							return;

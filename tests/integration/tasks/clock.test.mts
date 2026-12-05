@@ -82,6 +82,18 @@ const series = async (task: { id: string }) => ({
 	)[0]!.n,
 });
 
+const wallIn = (zone: string, at: string) =>
+	new Intl.DateTimeFormat("sv-SE", {
+		timeZone: zone,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+		hourCycle: "h23",
+	}).format(new Date(at));
+
 test("AC:TARGET-TSK-007 completing an occurrence adds exactly one next task on the rule's date with a fresh checklist, and a retry adds nothing", async () => {
 	type Case = {
 		on: string;
@@ -634,7 +646,7 @@ test("AC:TARGET-TSK-014 a task handed to another account and moved to a clock-ch
 	await changeZone("America/Chicago");
 });
 
-test("AC:TARGET-TSK-018 an entered time in the spring gap or the autumn fold needs a choice, days end at the church's next midnight, and a zone change leaves dates, fixed appointments and delivered reminders alone", async () => {
+test("AC:TARGET-TSK-018 an entered time in the spring gap or the autumn fold needs a choice, days end at the church's next midnight, and a zone change keeps dates, fixed appointment instants and delivered reminders", async () => {
 	await w.at(NOW);
 	const entered = (local: string, offsetSeconds?: number) =>
 		w.write(w.adminActor, "create", {
@@ -727,19 +739,28 @@ test("AC:TARGET-TSK-018 an entered time in the spring gap or the autumn fold nee
 			.sort(),
 		["2026-10-14", "2026-11-01"],
 	);
-	assert.deepEqual(await tasks(), kept);
+	assert.deepEqual(
+		await tasks(),
+		kept.map((r) => {
+			const row = r.row as { due_kind: string; due_at: string; status: string; deleted_at: string | null };
+			if (row.due_kind !== "timed" || row.deleted_at || ["complete", "no_longer_needed"].includes(row.status)) return r;
+			const [date, time] = wallIn("Pacific/Auckland", row.due_at).split(" ");
+			return { row: { ...row, due_date: date, due_time: time, timezone: "Pacific/Auckland" } };
+		}),
+		"open timed tasks read in the new zone at the same instant; date-only tasks keep their dates",
+	);
 	assert.deepEqual(
 		await w.rows(sql`SELECT timezone,local_date::text,local_time::text,
 			starts_at='2026-11-10T16:00:00Z'::timestamptz AS fixed FROM meeting WHERE id=${meeting}`),
-		[{ timezone: "America/Chicago", local_date: "2026-11-10", local_time: "10:00:00", fixed: true }],
+		[{ timezone: "Pacific/Auckland", local_date: "2026-11-11", local_time: "05:00:00", fixed: true }],
 	);
 	const one = await get(timed.id);
 	assert.deepEqual(one.due, {
 		kind: "resolved_instant",
-		local: "2026-11-01T01:30:00",
-		zone: "America/Chicago",
+		local: "2026-11-01T20:30:00",
+		zone: "Pacific/Auckland",
 		instant: "2026-11-01T07:30:00.000Z",
-		offsetSeconds: -21600,
+		offsetSeconds: 46800,
 	});
 	assert.deepEqual(
 		[

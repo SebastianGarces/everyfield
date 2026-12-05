@@ -72,12 +72,37 @@ const datedTasks = (tx: Tx, plant: string, gate: SQL = sql`true`) =>
 		.orderBy(asc(t.task.id))
 		.for("share");
 const datedTask = z.object({ id: z.string(), date: z.string().nullable(), revision: z.string() });
+const utc = (column: SQL) => sql`to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+const keptList = (rows: SQL) => sql`(SELECT coalesce(jsonb_agg(to_jsonb(k) ORDER BY k.at,k.id),'[]') FROM (${rows}) k)`;
+const keptSources = (plant: string, asOf: SQL, gate: SQL = sql`true`) =>
+	sql`jsonb_build_object(
+		'meetings',${keptList(sql`SELECT m.id,${utc(sql`m.starts_at`)} AS at,m.revision::text AS revision FROM meeting m
+			WHERE m.plant_id=${plant}::uuid AND m.retired_at IS NULL AND m.status<>'completed' AND m.starts_at>${asOf} AND ${gate} FOR SHARE`)},
+		'tasks',${keptList(sql`SELECT t.id,${utc(sql`t.due_at`)} AS at,t.revision::text AS revision FROM task t
+			WHERE t.plant_id=${plant}::uuid AND t.due_kind='timed' AND t.deleted_at IS NULL
+				AND t.status NOT IN ('complete','no_longer_needed') AND ${gate} FOR SHARE`)},
+		'messages',${keptList(sql`SELECT m.communication_id AS id,${utc(sql`min(m.scheduled_at)`)} AS at FROM mail m
+			WHERE m.tenant_id=${plant}::uuid AND m.purpose='communication' AND m.state='scheduled' AND m.communication_id IS NOT NULL
+				AND m.scheduled_at>${asOf} AND ${gate} GROUP BY m.communication_id`)})`;
+const keptRow = z.object({ id: z.string(), at: z.string(), revision: z.string() });
+const keptSet = z.object({
+	meetings: z.array(keptRow),
+	tasks: z.array(keptRow),
+	messages: z.array(keptRow.omit({ revision: true })),
+});
+type Kept = z.infer<typeof keptSet>;
 const reminderDays = (due: string) =>
 	[
 		["due", due],
 		["overdue", addCivilDays(localDate.parse(due), 1)],
 	] as const;
-function schedule(plant: typeof t.plant.$inferSelect, zone: string, asOf: string, tasks: z.infer<typeof datedTask>[]) {
+function schedule(
+	plant: typeof t.plant.$inferSelect,
+	zone: string,
+	asOf: string,
+	tasks: z.infer<typeof datedTask>[],
+	held: Kept,
+) {
 	const reminders = [];
 	const preservedTaskDates = [];
 	const warnings = new Set<"dst_fold_earlier" | "dst_gap_shifted" | "more_results">();
@@ -111,11 +136,21 @@ function schedule(plant: typeof t.plant.$inferSelect, zone: string, asOf: string
 			}
 		}
 	}
-	const bounded = (tasks.length > 50 || plant.digest_cadence !== "off") && zone !== plant.timezone;
+	const kept = (
+		[
+			["meeting", held.meetings],
+			["task", held.tasks],
+			["message", held.messages],
+		] as const
+	).flatMap(([kind, rows]) => rows.slice(0, 100).map((r) => ({ id: r.id, kind, at: r.at })));
+	const many = [held.meetings, held.tasks, held.messages].some((rows) => rows.length > 100);
+	const bounded = (tasks.length > 50 || many || plant.digest_cadence !== "off") && zone !== plant.timezone;
 	if (bounded) warnings.add("more_results");
 	return {
 		sources: hash({
 			tasks,
+			meetings: held.meetings,
+			timed: held.tasks,
 			plant: {
 				revision: plant.revision,
 				timeZone: plant.timezone,
@@ -127,6 +162,7 @@ function schedule(plant: typeof t.plant.$inferSelect, zone: string, asOf: string
 		meetings: [],
 		reminders,
 		digests,
+		kept: zone === plant.timezone ? [] : kept,
 		preservedTaskDates,
 		completeness: bounded ? ("bounded" as const) : ("complete" as const),
 		warnings: [...warnings],
@@ -152,6 +188,20 @@ function movedReminders(plant: string, zone: string, at: string, tasks: z.infer<
 			JOIN mail m ON m.notice_id=n.id WHERE j.id=m.job_id AND j.state='ready'`,
 	];
 }
+function relabeled(plant: string, zone: string, held: Kept): SQL[] {
+	const at = (column: string) => sql`(${sql.identifier(column)} AT TIME ZONE ${zone})`;
+	const move = (name: "meeting" | "task", rows: { id: string }[], wall: SQL): SQL[] =>
+		rows.length
+			? [
+					sql`UPDATE ${sql.identifier(name)} SET timezone=${zone},${wall}
+						WHERE plant_id=${plant}::uuid AND id=ANY(${sql.param(rows.map((r) => r.id))}::uuid[])`,
+				]
+			: [];
+	return [
+		...move("meeting", held.meetings, sql`local_date=${at("starts_at")}::date,local_time=${at("starts_at")}::time`),
+		...move("task", held.tasks, sql`due_date=${at("due_at")}::date,due_time=${at("due_at")}::time`),
+	];
+}
 async function readClock(tx: Tx, id: string, clock?: Clock) {
 	if (clock) return { at: new Date(clock.now()) };
 	const [row] = await tx.select({ at: now }).from(t.account).where(eq(t.account.id, id));
@@ -174,7 +224,22 @@ export function timezoneOperations(
 				const asOf = clock.at.toISOString(),
 					expiresAt = new Date(clock.at.getTime() + 15 * 60_000).toISOString(),
 					previewId = randomUUID();
-				const plan = schedule(a.plant, newZone, asOf, await datedTasks(s, a.plant.id));
+				const tasks = s.$with("timezone_tasks").as(datedTasks(s, a.plant.id));
+				const [sources] = await s
+					.with(tasks)
+					.select({
+						tasks: sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('id',${tasks.id},'date',${tasks.date},'revision',${tasks.revision}::text) ORDER BY ${tasks.id}),'[]') FROM ${tasks})`,
+						kept: keptSources(a.plant.id, sql`${asOf}::timestamptz`),
+					})
+					.from(t.plant)
+					.where(eq(t.plant.id, a.plant.id));
+				const plan = schedule(
+					a.plant,
+					newZone,
+					asOf,
+					z.array(datedTask).parse(sources?.tasks),
+					keptSet.parse(sources?.kept),
+				);
 				const value = q.plantTimezonePreview.parse({
 					previewId,
 					plant: v.plant,
@@ -186,6 +251,7 @@ export function timezoneOperations(
 					meetings: plan.meetings,
 					reminders: plan.reminders,
 					digests: plan.digests,
+					kept: plan.kept,
 					preservedTaskDates: plan.preservedTaskDates,
 					completeness: plan.completeness,
 					warnings: plan.warnings,
@@ -230,6 +296,11 @@ export function timezoneOperations(
 						saved: alias(t.settings_preview, "timezone_preview"),
 						at: now,
 						tasks: sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('id',${tasks.id},'date',${tasks.date},'revision',${tasks.revision}::text) ORDER BY ${tasks.id}),'[]') FROM ${tasks})`,
+						kept: keptSources(
+							a.plant.id,
+							sql`(SELECT (value#>>'{preview,asOf}')::timestamptz FROM timezone_preview)`,
+							sql`EXISTS(SELECT FROM timezone_preview)`,
+						),
 					})
 					.from(preview);
 				const at = injectedClock ? new Date(injectedClock.now()) : found?.at;
@@ -238,7 +309,8 @@ export function timezoneOperations(
 				const plan = parse(z.object({ preview: q.plantTimezonePreview, sources: z.string() }), saved.value);
 				if (plan.preview.newZone !== zone || saved.expected_revision !== a.plant.revision) deny("stale_preview");
 				const dated = z.array(datedTask).parse(found.tasks);
-				const current = schedule(a.plant, zone, plan.preview.asOf, dated);
+				const held = keptSet.parse(found.kept);
+				const current = schedule(a.plant, zone, plan.preview.asOf, dated, held);
 				if (current.sources !== plan.sources) deny("stale_preview");
 				const changed = a.plant.timezone !== zone;
 				const next = changed ? nextRevision(a.plant.revision) : a.plant.revision;
@@ -251,6 +323,7 @@ export function timezoneOperations(
 							.set({ timezone: zone, revision: next, material_revision: sql`${t.plant.material_revision}+1` })
 							.where(eq(t.plant.id, a.plant.id)),
 						...movedReminders(a.plant.id, zone, at.toISOString(), dated),
+						...relabeled(a.plant.id, zone, held),
 					);
 					replanIntentId = await effects.replan(s, {
 						owner: v.input.plant,

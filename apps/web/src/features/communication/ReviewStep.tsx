@@ -14,13 +14,15 @@ import {
 	MenuTrigger,
 	Select,
 } from "@everyfield/ui/controls";
-import { useViewerNow, useViewerZone } from "@everyfield/ui/foundations";
+import { zoneAbbr } from "@everyfield/contracts/common";
+import { useViewerNow } from "@everyfield/ui/foundations";
 import { useState } from "react";
 import { useChurchZone } from "../../components/church-zone.ts";
+import { instantOfInput } from "../../components/time.ts";
 import { PreviewStage } from "./EmailFrame.tsx";
 import { MailingAddressPrompt } from "./MailingAddressPrompt.tsx";
 import { textToBody } from "./body.ts";
-import { insideWindow, windowBounds } from "./scheduleWindow.ts";
+import { insideWindow, presets, windowBounds } from "./scheduleWindow.ts";
 import { listed, toLine, type Form } from "./composeModel.ts";
 import {
 	GUARDIAN_LABEL,
@@ -31,16 +33,6 @@ import {
 	type Team,
 	type Template,
 } from "./model.ts";
-
-function presets(now = new Date()): { label: string; at: Date }[] {
-	const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0);
-	const toSunday = (7 - now.getDay()) % 7 || 7;
-	const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + toSunday, 8, 0);
-	return [
-		{ label: "Tomorrow, 9:00 AM", at: tomorrow },
-		{ label: "Sunday, 8:00 AM", at: sunday },
-	];
-}
 
 export type SendPlan = { kind: "now" } | { kind: "at"; at: Date };
 
@@ -83,20 +75,19 @@ export function ReviewStep({
 	const [custom, setCustom] = useState("");
 	const [customError, setCustomError] = useState<string | undefined>();
 	const now = useViewerNow();
-	const zone = useViewerZone();
-	const bounds = now === null || zone === null ? null : windowBounds(now, zone);
+	const churchZone = useChurchZone();
+	const bounds = now === null ? null : windowBounds(now, churchZone);
 	const safe = Math.min(index, Math.max(0, recipients.length - 1));
 	const name = recipients[safe]?.displayName ?? sampleName;
 	const guardianOf = recipients[safe]?.guardianOf;
 	const eligible = summary?.eligibleRecipients ?? 0;
 	const template = templates.find((t) => t.templateId === form.templateKey);
 	const routed = summary?.guardianRoutes ?? [];
-	const churchZone = useChurchZone();
 	const left = leftOutOf(summary, churchZone);
 	const ready = canSend && blanks.length === 0;
 
 	const schedulePicked = () => {
-		const at = custom ? new Date(custom) : null;
+		const at = instantOfInput(custom, churchZone);
 		if (!at || !insideWindow(at)) {
 			setCustomError("Choose a send time from now through the next 30 days.");
 			return;
@@ -250,7 +241,7 @@ export function ReviewStep({
 							/>
 						</MenuTrigger>
 						<MenuContent align="end">
-							{presets().map((preset) => (
+							{(now === null ? [] : presets(now, churchZone)).map((preset) => (
 								<MenuItem key={preset.label} disabled={!ready} onSelect={() => onPlan({ kind: "at", at: preset.at })}>
 									{`Schedule: ${preset.label}`}
 								</MenuItem>
@@ -266,7 +257,11 @@ export function ReviewStep({
 				</div>
 				{picking ? (
 					<div className="flex flex-col gap-3">
-						<Field label="Send time" hint="From now through the next 30 days." error={customError}>
+						<Field
+							label={`Send time (${zoneAbbr(churchZone, new Date(now ?? 0))})`}
+							hint="In church time, from now through the next 30 days."
+							error={customError}
+						>
 							<Input
 								type="datetime-local"
 								value={custom}

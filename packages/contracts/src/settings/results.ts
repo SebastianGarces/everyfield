@@ -42,6 +42,7 @@ const savedCurrentSection = z.discriminatedUnion("section", [
 ]);
 export const savedSectionResult = z.strictObject({ current: savedCurrentSection });
 const changedInstant = z.strictObject({ id: recordId, before: instant, after: instant });
+const keptInstant = z.strictObject({ id: recordId, kind: z.enum(["meeting", "message", "task"]), at: instant });
 export const plantTimezonePreview = z
 	.strictObject({
 		previewId: recordId,
@@ -54,6 +55,7 @@ export const plantTimezonePreview = z
 		meetings: z.array(changedInstant).max(100),
 		digests: z.array(changedInstant).max(100),
 		reminders: z.array(changedInstant).max(100),
+		kept: z.array(keptInstant).max(300),
 		preservedTaskDates: z.array(z.strictObject({ id: recordId, date: localDate })).max(100),
 		completeness: z.enum(["complete", "bounded"]),
 		warnings: z.array(z.enum(["dst_fold_earlier", "dst_gap_shifted", "more_results"])).max(3),
