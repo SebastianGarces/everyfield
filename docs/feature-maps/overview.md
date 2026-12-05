@@ -65,12 +65,12 @@ agent-browser find role heading text --name "Recent changes" --exact
 agent-browser find role heading text --name "Quick actions" --exact
 ```
 
-- **member**: region "Key numbers"; no text "Quick actions"; no text "Up next". As `member`, on the QA seed:
+- **member**: heading "What you can do here"; no text "Quick actions"; no text "Up next". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/overview"
 agent-browser wait --load networkidle
-agent-browser find role region text --name "Key numbers" --exact
+agent-browser find role heading text --name "What you can do here" --exact
 agent-browser wait --fn "!document.body.innerText.includes(\"Quick actions\")"
 agent-browser wait --fn "!document.body.innerText.includes(\"Up next\")"
 ```
@@ -150,7 +150,7 @@ After the first week, an optional prompt can be dismissed for this person in eve
 
 #### overview.home#up-next
 
-Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry. N saved for later opens the saved steps to read and add.
+Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry. Saved for later opens to read and add.
 
 - Operations: tasks.readUpNext, tasks.answerUpNext, tasks.dismissPhaseReady
 - Catalog: TSK-010

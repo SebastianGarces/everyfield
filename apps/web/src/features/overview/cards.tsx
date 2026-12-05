@@ -2,12 +2,15 @@ import { counted, dayText } from "@everyfield/contracts/common";
 import type { Activity, Metrics } from "@everyfield/contracts/dashboard";
 import type { Plan } from "@everyfield/contracts/launch";
 import {
+	BookOpen01Icon,
 	Calendar03Icon,
 	CheckmarkCircle02Icon,
 	PencilEdit02Icon,
 	Route01Icon,
 	StartUp02Icon,
+	Task01Icon,
 	UserAdd01Icon,
+	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
 import {
 	buttonVariants,
@@ -88,7 +91,60 @@ const ENTRY_ICON: Record<Activity["entries"][number]["change"]["kind"], { icon: 
 	phase_changed: { icon: Route01Icon, tone: "ink" },
 };
 
-export function ActivityCard({ loaded }: { loaded: Loaded<Activity> }) {
+const MEMBER_START: { title: string; detail: string; href: string; icon: IconSvgElement; tone: Tone }[] = [
+	{
+		title: "Your tasks",
+		detail: "See what is assigned to you and mark it done.",
+		href: "/tasks?view=my",
+		icon: Task01Icon,
+		tone: "teal",
+	},
+	{
+		title: "People",
+		detail: "Look up anyone on the church’s list.",
+		href: "/people",
+		icon: UserMultipleIcon,
+		tone: "green",
+	},
+	{
+		title: "Meetings",
+		detail: "See what is planned and who is coming.",
+		href: "/meetings",
+		icon: Calendar03Icon,
+		tone: "blue",
+	},
+	{ title: "Wiki", detail: "Read the church planting guides.", href: "/wiki", icon: BookOpen01Icon, tone: "violet" },
+];
+
+export function MemberStart() {
+	return (
+		<Card>
+			<CardHeader>
+				<CardHeading>
+					<CardTitle>What you can do here</CardTitle>
+					<CardDescription>
+						Your Member seat lets you work on your own tasks and read the rest of the church.
+					</CardDescription>
+				</CardHeading>
+			</CardHeader>
+			<List>
+				{MEMBER_START.map((m) => (
+					<ListRow
+						key={m.href}
+						icon={m.icon}
+						tone={m.tone}
+						title={m.title}
+						subtitle={m.detail}
+						href={m.href}
+						linkAs={Link}
+					/>
+				))}
+			</List>
+		</Card>
+	);
+}
+
+export function ActivityCard({ loaded, admin }: { loaded: Loaded<Activity>; admin: boolean }) {
 	if (loaded.status !== "ok") return <CardFailed what="Recent changes" loaded={loaded} />;
 	const { entries, timeZone, more } = loaded.value;
 	return (
@@ -113,7 +169,7 @@ export function ActivityCard({ loaded }: { loaded: Loaded<Activity> }) {
 								tone={tone}
 								title={title}
 								subtitle={entryByline(e, timeZone)}
-								href={href}
+								href={admin || e.change.kind !== "phase_changed" ? href : undefined}
 								linkAs={Link}
 							/>
 						);

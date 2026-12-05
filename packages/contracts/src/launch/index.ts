@@ -75,8 +75,11 @@ export function countdown(launch: { status: LaunchStatus; targetDate: LocalDate 
 	if (days < 0) return { kind: "overdue", days: -days } satisfies Countdown;
 	return { kind: "ahead", days, window: days <= LAUNCH_WINDOW_DAYS } satisfies Countdown;
 }
-export function outcomeRecordable(launch: { status: LaunchStatus; targetDate: LocalDate | null } | null): boolean {
-	return launch?.status === "scheduled" && launch.targetDate !== null;
+export function outcomeRecordable(
+	launch: { status: LaunchStatus; targetDate: LocalDate | null } | null,
+	today: LocalDate,
+): boolean {
+	return launch?.status === "scheduled" && launch.targetDate !== null && launch.targetDate <= today;
 }
 
 export const reviewedOf = (tasks: readonly { id: string; revision: string }[]) =>

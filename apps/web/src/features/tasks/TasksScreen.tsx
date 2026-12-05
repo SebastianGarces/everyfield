@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord, lost, recordId } from "@everyfield/contracts/common";
+import { counted, countWord, lost, namesText, recordId } from "@everyfield/contracts/common";
 import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Add01Icon,
@@ -60,7 +60,8 @@ import {
 	type StatusAction,
 } from "./actions.ts";
 import { BulkBar, BulkReport, type Report } from "./bulk.tsx";
-import { loadRows, loadTask, relationOptions, type Loaded as TaskLoad } from "./fetch.ts";
+import { loadRows, loadTask, relationOptions, waitingFor, type Loaded as TaskLoad } from "./fetch.ts";
+import { createRead, useRead } from "../../components/read.tsx";
 import {
 	blocks,
 	withBlockers,
@@ -139,6 +140,19 @@ export type TasksAnswer = {
 	counts: TaskCounts;
 	opened: TaskLoad | null;
 };
+
+const waiting = createRead((taskId: string) => waitingFor(taskId), { failed: () => lost });
+
+function waitingLine(read: Awaited<ReturnType<typeof waitingFor>> | undefined) {
+	if (read === undefined) return "Checking for tasks that wait for it…";
+	if (read.status !== "ok") return "The tasks that wait for it did not load. Any such task stops waiting for it.";
+	const { items, total } = read.value;
+	if (total === 0) return "No task waits for it.";
+	return `${namesText(
+		items.map((t) => t.title),
+		total,
+	)} ${countWord(total, "waits", "wait")} for it. ${countWord(total, "It stops waiting and stays", "They stop waiting and stay")} on Tasks.`;
+}
 
 const GROUP: Record<Group["key"], { label: string; tone: "risk" | "measured" | "unknown" | "positive" } | null> = {
 	overdue: { label: "Overdue", tone: "risk" },
@@ -221,6 +235,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 	const openId = useStore(store, (s) => s.openId);
 	const dialogFor = useStore(store, (s) => s.dialogFor);
 	const deleting = useStore(store, (s) => s.deleting);
+	const waiters = useRead(deleting ? waiting : null, deleting?.id ?? "").value;
 	const lanes = useStore(store, (s) => s.lanes);
 	const { actions } = store.getState();
 	if (arrived && arrived.task.id !== openId) actions.arrive(arrived);
@@ -967,6 +982,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 					...(deleting && deleting.checklist.total > 0
 						? [`Its ${counted(deleting.checklist.total, "step is", "steps are")} deleted with it.`]
 						: []),
+					waitingLine(waiters),
 					"Its status history is kept.",
 					...(deleting?.managed ? ["The meeting will not create this task again."] : []),
 				]}

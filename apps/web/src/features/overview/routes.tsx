@@ -82,7 +82,7 @@ export async function OverviewPage() {
 			) : null}
 			<div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
 				<Suspense fallback={<CardLoading label="recent changes" height={520} />}>
-					<RecentChanges />
+					<RecentChanges admin={ready ? ready.role !== "member" : false} />
 				</Suspense>
 				<div className="flex flex-col gap-5 max-app-md:order-first">
 					<Suspense fallback={<CardLoading label="Launch Sunday" />}>
@@ -106,8 +106,8 @@ async function Metrics() {
 async function Intelligence() {
 	return <IntelligenceCard loaded={await loadIntelligence()} />;
 }
-async function RecentChanges() {
-	return <ActivityCard loaded={await loadActivity()} />;
+async function RecentChanges({ admin }: { admin: boolean }) {
+	return <ActivityCard loaded={await loadActivity()} admin={admin} />;
 }
 async function Launch({ admin }: { admin: boolean }) {
 	return <LaunchCard loaded={await loadLaunch()} admin={admin} />;

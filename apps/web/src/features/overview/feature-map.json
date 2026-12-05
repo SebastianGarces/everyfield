@@ -64,8 +64,8 @@
 					},
 					"expect": [
 						{
-							"role": "region",
-							"name": "Key numbers"
+							"role": "heading",
+							"name": "What you can do here"
 						},
 						{
 							"noText": "Quick actions"
@@ -230,7 +230,7 @@
 				},
 				{
 					"id": "up-next",
-					"says": "Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry. N saved for later opens the saved steps to read and add.",
+					"says": "Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry. Saved for later opens to read and add.",
 					"catalog": ["TSK-010"],
 					"operations": ["tasks.readUpNext", "tasks.answerUpNext", "tasks.dismissPhaseReady"],
 					"proof": {

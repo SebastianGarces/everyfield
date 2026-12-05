@@ -1965,6 +1965,31 @@ test("AC:TARGET-IDN-029 onboarding reads: a request actor whose seat or session 
 	});
 });
 
+test("a Member of a church whose setup isn't finished is told to wait, not sent home to a page that loops back to setup", async () => {
+	const f = await makePlant();
+	const m = await reader(f, "member");
+	const authority = present(
+		present(await readViewer(db, writeSessionId.parse(m.session)), "viewer").authority,
+		"authority",
+	);
+	const entry = () =>
+		readOnboardingEntry(
+			db,
+			api,
+			{
+				status: "active" as const,
+				accountId: m.id,
+				sessionId: m.session,
+				expiresAt: instant.parse(new Date(Date.now() + 3600000).toISOString()),
+			},
+			authority,
+			true,
+		);
+	assert.deepEqual(await entry(), { kind: "elsewhere", reason: "member_waiting" });
+	await admin.update(t.plant).set({ onboarding_completed_at: new Date() }).where(eq(t.plant.id, f.p.id));
+	assert.deepEqual(await entry(), { kind: "elsewhere", reason: "member" });
+});
+
 test("INV-write-clock: answerLead, declareJourney and complete each write the plant once, and their saved times are that write's clock", async () => {
 	const f = await makePlant();
 	const statements: string[] = [];
