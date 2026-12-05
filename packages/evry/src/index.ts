@@ -11,6 +11,7 @@ export {
 	type Catalog,
 } from "./catalog/catalog.ts";
 export {
+	EMPTY_CHURCH_START,
 	INTELLIGENCE_RULES,
 	LAUNCH_RULES,
 	OVERSIGHT_RULES,

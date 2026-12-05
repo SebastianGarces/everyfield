@@ -94,13 +94,13 @@ agent-browser wait --load networkidle
 agent-browser wait --url "**/signin?returnTo=%2Fcommunication"
 ```
 
-- **address**: heading "Your address"; button "Restore this address". As `admin`, on the QA seed:
+- **address**: heading "Your address"; button "Turn church email back on". As `admin`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/communication?view=address"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Your address" --exact
-agent-browser find role button text --name "Restore this address" --exact
+agent-browser find role button text --name "Turn church email back on" --exact
 ```
 
 - **locked**: heading "Messages opens when you start your church"; link "Start a church". As `discovery`, on the QA seed:
@@ -151,7 +151,7 @@ agent-browser find role button text --name "QA delivery check"
 
 #### communication.messages#restore-address
 
-An Owner or Admin whose own address bounced restores it with a reason, and Past restores lists it.
+A seat whose own address bounced restores it with a reason, and Past restores lists it.
 
 - No operation: emailSuppression.requestRestore is implemented as a property of the communication writer (packages/domain/src/communication/writer.ts:350), which the checker does not take for a declaration
 - Catalog: IDN-012, NTF-011
@@ -161,9 +161,9 @@ An Owner or Admin whose own address bounced restores it with a reason, and Past 
 
 ```bash
 agent-browser find label "Reason" fill "Map restore check"
-agent-browser find role button click --name "Restore this address" --exact
+agent-browser find role button click --name "Turn church email back on" --exact
 agent-browser wait --load networkidle
-agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"This address can receive email again. No new email was sent.\")"
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Church email reaches this address again. No new email was sent.\")"
 agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Map restore check\")"
 ```
 

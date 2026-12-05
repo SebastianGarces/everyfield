@@ -120,7 +120,7 @@
 						},
 						{
 							"role": "button",
-							"name": "Restore this address"
+							"name": "Turn church email back on"
 						}
 					]
 				},
@@ -234,7 +234,7 @@
 				},
 				{
 					"id": "restore-address",
-					"says": "An Owner or Admin whose own address bounced restores it with a reason, and Past restores lists it.",
+					"says": "A seat whose own address bounced restores it with a reason, and Past restores lists it.",
 					"catalog": ["IDN-012", "NTF-011"],
 					"operations": [],
 					"proof": {
@@ -256,13 +256,13 @@
 								{
 									"click": {
 										"role": "button",
-										"name": "Restore this address"
+										"name": "Turn church email back on"
 									}
 								}
 							],
 							"expect": [
 								{
-									"text": "This address can receive email again. No new email was sent."
+									"text": "Church email reaches this address again. No new email was sent."
 								},
 								{
 									"text": "Map restore check"

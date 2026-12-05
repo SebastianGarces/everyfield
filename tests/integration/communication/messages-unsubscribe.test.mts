@@ -391,6 +391,26 @@ test("AC:CASE-NTF-016 the page changes nothing until the button; one-click needs
 	assert.equal(stale.undoToken, null);
 });
 
+test("BUG-20e7130 AC:CASE-NTF-016 an unsubscribe and its Undo both show, in order with their times, on the person's history", async () => {
+	const rae = await person(churchA, "Rae");
+	const { token } = linkOf(emailFor((await send(ownerA, [rae])).resend, rae.email));
+	const applied = ok(await applyMessagesOptOut(f.db, ring, now, { token }));
+	ok(await undoMessagesOptOut(f.db, ring, now, { token: applied.undoToken }));
+	ok(await applyMessagesOptOut(f.db, ring, now, { token }));
+	const stamps = (await optOutsOf(rae.id))
+		.map((row) => ({
+			optedOutAt: new Date(row.opted_out_at).toISOString(),
+			undoneAt: row.undone_at ? new Date(row.undone_at).toISOString() : null,
+		}))
+		.sort((a, b) => a.optedOutAt.localeCompare(b.optedOutAt));
+	assert.equal(stamps.length, 2);
+	assert.notEqual(stamps[0]!.undoneAt, null);
+	const history = (who: Staff) =>
+		gatedTransaction(f.db, (t) => communicationWriter.listForPerson(t, who.actor, { personId: rae.id, limit: 10 }));
+	assert.deepEqual(ok(await history(ownerA)).emailOptOuts, stamps);
+	refused(await history(memberA), "access_denied");
+});
+
 test("AC:CASE-NTF-016 a forged, tampered, other-key or wrong-purpose token fails closed and changes nothing", async () => {
 	const kai = await person(churchA, "Kai");
 	const sent = await send(ownerA, [kai]);

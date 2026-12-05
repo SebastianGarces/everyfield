@@ -1,7 +1,13 @@
 "use client";
 
 import { Mail01Icon } from "@hugeicons/core-free-icons";
-import { afterSignIn, LANDING_ROUTE, ONBOARDING_HOME, normalizedEmail } from "@everyfield/contracts/identity";
+import {
+	afterSignIn,
+	DISCOVERY_HOME,
+	LANDING_ROUTE,
+	ONBOARDING_HOME,
+	normalizedEmail,
+} from "@everyfield/contracts/identity";
 import { Button, Field, Input } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
@@ -13,7 +19,7 @@ import { SessionActions } from "./SessionActions";
 
 export const AFTER_SIGN_IN = LANDING_ROUTE;
 
-export type SignedIn = "pending_domain" | "active";
+export type SignedIn = "pending_church" | "pending_discovery" | "active";
 
 export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; signedIn: SignedIn | null }) {
 	if (signedIn) return <SignedInState status={signedIn} returnTo={returnTo} />;
@@ -28,17 +34,27 @@ export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; 
 	);
 }
 
+const SIGNED_IN: Record<SignedIn, { body: string; label: string; href: string | null }> = {
+	pending_church: {
+		body: "Your account is ready. Setting up your church comes next.",
+		label: "Set up your church",
+		href: ONBOARDING_HOME,
+	},
+	pending_discovery: {
+		body: "Your account is ready. Discovery is next: read, write and test the call at your own pace.",
+		label: "Go to Discovery",
+		href: DISCOVERY_HOME,
+	},
+	active: { body: "Continue where you left off, or sign out.", label: "Continue", href: null },
+};
+
 function SignedInState({ status, returnTo }: { status: SignedIn; returnTo: string | null }) {
-	const pending = status === "pending_domain";
+	const next = SIGNED_IN[status];
 	return (
 		<>
-			<AuthHeading title="You’re signed in">
-				{pending
-					? "Your account is ready. Setting up your church comes next."
-					: "Continue where you left off, or sign out."}
-			</AuthHeading>
+			<AuthHeading title="You’re signed in">{next.body}</AuthHeading>
 			<Button asChild variant="primary" className="mt-6 w-full">
-				<a href={pending ? ONBOARDING_HOME : afterSignIn(returnTo)}>{pending ? "Set up your church" : "Continue"}</a>
+				<a href={next.href ?? afterSignIn(returnTo)}>{next.label}</a>
 			</Button>
 			<SessionActions className="mt-6" />
 		</>

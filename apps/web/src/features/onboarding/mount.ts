@@ -19,6 +19,7 @@ import {
 	readOnboardingEntry,
 	withOnboardingWrite,
 } from "@everyfield/domain/onboarding";
+import { provisionOrganization } from "@everyfield/domain/identity";
 import { requestMailDelay } from "../../server/switches.ts";
 import { getViewer } from "../../server/request-context";
 import type { WriteTx } from "@everyfield/domain/access";
@@ -105,6 +106,11 @@ export async function onboardingEntry(session: Awaited<ReturnType<typeof getView
 	const entry = await readOnboardingEntry(m.db, m.producer, session, session.authority, session.verified);
 	if (entry.kind !== "confirm_email" || session.status === "unauthenticated") return entry;
 	return { ...entry, email: session.email, ...(await requestMailDelay()) };
+}
+
+export async function provisionOrganizationFor(session: Awaited<ReturnType<typeof getViewer>>) {
+	if (session.status !== "pending_domain" || !session.verified) return false;
+	return (await provisionOrganization(onboardingMount().db, session.sessionId)) === "active";
 }
 
 export type DiscoverySteps = z.infer<typeof c.discoverySteps>;

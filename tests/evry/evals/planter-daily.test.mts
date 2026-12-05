@@ -527,7 +527,6 @@ test("INV-evry-planter: a move's card and the stage dialog show the same warning
 	});
 	assert.deepEqual(String(read.rows[0]!.fields.reminders).split("\n"), [
 		"Skips 2 stages: Following up, Interviewed",
-		"No current commitment is recorded for this person.",
 		"Only an Owner or Admin can move people between stages.",
 	]);
 
