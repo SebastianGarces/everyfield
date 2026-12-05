@@ -54,6 +54,7 @@ const description = {
 	inviterDescription: z.string().trim().min(1).max(500),
 	workspaceName: z.string().trim().min(1).max(200),
 	expiresAt: instant,
+	recipientEmail: addressedEmail,
 };
 export const invitationDescriptionResult = z.union([
 	unavailable,
@@ -62,7 +63,6 @@ export const invitationDescriptionResult = z.union([
 export const pendingInvitation = z.strictObject({
 	status: z.literal("pending"),
 	...description,
-	recipientEmail: addressedEmail,
 	resendAvailableAt: instant,
 });
 export const invitationDelivery = z.discriminatedUnion("state", [

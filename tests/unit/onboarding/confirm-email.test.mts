@@ -17,6 +17,8 @@ const { ConfirmEmail } = await import("../../../apps/web/src/features/onboarding
 const { refusalMessage } = await import("../../../apps/web/src/features/identity/messages.ts");
 
 const EMAIL = "ana@example.test";
+const FROM = "hello@example.test";
+const ENTRY = { kind: "confirm_email", email: EMAIL, from: FROM };
 const RETRY_AT = "2026-10-21T12:00:00.000Z";
 const sent: unknown[] = [];
 function server(reply: () => Response) {
@@ -66,7 +68,7 @@ for (const c of CASES)
 	test(`Confirm your email first sends the link again to the account's address and says when it is ${c.name}`, async () => {
 		sent.length = 0;
 		server(c.reply);
-		const at = await mount(ConfirmEmail, { entry: { kind: "confirm_email", email: EMAIL }, onReload: () => {} });
+		const at = await mount(ConfirmEmail, { entry: ENTRY, onReload: () => {} });
 		const before = at.lines();
 		assert.ok(before.includes(`We sent a confirmation link to ${EMAIL}. Open it, then come back to this page.`));
 		await at.click("Send the link again");
@@ -83,4 +85,37 @@ test("the rate-limited resend names the time the budget opens again", () => {
 		refusalMessage("confirm", { status: "refused", code: "rate_limited", retryAt: RETRY_AT }),
 		/^Too many confirmation emails for this address\. Try again after .+\.$/,
 	);
+});
+
+test("Confirm your email first names the sender, the spam folder and the hour the link lasts", async () => {
+	const at = await mount(ConfirmEmail, { entry: ENTRY, onReload: () => {} });
+	assert.ok(
+		at
+			.lines()
+			.includes(
+				`The email comes from ${FROM}. If it isn’t in your inbox, check your spam folder. The link lasts 1 hour.`,
+			),
+		at.lines().join(" | "),
+	);
+	await at.unmount();
+});
+
+test("Wrong address on Confirm your email first signs the account out and opens Create your account", async () => {
+	const calls: string[] = [];
+	const loaded: string[] = [];
+	globalThis.fetch = (async (url: string) => {
+		calls.push(String(url));
+		return Response.json({ status: "signed_out" });
+	}) as typeof fetch;
+	Object.assign(globalThis, {
+		location: Object.assign(new URL("https://app.example.test/onboarding"), {
+			assign: (to: URL) => loaded.push(to.pathname),
+		}),
+	});
+	const at = await mount(ConfirmEmail, { entry: ENTRY, onReload: () => {} });
+	assert.ok(at.lines().includes("Wrong address?"));
+	await at.click("Sign out and use another email");
+	assert.deepEqual(calls, ["/api/auth/sign-out"]);
+	assert.deepEqual(loaded, ["/register"]);
+	await at.unmount();
 });

@@ -140,7 +140,7 @@ test("BUG-58bc5acb8: when the reload after a lost reply arrives, the notice says
 });
 
 test("ONB-32: a confirmed sending-church or network account that refreshes the confirm-email step leaves for its organization instead of a church setup screen", async () => {
-	const confirm = { kind: "confirm_email", email: "director@example.test" };
+	const confirm = { kind: "confirm_email", email: "director@example.test", from: "hello@example.test" };
 	const left = [];
 	const port = createPort({ entry: async () => ({ kind: "organization" }), command: offline });
 	const c = cell(initialState(confirm, null));

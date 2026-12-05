@@ -32,11 +32,11 @@ const KINDS: Record<Kind, { label: string; description: string; organization?: s
 		organization: "Network name",
 	},
 	discovery: {
-		label: "I’m exploring",
+		label: "I’m exploring (Discovery, free)",
 		description: "Free for as long as you need. Read, write and test the call before you start a church.",
 	},
 };
-const ORDER: Kind[] = ["plant_precreation", "sending_church", "sending_network", "discovery"];
+const ORDER: Kind[] = ["plant_precreation", "discovery", "sending_church", "sending_network"];
 
 type Loaded = Lost | { status: "ok"; options: Options };
 
@@ -234,7 +234,7 @@ function RegisterFlow({ kinds }: { kinds: Kind[] }) {
 				</Field>
 				<FormMessage tone="error">{refusal}</FormMessage>
 				<Button type="submit" variant="primary" loading={busy} className="w-full">
-					Create account
+					{busy ? "Creating your account…" : "Create account"}
 				</Button>
 			</form>
 			<AuthFooter>

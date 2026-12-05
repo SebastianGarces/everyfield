@@ -31,6 +31,9 @@ flowchart LR
   s2 -.- s2_st0(("form"))
   s2 --- s2_b0["register<br/>tests + cases"]
   s2 --- s2_b1["confirmation-mail<br/>tests + cases"]
+  s2 --- s2_b2["kinds<br/>tests"]
+  s2 --- s2_b3["pending<br/>tests"]
+  s2 --- s2_b4["confirm-help<br/>tests"]
   s3["identity.recover<br/>/recover-password"]
   s3_link0 --> s3
   s3 -.- s3_st0(("form"))
@@ -45,12 +48,14 @@ flowchart LR
   s5_link0 --> s5
   s5 -.- s5_st0(("no-token"))
   s5 --- s5_b0["verify<br/>tests"]
+  s5 --- s5_b1["next<br/>tests"]
   s6["identity.invitation<br/>/invitation"]
   s6_link0 --> s6
   s6 -.- s6_st0(("no-proof"))
   s6 -.- s6_st1(("mail-delayed (manual)"))
   s6 --- s6_b0["accept<br/>tests + cases"]
   s6 --- s6_b1["mail-delayed<br/>tests"]
+  s6 --- s6_b2["join-address<br/>tests"]
   s7["identity.invitation-offer<br/>/invitation/offer"]
   s7_link0 --> s7
   s7 -.- s7_st0(("offer (manual)"))
@@ -236,6 +241,31 @@ A new registration, by sign-up or by invitation, queues one confirmation email; 
 - Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a resend queues one more, a resend past the reset budget queues none, and the link confirms the account`
 - Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native invitation signup, sign-in and exact resume never activate from email equality`
 
+#### identity.register#kinds
+
+Who is signing up? lists “I’m exploring (Discovery, free)” right after “I’m planting a church”.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/unit/identity/first-steps.test.mts`: `sign-up names the exploring option with Discovery and lists it right after planting a church`
+
+#### identity.register#pending
+
+Create account reads “Creating your account…” and stays disabled until the answer comes back; a second press sends nothing.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/unit/identity/first-steps.test.mts`: `a second Create account press while the first is pending sends no second request and the button says it is working`
+
+#### identity.register#confirm-help
+
+After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out and opens Create your account.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/unit/onboarding/confirm-email.test.mts`: `Confirm your email first names the sender, the spam folder and the hour the link lasts`
+- Test: `tests/unit/onboarding/confirm-email.test.mts`: `Wrong address on Confirm your email first signs the account out and opens Create your account`
+
 ### identity.recover
 
 Ask for a password reset link by email; the answer never says whether the address has an account.
@@ -348,6 +378,15 @@ Confirming the address records it with its security event and mail together.
 - Catalog: IDN-002
 - Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves authenticated resumption, email verification and successful reset append event and outbox together`
 
+#### identity.verify-email#next
+
+After Confirm email, a signed-in person continues straight to where they start (Discovery, church setup or their invitation, through /home); a signed-out person is offered Sign in, which lands in the same place.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/unit/identity/first-steps.test.mts`: `a person who confirms their email while signed in goes straight on to where they start`
+- Test: `tests/unit/identity/first-steps.test.mts`: `a person who confirms their email while signed out is offered Sign in`
+
 ### identity.invitation
 
 Accept or decline a seat or residency invitation from its emailed link, signing in or creating an account on the way.
@@ -390,6 +429,15 @@ With email paused, Confirm your email to join says confirmation email is delayed
 - No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
 - Catalog: IDN-017
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a confirmation email with mail off says delayed for a known and an unknown address alike and queues the mail; back on it answers as before`
+
+#### identity.invitation#join-address
+
+Create your account on an emailed invitation shows the invited address filled in and read-only, and creates the account with that address; the confirmation email step after it is unchanged.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-017
+- Test: `tests/unit/identity/first-steps.test.mts`: `the invitation join form shows the invited address read-only and creates the account with that address`
+- Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hides account resolution and persists hashed expiring proof`
 
 ### identity.invitation-offer
 
@@ -465,7 +513,7 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Send invitation\")"
 
 #### identity.seats#invite
 
-Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it.
+Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it. The Role choice shows one line per role: what an Admin can do beyond a Member, and that Admin is the usual choice for a spouse or co-leader.
 
 - Operations: seats.invite, seats.listInvitations
 - Catalog: IDN-017

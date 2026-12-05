@@ -305,6 +305,55 @@
 						"cases": ["TARGET-IDN-030"]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "kinds",
+					"says": "Who is signing up? lists “I’m exploring (Discovery, free)” right after “I’m planting a church”.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "sign-up names the exploring option with Discovery and lists it right after planting a church"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "pending",
+					"says": "Create account reads “Creating your account…” and stays disabled until the answer comes back; a second press sends nothing.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a second Create account press while the first is pending sends no second request and the button says it is working"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "confirm-help",
+					"says": "After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out and opens Create your account.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Confirm your email first names the sender, the spam folder and the hour the link lasts"
+							},
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Wrong address on Confirm your email first signs the account out and opens Create your account"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				}
 			]
 		},
@@ -513,6 +562,25 @@
 						]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "next",
+					"says": "After Confirm email, a signed-in person continues straight to where they start (Discovery, church setup or their invitation, through /home); a signed-out person is offered Sign in, which lands in the same place.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a person who confirms their email while signed in goes straight on to where they start"
+							},
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a person who confirms their email while signed out is offered Sign in"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				}
 			]
 		},
@@ -593,6 +661,25 @@
 							{
 								"file": "tests/integration/flags/mail-delay.test.mts",
 								"name": "a confirmation email with mail off says delayed for a known and an unknown address alike and queues the mail; back on it answers as before"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "join-address",
+					"says": "Create your account on an emailed invitation shows the invited address filled in and read-only, and creates the account with that address; the confirmation email step after it is unchanged.",
+					"catalog": ["IDN-017"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "the invitation join form shows the invited address read-only and creates the account with that address"
+							},
+							{
+								"file": "tests/integration/identity/invitations.test.mts",
+								"name": "AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hides account resolution and persists hashed expiring proof"
 							}
 						]
 					},
@@ -767,7 +854,7 @@
 			"behaviors": [
 				{
 					"id": "invite",
-					"says": "Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it.",
+					"says": "Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it. The Role choice shows one line per role: what an Admin can do beyond a Member, and that Admin is the usual choice for a spouse or co-leader.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.invite", "seats.listInvitations"],
 					"proof": {

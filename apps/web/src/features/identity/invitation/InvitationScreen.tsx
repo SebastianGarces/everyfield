@@ -14,7 +14,6 @@ import {
 	invitationDescriptionResult,
 	ONBOARDING_HOME,
 	nativePassword,
-	normalizedEmail,
 	respondResidentInvitationRequest,
 	residentInvitationDecisionResult,
 	seatInvitationAcceptedResult,
@@ -219,7 +218,7 @@ function Notice({ description }: { description: Description }) {
 }
 
 type Mode = { mode: "join" } | { mode: "sign_in"; email: string; afterRegister: boolean };
-type FieldName = "name" | "email" | "password";
+type FieldName = "name" | "password";
 
 function SignedOut({
 	description,
@@ -257,12 +256,11 @@ function SignedOut({
 		<>
 			<Notice description={description} />
 			<AuthHeading title={joinTitle(description)}>
-				{seat
-					? "Create your account to accept. Use the address the invitation was sent to."
-					: "Create your account, then choose what to share. Use the address the invitation was sent to."}
+				{seat ? "Create your account to accept." : "Create your account, then choose what to share."}
 			</AuthHeading>
 			<JoinForm
 				proof={proof}
+				email={description.recipientEmail}
 				submitLabel={`Create account and ${label}`}
 				onJoined={onJoined}
 				onSignInNeeded={(email) => setMode({ mode: "sign_in", email, afterRegister: true })}
@@ -283,13 +281,15 @@ function SignedOut({
 
 const INLINE = "rounded-md font-semibold text-ink underline-offset-4 hover:underline disabled:opacity-60";
 
-function JoinForm({
+export function JoinForm({
 	proof,
+	email,
 	submitLabel,
 	onJoined,
 	onSignInNeeded,
 }: {
 	proof: string;
+	email: string;
 	submitLabel: string;
 	onJoined: (email: string) => void;
 	onSignInNeeded: (email: string) => void;
@@ -299,7 +299,6 @@ function JoinForm({
 	const [busy, setBusy] = useState(false);
 	const [requestKey] = useState(() => crypto.randomUUID());
 	const nameRef = useRef<HTMLInputElement>(null);
-	const emailRef = useRef<HTMLInputElement>(null);
 	const passwordRef = useRef<HTMLInputElement>(null);
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
@@ -307,11 +306,9 @@ function JoinForm({
 		if (busy) return;
 		const data = new FormData(event.currentTarget);
 		const name = String(data.get("name") ?? "").trim();
-		const email = normalizedEmail.safeParse(data.get("email"));
 		const password = String(data.get("password") ?? "");
 		const next: Partial<Record<FieldName, string>> = {
 			name: name ? undefined : "Enter your name.",
-			email: email.success ? undefined : "Enter an email address, like name@church.org.",
 			password: nativePassword.safeParse(password).success
 				? undefined
 				: password.length > 1024
@@ -320,16 +317,16 @@ function JoinForm({
 		};
 		setErrors(next);
 		setRefusal(null);
-		const first = (["name", "email", "password"] as const).find((f) => next[f]);
-		if (first || !email.success) {
-			({ name: nameRef, email: emailRef, password: passwordRef })[first ?? "email"].current?.focus();
+		const first = (["name", "password"] as const).find((f) => next[f]);
+		if (first) {
+			({ name: nameRef, password: passwordRef })[first].current?.focus();
 			return;
 		}
 		setBusy(true);
 		const registered = await identityApi.register({
 			kind: "invitation",
 			name,
-			email: email.data,
+			email,
 			password,
 			requestKey,
 			invitationProof: proof,
@@ -339,13 +336,13 @@ function JoinForm({
 			setRefusal(refusalMessage("register", registered));
 			return;
 		}
-		const signedIn = await identityApi.signIn({ email: email.data, password });
+		const signedIn = await identityApi.signIn({ email, password });
 		if (signedIn.status === "ok") {
-			onJoined(email.data);
+			onJoined(email);
 			return;
 		}
 		setBusy(false);
-		onSignInNeeded(email.data);
+		onSignInNeeded(email);
 	}
 
 	return (
@@ -353,16 +350,15 @@ function JoinForm({
 			<Field label="Your name" error={errors.name}>
 				<Input ref={nameRef} name="name" icon={UserIcon} autoComplete="name" maxLength={200} />
 			</Field>
-			<Field label="Email" error={errors.email}>
+			<Field label="Email" hint="The invitation was sent to this address.">
 				<Input
-					ref={emailRef}
 					name="email"
 					type="email"
 					icon={Mail01Icon}
-					autoComplete="email"
-					inputMode="email"
-					spellCheck={false}
-					autoCapitalize="none"
+					autoComplete="username"
+					value={email}
+					readOnly
+					boxClassName="bg-surface-2"
 				/>
 			</Field>
 			<Field label="Create a password" hint="8 to 1,024 characters." error={errors.password}>
