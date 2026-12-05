@@ -4,9 +4,8 @@ import {
 	disclosureFor,
 	idsIn,
 	namesFor,
-	pendingFor,
 	readHistory,
-	readWithdrawnInvitations,
+	readSentInvitations,
 	readDiscoverySharing,
 	readPipelineConsents,
 	readPlantSharing,
@@ -45,14 +44,13 @@ export async function loadConnections(w: Who | null) {
 			withdrawn: [],
 			names: {},
 		};
-	const [first, pending, received, sharing, discovery, foundations, withdrawn] = await Promise.all([
+	const [first, { pending, withdrawn }, received, sharing, discovery, foundations] = await Promise.all([
 		loadHistoryPage(w, null),
-		pendingFor(w.mount.db, w.viewer),
+		readSentInvitations(w.mount.db, w.authority, w.viewer, scopeOf(w.viewer)),
 		receivedFor(w.mount, w.authority, w.viewer),
 		readPlantSharing(w.mount.db, w.authority),
 		readDiscoverySharing(w.mount.db, w.authority),
 		readSharedFoundations(w.mount.db, w.authority),
-		readWithdrawnInvitations(w.mount.db, w.authority, scopeOf(w.viewer)),
 	]);
 	const extra = await namesFor(w.mount.db, w.viewer, [
 		...pending.map((p) => p.pair.organization.id),

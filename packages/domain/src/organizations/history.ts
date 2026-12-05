@@ -186,12 +186,12 @@ const withdrawnRow = z.object({
 });
 const WITHDRAWN = 50;
 
-export async function readWithdrawnInvitations(db: Reader, authority: RequestActor, raw: unknown) {
+export function withdrawnQuery(authority: RequestActor, raw: unknown) {
 	const scope = Q.relationshipHistoryScope.parse(raw),
 		actor = authority.actor;
 	const endpoint = endpointOf(scope);
-	if (!sameOwner(actor.context.owner, endpoint)) return [];
-	if ("organization" in scope && !administrator(actor)) return [];
+	if (!sameOwner(actor.context.owner, endpoint)) return null;
+	if ("organization" in scope && !administrator(actor)) return null;
 	const where =
 		"plant" in scope
 			? sql`r.plant_id=${endpoint.id}::uuid`
@@ -201,34 +201,38 @@ export async function readWithdrawnInvitations(db: Reader, authority: RequestAct
 					? sql`r.account_id=${endpoint.id}::uuid`
 					: sql`r.organization_id=${endpoint.id}::uuid AND (r.plant_id IS NULL OR NOT ${witnessHides("plant", sql`r.plant_id`)})
 						AND (r.account_id IS NULL OR NOT ${witnessHides("account", sql`r.account_id`)})`;
-	const found = await db.execute(
-		sql`SELECT a.id,a.subject_id AS invitation_id,a.occurred_at,a.actor_id,a.actor_token,r.plant_id,r.account_id,
+	return sql`SELECT a.id,a.subject_id AS invitation_id,a.occurred_at,a.actor_id,a.actor_token,r.plant_id,r.account_id,
 		r.sending_church_id,r.organization_id,o.kind AS organization_kind,s.kind AS subject_kind
 		FROM audit_event a JOIN relationship_invitation r ON r.invitation_id=a.subject_id
 		JOIN organization o ON o.id=r.organization_id LEFT JOIN organization s ON s.id=r.sending_church_id
 		WHERE a.kind='revoke' AND a.action='invitation.revoked' AND a.tenant_id=coalesce(r.plant_id,r.sending_church_id,r.account_id)
 		AND ${where} AND ${liveRead(liveAccess(authority))}
-		ORDER BY a.occurred_at DESC,a.id DESC LIMIT ${WITHDRAWN}`,
-	);
-	return found.rows.map((raw) => {
-		const r = withdrawnRow.parse(raw);
-		const organization = { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind };
-		return Q.withdrawnInvitation.parse({
-			id: r.id,
-			invitationId: r.invitation_id,
-			pair: r.plant_id
-				? { kind: "plant", subject: { kind: "plant", id: r.plant_id }, organization }
-				: r.account_id
-					? { kind: "discovery", accountId: r.account_id, organization }
-					: {
-							kind: "sending_church",
-							subject: { kind: "organization", id: r.sending_church_id, organizationKind: r.subject_kind },
-							organization,
-						},
-			occurredAt: r.occurred_at.toISOString(),
-			actor: r.actor_id
-				? { kind: "account", accountId: r.actor_id }
-				: { kind: "deleted_account", token: r.actor_token ?? "removed" },
-		});
+		ORDER BY a.occurred_at DESC,a.id DESC LIMIT ${WITHDRAWN}`;
+}
+
+export async function readWithdrawnInvitations(db: Reader, authority: RequestActor, raw: unknown) {
+	const query = withdrawnQuery(authority, raw);
+	return query ? (await db.execute(query)).rows.map(withdrawnOf) : [];
+}
+
+export function withdrawnOf(raw: unknown) {
+	const r = withdrawnRow.parse(raw);
+	const organization = { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind };
+	return Q.withdrawnInvitation.parse({
+		id: r.id,
+		invitationId: r.invitation_id,
+		pair: r.plant_id
+			? { kind: "plant", subject: { kind: "plant", id: r.plant_id }, organization }
+			: r.account_id
+				? { kind: "discovery", accountId: r.account_id, organization }
+				: {
+						kind: "sending_church",
+						subject: { kind: "organization", id: r.sending_church_id, organizationKind: r.subject_kind },
+						organization,
+					},
+		occurredAt: r.occurred_at.toISOString(),
+		actor: r.actor_id
+			? { kind: "account", accountId: r.actor_id }
+			: { kind: "deleted_account", token: r.actor_token ?? "removed" },
 	});
 }

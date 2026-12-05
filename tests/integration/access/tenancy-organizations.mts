@@ -1,13 +1,14 @@
 import { connectionLink } from "../../../packages/domain/src/proofs.ts";
 import assert from "node:assert/strict";
 import { sql } from "../../../packages/db/src/query.ts";
-import { RequestActor } from "../../../packages/domain/src/access/session.ts";
+import { liveAccess, RequestActor } from "../../../packages/domain/src/access/session.ts";
 import {
 	createOrganizationAdapter,
 	linkInvitations,
 	readHistory,
 	readPlantSharing,
 	readWithdrawnInvitations,
+	readSentInvitations,
 	readReportingLocation,
 	suggestRegions,
 } from "../../../packages/domain/src/organizations/index.ts";
@@ -142,6 +143,38 @@ export function organizationsCases(t: Tenancy, who: TenancyOwner) {
 						value.map((w) => [w.invitationId, w.pair.organization.id]),
 						[[a.withdrawn, a.network]],
 					),
+			},
+		),
+		tenancyCase(
+			"organizations:readSentInvitations",
+			() =>
+				plain(() =>
+					readSentInvitations(
+						t.f.db,
+						who.actor,
+						{
+							kind: "plant",
+							session: who.session as never,
+							accountId: who.id,
+							selected: t.plantA,
+							canManage: true,
+							access: liveAccess(who.actor),
+						},
+						{ plant: t.plantA },
+					),
+				),
+			{
+				value: { pending: [], withdrawn: [] },
+				control: (value) => {
+					assert.deepEqual(
+						value.pending.map((p) => p.invitationId),
+						[a.waiting],
+					);
+					assert.deepEqual(
+						value.withdrawn.map((w) => [w.invitationId, w.pair.organization.id]),
+						[[a.withdrawn, a.network]],
+					);
+				},
 			},
 		),
 		tenancyCase("organizations:linkInvitations", () => plain(() => linkInvitations(t.f.db, who.actor)), {

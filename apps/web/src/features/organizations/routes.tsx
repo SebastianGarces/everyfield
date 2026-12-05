@@ -7,10 +7,9 @@ import { NotAvailable } from "../access/AccessStates";
 import {
 	idsIn,
 	namesFor,
-	pendingFor,
+	readSentInvitations,
 	query,
 	readHistory,
-	readWithdrawnInvitations,
 	readDiscoverySharing,
 	readPipelineConsents,
 	readPlantSharing,
@@ -52,13 +51,12 @@ export async function SharingPage() {
 		pipeline,
 		aggregate,
 		history,
-		pending,
+		sent,
 		received,
 		sharing,
 		discovery,
 		foundations,
 		prompts,
-		withdrawn,
 	] = await Promise.all([
 		ownResidencyLinks(),
 		listed ? subjectFacts(m.db, viewer, deviceZone) : { revision: "0", zone: deviceZone },
@@ -75,15 +73,17 @@ export async function SharingPage() {
 				)
 			: Promise.resolve(null),
 		listed ? readHistory(m.db, who.authority, scopeOf(viewer)) : null,
-		listed ? pendingFor(m.db, viewer) : [],
+		listed
+			? readSentInvitations(m.db, who.authority, viewer, scopeOf(viewer))
+			: { pending: [], withdrawn: [] },
 		receivedFor(m, who.authority, viewer),
 		listed ? readPlantSharing(m.db, who.authority) : {},
 		listed ? readDiscoverySharing(m.db, who.authority) : {},
 		listed ? readSharedFoundations(m.db, who.authority) : {},
 		viewer.kind === "plant" ? sharingPrompts(who.authority) : [],
-		listed ? readWithdrawnInvitations(m.db, who.authority, scopeOf(viewer)) : [],
 	]);
 	if (!listed && residencies.length === 0) return refused;
+	const { pending, withdrawn } = sent;
 	const names = await namesFor(m.db, viewer, [
 		...(history?.status === "available" ? idsIn(history) : []),
 		...pending.map((p) => p.pair.organization.id),

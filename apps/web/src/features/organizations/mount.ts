@@ -230,9 +230,8 @@ export async function receivedFor(m: Mount, authority: RequestActor, viewer: Vie
 export {
 	idsIn,
 	namesFor,
-	pendingFor,
 	readHistory,
-	readWithdrawnInvitations,
+	readSentInvitations,
 	readPipelineConsents,
 	readDiscoverySharing,
 	readPlantSharing,

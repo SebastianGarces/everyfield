@@ -48,6 +48,7 @@ export {
 	namesFor,
 	pairOf,
 	pendingFor,
+	readSentInvitations,
 	residencyLinks,
 	subjectFacts,
 	targetsFor,
