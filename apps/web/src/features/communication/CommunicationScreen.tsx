@@ -102,7 +102,6 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 						<Templates
 							templates={templates}
 							setTemplates={setTemplates}
-							canWrite
 							selected={route.template}
 							onSelect={(id) => go({ kind: "templates", template: id })}
 							churchName={data.churchName}
@@ -113,7 +112,6 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 						<Address />
 					) : (
 						<History
-							canWrite
 							personId={route.kind === "history" ? route.person : null}
 							meetingId={route.kind === "history" ? route.meeting : null}
 							selected={route.kind === "history" ? route.message : null}

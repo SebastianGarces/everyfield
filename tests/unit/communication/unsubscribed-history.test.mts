@@ -97,7 +97,6 @@ const html = (message: MessageView): string =>
 	renderToStaticMarkup(
 		createElement(Detail, {
 			view: message,
-			canWrite: true,
 			review: null,
 			reviewError: null,
 			pending: null,

@@ -30,7 +30,6 @@ export function PersonCommunication({ personId }: { personId: string }) {
 							</p>
 						) : null}
 						<History
-							canWrite
 							personId={personId}
 							meetingId={null}
 							keepScope
