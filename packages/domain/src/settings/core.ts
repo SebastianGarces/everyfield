@@ -117,6 +117,7 @@ export type SettingsWrite =
 	| "account.requestDeletion"
 	| "account.setPersonalTimezone"
 	| "churches.requestWorkspaceDeletion"
+	| "organizations.requestDeletion"
 	| "plant.setDigestSchedule"
 	| "plant.setTimezone"
 	| "plant.updateProfile"

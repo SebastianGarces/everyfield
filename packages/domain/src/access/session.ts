@@ -118,7 +118,9 @@ async function viewerRow(db: Executor, identity: SQL, requested?: Owner) {
 				CASE WHEN s.plant_id IS NOT NULL AND NOT EXISTS (SELECT FROM lifecycle_witness w WHERE w.kind='plant'
 						AND w.opaque_subject_id=s.plant_id AND w.state <> 'cancelled')
 					THEN jsonb_build_object('kind','plant','id',s.plant_id)
-					WHEN s.organization_id IS NOT NULL THEN jsonb_build_object('kind','organization','id',s.organization_id,'organizationKind',o.kind)
+					WHEN s.organization_id IS NOT NULL AND NOT EXISTS (SELECT FROM lifecycle_witness w WHERE w.kind='organization'
+						AND w.opaque_subject_id=s.organization_id AND w.state <> 'cancelled')
+					THEN jsonb_build_object('kind','organization','id',s.organization_id,'organizationKind',o.kind)
 					ELSE jsonb_build_object('kind','account','id',i.account_id) END) AS owner
 			FROM identity i LEFT JOIN (SELECT * FROM seats LIMIT 1) s ON true
 			LEFT JOIN organization o ON o.id=s.organization_id

@@ -188,3 +188,24 @@ export async function getWorkspaceDeletionStatus(): Promise<Reply<DeletionStatus
 export async function cancelWorkspaceDeletion(expectedRevision: string): Promise<Reply<DeletionStatus>> {
 	return cancelRestrictedDeletion("plant", expectedRevision);
 }
+
+export async function requestOrganizationDeletion(request: unknown): Promise<Reply<DeletionStatus>> {
+	return run(
+		S.requestOrganizationDeletion,
+		request,
+		() => "organization",
+		(ops, tx, context, r) => ops.deletion.requestOrganizationDeletion(tx, context, r),
+	);
+}
+
+export async function openOrganizationDeletion(request: unknown): Promise<Reply<DeletionStatus>> {
+	return openRestrictedDeletion("organization", request);
+}
+
+export async function getOrganizationDeletionStatus(): Promise<Reply<DeletionStatus>> {
+	return restrictedStatus("organization");
+}
+
+export async function cancelOrganizationDeletion(expectedRevision: string): Promise<Reply<DeletionStatus>> {
+	return cancelRestrictedDeletion("organization", expectedRevision);
+}

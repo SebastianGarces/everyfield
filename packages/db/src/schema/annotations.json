@@ -1694,6 +1694,7 @@
 				"feedback.received",
 				"account.deletion_requested",
 				"plant.deletion_requested",
+				"organization.deletion_requested",
 				"deletion.cancelled",
 				"deletion.live_purge_completed",
 				"recovery.copy_expired",

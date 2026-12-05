@@ -83,7 +83,7 @@ export function settingsMail(): Pick<CredentialConfig, "deliverVerification" | "
 					{
 						owner: { kind: "account", id: recipient.accountId },
 						purpose: "notification",
-						logicalKey: `workspace-deletion/${notice.kind}/${notice.requestId}`,
+						logicalKey: `${notice.workspace === "plant" ? "workspace" : "organization"}-deletion/${notice.kind}/${notice.requestId}`,
 						recipient: recipient.accountId,
 						address: recipient.address,
 						content: workspaceDeletionContent(notice, recipient, origin),

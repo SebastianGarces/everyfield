@@ -143,7 +143,8 @@ async function askDeletion(who: Actor, subject: DeletionSubject) {
 			? sql`SELECT revision::text AS revision FROM account WHERE id=${subject.id}`
 			: sql`SELECT revision::text AS revision FROM plant WHERE id=${subject.id}`,
 	);
-	const context = { session: who.session, selected: subject };
+	const selected = subject.kind === "organization" ? assert.fail("an organization has no case here") : subject;
+	const context = { session: who.session, selected };
 	const raw = (input: object) => ({ input, expectedRevision: revision, requestKey: randomUUID() });
 	return ok(
 		await gatedTransaction(db, (tx) =>
