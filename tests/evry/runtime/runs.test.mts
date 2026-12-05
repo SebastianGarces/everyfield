@@ -371,18 +371,7 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-0
 		"followups.recordOutcome",
 		"followups.correctOutcome",
 	];
-	const mailReads = [
-		"communication.list",
-		"communication.preview",
-		"communication.get",
-		"communication.forPerson",
-		"communication.templates.list",
-		"communication.forMeeting",
-		"communication.meetingRecipientTracking",
-		"communication.deliveryTotals",
-		"mail.suppression.listForSelf",
-		"communication.getDraft",
-	];
+	const mailReads = ["communication.templates.list", "mail.suppression.listForSelf"];
 	const wikiWrites = ["wiki.bookmarks.set", "wiki.feedback.setMine"];
 	const orgWikiWrites = [
 		"wiki.organizationArticles.add",

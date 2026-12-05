@@ -593,11 +593,12 @@ test("INV-evry-planter: a column that changed after the card refuses the approva
 	});
 });
 
-test("INV-evry-planter: a draft over the section limit is read whole in parts, with its paragraphs, and another church's draft is not found", async () => {
+test("INV-evry-planter: a draft over the section limit is read whole in parts, with its paragraphs, another church's draft is not found, and a Member reads none", async () => {
+	const owner = await actorOf("owner");
 	const member = await actorOf("member");
 	const whole: string[] = [];
 	for (let page: number | null = 1; page !== null;) {
-		const part: Awaited<ReturnType<typeof invokeRead>> = await invokeRead(db, member, getDraft as never, {
+		const part: Awaited<ReturnType<typeof invokeRead>> = await invokeRead(db, owner, getDraft as never, {
 			communicationId: LONG_DRAFT,
 			page,
 		});
@@ -608,11 +609,11 @@ test("INV-evry-planter: a draft over the section limit is read whole in parts, w
 	}
 	assert.ok(whole.length > 2);
 	assert.equal(whole.join(""), LETTER.join("\n\n"));
-	const native = await gatedTransaction(db, (tx) =>
-		communicationWriter.getDraft(tx, member.authority, { id: LONG_DRAFT }),
-	);
-	assert.equal(native.status, "ok", "a Member reads it in Messages too");
-	const theirs = await invokeRead(db, member, getDraft as never, { communicationId: OTHER_DRAFT });
+	const native = async (who: typeof owner) =>
+		(await gatedTransaction(db, (tx) => communicationWriter.getDraft(tx, who.authority, { id: LONG_DRAFT }))).status;
+	assert.deepEqual([await native(owner), await native(member)], ["ok", "refused"]);
+	assert.equal(getDraft.allowed(member), false);
+	const theirs = await invokeRead(db, owner, getDraft as never, { communicationId: OTHER_DRAFT });
 	assert.deepEqual([theirs.status, theirs.rows], ["not_found", []]);
 });
 

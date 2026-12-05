@@ -149,7 +149,7 @@ async function writeOptOut(db: Database, value: Claim) {
 			) x
 			WHERE c.plant_id = (SELECT tenant_id FROM target)
 				AND EXISTS (SELECT 1 FROM seat s WHERE s.account_id = x.scheduler AND s.plant_id = c.plant_id
-					AND s.ended_at IS NULL AND s.accepted_at <= clock_timestamp())
+					AND s.ended_at IS NULL AND s.accepted_at <= clock_timestamp() AND s.role IN ('owner', 'admin'))
 			ON CONFLICT (recipient_id, logical_key) DO NOTHING
 			RETURNING id
 		), current AS (

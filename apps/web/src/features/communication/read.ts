@@ -63,22 +63,30 @@ export const GET = defineReads(seat, "access_denied", (get) => ({
 		return { status: "ok", value: { address: result.value.address, active, restores } };
 	}),
 	history: get(historyQuery, ({ viewer }, query): Promise<Outcome<HistoryPage>> =>
-		read(viewer, (tx) => communicationWriter.listHistory(tx, viewer.authority, query)),
+		canWrite(viewer)
+			? read(viewer, (tx) => communicationWriter.listHistory(tx, viewer.authority, query))
+			: Promise.resolve(denied),
 	),
 	person: get(z.strictObject({ personId: z.string(), ...page }), ({ viewer }, v): Promise<Outcome<PersonHistory>> =>
-		read(viewer, (tx) => communicationWriter.listForPerson(tx, viewer.authority, { ...v, limit: HISTORY_PAGE })),
+		canWrite(viewer)
+			? read(viewer, (tx) => communicationWriter.listForPerson(tx, viewer.authority, { ...v, limit: HISTORY_PAGE }))
+			: Promise.resolve(denied),
 	),
 	meeting: get(z.strictObject({ meetingId: z.string(), ...page }), ({ viewer }, v): Promise<Outcome<MeetingHistory>> =>
-		read(viewer, (tx) => communicationWriter.listForMeeting(tx, viewer.authority, { ...v, limit: HISTORY_PAGE })),
+		canWrite(viewer)
+			? read(viewer, (tx) => communicationWriter.listForMeeting(tx, viewer.authority, { ...v, limit: HISTORY_PAGE }))
+			: Promise.resolve(denied),
 	),
 	tracking: get(
 		z.strictObject({ meetingId: z.string() }),
 		({ viewer }, v): Promise<Outcome<{ items: TrackingRow[] }>> =>
-			read(viewer, async (tx) => {
-				const result = await communicationWriter.listMeetingTracking(tx, viewer.authority, v);
-				if (result.status !== "ok") return result;
-				return { status: "ok", value: { items: result.value.items } };
-			}),
+			canWrite(viewer)
+				? read(viewer, async (tx) => {
+						const result = await communicationWriter.listMeetingTracking(tx, viewer.authority, v);
+						if (result.status !== "ok") return result;
+						return { status: "ok", value: { items: result.value.items } };
+					})
+				: Promise.resolve(denied),
 	),
 	context: get(z.strictObject({ meetingId: z.string() }), async ({ viewer }, v): Promise<Outcome<MeetingContext>> => {
 		if (!canWrite(viewer)) return denied;
@@ -102,6 +110,7 @@ export const GET = defineReads(seat, "access_denied", (get) => ({
 	message: get(
 		z.strictObject({ communicationId: z.string() }),
 		({ viewer }, { communicationId }): Promise<Outcome<MessageView>> => {
+			if (!canWrite(viewer)) return Promise.resolve(denied);
 			const keys = mailReady()?.keys;
 			return read(viewer, async (tx) => {
 				const detail = await communicationWriter.getDetail(tx, viewer.authority, { id: communicationId }, keys);

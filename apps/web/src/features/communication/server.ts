@@ -84,12 +84,6 @@ export function loadCommunicationPage(viewer: Viewer): Promise<Outcome<PageData>
 		const church = await communicationWriter.readChurchName(tx, viewer.authority);
 		if (church.status !== "ok") return church;
 		const { churchName, mailingAddress } = church.value;
-		if (!canWrite(viewer)) {
-			return {
-				status: "ok",
-				value: { templates: templates.value.templates, teams: [], churchName, mailingAddress, origin },
-			};
-		}
 		const teams = await communicationWriter.listAudienceTeams(tx, viewer.authority);
 		if (teams.status !== "ok") return teams;
 		return {

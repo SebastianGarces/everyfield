@@ -987,7 +987,7 @@ async function getDraft(tx: Tx, authority: RequestActor, request: unknown) {
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT (
 					SELECT jsonb_build_object(
 						'id', id, 'revision', revision::text, 'state', state, 'subject', subject, 'body_html', body_html, 'body_text', body_text,
@@ -1009,7 +1009,7 @@ async function listDrafts(tx: Tx, authority: RequestActor) {
 	const raw = one(
 		await tx.execute(
 			whenLive(
-				communicationAccess(reader, reader.session, false),
+				communicationAccess(reader, reader.session, true),
 				sql`SELECT coalesce((
 					SELECT jsonb_agg(jsonb_build_object(
 						'id', id, 'revision', revision::text, 'state', state, 'subject', subject, 'body_html', body_html, 'body_text', body_text,

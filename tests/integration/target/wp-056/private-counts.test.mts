@@ -89,7 +89,7 @@ test("INV-privacy: a draft message moves no count or summary that the sending ch
 	let revision = "";
 	await unmoved(
 		["director", "staff", "foreign"],
-		"member",
+		"admin",
 		async () => {
 			revision = (await w.actions.draft()).revision;
 		},

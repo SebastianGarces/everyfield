@@ -290,8 +290,8 @@ const AREAS: Record<string, { read(a: RequestActor): Promise<unknown>; expected:
 		expected: {
 			owner: { ...CHURCH_MESSAGES, recipients: ["ben@example.test"] },
 			admin: { ...CHURCH_MESSAGES, recipients: ["ben@example.test"] },
-			lead: { ...CHURCH_MESSAGES, recipients: DENIED },
-			member: { ...CHURCH_MESSAGES, recipients: DENIED },
+			lead: { list: DENIED, letter: DENIED, recipients: DENIED },
+			member: { list: DENIED, letter: DENIED, recipients: DENIED },
 			director: { list: NO, letter: NO, recipients: NO },
 		},
 	},

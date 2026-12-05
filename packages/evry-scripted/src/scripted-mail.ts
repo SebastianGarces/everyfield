@@ -139,6 +139,7 @@ function newMailStep(options: LanguageModelV4CallOptions, ask: string, results: 
 
 	const about = /\bwhat emails have we sent about (.+?)\??\s*$/i.exec(ask);
 	if (about) {
+		if (!reads(options, "communication.forMeeting")) return text(OWNER_ONLY("read the church's emails"));
 		if (!last)
 			return read("communication.forMeeting", { meetingWords: present(about[1]).replace(/^\w+day['’]s\s+/i, "") });
 		const meeting = rowsOf(last, "meeting")[0];
@@ -164,6 +165,7 @@ function newMailStep(options: LanguageModelV4CallOptions, ask: string, results: 
 
 	const invited = /\bwho got the (.+?) invitation\b/i.exec(ask);
 	if (invited) {
+		if (!reads(options, "communication.meetingRecipientTracking")) return text(OWNER_ONLY("read the church's emails"));
 		if (!last) return read("communication.meetingRecipientTracking", { meetingWords: present(invited[1]) });
 		const meeting = rowsOf(last, "meeting")[0];
 		if (!meeting) return text(`I can't find a meeting matching ${invited[1]}.`);
@@ -189,6 +191,7 @@ function newMailStep(options: LanguageModelV4CallOptions, ask: string, results: 
 	}
 
 	if (/\bhow did (?:my|our) last email do\b/i.test(ask)) {
+		if (!reads(options, "communication.deliveryTotals")) return text(OWNER_ONLY("read the church's emails"));
 		if (!last) return read("communication.deliveryTotals", {});
 		const t = rowsOf(last, "tally")[0];
 		if (!t) return text("I can't find an email that went out from Messages.");

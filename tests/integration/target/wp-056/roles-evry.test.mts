@@ -127,19 +127,19 @@ const READS: Row[] = [
 	{
 		operation: "communication.list",
 		project: (r) => r.rows.map((row) => row.label),
-		expected: church(["Welcome letter", "Draft about the budget"]),
+		expected: leaders(["Welcome letter", "Draft about the budget"]),
 	},
 	{
 		operation: "communication.get",
 		input: (i) => ({ communicationId: i.letter }),
 		project: (r) => r.rows.map((row) => row.label),
-		expected: church(["Welcome letter", "Alma Reyes"]),
+		expected: leaders(["Welcome letter", "Alma Reyes"]),
 	},
 	{
 		operation: "communication.getDraft",
 		input: (i) => ({ communicationId: i.letter }),
 		project: (r) => r.rows.map((row) => row.label),
-		expected: church(["Welcome letter"]),
+		expected: leaders(["Welcome letter"]),
 	},
 	{
 		operation: "communication.searchRecipients",

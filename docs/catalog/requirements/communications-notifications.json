@@ -926,7 +926,7 @@
         "COM-002",
         "EVR-020"
       ],
-      "text": "Communication detail/person/meeting/history reads expose actual draft/scheduled/cancel/reschedule receipts only to current authorized readers; no unrelated private-care or token leakage.",
+      "text": "Communication history, detail, recipients, person/meeting lists, delivery tracking and drafts are read only by a current Owner or Admin of the church plant; templates and the reader's own address suppression stay open to every seat. These reads expose actual draft/scheduled/cancel/reschedule receipts; no unrelated private-care or token leakage.",
       "spec": "docs/product/communications-notifications.md#drafts-and-provider-scheduling",
       "operations": [],
       "acceptance_ids": [

@@ -58,9 +58,10 @@
 			"operation": "communication.forMeeting",
 			"actor": "member",
 			"ask": "what emails have we sent about Thursday's vision night?",
-			"calls": ["communication.forMeeting"],
-			"facts": "forMeeting",
-			"derivation": "A Member reads the same meeting's emails."
+			"calls": [],
+			"answer": ["/Only an Owner or Admin of this church can read the church's emails/"],
+			"absent": ["/Vision Night|invited/"],
+			"derivation": "A Member gets no message history tool and no email subjects."
 		},
 		{
 			"id": "COM-MT-05",
@@ -68,10 +69,10 @@
 			"operation": "communication.meetingRecipientTracking",
 			"actor": "member",
 			"ask": "who got the vision night invitation, and did it reach them?",
-			"calls": ["communication.meetingRecipientTracking"],
-			"facts": "tracking",
-			"answer": ["/An open is only what the email service's tracking saw/"],
-			"derivation": "A Member reads the same delivery results."
+			"calls": [],
+			"answer": ["/Only an Owner or Admin of this church can read the church's emails/"],
+			"absent": ["/opened|delivered|bounced/"],
+			"derivation": "A Member gets no recipient tracking tool and no recipient names."
 		},
 		{
 			"id": "COM-MT-06",
@@ -79,10 +80,10 @@
 			"operation": "communication.deliveryTotals",
 			"actor": "member",
 			"ask": "how did my last email do?",
-			"calls": ["communication.deliveryTotals"],
-			"facts": "totals",
-			"answer": ["/An open is only what the email service's tracking saw/"],
-			"derivation": "A Member reads the same counts."
+			"calls": [],
+			"answer": ["/Only an Owner or Admin of this church can read the church's emails/"],
+			"absent": ["/Sent \\(accepted|Delivered:/"],
+			"derivation": "A Member gets no delivery totals tool and no counts."
 		},
 		{
 			"id": "COM-MT-07",

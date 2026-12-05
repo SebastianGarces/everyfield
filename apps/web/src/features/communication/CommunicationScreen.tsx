@@ -20,7 +20,7 @@ addAddressRule("communication: an unsaved new message starts at Who", (to) => {
 	return routeHref({ ...route, step: "who" });
 });
 
-export function CommunicationScreen({ data, canWrite }: { data: PageData; canWrite: boolean }) {
+export function CommunicationScreen({ data }: { data: PageData }) {
 	const address = useAddress();
 	const [page, setPage] = useState(address);
 	const here = address.pathname === "/communication";
@@ -33,12 +33,12 @@ export function CommunicationScreen({ data, canWrite }: { data: PageData; canWri
 		writeAddress(routeHref(next), { replace: mode === "replace" });
 
 	const section: Section = route.kind === "templates" ? "templates" : route.kind === "address" ? "address" : "messages";
-	const composing = route.kind === "compose" && canWrite;
+	const composing = route.kind === "compose";
 	const sections: { value: Section; label: string }[] = [
 		{ value: "messages", label: "Messages" },
 		{ value: "templates", label: "Templates" },
+		{ value: "address", label: "Your address" },
 	];
-	if (canWrite) sections.push({ value: "address", label: "Your address" });
 
 	const openSection = (value: Section) => {
 		setBanner(null);
@@ -63,18 +63,13 @@ export function CommunicationScreen({ data, canWrite }: { data: PageData; canWri
 				title="Messages"
 				subtitle="See what was sent, write a new message, and send or schedule the email."
 				actions={
-					canWrite && !composing ? (
+					!composing ? (
 						<Button variant="primary" icon={Add01Icon} onClick={newMessage}>
 							New message
 						</Button>
 					) : null
 				}
 			/>
-			{canWrite ? null : (
-				<p className="text-md text-text-2">
-					You can read messages. An Owner or Admin writes, schedules, and saves a follow-up.
-				</p>
-			)}
 			{composing && route.kind === "compose" ? (
 				<Compose
 					key="compose"
@@ -107,18 +102,16 @@ export function CommunicationScreen({ data, canWrite }: { data: PageData; canWri
 						<Templates
 							templates={templates}
 							setTemplates={setTemplates}
-							canWrite={canWrite}
 							selected={route.template}
 							onSelect={(id) => go({ kind: "templates", template: id })}
 							churchName={data.churchName}
 							mailingAddress={data.mailingAddress}
 							origin={data.origin}
 						/>
-					) : route.kind === "address" && canWrite ? (
+					) : route.kind === "address" ? (
 						<Address />
 					) : (
 						<History
-							canWrite={canWrite}
 							personId={route.kind === "history" ? route.person : null}
 							meetingId={route.kind === "history" ? route.meeting : null}
 							selected={route.kind === "history" ? route.message : null}
