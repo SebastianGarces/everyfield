@@ -268,6 +268,8 @@ function scope(viewer: Viewer, f: z.infer<typeof c.countTasksRequest>): SQL {
 		f.priorities.length ? sql`t.priority=ANY(${sql.param(f.priorities)}::text[])` : null,
 		f.categories.length ? sql`t.category=ANY(${sql.param(f.categories)}::text[])` : null,
 		f.teamId ? sql`t.team_id=${f.teamId}::uuid` : null,
+		f.meetingId ? sql`t.meeting_id=${f.meetingId}::uuid` : null,
+		f.waitsFor ? sql`${f.waitsFor}::uuid=ANY(t.prerequisite_ids)` : null,
 		{
 			any: null,
 			person: sql`t.person_id IS NOT NULL`,

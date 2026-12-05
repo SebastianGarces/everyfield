@@ -14,3 +14,4 @@ export const reloadMeeting = (meetingId: string) => get("meeting", { meetingId }
 export const visionReport = () => get("report");
 export const reloadCheckIn = (meetingId: string) => get("checkIn", { meetingId });
 export const evaluationHistory = (meetingId: string) => get("evaluations", { meetingId });
+export const linkedTasks = (meetingId: string) => get("linkedTasks", { meetingId });

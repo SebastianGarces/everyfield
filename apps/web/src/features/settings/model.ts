@@ -54,7 +54,7 @@ export function offeredSections(viewer: SettingsViewer, slots: readonly SectionK
 			case "sharing":
 				return viewer.context === "plant" && slots.includes("sharing");
 			case "seats":
-				return viewer.context !== "account" && slots.includes("seats");
+				return admin && slots.includes("seats");
 			case "notifications":
 			case "account":
 				return true;

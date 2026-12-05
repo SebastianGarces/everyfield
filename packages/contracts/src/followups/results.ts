@@ -79,7 +79,7 @@ export const dutyItem = z.strictObject({
 	due,
 	overdue: z.boolean().nullable(),
 	obligationId: recordId.nullable(),
-	person: z.strictObject({ id: personId, label: z.string() }),
+	person: z.strictObject({ id: personId, label: z.string(), retired: z.boolean() }),
 	owners: z.array(followUpOwner).max(MAX_ASSIGNEES),
 	origin: followUpOrigin,
 	lastOutcome: outcome.nullable(),
@@ -90,7 +90,7 @@ export const followUpCoverage = z.strictObject({
 	items: z
 		.array(
 			z.strictObject({
-				person: z.strictObject({ id: personId, label: z.string(), stage: stage.nullable() }),
+				person: z.strictObject({ id: personId, label: z.string(), stage: stage.nullable(), retired: z.boolean() }),
 				coverage: z.enum(["owned", "needs_owner", "uncovered"]),
 				duties: z.array(dutyItem).max(20),
 			}),

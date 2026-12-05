@@ -57,8 +57,12 @@ export function dutyFrom(task: TaskDetail, previous?: DutyItem): DutyItem {
 		overdue: task.overdue,
 		obligationId: task.managed?.obligationId ?? null,
 		person: task.relation
-			? { id: personId.parse(task.relation.id), label: task.relation.label }
-			: (previous?.person ?? { id: personId.parse(task.id), label: "" }),
+			? {
+					id: personId.parse(task.relation.id),
+					label: task.relation.label,
+					retired: previous?.person.retired ?? false,
+				}
+			: (previous?.person ?? { id: personId.parse(task.id), label: "", retired: false }),
 		owners: shown.map((o) => previous?.owners.find((p) => p.accountId === o.accountId) ?? o),
 		origin: previous?.origin ?? { kind: "added", by: null },
 		lastOutcome: previous?.lastOutcome ?? null,

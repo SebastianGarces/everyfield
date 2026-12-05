@@ -64,8 +64,8 @@
 					},
 					"expect": [
 						{
-							"role": "region",
-							"name": "Key numbers"
+							"role": "heading",
+							"name": "What you can do here"
 						},
 						{
 							"noText": "Quick actions"

@@ -56,6 +56,7 @@ export function ReviewStep({
 	sampleName,
 	canSend,
 	blanks,
+	unwritten,
 	busy,
 	onPlan,
 	onSaveDraft,
@@ -72,6 +73,7 @@ export function ReviewStep({
 	sampleName: string;
 	canSend: boolean;
 	blanks: readonly string[];
+	unwritten: string | null;
 	busy: boolean;
 	onPlan: (plan: SendPlan) => void;
 	onSaveDraft: () => void;
@@ -93,7 +95,7 @@ export function ReviewStep({
 	const routed = summary?.guardianRoutes ?? [];
 	const churchZone = useChurchZone();
 	const left = leftOutOf(summary, churchZone);
-	const ready = canSend && blanks.length === 0;
+	const ready = canSend && blanks.length === 0 && unwritten === null;
 
 	const schedulePicked = () => {
 		const at = custom ? new Date(custom) : null;
@@ -206,6 +208,19 @@ export function ReviewStep({
 						Every email from your church shows its mailing address at the bottom. Add it in Church profile, then send or
 						schedule this email.
 					</MailingAddressPrompt>
+				) : null}
+				{unwritten ? (
+					<Alert
+						tone="warning"
+						title="Finish the message before you send"
+						actions={
+							<Button variant="secondary" size="sm" onClick={onBack}>
+								Back to Write
+							</Button>
+						}
+					>
+						{unwritten}
+					</Alert>
 				) : null}
 				{blanks.length > 0 ? (
 					<Alert

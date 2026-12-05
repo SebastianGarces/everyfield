@@ -423,7 +423,7 @@ Seats and invitations: who can sign in to the church, pending invitations with w
 
 - Routes: `/settings/seats`
 - Endpoints: `/settings/seats/read`
-- Personas: `owner` write, `admin` write, `member` read
+- Personas: `owner` write, `admin` write, `member` none
 - Catalog: IDN-017, IDN-019
 
 Reach:
@@ -450,13 +450,14 @@ agent-browser find role heading text --name "Seats and invitations" --exact
 agent-browser find role button text --name "Send invitation" --exact
 ```
 
-- **member**: heading "Seats and invitations"; no text "Send invitation". As `member`, on the QA seed:
+- **member**: heading "Your seat can't see Seats and invitations"; no text "Send invitation"; no region "Seats". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/settings/seats"
 agent-browser wait --load networkidle
-agent-browser find role heading text --name "Seats and invitations" --exact
+agent-browser find role heading text --name "Your seat can't see Seats and invitations" --exact
 agent-browser wait --fn "!document.body.innerText.includes(\"Send invitation\")"
+! agent-browser find role region text --name "Seats" --exact
 ```
 
 - **mail-delayed**: text containing "is saved, but its email is delayed.". Not scripted: as owner, open /settings/seats and send or resend an invitation with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
