@@ -38,6 +38,7 @@ type FrameProps = {
 	churchZone: string;
 	discovery?: boolean;
 	evryAvailable: boolean;
+	unconfirmedEmail: string | null;
 	children: ReactNode;
 };
 
@@ -89,6 +90,7 @@ function Frame({
 	seedFits,
 	discovery = false,
 	evryAvailable,
+	unconfirmedEmail,
 	children,
 }: Omit<FrameProps, "churchZone"> & { seedFits: boolean }) {
 	const dialog = useProductSettings(settings, seedFits);
@@ -100,6 +102,7 @@ function Frame({
 		canAttach: settings?.context === "plant" && (role === "owner" || role === "admin"),
 		off: privatePage,
 		available: evryAvailable,
+		unconfirmed: unconfirmedEmail,
 		context:
 			settings?.context === "plant"
 				? `plant:${settings.plant.id}`

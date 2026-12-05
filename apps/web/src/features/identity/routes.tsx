@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { requestDatabase } from "@/server/database";
-import { hasLinkProof } from "@/server/link-proof";
+import { readVerificationLink } from "@/server/identity";
+import { hasLinkProof, linkProof } from "@/server/link-proof";
 import { getViewer } from "@/server/request-context";
 import { invitationService } from "@/server/invitations";
 import { workspaceZoneOf } from "../organizations/mount";
@@ -62,7 +63,8 @@ export async function ResetPasswordPage() {
 
 export const verifyMetadata: Metadata = { title: "Confirm your email", ...proofPage };
 export async function VerifyEmailPage() {
-	return <VerifyEmailScreen linked={await hasLinkProof("/verify-email")} />;
+	const proof = await linkProof("/verify-email");
+	return <VerifyEmailScreen link={proof ? await readVerificationLink(proof) : null} />;
 }
 
 export const invitationMetadata: Metadata = { title: "Your invitation", ...proofPage };
