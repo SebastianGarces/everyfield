@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { lost, meetingWhenText } from "@everyfield/contracts/common";
 
 import { Alert02Icon, Calendar03Icon, Location01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
@@ -271,7 +272,9 @@ function Notice({
 			<p className="max-w-[320px] text-md text-text-2">{children}</p>
 			{onward ? (
 				<Button asChild variant="secondary" className="mt-4">
-					<a href="/">Go to Everyfield</a>
+					<Link href="/" prefetch={false}>
+						Go to Everyfield
+					</Link>
 				</Button>
 			) : null}
 		</div>

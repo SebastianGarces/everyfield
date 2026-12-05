@@ -152,7 +152,12 @@ function Topbar({
 					<div className="flex items-center gap-[14px] max-app-xl:gap-2.5 max-app-md:ml-auto max-app-md:gap-2 app-2xl:justify-self-end">
 						<div className={cn(PILL, "flex h-topbar items-center gap-1.5 px-2")}>
 							{actions.onSearch ? (
-								<TopIconButton label="Search" shortcut="Meta+K" onClick={actions.onSearch} className="max-app-sm:hidden">
+								<TopIconButton
+									label="Search"
+									shortcut="Meta+K"
+									onClick={actions.onSearch}
+									className="max-app-sm:hidden"
+								>
 									<Icon icon={Search01Icon} size={24} />
 								</TopIconButton>
 							) : null}

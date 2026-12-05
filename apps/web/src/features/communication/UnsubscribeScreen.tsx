@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { type Outcome, lost } from "@everyfield/contracts/common";
 
 import { Alert02Icon, MailRemove01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
@@ -142,7 +143,9 @@ function Notice({ icon, title, children }: { icon: IconSvgElement; title: string
 			<h1 className="font-semibold text-ink text-balance">{title}</h1>
 			<p className="max-w-[320px] text-md text-text-2 text-pretty">{children}</p>
 			<Button asChild variant="secondary" className="mt-4">
-				<a href="/">Go to Everyfield</a>
+				<Link href="/" prefetch={false}>
+					Go to Everyfield
+				</Link>
 			</Button>
 		</div>
 	);
