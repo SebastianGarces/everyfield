@@ -28,7 +28,6 @@ import { useKeys } from "./useKeys.ts";
 export function Templates({
 	templates,
 	setTemplates,
-	canWrite,
 	selected,
 	onSelect,
 	churchName,
@@ -37,7 +36,6 @@ export function Templates({
 }: {
 	templates: Template[];
 	setTemplates: (next: Template[] | ((rows: Template[]) => Template[])) => void;
-	canWrite: boolean;
 	selected: string | null;
 	onSelect: (id: string | null) => void;
 	churchName: string;
@@ -46,13 +44,12 @@ export function Templates({
 }) {
 	const creating = selected === "new";
 	const template = templates.find((t) => t.templateId === selected) ?? null;
-	if (!selected) return <TemplateList templates={templates} canWrite={canWrite} onSelect={onSelect} />;
+	if (!selected) return <TemplateList templates={templates} onSelect={onSelect} />;
 	return (
 		<Editor
 			key="editor"
 			template={template}
 			missing={!creating && !template}
-			canWrite={canWrite}
 			setTemplates={setTemplates}
 			onSelect={onSelect}
 			churchName={churchName}
@@ -62,28 +59,18 @@ export function Templates({
 	);
 }
 
-function TemplateList({
-	templates,
-	canWrite,
-	onSelect,
-}: {
-	templates: Template[];
-	canWrite: boolean;
-	onSelect: (id: string | null) => void;
-}) {
+function TemplateList({ templates, onSelect }: { templates: Template[]; onSelect: (id: string | null) => void }) {
 	const groups: { title: string; rows: Template[] }[] = [
 		{ title: "System", rows: templates.filter((t) => t.origin === "system") },
 		{ title: "Your church", rows: templates.filter((t) => t.origin !== "system") },
 	];
 	return (
 		<div className="flex flex-col gap-6">
-			{canWrite ? (
-				<div>
-					<Button variant="primary" onClick={() => onSelect("new")}>
-						New template
-					</Button>
-				</div>
-			) : null}
+			<div>
+				<Button variant="primary" onClick={() => onSelect("new")}>
+					New template
+				</Button>
+			</div>
 			{templates.length === 0 ? (
 				<EmptyState icon={Mail01Icon} title="No templates yet">
 					Create a template to reuse a message.
@@ -125,7 +112,6 @@ function TemplateList({
 function Editor({
 	template,
 	missing,
-	canWrite,
 	setTemplates,
 	onSelect,
 	churchName,
@@ -134,7 +120,6 @@ function Editor({
 }: {
 	template: Template | null;
 	missing: boolean;
-	canWrite: boolean;
 	setTemplates: (next: Template[] | ((rows: Template[]) => Template[])) => void;
 	onSelect: (id: string | null) => void;
 	churchName: string;
@@ -161,7 +146,7 @@ function Editor({
 		);
 	}
 	const system = current?.origin === "system";
-	const editing = canWrite && !system;
+	const editing = !system;
 	const invitation = fields.category === "meeting_invitation";
 
 	const run = (body: () => Promise<void>) => {
@@ -316,39 +301,37 @@ function Editor({
 						disabled={!editing}
 						lossy={fields.lossy}
 					/>
-					{canWrite ? (
-						<div className="flex flex-wrap gap-2">
-							{system ? (
-								<Button variant="primary" onClick={onFork} loading={pending}>
-									Fork template
-								</Button>
-							) : (
-								<Button variant="primary" onClick={onSave} loading={pending}>
-									Save template
-								</Button>
-							)}
-							{current && !system ? (
-								<RemoveTemplate
-									kind="archive"
-									disabled={pending}
-									template={current}
-									keys={keys}
-									setTemplates={setTemplates}
-									onSelect={onSelect}
-								/>
-							) : null}
-							{current && !system ? (
-								<RemoveTemplate
-									kind="delete"
-									disabled={pending}
-									template={current}
-									keys={keys}
-									setTemplates={setTemplates}
-									onSelect={onSelect}
-								/>
-							) : null}
-						</div>
-					) : null}
+					<div className="flex flex-wrap gap-2">
+						{system ? (
+							<Button variant="primary" onClick={onFork} loading={pending}>
+								Fork template
+							</Button>
+						) : (
+							<Button variant="primary" onClick={onSave} loading={pending}>
+								Save template
+							</Button>
+						)}
+						{current && !system ? (
+							<RemoveTemplate
+								kind="archive"
+								disabled={pending}
+								template={current}
+								keys={keys}
+								setTemplates={setTemplates}
+								onSelect={onSelect}
+							/>
+						) : null}
+						{current && !system ? (
+							<RemoveTemplate
+								kind="delete"
+								disabled={pending}
+								template={current}
+								keys={keys}
+								setTemplates={setTemplates}
+								onSelect={onSelect}
+							/>
+						) : null}
+					</div>
 				</div>
 				<PreviewStage
 					live={textToBody(fields.text)}

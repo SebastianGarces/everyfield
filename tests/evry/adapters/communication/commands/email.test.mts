@@ -1044,7 +1044,7 @@ test("a cancel that went out before the effect ran is refused by the effect, and
 	});
 });
 
-test("Evry finds messages by subject and send time; a member reads but cannot write; no write sends unreviewed", async () => {
+test("Evry finds messages by subject and send time; a member neither reads nor writes them; no write sends unreviewed", async () => {
 	const owner = await actor("owner");
 	const member = await actor("member");
 	const service = emailService();
@@ -1071,8 +1071,9 @@ test("Evry finds messages by subject and send time; a member reads but cannot wr
 		["Saturday cookout"],
 	);
 	assert.doesNotMatch(JSON.stringify(byDate), /example\.test|Come to Sunday/, "no address or body reaches the model");
+	assert.equal(listMessages.allowed(member), false, "a member is not offered the messages");
 	const memberReads = await gatedTransaction(db, (tx) => listMessages.invoke(tx, member, {}, null));
-	assert.ok(memberReads.rows.length >= 2, "a member reads drafts and scheduled messages");
+	assert.deepEqual(memberReads.rows, [], "a member called anyway reads no message");
 	const writes = (who: EvryActor) =>
 		readCatalog(who)
 			.reviewedWrites.map((w) => w.operation)
@@ -1094,7 +1095,7 @@ test("Evry finds messages by subject and send time; a member reads but cannot wr
 		"communication.templates.fork",
 		"communication.templates.update",
 	]);
-	assert.ok(readCatalog(member).domains.some((d) => d.operations.some((o) => o.operation === "communication.list")));
+	assert.ok(!readCatalog(member).domains.some((d) => d.operations.some((o) => o.operation === "communication.list")));
 	const everything = JSON.stringify(readCatalog(owner));
 	assert.doesNotMatch(everything, /dispatchAttempt|reconcileProviderOutcome|handOffScheduled/);
 	await assert.rejects(

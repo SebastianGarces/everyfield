@@ -330,10 +330,12 @@ export function PersonScreen({
 			) : null}
 
 			<Tabs defaultValue="profile">
-				<TabsList aria-label="Person">
-					<Tab value="profile">Profile</Tab>
-					<Tab value="communication">Communication</Tab>
-				</TabsList>
+				{canWrite ? (
+					<TabsList aria-label="Person">
+						<Tab value="profile">Profile</Tab>
+						<Tab value="communication">Communication</Tab>
+					</TabsList>
+				) : null}
 				<TabsPanel value="profile">
 					<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 max-app-lg:grid-cols-1">
 						<div className="flex min-w-0 flex-col gap-5">
@@ -531,9 +533,11 @@ export function PersonScreen({
 						</div>
 					</div>
 				</TabsPanel>
-				<TabsPanel value="communication">
-					<PersonCommunication personId={p.id} canWrite={canWrite} />
-				</TabsPanel>
+				{canWrite ? (
+					<TabsPanel value="communication">
+						<PersonCommunication personId={p.id} />
+					</TabsPanel>
+				) : null}
 			</Tabs>
 
 			{canWrite ? (

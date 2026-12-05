@@ -409,7 +409,6 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 
 export function Detail({
 	view,
-	canWrite,
 	review,
 	reviewError,
 	pending,
@@ -425,7 +424,6 @@ export function Detail({
 	notice,
 }: {
 	view: MessageView;
-	canWrite: boolean;
 	review: ResendReview | null;
 	reviewError: string | null;
 	pending: string | null;
@@ -583,7 +581,7 @@ export function Detail({
 					<p className="text-sm text-text-2">More than 100 recipients. The first 100 are listed.</p>
 				)}
 			</div>
-			{canWrite && view.totals.state === "sent" ? (
+			{view.totals.state === "sent" ? (
 				<div className="flex flex-col gap-3">
 					<h3 className="text-sm font-medium text-ink-2">Follow-up</h3>
 					<p className="text-sm text-text-2">
@@ -626,7 +624,6 @@ export function Detail({
 }
 
 type BrowserProps = {
-	canWrite: boolean;
 	title: string;
 	intro: string;
 	emptyTitle: string;
@@ -648,7 +645,6 @@ type BrowserProps = {
 };
 
 function Browser({
-	canWrite,
 	title,
 	intro,
 	emptyTitle,
@@ -693,7 +689,7 @@ function Browser({
 	const count = (state: HubState) => history.items.filter((item) => item.state === state).length;
 
 	const select = (item: HistoryItem) => {
-		if (item.state === "draft" && onCompose && canWrite) {
+		if (item.state === "draft" && onCompose) {
 			onCompose(item.id, "write", false);
 			return;
 		}
@@ -757,11 +753,7 @@ function Browser({
 	};
 
 	const scheduledShown =
-		canWrite &&
-		view !== null &&
-		view.detail.state === "scheduled" &&
-		view.totals.state !== "sent" &&
-		view.totals.state !== "draft";
+		view !== null && view.detail.state === "scheduled" && view.totals.state !== "sent" && view.totals.state !== "draft";
 
 	const actions: ScheduledActions | null =
 		scheduledShown && view
@@ -865,7 +857,7 @@ function Browser({
 					{history.pending !== "list" && !history.error && history.items.length === 0 ? (
 						<EmptyState icon={Mail01Icon} title={emptyTitle}>
 							{emptyBody}
-							{onNew && canWrite ? (
+							{onNew ? (
 								<span className="mt-3 block">
 									<Button variant="primary" onClick={onNew}>
 										New message
@@ -909,7 +901,6 @@ function Browser({
 					{view ? (
 						<Detail
 							view={view}
-							canWrite={canWrite}
 							review={review}
 							reviewError={reviewError}
 							pending={detailPending}
@@ -1071,7 +1062,6 @@ function ContactLog({
 }
 
 export function History({
-	canWrite,
 	personId,
 	meetingId,
 	onOpen,
@@ -1085,7 +1075,6 @@ export function History({
 	origin,
 	banner = null,
 }: {
-	canWrite: boolean;
 	personId: string | null;
 	meetingId: string | null;
 	onOpen: (draft: Draft, people: PersonName[]) => void;
@@ -1180,7 +1169,6 @@ export function History({
 			{scopeNote ? <Alert role="alert">{scopeNote}</Alert> : null}
 			<Browser
 				key={firstPages.key(list)}
-				canWrite={canWrite}
 				selected={openId}
 				onSelected={choose}
 				onCompose={onCompose}

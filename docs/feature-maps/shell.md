@@ -65,12 +65,12 @@ agent-browser find role button text --name "Ask Evry" --exact
 agent-browser find role button text --name "account menu"
 ```
 
-- **member**: link "Messages"; no link "Plant Intelligence". As `member`, on the QA seed:
+- **member**: no link "Messages"; no link "Plant Intelligence". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/overview"
 agent-browser wait --load networkidle
-agent-browser find role link text --name "Messages" --exact
+! agent-browser find role link text --name "Messages" --exact
 ! agent-browser find role link text --name "Plant Intelligence" --exact
 ```
 

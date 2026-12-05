@@ -173,7 +173,7 @@
 			"operation": "communication.getDraft",
 			"criterion": 6,
 			"setup": "longDraft",
-			"actor": "member",
+			"actor": "owner",
 			"ask": "what does my long letter draft say?",
 			"calls": ["communication.list", "communication.getDraft", "communication.getDraft", "communication.getDraft"],
 			"answer": ["Subject: The long letter", "Line 0 of the letter.", "Line 999 of the letter."]

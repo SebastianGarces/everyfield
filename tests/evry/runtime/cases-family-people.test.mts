@@ -710,9 +710,9 @@ test("AC:EVRY-FAMILY-PEOPLE-CORE three own people keep identity, stage, order an
 		);
 		const [credit] = rowsOf(await w.look(reader, "teams.trainingHistory", { personId: casey }));
 		assert.deepEqual([credit.label, credit.fields], ["Welcome", { entry: "earned", on: "2026-10-01", version: 1 }]);
-		const emails = await w.look(reader, "communication.forPerson", { personId: casey });
-		assert.deepEqual([emails.status, emails.total], ["available", 0]);
 	}
+	const emails = await w.look(c.A, "communication.forPerson", { personId: casey });
+	assert.deepEqual([emails.status, emails.total], ["available", 0]);
 
 	const said = "Update Alex, check the pipeline and merge the duplicate";
 	const edit = await w.prepare(c.A, "people.changeStatus", {

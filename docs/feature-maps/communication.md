@@ -46,12 +46,12 @@ flowchart LR
 Messages: the church's sent and draft email, each message's delivery, and your own address.
 
 - Routes: `/communication`
-- Personas: `owner` write, `admin` write, `member` read, `triage` none, `visitor` none, `discovery` read, `resident` read
+- Personas: `owner` write, `admin` write, `member` none, `triage` none, `visitor` none, `discovery` read, `resident` read
 - Catalog: COM-001, COM-002, NTF-011
 
 Reach:
 
-- Rail "Messages" for `owner`, `admin`, `member`, `discovery`, `resident`
+- Rail "Messages" for `owner`, `admin`, `discovery`, `resident`
 - Link `/communication?message={communicationId}` where `{communicationId}` is the id a message row writes into the address
 
 States:
@@ -66,12 +66,13 @@ agent-browser find role button text --name "New message" --exact
 agent-browser find role button text --name "QA delivery check"
 ```
 
-- **member**: text "You can read messages. An Owner or Admin writes, schedules, and saves a follow-up."; no button "New message". As `member`, on the QA seed:
+- **member**: heading "Your seat can't see Messages"; no heading "History"; no button "New message". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/communication"
 agent-browser wait --load networkidle
-agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"You can read messages. An Owner or Admin writes, schedules, and saves a follow-up.\")"
+agent-browser find role heading text --name "Your seat can't see Messages" --exact
+! agent-browser find role heading text --name "History" --exact
 ! agent-browser find role button text --name "New message" --exact
 ```
 
@@ -280,7 +281,7 @@ A child whose parent or guardian contact can be emailed is listed in Review unde
 Templates: the seven system emails and the church's own; a system template is forked to change a copy.
 
 - Routes: none
-- Personas: `owner` write, `admin` write, `member` read
+- Personas: `owner` write, `admin` write, `member` none
 - Catalog: COM-007
 
 Reach:

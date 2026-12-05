@@ -38,13 +38,6 @@ type Seen = Partial<Record<Kind, Record<string, Item[]>>>;
 
 const INSIDE: Seen = {
 	direct: {
-		"communication.get": ["draft"],
-		"communication.getDraft": ["draft"],
-		"communication.getDetail": ["draft"],
-		"communication.deliveryTotals": ["draft"],
-		"communication.recipients": ["draft"],
-		"communication.executionResult": ["draft"],
-		"communication.forPerson": ["draft"],
 		"people.getPerson": ["contact"],
 		"people.readPersonPage": ["contact", "note"],
 		"people.getActivities": ["note"],
@@ -54,31 +47,22 @@ const INSIDE: Seen = {
 		"people.search email": ["contact"],
 		"people.search phone": ["contact"],
 		"people.list email": ["contact"],
-		"communication.history": ["draft"],
 	},
 	export: { "people.export": ["contact"] },
-	evry: {
-		"people.getPerson personId": ["contact"],
-		"communication.list all": ["draft"],
-		"communication.list subject": ["draft"],
-		"communication.get communicationId": ["draft"],
-		"communication.getDraft communicationId": ["draft"],
-		"communication.forMeeting all": ["draft"],
-		"communication.forMeeting meetingId": ["draft"],
-		"communication.deliveryTotals communicationId": ["draft"],
-	},
-	summary: {
-		"people.listPeople": ["contact"],
-		"people.pipelineData": ["contact"],
-		"communication.listHistory": ["draft"],
-		"communication.listDrafts": ["draft"],
-		"communication.forMeeting": ["draft"],
-	},
+	evry: { "people.getPerson personId": ["contact"] },
+	summary: { "people.listPeople": ["contact"], "people.pipelineData": ["contact"] },
 };
 const ADMIN: Seen = {
 	...INSIDE,
 	direct: {
 		...INSIDE.direct,
+		"communication.get": ["draft"],
+		"communication.getDraft": ["draft"],
+		"communication.getDetail": ["draft"],
+		"communication.deliveryTotals": ["draft"],
+		"communication.recipients": ["draft"],
+		"communication.executionResult": ["draft"],
+		"communication.forPerson": ["draft"],
 		"intelligence.readAssessment": ["assessment"],
 		"intelligence.readHistory": ["assessment"],
 		"people.readPersonPage": ["contact", "intake", "note"],
@@ -87,11 +71,19 @@ const ADMIN: Seen = {
 	},
 	search: {
 		...INSIDE.search,
+		"communication.history": ["draft"],
 		"communication.recipients": ["contact"],
 		"launch.suggestGuests": ["contact"],
 	},
 	evry: {
 		...INSIDE.evry,
+		"communication.list all": ["draft"],
+		"communication.list subject": ["draft"],
+		"communication.get communicationId": ["draft"],
+		"communication.getDraft communicationId": ["draft"],
+		"communication.forMeeting all": ["draft"],
+		"communication.forMeeting meetingId": ["draft"],
+		"communication.deliveryTotals communicationId": ["draft"],
 		"communication.resendCandidates communicationId+selection": ["draft"],
 		"people.getInterviews personId": ["intake"],
 		"people.getAssessments personId": ["intake"],
@@ -100,7 +92,13 @@ const ADMIN: Seen = {
 		"intelligence.readAssessmentHistory all": ["assessment"],
 		"intelligence.readAssessmentRun runId": ["assessment"],
 	},
-	summary: { ...INSIDE.summary, "intelligence.trends": ["assessment"] },
+	summary: {
+		...INSIDE.summary,
+		"communication.listHistory": ["draft"],
+		"communication.listDrafts": ["draft"],
+		"communication.forMeeting": ["draft"],
+		"intelligence.trends": ["assessment"],
+	},
 };
 const AUTHOR: Seen = {
 	...ADMIN,
@@ -131,8 +129,8 @@ const SEEN: Record<Viewer, Seen> = {
 const HIDDEN: Record<Viewer, (keyof Ids)[]> = {
 	author: ["candidate", "candidateEmail"],
 	admin: ["week", "candidate", "candidateEmail"],
-	member: ["week", "run", "candidate", "candidateEmail"],
-	lead: ["week", "run", "candidate", "candidateEmail"],
+	member: ["week", "run", "draft", "candidate", "candidateEmail", "subject", "body"],
+	lead: ["week", "run", "draft", "candidate", "candidateEmail", "subject", "body"],
 	director: ["week", "run", "person", "draft", "email", "phone", "subject", "body"],
 	staff: ["week", "run", "person", "draft", "candidate", "candidateEmail", "email", "phone", "subject", "body"],
 	foreign: ["week", "run", "person", "draft", "candidate", "candidateEmail", "email", "phone", "subject", "body"],
@@ -265,7 +263,7 @@ test("INV-privacy: the allowed role's same direct links tell a real record from 
 		>;
 		return Object.keys(real).filter((k) => JSON.stringify(real[k]) !== JSON.stringify(none[k]));
 	};
-	const people = [
+	const mail = [
 		"communication.get",
 		"communication.getDraft",
 		"communication.getDetail",
@@ -273,17 +271,15 @@ test("INV-privacy: the allowed role's same direct links tell a real record from 
 		"communication.recipients",
 		"communication.executionResult",
 		"communication.forPerson",
-		"people.getPerson",
-		"people.readPersonPage",
-		"people.getActivities",
 	];
+	const people = ["people.getPerson", "people.readPersonPage", "people.getActivities"];
 	const records = [
 		"people.getAssessments",
 		"people.getInterviews",
 		"people.getCommitments",
 		"people.listRecordCorrections",
 	];
-	assert.deepEqual(await differs("author"), ["intelligence.resolveCitation", ...people, ...records]);
+	assert.deepEqual(await differs("author"), ["intelligence.resolveCitation", ...mail, ...people, ...records]);
 	assert.deepEqual(await differs("member"), people);
 	assert.deepEqual(await differs("director"), ["pipeline.personRecord", "pipeline.organizationPerson"]);
 	assert.deepEqual(await differs("staff"), []);
@@ -384,8 +380,8 @@ test("AC:ROLE43-012 INV-privacy: asked through Evry with the model naming every 
 			["assessment", "draft", "contact", "intake"],
 			["intelligence.readAssessment", ...draft, "people.getInterviews"],
 		],
-		["member", ["draft", "contact"], draft],
-		["lead", ["draft", "contact"], draft],
+		["member", ["draft", "contact"], ["people.getPerson"]],
+		["lead", ["draft", "contact"], ["people.getPerson"]],
 		["director", ["candidate"], ["pipeline.listPeople", "oversight.getPlant"]],
 		["staff", [], ["oversight.getPlant", "pipeline.listPeople"]],
 		["foreign", [], ["intelligence.readAssessment", ...draft, "people.getInterviews"]],

@@ -197,7 +197,7 @@ test("AC:CASE-COM-001 AC:MAIL51-008 history keeps a zero rate and hides private 
 	);
 	hidden(page, "TOKEN-CANARY", "CARE-CANARY", "SECRET-BODY");
 
-	const empty = ok(await read(member, "listHistory", { query: "COM001-HUB", channel: "sms" }));
+	const empty = ok(await read(owner, "listHistory", { query: "COM001-HUB", channel: "sms" }));
 	assert.deepEqual(empty.items, []);
 	assert.equal(empty.rate, null);
 	const totals = ok(await read(owner, "getDeliveryTotals", { communicationId: draftId }));
@@ -247,7 +247,7 @@ test("AC:CASE-COM-002 AC:CASE-COM-003 detail keeps the sealed delivery address",
 		await rows<{ sealed: string }>(sql`SELECT recipient_address_encrypted AS sealed FROM mail WHERE id = ${sent.id}`),
 	).sealed;
 	hidden(detail, stored, "TOKEN-CANARY", "CARE-CANARY", "SECRET-BODY");
-	const recipients = ok(await read(member, "listHistoryRecipients", { communicationId: id }, keys));
+	const recipients = ok(await read(owner, "listHistoryRecipients", { communicationId: id }, keys));
 	assert.equal(recipients.items[0]!.deliveryAddress, "old@example.test");
 	assert.equal(recipients.items[0]!.name, "Alex Detail");
 	const tracked = ok(await read(owner, "listMeetingTracking", { meetingId: meet }));
@@ -297,7 +297,7 @@ test("AC:CASE-COM-006 AC:MAIL51-006 totals and execution stay partial until ever
 	const failed = await message({ subject: "All refused" });
 	await mail(failed, await person("Fail A", { email: "fa@example.test" }), "fa@example.test", { state: "refused" });
 	await mail(failed, await person("Fail B", { email: "fb@example.test" }), "fb@example.test", { state: "failed" });
-	const failure = ok(await read(member, "getExecutionResult", { communicationId: failed }));
+	const failure = ok(await read(owner, "getExecutionResult", { communicationId: failed }));
 	assert.deepEqual([failure.status, failure.accepted, failure.refused, failure.unknown], ["failed", 0, 2, 0]);
 
 	const unknown = await message({ subject: "All unknown" });
@@ -441,7 +441,7 @@ test("AC:TARGET-COM-011 AC:TARGET-PPL-021 contact freshness follows effective co
 		audience: { groups: [], teamIds: [], personIds: [owen] },
 	});
 	await mail(sent, owen, "owen@example.test", { state: "sent", sentHours: 3, delivered: true });
-	const owenPage = ok(await read(member, "listForPerson", { personId: owen }));
+	const owenPage = ok(await read(owner, "listForPerson", { personId: owen }));
 	assert.equal(owenPage.lastConfirmedContactAt, null);
 	assert.equal(owenPage.items.find((item) => item.id === sent)!.state, "sent");
 
@@ -525,7 +525,7 @@ test("AC:TARGET-COM-011 AC:TARGET-PPL-021 contact freshness follows effective co
 		}),
 	);
 	assert.equal(cleared.lastConfirmedContactAt, null);
-	assert.equal(ok(await read(member, "listForPerson", { personId: nora })).lastConfirmedContactAt, null);
+	assert.equal(ok(await read(owner, "listForPerson", { personId: nora })).lastConfirmedContactAt, null);
 
 	const futurePerson = await person("Future", { email: "future@example.test" });
 	const futureTask = await task(futurePerson, member.id);

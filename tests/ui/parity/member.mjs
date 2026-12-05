@@ -119,11 +119,17 @@ export const MEMBER_ROWS = [
 		"member",
 		"Messages",
 		"paste the compose link of an Owner's draft",
-		"sent back to History, cannot edit, and the draft is unchanged",
+		"sees that the seat can't see Messages, cannot edit, and the draft is unchanged",
 		async ({ as, state }) => {
 			const owner = await as("owner");
 			await draftOf(as, state);
 			const s = await (await as("member")).go(`/communication?compose=${state.draftId}&step=write`);
+			assert.equal(
+				await s.main().getByRole("heading", { name: "Your seat can't see Messages" }).count(),
+				1,
+				"the Member does not see the locked state",
+			);
+			assert.ok(!(await s.main().innerText()).includes(state.draftSubject), "the Member sees the draft subject");
 			assert.equal(
 				await s.main().getByRole("textbox", { name: "Subject", exact: true }).count(),
 				0,

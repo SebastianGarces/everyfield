@@ -428,7 +428,7 @@ test("AC:CASE-NTF-016 an Owner sees the opt-out and when on the person's record;
 	const history = (who: Staff) =>
 		gatedTransaction(f.db, (t) => communicationWriter.listForPerson(t, who.actor, { personId: lee.id, limit: 10 }));
 	assert.equal(ok(await history(ownerA)).emailOptOutAt, new Date(row.opted_out_at).toISOString());
-	assert.equal(ok(await history(memberA)).emailOptOutAt, null);
+	refused(await history(memberA), "access_denied");
 	const { revision } = firstRow(await rows(sql`SELECT revision::text AS revision FROM person WHERE id = ${lee.id}`));
 	refused(
 		await gatedTransaction(f.db, (t) =>

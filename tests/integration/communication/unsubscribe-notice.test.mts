@@ -526,3 +526,20 @@ test("AC:CASE-NTF-016-CHILD an opt-out that reaches a child through a merge leav
 		],
 	);
 });
+
+test("INV-staff-history: the unsubscribe notice goes to a scheduler who is still an Admin and to none who is now a Member", async () => {
+	const w = await church();
+	const kept = await staff(w, "admin");
+	const demoted = await staff(w, "admin");
+	const ana = await person(w, "Ana Ruiz");
+	const ben = await person(w, "Ben Ode");
+	await schedule(kept, [ana, ben], { subject: "Kept news" });
+	await schedule(demoted, [ana, ben], { subject: "Demoted news" });
+	await f.admin.execute(sql`UPDATE seat SET role = 'member' WHERE id = ${demoted.seatId}::uuid`);
+	ok(await unsubscribe(ana));
+	assert.deepEqual(
+		(await stored(kept)).map((n) => n.body),
+		["Ana Ruiz will not get “Kept news”, scheduled for " + churchTime(nextWeek()) + "."],
+	);
+	assert.deepEqual(await stored(demoted), []);
+});

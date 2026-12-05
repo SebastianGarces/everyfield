@@ -351,7 +351,7 @@ test("AC:CASE-COM-001 history with a draft, a partly accepted, a sent and an unk
 test("AC:CASE-COM-002 the detail keeps the address and subject the email was sent with beside the person's new address, takes a later delivered fact, and gives another church's guess nothing", async () => {
 	const { result } = caseOf("CASE-COM-002").expected;
 	const given = inputOf("CASE-COM-002");
-	const { P, Q, A, member, B } = await church();
+	const { P, Q, A, B } = await church();
 	const alex = await person(P, "Alex Rivera", { email: given.frozen_address as string });
 	const night = await meeting(P, "Vision night");
 	const message = await send(A, [alex], undefined, {
@@ -390,7 +390,7 @@ test("AC:CASE-COM-002 the detail keeps the address and subject the email was sen
 		);
 		assert.equal(typeof detail.recipients[0]!.deliveredAt, "string");
 		const outcome = { personId: alex, name: "Alex Rivera", deliveryStatus: "delivered" };
-		assert.deepEqual(ok(await read(member, "listHistoryRecipients", { communicationId: message.id }, keys)).items, [
+		assert.deepEqual(ok(await read(A, "listHistoryRecipients", { communicationId: message.id }, keys)).items, [
 			{ ...outcome, deliveryAddress: given.frozen_address },
 		]);
 		assert.deepEqual(ok(await read(A, "listMeetingTracking", { meetingId: night })).items, [outcome]);
@@ -1035,7 +1035,7 @@ test("AC:MAIL51-002 a recipient's address, the words, the audience or the time c
 test("AC:MAIL51-006 a batch answered accepted, nothing and then rejected keeps one outcome per recipient under its own provider id, and late sent and delivered facts change only their own recipient", async () => {
 	const { result } = caseOf("MAIL51-006").expected;
 	const given = inputOf("MAIL51-006", "input");
-	const { P, A, member, B } = await church();
+	const { P, A, B } = await church();
 	const people: string[] = [];
 	for (const name of given.recipient_ids as string[]) people.push(await person(P, name));
 	const ids = new Map<string, string | null>();
@@ -1086,7 +1086,7 @@ test("AC:MAIL51-006 a batch answered accepted, nothing and then rejected keeps o
 	assert.deepEqual(await outcomes(), [3, 3, 1, 0, 0, 1, 1]);
 	await webhook("mail-1", "sent");
 	await webhook("mail-1", "delivered");
-	const after_ = await totals(member);
+	const after_ = await totals();
 	assert.deepEqual([after_.outcomes, after_.sentForAll], [result.outcomes, result.sent_for_all]);
 	assert.deepEqual(await outcomes(), [3, 3, 1, 1, 1, 1, 1]);
 	assert.equal((await mailOf(message.id, r2)).state, "unknown");
@@ -1158,21 +1158,21 @@ test("AC:MAIL51-008 the church's staff read the draft's and the sent email's rea
 		return answers;
 	};
 	await untouched(admin, async () => {
-		for (const [who, name] of [
-			[A, "admin"],
-			[member, "member"],
-		] as const) {
-			for (const id of [c1.communicationId, sent.id])
-				for (const answer of await told([...reads(who, id), ...lists(who)], name)) ok(answer);
-			const totals = ok(await read(who, "getDeliveryTotals", { communicationId: c1.communicationId }));
-			assert.equal(totals.state, result.P_status);
-			assert.equal(ok(await read(who, "getDetail", { id: c1.communicationId }, keys)).state, result.P_status);
-			const listed = ok(await read(who, "listHistory", { personId: alex }));
-			assert.deepEqual(Object.fromEntries(listed.items.map((i) => [i.id, i.state])), {
-				[c1.communicationId]: "draft",
-				[sent.id]: "sending",
-			});
-		}
+		for (const id of [c1.communicationId, sent.id])
+			for (const answer of await told([...reads(A, id), ...lists(A)], "admin")) ok(answer);
+		const totals = ok(await read(A, "getDeliveryTotals", { communicationId: c1.communicationId }));
+		assert.equal(totals.state, result.P_status);
+		assert.equal(ok(await read(A, "getDetail", { id: c1.communicationId }, keys)).state, result.P_status);
+		const listed = ok(await read(A, "listHistory", { personId: alex }));
+		assert.deepEqual(Object.fromEntries(listed.items.map((i) => [i.id, i.state])), {
+			[c1.communicationId]: "draft",
+			[sent.id]: "sending",
+		});
+		for (const id of [c1.communicationId, sent.id])
+			for (const answer of await told([...reads(member, id), ...lists(member)], "member")) {
+				refused(answer, "access_denied");
+				assert.equal(answer.value ?? null, null);
+			}
 		for (const id of [c1.communicationId, sent.id, randomUUID()])
 			for (const answer of await told(reads(B, id), "another church")) {
 				refused(answer, "not_found");
