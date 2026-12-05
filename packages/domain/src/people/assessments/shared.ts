@@ -86,6 +86,9 @@ export const recordEvents = [
 ] as const;
 export const recordEvent = (event: (typeof recordEvents)[number], recordId?: string): Record<string, string> =>
 	recordId ? { event, recordId } : { event };
+const adminEvents = recordEvents.filter((e) => !e.startsWith("commitment_"));
+export const seenEvent = (ctx: Pick<Context, "session" | "selected">, metadata: SQL) =>
+	sql`(${adminRead(ctx)} OR coalesce(${metadata}->>'event','') <> ALL(${sql.param(adminEvents)}::text[]))`;
 
 export const recorderSql = <AliasName extends string>(alias: SqlLiteral<AliasName>) =>
 	sql.raw(`(SELECT a.actor_id FROM audit_event a WHERE a.tenant_id=${alias}.plant_id AND a.subject_id IN (SELECT ${alias}.person_id
