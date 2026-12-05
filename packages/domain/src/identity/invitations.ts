@@ -9,7 +9,15 @@ import * as t from "@everyfield/db/tables";
 import { createHmac, randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
-import { liveAccess, liveRead, liveRows, ownerHidden, RequestActor, type WriteTx } from "../access/session.ts";
+import {
+	liveAccess,
+	liveRead,
+	liveRows,
+	ownerHidden,
+	hiddenLock,
+	RequestActor,
+	type WriteTx,
+} from "../access/session.ts";
 import { timedTransaction, timeouts, transaction } from "./budget.ts";
 import { lastWrite } from "../operations/writes.ts";
 import * as d from "./invitation-core.ts";
@@ -360,13 +368,13 @@ export function createInvitationService(config: InvitationConfig) {
 				session: handle,
 			});
 			d.current(i, tenant, now, "seats.acceptInvitation", "accepted");
-			if (!identity || (await ownerHidden(tx, selected))) d.deny("invitation_unavailable");
-			const [link] = await tx
-				.select({ id: t.affiliation.id })
-				.from(t.affiliation)
-				.where(and(eq(t.affiliation.account_id, identity.account_id), isNull(t.affiliation.ended_at)))
-				.limit(1);
-			return { offer: describedOf(i, selected, name), linked: link !== undefined };
+			if (!identity) d.deny("invitation_unavailable");
+			const found = await tx.execute(
+				sql`SELECT EXISTS(${hiddenLock(tx, selected)}) AS hidden, EXISTS(SELECT FROM affiliation l WHERE l.account_id=${identity.account_id}::uuid AND l.ended_at IS NULL) AS linked`,
+			);
+			const state = z.object({ hidden: z.boolean(), linked: z.boolean() }).parse(found.rows[0]);
+			if (state.hidden) d.deny("invitation_unavailable");
+			return { offer: describedOf(i, selected, name), linked: state.linked };
 		}).catch((e) => {
 			if (e instanceof d.invitationRefusals.Refusal) return null;
 			throw e;
