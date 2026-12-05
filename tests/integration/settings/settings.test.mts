@@ -33,7 +33,7 @@ import {
 } from "../../../packages/domain/src/organizations/index.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import { enqueueJob, queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
-import { createMailService, suppressionOf, type MailPayload } from "../../../packages/domain/src/jobs/mail.ts";
+import { createMailService, type MailPayload } from "../../../packages/domain/src/jobs/mail.ts";
 import { identityAuth } from "../../../packages/domain/src/identity/auth.ts";
 import { readViewer, RequestActor, type WriteTx } from "../../../packages/domain/src/access/session.ts";
 import { createSeatService } from "../../../packages/domain/src/identity/seats.ts";
@@ -280,7 +280,6 @@ before(async () => {
 		effects: {
 			replan: effect,
 		},
-		suppression: async () => "unavailable",
 		avatarCleanup: {
 			queue: (tx, i) => {
 				if (faults) throw Error("cleanup_intent_fault");
@@ -391,7 +390,6 @@ test("AC:TARGET-IDN-012 account preferences keep exact category/channel choices 
 		[{ category: "scheduled_email_unsubscribe", channel: "in_app", enabled: true }],
 	);
 	assert.equal(current.values.oversightCadence, null);
-	assert.equal(current.values.suppression, "unavailable");
 	const saved = ok(
 		await save(
 			a,
@@ -3877,7 +3875,7 @@ test("AC:TARGET-IDN-012 a person saves only their own allowed choices, and an or
 	assert.deepEqual(shared, { notices: 1, mail: 1 }, "the same push does send once the plant shares activity");
 });
 
-test("AC:WP010-IDN-012 the notifications section shows its own account's current mailbox suppression and nothing of its private check-in", async () => {
+test("AC:WP010-IDN-012 the notifications section belongs to its own account and shows nothing of its private check-in", async () => {
 	const { a } = await plant();
 	await admin.execute(sql`UPDATE account SET personal_timezone='America/Chicago' WHERE id=${a.id}`);
 	const care = createPrivateCare();
@@ -3893,38 +3891,15 @@ test("AC:WP010-IDN-012 the notifications section shows its own account's current
 			},
 		}),
 	);
-	const key = randomBytes(32);
-	const hash = (email: string) => createHmac("sha256", key).update(email).digest("hex");
-	const own = settingsApi({ ...producerDeps, suppression: (on, email) => suppressionOf(on, hash(email)) });
-	const read = async (who: Session) => {
-		const value = ok(await own.getSection(db, await seen(who), { section: "notifications" }));
-		assert.ok(value.section === "notifications");
-		return value;
-	};
-	const suppress = async (email: string) => {
-		const event = randomUUID();
-		await admin.execute(sql`INSERT INTO provider_event(id,event_key,message_id,kind,occurred_at,received_at,payload_hash,safe_payload)
-			VALUES(${event},${event},${event},'bounced',clock_timestamp(),clock_timestamp(),'x','{"hard_bounce":true}'::jsonb)`);
-		await admin.execute(sql`INSERT INTO suppression(address_hash,reason,source_event_id,suppressed_at)
-			VALUES(${hash(email)},'hard_bounce',${event},clock_timestamp())`);
-	};
-	assert.equal((await read(a)).values.suppression, "clear");
 	const b = await plant();
-	await suppress(await emailOf(a));
 	const before = await written();
-	const section = await read(a);
+	const section = ok(await api.getSection(db, await seen(a), { section: "notifications" }));
+	assert.ok(section.section === "notifications");
 	assert.equal(section.accountId, a.id);
-	assert.equal(section.values.suppression, "suppressed");
-	assert.equal((await read(b.a)).values.suppression, "clear");
-	denied(await own.getSection(db, await seen(a), { section: "notifications", accountId: b.a.id }), "invalid_input");
+	denied(await api.getSection(db, await seen(a), { section: "notifications", accountId: b.a.id }), "invalid_input");
 	const text = JSON.stringify(section);
 	assert.equal(/care|check.?in|strain|struggl|spiritual|pace|CANARY/i.test(text), false, text);
 	assert.deepEqual(await written(), before);
-	await admin
-		.update(t.auth_user)
-		.set({ email: "moved-" + (await emailOf(a)) })
-		.where(eq(t.auth_user.id, a.user));
-	assert.equal((await read(a)).values.suppression, "clear", "an old mailbox's suppression is not the current one's");
 });
 
 test("AC:TARGET-IDN-028 a revoked or expired session reads no private check-in, and the refusal is the same whether one exists", async () => {

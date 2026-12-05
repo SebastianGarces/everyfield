@@ -97,7 +97,6 @@ before(async () => {
 		}),
 		organizationEffects,
 		effects: { replan: async () => randomUUID() },
-		suppression: async () => "unavailable",
 		avatarCleanup: { queue: (tx) => queueJobs(tx, []) },
 		deletion: {
 			queue: (tx, i) =>

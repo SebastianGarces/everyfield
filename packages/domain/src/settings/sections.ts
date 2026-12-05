@@ -57,7 +57,6 @@ export interface SectionDependencies {
 	organizations: OrganizationAdapter<WriteTx>;
 	organizationEffects: OrganizationEffects;
 	effects: SettingsEffects;
-	suppression(db: Reader, email: string): Promise<"clear" | "suppressed" | "unavailable">;
 }
 export type Principal = { display_name: string; email: string; verified: boolean };
 export type SectionViewer = { authority: RequestActor; principal: Principal };
@@ -114,17 +113,16 @@ function plantValue(r: typeof t.plant.$inferSelect, p: Extract<q.GetSectionReque
 		},
 	});
 }
-async function notifications(db: Reader, deps: SectionDependencies, v: Viewer) {
+async function notifications(db: Reader, v: Viewer) {
 	const read = await readPreferences(db, v);
 	if (!read) deny("unavailable");
-	const suppression = await deps.suppression(db, v.principal.email);
 	return {
 		stored: read.stored,
 		result: q.sectionResult.parse({
 			section: "notifications",
 			accountId: read.accountId,
 			revision: read.revision,
-			values: { ...read.values, suppression },
+			values: read.values,
 		}),
 	};
 }
@@ -141,7 +139,7 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 				return accountValue({ account, principal: v.principal });
 			}
 			case "notifications":
-				return (await notifications(db, deps, v)).result;
+				return (await notifications(db, v)).result;
 			case "plant": {
 				const [row] = await db
 					.select()
@@ -266,7 +264,7 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 			}
 			case "notifications": {
 				revision(v.expectedRevision, a.account.revision);
-				const loaded = await notifications(tx, deps, viewer);
+				const loaded = await notifications(tx, viewer);
 				current = loaded.result;
 				if (current.section !== "notifications") deny("unavailable");
 				const patch = i.patch;

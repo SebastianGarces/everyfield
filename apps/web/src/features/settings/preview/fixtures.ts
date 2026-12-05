@@ -146,7 +146,6 @@ function initialSections(persona: PreviewPersona): Map<string, SectionResult> {
 							],
 				planterCadence: persona === "network" ? null : "weekly",
 				oversightCadence: persona === "network" ? "daily" : null,
-				suppression: persona === "owner" ? "suppressed" : "clear",
 			},
 		}),
 	];
