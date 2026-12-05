@@ -7070,3 +7070,19 @@ export const feature_flag = pgTable(
 		uniqueIndex("feature_flag_scope").on(t.tenant_id, t.name),
 	],
 );
+
+export const dev_outbox = pgTable("dev_outbox", {
+	id: uuid("id").primaryKey().defaultRandom(),
+	message_id: text("message_id").notNull().unique("dev_outbox_message_key"),
+	recorded_at: timestamp("recorded_at", { withTimezone: true, mode: "date" })
+		.notNull()
+		.default(sql`now()`),
+	sender: text("sender").notNull(),
+	recipient: text("recipient").notNull(),
+	subject: text("subject").notNull(),
+	html: text("html").notNull(),
+	body_text: text("body_text").notNull(),
+	headers: jsonb("headers").$type<Record<string, string>>(),
+	scheduled_at: timestamp("scheduled_at", { withTimezone: true, mode: "date" }),
+	cancelled: boolean("cancelled").notNull().default(false),
+});

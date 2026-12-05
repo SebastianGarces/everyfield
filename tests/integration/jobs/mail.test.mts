@@ -22,6 +22,7 @@ import {
 } from "../../../packages/domain/src/jobs/mail.ts";
 import { scheduledJobs } from "../../../apps/web/src/server/jobs/scheduled.ts";
 import { createResendTransport } from "../../../apps/web/src/server/jobs/resend.ts";
+import { unusedOutbox } from "../../support/unused-outbox.mts";
 import { protectedTemplate } from "../../../packages/domain/src/jobs/templates.ts";
 import { claimDue, recoverLease } from "../../../packages/domain/src/jobs/queue.ts";
 import { callbackVisibility } from "../../../packages/domain/src/jobs/webhook.ts";
@@ -72,6 +73,7 @@ const server = createServer(async (req, res) => {
 });
 const transport = createResendTransport(
 	"synthetic",
+	unusedOutbox,
 	async (url, init) => fetch(endpoint + new URL(new Request(url).url).pathname, init),
 	{ VERCEL_ENV: "production" },
 );
