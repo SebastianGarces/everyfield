@@ -77,7 +77,10 @@ test("cancelling a meeting says it is cancelled, that no one was notified and th
 test("the Held view and the Completed filter list only meetings that were held, and other filters do not narrow by occurrence", () => {
 	assert.equal(listRequest({ ...DEFAULT_QUERY, type: "vision_meeting", status: "completed" }).heldOnly, true);
 	assert.deepEqual(
-		[listRequest({ ...DEFAULT_QUERY, window: "held" }).heldOnly, listRequest({ ...DEFAULT_QUERY, window: "held" }).window],
+		[
+			listRequest({ ...DEFAULT_QUERY, window: "held" }).heldOnly,
+			listRequest({ ...DEFAULT_QUERY, window: "held" }).window,
+		],
 		[true, "all"],
 	);
 	assert.equal(listRequest({ ...DEFAULT_QUERY, status: "cancelled" }).heldOnly, false);
