@@ -541,6 +541,24 @@ test("AC:TARGET-IDN-015 an Owner saves a planned launch date again and again, ea
 	assert.equal(r.scheduleRevision, "5");
 });
 
+test("a setup launch date whose year is outside 2000 to 2100 is refused and stores nothing; a four-digit year saves", async () => {
+	const f = await makePlant();
+	const r = await resume(f);
+	const answer = (date: string) =>
+		command(
+			{ journey: { answer: "unsure" }, launch: { answer: "planned", date, expectedScheduleRevision: "1" } },
+			r.revision,
+		);
+	for (const date of ["0027-12-09", "9999-12-31"])
+		denied(await untouched(admin, () => call("declareJourney", f.a, answer(date), f.p)), "invalid_input");
+	assert.equal((await resume(f)).scheduledLaunchDate, null);
+	assert.equal(ok(await call("declareJourney", f.a, answer("2027-01-10"), f.p)).scheduledLaunchDate, "2027-01-10");
+	assert.equal(
+		present((await admin.select().from(t.launch).where(eq(t.launch.plant_id, f.p.id)))[0], "row").target_date,
+		"2027-01-10",
+	);
+});
+
 test("AC:TARGET-IDN-015 a lock timeout or statement timeout refuses as temporary with retry same_request and writes nothing", async () => {
 	for (const [setting, code] of [
 		["lock_timeout", "55P03"],
