@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { identityApi } from "../identity/api";
 import { refusalMessage } from "../identity/messages";
 import { FormMessage } from "../identity/parts";
-import { stepDone, type Entry, type StepKey } from "./model";
+import { stepStatus, type Entry, type StepKey } from "./model";
 import { OnboardingFrame, StepHeading, StepPills } from "./parts";
 import type { Leave, OnboardingPort } from "./port";
 import { ChooseStart, ConvertDiscovery, CreateChurch, StartDiscovery } from "./steps/Start";
@@ -75,7 +75,7 @@ function Screens({
 			) : (
 				<ChooseStart state={state} actions={actions} />
 			);
-		const pills = entry.offer === "discovery" ? undefined : <StepPills current="church" done={() => false} />;
+		const pills = entry.offer === "discovery" ? undefined : <StepPills current="church" status={() => "todo"} />;
 		return <OnboardingFrame steps={pills}>{body}</OnboardingFrame>;
 	}
 
@@ -112,7 +112,7 @@ function Screens({
 	const view = state.view;
 	return (
 		<OnboardingFrame
-			steps={<StepPills current={view} done={(k) => stepDone(k, resume)} onGo={actions.go} />}
+			steps={<StepPills current={view} status={(k) => stepStatus(k, resume)} onGo={actions.go} />}
 			aside={view === "finish" && resume.completion.status === "completed" ? undefined : later}
 		>
 			{view === "church" ? <ChurchSummary {...props} /> : null}
