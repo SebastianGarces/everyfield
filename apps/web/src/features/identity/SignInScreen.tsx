@@ -3,6 +3,7 @@
 import { Mail01Icon } from "@hugeicons/core-free-icons";
 import {
 	afterSignIn,
+	DISCOVERY_HOME,
 	INVITATION_OFFER,
 	LANDING_ROUTE,
 	ONBOARDING_HOME,
@@ -19,18 +20,10 @@ import { SessionActions } from "./SessionActions";
 
 export const AFTER_SIGN_IN = LANDING_ROUTE;
 
-export type SignedIn = "pending_domain" | "active";
+export type SignedIn = "invited" | "pending_church" | "pending_discovery" | "active";
 
-export function SignInScreen({
-	returnTo,
-	signedIn,
-	invited = false,
-}: {
-	returnTo: string | null;
-	signedIn: SignedIn | null;
-	invited?: boolean;
-}) {
-	if (signedIn) return <SignedInState status={signedIn} returnTo={returnTo} invited={invited} />;
+export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; signedIn: SignedIn | null }) {
+	if (signedIn) return <SignedInState status={signedIn} returnTo={returnTo} />;
 	return (
 		<>
 			<AuthHeading title="Welcome back">{returnTo ? "Sign in to continue." : "Sign in to your church."}</AuthHeading>
@@ -42,29 +35,32 @@ export function SignInScreen({
 	);
 }
 
-function SignedInState({ status, returnTo, invited }: { status: SignedIn; returnTo: string | null; invited: boolean }) {
-	const pending = status === "pending_domain";
-	if (pending && invited)
-		return (
-			<>
-				<AuthHeading title="You’re signed in">
-					Your account is ready. An invitation to join a church is waiting for you.
-				</AuthHeading>
-				<Button asChild variant="primary" className="mt-6 w-full">
-					<a href={INVITATION_OFFER}>See your invitation</a>
-				</Button>
-				<SessionActions className="mt-6" />
-			</>
-		);
+const SIGNED_IN: Record<SignedIn, { body: string; label: string; href: string | null }> = {
+	invited: {
+		body: "Your account is ready. An invitation to join a church is waiting for you.",
+		label: "See your invitation",
+		href: INVITATION_OFFER,
+	},
+	pending_church: {
+		body: "Your account is ready. Setting up your church comes next.",
+		label: "Set up your church",
+		href: ONBOARDING_HOME,
+	},
+	pending_discovery: {
+		body: "Your account is ready. Discovery is next: read, write and test the call at your own pace.",
+		label: "Go to Discovery",
+		href: DISCOVERY_HOME,
+	},
+	active: { body: "Continue where you left off, or sign out.", label: "Continue", href: null },
+};
+
+function SignedInState({ status, returnTo }: { status: SignedIn; returnTo: string | null }) {
+	const next = SIGNED_IN[status];
 	return (
 		<>
-			<AuthHeading title="You’re signed in">
-				{pending
-					? "Your account is ready. Setting up your church comes next."
-					: "Continue where you left off, or sign out."}
-			</AuthHeading>
+			<AuthHeading title="You’re signed in">{next.body}</AuthHeading>
 			<Button asChild variant="primary" className="mt-6 w-full">
-				<a href={pending ? ONBOARDING_HOME : afterSignIn(returnTo)}>{pending ? "Set up your church" : "Continue"}</a>
+				<a href={next.href ?? afterSignIn(returnTo)}>{next.label}</a>
 			</Button>
 			<SessionActions className="mt-6" />
 		</>

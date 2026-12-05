@@ -603,7 +603,7 @@
 		"limit": 1
 	},
 	"followups.assignFollowUp": {
-		"limit": 2
+		"limit": 3
 	},
 	"followups.correctOutcome": {
 		"limit": 2
@@ -624,7 +624,7 @@
 		"limit": 2
 	},
 	"followups.recordOutcome:contacted_complete": {
-		"limit": 2
+		"limit": 3
 	},
 	"followups.recordOutcome:complete": {
 		"limit": 3

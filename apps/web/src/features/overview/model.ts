@@ -89,6 +89,7 @@ export type LaunchShown =
 	| { kind: "ahead"; days: number; date: string }
 	| { kind: "today"; date: string }
 	| { kind: "overdue"; date: string }
+	| { kind: "implausible"; date: string }
 	| { kind: "postponed" }
 	| { kind: "none" };
 export function launchShown(plan: Plan): LaunchShown {
@@ -96,7 +97,7 @@ export function launchShown(plan: Plan): LaunchShown {
 	const c = countdown(plan.launch, plan.today);
 	const date = plan.launch?.targetDate ?? "";
 	if (c.kind === "ahead") return { kind: "ahead", days: c.days, date };
-	if (c.kind === "today" || c.kind === "overdue") return { kind: c.kind, date };
+	if (c.kind === "today" || c.kind === "overdue" || c.kind === "implausible") return { kind: c.kind, date };
 	return { kind: c.kind === "postponed" ? "postponed" : "none" };
 }
 

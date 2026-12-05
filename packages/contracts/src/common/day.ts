@@ -10,8 +10,9 @@ const MS_PER_DAY = 86_400_000;
 
 function noon(day: string): Date {
 	const parts = DAY.exec(day);
-	const at = parts && new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]), 12));
-	if (!at || at.toISOString().slice(0, 10) !== day) throw new RangeError(`Not a civil day: ${day}`);
+	const at = new Date(Date.UTC(2000, 0, 1, 12));
+	if (parts) at.setUTCFullYear(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+	if (!parts || at.toISOString().slice(0, 10) !== day) throw new RangeError(`Not a civil day: ${day}`);
 	return at;
 }
 

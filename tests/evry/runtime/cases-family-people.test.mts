@@ -738,7 +738,7 @@ test("AC:EVRY-FAMILY-PEOPLE-CORE three own people keep identity, stage, order an
 	assert.equal((await row(twin)).state, "merged");
 });
 
-test("INV-privacy: the stage-move preview reads the same to a Member whether or not an interview or 4 C's assessment exists, and unchanged to Owners and Admins", async () => {
+test("INV-privacy: the stage-move preview reads the same to a Member whether or not an interview, 4 C's assessment or commitment exists, and unchanged to Owners and Admins", async () => {
 	await w.at(NOW);
 	const c = await w.church();
 	const member = await w.seated(c.P, "member");
@@ -748,10 +748,7 @@ test("INV-privacy: the stage-move preview reads the same to a Member whether or 
 	await w.apply(c.A, "people.createInterview", { personId: daniel, ...INTERVIEW });
 	const reminders = async (who: typeof member, personId: string) =>
 		String(rowsOf(await w.look(who, "people.getStatusWarnings", { personId, stage: "leader" }))[0].fields.reminders);
-	const shared = [
-		"No current commitment is recorded for this person.",
-		"Only an Owner or Admin can move people between stages.",
-	];
+	const shared = ["Only an Owner or Admin can move people between stages."];
 	assert.deepEqual((await reminders(member, ana)).split("\n"), [
 		"Skips 5 stages: Attendee, Following up, Interviewed, Core group, Launch team",
 		...shared,

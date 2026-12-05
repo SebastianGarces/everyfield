@@ -221,6 +221,7 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 		async schedule(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 			return settle(async () => {
 				const q = parse(c.scheduleRequest, raw);
+				if (!c.plausibleLaunchDate(q.input.date)) deny("invalid_date");
 				return dateCommand(db, authority, "launch.schedule", q, (current) => {
 					if (current.status === "completed") deny("conflict");
 					if (current.status === "scheduled" && current.target_date === q.input.date) return { change: null };

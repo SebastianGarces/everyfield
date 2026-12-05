@@ -559,7 +559,8 @@ test("AC:TARGET-IDN-019 AC:ROLE43-009 AC:ROLE43-017 roster and ordinary role cha
 	const s = await f.setup(),
 		i = await f.invitation(s),
 		a = await f.invitations.accept(s.recipient.session, i.claim),
-		list = await f.seats.list(await f.actor(s.recipient.session), { workspace: s.w });
+		list = await f.seats.list(await f.actor(s.sender.session), { workspace: s.w });
+	await denied(f.seats.list(await f.actor(s.recipient.session), { workspace: s.w }));
 	assert.equal(list.items.length, 2);
 	assert.equal(list.items.find((x) => x.seatId === a.seat.seatId)!.joined.source, "accepted_invitation");
 	assert.equal(JSON.stringify(list).includes(s.sender.email), false);
@@ -1114,7 +1115,7 @@ test("AC:ROLE43-006 C13: seats.list and invitations.list read nothing for an act
 	assert.equal((await f.seats.list(appointed, { workspace: s.w })).items.length, 2);
 	await f.admin.update(t.seat).set({ role: "member" }).where(eq(t.seat.id, adminSeat));
 	await denied(f.invitations.list(appointed, { workspace: s.w }));
-	assert.equal((await f.seats.list(appointed, { workspace: s.w })).items.length, 2);
+	await denied(f.seats.list(appointed, { workspace: s.w }));
 	await f.admin.update(t.seat).set({ ended_at: new Date() }).where(eq(t.seat.id, adminSeat));
 	await denied(f.seats.list(appointed, { workspace: s.w }));
 	await f.admin
