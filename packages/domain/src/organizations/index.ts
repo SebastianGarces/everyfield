@@ -27,6 +27,7 @@ export { readAnswerableInvitation, readReceivedInvitations } from "./relationshi
 export { readPlantSharing, readSharingDisclosure } from "./sharing.ts";
 export { readDiscoverySharing, readSharedFoundations } from "./discovery-sharing.ts";
 export {
+	associationText,
 	milestone,
 	milestoneCategory,
 	planMilestoneNotice,
@@ -39,6 +40,7 @@ export {
 	reviewJobOf,
 	reviewMailGrants,
 } from "./notifications.ts";
+export type { AssociationEvent } from "./notifications.ts";
 export type { GeographyReference, OrganizationEffects, OrganizationRefusalCode, RelationshipNotice };
 export { OrganizationRefusal, refuse } from "./core.ts";
 

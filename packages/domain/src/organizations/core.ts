@@ -25,6 +25,7 @@ import { currentActor } from "@everyfield/domain/access";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { MintedProof } from "../proofs.ts";
+import type { AssociationEvent } from "./notifications.ts";
 import { canonical } from "../operations/canonical.ts";
 import { DomainRefusal } from "../operations/refusals.ts";
 import { finishAudit, prepareWrite } from "../operations/writes.ts";
@@ -201,6 +202,7 @@ export interface OrganizationEffects {
 		writes: SQLWrapper[],
 	): Promise<void>;
 	invalidate(tx: Transaction, input: { owners: readonly Owner[]; sourceId: string; revision: string }): SQLWrapper;
+	association?(tx: Transaction, event: AssociationEvent, writes: SQLWrapper[]): Promise<void>;
 }
 export type RelationshipNotice = {
 	eventId: string;

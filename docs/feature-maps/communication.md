@@ -8,6 +8,7 @@ flowchart LR
   rail(["rail"])
   s0_link1(["link /communication?message={communicationId}"])
   s3_link0(["email unsubscribeUrl"])
+  s3_link1(["email preferencesUrl"])
   s0["communication.messages<br/>/communication"]
   rail -- "Messages" --> s0
   s0_link1 --> s0
@@ -32,8 +33,9 @@ flowchart LR
   s2 -.- s2_st0(("list"))
   s2 --- s2_b0["create<br/>tests + cases + browser behavior"]
   s2 --- s2_b1["fork<br/>tests + cases + browser behavior"]
-  s3["communication.unsubscribe<br/>/unsubscribe/[token]"]
+  s3["communication.unsubscribe<br/>/unsubscribe/[token] /email-preferences/church/[token]"]
   s3_link0 --> s3
+  s3_link1 --> s3
   s3 -.- s3_st0(("invalid"))
   s3 -.- s3_st1(("open (setup)"))
   s3 --- s3_b0["unsubscribe-and-undo<br/>tests + cases + browser behavior"]
@@ -352,9 +354,9 @@ agent-browser find role button text --name "Church copy"
 
 ### communication.unsubscribe
 
-The public page a Messages email's Unsubscribe link opens: one button stops that church's email, with an hour to undo.
+The public page a Messages email's Unsubscribe or Email preferences link opens: it says whether the person gets that church's email, one button stops it, with an hour to undo.
 
-- Routes: `/unsubscribe/[token]`
+- Routes: `/unsubscribe/[token]`, `/email-preferences/church/[token]`
 - Endpoints: `/unsubscribe/[token]/one-click`
 - Personas: `visitor` write, `owner` write
 - Catalog: NTF-016
@@ -362,6 +364,7 @@ The public page a Messages email's Unsubscribe link opens: one button stops that
 Reach:
 
 - Email `unsubscribeUrl` links to `/unsubscribe/{token}` where `{token}` is the token in the Unsubscribe link of a Messages email
+- Email `preferencesUrl` links to `/email-preferences/church/{token}` where `{token}` is the token in the Email preferences link of a Messages email
 
 States:
 

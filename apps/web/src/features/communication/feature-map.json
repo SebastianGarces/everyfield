@@ -705,8 +705,8 @@
 		},
 		{
 			"id": "communication.unsubscribe",
-			"says": "The public page a Messages email's Unsubscribe link opens: one button stops that church's email, with an hour to undo.",
-			"routes": ["/unsubscribe/[token]"],
+			"says": "The public page a Messages email's Unsubscribe or Email preferences link opens: it says whether the person gets that church's email, one button stops it, with an hour to undo.",
+			"routes": ["/unsubscribe/[token]", "/email-preferences/church/[token]"],
 			"endpoints": ["/unsubscribe/[token]/one-click"],
 			"catalog": ["NTF-016"],
 			"reach": [
@@ -715,6 +715,13 @@
 					"email": "unsubscribeUrl",
 					"fill": {
 						"token": "the token in the Unsubscribe link of a Messages email"
+					}
+				},
+				{
+					"link": "/email-preferences/church/{token}",
+					"email": "preferencesUrl",
+					"fill": {
+						"token": "the token in the Email preferences link of a Messages email"
 					}
 				}
 			],

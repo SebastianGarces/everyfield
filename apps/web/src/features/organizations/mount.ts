@@ -2,9 +2,10 @@ import { owner, type Owner } from "@everyfield/contracts/common";
 import * as C from "@everyfield/contracts/organizations";
 import type { Database } from "@everyfield/db/client";
 import { liveAccess, type RequestActor, type WriteTx } from "@everyfield/domain/access";
-import { createSeatService } from "@everyfield/domain/identity";
+import { createSeatService, readAccountContacts } from "@everyfield/domain/identity";
 import { auditTransaction, gatedTransaction, WriteUnavailable } from "@everyfield/domain/operations";
 import {
+	associationText,
 	connectionLink,
 	createOrganizationAdapter,
 	geographyReference,
@@ -27,6 +28,7 @@ import { database } from "../../server/database";
 import {
 	connectionRequestTemplate,
 	createMailService,
+	sendDiscoveryAssociationReceipt,
 	MAIL_PASSES,
 	runDueMail,
 	supersedeDigests,
@@ -94,6 +96,24 @@ function create(v: ServerConfig) {
 			);
 		},
 		invalidate: (_tx, input) => supersedeDigests(input.sourceId),
+		async association(tx, event) {
+			const text = associationText(event);
+			await sendDiscoveryAssociationReceipt(tx, mail, {
+				organization: event.organizationId,
+				account: event.discoveryAccountId,
+				occurrence: `${event.occurrence}/${event.revision}`,
+				operation: event.operationId,
+				content: {
+					subject: text.subject,
+					text: text.text,
+					about: event.organizationName,
+					action: { label: "Open connections", href: "/settings/sharing#connections" },
+				},
+				address: readAccountContacts,
+				now: new Date().toISOString(),
+				verifyOccurrence: async () => true,
+			});
+		},
 	};
 	const adapter = createOrganizationAdapter(effects, geographyReference);
 	return { db, adapter, effects, seats: createSeatService(db), origin: v.IDENTITY_ORIGIN };

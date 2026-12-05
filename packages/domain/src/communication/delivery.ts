@@ -414,14 +414,15 @@ function renderCopy(
 		name: person.displayName,
 		rsvp_link: options.token ? rsvpLink(keys.origin, options.token) : "",
 	};
-	const unsubscribe = keys.optOutKeys
-		? `${keys.origin}/unsubscribe/${messagesOptOutToken(keys.optOutKeys, { plantId, personId: person.id })}`
+	const optOut = keys.optOutKeys ? messagesOptOutToken(keys.optOutKeys, { plantId, personId: person.id }) : null;
+	const links = optOut
+		? {
+				unsubscribeUrl: `${keys.origin}/unsubscribe/${optOut}`,
+				preferencesUrl: `${keys.origin}/email-preferences/church/${optOut}`,
+			}
 		: null;
-	const context = {
-		churchName: content.churchName,
-		mailingAddress: content.mailingAddress,
-		...(unsubscribe ? { unsubscribeUrl: unsubscribe } : {}),
-	};
+	const unsubscribe = links ? links.unsubscribeUrl : null;
+	const context = { churchName: content.churchName, mailingAddress: content.mailingAddress, ...links };
 	const html = renderEmailHtml(content.body, merge, {
 		...context,
 		...(options.guardianOf ? { guardianOf: options.guardianOf } : {}),

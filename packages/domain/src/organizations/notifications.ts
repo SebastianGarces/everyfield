@@ -208,3 +208,53 @@ export function reviewMailGrants(input: SQLWrapper): SQLWrapper {
 		WHERE ${reviewShared}
 		FOR SHARE OF n, r, s`;
 }
+
+export type AssociationOccurrence = "approved" | "declined" | "ended";
+export type AssociationEvent = {
+	occurrence: AssociationOccurrence;
+	organizationId: string;
+	organizationName: string;
+	discoveryAccountId: string;
+	discoveryName: string;
+	sourceId: string;
+	revision: string;
+	operationId: string;
+};
+
+export function associationText(e: Pick<AssociationEvent, "occurrence" | "organizationName" | "discoveryName">) {
+	const person = e.discoveryName.slice(0, 150),
+		org = e.organizationName.slice(0, 150);
+	switch (e.occurrence) {
+		case "approved":
+			return {
+				title: `Connected: ${person}`,
+				subject: `${person} and ${org} are now connected on Everyfield`,
+				text: `${person}'s Discovery account is now connected with ${org}. ${org} sees only what ${person} chooses to share, and either side can end the connection at any time.`,
+			};
+		case "declined":
+			return {
+				title: `Connection request declined: ${person}`,
+				subject: `${org} declined ${person}'s connection request`,
+				text: `${org} declined the request to connect ${person}'s Discovery account. Nothing is shared between them.`,
+			};
+		case "ended":
+			return {
+				title: `Connection ended: ${person}`,
+				subject: `${person} and ${org} are no longer connected`,
+				text: `The connection between ${person}'s Discovery account and ${org} ended. ${org} no longer sees what ${person} shared.`,
+			};
+	}
+}
+
+export function associationNotices(e: AssociationEvent): SQLWrapper {
+	const { title, text } = associationText(e);
+	const key = `${e.organizationId}/relationship_milestone/${e.sourceId}/${e.revision}/${e.occurrence}`;
+	return sql`INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,title,safe_body,eligible_at,created_at)
+		SELECT gen_random_uuid(),${e.organizationId}::uuid,s.account_id,'relationship','relationship_decision',${key},${e.sourceId}::uuid,${e.revision}::bigint,
+			${title},${text},clock_timestamp(),clock_timestamp()
+		FROM (SELECT DISTINCT account_id FROM seat WHERE organization_id=${e.organizationId}::uuid AND role IN ('owner','admin')
+			AND ended_at IS NULL AND accepted_at<=clock_timestamp()) s
+		WHERE coalesce((SELECT enabled FROM notification_preference p WHERE p.account_id=s.account_id
+			AND p.category='relationship_milestone' AND p.channel='in_app'),true)
+		ON CONFLICT (recipient_id,logical_key) DO NOTHING`;
+}
