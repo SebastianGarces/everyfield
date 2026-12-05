@@ -182,6 +182,7 @@ function ComposeForm({
 		undo,
 		pending,
 		problem,
+		checked,
 		plan,
 		scheduledId,
 		counted: audienceCounted,
@@ -197,6 +198,7 @@ function ComposeForm({
 			undo: state.undo,
 			pending: state.pending,
 			problem: state.problem,
+			checked: state.checked,
 			plan: state.plan,
 			scheduledId: state.scheduledId,
 			counted: state.counted,
@@ -219,14 +221,22 @@ function ComposeForm({
 	const dirty = !locked && payload !== saved;
 
 	const hasMeeting = form.meetingId !== null;
-	const write = writeReason(form, hasMeeting);
+	const write = locked ? null : writeReason(form, hasMeeting);
+	const subjectError = write?.subject && (checked || form.subject.trim()) ? write.subject : undefined;
+	const bodyError = write?.body && (checked || form.text.trim()) ? write.body : undefined;
 	const eligible = summary?.eligibleRecipients ?? 0;
 	const whoReason = !ready
 		? "Counting who can get email."
 		: eligible === 0
 			? noRecipientReason(summary, "Choose at least one person who can get email")
 			: null;
-	const reason = step === "who" ? whoReason : step === "write" ? (locked ? null : (write?.reason ?? null)) : null;
+	const reason = step === "who" ? whoReason : step === "write" ? (write?.reason ?? null) : null;
+	const unwritten = () => {
+		if (!write) return false;
+		actions.check();
+		if (step !== "write") onStep("write");
+		return true;
+	};
 
 	const guard = async (name: string, body: () => Promise<void>) => {
 		if (!actions.begin(name)) return;
@@ -264,15 +274,16 @@ function ComposeForm({
 			const current = STEPS.findIndex((s) => s.value === step);
 			if (order > current) {
 				if (step === "who" && whoReason) return;
-				if (step === "write" && !locked && write) return;
+				if (target === "review" && unwritten()) return;
 			}
 			if (order === current) return;
-			if (locked || (!form.communicationId && target !== "review")) onStep(target);
+			if (locked || write || (!form.communicationId && target !== "review")) onStep(target);
 			else await persist(target);
 		});
 
 	const saveOnly = () =>
 		guard("save", async () => {
+			if (unwritten()) return;
 			const next = await persist(step);
 			if (next) actions.note(["Draft saved."]);
 		});
@@ -447,8 +458,8 @@ function ComposeForm({
 						onSubject={(subject) => actions.edit((c) => ({ ...c, subject }))}
 						text={form.text}
 						onText={(text) => actions.edit((c) => ({ ...c, text }))}
-						subjectError={!locked ? write?.subject : undefined}
-						bodyError={!locked ? write?.body : undefined}
+						subjectError={subjectError}
+						bodyError={bodyError}
 						hasMeeting={hasMeeting}
 						disabled={locked}
 						lossy={form.lossy}
@@ -522,6 +533,7 @@ function ComposeForm({
 					sampleName={SAMPLE}
 					canSend={eligible > 0 && audienceSize(form.audience) > 0}
 					blanks={unfilledBlanks(form.subject, form.text)}
+					unwritten={write?.reason ?? null}
 					busy={pending !== null}
 					onPlan={actions.plan}
 					onSaveDraft={saveOnly}
@@ -570,7 +582,7 @@ function ComposeForm({
 						<Button
 							variant="primary"
 							aria-describedby="step-reason"
-							disabled={reason !== null || pending !== null}
+							disabled={(step === "who" && reason !== null) || pending !== null}
 							loading={pending === "step"}
 							onClick={() => void go(nextStep.value)}
 						>

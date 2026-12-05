@@ -1,4 +1,5 @@
 import { counted } from "@everyfield/contracts/common";
+import { BODY_LIMIT, SUBJECT_LIMIT } from "@everyfield/contracts/communication";
 import { bodyToTextResult, textToBody } from "./body.ts";
 import { fieldProblem, fieldProblemText, usableKeys } from "./fields.ts";
 import {
@@ -88,22 +89,33 @@ export function draftPayload(form: Form) {
 export const audienceSize = (audience: Audience) =>
 	audience.groups.length + audience.teamIds.length + audience.personIds.length;
 
-export function writeReason(
-	form: Form,
-	hasMeeting: boolean,
-): { reason: string; subject?: string; body?: string } | null {
-	if (form.subject.includes("{{")) {
-		const text = "Fields work in the message, not the subject.";
-		return { reason: text, subject: text };
-	}
-	const problem = fieldProblem(form.text, usableKeys(hasMeeting));
-	if (problem) {
-		const text = fieldProblemText(problem);
-		return { reason: text, body: text };
-	}
-	if (!form.subject.trim()) return { reason: "Enter a subject." };
-	if (!form.text.trim()) return { reason: "Write the message." };
+export type WriteProblem = { reason: string; subject: string | null; body: string | null };
+
+const limitText = (what: string, limit: number, length: number) =>
+	`${what} can be up to ${limit.toLocaleString("en-US")} characters. It has ${length.toLocaleString("en-US")}.`;
+
+function subjectProblem(subject: string): string | null {
+	if (subject.includes("{{")) return "Fields work in the message, not the subject.";
+	const length = subject.trim().length;
+	if (length === 0) return "Enter a subject.";
+	if (length > SUBJECT_LIMIT) return limitText("The subject", SUBJECT_LIMIT, length);
 	return null;
+}
+
+function bodyProblem(text: string, hasMeeting: boolean): string | null {
+	const problem = fieldProblem(text, usableKeys(hasMeeting));
+	if (problem) return fieldProblemText(problem);
+	if (!text.trim()) return "Write the message.";
+	const length = textToBody(text).length;
+	if (length > BODY_LIMIT) return limitText("The message, with its formatting,", BODY_LIMIT, length);
+	return null;
+}
+
+export function writeReason(form: Form, hasMeeting: boolean): WriteProblem | null {
+	const subject = subjectProblem(form.subject);
+	const body = bodyProblem(form.text, hasMeeting);
+	const reason = subject ?? body;
+	return reason ? { reason, subject, body } : null;
 }
 
 export const isLocked = (form: Form) => form.state === "reviewed" || form.state === "scheduled";

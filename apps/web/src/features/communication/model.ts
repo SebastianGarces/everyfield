@@ -416,13 +416,43 @@ export type MessageView = {
 	recipientsComplete: boolean;
 };
 
+export type ResendLeftOut = {
+	name: string;
+	reason: "too_soon" | "opened" | "not_delivered" | "not_failed" | "opted_out" | "suppressed" | "no_address";
+	eligibleAt: string | null;
+};
+
 export type ResendReview = {
 	communicationId: string;
 	eligibleIds: string[];
 	eligibleNames: string[];
-	excludedNames: string[];
+	excluded: ResendLeftOut[];
 	confirmedDelivery: boolean;
 };
+
+const resendReason: Record<ResendLeftOut["reason"], string> = {
+	too_soon: "sent less than 24 hours ago",
+	opened: "opened or clicked it",
+	not_delivered: "delivery not confirmed",
+	not_failed: "not refused or bounced",
+	opted_out: "unsubscribed from this church's email",
+	suppressed: "address blocked after a bounce or spam complaint",
+	no_address: "no current email address",
+};
+
+export function resendWhy(left: ResendLeftOut, when: (iso: string | null) => string): string {
+	const why = resendReason[left.reason];
+	return left.eligibleAt ? `${why}. The follow-up can go from ${when(left.eligibleAt)}` : why;
+}
+
+export function resendNobody(review: ResendReview, when: (iso: string | null) => string): string {
+	if (!review.confirmedDelivery)
+		return "No delivery of this message is confirmed, so no follow-up can go. Nothing was saved.";
+	const waits = review.excluded.flatMap((left) => (left.eligibleAt ? [left.eligibleAt] : [])).sort();
+	if (waits.length > 0)
+		return `Nobody can receive it yet. The message went out less than 24 hours ago for everyone else on it. The first follow-up can go from ${when(waits[0]!)}.`;
+	return "Nobody on this message can receive a follow-up. Each person's reason is below. Nothing was saved.";
+}
 
 export type SavedResend = {
 	communicationId: string;

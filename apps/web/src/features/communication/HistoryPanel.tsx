@@ -44,6 +44,8 @@ import {
 	rescheduleText,
 	sentNote,
 	leftOutNote,
+	resendNobody,
+	resendWhy,
 	guardianNote,
 	type ContactRow,
 	type DeliveryReport,
@@ -601,8 +603,23 @@ export function Detail({
 					{review ? (
 						<div className="flex flex-col items-start gap-2 text-sm text-text-2">
 							<p>{review.confirmedDelivery ? "At least one delivery is confirmed." : "No delivery is confirmed."}</p>
-							<p>Will receive the follow-up: {listed(review.eligibleNames)}.</p>
-							<p>Excluded: {listed(review.excludedNames)}.</p>
+							{review.eligibleIds.length > 0 && review.confirmedDelivery ? (
+								<p>Will receive the follow-up: {review.eligibleNames.join(", ")}.</p>
+							) : (
+								<p>{resendNobody(review, when)}</p>
+							)}
+							{review.excluded.length > 0 ? (
+								<div className="flex flex-col gap-1">
+									<p>Left out:</p>
+									<ul className="flex list-disc flex-col gap-1 pl-5">
+										{review.excluded.map((left, index) => (
+											<li key={`${left.name}-${index}`}>
+												{left.name}: {resendWhy(left, when)}.
+											</li>
+										))}
+									</ul>
+								</div>
+							) : null}
 							<Button
 								variant="primary"
 								onClick={onConfirm}
@@ -610,9 +627,7 @@ export function Detail({
 							>
 								Save follow-up
 							</Button>
-							{review.eligibleIds.length === 0 || !review.confirmedDelivery ? (
-								<p>No delivered non-opener can receive this follow-up. Nothing was saved.</p>
-							) : (
+							{review.eligibleIds.length === 0 || !review.confirmedDelivery ? null : (
 								<p>Saving creates a new reviewed message. It does not send email. The original stays as it is.</p>
 							)}
 						</div>

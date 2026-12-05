@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { defineSafeError, recordId, revision, safeError } from "../common/values.ts";
 import { instant } from "../common/time.ts";
-import { audienceInput, communicationStates, meetingTemplateType, templateCategory } from "./values.ts";
+import {
+	audienceInput,
+	communicationStates,
+	meetingTemplateType,
+	resendExclusions,
+	templateCategory,
+} from "./values.ts";
 
 export const communicationError = z.discriminatedUnion("code", [
 	...safeError.options,
@@ -341,7 +347,9 @@ export const resendCandidatesResult = z.strictObject({
 	selection: z.enum(["delivered_nonopeners", "proven_failed"]),
 	eligibleIds: z.array(recordId),
 	eligibleNames: z.array(z.string()),
-	excludedNames: z.array(z.string()),
+	excluded: z.array(
+		z.strictObject({ name: z.string(), reason: z.enum(resendExclusions), eligibleAt: instant.nullable() }),
+	),
 	openTrackingIsCertain: z.literal(false),
 	confirmedDelivery: z.boolean(),
 });

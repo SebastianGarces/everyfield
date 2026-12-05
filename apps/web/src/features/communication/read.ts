@@ -152,7 +152,7 @@ export const GET = defineReads(seat, "access_denied", (get) => ({
 								communicationId: result.value.communicationId,
 								eligibleIds: result.value.eligibleIds,
 								eligibleNames: result.value.eligibleNames,
-								excludedNames: result.value.excludedNames,
+								excluded: result.value.excluded,
 								confirmedDelivery: result.value.confirmedDelivery,
 							},
 						};
