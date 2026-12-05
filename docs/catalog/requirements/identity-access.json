@@ -845,11 +845,11 @@
         },
         {
           "operation": "seats.list",
-          "rule": "Visible information for plant_member: seats, seat id, display name, ordinary role, status, is self, allowed actions."
+          "rule": "Visible information for plant Owner and Admin only: seats, seat id, display name, ordinary role, status, is self, allowed actions. A plant Member seat, a team lead included, is refused the list."
         },
         {
           "operation": "seats.list",
-          "rule": "Visible information for organization_member: seats, seat id, display name, ordinary role, status, is self, allowed actions."
+          "rule": "Visible information for organization Owner and Admin only: seats, seat id, display name, ordinary role, status, is self, allowed actions. An organization Member seat is refused the list."
         },
         {
           "operation": "seats.changeOrdinaryRole",

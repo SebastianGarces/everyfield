@@ -15,6 +15,7 @@ import {
 	invitationRefusals,
 } from "../../../packages/domain/src/identity/index.ts";
 import { accountPersonProducer, peopleWriter, withPeopleWrite } from "../../../packages/domain/src/people/index.ts";
+import { readLeadPlanter } from "../../../packages/domain/src/settings/index.ts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { owner, sessionId } from "../../../packages/contracts/src/common/index.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
@@ -384,7 +385,10 @@ const handlers: Record<string, (world: World, args: Args) => Promise<Outcome>> =
 		const authority = world.requests.get(request)!;
 		world.requests.delete(request);
 		const workspace = authority.actor.context.owner;
-		if (kind === "read") return outcome(() => seats.list(authority, { workspace }), "admitted");
+		if (kind === "read")
+			return outcome(async () => {
+				if (!(await readLeadPlanter(fx.pools.runtime, authority))) invitationRefusals.deny("invitation_unavailable");
+			}, "admitted");
 		if (kind === "adminRead") return outcome(() => invitations.list(authority, { workspace }), "admitted");
 		if (kind === "write")
 			return outcome(

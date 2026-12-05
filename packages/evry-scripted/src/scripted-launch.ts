@@ -2,7 +2,8 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { randomUUID } from "node:crypto";
 import { addDays, counted, countWord, dayText } from "@everyfield/contracts/common";
 import { GUEST_NAME_MAX } from "@everyfield/contracts/launch";
-import { captured, LAUNCH_RULES } from "@everyfield/evry";
+import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
+import { captured, EMPTY_CHURCH_START, LAUNCH_RULES } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind?: string; id: string; label: string; fields: Record<string, unknown> };
@@ -286,6 +287,26 @@ function summaryFrom(f: Record<string, unknown>) {
 		typeof f.decisions === "number" ? `${f.decisions} made a decision` : null,
 	].filter(Boolean);
 	return `We launched on ${String(f.actualDate)}.${counts.length ? ` ${counts.join(", and ")}.` : ""} Thank you for praying for us and sending us.`;
+}
+
+const WHERE_TO_START = /\bwhere (?:should|do|can) i (?:start|begin)\b|\bwhat (?:should|do) i do first\b/i;
+export function emptyChurchStart(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
+	if (!WHERE_TO_START.test(text) || !systemText(options.prompt).includes(EMPTY_CHURCH_START)) return null;
+	const countdown = turnOutputs(options.prompt).findLast((o) => o.operation === "launch.readCountdown");
+	if (!countdown) return call("launch_read", { operation: "launch.readCountdown", input: {} });
+	const launch = countdown.status === "available" ? countdownText(countdown.facts ?? {}) : LAUNCH_RULES.unloaded;
+	return say(
+		[
+			launch,
+			"",
+			"Your church plant has no people and no meetings in Everyfield yet. Here's where to start:",
+			"",
+			"1. Bring your people in with the [People import](/people/import). I can give you the import template to fill in.",
+			`2. Go through [Catch up](${CATCH_UP_PATH}) to mark steps from earlier phases done or set them aside.`,
+			"",
+			"After those, your launch tasks and Up next steps are waiting on Overview.",
+		].join("\n"),
+	);
 }
 
 export function launchStep(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {

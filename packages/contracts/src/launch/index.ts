@@ -48,8 +48,16 @@ export function checkNote(
 	return { ok: true, note };
 }
 
+export const LAUNCH_YEARS = { first: 2000, last: 2100 } as const;
+export function plausibleLaunchDate(day: string): boolean {
+	const year = Number(day.slice(0, 4));
+	return year >= LAUNCH_YEARS.first && year <= LAUNCH_YEARS.last;
+}
+export const LAUNCH_DATE_MESSAGE = `Use a four-digit year from ${LAUNCH_YEARS.first} to ${LAUNCH_YEARS.last}, like 2027-09-12.`;
+
 export type Countdown =
 	| { kind: "none" }
+	| { kind: "implausible" }
 	| { kind: "postponed" }
 	| { kind: "completed" }
 	| { kind: "today"; window: true }
@@ -60,6 +68,7 @@ export function countdown(launch: { status: LaunchStatus; targetDate: LocalDate 
 	if (launch.status === "completed") return { kind: "completed" } satisfies Countdown;
 	if (launch.status === "postponed") return { kind: "postponed" } satisfies Countdown;
 	if (!launch.targetDate) return { kind: "none" } satisfies Countdown;
+	if (!plausibleLaunchDate(launch.targetDate)) return { kind: "implausible" } satisfies Countdown;
 	const days = daysBetween(today, launch.targetDate);
 	if (days === 0) return { kind: "today", window: true } satisfies Countdown;
 	if (days < 0) return { kind: "overdue", days: -days } satisfies Countdown;
@@ -141,6 +150,7 @@ export const milestoneResult = z.strictObject({ outcome: z.enum(["changed", "noo
 
 export const launchError = z.discriminatedUnion("code", [
 	defineSafeError("invalid_input", {}, "never"),
+	defineSafeError("invalid_date", {}, "never"),
 	defineSafeError("invalid_reason", { problem: noteProblem }, "never"),
 	defineSafeError("access_denied", {}, "never"),
 	defineSafeError("idempotency_conflict", {}, "never"),

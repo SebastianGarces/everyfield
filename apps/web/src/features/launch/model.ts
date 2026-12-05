@@ -43,6 +43,8 @@ export function shownOf(plan: Plan): Shown {
 	switch (c.kind) {
 		case "none":
 			return { kind: c.kind, badge: "No date", tone: "unknown" };
+		case "implausible":
+			return { kind: c.kind, badge: "Check date", tone: "attention" };
 		case "postponed":
 			return { kind: c.kind, badge: "Postponed", tone: "attention" };
 		case "overdue":

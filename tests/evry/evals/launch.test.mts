@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import type { Database } from "../../../packages/db/src/client.ts";
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
-import { countdown, NOTE_MAX } from "../../../packages/contracts/src/launch/index.ts";
+import { countdown, LAUNCH_DATE_MESSAGE, NOTE_MAX } from "../../../packages/contracts/src/launch/index.ts";
 import type { TaskReminders } from "../../../packages/domain/src/tasks/index.ts";
 import { authorizeLaunchNotices } from "../../../packages/domain/src/launch/index.ts";
 import {
@@ -458,6 +458,8 @@ async function refusals() {
 			{ date: day(40), reason: "x".repeat(NOTE_MAX + 1) },
 			"Keep the reason to 2,000 characters or fewer.",
 		],
+		["launch.schedule", { date: "0027-12-09", reason: "Typed a short year" }, LAUNCH_DATE_MESSAGE],
+		["launch.schedule", { date: "9999-12-31", reason: "Typed a long year" }, LAUNCH_DATE_MESSAGE],
 		["launch.postpone", { reason: "" }, "A reason is needed."],
 		["launch.postpone", { reason: "y".repeat(NOTE_MAX + 1) }, "Keep the reason to 2,000 characters or fewer."],
 	] as const) {
