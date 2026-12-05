@@ -109,7 +109,7 @@ export function localInputAt(instant: number, zone: string): string {
 export function instantOfInput(value: string, zone: string): Date | null {
 	const wall = localDateTime.safeParse(`${value}:00`);
 	const church = timeZone.safeParse(zone);
-	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) || !wall.success || !church.success) return null;
+	if (!wall.success || !church.success) return null;
 	const resolved = resolveCalendar(wall.data, church.data, "automatic");
 	return resolved.kind === "resolved" ? new Date(resolved.occurrence.instant) : null;
 }
