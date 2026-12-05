@@ -158,8 +158,7 @@ function decorate(prefix, value) {
 	}
 	return value;
 }
-// The QA outbox table is written only off production (D-3570), so its statements belong to no production budget.
-const devOutbox = /\bdev_outbox\b/;
+const nonProductionOutbox = /\bdev_outbox\b/;
 export function observeDatabase(db) {
 	const connect = db.$client.connect;
 	db.$client.connect = function (callback) {
@@ -169,7 +168,7 @@ export function observeDatabase(db) {
 		const query = client.query;
 		client.query = function (...args) {
 			const text = typeof args[0] === "string" ? args[0] : (args[0]?.text ?? "");
-			if (devOutbox.test(text)) return Reflect.apply(query, this, args);
+			if (nonProductionOutbox.test(text)) return Reflect.apply(query, this, args);
 			const values = (typeof args[0] === "string" ? undefined : args[0]?.values) ?? args[1];
 			const id = proc + ":" + issued++;
 			const store = frames.getStore() ?? [];
