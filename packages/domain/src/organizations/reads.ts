@@ -105,7 +105,6 @@ export async function pendingFor(db: Database, viewer: Viewer) {
 	return query ? (await db.execute(query)).rows.map((r) => pendingOf(viewer, r)) : [];
 }
 
-/** The invitations a church plant, sending church, Discovery account or organization sent that wait for a reply, and those it withdrew, in one statement. */
 export async function readSentInvitations(db: Database, authority: RequestActor, viewer: Viewer, scope: unknown) {
 	if (!sameOwner(authority.actor.context.owner, viewer.selected)) return { pending: [], withdrawn: [] };
 	const pending = pendingQuery(viewer),

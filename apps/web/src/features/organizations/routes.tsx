@@ -73,9 +73,7 @@ export async function SharingPage() {
 				)
 			: Promise.resolve(null),
 		listed ? readHistory(m.db, who.authority, scopeOf(viewer)) : null,
-		listed
-			? readSentInvitations(m.db, who.authority, viewer, scopeOf(viewer))
-			: { pending: [], withdrawn: [] },
+		listed ? readSentInvitations(m.db, who.authority, viewer, scopeOf(viewer)) : { pending: [], withdrawn: [] },
 		receivedFor(m, who.authority, viewer),
 		listed ? readPlantSharing(m.db, who.authority) : {},
 		listed ? readDiscoverySharing(m.db, who.authority) : {},

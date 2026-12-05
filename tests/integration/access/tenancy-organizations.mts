@@ -156,7 +156,7 @@ export function organizationsCases(t: Tenancy, who: TenancyOwner) {
 							kind: "plant",
 							session: who.session as never,
 							accountId: who.id,
-							selected: t.plantA,
+							selected: { kind: "plant", id: t.plantA.id as never },
 							canManage: true,
 							access: liveAccess(who.actor),
 						},
