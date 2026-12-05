@@ -283,7 +283,7 @@ export function problemText(code: string): string {
 		case "conflict_kept":
 			return "Someone else changed this while you were working. The form now shows their version with your changes on top. Check it and save again.";
 		case "evaluation_changed":
-			return "Someone else saved this evaluation after you opened it, so yours is not saved yet. The form shows their version with your changes on top, and each score you changed says what is saved now. Check it and save again.";
+			return "Someone else saved this evaluation after you opened it, so yours is not saved yet. The form shows their version with your changes on top, and each score that differs says what is saved now. Check it and save again.";
 		case "conflict_unloaded":
 			return "Someone else changed this while you were working, and the latest version did not load. Close this and reload the page before you try again.";
 		case "invalid_input":

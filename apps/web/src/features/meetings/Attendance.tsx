@@ -905,6 +905,9 @@ function EvaluationForm({
 				/>
 				<DialogBody className="flex flex-col gap-5">
 					<DialogNotice />
+					<InlineAlert tone="warning">
+						{reloaded !== undefined && issues.length === 0 ? problem : undefined}
+					</InlineAlert>
 					<div ref={first} className="flex flex-col">
 						{FACTORS.map((f) => {
 							const bad = touched && scores[f.key] === undefined;
@@ -980,7 +983,9 @@ function EvaluationForm({
 							/>
 						</Field>
 					) : null}
-					<InlineAlert>{issues.length === 0 ? problem : named.dialog.join(" ") || undefined}</InlineAlert>
+					<InlineAlert>
+						{issues.length > 0 ? named.dialog.join(" ") || undefined : reloaded === undefined ? problem : undefined}
+					</InlineAlert>
 				</DialogBody>
 				<DialogFooter>
 					<Button variant="secondary" type="button" onClick={onClose}>
