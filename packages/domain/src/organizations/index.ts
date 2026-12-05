@@ -3,7 +3,7 @@ import { consentOperations } from "./consent.ts";
 export { readPipelineConsents } from "./consent.ts";
 import type { OrganizationEffects, OrganizationRefusalCode, RelationshipNotice } from "./core.ts";
 import { getHistory } from "./history.ts";
-export { readHistory } from "./history.ts";
+export { readHistory, readWithdrawnInvitations } from "./history.ts";
 import type { GeographyReference } from "./profile.ts";
 import { profileOperations } from "./profile.ts";
 import { relationshipCommands } from "./relationships.ts";
@@ -23,7 +23,7 @@ export function createOrganizationAdapter(
 	};
 }
 export { connectionLink } from "../proofs.ts";
-export { readAnswerableInvitation, readReceivedInvitations } from "./relationships.ts";
+export { readAnswerableInvitation, readReceivedInvitations, readWithdrawnInvitation } from "./relationships.ts";
 export { readPlantSharing, readSharingDisclosure } from "./sharing.ts";
 export { readDiscoverySharing, readSharedFoundations } from "./discovery-sharing.ts";
 export {

@@ -915,7 +915,12 @@ test("AC:ADR1-003 AC:ADR1-013 Casey leaves: My residency is gone at once and Gra
 		expectedRevision: l.revision,
 		input: { linkId: l.id, expectedConsentRevision: l.consent },
 	});
-	assert.deepEqual(await mine(), { status: "ended" });
+	const ended = await mine();
+	assert.equal(ended.status, "ended");
+	assert.deepEqual(
+		"history" in ended ? ended.history.map((h) => h.kind) : [],
+		["left", "linked"],
+	);
 	assert.deepEqual(await discoveries(casey), [fresh]);
 	assert.equal(await entryOf(casey), "discovery");
 	assert.equal(await navLink(casey), null);
@@ -982,4 +987,92 @@ test("AC:ADR1-004 Rae already in Discovery accepts a link: her one Discovery spa
 	assert.equal(accepted.status, "accepted");
 	assert.deepEqual(await discoveries(rae), kept);
 	assert.equal(await entryOf(rae), "discovery");
+});
+
+const churchDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+
+test("a resident who also holds a church plant seat opens My residency from that seat, and the director's and resident's History name each link event with its church day", async () => {
+	const seed = seeds(f.admin);
+	const plant = await seed.plant({ name: "Harvest Point" });
+	const seated = await seed.actor(plant, "member", { email: "mo@example.test", user: { name: "Mo Reyes" } });
+	const mo = { id: seated.id, session: seated.session, email: "mo@example.test" };
+	const moPerson = randomUUID();
+	const board = ok(await readPipelineBoard(f.db, await authority(dana), {}));
+	ok(
+		await pipelineWriter.addPerson(f.db, await authority(dana), {
+			personId: moPerson,
+			displayName: "Mo Reyes",
+			email: mo.email,
+			responsibleSeatId: null,
+			stageId: board.stages.find((s) => s.label === "Potential leader")!.id,
+		}),
+	);
+	const send = async () => {
+		const sent = await f.invitations.inviteResident(await authority(luis), {
+			requestKey: randomUUID(),
+			expectedRevision: (await record(luis, moPerson)).organizationRevision,
+			input: { organization: grace, personId: moPerson, recipientEmail: mo.email },
+		});
+		return { invitationId: sent.invitation.invitationId as string, proof: await f.proof(sent.invitation.invitationId) };
+	};
+	const first = await send();
+	const pending = (await record(luis, moPerson)).residency;
+	assert.equal(pending.status, "pending");
+	if (pending.status !== "pending") return;
+	await f.invitations.revoke(await authority(luis), {
+		requestKey: randomUUID(),
+		expectedRevision: pending.revision,
+		input: { invitationId: first.invitationId },
+	});
+	const second = await send();
+	const accepted = await f.invitations.respondResident(
+		mo.session,
+		claim(second, { decision: "accept", choices: { shareFoundations: false, shareMilestones: true } }),
+	);
+	assert.equal(accepted.status, "accepted");
+
+	const linked = ok(await readMyResidency(f.db, await authority(mo)));
+	assert.equal(linked.status, "linked");
+	const day = churchDay();
+	const linkEvents = async () =>
+		(await record(luis, moPerson)).history
+			.filter((h) => h.kind !== "placed")
+			.map((h) => [h.kind, h.actor, h.on]);
+	assert.deepEqual(await linkEvents(), [
+		["residency_linked", "Mo Reyes", day],
+		["residency_invited", "Luis", day],
+		["residency_revoked", "Luis", day],
+		["residency_invited", "Luis", day],
+	]);
+	if (linked.status !== "linked") return;
+	assert.deepEqual(
+		linked.history.map((h) => [h.kind, h.on, h.organizationName]),
+		[["linked", day, "Grace Austin"]],
+	);
+
+	const self = { kind: "account" as const, id: accountId.parse(mo.id) };
+	const link = (
+		await f.admin.execute(
+			sql`SELECT id,revision::text AS revision,consent_revision::text AS consent FROM residency_link WHERE account_id=${mo.id}::uuid`,
+		)
+	).rows[0] as { id: string; revision: string; consent: string };
+	await gatedTransaction(f.db, async (tx) => {
+		if (!(await RequestActor.claimWrite(tx, mo.session, self))) throw Error("unavailable");
+		return adapter["residency.leave"](tx, mo.session, self, {
+			requestKey: randomUUID(),
+			expectedRevision: link.revision,
+			input: { linkId: link.id, expectedConsentRevision: link.consent },
+		});
+	});
+	assert.deepEqual((await linkEvents())[0], ["residency_left", "Mo Reyes", day]);
+	const ended = ok(await readMyResidency(f.db, await authority(mo)));
+	assert.equal(ended.status, "ended");
+	if (ended.status !== "ended") return;
+	assert.deepEqual(
+		ended.history.map((h) => [h.kind, h.on, h.organizationName]),
+		[
+			["left", day, "Grace Austin"],
+			["linked", day, "Grace Austin"],
+		],
+	);
 });

@@ -9,6 +9,7 @@ import { cache, type ReactNode } from "react";
 import { NotAvailable } from "../access/AccessStates";
 import { level, type Level } from "@everyfield/contracts/oversight";
 import { intelligenceWords } from "./model.ts";
+import { serverConfig } from "../../server/config.ts";
 import { DirectoryScreen, IntelligenceScreen, PlantScreen, RosterScreen, SendingChurchScreen } from "./screens.tsx";
 
 const hidden = { robots: { index: false, follow: false } } as const;
@@ -70,7 +71,9 @@ export async function NetworkPage() {
 export async function PlantPage({ params }: Params<"plantId">) {
 	const { plantId } = await params;
 	return organizationOnly(`/network/plants/${plantId}`, async (viewer) =>
-		shown(await loadPlant(viewer, plantId), (view) => <PlantScreen view={view} />),
+		shown(await loadPlant(viewer, plantId), (view) => (
+			<PlantScreen view={view} settingsLink={`${serverConfig().IDENTITY_ORIGIN}/settings/church`} />
+		)),
 	);
 }
 

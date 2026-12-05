@@ -1,7 +1,7 @@
 "use client";
 
 import { respondInvitationRequest } from "@everyfield/contracts/organizations";
-import { CheckmarkCircle02Icon, Clock01Icon, HierarchyIcon } from "@hugeicons/core-free-icons";
+import { CheckmarkCircle02Icon, Clock01Icon, HierarchyIcon, MailRemove01Icon } from "@hugeicons/core-free-icons";
 import { Button, Card, CardIcon, ConfirmDialog, StatePanel } from "@everyfield/ui/controls";
 import { useState } from "react";
 import { NotAvailable } from "../access/AccessStates";
@@ -38,6 +38,17 @@ export function InvitationExpired({
 				The request from <span className="font-medium text-ink">{invitation.inviterDescription}</span> to connect with{" "}
 				{organization} expired on <time dateTime={invitation.expiredAt}>{formatDay(invitation.expiredAt, zone)}</time>.
 				To connect, ask them to send a new request.
+			</StatePanel>
+		</Card>
+	);
+}
+
+export function InvitationWithdrawn({ inviterDescription }: { inviterDescription: string }) {
+	return (
+		<Card className="mx-auto w-full max-w-[560px]">
+			<StatePanel icon={MailRemove01Icon} title="This request was withdrawn" headingLevel="h1">
+				<span className="font-medium text-ink">{inviterDescription}</span> withdrew this request to connect, so
+				there is nothing to answer and nothing changed. To connect, ask them to send a new request.
 			</StatePanel>
 		</Card>
 	);
@@ -85,7 +96,8 @@ export function InvitationResponse({
 
 	if (!invitation || outcome === "refused") return <NotAvailable scope="page" homeHref={connectionsHref} />;
 
-	const subject = subjectName(invitation.pair, nameOf);
+	const subject =
+		invitation.pair.kind === "discovery" ? invitation.inviterDescription : subjectName(invitation.pair, nameOf);
 	const organization = nameOf(invitation.pair.organization);
 
 	if (outcome)

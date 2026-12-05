@@ -184,13 +184,13 @@ export async function workspaceZone(db: Database, owner: { kind: "plant" | "orga
 	return r?.zone ?? "UTC";
 }
 
-export async function subjectFacts(db: Database, viewer: Viewer) {
+export async function subjectFacts(db: Database, viewer: Viewer, deviceZone = "UTC") {
 	if (viewer.kind === "discovery" || viewer.kind === "account") {
 		const [a] = await db
-			.select({ revision: t.account.revision })
+			.select({ revision: t.account.revision, zone: t.account.personal_timezone })
 			.from(t.account)
 			.where(and(eq(t.account.id, viewer.accountId), live(viewer)));
-		return { revision: String(a?.revision ?? "0"), zone: "UTC" };
+		return { revision: String(a?.revision ?? "0"), zone: a?.zone ?? deviceZone };
 	}
 	if (viewer.kind === "plant") {
 		const [p] = await db

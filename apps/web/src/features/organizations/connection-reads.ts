@@ -6,6 +6,7 @@ import {
 	namesFor,
 	pendingFor,
 	readHistory,
+	readWithdrawnInvitations,
 	readDiscoverySharing,
 	readPipelineConsents,
 	readPlantSharing,
@@ -40,19 +41,22 @@ export async function loadConnections(w: Who | null) {
 			sharing: {},
 			discovery: {},
 			foundations: {},
+			withdrawn: [],
 			names: {},
 		};
-	const [first, pending, received, sharing, discovery, foundations] = await Promise.all([
+	const [first, pending, received, sharing, discovery, foundations, withdrawn] = await Promise.all([
 		loadHistoryPage(w, null),
 		pendingFor(w.mount.db, w.viewer),
 		receivedFor(w.mount, w.authority, w.viewer),
 		readPlantSharing(w.mount.db, w.authority),
 		readDiscoverySharing(w.mount.db, w.authority),
 		readSharedFoundations(w.mount.db, w.authority),
+		readWithdrawnInvitations(w.mount.db, w.authority, scopeOf(w.viewer)),
 	]);
 	const extra = await namesFor(w.mount.db, w.viewer, [
 		...pending.map((p) => p.pair.organization.id),
 		...received.flatMap(receivedIds),
+		...withdrawn.flatMap(withdrawnIds),
 	]);
 	return {
 		history: first.page,
@@ -61,6 +65,7 @@ export async function loadConnections(w: Who | null) {
 		sharing,
 		discovery,
 		foundations,
+		withdrawn,
 		names: { ...first.names, ...extra },
 	};
 }
@@ -68,6 +73,11 @@ export async function loadConnections(w: Who | null) {
 export const receivedIds = ({ pair }: { pair: RelationshipPair }) => [
 	pair.organization.id,
 	pair.kind === "discovery" ? pair.accountId : pair.subject.id,
+];
+
+export const withdrawnIds = (w: { pair: RelationshipPair; actor: { kind: string; accountId?: string } }) => [
+	...receivedIds(w),
+	...(w.actor.kind === "account" && w.actor.accountId ? [w.actor.accountId] : []),
 ];
 
 export async function loadDisclosure(w: Who | null, pair: unknown) {

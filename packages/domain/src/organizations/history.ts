@@ -1,11 +1,11 @@
-import { and, or, gt, eq, asc, sql } from "@everyfield/db/query";
+import { and, or, eq, desc, sql } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import type { Database } from "@everyfield/db/client";
 import { z } from "zod";
-import { owner, recordId, eventId, accountId } from "@everyfield/contracts/common";
+import { owner, recordId, eventId, accountId, tenantId } from "@everyfield/contracts/common";
 import * as Q from "@everyfield/contracts/organizations";
 import type { OrganizationAdapter } from "@everyfield/contracts/organizations";
-import type { RequestActor } from "../access/session.ts";
+import { liveAccess, liveRead, type RequestActor } from "../access/session.ts";
 import {
 	administrator,
 	currentActor,
@@ -13,6 +13,7 @@ import {
 	projection,
 	sameOwner,
 	unavailable,
+	witnessHides,
 	type Actor,
 	type Reader,
 } from "./core.ts";
@@ -28,6 +29,7 @@ const historyRow = z.object({
 	recorded_at: z.coerce.date(),
 	actor_id: accountId.nullable(),
 	actor_token: z.string().nullable(),
+	tenant_id: tenantId,
 });
 async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 	const q = Q.relationshipHistoryRequest.parse(raw),
@@ -106,6 +108,7 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 			recorded_at: tables.audit_event.recorded_at,
 			actor_id: tables.audit_event.actor_id,
 			actor_token: tables.audit_event.actor_token,
+			tenant_id: tables.audit_event.tenant_id,
 		})
 		.from(tables.audit_event)
 		.innerJoin(tables.affiliation, subject)
@@ -115,10 +118,12 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 				visible,
 				sql`CASE WHEN ${tables.audit_event.subject_id}=${tables.affiliation.id} THEN ${tables.audit_event.metadata} ? 'pair'
 					ELSE ${tables.audit_event.kind}='remove' END`,
-				q.after ? gt(tables.audit_event.id, q.after) : undefined,
+				q.after
+					? sql`(${tables.audit_event.occurred_at},${tables.audit_event.id})<(SELECT x.occurred_at,x.id FROM audit_event x WHERE x.id=${q.after}::uuid)`
+					: undefined,
 			),
 		)
-		.orderBy(asc(tables.audit_event.id))
+		.orderBy(desc(tables.audit_event.occurred_at), desc(tables.audit_event.id))
 		.limit(101);
 	const items = rows
 		.map((r) => historyRow.parse(r))
@@ -139,6 +144,7 @@ async function historyFor(db: Reader, actor: Actor, raw: unknown) {
 			actor: r.actor_id
 				? { kind: "account", accountId: r.actor_id }
 				: { kind: "deleted_account", token: r.actor_token ?? "removed" },
+			by: r.tenant_id === r.pair.organization.id ? "organization" : "subject",
 			sourceInvitationId: r.source_invitation_id,
 		}));
 	const cursor = rows.length > 100 ? rows[99] : undefined;
@@ -163,3 +169,72 @@ export const getHistory: OrganizationAdapter<WriteTx>["associations.getHistory"]
 };
 export const readHistory = (db: Database, authority: RequestActor, raw: unknown) =>
 	historyFor(db, authority.actor, raw);
+
+const withdrawnRow = z.object({
+	id: eventId,
+	invitation_id: recordId,
+	occurred_at: z.coerce.date(),
+	actor_id: accountId.nullable(),
+	actor_token: z.string().nullable(),
+	plant_id: recordId.nullable(),
+	account_id: accountId.nullable(),
+	sending_church_id: recordId.nullable(),
+	organization_id: recordId,
+	organization_kind: z.enum(["sending_church", "sending_network"]),
+	subject_kind: z.enum(["sending_church", "sending_network"]).nullable(),
+});
+const WITHDRAWN = 50;
+
+export async function readWithdrawnInvitations(db: Reader, authority: RequestActor, raw: unknown) {
+	const scope = Q.relationshipHistoryScope.parse(raw),
+		actor = authority.actor;
+	const endpoint =
+		"plant" in scope
+			? scope.plant
+			: "sendingChurch" in scope
+				? scope.sendingChurch
+				: "organization" in scope
+					? scope.organization
+					: owner.parse({ kind: "account", id: scope.discoveryAccountId });
+	if (!sameOwner(actor.context.owner, endpoint)) return [];
+	if ("organization" in scope && !administrator(actor)) return [];
+	const where =
+		"plant" in scope
+			? sql`r.plant_id=${endpoint.id}::uuid`
+			: "sendingChurch" in scope
+				? sql`r.sending_church_id=${endpoint.id}::uuid`
+				: "discoveryAccountId" in scope
+					? sql`r.account_id=${endpoint.id}::uuid`
+					: sql`r.organization_id=${endpoint.id}::uuid AND (r.plant_id IS NULL OR NOT ${witnessHides("plant", sql`r.plant_id`)})
+						AND (r.account_id IS NULL OR NOT ${witnessHides("account", sql`r.account_id`)})`;
+	const found = await db.execute(
+		sql`SELECT a.id,a.subject_id AS invitation_id,a.occurred_at,a.actor_id,a.actor_token,r.plant_id,r.account_id,
+		r.sending_church_id,r.organization_id,o.kind AS organization_kind,s.kind AS subject_kind
+		FROM audit_event a JOIN relationship_invitation r ON r.invitation_id=a.subject_id
+		JOIN organization o ON o.id=r.organization_id LEFT JOIN organization s ON s.id=r.sending_church_id
+		WHERE a.kind='revoke' AND a.action='invitation.revoked' AND a.tenant_id=coalesce(r.plant_id,r.sending_church_id,r.account_id)
+		AND ${where} AND ${liveRead(liveAccess(authority))}
+		ORDER BY a.occurred_at DESC,a.id DESC LIMIT ${WITHDRAWN}`,
+	);
+	return found.rows.map((raw) => {
+		const r = withdrawnRow.parse(raw);
+		const organization = { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind };
+		return Q.withdrawnInvitation.parse({
+			id: r.id,
+			invitationId: r.invitation_id,
+			pair: r.plant_id
+				? { kind: "plant", subject: { kind: "plant", id: r.plant_id }, organization }
+				: r.account_id
+					? { kind: "discovery", accountId: r.account_id, organization }
+					: {
+							kind: "sending_church",
+							subject: { kind: "organization", id: r.sending_church_id, organizationKind: r.subject_kind },
+							organization,
+						},
+			occurredAt: r.occurred_at.toISOString(),
+			actor: r.actor_id
+				? { kind: "account", accountId: r.actor_id }
+				: { kind: "deleted_account", token: r.actor_token ?? "removed" },
+		});
+	});
+}

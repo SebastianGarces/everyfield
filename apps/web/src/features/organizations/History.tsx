@@ -1,13 +1,13 @@
 "use client";
 
-import { Link01Icon, LockKeyIcon, Unlink01Icon } from "@hugeicons/core-free-icons";
+import { Link01Icon, LockKeyIcon, MailRemove01Icon, Unlink01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@everyfield/ui/controls";
 import { Icon } from "@everyfield/ui/foundations";
 import { useState } from "react";
 import { NotAvailable } from "../access/AccessStates";
 import { historyReason, subjectOf, UNKNOWN_ACCOUNT } from "./model";
 import { formatDay } from "../../components/dates.ts";
-import type { History, HistoryItem, NameOf, RelationshipPair } from "./port";
+import type { History, HistoryItem, NameOf, RelationshipPair, Withdrawn } from "./port";
 import { READ_FAILED, thrownRead } from "../../components/read-failed.ts";
 
 export type ReadHistory = (after: string | null) => Promise<{ status: "unavailable" } | History>;
@@ -17,13 +17,17 @@ export function otherSide(scope: History["scope"], pair: RelationshipPair, nameO
 	return fromOrganization ? nameOf(subjectOf(pair)) : nameOf(pair.organization);
 }
 
+type Entry = { kind: "event"; item: HistoryItem } | { kind: "withdrawn"; item: Withdrawn };
+
 export function HistoryList({
 	first,
+	withdrawn,
 	read,
 	nameOf,
 	zone,
 }: {
 	first: History;
+	withdrawn: Withdrawn[];
 	read: ReadHistory;
 	nameOf: NameOf;
 	zone: string;
@@ -32,7 +36,10 @@ export function HistoryList({
 	const [state, setState] = useState<"idle" | "loading" | "lost" | "failed" | "refused">("idle");
 	const last = pages.at(-1);
 	if (!last) throw new Error("The history has no first page");
-	const items = pages.flatMap((p) => p.items);
+	const entries: Entry[] = [
+		...pages.flatMap((p) => p.items.map((item) => ({ kind: "event" as const, item }))),
+		...withdrawn.map((item) => ({ kind: "withdrawn" as const, item })),
+	].sort((a, b) => b.item.occurredAt.localeCompare(a.item.occurredAt));
 
 	if (state === "refused") return <NotAvailable scope="section" />;
 
@@ -50,19 +57,29 @@ export function HistoryList({
 
 	return (
 		<div>
-			{items.length === 0 ? (
+			{entries.length === 0 ? (
 				<p className="py-4 text-text-2">No connection history yet.</p>
 			) : (
 				<ol className="flex flex-col">
-					{items.map((item) => (
-						<HistoryRow
-							key={item.id}
-							item={item}
-							name={otherSide(first.scope, item.pair, nameOf)}
-							nameOf={nameOf}
-							zone={zone}
-						/>
-					))}
+					{entries.map((entry) =>
+						entry.kind === "event" ? (
+							<HistoryRow
+								key={entry.item.id}
+								item={entry.item}
+								name={otherSide(first.scope, entry.item.pair, nameOf)}
+								nameOf={nameOf}
+								zone={zone}
+							/>
+						) : (
+							<WithdrawnRow
+								key={entry.item.id}
+								item={entry.item}
+								scope={first.scope}
+								nameOf={nameOf}
+								zone={zone}
+							/>
+						),
+					)}
 				</ol>
 			)}
 			<div aria-live="polite" className="empty:sr-only">
@@ -83,11 +100,48 @@ export function HistoryList({
 	);
 }
 
-function actorName(item: HistoryItem, nameOf: NameOf) {
+export function actorName(
+	item: Pick<HistoryItem, "actor" | "pair"> & { by: "subject" | "organization" },
+	nameOf: NameOf,
+) {
 	if (item.actor.kind !== "account") return "a deleted account";
 	const known = nameOf({ kind: "account", id: item.actor.accountId });
-	if (known !== UNKNOWN_ACCOUNT || item.pair.kind !== "discovery") return known;
-	return item.actor.accountId === item.pair.accountId ? nameOf(subjectOf(item.pair)) : nameOf(item.pair.organization);
+	if (known !== UNKNOWN_ACCOUNT) return known;
+	return item.by === "organization" ? nameOf(item.pair.organization) : nameOf(subjectOf(item.pair));
+}
+
+function WithdrawnRow({
+	item,
+	scope,
+	nameOf,
+	zone,
+}: {
+	item: Withdrawn;
+	scope: History["scope"];
+	nameOf: NameOf;
+	zone: string;
+}) {
+	const name = otherSide(scope, item.pair, nameOf);
+	const received = "organization" in scope && scope.organization.id === item.pair.organization.id;
+	return (
+		<li className="flex gap-3.5 border-t border-line py-3.5 first:border-t-0">
+			<span
+				aria-hidden="true"
+				className="grid size-9 flex-none place-items-center rounded-pill bg-surface-2 text-text-2"
+			>
+				<Icon icon={MailRemove01Icon} size={16} />
+			</span>
+			<div className="min-w-0 flex-1">
+				<p className="font-medium text-ink">
+					{received ? `Invitation from ${name} withdrawn` : `Invitation to ${name} withdrawn`}
+				</p>
+				<p className="text-sm text-text-3">
+					<time dateTime={item.occurredAt}>{formatDay(item.occurredAt, zone)}</time> · by{" "}
+					{actorName({ ...item, by: "subject" }, nameOf)}
+				</p>
+			</div>
+		</li>
+	);
 }
 
 function HistoryRow({ item, name, nameOf, zone }: { item: HistoryItem; name: string; nameOf: NameOf; zone: string }) {

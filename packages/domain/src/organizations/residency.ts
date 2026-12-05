@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
 import { liveResidency } from "../access/pipeline.ts";
-import { liveAccess, liveRead, type RequestActor } from "../access/session.ts";
+import { liveRead, type RequestActor } from "../access/session.ts";
+import { owner } from "@everyfield/contracts/common";
 import { actorToken } from "../operations/canonical.ts";
 import { declareWrite, lockedWrite, nativeWrite } from "../operations/writes.ts";
 import { GLOBAL } from "../wiki/core.ts";
@@ -14,9 +15,8 @@ import { answer, parse, refuse, type Executor } from "./seat.ts";
 type Reply<T> = C.ProgramReply<T>;
 
 function residentOf(authority: RequestActor) {
-	const context = authority.actor.context;
-	if (context.kind !== "account" || context.owner.kind !== "account") return null;
-	return { accountId: context.owner.id, live: liveRead(liveAccess(authority)) };
+	const accountId = authority.actor.accountId;
+	return { accountId, live: liveRead({ session: authority.session, owner: owner.parse({ kind: "account", id: accountId }) }) };
 }
 
 const linkCte = (account: string) => sql`l AS (SELECT l.* FROM residency_link l JOIN g ON g.allowed
@@ -27,7 +27,6 @@ const MINUTE = `'YYYY-MM-DD"T"HH24:MI:SS'`;
 export async function readMyResidency(db: Executor, authority: RequestActor): Promise<Reply<C.MyResidency>> {
 	return answer<C.MyResidency, C.ProgramRefusal>(async () => {
 		const me = residentOf(authority);
-		if (!me) return { status: "not_linked" } satisfies z.output<typeof C.myResidency>;
 		const r = await db.execute(sql`WITH g AS (SELECT ${me.live} AS allowed), ${linkCte(me.accountId)},
 o AS (SELECT o.name,coalesce(acc.personal_timezone,o.timezone) AS tz,
  (clock_timestamp() AT TIME ZONE coalesce(acc.personal_timezone,o.timezone))::date AS today,o.timezone AS church_tz
@@ -74,6 +73,18 @@ SELECT g.allowed,(SELECT jsonb_build_object('organizationName',o.name,'timezone'
       AND st.state='published') END AS slug) z
    WHERE r.version_id=e.version_id AND r.organization_id=e.organization_id),'[]'::jsonb))
   ORDER BY e.started_on,e.id) FROM e CROSS JOIN o),'[]'::jsonb) AS enrollments,
+ coalesce((SELECT jsonb_agg(jsonb_build_object('id',h.id,'kind',h.kind,'on',h.on,'organizationName',h.name)
+   ORDER BY h.at DESC,h.id DESC) FROM (
+  SELECT x.id::text||'/linked' AS id,'linked' AS kind,x.accepted_at AS at,
+   (x.accepted_at AT TIME ZONE xo.timezone)::date::text AS on,xo.name
+  FROM residency_link x JOIN organization xo ON xo.id=x.organization_id WHERE g.allowed AND x.account_id=${me.accountId}::uuid
+  UNION ALL
+  SELECT x.id::text||'/ended',CASE WHEN EXISTS(SELECT FROM audit_event a WHERE a.subject_id=x.id AND a.kind='remove'
+    AND a.actor_id=${me.accountId}::uuid) THEN 'left' ELSE 'ended' END,x.ended_at,
+   (x.ended_at AT TIME ZONE xo.timezone)::date::text,xo.name
+  FROM residency_link x JOIN organization xo ON xo.id=x.organization_id
+  WHERE g.allowed AND x.account_id=${me.accountId}::uuid AND x.ended_at IS NOT NULL
+  ORDER BY 3 DESC LIMIT 40) h),'[]'::jsonb) AS history,
  EXISTS(SELECT FROM residency_link x WHERE x.account_id=${me.accountId}::uuid AND x.ended_at IS NOT NULL) AS ended
 FROM g`);
 		const row = z
@@ -81,12 +92,14 @@ FROM g`);
 				allowed: z.boolean(),
 				link: z.record(z.string(), z.unknown()).nullable(),
 				enrollments: z.unknown(),
+				history: z.unknown(),
 				ended: z.boolean(),
 			})
 			.parse(r.rows[0]);
 		if (!row.allowed) return C.myResidency.parse({ status: "not_linked" });
-		if (!row.link) return { status: row.ended ? "ended" : "not_linked" } satisfies z.output<typeof C.myResidency>;
-		return C.myResidency.parse({ status: "linked", ...row.link, enrollments: row.enrollments });
+		if (!row.link)
+			return C.myResidency.parse(row.ended ? { status: "ended", history: row.history } : { status: "not_linked" });
+		return C.myResidency.parse({ status: "linked", ...row.link, enrollments: row.enrollments, history: row.history });
 	});
 }
 
@@ -98,7 +111,6 @@ export async function readResidentReading(
 	return answer<C.ResidentReadingResult, C.ProgramRefusal>(async () => {
 		const me = residentOf(authority);
 		const { readingId } = parse(C.residentReadingRequest, raw);
-		if (!me) return { status: "unavailable" } satisfies z.output<typeof C.residentReadingResult>;
 		const r = await db.execute(sql`WITH g AS (SELECT ${me.live} AS allowed), ${linkCte(me.accountId)},
 r AS (SELECT r.* FROM l JOIN development_enrollment e ON e.person_id=l.person_id AND e.organization_id=l.organization_id
  AND e.status='active' JOIN development_reading r ON r.version_id=e.version_id AND r.organization_id=e.organization_id
@@ -116,8 +128,8 @@ SELECT (SELECT jsonb_build_object('title',c.title,'organizationName',o.name,'con
 async function markMilestone(db: Database, authority: RequestActor, raw: unknown) {
 	return answer<{ outcome: "changed" | "noop" }, C.ProgramRefusal>(async () => {
 		const input = parse(C.markMilestoneRequest, raw);
-		const me = residentOf(authority) ?? refuse();
-		const selected = authority.actor.context.owner;
+		const me = residentOf(authority);
+		const selected = owner.parse({ kind: "account", id: me.accountId });
 		return nativeWrite(db, authority, selected, async (tx) => {
 			await declareWrite(tx, "established");
 			const locked = await lockedWrite(tx);

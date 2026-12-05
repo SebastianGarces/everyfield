@@ -7,6 +7,7 @@ import {
 	linkInvitations,
 	readHistory,
 	readPlantSharing,
+	readWithdrawnInvitations,
 	readReportingLocation,
 	suggestRegions,
 } from "../../../packages/domain/src/organizations/index.ts";
@@ -100,6 +101,16 @@ export async function seedOrganizations(t: Tenancy) {
 	await f.admin
 		.execute(sql`INSERT INTO relationship_invitation(invitation_id,plant_id,organization_id,inviter_description,subject_revision)
 		VALUES(${a.waiting},${t.plantA.id},${a.waitingChurch},${`${MARK} plant`},1)`);
+
+	a.withdrawn = key();
+	await f.admin
+		.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,inviter_id,token_hash,state,created_at,revision)
+		VALUES(${a.withdrawn},${t.plantA.id},'plant_network',${`${MARK}-withdrawn@example.test`.toLowerCase()},${t.ownerA.id},${a.withdrawn},'revoked',clock_timestamp(),2)`);
+	await f.admin
+		.execute(sql`INSERT INTO relationship_invitation(invitation_id,plant_id,organization_id,inviter_description,subject_revision)
+		VALUES(${a.withdrawn},${t.plantA.id},${a.network},${`${MARK} plant`},1)`);
+	await f.admin.execute(sql`INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_id,before_revision,after_revision)
+		VALUES(${key()},${t.plantA.id},${t.ownerA.id},'invitation.revoked','revoke',${a.withdrawn},1,2)`);
 }
 
 export function organizationsCases(t: Tenancy, who: TenancyOwner) {
@@ -118,6 +129,18 @@ export function organizationsCases(t: Tenancy, who: TenancyOwner) {
 					);
 					assert.ok(value.items.some((item) => item.event === "approved"));
 				},
+			},
+		),
+		tenancyCase(
+			"organizations:readWithdrawnInvitations",
+			() => plain(() => readWithdrawnInvitations(t.f.db, who.actor, { plant: t.plantA })),
+			{
+				value: [],
+				control: (value) =>
+					assert.deepEqual(
+						value.map((w) => [w.invitationId, w.pair.organization.id]),
+						[[a.withdrawn, a.network]],
+					),
 			},
 		),
 		tenancyCase("organizations:linkInvitations", () => plain(() => linkInvitations(t.f.db, who.actor)), {
