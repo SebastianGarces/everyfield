@@ -155,7 +155,7 @@ test("the read and the answer send the proof only in the route's body, never in 
 	]);
 });
 
-test("the route answers the read as the page did: withdrawn to anyone holding its link, signed out, unavailable, expired or the request", async () => {
+test("the route answers the read as the page did: signed out, unavailable, expired or the request", async () => {
 	const read = (proof: string) => post(JSON.stringify({ op: "read", invitationId: INVITATION, proof }));
 
 	reset({ kind: "signed_out" });
