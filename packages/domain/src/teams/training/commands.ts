@@ -522,14 +522,10 @@ export const trainingWriter = {
 	async retireProgram(tx: Tx, ctx: TeamsContext, raw: unknown) {
 		return reply(tx, async () => {
 			const input = parse(c.retireProgramRequest, raw);
-			return command(
-				tx,
-				ctx,
-				"teams.retireProgram",
-				input,
-				(w, audit) => retireProgram(tx, w, audit, input),
-				(t, w) => programTeam(t, w, input.input.programId),
-			);
+			return command(tx, ctx, "teams.retireProgram", input, (w, audit) => retireProgram(tx, w, audit, input), {
+				table: "training_program",
+				id: input.input.programId,
+			});
 		});
 	},
 	async setRequiredTrainingParticipants(tx: Tx, ctx: TeamsContext, raw: unknown) {
