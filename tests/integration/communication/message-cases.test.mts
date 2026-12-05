@@ -779,14 +779,20 @@ test("AC:CASE-COM-009 a resend 25 hours later goes to the one delivered non-open
 			[
 				listed.eligibleNames,
 				listed.eligibleIds,
-				listed.excludedNames,
+				listed.excluded.map((left) => [left.name, left.reason]),
 				listed.openTrackingIsCertain,
 				listed.confirmedDelivery,
 			],
 			[
 				result.eligible_resend_ids,
 				[alex],
-				["Casey", "Jamie", "Pat", "Riley", "Sam"],
+				[
+					["Casey", "opened"],
+					["Jamie", "not_delivered"],
+					["Pat", "suppressed"],
+					["Riley", "no_address"],
+					["Sam", "no_address"],
+				],
 				result.open_tracking_is_certain,
 				true,
 			],

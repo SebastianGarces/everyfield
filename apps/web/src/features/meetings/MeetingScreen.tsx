@@ -106,6 +106,7 @@ import {
 } from "./model.ts";
 import { MeetingStatusBadge, RsvpBar } from "./parts.tsx";
 import { defaultTab, nextStep, pickTab, type Primary, type TabId } from "./next-step.ts";
+import { MeetingInvitations } from "../communication/MeetingInvitations.tsx";
 import { deleteFromList } from "./deletions.store.ts";
 import {
 	applyChange,
@@ -680,6 +681,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 									}
 									onStale={stale}
 								/>
+								{canWrite ? <MeetingInvitations meetingId={m.id} /> : null}
 							</TabsPanel>
 							{vision ? (
 								<TabsPanel
