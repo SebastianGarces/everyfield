@@ -1,7 +1,6 @@
 import { plantSeat } from "@/server/request-context";
-import { outcomeOf } from "@everyfield/contracts/common";
+import { outcomeOf, recordId } from "@everyfield/contracts/common";
 import { listVenuesRequest } from "@everyfield/contracts/meetings";
-import { recordId } from "@everyfield/contracts/common";
 import { taskReader } from "@everyfield/domain/tasks";
 import { attendanceReader, rosterReader, venuesReader } from "@everyfield/domain/meetings";
 import { searchPeople } from "@everyfield/domain/people";
