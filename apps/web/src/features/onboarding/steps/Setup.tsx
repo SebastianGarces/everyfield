@@ -359,16 +359,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-function PhaseLine({ journey, currentPhase }: { journey: JourneyDraft | null; currentPhase: number }) {
-	const line = phaseLine(journey, currentPhase);
-	return (
-		<>
-			Phase {line.phase}, {phaseName(line.phase)}
-			<span className="block text-sm text-text-3">{line.note}</span>
-		</>
-	);
-}
-
 export function FinishStep({
 	state,
 	actions,
@@ -379,7 +369,7 @@ export function FinishStep({
 }: Props & { articleCount: number; after?: ReactNode }) {
 	const done = finished(resume);
 	const missing = missingFacts(resume, articleCount);
-	const journey = resume.journey.status === "saved" ? resume.journey.value : null;
+	const phase = phaseLine(resume.journey.status === "saved" ? resume.journey.value : null, resume.currentPhase);
 	return (
 		<section data-onboarding-step="finish">
 			<StepHeading title={done ? "Setup is finished" : "Ready to start?"} mood={done ? "happy" : "idle"}>
@@ -391,7 +381,8 @@ export function FinishStep({
 				<dl>
 					<Fact label="Church">{plantName ?? "Your church"}</Fact>
 					<Fact label="Phase">
-						<PhaseLine journey={journey} currentPhase={resume.currentPhase} />
+						Phase {phase.phase}, {phaseName(phase.phase)}
+						<span className="block text-sm text-text-3">{phase.note}</span>
 					</Fact>
 					<Fact label="Launch date">
 						{resume.scheduledLaunchDate ? longDate(resume.scheduledLaunchDate) : "Not set"}
