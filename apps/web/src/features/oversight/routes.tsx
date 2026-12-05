@@ -1,7 +1,15 @@
 import { organizationSeat, type OrganizationSeat } from "@/server/request-context";
 import { requireActor } from "@/server/sign-in";
 import type { SitePath } from "@everyfield/contracts/identity";
-import { loadDirectory, loadIntelligence, loadPlant, loadRoster, loadSendingChurch, type Loaded } from "./server.ts";
+import {
+	churchSettingsLink,
+	loadDirectory,
+	loadIntelligence,
+	loadPlant,
+	loadRoster,
+	loadSendingChurch,
+	type Loaded,
+} from "./server.ts";
 import { Button, Card, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,7 +17,6 @@ import { cache, type ReactNode } from "react";
 import { NotAvailable } from "../access/AccessStates";
 import { level, type Level } from "@everyfield/contracts/oversight";
 import { intelligenceWords } from "./model.ts";
-import { serverConfig } from "../../server/config.ts";
 import { DirectoryScreen, IntelligenceScreen, PlantScreen, RosterScreen, SendingChurchScreen } from "./screens.tsx";
 
 const hidden = { robots: { index: false, follow: false } } as const;
@@ -72,7 +79,7 @@ export async function PlantPage({ params }: Params<"plantId">) {
 	const { plantId } = await params;
 	return organizationOnly(`/network/plants/${plantId}`, async (viewer) =>
 		shown(await loadPlant(viewer, plantId), (view) => (
-			<PlantScreen view={view} settingsLink={`${serverConfig().IDENTITY_ORIGIN}/settings/church`} />
+			<PlantScreen view={view} settingsLink={churchSettingsLink()} />
 		)),
 	);
 }
