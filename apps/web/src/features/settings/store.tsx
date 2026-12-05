@@ -68,6 +68,7 @@ export function useDraft<T>(
 	refusal: Refusal | null;
 	save: (work: (sent: T) => Promise<Outcome<T>>, lost?: Refusal) => Promise<void>;
 	serverChanged: (server: T) => void;
+	discard: () => void;
 } {
 	const book = Settings.useSelect((state) => state.book);
 	const actions = Settings.useSelect((state) => state.actions);
@@ -80,6 +81,7 @@ export function useDraft<T>(
 		save: (work, lost = OFFLINE) =>
 			actions.save(key, saved, work as (sent: unknown) => Promise<Outcome<unknown>>, lost),
 		serverChanged: (server: T) => actions.observe(key, server),
+		discard: () => actions.discard(key),
 	};
 }
 

@@ -16,6 +16,7 @@ export const avatarResult = z.discriminatedUnion("status", [
 	z.strictObject({ status: z.literal("available"), avatar: avatarReference }),
 ]);
 export const avatarUploadResult = z.strictObject({ uploadId: recordId, expiresAt: instant });
+export const pendingEmailChange = z.strictObject({ requestId: recordId, email: normalizedEmail });
 export const sectionResult = z.discriminatedUnion("section", [
 	z.strictObject({
 		section: z.literal("account"),
@@ -25,6 +26,7 @@ export const sectionResult = z.discriminatedUnion("section", [
 		email: normalizedEmail,
 		avatar: avatarResult,
 		personalTimezone: timezonePreference.default({ status: "unconfirmed" }),
+		pendingEmail: pendingEmailChange.nullable().default(null),
 	}),
 	z.strictObject({ section: z.literal("notifications"), accountId, revision, values: notificationSettings }),
 	z.strictObject({ section: z.literal("plant"), plant: plantOwner, revision, values: plantSettings }),
@@ -88,6 +90,11 @@ export const settingsError = z.discriminatedUnion("code", [
 ]);
 export type LeadPlanterRead = z.infer<typeof leadPlanterRead>;
 export type SectionResult = z.infer<typeof sectionResult>;
-export type EmailChangeRequested = { status: "verification_requested"; mailDelayed?: true };
+export type PendingEmailChange = z.infer<typeof pendingEmailChange>;
+export type EmailChangeRequested = {
+	status: "verification_requested";
+	mailDelayed?: true;
+	pending: PendingEmailChange;
+};
 export type SettingsError = z.infer<typeof settingsError>;
 export { organizationOwner };

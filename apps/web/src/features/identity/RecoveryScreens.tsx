@@ -7,7 +7,12 @@ import {
 	MailValidation01Icon,
 	UnlinkIcon,
 } from "@hugeicons/core-free-icons";
-import { LANDING_ROUTE, nativePassword, normalizedEmail } from "@everyfield/contracts/identity";
+import {
+	LANDING_ROUTE,
+	nativePassword,
+	normalizedEmail,
+	type VerificationLinkState,
+} from "@everyfield/contracts/identity";
 import { Button, Field, Input } from "@everyfield/ui/controls";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { identityApi } from "./api";
@@ -230,14 +235,79 @@ export function ResetPasswordScreen({ linked }: { linked: boolean }) {
 	);
 }
 
-type VerifyState = "ready" | "done" | "expired";
+type VerifyState = "ready" | "done" | "confirmed" | "expired";
+type Resend = { status: "idle" | "sending" | "sent" | "delayed" } | { status: "failed"; message: string };
 
-export function VerifyEmailScreen({ linked, signedIn }: { linked: boolean; signedIn: boolean }) {
+function AlreadyConfirmed() {
+	return (
+		<Outcome icon={CheckmarkCircle02Icon} tone="green" title="Already confirmed" actions={<SignInButton />}>
+			This email address is already confirmed. Sign in to continue.
+		</Outcome>
+	);
+}
+
+function ExpiredLink({ email }: { email: string | null }) {
+	const [resend, setResend] = useState<Resend>({ status: "idle" });
+	if (!email)
+		return (
+			<Outcome icon={UnlinkIcon} tone="amber" title="This link has expired" actions={<SignInButton />}>
+				A confirmation link works once and expires. Sign in to ask for a new one.
+			</Outcome>
+		);
+	const address = email;
+	async function send() {
+		if (resend.status === "sending") return;
+		setResend({ status: "sending" });
+		const r = await identityApi.sendVerification(address);
+		setResend(
+			r.status !== "ok"
+				? { status: "failed", message: refusalMessage("confirm", r) }
+				: { status: r.value.mailDelayed ? "delayed" : "sent" },
+		);
+	}
+	return (
+		<Outcome
+			icon={UnlinkIcon}
+			tone="amber"
+			title="This link has expired"
+			actions={
+				<>
+					<FormMessage tone={resend.status === "delayed" ? "neutral" : "success"}>
+						{resend.status === "sent"
+							? `We sent a new link to ${address}. Open it to confirm your email.`
+							: resend.status === "delayed"
+								? `The confirmation email to ${address} is delayed. You do not need to send it again yet. If no link arrives within an hour, ask for a new one.`
+								: null}
+					</FormMessage>
+					<FormMessage tone="error">
+						{resend.status === "failed" ? `The link to ${address} was not sent. ${resend.message}` : null}
+					</FormMessage>
+					<Button
+						variant="primary"
+						loading={resend.status === "sending"}
+						onClick={() => void send()}
+						className="w-full"
+					>
+						Send the link again
+					</Button>
+				</>
+			}
+		>
+			A confirmation link works once and expires after 1 hour. Send a new one to{" "}
+			<span className="font-medium text-ink">{address}</span>.
+		</Outcome>
+	);
+}
+
+export function VerifyEmailScreen({ link, signedIn }: { link: VerificationLinkState | null; signedIn: boolean }) {
 	const [state, setState] = useState<VerifyState>("ready");
 	const [refusal, setRefusal] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 
-	if (!linked) return <IncompleteLink action={<SignInButton />} />;
+	if (!link) return <IncompleteLink action={<SignInButton />} />;
+	if (link.status === "already_confirmed" || state === "confirmed") return <AlreadyConfirmed />;
+	if (link.status === "expired") return <ExpiredLink email={link.email} />;
+	if (link.status === "unreadable" || state === "expired") return <ExpiredLink email={null} />;
 	if (state === "done")
 		return (
 			<Outcome
@@ -257,12 +327,6 @@ export function VerifyEmailScreen({ linked, signedIn }: { linked: boolean; signe
 				Thank you. Everyfield will use this address for sign-in and account email.
 			</Outcome>
 		);
-	if (state === "expired")
-		return (
-			<Outcome icon={UnlinkIcon} tone="amber" title="This link has expired" actions={<SignInButton />}>
-				A confirmation link works once and expires. Sign in to ask for a new one.
-			</Outcome>
-		);
 
 	async function verify() {
 		if (busy) return;
@@ -270,7 +334,7 @@ export function VerifyEmailScreen({ linked, signedIn }: { linked: boolean; signe
 		setRefusal(null);
 		const result = await identityApi.verifyEmail();
 		setBusy(false);
-		if (result.status === "ok") return setState("done");
+		if (result.status === "ok") return setState(result.value.status === "email_verified" ? "done" : "confirmed");
 		if (result.status === "refused" && result.code === "invalid_proof") return setState("expired");
 		setRefusal(refusalMessage("session", result));
 	}

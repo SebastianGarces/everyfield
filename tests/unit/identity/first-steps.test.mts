@@ -50,7 +50,7 @@ const pressSubmit = (at: Mounted, fields: Record<string, string>) =>
 
 async function confirmed(signedIn: boolean) {
 	server({ "verify-email": () => Response.json({ status: "email_verified" }) });
-	const at = await mount(VerifyEmailScreen, { linked: true, signedIn });
+	const at = await mount(VerifyEmailScreen, { link: { status: "unused" }, signedIn });
 	await at.click("Confirm email");
 	assert.ok(at.lines().includes("Your email is confirmed"));
 	const found = links(at);

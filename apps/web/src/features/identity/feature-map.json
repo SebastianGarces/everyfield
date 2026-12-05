@@ -516,7 +516,7 @@
 		},
 		{
 			"id": "identity.verify-email",
-			"says": "Confirm an email address from the emailed link.",
+			"says": "Confirm an email address from the emailed link. A link works once: opened again after the address is confirmed it says so, and an expired link offers to send a new one.",
 			"routes": ["/verify-email"],
 			"catalog": ["IDN-002"],
 			"reach": [
@@ -543,6 +543,54 @@
 						{
 							"role": "heading",
 							"name": "This link is incomplete"
+						}
+					]
+				},
+				{
+					"id": "already-confirmed",
+					"reach": {
+						"manual": "open a confirmation link again after it confirmed the address (the same link a second time, or an older link after a newer one was used); the page shows this on load, with nothing to press"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Already confirmed"
+						},
+						{
+							"role": "link",
+							"name": "Sign in"
+						}
+					]
+				},
+				{
+					"id": "expired-resend",
+					"reach": {
+						"manual": "open a confirmation link more than 1 hour after it was sent, while the account's email is still unconfirmed; Send the link again mails a new link to the account's address, signed in or not"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "This link has expired"
+						},
+						{
+							"role": "button",
+							"name": "Send the link again"
+						}
+					]
+				},
+				{
+					"id": "unreadable",
+					"reach": {
+						"manual": "open /verify-email?token= with a cut-off or altered token value; the address cannot be read, so the page offers sign-in and no resend"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "This link has expired"
+						},
+						{
+							"role": "link",
+							"name": "Sign in"
 						}
 					]
 				}
@@ -581,6 +629,36 @@
 						]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "used-link",
+					"says": "A link used again answers already confirmed and writes no event, audit row or mail.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/link-proof.test.mts",
+								"name": "INV-proof-link: a confirmation link used a second time answers already confirmed and writes nothing"
+							}
+						]
+					},
+					"noOperation": "verification runs through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "expired-link",
+					"says": "An expired link offers a resend while the account is unconfirmed, says already confirmed once it is, and offers nothing when the link cannot be read.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/link-proof.test.mts",
+								"name": "INV-proof-link: an expired confirmation link offers a resend only while the account is unconfirmed, and an unreadable link offers none"
+							}
+						]
+					},
+					"noOperation": "verification and resend run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				}
 			]
 		},

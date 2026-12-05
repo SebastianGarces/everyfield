@@ -5,7 +5,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { requestDatabase } from "@/server/database";
-import { hasLinkProof } from "@/server/link-proof";
+import { readVerificationLink } from "@/server/identity";
+import { hasLinkProof, linkProof } from "@/server/link-proof";
 import { getViewer } from "@/server/request-context";
 import { invitationService } from "@/server/invitations";
 import { onboardingEntry } from "../onboarding/mount";
@@ -74,8 +75,13 @@ export async function ResetPasswordPage() {
 
 export const verifyMetadata: Metadata = { title: "Confirm your email", ...proofPage };
 export async function VerifyEmailPage() {
-	const [linked, viewer] = await Promise.all([hasLinkProof("/verify-email"), getViewer()]);
-	return <VerifyEmailScreen linked={linked} signedIn={viewer.status !== "unauthenticated"} />;
+	const [proof, viewer] = await Promise.all([linkProof("/verify-email"), getViewer()]);
+	return (
+		<VerifyEmailScreen
+			link={proof ? await readVerificationLink(proof) : null}
+			signedIn={viewer.status !== "unauthenticated"}
+		/>
+	);
 }
 
 export const invitationMetadata: Metadata = { title: "Your invitation", ...proofPage };

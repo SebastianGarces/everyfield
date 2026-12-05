@@ -2,7 +2,6 @@
 
 import { dayText } from "@everyfield/contracts/common";
 import {
-	ANSWER_MAX,
 	checkSummary,
 	GUEST_QUESTION,
 	SUMMARY_MAX,
@@ -29,7 +28,7 @@ import { StatusBadge } from "@everyfield/ui/display";
 import { useCallback, useState } from "react";
 import { useLocalStore, useStore } from "../../components/store.ts";
 import { saveDebrief, saveSummary } from "./actions.ts";
-import { createDebriefStore, type Written } from "./DebriefForm.store.ts";
+import { areaLength, AREAS, createDebriefStore } from "./DebriefForm.store.ts";
 import {
 	countText,
 	EVIDENCE_TEXT,
@@ -41,13 +40,6 @@ import {
 } from "./model.ts";
 
 type Keys = ReturnType<typeof requestKeys>;
-const AREAS: { key: Written; label: string }[] = [
-	{ key: "wentWell", label: "What went well" },
-	{ key: "toChange", label: "What to change" },
-	{ key: "operations", label: "Welcoming, children, worship and logistics" },
-	{ key: "followUpPlan", label: "Guest follow-up plan" },
-	{ key: "supportNeeded", label: "Support needed from sending churches and networks" },
-];
 
 export function DebriefCard({
 	plan,
@@ -225,16 +217,14 @@ function DebriefForm({
 				</p>
 				<p className="mt-0.5 text-xs text-text-3">From Launch Sunday above. Correct them there.</p>
 			</section>
-			{AREAS.map((a) => (
-				<Field key={a.key} label={a.label} optional>
-					<Textarea
-						rows={3}
-						maxLength={ANSWER_MAX}
-						value={form[a.key]}
-						onChange={(e) => set({ [a.key]: e.target.value })}
-					/>
-				</Field>
-			))}
+			{AREAS.map((a) => {
+				const length = areaLength(form[a.key]);
+				return (
+					<Field key={a.key} label={a.label} optional hint={length.hint} error={length.error}>
+						<Textarea rows={3} value={form[a.key]} onChange={(e) => set({ [a.key]: e.target.value })} />
+					</Field>
+				);
+			})}
 			<fieldset className="flex flex-col gap-1">
 				<legend className="text-sm font-medium text-ink-2">{GUEST_QUESTION}</legend>
 				<RadioGroup

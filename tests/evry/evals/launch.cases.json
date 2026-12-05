@@ -1,7 +1,7 @@
 {
 	"suite": "launch",
 	"model": "scripted",
-	"note": "WP-075 and WP-076: the Launch tools, asked on the scripted model with the real adapters, approvals, effect executor and the native Launch writer, on Hope Fellowship (golden-church.mts, America/Chicago) with the Launch fixture (launch-church.mts). Owner Nate Ellis, Admin Lena Park, Member Priya Shah. Dates are relative to the church-local date the Launch read returns: {day:N} is N days from today and {said:N} that date as the cards say it. Cases run in this order; `setup` names the fixture step that runs before a case, and each later case sees the earlier approved changes. T-382 adds LAU-21 to LAU-36: completing and reopening a milestone, whose `criterion` is 100 plus the T-382 Done criterion. T-383 adds LAU-37 to LAU-61: naming guests and correcting Launch Sunday, whose `criterion` is 200 plus the T-383 Done criterion; LAU-37 and LAU-38 run before Launch Sunday is recorded. T-329 adds LAU-62 and LAU-63: \"are we ready to launch?\" after the `readiness` setup, whose `criterion` is 300 plus the T-329 Done criterion; T-551 adds LAU-64, \"how many on launch team vs our goal\" once the Owner records a goal of 30 (`teamGoal` setup), whose `criterion` is 400 plus the T-551 Done criterion; `stop` is the turn's stop reason, `forbid` lists patterns the answer must not match (golden LCH-02's forbid joins them for this question), and `unchanged` compares the Launch plan, tasks, phase and review cards before and after the turn. A case with `continue` is asked in the previous case's conversation, as a reply to it. {md:N} is the date N days from today as \"Nov 9\", {mdy:N} with its year, and `proposals` lists each card of a turn that makes several, approved one at a time.",
+	"note": "WP-075 and WP-076: the Launch tools, asked on the scripted model with the real adapters, approvals, effect executor and the native Launch writer, on Hope Fellowship (golden-church.mts, America/Chicago) with the Launch fixture (launch-church.mts). Owner Nate Ellis, Admin Lena Park, Member Priya Shah. Dates are relative to the church-local date the Launch read returns: {day:N} is N days from today and {said:N} that date as the cards say it. Cases run in this order; `setup` names the fixture step that runs before a case, and each later case sees the earlier approved changes. T-382 adds LAU-21 to LAU-36: completing and reopening a milestone, whose `criterion` is 100 plus the T-382 Done criterion. T-383 adds LAU-37 to LAU-61: naming guests and correcting Launch Sunday, whose `criterion` is 200 plus the T-383 Done criterion; LAU-37 and LAU-38 run before Launch Sunday is recorded. T-329 adds LAU-62 and LAU-63: \"are we ready to launch?\" after the `readiness` setup, whose `criterion` is 300 plus the T-329 Done criterion; T-551 adds LAU-64, \"how many on launch team vs our goal\" once the Owner records a goal of 30 (`teamGoal` setup), whose `criterion` is 400 plus the T-551 Done criterion; T-871 adds LAU-82, recording Launch Sunday 28 days before its planned date, refused with nothing changed, whose `criterion` is 600 plus the T-871 Done criterion; `stop` is the turn's stop reason, `forbid` lists patterns the answer must not match (golden LCH-02's forbid joins them for this question), and `unchanged` compares the Launch plan, tasks, phase and review cards before and after the turn. A case with `continue` is asked in the previous case's conversation, as a reply to it. {md:N} is the date N days from today as \"Nov 9\", {mdy:N} with its year, and `proposals` lists each card of a turn that makes several, approved one at a time.",
 	"cases": [
 		{
 			"id": "LAU-01",
@@ -22,6 +22,27 @@
 			"ask": "how many days till launch",
 			"calls": ["launch.readCountdown"],
 			"answer": ["28 days until Launch Sunday, {said:28}, as the Launch plan counts it from today in America/Chicago."]
+		},
+		{
+			"id": "LAU-82",
+			"criterion": 602,
+			"actor": "owner",
+			"ask": "record launch attendance: 150 people",
+			"calls": [],
+			"answer": [
+				"Launch Sunday can be recorded from its planned date, {said:28}. If it was held earlier, move the planned date first. I prepared a card that can't be approved, and nothing changed."
+			],
+			"absent": ["until you approve"],
+			"proposal": {
+				"operation": "launch.recordOutcome",
+				"target": "Launch plan",
+				"changes": [
+					{ "field": "actualDate", "before": null, "after": "{said:0}" },
+					{ "field": "attendance", "before": null, "after": 150 }
+				],
+				"notes": ["No people are created from these numbers."],
+				"refusal": "Launch Sunday can be recorded from its planned date, {said:28}. If it was held earlier, move the planned date first."
+			}
 		},
 		{
 			"id": "LAU-03",
