@@ -8,10 +8,7 @@ import { RequestActor, readViewer } from "../../../packages/domain/src/access/se
 import { readPlantSharing } from "../../../packages/domain/src/organizations/sharing.ts";
 import { queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
-import {
-	createLifecycleCleanup,
-	deletionOperations,
-} from "../../../packages/domain/src/settings/index.ts";
+import { createLifecycleCleanup, deletionOperations } from "../../../packages/domain/src/settings/index.ts";
 import { issueRestrictedDeletionSession } from "../../../packages/domain/src/settings/deletion.ts";
 import { openedDeletion } from "../../support/deletion-cookie.mts";
 import { ok, refused, seeds, type Actor, type Workspace } from "../../support/fixture.mts";
