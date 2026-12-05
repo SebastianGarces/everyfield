@@ -21,6 +21,7 @@ import {
 import { listRequest, parseQuery } from "../model.ts";
 import { read } from "../server.ts";
 import { mutatingRoute } from "../../../server/platform/boundary.ts";
+import { refusedWhileStopped } from "../../../server/qa-stop.ts";
 import { parseJson } from "../../../server/platform/json.ts";
 import { transient } from "../../../server/platform/transient.ts";
 import { privateNoStore } from "../../../server/platform/cache-control.ts";
@@ -79,18 +80,20 @@ async function importDeps() {
 	return { v, db, storage };
 }
 
-export const uploadRoute = mutatingRoute(async function uploadRoute(request: Request) {
-	const deps = await importDeps();
-	if (deps instanceof Response) return deps;
-	const input = await jsonBody(request);
-	return transient(
-		{ component: "people-import", outcome: "sign_failed" },
-		async () => {
-			return answer(await signPeopleImport(deps.db, deps.storage, deps.v.authority, input));
-		},
-		unreachable(),
-	);
-});
+export const uploadRoute = mutatingRoute(
+	refusedWhileStopped(async function uploadRoute(request: Request) {
+		const deps = await importDeps();
+		if (deps instanceof Response) return deps;
+		const input = await jsonBody(request);
+		return transient(
+			{ component: "people-import", outcome: "sign_failed" },
+			async () => {
+				return answer(await signPeopleImport(deps.db, deps.storage, deps.v.authority, input));
+			},
+			unreachable(),
+		);
+	}),
+);
 
 export const previewRoute = mutatingRoute(async function previewRoute(request: Request) {
 	const deps = await importDeps();

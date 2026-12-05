@@ -17,7 +17,7 @@ const { default: Privacy } = await load("app/privacy/page.tsx");
 const { default: Terms } = await load("app/terms/page.tsx");
 const { default: robots } = await load("app/robots.ts");
 const { default: sitemap } = await load("app/sitemap.ts");
-const { proxy, config } = await load("proxy.ts");
+const { proxy, config, sessionPath } = await load("proxy.ts");
 const { NextRequest } = web("next/server");
 
 const { cases } = JSON.parse(
@@ -96,9 +96,10 @@ test("AC:CASE-ADM-007 INV-marketing: the served privacy page states the private 
 		assert.ok(rules.allow.includes(path));
 		assert.ok(sitemap().some((entry: { url: string }) => entry.url.endsWith(path)));
 		assert.equal(
-			config.matcher.some((m: string) => m.startsWith(path)),
+			config.matcher.some((m: unknown) => typeof m === "string" && m.startsWith(path)),
 			false,
 		);
+		assert.equal(sessionPath(path), false);
 	}
 	const visits = ["/overview", "/people"].map((path) => {
 		assert.equal(rules.allow.includes(path), false);

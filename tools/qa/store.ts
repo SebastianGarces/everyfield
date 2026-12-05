@@ -50,6 +50,19 @@ export function writeCronSecret(root: string, id: string, secret: string): void 
 
 export const driveLockPath = (root: string) => join(commonDir(root), "qa", "drive.lock");
 
+export const driveRunPath = (root: string) => join(commonDir(root), "qa", "drive.run");
+
+export const stopStatePath = (root: string, id: string) => join(commonDir(root), "qa", `${id}.stop`);
+
+export function watchedRun(root: string): string | undefined {
+	if (!drivePid(root)) return undefined;
+	try {
+		return readFileSync(driveRunPath(root), "utf8").trim() || undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 export function drivePid(root: string): number | undefined {
 	let pid: number;
 	try {
