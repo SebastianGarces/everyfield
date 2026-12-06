@@ -44,6 +44,7 @@ import {
 	subjectOwner,
 	witnessHides,
 	type Actor,
+	type Reader,
 	type Affiliation,
 	type OrganizationEffects,
 	invitationLetter,
@@ -619,6 +620,22 @@ export async function readAnswerableInvitation(
 			inviterDescription: i.inviter_description,
 		});
 	return answerable(i, subject) ? pendingResult(i, pair) : ({ status: "unavailable" } as const);
+}
+
+const withdrawnFacts = z.object({ state: z.string(), token_hash: z.string(), inviter_description: z.string() });
+
+export async function readWithdrawnInvitation(db: Reader, raw: unknown) {
+	const q = invitationDetailRequest.safeParse(raw);
+	if (!q.success) return null;
+	const found = await db.execute(
+		sql`SELECT i.state,i.token_hash,r.inviter_description FROM invitation i JOIN relationship_invitation r ON r.invitation_id=i.id
+		WHERE i.id=${q.data.invitationId}::uuid AND (r.plant_id IS NULL OR NOT ${witnessHides("plant", sql`r.plant_id`)})
+		AND (r.account_id IS NULL OR NOT ${witnessHides("account", sql`r.account_id`)})`,
+	);
+	const row = withdrawnFacts.optional().parse(found.rows[0]);
+	return row?.state === "revoked" && proofMatches(q.data.proof, row.token_hash)
+		? { inviterDescription: row.inviter_description }
+		: null;
 }
 
 const answerable = (i: Invite, subject: ReturnType<typeof subjectOf>) =>

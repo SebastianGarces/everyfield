@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { restoreChurchDocument, type ChurchActionResult } from "./actions.ts";
 import { CLASS_LABEL, archivedText } from "./labels.ts";
+import { useChurchZone } from "../../../components/church-zone.ts";
 
 const PAGE_SIZE = 20;
 
@@ -76,6 +77,7 @@ export function ArchivedLibrary({ documents }: { documents: ArchivedChurchSummar
 }
 
 function ArchivedRow({ doc }: { doc: ArchivedChurchSummary }) {
+	const zone = useChurchZone();
 	async function restore() {
 		const result: ChurchActionResult | undefined = await restoreChurchDocument(doc.id);
 		if (result?.status === "refused") return { refused: result.message };
@@ -98,7 +100,7 @@ function ArchivedRow({ doc }: { doc: ArchivedChurchSummary }) {
 				<span className="text-lg font-medium text-ink text-pretty underline-offset-4 group-hover:underline">
 					{doc.title}
 				</span>
-				<span className="text-sm text-text-3">{archivedText(doc.archivedAt, doc.archivedBy)}</span>
+				<span className="text-sm text-text-3">{archivedText(doc.archivedAt, doc.archivedBy, zone)}</span>
 			</IntentLink>
 			<span className="flex flex-none items-center gap-3">
 				<Tag>{CLASS_LABEL[doc.documentClass]}</Tag>

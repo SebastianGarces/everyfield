@@ -33,10 +33,17 @@ export function ResidencyLink({ record, onChanged }: { record: Record; onChanged
 	const link = record.residency;
 	const [busy, setBusy] = useState<"invite" | "resend" | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
-	const [delayed, setDelayed] = useState(false);
+	const [notice, setNotice] = useState<{
+		operation: "invite" | "resend" | "revoke";
+		email: string;
+		delayed: boolean;
+	} | null>(null);
+	const delayed = notice?.delayed === true && notice.operation !== "revoke";
 
 	async function run(operation: "invite" | "resend" | "revoke") {
 		setProblem(null);
+		setNotice(null);
+		const email = link.status === "pending" ? link.recipientEmail : (record.email ?? "");
 		const command =
 			operation === "invite"
 				? {
@@ -59,7 +66,7 @@ export function ResidencyLink({ record, onChanged }: { record: Record; onChanged
 			setProblem(`This invitation was already answered or ended, so nothing changed. The status above is current.`);
 		} else if (reply.status === "refused") setProblem(problemText(reply.code));
 		else {
-			setDelayed(reply.mailDelayed === true);
+			setNotice({ operation, email, delayed: reply.mailDelayed === true });
 			await onChanged();
 		}
 	}
@@ -103,10 +110,16 @@ export function ResidencyLink({ record, onChanged }: { record: Record; onChanged
 								saved, but its email is delayed. It works for 30 days. You do not need to send it again unless it
 								expires.
 							</p>
+						) : notice?.operation === "resend" ? (
+							<p role="status" className="text-ink-2">
+								A new link went to <span className="text-ink [overflow-wrap:anywhere]">{link.recipientEmail}</span>. It
+								works until {dayText(link.expiresOn)}.
+							</p>
 						) : (
 							<p className="text-ink-2">
 								Sent {dayText(link.sentOn)} to{" "}
-								<span className="text-ink [overflow-wrap:anywhere]">{link.recipientEmail}</span>. It works for 30 days.
+								<span className="text-ink [overflow-wrap:anywhere]">{link.recipientEmail}</span>. It works until{" "}
+								{dayText(link.expiresOn)}.
 							</p>
 						)}
 						<div className="flex flex-wrap gap-2">
@@ -135,6 +148,12 @@ export function ResidencyLink({ record, onChanged }: { record: Record; onChanged
 					</>
 				) : (
 					<>
+						{notice?.operation === "revoke" ? (
+							<p role="status" className="text-ink-2">
+								The invitation to <span className="text-ink [overflow-wrap:anywhere]">{notice.email}</span> was revoked.
+								Its link no longer works.
+							</p>
+						) : null}
 						<p className="text-ink-2">
 							{record.name} has no account linked to your residency. Once linked, they see their program, meetings,
 							milestones and reading, and choose what you see.

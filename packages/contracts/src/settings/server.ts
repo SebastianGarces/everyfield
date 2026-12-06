@@ -33,11 +33,15 @@ export interface NativeAccountProducer<Tx> {
 
 export interface DeletionProducer<Tx> {
 	requestAccountDeletion: Operation<Tx, SettingsContext, typeof native.deletionStatus>;
+	requestSignupDeletion: Operation<Tx, SettingsContext, typeof native.deletionStatus>;
 	requestWorkspaceDeletion: Operation<Tx, SettingsContext, typeof native.deletionStatus>;
 	getAccountDeletionStatus: Operation<Tx, native.RestrictedDeletionContext, typeof native.deletionStatus>;
 	cancelAccountDeletion: Operation<Tx, native.RestrictedDeletionContext, typeof native.deletionStatus>;
 	getWorkspaceDeletionStatus: Operation<Tx, native.RestrictedDeletionContext, typeof native.deletionStatus>;
 	cancelWorkspaceDeletion: Operation<Tx, native.RestrictedDeletionContext, typeof native.deletionStatus>;
+	requestOrganizationDeletion: Operation<Tx, SettingsContext, typeof native.deletionStatus>;
+	getOrganizationDeletionStatus: Operation<Tx, native.RestrictedDeletionContext, typeof native.deletionStatus>;
+	cancelOrganizationDeletion: Operation<Tx, native.RestrictedDeletionContext, typeof native.deletionStatus>;
 }
 
 export interface CredentialProducer {

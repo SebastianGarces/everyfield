@@ -23,7 +23,7 @@ export function createOrganizationAdapter(
 	};
 }
 export { connectionLink } from "../proofs.ts";
-export { readAnswerableInvitation, readReceivedInvitations } from "./relationships.ts";
+export { readAnswerableInvitation, readReceivedInvitations, readWithdrawnInvitation } from "./relationships.ts";
 export { readPlantSharing, readSharingDisclosure } from "./sharing.ts";
 export { readDiscoverySharing, readSharedFoundations } from "./discovery-sharing.ts";
 export {
@@ -49,6 +49,7 @@ export {
 	namesFor,
 	pairOf,
 	pendingFor,
+	readSentInvitations,
 	residencyLinks,
 	subjectFacts,
 	targetsFor,

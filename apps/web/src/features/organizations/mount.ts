@@ -12,6 +12,7 @@ import {
 	OrganizationRefusal,
 	readAnswerableInvitation,
 	readReceivedInvitations,
+	readWithdrawnInvitation,
 	refuse,
 	residencyLinks,
 	readSharingDisclosure,
@@ -252,6 +253,9 @@ export async function invitationFor(
 	return reply.status === "ok" && reply.value.status !== "unavailable" ? reply.value : null;
 }
 
+export const withdrawnInvitationFor = (invitationId: string, proof: string) =>
+	readWithdrawnInvitation(current().db, { invitationId, proof });
+
 export async function receivedFor(m: Mount, authority: RequestActor, viewer: Viewer) {
 	if (viewer.selected.kind !== "organization" || !viewer.canManage) return [];
 	const reply = await query(m, authority, viewer.selected, (tx, s, o) => readReceivedInvitations(tx, s, o));
@@ -261,8 +265,8 @@ export async function receivedFor(m: Mount, authority: RequestActor, viewer: Vie
 export {
 	idsIn,
 	namesFor,
-	pendingFor,
 	readHistory,
+	readSentInvitations,
 	readPipelineConsents,
 	readDiscoverySharing,
 	readPlantSharing,

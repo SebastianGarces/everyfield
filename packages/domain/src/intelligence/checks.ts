@@ -4,6 +4,9 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const MONTH_DATE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\b/gi;
 const ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
 const NUMBER = /(?<![\w.])\d+(?:\.\d+)?(?![\w])/g;
+const PHASE_NAMED = /\bphase\s+(\d)\b/gi;
+const namedPhases = (input: c.ModelInput) =>
+	new Set([input.phase, ...input.facts.flatMap((f) => [...f.label.matchAll(PHASE_NAMED)].map((m) => Number(m[1])))]);
 
 const WORDING: [c.DraftRule, RegExp][] = [
 	[
@@ -89,12 +92,14 @@ export function checkDraft(raw: unknown, input: c.ModelInput): c.Violation[] {
 			if (!facts.has(key) && !passages.has(key)) out.push({ rule: "invented_citation", where: p.where, detail: key });
 	}
 	const summary = { where: "summary", text: draft.summary, citations: points.flatMap((p) => p.citations) };
-	for (const p of [...points, summary]) {
+	const named = namedPhases(input);
+	for (const said of [...points, summary]) {
+		const p = { ...said, text: said.text.replace(PHASE_NAMED, (m, n: string) => (named.has(Number(n)) ? " " : m)) };
 		const values = p.citations.flatMap((k) => {
 			const fact = facts.get(k);
 			return fact ? [fact.value] : [];
 		});
-		out.push(...numbersAndDates(p, values, input), ...wording(p), ...unknowns(p, facts));
+		out.push(...numbersAndDates(p, values), ...wording(p), ...unknowns(p, facts));
 	}
 	draft.positives.forEach((p, i) => {
 		const cited = p.citations.flatMap((k) => facts.get(k) ?? []);
@@ -107,7 +112,7 @@ export function checkDraft(raw: unknown, input: c.ModelInput): c.Violation[] {
 const UNKNOWN_STATES = new Set(["unknown", "unanswered", "retracted"]);
 const isUnknown = (f: c.FactEntry) => f.value === null || (f.status !== null && UNKNOWN_STATES.has(f.status));
 
-function numbersAndDates(p: Where, values: c.FactEntry["value"][], input: c.ModelInput): c.Violation[] {
+function numbersAndDates(p: Where, values: c.FactEntry["value"][]): c.Violation[] {
 	const out: c.Violation[] = [];
 	const dates = datesOf(values);
 	const monthDays = new Set([...dates].map((d) => `${Number(d.slice(5, 7)) - 1}-${Number(d.slice(8, 10))}`));
@@ -121,7 +126,6 @@ function numbersAndDates(p: Where, values: c.FactEntry["value"][], input: c.Mode
 			out.push({ rule: "invented_date", where: p.where, detail: m });
 		return " ";
 	});
-	text = text.replace(new RegExp(`\\bphase\\s+${input.phase}\\b`, "gi"), " ");
 	const allowed = numbersOf(values);
 	for (const m of text.matchAll(NUMBER))
 		if (!allowed.has(Number(m[0]))) out.push({ rule: "invented_number", where: p.where, detail: m[0] });

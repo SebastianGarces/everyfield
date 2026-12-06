@@ -5,6 +5,7 @@ import { instant } from "@everyfield/contracts/common";
 import { confirmEmailChange } from "./actions";
 import { ConfirmEmailScreen } from "./restricted/ConfirmEmailScreen";
 import { AccountDeletionScreen } from "./restricted/AccountDeletionScreen";
+import { OrganizationDeletionScreen } from "./restricted/OrganizationDeletionScreen";
 import { WorkspaceDeletionScreen } from "./restricted/WorkspaceDeletionScreen";
 import { restrictedStatus } from "./server";
 
@@ -33,6 +34,21 @@ export async function WorkspaceDeletionPage({ searchParams }: { searchParams: Se
 	const until = instant.safeParse(one((await searchParams).until));
 	return (
 		<WorkspaceDeletionScreen initial={restrictedStatus("plant")} requestedUntil={until.success ? until.data : null} />
+	);
+}
+
+export const organizationDeletionMetadata: Metadata = {
+	...accountDeletionMetadata,
+	title: "Organization deletion",
+};
+
+export async function OrganizationDeletionPage({ searchParams }: { searchParams: Search }) {
+	const until = instant.safeParse(one((await searchParams).until));
+	return (
+		<OrganizationDeletionScreen
+			initial={restrictedStatus("organization")}
+			requestedUntil={until.success ? until.data : null}
+		/>
 	);
 }
 

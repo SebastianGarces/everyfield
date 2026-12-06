@@ -2,6 +2,8 @@
 
 import { dayText } from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/teams";
+import type { personTrainingStatus } from "@everyfield/contracts/people";
+import { StatusBadge, type Status } from "@everyfield/ui/display";
 import { Calendar03Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -24,9 +26,23 @@ import { roleDateProblems } from "./model.ts";
 import { problemText } from "../../teams/model.ts";
 
 type Role = z.infer<typeof c.assignmentRow>;
+export type Training = z.infer<typeof personTrainingStatus>;
+const TRAINING: Record<Training["status"], { status: Status; label: string }> = {
+	complete: { status: "positive", label: "Complete" },
+	due: { status: "attention", label: "Required, not complete" },
+	not_complete: { status: "unknown", label: "Not complete" },
+};
 type Form = { role: Role; startedOn: string; endedOn: string; reason: string; problem?: string };
 
-export function MinistryRoles({ initial, canCorrect }: { initial: Role[]; canCorrect: boolean }) {
+export function MinistryRoles({
+	initial,
+	training,
+	canCorrect,
+}: {
+	initial: Role[];
+	training: Training[] | null;
+	canCorrect: boolean;
+}) {
 	const [roles, setRoles] = useState(initial);
 	const [shown, project] = useOptimistic(roles, (list: Role[], next: Role) =>
 		list.map((r) => (r.tenureId === next.tenureId ? next : r)),
@@ -83,7 +99,7 @@ export function MinistryRoles({ initial, canCorrect }: { initial: Role[]; canCor
 			</CardHeader>
 			<SaveNotice {...lane.noticeProps} dialogOpen={editing !== null} />
 			{shown.length === 0 ? (
-				<p className="text-sm text-text-3">No ministry roles yet. Fill a role from a ministry&apos;s page.</p>
+				<p className="text-sm text-text-3">Not on a ministry team yet. Fill a role from a ministry&apos;s page.</p>
 			) : (
 				<ul className="flex flex-col divide-y divide-line">
 					{shown.map((r) => (
@@ -115,8 +131,45 @@ export function MinistryRoles({ initial, canCorrect }: { initial: Role[]; canCor
 					))}
 				</ul>
 			)}
+			{training ? <TrainingStatus roles={shown} training={training} /> : null}
 			{editing ? <DatesDialog form={editing} lane={lane} onSubmit={submit} /> : null}
 		</Card>
+	);
+}
+
+function TrainingStatus({ roles, training }: { roles: Role[]; training: Training[] }) {
+	const teams = [...new Map(roles.filter((r) => r.active).map((r) => [r.teamId, r.teamName])).entries()];
+	if (!teams.length) return null;
+	const everyMinistry = training.filter((t) => t.teamId === null);
+	const groups = [
+		...teams.map(([id, name]) => ({ key: id, name, items: training.filter((t) => t.teamId === id) })),
+		...(everyMinistry.length ? [{ key: "every", name: "Every ministry", items: everyMinistry }] : []),
+	];
+	return (
+		<section aria-labelledby="ministry-training" className="mt-2 flex flex-col gap-3 border-t border-line pt-3">
+			<h3 id="ministry-training" className="text-sm font-semibold text-ink">
+				Training
+			</h3>
+			{groups.map((g) => (
+				<div key={g.key} className="flex flex-col gap-1.5">
+					<p className="text-sm text-text-2">{g.name}</p>
+					{g.items.length ? (
+						<ul className="flex flex-col gap-1.5">
+							{g.items.map((t) => (
+								<li key={t.programId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+									<span className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">{t.name}</span>
+									<StatusBadge status={TRAINING[t.status].status} size="sm">
+										{TRAINING[t.status].label}
+									</StatusBadge>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className="text-sm text-text-3">No training set up for this ministry.</p>
+					)}
+				</div>
+			))}
+		</section>
 	);
 }
 

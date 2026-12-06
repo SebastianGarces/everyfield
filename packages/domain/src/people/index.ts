@@ -42,3 +42,4 @@ export {
 	runPeopleImport,
 	signPeopleImport,
 } from "./csv/index.ts";
+export { teamLogin } from "./team-login.ts";

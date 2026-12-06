@@ -467,7 +467,7 @@
 			"behaviors": [
 				{
 					"id": "change-stage",
-					"says": "Change stage moves a person to another stage with a reason, after the recorded-evidence check.",
+					"says": "Change stage moves a person to another stage with a reason, after the recorded-evidence check; Activity shows each move with its reason.",
 					"catalog": ["PPL-006"],
 					"operations": ["people.changeStatus"],
 					"proof": {
@@ -475,6 +475,10 @@
 							{
 								"file": "tests/integration/people/people.test.mts",
 								"name": "AC:TARGET-PPL-006 AC:TARGET-PPL-007 AC:TARGET-PPL-003 stage skip, no-op, complete handoffs, retirement and guarded restore"
+							},
+							{
+								"file": "tests/integration/people/people.test.mts",
+								"name": "AC:TARGET-PPL-006 the timeline shows every stage move, each with its own reason"
 							}
 						],
 						"cases": ["TARGET-PPL-006"],
@@ -674,6 +678,115 @@
 						],
 						"cases": ["CASE-PPL-009-GUARDIAN"]
 					}
+				},
+				{
+					"id": "copy-address-chosen",
+					"says": "Copy address to members lists each member with a checkbox; only the checked members get the household address.",
+					"catalog": ["PPL-009"],
+					"operations": ["people.propagateAddress"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/people/fields/fields.test.mts",
+								"name": "AC:TARGET-PPL-009 AC:PERSONREF-PERSON-REDIRECT-MERGE-HISTORY-RETIRE households: coherent head, address copy only when blank, deliberate propagation and safe deletion"
+							}
+						],
+						"cases": ["TARGET-PPL-009"]
+					}
+				}
+			]
+		},
+		{
+			"id": "people.person-details",
+			"says": "The Details and Ministry roles cards on a person: account-owned name and email, and each current ministry's training.",
+			"routes": [],
+			"catalog": ["PPL-004", "PPL-021"],
+			"reach": [
+				{
+					"from": "people.person",
+					"persona": "owner",
+					"path": [
+						{
+							"expect": {
+								"role": "heading",
+								"name": "Ministry roles"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "read"
+			},
+			"states": [
+				{
+					"id": "populated",
+					"reach": {
+						"persona": "owner",
+						"open": "/people",
+						"path": [
+							{
+								"click": {
+									"role": "link",
+									"name": "Maria Santos"
+								}
+							},
+							{
+								"expect": {
+									"url": "/people/{personId}"
+								}
+							}
+						],
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Maria Santos"
+						},
+						{
+							"role": "heading",
+							"name": "Ministry roles"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "account-owned-details",
+					"says": "While a person's linked account holds a seat, Edit profile shows their name and email read-only and the server refuses changes; once the seat ends they are editable again.",
+					"catalog": ["PPL-002", "PPL-004"],
+					"operations": ["people.updatePerson"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/people/people.test.mts",
+								"name": "AC:TARGET-PPL-004 a seated account-linked person's name and email are refused on update until the seat ends; other details and unlinked people still change"
+							},
+							{
+								"file": "tests/integration/people/people.test.mts",
+								"name": "AC:TARGET-PPL-004 two same-email contacts are never linked for an account: racing accepts make one new linked Person, kept after the seat ends"
+							}
+						],
+						"cases": ["TARGET-PPL-004"]
+					}
+				},
+				{
+					"id": "ministry-training",
+					"says": "Ministry roles lists each current ministry's training with Complete, Required or Not complete for Owners and Admins; someone on no ministry reads Not on a ministry team yet.",
+					"catalog": ["PPL-021", "TEAM-010"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/teams/training/training.test.mts",
+								"name": "AC:TARGET-PPL-021 the person page lists each current ministry's training with its status, and nothing for someone on no ministry"
+							}
+						],
+						"cases": ["TARGET-PPL-021"]
+					},
+					"operations": ["teams.personTraining"]
 				}
 			]
 		},
@@ -858,6 +971,21 @@
 							{
 								"file": "tests/integration/people/corrections/history.test.mts",
 								"name": "AC:TARGET-PPL-025 a merge carries the source's follow-up and its outcome to the survivor, keeps the sent email on its recipient and shows it on the survivor, refuses a stale review and repeats as the earlier result"
+							}
+						],
+						"cases": ["TARGET-PPL-016"]
+					}
+				},
+				{
+					"id": "dismissed-hint",
+					"says": "A pair marked not a duplicate no longer shows as a Possible duplicate on either person's page until it is restored.",
+					"catalog": ["PPL-016"],
+					"operations": ["people.dismissDuplicatePair", "people.checkForDuplicates"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/people/csv/duplicates.test.mts",
+								"name": "AC:TARGET-PPL-016 a pair marked not a duplicate stops showing as a possible duplicate on both people until it is restored"
 							}
 						],
 						"cases": ["TARGET-PPL-016"]

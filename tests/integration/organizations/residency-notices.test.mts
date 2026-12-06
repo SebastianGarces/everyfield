@@ -432,7 +432,9 @@ test("AC:CASE-NTF-003 Casey leaves before dispatch: her entries and count go at 
 		(await noticeRows()).map((n) => n.mail),
 		["accepted", "accepted", null, "accepted", "cancelled"],
 	);
-	assert.deepEqual(ok(await readMyResidency(f.db, await authority(casey))), { status: "ended" });
+	const ended = ok(await readMyResidency(f.db, await authority(casey)));
+	assert.equal(ended.status, "ended");
+	assert.deepEqual("history" in ended ? ended.history.map((h) => h.kind) : [], ["left", "linked"]);
 	assert.deepEqual(await choices(casey), []);
 	assert.deepEqual((await bell(robin)).entries, []);
 });

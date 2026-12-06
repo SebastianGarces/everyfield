@@ -73,6 +73,7 @@ export function PersonScreen({
 	person,
 	activities,
 	linked,
+	accountOwned = false,
 	isYou,
 	survivor,
 	accountId,
@@ -85,10 +86,12 @@ export function PersonScreen({
 	duplicates: initialDuplicates = null,
 	followedMerge = false,
 	ministries = null,
+	training = null,
 }: {
 	person: PlantPerson;
 	activities: Outcome<Activities>;
 	linked: boolean;
+	accountOwned?: boolean;
 	isYou: boolean;
 	survivor: { id: string; name: string } | null;
 	accountId: string;
@@ -101,6 +104,7 @@ export function PersonScreen({
 	duplicates?: Hints | null;
 	followedMerge?: boolean;
 	ministries?: ComponentProps<typeof MinistryRoles>["initial"] | null;
+	training?: ComponentProps<typeof MinistryRoles>["training"];
 }) {
 	const [store, state] = usePersonStore<PlantPerson, PersonDraft>(person);
 	const [history, setHistory] = useState(activities);
@@ -431,6 +435,11 @@ export function PersonScreen({
 									{p.sourceDetails ? <KeyValue size="sm" k="Source details" value={p.sourceDetails} /> : null}
 									<KeyValue size="sm" k="Birth date" value={p.birthDate ? <LocalDay day={p.birthDate} /> : null} />
 								</KeyValueList>
+								{accountOwned ? (
+									<p className="mt-3 text-xs text-text-3">
+										Name and email come from {isYou ? "your" : "their"} Everyfield account and are not edited here.
+									</p>
+								) : null}
 								{fields ? (
 									<TagsField
 										key={generation}
@@ -473,7 +482,12 @@ export function PersonScreen({
 								</>
 							) : null}
 							{ministries ? (
-								<MinistryRoles key={`ministries-${generation}`} initial={ministries} canCorrect={canWrite} />
+								<MinistryRoles
+									key={`ministries-${generation}`}
+									initial={ministries}
+									training={training}
+									canCorrect={canWrite}
+								/>
 							) : null}
 							<Card>
 								<CardHeader>
@@ -551,7 +565,12 @@ export function PersonScreen({
 							onOpenChange={toggle("stage")}
 							store={store}
 							onDone={(moved) =>
-								saved(moved.receipt, { kind: "stage_changed", from: moved.from, to: moved.person.stage })
+								saved(moved.receipt, {
+									kind: "stage_changed",
+									from: moved.from,
+									to: moved.person.stage,
+									reason: moved.reason,
+								})
 							}
 							onConflict={reload}
 						/>
@@ -561,6 +580,7 @@ export function PersonScreen({
 							open
 							onOpenChange={toggle("profile")}
 							store={store}
+							accountOwner={!accountOwned ? null : isYou ? "you" : "them"}
 							onSaved={saved}
 							onConflict={reload}
 						/>
