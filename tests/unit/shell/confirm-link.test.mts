@@ -85,7 +85,10 @@ test("INV-route: a signed-in visitor opening / or /register lands on their home,
 		const arrival = `https://everyfield.test${page}`;
 		assert.equal(proxied(arrival), true);
 		const signedIn = proxy(new NextRequest(arrival, { headers: session }));
-		assert.deepEqual([signedIn.status, signedIn.headers.get("location")], [307, "https://everyfield.test/home"]);
+		assert.deepEqual(
+			[signedIn.status, signedIn.headers.get("location")],
+			[307, `https://everyfield.test/home?from=${encodeURIComponent(page)}`],
+		);
 		const signedOut = proxy(new NextRequest(arrival));
 		assert.deepEqual([signedOut.status, signedOut.headers.get("location")], [200, null]);
 		const posted = proxy(new NextRequest(arrival, { method: "POST", headers: session }));
