@@ -54,11 +54,13 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 			<CardHeader>
 				<CardHeading>
 					<CardTitle>{frame.firstWeek ? "Your first week" : "Next steps"}</CardTitle>
-					<CardDescription>
-						{frame.firstWeek
-							? `${done} of ${SETUP_STEPS.length} done. These get your people, your meetings and your team into one place.`
-							: "Optional. Dismiss one you don't need."}
-					</CardDescription>
+					{frame.firstWeek ? (
+						<CardDescription>
+							{`${done} of ${SETUP_STEPS.length} done. These get your people, your meetings and your team into one place.`}
+						</CardDescription>
+					) : steps.some((s) => s.dismissible) ? (
+						<CardDescription>Optional. Dismiss one you don&apos;t need.</CardDescription>
+					) : null}
 				</CardHeading>
 			</CardHeader>
 			<ol className="flex flex-col">

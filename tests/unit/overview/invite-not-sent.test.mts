@@ -80,6 +80,14 @@ test("past the first week the noted invite item shows in Next steps even when it
 	assert.doesNotMatch(item, /Dismiss/);
 	const other = items(markup).find((li) => /Import your people/.test(li)) ?? assert.fail("no import item");
 	assert.match(other, /Dismiss &quot;Import your people&quot;/);
+	assert.match(text(markup), /Optional\. Dismiss one you don/);
+	const alone = html(
+		createElement(GetStarted, {
+			frame: frame({ firstWeek: false, prompts: [], notSentInvitations: 1 }),
+		}),
+	);
+	assert.match(text(alone), /^Next steps 1 Invite your team Your invitation was not sent/);
+	assert.doesNotMatch(alone, /Dismiss/);
 });
 
 test("with nothing not sent the invite item reads as on the base commit", () => {
@@ -100,4 +108,5 @@ test("with nothing not sent the invite item reads as on the base commit", () => 
 	);
 	assert.match(text(inviteItem(open)), /Invite your team Seats are free for your planting team\./);
 	assert.match(inviteItem(open), /Dismiss &quot;Invite your team&quot;/);
+	assert.match(text(open), /Optional\. Dismiss one you don/);
 });
