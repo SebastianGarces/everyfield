@@ -1,6 +1,7 @@
 "use client";
 
 import { counted, countWord, lost, namesText, recordId } from "@everyfield/contracts/common";
+import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Add01Icon,
 	Delete02Icon,
@@ -1287,18 +1288,27 @@ function Empty({
 				Try a different search or remove a filter.
 			</EmptyState>
 		);
+	const suggested = admin ? (
+		<IntentLink href={UP_NEXT_PATH} className={buttonVariants({ variant: "secondary" })}>
+			See suggested steps
+		</IntentLink>
+	) : null;
 	if (query.view === "my")
 		return (
 			<EmptyState
 				icon={Task01Icon}
 				title="Nothing on your list"
 				action={
-					<Button variant="secondary" onClick={() => go(withFilters(query, { view: "all" }))}>
-						Show all tasks
-					</Button>
+					<>
+						{suggested}
+						<Button variant="secondary" onClick={() => go(withFilters(query, { view: "all" }))}>
+							Show all tasks
+						</Button>
+					</>
 				}
 			>
 				No open task is assigned to you. All shows the church’s other tasks.
+				{admin ? " Up next on Overview suggests steps for where your church plant is now." : null}
 			</EmptyState>
 		);
 	return (
@@ -1307,14 +1317,17 @@ function Empty({
 			title="No open tasks"
 			action={
 				admin ? (
-					<Button variant="primary" icon={Add01Icon} onClick={onNew}>
-						New task
-					</Button>
+					<>
+						<Button variant="primary" icon={Add01Icon} onClick={onNew}>
+							New task
+						</Button>
+						{suggested}
+					</>
 				) : null
 			}
 		>
 			{admin
-				? "Add the first thing that needs doing. Meetings add their follow-ups here too."
+				? "Add the first thing that needs doing, or pick from the suggested steps in Up next. Meetings add their follow-ups here too."
 				: "When an Owner or Admin adds tasks, they appear here."}
 		</EmptyState>
 	);

@@ -87,6 +87,9 @@ const diagnostics: Parameters<CredentialConfig["diagnostic"]>[0][] = [];
 const issued: string[] = [];
 const notices: { accountId: string; address: string; action: string }[] = [];
 const secret = randomBytes(40).toString("hex");
+const mailAddressKey = randomBytes(32);
+const addressHash = (address: string) =>
+	createHmac("sha256", mailAddressKey).update(address.trim().toLowerCase()).digest("hex");
 const denied = refusedWith({ details: {} });
 const command = <const Input extends object>(
 	input: Input,
@@ -210,7 +213,7 @@ before(async () => {
 	mail = createMailService({
 		db,
 		encryptionKey: randomBytes(32),
-		addressKey: randomBytes(32),
+		addressKey: mailAddressKey,
 		from: "test@example.test",
 		authorize: async (_tx, mail) => new Set(mail.map((m) => m.id)),
 		transport: {
@@ -1284,6 +1287,37 @@ test("AC:TARGET-IDN-007 AC:ROLE43-018 email proof is requester-bound, superseded
 	assert.equal(person!.linked_account_id, a.id);
 	assert.equal(person!.email, "crm-contact@example.test");
 	assert.equal((await credential("confirmEmailChange", a, { proof: second.token })).status, "refused");
+});
+
+test("AC:TARGET-IDN-007 Your account shows the pending email change from the server until it completes, expires or is replaced", async () => {
+	const a = await ownIpActor();
+	const pendingOf = async () => ok(await section(a, { section: "account" })).pendingEmail;
+	assert.equal(await pendingOf(), null);
+	const first = randomUUID() + "@example.test";
+	const requested = ok(await credential("requestEmailChange", a, { newEmail: first }));
+	assert.equal(requested.pending.email, first);
+	assert.deepEqual(await pendingOf(), requested.pending);
+	const account = ok(await section(a, { section: "account" }));
+	const renamed = ok(await save(a, command({ section: "account", name: "Kept Notice" }, account.revision)));
+	assert.deepEqual(renamed.current.pendingEmail, requested.pending);
+	const holder = await credentialActor();
+	const sentBefore = deliveries.length;
+	const taken = ok(await credential("requestEmailChange", a, { newEmail: holder.email }));
+	assert.equal(deliveries.length, sentBefore);
+	assert.deepEqual(Object.keys(taken).sort(), Object.keys(requested).sort());
+	assert.notEqual(taken.pending.requestId, requested.pending.requestId);
+	assert.deepEqual(await pendingOf(), { requestId: taken.pending.requestId, email: holder.email });
+	await admin
+		.update(t.identity_proof)
+		.set({ expires_at: sql`clock_timestamp() - interval '1 second'` })
+		.where(eq(t.identity_proof.id, taken.pending.requestId));
+	assert.equal(await pendingOf(), null);
+	const third = randomUUID() + "@example.test";
+	ok(await credential("requestEmailChange", a, { newEmail: third }));
+	const { token } = deliveries.at(-1)!;
+	assert.equal((await credential("confirmEmailChange", a, { proof: token })).status, "succeeded");
+	const done = ok(await section(a, { section: "account" }));
+	assert.deepEqual([done.email, done.pendingEmail], [third, null]);
 });
 
 test("INV-proof-link: opening an email-change link writes nothing and its proof still confirms the change", async () => {
@@ -3442,6 +3476,13 @@ test("AC:TARGET-IDN-007 a confirmed email change notifies the old address once, 
 				recorded,
 			);
 			assert.deepEqual(notices.slice(mailed).at(-1), { accountId: a.id, address: a.email, action: "email_changed" });
+			const queued = await admin.execute<{ address_hash: string }>(
+				sql`SELECT address_hash FROM mail WHERE recipient_account_id=${a.id} AND logical_key LIKE 'security/%'`,
+			);
+			assert.deepEqual(
+				queued.rows.map((r) => r.address_hash),
+				recorded ? [addressHash(a.email)] : [],
+			);
 			if (!recorded) assert.equal(diagnostics.splice(0).at(-1)?.outcome, "reporting_pending");
 			assert.equal((await credential("confirmEmailChange", other, { proof: token })).status, "refused");
 			assert.equal(await emailEvents(a), recorded);

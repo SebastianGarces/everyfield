@@ -125,6 +125,7 @@ export const relationshipHistoryResult = z.union([
 						occurredAt: instant,
 						recordedAt: instant,
 						actor: attribution,
+						by: z.enum(["subject", "organization"]),
 						sourceInvitationId: recordId.nullable(),
 					}),
 				)
@@ -138,6 +139,13 @@ export const relationshipHistoryResult = z.union([
 				value.items.every((row) => hasHistoryEndpoint(value.scope, row.pair)),
 		),
 ]);
+export const withdrawnInvitation = z.strictObject({
+	id: eventId,
+	invitationId: recordId,
+	pair: relationshipPair,
+	occurredAt: instant,
+	actor: attribution,
+});
 export const residencySharingResult = z.union([
 	unavailableResult,
 	z.strictObject({

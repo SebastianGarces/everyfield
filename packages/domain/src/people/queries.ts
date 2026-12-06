@@ -28,6 +28,7 @@ import type { Tx, Context } from "./core.ts";
 import { columnStages, committedStagesSql, openDutiesOf } from "./pipeline.ts";
 import { adminRead, recordEvents, seenEvent } from "./assessments/shared.ts";
 import { listPhotoSql } from "./photos.ts";
+import { teamLogin } from "./team-login.ts";
 const task_t = alias(tables.task, "t");
 const plant_p = alias(tables.plant, "p");
 const obligation_o = alias(tables.obligation, "o");
@@ -144,6 +145,10 @@ export function peopleFilters(ctx: Pick<Context, "selected">, input: PeopleFilte
 		);
 	if (input.skillCategories || input.skillNames) filters.push(sql`EXISTS(SELECT FROM ${matchedSkills(input)})`);
 	if (input.hasPhoto !== undefined) filters.push(sql`((${listPhoto()}) IS NOT NULL)=${input.hasPhoto}`);
+	if (input.teamLogin !== undefined)
+		filters.push(
+			sql`${teamLogin(sql`${tables.person.linked_account_id}`, sql`${tables.person.plant_id}`)}=${input.teamLogin}`,
+		);
 	if (input.inHousehold !== undefined)
 		filters.push(sql`(${tables.person.household_id} IS NOT NULL)=${input.inHousehold}`);
 	if (input.movedInto)
