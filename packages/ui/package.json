@@ -10,6 +10,7 @@
 		"./foundations/preview": "./src/foundations/preview/FoundationsPreview.tsx",
 		"./controls": "./src/controls/index.ts",
 		"./controls/preview": "./src/controls/preview/ControlsPreview.tsx",
+		"./length-limit": "./src/controls/length-limit.ts",
 		"./shell": "./src/shell/index.ts",
 		"./shell/preview": "./src/shell/preview/ShellPreview.tsx",
 		"./shell/preview/fixtures": "./src/shell/preview/fixtures.ts",

@@ -3,8 +3,8 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import oxlint from "eslint-plugin-oxlint";
 
-const recordDialogFocus = {
-	name: "RecordDialog sets the opening focus in its onOpenAutoFocus handler; a field that always takes autoFocus inside it breaks the refusal focus, the Tab trap and the Escape return, while autoFocus={state} for a field the person switches to stays allowed",
+const restrictedSyntax = {
+	name: "RecordDialog sets the opening focus in its onOpenAutoFocus handler; a field that always takes autoFocus inside it breaks the refusal focus, the Tab trap and the Escape return, while autoFocus={state} for a field the person switches to stays allowed. A raw <input> or <textarea> with maxLength stops at its limit silently, so a limited text field uses Input or Textarea, which show the count and the limit message",
 	files: ["src/**/*.tsx"],
 	rules: {
 		"no-restricted-syntax": [
@@ -14,6 +14,11 @@ const recordDialogFocus = {
 					'JSXElement[openingElement.name.name="RecordDialog"] JSXAttribute[name.name="autoFocus"]:matches(:not([value]), [value.expression.value=true])',
 				message:
 					"RecordDialog sets the opening focus itself. Remove autoFocus from its content; use autoFocus={state} only for a field the person switches to after the dialog opens.",
+			},
+			{
+				selector: 'JSXOpeningElement[name.name=/^(input|textarea)$/] > JSXAttribute[name.name="maxLength"]',
+				message:
+					"A raw <input> or <textarea> stops at maxLength without saying so. Use the shared Input or Textarea control, which show the count and the limit message.",
 			},
 		],
 	},
@@ -51,7 +56,7 @@ const config = [
 	...nextVitals,
 	...nextTs,
 	prettier,
-	recordDialogFocus,
+	restrictedSyntax,
 	vendoredTiptap,
 	nativeElements,
 	...oxlintEnforces,

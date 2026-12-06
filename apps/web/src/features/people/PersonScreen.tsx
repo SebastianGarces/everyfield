@@ -185,7 +185,7 @@ export function PersonScreen({
 	return (
 		<>
 			<header className="mb-[26px] flex items-end justify-between gap-6 max-app-md:flex-col max-app-md:items-start max-app-md:gap-4">
-				<div className="min-w-0">
+				<div className="max-w-full min-w-0 flex-1">
 					<Breadcrumb items={[{ label: "People", href: "/people" }, { label: p.displayName }]} className="mb-4" />
 					<div className="flex items-center gap-6 max-app-sm:gap-4">
 						<PersonPhoto
@@ -200,7 +200,7 @@ export function PersonScreen({
 						/>
 						<div className="min-w-0">
 							<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-								<h1 className="text-display-sm leading-[1.05] tracking-[-0.02em] text-ink text-balance max-app-sm:text-title-lg">
+								<h1 className="min-w-0 text-display-sm leading-[1.05] tracking-[-0.02em] text-ink text-balance wrap-anywhere max-app-sm:text-title-lg">
 									{p.displayName}
 								</h1>
 								<StageChip stage={STAGE_KEY[p.stage]} className="h-[30px] text-[13px] leading-(--text-xs--line-height)">
@@ -208,7 +208,7 @@ export function PersonScreen({
 								</StageChip>
 							</div>
 							<p className="mt-2 flex flex-wrap items-center gap-2 text-[15px] text-text-2">
-								<span>
+								<span className="min-w-0 wrap-anywhere">
 									{householdName ? `${householdName} · ` : null}
 									Added <When at={p.createdAt} />
 									{p.source !== "other" ? ` · met through ${SOURCE_LABEL[p.source].toLowerCase()}` : null}
@@ -342,7 +342,7 @@ export function PersonScreen({
 					</TabsList>
 				) : null}
 				<TabsPanel value="profile">
-					<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 max-app-lg:grid-cols-1">
+					<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 wrap-anywhere max-app-lg:grid-cols-1">
 						<div className="flex min-w-0 flex-col gap-5">
 							{records ? (
 								<RecordsSection

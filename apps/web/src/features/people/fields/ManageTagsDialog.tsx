@@ -200,7 +200,7 @@ export function ManageTagsDialog({
 											) : (
 												<ColorMenu tag={t} disabled={wait !== null} onColor={(color) => change(t, { color })} />
 											)}
-											<span className="min-w-0 flex-1 truncate font-medium text-ink">{t.name}</span>
+											<span className="min-w-0 flex-1 font-medium wrap-anywhere text-ink">{t.name}</span>
 											<span className="text-sm text-text-3 tabular-nums">
 												{counted(t.linkedPeople, "person", "people")}
 											</span>

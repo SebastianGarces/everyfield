@@ -45,7 +45,7 @@ import {
 	type Rating,
 	type Result,
 } from "./model.ts";
-import { ChoiceField, recorder, recordProblem, ShowEarlier, useHistory } from "./parts.tsx";
+import { ChoiceField, ClampedNote, recorder, recordProblem, ShowEarlier, useHistory } from "./parts.tsx";
 import type { PlantPerson, RecordProps } from "./RecordsSection.tsx";
 
 type Draft = {
@@ -296,7 +296,9 @@ function Criteria({ interview: i }: { interview: Interview }) {
 								<span className="text-sm text-text-2">{RATING_LABEL[rating]}</span>
 							</div>
 							{notes ? (
-								<p className="mt-0.5 line-clamp-2 text-sm text-text-3 [overflow-wrap:anywhere]">{notes}</p>
+								<ClampedNote lines={2} className="mt-0.5 text-sm text-text-3">
+									{notes}
+								</ClampedNote>
 							) : null}
 						</div>
 					</li>
