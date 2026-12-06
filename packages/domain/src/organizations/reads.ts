@@ -1,4 +1,4 @@
-import type { Owner } from "@everyfield/contracts/common";
+import { sameOwner, type Owner } from "@everyfield/contracts/common";
 import { sessionResult } from "@everyfield/contracts/identity";
 import * as C from "@everyfield/contracts/organizations";
 import type { Database } from "@everyfield/db/client";
@@ -8,6 +8,7 @@ import "server-only";
 import { liveAccess, liveRead, type RequestActor } from "../access/session.ts";
 import { liveResidency } from "../access/pipeline.ts";
 import { discoveryOpen, witnessHides, type Reader } from "./core.ts";
+import { withdrawnOf, withdrawnQuery } from "./history.ts";
 import { z } from "zod";
 
 export type Kind = "plant" | "sending_church" | "sending_network" | "discovery" | "account";
@@ -68,34 +69,64 @@ const SUBJECT_COLUMN = {
 	account: null,
 } as const;
 
-export async function pendingFor(db: Database, viewer: Viewer) {
+function pendingQuery(viewer: Viewer) {
 	const column = SUBJECT_COLUMN[viewer.kind];
-	if (!column) return [];
+	if (!column) return null;
 	const subject = viewer.kind === "discovery" ? viewer.accountId : viewer.selected.id;
-	const rows = await db.execute<{
-		invitation_id: string;
-		organization_id: string;
-		organization_kind: "sending_church" | "sending_network";
-		revision: string;
-		sent_at: string;
-		inviter_description: string;
-	}>(
-		sql`SELECT r.invitation_id, r.organization_id, o.kind AS organization_kind, i.revision::text AS revision, to_char(coalesce(i.resent_at,i.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS sent_at, r.inviter_description
+	return sql`SELECT r.invitation_id, r.organization_id, o.kind AS organization_kind, i.revision::text AS revision, to_char(coalesce(i.resent_at,i.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS sent_at, r.inviter_description, i.created_at
 		FROM relationship_invitation r JOIN invitation i ON i.id = r.invitation_id JOIN organization o ON o.id = r.organization_id
 		WHERE r.${sql.raw(column)} = ${subject} AND i.state = 'pending' AND coalesce(i.resent_at,i.created_at) > clock_timestamp() - interval '720 hours'
 		AND ${live(viewer)}
-		ORDER BY i.created_at DESC LIMIT 50`,
+		ORDER BY i.created_at DESC LIMIT 50`;
+}
+const pendingRow = z.object({
+	invitation_id: z.string(),
+	organization_id: z.string(),
+	organization_kind: z.enum(["sending_church", "sending_network"]),
+	revision: z.string(),
+	sent_at: z.string(),
+	inviter_description: z.string(),
+	created_at: z.coerce.date(),
+});
+const pendingOf = (viewer: Viewer, raw: unknown) => {
+	const r = pendingRow.parse(raw);
+	return C.invitationResult.parse({
+		status: "pending",
+		invitationId: r.invitation_id,
+		pair: pairOf(viewer, { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind }),
+		revision: r.revision,
+		expiresAt: new Date(new Date(r.sent_at).getTime() + 30 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+		inviterDescription: r.inviter_description,
+	});
+};
+
+export async function pendingFor(db: Database, viewer: Viewer) {
+	const query = pendingQuery(viewer);
+	return query ? (await db.execute(query)).rows.map((r) => pendingOf(viewer, r)) : [];
+}
+
+export async function readSentInvitations(db: Database, authority: RequestActor, viewer: Viewer, scope: unknown) {
+	if (!sameOwner(authority.actor.context.owner, viewer.selected)) return { pending: [], withdrawn: [] };
+	const pending = pendingQuery(viewer),
+		withdrawn = withdrawnQuery(authority, scope);
+	if (!pending || !withdrawn)
+		return {
+			pending: pending ? (await db.execute(pending)).rows.map((r) => pendingOf(viewer, r)) : [],
+			withdrawn: withdrawn ? (await db.execute(withdrawn)).rows.map(withdrawnOf) : [],
+		};
+	const rows = await db.execute<{ k: "pending" | "withdrawn"; r: unknown }>(
+		sql`SELECT 'pending' AS k, to_jsonb(p) AS r FROM (${pending}) p UNION ALL SELECT 'withdrawn', to_jsonb(w) FROM (${withdrawn}) w`,
 	);
-	return rows.rows.map((r) =>
-		C.invitationResult.parse({
-			status: "pending",
-			invitationId: r.invitation_id,
-			pair: pairOf(viewer, { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind }),
-			revision: r.revision,
-			expiresAt: new Date(new Date(r.sent_at).getTime() + 30 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z"),
-			inviterDescription: r.inviter_description,
-		}),
-	);
+	const of = (k: "pending" | "withdrawn") => rows.rows.filter((x) => x.k === k).map((x) => x.r);
+	return {
+		pending: of("pending")
+			.map((r) => pendingRow.parse(r))
+			.sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
+			.map((r) => pendingOf(viewer, r)),
+		withdrawn: of("withdrawn")
+			.map(withdrawnOf)
+			.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.id.localeCompare(a.id)),
+	};
 }
 
 const linkInvitationRow = z.object({
@@ -184,13 +215,13 @@ export async function workspaceZone(db: Database, owner: { kind: "plant" | "orga
 	return r?.zone ?? "UTC";
 }
 
-export async function subjectFacts(db: Database, viewer: Viewer) {
+export async function subjectFacts(db: Database, viewer: Viewer, deviceZone = "UTC") {
 	if (viewer.kind === "discovery" || viewer.kind === "account") {
 		const [a] = await db
-			.select({ revision: t.account.revision })
+			.select({ revision: t.account.revision, zone: t.account.personal_timezone })
 			.from(t.account)
 			.where(and(eq(t.account.id, viewer.accountId), live(viewer)));
-		return { revision: String(a?.revision ?? "0"), zone: "UTC" };
+		return { revision: String(a?.revision ?? "0"), zone: a?.zone ?? deviceZone };
 	}
 	if (viewer.kind === "plant") {
 		const [p] = await db

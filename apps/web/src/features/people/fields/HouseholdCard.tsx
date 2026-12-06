@@ -8,7 +8,10 @@ import {
 	UserAdd01Icon,
 	UserRemove01Icon,
 } from "@hugeicons/core-free-icons";
+import { counted } from "@everyfield/contracts/common";
 import type * as people from "@everyfield/contracts/people";
+import { listText } from "@everyfield/contracts/people";
+import { countWord } from "@everyfield/contracts/common";
 import {
 	Button,
 	Card,
@@ -16,6 +19,7 @@ import {
 	CardHeader,
 	CardHeading,
 	CardTitle,
+	ConfirmDialog,
 	IconButton,
 	Menu,
 	MenuContent,
@@ -54,6 +58,7 @@ import {
 	JoinHouseholdDialog,
 	LeaveHouseholdDialog,
 	StartHouseholdDialog,
+	type CopyValue,
 	type EditValue,
 	type JoinValue,
 	type LeaveValue,
@@ -102,6 +107,7 @@ export function HouseholdCard({
 }) {
 	const [saving, start] = useTransition();
 	const [notice, setNotice] = useState<string | null>(null);
+	const [removing, setRemoving] = useState<Household["members"][number] | null>(null);
 	const [shown, expect] = useOptimistic(household, (_h, next: HouseholdResult) => next);
 	const first = person.displayName.split(" ")[0] ?? person.displayName;
 	usePersonState(store);
@@ -256,6 +262,11 @@ export function HouseholdCard({
 		h?.guardians.filter((l) => l.childPersonId === person.id).map((l) => l.guardianPersonId) ?? [],
 	);
 	const adults = h?.members.filter((m) => m.personId !== person.id && m.adult === "adult") ?? [];
+	const staying = removing
+		? (h?.members.filter((m) => contacts.has(m.personId) && m.personId !== removing.personId) ?? []).map(
+				(m) => m.displayName,
+			)
+		: [];
 
 	return (
 		<Card>
@@ -285,7 +296,7 @@ export function HouseholdCard({
 										) : (
 											adults.map((m) =>
 												contacts.has(m.personId) ? (
-													<MenuItem key={m.personId} icon={UserRemove01Icon} onSelect={() => changeContact(m, false)}>
+													<MenuItem key={m.personId} icon={UserRemove01Icon} onSelect={() => setRemoving(m)}>
 														Remove {m.displayName}
 													</MenuItem>
 												) : (
@@ -312,6 +323,22 @@ export function HouseholdCard({
 						</Menu>
 					) : null
 				}
+			/>
+			<ConfirmDialog
+				open={removing !== null}
+				onOpenChange={(next) => !next && setRemoving(null)}
+				tone="danger"
+				title={removing ? `Remove ${removing.displayName} as ${first}'s contact?` : "Remove this contact?"}
+				description={
+					staying.length
+						? `${listText(staying)} ${countWord(staying.length, "stays", "stay")} as ${first}'s parent or guardian contact.`
+						: `${first} will have no parent or guardian contact left.`
+				}
+				consequences={removing ? [guardianLine(first, staying), `${removing.displayName} stays in the household.`] : []}
+				confirmLabel="Remove contact"
+				onConfirm={() => {
+					if (removing) changeContact(removing, false);
+				}}
 			/>
 			<p role="status" aria-live="polite" className="-mt-1 mb-2 text-xs text-text-3 empty:sr-only">
 				{saving ? "Saving…" : notice}
@@ -464,27 +491,34 @@ export function HouseholdCard({
 				{editing?.kind === "copy" && h ? (
 					<CopyAddressDialog
 						household={h}
-						{...form<Household>("copy")}
-						onSubmit={(preview) => {
-							const members = preview.members.map((m) => ({ personId: m.personId, revision: m.revision }));
-							const copied = addressOf(preview.household);
+						{...form<CopyValue>("copy")}
+						onSubmit={(value) => {
+							const chosen = new Set(value.personIds);
+							const members = h.members
+								.filter((m) => chosen.has(m.personId))
+								.map((m) => ({ personId: m.personId, revision: m.revision }));
+							const copied = addressOf(h.household);
+							const who = counted(members.length, "member", "members");
 							change(
-								{ ...preview, members: preview.members.map((m) => ({ ...m, ...copied })) },
+								{
+									...h,
+									members: h.members.map((m) => (chosen.has(m.personId) ? { ...m, ...copied } : m)),
+								},
 								{
 									what: "The address",
-									done: "copied to every member",
-									form: { kind: "copy" },
+									done: `copied to ${who}`,
+									form: { kind: "copy", value },
 									...membership(
 										"household-copy",
 										(key) =>
-											propagateAddress(key, preview.household.revision, {
-												householdId: preview.household.id,
+											propagateAddress(key, h.household.revision, {
+												householdId: h.household.id,
 												members,
 											}),
-										() => startTransition(() => setNotice("Address copied to every member.")),
+										() => startTransition(() => setNotice(`Address copied to ${who}.`)),
 									),
 								},
-								copied,
+								chosen.has(person.id) ? copied : undefined,
 							);
 						}}
 					/>

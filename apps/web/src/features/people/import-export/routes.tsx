@@ -36,7 +36,7 @@ export async function ImportPage({
 							</IntentLink>
 						}
 					>
-						Ask an Owner or Admin of your church to import the file. You can still export people from the People page.
+						Ask an Owner or Admin of your church to import the file.
 					</StatePanel>
 				</Card>
 			</>

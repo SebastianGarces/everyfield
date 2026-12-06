@@ -22,6 +22,7 @@ import {
 	requestAccountDeletion,
 	requestAvatarUpload,
 	requestEmailChange,
+	requestOrganizationDeletion,
 	requestWorkspaceDeletion,
 	saveChurch,
 	saveSection,
@@ -65,6 +66,7 @@ const PORT: SettingsPort = {
 		setPersonalTimezone,
 		requestAccountDeletion,
 		requestWorkspaceDeletion,
+		requestOrganizationDeletion,
 	},
 };
 const hrefFor = (key: SectionKey) => `/settings/${key}`;
@@ -154,6 +156,11 @@ export function useProductSettings(viewer: SettingsViewer | null, seedFits: bool
 }
 
 function deletionPage(status: DeletionStatus | null): string {
-	const page = status?.subject.kind === "plant" ? "/workspace-deletion" : "/account-deletion";
+	const page =
+		status?.subject.kind === "plant"
+			? "/workspace-deletion"
+			: status?.subject.kind === "organization"
+				? "/organization-deletion"
+				: "/account-deletion";
 	return status?.status === "pending_deletion" ? `${page}?until=${encodeURIComponent(status.cancelUntil)}` : page;
 }

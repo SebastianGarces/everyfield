@@ -20,11 +20,13 @@ export async function lookupIdentityAccount(db: Database, authUser: string) {
 			account: tables.account,
 			blocked: sql<boolean>`EXISTS(SELECT FROM lifecycle_witness w WHERE w.opaque_subject_id=account.id
  AND w.state IN ('pending_deletion', 'purging', 'purged'))`,
+			scheduled: sql<boolean>`EXISTS(SELECT FROM lifecycle_witness w WHERE w.opaque_subject_id=account.id
+ AND w.state='pending_deletion')`,
 		})
 		.from(tables.account)
 		.where(eq(tables.account.auth_user_id, authUser))
 		.limit(1);
-	return row ? { account: userRow.parse(row.account), blocked: row.blocked } : null;
+	return row ? { account: userRow.parse(row.account), blocked: row.blocked, scheduled: row.scheduled } : null;
 }
 
 export async function readIdentityAccount(db: Database, authUser: string) {

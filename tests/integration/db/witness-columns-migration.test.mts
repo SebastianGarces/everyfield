@@ -48,7 +48,7 @@ async function witness(columns: {
 const rows = async () =>
 	(
 		await admin.execute(
-			sql`SELECT to_jsonb(w) - 'seat_id' - 'affiliation_id' AS witness, to_jsonb(r) AS record
+			sql`SELECT to_jsonb(w) - 'seat_id' - 'affiliation_id' - 'organization_id' AS witness, to_jsonb(r) AS record
 				FROM lifecycle_witness w JOIN record r ON r.id=w.id ORDER BY w.id`,
 		)
 	).rows;

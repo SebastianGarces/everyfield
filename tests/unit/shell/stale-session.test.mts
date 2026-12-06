@@ -30,6 +30,7 @@ const cookie = (name: string, secure: boolean) => ({
 });
 mock.module(at("server/identity/index.ts"), {
 	exports: {
+		readVerificationLink: unused,
 		requestAuth: () => ({
 			$context: Promise.resolve({
 				authCookies: {

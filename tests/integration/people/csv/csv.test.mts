@@ -928,7 +928,7 @@ test("AC:TARGET-PPL-019 AC:PERSONREF-HOUSEHOLD-TAG-SKILL-NOTE-RETIRE INV-tenancy
 	assert.equal(big.receipt.returned, 150);
 	assert.equal(parseCsv(big.text).length, 151);
 
-	assert.equal(ok(await exported({}, 1)).text, ok(await exported({})).text);
+	refused(await exported({}, 1));
 	const foreign = ok(await exported({}, 2));
 	assert.equal(foreign.receipt.returned, 0);
 	refused(
@@ -1109,7 +1109,7 @@ test("AC:TARGET-PPL-019 each filter exports exactly its people, with tags joined
 			`Mara,,,'-5550100,'@home,'+Austin,,,,core_group,event,,"Said ""yes"",\nthen left",Choir,${await created(mara.id)}\r\n`,
 	);
 	assert.ok((await exported({ search: "noor" })).text.includes(`Noor,,,'\t555,,"'\rAustin",`));
-	assert.equal((await exported({}, 5)).text, (await exported({})).text);
+	refused(await untouched(admin, () => read(5, (t, c) => csv.exportPeople(t, c, {}))));
 
 	const theirs = await exported({ stages: ["leader"] }, 2);
 	assert.equal(theirs.receipt.returned, 1);

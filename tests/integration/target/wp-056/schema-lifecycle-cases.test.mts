@@ -301,12 +301,6 @@ test("AC:SCHEMA-011 a purge removes P's assessments, findings, contributions and
 	const after = await witness(p);
 	const gone = await footprint(p.id);
 	const network = JSON.stringify(await readIntelligence(c0.db, s.director, { level: "portfolio", runId: null }));
-	const checks = String(
-		(
-			await c0.one(sql`SELECT string_agg(pg_get_constraintdef(oid),' ') AS d FROM pg_constraint
-				WHERE conrelid='lifecycle_witness'::regclass AND contype='c'`)
-		).d,
-	);
 	assert.deepEqual(await kept(), keptBefore);
 	assert.deepEqual(
 		{
@@ -325,11 +319,9 @@ test("AC:SCHEMA-011 a purge removes P's assessments, findings, contributions and
 			org_survives: (await count(sql`SELECT count(*) AS n FROM organization WHERE id=${s.s1.id}`)) === 1,
 			copy_expires_at: iso(after.copy_expires_at),
 			expiry_reset: iso(after.copy_expires_at) !== iso(purged.copy_expires_at),
-			public_org_delete_registered:
-				(await count(sql`SELECT count(*) AS n FROM lifecycle_witness WHERE kind NOT IN ('account','plant')
-					OR opaque_subject_id=${s.s1.id}`)) > 0 ||
-				!/kind = ANY \(ARRAY\['account'::text, 'plant'::text\]\)/.test(checks) ||
-				Object.keys(deletion).some((name) => /organization|network/i.test(name)),
+			org_deletion_registered:
+				(await count(sql`SELECT count(*) AS n FROM lifecycle_witness WHERE kind='organization'
+					OR opaque_subject_id=${s.s1.id} OR organization_id=${s.s1.id}`)) > 0,
 		},
 		c.expected.result,
 	);

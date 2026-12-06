@@ -845,11 +845,11 @@
         },
         {
           "operation": "seats.list",
-          "rule": "Visible information for plant_member: seats, seat id, display name, ordinary role, status, is self, allowed actions."
+          "rule": "Visible information for plant Owner and Admin only: seats, seat id, display name, ordinary role, status, is self, allowed actions. A plant Member seat, a team lead included, is refused the list."
         },
         {
           "operation": "seats.list",
-          "rule": "Visible information for organization_member: seats, seat id, display name, ordinary role, status, is self, allowed actions."
+          "rule": "Visible information for organization Owner and Admin only: seats, seat id, display name, ordinary role, status, is self, allowed actions. An organization Member seat is refused the list."
         },
         {
           "operation": "seats.changeOrdinaryRole",
@@ -1232,13 +1232,16 @@
       "feature_ids": [
         "IDN-026"
       ],
-      "text": "Implement the accepted target follow-through for formerly unwired organization settings: exact own sending-church/network Owner/Admin edit bounded name/contact/profile fields with protected org kind/identity, current state and audit. No billing, ownership transfer, delete-org or wider intelligence/CRM access is implied. Personal self deletion and Owner-only church workspace deletion follow REQ-IDN-032 with explicit review, shared church history/minimal attribution and restricted native cancellation. Admin/Member/CRM lead cannot delete workspace or another login. Leaving Owner who keeps church running uses external manual exception; no claim/transfer/special rejoin UI.",
+      "text": "Implement the accepted target follow-through for formerly unwired organization settings: exact own sending-church/network Owner/Admin edit bounded name/contact/profile fields with protected org kind/identity, current state and audit. No billing, ownership transfer or wider intelligence/CRM access is implied. The Owner alone may delete the organization the same way as church workspace deletion (D-3621). Personal self deletion and Owner-only church workspace deletion follow REQ-IDN-032 with explicit review, shared church history/minimal attribution and restricted native cancellation. Admin/Member/CRM lead cannot delete workspace or another login. Leaving Owner who keeps church running uses external manual exception; no claim/transfer/special rejoin UI.",
       "spec": "docs/product/identity-access.md#req-idn-026",
       "operations": [
         "organizations.getProfile",
         "organizations.updateProfile",
         "account.requestDeletion",
-        "churches.requestWorkspaceDeletion"
+        "churches.requestWorkspaceDeletion",
+        "organizations.requestDeletion",
+        "organizations.getDeletionStatus",
+        "organizations.cancelDeletion"
       ],
       "acceptance_ids": [
         "AC-IDN-026--IDN-026"
@@ -1273,7 +1276,7 @@
         },
         {
           "operation": "organizations.updateProfile",
-          "rule": "Exact own org Owner/Admin bounded profile update with immutable kind/id, unchanged reviewed state/audit; no plant-admin edit, billing/ownership transfer/delete-org/CRM expansion."
+          "rule": "Exact own org Owner/Admin bounded profile update with immutable kind/id, unchanged reviewed state/audit; no plant-admin edit, billing/ownership transfer/CRM expansion."
         },
         {
           "operation": "organizations.getProfile",
@@ -1290,6 +1293,10 @@
         {
           "operation": "organizations.updateProfile",
           "rule": "Current active Owner/Admin seat in the exact supplied sending_church|sending_network; only that organization source/profile. Plant roles or affiliation give no organization edit authority."
+        },
+        {
+          "operation": "organizations.requestDeletion",
+          "rule": "Owner only, exact own organization; typed-name confirm, expected revision; seats lose access and connected plants stop seeing it for 30 days; purge keeps each connected plant's data."
         }
       ]
     },

@@ -1,5 +1,6 @@
 import { readsFrom, type ReadResult } from "../../components/get-reads.ts";
-import type { GetSectionRequest, Locality, SuggestBrandColors } from "./port";
+import type { DeletionStatus, GetSectionRequest, Locality, Reply, SuggestBrandColors } from "./port";
+import type { GET as DELETION } from "./deletion-read.ts";
 import type { GET } from "./read.ts";
 import { FailedRead } from "../../components/read-failed.ts";
 
@@ -18,3 +19,11 @@ export const suggestColors = (request: SuggestBrandColors) => value(get("colors"
 export const readRegion = () => value(get("region"));
 export const readLead = () => value(get("lead"));
 export const suggestRegion = (raw: Locality) => value(get("regions", raw));
+
+const deletion = readsFrom<typeof DELETION>("/organization-deletion/read");
+
+export async function getOrganizationDeletionStatus(): Promise<Reply<DeletionStatus>> {
+	const r = await deletion("organization");
+	if (r.status === "ok" || (r.status === "refused" && "error" in r)) return r;
+	throw new Error(`organization deletion read ${r.status}`);
+}

@@ -99,8 +99,8 @@
 							"name": "Setup belongs to the Owner"
 						},
 						{
-							"role": "button",
-							"name": "Try again"
+							"role": "link",
+							"name": "Go to your church"
 						}
 					]
 				},

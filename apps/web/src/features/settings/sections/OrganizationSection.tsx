@@ -9,7 +9,9 @@ import {
 import { Button, Checkbox, Field, Input, Skeleton, StatePanel, Textarea } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
 import { useState } from "react";
-import type { OrganizationOwner, SectionResult } from "../port";
+import { OrganizationDeletionDialog } from "../flows/DeletionDialogs";
+import { canDeleteOrganization } from "../model";
+import type { DeletionStatus, OrganizationOwner, SectionResult } from "../port";
 import { attempt } from "../save";
 import { SaveFooter, SectionBody, SettingRow } from "../SectionParts";
 import { SaveError } from "../SaveError";
@@ -68,13 +70,29 @@ function validateOrganization(form: Form): Partial<Record<keyof Form, string>> {
 	return errors;
 }
 
-export function OrganizationSection() {
+type Requested = (status: DeletionStatus | null) => void;
+
+export function OrganizationSection({ onDeletionRequested }: { onDeletionRequested: Requested }) {
 	const { viewer } = useSettings();
 	if (viewer.context !== "organization") return null;
-	return <OrganizationLoaded organization={viewer.organization} admin={viewer.role !== "member"} />;
+	return (
+		<OrganizationLoaded
+			organization={viewer.organization}
+			admin={viewer.role !== "member"}
+			onDeletionRequested={onDeletionRequested}
+		/>
+	);
 }
 
-function OrganizationLoaded({ organization, admin }: { organization: OrganizationOwner; admin: boolean }) {
+function OrganizationLoaded({
+	organization,
+	admin,
+	onDeletionRequested,
+}: {
+	organization: OrganizationOwner;
+	admin: boolean;
+	onDeletionRequested: Requested;
+}) {
 	const { state, replace, reload } = useSection(
 		{ section: "organization", organization },
 		{
@@ -85,7 +103,7 @@ function OrganizationLoaded({ organization, admin }: { organization: Organizatio
 	return (
 		<LoadableView
 			state={state}
-			empty={{ title: "" }}
+			empty={{ title: "The organization profile did not load" }}
 			loadingLabel="Loading organization profile"
 			skeleton={
 				<SectionBody>
@@ -100,7 +118,12 @@ function OrganizationLoaded({ organization, admin }: { organization: Organizatio
 			{(section) =>
 				section.values.status === "available" ? (
 					admin ? (
-						<OrganizationForm values={section.values} replace={replace} reload={reload} />
+						<OrganizationForm
+							values={section.values}
+							replace={replace}
+							reload={reload}
+							onDeletionRequested={onDeletionRequested}
+						/>
 					) : (
 						<OrganizationView values={section.values} />
 					)
@@ -120,12 +143,14 @@ function OrganizationForm({
 	values,
 	replace,
 	reload,
+	onDeletionRequested,
 }: {
 	values: Available;
 	replace: (value: SectionResult) => void;
 	reload: () => void;
+	onDeletionRequested: Requested;
 }) {
-	const { port } = useSettings();
+	const { port, viewer } = useSettings();
 	const saved = formOf(values);
 	const { draft, setDraft, dirty, saving, refusal, save: runSave } = useDraft<Form>("organization", saved);
 	const [checked, setChecked] = useState(false);
@@ -268,6 +293,15 @@ function OrganizationForm({
 				<SettingRow label="Time zone">
 					<span className="font-medium text-ink">{zoneLabel(values.timeZone)}</span>
 				</SettingRow>
+				{canDeleteOrganization(viewer) ? (
+					<SettingRow label="Delete organization" description="Only the Owner can do this. You have 30 days to cancel.">
+						<OrganizationDeletionDialog
+							values={values}
+							request={port.flows.requestOrganizationDeletion}
+							onRequested={onDeletionRequested}
+						/>
+					</SettingRow>
+				) : null}
 			</SectionBody>
 			<SaveFooter
 				section="organization"

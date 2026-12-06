@@ -6,28 +6,31 @@ finds a write of the column that does not carry the machine's guard.
 
 - Column: `lifecycle_witness.state`
 - States: `pending_deletion`, `purging`, `purged`, `cancelled`
-- Subjects the guards tell apart: `account`, `dueAccount`, `uncleanedAccount`, `plant`, `duePlant`, `uncleanedPlant`
+- Subjects the guards tell apart: `account`, `dueAccount`, `uncleanedAccount`, `plant`, `duePlant`, `uncleanedPlant`, `organization`, `dueOrganization`, `uncleanedOrganization`
 - Guards that describe the moment, not the subject: `beforeDeadline`, `cleaned`
 - Refusal for every move the chart does not show: `deadline_passed`
 - `unavailable` instead for `account.requestDeletion`
 - `unavailable` instead for `churches.requestWorkspaceDeletion`
 - `unavailable` instead for `churches.cancelWorkspaceDeletion` from `purging`, `purged`
+- `unavailable` instead for `organizations.requestDeletion`
+- `unavailable` instead for `organizations.cancelDeletion` from `purging`, `purged`
 
-- `copy` is a witness inside a restore target. The proof restores every live witness once and requests deletion of a restored account and church that have no witness.
-- A request from a closed account or church is refused by the write gate (`unavailable`) before the witness check.
+- `copy` is a witness inside a restore target. The proof restores every live witness once and requests deletion of a restored account, church and organization that have no witness.
+- A request from a closed account, church or organization is refused by the write gate (`unavailable`) before the witness check.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> pending_deletion: account.requestDeletion when account / churches.requestWorkspaceDeletion when plant / maintenance.restoreWithCurrentManifest when copy
+  [*] --> pending_deletion: account.requestDeletion when account / churches.requestWorkspaceDeletion when plant / organizations.requestDeletion when organization / maintenance.restoreWithCurrentManifest when copy
   [*] --> cancelled: maintenance.restoreWithCurrentManifest when copy
   [*] --> purging: maintenance.restoreWithCurrentManifest when copy
-  cancelled --> pending_deletion: account.requestDeletion when account / churches.requestWorkspaceDeletion when plant
-  pending_deletion --> cancelled: account.cancelDeletion when account and beforeDeadline / churches.cancelWorkspaceDeletion when plant and beforeDeadline
+  cancelled --> pending_deletion: account.requestDeletion when account / churches.requestWorkspaceDeletion when plant / organizations.requestDeletion when organization
+  pending_deletion --> cancelled: account.cancelDeletion when account and beforeDeadline / churches.cancelWorkspaceDeletion when plant and beforeDeadline / organizations.cancelDeletion when organization and beforeDeadline
   pending_deletion --> purging: lifecycle.purge unless beforeDeadline
   purging --> purging: lifecycle.purge unless beforeDeadline / maintenance.restoreWithCurrentManifest when copy
   purging --> purged: lifecycle.purge when cleaned, unless beforeDeadline via settings_purge_subject / maintenance.restoreWithCurrentManifest when copy
   note right of cancelled : stays on account.cancelDeletion when account
   note right of cancelled : stays on churches.cancelWorkspaceDeletion when plant
+  note right of cancelled : stays on organizations.cancelDeletion when organization
   note right of purged : stays on lifecycle.purge
 ```
 
@@ -79,6 +82,28 @@ stateDiagram-v2
 | `uncleanedPlant` | `churches.cancelWorkspaceDeletion` | purging | purging | `unavailable` |
 | `uncleanedPlant` | `churches.cancelWorkspaceDeletion` | purged | purged | `unavailable` |
 | `uncleanedPlant` | `lifecycle.purge` | cancelled | cancelled | `deadline_passed` |
+| `organization` | `organizations.requestDeletion` | pending_deletion | pending_deletion | `unavailable` |
+| `organization` | `organizations.requestDeletion` | purging | pending_deletion | `unavailable` |
+| `organization` | `organizations.requestDeletion` | purged | pending_deletion | `unavailable` |
+| `organization` | `organizations.cancelDeletion` | purging | purging | `unavailable` |
+| `organization` | `organizations.cancelDeletion` | purged | purged | `unavailable` |
+| `organization` | `lifecycle.purge` | pending_deletion | pending_deletion | `deadline_passed` |
+| `organization` | `lifecycle.purge` | purging | purging | `deadline_passed` |
+| `organization` | `lifecycle.purge` | cancelled | cancelled | `deadline_passed` |
+| `dueOrganization` | `organizations.requestDeletion` | pending_deletion | pending_deletion | `unavailable` |
+| `dueOrganization` | `organizations.requestDeletion` | purging | pending_deletion | `unavailable` |
+| `dueOrganization` | `organizations.requestDeletion` | purged | pending_deletion | `unavailable` |
+| `dueOrganization` | `organizations.cancelDeletion` | pending_deletion | pending_deletion | `deadline_passed` |
+| `dueOrganization` | `organizations.cancelDeletion` | purging | purging | `unavailable` |
+| `dueOrganization` | `organizations.cancelDeletion` | purged | purged | `unavailable` |
+| `dueOrganization` | `lifecycle.purge` | cancelled | cancelled | `deadline_passed` |
+| `uncleanedOrganization` | `organizations.requestDeletion` | pending_deletion | pending_deletion | `unavailable` |
+| `uncleanedOrganization` | `organizations.requestDeletion` | purging | pending_deletion | `unavailable` |
+| `uncleanedOrganization` | `organizations.requestDeletion` | purged | pending_deletion | `unavailable` |
+| `uncleanedOrganization` | `organizations.cancelDeletion` | pending_deletion | pending_deletion | `deadline_passed` |
+| `uncleanedOrganization` | `organizations.cancelDeletion` | purging | purging | `unavailable` |
+| `uncleanedOrganization` | `organizations.cancelDeletion` | purged | purged | `unavailable` |
+| `uncleanedOrganization` | `lifecycle.purge` | cancelled | cancelled | `deadline_passed` |
 
 ## Writers of the column
 
