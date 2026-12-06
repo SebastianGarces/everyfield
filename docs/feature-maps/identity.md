@@ -144,9 +144,10 @@ A safe local return address wins over the landing rule; an unsafe one is ignored
 
 ### identity.home
 
-The landing address every home and post-sign-in link uses; it only redirects: a seatless feedback triager to feedback triage, and a seatless account with a pending seat invitation to its own address to the invitation offer.
+The landing address every home and post-sign-in link uses; it only redirects: a seatless feedback triager to feedback triage, and a seatless account with a pending seat invitation to its own address to the invitation offer. A session cookie whose session is gone is cleared at /home/signed-out, which then opens the signed-out page (/ or /register) the person asked for.
 
 - Routes: `/home`
+- Endpoints: `/home/signed-out`
 - Personas: `visitor` read, `owner` read, `triage` read
 - Catalog: IDN-001
 

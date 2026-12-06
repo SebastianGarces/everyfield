@@ -13,6 +13,7 @@ import { AuthFrame } from "./AuthFrame";
 import { InvitationOffer, InvitationScreen } from "./invitation/InvitationScreen";
 import { RecoverScreen, ResetPasswordScreen, VerifyEmailScreen } from "./RecoveryScreens";
 import { RegisterScreen } from "./RegisterScreen";
+import { SIGNED_OUT_ROUTE } from "./signed-out";
 import { SignInScreen } from "./SignInScreen";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -38,7 +39,8 @@ export const homeMetadata: Metadata = { title: "Home", robots: { index: false, f
 export async function HomePage({ searchParams }: { searchParams: Search }) {
 	const [search, viewer] = await Promise.all([searchParams, getViewer()]);
 	const returnTo = one(search.returnTo);
-	if (viewer.status === "unauthenticated") redirect("/signin");
+	if (viewer.status === "unauthenticated")
+		redirect(`${SIGNED_OUT_ROUTE}?from=${encodeURIComponent(one(search.from) ?? "")}`);
 	const setup =
 		viewer.status !== "active"
 			? "none"

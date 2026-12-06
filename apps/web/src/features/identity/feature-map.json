@@ -154,8 +154,9 @@
 		},
 		{
 			"id": "identity.home",
-			"says": "The landing address every home and post-sign-in link uses; it only redirects: a seatless feedback triager to feedback triage, and a seatless account with a pending seat invitation to its own address to the invitation offer.",
+			"says": "The landing address every home and post-sign-in link uses; it only redirects: a seatless feedback triager to feedback triage, and a seatless account with a pending seat invitation to its own address to the invitation offer. A session cookie whose session is gone is cleared at /home/signed-out, which then opens the signed-out page (/ or /register) the person asked for.",
 			"routes": ["/home"],
+			"endpoints": ["/home/signed-out"],
 			"catalog": ["IDN-001"],
 			"reach": [
 				{

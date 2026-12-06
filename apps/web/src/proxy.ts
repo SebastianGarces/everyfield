@@ -79,7 +79,7 @@ export function sessionProxy(request: NextRequest): NextResponse {
 	const path = request.nextUrl.pathname;
 	if (SIGNED_OUT_PAGES.includes(path))
 		return request.method === "GET" && getSessionCookie(request)
-			? NextResponse.redirect(new URL(LANDING_ROUTE, request.url))
+			? NextResponse.redirect(new URL(`${LANDING_ROUTE}?from=${encodeURIComponent(path)}`, request.url))
 			: NextResponse.next();
 	if (!sessionPath(path)) return NextResponse.next();
 	const token = request.nextUrl.searchParams.get("token");
