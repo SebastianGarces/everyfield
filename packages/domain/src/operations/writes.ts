@@ -89,7 +89,11 @@ export async function finishAudit(tx: WriteTx, command: AuditWrite, request: Req
 		command_id: command.id,
 		...(entry.id === command.id ? { request_key: request.requestKey, request_identity: request, result } : {}),
 	}));
-	const closesOwner = ["account.requestDeletion", "churches.requestWorkspaceDeletion"].includes(request.operation);
+	const closesOwner = [
+		"account.requestDeletion",
+		"churches.requestWorkspaceDeletion",
+		"organizations.requestDeletion",
+	].includes(request.operation);
 	const writes = [...command.writes, tx.insert(t.audit_event).values(rows)];
 	const native = tx.write.native;
 	if (native?.kind === "first") return native.session.finish(writes, closesOwner ? undefined : request);

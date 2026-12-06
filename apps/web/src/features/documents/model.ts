@@ -1,4 +1,4 @@
-import type { Lost } from "@everyfield/contracts/common";
+import { zoneAbbr, type Lost } from "@everyfield/contracts/common";
 import {
 	MERGE_BYTES_MAX,
 	contextResult,
@@ -244,10 +244,13 @@ export function documentProblem(code: string, problem: string | undefined, fallb
 	return fallback;
 }
 
-export function savedWhen(iso: string) {
+export function savedWhen(iso: string, zone: string) {
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return iso;
-	return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+	const text = new Intl.DateTimeFormat("en-US", { timeZone: zone, dateStyle: "medium", timeStyle: "short" }).format(
+		date,
+	);
+	return `${text} ${zoneAbbr(zone, date)}`;
 }
 
 export function churchValues(resolved: Resolved | null): Record<string, string> {

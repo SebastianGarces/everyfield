@@ -40,7 +40,7 @@ flowchart LR
 
 ### launch.plan
 
-Launch Sunday's date and countdown, its readiness, and the outcome form from its planned date.
+The named phase, Launch Sunday's date and countdown, its readiness, and the outcome form from its planned date.
 
 - Routes: `/launch`
 - Endpoints: `/launch/read`

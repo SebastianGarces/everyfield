@@ -1,6 +1,8 @@
 import type * as c from "@everyfield/contracts/followups";
 import { FOLLOW_UP_WINDOW_MS } from "@everyfield/contracts/followups";
+import { addDays, churchDay } from "@everyfield/contracts/common";
 import type { z } from "zod";
+import { instantOfInput, localInputAt } from "../../components/time.ts";
 import { lacksOwner } from "../tasks/model.ts";
 
 export type OutcomeValue = z.infer<typeof c.outcome>;
@@ -100,18 +102,18 @@ export type OutcomeInput = {
 
 export function outcomeInput(
 	d: Draft,
-	opts: { completable: boolean; now: Date },
+	opts: { completable: boolean; now: Date; zone: string },
 ): { ok: true; input: OutcomeInput } | { ok: false; errors: DraftErrors } {
-	const { now } = opts;
+	const { now, zone } = opts;
 	const errors: DraftErrors = {};
 	if (!d.outcome) errors.outcome = "Choose an outcome.";
 	if (d.outcome === "contacted" && !d.when) errors.when = "Choose when you talked.";
 	let occurredAt: string | undefined;
 	if (d.when === "earlier" && d.stored && d.at === d.stored.at) occurredAt = d.stored.instant;
 	else if (d.when === "earlier") {
-		const parsed = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d.at) ? new Date(d.at) : null;
-		const { from, through } = contactRange(now);
-		if (!parsed || Number.isNaN(parsed.getTime()) || parsed < from || parsed >= through) errors.at = rangeText(from);
+		const parsed = instantOfInput(d.at, zone);
+		const { from, through } = contactRange(now, zone);
+		if (!parsed || parsed < from || parsed >= through) errors.at = rangeText(from, zone);
 		else if (parsed.getTime() > now.getTime()) errors.at = "This time is in the future. Choose a time that has passed.";
 		else occurredAt = parsed.toISOString();
 	} else if (d.when === "now") occurredAt = now.toISOString();
@@ -137,20 +139,22 @@ export function reasonOf(text: string): { ok: true; reason: string } | { ok: fal
 	return { ok: true, reason };
 }
 
-export function contactRange(now: Date): { from: Date; through: Date } {
-	const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
-	return { from: new Date(y - 1, m, d), through: new Date(y, m, d + 1) };
+export function contactRange(now: Date, zone: string): { from: Date; through: Date } {
+	const today = churchDay(now, zone);
+	const year = Number(today.slice(0, 4)) - 1;
+	const yearAgo = today.endsWith("-02-29") ? `${year}-03-01` : `${year}${today.slice(4)}`;
+	const midnight = (day: string) => {
+		const at = instantOfInput(`${day}T00:00`, zone);
+		if (!at) throw new RangeError(`No church midnight on ${day} in ${zone}`);
+		return at;
+	};
+	return { from: midnight(yearAgo), through: midnight(addDays(today, 1)) };
 }
-const rangeText = (from: Date) =>
-	`Pick a date between ${from.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} and today`;
+const rangeText = (from: Date, zone: string) =>
+	`Pick a date between ${from.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: zone })} and today`;
 
-export function localInputOf(at: string | Date): string {
-	const d = new Date(at);
-	const p = (n: number) => String(n).padStart(2, "0");
-	return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-export function draftOf(item: OutcomeItem): Draft {
-	const at = localInputOf(item.occurredAt);
+export function draftOf(item: OutcomeItem, zone: string): Draft {
+	const at = localInputAt(Date.parse(item.occurredAt), zone);
 	return {
 		outcome: item.outcome,
 		when: "earlier",

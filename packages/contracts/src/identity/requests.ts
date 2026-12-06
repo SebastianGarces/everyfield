@@ -19,6 +19,7 @@ export const registrationRequest = z.discriminatedUnion("kind", [
 	z.strictObject({ ...identity, kind: z.literal("sending_network"), organizationName: name }),
 	z.strictObject({ ...identity, kind: z.literal("invitation"), invitationProof: proof }),
 ]);
+export const organizationNameRequest = z.strictObject({ organizationName: name });
 export const resumeRegistrationRequest = z.strictObject({ requestKey, invitationProof: proof.optional() });
 export const signInRequest = z.strictObject({
 	email: normalizedEmail,

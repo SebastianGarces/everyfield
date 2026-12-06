@@ -31,6 +31,8 @@ import {
 	deny,
 	finish,
 	parse,
+	pendingEmailColumn,
+	pendingEmailOf,
 	preference,
 	principalOf,
 	recover,
@@ -62,7 +64,11 @@ export interface SectionDependencies {
 export type Principal = { display_name: string; email: string; verified: boolean };
 export type SectionViewer = { authority: RequestActor; principal: Principal };
 type Viewer = { actor: Actor; principal: Principal; session: string };
-function accountValue(a: { account: typeof t.account.$inferSelect; principal: Principal }) {
+function accountValue(a: {
+	account: typeof t.account.$inferSelect;
+	principal: Principal;
+	pendingEmail: q.PendingEmailChange | null;
+}) {
 	return q.sectionResult.parse({
 		section: "account",
 		accountId: a.account.id,
@@ -73,6 +79,22 @@ function accountValue(a: { account: typeof t.account.$inferSelect; principal: Pr
 			? { status: "available", avatar: { accountId: a.account.id, versionId: a.account.avatar_object_id } }
 			: { status: "absent" },
 		personalTimezone: preference(a.account),
+		pendingEmail: a.pendingEmail,
+	});
+}
+export function readSignupAccount(db: Reader, session: string, principal: Principal) {
+	return recover(async () => {
+		const [account] = await db
+			.select()
+			.from(t.account)
+			.where(
+				and(
+					sql`${t.account.id}=(SELECT i.account_id FROM live_session(${session}::uuid) i WHERE i.registration_state='pending_domain')`,
+					sql`NOT EXISTS(SELECT FROM lifecycle_witness w WHERE w.kind='account' AND w.opaque_subject_id=${t.account.id} AND w.state<>'cancelled')`,
+				),
+			);
+		if (!account) deny("unavailable");
+		return { status: "ok" as const, value: accountValue({ account, principal, pendingEmail: null }) };
 	});
 }
 function live(v: Viewer, owner: Owner) {
@@ -133,12 +155,16 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 		const owner = v.actor.context.owner;
 		switch (r.section) {
 			case "account": {
-				const [account] = await db
-					.select()
+				const [row] = await db
+					.select({ account: t.account, pending: pendingEmailColumn(sql`${t.account.id}`) })
 					.from(t.account)
 					.where(and(eq(t.account.id, v.actor.accountId), live(v, own(v))));
-				if (!account) deny("unavailable");
-				return accountValue({ account, principal: v.principal });
+				if (!row) deny("unavailable");
+				return accountValue({
+					account: row.account,
+					principal: v.principal,
+					pendingEmail: pendingEmailOf(row.pending),
+				});
 			}
 			case "notifications":
 				return (await notifications(db, deps, v)).result;
@@ -261,6 +287,10 @@ export function sectionOperations(deps: SectionDependencies): Operations {
 					...a,
 					account: { ...a.account, revision: changed ? nextRevision(a.account.revision) : a.account.revision },
 					principal: { ...a.principal, display_name: i.name },
+					pendingEmail: pendingEmailOf(
+						(await tx.execute(sql`SELECT ${pendingEmailColumn(sql`${a.account.id}::uuid`)} AS pending`)).rows[0]
+							?.pending,
+					),
 				});
 				break;
 			}

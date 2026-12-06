@@ -150,7 +150,7 @@ After the first week, an optional prompt can be dismissed for this person in eve
 
 #### overview.home#up-next
 
-Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry.
+Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry. Saved for later opens to read and add.
 
 - Operations: tasks.readUpNext, tasks.answerUpNext, tasks.dismissPhaseReady
 - Catalog: TSK-010
@@ -207,7 +207,7 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Close Catch up\")"
 
 #### overview.catch-up#intro
 
-For a church plant that started partway through, Up next opens with a Catch up intro card until Not now or Close Catch up; after that a Catch up on earlier phases link stays at the bottom. A plant that started at its first phase and never skipped one sees neither.
+For a church plant that started partway through, Up next opens with a Catch up intro card until Not now, Close Catch up or a first answer in Catch up; after that a Catch up on earlier phases link stays at the bottom. A plant that started at its first phase and never skipped one sees neither.
 
 - Operations: tasks.readUpNext, tasks.dismissCatchUp
 - Catalog: TSK-010
@@ -215,6 +215,7 @@ For a church plant that started partway through, Up next opens with a Catch up i
 - Test: `tests/unit/overview/catch-up.test.mts`: `Up next shows the Catch up intro once, and Not now leaves the permanent link`
 - Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 Not now hides the intro for every Owner and Admin, writes no task or answer, and Catch up stays reachable`
 - Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 a plant that started at its first phase and moved one phase at a time has no Catch up`
+- Test: `tests/integration/tasks/catch-up.test.mts`: `AC:TARGET-TSK-010 marking or adding one step in Catch up hides the Starting partway intro for good, and the Catch up link stays`
 
 #### overview.catch-up#bulk-answer
 

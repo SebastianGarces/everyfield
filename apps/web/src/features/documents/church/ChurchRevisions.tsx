@@ -2,11 +2,13 @@
 
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { Alert, Button } from "@everyfield/ui/controls";
-import { LocalTime, Tag } from "@everyfield/ui/display";
+import { churchTime } from "@everyfield/contracts/common";
+import { Tag } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
 import { useState } from "react";
 import { FORMAT_LABEL } from "../model.ts";
 import type { RevisionRow } from "./server.ts";
+import { useChurchZone } from "../../../components/church-zone.ts";
 
 type Format = keyof typeof FORMAT_LABEL;
 
@@ -28,6 +30,7 @@ export function ChurchRevisions({
 	error: { at: number | null; message: string } | null;
 	onDownload: (at: number, format: Format) => void;
 }) {
+	const zone = useChurchZone();
 	const [all, setAll] = useState(false);
 	const shown = all ? revisions : revisions.slice(0, FIRST_SHOWN);
 	return (
@@ -55,8 +58,11 @@ export function ChurchRevisions({
 									{r.number === current ? <Tag>Current</Tag> : null}
 								</span>
 								<span className="text-sm text-text-3 wrap-anywhere">
-									Saved <LocalTime iso={r.recordedAt} className="tabular-nums" /> by{" "}
-									<span className="text-text-2">{r.savedBy ?? "A former member"}</span>
+									Saved{" "}
+									<time dateTime={r.recordedAt} className="tabular-nums">
+										{churchTime(r.recordedAt, zone)}
+									</time>{" "}
+									by <span className="text-text-2">{r.savedBy ?? "A former member"}</span>
 								</span>
 							</div>
 							<div className="flex flex-none flex-wrap items-center gap-2">

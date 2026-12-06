@@ -15,6 +15,7 @@ const recorded =
 		return value;
 	};
 let seat: object | null = null;
+let parsed: object = { kind: "entry", entry: { kind: "discovery" } };
 class Redirected extends Error {}
 
 mock.module(pathToFileURL(web.resolve("next/navigation")).href, {
@@ -43,13 +44,15 @@ mock.module(at("features/organizations/mount.ts"), {
 	namedExports: { viewerOf: recorded("viewerOf", { kind: "signed_out" }), namesFor: recorded("namesFor", {}) },
 });
 mock.module(at("features/onboarding/port.ts"), {
-	namedExports: { parseEntry: () => ({ kind: "entry", entry: { kind: "discovery" } }) },
+	namedExports: { parseEntry: () => parsed },
 });
 mock.module(at("features/onboarding/foundations.ts"), { namedExports: { FOUNDATION_ARTICLES: [] } });
 mock.module(at("features/onboarding/model.ts"), {
 	namedExports: { parseStep: () => null, initialState: () => ({}), addressStep: () => null },
 });
 mock.module(at("features/onboarding/RealOnboarding.tsx"), { namedExports: { RealOnboarding: () => null } });
+const OrganizationName = () => null;
+mock.module(at("features/onboarding/OrganizationName.tsx"), { namedExports: { OrganizationName } });
 const { OnboardingPage } = await import("../../../apps/web/src/features/onboarding/routes.tsx");
 const open = (search: Record<string, string> = {}) => {
 	log.length = 0;
@@ -69,4 +72,15 @@ test("INV-onboarding: an organization seat that opens onboarding goes to the org
 
 	await open({ start: "church" });
 	assert.deepEqual(log, ["onboardingEntry", "viewerOf"]);
+});
+
+test("ONB-68: a confirmed organization account with no stored name opening onboarding is asked for its organization name, not sent to church setup or provisioned", async () => {
+	seat = null;
+	parsed = { kind: "organization_name", organization: "network" };
+	const page = await open({ step: "church" });
+	assert.deepEqual(log, ["onboardingEntry"]);
+	assert.deepEqual(
+		{ type: page.type, props: page.props },
+		{ type: OrganizationName, props: { organization: "network" } },
+	);
 });

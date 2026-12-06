@@ -34,6 +34,7 @@ const plan = (today: string, targetDate: string): Plan =>
 	launchPlan.parse({
 		today,
 		timeZone: "America/Chicago",
+		phase: 4,
 		launch: { status: "scheduled", targetDate, revision: "2" },
 		path: { kind: "launch_sunday" },
 		revision: "2",

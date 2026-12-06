@@ -619,11 +619,10 @@
 					"Open Seats"
 				],
 				"ordinary": [
-					"Saved. Hope Fellowship is updated.",
+					"Saved. The invitation to maya@example.test is created. Its email is sending.",
 					"Invite someone",
 					"Invitation: maya@example.test",
 					"Role: Member",
-					"Everyfield emails maya@example.test a link to join as a Member. It works for 30 days.",
 					"Open Seats"
 				]
 			}
@@ -649,10 +648,9 @@
 					"Open Seats"
 				],
 				"ordinary": [
-					"Saved. jordan@example.test is updated.",
+					"Saved. jordan@example.test has a new link. Its email is sending.",
 					"Resend an invitation",
-					"Invitation: Waiting to Sent again",
-					"Everyfield emails jordan@example.test a new link. The earlier link stops working.",
+					"Invitation: Waiting to New link",
 					"Open Seats"
 				]
 			}

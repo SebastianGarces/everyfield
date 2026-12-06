@@ -193,7 +193,7 @@ describe("INV-doc-engine: api engine", () => {
 		);
 	});
 
-	test("AC:DOC-010 only DM Serif Display, DM Sans and EF Figures are embedded, from committed files", async () => {
+	test("AC:DOC-010 Latin text embeds only DM Serif Display, DM Sans and EF Figures, from committed files", async () => {
 		for (const entry of pdfs) {
 			const out = await renderTemplatePdf(entry, FULL, sampleKit());
 			const doc = await PDFDocument.load(out.bytes, { updateMetadata: false });
@@ -208,7 +208,7 @@ describe("INV-doc-engine: api engine", () => {
 				assert.match(name, /^(DMSans|DMSerifDisplay|EFFigures)(-[A-Za-z]+)?$/, `${entry.id}: ${name}`);
 			assert.ok(names.size >= 2, entry.id);
 		}
-		assert.equal(fontDigests().length, 9);
+		assert.equal(fontDigests().length, 13);
 	});
 
 	test("AC:DOC-002 the same inputs give the same SHA-256 in two separate Node processes", () => {

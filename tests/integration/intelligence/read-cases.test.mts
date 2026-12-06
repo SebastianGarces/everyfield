@@ -505,7 +505,7 @@ test("AC:PI-CASE-025 cold start: a quiet new plant reads not generated, a plant 
 	assert.equal(state(q), k.expected.result.Q);
 	assert.equal(coldStartTitle(q.newest).title, "Your first assessment is on its way");
 	assert.equal(state(r) === r0.id ? "R0" : state(r), k.expected.result.R_result);
-	assert.deepEqual(r.newest, { state: "failed", retryAt: null, grounding: "grounded" });
+	assert.deepEqual(r.newest, { state: "failed", retryAt: null, grounding: "grounded", cause: "output_check" });
 	assert.equal(calls - before, k.expected.result.model_calls);
 	assert.equal(
 		(

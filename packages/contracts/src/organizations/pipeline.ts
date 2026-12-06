@@ -164,6 +164,10 @@ export const pipelineHistoryEntry = z.discriminatedUnion("kind", [
 	z.strictObject({ ...historyBase, kind: z.literal("restored") }),
 	z.strictObject({ ...historyBase, kind: z.literal("review_sent"), reviewer: z.string().nullable() }),
 	z.strictObject({ ...historyBase, kind: z.literal("review_withdrawn") }),
+	z.strictObject({ ...historyBase, kind: z.literal("residency_invited") }),
+	z.strictObject({ ...historyBase, kind: z.literal("residency_revoked") }),
+	z.strictObject({ ...historyBase, kind: z.literal("residency_linked") }),
+	z.strictObject({ ...historyBase, kind: z.literal("residency_left") }),
 ]);
 export const pipelineNote = z.discriminatedUnion("state", [
 	z.strictObject({
@@ -217,6 +221,7 @@ export const residencyLinkStatus = z.discriminatedUnion("status", [
 		revision,
 		recipientEmail: z.string(),
 		sentOn: localDate,
+		expiresOn: localDate,
 	}),
 ]);
 

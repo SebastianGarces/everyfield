@@ -302,6 +302,18 @@ test("AC:TARGET-TSK-010 Not now hides the intro for every Owner and Admin, write
 	assert.equal((await listed(c.owner)).length, 3);
 });
 
+test("AC:TARGET-TSK-010 marking or adding one step in Catch up hides the Starting partway intro for good, and the Catch up link stays", async () => {
+	const marked = await declaredAt3();
+	assert.deepEqual((await upNext(marked.owner)).catchUp, { intro: true }, "never opened, so the intro still shows");
+	ok(await answer(marked.owner, keysOf(0).slice(0, 1), "done"));
+	assert.deepEqual((await upNext(marked.owner)).catchUp, { intro: false });
+	assert.deepEqual((await upNext(marked.admin)).catchUp, { intro: false }, "a fresh read by anyone else agrees");
+	const added = await declaredAt3();
+	ok(await answer(added.owner, keysOf(1).slice(0, 1), "add"));
+	assert.deepEqual((await upNext(added.owner)).catchUp, { intro: false });
+	assert.ok((await listed(added.owner)).length > 0, "Catch up still has open steps to reach from the link");
+});
+
 test("AC:TARGET-TSK-010 Catch up hides an emptied phase group and is all caught up once every step is answered", async () => {
 	const c = await declaredAt3();
 	ok(await answer(c.owner, keysOf(0), "done"));
