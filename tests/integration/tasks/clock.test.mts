@@ -785,3 +785,48 @@ test("AC:TARGET-TSK-018 an entered time in the spring gap or the autumn fold nee
 		[w.member.id, "task_overdue", "2026-10-20T20:00:00Z", "pending"],
 	]);
 });
+
+test("AC:TARGET-TSK-007 a zone change keeps a repeating timed task at its clock time, moves its pending reminders with it and lists it in the preview, while a one-time deadline keeps its moment", async () => {
+	await w.at(NOW);
+	const [plant] = await w.rows<{ zone: string }>(sql`SELECT timezone AS zone FROM plant WHERE id=${w.plant.id}`);
+	if (plant!.zone !== "America/Chicago") await changeZone("America/Chicago");
+	const due = { kind: "resolved_instant", local: "2026-10-20T09:00:00" };
+	const weekly = await w.create(w.adminActor, { title: "Weekly staff call", assigneeIds: [w.member.id], due });
+	const task = ok(
+		await w.command(w.adminActor, "configureRecurrence", weekly, { rule: { frequency: "weekly", until: null } }),
+	).task;
+	const once = await w.create(w.adminActor, { title: "One call", due });
+	assert.deepEqual(await w.live(task.id), [
+		[w.member.id, "task_due", "2026-10-20T14:00:00Z", "pending"],
+		[w.member.id, "task_overdue", "2026-10-21T14:00:00Z", "pending"],
+	]);
+	const preview = await changeZone("America/New_York");
+	assert.deepEqual(
+		preview.tasks.filter((r) => r.id === task.id),
+		[{ id: task.id, before: "2026-10-20T14:00:00.000Z", after: "2026-10-20T13:00:00.000Z" }],
+	);
+	assert.deepEqual(
+		preview.kept.filter((k) => k.id === task.id || k.id === once.id).map((k) => [k.id, k.at]),
+		[[once.id, "2026-10-20T14:00:00.000Z"]],
+	);
+	const open = await get(task.id);
+	assert.deepEqual(open.due, {
+		kind: "resolved_instant",
+		local: "2026-10-20T09:00:00",
+		zone: "America/New_York",
+		instant: "2026-10-20T13:00:00.000Z",
+		offsetSeconds: -14400,
+	});
+	const fixed = (await get(once.id)).due;
+	assert.deepEqual(fixed.kind === "resolved_instant" && [fixed.local, fixed.instant], [
+		"2026-10-20T10:00:00",
+		"2026-10-20T14:00:00.000Z",
+	]);
+	assert.deepEqual(await w.live(task.id), [
+		[w.member.id, "task_due", "2026-10-20T13:00:00Z", "pending"],
+		[w.member.id, "task_overdue", "2026-10-21T13:00:00Z", "pending"],
+	]);
+	const done = ok(await completion(open));
+	assert.equal(done.successor?.due.kind === "resolved_instant" && done.successor.due.local, "2026-10-27T09:00:00");
+	await changeZone("America/Chicago");
+});

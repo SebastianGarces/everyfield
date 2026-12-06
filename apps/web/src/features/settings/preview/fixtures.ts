@@ -592,6 +592,7 @@ export function createFixturePort(
 				oldZone: row.values.timeZone,
 				newZone: request.timeZone,
 				meetings: [],
+				tasks: [],
 				digests: slots(2, 4 * day),
 				reminders: slots(2, day),
 				kept: (["meeting", "meeting", "message", "task"] as const).map((kind, i) => ({

@@ -74,13 +74,17 @@ const datedTasks = (tx: Tx, plant: string, gate: SQL = sql`true`) =>
 const datedTask = z.object({ id: z.string(), date: z.string().nullable(), revision: z.string() });
 const utc = (column: SQL) => sql`to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 const keptList = (rows: SQL) => sql`(SELECT coalesce(jsonb_agg(to_jsonb(k) ORDER BY k.at,k.id),'[]') FROM (${rows}) k)`;
+const openTimed = (plant: string) =>
+	sql`t.plant_id=${plant}::uuid AND t.due_kind='timed' AND t.deleted_at IS NULL AND t.status NOT IN ('complete','no_longer_needed')`;
+const liveSeries = sql`EXISTS(SELECT FROM recurrence r WHERE r.id=t.series_id AND r.plant_id=t.plant_id AND r.stopped_at IS NULL)`;
 const keptSources = (plant: string, asOf: SQL, gate: SQL = sql`true`) =>
 	sql`jsonb_build_object(
 		'meetings',${keptList(sql`SELECT m.id,${utc(sql`m.starts_at`)} AS at,m.revision::text AS revision FROM meeting m
 			WHERE m.plant_id=${plant}::uuid AND m.retired_at IS NULL AND m.status<>'completed' AND m.starts_at>${asOf} AND ${gate} FOR SHARE`)},
 		'tasks',${keptList(sql`SELECT t.id,${utc(sql`t.due_at`)} AS at,t.revision::text AS revision FROM task t
-			WHERE t.plant_id=${plant}::uuid AND t.due_kind='timed' AND t.deleted_at IS NULL
-				AND t.status NOT IN ('complete','no_longer_needed') AND ${gate} FOR SHARE`)},
+			WHERE ${openTimed(plant)} AND NOT ${liveSeries} AND ${gate} FOR SHARE`)},
+		'slots',${keptList(sql`SELECT t.id,${utc(sql`t.due_at`)} AS at,t.due_date::text AS date,t.due_time::text AS time,
+			t.revision::text AS revision FROM task t WHERE ${openTimed(plant)} AND ${liveSeries} AND ${gate} FOR SHARE`)},
 		'messages',${keptList(sql`SELECT m.communication_id AS id,${utc(sql`min(m.scheduled_at)`)} AS at FROM mail m
 			WHERE m.tenant_id=${plant}::uuid AND m.purpose='communication' AND m.state='scheduled' AND m.communication_id IS NOT NULL
 				AND m.scheduled_at>${asOf} AND ${gate} GROUP BY m.communication_id`)})`;
@@ -89,6 +93,7 @@ const keptSet = z.object({
 	meetings: z.array(keptRow),
 	tasks: z.array(keptRow),
 	messages: z.array(keptRow.omit({ revision: true })),
+	slots: z.array(keptRow.extend({ date: z.string(), time: z.string() })),
 });
 type Kept = z.infer<typeof keptSet>;
 const reminderDays = (due: string) =>
@@ -96,6 +101,19 @@ const reminderDays = (due: string) =>
 		["due", due],
 		["overdue", addCivilDays(localDate.parse(due), 1)],
 	] as const;
+function movedSlots(zone: string, held: Kept) {
+	return held.slots.map((row) => {
+		const r = resolveCalendar(
+			localDateTime.parse(`${row.date}T${row.time.slice(0, 8)}`),
+			timeZone.parse(zone),
+			"automatic",
+		);
+		if (r.kind !== "resolved") throw Error("automatic_calendar_unresolved");
+		const after = new Date(r.occurrence.instant).toISOString();
+		const wall = new Date(Date.parse(after) + r.occurrence.offsetSeconds * 1000).toISOString();
+		return { id: row.id, before: row.at, after, date: wall.slice(0, 10), time: wall.slice(11, 19), resolved: r };
+	});
+}
 function schedule(
 	plant: typeof t.plant.$inferSelect,
 	zone: string,
@@ -136,6 +154,12 @@ function schedule(
 			}
 		}
 	}
+	const slots = [];
+	for (const move of movedSlots(zone, held)) {
+		if (move.before === move.after) continue;
+		disclose(move.resolved);
+		if (slots.length < 100) slots.push({ id: move.id, before: move.before, after: move.after });
+	}
 	const kept = (
 		[
 			["meeting", held.meetings],
@@ -143,7 +167,7 @@ function schedule(
 			["message", held.messages],
 		] as const
 	).flatMap(([kind, rows]) => rows.slice(0, 100).map((r) => ({ id: r.id, kind, at: r.at })));
-	const many = [held.meetings, held.tasks, held.messages].some((rows) => rows.length > 100);
+	const many = [held.meetings, held.tasks, held.messages, held.slots].some((rows) => rows.length > 100);
 	const bounded = (tasks.length > 50 || many || plant.digest_cadence !== "off") && zone !== plant.timezone;
 	if (bounded) warnings.add("more_results");
 	return {
@@ -151,6 +175,7 @@ function schedule(
 			tasks,
 			meetings: held.meetings,
 			timed: held.tasks,
+			slots: held.slots,
 			plant: {
 				revision: plant.revision,
 				timeZone: plant.timezone,
@@ -160,6 +185,7 @@ function schedule(
 			},
 		}),
 		meetings: [],
+		tasks: zone === plant.timezone ? [] : slots,
 		reminders,
 		digests,
 		kept: zone === plant.timezone ? [] : kept,
@@ -188,7 +214,7 @@ function movedReminders(plant: string, zone: string, at: string, tasks: z.infer<
 			JOIN mail m ON m.notice_id=n.id WHERE j.id=m.job_id AND j.state='ready'`,
 	];
 }
-function relabeled(plant: string, zone: string, held: Kept): SQL[] {
+function relabeled(plant: string, zone: string, asOf: string, held: Kept): SQL[] {
 	const at = (column: string) => sql`(${sql.identifier(column)} AT TIME ZONE ${zone})`;
 	const move = (name: "meeting" | "task", rows: { id: string }[], wall: SQL): SQL[] =>
 		rows.length
@@ -200,6 +226,23 @@ function relabeled(plant: string, zone: string, held: Kept): SQL[] {
 	return [
 		...move("meeting", held.meetings, sql`local_date=${at("starts_at")}::date,local_time=${at("starts_at")}::time`),
 		...move("task", held.tasks, sql`due_date=${at("due_at")}::date,due_time=${at("due_at")}::time`),
+		...movedSlotRows(plant, zone, asOf, held),
+	];
+}
+function movedSlotRows(plant: string, zone: string, asOf: string, held: Kept): SQL[] {
+	const moves = movedSlots(zone, held).map(({ id, before, after, date, time }) => ({ id, before, after, date, time }));
+	if (!moves.length) return [];
+	const rows = sql`FROM jsonb_to_recordset(${JSON.stringify(moves)}::jsonb) s(id uuid,before timestamptz,after timestamptz,date date,time time)`;
+	const pending = sql`n.tenant_id=${plant}::uuid AND n.source_record_id=s.id AND n.purpose='task_due'
+		AND n.cancelled_at IS NULL AND n.eligible_at>${asOf}::timestamptz
+		AND NOT EXISTS(SELECT FROM mail d WHERE d.notice_id=n.id AND d.state IN ('dispatched','unknown','accepted','scheduled','sent'))`;
+	return [
+		sql`UPDATE task t SET timezone=${zone},due_date=s.date,due_time=s.time,due_at=s.after ${rows}
+			WHERE t.plant_id=${plant}::uuid AND t.id=s.id`,
+		sql`UPDATE job j SET eligible_at=n.eligible_at+(s.after-s.before),revision=j.revision+1 ${rows} JOIN notice n ON ${pending}
+			JOIN mail m ON m.notice_id=n.id WHERE j.id=m.job_id AND j.state='ready'`,
+		sql`UPDATE notice n SET eligible_at=n.eligible_at+(s.after-s.before),timezone=${zone},revision=n.revision+1 ${rows}
+			WHERE ${pending}`,
 	];
 }
 async function readClock(tx: Tx, id: string, clock?: Clock) {
@@ -249,6 +292,7 @@ export function timezoneOperations(
 					oldZone: a.plant.timezone,
 					newZone,
 					meetings: plan.meetings,
+					tasks: plan.tasks,
 					reminders: plan.reminders,
 					digests: plan.digests,
 					kept: plan.kept,
@@ -323,7 +367,7 @@ export function timezoneOperations(
 							.set({ timezone: zone, revision: next, material_revision: sql`${t.plant.material_revision}+1` })
 							.where(eq(t.plant.id, a.plant.id)),
 						...movedReminders(a.plant.id, zone, at.toISOString(), dated),
-						...relabeled(a.plant.id, zone, held),
+						...relabeled(a.plant.id, zone, at.toISOString(), held),
 					);
 					replanIntentId = await effects.replan(s, {
 						owner: v.input.plant,

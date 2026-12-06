@@ -1,5 +1,5 @@
 "use client";
-import { counted, lost, zoneAbbr } from "@everyfield/contracts/common";
+import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import { Mail01Icon } from "@hugeicons/core-free-icons";
@@ -9,7 +9,7 @@ import { useViewerNow } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
 import { useChurchZone } from "../../components/church-zone.ts";
 import { currentAddress } from "../../components/location.ts";
-import { instantOfInput } from "../../components/time.ts";
+import { instantOfInput, zonedFieldLabel } from "../../components/time.ts";
 import { createRead, useRead } from "../../components/read.tsx";
 import { useLocalStore, useStore } from "../../components/store.ts";
 import {
@@ -384,7 +384,7 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 			{(held && state !== "held") || state === "not_scheduled" ? (
 				<div className="flex flex-wrap items-end gap-3">
 					<Field
-						label={`Change send time (${zoneAbbr(zone, new Date(now ?? 0))})`}
+						label={zonedFieldLabel("Change send time", zone, now)}
 						hint="In church time, from now through the next 30 days."
 						error={error}
 					>

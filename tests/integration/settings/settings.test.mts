@@ -3003,6 +3003,7 @@ test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every 
 		oldZone: "America/Chicago",
 		newZone: "Pacific/Auckland",
 		meetings: [],
+		tasks: [],
 		digests: [
 			{ id: c.p.id, before: "2026-10-18T21:00:00.000Z", after: "2026-10-18T03:00:00.000Z" },
 			{ id: c.p.id, before: "2026-10-25T21:00:00.000Z", after: "2026-10-25T03:00:00.000Z" },

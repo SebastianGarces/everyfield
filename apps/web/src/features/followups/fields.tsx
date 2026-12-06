@@ -1,10 +1,9 @@
 "use client";
 
 import { Checkbox, Field, Input, Radio, RadioGroup, SegmentedControl, Select, Textarea } from "@everyfield/ui/controls";
-import { zoneAbbr } from "@everyfield/contracts/common";
 import { cn, useViewerNow } from "@everyfield/ui/foundations";
 import { useChurchZone } from "../../components/church-zone.ts";
-import { localInputAt } from "../../components/time.ts";
+import { localInputAt, zonedFieldLabel } from "../../components/time.ts";
 import { useId } from "react";
 import {
 	CHANNEL_LABEL,
@@ -188,7 +187,7 @@ function WhenField({
 				) : null}
 			</div>
 			{draft.when === "earlier" ? (
-				<Field label={`Date and time (${zoneAbbr(zone, new Date(now ?? 0))})`} error={errors.at} className="mt-2">
+				<Field label={zonedFieldLabel("Date and time", zone, now)} error={errors.at} className="mt-2">
 					<Input
 						type="datetime-local"
 						value={draft.at}

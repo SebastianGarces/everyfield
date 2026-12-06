@@ -14,11 +14,10 @@ import {
 	MenuTrigger,
 	Select,
 } from "@everyfield/ui/controls";
-import { zoneAbbr } from "@everyfield/contracts/common";
 import { useViewerNow } from "@everyfield/ui/foundations";
 import { useState } from "react";
 import { useChurchZone } from "../../components/church-zone.ts";
-import { instantOfInput } from "../../components/time.ts";
+import { instantOfInput, zonedFieldLabel } from "../../components/time.ts";
 import { PreviewStage } from "./EmailFrame.tsx";
 import { MailingAddressPrompt } from "./MailingAddressPrompt.tsx";
 import { textToBody } from "./body.ts";
@@ -258,7 +257,7 @@ export function ReviewStep({
 				{picking ? (
 					<div className="flex flex-col gap-3">
 						<Field
-							label={`Send time (${zoneAbbr(churchZone, new Date(now ?? 0))})`}
+							label={zonedFieldLabel("Send time", churchZone, now)}
 							hint="In church time, from now through the next 30 days."
 							error={customError}
 						>

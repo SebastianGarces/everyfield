@@ -53,6 +53,7 @@ export const plantTimezonePreview = z
 		oldZone: timeZone,
 		newZone: timeZone,
 		meetings: z.array(changedInstant).max(100),
+		tasks: z.array(changedInstant).max(100),
 		digests: z.array(changedInstant).max(100),
 		reminders: z.array(changedInstant).max(100),
 		kept: z.array(keptInstant).max(300),

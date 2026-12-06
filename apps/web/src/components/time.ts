@@ -1,4 +1,7 @@
-import { localDateTime, resolveCalendar, timeZone } from "@everyfield/contracts/common";
+import { localDateTime, resolveCalendar, timeZone, zoneAbbr } from "@everyfield/contracts/common";
+
+export const zonedFieldLabel = (label: string, zone: string, now: number | null) =>
+	`${label} (${zoneAbbr(zone, new Date(now ?? 0))})`;
 
 const zoneCache = new Map<string, string>();
 
