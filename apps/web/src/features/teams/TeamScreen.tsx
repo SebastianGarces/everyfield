@@ -918,12 +918,7 @@ function RoleSlot({
 	onLeave: (r: Role) => void;
 }) {
 	const pending = r.id.startsWith("pending-");
-	const detail = [
-		r.occupantName ?? "Open",
-		r.timeCommitment,
-		r.occupantPersonId ? null : r.desiredSkills,
-		r.responsibilityKey ? `Playbook: ${playbookLabel(r.responsibilityKey)}` : null,
-	]
+	const detail = [r.occupantName ?? "Open", r.timeCommitment, r.occupantPersonId ? null : r.desiredSkills]
 		.filter(Boolean)
 		.join(" · ");
 	return (
@@ -953,6 +948,9 @@ function RoleSlot({
 					) : null}
 				</p>
 				<p className="truncate text-sm text-text-3">{detail}</p>
+				{r.responsibilityKey ? (
+					<p className="text-sm text-text-3">Playbook: {playbookLabel(r.responsibilityKey)}</p>
+				) : null}
 			</div>
 			{pending ? <Spinner size={16} /> : null}
 			{can && !pending && !r.occupantPersonId ? (
