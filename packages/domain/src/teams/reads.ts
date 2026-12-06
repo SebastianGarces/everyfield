@@ -302,7 +302,7 @@ export const teamsReader = {
 						'id', r.id, 'teamId', r.team_id, 'revision', r.revision::text, 'name', r.name,
 						'description', r.description, 'leadership', r.leadership, 'timeCommitment', r.time_commitment,
 						'desiredSkills', r.desired_skills, 'templateKey', r.template_key,
-	'responsibilityKey', r.responsibility_key, 'retired', (r.retired_at IS NOT NULL),
+						'responsibilityKey', r.responsibility_key, 'retired', (r.retired_at IS NOT NULL),
 						'occupantPersonId', holder.person_id, 'occupantName', holder.name
 					) ORDER BY r.sort_order, r.id)
 					FROM team_role r

@@ -918,9 +918,7 @@ function RoleSlot({
 	onLeave: (r: Role) => void;
 }) {
 	const pending = r.id.startsWith("pending-");
-	const detail = [r.occupantName ?? "Open", r.timeCommitment, r.occupantPersonId ? null : r.desiredSkills]
-		.filter(Boolean)
-		.join(" · ");
+	const detail = [r.occupantName ?? "Open", r.timeCommitment].filter(Boolean).join(" · ");
 	return (
 		<div
 			aria-busy={pending || undefined}
@@ -947,7 +945,10 @@ function RoleSlot({
 						</>
 					) : null}
 				</p>
-				<p className="truncate text-sm text-text-3">{detail}</p>
+				<p className="truncate text-sm text-text-3">
+					{detail}
+					{!r.occupantPersonId && r.desiredSkills ? ` · ${r.desiredSkills}` : ""}
+				</p>
 				{r.responsibilityKey ? (
 					<p className="text-sm text-text-3">Playbook: {playbookLabel(r.responsibilityKey)}</p>
 				) : null}
