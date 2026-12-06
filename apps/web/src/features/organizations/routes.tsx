@@ -1,11 +1,13 @@
 import { signIn } from "@/server/sign-in";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { viewerZone, ZONE_COOKIE } from "../../components/viewer-zone";
 import { Card } from "@everyfield/ui/controls";
 import { NotAvailable } from "../access/AccessStates";
 import {
 	idsIn,
 	namesFor,
-	pendingFor,
+	readSentInvitations,
 	query,
 	readHistory,
 	readDiscoverySharing,
@@ -20,7 +22,7 @@ import {
 	viewerOf,
 } from "./mount";
 import { pipelineAggregateAccessRequest } from "@everyfield/contracts/organizations";
-import { receivedIds } from "./connection-reads";
+import { receivedIds, withdrawnIds } from "./connection-reads";
 import { RealRespond } from "./RealRespond";
 import { RealSharing, type SharingPageData } from "./RealSharing";
 import { sharingPrompts } from "../wiki/prompts.ts";
@@ -41,6 +43,7 @@ export async function SharingPage() {
 	if (who.kind !== "viewer") return refused;
 	const { mount: m, viewer } = who;
 	const listed = viewer.kind !== "account";
+	const deviceZone = viewerZone((await cookies()).get(ZONE_COOKIE)?.value) ?? "UTC";
 	const [
 		residencies,
 		facts,
@@ -48,7 +51,7 @@ export async function SharingPage() {
 		pipeline,
 		aggregate,
 		history,
-		pending,
+		sent,
 		received,
 		sharing,
 		discovery,
@@ -56,7 +59,7 @@ export async function SharingPage() {
 		prompts,
 	] = await Promise.all([
 		ownResidencyLinks(),
-		listed ? subjectFacts(m.db, viewer) : { revision: "0", zone: "UTC" },
+		listed ? subjectFacts(m.db, viewer, deviceZone) : { revision: "0", zone: deviceZone },
 		viewer.canManage ? targetsFor(m.db, viewer, new Set()) : Promise.resolve([]),
 		readPipelineConsents(m.db, who.authority),
 		viewer.kind === "sending_network" && viewer.selected.kind === "organization"
@@ -70,7 +73,7 @@ export async function SharingPage() {
 				)
 			: Promise.resolve(null),
 		listed ? readHistory(m.db, who.authority, scopeOf(viewer)) : null,
-		listed ? pendingFor(m.db, viewer) : [],
+		listed ? readSentInvitations(m.db, who.authority, viewer, scopeOf(viewer)) : { pending: [], withdrawn: [] },
 		receivedFor(m, who.authority, viewer),
 		listed ? readPlantSharing(m.db, who.authority) : {},
 		listed ? readDiscoverySharing(m.db, who.authority) : {},
@@ -78,10 +81,12 @@ export async function SharingPage() {
 		viewer.kind === "plant" ? sharingPrompts(who.authority) : [],
 	]);
 	if (!listed && residencies.length === 0) return refused;
+	const { pending, withdrawn } = sent;
 	const names = await namesFor(m.db, viewer, [
 		...(history?.status === "available" ? idsIn(history) : []),
 		...pending.map((p) => p.pair.organization.id),
 		...received.flatMap(receivedIds),
+		...withdrawn.flatMap(withdrawnIds),
 	]);
 	const data: SharingPageData = {
 		kind: viewer.kind,
@@ -93,7 +98,7 @@ export async function SharingPage() {
 		pipeline,
 		aggregate: aggregate?.status === "ok" ? aggregate.value : null,
 		residencies,
-		connections: history ? { history, pending, received, sharing, discovery, foundations } : null,
+		connections: history ? { history, pending, received, sharing, discovery, foundations, withdrawn } : null,
 		prompts,
 	};
 	return <RealSharing data={data} />;

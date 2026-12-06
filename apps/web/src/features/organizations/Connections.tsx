@@ -2,7 +2,7 @@
 
 import { invitationCommandRequest } from "@everyfield/contracts/organizations";
 import { ChurchIcon, HierarchyIcon, Link01Icon, MailSend01Icon, UserIcon } from "@hugeicons/core-free-icons";
-import { Button, Card, CardIcon, Skeleton } from "@everyfield/ui/controls";
+import { Button, Card, CardIcon, ConfirmDialog, Skeleton } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
 import { useCallback, useState, type ReactNode } from "react";
 import { NotAvailable } from "../access/AccessStates";
@@ -31,6 +31,7 @@ import type {
 	Relationship,
 	Run,
 	SendInvitation,
+	Withdrawn,
 } from "./port";
 
 export type ConnectionsData = {
@@ -40,6 +41,7 @@ export type ConnectionsData = {
 	sharing: Record<string, SharingRow>;
 	discovery: Record<string, DiscoveryRow>;
 	foundations: Record<string, SharedFoundations>;
+	withdrawn: Withdrawn[];
 };
 
 export function Connections({
@@ -76,6 +78,7 @@ export function Connections({
 	answer?: AnswerReceived;
 }) {
 	const [status, setStatus] = useState("");
+	const [pendingStatus, setPendingStatus] = useState("");
 	const fetch = useCallback(() => load(), [load]);
 	const { state, reload, update, refreshing } = useLoad<ConnectionsData>(fetch, "Connections did not load", initial);
 	const changePending = (change: (p: Invitation[]) => Invitation[]) =>
@@ -135,7 +138,7 @@ export function Connections({
 					</div>
 				}
 			>
-				{({ history, pending, received, sharing, discovery, foundations }) =>
+				{({ history, pending, received, sharing, discovery, foundations, withdrawn }) =>
 					history.status === "unavailable" ? (
 						<NotAvailable scope="section" />
 					) : (
@@ -194,13 +197,20 @@ export function Connections({
 									run={run}
 									send={send}
 									onChange={(text, change) => {
-										setStatus(text);
+										setPendingStatus(text);
 										changePending(change);
+									}}
+									onWithdrawn={(text) => {
+										setPendingStatus(text);
+										reload();
 									}}
 									onStale={reload}
 									stale={refreshing}
 								/>
 							) : null}
+							<p role="status" className="mt-3 text-sm text-green-700 empty:sr-only">
+								{pendingStatus}
+							</p>
 							{canManage ? null : (
 								<p className="mt-4 text-sm text-text-3">
 									{subject
@@ -215,6 +225,7 @@ export function Connections({
 								<HistoryList
 									key={history.items.map((r) => r.id).join()}
 									first={history}
+									withdrawn={withdrawn}
 									read={readMore}
 									nameOf={nameOf}
 									zone={zone}
@@ -476,6 +487,7 @@ function PendingList({
 	run,
 	send,
 	onChange,
+	onWithdrawn,
 	onStale,
 	stale,
 }: {
@@ -486,6 +498,7 @@ function PendingList({
 	run: Run;
 	send: SendInvitation;
 	onChange: (status: string, change: (list: Invitation[]) => Invitation[]) => void;
+	onWithdrawn: (status: string) => void;
 	onStale: () => void;
 	stale: boolean;
 }) {
@@ -513,13 +526,15 @@ function PendingList({
 				(command) => send("associations.resendInvitation", command),
 				() => true,
 			);
-			if (result.ok)
+			if (result.ok) {
+				const until = formatDay(result.reply.invitation.expiresAt, zone);
 				onChange(
 					result.reply.mailDelayed
-						? `The invitation to ${name} is saved with a new link, but its email is delayed. You do not need to resend it unless it expires.`
-						: `A new link went to ${name}.`,
+						? `The invitation to ${name} is saved with a new link, but its email is delayed. It now works until ${until}. You do not need to resend it unless it expires.`
+						: `A new link went to ${name}. It now works until ${until}.`,
 					(list) => list.map((i) => (i.invitationId === id ? result.reply.invitation : i)),
 				);
+			}
 			return;
 		}
 		const result = await withdraw.run(
@@ -528,8 +543,7 @@ function PendingList({
 			(command) => run("associations.revokeInvitation", command),
 			(r) => r.status === "committed",
 		);
-		if (result.ok)
-			onChange(`The invitation to ${name} was withdrawn.`, (list) => list.filter((i) => i.invitationId !== id));
+		if (result.ok) onWithdrawn(`The invitation to ${name} was withdrawn. Its link no longer works.`);
 	};
 
 	return (
@@ -572,16 +586,24 @@ function PendingList({
 									>
 										{resend.held === slot ? "Try again" : "Resend"}
 									</Button>
-									<Button
-										variant="ghost"
-										size="sm"
-										loading={withdraw.pending === slot}
-										disabled={elsewhere || lockedTo === "resend"}
-										onClick={() => act("withdraw", invitation)}
-										aria-label={`${withdraw.held === slot ? "Try withdrawing" : "Withdraw"} the invitation to ${name}`}
-									>
-										{withdraw.held === slot ? "Try again" : "Withdraw"}
-									</Button>
+									<ConfirmDialog
+										tone="danger"
+										title={`Withdraw the invitation to ${name}?`}
+										description={`The link in the email to ${name} stops working. You can invite them again later.`}
+										confirmLabel="Withdraw invitation"
+										onConfirm={() => act("withdraw", invitation)}
+										trigger={
+											<Button
+												variant="ghost"
+												size="sm"
+												loading={withdraw.pending === slot}
+												disabled={elsewhere || lockedTo === "resend"}
+												aria-label={`${withdraw.held === slot ? "Try withdrawing" : "Withdraw"} the invitation to ${name}`}
+											>
+												{withdraw.held === slot ? "Try again" : "Withdraw"}
+											</Button>
+										}
+									/>
 								</div>
 							) : null}
 						</li>

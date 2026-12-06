@@ -12,6 +12,9 @@ import type { OrganizationSeat } from "../../server/request-context";
 import { logFailure } from "@everyfield/domain/log";
 import { readDb } from "../../server/platform/tx.ts";
 import type { Lost } from "@everyfield/contracts/common";
+import { serverConfig } from "../../server/config.ts";
+
+export const churchSettingsLink = () => `${serverConfig().IDENTITY_ORIGIN}/settings/church`;
 
 export type Loaded<T> = { status: "ok"; value: T } | { status: "missing" } | Lost;
 

@@ -33,6 +33,7 @@ export const upNext = z.strictObject({
 	phase: phaseRef,
 	steps: z.array(upNextStep).max(200),
 	later: z.int().min(0),
+	saved: z.array(upNextStep).max(200),
 	handled: z.boolean(),
 	moved: z.boolean(),
 	ready: z.strictObject({ next: phaseRef }).nullable(),

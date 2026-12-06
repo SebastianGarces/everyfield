@@ -69,6 +69,7 @@ export type PeopleQuery = {
 	classification: ClassificationValue | null;
 	commitment: CommitmentValue;
 	archived: ArchivedValue;
+	withoutLogins: boolean;
 	page: number;
 };
 const PAGE_SIZE = 24;
@@ -103,6 +104,7 @@ export function parseQuery(params: Params): PeopleQuery {
 				: null,
 		commitment: pick(COMMITMENTS, params.get("commitment"), "any"),
 		archived: pick(ARCHIVED, params.get("retired"), "exclude"),
+		withoutLogins: params.get("logins") === "exclude",
 		page: Number.isInteger(page) && page > 1 ? Math.min(page, MAX_PAGE) : 1,
 	};
 }
@@ -117,6 +119,7 @@ export function querySearch(q: PeopleQuery): string {
 	if (q.classification) out.set("adult", q.classification);
 	if (q.commitment !== "any") out.set("commitment", q.commitment);
 	if (q.archived !== "exclude") out.set("retired", q.archived);
+	if (q.withoutLogins) out.set("logins", "exclude");
 	if (q.view !== "pipeline" && q.page > 1) out.set("page", String(q.page));
 	const s = out.toString();
 	return s ? `?${s}` : "";
@@ -134,6 +137,7 @@ export function listRequest(q: PeopleQuery): Record<string, unknown> {
 		...(q.classification ? { adultClassification: q.classification } : {}),
 		commitment: q.commitment,
 		archived: q.view === "pipeline" ? "exclude" : q.archived,
+		...(q.withoutLogins ? { teamLogin: false } : {}),
 		page: q.view === "pipeline" ? 1 : q.page,
 	};
 }
@@ -152,7 +156,8 @@ export function isFiltered(q: PeopleQuery): boolean {
 		q.tags.length > 0 ||
 		q.classification !== null ||
 		q.commitment !== "any" ||
-		q.archived !== "exclude"
+		q.archived !== "exclude" ||
+		q.withoutLogins
 	);
 }
 export function pairsToReview(pairs: { items: readonly unknown[]; completeness: "complete" | "partial" } | null) {

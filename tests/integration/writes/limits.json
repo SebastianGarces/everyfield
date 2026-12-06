@@ -685,7 +685,7 @@
 		"limit": 5
 	},
 	"identity.handle:verify-email": {
-		"limit": 2
+		"limit": 3
 	},
 	"invitations.accept": {
 		"limit": 10,

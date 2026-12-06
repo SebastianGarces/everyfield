@@ -737,7 +737,7 @@ test("AC:DEL58-004 the purge of a login removes its own document and keeps the c
 			),
 		);
 		return {
-			archived: archivedText(read.archived?.at ?? assert.fail("not archived"), read.archived?.by ?? null),
+			archived: archivedText(read.archived?.at ?? assert.fail("not archived"), read.archived?.by ?? null, "UTC"),
 			exports: exports.map((x) => [x.id, x.creatorName]),
 			native: ok(await documentsWriter.read(db, reader, { documentId: churchDoc })).title,
 			message: await one(sql`SELECT subject FROM communication WHERE id=${message}`),

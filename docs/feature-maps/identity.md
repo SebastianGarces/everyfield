@@ -44,7 +44,12 @@ flowchart LR
   s5["identity.verify-email<br/>/verify-email"]
   s5_link0 --> s5
   s5 -.- s5_st0(("no-token"))
+  s5 -.- s5_st1(("already-confirmed (manual)"))
+  s5 -.- s5_st2(("expired-resend (manual)"))
+  s5 -.- s5_st3(("unreadable (manual)"))
   s5 --- s5_b0["verify<br/>tests"]
+  s5 --- s5_b1["used-link<br/>tests"]
+  s5 --- s5_b2["expired-link<br/>tests"]
   s6["identity.invitation<br/>/invitation"]
   s6_link0 --> s6
   s6 -.- s6_st0(("no-proof"))
@@ -320,7 +325,7 @@ A real reset consumes one proof, refuses an expired or used one and signs out ev
 
 ### identity.verify-email
 
-Confirm an email address from the emailed link.
+Confirm an email address from the emailed link. A link works once: opened again after the address is confirmed it says so, and an expired link offers to send a new one.
 
 - Routes: `/verify-email`
 - Personas: `visitor` write
@@ -340,6 +345,10 @@ agent-browser wait --load networkidle
 agent-browser find role heading text --name "This link is incomplete" --exact
 ```
 
+- **already-confirmed**: heading "Already confirmed"; link "Sign in". Not scripted: open a confirmation link again after it confirmed the address (the same link a second time, or an older link after a newer one was used); the page shows this on load, with nothing to press.
+- **expired-resend**: heading "This link has expired"; button "Send the link again". Not scripted: open a confirmation link more than 1 hour after it was sent, while the account's email is still unconfirmed; Send the link again mails a new link to the account's address, signed in or not.
+- **unreadable**: heading "This link has expired"; link "Sign in". Not scripted: open /verify-email?token= with a cut-off or altered token value; the address cannot be read, so the page offers sign-in and no resend.
+
 #### identity.verify-email#verify
 
 Confirming the address records it with its security event and mail together.
@@ -347,6 +356,22 @@ Confirming the address records it with its security event and mail together.
 - No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
 - Catalog: IDN-002
 - Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves authenticated resumption, email verification and successful reset append event and outbox together`
+
+#### identity.verify-email#used-link
+
+A link used again answers already confirmed and writes no event, audit row or mail.
+
+- No operation: verification runs through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/integration/identity/link-proof.test.mts`: `INV-proof-link: a confirmation link used a second time answers already confirmed and writes nothing`
+
+#### identity.verify-email#expired-link
+
+An expired link offers a resend while the account is unconfirmed, says already confirmed once it is, and offers nothing when the link cannot be read.
+
+- No operation: verification and resend run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/integration/identity/link-proof.test.mts`: `INV-proof-link: an expired confirmation link offers a resend only while the account is unconfirmed, and an unreadable link offers none`
 
 ### identity.invitation
 

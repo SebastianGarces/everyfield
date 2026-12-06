@@ -31,6 +31,7 @@ flowchart LR
   s2 -.- s2_st0(("none"))
   s2 -.- s2_st1(("not-available"))
   s2 --- s2_b0["merge<br/>tests + cases"]
+  s2 --- s2_b1["compare-stage-staff<br/>tests + cases"]
   s3["organizations.import<br/>/organization/pipeline/import"]
   s0 -- "link #quot;Import#quot;" --> s3
   s3 -.- s3_st0(("choose-file"))
@@ -360,6 +361,15 @@ A suggested pair merges into one person and Unmerge restores both; the QA seed h
 - Catalog: MUL-017
 - Cases: ADR1-017
 - Test: `tests/integration/organizations/data.test.mts`: `AC:ADR1-017 Casey Lee and Casey L. are suggested by email; collisions refuse; merge joins them and undo restores both`
+
+#### organizations.duplicates#compare-stage-staff
+
+The merge review shows each person's stage and responsible staff side by side and marks what differs, before Merge.
+
+- Operations: orgPeople.findDuplicates
+- Catalog: MUL-017
+- Cases: ADR1-017
+- Test: `tests/integration/organizations/data.test.mts`: `AC:ADR1-017 each suggested pair carries both people's stage and responsible staff, so the merge review shows what differs`
 
 ### organizations.import
 
