@@ -1,7 +1,9 @@
 "use client";
 
 import { Button, Field, Input, SegmentedControl, Select, Skeleton, Textarea } from "@everyfield/ui/controls";
+import { zoneAbbr } from "@everyfield/contracts/common";
 import { LoadableView } from "@everyfield/ui/display";
+import { useViewerNow } from "@everyfield/ui/foundations";
 import { useState } from "react";
 import { canDeleteWorkspace } from "../model";
 import type { DeletionStatus, DigestSchedule, PlantOwner, PlantSettings, SectionResult } from "../port";
@@ -279,7 +281,11 @@ function ChurchForm({
 					</div>
 				</SettingRow>
 				<SettingRow label="Church digest" description="Open items sent to each seat that gets the digest.">
-					<DigestControl value={draft.digest} onChange={(digest) => set("digest", digest)} />
+					<DigestControl
+						value={draft.digest}
+						zone={section.values.timeZone}
+						onChange={(digest) => set("digest", digest)}
+					/>
 				</SettingRow>
 				{canDeleteWorkspace(viewer) ? (
 					<SettingRow
@@ -318,10 +324,19 @@ function ChurchForm({
 	);
 }
 
-const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourLabel(h) }));
 const DAYS = WEEKDAYS.map((label, i) => ({ value: String(i), label }));
 
-function DigestControl({ value, onChange }: { value: DigestSchedule; onChange: (next: DigestSchedule) => void }) {
+function DigestControl({
+	value,
+	zone,
+	onChange,
+}: {
+	value: DigestSchedule;
+	zone: string;
+	onChange: (next: DigestSchedule) => void;
+}) {
+	const abbr = zoneAbbr(zone, new Date(useViewerNow() ?? 0));
+	const hours = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${hourLabel(h)} ${abbr}` }));
 	const hour = value.cadence === "off" ? 16 : value.hour;
 	const weekday = value.cadence === "weekly" ? value.weekday : 0;
 	return (
@@ -351,7 +366,7 @@ function DigestControl({ value, onChange }: { value: DigestSchedule; onChange: (
 			{value.cadence !== "off" ? (
 				<Select
 					aria-label="Digest time"
-					options={HOURS}
+					options={hours}
 					value={String(value.hour)}
 					onValueChange={(v) => onChange({ ...value, hour: Number(v) })}
 				/>
