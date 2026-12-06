@@ -92,13 +92,16 @@ export async function liveOwner(tx: Transaction, selected: Owner, lock = true): 
 	return !lock || !(await ownerHidden(tx, selected));
 }
 export async function ownerHidden(tx: Transaction, selected: Owner): Promise<boolean> {
-	const hidden = await tx
+	const hidden = await hiddenLock(tx, selected);
+	return hidden.length > 0;
+}
+export function hiddenLock(tx: Transaction, selected: Owner) {
+	return tx
 		.select({ id: tables.lifecycle_witness.id })
 		.from(tables.lifecycle_witness)
 		.where(hiddenBy(selected))
 		.limit(1)
 		.for("share");
-	return hidden.length > 0;
 }
 async function readSession(db: Executor, session: z.infer<typeof sessionId>, requested?: Owner, lock = true) {
 	const handle = sessionId.parse(session);

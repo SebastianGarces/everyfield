@@ -58,20 +58,38 @@ const description = {
 export const invitationDescriptionResult = z.union([
 	unavailable,
 	z.strictObject({ status: z.literal("pending"), ...description }),
+	z.strictObject({
+		status: z.literal("expired"),
+		inviterDescription: description.inviterDescription,
+		workspaceName: description.workspaceName,
+		ownerName: z.string().trim().min(1).max(200).nullable(),
+		expiresAt: instant,
+	}),
 ]);
-export const pendingInvitation = z.strictObject({
-	status: z.literal("pending"),
+export const invitationViewerFit = z.discriminatedUnion("fit", [
+	z.strictObject({ fit: z.literal("recipient") }),
+	z.strictObject({ fit: z.literal("other_account"), recipientEmail: addressedEmail }),
+	z.strictObject({ fit: z.literal("seated") }),
+	z.strictObject({ fit: z.literal("linked") }),
+]);
+const sent = {
 	...description,
 	recipientEmail: addressedEmail,
+	sentAt: instant,
 	resendAvailableAt: instant,
-});
+};
+export const pendingInvitation = z.strictObject({ status: z.literal("pending"), ...sent });
 export const invitationDelivery = z.discriminatedUnion("state", [
 	z.strictObject({ state: z.literal("sending"), since: instant }),
 	z.strictObject({ state: z.literal("delayed"), since: instant }),
 	z.strictObject({ state: z.literal("sent"), at: instant }),
 	z.strictObject({ state: z.literal("not_sent"), reason: z.enum(["refused", "failed", "bounced", "blocked"]) }),
 ]);
-export const listedInvitation = pendingInvitation.extend({ delivery: invitationDelivery });
+export const listedInvitation = z.strictObject({
+	status: z.enum(["pending", "expired"]),
+	...sent,
+	delivery: invitationDelivery,
+});
 export const invitationListResult = z
 	.strictObject({
 		workspace: tenantOwner,
@@ -131,10 +149,12 @@ export const invitationError = z.discriminatedUnion("code", [
 	...safeError.options,
 	defineSafeError("invitation_unavailable", {}, "never"),
 	defineSafeError("already_linked", {}, "never"),
+	defineSafeError("already_seated", {}, "never"),
 	defineSafeError("invitation_rate_limited", { retryAt: instant }, "same_request"),
 	defineSafeError("invitation_cooldown", { retryAt: instant }, "same_request"),
 	defineSafeError("idempotency_conflict", {}, "never"),
 	defineSafeError("address_blocked", {}, "never"),
 ]);
 export type InvitationSubject = z.infer<typeof invitationSubject>;
+export type InvitationViewerFit = z.infer<typeof invitationViewerFit>;
 export type InvitationDelivery = z.infer<typeof invitationDelivery>;
