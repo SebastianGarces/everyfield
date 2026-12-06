@@ -1,4 +1,5 @@
 import {
+	Calendar03Icon,
 	Delete02Icon,
 	GitMergeIcon,
 	Home01Icon,
@@ -12,6 +13,7 @@ import type * as people from "@everyfield/contracts/people";
 import type { Tone } from "@everyfield/ui/display";
 import type { IconSvgElement } from "@everyfield/ui/foundations";
 import type { z } from "zod";
+import { CARD_LABEL } from "../meetings/model.ts";
 import { householdChange } from "./fields/model.ts";
 import { STAGE_LABEL } from "./model.ts";
 
@@ -81,5 +83,7 @@ export function describe(item: Item, by: string): { title: string; icon: IconSvg
 			};
 		case "follow_up":
 			return { title: FOLLOW_UP[item.outcome], icon: TaskDone01Icon, tone: "amber" };
+		case "card":
+			return { title: `Response card: ${CARD_LABEL[item.response]}`, icon: Calendar03Icon, tone: "green" };
 	}
 }

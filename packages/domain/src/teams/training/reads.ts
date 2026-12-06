@@ -142,7 +142,7 @@ export const trainingReader = {
 						'personIds', coalesce((SELECT json_agg(a.person_id ORDER BY a.person_id) ${saved}), '[]'::json),
 						'people', ${participants}) ORDER BY g.name, g.id)
 					FROM (SELECT * FROM training_program g WHERE g.plant_id = ${viewer.plantId}::uuid AND ${ownOrChurchWide(input.teamId)}
-						ORDER BY g.name, g.id LIMIT 100) g),
+						AND g.archived_at IS NULL ORDER BY g.name, g.id LIMIT 100) g),
 					'[]'::json) AS programs`,
 			);
 			return c.trainingMatrix.parse({ programs: found.programs });
@@ -251,10 +251,27 @@ export const trainingReader = {
 						JOIN training_program g ON g.id = a.program_id AND g.plant_id = a.plant_id
 						JOIN person p ON p.id = a.person_id AND p.tenant_id = a.plant_id
 						WHERE a.plant_id = ${viewer.plantId}::uuid AND a.ended_on IS NOT NULL AND ${ownOrChurchWide(input.teamId)}
-						ORDER BY a.ended_on DESC, p.display_name, a.id LIMIT 200) e), '[]'::json) AS assignments`,
+						ORDER BY a.ended_on DESC, p.display_name, a.id LIMIT 200) e), '[]'::json) AS assignments,
+					coalesce((SELECT json_agg(json_build_object('id', e.id, 'kind', CASE e.subject_type
+							WHEN 'training_assignment' THEN 'required_list' ELSE CASE e.kind WHEN 'create' THEN 'added'
+							WHEN 'retire' THEN 'retired' ELSE 'corrected' END END,
+						'programName', coalesce((SELECT g.name FROM training_program g WHERE g.plant_id = e.tenant_id
+							AND g.id::text = coalesce(e.metadata->>'programId', e.after_value->>'id')),
+							e.after_value->>'name', e.before_value->>'name'),
+						'actorName', (SELECT nullif(btrim(display_name), '') FROM seat_identity(e.actor_id)),
+						'occurredAt', to_char(e.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+						'reason', e.reason) ORDER BY e.occurred_at DESC, e.id DESC)
+					FROM (SELECT * FROM audit_event e WHERE e.tenant_id = ${viewer.plantId}::uuid
+						AND e.subject_id = ${input.teamId}::uuid AND e.kind <> 'noop'
+						AND e.subject_type IN ('training_program', 'training_assignment')
+						ORDER BY e.occurred_at DESC, e.id DESC LIMIT 200) e), '[]'::json) AS changes`,
 			);
 			owner(viewer.plantId, found.owner);
-			return c.assignmentHistory.parse({ teamId: input.teamId, assignments: found.assignments });
+			return c.assignmentHistory.parse({
+				teamId: input.teamId,
+				assignments: found.assignments,
+				changes: found.changes,
+			});
 		});
 	},
 	async readHealth(db: Reader, authority: RequestActor, raw: unknown) {

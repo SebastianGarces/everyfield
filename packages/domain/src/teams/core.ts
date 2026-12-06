@@ -165,12 +165,13 @@ type TeamWrite =
 	| "teams.deleteResponsibility"
 	| "teams.createProgram"
 	| "teams.correctProgram"
+	| "teams.retireProgram"
 	| "teams.setRequiredTrainingParticipants"
 	| "teams.attestCompletion"
 	| "teams.revokeCompletion"
 	| "teams.recompleteTraining";
 
-export type TeamOwned = { table: "responsibility" | "team_role"; id: string };
+export type TeamOwned = { table: "responsibility" | "team_role" | "training_program"; id: string };
 type LeaderGate = string | TeamOwned | ((tx: Tx, w: Writer) => Promise<string | undefined>);
 async function leaderTeam(tx: Tx, w: Writer, leaderOf?: LeaderGate) {
 	if (typeof leaderOf === "object")
