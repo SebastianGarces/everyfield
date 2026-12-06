@@ -387,7 +387,7 @@ function WarningsHelp({ thresholds }: { thresholds: Pipeline["inactivity"] }) {
 								Overdue
 							</StatusBadge>
 						</dt>
-						<dd>A follow-up task whose due date has passed in the church's time zone.</dd>
+						<dd>A follow-up task whose due date has passed in the church&rsquo;s time zone.</dd>
 					</div>
 					<div className="flex flex-col gap-1">
 						<dt>
