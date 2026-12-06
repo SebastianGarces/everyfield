@@ -125,6 +125,7 @@ test("a branded meeting agenda prints a Hebrew and emoji letterhead and meeting 
 				visionNumber: 3,
 				localDate: "2026-11-10",
 				localTime: "18:30",
+				zone: "America/Chicago",
 				venueName: "Harbor Hall",
 				venueAddress: "12 Dock Street",
 				agenda: [{ title: `Welcome ${PRAY}`, minutes: 10 }],

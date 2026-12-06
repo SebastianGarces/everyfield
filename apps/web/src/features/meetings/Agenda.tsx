@@ -83,36 +83,28 @@ export function AgendaCard({
 					<CardTitle id="agenda-title">Agenda</CardTitle>
 					<CardDescription>{sections.length ? durationText(totalMinutes) : "No sections yet"}</CardDescription>
 				</CardHeading>
-				{canWrite || printable ? (
+				{canWrite ? (
 					<CardActions>
-						{printable ? (
-							<>
-								<Button asChild variant="secondary" size="sm">
-									<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
-										<Icon icon={PrinterIcon} size={16} />
-										Print agenda
-									</a>
-								</Button>
-								<Button asChild variant="secondary" size="sm">
-									<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
-										<Icon icon={UserListIcon} size={16} />
-										Print sign-in sheet
-									</a>
-								</Button>
-							</>
-						) : null}
-						{canWrite ? (
-							<IconButton
-								icon={Edit02Icon}
-								label="Edit agenda"
-								size="sm"
-								disabled={lane.wait !== null}
-								onClick={edit}
-							/>
-						) : null}
+						<IconButton icon={Edit02Icon} label="Edit agenda" size="sm" disabled={lane.wait !== null} onClick={edit} />
 					</CardActions>
 				) : null}
 			</CardHeader>
+			{printable ? (
+				<div className="flex flex-wrap gap-2">
+					<Button asChild variant="secondary" size="sm">
+						<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
+							<Icon icon={PrinterIcon} size={16} />
+							Print agenda
+						</a>
+					</Button>
+					<Button asChild variant="secondary" size="sm">
+						<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
+							<Icon icon={UserListIcon} size={16} />
+							Print sign-in sheet
+						</a>
+					</Button>
+				</div>
+			) : null}
 			<SaveNotice {...lane.noticeProps} dialogOpen={lane.editing !== null} />
 			{sections.length === 0 ? (
 				<EmptyState

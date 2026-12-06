@@ -6,7 +6,7 @@ import { documentsReader } from "../../../packages/domain/src/documents/index.ts
 import { resolveMerge } from "../../../packages/domain/src/documents/merge.ts";
 import { renderEngineVersion } from "../../../packages/domain/src/documents/render.ts";
 import { renderPreview, renderTemplatePdf } from "../../../packages/domain/src/documents/library-render.ts";
-import { agendaMeetingOf } from "../../../packages/domain/src/documents/agenda-meeting.ts";
+import { agendaMeetingOf, printedDate } from "../../../packages/domain/src/documents/agenda-meeting.ts";
 import { loadStarter, validateBundle } from "../../../packages/reference/src/index.ts";
 import { referenceArtifactSha256 } from "../../../packages/reference/src/playbook.ts";
 import { PDFDocument } from "../../../packages/domain/node_modules/pdf-lib/cjs/index.js";
@@ -199,7 +199,10 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		assert.equal(agenda.fields.find((field) => field.key === "pastor_name")?.source, "pastor_name");
 		assert.equal("artifact" in agenda, false);
 		const launch = ok(await documentsReader.resolveContext(db, owner, previewInput("launch-sunday-checklists", "pdf")));
-		assert.equal(launch.fields.find((field) => field.key === "launch_date")?.value, "2026-09-14");
+		assert.equal(
+			launch.fields.find((field) => field.key === "launch_date")?.value,
+			printedDate("2026-09-14", new Date().getUTCFullYear()),
+		);
 		const kept = ok(
 			await documentsReader.preview(
 				db,
@@ -446,6 +449,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				visionNumber: 41,
 				localDate: "2026-11-10",
 				localTime: "18:30",
+				zone: "America/Chicago",
 				venueName: "Harbor Hall",
 				venueAddress: "12 Dock Street",
 				agenda: agenda.map(({ title, minutes }) => ({ title, minutes })),
@@ -500,6 +504,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				visionNumber: null,
 				localDate: "2026-11-10",
 				localTime: "18:30",
+				zone: "America/Chicago",
 				venueName: null,
 				venueAddress: null,
 				agenda: [],
@@ -549,8 +554,8 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		const editedFacts = {
 			...visionFacts,
 			sections: [
-				{ title: "Story, retold", minutes: 30, start: "6:30 pm" },
-				{ title: "Greeting", minutes: 10, start: "7:00 pm" },
+				{ title: "Story, retold", minutes: 30, start: "6:30 PM CST" },
+				{ title: "Greeting", minutes: 10, start: "7:00 PM CST" },
 			],
 			totalMinutes: 40,
 		};
