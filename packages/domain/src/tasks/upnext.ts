@@ -413,13 +413,13 @@ export function upNextWriter() {
 					const row = r.rows[0] ? answerRow.parse(r.rows[0]) : deny("conflict");
 					const done = (task: unknown) => c.upNextAnswered.parse({ receiptId: cmd.id, stepKey, answer, task });
 					if (taken) {
-						const [task, ...rest] = taken;
+						const [task] = taken;
 						const at = new Date();
 						cmd.writes.push(sql`UPDATE task SET deleted_at=${at.toISOString()}::timestamptz,revision=revision+1,
 						step_key=NULL,step_organization_id=NULL WHERE plant_id=${cmd.actor.plantId}::uuid
-						AND (id=${task.id}::uuid OR parent_id=${task.id}::uuid) AND deleted_at IS NULL AND revision=1`);
+						AND (id=${task.id}::uuid OR parent_id=${task.id}::uuid)`);
 						auditAnswer(cmd, stepKey, { answer: "add", taskId: task.id }, { answer: row.answer });
-						for (const k of [task, ...rest])
+						for (const k of taken)
 							auditRow(cmd, {
 								taskId: k.id,
 								action: "tasks.changed",
