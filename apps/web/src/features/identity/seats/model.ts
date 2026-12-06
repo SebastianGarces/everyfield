@@ -3,6 +3,7 @@ import { invitationListResult, seatListResult } from "@everyfield/contracts/iden
 import type { z } from "zod";
 import type { SeatsRead } from "./server";
 import { formatDay } from "../../../components/dates.ts";
+import { deliveryUndecided } from "./delivery.ts";
 
 export type Roster = z.infer<typeof seatListResult>;
 export type Seat = Roster["items"][number];
@@ -34,34 +35,7 @@ export function invitationText(invitation: PendingInvitation, zone: string): str
 	return `${what} · expires ${formatDay(invitation.expiresAt, zone)}`;
 }
 
-export type Delivery = PendingInvitation["delivery"];
-
-const NOT_SENT: Record<Extract<Delivery, { state: "not_sent" }>["reason"], string> = {
-	refused: "The email provider refused it.",
-	failed: "The email could not be sent.",
-	bounced: "The email bounced.",
-	blocked: "This address is blocked after an earlier bounce or complaint.",
-};
-
-export function deliveryView(delivery: Delivery, zone: string) {
-	switch (delivery.state) {
-		case "sending":
-			return { status: "measured", label: "Sending", detail: "The email is on its way." } as const;
-		case "sent":
-			return { status: "positive", label: "Sent", detail: `Email sent ${formatMoment(delivery.at, zone)}.` } as const;
-		case "delayed":
-			return {
-				status: "attention",
-				label: "Delayed",
-				detail: "The email has not gone out after 10 minutes. You can resend it.",
-			} as const;
-		case "not_sent":
-			return { status: "risk", label: "Not sent", detail: NOT_SENT[delivery.reason] } as const;
-	}
-}
-
-export const awaitingDelivery = (d: SeatsData) =>
-	!!d.invitations?.items.some((i) => i.delivery.state === "sending" || i.delivery.state === "delayed");
+export const awaitingDelivery = (d: SeatsData) => !!d.invitations?.items.some((i) => deliveryUndecided(i.delivery));
 
 export function withDeliveries(d: SeatsData, fresh: Invitations): SeatsData {
 	if (!d.invitations) return d;
