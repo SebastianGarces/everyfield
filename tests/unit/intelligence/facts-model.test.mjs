@@ -41,7 +41,7 @@ test("AC:CA017 AC:PI-CASE-003 growth and Vision labels use the approved words", 
 	};
 	assert.equal(
 		visionDetail(v),
-		"Since the last completed Vision meeting on Oct 23, 2026. 21 then 18 attended. Next scheduled Nov 17, 2026; it counts once it is held.",
+		"Since the last Vision meeting, held Oct 23, 2026. 21 then 18 attended. Next scheduled Nov 17, 2026; it counts once it is held.",
 	);
 	assert.match(visionDetail({ ...v, status: "unknown", reason: "no_attendance" }), /No attendance is recorded yet/);
 });

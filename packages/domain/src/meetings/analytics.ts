@@ -7,7 +7,7 @@ import { attendee, evaluationColumns, evaluationOf, guestRow, parseEvaluationFac
 import type { MeetingsReply } from "@everyfield/contracts/meetings";
 import { deny, one, parse, read, type Reader } from "./core.ts";
 import { eligibleOwner } from "../tasks/owner.ts";
-import { displayTitle } from "./rows.ts";
+import { displayTitle, heldMeeting } from "./rows.ts";
 
 const date = z.coerce.date();
 
@@ -366,7 +366,7 @@ export const attendanceReader = {
 					AND ${counted("m")} AND ${here} <= clock_timestamp()),
 				a AS (SELECT g.person_id, g.classification FROM w m JOIN participation g ON g.meeting_id = m.id
 					WHERE m.finalized_at IS NOT NULL AND g.presence = 'attended' AND g.removed_at IS NULL)
-				SELECT (SELECT count(*)::int FROM w) AS held,
+				SELECT (SELECT count(*)::int FROM w m WHERE ${heldMeeting()}) AS held,
 				(SELECT count(*)::int FROM w WHERE finalized_at IS NOT NULL) AS finalized,
 				(SELECT count(*)::int FROM a) AS attendances, (SELECT count(DISTINCT person_id)::int FROM a) AS unique_attendees,
 				(SELECT count(*)::int FROM a WHERE classification = 'first_time') AS first_time,

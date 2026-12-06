@@ -74,8 +74,15 @@ test("cancelling a meeting says it is cancelled, that no one was notified and th
 	assert.equal(statusSavedText("Vision Meeting #3", "ready"), "Vision Meeting #3: mark as ready is saved.");
 });
 
-test("the Completed filter lists only meetings that were held, and other filters do not narrow by occurrence", () => {
+test("the Held view and the Completed filter list only meetings that were held, and other filters do not narrow by occurrence", () => {
 	assert.equal(listRequest({ ...DEFAULT_QUERY, type: "vision_meeting", status: "completed" }).heldOnly, true);
+	assert.deepEqual(
+		[
+			listRequest({ ...DEFAULT_QUERY, window: "held" }).heldOnly,
+			listRequest({ ...DEFAULT_QUERY, window: "held" }).window,
+		],
+		[true, "all"],
+	);
 	assert.equal(listRequest({ ...DEFAULT_QUERY, status: "cancelled" }).heldOnly, false);
 	assert.equal(listRequest(DEFAULT_QUERY).heldOnly, false);
 });
