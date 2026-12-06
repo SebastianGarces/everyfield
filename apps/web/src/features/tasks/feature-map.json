@@ -134,6 +134,22 @@
 					]
 				},
 				{
+					"id": "empty-new-plant",
+					"reach": {
+						"manual": "the Owner of a church plant that just finished setup and has no tasks; open Tasks"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Nothing on your list"
+						},
+						{
+							"role": "link",
+							"name": "See suggested steps"
+						}
+					]
+				},
+				{
 					"id": "discovery-steps",
 					"reach": {
 						"persona": "discovery",
@@ -316,7 +332,7 @@
 				},
 				{
 					"id": "discovery-steps",
-					"says": "A Discovery planter checks a starter step off or opens it again, and Read the article opens the Wiki article steps.json pairs with the step.",
+					"says": "A Discovery planter ticks, unticks or reads the article of a starter step.",
 					"catalog": ["IDN-016", "TSK-009"],
 					"operations": ["discovery.setStep"],
 					"proof": {

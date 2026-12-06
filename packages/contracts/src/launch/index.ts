@@ -14,6 +14,7 @@ import {
 	summaryProblem,
 } from "./outcome.ts";
 import { preparation } from "../oversight/health.ts";
+import { phaseNumber } from "../phases/index.ts";
 import { gatheringPath, gatheringProblem } from "./gathering.ts";
 import { launchTeam } from "./team-goal.ts";
 
@@ -129,6 +130,7 @@ export type Milestone = z.infer<typeof milestone>;
 export const plan = z.strictObject({
 	today: localDate,
 	timeZone: z.string(),
+	phase: phaseNumber,
 	launch: z.strictObject({ status: launchStatus, targetDate: localDate.nullable(), revision }).nullable(),
 	path: gatheringPath,
 	revision,

@@ -247,7 +247,9 @@ test("AC:CASE-ADM-005 four counts: recruited without the church's own logins, li
 	const listed = ok(await meetingsReader.list(db, await authority(owner), linked));
 	assert.equal(listed.total, 4);
 	assert.equal(listed.items.length, 4);
-	const everyCompleted = ok(await meetingsReader.list(db, await authority(owner), { ...linked, heldOnly: false }));
+	const everyCompleted = ok(
+		await meetingsReader.list(db, await authority(owner), { ...linked, statuses: ["completed"], heldOnly: false }),
+	);
 	assert.equal(everyCompleted.total, 5);
 	const mine = ok(await dashboardReader.readMetrics(db, await authority(owner)));
 	const theirs = ok(await dashboardReader.readMetrics(db, await authority(other)));

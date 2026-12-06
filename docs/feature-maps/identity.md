@@ -111,7 +111,7 @@ A wrong password and an unknown address get the same answer.
 - No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
 - Catalog: IDN-001
 - Cases: TARGET-IDN-001
-- Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session`
+- Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session but is sent to its deletion status`
 - Browser, behavior proof (acts and checks the result), from state form:
 
 ```bash

@@ -7,7 +7,7 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   rail(["rail"])
   s1_link1(["link /people/{personId}"])
-  s3_link0(["link /people/duplicates"])
+  s4_link0(["link /people/duplicates"])
   s0["people.list<br/>/people"]
   rail -- "People" --> s0
   s0 -.- s0_st0(("populated"))
@@ -35,19 +35,26 @@ flowchart LR
   s1 -- "path" --> s2
   s2 -.- s2_st0(("populated"))
   s2 --- s2_b0["guardian-contact<br/>tests + cases"]
-  s3["people.duplicates<br/>/people/duplicates"]
-  s3_link0 --> s3
-  s3 -.- s3_st0(("empty"))
-  s3 -.- s3_st1(("pairs (setup)"))
-  s3 -.- s3_st2(("member"))
-  s3 -.- s3_st3(("error (manual)"))
-  s3 --- s3_b0["dismiss-restore<br/>tests + cases + browser behavior"]
-  s3 --- s3_b1["merge<br/>tests + cases"]
-  s4["people.import<br/>/people/import"]
-  s0 -- "link #quot;Import CSV#quot;" --> s4
-  s4 -.- s4_st0(("choose-file"))
-  s4 -.- s4_st1(("error (manual)"))
-  s4 --- s4_b0["preview-and-import<br/>tests + cases + browser behavior"]
+  s2 --- s2_b1["copy-address-chosen<br/>tests + cases"]
+  s3["people.person-details<br/>no page"]
+  s1 -- "path" --> s3
+  s3 -.- s3_st0(("populated"))
+  s3 --- s3_b0["account-owned-details<br/>tests + cases"]
+  s3 --- s3_b1["ministry-training<br/>tests + cases"]
+  s4["people.duplicates<br/>/people/duplicates"]
+  s4_link0 --> s4
+  s4 -.- s4_st0(("empty"))
+  s4 -.- s4_st1(("pairs (setup)"))
+  s4 -.- s4_st2(("member"))
+  s4 -.- s4_st3(("error (manual)"))
+  s4 --- s4_b0["dismiss-restore<br/>tests + cases + browser behavior"]
+  s4 --- s4_b1["merge<br/>tests + cases"]
+  s4 --- s4_b2["dismissed-hint<br/>tests + cases"]
+  s5["people.import<br/>/people/import"]
+  s0 -- "link #quot;Import CSV#quot;" --> s5
+  s5 -.- s5_st0(("choose-file"))
+  s5 -.- s5_st1(("error (manual)"))
+  s5 --- s5_b0["preview-and-import<br/>tests + cases + browser behavior"]
 ```
 
 ## Surfaces
@@ -246,12 +253,13 @@ agent-browser find role link text --name "Back to People" --exact
 
 #### people.person#change-stage
 
-Change stage moves a person to another stage with a reason, after the recorded-evidence check.
+Change stage moves a person to another stage with a reason, after the recorded-evidence check; Activity shows each move with its reason.
 
 - Operations: people.changeStatus
 - Catalog: PPL-006
 - Cases: TARGET-PPL-006
 - Test: `tests/integration/people/people.test.mts`: `AC:TARGET-PPL-006 AC:TARGET-PPL-007 AC:TARGET-PPL-003 stage skip, no-op, complete handoffs, retirement and guarded restore`
+- Test: `tests/integration/people/people.test.mts`: `AC:TARGET-PPL-006 the timeline shows every stage move, each with its own reason`
 - Browser, presence proof only (the control is there; the tests prove the outcome), from state populated:
 
 ```bash
@@ -344,6 +352,64 @@ On a person marked as a child, Household actions marks or removes each adult mem
 - Test: `tests/integration/people/guardian-contacts.test.mts`: `AC:CASE-PPL-009-GUARDIAN a contact who is not marked as an adult, outside the household, retired or in another church is refused and nothing is stored`
 - Test: `tests/integration/people/guardian-contacts.test.mts`: `AC:CASE-PPL-009-GUARDIAN when the adult or the child leaves the household, the contact is gone`
 
+#### people.household#copy-address-chosen
+
+Copy address to members lists each member with a checkbox; only the checked members get the household address.
+
+- Operations: people.propagateAddress
+- Catalog: PPL-009
+- Cases: TARGET-PPL-009
+- Test: `tests/integration/people/fields/fields.test.mts`: `AC:TARGET-PPL-009 AC:PERSONREF-PERSON-REDIRECT-MERGE-HISTORY-RETIRE households: coherent head, address copy only when blank, deliberate propagation and safe deletion`
+
+### people.person-details
+
+The Details and Ministry roles cards on a person: account-owned name and email, and each current ministry's training.
+
+- Routes: none
+- Personas: `owner` write, `admin` write, `member` read
+- Catalog: PPL-004, PPL-021
+
+Reach:
+
+- From people.person as `owner`:
+
+```bash
+agent-browser find role heading text --name "Ministry roles" --exact
+```
+
+States:
+
+- **populated**: heading "Maria Santos"; heading "Ministry roles". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/people"
+agent-browser wait --load networkidle
+agent-browser find role link click --name "Maria Santos" --exact
+agent-browser wait --load networkidle
+agent-browser wait --url "**/people/*"
+agent-browser find role heading text --name "Maria Santos" --exact
+agent-browser find role heading text --name "Ministry roles" --exact
+```
+
+#### people.person-details#account-owned-details
+
+While a person's linked account holds a seat, Edit profile shows their name and email read-only and the server refuses changes; once the seat ends they are editable again.
+
+- Operations: people.updatePerson
+- Catalog: PPL-002, PPL-004
+- Cases: TARGET-PPL-004
+- Test: `tests/integration/people/people.test.mts`: `AC:TARGET-PPL-004 a seated account-linked person's name and email are refused on update until the seat ends; other details and unlinked people still change`
+- Test: `tests/integration/people/people.test.mts`: `AC:TARGET-PPL-004 two same-email contacts are never linked for an account: racing accepts make one new linked Person, kept after the seat ends`
+
+#### people.person-details#ministry-training
+
+Ministry roles lists each current ministry's training with Complete, Required or Not complete for Owners and Admins; someone on no ministry reads Not on a ministry team yet.
+
+- Operations: teams.personTraining
+- Catalog: PPL-021, TEAM-010
+- Cases: TARGET-PPL-021
+- Test: `tests/integration/teams/training/training.test.mts`: `AC:TARGET-PPL-021 the person page lists each current ministry's training with its status, and nothing for someone on no ministry`
+
 ### people.duplicates
 
 Possible duplicates: pairs to review, dismiss or merge; Everyfield never merges on its own.
@@ -427,6 +493,15 @@ A reviewed merge keeps the chosen details on the survivor, carries its history a
 - Test: `tests/unit/people/corrections-model.test.mjs`: `AC:TARGET-PPL-016 a merge blocked by a leadership conflict names the team and both roles and says to end one first`
 - Test: `tests/integration/people/corrections/merge.test.mts`: `AC:REQ-PPL-024 a write racing a merge waits for it and never leaves a current reference on the retired source`
 - Test: `tests/integration/people/corrections/history.test.mts`: `AC:TARGET-PPL-025 a merge carries the source's follow-up and its outcome to the survivor, keeps the sent email on its recipient and shows it on the survivor, refuses a stale review and repeats as the earlier result`
+
+#### people.duplicates#dismissed-hint
+
+A pair marked not a duplicate no longer shows as a Possible duplicate on either person's page until it is restored.
+
+- Operations: people.dismissDuplicatePair, people.checkForDuplicates
+- Catalog: PPL-016
+- Cases: TARGET-PPL-016
+- Test: `tests/integration/people/csv/duplicates.test.mts`: `AC:TARGET-PPL-016 a pair marked not a duplicate stops showing as a possible duplicate on both people until it is restored`
 
 ### people.import
 

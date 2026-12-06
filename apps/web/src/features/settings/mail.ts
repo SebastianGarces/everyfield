@@ -77,13 +77,17 @@ export function settingsMail(): Pick<CredentialConfig, "deliverVerification" | "
 				writes,
 			),
 		workspaceNotice: async (tx, notice, writes) => {
+			const key =
+				notice.workspace === "plant"
+					? { logicalKey: `workspace-deletion/${notice.kind}/${notice.requestId}` }
+					: { logicalKey: `organization-deletion/${notice.kind}/${notice.requestId}` };
 			for (const recipient of notice.recipients)
 				await mail.append(
 					tx,
 					{
 						owner: { kind: "account", id: recipient.accountId },
 						purpose: "notification",
-						logicalKey: `workspace-deletion/${notice.kind}/${notice.requestId}`,
+						...key,
 						recipient: recipient.accountId,
 						address: recipient.address,
 						content: workspaceDeletionContent(notice, recipient, origin),

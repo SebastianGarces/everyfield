@@ -35,15 +35,16 @@ import { Icon, subscribeMinute } from "@everyfield/ui/foundations";
 import { useCallback, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { NotAvailable } from "../../access/AccessStates";
 import { Refusal, useIntent } from "../../../components/intent.ts";
+import { armLeaveHold, leaveHoldMark, useLeaveRequest } from "../../../components/save/leave.ts";
 import { ProblemLine } from "../../organizations/parts";
 import { useOwnSeatChange } from "../seat-context.ts";
 import { FormMessage } from "../parts";
 import { runSeatCommand, type SeatOperation } from "./actions";
 import { readInvitations, readSeats, readSeatsPage } from "./fetch.ts";
 import { RemoveDialog } from "./RemoveDialog";
+import { deliveryView } from "./delivery.ts";
 import {
 	awaitingDelivery,
-	deliveryView,
 	emailProblem,
 	formatMoment,
 	invitationText,
@@ -316,6 +317,7 @@ function InviteCard({
 			<form
 				noValidate
 				onSubmit={submit}
+				{...leaveHoldMark(email.trim() !== "")}
 				className="mt-4 flex items-start gap-3 max-app-sm:flex-col max-app-sm:items-stretch"
 			>
 				<Field label="Email address" error={problem} className="min-w-0 flex-1">
@@ -330,7 +332,10 @@ function InviteCard({
 						autoCapitalize="none"
 						value={email}
 						readOnly={locked}
-						onChange={(e) => setEmail(e.target.value)}
+						onChange={(e) => {
+							if (e.target.value.trim()) armLeaveHold();
+							setEmail(e.target.value);
+						}}
 					/>
 				</Field>
 				<Field label="Role" className="w-[150px] max-app-sm:w-full">
@@ -376,7 +381,26 @@ function InviteCard({
 					) : undefined
 				}
 			/>
+			<LeaveQuestion />
 		</Card>
+	);
+}
+
+function LeaveQuestion() {
+	const request = useLeaveRequest();
+	return (
+		<ConfirmDialog
+			open={request !== null}
+			onOpenChange={(open) => {
+				if (!open) request?.stay();
+			}}
+			title="Discard unsaved changes?"
+			description="The address you typed in Invite someone has not been sent. Leaving this page discards it."
+			cancelLabel="Keep editing"
+			confirmLabel="Discard changes"
+			tone="danger"
+			onConfirm={() => request?.leave()}
+		/>
 	);
 }
 

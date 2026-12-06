@@ -167,7 +167,13 @@ export const activity = z.discriminatedUnion("kind", [
 		authorName: z.string().min(1).nullable(),
 	}),
 	z.strictObject({ ...activityBase, kind: z.literal("note_removed"), revision }),
-	z.strictObject({ ...activityBase, kind: z.literal("stage_changed"), from: stage, to: stage }),
+	z.strictObject({
+		...activityBase,
+		kind: z.literal("stage_changed"),
+		from: stage,
+		to: stage,
+		reason: longText.nullable(),
+	}),
 	z.strictObject({
 		...activityBase,
 		kind: z.literal("activity"),
@@ -254,12 +260,18 @@ export const duplicatePairs = z.strictObject({
 	completeness: z.enum(["complete", "partial"]),
 });
 const pairPerson = z.strictObject({ id: personId, displayName: z.string() });
+const pipelinePairPerson = z.strictObject({
+	id: personId,
+	displayName: z.string(),
+	stage: z.string().nullable(),
+	responsible: z.string().nullable(),
+});
 export const organizationDuplicatePairs = z.strictObject({
 	items: z
 		.array(
 			z.strictObject({
-				person: pairPerson,
-				with: pairPerson,
+				person: pipelinePairPerson,
+				with: pipelinePairPerson,
 				shared: z
 					.array(z.enum(["email", "phone"]))
 					.min(1)
@@ -282,6 +294,12 @@ export const dismissedDuplicatePairs = z.strictObject({
 		)
 		.max(100),
 	completeness: z.enum(["complete", "partial"]),
+});
+export const personTrainingStatus = z.strictObject({
+	programId: recordId,
+	name: z.string().min(1).max(200),
+	teamId: recordId.nullable(),
+	status: z.enum(["complete", "due", "not_complete"]),
 });
 export const duplicatePairChange = z.strictObject({ outcome: z.enum(["changed", "noop"]) });
 export const duplicateHints = z.strictObject({

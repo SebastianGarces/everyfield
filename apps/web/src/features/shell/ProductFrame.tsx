@@ -5,10 +5,11 @@ import { BookOpen02Icon, MessageEdit01Icon, Settings02Icon } from "@hugeicons/co
 import { DASHBOARD_HOME, DISCOVERY_HOME, LANDING_ROUTE, ORGANIZATION_HOME } from "@everyfield/contracts/identity";
 import { toast, Toaster } from "@everyfield/ui/controls";
 import { initials } from "@everyfield/ui/display";
+import { useViewerZone } from "@everyfield/ui/foundations";
 import { AppShell, RoleBanner, type ShellNav } from "@everyfield/ui/shell";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { ChurchZoneContext } from "../../components/church-zone.ts";
+import { ChurchZoneContext, frameZone } from "../../components/church-zone.ts";
 import { EvryOpenerContext } from "../../components/evry-opener.ts";
 import { useEvryPanel } from "../evry/conversation/panel.tsx";
 import { FeedbackOverlay, whenFeedbackLoaded } from "../feedback/FeedbackOverlay.tsx";
@@ -64,13 +65,16 @@ export function ProductFrame({ settings: initial, residency = null, churchZone, 
 			})),
 		[initial, settings],
 	);
+	const zone = frameZone(settings !== null && settings.context !== "account", churchZone, useViewerZone());
 	return (
 		<>
 			<Toaster />
-			<ChurchZoneContext value={churchZone}>
+			<ChurchZoneContext value={zone}>
 				<OwnSeatContext value={change}>
 					<ResidencyContext value={residencyState}>
-						<NotificationsProvider account={initial?.accountId ?? ""}>
+						<NotificationsProvider
+							account={initial && !(initial.context === "account" && initial.signup) ? initial.accountId : ""}
+						>
 							<WikiChrome>
 								<Frame {...props} settings={settings} seedFits={settings === initial} />
 							</WikiChrome>

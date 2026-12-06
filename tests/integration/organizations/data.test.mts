@@ -888,3 +888,33 @@ test("AC:ADR1-005 the export names each enrollment's status plainly, and removal
 			[{ marks: 0, feedback: 0 }],
 		);
 });
+
+test("AC:ADR1-017 each suggested pair carries both people's stage and responsible staff, so the merge review shows what differs", async () => {
+	const board = ok(await readPipelineBoard(db, await authority(dana), {}));
+	const stage = (label: string) => board.stages.find((s) => s.label === label)!.id;
+	const add = async (displayName: string, at: string, responsibleSeatId: string | null) => {
+		const personId = randomUUID();
+		ok(
+			await pipelineWriter.addPerson(db, await authority(dana), {
+				personId,
+				displayName,
+				email: "sam.compare@example.test",
+				responsibleSeatId,
+				stageId: stage(at),
+			}),
+		);
+		return personId;
+	};
+	const sam = await add("Sam Compare", "Apprentice", anaSeat);
+	const samC = await add("Sam C.", "Potential leader", null);
+	const pairs = ok(await tx((t) => listOrganizationDuplicatePairs(t, ctx(dana))));
+	const pair = pairs.items.find((p) => p.person.id === sam || p.with.id === sam);
+	assert.ok(pair);
+	assert.deepEqual(
+		[pair.person, pair.with].sort((a, b) => a.displayName.localeCompare(b.displayName)),
+		[
+			{ id: samC, displayName: "Sam C.", stage: "Potential leader", responsible: null },
+			{ id: sam, displayName: "Sam Compare", stage: "Apprentice", responsible: "Ana" },
+		],
+	);
+});

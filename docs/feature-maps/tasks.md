@@ -15,7 +15,8 @@ flowchart LR
   s0 -.- s0_st3(("signed-out"))
   s0 -.- s0_st4(("loading (manual)"))
   s0 -.- s0_st5(("load-failed (manual)"))
-  s0 -.- s0_st6(("discovery-steps"))
+  s0 -.- s0_st6(("empty-new-plant (manual)"))
+  s0 -.- s0_st7(("discovery-steps"))
   s0 --- s0_b0["search<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["create<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["bulk-complete<br/>tests + cases + browser behavior"]
@@ -87,6 +88,7 @@ agent-browser wait --url "**/signin?returnTo=%2Ftasks"
 
 - **loading** (`loading.tsx`): text "Loading tasks". Not scripted: shows only while the server renders the list.
 - **load-failed**: heading "We could not load your tasks". Not scripted: renders only when the list read fails on the server.
+- **empty-new-plant**: heading "Nothing on your list"; link "See suggested steps". Not scripted: the Owner of a church plant that just finished setup and has no tasks; open Tasks.
 - **discovery-steps**: heading "Starter steps"; no button "New task". As `discovery`, on the QA seed:
 
 ```bash
@@ -166,7 +168,7 @@ A due or overdue task reminds each current assignee, and stops once the task is 
 
 #### tasks.list#discovery-steps
 
-A Discovery planter checks a starter step off or opens it again, and Read the article opens the Wiki article steps.json pairs with the step.
+A Discovery planter ticks, unticks or reads the article of a starter step.
 
 - Operations: discovery.setStep
 - Catalog: IDN-016, TSK-009

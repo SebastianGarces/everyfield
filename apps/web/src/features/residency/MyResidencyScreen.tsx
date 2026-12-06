@@ -36,6 +36,7 @@ import { articlePath } from "@everyfield/contracts/wiki";
 import { milestoneAnchor, readingPath } from "./model";
 
 type Linked = Extract<MyResidency, { status: "linked" }>;
+type ResidencyEvent = Linked["history"][number];
 type Enrollment = Linked["enrollments"][number];
 type Milestone = Enrollment["milestones"][number];
 type ResidentReading = Enrollment["readings"][number];
@@ -49,11 +50,38 @@ function readingHref(r: ResidentReading) {
 
 export function MyResidencyScreen({ initial }: { initial: Exclude<MyResidency, { status: "not_linked" }> }) {
 	const frame = useResidency();
-	if (initial.status === "ended" || frame.ended) return <NotLinked />;
+	if (initial.status === "ended" || frame.ended) return <NotLinked history={initial.history} />;
 	return <LinkedResidency residency={initial} />;
 }
 
-function NotLinked() {
+const EVENT_TITLE: Record<ResidencyEvent["kind"], (organization: string) => string> = {
+	linked: (organization) => `Linked your account with ${organization}`,
+	left: (organization) => `You left the residency at ${organization}`,
+	ended: (organization) => `Your link with ${organization} ended`,
+};
+
+function ResidencyHistory({ history }: { history: ResidencyEvent[] }) {
+	if (history.length === 0) return null;
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>History</CardTitle>
+			</CardHeader>
+			<CardBody>
+				<ol className="flex flex-col gap-3.5">
+					{history.map((h) => (
+						<li key={h.id} className="flex flex-col gap-0.5 text-sm">
+							<span className="font-medium text-ink">{EVENT_TITLE[h.kind](h.organizationName)}</span>
+							<span className="text-text-2">{dayText(h.on)}</span>
+						</li>
+					))}
+				</ol>
+			</CardBody>
+		</Card>
+	);
+}
+
+function NotLinked({ history }: { history: ResidencyEvent[] }) {
 	return (
 		<div className="flex flex-col gap-5">
 			<PageHeader title="My residency" />
@@ -72,6 +100,7 @@ function NotLinked() {
 					choose to link.
 				</EmptyState>
 			</Card>
+			<ResidencyHistory history={history} />
 		</div>
 	);
 }
@@ -112,6 +141,7 @@ function LinkedResidency({ residency }: { residency: Linked }) {
 					<EnrollmentView key={e.id} enrollment={e} residency={residency} opened={opened} />
 				))
 			)}
+			<ResidencyHistory history={residency.history} />
 		</div>
 	);
 }

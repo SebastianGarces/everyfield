@@ -337,7 +337,7 @@ export function JoinForm({
 			return;
 		}
 		const signedIn = await identityApi.signIn({ email, password });
-		if (signedIn.status === "ok") {
+		if (signedIn.status === "ok" && signedIn.value.status === "signed_in") {
 			onJoined(email);
 			return;
 		}

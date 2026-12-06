@@ -4,7 +4,7 @@ import * as c from "@everyfield/contracts/identity";
 import { fromStates, invitationMachine } from "@everyfield/contracts/machines";
 import type { AccountPersonProducer } from "@everyfield/contracts/people";
 import type { Database, Transaction } from "@everyfield/db/client";
-import { and, eq, gt, inArray, isNull, or, sql, type SQL } from "@everyfield/db/query";
+import { and, eq, inArray, isNull, or, sql, type SQL } from "@everyfield/db/query";
 import * as t from "@everyfield/db/tables";
 import { createHmac, randomUUID } from "node:crypto";
 import "server-only";
@@ -166,9 +166,9 @@ export function createInvitationService(config: InvitationConfig) {
 			kind = resident ? "relationship_invite" : "seat_invite";
 		const stale = { purpose: resident ? "residency_link" : "seat", tenant: selected.kind, fresh: false } as const;
 		const result = await tx.execute(sql`WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS at),
- expired AS (UPDATE invitation SET state='expired',revision=revision+1 FROM clock WHERE tenant_id=${selected.id}::uuid AND recipient_email=${email} AND state = ANY(${sql.param(fromStates(invitationMachine, resident ? "residency.invite" : "seats.invite", "expired", stale))}::text[]) AND created_at<=clock.at-interval '720 hours' RETURNING 1),
+ expired AS (UPDATE invitation SET state='expired',revision=revision+1 FROM clock WHERE tenant_id=${selected.id}::uuid AND recipient_email=${email} AND state = ANY(${sql.param(fromStates(invitationMachine, resident ? "residency.invite" : "seats.invite", "expired", stale))}::text[]) AND ${d.sentFromSql(sql`invitation`)}<=clock.at-interval '720 hours' RETURNING 1),
  budget AS MATERIALIZED (SELECT count(*)::int AS n,min(reserved_at)+interval '720 hours' AS retry FROM admission_attempt,clock WHERE kind=${kind} AND workspace_key=${selected.id} AND identifier_hash=${h} AND reserved_at>clock.at-interval '720 hours'),
- duplicate AS MATERIALIZED (SELECT ${resend === null} AND EXISTS(SELECT FROM invitation,clock WHERE tenant_id=${selected.id}::uuid AND recipient_email=${email} AND state='pending' AND created_at>clock.at-interval '720 hours') AS found),
+ duplicate AS MATERIALIZED (SELECT ${resend === null} AND EXISTS(SELECT FROM invitation,clock WHERE tenant_id=${selected.id}::uuid AND recipient_email=${email} AND state='pending' AND ${d.sentFromSql(sql`invitation`)}>clock.at-interval '720 hours') AS found),
  blocked AS MATERIALIZED (SELECT ${config.addressBlocked(email)} AS found),
  reserved AS (INSERT INTO admission_attempt(kind,identifier_hash,workspace_key,reserved_at,state,expires_at) SELECT ${kind},${h},${selected.id},clock.at,'counted',clock.at+interval '720 hours' FROM clock,budget,duplicate,blocked WHERE budget.n<3 AND NOT duplicate.found AND NOT blocked.found RETURNING 1)
  SELECT budget.n,budget.retry,duplicate.found,blocked.found AS blocked,(SELECT count(*)::int FROM reserved) AS reserved,
@@ -245,7 +245,7 @@ export function createInvitationService(config: InvitationConfig) {
  FROM invitation i LEFT JOIN plant p ON p.id=i.tenant_id LEFT JOIN organization o ON o.id=i.tenant_id
  ${latestInvitationMailOf(sql`i`)}
  WHERE i.tenant_id=${v.workspace.id}::uuid AND i.purpose IN ('seat','residency_link') AND i.state='pending'
- AND i.created_at>clock_timestamp()-interval '720 hours' ${v.after ? sql`AND i.id>${v.after}::uuid` : sql``}
+ AND ${d.sentFromSql(sql`i`)}>clock_timestamp()-interval '720 hours' ${v.after ? sql`AND i.id>${v.after}::uuid` : sql``}
  ORDER BY i.id LIMIT 101`,
 		);
 		if (!found) d.deny("invitation_unavailable");
@@ -277,7 +277,7 @@ export function createInvitationService(config: InvitationConfig) {
 			} = await d.lockInvitation(
 				tx,
 				(row) => sql`${row}.token_hash=${proof} AND ${row}.purpose IN ('seat','residency_link')
- AND ${row}.state='pending' AND ${row}.created_at>clock_timestamp()-interval '720 hours'`,
+ AND ${row}.state='pending' AND ${d.sentFromSql(row)}>clock_timestamp()-interval '720 hours'`,
 				{ root: true },
 			);
 			d.current(
@@ -652,7 +652,7 @@ export function createInvitationService(config: InvitationConfig) {
 					eq(t.invitation.token_hash, d.hash(proof)),
 					eq(t.invitation.recipient_email, c.normalizedEmail.parse(email)),
 					eq(t.invitation.state, "pending"),
-					gt(t.invitation.created_at, sql`clock_timestamp()-interval '720 hours'`),
+					sql`${d.sentFromSql(sql`invitation`)}>clock_timestamp()-interval '720 hours'`,
 					or(eq(t.invitation.purpose, "seat"), eq(t.invitation.purpose, "residency_link")),
 				),
 			);
