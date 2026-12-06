@@ -9,7 +9,12 @@ import {
 	createFacts,
 	runAssessmentBatch,
 } from "../../../packages/domain/src/intelligence/index.ts";
-import type { Assessment, AssessmentReply, CitationView } from "../../../packages/contracts/src/intelligence/index.ts";
+import {
+	factCatalog,
+	type Assessment,
+	type AssessmentReply,
+	type CitationView,
+} from "../../../packages/contracts/src/intelligence/index.ts";
 import { dayText } from "../../../packages/contracts/src/common/index.ts";
 import { scriptedAssessmentDrafter } from "../../../packages/evry-scripted/src/scripted-assessment.ts";
 import { ok } from "../../support/fixture.mts";
@@ -69,7 +74,7 @@ test("with no activated methodology reference a run publishes nothing and says g
 	assert.equal(drafter.calls.length, 0, "no model call without grounding");
 	const v = await view(H);
 	assert.equal(v.current, null);
-	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "degraded" });
+	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "degraded", cause: "model_service" });
 	assert.equal(ok(await facts.readFacts(c.db, H.actor, {})).committedAdults.exact, 30);
 	const row = await stored(runId);
 	assert.deepEqual([row.result, row.model_input, row.reference_release], [null, null, null]);
@@ -105,7 +110,7 @@ test("AC:PI-CASE-018 every citation of a Phase 1 assessment opens the exact fact
 		const opened = await cite(H, runId, key);
 		assert.equal(opened.status, "verified", key);
 		if (opened.kind === "fact") {
-			assert.deepEqual([opened.measuredOn, opened.formulaVersion], [today, "plant-facts/3"]);
+			assert.equal(opened.measuredOn, today);
 			assert.equal(opened.asOf, a.asOf);
 		} else {
 			assert.equal(opened.version.release, "methodology-2026.10");
@@ -120,19 +125,50 @@ test("AC:PI-CASE-018 every citation of a Phase 1 assessment opens the exact fact
 	}
 	const holders = await c.rows(sql`SELECT id AS "personId",display_name AS name FROM person WHERE plant_id=${H.id}
 		AND display_name IN ('Adult 04','Adult 05') ORDER BY display_name`);
-	assert.deepEqual(await cite(H, runId, "coverage.filled"), {
+	assert.deepEqual(await cite(H, runId, "coverage.people"), {
 		status: "verified",
 		kind: "fact",
-		key: "coverage.filled",
-		label: "Ministry responsibilities filled",
+		key: "coverage.people",
+		label: "Distinct people across the responsibilities",
 		value: 2,
 		people: { shown: holders, hidden: 0 },
 		asOf: a.asOf,
 		measuredOn: today,
-		formulaVersion: "plant-facts/3",
 	});
 	const missing = await assessments.resolveCitation(c.db, H.actor, { runId, key: "nothing.here" });
 	assert.equal(missing.status === "refused" && missing.error.code, "not_found");
+});
+
+test("INV-counts: every fact citation that lists people shows as many as its number, counting those no longer in the records", async () => {
+	const P = await c.harvest("Counted Fellowship", { network: N });
+	const [holder, gone] = await c.rows<{ id: string }>(sql`SELECT id FROM person WHERE plant_id=${P.id}
+		AND display_name IN ('Adult 04','Adult 09') ORDER BY display_name`);
+	await c.role(P, "assimilation", holder!);
+	await c.role(P, "prayer", holder!);
+	await c.committed(P, "Unsure Age", 60, {});
+	const { runId } = await run(P);
+	await c.database.admin.execute(sql`UPDATE person SET state='retired' WHERE id=${gone!.id}`);
+	const snapshot = (await stored(runId)).facts;
+	const listed: string[] = [];
+	for (const fact of factCatalog(snapshot)) {
+		const opened = await cite(P, runId, fact.key);
+		assert.ok(opened.status === "verified" && opened.kind === "fact", fact.key);
+		if (!opened.people.shown.length && !opened.people.hidden) continue;
+		listed.push(fact.key);
+		if (typeof opened.value === "number")
+			assert.equal(opened.people.shown.length + opened.people.hidden, opened.value, fact.key);
+	}
+	assert.deepEqual(listed.sort(), [
+		"committedAdults.atLeast",
+		"committedAdults.count",
+		"committedAdults.needsClassifying",
+		"committedAdults.status",
+		"coverage.people",
+		"coverage.prayerLeader",
+	]);
+	const adults = await cite(P, runId, "committedAdults.atLeast");
+	assert.ok(adults.status === "verified" && adults.kind === "fact");
+	assert.deepEqual([adults.value, adults.people.shown.length, adults.people.hidden], [30, 29, 1]);
 });
 
 test("AC:PI-PURPOSE-001 the model input and the draft hold counts and dates of interviews, never notes, scores or check-ins", async () => {
@@ -222,6 +258,31 @@ test("AC:PI-CASE-011 a Phase 3 plant's assessment reads Phase 3 and general guid
 	}
 });
 
+test("a new Pre-launch plant's first run publishes its Phase 4 reading when the draft quotes a fact label that names another phase", async () => {
+	const fresh = await c.plant("New Pre-launch Church", { phase: 4 });
+	const quoting = scriptedAssessmentDrafter({
+		script: (draft, call) => {
+			const target = call.input.facts.find((f) => f.key === "committedAdults.target")!;
+			assert.match(target.label, /\bPhase 1\b/, "the input labels the target with the phase it belongs to");
+			return {
+				...draft,
+				focus: {
+					...draft.focus,
+					body: `${draft.focus.body} That is the ${target.label}.`,
+					citations: [...new Set([...draft.focus.citations, target.key])],
+				},
+			};
+		},
+	});
+	const { result } = await run(fresh, quoting);
+	assert.deepEqual(
+		[result.outcome, result.reason, result.drafts],
+		["published", null, [{ ordinal: 1, violations: [] }]],
+	);
+	const v = await view(fresh);
+	assert.deepEqual([v.current?.phase, v.newest], [4, null]);
+});
+
 test("when the methodology can't be read the facts stay, the previous assessment stays current with its age, and nothing new is published", async () => {
 	const previous = (await view(H)).current;
 	const result = await c.admin.transaction(async (tx) => {
@@ -232,7 +293,7 @@ test("when the methodology can't be read the facts stay, the previous assessment
 	const v = await view(H);
 	assert.deepEqual(v.current, previous);
 	assert.equal(v.current!.ageDays, 0);
-	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "degraded" });
+	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "degraded", cause: "model_service" });
 	assert.equal((await stored(result.runId)).outcome, "degraded");
 	assert.equal(ok(await facts.readFacts(c.db, H.actor, {})).committedAdults.exact, 30);
 });

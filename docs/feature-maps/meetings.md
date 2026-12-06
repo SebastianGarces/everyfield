@@ -98,12 +98,13 @@ agent-browser find role link text --name "Start a church" --exact
 
 #### meetings.list#filter
 
-The When, Type and Status filters narrow the list and live in the address.
+The When, Type and Status filters narrow the list and live in the address; When Held lists only meetings that were held.
 
 - Operations: meetings.list
 - Catalog: MTG-001
 - Cases: TARGET-MTG-001, B02-007
 - Test: `tests/integration/meetings/meetings.test.mts`: `AC:TARGET-MTG-001 AC:B02-007 windows, closed type filter, equal-start paging, empty filter with history and foreign detail`
+- Test: `tests/integration/dashboard/held-counts.test.mts`: `INV-held: Vision Meetings with finalized attendance but never marked Completed count as held on Overview, its list, the Meetings report and Plant Intelligence; cancelled, retired, voided and future ones count nowhere`
 - Browser, behavior proof (acts and checks the result), from state populated:
 
 ```bash

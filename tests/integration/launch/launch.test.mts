@@ -153,6 +153,20 @@ test("AC:CASE-LCH-008 the countdown counts church-local days: 28 days, today, ov
 	assert.deepEqual(countdown(null, day("2026-10-13")), { kind: "none" });
 });
 
+test("a launch date whose year is outside 2000 to 2100 is refused as invalid_date and writes nothing; a four-digit year schedules", async () => {
+	const c = await church();
+	for (const date of ["0027-12-09", "9999-12-31"]) {
+		const before = await footprint(c.w);
+		refused(await schedule(c.owner, date, null, "1"), "invalid_date");
+		assert.deepEqual(await footprint(c.w), before);
+	}
+	assert.equal((await plan(c.owner)).launch, null);
+	const set = ok(await schedule(c.owner, "2027-01-10", null, "1"));
+	assert.deepEqual(set.plan.launch, { status: "scheduled", targetDate: "2027-01-10", revision: "2" });
+	refused(await schedule(c.owner, "0027-12-09", "Typed a short year", "2"), "invalid_date");
+	assert.equal((await plan(c.owner)).launch?.targetDate, "2027-01-10");
+});
+
 test("AC:CASE-LCH-001 AC:CASE-LCH-003 setting Launch Sunday seeds the nine milestones and 23 undated, unassigned prep tasks once", async () => {
 	const c = await church();
 	const empty = await plan(c.owner);

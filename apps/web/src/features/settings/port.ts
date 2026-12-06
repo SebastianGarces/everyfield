@@ -11,6 +11,7 @@ export type SettingsError = S.SettingsError;
 export type Reply<T> = { status: "ok"; value: T } | { status: "refused"; error: SettingsError };
 
 export type SectionResult = z.infer<typeof S.sectionResult>;
+export type PendingEmailChange = S.PendingEmailChange;
 export type SavedSection = z.infer<typeof S.savedSectionResult>;
 export type SaveSectionRequest = z.input<typeof S.saveSectionRequest>;
 export type SaveChurchRequest = z.input<typeof S.saveChurchRequest>;
@@ -61,7 +62,7 @@ export type SectionKey =
 export type SettingsViewer =
 	| { context: "plant"; accountId: string; plant: PlantOwner; role: "owner" | "admin" | "member" }
 	| { context: "organization"; accountId: string; organization: OrganizationOwner; role: "owner" | "admin" | "member" }
-	| { context: "account"; accountId: string };
+	| { context: "account"; accountId: string; signup?: true };
 
 export type Relationship = {
 	relationshipId: string;
@@ -146,6 +147,7 @@ export interface FlowPort {
 
 	requestAccountDeletion(request: z.input<typeof S.requestAccountDeletion>): Promise<Reply<DeletionStatus>>;
 	requestWorkspaceDeletion(request: z.input<typeof S.requestWorkspaceDeletion>): Promise<Reply<DeletionStatus>>;
+	requestOrganizationDeletion(request: z.input<typeof S.requestOrganizationDeletion>): Promise<Reply<DeletionStatus>>;
 }
 
 export interface DeletionPort {

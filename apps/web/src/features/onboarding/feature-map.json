@@ -99,8 +99,8 @@
 							"name": "Setup belongs to the Owner"
 						},
 						{
-							"role": "button",
-							"name": "Try again"
+							"role": "link",
+							"name": "Go to your church"
 						}
 					]
 				},
@@ -150,6 +150,18 @@
 						{
 							"role": "button",
 							"name": "Send the link again"
+						}
+					]
+				},
+				{
+					"id": "org-name",
+					"reach": {
+						"manual": "confirmed legacy church"
+					},
+					"expect": [
+						{
+							"role": "textbox",
+							"name": "Church name"
 						}
 					]
 				},

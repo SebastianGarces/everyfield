@@ -1,6 +1,7 @@
 import "server-only";
 import { asLogId, isTransient, logFailure, logLine, type LogWord } from "@everyfield/domain/log";
 import { owner, sessionId, type Owner } from "@everyfield/contracts/common";
+import * as S from "@everyfield/contracts/settings";
 import { sectionResult, settingsError, type SettingsError } from "@everyfield/contracts/settings";
 import * as N from "@everyfield/contracts/settings/native";
 import type { SettingsReply } from "@everyfield/contracts/settings/server";
@@ -15,6 +16,7 @@ import {
 	deletionOperations,
 	leadOperations,
 	readAvatar,
+	readSignupAccount,
 	Refusal,
 	sectionOperations,
 	timezoneOperations,
@@ -199,6 +201,7 @@ export function settingsCommands() {
 }
 
 export function settingsViewerOf(v: Viewer): SettingsViewer | null {
+	if (v.status === "pending_domain") return { context: "account", accountId: v.accountId, signup: true };
 	const authority = v.authority;
 	if (!authority || v.status !== "active") return null;
 	const context = authority.actor.context;
@@ -227,9 +230,23 @@ export async function readSection(
 	session: Session,
 	raw: unknown,
 ): Promise<SettingsReply<z.infer<typeof sectionResult>>> {
+	const ops = settingsMount();
+	if (session.status === "pending_domain") {
+		const principal = {
+			display_name: session.displayName ?? "",
+			email: session.email ?? "",
+			verified: session.verified,
+		};
+		return S.getSectionRequest.safeParse(raw).data?.section === "account"
+			? transient(
+					{ component: "settings", outcome: "read_failed" },
+					() => readSignupAccount(ops.db, session.sessionId, principal),
+					refusal("temporary"),
+				)
+			: refusal("access_denied");
+	}
 	const viewer = signedAs(session);
 	if (!viewer) return refusal("access_denied");
-	const ops = settingsMount();
 	return transient(
 		{ component: "settings", outcome: "read_failed" },
 		() => ops.sections.getSection(ops.db, viewer, raw),
@@ -254,6 +271,26 @@ export async function run<S extends z.ZodType, T>(
 	return transient(
 		{ component: "settings", outcome: "write_failed" },
 		() => withSettingsWrite(ops.db, viewer.authority, context, (tx) => operation(ops, tx, context, input.data)),
+		refusal("unknown"),
+	);
+}
+
+export async function signupDeletion(raw: unknown): Promise<SettingsReply<N.DeletionStatus> | null> {
+	const viewer = await getViewer();
+	if (viewer.status !== "pending_domain") return null;
+	const input = S.requestAccountDeletion.safeParse(raw);
+	if (!input.success) return refusal("invalid_input");
+	const context = {
+		session: sessionId.parse(viewer.sessionId),
+		selected: owner.parse({ kind: "account", id: viewer.accountId }),
+	};
+	const ops = settingsMount();
+	return transient(
+		{ component: "settings", outcome: "write_failed" },
+		() =>
+			withSettingsWrite(ops.db, undefined, context, (tx) =>
+				ops.deletion.requestSignupDeletion(tx, context, input.data),
+			),
 		refusal("unknown"),
 	);
 }
@@ -320,11 +357,16 @@ export async function avatarBytes(accountId: string, versionId: string) {
 const DELETION_COOKIE = "evf-deletion";
 const restrictedCookie = z.strictObject({
 	handle: sessionId,
-	request: z.union([N.getAccountDeletionStatusRequest, N.getWorkspaceDeletionStatusRequest]),
+	request: z.union([
+		N.getAccountDeletionStatusRequest,
+		N.getWorkspaceDeletionStatusRequest,
+		N.getOrganizationDeletionStatusRequest,
+	]),
 });
 type Restricted = z.infer<typeof restrictedCookie>;
 
-export async function openRestrictedDeletion(kind: "account" | "plant", raw: unknown) {
+type Kind = "account" | "plant" | "organization";
+export async function openRestrictedDeletion(kind: Kind, raw: unknown) {
 	const ops = settingsMount();
 	const request = new Request(`${ops.origin}/`, { headers: await headers() });
 	const ip = trustedIdentityIp(request, trustsVercelForwardedFor(serverEnv()));
@@ -333,7 +375,9 @@ export async function openRestrictedDeletion(kind: "account" | "plant", raw: unk
 		() =>
 			kind === "account"
 				? ops.credentials.openAccountDeletion(raw, ip)
-				: ops.credentials.openWorkspaceDeletion(raw, ip),
+				: kind === "plant"
+					? ops.credentials.openWorkspaceDeletion(raw, ip)
+					: ops.credentials.openOrganizationDeletion(raw, ip),
 		{ status: "refused", code: "unknown" } as const,
 	);
 	if (opened.status === "refused")
@@ -358,14 +402,14 @@ export async function openRestrictedDeletion(kind: "account" | "plant", raw: unk
 	return restrictedStatus(kind);
 }
 
-async function restricted(kind: "account" | "plant"): Promise<Restricted | null> {
+async function restricted(kind: Kind): Promise<Restricted | null> {
 	const raw = (await cookies()).get(DELETION_COOKIE)?.value;
 	if (!raw) return null;
 	const session = restrictedCookie.safeParse(parseJson(raw));
 	return session.success && session.data.request.subject.kind === kind ? session.data : null;
 }
 
-export async function restrictedStatus(kind: "account" | "plant") {
+export async function restrictedStatus(kind: Kind) {
 	const session = await restricted(kind);
 	if (!session) return refusal("proof_invalid");
 	const ops = settingsMount();
@@ -375,12 +419,18 @@ export async function restrictedStatus(kind: "account" | "plant") {
 		gatedTransaction(ops.db, (tx) =>
 			kind === "account"
 				? ops.deletion.getAccountDeletionStatus(tx, context, N.getAccountDeletionStatusRequest.parse(request))
-				: ops.deletion.getWorkspaceDeletionStatus(tx, context, N.getWorkspaceDeletionStatusRequest.parse(request)),
+				: kind === "plant"
+					? ops.deletion.getWorkspaceDeletionStatus(tx, context, N.getWorkspaceDeletionStatusRequest.parse(request))
+					: ops.deletion.getOrganizationDeletionStatus(
+							tx,
+							context,
+							N.getOrganizationDeletionStatusRequest.parse(request),
+						),
 		),
 	);
 }
 
-export async function cancelRestrictedDeletion(kind: "account" | "plant", expectedRevision: string) {
+export async function cancelRestrictedDeletion(kind: Kind, expectedRevision: string) {
 	const session = await restricted(kind);
 	if (!session) return refusal("proof_invalid");
 	const ops = settingsMount();
@@ -392,8 +442,12 @@ export async function cancelRestrictedDeletion(kind: "account" | "plant", expect
 				const v = N.cancelAccountDeletionRequest.safeParse(command);
 				return v.success ? ops.deletion.cancelAccountDeletion(tx, context, v.data) : refused("invalid_input");
 			}
-			const v = N.cancelWorkspaceDeletionRequest.safeParse(command);
-			return v.success ? ops.deletion.cancelWorkspaceDeletion(tx, context, v.data) : refused("invalid_input");
+			if (kind === "plant") {
+				const v = N.cancelWorkspaceDeletionRequest.safeParse(command);
+				return v.success ? ops.deletion.cancelWorkspaceDeletion(tx, context, v.data) : refused("invalid_input");
+			}
+			const v = N.cancelOrganizationDeletionRequest.safeParse(command);
+			return v.success ? ops.deletion.cancelOrganizationDeletion(tx, context, v.data) : refused("invalid_input");
 		}),
 	);
 	if (reply.status === "ok" && reply.value.status === "cancelled") (await cookies()).delete(DELETION_COOKIE);

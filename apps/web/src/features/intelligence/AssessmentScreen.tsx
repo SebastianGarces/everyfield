@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord, dayText, lost } from "@everyfield/contracts/common";
+import { counted, dayText, lost } from "@everyfield/contracts/common";
 import type {
 	Assessment,
 	AssessmentView,
@@ -60,15 +60,19 @@ import type { ActionOutcome } from "./assessment-model.ts";
 import { resolveAssessmentCitation } from "./fetch.ts";
 import {
 	CRITERION,
+	deltaText,
 	factText,
+	firstAssessmentText,
 	launchDistanceText,
 	newestText,
 	QUALITY,
 	SEVERITY_LABEL,
 	STANDING,
+	stoppedText,
 } from "./assessment-model.ts";
 import { phaseText, SHORT_NAME } from "../phases/model.ts";
 import { OutOfDate } from "./OutOfDate.tsx";
+import { CitationBody } from "./CitationBody.tsx";
 import { IntelligenceTabs } from "./IntelligenceTabs.tsx";
 import { loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -213,10 +217,53 @@ function Current({
 					<p className="text-sm text-text-3">This assessment didn&apos;t name a strength this time.</p>
 				)}
 			</Card>
+			<Changes delta={a.delta} />
 			<Lenses lenses={a.lenses} onCite={open} />
 			<Criteria assessment={a} onCite={open} />
 			{citation ? <CitationDialog runId={a.runId} citation={citation} onClose={() => setCitation(null)} /> : null}
 		</div>
+	);
+}
+
+function Changes({ delta }: { delta: Assessment["delta"] }) {
+	return (
+		<Card as="section" aria-labelledby="changes-heading" data-delta={delta ? delta.changed.length : "first"}>
+			<CardHeader>
+				<CardHeading>
+					<CardTitle id="changes-heading">What changed</CardTitle>
+					<CardDescription>{deltaText(delta)}</CardDescription>
+				</CardHeading>
+			</CardHeader>
+			{delta?.changed.length ? (
+				<table className="w-full text-sm">
+					<caption className="sr-only">Measured facts that changed, with the earlier and the new value</caption>
+					<thead>
+						<tr className="text-left text-xs text-text-3">
+							<th scope="col" className="pb-2 font-semibold">
+								Fact
+							</th>
+							<th scope="col" className="pb-2 pl-3 font-semibold">
+								{dayText(delta.previousMeasuredOn, { year: "never" })}
+							</th>
+							<th scope="col" className="pb-2 pl-3 font-semibold">
+								Now
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{delta.changed.map((x) => (
+							<tr key={x.key} className="border-t border-line align-top">
+								<th scope="row" className="py-2 text-left font-normal text-ink-2">
+									{x.label}
+								</th>
+								<td className="py-2 pl-3 text-text-3 tabular-nums">{factText(x.before)}</td>
+								<td className="py-2 pl-3 font-medium text-ink tabular-nums">{factText(x.after)}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			) : null}
+		</Card>
 	);
 }
 
@@ -621,67 +668,6 @@ function CitationDialog({
 	);
 }
 
-function CitationBody({ view }: { view: CitationView }) {
-	if (view.status === "unverifiable")
-		return (
-			<p className="text-sm text-ink-2">
-				This evidence no longer matches what the assessment saved, so it isn&apos;t shown.
-			</p>
-		);
-	if (view.status === "unavailable")
-		return <p className="text-sm text-ink-2">You can no longer open this passage&apos;s source.</p>;
-	if (view.kind === "fact")
-		return (
-			<>
-				<p className="num text-[40px] leading-none text-ink" data-fact-value>
-					{factText(view.value)}
-				</p>
-				<p className="text-sm text-text-2">
-					{view.label}, as of {dayText(view.measuredOn)}. Measured with {view.formulaVersion}.
-				</p>
-				{view.people.shown.length || view.people.hidden ? (
-					<div>
-						<p className="text-sm font-medium text-ink">People counted</p>
-						<ul className="mt-1.5 flex flex-col gap-1 text-sm">
-							{view.people.shown.map((p) => (
-								<li key={p.personId}>
-									<Link href={`/people/${p.personId}`} className="inline-flex items-center gap-1 text-ink underline">
-										{p.name}
-										<Icon icon={ArrowRight01Icon} size={16} />
-									</Link>
-								</li>
-							))}
-						</ul>
-						{view.people.hidden ? (
-							<p className="mt-1.5 text-xs text-text-3" data-hidden-people={view.people.hidden}>
-								{`${counted(view.people.hidden, "more person was", "more people were")} counted who ${countWord(view.people.hidden, "is", "are")} no longer in your records.`}
-							</p>
-						) : null}
-					</div>
-				) : null}
-			</>
-		);
-	return (
-		<>
-			<p className="text-sm font-medium text-ink">
-				{view.title}
-				{view.section ? ` · ${view.section}` : ""}
-			</p>
-			<blockquote className="border-l-2 border-line-2 pl-3 text-sm whitespace-pre-line text-ink-2" data-passage>
-				{view.text}
-			</blockquote>
-			<p className="text-xs text-text-3">
-				{view.sourceKind === "global" ? "Everyfield methodology" : "Your network's Wiki"} · release{" "}
-				{view.version.release}, revision {view.version.revision}
-				{view.currentVersion ? "" : " · a newer version has been published since"}
-			</p>
-			<Link href={`/wiki/${view.slug}`} className="text-sm font-medium text-ink underline">
-				Open the article
-			</Link>
-		</>
-	);
-}
-
 const unchanged = () => 0;
 const noSubscribe = () => () => {};
 
@@ -693,12 +679,13 @@ function useRecheckEachMinute(on: boolean) {
 
 function ColdStart({ view, facts }: { view: AssessmentView; facts: PlantFacts }) {
 	useRecheckEachMinute(view.newest?.state === "preparing" || view.newest?.state === "deferred");
-	const { title, body, results, steps, noSteps } = coldStartGuidance(view.newest, facts, view.currentPhase);
+	const { results, steps, noSteps } = coldStartGuidance(view.newest, facts, view.currentPhase);
+	const { title, body } = firstAssessmentText(view.newest, view.currentPhase);
 	return (
 		<div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
 			<Card as="section" data-cold-start={view.newest?.state ?? "not_generated"}>
 				<StatePanel tone="neutral" title={title} headingLevel="h2">
-					{body} {results}
+					{body} {stoppedText(view.newest)} {results}
 				</StatePanel>
 			</Card>
 			<Card as="section" aria-labelledby="next-heading">

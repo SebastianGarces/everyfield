@@ -4,6 +4,7 @@ import { Clock01Icon, Download01Icon } from "@hugeicons/core-free-icons";
 import { Button, Card, EmptyState, Skeleton } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
 import { useState } from "react";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { Await, createRead, useRead } from "../../components/read.tsx";
 import type { DocumentOutcome } from "./outcome.ts";
 import { downloadSavedDocument, listSavedDocuments } from "./fetch.ts";
@@ -18,6 +19,7 @@ export const savedDocuments = createRead(() => listSavedDocuments(), {
 
 export function SavedHistory({ enabled }: { enabled: boolean }) {
 	const list = useRead(enabled ? savedDocuments : null);
+	const zone = useChurchZone();
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [note, setNote] = useState<string | null>(null);
 	const [link, setLink] = useState<{ id: string; url: string } | null>(null);
@@ -98,7 +100,7 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 												<p className="font-medium text-ink">{entry.savedTemplateName}</p>
 												<p className="text-sm text-text-2">
 													<Tag>{FORMAT_LABEL[entry.format]}</Tag>{" "}
-													<time dateTime={entry.generatedAt}>{savedWhen(entry.generatedAt)}</time>
+													<time dateTime={entry.generatedAt}>{savedWhen(entry.generatedAt, zone)}</time>
 												</p>
 											</div>
 											<div className="flex flex-col items-start gap-2">

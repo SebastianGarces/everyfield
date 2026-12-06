@@ -628,6 +628,7 @@ test("AC:ADR1-013 My residency shows the resident's program, stage, meeting and 
 		);
 		assert.deepEqual(Object.keys(view).sort(), [
 			"enrollments",
+			"history",
 			"organizationName",
 			"sharing",
 			"status",
@@ -652,7 +653,9 @@ test("AC:ADR1-013 My residency shows the resident's program, stage, meeting and 
 	await t.test("a link that ended removes it at once", async () => {
 		await w.admin.execute(sql`UPDATE residency_link SET ended_at='2026-10-17T15:59:59Z',share_foundations=false,
 			share_milestones=false WHERE id=${s.L}`);
-		assert.deepEqual(await w.untouched(() => mine(s.R)), { status: "ended" });
+		const ended = await w.untouched(() => mine(s.R));
+		assert.equal(ended.status, "ended");
+		assert.deepEqual("history" in ended ? ended.history.map((h) => h.kind).sort() : [], ["ended", "linked"]);
 		refusedWith(await w.untouched(() => mark(s, s.R)));
 	});
 });

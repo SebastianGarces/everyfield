@@ -1294,40 +1294,77 @@ test("AC:CASE-NTF-011 a person clears only their own suppressed address", async 
 	assert.equal(carrier.calls.send, before);
 });
 
-test("AC:CASE-NTF-011 a Member reads only their own address's block and still cannot restore it", async () => {
-	const blocked = async (address: string) => {
+test("AC:CASE-NTF-011 AC:CASE-NTF-016 a Member sees why their own email is off and turns it back on, touching no one else's", async () => {
+	const hashOf = (address: string) => createHmac("sha256", keys.addressKey).update(address).digest("hex");
+	const blocked = async (address: string, reason: "hard_bounce" | "complaint") => {
 		const event = randomUUID();
 		await f.admin
 			.execute(sql`INSERT INTO provider_event(id,event_key,message_id,kind,occurred_at,received_at,payload_hash,safe_payload)
 			VALUES(${event}::uuid,${"seed-" + event},${"seed-" + event},'bounced',clock_timestamp(),clock_timestamp(),'x','{"hard_bounce":true}'::jsonb)`);
 		await f.admin.execute(sql`INSERT INTO suppression(address_hash,reason,source_event_id,suppressed_at)
-			VALUES(${createHmac("sha256", keys.addressKey).update(address).digest("hex")},'hard_bounce',${event}::uuid,clock_timestamp())
+			VALUES(${hashOf(address)},${reason},${event}::uuid,clock_timestamp())
 			ON CONFLICT (address_hash) DO NOTHING`);
 	};
-	await blocked(member.email.trim().toLowerCase());
-	await blocked("someone-else@example.test");
-	const own = ok(await communicationWriter.listForSelf(f.db, member.actor, { address: member.email }, keys));
-	assert.deepEqual(
-		[own.address, own.active, own.restores, own.suppressionClears, own.newSends],
-		[member.email.trim().toLowerCase(), true, [], 0, 0],
-	);
-	for (const address of ["someone-else@example.test", owner.email])
+	const own = member.email.trim().toLowerCase();
+	const self = await person("Mina Member", { email: own });
+	await f.admin.execute(sql`UPDATE person SET linked_account_id = ${member.id} WHERE id = ${self}`);
+	const neighbor = await person("Nell Neighbor", { email: "nell@example.test" });
+	const elsewhere = await person("Mina Elsewhere", { plant: other.id, email: own });
+	await f.admin.execute(sql`UPDATE person SET linked_account_id = ${member.id} WHERE id = ${elsewhere}`);
+	for (const [plantId, personId] of [
+		[plant.id, self],
+		[plant.id, neighbor],
+		[other.id, elsewhere],
+	])
+		await f.admin.execute(sql`INSERT INTO person_email_opt_out (plant_id, person_id) VALUES (${plantId}, ${personId})`);
+	const listed = () => communicationWriter.listForSelf(f.db, member.actor, { address: member.email }, keys);
+
+	const optedOut = ok(await listed());
+	assert.deepEqual([optedOut.active, optedOut.reason], [false, null]);
+	assert.match(optedOut.optedOutAt ?? "", /^\d{4}-\d{2}-\d{2}T/);
+	await blocked(own, "complaint");
+	await blocked("someone-else@example.test", "hard_bounce");
+	const both = ok(await listed());
+	assert.deepEqual([both.address, both.active, both.reason], [own, true, "complaint"]);
+	for (const address of ["someone-else@example.test", owner.email]) {
 		refused(await communicationWriter.listForSelf(f.db, member.actor, { address }, keys), "access_denied");
-	refused(
+		refused(
+			await communicationWriter.requestRestore(
+				f.db,
+				member.actor,
+				{ requestKey: key(), input: { address, reason: "Not mine" } },
+				keys,
+			),
+			"access_denied",
+		);
+	}
+
+	const restored = ok(
 		await communicationWriter.requestRestore(
 			f.db,
 			member.actor,
-			{ requestKey: key(), input: { address: member.email, reason: "Please send mail again" } },
+			{ requestKey: key(), input: { address: member.email, reason: "I want church email again" } },
 			keys,
 		),
-		"access_denied",
 	);
-	const still = firstRow(
+	assert.deepEqual(restored, { suppressionClears: 1, optOutsLifted: 1, newSends: 0 });
+	const after = ok(await listed());
+	assert.deepEqual([after.active, after.reason, after.optedOutAt], [false, null, null]);
+	assert.deepEqual(
+		await rows(sql`SELECT p.display_name AS name, o.undone_at IS NULL AS active FROM person_email_opt_out o
+			JOIN person p ON p.id = o.person_id WHERE o.person_id IN (${self}, ${neighbor}, ${elsewhere}) ORDER BY p.display_name`),
+		[
+			{ name: "Mina Elsewhere", active: true },
+			{ name: "Mina Member", active: false },
+			{ name: "Nell Neighbor", active: true },
+		],
+	);
+	const otherBlock = firstRow(
 		await rows(
-			sql`SELECT cleared_at IS NULL AS active FROM suppression WHERE address_hash = ${createHmac("sha256", keys.addressKey).update(member.email.trim().toLowerCase()).digest("hex")}`,
+			sql`SELECT cleared_at IS NULL AS active FROM suppression WHERE address_hash = ${hashOf("someone-else@example.test")}`,
 		),
 	);
-	assert.equal(still.active, true);
+	assert.equal(otherBlock.active, true);
 });
 
 test("AC:CASE-NTF-013 AC:NOTIFY47-003 a password reset, an invitation and a Discovery receipt go out with every category email off, a blocked address gets none, and no log, audit or stored mail shows the token", async () => {

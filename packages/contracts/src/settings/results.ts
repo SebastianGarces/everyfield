@@ -16,6 +16,7 @@ export const avatarResult = z.discriminatedUnion("status", [
 	z.strictObject({ status: z.literal("available"), avatar: avatarReference }),
 ]);
 export const avatarUploadResult = z.strictObject({ uploadId: recordId, expiresAt: instant });
+export const pendingEmailChange = z.strictObject({ requestId: recordId, email: normalizedEmail });
 export const sectionResult = z.discriminatedUnion("section", [
 	z.strictObject({
 		section: z.literal("account"),
@@ -25,6 +26,7 @@ export const sectionResult = z.discriminatedUnion("section", [
 		email: normalizedEmail,
 		avatar: avatarResult,
 		personalTimezone: timezonePreference.default({ status: "unconfirmed" }),
+		pendingEmail: pendingEmailChange.nullable().default(null),
 	}),
 	z.strictObject({ section: z.literal("notifications"), accountId, revision, values: notificationSettings }),
 	z.strictObject({ section: z.literal("plant"), plant: plantOwner, revision, values: plantSettings }),
@@ -42,6 +44,7 @@ const savedCurrentSection = z.discriminatedUnion("section", [
 ]);
 export const savedSectionResult = z.strictObject({ current: savedCurrentSection });
 const changedInstant = z.strictObject({ id: recordId, before: instant, after: instant });
+const keptInstant = z.strictObject({ id: recordId, kind: z.enum(["meeting", "message", "task"]), at: instant });
 export const plantTimezonePreview = z
 	.strictObject({
 		previewId: recordId,
@@ -52,8 +55,10 @@ export const plantTimezonePreview = z
 		oldZone: timeZone,
 		newZone: timeZone,
 		meetings: z.array(changedInstant).max(100),
+		tasks: z.array(changedInstant).max(100),
 		digests: z.array(changedInstant).max(100),
 		reminders: z.array(changedInstant).max(100),
+		kept: z.array(keptInstant).max(300),
 		preservedTaskDates: z.array(z.strictObject({ id: recordId, date: localDate })).max(100),
 		completeness: z.enum(["complete", "bounded"]),
 		warnings: z.array(z.enum(["dst_fold_earlier", "dst_gap_shifted", "more_results"])).max(3),
@@ -88,6 +93,11 @@ export const settingsError = z.discriminatedUnion("code", [
 ]);
 export type LeadPlanterRead = z.infer<typeof leadPlanterRead>;
 export type SectionResult = z.infer<typeof sectionResult>;
-export type EmailChangeRequested = { status: "verification_requested"; mailDelayed?: true };
+export type PendingEmailChange = z.infer<typeof pendingEmailChange>;
+export type EmailChangeRequested = {
+	status: "verification_requested";
+	mailDelayed?: true;
+	pending: PendingEmailChange;
+};
 export type SettingsError = z.infer<typeof settingsError>;
 export { organizationOwner };

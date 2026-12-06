@@ -105,6 +105,7 @@ export function createNames(initial: Record<string, string>) {
 			sharing: r.sharing,
 			discovery: r.discovery,
 			foundations: r.foundations,
+			withdrawn: r.withdrawn,
 		};
 	};
 	const readMore: ReadHistory = async (after) => {

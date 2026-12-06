@@ -51,7 +51,8 @@ export async function readPersonView(
 	return readOnPool(viewer, (db, ctx) => readPersonPage(db, ctx, personId, parts));
 }
 
-export async function loadPeople(viewer: PlantSeat, query: PeopleQuery, pairs = false) {
+export async function loadPeople(viewer: PlantSeat, asked: PeopleQuery, pairs = false) {
+	const query: PeopleQuery = canWrite(viewer) ? asked : { ...asked, commitment: "any" };
 	const result = await read(viewer, async (tx, ctx) => ({
 		status: "ok",
 		value: await readPeoplePage(tx, ctx, query, { pairs }),

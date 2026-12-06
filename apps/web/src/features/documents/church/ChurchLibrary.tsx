@@ -36,6 +36,7 @@ import { useOptimistic, useRef, useState, useTransition } from "react";
 import { createChurchDocument, deleteChurchTemplate, type ChurchActionResult } from "./actions.ts";
 import { EditTemplateDialog, type TemplateDetails } from "./EditTemplate.tsx";
 import { CLASS_LABEL, formatList, paperText, updatedText } from "./labels.ts";
+import { useChurchZone } from "../../../components/church-zone.ts";
 
 type Props = {
 	documents: ChurchSummary[];
@@ -52,6 +53,7 @@ const NOTICE = {
 };
 
 export function ChurchLibrary({ documents, templates, churchTemplates, canManage, notice }: Props) {
+	const zone = useChurchZone();
 	return (
 		<>
 			<PageHeader
@@ -109,7 +111,8 @@ export function ChurchLibrary({ documents, templates, churchTemplates, canManage
 									<span className="flex min-w-0 flex-1 flex-col gap-1">
 										<span className="text-lg font-medium text-ink text-pretty">{doc.title}</span>
 										<span className="text-sm text-text-3">
-											from {doc.templateName ?? doc.templateId} v{doc.templateVersion} · {updatedText(doc.updatedAt)}
+											from {doc.templateName ?? doc.templateId} v{doc.templateVersion} ·{" "}
+											{updatedText(doc.updatedAt, zone)}
 										</span>
 									</span>
 									<Tag>{CLASS_LABEL[doc.documentClass]}</Tag>

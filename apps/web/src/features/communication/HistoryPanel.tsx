@@ -5,9 +5,11 @@ import type { Outcome } from "@everyfield/contracts/common";
 import { Mail01Icon } from "@hugeicons/core-free-icons";
 import { Alert, Button, ConfirmDialog, EmptyState, Field, Input, RowButton, Select } from "@everyfield/ui/controls";
 import { TonePill, type PillTone } from "@everyfield/ui/display";
-import { useViewerNow, useViewerZone } from "@everyfield/ui/foundations";
+import { useViewerNow } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { currentAddress } from "../../components/location.ts";
+import { instantOfInput, zonedFieldLabel } from "../../components/time.ts";
 import { createRead, useRead } from "../../components/read.tsx";
 import { useLocalStore, useStore } from "../../components/store.ts";
 import {
@@ -44,6 +46,8 @@ import {
 	rescheduleText,
 	sentNote,
 	leftOutNote,
+	resendNobody,
+	resendWhy,
 	guardianNote,
 	type ContactRow,
 	type DeliveryReport,
@@ -329,8 +333,8 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 	const [when_, setWhen] = useState("");
 	const [error, setError] = useState<string | undefined>();
 	const now = useViewerNow();
-	const zone = useViewerZone();
-	const bounds = now === null || zone === null ? null : windowBounds(now, zone);
+	const zone = useChurchZone();
+	const bounds = now === null ? null : windowBounds(now, zone);
 	const busy = actions.pending !== null;
 	const state = view.totals.state;
 	const status = heldStatus(view, when);
@@ -381,7 +385,11 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 			</div>
 			{(held && state !== "held") || state === "not_scheduled" ? (
 				<div className="flex flex-wrap items-end gap-3">
-					<Field label="Change send time" hint="From now through the next 30 days." error={error}>
+					<Field
+						label={zonedFieldLabel("Change send time", zone, now)}
+						hint="In church time, from now through the next 30 days."
+						error={error}
+					>
 						<Input
 							type="datetime-local"
 							value={when_}
@@ -394,7 +402,7 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 						/>
 					</Field>
 					{action("reschedule", "Change send time", () => {
-						const at = when_ ? new Date(when_) : null;
+						const at = instantOfInput(when_, zone);
 						if (!at || !insideWindow(at)) {
 							setError("Choose a send time from now through the next 30 days.");
 							return;
@@ -601,8 +609,23 @@ export function Detail({
 					{review ? (
 						<div className="flex flex-col items-start gap-2 text-sm text-text-2">
 							<p>{review.confirmedDelivery ? "At least one delivery is confirmed." : "No delivery is confirmed."}</p>
-							<p>Will receive the follow-up: {listed(review.eligibleNames)}.</p>
-							<p>Excluded: {listed(review.excludedNames)}.</p>
+							{review.eligibleIds.length > 0 && review.confirmedDelivery ? (
+								<p>Will receive the follow-up: {review.eligibleNames.join(", ")}.</p>
+							) : (
+								<p>{resendNobody(review, when)}</p>
+							)}
+							{review.excluded.length > 0 ? (
+								<div className="flex flex-col gap-1">
+									<p>Left out:</p>
+									<ul className="flex list-disc flex-col gap-1 pl-5">
+										{review.excluded.map((left, index) => (
+											<li key={`${left.name}-${index}`}>
+												{left.name}: {resendWhy(left, when)}.
+											</li>
+										))}
+									</ul>
+								</div>
+							) : null}
 							<Button
 								variant="primary"
 								onClick={onConfirm}
@@ -610,9 +633,7 @@ export function Detail({
 							>
 								Save follow-up
 							</Button>
-							{review.eligibleIds.length === 0 || !review.confirmedDelivery ? (
-								<p>No delivered non-opener can receive this follow-up. Nothing was saved.</p>
-							) : (
+							{review.eligibleIds.length === 0 || !review.confirmedDelivery ? null : (
 								<p>Saving creates a new reviewed message. It does not send email. The original stays as it is.</p>
 							)}
 						</div>
@@ -1019,10 +1040,34 @@ function OptOutNote({ at, churchName }: { at: string; churchName: string }) {
 			<p className="font-medium text-ink">Unsubscribed from email</p>
 			<p className="text-sm text-text-2">
 				They unsubscribed from {churchName.trim() || "this church"}&rsquo;s email on {when(at)}. Messages are not sent
-				to them. They could undo it for one hour on the page their Unsubscribe link opened; it can&rsquo;t be undone
-				here.
+				to them. They could undo it for one hour on the page their Unsubscribe link opened, or turn email back on in
+				their own Settings when they have an account here; it can&rsquo;t be undone here.
 			</p>
 		</div>
+	);
+}
+
+function OptOutHistory({ optOuts }: { optOuts: PersonHistory["emailOptOuts"] }) {
+	const when = useWhen();
+	const events = optOuts
+		.flatMap((row) => [
+			{ at: row.optedOutAt, text: "Unsubscribed from email" },
+			...(row.undoneAt ? [{ at: row.undoneAt, text: "Email turned back on" }] : []),
+		])
+		.sort((a, b) => a.at.localeCompare(b.at));
+	return (
+		<section aria-labelledby="opt-out-history-title" className="flex flex-col gap-2">
+			<h3 id="opt-out-history-title" className="text-sm font-medium text-ink-2">
+				Email opt-out history
+			</h3>
+			<ol className="flex flex-col gap-1.5">
+				{events.map((event) => (
+					<li key={`${event.at}-${event.text}`} className="text-sm text-text-2">
+						<span className="text-ink">{event.text}</span> · <time dateTime={event.at}>{when(event.at)}</time>
+					</li>
+				))}
+			</ol>
+		</section>
 	);
 }
 
@@ -1202,6 +1247,7 @@ export function History({
 					personPage ? (
 						<div className="flex flex-col gap-4">
 							{personPage.emailOptOutAt ? <OptOutNote at={personPage.emailOptOutAt} churchName={churchName} /> : null}
+							{personPage.emailOptOuts.length > 0 ? <OptOutHistory optOuts={personPage.emailOptOuts} /> : null}
 							<ContactLog contacts={personPage.contacts} lastConfirmedContactAt={personPage.lastConfirmedContactAt} />
 						</div>
 					) : scope.kind === "meeting" && tracking ? (

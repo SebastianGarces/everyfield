@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, countWord, dayText } from "@everyfield/contracts/common";
+import { counted, countWord, dayText, namesText } from "@everyfield/contracts/common";
 import { Delete02Icon, Edit02Icon, UserIcon } from "@hugeicons/core-free-icons";
 import type * as people from "@everyfield/contracts/people";
 import {
@@ -40,6 +40,7 @@ import type { PersonDraft } from "./StageDialog.tsx";
 
 type PlantPerson = z.infer<typeof people.plantPerson>;
 type Store = PersonStore<PlantPerson, PersonDraft>;
+const ACCOUNT_OWNED: readonly string[] = ["displayName", "firstName", "lastName", "email"];
 type Reported = { onSaved: (receipt: Receipt, entry: EntryFields) => void; onConflict: () => void };
 
 const PROFILE = [
@@ -113,12 +114,14 @@ export function EditProfileDialog({
 	open,
 	onOpenChange,
 	store,
+	accountOwner,
 	onSaved,
 	onConflict,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	store: Store;
+	accountOwner: "you" | "them" | null;
 } & Reported) {
 	const state = usePersonState(store);
 	const person = state.saved;
@@ -184,15 +187,17 @@ export function EditProfileDialog({
 		}
 	}
 
+	const owned = (k: keyof typeof LABEL) => accountOwner !== null && ACCOUNT_OWNED.includes(k);
 	const text = (k: keyof typeof LABEL, props: Partial<React.ComponentProps<typeof Input>> = {}) => (
 		<Field
 			label={LABEL[k]}
-			optional={k !== "displayName"}
+			optional={k !== "displayName" && !owned(k)}
 			error={k === "displayName" && touched && nameMissing ? "Enter a name." : null}
 		>
 			<Input
 				value={values[k]}
 				readOnly={pending}
+				disabled={owned(k)}
 				maxLength={k === "email" ? 320 : 255}
 				autoComplete="off"
 				onChange={(e) => set(k, e.target.value)}
@@ -217,6 +222,13 @@ export function EditProfileDialog({
 								onPick={choose}
 								onKeepSaved={discard}
 							/>
+							{accountOwner ? (
+								<p className="text-sm text-text-2 text-pretty">
+									{accountOwner === "you"
+										? "Your name and email come from your Everyfield account and are not edited here."
+										: "Their name and email come from their Everyfield account and are not edited here."}
+								</p>
+							) : null}
 							<fieldset className="grid grid-cols-2 gap-4 max-app-sm:grid-cols-1">
 								<legend className="sr-only">Name</legend>
 								<div className="col-span-2 max-app-sm:col-span-1">{text("displayName")}</div>
@@ -494,7 +506,8 @@ export function RetireDialog({
 		}
 	}
 
-	const duties = ready?.openDuties.length ?? 0;
+	const followUps = ready?.openDuties.filter((d) => d.followUp).map((d) => d.title) ?? [];
+	const others = (ready?.openDuties.length ?? 0) - followUps.length;
 	return (
 		<Dialog open={open} onOpenChange={close}>
 			<DialogContent size="sm" aria-busy={pending || undefined}>
@@ -515,12 +528,17 @@ export function RetireDialog({
 							{[
 								"They leave the active list and every picker. New meetings, tasks and teams cannot use them.",
 								"Their history, notes and relations stay, and anyone who can see people can still find them under Retired.",
-								duties
-									? `${counted(duties, "open duty stays", "open duties stay")} open and ${countWord(duties, "is", "are")} marked Needs owner.`
-									: "They have no open follow-up work.",
+								followUps.length
+									? `${countWord(followUps.length, "Their open follow-up stays", "Their open follow-ups stay")} on Follow-ups: ${namesText(followUps)}. ${countWord(followUps.length, "It is", "They are")} marked Needs owner until someone closes or reassigns ${countWord(followUps.length, "it", "them")}.`
+									: "They have no open follow-ups.",
+								...(others
+									? [
+											`${counted(others, "other open task stays", "other open tasks stay")} open and ${countWord(others, "is", "are")} marked Needs owner.`,
+										]
+									: []),
 								"An Owner or Admin can restore them later.",
 							].map((c) => (
-								<li key={c} className="flex gap-2.5">
+								<li key={c} className="flex gap-2.5 [overflow-wrap:anywhere]">
 									<span aria-hidden="true" className="mt-[9px] size-1.5 flex-none rounded-full bg-text-3" />
 									{c}
 								</li>

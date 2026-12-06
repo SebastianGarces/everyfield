@@ -41,6 +41,7 @@ export function parseSectionKey(value: string | undefined): SectionKey | null {
 }
 
 export function offeredSections(viewer: SettingsViewer, slots: readonly SectionKey[]): SectionKey[] {
+	if (viewer.context === "account" && viewer.signup) return ["account"];
 	const admin = viewer.context !== "account" && (viewer.role === "owner" || viewer.role === "admin");
 	return SECTION_ORDER.filter((key) => {
 		switch (key) {
@@ -53,7 +54,7 @@ export function offeredSections(viewer: SettingsViewer, slots: readonly SectionK
 			case "sharing":
 				return viewer.context === "plant" && slots.includes("sharing");
 			case "seats":
-				return viewer.context !== "account" && slots.includes("seats");
+				return admin && slots.includes("seats");
 			case "notifications":
 			case "account":
 				return true;
@@ -83,6 +84,10 @@ export function sectionRequest(viewer: SettingsViewer, section: DialogSection): 
 		case "account":
 			return { section };
 	}
+}
+
+export function canDeleteOrganization(viewer: SettingsViewer): boolean {
+	return viewer.context === "organization" && viewer.role === "owner";
 }
 
 export function canDeleteWorkspace(viewer: SettingsViewer): boolean {

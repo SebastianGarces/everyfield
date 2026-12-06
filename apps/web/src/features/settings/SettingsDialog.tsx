@@ -275,7 +275,7 @@ function SectionContent({
 		case "brand":
 			return <BrandSection />;
 		case "organization":
-			return <OrganizationSection />;
+			return <OrganizationSection onDeletionRequested={onDeletionRequested} />;
 		case "notifications":
 			return <NotificationsSection />;
 		case "wiki":

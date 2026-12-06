@@ -75,6 +75,9 @@ export const requestAccountDeletion = commandEnvelope(z.strictObject({ confirmed
 export const requestWorkspaceDeletion = commandEnvelope(
 	z.strictObject({ plant: plantOwner, confirmed: z.literal(true) }),
 );
+export const requestOrganizationDeletion = commandEnvelope(
+	z.strictObject({ organization: organizationOwner, confirmed: z.literal(true) }),
+);
 export const saveChurchRequest = commandEnvelope(
 	z
 		.strictObject({ plant: plantOwner, changes: z.array(plantChange).min(1).max(3) })

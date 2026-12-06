@@ -60,12 +60,24 @@ export async function deliver<T>(
 	return deliverAs(await communicationViewer(), run);
 }
 
-export async function deliverAs<T>(
+async function deliverAs<T>(
 	seat: Awaited<ReturnType<typeof communicationViewer>>,
 	run: Parameters<typeof deliver<T>>[0],
 ): Promise<Outcome<T>> {
 	const viewer = seat.viewer;
 	if (!viewer || !canWrite(viewer)) return { status: "refused", code: "access_denied" };
+	return mailed(viewer, run);
+}
+
+export async function deliverOwn<T>(
+	seat: Awaited<ReturnType<typeof communicationViewer>>,
+	run: Parameters<typeof deliver<T>>[0],
+): Promise<Outcome<T>> {
+	if (!seat.viewer || !seat.email) return { status: "refused", code: "access_denied" };
+	return mailed(seat.viewer, run);
+}
+
+async function mailed<T>(viewer: Viewer, run: Parameters<typeof deliver<T>>[0]): Promise<Outcome<T>> {
 	const mail = mailReady();
 	if (!mail) return { status: "refused", code: "unavailable" };
 	const db = requestDatabase();

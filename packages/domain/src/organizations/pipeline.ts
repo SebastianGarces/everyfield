@@ -159,6 +159,7 @@ const recordRow = z.object({
 			revision: z.string().optional(),
 			recipientEmail: z.string().optional(),
 			sentOn: z.string().optional(),
+			expiresOn: z.string().optional(),
 		})
 		.nullable(),
 	person: z
@@ -238,11 +239,12 @@ SELECT g.allowed,(SELECT today::text FROM o) AS as_of,(SELECT revision::text FRO
     AND ${liveResidency}) THEN jsonb_build_object('status','linked')
    WHEN ${seat.administrator} AND i.id IS NOT NULL THEN jsonb_build_object('status','pending','invitationId',i.id,
     'revision',i.revision::text,'recipientEmail',i.recipient_email,
-    'sentOn',(coalesce(i.resent_at,i.created_at) AT TIME ZONE o.timezone)::date::text)
+    'sentOn',(coalesce(i.resent_at,i.created_at) AT TIME ZONE o.timezone)::date::text,
+    'expiresOn',((coalesce(i.resent_at,i.created_at)+interval '720 hours') AT TIME ZONE o.timezone)::date::text)
    ELSE jsonb_build_object('status','not_linked') END
   FROM x CROSS JOIN o LEFT JOIN LATERAL (SELECT * FROM invitation i WHERE i.tenant_id=${org}::uuid
    AND i.purpose='residency_link' AND i.resident_person_id=x.person_id AND i.state='pending'
-   AND i.created_at>clock_timestamp()-interval '720 hours' ORDER BY i.created_at DESC LIMIT 1) i ON true) AS residency,
+   AND coalesce(i.resent_at,i.created_at)>clock_timestamp()-interval '720 hours' ORDER BY i.created_at DESC LIMIT 1) i ON true) AS residency,
  (SELECT jsonb_build_object('personId',x.person_id,'name',x.display_name,'email',x.email,'state',x.state,
   'revision',x.revision::text,'assessedOn',x.assessed_on::text,'assessor',x.assessor_label,
   'stage',(SELECT jsonb_build_object('id',s.id,'label',s.label,'kind',s.stable_kind) FROM pipeline_stage s WHERE s.id=x.stage_id),
@@ -259,7 +261,23 @@ SELECT g.allowed,(SELECT today::text FROM o) AS as_of,(SELECT revision::text FRO
   LEFT JOIN pipeline_stage_move m ON m.id=a.id AND m.organization_id=a.tenant_id
   WHERE a.action IN ('people.created','people.stage_changed','people.recorded','people.retired','people.restored','people.updated')
    AND coalesce(a.metadata->>'category','') NOT IN ('note','leadership_conversation')
-  ORDER BY a.occurred_at DESC,a.id DESC LIMIT 200) h),'[]'::jsonb) AS history,
+   AND NOT (a.action='people.updated' AND EXISTS(SELECT FROM audit_event c WHERE c.tenant_id=a.tenant_id
+    AND c.command_id=a.command_id AND c.action='invitation.claimed'))
+  UNION ALL
+  SELECT a.id,a.occurred_at,(a.occurred_at AT TIME ZONE o.timezone)::date::text,
+   (SELECT i.display_name FROM seat_identity(a.actor_id) i),a.action,NULL,NULL,NULL,false,
+   CASE WHEN a.kind='create' THEN 'residency_invited' WHEN a.kind='revoke' THEN 'residency_revoked' ELSE 'residency_linked' END,
+   a.kind,NULL
+  FROM x CROSS JOIN o JOIN invitation iv ON iv.tenant_id=${org}::uuid AND iv.purpose='residency_link'
+   AND iv.resident_person_id IN (SELECT id FROM lin)
+  JOIN audit_event a ON a.tenant_id=${org}::uuid AND a.subject_id=iv.id
+   AND (a.kind IN ('create','revoke') OR a.action='invitation.claimed')
+  UNION ALL
+  SELECT a.id,a.occurred_at,(a.occurred_at AT TIME ZONE o.timezone)::date::text,
+   (SELECT i.display_name FROM seat_identity(a.actor_id) i),a.action,NULL,NULL,NULL,false,'residency_left',a.kind,NULL
+  FROM x CROSS JOIN o JOIN residency_link l ON l.organization_id=${org}::uuid AND l.person_id IN (SELECT id FROM lin)
+  JOIN audit_event a ON a.subject_id=l.id AND a.kind='remove'
+  ORDER BY 2 DESC,1 DESC LIMIT 200) h),'[]'::jsonb) AS history,
  coalesce((SELECT jsonb_agg(n ORDER BY n.at DESC,n.id DESC) FROM (
   SELECT n.id,n.occurred_at AS at,n.revision::text AS revision,n.body,n.author_id,
    (SELECT i.display_name FROM seat_identity(n.author_id) i) AS author,${workspaceAvatar(sql`n.author_id`, sql`${org}::uuid`)} AS avatar,
@@ -308,6 +326,13 @@ FROM g`);
 				if (h.moved && h.from_label === null)
 					return { ...base, kind: h.category === "pipeline_import" ? "imported" : "placed", to: h.to_label };
 				if (h.moved) return { ...base, kind: "moved", from: h.from_label, to: h.to_label, reason: h.reason };
+				if (
+					h.category === "residency_invited" ||
+					h.category === "residency_revoked" ||
+					h.category === "residency_linked" ||
+					h.category === "residency_left"
+				)
+					return { ...base, kind: h.category };
 				if (h.category === "answer_review")
 					return h.kind === "create"
 						? { ...base, kind: "review_sent", reviewer: h.reviewer }
@@ -357,6 +382,7 @@ FROM g`);
 							revision: row.residency.revision,
 							recipientEmail: row.residency.recipientEmail,
 							sentOn: row.residency.sentOn,
+							expiresOn: row.residency.expiresOn,
 						}
 					: { status: row.residency?.status ?? "not_linked" },
 			organizationRevision: row.organization_revision,

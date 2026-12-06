@@ -33,7 +33,7 @@ const entry = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("discovery"), profile: C.discoveryProfileResult.options[1].shape.profile }),
 	z.strictObject({
 		kind: z.literal("elsewhere"),
-		reason: z.enum(["member", "organization", "unavailable", "church_deletion", "church_closed"]),
+		reason: z.enum(["member", "member_waiting", "organization", "unavailable", "church_deletion", "church_closed"]),
 	}),
 ]);
 const RESULT: { [K in Op]: z.ZodType<Results[K]> } = {
@@ -68,11 +68,19 @@ function parseReply<T>(schema: z.ZodType<T>, raw: unknown): Reply<T> {
 	return { status: "refused", error: refusal("unavailable") };
 }
 
-export type ParsedEntry = { kind: "entry"; entry: Entry } | { kind: "signed_out" } | { kind: "organization" };
+export type ParsedEntry =
+	| { kind: "entry"; entry: Entry }
+	| { kind: "signed_out" }
+	| { kind: "organization" }
+	| { kind: "organization_name"; organization: "sending_church" | "network" };
 type EntryLoad = ParsedEntry | { kind: "offline" };
 export function parseEntry(raw: unknown): ParsedEntry {
 	const away = z.object({ kind: z.enum(["signed_out", "organization"]) }).safeParse(raw);
 	if (away.success) return { kind: away.data.kind };
+	const naming = z
+		.object({ kind: z.literal("organization_name"), organization: z.enum(["sending_church", "network"]) })
+		.safeParse(raw);
+	if (naming.success) return naming.data;
 	const parsed = entry.safeParse(raw);
 	return { kind: "entry", entry: parsed.success ? parsed.data : { kind: "elsewhere", reason: "unavailable" } };
 }
@@ -109,7 +117,7 @@ export type Leave = (to: "sign_in" | "organization") => void;
 async function freshEntry(port: OnboardingPort, leave: Leave): Promise<Entry | null> {
 	const load = await port.entry();
 	if (load.kind === "signed_out") leave("sign_in");
-	if (load.kind === "organization") leave("organization");
+	if (load.kind === "organization" || load.kind === "organization_name") leave("organization");
 	return load.kind === "entry" ? load.entry : null;
 }
 

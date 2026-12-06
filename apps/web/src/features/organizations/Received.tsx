@@ -65,7 +65,8 @@ export function ReceivedList({
 			<ul className="mt-1 flex flex-col">
 				{requests.map((request) => {
 					const id = request.invitationId;
-					const subject = subjectName(request.pair, nameOf);
+					const subject =
+						request.pair.kind === "discovery" ? request.inviterDescription : subjectName(request.pair, nameOf);
 					const organization = nameOf(request.pair.organization);
 					const expanded = open === id;
 					const lockedTo = busyWith(request);

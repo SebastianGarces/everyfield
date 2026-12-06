@@ -1,4 +1,5 @@
-import { checkDebrief, type DebriefAnswers, type Plan } from "@everyfield/contracts/launch";
+import { counted } from "@everyfield/contracts/common";
+import { ANSWER_MAX, checkDebrief, type DebriefAnswers, type Plan } from "@everyfield/contracts/launch";
 import { createDebouncer } from "@everyfield/ui/foundations";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import {
@@ -13,6 +14,26 @@ import {
 
 export type Written = "wentWell" | "toChange" | "operations" | "followUpPlan" | "supportNeeded";
 export type Form = Record<Written, string> & { missingNames: "yes" | "no" | null; missingCount: string };
+export const AREAS: { key: Written; label: string }[] = [
+	{ key: "wentWell", label: "What went well" },
+	{ key: "toChange", label: "What to change" },
+	{ key: "operations", label: "Welcoming, children, worship and logistics" },
+	{ key: "followUpPlan", label: "Guest follow-up plan" },
+	{ key: "supportNeeded", label: "Support needed from sending churches and networks" },
+];
+const COUNT_FROM = 9_000;
+const LIMIT = ANSWER_MAX.toLocaleString("en-US");
+
+export function areaLength(text: string): { hint: string | null; error: string | null } {
+	const n = text.trim().length;
+	if (n > ANSWER_MAX)
+		return {
+			hint: null,
+			error: `${counted(n - ANSWER_MAX, "character")} over the ${LIMIT}-character limit. Shorten it to save. Nothing has been cut.`,
+		};
+	return { hint: n >= COUNT_FROM ? `${n.toLocaleString("en-US")} of ${LIMIT} characters` : null, error: null };
+}
+const tooLong = (f: Form) => AREAS.find((a) => f[a.key].trim().length > ANSWER_MAX);
 
 export const formOf = (a: DebriefAnswers | null): Form => ({
 	wentWell: a?.wentWell ?? "",
@@ -72,6 +93,11 @@ export function createDebriefStore(init: {
 
 	return createStore<DebriefState>()((set, get) => {
 		const save = async (submit: boolean): Promise<void> => {
+			const long = tooLong(get().form);
+			if (long) {
+				set({ error: `"${long.label}" is over ${LIMIT} characters. Shorten it to save. Nothing has been cut.` });
+				return;
+			}
 			const answers = answersOf(get().form);
 			if (!answers) {
 				set({ error: DEBRIEF_MESSAGE.count_out_of_range });

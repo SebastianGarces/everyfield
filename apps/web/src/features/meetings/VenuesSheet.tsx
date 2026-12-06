@@ -23,7 +23,8 @@ import { changeVenue, createVenue } from "./actions.ts";
 import { getVenue, listVenues } from "./fetch.ts";
 import { problemText, type Outcome, type Venue } from "./model.ts";
 import { SaveButton, SaveNotice, useSaveIntent } from "../../components/save/parts.tsx";
-import { dayText, lost } from "@everyfield/contracts/common";
+import { churchDay, dayText, lost } from "@everyfield/contracts/common";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 
@@ -337,21 +338,26 @@ function Place({
 				) : loaded.history.length === 0 ? (
 					<p className="text-sm text-text-3">No changes yet.</p>
 				) : (
-					<ol className="flex flex-col">
-						{loaded.history.map((h) => (
-							<li key={h.id} className="border-t border-line py-2.5 text-sm first:border-t-0">
-								<span className="font-medium text-ink">{HISTORY_LABEL[h.kind] ?? "Changed"}</span>
-								<span className="text-text-3"> · {dayText(h.occurredAt.slice(0, 10))}</span>
-								{h.after ? (
-									<span className="block text-text-2">{Object.keys(h.after).map(fieldName).join(", ")}</span>
-								) : null}
-								{h.reason ? <span className="block text-text-2">Reason: {h.reason}</span> : null}
-							</li>
-						))}
-					</ol>
+					<PlaceHistory history={loaded.history} />
 				)}
 			</section>
 		</div>
+	);
+}
+
+export function PlaceHistory({ history }: { history: Extract<History, { status: "available" }>["history"] }) {
+	const zone = useChurchZone();
+	return (
+		<ol className="flex flex-col">
+			{history.map((h) => (
+				<li key={h.id} className="border-t border-line py-2.5 text-sm first:border-t-0">
+					<span className="font-medium text-ink">{HISTORY_LABEL[h.kind] ?? "Changed"}</span>
+					<span className="text-text-3"> · {dayText(churchDay(h.occurredAt, zone))}</span>
+					{h.after ? <span className="block text-text-2">{Object.keys(h.after).map(fieldName).join(", ")}</span> : null}
+					{h.reason ? <span className="block text-text-2">Reason: {h.reason}</span> : null}
+				</li>
+			))}
+		</ol>
 	);
 }
 

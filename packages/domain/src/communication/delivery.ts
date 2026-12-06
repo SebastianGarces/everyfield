@@ -23,6 +23,7 @@ import {
 	childSql,
 	guardianRow,
 	linksOf,
+	optedOutAtSql,
 	optedOutSinceSql,
 	optedOutSql,
 	personRow,
@@ -1135,6 +1136,9 @@ async function accountEmail(db: Database | Transaction, actor: Actor, admin: boo
 	return row.email.trim().toLowerCase();
 }
 
+const ownPerson = (actor: Actor) =>
+	sql`p.linked_account_id = ${actor.accountId}::uuid AND p.tenant_id = ${actor.plantId}::uuid AND p.state = 'live'`;
+
 export function listOwnSuppression(
 	db: Database | Transaction,
 	authority: RequestActor,
@@ -1150,6 +1154,8 @@ export function listOwnSuppression(
 		const hashValue = addressHash(ready.addressKey, email);
 		const row = one(
 			await db.execute(sql`SELECT s.id IS NOT NULL AND s.cleared_at IS NULL AS active,
+				CASE WHEN s.cleared_at IS NULL THEN s.reason END AS reason,
+				(SELECT min(${optedOutAtSql(sql`p.tenant_id`, sql`p.id`)}) FROM person p WHERE ${ownPerson(actor)}) AS opted_out_at,
 				coalesce((
 					SELECT jsonb_agg(jsonb_build_object(
 						'at', to_char(a.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -1161,10 +1167,12 @@ export function listOwnSuppression(
 					FROM audit_event a WHERE a.subject_id = s.id AND a.kind = 'suppression_clear' AND a.reason IS NOT NULL
 				), '[]'::jsonb) AS restores
 				FROM (SELECT 1) seed LEFT JOIN suppression s ON s.address_hash = ${hashValue}`),
-		) as { active: boolean; restores: unknown };
+		) as { active: boolean; reason: string | null; opted_out_at: string | null; restores: unknown };
 		return c.suppressionListResult.parse({
 			address: email,
 			active: row.active,
+			reason: row.reason,
+			optedOutAt: row.opted_out_at,
 			restores: asJson(row.restores),
 			suppressionClears: 0,
 			newSends: 0,
@@ -1175,18 +1183,19 @@ export function listOwnSuppression(
 export function restoreOwnSuppression(db: Database, authority: RequestActor, raw: unknown, keys: DeliveryKeys) {
 	return readReply(async () => {
 		const input = parse(c.restoreSuppressionRequest, raw);
-		const actor = requireActor(authority);
+		const actor = readerOf(authority);
 		const ready = keysOf(keys);
-		const email = await accountEmail(db, actor, true);
+		const email = await accountEmail(db, actor, false);
 		const address = input.input.address.trim().toLowerCase();
 		if (address !== email) deny("access_denied");
 		const hashValue = addressHash(ready.addressKey, address);
 		const auditId = randomUUID();
+		const gate = communicationAccess(actor, actor.session, false);
 		const updated = one(
 			await db.execute(sql`WITH updated AS (
 					UPDATE suppression SET cleared_at = clock_timestamp(), clear_operation_id = ${auditId}::uuid, revision = revision + 1
 					WHERE address_hash = ${hashValue} AND cleared_at IS NULL
-					AND ${adminGate(actor)}
+					AND ${gate}
 					RETURNING id
 				), audited AS (
 					INSERT INTO audit_event (id, tenant_id, actor_id, action, kind, subject_type, subject_id, reason, event_key, metadata)
@@ -1195,12 +1204,24 @@ export function restoreOwnSuppression(db: Database, authority: RequestActor, raw
 					FROM updated
 					ON CONFLICT (subject_id, event_key) DO NOTHING
 					RETURNING id
+				), lifted AS (
+					UPDATE person_email_opt_out o SET undone_at = clock_timestamp()
+					WHERE o.plant_id = ${actor.plantId}::uuid AND o.undone_at IS NULL AND ${gate}
+						AND o.person_id IN (
+							SELECT p.id FROM person p WHERE ${ownPerson(actor)}
+							UNION ALL
+							SELECT q.id FROM person q JOIN person p ON q.merged_into_person_id = p.id AND q.tenant_id = p.tenant_id
+							WHERE ${ownPerson(actor)}
+						)
+					RETURNING o.id
 				)
-				SELECT count(*)::int AS clears FROM updated`),
-		) as { clears?: number };
-		return { suppressionClears: updated?.clears ?? 0, newSends: 0 } satisfies z.output<
-			typeof c.restoreSuppressionResult
-		>;
+				SELECT (SELECT count(*)::int FROM updated) AS clears, (SELECT count(*)::int FROM lifted) AS lifted`),
+		) as { clears?: number; lifted?: number };
+		return {
+			suppressionClears: updated?.clears ?? 0,
+			optOutsLifted: updated?.lifted ?? 0,
+			newSends: 0,
+		} satisfies z.output<typeof c.restoreSuppressionResult>;
 	});
 }
 
