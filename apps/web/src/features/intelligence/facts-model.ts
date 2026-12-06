@@ -133,7 +133,7 @@ export function sourcesDetail(s: Sources): string {
 }
 
 type Contact = NonNullable<PlantFacts["contact"]>;
-export function contactCounts(c: Contact) {
+function contactCounts(c: Contact) {
 	const recent = c.people.filter((p) => p.recent === true).length;
 	const older = c.people.filter((p) => p.recent === false).length;
 	const none = c.people.filter((p) => p.lastContactedAt === null).length;

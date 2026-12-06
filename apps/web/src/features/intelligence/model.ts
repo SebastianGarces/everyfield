@@ -112,7 +112,7 @@ export function refusalText(error: CareError | null): string {
 	}
 }
 
-export type SupportNote = { current: boolean; title: string; body: string };
+type SupportNote = { current: boolean; title: string; body: string };
 export function supportNote(weeks: readonly CareWeek[]): SupportNote | null {
 	const s = supportOf(weeks);
 	if (s.question && s.text && s.endsOn) {

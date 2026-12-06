@@ -278,7 +278,6 @@ export const snapshotDelta = z.strictObject({
 });
 export type SnapshotDelta = z.infer<typeof snapshotDelta>;
 export const assessmentDelta = snapshotDelta.extend({ previousMeasuredOn: localDate });
-export type AssessmentDelta = z.infer<typeof assessmentDelta>;
 
 const citationRef = z.strictObject({ key: z.string(), kind: z.enum(["fact", "passage"]), label: z.string() });
 const point = z.strictObject({
