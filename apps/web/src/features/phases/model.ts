@@ -156,9 +156,3 @@ export function pendingDeclaration(
 	return withEntry(journey, { ...journey.state, phase: to, declarable: false }, entry);
 }
 export const isPending = (entry: JourneyEntry) => entry.id === PENDING_ID;
-
-export function entryDate(occurredAt: string, timeZone: string): string {
-	return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone }).format(
-		new Date(occurredAt),
-	);
-}
