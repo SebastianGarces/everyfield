@@ -4,7 +4,7 @@ import test, { after, before, mock } from "node:test";
 import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
-import { accountId, sessionId, tenantId } from "../../../packages/contracts/src/common/index.ts";
+import { accountId, owner, sessionId, tenantId } from "../../../packages/contracts/src/common/index.ts";
 import { eq, sql } from "../../../packages/db/src/query.ts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
 import {
@@ -27,7 +27,7 @@ import { issueRestrictedDeletionSession } from "../../../packages/domain/src/set
 import { queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
 import { readCurrentManifest, restoreWithCurrentManifest } from "../../../ops/maintenance/restore.mts";
 import { testDatabase, type Database } from "../../support/test-database.mts";
-import { seeds, type Actor } from "../../support/fixture.mts";
+import { seeds, type Actor, type Workspace } from "../../support/fixture.mts";
 import { codeOf } from "../identity/invitations-support.mts";
 import { dropTarget, freezeClock, objectStore, operator, snapshot } from "../target/sql/knowledge/support.mts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
@@ -63,7 +63,12 @@ const api = deletionOperations({
 type Step = (typeof machine.transitions)[number];
 type SubjectName = keyof typeof machine.subjects;
 type Sample = DeletionWitness;
-type World = { subject: DeletionSubject; requester: Actor; passed: string[] };
+type World = {
+	subject: DeletionSubject;
+	selected?: Workspace & { kind: "organization" };
+	requester: Actor;
+	passed: string[];
+};
 const command = (input: object, expectedRevision: string) => ({ input, expectedRevision, requestKey: randomUUID() });
 const targets: string[] = [];
 
@@ -119,31 +124,62 @@ async function world(kind: DeletionWitness["kind"]): Promise<World> {
 		const account = await seed.actor(null, "owner");
 		return { subject: { kind: "account", id: accountId.parse(account.id) }, requester: account, passed: [] };
 	}
+	if (kind === "organization") {
+		const organization = await seed.organization("sending_network", { name: "Gulf Network" });
+		const owner = await seed.actor(organization, "owner");
+		return {
+			subject: { kind: "organization", id: tenantId.parse(organization.id) },
+			selected: organization,
+			requester: owner,
+			passed: [],
+		};
+	}
 	const plant = await seed.plant({ name: "Harvest Point" });
 	const owner = await seed.actor(plant, "owner");
 	return { subject: { kind: "plant", id: tenantId.parse(plant.id) }, requester: owner, passed: [] };
 }
 
 async function request(w: World, pool: Database = admin, executor: Database = db) {
-	const table = w.subject.kind === "account" ? t.account : t.plant;
+	const table = w.subject.kind === "account" ? t.account : w.subject.kind === "plant" ? t.plant : t.organization;
 	const [root] = await pool.select({ revision: table.revision }).from(table).where(eq(table.id, w.subject.id));
 	const session = await signIn(w.requester, pool);
-	return gatedTransaction(executor, (tx) =>
-		w.subject.kind === "account"
-			? api.requestAccountDeletion(tx, { session, selected: w.subject }, command({ confirmed: true }, root!.revision))
-			: api.requestWorkspaceDeletion(
-					tx,
-					{ session, selected: w.subject },
-					command({ plant: w.subject, confirmed: true }, root!.revision),
-				),
-	);
+	const subject = w.subject;
+	return gatedTransaction(executor, (tx) => {
+		if (subject.kind === "account")
+			return api.requestAccountDeletion(
+				tx,
+				{ session, selected: subject },
+				command({ confirmed: true }, root!.revision),
+			);
+		if (subject.kind === "plant")
+			return api.requestWorkspaceDeletion(
+				tx,
+				{ session, selected: subject },
+				command({ plant: subject, confirmed: true }, root!.revision),
+			);
+		const selected = w.selected ?? assert.fail("an organization world names its organization");
+		return api.requestOrganizationDeletion(
+			tx,
+			{ session, selected: owner.parse(selected) },
+			command({ organization: selected, confirmed: true }, root!.revision),
+		);
+	});
 }
 
 async function fire(w: World, row: Witness, event: string, facts: Sample): Promise<Reply> {
-	if (event === "account.requestDeletion" || event === "churches.requestWorkspaceDeletion") return request(w);
+	if (
+		event === "account.requestDeletion" ||
+		event === "churches.requestWorkspaceDeletion" ||
+		event === "organizations.requestDeletion"
+	)
+		return request(w);
 	assert.ok(row.request);
 	const requestId = row.request;
-	if (event === "account.cancelDeletion" || event === "churches.cancelWorkspaceDeletion") {
+	if (
+		event === "account.cancelDeletion" ||
+		event === "churches.cancelWorkspaceDeletion" ||
+		event === "organizations.cancelDeletion"
+	) {
 		const proof = await openedDeletion(
 			gatedTransaction(admin, (tx) =>
 				issueRestrictedDeletionSession(tx, { subject: w.subject, requestId }, async () => ({
@@ -157,7 +193,9 @@ async function fire(w: World, row: Witness, event: string, facts: Sample): Promi
 		return gatedTransaction(db, (tx) =>
 			w.subject.kind === "account"
 				? api.cancelAccountDeletion(tx, proof, input)
-				: api.cancelWorkspaceDeletion(tx, proof, input),
+				: w.subject.kind === "plant"
+					? api.cancelWorkspaceDeletion(tx, proof, input)
+					: api.cancelOrganizationDeletion(tx, proof, input),
 		);
 	}
 	if (event === "lifecycle.purge") {
@@ -279,7 +317,7 @@ test("INV-machine: a deletion witness follows its declared transitions and refus
 
 	await at(AFTER_DEADLINE);
 	const copies: World[] = [];
-	for (const kind of ["account", "plant"] as const) {
+	for (const kind of ["account", "plant", "organization"] as const) {
 		const w = await world(kind);
 		await signIn(w.requester);
 		copies.push(w);
@@ -320,7 +358,12 @@ test("INV-machine: a deletion witness follows its declared transitions and refus
 		const reply = await settle(request(w, pool, pool));
 		assert.ok(reply.ok, `${w.subject.kind} copy request: ${JSON.stringify(reply)}`);
 		assert.equal((await stored(w.subject, pool)).state, "pending_deletion");
-		const event = w.subject.kind === "account" ? "account.requestDeletion" : "churches.requestWorkspaceDeletion";
+		const event =
+			w.subject.kind === "account"
+				? "account.requestDeletion"
+				: w.subject.kind === "plant"
+					? "churches.requestWorkspaceDeletion"
+					: "organizations.requestDeletion";
 		observe({ kind: "edge", subject: "copy", event, from: null, to: "pending_deletion" });
 	}
 
