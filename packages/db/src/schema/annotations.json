@@ -19776,7 +19776,7 @@
 					"drafts": "Each draft in order: ordinal, provider attempts, the model's output and its violations (rule, where, detail).",
 					"result": "`draft`, the published draft (summary, focus, two supporting points, positives), and `citations`, each cited fact (key, label, value) or passage (article, revision, source, section, phase, text, text hash, version).",
 					"delta": "`previousRunId`, `previousAsOf` and `changed`: each citable fact whose value moved since the previous published run (key, label, before, after).",
-					"alerts": "Each trend alert the run raised when published (REQ-PI-029): family, severity, evidence (the raising fact entries: key, label, value), runId, asOf, sourceRevision and formulaVersion. Null when the run's alerts were not recorded."
+					"alerts": "Each trend alert the run raised when published (REQ-PI-029): `family`, `severity`, `evidence` (the raising fact entries: key, label, value), `runId`, `asOf`, `sourceRevision` and `formulaVersion`. Null when the run's alerts were not recorded."
 				},
 				"capabilities": ["CAP-C-020", "CAP-C-021", "CAP-C-026"],
 				"replaces": [],
