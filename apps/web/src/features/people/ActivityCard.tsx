@@ -332,6 +332,9 @@ function Row({
 				{item.kind === "note" ? (
 					<p className="mt-1 whitespace-pre-wrap text-md text-ink-2 [overflow-wrap:anywhere]">{item.body}</p>
 				) : null}
+				{item.kind === "stage_changed" && item.reason ? (
+					<p className="mt-1 whitespace-pre-wrap text-md text-ink-2 [overflow-wrap:anywhere]">{item.reason}</p>
+				) : null}
 				{item.kind === "follow_up" && item.channel ? (
 					<p className="mt-1 text-md text-ink-2">{CHANNEL_LABEL[item.channel]}</p>
 				) : null}
