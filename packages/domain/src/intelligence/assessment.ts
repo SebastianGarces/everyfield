@@ -668,7 +668,7 @@ function countedPeople(key: string): SQL {
 	if (key === "committedAdults.needsClassifying") return sql`${f}->'committedAdults'->'needsClassifying'`;
 	if (key === "cohesion.disengaged") return sql`${f}->'cohesion'->'disengaged'`;
 	if (key === "coverage.prayerLeader") return sql`${f}->'coverage'->'prayerLeader'`;
-	if (key === "coverage.filled" || key === "coverage.people")
+	if (key === "coverage.people")
 		return sql`(SELECT coalesce(jsonb_agg(p),'[]'::jsonb) FROM jsonb_array_elements(${f}->'coverage'->'responsibilities') x
 			CROSS JOIN LATERAL jsonb_array_elements(x->'people') p)`;
 	return sql`'[]'::jsonb`;
@@ -700,7 +700,6 @@ function checkCitation(key: string, r: z.infer<typeof citationRow>): c.CitationV
 			people: r.people ?? { shown: [], hidden: 0 },
 			asOf: snapshot.data.asOf,
 			measuredOn: snapshot.data.today,
-			formulaVersion: snapshot.data.formulaVersion,
 		};
 	}
 	const cite = storedPassage.safeParse(r.cite);

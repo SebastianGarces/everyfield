@@ -53,6 +53,7 @@ export type SettingsState = {
 			whenLost: Refusal,
 		) => Promise<void>;
 		clear: () => void;
+		discard: (key: SectionKey) => void;
 		setFlow: (key: string, update: (prev: unknown) => unknown) => void;
 		replaceSection: (request: GetSectionRequest, value: SectionResult) => void;
 		sectionLoaded: (value: SectionResult) => void;
@@ -153,6 +154,7 @@ export function createSettingsStore({ port, seed }: { port: SettingsPort; seed: 
 					releaseAll(flows[ASSET_FLOW]);
 					set({ book, flows: ASSET_FLOW in flows ? { ...flows, [ASSET_FLOW]: EMPTY_FLOW } : flows });
 				},
+				discard: (key) => set({ book: discard(get().book, key) }),
 				setFlow: (key, update) => set({ flows: { ...get().flows, [key]: update(get().flows[key]) } }),
 				replaceSection: (request, value) => {
 					reads.section.patch(() => ({ status: "ok", value }), request);

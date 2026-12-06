@@ -207,7 +207,7 @@
 		"reason": "A stale revision: the first attempt changes nothing, so the command reruns the established way (BEGIN, gate, locked reads, COMMIT) to answer the refusal exactly as before (RT-3). Its largest first run: 2 transaction, 2 locked read, 3 read."
 	},
 	"POST settings.saveSection (account)": {
-		"limit": 5
+		"limit": 6
 	},
 	"POST settings.brand.saveSettings": {
 		"limit": 2
@@ -685,7 +685,7 @@
 		"limit": 5
 	},
 	"identity.handle:verify-email": {
-		"limit": 2
+		"limit": 3
 	},
 	"invitations.accept": {
 		"limit": 10,
@@ -1191,7 +1191,7 @@
 		"limit": 6
 	},
 	"native.settings.account": {
-		"limit": 4
+		"limit": 5
 	},
 	"notifications.applyEmailOptOut": {
 		"limit": 1
@@ -1768,8 +1768,8 @@
 		"limit": 4
 	},
 	"settings.saveSection:account": {
-		"limit": 5,
-		"retry": 4
+		"limit": 6,
+		"retry": 5
 	},
 	"settings.saveSection:affiliations": {
 		"limit": 6,

@@ -1,12 +1,14 @@
 import { counted, dayText, localDate, type Outcome } from "@everyfield/contracts/common";
-import type {
-	AssessedCriterion,
-	Assessment,
-	AssessmentError,
-	LensTile,
-	NewestRun,
-	TrendValue,
+import {
+	coldStartTitle,
+	type AssessedCriterion,
+	type Assessment,
+	type AssessmentError,
+	type LensTile,
+	type NewestRun,
+	type TrendValue,
 } from "@everyfield/contracts/intelligence";
+import { phaseText } from "../phases/model.ts";
 
 export type ActionOutcome<T> =
 	Outcome<T, AssessmentError["code"], { error: AssessmentError }> | { status: "signed_out" };
@@ -17,6 +19,26 @@ export function launchDistanceText(daysToLaunch: number): string {
 }
 
 type Status = "positive" | "measured" | "attention" | "risk" | "unknown";
+
+const FACT_SOURCE: Record<string, string> = {
+	committedAdults: "Counted from your People records",
+	growth: "Counted from your People records",
+	vision: "Counted from your Meetings records",
+	cohesion: "Counted from your People and Meetings records",
+	followUps: "Counted from your follow-up tasks and recorded contacts",
+	coverage: "Counted from your ministry teams",
+	training: "Counted from your training records",
+	humanRecords: "Counted from the interviews and 4 C's recorded in People",
+	launch: "Taken from your Launch records",
+	firstService: "Taken from your Launch records",
+	attestations: "Taken from the answers saved in Plant Intelligence",
+	readiness: "Taken from the answers saved in Plant Intelligence",
+};
+export function factSourceText(key: string, measuredOn: string): string {
+	const area = key.split(".")[0] ?? "";
+	const source = Object.hasOwn(FACT_SOURCE, area) ? FACT_SOURCE[area] : "Counted from your church's records";
+	return `${source} as of ${dayText(measuredOn)}.`;
+}
 
 export function factText(value: string | number | boolean | number[] | null): string {
 	if (value === null) return "Unknown";
@@ -54,6 +76,14 @@ export const SEVERITY_LABEL: Record<Assessment["focus"]["severity"], string> = {
 	low: "Worth knowing",
 	info: "Going well",
 };
+
+export function firstAssessmentText(newest: NewestRun | null, phase: number) {
+	if (newest?.state === "failed" || newest?.state === "needs_review") return coldStartTitle(newest);
+	return {
+		title: `Your first ${phaseText(phase)} assessment is on its way`,
+		body: "Everyfield is preparing it in the background from your records. It shows here when it is ready.",
+	};
+}
 
 export function newestText(newest: NewestRun | null, hasCurrent: boolean): string | null {
 	if (!newest) return null;

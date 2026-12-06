@@ -28,6 +28,7 @@ import type { Tx, Context } from "./core.ts";
 import { columnStages, committedStagesSql, openDutiesOf } from "./pipeline.ts";
 import { adminRead, recordEvents, seenEvent } from "./assessments/shared.ts";
 import { listPhotoSql } from "./photos.ts";
+import { teamLogin } from "./team-login.ts";
 const task_t = alias(tables.task, "t");
 const plant_p = alias(tables.plant, "p");
 const obligation_o = alias(tables.obligation, "o");
@@ -69,7 +70,7 @@ const warningsRow = z.object({
 	assessment_missing: z.boolean(),
 	interview_missing: z.boolean(),
 	commitment_missing: z.boolean(),
-	duties: z.array(z.object({ id: z.uuid(), revision: z.string() })),
+	duties: z.array(z.object({ id: z.uuid(), revision: z.string(), title: z.string(), followUp: z.boolean() })),
 });
 type PeopleFilters = Omit<z.infer<typeof c.listPeopleRequest>, "page" | "limit" | "view" | "sort">;
 const listPhoto = () =>
@@ -143,6 +144,10 @@ export function peopleFilters(ctx: Pick<Context, "selected">, input: PeopleFilte
 		);
 	if (input.skillCategories || input.skillNames) filters.push(sql`EXISTS(SELECT FROM ${matchedSkills(input)})`);
 	if (input.hasPhoto !== undefined) filters.push(sql`((${listPhoto()}) IS NOT NULL)=${input.hasPhoto}`);
+	if (input.teamLogin !== undefined)
+		filters.push(
+			sql`${teamLogin(sql`${tables.person.linked_account_id}`, sql`${tables.person.plant_id}`)}=${input.teamLogin}`,
+		);
 	if (input.inHousehold !== undefined)
 		filters.push(sql`(${tables.person.household_id} IS NOT NULL)=${input.inHousehold}`);
 	if (input.movedInto)
@@ -256,7 +261,8 @@ export const peopleReader: PeopleReader<Tx> = {
       (${adminRead(ctx)} AND NOT EXISTS(SELECT FROM four_cs f WHERE f.person_id=${p.id} AND f.plant_id=${ctx.selected.id})) AS assessment_missing,
       (${adminRead(ctx)} AND NOT EXISTS(SELECT FROM interview i WHERE i.person_id=${p.id} AND i.plant_id=${ctx.selected.id})) AS interview_missing,
       (${adminRead(ctx)} AND NOT (${p.commitment_state === "active"} AND EXISTS(SELECT FROM commitment e WHERE e.plant_id=${ctx.selected.id} AND e.person_id=${p.id} AND e.voided_at IS NULL))) AS commitment_missing,
-      coalesce((SELECT jsonb_agg(jsonb_build_object('id',t.id,'revision',t.revision::text) ORDER BY t.id) FROM task t
+      coalesce((SELECT jsonb_agg(jsonb_build_object('id',t.id,'revision',t.revision::text,'title',t.title,
+        'followUp',t.category='follow_up' AND t.parent_id IS NULL AND t.person_id=${p.id}::uuid) ORDER BY t.created_at, t.id) FROM task t
         WHERE t.plant_id=${ctx.selected.id} AND ${openDutiesOf(p.id, p.linked_account_id)}),'[]'::jsonb) AS duties
       FROM plant pl WHERE pl.id=${ctx.selected.id} AND ${gate}`);
 			if (!result.rows[0]) deny("unavailable");

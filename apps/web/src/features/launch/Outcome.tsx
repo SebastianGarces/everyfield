@@ -7,6 +7,7 @@ import {
 	GUEST_NAME_MAX,
 	outcomeRecordable,
 	type GuestMatch,
+	type OutcomeInput,
 	type Plan,
 } from "@everyfield/contracts/launch";
 import { Add01Icon, PencilEdit02Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
@@ -53,7 +54,9 @@ type Draft = {
 	note: string;
 	reason: string;
 	error: string | null;
+	notice: string | null;
 };
+const UNCHANGED = "No changes to save. Change a value or the note, or cancel.";
 
 export function OutcomeCard({
 	plan,
@@ -70,6 +73,8 @@ export function OutcomeCard({
 	const [saving, setSaving] = useState(false);
 	const o = plan.outcome;
 	const planned = plan.launch?.targetDate ?? null;
+	const recordable = outcomeRecordable(plan.launch, plan.today);
+	const opensOn = !recordable && plan.launch?.status === "scheduled" && planned ? planned : null;
 
 	const open = (mode: Draft["mode"]) =>
 		setDraft({
@@ -80,6 +85,7 @@ export function OutcomeCard({
 			note: o?.note ?? "",
 			reason: "",
 			error: null,
+			notice: null,
 		});
 
 	async function submit(d: Draft) {
@@ -95,6 +101,7 @@ export function OutcomeCard({
 		};
 		const checked = checkOutcome(input, plan.today);
 		if (!checked.ok) return setDraft({ ...d, error: OUTCOME_MESSAGE[checked.problem] });
+		if (d.mode === "correct" && o && unchanged(o, checked.value)) return setDraft({ ...d, notice: UNCHANGED });
 		if (d.mode === "correct") {
 			const reason = checkNote(d.reason, true);
 			if (!reason.ok) return setDraft({ ...d, error: NOTE_MESSAGE[reason.problem] });
@@ -109,7 +116,7 @@ export function OutcomeCard({
 		setSaving(false);
 		if (r.status !== "lost") keys.settle(intent);
 		if (r.status === "ok") {
-			setDraft(null);
+			setDraft(r.value.outcome === "noop" && d.mode === "correct" ? { ...d, notice: UNCHANGED } : null);
 			return onPlan(r.value.plan);
 		}
 		setDraft({ ...d, error: refusalMessage(r) });
@@ -126,7 +133,7 @@ export function OutcomeCard({
 							: "What actually happened, once it has. A passed date or finished milestones never record it for you."}
 					</CardDescription>
 				</CardHeading>
-				{admin && (o || outcomeRecordable(plan.launch)) ? (
+				{admin && (o || recordable) ? (
 					<CardActions>
 						{o ? (
 							<Button variant="secondary" size="sm" onClick={() => open("correct")}>
@@ -161,6 +168,14 @@ export function OutcomeCard({
 				</>
 			) : (
 				<p className="text-sm text-text-2">
+					{admin && opensOn ? (
+						<>
+							<b className="font-semibold text-ink">
+								You can record Launch Sunday from{" "}
+								{dayText(opensOn, { weekday: "short", year: Number(plan.today.slice(0, 4)) })}.
+							</b>{" "}
+						</>
+					) : null}
 					{admin
 						? "After Launch Sunday, record the date it was held, how many came, decisions and a note. Then name the guests you can."
 						: "Nothing is recorded yet. An Owner or Admin records Launch Sunday after it happens."}
@@ -170,6 +185,15 @@ export function OutcomeCard({
 				<OutcomeDialog draft={draft} saving={saving} today={plan.today} onChange={setDraft} onSubmit={submit} />
 			) : null}
 		</Card>
+	);
+}
+
+function unchanged(o: NonNullable<Plan["outcome"]>, v: OutcomeInput) {
+	return (
+		o.actualDate === v.actualDate &&
+		o.attendance === v.attendance &&
+		o.decisions === v.decisions &&
+		(o.note ?? null) === v.note
 	);
 }
 
@@ -195,7 +219,7 @@ function OutcomeDialog({
 	onChange: (d: Draft | null) => void;
 	onSubmit: (d: Draft) => void;
 }) {
-	const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch, error: null });
+	const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch, error: null, notice: null });
 	const correcting = draft.mode === "correct";
 	return (
 		<Dialog open onOpenChange={(next) => (next ? null : onChange(null))}>
@@ -251,6 +275,9 @@ function OutcomeDialog({
 							</Field>
 						) : null}
 						<InlineAlert>{draft.error}</InlineAlert>
+						<InlineAlert tone="neutral" live="polite">
+							{draft.notice}
+						</InlineAlert>
 					</DialogBody>
 					<DialogFooter>
 						<Button type="button" variant="secondary" onClick={() => onChange(null)}>

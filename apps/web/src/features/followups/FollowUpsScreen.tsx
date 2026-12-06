@@ -204,6 +204,11 @@ function Coverage({ coverage, owners, filter }: { coverage: Coverage; owners: Ac
 												{STAGE_LABEL[r.person.stage as StageValue]}
 											</StageChip>
 										) : null}
+										{r.person.retired ? (
+											<StatusBadge status="unknown" size="sm">
+												Retired
+											</StatusBadge>
+										) : null}
 										{r.coverage === "needs_owner" ? (
 											<StatusBadge status="attention" size="sm">
 												Needs owner
@@ -363,6 +368,11 @@ function Mine({ owners }: { owners: Owners }) {
 									{d.person.label}
 									<Icon icon={ArrowRight01Icon} size={16} className="text-text-3" />
 								</IntentLink>
+								{d.person.retired ? (
+									<StatusBadge status="unknown" size="sm" className="ml-2">
+										Retired
+									</StatusBadge>
+								) : null}
 								<span className="mt-0.5 block text-sm text-text-2">{d.title}</span>
 								<DutyFacts duty={d} />
 							</li>
