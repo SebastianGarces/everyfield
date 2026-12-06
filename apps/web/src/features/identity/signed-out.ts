@@ -20,8 +20,9 @@ export async function leaveStaleSession(request: NextRequest): Promise<NextRespo
 		authCookies.dontRememberToken,
 	]) {
 		const base = name.replace(/^__Secure-/, "");
-		response.cookies.set(base, "", { ...attributes, secure: false, maxAge: 0 });
-		response.cookies.set(`__Secure-${base}`, "", { ...attributes, secure: true, maxAge: 0 });
+		const expired = { path: attributes.path ?? "/", domain: attributes.domain, httpOnly: true, maxAge: 0 };
+		response.cookies.set(base, "", expired);
+		response.cookies.set(`__Secure-${base}`, "", { ...expired, secure: true });
 	}
 	return response;
 }
