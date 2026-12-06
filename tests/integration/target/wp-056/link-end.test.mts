@@ -595,8 +595,11 @@ for (const [kind, side] of SCENARIOS) {
 		assert.equal(afterRecords.phase_transition!.length, 2);
 		const readsAfter = await planterReads(leaving);
 		const readsBefore = JSON.parse(kept.reads);
-		for (const part of ["people", "search", "launch"] as const)
+		for (const part of ["people", "search"] as const)
 			assert.equal(json(readsAfter[part]), json(readsBefore[part]), `the planter still reads ${part}`);
+		const unmovedPlan = (plan: { phase: number }) => json({ ...plan, phase: null });
+		assert.equal(unmovedPlan(readsAfter.launch), unmovedPlan(readsBefore.launch), "the planter still reads launch");
+		assert.equal(readsAfter.launch.phase, 4, "the Launch plan names the phase the church moved to");
 
 		await ch.committed(leaving, `${leaving.name} Newcomer`);
 		await publish(leaving, `${leaving.name} corrected its summary.`);

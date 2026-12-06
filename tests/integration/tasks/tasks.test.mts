@@ -26,6 +26,7 @@ import {
 	withTaskWrite,
 } from "../../../packages/domain/src/tasks/index.ts";
 import { peopleReader, peopleWriter, withPeopleWrite } from "../../../packages/domain/src/people/index.ts";
+import { meetingsReader, meetingsWriter, withMeetingsWrite } from "../../../packages/domain/src/meetings/index.ts";
 import { createMailService, type MailPayload } from "../../../packages/domain/src/jobs/mail.ts";
 import { createNotificationService } from "../../../packages/domain/src/jobs/notifications.ts";
 import { taskReminders } from "../../../apps/web/src/features/tasks/reminders.ts";
@@ -2522,6 +2523,57 @@ test("INV-statements: an edit, a subtask and a prerequisite change lock their ta
 		[{ kind: "person", id: p, label: "Jo Lane" }, [member.id], [admin2.id], 1],
 	);
 	assert.deepEqual([renamed.n, related.n, assigned.n, child.n, blocked.n], [5, 5, 5, 5, 5]);
+});
+
+test("INV-tasks: a delete leaves its linked work findable; a deleted prerequisite stops blocking and reads as deleted, and a deleted meeting's tasks stay on Tasks", async () => {
+	const night = await meeting("Interest night");
+	const room = await create(owner, { title: "Book the room", relation: { kind: "meeting", id: night } });
+	const lease = await create(owner, { title: "Sign the lease" });
+	const moveIn = await create(owner, { title: "Move in" });
+	ok(
+		await write(owner, "replacePrerequisites", {
+			requestKey: randomUUID(),
+			expectedRevision: moveIn.revision,
+			input: { taskId: moveIn.id, prerequisiteIds: [lease.id] },
+		}),
+	);
+	const titles = async (filter: object) => ok(await read(owner, "list", filter)).items.map((t) => t.title);
+	assert.deepEqual(
+		[await titles({ meetingId: night }), await titles({ waitsFor: lease.id }), await titles({ waitsFor: room.id })],
+		[["Book the room"], ["Move in"], []],
+	);
+	ok(
+		await write(owner, "delete", {
+			requestKey: randomUUID(),
+			expectedRevision: lease.revision,
+			input: { taskId: lease.id },
+		}),
+	);
+	const waiting = available(ok(await read(owner, "get", { taskId: moveIn.id })));
+	assert.deepEqual(
+		[
+			waiting.deleted,
+			waiting.openPrerequisites,
+			ok(await read(owner, "listPrerequisites", { taskId: moveIn.id })).items,
+		],
+		[false, 0, [{ id: lease.id, title: "Sign the lease", status: "not_started", deleted: true, blocking: false }]],
+	);
+	const shown = available(ok(await read(owner, "get", { taskId: room.id })));
+	ok(
+		await withMeetingsWrite(f.db, owner.actor, (tx, ctx) =>
+			meetingsWriter.delete(tx, ctx, {
+				requestKey: randomUUID(),
+				expectedRevision: "1",
+				input: { meetingId: night, reason: "Entered twice" },
+			}),
+		),
+	);
+	assert.deepEqual(ok(await meetingsReader.get(f.db, owner.actor, { meetingId: night })), { status: "unavailable" });
+	const kept = available(ok(await read(owner, "get", { taskId: room.id })));
+	assert.deepEqual(
+		[kept.deleted, kept.revision, await titles({ meetingId: night })],
+		[false, shown.revision, ["Book the room"]],
+	);
 });
 
 test("AC:TARGET-TSK-014 each assignee gets their own reminders, and removing one withdraws only theirs", async () => {

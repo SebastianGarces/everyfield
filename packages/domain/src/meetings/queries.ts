@@ -9,7 +9,7 @@ import { card, guest, guestColumns, guestRow } from "./guests.ts";
 import { kitColumns, kitItem, kitRow } from "./meetings.ts";
 import { personAliasPhoto } from "../people/photos.ts";
 import { currentPersonJoin } from "../people/lineage.ts";
-import { agendaOf, detail, meetingColumns, meetingRow, plantMeeting, summary } from "./rows.ts";
+import { agendaOf, detail, heldMeeting, meetingColumns, meetingRow, plantMeeting, summary } from "./rows.ts";
 
 const current = (plantId: string, meetingId: string) =>
 	sql`${plantMeeting(plantId, meetingId)} AND m.retired_at IS NULL`;
@@ -34,9 +34,6 @@ const emailOpens = sql`(SELECT coalesce(json_agg(json_build_object(
 		GROUP BY p.id
 	) o)`;
 
-export const heldMeeting = sql`m.retired_at IS NULL AND m.status = 'completed' AND m.occurrence_voided_at IS NULL
-	AND coalesce(m.actual_occurrence_at, m.starts_at) <= clock_timestamp()`;
-
 export const meetingsReader = {
 	async list(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (v) => {
@@ -52,7 +49,7 @@ export const meetingsReader = {
 					AND (${i.teamId ?? null}::uuid IS NULL OR m.team_id = ${i.teamId ?? null}::uuid)
 					AND (cardinality(${sql.param(types)}::text[]) = 0 OR m.type = ANY(${sql.param(types)}::text[]))
 					AND (cardinality(${sql.param(statuses)}::text[]) = 0 OR m.status = ANY(${sql.param(statuses)}::text[]))
-					AND (NOT ${i.heldOnly}::boolean OR (${heldMeeting}))
+					AND (NOT ${i.heldOnly}::boolean OR ${heldMeeting()})
 					AND CASE ${i.window} WHEN 'upcoming' THEN m.starts_at >= clock_timestamp() WHEN 'past' THEN m.starts_at < clock_timestamp() ELSE true END
 					AND CASE ${i.preparation} WHEN 'complete' THEN m.kit_version IS NOT NULL AND NOT ${unchecked}
 						WHEN 'incomplete' THEN m.type = 'vision_meeting' AND (m.kit_version IS NULL OR ${unchecked}) ELSE true END),

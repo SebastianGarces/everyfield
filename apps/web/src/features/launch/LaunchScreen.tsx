@@ -5,6 +5,8 @@ import {
 	AREA_LABEL,
 	checkNote,
 	countdown,
+	LAUNCH_DATE_MESSAGE,
+	plausibleLaunchDate,
 	PRACTICES_REQUIRED,
 	reviewedOf,
 	type Area,
@@ -71,6 +73,7 @@ import { LaunchHistory } from "./History.tsx";
 import { OutcomeCard } from "./Outcome.tsx";
 import { TeamGoalCard } from "./TeamGoal.tsx";
 import { daysText, gapText } from "../oversight/model.ts";
+import { phaseText } from "../phases/model.ts";
 import {
 	instantDate,
 	isOpen,
@@ -90,6 +93,7 @@ type DateDraft = {
 	date: string;
 	reason: string;
 	error: string | null;
+	dateError?: string;
 };
 const AREAS: Area[] = ["operations", "launch_team", "promotion"];
 const GATHERING = { choose: chooseGatheringPath, save: saveGathering, offers: readGatheringOffers };
@@ -110,7 +114,8 @@ export function LaunchScreen({
 	const [keys] = useState(() => requestKeys(() => crypto.randomUUID()));
 	const [saving, startSaving] = useTransition();
 	const shown = shownOf(plan);
-	const dated = shown.kind === "ahead" || shown.kind === "today" || shown.kind === "overdue";
+	const dated =
+		shown.kind === "ahead" || shown.kind === "today" || shown.kind === "overdue" || shown.kind === "implausible";
 
 	const replaceMilestone = (m: Milestone) =>
 		setPlan((p) => ({ ...p, milestones: p.milestones.map((x) => (x.id === m.id ? m : x)) }));
@@ -119,6 +124,8 @@ export function LaunchScreen({
 		const note = checkNote(d.reason, d.mode !== "set");
 		if (!note.ok) return setDraft({ ...d, error: NOTE_MESSAGE[note.problem] });
 		if (d.mode !== "postpone" && !d.date) return setDraft({ ...d, error: "Choose a date for Launch Sunday." });
+		if (d.mode !== "postpone" && !plausibleLaunchDate(d.date))
+			return setDraft({ ...d, dateError: LAUNCH_DATE_MESSAGE });
 		startSaving(() => saveDate(d));
 	}
 
@@ -137,6 +144,8 @@ export function LaunchScreen({
 				toast({ message: "No change: Launch Sunday is already that date.", tone: "info" });
 			return;
 		}
+		if (r.status === "refused" && r.error.code === "invalid_date")
+			return setDraft({ ...d, dateError: LAUNCH_DATE_MESSAGE });
 		setDraft({ ...d, error: refusalMessage(r) });
 	}
 
@@ -189,7 +198,12 @@ export function LaunchScreen({
 						</StatusBadge>
 					</span>
 				}
-				subtitle="Launch Sunday, the nine Playbook milestones, the prep work behind them and what happened on the day."
+				subtitle={
+					<>
+						<span className="font-medium text-ink">{phaseText(plan.phase)}</span> · Launch Sunday, the nine Playbook
+						milestones, the prep work behind them and what happened on the day.
+					</>
+				}
 				actions={actions}
 			/>
 			<PreparationNotice plan={plan} />
@@ -205,7 +219,7 @@ export function LaunchScreen({
 						onOffers={setOffers}
 					/>
 				) : (
-					<Countdown plan={plan} admin={viewer.admin} onSet={() => open("set")} />
+					<Countdown plan={plan} admin={viewer.admin} onSet={() => open("set")} onMove={() => open("move")} />
 				)}
 				<Readiness plan={plan} />
 			</div>
@@ -257,7 +271,17 @@ function PreparationNotice({ plan }: { plan: Plan }) {
 	);
 }
 
-function Countdown({ plan, admin, onSet }: { plan: Plan; admin: boolean; onSet: () => void }) {
+function Countdown({
+	plan,
+	admin,
+	onSet,
+	onMove,
+}: {
+	plan: Plan;
+	admin: boolean;
+	onSet: () => void;
+	onMove: () => void;
+}) {
 	const c = countdown(plan.launch, plan.today);
 	const date = plan.launch?.targetDate ?? null;
 	const windowStart = () => {
@@ -273,6 +297,14 @@ function Countdown({ plan, admin, onSet }: { plan: Plan; admin: boolean; onSet: 
 					text: admin
 						? "Set Launch Sunday to start the countdown and the nine readiness milestones."
 						: "An Owner or Admin sets Launch Sunday. The countdown and milestones start then.",
+				};
+			case "implausible":
+				return {
+					metric: null,
+					title: "This launch date looks wrong",
+					text: admin
+						? "Its year is outside 2000 to 2100, so there is no countdown. Change the date to start it."
+						: "Its year is outside 2000 to 2100, so there is no countdown. An Owner or Admin can change the date.",
 				};
 			case "postponed":
 				return {
@@ -318,10 +350,15 @@ function Countdown({ plan, admin, onSet }: { plan: Plan; admin: boolean; onSet: 
 		}
 	})();
 	return (
-		<InsightCard tone={c.kind === "overdue" ? "rose" : "field"} aria-labelledby="launch-sunday">
+		<InsightCard
+			tone={c.kind === "overdue" || c.kind === "implausible" ? "rose" : "field"}
+			aria-labelledby="launch-sunday"
+		>
 			<InsightTop>
 				<InsightPill icon={StartUp02Icon}>Launch Sunday</InsightPill>
-				{date ? <InsightCount>{dayText(date, { weekday: "short" })}</InsightCount> : null}
+				{date ? (
+					<InsightCount>{c.kind === "implausible" ? date : dayText(date, { weekday: "short" })}</InsightCount>
+				) : null}
 			</InsightTop>
 			{body.metric ? <InsightMetric value={body.metric} unit={body.unit ?? undefined} /> : null}
 			<InsightTitle id="launch-sunday" className={body.metric ? undefined : "mt-[26px]"}>
@@ -332,6 +369,14 @@ function Countdown({ plan, admin, onSet }: { plan: Plan; admin: boolean; onSet: 
 				<InsightFooter>
 					<Button variant="light" onClick={onSet}>
 						Set Launch Sunday
+						<Icon icon={ArrowRight01Icon} size={16} />
+					</Button>
+				</InsightFooter>
+			) : null}
+			{admin && c.kind === "implausible" ? (
+				<InsightFooter>
+					<Button variant="light" onClick={onMove}>
+						Change date
 						<Icon icon={ArrowRight01Icon} size={16} />
 					</Button>
 				</InsightFooter>
@@ -752,12 +797,12 @@ function DateDialog({
 				>
 					<DialogBody className="flex flex-col gap-4">
 						{draft.mode !== "postpone" ? (
-							<Field label="Launch Sunday">
+							<Field label="Launch Sunday" error={draft.dateError}>
 								<Input
 									type="date"
 									required
 									value={draft.date}
-									onChange={(e) => onChange({ ...draft, date: e.target.value, error: null })}
+									onChange={(e) => onChange({ ...draft, date: e.target.value, error: null, dateError: undefined })}
 								/>
 							</Field>
 						) : null}

@@ -9,6 +9,7 @@ import type {
 	relationshipProjection,
 	sharingChoices,
 	sharingDisclosure,
+	withdrawnInvitation,
 } from "@everyfield/contracts/organizations";
 import type { z } from "zod";
 
@@ -30,6 +31,7 @@ export type Choices = z.infer<typeof sharingChoices>;
 export type Category = keyof Choices;
 export type History = Extract<z.infer<typeof relationshipHistoryResult>, { status: "available" }>;
 export type HistoryItem = History["items"][number];
+export type Withdrawn = z.infer<typeof withdrawnInvitation>;
 export type Organization = RelationshipPair["organization"];
 export type { RelationshipPair };
 

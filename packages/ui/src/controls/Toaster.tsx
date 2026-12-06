@@ -17,9 +17,13 @@ export type ToastInput = {
 const ICON = { success: Tick02Icon, info: InformationCircleIcon, error: Alert02Icon } as const;
 const ICON_TONE = { success: "text-green-300", info: "text-blue-300", error: "text-magenta-300" } as const;
 
+export function toastDuration({ tone = "success", action, duration }: Omit<ToastInput, "message">): number {
+	return duration ?? (tone === "error" ? Infinity : action ? 10_000 : 5000);
+}
+
 export function toast({ message, tone = "success", action, duration }: ToastInput): void {
 	sonner.custom((id) => <ToastCard id={id} message={message} tone={tone} action={action} />, {
-		duration: duration ?? (tone === "error" ? Infinity : 5000),
+		duration: toastDuration({ tone, action, duration }),
 	});
 }
 

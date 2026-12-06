@@ -1,5 +1,6 @@
 import { requireActor } from "@/server/sign-in";
-import { Card } from "@everyfield/ui/controls";
+import { LockKeyIcon } from "@hugeicons/core-free-icons";
+import { Card, PageHeader, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
 import { NotAvailable } from "../../access/AccessStates";
 import { AFTER_SIGN_IN } from "../SignInScreen";
@@ -11,7 +12,25 @@ export const seatsMetadata: Metadata = { title: "Seats and invitations", robots:
 
 export async function SeatsPage() {
 	await requireActor("/settings/seats");
-	const read = await loadSeats(await workspaceViewer());
+	const workspace = await workspaceViewer();
+	if (workspace && !workspace.viewer.canManage)
+		return (
+			<div className="mx-auto flex max-w-[880px] flex-col gap-6">
+				<PageHeader title="Seats and invitations" />
+				<Card>
+					<StatePanel
+						tone="lock"
+						icon={LockKeyIcon}
+						title="Your seat can't see Seats and invitations"
+						headingLevel="h2"
+					>
+						Your Member seat does not include the list of seats and invitations. Ask an Owner or Admin if you need to
+						know who has access.
+					</StatePanel>
+				</Card>
+			</div>
+		);
+	const read = await loadSeats(workspace);
 	if (read.status !== "ready")
 		return (
 			<div className="py-12">
