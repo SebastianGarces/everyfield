@@ -38,7 +38,6 @@ const noticeInput = z.strictObject({
 	eligibleAt: z.iso.datetime(),
 	title: z.string().min(1).max(500),
 	text: z.string().max(10_000),
-	mailText: z.string().min(1).max(10_000).optional(),
 	operation: z.uuid().nullable(),
 });
 export type NoticeInput = z.infer<typeof noticeInput>;
@@ -124,7 +123,7 @@ export function noticeContent(v: NoticeInput, about: string | null, plant: strin
 	const action = noticeAction(v, plant);
 	return {
 		subject: v.title,
-		text: v.mailText ?? v.text,
+		text: v.text,
 		...(about ? { about } : {}),
 		...(action ? { action } : {}),
 	};

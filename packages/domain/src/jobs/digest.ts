@@ -103,7 +103,7 @@ const parseKey = (key: string) => {
 	return { category, start: localDate.parse(start), end: localDate.parse(end) };
 };
 
-export function createDigestWorker(config: { mail: ReturnType<typeof createMailService>; origin: string }) {
+export function createDigestWorker(config: { mail: ReturnType<typeof createMailService> }) {
 	async function deliver(tx: Transaction, claim: Claim, asOf: string) {
 		if (!(await lockClaim(tx, claim))) return "lost" as const;
 		const tenant = claim.tenant_id;

@@ -158,14 +158,7 @@ export function mailUnsubscribe(env: Readonly<Record<string, string | undefined>
 }
 export const escapeHtml = (text: string) =>
 	text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
-const SETTINGS_PURPOSES: ReadonlySet<string> = new Set([
-	"notification",
-	"planter_digest",
-	"oversight_digest",
-	"discovery_receipt",
-	"relationship_receipt",
-]);
-const REASONS: Partial<Record<z.infer<typeof mailPurpose>, string>> = {
+const NOTICE_REASONS: Partial<Record<z.infer<typeof mailPurpose>, string>> = {
 	notification: "You get this email because notification email is on for your Everyfield account.",
 	planter_digest: "You get this digest because digest email is on for your Everyfield account.",
 	oversight_digest: "You get this digest because digest email is on for your Everyfield account.",
@@ -189,7 +182,7 @@ export function render(
 	const { from, subject, html, text, about, action, reason, settingsLink } = content;
 	const links: EmailLink[] = [
 		...(unsubscribe ? [{ label: "Unsubscribe", url: unsubscribe.page }] : []),
-		...(origin && settingsLink !== false && SETTINGS_PURPOSES.has(purpose)
+		...(origin && settingsLink !== false && NOTICE_REASONS[purpose]
 			? [{ label: "Notification settings", url: `${origin}/settings/notifications` }]
 			: []),
 	];
@@ -211,7 +204,7 @@ export function render(
 		about: about ?? null,
 		paragraphs: text.split(/\n{2,}/),
 		action: action ? actionLink(action, origin) : null,
-		reason: reason ?? REASONS[purpose] ?? DEFAULT_REASON,
+		reason: reason ?? NOTICE_REASONS[purpose] ?? DEFAULT_REASON,
 		links,
 	};
 	return { from: mailSender(from), to, subject, text: emailText(layout), html: emailHtml(layout), ...headers };

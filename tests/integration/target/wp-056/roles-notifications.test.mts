@@ -9,7 +9,7 @@ import { MAIL_PASSES, runDueMail } from "../../../../packages/domain/src/jobs/ma
 import { createNotificationProducer } from "../../../../packages/domain/src/notifications/index.ts";
 import { createNotificationWorker } from "../../../../apps/web/src/features/notifications/worker.ts";
 import { ok } from "../../../support/fixture.mts";
-import { FUTURE, origin, rolesWorld, ROLES, type Role, type RolesWorld } from "./roles-world.mts";
+import { FUTURE, rolesWorld, ROLES, type Role, type RolesWorld } from "./roles-world.mts";
 
 const feed = createNotificationProducer({ optOutKey: randomBytes(32) });
 const PLANNING = [
@@ -63,7 +63,7 @@ before(async () => {
 	w = await rolesWorld("roles_notices");
 	const worker = createNotificationWorker({ mail: w.mailFor(authorizeNotificationMail) });
 	await worker.run(w.db, new Date().toISOString());
-	const digests = createDigestWorker({ mail: w.mailFor(authorizeDigestMail), origin });
+	const digests = createDigestWorker({ mail: w.mailFor(authorizeDigestMail) });
 	for (const plant of [w.plant.id, w.hidden.id])
 		for (let n = 0; n < 2; n++)
 			await w.admin

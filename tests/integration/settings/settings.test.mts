@@ -1855,7 +1855,7 @@ test("AC:TARGET-IDN-012 exact task preference reaches enqueue and dispatch; chur
 	ok(
 		await call("setDigestSchedule", f.a, command({ plant: f.p, schedule: { cadence: "off" } }, profile.revision), f.p),
 	);
-	const digests = createDigestWorker({ mail: sender, origin });
+	const digests = createDigestWorker({ mail: sender });
 	for (const at of ["2099-01-11T23:00:00.000Z", "2099-01-18T23:00:00.000Z"]) {
 		await planDigests(db, at);
 		await digests.run(db, at, 100);
@@ -3859,7 +3859,7 @@ test("AC:TARGET-IDN-012 a person saves only their own allowed choices, and an or
 			lookup: async () => ({ kind: "unknown" }),
 		},
 	});
-	const digests = createDigestWorker({ mail: sender, origin });
+	const digests = createDigestWorker({ mail: sender });
 	const day = async (at: string) => {
 		await admin.execute(sql`INSERT INTO audit_event(tenant_id,actor_id,action,kind,subject_type,subject_id,occurred_at,recorded_at)
 			VALUES(${f.p.id},${a.id},'people.updated','edit','command',${f.p.id},${at}::timestamptz-interval '30 hours',${at}::timestamptz-interval '30 hours')`);
