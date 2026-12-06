@@ -241,21 +241,24 @@ test("a seat invitation email shows its expiry in the church's own time and a Re
 		const { text, html } = firstRow(sent);
 		const expires = churchClockText(new Date(made.invitation.expiresAt), c.zone, c.abbreviation);
 		const lead = `Synthetic person invited you to join ${c.name} as ${c.says}.`;
-		assert.ok(text.startsWith(`${lead}\n\nReview the invitation:\n`), text);
+		assert.ok(text.startsWith(`${lead}\n\nAccept the invitation:\n`), text);
 		assert.ok(text.includes(`This invitation expires ${expires}.`), `${expires} in ${text}`);
 		assert.ok(html.includes(`>${lead}</p>`), "the HTML names the inviter, church and role");
 		assert.ok(html.includes(`This invitation expires ${expires}.`), `${expires} in the HTML`);
 		for (const part of [text, html]) assert.doesNotMatch(part, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
-		const [, link] = text.match(/^(http:\/\/invitation\.example\.test\/invitation#proof=\S+)$/m) ?? [];
-		assert.ok(link, "the text part carries the full link on its own line");
+		const code = made.invitation.code!;
+		assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+		const [, link] = text.match(/^(http:\/\/invitation\.example\.test\/join\/[A-Z0-9]{6})$/m) ?? [];
+		assert.equal(link, `http://invitation.example.test/join/${code}`, "the text part carries the full link on its own line");
+		assert.ok(text.includes(`Or enter this code when you sign up: ${code}`), "the text part carries the code");
+		assert.ok(html.includes(`>${code}<`), "the HTML shows the code");
 		const buttons = [...html.matchAll(/<a data-email-action href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
 		assert.deepEqual(
 			buttons.map(([, href, label]) => [href?.replaceAll("&amp;", "&"), label]),
-			[[link, "Review invitation"]],
+			[[link, "Accept invitation"]],
 		);
-		assert.equal(html.replace(/href="[^"]*"/g, "").includes("invitation#proof"), false, "no bare URL in the HTML");
-		const proof = new URLSearchParams(new URL(link).hash.slice(1)).get("proof");
-		const described = await f.invitations.describe({ proof });
+		assert.equal(html.replace(/href="[^"]*"/g, "").includes("/join/"), false, "no bare URL in the HTML");
+		const described = await f.invitations.describe({ proof: code });
 		assert.equal(described.status === "pending" && described.invitationId, made.invitation.invitationId);
 	}
 });

@@ -70,9 +70,9 @@
   "contract_status": "Reviewed starting design; builders may change it through a reviewed migration.",
   "as_of": "2026-10-17",
   "implementation_authorized": false,
-  "table_count": 135,
-  "column_count": 1491,
-  "foreign_key_count": 423,
+  "table_count": 137,
+  "column_count": 1503,
+  "foreign_key_count": 426,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
     "date": "YYYY-MM-DD local calendar date, never UTC midnight instant.",
@@ -98,7 +98,8 @@
       "reset",
       "email_change",
       "seat_invite",
-      "relationship_invite"
+      "relationship_invite",
+      "invitation_code"
     ],
     "admission_attempt.state": [
       "reserved",
@@ -8077,7 +8078,7 @@
       "unique_keys": [],
       "foreign_keys": [],
       "checks": [
-        "kind in ('login', 'password_change', 'registration', 'reset', 'email_change', 'seat_invite', 'relationship_invite')",
+        "kind in ('login', 'password_change', 'registration', 'reset', 'email_change', 'seat_invite', 'relationship_invite', 'invitation_code')",
         "state in ('reserved', 'failed', 'counted', 'cleared')",
         "(num_nonnulls(identifier_hash, trusted_ip_hash, workspace_key) >= 1)",
         "(expires_at > reserved_at)"
@@ -20362,6 +20363,281 @@
       "rls": false
     },
     {
+      "name": "early_access_invitation",
+      "domain": "operations",
+      "purpose": "Early-access invitations Everyfield staff create during the invite-only alpha: a short code that unlocks sign-up, its use limit, expiry and revocation (T-918).",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-A-048"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-097"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "additional_producers": [
+          "WP-097"
+        ],
+        "rule": "T-918 invitation codes through Drizzle Kit."
+      },
+      "feature_ids": [
+        "ADM-006"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "operations",
+      "invariants": [
+        "code is unique and never reused by a seat invitation's code.",
+        "A code works while revoked_at is NULL, expires_at is in the future and it has fewer uses than max_uses."
+      ],
+      "revision": "Created once; only revoked_at changes, once.",
+      "idempotency": "A create replays by its request key through the caller; a revoke of a revoked invitation changes nothing.",
+      "deletion": "Kept as an operator record; the creating account is set to NULL when that account is deleted.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "note": "Six characters from capital letters and digits without O, 0, I, 1 or L.",
+          "name": "code",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "How many accounts may sign up with the code; 1 unless staff set more.",
+          "name": "max_uses",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "note": "The staff account that created it.",
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "note": "",
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "clock_timestamp()"
+        },
+        {
+          "note": "After this instant the code no longer works; 30 days after creation unless staff set another.",
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        {
+          "note": "When staff revoked it; the code stops working at once.",
+          "name": "revoked_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        {
+          "columns": [
+            "code"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "deletion": {
+            "action": "set null",
+            "policy": "The invitation record outlives the staff account that made it."
+          },
+          "columns": [
+            "created_by"
+          ],
+          "references": {
+            "table": "account",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "set_null"
+        }
+      ],
+      "checks": [
+        "(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)",
+        "(expires_at > created_at)",
+        "((revoked_at IS NULL) OR (revoked_at >= created_at))",
+        "((max_uses >= 1) AND (max_uses <= 500))"
+      ],
+      "indexes": {},
+      "constraint_names": {
+        "primary": [
+          "early_access_invitation_pkey"
+        ],
+        "unique": [
+          "early_access_invitation_code_key"
+        ],
+        "foreign": [
+          "early_access_invitation_created_by_fk"
+        ],
+        "checks": [
+          "early_access_invitation_code",
+          "early_access_invitation_uses",
+          "early_access_invitation_expiry",
+          "early_access_invitation_revoked"
+        ]
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "early_access_invitation_use",
+      "domain": "operations",
+      "purpose": "One use of an early-access code: the account that signed up with it and when (T-918).",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-A-048"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-097"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "additional_producers": [
+          "WP-097"
+        ],
+        "rule": "T-918 invitation codes through Drizzle Kit."
+      },
+      "feature_ids": [
+        "ADM-006"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "operations",
+      "invariants": [
+        "A use is claimed under the invitation's row lock before the account exists, so uses never exceed max_uses.",
+        "An account uses at most one early-access code."
+      ],
+      "revision": "Inserted when a sign-up claims the code; account_id is set once the account exists. A claim whose sign-up created no account is deleted.",
+      "idempotency": "A retried sign-up for an address that already has an account claims nothing.",
+      "deletion": "Goes with its invitation; account_id becomes NULL when the account is deleted, and the use still counts.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "note": "",
+          "name": "invitation_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "The account created with the code; NULL while the sign-up is in flight or after that account is deleted.",
+          "name": "account_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "note": "",
+          "name": "used_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "clock_timestamp()"
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        {
+          "columns": [
+            "account_id"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "deletion": {
+            "action": "set null",
+            "policy": "A deleted account's use still counts toward the limit but no longer names anyone."
+          },
+          "columns": [
+            "account_id"
+          ],
+          "references": {
+            "table": "account",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "set_null"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "Uses go with their invitation."
+          },
+          "columns": [
+            "invitation_id"
+          ],
+          "references": {
+            "table": "early_access_invitation",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {
+        "early_access_invitation_use_invitation": {
+          "name": "early_access_invitation_use_invitation",
+          "isUnique": false,
+          "columns": [
+            {
+              "expression": "invitation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "constraint_names": {
+        "primary": [
+          "early_access_invitation_use_pkey"
+        ],
+        "unique": [
+          "early_access_invitation_use_account_key"
+        ],
+        "foreign": [
+          "early_access_invitation_use_invitation_fk",
+          "early_access_invitation_use_account_fk"
+        ],
+        "checks": []
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
       "name": "early_access_request",
       "domain": "operations",
       "purpose": "Private early access requests and frozen owner-mail payloads, independent of product accounts and tenants.",
@@ -23875,6 +24151,12 @@
           "type": "text",
           "nullable": false,
           "default": "'EveryField invitation'"
+        },
+        {
+          "note": "The 6-character invitation code for a seat invitation (T-918); token_hash is its SHA-256. NULL for residency links and for seat invitations sent before codes.",
+          "name": "code",
+          "type": "text",
+          "nullable": true
         }
       ],
       "primary_key": [
@@ -23993,7 +24275,8 @@
         "role in ('admin', 'member')",
         "((purpose = 'seat'::text) = (role IS NOT NULL))",
         "(tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid)",
-        "((purpose = 'residency_link'::text) = (resident_person_id IS NOT NULL))"
+        "((purpose = 'residency_link'::text) = (resident_person_id IS NOT NULL))",
+        "((code IS NULL) OR ((purpose = 'seat'::text) AND (code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)))"
       ],
       "indexes": {
         "invitation_ref_1": {
@@ -24092,7 +24375,8 @@
           "invitation_ck_3",
           "invitation_ck_4",
           "invitation_ck_5",
-          "invitation_ck_6"
+          "invitation_ck_6",
+          "invitation_code"
         ]
       },
       "policies": {},

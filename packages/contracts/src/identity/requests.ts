@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { safeReturn } from "./navigation.ts";
 import { requestKey } from "../common/values.ts";
+import { invitationCode } from "./codes.ts";
 
 export const IDENTITY_LINK_SECONDS = 3600;
 
@@ -10,8 +11,7 @@ const proof = z.string().min(1).max(4096);
 const name = z.string().trim().min(1).max(200);
 export const accountKind = z.enum(["plant_precreation", "discovery", "sending_church", "sending_network"]);
 
-const registrationCode = z.string().min(1).max(200).optional();
-const identity = { email: normalizedEmail, password: nativePassword, name, requestKey, registrationCode };
+const identity = { email: normalizedEmail, password: nativePassword, name, requestKey, code: invitationCode.optional() };
 export const registrationRequest = z.discriminatedUnion("kind", [
 	z.strictObject({ ...identity, kind: z.literal("plant_precreation") }),
 	z.strictObject({ ...identity, kind: z.literal("discovery") }),

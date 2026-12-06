@@ -16,7 +16,15 @@ const FOOTER = "Everyfield · church planting, one step at a time";
 const IGNORE = "If you did not request this, you can ignore this email.";
 const EXPIRY = `The link expires in ${counted(IDENTITY_LINK_SECONDS / 3600, "hour")}.`;
 
-function systemEmail(m: { title: string; lead: string; action: string; url: string; note: string; reason: string }) {
+function systemEmail(m: {
+	title: string;
+	lead: string;
+	action: string;
+	url: string;
+	note: string;
+	reason: string;
+	code?: string;
+}) {
 	const url = escapeHtml(m.url);
 	return (
 		`<!DOCTYPE html><html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
@@ -33,6 +41,10 @@ function systemEmail(m: { title: string; lead: string; action: string; url: stri
 		`<tr><td class="ef-card" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 30px 28px 30px;font-family:${FONT};">` +
 		`<h1 class="ef-h1" style="margin:0 0 12px 0;font-family:${DISPLAY};font-size:28px;line-height:1.15;font-weight:400;letter-spacing:-0.02em;color:${INK};">${escapeHtml(m.title)}</h1>` +
 		`<p style="margin:0 0 14px 0;font-size:17px;line-height:1.6;color:${INK};">${escapeHtml(m.lead)}</p>` +
+		(m.code
+			? `<p style="margin:0 0 4px 0;font-size:14px;line-height:1.6;color:#6B6F68;">Your invitation code</p>` +
+				`<p data-email-code style="margin:0 0 14px 0;font-family:Menlo,Consolas,'Courier New',monospace;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:0.12em;color:${INK};">${escapeHtml(m.code)}</p>`
+			: "") +
 		`<table class="ef-btn" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;"><tr>` +
 		`<td align="center" bgcolor="${INK}" style="background-color:${INK};">` +
 		`<!--[if mso]><v:rect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:46px;v-text-anchor:middle;width:220px;" stroke="f" fillcolor="${INK}"><w:anchorlock/><center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${escapeHtml(m.action)}</center></v:rect><![endif]-->` +
@@ -53,6 +65,7 @@ export function invitationTemplate(m: {
 	workspace: string;
 	role: "admin" | "member" | null;
 	url: string;
+	code: string | null;
 	expiresAt: Date;
 	zone: string;
 }) {
@@ -63,6 +76,12 @@ export function invitationTemplate(m: {
 				: `${m.inviter} invited you to link your account to ${m.workspace}. You can accept or decline. This link does not add a seat in ${m.workspace}'s account.`,
 		note = `This invitation expires ${churchTime(m.expiresAt, m.zone)}. If you did not expect it, you can ignore this email.`,
 		reason = `You get this email because ${m.inviter} invited this address on Everyfield.`;
+	if (m.code)
+		return {
+			subject,
+			text: `${lead}\n\nAccept the invitation:\n${m.url}\n\nOr enter this code when you sign up: ${m.code}\n\n${note}\n\n--\n${reason}\n${FOOTER}`,
+			html: systemEmail({ title: subject, lead, action: "Accept invitation", url: m.url, note, reason, code: m.code }),
+		};
 	return {
 		subject,
 		text: `${lead}\n\nReview the invitation:\n${m.url}\n\n${note}\n\n--\n${reason}\n${FOOTER}`,

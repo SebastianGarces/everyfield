@@ -6,6 +6,7 @@ import { accountId, defineSafeError, personId, recordId, revision, safeError, sa
 import { commandEnvelope } from "../common/writes.ts";
 import { relationshipPair, residentChoices } from "../organizations/subjects.ts";
 import { normalizedEmail } from "./requests.ts";
+import { invitationCode } from "./codes.ts";
 
 export const ordinarySeatRole = z.enum(["admin", "member"]);
 export const seatInvitationSubject = z.strictObject({
@@ -59,11 +60,20 @@ export const invitationDescriptionResult = z.union([
 	unavailable,
 	z.strictObject({ status: z.literal("pending"), ...description }),
 ]);
+export const invitationCodeContext = z.discriminatedUnion("status", [
+	z.strictObject({ status: z.literal("invalid") }),
+	z.strictObject({ status: z.literal("rate_limited"), retryAt: instant }),
+	z.strictObject({ status: z.literal("early_access"), code: invitationCode }),
+	z.strictObject({ status: z.literal("seat"), code: invitationCode, description: z.strictObject({ status: z.literal("pending"), ...description }), zone: z.string() }),
+]);
+export type InvitationCodeContext = z.infer<typeof invitationCodeContext>;
+
 export const pendingInvitation = z.strictObject({
 	status: z.literal("pending"),
 	...description,
 	recipientEmail: addressedEmail,
 	resendAvailableAt: instant,
+	code: invitationCode.nullable(),
 });
 export const invitationDelivery = z.discriminatedUnion("state", [
 	z.strictObject({ state: z.literal("sending"), since: instant }),
@@ -72,10 +82,22 @@ export const invitationDelivery = z.discriminatedUnion("state", [
 	z.strictObject({ state: z.literal("not_sent"), reason: z.enum(["refused", "failed", "bounced", "blocked"]) }),
 ]);
 export const listedInvitation = pendingInvitation.extend({ delivery: invitationDelivery });
+export const usedInvitation = z.strictObject({
+	invitationId: recordId,
+	role: ordinarySeatRole,
+	recipientEmail: addressedEmail,
+	inviterDescription: z.string().trim().min(1).max(500),
+	joined: z.strictObject({
+		displayName: z.string().min(1).max(200).nullable(),
+		email: z.email().nullable(),
+		at: instant,
+	}),
+});
 export const invitationListResult = z
 	.strictObject({
 		workspace: tenantOwner,
 		items: z.array(listedInvitation).max(100),
+		used: z.array(usedInvitation).max(100),
 		next: recordId.nullable(),
 		completeness: z.enum(["complete", "partial"]),
 	})

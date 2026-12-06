@@ -796,7 +796,7 @@ test("AC:PROVIDER48-001 a fault at the credential, the claim, the seat or the au
 	const s = await f.setup("plant");
 	s.recipient.email = email;
 	const invited = await f.invitation(s);
-	const native = f.native("invitation_only");
+	const native = f.native("invite_only");
 	const open = f.native("open");
 	let attempts = 0;
 	const register = (call: typeof native, kind: object) =>

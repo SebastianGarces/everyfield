@@ -87,7 +87,16 @@ export const admission_attempt = pgTable(
 			.notNull()
 			.default(sql`gen_random_uuid()`),
 		kind: text("kind", {
-			enum: ["login", "password_change", "registration", "reset", "email_change", "seat_invite", "relationship_invite"],
+			enum: [
+				"login",
+				"password_change",
+				"registration",
+				"reset",
+				"email_change",
+				"seat_invite",
+				"relationship_invite",
+				"invitation_code",
+			],
 		}).notNull(),
 		identifier_hash: text("identifier_hash"),
 		trusted_ip_hash: text("trusted_ip_hash"),
@@ -100,7 +109,7 @@ export const admission_attempt = pgTable(
 		primaryKey({ name: "admission_attempt_pkey", columns: [table.id] }),
 		check(
 			"admission_attempt_ck_0",
-			sql`(kind = ANY (ARRAY['login'::text, 'password_change'::text, 'registration'::text, 'reset'::text, 'email_change'::text, 'seat_invite'::text, 'relationship_invite'::text]))`,
+			sql`(kind = ANY (ARRAY['login'::text, 'password_change'::text, 'registration'::text, 'reset'::text, 'email_change'::text, 'seat_invite'::text, 'relationship_invite'::text, 'invitation_code'::text]))`,
 		),
 		check(
 			"admission_attempt_ck_1",
@@ -1526,6 +1535,61 @@ export const early_access_attempt = pgTable(
 		index("early_access_attempt_ip").using("btree", table.ip_key.asc().nullsLast(), table.created_at.asc().nullsLast()),
 	],
 );
+export const early_access_invitation = pgTable(
+	"early_access_invitation",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		code: text("code").notNull(),
+		max_uses: integer("max_uses").notNull(),
+		created_by: uuid("created_by"),
+		created_at: timestamp("created_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		expires_at: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+		revoked_at: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "early_access_invitation_pkey", columns: [table.id] }),
+		unique("early_access_invitation_code_key").on(table.code),
+		foreignKey({ name: "early_access_invitation_created_by_fk", columns: [table.created_by], foreignColumns: [account.id] })
+			.onDelete("set null")
+			.onUpdate("no action"),
+		check("early_access_invitation_code", sql`(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)`),
+		check("early_access_invitation_uses", sql`((max_uses >= 1) AND (max_uses <= 500))`),
+		check("early_access_invitation_expiry", sql`(expires_at > created_at)`),
+		check("early_access_invitation_revoked", sql`((revoked_at IS NULL) OR (revoked_at >= created_at))`),
+	],
+);
+export const early_access_invitation_use = pgTable(
+	"early_access_invitation_use",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		invitation_id: uuid("invitation_id").notNull(),
+		account_id: uuid("account_id"),
+		used_at: timestamp("used_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "early_access_invitation_use_pkey", columns: [table.id] }),
+		unique("early_access_invitation_use_account_key").on(table.account_id),
+		foreignKey({
+			name: "early_access_invitation_use_invitation_fk",
+			columns: [table.invitation_id],
+			foreignColumns: [early_access_invitation.id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({ name: "early_access_invitation_use_account_fk", columns: [table.account_id], foreignColumns: [account.id] })
+			.onDelete("set null")
+			.onUpdate("no action"),
+		index("early_access_invitation_use_invitation").using("btree", table.invitation_id.asc().nullsLast()),
+	],
+);
 export const early_access_request = pgTable(
 	"early_access_request",
 	{
@@ -1945,6 +2009,7 @@ export const invitation = pgTable(
 			.default(sql`1`),
 		resident_person_id: uuid("resident_person_id"),
 		inviter_description: text("inviter_description").notNull().default("EveryField invitation"),
+		code: text("code"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "invitation_fk_0", columns: [table.tenant_id], foreignColumns: [tenant.id] })
@@ -1986,6 +2051,10 @@ export const invitation = pgTable(
 		check("invitation_ck_4", sql`((purpose = 'seat'::text) = (role IS NOT NULL))`),
 		check("invitation_ck_5", sql`(tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid)`),
 		check("invitation_ck_6", sql`((purpose = 'residency_link'::text) = (resident_person_id IS NOT NULL))`),
+		check(
+			"invitation_code",
+			sql`((code IS NULL) OR ((purpose = 'seat'::text) AND (code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)))`,
+		),
 		index("invitation_ref_1").using("btree", table.inviter_id.asc().nullsLast()),
 		index("invitation_ref_2").using("btree", table.accepted_account_id.asc().nullsLast()),
 		index("invitation_ref_4").using(

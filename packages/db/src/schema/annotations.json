@@ -4660,6 +4660,9 @@
 				},
 				"inviter_description": {
 					"note": "Exact bounded inviter description; no account-resolution information."
+				},
+				"code": {
+					"note": "The 6-character invitation code for a seat invitation (T-918); token_hash is its SHA-256. NULL for residency links and for seat invitations sent before codes."
 				}
 			},
 			"foreignKeys": {
@@ -14548,6 +14551,123 @@
 				}
 			},
 			"foreignKeys": {}
+		},
+		"early_access_invitation": {
+			"table": {
+				"name": "early_access_invitation",
+				"domain": "operations",
+				"purpose": "Early-access invitations Everyfield staff create during the invite-only alpha: a short code that unlocks sign-up, its use limit, expiry and revocation (T-918).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-048"],
+				"replaces": [],
+				"producer_work_packages": ["WP-097"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-097"],
+					"rule": "T-918 invitation codes through Drizzle Kit."
+				},
+				"feature_ids": ["ADM-006"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "operations",
+				"invariants": [
+					"code is unique and never reused by a seat invitation's code.",
+					"A code works while revoked_at is NULL, expires_at is in the future and it has fewer uses than max_uses."
+				],
+				"revision": "Created once; only revoked_at changes, once.",
+				"idempotency": "A create replays by its request key through the caller; a revoke of a revoked invitation changes nothing.",
+				"deletion": "Kept as an operator record; the creating account is set to NULL when that account is deleted.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"code": {
+					"note": "Six characters from capital letters and digits without O, 0, I, 1 or L."
+				},
+				"max_uses": {
+					"note": "How many accounts may sign up with the code; 1 unless staff set more."
+				},
+				"created_by": {
+					"note": "The staff account that created it."
+				},
+				"created_at": {
+					"note": ""
+				},
+				"expires_at": {
+					"note": "After this instant the code no longer works; 30 days after creation unless staff set another."
+				},
+				"revoked_at": {
+					"note": "When staff revoked it; the code stops working at once."
+				}
+			},
+			"foreignKeys": {
+				"created_by->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "The invitation record outlives the staff account that made it."
+					}
+				}
+			}
+		},
+		"early_access_invitation_use": {
+			"table": {
+				"name": "early_access_invitation_use",
+				"domain": "operations",
+				"purpose": "One use of an early-access code: the account that signed up with it and when (T-918).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-048"],
+				"replaces": [],
+				"producer_work_packages": ["WP-097"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-097"],
+					"rule": "T-918 invitation codes through Drizzle Kit."
+				},
+				"feature_ids": ["ADM-006"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "operations",
+				"invariants": [
+					"A use is claimed under the invitation's row lock before the account exists, so uses never exceed max_uses.",
+					"An account uses at most one early-access code."
+				],
+				"revision": "Inserted when a sign-up claims the code; account_id is set once the account exists. A claim whose sign-up created no account is deleted.",
+				"idempotency": "A retried sign-up for an address that already has an account claims nothing.",
+				"deletion": "Goes with its invitation; account_id becomes NULL when the account is deleted, and the use still counts.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"invitation_id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": "The account created with the code; NULL while the sign-up is in flight or after that account is deleted."
+				},
+				"used_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"invitation_id->early_access_invitation(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Uses go with their invitation."
+					}
+				},
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "A deleted account's use still counts toward the limit but no longer names anyone."
+					}
+				}
+			}
 		},
 		"schema_migration": {
 			"table": {

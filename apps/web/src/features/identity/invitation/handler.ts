@@ -1,6 +1,11 @@
 import { getViewer } from "@/server/request-context";
 import "server-only";
-import { describeInvitationRequest, invitationDescriptionResult } from "@everyfield/contracts/identity";
+import {
+	describeInvitationRequest,
+	invitationCode,
+	invitationDescriptionResult,
+} from "@everyfield/contracts/identity";
+import { resolveInvitationCode } from "@/server/identity";
 import { z } from "zod";
 import { invitationService } from "@/server/invitations";
 import { requestMailDelay } from "@/server/switches";
@@ -20,15 +25,19 @@ const request = z.discriminatedUnion("op", [
 const headers = { ...privateNoStore, "Referrer-Policy": "no-referrer" };
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers });
 
-async function read(proof: string): Promise<InvitationRead> {
-	const service = invitationService();
+async function describe(proof: string, incoming: Request) {
+	if (invitationCode.safeParse(proof).success) {
+		const found = await resolveInvitationCode(proof, incoming);
+		return found.status === "seat" ? found.description : invitationDescriptionResult.parse({ status: "unavailable" });
+	}
 	const input = describeInvitationRequest.safeParse({ proof });
-	const [description, session] = await Promise.all([
-		input.success
-			? service.describe(input.data)
-			: Promise.resolve(invitationDescriptionResult.parse({ status: "unavailable" })),
-		getViewer(),
-	]);
+	return input.success
+		? invitationService().describe(input.data)
+		: invitationDescriptionResult.parse({ status: "unavailable" });
+}
+
+async function read(proof: string, incoming: Request): Promise<InvitationRead> {
+	const [description, session] = await Promise.all([describe(proof, incoming), getViewer()]);
 	const subject = description.status === "pending" ? description.subject : null;
 	const zone = subject
 		? await workspaceZoneOf(
@@ -60,7 +69,7 @@ export const invitationRoute = mutatingRoute(async function invitationRoute(inco
 	if (!body.success) return json(refused("invalid_input"), 400);
 	const service = invitationService();
 	const v = body.data;
-	if (v.op === "read") return json(await read(v.proof));
+	if (v.op === "read") return json(await read(v.proof, incoming));
 	return json(
 		await asSelf((session) =>
 			v.op === "accept_seat"

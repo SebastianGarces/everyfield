@@ -33,6 +33,7 @@ const runtime = createDatabase({ connectionString: roleUrl(source, QA_ROLES.runt
 const authDb = createDatabase({ connectionString: roleUrl(source, QA_ROLES.auth, password), max: 2 });
 let ip = 0;
 const identity = createIdentityService({
+	signup: "open",
 	db: runtime,
 	authDb,
 	admissionDb: runtime,

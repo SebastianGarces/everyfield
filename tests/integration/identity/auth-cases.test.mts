@@ -229,7 +229,7 @@ async function bystander() {
 test("AC:AUTH-001 a credential that committed grants nothing while any later account, token, seat, Person, audit or intent write fails, and the registration stays pending and resumable", async () => {
 	const c = caseOf("AUTH-001");
 	assert.equal(c.given["behavior-inputs"]!.domain_acceptance_fault, "Person_link");
-	const native = f.native("invitation_only");
+	const native = f.native("invite_only");
 	const q = await bystander();
 	const email = "alex@example.test";
 	const { s, i } = await invited(email);
@@ -343,7 +343,7 @@ test("AC:AUTH-002 two accepts on separate connections after a concurrent revoke,
 test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address and a changed registration intent disclose no account and let no other identity resume", async () => {
 	const c = caseOf("AUTH-003");
 	assert.equal(c.actor.account, "B");
-	const native = f.native("invitation_only");
+	const native = f.native("invite_only");
 	const q = await bystander();
 	const grants = async () =>
 		JSON.stringify([
@@ -359,7 +359,7 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 	const casey = await credentialed(`casey-${key()}@example.test`);
 	await f.seat(casey, q.Q, "admin");
 	q.before = await q.seats();
-	const before = await grants();
+	let before = await grants();
 	const B = casey.cookie;
 	const preview = async (proof: string, cookie?: string) =>
 		answer(await native("registration-options?invitationProof=" + encodeURIComponent(proof), undefined, cookie));
@@ -411,14 +411,13 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 	);
 	assert.equal(resumed[1].code, "invitation_unavailable", "resume_allowed false");
 	const seatless = await credentialed(`drifter-${key()}@example.test`);
-	const drifted = await untouched(f.admin, async () =>
-		answer(await native("resume-registration", { requestKey: key(), invitationProof: known.i.proof }, seatless.cookie)),
+	const shared = await invited(`shared-${key()}@example.test`);
+	const drifted = await answer(
+		await native("resume-registration", { requestKey: key(), invitationProof: shared.i.proof }, seatless.cookie),
 	);
-	assert.equal(
-		drifted[1].code,
-		"invitation_unavailable",
-		"nor for a seatless verified account that is not the recipient",
-	);
+	assert.deepEqual(drifted, [200, { status: "active", accountId: seatless.id }], "a shared team code seats whoever holds it");
+	assert.equal((await f.admin.select().from(t.seat).where(eq(t.seat.account_id, seatless.id)))[0]!.role, "member");
+	before = await grants();
 	assert.equal(
 		(await f.admin.select().from(t.invitation).where(eq(t.invitation.id, known.i.result.invitation.invitationId)))[0]!
 			.state,
@@ -439,7 +438,11 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 			undefined,
 			{ "x-test-ip": nextIp() },
 		);
-		assert.deepEqual(await answer(again), [200, { status: "continue_identity_proof" }]);
+		const [status, body] = await answer(again);
+		assert.deepEqual(
+			changed.kind === "invitation" ? [status, body] : [status, body.code],
+			changed.kind === "invitation" ? [200, { status: "continue_identity_proof" }] : [400, "invalid_code"],
+		);
 		const now = await identityOf(email);
 		assert.deepEqual(
 			[now.id, now.state, now.kind, now.digest],
@@ -457,7 +460,7 @@ test("AC:AUTH-004 a committed resume whose response and session were lost replay
 	const [fault] = c.subcases!;
 	assert.equal(fault!.given.execution!.fault, "required_write_before_commit");
 	assert.deepEqual(fault!.expected.event, []);
-	const native = f.native("invitation_only");
+	const native = f.native("invite_only");
 	const email = `alex-${key()}@example.test`;
 	const { s, i } = await invited(email);
 	await register(native, email, i);

@@ -58,7 +58,7 @@ const deletion = deletionOperations({
 			},
 		]),
 });
-const proofIn = (letter: InvitationMail) => decodeURIComponent(/#proof=([^\s]+)/.exec(letter.text)![1]!);
+const proofIn = (letter: InvitationMail) => decodeURIComponent(/(?:#proof=|\/join\/)([^\s]+)/.exec(letter.text)![1]!);
 const accept = (who: Actor, letter: InvitationMail, requestKey: string = randomUUID()) =>
 	native.invitations(w.db).accept(who.session, {
 		requestKey,
