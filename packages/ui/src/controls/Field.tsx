@@ -124,15 +124,14 @@ function useLengthLimit<E extends Typed>(props: LimitProps<E>) {
 	};
 }
 
-// A call site sizes the box within its row (flex-1, basis-*, min-w-*). When the limit
-// line wraps the box, those classes belong on the wrapper, which is now the row's item.
-const layoutClass = /^(?:[\w-]+:)*(?:flex-(?:1|auto|initial|none|grow|shrink|\[)|grow|shrink|basis-|min-w-|max-w-|w-|self-|order-|col-|row-)/;
+const rowSizingClass =
+	/^(?:[\w-]+:)*(?:flex-(?:1|auto|initial|none|grow|shrink|\[)|grow|shrink|basis-|min-w-|max-w-|w-|self-|order-|col-|row-)/;
 
-function splitLayout(className: string | undefined) {
+function moveRowSizingToWrapper(className: string | undefined) {
 	const tokens = className?.split(/\s+/).filter(Boolean) ?? [];
 	return {
-		outer: tokens.filter((t) => layoutClass.test(t)).join(" "),
-		box: tokens.filter((t) => !layoutClass.test(t)).join(" "),
+		outer: tokens.filter((t) => rowSizingClass.test(t)).join(" "),
+		box: tokens.filter((t) => !rowSizingClass.test(t)).join(" "),
 	};
 }
 
@@ -178,7 +177,7 @@ export function Input({ icon, trailing, invalid, boxClassName, className, id, ..
 		"aria-invalid": invalid || props["aria-invalid"],
 	});
 	const isInvalid = control["aria-invalid"] === true || control["aria-invalid"] === "true";
-	const sizing = limit ? splitLayout(boxClassName) : { outer: "", box: boxClassName };
+	const sizing = limit ? moveRowSizingToWrapper(boxClassName) : { outer: "", box: boxClassName };
 	return (
 		<Limited limit={limit} className={sizing.outer}>
 			<div
