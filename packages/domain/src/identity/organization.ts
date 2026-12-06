@@ -4,6 +4,7 @@ import { eq, sql } from "@everyfield/db/query";
 import * as t from "@everyfield/db/tables";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { organizationNameRequest } from "@everyfield/contracts/identity";
 import { transaction } from "./budget.ts";
 
 const KIND = { sending_church: "sending_church", network: "sending_network" } as const;
@@ -17,7 +18,13 @@ const held = z.object({
 });
 const now = sql<Date>`clock_timestamp()`.mapWith((value: string) => new Date(value));
 
-export async function provisionOrganization(db: Database, session: string) {
+export async function nameOrganization(db: Database, session: string, input: unknown) {
+	const typed = organizationNameRequest.safeParse(input);
+	if (!typed.success) return "invalid" as const;
+	return provisionOrganization(db, session, typed.data.organizationName);
+}
+
+export async function provisionOrganization(db: Database, session: string, typed: string | null = null) {
 	return transaction(db, async (tx) => {
 		const found = held.safeParse(
 			(
@@ -28,7 +35,7 @@ export async function provisionOrganization(db: Database, session: string) {
 		);
 		if (!found.success) return null;
 		const a = found.data,
-			name = a.name;
+			name = a.name ?? typed;
 		if (a.state !== "pending_domain" || !a.verified || a.seated || !name) return a.state;
 		if (a.kind !== "sending_church" && a.kind !== "network") return a.state;
 		const organizationId = randomUUID(),

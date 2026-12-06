@@ -12,7 +12,7 @@ export { createInvitationService } from "./invitations.ts";
 export type { InvitationConfig, InvitationMail } from "./invitations.ts";
 export { createSeatService } from "./seats.ts";
 export { createIdentityService } from "./service.ts";
-export { provisionOrganization } from "./organization.ts";
+export { nameOrganization, provisionOrganization } from "./organization.ts";
 export { signedSessionToken } from "./session-cookie.ts";
 export type { IdentityConfig, IdentityMail } from "./service.ts";
 
