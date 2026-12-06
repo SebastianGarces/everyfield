@@ -90,7 +90,7 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 										<Icon icon={Alert02Icon} size={16} className="mt-0.5 flex-none text-amber-600" />
 										<span>
 											{notSentNote(notSent)}{" "}
-											<IntentLink href="/settings/seats" className={LINK}>
+											<IntentLink href="/settings/seats" className={cn(LINK, "whitespace-nowrap")}>
 												Seats and invitations
 											</IntentLink>
 											.
