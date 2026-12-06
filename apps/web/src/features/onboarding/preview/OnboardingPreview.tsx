@@ -25,7 +25,7 @@ export function OnboardingPreview({ articles }: { articles: Article[] }) {
 				entry={fixture.entry}
 				step={parseStep(search.get("step"))}
 				articles={articles}
-				signIn={() => loadPage("/signin")}
+				leave={() => loadPage("/signin")}
 			/>
 			<aside
 				aria-label="Design preview"

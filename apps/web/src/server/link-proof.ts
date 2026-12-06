@@ -13,6 +13,10 @@ export async function hasLinkProof(page: LinkProofPage): Promise<boolean> {
 	return (await cookies()).has(LINK_PROOFS[page].cookie);
 }
 
+export async function linkProof(page: LinkProofPage): Promise<string | null> {
+	return (await cookies()).get(LINK_PROOFS[page].cookie)?.value || null;
+}
+
 function answeredPage(pathname: string): LinkProofPage | null {
 	const page = pathname.replace(/^\/api\/auth/, "");
 	return isLinkProofPage(page) && LINK_PROOFS[page].answer === pathname ? page : null;

@@ -5,10 +5,11 @@ import { BookOpen02Icon, MessageEdit01Icon, Settings02Icon } from "@hugeicons/co
 import { DASHBOARD_HOME, DISCOVERY_HOME, LANDING_ROUTE, ORGANIZATION_HOME } from "@everyfield/contracts/identity";
 import { toast, Toaster } from "@everyfield/ui/controls";
 import { initials } from "@everyfield/ui/display";
+import { useViewerZone } from "@everyfield/ui/foundations";
 import { AppShell, RoleBanner, type ShellNav } from "@everyfield/ui/shell";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { ChurchZoneContext } from "../../components/church-zone.ts";
+import { ChurchZoneContext, frameZone } from "../../components/church-zone.ts";
 import { EvryOpenerContext } from "../../components/evry-opener.ts";
 import { useEvryPanel } from "../evry/conversation/panel.tsx";
 import { FeedbackOverlay, whenFeedbackLoaded } from "../feedback/FeedbackOverlay.tsx";
@@ -38,6 +39,7 @@ type FrameProps = {
 	churchZone: string;
 	discovery?: boolean;
 	evryAvailable: boolean;
+	unconfirmedEmail: string | null;
 	children: ReactNode;
 };
 
@@ -63,10 +65,11 @@ export function ProductFrame({ settings: initial, residency = null, churchZone, 
 			})),
 		[initial, settings],
 	);
+	const zone = frameZone(settings !== null && settings.context !== "account", churchZone, useViewerZone());
 	return (
 		<>
 			<Toaster />
-			<ChurchZoneContext value={churchZone}>
+			<ChurchZoneContext value={zone}>
 				<OwnSeatContext value={change}>
 					<ResidencyContext value={residencyState}>
 						<NotificationsProvider account={initial?.accountId ?? ""}>
@@ -89,6 +92,7 @@ function Frame({
 	seedFits,
 	discovery = false,
 	evryAvailable,
+	unconfirmedEmail,
 	children,
 }: Omit<FrameProps, "churchZone"> & { seedFits: boolean }) {
 	const dialog = useProductSettings(settings, seedFits);
@@ -100,6 +104,7 @@ function Frame({
 		canAttach: settings?.context === "plant" && (role === "owner" || role === "admin"),
 		off: privatePage,
 		available: evryAvailable,
+		unconfirmed: unconfirmedEmail,
 		context:
 			settings?.context === "plant"
 				? `plant:${settings.plant.id}`
@@ -180,7 +185,7 @@ function Frame({
 					detail={seat}
 					onAccount={() => dialog.open("account")}
 					checkIn={hasCheckIn(settings)}
-					seats={!discovery}
+					seats={!discovery && role !== "member"}
 				/>
 			}
 			homeHref={

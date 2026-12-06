@@ -24,7 +24,7 @@ import {
 	type TaskReminders,
 } from "../tasks/writes.ts";
 import { lockOwner, ownerReason } from "../tasks/owner.ts";
-import { answer, followUpTask, OPEN, refuse } from "./core.ts";
+import { answer, followUpTask, KEPT_PERSON, OPEN, refuse } from "./core.ts";
 
 const ownerName = (
 	plantId: string,
@@ -134,7 +134,7 @@ export function assignmentWriter(reminders: TaskReminders) {
 						EXISTS(SELECT FROM seat s WHERE s.account_id=${v.fromAccountId}::uuid AND s.plant_id=${plant}::uuid
 							AND s.role='owner' AND s.ended_at IS NULL) AS protected,
 						(SELECT coalesce(jsonb_agg(t.id ORDER BY t.id),'[]') FROM task t
-							JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state='live'
+							JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state IN ${KEPT_PERSON}
 							WHERE t.plant_id=${plant}::uuid AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN}
 							AND EXISTS(SELECT FROM task_assignee ta WHERE ta.task_id=t.id AND ta.account_id=${v.fromAccountId}::uuid)) AS open
 						OFFSET 0) f`);

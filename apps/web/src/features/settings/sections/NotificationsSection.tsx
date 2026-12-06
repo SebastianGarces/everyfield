@@ -1,18 +1,9 @@
 "use client";
 
-import { Mail01Icon } from "@hugeicons/core-free-icons";
-import {
-	Button,
-	CalloutLabel,
-	CalloutText,
-	Card,
-	SegmentedControl,
-	Skeleton,
-	Spinner,
-	Switch,
-} from "@everyfield/ui/controls";
+import { Button, SegmentedControl, Skeleton, Spinner, Switch } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
 import { useState } from "react";
+import { OwnEmail } from "../../communication/OwnEmail.tsx";
 import { preferenceRows } from "../model";
 import type { NotificationChoice, NotificationPatch, SectionResult } from "../port";
 import { newRequestKey } from "../port";
@@ -198,19 +189,12 @@ function Preferences({
 					</tbody>
 				</table>
 			)}
-			{values.suppression === "suppressed" ? (
-				<Card variant="callout" tone="ink" className="mt-6">
-					<CalloutLabel tone="ink" icon={Mail01Icon}>
-						Email is paused
-					</CalloutLabel>
-					<CalloutText>
-						Emails to your address bounced, so we paused them. You still get updates in Everyfield. Check your email in
-						Your account; once the address works again, email can be turned back on.
-					</CalloutText>
-				</Card>
-			) : values.suppression === "unavailable" ? (
-				<p className="mt-6 text-sm text-text-3">Email status is not available right now. Your choices still save.</p>
-			) : null}
+			<section aria-labelledby="own-email-title" className="mt-6 flex flex-col gap-3 border-t border-line pt-6">
+				<h3 id="own-email-title" className="text-md font-medium text-ink">
+					Church email to you
+				</h3>
+				<OwnEmail />
+			</section>
 		</SectionBody>
 	);
 }

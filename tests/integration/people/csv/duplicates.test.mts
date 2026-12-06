@@ -29,6 +29,7 @@ import {
 	peopleCsv as csv,
 	peopleMerge,
 	peopleWriter as people,
+	readPersonPage,
 	restoreDuplicatePair,
 	withPeopleWrite,
 } from "../../../../packages/domain/src/people/index.ts";
@@ -145,6 +146,23 @@ test("AC:TARGET-PPL-016 a dismissed pair leaves the list for the Dismissed view,
 		{ ...audit, action: "people.duplicate_dismissed", kind: "hide", metadata: { withPersonId: first.withPersonId } },
 		{ ...audit, action: "people.duplicate_restored", kind: "restore", metadata: { withPersonId: first.withPersonId } },
 	]);
+});
+
+test("AC:TARGET-PPL-016 a pair marked not a duplicate stops showing as a possible duplicate on both people until it is restored", async () => {
+	const [pair] = await flaggedPairs(["Hollis"]);
+	const hints = async (id: string) =>
+		ok(await read(0, (t, c) => readPersonPage(t, c, { personId: id }, 1, { duplicates: true }))).duplicates?.items.map(
+			(h) => h.personId,
+		);
+	assert.deepEqual(await hints(pair.personId), [pair.withPersonId]);
+	assert.deepEqual(await hints(pair.withPersonId), [pair.personId]);
+	ok(await dismiss(pair));
+	assert.deepEqual(await hints(pair.personId), []);
+	assert.deepEqual(await hints(pair.withPersonId), []);
+	assert.deepEqual(mine([pair])(await listed()), []);
+	ok(await restore(pair));
+	assert.deepEqual(await hints(pair.personId), [pair.withPersonId]);
+	assert.deepEqual(await hints(pair.withPersonId), [pair.personId]);
 });
 
 test("AC:TARGET-PPL-016 a repeated dismiss or restore, or a double click, ends in the same state and writes once", async () => {

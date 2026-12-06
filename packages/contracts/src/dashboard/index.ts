@@ -46,6 +46,12 @@ export const metrics = z.strictObject({
 	visionMeetings: z.int().min(0),
 });
 export type Metrics = z.infer<typeof metrics>;
+export const METRIC_HREF: Record<keyof Metrics, string> = {
+	recruited: "/people?stage=core_group&stage=launch_team&stage=leader&logins=exclude",
+	people: "/people",
+	myOverdueTasks: "/tasks?view=my",
+	visionMeetings: "/meetings?type=vision_meeting&when=held",
+};
 
 const person = z.strictObject({ accountId, displayName: z.string() });
 export const launchDateEvent = z.enum(["scheduled", "moved", "postponed", "rescheduled"]);

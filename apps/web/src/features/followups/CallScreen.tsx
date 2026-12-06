@@ -2,6 +2,7 @@
 
 import { Call02Icon, CheckmarkCircle02Icon, Mail01Icon, Message01Icon } from "@hugeicons/core-free-icons";
 import {
+	Alert,
 	Breadcrumb,
 	buttonVariants,
 	Card,
@@ -9,6 +10,7 @@ import {
 	CardHeading,
 	CardTitle,
 	IntentLink,
+	Textarea,
 } from "@everyfield/ui/controls";
 import { Avatar, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon, useFocusRequest, useMinuteClock } from "@everyfield/ui/foundations";
@@ -21,6 +23,7 @@ import { recordOutcome } from "./actions.ts";
 import { loadCall } from "./fetch.ts";
 import { OutcomeFields } from "./fields.tsx";
 import {
+	CHANNEL_LABEL,
 	emptyDraft,
 	problemText,
 	OUTCOME_LABEL,
@@ -59,6 +62,9 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 	const left48 =
 		now !== null && obligation?.kind === "first_vision_follow_up" && open ? windowAt(obligation.origin.at, now) : null;
 	const due = dueText(task.due);
+	const first = person.label.split(" ")[0] || person.label;
+	const kept =
+		!open && lane.notice?.tone === "refused" && draft.outcome !== "" ? { ...draft, outcome: draft.outcome } : null;
 
 	async function submit() {
 		const parsed = outcomeInput(draft, { completable: open, now: new Date(), zone });
@@ -252,7 +258,7 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 							completable={open}
 							alsoFinish={call.others}
 							outcomes={OUTCOMES}
-							personName={person.label.split(" ")[0] || person.label}
+							personName={first}
 						/>
 						<div ref={notice} tabIndex={-1} className="outline-none">
 							<SaveNotice {...lane.noticeProps} dialogOpen={false} />
@@ -268,15 +274,49 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 				<Card className="gap-3">
 					<p className="text-sm text-text-2">
 						{!person.live
-							? `${person.label} is no longer active. Their history stays, and new outcomes cannot be recorded.`
+							? open && admin
+								? `${person.label} is retired, so new outcomes cannot be recorded. The follow-up stays open until you close it on Tasks or give it an owner on Follow-ups.`
+								: `${person.label} is no longer active. Their history stays, and new outcomes cannot be recorded.`
 							: !open
 								? task.status === "no_longer_needed"
 									? "This follow-up is closed as no longer needed."
 									: "This follow-up is done."
 								: "Only the follow-up's owner, an Owner or an Admin can record what happened."}
 					</p>
+					{!person.live && open && admin ? (
+						<IntentLink
+							href={`/tasks?task=${task.id}`}
+							className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start")}
+						>
+							Close it on Tasks
+						</IntentLink>
+					) : null}
 					{!open && call.record?.items.length ? (
 						<ContactEntries items={call.record.items} accountId={accountId} />
+					) : null}
+				</Card>
+			) : null}
+
+			{kept ? (
+				<Card as="section" className="gap-3" aria-labelledby="followup-kept">
+					<Alert tone="warning" focus={lane.notice?.id}>
+						{`Someone else closed this follow-up after you opened it, so your entry was not saved. It is below so you can copy it${admin ? ` or record it in ${first}'s contact log` : ""}.`}
+					</Alert>
+					<h2 id="followup-kept" className="text-title-sm text-ink">
+						Your entry
+					</h2>
+					<p className="text-sm text-text-2">
+						{OUTCOME_LABEL[kept.outcome]}
+						{kept.channel ? ` · ${CHANNEL_LABEL[kept.channel]}` : null}
+					</p>
+					{kept.notes ? <Textarea readOnly value={kept.notes} rows={3} aria-label="Your note" /> : null}
+					{admin ? (
+						<IntentLink
+							href={`/people/${person.id}#contact-log`}
+							className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start")}
+						>
+							{`Record it in ${first}'s contact log`}
+						</IntentLink>
 					) : null}
 				</Card>
 			) : null}
