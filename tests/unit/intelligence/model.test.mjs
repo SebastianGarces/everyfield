@@ -1,5 +1,7 @@
 import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { evryOff } from "../../../apps/web/src/features/intelligence/path.ts";
 import {
@@ -8,6 +10,7 @@ import {
 	missingAreas,
 	refusalText,
 	submitLabel,
+	supportNote,
 	weekNote,
 	weekStartIn,
 	withAnswer,
@@ -108,4 +111,48 @@ test("BUG-58bc5acb8: weekStartIn is the Monday of the week that holds the instan
 	assert.equal(weekStartIn("2026-11-09T06:00:00.000Z", "America/Chicago"), "2026-11-09");
 	assert.equal(weekStartIn("2026-11-09T05:59:59.999Z", "America/Chicago"), "2026-11-02");
 	assert.equal(weekStartIn("2027-01-01T12:00:00.000Z", "Europe/London"), "2026-12-28");
+});
+
+const STRUGGLING = { ...STEADY, pace: "struggling" };
+test("AC:PI-CARE-002 three adjacent hard weeks in one area show the support question; a Steady or missing week breaks it; an ended run is dated, never current", () => {
+	const weeks = (...answers) =>
+		answers.map((a, i) =>
+			week(answers.length - i, ["2026-10-26", "2026-10-19", "2026-10-12", "2026-10-05"][i], a, [], i === 0),
+		);
+	const current = supportNote(weeks(STRAINED, STRUGGLING, STRAINED, STEADY));
+	assert.deepEqual(current, {
+		current: true,
+		title: "Would it help to talk with someone you trust?",
+		body: "Your own check-ins show Strained or Struggling for Pace three weeks or more in a row, through the week of Oct 26. Only you see this.",
+	});
+	assert.equal(supportNote(weeks(STRAINED, STEADY, STRAINED, STRAINED)), null);
+	assert.equal(supportNote(weeks(STRAINED, null, STRAINED, STRAINED)), null);
+	const ended = supportNote(weeks(STEADY, STRAINED, STRAINED, STRAINED));
+	assert.deepEqual(
+		[ended.current, ended.body],
+		[false, "Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of Oct 19."],
+	);
+	assert.doesNotMatch(ended.title, /talk with someone/);
+});
+
+const grep = (pattern) =>
+	spawnSync("git", ["grep", "-lE", pattern, "--", "apps", "packages"], {
+		cwd: fileURLToPath(new URL("../../..", import.meta.url)),
+		encoding: "utf8",
+	})
+		.stdout.trim()
+		.split("\n");
+test("INV-privacy: the support question is read only on the author's own check-in page, never by Plant Intelligence, Evry or an organization view", () => {
+	assert.deepEqual(grep(String.raw`supportOf|readTrends|supportNote`), [
+		"apps/web/src/features/intelligence/CheckInScreen.tsx",
+		"apps/web/src/features/intelligence/model.ts",
+		"apps/web/src/features/intelligence/server.ts",
+		"packages/contracts/src/intelligence/index.ts",
+		"packages/domain/src/intelligence/care.ts",
+	]);
+	assert.deepEqual(grep("createPrivateCare"), [
+		"apps/web/src/features/intelligence/server.ts",
+		"packages/domain/src/intelligence/care.ts",
+		"packages/domain/src/intelligence/index.ts",
+	]);
 });

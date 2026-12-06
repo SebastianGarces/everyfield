@@ -4,6 +4,7 @@ import { generateText, Output, type ModelMessage } from "ai";
 import { sql } from "@everyfield/db/query";
 import { counted } from "@everyfield/contracts/common";
 import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
+import type { InvitationDelivery } from "@everyfield/contracts/identity";
 import { z } from "zod";
 import type { Catalog } from "../catalog/catalog.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
@@ -659,6 +660,25 @@ const PRIVATE_CARE =
 const EMAIL_HANDOFF = new Set(["communication.saveDraft", "communication.sendReviewed"]);
 
 const when = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+const RESEND_ON_SEATS = "it can be resent from Settings, Seats and invitations";
+const NOT_SENT_BECAUSE: Record<Extract<InvitationDelivery, { state: "not_sent" }>["reason"], string> = {
+	refused: "the email provider refused it",
+	failed: "the email could not be sent",
+	bounced: "the email bounced",
+	blocked: "the address is blocked after an earlier bounce or complaint",
+};
+function invitationEmail(d: InvitationDelivery): string {
+	switch (d.state) {
+		case "sending":
+			return "the invitation is saved; its email is still sending and has not been sent yet";
+		case "sent":
+			return `the invitation is saved; its email was sent: the email provider accepted it at ${when(new Date(d.at))}`;
+		case "delayed":
+			return `the invitation is saved, but its email has not gone out after 10 minutes, so it is delayed and not sent; ${RESEND_ON_SEATS}`;
+		case "not_sent":
+			return `the invitation is saved, but its email was not sent (${NOT_SENT_BECAUSE[d.reason]}); ${RESEND_ON_SEATS}`;
+	}
+}
 export function outcomeOf(r: ReviewOutcome): string {
 	const email = r.operation.startsWith("communication.") && r.operation !== "communication.saveDraft";
 	if (r.status === "pending")
@@ -674,6 +694,7 @@ export function outcomeOf(r: ReviewOutcome): string {
 				? `approved and applied: the email waits in Everyfield for its send time (${report.scheduledAt}); not sent yet`
 				: `approved and applied: sent to the email service, which accepted it for ${report.accepted}${report.unknown ? ` and has not answered for ${report.unknown}` : ""}; ${delivered ? "delivered" : "delivery not confirmed yet"}`;
 		}
+		if (r.invitationDelivery) return `approved and applied: ${invitationEmail(r.invitationDelivery)}`;
 		return `approved and applied${r.operation === "communication.saveDraft" ? ": the draft is saved, not sent" : ""}`;
 	}
 	if (r.outcome === "refused")

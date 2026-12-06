@@ -42,9 +42,9 @@ import { FormMessage } from "../parts";
 import { runSeatCommand, type SeatOperation } from "./actions";
 import { readInvitations, readSeats, readSeatsPage } from "./fetch.ts";
 import { RemoveDialog } from "./RemoveDialog";
+import { deliveryView } from "./delivery.ts";
 import {
 	awaitingDelivery,
-	deliveryView,
 	emailProblem,
 	formatMoment,
 	invitationText,

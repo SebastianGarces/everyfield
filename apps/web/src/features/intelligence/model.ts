@@ -2,6 +2,7 @@ import { churchClock, churchDay, dayText, instant, type Outcome as Shared } from
 import {
 	CARE_AREAS,
 	noteOf,
+	supportOf,
 	type CareAnswers,
 	type CareArea,
 	type CareError,
@@ -99,4 +100,25 @@ export function refusalText(error: CareError | null): string {
 		default:
 			return "Everyfield could not be reached, so this may not have saved. Your answers are still here. Save again.";
 	}
+}
+
+type SupportNote = { current: boolean; title: string; body: string };
+export function supportNote(weeks: readonly CareWeek[]): SupportNote | null {
+	const s = supportOf(weeks);
+	if (s.question && s.text && s.endsOn) {
+		const areas = CARE_AREAS.filter((a) => s.streaks[a] >= 3).map((a) => AREA[a].short);
+		const named = areas.length > 1 ? `${areas.slice(0, -1).join(", ")} and ${areas.at(-1)}` : areas[0];
+		return {
+			current: true,
+			title: s.text,
+			body: `Your own check-ins show Strained or Struggling for ${named} three weeks or more in a row, through the week of ${dayText(s.endsOn, { year: "never" })}. Only you see this.`,
+		};
+	}
+	if (s.historicalEndsOn)
+		return {
+			current: false,
+			title: "An earlier run of hard weeks",
+			body: `Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of ${dayText(s.historicalEndsOn, { year: "never" })}.`,
+		};
+	return null;
 }
