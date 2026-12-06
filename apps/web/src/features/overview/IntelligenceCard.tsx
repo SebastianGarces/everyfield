@@ -13,8 +13,7 @@ import {
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
-import { coldStartTitle } from "@everyfield/contracts/intelligence";
-import { QUALITY, SEVERITY_LABEL, STANDING } from "../intelligence/assessment-model.ts";
+import { firstAssessmentText, QUALITY, SEVERITY_LABEL, STANDING } from "../intelligence/assessment-model.ts";
 import { CardFailed } from "./cards.tsx";
 import type { Loaded } from "./model.ts";
 
@@ -22,7 +21,7 @@ export function IntelligenceCard({ loaded }: { loaded: Loaded<AssessmentView> })
 	if (loaded.status !== "ok") return <CardFailed what="Plant Intelligence" loaded={loaded} />;
 	const a = loaded.value.current;
 	if (!a) {
-		const { title, body } = coldStartTitle(loaded.value.newest);
+		const { title, body } = firstAssessmentText(loaded.value.newest, loaded.value.currentPhase);
 		return (
 			<Card as="section" aria-labelledby="overview-intelligence">
 				<CardHeader>

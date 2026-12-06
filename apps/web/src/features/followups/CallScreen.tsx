@@ -14,6 +14,7 @@ import {
 } from "@everyfield/ui/controls";
 import { Avatar, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon, useFocusRequest, useMinuteClock } from "@everyfield/ui/foundations";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { useState } from "react";
 import { dueText, lacksOwner, ownerText } from "../tasks/model.ts";
 import { AssignMenu, dutyFrom } from "./duties.tsx";
@@ -57,6 +58,7 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 		? task.followUpOwners
 		: task.assignees.map((a) => ({ ...a, eligible: true, reason: null }));
 	const now = useMinuteClock();
+	const zone = useChurchZone();
 	const left48 =
 		now !== null && obligation?.kind === "first_vision_follow_up" && open ? windowAt(obligation.origin.at, now) : null;
 	const due = dueText(task.due);
@@ -65,7 +67,7 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 		!open && lane.notice?.tone === "refused" && draft.outcome !== "" ? { ...draft, outcome: draft.outcome } : null;
 
 	async function submit() {
-		const parsed = outcomeInput(draft, { completable: open, now: new Date() });
+		const parsed = outcomeInput(draft, { completable: open, now: new Date(), zone });
 		if (!parsed.ok) {
 			setErrors(parsed.errors);
 			refuseProblem();
@@ -272,13 +274,23 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 				<Card className="gap-3">
 					<p className="text-sm text-text-2">
 						{!person.live
-							? `${person.label} is no longer active. Their history stays, and new outcomes cannot be recorded.`
+							? open && admin
+								? `${person.label} is retired, so new outcomes cannot be recorded. The follow-up stays open until you close it on Tasks or give it an owner on Follow-ups.`
+								: `${person.label} is no longer active. Their history stays, and new outcomes cannot be recorded.`
 							: !open
 								? task.status === "no_longer_needed"
 									? "This follow-up is closed as no longer needed."
 									: "This follow-up is done."
 								: "Only the follow-up's owner, an Owner or an Admin can record what happened."}
 					</p>
+					{!person.live && open && admin ? (
+						<IntentLink
+							href={`/tasks?task=${task.id}`}
+							className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start")}
+						>
+							Close it on Tasks
+						</IntentLink>
+					) : null}
 					{!open && call.record?.items.length ? (
 						<ContactEntries items={call.record.items} accountId={accountId} />
 					) : null}

@@ -1,3 +1,4 @@
+import { churchDay, dayText } from "@everyfield/contracts/common";
 import { FORMAT_SCHEMA, type BlockNode, type ChurchDocument, type PageSize } from "@everyfield/contracts/documents";
 import { FORMAT_LABEL } from "../model.ts";
 
@@ -64,17 +65,7 @@ export function paperText(page: { width: number; height: number; perSheet: numbe
 	return page.perSheet > 1 ? `${page.perSheet} cards on one ${sheet} sheet` : sheet;
 }
 
-export function updatedText(iso: string) {
-	const date = new Date(iso);
-	return `Updated ${date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
-}
+export const updatedText = (iso: string, zone: string) => `Updated ${dayText(churchDay(iso, zone))}`;
 
-export function archivedText(iso: string, by: string | null) {
-	const date = new Date(iso).toLocaleDateString("en-US", {
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-		timeZone: "UTC",
-	});
-	return `Archived ${date} by ${by ?? "a former member"}`;
-}
+export const archivedText = (iso: string, by: string | null, zone: string) =>
+	`Archived ${dayText(churchDay(iso, zone))} by ${by ?? "a former member"}`;

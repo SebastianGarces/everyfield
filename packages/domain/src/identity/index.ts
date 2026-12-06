@@ -2,7 +2,12 @@ import "server-only";
 export { trustedIdentityIp } from "./ingress.ts";
 export { invitationRefusals } from "./invitation-core.ts";
 export { authorizeAccountMail } from "./account-mail.ts";
-export { authorizeInvitationMail } from "./invitation-mail.ts";
+export {
+	authorizeInvitationMail,
+	invitationDeliveryOf,
+	latestInvitationMail,
+	latestInvitationMailOf,
+} from "./invitation-mail.ts";
 export { createInvitationService } from "./invitations.ts";
 export type { InvitationConfig, InvitationMail } from "./invitations.ts";
 export { createSeatService } from "./seats.ts";

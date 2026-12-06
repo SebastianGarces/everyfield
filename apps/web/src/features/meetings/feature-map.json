@@ -136,7 +136,7 @@
 			"behaviors": [
 				{
 					"id": "filter",
-					"says": "The When, Type and Status filters narrow the list and live in the address.",
+					"says": "The When, Type and Status filters narrow the list and live in the address; When Held lists only meetings that were held.",
 					"catalog": ["MTG-001"],
 					"operations": ["meetings.list"],
 					"proof": {
@@ -144,6 +144,10 @@
 							{
 								"file": "tests/integration/meetings/meetings.test.mts",
 								"name": "AC:TARGET-MTG-001 AC:B02-007 windows, closed type filter, equal-start paging, empty filter with history and foreign detail"
+							},
+							{
+								"file": "tests/integration/dashboard/held-counts.test.mts",
+								"name": "INV-held: Vision Meetings with finalized attendance but never marked Completed count as held on Overview, its list, the Meetings report and Plant Intelligence; cancelled, retired, voided and future ones count nowhere"
 							}
 						],
 						"cases": ["TARGET-MTG-001", "B02-007"],

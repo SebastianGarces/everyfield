@@ -2108,13 +2108,20 @@ test("INV-qa-seed: Riley left the Grace Austin (QA) residency through the leave 
 			WHERE p.display_name = 'Riley Hart'`),
 		[{ n: 1 }],
 	);
+	const ended = seen.endedResident as { residency: { status: string; history?: { kind: string }[] } };
 	assert.deepEqual(
-		{ ...seen.endedResident, signedIn: undefined, session: undefined, context: undefined },
+		{
+			...seen.endedResident,
+			signedIn: undefined,
+			session: undefined,
+			context: undefined,
+			residency: { status: ended.residency.status, history: ended.residency.history?.map((e) => e.kind) },
+		},
 		{
 			signedIn: undefined,
 			session: undefined,
 			context: undefined,
-			residency: { status: "ended" },
+			residency: { status: "ended", history: ["left", "linked"] },
 			board: refused,
 			goals: refused,
 		},

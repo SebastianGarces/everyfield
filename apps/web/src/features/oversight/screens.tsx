@@ -20,6 +20,7 @@ import {
 	ChurchIcon,
 	Flag02Icon,
 	LockKeyIcon,
+	MapsLocation01Icon,
 	News01Icon,
 	Pulse02Icon,
 	Route01Icon,
@@ -253,7 +254,7 @@ const SHARE_TAG = {
 	unavailable: { label: "Couldn't load", status: "risk" },
 } as const;
 
-export function PlantScreen({ view }: { view: PlantView }) {
+export function PlantScreen({ view, settingsLink }: { view: PlantView; settingsLink: string }) {
 	const { plant, sections } = view;
 	const place = locality(plant);
 	const region = regionText(plant);
@@ -282,6 +283,7 @@ export function PlantScreen({ view }: { view: PlantView }) {
 				<LaunchCard view={view} />
 			)}
 			<HealthCard view={view} />
+			<RegionCard plantName={plant.name} region={region} settingsLink={settingsLink} />
 			{view.summary ? <SummaryCard view={view} summary={view.summary} /> : null}
 			<div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<h2 className="font-title text-title-sm tracking-[-0.02em] text-ink">What {plant.name} shares with you</h2>
@@ -423,6 +425,35 @@ function MilestoneCard({ plantName, path }: { plantName: string; path: Extract<P
 }
 
 const LENS_LABEL = Object.fromEntries(LENSES.map((l) => [l.key, l.label])) as Record<string, string>;
+function RegionCard({
+	plantName,
+	region,
+	settingsLink,
+}: {
+	plantName: string;
+	region: string | null;
+	settingsLink: string;
+}) {
+	return (
+		<Card as="section" aria-labelledby="region-title" size="sm" className="mb-5">
+			<div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+				<CardIcon icon={MapsLocation01Icon} tone="blue" size={36} />
+				<div className="min-w-0 flex-1 basis-64">
+					<h2 id="region-title" className="text-sm text-text-3">
+						Reporting Region
+					</h2>
+					<p className="font-medium text-ink">{region ?? "No Region set"}</p>
+					<p className="mt-1 text-sm text-text-2">
+						Only {plantName} can change it. If it looks wrong, ask their Owner or Admin to correct it in Settings ›
+						Church › Reporting Region:{" "}
+						<span className="text-ink select-all [overflow-wrap:anywhere]">{settingsLink}</span>
+					</p>
+				</div>
+			</div>
+		</Card>
+	);
+}
+
 function HealthCard({ view }: { view: PlantView }) {
 	const { plant, assessment } = view;
 	const health = HEALTH[plant.health];

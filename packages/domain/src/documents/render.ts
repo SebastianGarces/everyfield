@@ -1,14 +1,15 @@
 import { createHash } from "node:crypto";
-import type { ReactElement } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderDocumentWithLayout, type ElementInfo } from "@formepdf/core";
+import type { Style } from "@formepdf/react";
 import { hash } from "../operations/canonical.ts";
 import type { AgendaMeeting } from "./agenda-meeting.ts";
-import { fontDigests } from "./fonts.ts";
+import { brandFontsLack, fontDigests } from "./fonts.ts";
 import { finishForm } from "./pdf-post.ts";
 import { ContrastLog } from "./contrast.ts";
 import type { Ctx } from "./layouts/blocks.tsx";
 import { contentSnapshot } from "./templates/registry.ts";
-import { makePalette, themeTokensDigest, type RenderClass, type RenderTheme } from "./theme.ts";
+import { FALLBACK, makePalette, themeTokensDigest, type RenderClass, type RenderTheme } from "./theme.ts";
 
 export const RENDER_PROFILE = {
 	engine: "forme",
@@ -58,8 +59,41 @@ export type PdfRender = {
 	fields: { name: string; type: "Sig" | "Tx" | "Btn"; tooltip: string }[];
 };
 
+type Styled = { style?: Style; children?: ReactNode };
+
+function lacksGlyphs(node: ReactNode): boolean {
+	if (typeof node === "string") return brandFontsLack(node);
+	if (Array.isArray(node)) return node.some(lacksGlyphs);
+	return isValidElement<Styled>(node) && lacksGlyphs(node.props.children);
+}
+
+const PRESENTATION_SELECTORS = /[\uFE0E\uFE0F]/gu;
+
+function withFallbacks(element: ReactElement<Styled>): ReactElement<Styled> {
+	const { style, children } = element.props;
+	const fontFamily = style?.fontFamily && [style.fontFamily, ...FALLBACK].join(", ");
+	const restyle = (node: ReactNode): ReactNode =>
+		typeof node === "string"
+			? node.replace(PRESENTATION_SELECTORS, "")
+			: Array.isArray(node)
+				? node.map(restyle)
+				: isValidElement<Styled>(node)
+					? withFallbacks(node)
+					: node;
+	return cloneElement(element, {
+		...(fontFamily ? { style: { ...style, fontFamily } } : {}),
+		children: restyle(children),
+	});
+}
+
+export function layOut(element: ReactElement) {
+	return renderDocumentWithLayout(
+		isValidElement<Styled>(element) && lacksGlyphs(element) ? withFallbacks(element) : element,
+	);
+}
+
 export async function renderPdfElement(element: ReactElement): Promise<PdfRender> {
-	const laid = await renderDocumentWithLayout(element);
+	const laid = await layOut(element);
 	const text = laid.layout.pages.map((page) => {
 		const lines: string[] = [];
 		const walk = (node: ElementInfo) => {

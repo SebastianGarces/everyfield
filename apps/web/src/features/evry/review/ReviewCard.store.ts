@@ -1,3 +1,4 @@
+import { subscribeMinute } from "@everyfield/ui/foundations";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { createRead, type Read } from "../../../components/read.tsx";
 import type { Reply } from "../conversation/api.ts";
@@ -6,6 +7,7 @@ import {
 	actionNotice,
 	approvalLeft,
 	checkable,
+	emailUndecided,
 	isMail,
 	isPhoto,
 	phaseOf,
@@ -122,6 +124,7 @@ export function createReviewStore(init: {
 	let poll: number | null = null;
 	let polls = 0;
 	let pollTimer: ReturnType<typeof setTimeout> | undefined;
+	let minute: (() => void) | null = null;
 	let expiry: { review: Review; timer: ReturnType<typeof setTimeout> } | null = null;
 	let typed: string | undefined;
 	let open: {
@@ -224,6 +227,13 @@ export function createReviewStore(init: {
 			const running = watched && state.busy === null && phaseNow(state) === "running";
 			if (running && poll === null) startPoll();
 			else if (!running && poll !== null) stopPoll();
+
+			const awaitingEmail = watched && state.busy === null && !!review && emailUndecided(review);
+			if (awaitingEmail && !minute) minute = subscribeMinute(() => void read());
+			else if (!awaitingEmail && minute) {
+				minute();
+				minute = null;
+			}
 
 			const wanted = photoWanted(state);
 			if (photoRead && photoRead.upload !== wanted && (watched || wanted !== null)) photoRead = null;

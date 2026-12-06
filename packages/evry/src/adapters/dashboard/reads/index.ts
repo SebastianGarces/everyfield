@@ -1,5 +1,6 @@
 import { dayText } from "@everyfield/contracts/common";
 import {
+	METRIC_HREF,
 	PROMPT_STEP,
 	PROMPTS,
 	SETUP_STEPS,
@@ -26,11 +27,11 @@ const PROMPT_TITLE: Record<PromptKey, string> = {
 	invite_team: "Invite your team",
 };
 const PROMPT_OF = Object.fromEntries(PROMPTS.map((p) => [PROMPT_STEP[p], p])) as Partial<Record<SetupStep, PromptKey>>;
-const METRIC = {
-	recruited: { label: "Recruited", href: "/people?stage=core_group&stage=launch_team&stage=leader" },
-	people: { label: "People", href: "/people" },
-	myOverdueTasks: { label: "My overdue tasks", href: "/tasks?view=my" },
-	visionMeetings: { label: "Vision Meetings", href: "/meetings?type=vision_meeting&status=completed" },
+const METRIC_LABEL = {
+	recruited: "Recruited",
+	people: "People",
+	myOverdueTasks: "My overdue tasks",
+	visionMeetings: "Vision Meetings",
 } as const;
 
 const result = (operation: string, rows: SourceRow[], facts: SourceResult["facts"], partial = false): SourceResult => ({
@@ -158,11 +159,11 @@ export const DASHBOARD_READS = [
 		async invoke(tx, actor): Promise<SourceResult> {
 			const metrics = valueOf(await dashboardReader.readMetrics(tx, actor.authority));
 			if (!metrics) return denied("dashboard.metrics");
-			const rows = (Object.keys(METRIC) as (keyof typeof METRIC)[]).map((key): SourceRow => ({
+			const rows = (Object.keys(METRIC_LABEL) as (keyof typeof METRIC_LABEL)[]).map((key): SourceRow => ({
 				kind: "item",
 				id: key,
-				label: METRIC[key].label,
-				fields: { count: metrics[key], href: METRIC[key].href },
+				label: METRIC_LABEL[key],
+				fields: { count: metrics[key], href: METRIC_HREF[key] },
 			}));
 			return result("dashboard.metrics", rows, { ...metrics });
 		},
