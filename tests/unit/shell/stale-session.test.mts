@@ -48,7 +48,8 @@ const { leaveStaleSession } = await import("../../../apps/web/src/features/ident
 const ORIGIN = "https://everyfield.test";
 const STALE = { cookie: "better-auth.session_token=stale.x" };
 const location = (answer: Response) => {
-	const to = new URL(answer.headers.get("location")!);
+	const to = new URL(answer.headers.get("location")!, ORIGIN);
+	assert.equal(to.origin, ORIGIN);
 	return to.pathname + to.search;
 };
 const homeRedirect = (search: Record<string, string>) =>
@@ -67,7 +68,7 @@ test("INV-identity: a stale session cookie on / or /register is cleared and the 
 		const leave = await homeRedirect(Object.fromEntries(new URL(ORIGIN + home).searchParams));
 		assert.equal(leave, `/home/signed-out?from=${encodeURIComponent(page)}`);
 		const cleared = await leaveStaleSession(new NextRequest(ORIGIN + leave, { headers: STALE }));
-		assert.equal(location(cleared), page);
+		assert.equal(cleared.headers.get("location"), page, "relative, so the browser keeps the host it used");
 		const gone = cleared.cookies
 			.getAll()
 			.filter((c) => c.value === "" && c.maxAge === 0)
