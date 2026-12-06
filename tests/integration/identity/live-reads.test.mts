@@ -62,7 +62,7 @@ test("INV-reads (C22, C27): Tasks, Settings, Evry and residency reads hold no lo
 	assert.equal(accepted.status, "accepted");
 	const residentActor = await f.actor(s.recipient.session);
 
-	const settings = sectionOperations({ suppression: async () => "unavailable" } as never);
+	const settings = sectionOperations({} as never);
 	const principal = { display_name: "Synthetic", email: "c22@example.test", verified: true };
 	const section = (who: typeof owner, request: object) => (tx: WriteTx) =>
 		settings.getSection(tx, { authority: who.actor, principal }, request).then(ok);
