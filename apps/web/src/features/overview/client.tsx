@@ -30,18 +30,22 @@ import { problemText } from "../meetings/model.ts";
 import { PlanMeetingDialog } from "../meetings/PlanMeetingDialog.tsx";
 import { AddPersonDialog } from "../people/AddPersonDialog.tsx";
 import { dismissPrompt } from "./actions.ts";
+import { MemberStart } from "./cards.tsx";
 import { PROMPT_TEXT, STEP_TEXT } from "./model.ts";
 
 const PROMPT_OF: Partial<Record<SetupStep, PromptKey>> = Object.fromEntries(PROMPTS.map((p) => [PROMPT_STEP[p], p]));
 
 export function GetStarted({ frame }: { frame: OverviewFrame }) {
+	return frame.role === "member" ? <MemberStart /> : <OwnerSteps frame={frame} />;
+}
+
+function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 	const [hidden, setHidden] = useState<ReadonlySet<PromptKey>>(new Set());
-	const admin = frame.role !== "member";
 	const prompts = frame.prompts.filter((p) => !hidden.has(p));
 	const open = (s: SetupStep) => frame.setup.gaps.includes(s);
 	const dismissed = (s: SetupStep) => {
 		const p = PROMPT_OF[s];
-		return admin && p !== undefined && open(s) && !prompts.includes(p);
+		return p !== undefined && open(s) && !prompts.includes(p);
 	};
 
 	async function dismiss(prompt: PromptKey) {
@@ -102,7 +106,7 @@ export function GetStarted({ frame }: { frame: OverviewFrame }) {
 								</p>
 								{isDone ? null : <p className="mt-0.5 text-md text-text-3">{text.detail}</p>}
 							</div>
-							{!isDone && admin ? (
+							{!isDone ? (
 								<CardActions className="max-app-sm:w-full max-app-sm:pl-12">
 									<IntentLink href={text.action.href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
 										{text.action.label}

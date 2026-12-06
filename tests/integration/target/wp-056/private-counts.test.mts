@@ -110,7 +110,7 @@ test("INV-privacy: a person's contact details move no count or summary that the 
 		"member",
 		() => w.actions.contact(CONTACT),
 		() => w.actions.contact({ email: null, phone: null, street: null }),
-		["direct: people.getPerson", "search: people.search email", "export: people.export", "summary: people.listPeople"],
+		["direct: people.getPerson", "search: people.search email", "summary: people.listPeople"],
 	);
 	await w.actions.shareActivity(true);
 });

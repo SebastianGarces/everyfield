@@ -17,10 +17,10 @@ const { AppRouterContext } = web("next/dist/shared/lib/app-router-context.shared
 const { AssessmentScreen } = await import("../../../apps/web/src/features/intelligence/AssessmentScreen.tsx");
 
 const MINUTE = 60_000;
-const firstRun = (state: NewestRun["state"] | null): AssessmentView => ({
+const firstRun = (state: NewestRun["state"] | null, currentPhase = 1): AssessmentView => ({
 	current: null,
 	newest: state ? { state, retryAt: null, grounding: null, cause: null } : null,
-	currentPhase: 1,
+	currentPhase,
 	seen: false,
 	feedback: [],
 });
@@ -42,7 +42,7 @@ test("an open Plant Intelligence page re-reads each minute while the first asses
 	mock.timers.enable({ apis: ["setInterval"] });
 	t.after(() => mock.timers.reset());
 	const { page, rechecks, show } = await openPage(firstRun("preparing"));
-	assert.match(page.text(), /Your first assessment is on its way/);
+	assert.match(page.text(), /Your first Phase 1 · .+ assessment is on its way/);
 	assert.equal(rechecks(), 0, "nothing is re-read before a minute passes");
 	mock.timers.tick(MINUTE);
 	assert.equal(rechecks(), 1, "a preparing first run is re-checked after a minute");
@@ -69,4 +69,16 @@ test("a page with no first run under way never re-reads on its own", async (t) =
 		assert.equal(rechecks(), 0, String(state));
 		await page.unmount();
 	}
+});
+
+test("a new Pre-launch plant's first screen names its phase and says the first assessment is on its way until a run fails", async () => {
+	for (const state of [null, "preparing", "deferred"] as const) {
+		const { page } = await openPage(firstRun(state, 4));
+		assert.match(page.text(), /Your first Phase 4 · Pre-launch assessment is on its way/, String(state));
+		assert.doesNotMatch(page.text(), /couldn't be prepared yet/, String(state));
+		await page.unmount();
+	}
+	const { page } = await openPage(firstRun("failed", 4));
+	assert.match(page.text(), /Your first assessment couldn't be prepared yet/, "a genuine failure still says so");
+	await page.unmount();
 });

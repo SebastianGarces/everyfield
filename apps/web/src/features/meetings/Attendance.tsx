@@ -811,7 +811,7 @@ function ScoreBar({ score }: { score: number }) {
 }
 
 export type EvaluationInput = { scores: Partial<Scores>; notes: string; reason: string };
-export type EvaluationEditing = { input: EvaluationInput | null; problem?: string };
+export type EvaluationEditing = { input: EvaluationInput | null; problem?: string; reloaded?: string };
 export type ShownEvaluation = Pick<Evaluation, "scores" | "average" | "notes" | "evaluatedOn" | "corrections">;
 
 export function EvaluationDialog({
@@ -819,6 +819,7 @@ export function EvaluationDialog({
 	evaluation,
 	title,
 	initial,
+	reloaded,
 	problem,
 	issues,
 	onClose,
@@ -828,6 +829,7 @@ export function EvaluationDialog({
 	evaluation: Evaluation | null;
 	title: string;
 	initial: EvaluationInput | null;
+	reloaded?: string;
 	problem: string | undefined;
 	issues: readonly Issue[];
 	onClose: () => void;
@@ -837,9 +839,11 @@ export function EvaluationDialog({
 		<Dialog open={open} onOpenChange={(o) => !o && onClose()}>
 			{open ? (
 				<EvaluationForm
+					key={reloaded ?? "opened"}
 					evaluation={evaluation}
 					title={title}
 					initial={initial}
+					reloaded={reloaded}
 					problem={problem}
 					issues={issues}
 					onClose={onClose}
@@ -854,6 +858,7 @@ function EvaluationForm({
 	evaluation,
 	title,
 	initial,
+	reloaded,
 	problem,
 	issues,
 	onClose,
@@ -871,6 +876,7 @@ function EvaluationForm({
 	const changed =
 		correcting &&
 		(FACTORS.some((f) => scores[f.key] !== evaluation.scores[f.key]) || notes.trim() !== (evaluation.notes ?? ""));
+	const savedNow = reloaded !== undefined && reloaded === evaluation?.revision ? evaluation : null;
 	const first = useRef<HTMLDivElement>(null);
 	const reasonRef = useRef<HTMLTextAreaElement>(null);
 	return (
@@ -899,6 +905,9 @@ function EvaluationForm({
 				/>
 				<DialogBody className="flex flex-col gap-5">
 					<DialogNotice />
+					<InlineAlert tone="warning">
+						{reloaded !== undefined && issues.length === 0 ? problem : undefined}
+					</InlineAlert>
 					<div ref={first} className="flex flex-col">
 						{FACTORS.map((f) => {
 							const bad = touched && scores[f.key] === undefined;
@@ -914,6 +923,9 @@ function EvaluationForm({
 											{f.label}
 										</p>
 										<p className="text-sm text-text-3">{f.hint}</p>
+										{savedNow && scores[f.key] !== savedNow.scores[f.key] ? (
+											<p className="text-sm font-medium text-amber-600">Saved now: {savedNow.scores[f.key]}</p>
+										) : null}
 										{bad || refusal ? <ProblemText>{refusal ?? "Choose a score."}</ProblemText> : null}
 									</div>
 									<SegmentedControl
@@ -941,7 +953,11 @@ function EvaluationForm({
 					<Field
 						label="Notes"
 						optional
-						hint="What went well, and what to change next time."
+						hint={
+							savedNow && notes.trim() !== (savedNow.notes ?? "")
+								? `Saved now: ${savedNow.notes ?? "no notes"}`
+								: "What went well, and what to change next time."
+						}
 						error={named.notes ?? null}
 					>
 						<Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} rows={3} />
@@ -967,7 +983,9 @@ function EvaluationForm({
 							/>
 						</Field>
 					) : null}
-					<InlineAlert>{issues.length === 0 ? problem : named.dialog.join(" ") || undefined}</InlineAlert>
+					<InlineAlert>
+						{issues.length > 0 ? named.dialog.join(" ") || undefined : reloaded === undefined ? problem : undefined}
+					</InlineAlert>
 				</DialogBody>
 				<DialogFooter>
 					<Button variant="secondary" type="button" onClick={onClose}>

@@ -467,7 +467,7 @@
 		},
 		{
 			"id": "identity.verify-email",
-			"says": "Confirm an email address from the emailed link.",
+			"says": "Confirm an email address from the emailed link. A link works once: opened again after the address is confirmed it says so, and an expired link offers to send a new one.",
 			"routes": ["/verify-email"],
 			"catalog": ["IDN-002"],
 			"reach": [
@@ -496,6 +496,54 @@
 							"name": "This link is incomplete"
 						}
 					]
+				},
+				{
+					"id": "already-confirmed",
+					"reach": {
+						"manual": "open a confirmation link again after it confirmed the address (the same link a second time, or an older link after a newer one was used); the page shows this on load, with nothing to press"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Already confirmed"
+						},
+						{
+							"role": "link",
+							"name": "Sign in"
+						}
+					]
+				},
+				{
+					"id": "expired-resend",
+					"reach": {
+						"manual": "open a confirmation link more than 1 hour after it was sent, while the account's email is still unconfirmed; Send the link again mails a new link to the account's address, signed in or not"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "This link has expired"
+						},
+						{
+							"role": "button",
+							"name": "Send the link again"
+						}
+					]
+				},
+				{
+					"id": "unreadable",
+					"reach": {
+						"manual": "open /verify-email?token= with a cut-off or altered token value; the address cannot be read, so the page offers sign-in and no resend"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "This link has expired"
+						},
+						{
+							"role": "link",
+							"name": "Sign in"
+						}
+					]
 				}
 			],
 			"behaviors": [
@@ -513,6 +561,36 @@
 						]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "used-link",
+					"says": "A link used again answers already confirmed and writes no event, audit row or mail.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/link-proof.test.mts",
+								"name": "INV-proof-link: a confirmation link used a second time answers already confirmed and writes nothing"
+							}
+						]
+					},
+					"noOperation": "verification runs through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "expired-link",
+					"says": "An expired link offers a resend while the account is unconfirmed, says already confirmed once it is, and offers nothing when the link cannot be read.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/link-proof.test.mts",
+								"name": "INV-proof-link: an expired confirmation link offers a resend only while the account is unconfirmed, and an unreadable link offers none"
+							}
+						]
+					},
+					"noOperation": "verification and resend run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				}
 			]
 		},
@@ -659,7 +737,7 @@
 		},
 		{
 			"id": "identity.seats",
-			"says": "Seats and invitations: who can sign in to the church, pending invitations, roles and removal.",
+			"says": "Seats and invitations: who can sign in to the church, pending invitations with whether each email went out, roles and removal.",
 			"routes": ["/settings/seats"],
 			"endpoints": ["/settings/seats/read"],
 			"catalog": ["IDN-017", "IDN-019"],
@@ -690,7 +768,7 @@
 			"personas": {
 				"owner": "write",
 				"admin": "write",
-				"member": "read"
+				"member": "none"
 			},
 			"states": [
 				{
@@ -721,10 +799,16 @@
 					"expect": [
 						{
 							"role": "heading",
-							"name": "Seats and invitations"
+							"name": "Your seat can't see Seats and invitations"
 						},
 						{
 							"noText": "Send invitation"
+						},
+						{
+							"absent": {
+								"role": "region",
+								"name": "Seats"
+							}
 						}
 					]
 				},
@@ -739,12 +823,29 @@
 							"match": "contains"
 						}
 					]
+				},
+				{
+					"id": "delivery-not-sent",
+					"reach": {
+						"manual": "as owner, invite an address on /settings/seats, then make its mail fail (provider refusal, hard bounce or a blocked address) and run the mail job; or reach Settings from the Overview getting-started item \"Invite your spouse or co-leader\""
+					},
+					"expect": [
+						{
+							"text": "Not sent",
+							"match": "contains"
+						},
+						{
+							"role": "button",
+							"name": "Resend",
+							"match": "contains"
+						}
+					]
 				}
 			],
 			"behaviors": [
 				{
 					"id": "invite",
-					"says": "Send invitation emails a link that works for 30 days and lists it under Waiting for an answer.",
+					"says": "Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.invite", "seats.listInvitations"],
 					"proof": {
@@ -775,7 +876,7 @@
 							],
 							"expect": [
 								{
-									"text": "Invitation sent to",
+									"text": "Invitation created for",
 									"match": "contains"
 								},
 								{
@@ -827,6 +928,24 @@
 							{
 								"file": "tests/integration/flags/mail-delay.test.mts",
 								"name": "a seat invitation and its resend succeed with mail off and say delayed; back on they and a replay of the off command do not"
+							}
+						]
+					}
+				},
+				{
+					"id": "delivery",
+					"says": "Each pending invitation shows whether its latest email is Sending, Sent, Delayed or Not sent with a reason; the list re-reads each minute while a row is Sending or Delayed, and Resend on a Not sent or Delayed row skips the resend wait but keeps the 3-in-30-days limit.",
+					"catalog": ["IDN-017"],
+					"operations": ["seats.listInvitations", "seats.resendInvitation"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/invitation-delivery.test.mts",
+								"name": "INV-invitation-delivery: a new invitation reads Sending until the mail job runs, then Sent at the provider's accept time"
+							},
+							{
+								"file": "tests/integration/identity/invitation-delivery.test.mts",
+								"name": "INV-invitation-delivery: Resend on a Not sent row skips the resend wait, reads Sending again, and the 4th send to the address is refused by the 3-in-30-days limit"
 							}
 						]
 					}

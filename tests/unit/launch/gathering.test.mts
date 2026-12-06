@@ -26,6 +26,7 @@ const plan = (path: unknown): Plan =>
 	launchPlan.parse({
 		today: "2026-10-12",
 		timeZone: "America/Chicago",
+		phase: 4,
 		launch: null,
 		path,
 		revision: "1",
