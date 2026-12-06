@@ -2,6 +2,7 @@ import "server-only";
 import type { Transaction } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
 import { invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
+import { sentFromSql } from "./invitation-core.ts";
 import { z } from "zod";
 
 export async function authorizeInvitationMail(
@@ -39,7 +40,7 @@ export async function authorizeInvitationMail(
   invitations AS MATERIALIZED (SELECT i.* FROM invitation i WHERE i.id IN (SELECT id FROM source) AND (SELECT count(*) FROM people)>=0 ORDER BY i.id FOR SHARE),
   seats AS MATERIALIZED (SELECT s.id,s.account_id,coalesce(s.plant_id,s.organization_id) AS owner FROM seat s WHERE s.account_id IN (SELECT inviter_id FROM invitations) AND s.ended_at IS NULL AND s.role<>'member' ORDER BY s.id FOR SHARE)
  SELECT q.id AS input_id,i.tenant_id,i.recipient_email,i.purpose,i.state,i.revision::text,i.inviter_id,i.accepted_account_id,
-  i.created_at+interval '720 hours'>clock_timestamp() AS unexpired,
+  ${sentFromSql(sql`i`)}+interval '720 hours'>clock_timestamp() AS unexpired,
   (EXISTS(SELECT FROM plants WHERE id=q.tenant) OR EXISTS(SELECT FROM organizations WHERE id=q.tenant)) AS owner_live,
   (SELECT id FROM seats s WHERE s.account_id=i.inviter_id AND s.owner=i.tenant_id LIMIT 1) AS seat_id,
   EXISTS(SELECT FROM people p WHERE p.id=i.resident_person_id AND p.organization_id=i.tenant_id AND p.state='live' AND p.linked_account_id IS NULL AND NOT EXISTS(SELECT FROM organization_person_removal r WHERE r.organization_id=i.tenant_id AND r.person_record_id=p.id)) AS person_live

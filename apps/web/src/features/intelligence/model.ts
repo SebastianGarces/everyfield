@@ -1,4 +1,4 @@
-import { dayText, instant, type Outcome as Shared } from "@everyfield/contracts/common";
+import { churchClock, churchDay, dayText, instant, type Outcome as Shared } from "@everyfield/contracts/common";
 import {
 	CARE_AREAS,
 	noteOf,
@@ -46,18 +46,8 @@ export function submitLabel(week: CareWeek, correcting: boolean) {
 
 export const weekStartIn = (asOf: string, zone: string) =>
 	new Date(Date.parse(nextMonday(asOf, zone)) - 7 * 86_400_000).toISOString().slice(0, 10);
-export function savedAt(instant: string, zone: string) {
-	const parts = new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		hour12: true,
-	}).formatToParts(new Date(instant));
-	const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-	return `${get("month")} ${get("day")}, ${get("hour")}:${get("minute")} ${get("dayPeriod").toLowerCase()}`;
-}
+export const savedAt = (at: string, zone: string) =>
+	`${dayText(churchDay(at, zone), { year: "never" })}, ${churchClock(at, zone)}`;
 const dayIn = (instant: string, zone: string) => {
 	const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, month: "short", day: "numeric" }).formatToParts(
 		new Date(instant),

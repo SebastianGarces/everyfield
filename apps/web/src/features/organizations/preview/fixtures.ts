@@ -232,6 +232,7 @@ export function createBackend(side: "subject" | "organization", viewer: Viewer, 
 		occurredAt: e.at,
 		recordedAt: e.recordedAt,
 		actor: e.actor ? { kind: "account", accountId: e.actor } : { kind: "deleted_account", token: "deleted-7f2a" },
+		by: e.event === "approved" ? "organization" : "subject",
 		sourceInvitationId: null,
 	});
 
@@ -473,7 +474,7 @@ export function createBackend(side: "subject" | "organization", viewer: Viewer, 
 
 	const load = async () => {
 		const history = await read(null);
-		return { history, pending, received: [], sharing: {}, discovery: {}, foundations: {} };
+		return { history, pending, received: [], sharing: {}, discovery: {}, foundations: {}, withdrawn: [] };
 	};
 	const readResidency = async (linkId: string) => ({
 		sharing: (await run("residency.readSharing", C.residencySharingRequest.parse({ linkId }))) as z.infer<

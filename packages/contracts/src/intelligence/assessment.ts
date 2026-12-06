@@ -389,7 +389,6 @@ export const citationView = z.union([
 		}),
 		asOf: instant,
 		measuredOn: localDate,
-		formulaVersion: z.string(),
 	}),
 	z.strictObject({
 		status: z.literal("verified"),

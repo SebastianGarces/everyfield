@@ -28,6 +28,7 @@ import type { Tx, Context } from "./core.ts";
 import { columnStages, committedStagesSql, openDutiesOf } from "./pipeline.ts";
 import { adminRead, recordEvents, seenEvent } from "./assessments/shared.ts";
 import { listPhotoSql } from "./photos.ts";
+import { teamLogin } from "./team-login.ts";
 const task_t = alias(tables.task, "t");
 const plant_p = alias(tables.plant, "p");
 const obligation_o = alias(tables.obligation, "o");
@@ -59,6 +60,7 @@ const activityRow = z.object({
 		.nullable(),
 	obligation_id: z.uuid().nullable(),
 	outcome: z.string().nullable(),
+	reason: z.string().nullable(),
 	record_id: z.uuid().nullable(),
 	with_person: z.object({ id: z.uuid(), displayName: z.string() }).nullable(),
 	actor_exists: z.boolean(),
@@ -143,6 +145,10 @@ export function peopleFilters(ctx: Pick<Context, "selected">, input: PeopleFilte
 		);
 	if (input.skillCategories || input.skillNames) filters.push(sql`EXISTS(SELECT FROM ${matchedSkills(input)})`);
 	if (input.hasPhoto !== undefined) filters.push(sql`((${listPhoto()}) IS NOT NULL)=${input.hasPhoto}`);
+	if (input.teamLogin !== undefined)
+		filters.push(
+			sql`${teamLogin(sql`${tables.person.linked_account_id}`, sql`${tables.person.plant_id}`)}=${input.teamLogin}`,
+		);
 	if (input.inHousehold !== undefined)
 		filters.push(sql`(${tables.person.household_id} IS NOT NULL)=${input.inHousehold}`);
 	if (input.movedInto)
@@ -443,15 +449,15 @@ export function activitiesJson(ctx: Context, personId: SQL, input: z.infer<typeo
 	return sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('id',a.id,'occurred_at',a.occurred_at,'recorded_at',a.recorded_at,
  'actor_id',a.actor_id,'revision',a.revision::text,'body',a.body,'edited_at',a.edited_at,'removed_at',a.removed_at,'kind',a.kind,
  'action',a.action,'before_value',${currentNames(ctx.selected.id, sql`a.before_value`)},'after_value',${currentNames(ctx.selected.id, sql`a.after_value`)},'obligation_id',a.obligation_id,'outcome',a.outcome,
- 'record_id',a.record_id,'with_person',a.with_person,'actor_exists',EXISTS(SELECT FROM account WHERE id=a.actor_id),
+ 'record_id',a.record_id,'with_person',a.with_person,'reason',a.reason,'actor_exists',EXISTS(SELECT FROM account WHERE id=a.actor_id),
  'author_name',CASE WHEN a.kind='note' THEN nullif(btrim((SELECT display_name FROM seat_identity(a.actor_id))),'') END) ORDER BY a.occurred_at DESC,a.id DESC),'[]') FROM (SELECT * FROM (
-      SELECT id,occurred_at,recorded_at,author_id AS actor_id,revision,body,edited_at,removed_at,'note' AS category,'note' AS kind,NULL::text AS action,NULL::jsonb AS before_value,NULL::jsonb AS after_value,NULL::uuid AS obligation_id,NULL::text AS outcome,NULL::uuid AS record_id,NULL::jsonb AS with_person FROM person_note WHERE tenant_id=${sql.param(ctx.selected.id)} AND person_id=${personId}
+      SELECT id,occurred_at,recorded_at,author_id AS actor_id,revision,body,edited_at,removed_at,'note' AS category,'note' AS kind,NULL::text AS action,NULL::jsonb AS before_value,NULL::jsonb AS after_value,NULL::uuid AS obligation_id,NULL::text AS outcome,NULL::uuid AS record_id,NULL::jsonb AS with_person,NULL::text AS reason FROM person_note WHERE tenant_id=${sql.param(ctx.selected.id)} AND person_id=${personId}
       UNION ALL
-      SELECT id,occurred_at,recorded_at,actor_id,after_revision AS revision,NULL,NULL,NULL,'activity',CASE WHEN ${records} THEN 'stage_changed' WHEN metadata ? 'event' THEN 'record' WHEN action='people.stage_changed' THEN 'stage_changed' WHEN coalesce(before_value ? 'membership' OR after_value ? 'membership',false) THEN 'household_changed' WHEN coalesce(before_value ? 'guardian' OR after_value ? 'guardian',false) THEN 'guardian_changed' ELSE 'activity' END,CASE WHEN ${records} THEN 'people.stage_changed' ELSE coalesce(metadata->>'event',action) END,CASE WHEN action='people.stage_changed' AND NOT coalesce(before_value ? 'stage',false) THEN jsonb_build_object('stage',(SELECT prev.after_value->'stage' FROM audit_event prev WHERE prev.subject_id=h.subject_id AND prev.tenant_id=h.tenant_id AND prev.after_revision<=h.after_revision AND prev.after_value ? 'stage' ORDER BY prev.after_revision DESC,prev.occurred_at DESC,prev.id DESC LIMIT 1)) ELSE before_value END,CASE WHEN action='people.stage_changed' AND NOT coalesce(after_value ? 'stage',false) THEN jsonb_build_object('stage',(SELECT prev.after_value->'stage' FROM audit_event prev WHERE prev.subject_id=h.subject_id AND prev.tenant_id=h.tenant_id AND prev.after_revision<=h.after_revision AND prev.after_value ? 'stage' ORDER BY prev.after_revision DESC,prev.occurred_at DESC,prev.id DESC LIMIT 1)) ELSE after_value END,NULL,NULL,CASE WHEN NOT ${records} THEN (metadata->>'recordId')::uuid END,NULL FROM audit_event h WHERE metadata->>'category' IS DISTINCT FROM 'note' AND kind<>'noop' AND (NOT ${records} OR ${moved}) AND tenant_id=${sql.param(ctx.selected.id)} AND subject_id IN ${feed} AND action IN ('people.created','people.updated','people.retired','people.restored','people.stage_changed','people.recorded','people.corrected','people.merged','people.unmerged')
+      SELECT id,occurred_at,recorded_at,actor_id,after_revision AS revision,NULL,NULL,NULL,'activity',CASE WHEN ${records} THEN 'stage_changed' WHEN metadata ? 'event' THEN 'record' WHEN action='people.stage_changed' THEN 'stage_changed' WHEN coalesce(before_value ? 'membership' OR after_value ? 'membership',false) THEN 'household_changed' WHEN coalesce(before_value ? 'guardian' OR after_value ? 'guardian',false) THEN 'guardian_changed' ELSE 'activity' END,CASE WHEN ${records} THEN 'people.stage_changed' ELSE coalesce(metadata->>'event',action) END,CASE WHEN action='people.stage_changed' AND NOT coalesce(before_value ? 'stage',false) THEN jsonb_build_object('stage',(SELECT prev.after_value->'stage' FROM audit_event prev WHERE prev.subject_id=h.subject_id AND prev.tenant_id=h.tenant_id AND prev.after_revision<=h.after_revision AND prev.after_value ? 'stage' ORDER BY prev.after_revision DESC,prev.occurred_at DESC,prev.id DESC LIMIT 1)) ELSE before_value END,CASE WHEN action='people.stage_changed' AND NOT coalesce(after_value ? 'stage',false) THEN jsonb_build_object('stage',(SELECT prev.after_value->'stage' FROM audit_event prev WHERE prev.subject_id=h.subject_id AND prev.tenant_id=h.tenant_id AND prev.after_revision<=h.after_revision AND prev.after_value ? 'stage' ORDER BY prev.after_revision DESC,prev.occurred_at DESC,prev.id DESC LIMIT 1)) ELSE after_value END,NULL,NULL,CASE WHEN NOT ${records} THEN (metadata->>'recordId')::uuid END,NULL,CASE WHEN action='people.stage_changed' THEN nullif(btrim(reason),'') END FROM audit_event h WHERE metadata->>'category' IS DISTINCT FROM 'note' AND kind<>'noop' AND (NOT ${records} OR ${moved}) AND tenant_id=${sql.param(ctx.selected.id)} AND subject_id IN ${feed} AND action IN ('people.created','people.updated','people.retired','people.restored','people.stage_changed','people.recorded','people.corrected','people.merged','people.unmerged')
       UNION ALL
-      SELECT h.id,h.occurred_at,h.recorded_at,h.actor_id,NULL,NULL,NULL,NULL,'activity','duplicate',h.action,NULL,NULL,NULL,NULL,NULL,jsonb_build_object('id',o.id,'displayName',o.display_name) FROM audit_event h JOIN person o ON o.tenant_id=h.tenant_id AND o.id=CASE WHEN h.metadata->>'withPersonId' IN (SELECT f::text FROM ${feed} f(f)) THEN h.subject_id ELSE (h.metadata->>'withPersonId')::uuid END WHERE h.tenant_id=${sql.param(ctx.selected.id)} AND h.kind<>'noop' AND h.action IN ('people.duplicate_dismissed','people.duplicate_restored') AND (h.subject_id IN ${feed} OR h.metadata->>'withPersonId' IN (SELECT f::text FROM ${feed} f(f)))
+      SELECT h.id,h.occurred_at,h.recorded_at,h.actor_id,NULL,NULL,NULL,NULL,'activity','duplicate',h.action,NULL,NULL,NULL,NULL,NULL,jsonb_build_object('id',o.id,'displayName',o.display_name),NULL FROM audit_event h JOIN person o ON o.tenant_id=h.tenant_id AND o.id=CASE WHEN h.metadata->>'withPersonId' IN (SELECT f::text FROM ${feed} f(f)) THEN h.subject_id ELSE (h.metadata->>'withPersonId')::uuid END WHERE h.tenant_id=${sql.param(ctx.selected.id)} AND h.kind<>'noop' AND h.action IN ('people.duplicate_dismissed','people.duplicate_restored') AND (h.subject_id IN ${feed} OR h.metadata->>'withPersonId' IN (SELECT f::text FROM ${feed} f(f)))
       UNION ALL
-      SELECT id,occurred_at,recorded_at,(SELECT actor_id FROM audit_event WHERE subject_id=contact_outcome.id ORDER BY recorded_at,id LIMIT 1),revision,notes,NULL,NULL,'follow_up','follow_up',contact_channel,NULL,NULL,obligation_id,outcome,NULL,NULL FROM contact_outcome WHERE plant_id=${sql.param(ctx.selected.id)} AND person_id=${personId} AND voided_at IS NULL
+      SELECT id,occurred_at,recorded_at,(SELECT actor_id FROM audit_event WHERE subject_id=contact_outcome.id ORDER BY recorded_at,id LIMIT 1),revision,notes,NULL,NULL,'follow_up','follow_up',contact_channel,NULL,NULL,obligation_id,outcome,NULL,NULL,NULL FROM contact_outcome WHERE plant_id=${sql.param(ctx.selected.id)} AND person_id=${personId} AND voided_at IS NULL
     ) x WHERE ${gate} AND category=ANY(${sql.param(input.kinds ?? ["note", "activity", "follow_up"])}) ORDER BY occurred_at DESC,id DESC LIMIT ${sql.param(input.limit + 1)} OFFSET ${sql.param((input.page - 1) * input.limit)}) a)`;
 }
 export function activityFeed(ctx: Context, personId: string, input: z.infer<typeof c.activityRequest>, raw: unknown) {
@@ -493,6 +499,7 @@ export function activityFeed(ctx: Context, personId: string, input: z.infer<type
 				kind: "stage_changed",
 				from: c.stage.parse(r.before_value?.stage),
 				to: c.stage.parse(r.after_value?.stage),
+				reason: r.reason,
 			});
 		else if (r.kind === "household_changed")
 			items.push({

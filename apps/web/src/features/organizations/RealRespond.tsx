@@ -8,7 +8,7 @@ import { createRead, useRead } from "../../components/read.tsx";
 import { AuthFrame, AuthHeading } from "../identity/AuthFrame";
 import { readRelationshipInvitation } from "./invitation/client.ts";
 import type { RelationshipInvitationRead } from "./model";
-import { InvitationExpired, InvitationResponse } from "./InvitationResponse";
+import { InvitationExpired, InvitationResponse, InvitationWithdrawn } from "./InvitationResponse";
 import type { ExpiredInvitation, Invitation, Run } from "./port";
 import { createNames, realRun } from "./real";
 
@@ -16,6 +16,7 @@ type State =
 	| { kind: "loading" }
 	| { kind: "signed_out"; returnTo: string }
 	| { kind: "unavailable" }
+	| { kind: "withdrawn"; inviterDescription: string }
 	| { kind: "invitation"; invitation: Invitation; names: Record<string, string>; zone: string }
 	| { kind: "expired"; invitation: ExpiredInvitation; names: Record<string, string>; zone: string };
 
@@ -25,6 +26,7 @@ const UNAVAILABLE: State = { kind: "unavailable" };
 function stateOf(read: RelationshipInvitationRead, invitationId: string): State {
 	if (read.kind === "signed_out")
 		return { kind: "signed_out", returnTo: `/connections/respond?invitation=${encodeURIComponent(invitationId)}` };
+	if (read.kind === "withdrawn") return { kind: "withdrawn", inviterDescription: read.inviterDescription };
 	if (read.kind === "expired")
 		return {
 			kind: "expired",
@@ -89,6 +91,8 @@ export function RealRespond({ invitationId }: { invitationId: string | null }) {
 						</span>
 						<Skeleton shape="block" height={220} />
 					</Card>
+				) : state.kind === "withdrawn" ? (
+					<InvitationWithdrawn inviterDescription={state.inviterDescription} />
 				) : state.kind === "expired" ? (
 					<InvitationExpired
 						invitation={state.invitation}
