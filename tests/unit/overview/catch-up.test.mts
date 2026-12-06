@@ -26,7 +26,11 @@ let dismissed = 0;
 const pushed: string[] = [];
 
 mock.module(pathToFileURL(web.resolve("next/navigation")).href, {
-	exports: { useRouter: () => ({ refresh() {}, push: (href: string) => pushed.push(href) }) },
+	exports: {
+		useRouter: () => ({ refresh() {}, push: (href: string) => pushed.push(href) }),
+		usePathname: () => "/overview",
+		useSearchParams: () => new URLSearchParams(),
+	},
 });
 mock.module(new URL("../../../packages/ui/src/controls/Toaster.tsx", import.meta.url).href, {
 	exports: { toast: (t: Toast) => toasts.push(t), Toaster: () => null },
@@ -140,6 +144,7 @@ const upNext = (intro: boolean, phase: { phase: number; name: string } = PRE_LAU
 	phase,
 	steps: [],
 	later: 0,
+	saved: [],
 	handled: false,
 	moved: false,
 	ready: null,

@@ -51,5 +51,6 @@ export async function gated(tx: Tx, viewer: Reader, query: SQL, admin = false) {
 export const followUpTask = (t: SQL) =>
 	sql`${t}.category='follow_up' AND ${t}.person_id IS NOT NULL AND ${t}.parent_id IS NULL AND ${t}.deleted_at IS NULL`;
 export const OPEN = sql`('not_started','in_progress','blocked')`;
+export const KEPT_PERSON = sql`('live','retired')`;
 
 export const now = () => instant.parse(new Date().toISOString());

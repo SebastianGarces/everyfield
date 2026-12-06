@@ -1,18 +1,21 @@
 import { LANDING_ROUTE, landingFor, safeReturn } from "@everyfield/contracts/identity";
 import { dashboardReader } from "@everyfield/domain/dashboard";
+import { provisionOrganization } from "@everyfield/domain/identity";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { requestDatabase } from "@/server/database";
-import { hasLinkProof } from "@/server/link-proof";
+import { readVerificationLink } from "@/server/identity";
+import { hasLinkProof, linkProof } from "@/server/link-proof";
 import { getViewer } from "@/server/request-context";
 import { invitationService } from "@/server/invitations";
+import { onboardingEntry } from "../onboarding/mount";
 import { workspaceZoneOf } from "../organizations/mount";
 import { AuthFrame } from "./AuthFrame";
 import { InvitationOffer, InvitationScreen } from "./invitation/InvitationScreen";
 import { RecoverScreen, ResetPasswordScreen, VerifyEmailScreen } from "./RecoveryScreens";
 import { RegisterScreen } from "./RegisterScreen";
-import { SignInScreen } from "./SignInScreen";
+import { SignInScreen, type SignedIn } from "./SignInScreen";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : null);
@@ -24,8 +27,18 @@ export function IdentityLayout({ children }: { children: ReactNode }) {
 export const signInMetadata: Metadata = { title: "Sign in" };
 export async function SignInPage({ searchParams }: { searchParams: Search }) {
 	const [search, viewer] = await Promise.all([searchParams, getViewer()]);
-	const signedIn = viewer && viewer.status !== "unauthenticated" ? viewer.status : null;
-	return <SignInScreen returnTo={safeReturn(one(search.returnTo))} signedIn={signedIn} />;
+	return <SignInScreen returnTo={safeReturn(one(search.returnTo))} signedIn={await signedInAs(viewer)} />;
+}
+
+async function signedInAs(viewer: Awaited<ReturnType<typeof getViewer>>): Promise<SignedIn | null> {
+	if (viewer.status === "unauthenticated") return null;
+	const status =
+		viewer.status === "pending_domain" && viewer.verified
+			? ((await provisionOrganization(requestDatabase(), viewer.sessionId)) ?? viewer.status)
+			: viewer.status;
+	if (status === "active") return "active";
+	const entry = await onboardingEntry(viewer);
+	return entry.kind === "start" && entry.offer === "discovery" ? "pending_discovery" : "pending_church";
 }
 
 export const homeMetadata: Metadata = { title: "Home", robots: { index: false, follow: false } };
@@ -62,7 +75,8 @@ export async function ResetPasswordPage() {
 
 export const verifyMetadata: Metadata = { title: "Confirm your email", ...proofPage };
 export async function VerifyEmailPage() {
-	return <VerifyEmailScreen linked={await hasLinkProof("/verify-email")} />;
+	const proof = await linkProof("/verify-email");
+	return <VerifyEmailScreen link={proof ? await readVerificationLink(proof) : null} />;
 }
 
 export const invitationMetadata: Metadata = { title: "Your invitation", ...proofPage };

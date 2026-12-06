@@ -34,7 +34,9 @@ import { identityAuth } from "./auth.ts";
 import { attemptBudget, deny, identityRefusals, transaction } from "./budget.ts";
 import { invitationRefusals } from "./invitation-core.ts";
 import type { createInvitationService } from "./invitations.ts";
+import { provisionOrganization } from "./organization.ts";
 import { lookupIdentityAccount, readIdentityAccount, readIdentitySession, userRow } from "./reads.ts";
+import { verificationLinkOf } from "./verification-link.ts";
 
 export type IdentityMail = {
 	accountId: string;
@@ -99,11 +101,13 @@ export function createIdentityService(config: IdentityConfig) {
 			: (config.registrationMode ?? "open");
 
 	const account = (authUser: string) => readIdentityAccount(config.db, authUser);
+	const readVerificationLink = (proof: string) => verificationLinkOf(config.authDb, config.secret, proof);
 
 	async function pending(
 		authUser: string,
 		kind: (typeof tables.account.$inferInsert)["registration_kind"],
 		intent: string | null,
+		organizationName: string | null,
 	) {
 		return transaction(config.db, async (tx) => {
 			await tx
@@ -113,6 +117,7 @@ export function createIdentityService(config: IdentityConfig) {
 					registration_state: "pending_domain",
 					registration_kind: kind,
 					registration_digest: intent,
+					registration_organization_name: organizationName,
 				})
 				.onConflictDoNothing({ target: [tables.account.auth_user_id] });
 			const row = await tx.select().from(tables.account).where(eq(tables.account.auth_user_id, authUser));
@@ -310,12 +315,13 @@ export function createIdentityService(config: IdentityConfig) {
 						...("organizationName" in v ? { organizationName: v.organizationName } : {}),
 					}),
 				);
-				if (registration) await budget.rememberRegistration(registration.id, v.email, kind, intent);
+				const organizationName = "organizationName" in v ? v.organizationName : null;
+				if (registration) await budget.rememberRegistration(registration.id, v.email, kind, intent, organizationName);
 				const native = await call(request, "get-session");
 				const self = z.object({ user: z.object({ id: z.uuid(), email: z.email() }) }).safeParse(await native.json());
 				if (self.success && self.data.user.email === v.email) {
 					try {
-						await pending(self.data.user.id, kind, intent);
+						await pending(self.data.user.id, kind, intent, organizationName);
 					} catch {
 						config.diagnostic({ correlationId, outcome: "reporting_pending" });
 					}
@@ -331,7 +337,7 @@ export function createIdentityService(config: IdentityConfig) {
 						.where(eq(tables.auth_user.email, v.email));
 					if (row[0]) {
 						try {
-							await pending(z.uuid().parse(row[0].id), kind, intent);
+							await pending(z.uuid().parse(row[0].id), kind, intent, organizationName);
 							if (created.success && created.data.user.id === row[0].id)
 								later("send-verification-email", v.email, correlationId);
 						} catch {
@@ -367,9 +373,10 @@ export function createIdentityService(config: IdentityConfig) {
 							.object({
 								kind: z.enum(["planter", "discovery", "sending_church", "network"]),
 								intent: z.string().regex(/^[a-f0-9]{64}$/),
+								organizationName: z.string().nullable().default(null),
 							})
 							.parse(JSON.parse(saved));
-						await pending(resultBody.user.id, intent.kind, intent.intent);
+						await pending(resultBody.user.id, intent.kind, intent.intent, intent.organizationName);
 					}
 					return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
 				} catch (error) {
@@ -450,7 +457,10 @@ export function createIdentityService(config: IdentityConfig) {
 			}
 			if (path === "verify-email") {
 				const v = verifyEmailRequest.parse(input),
-					response = await call(request, `verify-email?token=${encodeURIComponent(v.proof)}`);
+					link = await readVerificationLink(v.proof);
+				if (link.status === "already_confirmed") return json({ status: "already_confirmed" });
+				if (link.status !== "unused") deny("invalid_proof");
+				const response = await call(request, `verify-email?token=${encodeURIComponent(v.proof)}`);
 				if (!response.ok) deny("invalid_proof");
 				return json({ status: "email_verified" });
 			}
@@ -482,8 +492,13 @@ export function createIdentityService(config: IdentityConfig) {
 					s.response,
 				);
 			}
+			const state =
+				s.value.status === "pending_domain" ? await provisionOrganization(config.db, s.value.sessionId) : null;
 			return cookies(
-				json({ status: s.value.status, accountId: s.value.accountId } satisfies z.output<typeof registrationStatus>),
+				json({
+					status: state ?? s.value.status,
+					accountId: s.value.accountId,
+				} satisfies z.output<typeof registrationStatus>),
 				s.response,
 			);
 		} catch (error) {
@@ -520,5 +535,5 @@ export function createIdentityService(config: IdentityConfig) {
 			.returning({ id: tables.audit_event.id });
 		return z.uuid().parse(result[0]?.id);
 	}
-	return { handle, auth };
+	return { handle, auth, readVerificationLink };
 }

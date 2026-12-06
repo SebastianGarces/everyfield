@@ -61,6 +61,8 @@ function matchJson(owner: string, signal: { email: SQL; phone: SQL; name: SQL },
    coalesce(${personName}=${signal.name},false) n,coalesce(${personEmail}=${signal.email} OR ${personPhone}=${signal.phone},false) exact
   FROM person p WHERE p.tenant_id=${owner}::uuid AND p.state='live'
    AND p.id IS DISTINCT FROM ${exclude}
+   AND NOT EXISTS(SELECT FROM person_duplicate_dismissal d WHERE d.plant_id=p.tenant_id
+    AND ((d.person_id=p.id AND d.with_person_id=${exclude}) OR (d.person_id=${exclude} AND d.with_person_id=p.id)))
    AND NOT EXISTS(SELECT FROM organization_person_removal w WHERE w.person_record_id=p.id AND w.organization_id=p.tenant_id)
    AND (${personEmail}=${signal.email} OR ${personPhone}=${signal.phone} OR ${personName}=${signal.name})
   ORDER BY exact DESC,p.created_at,p.id LIMIT ${LIMIT + 1}) m),'[]'::jsonb)`;
@@ -139,8 +141,15 @@ export async function listDuplicatePairs(tx: Tx, ctx: Context) {
 	});
 }
 
-const organizationPairRows = pairRows.extend({
-	pairs: z.array(pairRows.shape.pairs.element.extend({ shared: z.array(z.enum(["email", "phone"])) })),
+const pipelineSide = z.object({
+	id: z.uuid(),
+	displayName: z.string(),
+	stage: z.string().nullable(),
+	responsible: z.string().nullable(),
+});
+const organizationPairRows = z.object({
+	allowed: z.boolean(),
+	pairs: z.array(z.object({ person: pipelineSide, with: pipelineSide, shared: z.array(z.enum(["email", "phone"])) })),
 });
 export async function listOrganizationDuplicatePairs(tx: Tx, ctx: Context) {
 	return readReply(async () => {
@@ -149,18 +158,25 @@ export async function listOrganizationDuplicatePairs(tx: Tx, ctx: Context) {
 		const r = await tx.execute(sql`WITH g AS (SELECT ${adminRead(ctx)} AS allowed),
 live AS (SELECT p.id,p.display_name,p.created_at,
   CASE WHEN strpos(${personEmail},'@')>0 THEN ${personEmail} END AS email,
-  CASE WHEN length(${personPhone})>=7 THEN ${personPhone} END AS phone
+  CASE WHEN length(${personPhone})>=7 THEN ${personPhone} END AS phone,
+  (SELECT st.label FROM pipeline_person pp JOIN pipeline_stage st ON st.id=pp.stage_id AND st.organization_id=pp.organization_id
+   WHERE pp.person_id=p.id AND pp.organization_id=p.tenant_id LIMIT 1) AS stage,
+  (SELECT coalesce(i.display_name,'Staff') FROM pipeline_person pp JOIN seat rs ON rs.id=pp.responsible_seat_id
+   LEFT JOIN LATERAL seat_identity(rs.account_id) i ON true
+   WHERE pp.person_id=p.id AND pp.organization_id=p.tenant_id LIMIT 1) AS responsible
  FROM person p JOIN g ON g.allowed WHERE p.tenant_id=${org}::uuid AND p.state='live'
   AND NOT EXISTS(SELECT FROM organization_person_removal w WHERE w.person_record_id=p.id AND w.organization_id=p.tenant_id)),
-x AS (SELECT a.id,a.display_name,b.id AS with_id,b.display_name AS with_name,
+x AS (SELECT a.id,a.display_name,a.stage,a.responsible,b.id AS with_id,b.display_name AS with_name,
+  b.stage AS with_stage,b.responsible AS with_responsible,
   array_remove(ARRAY[CASE WHEN a.email=b.email THEN 'email' END,CASE WHEN a.phone=b.phone THEN 'phone' END],NULL) AS shared,
   least(a.created_at,b.created_at) AS at
  FROM live a JOIN live b ON (a.email=b.email OR a.phone=b.phone)
   AND (a.created_at,a.id)<(b.created_at,b.id)
  ORDER BY at,a.id,b.id LIMIT ${PAIRS + 1})
 SELECT g.allowed,coalesce((SELECT jsonb_agg(jsonb_build_object(
-  'person',jsonb_build_object('id',x.id,'displayName',x.display_name),
-  'with',jsonb_build_object('id',x.with_id,'displayName',x.with_name),'shared',to_jsonb(x.shared))
+  'person',jsonb_build_object('id',x.id,'displayName',x.display_name,'stage',x.stage,'responsible',x.responsible),
+  'with',jsonb_build_object('id',x.with_id,'displayName',x.with_name,'stage',x.with_stage,
+   'responsible',x.with_responsible),'shared',to_jsonb(x.shared))
   ORDER BY x.at,x.id,x.with_id) FROM x),'[]'::jsonb) AS pairs FROM g`);
 		const row = organizationPairRows.parse(r.rows[0]);
 		if (!row.allowed) deny("unavailable");

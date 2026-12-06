@@ -91,7 +91,6 @@ test("People table below app-sm shows only the Person column, whose cell carries
 		[
 			["Person", false],
 			["Stage", true],
-			["Commitment", true],
 			["Adult or child", true],
 			["Source", true],
 			["Added", true],

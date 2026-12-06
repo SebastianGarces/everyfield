@@ -73,6 +73,7 @@ export function PersonScreen({
 	person,
 	activities,
 	linked,
+	accountOwned = false,
 	isYou,
 	survivor,
 	accountId,
@@ -85,10 +86,12 @@ export function PersonScreen({
 	duplicates: initialDuplicates = null,
 	followedMerge = false,
 	ministries = null,
+	training = null,
 }: {
 	person: PlantPerson;
 	activities: Outcome<Activities>;
 	linked: boolean;
+	accountOwned?: boolean;
 	isYou: boolean;
 	survivor: { id: string; name: string } | null;
 	accountId: string;
@@ -101,6 +104,7 @@ export function PersonScreen({
 	duplicates?: Hints | null;
 	followedMerge?: boolean;
 	ministries?: ComponentProps<typeof MinistryRoles>["initial"] | null;
+	training?: ComponentProps<typeof MinistryRoles>["training"];
 }) {
 	const [store, state] = usePersonStore<PlantPerson, PersonDraft>(person);
 	const [history, setHistory] = useState(activities);
@@ -125,6 +129,7 @@ export function PersonScreen({
 		corrected: [] as CorrectedRecord[],
 	});
 	const { fields, records, duplicates, generation, household, corrected } = parts;
+	const commitmentFact = canWrite && !records;
 	const setHousehold = (next: HouseholdResult | null) => setParts((old) => ({ ...old, household: next }));
 	const changed = (receipt: Receipt) => saved(receipt, { kind: "activity", action: "updated" });
 	const householdName = household?.status === "available" ? household.household.name : null;
@@ -430,6 +435,11 @@ export function PersonScreen({
 									{p.sourceDetails ? <KeyValue size="sm" k="Source details" value={p.sourceDetails} /> : null}
 									<KeyValue size="sm" k="Birth date" value={p.birthDate ? <LocalDay day={p.birthDate} /> : null} />
 								</KeyValueList>
+								{accountOwned ? (
+									<p className="mt-3 text-xs text-text-3">
+										Name and email come from {isYou ? "your" : "their"} Everyfield account and are not edited here.
+									</p>
+								) : null}
 								{fields ? (
 									<TagsField
 										key={generation}
@@ -472,12 +482,19 @@ export function PersonScreen({
 								</>
 							) : null}
 							{ministries ? (
-								<MinistryRoles key={`ministries-${generation}`} initial={ministries} canCorrect={canWrite} />
+								<MinistryRoles
+									key={`ministries-${generation}`}
+									initial={ministries}
+									training={training}
+									canCorrect={canWrite}
+								/>
 							) : null}
 							<Card>
 								<CardHeader>
 									<CardHeading>
-										<CardTitle size="sm">{records ? "Adult or child" : "Adult or child and commitment"}</CardTitle>
+										<CardTitle size="sm">
+											{commitmentFact ? "Adult or child and commitment" : "Adult or child"}
+										</CardTitle>
 									</CardHeading>
 								</CardHeader>
 								<KeyValueList>
@@ -495,7 +512,7 @@ export function PersonScreen({
 											)
 										}
 									/>
-									{records ? null : (
+									{commitmentFact ? (
 										<KeyValue
 											size="sm"
 											k="Commitment"
@@ -513,7 +530,7 @@ export function PersonScreen({
 												)
 											}
 										/>
-									)}
+									) : null}
 								</KeyValueList>
 								<p className="mt-3 text-xs text-text-3">
 									Recorded facts only. A birth date sets adult or child. The stage alone never counts as a commitment or
@@ -548,7 +565,12 @@ export function PersonScreen({
 							onOpenChange={toggle("stage")}
 							store={store}
 							onDone={(moved) =>
-								saved(moved.receipt, { kind: "stage_changed", from: moved.from, to: moved.person.stage })
+								saved(moved.receipt, {
+									kind: "stage_changed",
+									from: moved.from,
+									to: moved.person.stage,
+									reason: moved.reason,
+								})
 							}
 							onConflict={reload}
 						/>
@@ -558,6 +580,7 @@ export function PersonScreen({
 							open
 							onOpenChange={toggle("profile")}
 							store={store}
+							accountOwner={!accountOwned ? null : isYou ? "you" : "them"}
 							onSaved={saved}
 							onConflict={reload}
 						/>

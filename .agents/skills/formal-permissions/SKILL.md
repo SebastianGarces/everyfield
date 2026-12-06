@@ -106,7 +106,7 @@ the model's:
 - `invite`: every (inviter role, invited role), owner included, which the contract refuses;
 - `revoke`: every actor role;
 - `accept`: pending, accepted, revoked and expired invitations of each role, by a seatless and a seated account;
-- `statement`: `seats.list` (read) and `invitations.list` (admin read) by each role after no change, a session end,
+- `statement`: `readLeadPlanter` (read, any seat) and `invitations.list` (admin read) by each role after no change, a session end,
   a seat removal, a demotion or a promotion that happens after the request resolved its actor.
 
 Change the model alone and `bin/dev formal` reports `outcomes.json` stale; change the code alone and a row fails.
@@ -140,7 +140,7 @@ with one live session and a password) and runs every step through the operation 
 | `Invite`, `Revoke`, `Accept` | the invitation service's `invite`, `revoke`, `accept` |
 | `Expire` | the invitation's dates move back 30 days through the admin pool, so `current` sees it expired |
 | `Resolve` | `RequestActor.resolve` on the step's session |
-| `Run` | `seats.list` (read), `invitations.list` (admin read), `people.createPerson` through `withPeopleWrite` (write) |
+| `Run` | `readLeadPlanter` (read), `invitations.list` (admin read), `people.createPerson` through `withPeopleWrite` (write) |
 
 After every step it compares, field by field, the code's result (allowed, or for `Run` admitted or refused as `ok`
 says) and the database with the model: each modeled seat's live or ended state, workspace, role and whether its

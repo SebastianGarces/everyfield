@@ -2,7 +2,18 @@ import { z } from "zod";
 import { meetingTemplateTypes, templateCategories } from "./catalog.ts";
 
 export const communicationStates = ["draft", "reviewed", "scheduled"] as const;
+export const resendExclusions = [
+	"too_soon",
+	"opened",
+	"not_delivered",
+	"not_failed",
+	"opted_out",
+	"suppressed",
+	"no_address",
+] as const;
 export const MAIL_BATCH_LIMIT = 100;
+export const SUBJECT_LIMIT = 500;
+export const BODY_LIMIT = 100_000;
 export const audienceGroups = ["core_group", "launch_team", "leaders", "prospects", "all"] as const;
 
 export const audienceInput = z.strictObject({
@@ -40,8 +51,8 @@ export type TemplateDraft = z.infer<typeof templateDraft>;
 
 export const draftInput = z.strictObject({
 	communicationId: z.uuid().optional(),
-	subject: optionalText(500),
-	bodyHtml: z.string().max(100_000).nullable().optional(),
+	subject: optionalText(SUBJECT_LIMIT),
+	bodyHtml: z.string().max(BODY_LIMIT).nullable().optional(),
 	audience: audienceInput.optional(),
 	meetingId: z.uuid().nullable().optional(),
 	templateId: z.uuid().nullable().optional(),

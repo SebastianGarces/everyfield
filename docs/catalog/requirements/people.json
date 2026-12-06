@@ -61,7 +61,7 @@
         },
         {
           "feature": "PPL-001",
-          "rule": "Before DB query/count/group, reject hidden assessment/interview/full-signature/document/witness existence/date/rating filters and sorts. Visible stage/current Person-level commitment lifecycle remains allowed summary. Never silently drop forbidden predicates."
+          "rule": "Before DB query/count/group, reject hidden assessment/interview/full-signature/document/witness existence/date/rating filters and sorts. Visible stage remains allowed summary; the current Person-level commitment lifecycle, its column and its filter are for plant Owner and Admin only, and a Member's commitment filter is refused. Never silently drop forbidden predicates."
         },
         {
           "operation": "people.getPerson",
@@ -154,7 +154,7 @@
       "feature_ids": [
         "PPL-004"
       ],
-      "text": "Maintain one live same plant Person per account through a partial uniqueness arbiter. Owner bootstrap and accepted ordinary seat link reuse an exact already-linked identity; otherwise show/select a same-email active unlinked contact only when verified non ambiguous, or create a new linked Person. Never choose the oldest ambiguous email match as identity proof or steal another link; client cannot set accountId. Seat removal/email change retains stable account-link history and independently editable CRM email. Recruited-contact source composition remains distinct from all-currently-committed adult size: bootstrap alone is no recruitment/commitment evidence, while a login holder with real adult active commitment may count. Organization pipeline Persons use the same applicable identity, lifecycle, duplicate, merge, reference and inverse rules within their exact organization under REQ-MUL-001 and REQ-MUL-005; plant-only recruitment/household/commitment facts remain plant-only.",
+      "text": "Maintain one live same plant Person per account through a partial uniqueness arbiter. Owner bootstrap and accepted ordinary seat link reuse an exact already-linked identity; otherwise show/select a same-email active unlinked contact only when verified non ambiguous, or create a new linked Person. Never choose the oldest ambiguous email match as identity proof or steal another link; client cannot set accountId. While the linked account holds a current seat in the plant, the Person's name and email are owned by the account: they show as read-only and the server refuses changes to them. Seat removal/email change retains stable account-link history, and once the seat is removed the CRM email is independently editable again. Recruited-contact source composition remains distinct from all-currently-committed adult size: bootstrap alone is no recruitment/commitment evidence, while a login holder with real adult active commitment may count. Organization pipeline Persons use the same applicable identity, lifecycle, duplicate, merge, reference and inverse rules within their exact organization under REQ-MUL-001 and REQ-MUL-005; plant-only recruitment/household/commitment facts remain plant-only.",
       "spec": "docs/product/people.md#req-ppl-004",
       "operations": [
         "people.ensureAccountPerson",
@@ -371,7 +371,7 @@
       "feature_ids": [
         "PPL-009"
       ],
-      "text": "Tenant household name/address and head/spouse/child/other membership roles are operational facts, not adult classification. Create household+initial head coherently; join validates live same plant Person/household and copies household address only if Person lacks meaningful address. Leaving preserves Person address. Address propagation previews exact active members/current reviewed state and deliberately overwrites them all at once, returning the actual count. Empty-household deletion refuses active members; retired member references detach from current household while history still shows the household a retired person belonged to. Concurrent Person retirement, household joining and deletion cannot leave orphan records. A child's parent or guardian contact is an explicit link staff set on the Person screen, never inferred from a household role of head or spouse (D-2336): the child is marked as a child and in a household, and each contact is a live person in the same church and household who is marked as an adult or whose birth date shows one. Anyone else is not offered and a save is refused with the reason, storing nothing. A child can have several contacts; each add or remove writes an audit row on the child's history, and a contact stops counting when either person leaves the household, is retired or is merged away.",
+      "text": "Tenant household name/address and head/spouse/child/other membership roles are operational facts, not adult classification. Create household+initial head coherently; join validates live same plant Person/household and copies household address only if Person lacks meaningful address. Leaving preserves Person address. Address propagation previews exact active members/current reviewed state, lets staff choose which members get the household address, and overwrites only the chosen members at once, returning the actual count; unchosen members keep their own address. Empty-household deletion refuses active members; retired member references detach from current household while history still shows the household a retired person belonged to. Concurrent Person retirement, household joining and deletion cannot leave orphan records. A child's parent or guardian contact is an explicit link staff set on the Person screen, never inferred from a household role of head or spouse (D-2336): the child is marked as a child and in a household, and each contact is a live person in the same church and household who is marked as an adult or whose birth date shows one. Anyone else is not offered and a save is refused with the reason, storing nothing. A child can have several contacts; each add or remove writes an audit row on the child's history, and a contact stops counting when either person leaves the household, is retired or is merged away.",
       "spec": "docs/product/people.md#req-ppl-009",
       "operations": [
         "people.createHouseholdWithHead",
@@ -893,7 +893,7 @@
       "behavior_rules": [
         {
           "operation": "people.exportPeople",
-          "rule": "Visible information for plant_member: UTF-8 CSV bytes, safe filename, mime type, matched, returned, completeness."
+          "rule": "Visible information for plant Owner and Admin: UTF-8 CSV bytes, safe filename, mime type, matched, returned, completeness. A Member seat, a team lead included, gets a plain refusal with no file, rows or count."
         }
       ],
       "title": "Filtered CSV export and file serialization"
