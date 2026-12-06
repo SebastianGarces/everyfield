@@ -2,9 +2,9 @@ import "../runs-in/render.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { invitationListResult } from "../../../packages/contracts/src/identity/invitations.ts";
+import { deliveryView } from "../../../apps/web/src/features/identity/seats/delivery.ts";
 import {
 	awaitingDelivery,
-	deliveryView,
 	withDeliveries,
 	type SeatsData,
 } from "../../../apps/web/src/features/identity/seats/model.ts";
