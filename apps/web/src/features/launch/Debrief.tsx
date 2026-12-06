@@ -40,6 +40,7 @@ import {
 } from "./model.ts";
 
 type Keys = ReturnType<typeof requestKeys>;
+const PRIVATE_NOTE = "Leave out guest names and anything private: it is published as written.";
 
 export function DebriefCard({
 	plan,
@@ -309,6 +310,12 @@ export function SummaryCard({
 	}
 
 	const current = s.published[0];
+	const length = areaLength(body, SUMMARY_MAX);
+	const hint = length.hint
+		? `${length.hint}. ${PRIVATE_NOTE}`
+		: length.error
+			? PRIVATE_NOTE
+			: `Up to 4,000 characters. ${PRIVATE_NOTE}`;
 	return (
 		<Card className="mt-5" aria-labelledby="launch-summary">
 			<CardHeader>
@@ -338,14 +345,9 @@ export function SummaryCard({
 				</section>
 			) : (
 				<div className="flex flex-col gap-3">
-					<Field
-						label="Summary"
-						hint="Up to 4,000 characters. Leave out guest names and anything private: it is published as written."
-						error={error}
-					>
+					<Field label="Summary" hint={hint} error={length.error ?? error}>
 						<Textarea
 							rows={5}
-							maxLength={SUMMARY_MAX}
 							value={body}
 							onChange={(e) => {
 								setBody(e.target.value);
