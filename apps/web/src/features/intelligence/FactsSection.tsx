@@ -25,7 +25,9 @@ import {
 	COHESION_LABEL,
 	cohesionDetail,
 	cohesionValue,
+	contactDetail,
 	contactLine,
+	contactValue,
 	coverageValue,
 	followUpsDetail,
 	followUpsValue,
@@ -33,7 +35,12 @@ import {
 	growthDetail,
 	growthValue,
 	KIND_LABEL,
+	ownershipDetail,
+	ownershipValue,
 	presenceLine,
+	sourceRows,
+	sourcesDetail,
+	sourcesValue,
 	trainingDetail,
 	trainingValue,
 	trainingVerdict,
@@ -117,7 +124,31 @@ export function FactsSection({ facts }: { facts: PlantFacts }) {
 					) : null}
 				</Fact>
 			</div>
+			{facts.contact || facts.ownership ? (
+				<div className="mt-3 grid grid-cols-2 gap-3 max-app-md:grid-cols-1">
+					{facts.contact ? (
+						<Fact title="Recorded contact" value={contactValue(facts.contact)} verdict={null}>
+							{contactDetail(facts.contact).map((line) => (
+								<p key={line}>{line}</p>
+							))}
+							<Source>From recorded contact outcomes. A ticked task or a profile edit is not contact.</Source>
+						</Fact>
+					) : null}
+					{facts.ownership ? (
+						<Fact title="Follow-up owners" value={ownershipValue(facts.ownership)} verdict={null}>
+							{ownershipDetail(facts.ownership).map((line) => (
+								<p key={line}>{line}</p>
+							))}
+							<Source>
+								From who each open follow-up is assigned to. One assigned to someone no longer on the team counts as
+								having no owner.
+							</Source>
+						</Fact>
+					) : null}
+				</div>
+			) : null}
 			<Coverage coverage={facts.coverage} />
+			{facts.sources ? <Sources sources={facts.sources} today={facts.today} /> : null}
 			<div className="mt-3 grid grid-cols-2 gap-3 max-app-md:grid-cols-1">
 				<section aria-labelledby="answers-heading" className="rounded-md bg-surface-2 px-4 py-3.5">
 					<h3 id="answers-heading" className="text-sm font-semibold text-ink">
@@ -219,6 +250,37 @@ function Fact({
 			</div>
 			<p className="text-2xl font-semibold tabular-nums text-ink">{value}</p>
 			<div className="flex flex-col gap-1 text-sm text-ink-2">{children}</div>
+		</section>
+	);
+}
+
+function Source({ children }: { children: ReactNode }) {
+	return <p className="mt-1 text-xs text-text-3">{children}</p>;
+}
+
+function Sources({ sources, today }: { sources: NonNullable<PlantFacts["sources"]>; today: string }) {
+	const rows = sourceRows(sources);
+	return (
+		<section aria-labelledby="sources-heading" className="mt-3 rounded-md bg-surface-2 px-4 py-3.5">
+			<h3 id="sources-heading" className="text-sm text-text-3">
+				Where people came from
+			</h3>
+			<p className="mt-1.5 text-2xl font-semibold tabular-nums text-ink">{sourcesValue(sources)}</p>
+			{rows.length ? (
+				<ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-10 gap-y-1 text-sm">
+					{rows.map((r) => (
+						<li key={r.key} className="flex justify-between gap-3">
+							<span className="text-ink-2">{r.label}</span>
+							<span className="text-right tabular-nums text-ink">{r.count}</span>
+						</li>
+					))}
+				</ul>
+			) : null}
+			<p className="mt-2 text-sm text-ink-2">{sourcesDetail(sources)}</p>
+			<Source>
+				From the source recorded on each person in your records, as of {dayText(today)}. Counts only, not compared with
+				other churches.
+			</Source>
 		</section>
 	);
 }
