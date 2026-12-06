@@ -26,8 +26,8 @@ export function taskReminders(notifications: ReturnType<typeof createNotificatio
 						overdue: `Task overdue: ${s.title}`.slice(0, 500),
 					},
 					texts: {
-						due: `Due ${when}. "${s.title}" is assigned to you.`.slice(0, 10_000),
-						overdue: `Overdue since ${when}. "${s.title}" is assigned to you.`.slice(0, 10_000),
+						due: `Due ${when}. "${s.title}" is assigned to you.`,
+						overdue: `Overdue since ${when}. "${s.title}" is assigned to you.`,
 					},
 					recipients: s.assigneeIds,
 					due: s.due,
