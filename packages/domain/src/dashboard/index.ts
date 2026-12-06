@@ -9,7 +9,7 @@ import { organizationSeatContext } from "../access/organization-seat.ts";
 import { plantViewer } from "../documents/access.ts";
 import { readPlantSetupComplete } from "../identity/reads.ts";
 import { sentFromSql } from "../identity/invitation-core.ts";
-import { invitationDeliveryOf, latestInvitationMail, latestInvitationMailOf } from "../identity/invitation-mail.ts";
+import { invitationDeliveryOf, latestInvitationMail, latestInvitationMailOf } from "../identity/index.ts";
 import { authorizeTriage } from "../feedback/index.ts";
 import { heldMeeting } from "../meetings/index.ts";
 import { teamLogin } from "../people/index.ts";
