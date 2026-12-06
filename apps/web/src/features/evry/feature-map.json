@@ -272,6 +272,44 @@
 			]
 		},
 		{
+			"id": "evry.confirm-email",
+			"says": "Ask Evry for an account whose email is not confirmed: instead of a chat, the panel says to confirm the email first, names the address and says to open the emailed link. Once the email is confirmed, Ask Evry opens the usual panel.",
+			"routes": [],
+			"reach": [
+				{
+					"from": "onboarding.discovery-home",
+					"persona": "discovery",
+					"path": [
+						{
+							"click": {
+								"role": "button",
+								"name": "Ask Evry"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"discovery": "read",
+				"visitor": "none"
+			},
+			"states": [
+				{
+					"id": "confirm-email-first",
+					"reach": {
+						"manual": "a new sign-up stops at onboarding's Confirm your email gate and never reaches the shell; that gate stops only accounts still pending a domain, so the accounts that reach the shell unconfirmed are ones that already hold a church seat or a Discovery home. For the check, set auth_user.email_verified to false for the discovery persona (Jo Rivera), sign in, open /my-discovery and select Ask Evry; set it back to true to see the usual panel"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Confirm your email first"
+						}
+					]
+				}
+			],
+			"behaviors": []
+		},
+		{
 			"id": "evry.review",
 			"says": "A change Evry prepared, shown in the panel as Review before saving with the exact old and new values: Approve runs it once, Revise replaces it, Cancel ends it. Nothing changes until you approve.",
 			"routes": [],

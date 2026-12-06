@@ -202,6 +202,12 @@ export function ChurchDocumentScreen({
 								description="The document leaves your church plant's library."
 								consequences={[
 									"Members can no longer open it or download it.",
+									record.truncated
+										? `All its revisions go with it, more than ${counted(revisions.length, "revision")}.`
+										: `Its ${counted(revisions.length, "revision goes", "revisions go")} with it.`,
+									exports.length
+										? `Its ${counted(exports.length, "saved export goes", "saved exports go")} with it, and their download links stop working.`
+										: "It has no saved exports.",
 									"The template stays in Everyfield, so you can make a new copy later.",
 								]}
 								confirmLabel="Delete document"

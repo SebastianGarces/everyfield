@@ -46,6 +46,7 @@ mock.module(at("features/oversight/server.ts"), {
 		loadPlant: load,
 		loadRoster: load,
 		loadSendingChurch: load,
+		churchSettingsLink: () => "https://everyfield.example/settings/church",
 	},
 });
 mock.module(at("features/oversight/actions.ts"), {

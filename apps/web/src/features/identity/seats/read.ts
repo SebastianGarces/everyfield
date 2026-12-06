@@ -3,9 +3,9 @@ import "server-only";
 import { z } from "zod";
 import { defineReads } from "../../../server/platform/reads.ts";
 import { answer } from "../server";
-import { loadSeats, workspaceViewer } from "./server";
+import { loadSeats, staffWorkspace } from "./server";
 
-export const GET = defineReads(workspaceViewer, "unavailable", (get) => ({
+export const GET = defineReads(staffWorkspace, "unavailable", (get) => ({
 	seats: get(z.undefined(), (w) => loadSeats(w)),
 	invitations: get(z.undefined(), (w) =>
 		answer(() => invitationService().list(w.authority, { workspace: w.selected })),

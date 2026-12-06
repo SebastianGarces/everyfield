@@ -1,7 +1,7 @@
 import { churchTime, dayText, type Lost } from "@everyfield/contracts/common";
 import type { catchUp, upNext } from "@everyfield/contracts/tasks";
 import type { z } from "zod";
-import type { ActivityEntry, PromptKey, SetupStep } from "@everyfield/contracts/dashboard";
+import { METRIC_HREF, type ActivityEntry, type PromptKey, type SetupStep } from "@everyfield/contracts/dashboard";
 import { countdown, type Plan } from "@everyfield/contracts/launch";
 import { TYPE_LABEL } from "../meetings/model.ts";
 import { SHORT_NAME } from "../phases/model.ts";
@@ -44,15 +44,20 @@ export const METRICS = [
 		key: "recruited",
 		label: "Recruited",
 		detail: "Core group, launch team and leaders, not counting your team's own logins",
-		href: "/people?stage=core_group&stage=launch_team&stage=leader",
+		href: METRIC_HREF.recruited,
 	},
-	{ key: "people", label: "People", detail: "Everyone in People", href: "/people" },
-	{ key: "myOverdueTasks", label: "My overdue tasks", detail: "Assigned to you and past due", href: "/tasks?view=my" },
+	{ key: "people", label: "People", detail: "Everyone in People", href: METRIC_HREF.people },
+	{
+		key: "myOverdueTasks",
+		label: "My overdue tasks",
+		detail: "Assigned to you and past due",
+		href: METRIC_HREF.myOverdueTasks,
+	},
 	{
 		key: "visionMeetings",
 		label: "Vision Meetings",
 		detail: "Held so far",
-		href: "/meetings?type=vision_meeting&status=completed",
+		href: METRIC_HREF.visionMeetings,
 	},
 ] as const;
 
@@ -89,6 +94,7 @@ export type LaunchShown =
 	| { kind: "ahead"; days: number; date: string }
 	| { kind: "today"; date: string }
 	| { kind: "overdue"; date: string }
+	| { kind: "implausible"; date: string }
 	| { kind: "postponed" }
 	| { kind: "none" };
 export function launchShown(plan: Plan): LaunchShown {
@@ -96,7 +102,7 @@ export function launchShown(plan: Plan): LaunchShown {
 	const c = countdown(plan.launch, plan.today);
 	const date = plan.launch?.targetDate ?? "";
 	if (c.kind === "ahead") return { kind: "ahead", days: c.days, date };
-	if (c.kind === "today" || c.kind === "overdue") return { kind: c.kind, date };
+	if (c.kind === "today" || c.kind === "overdue" || c.kind === "implausible") return { kind: c.kind, date };
 	return { kind: c.kind === "postponed" ? "postponed" : "none" };
 }
 
