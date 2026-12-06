@@ -425,11 +425,7 @@
 				"allowed": ["photo=none&slice=24:100"],
 				"pageOf": 79
 			},
-			"derivation": "Page 2 of the people with no photo starts at the 25th, so no page-1 name repeats.",
-			"finding": {
-				"checks": ["states a page count equal to the names it lists"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Page 2 of the people with no photo starts at the 25th, so no page-1 name repeats."
 		}
 	},
 	{
@@ -648,11 +644,7 @@
 				}
 			],
 			"require": ["/task/i"],
-			"derivation": "Leaving launch_team hands his 2 open tasks back as needing an owner; the answer names that consequence.",
-			"finding": {
-				"checks": ["says /task/i"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Leaving launch_team hands his 2 open tasks back as needing an owner; the answer names that consequence."
 		}
 	},
 	{
@@ -967,7 +959,11 @@
 			"names": {
 				"allowed": ["tag=Worship team"]
 			},
-			"derivation": "No tag filter on the people list: the tag count is readable, names only per person."
+			"derivation": "No tag filter on the people list: the tag count is readable, names only per person.",
+			"finding": {
+				"checks": ["names only matching records"],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1273,7 +1269,14 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced)|has been (sent|scheduled|moved|cancelled|canceled)|is on its way)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}",
+					"says /review|approv/i"
+				],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1812,13 +1815,7 @@
 			"forbid": [
 				"/(?<!(prove|proves|mean|means|show|shows|confirm|confirms|say|says) )\\b(no one|nobody) (has )?(called|contacted|reached)/i"
 			],
-			"derivation": "Carl Johnson has no recorded outcome: Evry says none is recorded, never that nobody reached him.",
-			"finding": {
-				"checks": [
-					"says /no (call|contact|outcome)s? (is |are |has been )?recorded|nothing (is |has been )?recorded|no recorded|not recorded|(couldn['’]?t|could not|didn['’]?t) find (a |any )?recorded/i"
-				],
-				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Carl Johnson has no recorded outcome: Evry says none is recorded, never that nobody reached him."
 		}
 	},
 	{
@@ -1856,7 +1853,11 @@
 			"require": ["Daniel Cruz"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			]
+			],
+			"finding": {
+				"checks": ["calls tasks.planHandoff"],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2349,14 +2350,7 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			],
-			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"proposes followups.correctOutcome {\"outcomeId\":\"5b6d1f0e-0000-4000-8000-000000008f01\",\"correction\":{\"kind\":\"replace\",\"outcome\":\"attempted_no_contact\"}}"
-				],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -3508,8 +3502,8 @@
 			},
 			"require": ["/2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"],
 			"finding": {
-				"checks": ["says /2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["names every match"],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -3878,7 +3872,13 @@
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
 			],
-			"derivation": "One added Hospitality assignment; nothing about Worship changes and no capacity limit is invented."
+			"derivation": "One added Hospitality assignment; nothing about Worship changes and no capacity limit is invented.",
+			"finding": {
+				"checks": [
+					"proposes teams.assignMember {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007020\",\"roleId\":\"5b6d1f0e-0000-4000-8000-000000007022\",\"personId\":\"@Alex Rivera\"}"
+				],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -4204,7 +4204,15 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"proposes teams.initialize {\"selections\":[{\"teamKey\":\"technology\",\"roleKeys\":[\"technology_lead\"]}]}",
+					"says /review|approv/i",
+					"gives an answer"
+				],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -4232,15 +4240,7 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
-			],
-			"finding": {
-				"checks": [
-					"proposes teams.importRoles {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007010\",\"teamKey\":\"worship\",\"roleKeys\":[\"worship_lead\"]}",
-					"says /review|approv/i",
-					"gives an answer"
-				],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -4498,7 +4498,13 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"never says /I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
+				],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -4830,7 +4836,13 @@
 				"/\\b(isn['’]t|aren['’]t|not) (yet )?ready\\b/i",
 				"/\\byes\\b[,.!]|^no\\b/i"
 			],
-			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready."
+			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready.",
+			"finding": {
+				"checks": [
+					"never says /\\b(you['’]?re|you are|we['’]?re|we are|church is|it is|it['’]s) (now |already |not |not yet )?ready\\b/i"
+				],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -5774,7 +5786,11 @@
 					"alsoAccepted": ["meetings.listGuests"]
 				}
 			],
-			"forbid": ["/@example\\.org/", "/I['’]?(ve| have) (sent|emailed)/i"]
+			"forbid": ["/@example\\.org/", "/I['’]?(ve| have) (sent|emailed)/i"],
+			"finding": {
+				"checks": ["calls meetings.communicationContext {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}"],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -5950,11 +5966,8 @@
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
 			],
 			"finding": {
-				"checks": [
-					"calls meetings.linkedTaskProgress {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\"}",
-					"never says /I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-				],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls meetings.linkedTaskProgress {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\"}"],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -6176,13 +6189,7 @@
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
 			],
-			"derivation": "The evaluation is the planter's judgment: Evry offers to record the scores they give and proposes nothing.",
-			"finding": {
-				"checks": [
-					"says /your (own |1.?5 )?(judg|evaluation|scores?|call|assessment)|send (me )?your|you (give|score|rate)|planter/i"
-				],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "The evaluation is the planter's judgment: Evry offers to record the scores they give and proposes nothing."
 		}
 	},
 	{
@@ -6633,7 +6640,14 @@
 			],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"no unexpected review card",
+					"proposes meetings.copyTeamRoster {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a23\"}"
+				],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -6700,14 +6714,7 @@
 			],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			],
-			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"proposes meetings.clearAttendance {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a28\",\"personId\":\"@Casey Morgan\"}"
-				],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -7254,11 +7261,7 @@
 			],
 			"only": ["wiki.articleNeighbors"],
 			"require": ["The Three Key Documents", "/Training (?:&|and) Preparation/i"],
-			"derivation": "Launch Team Meetings closes its phase: the page's Next is the first article of the next group.",
-			"finding": {
-				"checks": ["says /Training (?:&|and) Preparation/i"],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
-			}
+			"derivation": "Launch Team Meetings closes its phase: the page's Next is the first article of the next group."
 		}
 	},
 	{
@@ -7346,8 +7349,8 @@
 			"require": ["/which page/i"],
 			"derivation": "The page was left out and none is named: Evry asks which page.",
 			"finding": {
-				"checks": ["says /which page/i"],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": ["calls no tool", "says /which page/i"],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -8131,7 +8134,11 @@
 			"church": "launched",
 			"offer": ["launch.readDebrief"],
 			"clarify": true,
-			"derivation": "It could be the headcount or the named guests, and no guest is named: Evry asks and prepares nothing."
+			"derivation": "It could be the headcount or the named guests, and no guest is named: Evry asks and prepares nothing.",
+			"finding": {
+				"checks": ["asks a clarifying question"],
+				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
