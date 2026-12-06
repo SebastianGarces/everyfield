@@ -114,3 +114,22 @@ test("AC: a field without a limit renders no limit line", async () => {
 	);
 	await view.unmount();
 });
+
+test("a limited Input keeps its row sizing on the outer element and its look on the box", async () => {
+	const view = await mount(Input, { maxLength: 80, defaultValue: "", boxClassName: "min-w-[180px] flex-1 h-9 rounded-sm" });
+	const box = control(view).parentNode;
+	const outer = box?.parentNode;
+	const classes = (node: typeof box) => (node?.getAttribute("class") ?? "").split(" ");
+	assert.ok(classes(outer).includes("flex-1") && classes(outer).includes("min-w-[180px]"));
+	assert.ok(outer?.childNodes.includes(line(view)));
+	assert.ok(classes(box).includes("h-9") && classes(box).includes("rounded-sm"));
+	assert.equal(classes(box).includes("flex-1") || classes(box).includes("min-w-[180px]"), false);
+	await view.unmount();
+});
+
+test("an Input without a limit keeps every box class on its box", async () => {
+	const view = await mount(Input, { defaultValue: "", boxClassName: "min-w-0 flex-1" });
+	const classes = (control(view).parentNode?.getAttribute("class") ?? "").split(" ");
+	assert.ok(classes.includes("flex-1") && classes.includes("min-w-0"));
+	await view.unmount();
+});

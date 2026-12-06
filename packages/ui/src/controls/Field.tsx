@@ -124,10 +124,30 @@ function useLengthLimit<E extends Typed>(props: LimitProps<E>) {
 	};
 }
 
-function Limited({ limit, children }: { limit: { line: ReactNode } | null; children: ReactNode }) {
+// A call site sizes the box within its row (flex-1, basis-*, min-w-*). When the limit
+// line wraps the box, those classes belong on the wrapper, which is now the row's item.
+const layoutClass = /^(?:[\w-]+:)*(?:flex-(?:1|auto|initial|none|grow|shrink|\[)|grow|shrink|basis-|min-w-|max-w-|w-|self-|order-|col-|row-)/;
+
+function splitLayout(className: string | undefined) {
+	const tokens = className?.split(/\s+/).filter(Boolean) ?? [];
+	return {
+		outer: tokens.filter((t) => layoutClass.test(t)).join(" "),
+		box: tokens.filter((t) => !layoutClass.test(t)).join(" "),
+	};
+}
+
+function Limited({
+	limit,
+	className,
+	children,
+}: {
+	limit: { line: ReactNode } | null;
+	className?: string;
+	children: ReactNode;
+}) {
 	if (!limit) return children;
 	return (
-		<div className="flex w-full min-w-0 flex-col gap-1.5">
+		<div className={cn("flex w-full min-w-0 flex-col gap-1.5", className)}>
 			{children}
 			{limit.line}
 		</div>
@@ -158,14 +178,15 @@ export function Input({ icon, trailing, invalid, boxClassName, className, id, ..
 		"aria-invalid": invalid || props["aria-invalid"],
 	});
 	const isInvalid = control["aria-invalid"] === true || control["aria-invalid"] === "true";
+	const sizing = limit ? splitLayout(boxClassName) : { outer: "", box: boxClassName };
 	return (
-		<Limited limit={limit}>
+		<Limited limit={limit} className={sizing.outer}>
 			<div
 				className={cn(
 					inputBox,
 					isInvalid ? cn(inputInvalid, inputInvalidFocus) : inputFocus,
 					props.disabled && "opacity-60",
-					boxClassName,
+					sizing.box,
 				)}
 			>
 				{icon ? <Icon icon={icon} size={18} className="text-text-3" /> : null}
