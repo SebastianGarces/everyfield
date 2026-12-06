@@ -36,8 +36,8 @@ for (const tz of ["UTC", "America/Los_Angeles"]) {
 		const before = process.env.TZ;
 		process.env.TZ = tz;
 		try {
-			assert.deepEqual(savedTimes("Pacific/Auckland"), ["Dec 5, 2026, 10:30 AM", "Dec 4, 2026, 10:05 PM"]);
-			assert.deepEqual(savedTimes("America/Chicago"), ["Dec 4, 2026, 3:30 PM", "Dec 4, 2026, 3:05 AM"]);
+			assert.deepEqual(savedTimes("Pacific/Auckland"), ["Sat Dec 5 · 10:30 AM GMT+13", "Fri Dec 4 · 10:05 PM GMT+13"]);
+			assert.deepEqual(savedTimes("America/Chicago"), ["Fri Dec 4 · 3:30 PM CT", "Fri Dec 4 · 3:05 AM CT"]);
 		} finally {
 			if (before === undefined) delete process.env.TZ;
 			else process.env.TZ = before;
