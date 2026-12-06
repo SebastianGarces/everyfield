@@ -73,7 +73,7 @@ export function sharedPreview(
 	const earlier = alias ? renders.get(alias.key) : undefined;
 	const reply = earlier
 		? earlier.then((settled) =>
-				alias && printed(settled, alias.church) ? settled : postPreview(templateId, format, overrides),
+				alias && printed(settled, alias.church) ? settled : postPreview(templateId, format, overrides, meetingId),
 			)
 		: postPreview(templateId, format, overrides, meetingId);
 	remember(key, reply);

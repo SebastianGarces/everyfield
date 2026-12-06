@@ -6,7 +6,7 @@ Each feature directory under `apps/web/src/features/` describes its surfaces: th
 reaches them, the states a verifier can open and the tests, cases and browser steps that prove each behavior.
 Print one surface with `node tools/ci/feature-maps.ts show <surface-id>`.
 
-Routes mapped: 166 of 166. Not yet mapped: 0, listed in [`apps/web/feature-maps.pending.json`](../../apps/web/feature-maps.pending.json).
+Routes mapped: 167 of 167. Not yet mapped: 0, listed in [`apps/web/feature-maps.pending.json`](../../apps/web/feature-maps.pending.json).
 
 ```mermaid
 flowchart LR
@@ -31,10 +31,11 @@ flowchart LR
   end
   subgraph f4["documents"]
     f4s0["documents.library"]
-    f4s1["documents.church-library"]
-    f4s2["documents.church-document"]
-    f4s3["documents.written"]
-    f4s4["documents.template-picker-preview"]
+    f4s1["documents.meeting-print"]
+    f4s2["documents.church-library"]
+    f4s3["documents.church-document"]
+    f4s4["documents.written"]
+    f4s5["documents.template-picker-preview"]
   end
   subgraph f5["evry"]
     f5s0["evry.panel"]
@@ -173,10 +174,11 @@ flowchart LR
   links -.-> f3s3
   rail -- "Documents" --> f4s0
   f4s0 --> f4s1
-  f4s1 --> f4s2
-  links -.-> f4s2
-  f4s0 --> f4s3
-  links -.-> f4s4
+  f4s0 --> f4s2
+  f4s2 --> f4s3
+  links -.-> f4s3
+  f4s0 --> f4s4
+  links -.-> f4s5
   f16s0 --> f5s0
   f13s4 --> f5s1
   f5s0 --> f5s2
@@ -288,14 +290,14 @@ flowchart LR
 | [assessment-review](assessment-review.md) | [`apps/web/src/features/assessment-review/feature-map.json`](../../apps/web/src/features/assessment-review/feature-map.json) | 1 | 2 | 1 | 0 | 0 |
 | [boundaries](boundaries.md) | [`apps/web/src/features/boundaries/feature-map.json`](../../apps/web/src/features/boundaries/feature-map.json) | 2 | 1 | 0 | 0 | 0 |
 | [communication](communication.md) | [`apps/web/src/features/communication/feature-map.json`](../../apps/web/src/features/communication/feature-map.json) | 4 | 5 | 10 | 8 | 0 |
-| [documents](documents.md) | [`apps/web/src/features/documents/feature-map.json`](../../apps/web/src/features/documents/feature-map.json) | 5 | 13 | 10 | 7 | 3 |
+| [documents](documents.md) | [`apps/web/src/features/documents/feature-map.json`](../../apps/web/src/features/documents/feature-map.json) | 6 | 13 | 11 | 7 | 4 |
 | [evry](evry.md) | [`apps/web/src/features/evry/feature-map.json`](../../apps/web/src/features/evry/feature-map.json) | 3 | 17 | 8 | 2 | 2 |
 | [feedback](feedback.md) | [`apps/web/src/features/feedback/feature-map.json`](../../apps/web/src/features/feedback/feature-map.json) | 3 | 5 | 4 | 3 | 0 |
 | [followups](followups.md) | [`apps/web/src/features/followups/feature-map.json`](../../apps/web/src/features/followups/feature-map.json) | 2 | 3 | 6 | 3 | 1 |
 | [identity](identity.md) | [`apps/web/src/features/identity/feature-map.json`](../../apps/web/src/features/identity/feature-map.json) | 9 | 12 | 19 | 4 | 1 |
 | [intelligence](intelligence.md) | [`apps/web/src/features/intelligence/feature-map.json`](../../apps/web/src/features/intelligence/feature-map.json) | 4 | 5 | 5 | 2 | 1 |
 | [launch](launch.md) | [`apps/web/src/features/launch/feature-map.json`](../../apps/web/src/features/launch/feature-map.json) | 3 | 2 | 6 | 5 | 0 |
-| [meetings](meetings.md) | [`apps/web/src/features/meetings/feature-map.json`](../../apps/web/src/features/meetings/feature-map.json) | 4 | 7 | 10 | 4 | 4 |
+| [meetings](meetings.md) | [`apps/web/src/features/meetings/feature-map.json`](../../apps/web/src/features/meetings/feature-map.json) | 4 | 8 | 11 | 4 | 5 |
 | [notifications](notifications.md) | [`apps/web/src/features/notifications/feature-map.json`](../../apps/web/src/features/notifications/feature-map.json) | 2 | 4 | 6 | 0 | 1 |
 | [onboarding](onboarding.md) | [`apps/web/src/features/onboarding/feature-map.json`](../../apps/web/src/features/onboarding/feature-map.json) | 5 | 4 | 12 | 4 | 1 |
 | [organizations](organizations.md) | [`apps/web/src/features/organizations/feature-map.json`](../../apps/web/src/features/organizations/feature-map.json) | 10 | 21 | 21 | 11 | 3 |

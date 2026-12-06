@@ -10,6 +10,7 @@ import {
 	Edit02Icon,
 	Note01Icon,
 	PrinterIcon,
+	UserListIcon,
 } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -85,12 +86,20 @@ export function AgendaCard({
 				{canWrite || printable ? (
 					<CardActions>
 						{printable ? (
-							<Button asChild variant="secondary" size="sm">
-								<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
-									<Icon icon={PrinterIcon} size={16} />
-									Print agenda
-								</a>
-							</Button>
+							<>
+								<Button asChild variant="secondary" size="sm">
+									<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
+										<Icon icon={PrinterIcon} size={16} />
+										Print agenda
+									</a>
+								</Button>
+								<Button asChild variant="secondary" size="sm">
+									<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
+										<Icon icon={UserListIcon} size={16} />
+										Print sign-in sheet
+									</a>
+								</Button>
+							</>
 						) : null}
 						{canWrite ? (
 							<IconButton

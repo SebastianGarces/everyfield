@@ -1,7 +1,13 @@
+process.env.TZ = "America/New_York";
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
 import { PDFCheckBox, PDFDocument } from "../../../packages/domain/node_modules/pdf-lib/cjs/index.js";
-import { ATTENDEE_CAP, agendaKindOf, agendaMeetingOf } from "../../../packages/domain/src/documents/agenda-meeting.ts";
+import {
+	ATTENDEE_CAP,
+	agendaKindOf,
+	agendaMeetingOf,
+	printedDate,
+} from "../../../packages/domain/src/documents/agenda-meeting.ts";
 import type { MeetingRead } from "../../../packages/domain/src/documents/meeting-read.ts";
 import { addMinutes, durationText } from "../../../packages/contracts/src/common/meeting-text.ts";
 import { library } from "../../../packages/domain/src/documents/catalog.ts";
@@ -34,6 +40,7 @@ const meetingOf = (over: Partial<MeetingRead> = {}): MeetingRead => ({
 	visionNumber: 12,
 	localDate: "2026-11-10",
 	localTime: "18:30",
+	zone: "America/Chicago",
 	venueName: "Harbor Hall",
 	venueAddress: "12 Dock Street",
 	agenda: [
@@ -67,14 +74,16 @@ describe("AC:DOC-007 AC:DOC-011 agendas from the meeting", () => {
 		assert.equal(a.title, "Vision Meeting #12");
 		assert.equal(a.date, "Tue Nov 10");
 		assert.equal(agendaMeetingOf(meetingOf(), 2027).date, "Tue Nov 10, 2026");
-		assert.equal(a.time, "6:30 pm");
+		assert.equal(a.time, "6:30 PM CST");
+		assert.equal(a.when, "Tue Nov 10 · 6:30 PM CST");
+		assert.equal(a.number, "12");
 		assert.equal(a.place, "Harbor Hall, 12 Dock Street");
 		assert.deepEqual(
 			a.sections.map((s) => [s.title, s.minutes, s.start]),
 			[
-				["Greeting", 10, "6:30 pm"],
-				["Story", 25, "6:40 pm"],
-				["Prayer", 5, "7:05 pm"],
+				["Greeting", 10, "6:30 PM CST"],
+				["Story", 25, "6:40 PM CST"],
+				["Prayer", 5, "7:05 PM CST"],
 			],
 		);
 		assert.equal(a.totalMinutes, 40);
@@ -135,15 +144,15 @@ describe("AC:DOC-007 AC:DOC-011 agendas from the meeting", () => {
 			const r = await render(id, meetingOf());
 			const all = lines(r);
 			const text = all.join(" ");
-			for (const s of ["Vision Meeting #12", "Tue Nov 10", "6:30 pm"]) assert.ok(all.includes(s), `${id}: ${s}`);
+			for (const s of ["Vision Meeting #12", "Tue Nov 10", "6:30 PM CST"]) assert.ok(all.includes(s), `${id}: ${s}`);
 			assert.ok(text.includes("Harbor Hall, 12 Dock Street"), "place");
 			assert.ok(all.includes("40 min"), "total");
 			const order = ["Greeting", "Story", "Prayer"].map((t) => all.indexOf(t));
 			assert.ok(order.every((i) => i >= 0) && order[0]! < order[1]! && order[1]! < order[2]!, `${id}: order`);
-			assert.deepEqual(all.filter((l) => /^\d{1,2}:\d{2} (am|pm)$/.test(l)).slice(1, 4), [
-				"6:30 pm",
-				"6:40 pm",
-				"7:05 pm",
+			assert.deepEqual(all.filter((l) => /^\d{1,2}:\d{2} (AM|PM) [A-Z]{3}$/.test(l)).slice(1, 4), [
+				"6:30 PM CST",
+				"6:40 PM CST",
+				"7:05 PM CST",
 			]);
 			assert.deepEqual(
 				all.filter((l) => /^\d+ min$/.test(l)),
@@ -222,7 +231,7 @@ describe("AC:DOC-007 AC:DOC-011 agendas from the meeting", () => {
 			}),
 		);
 		const all = lines(r);
-		for (const s of ["Team Meeting", "Tue Nov 10", "6:30 pm"]) assert.ok(all.includes(s), s);
+		for (const s of ["Team Meeting", "Tue Nov 10", "6:30 PM CST"]) assert.ok(all.includes(s), s);
 		assert.equal(countOf(r, "time_"), 6);
 		assert.equal(countOf(r, "segment_"), 6);
 		assert.equal(countOf(r, "present_"), 8);
@@ -316,5 +325,74 @@ describe("AC:DOC-007 AC:DOC-011 agendas from the meeting", () => {
 		assert.deepEqual([won && won.value, won && won.source], ["Nov 11", "override"]);
 		const none = resolveMerge(template, { ...sources, meetingDate: null }, {});
 		assert.ok(none.ok && none.fields.find((f) => f.key === "meeting_date")?.source === "absent");
+	});
+});
+
+const ISO_DATE = /\d{4}-\d{2}-\d{2}/;
+const timeLines = (r: { text: string[][] }) => lines(r).filter((l) => /^\d{1,2}:\d{2} (AM|PM)\b/.test(l));
+
+describe("meeting documents print church time with its zone, whatever the process zone", () => {
+	test("AC:DOC-007 AC:DOC-011 AC:CASE-DOC-007 the agenda before and after the spring clock change prints CST, then CDT, at the planned clock time", async () => {
+		assert.equal(new Date("2027-03-13T23:30:00Z").getTimezoneOffset(), 300, "the process runs on Eastern");
+		const before = await render(
+			"vision-meeting-agenda",
+			meetingOf({ localDate: "2027-03-13", title: "QA vision meeting" }),
+		);
+		const after = await render(
+			"vision-meeting-agenda",
+			meetingOf({ localDate: "2027-03-20", title: "QA vision meeting" }),
+		);
+		for (const [r, date, zone] of [
+			[before, "Sat Mar 13, 2027", "CST"],
+			[after, "Sat Mar 20, 2027", "CDT"],
+		] as const) {
+			const all = lines(r);
+			assert.ok(all.includes("QA vision meeting"), "name");
+			assert.ok(all.includes(date), date);
+			assert.deepEqual(timeLines(r), [`6:30 PM ${zone}`, `6:30 PM ${zone}`, `6:40 PM ${zone}`, `7:05 PM ${zone}`]);
+			assert.ok(
+				names(r).every((name) => name !== "meeting_time" && !name.startsWith("time_")),
+				"no blank time box",
+			);
+			assert.equal(ISO_DATE.test(all.join(" ")), false);
+		}
+	});
+
+	test("AC:DOC-006 AC:CASE-DOC-006 the guest sign-in sheet for a meeting fills its date, time with zone, number and name", async () => {
+		const m = agendaMeetingOf(
+			meetingOf({ localDate: "2026-12-12", title: "QA vision meeting", visionNumber: 3 }),
+			2026,
+		);
+		const r = await renderTemplatePdf({ id: "guest-sign-in-sheet" }, { church_name: CHURCH }, undefined, m);
+		const all = lines(r);
+		for (const s of ["Sat Dec 12 · 6:30 PM CST", "3", "QA vision meeting"]) assert.ok(all.includes(s), s);
+		for (const box of ["meeting_date", "meeting_number"]) assert.equal(names(r).includes(box), false, box);
+		const blank = await renderTemplatePdf({ id: "guest-sign-in-sheet" }, { church_name: CHURCH });
+		assert.ok(
+			names(blank).includes("meeting_date") && names(blank).includes("meeting_number"),
+			"write-in without a meeting",
+		);
+		assert.equal(lines(blank).includes("QA vision meeting"), false);
+	});
+
+	test("AC:DOC-014 AC:CASE-DOC-014 the checklists print a readable launch date and never an ISO date", async () => {
+		const { templates } = await library();
+		const template = templates.find((t) => t.id === "launch-sunday-checklists")!;
+		const merged = resolveMerge(
+			template,
+			{ churchName: CHURCH, pastorName: null, launchDate: printedDate("2027-01-12", 2026) },
+			{},
+		);
+		assert.ok(merged.ok);
+		const launch = merged.ok ? merged.fields.find((f) => f.key === "launch_date")?.value : null;
+		assert.equal(launch, "Tue Jan 12, 2027");
+		const r = await renderTemplatePdf(
+			{ id: "launch-sunday-checklists" },
+			{ church_name: CHURCH, launch_date: launch! },
+		);
+		const text = lines(r).join(" ");
+		assert.ok(text.includes("Launch Sunday  ·  Tue Jan 12, 2027"), "subtitle");
+		assert.equal(text.split("Tue Jan 12, 2027").length - 1, 3, "subtitle and both footers");
+		assert.equal(ISO_DATE.test(text), false);
 	});
 });

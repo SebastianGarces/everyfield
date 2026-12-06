@@ -111,6 +111,10 @@ export function documentsCases(t: Tenancy, who: TenancyOwner) {
 			refused: "invalid_subject",
 			control: (value) => assert.deepEqual([value.templateId, value.artifact.length > 0], [AGENDA, true]),
 		}),
+		r("meetingChoices", () => documentsReader.meetingChoices(db, who.actor, { templateId: AGENDA }), {
+			check: (value) => assert.equal(value.meetings.some((m) => m.id === a.vision), false),
+			control: (value) => assert.ok(value.meetings.some((m) => m.id === a.vision)),
+		}),
 
 		w("download", () => docs.download(db, who.actor, { documentId: a.generated }, storage), {
 			refused: "unavailable",

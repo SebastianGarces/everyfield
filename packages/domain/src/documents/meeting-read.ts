@@ -11,6 +11,7 @@ const meetingRead = z.object({
 	visionNumber: z.number().int().nullable(),
 	localDate: z.string(),
 	localTime: z.string(),
+	zone: z.string(),
 	venueName: z.string().nullable(),
 	venueAddress: z.string().nullable(),
 	agenda: z.array(z.object({ title: z.string(), minutes: z.number().int() })),
@@ -31,7 +32,7 @@ const listed = (plantId: string) =>
 export function meetingFactsSql(plantId: string, meetingId: string): SQL {
 	return sql`SELECT jsonb_build_object(
 		'type', m.type, 'title', m.title, 'visionNumber', m.vision_number,
-		'localDate', m.local_date::text, 'localTime', to_char(m.local_time, 'HH24:MI'),
+		'localDate', m.local_date::text, 'localTime', to_char(m.local_time, 'HH24:MI'), 'zone', m.timezone,
 		'venueName', m.venue_name, 'venueAddress', m.venue_address, 'agenda', m.agenda,
 		'leadership', coalesce(t.template_key='leadership', false),
 		'attendeeTotal', (SELECT count(*) ${listed(plantId)}),
@@ -43,6 +44,33 @@ export function meetingFactsSql(plantId: string, meetingId: string): SQL {
 					WHERE tt.person_id=pe.id AND tt.plant_id=${plantId}::uuid AND tt.ended_on IS NULL) END AS role
 				${listed(plantId)} ORDER BY pe.display_name, pe.id LIMIT ${ATTENDEE_CAP}::int) x)
 	) AS facts ${liveMeeting(plantId, meetingId)}`;
+}
+
+export const MEETING_CHOICES_MAX = 60;
+const meetingChoice = meetingRead
+	.pick({ type: true, title: true, visionNumber: true, localDate: true, localTime: true, zone: true, leadership: true })
+	.extend({ id: z.string(), upcoming: z.boolean() });
+export type MeetingChoice = z.infer<typeof meetingChoice>;
+
+export async function readMeetingChoices(db: Reader, viewer: PlantViewer): Promise<MeetingChoice[] | null> {
+	const found = await db.execute(sql`SELECT a.access_live, k.choices
+		FROM (SELECT ${liveRead(viewer.access, false)} AND EXISTS(SELECT FROM live_session(${viewer.access.session}::uuid) s
+			WHERE s.registration_state='active' AND s.account_id=${viewer.accountId}::uuid) AS access_live) a
+		LEFT JOIN LATERAL (SELECT coalesce(jsonb_agg(jsonb_build_object(
+				'id', x.id, 'type', x.type, 'title', x.title, 'visionNumber', x.vision_number,
+				'localDate', x.local_date::text, 'localTime', to_char(x.local_time, 'HH24:MI'), 'zone', x.timezone,
+				'leadership', x.leadership, 'upcoming', x.upcoming)
+				ORDER BY x.upcoming DESC, CASE WHEN x.upcoming THEN x.starts_at END, x.starts_at DESC, x.id), '[]'::jsonb) AS choices
+			FROM (SELECT m.id, m.type, m.title, m.vision_number, m.local_date, m.local_time, m.timezone, m.starts_at,
+					coalesce(t.template_key='leadership', false) AS leadership, m.starts_at >= now() AS upcoming
+				FROM meeting m LEFT JOIN team t ON t.id=m.team_id AND t.plant_id=m.plant_id AND t.archived_at IS NULL
+				WHERE m.plant_id=${viewer.plantId}::uuid AND m.retired_at IS NULL AND m.status<>'cancelled'
+					AND (m.type='vision_meeting' OR (m.type='team_meeting' AND t.template_key='leadership'))
+				ORDER BY m.starts_at >= now() DESC, CASE WHEN m.starts_at >= now() THEN m.starts_at END, m.starts_at DESC, m.id
+				LIMIT ${MEETING_CHOICES_MAX}::int) x) k ON a.access_live`);
+	const row = found.rows[0] as { access_live?: unknown; choices?: unknown } | undefined;
+	if (!row || row.access_live !== true) return null;
+	return z.array(meetingChoice).parse(row.choices);
 }
 
 export function parseMeeting(value: unknown): MeetingRead | null {

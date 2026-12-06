@@ -44,6 +44,9 @@
 	"GET /meetings/[meetingId]/agenda": {
 		"limit": 2
 	},
+	"GET /meetings/[meetingId]/sign-in": {
+		"limit": 2
+	},
 	"GET /ministries": {
 		"limit": 2
 	},

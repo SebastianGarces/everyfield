@@ -41,7 +41,22 @@ export type DocumentsQuery = {
 	phase: number | null;
 	q: string;
 	format: Format | null;
+	meeting: string | null;
 };
+
+export type MeetingChoice = { id: string; title: string; when: string; upcoming: boolean };
+export type MeetingChoices = { applies: boolean; noun: string; meetings: MeetingChoice[]; defaultId: string | null };
+export const NO_MEETING = "none";
+const MEETING_FIELDS = new Set(["meeting_date", "meeting_number"]);
+
+export function pickedMeeting(choices: MeetingChoices | null, pick: string | null): string | null {
+	if (!choices?.applies || pick === NO_MEETING) return null;
+	return choices.meetings.some((meeting) => meeting.id === pick) ? pick : choices.defaultId;
+}
+
+export function formFields(template: Template, meetingId: string | null) {
+	return meetingId ? template.mergeFields.filter((field) => !MEETING_FIELDS.has(field.key)) : template.mergeFields;
+}
 
 export const CATEGORIES: { value: CategoryFilter; label: string }[] = [
 	{ value: "all", label: "All" },
@@ -111,6 +126,7 @@ export function parseQuery(params: Pick<URLSearchParams, "get">): DocumentsQuery
 		phase,
 		q: (params.get("q") ?? "").slice(0, 80),
 		format: format && isFormat(format) ? format : null,
+		meeting: params.get("meeting")?.trim().slice(0, 80) || null,
 	};
 }
 
@@ -122,6 +138,7 @@ export function queryHref(pathname: string, query: DocumentsQuery) {
 	if (query.phase !== null) params.set("phase", String(query.phase));
 	if (query.q) params.set("q", query.q);
 	if (query.format) params.set("format", query.format);
+	if (query.meeting) params.set("meeting", query.meeting);
 	const search = params.toString();
 	return search ? `${pathname}?${search}` : pathname;
 }
@@ -162,9 +179,14 @@ export function draftsFrom(resolved: Resolved | null) {
 	return drafts;
 }
 
-export function overridesOf(template: Template, drafts: Record<string, string>, resolved: Resolved | null) {
+export function overridesOf(
+	template: Template,
+	drafts: Record<string, string>,
+	resolved: Resolved | null,
+	meetingId: string | null = null,
+) {
 	const overrides: Record<string, string> = {};
-	for (const field of template.mergeFields) {
+	for (const field of formFields(template, meetingId)) {
 		const value = (drafts[field.key] ?? "").trim();
 		if (!value) continue;
 		const known =
@@ -269,6 +291,8 @@ export function renderKey(input: {
 	format: Format;
 	overrides: Record<string, string>;
 	church: Record<string, string>;
+	meetingId?: string | null;
 }) {
-	return JSON.stringify([input.templateId, input.version, input.format, sorted(input.overrides), sorted(input.church)]);
+	const base = [input.templateId, input.version, input.format, sorted(input.overrides), sorted(input.church)];
+	return JSON.stringify(input.meetingId ? [...base, input.meetingId] : base);
 }

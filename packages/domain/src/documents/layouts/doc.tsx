@@ -21,6 +21,7 @@ import { attrsOf, columnWidths, computeTable, formatNumber, pageBox, tileBox } f
 import type { ReactNode } from "react";
 import { Cell, Fixed, H1, H2, H3, Page, PageBreak, Row, Svg, Table, Text, View } from "@formepdf/react";
 import type { Style } from "@formepdf/react";
+import type { AgendaMeeting } from "../agenda-meeting.ts";
 import { MIN_BODY, MIN_NONTEXT, textOn } from "../contrast.ts";
 import { listValues, SLOT_BLANK_NOTE } from "../doc-values.ts";
 import { FONT, SIZE, SP, tokenColor, type Palette } from "../theme.ts";
@@ -456,13 +457,20 @@ function image(r: R, node: ImageNode, key: number) {
 
 const writeInHeight = (node: WriteInNode) => (attrsOf(node).kind === "signature" ? 24 : 17);
 
+const MEETING_WRITE_IN: Record<string, (m: AgendaMeeting) => string | null> = {
+	meeting_date: (m) => m.when,
+	meeting_number: (m) => m.number,
+	meeting_name: (m) => m.title,
+};
+
 function writeIn(r: R, node: WriteInNode, key: number) {
 	const a = attrsOf(node);
 	const width = a.width > 0 ? Math.min(a.width, r.width) : r.width;
 	const height = r.fieldHeight ?? writeInHeight(node);
+	const value = r.meeting ? (MEETING_WRITE_IN[a.key]?.(r.meeting) ?? undefined) : undefined;
 	return (
 		<View key={key} style={{ marginBottom: space(r, SP[2]) }}>
-			{Field(r, a.label, width, height, { name: name(r, a.key), bg: r.bg })}
+			{Field(r, a.label, width, height, { name: name(r, a.key), bg: r.bg, value })}
 		</View>
 	);
 }

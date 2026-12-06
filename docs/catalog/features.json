@@ -4797,7 +4797,7 @@
     "id": "DOC-006",
     "title": "Guest Sign-in Sheet",
     "module": "documents",
-    "behavior": "Guest Sign-in Sheet \u2014 PDF; letter-size real name/contact/inviter, church required, meeting date and number written in by hand.",
+    "behavior": "Guest Sign-in Sheet \u2014 PDF; letter-size real name/contact/inviter, church required. Printed for a meeting (from its meeting page, or picked on Documents) it fills in the meeting's name, its date and start time in church time with the zone, and its vision number; printed without a meeting, the date and number stay write-in boxes.",
     "spec_file": "docs/product/knowledge-documents.md#generated-documents-and-templates",
     "requirement_ids": [
       "REQ-DOC-006"

@@ -25,6 +25,7 @@ export async function DocumentsPage({ searchParams }: { searchParams: Search }) 
 			templates={loaded.templates}
 			version={loaded.version}
 			context={loaded.context}
+			meetings={loaded.meetings}
 			canPreview={loaded.canPreview}
 			canEdit={canEditDocuments(authority)}
 			canStore={canStoreDocuments()}

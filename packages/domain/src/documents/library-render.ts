@@ -80,6 +80,32 @@ export async function libraryDoc(
 	return fillStatementSlots(await forkTemplate(template, { id: template.id, data }), statement);
 }
 
+const hasMeetingDate = (nodes: readonly BlockNode[]) =>
+	nodes.some((node) => node.type === "writeIn" && node.attrs?.key === "meeting_date");
+
+function forMeeting(doc: DocDocument, meeting: AgendaMeeting | undefined): DocDocument {
+	if (!meeting) return doc;
+	let named = false;
+	const walk = (nodes: readonly BlockNode[]): BlockNode[] =>
+		nodes.map((node): BlockNode => {
+			if (node.type === "paragraph" && node.attrs?.style === "kicker")
+				return { ...node, content: [{ type: "text", text: meeting.kind }] };
+			if (node.type === "box") return { ...node, content: walk(node.content ?? []) };
+			if (node.type !== "columns") return node;
+			const columns = node.content.map((col) => ({ ...col, content: walk(col.content ?? []) }));
+			if (named || !columns.some((col) => hasMeetingDate(col.content))) return { ...node, content: columns };
+			const empty = columns.findIndex((col) => col.content.length === 0);
+			if (empty < 0) return { ...node, content: columns };
+			named = true;
+			const name: BlockNode = {
+				type: "writeIn",
+				attrs: { label: "Meeting", key: "meeting_name", kind: "text", width: 0 },
+			};
+			return { ...node, content: columns.map((col, i) => (i === empty ? { ...col, content: [name] } : col)) };
+		});
+	return { ...doc, body: { ...doc.body, content: walk(doc.body.content ?? []) } };
+}
+
 async function rendering<T>(render: () => Promise<T>): Promise<T> {
 	try {
 		return await render();
@@ -92,8 +118,11 @@ async function rendering<T>(render: () => Promise<T>): Promise<T> {
 const unsafeMeeting = (m: AgendaMeeting) =>
 	[
 		m.title,
+		m.kind,
 		m.date,
 		m.time,
+		m.when,
+		m.number ?? "",
 		m.place ?? "",
 		...m.sections.map((s) => s.title),
 		...m.attendees.flatMap((a) => [a.name, a.role ?? ""]),
@@ -117,7 +146,9 @@ export async function renderTemplatePdf(
 	const file = docTemplateById(template.id);
 	if (file) {
 		if (libraryFormat(file) !== "pdf") throw new RenderFailed();
-		return rendering(async () => renderDocPdf(await libraryDoc(file, values, theme, statement), theme));
+		return rendering(async () =>
+			renderDocPdf(forMeeting(await libraryDoc(file, values, theme, statement), meeting), theme, meeting),
+		);
 	}
 	const entry = entryFor(template.id);
 	if (entry?.format !== "pdf") throw new RenderFailed();

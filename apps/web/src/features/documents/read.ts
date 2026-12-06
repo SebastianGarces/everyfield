@@ -7,10 +7,10 @@ import "server-only";
 import { z } from "zod";
 import { defineReads } from "../../server/platform/reads.ts";
 import { refusedWith } from "./church/refusal.ts";
-import type { CopySource, OwnedView, Resolved, SavedFile } from "./model.ts";
+import type { CopySource, MeetingChoices, OwnedView, Resolved, SavedFile } from "./model.ts";
 import { presentOwned, presentSaved, refused, runAs, storageMissing, type DocumentOutcome } from "./outcome.ts";
 import { transient } from "../../server/platform/transient.ts";
-import { mineOf } from "./server.ts";
+import { meetingsOf, mineOf } from "./server.ts";
 import { lost, type Lost } from "@everyfield/contracts/common";
 
 export type CompareResult =
@@ -40,6 +40,11 @@ export const GET = defineReads(
 						},
 					};
 				}),
+		),
+		meetings: get(
+			z.strictObject({ templateId: z.string() }),
+			({ actor }, input): Promise<DocumentOutcome<MeetingChoices>> =>
+				runAs(actor, (db, a) => meetingsOf(db, a, input.templateId)),
 		),
 		saved: get(z.undefined(), ({ actor }): Promise<DocumentOutcome<SavedFile[]>> =>
 			runAs(actor, async (db, a) => {

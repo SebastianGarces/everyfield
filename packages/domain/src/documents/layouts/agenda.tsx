@@ -57,8 +57,8 @@ export function agendaDocument(ctx: Ctx, spec: AgendaSpec) {
 					Cellfield(`notes_${i + 1}`, 188, 15),
 				])
 			: Array.from({ length: BLANK_RUN_ROWS }, (_, i) => [
-					Cellfield(`time_${i + 1}`, 82, 15),
-					Cellfield(`segment_${i + 1}`, 126, 15),
+					Cellfield(`time_${i + 1}`, 110, 15),
+					Cellfield(`segment_${i + 1}`, 98, 15),
 					Cellfield(`lead_${i + 1}`, 72, 15),
 					Cellfield(`notes_${i + 1}`, 188, 15),
 				]);
@@ -127,10 +127,10 @@ export function agendaDocument(ctx: Ctx, spec: AgendaSpec) {
 					marginBottom: SP[4],
 				}}
 			>
-				{metaField("Date", "meeting_date", 100, ctx.values.meeting_date ?? meeting?.date)}
-				{metaField("Time", "meeting_time", 62, meeting?.time)}
-				{metaField("Place", "meeting_place", 170, meeting?.place ?? undefined)}
-				{metaField("Facilitator", "facilitator", 154, spec.facilitatorFromPastor ? ctx.values.pastor_name : undefined)}
+				{metaField("Date", "meeting_date", 112, ctx.values.meeting_date ?? meeting?.date)}
+				{metaField("Time", "meeting_time", 80, meeting?.time)}
+				{metaField("Place", "meeting_place", 150, meeting?.place ?? undefined)}
+				{metaField("Facilitator", "facilitator", 134, spec.facilitatorFromPastor ? ctx.values.pastor_name : undefined)}
 			</View>
 			{SectionHead(
 				ctx,
@@ -142,8 +142,8 @@ export function agendaDocument(ctx: Ctx, spec: AgendaSpec) {
 			{DataTable(
 				ctx,
 				[
-					{ label: "Time", w: 96 },
-					{ label: "Segment", w: 140 },
+					{ label: "Time", w: 124 },
+					{ label: "Segment", w: 112 },
 					{ label: "Lead", w: 84 },
 					{ label: "Notes", w: "auto" },
 				],

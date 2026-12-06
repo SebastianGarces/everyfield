@@ -474,6 +474,7 @@ try {
 			owner.cookie,
 		],
 		["GET /meetings/[meetingId]/agenda:leadership team meeting", `/meetings/${boardMeeting}/agenda`, owner.cookie],
+		["GET /meetings/[meetingId]/sign-in", `/meetings/${visionMeeting}/sign-in`, owner.cookie],
 		["GET /settings", "/settings", owner.cookie],
 		["GET /settings/brand", "/settings/brand", owner.cookie],
 		["GET /settings/sharing", "/settings/sharing", resident.cookie],
