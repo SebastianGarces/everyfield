@@ -88,6 +88,7 @@ export async function PersonPage({
 						: lost
 			}
 			linked={link?.status === "ok" && link.value.status === "linked"}
+			accountOwned={loaded.value.accountOwned}
 			isYou={viewer.ownPersonId === person.id}
 			survivor={
 				survivor?.status === "ok" && survivor.value.status === "available"
@@ -101,6 +102,7 @@ export async function PersonPage({
 			followedMerge={followed}
 			records={loaded.value.records}
 			ministries={loaded.value.ministries}
+			training={loaded.value.training}
 			followUps={loaded.value.followUps}
 			photosEnabled={privateStorage() !== null}
 			documentsEnabled={privateStorage() !== null}

@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { tenantId } from "../../../../packages/contracts/src/common/index.ts";
 import { RequestActor, type WriteTx } from "../../../../packages/domain/src/access/session.ts";
-import { peopleMerge, peopleUnmerge, peopleWriter } from "../../../../packages/domain/src/people/index.ts";
+import {
+	PeopleReadContext,
+	peopleMerge,
+	peopleUnmerge,
+	peopleWriter,
+	readPersonPage,
+} from "../../../../packages/domain/src/people/index.ts";
 import {
 	createAttendanceWriter,
 	attendanceReader,
@@ -2108,4 +2114,38 @@ test("AC:SME53-002 coverage counts each assigned person and program once, and on
 	assert.deepEqual([seen.value, seen.added], [[1, 2, 0.5], NOTHING]);
 	await saveRoster(course.id, []);
 	assert.deepEqual(await rates(), [0, 0, null], "an emptied list is unknown, not complete");
+});
+
+test("AC:TARGET-PPL-021 the person page lists each current ministry's training with its status, and nothing for someone on no ministry", async () => {
+	const greeters = await makeTeam("Greeters for the person page");
+	const elsewhere = await makeTeam("A ministry they are not on");
+	const pat = await person("Pat Greeter"),
+		lone = await person("Lone Visitor");
+	await assign(await makeRole(greeters.id, "Door greeter"), greeters.id, pat);
+	const basics = await program("Greeter basics", { teamId: greeters.id });
+	const safety = await program("Greeter safety", { teamId: greeters.id });
+	await program("Greeter extras", { teamId: greeters.id, required: false });
+	const church = await program("Person page child safety", { teamId: null });
+	await program("Not their ministry", { teamId: elsewhere.id });
+	for (const id of [basics.id, safety.id, church.id]) await saveRoster(id, [pat]);
+	ok(await run(trainingWriter.attestCompletion, await attestation(basics.id, pat), 2));
+	const page = async (personId: string, who = 0) => {
+		const read = new PeopleReadContext(await viewer(who));
+		const loaded = ok(await readPersonPage(db, read, { personId }, 1, { fields: true }));
+		return {
+			teams: loaded.ministries?.filter((m) => m.active).map((m) => m.teamName),
+			training: loaded.training?.map((t) => [t.name, t.teamId, t.status]),
+		};
+	};
+	assert.deepEqual(await page(pat), {
+		teams: ["Greeters for the person page"],
+		training: [
+			["Greeter basics", greeters.id, "complete"],
+			["Greeter extras", greeters.id, "not_complete"],
+			["Greeter safety", greeters.id, "due"],
+			["Person page child safety", null, "due"],
+		],
+	});
+	assert.deepEqual(await page(lone), { teams: [], training: [] });
+	assert.equal((await page(pat, 1)).training, undefined, "a Member does not see training status");
 });

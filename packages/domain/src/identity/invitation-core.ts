@@ -208,11 +208,17 @@ export async function workspace(tx: WriteTx, id: string) {
 	if (!(await liveOwner(tx, selected))) deny("invitation_unavailable");
 	return { selected, name: r.organizationName ?? r.plantName, zone: r.organizationZone ?? r.plantZone };
 }
-export const expires = (i: Pick<Invitation, "created_at">) => new Date(i.created_at.getTime() + 30 * 86400000);
+const DAYS_OPEN = 30;
+const sentFrom = (i: Pick<Invitation, "purpose" | "created_at" | "resent_at">) =>
+	i.purpose === "residency_link" ? (i.resent_at ?? i.created_at) : i.created_at;
+export const expires = (i: Pick<Invitation, "purpose" | "created_at" | "resent_at">) =>
+	new Date(sentFrom(i).getTime() + DAYS_OPEN * 86400000);
+export const sentFromSql = (row: SQL) =>
+	sql`(CASE WHEN ${row}.purpose='residency_link' THEN coalesce(${row}.resent_at,${row}.created_at) ELSE ${row}.created_at END)`;
 export type InvitationEvent = (typeof invitationMachine.events)[number];
 export type InvitationState = (typeof invitationMachine.states)[number];
 export const subjectOf = (
-	i: Pick<Invitation, "purpose" | "created_at">,
+	i: Pick<Invitation, "purpose" | "created_at" | "resent_at">,
 	tenant: InvitationSubject["tenant"],
 	at: Date,
 ): InvitationSubject => ({ purpose: i.purpose, tenant, fresh: expires(i) > at });
