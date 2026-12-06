@@ -126,14 +126,14 @@ function PreviewList({ preview, oldZone }: { preview: PlantTimezonePreview; oldZ
 	const kept = (kind: PlantTimezonePreview["kept"][number]["kind"]) =>
 		preview.kept.filter((k) => k.kind === kind).map((k) => ({ id: k.id, before: k.at, after: k.at }));
 	const groups = [
-		{ title: "Meetings", rows: [...preview.meetings, ...kept("meeting")] },
+		{ title: "Meetings", rows: kept("meeting") },
 		{ title: "Scheduled messages", rows: kept("message") },
 		{ title: "Tasks and follow-ups", rows: kept("task") },
 		{ title: "Repeating tasks", rows: preview.tasks },
 		{ title: "Digests", rows: preview.digests },
 		{ title: "Reminders", rows: preview.reminders },
 	];
-	const moved = preview.meetings.length + preview.tasks.length + preview.digests.length + preview.reminders.length;
+	const moved = preview.tasks.length + preview.digests.length + preview.reminders.length;
 	const summary =
 		moved + preview.kept.length === 0
 			? "No future meetings, messages, tasks, digests or reminders change."
