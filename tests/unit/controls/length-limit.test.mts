@@ -123,7 +123,7 @@ test("a limited Input keeps its row sizing on the outer element and its look on 
 	});
 	const box = control(view).parentNode;
 	const outer = box?.parentNode;
-	const classes = (node: typeof outer) => (node?.getAttribute("class") ?? "").split(" ");
+	const classes = (node: { getAttribute(name: string): string | null } | null | undefined) => (node?.getAttribute("class") ?? "").split(" ");
 	assert.ok(classes(outer).includes("flex-1") && classes(outer).includes("min-w-[180px]"));
 	assert.ok(outer?.childNodes.includes(line(view)));
 	assert.ok(classes(box).includes("h-9") && classes(box).includes("rounded-sm"));
