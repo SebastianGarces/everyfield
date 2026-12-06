@@ -1,7 +1,7 @@
 "use client";
 
 import { counted, lost } from "@everyfield/contracts/common";
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import { InformationCircleIcon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import type * as people from "@everyfield/contracts/people";
 import {
 	Button,
@@ -13,6 +13,9 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	InlineAlert,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 } from "@everyfield/ui/controls";
 import { PersonCard, PipelineColumn, StageChip, StatusBadge } from "@everyfield/ui/display";
 import { useViewerNow } from "@everyfield/ui/foundations";
@@ -89,6 +92,9 @@ export function PipelineBoard({
 
 	return (
 		<>
+			<div className="mb-2 flex justify-end">
+				<WarningsHelp thresholds={pipeline.inactivity} />
+			</div>
 			<div
 				role="region"
 				aria-label="Pipeline"
@@ -335,18 +341,69 @@ function CardBadges({ card }: { card: CardData }) {
 			) : null}
 			{quiet !== "none" ? (
 				<StatusBadge status={quiet === "alert" ? "risk" : "attention"} size="sm">
-					<QuietFor since={card.inactivity.lastActivityAt} />
+					<NoActivityFor since={card.inactivity.lastActivityAt} />
 				</StatusBadge>
 			) : null}
 		</span>
 	);
 }
 
-function QuietFor({ since }: { since: string }) {
+function NoActivityFor({ since }: { since: string }) {
 	const now = useViewerNow();
-	if (now === null) return "Quiet";
+	if (now === null) return "No activity";
 	const days = Math.max(1, Math.floor((now - Date.parse(since)) / 86_400_000));
-	return `Quiet ${counted(days, "day")}`;
+	return `No activity for ${counted(days, "day")}`;
+}
+
+function WarningsHelp({ thresholds }: { thresholds: Pipeline["inactivity"] }) {
+	return (
+		<Popover>
+			<PopoverTrigger asChild>
+				<Button variant="ghost" size="sm" icon={InformationCircleIcon}>
+					How warnings work
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent label="How warnings work" align="end" className="w-[340px] p-3">
+				<dl className="flex flex-col gap-3 text-sm text-ink-2">
+					<div className="flex flex-col gap-1">
+						<dt>
+							<StatusBadge status="attention" size="sm">
+								No activity
+							</StatusBadge>
+						</dt>
+						<dd>No note, contact or change on the person for more than {counted(thresholds.warningDays, "day")}.</dd>
+					</div>
+					<div className="flex flex-col gap-1">
+						<dt>
+							<StatusBadge status="risk" size="sm">
+								No activity
+							</StatusBadge>
+						</dt>
+						<dd>The same, for more than {counted(thresholds.alertDays, "day")}.</dd>
+					</div>
+					<div className="flex flex-col gap-1">
+						<dt>
+							<StatusBadge status="risk" size="sm">
+								Overdue
+							</StatusBadge>
+						</dt>
+						<dd>A follow-up task whose due date has passed in the church&rsquo;s time zone.</dd>
+					</div>
+					<div className="flex flex-col gap-1">
+						<dt>
+							<StatusBadge status="attention" size="sm">
+								No due date
+							</StatusBadge>
+						</dt>
+						<dd>A follow-up task with no due date.</dd>
+					</div>
+				</dl>
+				<p className="mt-3 border-t border-line pt-3 text-sm text-ink-2">
+					Owners and Admins change these days in Settings, Church.
+				</p>
+			</PopoverContent>
+		</Popover>
+	);
 }
 
 function MoveMenu({

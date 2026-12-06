@@ -18,7 +18,8 @@ flowchart LR
   s0 --- s0_b0["search<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["add-person<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["pipeline<br/>tests + cases + browser behavior"]
-  s0 --- s0_b3["export<br/>tests + cases + browser presence"]
+  s0 --- s0_b3["pipeline-warnings<br/>tests + cases + browser behavior"]
+  s0 --- s0_b4["export<br/>tests + cases + browser presence"]
   s1["people.person<br/>/people/[personId]"]
   s0 -- "link #quot;Maria Santos#quot;" --> s1
   s1_link1 --> s1
@@ -160,6 +161,25 @@ agent-browser wait --load networkidle
 agent-browser wait --url "**/people?view=pipeline"
 agent-browser find role region text --name "Prospect"
 agent-browser find role region text --name "Core group"
+```
+
+#### people.list#pipeline-warnings
+
+A pipeline card warns when its person has had no activity for more than the church's warning days, and in the risk tone past its alert days. How warnings work explains both, with the days from Settings, and what overdue means.
+
+- Operations: people.getPipelineData
+- Catalog: PPL-007
+- Cases: TARGET-PPL-007
+- Test: `tests/integration/followups/followups.test.mts`: `AC:TARGET-PPL-007 INV-inactivity: a card warns after the church's inactivity days without activity; new activity clears it`
+- Test: `tests/integration/followups/followups.test.mts`: `AC:TARGET-PPL-007 INV-inactivity: the pipeline's warning levels and shown days follow the church's saved inactivity days`
+- Browser, behavior proof (acts and checks the result), from state populated:
+
+```bash
+agent-browser find role radio click --name "Pipeline" --exact
+agent-browser wait --load networkidle
+agent-browser find role button click --name "How warnings work" --exact
+agent-browser wait --load networkidle
+agent-browser find role dialog text --name "How warnings work" --exact
 ```
 
 #### people.list#export

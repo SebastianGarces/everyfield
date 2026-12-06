@@ -295,9 +295,12 @@ export const peopleReader: PeopleReader<Tx> = {
 			const stages = columns.flatMap((column) =>
 				input.stages.length ? input.stages.filter((s) => columnStages(column).includes(s)) : columnStages(column),
 			);
-			const saved = await tx.execute(sql`SELECT g.allowed,pc.column_name AS column,pc.revision::text AS revision
- FROM (SELECT ${gate} AS allowed) g LEFT JOIN people_column pc ON g.allowed AND pc.plant_id=${ctx.selected.id}::uuid`);
+			const saved =
+				await tx.execute(sql`SELECT g.allowed,p.warning_days,p.alert_days,pc.column_name AS column,pc.revision::text AS revision
+ FROM (SELECT ${gate} AS allowed) g LEFT JOIN plant p ON g.allowed AND p.id=${ctx.selected.id}::uuid
+ LEFT JOIN people_column pc ON g.allowed AND pc.plant_id=${ctx.selected.id}::uuid`);
 			if (saved.rows[0]?.allowed !== true) deny("unavailable");
+			const thresholds = z.object({ warning_days: z.int(), alert_days: z.int() }).parse(saved.rows[0]);
 			const revisions = z
 				.array(z.object({ column: z.string().nullable(), revision: z.string().nullable() }))
 				.parse(saved.rows)
@@ -417,6 +420,7 @@ export const peopleReader: PeopleReader<Tx> = {
 						};
 					}),
 				})),
+				inactivity: { warningDays: thresholds.warning_days, alertDays: thresholds.alert_days },
 				completeness: groups.some((g) => g.next) ? "partial" : "complete",
 			});
 		});
