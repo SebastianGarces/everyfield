@@ -402,7 +402,7 @@ r AS (SELECT r.*,x.timezone FROM assessment_run r JOIN x ON x.id=r.plant_id WHER
 SELECT (SELECT ok FROM gate) AS ok,(SELECT coalesce(json_agg(json_build_object('runId',r.id,'asOf',${iso("r.as_of")},
 	'measuredOn',coalesce(r.facts->>'today',(r.as_of AT TIME ZONE r.timezone)::date::text),'phase',r.phase,
 	'formulaVersion',r.formula_version,'followUps',CASE WHEN jsonb_typeof(r.facts->'followUps')='object'
-		THEN r.facts->'followUps' END,'cells',${trendCellsSql("r")}) ORDER BY r.available_at DESC,r.id DESC),'[]'::json) FROM r) AS runs`);
+		THEN r.facts->'followUps' END,'cells',${trendCellsSql("r")},'alerts',r.alerts) ORDER BY r.available_at DESC,r.id DESC),'[]'::json) FROM r) AS runs`);
 				const r = z
 					.object({
 						ok: z.boolean(),
@@ -415,16 +415,18 @@ SELECT (SELECT ok FROM gate) AS ok,(SELECT coalesce(json_agg(json_build_object('
 								formulaVersion: z.string(),
 								followUps: followUpsCell,
 								cells: trendCells,
+								alerts: z.array(c.trendAlert).nullable(),
 							}),
 						),
 					})
 					.parse(rows[0]);
 				if (!r.ok) deny("access_denied");
 				return c.assessmentHistory.parse({
-					runs: r.runs.map(({ cells, followUps, ...run }) => ({
+					runs: r.runs.map(({ cells, followUps, alerts, ...run }) => ({
 						...run,
 						values: trendOf(cells),
 						rates: ratesOf(followUps),
+						alerts: alerts ? { state: "recorded", alerts } : { state: "not_recorded" },
 					})),
 				});
 			});

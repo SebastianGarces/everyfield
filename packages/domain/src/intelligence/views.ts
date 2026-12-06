@@ -240,6 +240,16 @@ const OBSERVED: Record<c.LensKey, (f: c.PlantFacts) => Observed> = {
 };
 const SEVERITY_RANK = { high: 0, medium: 1 } as const;
 
+export type DerivedAlert = Pick<c.TrendAlert, "family" | "severity" | "evidence">;
+export function alertsOf(facts: unknown): DerivedAlert[] | null {
+	const { facts: f, entries } = catalogOf(facts);
+	if (!f) return null;
+	return c.ALERT_FAMILIES.flatMap((family) => {
+		const severity = OBSERVED[family](f);
+		return severity ? [{ family, severity, evidence: evidenceOf(entries, c.ALERT_EVIDENCE[family]) }] : [];
+	}).sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+}
+
 function drilldownOf(facts: unknown, cited: ReadonlySet<c.LensKey>): c.DrilldownItem[] {
 	const { facts: f, entries } = catalogOf(facts);
 	if (!f) return [];
