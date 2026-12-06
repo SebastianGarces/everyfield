@@ -150,7 +150,7 @@ After the first week, an optional prompt can be dismissed for this person in eve
 
 #### overview.home#up-next
 
-Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry. Saved for later opens to read and add.
+Up next lists released steps with their reason and article, steps for a Plant Intelligence lens at Attention or Watch first, linking that lens; Add (its toast offers Undo and View), Later and Not for us answer one, a phase-ready card links the Journey page and Ask Evry about these steps opens Evry. Saved for later opens to read and add.
 
 - Operations: tasks.readUpNext, tasks.answerUpNext, tasks.dismissPhaseReady
 - Catalog: TSK-010
