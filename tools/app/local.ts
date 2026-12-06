@@ -173,6 +173,7 @@ function appEnv(app: LocalApp, secrets: Secrets, repo: Repo): Record<string, str
 		NOTIFICATION_OPT_OUT_KEYS: secrets.optOutKey,
 		EVRY_SCRIPTED_MODEL: "1",
 		EVERYFIELD_STAFF_EMAILS: QA_LOGINS.triage,
+		VERCEL: "1",
 		CRON_SECRET: secrets.cronSecret,
 		AWS_BUCKET_NAME: `app-${repo.name}`,
 		AWS_ACCESS_KEY_ID: bucketKeys(repo, secrets).accessKey,
