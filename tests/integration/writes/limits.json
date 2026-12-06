@@ -2440,9 +2440,8 @@
 		"limit": 1
 	},
 	"settings.cancelOrganizationDeletion": {
-		"limit": 8,
+		"limit": 6,
 		"retry": 4,
-		"reason": "Mirrors settings.cancelWorkspaceDeletion for an organization (T-863): the restricted proof checked in its own transaction, the savepoint and its release, one locked read of the proof, requester, organization, pending witness and owner seat, one read of each open seat's contact, then the witness write with the cancel notices. Its largest first run: 2 transaction, 2 locked read, 1 read, 1 write.",
 		"reads": "2 reads in a row (the restricted proof read, then each open seat's contact): the contacts are read only after the deletion machine in code allows the cancel, so a cancel that is already done, at a stale revision or past its deadline returns without reading every member's address. Folding the contacts into the proof read would copy the machine's guards into SQL, and the status read shares that proof read without needing any contact."
 	},
 	"settings.openOrganizationDeletion": {
