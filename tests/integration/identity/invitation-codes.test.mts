@@ -211,7 +211,8 @@ test("the team invitation list shows who joined with a code and when", async () 
 	assert.equal(used.role, "member");
 	assert.equal(used.joined.email, s.recipient.email);
 	assert.equal(used.joined.displayName, "Synthetic person");
-	assert.ok(Math.abs(Date.parse(used.joined.at) - Date.now()) < 60_000);
+	const [row] = await f.admin.select().from(t.invitation).where(eq(t.invitation.id, i.result.invitation.invitationId));
+	assert.equal(Date.parse(used.joined.at), row!.acted_at!.getTime());
 	assert.equal(
 		listed.items.some((x) => x.invitationId === i.result.invitation.invitationId),
 		false,

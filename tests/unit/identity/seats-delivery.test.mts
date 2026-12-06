@@ -20,10 +20,11 @@ const item = (id: string, revision: string, delivery: unknown) => ({
 	expiresAt: "2027-01-04T05:00:00.000Z",
 	recipientEmail: `person${id}@example.test`,
 	resendAvailableAt: "2026-12-05T05:01:00.000Z",
+	code: null,
 	delivery,
 });
 const list = (...items: unknown[]) =>
-	invitationListResult.parse({ workspace: plant, items, next: null, completeness: "complete" });
+	invitationListResult.parse({ workspace: plant, items, used: [], next: null, completeness: "complete" });
 const data = (invitations: ReturnType<typeof list>) => ({ invitations }) as unknown as SeatsData;
 
 test("each delivery state reads as its own label, and Not sent says why in plain words", () => {
