@@ -95,13 +95,13 @@ agent-browser find role radio text --name "Start a church"
 agent-browser find role radio text --name "Explore in Discovery"
 ```
 
-- **member**: heading "Setup belongs to the Owner"; button "Try again". As `member`, on the QA seed:
+- **member**: heading "Setup belongs to the Owner"; link "Go to your church". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/onboarding"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Setup belongs to the Owner" --exact
-agent-browser find role button text --name "Try again" --exact
+agent-browser find role link text --name "Go to your church" --exact
 ```
 
 - **organization**: URL `/network`; no text "Start your church". As `network`, on the QA seed:

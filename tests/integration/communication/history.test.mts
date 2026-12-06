@@ -88,6 +88,7 @@ async function mail(
 	patch: {
 		plant?: string;
 		sentHours?: number;
+		deliveredHours?: number;
 		createdHours?: number;
 		state?: string;
 		delivered?: boolean;
@@ -109,7 +110,7 @@ async function mail(
 			'payload', 'audience', ${JSON.stringify({ v: 1, sealed: "x" })}::jsonb, ${patch.state ?? "sent"}, ${addressHash},
 			clock_timestamp() - make_interval(hours => coalesce(${created}::int, 0)),
 			CASE WHEN ${hours}::int IS NULL THEN NULL ELSE clock_timestamp() - make_interval(hours => ${hours}::int) END,
-			CASE WHEN ${Boolean(patch.delivered)} THEN clock_timestamp() - make_interval(hours => coalesce(${hours}::int, 0)) END,
+			CASE WHEN ${Boolean(patch.delivered)} THEN clock_timestamp() - make_interval(hours => coalesce(${patch.deliveredHours ?? null}::int, ${hours}::int, 0)) END,
 			CASE WHEN ${Boolean(patch.opened)} THEN clock_timestamp() END,
 			CASE WHEN ${Boolean(patch.clicked)} THEN clock_timestamp() END,
 			CASE WHEN ${Boolean(patch.accepted)} THEN clock_timestamp() END`);
@@ -353,7 +354,24 @@ test("AC:CASE-COM-009 AC:CASE-COM-003 AC:CASE-COM-012 reviewed resend keeps deli
 	assert.equal(candidates.confirmedDelivery, true);
 	assert.deepEqual(candidates.eligibleNames, ["Alex"]);
 	assert.deepEqual(candidates.eligibleIds, [alex]);
-	assert.deepEqual(candidates.excludedNames, ["Casey", "Drew", "Jamie", "Pat", "Riley", "Sam"]);
+	assert.deepEqual(
+		candidates.excluded.map((left) => [left.name, left.reason]),
+		[
+			["Casey", "opened"],
+			["Drew", "not_delivered"],
+			["Jamie", "not_delivered"],
+			["Pat", "too_soon"],
+			["Riley", "no_address"],
+			["Sam", "no_address"],
+		],
+	);
+	const patSent = (
+		await rows(sql`SELECT sent_at + interval '24 hours' AS at FROM mail WHERE recipient_person_id = ${pat}`)
+	)[0]!;
+	assert.equal(
+		candidates.excluded.find((left) => left.name === "Pat")!.eligibleAt,
+		new Date(patSent.at as string).toISOString(),
+	);
 	const failedOnly = ok(await read(owner, "listResendCandidates", { communicationId: id, selection: "proven_failed" }));
 	assert.deepEqual(failedOnly.eligibleNames, ["Drew"]);
 
@@ -431,6 +449,39 @@ test("AC:CASE-COM-009 AC:CASE-COM-003 AC:CASE-COM-012 reviewed resend keeps deli
 		unchanged,
 	);
 	refused(await read(owner, "listResendCandidates", { communicationId: randomUUID() }), "not_found");
+});
+
+test("BUG-20e7130 AC:CASE-COM-009: a delivered non-opener with no sent callback gets the follow-up, an opted-out one is named", async () => {
+	const lena = await person("Lena", { email: "lena@example.test" });
+	const omar = await person("Omar", { email: "omar@example.test" });
+	const ruth = await person("Ruth", { email: "ruth@example.test" });
+	const id = await message({
+		subject: "Delivered only",
+		audience: { groups: [], teamIds: [], personIds: [lena, omar, ruth] },
+	});
+	await mail(id, lena, "lena@example.test", { state: "sent", delivered: true, deliveredHours: 30, accepted: true });
+	await mail(id, omar, "omar@example.test", { state: "sent", delivered: true, deliveredHours: 30 });
+	await mail(id, ruth, "ruth@example.test", { state: "sent", delivered: true, deliveredHours: 2 });
+	await f.admin.execute(sql`INSERT INTO person_email_opt_out (plant_id, person_id) VALUES (${plant.id}, ${omar})`);
+
+	const review = ok(await read(owner, "listResendCandidates", { communicationId: id }));
+	assert.deepEqual(review.eligibleIds, [lena]);
+	assert.deepEqual(
+		review.excluded.map((left) => [left.name, left.reason]),
+		[
+			["Omar", "opted_out"],
+			["Ruth", "too_soon"],
+		],
+	);
+	const saved = ok(
+		await write(owner, "executeResend", {
+			requestKey: key(),
+			input: { communicationId: id, selection: "delivered_nonopeners" },
+		}),
+	);
+	assert.deepEqual(saved.eligibleNames, ["Lena"]);
+	const copy = (await rows(sql`SELECT audience FROM communication WHERE id = ${saved.communicationId}`))[0]!;
+	assert.deepEqual((copy.audience as { personIds: string[] }).personIds, [lena]);
 });
 
 test("AC:TARGET-COM-011 AC:TARGET-PPL-021 contact freshness follows effective contact only", async () => {

@@ -598,9 +598,12 @@ test("AC:TARGET-MTG-014 AC:GAP-MTG-015 AC:TARGET-MTG-015 one evaluation, compute
 		record(owner, v, { notes: "Room was cold" }),
 		record(owner, v, { scores: scores(5), notes: "Room was cold" }),
 	]);
-	const kept = [ok(a), ok(b)].find((r) => r.outcome === "changed")!;
-	const seen = [ok(a), ok(b)].find((r) => r.outcome === "noop")!;
-	assert.deepEqual(seen.evaluation, kept.evaluation);
+	const kept = ok([a, b].find((r) => r.status === "ok")!);
+	refused(
+		[a, b].find((r) => r.status !== "ok"),
+		"conflict",
+	);
+	assert.deepEqual(await shownEvaluation(owner, v), kept.evaluation);
 	assert.equal(kept.taskCompleted, true);
 	const evaluationTask = async () =>
 		one(sql`SELECT t.status, (SELECT count(*)::int FROM audit_event a WHERE a.subject_id=t.id AND a.action='tasks.completed') AS completions
@@ -784,7 +787,7 @@ test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as
 	const unmeasured = ok(await read(admin, reads.summaryStats, { from: "2026-09-15", to: "2026-09-15" }));
 	assert.deepEqual(
 		[unmeasured.held, unmeasured.finalized, unmeasured.averageAttendance, unmeasured.averageEvaluation],
-		[1, 0, { status: "unknown" }, { status: "unknown" }],
+		[0, 0, { status: "unknown" }, { status: "unknown" }],
 	);
 	const nobody = ok(await read(admin, reads.summaryStats, { from: "2026-09-01", to: "2026-09-01" }));
 	assert.deepEqual(nobody.averageAttendance, { status: "known", value: 0 });
@@ -824,7 +827,7 @@ test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as
 			stats.averageAttendance,
 			stats.averageEvaluation,
 		],
-		[3, 2, 2, 2, { status: "known", value: 1 }, { status: "unknown" }],
+		[2, 2, 2, 2, { status: "known", value: 1 }, { status: "unknown" }],
 	);
 	assert.equal(
 		ok(await read(admin, reads.evaluationTrend, { from: "2025-01-01", to: "2025-12-31", limit: 3 })).points.length,
@@ -2367,16 +2370,16 @@ test("AC:TARGET-MTG-014 one Vision keeps one human evaluation with its computed 
 			>(m, [() => evaluate(c.admin, m, every(1)), () => evaluate(c.owner, m, every(5))]),
 		),
 	);
-	const [kept, seen] = raced.value.value.map((r) => ok(r));
+	const kept = ok(raced.value.value[0]!);
 	assert.deepEqual(
-		[kept!.outcome, kept!.taskCompleted, kept!.evaluation.average, kept!.evaluation.scores, kept!.evaluation.evaluator],
+		[kept.outcome, kept.taskCompleted, kept.evaluation.average, kept.evaluation.scores, kept.evaluation.evaluator],
 		["changed", true, 1, every(1), { kind: "current_account", accountId: c.admin.id }],
 	);
-	assert.deepEqual([seen!.outcome, seen!.taskCompleted, seen!.evaluation], ["noop", false, kept!.evaluation]);
-	assert.deepEqual(raced.value.added, only("meetings.changed", "meetings.changed", "tasks.completed"));
+	refused(raced.value.value[1], "conflict");
+	assert.deepEqual(raced.value.added, only("meetings.changed", "tasks.completed"));
 	assert.deepEqual(raced.tables, ["audit_event", "meeting", "plant", "record", "task"]);
 	assert.deepEqual(await evaluationState(m), { ...open, evaluations: 1, status: "complete", completions: 1 });
-	assert.deepEqual(await shownEvaluation(c.owner, m), kept!.evaluation);
+	assert.deepEqual(await shownEvaluation(c.owner, m), kept.evaluation);
 	assert.deepEqual(
 		ok(await read(c.admin, reads.evaluationTrend, { from: "2026-10-01", to: "2026-10-31" })).points.map((p) => [
 			p.meetingId,
@@ -2488,6 +2491,36 @@ test("AC:GAP-MTG-015 AC:TARGET-MTG-015 a reviewed correction keeps the old ratin
 	assert.deepEqual((await shownEvaluation(c.admin, m)).scores, { ...every(3), attendanceScore: 4, vibeScore: 5 });
 	assert.deepEqual(await evaluationState(m), { evaluations: 1, status: "not_started", completions: 1, corrections: 2 });
 	assert.deepEqual([(await history()).length, await assessment()], [3, before]);
+});
+
+test("AC:TARGET-MTG-014 AC:TARGET-MTG-015 a save from a page opened before another person saved is refused and stores nothing", async () => {
+	const c = await church();
+	const m = await meeting("vision_meeting", "2026-10-22T15:00:00Z", c.w);
+	ok(await finalize(c.owner, m, [await person("Alex", "prospect", c.w)]));
+
+	const first = { requestKey: key(), input: { meetingId: m, scores: every(3), notes: "Owner notes" } };
+	const recordedByOwner = ok(await write(c.owner, writer.recordEvaluation, first));
+	await refusedUntouched(() => evaluate(c.admin, m, every(4), { notes: "Admin notes" }), "conflict");
+	await refusedUntouched(() => evaluate(c.admin, m, every(3), { notes: "Admin notes" }), "conflict");
+	await refusedUntouched(
+		() => evaluate(c.admin, m, { ...every(3), vibeScore: 5 }, { notes: "Owner notes" }),
+		"conflict",
+	);
+	assert.deepEqual(await shownEvaluation(c.owner, m), recordedByOwner.evaluation);
+	assert.deepEqual(ok(await untouched(f.admin, () => write(c.owner, writer.recordEvaluation, first))), recordedByOwner);
+	const same = ok(await evaluate(c.admin, m, every(3), { notes: "Owner notes" }));
+	assert.deepEqual([same.outcome, same.evaluation], ["noop", recordedByOwner.evaluation]);
+
+	const ownerFix = ok(await correctTo(c.owner, m, "1", { logisticsScore: 4 }));
+	assert.equal(ownerFix.evaluation.revision, "2");
+	await refusedUntouched(() => correctTo(c.admin, m, "1", { agendaScore: 2 }), "conflict");
+	assert.deepEqual((await shownEvaluation(c.owner, m)).scores, { ...every(3), logisticsScore: 4 });
+
+	const adminFix = ok(await correctTo(c.admin, m, ownerFix.evaluation.revision, { logisticsScore: 3, agendaScore: 2 }));
+	assert.deepEqual(
+		[adminFix.outcome, adminFix.evaluation.revision, (await shownEvaluation(c.owner, m)).scores],
+		["changed", "3", { ...every(3), agendaScore: 2 }],
+	);
 });
 
 test("AC:TARGET-MTG-016 a report reads corrected scores without rewriting history, counts only attended Persons and calls no evidence unknown", async () => {

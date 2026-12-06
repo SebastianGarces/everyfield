@@ -43,6 +43,8 @@ export function shownOf(plan: Plan): Shown {
 	switch (c.kind) {
 		case "none":
 			return { kind: c.kind, badge: "No date", tone: "unknown" };
+		case "implausible":
+			return { kind: c.kind, badge: "Check date", tone: "attention" };
 		case "postponed":
 			return { kind: c.kind, badge: "Postponed", tone: "attention" };
 		case "overdue":
@@ -213,7 +215,8 @@ function historyValue(field: OutcomeField, v: string | number | null, today: str
 export const actorText = (e: Pick<HistoryEntry, "actor">) => e.actor?.displayName || "A former account";
 
 const NOT_READY_MESSAGE: Record<Extract<LaunchError, { code: "not_ready" }>["details"]["needs"], string> = {
-	launch_sunday: "Schedule Launch Sunday before recording its outcome.",
+	launch_sunday:
+		"Launch Sunday can be recorded once it is scheduled and its planned date has come. Reload the page to see it now.",
 	outcome: "Record Launch Sunday first. Reload the page to see it now.",
 	debrief: "Submit the debrief first. Reload the page to see it now.",
 };

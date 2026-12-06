@@ -16,6 +16,7 @@ import { compatible } from "../teams/training/reads.ts";
 import { outcomeEvidence } from "../tasks/origin.ts";
 import { eligibleOwner } from "../tasks/owner.ts";
 import { foundationArticles } from "../onboarding/reading.ts";
+import { heldMeeting } from "../meetings/rows.ts";
 import { followUpTask, OPEN } from "../followups/index.ts";
 import { defineRefusals, type Deny } from "../operations/refusals.ts";
 
@@ -574,9 +575,8 @@ export const peopleJson = (
 function inputsSql() {
 	const touched = (...subjects: SQL[]) => sql`EXISTS(SELECT FROM audit_event ev WHERE ev.tenant_id=x.plant
  AND ev.subject_id IN (${sql.join(subjects, sql`,`)}) AND ev.recorded_at>x.at)`;
-	const held = (m: SQL) => sql`${m}.plant_id=x.plant AND ${m}.status='completed' AND ${m}.retired_at IS NULL
- AND ${m}.occurrence_voided_at IS NULL AND (coalesce(${m}.actual_occurrence_at,${m}.starts_at)<=x.at
- OR (coalesce(${m}.actual_occurrence_at,${m}.starts_at)<=x.until AND ${touched(sql`${m}.id`)}))`;
+	const held = (m: SQL) => sql`${m}.plant_id=x.plant AND (${heldMeeting(m, sql`x.at`)}
+ OR (${heldMeeting(m, sql`x.until`)} AND ${touched(sql`${m}.id`)}))`;
 	const heldOn = (m: SQL) => sql`(coalesce(${m}.actual_occurrence_at,${m}.starts_at) AT TIME ZONE x.zone)::date`;
 	const attended = (m: SQL) =>
 		sql`(SELECT count(*)::int FROM participation pa WHERE pa.meeting_id=${m}.id AND pa.plant_id=${m}.plant_id
