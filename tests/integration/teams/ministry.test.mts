@@ -700,7 +700,7 @@ test("AC:TARGET-TEAM-006 a ministry's history shows its own role changes, and no
 	);
 	const [retired, , , , , edited, , added] = entries;
 	assert.deepEqual([edited!.before, edited!.after], [{ name: "Greeter" }, { name: "Lead greeter" }]);
-	assert.deepEqual(added!.after, { name: "Greeter", desiredSkills: null, leadership: false });
+	assert.deepEqual(added!.after, { name: "Greeter", desiredSkills: null, leadership: false, responsibilityKey: null });
 	assert.deepEqual(retired!.after, { retired: true, occupantPersonId: null });
 	for (const e of entries) assert.equal(Number.isNaN(Date.parse(e.occurredAt)), false);
 	const elsewhere = ok(await teamsReader.listHistory(db, await viewer(), { teamId: other.id })).entries;

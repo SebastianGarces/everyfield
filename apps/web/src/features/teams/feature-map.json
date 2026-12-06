@@ -441,6 +441,45 @@
 					}
 				},
 				{
+					"id": "playbook-responsibility",
+					"says": "A role's Playbook responsibility ties it to one of the eight Playbook ministry responsibilities, and the role row names it.",
+					"catalog": ["TEAM-005"],
+					"operations": ["teams.createRole", "teams.editRole"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/teams/role-responsibility.test.mts",
+								"name": "a hand-made role stores, changes and clears its Playbook responsibility, and each change is audited"
+							}
+						],
+						"browser": {
+							"kind": "presence",
+							"state": "kids",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Add role"
+									}
+								},
+								{
+									"click": {
+										"role": "menuitem",
+										"name": "New blank role"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "combobox",
+									"name": "Playbook responsibility",
+									"match": "contains"
+								}
+							]
+						}
+					}
+				},
+				{
 					"id": "appoint-leader",
 					"says": "Appoint leader names the ministry's leader from the church's people.",
 					"catalog": ["TEAM-004"],

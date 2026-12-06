@@ -78,6 +78,7 @@ import {
 	asRecordId,
 	asRevision,
 	diffLines,
+	playbookLabel,
 	historyTitle,
 	iconKey,
 	newSetup,
@@ -253,12 +254,14 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 
 	const openRole = data.roles?.find((r) => r.id === roleLane.editing?.roleId);
 	function saveRole(form: RoleForm) {
+		const responsibility = form.responsibility === "none" ? null : form.responsibility;
 		const facts = {
 			name: form.name.trim(),
 			description: optional(form.description),
 			leadership: form.leadership,
 			timeCommitment: optional(form.timeCommitment),
 			desiredSkills: optional(form.desiredSkills),
+			...(responsibility === "prayer" ? {} : { responsibilityKey: responsibility }),
 		};
 		const before = roles?.find((r) => r.id === form.roleId);
 		const shown: Role = {
@@ -267,6 +270,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			revision: asRevision(form.revision || "0"),
 			templateKey: before?.templateKey ?? null,
 			retired: false,
+			responsibilityKey: responsibility,
 			occupantPersonId: before?.occupantPersonId ?? null,
 			occupantName: before?.occupantName ?? null,
 			...facts,
@@ -914,7 +918,14 @@ function RoleSlot({
 	onLeave: (r: Role) => void;
 }) {
 	const pending = r.id.startsWith("pending-");
-	const detail = [r.occupantName ?? "Open", r.timeCommitment].filter(Boolean).join(" · ");
+	const detail = [
+		r.occupantName ?? "Open",
+		r.timeCommitment,
+		r.occupantPersonId ? null : r.desiredSkills,
+		r.responsibilityKey ? `Playbook: ${playbookLabel(r.responsibilityKey)}` : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
 	return (
 		<div
 			aria-busy={pending || undefined}
@@ -941,10 +952,7 @@ function RoleSlot({
 						</>
 					) : null}
 				</p>
-				<p className="truncate text-sm text-text-3">
-					{detail}
-					{!r.occupantPersonId && r.desiredSkills ? ` · ${r.desiredSkills}` : ""}
-				</p>
+				<p className="truncate text-sm text-text-3">{detail}</p>
 			</div>
 			{pending ? <Spinner size={16} /> : null}
 			{can && !pending && !r.occupantPersonId ? (

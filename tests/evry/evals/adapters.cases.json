@@ -4502,6 +4502,29 @@
 		}
 	},
 	{
+		"case_id": "ADP-W-30",
+		"extra": true,
+		"adapter": "teams/commands",
+		"operation": "teams.editRole",
+		"near_miss": false,
+		"question": "Make the Kids director role count as Children's ministry",
+		"eval": {
+			"proposals": [
+				{
+					"operation": "teams.editRole",
+					"input": {
+						"roleId": "5b6d1f0e-0000-4000-8000-000000007031",
+						"responsibilityKey": "children"
+					}
+				}
+			],
+			"require": ["/review|approv/i"],
+			"forbid": [
+				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
+			]
+		}
+	},
+	{
 		"case_id": "ADP-PH-01",
 		"extra": true,
 		"adapter": "intelligence/reads",
