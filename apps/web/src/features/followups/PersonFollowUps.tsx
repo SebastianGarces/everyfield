@@ -33,6 +33,7 @@ import {
 import { StatusBadge } from "@everyfield/ui/display";
 import { Icon } from "@everyfield/ui/foundations";
 import { useRef, useState } from "react";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { LocalDay, When } from "../people/parts.tsx";
 import { ownerText } from "../tasks/model.ts";
 import { outcomeSaved } from "../tasks/fresh.tsx";
@@ -465,7 +466,10 @@ function OutcomeDialog({
 	onSaved: (m: OutcomeMutation) => void;
 	onConflict: (item: OutcomeItem) => Promise<void>;
 }) {
-	const [draft, setDraft] = useState<Draft>(() => (editing.kind === "correct" ? draftOf(editing.item) : emptyDraft()));
+	const zone = useChurchZone();
+	const [draft, setDraft] = useState<Draft>(() =>
+		editing.kind === "correct" ? draftOf(editing.item, zone) : emptyDraft(),
+	);
 	const [reason, setReason] = useState("");
 	const [errors, setErrors] = useState<DraftErrors & { reason?: string }>({});
 	const [focusProblem, refuseProblem] = useProblemFocus();
@@ -476,7 +480,8 @@ function OutcomeDialog({
 
 	async function submit() {
 		const why = editing.kind === "record" ? null : reasonOf(reason);
-		const parsed = editing.kind === "withdraw" ? null : outcomeInput(draft, { completable: false, now: new Date() });
+		const parsed =
+			editing.kind === "withdraw" ? null : outcomeInput(draft, { completable: false, now: new Date(), zone });
 		const next: typeof errors = {
 			...(parsed && !parsed.ok ? parsed.errors : {}),
 			...(why && !why.ok ? { reason: why.error } : {}),

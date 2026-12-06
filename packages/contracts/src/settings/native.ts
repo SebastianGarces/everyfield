@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { instant, timeZone } from "../common/time.ts";
-import { owner, recordId, revision, sessionId } from "../common/values.ts";
+import { owner, recordId, revision, sessionId, tenantId } from "../common/values.ts";
 import { commandEnvelope } from "../common/writes.ts";
 import { normalizedEmail } from "../identity/requests.ts";
 
@@ -10,11 +10,8 @@ export { credentialOutcome, retainedAttribution, retainedHistoryReference } from
 
 export const requestEmailChange = z.strictObject({ newEmail: normalizedEmail });
 export const confirmEmailChange = z.strictObject({ proof: z.string().min(1).max(4096) });
-export const deletionSubject = owner.transform((value, ctx) => {
-	if (value.kind === "account" || value.kind === "plant") return value;
-	ctx.addIssue({ code: "custom", message: "Expected account or plant deletion subject" });
-	return z.NEVER;
-});
+const organizationSubject = z.strictObject({ kind: z.literal("organization"), id: tenantId });
+export const deletionSubject = z.union([owner.options[0], owner.options[1], organizationSubject]);
 const deletionRequest = {
 	subject: deletionSubject,
 	requestId: recordId,
@@ -51,12 +48,14 @@ export const getAccountDeletionStatusRequest = deletionStatusRequest.extend({
 export const getWorkspaceDeletionStatusRequest = deletionStatusRequest.extend({
 	subject: deletionSubject.and(owner.options[1]),
 });
+export const getOrganizationDeletionStatusRequest = deletionStatusRequest.extend({ subject: organizationSubject });
 export const cancelAccountDeletionRequest = commandEnvelope(getAccountDeletionStatusRequest);
 export const openAccountDeletionRequest = z.strictObject({
 	email: normalizedEmail,
 	password: z.string().min(1).max(1024),
 });
 export const cancelWorkspaceDeletionRequest = commandEnvelope(getWorkspaceDeletionStatusRequest);
+export const cancelOrganizationDeletionRequest = commandEnvelope(getOrganizationDeletionStatusRequest);
 export const previewPersonalTimezoneRequest = z.strictObject({ timeZone });
 export const setPersonalTimezoneRequest = commandEnvelope(
 	z.strictObject({ timeZone, previewId: recordId, confirmed: z.literal(true) }),

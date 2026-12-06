@@ -18,7 +18,7 @@ import { OFFLINE_REFERENCE, refusalOf, type Refusal } from "../save";
 import { SaveError } from "../SaveError";
 import { formatMoment } from "../../../components/time.ts";
 
-type Subject = { kind: "account" } | { kind: "workspace"; churchName?: string };
+type Subject = { kind: "account" } | { kind: "workspace"; churchName?: string } | { kind: "organization" };
 
 type View =
 	{ step: "proof"; notice?: string } | { step: "status"; status: DeletionStatus } | { step: "error"; refusal: Refusal };
@@ -123,9 +123,11 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 	const what =
 		subject.kind === "account"
 			? "Your account"
-			: subject.churchName
-				? `${subject.churchName}'s account`
-				: "Your church plant account";
+			: subject.kind === "organization"
+				? "Your organization"
+				: subject.churchName
+					? `${subject.churchName}'s account`
+					: "Your church plant account";
 
 	switch (view.step) {
 		case "proof":
@@ -170,7 +172,9 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 					<p>
 						{subject.kind === "account"
 							? "Your login is closed, and every session has ended."
-							: "Every seat has lost access, and every session has ended. Nothing in the account is visible."}{" "}
+							: subject.kind === "organization"
+								? "Every seat has lost access, and every session has ended. Connected church plants no longer see the organization."
+								: "Every seat has lost access, and every session has ended. Nothing in the account is visible."}{" "}
 						{open
 							? `You can cancel until ${deadline}. After that, the data is deleted. Backup copies expire within 7 days after the deletion finishes.`
 							: `The time to cancel ended on ${deadline}.`}
@@ -180,7 +184,7 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 					{open ? (
 						<div className="flex flex-wrap gap-2.5">
 							<Button variant="primary" onClick={cancel} loading={cancelling}>
-								{subject.kind === "account" ? "Keep my account" : "Keep the church plant account"}
+								{KEEP[subject.kind]}
 							</Button>
 						</div>
 					) : null}
@@ -282,10 +286,12 @@ function Proof({
 						? `${PROOF_TEXT[subject].requested.lead} You can cancel until ${formatMoment(requestedUntil, zone)}. To see the request or cancel it, enter your email and password.`
 						: PROOF_TEXT[subject].later.lead}
 				</p>
-				{requestedUntil && subject === "workspace" ? (
+				{requestedUntil && subject !== "account" ? (
 					<p className="text-sm text-text-3 text-pretty">
-						After that, the church&apos;s data is deleted. Backup copies expire within 7 days after the deletion
-						finishes. {OUT_OF_REACH}
+						{subject === "organization"
+							? "After that, the organization's data is deleted."
+							: "After that, the church's data is deleted."}{" "}
+						Backup copies expire within 7 days after the deletion finishes. {OUT_OF_REACH}
 					</p>
 				) : null}
 			</header>
@@ -352,6 +358,23 @@ const PROOF_TEXT = {
 		},
 		refused: "This email and password do not match an Owner whose church plant account is scheduled for deletion.",
 	},
+	organization: {
+		requested: {
+			title: "Your organization is scheduled for deletion",
+			lead: "Every seat has lost access, and you are signed out on every device.",
+		},
+		later: {
+			title: "Organization deletion",
+			lead: "To see the deletion request for your organization or cancel it, enter the email and password of the Owner who asked for it.",
+		},
+		refused: "This email and password do not match an Owner whose organization is scheduled for deletion.",
+	},
+} as const;
+
+const KEEP = {
+	account: "Keep my account",
+	workspace: "Keep the church plant account",
+	organization: "Keep the organization",
 } as const;
 
 function proofText(subject: Subject["kind"], reply: Reply<DeletionStatus> | null): string {

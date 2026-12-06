@@ -43,6 +43,7 @@ import {
 	refusalText,
 	savedAt,
 	submitLabel,
+	supportNote,
 	thisWeekOf,
 	weekNote,
 	withAnswer,
@@ -143,6 +144,7 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 	}, QUIET);
 
 	const thisWeek = thisWeekOf(pages.strip);
+	const support = supportNote(pages.strip.weeks);
 	const shown = pages.older ?? pages.strip;
 	const editing = target ?? thisWeek;
 	const correcting = target !== null;
@@ -308,6 +310,16 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 							page is open.
 						</CalloutText>
 					</Card>
+					{support ? (
+						<Card as="section" aria-labelledby="support-heading" data-support={support.current ? "current" : "earlier"}>
+							<CardHeading>
+								<CardTitle id="support-heading" size="sm">
+									{support.title}
+								</CardTitle>
+								<CardDescription className="leading-(--text-sm--line-height)">{support.body}</CardDescription>
+							</CardHeading>
+						</Card>
+					) : null}
 					<Card>
 						<CardHeader>
 							<CardHeading>
