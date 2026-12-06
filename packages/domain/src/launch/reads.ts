@@ -115,6 +115,7 @@ const outcomeColumns = (plant: SQL, admin: SQL) => sql`${admin} AS admin,
 export const planColumns = (plant: SQL, admin: SQL) => sql`${outcomeColumns(plant, admin)},
 	${gatheringJson(plant)} AS gathering,
 	(SELECT timezone FROM plant WHERE id=${plant}) AS timezone,
+	(SELECT phase FROM plant WHERE id=${plant}) AS phase,
 	(SELECT l.team_goal FROM launch l WHERE l.plant_id=${plant}) AS team_goal,
 	(SELECT count(*)::int FROM person pe WHERE pe.plant_id=${plant} AND pe.state='live' AND pe.stage='launch_team') AS launch_team,
 	(SELECT jsonb_build_object('status',l.status,'targetDate',l.target_date::text,'revision',l.revision::text)
@@ -189,6 +190,7 @@ const planRow = z.object({
 	summary_draft: z.unknown().nullable(),
 	published: z.array(z.unknown()).nullable(),
 	timezone: timeZone,
+	phase: z.int(),
 	team_goal: z.int().nullable(),
 	launch_team: z.int(),
 	gathering: gatheringRow,
@@ -204,6 +206,7 @@ export function planOf(raw: unknown, clock: Clock) {
 	const plan = c.plan.parse({
 		today: calendarContext(r.timezone, clock).localDate,
 		timeZone: r.timezone,
+		phase: r.phase,
 		launch: r.launch,
 		path: r.gathering,
 		revision: r.launch?.revision ?? "1",

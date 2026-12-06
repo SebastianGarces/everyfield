@@ -222,6 +222,31 @@ test("AC:PI-CASE-011 a Phase 3 plant's assessment reads Phase 3 and general guid
 	}
 });
 
+test("a new Pre-launch plant's first run publishes its Phase 4 reading when the draft quotes a fact label that names another phase", async () => {
+	const fresh = await c.plant("New Pre-launch Church", { phase: 4 });
+	const quoting = scriptedAssessmentDrafter({
+		script: (draft, call) => {
+			const target = call.input.facts.find((f) => f.key === "committedAdults.target")!;
+			assert.match(target.label, /\bPhase 1\b/, "the input labels the target with the phase it belongs to");
+			return {
+				...draft,
+				focus: {
+					...draft.focus,
+					body: `${draft.focus.body} That is the ${target.label}.`,
+					citations: [...new Set([...draft.focus.citations, target.key])],
+				},
+			};
+		},
+	});
+	const { result } = await run(fresh, quoting);
+	assert.deepEqual(
+		[result.outcome, result.reason, result.drafts],
+		["published", null, [{ ordinal: 1, violations: [] }]],
+	);
+	const v = await view(fresh);
+	assert.deepEqual([v.current?.phase, v.newest], [4, null]);
+});
+
 test("when the methodology can't be read the facts stay, the previous assessment stays current with its age, and nothing new is published", async () => {
 	const previous = (await view(H)).current;
 	const result = await c.admin.transaction(async (tx) => {
