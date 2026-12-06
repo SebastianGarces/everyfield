@@ -3,7 +3,7 @@ import { openedDeletion } from "../../support/deletion-cookie.mts";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { sessionId, tenantId, type Owner } from "../../../packages/contracts/src/common/index.ts";
+import { owner as ownerSchema, sessionId, tenantId, type Owner } from "../../../packages/contracts/src/common/index.ts";
 import { closeDatabase } from "../../../packages/db/src/client.ts";
 import { and, eq, sql } from "../../../packages/db/src/query.ts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
@@ -368,4 +368,59 @@ test("notices are service mail: notification settings never hold them back, the 
 	const sent = await pass();
 	assert.deepEqual(to(sent), [owner.email, quiet.email].sort());
 	assert.equal((await notices("requested", r.requestId))[suppressed.id], "refused");
+});
+
+test("an organization deletion emails every seat holder the requested notice, and the cancelled notice after the Owner keeps it", async () => {
+	await pass();
+	const o = await seed.organization("sending_network", { name: `Gulf Network ${randomUUID().slice(0, 4)}` });
+	const owner = await seed.actor(o, "owner", { user: { name: "Olivia Owner" } });
+	const seats = [await seed.actor(o, "admin"), await seed.actor(o, "member")];
+	const subject = { kind: "organization" as const, id: tenantId.parse(o.id) };
+	const [row] = await admin
+		.select({ revision: t.organization.revision })
+		.from(t.organization)
+		.where(eq(t.organization.id, o.id));
+	const pending = ok(
+		await gatedTransaction(db, (tx) =>
+			deletion.requestOrganizationDeletion(
+				tx,
+				{ session: owner.session, selected: ownerSchema.parse(o) },
+				{ requestKey: randomUUID(), expectedRevision: row!.revision, input: { organization: o, confirmed: true } },
+			),
+		),
+	);
+	const sent = await pass();
+	assert.deepEqual(to(sent), [owner.email, ...seats.map((a) => a.email)].sort());
+	for (const m of sent) {
+		assert.match(m.subject, /^Gulf Network .* is scheduled for deletion$/);
+		assert.match(m.text, /Connected church plants no longer see it\./);
+	}
+	assert.match(
+		sent.find((m) => m.to === owner.email)!.text,
+		/go to https:\/\/app\.example\.test\/organization-deletion, sign in with your email and password, and choose "Keep the organization"\./,
+	);
+	for (const a of seats)
+		assert.match(sent.find((m) => m.to === a.email)!.text, /contact Olivia Owner, the organization's Owner\./);
+
+	const proof = await openedDeletion(
+		gatedTransaction(admin, (tx) =>
+			issueRestrictedDeletionSession(tx, { subject, requestId: pending.requestId }, async () => ({
+				accountId: owner.id,
+				provenAt: new Date(),
+			})),
+		),
+		{ subject, requestId: pending.requestId },
+	);
+	ok(
+		await gatedTransaction(db, (tx) =>
+			deletion.cancelOrganizationDeletion(tx, proof, {
+				requestKey: randomUUID(),
+				expectedRevision: pending.revision,
+				input: { subject, requestId: pending.requestId },
+			}),
+		),
+	);
+	const kept = await pass();
+	assert.deepEqual(to(kept), [owner.email, ...seats.map((a) => a.email)].sort());
+	for (const m of kept) assert.match(m.subject, /^Gulf Network .* is no longer being deleted$/);
 });

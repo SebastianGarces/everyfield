@@ -425,7 +425,11 @@ export function createIdentityService(config: IdentityConfig) {
 				try {
 					await budget.finish(reservation, true);
 					const found = await lookupIdentityAccount(config.db, resultBody.user.id);
-					if (found?.blocked) deny("unauthenticated");
+					if (found?.blocked) {
+						await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
+						if (!found.scheduled) deny("unauthenticated");
+						return json({ status: "deletion_scheduled" });
+					}
 					if (!found) {
 						const native = await config.authDb
 							.select({ email: tables.auth_user.email, created_at: tables.auth_user.created_at })

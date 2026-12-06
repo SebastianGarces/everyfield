@@ -197,6 +197,7 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `lifecycle_witness(plant_id)` | `plant(id)` | restrict |  |
 | `lifecycle_witness(requester_id)` | `account(id)` | restrict |  |
 | `lifecycle_witness(id)` | `record(id)` | restrict | Subtype trigger binds actual record owner for a global/public or retained body-free variant whose live root pointer is nullable. |
+| `lifecycle_witness(organization_id)` | `organization(id)` | restrict |  |
 | `mail(tenant_id)` | `tenant(id)` | restrict |  |
 | `mail(recipient_account_id)` | `account(id)` | restrict |  |
 | `mail(recipient_person_id, tenant_id)` | `person(id, tenant_id)` | restrict |  |

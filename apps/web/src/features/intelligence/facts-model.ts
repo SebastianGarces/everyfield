@@ -1,4 +1,5 @@
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
+import { SOURCE_KEYS } from "@everyfield/contracts/intelligence";
 import type {
 	Cohesion,
 	CommittedAdults,
@@ -9,6 +10,7 @@ import type {
 	VisionRhythm,
 } from "@everyfield/contracts/intelligence";
 import type { Status } from "@everyfield/ui/display";
+import { SOURCE_LABEL } from "../people/model.ts";
 
 export type Verdict = { status: Status; label: string };
 const UNKNOWN: Verdict = { status: "unknown", label: "Unknown" };
@@ -117,3 +119,51 @@ export const presenceLine = (count: number, latestOn: string | null, noun: strin
 	count === 0
 		? `No ${noun} recorded.`
 		: `${counted(count, noun)} recorded, latest ${knownDay(latestOn, `The latest ${noun}`)}.`;
+
+type Sources = NonNullable<PlantFacts["sources"]>;
+export const sourceRows = (s: Sources) =>
+	SOURCE_KEYS.flatMap((key) =>
+		key === "unknown" || !s.counts[key] ? [] : [{ key, label: SOURCE_LABEL[key], count: s.counts[key] }],
+	);
+export const sourcesValue = (s: Sources) => counted(s.total, "person", "people");
+export function sourcesDetail(s: Sources): string {
+	if (s.total === 0) return "No one is on your people list yet.";
+	const unknown = s.counts.unknown ?? 0;
+	return `Unknown: ${unknown}. That is no source recorded, or Other with no detail.`;
+}
+
+type Contact = NonNullable<PlantFacts["contact"]>;
+function contactCounts(c: Contact) {
+	const recent = c.people.filter((p) => p.recent === true).length;
+	const older = c.people.filter((p) => p.recent === false).length;
+	const none = c.people.filter((p) => p.lastContactedAt === null).length;
+	return { recent, older, none, unclear: c.people.length - recent - older - none, total: c.people.length };
+}
+export const contactValue = (c: Contact) =>
+	c.people.length ? `${contactCounts(c).recent} of ${c.people.length}` : "No one yet";
+export function contactDetail(c: Contact): string[] {
+	const n = contactCounts(c);
+	if (n.total === 0) return ["No one has an active commitment yet, so there is no contact to measure."];
+	const lines = [
+		`Of ${counted(n.total, "committed person", "committed people")}: ${n.recent} contacted in the last ${counted(c.recentDays, "day")}, ${n.older} longer ago, ${n.none} with no contact on record.`,
+	];
+	if (n.unclear)
+		lines.push(
+			`${n.unclear} with a contact dated later than this reading ${countWord(n.unclear, "is", "are")} not counted.`,
+		);
+	return lines;
+}
+
+type Ownership = NonNullable<PlantFacts["ownership"]>;
+export const ownershipValue = (o: Ownership) => {
+	const all = o.owned.length + o.unowned.length;
+	return all ? `${o.owned.length} of ${all} owned` : "None open";
+};
+export function ownershipDetail(o: Ownership): string[] {
+	const all = o.owned.length + o.unowned.length;
+	if (all === 0) return ["No follow-up is open right now."];
+	return [
+		`${o.owned.length} owned, ${o.unowned.length} with no owner. ${counted(o.owners, "person", "people")} ${countWord(o.owners, "owns", "own")} at least one.`,
+		`${counted(o.staleUnownedPeople, "person has", "people have")} an overdue follow-up with no owner.`,
+	];
+}

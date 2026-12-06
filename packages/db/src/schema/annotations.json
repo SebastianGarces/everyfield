@@ -1694,6 +1694,7 @@
 				"feedback.received",
 				"account.deletion_requested",
 				"plant.deletion_requested",
+				"organization.deletion_requested",
 				"deletion.cancelled",
 				"deletion.live_purge_completed",
 				"recovery.copy_expired",
@@ -13396,7 +13397,7 @@
 			"table": {
 				"name": "lifecycle_witness",
 				"domain": "operations",
-				"purpose": "Body-free account and church workspace deletion witness with stable opaque subject key after live-root purge. Restricted backup/restore inventory and checksummed receipts live solely in the external recovery artifact, not the live database.",
+				"purpose": "Body-free account, church workspace and organization deletion witness with stable opaque subject key after live-root purge. Restricted backup/restore inventory and checksummed receipts live solely in the external recovery artifact, not the live database.",
 				"library_owned": false,
 				"jsonb_keys": {},
 				"capabilities": ["CAP-A-015", "CAP-A-052"],
@@ -13467,7 +13468,7 @@
 				],
 				"scope": "operations",
 				"invariants": [
-					"Self requests account deletion; actual current plant Owner alone requests workspace deletion; organizations are not requestable deletion subjects.",
+					"Self requests account deletion; actual current plant Owner alone requests workspace deletion; actual current organization Owner alone requests organization deletion.",
 					"Normal access stops at request commit; restricted cancellation succeeds only strictly before deadline under request lock/revision.",
 					"livePurgedAt is absent until eligible live database and private byte cleanup is coherently complete.",
 					"Restore and recopy cannot reset expiry, resurrect revoked grants or expose uncertain/expired subjects.",
@@ -13496,6 +13497,9 @@
 				},
 				"plant_id": {
 					"note": ""
+				},
+				"organization_id": {
+					"note": "Organization whose deletion this witness records; null for other kinds."
 				},
 				"request_id": {
 					"note": ""
@@ -13542,6 +13546,12 @@
 					}
 				},
 				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "restrict",
+						"policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."
+					}
+				},
+				"organization_id->organization(id)": {
 					"deletion": {
 						"action": "restrict",
 						"policy": "Explicit dependency-ordered purge or authorized detachment only; retain minimal body-free history where required. A foreign key grants no current access."

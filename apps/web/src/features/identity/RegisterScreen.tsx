@@ -271,13 +271,13 @@ function RegisterFlow({ kinds, code }: { kinds: Kind[]; code: InvitationCode | n
 			return;
 		}
 		const signedIn = await identityApi.signIn({ email: email.data, password });
-		if (signedIn.status === "ok") {
+		if (signedIn.status === "ok" && signedIn.value.status === "signed_in") {
 			loadPage(AFTER_SIGN_IN);
 			return;
 		}
 		const quiet =
 			signedIn.status === "refused" && (signedIn.code === "invalid_credentials" || signedIn.code === "unauthenticated");
-		setStep({ step: "sign_in", email: email.data, refusal: quiet ? null : signedIn });
+		setStep({ step: "sign_in", email: email.data, refusal: signedIn.status === "ok" || quiet ? null : signedIn });
 	}
 
 	if (step.step === "sign_in")
