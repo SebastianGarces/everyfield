@@ -7,7 +7,8 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   rail(["rail"])
   s0_link1(["link /overview"])
-  s1_link0(["link /overview/catch-up"])
+  s1_link0(["link /overview"])
+  s2_link0(["link /overview/catch-up"])
   s0["overview.home<br/>/overview"]
   rail -- "Overview" --> s0
   s0_link1 --> s0
@@ -19,21 +20,25 @@ flowchart LR
   s0 --- s0_b0["numbers-and-activity<br/>tests + cases + browser presence"]
   s0 --- s0_b1["add-person<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["home-routing<br/>tests + cases"]
-  s0 --- s0_b3["dismiss-prompt<br/>tests + cases"]
-  s0 --- s0_b4["up-next<br/>tests + cases + browser presence"]
-  s1["overview.catch-up<br/>/overview/catch-up"]
+  s0 --- s0_b3["up-next<br/>tests + cases + browser presence"]
+  s1["overview.get-started<br/>no page"]
   s1_link0 --> s1
-  s1 -.- s1_st0(("list (manual)"))
-  s1 -.- s1_st1(("all-handled (manual)"))
-  s1 -.- s1_st2(("member"))
-  s1 -.- s1_st3(("nothing-due"))
-  s1 -.- s1_st4(("loading (manual)"))
-  s1 -.- s1_st5(("overview-loading (manual)"))
-  s1 --- s1_b0["intro<br/>tests + cases"]
-  s1 --- s1_b1["bulk-answer<br/>tests + cases"]
-  s1 --- s1_b2["add<br/>tests + cases"]
-  s1 --- s1_b3["earlier-phases<br/>tests + cases"]
-  s1 --- s1_b4["member-refused<br/>tests + cases"]
+  s1 -.- s1_st0(("invite-not-sent (manual)"))
+  s1 --- s1_b0["dismiss-prompt<br/>tests + cases"]
+  s1 --- s1_b1["invite-not-sent<br/>tests"]
+  s2["overview.catch-up<br/>/overview/catch-up"]
+  s2_link0 --> s2
+  s2 -.- s2_st0(("list (manual)"))
+  s2 -.- s2_st1(("all-handled (manual)"))
+  s2 -.- s2_st2(("member"))
+  s2 -.- s2_st3(("nothing-due"))
+  s2 -.- s2_st4(("loading (manual)"))
+  s2 -.- s2_st5(("overview-loading (manual)"))
+  s2 --- s2_b0["intro<br/>tests + cases"]
+  s2 --- s2_b1["bulk-answer<br/>tests + cases"]
+  s2 --- s2_b2["add<br/>tests + cases"]
+  s2 --- s2_b3["earlier-phases<br/>tests + cases"]
+  s2 --- s2_b4["member-refused<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -139,15 +144,6 @@ A seat lands here only when its church's setup is done; an account with no churc
 - Cases: CASE-ADM-004
 - Test: `tests/integration/dashboard/dashboard.test.mts`: `AC:CASE-ADM-004 home comes from the seat and the saved setup, never from the address`
 
-#### overview.home#dismiss-prompt
-
-After the first week, an optional prompt can be dismissed for this person in every browser, changing no number.
-
-- Operations: dashboard.promptState
-- Catalog: ADM-005
-- Cases: CASE-ADM-005
-- Test: `tests/integration/dashboard/dashboard.test.mts`: `AC:CASE-ADM-005 a dismissed prompt stays dismissed for that person and changes no number or setup step`
-
 #### overview.home#up-next
 
 Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry. Saved for later opens to read and add.
@@ -165,6 +161,41 @@ Up next lists the released suggested steps with their reason and article, steps 
 ```bash
 agent-browser find role heading text --name "Up next" --exact
 ```
+
+### overview.get-started
+
+Overview's getting-started card for Owners and Admins: Your first week, then Next steps with the open prompted steps; the invite step notes invitations whose email was not sent.
+
+- Routes: none
+- Personas: `owner` write, `admin` write, `member` none, `signup` none, `visitor` none
+- Catalog: ADM-005
+
+Reach:
+
+- Link `/overview`
+
+States:
+
+- **invite-not-sent**: text "Your invitation was not sent. You can resend it from"; link "Seats and invitations". Not scripted: an Owner or Admin of a church with a pending seat invitation that Settings, Seats and invitations shows as Not sent (for example invite an address, then set that invitation's mail row to state 'failed' in the scratch database); open Overview. In the first week the note is in Your first week, later in Next steps.
+
+#### overview.get-started#dismiss-prompt
+
+After the first week, an optional prompt can be dismissed for this person in every browser, changing no number.
+
+- Operations: dashboard.promptState
+- Catalog: ADM-005
+- Cases: CASE-ADM-005
+- Test: `tests/integration/dashboard/dashboard.test.mts`: `AC:CASE-ADM-005 a dismissed prompt stays dismissed for that person and changes no number or setup step`
+
+#### overview.get-started#invite-not-sent
+
+When a pending seat invitation's latest email is Not sent, Owners and Admins see the invite step open with a note counting those invitations and linking Seats and invitations, even after dismissing its prompt; the note leaves after a resend or a revoke.
+
+- Operations: dashboard.availableActions
+- Catalog: ADM-005
+- Test: `tests/integration/dashboard/invite-not-sent.test.mts`: `INV-overview-invite-not-sent: each Not sent reason counts once on the Overview, the same as on Seats`
+- Test: `tests/integration/dashboard/invite-not-sent.test.mts`: `INV-overview-invite-not-sent: after a resend or a revoke the count drops to zero`
+- Test: `tests/unit/overview/invite-not-sent.test.mts`: `past the first week the noted invite item shows in Next steps even when its prompt was dismissed, with no dismiss control`
 
 ### overview.catch-up
 

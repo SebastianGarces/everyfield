@@ -214,21 +214,6 @@
 					}
 				},
 				{
-					"id": "dismiss-prompt",
-					"says": "After the first week, an optional prompt can be dismissed for this person in every browser, changing no number.",
-					"catalog": ["ADM-005"],
-					"operations": ["dashboard.promptState"],
-					"proof": {
-						"tests": [
-							{
-								"file": "tests/integration/dashboard/dashboard.test.mts",
-								"name": "AC:CASE-ADM-005 a dismissed prompt stays dismissed for that person and changes no number or setup step"
-							}
-						],
-						"cases": ["CASE-ADM-005"]
-					}
-				},
-				{
 					"id": "up-next",
 					"says": "Up next lists the released suggested steps with their reason and article, steps for a Plant Intelligence lens marked Attention or Watch first with a line linking that lens; Add, Later and Not for us answer one, a phase-ready card links the Journey page, and Ask Evry about these steps opens Evry. Saved for later opens to read and add.",
 					"catalog": ["TSK-010"],
@@ -268,6 +253,80 @@
 							],
 							"kind": "presence"
 						}
+					}
+				}
+			]
+		},
+		{
+			"id": "overview.get-started",
+			"says": "Overview's getting-started card for Owners and Admins: Your first week, then Next steps with the open prompted steps; the invite step notes invitations whose email was not sent.",
+			"routes": [],
+			"catalog": ["ADM-005"],
+			"reach": [
+				{
+					"link": "/overview"
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "none",
+				"signup": "none",
+				"visitor": "none"
+			},
+			"states": [
+				{
+					"id": "invite-not-sent",
+					"reach": {
+						"manual": "an Owner or Admin of a church with a pending seat invitation that Settings, Seats and invitations shows as Not sent (for example invite an address, then set that invitation's mail row to state 'failed' in the scratch database); open Overview. In the first week the note is in Your first week, later in Next steps"
+					},
+					"expect": [
+						{
+							"text": "Your invitation was not sent. You can resend it from"
+						},
+						{
+							"role": "link",
+							"name": "Seats and invitations"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "dismiss-prompt",
+					"says": "After the first week, an optional prompt can be dismissed for this person in every browser, changing no number.",
+					"catalog": ["ADM-005"],
+					"operations": ["dashboard.promptState"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/dashboard/dashboard.test.mts",
+								"name": "AC:CASE-ADM-005 a dismissed prompt stays dismissed for that person and changes no number or setup step"
+							}
+						],
+						"cases": ["CASE-ADM-005"]
+					}
+				},
+				{
+					"id": "invite-not-sent",
+					"says": "When a pending seat invitation's latest email is Not sent, Owners and Admins see the invite step open with a note counting those invitations and linking Seats and invitations, even after dismissing its prompt; the note leaves after a resend or a revoke.",
+					"catalog": ["ADM-005"],
+					"operations": ["dashboard.availableActions"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/dashboard/invite-not-sent.test.mts",
+								"name": "INV-overview-invite-not-sent: each Not sent reason counts once on the Overview, the same as on Seats"
+							},
+							{
+								"file": "tests/integration/dashboard/invite-not-sent.test.mts",
+								"name": "INV-overview-invite-not-sent: after a resend or a revoke the count drops to zero"
+							},
+							{
+								"file": "tests/unit/overview/invite-not-sent.test.mts",
+								"name": "past the first week the noted invite item shows in Next steps even when its prompt was dismissed, with no dismiss control"
+							}
+						]
 					}
 				}
 			]
