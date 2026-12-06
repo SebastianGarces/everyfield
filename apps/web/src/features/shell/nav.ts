@@ -43,7 +43,6 @@ const MEETINGS = {
 	label: "Meetings",
 	href: "/meetings",
 	icon: Calendar03Icon,
-	prefetch: false,
 } as const;
 const TASKS = { kind: "link", key: "tasks", label: "Tasks", href: "/tasks", icon: Task01Icon } as const;
 const MESSAGES = {

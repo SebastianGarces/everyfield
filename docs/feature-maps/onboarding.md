@@ -312,7 +312,7 @@ agent-browser find role button text --name "Review answers" --exact
 
 ### onboarding.design-preview
 
-A design preview of the onboarding screens with sample accounts and no database. Production returns 404.
+A design preview of the onboarding screens with sample accounts and no database. Every deployed app returns 404.
 
 - Routes: `/design/onboarding`
 - Personas: `visitor` read

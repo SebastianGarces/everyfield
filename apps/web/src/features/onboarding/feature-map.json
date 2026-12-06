@@ -595,7 +595,7 @@
 		},
 		{
 			"id": "onboarding.design-preview",
-			"says": "A design preview of the onboarding screens with sample accounts and no database. Production returns 404.",
+			"says": "A design preview of the onboarding screens with sample accounts and no database. Every deployed app returns 404.",
 			"routes": ["/design/onboarding"],
 			"reach": [
 				{

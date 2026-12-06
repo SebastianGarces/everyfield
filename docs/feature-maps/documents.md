@@ -459,7 +459,7 @@ agent-browser find role button text --name "Import a text or Word file" --exact
 
 ### documents.template-picker-preview
 
-A design preview of New from template with 60 invented templates, to check search and paging. No database; production returns 404.
+A design preview of New from template with 60 invented templates, to check search and paging. No database; every deployed app returns 404.
 
 - Routes: `/design/documents/templates`
 - Personas: `visitor` read, `owner` read

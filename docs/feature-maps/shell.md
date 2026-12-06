@@ -116,7 +116,7 @@ agent-browser find role link text --name "Set up your church" --exact
 
 ### shell.design-preview
 
-A design preview of the product frame as an Owner, a Member or a residency account, with sample data and no database. Production returns 404.
+A design preview of the product frame as an Owner, a Member or a residency account, with sample data and no database. Every deployed app returns 404.
 
 - Routes: `/design`, `/design/shell/[role]/[[...page]]`
 - Personas: `visitor` read
@@ -160,7 +160,7 @@ agent-browser find role heading text --name "My residency" --exact
 
 ### shell.package-preview
 
-Design previews of the shared UI package inside the product frame as an Owner: controls, display parts and foundations, with sample data and no database. Production returns 404.
+Design previews of the shared UI package inside the product frame as an Owner: controls, display parts and foundations, with sample data and no database. Every deployed app returns 404.
 
 - Routes: `/design/controls`, `/design/display`, `/design/foundations`
 - Personas: `visitor` read
