@@ -299,7 +299,8 @@ export function createInvitationService(config: InvitationConfig) {
 				{ root: true },
 			);
 			if (i.state === "expired" || d.expires(i) <= now) {
-				if (i.token_hash !== proof || (await ownerHidden(tx, selected))) d.deny("invitation_unavailable");
+				if (i.purpose !== "seat" || i.token_hash !== proof || (await ownerHidden(tx, selected)))
+					d.deny("invitation_unavailable");
 				return c.invitationDescriptionResult.parse({
 					status: "expired",
 					inviterDescription: i.inviter_description,

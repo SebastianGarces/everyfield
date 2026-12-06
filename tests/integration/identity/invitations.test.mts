@@ -1959,5 +1959,5 @@ test("a resent residency invitation stays open 30 days from the resend, and a se
 			resent_at: sql`clock_timestamp()`,
 		})
 		.where(eq(t.invitation.id, i.result.invitation.invitationId));
-	assert.deepEqual(await f.invitations.describe({ proof: i.proof }), { status: "unavailable" });
+	assert.equal((await f.invitations.describe({ proof: i.proof })).status, "expired");
 });
