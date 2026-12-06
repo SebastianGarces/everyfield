@@ -55,6 +55,8 @@ const filters = {
 	categories: z.array(category).max(10).default([]),
 	relation: z.enum(["person", "meeting", "team", "none", "any"]).default("any"),
 	teamId: recordId.optional(),
+	meetingId: recordId.optional(),
+	waitsFor: recordId.optional(),
 	due: z.enum(["undated", "local_date", "resolved_instant", "any"]).default("any"),
 };
 export const listTasksRequest = z.strictObject({

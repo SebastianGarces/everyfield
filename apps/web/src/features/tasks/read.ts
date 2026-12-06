@@ -16,6 +16,11 @@ export const GET = defineReads(plantSeat, "access_denied", (get) => ({
 	rows: get(c.taskRowsRequest, (viewer, v) =>
 		readTx("tasks", async (tx) => outcomeOf(await taskReader.listRows(tx, viewer.authority, v))),
 	),
+	waiting: get(c.listPrerequisitesRequest, (viewer, v) =>
+		readTx("tasks", async (tx) =>
+			outcomeOf(await taskReader.list(tx, viewer.authority, { waitsFor: v.taskId, sort: "title", limit: 3 })),
+		),
+	),
 	seats: get(c.eligibleAssigneesRequest, (viewer, v) =>
 		readTx("tasks", async (tx) => outcomeOf(await taskReader.eligibleAssignees(tx, viewer.authority, v))),
 	),

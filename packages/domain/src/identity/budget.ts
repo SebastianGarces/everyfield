@@ -115,10 +115,16 @@ WITH cleared AS (UPDATE admission_attempt SET state='cleared' WHERE kind=${liter
 	async function release(reservation: Awaited<ReturnType<typeof reserve>>) {
 		await db.delete(tables.admission_attempt).where(eq(tables.admission_attempt.id, reservation.id));
 	}
-	async function rememberRegistration(id: string, email: string, kind: string, intent: string) {
+	async function rememberRegistration(
+		id: string,
+		email: string,
+		kind: string,
+		intent: string,
+		organizationName: string | null,
+	) {
 		await db
 			.update(tables.admission_attempt)
-			.set({ identifier_hash: hash(email), workspace_key: JSON.stringify({ kind, intent }) })
+			.set({ identifier_hash: hash(email), workspace_key: JSON.stringify({ kind, intent, organizationName }) })
 			.where(and(eq(tables.admission_attempt.id, id), eq(tables.admission_attempt.kind, "registration")));
 	}
 	async function registrationIntent(email: string, createdAt: Date) {

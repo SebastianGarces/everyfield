@@ -1535,7 +1535,7 @@ test("INV-reads: the person page and the status warnings use a fixed number of s
 	);
 });
 
-test("INV-privacy: stage warnings name a missing interview or 4 C's assessment to Owners and Admins only", async () => {
+test("INV-privacy: stage warnings name a missing interview, 4 C's assessment or commitment to Owners and Admins only", async () => {
 	const ana = await create("Ana no records", { adultClassification: "adult" });
 	const daniel = await create("Daniel with records", { adultClassification: "adult" });
 	const authority = await tx((t) => authorityOf(t, actors[0]));
@@ -1597,7 +1597,7 @@ test("INV-privacy: stage warnings name a missing interview or 4 C's assessment t
 		await memberWarnings(ana.id),
 		await memberWarnings(daniel.id),
 	])
-		assert.deepEqual(seen, ["commitment_not_recorded"]);
+		assert.deepEqual(seen, []);
 	assert.deepEqual([await warnings(3, ana.id), await warnings(3, daniel.id)], ["unavailable", "unavailable"]);
 });
 

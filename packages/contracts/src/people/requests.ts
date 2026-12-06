@@ -70,6 +70,7 @@ export const listPeopleRequest = z.strictObject({
 	skillCategories: z.array(skillCategory).min(1).max(7).optional(),
 	skillNames: z.array(skillName).min(1).max(10).optional(),
 	hasPhoto: z.boolean().optional(),
+	teamLogin: z.boolean().optional(),
 	inHousehold: z.boolean().optional(),
 	movedInto: movedInto.optional(),
 });

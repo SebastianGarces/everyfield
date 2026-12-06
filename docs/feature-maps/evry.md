@@ -5,6 +5,7 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 
 ```mermaid
 flowchart LR
+  x_onboarding_discovery_home(["onboarding.discovery-home"])
   x_overview_home(["overview.home"])
   s0["evry.panel<br/>no page"]
   x_overview_home -- "button #quot;Ask Evry#quot;" --> s0
@@ -15,13 +16,16 @@ flowchart LR
   s0 --- s0_b1["stop-and-retry<br/>tests + cases"]
   s0 --- s0_b2["church-changed<br/>tests"]
   s0 --- s0_b3["attach-and-import<br/>tests + cases + browser presence"]
-  s1["evry.review<br/>no page"]
-  s0 -- "button #quot;Send#quot;" --> s1
-  s1 -.- s1_st0(("new-chat"))
-  s1 --- s1_b0["church-changed<br/>tests"]
-  s1 --- s1_b1["approve-change<br/>tests + cases + browser behavior"]
-  s1 --- s1_b2["revise-or-cancel<br/>tests + cases"]
-  s1 --- s1_b3["photo<br/>tests + cases + browser presence"]
+  s1["evry.confirm-email<br/>no page"]
+  x_onboarding_discovery_home -- "button #quot;Ask Evry#quot;" --> s1
+  s1 -.- s1_st0(("confirm-email-first (manual)"))
+  s2["evry.review<br/>no page"]
+  s0 -- "button #quot;Send#quot;" --> s2
+  s2 -.- s2_st0(("new-chat"))
+  s2 --- s2_b0["church-changed<br/>tests"]
+  s2 --- s2_b1["approve-change<br/>tests + cases + browser behavior"]
+  s2 --- s2_b2["revise-or-cancel<br/>tests + cases"]
+  s2 --- s2_b3["photo<br/>tests + cases + browser presence"]
 ```
 
 ## Surfaces
@@ -138,6 +142,26 @@ An Owner or Admin attaches a Word or text file in the panel and asks for a churc
 ```bash
 agent-browser find role button text --name "Attach a file" --exact
 ```
+
+### evry.confirm-email
+
+Ask Evry for an account whose email is not confirmed: instead of a chat, the panel says to confirm the email first, names the address and says to open the emailed link. Once the email is confirmed, Ask Evry opens the usual panel.
+
+- Routes: none
+- Personas: `discovery` read, `visitor` none
+
+Reach:
+
+- From onboarding.discovery-home as `discovery`:
+
+```bash
+agent-browser find role button click --name "Ask Evry" --exact
+agent-browser wait --load networkidle
+```
+
+States:
+
+- **confirm-email-first**: heading "Confirm your email first". Not scripted: a new sign-up stops at onboarding's Confirm your email gate and never reaches the shell; that gate stops only accounts still pending a domain, so the accounts that reach the shell unconfirmed are ones that already hold a church seat or a Discovery home. For the check, set auth_user.email_verified to false for the discovery persona (Jo Rivera), sign in, open /my-discovery and select Ask Evry; set it back to true to see the usual panel.
 
 ### evry.review
 

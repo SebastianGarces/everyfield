@@ -217,9 +217,9 @@ export const FACTORS: { key: Factor; label: string; hint: string }[] = [
 export const scoreText = (n: number) => n.toFixed(1);
 export const deltaText = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(1);
 
-export const WINDOWS = ["all", "upcoming", "past"] as const;
+export const WINDOWS = ["all", "upcoming", "past", "held"] as const;
 export type Window = (typeof WINDOWS)[number];
-export const WINDOW_LABEL: Record<Window, string> = { all: "All", upcoming: "Upcoming", past: "Past" };
+export const WINDOW_LABEL: Record<Window, string> = { all: "All", upcoming: "Upcoming", past: "Past", held: "Held" };
 const PAGE_SIZE = 24;
 
 export type MeetingsQuery = { window: Window; type: MeetingType | null; status: MeetingStatus | null; page: number };
@@ -252,10 +252,10 @@ export function querySearch(q: MeetingsQuery): string {
 
 export function listRequest(q: MeetingsQuery) {
 	return {
-		window: q.window,
+		window: q.window === "held" ? "all" : q.window,
 		types: q.type ? [q.type] : [],
 		statuses: q.status ? [q.status] : [],
-		heldOnly: q.status === "completed",
+		heldOnly: q.window === "held" || q.status === "completed",
 		page: q.page,
 		limit: PAGE_SIZE,
 	};
@@ -302,6 +302,8 @@ export function problemText(code: string): string {
 			return "Someone else changed this while you were working. The latest version is shown now. Check it and try again.";
 		case "conflict_kept":
 			return "Someone else changed this while you were working. The form now shows their version with your changes on top. Check it and save again.";
+		case "evaluation_changed":
+			return "Someone else saved this evaluation after you opened it, so yours is not saved yet. The form shows their version with your changes on top, and each score that differs says what is saved now. Check it and save again.";
 		case "conflict_unloaded":
 			return "Someone else changed this while you were working, and the latest version did not load. Close this and reload the page before you try again.";
 		case "invalid_input":

@@ -19,7 +19,7 @@ export async function DiscoveryHomePage() {
 	if (!viewer.discovery) redirect(LANDING_ROUTE);
 	const load = parseEntry(await onboardingEntry(viewer));
 	if (load.kind === "signed_out") signIn(DISCOVERY_HOME);
-	if (load.entry.kind !== "discovery")
+	if (load.kind !== "entry" || load.entry.kind !== "discovery")
 		return (
 			<PageState page="Discovery" tone="error" title="Discovery didn't load">
 				This is a loading problem. Nothing was changed. Reload the page in a moment.

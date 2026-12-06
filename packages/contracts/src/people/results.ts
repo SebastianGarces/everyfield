@@ -128,7 +128,7 @@ export const statusWarningsResult = z.strictObject({
 		.refine((v) => new Set(v).size === 7),
 	hardGate: z.literal(false),
 	reviewRevision: revision,
-	openDuties: z.array(z.strictObject({ id: recordId, revision })).max(100),
+	openDuties: z.array(z.strictObject({ id: recordId, revision, title: z.string(), followUp: z.boolean() })).max(100),
 });
 export const accountLinkResult = z.discriminatedUnion("status", [
 	z.strictObject({ status: z.literal("unavailable") }),
