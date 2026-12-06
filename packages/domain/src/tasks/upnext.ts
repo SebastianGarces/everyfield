@@ -402,6 +402,7 @@ export function upNextWriter() {
 					if (!administers(cmd.actor)) deny("unavailable");
 					const { stepKey, answer } = input.input;
 					const added = answer === "restore" ? await lockAdded(tx, cmd.actor.plantId, stepKey) : [];
+					const taken = added.length ? (untouched(added) ?? deny("conflict")) : null;
 					const r = await tx.execute(sql`WITH ${effectiveCtes(plantAccess(cmd.actor.plantId))}
 	SELECT u.answer, ${VISIBLE} AS visible, (u.answer IS NOT DISTINCT FROM 'later' AND u.phase<=pl.phase) AS saved, pl.phase,
 	EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key) AS in_tasks,
@@ -411,8 +412,8 @@ export function upNextWriter() {
 	WHERE u.plant_id=${cmd.actor.plantId}::uuid AND u.step_key=${stepKey}`);
 					const row = r.rows[0] ? answerRow.parse(r.rows[0]) : deny("conflict");
 					const done = (task: unknown) => c.upNextAnswered.parse({ receiptId: cmd.id, stepKey, answer, task });
-					if (answer === "restore" && row.in_tasks) {
-						const [task, ...rest] = untouched(added) ?? deny("conflict");
+					if (taken) {
+						const [task, ...rest] = taken;
 						const at = new Date();
 						cmd.writes.push(sql`UPDATE task SET deleted_at=${at.toISOString()}::timestamptz,revision=revision+1,
 						step_key=NULL,step_organization_id=NULL WHERE plant_id=${cmd.actor.plantId}::uuid
