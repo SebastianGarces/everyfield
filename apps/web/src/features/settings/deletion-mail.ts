@@ -44,6 +44,7 @@ function organizationDeletionContent(
 		return {
 			subject: `${name} is no longer being deleted`,
 			text: `${owner} cancelled the deletion of ${name} on Everyfield. The organization is back.\n\nSign in to Everyfield again to use it.`,
+			settingsLink: false as const,
 		};
 	const until = deadline(notice.cancelUntil, recipient.timeZone ?? notice.plant.timeZone);
 	const keep =
@@ -53,5 +54,6 @@ function organizationDeletionContent(
 	return {
 		subject: `${name} is scheduled for deletion`,
 		text: `${owner} asked to delete ${name} on Everyfield.\n\nAccess to the organization is paused for everyone until ${until}. Connected church plants no longer see it. Only ${owner}, the Owner who asked, can cancel the deletion before then.\n\n${keep}`,
+		settingsLink: false as const,
 	};
 }
