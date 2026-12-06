@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { draftOf, outcomeInput, recentAfter } from "../../../apps/web/src/features/followups/model.ts";
 
 process.env.TZ = "Asia/Kolkata";
+const zone = "America/Chicago";
 const now = new Date("2026-10-21T15:00:00.000Z");
 const item = {
 	id: "o1",
@@ -16,17 +17,17 @@ const item = {
 };
 
 test("BUG-58bc5acb8: an untouched time keeps the stored instant, seconds and all", () => {
-	const draft = draftOf(item);
-	assert.equal(draft.at, "2026-10-12T19:37", "the field shows the browser's local minute");
-	const r = outcomeInput(draft, { completable: false, now });
+	const draft = draftOf(item, zone);
+	assert.equal(draft.at, "2026-10-12T09:07", "the field shows the church's local minute");
+	const r = outcomeInput(draft, { completable: false, now, zone });
 	assert.equal(r.ok, true);
 	assert.equal(r.input.occurredAt, "2026-10-12T14:07:45.318Z");
 });
 
-test("BUG-58bc5acb8: a changed time is read from the field in the browser's zone", () => {
-	const r = outcomeInput({ ...draftOf(item), at: "2026-10-12T19:40" }, { completable: false, now });
+test("a changed time is read from the field in the church's zone, not the computer's", () => {
+	const r = outcomeInput({ ...draftOf(item, zone), at: "2026-10-12T09:10" }, { completable: false, now, zone });
 	assert.equal(r.input.occurredAt, "2026-10-12T14:10:00.000Z");
-	const back = outcomeInput({ ...draftOf(item), at: "2026-10-12T19:37" }, { completable: false, now });
+	const back = outcomeInput({ ...draftOf(item, zone), at: "2026-10-12T09:07" }, { completable: false, now, zone });
 	assert.equal(back.input.occurredAt, "2026-10-12T14:07:45.318Z");
 });
 
