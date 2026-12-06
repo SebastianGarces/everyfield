@@ -1,10 +1,6 @@
 import { getViewer } from "@/server/request-context";
 import "server-only";
-import {
-	describeInvitationRequest,
-	invitationCode,
-	invitationDescriptionResult,
-} from "@everyfield/contracts/identity";
+import { describeInvitationRequest, invitationCode, invitationDescriptionResult } from "@everyfield/contracts/identity";
 import { resolveInvitationCode } from "@/server/identity";
 import { z } from "zod";
 import { invitationService } from "@/server/invitations";

@@ -22,7 +22,6 @@ export const INVALID_CODE_LINE = "That code isn't valid. Check it or ask the per
 export const EARLY_ACCESS_MAX_USES = 500;
 export const EARLY_ACCESS_MAX_DAYS = 365;
 export const createEarlyAccessInvitationRequest = z.strictObject({
-	requestKey: z.uuid(),
 	maxUses: z.number().int().min(1).max(EARLY_ACCESS_MAX_USES),
 	days: z.number().int().min(1).max(EARLY_ACCESS_MAX_DAYS),
 });
@@ -44,4 +43,7 @@ export const earlyAccessInvitation = z.strictObject({
 	state: z.enum(["open", "used", "expired", "revoked"]),
 });
 export type EarlyAccessInvitation = z.infer<typeof earlyAccessInvitation>;
-export const earlyAccessInvitationList = z.strictObject({ items: z.array(earlyAccessInvitation).max(200) });
+export const earlyAccessInvitationList = z.strictObject({
+	items: z.array(earlyAccessInvitation).max(200),
+	zone: z.string().min(1),
+});

@@ -23,7 +23,7 @@ const nextIp = () => `127.0.40.${++ips}`;
 async function staffMade(maxUses = 1, days = 30) {
 	const staff = { accountId: (await f.account()).id } as unknown as Staff;
 	const early = createEarlyAccess(f.db);
-	const made = await early.create(staff, { requestKey: key(), maxUses, days });
+	const made = await early.create(staff, { maxUses, days });
 	return { staff, early, made };
 }
 
@@ -36,7 +36,12 @@ async function register(native: ReturnType<Fixture["native"]>, ip: string, body:
 		{ "x-test-ip": ip },
 	);
 	const { correlationId: _, ...answer } = (await response.json()) as Record<string, unknown>;
-	return { email, status: response.status, answer, accounts: await f.admin.$count(t.auth_user, eq(t.auth_user.email, email)) };
+	return {
+		email,
+		status: response.status,
+		answer,
+		accounts: await f.admin.$count(t.auth_user, eq(t.auth_user.email, email)),
+	};
 }
 
 test("an early-access code admits sign-up up to its use limit, each new account still confirms its email, and staff see who used it", async () => {
@@ -59,21 +64,24 @@ test("an early-access code admits sign-up up to its use limit, each new account 
 			.from(t.account)
 			.innerJoin(t.auth_user, eq(t.auth_user.id, t.account.auth_user_id))
 			.where(eq(t.auth_user.email, r.email));
-		assert.deepEqual([account!.account.registration_state, account!.auth_user.email_verified], ["pending_domain", false]);
+		assert.deepEqual(
+			[account!.account.registration_state, account!.auth_user.email_verified],
+			["pending_domain", false],
+		);
 		used.push(r.email);
 	}
 	await native.deliver();
 	for (const email of used)
-		assert.equal(native.identityMail.filter((m) => m.address === email && m.purpose === "email_verification").length, 1);
+		assert.equal(
+			native.identityMail.filter((m) => m.address === email && m.purpose === "email_verification").length,
+			1,
+		);
 
 	const third = await register(native, nextIp(), { code: made.code });
 	assert.deepEqual([third.status, third.answer.code, third.accounts], [400, "invalid_code", 0]);
 	const listed = (await early.list(staff)).items.find((i) => i.invitationId === made.invitationId)!;
 	assert.equal(listed.state, "used");
-	assert.deepEqual(
-		listed.uses.map((u) => u.email).sort(),
-		[...used].sort(),
-	);
+	assert.deepEqual(listed.uses.map((u) => u.email).sort(), [...used].sort());
 	assert.ok(listed.uses.every((u) => u.displayName === "Coded person"));
 });
 
@@ -97,13 +105,19 @@ test("a wrong, used-up, revoked or expired code gets the same answer, for early-
 	const usedUp = await staffMade(1);
 	assert.equal((await register(native, nextIp(), { code: usedUp.made.code })).status, 200);
 	const revoked = await staffMade(1);
-	assert.equal((await revoked.early.revoke(revoked.staff, { invitationId: revoked.made.invitationId }))?.state, "revoked");
+	assert.equal(
+		(await revoked.early.revoke(revoked.staff, { invitationId: revoked.made.invitationId }))?.state,
+		"revoked",
+	);
 	const expired = await staffMade(1);
 	await f.admin
 		.update(t.early_access_invitation)
 		.set({ created_at: sql`clock_timestamp()-interval '31 days'`, expires_at: sql`clock_timestamp()-interval '1 day'` })
 		.where(eq(t.early_access_invitation.id, expired.made.invitationId));
-	assert.equal((await expired.early.list(expired.staff)).items.find((i) => i.invitationId === expired.made.invitationId)?.state, "expired");
+	assert.equal(
+		(await expired.early.list(expired.staff)).items.find((i) => i.invitationId === expired.made.invitationId)?.state,
+		"expired",
+	);
 
 	const s = await f.setup();
 	const accepted = await f.invitation(s);
@@ -198,5 +212,8 @@ test("the team invitation list shows who joined with a code and when", async () 
 	assert.equal(used.joined.email, s.recipient.email);
 	assert.equal(used.joined.displayName, "Synthetic person");
 	assert.ok(Math.abs(Date.parse(used.joined.at) - Date.now()) < 60_000);
-	assert.equal(listed.items.some((x) => x.invitationId === i.result.invitation.invitationId), false);
+	assert.equal(
+		listed.items.some((x) => x.invitationId === i.result.invitation.invitationId),
+		false,
+	);
 });

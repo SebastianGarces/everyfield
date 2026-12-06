@@ -249,7 +249,11 @@ test("a seat invitation email shows its expiry in the church's own time and a Re
 		const code = made.invitation.code!;
 		assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
 		const [, link] = text.match(/^(http:\/\/invitation\.example\.test\/join\/[A-Z0-9]{6})$/m) ?? [];
-		assert.equal(link, `http://invitation.example.test/join/${code}`, "the text part carries the full link on its own line");
+		assert.equal(
+			link,
+			`http://invitation.example.test/join/${code}`,
+			"the text part carries the full link on its own line",
+		);
 		assert.ok(text.includes(`Or enter this code when you sign up: ${code}`), "the text part carries the code");
 		assert.ok(html.includes(`>${code}<`), "the HTML shows the code");
 		const buttons = [...html.matchAll(/<a data-email-action href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];

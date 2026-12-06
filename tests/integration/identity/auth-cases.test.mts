@@ -415,7 +415,11 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 	const drifted = await answer(
 		await native("resume-registration", { requestKey: key(), invitationProof: shared.i.proof }, seatless.cookie),
 	);
-	assert.deepEqual(drifted, [200, { status: "active", accountId: seatless.id }], "a shared team code seats whoever holds it");
+	assert.deepEqual(
+		drifted,
+		[200, { status: "active", accountId: seatless.id }],
+		"a shared team code seats whoever holds it",
+	);
 	assert.equal((await f.admin.select().from(t.seat).where(eq(t.seat.account_id, seatless.id)))[0]!.role, "member");
 	before = await grants();
 	assert.equal(

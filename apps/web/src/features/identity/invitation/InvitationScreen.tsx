@@ -54,13 +54,13 @@ import { churchTime } from "@everyfield/contracts/common";
 import { FullPageLink } from "@/components/native";
 import { ChurchZoneContext, useChurchZone } from "@/components/church-zone";
 
-const Page = createContext("/invitation");
+const PageContext = createContext("/invitation");
 
 export function InvitationByCode({ code }: { code: InvitationCode }) {
 	return (
-		<Page value={joinPath(code)}>
+		<PageContext value={joinPath(code)}>
 			<InvitationFor proof={code} />
-		</Page>
+		</PageContext>
 	);
 }
 
@@ -241,7 +241,7 @@ function SignedOut({
 	onJoined: (email: string) => void;
 }) {
 	const [mode, setMode] = useState<Mode>({ mode: "join" });
-	const page = use(Page);
+	const page = use(PageContext);
 	const seat = description.subject.purpose === "seat";
 	const label = seat ? "join" : "continue";
 	if (mode.mode === "sign_in")
@@ -420,7 +420,7 @@ function holding<C, T>(store: (command: C) => void, send: (command: C) => Promis
 
 function SignOutLine() {
 	const [busy, setBusy] = useState(false);
-	const page = use(Page);
+	const page = use(PageContext);
 	return (
 		<AuthFooter>
 			Signed in with a different account?{" "}

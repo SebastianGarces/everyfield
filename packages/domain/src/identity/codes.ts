@@ -9,7 +9,8 @@ export const codeDigest = (code: string) => createHash("sha256").update(code).di
 
 export function mintInvitationCode() {
 	let code = "";
-	for (let i = 0; i < INVITATION_CODE_LENGTH; i++) code += INVITATION_CODE_ALPHABET[randomInt(INVITATION_CODE_ALPHABET.length)];
+	for (let i = 0; i < INVITATION_CODE_LENGTH; i++)
+		code += INVITATION_CODE_ALPHABET[randomInt(INVITATION_CODE_ALPHABET.length)];
 	return invitationCode.parse(code);
 }
 

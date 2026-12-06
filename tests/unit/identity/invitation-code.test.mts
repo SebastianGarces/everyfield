@@ -12,7 +12,8 @@ import { mintInvitationCode } from "../../../packages/domain/src/identity/codes.
 test("the code alphabet is capital letters and digits with no look-alikes", () => {
 	assert.equal(INVITATION_CODE_ALPHABET.length, 31);
 	assert.match(INVITATION_CODE_ALPHABET, /^[A-Z2-9]+$/);
-	for (const lookAlike of ["O", "0", "I", "1", "L"]) assert.equal(INVITATION_CODE_ALPHABET.includes(lookAlike), false, lookAlike);
+	for (const lookAlike of ["O", "0", "I", "1", "L"])
+		assert.equal(INVITATION_CODE_ALPHABET.includes(lookAlike), false, lookAlike);
 	assert.equal(new Set(INVITATION_CODE_ALPHABET).size, INVITATION_CODE_ALPHABET.length);
 });
 
@@ -33,7 +34,18 @@ test("a typed code works in any case and with spaces or dashes", () => {
 });
 
 test("anything else is not a code", () => {
-	for (const typed of ["", "K7M2Q", "K7M2QXA", "K7M2QO", "K7M2Q0", "K7M2QI", "K7M2Q1", "K7M2QL", "K7M2Q!", "K7M2QX".repeat(20)])
+	for (const typed of [
+		"",
+		"K7M2Q",
+		"K7M2QXA",
+		"K7M2QO",
+		"K7M2Q0",
+		"K7M2QI",
+		"K7M2Q1",
+		"K7M2QL",
+		"K7M2Q!",
+		"K7M2QX".repeat(20),
+	])
 		assert.equal(invitationCode.safeParse(typed).success, false, typed);
 });
 

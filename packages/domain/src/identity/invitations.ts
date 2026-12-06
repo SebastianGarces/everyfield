@@ -210,8 +210,13 @@ export function createInvitationService(config: InvitationConfig) {
 		if (row.found || row.reserved !== 1) d.deny("invitation_unavailable");
 	}
 	async function replace(tx: WriteTx, cmd: d.Command, selected: Owner, email: string) {
-		const subject = { purpose: "seat", tenant: selected.kind === "plant" ? "plant" : "organization", fresh: true } as const;
-		const replaced = await tx.execute(sql`UPDATE invitation SET state='revoked', acted_at=clock_timestamp(), revision=revision+1
+		const subject = {
+			purpose: "seat",
+			tenant: selected.kind === "plant" ? "plant" : "organization",
+			fresh: true,
+		} as const;
+		const replaced =
+			await tx.execute(sql`UPDATE invitation SET state='revoked', acted_at=clock_timestamp(), revision=revision+1
  WHERE tenant_id=${selected.id}::uuid AND recipient_email=${email} AND purpose='seat'
  AND state = ANY(${sql.param(fromStates(invitationMachine, "seats.invite", "revoked", subject))}::text[])
  RETURNING id, (revision-1)::text AS before, revision::text AS after`);
@@ -350,7 +355,13 @@ export function createInvitationService(config: InvitationConfig) {
 	async function describeCode(code: c.InvitationCode) {
 		return transaction(config.db, async (tx) => {
 			const proof = codeDigest(code);
-			const { invitation: i, selected, tenant, name, now } = await d.lockInvitation(
+			const {
+				invitation: i,
+				selected,
+				tenant,
+				name,
+				now,
+			} = await d.lockInvitation(
 				tx,
 				(row) => sql`${row}.token_hash=${proof} AND ${row}.purpose='seat'
  AND ${row}.state='pending' AND ${d.sentFromSql(row)}>clock_timestamp()-interval '720 hours'`,

@@ -1401,7 +1401,10 @@ test("AC:TARGET-IDN-003 invite-only sign-up admits only a live invitation code, 
 	assert.deepEqual([without[0], (without[1] as { code: string }).code, without[2]], [400, "invalid_code", 0]);
 	const wrong = await register(gated, "127.0.4.1", mail(), { code: "K7M2QX" });
 	assert.deepEqual([wrong[0], (wrong[1] as { code: string }).code, wrong[2]], [400, "invalid_code", 0]);
-	assert.deepEqual((await register(open, "127.0.4.2", mail())).slice(0, 2), [200, { status: "continue_identity_proof" }]);
+	assert.deepEqual((await register(open, "127.0.4.2", mail())).slice(0, 2), [
+		200,
+		{ status: "continue_identity_proof" },
+	]);
 
 	let ip = 2;
 	for (const [workspace, kind, stored] of [

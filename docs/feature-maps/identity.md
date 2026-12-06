@@ -7,12 +7,13 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   s0_link0(["link /signin"])
   s1_link0(["link /home"])
-  s3_link0(["link /recover-password"])
-  s4_link0(["email password_reset"])
-  s5_link0(["email email_verification"])
-  s6_link0(["email seat_invitation"])
-  s7_link0(["link /home"])
-  s8_link1(["link /settings/seats"])
+  s3_link0(["link /join/{code}"])
+  s4_link0(["link /recover-password"])
+  s5_link0(["email password_reset"])
+  s6_link0(["email email_verification"])
+  s7_link0(["email seat_invitation"])
+  s8_link0(["link /home"])
+  s9_link1(["link /settings/seats"])
   x_people_list(["people.list"])
   s0["identity.signin<br/>/signin"]
   s0_link0 --> s0
@@ -31,46 +32,53 @@ flowchart LR
   s2 -.- s2_st0(("form"))
   s2 --- s2_b0["register<br/>tests + cases"]
   s2 --- s2_b1["confirmation-mail<br/>tests + cases"]
-  s3["identity.recover<br/>/recover-password"]
+  s2 --- s2_b2["invite-only<br/>tests"]
+  s3["identity.join<br/>/join/[code]"]
   s3_link0 --> s3
-  s3 -.- s3_st0(("form"))
-  s3 -.- s3_st1(("mail-delayed (manual)"))
-  s3 --- s3_b0["request-link<br/>tests + cases + browser behavior"]
-  s3 --- s3_b1["mail-delayed<br/>tests"]
-  s4["identity.reset<br/>/reset-password"]
+  s3 -.- s3_st0(("invalid"))
+  s3 -.- s3_st1(("early-access (manual)"))
+  s3 -.- s3_st2(("team (manual)"))
+  s3 --- s3_b0["code-sign-up<br/>tests"]
+  s4["identity.recover<br/>/recover-password"]
   s4_link0 --> s4
-  s4 -.- s4_st0(("no-token"))
-  s4 --- s4_b0["reset<br/>tests + cases"]
-  s5["identity.verify-email<br/>/verify-email"]
+  s4 -.- s4_st0(("form"))
+  s4 -.- s4_st1(("mail-delayed (manual)"))
+  s4 --- s4_b0["request-link<br/>tests + cases + browser behavior"]
+  s4 --- s4_b1["mail-delayed<br/>tests"]
+  s5["identity.reset<br/>/reset-password"]
   s5_link0 --> s5
   s5 -.- s5_st0(("no-token"))
-  s5 -.- s5_st1(("already-confirmed (manual)"))
-  s5 -.- s5_st2(("expired-resend (manual)"))
-  s5 -.- s5_st3(("unreadable (manual)"))
-  s5 --- s5_b0["verify<br/>tests"]
-  s5 --- s5_b1["used-link<br/>tests"]
-  s5 --- s5_b2["expired-link<br/>tests"]
-  s6["identity.invitation<br/>/invitation"]
+  s5 --- s5_b0["reset<br/>tests + cases"]
+  s6["identity.verify-email<br/>/verify-email"]
   s6_link0 --> s6
-  s6 -.- s6_st0(("no-proof"))
-  s6 -.- s6_st1(("mail-delayed (manual)"))
-  s6 --- s6_b0["accept<br/>tests + cases"]
-  s6 --- s6_b1["mail-delayed<br/>tests"]
-  s7["identity.invitation-offer<br/>/invitation/offer"]
+  s6 -.- s6_st0(("no-token"))
+  s6 -.- s6_st1(("already-confirmed (manual)"))
+  s6 -.- s6_st2(("expired-resend (manual)"))
+  s6 -.- s6_st3(("unreadable (manual)"))
+  s6 --- s6_b0["verify<br/>tests"]
+  s6 --- s6_b1["used-link<br/>tests"]
+  s6 --- s6_b2["expired-link<br/>tests"]
+  s7["identity.invitation<br/>/invitation"]
   s7_link0 --> s7
-  s7 -.- s7_st0(("offer (manual)"))
-  s7 --- s7_b0["accept-offered<br/>tests"]
-  s8["identity.seats<br/>/settings/seats"]
-  x_people_list -- "button containing #quot;account menu#quot;, then menuitem #quot;Seats and invitations#quot;" --> s8
-  s8_link1 --> s8
-  s8 -.- s8_st0(("manage"))
-  s8 -.- s8_st1(("member"))
-  s8 -.- s8_st2(("mail-delayed (manual)"))
-  s8 -.- s8_st3(("delivery-not-sent (manual)"))
-  s8 --- s8_b0["invite<br/>tests + cases + browser behavior"]
-  s8 --- s8_b1["roles-and-removal<br/>tests + cases + browser presence"]
-  s8 --- s8_b2["mail-delayed<br/>tests"]
-  s8 --- s8_b3["delivery<br/>tests"]
+  s7 -.- s7_st0(("no-proof"))
+  s7 -.- s7_st1(("mail-delayed (manual)"))
+  s7 --- s7_b0["accept<br/>tests + cases"]
+  s7 --- s7_b1["mail-delayed<br/>tests"]
+  s8["identity.invitation-offer<br/>/invitation/offer"]
+  s8_link0 --> s8
+  s8 -.- s8_st0(("offer (manual)"))
+  s8 --- s8_b0["accept-offered<br/>tests"]
+  s9["identity.seats<br/>/settings/seats"]
+  x_people_list -- "button containing #quot;account menu#quot;, then menuitem #quot;Seats and invitations#quot;" --> s9
+  s9_link1 --> s9
+  s9 -.- s9_st0(("manage"))
+  s9 -.- s9_st1(("member"))
+  s9 -.- s9_st2(("mail-delayed (manual)"))
+  s9 -.- s9_st3(("delivery-not-sent (manual)"))
+  s9 --- s9_b0["invite<br/>tests + cases + browser behavior"]
+  s9 --- s9_b1["roles-and-removal<br/>tests + cases + browser presence"]
+  s9 --- s9_b2["mail-delayed<br/>tests"]
+  s9 --- s9_b3["delivery<br/>tests"]
 ```
 
 ## Surfaces
@@ -196,7 +204,7 @@ Signed out goes to sign in with /home to come back to, without a loop.
 
 ### identity.register
 
-Create an account to start a church, join as a sending church or network, or explore.
+Sign-up is invite-only: with no code it asks for an invitation code and links to Request early access; a valid code from a link or typed in opens Create your account.
 
 - Routes: `/register`
 - Personas: `visitor` write
@@ -213,13 +221,14 @@ agent-browser wait --load networkidle
 
 States:
 
-- **form**: heading "Create your account"; button "Create account". As `visitor`, on the QA seed:
+- **form**: heading "Enter your invitation code"; link "Request early access"; no text "Create account". As `visitor`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/register"
 agent-browser wait --load networkidle
-agent-browser find role heading text --name "Create your account" --exact
-agent-browser find role button text --name "Create account" --exact
+agent-browser find role heading text --name "Enter your invitation code" --exact
+agent-browser find role link text --name "Request early access" --exact
+agent-browser wait --fn "!document.body.innerText.includes(\"Create account\")"
 ```
 
 #### identity.register#register
@@ -240,6 +249,51 @@ A new registration, by sign-up or by invitation, queues one confirmation email; 
 - Cases: TARGET-IDN-030
 - Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a resend queues one more, a resend past the reset budget queues none, and the link confirms the account`
 - Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native invitation signup, sign-in and exact resume never activate from email equality`
+
+#### identity.register#invite-only
+
+Without a valid code no path creates an account; a wrong, used-up, revoked or expired code gets one answer, and repeated wrong codes from one network are refused.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002, IDN-003
+- Test: `tests/integration/identity/invitation-codes.test.mts`: `a wrong, used-up, revoked or expired code gets the same answer, for early-access and team codes alike`
+- Test: `tests/integration/identity/invitation-codes.test.mts`: `repeated wrong codes from one network are refused, even a valid one, until the hour passes, and another network is unaffected`
+- Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-003 invite-only sign-up admits only a live invitation code, and never says whether an account exists`
+
+### identity.join
+
+An invitation link /join/CODE fills the code in: early access opens Create your account, a team code says who invited you to which church plant and lets you create an account or sign in and join.
+
+- Routes: `/join/[code]`
+- Personas: `visitor` write, `owner` write
+- Catalog: IDN-002, IDN-003, IDN-017
+
+Reach:
+
+- Link `/join/{code}` where `{code}` is the code in the invitation email or on the early-access page
+
+States:
+
+- **invalid**: heading "Enter your invitation code"; textbox "Invitation code". As `visitor`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/join/ZZZZZZ"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "Enter your invitation code" --exact
+agent-browser find role textbox text --name "Invitation code" --exact
+```
+
+- **early-access**: text "You’re invited to Everyfield early access."; heading "Create your account". Not scripted: as a staff account, create an invitation on /early-access, then open its link signed out.
+- **team**: button "I already have an account". Not scripted: as owner, invite an address on /settings/seats, then open the invitation's link signed out.
+
+#### identity.join#code-sign-up
+
+A code admits sign-up up to its use limit and only until it expires or is revoked; each new account still confirms its email.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002, IDN-003
+- Test: `tests/integration/identity/invitation-codes.test.mts`: `an early-access code admits sign-up up to its use limit, each new account still confirms its email, and staff see who used it`
+- Test: `tests/integration/identity/invitation-codes.test.mts`: `a team code admits a new account with any address, and re-inviting the address or revoking stops the old code at once`
 
 ### identity.recover
 
@@ -444,7 +498,7 @@ Only a pending, unexpired seat invitation to the account's own verified email is
 
 ### identity.seats
 
-Seats and invitations: who can sign in to the church, pending invitations with whether each email went out, roles and removal.
+Seats and invitations: who can sign in to the church, pending invitations with their code, link and whether each email went out, who joined with an invitation, roles and removal.
 
 - Routes: `/settings/seats`
 - Endpoints: `/settings/seats/read`
@@ -490,13 +544,14 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Send invitation\")"
 
 #### identity.seats#invite
 
-Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it.
+Send invitation queues an email with a code and a link that work once for 30 days, shows both to copy, and lists it under Waiting for an answer as Sending until the mail job decides it.
 
 - Operations: seats.invite, seats.listInvitations
 - Catalog: IDN-017
 - Cases: TARGET-IDN-017, ROLE43-006
 - Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hides account resolution and persists hashed expiring proof`
 - Test: `tests/integration/identity/invitations.test.mts`: `AC:ROLE43-006 INV-settings-member INV-invitations: pending and Member actors cannot send or list administrative invitations`
+- Test: `tests/integration/identity/invitation-codes.test.mts`: `the team invitation list shows who joined with a code and when`
 - Browser, behavior proof (acts and checks the result), from state manage:
 
 ```bash

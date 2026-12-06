@@ -1553,7 +1553,11 @@ export const early_access_invitation = pgTable(
 	(table): PgTableExtraConfigValue[] => [
 		primaryKey({ name: "early_access_invitation_pkey", columns: [table.id] }),
 		unique("early_access_invitation_code_key").on(table.code),
-		foreignKey({ name: "early_access_invitation_created_by_fk", columns: [table.created_by], foreignColumns: [account.id] })
+		foreignKey({
+			name: "early_access_invitation_created_by_fk",
+			columns: [table.created_by],
+			foreignColumns: [account.id],
+		})
 			.onDelete("set null")
 			.onUpdate("no action"),
 		check("early_access_invitation_code", sql`(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)`),
@@ -1584,7 +1588,11 @@ export const early_access_invitation_use = pgTable(
 		})
 			.onDelete("cascade")
 			.onUpdate("no action"),
-		foreignKey({ name: "early_access_invitation_use_account_fk", columns: [table.account_id], foreignColumns: [account.id] })
+		foreignKey({
+			name: "early_access_invitation_use_account_fk",
+			columns: [table.account_id],
+			foreignColumns: [account.id],
+		})
 			.onDelete("set null")
 			.onUpdate("no action"),
 		index("early_access_invitation_use_invitation").using("btree", table.invitation_id.asc().nullsLast()),

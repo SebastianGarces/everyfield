@@ -60,13 +60,7 @@ function view(r: z.infer<typeof row>): EarlyAccessInvitation {
 		createdAt: r.created_at.toISOString(),
 		expiresAt: r.expires_at.toISOString(),
 		revokedAt: r.revoked_at?.toISOString() ?? null,
-		state: r.revoked_at
-			? "revoked"
-			: r.uses.length >= r.max_uses
-				? "used"
-				: r.expires_at <= r.now
-					? "expired"
-					: "open",
+		state: r.revoked_at ? "revoked" : r.uses.length >= r.max_uses ? "used" : r.expires_at <= r.now ? "expired" : "open",
 	});
 }
 
@@ -90,9 +84,15 @@ export function createEarlyAccess(db: Database) {
 			return view(row.parse(found.rows[0]));
 		});
 	}
-	async function list(_staff: Staff) {
+	async function list(staff: Staff) {
 		const found = await db.execute(sql`${select(sql`true`)} ORDER BY i.created_at DESC, i.id LIMIT 200`);
-		return earlyAccessInvitationList.parse({ items: row.array().parse(found.rows).map(view) });
+		const zone = await db.execute(
+			sql`SELECT coalesce(personal_timezone,'UTC') AS zone FROM account WHERE id=${staff.accountId}::uuid`,
+		);
+		return earlyAccessInvitationList.parse({
+			items: row.array().parse(found.rows).map(view),
+			zone: z.object({ zone: z.string() }).optional().parse(zone.rows[0])?.zone ?? "UTC",
+		});
 	}
 	async function revoke(_staff: Staff, raw: unknown) {
 		const v = revokeEarlyAccessInvitationRequest.parse(raw);
