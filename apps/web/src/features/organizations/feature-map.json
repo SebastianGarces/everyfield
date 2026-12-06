@@ -603,6 +603,21 @@
 						],
 						"cases": ["ADR1-017"]
 					}
+				},
+				{
+					"id": "compare-stage-staff",
+					"says": "The merge review shows each person's stage and responsible staff side by side and marks what differs, before Merge.",
+					"catalog": ["MUL-017"],
+					"operations": ["orgPeople.findDuplicates"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/organizations/data.test.mts",
+								"name": "AC:ADR1-017 each suggested pair carries both people's stage and responsible staff, so the merge review shows what differs"
+							}
+						],
+						"cases": ["ADR1-017"]
+					}
 				}
 			]
 		},

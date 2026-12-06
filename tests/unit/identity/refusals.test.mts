@@ -146,7 +146,7 @@ const PLACES: Record<string, Place> = {
 	verification: {
 		screen: "session",
 		component: VerifyEmailScreen,
-		props: { linked: true },
+		props: { link: { status: "unused" } },
 		path: "verify-email",
 		send: (at) => at.click("Confirm email"),
 		says: (refusal) => (codeOf(refusal) === "invalid_proof" ? EXPIRED.verify : undefined),

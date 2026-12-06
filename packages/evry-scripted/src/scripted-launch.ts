@@ -627,9 +627,14 @@ function milestoneProposed(completing: boolean, m: Row | undefined) {
 	return `I prepared a review card to mark **${label}** complete.${tasks}${review} ${wait}`;
 }
 
+const refusedCard = (out: Output) =>
+	typeof out.refusal === "string"
+		? `${out.refusal} I prepared a card that can't be approved, and nothing changed.`
+		: null;
+
 function goalProposed(out: Output) {
-	if (typeof out.refusal === "string")
-		return `${out.refusal} I prepared a card that can't be approved, and nothing changed.`;
+	const refused = refusedCard(out);
+	if (refused) return refused;
 	const [plan] = (out.rows ?? []) as Row[];
 	const [goal] = (plan?.fields.changes ?? []) as { before: unknown; after: unknown }[];
 	const shown = (v: unknown) => (v === "No goal" ? "no goal" : String(v));
@@ -641,6 +646,8 @@ function proposedText(asked: Record<string, boolean>, out: Output) {
 	const changes = (plan?.fields.changes ?? []) as { field: string; before: unknown; after: unknown }[];
 	const of = (field: string) => changes.find((c) => c.field === field);
 	const wait = "Nothing changes until you approve it.";
+	const refused = refusedCard(out);
+	if (refused) return refused;
 	if (asked.move) {
 		const date = of("launchDate");
 		return `I prepared a review card to move Launch Sunday from ${String(date?.before ?? "no date")} to ${String(date?.after)}, with your reason. Prep tasks and your phase stay as they are. ${wait}`;

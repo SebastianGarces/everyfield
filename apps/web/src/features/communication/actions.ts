@@ -20,7 +20,7 @@ import type {
 	Template,
 } from "./model.ts";
 import { canWrite } from "../../components/seat-role.ts";
-import { communicationViewer, deliver, read, write, type Viewer } from "./server.ts";
+import { communicationViewer, deliver, deliverOwn, read, write, type Viewer } from "./server.ts";
 import { chainHandoff, chainSendNow } from "./sendNowChain.ts";
 import { anticipateProvider, deliveryTransport, mailReady } from "../../server/mail/transport.ts";
 import type { WriteTx } from "@everyfield/domain/access";
@@ -224,14 +224,13 @@ export async function rescheduleDispatched(
 
 export async function restoreOwnSuppression(requestKey: string, reason: string): Promise<Outcome<RestoreReport>> {
 	const gate = await communicationViewer();
-	if (!gate.viewer || !canWrite(gate.viewer)) return denied;
 	const address = gate.email;
-	if (!address) return denied;
-	const result = await deliver((db, viewer, mail) =>
+	const result = await deliverOwn(gate, (db, viewer, mail) =>
 		communicationWriter.requestRestore(db, viewer.authority, { requestKey, input: { address, reason } }, mail.keys),
 	);
 	if (result.status !== "ok") return result;
-	return { status: "ok", value: { suppressionClears: result.value.suppressionClears } };
+	const { suppressionClears, optOutsLifted } = result.value;
+	return { status: "ok", value: { suppressionClears, optOutsLifted } };
 }
 
 export async function resolveAudience(input: unknown): Promise<Outcome<AudienceSummary>> {

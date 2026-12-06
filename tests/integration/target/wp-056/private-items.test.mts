@@ -117,11 +117,12 @@ const DIRECTOR: Seen = {
 	evry: { "pipeline.listPeople all": ["candidate"] },
 	summary: { "pipeline.board": ["candidate"] },
 };
+const { export: _staffExport, ...MEMBER } = INSIDE;
 const SEEN: Record<Viewer, Seen> = {
 	author: AUTHOR,
 	admin: ADMIN,
-	member: INSIDE,
-	lead: INSIDE,
+	member: MEMBER,
+	lead: MEMBER,
 	director: DIRECTOR,
 	staff: {},
 	foreign: {},
@@ -233,8 +234,8 @@ test("INV-privacy: every role's notifications, digest and export answer with the
 	assert.deepEqual(await Promise.all(VIEWERS.map(async (v) => [v, await matched(v)])), [
 		["author", 14],
 		["admin", 14],
-		["member", 14],
-		["lead", 14],
+		["member", "refused"],
+		["lead", "refused"],
 		["director", "refused"],
 		["staff", "refused"],
 		["foreign", 1],

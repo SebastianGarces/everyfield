@@ -3,9 +3,9 @@
 import { churchDay, churchTime } from "@everyfield/contracts/common";
 import { cn, useViewerNow } from "@everyfield/ui/foundations";
 import { useState } from "react";
-import { useChurchZone } from "../../../components/church-zone.ts";
 import { ChurchPdf } from "./ChurchPdf.tsx";
 import type { RevisionRow } from "./server.ts";
+import { useChurchZone } from "../../../components/church-zone.ts";
 
 type Props = {
 	revisions: RevisionRow[];
@@ -50,7 +50,9 @@ export function VersionHistory({ revisions, title, current, file, page }: Props)
 											</span>
 										) : null}
 									</span>
-									<span className="text-sm text-text-2 tabular-nums">{churchTime(r.recordedAt, zone, thisYear)}</span>
+									<span className="text-sm text-text-2 tabular-nums">
+										<time dateTime={r.recordedAt}>{churchTime(r.recordedAt, zone, thisYear)}</time>
+									</span>
 									<span className="text-sm text-text-2">Saved by {r.savedBy ?? "A former member"}</span>
 								</button>
 							</li>

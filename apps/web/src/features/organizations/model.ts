@@ -37,6 +37,7 @@ export const replyOf = <T extends z.ZodType>(value: T) =>
 export const relationshipInvitationRead = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("signed_out") }),
 	z.object({ kind: z.literal("unavailable") }),
+	z.object({ kind: z.literal("withdrawn"), inviterDescription: z.string() }),
 	z.object({
 		kind: z.enum(["invitation", "expired"]),
 		invitation: z.unknown(),

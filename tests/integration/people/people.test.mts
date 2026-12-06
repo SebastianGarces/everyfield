@@ -679,6 +679,88 @@ test("INV-person-lock: a second account link that waits on the account returns t
 	assert.deepEqual(ok(await second), { status: "linked", personId: linked });
 });
 
+test("AC:TARGET-PPL-006 the timeline shows every stage move, each with its own reason", async () => {
+	const move = async (person: { id: string; revision: string }, stage: "core_group" | "launch_team", reason: string) =>
+		ok(
+			await tx((t) =>
+				write.changeStatus(
+					t,
+					ctx(),
+					{
+						requestKey: randomUUID(),
+						expectedRevision: person.revision,
+						input: { personId: person.id, stage, reason, handoffs: [] },
+					},
+					noReminders,
+				),
+			),
+		).person;
+	const p = await create("Two reasoned moves");
+	await move(await move(p, "core_group", "Joined the core group dinner"), "launch_team", "Serving at launch");
+	const items = ok(await tx((t) => read.getActivities(t, ctx(), { personId: p.id }))).items;
+	assert.deepEqual(
+		items.flatMap((i) => (i.kind === "stage_changed" ? [[i.from, i.to, i.reason]] : [])),
+		[
+			["core_group", "launch_team", "Serving at launch"],
+			["prospect", "core_group", "Joined the core group dinner"],
+		],
+	);
+	const member = ok(await tx((t) => read.getActivities(t, ctx(1), { personId: p.id }))).items;
+	assert.deepEqual(
+		member.flatMap((i) => (i.kind === "stage_changed" ? [i.reason] : [])),
+		["Serving at launch", "Joined the core group dinner"],
+	);
+});
+
+test("AC:TARGET-PPL-004 a seated account-linked person's name and email are refused on update until the seat ends; other details and unlinked people still change", async () => {
+	const linked = await create("Account holder", { email: "holder@example.test" }),
+		plain = await create("No account", { email: "plain@example.test" });
+	const account = (await database.actor({ kind: "plant", id: plants[0] }, "member")).id;
+	const viewer = async () => new PeopleReadContext(await tx((t) => authorityOf(t, actors[0])));
+	const owned = async (id: string) =>
+		ok(await readPersonPage(db, await viewer(), { personId: id }, 1, { fields: true })).accountOwned;
+	await admin.execute(sql`UPDATE person SET linked_account_id=${sql.param(account)} WHERE id=${sql.param(linked.id)}`);
+	const update = (person: { id: string }, revision: string, patch: Record<string, string>) =>
+		tx((t) =>
+			write.updatePerson(t, ctx(), {
+				requestKey: randomUUID(),
+				expectedRevision: revision,
+				input: { personId: person.id, patch },
+			}),
+		);
+	const stored = async (id: string) =>
+		(await admin.execute(sql`SELECT display_name,first_name,email,phone FROM person WHERE id=${sql.param(id)}`))
+			.rows[0];
+	const locked: Record<string, string>[] = [
+		{ displayName: "Renamed" },
+		{ firstName: "Renamed" },
+		{ email: "other@example.test" },
+		{ phone: "555-0100", email: "other@example.test" },
+	];
+	for (const patch of locked) refused(await update(linked, linked.revision, patch), "unsupported_field");
+	assert.deepEqual(await stored(linked.id), {
+		display_name: "Account holder",
+		first_name: null,
+		email: "holder@example.test",
+		phone: null,
+	});
+	const phoned = ok(
+		await update(linked, linked.revision, {
+			displayName: "Account holder",
+			email: "holder@example.test",
+			phone: "555-0100",
+		}),
+	);
+	assert.equal(phoned.person.phone, "555-0100");
+	const renamed = ok(await update(plain, plain.revision, { displayName: "Renamed", email: "new@example.test" }));
+	assert.deepEqual([renamed.person.displayName, renamed.person.email], ["Renamed", "new@example.test"]);
+	assert.deepEqual([await owned(linked.id), await owned(plain.id)], [true, false]);
+	await admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${sql.param(account)}`);
+	assert.equal(await owned(linked.id), false, "once the seat ends the church edits the CRM details again");
+	const freed = ok(await update(linked, phoned.person.revision, { email: "crm@example.test" }));
+	assert.equal(freed.person.email, "crm@example.test");
+});
+
 test("AC:TARGET-PPL-006 AC:TARGET-PPL-007 AC:TARGET-PPL-003 stage skip, no-op, complete handoffs, retirement and guarded restore", async () => {
 	let p = await create("Lifecycle");
 	const result = ok(
@@ -1535,7 +1617,7 @@ test("INV-reads: the person page and the status warnings use a fixed number of s
 	);
 });
 
-test("INV-privacy: stage warnings name a missing interview or 4 C's assessment to Owners and Admins only", async () => {
+test("INV-privacy: stage warnings name a missing interview, 4 C's assessment or commitment to Owners and Admins only", async () => {
 	const ana = await create("Ana no records", { adultClassification: "adult" });
 	const daniel = await create("Daniel with records", { adultClassification: "adult" });
 	const authority = await tx((t) => authorityOf(t, actors[0]));
@@ -1597,7 +1679,7 @@ test("INV-privacy: stage warnings name a missing interview or 4 C's assessment t
 		await memberWarnings(ana.id),
 		await memberWarnings(daniel.id),
 	])
-		assert.deepEqual(seen, ["commitment_not_recorded"]);
+		assert.deepEqual(seen, []);
 	assert.deepEqual([await warnings(3, ana.id), await warnings(3, daniel.id)], ["unavailable", "unavailable"]);
 });
 
@@ -3253,15 +3335,15 @@ test("AC:TARGET-PPL-004 two same-email contacts are never linked for an account:
 	refused(forged.value, "invalid_input");
 	assert.deepEqual(forged.tables, []);
 
-	ok(
-		await run(async (t) =>
+	const crmEmail = () =>
+		run(async (t) =>
 			write.updatePerson(t, context(s.sender), {
 				requestKey: randomUUID(),
 				expectedRevision: (await linkedPerson()).revision,
 				input: { personId: linked, patch: { email: "crm@example.test" } },
 			}),
-		),
-	);
+		);
+	refused(await crmEmail(), "unsupported_field");
 	const own = () => run((t) => read.getOwnAccountPerson(t, context(s.recipient), {}));
 	assert.deepEqual(ok(await own()), { status: "linked", personId: linked });
 	assert.deepEqual(ok(await run((t) => read.getOwnAccountPerson(t, context(s.sender), {}))), { status: "unlinked" });
@@ -3280,6 +3362,7 @@ test("AC:TARGET-PPL-004 two same-email contacts are never linked for an account:
 		noReminders,
 	);
 	refused(await own());
+	ok(await crmEmail());
 	assert.deepEqual(
 		(await links()).find((p) => p.id === linked),
 		{ id: linked, account: s.recipient.id, state: "live", email: "crm@example.test", commitment: "unknown" },

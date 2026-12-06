@@ -46,7 +46,7 @@ export function StageDialog({
 	target?: StageValue;
 	from?: ColumnValue;
 	onStage?: (person: PlantPerson | null, columns?: Moved["columns"]) => void;
-	onDone?: (moved: Moved & { from: StageValue }) => void;
+	onDone?: (moved: Moved & { from: StageValue; reason: string }) => void;
 	onConflict: () => void;
 }) {
 	const state = usePersonState(store);
@@ -93,7 +93,7 @@ export function StageDialog({
 		if (result?.status === "ok") {
 			setTouched(false);
 			onOpenChange(false);
-			onDone?.({ ...result.value, from: person.stage });
+			onDone?.({ ...result.value, from: person.stage, reason: input.reason });
 		} else if (result?.status === "refused" && result.code === "conflict") {
 			setRound((r) => r + 1);
 			onConflict();

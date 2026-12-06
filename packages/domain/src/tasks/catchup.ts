@@ -75,6 +75,11 @@ export const catchUpReader = {
 	},
 };
 
+const hideIntro = (plantId: string) => sql`INSERT INTO up_next_plant(plant_id,releases,catch_up_dismissed_at)
+	VALUES (${plantId}::uuid,0,clock_timestamp())
+	ON CONFLICT (plant_id) DO UPDATE SET catch_up_dismissed_at=coalesce(up_next_plant.catch_up_dismissed_at,
+		excluded.catch_up_dismissed_at)`;
+
 const answerRow = z.object({
 	open: z.array(z.string()).nullable(),
 	answered: z.array(z.string()).nullable(),
@@ -107,6 +112,7 @@ export function catchUpWriter() {
 						return { value: done([]) };
 					}
 					if ((row.open ?? []).length !== stepKeys.length) deny("conflict");
+					cmd.writes.push(hideIntro(cmd.actor.plantId));
 					if (answer === "add") {
 						const [assignee] = checkAssignees(row.assignee, false);
 						if (!assignee) deny("unavailable");
@@ -133,10 +139,7 @@ export function catchUpWriter() {
 				const input = parse(c.dismissCatchUpRequest, raw);
 				return command(tx, context, "tasks.dismissCatchUp", input, async (cmd) => {
 					if (!administers(cmd.actor)) deny("unavailable");
-					cmd.writes.push(sql`INSERT INTO up_next_plant(plant_id,releases,catch_up_dismissed_at)
-					VALUES (${cmd.actor.plantId}::uuid,0,clock_timestamp())
-					ON CONFLICT (plant_id) DO UPDATE SET catch_up_dismissed_at=coalesce(up_next_plant.catch_up_dismissed_at,
-						excluded.catch_up_dismissed_at)`);
+					cmd.writes.push(hideIntro(cmd.actor.plantId));
 					cmd.events.unshift({
 						id: cmd.id,
 						tenant_id: cmd.actor.plantId,
