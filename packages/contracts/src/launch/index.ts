@@ -14,6 +14,7 @@ import {
 	summaryProblem,
 } from "./outcome.ts";
 import { preparation } from "../oversight/health.ts";
+import { phaseNumber } from "../phases/index.ts";
 import { gatheringPath, gatheringProblem } from "./gathering.ts";
 import { launchTeam } from "./team-goal.ts";
 
@@ -74,8 +75,11 @@ export function countdown(launch: { status: LaunchStatus; targetDate: LocalDate 
 	if (days < 0) return { kind: "overdue", days: -days } satisfies Countdown;
 	return { kind: "ahead", days, window: days <= LAUNCH_WINDOW_DAYS } satisfies Countdown;
 }
-export function outcomeRecordable(launch: { status: LaunchStatus; targetDate: LocalDate | null } | null): boolean {
-	return launch?.status === "scheduled" && launch.targetDate !== null;
+export function outcomeRecordable(
+	launch: { status: LaunchStatus; targetDate: LocalDate | null } | null,
+	today: LocalDate,
+): boolean {
+	return launch?.status === "scheduled" && launch.targetDate !== null && launch.targetDate <= today;
 }
 
 export const reviewedOf = (tasks: readonly { id: string; revision: string }[]) =>
@@ -126,6 +130,7 @@ export type Milestone = z.infer<typeof milestone>;
 export const plan = z.strictObject({
 	today: localDate,
 	timeZone: z.string(),
+	phase: phaseNumber,
 	launch: z.strictObject({ status: launchStatus, targetDate: localDate.nullable(), revision }).nullable(),
 	path: gatheringPath,
 	revision,

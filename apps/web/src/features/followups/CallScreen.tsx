@@ -272,13 +272,23 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 				<Card className="gap-3">
 					<p className="text-sm text-text-2">
 						{!person.live
-							? `${person.label} is no longer active. Their history stays, and new outcomes cannot be recorded.`
+							? open && admin
+								? `${person.label} is retired, so new outcomes cannot be recorded. The follow-up stays open until you close it on Tasks or give it an owner on Follow-ups.`
+								: `${person.label} is no longer active. Their history stays, and new outcomes cannot be recorded.`
 							: !open
 								? task.status === "no_longer_needed"
 									? "This follow-up is closed as no longer needed."
 									: "This follow-up is done."
 								: "Only the follow-up's owner, an Owner or an Admin can record what happened."}
 					</p>
+					{!person.live && open && admin ? (
+						<IntentLink
+							href={`/tasks?task=${task.id}`}
+							className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "self-start")}
+						>
+							Close it on Tasks
+						</IntentLink>
+					) : null}
 					{!open && call.record?.items.length ? (
 						<ContactEntries items={call.record.items} accountId={accountId} />
 					) : null}

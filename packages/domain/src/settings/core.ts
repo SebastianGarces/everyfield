@@ -1,5 +1,5 @@
 import { accountId, requestIdentity, sameOwner, sessionId, type Owner } from "@everyfield/contracts/common";
-import { settingsError } from "@everyfield/contracts/settings";
+import { pendingEmailChange, settingsError, type PendingEmailChange } from "@everyfield/contracts/settings";
 import type { SettingsContext, SettingsReply } from "@everyfield/contracts/settings/server";
 import type { Database } from "@everyfield/db/client";
 import { eq, sql, type SQL } from "@everyfield/db/query";
@@ -25,6 +25,9 @@ export type Context = SettingsContext;
 export type WriteContext = SettingsContext;
 export const now = sql<Date>`clock_timestamp()`.mapWith((v: string) => new Date(v));
 export { hash };
+export const pendingEmailColumn = (accountId: SQL) =>
+	sql<unknown>`(SELECT json_build_object('requestId',p.id,'email',p.proposed_email) FROM identity_proof p WHERE p.account_id=${accountId} AND p.purpose='email_change' AND p.superseded_at IS NULL AND p.consumed_at IS NULL AND p.expires_at>clock_timestamp())`;
+export const pendingEmailOf = (row: unknown): PendingEmailChange | null => pendingEmailChange.nullable().parse(row);
 const refusals = defineRefusals(settingsError, { writeUnavailable: "unavailable" });
 export const { Refusal } = refusals;
 export const deny: Deny<typeof settingsError> = refusals.deny;

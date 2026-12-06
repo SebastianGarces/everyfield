@@ -1,12 +1,14 @@
 import { counted, dayText, localDate, type Outcome } from "@everyfield/contracts/common";
-import type {
-	AssessedCriterion,
-	Assessment,
-	AssessmentError,
-	LensTile,
-	NewestRun,
-	TrendValue,
+import {
+	coldStartTitle,
+	type AssessedCriterion,
+	type Assessment,
+	type AssessmentError,
+	type LensTile,
+	type NewestRun,
+	type TrendValue,
 } from "@everyfield/contracts/intelligence";
+import { phaseText } from "../phases/model.ts";
 
 export type ActionOutcome<T> =
 	Outcome<T, AssessmentError["code"], { error: AssessmentError }> | { status: "signed_out" };
@@ -74,6 +76,14 @@ export const SEVERITY_LABEL: Record<Assessment["focus"]["severity"], string> = {
 	low: "Worth knowing",
 	info: "Going well",
 };
+
+export function firstAssessmentText(newest: NewestRun | null, phase: number) {
+	if (newest?.state === "failed" || newest?.state === "needs_review") return coldStartTitle(newest);
+	return {
+		title: `Your first ${phaseText(phase)} assessment is on its way`,
+		body: "Everyfield is preparing it in the background from your records. It shows here when it is ready.",
+	};
+}
 
 export function newestText(newest: NewestRun | null, hasCurrent: boolean): string | null {
 	if (!newest) return null;
