@@ -44,7 +44,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useId, useOptimistic, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { localToday } from "../../components/clock.ts";
 import { useAddress, writeAddress, type AddressParams } from "../../components/location.ts";
-import type { SaveLane, SaveSpec, Wait } from "../../components/save/model.ts";
+import type { SaveSpec, Wait } from "../../components/save/model.ts";
 import { NoticeInDialog, SaveNotice } from "../../components/save/parts.tsx";
 import { useLocalStore, useShallow, useStore } from "../../components/store.ts";
 import {
@@ -127,6 +127,7 @@ import {
 	createTasksPageStore,
 	createTasksStore,
 	NEW,
+	type LaneView,
 	type TaskForm,
 	type TasksPageState,
 } from "./TasksScreen.store.ts";
@@ -193,9 +194,9 @@ const pageFields = ({ items, counts, total, selected, report }: TasksPageState) 
 	report,
 });
 
-const noticeOf = (lane: SaveLane<TaskForm> | null) => ({
-	notice: lane?.get().notice ?? null,
-	busy: lane ? lane.wait() === "saving" : false,
+const noticeOf = (lane: LaneView | null) => ({
+	notice: lane?.notice ?? null,
+	busy: lane?.wait === "saving",
 	onDismiss: () => lane?.dismiss(),
 });
 const TASK_ENTRY = { efTask: true };
@@ -205,7 +206,7 @@ const taskIn = (params: AddressParams) => {
 	return id.success ? id.data : null;
 };
 
-function Notices({ lanes }: { lanes: [string, SaveLane<TaskForm>][] }) {
+function Notices({ lanes }: { lanes: [string, LaneView][] }) {
 	return lanes.map(([id, lane]) => <SaveNotice key={id} dialogOpen={false} className="mb-3" {...noticeOf(lane)} />);
 }
 
@@ -239,7 +240,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 	const lanes = useStore(store, (s) => s.lanes);
 	const { actions } = store.getState();
 	if (arrived && arrived.task.id !== openId) actions.arrive(arrived);
-	useSyncExternalStore(lanes.subscribe, lanes.version, lanes.version);
+	const seen = useSyncExternalStore(lanes.subscribe, lanes.view, lanes.view);
 	const known = () => store.getState().details;
 	const setDetails = actions.details;
 	const { openForm, closeForm, leaveForm } = actions;
@@ -775,20 +776,19 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 		? (shown.find((t) => t.id === openId) ??
 			(openDetail ? { ...openDetail, status: pending.status[openDetail.id] ?? openDetail.status } : null))
 		: null;
-	const dialogLane = dialogFor ? lanes.of(dialogFor) : null;
-	const dialogForm = dialogLane?.get().editing?.kind === "edit" ? (dialogLane.get().editing as EditForm) : null;
-	const panelForm = openId ? lanes.of(openId).get().editing : null;
+	const dialogLane = dialogFor ? seen.of(dialogFor) : null;
+	const dialogForm = dialogLane?.editing?.kind === "edit" ? dialogLane.editing : null;
+	const panelForm = openId ? seen.of(openId).editing : null;
 	const modal = openId !== null || dialogForm !== null;
-	const sheetNotices = lanes
-		.notices()
+	const sheetNotices = seen.notices
 		.filter(([id]) => !(dialogForm && id === dialogFor))
 		.sort(([a], [b]) => Number(b === openId) - Number(a === openId));
-	const listNotices = modal ? [] : lanes.notices().filter(([id]) => id === NEW || id === BULK);
+	const listNotices = modal ? [] : seen.notices.filter(([id]) => id === NEW || id === BULK);
 	const groups = groupsOf(shown, query.sort);
 	const filtered = isFiltered(query);
 	const selectable = shown.filter((t) => !t.id.startsWith(PENDING_PREFIX));
 	const chosen = selectable.filter((t) => selected.has(t.id));
-	const bulkWait = chosen.some((t) => lanes.of(t.id).wait() !== null) ? "saving" : lanes.of(BULK).wait();
+	const bulkWait = chosen.some((t) => seen.of(t.id).wait !== null) ? "saving" : seen.of(BULK).wait;
 	const toggleSelected = (id: string) =>
 		setSelected((s) => {
 			const n = new Set(s);
@@ -877,8 +877,8 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 													canAct={canAct(t) && !t.id.startsWith(PENDING_PREFIX)}
 													selected={admin && !t.id.startsWith(PENDING_PREFIX) ? selected.has(t.id) : null}
 													onSelect={() => toggleSelected(t.id)}
-													wait={lanes.of(t.id).wait()}
-													notice={noticeOf(lanes.of(t.id))}
+													wait={seen.of(t.id).wait}
+													notice={noticeOf(seen.of(t.id))}
 													modal={modal}
 													onToggle={() => toggle(t)}
 													onAction={(a) => act(t, a)}
@@ -935,14 +935,14 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 				year={year}
 				viewer={viewer}
 				canAct={openTask ? canAct(openTask) : false}
-				wait={openId ? lanes.of(openId).wait() : null}
+				wait={openId ? seen.of(openId).wait : null}
 				onAction={(a) => openTask && act(openTask, a)}
 				onEdit={() => openId && openState?.status === "ok" && openForm(openId, { kind: "edit", task: openState.task })}
 				onDelete={() => openTask && setDeleting(openTask)}
 				onRetry={() => openId && warm(openId)}
 				pending={pending}
 				canActStep={(step) => canAct(step)}
-				stepWait={(id) => lanes.of(id).wait()}
+				stepWait={(id) => seen.of(id).wait}
 				onStep={(step, complete) => openId && tickStep(openId, step, complete)}
 				onAddStep={(title, who) => openTask && addStepTo(openTask, title, who)}
 				onRemoveStep={(step) => openId && removeStepFrom(openId, step)}
@@ -963,7 +963,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 								: null
 						}
 						viewer={viewer}
-						wait={dialogLane?.wait() ?? null}
+						wait={dialogLane?.wait ?? null}
 						problem={dialogForm?.problem ? problemText(dialogForm.problem as never) : undefined}
 						onClose={() => {
 							if (dialogFor) closeForm(dialogFor);
