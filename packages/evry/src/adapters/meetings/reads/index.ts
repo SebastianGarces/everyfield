@@ -89,7 +89,7 @@ export const list = read({
 			...(input.search && page.total === 0
 				? {
 						facts: {
-							noTitleMatch: `No meeting title contains "${input.search}". A meeting described by its type or day (such as "Thursday's vision night") is found by types and window, not search. A meeting the Owner named: say none matched and ask which one, never use another meeting.`,
+							noTitleMatch: `No meeting title contains "${input.search}". If those words are a day, a date or a kind of meeting (such as "Thursday", "Oct 29" or "vision night"), call meetings.list again without search, with types and window, and find the meeting by its date. Only when they are a meeting's own name, say none matched and ask which meeting; never use another meeting's data.`,
 						},
 					}
 				: {}),
