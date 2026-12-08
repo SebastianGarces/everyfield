@@ -1,4 +1,5 @@
 import { brandAssetPath } from "@everyfield/contracts/common";
+import { lengthLimitText } from "@everyfield/ui/length-limit";
 import { Extension, mergeAttributes, Node, Mark, textblockTypeInputRule, type Editor } from "@tiptap/core";
 import Blockquote from "@tiptap/extension-blockquote";
 import Bold from "@tiptap/extension-bold";
@@ -502,6 +503,17 @@ function writeInView(initial: PMNode, editor: Editor, getPos: () => number | und
 			input.blur();
 			editor.view.focus();
 		}
+	});
+	let cut = false;
+	input.addEventListener("paste", (event) => {
+		const kept = input.value.length - ((input.selectionEnd ?? 0) - (input.selectionStart ?? 0));
+		const pasted = event.clipboardData?.getData("text").replace(/\r\n/g, "\n").length ?? 0;
+		cut = kept + pasted > input.maxLength;
+	});
+	input.addEventListener("input", () => {
+		if (input.value.length < input.maxLength) cut = false;
+		input.removeAttribute("aria-invalid");
+		note.textContent = lengthLimitText(input.value.length, input.maxLength, cut);
 	});
 	input.addEventListener("blur", commit);
 	draw(initial);

@@ -33,7 +33,7 @@ import {
 	type Assessments,
 	type Lens,
 } from "./model.ts";
-import { ChoiceField, recorder, recordProblem, ShowEarlier, useHistory } from "./parts.tsx";
+import { ChoiceField, ClampedNote, recorder, recordProblem, ShowEarlier, useHistory } from "./parts.tsx";
 import type { PlantPerson, RecordProps } from "./RecordsSection.tsx";
 
 type Draft = { occurredOn: string } & Record<Lens, { score: string; notes: string }>;
@@ -235,9 +235,9 @@ function Scores({ assessment: a }: { assessment: Assessment }) {
 								<span className="block h-full rounded-pill bg-green-500" style={{ width: `${a[l].score * 20}%` }} />
 							</div>
 							{a[l].notes ? (
-								<p className="mt-1.5 line-clamp-3 text-sm whitespace-pre-wrap text-text-2 [overflow-wrap:anywhere]">
+								<ClampedNote lines={3} className="mt-1.5 text-sm whitespace-pre-wrap text-text-2">
 									{a[l].notes}
-								</p>
+								</ClampedNote>
 							) : null}
 						</dd>
 					</div>
