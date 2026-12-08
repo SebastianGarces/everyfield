@@ -117,8 +117,9 @@ flowchart LR
     f17s1["people.person"]
     f17s2["people.household"]
     f17s3["people.person-details"]
-    f17s4["people.duplicates"]
-    f17s5["people.import"]
+    f17s4["people.person-interview"]
+    f17s5["people.duplicates"]
+    f17s6["people.import"]
   end
   subgraph f18["phases"]
     f18s0["phases.journey"]
@@ -247,8 +248,9 @@ flowchart LR
   links -.-> f17s1
   f17s1 --> f17s2
   f17s1 --> f17s3
-  links -.-> f17s4
-  f17s0 --> f17s5
+  f17s1 --> f17s4
+  links -.-> f17s5
+  f17s0 --> f17s6
   links -.-> f18s0
   rail -- "My residency" --> f19s0
   f3s0 --> f20s0
@@ -305,7 +307,7 @@ flowchart LR
 | [organizations](organizations.md) | [`apps/web/src/features/organizations/feature-map.json`](../../apps/web/src/features/organizations/feature-map.json) | 10 | 21 | 21 | 11 | 3 |
 | [oversight](oversight.md) | [`apps/web/src/features/oversight/feature-map.json`](../../apps/web/src/features/oversight/feature-map.json) | 3 | 5 | 5 | 4 | 0 |
 | [overview](overview.md) | [`apps/web/src/features/overview/feature-map.json`](../../apps/web/src/features/overview/feature-map.json) | 3 | 2 | 11 | 1 | 2 |
-| [people](people.md) | [`apps/web/src/features/people/feature-map.json`](../../apps/web/src/features/people/feature-map.json) | 6 | 13 | 17 | 7 | 2 |
+| [people](people.md) | [`apps/web/src/features/people/feature-map.json`](../../apps/web/src/features/people/feature-map.json) | 7 | 13 | 18 | 7 | 2 |
 | [phases](phases.md) | [`apps/web/src/features/phases/feature-map.json`](../../apps/web/src/features/phases/feature-map.json) | 1 | 1 | 5 | 1 | 3 |
 | [residency](residency.md) | [`apps/web/src/features/residency/feature-map.json`](../../apps/web/src/features/residency/feature-map.json) | 1 | 2 | 2 | 1 | 0 |
 | [settings](settings.md) | [`apps/web/src/features/settings/feature-map.json`](../../apps/web/src/features/settings/feature-map.json) | 5 | 12 | 10 | 5 | 2 |

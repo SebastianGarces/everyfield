@@ -194,6 +194,10 @@
 							{
 								"file": "tests/unit/followups/model.test.mjs",
 								"name": "AC:TARGET-TSK-012 AC:TARGET-TSK-013 owner totals follow confirmed assignments, new follow-ups and handoffs"
+							},
+							{
+								"file": "tests/unit/followups/suggested-follow-up.test.mts",
+								"name": "saving a suggested follow-up sends one createFollowUp for the person with the edited title, however often it is chosen"
 							}
 						],
 						"cases": ["TARGET-TSK-012"],
