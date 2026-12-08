@@ -409,7 +409,11 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 	const resumed = await untouched(f.admin, async () =>
 		answer(await native("resume-registration", { requestKey: key(), invitationProof: known.i.proof }, B)),
 	);
-	assert.equal(resumed[1].code, "already_seated", "resume_allowed false: a team code is not tied to an address, and this account holds a seat");
+	assert.equal(
+		resumed[1].code,
+		"already_seated",
+		"resume_allowed false: a team code is not tied to an address, and this account holds a seat",
+	);
 	const seatless = await credentialed(`drifter-${key()}@example.test`);
 	const shared = await invited(`shared-${key()}@example.test`);
 	const drifted = await answer(
