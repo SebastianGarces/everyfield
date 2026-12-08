@@ -159,7 +159,10 @@ test("INV-meetings-search: meetings.list finds a named meeting by title across e
 			input: { type: "orientation", title: "Prayer walk", date: localDate(7 * week), time: "08:00" },
 		});
 	const firstPage = await read(owner, "meetings.list", {});
-	assert.equal(firstPage.rows.some((r) => r.id === founders.meeting.id), false);
+	assert.equal(
+		firstPage.rows.some((r) => r.id === founders.meeting.id),
+		false,
+	);
 	const found = await read(owner, "meetings.list", { window: "upcoming", search: "  founders BREAKFAST " });
 	assert.deepEqual(
 		found.rows.map((r) => [r.id, r.label, r.fields.date]),
