@@ -1207,16 +1207,24 @@ export const photoRef = (value: unknown) => String(value).slice(0, 8).toUpperCas
 
 const handedBack = (changes: readonly Change[]) => Number(changes.find((c) => c.field === HANDED_BACK)?.after ?? 0);
 
-export const shownChanges = (review: Review) =>
-	(delayedText(review) === null && (delivered(review)?.state ?? "sent") === "sent"
-		? review.review.changes
-		: review.review.changes.map(delayedChange)
-	).filter(
+const newLink = (c: Change): Change =>
+	c.field === "invitation" && c.after === "sent_again" ? { ...c, after: "new_link" } : c;
+// "Sent again" shows only once the provider accepted the new email; before that the invitation has a new link.
+export const shownChanges = (review: Review) => {
+	const delivery = delivered(review)?.state;
+	const changes =
+		delayedText(review) !== null || (delivery !== undefined && delivery !== "sent")
+			? review.review.changes.map(delayedChange)
+			: delivery === "sent"
+				? review.review.changes
+				: review.review.changes.map(newLink);
+	return changes.filter(
 		(c) =>
 			c.field !== HANDED_BACK &&
 			c.field !== "createTag" &&
 			!(c.field === "tag" && (review.operation === "people.assignTag" || review.operation === "people.removeTag")),
 	);
+};
 
 const TITLE: Record<Operation, string> = {
 	"evry.prepareMeetingInvitation": "Invite people to a meeting",
