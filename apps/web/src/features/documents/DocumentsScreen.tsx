@@ -218,7 +218,11 @@ export function DocumentsScreen({
 		? offeredFormat(selected, query.template === null || query.template === selected.id ? query.format : null)
 		: null;
 	const [{ church, resolutions, meetingReads }] = useState(() => {
-		const opened = { church: churchValues(context), resolutions: resolutionsOfVisit(), meetingReads: meetingsOfVisit() };
+		const opened = {
+			church: churchValues(context),
+			resolutions: resolutionsOfVisit(),
+			meetingReads: meetingsOfVisit(),
+		};
 		const template = context && templates.find((item) => item.id === context.templateId);
 		if (canPreview && context && template) {
 			opened.resolutions.seed({ status: "ok", value: context }, context.templateId, offeredFormat(template, null));

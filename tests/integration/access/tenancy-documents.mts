@@ -112,7 +112,11 @@ export function documentsCases(t: Tenancy, who: TenancyOwner) {
 			control: (value) => assert.deepEqual([value.templateId, value.artifact.length > 0], [AGENDA, true]),
 		}),
 		r("meetingChoices", () => documentsReader.meetingChoices(db, who.actor, { templateId: AGENDA }), {
-			check: (value) => assert.equal(value.meetings.some((m) => m.id === a.vision), false),
+			check: (value) =>
+				assert.equal(
+					value.meetings.some((m) => m.id === a.vision),
+					false,
+				),
 			control: (value) => assert.ok(value.meetings.some((m) => m.id === a.vision)),
 		}),
 
