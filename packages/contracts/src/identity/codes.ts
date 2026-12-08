@@ -9,7 +9,7 @@ export const invitationCode = z
 	.string()
 	.max(64)
 	.transform((value) => value.replace(/[\s-]/g, "").toUpperCase())
-	.pipe(z.string().regex(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/))
+	.pipe(z.string().regex(new RegExp(`^[${INVITATION_CODE_ALPHABET}]{${INVITATION_CODE_LENGTH}}$`)))
 	.brand<"InvitationCode">();
 export type InvitationCode = z.infer<typeof invitationCode>;
 

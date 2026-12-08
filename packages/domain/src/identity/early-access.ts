@@ -17,12 +17,7 @@ declare const staffBrand: unique symbol;
 export type Staff = { readonly accountId: string; readonly [staffBrand]: true };
 
 export function staffList(setting: string | undefined): ReadonlySet<string> {
-	return new Set(
-		(setting ?? "")
-			.split(/[\s,]+/)
-			.map((email) => email.trim().toLowerCase())
-			.filter((email) => z.email().safeParse(email).success),
-	);
+	return new Set((setting ?? "").toLowerCase().split(/[\s,]+/));
 }
 
 export function staffOf(
