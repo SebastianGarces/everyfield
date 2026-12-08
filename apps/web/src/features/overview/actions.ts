@@ -25,11 +25,13 @@ export async function dismissPrompt(prompt: unknown): Promise<{ status: "ok" | "
 
 async function taskWrite<T>(run: (writer: TaskWriter, tx: WriteTx, context: TaskContext) => Promise<TaskReply<T>>) {
 	const seat = await plantSeat();
-	if (!seat) return { status: "failed" as const };
+	if (!seat) return { status: "failed" as const, code: "unavailable" as const };
 	const mount = tasksMount();
 	return guardedWrite("overview", async () => {
 		const reply = await withTaskWrite(mount.db, seat.authority, (tx, ctx) => run(mount.writer, tx, ctx));
-		return reply.status === "ok" ? { status: "ok" as const, value: reply.value } : { status: "failed" as const };
+		return reply.status === "ok"
+			? { status: "ok" as const, value: reply.value }
+			: { status: "failed" as const, code: reply.error.code };
 	});
 }
 

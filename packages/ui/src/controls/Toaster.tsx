@@ -7,10 +7,12 @@ import { cn, Icon } from "../foundations";
 
 export type ToastTone = "success" | "info" | "error";
 
+export type ToastAction = { label: string; onSelect: () => void };
 export type ToastInput = {
 	message: ReactNode;
 	tone?: ToastTone;
-	action?: { label: string; onSelect: () => void };
+	action?: ToastAction;
+	secondAction?: ToastAction;
 	duration?: number;
 };
 
@@ -21,15 +23,16 @@ export function toastDuration({ tone = "success", action, duration }: Omit<Toast
 	return duration ?? (tone === "error" ? Infinity : action ? 10_000 : 5000);
 }
 
-export function toast({ message, tone = "success", action, duration }: ToastInput): void {
-	sonner.custom((id) => <ToastCard id={id} message={message} tone={tone} action={action} />, {
+export function toast({ message, tone = "success", action, secondAction, duration }: ToastInput): void {
+	const actions = [action, secondAction].filter((a) => a !== undefined);
+	sonner.custom((id) => <ToastCard id={id} message={message} tone={tone} actions={actions} />, {
 		duration: toastDuration({ tone, action, duration }),
 	});
 }
 
-type CardProps = { id: string | number; message: ReactNode; tone: ToastTone; action?: ToastInput["action"] };
+type CardProps = { id: string | number; message: ReactNode; tone: ToastTone; actions: readonly ToastAction[] };
 
-function ToastCard({ id, message, tone, action }: CardProps) {
+function ToastCard({ id, message, tone, actions }: CardProps) {
 	return (
 		<div className="flex w-full items-center gap-3 rounded-card bg-ink py-3 font-sans pr-3 pl-4 text-md text-on-ink shadow-pop">
 			<span
@@ -39,8 +42,9 @@ function ToastCard({ id, message, tone, action }: CardProps) {
 				<Icon icon={ICON[tone]} size={16} />
 			</span>
 			<div className="min-w-0 flex-1">{message}</div>
-			{action ? (
+			{actions.map((action) => (
 				<button
+					key={action.label}
 					type="button"
 					onClick={() => {
 						action.onSelect();
@@ -50,7 +54,7 @@ function ToastCard({ id, message, tone, action }: CardProps) {
 				>
 					{action.label}
 				</button>
-			) : null}
+			))}
 			<button
 				type="button"
 				aria-label="Close"
