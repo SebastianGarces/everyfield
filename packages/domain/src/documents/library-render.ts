@@ -118,11 +118,8 @@ async function rendering<T>(render: () => Promise<T>): Promise<T> {
 const unsafeMeeting = (m: AgendaMeeting) =>
 	[
 		m.title,
-		m.kind,
 		m.date,
 		m.time,
-		m.when,
-		m.number ?? "",
 		m.place ?? "",
 		...m.sections.map((s) => s.title),
 		...m.attendees.flatMap((a) => [a.name, a.role ?? ""]),

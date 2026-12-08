@@ -46,10 +46,6 @@ export function meetingKindsFor(templateId: string): AgendaKind[] {
 	);
 }
 
-export function printedDate(localDate: string, thisYear: number): string {
-	return dateText(localDate, thisYear);
-}
-
 type MeetingWhen = Pick<MeetingRead, "localDate" | "localTime" | "zone">;
 
 export function meetingWhen(m: MeetingWhen, thisYear: number): string {
@@ -67,7 +63,7 @@ export function agendaMeetingOf(m: MeetingRead, thisYear: number): AgendaMeeting
 	return {
 		title: meetingTitle(m),
 		kind: MEETING_TYPE_TITLE[m.type],
-		date: printedDate(m.localDate, thisYear),
+		date: dateText(m.localDate, thisYear),
 		time: clock(m.localTime),
 		when: meetingWhen(m, thisYear),
 		number: m.visionNumber === null ? null : String(m.visionNumber),

@@ -2,14 +2,9 @@ process.env.TZ = "America/New_York";
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
 import { PDFCheckBox, PDFDocument } from "../../../packages/domain/node_modules/pdf-lib/cjs/index.js";
-import {
-	ATTENDEE_CAP,
-	agendaKindOf,
-	agendaMeetingOf,
-	printedDate,
-} from "../../../packages/domain/src/documents/agenda-meeting.ts";
+import { ATTENDEE_CAP, agendaKindOf, agendaMeetingOf } from "../../../packages/domain/src/documents/agenda-meeting.ts";
 import type { MeetingRead } from "../../../packages/domain/src/documents/meeting-read.ts";
-import { addMinutes, durationText } from "../../../packages/contracts/src/common/meeting-text.ts";
+import { addMinutes, dateText, durationText } from "../../../packages/contracts/src/common/meeting-text.ts";
 import { library } from "../../../packages/domain/src/documents/catalog.ts";
 import { resolveMerge } from "../../../packages/domain/src/documents/merge.ts";
 import { renderTemplatePdf } from "../../../packages/domain/src/documents/library-render.ts";
@@ -380,7 +375,7 @@ describe("meeting documents print church time with its zone, whatever the proces
 		const template = templates.find((t) => t.id === "launch-sunday-checklists")!;
 		const merged = resolveMerge(
 			template,
-			{ churchName: CHURCH, pastorName: null, launchDate: printedDate("2027-01-12", 2026) },
+			{ churchName: CHURCH, pastorName: null, launchDate: dateText("2027-01-12", 2026) },
 			{},
 		);
 		assert.ok(merged.ok);

@@ -1,4 +1,4 @@
-import { meetingTitle } from "@everyfield/contracts/common";
+import { dateText, meetingTitle } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/documents";
 import type { Database, Transaction } from "@everyfield/db/client";
 import type { PrivateStorage } from "@everyfield/db/schema";
@@ -24,7 +24,6 @@ import {
 	agendaMeetingOf,
 	meetingKindsFor,
 	meetingWhen,
-	printedDate,
 	type AgendaKind,
 } from "./agenda-meeting.ts";
 import { readAgendaKind, readMeetingChoices, type MeetingRead } from "./meeting-read.ts";
@@ -237,8 +236,8 @@ function resolved(
 		{
 			churchName: row.churchName,
 			pastorName: row.pastorName,
-			launchDate: row.launchDate ? printedDate(row.launchDate, thisYear) : null,
-			meetingDate: row.meeting ? printedDate(row.meeting.localDate, thisYear) : undefined,
+			launchDate: row.launchDate ? dateText(row.launchDate, thisYear) : null,
+			meetingDate: row.meeting ? dateText(row.meeting.localDate, thisYear) : undefined,
 		},
 		overrides,
 	);

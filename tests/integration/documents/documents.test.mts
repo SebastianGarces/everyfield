@@ -5,8 +5,9 @@ import { library } from "../../../packages/domain/src/documents/catalog.ts";
 import { documentsReader } from "../../../packages/domain/src/documents/index.ts";
 import { resolveMerge } from "../../../packages/domain/src/documents/merge.ts";
 import { renderEngineVersion } from "../../../packages/domain/src/documents/render.ts";
+import { dateText } from "../../../packages/contracts/src/common/meeting-text.ts";
 import { renderPreview, renderTemplatePdf } from "../../../packages/domain/src/documents/library-render.ts";
-import { agendaMeetingOf, printedDate } from "../../../packages/domain/src/documents/agenda-meeting.ts";
+import { agendaMeetingOf } from "../../../packages/domain/src/documents/agenda-meeting.ts";
 import { loadStarter, validateBundle } from "../../../packages/reference/src/index.ts";
 import { referenceArtifactSha256 } from "../../../packages/reference/src/playbook.ts";
 import { PDFDocument } from "../../../packages/domain/node_modules/pdf-lib/cjs/index.js";
@@ -201,7 +202,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 		const launch = ok(await documentsReader.resolveContext(db, owner, previewInput("launch-sunday-checklists", "pdf")));
 		assert.equal(
 			launch.fields.find((field) => field.key === "launch_date")?.value,
-			printedDate("2026-09-14", new Date().getUTCFullYear()),
+			dateText("2026-09-14", new Date().getUTCFullYear()),
 		);
 		const kept = ok(
 			await documentsReader.preview(
