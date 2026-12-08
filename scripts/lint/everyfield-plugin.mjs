@@ -4786,12 +4786,14 @@ const civilDay = {
 	},
 };
 
-const CHURCH_TIME_HOMES = new Set(["packages/contracts/src/common/church-time.ts", "packages/contracts/src/common/time.ts"]);
+const CHURCH_TIME_HOMES = new Set([
+	"packages/contracts/src/common/church-time.ts",
+	"packages/contracts/src/common/time.ts",
+]);
 const LOCALE_METHODS = new Set(["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]);
 const isCivilLocale = (node) => {
 	const value = unwrapped(node);
-	if (value?.type === "Literal") return value.value === "en-CA";
-	return value?.type === "ArrayExpression" && value.elements.some((element) => isCivilLocale(element));
+	return value?.type === "Literal" && value.value === "en-CA";
 };
 const isLocaleCall = (node) => {
 	const value = unwrapped(node);

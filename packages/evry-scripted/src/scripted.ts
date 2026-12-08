@@ -760,7 +760,8 @@ const read = (operation: string, input: unknown) => [toolCall("meetings_read", {
 const propose = (operation: string, input: unknown) => [toolCall("propose_change", { operation, input })];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const zone = "America/Chicago";
-const nextWeekday = (day: number, from = churchDay(new Date(), zone)) => addDays(from, (day - weekdayOf(from) + 7) % 7 || 7);
+const nextWeekday = (day: number, from = churchDay(new Date(), zone)) =>
+	addDays(from, (day - weekdayOf(from) + 7) % 7 || 7);
 const RSVP_GROUPS = [
 	["yes", "RSVP yes"],
 	["no", "RSVP no"],

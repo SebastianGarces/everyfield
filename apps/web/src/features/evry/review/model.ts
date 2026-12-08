@@ -1500,7 +1500,6 @@ export const reportTime = (at: string, review: Review) => {
 	return zone ? sendTime({ at, zone }) : null;
 };
 
-
 const GROUP_LABEL: Record<string, string> = {
 	all: "Everyone",
 	core_group: "Core group",
