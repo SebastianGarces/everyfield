@@ -33,7 +33,7 @@ import {
 } from "../../../packages/domain/src/organizations/index.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import { enqueueJob, queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
-import { createMailService, suppressionOf, type MailPayload } from "../../../packages/domain/src/jobs/mail.ts";
+import { createMailService, type MailPayload } from "../../../packages/domain/src/jobs/mail.ts";
 import { identityAuth } from "../../../packages/domain/src/identity/auth.ts";
 import { readViewer, RequestActor, type WriteTx } from "../../../packages/domain/src/access/session.ts";
 import { createSeatService } from "../../../packages/domain/src/identity/seats.ts";
@@ -283,7 +283,6 @@ before(async () => {
 		effects: {
 			replan: effect,
 		},
-		suppression: async () => "unavailable",
 		avatarCleanup: {
 			queue: (tx, i) => {
 				if (faults) throw Error("cleanup_intent_fault");
@@ -394,7 +393,6 @@ test("AC:TARGET-IDN-012 account preferences keep exact category/channel choices 
 		[{ category: "scheduled_email_unsubscribe", channel: "in_app", enabled: true }],
 	);
 	assert.equal(current.values.oversightCadence, null);
-	assert.equal(current.values.suppression, "unavailable");
 	const saved = ok(
 		await save(
 			a,
@@ -1785,6 +1783,7 @@ test("AC:B03-017 AC:TARGET-TSK-018 church timezone preserves date-only tasks and
 		{ id: task, before: "2099-01-16T15:00:00.000Z", after: "2099-01-16T14:00:00.000Z" },
 	]);
 	assert.deepEqual(preview.meetings, []);
+	assert.deepEqual(preview.kept, [{ id: meeting, kind: "meeting", at: "2099-01-15T15:00:00.000Z" }]);
 	await admin.update(t.task).set({ revision: "2" }).where(eq(t.task.id, task));
 	denied(
 		await call(
@@ -1808,7 +1807,11 @@ test("AC:B03-017 AC:TARGET-TSK-018 church timezone preserves date-only tasks and
 	assert.equal(after!.due_date, "2099-01-15");
 	const [appointment] = await admin.select().from(t.meeting).where(eq(t.meeting.id, meeting));
 	assert.equal(appointment!.starts_at.toISOString(), "2099-01-15T15:00:00.000Z");
-	assert.equal(appointment!.timezone, "America/Chicago");
+	assert.deepEqual(
+		[appointment!.timezone, appointment!.local_date, appointment!.local_time],
+		["America/New_York", "2099-01-15", "10:00:00"],
+		"the appointment keeps its moment and reads in the new zone",
+	);
 });
 
 test("AC:TARGET-TSK-018 frozen schedule previews disclose fold/gap policy and ignore the host timezone", async () => {
@@ -1945,7 +1948,7 @@ test("AC:TARGET-IDN-012 exact task preference reaches enqueue and dispatch; chur
 	ok(
 		await call("setDigestSchedule", f.a, command({ plant: f.p, schedule: { cadence: "off" } }, profile.revision), f.p),
 	);
-	const digests = createDigestWorker({ mail: sender, origin });
+	const digests = createDigestWorker({ mail: sender });
 	for (const at of ["2099-01-11T23:00:00.000Z", "2099-01-18T23:00:00.000Z"]) {
 		await planDigests(db, at);
 		await digests.run(db, at, 100);
@@ -2935,6 +2938,70 @@ const CHICAGO_MIDNIGHT = instant.parse("2026-10-14T05:00:00Z");
 const AUCKLAND_MIDNIGHT = instant.parse("2026-10-13T11:00:00Z");
 const justBefore = (at: Instant) => instant.parse(new Date(Date.parse(at) - 1).toISOString());
 
+test("AC:TARGET-IDN-011 a church zone change lists planned meetings, scheduled messages and timed tasks, then shows them in the new zone at the same moment", async () => {
+	const f = await plant(),
+		meeting = randomUUID(),
+		timed = randomUUID(),
+		message = randomUUID();
+	await admin.insert(t.meeting).values({
+		id: meeting,
+		plant_id: f.p.id,
+		type: "vision_meeting",
+		title: "Evening vision meeting",
+		local_date: "2099-01-15",
+		local_time: "19:00:00",
+		timezone: "America/Chicago",
+		starts_at: new Date("2099-01-16T01:00:00Z"),
+		resolver_version: "1",
+		status: "planning",
+		attendance_revision: "1",
+	});
+	await admin.insert(t.task).values({
+		id: timed,
+		plant_id: f.p.id,
+		title: "Call Ana back",
+		category: "general",
+		priority: "medium",
+		status: "not_started",
+		created_at: new Date(),
+		due_kind: "timed",
+		due_date: "2099-01-15",
+		due_time: "09:00:00",
+		timezone: "America/Chicago",
+		due_at: new Date("2099-01-15T15:00:00Z"),
+		resolver_version: "1",
+	});
+	await admin.execute(sql`INSERT INTO communication(id,plant_id,state,subject,body_html,scheduled_at)
+		VALUES(${message},${f.p.id},'scheduled','Sunday plans','<p>Hi</p>','2099-01-10T16:00:00Z')`);
+	await admin.execute(sql`INSERT INTO mail(tenant_id,purpose,state,logical_key,payload_hash,audience_hash,created_at,communication_id,scheduled_at)
+		VALUES(${f.p.id},'communication','scheduled',${"communication/" + message},'p','a',clock_timestamp(),${message},'2099-01-10T16:00:00Z')`);
+	const preview = ok(await call("previewPlantTimezone", f.a, { plant: f.p, timeZone: "America/New_York" }, f.p));
+	assert.deepEqual(preview.kept, [
+		{ id: meeting, kind: "meeting", at: "2099-01-16T01:00:00.000Z" },
+		{ id: timed, kind: "task", at: "2099-01-15T15:00:00.000Z" },
+		{ id: message, kind: "message", at: "2099-01-10T16:00:00.000Z" },
+	]);
+	ok(
+		await call(
+			"setPlantTimezone",
+			f.a,
+			command({ plant: f.p, timeZone: "America/New_York", previewId: preview.previewId }),
+			f.p,
+		),
+	);
+	const rows = (
+		await admin.execute(sql`SELECT
+			(SELECT jsonb_build_array(local_date::text,local_time::text,timezone,starts_at=${"2099-01-16T01:00:00Z"}::timestamptz) FROM meeting WHERE id=${meeting}) AS meeting,
+			(SELECT jsonb_build_array(due_date::text,due_time::text,timezone,due_at=${"2099-01-15T15:00:00Z"}::timestamptz) FROM task WHERE id=${timed}) AS task,
+			(SELECT scheduled_at=${"2099-01-10T16:00:00Z"}::timestamptz FROM mail WHERE communication_id=${message}) AS queued`)
+	).rows[0];
+	assert.deepEqual(rows, {
+		meeting: ["2099-01-15", "20:00:00", "America/New_York", true],
+		task: ["2099-01-15", "10:00:00", "America/New_York", true],
+		queued: true,
+	});
+});
+
 async function zoneChurch() {
 	const f = await plant(),
 		zoneAdmin = await seat(f.p),
@@ -3008,7 +3075,7 @@ async function zoneChurch() {
 		assert.ok(row);
 		return row.overdue;
 	};
-	return { ...f, zoneAdmin, member, foreign, past, later, preview, set, change, stored, effects, overdueTask };
+	return { ...f, zoneAdmin, member, foreign, past, later, meeting, preview, set, change, stored, effects, overdueTask };
 }
 
 test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every moved time and keeps due dates and fixed appointments, and the change moves only the boundaries it showed", async () => {
@@ -3027,6 +3094,7 @@ test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every 
 		oldZone: "America/Chicago",
 		newZone: "Pacific/Auckland",
 		meetings: [],
+		tasks: [],
 		digests: [
 			{ id: c.p.id, before: "2026-10-18T21:00:00.000Z", after: "2026-10-18T03:00:00.000Z" },
 			{ id: c.p.id, before: "2026-10-25T21:00:00.000Z", after: "2026-10-25T03:00:00.000Z" },
@@ -3036,6 +3104,7 @@ test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every 
 			{ id: c.later, before: "2026-10-20T14:00:00.000Z", after: "2026-10-19T20:00:00.000Z" },
 			{ id: c.later, before: "2026-10-21T14:00:00.000Z", after: "2026-10-20T20:00:00.000Z" },
 		].sort((a, b) => a.id.localeCompare(b.id)),
+		kept: [{ id: c.meeting, kind: "meeting", at: FIXED }],
 		preservedTaskDates: [
 			{ id: c.past, date: DUE },
 			{ id: c.later, date: "2026-10-20" },
@@ -3066,11 +3135,11 @@ test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every 
 	assert.equal(changed.timeZone, "Pacific/Auckland");
 	assert.deepEqual(ok(await c.set(c.zoneAdmin, q)), changed, "the same intent again answers the same change");
 	const after = await c.stored();
-	assert.deepEqual([after.tasks, after.meeting], [start.tasks, start.meeting]);
+	assert.deepEqual(after.tasks, start.tasks);
 	assert.deepEqual(after.meeting, {
-		local_date: "2026-10-20",
-		local_time: "10:00:00",
-		timezone: "America/Chicago",
+		local_date: "2026-10-21",
+		local_time: "04:00:00",
+		timezone: "Pacific/Auckland",
 		fixed: true,
 		revision: "1",
 	});
@@ -3956,7 +4025,7 @@ test("AC:TARGET-IDN-012 a person saves only their own allowed choices, and an or
 			lookup: async () => ({ kind: "unknown" }),
 		},
 	});
-	const digests = createDigestWorker({ mail: sender, origin });
+	const digests = createDigestWorker({ mail: sender });
 	const day = async (at: string) => {
 		await admin.execute(sql`INSERT INTO audit_event(tenant_id,actor_id,action,kind,subject_type,subject_id,occurred_at,recorded_at)
 			VALUES(${f.p.id},${a.id},'people.updated','edit','command',${f.p.id},${at}::timestamptz-interval '30 hours',${at}::timestamptz-interval '30 hours')`);
@@ -3974,7 +4043,7 @@ test("AC:TARGET-IDN-012 a person saves only their own allowed choices, and an or
 	assert.deepEqual(shared, { notices: 1, mail: 1 }, "the same push does send once the plant shares activity");
 });
 
-test("AC:WP010-IDN-012 the notifications section shows its own account's current mailbox suppression and nothing of its private check-in", async () => {
+test("AC:WP010-IDN-012 the notifications section belongs to its own account and shows nothing of its private check-in", async () => {
 	const { a } = await plant();
 	await admin.execute(sql`UPDATE account SET personal_timezone='America/Chicago' WHERE id=${a.id}`);
 	const care = createPrivateCare();
@@ -3990,38 +4059,15 @@ test("AC:WP010-IDN-012 the notifications section shows its own account's current
 			},
 		}),
 	);
-	const key = randomBytes(32);
-	const hash = (email: string) => createHmac("sha256", key).update(email).digest("hex");
-	const own = settingsApi({ ...producerDeps, suppression: (on, email) => suppressionOf(on, hash(email)) });
-	const read = async (who: Session) => {
-		const value = ok(await own.getSection(db, await seen(who), { section: "notifications" }));
-		assert.ok(value.section === "notifications");
-		return value;
-	};
-	const suppress = async (email: string) => {
-		const event = randomUUID();
-		await admin.execute(sql`INSERT INTO provider_event(id,event_key,message_id,kind,occurred_at,received_at,payload_hash,safe_payload)
-			VALUES(${event},${event},${event},'bounced',clock_timestamp(),clock_timestamp(),'x','{"hard_bounce":true}'::jsonb)`);
-		await admin.execute(sql`INSERT INTO suppression(address_hash,reason,source_event_id,suppressed_at)
-			VALUES(${hash(email)},'hard_bounce',${event},clock_timestamp())`);
-	};
-	assert.equal((await read(a)).values.suppression, "clear");
 	const b = await plant();
-	await suppress(await emailOf(a));
 	const before = await written();
-	const section = await read(a);
+	const section = ok(await api.getSection(db, await seen(a), { section: "notifications" }));
+	assert.ok(section.section === "notifications");
 	assert.equal(section.accountId, a.id);
-	assert.equal(section.values.suppression, "suppressed");
-	assert.equal((await read(b.a)).values.suppression, "clear");
-	denied(await own.getSection(db, await seen(a), { section: "notifications", accountId: b.a.id }), "invalid_input");
+	denied(await api.getSection(db, await seen(a), { section: "notifications", accountId: b.a.id }), "invalid_input");
 	const text = JSON.stringify(section);
 	assert.equal(/care|check.?in|strain|struggl|spiritual|pace|CANARY/i.test(text), false, text);
 	assert.deepEqual(await written(), before);
-	await admin
-		.update(t.auth_user)
-		.set({ email: "moved-" + (await emailOf(a)) })
-		.where(eq(t.auth_user.id, a.user));
-	assert.equal((await read(a)).values.suppression, "clear", "an old mailbox's suppression is not the current one's");
 });
 
 test("AC:TARGET-IDN-028 a revoked or expired session reads no private check-in, and the refusal is the same whether one exists", async () => {

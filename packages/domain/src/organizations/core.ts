@@ -25,6 +25,7 @@ import { currentActor } from "@everyfield/domain/access";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { MintedProof } from "../proofs.ts";
+import type { AssociationEvent } from "./notifications.ts";
 import { canonical } from "../operations/canonical.ts";
 import { DomainRefusal } from "../operations/refusals.ts";
 import { finishAudit, prepareWrite } from "../operations/writes.ts";
@@ -170,6 +171,26 @@ export const choices = (a: Affiliation) =>
 		shared_findings: a.shared_findings,
 	}) satisfies z.output<typeof sharingChoices>;
 export const active = (a: Affiliation) => a.active;
+type InvitationLetter = {
+	kind: RelationshipPair["kind"];
+	person: string | null;
+	organization: string;
+	zone: string;
+};
+export async function invitationLetter(
+	tx: Pick<Transaction, "execute">,
+	session: string,
+	pair: RelationshipPair,
+): Promise<InvitationLetter> {
+	const [plant, account, church, organization] = endpointValues(pair);
+	const r = await tx.execute(sql`SELECT relationship_inviter_name(${session}::uuid) AS person,
+		o.name AS organization, coalesce((SELECT timezone FROM plant WHERE id=${plant}::uuid),
+			(SELECT timezone FROM organization WHERE id=${church}::uuid),
+			(SELECT personal_timezone FROM account WHERE id=${account}::uuid), o.timezone) AS zone
+		FROM organization o WHERE o.id=${organization}::uuid`);
+	const row = z.object({ person: z.string().nullable(), organization: z.string(), zone: z.string() }).parse(r.rows[0]);
+	return { kind: pair.kind, ...row };
+}
 export interface OrganizationEffects {
 	invitation(
 		tx: Transaction,
@@ -181,10 +202,12 @@ export interface OrganizationEffects {
 			inviterDescription: string;
 			expiresAt: string;
 			operationId: string;
+			letter: InvitationLetter;
 		},
 		writes: SQLWrapper[],
 	): Promise<void>;
 	invalidate(tx: Transaction, input: { owners: readonly Owner[]; sourceId: string; revision: string }): SQLWrapper;
+	association?(tx: Transaction, event: AssociationEvent): Promise<void>;
 }
 export type RelationshipNotice = {
 	eventId: string;

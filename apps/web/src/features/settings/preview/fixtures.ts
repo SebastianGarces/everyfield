@@ -147,7 +147,6 @@ function initialSections(persona: PreviewPersona): Map<string, SectionResult> {
 							],
 				planterCadence: persona === "network" ? null : "weekly",
 				oversightCadence: persona === "network" ? "daily" : null,
-				suppression: persona === "owner" ? "suppressed" : "clear",
 			},
 		}),
 	];
@@ -592,9 +591,15 @@ export function createFixturePort(
 				expiresAt: nowIso(at + 10 * 60_000),
 				oldZone: row.values.timeZone,
 				newZone: request.timeZone,
-				meetings: slots(3, 2 * day),
+				meetings: [],
+				tasks: [],
 				digests: slots(2, 4 * day),
 				reminders: slots(2, day),
+				kept: (["meeting", "meeting", "message", "task"] as const).map((kind, i) => ({
+					id: nextId(),
+					kind,
+					at: nowIso(Math.floor((at + (i + 2) * day) / 3_600_000) * 3_600_000),
+				})),
 				preservedTaskDates: [
 					{ id: nextId(), date: new Date(at + 6 * day).toISOString().slice(0, 10) },
 					{ id: nextId(), date: new Date(at + 13 * day).toISOString().slice(0, 10) },

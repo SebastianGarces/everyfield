@@ -1,7 +1,7 @@
 "use client";
 
-import { churchTime } from "@everyfield/contracts/common";
-import { cn } from "@everyfield/ui/foundations";
+import { churchDay, churchTime } from "@everyfield/contracts/common";
+import { cn, useViewerNow } from "@everyfield/ui/foundations";
 import { useState } from "react";
 import { ChurchPdf } from "./ChurchPdf.tsx";
 import type { RevisionRow } from "./server.ts";
@@ -17,6 +17,8 @@ type Props = {
 
 export function VersionHistory({ revisions, title, current, file, page }: Props) {
 	const zone = useChurchZone();
+	const now = useViewerNow();
+	const thisYear = now === null ? undefined : Number(churchDay(new Date(now), zone).slice(0, 4));
 	const [chosen, setChosen] = useState<number | null>(null);
 	const shown = chosen ?? Number(current);
 	const at = String(shown);
@@ -49,7 +51,7 @@ export function VersionHistory({ revisions, title, current, file, page }: Props)
 										) : null}
 									</span>
 									<span className="text-sm text-text-2 tabular-nums">
-										<time dateTime={r.recordedAt}>{churchTime(r.recordedAt, zone)}</time>
+										<time dateTime={r.recordedAt}>{churchTime(r.recordedAt, zone, thisYear)}</time>
 									</span>
 									<span className="text-sm text-text-2">Saved by {r.savedBy ?? "A former member"}</span>
 								</button>

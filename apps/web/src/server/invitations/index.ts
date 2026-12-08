@@ -22,6 +22,7 @@ function invitationMail(v: ServerConfig, transport?: MailTransport) {
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey,
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: (tx, m) =>
 			authorizeInvitationMail(tx, m, (address) => createHmac("sha256", addressKey).update(address).digest("hex")),
 		transport,
