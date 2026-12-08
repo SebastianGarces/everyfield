@@ -112,7 +112,8 @@ flowchart LR
   end
   subgraph f17["overview"]
     f17s0["overview.home"]
-    f17s1["overview.catch-up"]
+    f17s1["overview.get-started"]
+    f17s2["overview.catch-up"]
   end
   subgraph f18["people"]
     f18s0["people.list"]
@@ -244,6 +245,7 @@ flowchart LR
   rail -- "Overview" --> f17s0
   links -.-> f17s0
   links -.-> f17s1
+  links -.-> f17s2
   rail -- "People" --> f18s0
   f18s0 --> f18s1
   links -.-> f18s1
@@ -307,7 +309,7 @@ flowchart LR
 | [onboarding](onboarding.md) | [`apps/web/src/features/onboarding/feature-map.json`](../../apps/web/src/features/onboarding/feature-map.json) | 5 | 4 | 12 | 4 | 1 |
 | [organizations](organizations.md) | [`apps/web/src/features/organizations/feature-map.json`](../../apps/web/src/features/organizations/feature-map.json) | 10 | 21 | 21 | 11 | 3 |
 | [oversight](oversight.md) | [`apps/web/src/features/oversight/feature-map.json`](../../apps/web/src/features/oversight/feature-map.json) | 3 | 5 | 5 | 4 | 0 |
-| [overview](overview.md) | [`apps/web/src/features/overview/feature-map.json`](../../apps/web/src/features/overview/feature-map.json) | 2 | 2 | 10 | 1 | 2 |
+| [overview](overview.md) | [`apps/web/src/features/overview/feature-map.json`](../../apps/web/src/features/overview/feature-map.json) | 3 | 2 | 11 | 1 | 2 |
 | [people](people.md) | [`apps/web/src/features/people/feature-map.json`](../../apps/web/src/features/people/feature-map.json) | 6 | 13 | 16 | 6 | 2 |
 | [phases](phases.md) | [`apps/web/src/features/phases/feature-map.json`](../../apps/web/src/features/phases/feature-map.json) | 1 | 1 | 5 | 1 | 3 |
 | [residency](residency.md) | [`apps/web/src/features/residency/feature-map.json`](../../apps/web/src/features/residency/feature-map.json) | 1 | 2 | 2 | 1 | 0 |
