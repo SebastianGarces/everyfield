@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { timeZone } from "../../../packages/contracts/src/common/index.ts";
 import { taskReminderTimes } from "../../../packages/domain/src/jobs/calendar.ts";
 import { nextDigestInstant, owedPeriod } from "../../../packages/domain/src/notifications/digest.ts";
 test("INV-calendar: reminders use civil offsets and timed overdue uses elapsed hours", () => {
@@ -44,7 +45,7 @@ test("INV-digest: missed dates form one owed interval under the confirmed zone a
 });
 
 const HOUR = 3_600_000;
-const CHICAGO = "America/Chicago" as const;
+const CHICAGO = timeZone.parse("America/Chicago");
 for (const cadence of ["weekly", "daily"] as const)
 	test(`INV-digest: every Up next release lands in exactly one ${cadence} planter digest, at any hour of any day`, () => {
 		const config = { zone: CHICAGO, cadence, weekday: 1, hour: 8 };
