@@ -1070,7 +1070,6 @@ test("AC:TARGET-TEAM-004 a team leader can edit a role and still cannot change t
 		}),
 		organizationEffects,
 		effects: { replan: async () => "1" },
-		suppression: async () => "clear",
 	});
 	const plantRevision = (await admin.execute(sql`SELECT revision::text AS r FROM plant WHERE id=${P}`)).rows[0]!.r;
 	const profile = await tx((t) =>
