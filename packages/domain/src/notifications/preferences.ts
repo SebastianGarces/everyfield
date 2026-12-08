@@ -108,7 +108,6 @@ export async function getPreferences(db: Pick<Database, "execute">, authority: R
 		if (!read) deny("unavailable");
 		return preferenceResult.parse({
 			...read.values,
-			suppression: "unavailable",
 			revision: read.revision,
 			explicitEmail: categories.filter((category) =>
 				read.stored.some((r) => r.category === category && r.channel === "email"),
