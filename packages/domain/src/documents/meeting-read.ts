@@ -46,7 +46,7 @@ export function meetingFactsSql(plantId: string, meetingId: string): SQL {
 	) AS facts ${liveMeeting(plantId, meetingId)}`;
 }
 
-export const MEETING_CHOICES_MAX = 60;
+const MEETING_CHOICES_MAX = 60;
 const meetingChoice = meetingRead
 	.pick({ type: true, title: true, visionNumber: true, localDate: true, localTime: true, zone: true, leadership: true })
 	.extend({ id: z.string(), upcoming: z.boolean() });

@@ -44,7 +44,7 @@ export type DocumentsQuery = {
 	meeting: string | null;
 };
 
-export type MeetingChoice = { id: string; title: string; when: string; upcoming: boolean };
+export type MeetingChoice = { id: string; title: string; when: string };
 export type MeetingChoices = { applies: boolean; noun: string; meetings: MeetingChoice[]; defaultId: string | null };
 export const NO_MEETING = "none";
 const MEETING_FIELDS = new Set(["meeting_date", "meeting_number"]);
