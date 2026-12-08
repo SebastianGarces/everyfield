@@ -2541,7 +2541,11 @@ test("BUG-3213d18: notifications read the account's saved choices and an organiz
 			["in_app", true],
 		],
 	);
-	assert.equal(read.values.planterCadence, "daily");
+	assert.equal(read.values.planterCadence, null);
+	assert.deepEqual(
+		read.values.choices.filter((c) => c.category === "planter_digest"),
+		[],
+	);
 	assert.equal(read.values.oversightCadence, "daily");
 	const patch = { kind: "channel", choice: { category: "task_due", channel: "email", enabled: true } };
 	ok(await save(org.a, command({ section: "notifications", patch }, read.revision)));
