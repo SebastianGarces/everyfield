@@ -171,6 +171,8 @@ test("INV-meetings-search: meetings.list finds a named meeting by title across e
 	assert.deepEqual([found.status, found.total], ["available", 1]);
 	const none = await read(owner, "meetings.list", { search: "Harvest dinner" });
 	assert.deepEqual([none.status, none.rows, none.total], ["available", [], 0]);
+	assert.match(String(none.facts?.noTitleMatch), /^No meeting title contains "Harvest dinner"\./);
+	assert.equal(found.facts, undefined);
 	assert.deepEqual((await read(owner, "meetings.list", { search: "100%" })).rows, []);
 	const several = await read(owner, "meetings.list", { search: "vision NIGHT" });
 	assert.deepEqual(
@@ -190,4 +192,5 @@ test("INV-meetings-summary-names: an attendance summary names its meeting and da
 		r.rows.map((m) => [m.id, m.label, m.fields.date, m.fields.attended, m.fields.finalized]),
 		[[seeded.last.id, "Vision night", localDate(-7), "24", true]],
 	);
+	assert.match(String(r.facts?.counted), /^Vision night, .+: name this meeting and its date with its counts\.$/);
 });

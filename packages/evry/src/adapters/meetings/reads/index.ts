@@ -86,6 +86,13 @@ export const list = read({
 			next: page.next,
 			completeness: page.next === null ? "complete" : "partial",
 			exclusions: ["deleted meetings"],
+			...(input.search && page.total === 0
+				? {
+						facts: {
+							noTitleMatch: `No meeting title contains "${input.search}". A meeting described by its type or day (such as "Thursday's vision night") is found by types and window, not search. A meeting the Owner named: say none matched and ask which one, never use another meeting.`,
+						},
+					}
+				: {}),
 		};
 	},
 });
@@ -369,18 +376,23 @@ export const attendanceSummary = read({
 		const m = await meeting(tx, actor, input.meetingId);
 		const a = m && value(await attendanceReader.attendanceSummary(tx, actor.authority, input));
 		if (!m || !a) return notFound("meetings.attendanceSummary");
-		return result("meetings.attendanceSummary", [
-			meetingRow(m, {
-				finalized: a.finalized !== null,
-				guests: s(a.guests),
-				attended: s(a.attended),
-				absent: s(a.absent),
-				excused: s(a.excused),
-				firstTime: s(a.classifications.first_time),
-				returning: s(a.classifications.returning),
-				coreGroup: s(a.classifications.core_group),
-			}),
-		]);
+		return {
+			...result("meetings.attendanceSummary", [
+				meetingRow(m, {
+					finalized: a.finalized !== null,
+					guests: s(a.guests),
+					attended: s(a.attended),
+					absent: s(a.absent),
+					excused: s(a.excused),
+					firstTime: s(a.classifications.first_time),
+					returning: s(a.classifications.returning),
+					coreGroup: s(a.classifications.core_group),
+				}),
+			]),
+			facts: {
+				counted: `${m.displayTitle}, ${localWhen(m.startsAt, m.zone)}: name this meeting and its date with its counts.`,
+			},
+		};
 	},
 });
 

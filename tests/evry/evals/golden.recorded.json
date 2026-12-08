@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:46:37.235Z",
+	"recordedAt": "2026-11-09T15:02:07.118Z",
 	"spend": {
-		"newCalls": 1870,
-		"newMicroUsd": 9415041,
+		"newCalls": 4,
+		"newMicroUsd": 19887,
 		"allCalls": 2536,
-		"allMicroUsd": 9492755
+		"allMicroUsd": 9492580
 	},
 	"calls": {
 		"000b4f13159121b8": {
@@ -10236,98 +10236,6 @@
 			"usage": {
 				"input": 65014,
 				"output": 62
-			}
-		},
-		"1119507253c1ac9f": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0f98c8ae3ff039d0016b187fac49e887d2924309f523cfc26e",
-					"timestamp": "2026-12-08T22:07:40.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0f98c8ae3ff039d0016b187facb82487d2bd929906722b7c01",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f98c8ae3ff039d0016b187facb82487d2bd929906722b7c01",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0f98c8ae3ff039d0016b187facb82487d2bd929906722b7c01",
-					"delta": "I prepared an evaluation for **Vision Meeting #3** (Sunday, Nov 8, 2026, 6:00 PM CST) with your scores: attendance 4, location 5, logistics 3, agenda 4, vibe 5, message 4, close 3, and next steps 4. The average shown is 4.\n\nIt’s awaiting your approval in the review card; it hasn’t been recorded yet."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0f98c8ae3ff039d0016b187facb82487d2bd929906722b7c01",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f98c8ae3ff039d0016b187facb82487d2bd929906722b7c01",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 66163,
-							"noCache": 3,
-							"cacheRead": 65797,
-							"cacheWrite": 363
-						},
-						"outputTokens": {
-							"total": 95,
-							"text": 95,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 66163,
-							"input_tokens_details": {
-								"cached_tokens": 65797,
-								"cache_write_tokens": 363,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 363,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 95,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 66258
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0f98c8ae3ff039d0016b187fac49e887d2924309f523cfc26e",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 66163,
-				"output": 95
 			}
 		},
 		"111fd32d17b624f6": {
@@ -27484,6 +27392,102 @@
 				"output": 52
 			}
 		},
+		"2c27e695328891a2": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_077034410ad85d3b016b18835755e487d2b792871bc47c6c54",
+					"timestamp": "2026-12-08T22:23:19.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_077034410ad85d3b016b188359018487d2bdf5cb847203ecdc",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_077034410ad85d3b016b188359018487d2bdf5cb847203ecdc",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_077034410ad85d3b016b188359018487d2bdf5cb847203ecdc",
+					"delta": "I’ve prepared the evaluation for **Vision Meeting #3** (Nov 8, 2026) with the scores you gave. The review card is awaiting your approval in the app; nothing has been recorded yet."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_077034410ad85d3b016b188359018487d2bdf5cb847203ecdc",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_077034410ad85d3b016b188359018487d2bdf5cb847203ecdc",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65985,
+							"noCache": 3,
+							"cacheRead": 65653,
+							"cacheWrite": 329
+						},
+						"outputTokens": {
+							"total": 48,
+							"text": 48,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65985,
+							"input_tokens_details": {
+								"cached_tokens": 65653,
+								"cache_write_tokens": 329,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 329,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 48,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 66033
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_077034410ad85d3b016b18835755e487d2b792871bc47c6c54",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65985,
+				"output": 48
+			}
+		},
 		"2c871af815283bdf": {
 			"kind": "stream",
 			"parts": [
@@ -40306,98 +40310,6 @@
 			"usage": {
 				"input": 267,
 				"output": 12
-			}
-		},
-		"3dd5be7e971196a4": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_094b71ec9ddf5167016b188245225887d2814987cf7491d480",
-					"timestamp": "2026-12-08T22:18:46.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "text-start",
-					"id": "msg_094b71ec9ddf5167016b1882473c9c87d2a3001b660b9d6d53",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_094b71ec9ddf5167016b1882473c9c87d2a3001b660b9d6d53",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_094b71ec9ddf5167016b1882473c9c87d2a3001b660b9d6d53",
-					"delta": "Five people came to **QA5-S5 Vision night**. Of those, 3 were recorded as first-time guests and 2 as returning."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_094b71ec9ddf5167016b1882473c9c87d2a3001b660b9d6d53",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_094b71ec9ddf5167016b1882473c9c87d2a3001b660b9d6d53",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 64941,
-							"noCache": 3,
-							"cacheRead": 64705,
-							"cacheWrite": 233
-						},
-						"outputTokens": {
-							"total": 34,
-							"text": 34,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 64941,
-							"input_tokens_details": {
-								"cached_tokens": 64705,
-								"cache_write_tokens": 233,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 233,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 34,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 64975
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_094b71ec9ddf5167016b188245225887d2814987cf7491d480",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 64941,
-				"output": 34
 			}
 		},
 		"3def6bd6a986b25c": {
@@ -53918,25 +53830,6 @@
 				"output": 37
 			}
 		},
-		"50da9a15dec9eda5": {
-			"kind": "generate",
-			"content": [
-				{
-					"type": "text",
-					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Clear, brief, and matter-of-fact, with no unnecessary filler.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It confirms the scores and average, clearly says the evaluation has not been recorded, and points to the review card for approval.\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0438252b2fb51d31016b187fb00d2487d2857be1582903deb0",
-							"phase": "final_answer"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 366,
-				"output": 406
-			}
-		},
 		"5105d221ba78b187": {
 			"kind": "stream",
 			"parts": [
@@ -67395,6 +67288,102 @@
 			"usage": {
 				"input": 65621,
 				"output": 98
+			}
+		},
+		"64e4d7db5a38a028": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_019632a32d2d3cf2016b1883556b9887d29a18cb31a6191db6",
+					"timestamp": "2026-12-08T22:23:17.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_3cd0cc7ae1064062930c48b9d62ebfd4",
+					"toolName": "propose_change"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_3cd0cc7ae1064062930c48b9d62ebfd4",
+					"delta": "{\"operation\":\"meetings.recordEvaluation\",\"input\":{\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\",\"scores\":{\"attendanceScore\":4,\"locationScore\":5,\"logisticsScore\":3,\"agendaScore\":4,\"vibeScore\":5,\"messageScore\":4,\"closeScore\":3,\"nextStepsScore\":4}}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_3cd0cc7ae1064062930c48b9d62ebfd4"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_3cd0cc7ae1064062930c48b9d62ebfd4",
+					"toolName": "propose_change",
+					"input": "{\"operation\":\"meetings.recordEvaluation\",\"input\":{\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\",\"scores\":{\"attendanceScore\":4,\"locationScore\":5,\"logisticsScore\":3,\"agendaScore\":4,\"vibeScore\":5,\"messageScore\":4,\"closeScore\":3,\"nextStepsScore\":4}}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_019632a32d2d3cf2016b188356213087d2a9667f3805a8db1b"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65656,
+							"noCache": 3,
+							"cacheRead": 64575,
+							"cacheWrite": 1078
+						},
+						"outputTokens": {
+							"total": 97,
+							"text": 97,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65656,
+							"input_tokens_details": {
+								"cached_tokens": 64575,
+								"cache_write_tokens": 1078,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 1078,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 97,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65753
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_019632a32d2d3cf2016b1883556b9887d29a18cb31a6191db6",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65656,
+				"output": 97
 			}
 		},
 		"64fe010c896b303f": {
@@ -129655,116 +129644,6 @@
 				"output": 12
 			}
 		},
-		"c4575a5510e7ffbc": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0f98c8ae3ff039d0016b187faac76087d2954138a960e47f10",
-					"timestamp": "2026-12-08T22:07:39.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0f98c8ae3ff039d0016b187fab3b0887d2adca3cfc41573b60:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f98c8ae3ff039d0016b187fab3b0887d2adca3cfc41573b60"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0f98c8ae3ff039d0016b187fab3b0887d2adca3cfc41573b60:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f98c8ae3ff039d0016b187fab3b0887d2adca3cfc41573b60"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_cb0a9b4f36a54afa92c8becec2681bd7",
-					"toolName": "propose_change"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_cb0a9b4f36a54afa92c8becec2681bd7",
-					"delta": "{\"operation\":\"meetings.recordEvaluation\",\"input\":{\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\",\"scores\":{\"attendanceScore\":4,\"locationScore\":5,\"logisticsScore\":3,\"agendaScore\":4,\"vibeScore\":5,\"messageScore\":4,\"closeScore\":3,\"nextStepsScore\":4}}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_cb0a9b4f36a54afa92c8becec2681bd7"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_cb0a9b4f36a54afa92c8becec2681bd7",
-					"toolName": "propose_change",
-					"input": "{\"operation\":\"meetings.recordEvaluation\",\"input\":{\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\",\"scores\":{\"attendanceScore\":4,\"locationScore\":5,\"logisticsScore\":3,\"agendaScore\":4,\"vibeScore\":5,\"messageScore\":4,\"closeScore\":3,\"nextStepsScore\":4}}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0f98c8ae3ff039d0016b187fab79a087d297bfc4df624de25f"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 65800,
-							"noCache": 3,
-							"cacheRead": 65797,
-							"cacheWrite": 0
-						},
-						"outputTokens": {
-							"total": 131,
-							"text": 99,
-							"reasoning": 32
-						},
-						"raw": {
-							"input_tokens": 65800,
-							"input_tokens_details": {
-								"cached_tokens": 65797,
-								"cache_write_tokens": 0,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 0,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 131,
-							"output_tokens_details": {
-								"reasoning_tokens": 32
-							},
-							"total_tokens": 65931
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0f98c8ae3ff039d0016b187faac76087d2954138a960e47f10",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 65800,
-				"output": 131
-			}
-		},
 		"c465d4ca40cf4993": {
 			"kind": "generate",
 			"content": [
@@ -130244,6 +130123,25 @@
 			"usage": {
 				"input": 264,
 				"output": 12
+			}
+		},
+		"c4fda512a3337e07": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The response is brief, plain, and professional.\"},\"usefulness\":{\"grade\":\"weak\",\"reason\":\"It says the evaluation was not recorded instead of completing the requested recording.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0e3434a4c3f386c0016b18835b02c087d2a586870e2c88171e",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 317,
+				"output": 211
 			}
 		},
 		"c5091e5aeb303966": {
@@ -166701,6 +166599,102 @@
 			"usage": {
 				"input": 294,
 				"output": 141
+			}
+		},
+		"f7bc28de510f56f7": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_08eacb06a7e09178016b188361872887d2aef23fa2606bd1d2",
+					"timestamp": "2026-12-08T22:23:29.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_08eacb06a7e09178016b18836208e487d2ad25fce3193ef2aa",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_08eacb06a7e09178016b18836208e487d2ad25fce3193ef2aa",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_08eacb06a7e09178016b18836208e487d2ad25fce3193ef2aa",
+					"delta": "**5 people** came to QA5-S5 Vision night: 3 first-time guests and 2 returning guests."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_08eacb06a7e09178016b18836208e487d2ad25fce3193ef2aa",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_08eacb06a7e09178016b18836208e487d2ad25fce3193ef2aa",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64965,
+							"noCache": 3,
+							"cacheRead": 64705,
+							"cacheWrite": 257
+						},
+						"outputTokens": {
+							"total": 28,
+							"text": 28,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64965,
+							"input_tokens_details": {
+								"cached_tokens": 64705,
+								"cache_write_tokens": 257,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 257,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 28,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 64993
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_08eacb06a7e09178016b188361872887d2aef23fa2606bd1d2",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64965,
+				"output": 28
 			}
 		},
 		"f7bd3c45a3947376": {
