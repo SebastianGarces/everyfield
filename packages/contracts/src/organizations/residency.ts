@@ -46,11 +46,18 @@ export const residentEnrollment = z.strictObject({
 	readings: z.array(residentReading),
 });
 
+export const residencyEvent = z.strictObject({
+	id: z.string(),
+	kind: z.enum(["linked", "left", "ended"]),
+	on: localDate,
+	organizationName: z.string(),
+});
 export const myResidency = z.discriminatedUnion("status", [
 	z.strictObject({ status: z.literal("not_linked") }),
-	z.strictObject({ status: z.literal("ended") }),
+	z.strictObject({ status: z.literal("ended"), history: z.array(residencyEvent) }),
 	z.strictObject({
 		status: z.literal("linked"),
+		history: z.array(residencyEvent),
 		organizationName: z.string(),
 		timezone: z.string(),
 		today: localDate,

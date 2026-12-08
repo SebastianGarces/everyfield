@@ -42,7 +42,7 @@ import {
 	Spinner,
 	Textarea,
 } from "@everyfield/ui/controls";
-import { Avatar, StageChip, ToneBand, type BandTone } from "@everyfield/ui/display";
+import { Avatar, StageChip, StatusBadge, ToneBand, type BandTone } from "@everyfield/ui/display";
 import { cn, focusOnMount, Icon, useFocusRequest, type IconSvgElement } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
 import {
@@ -115,6 +115,7 @@ import {
 	pipelineLink,
 	pipelineRefusalText,
 	savedPhotoSrc,
+	invitationEmail,
 	settingsLink,
 	settingsRefusalText,
 	retryable,
@@ -353,7 +354,8 @@ export function ReviewCard({
 	const view: View = unknown ? "unknown" : r.view === "pending" && photoGone ? "photo_unavailable" : r.view;
 
 	const mailTitle = review ? mailHead(review, view) : null;
-	const key = `${view}:${review?.revision ?? 0}:${mailTitle?.title ?? ""}:${(review && delayedText(review)) ?? ""}`;
+	const email = view === "completed" && review ? invitationEmail(review, zone) : null;
+	const key = `${view}:${review?.revision ?? 0}:${mailTitle?.title ?? ""}:${(review && delayedText(review)) ?? ""}:${email?.state ?? ""}`;
 	const [said, setSaid] = useState({ key, text: "" });
 	if (said.key !== key)
 		setSaid({ key, text: said.key.startsWith("loading") ? "" : announcement(view, review, r.lapsed, unknown) });
@@ -379,13 +381,15 @@ export function ReviewCard({
 	const plainTitle = people ?? imported;
 	const h = mailTitle
 		? { ...base, ...mailTitle, icon }
-		: plainTitle
-			? {
-					...base,
-					title: plainTitle,
-					...(people && !people.startsWith("Saved") && { icon: Alert02Icon, tone: "amber" as const }),
-				}
-			: base;
+		: email?.state === "not_sent" || email?.state === "delayed"
+			? { ...base, icon: Alert02Icon, tone: "amber" as const }
+			: plainTitle
+				? {
+						...base,
+						title: plainTitle,
+						...(people && !people.startsWith("Saved") && { icon: Alert02Icon, tone: "amber" as const }),
+					}
+				: base;
 	const title = view === "loading" || view === "lost" ? (target ? `Change for ${target}` : "Prepared change") : h.title;
 	const meta =
 		view === "completed" && review?.approvedAt
@@ -488,6 +492,7 @@ export function ReviewCard({
 								{consequence(review) && (view === "pending" || view === "running") ? (
 									<p className="text-sm text-text-2">{consequence(review)}</p>
 								) : null}
+								{email ? <InvitationEmail email={email} /> : null}
 								{shownNotes(review).length ? <Notes notes={shownNotes(review)} /> : null}
 								{view === "pending" && asksReason(review.operation) && !review.review.refusal ? (
 									<Field
@@ -530,6 +535,18 @@ export function ReviewCard({
 				{said.text}
 			</p>
 		</section>
+	);
+}
+
+function InvitationEmail({ email }: { email: NonNullable<ReturnType<typeof invitationEmail>> }) {
+	return (
+		<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-2" data-delivery={email.state}>
+			<span className="text-text-3">Email</span>
+			<StatusBadge status={email.status} size="sm">
+				{email.label}
+			</StatusBadge>
+			<span>{email.detail}</span>
+		</p>
 	);
 }
 

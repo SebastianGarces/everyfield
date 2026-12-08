@@ -7,7 +7,8 @@ import { join, relative } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { behaviorFailure } from "./failures.mjs";
-import { censusPhases, withinLimit } from "./limit.mjs";
+import { censusPhases, checkElapsed, evfCheckDeadline, withinLimit } from "./limit.mjs";
+import { takeTurn } from "./turn.mjs";
 import { checkBudgets, checkSamples, readRuns, tighten } from "./budgets.mjs";
 import { repeatedShapes, statementShape, statementStep } from "./kinds.cjs";
 import { newestAttempts, partSuites, readRun, weigh, weighPart } from "./weights.mjs";
@@ -756,7 +757,6 @@ test("INV-census: every request and write stays within its statement budget", as
 		part.total,
 		CONCURRENCY,
 	).map((file: string) => join(root, file));
-	const ran: string[] = [];
 	const typescript = [
 		process.env.NODE_OPTIONS ?? "",
 		"--conditions=react-server",
@@ -774,30 +774,47 @@ test("INV-census: every request and write stays within its statement budget", as
 	const envFile = "--env-file-if-exists=" + join(root, "apps/web/.env.local");
 	const run = (label: string, args: string[], nodeOptions: string[]) =>
 		phases.run(label, [envFile, ...args], nodeOptions);
-	const evfCheckTimesTheCensus = Boolean(process.env.EVF_EVIDENCE_DIR);
-	await withinLimit({ limit: LIMIT, phases, overrun: evfCheckTimesTheCensus }, async () => {
-		if (part.index === 1) {
-			const requests = await run("requests", [requestsScript], typescript);
-			assert.equal(
-				requests.exit,
-				0,
-				"HTTP request proof failed: " + requests.evidence + "\n" + requests.log.slice(-2000),
-			);
-			const native = await run("native", [nativeScript], counted);
-			assert.equal(native.exit, 0, "Native boundary proof failed: " + native.evidence + "\n" + native.log.slice(-1000));
-			ran.push(requestsScript, nativeScript);
-		}
-		if (files.length) {
+	const deadline = process.env.EVF_EVIDENCE_DIR
+		? evfCheckDeadline({
+				toml: await readFile(join(root, "evf.toml"), "utf8"),
+				elapsed: checkElapsed(),
+				now: Date.now(),
+			})
+		: Infinity;
+	const proofs: string[] = [];
+	const turn = await takeTurn({ deadline });
+	try {
+		await withinLimit({ limit: LIMIT, deadline, phases }, async (pending: string[], attempt: number) => {
+			if (part.index === 1 && !proofs.includes(requestsScript)) {
+				const requests = await run("requests", [requestsScript], typescript);
+				if (requests.exit !== 0)
+					throw Error(
+						`HTTP request proof failed (exit ${requests.exit ?? requests.signal}): ${requests.evidence}\n${requests.log.slice(-2000)}`,
+					);
+				proofs.push(requestsScript);
+			}
+			if (part.index === 1 && !proofs.includes(nativeScript)) {
+				const native = await run("native", [nativeScript], counted);
+				if (native.exit !== 0)
+					throw Error(
+						`Native boundary proof failed (exit ${native.exit ?? native.signal}): ${native.evidence}\n${native.log.slice(-1000)}`,
+					);
+				proofs.push(nativeScript);
+			}
+			if (!pending.length) return;
+			const label = attempt === 1 ? "behaviors" : "behaviors-retry";
 			const behaviors = await run(
-				"behaviors",
-				["--test", "--test-concurrency=" + CONCURRENCY, ...phases.reporters, ...files],
+				label,
+				["--test", "--test-concurrency=" + CONCURRENCY, ...phases.reporters(label), ...pending],
 				counted,
 			);
-			if (behaviors.exit !== 0) assert.equal(behaviors.exit, 0, behaviorFailure(behaviors.evidence, behaviors.log));
-			ran.push(...files);
-		}
-	});
+			if (behaviors.exit !== 0) throw Error(behaviorFailure(behaviors.evidence, behaviors.log));
+		});
+	} finally {
+		turn.release();
+	}
 	console.log("Statement census:", output);
+	const ran = [...proofs, ...files];
 
 	const rows = parseRows(await readFile(output, "utf8"));
 	const marker: Part = {

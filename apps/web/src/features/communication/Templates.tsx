@@ -17,6 +17,8 @@ import {
 	meetingTypes,
 	originLabel,
 	outcomeText,
+	overLimitText,
+	TEMPLATE_LIMIT,
 	templateCategories,
 	type MeetingType,
 	type Template,
@@ -167,11 +169,11 @@ function Editor({
 	const check = (): Issues => {
 		const problem = fieldProblem(fields.text, usableKeys(invitation));
 		return {
-			name: fields.name.trim() ? undefined : "Enter a template name.",
+			name: fields.name.trim() ? overLimitText("name", fields.name) : "Enter a template name.",
 			subject: fields.subject.includes("{{")
 				? "Fields work in the message, not the subject."
 				: fields.subject.trim()
-					? undefined
+					? overLimitText("subject", fields.subject)
 					: "Enter a subject.",
 			body: problem ? fieldProblemText(problem) : fields.text.trim() ? undefined : "Enter the message.",
 			meetingType: invitation && !fields.meetingType ? "Choose the meeting type for an invitation." : undefined,
@@ -250,6 +252,7 @@ function Editor({
 					<Field label="Name" error={issues.name}>
 						<Input
 							value={fields.name}
+							maxLength={TEMPLATE_LIMIT.name}
 							disabled={!editing}
 							onChange={(event) => actions.change((c) => ({ ...c, name: event.target.value }))}
 						/>
@@ -257,6 +260,7 @@ function Editor({
 					<Field label="Description" optional>
 						<Input
 							value={fields.description}
+							maxLength={TEMPLATE_LIMIT.description}
 							disabled={!editing}
 							onChange={(event) => actions.change((c) => ({ ...c, description: event.target.value }))}
 						/>

@@ -16,6 +16,7 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 
+const body = (text: string) => text.slice(text.indexOf("\n\n") + 2, text.indexOf("\n\n--\n"));
 const database = await fixture({ prefix: "fdpb", plant: { name: "Harvest Point" } });
 const { admin } = database;
 const db = database.pools.runtime;
@@ -208,7 +209,7 @@ test("AC:PUBLIC-SERIALIZER-001 AC:PUB57-003 INV-privacy the public issue is the 
 	assert.equal(mail[0]!.to, INBOX);
 	assert.equal(mail[0]!.subject, "Bug report — Documents");
 	assert.equal(
-		mail[0]!.text,
+		body(mail[0]!.text),
 		`A product bug report was submitted for Documents. Private details are retained for authorized triage. Reference: ${reference}.\n\nPublic issue: ${issue.url}\n\nTriage it in Everyfield: https://app.example.test/feedback/triage`,
 	);
 	for (const canary of [...CANARIES, daniel.email])
@@ -280,7 +281,7 @@ test("AC:PUB57-004 AC:FDB56-004 feedback from a private page names Application, 
 	assert.deepEqual(seen.publication, { state: "held", heldReason: "unsafe_fields", url: null });
 	const mail = (await mailRun()).filter((m) => m.text.includes(text(held.reference)));
 	assert.deepEqual(
-		mail.map((m) => [m.subject, m.text]),
+		mail.map((m) => [m.subject, body(m.text)]),
 		[
 			[
 				"Feedback held for triage",

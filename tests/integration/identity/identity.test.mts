@@ -30,7 +30,7 @@ async function resetProof(email: string) {
 	await f.dispatch();
 	const effect = f.effects.filter((v) => v.to === email && v.text.startsWith("Reset your password")).at(-1);
 	assert.ok(effect);
-	const token = new URL(effect.text.split("\n")[2]!).searchParams.get("token");
+	const token = new URL(effect.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(token);
 	return token;
 }
@@ -171,11 +171,11 @@ test("AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a r
 	await f.dispatch();
 	const link = f.effects.find((v) => v.to === email && v.text.startsWith("Verify your email"));
 	assert.ok(link);
-	const proof = new URL(link.text.split("\n")[2]!).searchParams.get("token");
+	const proof = new URL(link.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(proof);
 	assert.equal(
 		link.html.match(/<a data-email-action href="([^"]+)"[^>]*>Verify your email<\/a>/)?.[1]?.replaceAll("&amp;", "&"),
-		link.text.split("\n")[2],
+		link.text.match(/https?:\/\/\S+/)?.[0],
 	);
 	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
 	assert.equal(
@@ -347,7 +347,7 @@ test("AC:TARGET-IDN-001 INV-identity: real database session renews, expired/revo
 	assert.equal((await f.req("resume-registration", { requestKey: randomUUID() }, c4)).status, 401);
 });
 
-test("AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session", async () => {
+test("AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session but is sent to its deletion status", async () => {
 	f.setIp("127.0.0.23");
 	await register(f, "enum@example.test");
 	const refusal = async (r: Response) => {
@@ -362,8 +362,25 @@ test("AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and
 	await f.db
 		.execute(querySql`INSERT INTO lifecycle_witness(kind,opaque_subject_id,request_revision,state,witness_checkpoint,cleanup_state,request_id,requested_at,cancel_until)
     VALUES('account',${s.accountId},1,'pending_deletion',1,'not_started',${randomUUID()},statement_timestamp(),statement_timestamp()+interval '720 hours')`);
+	assert.deepEqual(await refusal(await signIn(f, "enum@example.test", "Wrong-password-1")), expected);
 	const blocked = await signIn(f, "enum@example.test");
-	assert.deepEqual(await refusal(blocked), [401, "", { code: "unauthenticated", details: {}, retry: "never" }]);
+	assert.deepEqual(
+		[blocked.status, cookie(blocked), await blocked.json()],
+		[200, "", { status: "deletion_scheduled" }],
+	);
+	const live = await f.db.execute(
+		querySql`SELECT count(*)::int AS n FROM auth_session s JOIN account a ON a.auth_user_id=s.user_id WHERE a.id=${s.accountId}::uuid`,
+	);
+	assert.equal(live.rows[0]?.n, 1, "only the session opened before the request remains; the blocked sign-in kept none");
+	await f.db.execute(
+		querySql`UPDATE lifecycle_witness SET state='purging' WHERE kind='account' AND opaque_subject_id=${s.accountId}::uuid`,
+	);
+	const purging = await signIn(f, "enum@example.test");
+	assert.deepEqual(
+		[purging.status, cookie(purging), (await purging.json()).code],
+		[401, "", "unauthenticated"],
+		"once the purge starts there is nothing to keep, so sign-in is refused, not sent to the Keep path",
+	);
 });
 
 test("AC:TARGET-IDN-001 AC:TARGET-IDN-028 INV-proof-link INV-identity: real routes reject wrong/missing origins, method and raw handler bypasses, unknown keys and unsafe returns", async () => {
@@ -466,7 +483,7 @@ test("AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves a
 		(v) => v.to === "interrupted@example.test" && v.text.startsWith("Verify your email"),
 	);
 	assert.ok(verification);
-	const proof = new URL(verification.text.split("\n")[2]!).searchParams.get("token");
+	const proof = new URL(verification.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(proof);
 	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
 	assert.equal(
@@ -500,7 +517,7 @@ test("AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves a
 	await f.dispatch();
 	assert.ok(
 		f.effects.find(
-			(v) => v.to === "interrupted@example.test" && v.text.startsWith("Your Everyfield password was reset"),
+			(v) => v.to === "interrupted@example.test" && v.text.includes("\n\nYour Everyfield password was reset. "),
 		),
 		JSON.stringify(
 			(
@@ -866,7 +883,7 @@ test("AC:TARGET-IDN-009 AC:WP005-API-RESET a reset whose outcome is unknown is t
 		const verification = f.effects.findLast(
 			(v) => v.to === "unknown-reset@example.test" && v.text.startsWith("Verify your email"),
 		)!;
-		const foreign = new URL(verification.text.split("\n")[2]!).searchParams.get("token")!;
+		const foreign = new URL(verification.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token")!;
 		assert.equal((await reset(foreign)).status, 400);
 		const proof = await resetProof("unknown-reset@example.test");
 		await f.db.execute(

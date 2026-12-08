@@ -307,7 +307,7 @@ test("INV-mail: the verification email goes out as a branded Everyfield email wh
 	assert.equal(sent.subject, "Verify your email");
 	const lines = sent.text.split("\n");
 	assert.equal(lines[0], "Verify your email");
-	assert.equal(lines[2], url);
+	assert.ok(lines.includes(`Verify your email: ${url}`), sent.text);
 	assert.match(sent.text, /The link expires in 1 hour\. If you did not request this, you can ignore this email\./);
 	assert.match(sent.text, /Everyfield · church planting, one step at a time/);
 	const html = sent.html;

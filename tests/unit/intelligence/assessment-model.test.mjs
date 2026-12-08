@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { coldStartGuidance, coldStartTitle } from "../../../packages/contracts/src/intelligence/cold-start.ts";
 import {
+	deltaText,
 	factText,
 	newestText,
 	refreshProblem,
@@ -33,11 +34,17 @@ test("AC:PI-CASE-025 cold start says not prepared, on its way or couldn't be pre
 test("AC:ASMT-005 a newer run that is pending or failed is its own line, and the complete result stays", () => {
 	assert.equal(newestText(null, true), null);
 	assert.match(
-		newestText({ state: "preparing", retryAt: null, grounding: null }, true),
+		newestText({ state: "preparing", retryAt: null, grounding: null, cause: null }, true),
 		/being prepared\. The assessment below is still the latest complete one\./,
 	);
-	assert.match(newestText({ state: "failed", retryAt: null, grounding: "grounded" }, true), /couldn't be finished/);
-	assert.match(newestText({ state: "needs_review", retryAt: null, grounding: "grounded" }, true), /Everyfield team/);
+	assert.match(
+		newestText({ state: "failed", retryAt: null, grounding: "grounded", cause: "saving" }, true),
+		/couldn't be finished/,
+	);
+	assert.match(
+		newestText({ state: "needs_review", retryAt: null, grounding: "grounded", cause: "saving" }, true),
+		/Everyfield team/,
+	);
 });
 
 test("INV-freshness: a refresh that failed says so plainly and never claims a new assessment was requested", () => {
@@ -93,4 +100,31 @@ test("fact values and trend cells read as words, Unknown and Not measured never 
 	assert.equal(trendText({ state: "not_measured" }), "Not measured");
 	assert.equal(trendText({ state: "unknown" }), "Unknown");
 	assert.equal(trendText({ state: "measured", value: 0 }), "0");
+});
+
+test("AC:ASMT-010 AC:PI-CASE-028 a failed newest run names its kind of problem, says Everyfield retries and keeps the complete result", () => {
+	const failed = (cause) => newestText({ state: "failed", retryAt: null, grounding: "grounded", cause }, true);
+	assert.equal(
+		failed("model_service"),
+		"The newest assessment couldn't be finished. It stopped because the model service it relies on was unavailable. Everyfield will try again. The assessment below is still the latest complete one.",
+	);
+	assert.match(failed("output_check"), /It stopped because its draft did not pass Everyfield's output checks\./);
+	assert.match(failed("saving"), /It stopped because it could not be saved\./);
+	assert.match(failed("time_limit"), /It stopped because it ran past its time limit\./);
+	assert.match(
+		newestText({ state: "needs_review", retryAt: null, grounding: "grounded", cause: "time_limit" }, true),
+		/Everyfield team is looking at them\. It stopped because it ran past its time limit\./,
+	);
+});
+
+test("AC:ASMT-002 what changed names the previous assessment's date, or says it is the first or that nothing changed", () => {
+	const delta = {
+		previousRunId: "00000000-0000-4000-8000-000000000001",
+		previousAsOf: "2026-11-02T04:00:00.000Z",
+		previousMeasuredOn: "2026-11-01",
+		changed: [{ key: "committedAdults.count", label: "Committed adults", before: 12, after: 14 }],
+	};
+	assert.equal(deltaText(delta), "1 measured fact changed since the assessment of Nov 1, 2026.");
+	assert.equal(deltaText({ ...delta, changed: [] }), "No measured fact changed since the assessment of Nov 1, 2026.");
+	assert.match(deltaText(null), /first complete assessment/);
 });

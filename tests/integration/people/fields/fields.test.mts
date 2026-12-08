@@ -636,7 +636,19 @@ test("AC:TARGET-PPL-009 AC:PERSONREF-PERSON-REDIRECT-MERGE-HISTORY-RETIRE househ
 		);
 	refused(await untouched(admin, () => propagate(preview.household.revision)), "conflict");
 	assert.equal((await rows(sql`SELECT street FROM person WHERE id=${sql.param(casey.id)}`))[0]!.street, "1 Own St");
-	refused(await untouched(admin, () => propagate(edited.household.revision, reviewed.slice(1))), "conflict");
+	refused(
+		await untouched(admin, () =>
+			propagate(edited.household.revision, [
+				...reviewed.slice(1),
+				{ personId: stranger.id, revision: stranger.revision },
+			]),
+		),
+		"conflict",
+	);
+	refused(
+		await untouched(admin, () => propagate(edited.household.revision, [...reviewed, reviewed[0]!])),
+		"invalid_input",
+	);
 	const caseyRevision = await revisionOf(casey.id);
 	ok(
 		await write(0, async (t, c) =>
@@ -649,6 +661,22 @@ test("AC:TARGET-PPL-009 AC:PERSONREF-PERSON-REDIRECT-MERGE-HISTORY-RETIRE househ
 	);
 	refused(await untouched(admin, () => propagate(edited.household.revision)), "conflict");
 	assert.equal((await rows(sql`SELECT street FROM person WHERE id=${sql.param(casey.id)}`))[0]!.street, "2 New St");
+	const chosen = inHousehold(ok(await tx((t) => fields.getHouseholdMembers(t, ctx(), { householdId: h.id }))));
+	const others = chosen.members.filter((m) => m.personId !== casey.id);
+	const some = ok(
+		await propagate(
+			chosen.household.revision,
+			others.map((m) => ({ personId: m.personId, revision: m.revision })),
+		),
+	);
+	assert.equal(some.updatedPeople, others.length);
+	assert.deepEqual(
+		await rows(sql`SELECT id::text,street FROM person WHERE household_id=${sql.param(h.id)} ORDER BY id`),
+		chosen.members
+			.map((m) => ({ id: m.personId, street: m.personId === casey.id ? "2 New St" : "10 Oak Ave" }))
+			.sort((a, b) => a.id.localeCompare(b.id)),
+		"only the chosen members get the address",
+	);
 	const fresh = inHousehold(ok(await tx((t) => fields.getHouseholdMembers(t, ctx(), { householdId: h.id }))));
 	const propagation = await recorded(admin, () =>
 		propagate(

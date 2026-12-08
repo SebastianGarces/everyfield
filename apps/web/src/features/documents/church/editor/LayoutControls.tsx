@@ -1,7 +1,7 @@
 "use client";
 
 import { FORMAT_LIMITS, type DocBrand, type Token } from "@everyfield/contracts/documents";
-import { ProblemText } from "@everyfield/ui/controls";
+import { Input, ProblemText } from "@everyfield/ui/controls";
 import { cn } from "@everyfield/ui/foundations";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
@@ -174,14 +174,17 @@ function FieldValue({ editor, fieldKey }: { editor: Editor; fieldKey: string }) 
 				<label htmlFor={id} className="text-sm text-text-2">
 					Value
 				</label>
-				<Tip text="What every copy of this field prints. Leave it empty to print its label in brackets.">
-					<input
+				<Tip
+					className="w-[min(280px,60vw)]"
+					text="What every copy of this field prints. Leave it empty to print its label in brackets."
+				>
+					<Input
 						id={id}
 						type="text"
 						maxLength={FORMAT_LIMITS.fieldValue}
 						value={draft ?? stored}
 						placeholder={`[${label.toLowerCase()}]`}
-						className="h-9 w-[min(280px,60vw)] rounded-sm bg-surface px-2 text-md text-ink shadow-[0_0_0_1px_var(--ef-line-2)] outline-none placeholder:text-text-3 focus-visible:shadow-[0_0_0_2px_var(--ef-focus)]"
+						boxClassName="h-9 rounded-sm bg-surface px-2"
 						onChange={(event) => setDraft(event.target.value)}
 						onKeyDown={(event) => {
 							if (event.key === "Enter") {

@@ -85,6 +85,7 @@ export type Seeded = Record<
 	| "network"
 	| "waiting"
 	| "waitingChurch"
+	| "withdrawn"
 	| "task"
 	| "weekly"
 	| "ministry"

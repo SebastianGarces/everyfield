@@ -193,9 +193,15 @@ function newestOf(r: z.infer<typeof readRow>): c.NewestRun | null {
 			state: n?.outcome === "deferred" ? "deferred" : "preparing",
 			retryAt: n?.outcome === "deferred" ? n.retryAt : null,
 			grounding: n?.grounding ?? null,
+			cause: null,
 		};
 	if (n && (n.outcome === "failed" || n.outcome === "degraded"))
-		return { state: r.held ? "needs_review" : "failed", retryAt: null, grounding: n.grounding };
+		return {
+			state: r.held ? "needs_review" : "failed",
+			retryAt: null,
+			grounding: n.grounding,
+			cause: c.OWNER_FAILURE[causeOrGuidance(n.reason)],
+		};
 	return null;
 }
 
@@ -204,7 +210,8 @@ export function createAssessments(config: { clock?: Clock } = {}) {
 		config.clock ? sql`${new Date(config.clock.now()).toISOString()}::timestamptz` : sql`clock_timestamp()`;
 	const publishedJson = () => sql`json_build_object('runId',cur.id,'asOf',${iso("cur.as_of")},'phase',cur.phase,
 		'rubricVersion',cur.rubric_version,'release',cur.reference_release,'activation',cur.reference_activation,
-		'result',cur.result,'delta',cur.delta,
+		'result',cur.result,'delta',cur.delta||jsonb_build_object('previousMeasuredOn',
+			((cur.delta->>'previousAsOf')::timestamptz AT TIME ZONE x.timezone)::date::text),
 		'measuredOn',coalesce(cur.facts->>'today',(cur.as_of AT TIME ZONE x.timezone)::date::text),'daysToLaunch',cur.facts->'launch'->'daysToLaunch',
 		'ageDays',((${now()} AT TIME ZONE x.timezone)::date-(cur.as_of AT TIME ZONE x.timezone)::date),
 		'insights',(SELECT coalesce(json_agg(json_build_object('role',i.role,'title',i.title,'severity',i.severity)
@@ -256,7 +263,7 @@ SELECT (SELECT ok FROM gate) AS ok,
 	(SELECT coalesce(json_agg(json_build_object('ordinal',f.ordinal,'rating',f.rating,'comment',f.comment,
 		'recordedAt',${iso("f.recorded_at")}) ORDER BY f.ordinal),'[]'::json)
 		FROM assessment_feedback f JOIN cur ON cur.id=f.run_id WHERE f.account_id=${s.me}::uuid) AS feedback,
-	(SELECT json_build_object('outcome',nw.outcome,'grounding',nw.grounding,'retryAt',${iso("nw.retry_at")},
+	(SELECT json_build_object('outcome',nw.outcome,'reason',nw.reason,'grounding',nw.grounding,'retryAt',${iso("nw.retry_at")},
 		'newer',NOT EXISTS(SELECT FROM cur WHERE cur.captured_at>=nw.captured_at)) FROM nw) AS newest,
 	(SELECT ${openJob(sql`x.id`)} FROM x) AS open,
 	(SELECT h.held FROM x, LATERAL ${heldSql(sql`x.id`)} h) AS held`);
@@ -567,6 +574,7 @@ const readRow = z.object({
 	newest: z
 		.object({
 			outcome: c.runOutcome,
+			reason: c.runReason.nullable(),
 			grounding: z.enum(["grounded", "degraded"]),
 			retryAt: instant.nullable(),
 			newer: z.boolean(),
@@ -596,7 +604,7 @@ const storedCurrent = z.object({
 			]),
 		),
 	}),
-	delta: c.snapshotDelta.nullable(),
+	delta: c.assessmentDelta.nullable(),
 	measuredOn: z.string(),
 	daysToLaunch: z.int().nullable(),
 	ageDays: z.int(),

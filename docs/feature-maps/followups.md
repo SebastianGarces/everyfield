@@ -205,12 +205,13 @@ agent-browser find role link text --name "Contact log" --exact
 
 #### followups.call#contact-date-range
 
-An Earlier contact takes a date from one year ago through today; any other date, an emptied field or a year like 0001 shows the range and nothing saves.
+An Earlier contact takes a date and time in church time, its field named by the church's zone, from one year ago through today; any other date, an emptied field or a year like 0001 shows the range and nothing saves.
 
 - Operations: followups.recordOutcome, followups.correctOutcome
 - Catalog: TSK-004
 - Test: `tests/unit/followups/contact-range.test.mjs`: `a contact dated year 1, as a typed or arrowed year field gives it, is refused with the range`
 - Test: `tests/unit/followups/contact-range.test.mjs`: `one year ago through today is accepted, and the day before or after is refused`
+- Test: `tests/unit/followups/contact-range.test.mjs`: `a contact typed as 5:00 PM on an Eastern computer is saved as 5:00 PM church time`
 
 #### followups.call#obligations
 
