@@ -101,6 +101,7 @@ export const rosterWriter = {
 						rsvp: "pending",
 						rsvp_source: null,
 						rsvp_at: null,
+						rsvp_by: null,
 						presence: was?.presence ?? "absent",
 						card_response: null,
 						card_notes: null,
