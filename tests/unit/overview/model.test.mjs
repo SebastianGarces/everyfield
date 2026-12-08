@@ -1,7 +1,7 @@
 import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entryByline, overviewSubtitle } from "../../../apps/web/src/features/overview/model.ts";
+import { entryByline, entryText, overviewSubtitle } from "../../../apps/web/src/features/overview/model.ts";
 
 const frame = { plantName: "Grace Church", phase: 2, role: "admin" };
 
@@ -34,3 +34,11 @@ for (const tz of ["UTC", "Asia/Tokyo"]) {
 		}
 	});
 }
+
+test("a finalized meeting reads as finalized attendance in Recent changes, never as held, since it may not have started", () => {
+	const change = { kind: "meeting_held", meetingId: "m1", title: "QA vision meeting", meetingType: "vision_meeting" };
+	assert.deepEqual(entryText({ change }), {
+		title: "Attendance finalized for QA vision meeting",
+		href: "/meetings/m1",
+	});
+});

@@ -2670,6 +2670,7 @@
       "teams.personTraining",
       "teams.previewRequiredTrainingParticipants",
       "teams.readRequiredTrainingParticipants",
+      "teams.retireProgram",
       "teams.setRequiredTrainingParticipants",
       "teams.trainingMatrix"
     ],

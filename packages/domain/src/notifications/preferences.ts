@@ -45,6 +45,7 @@ const readRow = z.object({
 	rows: z.array(storedRow),
 	organization: z.boolean(),
 	seated: z.boolean(),
+	churchDigestRecipient: z.boolean(),
 	resident: z.boolean(),
 });
 const writeRow = z.object({
@@ -57,8 +58,12 @@ const writeRow = z.object({
 
 const residency: readonly string[] = residencyCategories;
 const organizationOnly: readonly string[] = organizationCategories;
-function offered(category: string, row: { organization: boolean; seated: boolean; resident: boolean }) {
+function offered(
+	category: string,
+	row: { organization: boolean; seated: boolean; churchDigestRecipient: boolean; resident: boolean },
+) {
 	if (residency.includes(category)) return row.resident;
+	if (category === "planter_digest") return row.churchDigestRecipient;
 	return row.seated && (!organizationOnly.includes(category) || row.organization);
 }
 export async function readPreferences(
@@ -72,6 +77,8 @@ export async function readPreferences(
 			)) FROM notification_preference p WHERE p.account_id = a.id), '[]'::json) AS rows,
 			EXISTS(SELECT FROM seat s WHERE s.account_id = a.id AND s.ended_at IS NULL AND s.organization_id IS NOT NULL) AS organization,
 			EXISTS(SELECT FROM seat s WHERE s.account_id = a.id AND s.ended_at IS NULL) AS seated,
+			EXISTS(SELECT FROM seat s WHERE s.account_id = a.id AND s.plant_id IS NOT NULL
+				AND s.role IN ('owner','admin') AND s.ended_at IS NULL AND s.accepted_at <= clock_timestamp()) AS "churchDigestRecipient",
 			EXISTS(SELECT FROM residency_link l WHERE l.account_id = a.id AND ${liveResidency}) AS resident
 		FROM account a
 		WHERE a.id = ${accountId}::uuid AND ${liveRead({ session: access.session, owner: { kind: "account", id: accountId } })}`);
@@ -108,7 +115,6 @@ export async function getPreferences(db: Pick<Database, "execute">, authority: R
 		if (!read) deny("unavailable");
 		return preferenceResult.parse({
 			...read.values,
-			suppression: "unavailable",
 			revision: read.revision,
 			explicitEmail: categories.filter((category) =>
 				read.stored.some((r) => r.category === category && r.channel === "email"),

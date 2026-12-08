@@ -27,6 +27,7 @@ export { readAnswerableInvitation, readReceivedInvitations, readWithdrawnInvitat
 export { readPlantSharing, readSharingDisclosure } from "./sharing.ts";
 export { readDiscoverySharing, readSharedFoundations } from "./discovery-sharing.ts";
 export {
+	associationText,
 	milestone,
 	milestoneCategory,
 	planMilestoneNotice,
