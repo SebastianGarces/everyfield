@@ -38,6 +38,8 @@ async function signedInAs(viewer: Awaited<ReturnType<typeof getViewer>>): Promis
 			? ((await provisionOrganization(requestDatabase(), viewer.sessionId)) ?? viewer.status)
 			: viewer.status;
 	if (status === "active") return "active";
+	if (viewer.status === "pending_domain" && (await invitationService().offered(viewer.sessionId)) !== null)
+		return "invited";
 	const entry = await onboardingEntry(viewer);
 	return entry.kind === "start" && entry.offer === "discovery" ? "pending_discovery" : "pending_church";
 }
@@ -53,7 +55,10 @@ export async function HomePage({ searchParams }: { searchParams: Search }) {
 			: viewer.discovery
 				? "discovery"
 				: await dashboardReader.resolveHome(requestDatabase(), viewer.authority ?? null);
-	const plant = setup === "none" && (await invitationService().offered(viewer.sessionId)) ? "invited" : setup;
+	const plant =
+		(setup === "none" || setup === "discovery") && (await invitationService().offered(viewer.sessionId))
+			? "invited"
+			: setup;
 	redirect(landingFor({ status: viewer.status, plant, returnTo }));
 }
 
@@ -108,7 +113,16 @@ export const invitationOfferMetadata: Metadata = { title: "Your invitation", rob
 export async function InvitationOfferPage() {
 	const viewer = await getViewer();
 	if (viewer.status === "unauthenticated") redirect("/signin");
-	const offer = await invitationService().offered(viewer.sessionId);
+	const found = await invitationService().offered(viewer.sessionId);
+	const offer = found?.offer;
 	if (offer?.status !== "pending" || offer.subject.purpose !== "seat") redirect(LANDING_ROUTE);
-	return <InvitationOffer description={offer} zone={await workspaceZoneOf(offer.subject.workspace)} />;
+	const discovery = viewer.status === "active" && viewer.discovery;
+	return (
+		<InvitationOffer
+			description={offer}
+			zone={await workspaceZoneOf(offer.subject.workspace)}
+			later={discovery ? "discovery" : "church"}
+			linked={found?.linked === true}
+		/>
+	);
 }

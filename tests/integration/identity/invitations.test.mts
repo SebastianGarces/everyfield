@@ -218,7 +218,7 @@ test("AC:TARGET-IDN-017 INV-tenancy: active seat or independent Discovery associ
 		foreign = await f.workspace();
 	await f.seat(s.recipient, foreign, "member");
 	await f.admin.update(t.account).set({ registration_state: "active" }).where(eq(t.account.id, s.recipient.id));
-	await denied(f.invitations.accept(s.recipient.session, i.claim));
+	await denied(f.invitations.accept(s.recipient.session, i.claim), "already_seated");
 	assert.equal(
 		await count(
 			t.seat,
@@ -286,7 +286,7 @@ test("AC:ROLE43-007 AC:TARGET-IDN-017 INV-token: revoke claim resend and expiry 
 		.update(t.invitation)
 		.set({ created_at: sql`clock_timestamp()-interval '720 hours'-interval '1 second'` })
 		.where(eq(t.invitation.id, i2.result.invitation.invitationId));
-	assert.deepEqual(await f.invitations.describe({ proof: fresh }), { status: "unavailable" });
+	assert.equal((await f.invitations.describe({ proof: fresh })).status, "expired");
 });
 test("AC:TARGET-IDN-017 INV-budget: rolling workspace address budget is persistent and isolated", async () => {
 	const s = await f.setup();
@@ -1958,5 +1958,5 @@ test("a resent residency invitation stays open 30 days from the resend, and a se
 			resent_at: sql`clock_timestamp()`,
 		})
 		.where(eq(t.invitation.id, i.result.invitation.invitationId));
-	assert.deepEqual(await f.invitations.describe({ proof: i.proof }), { status: "unavailable" });
+	assert.equal((await f.invitations.describe({ proof: i.proof })).status, "expired");
 });

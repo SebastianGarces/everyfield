@@ -19,6 +19,7 @@ const item = (id: string, revision: string, delivery: unknown) => ({
 	workspaceName: "Grace Church",
 	expiresAt: "2027-01-04T05:00:00.000Z",
 	recipientEmail: `person${id}@example.test`,
+	sentAt: "2026-12-05T05:00:00.000Z",
 	resendAvailableAt: "2026-12-05T05:01:00.000Z",
 	code: null,
 	delivery,

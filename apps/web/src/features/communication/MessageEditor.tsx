@@ -3,6 +3,7 @@
 import { Command, Field, Input, keepKeyInField, Textarea } from "@everyfield/ui/controls";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { fieldToken, fieldsFor, type MergeField } from "./fields.ts";
+import { TEMPLATE_LIMIT } from "./model.ts";
 
 type Open = { from: number; query: string; top: number; left: number };
 
@@ -80,6 +81,7 @@ export function MessageEditor({
 			<Field label="Subject" error={subjectError} hint="The subject is the same for everyone.">
 				<Input
 					value={subject}
+					maxLength={TEMPLATE_LIMIT.subject}
 					disabled={disabled}
 					placeholder="Vision meeting this Thursday"
 					onChange={(event) => onSubject(event.target.value)}

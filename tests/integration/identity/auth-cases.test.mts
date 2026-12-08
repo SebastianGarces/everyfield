@@ -328,7 +328,7 @@ test("AC:AUTH-002 two accepts on separate connections after a concurrent revoke,
 			resumed: await outcome(f.invitations.resume(atExpiry.recipient.session, j.proof, key())),
 		})),
 	);
-	assert.deepEqual(attempts.described, { status: "unavailable" });
+	assert.equal(attempts.described.status, "expired");
 	assert.deepEqual(
 		[attempts.accepted.code, attempts.resumed.code],
 		["invitation_unavailable", "invitation_unavailable"],

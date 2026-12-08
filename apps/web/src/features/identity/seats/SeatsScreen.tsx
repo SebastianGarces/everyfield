@@ -641,7 +641,9 @@ function PendingCard({
 	const [last, setLast] = useState<Action>("resend");
 	const [retryAt, setRetryAt] = useState<string | null>(null);
 	const [more, setMore] = useState<"idle" | "loading" | "lost" | "failed">("idle");
+	const [sent, setSent] = useState<string | null>(null);
 	const items = invitations.items;
+	const waiting = items.filter((i) => i.status === "pending").length;
 	const next = invitations.next;
 	const intent = last === "resend" ? resend : revoke;
 	const busy = resend.pending ?? revoke.pending;
@@ -649,6 +651,7 @@ function PendingCard({
 
 	async function act(action: Action, invitation: PendingInvitation) {
 		setLast(action);
+		setSent(null);
 		const make = (requestKey: string) =>
 			(action === "resend" ? resendInvitationRequest : revokeInvitationRequest).parse({
 				requestKey,
@@ -669,17 +672,19 @@ function PendingCard({
 				},
 				() => true,
 			);
-			if (result.ok)
-				onApply(
-					(d) => withInvitation(d, sending(result.reply.invitation)),
+			if (result.ok) {
+				const at = formatMoment(result.reply.invitation.sentAt, data.zone);
+				onApply((d) => withInvitation(d, sending(result.reply.invitation)), null);
+				setSent(
 					result.reply.invitation.code
 						? result.reply.mailDelayed
-							? `The invitation to ${invitation.recipientEmail} is saved, but its email is delayed. Its code and link stay the same.`
-							: `The invitation is on its way to ${invitation.recipientEmail} again. Its code and link stay the same.`
+							? `The invitation to ${invitation.recipientEmail} was saved at ${at}, but its email is delayed. Its code and link stay the same.`
+							: `Sent again to ${invitation.recipientEmail} at ${at}. Its code and link stay the same.`
 						: result.reply.mailDelayed
-							? `The invitation to ${invitation.recipientEmail} is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`
-							: `A new link is on its way to ${invitation.recipientEmail}. The old link no longer works, and the list below shows if the email can't be sent.`,
+							? `The invitation to ${invitation.recipientEmail} was saved with a new link at ${at}, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`
+							: `Sent again to ${invitation.recipientEmail} at ${at}. The old link no longer works, and the list below shows if the email can't be sent.`,
 				);
+			}
 			return;
 		}
 		const result = await revoke.run(
@@ -723,7 +728,7 @@ function PendingCard({
 				<CardTitle id="pending-title" size="sm">
 					Waiting for an answer
 				</CardTitle>
-				<span className="text-sm text-text-3">{items.length}</span>
+				<span className="text-sm text-text-3">{waiting}</span>
 			</div>
 			{items.length === 0 ? (
 				<p className="mt-2 text-sm text-text-3">
@@ -755,7 +760,7 @@ function PendingCard({
 								<div className="min-w-0 flex-1 basis-48">
 									<p className="font-semibold break-all text-ink">{invitation.recipientEmail}</p>
 									<p className="text-sm text-text-3">{invitationText(invitation, data.zone)}</p>
-									<DeliveryLine delivery={invitation.delivery} zone={data.zone} />
+									{invitation.status === "pending" && <DeliveryLine delivery={invitation.delivery} zone={data.zone} />}
 									{invitation.code ? (
 										<ShareCode
 											className="mt-2.5"
@@ -764,39 +769,47 @@ function PendingCard({
 										/>
 									) : null}
 								</div>
-								<div className="flex gap-2 max-app-sm:w-full max-app-sm:pl-11">
-									<Button
-										variant="secondary"
-										size="sm"
-										loading={resend.pending === slot}
-										disabled={elsewhere || lockedTo === "revoke"}
-										onClick={() => void act("resend", invitation)}
-										aria-label={`${resend.held === slot ? "Try resending" : "Resend"} the invitation to ${invitation.recipientEmail}`}
-									>
-										{resend.held === slot ? "Try again" : "Resend"}
-									</Button>
-									<ConfirmDialog
-										title="Revoke this invitation?"
-										description={`The ${invitation.code ? "code and link" : "link"} sent to ${invitation.recipientEmail} ${invitation.code ? "stop" : "stops"} working. You can invite them to your ${place} again later.`}
-										confirmLabel="Revoke invitation"
-										onConfirm={() => act("revoke", invitation)}
-										trigger={
-											<Button
-												variant="ghost"
-												size="sm"
-												disabled={elsewhere || lockedTo === "resend"}
-												aria-label={`Revoke the invitation to ${invitation.recipientEmail}`}
-											>
-												Revoke
-											</Button>
-										}
-									/>
-								</div>
+								{invitation.status === "expired" ? (
+									<div className="flex flex-col items-end gap-1 max-app-sm:w-full max-app-sm:items-start max-app-sm:pl-11">
+										<Tag tone="amber">Expired</Tag>
+										<p className="text-sm text-text-3">Invite them again above to send a new link.</p>
+									</div>
+								) : (
+									<div className="flex gap-2 max-app-sm:w-full max-app-sm:pl-11">
+										<Button
+											variant="secondary"
+											size="sm"
+											loading={resend.pending === slot}
+											disabled={elsewhere || lockedTo === "revoke"}
+											onClick={() => void act("resend", invitation)}
+											aria-label={`${resend.held === slot ? "Try resending" : "Resend"} the invitation to ${invitation.recipientEmail}`}
+										>
+											{resend.held === slot ? "Try again" : "Resend"}
+										</Button>
+										<ConfirmDialog
+											title="Revoke this invitation?"
+											description={`The ${invitation.code ? "code and link" : "link"} sent to ${invitation.recipientEmail} ${invitation.code ? "stop" : "stops"} working. You can invite them to your ${place} again later.`}
+											confirmLabel="Revoke invitation"
+											onConfirm={() => act("revoke", invitation)}
+											trigger={
+												<Button
+													variant="ghost"
+													size="sm"
+													disabled={elsewhere || lockedTo === "resend"}
+													aria-label={`Revoke the invitation to ${invitation.recipientEmail}`}
+												>
+													Revoke
+												</Button>
+											}
+										/>
+									</div>
+								)}
 							</li>
 						);
 					})}
 				</ul>
 			)}
+			<FormMessage tone="success">{sent}</FormMessage>
 			{last === "resend" ? (
 				<ProblemLine
 					problem={intent.problem}

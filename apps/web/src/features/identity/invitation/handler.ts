@@ -45,7 +45,12 @@ async function read(proof: string, incoming: Request): Promise<InvitationRead> {
 			)
 		: "UTC";
 	if (session.status === "unauthenticated") return { description, zone, session: "signed_out" };
-	return { description, zone, session: session.status, ...(await requestMailDelay()) };
+	const input = describeInvitationRequest.safeParse({ proof });
+	const fit =
+		description.status === "pending" && input.success
+			? await invitationService().fit(session.sessionId, input.data)
+			: null;
+	return { description, zone, session: session.status, ...(fit ? { fit } : {}), ...(await requestMailDelay()) };
 }
 
 async function asSelf(call: (sessionId: string) => Promise<unknown>): Promise<Reply> {

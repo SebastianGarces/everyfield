@@ -33,3 +33,10 @@ test("BUG-onboarding-explorer: an explorer who confirmed their email is sent to 
 	assert.match(planter.text, /Setting up your church comes next\./);
 	assert.deepEqual([planter.label, planter.href], ["Set up your church", "/onboarding"]);
 });
+
+test("BUG-invitation-offer: a seatless account with a pending seat invitation is offered it, not church setup", () => {
+	const invitee = screen("invited");
+	assert.doesNotMatch(invitee.text, /setting up your church|set up your church|discovery/i);
+	assert.match(invitee.text, /An invitation to join a church is waiting for you\./);
+	assert.deepEqual([invitee.label, invitee.href], ["See your invitation", "/invitation/offer"]);
+});

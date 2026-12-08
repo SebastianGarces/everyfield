@@ -11,6 +11,7 @@ import {
 import {
 	acceptOfferedSeatInvitationRequest,
 	acceptSeatInvitationRequest,
+	DISCOVERY_HOME,
 	invitationDescriptionResult,
 	joinPath,
 	ONBOARDING_HOME,
@@ -20,6 +21,7 @@ import {
 	respondResidentInvitationRequest,
 	residentInvitationDecisionResult,
 	seatInvitationAcceptedResult,
+	type InvitationViewerFit,
 } from "@everyfield/contracts/identity";
 import { Button, ConfirmDialog, Field, Input, Skeleton } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
@@ -69,8 +71,10 @@ type Read = {
 	description: ReturnType<typeof invitationDescriptionResult.parse>;
 	zone: string;
 	session: Session;
+	fit: InvitationViewerFit | null;
 	mailDelayed: boolean;
 };
+type ExpiredDescription = Extract<Read["description"], { status: "expired" }>;
 
 export function InvitationScreen() {
 	const proof = useOneTimeLinkValue("invitation");
@@ -86,6 +90,7 @@ function InvitationFor({ proof }: { proof: string }) {
 			description: invitationDescriptionResult.parse(r.description),
 			zone: r.zone,
 			session: r.session,
+			fit: r.fit ?? null,
 			mailDelayed: r.mailDelayed === true,
 		};
 	}, [proof]);
@@ -112,7 +117,7 @@ function InvitationFor({ proof }: { proof: string }) {
 			</div>
 		);
 	if (state.status !== "ready") return <Loading />;
-	const { description, session, mailDelayed, zone } = state.data;
+	const { description, session, fit, mailDelayed, zone } = state.data;
 	if (held)
 		return (
 			<Unconfirmed
@@ -125,6 +130,7 @@ function InvitationFor({ proof }: { proof: string }) {
 			/>
 		);
 	if (description.status === "unavailable") return <Unavailable />;
+	if (description.status === "expired") return <Expired description={description} />;
 	if (session === "unavailable")
 		return (
 			<Outcome
@@ -164,7 +170,7 @@ function InvitationFor({ proof }: { proof: string }) {
 	return (
 		<ChurchZoneContext value={zone}>
 			{description.subject.purpose === "seat" ? (
-				<SeatFlow {...answer} mailDelayed={mailDelayed} signedIn={signedIn} onJoined={joined} />
+				<SeatFlow {...answer} fit={fit} mailDelayed={mailDelayed} signedIn={signedIn} onJoined={joined} />
 			) : !signedIn ? (
 				<SignedOut description={description} proof={proof} onJoined={joined} />
 			) : (
@@ -196,6 +202,22 @@ function Unavailable() {
 				If you expected an invitation, ask the person who sent it for a new link.
 			</p>
 		</>
+	);
+}
+
+function Expired({ description }: { description: ExpiredDescription }) {
+	const inviter = description.inviterDescription;
+	const owner = description.ownerName;
+	const ask =
+		owner === null
+			? `Ask ${inviter}, who sent it, for a new one.`
+			: owner === inviter
+				? `Ask ${inviter}, the Owner of ${description.workspaceName}, for a new one.`
+				: `Ask ${inviter}, who sent it, or ${owner}, the Owner of ${description.workspaceName}, for a new one.`;
+	return (
+		<Outcome icon={Clock01Icon} tone="amber" title="This invitation has expired" actions={null}>
+			The invitation to {description.workspaceName} has expired. Invitations work for 30 days. {ask}
+		</Outcome>
 	);
 }
 
@@ -240,7 +262,10 @@ function SignedOut({
 	proof: string;
 	onJoined: (email: string) => void;
 }) {
-	const [mode, setMode] = useState<Mode>({ mode: "join" });
+	const [mode, setMode] = useState<Mode>(() => {
+		const email = tabStore.switching(proof);
+		return email ? { mode: "sign_in", email, afterRegister: false } : { mode: "join" };
+	});
 	const page = use(PageContext);
 	const seat = description.subject.purpose === "seat";
 	const label = seat ? "join" : "continue";
@@ -387,8 +412,12 @@ function JoinForm({
 	);
 }
 
+const ONE_SEAT =
+	"Each Everyfield account holds one seat at a time, and yours already has a seat in another church or organization.";
+
 function refusedText(code: string | null): string {
 	if (code === "temporary") return "Someone is changing this invitation right now. Try again in a moment.";
+	if (code === "already_seated") return `${ONE_SEAT} Nothing changed.`;
 	return "This invitation cannot be accepted with this account. Sign in with the account for the invited address, and confirm that address first.";
 }
 
@@ -458,10 +487,16 @@ function SeatFlow({
 	onRefused,
 	onHeld,
 	joining,
+	fit,
 	mailDelayed,
 	signedIn,
 	onJoined,
-}: AnswerProps & { mailDelayed: boolean; signedIn: boolean; onJoined: (email: string) => Promise<Read | null> }) {
+}: AnswerProps & {
+	fit: InvitationViewerFit | null;
+	mailDelayed: boolean;
+	signedIn: boolean;
+	onJoined: (email: string) => Promise<Read | null>;
+}) {
 	const intent = useIntent<SeatCommand>("seat-accept");
 	const [done, setDone] = useState<SeatAccepted | null>(null);
 	const [confirm, setConfirm] = useState<{ tries: number } | null>(null);
@@ -538,6 +573,20 @@ function SeatFlow({
 				onContinue={() => void accept(joining)}
 			/>
 		);
+	if (fit?.fit === "other_account")
+		return <OtherAccount description={description} proof={proof} email={fit.recipientEmail} />;
+	if (fit?.fit === "seated") return <Seated description={description} />;
+	if (fit?.fit === "linked")
+		return (
+			<>
+				<Notice description={description} />
+				<LinkedNote description={description} />
+				<Button asChild variant="primary" className="mt-6 w-full">
+					<a href={AFTER_SIGN_IN}>Continue</a>
+				</Button>
+				<SignOutLine />
+			</>
+		);
 
 	return (
 		<>
@@ -560,6 +609,61 @@ function SeatFlow({
 	);
 }
 
+function OtherAccount({ description, proof, email }: { description: Description; proof: string; email: string }) {
+	const [busy, setBusy] = useState(false);
+	const page = use(PageContext);
+	return (
+		<>
+			<Notice description={description} />
+			<AuthHeading title="This invitation is for another email">
+				It was sent to <b className="font-semibold break-all text-ink">{email}</b>, and you are signed in with a
+				different account. Sign in with that email to accept it.
+			</AuthHeading>
+			<Button
+				variant="primary"
+				className="mt-6 w-full"
+				loading={busy}
+				onClick={async () => {
+					setBusy(true);
+					tabStore.switchTo(proof, email);
+					await identityApi.signOut();
+					loadPage(page);
+				}}
+			>
+				Sign out and switch accounts
+			</Button>
+			<Button asChild variant="ghost" className="mt-3 w-full">
+				<a href={AFTER_SIGN_IN}>Stay signed in</a>
+			</Button>
+		</>
+	);
+}
+
+function Seated({ description }: { description: Description }) {
+	return (
+		<>
+			<Notice description={description} />
+			<AuthHeading title="Your account already has a seat">
+				{ONE_SEAT} To join {description.workspaceName}, ask {description.inviterDescription} to invite another email
+				address, or leave your current seat first.
+			</AuthHeading>
+			<Button asChild variant="primary" className="mt-6 w-full">
+				<a href={AFTER_SIGN_IN}>Go to your workspace</a>
+			</Button>
+			<SignOutLine />
+		</>
+	);
+}
+
+function LinkedNote({ description }: { description: Description }) {
+	return (
+		<AuthHeading title="End your current link to join">
+			Your account is linked to an organization, and a linked account cannot hold a seat. End your current link first,
+			then come back to accept this invitation to {description.workspaceName}.
+		</AuthHeading>
+	);
+}
+
 function Joined({ workspaceName, accepted }: { workspaceName: string; accepted: SeatAccepted }) {
 	return (
 		<Outcome
@@ -577,7 +681,17 @@ function Joined({ workspaceName, accepted }: { workspaceName: string; accepted: 
 	);
 }
 
-export function InvitationOffer({ description, zone }: { description: Description; zone: string }) {
+export function InvitationOffer({
+	description,
+	zone,
+	later,
+	linked,
+}: {
+	description: Description;
+	zone: string;
+	later: "church" | "discovery";
+	linked: boolean;
+}) {
 	const intent = useIntent<OfferedSeatCommand>("seat-accept-offered");
 	const [done, setDone] = useState<SeatAccepted | null>(null);
 	const role = description.subject.purpose === "seat" ? description.subject.role : "member";
@@ -601,15 +715,30 @@ export function InvitationOffer({ description, zone }: { description: Descriptio
 	return (
 		<ChurchZoneContext value={zone}>
 			<Notice description={description} />
-			<AuthHeading title={joinTitle(description)}>
-				You have an invitation waiting. Accept to get your {ROLE_TEXT[role].name} seat. {ROLE_TEXT[role].detail}
-			</AuthHeading>
-			<ProblemLine problem={intent.problem} refused={refusedText(intent.code)} />
-			<Button variant="primary" className="mt-6 w-full" loading={intent.pending !== null} onClick={() => void accept()}>
-				Accept and join
-			</Button>
+			{linked ? (
+				<LinkedNote description={description} />
+			) : (
+				<>
+					<AuthHeading title={joinTitle(description)}>
+						You have an invitation waiting. Accept to get your {ROLE_TEXT[role].name} seat. {ROLE_TEXT[role].detail}
+					</AuthHeading>
+					<ProblemLine problem={intent.problem} refused={refusedText(intent.code)} />
+					<Button
+						variant="primary"
+						className="mt-6 w-full"
+						loading={intent.pending !== null}
+						onClick={() => void accept()}
+					>
+						Accept and join
+					</Button>
+				</>
+			)}
 			<Button asChild variant="ghost" className="mt-3 w-full">
-				<a href={ONBOARDING_HOME}>Start a new church instead</a>
+				{later === "discovery" ? (
+					<a href={DISCOVERY_HOME}>Not now, go to Discovery</a>
+				) : (
+					<a href={ONBOARDING_HOME}>Start a new church instead</a>
+				)}
 			</Button>
 		</ChurchZoneContext>
 	);
