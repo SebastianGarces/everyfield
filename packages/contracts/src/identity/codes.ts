@@ -4,13 +4,12 @@ import { recordId } from "../common/values.ts";
 
 export const INVITATION_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const INVITATION_CODE_LENGTH = 6;
-export const INVITATION_CODE_PATTERN = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 
 export const invitationCode = z
 	.string()
 	.max(64)
 	.transform((value) => value.replace(/[\s-]/g, "").toUpperCase())
-	.pipe(z.string().regex(INVITATION_CODE_PATTERN))
+	.pipe(z.string().regex(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/))
 	.brand<"InvitationCode">();
 export type InvitationCode = z.infer<typeof invitationCode>;
 

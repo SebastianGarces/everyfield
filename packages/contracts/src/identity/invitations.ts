@@ -6,7 +6,7 @@ import { accountId, defineSafeError, personId, recordId, revision, safeError, sa
 import { commandEnvelope } from "../common/writes.ts";
 import { relationshipPair, residentChoices } from "../organizations/subjects.ts";
 import { normalizedEmail } from "./requests.ts";
-import { invitationCode } from "./codes.ts";
+import { invitationCode, invitationUse } from "./codes.ts";
 
 export const ordinarySeatRole = z.enum(["admin", "member"]);
 export const seatInvitationSubject = z.strictObject({
@@ -91,12 +91,7 @@ export const usedInvitation = z.strictObject({
 	invitationId: recordId,
 	role: ordinarySeatRole,
 	recipientEmail: addressedEmail,
-	inviterDescription: z.string().trim().min(1).max(500),
-	joined: z.strictObject({
-		displayName: z.string().min(1).max(200).nullable(),
-		email: z.email().nullable(),
-		at: instant,
-	}),
+	joined: invitationUse,
 });
 export const invitationListResult = z
 	.strictObject({

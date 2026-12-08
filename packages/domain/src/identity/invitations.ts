@@ -62,7 +62,6 @@ const usedRow = z.object({
 	id: z.uuid(),
 	role: z.enum(["admin", "member"]),
 	recipient_email: z.string(),
-	inviter_description: z.string(),
 	acted_at: z.coerce.date(),
 	display_name: z.string().nullable(),
 	email: z.string().nullable(),
@@ -288,7 +287,7 @@ export function createInvitationService(config: InvitationConfig) {
 		const usedJson = v.after
 			? sql`'[]'::jsonb`
 			: sql`(SELECT coalesce(jsonb_agg(to_jsonb(u) ORDER BY u.acted_at DESC, u.id), '[]'::jsonb) FROM (
- SELECT i.id, i.role, i.recipient_email, i.inviter_description, i.acted_at, n.display_name, ct.email
+ SELECT i.id, i.role, i.recipient_email, i.acted_at, n.display_name, ct.email
  FROM invitation i LEFT JOIN LATERAL seat_identity(i.accepted_account_id) n ON true
  LEFT JOIN LATERAL access_account_contact(i.accepted_account_id) ct ON true
  WHERE i.tenant_id=${v.workspace.id}::uuid AND i.purpose='seat' AND i.state='accepted' AND i.accepted_account_id IS NOT NULL
@@ -315,7 +314,6 @@ export function createInvitationService(config: InvitationConfig) {
 				invitationId: u.id,
 				role: u.role,
 				recipientEmail: u.recipient_email,
-				inviterDescription: u.inviter_description,
 				joined: { displayName: u.display_name, email: u.email, at: u.acted_at.toISOString() },
 			}));
 		const rows = listedRow
