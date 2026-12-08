@@ -23,7 +23,9 @@ mock.module(resolved("next/navigation"), {
 	},
 });
 let viewer: { status: string } = { status: "unauthenticated" };
-mock.module(at("server/request-context.ts"), { exports: { getViewer: async () => viewer, seatOf: unused } });
+mock.module(at("server/request-context.ts"), {
+	exports: { getViewer: async () => viewer, seatOf: unused, organizationSeatOf: unused },
+});
 const cookie = (name: string, secure: boolean) => ({
 	name,
 	attributes: { path: "/", httpOnly: true, sameSite: "lax", secure },
