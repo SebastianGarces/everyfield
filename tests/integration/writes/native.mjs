@@ -1011,7 +1011,6 @@ try {
 		effects: {
 			replan: unexpected,
 		},
-		suppression: unexpected,
 	});
 	const saved = await measure("native.settings.account", () =>
 		withSettingsWrite(f.db, self, context, (tx) =>
