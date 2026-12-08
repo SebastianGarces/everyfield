@@ -124,6 +124,7 @@ before(async () => {
 		addressKey: randomBytes(32),
 		from: "notices@example.test",
 		authorize: authorizeNotificationMail,
+		origin: ORIGIN,
 		unsubscribe: { origin: ORIGIN, keys: { current: randomBytes(32) } },
 		transport: {
 			async send(payload) {
@@ -135,7 +136,7 @@ before(async () => {
 			},
 		},
 	});
-	worker = createNotificationWorker({ mail, origin: ORIGIN });
+	worker = createNotificationWorker({ mail });
 
 	const bytes = new Uint8Array(readFileSync(new URL("./import-files/applications.xlsx", import.meta.url)));
 	const p = ok(

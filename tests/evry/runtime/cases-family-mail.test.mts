@@ -745,7 +745,7 @@ test("AC:EVRY-FAMILY-NOTIFICATIONS reading marks nothing, only the reviewed noti
 		await w.admin
 			.execute(sql`INSERT INTO affiliation(plant_id,organization_id,accepted_at,share_people,share_meetings,share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
 			VALUES(${plant.id},${S.id},clock_timestamp(),false,false,false,false,false,${share},false)`);
-	const worker = createDigestWorker({ mail, origin: "https://everyfield.test" });
+	const worker = createDigestWorker({ mail });
 	const tick = async (at: string) => {
 		await w.at(at);
 		const { started } = await planDigests(w.db, at);

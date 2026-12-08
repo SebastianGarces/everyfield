@@ -37,7 +37,7 @@ import {
 } from "./communication-support.mts";
 
 const footer = (url: string) =>
-	`\n\n--\nYou get this email because you are part of Synthetic plant.\nSynthetic plant · ${MAILING_LINE}\nUnsubscribe: ${url}`;
+	`\n\n--\nYou get this email because you are part of Synthetic plant.\nSynthetic plant · ${MAILING_LINE}\nEmail preferences: ${url.replace("/unsubscribe/", "/email-preferences/church/")}\nUnsubscribe: ${url}`;
 
 let f: Fixture;
 let churchA: Church;

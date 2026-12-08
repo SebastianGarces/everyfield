@@ -279,7 +279,7 @@ export async function world(prefix: string, reminderTime?: string) {
 		storage: null,
 		cleanup: null,
 		effects: null,
-		digests: createDigestWorker({ mail, origin: "https://everyfield.test" }),
+		digests: createDigestWorker({ mail }),
 		mail: null,
 		now: () => clock.at,
 	});
