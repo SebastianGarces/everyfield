@@ -298,7 +298,11 @@ test("AC:ASMT-003 a training assignment, a contact or an attendance correction c
 		const snapshot = (await captureFacts(c0.db, p.id, iso(newer.as_of) as never))!;
 		assert.equal(newer.source_revision, snapshot.sourceRevision, `${m}: one snapshot at the run's as-of`);
 		assert.deepEqual(newer.facts, JSON.parse(JSON.stringify(snapshot)), `${m}: every stored fact from it`);
-		assert.deepEqual(newer.model_input!.facts, c.factCatalog(newer.facts), `${m}: every model fact from it`);
+		assert.deepEqual(
+			newer.model_input!.facts,
+			c.factCatalog(newer.facts, newer.model_input!.phase),
+			`${m}: every model fact from it`,
+		);
 		const mixed = newer.source_revision !== snapshot.sourceRevision;
 		assert.equal(mixed, e.mixed_snapshot);
 		assert.equal((await view(p)).current!.runId, newer.id);
@@ -726,7 +730,11 @@ test("AC:ASMT-009 INV-freshness: two connections commit people, attendance and t
 		[old.committedAdults.known + 1, [old.vision.lastAttendance[0]! + 1], old.training.complete + 1],
 	);
 	assert.deepEqual(raced.facts, JSON.parse(JSON.stringify(now)), "the stored facts are that one snapshot");
-	assert.deepEqual(raced.model_input!.facts, c.factCatalog(raced.facts), "every model fact comes from it");
+	assert.deepEqual(
+		raced.model_input!.facts,
+		c.factCatalog(raced.facts, raced.model_input!.phase),
+		"every model fact comes from it",
+	);
 	assert.equal(raced.source_revision !== now.sourceRevision, e.mixed_snapshot);
 	assert.equal(all.length - before, e.snapshot_count, "the raced capture attempt left no run of its own");
 	assert.equal(raced.outcome, "published");

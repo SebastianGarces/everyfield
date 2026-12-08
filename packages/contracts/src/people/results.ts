@@ -18,6 +18,7 @@ import {
 } from "./values.ts";
 import { householdMembership, skill } from "./fields/index.ts";
 import { avatarRoute } from "../settings/results.ts";
+import { cardResponse } from "../meetings/values.ts";
 import { personPhotoPath, type AppAssetPath } from "../common/assets.ts";
 
 const identityFields = { id: personId, revision, createdAt: instant, ...contactFields, lifecycle: personLifecycle };
@@ -159,6 +160,7 @@ export const actorAttribution = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("former_account"), scopeLocalToken: z.string().min(1).max(200) }),
 ]);
 const activityBase = { id: recordId, occurredAt: instant, recordedAt: instant, actor: actorAttribution };
+const meetingRef = z.strictObject({ id: recordId, title: z.string().min(1) });
 export const activity = z.discriminatedUnion("kind", [
 	z.strictObject({
 		...activityBase,
@@ -167,6 +169,7 @@ export const activity = z.discriminatedUnion("kind", [
 		body: longText,
 		editedAt: instant.nullable(),
 		authorName: z.string().min(1).nullable(),
+		meeting: meetingRef.nullable(),
 	}),
 	z.strictObject({ ...activityBase, kind: z.literal("note_removed"), revision }),
 	z.strictObject({
@@ -205,6 +208,7 @@ export const activity = z.discriminatedUnion("kind", [
 		guardian: z.strictObject({ change: z.enum(["added", "removed"]), personId, displayName: z.string() }).optional(),
 		withPerson: z.strictObject({ id: personId, displayName: z.string() }).optional(),
 	}),
+	z.strictObject({ ...activityBase, kind: z.literal("card"), response: cardResponse, meeting: meetingRef }),
 	z.strictObject({
 		...activityBase,
 		kind: z.literal("follow_up"),
