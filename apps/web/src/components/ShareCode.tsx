@@ -37,8 +37,7 @@ function CopyButton({ text, label, what }: { text: string; label: string; what: 
 }
 
 export function ShareCode({ code, link, className }: { code: string; link: string; className?: string }) {
-	// Wrap only before the path, so "/join/CODE" never splits.
-	const cut = link.endsWith(code) ? link.lastIndexOf("/", link.length - code.length - 2) : -1;
+	const pathStart = link.endsWith(code) ? link.lastIndexOf("/", link.length - code.length - 2) : -1;
 	return (
 		<div
 			className={cn("flex min-w-0 flex-col gap-2 rounded-md bg-surface-2 px-3 py-2.5", className)}
@@ -52,9 +51,9 @@ export function ShareCode({ code, link, className }: { code: string; link: strin
 			</div>
 			<div className="flex min-w-0 items-center justify-between gap-3">
 				<p className="min-w-0 text-sm text-text-2 select-all">
-					<span className="[overflow-wrap:anywhere]">{cut > 0 ? link.slice(0, cut) : link}</span>
+					<span className="[overflow-wrap:anywhere]">{pathStart > 0 ? link.slice(0, pathStart) : link}</span>
 					<wbr />
-					{cut > 0 ? <span className="whitespace-nowrap">{link.slice(cut)}</span> : null}
+					{pathStart > 0 ? <span className="whitespace-nowrap">{link.slice(pathStart)}</span> : null}
 				</p>
 				<CopyButton text={link} label="Copy link" what={link} />
 			</div>
