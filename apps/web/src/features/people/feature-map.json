@@ -257,6 +257,49 @@
 					}
 				},
 				{
+					"id": "pipeline-warnings",
+					"says": "A pipeline card warns when its person has had no activity for more than the church's warning days, and in the risk tone past its alert days. How warnings work explains both, with the days from Settings, and what overdue means.",
+					"catalog": ["PPL-007"],
+					"operations": ["people.getPipelineData"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/followups/followups.test.mts",
+								"name": "AC:TARGET-PPL-007 INV-inactivity: a card warns after the church's inactivity days without activity; new activity clears it"
+							},
+							{
+								"file": "tests/integration/followups/followups.test.mts",
+								"name": "AC:TARGET-PPL-007 INV-inactivity: the pipeline's warning levels and shown days follow the church's saved inactivity days"
+							}
+						],
+						"cases": ["TARGET-PPL-007"],
+						"browser": {
+							"state": "populated",
+							"steps": [
+								{
+									"click": {
+										"role": "radio",
+										"name": "Pipeline"
+									}
+								},
+								{
+									"click": {
+										"role": "button",
+										"name": "How warnings work"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "dialog",
+									"name": "How warnings work"
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				},
+				{
 					"id": "export",
 					"says": "Export CSV downloads the directory as it is filtered, without private fields.",
 					"catalog": ["PPL-019"],

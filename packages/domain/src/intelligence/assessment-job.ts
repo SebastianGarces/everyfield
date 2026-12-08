@@ -157,7 +157,7 @@ ${finish(state, code)} SELECT 1`);
 								asOf: f.asOf,
 								today: f.today,
 								rubric: c.ACTIVE_PLANT_RUBRIC,
-								facts: c.factCatalog(f),
+								facts: c.factCatalog(f, retrieved.phase),
 								passages: retrieved.passages,
 							} satisfies z.output<typeof c.modelInput>)
 						: null;

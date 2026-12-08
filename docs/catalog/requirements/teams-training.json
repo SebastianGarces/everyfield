@@ -298,7 +298,8 @@
         "teams.trainingMatrix",
         "teams.personTraining",
         "teams.previewRequiredTrainingParticipants",
-        "teams.setRequiredTrainingParticipants"
+        "teams.setRequiredTrainingParticipants",
+        "teams.retireProgram"
       ],
       "acceptance_ids": [
         "AC-TEAM-008--TEAM-008"
@@ -342,6 +343,10 @@
         {
           "operation": "teams.createProgram",
           "rule": "Current same-plant Owner/Admin OR current linked own-team leader for team scope only; churchwide branch Owner/Admin only; explicit team parent validated, no null-team broadening. AND linked live Person is the currently stored leader of this exact team; parent/role/program/meeting team equality; only the named own-team action, never generic plant admin, churchwide program, cards, RSVP or guest deletion."
+        },
+        {
+          "operation": "teams.retireProgram",
+          "rule": "Retire only a program with no active required person and no recorded completion; it leaves active lists and keeps its history."
         }
       ]
     },

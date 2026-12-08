@@ -17,6 +17,12 @@ export async function correctProgram(requestKey: string, expectedRevision: strin
 	);
 }
 
+export async function retireProgram(requestKey: string, expectedRevision: string, input: unknown) {
+	return seated("unavailable", (viewer) =>
+		write(viewer, (tx, ctx) => trainingWriter.retireProgram(tx, ctx, { requestKey, expectedRevision, input })),
+	);
+}
+
 export async function previewRoster(programId: string, personIds: unknown) {
 	return seated("unavailable", (viewer) => readRosterPreview(viewer, programId, personIds));
 }

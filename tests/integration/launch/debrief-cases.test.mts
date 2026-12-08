@@ -492,7 +492,7 @@ test("AC:LAUNCH46-023 Plant Intelligence's facts carry the submitted debrief's d
 	assert.deepEqual((await w.plan(c.admin)).debrief!.submitted!.submittedAt, SUBMITTED_AT, "the stored submission");
 	const read = JSON.stringify([
 		facts,
-		factCatalog(facts),
+		factCatalog(facts, 5),
 		criteriaOf(await readCatalog(), 5, facts),
 		await captureFacts(w.db, c.p.id, NOW),
 	]);
