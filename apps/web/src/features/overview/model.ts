@@ -104,13 +104,6 @@ export const notSentNote = (n: number) =>
 		: `${n} invitations were not sent. You can resend them from`;
 
 const PROMPT_OF: Partial<Record<SetupStep, PromptKey>> = Object.fromEntries(PROMPTS.map((p) => [PROMPT_STEP[p], p]));
-export type OwnerStep = {
-	step: SetupStep;
-	done: boolean;
-	notSent: number;
-	prompt: PromptKey | null;
-	dismissible: boolean;
-};
 export function ownerSteps(
 	frame: Pick<OverviewFrame, "firstWeek" | "setup" | "notSentInvitations">,
 	prompts: readonly PromptKey[],
@@ -126,7 +119,7 @@ export function ownerSteps(
 	);
 	return {
 		done: SETUP_STEPS.filter((s) => !open(s)).length,
-		steps: shown.map((s): OwnerStep => ({
+		steps: shown.map((s) => ({
 			step: s,
 			done: !open(s),
 			notSent: notSent(s),
