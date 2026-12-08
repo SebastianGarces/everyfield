@@ -1785,6 +1785,7 @@ test("AC:B03-017 AC:TARGET-TSK-018 church timezone preserves date-only tasks and
 		{ id: task, before: "2099-01-16T15:00:00.000Z", after: "2099-01-16T14:00:00.000Z" },
 	]);
 	assert.deepEqual(preview.meetings, []);
+	assert.deepEqual(preview.kept, [{ id: meeting, kind: "meeting", at: "2099-01-15T15:00:00.000Z" }]);
 	await admin.update(t.task).set({ revision: "2" }).where(eq(t.task.id, task));
 	denied(
 		await call(
@@ -1808,7 +1809,11 @@ test("AC:B03-017 AC:TARGET-TSK-018 church timezone preserves date-only tasks and
 	assert.equal(after!.due_date, "2099-01-15");
 	const [appointment] = await admin.select().from(t.meeting).where(eq(t.meeting.id, meeting));
 	assert.equal(appointment!.starts_at.toISOString(), "2099-01-15T15:00:00.000Z");
-	assert.equal(appointment!.timezone, "America/Chicago");
+	assert.deepEqual(
+		[appointment!.timezone, appointment!.local_date, appointment!.local_time],
+		["America/New_York", "2099-01-15", "10:00:00"],
+		"the appointment keeps its moment and reads in the new zone",
+	);
 });
 
 test("AC:TARGET-TSK-018 frozen schedule previews disclose fold/gap policy and ignore the host timezone", async () => {
@@ -2935,6 +2940,70 @@ const CHICAGO_MIDNIGHT = instant.parse("2026-10-14T05:00:00Z");
 const AUCKLAND_MIDNIGHT = instant.parse("2026-10-13T11:00:00Z");
 const justBefore = (at: Instant) => instant.parse(new Date(Date.parse(at) - 1).toISOString());
 
+test("AC:TARGET-IDN-011 a church zone change lists planned meetings, scheduled messages and timed tasks, then shows them in the new zone at the same moment", async () => {
+	const f = await plant(),
+		meeting = randomUUID(),
+		timed = randomUUID(),
+		message = randomUUID();
+	await admin.insert(t.meeting).values({
+		id: meeting,
+		plant_id: f.p.id,
+		type: "vision_meeting",
+		title: "Evening vision meeting",
+		local_date: "2099-01-15",
+		local_time: "19:00:00",
+		timezone: "America/Chicago",
+		starts_at: new Date("2099-01-16T01:00:00Z"),
+		resolver_version: "1",
+		status: "planning",
+		attendance_revision: "1",
+	});
+	await admin.insert(t.task).values({
+		id: timed,
+		plant_id: f.p.id,
+		title: "Call Ana back",
+		category: "general",
+		priority: "medium",
+		status: "not_started",
+		created_at: new Date(),
+		due_kind: "timed",
+		due_date: "2099-01-15",
+		due_time: "09:00:00",
+		timezone: "America/Chicago",
+		due_at: new Date("2099-01-15T15:00:00Z"),
+		resolver_version: "1",
+	});
+	await admin.execute(sql`INSERT INTO communication(id,plant_id,state,subject,body_html,scheduled_at)
+		VALUES(${message},${f.p.id},'scheduled','Sunday plans','<p>Hi</p>','2099-01-10T16:00:00Z')`);
+	await admin.execute(sql`INSERT INTO mail(tenant_id,purpose,state,logical_key,payload_hash,audience_hash,created_at,communication_id,scheduled_at)
+		VALUES(${f.p.id},'communication','scheduled',${"communication/" + message},'p','a',clock_timestamp(),${message},'2099-01-10T16:00:00Z')`);
+	const preview = ok(await call("previewPlantTimezone", f.a, { plant: f.p, timeZone: "America/New_York" }, f.p));
+	assert.deepEqual(preview.kept, [
+		{ id: meeting, kind: "meeting", at: "2099-01-16T01:00:00.000Z" },
+		{ id: timed, kind: "task", at: "2099-01-15T15:00:00.000Z" },
+		{ id: message, kind: "message", at: "2099-01-10T16:00:00.000Z" },
+	]);
+	ok(
+		await call(
+			"setPlantTimezone",
+			f.a,
+			command({ plant: f.p, timeZone: "America/New_York", previewId: preview.previewId }),
+			f.p,
+		),
+	);
+	const rows = (
+		await admin.execute(sql`SELECT
+			(SELECT jsonb_build_array(local_date::text,local_time::text,timezone,starts_at=${"2099-01-16T01:00:00Z"}::timestamptz) FROM meeting WHERE id=${meeting}) AS meeting,
+			(SELECT jsonb_build_array(due_date::text,due_time::text,timezone,due_at=${"2099-01-15T15:00:00Z"}::timestamptz) FROM task WHERE id=${timed}) AS task,
+			(SELECT scheduled_at=${"2099-01-10T16:00:00Z"}::timestamptz FROM mail WHERE communication_id=${message}) AS queued`)
+	).rows[0];
+	assert.deepEqual(rows, {
+		meeting: ["2099-01-15", "20:00:00", "America/New_York", true],
+		task: ["2099-01-15", "10:00:00", "America/New_York", true],
+		queued: true,
+	});
+});
+
 async function zoneChurch() {
 	const f = await plant(),
 		zoneAdmin = await seat(f.p),
@@ -3008,7 +3077,7 @@ async function zoneChurch() {
 		assert.ok(row);
 		return row.overdue;
 	};
-	return { ...f, zoneAdmin, member, foreign, past, later, preview, set, change, stored, effects, overdueTask };
+	return { ...f, zoneAdmin, member, foreign, past, later, meeting, preview, set, change, stored, effects, overdueTask };
 }
 
 test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every moved time and keeps due dates and fixed appointments, and the change moves only the boundaries it showed", async () => {
@@ -3027,6 +3096,7 @@ test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every 
 		oldZone: "America/Chicago",
 		newZone: "Pacific/Auckland",
 		meetings: [],
+		tasks: [],
 		digests: [
 			{ id: c.p.id, before: "2026-10-18T21:00:00.000Z", after: "2026-10-18T03:00:00.000Z" },
 			{ id: c.p.id, before: "2026-10-25T21:00:00.000Z", after: "2026-10-25T03:00:00.000Z" },
@@ -3036,6 +3106,7 @@ test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every 
 			{ id: c.later, before: "2026-10-20T14:00:00.000Z", after: "2026-10-19T20:00:00.000Z" },
 			{ id: c.later, before: "2026-10-21T14:00:00.000Z", after: "2026-10-20T20:00:00.000Z" },
 		].sort((a, b) => a.id.localeCompare(b.id)),
+		kept: [{ id: c.meeting, kind: "meeting", at: FIXED }],
 		preservedTaskDates: [
 			{ id: c.past, date: DUE },
 			{ id: c.later, date: "2026-10-20" },
@@ -3066,11 +3137,11 @@ test("AC:B03-013 AC:B03-015 AC:TARGET-IDN-011 a church zone preview shows every 
 	assert.equal(changed.timeZone, "Pacific/Auckland");
 	assert.deepEqual(ok(await c.set(c.zoneAdmin, q)), changed, "the same intent again answers the same change");
 	const after = await c.stored();
-	assert.deepEqual([after.tasks, after.meeting], [start.tasks, start.meeting]);
+	assert.deepEqual(after.tasks, start.tasks);
 	assert.deepEqual(after.meeting, {
-		local_date: "2026-10-20",
-		local_time: "10:00:00",
-		timezone: "America/Chicago",
+		local_date: "2026-10-21",
+		local_time: "04:00:00",
+		timezone: "Pacific/Auckland",
 		fixed: true,
 		revision: "1",
 	});

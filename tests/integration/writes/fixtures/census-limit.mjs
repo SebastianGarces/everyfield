@@ -13,13 +13,17 @@ const { NODE_TEST_CONTEXT, ...env } = process.env;
 
 test("the census", async () => {
 	const phases = censusPhases({ directory, cwd: directory, env, files });
-	const overrun = Boolean(process.env.EVF_EVIDENCE_DIR);
-	const value = await withinLimit({ limit, phases, overrun }, async () => {
-		const requests = await phases.run("requests", ["-e", "console.log('proved')"], []);
-		if (requests.exit !== 0) throw Error("requests failed");
+	let proved = false;
+	const value = await withinLimit({ limit, phases }, async (pending, attempt) => {
+		if (!proved) {
+			const requests = await phases.run("requests", ["-e", "console.log('proved')"], []);
+			if (requests.exit !== 0) throw Error("requests failed");
+			proved = true;
+		}
+		const label = attempt === 1 ? "behaviors" : "behaviors-retry";
 		const behaviors = await phases.run(
-			"behaviors",
-			["--test", "--test-concurrency=" + files.length, ...phases.reporters, ...files],
+			label,
+			["--test", "--test-concurrency=" + files.length, ...phases.reporters(label), ...pending],
 			[],
 		);
 		if (behaviors.exit !== 0) throw Error("behaviors failed: " + behaviors.evidence);
