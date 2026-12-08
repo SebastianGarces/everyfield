@@ -8,7 +8,7 @@ import {
 	setView,
 	shownLaunch,
 } from "../../../apps/web/src/features/onboarding/model.ts";
-import { createPort, refreshEntry, runCommand } from "../../../apps/web/src/features/onboarding/port.ts";
+import { createPort, parseEntry, refreshEntry, runCommand } from "../../../apps/web/src/features/onboarding/port.ts";
 import { createFixturePort } from "../../../apps/web/src/features/onboarding/preview/fixtures.ts";
 
 const OPS = ["createPlant", "createDiscovery", "convertDiscovery", "declareJourney", "answerLead", "complete"];
@@ -143,6 +143,19 @@ test("ONB-32: a confirmed sending-church or network account that refreshes the c
 	const confirm = { kind: "confirm_email", email: "director@example.test" };
 	const left = [];
 	const port = createPort({ entry: async () => ({ kind: "organization" }), command: offline });
+	const c = cell(initialState(confirm, null));
+	const before = c.get();
+	await refreshEntry(port, c, (to) => left.push(to));
+	assert.deepEqual(left, ["organization"]);
+	assert.equal(c.get(), before, "the confirm-email step stays until the page moves");
+});
+
+test("ONB-68: a confirmed organization account with no stored name that refreshes the confirm-email step reloads onboarding to be asked for the name", async () => {
+	const confirm = { kind: "confirm_email", email: "director@example.test" };
+	const naming = { kind: "organization_name", organization: "network" };
+	assert.deepEqual(parseEntry(naming), naming);
+	const left = [];
+	const port = createPort({ entry: async () => naming, command: offline });
 	const c = cell(initialState(confirm, null));
 	const before = c.get();
 	await refreshEntry(port, c, (to) => left.push(to));

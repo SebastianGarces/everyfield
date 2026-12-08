@@ -4090,7 +4090,7 @@
     "Current contract is renamed to the exact canonical request/result below; this is not a promise that an old source API with undocumented inputs has equivalent behavior. A complete validated paired version, source/reference/current claim/current grant CAS and pointer publication are indivisible; never a raw insight insert.": "Current contract is renamed to the exact canonical request/result below; this is not a promise that an old source API with undocumented inputs has equivalent behavior. A complete validated paired version, current source, reference, execution ownership and grant checks and pointer publication are indivisible; never a raw insight insert.",
     "Delete only unsent draft under expected revision; cannot cancel provider intent or erase sent history.": "Delete only unsent draft under unchanged reviewed state; cannot cancel mail already handed to the provider or erase sent history.",
     "Discriminated immutable owner: private account owner is trusted active self (including preplant Discovery), or exact current plant Owner/Admin. Expected revision and immutable owner enforced; no organization edit authority.": "Discriminated immutable owner: private account owner is trusted active self (including preplant Discovery), or exact current plant Owner/Admin. Unchanged reviewed state and immutable owner enforced; no organization edit authority.",
-    "Exact own org Owner/Admin bounded profile update with immutable kind/id, expected revision/audit; no plant-admin edit, billing/ownership transfer/delete-org/CRM expansion.": "Exact own org Owner/Admin bounded profile update with immutable kind/id, unchanged reviewed state/audit; no plant-admin edit, billing/ownership transfer/delete-org/CRM expansion.",
+    "Exact own org Owner/Admin bounded profile update with immutable kind/id, expected revision/audit; no plant-admin edit, billing/ownership transfer/delete-org/CRM expansion.": "Exact own org Owner/Admin bounded profile update with immutable kind/id, unchanged reviewed state/audit; no plant-admin edit, billing/ownership transfer/CRM expansion.",
     "Exact positively identified authorized DB target, protected actual config/credential context, advisory lock/checksum replay; no customer migration/live patch/db:push or submitted manifest creating permission.": "Exact positively identified authorized DB target, protected actual config/credential context, safe concurrent execution and checksum replay; no customer migration/live patch/db:push or submitted manifest creating permission.",
     "Existing stable meeting/person participation and obligation identities; expected revision; no duplicate first-Vision consequences.": "Existing stable meeting/person participation and obligation identities; unchanged reviewed state; no duplicate first-Vision consequences.",
     "Expected revision, reason, before/after history, derived facts reconciled; later event never demotes advanced stage; growth history preserves genuine first acquisition after withdrawal.": "Unchanged reviewed state, reason, before/after history, derived facts reconciled; later event never demotes advanced stage; growth history preserves genuine first acquisition after withdrawal.",
@@ -4835,6 +4835,21 @@
       "reason": "T-551, D-3466: one nullable whole-number launch-team goal on the launch row, set by Owner/Admin, revision-checked and in Launch history."
     },
     {
+      "requirement": "REQ-IDN-026",
+      "operation": "organizations.requestDeletion",
+      "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+    },
+    {
+      "requirement": "REQ-IDN-026",
+      "operation": "organizations.getDeletionStatus",
+      "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+    },
+    {
+      "requirement": "REQ-IDN-026",
+      "operation": "organizations.cancelDeletion",
+      "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+      },
+      {
       "requirement": "REQ-TEAM-008",
       "operation": "teams.retireProgram",
       "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
@@ -4950,6 +4965,12 @@
       "reason": "T-551, D-3466: one nullable whole-number launch-team goal on the launch row, set by Owner/Admin, revision-checked and in Launch history."
     },
     {
+      "requirement": "REQ-IDN-026",
+      "operation": "organizations.requestDeletion",
+      "rule": "Owner only, exact own organization; typed-name confirm, expected revision; seats lose access and connected plants stop seeing it for 30 days; purge keeps each connected plant's data.",
+      "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+      },
+      {
       "requirement": "REQ-TEAM-008",
       "operation": "teams.retireProgram",
       "rule": "Retire only a program with no active required person and no recorded completion; it leaves active lists and keeps its history.",
@@ -5398,6 +5419,21 @@
       "reason": "T-551, D-3466: one nullable whole-number launch-team goal on the launch row, set by Owner/Admin, revision-checked and in Launch history."
     },
     {
+      "id": "organizations.cancelDeletion",
+      "requirement": "REQ-IDN-026",
+      "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+    },
+    {
+      "id": "organizations.getDeletionStatus",
+      "requirement": "REQ-IDN-026",
+      "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+    },
+    {
+      "id": "organizations.requestDeletion",
+      "requirement": "REQ-IDN-026",
+      "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+      },
+      {
       "id": "teams.retireProgram",
       "requirement": "REQ-TEAM-008",
       "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."

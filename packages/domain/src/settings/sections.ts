@@ -82,6 +82,21 @@ function accountValue(a: {
 		pendingEmail: a.pendingEmail,
 	});
 }
+export function readSignupAccount(db: Reader, session: string, principal: Principal) {
+	return recover(async () => {
+		const [account] = await db
+			.select()
+			.from(t.account)
+			.where(
+				and(
+					sql`${t.account.id}=(SELECT i.account_id FROM live_session(${session}::uuid) i WHERE i.registration_state='pending_domain')`,
+					sql`NOT EXISTS(SELECT FROM lifecycle_witness w WHERE w.kind='account' AND w.opaque_subject_id=${t.account.id} AND w.state<>'cancelled')`,
+				),
+			);
+		if (!account) deny("unavailable");
+		return { status: "ok" as const, value: accountValue({ account, principal, pendingEmail: null }) };
+	});
+}
 function live(v: Viewer, owner: Owner) {
 	const c = v.actor.context;
 	if (owner.kind === "account") return liveRead({ session: v.session, owner });

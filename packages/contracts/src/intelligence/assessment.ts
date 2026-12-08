@@ -277,6 +277,7 @@ export const snapshotDelta = z.strictObject({
 	),
 });
 export type SnapshotDelta = z.infer<typeof snapshotDelta>;
+export const assessmentDelta = snapshotDelta.extend({ previousMeasuredOn: localDate });
 
 const citationRef = z.strictObject({ key: z.string(), kind: z.enum(["fact", "passage"]), label: z.string() });
 const point = z.strictObject({
@@ -299,7 +300,7 @@ export const assessment = z.strictObject({
 	supporting: z.tuple([point, point]),
 	positives: z.array(point),
 	insights: z.array(z.strictObject({ role: z.enum(["focus", "supporting", "positive"]), title: z.string(), severity })),
-	delta: snapshotDelta.nullable(),
+	delta: assessmentDelta.nullable(),
 	lenses: z.array(lensTile).length(8),
 	criteria: z.array(assessedCriterion),
 	concerns: z.array(concern),
@@ -326,11 +327,22 @@ export const demandKind = z.enum(["change", "time", "manual", "followup"]);
 export type DemandKind = z.infer<typeof demandKind>;
 export const failureCause = z.enum(["provider", "output_check", "budget", "persistence", "deadline", "guidance"]);
 export type FailureCause = z.infer<typeof failureCause>;
+export const ownerFailure = z.enum(["model_service", "output_check", "saving", "time_limit"]);
+export type OwnerFailure = z.infer<typeof ownerFailure>;
+export const OWNER_FAILURE: Record<FailureCause, OwnerFailure> = {
+	provider: "model_service",
+	budget: "model_service",
+	guidance: "model_service",
+	output_check: "output_check",
+	persistence: "saving",
+	deadline: "time_limit",
+};
 
 export const newestRun = z.strictObject({
 	state: z.enum(["preparing", "deferred", "failed", "needs_review"]),
 	retryAt: instant.nullable(),
 	grounding: z.enum(["grounded", "degraded"]).nullable(),
+	cause: ownerFailure.nullable(),
 });
 export type NewestRun = z.infer<typeof newestRun>;
 export const assessmentView = z.strictObject({

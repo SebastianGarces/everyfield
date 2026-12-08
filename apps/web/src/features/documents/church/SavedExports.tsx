@@ -3,11 +3,11 @@
 import { Delete02Icon, Download01Icon, FileLockedIcon } from "@hugeicons/core-free-icons";
 import type { SavedExport } from "@everyfield/contracts/documents";
 import { Button, Card, ConfirmDialog, EmptyState } from "@everyfield/ui/controls";
-import { formatLocalTime, LocalTime, Tag, useLocalTime } from "@everyfield/ui/display";
-import { useBrowserZone } from "@everyfield/ui/foundations";
+import { Tag } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
+import { useChurchZone } from "../../../components/church-zone.ts";
 import { deleteSavedExport } from "./actions.ts";
-import { FORMAT_LABEL } from "../model.ts";
+import { FORMAT_LABEL, savedWhen } from "../model.ts";
 import { lost } from "@everyfield/contracts/common";
 
 export const savedExportHref = (saved: Pick<SavedExport, "documentId" | "id">) =>
@@ -26,7 +26,7 @@ export function SavedExports({
 	canManage: boolean;
 	onDeleted: (id: string) => void;
 }) {
-	const zone = useBrowserZone();
+	const zone = useChurchZone();
 	return (
 		<section aria-labelledby="saved-exports-heading" className="mx-auto mt-8 flex w-full max-w-[880px] flex-col gap-3">
 			<div className="flex flex-col gap-1">
@@ -59,7 +59,9 @@ export function SavedExports({
 								<div className="flex min-w-0 flex-col gap-0.5">
 									<span className="text-md font-medium text-ink tabular-nums">Revision {saved.revision}</span>
 									<span className="text-sm text-text-3">
-										<LocalTime iso={saved.generatedAt} className="tabular-nums" />
+										<time dateTime={saved.generatedAt} className="tabular-nums">
+											{savedWhen(saved.generatedAt, zone)}
+										</time>
 										{" · "}
 										{saved.creatorName ?? "A former member"}
 										{" · "}
@@ -72,7 +74,7 @@ export function SavedExports({
 									<a
 										href={savedExportHref(saved)}
 										download={saved.downloadName}
-										aria-label={`Download revision ${saved.revision} ${FORMAT_LABEL[saved.format]}, saved ${formatLocalTime(saved.generatedAt, zone)}`}
+										aria-label={`Download revision ${saved.revision} ${FORMAT_LABEL[saved.format]}, saved ${savedWhen(saved.generatedAt, zone)}`}
 									>
 										Download
 									</a>
@@ -95,7 +97,7 @@ function DeleteExport({ saved, onDeleted }: { saved: SavedExport; onDeleted: (id
 		onDeleted(saved.id);
 	}
 	const label = `${FORMAT_LABEL[saved.format]} copy of revision ${saved.revision}`;
-	const savedOn = useLocalTime(saved.generatedAt);
+	const savedOn = savedWhen(saved.generatedAt, useChurchZone());
 	return (
 		<ConfirmDialog
 			trigger={
