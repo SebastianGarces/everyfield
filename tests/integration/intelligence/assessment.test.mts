@@ -148,9 +148,9 @@ test("INV-counts: every fact citation that lists people shows as many as its num
 	await c.committed(P, "Unsure Age", 60, {});
 	const { runId } = await run(P);
 	await c.database.admin.execute(sql`UPDATE person SET state='retired' WHERE id=${gone!.id}`);
-	const snapshot = (await stored(runId)).facts;
+	const snapshot = await stored(runId);
 	const listed: string[] = [];
-	for (const fact of factCatalog(snapshot)) {
+	for (const fact of factCatalog(snapshot.facts, snapshot.model_input!.phase)) {
 		const opened = await cite(P, runId, fact.key);
 		assert.ok(opened.status === "verified" && opened.kind === "fact", fact.key);
 		if (!opened.people.shown.length && !opened.people.hidden) continue;
@@ -258,29 +258,55 @@ test("AC:PI-CASE-011 a Phase 3 plant's assessment reads Phase 3 and general guid
 	}
 });
 
-test("a new Pre-launch plant's first run publishes its Phase 4 reading when the draft quotes a fact label that names another phase", async () => {
+test("a new Pre-launch plant's first reading cites only Phase 4 facts: no Phase 1 target and no other phase in any label", async () => {
 	const fresh = await c.plant("New Pre-launch Church", { phase: 4 });
-	const quoting = scriptedAssessmentDrafter({
-		script: (draft, call) => {
-			const target = call.input.facts.find((f) => f.key === "committedAdults.target")!;
-			assert.match(target.label, /\bPhase 1\b/, "the input labels the target with the phase it belongs to");
-			return {
-				...draft,
-				focus: {
-					...draft.focus,
-					body: `${draft.focus.body} That is the ${target.label}.`,
-					citations: [...new Set([...draft.focus.citations, target.key])],
-				},
-			};
-		},
-	});
-	const { result } = await run(fresh, quoting);
+	const { runId, result, drafter } = await run(fresh);
 	assert.deepEqual(
 		[result.outcome, result.reason, result.drafts],
 		["published", null, [{ ordinal: 1, violations: [] }]],
 	);
-	const v = await view(fresh);
-	assert.deepEqual([v.current?.phase, v.newest], [4, null]);
+	const otherPhase = /\bPhase [0-35-9]\b/;
+	const input = drafter.calls[0]!.input;
+	assert.equal(input.phase, 4);
+	assert.equal(
+		input.facts.some((f) => f.key === "committedAdults.target"),
+		false,
+	);
+	assert.deepEqual(
+		input.facts.filter((f) => otherPhase.test(f.label)).map((f) => f.label),
+		[],
+	);
+	const a = (await view(fresh)).current!;
+	assert.equal(a.phase, 4);
+	assert.ok(
+		citedKeys(a).some((k) => k.startsWith("committedAdults.")),
+		"the committed-adult count is still cited",
+	);
+	const focus = ok(await assessments.readFocus(c.db, fresh.actor, {})).focus!;
+	const opened = await Promise.all(citedKeys(a).map((key) => cite(fresh, runId, key)));
+	const labels = [
+		...[a.focus, ...a.supporting, ...a.positives].flatMap((p) => p.citations.map((x) => x.label)),
+		...[...a.lenses, ...a.criteria, ...a.concerns, ...focus.drilldown].flatMap((x) => x.evidence.map((e) => e.label)),
+		...opened.flatMap((x) => (x.status === "verified" && x.kind === "fact" ? [x.label] : [])),
+	];
+	assert.ok(labels.length > 0);
+	assert.deepEqual(
+		labels.filter((l) => otherPhase.test(l)),
+		[],
+	);
+
+	await c.admin.transaction(async (tx) => {
+		await tx.execute(sql`SET LOCAL session_replication_role = replica`);
+		await tx.execute(sql`UPDATE assessment_run SET result=jsonb_set(result,'{citations,committedAdults.target}',
+			${JSON.stringify({ kind: "fact", key: "committedAdults.target", label: "Phase 1 committed-adult target", value: 30 })}::jsonb)
+			WHERE id=${runId}`);
+	});
+	const earlier = await cite(fresh, runId, "committedAdults.target");
+	assert.ok(
+		earlier.status === "verified" && earlier.kind === "fact",
+		"a reading published before still opens its target",
+	);
+	assert.deepEqual([earlier.label, earlier.value], ["Phase 1 committed-adult target", 30]);
 });
 
 test("when the methodology can't be read the facts stay, the previous assessment stays current with its age, and nothing new is published", async () => {

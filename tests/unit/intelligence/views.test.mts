@@ -7,7 +7,7 @@ import { alertsOf, criteriaOf, lensesOf, trendOf } from "../../../packages/domai
 import { draft, facts } from "./views-fixture.mjs";
 
 test("AC:PI-CASE-019 eight tiles: measured where the snapshot counted, attested where only an answer stands, Unknown otherwise, and Unknown is never a pass", () => {
-	const tiles = Object.fromEntries(lensesOf(facts, draft as never).map((l) => [l.key, l]));
+	const tiles = Object.fromEntries(lensesOf(1, facts, draft as never).map((l) => [l.key, l]));
 	assert.equal(Object.keys(tiles).length, 8);
 	assert.deepEqual(
 		Object.values(tiles).map((l) => [l.key, l.quality, l.standing]),
@@ -38,7 +38,7 @@ test("AC:PI-CASE-019 eight tiles: measured where the snapshot counted, attested 
 });
 
 test("a snapshot from another formula reads nothing measured, never a made-up result", () => {
-	const tiles = lensesOf({ formulaVersion: "plant-facts/0" }, draft as never);
+	const tiles = lensesOf(1, { formulaVersion: "plant-facts/0" }, draft as never);
 	assert.ok(tiles.every((l) => l.quality === "unknown" && l.evidence.length === 0));
 	assert.ok(tiles.every((l) => l.standing !== "strength"));
 	assert.equal(tiles.find((l) => l.key === "critical_mass")!.standing, "attention", "a concern stays raised");
@@ -47,7 +47,7 @@ test("a snapshot from another formula reads nothing measured, never a made-up re
 test("INV-lens-standing: a tile with nothing measured or attested never takes Strength from a going-well point that cites it", () => {
 	const positive = { title: "People keep coming", body: "Worth noticing.", urgency: "positive" };
 	const cite = { ...draft, positives: [{ ...positive, citations: ["cohesion.status"] }] };
-	const cohesion = (d: unknown, f: unknown = facts) => lensesOf(f, d as never).find((l) => l.key === "cohesion")!;
+	const cohesion = (d: unknown, f: unknown = facts) => lensesOf(1, f, d as never).find((l) => l.key === "cohesion")!;
 	const { quality, standing, points } = cohesion(cite);
 	assert.deepEqual([quality, standing, points], ["unknown", "insufficient", [3]]);
 	const measured = { ...facts, cohesion: { status: "steady", reason: null, disengaged: [], committed: 30 } };
@@ -79,7 +79,7 @@ test("INV-trends: a fact an older snapshot lacks is Not measured and an Unknown 
 
 test("AC:PI-CASE-020 INV-alerts: each of the six families raises its own severity from the snapshot, Unknown raises nothing, and a clean snapshot raises an empty list", () => {
 	const raised = (patch: Record<string, unknown>) =>
-		alertsOf({ ...facts, ...patch })!.map((a) => [a.family, a.severity, a.evidence.map((e) => e.value)]);
+		alertsOf(1, { ...facts, ...patch })!.map((a) => [a.family, a.severity, a.evidence.map((e) => e.value)]);
 	const met = { coverage: { ...facts.coverage, status: "met", filled: 8 } };
 	const person = { id: "00000000-0000-4000-8000-000000000002", name: "Ana" };
 	const measured = (onTime: number, n: number) => ({
@@ -134,13 +134,15 @@ test("AC:PI-CASE-020 INV-alerts: each of the six families raises its own severit
 		["training unknown", met, []],
 	];
 	for (const [name, patch, expected] of cases) assert.deepEqual(raised(patch), expected, name);
-	const all = alertsOf({
+	const late = {
 		...facts,
 		growth: { ...facts.growth, status: "stalled", daysSince: 64 },
 		vision: { ...facts.vision, status: "watch", daysSince: 35 },
 		...measured(3, 5),
 		training: { ...facts.training, status: "not_met", complete: 1, total: 4 },
-	})!;
+	};
+	const all = alertsOf(1, late)!;
+	assert.deepEqual(alertsOf(4, late), all, "a later phase raises the same alerts with the same evidence");
 	assert.deepEqual(
 		all.map((a) => [a.family, a.severity]),
 		[
@@ -156,7 +158,7 @@ test("AC:PI-CASE-020 INV-alerts: each of the six families raises its own severit
 		{ key: "followUps.onTime", label: "Follow-ups done within 48 hours", value: 3 },
 		{ key: "followUps.measured", label: "Follow-ups measured", value: 5 },
 	]);
-	assert.equal(alertsOf({ formulaVersion: "plant-facts/0" }), null, "a snapshot it cannot read records no alerts");
+	assert.equal(alertsOf(1, { formulaVersion: "plant-facts/0" }), null, "a snapshot it cannot read records no alerts");
 });
 
 test("AC:B01-005 the assessed phase's criteria as the snapshot measured them, with the facts behind each; Phase 6 has none", async () => {

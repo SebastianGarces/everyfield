@@ -97,7 +97,7 @@ function membership(value: { name: string; role: string } | null | undefined): s
 function activityRows(personId: string, items: Activity[]): SourceRow[] {
 	const rows: SourceRow[] = [];
 	for (const item of items) {
-		if (item.kind === "follow_up") continue;
+		if (item.kind === "follow_up" || item.kind === "card") continue;
 		const fields: Record<string, string | null> = { personId, occurredAt: item.occurredAt };
 		let label: string = item.kind;
 		if (item.kind === "note" || item.kind === "note_removed") {
