@@ -68,7 +68,6 @@ export function Connections({
 	readMore: ReadHistory;
 	canManage: boolean;
 	nameOf: NameOf;
-	/** The saved zone dates read in; null reads them in the viewer's device zone once it is known. */
 	zone: string | null;
 	run: Run;
 	send: SendInvitation;
