@@ -4928,6 +4928,26 @@ const noScrollIntoView = {
 	},
 };
 
+const EVERY_MINUTE = { file: "packages/ui/src/foundations/browser.ts", hook: "useEveryMinute" };
+const noDiscardedStore = {
+	meta: { type: "problem" },
+	create(context) {
+		const definesEveryMinute = repoPath(context.filename) === EVERY_MINUTE.file;
+		return {
+			ExpressionStatement(node) {
+				let call = unwrapped(node.expression);
+				if (call?.type === "UnaryExpression" && call.operator === "void") call = unwrapped(call.argument);
+				if (call?.type !== "CallExpression" || calleeName(call.callee) !== "useSyncExternalStore") return;
+				if (definesEveryMinute && enclosingName(node) === EVERY_MINUTE.hook) return;
+				context.report({
+					node,
+					message: `This useSyncExternalStore call throws its snapshot away, so it runs its subscribe for the side effect: an effect in disguise. For work repeated once a minute, call ${EVERY_MINUTE.hook}(on, act) from @everyfield/ui/foundations. Otherwise render from the snapshot it returns.`,
+				});
+			},
+		};
+	},
+};
+
 const DATE_OPTIONS = new Set([
 	"dateStyle",
 	"timeStyle",
@@ -5137,6 +5157,7 @@ export default {
 		"stable-ref": stableRef,
 		"server-clock": serverClock,
 		"no-scroll-into-view": noScrollIntoView,
+		"no-discarded-store": noDiscardedStore,
 		"explicit-time-zone": explicitTimeZone,
 	},
 };

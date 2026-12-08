@@ -23,6 +23,7 @@ export const correctProgramRequest = commandEnvelope(
 		reason: z.string().trim().min(1).max(500),
 	}),
 );
+export const retireProgramRequest = commandEnvelope(z.strictObject({ programId: recordId }));
 export const previewRequiredTrainingRequest = z.strictObject({
 	programId: recordId,
 	personIds: people,
