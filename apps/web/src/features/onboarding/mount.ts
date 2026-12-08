@@ -19,9 +19,9 @@ import {
 	readOnboardingEntry,
 	withOnboardingWrite,
 } from "@everyfield/domain/onboarding";
-import { provisionOrganization } from "@everyfield/domain/identity";
+import { nameOrganization, provisionOrganization } from "@everyfield/domain/identity";
 import { requestMailDelay } from "../../server/switches.ts";
-import { getViewer } from "../../server/request-context";
+import { getViewer, organizationSeatOf } from "../../server/request-context";
 import type { WriteTx } from "@everyfield/domain/access";
 
 export type Op =
@@ -40,6 +40,7 @@ function onboardingMail(v: ServerConfig, transport?: MailTransport) {
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey: Buffer.from(v.IDENTITY_ADDRESS_KEY, "hex"),
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: async (_tx, mail) =>
 			new Set(
 				mail
@@ -110,6 +111,16 @@ export async function onboardingEntry(session: Awaited<ReturnType<typeof getView
 export async function provisionOrganizationFor(session: Awaited<ReturnType<typeof getViewer>>) {
 	if (session.status !== "pending_domain" || !session.verified) return false;
 	return (await provisionOrganization(onboardingMount().db, session.sessionId)) === "active";
+}
+
+export async function nameOrganizationFor(
+	session: Awaited<ReturnType<typeof getViewer>>,
+	input: unknown,
+): Promise<"ok" | "invalid" | "unavailable"> {
+	if (session.status === "unauthenticated" || !session.verified) return "unavailable";
+	if (session.status !== "pending_domain") return organizationSeatOf(session.authority) ? "ok" : "unavailable";
+	const named = await nameOrganization(onboardingMount().db, session.sessionId, input);
+	return named === "invalid" ? "invalid" : named === "active" ? "ok" : "unavailable";
 }
 
 export type DiscoverySteps = z.infer<typeof c.discoverySteps>;

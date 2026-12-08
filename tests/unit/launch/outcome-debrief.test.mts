@@ -11,17 +11,25 @@ const { createElement } = web("react");
 import { plan as launchPlan, type Plan } from "../../../packages/contracts/src/launch/index.ts";
 const lostReply = async () => ({ status: "lost" });
 mock.module(new URL("../../../apps/web/src/features/launch/actions.ts", import.meta.url).href, {
-	namedExports: { recordOutcome: lostReply, correctOutcome: lostReply, addGuest: lostReply, saveDebrief: lostReply },
+	namedExports: {
+		recordOutcome: lostReply,
+		correctOutcome: lostReply,
+		addGuest: lostReply,
+		saveDebrief: lostReply,
+		saveSummary: lostReply,
+	},
 });
 const { OutcomeCard } = await import("../../../apps/web/src/features/launch/Outcome.tsx");
+const { SummaryCard } = await import("../../../apps/web/src/features/launch/Debrief.tsx");
 const { areaLength, createDebriefStore } = await import("../../../apps/web/src/features/launch/DebriefForm.store.ts");
 
-const text = (element: unknown) =>
-	renderToStaticMarkup(element)
+const plain = (html: string) =>
+	html
 		.replace(/<[^>]+>/g, " ")
 		.replace(/&#x27;/g, "'")
 		.replace(/\s+/g, " ")
 		.trim();
+const text = (element: unknown) => plain(renderToStaticMarkup(element));
 const plan = (today: string, targetDate: string): Plan =>
 	launchPlan.parse({
 		today,
@@ -66,6 +74,38 @@ test("a debrief area shows its count from 9,000 characters and says how far over
 		hint: null,
 		error: "50 characters over the 10,000-character limit. Shorten it to save. Nothing has been cut.",
 	});
+});
+
+test("the summary shows its count from 3,600 characters and says how far over 4,000 it is, without cutting", () => {
+	assert.deepEqual(areaLength("x".repeat(3_599), 4_000), { hint: null, error: null });
+	assert.deepEqual(areaLength("x".repeat(3_600), 4_000), { hint: "3,600 of 4,000 characters", error: null });
+	assert.deepEqual(areaLength("x".repeat(4_000), 4_000), { hint: "4,000 of 4,000 characters", error: null });
+	assert.deepEqual(areaLength("x".repeat(4_050), 4_000), {
+		hint: null,
+		error: "50 characters over the 4,000-character limit. Shorten it to save. Nothing has been cut.",
+	});
+});
+
+test("the Summary field keeps over-limit text, says so, and keeps the privacy note at every length", () => {
+	const p = plan("2027-01-12", "2027-01-10");
+	const field = (body: string) => {
+		const summary = { draft: { id: "s1", revision: "1", body, savedAt: "2027-01-12T15:00:00Z" }, published: [] };
+		const html = renderToStaticMarkup(createElement(SummaryCard, { plan: p, summary, keys, onPlan() {} }));
+		const textarea = /<textarea[^>]*>([^<]*)<\/textarea>/.exec(html);
+		assert.ok(textarea, "a Summary textarea");
+		return { tag: textarea[0], value: textarea[1]!, text: plain(html) };
+	};
+	const privacy = /Leave out guest names and anything private: it is published as written\./;
+	const short = field("We held a service.");
+	assert.match(short.text, /Up to 4,000 characters\. Leave out guest names/);
+	const near = field("x".repeat(3_600));
+	assert.match(near.text, /3,600 of 4,000 characters\./);
+	assert.match(near.text, privacy);
+	const over = field("x".repeat(4_050));
+	assert.doesNotMatch(over.tag, /maxlength/i);
+	assert.equal(over.value.length, 4_050);
+	assert.match(over.text, /50 characters over the 4,000-character limit\. Shorten it to save\. Nothing has been cut\./);
+	assert.match(over.text, privacy);
 });
 
 const debriefStore = () => {

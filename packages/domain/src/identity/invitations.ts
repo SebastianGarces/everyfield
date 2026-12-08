@@ -9,7 +9,15 @@ import * as t from "@everyfield/db/tables";
 import { createHmac, randomUUID } from "node:crypto";
 import "server-only";
 import { z } from "zod";
-import { liveAccess, liveRead, liveRows, ownerHidden, RequestActor, type WriteTx } from "../access/session.ts";
+import {
+	liveAccess,
+	liveRead,
+	liveRows,
+	ownerHidden,
+	hiddenLock,
+	RequestActor,
+	type WriteTx,
+} from "../access/session.ts";
 import { timedTransaction, timeouts, transaction } from "./budget.ts";
 import { lastWrite } from "../operations/writes.ts";
 import * as d from "./invitation-core.ts";
@@ -55,6 +63,7 @@ const listRow = z.object({
 	created_at: z.coerce.date(),
 	resent_at: z.coerce.date().nullable(),
 	workspace_name: z.string().nullable(),
+	expired: z.boolean(),
 });
 const listedRow = listRow.extend(latestInvitationMail.shape);
 type Listed = Pick<
@@ -82,8 +91,11 @@ export function createInvitationService(config: InvitationConfig) {
 		return pendingOf(i, selected, name);
 	}
 	function pendingOf(i: Listed, selected: Owner, name: string | null) {
-		return c.pendingInvitation.parse({
-			status: "pending",
+		return c.pendingInvitation.parse(sentOf(i, selected, name, "pending"));
+	}
+	function sentOf(i: Listed, selected: Owner, name: string | null, status: "pending" | "expired") {
+		return {
+			status,
 			invitationId: i.id,
 			subject:
 				i.purpose === "seat"
@@ -94,8 +106,9 @@ export function createInvitationService(config: InvitationConfig) {
 			workspaceName: name,
 			expiresAt: d.expires(i).toISOString(),
 			recipientEmail: i.recipient_email,
+			sentAt: (i.resent_at ?? i.created_at).toISOString(),
 			resendAvailableAt: new Date((i.resent_at ?? i.created_at).getTime() + 60000).toISOString(),
-		});
+		};
 	}
 	function describedOf(i: Listed, selected: Owner, name: string | null) {
 		const p = pendingOf(i, selected, name);
@@ -241,11 +254,15 @@ export function createInvitationService(config: InvitationConfig) {
 			liveRead(liveAccess(authority), true),
 			sql`SELECT i.id, i.purpose, i.role, i.resident_person_id, i.revision::text AS revision, i.inviter_description,
  i.recipient_email, i.created_at, i.resent_at, coalesce(p.name, o.name) AS workspace_name,
+ (i.state='expired' OR ${d.sentFromSql(sql`i`)}<=clock_timestamp()-interval '720 hours') AS expired,
  coalesce(i.resent_at, i.created_at) AS queued_at, clock_timestamp() AS read_at, latest.*
  FROM invitation i LEFT JOIN plant p ON p.id=i.tenant_id LEFT JOIN organization o ON o.id=i.tenant_id
  ${latestInvitationMailOf(sql`i`)}
- WHERE i.tenant_id=${v.workspace.id}::uuid AND i.purpose IN ('seat','residency_link') AND i.state='pending'
- AND ${d.sentFromSql(sql`i`)}>clock_timestamp()-interval '720 hours' ${v.after ? sql`AND i.id>${v.after}::uuid` : sql``}
+ WHERE i.tenant_id=${v.workspace.id}::uuid AND i.purpose IN ('seat','residency_link') AND i.state IN ('pending','expired')
+ AND ${d.sentFromSql(sql`i`)}>clock_timestamp()-interval '1440 hours'
+ AND (i.state='pending' AND ${d.sentFromSql(sql`i`)}>clock_timestamp()-interval '720 hours' OR NOT EXISTS(SELECT FROM invitation n
+ WHERE n.tenant_id=i.tenant_id AND n.recipient_email=i.recipient_email AND n.purpose=i.purpose AND n.created_at>i.created_at))
+ ${v.after ? sql`AND i.id>${v.after}::uuid` : sql``}
  ORDER BY i.id LIMIT 101`,
 		);
 		if (!found) d.deny("invitation_unavailable");
@@ -253,10 +270,12 @@ export function createInvitationService(config: InvitationConfig) {
 			.array()
 			.parse(found)
 			.sort((x, y) => (x.id < y.id ? -1 : 1));
-		const items = rows.slice(0, 100).map((i) => ({
-			...pendingOf(i, v.workspace, i.workspace_name),
-			delivery: invitationDeliveryOf(i),
-		}));
+		const items = rows.slice(0, 100).map(({ workspace_name, expired, ...i }) =>
+			c.listedInvitation.parse({
+				...sentOf(i, v.workspace, workspace_name, expired ? "expired" : "pending"),
+				delivery: invitationDeliveryOf(i),
+			}),
+		);
 		return c.invitationListResult.parse({
 			workspace: v.workspace,
 			items,
@@ -277,9 +296,20 @@ export function createInvitationService(config: InvitationConfig) {
 			} = await d.lockInvitation(
 				tx,
 				(row) => sql`${row}.token_hash=${proof} AND ${row}.purpose IN ('seat','residency_link')
- AND ${row}.state='pending' AND ${d.sentFromSql(row)}>clock_timestamp()-interval '720 hours'`,
+ AND ${row}.state IN ('pending','expired')`,
 				{ root: true },
 			);
+			if (i.state === "expired" || d.expires(i) <= now) {
+				if (i.purpose !== "seat" || i.token_hash !== proof || (await ownerHidden(tx, selected)))
+					d.deny("invitation_unavailable");
+				return c.invitationDescriptionResult.parse({
+					status: "expired",
+					inviterDescription: i.inviter_description,
+					workspaceName: name,
+					ownerName: await ownerName(tx, i.tenant_id),
+					expiresAt: d.expires(i).toISOString(),
+				});
+			}
 			d.current(
 				i,
 				tenant,
@@ -297,13 +327,49 @@ export function createInvitationService(config: InvitationConfig) {
 			throw e;
 		});
 	}
+	async function ownerName(tx: Transaction, tenant: string) {
+		const found =
+			await tx.execute(sql`SELECT i.display_name FROM seat s CROSS JOIN LATERAL seat_identity(s.account_id) i
+ WHERE coalesce(s.plant_id, s.organization_id)=${tenant}::uuid AND s.role='owner' AND s.ended_at IS NULL
+ ORDER BY s.accepted_at LIMIT 1`);
+		const [owner] = z
+			.object({ display_name: z.string().trim().min(1).max(200) })
+			.array()
+			.parse(found.rows);
+		return owner?.display_name ?? null;
+	}
+	async function fit(session: string, raw: unknown): Promise<c.InvitationViewerFit | null> {
+		const v = c.describeInvitationRequest.parse(raw);
+		const handle = z.uuid().parse(session);
+		return transaction(config.db, async (tx) => {
+			const found = await tx.execute(sql`SELECT i.recipient_email, i.purpose, a.email,
+ EXISTS(SELECT FROM seat s WHERE s.account_id=a.account_id AND s.ended_at IS NULL) AS seated,
+ EXISTS(SELECT FROM affiliation f WHERE f.account_id=a.account_id AND f.ended_at IS NULL) AS linked
+ FROM invitation_identity(${handle}::uuid) a JOIN invitation i ON i.token_hash=${d.hash(v.proof)}
+ AND i.purpose IN ('seat','residency_link')`);
+			const [row] = z
+				.object({
+					recipient_email: z.string(),
+					purpose: z.string(),
+					email: z.string(),
+					seated: z.boolean(),
+					linked: z.boolean(),
+				})
+				.array()
+				.parse(found.rows);
+			if (!row) return null;
+			if (row.recipient_email !== row.email)
+				return c.invitationViewerFit.parse({ fit: "other_account", recipientEmail: row.recipient_email });
+			const fit = row.purpose !== "seat" ? "recipient" : row.seated ? "seated" : row.linked ? "linked" : "recipient";
+			return c.invitationViewerFit.parse({ fit });
+		});
+	}
 	async function offered(session: string) {
 		const handle = z.uuid().parse(session);
 		const newest = sql`(SELECT i.id FROM invitation_identity(${handle}::uuid) a
  JOIN invitation i ON i.recipient_email=a.email AND i.purpose='seat' AND i.state='pending'
  AND i.created_at>clock_timestamp()-interval '720 hours'
  WHERE a.verified AND NOT EXISTS(SELECT FROM seat s WHERE s.account_id=a.account_id AND s.ended_at IS NULL)
- AND NOT EXISTS(SELECT FROM affiliation f WHERE f.account_id=a.account_id AND f.ended_at IS NULL)
  ORDER BY i.created_at DESC, i.id LIMIT 1)`;
 		return transaction(config.db, async (tx) => {
 			const {
@@ -312,10 +378,19 @@ export function createInvitationService(config: InvitationConfig) {
 				tenant,
 				name,
 				now,
-			} = await d.lockInvitation(tx, (row) => sql`${row}.id=${newest} AND ${row}.purpose='seat'`, { root: true });
+				identity,
+			} = await d.lockInvitation(tx, (row) => sql`${row}.id=${newest} AND ${row}.purpose='seat'`, {
+				root: true,
+				session: handle,
+			});
 			d.current(i, tenant, now, "seats.acceptInvitation", "accepted");
-			if (await ownerHidden(tx, selected)) d.deny("invitation_unavailable");
-			return describedOf(i, selected, name);
+			if (!identity) d.deny("invitation_unavailable");
+			const found = await tx.execute(
+				sql`SELECT EXISTS(${hiddenLock(tx, selected)}) AS hidden, EXISTS(SELECT FROM affiliation l WHERE l.account_id=${identity.account_id}::uuid AND l.ended_at IS NULL) AS linked`,
+			);
+			const state = z.object({ hidden: z.boolean(), linked: z.boolean() }).parse(found.rows[0]);
+			if (state.hidden) d.deny("invitation_unavailable");
+			return { offer: describedOf(i, selected, name), linked: state.linked };
 		}).catch((e) => {
 			if (e instanceof d.invitationRefusals.Refusal) return null;
 			throw e;
@@ -569,7 +644,8 @@ export function createInvitationService(config: InvitationConfig) {
  AND ended_at IS NULL FOR UPDATE), f AS MATERIALIZED (SELECT id FROM affiliation WHERE account_id=${a.account_id}::uuid
  AND ended_at IS NULL FOR UPDATE) SELECT (SELECT count(*) FROM s)::int AS seats, (SELECT count(*) FROM f)::int AS links`);
 				const { seats, links } = heldRow.parse(held.rows[0]);
-				if (seats || links) d.deny("invitation_unavailable");
+				if (seats) d.deny("already_seated");
+				if (links) d.deny("invitation_unavailable");
 				const id = randomUUID();
 				let seat: unknown = { kind: "organization", workspace: selected, seatId: id, role: i.role };
 				if (selected.kind === "plant") {
@@ -668,6 +744,7 @@ export function createInvitationService(config: InvitationConfig) {
 		inviteResident: (s: RequestActor, v: unknown) => invite(s, v, true),
 		list,
 		describe,
+		fit,
 		offered,
 		resend: (s: RequestActor, v: unknown) => change(s, v, true),
 		revoke: (s: RequestActor, v: unknown) => change(s, v, false),

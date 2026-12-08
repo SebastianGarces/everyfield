@@ -15,6 +15,7 @@ import { corpusCtes } from "../wiki/corpus.ts";
 import { CATALOG } from "./catalog.ts";
 import {
 	administers,
+	auditRow,
 	command,
 	deny,
 	parse,
@@ -400,6 +401,8 @@ export function upNextWriter() {
 				return command(tx, context, "tasks.answerUpNext", input, async (cmd) => {
 					if (!administers(cmd.actor)) deny("unavailable");
 					const { stepKey, answer } = input.input;
+					const added = answer === "restore" ? await lockAdded(tx, cmd.actor.plantId, stepKey) : [];
+					const taken = added.length ? (untouched(added) ?? deny("conflict")) : null;
 					const r = await tx.execute(sql`WITH ${effectiveCtes(plantAccess(cmd.actor.plantId))}
 	SELECT u.answer, ${VISIBLE} AS visible, (u.answer IS NOT DISTINCT FROM 'later' AND u.phase<=pl.phase) AS saved, pl.phase,
 	EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key) AS in_tasks,
@@ -408,8 +411,27 @@ export function upNextWriter() {
 	FROM up_next_step u JOIN plant pl ON pl.id=u.plant_id
 	WHERE u.plant_id=${cmd.actor.plantId}::uuid AND u.step_key=${stepKey}`);
 					const row = r.rows[0] ? answerRow.parse(r.rows[0]) : deny("conflict");
-					if (row.in_tasks) deny("conflict");
 					const done = (task: unknown) => c.upNextAnswered.parse({ receiptId: cmd.id, stepKey, answer, task });
+					if (taken) {
+						const [task] = taken;
+						const at = new Date();
+						cmd.writes.push(sql`UPDATE task SET deleted_at=${at.toISOString()}::timestamptz,revision=revision+1,
+						step_key=NULL,step_organization_id=NULL WHERE plant_id=${cmd.actor.plantId}::uuid
+						AND (id=${task.id}::uuid OR parent_id=${task.id}::uuid)`);
+						auditAnswer(cmd, stepKey, { answer: "add", taskId: task.id }, { answer: row.answer });
+						for (const k of taken)
+							auditRow(cmd, {
+								taskId: k.id,
+								action: "tasks.changed",
+								kind: "remove",
+								before: { deleted_at: null },
+								after: { deleted_at: at.toISOString() },
+								beforeRevision: "1",
+								afterRevision: "2",
+							});
+						return { value: done(null) };
+					}
+					if (row.in_tasks) deny("conflict");
 					if (answer === "restore") {
 						if (row.answer === null) deny("conflict");
 						cmd.writes.push(sql`UPDATE up_next_step SET answer=NULL,answered_at=NULL,answered_phase=NULL
@@ -474,6 +496,36 @@ export function upNextWriter() {
 			});
 		},
 	};
+}
+
+const addedRow = z.object({
+	id: z.uuid(),
+	parent_id: z.uuid().nullable(),
+	revision: z.coerce.string(),
+	status: z.string(),
+	deleted_at: z.unknown(),
+	created_at: z.coerce.date(),
+	waited_on: z.boolean(),
+});
+type AddedRow = z.infer<typeof addedRow>;
+
+async function lockAdded(tx: Tx, plantId: string, stepKey: string) {
+	const r = await tx.execute(sql`SELECT t.id,t.parent_id,t.revision,t.status,t.deleted_at,t.created_at,
+	EXISTS(SELECT FROM task o WHERE o.plant_id=t.plant_id AND t.id=ANY(o.prerequisite_ids) AND o.deleted_at IS NULL) AS waited_on
+	FROM task t WHERE t.plant_id=${plantId}::uuid AND (t.step_key=${stepKey} OR t.parent_id IN
+		(SELECT s.id FROM task s WHERE s.plant_id=${plantId}::uuid AND s.step_key=${stepKey}))
+	ORDER BY t.parent_id NULLS FIRST,t.created_at FOR UPDATE OF t`);
+	return z.array(addedRow).parse(r.rows);
+}
+
+const ADD_SPAN_MS = 1000;
+function untouched(rows: readonly AddedRow[]): readonly [AddedRow, ...AddedRow[]] | null {
+	const [task, ...rest] = rows;
+	if (!task || task.parent_id !== null || rest.some((k) => k.parent_id !== task.id)) return null;
+	const fresh = (k: AddedRow) =>
+		k.revision === "1" && k.status === "not_started" && k.deleted_at === null && !k.waited_on;
+	const madeByAdd = (k: AddedRow) => k.created_at.getTime() - task.created_at.getTime() <= ADD_SPAN_MS;
+	return rows.every(fresh) && rest.every(madeByAdd) ? [task, ...rest] : null;
 }
 
 function auditAnswer(cmd: Command, stepKey: string, before: Record<string, unknown>, after: Record<string, unknown>) {

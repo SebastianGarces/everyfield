@@ -17,6 +17,7 @@ flowchart LR
   s0["identity.signin<br/>/signin"]
   s0_link0 --> s0
   s0 -.- s0_st0(("form"))
+  s0 -.- s0_st1(("invited (manual)"))
   s0 --- s0_b0["wrong-password<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["landing<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["safe-return<br/>tests + cases"]
@@ -58,12 +59,19 @@ flowchart LR
   s6_link0 --> s6
   s6 -.- s6_st0(("no-proof"))
   s6 -.- s6_st1(("mail-delayed (manual)"))
+  s6 -.- s6_st2(("expired (manual)"))
+  s6 -.- s6_st3(("other-account (manual)"))
+  s6 -.- s6_st4(("seated (manual)"))
+  s6 -.- s6_st5(("linked (manual)"))
   s6 --- s6_b0["accept<br/>tests + cases"]
   s6 --- s6_b1["mail-delayed<br/>tests"]
   s6 --- s6_b2["join-address<br/>tests"]
+  s6 --- s6_b3["link-states<br/>tests"]
   s7["identity.invitation-offer<br/>/invitation/offer"]
   s7_link0 --> s7
   s7 -.- s7_st0(("offer (manual)"))
+  s7 -.- s7_st1(("offer-discovery (manual)"))
+  s7 -.- s7_st2(("offer-linked (manual)"))
   s7 --- s7_b0["accept-offered<br/>tests"]
   s8["identity.seats<br/>/settings/seats"]
   x_people_list -- "button containing #quot;account menu#quot;, then menuitem #quot;Seats and invitations#quot;" --> s8
@@ -71,11 +79,14 @@ flowchart LR
   s8 -.- s8_st0(("manage"))
   s8 -.- s8_st1(("member"))
   s8 -.- s8_st2(("mail-delayed (manual)"))
-  s8 -.- s8_st3(("delivery-not-sent (manual)"))
+  s8 -.- s8_st3(("resent (manual)"))
+  s8 -.- s8_st4(("expired-invitation (manual)"))
+  s8 -.- s8_st5(("delivery-not-sent (manual)"))
   s8 --- s8_b0["invite<br/>tests + cases + browser behavior"]
   s8 --- s8_b1["roles-and-removal<br/>tests + cases + browser presence"]
   s8 --- s8_b2["mail-delayed<br/>tests"]
-  s8 --- s8_b3["delivery<br/>tests"]
+  s8 --- s8_b3["invitation-times<br/>tests"]
+  s8 --- s8_b4["delivery<br/>tests"]
 ```
 
 ## Surfaces
@@ -103,6 +114,8 @@ agent-browser wait --load networkidle
 agent-browser find role heading text --name "Welcome back" --exact
 agent-browser find role button text --name "Sign in" --exact
 ```
+
+- **invited**: heading "You’re signed in"; link "See your invitation". Not scripted: register from a seat invitation link, confirm the email from its message, then open /signin while still signed in.
 
 #### identity.signin#wrong-password
 
@@ -436,6 +449,10 @@ agent-browser find role heading text --name "This page is not available" --exact
 ```
 
 - **mail-delayed**: text containing "Confirmation email is delayed.". Not scripted: join from a seat invitation with an unconfirmed address with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
+- **expired**: heading "This invitation has expired"; text containing "the Owner of". Not scripted: as owner, invite an address from /settings/seats, move that invitation's created_at back 31 days in the app's database, then open its emailed link signed out or signed in.
+- **other-account**: heading "This invitation is for another email"; button "Sign out and switch accounts". Not scripted: as owner, invite an address from /settings/seats, then open its emailed link signed in as another account.
+- **seated**: heading "Your account already has a seat"; text containing "one seat at a time". Not scripted: as owner, invite the address of an account that already holds a seat in another church, then open the emailed link signed in as that account.
+- **linked**: heading "End your current link to join". Not scripted: as owner, invite the discovery persona's address from /settings/seats, then open its emailed link signed in as discovery.
 
 #### identity.invitation#accept
 
@@ -457,16 +474,26 @@ With email paused, Confirm your email to join says confirmation email is delayed
 
 #### identity.invitation#join-address
 
-Create your account on an emailed invitation shows the invited address filled in and read-only, and creates the account with that address; the confirmation email step after it is unchanged.
+Joining from an invitation shows the invited address read-only and registers with it.
 
 - No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
 - Catalog: IDN-017
 - Test: `tests/unit/identity/first-steps.test.mts`: `the invitation join form shows the invited address read-only and creates the account with that address`
 - Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hides account resolution and persists hashed expiring proof`
 
+#### identity.invitation#link-states
+
+An expired link says so and names the inviter and the Owner; a link opened under another account names the invited email and offers to switch, and accepting there stays refused; an invited account that already holds a seat is told one seat per account.
+
+- Operations: seats.acceptInvitation
+- Catalog: IDN-017
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-expiry: an expired link says so and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-claim: a different signed-in account learns the invited address and is refused, while the invited account that already holds a seat is told one seat per account`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused`
+
 ### identity.invitation-offer
 
-After sign-in, a seatless account whose verified email has a pending seat invitation is offered it again (church, role, inviter, expiry) instead of create-a-church. Accept and join gives the invited seat with no emailed proof; Start a new church instead opens create-a-church and leaves the invitation pending.
+After sign-in, a seatless account (new, pending or Discovery) whose verified email has a pending seat invitation is offered it (church, role, inviter, expiry) instead of create-a-church or My Discovery. Accept and join gives the invited seat with no emailed proof; Start a new church instead (or Not now, go to Discovery) leaves the invitation pending. An account with a live organization link sees the invitation with a note to end that link first, and no Accept and join.
 
 - Routes: `/invitation/offer`
 - Personas: `signup` write, `owner` none
@@ -479,6 +506,8 @@ Reach:
 States:
 
 - **offer**: button "Accept and join"; link "Start a new church instead". Not scripted: as owner, invite the signup persona's address (delivered+qa-signup@resend.dev) from /settings/seats, then sign in as signup and open /home.
+- **offer-discovery**: button "Accept and join"; link "Not now, go to Discovery". Not scripted: as owner, invite the discovery persona's address from /settings/seats, then sign in as that Discovery account.
+- **offer-linked**: heading "End your current link to join"; no text "Accept and join". Not scripted: as owner, invite the discovery persona's address (it holds a link to Grace Church (QA)) from /settings/seats, then sign in as discovery.
 
 #### identity.invitation-offer#accept-offered
 
@@ -489,6 +518,9 @@ Only a pending, unexpired seat invitation to the account's own verified email is
 - Test: `tests/integration/identity/invitation-offer.test.mts`: `INV-invitations: a signed-in account is offered only the pending seat invitation sent to its own verified email, never its proof`
 - Test: `tests/integration/identity/invitation-offer.test.mts`: `INV-acceptance: the offered seat invitation is accepted by its addressee without the proof, and by no one else`
 - Test: `tests/integration/identity/invitation-offer.test.mts`: `INV-invitations: a revoked seat invitation is no longer offered`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-invitations: a new invitee who signs up from the link and confirms the email is offered that invitation and ends seated in its plant`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-invitations: a seatless Discovery account is offered a pending seat invitation to its email and accepts it`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused`
 
 ### identity.seats
 
@@ -534,11 +566,13 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Send invitation\")"
 ```
 
 - **mail-delayed**: text containing "is saved, but its email is delayed.". Not scripted: as owner, open /settings/seats and send or resend an invitation with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
+- **resent**: text containing "Sent again to"; text containing "· sent". Not scripted: as owner, press Resend on an invitation over a minute old.
+- **expired-invitation**: text containing "Invite them again above". Not scripted: as owner, set a pending invitation's created_at 31 days back.
 - **delivery-not-sent**: text containing "Not sent"; button containing "Resend". Not scripted: as owner, invite an address on /settings/seats, then make its mail fail (provider refusal, hard bounce or a blocked address) and run the mail job; or reach Settings from the Overview getting-started item "Invite your spouse or co-leader".
 
 #### identity.seats#invite
 
-Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it. The Role choice shows one line per role: what an Admin can do beyond a Member, and that Admin is the usual choice for a spouse or co-leader.
+Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it. Roles show a hint.
 
 - Operations: seats.invite, seats.listInvitations
 - Catalog: IDN-017
@@ -577,6 +611,15 @@ With email paused, an invitation and a resend are saved and the status says the 
 - Operations: seats.invite, seats.resendInvitation
 - Catalog: IDN-017
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a seat invitation and its resend succeed with mail off and say delayed; back on they and a replay of the off command do not`
+
+#### identity.seats#invitation-times
+
+Resend confirms its sent time, also shown on the row; an expired invitation shows Expired.
+
+- Operations: seats.resendInvitation
+- Catalog: IDN-017
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-invitations: a resend returns its sent time, which the Owner's list shows`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-expiry: an expired link says so and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable`
 
 #### identity.seats#delivery
 
