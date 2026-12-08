@@ -101,10 +101,12 @@ export const pipelineResult = z
 				}),
 			)
 			.length(5),
+		inactivity: z.strictObject({ warningDays: z.int().min(1).max(365), alertDays: z.int().min(2).max(365) }),
 		completeness: z.enum(["complete", "partial"]),
 	})
 	.refine(
 		(v) =>
+			v.inactivity.warningDays < v.inactivity.alertDays &&
 			new Set(v.groups.map((g) => g.column)).size === 5 &&
 			v.groups.every((g) =>
 				g.cards.every(
