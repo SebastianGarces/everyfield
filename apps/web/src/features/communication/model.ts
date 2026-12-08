@@ -223,8 +223,14 @@ export type RescheduleReport = ProviderTally & {
 	heldAt: string | null;
 };
 type Restore = { at: string; actorName: string | null; reason: string };
-export type SuppressionReport = { address: string; active: boolean; restores: Restore[] };
-export type RestoreReport = { suppressionClears: number };
+export type SuppressionReport = {
+	address: string;
+	active: boolean;
+	reason: "hard_bounce" | "complaint" | null;
+	optedOutAt: string | null;
+	restores: Restore[];
+};
+export type RestoreReport = { suppressionClears: number; optOutsLifted: number };
 
 const counts = (report: DeliveryReport) =>
 	`Accepted ${report.acceptedCount}. Refused ${report.rejectedCount}. No answer ${report.unknownCount}.` +
@@ -298,8 +304,25 @@ export function rescheduleText(report: RescheduleReport, when: (iso: string) => 
 	return `The send time is now ${when(report.scheduledAt)}. This change did not send the email.`;
 }
 
+const blockedCause = {
+	hard_bounce: "email to this address bounced",
+	complaint: "an email to this address was marked as spam",
+} as const;
+
+export const ownEmailOff = (report: SuppressionReport) => report.active || report.optedOutAt !== null;
+
+export function ownEmailText(report: SuppressionReport, zone: string): string {
+	const causes = [
+		...(report.optedOutAt ? [`you ${unsubscribedReason(report.optedOutAt, zone)}`] : []),
+		...(report.active && report.reason ? [blockedCause[report.reason]] : []),
+	];
+	if (causes.length === 0) return "Church email is on. It reaches this address.";
+	return `Church email to this address is off: ${causes.join(", and ")}. You still get updates in Everyfield.`;
+}
+
 export function restoreText(report: RestoreReport): string {
-	if (report.suppressionClears > 0) return "This address can receive email again. No new email was sent.";
+	if (report.suppressionClears > 0 || report.optOutsLifted > 0)
+		return "Church email reaches this address again. No new email was sent.";
 	return "This address was already clear. No new email was sent.";
 }
 
@@ -433,13 +456,44 @@ export type MessageView = {
 	recipientsComplete: boolean;
 };
 
+export type ResendLeftOut = {
+	name: string;
+	reason: "too_soon" | "opened" | "not_delivered" | "not_failed" | "opted_out" | "suppressed" | "no_address";
+	eligibleAt: string | null;
+};
+
 export type ResendReview = {
 	communicationId: string;
 	eligibleIds: string[];
 	eligibleNames: string[];
-	excludedNames: string[];
+	excluded: ResendLeftOut[];
 	confirmedDelivery: boolean;
 };
+
+const resendReason: Record<ResendLeftOut["reason"], string> = {
+	too_soon: "sent less than 24 hours ago",
+	opened: "opened or clicked it",
+	not_delivered: "delivery not confirmed",
+	not_failed: "not refused or bounced",
+	opted_out: "unsubscribed from this church's email",
+	suppressed: "address blocked after a bounce or spam complaint",
+	no_address: "no current email address",
+};
+
+export function resendWhy(left: ResendLeftOut, when: (iso: string | null) => string): string {
+	const why = resendReason[left.reason];
+	return left.eligibleAt ? `${why}. The follow-up can go from ${when(left.eligibleAt)}` : why;
+}
+
+export function resendNobody(review: ResendReview, when: (iso: string | null) => string): string {
+	if (!review.confirmedDelivery)
+		return "No delivery of this message is confirmed, so no follow-up can go. Nothing was saved.";
+	const waits = review.excluded.flatMap((left) => (left.eligibleAt ? [left.eligibleAt] : [])).sort();
+	const [first] = waits;
+	if (first)
+		return `Nobody can receive it yet. The first follow-up can go from ${when(first)}, 24 hours after it was sent.`;
+	return "Nobody on this message can receive a follow-up. Each person's reason is below. Nothing was saved.";
+}
 
 export type SavedResend = {
 	communicationId: string;
@@ -467,6 +521,7 @@ export type PersonHistory = HistoryPage & {
 	personId: string;
 	lastConfirmedContactAt: string | null;
 	emailOptOutAt: string | null;
+	emailOptOuts: { optedOutAt: string; undoneAt: string | null }[];
 	contacts: ContactRow[];
 };
 

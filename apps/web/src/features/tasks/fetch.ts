@@ -46,3 +46,5 @@ export const relationOptions = (
 export const loadTemplates = (): Promise<Outcome<TemplateCatalog> | ReadFailure> => get("templates");
 export const loadPreview = (checklistKey: string): Promise<Outcome<TemplatePreview> | ReadFailure> =>
 	get("preview", { checklistKey });
+export const waitingFor = (taskId: string): Promise<Outcome<{ items: TaskItem[]; total: number }> | ReadFailure> =>
+	get("waiting", { taskId });

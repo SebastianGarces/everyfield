@@ -29,7 +29,17 @@ export const recoveryCompletedResult = z.strictObject({
 	status: z.literal("password_reset"),
 	next: z.literal("sign_in"),
 });
-export const emailVerifiedResult = z.strictObject({ status: z.literal("email_verified") });
+export const emailVerifiedResult = z.discriminatedUnion("status", [
+	z.strictObject({ status: z.literal("email_verified") }),
+	z.strictObject({ status: z.literal("already_confirmed") }),
+]);
+export const verificationLinkState = z.discriminatedUnion("status", [
+	z.strictObject({ status: z.literal("unused") }),
+	z.strictObject({ status: z.literal("already_confirmed") }),
+	z.strictObject({ status: z.literal("expired"), email: z.email() }),
+	z.strictObject({ status: z.literal("unreadable") }),
+]);
+export type VerificationLinkState = z.infer<typeof verificationLinkState>;
 export const signedOutResult = z.strictObject({ status: z.literal("signed_out") });
 export const otherSessionsRevokedResult = z.strictObject({ status: z.literal("other_sessions_revoked") });
 export const registrationResult = z.discriminatedUnion("status", [

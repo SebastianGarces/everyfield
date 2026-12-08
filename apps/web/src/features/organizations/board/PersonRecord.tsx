@@ -250,6 +250,14 @@ function historyTitle(h: Record["history"][number]) {
 			return `Review withdrawn by ${h.actor ?? "former staff"}`;
 		case "edited":
 			return "Details edited";
+		case "residency_invited":
+			return "Invited to link their Everyfield account";
+		case "residency_revoked":
+			return "Invitation to link their account revoked";
+		case "residency_linked":
+			return "Linked their Everyfield account";
+		case "residency_left":
+			return "Left the residency";
 	}
 }
 

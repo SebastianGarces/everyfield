@@ -45,6 +45,7 @@ export type JoinValue =
 	| { mode: "join"; householdId: string; role: HouseholdRole; household: HouseholdSummary }
 	| ({ mode: "create" } & StartValue);
 export type LeaveValue = { deleteEmpty: boolean };
+export type CopyValue = { personIds: string[] };
 
 const ADDRESS: (keyof Address)[] = ["street", "city", "stateProvince", "postalCode", "country"];
 const ADDRESS_LABEL: Record<keyof Address, string> = {
@@ -374,26 +375,31 @@ export function CopyAddressDialog({
 	household: h,
 	onClose,
 	onSubmit,
+	initial,
 	problem,
 	wait,
 }: {
 	household: Household;
-} & FormProps<Household>) {
+} & FormProps<CopyValue>) {
 	const target = addressLine(h.household);
 	const changes = h.members.filter((m) => addressLine(m) !== target);
+	const [chosen, setChosen] = useState<readonly string[]>(() => initial?.personIds ?? changes.map((m) => m.personId));
+	const picked = changes.filter((m) => chosen.includes(m.personId));
+	const pick = (personId: string, on: boolean) =>
+		setChosen((now) => (on ? [...now, personId] : now.filter((id) => id !== personId)));
 	return (
 		<RecordDialog
 			icon={Copy01Icon}
 			tone="blue"
 			title="Copy address to members"
-			description="Every member below gets the household address. Check the list first."
-			action={changes.length ? `Copy to ${counted(changes.length, "person", "people")}` : "Copy address"}
+			description="Choose who gets the household address. Members you leave unchecked keep their own."
+			action={picked.length ? `Copy to ${counted(picked.length, "person", "people")}` : "Copy address"}
 			onClose={onClose}
 			problem={problem}
 			wait={wait}
-			disabled={!target || changes.length === 0}
+			disabled={!target || picked.length === 0}
 			onSubmit={() => {
-				onSubmit(h);
+				onSubmit({ personIds: picked.map((m) => m.personId) });
 				return true;
 			}}
 		>
@@ -405,24 +411,24 @@ export function CopyAddressDialog({
 						<p className="text-xs text-text-3">Household address</p>
 						<p className="mt-0.5 font-medium text-ink [overflow-wrap:anywhere]">{target}</p>
 					</div>
-					<ul className="flex flex-col" aria-label="Members">
+					<fieldset className="flex flex-col">
+						<legend className="mb-1 text-sm font-medium text-ink">Members</legend>
 						{h.members.map((m) => {
 							const now = addressLine(m);
 							const same = now === target;
 							return (
-								<li
-									key={m.personId}
-									className="flex items-start justify-between gap-3 border-t border-line py-2.5 first:border-t-0"
-								>
-									<div className="min-w-0">
-										<p className="font-medium text-ink">{m.displayName}</p>
-										<p className="text-sm text-text-3 [overflow-wrap:anywhere]">{now ?? "No address"}</p>
-									</div>
-									<span className="flex-none text-sm text-text-2">{same ? "Already the same" : "Changes"}</span>
-								</li>
+								<div key={m.personId} className="border-t border-line py-2.5 first-of-type:border-t-0">
+									<Checkbox
+										checked={!same && chosen.includes(m.personId)}
+										disabled={same}
+										onCheckedChange={(v) => pick(m.personId, v === true)}
+										label={m.displayName}
+										description={same ? "Already has this address" : `Now: ${now ?? "No address"}`}
+									/>
+								</div>
 							);
 						})}
-					</ul>
+					</fieldset>
 					{changes.length === 0 ? <p className="text-sm text-text-2">Everyone already has this address.</p> : null}
 				</>
 			)}

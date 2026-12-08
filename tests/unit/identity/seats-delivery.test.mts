@@ -2,9 +2,9 @@ import "../runs-in/render.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { invitationListResult } from "../../../packages/contracts/src/identity/invitations.ts";
+import { deliveryView } from "../../../apps/web/src/features/identity/seats/delivery.ts";
 import {
 	awaitingDelivery,
-	deliveryView,
 	withDeliveries,
 	type SeatsData,
 } from "../../../apps/web/src/features/identity/seats/model.ts";
@@ -19,6 +19,7 @@ const item = (id: string, revision: string, delivery: unknown) => ({
 	workspaceName: "Grace Church",
 	expiresAt: "2027-01-04T05:00:00.000Z",
 	recipientEmail: `person${id}@example.test`,
+	sentAt: "2026-12-05T05:00:00.000Z",
 	resendAvailableAt: "2026-12-05T05:01:00.000Z",
 	delivery,
 });

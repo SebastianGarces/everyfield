@@ -8,12 +8,22 @@ import { DISCOVERY_HOME, ORGANIZATION_HOME } from "@everyfield/contracts/identit
 import { FOUNDATION_ARTICLES } from "./foundations";
 import { addressStep, initialState, parseStep } from "./model";
 import { parseEntry } from "./port";
+import { OrganizationName } from "./OrganizationName";
 import { RealOnboarding } from "./RealOnboarding";
 
 export async function onboardingMetadata(): Promise<Metadata> {
 	const viewer = await getViewer();
-	const confirm = viewer.status === "pending_domain" && !viewer.verified;
-	return { title: confirm ? "Confirm your email" : "Set up your church", robots: { index: false, follow: false } };
+	const pending = viewer.status === "pending_domain";
+	const load = pending && viewer.verified ? parseEntry(await onboardingEntry(viewer)) : null;
+	const title =
+		pending && !viewer.verified
+			? "Confirm your email"
+			: load?.kind === "organization_name"
+				? load.organization === "network"
+					? "Name your network"
+					: "Name your church"
+				: "Set up your church";
+	return { title, robots: { index: false, follow: false } };
 }
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -27,6 +37,7 @@ export async function OnboardingPage({ searchParams }: { searchParams: Search })
 		if (await provisionOrganizationFor(viewer)) redirect(ORGANIZATION_HOME);
 		return <RealOnboarding entry={{ kind: "elsewhere", reason: "unavailable" }} step={null} articles={[]} />;
 	}
+	if (load.kind === "organization_name") return <OrganizationName organization={load.organization} />;
 	const search = await searchParams;
 	const raw = search.step;
 	const requested = parseStep(typeof raw === "string" ? raw : null);

@@ -80,7 +80,7 @@ test("AC:TEN-005 one account holds one active seat; concurrent invitations, a ti
 	const settled = await Promise.allSettled(claims.map((claim) => f.invitations.accept(A.session, claim)));
 	assert.equal(settled.filter((r) => r.status === "fulfilled").length, 1, JSON.stringify(settled));
 	const lost = settled.find((r) => r.status === "rejected");
-	assert.equal(codeOf((lost as PromiseRejectedResult).reason), "invitation_unavailable");
+	assert.equal(codeOf((lost as PromiseRejectedResult).reason), "already_seated");
 	const [won, other] = settled[0]!.status === "fulfilled" ? [P, Q] : [Q, P];
 	const maxSeats = await liveSeats(A.id);
 	assert.equal(

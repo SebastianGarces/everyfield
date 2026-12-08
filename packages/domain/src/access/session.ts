@@ -92,13 +92,16 @@ export async function liveOwner(tx: Transaction, selected: Owner, lock = true): 
 	return !lock || !(await ownerHidden(tx, selected));
 }
 export async function ownerHidden(tx: Transaction, selected: Owner): Promise<boolean> {
-	const hidden = await tx
+	const hidden = await hiddenLock(tx, selected);
+	return hidden.length > 0;
+}
+export function hiddenLock(tx: Transaction, selected: Owner) {
+	return tx
 		.select({ id: tables.lifecycle_witness.id })
 		.from(tables.lifecycle_witness)
 		.where(hiddenBy(selected))
 		.limit(1)
 		.for("share");
-	return hidden.length > 0;
 }
 async function readSession(db: Executor, session: z.infer<typeof sessionId>, requested?: Owner, lock = true) {
 	const handle = sessionId.parse(session);
@@ -118,7 +121,9 @@ async function viewerRow(db: Executor, identity: SQL, requested?: Owner) {
 				CASE WHEN s.plant_id IS NOT NULL AND NOT EXISTS (SELECT FROM lifecycle_witness w WHERE w.kind='plant'
 						AND w.opaque_subject_id=s.plant_id AND w.state <> 'cancelled')
 					THEN jsonb_build_object('kind','plant','id',s.plant_id)
-					WHEN s.organization_id IS NOT NULL THEN jsonb_build_object('kind','organization','id',s.organization_id,'organizationKind',o.kind)
+					WHEN s.organization_id IS NOT NULL AND NOT EXISTS (SELECT FROM lifecycle_witness w WHERE w.kind='organization'
+						AND w.opaque_subject_id=s.organization_id AND w.state <> 'cancelled')
+					THEN jsonb_build_object('kind','organization','id',s.organization_id,'organizationKind',o.kind)
 					ELSE jsonb_build_object('kind','account','id',i.account_id) END) AS owner
 			FROM identity i LEFT JOIN (SELECT * FROM seats LIMIT 1) s ON true
 			LEFT JOIN organization o ON o.id=s.organization_id

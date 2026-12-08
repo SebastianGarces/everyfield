@@ -117,13 +117,13 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 								{loaded.review}
 							</IntentLink>
 						) : null}
-						{shown.workspaceEmpty ? null : (
-							<Button variant="secondary" icon={FileExportIcon} onClick={() => setExporting(true)}>
-								Export CSV
-							</Button>
-						)}
 						{canWrite ? (
 							<>
+								{shown.workspaceEmpty ? null : (
+									<Button variant="secondary" icon={FileExportIcon} onClick={() => setExporting(true)}>
+										Export CSV
+									</Button>
+								)}
 								<IntentLink href="/people/import" className={buttonVariants({ variant: "secondary" })}>
 									<Icon icon={FileImportIcon} size={18} />
 									Import CSV
@@ -163,14 +163,18 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 				</Card>
 			) : (
 				<Card className="gap-6">
-					<Toolbar query={query} view={chosen} go={go} switchView={switchView} />
+					<Toolbar query={query} view={chosen} go={go} switchView={switchView} canWrite={canWrite} />
 					<div aria-busy={navigating || undefined} className="transition-opacity duration-150 aria-busy:opacity-60">
 						<Results query={query} data={shown.data} go={go} canWrite={canWrite} />
 					</div>
 				</Card>
 			)}
-			{canWrite ? <AddPersonDialog open={adding} onOpenChange={setAdding} /> : null}
-			<ExportDialog query={query} open={exporting} onOpenChange={setExporting} />
+			{canWrite ? (
+				<>
+					<AddPersonDialog open={adding} onOpenChange={setAdding} />
+					<ExportDialog query={query} open={exporting} onOpenChange={setExporting} />
+				</>
+			) : null}
 		</>
 	);
 }
@@ -216,11 +220,13 @@ function Toolbar({
 	view,
 	go,
 	switchView,
+	canWrite,
 }: {
 	query: PeopleQuery;
 	view: ViewValue;
 	go: (q: PeopleQuery, replace?: boolean) => void;
 	switchView: (view: ViewValue) => void;
+	canWrite: boolean;
 }) {
 	return (
 		<div className="flex flex-wrap items-center gap-3">
@@ -250,17 +256,19 @@ function Toolbar({
 					go(withFilters(query, { classification: CLASSIFICATIONS.find((c) => c === v.at(-1)) ?? null }))
 				}
 			/>
-			<FilterChip
-				label="Commitment"
-				searchLabel="Search commitment states"
-				multiple={false}
-				options={(["active", "withdrawn", "unknown"] as const).map((c) => ({ value: c, label: COMMITMENT_LABEL[c] }))}
-				value={query.commitment === "any" ? [] : [query.commitment]}
-				onValueChange={(v) => {
-					const c = (["active", "withdrawn", "unknown"] as const).find((x) => x === v.at(-1));
-					go(withFilters(query, { commitment: c ?? "any" }));
-				}}
-			/>
+			{canWrite ? (
+				<FilterChip
+					label="Commitment"
+					searchLabel="Search commitment states"
+					multiple={false}
+					options={(["active", "withdrawn", "unknown"] as const).map((c) => ({ value: c, label: COMMITMENT_LABEL[c] }))}
+					value={query.commitment === "any" ? [] : [query.commitment]}
+					onValueChange={(v) => {
+						const c = (["active", "withdrawn", "unknown"] as const).find((x) => x === v.at(-1));
+						go(withFilters(query, { commitment: c ?? "any" }));
+					}}
+				/>
+			) : null}
 			{query.view !== "pipeline" ? (
 				<FilterChip
 					label="Retired"
@@ -276,12 +284,20 @@ function Toolbar({
 				/>
 			) : null}
 			{query.tags.map((tag, i) => (
-				<TagChip
+				<RemovableChip
 					key={tag}
 					label={query.tags.length === 1 ? "Tag" : `Tag ${i + 1}`}
+					value="Selected"
 					onRemove={() => go(withFilters(query, { tags: query.tags.filter((t) => t !== tag) }))}
 				/>
 			))}
+			{query.withoutLogins ? (
+				<RemovableChip
+					label="Team logins"
+					value="Not counted"
+					onRemove={() => go(withFilters(query, { withoutLogins: false }))}
+				/>
+			) : null}
 			<span className="grow" />
 			<SegmentedControl
 				label="View"
@@ -338,6 +354,7 @@ function Results({
 						classification: null,
 						commitment: "any",
 						archived: "exclude",
+						withoutLogins: false,
 						tags: [],
 					}),
 				)
@@ -372,7 +389,7 @@ function Results({
 			) : (
 				<DataTable
 					caption="People"
-					columns={COLUMNS}
+					columns={canWrite ? COLUMNS : MEMBER_COLUMNS}
 					fitBelow="app-sm"
 					state={{ status: "ready", data: rows }}
 					rowId={(p) => p.id}
@@ -475,12 +492,13 @@ const COLUMNS: Column<ListRow>[] = [
 	{ key: "source", header: "Source", hideBelow: "app-sm", cell: (p) => SOURCE_LABEL[p.source] },
 	{ key: "added", header: "Added", hideBelow: "app-sm", cell: (p) => <When at={p.createdAt} /> },
 ];
+const MEMBER_COLUMNS = COLUMNS.filter((c) => c.key !== "commitment");
 
-function TagChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+function RemovableChip({ label, value, onRemove }: { label: string; value: string; onRemove: () => void }) {
 	return (
 		<span className="inline-flex h-10 flex-none items-center gap-2 rounded-md bg-amber-100 pr-1.5 pl-3.5 font-medium whitespace-nowrap text-amber-600 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-amber-500)_35%,transparent)]">
 			{label}
-			<span className="font-normal">Selected</span>
+			<span className="font-normal">{value}</span>
 			<IconButton icon={Cancel01Icon} label={`Remove ${label.toLowerCase()} filter`} size="sm" onClick={onRemove} />
 		</span>
 	);

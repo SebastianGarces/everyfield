@@ -1,4 +1,4 @@
-import { accountId, nextRevision } from "@everyfield/contracts/common";
+import { accountId, nextRevision, type Owner } from "@everyfield/contracts/common";
 import { allows, deletionMachine, fromStates, holds } from "@everyfield/contracts/machines";
 import * as q from "@everyfield/contracts/settings";
 import * as n from "@everyfield/contracts/settings/native";
@@ -13,6 +13,7 @@ import { lock as lockSeats } from "../identity/invitation-core.ts";
 import { deletionProofDigest, MintedProof } from "../proofs.ts";
 import { executeWrites, gatedTransaction } from "../operations/writes.ts";
 import {
+	actor,
 	appendEvent,
 	begin,
 	deny,
@@ -23,6 +24,7 @@ import {
 	plantAdmin,
 	reply,
 	revision,
+	sameOwner,
 	self,
 	type Tx,
 } from "./core.ts";
@@ -55,6 +57,7 @@ export type DeletionSubject = z.infer<typeof n.deletionSubject>;
 export type DeletionRequest = { subject: DeletionSubject; requestId: string; revision: string };
 export type WorkspaceDeletionNotice = {
 	kind: "requested" | "cancelled";
+	workspace: "plant" | "organization";
 	plant: { name: string; timeZone: string };
 	requestId: string;
 	requester: { accountId: string; name: string };
@@ -76,19 +79,29 @@ const audience = z.object({
 async function seated(
 	tx: Tx,
 	kind: WorkspaceDeletionNotice["kind"],
-	w: { plant_id: string | null; request_id: string | null; requester_id: string | null; cancel_until: Date | null },
+	w: {
+		kind: DeletionSubject["kind"];
+		opaque_subject_id: string;
+		request_id: string | null;
+		requester_id: string | null;
+		cancel_until: Date | null;
+	},
 ): Promise<WorkspaceDeletionNotice> {
+	if (w.kind === "account") deny("unavailable");
+	const root = w.kind === "plant" ? sql`plant` : sql`organization`;
+	const held = w.kind === "plant" ? sql`s.plant_id` : sql`s.organization_id`;
 	const read = await tx.execute(
 		sql`SELECT DISTINCT ON (s.account_id) s.account_id, c.email, a.personal_timezone, p.name AS plant_name, p.timezone AS plant_timezone,
  (SELECT i.display_name FROM seat_identity(${w.requester_id}::uuid) i) AS requester_name
- FROM seat s JOIN account a ON a.id=s.account_id JOIN plant p ON p.id=s.plant_id CROSS JOIN LATERAL access_account_contact(s.account_id) c
- WHERE s.plant_id=${w.plant_id}::uuid AND s.ended_at IS NULL ORDER BY s.account_id`,
+ FROM seat s JOIN account a ON a.id=s.account_id JOIN ${root} p ON p.id=${held} CROSS JOIN LATERAL access_account_contact(s.account_id) c
+ WHERE ${held}=${w.opaque_subject_id}::uuid AND s.ended_at IS NULL ORDER BY s.account_id`,
 	);
 	const rows = read.rows.map((r) => audience.parse(r));
 	const first = rows[0];
 	if (!first || !w.request_id || !w.requester_id || !w.cancel_until) deny("unavailable");
 	return {
 		kind,
+		workspace: w.kind,
 		plant: { name: first.plant_name, timeZone: first.plant_timezone },
 		requestId: w.request_id,
 		requester: { accountId: w.requester_id, name: first.requester_name ?? "The Owner" },
@@ -111,14 +124,10 @@ function status(w: typeof t.lifecycle_witness.$inferSelect): n.DeletionStatus {
 	});
 }
 async function lockedWitness(tx: Tx, subject: DeletionSubject) {
-	const root =
-		subject.kind === "account"
-			? tx
-					.$with("purge_root")
-					.as(tx.select({ id: t.account.id }).from(t.account).where(eq(t.account.id, subject.id)).for("update"))
-			: tx
-					.$with("purge_root")
-					.as(tx.select({ id: t.plant.id }).from(t.plant).where(eq(t.plant.id, subject.id)).for("update"));
+	const table = subject.kind === "account" ? t.account : subject.kind === "plant" ? t.plant : t.organization;
+	const root = tx
+		.$with("purge_root")
+		.as(tx.select({ id: table.id }).from(table).where(eq(table.id, subject.id)).for("update"));
 	const witness = tx.$with("purge_witness").as(
 		tx
 			.select(getTableColumns(t.lifecycle_witness))
@@ -158,11 +167,12 @@ async function proven(tx: Tx, handle: string, subject: DeletionSubject) {
 				.innerJoin(proof, eq(t.account.id, proof.account_id))
 				.for("update", { of: t.account }),
 		);
+	const table = subject.kind === "organization" ? t.organization : t.plant;
 	const root = tx.$with("restricted_root").as(
 		tx
-			.select({ id: t.plant.id })
-			.from(t.plant)
-			.where(and(sql`${subject.kind}='plant'`, eq(t.plant.id, subject.id), sql`EXISTS(SELECT FROM ${account})`))
+			.select({ id: table.id })
+			.from(table)
+			.where(and(sql`${subject.kind}<>'account'`, eq(table.id, subject.id), sql`EXISTS(SELECT FROM ${account})`))
 			.for("update"),
 	);
 	const witness = tx.$with("restricted_witness").as(
@@ -173,7 +183,7 @@ async function proven(tx: Tx, handle: string, subject: DeletionSubject) {
 				and(
 					eq(t.lifecycle_witness.kind, subject.kind),
 					eq(t.lifecycle_witness.opaque_subject_id, subject.id),
-					sql`EXISTS(SELECT FROM ${account}) AND (${subject.kind}<>'plant' OR EXISTS(SELECT FROM ${root}))`,
+					sql`EXISTS(SELECT FROM ${account}) AND (${subject.kind}='account' OR EXISTS(SELECT FROM ${root}))`,
 				),
 			)
 			.for("update"),
@@ -186,8 +196,8 @@ async function proven(tx: Tx, handle: string, subject: DeletionSubject) {
 			.from(t.seat)
 			.where(
 				and(
-					sql`${subject.kind}='plant'`,
-					eq(t.seat.plant_id, subject.id),
+					sql`${subject.kind}<>'account'`,
+					subject.kind === "organization" ? eq(t.seat.organization_id, subject.id) : eq(t.seat.plant_id, subject.id),
 					eq(t.seat.role, "owner"),
 					isNull(t.seat.ended_at),
 					sql`${t.seat.account_id}=(SELECT ${p.account_id} FROM ${proof} JOIN ${witness} ON ${w.requester_opaque_id}=${p.account_id})`,
@@ -205,7 +215,7 @@ async function proven(tx: Tx, handle: string, subject: DeletionSubject) {
 }
 async function restricted(tx: Tx, ctx: n.RestrictedDeletionContext, subject: DeletionSubject, requestId: string) {
 	if (ctx.kind !== "restricted_deletion") deny("unavailable");
-	if (subject.kind === "plant") await lockSeats(tx, "workspace-seats/" + subject.id);
+	if (subject.kind !== "account") await lockSeats(tx, "workspace-seats/" + subject.id);
 	const row = await proven(tx, ctx.handle, subject);
 	if (!row) deny("proof_invalid");
 	const { proof, witness: w, seat, at: clock } = row;
@@ -227,31 +237,54 @@ async function restricted(tx: Tx, ctx: n.RestrictedDeletionContext, subject: Del
 	return { w, clock };
 }
 export function deletionOperations(effects: DeletionEffects): DeletionProducer<Tx> {
-	async function request(tx: Tx, ctx: SettingsContext, raw: unknown, kind: "account" | "plant") {
+	async function request(
+		tx: Tx,
+		ctx: SettingsContext,
+		raw: unknown,
+		kind: "account" | "plant" | "organization" | "signup",
+	) {
 		const plantRequest = kind === "plant" ? parse(q.requestWorkspaceDeletion, raw) : null;
-		const v = plantRequest ?? parse(q.requestAccountDeletion, raw);
-		const workspace = plantRequest?.input.plant ?? null;
-		const a = workspace ? await plantAdmin(tx, ctx, workspace, "command") : await self(tx, ctx);
-		const subject: DeletionSubject = workspace ?? { kind: "account", id: accountId.parse(a.account.id) };
-		if (subject.kind === "plant" && (a.identity.context.kind !== "seat" || a.identity.context.role !== "owner"))
+		const organizationRequest = kind === "organization" ? parse(q.requestOrganizationDeletion, raw) : null;
+		const v = plantRequest ?? organizationRequest ?? parse(q.requestAccountDeletion, raw);
+		const workspace = plantRequest?.input.plant ?? organizationRequest?.input.organization ?? null;
+		const a =
+			workspace?.kind === "plant"
+				? await plantAdmin(tx, ctx, workspace, "command")
+				: workspace
+					? await organizationOwner(tx, ctx, workspace)
+					: kind === "signup"
+						? await signup(tx, ctx)
+						: await self(tx, ctx);
+		const subject: DeletionSubject =
+			workspace?.kind === "organization"
+				? { kind: "organization", id: workspace.id }
+				: (workspace ?? { kind: "account", id: accountId.parse(a.account.id) });
+		if (subject.kind !== "account" && (a.identity.context.kind !== "seat" || a.identity.context.role !== "owner"))
 			deny("unavailable");
-		const event = subject.kind === "account" ? "account.requestDeletion" : "churches.requestWorkspaceDeletion";
+		const event = EVENTS[subject.kind].request;
 		const c = await begin(tx, ctx, a.account.id, event, v);
 		if (c.kind === "replay") return requestRecord.parse(c.value).deletion;
 		const blocked =
 			subject.kind === "account"
-				? sql`EXISTS(SELECT FROM seat s WHERE s.account_id=${a.account.id}::uuid AND s.role='owner' AND s.ended_at IS NULL AND (s.organization_id IS NOT NULL OR NOT EXISTS(SELECT FROM lifecycle_witness h WHERE h.kind='plant' AND h.opaque_subject_id=s.plant_id AND h.state IN ('pending_deletion','purging','purged'))))`
+				? sql`EXISTS(SELECT FROM seat s WHERE s.account_id=${a.account.id}::uuid AND s.role='owner' AND s.ended_at IS NULL AND NOT EXISTS(SELECT FROM lifecycle_witness h WHERE h.kind IN ('plant','organization') AND h.opaque_subject_id=coalesce(s.plant_id,s.organization_id) AND h.state IN ('pending_deletion','purging','purged')))`
 				: sql`false`;
 		const plant =
-			subject.kind === "plant" ? sql`WITH r AS (SELECT id FROM plant WHERE id=${subject.id}::uuid FOR UPDATE) ` : sql``;
-		const rooted = subject.kind === "plant" ? sql`EXISTS(SELECT FROM r)` : sql`true`;
+			subject.kind === "account"
+				? sql``
+				: sql`WITH r AS (SELECT id FROM ${subject.kind === "plant" ? sql`plant` : sql`organization`} WHERE id=${subject.id}::uuid FOR UPDATE) `;
+		const rooted = subject.kind === "account" ? sql`true` : sql`EXISTS(SELECT FROM r)`;
 		const read = await tx.execute(
 			sql`${plant}SELECT ${rooted} AS rooted, ${blocked} AS blocked, (SELECT to_jsonb(w) FROM (SELECT id,state,request_revision,witness_checkpoint FROM lifecycle_witness WHERE kind=${subject.kind} AND opaque_subject_id=${subject.id}::uuid AND ${rooted} FOR UPDATE) w) AS witness`,
 		);
 		const found = currentWitness.parse(read.rows[0]);
 		if (!found.rooted) deny("unavailable");
 		if (found.blocked) deny("manual_owner_exception_required");
-		const current = subject.kind === "account" ? a.account.revision : a.plant?.revision;
+		const current =
+			subject.kind === "account"
+				? a.account.revision
+				: subject.kind === "plant"
+					? a.plant?.revision
+					: a.organization?.revision;
 		if (current === undefined) deny("unavailable");
 		revision(v.expectedRevision, current);
 		const old = found.witness;
@@ -265,6 +298,7 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 			opaque_subject_id: subject.id,
 			account_id: subject.kind === "account" ? subject.id : null,
 			plant_id: subject.kind === "plant" ? subject.id : null,
+			organization_id: subject.kind === "organization" ? subject.id : null,
 			request_id: requestId,
 			requester_id: a.account.id,
 			requester_opaque_id: a.account.id,
@@ -295,7 +329,7 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 					.returning();
 		if (!w) deny("conflict");
 		await tx.execute(sql`SELECT settings_suspend_subject(${w.id}::uuid,${requestId}::uuid)`);
-		if (subject.kind === "plant") await effects.workspaceNotice(tx, await seated(tx, "requested", w), c.writes);
+		if (subject.kind !== "account") await effects.workspaceNotice(tx, await seated(tx, "requested", w), c.writes);
 		c.writes.push(
 			effects.queue(tx, {
 				subject,
@@ -305,29 +339,25 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 				eligibleAt: cancelUntil.toISOString(),
 			}),
 		);
-		await appendEvent(
-			tx,
-			c,
-			subject.id,
-			"hide",
-			subject.kind === "account" ? "account.deletion_requested" : "plant.deletion_requested",
-			v.expectedRevision,
-			v.expectedRevision,
-		);
+		await appendEvent(tx, c, subject.id, "hide", EVENTS[subject.kind].audit, v.expectedRevision, v.expectedRevision);
 		const result = await finish(tx, c, requestRecord, () => ({ deletion: status(w) }));
 		return result.deletion;
 	}
-	async function cancel(tx: Tx, ctx: n.RestrictedDeletionContext, raw: unknown, kind: "account" | "plant") {
+	async function cancel(tx: Tx, ctx: n.RestrictedDeletionContext, raw: unknown, kind: DeletionSubject["kind"]) {
 		const v =
-			kind === "account" ? parse(n.cancelAccountDeletionRequest, raw) : parse(n.cancelWorkspaceDeletionRequest, raw);
+			kind === "account"
+				? parse(n.cancelAccountDeletionRequest, raw)
+				: kind === "plant"
+					? parse(n.cancelWorkspaceDeletionRequest, raw)
+					: parse(n.cancelOrganizationDeletionRequest, raw);
 		const { w, clock } = await restricted(tx, ctx, v.input.subject, v.input.requestId);
 		revision(v.expectedRevision, w.request_revision);
-		const event = kind === "account" ? "account.cancelDeletion" : "churches.cancelWorkspaceDeletion";
+		const event = EVENTS[kind].cancel;
 		const witnessed = { kind, beforeDeadline: w.cancel_until !== null && clock < w.cancel_until };
 		if (holds(deletionMachine, event, w.state, witnessed)) return status(w);
 		if (!allows(deletionMachine, event, w.state, "cancelled", witnessed)) deny("deadline_passed");
 		const writes: SQLWrapper[] = [];
-		if (kind === "plant") await effects.workspaceNotice(tx, await seated(tx, "cancelled", w), writes);
+		if (kind !== "account") await effects.workspaceNotice(tx, await seated(tx, "cancelled", w), writes);
 		await executeWrites(tx, [
 			tx
 				.update(t.lifecycle_witness)
@@ -362,6 +392,7 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 	}
 	return {
 		requestAccountDeletion: (tx, ctx, v) => reply(tx, (s) => request(s, ctx, v, "account")),
+		requestSignupDeletion: (tx, ctx, v) => reply(tx, (s) => request(s, ctx, v, "signup")),
 		requestWorkspaceDeletion: (tx, ctx, v) => reply(tx, (s) => request(s, ctx, v, "plant")),
 		getAccountDeletionStatus: (tx, ctx, raw) =>
 			reply(tx, async (s) => {
@@ -375,13 +406,57 @@ export function deletionOperations(effects: DeletionEffects): DeletionProducer<T
 			}),
 		cancelAccountDeletion: (tx, ctx, v) => reply(tx, (s) => cancel(s, ctx, v, "account")),
 		cancelWorkspaceDeletion: (tx, ctx, v) => reply(tx, (s) => cancel(s, ctx, v, "plant")),
+		requestOrganizationDeletion: (tx, ctx, v) => reply(tx, (s) => request(s, ctx, v, "organization")),
+		getOrganizationDeletionStatus: (tx, ctx, raw) =>
+			reply(tx, async (s) => {
+				const v = parse(n.getOrganizationDeletionStatusRequest, raw);
+				return status((await restricted(s, ctx, v.subject, v.requestId)).w);
+			}),
+		cancelOrganizationDeletion: (tx, ctx, v) => reply(tx, (s) => cancel(s, ctx, v, "organization")),
 	};
+}
+const EVENTS = {
+	account: {
+		request: "account.requestDeletion",
+		cancel: "account.cancelDeletion",
+		audit: "account.deletion_requested",
+	},
+	plant: {
+		request: "churches.requestWorkspaceDeletion",
+		cancel: "churches.cancelWorkspaceDeletion",
+		audit: "plant.deletion_requested",
+	},
+	organization: {
+		request: "organizations.requestDeletion",
+		cancel: "organizations.cancelDeletion",
+		audit: "organization.deletion_requested",
+	},
+} as const;
+async function organizationOwner(tx: Tx, ctx: SettingsContext, organization: Owner) {
+	const a = await actor(tx, ctx, "command");
+	if (!sameOwner(ctx.selected, organization) || !a.organization) deny("unavailable");
+	return a;
+}
+async function signup(tx: Tx, ctx: SettingsContext) {
+	if (ctx.selected.kind !== "account") deny("unavailable");
+	const [account] = await tx
+		.select()
+		.from(t.account)
+		.where(
+			and(
+				eq(t.account.id, ctx.selected.id),
+				sql`${t.account.id}=(SELECT i.account_id FROM access_session(${ctx.session}::uuid) i WHERE i.registration_state='pending_domain')`,
+			),
+		)
+		.for("update");
+	if (!account) deny("unavailable");
+	return { account, identity: { context: { kind: "account" as const } }, plant: null, organization: null };
 }
 async function mintable(tx: Tx, account: SQL, subject: { kind: DeletionSubject["kind"]; id: SQL }) {
 	const read = await tx.execute(
 		sql`WITH a AS (SELECT id FROM account WHERE ${account} FOR UPDATE),
- r AS (SELECT id FROM plant WHERE ${subject.kind}='plant' AND id=${subject.id} AND EXISTS(SELECT FROM a) FOR UPDATE),
- w AS (SELECT id,request_id,request_revision,requester_opaque_id FROM lifecycle_witness WHERE kind=${subject.kind} AND opaque_subject_id=${subject.id} AND EXISTS(SELECT FROM a) AND (${subject.kind}<>'plant' OR EXISTS(SELECT FROM r)) FOR UPDATE)
+ r AS (SELECT id FROM ${subject.kind === "organization" ? sql`organization` : sql`plant`} WHERE ${subject.kind}<>'account' AND id=${subject.id} AND EXISTS(SELECT FROM a) FOR UPDATE),
+ w AS (SELECT id,request_id,request_revision,requester_opaque_id FROM lifecycle_witness WHERE kind=${subject.kind} AND opaque_subject_id=${subject.id} AND EXISTS(SELECT FROM a) AND (${subject.kind}='account' OR EXISTS(SELECT FROM r)) FOR UPDATE)
  SELECT (SELECT id FROM a) AS account, (SELECT to_jsonb(w) FROM w) AS witness, clock_timestamp() AS at`,
 	);
 	return mintRow.parse(read.rows[0]);
@@ -416,7 +491,7 @@ export async function issueRestrictedDeletionSession(
 	prove: () => Promise<{ accountId: string; provenAt: Date }>,
 ) {
 	const proof = await prove();
-	if (input.subject.kind === "plant") await lockSeats(tx, "workspace-seats/" + input.subject.id);
+	if (input.subject.kind !== "account") await lockSeats(tx, "workspace-seats/" + input.subject.id);
 	const id = accountId.parse(proof.accountId),
 		subject = input.subject;
 	const { witness: w, at } = await mintable(tx, sql`id=${id}::uuid`, {
