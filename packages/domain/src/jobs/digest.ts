@@ -152,7 +152,7 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 					recipient,
 					asOf,
 					through: period.next,
-					since: period.start,
+					released: period.released,
 				}).then((d) => ({
 					...d,
 					text: renderPlanterDigest({ ...period, ...d }),
