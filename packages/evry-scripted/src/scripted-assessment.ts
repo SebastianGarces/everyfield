@@ -32,7 +32,7 @@ function lines(input: c.ModelInput): Line[] {
 			topic: "committedAdults",
 			state: "neutral",
 			title: "Committed adults on record",
-			body: `Your records show ${v("committedAdults.count")} committed adults.`,
+			body: `Your records show ${v("committedAdults.count")} committed adults. Recording each new commitment card keeps this count current.`,
 			facts: ["committedAdults.count"],
 		});
 	else

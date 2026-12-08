@@ -397,7 +397,10 @@ test("the scripted drafter past Phase 1 writes the committed-adult count with no
 	const adults = [scriptedDraft(modelInput(shortOf12, 4))].flatMap((d) => [d.focus, ...d.supporting, ...d.positives]);
 	assert.ok(
 		adults.some(
-			(p) => p.body === "Your records show 12 committed adults." && p.citations.join() === "committedAdults.count",
+			(p) =>
+				p.body ===
+					"Your records show 12 committed adults. Recording each new commitment card keeps this count current." &&
+				p.citations.join() === "committedAdults.count",
 		),
 	);
 });
