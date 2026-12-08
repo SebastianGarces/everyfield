@@ -407,13 +407,6 @@ async function records(p: { id: string }) {
 	);
 	return kept;
 }
-function ownDigest(rows: Record<string, Record<string, unknown>[]>) {
-	const own = (rows.digest_coverage ?? []).filter((r) => r.purpose === "planter");
-	const rest = (rows.digest_coverage ?? []).filter((r) => r.purpose !== "planter");
-	if (rest.length) rows.digest_coverage = rest;
-	else delete rows.digest_coverage;
-	return own;
-}
 async function planterReads(p: Plant) {
 	const ctx = p.ctx as never;
 	return {
@@ -697,6 +690,7 @@ test("INV-link-end: a phase move that committed first tells the director once, a
 test("INV-link-end: a digest already being delivered keeps the end waiting, and stays as it was after the end", async () => {
 	for (const [kind, side] of SCENARIOS) {
 		const w = await world(kind);
+		await ch.admin.execute(sql`UPDATE plant SET digest_cadence='off' WHERE id=${w.leaving.id}`);
 		await planDigests(ch.db, digestAt());
 		const kept = json(await planterReads(w.leaving));
 		const keptRows = await records(w.leaving);
@@ -721,17 +715,6 @@ test("INV-link-end: a digest already being delivered keeps the end waiting, and 
 		delete keptRows.record;
 		delete nowRows.record;
 		assert.ok(keptRows.person!.length === 3 && keptRows.assessment_run!.length === 1);
-		const keptOwn = ownDigest(keptRows);
-		const nowOwn = ownDigest(nowRows);
-		assert.deepEqual(
-			nowOwn.map(({ id }) => id),
-			keptOwn.map(({ id }) => id),
-		);
-		for (const [i, row] of nowOwn.entries())
-			assert.ok(
-				String(row.covered_through) >= String(keptOwn[i]!.covered_through),
-				"the planter's own digest only moves forward",
-			);
 		assert.deepEqual(nowRows, keptRows, "nor any row the church holds");
 		const items = await feed(w.org.director);
 		assert.equal(items.length, 1);

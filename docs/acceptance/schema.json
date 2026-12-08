@@ -4870,7 +4870,7 @@
           "org_survives": true,
           "copy_expires_at": "2026-11-19T12:00:00Z",
           "expiry_reset": false,
-          "public_org_delete_registered": false
+          "org_deletion_registered": false
         },
         "event": null
       }

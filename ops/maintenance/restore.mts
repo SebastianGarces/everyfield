@@ -55,7 +55,7 @@ const access = Object.fromEntries(Object.keys(ACCESS).map((t) => [t, z.array(z.l
 const count = z.union([z.number().int().nonnegative(), z.string().regex(/^\d+$/)]).transform(BigInt);
 const witness = z.looseObject({
 	id: z.uuid(),
-	kind: z.enum(["account", "plant"]),
+	kind: z.enum(["account", "plant", "organization"]),
 	opaque_subject_id: z.uuid(),
 	state: z.enum(deletionMachine.states),
 	request_id: z.uuid().nullable(),

@@ -1,14 +1,14 @@
 "use client";
 
 import { Checkbox, Field, Input, Radio, RadioGroup, SegmentedControl, Select, Textarea } from "@everyfield/ui/controls";
-import { cn, useViewerNow, useViewerZone } from "@everyfield/ui/foundations";
-import { localInputAt } from "../../components/time.ts";
+import { cn, useViewerNow } from "@everyfield/ui/foundations";
+import { useChurchZone } from "../../components/church-zone.ts";
+import { localInputAt, zonedFieldLabel } from "../../components/time.ts";
 import { useId } from "react";
 import {
 	CHANNEL_LABEL,
 	CHANNELS,
 	contactRange,
-	localInputOf,
 	NOTES_MAX,
 	OUTCOME_HINT,
 	OUTCOME_LABEL,
@@ -143,10 +143,9 @@ function WhenField({
 }) {
 	const error = useId();
 	const now = useViewerNow();
-	const zone = useViewerZone();
-	const latest = now === null || zone === null ? undefined : localInputAt(now, zone);
-	const earliest =
-		now === null || zone === null ? undefined : localInputAt(contactRange(new Date(now)).from.getTime(), zone);
+	const zone = useChurchZone();
+	const latest = now === null ? undefined : localInputAt(now, zone);
+	const earliest = now === null ? undefined : localInputAt(contactRange(new Date(now), zone).from.getTime(), zone);
 	return (
 		<div className="flex flex-col gap-1.5">
 			<span aria-hidden="true" className="text-sm font-medium text-ink-2">
@@ -167,7 +166,7 @@ function WhenField({
 						onDraft({
 							...draft,
 							when,
-							at: when === "earlier" && !draft.at ? (latest ?? localInputOf(new Date())) : draft.at,
+							at: when === "earlier" && !draft.at ? (latest ?? "") : draft.at,
 						})
 					}
 					options={[
@@ -188,7 +187,7 @@ function WhenField({
 				) : null}
 			</div>
 			{draft.when === "earlier" ? (
-				<Field label="Date and time" error={errors.at} className="mt-2">
+				<Field label={zonedFieldLabel("Date and time", zone, now)} error={errors.at} className="mt-2">
 					<Input
 						type="datetime-local"
 						value={draft.at}

@@ -739,7 +739,7 @@ export const MAIL_PASSES = {
 	mail: ["invitation/", "invitation-accepted/"],
 	identity: ["password_reset/", "email_verification/"],
 	organization: ["relationship/"],
-	settings: ["email-change/", "security/", "workspace-deletion/"],
+	settings: ["email-change/", "security/", "workspace-deletion/", "organization-deletion/"],
 	onboarding: ["onboarding/", "association/"],
 	notice: ["notice/"],
 	digest: ["digest/"],

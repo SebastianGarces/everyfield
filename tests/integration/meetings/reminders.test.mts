@@ -95,7 +95,7 @@ const removeGuest = async (meetingId: string, personId: string) =>
 		await w.change(guestsWriter.removeGuest, (await w.guestOf(meetingId, personId)).revision, { meetingId, personId }),
 	);
 
-test("AC:B03-012 reminders seven, three and one civil days before a March 10 09:00 Chicago meeting cross the clock change once, and a zone edit leaves the meeting's instant", async () => {
+test("AC:B03-012 reminders seven, three and one civil days before a March 10 09:00 Chicago meeting cross the clock change once, and a zone edit keeps the meeting's instant in the new zone", async () => {
 	const m = await spring.schedule({ type: "orientation", date: "2026-03-10", time: "09:00" });
 	assert.deepEqual([m.startsAt, m.zone], ["2026-03-10T14:00:00.000Z", "America/Chicago"]);
 	const INSTANTS = [
@@ -140,11 +140,12 @@ test("AC:B03-012 reminders seven, three and one civil days before a March 10 09:
 	};
 	const edited = await spring.changes(() => gatedTransaction(spring.db, (tx) => zones.setPlantTimezone(tx, ctx, set)));
 	assert.equal(ok(edited.value).status, "changed");
-	assert.equal(edited.tables.includes("meeting"), false, "no meeting row is rewritten");
+	assert.deepEqual(preview.kept, [{ id: m.id, kind: "meeting", at: "2026-03-10T14:00:00.000Z" }]);
 	const shown = await spring.meetingOf(m.id, "member");
 	assert.deepEqual(
 		[shown.startsAt, shown.localDate, shown.localTime, shown.zone],
-		["2026-03-10T14:00:00.000Z", "2026-03-10", "09:00", "America/Chicago"],
+		["2026-03-10T14:00:00.000Z", "2026-03-10", "10:00", "America/New_York"],
+		"the meeting keeps its moment and reads in the church's new zone",
 	);
 	assert.deepEqual([await reminders(), await planned()], [INSTANTS, INSTANTS]);
 	const fresh = await spring.schedule({ type: "orientation", date: "2026-03-10", time: "09:00" });

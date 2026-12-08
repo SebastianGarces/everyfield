@@ -65,7 +65,7 @@
 						"tests": [
 							{
 								"file": "tests/integration/identity/identity.test.mts",
-								"name": "AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session"
+								"name": "AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session but is sent to its deletion status"
 							}
 						],
 						"cases": ["TARGET-IDN-001"],
