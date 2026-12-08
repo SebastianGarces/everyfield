@@ -27,7 +27,17 @@ export type ChartNode = Pick<ListedTeam, "id" | "name" | "icon" | "templateKey" 
 	parentId: ListedTeam["id"] | null;
 };
 export type HistoryEntry = z.infer<typeof c.historyEntry>;
-export type TeamPast = { entries: HistoryEntry[]; assignments: z.infer<typeof c.endedAssignment>[] };
+export type TeamPast = {
+	entries: HistoryEntry[];
+	assignments: z.infer<typeof c.endedAssignment>[];
+	changes: z.infer<typeof c.programChange>[];
+};
+export const PROGRAM_CHANGE: Record<TeamPast["changes"][number]["kind"], string> = {
+	added: "Program added",
+	corrected: "Program corrected",
+	required_list: "Required list changed",
+	retired: "Program retired",
+};
 export type Catalog = z.infer<typeof c.catalogPage>;
 export type TeamState = Team["state"];
 
