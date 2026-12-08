@@ -583,6 +583,185 @@ test("AC:TARGET-TSK-010 Later hides a step until 14 days pass or the next phase 
 	assert.equal(counted[0]!.n, 2, "a returning step is not released again");
 });
 
+const family = (w: Workspace, taskId: string) =>
+	rows<{ id: string; deleted_at: Date | null; step_key: string | null }>(
+		sql`SELECT id::text, deleted_at, step_key FROM task WHERE plant_id=${w.id} AND (id=${taskId} OR parent_id=${taskId})
+		ORDER BY parent_id NULLS FIRST, created_at`,
+	);
+const stepTask = async (w: Workspace, stepKey: string) =>
+	(
+		await rows<{ id: string; revision: string }>(
+			sql`SELECT id::text, revision::text FROM task WHERE plant_id=${w.id} AND step_key=${stepKey} AND parent_id IS NULL`,
+		)
+	)[0]!;
+const releaseState = async (w: Workspace) => {
+	const told = await notices(w);
+	return {
+		notices: told,
+		steps: await rows(
+			sql`SELECT step_key, release_number, released_at FROM up_next_step WHERE plant_id=${w.id} ORDER BY step_key`,
+		),
+		plant: await rows(sql`SELECT releases, notified FROM up_next_plant WHERE plant_id=${w.id}`),
+	};
+};
+
+test("AC:TARGET-TSK-010 INV-idempotency Undo on Add removes the untouched task and its subtasks and puts the step back for every Owner and Admin, once", async () => {
+	const c = await church(4);
+	await release(c.w);
+	const [a] = await shown(c.owner);
+	assert.ok((STEPS.byKey.get(a!)!.subtasks?.length ?? 0) > 0, "the first step brings subtasks");
+	const { GLOBAL, revision } = await wikiRelease();
+	await revision(a!, GLOBAL, "Plan the promotion budget");
+	const before = ok(await upNext(c.owner)).steps.find((s) => s.key === a);
+	const releasedBefore = await releaseState(c.w);
+	const added = ok(await answer(c.owner, a!, "add"));
+	assert.ok(!(await shown(c.admin)).includes(a!));
+	refused(await answer(c.member, a!, "restore"), "unavailable");
+	assert.ok(
+		(await family(c.w, added.task!.id)).every((t) => t.deleted_at === null),
+		"a Member's Undo changes nothing",
+	);
+	const key = randomUUID();
+	const undone = ok(await answer(c.owner, a!, "restore", key));
+	assert.deepEqual(ok(await answer(c.owner, a!, "restore", key)), undone, "a replay returns the same answer");
+	refused(await answer(c.admin, a!, "restore"), "conflict");
+	const gone = await family(c.w, added.task!.id);
+	assert.ok(
+		gone.length > 1 && gone.every((t) => t.deleted_at !== null && t.step_key === null),
+		"task and subtasks leave",
+	);
+	for (const who of [c.owner, c.admin])
+		assert.deepEqual(
+			ok(await upNext(who)).steps.filter((s) => s.key === a),
+			[before],
+			"the step is back with its title, reason and source",
+		);
+	assert.deepEqual(await releaseState(c.w), releasedBefore, "Undo uses no release slot and sends no notice");
+	const audit = await rows<{ action: string; kind: string; subject_type: string; subject_id: string }>(
+		sql`SELECT action, kind, subject_type, subject_id::text FROM audit_event WHERE tenant_id=${c.w.id}
+		AND command_id=(SELECT command_id FROM audit_event WHERE id=${undone.receiptId})`,
+	);
+	assert.deepEqual(
+		audit.map((e) => [e.subject_type, e.kind]).sort(),
+		[["up_next_step", "edit"], ...gone.map(() => ["task", "remove"])].sort(),
+		"the removal is audited per task, with one Up next answer change",
+	);
+	const again = ok(await answer(c.admin, a!, "add"));
+	assert.notEqual(again.task!.id, added.task!.id);
+	const open = await rows<{ n: number }>(
+		sql`SELECT count(*)::int n FROM task WHERE plant_id=${c.w.id} AND step_key=${a!} AND deleted_at IS NULL`,
+	);
+	assert.equal(open[0]!.n, 1, "Add after Undo makes one fresh task");
+});
+
+test("AC:TARGET-TSK-010 an undone step can be set aside or declined again, and one added from saved for later goes back there", async () => {
+	const c = await church(1);
+	await release(c.w);
+	const [a, b] = await shown(c.owner);
+	ok(await answer(c.owner, a!, "later"));
+	ok(await answer(c.owner, a!, "add"));
+	assert.equal(ok(await upNext(c.owner)).later, 0);
+	ok(await answer(c.owner, a!, "restore"));
+	const view = ok(await upNext(c.owner));
+	assert.deepEqual(
+		[view.steps.map((s) => s.key).includes(a!), view.later, view.saved.map((s) => [s.key, s.reason])],
+		[false, 1, [[a!, STEPS.byKey.get(a!)!.reason]]],
+		"the step is saved for later again, not in the visible list",
+	);
+	ok(await answer(c.owner, b!, "add"));
+	ok(await answer(c.owner, b!, "restore"));
+	ok(await answer(c.owner, b!, "decline"));
+	assert.ok(!(await shown(c.owner)).includes(b!), "Not for us works on an undone step");
+});
+
+test("AC:TARGET-TSK-010 Undo after the task changed in Tasks changes nothing: the task stays and the step stays out of Up next", async () => {
+	const c = await church(4);
+	await release(c.w);
+	const changes: [string, (task: { id: string; revision: string }) => Promise<unknown>][] = [
+		[
+			"edited",
+			(t) =>
+				write(c.owner, "edit", {
+					requestKey: randomUUID(),
+					expectedRevision: t.revision,
+					input: { taskId: t.id, patch: { title: "Our own title" } },
+				}),
+		],
+		[
+			"started",
+			(t) =>
+				write(c.owner, "changeStatus", {
+					requestKey: randomUUID(),
+					expectedRevision: t.revision,
+					input: { taskId: t.id, status: "in_progress" },
+				}),
+		],
+		[
+			"completed",
+			(t) =>
+				write(c.owner, "complete", { requestKey: randomUUID(), expectedRevision: t.revision, input: { taskId: t.id } }),
+		],
+		[
+			"waived",
+			(t) =>
+				write(c.owner, "waive", {
+					requestKey: randomUUID(),
+					expectedRevision: t.revision,
+					input: { taskId: t.id, reason: null },
+				}),
+		],
+		[
+			"reassigned",
+			(t) =>
+				write(c.owner, "edit", {
+					requestKey: randomUUID(),
+					expectedRevision: t.revision,
+					input: { taskId: t.id, patch: { assigneeIds: [c.admin.id] } },
+				}),
+		],
+		[
+			"deleted",
+			(t) =>
+				write(c.owner, "delete", { requestKey: randomUUID(), expectedRevision: t.revision, input: { taskId: t.id } }),
+		],
+		[
+			"a subtask ticked",
+			async (t) => {
+				const [k] = await rows<{ id: string; revision: string }>(
+					sql`SELECT id::text, revision::text FROM task WHERE parent_id=${t.id} ORDER BY created_at LIMIT 1`,
+				);
+				return write(c.owner, "setSubtaskCompletion", {
+					requestKey: randomUUID(),
+					expectedRevision: k!.revision,
+					input: { parentId: t.id, taskId: k!.id, complete: true },
+				});
+			},
+		],
+	];
+	const [a] = await shown(c.owner);
+	ok(await answer(c.owner, a!, "add"));
+	ok(await answer(c.owner, a!, "restore"));
+	assert.ok((await shown(c.owner)).includes(a!), "an untouched task is undone");
+	for (const [kind, change] of changes) {
+		ok(await answer(c.owner, a!, "add"));
+		const task = await stepTask(c.w, a!);
+		ok((await change(task)) as TaskReply<unknown>);
+		const changed = await rows(
+			sql`SELECT * FROM task WHERE plant_id=${c.w.id} AND (id=${task.id} OR parent_id=${task.id})`,
+		);
+		refused(await answer(c.owner, a!, "restore"), "conflict");
+		assert.deepEqual(
+			await rows(sql`SELECT * FROM task WHERE plant_id=${c.w.id} AND (id=${task.id} OR parent_id=${task.id})`),
+			changed,
+			`${kind}: the task stays as it is`,
+		);
+		assert.ok(!(await shown(c.owner)).includes(a!), `${kind}: the step stays out of Up next`);
+		await f.admin
+			.execute(sql`UPDATE task SET step_key=NULL, step_organization_id=NULL, deleted_at=coalesce(deleted_at,clock_timestamp())
+		WHERE plant_id=${c.w.id} AND (id=${task.id} OR parent_id=${task.id})`);
+	}
+});
+
 test("AC:TARGET-TSK-010 every sign Met shows one phase-ready card until it is dismissed, and it returns after a sign changes", async () => {
 	const c = await church(1);
 	const catalog = await readCatalog();
@@ -627,14 +806,21 @@ test("AC:TARGET-TSK-010 the planter digest carries one Up next line for steps re
 	const since = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 	const asOf = new Date(Date.now() + 60_000).toISOString();
 	const through = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-	const before = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, since });
+	const released = { after: new Date(Date.now() - 86_400_000).toISOString(), through: asOf };
+	const before = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, released });
 	assert.equal(before.upNext, null);
 	await release(c.w);
-	const digest = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, since });
+	const digest = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, released });
 	assert.deepEqual(digest.upNext, { count: 3, phaseName: "Pre-launch" });
 	const text = renderPlanterDigest({ start: since, end: through, today: since, ...digest });
 	assert.deepEqual(text.lines, ["Up next: 3 new suggested steps for Pre-launch."]);
-	const member = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.member.id, asOf, through, since });
+	const member = await compilePlanterDigest(f.admin, {
+		plant: c.w.id,
+		recipient: c.member.id,
+		asOf,
+		through,
+		released,
+	});
 	assert.equal(member.live, false, "Members never get a planter digest");
 });
 
@@ -705,7 +891,7 @@ test("AC:TARGET-TSK-010 the lens standings that order Up next are the ones the P
 	const weak: Weak = { attention: ["prayer", "cohesion"], watch: ["cohesion", "training", "vision"] };
 	await assessed(c.w, 1, weak);
 	await release(c.w);
-	const tiles = lensesOf({}, draftOf(weak));
+	const tiles = lensesOf(1, {}, draftOf(weak));
 	const standing = Object.fromEntries(tiles.map((t) => [t.key, t.standing]));
 	assert.deepEqual(
 		[standing.prayer, standing.cohesion, standing.training, standing.vision],

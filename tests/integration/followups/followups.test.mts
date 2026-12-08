@@ -1211,6 +1211,37 @@ test("AC:TARGET-PPL-007 INV-inactivity: a card warns after the church's inactivi
 	assert.deepEqual(await levels(), { recent: "none", quiet: "warning", silent: "none" });
 });
 
+test("AC:TARGET-PPL-007 INV-inactivity: the pipeline's warning levels and shown days follow the church's saved inactivity days", async () => {
+	const c = await church();
+	const quiet = async (name: string, daysAgo: number) => {
+		const id = randomUUID();
+		await f.admin
+			.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,pipeline_position,state,created_at)
+			VALUES(${id},${c.w.id},${c.w.id},${name},'other','attendee','unknown','unknown',0,'live',now()-make_interval(days=>${daysAgo}))`);
+		return id;
+	};
+	const people = { ten: await quiet("Ten days", 10), twenty: await quiet("Twenty days", 20) };
+	const board = async (warningDays: number, alertDays: number) => {
+		await f.admin.execute(
+			sql`UPDATE plant SET warning_days=${warningDays}, alert_days=${alertDays} WHERE id=${c.w.id}`,
+		);
+		const pipeline = ok(
+			await gatedTransaction(f.db, (tx) =>
+				peopleReader.getPipelineData(tx, new PeopleReadContext(c.owner.actor), listPeopleRequest.parse({})),
+			),
+		);
+		const cards = pipeline.groups.flatMap((g) => g.cards);
+		return {
+			shown: pipeline.inactivity,
+			ten: cards.find((k) => k.person.id === people.ten)?.inactivity.level,
+			twenty: cards.find((k) => k.person.id === people.twenty)?.inactivity.level,
+		};
+	};
+	assert.deepEqual(await board(7, 14), { shown: { warningDays: 7, alertDays: 14 }, ten: "warning", twenty: "alert" });
+	assert.deepEqual(await board(12, 30), { shown: { warningDays: 12, alertDays: 30 }, ten: "none", twenty: "warning" });
+	assert.deepEqual(await board(3, 9), { shown: { warningDays: 3, alertDays: 9 }, ten: "alert", twenty: "alert" });
+});
+
 async function assigned(c: Church, personId: string, title: string, assigneeId: string | null) {
 	const id = randomUUID();
 	await f.admin

@@ -24,7 +24,18 @@ import { createRead, useRead } from "../../components/read.tsx";
 import { editMeeting, scheduleMeeting } from "./actions.ts";
 import { listMinistries, listVenues } from "./fetch.ts";
 import { offsetText } from "../../components/dates.ts";
-import { problemText, TYPE_LABEL, TYPES, type Detail, type MeetingType, type Outcome, type Venue } from "./model.ts";
+import {
+	problemText,
+	SUBTYPE_LABEL,
+	SUBTYPES,
+	TYPE_LABEL,
+	TYPES,
+	type Detail,
+	type MeetingSubtype,
+	type MeetingType,
+	type Outcome,
+	type Venue,
+} from "./model.ts";
 import { changesKept, CHOOSE_FIRST, type ConflictField } from "../../components/save/conflict.ts";
 import {
 	DialogNotice,
@@ -42,6 +53,7 @@ type Ministry = { id: string; name: string };
 type Place = { choice: string; name: string; address: string };
 type Draft = {
 	type: MeetingType;
+	subtype: MeetingSubtype;
 	teamId: string;
 	title: string;
 	date: string;
@@ -67,6 +79,7 @@ export function prefetchPlanReads(editing: boolean) {
 function initial(meeting: Detail | undefined, ministry: Ministry | undefined): Draft {
 	return {
 		type: meeting?.type ?? (ministry ? "team_meeting" : "vision_meeting"),
+		subtype: meeting?.subtype ?? "regular",
 		teamId: ministry?.id ?? "",
 		title: meeting?.title ?? "",
 		date: meeting?.localDate ?? "",
@@ -264,7 +277,7 @@ function Form<E extends { problem?: string }>({
 		}
 		const input = {
 			type: draft.type,
-			...(team ? { teamId: draft.teamId } : {}),
+			...(team ? { teamId: draft.teamId, subtype: draft.subtype } : {}),
 			title: blank(draft.title),
 			notes: blank(draft.notes),
 			...when,
@@ -352,6 +365,16 @@ function Form<E extends { problem?: string }>({
 								placeholder="Choose a ministry"
 								onValueChange={(teamId) => set({ teamId })}
 								options={ministryOptions(ministries, ministry)}
+							/>
+						</Field>
+					) : null}
+					{team ? (
+						<Field label="Kind of team meeting">
+							<Select
+								value={draft.subtype}
+								disabled={pending}
+								onValueChange={(subtype) => set({ subtype: subtype as MeetingSubtype })}
+								options={SUBTYPES.map((t) => ({ value: t, label: SUBTYPE_LABEL[t] }))}
 							/>
 						</Field>
 					) : null}

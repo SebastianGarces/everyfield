@@ -36,6 +36,7 @@ export const overviewFrame = z.strictObject({
 	actions: z.array(quickAction),
 	setup: setupGaps,
 	prompts: z.array(promptKey),
+	notSentInvitations: z.int().min(0),
 });
 export type OverviewFrame = z.infer<typeof overviewFrame>;
 

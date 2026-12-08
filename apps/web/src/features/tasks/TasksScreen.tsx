@@ -430,7 +430,9 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 		const when = dueText(next.due, year);
 		toast({
 			tone: "success",
-			message: when ? `Added the next “${next.title}”, due ${when}.` : `Added the next “${next.title}”.`,
+			message: (
+				<Clamped>{when ? `Added the next “${next.title}”, due ${when}.` : `Added the next “${next.title}”.`}</Clamped>
+			),
 			action: { label: "Open it", onSelect: () => open(next.id) },
 		});
 	};
@@ -728,7 +730,12 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 		const what = before ? `Saved “${value.task.title}”.` : `Added “${value.task.title}”.`;
 		toast({
 			tone: "success",
-			message: inView ? what : `${what} It does not match this list’s view or filters, so it is not shown here.`,
+			message: (
+				<>
+					<Clamped>{what}</Clamped>
+					{inView ? null : "It does not match this list’s view or filters, so it is not shown here."}
+				</>
+			),
 			action: inView
 				? undefined
 				: {
@@ -1049,7 +1056,7 @@ function TaskRow({
 					underline="hover"
 					onClick={onOpen}
 					{...intentHandlers(onWarm)}
-					className={cn("text-ink decoration-text-3", settled && "text-text-3 line-through")}
+					className={cn("text-ink decoration-text-3 wrap-anywhere", settled && "text-text-3 line-through")}
 				>
 					{task.title}
 				</TextButton>
@@ -1379,4 +1386,8 @@ function MemberCallout() {
 			</ul>
 		</Card>
 	);
+}
+
+function Clamped({ children }: { children: string }) {
+	return <span className="line-clamp-2 wrap-anywhere">{children}</span>;
 }

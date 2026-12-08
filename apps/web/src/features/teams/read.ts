@@ -21,7 +21,10 @@ export const GET = defineReads(plantSeat, "unavailable", (get) => ({
 		if (past.status !== "ok") return past;
 		const r = outcomeOf(changes);
 		return r.status === "ok"
-			? ({ status: "ok", value: { entries: r.value.entries, assignments: past.value.assignments } } as const)
+			? ({
+					status: "ok",
+					value: { entries: r.value.entries, assignments: past.value.assignments, changes: past.value.changes },
+				} as const)
 			: r;
 	}),
 	catalog: get(z.undefined(), async (v) => outcomeOf(await readCatalog(v))),

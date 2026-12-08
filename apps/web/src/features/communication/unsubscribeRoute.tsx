@@ -9,9 +9,16 @@ export const unsubscribeMetadata: Metadata = {
 	referrer: "no-referrer",
 };
 
+export const churchEmailPreferencesMetadata: Metadata = { ...unsubscribeMetadata, title: "Email preferences" };
+
 export async function UnsubscribePage({ params }: { params: Promise<{ token: string }> }) {
 	const token = (await params).token;
 	return <UnsubscribeScreen token={token} view={await describe(token)} />;
+}
+
+export async function ChurchEmailPreferencesPage({ params }: { params: Promise<{ token: string }> }) {
+	const token = (await params).token;
+	return <UnsubscribeScreen token={token} view={await describe(token)} preferences />;
 }
 
 async function describe(token: string): Promise<UnsubscribeView> {

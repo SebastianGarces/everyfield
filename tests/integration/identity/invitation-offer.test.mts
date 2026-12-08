@@ -26,7 +26,7 @@ test("INV-invitations: a signed-in account is offered only the pending seat invi
 	const s = await f.setup(),
 		i = await f.invitation(s),
 		id = i.result.invitation.invitationId;
-	const offer = await f.invitations.offered(s.recipient.session);
+	const offer = (await f.invitations.offered(s.recipient.session))?.offer;
 	assert.equal(offer?.status, "pending");
 	assert.ok(offer?.status === "pending" && offer.subject.purpose === "seat");
 	assert.equal(offer.invitationId, id);
