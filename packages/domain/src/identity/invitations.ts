@@ -167,10 +167,6 @@ export function createInvitationService(config: InvitationConfig) {
 		if (!p) d.deny("invitation_unavailable");
 		return p;
 	}
-	async function blocked(tx: WriteTx, email: string) {
-		const result = await tx.execute(sql`SELECT ${config.addressBlocked(email)} AS found`);
-		return z.object({ found: z.boolean() }).parse(result.rows[0]).found;
-	}
 	async function charge(
 		tx: WriteTx,
 		selected: Owner & { kind: "plant" | "organization" },
@@ -426,14 +422,13 @@ export function createInvitationService(config: InvitationConfig) {
 				const retry = new Date((i.resent_at ?? i.created_at).getTime() + 60000);
 				if (retry > now)
 					await charge(tx, selected, i.recipient_email, i.purpose === "residency_link", { invitation: i, retry });
-				else if (await blocked(tx, i.recipient_email)) d.deny("address_blocked");
 				const proof = new MintedProof("invitation");
 				const [changedInvitation] = await tx
 					.update(t.invitation)
 					.set({ token_hash: linkProofDigest(proof), resent_at: sql`clock_timestamp()`, revision: after })
-					.where(eq(t.invitation.id, i.id))
+					.where(and(eq(t.invitation.id, i.id), sql`NOT ${config.addressBlocked(i.recipient_email)}`))
 					.returning();
-				if (!changedInvitation) d.deny("invitation_unavailable");
+				if (!changedInvitation) d.deny("address_blocked");
 				updated = changedInvitation;
 				await mail(tx, updated, cmd, proof);
 			} else
