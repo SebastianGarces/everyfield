@@ -43,7 +43,10 @@ export type ReminderSource = {
 	revision: string;
 	title: string;
 	assigneeIds: string[];
-	due: { kind: "undated" } | { kind: "date_only"; date: string; zone: string } | { kind: "timed"; at: string };
+	due:
+		| { kind: "undated" }
+		| { kind: "date_only"; date: string; zone: string }
+		| { kind: "timed"; at: string; zone: string };
 	open: boolean;
 	created: boolean;
 };
@@ -145,7 +148,7 @@ function reminderDue(row: ReminderRow): ReminderSource["due"] {
 		return { kind: "date_only", date: row.due_date, zone: row.plant_zone };
 	}
 	if (row.due_at === null) throw Error(`Task ${row.id} is due at a time it does not store`);
-	return { kind: "timed", at: row.due_at.toISOString() };
+	return { kind: "timed", at: row.due_at.toISOString(), zone: row.plant_zone };
 }
 function reminderSource(plantId: string, row: ReminderRow): ReminderSource {
 	return {

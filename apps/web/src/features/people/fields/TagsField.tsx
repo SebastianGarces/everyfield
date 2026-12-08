@@ -172,10 +172,14 @@ function TagChip({ tag, onRemove, wait = null }: { tag: PersonTag; onRemove?: ()
 	const look = tagLook(tag.color);
 	const pending = tag.id.startsWith("new:");
 	return (
-		<Tag tone={look.tone} className="max-w-full" aria-busy={pending || undefined}>
+		<Tag
+			tone={look.tone}
+			className="h-auto min-h-[26px] whitespace-normal py-[3px] max-w-full"
+			aria-busy={pending || undefined}
+		>
 			{pending ? (
 				<span className="flex min-w-0 items-center gap-1.5 px-2.5">
-					<span className="truncate">{tag.name}</span>
+					<span className="min-w-0 wrap-anywhere">{tag.name}</span>
 					<span>· Saving…</span>
 				</span>
 			) : (
@@ -186,7 +190,7 @@ function TagChip({ tag, onRemove, wait = null }: { tag: PersonTag; onRemove?: ()
 					{look.dot ? (
 						<span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ backgroundColor: look.dot }} />
 					) : null}
-					<span className="truncate">{tag.name}</span>
+					<span className="min-w-0 wrap-anywhere">{tag.name}</span>
 				</PersonLink>
 			)}
 			{onRemove && !pending ? (
@@ -301,15 +305,15 @@ function TagPicker({
 										>
 											{on ? <Icon icon={Tick02Icon} size={16} /> : null}
 										</span>
-										<Tag tone={look.tone} className="min-w-0">
+										<Tag tone={look.tone} className="h-auto min-h-[26px] whitespace-normal py-[3px] min-w-0">
 											{look.dot ? (
 												<span
 													aria-hidden="true"
-													className="size-2 rounded-full"
+													className="size-2 flex-none rounded-full"
 													style={{ backgroundColor: look.dot }}
 												/>
 											) : null}
-											<span className="truncate">{t.name}</span>
+											<span className="min-w-0 wrap-anywhere">{t.name}</span>
 										</Tag>
 										<span className="ml-auto text-xs text-text-3 tabular-nums">
 											<span className="sr-only">, </span>
@@ -341,7 +345,7 @@ function TagPicker({
 							className="flex min-h-[38px] w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-md text-ink transition-[background-color] duration-150 hover:bg-surface-2 disabled:opacity-50"
 						>
 							<Icon icon={Add01Icon} size={18} className="text-text-2" />
-							<span className="min-w-0 truncate">
+							<span className="min-w-0 wrap-anywhere">
 								Create tag <span className="font-medium">“{term}”</span>
 							</span>
 						</button>

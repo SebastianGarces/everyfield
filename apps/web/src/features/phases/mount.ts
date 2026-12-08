@@ -14,6 +14,7 @@ function create(v: ServerConfig) {
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey: Buffer.from(v.IDENTITY_ADDRESS_KEY, "hex"),
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: authorizePhaseNotices,
 	});
 	const notices: PhaseNotices = phaseNotices((eligible) => createNotificationService({ mail, eligible }));

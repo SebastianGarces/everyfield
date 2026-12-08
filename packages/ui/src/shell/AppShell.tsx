@@ -163,8 +163,11 @@ function Topbar({
 								{unread > 0 && (
 									<span
 										aria-hidden="true"
-										className="absolute top-[7px] right-[7px] size-2 rounded-full bg-amber-500 ring-2 ring-surface-raised"
-									/>
+										data-unread-badge
+										className="absolute top-1 right-0.5 h-[18px] min-w-[18px] rounded-full bg-amber-500 px-1 text-center text-[11px] leading-[18px] font-semibold text-ink-fixed tabular-nums ring-2 ring-surface-raised"
+									>
+										{unread > 99 ? "99+" : unread}
+									</span>
 								)}
 							</TopIconButton>
 							<button
