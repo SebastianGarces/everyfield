@@ -28,6 +28,7 @@ function feedbackMailService(v: ServerConfig, address: string, transport?: MailT
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey,
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: (tx, list) => authorizeOperatorMail(tx, list, inbox),
 		transport,
 	});

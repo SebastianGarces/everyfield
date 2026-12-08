@@ -32,10 +32,13 @@ export function joinedText(seat: Seat, zone: string): string {
 
 export function invitationText(invitation: PendingInvitation, zone: string): string {
 	const what = invitation.subject.purpose === "seat" ? ROLE_NAME[invitation.subject.role] : "Residency link";
-	return `${what} · expires ${formatDay(invitation.expiresAt, zone)}`;
+	return invitation.status === "expired"
+		? `${what} · expired ${formatDay(invitation.expiresAt, zone)}`
+		: `${what} · sent ${formatMoment(invitation.sentAt, zone)} · expires ${formatDay(invitation.expiresAt, zone)}`;
 }
 
-export const awaitingDelivery = (d: SeatsData) => !!d.invitations?.items.some((i) => deliveryUndecided(i.delivery));
+export const awaitingDelivery = (d: SeatsData) =>
+	!!d.invitations?.items.some((i) => i.status === "pending" && deliveryUndecided(i.delivery));
 
 export function withDeliveries(d: SeatsData, fresh: Invitations): SeatsData {
 	if (!d.invitations) return d;

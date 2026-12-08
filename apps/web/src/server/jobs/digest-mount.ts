@@ -17,7 +17,6 @@ let mounted: DigestWorker | undefined;
 export function digestsMount(db: Database): DigestWorker {
 	const config = serverConfig();
 	mounted ??= createDigestWorker({
-		origin: config.IDENTITY_ORIGIN,
 		mail: mountMailService({
 			db,
 			env: config,

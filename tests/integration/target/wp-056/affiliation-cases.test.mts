@@ -581,7 +581,10 @@ test("AC:AF-031 AC:AF-040 ending a sending church's link leaves the separately a
 test("AC:AF-032 AC:AF-033 a notice queued before the end is checked again at dispatch: no active or sharing notice follows an ended link", async () => {
 	const told: { to: string; text: string }[] = [];
 	const service = noticeMail(async (payload) => {
-		told.push({ to: payload.to, text: `${payload.subject} ${payload.text}` });
+		told.push({
+			to: payload.to,
+			text: `${payload.subject} ${payload.text.slice(payload.text.indexOf("\n\n") + 2, payload.text.indexOf("\n\n--\n"))}`,
+		});
 		return { kind: "accepted", id: randomUUID() };
 	});
 	await service.plan();
