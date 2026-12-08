@@ -18545,11 +18545,6 @@
           "tenant": "P",
           "role": "Owner",
           "active": true
-        },
-        "suppression": {
-          "fixture_type": "suppression",
-          "mailbox": "alex@example.test",
-          "status": "suppressed"
         }
       },
       "actor": {
@@ -18571,7 +18566,6 @@
         "state": {},
         "result": {
           "owner_account": "A",
-          "suppression": "suppressed",
           "private_care_fields": false
         },
         "event": null
