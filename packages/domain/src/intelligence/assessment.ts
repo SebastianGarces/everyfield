@@ -435,17 +435,17 @@ SELECT (SELECT ok FROM gate) AS ok,(SELECT coalesce(json_agg(json_build_object('
 				if (!c.readFocusRequest.safeParse(raw).success) deny("invalid_input");
 				const s = scopeOf(authority);
 				const { rows } = await db.execute(sql`WITH gate AS (SELECT ${s.ok} AS ok),
-cur AS (SELECT r.id,r.facts,r.result->'draft' AS draft FROM assessment_run r WHERE r.plant_id=${s.plant}::uuid
+cur AS (SELECT r.id,r.phase,r.facts,r.result->'draft' AS draft FROM assessment_run r WHERE r.plant_id=${s.plant}::uuid
 	AND r.outcome='published' AND (SELECT ok FROM gate) ORDER BY r.available_at DESC,r.id DESC LIMIT 1)
 SELECT (SELECT ok FROM gate) AS ok,(SELECT row_to_json(cur) FROM cur) AS cur`);
 				const r = z
 					.object({
 						ok: z.boolean(),
-						cur: z.object({ id: z.string(), facts: z.unknown(), draft: c.draftOutput }).nullable(),
+						cur: z.object({ id: z.string(), phase: z.int(), facts: z.unknown(), draft: c.draftOutput }).nullable(),
 					})
 					.parse(rows[0]);
 				if (!r.ok) deny("access_denied");
-				return c.focusReply.parse({ focus: r.cur ? focusOf(r.cur.id, r.cur.facts, r.cur.draft) : null });
+				return c.focusReply.parse({ focus: r.cur ? focusOf(r.cur.id, r.cur.phase, r.cur.facts, r.cur.draft) : null });
 			});
 		},
 
@@ -459,7 +459,7 @@ SELECT (SELECT ok FROM gate) AS ok,(SELECT row_to_json(cur) FROM cur) AS cur`);
 				const { rows } = await db.execute(sql`WITH gate AS (SELECT ${s.ok} AS ok),
 r AS (SELECT r.* FROM assessment_run r WHERE r.id=${runId}::uuid AND r.plant_id=${s.plant}::uuid
 	AND r.outcome='published' AND (SELECT ok FROM gate)),
-c AS (SELECT ${cite} AS cite,r.facts FROM r),
+c AS (SELECT ${cite} AS cite,r.facts,r.phase FROM r),
 pr AS (SELECT DISTINCT x->>'id' AS id FROM c CROSS JOIN LATERAL jsonb_array_elements(${countedPeople(key)}) x),
 ppl AS (SELECT coalesce(json_agg(json_build_object('personId',pe.id,'name',pe.display_name) ORDER BY pe.display_name,pe.id)
 	FILTER (WHERE pe.id IS NOT NULL),'[]'::json) AS shown,(count(*) FILTER (WHERE pe.id IS NULL))::int AS hidden
@@ -469,7 +469,7 @@ src AS (SELECT v.body,v.content_type FROM c JOIN article_revision v ON v.id=(c.c
 	AND v.tenant_id=(c.cite->>'sourceId')::uuid
 	WHERE c.cite->>'kind'='passage' AND (c.cite->>'sourceKind'='global' OR EXISTS(SELECT FROM affiliation f
 		WHERE f.plant_id=${s.plant}::uuid AND f.organization_id=v.tenant_id AND f.ended_at IS NULL AND f.share_wiki)))
-SELECT (SELECT ok FROM gate) AS ok,(SELECT cite FROM c) AS cite,(SELECT facts FROM c) AS facts,
+SELECT (SELECT ok FROM gate) AS ok,(SELECT cite FROM c) AS cite,(SELECT facts FROM c) AS facts,(SELECT phase FROM c) AS phase,
 	(SELECT row_to_json(src) FROM src) AS source,(SELECT row_to_json(ppl) FROM ppl) AS people,
 	(SELECT r2.release_key FROM reference_activation a JOIN reference_release r2 ON r2.id=a.release_id
 		ORDER BY a.activation_number DESC LIMIT 1) AS current_release`);
@@ -617,7 +617,7 @@ function present(row: z.infer<typeof storedCurrent>, catalog: Catalog): c.Assess
 	const snapshot = c.plantFacts.safeParse(row.facts);
 	const named = new Map(
 		snapshot.success
-			? [...c.factCatalog(snapshot.data), ...c.readinessCatalog(snapshot.data)].map((f) => [f.key, f.label])
+			? [...c.factCatalog(snapshot.data, row.phase), ...c.readinessCatalog(snapshot.data)].map((f) => [f.key, f.label])
 			: [],
 	);
 	const label = (k: string) => {
@@ -655,7 +655,7 @@ function present(row: z.infer<typeof storedCurrent>, catalog: Catalog): c.Assess
 		positives: draft.positives.map(point),
 		insights: row.insights,
 		delta: row.delta,
-		lenses: lensesOf(row.facts, draft),
+		lenses: lensesOf(row.phase, row.facts, draft),
 		criteria: criteriaOf(catalog, row.phase, row.facts),
 		concerns: row.concerns.map((x) => concernOf(row.runId, x)),
 	});
@@ -665,6 +665,7 @@ const citationRow = z.object({
 	ok: z.boolean(),
 	cite: z.record(z.string(), z.unknown()).nullable(),
 	facts: z.unknown().nullable(),
+	phase: z.int().nullable(),
 	source: z.object({ body: z.string(), content_type: z.string() }).nullable(),
 	people: c.citationView.options[0].shape.people.nullable(),
 	current_release: z.string().nullable(),
@@ -689,10 +690,14 @@ const storedFact = z.object({
 	value: c.factEntry.shape.value,
 });
 
+const factOf = (facts: c.PlantFacts, phase: number, key: string, published: boolean) =>
+	c.factCatalog(facts, phase).find((f) => f.key === key) ??
+	(published ? c.factCatalog(facts, 1).find((f) => f.key === key) : undefined);
 function checkCitation(key: string, r: z.infer<typeof citationRow>): c.CitationView | null {
 	if (!r.cite || r.cite.kind === "fact") {
 		const snapshot = c.plantFacts.safeParse(r.facts);
-		const fact = snapshot.success ? c.factCatalog(snapshot.data).find((f) => f.key === key) : undefined;
+		const fact =
+			snapshot.success && r.phase !== null ? factOf(snapshot.data, r.phase, key, r.cite !== null) : undefined;
 		if (!snapshot.success || !fact) return r.cite ? { status: "unverifiable", key } : null;
 		if (r.cite) {
 			const cite = storedFact.safeParse(r.cite);

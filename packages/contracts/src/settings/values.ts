@@ -102,5 +102,4 @@ export const notificationSettings = z.strictObject({
 		.refine((v) => new Set(v.map((c) => `${c.category}:${c.channel}`)).size === v.length),
 	planterCadence: z.enum(["daily", "weekly"]).nullable(),
 	oversightCadence: z.enum(["daily", "weekly"]).nullable(),
-	suppression: z.enum(["clear", "suppressed", "unavailable"]),
 });

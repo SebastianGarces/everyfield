@@ -32,15 +32,17 @@ function subjectOf(program: Program, plantId: string) {
 	return program.teamId ?? plantId;
 }
 
-async function lockProgram(tx: Tx, w: Writer, programId: string): Promise<Program> {
+const inUse = sql`(EXISTS (SELECT FROM training_assignment a WHERE a.program_id = g.id AND a.plant_id = g.plant_id
+		AND a.state = 'active') OR EXISTS (SELECT FROM training_credit t WHERE t.program_id = g.id AND t.plant_id = g.plant_id))`;
+async function lockProgram(tx: Tx, w: Writer, programId: string) {
 	const row = await oneRow(
 		tx,
-		sql`SELECT id, team_id AS "teamId", name, required, version::int AS version, revision::text AS revision,
-			(archived_at IS NOT NULL) AS archived
-			FROM training_program WHERE id = ${programId}::uuid AND plant_id = ${w.plant.id}::uuid FOR UPDATE`,
+		sql`SELECT g.id, g.team_id AS "teamId", g.name, g.required, g.version::int AS version, g.revision::text AS revision,
+			(g.archived_at IS NOT NULL) AS archived, ${inUse} AS used
+			FROM training_program g WHERE g.id = ${programId}::uuid AND g.plant_id = ${w.plant.id}::uuid FOR UPDATE`,
 	);
 	if (!row) deny("unavailable");
-	return programRow.parse(row);
+	return { program: programRow.parse(row), used: z.boolean().parse(row.used) };
 }
 async function teamGate(tx: Tx, w: Writer, teamId: string | null | undefined) {
 	if (!teamId) return;
@@ -187,7 +189,7 @@ async function correctProgram(
 	audit: AuditWrite,
 	input: z.infer<typeof c.correctProgramRequest>,
 ): Promise<Change<z.infer<typeof c.programMutationResult>>> {
-	const before = await lockProgram(tx, w, input.input.programId);
+	const { program: before } = await lockProgram(tx, w, input.input.programId);
 	if (before.revision !== input.expectedRevision) deny("conflict");
 	const same = before.name === input.input.name && before.required === input.input.required;
 	const after = same
@@ -214,6 +216,37 @@ async function correctProgram(
 		before: { name: before.name, required: before.required, version: before.version, teamId: before.teamId },
 		after: { name: after.name, required: after.required, version: after.version, teamId: after.teamId },
 		revision: { before: before.revision, after: after.revision },
+		metadata: { programId: before.id },
+	};
+}
+async function retireProgram(
+	tx: Tx,
+	w: Writer,
+	audit: AuditWrite,
+	input: z.infer<typeof c.retireProgramRequest>,
+): Promise<Change<z.infer<typeof c.programMutationResult>>> {
+	const { program: before, used } = await lockProgram(tx, w, input.input.programId);
+	if (before.revision !== input.expectedRevision) deny("conflict");
+	const after = before.archived ? before : { ...before, archived: true, revision: nextRevision(before.revision) };
+	if (!before.archived) {
+		if (used) deny("occupied");
+		audit.writes.push(sql`UPDATE training_program SET archived_at = clock_timestamp(), revision = revision + 1
+			WHERE id = ${before.id}::uuid AND plant_id = ${w.plant.id}::uuid AND revision = ${before.revision}::bigint`);
+	}
+	return {
+		value: c.programMutationResult.parse({
+			receiptId: audit.id,
+			outcome: before.archived ? "noop" : "changed",
+			program: after,
+		}),
+		subject: subjectOf(before, w.plant.id),
+		subjectType: "training_program",
+		kind: "retire",
+		outcome: before.archived ? "noop" : "changed",
+		before: { name: before.name, archived: before.archived },
+		after: { name: after.name, archived: after.archived },
+		revision: { before: before.revision, after: after.revision },
+		metadata: { programId: before.id },
 	};
 }
 async function setRoster(
@@ -222,7 +255,7 @@ async function setRoster(
 	audit: AuditWrite,
 	input: z.infer<typeof c.setRequiredTrainingRequest>,
 ): Promise<Change<z.infer<typeof c.rosterResult>>> {
-	const before = await lockProgram(tx, w, input.input.programId);
+	const { program: before } = await lockProgram(tx, w, input.input.programId);
 	if (before.revision !== input.expectedRevision) deny("conflict");
 	if (before.archived) deny("unavailable");
 	const wanted = unique(input.input.personIds);
@@ -275,6 +308,7 @@ async function setRoster(
 			before: before.revision,
 			after: outcome === "changed" ? nextRevision(before.revision) : before.revision,
 		},
+		metadata: { programId: before.id },
 	};
 }
 async function attestProgram(
@@ -483,6 +517,15 @@ export const trainingWriter = {
 				(w, audit) => correctProgram(tx, w, audit, input),
 				(t, w) => programTeam(t, w, input.input.programId),
 			);
+		});
+	},
+	async retireProgram(tx: Tx, ctx: TeamsContext, raw: unknown) {
+		return reply(tx, async () => {
+			const input = parse(c.retireProgramRequest, raw);
+			return command(tx, ctx, "teams.retireProgram", input, (w, audit) => retireProgram(tx, w, audit, input), {
+				table: "training_program",
+				id: input.input.programId,
+			});
 		});
 	},
 	async setRequiredTrainingParticipants(tx: Tx, ctx: TeamsContext, raw: unknown) {

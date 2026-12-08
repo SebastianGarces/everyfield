@@ -26,11 +26,11 @@ import {
 } from "@everyfield/domain/settings";
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { serverConfig, serverEnv, type ServerConfig } from "../../server/config.ts";
 import { database } from "../../server/database.ts";
-import { enqueueJob, queueJobs, suppressionOf } from "@everyfield/domain/jobs";
+import { enqueueJob, queueJobs } from "@everyfield/domain/jobs";
 import { current as organizationMount } from "../organizations/mount.ts";
 import { getViewer } from "../../server/request-context.ts";
 import { settingsMail } from "./mail.ts";
@@ -50,10 +50,7 @@ function create(v: ServerConfig) {
 	const organizations = organizationMount();
 	const mail = settingsMail();
 	const db = organizations.db,
-		origin = v.IDENTITY_ORIGIN,
-		addressKey = Buffer.from(v.IDENTITY_ADDRESS_KEY, "hex");
-	const addressHash = (address: string) =>
-		createHmac("sha256", addressKey).update(address.trim().toLowerCase()).digest("hex");
+		origin = v.IDENTITY_ORIGIN;
 	const effects = {
 		replan: (tx: WriteTx, i: { owner: Owner; revision: string; operationId: string; kind: string }) =>
 			enqueueJob(tx, {
@@ -69,7 +66,6 @@ function create(v: ServerConfig) {
 		organizations: organizations.adapter,
 		organizationEffects: organizations.effects,
 		effects,
-		suppression: (db, email) => suppressionOf(db, addressHash(email)),
 	});
 	const avatar = avatarOperations({
 		queue: (tx, i) =>

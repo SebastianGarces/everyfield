@@ -1,7 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { localChurchTime } from "../../../../packages/contracts/src/common/index.ts";
+import { dateText, localChurchTime } from "../../../../packages/contracts/src/common/index.ts";
 import { sql } from "../../../../packages/db/src/query.ts";
 import { authorizeDigestMail, createDigestWorker, planDigests } from "../../../../packages/domain/src/jobs/digest.ts";
 import { authorizeNoticeMail, authorizeNotificationMail } from "../../../../packages/domain/src/jobs/notice-mail.ts";
@@ -9,7 +9,7 @@ import { MAIL_PASSES, runDueMail } from "../../../../packages/domain/src/jobs/ma
 import { createNotificationProducer } from "../../../../packages/domain/src/notifications/index.ts";
 import { createNotificationWorker } from "../../../../apps/web/src/features/notifications/worker.ts";
 import { ok } from "../../../support/fixture.mts";
-import { FUTURE, origin, rolesWorld, ROLES, type Role, type RolesWorld } from "./roles-world.mts";
+import { FUTURE, rolesWorld, ROLES, type Role, type RolesWorld } from "./roles-world.mts";
 
 const feed = createNotificationProducer({ optOutKey: randomBytes(32) });
 const PLANNING = [
@@ -18,8 +18,11 @@ const PLANNING = [
 ];
 const APPROVED = ["Connection approved: Grace Austin", "Grace Austin is now connected with your church."];
 const SHARING = ["Sharing changed: Grace Austin", "What your church shares with Grace Austin changed."];
-const due = (title: string) => [`Task due: ${title}`, `"${title}" is assigned to you in Everyfield.`];
-const overdue = (title: string) => [`Task overdue: ${title}`, `"${title}" is assigned to you in Everyfield.`];
+const due = (title: string) => [`Task due: ${title}`, `Due ${dateText(FUTURE)}. "${title}" is assigned to you.`];
+const overdue = (title: string) => [
+	`Task overdue: ${title}`,
+	`Overdue since ${dateText(FUTURE)}. "${title}" is assigned to you.`,
+];
 const RELATIONSHIP = [APPROVED, SHARING, SHARING, SHARING, SHARING];
 
 const NOTICES: Record<Role, string[][]> = {
@@ -58,9 +61,9 @@ const DIGEST_IN_BELL: Record<Role, boolean> = { ...EMAILED_DIGEST, owner: false,
 let w: RolesWorld;
 before(async () => {
 	w = await rolesWorld("roles_notices");
-	const worker = createNotificationWorker({ mail: w.mailFor(authorizeNotificationMail), origin });
+	const worker = createNotificationWorker({ mail: w.mailFor(authorizeNotificationMail) });
 	await worker.run(w.db, new Date().toISOString());
-	const digests = createDigestWorker({ mail: w.mailFor(authorizeDigestMail), origin });
+	const digests = createDigestWorker({ mail: w.mailFor(authorizeDigestMail) });
 	for (const plant of [w.plant.id, w.hidden.id])
 		for (let n = 0; n < 2; n++)
 			await w.admin
@@ -108,19 +111,10 @@ test("INV-roles: the mail rendered for each role holds exactly its own notices a
 	await runDueMail(w.db, w.mailFor(authorizeDigestMail), MAIL_PASSES.digest, 100, Infinity);
 	for (const role of ROLES) {
 		const digest = DIGESTS[role];
-		const emailed =
-			digest && EMAILED_DIGEST[role]
-				? [
-						[
-							digest.title,
-							[digest.title, "", ...digest.lines, "", "Open Everyfield: https://everyfield.test/notifications"].join(
-								"\n",
-							),
-						],
-					]
-				: [];
+		const emailed = digest && EMAILED_DIGEST[role] ? [[digest.title, digest.lines.join("\n")]] : [];
+		const body = (text: string) => text.slice(text.indexOf("\n\n") + 2, text.indexOf("\n\n--\n"));
 		assert.deepEqual(
-			sorted(w.sentMail.filter((m) => m.to === w.people[role].email).map((m) => [m.subject, m.text])),
+			sorted(w.sentMail.filter((m) => m.to === w.people[role].email).map((m) => [m.subject, body(m.text)])),
 			sorted([...NOTICES[role], ...emailed]),
 			role,
 		);

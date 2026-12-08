@@ -106,7 +106,6 @@ test("AC:TARGET-IDN-010 an Owner's and an Admin's reviewed Evry sharing change e
 				sql`UPDATE job SET state='superseded',finished_at=clock_timestamp() WHERE subject_record_id=${input.sourceId} AND kind='digest' AND state='ready'`,
 		},
 		effects: { replan: async () => randomUUID() },
-		suppression: async () => "clear",
 	} as Parameters<typeof sectionOperations>[0]);
 	const viaSettings = async (who: "owner" | "admin", patch: object) => {
 		const actor = church.actors[who];
