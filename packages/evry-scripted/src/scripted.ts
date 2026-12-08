@@ -6,7 +6,7 @@ import type {
 	LanguageModelV4StreamPart,
 } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
-import { addDays, counted, countWord, dayText, weekdayOf } from "@everyfield/contracts/common";
+import { addDays, churchDay, counted, countWord, dayText, weekdayOf } from "@everyfield/contracts/common";
 import { connectionStep } from "./scripted-connections.ts";
 import { accountTurn } from "./scripted-account.ts";
 import { documentTurn } from "./scripted-documents.ts";
@@ -760,11 +760,7 @@ const read = (operation: string, input: unknown) => [toolCall("meetings_read", {
 const propose = (operation: string, input: unknown) => [toolCall("propose_change", { operation, input })];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const zone = "America/Chicago";
-const localToday = () =>
-	new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-		new Date(),
-	);
-const nextWeekday = (day: number, from = localToday()) => addDays(from, (day - weekdayOf(from) + 7) % 7 || 7);
+const nextWeekday = (day: number, from = churchDay(new Date(), zone)) => addDays(from, (day - weekdayOf(from) + 7) % 7 || 7);
 const RSVP_GROUPS = [
 	["yes", "RSVP yes"],
 	["no", "RSVP no"],
@@ -962,7 +958,7 @@ function meetingsStep(
 			.filter(Boolean);
 		if (!outputs.length) return read("meetings.list", { window: "past", types: ["vision_meeting"] });
 		if (outputs.length === 1) {
-			const target = addDays(localToday(), -7);
+			const target = addDays(churchDay(new Date(), zone), -7);
 			const m = [...rowsOf(last, "meeting")].sort(
 				(a, b) =>
 					Math.abs(Date.parse(String(a.fields.date)) - Date.parse(target)) -

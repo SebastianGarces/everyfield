@@ -1,4 +1,12 @@
-import { localDateTime, resolveCalendar, timeZone, zoneAbbr } from "@everyfield/contracts/common";
+import {
+	addDays,
+	churchDay,
+	localDateTime,
+	resolveCalendar,
+	timeZone,
+	weekdayOf,
+	zoneAbbr,
+} from "@everyfield/contracts/common";
 
 export const zonedFieldLabel = (label: string, zone: string, now: number | null) =>
 	`${label} (${zoneAbbr(zone, new Date(now ?? 0))})`;
@@ -77,36 +85,8 @@ export function hourLabel(hour: number): string {
 }
 
 export function nextMonday(asOf: string, zone: string): string {
-	const parts = new Intl.DateTimeFormat("en-CA", {
-		timeZone: zone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-		weekday: "short",
-	}).formatToParts(new Date(asOf));
-	const get = (type: Intl.DateTimeFormatPartTypes) => {
-		const part = parts.find((p) => p.type === type);
-		if (!part) throw new RangeError(`No ${type} in the local date`);
-		return part.value;
-	};
-	const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
-	const local = Date.UTC(Number(get("year")), Number(get("month")) - 1, Number(get("day")));
-	const ahead = (8 - weekday) % 7 || 7;
-	return new Date(local + ahead * 86_400_000).toISOString().slice(0, 10);
-}
-
-export function localInputAt(instant: number, zone: string): string {
-	const parts = new Intl.DateTimeFormat("en-CA", {
-		timeZone: zone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-		hour: "2-digit",
-		minute: "2-digit",
-		hourCycle: "h23",
-	}).formatToParts(new Date(instant));
-	const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-	return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+	const today = churchDay(asOf, zone);
+	return addDays(today, (8 - weekdayOf(today)) % 7 || 7);
 }
 
 export function instantOfInput(value: string, zone: string): Date | null {

@@ -1,6 +1,6 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
-import { addDays, counted, dayText } from "@everyfield/contracts/common";
+import { addDays, churchDay, counted, dayText } from "@everyfield/contracts/common";
 import { captured } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -50,7 +50,7 @@ function monthBefore(day: string) {
 }
 function churchToday(prompt: Prompt, zone: string) {
 	const clock = /Current time \(trusted server clock\): (\S+?)\.?(?:\s|$)/.exec(systemText(prompt))?.[1];
-	return new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(clock ? new Date(clock) : new Date());
+	return churchDay(clock ? new Date(clock) : new Date(), zone);
 }
 
 const AREA: Record<(typeof WEEK_READS)[number][1], string> = {

@@ -1,5 +1,5 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { churchClock, dayText, daysBetween } from "@everyfield/contracts/common";
+import { churchClock, churchDay, dayText, daysBetween } from "@everyfield/contracts/common";
 import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Alert02Icon,
@@ -102,12 +102,8 @@ export function subjectHref(subject: FeedItem["subject"]): string | null {
 
 export type Clock = { zone: string; now: number };
 
-const day = (instant: number, zone: string) =>
-	new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-		instant,
-	);
 const dayDistance = (instant: number, clock: Clock) =>
-	daysBetween(day(instant, clock.zone), day(clock.now, clock.zone));
+	daysBetween(churchDay(instant, clock.zone), churchDay(clock.now, clock.zone));
 
 export function timeLabel(eligibleAt: string, clock: Clock): string {
 	const at = Date.parse(eligibleAt);
@@ -117,7 +113,7 @@ export function timeLabel(eligibleAt: string, clock: Clock): string {
 	if (days <= 0 && minutes < 60) return `${minutes} min ago`;
 	if (days <= 0) return `${Math.floor(minutes / 60)} h ago`;
 	if (days === 1) return churchClock(eligibleAt, clock.zone);
-	const sameYear = day(at, clock.zone).slice(0, 4) === day(clock.now, clock.zone).slice(0, 4);
+	const sameYear = churchDay(at, clock.zone).slice(0, 4) === churchDay(clock.now, clock.zone).slice(0, 4);
 	return new Intl.DateTimeFormat("en-US", {
 		timeZone: clock.zone,
 		month: "short",

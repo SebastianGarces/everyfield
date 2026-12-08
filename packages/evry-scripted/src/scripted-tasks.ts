@@ -1,6 +1,6 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
-import { counted, countWord } from "@everyfield/contracts/common";
+import { addDays, churchDay, counted, countWord, weekdayOf } from "@everyfield/contracts/common";
 import { captured, present } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -40,10 +40,8 @@ function nextMonday(prompt: Prompt) {
 		typeof system?.content === "string" ? system.content : "",
 	);
 	const now = new Date(at?.[1] ?? Date.now());
-	const local = new Date(now.toLocaleString("en-US", { timeZone: "America/Chicago" }));
-	const ahead = (8 - (local.getDay() || 7)) % 7;
-	local.setDate(local.getDate() + ahead);
-	return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`;
+	const today = churchDay(now, "America/Chicago");
+	return addDays(today, (8 - weekdayOf(today)) % 7);
 }
 
 const taskLine = (r: Row) =>
