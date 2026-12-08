@@ -73,8 +73,9 @@ flowchart LR
   end
   subgraph f11["launch"]
     f11s0["launch.plan"]
-    f11s1["launch.team"]
-    f11s2["launch.progress"]
+    f11s1["launch.debrief"]
+    f11s2["launch.team"]
+    f11s3["launch.progress"]
   end
   subgraph f12["meetings"]
     f12s0["meetings.list"]
@@ -212,6 +213,7 @@ flowchart LR
   f17s0 --> f11s0
   links -.-> f11s1
   links -.-> f11s2
+  links -.-> f11s3
   rail -- "Meetings" --> f12s0
   f12s0 --> f12s1
   links -.-> f12s1
@@ -303,7 +305,7 @@ flowchart LR
 | [followups](followups.md) | [`apps/web/src/features/followups/feature-map.json`](../../apps/web/src/features/followups/feature-map.json) | 2 | 3 | 6 | 3 | 1 |
 | [identity](identity.md) | [`apps/web/src/features/identity/feature-map.json`](../../apps/web/src/features/identity/feature-map.json) | 10 | 13 | 23 | 4 | 1 |
 | [intelligence](intelligence.md) | [`apps/web/src/features/intelligence/feature-map.json`](../../apps/web/src/features/intelligence/feature-map.json) | 4 | 5 | 5 | 2 | 1 |
-| [launch](launch.md) | [`apps/web/src/features/launch/feature-map.json`](../../apps/web/src/features/launch/feature-map.json) | 3 | 2 | 6 | 5 | 0 |
+| [launch](launch.md) | [`apps/web/src/features/launch/feature-map.json`](../../apps/web/src/features/launch/feature-map.json) | 4 | 2 | 7 | 5 | 0 |
 | [meetings](meetings.md) | [`apps/web/src/features/meetings/feature-map.json`](../../apps/web/src/features/meetings/feature-map.json) | 4 | 7 | 10 | 4 | 4 |
 | [notifications](notifications.md) | [`apps/web/src/features/notifications/feature-map.json`](../../apps/web/src/features/notifications/feature-map.json) | 2 | 4 | 6 | 0 | 1 |
 | [onboarding](onboarding.md) | [`apps/web/src/features/onboarding/feature-map.json`](../../apps/web/src/features/onboarding/feature-map.json) | 5 | 4 | 12 | 4 | 1 |
