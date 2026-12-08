@@ -44,14 +44,18 @@ export function limitFailure({ limit, directory, phases, files, rows, now, load 
 	].join("\n");
 }
 
-export function overrunNotice(diagnosis) {
+export function stoppedPhase({ label, reason, evidence }) {
+	return `The census stopped its ${label} phase because ${reason}; evidence: ${evidence}`;
+}
+
+export function censusTimedOut({ when, diagnosis, directory }) {
 	return [
+		`Census timed out under load ${when}: a timeout, not a statement budget failure; evidence: ${directory}`,
 		diagnosis,
-		"The census keeps running under evf: evf's check timeout ends it as an environment failure, and a failing suite still fails it.",
 	].join("\n");
 }
 
-function duration(ms) {
+export function duration(ms) {
 	const seconds = Math.round(ms / 1000);
 	return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
