@@ -268,6 +268,36 @@ test("AC:NOTIFY47-004 the church digest reaches the bell and email at the church
 	assert.equal((await mails(both.id)).length, 1);
 });
 
+test("AC:CASE-NTF-007 AC:NOTIFY47-004 a church set to Daily 7:00 PM sends its Owner and Admin, who chose no cadence, one daily digest at 7:00 PM church time", async () => {
+	const zone = "America/Chicago";
+	const plant = await church("Evening Church", zone, { weekday: 0, hour: 19, cadence: "daily" });
+	const owner = await person("dora");
+	const admin2 = await person("eli");
+	const member = await person("fay", { "planter_digest:email": true, "planter_digest:cadence": "daily" });
+	await seat(owner.id, { plant });
+	await seat(admin2.id, { plant }, "admin");
+	await seat(member.id, { plant }, "member");
+	await task(plant, [owner.id, admin2.id, member.id], "Confirm the venue", "2026-10-26");
+	await run("2026-10-26T12:00:00Z");
+	await run("2026-10-26T23:59:00Z");
+	for (const who of [owner, admin2]) assert.deepEqual(await mails(who.id), [], "nothing before 7:00 PM CDT");
+	const due = await run("2026-10-27T00:00:00Z");
+	assert.equal(due.digests, 2);
+	await run("2026-10-27T00:05:00Z");
+	await run("2026-10-27T04:00:00Z");
+	for (const who of [owner, admin2]) {
+		assert.deepEqual(
+			(await notices(who.id)).map((n) => [n.title, n.safe_body]),
+			[["Church digest: 1 open item, Oct 26, 2026", "Task due Oct 26, 2026: Confirm the venue."]],
+		);
+		assert.deepEqual(
+			(await mails(who.id)).map((m) => m.purpose),
+			["planter_digest"],
+		);
+	}
+	assert.deepEqual(await mails(member.id), []);
+});
+
 test("AC:CASE-NTF-008 AC:NOTIFY47-005 the 07:00 oversight digest shows the sharing plant's counts and dates only, in the bell by default and by email when chosen", async () => {
 	const zone = "America/Chicago";
 	const network = await organization("Prairie Network", zone);

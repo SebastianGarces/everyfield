@@ -1,6 +1,6 @@
 import { localDate, timeZone } from "@everyfield/contracts/common";
 import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
-import { defaultChannelEnabled, defaultDigestCadence } from "@everyfield/contracts/settings";
+import { churchDigestCadence, defaultChannelEnabled, defaultDigestCadence } from "@everyfield/contracts/settings";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import {
@@ -28,12 +28,12 @@ const DIGESTS_PER_RUN = 20;
 
 export async function planDigests(db: Database, asOf: string): Promise<{ started: number; queued: number }> {
 	const at = z.iso.datetime().parse(asOf);
-	const pref = (category: string, fallback: string) =>
+	const pref = (category: string, fallback: ReturnType<typeof sql> | string) =>
 		sql`coalesce((SELECT n.cadence FROM notification_preference n WHERE n.account_id = s.account_id
 			AND n.category = ${category} AND n.cadence IS NOT NULL LIMIT 1), ${fallback})`;
 	const r = await db.execute(sql`WITH candidates AS (
 			SELECT s.account_id AS recipient, p.id AS owner, 'planter' AS purpose, p.timezone AS zone,
-				${pref("planter_digest", defaultDigestCadence.planter_digest)} AS cadence,
+				${pref("planter_digest", sql`CASE p.digest_cadence WHEN 'daily' THEN 'daily' ELSE ${defaultDigestCadence.planter_digest} END`)} AS cadence,
 				p.digest_weekday AS weekday, p.digest_hour AS hour, 0 AS lag
 			FROM plant p JOIN seat s ON s.plant_id = p.id
 			WHERE p.digest_cadence <> 'off' AND s.role IN ('owner','admin') AND s.ended_at IS NULL
@@ -135,7 +135,9 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 		if (!row?.coverage || !row.revision || row.church_cadence === "off") return "nothing" as const;
 		const plant = row.kind === "plant";
 		const category = plant ? "planter_digest" : "oversight_digest";
-		const cadence = row.cadence ?? defaultDigestCadence[category];
+		const cadence =
+			row.cadence ??
+			(plant && row.church_cadence ? churchDigestCadence(row.church_cadence) : defaultDigestCadence[category]);
 		const period = owedPeriod(
 			{
 				zone: row.zone,
