@@ -54,7 +54,6 @@ const claimRow = z.object({
 			as_of: z.string(),
 			source_revision: z.string(),
 			deadline_at: z.string(),
-			phase: z.int(),
 			facts: z.unknown(),
 		})
 		.nullable(),
@@ -65,7 +64,6 @@ type Run = {
 	id: string;
 	plant: string;
 	input: c.ModelInput;
-	phase: number;
 	facts: unknown;
 	asOf: string;
 	revision: string;
@@ -116,7 +114,7 @@ up AS (UPDATE job j SET state='claimed',attempt_count=j.attempt_count+1,claim_ge
 SELECT up.id,up.subject_record_id AS plant,up.producer_key AS key,up.claim_generation::text AS generation,
 	(SELECT json_build_object('id',r.id,'outcome',r.outcome,'model_input',r.model_input,'drafts',r.drafts,'attempts',r.attempts,
 		'input_tokens',r.input_tokens,'output_tokens',r.output_tokens,'pending_attempts',r.pending_attempts,
-		'as_of',${iso("r.as_of")},'source_revision',r.source_revision,'deadline_at',${iso("r.deadline_at")},'phase',r.phase,'facts',r.facts)
+		'as_of',${iso("r.as_of")},'source_revision',r.source_revision,'deadline_at',${iso("r.deadline_at")},'facts',r.facts)
 		FROM assessment_run r WHERE r.plant_id=up.subject_record_id AND r.demand_key=up.producer_key) AS run,
 	(SELECT json_build_object('source_revision',r.source_revision,'reference_activation',r.reference_activation)
 		FROM assessment_run r WHERE r.plant_id=up.subject_record_id AND r.outcome<>'superseded'
@@ -193,14 +191,12 @@ r AS (INSERT INTO assessment_run(id,plant_id,requested_by,as_of,phase,source_rev
 		'[]'::jsonb,NULL,0,0,0,${demand},${j.key},transaction_timestamp(),${new Date(deadline).toISOString()}::timestamptz,
 		${degraded ? sql`clock_timestamp()` : sql`NULL`}
 	FROM plant pl WHERE pl.id=${j.plant}::uuid AND EXISTS(SELECT FROM lk)
-	RETURNING id,plant_id,phase,outcome,reason,demand,grounding,drafts,model)${
+	RETURNING id,plant_id,outcome,reason,demand,grounding,drafts,model)${
 		degraded ? sql`, ${audit}, ${finish("failed", reason)}` : sql``
 	}
-SELECT EXISTS(SELECT FROM r) AS ok,(SELECT phase FROM r) AS phase`);
-				const inserted = z.object({ ok: z.boolean(), phase: z.int().nullable() }).parse(rows[0]);
-				if (!inserted.ok || inserted.phase === null || !input) return "none" as const;
-				const phase = inserted.phase;
-				return { id: runId, plant: j.plant, input, phase, facts: f, asOf, revision: f.sourceRevision, deadline };
+SELECT EXISTS(SELECT FROM r) AS ok`);
+				if (!z.object({ ok: z.boolean() }).parse(rows[0]).ok || !input) return "none" as const;
+				return { id: runId, plant: j.plant, input, facts: f, asOf, revision: f.sourceRevision, deadline };
 			},
 			{ isolationLevel: "repeatable read" },
 		);
@@ -261,7 +257,7 @@ SELECT 1`);
 	}
 
 	async function publish(db: Database, j: Claim, run: Run, p: DraftProgress, draft: c.DraftOutput) {
-		const derived = alertsOf(run.phase, run.facts);
+		const derived = alertsOf(run.input.phase, run.facts);
 		const alerts = derived
 			? sql`(SELECT coalesce(jsonb_agg(a.x||jsonb_build_object('runId',assessment_run.id,
 	'asOf',${iso("assessment_run.as_of")},'sourceRevision',assessment_run.source_revision,
@@ -310,7 +306,6 @@ SELECT EXISTS(SELECT FROM r) AS published,EXISTS(SELECT FROM lk) AS claimed,(SEL
 				id: j.run.id,
 				plant: j.plant,
 				input: j.run.model_input,
-				phase: j.run.phase,
 				facts: j.run.facts,
 				asOf: j.run.as_of,
 				revision: j.run.source_revision,
