@@ -388,7 +388,12 @@ test("AC:TARGET-IDN-010 AC:TARGET-IDN-011 AC:ROLE43-002 AC:ROLE43-005 scoped set
 test("AC:TARGET-IDN-012 account preferences keep exact category/channel choices independent and scoped", async () => {
 	const a = await seated(await actor());
 	const current = ok(await section(a, { section: "notifications" }));
-	assert.equal(current.values.choices.length, 21);
+	assert.equal(current.values.choices.length, 19);
+	assert.equal(
+		current.values.choices.some((c) => c.category === "planter_digest"),
+		false,
+		"a Member is not offered the church digest",
+	);
 	assert.deepEqual(
 		current.values.choices.filter((c) => c.category === "scheduled_email_unsubscribe"),
 		[{ category: "scheduled_email_unsubscribe", channel: "in_app", enabled: true }],
@@ -419,7 +424,10 @@ test("AC:TARGET-IDN-012 account preferences keep exact category/channel choices 
 	denied(
 		await save(a, command({ section: "notifications", patch: { kind: "oversight_cadence", cadence: "daily" } }, "2")),
 	);
-	await plant();
+	denied(
+		await save(a, command({ section: "notifications", patch: { kind: "planter_cadence", cadence: "daily" } }, "2")),
+	);
+	await admin.update(t.seat).set({ role: "admin", revision: "2" }).where(eq(t.seat.account_id, a.id));
 	const cadence = ok(
 		await save(a, command({ section: "notifications", patch: { kind: "planter_cadence", cadence: "daily" } }, "2")),
 	);

@@ -311,6 +311,42 @@ test("AC:CASE-NTF-003 AC:NOTIFY47-001 AC:NOTIFY47-010 the feed and mark stay ins
 	assert.equal(await count(sql`SELECT count(*)::int AS n FROM task WHERE id=${work} AND status='not_started'`), 1);
 });
 
+test("REQ-NTF-007 only a church Owner or Admin is offered the church digest setting; a Member is not", async () => {
+	const church = await plant();
+	const digest = (prefs: Preferences) =>
+		prefs.choices
+			.filter((choice) => choice.category === "planter_digest")
+			.map((choice) => [choice.channel, choice.enabled]);
+	const member = await actor((await identity(church, "member")).session);
+	const memberPrefs: Preferences = ok(await api.getPreferences(db, member));
+	assert.deepEqual(digest(memberPrefs), []);
+	assert.equal(
+		memberPrefs.choices.some((choice) => choice.category === "task_due"),
+		true,
+		"a Member keeps their own rows",
+	);
+	for (const role of ["owner", "admin"]) {
+		const reader = await actor((await identity(church, role)).session);
+		const before: Preferences = ok(await api.getPreferences(db, reader));
+		assert.deepEqual(digest(before), [
+			["email", true],
+			["in_app", false],
+		]);
+		ok(
+			await api.setPreference(
+				db,
+				reader,
+				command({ choice: { category: "planter_digest", channel: "email", enabled: false } }, before.revision),
+			),
+		);
+		const after: Preferences = ok(await api.getPreferences(db, reader));
+		assert.deepEqual(digest(after), [
+			["email", false],
+			["in_app", false],
+		]);
+	}
+});
+
 test("AC:CASE-NTF-004 AC:CASE-NTF-012 AC:NOTIFY47-002 AC:NOTIFY47-004 AC:TARGET-IDN-012 preferences do not send mail or change another account", async () => {
 	const church = await plant();
 	const a = await identity(church);
