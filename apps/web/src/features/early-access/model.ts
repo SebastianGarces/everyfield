@@ -7,18 +7,6 @@ export const STATE = {
 	revoked: { label: "Revoked", status: "risk" },
 } as const satisfies Record<EarlyAccessInvitation["state"], { label: string; status: string }>;
 
-export function formatStamp(instant: string, zone: string): string {
-	return new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		year: "numeric",
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		timeZoneName: "short",
-	}).format(new Date(instant));
-}
-
 export function usesText(invitation: EarlyAccessInvitation): string {
 	return `Used ${invitation.uses.length} of ${invitation.maxUses}`;
 }

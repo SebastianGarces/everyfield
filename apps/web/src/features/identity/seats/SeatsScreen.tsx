@@ -3,8 +3,8 @@
 import { counted } from "@everyfield/contracts/common";
 import type { z } from "zod";
 import {
-	invitationCode,
 	joinLink,
+	type InvitationCode,
 	appointAdminRequest,
 	demoteSeatRequest,
 	invitationDelivery,
@@ -264,7 +264,7 @@ function InviteCard({
 	const [email, setEmail] = useState("");
 	const [role, setRole] = useState<"member" | "admin">("member");
 	const [checked, setChecked] = useState(false);
-	const [after, setAfter] = useState<{ retryAt: string | null } | { code: string; email: string } | null>(null);
+	const [after, setAfter] = useState<{ retryAt: string | null } | { code: InvitationCode; email: string } | null>(null);
 	const retryAt = after && "retryAt" in after ? after.retryAt : null;
 	const intent = useIntent<InviteCommand>("seat-invite");
 	const locked = intent.held !== null || intent.pending !== null;
@@ -385,7 +385,7 @@ function InviteCard({
 					<p className="mb-2 text-sm text-text-2">
 						Invitation for <span className="font-medium break-all text-ink">{after.email}</span>
 					</p>
-					<ShareCode code={after.code} link={joinLink(data.origin, invitationCode.parse(after.code))} />
+					<ShareCode code={after.code} link={joinLink(data.origin, after.code)} />
 				</div>
 			) : null}
 			<LeaveQuestion />

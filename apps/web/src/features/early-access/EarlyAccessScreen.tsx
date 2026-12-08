@@ -23,7 +23,8 @@ import { useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { ShareCode } from "../../components/ShareCode.tsx";
 import { createEarlyAccessInvitation, revokeEarlyAccessInvitation, type EarlyAccessReply } from "./actions";
-import { STATE, formatStamp, usesText, whole } from "./model.ts";
+import { formatStamp } from "../../components/time.ts";
+import { STATE, usesText, whole } from "./model.ts";
 
 type List = z.infer<typeof earlyAccessInvitationList>;
 
@@ -36,8 +37,6 @@ const REFUSED: Record<Extract<EarlyAccessReply, { status: "refused" }>["code"], 
 export function EarlyAccessScreen({ initial, origin }: { initial: List; origin: string }) {
 	const [items, setItems] = useState(initial.items);
 	const [made, setMade] = useState<string | null>(null);
-	const upsert = (invitation: EarlyAccessInvitation) =>
-		setItems((now) => [invitation, ...now.filter((i) => i.invitationId !== invitation.invitationId)]);
 	const replace = (invitation: EarlyAccessInvitation) =>
 		setItems((now) => now.map((i) => (i.invitationId === invitation.invitationId ? invitation : i)));
 	const fresh = items.find((i) => i.invitationId === made);
@@ -49,7 +48,7 @@ export function EarlyAccessScreen({ initial, origin }: { initial: List; origin: 
 			/>
 			<CreateCard
 				onMade={(invitation) => {
-					upsert(invitation);
+					setItems((now) => [invitation, ...now]);
 					setMade(invitation.invitationId);
 				}}
 				fresh={fresh && fresh.state === "open" ? fresh : null}

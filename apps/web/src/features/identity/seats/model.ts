@@ -3,6 +3,7 @@ import { invitationListResult, seatListResult } from "@everyfield/contracts/iden
 import type { z } from "zod";
 import type { SeatsRead } from "./server";
 import { formatDay } from "../../../components/dates.ts";
+import { formatStamp } from "../../../components/time.ts";
 import { deliveryUndecided } from "./delivery.ts";
 
 export type Roster = z.infer<typeof seatListResult>;
@@ -17,18 +18,6 @@ export const ROLE_NAME: Record<Seat["role"], string> = { owner: "Owner", admin: 
 export function formatMoment(instant: string, zone: string): string {
 	return new Intl.DateTimeFormat("en-US", {
 		timeZone: zone,
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		timeZoneName: "short",
-	}).format(new Date(instant));
-}
-
-export function formatStamp(instant: string, zone: string): string {
-	return new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		year: "numeric",
 		month: "short",
 		day: "numeric",
 		hour: "numeric",
