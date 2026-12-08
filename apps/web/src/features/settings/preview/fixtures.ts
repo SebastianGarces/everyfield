@@ -80,6 +80,7 @@ export type Operation =
 	| "setPersonalTimezone"
 	| "requestAccountDeletion"
 	| "requestWorkspaceDeletion"
+	| "requestOrganizationDeletion"
 	| "getStatus"
 	| "cancel"
 	| "readWikiOrder"
@@ -591,9 +592,15 @@ export function createFixturePort(
 				expiresAt: nowIso(at + 10 * 60_000),
 				oldZone: row.values.timeZone,
 				newZone: request.timeZone,
-				meetings: slots(3, 2 * day),
+				meetings: [],
+				tasks: [],
 				digests: slots(2, 4 * day),
 				reminders: slots(2, day),
+				kept: (["meeting", "meeting", "message", "task"] as const).map((kind, i) => ({
+					id: nextId(),
+					kind,
+					at: nowIso(Math.floor((at + (i + 2) * day) / 3_600_000) * 3_600_000),
+				})),
 				preservedTaskDates: [
 					{ id: nextId(), date: new Date(at + 6 * day).toISOString().slice(0, 10) },
 					{ id: nextId(), date: new Date(at + 13 * day).toISOString().slice(0, 10) },
@@ -747,6 +754,13 @@ export function createFixturePort(
 				if (persona !== "owner") return refuse("access_denied");
 				return ok(N.deletionStatus, pending(PLANT, now()));
 			},
+			async requestOrganizationDeletion(raw) {
+				const fault = await enter("requestOrganizationDeletion");
+				if (fault) return fault;
+				const { input } = S.requestOrganizationDeletion.parse(raw);
+				if (persona !== "owner") return refuse("access_denied");
+				return ok(N.deletionStatus, pending({ kind: "organization", id: input.organization.id }, now()));
+			},
 		},
 	};
 
@@ -781,7 +795,7 @@ export const confirmFixtureEmail = (replies: Replies, proof: string) => async ()
 	return N.credentialOutcome.parse({ status: proof === "unknown" ? "unknown" : "refused", correlationId });
 };
 
-function pending(subject: { kind: "account" | "plant"; id: string }, at: number) {
+function pending(subject: { kind: "account" | "plant" | "organization"; id: string }, at: number) {
 	const requestedAt = new Date(Math.floor(at / 1000) * 1000);
 	return {
 		status: "pending_deletion",

@@ -59,7 +59,7 @@ import {
 	type CommitmentStatus,
 	type FirstAcquisition,
 } from "./model.ts";
-import { recorder, recordProblem, ShowEarlier, useHistory } from "./parts.tsx";
+import { ClampedNote, recorder, recordProblem, ShowEarlier, useHistory } from "./parts.tsx";
 import type { PlantPerson, RecordProps } from "./RecordsSection.tsx";
 import { newUpload, reusable, saveWithDocument, type DocumentUpload } from "./upload.ts";
 
@@ -534,9 +534,9 @@ function CardRow({
 					{pending ? "Saving…" : `Recorded by ${by}`}
 				</p>
 				{card.notes ? (
-					<p className="mt-1 line-clamp-3 text-sm whitespace-pre-wrap text-text-2 [overflow-wrap:anywhere]">
+					<ClampedNote lines={3} className="mt-1 text-sm whitespace-pre-wrap text-text-2">
 						{card.notes}
-					</p>
+					</ClampedNote>
 				) : null}
 				{card.document.status === "attached" && !pending ? (
 					<a

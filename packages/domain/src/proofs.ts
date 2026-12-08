@@ -1,6 +1,7 @@
 import type {
 	getAccountDeletionStatusRequest,
 	getWorkspaceDeletionStatusRequest,
+	getOrganizationDeletionStatusRequest,
 } from "@everyfield/contracts/settings/native";
 import { createHash, randomBytes } from "node:crypto";
 import "server-only";
@@ -33,5 +34,8 @@ export const connectionLink = (origin: string, path: string, invitationId: strin
 	`${origin}${path}?invitation=${invitationId}#${reveal(proof)}`;
 export const deletionCookieValue = (
 	proof: MintedProof<"deletion">,
-	request: z.infer<typeof getAccountDeletionStatusRequest> | z.infer<typeof getWorkspaceDeletionStatusRequest>,
+	request:
+		| z.infer<typeof getAccountDeletionStatusRequest>
+		| z.infer<typeof getWorkspaceDeletionStatusRequest>
+		| z.infer<typeof getOrganizationDeletionStatusRequest>,
 ) => JSON.stringify({ handle: reveal(proof), request });

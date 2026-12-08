@@ -354,7 +354,7 @@ test("AC:PI-CASE-028 the last rejected draft's own rule is the failure an operat
 	assert.doesNotMatch(JSON.stringify(detail), /committed adults|passage:99|Adult 0/);
 	const v = await view(p);
 	assert.equal(!!v.current && v.current.runId === prior.runId, k.expected.result.prior_result_retained);
-	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "grounded" });
+	assert.deepEqual(v.newest, { state: "failed", retryAt: null, grounding: "grounded", cause: "output_check" });
 	const refused = await assessments.describeRunFailure(c0.db, p.actor, { runId: r.id });
 	assert.equal(refused.status === "refused" && refused.error.code, "access_denied");
 });

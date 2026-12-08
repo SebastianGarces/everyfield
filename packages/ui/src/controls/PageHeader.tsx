@@ -12,7 +12,7 @@ export function Breadcrumb({ items, className }: { items: Crumb[]; className?: s
 				{items.map((item, i) => {
 					const last = i === items.length - 1;
 					return (
-						<li key={`${item.label}-${i}`} className="flex items-center gap-2">
+						<li key={`${item.label}-${i}`} className="flex min-w-0 items-center gap-2 wrap-anywhere">
 							{last ? (
 								<span aria-current="page" className="text-text-2">
 									{item.label}
@@ -53,7 +53,7 @@ export function PageHeader({ title, breadcrumb, subtitle, actions, size = "defau
 				className,
 			)}
 		>
-			<div className="min-w-0">
+			<div className="max-w-full min-w-0 flex-1 wrap-anywhere">
 				{breadcrumb?.length ? <Breadcrumb items={breadcrumb} className="mb-2.5" /> : null}
 				<h1
 					className={cn(

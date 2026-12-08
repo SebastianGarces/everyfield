@@ -402,7 +402,7 @@
 				},
 				{
 					"id": "contact-date-range",
-					"says": "An Earlier contact takes a date from one year ago through today; any other date, an emptied field or a year like 0001 shows the range and nothing saves.",
+					"says": "An Earlier contact takes a date and time in church time, its field named by the church's zone, from one year ago through today; any other date, an emptied field or a year like 0001 shows the range and nothing saves.",
 					"catalog": ["TSK-004"],
 					"operations": ["followups.recordOutcome", "followups.correctOutcome"],
 					"proof": {
@@ -414,6 +414,10 @@
 							{
 								"file": "tests/unit/followups/contact-range.test.mjs",
 								"name": "one year ago through today is accepted, and the day before or after is refused"
+							},
+							{
+								"file": "tests/unit/followups/contact-range.test.mjs",
+								"name": "a contact typed as 5:00 PM on an Eastern computer is saved as 5:00 PM church time"
 							}
 						]
 					}

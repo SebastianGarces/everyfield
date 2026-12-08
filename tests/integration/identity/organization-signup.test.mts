@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
 import { randomUUID } from "node:crypto";
 import { RequestActor } from "../../../packages/domain/src/access/index.ts";
+import { nameOrganization } from "../../../packages/domain/src/identity/index.ts";
+import { createOnboardingProducer, readOnboardingEntry } from "../../../packages/domain/src/onboarding/index.ts";
+import { sessionResult } from "../../../packages/contracts/src/identity/index.ts";
 import { fixture, signIn, cookie, password } from "./support.mts";
 let f: Awaited<ReturnType<typeof fixture>>;
 before(async () => {
@@ -29,7 +32,7 @@ async function verify(email: string) {
 	await f.dispatch();
 	const link = f.effects.find((v) => v.to === email && v.text.startsWith("Verify your email"));
 	assert.ok(link);
-	const proof = new URL(link.text.split("\n")[2]!).searchParams.get("token");
+	const proof = new URL(link.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(proof);
 	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
 }
@@ -114,5 +117,104 @@ for (const [n, kind, accountKind, organizationName] of [
 		assert.deepEqual(context?.kind === "seat" ? { kind: context.owner.kind, role: context.role } : null, {
 			kind: "organization",
 			role: "owner",
+		});
+	});
+
+const onboarding = createOnboardingProducer({ relationships: async () => {}, enqueue: async () => {} });
+async function entryFor(c: string, verified: boolean) {
+	const s = sessionResult.parse(await (await f.req("get-session", undefined, c)).json());
+	assert.notEqual(s.status, "unauthenticated");
+	const actor = s.status === "unauthenticated" ? null : await RequestActor.resolve(f.runtime, s.sessionId);
+	const authority = actor instanceof RequestActor ? actor : null;
+	return {
+		sessionId: s.status === "unauthenticated" ? "" : s.sessionId,
+		entry: await readOnboardingEntry(f.runtime, onboarding, s, authority, verified),
+	};
+}
+async function storedName(address: string) {
+	const found = await f.db.execute(querySql`SELECT a.registration_organization_name AS name
+ FROM account a JOIN auth_user u ON u.id=a.auth_user_id WHERE u.email=${address}`);
+	return found.rows[0]?.name;
+}
+
+for (const [n, kind, accountKind, organizationName] of [
+	[1, "sending_church", "sending_church", "Cedar Sending Church"],
+	[2, "sending_network", "network", "Lakes Church Network"],
+] as const)
+	test(`INV-identity ONB-68: a ${kind} account that signed up with no stored name confirms its email, names its organization once on onboarding and is provisioned once`, async () => {
+		f.setIp(`127.0.0.8${n}`);
+		email = `legacy-${kind}@example.test`;
+		const registered = await f.req("register", {
+			kind,
+			name: "Synthetic Director",
+			organizationName: "Discarded Name",
+			email,
+			password,
+			requestKey: randomUUID(),
+		});
+		assert.deepEqual(await registered.json(), { status: "continue_identity_proof" });
+		await f.db.execute(querySql`UPDATE account a SET registration_organization_name=NULL FROM auth_user u
+ WHERE u.id=a.auth_user_id AND u.email=${email}`);
+		const pending = [
+			{
+				state: "pending_domain",
+				kind: accountKind,
+				seats: 0,
+				plants: 0,
+				discoveries: 0,
+				organizations: [],
+				events: [],
+			},
+		];
+
+		const early = await session();
+		const unconfirmed = await entryFor(early, false);
+		assert.deepEqual(unconfirmed.entry, { kind: "confirm_email" });
+		assert.equal(await nameOrganization(f.runtime, unconfirmed.sessionId, { organizationName }), "pending_domain");
+		assert.deepEqual(await rows(email), pending);
+
+		await verify(email);
+		const later = await session();
+		const status = await (await f.req("resume-registration", { requestKey: randomUUID() }, later)).json();
+		assert.equal(status.status, "pending_domain");
+		const confirmed = await entryFor(later, true);
+		assert.deepEqual(confirmed.entry, { kind: "organization_name", organization: accountKind });
+		assert.deepEqual(await rows(email), pending);
+
+		for (const organizationName of ["", "   ", "x".repeat(201)])
+			assert.equal(await nameOrganization(f.runtime, confirmed.sessionId, { organizationName }), "invalid");
+		assert.equal(await nameOrganization(f.runtime, confirmed.sessionId, {}), "invalid");
+		assert.deepEqual(await rows(email), pending);
+		assert.deepEqual((await entryFor(later, true)).entry, confirmed.entry);
+
+		const typed = { organizationName: `  ${organizationName} ` };
+		const sessions = [confirmed.sessionId, (await entryFor(early, true)).sessionId];
+		const named = await Promise.all(
+			[0, 1, 0, 1].map((i) => nameOrganization(f.runtime, sessions[i]!, i ? { ...typed } : typed)),
+		);
+		assert.deepEqual(named, Array(4).fill("active"));
+		const provisioned = [
+			{
+				state: "active",
+				kind: accountKind,
+				seats: 1,
+				plants: 0,
+				discoveries: 0,
+				organizations: [{ kind, name: organizationName, role: "owner", live: true }],
+				events: ["identity.domain_accepted", "membership.created"],
+			},
+		];
+		assert.deepEqual(await rows(email), provisioned);
+		assert.equal(await storedName(email), null);
+
+		assert.equal(await nameOrganization(f.runtime, confirmed.sessionId, { organizationName: "Second Name" }), "active");
+		const again = await session();
+		const reopened = await entryFor(again, true);
+		assert.deepEqual(reopened.entry, { kind: "elsewhere", reason: "organization" });
+		assert.equal(await nameOrganization(f.runtime, reopened.sessionId, typed), "active");
+		assert.deepEqual(await rows(email), provisioned);
+		assert.deepEqual(await (await f.req("resume-registration", { requestKey: randomUUID() }, again)).json(), {
+			status: "active",
+			accountId: status.accountId,
 		});
 	});

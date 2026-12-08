@@ -108,7 +108,7 @@ function assertChurchFooter(email: SentEmail) {
 	assert.match(
 		email.text,
 		new RegExp(
-			`\\n--\\nYou get this email because you are part of Synthetic plant\\.\\n${FOOTER_LINE}\\nUnsubscribe: `,
+			`\\n--\\nYou get this email because you are part of Synthetic plant\\.\\n${FOOTER_LINE}\\nEmail preferences: \\S+\\nUnsubscribe: `,
 		),
 	);
 	assert.equal(/everyfield/i.test(email.html.replaceAll(keys.origin, "")), false);
