@@ -170,6 +170,7 @@ mock.module(new URL("../../../apps/web/src/features/identity/seats/actions.ts", 
 						expiresAt: "2027-01-04T05:00:00.000Z",
 						recipientEmail: command.input.recipientEmail,
 						resendAvailableAt: "2026-12-05T05:01:00.000Z",
+						code: "K7M2QX",
 					},
 				},
 			};
@@ -194,8 +195,9 @@ const initial = {
 	canManage: true,
 	revision: "1",
 	zone: "America/Chicago",
+	origin: "https://everyfield.test",
 	roster: { workspace: WORKSPACE, items: [], next: null, completeness: "complete" },
-	invitations: { workspace: WORKSPACE, items: [], next: null, completeness: "complete" },
+	invitations: { workspace: WORKSPACE, items: [], next: null, completeness: "complete", used: [] },
 };
 
 test("the Seats invite form holds the page while a typed address is unsent, and lets go once it is emptied or sent", async () => {
@@ -246,6 +248,8 @@ test("the Seats invite form holds the page while a typed address is unsent, and 
 		await act(settled);
 		assert.equal(sent.length, 1, "the invitation was sent");
 		assert.equal(propsOf(email()).value, "", "the sent address leaves the field");
+		assert.match(container.textContent, /Code\s*K7M2QX/, "the confirmation shows the code");
+		assert.ok(container.textContent.includes("https://everyfield.test/join/K7M2QX"), "and the link that carries it");
 		assert.equal(held(), false, "a sent invitation drops the hold");
 		assert.equal(asksBeforeLeaving(), false, "and leaving asks nothing");
 		await act(async () => root.unmount());
