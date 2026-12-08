@@ -8,6 +8,8 @@ import { liveRead, type RequestActor } from "../access/session.ts";
 import { organizationSeatContext } from "../access/organization-seat.ts";
 import { plantViewer } from "../documents/access.ts";
 import { readPlantSetupComplete } from "../identity/reads.ts";
+import { sentFromSql } from "../identity/invitation-core.ts";
+import { invitationDeliveryOf, latestInvitationMail, latestInvitationMailOf } from "../identity/index.ts";
 import { authorizeTriage } from "../feedback/index.ts";
 import { heldMeeting } from "../meetings/index.ts";
 import { teamLogin } from "../people/index.ts";
@@ -93,7 +95,13 @@ const frameRow = z.object({
 	today: z.string().nullable(),
 	created_on: z.string().nullable(),
 	dismissed: z.unknown(),
+	invitations: z.array(latestInvitationMail).nullable(),
 });
+const pendingSeatMail = (p: SQL) => sql`(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]') FROM (
+	SELECT coalesce(i.resent_at,i.created_at) AS queued_at, clock_timestamp() AS read_at, latest.*
+	FROM invitation i ${latestInvitationMailOf(sql`i`)}
+	WHERE i.tenant_id=${p} AND i.purpose='seat' AND i.state='pending'
+		AND ${sentFromSql(sql`i`)}>clock_timestamp()-interval '720 hours') x)`;
 
 export const dashboardReader = {
 	async resolveHome(db: Db, authority: RequestActor | null): Promise<PlantSetup> {
@@ -146,7 +154,7 @@ export const dashboardReader = {
 	to_char((clock_timestamp() AT TIME ZONE pl.timezone)::date,'YYYY-MM-DD') AS today,
 	to_char(((SELECT min(t.occurred_at) FROM phase_transition t WHERE t.plant_id=pl.id AND t.kind='creation')
 		AT TIME ZONE pl.timezone)::date,'YYYY-MM-DD') AS created_on,
-	${dismissedColumn(scope)}, q.*
+	${dismissedColumn(scope)}, CASE WHEN g.admin THEN ${pendingSeatMail(p)} END AS invitations, q.*
  FROM (SELECT ${scope.live} AS ok, ${scope.admin} AS admin) g
  LEFT JOIN plant pl ON g.ok AND pl.id=${p}
  LEFT JOIN LATERAL (SELECT ${gapColumns(p)}) q ON pl.id IS NOT NULL`);
@@ -166,6 +174,9 @@ export const dashboardReader = {
 				actions: admin ? c.QUICK_ACTIONS : [],
 				setup,
 				prompts: admin ? c.PROMPTS.filter((k) => setup.gaps.includes(c.PROMPT_STEP[k]) && !dismissed.has(k)) : [],
+				notSentInvitations: admin
+					? (r.invitations ?? []).filter((m) => invitationDeliveryOf(m).state === "not_sent").length
+					: 0,
 			});
 		});
 	},

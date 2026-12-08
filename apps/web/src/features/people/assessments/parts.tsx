@@ -1,9 +1,9 @@
 "use client";
 
 import { Button, SegmentedControl } from "@everyfield/ui/controls";
-import { cn } from "@everyfield/ui/foundations";
+import { cn, observeSize } from "@everyfield/ui/foundations";
 import { UNREADABLE_DOCUMENT } from "@everyfield/contracts/people";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import type { Outcome } from "../../../components/save/model.ts";
 import { problemText } from "../parts.tsx";
 import { withCorrections, withRecord } from "./model.ts";
@@ -142,4 +142,35 @@ export function useHistory<R extends Dated & { revision: string }>(
 		loading: state === "loading",
 		failed: state === "lost" || state === "failed" ? state : null,
 	};
+}
+
+const CLAMP = { 2: "line-clamp-2", 3: "line-clamp-3" } as const;
+
+export function ClampedNote({ lines, className, children }: { lines: 2 | 3; className: string; children: string }) {
+	const [open, setOpen] = useState(false);
+	const [clipped, setClipped] = useState(false);
+	const id = useId();
+	const measure = useMemo(
+		() =>
+			open ? undefined : observeSize<HTMLParagraphElement>((el) => setClipped(el.scrollHeight > el.clientHeight + 1)),
+		[open],
+	);
+	return (
+		<>
+			<p ref={measure} id={id} className={cn(className, "[overflow-wrap:anywhere]", !open && CLAMP[lines])}>
+				{children}
+			</p>
+			{clipped || open ? (
+				<button
+					type="button"
+					aria-expanded={open}
+					aria-controls={id}
+					onClick={() => setOpen((was) => !was)}
+					className="mt-1 rounded-md text-sm font-semibold text-ink underline-offset-4 hover:underline"
+				>
+					{open ? "Show less" : "Show the whole note"}
+				</button>
+			) : null}
+		</>
+	);
 }

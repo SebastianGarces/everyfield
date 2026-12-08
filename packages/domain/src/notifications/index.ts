@@ -94,3 +94,4 @@ export const lockedNotificationWrites = {
 export { readFeedPage } from "./feed.ts";
 export { getPreferences } from "./preferences.ts";
 export { noticeVisible, selfSql } from "./core.ts";
+export { accountZone } from "./zone.ts";

@@ -150,10 +150,6 @@
 							{
 								"file": "tests/unit/launch/outcome-debrief.test.mts",
 								"name": "Record shows from the planned date"
-							},
-							{
-								"file": "tests/unit/launch/outcome-debrief.test.mts",
-								"name": "an over-limit debrief area is kept and refused"
 							}
 						],
 						"cases": ["CASE-LCH-006", "CASE-LCH-007"],
@@ -313,6 +309,69 @@
 							}
 						],
 						"cases": ["CASE-LCH-001"]
+					}
+				}
+			]
+		},
+		{
+			"id": "launch.debrief",
+			"says": "The debrief and the summary for the sending church or network, under Launch Sunday's record once its outcome is saved.",
+			"routes": [],
+			"catalog": ["LCH-006", "LCH-007"],
+			"reach": [
+				{
+					"link": "/launch"
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "read"
+			},
+			"states": [
+				{
+					"id": "after-outcome",
+					"reach": {
+						"manual": "record Launch Sunday's outcome on /launch first; the QA seed records none"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Debrief"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "long-text",
+					"says": "The debrief areas and the summary keep everything typed or pasted, show each limit and a count near it, and refuse an over-limit save with a message.",
+					"catalog": ["LCH-006", "LCH-007"],
+					"operations": [
+						"launch.saveDebriefDraft",
+						"launch.submitDebrief",
+						"launch.saveDebriefSummaryDraft",
+						"launch.publishDebriefSummary"
+					],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/launch/outcome-debrief.test.mts",
+								"name": "an over-limit debrief area is kept and refused"
+							},
+							{
+								"file": "tests/unit/launch/outcome-debrief.test.mts",
+								"name": "the summary shows its count from 3,600 characters and says how far over 4,000 it is, without cutting"
+							},
+							{
+								"file": "tests/unit/launch/outcome-debrief.test.mts",
+								"name": "the Summary field keeps over-limit text, says so, and keeps the privacy note at every length"
+							},
+							{
+								"file": "tests/integration/launch/summary-cases.test.mts",
+								"name": "a summary of 4,001 characters is refused as too long, as a draft or a publish, and writes nothing"
+							}
+						]
 					}
 				}
 			]

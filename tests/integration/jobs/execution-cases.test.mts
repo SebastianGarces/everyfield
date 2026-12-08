@@ -223,8 +223,7 @@ const quietly = async <T,>(run: () => Promise<T>) => {
 	}
 };
 
-const origin = "https://app.everyfield.test";
-const digests = createDigestWorker({ mail: mailer(accepting(), authorizeDigestMail), origin });
+const digests = createDigestWorker({ mail: mailer(accepting(), authorizeDigestMail) });
 const notifications = createNotificationWorker({ mail: mailer(accepting()) });
 
 test("AC:EXEC-001 a tick without the scheduler's exact secret claims nothing, and one with it ignores every forged operation, kind and subject", async () => {
@@ -907,7 +906,7 @@ test("AC:EXEC-006 one catch-up digest covers three missed days past its 100 line
 		authorizeDigestMail,
 	);
 	const config = {
-		digests: createDigestWorker({ mail: digestMail, origin }),
+		digests: createDigestWorker({ mail: digestMail }),
 		mountMail: {
 			digest: (limit: number, until: number) => runDueMail(db, digestMail, MAIL_PASSES.digest, limit, until),
 		},

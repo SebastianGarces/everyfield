@@ -12,7 +12,7 @@ import type { MailTransport } from "@everyfield/domain/jobs";
 import { createResendTransport } from "../jobs/resend.ts";
 import type { Database } from "@everyfield/db/client";
 import { isTestDeployment } from "@everyfield/db/deployment";
-import { capture, captured, changeCaptured, copySent, isCaptureId } from "@everyfield/domain/jobs";
+import { capture, captured, changeCaptured, copySent, isCaptureId, mailSender } from "@everyfield/domain/jobs";
 import { requestDatabase } from "../database.ts";
 import { settleCaptured } from "./settle.ts";
 import { parseJson } from "../platform/json.ts";
@@ -283,7 +283,7 @@ export function deliveryTransport(
 			environment,
 			approved.map((message, index) => ({
 				id: batch.ids[index] ?? null,
-				message: { from: ready.keys.from, ...message },
+				message: { from: mailSender(ready.keys.from), ...message },
 			})),
 			scheduledAt,
 		);
@@ -297,7 +297,7 @@ export function deliveryTransport(
 								sent: false,
 								capture: await capture(
 									ready.outbox,
-									{ from: ready.keys.from, ...message },
+									{ from: mailSender(ready.keys.from), ...message },
 									scheduledAt,
 									`${key}/${JSON.stringify(message)}`,
 								),
@@ -330,7 +330,7 @@ export function deliveryTransport(
 			headers: { "Idempotency-Key": key },
 			body: JSON.stringify(
 				messages.map((message) => ({
-					from: ready.keys.from,
+					from: mailSender(ready.keys.from),
 					to: [message.to],
 					subject: message.subject,
 					html: message.html,
