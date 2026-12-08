@@ -787,7 +787,7 @@
 				{
 					"id": "other-account",
 					"reach": {
-						"manual": "as owner, invite an address from /settings/seats, then open its emailed link signed in as another account"
+						"manual": "as a network owner, send a residency link to an address, then open it signed in as another account"
 					},
 					"expect": [
 						{
@@ -866,7 +866,7 @@
 				},
 				{
 					"id": "link-states",
-					"says": "An expired link says so and names the inviter and the Owner; a link opened under another account names the invited email and offers to switch, and accepting there stays refused; an invited account that already holds a seat is told one seat per account.",
+					"says": "An expired link says so and names the inviter and the Owner; a residency link opened under another account names the invited email and offers to switch, and accepting there stays refused; a team code joins any account, and one that already holds a seat is told one seat per account.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.acceptInvitation"],
 					"proof": {
@@ -877,7 +877,7 @@
 							},
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
-								"name": "INV-claim: a different signed-in account learns the invited address and is refused, while the invited account that already holds a seat is told one seat per account"
+								"name": "INV-claim: a team code is not tied to the invited address, so a different signed-in account joins with it, while an account that already holds a seat is told one seat per account"
 							},
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",

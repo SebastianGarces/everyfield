@@ -409,7 +409,7 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 	const resumed = await untouched(f.admin, async () =>
 		answer(await native("resume-registration", { requestKey: key(), invitationProof: known.i.proof }, B)),
 	);
-	assert.equal(resumed[1].code, "invitation_unavailable", "resume_allowed false");
+	assert.equal(resumed[1].code, "already_seated", "resume_allowed false: a team code is not tied to an address, and this account holds a seat");
 	const seatless = await credentialed(`drifter-${key()}@example.test`);
 	const shared = await invited(`shared-${key()}@example.test`);
 	const drifted = await answer(
@@ -515,7 +515,7 @@ test("AC:AUTH-004 a committed resume whose response and session were lost replay
 	const notMine = await f.invitation(s3);
 	for (const [name, proof, code] of [
 		["changed role", changedRole, "idempotency_conflict"],
-		["changed recipient", notMine.proof, "invitation_unavailable"],
+		["changed recipient", notMine.proof, "already_seated"],
 	] as const) {
 		const conflict = await untouched(f.admin, async () =>
 			answer(await native("resume-registration", { requestKey, invitationProof: proof }, refreshed.cookie)),

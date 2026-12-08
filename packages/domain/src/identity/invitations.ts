@@ -458,10 +458,13 @@ export function createInvitationService(config: InvitationConfig) {
 				.array()
 				.parse(found.rows);
 			if (!row) return null;
-			if (row.recipient_email !== row.email)
-				return c.invitationViewerFit.parse({ fit: "other_account", recipientEmail: row.recipient_email });
-			const fit = row.purpose !== "seat" ? "recipient" : row.seated ? "seated" : row.linked ? "linked" : "recipient";
-			return c.invitationViewerFit.parse({ fit });
+			if (row.purpose !== "seat")
+				return c.invitationViewerFit.parse(
+					row.recipient_email === row.email
+						? { fit: "recipient" }
+						: { fit: "other_account", recipientEmail: row.recipient_email },
+				);
+			return c.invitationViewerFit.parse({ fit: row.seated ? "seated" : row.linked ? "linked" : "recipient" });
 		});
 	}
 	async function offered(session: string) {

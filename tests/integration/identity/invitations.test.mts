@@ -1451,7 +1451,7 @@ test("AC:TARGET-IDN-017 plant, sending-church and network invitations seat a new
 			const i = await f.invitation(s);
 			const seatedElsewhere = await f.account();
 			await f.seat(seatedElsewhere, await f.workspace(), "member");
-			await denied(f.invitations.accept(seatedElsewhere.session, i.claim));
+			await denied(f.invitations.accept(seatedElsewhere.session, i.claim), "already_seated");
 			for (const input of [
 				{ ...i.claim.input, proof: "forged" },
 				{ ...i.claim.input, invitationId: key() },

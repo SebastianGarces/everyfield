@@ -465,7 +465,7 @@ agent-browser find role heading text --name "This page is not available" --exact
 
 - **mail-delayed**: text containing "Confirmation email is delayed.". Not scripted: join from a seat invitation with an unconfirmed address with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards).
 - **expired**: heading "This invitation has expired"; text containing "the Owner of". Not scripted: as owner, invite an address from /settings/seats, move that invitation's created_at back 31 days in the app's database, then open its emailed link signed out or signed in.
-- **other-account**: heading "This invitation is for another email"; button "Sign out and switch accounts". Not scripted: as owner, invite an address from /settings/seats, then open its emailed link signed in as another account.
+- **other-account**: heading "This invitation is for another email"; button "Sign out and switch accounts". Not scripted: as a network owner, send a residency link to an address, then open it signed in as another account.
 - **seated**: heading "Your account already has a seat"; text containing "one seat at a time". Not scripted: as owner, invite the address of an account that already holds a seat in another church, then open the emailed link signed in as that account.
 - **linked**: heading "End your current link to join". Not scripted: as owner, invite the discovery persona's address from /settings/seats, then open its emailed link signed in as discovery.
 
@@ -489,12 +489,12 @@ With email paused, Confirm your email to join says confirmation email is delayed
 
 #### identity.invitation#link-states
 
-An expired link says so and names the inviter and the Owner; a link opened under another account names the invited email and offers to switch, and accepting there stays refused; an invited account that already holds a seat is told one seat per account.
+An expired link says so and names the inviter and the Owner; a residency link opened under another account names the invited email and offers to switch, and accepting there stays refused; a team code joins any account, and one that already holds a seat is told one seat per account.
 
 - Operations: seats.acceptInvitation
 - Catalog: IDN-017
 - Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-expiry: an expired link says so and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable`
-- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-claim: a different signed-in account learns the invited address and is refused, while the invited account that already holds a seat is told one seat per account`
+- Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-claim: a team code is not tied to the invited address, so a different signed-in account joins with it, while an account that already holds a seat is told one seat per account`
 - Test: `tests/integration/identity/invitation-landing.test.mts`: `INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused`
 
 ### identity.invitation-offer
