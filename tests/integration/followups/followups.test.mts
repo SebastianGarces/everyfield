@@ -852,6 +852,86 @@ test("AC:PERSONREF-TASK-PERSON-FOLLOW-UP-RETIRE AC:PERSONREF-MEETING-INVITATION-
 	assert.deepEqual(await rows(sql`SELECT count(*)::int n FROM contact_outcome WHERE person_id=${foreign}`), [{ n: 0 }]);
 });
 
+test("INV-followups: retiring a Person names their open follow-ups, which stay on every Follow-ups read marked retired and can still be reassigned and closed", async () => {
+	const c = await church();
+	const keeper = await c.seated("member");
+	await committed(c, keeper);
+	const dana = await person(c, "Dana Retired");
+	const call = ok(
+		await write(c.owner, "createFollowUp", {
+			requestKey: key(),
+			input: { personId: dana, title: "Call Dana", assigneeIds: [keeper.id] },
+		}),
+	).task;
+	const ctx = { session: c.owner.actor.session, selected: c.selected };
+	const review = ok(await gatedTransaction(f.db, (tx) => peopleReader.getStatusWarnings(tx, ctx, { personId: dana })));
+	assert.deepEqual(
+		review.openDuties.map((d) => [d.id, d.title, d.followUp]),
+		[[call.id, "Call Dana", true]],
+	);
+	ok(
+		await gatedTransaction(f.db, (tx) =>
+			peopleWriter.retirePerson(
+				tx,
+				ctx,
+				{
+					requestKey: key(),
+					expectedRevision: review.revision,
+					input: {
+						personId: dana,
+						reason: "Moved away",
+						reviewRevision: review.reviewRevision,
+						handoffs: review.openDuties.map((d) => ({
+							kind: "needs_owner",
+							dutyId: d.id,
+							expectedRevision: d.revision,
+						})),
+					},
+				},
+				reminders,
+			),
+		),
+	);
+	const shown = (d: { taskId: string; person: { id: string; retired: boolean }; owners: unknown[] }) => [
+		d.taskId,
+		d.person.id,
+		d.person.retired,
+		d.owners.length,
+	];
+	const onPage = ok(await read(c.owner, "followUpCoverage", { coverage: "needs_owner" })).items.find(
+		(i) => i.person.id === dana,
+	);
+	assert.deepEqual(
+		[present(onPage, "coverage row").person.retired, present(onPage, "coverage row").duties.map(shown)],
+		[true, [[call.id, dana, true, 0]]],
+	);
+	const onPerson = ok(await read(c.owner, "listFollowUpOwners", { personId: dana })).items;
+	assert.deepEqual(onPerson.map(shown), [[call.id, dana, true, 0]]);
+	const held = present(onPerson[0], "duty");
+	const given = ok(
+		await write(c.owner, "assignFollowUp", {
+			requestKey: key(),
+			expectedRevision: held.revision,
+			input: { taskId: call.id, assigneeIds: [keeper.id] },
+		}),
+	).task;
+	assert.deepEqual(ok(await read(keeper, "listFollowUpOwners", { owner: keeper.id })).items.map(shown), [
+		[call.id, dana, true, 1],
+	]);
+	ok(
+		await taskWrite(c.owner, "complete", {
+			requestKey: key(),
+			expectedRevision: given.revision,
+			input: { taskId: call.id },
+		}),
+	);
+	assert.deepEqual(ok(await read(c.owner, "listFollowUpOwners", { personId: dana })).items, []);
+	assert.equal(
+		ok(await read(c.owner, "followUpCoverage", {})).items.some((i) => i.person.id === dana),
+		false,
+	);
+});
+
 test("AC:TARGET-TSK-012 AC:TARGET-PPL-022 AC:GAP-PPL-022 only a currently eligible account owns a follow-up; uncovered contacts are not urgent work", async () => {
 	const c = await church();
 	const casey = await person(c, "Casey", { stage: "prospect" });

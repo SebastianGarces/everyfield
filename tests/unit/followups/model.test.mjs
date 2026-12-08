@@ -12,24 +12,26 @@ import {
 	withOutcome,
 } from "../../../apps/web/src/features/followups/model.ts";
 import { ownerText } from "../../../apps/web/src/features/tasks/model.ts";
+import { localInputAt } from "../../../apps/web/src/components/time.ts";
 
 const now = new Date("2026-10-21T15:00:00.000Z");
+const zone = "America/Chicago";
 
 test("AC:TARGET-MTG-022 contacted needs the person to say when; the time is never assumed", () => {
-	assert.deepEqual(outcomeInput(emptyDraft(), { completable: true, now }), {
+	assert.deepEqual(outcomeInput(emptyDraft(), { completable: true, now, zone }), {
 		ok: false,
 		errors: { outcome: "Choose an outcome." },
 	});
 	const d = pickOutcome(emptyDraft(), "contacted");
-	const missing = outcomeInput(d, { completable: true, now });
+	const missing = outcomeInput(d, { completable: true, now, zone });
 	assert.equal(missing.ok, false);
 	assert.deepEqual(Object.keys(missing.errors), ["when"]);
-	const justNow = outcomeInput({ ...d, when: "now" }, { completable: true, now });
+	const justNow = outcomeInput({ ...d, when: "now" }, { completable: true, now, zone });
 	assert.deepEqual(justNow, {
 		ok: true,
 		input: { outcome: "contacted", occurredAt: now.toISOString(), channel: null, notes: null, completeTask: true },
 	});
-	const tried = outcomeInput(pickOutcome(emptyDraft(), "attempted_no_contact"), { completable: true, now });
+	const tried = outcomeInput(pickOutcome(emptyDraft(), "attempted_no_contact"), { completable: true, now, zone });
 	assert.deepEqual(tried, {
 		ok: true,
 		input: { outcome: "attempted_no_contact", channel: null, notes: null, completeTask: false },
@@ -39,14 +41,12 @@ test("AC:TARGET-MTG-022 contacted needs the person to say when; the time is neve
 test("AC:TARGET-MTG-022 a time in the future is refused before any request; a past time keeps its instant", () => {
 	const base = { ...pickOutcome(emptyDraft(), "contacted"), when: "earlier" };
 	const future = new Date(now.getTime() + 60_000);
-	const p = (n) => String(n).padStart(2, "0");
-	const local = (d) =>
-		`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-	const refused = outcomeInput({ ...base, at: local(future) }, { completable: true, now });
+	const local = (d) => localInputAt(d.getTime(), zone);
+	const refused = outcomeInput({ ...base, at: local(future) }, { completable: true, now, zone });
 	assert.equal(refused.ok, false);
 	assert.deepEqual(Object.keys(refused.errors), ["at"]);
-	const past = new Date("2026-09-01T18:30:00");
-	assert.deepEqual(outcomeInput({ ...base, at: local(past) }, { completable: true, now }), {
+	const past = new Date("2026-09-01T23:30:00Z");
+	assert.deepEqual(outcomeInput({ ...base, at: local(past) }, { completable: true, now, zone }), {
 		ok: true,
 		input: { outcome: "contacted", occurredAt: past.toISOString(), channel: null, notes: null, completeTask: true },
 	});
@@ -58,12 +58,13 @@ test("AC:TARGET-TSK-004 no longer needed never completes, and a standalone conta
 		{
 			completable: true,
 			now,
+			zone,
 		},
 	);
 	assert.deepEqual(waived.input, { outcome: "no_longer_needed", channel: null, notes: null, completeTask: false });
 	const standalone = outcomeInput(
 		{ ...pickOutcome(emptyDraft(), "administrative_completion") },
-		{ completable: false, now },
+		{ completable: false, now, zone },
 	);
 	assert.equal(standalone.input.completeTask, false);
 });

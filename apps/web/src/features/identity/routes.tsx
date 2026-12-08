@@ -5,7 +5,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { requestDatabase } from "@/server/database";
-import { hasLinkProof } from "@/server/link-proof";
+import { readVerificationLink } from "@/server/identity";
+import { hasLinkProof, linkProof } from "@/server/link-proof";
 import { getViewer } from "@/server/request-context";
 import { invitationService } from "@/server/invitations";
 import { onboardingEntry } from "../onboarding/mount";
@@ -36,6 +37,8 @@ async function signedInAs(viewer: Awaited<ReturnType<typeof getViewer>>): Promis
 			? ((await provisionOrganization(requestDatabase(), viewer.sessionId)) ?? viewer.status)
 			: viewer.status;
 	if (status === "active") return "active";
+	if (viewer.status === "pending_domain" && (await invitationService().offered(viewer.sessionId)) !== null)
+		return "invited";
 	const entry = await onboardingEntry(viewer);
 	return entry.kind === "start" && entry.offer === "discovery" ? "pending_discovery" : "pending_church";
 }
@@ -51,7 +54,10 @@ export async function HomePage({ searchParams }: { searchParams: Search }) {
 			: viewer.discovery
 				? "discovery"
 				: await dashboardReader.resolveHome(requestDatabase(), viewer.authority ?? null);
-	const plant = setup === "none" && (await invitationService().offered(viewer.sessionId)) ? "invited" : setup;
+	const plant =
+		(setup === "none" || setup === "discovery") && (await invitationService().offered(viewer.sessionId))
+			? "invited"
+			: setup;
 	redirect(landingFor({ status: viewer.status, plant, returnTo }));
 }
 
@@ -74,7 +80,8 @@ export async function ResetPasswordPage() {
 
 export const verifyMetadata: Metadata = { title: "Confirm your email", ...proofPage };
 export async function VerifyEmailPage() {
-	return <VerifyEmailScreen linked={await hasLinkProof("/verify-email")} />;
+	const proof = await linkProof("/verify-email");
+	return <VerifyEmailScreen link={proof ? await readVerificationLink(proof) : null} />;
 }
 
 export const invitationMetadata: Metadata = { title: "Your invitation", ...proofPage };
@@ -86,7 +93,16 @@ export const invitationOfferMetadata: Metadata = { title: "Your invitation", rob
 export async function InvitationOfferPage() {
 	const viewer = await getViewer();
 	if (viewer.status === "unauthenticated") redirect("/signin");
-	const offer = await invitationService().offered(viewer.sessionId);
+	const found = await invitationService().offered(viewer.sessionId);
+	const offer = found?.offer;
 	if (offer?.status !== "pending" || offer.subject.purpose !== "seat") redirect(LANDING_ROUTE);
-	return <InvitationOffer description={offer} zone={await workspaceZoneOf(offer.subject.workspace)} />;
+	const discovery = viewer.status === "active" && viewer.discovery;
+	return (
+		<InvitationOffer
+			description={offer}
+			zone={await workspaceZoneOf(offer.subject.workspace)}
+			later={discovery ? "discovery" : "church"}
+			linked={found?.linked === true}
+		/>
+	);
 }

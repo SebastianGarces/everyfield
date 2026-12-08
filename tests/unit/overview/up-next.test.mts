@@ -5,10 +5,11 @@ import { mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const web = createRequire(fileURLToPath(new URL("../../../apps/web/package.json", import.meta.url)));
-const { mount } = await import("../evry/fake-dom.mts");
+const { mount, propsOf } = await import("../evry/fake-dom.mts");
 
-type Answer = "later" | "decline";
-type Toast = { message: string; action?: { label: string; onSelect: () => void } };
+type Answer = "later" | "decline" | "add";
+type Action = { label: string; onSelect: () => void };
+type Toast = { message: string; tone?: string; action?: Action; secondAction?: Action };
 
 const STEPS = [
 	{ key: "phase-0.commitments", title: "Agree the commitments", reason: "Families know what you ask." },
@@ -20,11 +21,14 @@ type Finding = { lens: "prayer" | "cohesion"; label: string; standing: "attentio
 const answers = new Map<string, Answer>();
 const toasts: Toast[] = [];
 let refreshes = 0;
+const pushed: string[] = [];
+let undoRefused: string | null = null;
 const server = () => ({
 	plantName: "Hope Church",
 	phase: { phase: 0, name: "Discovery" },
 	steps: STEPS.filter((s) => !answers.has(s.key)),
-	later: [...answers.values()].filter((a) => a === "later").length,
+	later: STEPS.filter((s) => answers.get(s.key) === "later").length,
+	saved: STEPS.filter((s) => answers.get(s.key) === "later"),
 	handled: answers.size > 0,
 	moved: false,
 	ready: null,
@@ -32,7 +36,11 @@ const server = () => ({
 });
 
 mock.module(pathToFileURL(web.resolve("next/navigation")).href, {
-	exports: { useRouter: () => ({ refresh: () => refreshes++, push() {} }) },
+	exports: {
+		useRouter: () => ({ refresh: () => refreshes++, push: (href: string) => pushed.push(href) }),
+		usePathname: () => "/overview",
+		useSearchParams: () => new URLSearchParams(),
+	},
 });
 mock.module(new URL("../../../packages/ui/src/controls/Toaster.tsx", import.meta.url).href, {
 	exports: { toast: (t: Toast) => toasts.push(t), Toaster: () => null },
@@ -40,9 +48,11 @@ mock.module(new URL("../../../packages/ui/src/controls/Toaster.tsx", import.meta
 mock.module(new URL("../../../apps/web/src/features/overview/actions.ts", import.meta.url).href, {
 	exports: {
 		answerUpNext: async (_key: string, stepKey: string, answer: Answer | "restore") => {
+			if (answer === "restore" && undoRefused) return { status: "failed", code: undoRefused };
 			if (answer === "restore") answers.delete(stepKey);
 			else answers.set(stepKey, answer);
-			return { status: "ok", value: { receiptId: "r", stepKey, answer, task: null } };
+			const task = answer === "add" ? { id: "task-1" } : null;
+			return { status: "ok", value: { receiptId: "r", stepKey, answer, task } };
 		},
 		dismissPhaseReady: async () => ({ status: "ok" }),
 		dismissCatchUp: async () => ({ status: "ok" }),
@@ -82,6 +92,42 @@ test("Undo after Not for us shows the step in Up next again, with the server's f
 	await view.unmount();
 });
 
+test("the Add toast offers Undo and View: View opens the new task, and Undo puts the step back in Up next", async () => {
+	const { view, sync } = await card();
+	await view.click("Add");
+	await sync();
+	assert.ok(!view.text().includes("Agree the commitments"), "the added step leaves Up next");
+	const added = toasts.at(-1)!;
+	assert.deepEqual(
+		[added.message, added.action?.label, added.secondAction?.label],
+		["Added to your tasks.", "Undo", "View"],
+	);
+	added.secondAction!.onSelect();
+	assert.equal(pushed.at(-1), "/tasks?task=task-1");
+	await view.run(() => added.action!.onSelect());
+	await sync();
+	assert.equal(answers.has("phase-0.commitments"), false, "Undo restores the step");
+	assert.equal(toasts.at(-1)?.message, "Undone. The step is back in Up next.");
+	assert.ok(view.text().includes("Agree the commitments"), "the step is back on screen without a reload");
+	await view.unmount();
+});
+
+test("Undo on Add after the task changed in Tasks says so and leaves the step out of Up next", async () => {
+	const { view, sync } = await card();
+	await view.click("Add");
+	await sync();
+	undoRefused = "conflict";
+	try {
+		await view.run(() => toasts.at(-1)!.action!.onSelect());
+		await sync();
+	} finally {
+		undoRefused = null;
+	}
+	assert.equal(toasts.at(-1)?.message, "This task changed since it was added, so it stays in Tasks.");
+	assert.ok(!view.text().includes("Agree the commitments"), "the step stays out of Up next");
+	await view.unmount();
+});
+
 test("Later on one step then Not for us on another counts one step saved for later", async () => {
 	const { view, sync } = await card();
 	await view.click("Later");
@@ -91,6 +137,43 @@ test("Later on one step then Not for us on another counts one step saved for lat
 	assert.match(view.text(), /1 saved for later/);
 	assert.doesNotMatch(view.text(), /2 saved for later/);
 	await view.unmount();
+});
+
+test("steps saved for later open from the count with their reason and source, and Add takes one to Tasks", async () => {
+	const article = {
+		slug: "core-group/planning",
+		title: "Planning Your Vision Meeting",
+		source: { kind: "global", name: "Everyfield" },
+	};
+	STEPS[0]!.article = article as never;
+	try {
+		const { view, sync } = await card();
+		for (const title of ["Agree the commitments", "Start a prayer rhythm"]) {
+			const later = view.byTag("BUTTON").find((n) => n.getAttribute("aria-label") === `Later: ${title}`)!;
+			await view.run(() => propsOf(later).onClick?.({ preventDefault() {}, defaultPrevented: false }));
+			await sync();
+		}
+		await view.click("Add");
+		await sync();
+		assert.match(view.text(), /That's everything for now/);
+		const toggle = () => view.byTag("BUTTON").find((n) => /saved for later$/.test(n.textContent))!;
+		assert.equal(toggle().getAttribute("aria-expanded"), "false");
+		await view.click("2 saved for later");
+		assert.equal(toggle().getAttribute("aria-expanded"), "true", "the count opens the saved steps");
+		const saved = view.text();
+		assert.match(saved, /Agree the commitments · Families know what you ask\./);
+		assert.match(saved, /From “Planning Your Vision Meeting” · Suggested by Everyfield · Read the article/);
+		assert.match(saved, /Start a prayer rhythm · The team prays together\./);
+		const add = view.byTag("BUTTON").find((n) => n.getAttribute("aria-label") === "Add: Agree the commitments")!;
+		await view.run(() => propsOf(add).onClick?.({ preventDefault() {}, defaultPrevented: false }));
+		await sync();
+		assert.equal(answers.get("phase-0.commitments"), "add");
+		assert.equal(toasts.at(-1)?.message, "Added to your tasks.");
+		assert.equal(toggle().textContent, "1 saved for later");
+		await view.unmount();
+	} finally {
+		STEPS[0]!.article = null;
+	}
 });
 
 test("a brought-forward step names its lens and links it in Plant Intelligence; other steps show no such line", async () => {

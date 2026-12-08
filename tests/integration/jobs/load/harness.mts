@@ -571,7 +571,7 @@ export async function runLoad(shape: Shape, options: { keep?: boolean; log?: (li
 		for (const kind of ["notification", "people_import", "wiki_embedding", "object_cleanup", "evry_effect"] as const)
 			await drop(kind, kind === "evry_effect" ? 60 : undefined);
 
-		const digests = createDigestWorker({ mail: mailer(authorizeDigestMail), origin: "https://app.everyfield.test" });
+		const digests = createDigestWorker({ mail: mailer(authorizeDigestMail) });
 		const notifications = createNotificationWorker({ mail: mailer() });
 		const service = mailer();
 		const pass = (name: keyof typeof MAIL_PASSES) => (limit: number, until: number) =>

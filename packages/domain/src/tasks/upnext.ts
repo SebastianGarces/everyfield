@@ -15,6 +15,7 @@ import { corpusCtes } from "../wiki/corpus.ts";
 import { CATALOG } from "./catalog.ts";
 import {
 	administers,
+	auditRow,
 	command,
 	deny,
 	parse,
@@ -118,6 +119,16 @@ const NOTICES = JSON.stringify({
 
 const VISIBLE = sql`(u.phase<=pl.phase AND (u.answer IS NULL OR (u.answer='later'
 	AND (u.answered_at<=clock_timestamp()-make_interval(days=>${c.LATER_DAYS}) OR u.answered_phase<>pl.phase))))`;
+export const LAUNCH_WEEK_DAYS = 7;
+export const LAUNCH_WEEK_STEPS: readonly string[] = [
+	"final-reminder",
+	"rest",
+	...CATALOG.checklists.filter((k) => k.phase === 5).flatMap((k) => k.items.map((i) => i.key)),
+];
+const launchWeekDue = (
+	plant: SQL,
+) => sql`EXISTS(SELECT FROM launch l JOIN plant p ON p.id=l.plant_id WHERE l.plant_id=${plant}
+	AND l.target_date IS NOT NULL AND l.target_date-(clock_timestamp() AT TIME ZONE p.timezone)::date<=${LAUNCH_WEEK_DAYS})`;
 const releaseRow = z.object({ phase: z.number().int(), released: z.array(z.string()) });
 
 export async function releaseUpNext(
@@ -134,6 +145,7 @@ export async function releaseUpNext(
 		WHERE NOT EXISTS(SELECT FROM known k WHERE k.key=s.key)
 		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=s.key)
 		AND NOT EXISTS(SELECT FROM catch_up_step c WHERE c.plant_id=pl.id AND c.step_key=s.key)
+		AND (s.key<>ALL(${sql.param([...LAUNCH_WEEK_STEPS])}::text[]) OR ${launchWeekDue(sql`pl.id`)})
 		AND CASE s.cause WHEN 'phase' THEN true
 			WHEN 'launch_sunday' THEN EXISTS(SELECT FROM launch l WHERE l.plant_id=pl.id AND l.target_date IS NOT NULL)
 			WHEN 'first_vision_meeting' THEN EXISTS(SELECT FROM meeting m WHERE m.plant_id=pl.id AND m.type='vision_meeting'
@@ -237,7 +249,7 @@ const readRow = z.object({
 		)
 		.nullable(),
 	weak: z.partialRecord(lensKey, z.literal([WEAK_RANK.attention, WEAK_RANK.watch])).nullable(),
-	later: z.number().int().nullable(),
+	saved: z.array(z.object({ key: z.string(), article: z.uuid(), step: c.listedStep.nullable() })).nullable(),
 	recent: z.number().int().nullable(),
 	moved: z.boolean().nullable(),
 	dismissed: z.number().int().nullable(),
@@ -272,20 +284,21 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 	vis AS (SELECT e.key,e.ord,e.article,e.phase,e.lenses,e.step FROM up_next_step u JOIN pl ON u.plant_id=pl.id
 		JOIN eff e ON e.key=u.step_key WHERE ${VISIBLE}
 		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)),
+	saved AS (SELECT e.key,e.ord,e.article,e.step FROM up_next_step u JOIN pl ON u.plant_id=pl.id
+		JOIN eff e ON e.key=u.step_key WHERE u.answer='later' AND u.phase<=pl.phase AND NOT ${VISIBLE}
+		AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)),
 	ear AS (SELECT ${earlierPhases(sql`pl.id`)} AS phases FROM pl)
 	SELECT g.live, pl.name, pl.phase,
 	(SELECT jsonb_agg(jsonb_build_object('key',v.key,'article',v.article,'phase',v.phase,'lenses',v.lenses,'step',v.step)
 		ORDER BY v.ord) FROM vis v) AS visible,
 	(SELECT jsonb_object_agg(w.lens,w.rank) FROM weak w) AS weak,
-	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id AND u.answer='later'
-		AND u.phase<=pl.phase AND NOT ${VISIBLE}
-		AND EXISTS(SELECT FROM eff e WHERE e.key=u.step_key) AND NOT EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key)) AS later,
+	(SELECT jsonb_agg(jsonb_build_object('key',v.key,'article',v.article,'step',v.step) ORDER BY v.ord) FROM saved v) AS saved,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.released_at>clock_timestamp()-interval '7 days') AS recent,
 	(SELECT bool_and(u.after_move AND u.phase=pl.phase) FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.release_number=up.releases) AS moved,
 	up.dismissed_phase AS dismissed,
-	${sourcesJson(sql`SELECT v.article FROM vis v`)} AS articles,
+	${sourcesJson(sql`SELECT v.article FROM vis v UNION SELECT v.article FROM saved v`)} AS articles,
 	ear.phases AS earlier,
 	EXISTS(${openCatchUp(sql`pl.id`, sql`ear.phases`)}) AS catch_up_open,
 	up.catch_up_dismissed_at IS NOT NULL AS catch_up_dismissed
@@ -293,12 +306,11 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				const row = readRow.parse(r.rows[0]);
 				if (!row.live || row.phase === null || row.name === null) deny("unavailable");
 				const phase = row.phase;
-				const open = (row.visible ?? []).flatMap((v) => {
+				const listed = <T extends { key: string; article: string; step: c.ListedStep | null }>(v: T) => {
 					const s = v.step ?? STEPS.byKey.get(v.key);
-					return s
-						? [{ key: v.key, title: s.title, reason: s.reason, articleId: v.article, phase: v.phase, lenses: v.lenses }]
-						: [];
-				});
+					return s ? [{ ...v, title: s.title, reason: s.reason, articleId: v.article }] : [];
+				};
+				const open = (row.visible ?? []).flatMap(listed);
 				const weak = row.weak ?? {};
 				const findingOf = (lenses: readonly LensKey[] = []): c.UpNextFinding | null => {
 					const lens = lenses.filter((l) => l in weak).sort((a, b) => (weak[a] ?? 0) - (weak[b] ?? 0))[0];
@@ -314,6 +326,17 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 					...open.filter((s) => s.phase !== phase).map((s) => ({ s, finding: null })),
 				];
 				const articles = sourcesOf(z.array(sourceRow).parse(row.articles));
+				const saved = (row.saved ?? []).flatMap(listed);
+				const stepOut = (
+					s: { key: string; title: string; reason: string; articleId: string },
+					finding: c.UpNextFinding | null,
+				) => ({
+					key: s.key,
+					title: s.title,
+					reason: s.reason,
+					article: articles.get(s.articleId) ?? null,
+					finding,
+				});
 				const catalog = await readCatalog();
 				const current = catalog.phases[phase] ?? deny("unavailable");
 				const next = catalog.phases[phase + 1];
@@ -326,14 +349,9 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 				return c.upNext.parse({
 					plantName: row.name,
 					phase: { phase, name: current.name },
-					steps: steps.map(({ s, finding }) => ({
-						key: s.key,
-						title: s.title,
-						reason: s.reason,
-						article: articles.get(s.articleId) ?? null,
-						finding,
-					})),
-					later: row.later ?? 0,
+					steps: steps.map(({ s, finding }) => stepOut(s, finding)),
+					later: saved.length,
+					saved: saved.map((s) => stepOut(s, null)),
 					handled: steps.length === 0 && (row.recent ?? 0) > 0,
 					moved: Boolean(row.moved) && steps.length > 0,
 					ready: isReady && next ? { next: { phase: next.phase, name: next.name } } : null,
@@ -368,6 +386,7 @@ export function sourcesOf(found: z.infer<typeof sourceRow>[]) {
 const answerRow = z.object({
 	answer: z.enum(["later", "declined"]).nullable(),
 	visible: z.boolean(),
+	saved: z.boolean(),
 	in_tasks: z.boolean(),
 	phase: z.number().int(),
 	assignee: z.unknown(),
@@ -382,16 +401,37 @@ export function upNextWriter() {
 				return command(tx, context, "tasks.answerUpNext", input, async (cmd) => {
 					if (!administers(cmd.actor)) deny("unavailable");
 					const { stepKey, answer } = input.input;
+					const added = answer === "restore" ? await lockAdded(tx, cmd.actor.plantId, stepKey) : [];
+					const taken = added.length ? (untouched(added) ?? deny("conflict")) : null;
 					const r = await tx.execute(sql`WITH ${effectiveCtes(plantAccess(cmd.actor.plantId))}
-	SELECT u.answer, ${VISIBLE} AS visible, pl.phase,
+	SELECT u.answer, ${VISIBLE} AS visible, (u.answer IS NOT DISTINCT FROM 'later' AND u.phase<=pl.phase) AS saved, pl.phase,
 	EXISTS(SELECT FROM task t WHERE t.plant_id=pl.id AND t.step_key=u.step_key) AS in_tasks,
 	${assigneeFacts(cmd.actor.plantId, [cmd.actor.accountId])} AS assignee,
 	(SELECT jsonb_build_object('org',e.org,'step',e.step) FROM eff e WHERE e.key=u.step_key) AS listed
 	FROM up_next_step u JOIN plant pl ON pl.id=u.plant_id
 	WHERE u.plant_id=${cmd.actor.plantId}::uuid AND u.step_key=${stepKey}`);
 					const row = r.rows[0] ? answerRow.parse(r.rows[0]) : deny("conflict");
-					if (row.in_tasks) deny("conflict");
 					const done = (task: unknown) => c.upNextAnswered.parse({ receiptId: cmd.id, stepKey, answer, task });
+					if (taken) {
+						const [task] = taken;
+						const at = new Date();
+						cmd.writes.push(sql`UPDATE task SET deleted_at=${at.toISOString()}::timestamptz,revision=revision+1,
+						step_key=NULL,step_organization_id=NULL WHERE plant_id=${cmd.actor.plantId}::uuid
+						AND (id=${task.id}::uuid OR parent_id=${task.id}::uuid)`);
+						auditAnswer(cmd, stepKey, { answer: "add", taskId: task.id }, { answer: row.answer });
+						for (const k of taken)
+							auditRow(cmd, {
+								taskId: k.id,
+								action: "tasks.changed",
+								kind: "remove",
+								before: { deleted_at: null },
+								after: { deleted_at: at.toISOString() },
+								beforeRevision: "1",
+								afterRevision: "2",
+							});
+						return { value: done(null) };
+					}
+					if (row.in_tasks) deny("conflict");
 					if (answer === "restore") {
 						if (row.answer === null) deny("conflict");
 						cmd.writes.push(sql`UPDATE up_next_step SET answer=NULL,answered_at=NULL,answered_phase=NULL
@@ -399,7 +439,7 @@ export function upNextWriter() {
 						auditAnswer(cmd, stepKey, { answer: row.answer }, { answer: null });
 						return { value: done(null) };
 					}
-					if (!row.visible || !row.listed) deny("conflict");
+					if (!row.listed || !(row.visible || (answer === "add" && row.saved))) deny("conflict");
 					if (answer === "add") {
 						const step = row.listed.step ?? STEPS.byKey.get(stepKey) ?? deny("conflict");
 						const [assignee] = checkAssignees(row.assignee, false);
@@ -456,6 +496,36 @@ export function upNextWriter() {
 			});
 		},
 	};
+}
+
+const addedRow = z.object({
+	id: z.uuid(),
+	parent_id: z.uuid().nullable(),
+	revision: z.coerce.string(),
+	status: z.string(),
+	deleted_at: z.unknown(),
+	created_at: z.coerce.date(),
+	waited_on: z.boolean(),
+});
+type AddedRow = z.infer<typeof addedRow>;
+
+async function lockAdded(tx: Tx, plantId: string, stepKey: string) {
+	const r = await tx.execute(sql`SELECT t.id,t.parent_id,t.revision,t.status,t.deleted_at,t.created_at,
+	EXISTS(SELECT FROM task o WHERE o.plant_id=t.plant_id AND t.id=ANY(o.prerequisite_ids) AND o.deleted_at IS NULL) AS waited_on
+	FROM task t WHERE t.plant_id=${plantId}::uuid AND (t.step_key=${stepKey} OR t.parent_id IN
+		(SELECT s.id FROM task s WHERE s.plant_id=${plantId}::uuid AND s.step_key=${stepKey}))
+	ORDER BY t.parent_id NULLS FIRST,t.created_at FOR UPDATE OF t`);
+	return z.array(addedRow).parse(r.rows);
+}
+
+const ADD_SPAN_MS = 1000;
+function untouched(rows: readonly AddedRow[]): readonly [AddedRow, ...AddedRow[]] | null {
+	const [task, ...rest] = rows;
+	if (!task || task.parent_id !== null || rest.some((k) => k.parent_id !== task.id)) return null;
+	const fresh = (k: AddedRow) =>
+		k.revision === "1" && k.status === "not_started" && k.deleted_at === null && !k.waited_on;
+	const madeByAdd = (k: AddedRow) => k.created_at.getTime() - task.created_at.getTime() <= ADD_SPAN_MS;
+	return rows.every(fresh) && rest.every(madeByAdd) ? [task, ...rest] : null;
 }
 
 function auditAnswer(cmd: Command, stepKey: string, before: Record<string, unknown>, after: Record<string, unknown>) {

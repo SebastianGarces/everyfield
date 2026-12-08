@@ -1148,7 +1148,7 @@ test("AC:SEC-03 the real BetterAuth flows keep one credential owner: login, rene
 		await web.dispatch();
 		const mail = web.effects.filter((m) => m.to === email && m.text.startsWith("Reset your password")).at(-1);
 		const proof =
-			new URL(mail?.text.split("\n")[2] ?? assert.fail("no reset mail")).searchParams.get("token") ??
+			new URL(mail?.text.match(/https?:\/\/\S+/)?.[0] ?? assert.fail("no reset mail")).searchParams.get("token") ??
 			assert.fail("no token");
 		const fresh = "Reset-sec03-pass-2";
 		const [stale, reset] = await Promise.all([

@@ -134,6 +134,22 @@
 					]
 				},
 				{
+					"id": "empty-new-plant",
+					"reach": {
+						"manual": "the Owner of a church plant that just finished setup and has no tasks; open Tasks"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Nothing on your list"
+						},
+						{
+							"role": "link",
+							"name": "See suggested steps"
+						}
+					]
+				},
+				{
 					"id": "discovery-steps",
 					"reach": {
 						"persona": "discovery",

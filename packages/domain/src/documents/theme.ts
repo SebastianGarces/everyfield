@@ -55,8 +55,10 @@ const TOKENS = {
 	size: { xs: px(12), sm: px(13), base: px(14), lg: px(16), h3: px(18), h2: px(22), h1: px(40) },
 	space: { 1: px(4), 2: px(8), 3: px(12), 4: px(16), 5: px(20), 6: px(24), 8: px(32), 10: px(40) },
 	families: { body: "DM Sans", figures: "EF Figures", display: "DM Serif Display" },
+	fallbacks: ["Noto Sans Hebrew", "Noto Emoji"],
 } as const;
 export const FONT = TOKENS.families;
+export const FALLBACK = TOKENS.fallbacks;
 export const SIZE = TOKENS.size;
 export const SP = TOKENS.space;
 

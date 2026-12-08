@@ -1,6 +1,6 @@
 import { requestWrite, type WriteTx } from "../access/session.ts";
 import { writeActor } from "./core.ts";
-import { and, eq, inArray, sql } from "@everyfield/db/query";
+import { and, eq, inArray, sql, type SQLWrapper } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
 import { auditSavepoint, setAuditDetails } from "../operations/writes.ts";
 
@@ -44,10 +44,38 @@ import {
 	subjectOwner,
 	witnessHides,
 	type Actor,
+	type Reader,
 	type Affiliation,
 	type OrganizationEffects,
+	invitationLetter,
 } from "./core.ts";
-import { queueMilestoneJob } from "./notifications.ts";
+import { associationNotices, queueMilestoneJob, type AssociationEvent } from "./notifications.ts";
+
+async function discovered(
+	tx: WriteTx,
+	effects: OrganizationEffects,
+	writes: SQLWrapper[],
+	pair: RelationshipPair,
+	e: Pick<AssociationEvent, "occurrence" | "sourceId" | "revision" | "operationId"> & { invitationId: string | null },
+) {
+	if (pair.kind !== "discovery") return;
+	const r = await tx.execute(sql`SELECT o.name AS organization,
+		(SELECT r.inviter_description FROM relationship_invitation r WHERE r.invitation_id=${e.invitationId}::uuid) AS person
+		FROM organization o WHERE o.id=${pair.organization.id}::uuid`);
+	const names = z.object({ organization: z.string(), person: z.string().nullable() }).parse(r.rows[0]);
+	const event: AssociationEvent = {
+		occurrence: e.occurrence,
+		organizationId: pair.organization.id,
+		organizationName: names.organization,
+		discoveryAccountId: pair.accountId,
+		discoveryName: names.person ?? "A Discovery planter",
+		sourceId: e.sourceId,
+		revision: e.revision,
+		operationId: e.operationId,
+	};
+	writes.push(associationNotices(event));
+	await effects.association?.(tx, event);
+}
 
 const DAY = 86400000;
 const lastSent = (i: { created_at: Date; resent_at: Date | null }) => (i.resent_at ?? i.created_at).getTime();
@@ -251,6 +279,7 @@ export function relationshipCommands(
 					inviterDescription: description,
 					expiresAt: expiry,
 					operationId: c.id,
+					letter: await invitationLetter(tx, session, pair),
 				},
 				c.writes,
 			);
@@ -318,6 +347,13 @@ export function relationshipCommands(
 			);
 			if (!accept) {
 				await appendEvent(tx, c, i.id, "remove", null, i.revision, next);
+				await discovered(tx, effects, c.writes, pair, {
+					occurrence: "declined",
+					sourceId: i.id,
+					revision: next,
+					operationId: c.id,
+					invitationId: i.id,
+				});
 				return finishCommand(
 					tx,
 					c,
@@ -406,6 +442,13 @@ export function relationshipCommands(
 				c.writes.push(
 					queueMilestoneJob({ plantId: a.plant_id, affiliationId: a.id, occurrence: "approved", revision: a.revision }),
 				);
+			await discovered(tx, effects, c.writes, pair, {
+				occurrence: "approved",
+				sourceId: a.id,
+				revision: a.revision,
+				operationId: c.id,
+				invitationId: i.id,
+			});
 			return finishCommand(tx, c, () =>
 				Q.invitationDecisionResult.parse({ status: "accepted", relationship: projection(a) }),
 			);
@@ -476,6 +519,7 @@ export function relationshipCommands(
 					inviterDescription: i.inviter_description,
 					expiresAt,
 					operationId: c.id,
+					letter: await invitationLetter(tx, session, pair),
 				},
 				c.writes,
 			);
@@ -528,6 +572,13 @@ export function relationshipCommands(
 				c.writes.push(
 					queueMilestoneJob({ plantId: a.plant_id, affiliationId: a.id, occurrence: "ended", revision: next }),
 				);
+			await discovered(tx, effects, c.writes, pair, {
+				occurrence: "ended",
+				sourceId: a.id,
+				revision: next,
+				operationId: c.id,
+				invitationId: a.invitation_id,
+			});
 			return finishCommand(tx, c, () => ({ status: "committed" }) satisfies z.output<typeof Q.mutationResult>);
 		});
 	}
@@ -569,6 +620,22 @@ export async function readAnswerableInvitation(
 			inviterDescription: i.inviter_description,
 		});
 	return answerable(i, subject) ? pendingResult(i, pair) : ({ status: "unavailable" } as const);
+}
+
+const withdrawnFacts = z.object({ state: z.string(), token_hash: z.string(), inviter_description: z.string() });
+
+export async function readWithdrawnInvitation(db: Reader, raw: unknown) {
+	const q = invitationDetailRequest.safeParse(raw);
+	if (!q.success) return null;
+	const found = await db.execute(
+		sql`SELECT i.state,i.token_hash,r.inviter_description FROM invitation i JOIN relationship_invitation r ON r.invitation_id=i.id
+		WHERE i.id=${q.data.invitationId}::uuid AND (r.plant_id IS NULL OR NOT ${witnessHides("plant", sql`r.plant_id`)})
+		AND (r.account_id IS NULL OR NOT ${witnessHides("account", sql`r.account_id`)})`,
+	);
+	const row = withdrawnFacts.optional().parse(found.rows[0]);
+	return row?.state === "revoked" && proofMatches(q.data.proof, row.token_hash)
+		? { inviterDescription: row.inviter_description }
+		: null;
 }
 
 const answerable = (i: Invite, subject: ReturnType<typeof subjectOf>) =>

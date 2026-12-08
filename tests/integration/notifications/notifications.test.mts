@@ -968,3 +968,37 @@ test("INV-idempotency: opening a subject marks its notices once, and a retry wit
 		[],
 	);
 });
+
+test("INV-counts: the bell count and the page count agree, reading the feed marks nothing, opening one drops both by one and mark all sets both to 0", async () => {
+	const church = await plant("Counted");
+	const a = await identity(church);
+	const work = await task(church.id);
+	const ids = [];
+	for (const n of [1, 2, 3])
+		ids.push(
+			await notice({
+				tenant: church.id,
+				recipient: a.id,
+				category: "task",
+				purpose: "task_due",
+				key: `${church.id}/task_due/${work}/${n}/due`,
+				source: work,
+				revision: n,
+				title: `Task due ${n}`,
+				eligible: `2026-10-2${n}T12:00:00Z`,
+			}),
+		);
+	const reader = await actor(a.session);
+	const counts = async () => [
+		ok(await api.readUnreadCount(db, reader, {})).count,
+		ok(await api.readFeedPage(db, reader, {})).unread,
+	];
+	assert.deepEqual(await counts(), [3, 3]);
+	ok(await api.readFeed(db, reader, {}));
+	assert.deepEqual(await counts(), [3, 3], "opening the bell or the page marks nothing");
+	assert.deepEqual(ok(await api.markRead(db, reader, command({ noticeId: ids[1] }))).markedIds, [ids[1]]);
+	assert.deepEqual(await counts(), [2, 2]);
+	const page = ok(await api.readFeedPage(db, reader, {}));
+	ok(await api.markAllVisibleRead(db, reader, command({ cutoff: page.feed.items[0]!.eligibleAt }, "1")));
+	assert.deepEqual(await counts(), [0, 0]);
+});

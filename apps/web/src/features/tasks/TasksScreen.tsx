@@ -1,6 +1,7 @@
 "use client";
 
-import { counted, countWord, lost, recordId } from "@everyfield/contracts/common";
+import { counted, countWord, lost, namesText, recordId } from "@everyfield/contracts/common";
+import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Add01Icon,
 	Delete02Icon,
@@ -59,7 +60,8 @@ import {
 	type StatusAction,
 } from "./actions.ts";
 import { BulkBar, BulkReport, type Report } from "./bulk.tsx";
-import { loadRows, loadTask, relationOptions, type Loaded as TaskLoad } from "./fetch.ts";
+import { loadRows, loadTask, relationOptions, waitingFor, type Loaded as TaskLoad } from "./fetch.ts";
+import { createRead, useRead } from "../../components/read.tsx";
 import {
 	blocks,
 	withBlockers,
@@ -138,6 +140,19 @@ export type TasksAnswer = {
 	counts: TaskCounts;
 	opened: TaskLoad | null;
 };
+
+const waiting = createRead((taskId: string) => waitingFor(taskId), { failed: () => lost });
+
+function waitingLine(read: Awaited<ReturnType<typeof waitingFor>> | undefined) {
+	if (read === undefined) return "Checking for tasks that wait for it…";
+	if (read.status !== "ok") return "The tasks that wait for it did not load. Any such task stops waiting for it.";
+	const { items, total } = read.value;
+	if (total === 0) return "No task waits for it.";
+	return `${namesText(
+		items.map((t) => t.title),
+		total,
+	)} ${countWord(total, "waits", "wait")} for it. ${countWord(total, "It stops waiting and stays", "They stop waiting and stay")} on Tasks.`;
+}
 
 const GROUP: Record<Group["key"], { label: string; tone: "risk" | "measured" | "unknown" | "positive" } | null> = {
 	overdue: { label: "Overdue", tone: "risk" },
@@ -220,6 +235,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 	const openId = useStore(store, (s) => s.openId);
 	const dialogFor = useStore(store, (s) => s.dialogFor);
 	const deleting = useStore(store, (s) => s.deleting);
+	const waiters = useRead(deleting ? waiting : null, deleting?.id ?? "").value;
 	const lanes = useStore(store, (s) => s.lanes);
 	const { actions } = store.getState();
 	if (arrived && arrived.task.id !== openId) actions.arrive(arrived);
@@ -413,7 +429,9 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 		const when = dueText(next.due, year);
 		toast({
 			tone: "success",
-			message: when ? `Added the next “${next.title}”, due ${when}.` : `Added the next “${next.title}”.`,
+			message: (
+				<Clamped>{when ? `Added the next “${next.title}”, due ${when}.` : `Added the next “${next.title}”.`}</Clamped>
+			),
 			action: { label: "Open it", onSelect: () => open(next.id) },
 		});
 	};
@@ -711,7 +729,12 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 		const what = before ? `Saved “${value.task.title}”.` : `Added “${value.task.title}”.`;
 		toast({
 			tone: "success",
-			message: inView ? what : `${what} It does not match this list’s view or filters, so it is not shown here.`,
+			message: (
+				<>
+					<Clamped>{what}</Clamped>
+					{inView ? null : "It does not match this list’s view or filters, so it is not shown here."}
+				</>
+			),
 			action: inView
 				? undefined
 				: {
@@ -966,6 +989,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 					...(deleting && deleting.checklist.total > 0
 						? [`Its ${counted(deleting.checklist.total, "step is", "steps are")} deleted with it.`]
 						: []),
+					waitingLine(waiters),
 					"Its status history is kept.",
 					...(deleting?.managed ? ["The meeting will not create this task again."] : []),
 				]}
@@ -1032,7 +1056,7 @@ function TaskRow({
 					underline="hover"
 					onClick={onOpen}
 					{...intentHandlers(onWarm)}
-					className={cn("text-ink decoration-text-3", settled && "text-text-3 line-through")}
+					className={cn("text-ink decoration-text-3 wrap-anywhere", settled && "text-text-3 line-through")}
 				>
 					{task.title}
 				</TextButton>
@@ -1271,18 +1295,27 @@ function Empty({
 				Try a different search or remove a filter.
 			</EmptyState>
 		);
+	const suggested = admin ? (
+		<IntentLink href={UP_NEXT_PATH} className={buttonVariants({ variant: "secondary" })}>
+			See suggested steps
+		</IntentLink>
+	) : null;
 	if (query.view === "my")
 		return (
 			<EmptyState
 				icon={Task01Icon}
 				title="Nothing on your list"
 				action={
-					<Button variant="secondary" onClick={() => go(withFilters(query, { view: "all" }))}>
-						Show all tasks
-					</Button>
+					<>
+						{suggested}
+						<Button variant="secondary" onClick={() => go(withFilters(query, { view: "all" }))}>
+							Show all tasks
+						</Button>
+					</>
 				}
 			>
 				No open task is assigned to you. All shows the church’s other tasks.
+				{admin ? " Up next on Overview suggests steps for where your church plant is now." : null}
 			</EmptyState>
 		);
 	return (
@@ -1291,14 +1324,17 @@ function Empty({
 			title="No open tasks"
 			action={
 				admin ? (
-					<Button variant="primary" icon={Add01Icon} onClick={onNew}>
-						New task
-					</Button>
+					<>
+						<Button variant="primary" icon={Add01Icon} onClick={onNew}>
+							New task
+						</Button>
+						{suggested}
+					</>
 				) : null
 			}
 		>
 			{admin
-				? "Add the first thing that needs doing. Meetings add their follow-ups here too."
+				? "Add the first thing that needs doing, or pick from the suggested steps in Up next. Meetings add their follow-ups here too."
 				: "When an Owner or Admin adds tasks, they appear here."}
 		</EmptyState>
 	);
@@ -1350,4 +1386,8 @@ function MemberCallout() {
 			</ul>
 		</Card>
 	);
+}
+
+function Clamped({ children }: { children: string }) {
+	return <span className="line-clamp-2 wrap-anywhere">{children}</span>;
 }

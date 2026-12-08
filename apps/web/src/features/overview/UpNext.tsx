@@ -13,20 +13,27 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useEvryOpener } from "../../components/evry-opener.ts";
-import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
+import { addressHash } from "../../components/location.ts";
+import { CATCH_UP_PATH, UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import { answerUpNext, dismissCatchUp, dismissPhaseReady } from "./actions.ts";
 import { articleHref, phaseShort, type UpNext, type UpNextStep } from "./model.ts";
 
 type Choice = "add" | "later" | "decline";
 const FAILED = "Couldn't save that. Try again.";
+const CHANGED = "This task changed since it was added, so it stays in Tasks.";
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 const JOURNEY = "/intelligence/journey";
+const UP_NEXT_HASH = UP_NEXT_PATH.slice(UP_NEXT_PATH.indexOf("#"));
 const FINDING = {
 	attention: ["Moved up because Plant Intelligence marks ", " for attention."],
 	watch: ["Moved up because Plant Intelligence is watching ", "."],
 } as const;
+
+const landWhenTargeted = (card: HTMLElement | null) => {
+	if (card && addressHash() === UP_NEXT_HASH) card.scrollIntoView({ block: "start" });
+};
 
 export function UpNextCard({ data }: { data: UpNext }) {
 	const router = useRouter();
@@ -53,16 +60,25 @@ export function UpNextCard({ data }: { data: UpNext }) {
 
 	const shown = new Set(data.steps.map((s) => s.key));
 	const steps = data.steps.filter((s) => !gone.has(s.key));
-	const later = data.later + [...gone].filter(([key, c]) => c === "later" && shown.has(key)).length;
+	const saved = data.saved.filter((s) => gone.get(s.key) !== "add");
+	const later = saved.length + [...gone].filter(([key, c]) => c === "later" && shown.has(key)).length;
 	const plant = data.plantName;
 	const current = phaseShort(data.phase.phase);
 
-	async function undo(step: UpNextStep) {
-		const r = await answerUpNext(crypto.randomUUID(), step.key, "restore").catch(() => lost);
+	async function undo(step: UpNextStep, requestKey: string, added?: "list" | "saved") {
+		const r = await answerUpNext(requestKey, step.key, "restore").catch(() => lost);
+		if (added && r.status === "failed" && r.code === "conflict") {
+			router.refresh();
+			return void toast({ tone: "info", message: CHANGED });
+		}
 		if (r.status !== "ok") return void toast({ tone: "error", message: "Couldn't undo that. Try again." });
 		mark(step.key, null);
 		router.refresh();
-		toast({ tone: "success", message: "Undone. The step is back in Up next." });
+		toast({
+			tone: "success",
+			message:
+				added === "saved" ? "Undone. The step is back in saved for later." : "Undone. The step is back in Up next.",
+		});
 	}
 
 	async function choose(step: UpNextStep, choice: Choice) {
@@ -79,23 +95,26 @@ export function UpNextCard({ data }: { data: UpNext }) {
 		if (choice === "add") {
 			mark(step.key, "add");
 			const task = r.value.task;
+			const undoKey = crypto.randomUUID();
+			const from = shown.has(step.key) ? "list" : "saved";
 			return void toast({
 				tone: "success",
 				message: "Added to your tasks.",
-				action: {
+				action: { label: "Undo", onSelect: () => void undo(step, undoKey, from) },
+				secondAction: {
 					label: "View",
 					onSelect: () => router.push(task ? `/tasks?task=${encodeURIComponent(task.id)}` : "/tasks"),
 				},
 			});
 		}
-		if (choice === "decline") router.refresh();
+		router.refresh();
 		toast({
 			tone: "success",
 			message:
 				choice === "later"
 					? "Saved for later. It'll come back in two weeks, or when you move to your next phase."
 					: "Got it. This step won't come back in Up next. You can still add it from the article.",
-			action: { label: "Undo", onSelect: () => void undo(step) },
+			action: { label: "Undo", onSelect: () => void undo(step, crypto.randomUUID()) },
 		});
 	}
 
@@ -123,7 +142,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 	const catchUp = data.catchUp;
 	const intro = catchUp?.intro && !introHidden ? catchUp : null;
 	return (
-		<Card id="up-next" className="scroll-mt-6">
+		<Card ref={landWhenTargeted} className="scroll-mt-28">
 			<CardHeader>
 				<CardHeading>
 					<CardTitle>Up next</CardTitle>
@@ -186,64 +205,36 @@ export function UpNextCard({ data }: { data: UpNext }) {
 			{steps.length ? (
 				<ul className="flex flex-col">
 					{steps.map((s) => (
-						<li
-							key={s.key}
-							className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 border-t border-line py-4 first:border-t-0 max-app-sm:grid-cols-1"
-						>
-							<div className="min-w-0">
-								<p className="text-[15px] font-medium text-ink text-pretty">
-									{s.title}
-									<span className="font-normal text-text-2"> · {s.reason}</span>
-								</p>
-								{s.finding ? (
-									<p className="mt-1 text-sm text-text-2 text-pretty" data-finding={s.finding.standing}>
-										{FINDING[s.finding.standing][0]}
-										<IntentLink href={`/intelligence#lens-${s.finding.lens}`} className={LINK}>
-											{s.finding.label}
-										</IntentLink>
-										{FINDING[s.finding.standing][1]}
-									</p>
-								) : null}
-								{s.article ? (
-									<p className="mt-1 text-sm text-text-3">
-										From “{s.article.title}” · Suggested by {s.article.source.name} ·{" "}
-										<IntentLink href={articleHref(s.article)} className={LINK}>
-											Read the article
-										</IntentLink>
-									</p>
-								) : null}
-							</div>
-							<div className="flex flex-wrap items-center gap-1.5">
-								<Button
-									size="sm"
-									variant="secondary"
-									loading={busy === s.key}
-									disabled={busy !== null && busy !== s.key}
-									aria-label={`Add: ${s.title}`}
-									onClick={() => void choose(s, "add")}
-								>
-									Add
-								</Button>
-								<Button
-									size="sm"
-									variant="ghost"
-									disabled={busy !== null}
-									aria-label={`Later: ${s.title}`}
-									onClick={() => void choose(s, "later")}
-								>
-									Later
-								</Button>
-								<Button
-									size="sm"
-									variant="ghost"
-									disabled={busy !== null}
-									aria-label={`Not for us: ${s.title}`}
-									onClick={() => void choose(s, "decline")}
-								>
-									Not for us
-								</Button>
-							</div>
-						</li>
+						<StepRow key={s.key} step={s}>
+							<Button
+								size="sm"
+								variant="secondary"
+								loading={busy === s.key}
+								disabled={busy !== null && busy !== s.key}
+								aria-label={`Add: ${s.title}`}
+								onClick={() => void choose(s, "add")}
+							>
+								Add
+							</Button>
+							<Button
+								size="sm"
+								variant="ghost"
+								disabled={busy !== null}
+								aria-label={`Later: ${s.title}`}
+								onClick={() => void choose(s, "later")}
+							>
+								Later
+							</Button>
+							<Button
+								size="sm"
+								variant="ghost"
+								disabled={busy !== null}
+								aria-label={`Not for us: ${s.title}`}
+								onClick={() => void choose(s, "decline")}
+							>
+								Not for us
+							</Button>
+						</StepRow>
 					))}
 				</ul>
 			) : (
@@ -253,7 +244,22 @@ export function UpNextCard({ data }: { data: UpNext }) {
 						: `Nothing new right now. New steps show up as ${plant} moves forward.`}
 				</p>
 			)}
-			{later ? (
+			{saved.length ? (
+				<SavedForLater steps={saved} count={later}>
+					{(s) => (
+						<Button
+							size="sm"
+							variant="secondary"
+							loading={busy === s.key}
+							disabled={busy !== null && busy !== s.key}
+							aria-label={`Add: ${s.title}`}
+							onClick={() => void choose(s, "add")}
+						>
+							Add
+						</Button>
+					)}
+				</SavedForLater>
+			) : later ? (
 				<p className="mt-3 border-t border-line pt-3 text-sm text-text-3">
 					{counted(later, "saved for later", "saved for later")}
 				</p>
@@ -266,5 +272,69 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				</p>
 			) : null}
 		</Card>
+	);
+}
+
+function SavedForLater({
+	steps,
+	count,
+	children,
+}: {
+	steps: readonly UpNextStep[];
+	count: number;
+	children: (step: UpNextStep) => ReactNode;
+}) {
+	const [open, setOpen] = useState(false);
+	const list = useId();
+	return (
+		<div className="mt-3 border-t border-line pt-3">
+			<button
+				type="button"
+				aria-expanded={open}
+				aria-controls={list}
+				onClick={() => setOpen((o) => !o)}
+				className={`text-sm ${LINK}`}
+			>
+				{counted(count, "saved for later", "saved for later")}
+			</button>
+			<ul id={list} hidden={!open} className="mt-1 flex flex-col">
+				{steps.map((s) => (
+					<StepRow key={s.key} step={s}>
+						{children(s)}
+					</StepRow>
+				))}
+			</ul>
+		</div>
+	);
+}
+
+function StepRow({ step: s, children }: { step: UpNextStep; children: ReactNode }) {
+	return (
+		<li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 border-t border-line py-4 first:border-t-0 max-app-sm:grid-cols-1">
+			<div className="min-w-0">
+				<p className="text-[15px] font-medium text-ink text-pretty">
+					{s.title}
+					<span className="font-normal text-text-2"> · {s.reason}</span>
+				</p>
+				{s.finding ? (
+					<p className="mt-1 text-sm text-text-2 text-pretty" data-finding={s.finding.standing}>
+						{FINDING[s.finding.standing][0]}
+						<IntentLink href={`/intelligence#lens-${s.finding.lens}`} className={LINK}>
+							{s.finding.label}
+						</IntentLink>
+						{FINDING[s.finding.standing][1]}
+					</p>
+				) : null}
+				{s.article ? (
+					<p className="mt-1 text-sm text-text-3">
+						From “{s.article.title}” · Suggested by {s.article.source.name} ·{" "}
+						<IntentLink href={articleHref(s.article)} className={LINK}>
+							Read the article
+						</IntentLink>
+					</p>
+				) : null}
+			</div>
+			<div className="flex flex-wrap items-center gap-1.5">{children}</div>
+		</li>
 	);
 }

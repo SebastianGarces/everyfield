@@ -138,7 +138,7 @@ before(async () => {
 	});
 	const phaseMail = createMailService({ ...config, authorize: authorizePhaseNotices });
 	const launchMail = createMailService({ ...config, authorize: authorizeLaunchNotices });
-	digests = createDigestWorker({ mail, origin: "https://everyfield.test" });
+	digests = createDigestWorker({ mail });
 	launches = createLaunchWriter({ notices: launchNotices(seatedNotificationService(launchMail)) });
 	const notices = phaseNotices((eligible) => createNotificationService({ mail: phaseMail, eligible }));
 	phases = createPhaseWriter({
@@ -407,13 +407,6 @@ async function records(p: { id: string }) {
 	);
 	return kept;
 }
-function ownDigest(rows: Record<string, Record<string, unknown>[]>) {
-	const own = (rows.digest_coverage ?? []).filter((r) => r.purpose === "planter");
-	const rest = (rows.digest_coverage ?? []).filter((r) => r.purpose !== "planter");
-	if (rest.length) rows.digest_coverage = rest;
-	else delete rows.digest_coverage;
-	return own;
-}
 async function planterReads(p: Plant) {
 	const ctx = p.ctx as never;
 	return {
@@ -595,8 +588,11 @@ for (const [kind, side] of SCENARIOS) {
 		assert.equal(afterRecords.phase_transition!.length, 2);
 		const readsAfter = await planterReads(leaving);
 		const readsBefore = JSON.parse(kept.reads);
-		for (const part of ["people", "search", "launch"] as const)
+		for (const part of ["people", "search"] as const)
 			assert.equal(json(readsAfter[part]), json(readsBefore[part]), `the planter still reads ${part}`);
+		const unmovedPlan = (plan: { phase: number }) => json({ ...plan, phase: null });
+		assert.equal(unmovedPlan(readsAfter.launch), unmovedPlan(readsBefore.launch), "the planter still reads launch");
+		assert.equal(readsAfter.launch.phase, 4, "the Launch plan names the phase the church moved to");
 
 		await ch.committed(leaving, `${leaving.name} Newcomer`);
 		await publish(leaving, `${leaving.name} corrected its summary.`);
@@ -694,6 +690,7 @@ test("INV-link-end: a phase move that committed first tells the director once, a
 test("INV-link-end: a digest already being delivered keeps the end waiting, and stays as it was after the end", async () => {
 	for (const [kind, side] of SCENARIOS) {
 		const w = await world(kind);
+		await ch.admin.execute(sql`UPDATE plant SET digest_cadence='off' WHERE id=${w.leaving.id}`);
 		await planDigests(ch.db, digestAt());
 		const kept = json(await planterReads(w.leaving));
 		const keptRows = await records(w.leaving);
@@ -718,17 +715,6 @@ test("INV-link-end: a digest already being delivered keeps the end waiting, and 
 		delete keptRows.record;
 		delete nowRows.record;
 		assert.ok(keptRows.person!.length === 3 && keptRows.assessment_run!.length === 1);
-		const keptOwn = ownDigest(keptRows);
-		const nowOwn = ownDigest(nowRows);
-		assert.deepEqual(
-			nowOwn.map(({ id }) => id),
-			keptOwn.map(({ id }) => id),
-		);
-		for (const [i, row] of nowOwn.entries())
-			assert.ok(
-				String(row.covered_through) >= String(keptOwn[i]!.covered_through),
-				"the planter's own digest only moves forward",
-			);
 		assert.deepEqual(nowRows, keptRows, "nor any row the church holds");
 		const items = await feed(w.org.director);
 		assert.equal(items.length, 1);

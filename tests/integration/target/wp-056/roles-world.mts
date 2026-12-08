@@ -52,7 +52,7 @@ const NAMES: Record<Role, string> = {
 	director: "Dana Director",
 };
 export const key = () => randomUUID();
-export const origin = "https://everyfield.test";
+const origin = "https://everyfield.test";
 const GLOBAL = "00000000-0000-0000-0000-000000000000";
 const hash = () => randomBytes(32).toString("hex");
 const DAY = 86_400_000;

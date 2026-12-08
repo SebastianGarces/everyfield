@@ -1,11 +1,12 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { and, desc, eq, inArray, isNull, sql, type SQLWrapper } from "@everyfield/db/query";
 import * as t from "@everyfield/db/tables";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { credentialOutcome, type CredentialOutcome } from "@everyfield/contracts/identity";
 import * as n from "@everyfield/contracts/settings/native";
+import { pendingEmailChange, type PendingEmailChange } from "@everyfield/contracts/settings";
 import type { CredentialProducer, SettingsContext } from "@everyfield/contracts/settings/server";
 import { mailDelay, readSwitches } from "../flags/index.ts";
 import { identityAuth } from "../identity/auth.ts";
@@ -56,8 +57,10 @@ type OpenDeletion = (
 export function createAccountCredentials(config: CredentialConfig): CredentialProducer & {
 	openAccountDeletion: OpenDeletion;
 	openWorkspaceDeletion: OpenDeletion;
+	openOrganizationDeletion: OpenDeletion;
 } {
 	const budget = attemptBudget(config.admissionDb, config.secret);
+	const delivered = new Map<string, PendingEmailChange>();
 	const auth = identityAuth({
 		db: config.authDb,
 		origin: config.origin,
@@ -83,8 +86,10 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 							isNull(t.identity_proof.consumed_at),
 						),
 					);
+				const requestId = randomUUID();
 				const writes: SQLWrapper[] = [
 					tx.insert(t.identity_proof).values({
+						id: requestId,
 						account_id: account.id,
 						purpose: "email_change",
 						token_hash: hash(token),
@@ -94,6 +99,7 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 				];
 				await config.deliverVerification(tx, { accountId: account.id, address: user.email, token }, writes);
 				await executeWrites(tx, writes);
+				delivered.set(account.id, pendingEmailChange.parse({ requestId, email: user.email }));
 			});
 		},
 	});
@@ -158,7 +164,34 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 			return reportingPending(accountId, action, correlationId);
 		}
 	}
-	async function openDeletion(kind: "account" | "plant", raw: unknown, trustedIp: string | null) {
+	async function unsentRequest(accountId: string, email: string) {
+		return config.db.transaction(async (tx) => {
+			const p = t.identity_proof;
+			await tx
+				.update(p)
+				.set({ superseded_at: now })
+				.where(
+					and(
+						eq(p.account_id, accountId),
+						eq(p.purpose, "email_change"),
+						isNull(p.superseded_at),
+						isNull(p.consumed_at),
+					),
+				);
+			const [row] = await tx
+				.insert(p)
+				.values({
+					account_id: accountId,
+					purpose: "email_change",
+					token_hash: hash(randomBytes(32).toString("base64url")),
+					proposed_email: email,
+					expires_at: sql`clock_timestamp()+interval '24 hours'`,
+				})
+				.returning({ requestId: p.id, email: p.proposed_email });
+			return pendingEmailChange.parse(row);
+		});
+	}
+	async function openDeletion(kind: "account" | "plant" | "organization", raw: unknown, trustedIp: string | null) {
 		try {
 			const v = n.openAccountDeletionRequest.parse(raw);
 			const reservation = await budget.reserve("login", v.email, trustedIp);
@@ -179,7 +212,7 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 					.innerJoin(
 						w,
 						and(
-							eq(w.kind, "plant"),
+							eq(w.kind, kind),
 							eq(w.requester_opaque_id, t.account.id),
 							inArray(w.state, ["pending_deletion", "purging"]),
 						),
@@ -212,6 +245,7 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 				const reservation = await budget
 					.reserve("email_change", a.principal.email, a.ingress.trustedIp)
 					.catch(() => deny("temporary"));
+				delivered.delete(a.account.id);
 				try {
 					await auth.api.changeEmail({ headers: a.ingress.request.headers, body: { newEmail: v.newEmail } });
 				} catch {
@@ -219,9 +253,16 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 					deny("unknown");
 				}
 				await settle(reservation, true);
+				const sent = delivered.get(a.account.id);
+				delivered.delete(a.account.id);
+				const pending = sent?.email === v.newEmail ? sent : await unsentRequest(a.account.id, v.newEmail);
 				return {
 					status: "ok" as const,
-					value: { status: "verification_requested" as const, ...(await mailDelay(() => readSwitches(config.db))) },
+					value: {
+						status: "verification_requested" as const,
+						pending,
+						...(await mailDelay(() => readSwitches(config.db))),
+					},
 				};
 			}),
 		confirmEmailChange: async (ctx, raw) => {
@@ -321,6 +362,7 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 		},
 		openAccountDeletion: (raw, trustedIp) => openDeletion("account", raw, trustedIp),
 		openWorkspaceDeletion: (raw, trustedIp) => openDeletion("plant", raw, trustedIp),
+		openOrganizationDeletion: (raw, trustedIp) => openDeletion("organization", raw, trustedIp),
 	};
 }
 function isRefused(e: unknown) {

@@ -68,11 +68,11 @@ function base(revision = "1") {
 	return {
 		owner: plantOwner,
 		source: { kind: "task" as const, id: task, revision },
-		text: "An open task is due.",
 		operation: null,
 	};
 }
 const titles = { due: "Task due", overdue: "Task overdue" };
+const texts = { due: "An open task is due.", overdue: "An open task is due." };
 before(async () => {
 	await setup();
 	const user = randomUUID();
@@ -104,6 +104,7 @@ test("INV-notification: resync replay retains due intents and changed source can
 				{
 					base: base(),
 					titles,
+					texts,
 					recipients: [account],
 					due: { kind: "date_only", date: "2026-10-19", zone: "America/Chicago" },
 					open: true,
@@ -120,6 +121,7 @@ test("INV-notification: resync replay retains due intents and changed source can
 				{
 					base: base(),
 					titles,
+					texts,
 					recipients: [account],
 					due: { kind: "date_only", date: "2026-10-19", zone: "America/Chicago" },
 					open: true,
@@ -141,6 +143,7 @@ test("INV-notification: resync replay retains due intents and changed source can
 				{
 					base: base("2"),
 					titles,
+					texts,
 					recipients: [account],
 					due: { kind: "undated" },
 					open: false,
@@ -166,6 +169,7 @@ test("INV-notification: resync replay retains due intents and changed source can
 			notifications.enqueue(tx, {
 				...base(),
 				title: "Task due",
+				text: "An open task is due.",
 				recipient: account,
 				category: "task_due",
 				occurrence: "due",
