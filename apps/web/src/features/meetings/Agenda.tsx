@@ -90,7 +90,7 @@ export function AgendaCard({
 				) : null}
 			</CardHeader>
 			{printable ? (
-				<div className="flex flex-wrap gap-2">
+				<div className="mb-4 flex flex-wrap gap-2">
 					<Button asChild variant="secondary" size="sm">
 						<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
 							<Icon icon={PrinterIcon} size={16} />
