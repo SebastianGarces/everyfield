@@ -100,57 +100,75 @@ export function createIdentityService(config: IdentityConfig) {
 
 	async function lookupCode(code: z.output<typeof invitationCode>): Promise<InvitationCodeContext | null> {
 		const seat = await config.invitations?.describeCode(code);
-		if (seat?.description.status === "pending")
+		if (seat?.description.status === "pending" && seat.zone !== null)
 			return { status: "seat", code, description: seat.description, zone: seat.zone };
 		return (await earlyAccess.usableCode(code)) ? { status: "early_access", code } : null;
 	}
-	async function resolveCode(raw: string, ip: string | null): Promise<InvitationCodeContext> {
+	async function seatOf(code: z.output<typeof invitationCode>) {
+		const seat = await config.invitations?.describeCode(code, { zone: false });
+		return seat?.description.status === "pending" ? seat.description : null;
+	}
+	async function earlyAccessOf(code: z.output<typeof invitationCode>) {
+		return (await earlyAccess.usableCode(code)) ? code : null;
+	}
+	async function spendGuess<T>(
+		raw: string,
+		ip: string | null,
+		find: (code: z.output<typeof invitationCode>) => Promise<T | null>,
+	): Promise<{ status: "rate_limited"; retryAt: string } | { status: "invalid" } | { status: "found"; value: T }> {
 		let reservation: Awaited<ReturnType<typeof budget.reserve>>;
 		try {
 			reservation = await budget.reserve("invitation_code", null, ip);
 		} catch (error) {
 			if (!(error instanceof identityRefusals.Refusal)) throw error;
 			const retryAt = z.object({ retryAt: z.string() }).safeParse(error.details);
-			return invitationCodeContext.parse({
+			return {
 				status: "rate_limited",
 				retryAt: retryAt.success ? retryAt.data.retryAt : new Date(Date.now() + 3600_000).toISOString(),
-			});
+			};
 		}
 		const code = invitationCode.safeParse(raw);
-		const found = code.success ? await lookupCode(code.data) : null;
-		if (found) {
+		const value = code.success ? await find(code.data) : null;
+		if (value !== null) {
 			await budget.release(reservation);
-			return found;
+			return { status: "found", value };
 		}
 		await budget.finish(reservation, false);
 		return { status: "invalid" };
 	}
+	async function resolveCode(raw: string, ip: string | null): Promise<InvitationCodeContext> {
+		const found = await spendGuess(raw, ip, lookupCode);
+		return invitationCodeContext.parse(found.status === "found" ? found.value : found);
+	}
 	async function describeProof(proof: string, ip: string | null) {
 		if (!config.invitations) return null;
 		if (!invitationCode.safeParse(proof).success) return config.invitations.describe({ proof });
-		const found = await resolveCode(proof, ip);
-		return found.status === "seat" ? found.description : null;
+		const found = await spendGuess(proof, ip, seatOf);
+		return found.status === "found" ? found.value : null;
 	}
 	async function guessed<T>(proof: string, ip: string | null, attempt: () => Promise<T>): Promise<T> {
 		const code = invitationCode.safeParse(proof);
 		if (!code.success) return attempt();
 		const reservation = await budget.reserve("invitation_code", null, ip);
-		const live = (await lookupCode(code.data))?.status === "seat";
 		try {
 			const result = await attempt();
 			await budget.release(reservation);
 			return result;
 		} catch (error) {
-			if (live) await budget.release(reservation);
+			if (await config.invitations?.readLiveCode(code.data)) await budget.release(reservation);
 			else await budget.finish(reservation, false);
 			throw error;
 		}
 	}
-	async function admitCode(raw: string, ip: string | null, kind: "seat" | "early_access") {
-		const found = await resolveCode(raw, ip);
+	async function admitCode<T>(
+		raw: string,
+		ip: string | null,
+		find: (code: z.output<typeof invitationCode>) => Promise<T | null>,
+	): Promise<T> {
+		const found = await spendGuess(raw, ip, find);
 		if (found.status === "rate_limited") deny("rate_limited", { retryAt: found.retryAt });
-		if (found.status !== kind) deny("invalid_code");
-		return found;
+		if (found.status !== "found") deny("invalid_code");
+		return found.value;
 	}
 
 	const account = (authUser: string) => readIdentityAccount(config.db, authUser);
@@ -339,7 +357,7 @@ export function createIdentityService(config: IdentityConfig) {
 					v.kind !== "invitation"
 						? null
 						: invitationCode.safeParse(v.invitationProof).success
-							? await admitCode(v.invitationProof, ip, "seat").then((c) => (c.status === "seat" ? c.description : null))
+							? await admitCode(v.invitationProof, ip, seatOf)
 							: await describeProof(v.invitationProof, ip);
 				if (
 					v.kind === "invitation" &&
@@ -349,7 +367,7 @@ export function createIdentityService(config: IdentityConfig) {
 					return json({ status: "continue_identity_proof" });
 				const admitted =
 					v.kind !== "invitation" && config.signup === "invite_only"
-						? await admitCode(v.code ?? "", ip, "early_access").then((c) => c.code)
+						? await admitCode(v.code ?? "", ip, earlyAccessOf)
 						: null;
 				const kind =
 					v.kind === "invitation"

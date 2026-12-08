@@ -367,7 +367,13 @@ export function createInvitationService(config: InvitationConfig) {
 			throw e;
 		});
 	}
-	async function describeCode(code: c.InvitationCode) {
+	async function readLiveCode(code: c.InvitationCode) {
+		const found = await config.db
+			.execute(sql`SELECT EXISTS(SELECT FROM invitation i WHERE i.token_hash=${codeDigest(code)}
+ AND i.purpose='seat' AND i.state='pending' AND ${d.sentFromSql(sql`i`)}>clock_timestamp()-interval '720 hours') AS live`);
+		return z.object({ live: z.boolean() }).parse(found.rows[0]).live;
+	}
+	async function describeCode(code: c.InvitationCode, options: { zone: boolean } = { zone: true }) {
 		return transaction(config.db, async (tx) => {
 			const proof = codeDigest(code);
 			const {
@@ -384,6 +390,7 @@ export function createInvitationService(config: InvitationConfig) {
 			);
 			d.current(i, tenant, now, "seats.acceptInvitation", "accepted");
 			if (await ownerHidden(tx, selected)) d.deny("invitation_unavailable");
+			if (!options.zone) return { description: describedOf(i, selected, name), zone: null };
 			const { zone } = await d.workspace(tx, i.tenant_id);
 			if (zone === null) d.deny("invitation_unavailable");
 			return { description: describedOf(i, selected, name), zone };
@@ -769,6 +776,7 @@ export function createInvitationService(config: InvitationConfig) {
 		list,
 		describe,
 		describeCode,
+		readLiveCode,
 		offered,
 		resend: (s: RequestActor, v: unknown) => change(s, v, true),
 		revoke: (s: RequestActor, v: unknown) => change(s, v, false),
