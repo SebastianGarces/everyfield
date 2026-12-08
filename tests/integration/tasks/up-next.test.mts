@@ -891,7 +891,7 @@ test("AC:TARGET-TSK-010 the lens standings that order Up next are the ones the P
 	const weak: Weak = { attention: ["prayer", "cohesion"], watch: ["cohesion", "training", "vision"] };
 	await assessed(c.w, 1, weak);
 	await release(c.w);
-	const tiles = lensesOf({}, draftOf(weak));
+	const tiles = lensesOf(1, {}, draftOf(weak));
 	const standing = Object.fromEntries(tiles.map((t) => [t.key, t.standing]));
 	assert.deepEqual(
 		[standing.prayer, standing.cohesion, standing.training, standing.vision],
