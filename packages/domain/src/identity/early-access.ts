@@ -128,4 +128,3 @@ export function createEarlyAccess(db: Database) {
 	}
 	return { create, list, revoke, usableCode, claim, attach, release };
 }
-export type EarlyAccess = ReturnType<typeof createEarlyAccess>;
