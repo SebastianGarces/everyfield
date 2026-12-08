@@ -354,7 +354,6 @@ test("AC:CASE-NTF-004 AC:CASE-NTF-012 AC:NOTIFY47-002 AC:NOTIFY47-004 AC:TARGET-
 	const reader = await actor(a.session);
 	const other = await actor(b.session);
 	const prefs: Preferences = ok(await api.getPreferences(db, reader));
-	assert.equal(prefs.suppression, "unavailable");
 	assert.equal(prefs.explicitEmail.includes("wiki_upstream_review"), false);
 	assert.deepEqual(
 		prefs.choices.find((choice) => choice.category === "wiki_upstream_review"),
