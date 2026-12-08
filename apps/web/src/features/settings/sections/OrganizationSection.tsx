@@ -257,11 +257,11 @@ function OrganizationForm({
 				) : null}
 				<SettingRow
 					label="Gathering milestone"
-					description="Optional. For plants that never hold a Launch Sunday, such as house churches. Each plant's Owner or Admin chooses whether to use it."
+					description="Optional. For church plants that never hold a Launch Sunday, such as house churches. Each church plant's Owner or Admin chooses whether to use it."
 				>
 					<div className="flex flex-col gap-3">
 						<Checkbox
-							label="Our plants may end the gathering phase with a milestone instead of Launch Sunday"
+							label="Our church plants may end the gathering phase with a milestone instead of Launch Sunday"
 							checked={draft.gatheringOffered}
 							onCheckedChange={(checked) => setDraft({ ...draft, gatheringOffered: checked === true })}
 						/>
@@ -278,7 +278,7 @@ function OrganizationForm({
 						</Field>
 						<Field
 							label="What it means (optional)"
-							hint={`Up to ${GATHERING_DESCRIPTION_MAX.toLocaleString("en-US")} characters. Your plants see it on their Launch plan.`}
+							hint={`Up to ${GATHERING_DESCRIPTION_MAX.toLocaleString("en-US")} characters. Your church plants see it on their Launch plan.`}
 							error={visible.gatheringDescription}
 						>
 							<Textarea
@@ -349,7 +349,7 @@ function OrganizationView({ values }: { values: Available }) {
 						{g.description ? <p className="text-sm whitespace-pre-line text-text-2">{g.description}</p> : null}
 					</div>
 				) : (
-					<span className="text-text-2">Not offered. Plants end the gathering phase with Launch Sunday.</span>
+					<span className="text-text-2">Not offered. Church plants end the gathering phase with Launch Sunday.</span>
 				)}
 			</SettingRow>
 		</SectionBody>
