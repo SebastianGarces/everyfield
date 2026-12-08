@@ -1207,9 +1207,8 @@ export const photoRef = (value: unknown) => String(value).slice(0, 8).toUpperCas
 
 const handedBack = (changes: readonly Change[]) => Number(changes.find((c) => c.field === HANDED_BACK)?.after ?? 0);
 
-const newLink = (c: Change): Change =>
+const newLinkUntilSent = (c: Change): Change =>
 	c.field === "invitation" && c.after === "sent_again" ? { ...c, after: "new_link" } : c;
-// "Sent again" shows only once the provider accepted the new email; before that the invitation has a new link.
 export const shownChanges = (review: Review) => {
 	const delivery = delivered(review)?.state;
 	const changes =
@@ -1217,7 +1216,7 @@ export const shownChanges = (review: Review) => {
 			? review.review.changes.map(delayedChange)
 			: delivery === "sent"
 				? review.review.changes
-				: review.review.changes.map(newLink);
+				: review.review.changes.map(newLinkUntilSent);
 	return changes.filter(
 		(c) =>
 			c.field !== HANDED_BACK &&
