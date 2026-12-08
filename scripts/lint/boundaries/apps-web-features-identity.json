@@ -7,6 +7,7 @@
 		"messages.ts": "refusalMessage, the identity refusal copy that the onboarding confirm screen reuses for its resend",
 		"parts.tsx": "FormMessage and PasswordInput, form parts the account deletion screen reuses",
 		"seat-context.ts": "OwnSeat and useOwnSeatChange: the shell provides the own-seat change the seats screen reports",
+		"seats/delivery.ts": "deliveryView, the invitation email delivery wording that Evry's invite and resend cards reuse",
 		"server.ts": "the answer and refused reply helpers that organization actions use"
 	}
 }

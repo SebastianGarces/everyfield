@@ -6,6 +6,7 @@ import {
 	type AssessmentError,
 	type LensTile,
 	type NewestRun,
+	type OwnerFailure,
 	type TrendValue,
 } from "@everyfield/contracts/intelligence";
 import { phaseText } from "../phases/model.ts";
@@ -77,6 +78,15 @@ export const SEVERITY_LABEL: Record<Assessment["focus"]["severity"], string> = {
 	info: "Going well",
 };
 
+const STOPPED: Record<OwnerFailure, string> = {
+	model_service: "the model service it relies on was unavailable",
+	output_check: "its draft did not pass Everyfield's output checks",
+	saving: "it could not be saved",
+	time_limit: "it ran past its time limit",
+};
+export const stoppedText = (newest: NewestRun | null) =>
+	newest?.cause ? `It stopped because ${STOPPED[newest.cause]}.` : null;
+
 export function firstAssessmentText(newest: NewestRun | null, phase: number) {
 	if (newest?.state === "failed" || newest?.state === "needs_review") return coldStartTitle(newest);
 	return {
@@ -88,15 +98,16 @@ export function firstAssessmentText(newest: NewestRun | null, phase: number) {
 export function newestText(newest: NewestRun | null, hasCurrent: boolean): string | null {
 	if (!newest) return null;
 	const kept = hasCurrent ? " The assessment below is still the latest complete one." : "";
+	const stopped = newest.cause ? ` ${stoppedText(newest)}` : "";
 	switch (newest.state) {
 		case "preparing":
 			return `A new assessment is being prepared.${kept}`;
 		case "deferred":
 			return `A new assessment is waiting for the assessment service and will try again shortly.${kept}`;
 		case "failed":
-			return `The newest assessment couldn't be finished. Everyfield will try again.${kept}`;
+			return `The newest assessment couldn't be finished.${stopped} Everyfield will try again.${kept}`;
 		case "needs_review":
-			return `The newest assessments couldn't be finished, so the Everyfield team is looking at them.${kept}`;
+			return `The newest assessments couldn't be finished, so the Everyfield team is looking at them.${stopped}${kept}`;
 	}
 }
 
@@ -115,3 +126,11 @@ export function refreshProblem(outcome: ActionOutcome<unknown>): string | null {
 
 export const trendText = (v: TrendValue) =>
 	v.state === "measured" ? String(v.value) : v.state === "unknown" ? "Unknown" : "Not measured";
+
+export function deltaText(delta: Assessment["delta"]): string {
+	if (!delta) return "This is your church's first complete assessment, so there is nothing earlier to compare with.";
+	const since = dayText(delta.previousMeasuredOn);
+	return delta.changed.length
+		? `${counted(delta.changed.length, "measured fact")} changed since the assessment of ${since}.`
+		: `No measured fact changed since the assessment of ${since}.`;
+}

@@ -9,7 +9,7 @@ import {
 	type PhaseNumber,
 	type Readiness,
 } from "@everyfield/contracts/phases";
-import { dayText } from "@everyfield/contracts/common";
+import { churchTime, dayText } from "@everyfield/contracts/common";
 import type { HistoryEntry } from "@everyfield/contracts/launch";
 import { ArrowRight01Icon, Calendar03Icon, Flag02Icon, Route02Icon, StartUp02Icon } from "@hugeicons/core-free-icons";
 import {
@@ -42,7 +42,6 @@ import { IntelligenceTabs } from "../intelligence/IntelligenceTabs.tsx";
 import { declarePhase, movePhase } from "./actions.ts";
 import {
 	atPhase,
-	entryDate,
 	entryDetail,
 	entryTitle,
 	isPending,
@@ -342,7 +341,7 @@ function Timeline({
 									<p className="mt-1 text-sm break-words whitespace-pre-line text-text-2">{e.entry.change.reason}</p>
 								) : null}
 								<p className="mt-1 text-xs text-text-3">
-									{[e.entry.actor?.displayName, entryDate(e.occurredAt, timeZone)].filter(Boolean).join(" · ")}
+									{[e.entry.actor?.displayName, churchTime(e.occurredAt, timeZone)].filter(Boolean).join(" · ")}
 								</p>
 							</div>
 						</li>
@@ -376,7 +375,7 @@ function Timeline({
 									<p className="mt-1 text-sm break-words whitespace-pre-line text-text-2">{e.reason}</p>
 								) : null}
 								<p className="mt-1 text-xs text-text-3">
-									{[e.actor?.displayName, isPending(e) ? "Saving" : entryDate(e.occurredAt, timeZone)]
+									{[e.actor?.displayName, isPending(e) ? "Saving" : churchTime(e.occurredAt, timeZone)]
 										.filter(Boolean)
 										.join(" · ")}
 								</p>

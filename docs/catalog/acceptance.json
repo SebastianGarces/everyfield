@@ -835,7 +835,10 @@
       "churches.requestWorkspaceDeletion",
       "maintenance.purgeEligibleSubject",
       "maintenance.restoreWithCurrentManifest",
+      "organizations.cancelDeletion",
+      "organizations.getDeletionStatus",
       "organizations.getProfile",
+      "organizations.requestDeletion",
       "organizations.updateProfile"
     ],
     "work_packages": [

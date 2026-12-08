@@ -22,6 +22,7 @@ import { articleHref, phaseShort, type UpNext, type UpNextStep } from "./model.t
 
 type Choice = "add" | "later" | "decline";
 const FAILED = "Couldn't save that. Try again.";
+const CHANGED = "This task changed since it was added, so it stays in Tasks.";
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 const JOURNEY = "/intelligence/journey";
 const UP_NEXT_HASH = UP_NEXT_PATH.slice(UP_NEXT_PATH.indexOf("#"));
@@ -64,12 +65,20 @@ export function UpNextCard({ data }: { data: UpNext }) {
 	const plant = data.plantName;
 	const current = phaseShort(data.phase.phase);
 
-	async function undo(step: UpNextStep) {
-		const r = await answerUpNext(crypto.randomUUID(), step.key, "restore").catch(() => lost);
+	async function undo(step: UpNextStep, requestKey: string, added?: "list" | "saved") {
+		const r = await answerUpNext(requestKey, step.key, "restore").catch(() => lost);
+		if (added && r.status === "failed" && r.code === "conflict") {
+			router.refresh();
+			return void toast({ tone: "info", message: CHANGED });
+		}
 		if (r.status !== "ok") return void toast({ tone: "error", message: "Couldn't undo that. Try again." });
 		mark(step.key, null);
 		router.refresh();
-		toast({ tone: "success", message: "Undone. The step is back in Up next." });
+		toast({
+			tone: "success",
+			message:
+				added === "saved" ? "Undone. The step is back in saved for later." : "Undone. The step is back in Up next.",
+		});
 	}
 
 	async function choose(step: UpNextStep, choice: Choice) {
@@ -86,10 +95,13 @@ export function UpNextCard({ data }: { data: UpNext }) {
 		if (choice === "add") {
 			mark(step.key, "add");
 			const task = r.value.task;
+			const undoKey = crypto.randomUUID();
+			const from = shown.has(step.key) ? "list" : "saved";
 			return void toast({
 				tone: "success",
 				message: "Added to your tasks.",
-				action: {
+				action: { label: "Undo", onSelect: () => void undo(step, undoKey, from) },
+				secondAction: {
 					label: "View",
 					onSelect: () => router.push(task ? `/tasks?task=${encodeURIComponent(task.id)}` : "/tasks"),
 				},
@@ -102,7 +114,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				choice === "later"
 					? "Saved for later. It'll come back in two weeks, or when you move to your next phase."
 					: "Got it. This step won't come back in Up next. You can still add it from the article.",
-			action: { label: "Undo", onSelect: () => void undo(step) },
+			action: { label: "Undo", onSelect: () => void undo(step, crypto.randomUUID()) },
 		});
 	}
 

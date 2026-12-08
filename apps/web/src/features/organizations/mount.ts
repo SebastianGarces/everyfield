@@ -2,9 +2,10 @@ import { owner, type Owner } from "@everyfield/contracts/common";
 import * as C from "@everyfield/contracts/organizations";
 import type { Database } from "@everyfield/db/client";
 import { liveAccess, type RequestActor, type WriteTx } from "@everyfield/domain/access";
-import { createSeatService } from "@everyfield/domain/identity";
+import { createSeatService, readAccountContacts } from "@everyfield/domain/identity";
 import { auditTransaction, gatedTransaction, WriteUnavailable } from "@everyfield/domain/operations";
 import {
+	associationText,
 	connectionLink,
 	createOrganizationAdapter,
 	geographyReference,
@@ -26,7 +27,9 @@ import { z } from "zod";
 import { serverConfig, type ServerConfig } from "../../server/config.ts";
 import { database } from "../../server/database";
 import {
+	connectionRequestTemplate,
 	createMailService,
+	sendDiscoveryAssociationReceipt,
 	MAIL_PASSES,
 	runDueMail,
 	supersedeDigests,
@@ -41,16 +44,25 @@ export type RefusalCode = z.infer<typeof refusalCode>;
 export type Reply<T = unknown> = z.infer<ReturnType<typeof replyOf<z.ZodType<T>>>>;
 export type Mount = ReturnType<typeof current>;
 
-const expiryDay = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
-
 function organizationMail(v: ServerConfig, transport?: MailTransport) {
 	return createMailService({
 		db: database(v.IDENTITY_DATABASE_URL),
 		encryptionKey: Buffer.from(v.IDENTITY_MAIL_KEY, "hex"),
 		addressKey: Buffer.from(v.IDENTITY_ADDRESS_KEY, "hex"),
 		from: v.IDENTITY_MAIL_FROM,
+		origin: v.IDENTITY_ORIGIN,
 		authorize: async (_tx, mail) =>
-			new Set(mail.filter((m) => m.purpose === "relationship_invitation" && m.recipient === null).map((m) => m.id)),
+			new Set(
+				mail
+					.filter(
+						(m) =>
+							(m.purpose === "relationship_invitation" && m.recipient === null) ||
+							(m.purpose === "discovery_receipt" &&
+								m.recipient === m.tenant &&
+								m.logicalKey.startsWith("association/")),
+					)
+					.map((m) => m.id),
+			),
 		transport,
 	});
 }
@@ -78,10 +90,15 @@ function create(v: ServerConfig) {
 					logicalKey: `relationship/${input.invitationId}/${input.operationId}`,
 					recipient: null,
 					address: input.recipientEmail,
-					content: {
-						subject: `${input.inviterDescription} asks to connect on Everyfield`,
-						text: `${input.inviterDescription} asks to connect on Everyfield. Open this link to accept or decline. It works until ${expiryDay.format(new Date(input.expiresAt))} (UTC).\n\n${link}`,
-					},
+					content: connectionRequestTemplate({
+						sender: input.inviterDescription,
+						person: input.letter.person,
+						kind: input.letter.kind,
+						organization: input.letter.organization,
+						url: link,
+						expiresAt: input.expiresAt,
+						zone: input.letter.zone,
+					}),
 					operation: input.operationId,
 					notice: null,
 					eligibleAt: new Date().toISOString(),
@@ -90,6 +107,24 @@ function create(v: ServerConfig) {
 			);
 		},
 		invalidate: (_tx, input) => supersedeDigests(input.sourceId),
+		async association(tx, event) {
+			const text = associationText(event);
+			await sendDiscoveryAssociationReceipt(tx, mail, {
+				organization: event.organizationId,
+				account: event.discoveryAccountId,
+				occurrence: `${event.occurrence}/${event.revision}`,
+				operation: event.operationId,
+				content: {
+					subject: text.subject,
+					text: text.text,
+					about: event.organizationName,
+					action: { label: "Open connections", href: "/settings/sharing#connections" },
+				},
+				address: readAccountContacts,
+				now: new Date().toISOString(),
+				verifyOccurrence: async () => true,
+			});
+		},
 	};
 	const adapter = createOrganizationAdapter(effects, geographyReference);
 	return { db, adapter, effects, seats: createSeatService(db), origin: v.IDENTITY_ORIGIN };

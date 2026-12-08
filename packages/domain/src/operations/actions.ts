@@ -16,7 +16,12 @@ export function writeAction(operation: string): string {
 				? "membership.ended"
 				: "sharing.changed";
 	if (domain === "associations") return verb === "end" ? "affiliation.ended" : "invitation.changed";
-	if (domain === "organizations") return "organization.profile_changed";
+	if (domain === "organizations")
+		return verb === "requestDeletion"
+			? "organization.deletion_requested"
+			: verb === "cancelDeletion"
+				? "deletion.cancelled"
+				: "organization.profile_changed";
 	if (domain === "privacy" || domain === "pipelineSharing") return "sharing.changed";
 	if (domain === "account")
 		return verb === "requestDeletion"

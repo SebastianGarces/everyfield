@@ -14,7 +14,10 @@ import { z } from "zod";
 export type Outcome<T> = Shared<T, z.infer<typeof identityError>["code"], { retryAt: string | null }>;
 export type Refusal = Exclude<Outcome<unknown>, { status: "ok" }>;
 
-const signedInResult = z.strictObject({ status: z.literal("signed_in"), returnTo: z.string().nullable() });
+const signedInResult = z.discriminatedUnion("status", [
+	z.strictObject({ status: z.literal("signed_in"), returnTo: z.string().nullable() }),
+	z.strictObject({ status: z.literal("deletion_scheduled") }),
+]);
 
 const UNAVAILABLE = { status: "refused", code: "unavailable", retryAt: null } as const;
 

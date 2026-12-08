@@ -209,7 +209,7 @@ export function BulkReport({
 						<TextButton
 							onClick={() => onOpen(t.id)}
 							underline="hover"
-							className="inline-flex min-h-6 items-center text-ink"
+							className="inline-flex min-h-6 items-center text-ink wrap-anywhere"
 						>
 							{t.title}
 						</TextButton>

@@ -1,7 +1,8 @@
-import { instant, type Outcome as Shared } from "@everyfield/contracts/common";
+import { churchClock, churchDay, dayText, instant, type Outcome as Shared } from "@everyfield/contracts/common";
 import {
 	CARE_AREAS,
 	noteOf,
+	supportOf,
 	type CareAnswers,
 	type CareArea,
 	type CareError,
@@ -45,18 +46,8 @@ export function submitLabel(week: CareWeek, correcting: boolean) {
 
 export const weekStartIn = (asOf: string, zone: string) =>
 	new Date(Date.parse(nextMonday(asOf, zone)) - 7 * 86_400_000).toISOString().slice(0, 10);
-export function savedAt(instant: string, zone: string) {
-	const parts = new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		hour12: true,
-	}).formatToParts(new Date(instant));
-	const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-	return `${get("month")} ${get("day")}, ${get("hour")}:${get("minute")} ${get("dayPeriod").toLowerCase()}`;
-}
+export const savedAt = (at: string, zone: string) =>
+	`${dayText(churchDay(at, zone), { year: "never" })}, ${churchClock(at, zone)}`;
 const dayIn = (instant: string, zone: string) => {
 	const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, month: "short", day: "numeric" }).formatToParts(
 		new Date(instant),
@@ -109,4 +100,25 @@ export function refusalText(error: CareError | null): string {
 		default:
 			return "Everyfield could not be reached, so this may not have saved. Your answers are still here. Save again.";
 	}
+}
+
+type SupportNote = { current: boolean; title: string; body: string };
+export function supportNote(weeks: readonly CareWeek[]): SupportNote | null {
+	const s = supportOf(weeks);
+	if (s.question && s.text && s.endsOn) {
+		const areas = CARE_AREAS.filter((a) => s.streaks[a] >= 3).map((a) => AREA[a].short);
+		const named = areas.length > 1 ? `${areas.slice(0, -1).join(", ")} and ${areas.at(-1)}` : areas[0];
+		return {
+			current: true,
+			title: s.text,
+			body: `Your own check-ins show Strained or Struggling for ${named} three weeks or more in a row, through the week of ${dayText(s.endsOn, { year: "never" })}. Only you see this.`,
+		};
+	}
+	if (s.historicalEndsOn)
+		return {
+			current: false,
+			title: "An earlier run of hard weeks",
+			body: `Your check-ins had three or more Strained or Struggling weeks in a row, ending the week of ${dayText(s.historicalEndsOn, { year: "never" })}.`,
+		};
+	return null;
 }
