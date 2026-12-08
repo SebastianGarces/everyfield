@@ -1,7 +1,16 @@
 import { churchTime, dayText, type Lost } from "@everyfield/contracts/common";
 import type { catchUp, upNext } from "@everyfield/contracts/tasks";
 import type { z } from "zod";
-import { METRIC_HREF, type ActivityEntry, type PromptKey, type SetupStep } from "@everyfield/contracts/dashboard";
+import {
+	METRIC_HREF,
+	PROMPT_STEP,
+	PROMPTS,
+	SETUP_STEPS,
+	type ActivityEntry,
+	type OverviewFrame,
+	type PromptKey,
+	type SetupStep,
+} from "@everyfield/contracts/dashboard";
 import { countdown, type Plan } from "@everyfield/contracts/launch";
 import { TYPE_LABEL } from "../meetings/model.ts";
 import { SHORT_NAME } from "../phases/model.ts";
@@ -89,6 +98,37 @@ export const PROMPT_TEXT: Record<PromptKey, { title: string }> = {
 	invite_team: { title: "Invite your team" },
 };
 
+export const notSentNote = (n: number) =>
+	n === 1
+		? "Your invitation was not sent. You can resend it from"
+		: `${n} invitations were not sent. You can resend them from`;
+
+const PROMPT_OF: Partial<Record<SetupStep, PromptKey>> = Object.fromEntries(PROMPTS.map((p) => [PROMPT_STEP[p], p]));
+export function ownerSteps(
+	frame: Pick<OverviewFrame, "firstWeek" | "setup" | "notSentInvitations">,
+	prompts: readonly PromptKey[],
+) {
+	const notSent = (s: SetupStep) => (s === "invite_team" ? frame.notSentInvitations : 0);
+	const open = (s: SetupStep) => frame.setup.gaps.includes(s) || notSent(s) > 0;
+	const offered = (s: SetupStep) => {
+		const p = PROMPT_OF[s];
+		return p !== undefined && prompts.includes(p) ? p : null;
+	};
+	const shown = SETUP_STEPS.filter((s) =>
+		notSent(s) > 0 ? true : frame.firstWeek ? !open(s) || !PROMPT_OF[s] || !!offered(s) : !!offered(s),
+	);
+	return {
+		done: SETUP_STEPS.filter((s) => !open(s)).length,
+		steps: shown.map((s) => ({
+			step: s,
+			done: !open(s),
+			notSent: notSent(s),
+			prompt: PROMPT_OF[s] ?? null,
+			dismissible: !notSent(s) && !!offered(s),
+		})),
+	};
+}
+
 export type LaunchShown =
 	| { kind: "held"; date: string; attendance: number | null }
 	| { kind: "ahead"; days: number; date: string }
@@ -112,7 +152,10 @@ export function entryText(e: ActivityEntry): { title: string; href: string } {
 		case "person_added":
 			return { title: `${c.name} added to People`, href: `/people/${c.personId}` };
 		case "meeting_held":
-			return { title: `${c.title || TYPE_LABEL[c.meetingType]} held`, href: `/meetings/${c.meetingId}` };
+			return {
+				title: `Attendance finalized for ${c.title || TYPE_LABEL[c.meetingType]}`,
+				href: `/meetings/${c.meetingId}`,
+			};
 		case "attendance_corrected":
 			return {
 				title: `Attendance corrected for ${c.title || TYPE_LABEL[c.meetingType]}`,

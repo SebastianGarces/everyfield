@@ -80,6 +80,7 @@ import {
 	diffLines,
 	playbookLabel,
 	historyTitle,
+	PROGRAM_CHANGE,
 	iconKey,
 	newSetup,
 	people,
@@ -1111,11 +1112,45 @@ function PeopleCard({
 function HistoryCard({ teamId, revision }: { teamId: string; revision: string }) {
 	const history = useRead(histories, { teamId, revision });
 	const past = history.value?.status === "ok" ? history.value.value.assignments : [];
+	const changes = history.value?.status === "ok" ? history.value.value.changes : [];
 	return (
 		<div className="flex flex-col gap-5">
+			{changes.length ? <TrainingChanges changes={changes} /> : null}
 			{past.length ? <PastAssignments assignments={past} /> : null}
 			<HistoryList state={history.value ?? null} />
 		</div>
+	);
+}
+
+function TrainingChanges({ changes }: { changes: TeamPast["changes"] }) {
+	return (
+		<Card as="section" aria-labelledby="training-changes-title">
+			<CardHeader>
+				<CardHeading>
+					<CardTitle id="training-changes-title">Training changes</CardTitle>
+					<CardDescription>
+						Programs added, corrected or retired, and required lists saved, newest first.
+					</CardDescription>
+				</CardHeading>
+			</CardHeader>
+			<ol className="flex flex-col divide-y divide-line">
+				{changes.map((e) => (
+					<li key={e.id} className="flex flex-col gap-1 py-3">
+						<p className="flex flex-wrap items-baseline justify-between gap-2">
+							<span className="min-w-0 wrap-anywhere">
+								<span className="font-medium text-ink">{PROGRAM_CHANGE[e.kind]}</span>
+								{e.programName ? <span className="text-text-2"> · {e.programName}</span> : null}
+							</span>
+							<span className="text-sm text-text-3">
+								<time dateTime={e.occurredAt}>{stampText(e.occurredAt)}</time>
+								{e.actorName ? ` · ${e.actorName}` : null}
+							</span>
+						</p>
+						{e.reason ? <p className="text-sm text-text-2">Reason: {e.reason}</p> : null}
+					</li>
+				))}
+			</ol>
+		</Card>
 	);
 }
 

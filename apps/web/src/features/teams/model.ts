@@ -40,7 +40,17 @@ export const playbookOptions = (current: PlaybookChoice) => [
 	...MINISTRY_RESPONSIBILITIES.map((r) => ({ value: r.key, label: r.label })),
 	...(current === "prayer" ? [{ value: current, label: playbookLabel(current) }] : []),
 ];
-export type TeamPast = { entries: HistoryEntry[]; assignments: z.infer<typeof c.endedAssignment>[] };
+export type TeamPast = {
+	entries: HistoryEntry[];
+	assignments: z.infer<typeof c.endedAssignment>[];
+	changes: z.infer<typeof c.programChange>[];
+};
+export const PROGRAM_CHANGE: Record<TeamPast["changes"][number]["kind"], string> = {
+	added: "Program added",
+	corrected: "Program corrected",
+	required_list: "Required list changed",
+	retired: "Program retired",
+};
 export type Catalog = z.infer<typeof c.catalogPage>;
 export type TeamState = Team["state"];
 

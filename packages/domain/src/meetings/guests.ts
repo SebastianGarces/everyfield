@@ -11,7 +11,11 @@ import { command, deny, parse, reply, type Change, type MeetingsContext, type Tx
 import { meetingColumns, meetingRow, plantMeeting, type MeetingRow } from "./rows.ts";
 
 export const guestColumns = sql`g.id, g.revision::text AS revision, coalesce(g.rsvp, 'pending') AS rsvp, g.rsvp_source,
-	g.rsvp_at, g.presence, g.card_response, g.card_notes, g.card_occurred_at, g.card_recorded_at, g.removed_at,
+	g.rsvp_at, CASE WHEN g.rsvp_source = 'admin' THEN (SELECT nullif(btrim(s.display_name), '')
+		FROM audit_event a CROSS JOIN LATERAL seat_identity(a.actor_id) s
+		WHERE a.tenant_id = g.plant_id AND a.subject_id = g.id AND a.action = 'meetings.rsvp_recorded' AND a.kind = 'correct'
+		ORDER BY a.occurred_at DESC, a.id DESC LIMIT 1) END AS rsvp_by,
+	g.presence, g.card_response, g.card_notes, g.card_occurred_at, g.card_recorded_at, g.removed_at,
 	g.rsvp_token_open, g.inviter_person_id, g.walk_in,
 	p.id AS person_id, p.display_name AS person_name, p.state AS person_state,
 	i.display_name AS inviter_name, i.state AS inviter_state
@@ -23,6 +27,7 @@ export const guestRow = z.object({
 	rsvp: c.rsvp,
 	rsvp_source: c.rsvpSource.nullable(),
 	rsvp_at: z.coerce.date().nullable(),
+	rsvp_by: z.string().nullable(),
 	presence: c.presence,
 	card_response: c.cardResponse.nullable(),
 	card_notes: z.string().nullable(),
@@ -50,6 +55,7 @@ export const guest = (g: GuestRow) =>
 		rsvp: g.rsvp,
 		rsvpSource: g.rsvp_source,
 		rsvpAt: g.rsvp_at?.toISOString() ?? null,
+		rsvpBy: g.rsvp_by,
 		presence: g.presence,
 		hasCard: g.card_response !== null,
 		walkIn: g.walk_in,
@@ -123,14 +129,17 @@ function guestChange<T>(
 const answer = (receiptId: string, outcome: "changed" | "noop", g: GuestRow, attendanceRevision: string) =>
 	c.guestMutationResult.parse({ receiptId, outcome, guest: guest(g), attendanceRevision });
 
-function setRsvp(g: GuestRow, rsvp: z.infer<typeof c.rsvp>, source: z.infer<typeof c.rsvpSource>, now: Date) {
+type RsvpSetter = { source: "own" } | { source: "admin"; name: string | null };
+function setRsvp(g: GuestRow, rsvp: z.infer<typeof c.rsvp>, by: RsvpSetter, now: Date) {
 	const at = rsvp === "pending" ? null : now.toISOString();
+	const source = by.source;
 	return {
 		after: {
 			...g,
 			rsvp,
 			rsvp_source: source,
 			rsvp_at: at ? new Date(at) : null,
+			rsvp_by: by.source === "admin" ? by.name : null,
 			rsvp_token_open: false,
 			revision: nextRevision(g.revision),
 		},
@@ -178,6 +187,7 @@ export const guestsWriter = {
 					rsvp: "pending",
 					rsvp_source: null,
 					rsvp_at: null,
+					rsvp_by: null,
 					presence: g?.presence ?? "absent",
 					card_response: null,
 					card_notes: null,
@@ -252,6 +262,7 @@ export const guestsWriter = {
 							rsvp: "pending",
 							rsvp_source: null,
 							rsvp_at: null,
+							rsvp_by: null,
 							removed_at: null,
 							inviter_person_id: null,
 							walk_in: false,
@@ -439,12 +450,19 @@ export const guestsWriter = {
 					g: found,
 					now,
 					attendance,
-				} = await lockGuest(tx, w, input.input.meetingId, sql`${input.input.personId}::uuid`);
+					extra,
+				} = await lockGuest(
+					tx,
+					w,
+					input.input.meetingId,
+					sql`${input.input.personId}::uuid`,
+					sql`(SELECT nullif(btrim(display_name), '') FROM seat_identity(${w.accountId}::uuid))`,
+				);
 				const g = current(found);
 				expected(g, input.expectedRevision);
 				const rsvp = input.input.rsvp ?? "pending";
 				const noop = g.rsvp === rsvp && !g.rsvp_token_open;
-				const set = setRsvp(g, rsvp, "admin", now);
+				const set = setRsvp(g, rsvp, { source: "admin", name: z.string().nullable().parse(extra) }, now);
 				if (!noop) audit.writes.push(set.write);
 				const after = noop ? g : set.after;
 				return guestChange(answer(audit.id, noop ? "noop" : "changed", after, attendance), after, m, {
@@ -480,7 +498,7 @@ export const guestsWriter = {
 					const g = current(found);
 					if (!c.answeringStatuses.includes(m.status)) deny("status_transition");
 					const noop = g.rsvp === input.input.rsvp && g.rsvp_source === "own" && !g.rsvp_token_open;
-					const set = setRsvp(g, input.input.rsvp, "own", now);
+					const set = setRsvp(g, input.input.rsvp, { source: "own" }, now);
 					if (!noop) audit.writes.push(set.write);
 					const after = noop ? g : set.after;
 					return guestChange(answer(audit.id, noop ? "noop" : "changed", after, attendance), after, m, {
@@ -583,6 +601,7 @@ const newGuest = (id: string, personId: string, name: string, presence: GuestRow
 	rsvp: "pending",
 	rsvp_source: null,
 	rsvp_at: null,
+	rsvp_by: null,
 	presence,
 	card_response: null,
 	card_notes: null,

@@ -1,7 +1,7 @@
 "use client";
-import { type Outcome, lost } from "@everyfield/contracts/common";
+import { counted, type Outcome, lost } from "@everyfield/contracts/common";
 
-import { Certificate01Icon, FileEditIcon, Undo02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import { Archive02Icon, Certificate01Icon, FileEditIcon, Undo02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { Alert, Button, Checkbox, Field, Input, ProblemText, Spinner, Textarea } from "@everyfield/ui/controls";
 import type { Wait } from "../../../components/save/model.ts";
 import { RecordDialog } from "../../../components/save/parts.tsx";
@@ -18,6 +18,7 @@ import {
 	type CorrectForm,
 	type CreateForm,
 	type PersonForm,
+	type RetireForm,
 	type ServiceForm,
 } from "./model.ts";
 import { createDebouncer } from "@everyfield/ui/foundations";
@@ -87,6 +88,46 @@ export function CreateDialog({
 					onCheckedChange={(checked) => setF((current) => ({ ...current, churchwide: checked === true }))}
 				/>
 			) : null}
+		</RecordDialog>
+	);
+}
+
+export function RetireDialog({
+	form,
+	problem,
+	wait,
+	onClose,
+	onSubmit,
+}: {
+	form: RetireForm;
+	problem?: string;
+	wait: Wait;
+	onClose: () => void;
+	onSubmit: (form: RetireForm) => void;
+}) {
+	const inUse = form.required > 0;
+	return (
+		<RecordDialog
+			icon={Archive02Icon}
+			tone="magenta"
+			title={`Retire ${form.programName}?`}
+			description="It leaves this ministry's training list and every list of programs to choose from."
+			action="Retire program"
+			problem={problem}
+			wait={wait}
+			disabled={inUse}
+			onClose={onClose}
+			onSubmit={() => {
+				if (inUse) return false;
+				onSubmit(form);
+				return true;
+			}}
+		>
+			<p className="text-md text-ink-2">
+				{inUse
+					? `${counted(form.required, "person is", "people are")} on its required list, so it stays. Choose who must finish and remove them first. A program someone has finished always stays.`
+					: "Its earlier changes and past assignments stay in this ministry's history, with who retired it and when."}
+			</p>
 		</RecordDialog>
 	);
 }
@@ -303,7 +344,10 @@ export function AssignDialog({
 	const [tooMany, setTooMany] = useState(false);
 	const { check, digest, select, cancelOnDetach, retry } = useRosterCheck(f, onStale);
 	const selected = new Set(f.personIds);
-	const known = new Map([...directory, ...extra].map((person) => [person.id, person.name]));
+	const known = new Map([
+		...Object.entries(f.names),
+		...[...directory, ...extra].map((person) => [person.id, person.name] as const),
+	]);
 	const choose = (personIds: string[]) => {
 		setF({ ...f, personIds });
 		select(personIds);
@@ -326,7 +370,7 @@ export function AssignDialog({
 					setTooMany(true);
 					return false;
 				}
-				onSubmit({ ...f, rosterDigest: digest });
+				onSubmit({ ...f, rosterDigest: digest, names: Object.fromEntries(known) });
 				return true;
 			}}
 		>
