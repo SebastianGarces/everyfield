@@ -223,6 +223,22 @@ export function createInvitationService(config: InvitationConfig) {
 		for (const r of z.array(z.object({ id: z.uuid(), before: z.string(), after: z.string() })).parse(replaced.rows))
 			await d.event(tx, cmd, r.id, "revoke", "invitation.revoked", r.before, r.after);
 	}
+	type Sent = z.infer<typeof c.invitationSentResult>;
+	const withoutCode = (sent: Sent): Sent => ({ ...sent, invitation: { ...sent.invitation, code: null } });
+	async function finishSent(tx: WriteTx, cmd: d.Command, invitation: unknown) {
+		const sent = c.invitationSentResult.parse({ invitation });
+		await d.finish(tx, cmd, () => withoutCode(sent));
+		return sent;
+	}
+	async function replayedSent(tx: WriteTx, stored: unknown) {
+		const sent = c.invitationSentResult.parse(stored);
+		if (sent.invitation.subject.purpose !== "seat") return sent;
+		const found = await tx.execute(
+			sql`SELECT code FROM invitation WHERE id=${sent.invitation.invitationId}::uuid AND state='pending'`,
+		);
+		const code = z.object({ code: z.string().nullable() }).optional().parse(found.rows[0])?.code ?? null;
+		return c.invitationSentResult.parse({ invitation: { ...sent.invitation, code } });
+	}
 	async function invite(session: RequestActor, raw: unknown, resident = false) {
 		const v = resident ? c.inviteResidentRequest.parse(raw) : c.inviteSeatRequest.parse(raw),
 			selected = "workspace" in v.input ? v.input.workspace : v.input.organization;
@@ -230,7 +246,7 @@ export function createInvitationService(config: InvitationConfig) {
 			const a = bound.actor;
 			const inviter = bound.principal;
 			const cmd = await d.begin(tx, selected, a.accountId, resident ? "residency.invite" : "seats.invite", v);
-			if (cmd.kind === "replay") return c.invitationSentResult.parse(cmd.result);
+			if (cmd.kind === "replay") return replayedSent(tx, cmd.result);
 			if (v.expectedRevision !== (bound.plant?.revision ?? bound.organization?.revision)) d.deny("conflict");
 			if ("personId" in v.input && (await activePerson(tx, selected.id, v.input.personId)).linked_account_id)
 				d.deny("invitation_unavailable");
@@ -261,7 +277,7 @@ export function createInvitationService(config: InvitationConfig) {
 			await mail(tx, i, cmd, proof);
 			await d.event(tx, cmd, id, "create", null, "0", "1");
 			const invitation = await description(tx, i);
-			return d.finish(tx, cmd, () => c.invitationSentResult.parse({ invitation }));
+			return finishSent(tx, cmd, invitation);
 		});
 	}
 	async function list(authority: RequestActor, raw: unknown) {
@@ -269,30 +285,29 @@ export function createInvitationService(config: InvitationConfig) {
 			a = authority.actor;
 		if (a.context.kind !== "seat" || a.context.role === "member" || !sameOwner(a.context.owner, v.workspace))
 			d.deny("invitation_unavailable");
+		const usedJson = v.after
+			? sql`'[]'::jsonb`
+			: sql`(SELECT coalesce(jsonb_agg(to_jsonb(u) ORDER BY u.acted_at DESC, u.id), '[]'::jsonb) FROM (
+ SELECT i.id, i.role, i.recipient_email, i.inviter_description, i.acted_at, n.display_name, ct.email
+ FROM invitation i LEFT JOIN LATERAL seat_identity(i.accepted_account_id) n ON true
+ LEFT JOIN LATERAL access_account_contact(i.accepted_account_id) ct ON true
+ WHERE i.tenant_id=${v.workspace.id}::uuid AND i.purpose='seat' AND i.state='accepted' AND i.accepted_account_id IS NOT NULL
+ AND i.acted_at>clock_timestamp()-interval '720 hours' ORDER BY i.acted_at DESC, i.id LIMIT 100) u)`;
 		const found = await liveRows(
 			config.db,
 			liveRead(liveAccess(authority), true),
-			sql`SELECT i.id, i.purpose, i.role, i.resident_person_id, i.revision::text AS revision, i.inviter_description,
+			sql`SELECT used.used_invitations, x.* FROM (SELECT ${usedJson} AS used_invitations) used LEFT JOIN LATERAL (
+ SELECT i.id, i.purpose, i.role, i.resident_person_id, i.revision::text AS revision, i.inviter_description,
  i.recipient_email, i.created_at, i.resent_at, i.code, coalesce(p.name, o.name) AS workspace_name,
  coalesce(i.resent_at, i.created_at) AS queued_at, clock_timestamp() AS read_at, latest.*
  FROM invitation i LEFT JOIN plant p ON p.id=i.tenant_id LEFT JOIN organization o ON o.id=i.tenant_id
  ${latestInvitationMailOf(sql`i`)}
  WHERE i.tenant_id=${v.workspace.id}::uuid AND i.purpose IN ('seat','residency_link') AND i.state='pending'
  AND ${d.sentFromSql(sql`i`)}>clock_timestamp()-interval '720 hours' ${v.after ? sql`AND i.id>${v.after}::uuid` : sql``}
- ORDER BY i.id LIMIT 101`,
+ ORDER BY i.id LIMIT 101) x ON true`,
 		);
-		const usedFound = v.after
-			? []
-			: await liveRows(
-					config.db,
-					liveRead(liveAccess(authority), true),
-					sql`SELECT i.id, i.role, i.recipient_email, i.inviter_description, i.acted_at, n.display_name, ct.email
- FROM invitation i LEFT JOIN LATERAL seat_identity(i.accepted_account_id) n ON true
- LEFT JOIN LATERAL access_account_contact(i.accepted_account_id) ct ON true
- WHERE i.tenant_id=${v.workspace.id}::uuid AND i.purpose='seat' AND i.state='accepted' AND i.accepted_account_id IS NOT NULL
- AND i.acted_at>clock_timestamp()-interval '720 hours' ORDER BY i.acted_at DESC, i.id LIMIT 100`,
-				);
-		if (!found || !usedFound) d.deny("invitation_unavailable");
+		if (!found) d.deny("invitation_unavailable");
+		const usedFound = z.object({ used_invitations: z.array(z.unknown()) }).parse(found[0]).used_invitations;
 		const used = usedRow
 			.array()
 			.parse(usedFound)
@@ -305,7 +320,7 @@ export function createInvitationService(config: InvitationConfig) {
 			}));
 		const rows = listedRow
 			.array()
-			.parse(found)
+			.parse(found.filter((row) => (row as { id: unknown }).id !== null))
 			.sort((x, y) => (x.id < y.id ? -1 : 1));
 		const items = rows.slice(0, 100).map((i) => ({
 			...pendingOf(i, v.workspace, i.workspace_name),
@@ -418,7 +433,7 @@ export function createInvitationService(config: InvitationConfig) {
 				event = resend ? "seats.resendInvitation" : "seats.revokeInvitation",
 				cmd = await d.begin(tx, selected, a.accountId, event, v);
 			if (cmd.kind === "replay")
-				return resend ? c.invitationSentResult.parse(cmd.result) : c.invitationRevokedResult.parse(cmd.result);
+				return resend ? replayedSent(tx, cmd.result) : c.invitationRevokedResult.parse(cmd.result);
 			const subject = d.current(i, tenant, now, event, resend ? "pending" : "revoked", v.expectedRevision);
 			if (resend && i.purpose === "residency_link") await activePerson(tx, i.tenant_id, residentOf(i));
 			const after = nextRevision(i.revision);
@@ -463,10 +478,9 @@ export function createInvitationService(config: InvitationConfig) {
 				after,
 			);
 			const invitation = resend ? await description(tx, updated) : null;
+			if (resend) return finishSent(tx, cmd, invitation);
 			return d.finish(tx, cmd, () =>
-				resend
-					? c.invitationSentResult.parse({ invitation })
-					: c.invitationRevokedResult.parse({ status: "revoked", invitationId: i.id, revision: after }),
+				c.invitationRevokedResult.parse({ status: "revoked", invitationId: i.id, revision: after }),
 			);
 		});
 	}

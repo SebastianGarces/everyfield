@@ -10,7 +10,7 @@ let identityWrite: typeof import("../../../apps/web/src/server/identity/index.ts
 let endEmailChangeProofOnSessionChange: (request: Request, response: Response) => Promise<Response>;
 before(async () => {
 	f = await fixture();
-	setServerEnv({ ...f.previewSettings, IDENTITY_ORIGIN: f.origin });
+	setServerEnv({ ...f.previewSettings, IDENTITY_ORIGIN: f.origin, EVERYFIELD_SIGNUP: "open" });
 	process.env.VERCEL = "1";
 	({ identityWrite } = await import("../../../apps/web/src/server/identity/index.ts"));
 	({ endEmailChangeProofOnSessionChange } = await import("../../../apps/web/src/server/email-change-proof.ts"));

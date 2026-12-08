@@ -285,21 +285,18 @@ stateDiagram-v2
 
 | Subject | Event | From | Not moved to |
 |---|---|---|---|
-| `seat` | `seats.invite` | pending | expired |
 | `seat` | `seats.invite` | accepted | revoked |
 | `seat` | `seats.invite` | accepted | expired |
 | `seat` | `seats.invite` | expired | revoked |
 | `seat` | `seats.invite` | expired | expired |
 | `seat` | `seats.invite` | revoked | revoked |
 | `seat` | `seats.invite` | revoked | expired |
-| `staleSeat` | `seats.invite` | pending | revoked |
 | `staleSeat` | `seats.invite` | accepted | revoked |
 | `staleSeat` | `seats.invite` | accepted | expired |
 | `staleSeat` | `seats.invite` | expired | revoked |
 | `staleSeat` | `seats.invite` | expired | expired |
 | `staleSeat` | `seats.invite` | revoked | revoked |
 | `staleSeat` | `seats.invite` | revoked | expired |
-| `organizationSeat` | `seats.invite` | pending | expired |
 | `organizationSeat` | `seats.invite` | accepted | revoked |
 | `organizationSeat` | `seats.invite` | accepted | expired |
 | `organizationSeat` | `seats.invite` | expired | revoked |
@@ -310,7 +307,6 @@ stateDiagram-v2
 | `organizationSeat` | `residency.invite` | accepted | expired |
 | `organizationSeat` | `residency.invite` | expired | expired |
 | `organizationSeat` | `residency.invite` | revoked | expired |
-| `staleOrganizationSeat` | `seats.invite` | pending | revoked |
 | `staleOrganizationSeat` | `seats.invite` | accepted | revoked |
 | `staleOrganizationSeat` | `seats.invite` | accepted | expired |
 | `staleOrganizationSeat` | `seats.invite` | expired | revoked |
@@ -339,7 +335,6 @@ stateDiagram-v2
 | `residency` | `pipeline.removePerson` | declined | revoked |
 | `residency` | `pipeline.removePerson` | expired | revoked |
 | `residency` | `pipeline.removePerson` | revoked | revoked |
-| `staleResidency` | `seats.invite` | pending | revoked |
 | `staleResidency` | `seats.invite` | accepted | revoked |
 | `staleResidency` | `seats.invite` | accepted | expired |
 | `staleResidency` | `seats.invite` | declined | revoked |
@@ -371,7 +366,6 @@ stateDiagram-v2
 | `plantRelationship` | `associations.invite` | declined | expired |
 | `plantRelationship` | `associations.invite` | expired | expired |
 | `plantRelationship` | `associations.invite` | revoked | expired |
-| `stalePlantRelationship` | `seats.invite` | pending | revoked |
 | `stalePlantRelationship` | `seats.invite` | accepted | revoked |
 | `stalePlantRelationship` | `seats.invite` | accepted | expired |
 | `stalePlantRelationship` | `seats.invite` | declined | revoked |
@@ -404,7 +398,6 @@ stateDiagram-v2
 | `churchRelationship` | `associations.invite` | declined | expired |
 | `churchRelationship` | `associations.invite` | expired | expired |
 | `churchRelationship` | `associations.invite` | revoked | expired |
-| `staleChurchRelationship` | `seats.invite` | pending | revoked |
 | `staleChurchRelationship` | `seats.invite` | accepted | revoked |
 | `staleChurchRelationship` | `seats.invite` | accepted | expired |
 | `staleChurchRelationship` | `seats.invite` | declined | revoked |

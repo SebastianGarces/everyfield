@@ -218,3 +218,23 @@ test("the team invitation list shows who joined with a code and when", async () 
 		false,
 	);
 });
+
+test("a replayed team invite shows its live code without keeping it in the audit log, and none once revoked", async () => {
+	const s = await f.setup();
+	const i = await f.invitation(s);
+	assert.equal(i.result.invitation.code, i.proof);
+	const replayed = await f.invitations.invite(await f.actor(s.sender.session), i.command);
+	assert.equal(replayed.invitation.invitationId, i.result.invitation.invitationId);
+	assert.equal(replayed.invitation.code, i.proof);
+	const { rows } = await f.admin.execute(
+		sql`SELECT count(*)::int AS n FROM audit_event WHERE strpos(audit_event::text, ${i.proof}) > 0`,
+	);
+	assert.equal((rows[0] as { n: number }).n, 0, "the code is in no audit row");
+	await f.invitations.revoke(await f.actor(s.sender.session), {
+		requestKey: key(),
+		expectedRevision: i.result.invitation.revision,
+		input: { invitationId: i.result.invitation.invitationId },
+	});
+	const after = await f.invitations.invite(await f.actor(s.sender.session), i.command);
+	assert.equal(after.invitation.code, null);
+});
