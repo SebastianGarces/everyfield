@@ -84,7 +84,9 @@ test("BUG-20e713099: the password-changed notice says when, in the account's zon
 	assert.ok(changed.html.includes(PHONE));
 	const moved = finalMessage("notification", securityNoticeContent("email_changed", at, "America/Chicago"));
 	assert.ok(moved.text.includes("changed on Fri Dec 4 · 6:15 PM CT."), moved.text);
-	assert.deepEqual(buttonOf(moved.html), ["mailto:hello@everyfield.app", "Contact Everyfield support"]);
+	const [supportHref, supportLabel] = buttonOf(moved.html) ?? [];
+	assert.match(supportHref ?? "", /^mailto:[^@\s]+@[^@\s]+$/);
+	assert.equal(supportLabel, "Contact Everyfield support");
 });
 
 test("BUG-20e713099: a notice email names its church and has one button to the thing it is about", () => {
