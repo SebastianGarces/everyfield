@@ -806,14 +806,21 @@ test("AC:TARGET-TSK-010 the planter digest carries one Up next line for steps re
 	const since = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 	const asOf = new Date(Date.now() + 60_000).toISOString();
 	const through = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-	const before = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, since });
+	const released = { after: new Date(Date.now() - 86_400_000).toISOString(), through: asOf };
+	const before = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, released });
 	assert.equal(before.upNext, null);
 	await release(c.w);
-	const digest = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, since });
+	const digest = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, released });
 	assert.deepEqual(digest.upNext, { count: 3, phaseName: "Pre-launch" });
 	const text = renderPlanterDigest({ start: since, end: through, today: since, ...digest });
 	assert.deepEqual(text.lines, ["Up next: 3 new suggested steps for Pre-launch."]);
-	const member = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.member.id, asOf, through, since });
+	const member = await compilePlanterDigest(f.admin, {
+		plant: c.w.id,
+		recipient: c.member.id,
+		asOf,
+		through,
+		released,
+	});
 	assert.equal(member.live, false, "Members never get a planter digest");
 });
 

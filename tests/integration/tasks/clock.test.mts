@@ -82,6 +82,18 @@ const series = async (task: { id: string }) => ({
 	)[0]!.n,
 });
 
+const wallIn = (zone: string, at: string) =>
+	new Intl.DateTimeFormat("sv-SE", {
+		timeZone: zone,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+		hourCycle: "h23",
+	}).format(new Date(at));
+
 test("AC:TARGET-TSK-007 completing an occurrence adds exactly one next task on the rule's date with a fresh checklist, and a retry adds nothing", async () => {
 	type Case = {
 		on: string;
@@ -634,7 +646,7 @@ test("AC:TARGET-TSK-014 a task handed to another account and moved to a clock-ch
 	await changeZone("America/Chicago");
 });
 
-test("AC:TARGET-TSK-018 an entered time in the spring gap or the autumn fold needs a choice, days end at the church's next midnight, and a zone change leaves dates, fixed appointments and delivered reminders alone", async () => {
+test("AC:TARGET-TSK-018 an entered time in the spring gap or the autumn fold needs a choice, days end at the church's next midnight, and a zone change keeps dates, fixed appointment instants and delivered reminders", async () => {
 	await w.at(NOW);
 	const entered = (local: string, offsetSeconds?: number) =>
 		w.write(w.adminActor, "create", {
@@ -727,19 +739,28 @@ test("AC:TARGET-TSK-018 an entered time in the spring gap or the autumn fold nee
 			.sort(),
 		["2026-10-14", "2026-11-01"],
 	);
-	assert.deepEqual(await tasks(), kept);
+	assert.deepEqual(
+		await tasks(),
+		kept.map((r) => {
+			const row = r.row as { due_kind: string; due_at: string; status: string; deleted_at: string | null };
+			if (row.due_kind !== "timed" || row.deleted_at || ["complete", "no_longer_needed"].includes(row.status)) return r;
+			const [date, time] = wallIn("Pacific/Auckland", row.due_at).split(" ");
+			return { row: { ...row, due_date: date, due_time: time, timezone: "Pacific/Auckland" } };
+		}),
+		"open timed tasks read in the new zone at the same instant; date-only tasks keep their dates",
+	);
 	assert.deepEqual(
 		await w.rows(sql`SELECT timezone,local_date::text,local_time::text,
 			starts_at='2026-11-10T16:00:00Z'::timestamptz AS fixed FROM meeting WHERE id=${meeting}`),
-		[{ timezone: "America/Chicago", local_date: "2026-11-10", local_time: "10:00:00", fixed: true }],
+		[{ timezone: "Pacific/Auckland", local_date: "2026-11-11", local_time: "05:00:00", fixed: true }],
 	);
 	const one = await get(timed.id);
 	assert.deepEqual(one.due, {
 		kind: "resolved_instant",
-		local: "2026-11-01T01:30:00",
-		zone: "America/Chicago",
+		local: "2026-11-01T20:30:00",
+		zone: "Pacific/Auckland",
 		instant: "2026-11-01T07:30:00.000Z",
-		offsetSeconds: -21600,
+		offsetSeconds: 46800,
 	});
 	assert.deepEqual(
 		[
@@ -763,4 +784,49 @@ test("AC:TARGET-TSK-018 an entered time in the spring gap or the autumn fold nee
 		[w.member.id, "task_due", "2026-10-19T20:00:00Z", "pending"],
 		[w.member.id, "task_overdue", "2026-10-20T20:00:00Z", "pending"],
 	]);
+});
+
+test("AC:TARGET-TSK-007 a zone change keeps a repeating timed task at its clock time, moves its pending reminders with it and lists it in the preview, while a one-time deadline keeps its moment", async () => {
+	await w.at(NOW);
+	const [plant] = await w.rows<{ zone: string }>(sql`SELECT timezone AS zone FROM plant WHERE id=${w.plant.id}`);
+	if (plant!.zone !== "America/Chicago") await changeZone("America/Chicago");
+	const due = { kind: "resolved_instant", local: "2026-10-20T09:00:00" };
+	const weekly = await w.create(w.adminActor, { title: "Weekly staff call", assigneeIds: [w.member.id], due });
+	const task = ok(
+		await w.command(w.adminActor, "configureRecurrence", weekly, { rule: { frequency: "weekly", until: null } }),
+	).task;
+	const once = await w.create(w.adminActor, { title: "One call", due });
+	assert.deepEqual(await w.live(task.id), [
+		[w.member.id, "task_due", "2026-10-20T14:00:00Z", "pending"],
+		[w.member.id, "task_overdue", "2026-10-21T14:00:00Z", "pending"],
+	]);
+	const preview = await changeZone("America/New_York");
+	assert.deepEqual(
+		preview.tasks.filter((r) => r.id === task.id),
+		[{ id: task.id, before: "2026-10-20T14:00:00.000Z", after: "2026-10-20T13:00:00.000Z" }],
+	);
+	assert.deepEqual(
+		preview.kept.filter((k) => k.id === task.id || k.id === once.id).map((k) => [k.id, k.at]),
+		[[once.id, "2026-10-20T14:00:00.000Z"]],
+	);
+	const open = await get(task.id);
+	assert.deepEqual(open.due, {
+		kind: "resolved_instant",
+		local: "2026-10-20T09:00:00",
+		zone: "America/New_York",
+		instant: "2026-10-20T13:00:00.000Z",
+		offsetSeconds: -14400,
+	});
+	const fixed = (await get(once.id)).due;
+	assert.deepEqual(fixed.kind === "resolved_instant" && [fixed.local, fixed.instant], [
+		"2026-10-20T10:00:00",
+		"2026-10-20T14:00:00.000Z",
+	]);
+	assert.deepEqual(await w.live(task.id), [
+		[w.member.id, "task_due", "2026-10-20T13:00:00Z", "pending"],
+		[w.member.id, "task_overdue", "2026-10-21T13:00:00Z", "pending"],
+	]);
+	const done = ok(await completion(open));
+	assert.equal(done.successor?.due.kind === "resolved_instant" && done.successor.due.local, "2026-10-27T09:00:00");
+	await changeZone("America/Chicago");
 });

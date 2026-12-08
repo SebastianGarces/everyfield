@@ -57,6 +57,7 @@ type OpenDeletion = (
 export function createAccountCredentials(config: CredentialConfig): CredentialProducer & {
 	openAccountDeletion: OpenDeletion;
 	openWorkspaceDeletion: OpenDeletion;
+	openOrganizationDeletion: OpenDeletion;
 } {
 	const budget = attemptBudget(config.admissionDb, config.secret);
 	const delivered = new Map<string, PendingEmailChange>();
@@ -190,7 +191,7 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 			return pendingEmailChange.parse(row);
 		});
 	}
-	async function openDeletion(kind: "account" | "plant", raw: unknown, trustedIp: string | null) {
+	async function openDeletion(kind: "account" | "plant" | "organization", raw: unknown, trustedIp: string | null) {
 		try {
 			const v = n.openAccountDeletionRequest.parse(raw);
 			const reservation = await budget.reserve("login", v.email, trustedIp);
@@ -211,7 +212,7 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 					.innerJoin(
 						w,
 						and(
-							eq(w.kind, "plant"),
+							eq(w.kind, kind),
 							eq(w.requester_opaque_id, t.account.id),
 							inArray(w.state, ["pending_deletion", "purging"]),
 						),
@@ -361,6 +362,7 @@ export function createAccountCredentials(config: CredentialConfig): CredentialPr
 		},
 		openAccountDeletion: (raw, trustedIp) => openDeletion("account", raw, trustedIp),
 		openWorkspaceDeletion: (raw, trustedIp) => openDeletion("plant", raw, trustedIp),
+		openOrganizationDeletion: (raw, trustedIp) => openDeletion("organization", raw, trustedIp),
 	};
 }
 function isRefused(e: unknown) {

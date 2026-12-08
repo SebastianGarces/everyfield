@@ -159,7 +159,11 @@ test("AC:B03-016 changing the church's zone keeps a one-time meeting's instant, 
 		assert.equal(edit.proposals[0]!.status, "pending");
 		assert.equal(instant((await meetingOf(c, meeting.id)).startsAt), "2026-10-20T15:00:00Z");
 		await w.approve(c.A, edit.proposals[0]!);
-		assert.equal(instant((await meetingOf(c, meeting.id)).startsAt), "2026-10-21T14:00:00Z");
+		assert.equal(
+			instant((await meetingOf(c, meeting.id)).startsAt),
+			"2026-10-20T20:00:00Z",
+			"9am on October 21 is read in the church's new zone",
+		);
 	}
 });
 

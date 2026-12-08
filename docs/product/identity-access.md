@@ -416,9 +416,9 @@ Three truly adjacent answered weeks of Strained or Struggling in the same author
 
 ### IDN-026 — Organization profile and separate personal/workspace deletion
 
-**REQ-IDN-026.** Implement the accepted target follow-through for formerly unwired organization settings: exact own sending-church/network Owner/Admin edit bounded name/contact/profile fields with protected org kind/identity, current state and audit. No billing, ownership transfer, delete-org or wider intelligence/CRM access is implied. Personal self deletion and Owner-only church workspace deletion follow REQ-IDN-032 with explicit review, shared church history/minimal attribution and restricted native cancellation. Admin/Member/CRM lead cannot delete workspace or another login. Leaving Owner who keeps church running uses external manual exception; no claim/transfer/special rejoin UI.
+**REQ-IDN-026.** Implement the accepted target follow-through for formerly unwired organization settings: exact own sending-church/network Owner/Admin edit bounded name/contact/profile fields with protected org kind/identity, current state and audit. No billing, ownership transfer or wider intelligence/CRM access is implied. The Owner alone may delete the organization the same way as church workspace deletion (D-3621). Personal self deletion and Owner-only church workspace deletion follow REQ-IDN-032 with explicit review, shared church history/minimal attribution and restricted native cancellation. Admin/Member/CRM lead cannot delete workspace or another login. Leaving Owner who keeps church running uses external manual exception; no claim/transfer/special rejoin UI.
 
-**Target operations:** `organizations.getProfile`, `organizations.updateProfile`, `account.requestDeletion`, `churches.requestWorkspaceDeletion`.
+**Target operations:** `organizations.getProfile`, `organizations.updateProfile`, `account.requestDeletion`, `churches.requestWorkspaceDeletion`, `organizations.requestDeletion`, `organizations.getDeletionStatus`, `organizations.cancelDeletion`.
 
 **Acceptance:** AC-IDN-026--IDN-026. **Named cases:** TARGET-IDN-026, ROLE43-002, ROLE43-017, ROLE43-018, ORG55-001, ORG55-006, ORG55-007, ORG55-008.
 

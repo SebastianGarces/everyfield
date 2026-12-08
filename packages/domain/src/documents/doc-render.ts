@@ -1,5 +1,5 @@
 import { ledgerTables, type EveryfieldDoc } from "@everyfield/contracts/documents";
-import { renderDocumentWithLayout, type ElementInfo } from "@formepdf/core";
+import type { ElementInfo } from "@formepdf/core";
 import type { ExportTheme } from "./church-theme.ts";
 import { renderDocDocx } from "./doc-docx.ts";
 import { fieldValues, printedDoc } from "./doc-values.ts";
@@ -13,14 +13,22 @@ import {
 	type CheckOffsets,
 	type FlowMode,
 } from "./layouts/doc.tsx";
-import { ARTIFACT_MAX, RenderFailed, renderContext, renderPdfElement, unsafe, type PdfRender } from "./render.ts";
+import {
+	ARTIFACT_MAX,
+	layOut,
+	RenderFailed,
+	renderContext,
+	renderPdfElement,
+	unsafe,
+	type PdfRender,
+} from "./render.ts";
 import { NEUTRAL_THEME, type RenderTheme } from "./theme.ts";
 import { buildLedgerWorkbook } from "./xlsx.ts";
 
 type LaidElement = ElementInfo & { bookmark?: string };
 
 async function splitPoint(ctx: ReturnType<typeof renderContext>, doc: EveryfieldDoc): Promise<FlowMode> {
-	const laid = await renderDocumentWithLayout(docElement(ctx, doc, { kind: "probe" }));
+	const laid = await layOut(docElement(ctx, doc, { kind: "probe" }));
 	const pages: { elements: LaidElement[] }[] = laid.layout.pages;
 	if (pages.length < 2) return { kind: "single" };
 	const mark = (e: LaidElement | undefined) =>
@@ -33,7 +41,7 @@ async function splitPoint(ctx: ReturnType<typeof renderContext>, doc: Everyfield
 }
 
 async function checkOffsets(ctx: ReturnType<typeof renderContext>, doc: EveryfieldDoc, mode: FlowMode) {
-	const laid = await renderDocumentWithLayout(docElement(ctx, doc, mode, "probe"));
+	const laid = await layOut(docElement(ctx, doc, mode, "probe"));
 	const offsets = new Map<string, number>();
 	const walk = (node: LaidElement, cell: LaidElement | null) => {
 		if (node.bookmark?.startsWith(CHECK_MARK) && cell && !offsets.has(node.bookmark)) {

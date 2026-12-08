@@ -6,6 +6,7 @@ import {
 	type AssessmentError,
 	type LensTile,
 	type NewestRun,
+	type OwnerFailure,
 	type TrendValue,
 } from "@everyfield/contracts/intelligence";
 import { phaseText } from "../phases/model.ts";
@@ -19,6 +20,26 @@ export function launchDistanceText(daysToLaunch: number): string {
 }
 
 type Status = "positive" | "measured" | "attention" | "risk" | "unknown";
+
+const FACT_SOURCE: Record<string, string> = {
+	committedAdults: "Counted from your People records",
+	growth: "Counted from your People records",
+	vision: "Counted from your Meetings records",
+	cohesion: "Counted from your People and Meetings records",
+	followUps: "Counted from your follow-up tasks and recorded contacts",
+	coverage: "Counted from your ministry teams",
+	training: "Counted from your training records",
+	humanRecords: "Counted from the interviews and 4 C's recorded in People",
+	launch: "Taken from your Launch records",
+	firstService: "Taken from your Launch records",
+	attestations: "Taken from the answers saved in Plant Intelligence",
+	readiness: "Taken from the answers saved in Plant Intelligence",
+};
+export function factSourceText(key: string, measuredOn: string): string {
+	const area = key.split(".")[0] ?? "";
+	const source = Object.hasOwn(FACT_SOURCE, area) ? FACT_SOURCE[area] : "Counted from your church's records";
+	return `${source} as of ${dayText(measuredOn)}.`;
+}
 
 export function factText(value: string | number | boolean | number[] | null): string {
 	if (value === null) return "Unknown";
@@ -57,6 +78,15 @@ export const SEVERITY_LABEL: Record<Assessment["focus"]["severity"], string> = {
 	info: "Going well",
 };
 
+const STOPPED: Record<OwnerFailure, string> = {
+	model_service: "the model service it relies on was unavailable",
+	output_check: "its draft did not pass Everyfield's output checks",
+	saving: "it could not be saved",
+	time_limit: "it ran past its time limit",
+};
+export const stoppedText = (newest: NewestRun | null) =>
+	newest?.cause ? `It stopped because ${STOPPED[newest.cause]}.` : null;
+
 export function firstAssessmentText(newest: NewestRun | null, phase: number) {
 	if (newest?.state === "failed" || newest?.state === "needs_review") return coldStartTitle(newest);
 	return {
@@ -68,15 +98,16 @@ export function firstAssessmentText(newest: NewestRun | null, phase: number) {
 export function newestText(newest: NewestRun | null, hasCurrent: boolean): string | null {
 	if (!newest) return null;
 	const kept = hasCurrent ? " The assessment below is still the latest complete one." : "";
+	const stopped = newest.cause ? ` ${stoppedText(newest)}` : "";
 	switch (newest.state) {
 		case "preparing":
 			return `A new assessment is being prepared.${kept}`;
 		case "deferred":
 			return `A new assessment is waiting for the assessment service and will try again shortly.${kept}`;
 		case "failed":
-			return `The newest assessment couldn't be finished. Everyfield will try again.${kept}`;
+			return `The newest assessment couldn't be finished.${stopped} Everyfield will try again.${kept}`;
 		case "needs_review":
-			return `The newest assessments couldn't be finished, so the Everyfield team is looking at them.${kept}`;
+			return `The newest assessments couldn't be finished, so the Everyfield team is looking at them.${stopped}${kept}`;
 	}
 }
 
@@ -95,3 +126,11 @@ export function refreshProblem(outcome: ActionOutcome<unknown>): string | null {
 
 export const trendText = (v: TrendValue) =>
 	v.state === "measured" ? String(v.value) : v.state === "unknown" ? "Unknown" : "Not measured";
+
+export function deltaText(delta: Assessment["delta"]): string {
+	if (!delta) return "This is your church's first complete assessment, so there is nothing earlier to compare with.";
+	const since = dayText(delta.previousMeasuredOn);
+	return delta.changed.length
+		? `${counted(delta.changed.length, "measured fact")} changed since the assessment of ${since}.`
+		: `No measured fact changed since the assessment of ${since}.`;
+}

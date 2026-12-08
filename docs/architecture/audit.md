@@ -36,7 +36,7 @@ Audit records changed fields and their permitted before/after values, safe statu
 | feedback.publication_intended, feedback.published, feedback.publication_unknown, feedback.publication_held | feedback ID, publication state, public issue number or held reason | System cause feedback_publication; the public title/body, repository and words stay out |
 | evry.conversation_created, evry.turn_submitted, evry.turn_cancelled, evry.turn_retried | conversation and turn IDs, message sequence | The initiating account's private Evry activity; no message text, read results or model output |
 | evry.proposal_prepared, evry.proposal_revised, evry.proposal_approved, evry.proposal_cancelled, evry.proposal_retried | proposal ID, revision and review digest | The initiating account's review decisions; the executed change writes its own domain audit row with the change, keyed by the proposal and revision |
-| account.deletion_requested, plant.deletion_requested, deletion.cancelled, deletion.live_purge_completed, recovery.copy_expired, recovery.restored | request revision/deadline/completion/copy expiry and manifest hash | No private-care subject/count metadata; no new org-deletion product |
+| account.deletion_requested, plant.deletion_requested, organization.deletion_requested, deletion.cancelled, deletion.live_purge_completed, recovery.copy_expired, recovery.restored | request revision/deadline/completion/copy expiry and manifest hash | No private-care subject/count metadata |
 
 Planned packages add their own actions when they are built (D72):
 

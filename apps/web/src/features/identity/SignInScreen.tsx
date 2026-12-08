@@ -4,6 +4,7 @@ import { Mail01Icon } from "@hugeicons/core-free-icons";
 import {
 	afterSignIn,
 	DISCOVERY_HOME,
+	INVITATION_OFFER,
 	LANDING_ROUTE,
 	ONBOARDING_HOME,
 	normalizedEmail,
@@ -19,7 +20,7 @@ import { SessionActions } from "./SessionActions";
 
 export const AFTER_SIGN_IN = LANDING_ROUTE;
 
-export type SignedIn = "pending_church" | "pending_discovery" | "active";
+export type SignedIn = "invited" | "pending_church" | "pending_discovery" | "active";
 
 export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; signedIn: SignedIn | null }) {
 	if (signedIn) return <SignedInState status={signedIn} returnTo={returnTo} />;
@@ -35,6 +36,11 @@ export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; 
 }
 
 const SIGNED_IN: Record<SignedIn, { body: string; label: string; href: string | null }> = {
+	invited: {
+		body: "Your account is ready. An invitation to join a church is waiting for you.",
+		label: "See your invitation",
+		href: INVITATION_OFFER,
+	},
 	pending_church: {
 		body: "Your account is ready. Setting up your church comes next.",
 		label: "Set up your church",
@@ -101,7 +107,12 @@ export function SignInForm({
 			...(returnTo ? { returnTo } : {}),
 		});
 		if (result.status === "ok") {
-			loadPage(afterSignIn(result.value.returnTo));
+			if (result.value.status === "signed_in") return loadPage(afterSignIn(result.value.returnTo));
+			const { openAccountDeletion } = await import("../settings/actions");
+			const opened = await openAccountDeletion({ email: email.data, password }).catch(() => null);
+			if (opened?.status === "ok") return loadPage("/account-deletion");
+			setBusy(false);
+			setRefusal("Your account is scheduled for deletion, but its status page did not open. Try again.");
 			return;
 		}
 		setBusy(false);

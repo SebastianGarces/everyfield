@@ -37,6 +37,22 @@
 							"name": "Sign in"
 						}
 					]
+				},
+				{
+					"id": "invited",
+					"reach": {
+						"manual": "register from a seat invitation link, confirm the email from its message, then open /signin while still signed in"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "You’re signed in"
+						},
+						{
+							"role": "link",
+							"name": "See your invitation"
+						}
+					]
 				}
 			],
 			"behaviors": [
@@ -49,7 +65,7 @@
 						"tests": [
 							{
 								"file": "tests/integration/identity/identity.test.mts",
-								"name": "AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session"
+								"name": "AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and an unknown address alike, and a deleting account gets no session but is sent to its deletion status"
 							}
 						],
 						"cases": ["TARGET-IDN-001"],
@@ -639,6 +655,66 @@
 							"match": "contains"
 						}
 					]
+				},
+				{
+					"id": "expired",
+					"reach": {
+						"manual": "as owner, invite an address from /settings/seats, move that invitation's created_at back 31 days in the app's database, then open its emailed link signed out or signed in"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "This invitation has expired"
+						},
+						{
+							"text": "the Owner of",
+							"match": "contains"
+						}
+					]
+				},
+				{
+					"id": "other-account",
+					"reach": {
+						"manual": "as owner, invite an address from /settings/seats, then open its emailed link signed in as another account"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "This invitation is for another email"
+						},
+						{
+							"role": "button",
+							"name": "Sign out and switch accounts"
+						}
+					]
+				},
+				{
+					"id": "seated",
+					"reach": {
+						"manual": "as owner, invite the address of an account that already holds a seat in another church, then open the emailed link signed in as that account"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Your account already has a seat"
+						},
+						{
+							"text": "one seat at a time",
+							"match": "contains"
+						}
+					]
+				},
+				{
+					"id": "linked",
+					"reach": {
+						"manual": "as owner, invite the discovery persona's address from /settings/seats, then open its emailed link signed in as discovery"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "End your current link to join"
+						}
+					]
 				}
 			],
 			"behaviors": [
@@ -675,12 +751,34 @@
 						]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "link-states",
+					"says": "An expired link says so and names the inviter and the Owner; a link opened under another account names the invited email and offers to switch, and accepting there stays refused; an invited account that already holds a seat is told one seat per account.",
+					"catalog": ["IDN-017"],
+					"operations": ["seats.acceptInvitation"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-expiry: an expired link says so and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable"
+							},
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-claim: a different signed-in account learns the invited address and is refused, while the invited account that already holds a seat is told one seat per account"
+							},
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused"
+							}
+						]
+					}
 				}
 			]
 		},
 		{
 			"id": "identity.invitation-offer",
-			"says": "After sign-in, a seatless account whose verified email has a pending seat invitation is offered it again (church, role, inviter, expiry) instead of create-a-church. Accept and join gives the invited seat with no emailed proof; Start a new church instead opens create-a-church and leaves the invitation pending.",
+			"says": "After sign-in, a seatless account (new, pending or Discovery) whose verified email has a pending seat invitation is offered it (church, role, inviter, expiry) instead of create-a-church or My Discovery. Accept and join gives the invited seat with no emailed proof; Start a new church instead (or Not now, go to Discovery) leaves the invitation pending. An account with a live organization link sees the invitation with a note to end that link first, and no Accept and join.",
 			"routes": ["/invitation/offer"],
 			"catalog": ["IDN-017"],
 			"reach": [
@@ -708,6 +806,37 @@
 							"name": "Start a new church instead"
 						}
 					]
+				},
+				{
+					"id": "offer-discovery",
+					"reach": {
+						"manual": "as owner, invite the discovery persona's address from /settings/seats, then sign in as that Discovery account"
+					},
+					"expect": [
+						{
+							"role": "button",
+							"name": "Accept and join"
+						},
+						{
+							"role": "link",
+							"name": "Not now, go to Discovery"
+						}
+					]
+				},
+				{
+					"id": "offer-linked",
+					"reach": {
+						"manual": "as owner, invite the discovery persona's address (it holds a link to Grace Church (QA)) from /settings/seats, then sign in as discovery"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "End your current link to join"
+						},
+						{
+							"noText": "Accept and join"
+						}
+					]
 				}
 			],
 			"behaviors": [
@@ -729,6 +858,18 @@
 							{
 								"file": "tests/integration/identity/invitation-offer.test.mts",
 								"name": "INV-invitations: a revoked seat invitation is no longer offered"
+							},
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-invitations: a new invitee who signs up from the link and confirms the email is offered that invitation and ends seated in its plant"
+							},
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-invitations: a seatless Discovery account is offered a pending seat invitation to its email and accepts it"
+							},
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-tenancy: an account with a live organization link is shown its pending seat invitation as linked, and accepting it stays refused"
 							}
 						]
 					}
@@ -820,6 +961,34 @@
 					"expect": [
 						{
 							"text": "is saved, but its email is delayed.",
+							"match": "contains"
+						}
+					]
+				},
+				{
+					"id": "resent",
+					"reach": {
+						"manual": "as owner, press Resend on an invitation over a minute old"
+					},
+					"expect": [
+						{
+							"text": "Sent again to",
+							"match": "contains"
+						},
+						{
+							"text": "· sent",
+							"match": "contains"
+						}
+					]
+				},
+				{
+					"id": "expired-invitation",
+					"reach": {
+						"manual": "as owner, set a pending invitation's created_at 31 days back"
+					},
+					"expect": [
+						{
+							"text": "Invite them again above",
 							"match": "contains"
 						}
 					]
@@ -928,6 +1097,24 @@
 							{
 								"file": "tests/integration/flags/mail-delay.test.mts",
 								"name": "a seat invitation and its resend succeed with mail off and say delayed; back on they and a replay of the off command do not"
+							}
+						]
+					}
+				},
+				{
+					"id": "invitation-times",
+					"says": "Resend confirms its sent time, also shown on the row; an expired invitation shows Expired.",
+					"catalog": ["IDN-017"],
+					"operations": ["seats.resendInvitation"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-invitations: a resend returns its sent time, which the Owner's list shows"
+							},
+							{
+								"file": "tests/integration/identity/invitation-landing.test.mts",
+								"name": "INV-expiry: an expired link says so and names its inviter and Owner, the Owner's list shows it expired, and a revoked link stays unavailable"
 							}
 						]
 					}

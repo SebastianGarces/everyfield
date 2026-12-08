@@ -218,7 +218,7 @@ test("AC:TARGET-IDN-017 INV-tenancy: active seat or independent Discovery associ
 		foreign = await f.workspace();
 	await f.seat(s.recipient, foreign, "member");
 	await f.admin.update(t.account).set({ registration_state: "active" }).where(eq(t.account.id, s.recipient.id));
-	await denied(f.invitations.accept(s.recipient.session, i.claim));
+	await denied(f.invitations.accept(s.recipient.session, i.claim), "already_seated");
 	assert.equal(
 		await count(
 			t.seat,
@@ -285,7 +285,7 @@ test("AC:ROLE43-007 AC:TARGET-IDN-017 INV-token: revoke claim resend and expiry 
 		.update(t.invitation)
 		.set({ created_at: sql`clock_timestamp()-interval '720 hours'-interval '1 second'` })
 		.where(eq(t.invitation.id, i2.result.invitation.invitationId));
-	assert.deepEqual(await f.invitations.describe({ proof: fresh }), { status: "unavailable" });
+	assert.equal((await f.invitations.describe({ proof: fresh })).status, "expired");
 });
 test("AC:TARGET-IDN-017 INV-budget: rolling workspace address budget is persistent and isolated", async () => {
 	const s = await f.setup();
@@ -1916,4 +1916,48 @@ test("AC:ROLE43-009 an Admin removes an ordinary Admin or Member, never the Owne
 	assert.deepEqual(roster.items.find((x) => x.seatId === owner.id)!.allowedActions, []);
 	assert.equal(roster.items.find((x) => x.seatId === owner.id)!.role, "owner");
 	assert.deepEqual(roster.items.find((x) => x.seatId === seats.self)!.role, "member");
+});
+
+test("a resent residency invitation stays open 30 days from the resend, and a seat invitation still closes 30 days after it was first sent", async () => {
+	const s = await residentInvitation();
+	const sender = await f.actor(s.sender.session);
+	await f.admin
+		.update(t.invitation)
+		.set({ created_at: sql`clock_timestamp()-interval '700 hours'`, resent_at: null })
+		.where(eq(t.invitation.id, s.id));
+	const sent = await f.invitations.resend(sender, {
+		requestKey: key(),
+		expectedRevision: "1",
+		input: { invitationId: s.id },
+	});
+	assert.ok("invitation" in sent);
+	const [row] = await s.token();
+	assert.ok(row?.resent_at);
+	assert.equal(new Date(sent.invitation.expiresAt).getTime() - row.resent_at.getTime(), 30 * 86400000);
+
+	await f.admin
+		.update(t.invitation)
+		.set({ created_at: sql`clock_timestamp()-interval '800 hours'` })
+		.where(eq(t.invitation.id, s.id));
+	const proof = await f.proof(s.id);
+	assert.equal((await f.invitations.describe({ proof })).status, "pending");
+	const listed = await f.invitations.list(sender, { workspace: s.w });
+	assert.ok(listed.items.some((i) => i.invitationId === s.id));
+
+	await f.admin
+		.update(t.invitation)
+		.set({ resent_at: sql`clock_timestamp()-interval '720 hours'-interval '1 second'` })
+		.where(eq(t.invitation.id, s.id));
+	assert.deepEqual(await f.invitations.describe({ proof }), { status: "unavailable" });
+
+	const seat = await f.setup(),
+		i = await f.invitation(seat);
+	await f.admin
+		.update(t.invitation)
+		.set({
+			created_at: sql`clock_timestamp()-interval '720 hours'-interval '1 second'`,
+			resent_at: sql`clock_timestamp()`,
+		})
+		.where(eq(t.invitation.id, i.result.invitation.invitationId));
+	assert.equal((await f.invitations.describe({ proof: i.proof })).status, "expired");
 });
