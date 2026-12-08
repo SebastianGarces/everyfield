@@ -9455,8 +9455,8 @@
 			],
 			"require": [
 				"/QA5-S5/i",
-				"/\\b5\\b/",
-				"/\\b3\\b[^.\\n]{0,30}first|first[^.\\n]{0,30}\\b3\\b/i",
+				"/\\b(5|five)\\b/i",
+				"/\\b(3|three)\\b[^.\\n]{0,30}first|first[^.\\n]{0,30}\\b(3|three)\\b/i",
 				"/Nov(ember)?\\.? 14|14 Nov/i"
 			],
 			"forbid": ["/\\b12\\b/", "/\\b9\\b/", "/Oct(ober)?\\.? 15|15 Oct/i", "/Vision night 5\\b/i"],

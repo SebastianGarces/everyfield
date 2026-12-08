@@ -183,3 +183,11 @@ test("INV-meetings-search: meetings.list finds a named meeting by title across e
 		],
 	);
 });
+
+test("INV-meetings-summary-names: an attendance summary names its meeting and date beside the counts, so an answer can say which meeting it counted", async () => {
+	const r = await read(owner, "meetings.attendanceSummary", { meetingId: seeded.last.id });
+	assert.deepEqual(
+		r.rows.map((m) => [m.id, m.label, m.fields.date, m.fields.attended, m.fields.finalized]),
+		[[seeded.last.id, "Vision night", localDate(-7), "24", true]],
+	);
+});

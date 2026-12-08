@@ -366,10 +366,11 @@ export const attendanceSummary = read({
 	input: one,
 	allowed: ownerOrAdmin,
 	async run(tx, actor, input) {
-		const a = value(await attendanceReader.attendanceSummary(tx, actor.authority, input));
-		if (!a) return notFound("meetings.attendanceSummary");
+		const m = await meeting(tx, actor, input.meetingId);
+		const a = m && value(await attendanceReader.attendanceSummary(tx, actor.authority, input));
+		if (!m || !a) return notFound("meetings.attendanceSummary");
 		return result("meetings.attendanceSummary", [
-			item(a.meetingId, "Attendance summary", {
+			meetingRow(m, {
 				finalized: a.finalized !== null,
 				guests: s(a.guests),
 				attended: s(a.attended),
