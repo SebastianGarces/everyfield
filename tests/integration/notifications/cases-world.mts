@@ -87,7 +87,7 @@ export async function casesWorld(prefix: string, start: string) {
 		cleanup: null,
 		effects: null,
 		mail: null,
-		digests: createDigestWorker({ mail: mails.digests, origin: "https://everyfield.test" }),
+		digests: createDigestWorker({ mail: mails.digests }),
 		notifications: worker,
 		mountMail: { notice: pass("notice"), digest: pass("digest") },
 		now: () => new Date(),

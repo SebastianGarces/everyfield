@@ -241,14 +241,14 @@ test("a seat invitation email shows its expiry in the church's own time and a Re
 		const { text, html } = firstRow(sent);
 		const expires = churchClockText(new Date(made.invitation.expiresAt), c.zone, c.abbreviation);
 		const lead = `Synthetic person invited you to join ${c.name} as ${c.says}.`;
-		assert.ok(text.startsWith(`${lead}\n\nAccept the invitation:\n`), text);
+		assert.ok(text.includes(`\n\n${lead}\n\nAccept invitation: `), text);
 		assert.ok(text.includes(`This invitation expires ${expires}.`), `${expires} in ${text}`);
 		assert.ok(html.includes(`>${lead}</p>`), "the HTML names the inviter, church and role");
 		assert.ok(html.includes(`This invitation expires ${expires}.`), `${expires} in the HTML`);
 		for (const part of [text, html]) assert.doesNotMatch(part, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 		const code = made.invitation.code!;
 		assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
-		const [, link] = text.match(/^(http:\/\/invitation\.example\.test\/join\/[A-Z0-9]{6})$/m) ?? [];
+		const [, link] = text.match(/^Accept invitation: (http:\/\/invitation\.example\.test\/join\/[A-Z0-9]{6})$/m) ?? [];
 		assert.equal(
 			link,
 			`http://invitation.example.test/join/${code}`,

@@ -198,7 +198,7 @@ test("AC:CASE-OPS-001 under a mail backlog, overlapping ticks stay bounded, keep
 			storage,
 			cleanup: null,
 			effects: null,
-			digests: createDigestWorker({ mail: digestMail, origin: "https://everyfield.test" }),
+			digests: createDigestWorker({ mail: digestMail }),
 			mail: (limit, until) => runDueMail(f.db, f.mail, INVITATION_MAIL, limit, until),
 			mountMail: {
 				digest: (limit, until) => runDueMail(f.db, digestMail, ["digest/"], limit, until),

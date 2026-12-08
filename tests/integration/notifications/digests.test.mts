@@ -56,7 +56,7 @@ before(async () => {
 			},
 		},
 	});
-	worker = createDigestWorker({ mail, origin: "https://everyfield.test" });
+	worker = createDigestWorker({ mail });
 	tick = scheduledJobs({
 		db: runtime,
 		storage: null,

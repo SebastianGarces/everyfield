@@ -138,7 +138,7 @@ before(async () => {
 	});
 	const phaseMail = createMailService({ ...config, authorize: authorizePhaseNotices });
 	const launchMail = createMailService({ ...config, authorize: authorizeLaunchNotices });
-	digests = createDigestWorker({ mail, origin: "https://everyfield.test" });
+	digests = createDigestWorker({ mail });
 	launches = createLaunchWriter({ notices: launchNotices(seatedNotificationService(launchMail)) });
 	const notices = phaseNotices((eligible) => createNotificationService({ mail: phaseMail, eligible }));
 	phases = createPhaseWriter({

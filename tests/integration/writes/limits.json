@@ -746,7 +746,8 @@
 		"limit": 1
 	},
 	"jobs/notifications.sendDiscoveryAssociationReceipt": {
-		"limit": 5
+		"limit": 5,
+		"reads": "The seat read locks the organization's current Owners so an ended seat gets no receipt. Their addresses come from the mount's address reader, which owns account email, and the last locked read is the mail service's own enqueue, shared by every mail purpose. Neither can join the seat statement without moving those rules into this job."
 	},
 	"jobs/notifications.sendOnboardingRelationships": {
 		"limit": 3,
@@ -1024,8 +1025,8 @@
 		"limit": 6
 	},
 	"native.organizations.invite": {
-		"limit": 7,
-		"reason": "BEGIN; the inviter's seat bind; the attempt-budget reserve for the recipient address; the relationship's current link locked; the lifecycle read; one statement with the invitation, its mail and audit; COMMIT. Its largest first run: 2 transaction, 2 locked read, 1 read, 2 write."
+		"limit": 8,
+		"reason": "BEGIN; the inviter's seat bind; the attempt-budget reserve for the recipient address; the relationship's current link locked; the lifecycle read; one read of the connection request's letter (the inviter's name, the organization's name and the sender's zone) so the email names both sides and shows the expiry in the sender's zone; one statement with the invitation, its mail and audit; COMMIT. Its largest first run: 2 transaction, 2 locked read, 2 read, 2 write."
 	},
 	"native.organizations.profile": {
 		"limit": 5
@@ -1322,22 +1323,27 @@
 		"retry": 3
 	},
 	"organizations.associations.acceptInvitation": {
-		"limit": 4
+		"limit": 9,
+		"reason": "A Discovery acceptance also tells both sides (REQ-NTF-015): one read of the organization's and the planter's names, the organization Owners' and Admins' bell entries written with the decision, then the receipt mail: one read of the organization's Owners, one of their and the planter's addresses, and the mail rows with their locked read. Any other pair keeps its earlier budget. Its largest first run: 4 locked read, 3 read, 2 write.",
+		"reads": "The affiliation lock is shared by every pair kind. Only a Discovery decision then reads the organization's and the planter's names for its notices (REQ-NTF-015), so other pairs send no extra read and the lock stays the same for all of them."
 	},
 	"organizations.associations.declineInvitation": {
-		"limit": 3
+		"limit": 8,
+		"reason": "A Discovery decline also tells both sides (REQ-NTF-015): one read of the organization's and the planter's names, the organization Owners' and Admins' bell entries written with the decision, then the receipt mail: one read of the organization's Owners, one of their and the planter's addresses, and the mail rows with their locked read. Any other pair keeps its earlier budget. Its largest first run: 3 locked read, 3 read, 2 write."
 	},
 	"organizations.associations.end": {
-		"limit": 3
+		"limit": 8,
+		"reason": "A Discovery end also tells both sides (REQ-NTF-015): one read of the organization's and the planter's names, the organization Owners' and Admins' bell entries written with the decision, then the receipt mail: one read of the organization's Owners, one of their and the planter's addresses, and the mail rows with their locked read. Any other pair keeps its earlier budget. Its largest first run: 3 locked read, 3 read, 2 write."
 	},
 	"organizations.associations.invite": {
-		"limit": 4
+		"limit": 5
 	},
 	"organizations.associations.resendInvitation": {
-		"limit": 3
+		"limit": 4
 	},
 	"organizations.associations.respondInvitation": {
-		"limit": 4
+		"limit": 5,
+		"reads": "The affiliation lock is shared by every pair kind. Only a Discovery decision then reads the organization's and the planter's names for its notices (REQ-NTF-015), so other pairs send no extra read and the lock stays the same for all of them."
 	},
 	"organizations.associations.revokeInvitation": {
 		"limit": 3

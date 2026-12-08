@@ -140,17 +140,14 @@ test("AC:CASE-NTF-012 a task-due email ends with Unsubscribe and settings links 
 	const token = pageToken(email);
 	assert.ok(token, email.text);
 	assert.ok(
-		email.text.endsWith(
-			`\n\n--\nUnsubscribe: ${ORIGIN}/email-preferences/${token}\nNotification settings: ${ORIGIN}/settings/notifications`,
+		email.text.includes(
+			`\n--\nYou get this email because notification email is on for your Everyfield account.\nUnsubscribe: ${ORIGIN}/email-preferences/${token}\nNotification settings: ${ORIGIN}/settings/notifications\n`,
 		),
 		email.text,
 	);
-	assert.ok(
-		email.html.endsWith(
-			`<hr><p><a href="${ORIGIN}/email-preferences/${token}">Unsubscribe</a> · <a href="${ORIGIN}/settings/notifications">Notification settings</a></p>`,
-		),
-		email.html,
-	);
+	const footer = email.html.slice(email.html.indexOf("data-email-footer"));
+	assert.ok(footer.includes(`href="${ORIGIN}/email-preferences/${token}"`), email.html);
+	assert.ok(footer.includes(`href="${ORIGIN}/settings/notifications"`), email.html);
 	assert.deepEqual(email.headers, {
 		"List-Unsubscribe": `<${ORIGIN}/email-preferences/${token}/one-click>`,
 		"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -286,7 +283,8 @@ test("AC:CASE-NTF-012 AC:CASE-NTF-013 security, invitation and receipt mail carr
 	assert.deepEqual(sent.map((m) => m.subject).sort(), [...purposes].sort());
 	for (const m of sent) {
 		assert.equal(m.headers, undefined, m.subject);
-		assert.equal(m.text, `The ${m.subject} email.`);
+		assert.ok(m.text.includes(`The ${m.subject} email.`), m.text);
+		assert.ok(!m.text.includes("Unsubscribe"), m.subject);
 		assert.ok(!m.html.includes("Unsubscribe"), m.subject);
 	}
 });
@@ -300,7 +298,8 @@ test("AC:CASE-NTF-012 with no NOTIFICATION_OPT_OUT_KEYS the notification still g
 	assert.equal(rest.length, 0);
 	assert.equal(email?.subject, "Task overdue: Book the venue");
 	assert.equal(email.headers, undefined);
-	assert.equal(email.text, "Book the venue is due.");
+	assert.ok(email.text.includes("Book the venue is due."), email.text);
+	assert.ok(!email.text.includes("email-preferences"));
 	assert.ok(!email.html.includes("email-preferences"));
 });
 

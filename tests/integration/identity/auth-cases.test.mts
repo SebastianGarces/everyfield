@@ -619,7 +619,8 @@ async function resetProof(email: string) {
 	await g.dispatch();
 	const effect = g.effects.filter((v) => v.to === email && v.text.startsWith("Reset your password")).at(-1);
 	return (
-		new URL(effect?.text.split("\n")[2] ?? assert.fail("no reset mail")).searchParams.get("token") ?? assert.fail()
+		new URL(effect?.text.match(/https?:\/\/\S+/)?.[0] ?? assert.fail("no reset mail")).searchParams.get("token") ??
+		assert.fail()
 	);
 }
 const gSession = async (cookie: string) => (await g.req("get-session", undefined, cookie)).json();

@@ -30,7 +30,7 @@ async function resetProof(email: string) {
 	await f.dispatch();
 	const effect = f.effects.filter((v) => v.to === email && v.text.startsWith("Reset your password")).at(-1);
 	assert.ok(effect);
-	const token = new URL(effect.text.split("\n")[2]!).searchParams.get("token");
+	const token = new URL(effect.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(token);
 	return token;
 }
@@ -171,11 +171,11 @@ test("AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a r
 	await f.dispatch();
 	const link = f.effects.find((v) => v.to === email && v.text.startsWith("Verify your email"));
 	assert.ok(link);
-	const proof = new URL(link.text.split("\n")[2]!).searchParams.get("token");
+	const proof = new URL(link.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(proof);
 	assert.equal(
 		link.html.match(/<a data-email-action href="([^"]+)"[^>]*>Verify your email<\/a>/)?.[1]?.replaceAll("&amp;", "&"),
-		link.text.split("\n")[2],
+		link.text.match(/https?:\/\/\S+/)?.[0],
 	);
 	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
 	assert.equal(
@@ -483,7 +483,7 @@ test("AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves a
 		(v) => v.to === "interrupted@example.test" && v.text.startsWith("Verify your email"),
 	);
 	assert.ok(verification);
-	const proof = new URL(verification.text.split("\n")[2]!).searchParams.get("token");
+	const proof = new URL(verification.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(proof);
 	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
 	assert.equal(
@@ -517,7 +517,7 @@ test("AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves a
 	await f.dispatch();
 	assert.ok(
 		f.effects.find(
-			(v) => v.to === "interrupted@example.test" && v.text.startsWith("Your Everyfield password was reset"),
+			(v) => v.to === "interrupted@example.test" && v.text.includes("\n\nYour Everyfield password was reset. "),
 		),
 		JSON.stringify(
 			(
@@ -883,7 +883,7 @@ test("AC:TARGET-IDN-009 AC:WP005-API-RESET a reset whose outcome is unknown is t
 		const verification = f.effects.findLast(
 			(v) => v.to === "unknown-reset@example.test" && v.text.startsWith("Verify your email"),
 		)!;
-		const foreign = new URL(verification.text.split("\n")[2]!).searchParams.get("token")!;
+		const foreign = new URL(verification.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token")!;
 		assert.equal((await reset(foreign)).status, 400);
 		const proof = await resetProof("unknown-reset@example.test");
 		await f.db.execute(
