@@ -37,6 +37,7 @@ function CopyButton({ text, label, what }: { text: string; label: string; what: 
 }
 
 export function ShareCode({ code, link, className }: { code: string; link: string; className?: string }) {
+	const tail = link.endsWith(code);
 	return (
 		<div
 			className={cn("flex min-w-0 flex-col gap-2 rounded-md bg-surface-2 px-3 py-2.5", className)}
@@ -49,7 +50,11 @@ export function ShareCode({ code, link, className }: { code: string; link: strin
 				<CopyButton text={code} label="Copy code" what={code} />
 			</div>
 			<div className="flex min-w-0 items-center justify-between gap-3">
-				<p className="min-w-0 text-sm break-all text-text-2 select-all">{link}</p>
+				<p className="min-w-0 text-sm text-text-2 select-all">
+					<span className="[overflow-wrap:anywhere]">{tail ? link.slice(0, -code.length) : link}</span>
+					<wbr />
+					{tail ? <span className="whitespace-nowrap">{code}</span> : null}
+				</p>
 				<CopyButton text={link} label="Copy link" what={link} />
 			</div>
 		</div>

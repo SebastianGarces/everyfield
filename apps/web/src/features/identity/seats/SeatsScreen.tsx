@@ -749,7 +749,7 @@ function PendingCard({
 						return (
 							<li
 								key={slot}
-								className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5 first:border-t-0"
+								className="flex flex-wrap items-start gap-x-3 gap-y-2 border-t border-line py-3.5 first:border-t-0"
 							>
 								<span
 									aria-hidden="true"
