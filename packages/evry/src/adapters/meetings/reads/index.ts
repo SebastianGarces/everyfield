@@ -63,16 +63,18 @@ const listInput = z.strictObject({
 	types: types.optional(),
 	statuses: z.array(c.meetingStatus).max(5).optional(),
 	teamId: z.string().optional(),
+	search: z.string().trim().min(1).max(200).optional(),
 	page: z.int().min(1).optional(),
 	limit: z.int().min(1).max(50).optional(),
 });
 export const list = read({
 	operation: "meetings.list",
 	description:
-		"This church's meetings: church-local date, time, venue, status (cancelled stays listed as cancelled). window upcoming is soonest first, past latest first. Same-title meetings: ask which one. Deleting or changing one needs an Owner or Admin.",
+		"This church's meetings: church-local date, time, venue, status (cancelled stays listed as cancelled). window upcoming is soonest first, past latest first. Search a named meeting's title, over every date whatever the window; if several or none match, ask which one, never pick. Deleting or changing one needs an Owner or Admin.",
 	input: listInput,
 	async run(tx, actor, input) {
-		const request = { ...input, limit: input.limit ?? 24, page: input.page ?? 1 };
+		const window = input.search ? "all" : input.window;
+		const request = { ...input, window, limit: input.limit ?? 24, page: input.page ?? 1 };
 		const page = value(await meetingsReader.list(tx, actor.authority, request));
 		if (!page) return notFound("meetings.list");
 		return {
