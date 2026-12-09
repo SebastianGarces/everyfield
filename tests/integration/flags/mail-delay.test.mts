@@ -83,6 +83,7 @@ const attempts = async (kind: string) =>
 function identityService(serviceDb: Database = db) {
 	const deliveries: (() => Promise<void>)[] = [];
 	const service = createIdentityService({
+		signup: "open",
 		db: serviceDb,
 		authDb,
 		admissionDb: db,

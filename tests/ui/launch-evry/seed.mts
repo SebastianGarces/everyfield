@@ -47,6 +47,7 @@ export async function seedLaunchEvry(env: {
 	const { admin, runtime, authDb, secret, origin } = env;
 	let ip = 1;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,

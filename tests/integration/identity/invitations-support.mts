@@ -97,7 +97,7 @@ export async function fixture({
 			residentInvitationDecisionResult.parse(await service.respondResident(session, command)),
 	};
 	const identitySecret = randomBytes(32).toString("hex");
-	function native(mode: "open" | "invitation_only" | "closed" = "open") {
+	function native(mode: "open" | "invite_only" = "open") {
 		const scheduled: Array<() => Promise<void>> = [],
 			identityMail: Array<{ address: string; purpose: string }> = [];
 		const identity = createIdentityService({
@@ -106,8 +106,7 @@ export async function fixture({
 			admissionDb: db,
 			origin: "http://invitation.example.test",
 			secret: identitySecret,
-			registrationMode: mode,
-			registrationCode: "approved-code",
+			signup: mode,
 			invitations: service,
 			scheduleDelivery: (work) => scheduled.push(work),
 			trustedIp: (request) => request.headers.get("x-test-ip") ?? "127.0.0.1",
@@ -134,7 +133,7 @@ export async function fixture({
 		async function deliver() {
 			while (scheduled.length) await scheduled.shift()?.();
 		}
-		return Object.assign(call, { auth: identity.auth, identityMail, deliver });
+		return Object.assign(call, { auth: identity.auth, identityMail, deliver, resolveCode: identity.resolveCode });
 	}
 	async function dispatch() {
 		for (let claims = await claimDue(db, ["mail"], 100); claims.length; claims = await claimDue(db, ["mail"], 100))
@@ -155,7 +154,7 @@ export async function fixture({
 		await dispatch();
 		const row = effects.findLast((e) => e.key === request?.provider_key);
 		if (!row) throw Error("No dispatched invitation");
-		const [, token] = row.text.match(/http:\/\/invitation\.example\.test\/invitation#proof=([^\s]+)/) ?? [];
+		const [, token] = row.text.match(/http:\/\/invitation\.example\.test\/(?:invitation#proof=|join\/)([^\s]+)/) ?? [];
 		if (!token) throw Error("Missing invitation proof");
 		return decodeURIComponent(token);
 	}

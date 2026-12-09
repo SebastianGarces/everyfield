@@ -18,6 +18,7 @@ const sourceSchema = z.strictObject({
 		"article_editor_state",
 		"development_enrollment",
 		"answer_review",
+		"plant",
 	]),
 	id: z.uuid(),
 	revision: z.string().regex(/^[1-9]\d*$/),
@@ -74,7 +75,7 @@ const policy = {
 	launch_milestone: {
 		category: "launch",
 		purpose: "launch_milestone",
-		source: "launch_milestone",
+		source: ["launch_milestone", "plant"],
 	},
 	wiki_upstream_review: {
 		category: "reference_update",
@@ -107,7 +108,9 @@ function noticeAction(v: NoticeInput, plant: string | null): Action | null {
 				? { label: "Open the church plant", href: `/network/plants/${plant}` }
 				: { label: "Open connections", href: "/settings/sharing#connections" };
 		case "launch_milestone":
-			return { label: "Open Launch", href: "/launch" };
+			return v.owner.kind === "organization" && plant
+				? { label: "Open the church plant", href: `/network/plants/${plant}` }
+				: { label: "Open Launch", href: "/launch" };
 		case "residency_confirmation":
 		case "residency_feedback": {
 			const milestone = v.occurrence.split("/")[0];
@@ -136,7 +139,8 @@ export function createNotificationService(config: {
 		const values = inputs.map((input) => noticeInput.parse(input));
 		const data = values.map((v, n) => {
 			const p = policy[v.category];
-			if (!p.source || p.source !== v.source.kind) throw Error("notification_source_mismatch");
+			if (!([p.source].flat() as readonly (string | null)[]).includes(v.source.kind))
+				throw Error("notification_source_mismatch");
 			return {
 				n,
 				owner: v.owner.id,
@@ -155,7 +159,8 @@ export function createNotificationService(config: {
 			await tx.execute(sql`WITH input AS MATERIALIZED (SELECT * FROM jsonb_to_recordset(${JSON.stringify(data)}::jsonb) i(n int,owner uuid,"ownerKind" text,"organizationKind" text,source uuid,"sourceKind" text,revision bigint,recipient uuid,category text,key text)),
  tasks AS MATERIALIZED (SELECT t.* FROM task t WHERE t.id IN (SELECT source FROM input WHERE "sourceKind"='task') ORDER BY t.id FOR SHARE),
  meetings AS MATERIALIZED (SELECT m.* FROM meeting m WHERE m.id IN (SELECT source FROM input WHERE "sourceKind"='meeting') ORDER BY m.id FOR SHARE),
- affiliations AS MATERIALIZED (SELECT a.* FROM affiliation a WHERE a.id IN (SELECT source FROM input WHERE "sourceKind"='affiliation') ORDER BY a.id FOR SHARE),
+ affiliations AS MATERIALIZED (SELECT a.* FROM affiliation a WHERE a.id IN (SELECT source FROM input WHERE "sourceKind"='affiliation')
+  OR (a.plant_id,a.organization_id) IN (SELECT source,owner FROM input WHERE "sourceKind"='plant') ORDER BY a.id FOR SHARE),
  phases AS MATERIALIZED (SELECT p.* FROM phase_transition p WHERE p.id IN (SELECT source FROM input WHERE "sourceKind"='phase_transition') ORDER BY p.id FOR SHARE),
  launches AS MATERIALIZED (SELECT l.* FROM launch_milestone l WHERE l.id IN (SELECT source FROM input WHERE "sourceKind"='launch_milestone') ORDER BY l.id FOR SHARE),
  editors AS MATERIALIZED (SELECT e.* FROM article_editor_state e WHERE e.id IN (SELECT source FROM input WHERE "sourceKind"='article_editor_state') ORDER BY e.id FOR SHARE),
@@ -170,7 +175,8 @@ export function createNotificationService(config: {
  WHEN 'launch_milestone' THEN EXISTS(SELECT FROM launches s WHERE s.id=i.source AND s.plant_id=i.owner AND s.revision=i.revision)
  WHEN 'article_editor_state' THEN EXISTS(SELECT FROM editors s WHERE s.id=i.source AND s.organization_id=i.owner AND s.revision=i.revision)
  WHEN 'development_enrollment' THEN EXISTS(SELECT FROM enrollments s WHERE s.id=i.source AND s.organization_id=i.owner)
- WHEN 'answer_review' THEN EXISTS(SELECT FROM reviews s WHERE s.id=i.source AND s.organization_id=i.owner) ELSE false END AS source_live,
+ WHEN 'answer_review' THEN EXISTS(SELECT FROM reviews s WHERE s.id=i.source AND s.organization_id=i.owner)
+ WHEN 'plant' THEN EXISTS(SELECT FROM affiliations s WHERE s.plant_id=i.source AND s.organization_id=i.owner AND s.ended_at IS NULL AND s.accepted_at<=clock_timestamp()) ELSE false END AS source_live,
  CASE i."sourceKind" WHEN 'task' THEN EXISTS(SELECT FROM tasks s WHERE s.id=i.source AND EXISTS(SELECT FROM task_assignee ta WHERE ta.task_id=s.id AND ta.account_id=i.recipient) AND s.deleted_at IS NULL AND s.status NOT IN ('complete','no_longer_needed'))
  WHEN 'meeting' THEN EXISTS(SELECT FROM meetings s WHERE s.id=i.source AND s.status NOT IN ('cancelled','completed') AND s.starts_at>clock_timestamp())
  WHEN 'launch_milestone' THEN EXISTS(SELECT FROM launches s WHERE s.id=i.source AND s.completed_at IS NOT NULL AND s.removed_at IS NULL)
@@ -182,7 +188,7 @@ export function createNotificationService(config: {
  FROM input i LEFT JOIN tenant t ON t.id=i.owner LEFT JOIN organization o ON o.id=i.owner LEFT JOIN notice n ON n.recipient_id=i.recipient AND n.logical_key=i.key
  LEFT JOIN LATERAL (SELECT CASE i."sourceKind" WHEN 'affiliation' THEN (SELECT s.plant_id FROM affiliations s WHERE s.id=i.source)
   WHEN 'phase_transition' THEN (SELECT s.plant_id FROM phases s WHERE s.id=i.source) WHEN 'task' THEN i.owner WHEN 'meeting' THEN i.owner
-  WHEN 'launch_milestone' THEN i.owner END AS id) sp ON true LEFT JOIN plant pl ON pl.id=sp.id ORDER BY i.n`);
+  WHEN 'launch_milestone' THEN i.owner WHEN 'plant' THEN i.source END AS id) sp ON true LEFT JOIN plant pl ON pl.id=sp.id ORDER BY i.n`);
 		const rows = z
 			.array(
 				z.object({

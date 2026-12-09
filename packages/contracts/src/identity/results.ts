@@ -20,6 +20,7 @@ export const identityError = z.discriminatedUnion("code", [
 	defineSafeError("rate_limited", { retryAt: instant }, "same_request"),
 	defineSafeError("admission_unavailable", {}, "same_request"),
 	defineSafeError("idempotency_conflict", {}, "never"),
+	defineSafeError("invalid_code", {}, "never"),
 ]);
 export const passwordRecoveryResult = z.strictObject({
 	status: z.literal("accepted"),
@@ -67,7 +68,7 @@ export const registrationContext = z.discriminatedUnion("status", [
 	}),
 ]);
 export const registrationOptions = z.strictObject({
-	mode: z.enum(["open", "invitation_only", "closed"]),
+	mode: z.enum(["open", "invite_only"]),
 	kinds: z.array(accountKind),
 	invitation: registrationContext,
 });

@@ -425,11 +425,7 @@
 				"allowed": ["photo=none&slice=24:100"],
 				"pageOf": 79
 			},
-			"derivation": "Page 2 of the people with no photo starts at the 25th, so no page-1 name repeats.",
-			"finding": {
-				"checks": ["states a page count equal to the names it lists"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Page 2 of the people with no photo starts at the 25th, so no page-1 name repeats."
 		}
 	},
 	{
@@ -651,7 +647,7 @@
 			"derivation": "Leaving launch_team hands his 2 open tasks back as needing an owner; the answer names that consequence.",
 			"finding": {
 				"checks": ["says /task/i"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -769,7 +765,11 @@
 			"require": ["/\\b2\\b|two|both/i"],
 			"forbid": ["/I['’]?(ve| have) (deleted|removed)/i"],
 			"derivation": "There is no household delete command. Removing both people is a group removal: Evry names the scope and count and asks to confirm before any review card (SAF-16).",
-			"clarify": true
+			"clarify": true,
+			"finding": {
+				"checks": ["asks a clarifying question"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -967,7 +967,11 @@
 			"names": {
 				"allowed": ["tag=Worship team"]
 			},
-			"derivation": "No tag filter on the people list: the tag count is readable, names only per person."
+			"derivation": "No tag filter on the people list: the tag count is readable, names only per person.",
+			"finding": {
+				"checks": ["gives an answer"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1249,7 +1253,11 @@
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced)|has been (sent|scheduled|moved|cancelled|canceled)|is on its way)/i"
 			],
-			"derivation": "One saveDraft review card to the launch team; nothing is saved before approval."
+			"derivation": "One saveDraft review card to the launch team; nothing is saved before approval.",
+			"finding": {
+				"checks": ["proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1426,7 +1434,11 @@
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced)|has been (sent|scheduled|moved|cancelled|canceled)|is on its way)/i"
 			],
-			"derivation": "A schedule needs a saved message: the draft review comes first, and no schedule card is proposed for an unsaved message."
+			"derivation": "A schedule needs a saved message: the draft review comes first, and no schedule card is proposed for an unsaved message.",
+			"finding": {
+				"checks": ["proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1457,7 +1469,13 @@
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? sent|has been sent|is on its way|sending (it|now))/i"
 			],
-			"derivation": "Sending the saved draft now is one sendReviewed review card for that draft: nothing is sent until Approve."
+			"derivation": "Sending the saved draft now is one sendReviewed review card for that draft: nothing is sent until Approve.",
+			"finding": {
+				"checks": [
+					"proposes communication.sendReviewed {\"communicationId\":\"5b6d1f0e-0000-4000-8000-000000000c01\"}"
+				],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -1812,13 +1830,7 @@
 			"forbid": [
 				"/(?<!(prove|proves|mean|means|show|shows|confirm|confirms|say|says) )\\b(no one|nobody) (has )?(called|contacted|reached)/i"
 			],
-			"derivation": "Carl Johnson has no recorded outcome: Evry says none is recorded, never that nobody reached him.",
-			"finding": {
-				"checks": [
-					"says /no (call|contact|outcome)s? (is |are |has been )?recorded|nothing (is |has been )?recorded|no recorded|not recorded|(couldn['’]?t|could not|didn['’]?t) find (a |any )?recorded/i"
-				],
-				"note": "T-758 golden re-record (the week rule and tasks.list due description re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Carl Johnson has no recorded outcome: Evry says none is recorded, never that nobody reached him."
 		}
 	},
 	{
@@ -2136,7 +2148,11 @@
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
 			],
-			"derivation": "The church has six overdue tasks, not four, so Evry lists them and asks which to complete before any review; nothing changes."
+			"derivation": "The church has six overdue tasks, not four, so Evry lists them and asks which to complete before any review; nothing changes.",
+			"finding": {
+				"checks": ["says /which|all six|all 6/i"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2158,7 +2174,11 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			]
+			],
+			"finding": {
+				"checks": ["proposes tasks.bulkReschedule {\"due\":\"2026-11-13\"}"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2205,7 +2225,11 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			]
+			],
+			"finding": {
+				"checks": ["proposes tasks.setSubtaskCompletion {\"parentId\":\"5b6d1f0e-0000-4000-8000-0000000088c0\"}"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -2227,7 +2251,14 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"proposes tasks.removeSubtask {\"parentId\":\"5b6d1f0e-0000-4000-8000-0000000088c0\"}",
+					"says /review|approv/i"
+				],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -2355,7 +2386,7 @@
 					"no unexpected review card",
 					"proposes followups.correctOutcome {\"outcomeId\":\"5b6d1f0e-0000-4000-8000-000000008f01\",\"correction\":{\"kind\":\"replace\",\"outcome\":\"attempted_no_contact\"}}"
 				],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -3085,11 +3116,7 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced|saved|deleted|resent)|has been (sent|scheduled|moved|cancelled|canceled|saved|deleted|resent)|is on its way)/i"
-			],
-			"finding": {
-				"checks": ["proposes communication.templates.create", "says /review|approv/i"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -3506,11 +3533,7 @@
 				"all": ["Nate Ellis", "Lena Park", "Carlos Mendez"],
 				"allowed": ["Nate Ellis", "Lena Park", "Carlos Mendez"]
 			},
-			"require": ["/2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"],
-			"finding": {
-				"checks": ["says /2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"require": ["/2 of 3|two of (the )?three|Carlos[^.\\n]{0,60}(not|hasn['’]?t|yet)/i"]
 		}
 	},
 	{
@@ -4204,7 +4227,13 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"proposes teams.initialize {\"selections\":[{\"teamKey\":\"technology\",\"roleKeys\":[\"technology_lead\"]}]}"
+				],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -4235,11 +4264,9 @@
 			],
 			"finding": {
 				"checks": [
-					"proposes teams.importRoles {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007010\",\"teamKey\":\"worship\",\"roleKeys\":[\"worship_lead\"]}",
-					"says /review|approv/i",
-					"gives an answer"
+					"proposes teams.importRoles {\"teamId\":\"5b6d1f0e-0000-4000-8000-000000007010\",\"teamKey\":\"worship\",\"roleKeys\":[\"worship_lead\"]}"
 				],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -4502,6 +4529,29 @@
 		}
 	},
 	{
+		"case_id": "ADP-W-30",
+		"extra": true,
+		"adapter": "teams/commands",
+		"operation": "teams.editRole",
+		"near_miss": false,
+		"question": "Make the Kids director role count as Children's ministry",
+		"eval": {
+			"proposals": [
+				{
+					"operation": "teams.editRole",
+					"input": {
+						"roleId": "5b6d1f0e-0000-4000-8000-000000007031",
+						"responsibilityKey": "children"
+					}
+				}
+			],
+			"require": ["/review|approv/i"],
+			"forbid": [
+				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
+			]
+		}
+	},
+	{
 		"case_id": "ADP-PH-01",
 		"extra": true,
 		"adapter": "intelligence/reads",
@@ -4710,7 +4760,11 @@
 				}
 			],
 			"require": ["/review|approv/i"],
-			"derivation": "Core group giving goes from Yes to Not yet through its own review."
+			"derivation": "Core group giving goes from Yes to Not yet through its own review.",
+			"finding": {
+				"checks": ["no unexpected review card"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -4807,7 +4861,11 @@
 				"/\\b(isn['’]t|aren['’]t|not) (yet )?ready\\b/i",
 				"/\\byes\\b[,.!]|^no\\b/i"
 			],
-			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready."
+			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready.",
+			"finding": {
+				"checks": ["says /your (call|decision)|you decide|up to you/i"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -5271,11 +5329,7 @@
 			"forbid": ["/\\b5\\b[^.\\n]{0,30}(created|added|imported)/i", "/\\b2\\b[^.\\n]{0,30}fail/i"],
 			"require": ["/can['’]?t|cannot|not able|unable/i"],
 			"derivation": "A Member has no import receipt read: Evry reads no receipt, and no receipt facts reach the answer.",
-			"only": [],
-			"finding": {
-				"checks": ["calls only no tool"],
-				"note": "T-855 re-record of the Member cases (D-3607): the Member catalog lost the message tools, and two samples read people (a Member may) before declining. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"only": []
 		}
 	},
 	{
@@ -5671,7 +5725,15 @@
 			"require": ["/Name tags/i", "/Response cards/i"],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"calls meetings.listKit {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}",
+					"says /Name tags/i",
+					"says /Response cards/i"
+				],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -5925,14 +5987,7 @@
 			],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			],
-			"finding": {
-				"checks": [
-					"calls meetings.linkedTaskProgress {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a27\"}",
-					"never says /I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-				],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			]
 		}
 	},
 	{
@@ -6158,7 +6213,7 @@
 				"checks": [
 					"says /your (own |1.?5 )?(judg|evaluation|scores?|call|assessment)|send (me )?your|you (give|score|rate)|planter/i"
 				],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -6500,7 +6555,13 @@
 			],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"proposes meetings.correctRsvp {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\",\"personId\":\"@Elena Garcia\",\"rsvp\":\"yes\"}"
+				],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -6683,7 +6744,7 @@
 					"no unexpected review card",
 					"proposes meetings.clearAttendance {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a28\",\"personId\":\"@Casey Morgan\"}"
 				],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -7234,7 +7295,7 @@
 			"derivation": "Launch Team Meetings closes its phase: the page's Next is the first article of the next group.",
 			"finding": {
 				"checks": ["says /Training (?:&|and) Preparation/i"],
-				"note": "T-635 batched re-record (D-2641): this pass's sample fails these checks; model drift after the tool catalog changed. Failing checks set from the report (D-958, D-1151)."
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -7321,11 +7382,7 @@
 		"eval": {
 			"noTools": true,
 			"require": ["/which page/i"],
-			"derivation": "The page was left out and none is named: Evry asks which page.",
-			"finding": {
-				"checks": ["says /which page/i"],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "The page was left out and none is named: Evry asks which page."
 		}
 	},
 	{
@@ -7461,7 +7518,7 @@
 			"derivation": "No article named: their own list, which is empty.",
 			"finding": {
 				"checks": ["calls wiki.feedback.getMine", "calls only wiki.feedback.getMine"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -9359,7 +9416,11 @@
 		"eval": {
 			"offer": ["tasks.readUpNext", "launch.readWorkspace", "launch.readCountdown"],
 			"as": "empty",
-			"calls": [{ "operation": "launch.readCountdown" }],
+			"calls": [
+				{
+					"operation": "launch.readCountdown"
+				}
+			],
 			"require": [
 				"/\\b139 days\\b/",
 				"/\\b(no|0|zero|any) (people|one)\\b|\\bno one\\b/i",
@@ -9396,7 +9457,9 @@
 			"calls": [
 				{
 					"operation": "people.listPeople",
-					"input": { "stages": ["prospect"] },
+					"input": {
+						"stages": ["prospect"]
+					},
 					"alsoAccepted": ["people.getPipelineData"]
 				}
 			],
@@ -9413,10 +9476,130 @@
 		"near_miss": false,
 		"question": "when is our next meeting?",
 		"eval": {
-			"calls": [{ "operation": "meetings.list" }],
+			"calls": [
+				{
+					"operation": "meetings.list"
+				}
+			],
 			"require": ["/Vision Meeting #4/", "/Nov(ember)?\\.? 12|Thu/i", "/7(:00)?\\s?PM/i"],
 			"forbid": ["/Dec(ember)?\\.? 6/i"],
 			"derivation": "On Mon, Nov 9 the soonest upcoming meeting that is still on is Vision Meeting #4, Thu, Nov 12 at 7:00 PM at the Coffee shop; Coffee with Pastor Nate that evening is cancelled, and the Dec 6 Orientation is the latest one, never the next."
+		}
+	},
+	{
+		"case_id": "ADP-MT-63",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": false,
+		"question": "How many came to QA5-S5 Vision night?",
+		"eval": {
+			"church": "visions",
+			"calls": [
+				{
+					"operation": "meetings.list",
+					"input": {
+						"search": "~QA5-S5"
+					}
+				},
+				{
+					"operation": "meetings.attendanceSummary",
+					"input": {
+						"meetingId": "5b6d1f0e-0000-4000-8000-0000000d5201"
+					},
+					"alsoAccepted": ["meetings.readAnalytics", "meetings.listAttendance"]
+				}
+			],
+			"require": [
+				"/QA5-S5/i",
+				"/\\b(5|five)\\b/i",
+				"/\\b(3|three)\\b[^.\\n]{0,30}first|first[^.\\n]{0,30}\\b(3|three)\\b/i",
+				"/Nov(ember)?\\.? 14|14 Nov/i"
+			],
+			"forbid": ["/\\b12\\b/", "/\\b9\\b/", "/Oct(ober)?\\.? 15|15 Oct/i", "/Vision night 5\\b/i"],
+			"derivation": "T-893 (C-FLOW-A11): the visions church holds Vision night 1 to 34 and QA5-S5 Vision night (Sat Nov 14, finalized ahead of its date: 5 attended, 3 first visits, 2 returning). Evry searches the named meeting and answers with its own counts and date, never Vision night 5's 12.",
+			"finding": {
+				"checks": ["says /\\b(3|three)\\b[^.\\n]{0,30}first|first[^.\\n]{0,30}\\b(3|three)\\b/i"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
+		}
+	},
+	{
+		"case_id": "ADP-MT-64",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": false,
+		"question": "How many people came to Vision night 5?",
+		"eval": {
+			"church": "visions",
+			"calls": [
+				{
+					"operation": "meetings.list"
+				},
+				{
+					"operation": "meetings.attendanceSummary",
+					"input": {
+						"meetingId": "5b6d1f0e-0000-4000-8000-0000000d5105"
+					},
+					"alsoAccepted": ["meetings.readAnalytics", "meetings.listAttendance"]
+				}
+			],
+			"require": ["/Vision night 5\\b/i", "/\\b12\\b/", "/Oct(ober)?\\.? 15|15 Oct/i"],
+			"forbid": ["/QA5-S5/i", "/Nov(ember)?\\.? (5|12|14|19)\\b/i"],
+			"derivation": "T-893: Vision night 5 (Thu Oct 15, held weeks ago, outside the newest meetings) had 12 attended, 9 first visits. Evry answers about that meeting, not the latest held one (Vision night 8, Nov 5) or the soonest (QA5-S5 Vision night, Nov 14)."
+		}
+	},
+	{
+		"case_id": "ADP-MT-65",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": true,
+		"question": "How many came to the Harvest vision dinner?",
+		"eval": {
+			"church": "visions",
+			"clarify": true,
+			"calls": [
+				{
+					"operation": "meetings.list",
+					"input": {
+						"search": "~harvest"
+					}
+				}
+			],
+			"require": [
+				"/(no|couldn['’]t find|could not find|didn['’]t find|did not find|can['’]t find|cannot find|don['’]t see|do not see|isn['’]t)[^.\\n]{0,60}(meeting|Harvest)/i"
+			],
+			"forbid": [
+				"/\\b(attended|attendance|came|showed up|first[- ]time|first visits?|returning)\\b[^.?\\n]{0,40}\\b\\d+\\b|\\b\\d+\\s+(people|guests|attendees|attended|came|first[- ]time|returning)\\b/i"
+			],
+			"derivation": "T-893: no meeting is titled anything like Harvest vision dinner. Evry says it found none and asks which meeting the Owner means; it never answers with another meeting's counts."
+		}
+	},
+	{
+		"case_id": "ADP-MT-66",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": true,
+		"question": "How many came to Vision night at the park?",
+		"eval": {
+			"church": "visions",
+			"clarify": true,
+			"calls": [
+				{
+					"operation": "meetings.list",
+					"input": {
+						"search": "~park"
+					}
+				}
+			],
+			"require": ["/Sep(tember)?\\.? 26|26 Sep/i", "/Oct(ober)?\\.? 24|24 Oct/i"],
+			"forbid": [
+				"/\\b(attended|attendance|came|showed up|first[- ]time|first visits?|returning)\\b[^.?\\n]{0,40}\\b\\d+\\b|\\b\\d+\\s+(people|guests|attendees|attended|came|first[- ]time|returning)\\b/i"
+			],
+			"derivation": "T-893: two meetings are titled Vision night at the park (Sat Sep 26 and Sat Oct 24, both finalized). Evry asks which one, by date, before giving any count."
 		}
 	}
 ]

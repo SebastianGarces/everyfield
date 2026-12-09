@@ -133,6 +133,9 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `document_revision(document_id, tenant_id)` | `document(id, tenant_id)` | restrict |  |
 | `document_revision(import_object_id, tenant_id)` | `file_object(id, tenant_id)` | restrict |  |
 | `document_revision(id, tenant_id)` | `record(id, tenant_id)` | restrict |  |
+| `early_access_invitation(created_by)` | `account(id)` | set_null |  |
+| `early_access_invitation_use(account_id)` | `account(id)` | set_null |  |
+| `early_access_invitation_use(invitation_id)` | `early_access_invitation(id)` | cascade |  |
 | `enrollment_milestone(confirmer_id)` | `account(id)` | restrict |  |
 | `enrollment_milestone(enrollment_id, organization_id)` | `development_enrollment(id, organization_id)` | restrict |  |
 | `enrollment_milestone(milestone_id, version_id, organization_id)` | `development_milestone(id, version_id, organization_id)` | restrict |  |
