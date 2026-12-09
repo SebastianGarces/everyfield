@@ -28,7 +28,6 @@ import { PIPELINE_PATH } from "./model";
 type Preview = z.infer<typeof unmergePreview>;
 export type MergeEntry = { mergeId: string; merged: string; on: string };
 
-const first = (name: string) => name.split(" ")[0] ?? name;
 const reviews = createRead((mergeId: string) => reviewUnmerge(mergeId).catch(() => lost), { failed: () => lost });
 
 export function UnmergeReview({
@@ -129,17 +128,12 @@ export function UnmergeReview({
 								{preview.fields.length ? (
 									<KeyValue
 										size="sm"
-										k={`${first(survivor)}’s details`}
+										k={`${survivor}’s details`}
 										value={`${listText(preview.fields.map((f) => FIELD_LABEL[f].toLowerCase())).replace(/^./, (c) => c.toUpperCase())} go back to before the merge`}
 									/>
 								) : null}
 								{preview.restores.map((r) => (
-									<KeyValue
-										key={r.kind}
-										size="sm"
-										k={kindTitle(r.kind)}
-										value={`${r.count} back to ${first(entry.merged)}`}
-									/>
+									<KeyValue key={r.kind} size="sm" k={kindTitle(r.kind)} value={`${r.count} back to ${entry.merged}`} />
 								))}
 							</KeyValueList>
 							{blocked ? (
