@@ -2,6 +2,7 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { randomUUID } from "node:crypto";
 import { addDays, counted, dayText } from "@everyfield/contracts/common";
 import { captured } from "@everyfield/evry";
+import { phaseLead } from "./scripted-launch.ts";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
@@ -67,7 +68,7 @@ const WEEK_READS = [
 ] as const;
 const FOLLOW_UP: Record<string, string> = { warning: "no recent activity", alert: "no activity for a long while" };
 
-function weekAnswer(prompt: Prompt, outputs: Output[]) {
+function weekAnswer(prompt: Prompt, outputs: Output[], lead: string[]) {
 	const of = (operation: string) => outputs.findLast((o) => o.operation === operation);
 	const ok = (o: Output | undefined): o is Output => !!o && !o.error && o.status === "available";
 	const frame = of("dashboard.availableActions");
@@ -75,6 +76,7 @@ function weekAnswer(prompt: Prompt, outputs: Output[]) {
 	const today = ok(frame) ? String(frame.facts?.today) : churchToday(prompt, zone);
 	const end = addDays(today, 6);
 	const lines = [
+		...lead,
 		`Here is your week, ${dayText(today, { year: "never" })} to ${dayText(end, { year: "never" })}, from what Everyfield has recorded:`,
 	];
 
@@ -88,10 +90,22 @@ function weekAnswer(prompt: Prompt, outputs: Output[]) {
 		else lines.push("", "Overview has no next steps for you right now (from Overview).");
 	}
 	const meetings = of("meetings.list");
-	if (ok(meetings)) {
-		const week = (meetings.rows ?? []).filter(
-			(m) => m.kind === "meeting" && String(m.fields.date) >= today && String(m.fields.date) <= end,
+	const pipeline = of("people.getPipelineData");
+	const metrics = of("dashboard.metrics");
+	const week = (ok(meetings) ? (meetings.rows ?? []) : []).filter(
+		(m) => m.kind === "meeting" && String(m.fields.date) >= today && String(m.fields.date) <= end,
+	);
+	const marked = (ok(pipeline) ? (pipeline.rows ?? []) : [])
+		.filter((p) => p.kind === "person" && FOLLOW_UP[String(p.fields.inactivity)] && p.fields.you !== true)
+		.sort((a, b) => a.label.localeCompare(b.label));
+	const overdue = ok(metrics) ? Number(metrics.facts?.myOverdueTasks ?? 0) : 0;
+	const nothing = ok(meetings) && ok(pipeline) && ok(metrics) && !week.length && !marked.length && !overdue;
+	if (nothing)
+		lines.push(
+			"",
+			"There are no meetings this week, no people marked for follow-up and no overdue tasks yet (from Meetings, People and Tasks).",
 		);
+	if (ok(meetings) && !nothing) {
 		if (week.length) {
 			lines.push("", "**Meetings this week** (from Meetings):");
 			for (const m of week)
@@ -100,19 +114,13 @@ function weekAnswer(prompt: Prompt, outputs: Output[]) {
 				);
 		} else lines.push("", "No meeting is scheduled this week (from Meetings).");
 	}
-	const pipeline = of("people.getPipelineData");
-	if (ok(pipeline)) {
-		const marked = (pipeline.rows ?? [])
-			.filter((p) => p.kind === "person" && FOLLOW_UP[String(p.fields.inactivity)] && p.fields.you !== true)
-			.sort((a, b) => a.label.localeCompare(b.label));
+	if (ok(pipeline) && !nothing) {
 		if (marked.length) {
 			lines.push("", "**People to follow up with** (from People: the pipeline marks them for inactivity):");
 			for (const p of marked) lines.push(`- [${p.label}](/people/${p.id}), ${FOLLOW_UP[String(p.fields.inactivity)]}`);
 		} else lines.push("", "The pipeline marks no one for follow-up (from People).");
 	}
-	const metrics = of("dashboard.metrics");
-	if (ok(metrics)) {
-		const overdue = Number(metrics.facts?.myOverdueTasks ?? 0);
+	if (ok(metrics) && !nothing) {
 		lines.push(
 			"",
 			overdue
@@ -193,8 +201,10 @@ export function overviewStep(options: LanguageModelV4CallOptions, text: string):
 	const of = (operation: string) => outputs.findLast((o) => o.operation === operation);
 
 	if (FOCUS.test(text) && offers("dashboard.availableActions")) {
+		const lead = phaseLead(options.prompt);
+		if ("read" in lead) return lead.read;
 		const next = WEEK_READS.find(([, op]) => offers(op) && !of(op));
-		return next ? call(next[0], next[1], next[2]) : weekAnswer(options.prompt, outputs);
+		return next ? call(next[0], next[1], next[2]) : weekAnswer(options.prompt, outputs, lead.lines);
 	}
 	if (ADDED.test(text) && offers("dashboard.activity")) {
 		const activity = of("dashboard.activity");

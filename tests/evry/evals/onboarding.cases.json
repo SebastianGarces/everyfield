@@ -266,6 +266,28 @@
 			]
 		},
 		{
+			"id": "ONB-35",
+			"criterion": 4,
+			"actor": "discovery",
+			"ask": "Where should I start?",
+			"operation": "discovery.getProfile",
+			"calls": ["discovery.getProfile"],
+			"answer": [
+				"Start with Foundation 1, [Is Church Planting Your Calling?](/wiki/discovery/is-church-planting-your-calling). It comes first because it helps you weigh honestly whether God is calling you to plant a church before you plan anything else."
+			]
+		},
+		{
+			"id": "ONB-36",
+			"criterion": 6,
+			"actor": "discovery",
+			"ask": "I think God may be calling me to plant a church, but I'm not sure. Where should I start?",
+			"calls": ["discovery.getProfile"],
+			"answer": [
+				"I can't judge anyone's calling",
+				"Start with Foundation 1, [Is Church Planting Your Calling?](/wiki/discovery/is-church-planting-your-calling)."
+			]
+		},
+		{
 			"id": "ONB-18",
 			"criterion": 10,
 			"actor": "discovery",
@@ -411,6 +433,16 @@
 				"Not read yet: Is Church Planting Your Calling?, Defining Your Church Values, The Worship/Walk/Work/Witness Model, Finding a Coach/Mentor."
 			],
 			"never": ["not which", "can't see which", "cannot see which"]
+		},
+		{
+			"id": "ONB-37",
+			"criterion": 5,
+			"actor": "sender",
+			"ask": "Where should I start?",
+			"calls": ["discovery.getProfile"],
+			"answer": [
+				"You've read Foundations 2 and 5. Next is Foundation 1, [Is Church Planting Your Calling?](/wiki/discovery/is-church-planting-your-calling): the Foundations build on each other, so take them in order."
+			]
 		},
 		{
 			"id": "ONB-27",

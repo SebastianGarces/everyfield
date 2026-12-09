@@ -2,6 +2,8 @@ import type { Database, Transaction } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import type { discoveryProfileResult, resumeResult } from "@everyfield/contracts/onboarding";
 import { sessionResult } from "@everyfield/contracts/identity";
+import { countWord } from "@everyfield/contracts/common";
+import { articlePath } from "@everyfield/contracts/wiki";
 import { readOnboardingEntry } from "@everyfield/domain/onboarding";
 import { z } from "zod";
 import foundations from "../../../../../../docs/reference/discovery-foundations.json" with { type: "json" };
@@ -14,6 +16,20 @@ import { EvryRefusal } from "../../../context/errors.ts";
 import { accountContext, plantOwner } from "../../native.ts";
 
 const FOUNDATIONS = [...foundations.articles].sort((a, b) => a.sort_order - b.sort_order);
+
+const listed = (items: string[]) =>
+	items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? "");
+export function foundationStart(read: ReadonlySet<string>) {
+	const numbered = FOUNDATIONS.map((a, i) => ({ ...a, n: i + 1, done: read.has(a.id) }));
+	const next = numbered.find((a) => !a.done);
+	const done = numbered.filter((a) => a.done).map((a) => String(a.n));
+	if (!next)
+		return `You've read all ${FOUNDATIONS.length} Foundations. Next, work through the starter steps in [Tasks](/tasks), and start your church when you're ready: I can help you start it from your Discovery space.`;
+	const link = `Foundation ${next.n}, [${next.title}](${articlePath(next.slug)})`;
+	if (!done.length)
+		return `Start with ${link}. It comes first because it helps you weigh honestly whether God is calling you to plant a church before you plan anything else.`;
+	return `You've read ${countWord(done.length, "Foundation", "Foundations")} ${listed(done)}. Next is ${link}: the Foundations build on each other, so take them in order.`;
+}
 
 type Resume = Extract<z.infer<typeof resumeResult>, { status: "available" }>;
 type Profile = Extract<z.infer<typeof discoveryProfileResult>, { status: "active" }>["profile"];
@@ -167,6 +183,7 @@ export const ONBOARDING_READS = [
 				foundationsRead: articles.filter((a) => a.read).length,
 				foundationsTotal: articles.length,
 				foundations: articles.map((a) => `${a.title} (${a.read ? "read" : "not read yet"})`).join("; "),
+				startHere: foundationStart(read),
 			});
 		},
 	} satisfies ReadAdapter<Record<string, never>>,
