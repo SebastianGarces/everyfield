@@ -4,11 +4,29 @@ import { joinLink, type EarlyAccessInvitation } from "@everyfield/contracts/iden
 import { Button, ConfirmDialog, Field, InlineAlert, Input } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { useState, type FormEvent } from "react";
-import { STATE, usesText, whole } from "./code-state.ts";
 import { ShareCode } from "./ShareCode.tsx";
 import { formatStamp } from "./time.ts";
 
 type Code = Pick<EarlyAccessInvitation, "code" | "state" | "maxUses" | "uses" | "expiresAt" | "revokedAt">;
+
+const STATE = {
+	open: { label: "Open", status: "positive" },
+	used: { label: "Used", status: "measured" },
+	expired: { label: "Expired", status: "attention" },
+	revoked: { label: "Revoked", status: "risk" },
+} as const satisfies Record<Code["state"], { label: string; status: string }>;
+
+function usesText(code: Pick<Code, "uses" | "maxUses">): string {
+	return `Used ${code.uses.length} of ${code.maxUses}`;
+}
+
+function whole(value: FormDataEntryValue | null, max: number, min = 1): number | null {
+	const text = typeof value === "string" ? value.trim() : "";
+	if (!/^\d{1,3}$/.test(text)) return null;
+	const n = Number(text);
+	return n >= min && n <= max ? n : null;
+}
+
 export function CodeRow({
 	code,
 	zone,
