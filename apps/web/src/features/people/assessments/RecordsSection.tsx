@@ -35,13 +35,18 @@ export type CorrectedRecord =
 export function RecordsSection({
 	records,
 	documentsEnabled,
+	onFollowUp,
 	...props
-}: Omit<RecordProps<never>, "initial"> & { records: PersonRecords; documentsEnabled: boolean }) {
+}: Omit<RecordProps<never>, "initial"> & {
+	records: PersonRecords;
+	documentsEnabled: boolean;
+	onFollowUp?: (nextSteps: string) => void;
+}) {
 	return (
 		<>
 			<div className="grid grid-cols-2 items-start gap-5 max-app-sm:grid-cols-1">
 				<AssessmentCard {...props} initial={records.assessments} />
-				<InterviewCard {...props} initial={records.interviews} />
+				<InterviewCard {...props} initial={records.interviews} onFollowUp={onFollowUp} />
 			</div>
 			<CommitmentCard {...props} initial={records.commitments} documentsEnabled={documentsEnabled} />
 		</>
