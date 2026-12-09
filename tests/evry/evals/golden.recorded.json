@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:42.392Z",
+	"recordedAt": "2026-11-09T15:00:33.910Z",
 	"spend": {
-		"newCalls": 19,
-		"newMicroUsd": 73604,
-		"allCalls": 2569,
-		"allMicroUsd": 9660244
+		"newCalls": 16,
+		"newMicroUsd": 50130,
+		"allCalls": 2580,
+		"allMicroUsd": 9689972
 	},
 	"calls": {
 		"0051d1cf6195b330": {
@@ -889,6 +889,25 @@
 			"usage": {
 				"input": 66643,
 				"output": 42
+			}
+		},
+		"0137deb1d0069cb1": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"application\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0d1e359c31669075016b197f5528f887d2ba922d3e30141308",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 271,
+				"output": 12
 			}
 		},
 		"017be5436a2c62b3": {
@@ -2176,6 +2195,116 @@
 			"usage": {
 				"input": 287,
 				"output": 161
+			}
+		},
+		"03306e8f8f8b802e": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_08b39045e229a272016b197f58d7f487d2bbfe9789bff51b91",
+					"timestamp": "2026-12-09T16:18:33.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_08b39045e229a272016b197f596af887d28024db2b30944fe0:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_08b39045e229a272016b197f596af887d28024db2b30944fe0"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_08b39045e229a272016b197f596af887d28024db2b30944fe0:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_08b39045e229a272016b197f596af887d28024db2b30944fe0"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_08b39045e229a272016b197f5b407087d28e70109b750ff829",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_08b39045e229a272016b197f5b407087d28e70109b750ff829",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_08b39045e229a272016b197f5b407087d28e70109b750ff829",
+					"delta": "The assessment history shows:\n\n- **Sep 10, 2026:** No alerts were raised.\n- **Oct 10, 2026:** Alerts were **not recorded** for this assessment; it predates Everyfield’s alert tracking.\n- **Nov 9, 2026:** Each of the two assessments published that day raised one **Watch** alert: **“Ministry responsibilities are not all filled.”** The recorded measure was **2 of 8 responsibilities filled**.\n\nBoth Nov 9 alert records list formula version **`plant-facts/3`**. The history provides the version and measured values, but not the formula’s equation."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_08b39045e229a272016b197f5b407087d28e70109b750ff829",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_08b39045e229a272016b197f5b407087d28e70109b750ff829",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65503,
+							"noCache": 3,
+							"cacheRead": 64617,
+							"cacheWrite": 883
+						},
+						"outputTokens": {
+							"total": 395,
+							"text": 139,
+							"reasoning": 256
+						},
+						"raw": {
+							"input_tokens": 65503,
+							"input_tokens_details": {
+								"cached_tokens": 64617,
+								"cache_write_tokens": 883,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 883,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 395,
+							"output_tokens_details": {
+								"reasoning_tokens": 256
+							},
+							"total_tokens": 65898
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_08b39045e229a272016b197f58d7f487d2bbfe9789bff51b91",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65503,
+				"output": 395
 			}
 		},
 		"034f7f151de3814f": {
@@ -12835,6 +12964,116 @@
 				"output": 47
 			}
 		},
+		"143d7fc581646e5d": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0567e162e52f683f016b197f54746487d2bf3495628836a117",
+					"timestamp": "2026-12-09T16:18:28.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0567e162e52f683f016b197f5557a487d29fbc0abdf2829842:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0567e162e52f683f016b197f5557a487d29fbc0abdf2829842"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0567e162e52f683f016b197f5557a487d29fbc0abdf2829842:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0567e162e52f683f016b197f5557a487d29fbc0abdf2829842"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_e6eb6032ea7e4b62b070d4d2f09c2f50",
+					"toolName": "intelligence_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_e6eb6032ea7e4b62b070d4d2f09c2f50",
+					"delta": "{\"operation\":\"intelligence.readAssessmentRun\",\"input\":{\"runId\":\"5b6d1f0e-0000-4000-8000-000000900001\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_e6eb6032ea7e4b62b070d4d2f09c2f50"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_e6eb6032ea7e4b62b070d4d2f09c2f50",
+					"toolName": "intelligence_read",
+					"input": "{\"operation\":\"intelligence.readAssessmentRun\",\"input\":{\"runId\":\"5b6d1f0e-0000-4000-8000-000000900001\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0567e162e52f683f016b197f55b24487d2b7fdbf34768ab48f"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65496,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 65493
+						},
+						"outputTokens": {
+							"total": 93,
+							"text": 53,
+							"reasoning": 40
+						},
+						"raw": {
+							"input_tokens": 65496,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 65493,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 65493,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 93,
+							"output_tokens_details": {
+								"reasoning_tokens": 40
+							},
+							"total_tokens": 65589
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0567e162e52f683f016b197f54746487d2bf3495628836a117",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65496,
+				"output": 93
+			}
+		},
 		"1445ea500f06bb70": {
 			"kind": "stream",
 			"parts": [
@@ -14530,6 +14769,116 @@
 			"usage": {
 				"input": 270,
 				"output": 14
+			}
+		},
+		"16ce7ce2d918f91e": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0567e162e52f683f016b197f566d3c87d299aecb48d7759692",
+					"timestamp": "2026-12-09T16:18:30.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0567e162e52f683f016b197f57063087d298a6cab2a5ac5876:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0567e162e52f683f016b197f57063087d298a6cab2a5ac5876"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0567e162e52f683f016b197f57063087d298a6cab2a5ac5876:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0567e162e52f683f016b197f57063087d298a6cab2a5ac5876"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0567e162e52f683f016b197f58af3487d2bc3503b838e8a141",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0567e162e52f683f016b197f58af3487d2bc3503b838e8a141",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0567e162e52f683f016b197f58af3487d2bc3503b838e8a141",
+					"delta": "The assessment before the latest one was published **Nov 9, 2026**, for **Phase 1**. Its summary said: “This looks at your launch progress in Phase 1. The main thing to look at now: finish guest follow-up from the vision meeting.”\n\nIts findings were:\n\n- **Focus — “Finish guest follow-up from the Vision meeting” (Watch):** “Follow-up timing isn't measured yet. You might finish calling the guests from your last Vision meeting.”\n- **Supporting — “Set a regular prayer rhythm” (Watch):** “No prayer rhythm is recorded yet. You might ask your team when to meet to pray.”\n- **Supporting — “Required training isn't assigned yet” (Worth knowing):** “No required training is assigned yet, so training progress is unknown.”\n- **Positive — “New adults keep joining” (Going well):** “The newest adult commitment was 5 days ago, and 1 adult committed in the last 28 days.”\n- **Positive — “Vision meetings are on rhythm” (Going well):** “Your last Vision meeting was on Thu, Nov 5, 2026, 4 days ago. The rhythm aims for one every 14 days.”\n\nThe scorecard also showed **28 committed adults known so far**, with the **30 committed adults** criterion marked **Unknown** because 2 people with commitments needed adult/child classification."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0567e162e52f683f016b197f58af3487d2bc3503b838e8a141",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0567e162e52f683f016b197f58af3487d2bc3503b838e8a141",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 67242,
+							"noCache": 3,
+							"cacheRead": 65493,
+							"cacheWrite": 1746
+						},
+						"outputTokens": {
+							"total": 529,
+							"text": 292,
+							"reasoning": 237
+						},
+						"raw": {
+							"input_tokens": 67242,
+							"input_tokens_details": {
+								"cached_tokens": 65493,
+								"cache_write_tokens": 1746,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 1746,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 529,
+							"output_tokens_details": {
+								"reasoning_tokens": 237
+							},
+							"total_tokens": 67771
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0567e162e52f683f016b197f566d3c87d299aecb48d7759692",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 67242,
+				"output": 529
 			}
 		},
 		"16d03eb449e1dfcf": {
@@ -22026,6 +22375,116 @@
 			"usage": {
 				"input": 65125,
 				"output": 56
+			}
+		},
+		"2209434ee430d141": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_03d9b7c4f4b06f91016b197f54687487d29343b2d5edc9c4a1",
+					"timestamp": "2026-12-09T16:18:28.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_03d9b7c4f4b06f91016b197f556bfc87d2b9649ef1332d1552:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_03d9b7c4f4b06f91016b197f556bfc87d2b9649ef1332d1552"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_03d9b7c4f4b06f91016b197f556bfc87d2b9649ef1332d1552:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_03d9b7c4f4b06f91016b197f556bfc87d2b9649ef1332d1552"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_03d9b7c4f4b06f91016b197f587a9c87d2a64143fe5880b119",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_03d9b7c4f4b06f91016b197f587a9c87d2a64143fe5880b119",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_03d9b7c4f4b06f91016b197f587a9c87d2a64143fe5880b119",
+					"delta": "The history shows **four assessment snapshots** (the result contains six rows total, including two alert-signal rows). All are for **Phase 1**.\n\n- **Sep 10 → Oct 10, 2026:** The measured facts shown are unchanged: 30 committed adults known, 1 new adult in the last 28 days, 4 days since the last Vision meeting, and 2 of 8 ministry responsibilities filled. Follow-ups within 48 hours and required training remain **Unknown**. September says no alerts were raised; October says alerts were **not recorded** in that assessment.\n- **Oct 10 → Nov 9, 2026 (earlier assessment):** Committed adults known changed from 30 to 28. The other listed facts stayed the same. This assessment reports **1 alert raised**.\n- **Nov 9 (earlier) → Nov 9 (latest):** Committed adults known changed from 28 to 30. The other listed facts stayed the same, and **1 alert** was raised in both. The leadership signal remained **Watch**, with 2 of 8 ministry responsibilities filled.\n\nThere’s no newer assessment shown as being prepared or waiting."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_03d9b7c4f4b06f91016b197f587a9c87d2a64143fe5880b119",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_03d9b7c4f4b06f91016b197f587a9c87d2a64143fe5880b119",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65496,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 65493
+						},
+						"outputTokens": {
+							"total": 673,
+							"text": 252,
+							"reasoning": 421
+						},
+						"raw": {
+							"input_tokens": 65496,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 65493,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 65493,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 673,
+							"output_tokens_details": {
+								"reasoning_tokens": 421
+							},
+							"total_tokens": 66169
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_03d9b7c4f4b06f91016b197f54687487d29343b2d5edc9c4a1",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65496,
+				"output": 673
 			}
 		},
 		"2218d8e67be79fd7": {
@@ -37826,6 +38285,25 @@
 				"output": 57
 			}
 		},
+		"39cbd033bb11be0b": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"adequate\",\"reason\":\"It is clear and matter-of-fact, though the formatting and detail are a little more than needed for a simple question.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It answers whether the older assessments raised alerts and clearly distinguishes the unrecorded October result from September’s no-alert result.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_02a709575f4e493e016b197f5a3b7887d2adb85cebb31d9f95",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 351,
+				"output": 77
+			}
+		},
 		"3a31499eccefd413": {
 			"kind": "stream",
 			"parts": [
@@ -40104,6 +40582,98 @@
 				"output": 32
 			}
 		},
+		"3c2ea5cfcf30e4f1": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_07762c8e0019170d016b197f55c02487d2aacc7aa490290481",
+					"timestamp": "2026-12-09T16:18:30.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_778c5ba8dd494acbb1b3f1a0f94db003",
+					"toolName": "intelligence_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_778c5ba8dd494acbb1b3f1a0f94db003",
+					"delta": "{\"operation\":\"intelligence.readAssessmentHistory\",\"input\":{} }"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_778c5ba8dd494acbb1b3f1a0f94db003"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_778c5ba8dd494acbb1b3f1a0f94db003",
+					"toolName": "intelligence_read",
+					"input": "{\"operation\":\"intelligence.readAssessmentHistory\",\"input\":{} }",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_07762c8e0019170d016b197f563ea887d29654679dfed2c442"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64613,
+							"noCache": 3,
+							"cacheRead": 64596,
+							"cacheWrite": 14
+						},
+						"outputTokens": {
+							"total": 27,
+							"text": 27,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64613,
+							"input_tokens_details": {
+								"cached_tokens": 64596,
+								"cache_write_tokens": 14,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 14,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 27,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 64640
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_07762c8e0019170d016b197f55c02487d2aacc7aa490290481",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64613,
+				"output": 27
+			}
+		},
 		"3c4016a370ed55e1": {
 			"kind": "stream",
 			"parts": [
@@ -41430,6 +42000,25 @@
 			"usage": {
 				"input": 64611,
 				"output": 26
+			}
+		},
+		"3e4a0e550daefab9": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The answer is clear, neutral, and easy to scan without unnecessary filler.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It identifies the Watch alert, its 2-of-8 measure, and the formula version for both Nov 9 assessments, while clearly distinguishing earlier history.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_03ed3183f7634170016b197f5de81887d29038d4ea3726f6d8",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 430,
+				"output": 205
 			}
 		},
 		"3e553cc040acada9": {
@@ -70570,25 +71159,6 @@
 				"output": 80
 			}
 		},
-		"66b1d0c6c3db84fb": {
-			"kind": "generate",
-			"content": [
-				{
-					"type": "text",
-					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The answer is clear, professional, and easy to scan without unnecessary filler.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It clearly shows the change from 28 to 30, but it does not suggest a next step in Evry or the app.\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0bce0f20b38f0036016b19563164c887d294ac6462c0ee6953",
-							"phase": "final_answer"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 445,
-				"output": 293
-			}
-		},
 		"66c2a8d6efe59420": {
 			"kind": "stream",
 			"parts": [
@@ -91615,25 +92185,6 @@
 				"output": 79
 			}
 		},
-		"83bc8aed0da1f4f2": {
-			"kind": "generate",
-			"content": [
-				{
-					"type": "text",
-					"text": "{\"tone\":{\"grade\":\"adequate\",\"reason\":\"The answer is clear and matter-of-fact, but the long, dense list is more detail than a busy planter needs for this question.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It identifies the earlier assessment’s guest follow-up focus, but buries that answer in extensive findings and standings without offering a next step.\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_066aadf67e5f4872016b1956862bbc87d2b965dc70d14afec2",
-							"phase": "final_answer"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 663,
-				"output": 84
-			}
-		},
 		"83fdb36337e33d6a": {
 			"kind": "stream",
 			"parts": [
@@ -94754,6 +95305,25 @@
 			"usage": {
 				"input": 66398,
 				"output": 149
+			}
+		},
+		"87363f7a656252bb": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"application\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0b4d2e57aa567872016b197f55039c87d2803a8f3809837391",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 277,
+				"output": 12
 			}
 		},
 		"87451bfc4d33f570": {
@@ -109460,116 +110030,6 @@
 				"output": 104
 			}
 		},
-		"9c5d47f4333fbbda": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0fe05b2499525041016b19562d387487d282e846bf34abb443",
-					"timestamp": "2026-12-09T13:22:53.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0fe05b2499525041016b19562d991487d2a9b083940b683e2b:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0fe05b2499525041016b19562d991487d2a9b083940b683e2b"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0fe05b2499525041016b19562d991487d2a9b083940b683e2b:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0fe05b2499525041016b19562d991487d2a9b083940b683e2b"
-						}
-					}
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0fe05b2499525041016b19562e167087d294edd7c2f0a80be6",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0fe05b2499525041016b19562e167087d294edd7c2f0a80be6",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0fe05b2499525041016b19562e167087d294edd7c2f0a80be6",
-					"delta": "There are **2 published assessments**, both measured **Nov 9, 2026**, and both in **Phase 1**.\n\n| Measure | Earlier assessment | Latest assessment | Change |\n|---|---:|---:|---:|\n| Committed adults known | 28 | 30 | **+2** |\n| New adults in the last 28 days | 1 | 1 | No change |\n| Days since the last Vision meeting | 4 | 4 | No change |\n| Follow-ups done within 48 hours | Unknown | Unknown | No change |\n| Ministry responsibilities filled (of 8) | 2 | 2 | No change |\n| Required training completed | Unknown | Unknown | No change |\n\nThe history lists both assessments as measured on the same date; it identifies the 30-adult assessment as the latest."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0fe05b2499525041016b19562e167087d294edd7c2f0a80be6",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0fe05b2499525041016b19562e167087d294edd7c2f0a80be6",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 64946,
-							"noCache": 3,
-							"cacheRead": 64943,
-							"cacheWrite": 0
-						},
-						"outputTokens": {
-							"total": 242,
-							"text": 180,
-							"reasoning": 62
-						},
-						"raw": {
-							"input_tokens": 64946,
-							"input_tokens_details": {
-								"cached_tokens": 64943,
-								"cache_write_tokens": 0,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 0,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 242,
-							"output_tokens_details": {
-								"reasoning_tokens": 62
-							},
-							"total_tokens": 65188
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0fe05b2499525041016b19562d387487d282e846bf34abb443",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 64946,
-				"output": 242
-			}
-		},
 		"9c864953d7a351e4": {
 			"kind": "generate",
 			"content": [
@@ -115214,6 +115674,25 @@
 			"usage": {
 				"input": 65002,
 				"output": 62
+			}
+		},
+		"a6c9886a45760149": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"adequate\",\"reason\":\"The wording is professional and readable, but the detailed breakdown is more complicated than a brief update needs.\"},\"usefulness\":{\"grade\":\"weak\",\"reason\":\"It gives a four-snapshot timeline instead of the two published assessments, making the change from 28 to 30 harder to follow.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_06311dce333a89bc016b197f5c81e887d2800845486a77686f",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 512,
+				"output": 278
 			}
 		},
 		"a6cc406283a63f8d": {
@@ -130466,6 +130945,116 @@
 				"output": 24
 			}
 		},
+		"bdb02aa54185076a": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_00636f5c172618b1016b197f56cdbc87d291f697b5419f7313",
+					"timestamp": "2026-12-09T16:18:31.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_00636f5c172618b1016b197f57400887d2a539dc78db9d504a:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_00636f5c172618b1016b197f57400887d2a539dc78db9d504a"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_00636f5c172618b1016b197f57400887d2a539dc78db9d504a:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_00636f5c172618b1016b197f57400887d2a539dc78db9d504a"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_00636f5c172618b1016b197f58a54487d2aa4713fd588bea63",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_00636f5c172618b1016b197f58a54487d2aa4713fd588bea63",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_00636f5c172618b1016b197f58a54487d2aa4713fd588bea63",
+					"delta": "Among the older assessments shown:\n\n- **Nov 9, 2026 (the earlier assessment):** 1 alert raised — “Ministry responsibilities are not all filled” (standing: Watch).\n- **Oct 10, 2026:** Alerts were **not recorded** for this assessment.\n- **Sep 10, 2026:** No alerts raised."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_00636f5c172618b1016b197f58a54487d2aa4713fd588bea63",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_00636f5c172618b1016b197f58a54487d2aa4713fd588bea63",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65496,
+							"noCache": 3,
+							"cacheRead": 64610,
+							"cacheWrite": 883
+						},
+						"outputTokens": {
+							"total": 269,
+							"text": 80,
+							"reasoning": 189
+						},
+						"raw": {
+							"input_tokens": 65496,
+							"input_tokens_details": {
+								"cached_tokens": 64610,
+								"cache_write_tokens": 883,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 883,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 269,
+							"output_tokens_details": {
+								"reasoning_tokens": 189
+							},
+							"total_tokens": 65765
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_00636f5c172618b1016b197f56cdbc87d291f697b5419f7313",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65496,
+				"output": 269
+			}
+		},
 		"bdb4c44a268a0b06": {
 			"kind": "stream",
 			"parts": [
@@ -138617,6 +139206,98 @@
 				"output": 384
 			}
 		},
+		"c83d11761e29a2a5": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_042625720872e2f6016b197f55d0f887d285a2bf6f7f4e65cf",
+					"timestamp": "2026-12-09T16:18:30.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_042625720872e2f6016b197f5a3df487d2bbeba3a58bf18e97",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_042625720872e2f6016b197f5a3df487d2bbeba3a58bf18e97",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_042625720872e2f6016b197f5a3df487d2bbeba3a58bf18e97",
+					"delta": "Your Member seat does not include the church's Plant Intelligence. Only an Owner or Admin can read it or ask for a refresh."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_042625720872e2f6016b197f5a3df487d2bbeba3a58bf18e97",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_042625720872e2f6016b197f5a3df487d2bbeba3a58bf18e97",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 24357,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 24354
+						},
+						"outputTokens": {
+							"total": 30,
+							"text": 30,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 24357,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 24354,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 24354,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 30,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 24387
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_042625720872e2f6016b197f55d0f887d285a2bf6f7f4e65cf",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 24357,
+				"output": 30
+			}
+		},
 		"c861fa0f89b4e375": {
 			"kind": "stream",
 			"parts": [
@@ -142614,116 +143295,6 @@
 			"usage": {
 				"input": 284,
 				"output": 146
-			}
-		},
-		"cdf53e3adadf45bf": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0f857e613abad29e016b195681d47087d2aa16307e83cfd53f",
-					"timestamp": "2026-12-09T13:24:18.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0f857e613abad29e016b195682320c87d2ba23d18bdaa4e7eb:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f857e613abad29e016b195682320c87d2ba23d18bdaa4e7eb"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0f857e613abad29e016b195682320c87d2ba23d18bdaa4e7eb:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0f857e613abad29e016b195682320c87d2ba23d18bdaa4e7eb"
-						}
-					}
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0f857e613abad29e016b19568394c087d28d86d1c001756aea",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f857e613abad29e016b19568394c087d28d86d1c001756aea",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0f857e613abad29e016b19568394c087d28d86d1c001756aea",
-					"delta": "The assessment before the latest one was measured **Nov 9, 2026**, in **Phase 1**. Its summary said: “This looks at your launch progress in Phase 1. The main thing to look at now: finish guest follow-up from the vision meeting.”\n\n**Findings**\n- **Focus — “Finish guest follow-up from the Vision meeting”** *(Watch)*: “Follow-up timing isn't measured yet. You might finish calling the guests from your last Vision meeting.” Cited: follow-ups **Unknown**; last Vision meeting **Thu, Nov 5, 2026**.\n- **Supporting — “Set a regular prayer rhythm”** *(Watch)*: “No prayer rhythm is recorded yet. You might ask your team when to meet to pray.” Cited: corporate prayer rhythm **Not answered yet**.\n- **Supporting — “Required training isn't assigned yet”** *(Worth knowing)*: “No required training is assigned yet, so training progress is unknown.” Cited: required training **Unknown**.\n- **Positive — “New adults keep joining”** *(Going well)*: “The newest adult commitment was 5 days ago, and 1 adult committed in the last 28 days.”\n- **Positive — “Vision meetings are on rhythm”** *(Going well)*: “Your last Vision meeting was on Thu, Nov 5, 2026, 4 days ago. The rhythm aims for one every 14 days.”\n\n**Scorecard standings:** Vision Casting—Watch; Shared Ownership—Watch; Critical Mass—Strength; Core Group Cohesion—Not raised; Prayer—Watch; Generosity & Financial Readiness—Not enough evidence; Emerging Leadership—Not raised; Comprehensive Training—Noted.\n\n**Phase exit criteria:** 30 committed adults—Unknown; Growth still moving—Met; Launch funding viable—Unknown; Worship leader identified—Met; Geographic area set—Unknown."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0f857e613abad29e016b19568394c087d28d86d1c001756aea",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0f857e613abad29e016b19568394c087d28d86d1c001756aea",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 66650,
-							"noCache": 3,
-							"cacheRead": 64943,
-							"cacheWrite": 1704
-						},
-						"outputTokens": {
-							"total": 600,
-							"text": 396,
-							"reasoning": 204
-						},
-						"raw": {
-							"input_tokens": 66650,
-							"input_tokens_details": {
-								"cached_tokens": 64943,
-								"cache_write_tokens": 1704,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 1704,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 600,
-							"output_tokens_details": {
-								"reasoning_tokens": 204
-							},
-							"total_tokens": 67250
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0f857e613abad29e016b195681d47087d2aa16307e83cfd53f",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 66650,
-				"output": 600
 			}
 		},
 		"ce02a9da841ec6be": {
@@ -150657,6 +151228,25 @@
 			"usage": {
 				"input": 65132,
 				"output": 93
+			}
+		},
+		"daa344bf14097d44": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Clear, brief, and matter-of-fact without unnecessary warmth or filler.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It explains the access limit, but could offer a next step, such as asking an Owner or Admin to review the alerts.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_05d2e406fd76cb82016b197f5ca97c87d2a006160419f30ce7",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 286,
+				"output": 171
 			}
 		},
 		"daa8e289bf6cc849": {
@@ -161404,6 +161994,25 @@
 				"output": 40
 			}
 		},
+		"ed27f042d445ff45": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"adequate\",\"reason\":\"The wording is clear and matter-of-fact, though the detailed breakdown is less brief than a busy planter may need.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It identifies the earlier assessment’s guest follow-up focus and gives the supporting findings, including an actionable follow-up suggestion.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_08da5c83ea978237016b197f5d88c887d2ae2b33204e3d5742",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 560,
+				"output": 277
+			}
+		},
 		"ed3af272355eb0d8": {
 			"kind": "stream",
 			"parts": [
@@ -163965,6 +164574,98 @@
 			"usage": {
 				"input": 64908,
 				"output": 50
+			}
+		},
+		"f0d6bf1ac063cfd4": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0477f0d644357689016b197f576a3887d29bf584034c71c7a9",
+					"timestamp": "2026-12-09T16:18:31.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_186e01424fe04c289b6993863c8d28d2",
+					"toolName": "intelligence_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_186e01424fe04c289b6993863c8d28d2",
+					"delta": "{\"operation\":\"intelligence.readAssessmentHistory\",\"input\":{}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_186e01424fe04c289b6993863c8d28d2"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_186e01424fe04c289b6993863c8d28d2",
+					"toolName": "intelligence_read",
+					"input": "{\"operation\":\"intelligence.readAssessmentHistory\",\"input\":{}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0477f0d644357689016b197f583fb487d2b1c8743fef2d776a"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64620,
+							"noCache": 3,
+							"cacheRead": 64596,
+							"cacheWrite": 21
+						},
+						"outputTokens": {
+							"total": 27,
+							"text": 27,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 64620,
+							"input_tokens_details": {
+								"cached_tokens": 64596,
+								"cache_write_tokens": 21,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 21,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 27,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 64647
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0477f0d644357689016b197f576a3887d29bf584034c71c7a9",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64620,
+				"output": 27
 			}
 		},
 		"f0facf9f236da595": {
@@ -169808,98 +170509,6 @@
 				"output": 68
 			}
 		},
-		"fa6c5d102cc9ec24": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0a56a37ae66befe5016b195680b72487d2bea7cfb9bda073be",
-					"timestamp": "2026-12-09T13:24:17.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_af7c3763684948ef9330006caf43a693",
-					"toolName": "intelligence_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_af7c3763684948ef9330006caf43a693",
-					"delta": "{\"operation\":\"intelligence.readAssessmentRun\",\"input\":{\"runId\":\"5b6d1f0e-0000-4000-8000-000000900001\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_af7c3763684948ef9330006caf43a693"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_af7c3763684948ef9330006caf43a693",
-					"toolName": "intelligence_read",
-					"input": "{\"operation\":\"intelligence.readAssessmentRun\",\"input\":{\"runId\":\"5b6d1f0e-0000-4000-8000-000000900001\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0a56a37ae66befe5016b195681208887d28b78746840e9af03"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 64946,
-							"noCache": 3,
-							"cacheRead": 64943,
-							"cacheWrite": 0
-						},
-						"outputTokens": {
-							"total": 51,
-							"text": 51,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 64946,
-							"input_tokens_details": {
-								"cached_tokens": 64943,
-								"cache_write_tokens": 0,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 0,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 51,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 64997
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0a56a37ae66befe5016b195680b72487d2bea7cfb9bda073be",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 64946,
-				"output": 51
-			}
-		},
 		"fa8c2729e42c885e": {
 			"kind": "generate",
 			"content": [
@@ -171259,6 +171868,25 @@
 			"usage": {
 				"input": 64621,
 				"output": 96
+			}
+		},
+		"fb90617450fc9c63": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"application\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_01f48fff40aa0819016b197f55069087d28296ad195aef2eb9",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 270,
+				"output": 12
 			}
 		},
 		"fb930137b7d80192": {
