@@ -116,6 +116,7 @@ import {
 	pipelineRefusalText,
 	savedPhotoSrc,
 	invitationEmail,
+	invitationShare,
 	settingsLink,
 	settingsRefusalText,
 	retryable,
@@ -140,6 +141,7 @@ import {
 import { churchClock, type AppAssetPath } from "@everyfield/contracts/common";
 import { useChurchZone } from "@/components/church-zone";
 import { NativeImage } from "@/components/native";
+import { ShareCode } from "@/components/ShareCode";
 import { useRead } from "@/components/read";
 import { useLocalStore } from "@/components/store";
 import {
@@ -355,6 +357,7 @@ export function ReviewCard({
 
 	const mailTitle = review ? mailHead(review, view) : null;
 	const email = view === "completed" && review ? invitationEmail(review, zone) : null;
+	const share = view === "completed" && review ? invitationShare(review) : null;
 	const key = `${view}:${review?.revision ?? 0}:${mailTitle?.title ?? ""}:${(review && delayedText(review)) ?? ""}:${email?.state ?? ""}`;
 	const [said, setSaid] = useState({ key, text: "" });
 	if (said.key !== key)
@@ -493,6 +496,12 @@ export function ReviewCard({
 									<p className="text-sm text-text-2">{consequence(review)}</p>
 								) : null}
 								{email ? <InvitationEmail email={email} /> : null}
+								{share ? (
+									<div className="flex min-w-0 flex-col gap-2" role="group" aria-label="Invitation code and link">
+										<p className="text-sm text-text-2">{share.lead}</p>
+										<ShareCode code={share.code} link={share.link} />
+									</div>
+								) : null}
 								{shownNotes(review).length ? <Notes notes={shownNotes(review)} /> : null}
 								{view === "pending" && asksReason(review.operation) && !review.review.refusal ? (
 									<Field
