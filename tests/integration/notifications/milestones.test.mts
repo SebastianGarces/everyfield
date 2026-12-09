@@ -8,7 +8,12 @@ import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { createNotificationProducer } from "../../../packages/domain/src/notifications/index.ts";
 import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
 import { authorizeNoticeMail, authorizeNotificationMail } from "../../../packages/domain/src/jobs/notice-mail.ts";
-import { MAIL_PASSES, runDueMail, type MailTransport } from "../../../packages/domain/src/jobs/mail.ts";
+import {
+	MAIL_PASSES,
+	runDueMail,
+	type AuthorizeMail,
+	type MailTransport,
+} from "../../../packages/domain/src/jobs/mail.ts";
 import { createLaunchWriter } from "../../../packages/domain/src/launch/index.ts";
 import { createNotificationWorker } from "../../../apps/web/src/features/notifications/worker.ts";
 import { scheduledJobs } from "../../../apps/web/src/server/jobs/scheduled.ts";
@@ -26,7 +31,7 @@ const refused: MailTransport = {
 		return { kind: "unknown" };
 	},
 };
-function service(authorize = authorizeNotificationMail, transport = refused) {
+function service(authorize: AuthorizeMail = authorizeNotificationMail, transport = refused) {
 	return createMailService({
 		db,
 		...keys,
@@ -327,7 +332,7 @@ const toggle = (
 	link: Awaited<ReturnType<typeof connect>>,
 	enabled: boolean,
 	revision: string,
-	key?: string,
+	key: ReturnType<typeof randomUUID> = randomUUID(),
 ) =>
 	S.call(
 		"privacy.setSharing",
