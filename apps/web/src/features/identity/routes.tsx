@@ -62,6 +62,8 @@ export async function HomePage({ searchParams }: { searchParams: Search }) {
 	redirect(landingFor({ status: viewer.status, plant, returnTo }));
 }
 
+const proofPage: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
+
 export const registerMetadata: Metadata = { title: "Create your account" };
 export function RegisterPage() {
 	return <RegisterScreen access={null} typed="" />;
@@ -75,11 +77,7 @@ function decoded(value: string) {
 	}
 }
 
-export const joinMetadata: Metadata = {
-	title: "Your invitation",
-	robots: { index: false, follow: false },
-	referrer: "no-referrer",
-};
+export const joinMetadata: Metadata = { title: "Your invitation", ...proofPage };
 export async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
 	const { code } = await params;
 	const typed = decoded(code);
@@ -90,8 +88,6 @@ export const recoverMetadata: Metadata = { title: "Reset your password" };
 export function RecoverPage() {
 	return <RecoverScreen />;
 }
-
-const proofPage: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export const resetMetadata: Metadata = { title: "Choose a new password", ...proofPage };
 export async function ResetPasswordPage() {

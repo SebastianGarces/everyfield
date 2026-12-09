@@ -60,7 +60,7 @@ export function emailHtml(m: EmailLayout): string {
 			.join("") +
 		(m.code
 			? `<p style="margin:0 0 4px 0;font-size:14px;line-height:1.6;color:${MUTED};">Your invitation code</p>` +
-				`<p data-email-code style="margin:0 0 14px 0;font-family:Menlo,Consolas,'Courier New',monospace;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:0.12em;color:${INK};">${escapeHtml(m.code)}</p>`
+				`<p style="margin:0 0 14px 0;font-family:Menlo,Consolas,'Courier New',monospace;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:0.12em;color:${INK};">${escapeHtml(m.code)}</p>`
 			: "") +
 		(action
 			? `<table class="ef-btn" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;"><tr>` +

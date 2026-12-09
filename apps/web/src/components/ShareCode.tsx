@@ -39,10 +39,7 @@ function CopyButton({ text, label, what }: { text: string; label: string; what: 
 export function ShareCode({ code, link, className }: { code: string; link: string; className?: string }) {
 	const pathStart = link.endsWith(code) ? link.lastIndexOf("/", link.length - code.length - 2) : -1;
 	return (
-		<div
-			className={cn("flex min-w-0 flex-col gap-2 rounded-md bg-surface-2 px-3 py-2.5", className)}
-			data-share-code=""
-		>
+		<div className={cn("flex min-w-0 flex-col gap-2 rounded-md bg-surface-2 px-3 py-2.5", className)}>
 			<div className="flex min-w-0 items-center justify-between gap-3">
 				<p className="min-w-0 text-sm text-text-2">
 					Code <span className="ml-1 text-lg font-semibold text-ink tabular-nums select-all">{code}</span>

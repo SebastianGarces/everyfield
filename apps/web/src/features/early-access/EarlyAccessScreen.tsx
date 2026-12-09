@@ -181,7 +181,6 @@ function ListCard({
 							<li
 								key={invitation.invitationId}
 								className="flex flex-col gap-2.5 border-t border-line py-4 first:border-t-0"
-								data-invitation-state={invitation.state}
 							>
 								<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
 									<p className="text-lg font-semibold text-ink tabular-nums">{invitation.code}</p>
