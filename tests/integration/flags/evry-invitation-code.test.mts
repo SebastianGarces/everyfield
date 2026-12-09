@@ -201,7 +201,9 @@ test("a completed resend card shows the invitation's unchanged code, and hides i
 	assert.equal(resent.receipt?.receiptId, invited.receipt?.receiptId);
 	assert.equal(await codeOf(resent), code, "the resend keeps the code Seats showed");
 	assert.deepEqual(resent.invitationShare, { code });
-	assert.deepEqual((await readConversation(db, owner, resent.conversationId)).reviews[resent.id]?.invitationShare, { code });
+	assert.deepEqual((await readConversation(db, owner, resent.conversationId)).reviews[resent.id]?.invitationShare, {
+		code,
+	});
 	assert.deepEqual(await shareOf(invited), { code }, "the earlier invite card still shows the same code");
 
 	const member = await actor("member");
