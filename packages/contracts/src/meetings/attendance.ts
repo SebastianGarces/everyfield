@@ -79,6 +79,7 @@ export const recordEvaluationRequest = z.strictObject({
 		evaluatedOn: localDate.optional(),
 	}),
 });
+export const EVALUATION_REASON_LIMIT = 500;
 export const correctEvaluationRequest = z.strictObject({
 	requestKey,
 	expectedRevision: revision,
@@ -86,7 +87,7 @@ export const correctEvaluationRequest = z.strictObject({
 		meetingId,
 		changes: scores.partial(),
 		notes: z.string().trim().min(1).max(5000).nullable().optional(),
-		reason: z.string().trim().min(1).max(500),
+		reason: z.string().trim().min(1).max(EVALUATION_REASON_LIMIT),
 	}),
 });
 export const addAttendeeNoteRequest = create(z.strictObject({ ...target, text: z.string().trim().min(1).max(5000) }));

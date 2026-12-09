@@ -4321,3 +4321,46 @@ export type Reply = ScriptedReply;
 		].sort(),
 	);
 });
+
+test("INV-lint: a useSyncExternalStore call whose snapshot is thrown away is reported, bare, through React or behind void; a used snapshot and the call inside useEveryMinute are not", () => {
+	const source = `import * as React from "react";
+import { useSyncExternalStore } from "react";
+const s = () => () => {};
+const g = () => 0;
+export function useBare() {
+	useSyncExternalStore(s, g, g);
+	React.useSyncExternalStore(s, g, g);
+	void useSyncExternalStore(s, g, g);
+}
+export function useKept() {
+	const v = useSyncExternalStore(s, g, g);
+	return v + String(keep(useSyncExternalStore(s, g, g)));
+}
+export function useReturned() {
+	return useSyncExternalStore(s, g, g);
+}
+function keep(value: number) {
+	return value;
+}
+`;
+	const everyMinute = `import { useSyncExternalStore } from "react";
+const s = () => () => {};
+const g = () => 0;
+export function useEveryMinute(on: boolean) {
+	useSyncExternalStore(on ? s : s, g, g);
+}
+export function useOther() {
+	useSyncExternalStore(s, g, g);
+}
+`;
+	const web = "apps/web/src/features/people/clock.tsx";
+	const ui = "packages/ui/src/foundations/other.ts";
+	const browser = "packages/ui/src/foundations/browser.ts";
+	assert.deepEqual(
+		lint({ [web]: source, [ui]: source, [browser]: everyMinute }).filter((hit) => hit.endsWith(" no-discarded-store")),
+		[
+			`${browser}:8 no-discarded-store`,
+			...[6, 7, 8].flatMap((line) => [`${web}:${line} no-discarded-store`, `${ui}:${line} no-discarded-store`]),
+		].sort(),
+	);
+});

@@ -34,7 +34,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 
 | Package | Task | Clauses | Operations | Cases | Tables | Days |
 |---|---|---:|---:|---:|---:|---:|
-| WP-097 | Early access site | 1 | 7 | 1 | 4 | 2.5 |
+| WP-097 | Early access site | 1 | 7 | 1 | 6 | 2.5 |
 | WP-087 | Local development and repository workflow | 0 | 0 | 0 | 0 | 2 |
 | WP-001 | Current source references and version identity | 0 | 0 | 0 | 0 | 1 |
 | WP-002 | Shared identity, access, time and change-history behavior | 5 | 2 | 8 | 0 | 1.5 |
@@ -59,7 +59,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-020 | Meetings, venues, list and detail, invitations and RSVP | 29 | 49 | 35 | 5 | 3 |
 | WP-017 | Teams, roster, roles, leader appointments and org chart | 11 | 40 | 26 | 4 | 2.5 |
 | WP-018 | Responsibilities canonical offer | 3 | 7 | 3 | 2 | 1.5 |
-| WP-019 | Training programs completion revoke/correct | 14 | 10 | 27 | 4 | 2 |
+| WP-019 | Training programs completion revoke/correct | 14 | 11 | 27 | 4 | 2 |
 | WP-024 | Task core | 11 | 22 | 14 | 5 | 2 |
 | WP-022 | Attendance, finalization, evaluation and analytics | 13 | 19 | 15 | 4 | 2 |
 | WP-023 | Follow-up obligation/outcome C2b | 12 | 10 | 17 | 3 | 2 |
@@ -100,7 +100,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-067 | Evry tasks reads/helper adapters | 0 | 20 | 6 | 0 | 1.5 |
 | WP-068 | Evry tasks draft/propose/execute adapters | 1 | 27 | 5 | 0 | 1.5 |
 | WP-069 | Evry teams reads/helper adapters | 1 | 26 | 12 | 0 | 1.5 |
-| WP-070 | Evry teams draft/propose/execute adapters | 1 | 29 | 8 | 0 | 2 |
+| WP-070 | Evry teams draft/propose/execute adapters | 1 | 30 | 8 | 0 | 2 |
 | WP-071 | Evry communication reads/helper adapters | 1 | 21 | 4 | 0 | 1.5 |
 | WP-072 | Evry communication draft/propose/execute adapters | 1 | 24 | 2 | 0 | 1.5 |
 | WP-073 | Evry intelligence reads/helper adapters | 5 | 45 | 49 | 0 | 2.5 |

@@ -5,7 +5,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { requestDatabase } from "@/server/database";
-import { readVerificationLink } from "@/server/identity";
+import { readVerificationLink, resolveInvitationCode } from "@/server/identity";
+import { headers } from "next/headers";
 import { hasLinkProof, linkProof } from "@/server/link-proof";
 import { getViewer } from "@/server/request-context";
 import { invitationService } from "@/server/invitations";
@@ -61,17 +62,32 @@ export async function HomePage({ searchParams }: { searchParams: Search }) {
 	redirect(landingFor({ status: viewer.status, plant, returnTo }));
 }
 
+const proofPage: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
+
 export const registerMetadata: Metadata = { title: "Create your account" };
 export function RegisterPage() {
-	return <RegisterScreen />;
+	return <RegisterScreen access={null} typed="" />;
+}
+
+function decoded(value: string) {
+	try {
+		return decodeURIComponent(value).slice(0, 64);
+	} catch {
+		return "";
+	}
+}
+
+export const joinMetadata: Metadata = { title: "Your invitation", ...proofPage };
+export async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
+	const { code } = await params;
+	const typed = decoded(code);
+	return <RegisterScreen access={await resolveInvitationCode(typed, { headers: await headers() })} typed={typed} />;
 }
 
 export const recoverMetadata: Metadata = { title: "Reset your password" };
 export function RecoverPage() {
 	return <RecoverScreen />;
 }
-
-const proofPage: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export const resetMetadata: Metadata = { title: "Choose a new password", ...proofPage };
 export async function ResetPasswordPage() {

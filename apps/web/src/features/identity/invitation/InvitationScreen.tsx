@@ -13,8 +13,10 @@ import {
 	acceptSeatInvitationRequest,
 	DISCOVERY_HOME,
 	invitationDescriptionResult,
+	joinPath,
 	ONBOARDING_HOME,
 	nativePassword,
+	type InvitationCode,
 	respondResidentInvitationRequest,
 	residentInvitationDecisionResult,
 	seatInvitationAcceptedResult,
@@ -22,7 +24,7 @@ import {
 } from "@everyfield/contracts/identity";
 import { Button, ConfirmDialog, Field, Input, Skeleton } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
-import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, use, useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { spendOneTimeLinkValue, useOneTimeLinkValue } from "../../../components/location.ts";
 import { NotAvailable } from "../../access/AccessStates";
 import { Refusal, useIntent, useLoad } from "../../../components/intent.ts";
@@ -53,7 +55,15 @@ import { churchTime } from "@everyfield/contracts/common";
 import { FullPageLink } from "@/components/native";
 import { ChurchZoneContext, useChurchZone } from "@/components/church-zone";
 
-const PAGE = "/invitation";
+const PageContext = createContext("/invitation");
+
+export function InvitationByCode({ code }: { code: InvitationCode }) {
+	return (
+		<PageContext value={joinPath(code)}>
+			<InvitationFor proof={code} />
+		</PageContext>
+	);
+}
 
 type Session = Awaited<ReturnType<typeof readInvitation>>["session"];
 type Read = {
@@ -255,6 +265,7 @@ function SignedOut({
 		const email = tabStore.switching(proof);
 		return email ? { mode: "sign_in", email, afterRegister: false } : { mode: "join" };
 	});
+	const page = use(PageContext);
 	const seat = description.subject.purpose === "seat";
 	const label = seat ? "join" : "continue";
 	if (mode.mode === "sign_in")
@@ -268,7 +279,7 @@ function SignedOut({
 							? "Sign in to accept the invitation."
 							: "Sign in to answer the invitation."}
 				</AuthHeading>
-				<SignInForm returnTo={PAGE} initialEmail={mode.email} submitLabel={`Sign in and ${label}`} />
+				<SignInForm returnTo={page} initialEmail={mode.email} submitLabel={`Sign in and ${label}`} />
 				<AuthFooter>
 					New to Everyfield?{" "}
 					<button type="button" className={INLINE} onClick={() => setMode({ mode: "join" })}>
@@ -291,13 +302,13 @@ function SignedOut({
 				onSignInNeeded={(email) => setMode({ mode: "sign_in", email, afterRegister: true })}
 			/>
 			<AuthFooter>
-				Already use Everyfield?{" "}
+				{seat ? null : "Already use Everyfield? "}
 				<button
 					type="button"
 					className={INLINE}
 					onClick={() => setMode({ mode: "sign_in", email: "", afterRegister: false })}
 				>
-					{seat ? "Sign in to accept" : "Sign in to answer"}
+					{seat ? "I already have an account" : "Sign in to answer"}
 				</button>
 			</AuthFooter>
 		</>
@@ -434,6 +445,7 @@ function holding<C, T>(store: (command: C) => void, send: (command: C) => Promis
 
 function SignOutLine() {
 	const [busy, setBusy] = useState(false);
+	const page = use(PageContext);
 	return (
 		<AuthFooter>
 			Signed in with a different account?{" "}
@@ -444,7 +456,7 @@ function SignOutLine() {
 				onClick={async () => {
 					setBusy(true);
 					await identityApi.signOut();
-					loadPage(PAGE);
+					loadPage(page);
 				}}
 			>
 				Sign out
@@ -595,6 +607,7 @@ function SeatFlow({
 
 function OtherAccount({ description, proof, email }: { description: Description; proof: string; email: string }) {
 	const [busy, setBusy] = useState(false);
+	const page = use(PageContext);
 	return (
 		<>
 			<Notice description={description} />
@@ -610,7 +623,7 @@ function OtherAccount({ description, proof, email }: { description: Description;
 					setBusy(true);
 					tabStore.switchTo(proof, email);
 					await identityApi.signOut();
-					loadPage(PAGE);
+					loadPage(page);
 				}}
 			>
 				Sign out and switch accounts

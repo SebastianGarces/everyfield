@@ -33,6 +33,7 @@ const runtime = createDatabase({ connectionString: roleUrl(source, QA_ROLES.runt
 const authDb = createDatabase({ connectionString: roleUrl(source, QA_ROLES.auth, password), max: 2 });
 let ip = 0;
 const identity = createIdentityService({
+	signup: "open",
 	db: runtime,
 	authDb,
 	admissionDb: runtime,
@@ -100,6 +101,13 @@ try {
 		selected: owner.authority.actor.context.owner,
 		checkIn: await care.readCurrent(runtime, owner.authority),
 		history: await care.readHistory(runtime, owner.authority, { page: 1 }),
+		people: await gatedTransaction(runtime, (tx) =>
+			peopleReader.getPipelineData(
+				tx as never,
+				{ session: owner.session.sessionId, selected: { kind: "plant", id: plant } } as never,
+				{ view: "pipeline", limit: 100 } as never,
+			),
+		),
 	};
 	const delivery = (await admin.execute(sql`SELECT id FROM communication WHERE subject='QA delivery check'`)).rows[0]!
 		.id as string;

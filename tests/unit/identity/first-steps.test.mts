@@ -75,7 +75,7 @@ const ACCOUNT = { name: "Ana Lee", email: "ana@example.test", password: "a long 
 
 test("sign-up names the exploring option with Discovery and lists it right after planting a church", async () => {
 	server({ "registration-options": () => Response.json(ALL_KINDS) });
-	const at = await mount(RegisterScreen, {});
+	const at = await mount(RegisterScreen, { access: null, typed: "" });
 	const lines = at.lines();
 	const kinds = [
 		"I’m planting a church",
@@ -97,7 +97,7 @@ test("a second Create account press while the first is pending sends no second r
 		register: () => new Promise<Response>((resolve) => (answer = resolve)),
 		"sign-in/email": () => Response.json({ status: "signed_in", returnTo: null }),
 	});
-	const at = await mount(RegisterScreen, {});
+	const at = await mount(RegisterScreen, { access: null, typed: "" });
 	await pressSubmit(at, ACCOUNT);
 	const button = () => at.byTag("BUTTON").find((b) => b.getAttribute("type") === "submit") ?? assert.fail("no submit");
 	assert.equal(button().textContent.trim(), "Creating your account…");

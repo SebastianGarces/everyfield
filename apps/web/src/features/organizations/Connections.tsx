@@ -4,6 +4,7 @@ import { invitationCommandRequest } from "@everyfield/contracts/organizations";
 import { ChurchIcon, HierarchyIcon, Link01Icon, MailSend01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { Button, Card, CardIcon, ConfirmDialog, Skeleton } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
+import { useViewerZone } from "@everyfield/ui/foundations";
 import { useCallback, useState, type ReactNode } from "react";
 import { NotAvailable } from "../access/AccessStates";
 import { EndDialog, type EndConnection, type Side } from "./EndDialog";
@@ -50,7 +51,7 @@ export function Connections({
 	readMore,
 	canManage,
 	nameOf,
-	zone,
+	zone: savedZone,
 	run,
 	send,
 	end,
@@ -67,7 +68,7 @@ export function Connections({
 	readMore: ReadHistory;
 	canManage: boolean;
 	nameOf: NameOf;
-	zone: string;
+	zone: string | null;
 	run: Run;
 	send: SendInvitation;
 	end: EndConnection;
@@ -81,6 +82,8 @@ export function Connections({
 	const [pendingStatus, setPendingStatus] = useState("");
 	const fetch = useCallback(() => load(), [load]);
 	const { state, reload, update, refreshing } = useLoad<ConnectionsData>(fetch, "Connections did not load", initial);
+	const deviceZone = useViewerZone();
+	const zone = savedZone ?? deviceZone;
 	const changePending = (change: (p: Invitation[]) => Invitation[]) =>
 		update((d) => ({ ...d, pending: change(d.pending) }));
 
@@ -127,7 +130,7 @@ export function Connections({
 				{status}
 			</p>
 			<LoadableView
-				state={state}
+				state={zone === null ? { status: "loading" } : state}
 				empty={{ title: "" }}
 				loadingLabel="Loading connections"
 				skeleton={
@@ -139,7 +142,7 @@ export function Connections({
 				}
 			>
 				{({ history, pending, received, sharing, discovery, foundations, withdrawn }) =>
-					history.status === "unavailable" ? (
+					zone === null ? null : history.status === "unavailable" ? (
 						<NotAvailable scope="section" />
 					) : (
 						<>

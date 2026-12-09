@@ -6,6 +6,7 @@ import {
 	DEFAULT_QUERY,
 	evaluationIssues,
 	listRequest,
+	rsvpSourceText,
 	statusSavedText,
 } from "../../../apps/web/src/features/meetings/model.ts";
 import { isRsvpPreview, renderPreview } from "../../../apps/web/src/features/communication/preview.ts";
@@ -103,4 +104,17 @@ test("an invitation preview's RSVP button links to this app's RSVP preview page,
 	assert.equal(isRsvpPreview(new URL(href), origin), true);
 	assert.equal(isRsvpPreview(new URL("https://elsewhere.test/rsvp/preview"), origin), false);
 	assert.equal(isRsvpPreview(new URL(`${origin}/unsubscribe/preview`), origin), false);
+});
+
+test("an RSVP an Admin corrected names that Admin and when, in the church's time", () => {
+	const at = "2026-12-03T20:14:00.000Z";
+	assert.match(
+		rsvpSourceText({ rsvpSource: "admin", rsvpAt: at, rsvpBy: "Maria Lopez" }, "America/Chicago"),
+		/^set by Maria Lopez, Thu Dec 3(, 2026)? · 2:14 PM CT$/,
+	);
+	assert.equal(
+		rsvpSourceText({ rsvpSource: "admin", rsvpAt: null, rsvpBy: null }, "America/Chicago"),
+		"set by an Admin",
+	);
+	assert.equal(rsvpSourceText({ rsvpSource: "token", rsvpAt: at, rsvpBy: null }, "America/Chicago"), "from their link");
 });
