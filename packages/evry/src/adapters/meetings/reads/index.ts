@@ -63,16 +63,18 @@ const listInput = z.strictObject({
 	types: types.optional(),
 	statuses: z.array(c.meetingStatus).max(5).optional(),
 	teamId: z.string().optional(),
+	search: z.string().trim().min(1).max(200).optional(),
 	page: z.int().min(1).optional(),
 	limit: z.int().min(1).max(50).optional(),
 });
 export const list = read({
 	operation: "meetings.list",
 	description:
-		"This church's meetings: church-local date, time, venue, status (cancelled stays listed as cancelled). window upcoming is soonest first, past latest first. Same-title meetings: ask which one. Deleting or changing one needs an Owner or Admin.",
+		"This church's meetings: church-local date, time, venue, status (cancelled stays listed as cancelled). window upcoming is soonest first, past latest first. Search a named meeting's title, over every date whatever the window; if several or none match, ask which one, never pick. Deleting or changing one needs an Owner or Admin.",
 	input: listInput,
 	async run(tx, actor, input) {
-		const request = { ...input, limit: input.limit ?? 24, page: input.page ?? 1 };
+		const window = input.search ? "all" : input.window;
+		const request = { ...input, window, limit: input.limit ?? 24, page: input.page ?? 1 };
 		const page = value(await meetingsReader.list(tx, actor.authority, request));
 		if (!page) return notFound("meetings.list");
 		return {
@@ -84,6 +86,13 @@ export const list = read({
 			next: page.next,
 			completeness: page.next === null ? "complete" : "partial",
 			exclusions: ["deleted meetings"],
+			...(input.search && page.total === 0
+				? {
+						facts: {
+							noTitleMatch: `No meeting title contains "${input.search}". If those words are a day, a date or a kind of meeting (such as "Thursday", "Oct 29" or "vision night"), call meetings.list again without search, with types and window, and find the meeting by its date. Only when they are a meeting's own name, say none matched and ask which meeting; never use another meeting's data.`,
+						},
+					}
+				: {}),
 		};
 	},
 });
@@ -364,20 +373,26 @@ export const attendanceSummary = read({
 	input: one,
 	allowed: ownerOrAdmin,
 	async run(tx, actor, input) {
-		const a = value(await attendanceReader.attendanceSummary(tx, actor.authority, input));
-		if (!a) return notFound("meetings.attendanceSummary");
-		return result("meetings.attendanceSummary", [
-			item(a.meetingId, "Attendance summary", {
-				finalized: a.finalized !== null,
-				guests: s(a.guests),
-				attended: s(a.attended),
-				absent: s(a.absent),
-				excused: s(a.excused),
-				firstTime: s(a.classifications.first_time),
-				returning: s(a.classifications.returning),
-				coreGroup: s(a.classifications.core_group),
-			}),
-		]);
+		const m = await meeting(tx, actor, input.meetingId);
+		const a = m && value(await attendanceReader.attendanceSummary(tx, actor.authority, input));
+		if (!m || !a) return notFound("meetings.attendanceSummary");
+		return {
+			...result("meetings.attendanceSummary", [
+				meetingRow(m, {
+					finalized: a.finalized !== null,
+					guests: s(a.guests),
+					attended: s(a.attended),
+					absent: s(a.absent),
+					excused: s(a.excused),
+					firstTime: s(a.classifications.first_time),
+					returning: s(a.classifications.returning),
+					coreGroup: s(a.classifications.core_group),
+				}),
+			]),
+			facts: {
+				counted: `${m.displayTitle}, ${localWhen(m.startsAt, m.zone)}: name this meeting and its date with its counts.`,
+			},
+		};
 	},
 });
 

@@ -40,7 +40,7 @@ before(async () => {
 		people: accountPersonProducer,
 		addressBlocked: () => sql`false`,
 		enqueueMail: async (_tx, mail) => {
-			const proof = /#proof=(\S+)/.exec(mail.text)?.[1];
+			const proof = /(?:#proof=|\/join\/)(\S+)/.exec(mail.text)?.[1];
 			if (proof) proofs.set(mail.invitationId, decodeURIComponent(proof));
 			return randomUUID();
 		},

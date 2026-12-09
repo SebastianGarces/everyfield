@@ -11,6 +11,7 @@ import { deny as denyInvitation } from "./invitation-core.ts";
 import type { WriteTx } from "../access/session.ts";
 
 export const identityRefusals = defineRefusals(identityError);
+export const INVITATION_CODE_MISSES = 10;
 const { Refusal } = identityRefusals;
 export const deny: Deny<typeof identityError> = identityRefusals.deny;
 export const timeouts = sql`set_config('statement_timeout','10s',true)||set_config('lock_timeout','5s',true)`;
@@ -52,11 +53,11 @@ function lockPrefix(axes: (string | null | false)[]) {
 export function attemptBudget(db: Database, key: string) {
 	const hash = (value: string) => createHmac("sha256", key).update(value).digest("hex");
 	async function reserve(
-		kind: "login" | "reset" | "registration" | "email_change" | "password_change",
+		kind: "login" | "reset" | "registration" | "email_change" | "password_change" | "invitation_code",
 		identifier: string | null,
 		ip: string | null,
 	) {
-		if (kind === "registration" && !ip) deny("admission_unavailable");
+		if ((kind === "registration" || kind === "invitation_code") && !ip) deny("admission_unavailable");
 		const identifierHash = identifier ? hash(identifier) : null,
 			ipHash = ip ? hash(ip) : null;
 		const [minutes, identifierLimit, ipLimit] =
@@ -64,7 +65,9 @@ export function attemptBudget(db: Database, key: string) {
 				? [15, 5, 20]
 				: kind === "reset" || kind === "email_change"
 					? [60, 3, 10]
-					: [60, 0, 3];
+					: kind === "invitation_code"
+						? [60, 0, INVITATION_CODE_MISSES]
+						: [60, 0, 3];
 		const id = randomUUID();
 		try {
 			const [identifierValue, ipValue] = [literal(identifierHash), literal(ipHash)];

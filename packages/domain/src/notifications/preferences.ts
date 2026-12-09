@@ -9,6 +9,7 @@ import {
 } from "@everyfield/contracts/notifications";
 import {
 	defaultChannelEnabled as defaultEnabled,
+	churchDigestCadence,
 	defaultDigestCadence,
 	notificationChannels as channels,
 	organizationCategories,
@@ -46,6 +47,7 @@ const readRow = z.object({
 	organization: z.boolean(),
 	seated: z.boolean(),
 	churchDigestRecipient: z.boolean(),
+	church_daily: z.boolean(),
 	resident: z.boolean(),
 });
 const writeRow = z.object({
@@ -79,6 +81,9 @@ export async function readPreferences(
 			EXISTS(SELECT FROM seat s WHERE s.account_id = a.id AND s.ended_at IS NULL) AS seated,
 			EXISTS(SELECT FROM seat s WHERE s.account_id = a.id AND s.plant_id IS NOT NULL
 				AND s.role IN ('owner','admin') AND s.ended_at IS NULL AND s.accepted_at <= clock_timestamp()) AS "churchDigestRecipient",
+			coalesce((SELECT bool_and(p.digest_cadence = 'daily') FROM seat s JOIN plant p ON p.id = s.plant_id
+				WHERE s.account_id = a.id AND s.ended_at IS NULL AND s.role IN ('owner','admin')
+				AND s.accepted_at <= clock_timestamp()), false) AS church_daily,
 			EXISTS(SELECT FROM residency_link l WHERE l.account_id = a.id AND ${liveResidency}) AS resident
 		FROM account a
 		WHERE a.id = ${accountId}::uuid AND ${liveRead({ session: access.session, owner: { kind: "account", id: accountId } })}`);
@@ -101,7 +106,9 @@ export async function readPreferences(
 		stored: row.rows,
 		values: {
 			choices,
-			planterCadence: stored("planter_digest")?.cadence ?? defaultDigestCadence.planter_digest,
+			planterCadence: row.churchDigestRecipient
+				? (stored("planter_digest")?.cadence ?? churchDigestCadence(row.church_daily ? "daily" : "weekly"))
+				: null,
 			oversightCadence: row.organization
 				? (stored("oversight_digest")?.cadence ?? defaultDigestCadence.oversight_digest)
 				: null,

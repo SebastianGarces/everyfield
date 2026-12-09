@@ -44,6 +44,18 @@ export function formatInstant(instant: string, zone: string, withZone = false): 
 	}).format(new Date(instant));
 }
 
+export function formatStamp(instant: string, zone: string): string {
+	return new Intl.DateTimeFormat("en-US", {
+		timeZone: zone,
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+		hour: "numeric",
+		minute: "2-digit",
+		timeZoneName: "short",
+	}).format(new Date(instant));
+}
+
 export function formatMoment(instant: string, zone: string): string {
 	const d = new Date(instant);
 	const date = new Intl.DateTimeFormat("en-US", {

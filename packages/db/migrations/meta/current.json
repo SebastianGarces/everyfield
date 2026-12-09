@@ -264,7 +264,7 @@
       "checkConstraints": {
         "admission_attempt_ck_0": {
           "name": "admission_attempt_ck_0",
-          "value": "(kind = ANY (ARRAY['login'::text, 'password_change'::text, 'registration'::text, 'reset'::text, 'email_change'::text, 'seat_invite'::text, 'relationship_invite'::text]))"
+          "value": "(kind = ANY (ARRAY['login'::text, 'password_change'::text, 'registration'::text, 'reset'::text, 'email_change'::text, 'seat_invite'::text, 'relationship_invite'::text, 'invitation_code'::text]))"
         },
         "admission_attempt_ck_1": {
           "name": "admission_attempt_ck_1",
@@ -8044,6 +8044,206 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.early_access_invitation": {
+      "name": "early_access_invitation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_uses": {
+          "name": "max_uses",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "early_access_invitation_created_by_fk": {
+          "name": "early_access_invitation_created_by_fk",
+          "tableFrom": "early_access_invitation",
+          "tableTo": "account",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "early_access_invitation_pkey": {
+          "name": "early_access_invitation_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "early_access_invitation_code_key": {
+          "name": "early_access_invitation_code_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "early_access_invitation_code": {
+          "name": "early_access_invitation_code",
+          "value": "(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)"
+        },
+        "early_access_invitation_uses": {
+          "name": "early_access_invitation_uses",
+          "value": "((max_uses >= 1) AND (max_uses <= 500))"
+        },
+        "early_access_invitation_expiry": {
+          "name": "early_access_invitation_expiry",
+          "value": "(expires_at > created_at)"
+        },
+        "early_access_invitation_revoked": {
+          "name": "early_access_invitation_revoked",
+          "value": "((revoked_at IS NULL) OR (revoked_at >= created_at))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.early_access_invitation_use": {
+      "name": "early_access_invitation_use",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "invitation_id": {
+          "name": "invitation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        }
+      },
+      "indexes": {
+        "early_access_invitation_use_invitation": {
+          "name": "early_access_invitation_use_invitation",
+          "columns": [
+            {
+              "expression": "invitation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "early_access_invitation_use_invitation_fk": {
+          "name": "early_access_invitation_use_invitation_fk",
+          "tableFrom": "early_access_invitation_use",
+          "tableTo": "early_access_invitation",
+          "columnsFrom": [
+            "invitation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "early_access_invitation_use_account_fk": {
+          "name": "early_access_invitation_use_account_fk",
+          "tableFrom": "early_access_invitation_use",
+          "tableTo": "account",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "early_access_invitation_use_pkey": {
+          "name": "early_access_invitation_use_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "early_access_invitation_use_account_key": {
+          "name": "early_access_invitation_use_account_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "account_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.early_access_request": {
       "name": "early_access_request",
       "schema": "",
@@ -10602,6 +10802,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'EveryField invitation'"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -10804,6 +11010,10 @@
         "invitation_ck_6": {
           "name": "invitation_ck_6",
           "value": "((purpose = 'residency_link'::text) = (resident_person_id IS NOT NULL))"
+        },
+        "invitation_code": {
+          "name": "invitation_code",
+          "value": "((code IS NULL) OR ((purpose = 'seat'::text) AND (code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)))"
         }
       },
       "isRLSEnabled": false

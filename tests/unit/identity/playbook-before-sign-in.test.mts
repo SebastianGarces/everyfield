@@ -13,7 +13,7 @@ test("Register's account cards say church plant and never Playbook", async () =>
 		assert.equal(String(url), "/api/auth/registration-options");
 		return Response.json({ mode: "open", kinds: KINDS, invitation: { status: "unavailable" } });
 	}) as typeof fetch;
-	const at = await mount(RegisterScreen, {});
+	const at = await mount(RegisterScreen, { access: null, typed: "" });
 	const lines = at.lines();
 	await at.unmount();
 	assert.ok(lines.includes("Set up your church plant, your people and your first steps."), lines.join("\n"));
