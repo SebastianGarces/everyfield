@@ -2668,7 +2668,7 @@ test("AC:GAP-MTG-015 AC:TARGET-MTG-015 a reviewed correction keeps the old ratin
 				every(3),
 				{ before: null, after: 3 },
 				null,
-				{ kind: "current_account", accountId: c.admin.id },
+				{ kind: "current_account", accountId: c.admin.id, name: "Synthetic person" },
 			],
 			[
 				"corrected",
@@ -2676,7 +2676,7 @@ test("AC:GAP-MTG-015 AC:TARGET-MTG-015 a reviewed correction keeps the old ratin
 				{ attendanceScore: 4 },
 				{ before: 3, after: 3.1 },
 				"Correct entered rating",
-				{ kind: "current_account", accountId: c.admin.id },
+				{ kind: "current_account", accountId: c.admin.id, name: "Synthetic person" },
 			],
 		],
 	);
