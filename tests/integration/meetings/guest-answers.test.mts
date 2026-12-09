@@ -260,6 +260,19 @@ test("AC:GAP-MTG-008 AC:TARGET-MTG-008 an Admin sets Yes, No or Pending on the o
 		{ before: "confirmed", after: "declined", ...by },
 		{ before: "declined", after: "pending", ...by },
 	]);
+	const corrected = ok(await correct(m.id, alex, "confirmed")).guest;
+	const [named] = await w.rows<{ name: string; at: string }>(
+		sql`SELECT (SELECT display_name FROM seat_identity(${w.actors.admin.id}::uuid)) AS name,
+			(SELECT rsvp_at::text FROM participation WHERE id=${start.id}) AS at`,
+	);
+	const shownTo = (await w.guestsOf(m.id, "owner")).find((g) => g.person.personId === alex)!;
+	assert.deepEqual(
+		[shownTo.rsvpSource, shownTo.rsvpBy, shownTo.rsvpAt],
+		["admin", named!.name, new Date(named!.at).toISOString()],
+		"the Owner sees which Admin set the RSVP and when",
+	);
+	assert.deepEqual(corrected, shownTo, "the correction's reply already names the Admin");
+	ok(await correct(m.id, alex, null));
 	const renewed = await issue(m.id, alex);
 	refused(await w.unchanged(() => answer(token, "declined")), "token_closed");
 	assert.deepEqual(ok(await answer(renewed, "declined")).rsvp, "declined", "a reviewed new invitation takes an answer");

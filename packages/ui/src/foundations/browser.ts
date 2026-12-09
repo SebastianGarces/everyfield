@@ -63,6 +63,12 @@ export function useMinuteClock(): number | null {
 	return useSyncExternalStore(subscribeMinute, minuteSnapshot, () => null);
 }
 
+const unchanged = () => 0;
+
+export function useEveryMinute(on: boolean, act: () => void): void {
+	useSyncExternalStore(on ? () => subscribeMinute(act) : noSubscribe, unchanged, unchanged);
+}
+
 export type ServedClock = { zone: string | null; now: number | null };
 
 export const ServedClockContext = createContext<ServedClock>({ zone: null, now: null });

@@ -2116,6 +2116,72 @@ test("AC:SME53-002 coverage counts each assigned person and program once, and on
 	assert.deepEqual(await rates(), [0, 0, null], "an emptied list is unknown, not complete");
 });
 
+test("AC:TARGET-TEAM-008 the required list names everyone on it, and an unused program retires out of every active list with its history kept", async () => {
+	const team = await makeTeam("Retiring Ministry");
+	const outside = await person("Outside Required");
+	const course = await program("Course In Use", { teamId: team.id });
+	await saveRoster(course.id, [outside]);
+	const matrixOf = async () =>
+		ok(await trainingReader.readTrainingMatrix(db, await viewer(), { teamId: team.id })).programs;
+	assert.deepEqual(
+		(await matrixOf()).find((p) => p.id === course.id)?.people.map((p) => [p.personId, p.name]),
+		[[outside, "Outside Required"]],
+		"a required person outside the ministry is listed by name",
+	);
+	const retire = async (programId: string, who = 0) =>
+		run(
+			trainingWriter.retireProgram,
+			{ requestKey: key(), expectedRevision: await rev("training_program", programId), input: { programId } },
+			who,
+		);
+	refused(await retire(course.id), "occupied");
+	ok(await run(trainingWriter.attestCompletion, await attestation(course.id, outside)));
+	await saveRoster(course.id, []);
+	refused(await retire(course.id), "occupied");
+
+	const unused = await program("Unused Course", { teamId: team.id });
+	ok(
+		await run(trainingWriter.correctProgram, {
+			requestKey: key(),
+			expectedRevision: await rev("training_program", unused.id),
+			input: { programId: unused.id, name: "Unused Course v2", required: true, reason: "Renamed" },
+		}),
+	);
+	refused(await retire(unused.id, 1), "access_denied");
+	const retired = ok(await retire(unused.id));
+	assert.deepEqual([retired.outcome, retired.program.archived], ["changed", true]);
+	assert.equal(ok(await retire(unused.id)).outcome, "noop", "retiring again changes nothing");
+	assert.ok(!(await matrixOf()).some((p) => p.id === unused.id), "the matrix leaves it out");
+	assert.equal(
+		ok(await trainingReader.listTraining(db, await viewer(), { teamId: team.id })).programs.find(
+			(p) => p.id === unused.id,
+		)?.archived,
+		true,
+	);
+
+	const [owner] = (
+		await admin.execute<{ name: string }>(sql`SELECT display_name AS name FROM seat_identity(${actors[0]!.id}::uuid)`)
+	).rows;
+	const changes = ok(await trainingReader.readAssignmentHistory(db, await viewer(), { teamId: team.id })).changes;
+	const mine = changes.filter((c) => c.programName === "Unused Course v2");
+	assert.deepEqual(
+		mine.map((c) => [c.kind, c.actorName]),
+		[
+			["retired", owner!.name],
+			["corrected", owner!.name],
+			["added", owner!.name],
+		],
+		"its earlier events and the retirement stay in the ministry's training history",
+	);
+	assert.ok(changes.some((c) => c.kind === "required_list" && c.programName === "Course In Use"));
+
+	ok(await leads(team.id, memberPerson));
+	const theirs = await program("Leader Unused Course", { teamId: team.id });
+	const churchwide = await program("Churchwide Unused Course");
+	assert.equal(ok(await retire(theirs.id, 1)).outcome, "changed", "the ministry's leader retires its own program");
+	refused(await retire(churchwide.id, 1), "access_denied");
+});
+
 test("AC:TARGET-PPL-021 the person page lists each current ministry's training with its status, and nothing for someone on no ministry", async () => {
 	const greeters = await makeTeam("Greeters for the person page");
 	const elsewhere = await makeTeam("A ministry they are not on");

@@ -13,11 +13,13 @@ import {
 	type Drafter,
 } from "../../../packages/domain/src/intelligence/index.ts";
 import { insightsOf } from "../../../packages/domain/src/intelligence/assessment.ts";
+import { lensesOf } from "../../../packages/domain/src/intelligence/views.ts";
 import {
 	scriptedAssessmentDrafter,
 	scriptedDraft,
 	scriptedLanguageJudge,
 } from "../../../packages/evry-scripted/src/scripted-assessment.ts";
+import { draft as viewDraft, facts as viewFacts } from "./views-fixture.mjs";
 
 const root = new URL("../../../", import.meta.url);
 const fact = (key: string, value: c.FactEntry["value"], status: string | null = null): c.FactEntry => ({
@@ -280,4 +282,137 @@ test("the scripted judge grades plain, warm and useful wording and lists hype an
 		{ rule: "pressure", quote: "act now" },
 	]);
 	assert.equal(c.languagePasses(bad), false);
+});
+
+const plant = (committedAdults: Record<string, unknown> = {}) =>
+	c.plantFacts.parse({
+		...viewFacts,
+		committedAdults: { ...viewFacts.committedAdults, ...committedAdults },
+		firstService: { path: "launch_sunday", status: "unknown", heldOn: null },
+	});
+const shortOf12 = plant({ status: "not_met", known: 12, exact: 12 });
+const unknown29 = plant({
+	status: "unknown",
+	known: 29,
+	exact: null,
+	needsClassifying: [{ id: "00000000-0000-4000-8000-000000000009", name: "Lee" }],
+});
+const modelInput = (f: c.PlantFacts, phase: number): c.ModelInput => ({
+	phase,
+	asOf: f.asOf,
+	today: f.today,
+	rubric: "v1",
+	facts: c.factCatalog(f, phase),
+	passages: [],
+});
+const otherPhases = (phase: number, labels: string[]) =>
+	labels.flatMap((l) => [...l.matchAll(/Phase ([0-9])/g)].filter((m) => Number(m[1]) !== phase).map(() => l));
+
+test("past Phase 1 the facts hold no Phase 1 committed-adult target and no label names another phase; the counts stay citable", () => {
+	for (const phase of [2, 3, 4, 6]) {
+		const catalog = c.factCatalog(shortOf12, phase);
+		const keys = catalog.map((f) => f.key);
+		assert.ok(!keys.includes("committedAdults.target"), `Phase ${phase}`);
+		assert.deepEqual(
+			otherPhases(
+				phase,
+				catalog.map((f) => f.label),
+			),
+			[],
+			`Phase ${phase}`,
+		);
+		assert.deepEqual(
+			catalog.filter((f) => f.key.startsWith("committedAdults.")).map((f) => [f.key, f.label, f.value]),
+			[
+				["committedAdults.status", "Committed-adult status", "not_met"],
+				["committedAdults.count", "Committed adults", 12],
+				["committedAdults.atLeast", "Committed adults known so far", 12],
+				["committedAdults.needsClassifying", "People who need an adult or child classification", 0],
+			],
+			`Phase ${phase}`,
+		);
+		assert.ok(!catalog.some((f) => f.value === c.ADULT_TARGET && f.key.startsWith("committedAdults.")));
+	}
+	assert.equal(
+		c.factCatalog(shortOf12, 5).find((f) => f.key === "firstService.status")?.label,
+		"First service held (Phase 5 criterion)",
+		"Phase 5 names its own criterion",
+	);
+	assert.equal(c.factCatalog(shortOf12, 4).find((f) => f.key === "firstService.status")?.label, "First service held");
+});
+
+test("Phase 0 and Phase 1 facts keep the Phase 1 target of 30 and every label as before", () => {
+	const one = c.factCatalog(shortOf12, 1);
+	assert.deepEqual(c.factCatalog(shortOf12, 0), one);
+	assert.deepEqual(
+		one.filter((f) => /Phase/.test(f.label)).map((f) => [f.key, f.label, f.value, f.status]),
+		[
+			["committedAdults.status", "Committed adults (Phase 1 criterion)", "not_met", "not_met"],
+			["committedAdults.target", "Phase 1 committed-adult target", 30, null],
+			["firstService.status", "First service held (Phase 5 criterion)", "unknown", "unknown"],
+		],
+	);
+	const four = new Map(c.factCatalog(shortOf12, 4).map((f) => [f.key, f]));
+	assert.deepEqual(
+		one.filter((f) => JSON.stringify(four.get(f.key)) !== JSON.stringify(f)).map((f) => f.key),
+		["committedAdults.status", "committedAdults.target", "firstService.status"],
+		"Phase 4 differs from Phase 1 only in the phase-named facts",
+	);
+});
+
+test("past Phase 1 the committed-adult lens is still measured and an Unknown count is still never stated as known", () => {
+	const lens = (f: c.PlantFacts) => lensesOf(4, f, viewDraft as never).find((l) => l.key === "critical_mass")!;
+	assert.equal(lens(shortOf12).quality, "measured");
+	assert.equal(lens(plant({ status: "unknown", known: 0, exact: null })).quality, "measured");
+	const input4 = modelInput(unknown29, 4);
+	const said = (body: string, citations: string[]) =>
+		checkDraft(
+			{
+				...draft(body, citations),
+				summary: "This looks at your launch progress in Phase 4.",
+				supporting: [
+					point("2 of 8 ministry responsibilities have someone in them.", ["coverage.filled", "coverage.slots"]),
+					point("Your last Vision meeting was 4 days ago.", ["vision.daysSince"]),
+				],
+			},
+			input4,
+		).map((v) => v.rule);
+	assert.ok(said("You have 29 committed adults.", ["committedAdults.atLeast"]).includes("unknown_as_known"));
+	assert.ok(said("You have 29 committed adults.", ["committedAdults.count"]).includes("invented_number"));
+	assert.deepEqual(said("You have at least 29 committed adults.", ["committedAdults.atLeast"]), []);
+	const target = said("The target is 30 committed adults.", ["committedAdults.target"]);
+	assert.ok(target.includes("invented_citation") && target.includes("invented_number"), target.join());
+});
+
+test("the scripted drafter past Phase 1 writes the committed-adult count with no target, and its draft passes every check", () => {
+	for (const f of [shortOf12, plant(), unknown29]) {
+		const input4 = modelInput(f, 4);
+		const d = scriptedDraft(input4);
+		const points = [d.focus, ...d.supporting, ...d.positives];
+		assert.deepEqual(checkDraft(d, input4), [], JSON.stringify(d));
+		assert.ok(!points.some((p) => p.citations.includes("committedAdults.target")));
+		assert.doesNotMatch([d.summary, ...points.flatMap((p) => [p.title, p.body])].join(" "), /target/i);
+		assert.doesNotMatch(d.summary, /Phase [0-35-9]/);
+	}
+	const adults = [scriptedDraft(modelInput(shortOf12, 4))].flatMap((d) => [d.focus, ...d.supporting, ...d.positives]);
+	assert.ok(
+		adults.some(
+			(p) =>
+				p.body ===
+					"Your records show 12 committed adults. Recording each new commitment card keeps this count current." &&
+				p.citations.join() === "committedAdults.count",
+		),
+	);
+});
+
+test("the scripted drafter at Phase 1 still measures the committed adults against the target of 30", () => {
+	const input1 = modelInput(shortOf12, 1);
+	const d = scriptedDraft(input1);
+	assert.deepEqual(checkDraft(d, input1), []);
+	assert.deepEqual(d.focus, {
+		title: "Keep growing the committed core",
+		body: "Your records show 12 committed adults, and the committed-adult target is 30. You might look at who has been coming to Vision meetings and is close to committing.",
+		urgency: "watch",
+		citations: ["committedAdults.count", "committedAdults.target", "committedAdults.status"],
+	});
 });

@@ -138,6 +138,18 @@ test("a resend card shows the new email's delivery and says Sent again only once
 	]);
 });
 
+test("a resend review the Owner approves reads New link, and nothing on it says the invitation was sent", () => {
+	const pending = resend(undefined);
+	for (const card of [
+		{ ...pending, status: "pending", outcome: null, approvedAt: null },
+		{ ...pending, status: "approved", outcome: null, executing: true },
+	] as const) {
+		const lines = shownChanges(card).map((x) => `${fieldLabel(x.field)}: ${valueText(x.field, x.after)}`);
+		assert.deepEqual(lines, ["Invitation: New link"]);
+		assert.equal(JSON.stringify([...lines, ...shownNotes(card)]).includes("Sent again"), false);
+	}
+});
+
 test("paused mail keeps the delayed card text, and a card without delivery reads as before", () => {
 	const paused = invite(sending, { mailDelayed: true });
 	assert.equal(invitationEmail(paused, zone), null);

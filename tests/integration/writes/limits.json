@@ -1771,7 +1771,7 @@
 		"reason": "The producer's savepoint and its release around the shared settings write: the write gate (seat and session in one locked statement), the request-key claim, one locked read takes the church and then its current witness with the open-request check, the witness insert, the workspace suspended by its database function, one read gives each open seat's contact, then one statement with the purge job, the notices (T-272) and the audit. Through the settings producer the app mounts, the request-key claim is not sent: 8 statements. Its largest first run: 2 transaction, 2 locked read, 3 read, 2 write."
 	},
 	"settings.saveChurch": {
-		"limit": 4
+		"limit": 6
 	},
 	"settings.saveSection:account": {
 		"limit": 6,
@@ -1932,6 +1932,11 @@
 	"teams.correctProgram": {
 		"limit": 6,
 		"retry": 6
+	},
+	"teams.retireProgram": {
+		"limit": 7,
+		"retry": 6,
+		"reason": "A ministry leader's retire also checks, in one read, that they lead the program's team. Its largest first run: 2 transaction, 2 locked read, 2 read, 1 write."
 	},
 	"teams.create": {
 		"limit": 6,

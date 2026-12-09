@@ -395,7 +395,7 @@ async function correctsOneMark(w: World) {
 				...(await w.shown("meetings.linkedTaskProgress", { meetingId: first }, ["open"])),
 			],
 			before: [
-				["Attendance summary", "2", "0", "1"],
+				["Vision Meeting #1", "2", "0", "1"],
 				["Meeting report", "3", "1", "1", "1"],
 				["Vision Meeting #1", "2", "1", "0"],
 				["Vision Meeting #2", "3", "1", "1"],
@@ -405,7 +405,7 @@ async function correctsOneMark(w: World) {
 				["Meeting tasks", "2"],
 			],
 			after: [
-				["Attendance summary", "1", "1", "0"],
+				["Vision Meeting #1", "1", "1", "0"],
 				["Meeting report", "3", "2", "0", "2"],
 				["Vision Meeting #1", "1", "0", "0"],
 				["Vision Meeting #2", "3", "2", "0"],

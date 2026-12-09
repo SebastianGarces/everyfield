@@ -426,9 +426,9 @@ export function createInvitationService(config: InvitationConfig) {
 				const [changedInvitation] = await tx
 					.update(t.invitation)
 					.set({ token_hash: linkProofDigest(proof), resent_at: sql`clock_timestamp()`, revision: after })
-					.where(eq(t.invitation.id, i.id))
+					.where(and(eq(t.invitation.id, i.id), sql`NOT ${config.addressBlocked(i.recipient_email)}`))
 					.returning();
-				if (!changedInvitation) d.deny("invitation_unavailable");
+				if (!changedInvitation) d.deny("address_blocked");
 				updated = changedInvitation;
 				await mail(tx, updated, cmd, proof);
 			} else

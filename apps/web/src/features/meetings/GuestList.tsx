@@ -60,7 +60,7 @@ import {
 	CARD_RESPONSES,
 	problemText,
 	RSVP_LABEL,
-	RSVP_SOURCE_LABEL,
+	rsvpSourceText,
 	REPLY_LABEL,
 	REPLY_TONE,
 	replyOf,
@@ -190,7 +190,7 @@ export function GuestList({
 		write({
 			what: `The RSVP for ${guest.person.displayName}`,
 			done: "changed",
-			changes: [{ kind: "guest", guest: { ...guest, rsvp, rsvpSource: "admin" } }],
+			changes: [{ kind: "guest", guest: { ...guest, rsvp, rsvpSource: "admin", rsvpBy: null, rsvpAt: null } }],
 			send: (key) =>
 				correctRsvp(key, guest.revision, meeting.id, guest.person.personId, rsvp === "pending" ? null : rsvp),
 			ok: (v) => {
@@ -383,7 +383,7 @@ export function GuestList({
 						{REPLY_LABEL[replyOf(g)]}
 					</StatusBadge>
 					{g.rsvpSource && g.rsvp !== "pending" ? (
-						<span className="text-xs text-text-3">{RSVP_SOURCE_LABEL[g.rsvpSource]}</span>
+						<span className="text-xs text-text-3">{rsvpSourceText(g, meeting.zone)}</span>
 					) : null}
 				</div>
 			),
@@ -703,6 +703,7 @@ function pendingGuest(person: PickedPerson | null, name: string, key = crypto.ra
 		inviter: null,
 		rsvp: "pending",
 		rsvpSource: null,
+		rsvpBy: null,
 		rsvpAt: null,
 		presence: "absent",
 		hasCard: false,
