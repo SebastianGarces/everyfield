@@ -17,6 +17,7 @@ const runtime = createDatabase({ connectionString: input.runtimeUrl, max: 2 });
 const authDb = createDatabase({ connectionString: input.authUrl, max: 2 });
 let address = 0;
 const identity = createIdentityService({
+	signup: "open",
 	db: runtime,
 	authDb,
 	admissionDb: runtime,

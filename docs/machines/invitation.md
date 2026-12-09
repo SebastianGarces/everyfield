@@ -28,7 +28,7 @@ finds a write of the column that does not carry the machine's guard.
 ```mermaid
 stateDiagram-v2
   [*] --> pending: seats.invite when seat / residency.invite when residency / associations.invite when relationship
-  pending --> revoked: seats.revokeInvitation when seatOrResidency and withinThirtyDays / associations.revokeInvitation when relationship and withinThirtyDays / pipeline.removePerson sweep when residency
+  pending --> revoked: seats.revokeInvitation when seatOrResidency and withinThirtyDays / associations.revokeInvitation when relationship and withinThirtyDays / seats.invite sweep when seat and withinThirtyDays / pipeline.removePerson sweep when residency
   pending --> accepted: seats.acceptInvitation when seat and withinThirtyDays / residency.respondInvitation when residency and withinThirtyDays / associations.acceptInvitation when relationship and withinThirtyDays / associations.respondInvitation when relationship and withinThirtyDays
   pending --> declined: residency.respondInvitation when residency and withinThirtyDays / associations.respondInvitation when relationship and withinThirtyDays / associations.declineInvitation when relationship and withinThirtyDays
   pending --> expired: seats.invite sweep when workspace, unless withinThirtyDays / residency.invite sweep when organization, unless withinThirtyDays / associations.invite sweep when relationship, unless withinThirtyDays
@@ -285,31 +285,46 @@ stateDiagram-v2
 
 | Subject | Event | From | Not moved to |
 |---|---|---|---|
-| `seat` | `seats.invite` | pending | expired |
+| `seat` | `seats.invite` | accepted | revoked |
 | `seat` | `seats.invite` | accepted | expired |
+| `seat` | `seats.invite` | expired | revoked |
 | `seat` | `seats.invite` | expired | expired |
+| `seat` | `seats.invite` | revoked | revoked |
 | `seat` | `seats.invite` | revoked | expired |
+| `staleSeat` | `seats.invite` | accepted | revoked |
 | `staleSeat` | `seats.invite` | accepted | expired |
+| `staleSeat` | `seats.invite` | expired | revoked |
 | `staleSeat` | `seats.invite` | expired | expired |
+| `staleSeat` | `seats.invite` | revoked | revoked |
 | `staleSeat` | `seats.invite` | revoked | expired |
-| `organizationSeat` | `seats.invite` | pending | expired |
+| `organizationSeat` | `seats.invite` | accepted | revoked |
 | `organizationSeat` | `seats.invite` | accepted | expired |
+| `organizationSeat` | `seats.invite` | expired | revoked |
 | `organizationSeat` | `seats.invite` | expired | expired |
+| `organizationSeat` | `seats.invite` | revoked | revoked |
 | `organizationSeat` | `seats.invite` | revoked | expired |
 | `organizationSeat` | `residency.invite` | pending | expired |
 | `organizationSeat` | `residency.invite` | accepted | expired |
 | `organizationSeat` | `residency.invite` | expired | expired |
 | `organizationSeat` | `residency.invite` | revoked | expired |
+| `staleOrganizationSeat` | `seats.invite` | accepted | revoked |
 | `staleOrganizationSeat` | `seats.invite` | accepted | expired |
+| `staleOrganizationSeat` | `seats.invite` | expired | revoked |
 | `staleOrganizationSeat` | `seats.invite` | expired | expired |
+| `staleOrganizationSeat` | `seats.invite` | revoked | revoked |
 | `staleOrganizationSeat` | `seats.invite` | revoked | expired |
 | `staleOrganizationSeat` | `residency.invite` | accepted | expired |
 | `staleOrganizationSeat` | `residency.invite` | expired | expired |
 | `staleOrganizationSeat` | `residency.invite` | revoked | expired |
+| `residency` | `seats.invite` | pending | revoked |
 | `residency` | `seats.invite` | pending | expired |
+| `residency` | `seats.invite` | accepted | revoked |
 | `residency` | `seats.invite` | accepted | expired |
+| `residency` | `seats.invite` | declined | revoked |
 | `residency` | `seats.invite` | declined | expired |
+| `residency` | `seats.invite` | expired | revoked |
 | `residency` | `seats.invite` | expired | expired |
+| `residency` | `seats.invite` | revoked | revoked |
 | `residency` | `seats.invite` | revoked | expired |
 | `residency` | `residency.invite` | pending | expired |
 | `residency` | `residency.invite` | accepted | expired |
@@ -320,9 +335,13 @@ stateDiagram-v2
 | `residency` | `pipeline.removePerson` | declined | revoked |
 | `residency` | `pipeline.removePerson` | expired | revoked |
 | `residency` | `pipeline.removePerson` | revoked | revoked |
+| `staleResidency` | `seats.invite` | accepted | revoked |
 | `staleResidency` | `seats.invite` | accepted | expired |
+| `staleResidency` | `seats.invite` | declined | revoked |
 | `staleResidency` | `seats.invite` | declined | expired |
+| `staleResidency` | `seats.invite` | expired | revoked |
 | `staleResidency` | `seats.invite` | expired | expired |
+| `staleResidency` | `seats.invite` | revoked | revoked |
 | `staleResidency` | `seats.invite` | revoked | expired |
 | `staleResidency` | `residency.invite` | accepted | expired |
 | `staleResidency` | `residency.invite` | declined | expired |
@@ -332,28 +351,42 @@ stateDiagram-v2
 | `staleResidency` | `pipeline.removePerson` | declined | revoked |
 | `staleResidency` | `pipeline.removePerson` | expired | revoked |
 | `staleResidency` | `pipeline.removePerson` | revoked | revoked |
+| `plantRelationship` | `seats.invite` | pending | revoked |
 | `plantRelationship` | `seats.invite` | pending | expired |
+| `plantRelationship` | `seats.invite` | accepted | revoked |
 | `plantRelationship` | `seats.invite` | accepted | expired |
+| `plantRelationship` | `seats.invite` | declined | revoked |
 | `plantRelationship` | `seats.invite` | declined | expired |
+| `plantRelationship` | `seats.invite` | expired | revoked |
 | `plantRelationship` | `seats.invite` | expired | expired |
+| `plantRelationship` | `seats.invite` | revoked | revoked |
 | `plantRelationship` | `seats.invite` | revoked | expired |
 | `plantRelationship` | `associations.invite` | pending | expired |
 | `plantRelationship` | `associations.invite` | accepted | expired |
 | `plantRelationship` | `associations.invite` | declined | expired |
 | `plantRelationship` | `associations.invite` | expired | expired |
 | `plantRelationship` | `associations.invite` | revoked | expired |
+| `stalePlantRelationship` | `seats.invite` | accepted | revoked |
 | `stalePlantRelationship` | `seats.invite` | accepted | expired |
+| `stalePlantRelationship` | `seats.invite` | declined | revoked |
 | `stalePlantRelationship` | `seats.invite` | declined | expired |
+| `stalePlantRelationship` | `seats.invite` | expired | revoked |
 | `stalePlantRelationship` | `seats.invite` | expired | expired |
+| `stalePlantRelationship` | `seats.invite` | revoked | revoked |
 | `stalePlantRelationship` | `seats.invite` | revoked | expired |
 | `stalePlantRelationship` | `associations.invite` | accepted | expired |
 | `stalePlantRelationship` | `associations.invite` | declined | expired |
 | `stalePlantRelationship` | `associations.invite` | expired | expired |
 | `stalePlantRelationship` | `associations.invite` | revoked | expired |
+| `churchRelationship` | `seats.invite` | pending | revoked |
 | `churchRelationship` | `seats.invite` | pending | expired |
+| `churchRelationship` | `seats.invite` | accepted | revoked |
 | `churchRelationship` | `seats.invite` | accepted | expired |
+| `churchRelationship` | `seats.invite` | declined | revoked |
 | `churchRelationship` | `seats.invite` | declined | expired |
+| `churchRelationship` | `seats.invite` | expired | revoked |
 | `churchRelationship` | `seats.invite` | expired | expired |
+| `churchRelationship` | `seats.invite` | revoked | revoked |
 | `churchRelationship` | `seats.invite` | revoked | expired |
 | `churchRelationship` | `residency.invite` | pending | expired |
 | `churchRelationship` | `residency.invite` | accepted | expired |
@@ -365,9 +398,13 @@ stateDiagram-v2
 | `churchRelationship` | `associations.invite` | declined | expired |
 | `churchRelationship` | `associations.invite` | expired | expired |
 | `churchRelationship` | `associations.invite` | revoked | expired |
+| `staleChurchRelationship` | `seats.invite` | accepted | revoked |
 | `staleChurchRelationship` | `seats.invite` | accepted | expired |
+| `staleChurchRelationship` | `seats.invite` | declined | revoked |
 | `staleChurchRelationship` | `seats.invite` | declined | expired |
+| `staleChurchRelationship` | `seats.invite` | expired | revoked |
 | `staleChurchRelationship` | `seats.invite` | expired | expired |
+| `staleChurchRelationship` | `seats.invite` | revoked | revoked |
 | `staleChurchRelationship` | `seats.invite` | revoked | expired |
 | `staleChurchRelationship` | `residency.invite` | accepted | expired |
 | `staleChurchRelationship` | `residency.invite` | declined | expired |

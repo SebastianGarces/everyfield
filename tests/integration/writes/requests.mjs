@@ -45,6 +45,7 @@ try {
 
 	let ip = 0;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,
