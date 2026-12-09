@@ -505,7 +505,8 @@ test("a completed invitation card says its email is delayed, in its text and its
 		for (const over of [{ mailDelayed: undefined }, { outcome: null }, { outcome: "refused" }, { outcome: "failed" }]) {
 			const plain = { ...c, ...over };
 			assert.equal(delayedText(plain), null);
-			assert.deepEqual(shownChanges(plain), c.review.changes);
+			const unsent = c.review.changes.map((x) => (x.after === "sent_again" ? { ...x, after: "new_link" } : x));
+			assert.deepEqual(shownChanges(plain), unsent);
 			assert.deepEqual(shownNotes(plain), c.review.notes);
 		}
 	}

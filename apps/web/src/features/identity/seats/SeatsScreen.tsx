@@ -34,8 +34,8 @@ import {
 } from "@everyfield/ui/controls";
 import { avatarRoute } from "@everyfield/contracts/settings";
 import { Avatar, StatusBadge, Tag } from "@everyfield/ui/display";
-import { Icon, subscribeMinute } from "@everyfield/ui/foundations";
-import { useCallback, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Icon, useEveryMinute } from "@everyfield/ui/foundations";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { NotAvailable } from "../../access/AccessStates";
 import { Refusal, useIntent } from "../../../components/intent.ts";
 import { armLeaveHold, leaveHoldMark, useLeaveRequest } from "../../../components/save/leave.ts";
@@ -91,14 +91,6 @@ const sending = (invitation: z.infer<typeof invitationSentResult>["invitation"])
 	delivery: invitationDelivery.parse({ state: "sending", since: new Date().toISOString() }),
 });
 
-const unchanged = () => 0;
-const noSubscribe = () => () => {};
-
-function useDeliveryRefresh(on: boolean, refresh: () => Promise<void>) {
-	const subscribe = useCallback(() => subscribeMinute(() => void refresh()), [refresh]);
-	useSyncExternalStore(on ? subscribe : noSubscribe, unchanged, unchanged);
-}
-
 class SeatRefusal extends Refusal {
 	constructor(
 		code: string,
@@ -118,7 +110,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 	const attempt = useRef(0);
 	const frameSeat = useOwnSeatChange();
 
-	const refreshDeliveries = useCallback(async () => {
+	useEveryMinute("data" in state && awaitingDelivery(state.data), async () => {
 		try {
 			const r = await readInvitations();
 			if (r.status !== "ok") return;
@@ -127,8 +119,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 		} catch {
 			return;
 		}
-	}, []);
-	useDeliveryRefresh("data" in state && awaitingDelivery(state.data), refreshDeliveries);
+	});
 
 	const reload = useCallback(async () => {
 		const mine = ++attempt.current;
