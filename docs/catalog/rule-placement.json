@@ -4335,6 +4335,11 @@
       "reason": "Coordinator 17:41 ruling: organization duplicate/merge/Unmerge belongs to S1 WP-015."
     },
     {
+      "requirement": "REQ-MUL-017",
+      "operation": "orgPeople.previewUnmerge",
+      "reason": "T-899: the organization person record reviews an Unmerge before it runs."
+    },
+    {
       "requirement": "REQ-MUL-002",
       "operation": "pipelineAccess.readPerson",
       "reason": "ADR-001 behavior operation introduced with this requirement."
@@ -5036,6 +5041,11 @@
     {
       "id": "orgPeople.unmerge",
       "reason": "Accepted ADR-001, owner rulings 2026-10-16/17; P2 contract reconciliation.",
+      "requirement": "REQ-MUL-017"
+    },
+    {
+      "id": "orgPeople.previewUnmerge",
+      "reason": "T-899: the organization person record reviews an Unmerge before it runs.",
       "requirement": "REQ-MUL-017"
     },
     {

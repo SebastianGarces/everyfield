@@ -345,7 +345,7 @@ async function snapshot() {
 			name: p.name,
 			email: p.email,
 			stage: p.stage.label,
-			history: p.history,
+			history: p.history.filter((h) => h.kind !== "merged" && h.kind !== "unmerged"),
 			conversations: p.conversations.map((c) => c.id),
 			notes: p.notes.map((n) => n.id),
 		})),
@@ -916,5 +916,174 @@ test("AC:ADR1-017 each suggested pair carries both people's stage and responsibl
 			{ id: samC, displayName: "Sam C.", stage: "Potential leader", responsible: null },
 			{ id: sam, displayName: "Sam Compare", stage: "Apprentice", responsible: "Ana" },
 		],
+	);
+});
+
+test("AC:ADR1-017 after leaving the merge screen, the kept record's history offers a reviewed Unmerge that restores both people, converges on a retry and refuses after an edit", async () => {
+	const board = ok(await readPipelineBoard(db, await authority(dana), {}));
+	const stage = (label: string) => board.stages.find((s) => s.label === label)!.id;
+	const add = async (displayName: string, at: string, responsibleSeatId: string | null) => {
+		const personId = randomUUID();
+		ok(
+			await pipelineWriter.addPerson(db, await authority(dana), {
+				personId,
+				displayName,
+				email: "riley.unmerge@example.test",
+				responsibleSeatId,
+				stageId: stage(at),
+			}),
+		);
+		return personId;
+	};
+	const riley = await add("Riley Stone", "Apprentice", anaSeat);
+	const rileyS = await add("Riley S.", "Potential leader", null);
+	const program = ok(await readProgram(db, await authority(dana), { programId: apprenticeship }));
+	const enrollmentId = randomUUID();
+	ok(
+		await programWriter.enroll(db, await authority(dana), {
+			enrollmentId,
+			programId: apprenticeship,
+			personId: rileyS,
+			cohort: "Fall 2026",
+			startedOn: "2026-10-01",
+			expectedEndOn: "2027-12-31",
+			stageId: program.published!.stages[0]!.id,
+			nextMeetingAt: null,
+		}),
+	);
+	const merge = async () => {
+		const review = ok(
+			await tx((t) => peopleMerge.getMergeReview(t, ctx(dana), { sourceId: rileyS, survivorId: riley })),
+		);
+		return ok(
+			await tx((t) =>
+				peopleMerge.mergePeople(t, ctx(dana), {
+					requestKey: randomUUID(),
+					input: {
+						sourceId: rileyS,
+						survivorId: riley,
+						reviewDigest: review.reviewDigest,
+						fieldChoices: { displayName: "survivor" },
+					},
+				}),
+			),
+		);
+	};
+	const preview = (mergeId: string, who = dana) => tx((t) => peopleUnmerge.previewUnmerge(t, ctx(who), { mergeId }));
+	const unmerge = (request: { requestKey: string; expectedRevision: string; input: { mergeId: string } }) =>
+		tx((t) => peopleUnmerge.unmergePeople(t, ctx(dana), request));
+	const stored = async () => ({
+		people: await rows(sql`SELECT id,display_name,state,merged_into_person_id FROM person
+		 WHERE id IN (${riley},${rileyS}) ORDER BY display_name`),
+		enrollment: await rows(sql`SELECT person_id FROM development_enrollment WHERE id=${enrollmentId}`),
+		merges: await rows(sql`SELECT id,unmerged_at IS NOT NULL AS undone FROM person_merge WHERE survivor_id=${riley}
+		 ORDER BY merged_at`),
+	});
+	const pages = async () =>
+		(await Promise.all([riley, rileyS].map(record))).map((r) => ({
+			name: r.name,
+			stage: r.stage.label,
+			responsible: r.responsible?.name ?? null,
+			history: r.history.filter((h) => h.kind !== "merged" && h.kind !== "unmerged").map((h) => h.id),
+			conversations: r.conversations.map((c) => c.id),
+		}));
+	const mergeEntries = async () =>
+		(await record(riley)).history.filter((h) => h.kind === "merged" || h.kind === "unmerged");
+	const apart = { rows: await stored(), pages: await pages() };
+
+	const merged = await merge();
+	assert.deepEqual(await mergeEntries(), [
+		{
+			id: (await mergeEntries())[0]!.id,
+			kind: "merged",
+			on: today,
+			actor: "Dana",
+			mergeId: merged.mergeId,
+			merged: "Riley S.",
+			undone: false,
+		},
+	]);
+	assert.deepEqual(
+		ok(await readPipelinePersonRecord(db, await authority(ana), { personId: riley })).audience,
+		"responsible",
+	);
+	refusedWith(await preview(merged.mergeId, ana), "unavailable");
+	refusedWith(await readPipelinePersonRecord(db, await authority(dana), { personId: rileyS }), "unavailable");
+	assert.deepEqual(ok(await tx((t) => peopleMerge.mergedPersonDestination(t, ctx(dana), { personId: rileyS }))), {
+		personId: rileyS,
+		status: "merged",
+		destinationId: riley,
+		mergeId: merged.mergeId,
+	});
+
+	const review = ok(await preview(merged.mergeId));
+	assert.deepEqual([review.state, review.sourceId, review.survivorId, review.conflicts], ["merged", rileyS, riley, []]);
+	assert.deepEqual(
+		review.restores.find((r) => r.kind === "development_enrollment"),
+		{ kind: "development_enrollment", count: 1 },
+	);
+	const request = {
+		requestKey: randomUUID(),
+		expectedRevision: review.reviewRevision,
+		input: { mergeId: merged.mergeId },
+	};
+	const first = await unmerge(request);
+	assert.equal(ok<{ outcome: string }>(first).outcome, "changed");
+	assert.deepEqual(
+		{ rows: await stored(), pages: await pages() },
+		{
+			rows: { ...apart.rows, merges: [{ id: merged.mergeId, undone: true }] },
+			pages: apart.pages,
+		},
+	);
+	assert.deepEqual(await unmerge(request), first);
+	const again = ok<{ outcome: string }>(
+		await unmerge({ ...request, requestKey: randomUUID(), expectedRevision: (await record(riley)).revision }),
+	);
+	assert.equal(again.outcome, "noop");
+	assert.deepEqual(
+		(await mergeEntries()).map((h) => (h.kind === "merged" ? [h.kind, h.merged, h.undone] : [h.kind, h.merged])),
+		[
+			["unmerged", "Riley S."],
+			["merged", "Riley S.", true],
+		],
+	);
+	assert.equal(ok(await preview(merged.mergeId)).state, "unmerged");
+
+	const second = await merge();
+	const kept = await record(riley);
+	ok(
+		await pipelineWriter.editPerson(db, await authority(dana), {
+			personId: riley,
+			expectedRevision: kept.revision,
+			displayName: "Riley Stone",
+			email: "riley.stone@example.test",
+			responsibleSeatId: anaSeat,
+		}),
+	);
+	const edited = await stored();
+	const blocked = ok(await preview(second.mergeId));
+	assert.deepEqual([blocked.state, blocked.conflicts], ["merged", ["survivor_changed"]]);
+	refusedWith(
+		await unmerge({
+			requestKey: randomUUID(),
+			expectedRevision: blocked.reviewRevision,
+			input: { mergeId: second.mergeId },
+		}),
+		"inverse_conflict",
+	);
+	assert.deepEqual(await stored(), edited);
+	assert.deepEqual(edited.enrollment, [{ person_id: riley }]);
+	assert.deepEqual(
+		(await mergeEntries()).find((h) => h.kind === "merged" && h.mergeId === second.mergeId),
+		{
+			id: (await mergeEntries())[0]!.id,
+			kind: "merged",
+			on: today,
+			actor: "Dana",
+			mergeId: second.mergeId,
+			merged: "Riley S.",
+			undone: false,
+		},
 	);
 });
