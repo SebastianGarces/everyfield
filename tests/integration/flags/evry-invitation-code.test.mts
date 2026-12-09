@@ -252,7 +252,14 @@ test("the Invitations card's page carries each pending seat invitation's code, r
 });
 
 test("a row loses its code once its invitation is revoked, used, expired, replaced or has no code", async () => {
-	const [revoked, used, expired, replaced, codeless, kept] = Array.from({ length: 6 }, address);
+	const [revoked, used, expired, replaced, codeless, kept] = [
+		address(),
+		address(),
+		address(),
+		address(),
+		address(),
+		address(),
+	];
 	const invited = new Map<string, Proposal>();
 	for (const email of [revoked, used, expired, replaced, codeless, kept])
 		invited.set(email, await run(`invite ${email} as a Member`));
