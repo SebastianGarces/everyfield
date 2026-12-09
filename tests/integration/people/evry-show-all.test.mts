@@ -9,6 +9,7 @@ import { PeopleReadContext, peopleReader } from "../../../packages/domain/src/pe
 import { listPeopleRequest } from "../../../packages/contracts/src/people/index.ts";
 import { evryActor } from "../../../packages/evry/src/context/actor.ts";
 import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
+import type { SourceResult } from "../../../packages/evry/src/catalog/types.ts";
 import { listPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import { cardView } from "../../../apps/web/src/features/evry/conversation/resultView.ts";
 import * as peopleList from "../../../apps/web/src/features/people/model.ts";
@@ -56,7 +57,7 @@ test("INV-counts: Evry's people card links to a People list with the same filter
 	] as const;
 	for (const [filters, total] of cases) {
 		const input = listPeople.input.parse({ ...filters, limit: 1 });
-		const read = await invokeRead(db as never, evryActor(owner), listPeople, input);
+		const read: SourceResult = await invokeRead(db as never, evryActor(owner), listPeople, input);
 		assert.equal(read.total, total, JSON.stringify(filters));
 		const link = cardView("people.listPeople", read as never, null, input).showAll;
 		assert.ok(link, JSON.stringify(filters));
@@ -65,7 +66,7 @@ test("INV-counts: Evry's people card links to a People list with the same filter
 	}
 
 	const input = listPeople.input.parse({ stages: ["prospect"], limit: 24 });
-	const prospects = await invokeRead(db as never, evryActor(owner), listPeople, input);
+	const prospects: SourceResult = await invokeRead(db as never, evryActor(owner), listPeople, input);
 	const card = cardView("people.listPeople", prospects as never, null, input);
 	assert.deepEqual(
 		[card.summary, card.whole, card.showAll],
