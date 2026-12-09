@@ -1,4 +1,4 @@
-import { dayText } from "@everyfield/contracts/common";
+import { churchTime, dayText } from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/teams";
 import {
 	Baby01Icon,
@@ -112,17 +112,8 @@ export function people(members: readonly Member[]): Person[] {
 	return [...byId.values()];
 }
 
-export function stampText(at: string): string {
-	const date = new Date(at);
-	return Number.isNaN(date.valueOf())
-		? at
-		: date.toLocaleString("en-US", {
-				month: "short",
-				day: "numeric",
-				year: "numeric",
-				hour: "numeric",
-				minute: "2-digit",
-			});
+export function stampText(at: string, zone: string, thisYear?: number): string {
+	return Number.isNaN(new Date(at).valueOf()) ? at : churchTime(at, zone, thisYear);
 }
 
 export function problemText(code: string): string {

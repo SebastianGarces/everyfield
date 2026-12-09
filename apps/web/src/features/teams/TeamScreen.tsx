@@ -1,5 +1,5 @@
 "use client";
-import { counted, dayText, lost } from "@everyfield/contracts/common";
+import { churchDay, counted, dayText, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import {
@@ -42,7 +42,7 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
-import { cn, Icon } from "@everyfield/ui/foundations";
+import { cn, Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { localToday } from "../../components/clock.ts";
@@ -101,6 +101,7 @@ import { ResponsibilitiesPanel } from "./responsibilities/Responsibilities.tsx";
 import type { TeamView } from "./server.ts";
 import { loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { useChurchZone } from "../../components/church-zone.ts";
 
 type Picked = NonNullable<PersonForm["person"]>;
 const onlyOpenRole = (open: readonly { id: string }[]) => {
@@ -1115,6 +1116,13 @@ function HistoryCard({ teamId, revision }: { teamId: string; revision: string })
 	);
 }
 
+function Stamp({ at }: { at: string }) {
+	const zone = useChurchZone();
+	const now = useViewerNow();
+	const thisYear = now === null ? undefined : Number(churchDay(new Date(now), zone).slice(0, 4));
+	return <time dateTime={at}>{stampText(at, zone, thisYear)}</time>;
+}
+
 function TrainingChanges({ changes }: { changes: TeamPast["changes"] }) {
 	return (
 		<Card as="section" aria-labelledby="training-changes-title">
@@ -1135,7 +1143,7 @@ function TrainingChanges({ changes }: { changes: TeamPast["changes"] }) {
 								{e.programName ? <span className="text-text-2"> · {e.programName}</span> : null}
 							</span>
 							<span className="text-sm text-text-3">
-								<time dateTime={e.occurredAt}>{stampText(e.occurredAt)}</time>
+								<Stamp at={e.occurredAt} />
 								{e.actorName ? ` · ${e.actorName}` : null}
 							</span>
 						</p>
@@ -1199,7 +1207,7 @@ function HistoryList({ state }: { state: Outcome<TeamPast> | ReadFailure | null 
 							<p className="flex flex-wrap items-baseline justify-between gap-2">
 								<span className="font-medium text-ink">{historyTitle(e)}</span>
 								<span className="text-sm text-text-3">
-									<time dateTime={e.occurredAt}>{stampText(e.occurredAt)}</time>
+									<Stamp at={e.occurredAt} />
 									{e.actorName ? ` · ${e.actorName}` : null}
 								</span>
 							</p>

@@ -7,6 +7,7 @@ import {
 	iconKey,
 	planTeamEdit,
 	shownValue,
+	stampText,
 } from "../../../apps/web/src/features/teams/model.ts";
 import { apply } from "../../../apps/web/src/features/teams/page-state.ts";
 
@@ -104,4 +105,10 @@ test("BUG-PR551 (people/peo-43): a ministry's chosen icon reaches its chart node
 	const edited = apply(view, { kind: "team", patch: { icon: "tools" } });
 	assert.equal(iconKey(edited.nodes[0]), "tools");
 	assert.deepEqual(edited.nodes[1], other);
+});
+
+test("INV-history-church-time: History and Training changes times read in the church's zone, not the viewer's", () => {
+	assert.equal(stampText("2026-12-09T12:44:00.000Z", "America/Chicago", 2026), "Wed Dec 9 · 6:44 AM CT");
+	assert.equal(stampText("2025-07-01T12:44:00.000Z", "America/Chicago", 2026), "Tue Jul 1, 2025 · 7:44 AM CT");
+	assert.equal(stampText("not a time", "America/Chicago"), "not a time");
 });
