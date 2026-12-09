@@ -32,7 +32,7 @@ import {
 	UserIcon,
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
-import { Button, IntentLink } from "@everyfield/ui/controls";
+import { Button, buttonVariants, IntentLink } from "@everyfield/ui/controls";
 import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import { Avatar, StageChip, Tag } from "@everyfield/ui/display";
 import { useState } from "react";
@@ -100,17 +100,24 @@ const FIRST_ROWS = 6;
 
 export function ResultCard({
 	operation,
+	input,
 	result,
 	originalTotal,
 	photos,
 }: {
 	operation: string;
+	input?: unknown;
 	result: SourceResult;
 	originalTotal: number | null;
 	photos: Readonly<Record<string, AppAssetPath>>;
 }) {
 	const [all, setAll] = useState(false);
-	const { title, summary, icon, lead, rows, facts, links } = cardView(operation, result, originalTotal);
+	const { title, summary, icon, lead, rows, facts, links, whole, showAll } = cardView(
+		operation,
+		result,
+		originalTotal,
+		input,
+	);
 	const shown = rows.length;
 	const rowClass = "flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-ink";
 
@@ -217,11 +224,18 @@ export function ResultCard({
 					})}
 				</ul>
 			) : null}
-			{shown > FIRST_ROWS && !all ? (
-				<div className="px-2 pb-2">
-					<Button size="sm" variant="ghost" onClick={() => setAll(true)}>
-						Show all {shown}
-					</Button>
+			{(shown > FIRST_ROWS && !all) || showAll ? (
+				<div className="flex flex-wrap items-center gap-2 px-2 pb-2">
+					{shown > FIRST_ROWS && !all ? (
+						<Button size="sm" variant="ghost" onClick={() => setAll(true)}>
+							{whole ? "Show all" : "Show these"} {shown}
+						</Button>
+					) : null}
+					{showAll ? (
+						<IntentLink href={showAll.href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+							{showAll.label}
+						</IntentLink>
+					) : null}
 				</div>
 			) : null}
 			{facts.length ? (
