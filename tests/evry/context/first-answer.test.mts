@@ -42,7 +42,7 @@ test("Only a Member of a church plant gets the rule for what a Member can do, an
 	for (const role of ["owner", "admin", "member"] as const) assert.ok(!church(role).includes(DISCOVERY_START), role);
 });
 
-const published = new Set(
+const published = new Set<string>(
 	(seed.articles as { slug: string; status: string; church_id: string | null }[])
 		.filter((a) => a.status === "published" && a.church_id === null)
 		.map((a) => articlePath(a.slug)),

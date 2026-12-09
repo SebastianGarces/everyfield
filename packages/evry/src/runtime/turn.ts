@@ -10,6 +10,7 @@ import { sameContext, type EvryActor } from "../context/actor.ts";
 import { resolveLeadsTeam, resolveSelf } from "../context/self.ts";
 import { resolveResidency } from "../context/residency.ts";
 import { resolveEmptyChurch } from "../context/empty-church.ts";
+import { discoveryStartHere, memberWelcome } from "../context/first-answer.ts";
 import { resolveLaunchTeamGoal } from "../context/launch-goal.ts";
 import {
 	BOUNDARY_TEXT,
@@ -190,6 +191,14 @@ async function run(
 				classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor, leads) : BOUNDARY_TEXT[classified.kind];
 			const pointer = classified.kind === "pastoral_boundary" ? await stepPointer(db, actor, request) : null;
 			if (pointer) text = `${text} ${pointer}`;
+			const start =
+				classified.kind === "pastoral_boundary"
+					? null
+					: await traced("start here", () => discoveryStartHere(db, actor, deps.native ?? null));
+			if (start) text = `${text}\n\n${start}`;
+			const welcome =
+				classified.kind === "capabilities" ? await traced("member welcome", () => memberWelcome(db, actor)) : null;
+			if (welcome) text = `${welcome}\n\n${text}`;
 			await save("assistant_text", { text });
 			return await finish();
 		}
