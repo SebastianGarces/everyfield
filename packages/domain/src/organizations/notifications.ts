@@ -34,8 +34,12 @@ const holds = (occurrence: SQLWrapper) =>
 
 const planRow = z.object({
 	organization: z.string(),
+	organization_id: z.uuid(),
+	organization_kind: z.enum(["sending_church", "sending_network"]),
+	plant: z.string(),
 	holds: z.boolean(),
 	recipients: z.array(z.uuid()),
+	overseers: z.array(z.uuid()),
 });
 function milestoneNotice(occurrence: Milestone, organization: string) {
 	const name = organization.slice(0, 400);
@@ -46,28 +50,51 @@ function milestoneNotice(occurrence: Milestone, organization: string) {
 	}[occurrence];
 }
 
+const overseen = (organization: string, plant: string) => {
+	const church = plant.slice(0, 200);
+	return {
+		title: `Sharing changed: ${church}`,
+		text: `The church plant ${church} changed what it shares with ${organization.slice(0, 200)}.`,
+	};
+};
+
 export async function planMilestoneNotice(
 	db: Reader,
 	plantId: string,
 	input: { affiliationId: string; occurrence: Milestone; revision: string },
 ) {
-	const r = await db.execute(sql`SELECT o.name AS organization, ${holds(sql`${input.occurrence}::text`)} AS holds,
+	const r = await db.execute(sql`SELECT o.name AS organization, o.id AS organization_id, o.kind AS organization_kind,
+			p.name AS plant, ${holds(sql`${input.occurrence}::text`)} AS holds,
 			ARRAY(SELECT DISTINCT s.account_id FROM seat s WHERE s.plant_id = a.plant_id AND s.role IN ('owner', 'admin')
-				AND ${seatHeld("s")} ORDER BY 1) AS recipients
-		FROM affiliation a JOIN organization o ON o.id = a.organization_id
+				AND ${seatHeld("s")} ORDER BY 1) AS recipients,
+			ARRAY(SELECT DISTINCT s.account_id FROM seat s WHERE ${input.occurrence}::text = 'sharing'
+				AND s.organization_id = a.organization_id AND s.role IN ('owner', 'admin') AND ${seatHeld("s")} ORDER BY 1) AS overseers
+		FROM affiliation a JOIN organization o ON o.id = a.organization_id JOIN plant p ON p.id = a.plant_id
 		WHERE a.id = ${sql.param(input.affiliationId)}::uuid AND a.plant_id = ${sql.param(plantId)}::uuid
 			AND a.revision >= ${sql.param(input.revision)}::bigint`);
 	if (!r.rows[0]) return null;
 	const row = planRow.parse(r.rows[0]);
-	return { holds: row.holds, recipients: row.recipients, ...milestoneNotice(input.occurrence, row.organization) };
+	return {
+		holds: row.holds,
+		recipients: row.recipients,
+		...milestoneNotice(input.occurrence, row.organization),
+		organization: {
+			id: row.organization_id,
+			kind: row.organization_kind,
+			recipients: row.overseers,
+			...overseen(row.organization, row.plant),
+		},
+	};
 }
 
 export function relationshipMailGrants(input: SQLWrapper): SQLWrapper {
 	return sql`SELECT i.id FROM ${input}
 		JOIN notice n ON n.id=i.notice AND n.recipient_id=i.recipient AND n.purpose='relationship_decision'
 			AND split_part(n.logical_key,'/',2) IN ('relationship_milestone','sharing_milestone')
-		JOIN affiliation a ON a.id=n.source_record_id AND a.plant_id=n.tenant_id
-		JOIN seat s ON s.account_id=i.recipient AND s.plant_id=a.plant_id AND s.role IN ('owner','admin') AND ${seatHeld("s")}
+		JOIN affiliation a ON a.id=n.source_record_id AND n.tenant_id IN (a.plant_id,a.organization_id)
+		JOIN seat s ON s.account_id=i.recipient AND s.role IN ('owner','admin') AND ${seatHeld("s")}
+			AND CASE WHEN n.tenant_id=a.plant_id THEN s.plant_id=a.plant_id
+				ELSE s.organization_id=a.organization_id AND split_part(n.logical_key,'/',2)='sharing_milestone' END
 		WHERE ${holds(sql`split_part(n.logical_key,'/',5)`)}
 		FOR SHARE OF n, a, s`;
 }

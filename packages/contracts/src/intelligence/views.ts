@@ -201,6 +201,49 @@ export const trendValue = z.discriminatedUnion("state", [
 ]);
 export type TrendValue = z.infer<typeof trendValue>;
 export const TREND_RUNS = 12;
+export const ALERT_FAMILIES = [
+	"critical_mass",
+	"vision",
+	"ownership",
+	"cohesion",
+	"leadership",
+	"training",
+] as const satisfies readonly LensKey[];
+export type AlertFamily = (typeof ALERT_FAMILIES)[number];
+export const ALERT_EVIDENCE: Record<AlertFamily, readonly string[]> = {
+	critical_mass: ["growth.daysSince"],
+	vision: ["vision.daysSince"],
+	ownership: ["followUps.onTime", "followUps.measured"],
+	cohesion: ["cohesion.disengaged", "cohesion.committed"],
+	leadership: ["coverage.filled", "coverage.slots"],
+	training: ["training.complete", "training.total"],
+};
+export const ALERT_LABEL: Record<AlertFamily, Record<"high" | "medium", string>> = {
+	critical_mass: { high: "Growth has stalled", medium: "Growth has slowed" },
+	vision: { high: "Vision meetings have lapsed", medium: "A Vision meeting is overdue" },
+	ownership: { high: "Follow-ups are running late", medium: "Follow-ups are running late" },
+	cohesion: { high: "Committed people have stopped attending", medium: "Committed people have stopped attending" },
+	leadership: {
+		high: "Ministry responsibilities are not all filled",
+		medium: "Ministry responsibilities are not all filled",
+	},
+	training: { high: "Required training is not complete", medium: "Required training is not complete" },
+};
+export const trendAlert = z.strictObject({
+	family: z.enum(ALERT_FAMILIES),
+	severity: z.enum(["high", "medium"]),
+	evidence: z.array(evidenceFact).min(1),
+	runId: recordId,
+	asOf: instant,
+	sourceRevision: z.string(),
+	formulaVersion: z.string(),
+});
+export type TrendAlert = z.infer<typeof trendAlert>;
+export const runAlerts = z.discriminatedUnion("state", [
+	z.strictObject({ state: z.literal("recorded"), alerts: z.array(trendAlert).max(ALERT_FAMILIES.length) }),
+	z.strictObject({ state: z.literal("not_recorded") }),
+]);
+export type RunAlerts = z.infer<typeof runAlerts>;
 export const trendRun = z.strictObject({
 	runId: recordId,
 	asOf: instant,
@@ -212,6 +255,7 @@ export const trendRun = z.strictObject({
 		followUpWithin48Hours: z.number().min(0).max(1).nullable(),
 		actualContact: z.number().min(0).max(1).nullable(),
 	}),
+	alerts: runAlerts,
 });
 export const assessmentHistory = z.strictObject({ runs: z.array(trendRun).max(TREND_RUNS) });
 export type AssessmentHistory = z.infer<typeof assessmentHistory>;

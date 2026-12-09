@@ -21,6 +21,7 @@ export type Attendee = z.infer<typeof c.attendee>;
 export type Attendance = z.infer<typeof c.attendanceList>;
 export type Analytics = z.infer<typeof c.meetingAnalytics>;
 export type Evaluation = z.infer<typeof c.evaluation>;
+export type EvaluationHistory = z.infer<typeof c.evaluationHistory>;
 export type Scores = z.infer<typeof c.scores>;
 export type Factor = keyof Scores;
 export type Classification = z.infer<typeof c.classification>;
@@ -216,6 +217,31 @@ export const FACTORS: { key: Factor; label: string; hint: string }[] = [
 ];
 export const scoreText = (n: number) => n.toFixed(1);
 export const deltaText = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(1);
+
+export function historyLines(log: EvaluationHistory, zone: string) {
+	const lastNotes = log.entries.findLastIndex((e) => e.notesChanged);
+	return log.entries.map((e, n) => ({
+		revision: e.revision,
+		title: `${e.kind === "recorded" ? "Recorded" : "Corrected"} ${churchTime(e.at, zone)}`,
+		average:
+			e.average === null
+				? "Average unchanged"
+				: e.average.before === null || e.average.before === e.average.after
+					? `Average ${scoreText(e.average.after)}`
+					: `Average ${scoreText(e.average.before)} → ${scoreText(e.average.after)}`,
+		changes: e.before
+			? (FACTORS.filter((f) => e.after[f.key] !== undefined)
+					.map((f) => `${f.label} ${e.before?.[f.key] ?? "–"} → ${e.after[f.key]}`)
+					.join(" · ") || "Scores unchanged") + (e.notesChanged ? " · notes corrected" : "")
+			: null,
+		notes: n === lastNotes ? (log.notes === null ? "Notes removed" : `Notes now read: ${log.notes}`) : null,
+		reason: e.reason,
+		by:
+			e.actor.kind === "former_account"
+				? "By someone who no longer has a seat"
+				: `By ${e.actor.name ?? "an Owner or Admin"}`,
+	}));
+}
 
 export const WINDOWS = ["all", "upcoming", "past", "held"] as const;
 export type Window = (typeof WINDOWS)[number];
