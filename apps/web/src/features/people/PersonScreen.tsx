@@ -368,9 +368,7 @@ export function PersonScreen({
 									onSaved={saved}
 									onConflict={reload}
 									corrected={corrected}
-									onFollowUp={
-										followUps && canWrite && live ? (nextSteps) => setOpen({ followUp: nextSteps }) : undefined
-									}
+									onFollowUp={followUps ? (nextSteps) => setOpen({ followUp: nextSteps }) : undefined}
 								/>
 							) : null}
 							{followUps ? (
