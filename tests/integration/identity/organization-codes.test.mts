@@ -287,6 +287,16 @@ test("a used-up, expired, revoked or wrong organization code gets the same answe
 
 	let wrong = "K7M2QX";
 	while ((await native.resolveCode(wrong, nextIp())).status !== "invalid") wrong = wrong.slice(1) + wrong[0];
+	const guesses = async () =>
+		new Map(
+			(
+				await f.admin
+					.select({ state: t.admission_attempt.state, n: sql<number>`count(*)::int` })
+					.from(t.admission_attempt)
+					.where(eq(t.admission_attempt.kind, "invitation_code"))
+					.groupBy(t.admission_attempt.state)
+			).map((row) => [row.state, row.n]),
+		);
 	const answers = new Set<string>();
 	for (const [name, code] of Object.entries({
 		wrong,
@@ -294,11 +304,18 @@ test("a used-up, expired, revoked or wrong organization code gets the same answe
 		revoked: revoked.code,
 		expired: expired.code,
 	})) {
-		assert.deepEqual(await native.resolveCode(code, nextIp()), { status: "invalid" }, name);
-		const r = await register(native, { code });
-		answers.add(JSON.stringify([r.status, r.answer, r.accounts]));
+		const ip = nextIp();
+		const earlier = await guesses();
+		assert.deepEqual(await native.resolveCode(code, ip), { status: "invalid" }, name);
+		const r = await register(native, { code }, ip);
+		const later = await guesses();
+		const spent = [...later].map(([state, n]) => [state, n - (earlier.get(state) ?? 0)]).filter(([, n]) => n);
+		answers.add(JSON.stringify([r.status, r.answer, r.accounts, spent.sort()]));
 	}
-	assert.deepEqual([...answers], [JSON.stringify([400, { code: "invalid_code", details: {}, retry: "never" }, 0])]);
+	assert.equal(answers.size, 1, "each miss answers the same and spends the guess budget the same way");
+	const [status, answer, accounts, spent] = JSON.parse([...answers][0]!);
+	assert.deepEqual([status, answer, accounts], [400, { code: "invalid_code", details: {}, retry: "never" }, 0]);
+	assert.ok(spent.length > 0, "a miss is written to the guess budget");
 	assert.equal((await links(o.w.id)).length, 1);
 });
 
