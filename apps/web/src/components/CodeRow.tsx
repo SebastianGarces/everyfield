@@ -9,8 +9,6 @@ import { ShareCode } from "./ShareCode.tsx";
 import { formatStamp } from "./time.ts";
 
 type Code = Pick<EarlyAccessInvitation, "code" | "state" | "maxUses" | "uses" | "expiresAt" | "revokedAt">;
-
-/** One code in a list: code, state, uses and time, revoke, share panel and who joined. */
 export function CodeRow({
 	code,
 	zone,
@@ -26,11 +24,8 @@ export function CodeRow({
 	zone: string;
 	origin: string;
 	usedLabel?: string;
-	/** Keep Copy code and Copy link on a used-up, expired or revoked code. */
 	shareClosed?: boolean;
-	/** "code" or "invitation", for the revoke dialog and button. */
 	noun: string;
-	/** What stays after a revoke, for example "Accounts already made with it stay." */
 	revokeNote: string;
 	usesLabel: string;
 	onRevoke: () => Promise<void>;
@@ -83,8 +78,6 @@ export function CodeRow({
 		</li>
 	);
 }
-
-/** The code just created, with its share panel. */
 export function NewCode({
 	code,
 	zone,
@@ -109,8 +102,6 @@ export function NewCode({
 }
 
 type Limits = { min: number; max: number; initial: number; hint: string };
-
-/** The uses and days form. `create` returns an error line, or null when the code was made. */
 export function CodeForm({
 	uses,
 	days,
