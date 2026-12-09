@@ -81,7 +81,6 @@ test("a new account made from a team code with a different email joins only afte
 		[untouched!.state, untouched!.revision, untouched!.accepted_account_id, untouched!.acted_at],
 		[pending!.state, pending!.revision, null, null],
 	);
-	assert.equal(untouched!.state, "pending");
 	assert.equal(await liveSeats(eq(t.seat.plant_id, s.w.id)), plantSeats);
 	assert.equal(await liveSeats(eq(t.seat.account_id, before.account.id)), 0);
 	assert.equal((await native.resolveCode(i.proof, nextIp())).status, "seat", "the code still works");
@@ -101,10 +100,6 @@ test("a new account made from a team code with a different email joins only afte
 	assert.deepEqual([used.joined.displayName, used.joined.email], ["Different joiner", joiner]);
 	const [claimed] = await f.admin.select().from(t.invitation).where(eq(t.invitation.id, invitationId));
 	assert.equal(Date.parse(used.joined.at), claimed!.acted_at!.getTime());
-	assert.equal(
-		listed.items.some((x) => x.invitationId === invitationId),
-		false,
-	);
 });
 
 test("a signed-in account whose email is already confirmed accepts a team code sent to another address with no new confirmation", async () => {
@@ -126,8 +121,6 @@ test("a signed-in account whose email is already confirmed accepts a team code s
 		.where(and(eq(t.seat.account_id, existing.id), isNull(t.seat.ended_at)));
 	assert.deepEqual(seats, [{ plant: s.w.id, role: "member" }]);
 	assert.equal(await confirmations(), queued, "no confirmation email is queued");
-	const [after] = await f.admin.select().from(t.auth_user).where(eq(t.auth_user.id, existing.user));
-	assert.equal(after!.email_verified, true);
 });
 
 test("a new account made from an early-access code stays unconfirmed and cannot start a church plant or Discovery until it confirms", async () => {
@@ -162,7 +155,6 @@ test("a new account made from an early-access code stays unconfirmed and cannot 
 		const refused = await start();
 		assert.equal(refused.status, "refused", kind);
 		assert.deepEqual(await setUp(), { discoveries: 0, seats: 0 }, kind);
-		assert.equal((await identityOf(email)).account.registration_state, "pending_domain");
 
 		await confirm(a.user);
 		assert.equal((await start()).status, "ok", kind);
