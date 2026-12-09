@@ -1015,7 +1015,7 @@
 	},
 	"native.onboarding.createDiscovery": {
 		"limit": 7,
-		"reason": "BEGIN; the write gate; the lifecycle read; the setup check (seated, open discovery); the account's wiki readings, which the discovery copies; the discovery insert; COMMIT. Its largest first run: 2 transaction, 1 locked read, 3 read, 1 write."
+		"reason": "BEGIN; the write gate; the lifecycle read; the setup check (seated, open discovery) with an organization code's pending connection, its use locked (T-920); the account's wiki readings, which the discovery copies; the discovery insert; COMMIT. Its largest first run: 2 transaction, 2 locked read, 2 read, 1 write."
 	},
 	"native.organizations.accept": {
 		"limit": 7,
