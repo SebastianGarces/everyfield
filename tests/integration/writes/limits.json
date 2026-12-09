@@ -685,7 +685,7 @@
 	},
 	"identity.handle:sign-in/email": {
 		"limit": 12,
-		"reason": "The attempt-budget reserve and its finish, Better Auth's user and password account reads and its session insert, then Everyfield's account lookup (the account and its lifecycle check in one statement) and, for a user with no account yet, the user's email and creation time and the attempt's saved registration intent. When that intent exists, because the registration's account insert failed after Better Auth committed the user (AUTH-001), the sign-in makes the pending account in its own transaction (timeouts, the insert and the row read back). Its largest first run: 2 transaction, 7 read, 4 write."
+		"reason": "The attempt-budget reserve and its finish, Better Auth's user and password account reads and its session insert, then Everyfield's account lookup (the account and its lifecycle check in one statement) and, for a user with no account yet, the user's email and creation time and the attempt's saved registration intent. When that intent exists, because the registration's account insert failed after Better Auth committed the user (AUTH-001), the sign-in makes the pending account in its own transaction (timeouts, and the insert returning its row). Its largest first run: 2 transaction, 6 read, 4 write."
 	},
 	"identity.handle:sign-out": {
 		"limit": 5
