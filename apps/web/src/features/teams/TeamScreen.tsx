@@ -78,6 +78,7 @@ import {
 	asRecordId,
 	asRevision,
 	diffLines,
+	playbookLabel,
 	historyTitle,
 	PROGRAM_CHANGE,
 	iconKey,
@@ -254,12 +255,14 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 
 	const openRole = data.roles?.find((r) => r.id === roleLane.editing?.roleId);
 	function saveRole(form: RoleForm) {
+		const responsibility = form.responsibility === "none" ? null : form.responsibility;
 		const facts = {
 			name: form.name.trim(),
 			description: optional(form.description),
 			leadership: form.leadership,
 			timeCommitment: optional(form.timeCommitment),
 			desiredSkills: optional(form.desiredSkills),
+			...(responsibility === "prayer" ? {} : { responsibilityKey: responsibility }),
 		};
 		const before = roles?.find((r) => r.id === form.roleId);
 		const shown: Role = {
@@ -268,6 +271,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			revision: asRevision(form.revision || "0"),
 			templateKey: before?.templateKey ?? null,
 			retired: false,
+			responsibilityKey: responsibility,
 			occupantPersonId: before?.occupantPersonId ?? null,
 			occupantName: before?.occupantName ?? null,
 			...facts,
@@ -946,6 +950,9 @@ function RoleSlot({
 					{detail}
 					{!r.occupantPersonId && r.desiredSkills ? ` · ${r.desiredSkills}` : ""}
 				</p>
+				{r.responsibilityKey ? (
+					<p className="text-sm text-text-3">Playbook: {playbookLabel(r.responsibilityKey)}</p>
+				) : null}
 			</div>
 			{pending ? <Spinner size={16} /> : null}
 			{can && !pending && !r.occupantPersonId ? (
