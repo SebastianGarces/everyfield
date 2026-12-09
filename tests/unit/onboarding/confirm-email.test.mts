@@ -100,12 +100,12 @@ test("Confirm your email first names the sender, the spam folder and the hour th
 	await at.unmount();
 });
 
-test("Wrong address on Confirm your email first signs the account out and opens Create your account", async () => {
+async function wrongAddress(code: string | null) {
 	const calls: string[] = [];
 	const loaded: string[] = [];
 	globalThis.fetch = (async (url: string) => {
 		calls.push(String(url));
-		return Response.json({ status: "signed_out" });
+		return Response.json({ status: "signed_out", code });
 	}) as typeof fetch;
 	Object.assign(globalThis, {
 		location: Object.assign(new URL("https://app.example.test/onboarding"), {
@@ -115,7 +115,14 @@ test("Wrong address on Confirm your email first signs the account out and opens 
 	const at = await mount(ConfirmEmail, { entry: ENTRY, onReload: () => {} });
 	assert.ok(at.lines().includes("Wrong address?"));
 	await at.click("Sign out and use another email");
-	assert.deepEqual(calls, ["/api/auth/sign-out"]);
-	assert.deepEqual(loaded, ["/register"]);
 	await at.unmount();
+	return { calls, loaded };
+}
+
+test("Wrong address on Confirm your email first signs the account out and opens the sign-up form of the freed invitation code", async () => {
+	assert.deepEqual(await wrongAddress("RZ4JTS"), { calls: ["/api/auth/start-over"], loaded: ["/join/RZ4JTS"] });
+});
+
+test("Wrong address on Confirm your email first signs the account out and opens Create your account when no code was used", async () => {
+	assert.deepEqual(await wrongAddress(null), { calls: ["/api/auth/start-over"], loaded: ["/register"] });
 });

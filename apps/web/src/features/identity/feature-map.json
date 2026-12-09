@@ -380,7 +380,7 @@
 				},
 				{
 					"id": "confirm-help",
-					"says": "After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out and opens Create your account.",
+					"says": "After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out, frees the invitation code the unconfirmed account used and opens Create your account with that code filled in.",
 					"catalog": ["IDN-002"],
 					"operations": [],
 					"proof": {
@@ -391,7 +391,15 @@
 							},
 							{
 								"file": "tests/unit/onboarding/confirm-email.test.mts",
-								"name": "Wrong address on Confirm your email first signs the account out and opens Create your account"
+								"name": "Wrong address on Confirm your email first signs the account out and opens the sign-up form of the freed invitation code"
+							},
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Wrong address on Confirm your email first signs the account out and opens Create your account when no code was used"
+							},
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "Wrong address frees the unconfirmed account's early-access use and hands back the code, and a confirmed account keeps its use"
 							}
 						]
 					},

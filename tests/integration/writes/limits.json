@@ -690,6 +690,10 @@
 	"identity.handle:sign-out": {
 		"limit": 5
 	},
+	"identity.handle:start-over": {
+		"limit": 10,
+		"reason": "Wrong address on Confirm your email first (T-889): the session read (Better Auth's session and user reads, then the account read with its lifecycle check), the user's confirmed flag, for an unconfirmed account one statement that deletes its early-access use and returns the code, then Better Auth's sign-out (session reads and the session delete). Its largest first run: 8 read, 2 write."
+	},
 	"identity.handle:verify-email": {
 		"limit": 3
 	},

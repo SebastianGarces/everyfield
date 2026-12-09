@@ -296,12 +296,14 @@ Create account reads “Creating your account…” and stays disabled until the
 
 #### identity.register#confirm-help
 
-After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out and opens Create your account.
+After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out, frees the invitation code the unconfirmed account used and opens Create your account with that code filled in.
 
 - No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
 - Catalog: IDN-002
 - Test: `tests/unit/onboarding/confirm-email.test.mts`: `Confirm your email first names the sender, the spam folder and the hour the link lasts`
-- Test: `tests/unit/onboarding/confirm-email.test.mts`: `Wrong address on Confirm your email first signs the account out and opens Create your account`
+- Test: `tests/unit/onboarding/confirm-email.test.mts`: `Wrong address on Confirm your email first signs the account out and opens the sign-up form of the freed invitation code`
+- Test: `tests/unit/onboarding/confirm-email.test.mts`: `Wrong address on Confirm your email first signs the account out and opens Create your account when no code was used`
+- Test: `tests/integration/identity/invitation-codes.test.mts`: `Wrong address frees the unconfirmed account's early-access use and hands back the code, and a confirmed account keeps its use`
 
 ### identity.join
 

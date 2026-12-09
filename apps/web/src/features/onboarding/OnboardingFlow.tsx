@@ -1,6 +1,6 @@
 "use client";
 
-import { LANDING_ROUTE } from "@everyfield/contracts/identity";
+import { joinPath, LANDING_ROUTE } from "@everyfield/contracts/identity";
 import { Button } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -125,8 +125,6 @@ function Screens({
 	);
 }
 
-const REGISTER = "/register";
-
 type Resend = { status: "idle" | "sending" | "sent" | "delayed" } | { status: "failed"; message: string };
 
 export function ConfirmEmail({
@@ -143,8 +141,8 @@ export function ConfirmEmail({
 	const [leaving, setLeaving] = useState<"idle" | "busy" | "failed">("idle");
 	const startOver = async () => {
 		setLeaving("busy");
-		const out = await identityApi.signOut();
-		if (out.status === "ok") return loadPage(REGISTER);
+		const out = await identityApi.startOver();
+		if (out.status === "ok") return loadPage(out.value.code ? joinPath(out.value.code) : "/register");
 		setLeaving("failed");
 	};
 	const send = async () => {
