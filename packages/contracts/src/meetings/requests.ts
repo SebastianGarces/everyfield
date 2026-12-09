@@ -176,6 +176,7 @@ export const listMeetingsRequest = z.strictObject({
 	heldOnly: z.boolean().default(false),
 	preparation: preparation.default("any"),
 	teamId: recordId.optional(),
+	search: z.string().trim().min(1).max(200).optional(),
 	...pageInput,
 });
 export const meetingRequest = z.strictObject({ meetingId });
