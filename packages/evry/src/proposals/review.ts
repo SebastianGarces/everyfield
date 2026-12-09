@@ -242,7 +242,7 @@ const seesInvitations = (actor: EvryActor) =>
 	actor.contextKind === "plant" && (actor.role === "owner" || actor.role === "admin");
 const invitationShareRow = (actor: EvryActor) =>
 	seesInvitations(actor)
-		? sql`CASE WHEN p.outcome='completed' AND p.operation='seats.invite' AND p.tenant_id=${actor.owner.id}::uuid
+		? sql`CASE WHEN p.outcome='completed' AND p.operation IN ('seats.invite','seats.resendInvitation') AND p.tenant_id=${actor.owner.id}::uuid
 			AND ${liveRead(liveAccess(actor.authority), true)}
 			THEN coalesce((SELECT jsonb_build_object('invitationShare',jsonb_build_object('code',i.code)) FROM invitation i
 				WHERE i.id=(p.receipt->>'receiptId')::uuid AND i.tenant_id=p.tenant_id AND i.purpose='seat' AND i.state='pending'
