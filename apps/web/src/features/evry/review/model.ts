@@ -1,6 +1,6 @@
 import { accountAvatarPath, counted, countWord, dayText, personPhotoPath } from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
-import { invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
+import { invitationCode, invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
 import { z } from "zod";
 import { deliveryUndecided, deliveryView } from "../../identity/seats/delivery.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
@@ -404,6 +404,7 @@ export const review = z.object({
 	stale: z.enum(["message", "merge"]).nullable(),
 	mailDelayed: z.literal(true).optional(),
 	invitationDelivery: invitationDelivery.optional(),
+	invitationShare: z.object({ code: invitationCode, link: z.url() }).optional(),
 	now: z.string(),
 	closed: z.literal(true).optional(),
 });
@@ -971,6 +972,19 @@ export function invitationEmail(review: Review, zone: string) {
 	if (delivery.state === "not_sent")
 		return { ...view, state: delivery.state, detail: `${view.detail} ${RESEND_ON_SEATS}` };
 	return { ...view, state: delivery.state };
+}
+
+export function invitationShare(review: Review) {
+	const share = review.outcome === "completed" ? review.invitationShare : undefined;
+	if (!share) return null;
+	const state = delivered(review)?.state;
+	const unsent = review.mailDelayed || state === "delayed" || state === "not_sent";
+	return {
+		...share,
+		lead: unsent
+			? "Share the code or link with them instead. Either one works until the invitation expires."
+			: "They can also join with this code or link.",
+	};
 }
 
 export const emailUndecided = (review: Review) => {

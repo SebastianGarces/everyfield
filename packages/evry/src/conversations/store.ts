@@ -429,7 +429,7 @@ export async function retryTurn(db: Database, actor: EvryActor, conversationId: 
 }
 
 const REVIEW_PAGE = 24;
-const reviewRow = proposalRow.extend({
+const reviewRow = proposalRow.omit({ invitationShare: true }).extend({
 	delivery: z.strictObject({ delivered: z.number(), total: z.number() }).nullable(),
 });
 export type ReviewOutcome = z.infer<typeof reviewRow>;
