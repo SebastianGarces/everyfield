@@ -35,8 +35,8 @@ export function joinedText(seat: Seat, zone: string): string {
 export function invitationText(invitation: PendingInvitation, zone: string): string {
 	const what = invitation.subject.purpose === "seat" ? ROLE_NAME[invitation.subject.role] : "Residency link";
 	return invitation.status === "expired"
-		? `${what} · expired ${formatDay(invitation.expiresAt, zone)}`
-		: `${what} · sent ${formatMoment(invitation.sentAt, zone)} · expires ${formatDay(invitation.expiresAt, zone)}`;
+		? `${what} · expired ${formatStamp(invitation.expiresAt, zone)}`
+		: `${what} · sent ${formatMoment(invitation.sentAt, zone)} · expires ${formatStamp(invitation.expiresAt, zone)}`;
 }
 
 export function usedText(used: UsedInvitation, zone: string): string {

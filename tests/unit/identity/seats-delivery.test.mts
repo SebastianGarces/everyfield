@@ -5,6 +5,7 @@ import { invitationListResult } from "../../../packages/contracts/src/identity/i
 import { deliveryView } from "../../../apps/web/src/features/identity/seats/delivery.ts";
 import {
 	awaitingDelivery,
+	invitationText,
 	withDeliveries,
 	type SeatsData,
 } from "../../../apps/web/src/features/identity/seats/model.ts";
@@ -82,5 +83,15 @@ test("a re-read updates each row's delivery in place and ignores a row whose rev
 	assert.deepEqual(
 		next.map((i) => i.recipientEmail),
 		["person1@example.test", "person2@example.test"],
+	);
+});
+
+test("a pending or expired row gives its expiry in church-local time with the zone, like a used row's join time", () => {
+	const zone = "America/Chicago";
+	const [pending] = list(item("1", "1", { state: "sending", since: "2026-12-05T05:00:00.000Z" })).items;
+	assert.equal(invitationText(pending!, zone), "Member · sent Dec 4, 11:00 PM CST · expires Jan 3, 2027, 11:00 PM CST");
+	assert.equal(
+		invitationText({ ...pending!, status: "expired" } as never, zone),
+		"Member · expired Jan 3, 2027, 11:00 PM CST",
 	);
 });
