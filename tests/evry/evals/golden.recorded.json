@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:42.392Z",
+	"recordedAt": "2026-11-09T15:00:45.613Z",
 	"spend": {
-		"newCalls": 19,
-		"newMicroUsd": 73604,
-		"allCalls": 2569,
-		"allMicroUsd": 9660244
+		"newCalls": 6,
+		"newMicroUsd": 26903,
+		"allCalls": 2570,
+		"allMicroUsd": 9666833
 	},
 	"calls": {
 		"0051d1cf6195b330": {
@@ -17003,6 +17003,102 @@
 			"usage": {
 				"input": 66326,
 				"output": 310
+			}
+		},
+		"196f96274d474fcd": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0c626f8cebcc6eef016b197000849887d2b2569f3f7bdacc0c",
+					"timestamp": "2026-12-09T15:13:04.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0c626f8cebcc6eef016b19700130f887d289b5c050931f6105",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0c626f8cebcc6eef016b19700130f887d289b5c050931f6105",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0c626f8cebcc6eef016b19700130f887d289b5c050931f6105",
+					"delta": "The first checklist for Phase 1 is **Vision Meeting Preparation**. Here’s its preview, with due dates calculated from today, November 9, 2026:\n\n- **Set the vision meeting date and time** — Nov 9 (high)\n- **Ask each core group member to personally invite at least five people** — Nov 11 (high)\n- **Confirm the venue** — Nov 12 (medium)\n- **Send a written invite to everyone who was invited in person** — Nov 14 (high)\n- **Decide whether the meeting needs childcare, and arrange it if so** — Nov 18 (medium)\n- **Prepare the vision talk** — Nov 19 (medium)\n- **Print the response cards, guest sign-in sheet and name tags** — Nov 21 (medium)\n- **Arrange refreshments** — Nov 21 (low)\n- **Confirm attendance by phone** — Nov 22 (high)\n- **Set the room up and rehearse the talk** — Nov 23 (medium)\n\nThe preview returned 10 checklist tasks. Task descriptions were not included."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0c626f8cebcc6eef016b19700130f887d289b5c050931f6105",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0c626f8cebcc6eef016b19700130f887d289b5c050931f6105",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 66074,
+							"noCache": 3,
+							"cacheRead": 65516,
+							"cacheWrite": 555
+						},
+						"outputTokens": {
+							"total": 229,
+							"text": 229,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 66074,
+							"input_tokens_details": {
+								"cached_tokens": 65516,
+								"cache_write_tokens": 555,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 555,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 229,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 66303
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0c626f8cebcc6eef016b197000849887d2b2569f3f7bdacc0c",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 66074,
+				"output": 229
 			}
 		},
 		"197774cd32052fea": {
@@ -35629,6 +35725,121 @@
 			"usage": {
 				"input": 272,
 				"output": 12
+			}
+		},
+		"361885e9e12a3966": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The answer is clear, direct, and professional without unnecessary filler.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It lists the checklists and clarifies that listing them does not create tasks, but it doesn’t suggest a next step for using them.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0b8d0655442fafc1016b197004bc3087d28ae5c4038a33c5b5",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 460,
+				"output": 242
+			}
+		},
+		"367dc7e716778e45": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0399222f886e0544016b196ffef0f087d2acb6308b4c0e2836",
+					"timestamp": "2026-12-09T15:13:03.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_36701ec669884c9b9805aa34ae1d76c3",
+					"toolName": "tasks_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_36701ec669884c9b9805aa34ae1d76c3",
+					"delta": "{\"operation\":\"tasks.previewTemplate\",\"input\":{\"checklistKey\":\"vision-meeting-preparation\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_36701ec669884c9b9805aa34ae1d76c3"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_36701ec669884c9b9805aa34ae1d76c3",
+					"toolName": "tasks_read",
+					"input": "{\"operation\":\"tasks.previewTemplate\",\"input\":{\"checklistKey\":\"vision-meeting-preparation\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0399222f886e0544016b196ffff12487d291c80fbb626f9628"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65519,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 65516
+						},
+						"outputTokens": {
+							"total": 32,
+							"text": 32,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65519,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 65516,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 65516,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 32,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65551
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0399222f886e0544016b196ffef0f087d2acb6308b4c0e2836",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65519,
+				"output": 32
 			}
 		},
 		"36a9611b759e52d3": {
@@ -62677,6 +62888,116 @@
 				"output": 26
 			}
 		},
+		"5b8e551430e091a8": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0013f349bedeff9c016b196ffee60087d298d09a5a00786370",
+					"timestamp": "2026-12-09T15:13:03.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0013f349bedeff9c016b1970000cac87d286caabd062970346:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0013f349bedeff9c016b1970000cac87d286caabd062970346"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0013f349bedeff9c016b1970000cac87d286caabd062970346:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0013f349bedeff9c016b1970000cac87d286caabd062970346"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_7336b4d0aabb4303841fe9aaf31031bf",
+					"toolName": "phases_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_7336b4d0aabb4303841fe9aaf31031bf",
+					"delta": "{\"operation\":\"phases.readCatalog\",\"input\":{}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_7336b4d0aabb4303841fe9aaf31031bf"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_7336b4d0aabb4303841fe9aaf31031bf",
+					"toolName": "phases_read",
+					"input": "{\"operation\":\"phases.readCatalog\",\"input\":{}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_0013f349bedeff9c016b197000a56487d28b81d95b0ff76300"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65519,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 65516
+						},
+						"outputTokens": {
+							"total": 100,
+							"text": 28,
+							"reasoning": 72
+						},
+						"raw": {
+							"input_tokens": 65519,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 65516,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 65516,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 100,
+							"output_tokens_details": {
+								"reasoning_tokens": 72
+							},
+							"total_tokens": 65619
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0013f349bedeff9c016b196ffee60087d298d09a5a00786370",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65519,
+				"output": 100
+			}
+		},
 		"5ba650c24720f161": {
 			"kind": "generate",
 			"content": [
@@ -65517,6 +65838,25 @@
 			"usage": {
 				"input": 305,
 				"output": 195
+			}
+		},
+		"5f7cc95ac1808aa9": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Clear, brief, and matter-of-fact, with no unnecessary filler.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It previews the tasks and notes that descriptions weren’t included, but doesn’t suggest a next step.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0d471f8464b7472c016b197004a95887d295c191f21ce38269",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 492,
+				"output": 199
 			}
 		},
 		"5f8dcf44463789b4": {
@@ -72982,116 +73322,6 @@
 			"usage": {
 				"input": 64618,
 				"output": 26
-			}
-		},
-		"6995158fd2c4d718": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0ddb8627686cd272016b194f181b1c87d2a80a0527da3e7a75",
-					"timestamp": "2026-12-09T12:52:40.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0ddb8627686cd272016b194f19226c87d29d62d16b0905a5ed:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0ddb8627686cd272016b194f19226c87d29d62d16b0905a5ed"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0ddb8627686cd272016b194f19226c87d29d62d16b0905a5ed:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0ddb8627686cd272016b194f19226c87d29d62d16b0905a5ed"
-						}
-					}
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0ddb8627686cd272016b194f19641487d2831a3f363289a33d",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0ddb8627686cd272016b194f19641487d2831a3f363289a33d",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0ddb8627686cd272016b194f19641487d2831a3f363289a33d",
-					"delta": "The first Phase 1 checklist is **Vision Meeting Preparation**. The preview contains 10 tasks, due dates calculated from today (**November 9, 2026**):\n\n- Set the vision meeting date and time — Nov 9 (high)\n- Ask each core group member to personally invite at least five people — Nov 11 (high)\n- Confirm the venue — Nov 12 (medium)\n- Send a written invite to everyone who was invited in person — Nov 14 (high)\n- Decide whether the meeting needs childcare, and arrange it if so — Nov 18 (medium)\n- Prepare the vision talk — Nov 19 (medium)\n- Print the response cards, guest sign-in sheet and name tags — Nov 21 (medium)\n- Arrange refreshments — Nov 21 (low)\n- Confirm attendance by phone — Nov 22 (high)\n- Set the room up and rehearse the talk — Nov 23 (medium)\n\nThe preview doesn’t include task descriptions."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0ddb8627686cd272016b194f19641487d2831a3f363289a33d",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0ddb8627686cd272016b194f19641487d2831a3f363289a33d",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 66126,
-							"noCache": 3,
-							"cacheRead": 65539,
-							"cacheWrite": 584
-						},
-						"outputTokens": {
-							"total": 248,
-							"text": 205,
-							"reasoning": 43
-						},
-						"raw": {
-							"input_tokens": 66126,
-							"input_tokens_details": {
-								"cached_tokens": 65539,
-								"cache_write_tokens": 584,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 584,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 248,
-							"output_tokens_details": {
-								"reasoning_tokens": 43
-							},
-							"total_tokens": 66374
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0ddb8627686cd272016b194f181b1c87d2a80a0527da3e7a75",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 66126,
-				"output": 248
 			}
 		},
 		"69a6b461639a61df": {
@@ -83154,25 +83384,6 @@
 				"output": 143
 			}
 		},
-		"78fbe139ca71ed16": {
-			"kind": "generate",
-			"content": [
-				{
-					"type": "text",
-					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The answer is clear, direct, and free of unnecessary filler.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It lists the checklists by phase with task counts and offers a practical next step to preview one.\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0b85fd23fa7d8d3e016b194f0dffb087d2ab09e36eea730ce1",
-							"phase": "final_answer"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 476,
-				"output": 262
-			}
-		},
 		"790b4760a745ddaf": {
 			"kind": "stream",
 			"parts": [
@@ -87891,25 +88102,6 @@
 			"usage": {
 				"input": 426,
 				"output": 225
-			}
-		},
-		"7f1408bd0e80aa5c": {
-			"kind": "generate",
-			"content": [
-				{
-					"type": "text",
-					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"The response is clear, plain, and focused, without filler or overstatement.\"},\"usefulness\":{\"grade\":\"adequate\",\"reason\":\"It previews the checklist tasks and notes that descriptions aren’t included, but doesn’t suggest a next step.\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_08e29ddb6816d4b3016b194f1c290c87d2ae8d52b82eb50a72",
-							"phase": "final_answer"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 467,
-				"output": 211
 			}
 		},
 		"7f159c41905bc6e9": {
@@ -106853,98 +107045,6 @@
 				"output": 97
 			}
 		},
-		"978d68b31f845c1c": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0a7bceb7a3addde6016b194f0a1a4887d29e551bfc8a3a6279",
-					"timestamp": "2026-12-09T12:52:26.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "text-start",
-					"id": "msg_0a7bceb7a3addde6016b194f0a798087d29752ff60ef99f489",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0a7bceb7a3addde6016b194f0a798087d29752ff60ef99f489",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "text-delta",
-					"id": "msg_0a7bceb7a3addde6016b194f0a798087d29752ff60ef99f489",
-					"delta": "Everyfield has **20 task checklists** for church planting phases:\n\n- **Phase 0:** Discernment & Preparation (6 tasks)\n- **Phase 1:** Vision Meeting Preparation (10); Post-Meeting Follow-Up (6); Core Group Onboarding (6)\n- **Phase 2:** Ministry Team Setup (9); Launch Date Planning (7); Project Timeline Creation (6)\n- **Phase 3:** Peak Performance Classes (7); Ministry Team Training (9); Small Group Leader Training (6)\n- **Phase 4:** Promotion Campaign (8); Pre-Launch Services (8); Final Preparation (9)\n- **Phase 5:** Launch Sunday: Setup & Teardown (6); Signage & Parking (6); Greeters & Ushers (6); Children’s Ministry (6); Worship Team (6); Assimilation (5)\n- **Phase 6:** First 90 Days Rhythms (7)\n\nThese are checklist names and task counts. I can preview any one to show its tasks and due dates."
-				},
-				{
-					"type": "text-end",
-					"id": "msg_0a7bceb7a3addde6016b194f0a798087d29752ff60ef99f489",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "msg_0a7bceb7a3addde6016b194f0a798087d29752ff60ef99f489",
-							"phase": "final_answer"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "stop"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 65520,
-							"noCache": 3,
-							"cacheRead": 64613,
-							"cacheWrite": 904
-						},
-						"outputTokens": {
-							"total": 216,
-							"text": 216,
-							"reasoning": 0
-						},
-						"raw": {
-							"input_tokens": 65520,
-							"input_tokens_details": {
-								"cached_tokens": 64613,
-								"cache_write_tokens": 904,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 904,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 216,
-							"output_tokens_details": {
-								"reasoning_tokens": 0
-							},
-							"total_tokens": 65736
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0a7bceb7a3addde6016b194f0a1a4887d29e551bfc8a3a6279",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 65520,
-				"output": 216
-			}
-		},
 		"97929dcad62ecbbe": {
 			"kind": "stream",
 			"parts": [
@@ -107386,6 +107486,98 @@
 			"usage": {
 				"input": 64615,
 				"output": 25
+			}
+		},
+		"98261ebe743bdbc6": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0013f349bedeff9c016b197001382c87d2825a051c252cc4f1",
+					"timestamp": "2026-12-09T15:13:05.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0013f349bedeff9c016b197001c4d087d29cba8aaa051d244b",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0013f349bedeff9c016b197001c4d087d29cba8aaa051d244b",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0013f349bedeff9c016b197001c4d087d29cba8aaa051d244b",
+					"delta": "Everyfield has **20 task checklists**, grouped by phase:\n\n- **Discovery:** Discernment & Preparation (6 tasks)\n- **Core Group Development:** Vision Meeting Preparation (10); Post-Meeting Follow-Up (6); Core Group Onboarding (6)\n- **Launch Team Formation:** Ministry Team Setup (9); Launch Date Planning (7); Project Timeline Creation (6)\n- **Training & Preparation:** Peak Performance Classes (7); Ministry Team Training (9); Small Group Leader Training (6)\n- **Pre-launch:** Promotion Campaign (8); Pre-launch Services (8); Final Preparation (9)\n- **Launch Sunday:** Setup & Teardown (6); Signage & Parking (6); Greeters & Ushers (6); Children’s Ministry (6); Worship Team (6); Assimilation (5)\n- **Post-Launch:** First 90 Days Rhythms (7)\n\nThese are available checklists; listing them doesn’t create any tasks."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0013f349bedeff9c016b197001c4d087d29cba8aaa051d244b",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0013f349bedeff9c016b197001c4d087d29cba8aaa051d244b",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65948,
+							"noCache": 3,
+							"cacheRead": 65516,
+							"cacheWrite": 429
+						},
+						"outputTokens": {
+							"total": 200,
+							"text": 200,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65948,
+							"input_tokens_details": {
+								"cached_tokens": 65516,
+								"cache_write_tokens": 429,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 429,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 200,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 66148
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0013f349bedeff9c016b197001382c87d2825a051c252cc4f1",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65948,
+				"output": 200
 			}
 		},
 		"9833e6ae84b68793": {
@@ -136898,116 +137090,6 @@
 			"usage": {
 				"input": 312,
 				"output": 169
-			}
-		},
-		"c644baf36b43733a": {
-			"kind": "stream",
-			"parts": [
-				{
-					"type": "stream-start",
-					"warnings": [
-						{
-							"type": "compatibility",
-							"feature": "JSON Schema propertyNames",
-							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-						}
-					]
-				},
-				{
-					"type": "response-metadata",
-					"id": "resp_0ddb8627686cd272016b194f1185f887d28f95b21469723090",
-					"timestamp": "2026-12-09T12:52:33.000Z",
-					"modelId": "gpt-6-luna"
-				},
-				{
-					"type": "reasoning-start",
-					"id": "rs_0ddb8627686cd272016b194f11f8b887d29f8f6b90fa4302da:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0ddb8627686cd272016b194f11f8b887d29f8f6b90fa4302da"
-						}
-					}
-				},
-				{
-					"type": "reasoning-end",
-					"id": "rs_0ddb8627686cd272016b194f11f8b887d29f8f6b90fa4302da:0",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "rs_0ddb8627686cd272016b194f11f8b887d29f8f6b90fa4302da"
-						}
-					}
-				},
-				{
-					"type": "tool-input-start",
-					"id": "call_d1e4f45d104d4df5b26f78c913bf496a",
-					"toolName": "tasks_read"
-				},
-				{
-					"type": "tool-input-delta",
-					"id": "call_d1e4f45d104d4df5b26f78c913bf496a",
-					"delta": "{\"operation\":\"tasks.previewTemplate\",\"input\":{\"checklistKey\":\"vision-meeting-preparation\"}}"
-				},
-				{
-					"type": "tool-input-end",
-					"id": "call_d1e4f45d104d4df5b26f78c913bf496a"
-				},
-				{
-					"type": "tool-call",
-					"toolCallId": "call_d1e4f45d104d4df5b26f78c913bf496a",
-					"toolName": "tasks_read",
-					"input": "{\"operation\":\"tasks.previewTemplate\",\"input\":{\"checklistKey\":\"vision-meeting-preparation\"}}",
-					"providerMetadata": {
-						"openai": {
-							"itemId": "fc_0ddb8627686cd272016b194f1239cc87d2bc7cffa3a89017cb"
-						}
-					}
-				},
-				{
-					"type": "finish",
-					"finishReason": {
-						"unified": "tool-calls"
-					},
-					"usage": {
-						"inputTokens": {
-							"total": 65542,
-							"noCache": 3,
-							"cacheRead": 64613,
-							"cacheWrite": 926
-						},
-						"outputTokens": {
-							"total": 61,
-							"text": 34,
-							"reasoning": 27
-						},
-						"raw": {
-							"input_tokens": 65542,
-							"input_tokens_details": {
-								"cached_tokens": 64613,
-								"cache_write_tokens": 926,
-								"cache_write_tokens_details": {
-									"ttl_30m_tokens": 926,
-									"ttl_12h_tokens": 0
-								}
-							},
-							"output_tokens": 61,
-							"output_tokens_details": {
-								"reasoning_tokens": 27
-							},
-							"total_tokens": 65603
-						}
-					},
-					"providerMetadata": {
-						"openai": {
-							"responseId": "resp_0ddb8627686cd272016b194f1185f887d28f95b21469723090",
-							"serviceTier": "default",
-							"reasoningContext": "all_turns"
-						}
-					}
-				}
-			],
-			"usage": {
-				"input": 65542,
-				"output": 61
 			}
 		},
 		"c64e20977181fbf2": {
