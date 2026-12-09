@@ -45,11 +45,12 @@ export async function planDigests(db: Database, asOf: string): Promise<{ started
 			FROM organization o JOIN seat s ON s.organization_id = o.id
 			WHERE s.role IN ('owner','admin') AND s.ended_at IS NULL AND s.accepted_at <= clock_timestamp()
 		), slots AS (
-			SELECT c.*, w.wall::date - CASE WHEN w.wall::time >= make_time(c.hour, 0, 0) THEN 0 ELSE 1 END AS last_slot
+			SELECT c.*, w.wall::date AS today,
+				w.wall::date - CASE WHEN w.wall::time >= make_time(c.hour, 0, 0) THEN 0 ELSE 1 END AS last_slot
 			FROM candidates c JOIN account a ON a.id = c.recipient AND a.registration_state = 'active'
 			CROSS JOIN LATERAL (SELECT ${at}::timestamptz AT TIME ZONE c.zone AS wall) w
 		), due AS (
-			SELECT s.*, g.id AS coverage, g.covered_through,
+			SELECT s.*, g.id AS coverage, g.covered_through, g.cadence <> s.cadence AS cadence_switched,
 				(CASE WHEN s.cadence = 'weekly' THEN s.last_slot - ((extract(dow FROM s.last_slot)::int - s.weekday + 7) % 7)
 					ELSE s.last_slot END) - s.lag AS period_end
 			FROM slots s LEFT JOIN digest_coverage g ON g.tenant_id = s.owner AND g.recipient_id = s.recipient
@@ -61,6 +62,7 @@ export async function planDigests(db: Database, asOf: string): Promise<{ started
 		), queued AS (${queueJobsFor(
 			sql`FROM due d
 			WHERE d.coverage IS NOT NULL AND (d.covered_through IS NULL OR d.covered_through < d.period_end)
+				AND (NOT d.cadence_switched OR d.last_slot = d.today)
 				AND NOT EXISTS (SELECT FROM job j WHERE j.kind = 'digest' AND j.subject_record_id = d.recipient
 					AND j.producer_key = 'digest/' || d.purpose || '/' || d.owner || '/' || d.period_end)
 			LIMIT ${PLAN_LIMIT}`,
