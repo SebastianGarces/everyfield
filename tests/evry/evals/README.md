@@ -53,7 +53,9 @@ The recorded suites offer every tool these four tasks added (T-635). Their golde
 `eval.church` names the church a case runs in, so no other case's facts change: `launched` (`launch-church.mts`),
 `connected` (`connected-church.mts`: link invitations, a photo and an earlier file), `network` (`network-church.mts`: Grace
 Austin's pipeline, goal, residency and its two versions, and the official Regions) and `assessed` (the intelligence
-church in `NOW`'s frame, with two published assessments). The launched, network and assessed churches hold ids and times
+church in `NOW`'s frame, with two published assessments). `visions` (`visions-church.mts`) adds Vision night 1 to 34,
+a finalized QA5-S5 Vision night ahead of its date and two meetings titled Vision night at the park: ADP-MT-63 to
+ADP-MT-66 (T-893) ask about a meeting by name. The launched, network and assessed churches hold ids and times
 the seed makes, so the harness pins them in what the model sees (`withPinnedSeed`). `eval.earlier` seeds earlier notes or
 cards. The document templates render TSX, so `golden.test.mts` runs in the `tsx` half of `test:db`.
 
