@@ -44,7 +44,11 @@ test("AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hide
 	assert.ok(description.subject.purpose === "seat");
 	assert.equal(description.subject.role, "member");
 	assert.equal(description.workspaceName, "Synthetic plant");
-	assert.equal("recipientEmail" in description, false);
+	assert.equal(
+		description.recipientEmail,
+		i.result.invitation.recipientEmail,
+		"the join form shows the invited address",
+	);
 	const row = (
 		await f.admin.select().from(t.invitation).where(eq(t.invitation.id, i.result.invitation.invitationId))
 	)[0]!;

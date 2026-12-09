@@ -96,8 +96,13 @@ export async function ResetPasswordPage() {
 
 export const verifyMetadata: Metadata = { title: "Confirm your email", ...proofPage };
 export async function VerifyEmailPage() {
-	const proof = await linkProof("/verify-email");
-	return <VerifyEmailScreen link={proof ? await readVerificationLink(proof) : null} />;
+	const [proof, viewer] = await Promise.all([linkProof("/verify-email"), getViewer()]);
+	return (
+		<VerifyEmailScreen
+			link={proof ? await readVerificationLink(proof) : null}
+			signedIn={viewer.status !== "unauthenticated"}
+		/>
+	);
 }
 
 export const invitationMetadata: Metadata = { title: "Your invitation", ...proofPage };

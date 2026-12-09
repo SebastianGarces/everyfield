@@ -3,6 +3,7 @@ import {
 	createEarlyAccessInvitationRequest,
 	earlyAccessInvitation,
 	earlyAccessInvitationList,
+	invitationCode,
 	revokeEarlyAccessInvitationRequest,
 	type EarlyAccessInvitation,
 	type InvitationCode,
@@ -121,5 +122,10 @@ export function createEarlyAccess(db: Database) {
 	async function release(claim: string) {
 		await db.execute(sql`DELETE FROM early_access_invitation_use WHERE id=${claim}::uuid AND account_id IS NULL`);
 	}
-	return { create, list, revoke, usableCode, claim, attach, release };
+	async function releaseAccount(account: string) {
+		const freed = await db.execute(sql`DELETE FROM early_access_invitation_use u USING early_access_invitation i
+ WHERE u.account_id=${account}::uuid AND i.id=u.invitation_id RETURNING i.code`);
+		return z.object({ code: invitationCode }).optional().parse(freed.rows[0])?.code ?? null;
+	}
+	return { create, list, revoke, usableCode, claim, attach, release, releaseAccount };
 }

@@ -442,6 +442,7 @@ const VIEWS: Record<string, OpView> = {
 	"intelligence.readAssessmentHistory": items("Assessments over time", {
 		noun: ["assessment", "assessments"],
 		icon: "item",
+		shownOnly: true,
 		empty: "No assessment has been published yet.",
 	}),
 	"intelligence.readAssessmentRun": items("Assessment", {
@@ -1943,6 +1944,17 @@ function rowView(operation: string, row: SourceRow): RowView {
 			return { ...plain, name: row.label, line: joined(status ?? null, text(fields.reading)), avatar: "criterion" };
 		}
 		case "signal":
+			if (operation === "intelligence.readAssessmentHistory")
+				return {
+					...plain,
+					name: row.label,
+					line: joined(
+						text(fields.value),
+						`Measured ${String(fields.measuredOn)}, formula ${String(fields.formulaVersion)}`,
+					),
+					mark: { kind: "status", text: String(fields.standing), warn: fields.standing === "Attention" },
+					avatar: "signal",
+				};
 			if (operation === "signals.getHistory")
 				return {
 					...plain,
