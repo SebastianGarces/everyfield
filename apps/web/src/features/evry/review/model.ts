@@ -332,6 +332,9 @@ const importOutcome = z.object({
 	failed: z.array(z.object({ row: z.number(), reason: z.string() })),
 });
 
+export const shareCode = z.object({ code: invitationCode, link: z.url() });
+export type InvitationShare = z.infer<typeof shareCode>;
+
 export const review = z.object({
 	id: z.string(),
 	conversationId: z.string(),
@@ -404,7 +407,7 @@ export const review = z.object({
 	stale: z.enum(["message", "merge"]).nullable(),
 	mailDelayed: z.literal(true).optional(),
 	invitationDelivery: invitationDelivery.optional(),
-	invitationShare: z.object({ code: invitationCode, link: z.url() }).optional(),
+	invitationShare: shareCode.optional(),
 	now: z.string(),
 	closed: z.literal(true).optional(),
 });

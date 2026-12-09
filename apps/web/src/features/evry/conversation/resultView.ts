@@ -1196,6 +1196,7 @@ export type RowView = {
 	quote?: string;
 	preview?: TemplateFill;
 	ownPhoto?: true;
+	invitation?: string;
 };
 export type TemplateFill = {
 	templateId: string;
@@ -2058,6 +2059,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 					typeof fields.expiresAt === "string" ? `Expires ${day(fields.expiresAt)}` : null,
 				),
 				avatar: null,
+				invitation: row.id,
 			};
 		case "connection":
 			return {
