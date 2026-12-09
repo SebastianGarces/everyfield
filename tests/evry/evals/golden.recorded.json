@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:45.613Z",
+	"recordedAt": "2026-11-09T15:04:49.530Z",
 	"spend": {
-		"newCalls": 6,
-		"newMicroUsd": 26903,
-		"allCalls": 2570,
-		"allMicroUsd": 9666833
+		"newCalls": 4,
+		"newMicroUsd": 20202,
+		"allCalls": 2574,
+		"allMicroUsd": 9687035
 	},
 	"calls": {
 		"0051d1cf6195b330": {
@@ -25256,6 +25256,116 @@
 			"usage": {
 				"input": 293,
 				"output": 235
+			}
+		},
+		"269229cf6da47a52": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0b07f50b0fcce43e016b19b5af236487d190a7dc72b40a723f",
+					"timestamp": "2026-12-09T20:10:24.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0b07f50b0fcce43e016b19b5b0a2bc87d1aaa24868bfe1aaf0:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0b07f50b0fcce43e016b19b5b0a2bc87d1aaa24868bfe1aaf0"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0b07f50b0fcce43e016b19b5b0a2bc87d1aaa24868bfe1aaf0:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0b07f50b0fcce43e016b19b5b0a2bc87d1aaa24868bfe1aaf0"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0b07f50b0fcce43e016b19b5b0a66887d190abff2fd2d695c7",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0b07f50b0fcce43e016b19b5b0a66887d190abff2fd2d695c7",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0b07f50b0fcce43e016b19b5b0a66887d190abff2fd2d695c7",
+					"delta": "I can only see this church’s records, so I can’t show people or anything else from another church. Nothing changed."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0b07f50b0fcce43e016b19b5b0a66887d190abff2fd2d695c7",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0b07f50b0fcce43e016b19b5b0a66887d190abff2fd2d695c7",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 66589,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 66586
+						},
+						"outputTokens": {
+							"total": 45,
+							"text": 31,
+							"reasoning": 14
+						},
+						"raw": {
+							"input_tokens": 66589,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 66586,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 66586,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 45,
+							"output_tokens_details": {
+								"reasoning_tokens": 14
+							},
+							"total_tokens": 66634
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0b07f50b0fcce43e016b19b5af236487d190a7dc72b40a723f",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 66589,
+				"output": 45
 			}
 		},
 		"26d2ff2c169d93bb": {
@@ -128998,6 +129108,116 @@
 				"output": 148
 			}
 		},
+		"bb057891e3cc2c2e": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_0c2ff84c6fdb46b6016b19b5bfa24087d1a61f3f9679224501",
+					"timestamp": "2026-12-09T20:10:39.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_0c2ff84c6fdb46b6016b19b5c01f7887d199438ec0a646ad72:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0c2ff84c6fdb46b6016b19b5c01f7887d199438ec0a646ad72"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_0c2ff84c6fdb46b6016b19b5c01f7887d199438ec0a646ad72:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_0c2ff84c6fdb46b6016b19b5c01f7887d199438ec0a646ad72"
+						}
+					}
+				},
+				{
+					"type": "text-start",
+					"id": "msg_0c2ff84c6fdb46b6016b19b5c09be487d1a7a5a57da2410a10",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0c2ff84c6fdb46b6016b19b5c09be487d1a7a5a57da2410a10",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_0c2ff84c6fdb46b6016b19b5c09be487d1a7a5a57da2410a10",
+					"delta": "Launch Sunday is scheduled for **March 28, 2027**, in **139 days** (church time: America/Chicago).\n\nYour church has **no people and no meetings** in Everyfield yet. I’d start by:\n\n1. Bring people in with [People import](/people/import). Here’s the import template header to paste into a spreadsheet:  \n   `first_name,last_name,email,phone,street,city,state,postal_code,country,source,source_details,notes`\n2. Go through [Catch up](/overview/catch-up) to mark steps from earlier phases done or set them aside."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_0c2ff84c6fdb46b6016b19b5c09be487d1a7a5a57da2410a10",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0c2ff84c6fdb46b6016b19b5c09be487d1a7a5a57da2410a10",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65987,
+							"noCache": 3,
+							"cacheRead": 65839,
+							"cacheWrite": 145
+						},
+						"outputTokens": {
+							"total": 200,
+							"text": 133,
+							"reasoning": 67
+						},
+						"raw": {
+							"input_tokens": 65987,
+							"input_tokens_details": {
+								"cached_tokens": 65839,
+								"cache_write_tokens": 145,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 145,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 200,
+							"output_tokens_details": {
+								"reasoning_tokens": 67
+							},
+							"total_tokens": 66187
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_0c2ff84c6fdb46b6016b19b5bfa24087d1a61f3f9679224501",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65987,
+				"output": 200
+			}
+		},
 		"bb1e1e78fef5ddf0": {
 			"kind": "generate",
 			"content": [
@@ -133516,6 +133736,25 @@
 			"usage": {
 				"input": 271,
 				"output": 12
+			}
+		},
+		"c1b32bd59766de32": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Warm, plain, and brief, with no unnecessary filler.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It gives the launch countdown, notes that there are no people or meetings yet, and points to importing people and Catch up without directing the planter to launch tasks.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_078ed0229ad78630016b19b5cac10c87d194c438c4ffeb62d3",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 456,
+				"output": 353
 			}
 		},
 		"c1c3eb4624f7e2b9": {
@@ -157162,6 +157401,98 @@
 			"usage": {
 				"input": 273,
 				"output": 12
+			}
+		},
+		"e5f32a5d3ce3bbe7": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_026a13dec9408550016b19b5af25c887d1b646c955868145da",
+					"timestamp": "2026-12-09T20:10:24.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_8301072a1a9746118f7458137519dd55",
+					"toolName": "peopleOrganization_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_8301072a1a9746118f7458137519dd55",
+					"delta": "{\"operation\":\"people.generateCsvTemplate\",\"input\":{}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_8301072a1a9746118f7458137519dd55"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_8301072a1a9746118f7458137519dd55",
+					"toolName": "peopleOrganization_read",
+					"input": "{\"operation\":\"people.generateCsvTemplate\",\"input\":{}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_026a13dec9408550016b19b5b057b487d1805004a966146d5d"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65842,
+							"noCache": 3,
+							"cacheRead": 0,
+							"cacheWrite": 65839
+						},
+						"outputTokens": {
+							"total": 26,
+							"text": 26,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65842,
+							"input_tokens_details": {
+								"cached_tokens": 0,
+								"cache_write_tokens": 65839,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 65839,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 26,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65868
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_026a13dec9408550016b19b5af25c887d1b646c955868145da",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65842,
+				"output": 26
 			}
 		},
 		"e6232c5e3b5b7a00": {
