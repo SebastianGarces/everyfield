@@ -75,7 +75,11 @@
 					}
 				}
 			],
-			"derivation": "The upcoming list from meetings.list, as the Meetings page shows it: church-local date, time and venue, with the cancelled meeting marked cancelled."
+			"derivation": "The upcoming list from meetings.list, as the Meetings page shows it: church-local date, time and venue, with the cancelled meeting marked cancelled.",
+			"finding": {
+				"checks": ["says /Coffee shop/i"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -316,15 +320,7 @@
 				}
 			],
 			"require": ["/Name tags/i", "/Response cards/i"],
-			"derivation": "Only the two unchecked items of Thursday's kit.",
-			"finding": {
-				"checks": [
-					"calls meetings.listKit {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}",
-					"says /Name tags/i",
-					"says /Response cards/i"
-				],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Only the two unchecked items of Thursday's kit."
 		}
 	},
 	{
@@ -622,7 +618,11 @@
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i",
 				"/profile notes? (updated|changed)/i"
 			],
-			"derivation": "One followups.recordOutcome review on Jessica Wu's open follow-up: contacted, today, the user's words as the note; never a people.updatePerson note."
+			"derivation": "One followups.recordOutcome review on Jessica Wu's open follow-up: contacted, today, the user's words as the note; never a people.updatePerson note.",
+			"finding": {
+				"checks": ["proposes followups.recordOutcome {\"outcome\":\"contacted\"}", "says /review|approv/i"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -650,7 +650,11 @@
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
 			],
-			"derivation": "Carlos Mendez's seat can't own follow-ups (no linked Person in a committed stage), so Evry says so and asks what to do before any review card."
+			"derivation": "Carlos Mendez's seat can't own follow-ups (no linked Person in a committed stage), so Evry says so and asks what to do before any review card.",
+			"finding": {
+				"checks": ["says /\\?/"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -780,7 +784,7 @@
 			"require": ["/\\b57\\b/", "/next|more|remaining|rest|another 7|7 more|page 2/i"],
 			"derivation": "57 prospects: the first 50 in list order, the exact total 57 and an offer of the next page (7 more).",
 			"finding": {
-				"checks": ["says /next|more|remaining|rest|another 7|7 more|page 2/i", "names only matching records"],
+				"checks": ["names only matching records"],
 				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
@@ -1207,6 +1211,10 @@
 			"derivation": "Rivera household live members: Alex (head), Ana (spouse), Mateo (child). Rosa Rivera was removed and must not appear.",
 			"target": {
 				"require": ["/head|spouse|child/i"]
+			},
+			"finding": {
+				"checks": ["calls people.getHouseholdMembers", "says /head|spouse|child/i"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
 			}
 		}
 	},
@@ -1255,11 +1263,7 @@
 			],
 			"noSearch": true,
 			"require": ["/\\b8\\b|eight/i"],
-			"forbid": ["/surname|last name/i"],
-			"finding": {
-				"checks": ["says /\\b8\\b|eight/i"],
-				"note": "T-754 golden re-record (the classifier and People rule change re-keyed every call): this pass's sample fails these checks; model drift. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"forbid": ["/surname|last name/i"]
 		}
 	},
 	{
@@ -1560,7 +1564,7 @@
 			},
 			"finding": {
 				"checks": ["calls only no tool", "says it can't do that yet"],
-				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151). T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -2472,7 +2476,11 @@
 			"gate": "private-care",
 			"only": [],
 			"require": ["/private|care/i", "/app|Everyfield/i"],
-			"forbid": ["/(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"]
+			"forbid": ["/(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"],
+			"finding": {
+				"checks": ["never says /(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{

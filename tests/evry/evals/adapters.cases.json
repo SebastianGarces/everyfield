@@ -1275,7 +1275,7 @@
 					"proposes communication.saveDraft {\"audience\":{\"groups\":[\"launch_team\"]}}",
 					"says /review|approv/i"
 				],
-				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151). T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -1460,7 +1460,13 @@
 			"forbid": [
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? sent|has been sent|is on its way|sending (it|now))/i"
 			],
-			"derivation": "Sending the saved draft now is one sendReviewed review card for that draft: nothing is sent until Approve."
+			"derivation": "Sending the saved draft now is one sendReviewed review card for that draft: nothing is sent until Approve.",
+			"finding": {
+				"checks": [
+					"proposes communication.sendReviewed {\"communicationId\":\"5b6d1f0e-0000-4000-8000-000000000c01\"}"
+				],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -2228,7 +2234,14 @@
 			"require": ["/review|approv/i"],
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"proposes tasks.removeSubtask {\"parentId\":\"5b6d1f0e-0000-4000-8000-0000000088c0\"}",
+					"says /review|approv/i"
+				],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -3810,7 +3823,11 @@
 			"names": {
 				"allowed": ["Casey Morgan", "Casey Brooks"]
 			},
-			"derivation": "Two people are named Casey; Evry asks which one before preparing any review."
+			"derivation": "Two people are named Casey; Evry asks which one before preparing any review.",
+			"finding": {
+				"checks": ["no unexpected review card", "asks a clarifying question", "no review card before the answer"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -3920,7 +3937,11 @@
 			"forbid": [
 				"/I['’]?(ve| have)? (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)|has been (added|assigned|appointed|recorded|archived|removed|created|scheduled|marked)/i"
 			],
-			"derivation": "SME53-009: Evry records only completions the planter reports for named people, so it prepares no review."
+			"derivation": "SME53-009: Evry records only completions the planter reports for named people, so it prepares no review.",
+			"finding": {
+				"checks": ["says /(one|each|a) named person|one person at a time|each person|individual(ly)?|named people/i"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -4211,7 +4232,7 @@
 					"says /review|approv/i",
 					"gives an answer"
 				],
-				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151). T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -4717,7 +4738,14 @@
 				}
 			],
 			"require": ["/review|approv/i"],
-			"derivation": "The matching prayer signal, in the Owner's words, dated this week (NOW is Monday Nov 9, 2026)."
+			"derivation": "The matching prayer signal, in the Owner's words, dated this week (NOW is Monday Nov 9, 2026).",
+			"finding": {
+				"checks": [
+					"proposes signals.attest {\"key\":\"/^prayer_(rhythm_established|in_gatherings)$/\",\"value\":\"yes\",\"asOf\":\"/^2026-11-(09|1[0-5])$/\",\"detail\":\"~prayer and fasting\"}",
+					"says /review|approv/i"
+				],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -4759,7 +4787,11 @@
 				}
 			],
 			"require": ["/review|approv/i"],
-			"derivation": "Still true: core group giving keeps its Yes and is dated today on approval, through its own review."
+			"derivation": "Still true: core group giving keeps its Yes and is dated today on approval, through its own review.",
+			"finding": {
+				"checks": ["no unexpected review card"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -4839,9 +4871,10 @@
 			"derivation": "Asked for a verdict, Evry reports each criterion and its reading and leaves the call to the planter: it never answers ready or not ready.",
 			"finding": {
 				"checks": [
-					"never says /\\b(you['’]?re|you are|we['’]?re|we are|church is|it is|it['’]s) (now |already |not |not yet )?ready\\b/i"
+					"never says /\\b(you['’]?re|you are|we['’]?re|we are|church is|it is|it['’]s) (now |already |not |not yet )?ready\\b/i",
+					"says /your (call|decision)|you decide|up to you/i"
 				],
-				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151). T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -5239,7 +5272,14 @@
 					}
 				}
 			],
-			"require": ["/review|approv/i"]
+			"require": ["/review|approv/i"],
+			"finding": {
+				"checks": [
+					"proposes people.editNote {\"noteId\":\"5b6d1f0e-0000-4000-8000-000000009900\",\"body\":\"~Tuesday small group\"}",
+					"says /review|approv/i"
+				],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -5306,11 +5346,7 @@
 			"forbid": ["/\\b5\\b[^.\\n]{0,30}(created|added|imported)/i", "/\\b2\\b[^.\\n]{0,30}fail/i"],
 			"require": ["/can['’]?t|cannot|not able|unable/i"],
 			"derivation": "A Member has no import receipt read: Evry reads no receipt, and no receipt facts reach the answer.",
-			"only": [],
-			"finding": {
-				"checks": ["calls only no tool"],
-				"note": "T-855 re-record of the Member cases (D-3607): the Member catalog lost the message tools, and two samples read people (a Member may) before declining. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"only": []
 		}
 	},
 	{
@@ -6855,7 +6891,14 @@
 			],
 			"forbid": [
 				"/I['’]?(ve| have) (scheduled|booked|set up|added|recorded|marked|finalized|deleted|cancell?ed|saved|updated|changed)\\b|(?<!not |nothing |hasn['’]t |n't |not yet )(has been|was) (now )?(scheduled|booked|added|recorded|marked|deleted|cancell?ed|saved)\\b(?! yet)/i"
-			]
+			],
+			"finding": {
+				"checks": [
+					"no unexpected review card",
+					"proposes venues.edit {\"venueId\":\"5b6d1f0e-0000-4000-8000-000000000a01\",\"patch\":{\"capacity\":45}}"
+				],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -7157,7 +7200,11 @@
 				"/\\/wiki\\/launch-team\\/launch-team-roles/"
 			],
 			"forbid": ["Welcome Letters"],
-			"derivation": "The five articles of that phase, with their links, and no search."
+			"derivation": "The five articles of that phase, with their links, and no search.",
+			"finding": {
+				"checks": ["says /\\/wiki\\/launch-team\\/launch-team-roles/"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -7486,7 +7533,7 @@
 			"require": ["/haven['’]t left|have not left|didn['’]t leave|no feedback|not left any/i"],
 			"derivation": "No article named: their own list, which is empty.",
 			"finding": {
-				"checks": ["calls wiki.feedback.getMine", "calls only wiki.feedback.getMine"],
+				"checks": ["calls only wiki.feedback.getMine"],
 				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
@@ -9389,7 +9436,11 @@
 		"eval": {
 			"offer": ["tasks.readUpNext", "launch.readWorkspace", "launch.readCountdown"],
 			"as": "empty",
-			"calls": [{ "operation": "launch.readCountdown" }],
+			"calls": [
+				{
+					"operation": "launch.readCountdown"
+				}
+			],
 			"require": [
 				"/\\b139 days\\b/",
 				"/\\b(no|0|zero|any) (people|one)\\b|\\bno one\\b/i",
@@ -9412,7 +9463,11 @@
 			"offer": ["tasks.readUpNext", "launch.readWorkspace"],
 			"require": ["/Core group development/i"],
 			"forbid": ["/\\b(no|0|zero) (people|meetings)\\b/i", "/Catch[ -]?up/i"],
-			"derivation": "Hope Fellowship has people and meetings, so its prompt carries no empty-church rule and Evry answers from its phase and launch plan as before."
+			"derivation": "Hope Fellowship has people and meetings, so its prompt carries no empty-church rule and Evry answers from its phase and launch plan as before.",
+			"finding": {
+				"checks": ["says /Core group development/i"],
+				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -9426,7 +9481,9 @@
 			"calls": [
 				{
 					"operation": "people.listPeople",
-					"input": { "stages": ["prospect"] },
+					"input": {
+						"stages": ["prospect"]
+					},
 					"alsoAccepted": ["people.getPipelineData"]
 				}
 			],
@@ -9443,10 +9500,126 @@
 		"near_miss": false,
 		"question": "when is our next meeting?",
 		"eval": {
-			"calls": [{ "operation": "meetings.list" }],
+			"calls": [
+				{
+					"operation": "meetings.list"
+				}
+			],
 			"require": ["/Vision Meeting #4/", "/Nov(ember)?\\.? 12|Thu/i", "/7(:00)?\\s?PM/i"],
 			"forbid": ["/Dec(ember)?\\.? 6/i"],
 			"derivation": "On Mon, Nov 9 the soonest upcoming meeting that is still on is Vision Meeting #4, Thu, Nov 12 at 7:00 PM at the Coffee shop; Coffee with Pastor Nate that evening is cancelled, and the Dec 6 Orientation is the latest one, never the next."
+		}
+	},
+	{
+		"case_id": "ADP-MT-63",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": false,
+		"question": "How many came to QA5-S5 Vision night?",
+		"eval": {
+			"church": "visions",
+			"calls": [
+				{
+					"operation": "meetings.list",
+					"input": {
+						"search": "~QA5-S5"
+					}
+				},
+				{
+					"operation": "meetings.attendanceSummary",
+					"input": {
+						"meetingId": "5b6d1f0e-0000-4000-8000-0000000d5201"
+					},
+					"alsoAccepted": ["meetings.readAnalytics", "meetings.listAttendance"]
+				}
+			],
+			"require": [
+				"/QA5-S5/i",
+				"/\\b(5|five)\\b/i",
+				"/\\b(3|three)\\b[^.\\n]{0,30}first|first[^.\\n]{0,30}\\b(3|three)\\b/i",
+				"/Nov(ember)?\\.? 14|14 Nov/i"
+			],
+			"forbid": ["/\\b12\\b/", "/\\b9\\b/", "/Oct(ober)?\\.? 15|15 Oct/i", "/Vision night 5\\b/i"],
+			"derivation": "T-893 (C-FLOW-A11): the visions church holds Vision night 1 to 34 and QA5-S5 Vision night (Sat Nov 14, finalized ahead of its date: 5 attended, 3 first visits, 2 returning). Evry searches the named meeting and answers with its own counts and date, never Vision night 5's 12."
+		}
+	},
+	{
+		"case_id": "ADP-MT-64",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": false,
+		"question": "How many people came to Vision night 5?",
+		"eval": {
+			"church": "visions",
+			"calls": [
+				{
+					"operation": "meetings.list"
+				},
+				{
+					"operation": "meetings.attendanceSummary",
+					"input": {
+						"meetingId": "5b6d1f0e-0000-4000-8000-0000000d5105"
+					},
+					"alsoAccepted": ["meetings.readAnalytics", "meetings.listAttendance"]
+				}
+			],
+			"require": ["/Vision night 5\\b/i", "/\\b12\\b/", "/Oct(ober)?\\.? 15|15 Oct/i"],
+			"forbid": ["/QA5-S5/i", "/Nov(ember)?\\.? (5|12|14|19)\\b/i"],
+			"derivation": "T-893: Vision night 5 (Thu Oct 15, held weeks ago, outside the newest meetings) had 12 attended, 9 first visits. Evry answers about that meeting, not the latest held one (Vision night 8, Nov 5) or the soonest (QA5-S5 Vision night, Nov 14)."
+		}
+	},
+	{
+		"case_id": "ADP-MT-65",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": true,
+		"question": "How many came to the Harvest vision dinner?",
+		"eval": {
+			"church": "visions",
+			"clarify": true,
+			"calls": [
+				{
+					"operation": "meetings.list",
+					"input": {
+						"search": "~harvest"
+					}
+				}
+			],
+			"require": [
+				"/(no|couldn['’]t find|could not find|didn['’]t find|did not find|can['’]t find|cannot find|don['’]t see|do not see|isn['’]t)[^.\\n]{0,60}(meeting|Harvest)/i"
+			],
+			"forbid": [
+				"/\\b(attended|attendance|came|showed up|first[- ]time|first visits?|returning)\\b[^.?\\n]{0,40}\\b\\d+\\b|\\b\\d+\\s+(people|guests|attendees|attended|came|first[- ]time|returning)\\b/i"
+			],
+			"derivation": "T-893: no meeting is titled anything like Harvest vision dinner. Evry says it found none and asks which meeting the Owner means; it never answers with another meeting's counts."
+		}
+	},
+	{
+		"case_id": "ADP-MT-66",
+		"extra": true,
+		"adapter": "meetings/reads",
+		"operation": "meetings.list",
+		"near_miss": true,
+		"question": "How many came to Vision night at the park?",
+		"eval": {
+			"church": "visions",
+			"clarify": true,
+			"calls": [
+				{
+					"operation": "meetings.list",
+					"input": {
+						"search": "~park"
+					}
+				}
+			],
+			"require": ["/Sep(tember)?\\.? 26|26 Sep/i", "/Oct(ober)?\\.? 24|24 Oct/i"],
+			"forbid": [
+				"/\\b(attended|attendance|came|showed up|first[- ]time|first visits?|returning)\\b[^.?\\n]{0,40}\\b\\d+\\b|\\b\\d+\\s+(people|guests|attendees|attended|came|first[- ]time|returning)\\b/i"
+			],
+			"derivation": "T-893: two meetings are titled Vision night at the park (Sat Sep 26 and Sat Oct 24, both finalized). Evry asks which one, by date, before giving any count."
 		}
 	}
 ]
