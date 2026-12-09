@@ -303,7 +303,7 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 					{history.length ? (
 						<section aria-labelledby="care-history" className="mt-2 border-t border-line pt-4">
 							<h3 id="care-history" className="text-sm font-semibold text-ink">
-								This week's history
+								This week’s history
 							</h3>
 							<ol className="mt-2 flex flex-col gap-3">
 								{history.map((entry) => (
