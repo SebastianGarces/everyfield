@@ -2,9 +2,12 @@
 
 import { DASHBOARD_HOME } from "@everyfield/contracts/identity";
 import { LAUNCH_DATE_MESSAGE, plausibleLaunchDate } from "@everyfield/contracts/launch";
-import { Button, Field, InlineAlert, IntentLink, Input, Switch } from "@everyfield/ui/controls";
+import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
+import { Button, Field, InlineAlert, IntentLink, Input, Skeleton, Switch } from "@everyfield/ui/controls";
 import { cn } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
+import { createRead, useRead } from "../../../components/read.tsx";
+import { loadWelcome } from "../fetch.ts";
 import {
 	DEFAULT_LEAD,
 	PHASES,
@@ -29,6 +32,9 @@ import {
 	type LeadDraft,
 	type Resume,
 	type State,
+	type Welcome,
+	WELCOME_FAILED,
+	countdownWords,
 } from "../model";
 import { ChoiceCard, Notice, SavedCard, StepFooter, StepHeading } from "../parts";
 import type { Actions } from "../store";
@@ -361,6 +367,72 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
+const welcomes = createRead(loadWelcome, { failed: () => WELCOME_FAILED });
+const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
+
+function WelcomeStatus({ phase }: { phase: number }) {
+	const read = useRead(welcomes);
+	return <WelcomeGlance phase={phase} welcome={read.value ?? null} />;
+}
+
+export function WelcomeGlance({ phase, welcome }: { phase: number; welcome: Welcome | null }) {
+	const launch = welcome?.launch;
+	const words = launch?.status === "ok" ? countdownWords(launch.value) : null;
+	const steps = welcome?.steps;
+	return (
+		<section
+			data-onboarding-welcome="status"
+			aria-labelledby="welcome-phase"
+			className="mx-auto mt-[34px] max-w-[820px] rounded-card border border-line bg-surface-raised px-6 pt-5 pb-3 shadow-card"
+		>
+			<h2 id="welcome-phase" className="font-sans text-lg font-semibold tracking-normal text-ink text-balance">
+				Phase {phase}, {phaseName(phase)}
+			</h2>
+			<p className="mt-1 text-sm text-text-2">{PHASES[phase]?.detail}</p>
+			<dl className="mt-3 border-t border-line">
+				{!launch ? (
+					<Fact label="Launch Sunday">
+						<Skeleton width="40%" />
+					</Fact>
+				) : launch.status === "failed" ? (
+					<Fact label="Launch Sunday">
+						<span className="text-text-2">Launch Sunday couldn’t load. Overview shows it.</span>
+					</Fact>
+				) : words ? (
+					<Fact label="Launch Sunday">
+						<span className="font-semibold">{words.figure}</span>
+						<span className="block text-sm text-text-3">{words.note}</span>
+					</Fact>
+				) : null}
+				<Fact label="Up next">
+					{!steps ? (
+						<span className="flex flex-col gap-2 pt-1" aria-busy="true">
+							<Skeleton width="80%" />
+							<Skeleton width="65%" />
+							<Skeleton width="72%" />
+						</span>
+					) : steps.status === "failed" ? (
+						<span className="text-text-2">Up next couldn’t load. Overview shows it.</span>
+					) : steps.value.length ? (
+						<ol className="flex list-decimal flex-col gap-1.5 pl-5 marker:text-text-3">
+							{steps.value.map((s) => (
+								<li key={s.key} className="pl-1">
+									{s.title}
+								</li>
+							))}
+						</ol>
+					) : (
+						<span className="text-text-2">Nothing in Up next right now.</span>
+					)}
+					<IntentLink href={UP_NEXT_PATH} className={cn(LINK, "mt-2 block w-fit text-sm")}>
+						See all of Up next
+					</IntentLink>
+				</Fact>
+			</dl>
+		</section>
+	);
+}
+
 export function FinishStep({
 	state,
 	actions,
@@ -382,7 +454,13 @@ export function FinishStep({
 					? "You can fill in what is still missing at any time."
 					: "Check your answers. Finishing saves where setup ended; nothing missing is filled in for you."}
 			</StepHeading>
-			<div className="mx-auto mt-[34px] max-w-[820px] rounded-card border border-line bg-surface-raised px-6 py-3 shadow-card">
+			{done ? <WelcomeStatus phase={resume.currentPhase} /> : null}
+			<div
+				className={cn(
+					"mx-auto max-w-[820px] rounded-card border border-line bg-surface-raised px-6 py-3 shadow-card",
+					done ? "mt-4" : "mt-[34px]",
+				)}
+			>
 				<dl>
 					<Fact label="Church">{plantName ?? "Your church"}</Fact>
 					<Fact label="Phase">
