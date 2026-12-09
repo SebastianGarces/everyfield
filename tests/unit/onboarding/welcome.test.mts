@@ -32,8 +32,7 @@ const upNext = (count: number) => ({
 });
 const lost = { status: "lost" };
 
-const glance = (welcome: unknown, phase = 1) =>
-	markup(createElement(WelcomeGlance, { phase, welcome }));
+const glance = (welcome: unknown, phase = 1) => markup(createElement(WelcomeGlance, { phase, welcome }));
 
 test("the Welcome screen lists the first three Up next steps in Up next's order, fewer when Up next has fewer", () => {
 	const five = welcomeOf(upNext(5) as never, plan(null) as never);
@@ -42,7 +41,10 @@ test("the Welcome screen lists the first three Up next steps in Up next's order,
 		value: [1, 2, 3].map((n) => ({ key: `step-${n}`, title: `Step number ${n}` })),
 	});
 	const html = glance(five);
-	assert.match(html, /<ol[^>]*><li[^>]*>Step number 1<\/li><li[^>]*>Step number 2<\/li><li[^>]*>Step number 3<\/li><\/ol>/);
+	assert.match(
+		html,
+		/<ol[^>]*><li[^>]*>Step number 1<\/li><li[^>]*>Step number 2<\/li><li[^>]*>Step number 3<\/li><\/ol>/,
+	);
 	assert.doesNotMatch(html, /Step number 4/);
 
 	const two = glance(welcomeOf(upNext(2) as never, plan(null) as never));
@@ -61,7 +63,10 @@ test("the Welcome screen links to Overview's Up next card and offers no Add, Lat
 });
 
 test("the Welcome screen names the church plant's current phase", () => {
-	assert.match(glance(welcomeOf(upNext(0) as never, plan(null) as never), 1), /<h2[^>]*>Phase 1, Core group development<\/h2>/);
+	assert.match(
+		glance(welcomeOf(upNext(0) as never, plan(null) as never), 1),
+		/<h2[^>]*>Phase 1, Core group development<\/h2>/,
+	);
 	assert.match(glance(welcomeOf(upNext(0) as never, plan(null) as never), 4), /<h2[^>]*>Phase 4, Pre-launch<\/h2>/);
 });
 
@@ -80,7 +85,10 @@ test("the Welcome countdown shows Overview's Launch Sunday state: none, ahead, t
 
 	const ahead = launchRow(scheduled("2027-02-15"));
 	assert.deepEqual(ahead.shown, { kind: "ahead", days: 42, date: "2027-02-15" });
-	assert.match(ahead.html, /<dt[^>]*>Launch Sunday<\/dt><dd[^>]*><span[^>]*>42 days<\/span><span[^>]*>Until Mon, Feb 15(, 2027)?<\/span>/);
+	assert.match(
+		ahead.html,
+		/<dt[^>]*>Launch Sunday<\/dt><dd[^>]*><span[^>]*>42 days<\/span><span[^>]*>Until Mon, Feb 15(, 2027)?<\/span>/,
+	);
 
 	const today = launchRow(scheduled(TODAY));
 	assert.equal(today.shown.kind, "today");
@@ -149,8 +157,15 @@ test("the finished Welcome screen keeps the answers summary, Still to do, Review
 	assert.match(html, /Welcome to Harvest Point/);
 	const order = ["Phase 1, Core group development", "Up next", ">Church<", ">Lead<", "Still to do", "Review answers"];
 	const at = order.map((t) => html.indexOf(t));
-	assert.ok(at.every((i) => i >= 0), `missing one of ${order.join(", ")}`);
-	assert.deepEqual([...at].sort((a, b) => a - b), at, "phase, steps, then the summary");
+	assert.ok(
+		at.every((i) => i >= 0),
+		`missing one of ${order.join(", ")}`,
+	);
+	assert.deepEqual(
+		[...at].sort((a, b) => a - b),
+		at,
+		"phase, steps, then the summary",
+	);
 	assert.match(html, /<a [^>]*href="\/overview"[^>]*>Go to Overview<\/a>/);
 });
 
