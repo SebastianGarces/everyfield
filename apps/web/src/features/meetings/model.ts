@@ -218,9 +218,9 @@ export const FACTORS: { key: Factor; label: string; hint: string }[] = [
 export const scoreText = (n: number) => n.toFixed(1);
 export const deltaText = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(1);
 
-export function historyLines(history: EvaluationHistory, zone: string) {
-	const lastNotes = history.entries.findLastIndex((e) => e.notesChanged);
-	return history.entries.map((e, n) => ({
+export function historyLines(log: EvaluationHistory, zone: string) {
+	const lastNotes = log.entries.findLastIndex((e) => e.notesChanged);
+	return log.entries.map((e, n) => ({
 		revision: e.revision,
 		title: `${e.kind === "recorded" ? "Recorded" : "Corrected"} ${churchTime(e.at, zone)}`,
 		average:
@@ -234,7 +234,7 @@ export function historyLines(history: EvaluationHistory, zone: string) {
 					.map((f) => `${f.label} ${e.before?.[f.key] ?? "–"} → ${e.after[f.key]}`)
 					.join(" · ") || "Scores unchanged") + (e.notesChanged ? " · notes corrected" : "")
 			: null,
-		notes: n === lastNotes ? (history.notes === null ? "Notes removed" : `Notes now read: ${history.notes}`) : null,
+		notes: n === lastNotes ? (log.notes === null ? "Notes removed" : `Notes now read: ${log.notes}`) : null,
 		reason: e.reason,
 		by:
 			e.actor.kind === "former_account"
