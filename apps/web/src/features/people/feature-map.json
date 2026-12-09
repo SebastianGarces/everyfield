@@ -856,7 +856,7 @@
 			"personas": {
 				"owner": "write",
 				"admin": "write",
-				"member": "read"
+				"member": "none"
 			},
 			"states": [
 				{
@@ -913,12 +913,12 @@
 					"expect": [
 						{
 							"role": "heading",
-							"name": "Interview"
+							"name": "Maria Santos"
 						},
 						{
 							"absent": {
-								"role": "button",
-								"name": "Make a follow-up"
+								"role": "heading",
+								"name": "Interview"
 							}
 						}
 					]

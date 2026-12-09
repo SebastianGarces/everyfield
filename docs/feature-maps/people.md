@@ -440,7 +440,7 @@ Ministry roles lists each current ministry's training with Complete, Required or
 The Interview card on a person: the latest interview's ratings, result and next steps, with a follow-up suggested from the next steps.
 
 - Routes: none
-- Personas: `owner` write, `admin` write, `member` read
+- Personas: `owner` write, `admin` write, `member` none
 - Catalog: PPL-022
 
 Reach:
@@ -465,7 +465,7 @@ agent-browser find role heading text --name "Maria Santos" --exact
 agent-browser find role heading text --name "Interview" --exact
 ```
 
-- **member**: heading "Interview"; no button "Make a follow-up". As `member`, on the QA seed:
+- **member**: heading "Maria Santos"; no heading "Interview". As `member`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/people"
@@ -473,8 +473,8 @@ agent-browser wait --load networkidle
 agent-browser find role link click --name "Maria Santos" --exact
 agent-browser wait --load networkidle
 agent-browser wait --url "**/people/*"
-agent-browser find role heading text --name "Interview" --exact
-! agent-browser find role button text --name "Make a follow-up" --exact
+agent-browser find role heading text --name "Maria Santos" --exact
+! agent-browser find role heading text --name "Interview" --exact
 ```
 
 #### people.person-interview#interview-follow-up

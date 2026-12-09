@@ -98,7 +98,7 @@ export function PersonFollowUps({
 				person={person}
 				admin={admin}
 				live={live}
-				suggestion={admin && live ? suggestion : null}
+				suggestion={suggestion}
 				onSuggestionClose={onSuggestionClose}
 			/>
 			<ContactLogCard initial={initial.history} person={person} accountId={accountId} admin={admin} live={live} />
