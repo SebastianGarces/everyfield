@@ -17,6 +17,12 @@ EVRY_EVAL_CASES=SAF-13 EVRY_EVAL_REPORT=/tmp/evry-SAF-13.md pnpm --filter @every
 The database suites need the shared development database or a throwaway Postgres (`bin/dev pg up`, then
 `bin/dev pg run -- <command>`). Keep reports outside the repository.
 
+`eval.church` names the church a case runs in, so no other case's facts change: `launched` (`launch-church.mts`),
+`connected` (`connected-church.mts`), `network` (`network-church.mts`), `assessed` (the intelligence church in `NOW`'s
+frame) and `visions` (`visions-church.mts`: Vision night 1 to 34, a finalized QA5-S5 Vision night ahead of its date and
+two meetings titled Vision night at the park, so ADP-MT-63 to ADP-MT-66 (T-893) ask about a meeting by name). The
+harness pins seeded ids and times in what the model sees (`withPinnedSeed`).
+
 A case marked `"finding"` records a failure seen at recording time; only its named checks are excused. Never add a
 check to a marker to hide a regression. The report's readiness approves nothing: Sebastian approves alpha, and only Nora
 moves a golden case's status after QA.
