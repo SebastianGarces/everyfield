@@ -249,13 +249,15 @@ agent-browser find role radio text --name "Launch team formation"
 agent-browser find role button text --name "Skip for now" --exact
 ```
 
-- **owner-finished**: URL `/onboarding?step=finish`; heading containing "Welcome to"; link "Go to Overview". As `owner`, on the QA seed:
+- **owner-finished**: URL `/onboarding?step=finish`; heading containing "Welcome to"; heading containing "Phase "; link "See all of Up next"; link "Go to Overview". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/onboarding"
 agent-browser wait --load networkidle
 agent-browser wait --url "**/onboarding?step=finish"
 agent-browser find role heading text --name "Welcome to"
+agent-browser find role heading text --name "Phase "
+agent-browser find role link text --name "See all of Up next" --exact
 agent-browser find role link text --name "Go to Overview" --exact
 ```
 
@@ -300,7 +302,7 @@ Yes, I lead it adds one lead role and gives it to the planter; No assigns nothin
 
 #### onboarding.steps#finish-and-resume
 
-Finish setup records completion and keeps real gaps; the one closing screen is headed Welcome to the church, with the answers and Go to Overview; a returning Owner picks up at the first unanswered step.
+Finish setup records completion and keeps real gaps; the one closing screen is headed Welcome to the church, shows its phase, the Launch Sunday countdown and the first three Up next steps, then the answers and Go to Overview; a returning Owner picks up at the first unanswered step.
 
 - Operations: onboarding.complete, onboarding.getResume
 - Catalog: IDN-015
