@@ -18,6 +18,7 @@ async function up(origin: string) {
 	const { admin, runtime, authDb, secret } = env;
 	let ip = 1;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,
@@ -105,7 +106,7 @@ async function up(origin: string) {
 		addressBlocked: (email) =>
 			addressSuppressed(createHmac("sha256", env.addressKey).update(email.trim().toLowerCase()).digest("hex")),
 		enqueueMail: async (_tx, mail) => {
-			const link = /\S+\/invitation#\S+/.exec(mail.text)?.[0];
+			const link = /\S+\/(?:invitation#|join\/)\S+/.exec(mail.text)?.[0];
 			if (!link) throw Error("No invitation link in the mail");
 			links.push(new URL(link).pathname + new URL(link).hash);
 			return randomUUID();

@@ -55,6 +55,7 @@ const roleRow = z.object({
 	timeCommitment: text,
 	desiredSkills: text,
 	templateKey: text,
+	responsibilityKey: c.roleResponsibility.nullable(),
 	retired: z.boolean(),
 	occupantPersonId: id.nullable(),
 	occupantName: z.string().nullable(),
@@ -144,7 +145,7 @@ async function lockRole(tx: Tx, w: Writer, roleId: string, personId: string | nu
 		tx,
 		sql`SELECT r.id, r.revision::text AS revision, r.team_id AS "teamId", r.name, r.description, r.leadership,
 			r.time_commitment AS "timeCommitment", r.desired_skills AS "desiredSkills",
-			r.template_key AS "templateKey", (r.retired_at IS NOT NULL) AS retired,
+			r.template_key AS "templateKey", r.responsibility_key AS "responsibilityKey", (r.retired_at IS NOT NULL) AS retired,
 			holder.person_id AS "occupantPersonId", holder.name AS "occupantName",
 			prev.id AS "previousTenureId", (t.archived_at IS NOT NULL) AS "teamArchived",
 			t.leader_person_id AS "leaderPersonId", t.leader_source AS "leaderSource",
@@ -195,6 +196,7 @@ function roleValue(row: RoleRow, revision = row.revision) {
 		timeCommitment: row.timeCommitment,
 		desiredSkills: row.desiredSkills,
 		templateKey: row.templateKey,
+		responsibilityKey: row.responsibilityKey,
 		retired: row.retired,
 		occupantPersonId: row.occupantPersonId,
 		occupantName: row.occupantName,
@@ -513,6 +515,7 @@ export const teamsWriter = {
 						timeCommitment: input.input.timeCommitment ?? null,
 						desiredSkills: input.input.desiredSkills ?? null,
 						templateKey: null,
+						responsibilityKey: input.input.responsibilityKey ?? null,
 						retired: false,
 						occupantPersonId: null,
 						occupantName: null,
@@ -528,18 +531,24 @@ export const teamsWriter = {
 						teamCount: 0,
 					} satisfies z.output<typeof roleRow>;
 					audit.writes.push(sql`INSERT INTO team_role
-						(id, plant_id, team_id, name, description, leadership, time_commitment, desired_skills, sort_order, template_key)
+						(id, plant_id, team_id, name, description, leadership, time_commitment, desired_skills, sort_order, template_key,
+							responsibility_key)
 						SELECT ${id}::uuid, ${w.plant.id}::uuid, ${team.id}::uuid, ${row.name}, ${row.description},
 							${row.leadership}, ${row.timeCommitment}, ${row.desiredSkills},
 							(SELECT coalesce(max(sort_order), 0) + 1 FROM team_role WHERE team_id = ${team.id}::uuid),
-							${row.templateKey}`);
+							${row.templateKey}, ${row.responsibilityKey}`);
 					return {
 						value: roleResult(audit.id, "changed", row, 0, null),
 						subject: id,
 						subjectType: "team_role",
 						kind: "create",
 						before: null,
-						after: { name: row.name, desiredSkills: row.desiredSkills, leadership: row.leadership },
+						after: {
+							name: row.name,
+							desiredSkills: row.desiredSkills,
+							leadership: row.leadership,
+							responsibilityKey: row.responsibilityKey,
+						},
 					};
 				},
 				input.input.teamId,
@@ -565,13 +574,14 @@ export const teamsWriter = {
 						leadership: keep(input.input.leadership, before.leadership),
 						timeCommitment: keep(input.input.timeCommitment, before.timeCommitment),
 						desiredSkills: keep(input.input.desiredSkills, before.desiredSkills),
+						responsibilityKey: keep(input.input.responsibilityKey, before.responsibilityKey),
 						revision: nextRevision(before.revision),
 					});
 					const noop = same(roleValue(before), roleValue({ ...after, revision: before.revision }));
 					if (!noop)
 						audit.writes.push(sql`UPDATE team_role SET name = ${after.name}, description = ${after.description},
 						leadership = ${after.leadership}, time_commitment = ${after.timeCommitment},
-						desired_skills = ${after.desiredSkills}, revision = revision + 1
+						desired_skills = ${after.desiredSkills}, responsibility_key = ${after.responsibilityKey}, revision = revision + 1
 						WHERE id = ${before.id}::uuid AND plant_id = ${w.plant.id}::uuid`);
 					if (before.leadership && !after.leadership)
 						audit.writes.push(sql`UPDATE team SET leader_person_id = NULL, leader_source = NULL, leader_role_id = NULL,
@@ -597,8 +607,19 @@ export const teamsWriter = {
 						subjectType: "team_role",
 						kind: "edit",
 						outcome: noop ? "noop" : "changed",
-						before: { name: before.name, desiredSkills: before.desiredSkills, leadership: before.leadership },
-						after: { name: after.name, desiredSkills: after.desiredSkills, leadership: after.leadership, ...leader },
+						before: {
+							name: before.name,
+							desiredSkills: before.desiredSkills,
+							leadership: before.leadership,
+							responsibilityKey: before.responsibilityKey,
+						},
+						after: {
+							name: after.name,
+							desiredSkills: after.desiredSkills,
+							leadership: after.leadership,
+							responsibilityKey: after.responsibilityKey,
+							...leader,
+						},
 						revision: { before: before.revision, after: noop ? before.revision : after.revision },
 					};
 				},

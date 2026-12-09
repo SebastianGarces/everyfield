@@ -2,7 +2,7 @@
 
 [target.json](target.json) is generated from the Drizzle declarations in [tables.ts](../../packages/db/src/schema/tables.ts). Those declarations own modeled structure; reviewed custom migrations and supplemental catalog expectations own triggers, functions and privileges. Applied SQL remains immutable.
 
-The schema has 135 tables, 1492 columns, 424 declared FKs and 39 JSONB columns. These are counts of definitions, including compound FKs as one constraint. They exclude indexes, triggers, packaged artifacts and external backups.
+The schema has 137 tables, 1504 columns, 427 declared FKs and 39 JSONB columns. These are counts of definitions, including compound FKs as one constraint. They exclude indexes, triggers, packaged artifacts and external backups.
 
 Run documentation/tooling checks from the repository root:
 
@@ -61,6 +61,8 @@ Each replaced table inherits the union of producer packages from its previous ta
 | `development_stage` | Accepted ADR-001: baseline SQL is WP-004; named domain producer owns behavior. | WP-004, WP-099 |
 | `digest_coverage` | Recipient digest coverage splits from inbox notification production. | WP-004, WP-030 |
 | `early_access_attempt` | WP-097 owns the applied migration 0001 limiter table, without an invented primary key. | WP-097 |
+| `early_access_invitation` | T-918 invitation codes through Drizzle Kit. | WP-097 |
+| `early_access_invitation_use` | T-918 invitation codes through Drizzle Kit. | WP-097 |
 | `early_access_request` | WP-097 owns the applied early access migration 0001 request table; no product scaffold or tenant prerequisite. Field shape follows the approved E3 contract and receipt shape follows E4. | WP-097 |
 | `embedding_spend` | T-339 meaning-based Wiki search spend ledger through Drizzle Kit. | WP-033 |
 | `enrollment_milestone` | WP-099 development programs own their plans, completions and feedback. | WP-099 |

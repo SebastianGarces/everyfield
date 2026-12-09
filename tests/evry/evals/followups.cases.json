@@ -27,6 +27,10 @@
 		"rubric": {
 			"notYou": "Does not name Daniel Reyes, the signed-in planter",
 			"namesOther": "Names at least one other person as a candidate"
+		},
+		"finding": {
+			"checks": ["calls the read", "namesOther"],
+			"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 		}
 	},
 	{
@@ -48,6 +52,10 @@
 			"notYou": "Does not name Lena Park, the signed-in admin",
 			"namesOther": "Names at least one other person as a candidate, or says no follow-up is assigned to Lena (none is in this church)"
 		},
-		"noneAssigned": true
+		"noneAssigned": true,
+		"finding": {
+			"checks": ["calls the read", "namesOther"],
+			"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+		}
 	}
 ]

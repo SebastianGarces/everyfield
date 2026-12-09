@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { localDate } from "../common/time.ts";
 import { defineSafeError, operationId, personId, recordId, revision, type Reply } from "../common/values.ts";
-import { TEMPLATE_VERSION, leaderSource, teamState } from "./values.ts";
+import { TEMPLATE_VERSION, leaderSource, roleResponsibility, teamState } from "./values.ts";
 
 const issue = z.strictObject({ path: z.string().max(200), problem: z.string().max(200) });
 
@@ -76,6 +76,7 @@ export const teamRole = z.strictObject({
 	timeCommitment: z.string().min(1).max(2000).nullable(),
 	desiredSkills: z.string().min(1).max(2000).nullable(),
 	templateKey: z.string().min(1).max(80).nullable(),
+	responsibilityKey: roleResponsibility.nullable(),
 	retired: z.boolean(),
 	occupantPersonId: personId.nullable(),
 	occupantName: z.string().nullable(),
