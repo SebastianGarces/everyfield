@@ -17780,6 +17780,7 @@
     "operations": [
       "orgPeople.findDuplicates",
       "orgPeople.merge",
+      "orgPeople.previewUnmerge",
       "orgPeople.unmerge"
     ],
     "work_packages": [

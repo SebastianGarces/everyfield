@@ -616,7 +616,7 @@
     "id": "IDN-017",
     "title": "Seat invitation create, pending list, resend, revoke, expire and first-seat acceptance",
     "module": "identity",
-    "behavior": "Owner/Admin invite ordinary Admin/Member into their exact workspace. Keep addressed hashed purpose token, pending\u2192accepted/expired/revoked, 30 elapsed-day expiry, at most 3 new invitation attempts per exact workspace/address in 30 elapsed days, persistent 60 elapsed-second resend cool down and one pending subject/address intent. Resend rotates token after current state/cool down check; revoke/accept/resend race has one winner. Pending lists/sender responses redact account-resolution data. Proven existing seatless account may accept its first seat; new account uses REQ-IDN-030. Refuse already active-seat accounts, wrong mailbox, malformed target/type, expired/revoked/superseded token and incompatible associated Discovery rather than moving tenancy. Validate when accepting the invitation; mail retry returns the same invitation receipt.",
+    "behavior": "Owner/Admin invite ordinary Admin/Member into their exact workspace. Keep addressed hashed purpose token, pending\u2192accepted/expired/revoked, 30 elapsed-day expiry, at most 3 new invitation attempts per exact workspace/address in 30 elapsed days, persistent 60 elapsed-second resend cool down and one pending subject/address intent. Resend rotates token after current state/cool down check; revoke/accept/resend race has one winner. Pending lists/sender responses redact account-resolution data. Proven existing seatless account may accept its first seat; new account uses REQ-IDN-030. A link or code never proves the invitee owns the invited address, because it can be forwarded: every new account confirms its email before any grant, and a signed-in or existing confirmed account accepts without confirming again. A seat invitation accepted with its link or code may be claimed by an account with a different address, and the sender's list shows the name and email of whoever joined; the address-matched offer without a code still requires the invited address. Refuse unconfirmed accounts, already active-seat accounts, the wrong address for an offer without a code, malformed target/type, expired/revoked/superseded token and incompatible associated Discovery rather than moving tenancy. Validate when accepting the invitation; mail retry returns the same invitation receipt.",
     "spec_file": "docs/product/identity-access.md#req-idn-017",
     "requirement_ids": [
       "REQ-IDN-017",
@@ -11241,6 +11241,7 @@
     "operations": [
       "orgPeople.findDuplicates",
       "orgPeople.merge",
+      "orgPeople.previewUnmerge",
       "orgPeople.unmerge"
     ],
     "acceptance_ids": [
