@@ -372,8 +372,7 @@ export function JoinForm({
 			setRefusal(refusalMessage("register", registered));
 			return;
 		}
-		const signedIn = await identityApi.signIn({ email, password });
-		if (signedIn.status === "ok" && signedIn.value.status === "signed_in") {
+		if (registered.value.status === "signed_in") {
 			onJoined(email);
 			return;
 		}

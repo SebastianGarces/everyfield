@@ -81,12 +81,15 @@ const ANSWERS: Answer[] = [
 ];
 const OPTIONS = { mode: "open", kinds: ["plant_precreation"], invitation: { status: "unavailable" } };
 function server(replies: Record<string, () => Response>) {
+	const sent: { path: string }[] = [];
 	globalThis.fetch = (async (url: string) => {
 		const path = String(url).replace("/api/auth/", "");
+		sent.push({ path });
 		const reply = replies[path];
 		if (!reply) throw Error(`unexpected ${path}`);
 		return reply();
 	}) as typeof fetch;
+	return sent;
 }
 
 const ACCOUNT = { name: "Ana Lee", email: "ana@example.test", password: "a long password" };
@@ -187,25 +190,33 @@ for (const [name, place] of Object.entries(PLACES))
 	});
 
 test("INV-account-privacy: a sign-up whose first sign-in is refused says nothing about the account beyond refusalMessage", async () => {
-	for (const { refusal, reply } of ANSWERS) {
-		server({
+	const refused = await Promise.all(
+		ANSWERS.filter((answer) => answer.refusal.status === "refused").map(async ({ refusal, reply }) => ({
+			refusal,
+			error: await reply().json(),
+		})),
+	);
+	for (const { refusal, error } of [{ refusal: null, error: null }, ...refused]) {
+		const sent = server({
 			"registration-options": () => Response.json(OPTIONS),
-			register: () => Response.json({ status: "continue_identity_proof" }),
-			"sign-in/email": reply,
+			register: () => Response.json({ status: "sign_in_required", refusal: error }),
 		});
 		const at = await mount(RegisterScreen, { access: null, typed: "" });
 		await at.submit(ACCOUNT);
-		const quiet = ["invalid_credentials", "unauthenticated"].includes(codeOf(refusal) ?? "");
 		assert.deepEqual(
 			at
 				.byTag("DIV")
 				.filter((n) => n.getAttribute("role") === "alert")
 				.map((n) => n.textContent)
 				.filter(Boolean),
-			quiet ? [] : [refusalMessage("sign_in", refusal)],
+			refusal ? [refusalMessage("sign_in", refusal)] : [],
 			JSON.stringify(refusal),
 		);
 		assert.ok(at.lines().includes("Sign in to continue"));
+		assert.deepEqual(
+			sent.map((s) => s.path),
+			["registration-options", "register"],
+		);
 		await at.unmount();
 	}
 });

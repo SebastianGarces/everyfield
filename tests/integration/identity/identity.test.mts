@@ -39,12 +39,12 @@ test("AC:TARGET-IDN-030 AC:WP005-API-STAGED INV-nonenumeration: pending credenti
 	f.setIp("127.0.0.11");
 	const first = await register(f, "staged@example.test");
 	assert.equal(first.status, 200);
-	assert.deepEqual(await first.json(), { status: "continue_identity_proof" });
-	assert.equal(cookie(first), "");
+	assert.deepEqual(await first.json(), { status: "signed_in", next: "/onboarding" });
+	assert.ok(cookie(first));
 	const duplicate = await register(f, "staged@example.test");
 	assert.equal(duplicate.status, 200);
-	assert.deepEqual(await duplicate.json(), { status: "continue_identity_proof" });
-	assert.equal(cookie(duplicate), "");
+	assert.deepEqual(await duplicate.json(), { status: "signed_in", next: "/home" });
+	assert.ok(cookie(duplicate));
 	assert.deepEqual(
 		(
 			await f.db.execute(
@@ -155,9 +155,9 @@ test("AC:TARGET-IDN-030 INV-identity: sign-up queues one confirmation email, a r
 		).rows[0]!.n;
 	};
 	f.setIp("127.0.0.34");
-	assert.deepEqual(await (await register(f, email)).json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await (await register(f, email)).json(), { status: "signed_in", next: "/onboarding" });
 	assert.equal(await confirmations(), 1);
-	assert.deepEqual(await (await register(f, email)).json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await (await register(f, email)).json(), { status: "signed_in", next: "/home" });
 	assert.equal(await confirmations(), 1);
 	f.setIp("127.0.0.35");
 	assert.equal((await f.req("send-verification-email", { email })).status, 200);
@@ -371,7 +371,11 @@ test("AC:TARGET-IDN-001 INV-nonenumeration: sign-in refuses a wrong password and
 	const live = await f.db.execute(
 		querySql`SELECT count(*)::int AS n FROM auth_session s JOIN account a ON a.auth_user_id=s.user_id WHERE a.id=${s.accountId}::uuid`,
 	);
-	assert.equal(live.rows[0]?.n, 1, "only the session opened before the request remains; the blocked sign-in kept none");
+	assert.equal(
+		live.rows[0]?.n,
+		2,
+		"only the registration's session and the one opened before the request remain; the blocked sign-in kept none",
+	);
 	await f.db.execute(
 		querySql`UPDATE lifecycle_witness SET state='purging' WHERE kind='account' AND opaque_subject_id=${s.accountId}::uuid`,
 	);
@@ -442,9 +446,8 @@ test("AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves a
 		querySql`CREATE TRIGGER fail_pending BEFORE INSERT ON account FOR EACH ROW EXECUTE FUNCTION fail_pending()`,
 	);
 	try {
-		assert.deepEqual(await (await register(f, "interrupted@example.test")).json(), {
-			status: "continue_identity_proof",
-		});
+		const { refusal, ...answer } = await (await register(f, "interrupted@example.test")).json();
+		assert.deepEqual([answer, refusal.code], [{ status: "sign_in_required" }, "unavailable"]);
 	} finally {
 		await f.db.execute(querySql`DROP TRIGGER fail_pending ON account`);
 	}
@@ -468,7 +471,7 @@ test("AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves a
 				c,
 			)
 		).json(),
-		{ status: "continue_identity_proof" },
+		{ status: "signed_in", next: "/home" },
 	);
 	const status = await (await f.req("registration-status", undefined, c)).json();
 	assert.equal(status.status, "pending_domain");
@@ -830,7 +833,8 @@ test("AC:TARGET-IDN-001 a sign-in whose session, or whose admission row, cannot 
 				querySql`SELECT count(*)::int n FROM auth_session s JOIN auth_user u ON u.id=s.user_id WHERE u.email='required@example.test'`,
 			)
 		).n,
-		0,
+		1,
+		"only the registration's own session",
 	);
 	assert.equal((await signIn(f, "required@example.test")).status, 200);
 });
@@ -845,7 +849,10 @@ test("AC:TARGET-IDN-030 AC:WP005-API-STAGED a registration whose credential or a
 			assert.ok([200, 503].includes(response.status), table + response.status);
 		});
 	assert.deepEqual(await effects(), before);
-	assert.deepEqual(await (await register(f, "unwritten@example.test")).json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await (await register(f, "unwritten@example.test")).json(), {
+		status: "signed_in",
+		next: "/onboarding",
+	});
 	const stolen = await f.req("register", {
 		kind: "discovery",
 		name: "Other",
@@ -859,6 +866,7 @@ test("AC:TARGET-IDN-030 AC:WP005-API-STAGED a registration whose credential or a
 		...before,
 		users: Number(before.users) + 1,
 		accounts: Number(before.accounts) + 1,
+		sessions: Number(before.sessions) + 1,
 	});
 });
 
@@ -1140,6 +1148,7 @@ test("AC:TARGET-IDN-004 the isolated fixture sign-in gives a session to a named 
 			).status,
 			200,
 		);
+	await f.db.execute(querySql`DELETE FROM auth_session`);
 	const folder = await mkdtemp(join(tmpdir(), "fixture-signin-"));
 	try {
 		const out = join(folder, "cookies.json");

@@ -40,11 +40,14 @@ async function call<T>(path: string, schema: z.ZodType<T>, body?: unknown): Prom
 		return value.success ? { status: "ok", value: value.data } : UNAVAILABLE;
 	}
 	const error = identityError.safeParse(raw);
-	if (!error.success) return UNAVAILABLE;
+	return error.success ? refusalOf(error.data) : UNAVAILABLE;
+}
+
+export function refusalOf(error: z.infer<typeof identityError>): Refusal {
 	return {
 		status: "refused",
-		code: error.data.code,
-		retryAt: error.data.code === "rate_limited" ? error.data.details.retryAt : null,
+		code: error.code,
+		retryAt: error.code === "rate_limited" ? error.details.retryAt : null,
 	};
 }
 
