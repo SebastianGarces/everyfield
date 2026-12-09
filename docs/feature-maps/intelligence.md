@@ -93,11 +93,12 @@ agent-browser find role link text --name "Start a church" --exact
 
 #### intelligence.assessment#out-of-date
 
-A change to a record the assessment used marks it out of date with a Refresh button; Refresh shows that a new assessment is being prepared and queues one run.
+The About card names the records that mark it out of date; a change to one marks it out of date with a Refresh button, and other edits leave it fresh; Refresh shows that a new assessment is being prepared and queues one run.
 
 - Operations: intelligence.requestRefresh
 - Catalog: PI-021, PI-037
 - Test: `tests/integration/intelligence/freshness.test.mts`: `INV-freshness: an attendance mark, a commitment stage move, an imported person's commitment, a correction, a merge and a removal each mark the assessment out of date before any new run`
+- Test: `tests/integration/intelligence/freshness.test.mts`: `INV-freshness: a new contact, a Prospect-to-Attendee move, a later Vision Meeting and a notes edit leave it fresh; a sooner Vision Meeting or the contact's commitment marks it`
 - Test: `tests/integration/intelligence/orchestration.test.mts`: `an Owner's or Admin's fresh-assessment request reads being prepared and then the new assessment; a repeated id queues one run; a Member is refused and nothing is queued`
 
 #### intelligence.assessment#cold-start-guidance
