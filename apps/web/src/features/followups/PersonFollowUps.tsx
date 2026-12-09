@@ -80,16 +80,27 @@ export function PersonFollowUps({
 	accountId,
 	admin,
 	live,
+	suggestion = null,
+	onSuggestionClose,
 }: {
 	initial: PersonFollowUps;
 	person: { id: string; label: string };
 	accountId: string;
 	admin: boolean;
 	live: boolean;
+	suggestion?: string | null;
+	onSuggestionClose?: () => void;
 }) {
 	return (
 		<>
-			<FollowUpsCard initial={initial} person={person} admin={admin} live={live} />
+			<FollowUpsCard
+				initial={initial}
+				person={person}
+				admin={admin}
+				live={live}
+				suggestion={suggestion}
+				onSuggestionClose={onSuggestionClose}
+			/>
 			<ContactLogCard initial={initial.history} person={person} accountId={accountId} admin={admin} live={live} />
 		</>
 	);
@@ -108,11 +119,15 @@ function FollowUpsCard({
 	person,
 	admin,
 	live,
+	suggestion,
+	onSuggestionClose,
 }: {
 	initial: PersonFollowUps;
 	person: { id: string; label: string };
 	admin: boolean;
 	live: boolean;
+	suggestion: string | null;
+	onSuggestionClose?: () => void;
 }) {
 	const [duties, setDuties] = useState<DutyItem[]>(initial.duties?.items ?? []);
 	const [obligations, setObligations] = useState(initial.obligations?.items ?? []);
@@ -167,7 +182,7 @@ function FollowUpsCard({
 					</Button>
 				) : null}
 			</CardHeader>
-			<SaveNotice {...lane.noticeProps} dialogOpen={adding} className="mb-3" />
+			<SaveNotice {...lane.noticeProps} dialogOpen={adding || suggestion !== null} className="mb-3" />
 			{failed ? (
 				<p className="text-sm text-text-2">Follow-ups did not load. Reload the page to try again.</p>
 			) : duties.length === 0 ? (
@@ -253,11 +268,15 @@ function FollowUpsCard({
 					<ShowMore more={moreVision} what="Vision follow-ups" />
 				</div>
 			) : null}
-			{adding ? (
+			{adding || suggestion !== null ? (
 				<AddFollowUpDialog
 					person={person}
 					lane={lane}
-					onClose={() => setAdding(false)}
+					suggestion={adding ? null : suggestion}
+					onClose={() => {
+						setAdding(false);
+						onSuggestionClose?.();
+					}}
 					onCreated={(d) => setDuties((all) => [...all.filter((x) => x.taskId !== d.taskId), d])}
 				/>
 			) : null}

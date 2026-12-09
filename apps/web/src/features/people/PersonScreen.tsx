@@ -67,7 +67,16 @@ import type { PersonFollowUps as FollowUpsData } from "../followups/server.ts";
 import { lost } from "@everyfield/contracts/common";
 
 type PlantPerson = z.infer<typeof people.plantPerson>;
-type Open = "stage" | "profile" | "classify" | "retire" | "restore" | "correct" | { unmerge: string } | null;
+type Open =
+	| "stage"
+	| "profile"
+	| "classify"
+	| "retire"
+	| "restore"
+	| "correct"
+	| { unmerge: string }
+	| { followUp: string }
+	| null;
 
 export function PersonScreen({
 	person,
@@ -359,6 +368,7 @@ export function PersonScreen({
 									onSaved={saved}
 									onConflict={reload}
 									corrected={corrected}
+									onFollowUp={followUps ? (nextSteps) => setOpen({ followUp: nextSteps }) : undefined}
 								/>
 							) : null}
 							{followUps ? (
@@ -368,6 +378,8 @@ export function PersonScreen({
 									accountId={accountId}
 									admin={canWrite}
 									live={live}
+									suggestion={open !== null && typeof open === "object" && "followUp" in open ? open.followUp : null}
+									onSuggestionClose={close}
 								/>
 							) : null}
 							<ActivityCard
@@ -620,7 +632,7 @@ export function PersonScreen({
 							}}
 						/>
 					) : null}
-					{open && typeof open === "object" ? (
+					{open && typeof open === "object" && "unmerge" in open ? (
 						<UnmergeDialog mergeId={open.unmerge} store={store} onClose={closeUnmerge} onUnmerged={readAfterUnmerge} />
 					) : null}
 				</>

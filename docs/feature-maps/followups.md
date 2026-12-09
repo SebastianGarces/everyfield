@@ -117,6 +117,7 @@ Add follow-up gives a contact a follow-up, owned or marked Needs owner, and the 
 - Cases: TARGET-TSK-012
 - Test: `tests/integration/followups/followups.test.mts`: `AC:TARGET-TSK-012 task assignment, create and edit refuse a follow-up owner who cannot own one`
 - Test: `tests/unit/followups/model.test.mjs`: `AC:TARGET-TSK-012 AC:TARGET-TSK-013 owner totals follow confirmed assignments, new follow-ups and handoffs`
+- Test: `tests/unit/followups/suggested-follow-up.test.mts`: `saving a suggested follow-up sends one createFollowUp for the person with the edited title, however often it is chosen`
 - Browser, behavior proof (acts and checks the result), from state uncovered:
 
 ```bash

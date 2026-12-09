@@ -1,6 +1,13 @@
 "use client";
 
-import { Add01Icon, Alert02Icon, Cancel01Icon, Tick02Icon, UserCheck01Icon } from "@hugeicons/core-free-icons";
+import {
+	Add01Icon,
+	Alert02Icon,
+	Cancel01Icon,
+	TaskAdd01Icon,
+	Tick02Icon,
+	UserCheck01Icon,
+} from "@hugeicons/core-free-icons";
 import {
 	Button,
 	Card,
@@ -83,7 +90,8 @@ export function InterviewCard({
 	accountId,
 	onSaved,
 	corrected,
-}: RecordProps<Interviews>) {
+	onFollowUp,
+}: RecordProps<Interviews> & { onFollowUp?: (nextSteps: string) => void }) {
 	const history = useHistory(
 		initial,
 		(page) => loadInterviews(personId, page),
@@ -99,6 +107,7 @@ export function InterviewCard({
 	const latest = shown[0] ?? null;
 	const earlier = shown.slice(1);
 	const moves = advancedStage(stage, "interviewed") !== stage;
+	const suggest = canEdit && onFollowUp && latest?.nextSteps && !latest.id.startsWith("new:") ? onFollowUp : null;
 
 	function submit(draft: Draft) {
 		const criterion = (k: CriterionKey) => ({
@@ -214,6 +223,19 @@ export function InterviewCard({
 						<div className="mt-3 border-t border-line pt-3">
 							<p className="text-xs font-medium text-text-3">Next steps</p>
 							<p className="mt-1 text-sm whitespace-pre-wrap text-ink-2 [overflow-wrap:anywhere]">{latest.nextSteps}</p>
+							{suggest ? (
+								<div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+									<Button
+										size="sm"
+										variant="secondary"
+										icon={TaskAdd01Icon}
+										onClick={() => suggest(latest.nextSteps ?? "")}
+									>
+										Make a follow-up
+									</Button>
+									<span className="text-xs text-text-3">You review it before it is added.</span>
+								</div>
+							) : null}
 						</div>
 					) : null}
 					{earlier.length > 0 || history.next !== null ? (
@@ -259,7 +281,6 @@ export function InterviewCard({
 					) : null}
 				</>
 			)}
-			<p className="mt-4 text-xs text-text-3">Next steps are notes. They do not create tasks.</p>
 			<NoticeInDialog {...form.noticeProps}>
 				{form.editing ? (
 					<InterviewDialog
@@ -411,7 +432,7 @@ function InterviewDialog({
 					) : null}
 				</div>
 			</div>
-			<Field label="Next steps" optional hint="Saved as a note. To plan a task, add it in Tasks.">
+			<Field label="Next steps" optional hint="Saved as a note. After saving, you can make a follow-up from it.">
 				<Textarea
 					rows={2}
 					maxLength={5000}
