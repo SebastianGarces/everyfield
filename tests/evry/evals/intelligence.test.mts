@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/src/query.ts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { createAssessments, createFacts } from "../../../packages/domain/src/intelligence/index.ts";
+import * as c from "../../../packages/contracts/src/intelligence/index.ts";
+import { dayText } from "../../../packages/contracts/src/common/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/index.ts";
 import { ok } from "../../support/fixture.mts";
 import { checkCase, harness, loadCases } from "./intelligence-harness.mts";
@@ -56,7 +58,23 @@ const SETUP: Record<string, () => Promise<void>> = {
 	preparing: async () => {
 		ok(await assessments.requestRefresh(ch.db, await authority(), { requestId: randomUUID() }));
 	},
+	unrecorded: () => ch.olderRuns(),
 };
+const history = async () => ok(await assessments.readHistory(ch.db, await authority(), {})) as c.AssessmentHistory;
+const STANDING = { high: "Attention", medium: "Watch" } as const;
+async function namesEachStoredAlert(got: Got) {
+	const runs = (await history()).runs;
+	const stored = runs.flatMap((r) => (r.alerts.state === "recorded" ? r.alerts.alerts : []));
+	assert.ok(stored.length > 0, "the history holds stored alerts");
+	for (const a of stored) {
+		const run = runs.find((r) => r.runId === a.runId)!;
+		assert.equal(a.asOf, run.asOf, "the alert's stored as-of is its own run's");
+		const value = a.evidence.map((e) => `${e.label}: ${String(e.value)}`).join("; ");
+		const line = `  - **${c.ALERT_LABEL[a.family][a.severity]}** (${STANDING[a.severity]}): ${value}. Measured ${dayText(run.measuredOn)}, formula ${a.formulaVersion}, source revision ${a.sourceRevision}.`;
+		assert.ok(got.answer.includes(line), `${line}\n---\n${got.answer}`);
+	}
+	return runs;
+}
 type Got = Awaited<ReturnType<ReturnType<typeof harness>["ask"]>>;
 const SETTLED: Record<string, (got: Got, actor: EvryActor) => Promise<void>> = {
 	"INT-01": async () => {
@@ -110,6 +128,23 @@ const SETTLED: Record<string, (got: Got, actor: EvryActor) => Promise<void>> = {
 		const a = (await screen()).facts.committedAdults;
 		assert.deepEqual([a.exact, a.status], [30, "met"]);
 	},
+	"INT-21": async (got) => void (await namesEachStoredAlert(got)),
+	"INT-22": async (got) => {
+		const runs = await namesEachStoredAlert(got);
+		const said = runs.map((r) => (r.alerts.state === "recorded" ? r.alerts.alerts.length : "not_recorded"));
+		assert.deepEqual(said.slice(-2), ["not_recorded", 0]);
+		const lines = got.answer.split("\n");
+		const at = (day: string) => lines.findIndex((l) => l.startsWith(`- ${day} `));
+		const [unrecorded, quiet] = runs.slice(-2).map((r) => at(dayText(r.measuredOn)));
+		assert.match(
+			lines[unrecorded!]!,
+			/Alerts Not recorded: this assessment was published before Everyfield kept alerts$/,
+		);
+		assert.match(lines[quiet!]!, /Alerts None raised$/);
+		assert.ok(lines[unrecorded! + 1]!.startsWith("- "), "a not-recorded run shows no alert under it");
+		assert.equal(lines[quiet! + 1], `See [Trends](/intelligence/trends).`);
+	},
+	"INT-24": async (got) => void (await namesEachStoredAlert(got)),
 	"INT-12": async (got) => {
 		const v = (await screen()).view.current!;
 		assert.ok(v.delta?.changed.length, "the second run has a delta");

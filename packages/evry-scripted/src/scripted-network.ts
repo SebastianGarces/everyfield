@@ -165,7 +165,7 @@ function oversightStep(t: Turn): Step {
 	);
 }
 
-const TRENDS = /\bhow have our assessments changed over time\b/i;
+const TRENDS = /\bhow have our (?:assessments|alerts) changed over time\b/i;
 const RUN = /\bwhat did (?:our|the) (earlier|previous|latest) assessment say\b/i;
 const START = /\bwhere (?:do|should) we start\b/i;
 const OWN = /\bwhat rating did i give\b/i;
@@ -229,20 +229,25 @@ function plantStep(t: Turn): Step {
 	}
 	const history = t.of("intelligence.readAssessmentHistory");
 	if (!history) return read("intelligence.readAssessmentHistory");
-	const runs = rows(history);
+	const runs = rows(history).filter((r) => r.kind === "item");
 	if (!runs.length) return say("No assessment has been published yet.");
 	if (TRENDS.test(t.text))
 		return say(
 			[
 				...(newer(history) ? [newer(history)] : []),
 				"Your published assessments, newest first:",
-				...runs.map(
-					(r) =>
-						`- ${r.label} (${text(r.fields.phase)}): ${Object.entries(r.fields)
-							.filter(([k]) => k !== "latest" && k !== "phase")
-							.map(([k, v]) => `${k} ${text(v)}`)
-							.join(", ")}`,
-				),
+				...runs.flatMap((r) => [
+					`- ${r.label} (${text(r.fields.phase)}): ${Object.entries(r.fields)
+						.filter(([k]) => k !== "latest" && k !== "phase")
+						.map(([k, v]) => `${k} ${text(v)}`)
+						.join(", ")}`,
+					...rows(history)
+						.filter((a) => a.kind === "signal" && a.fields.assessment === r.id)
+						.map(
+							(a) =>
+								`  - **${a.label}** (${text(a.fields.standing)}): ${text(a.fields.value)}. Measured ${text(a.fields.measuredOn)}, formula ${text(a.fields.formulaVersion)}, source revision ${text(a.fields.sourceRevision)}.`,
+						),
+				]),
 				`See ${text(history.facts?.screen)}.`,
 			].join("\n"),
 		);
