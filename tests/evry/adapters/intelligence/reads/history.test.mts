@@ -298,7 +298,7 @@ async function publishStalled() {
 		.then((row) => ({ runId, ...row }));
 }
 
-test("AC:PI-CASE-020 each published run reports the alerts stored with it, with its snapshot, source and formula; a correction and a new run leave the earlier run's alerts as stored", async () => {
+test("INV-alerts: each published run reports the alerts stored with it, with its snapshot, source and formula; a correction and a new run leave the earlier run's alerts as stored", async () => {
 	stalled = await ch.plant("Stalled Church");
 	stalledOwner = (await h.freshActor(stalled.owner.session))!;
 	await ch.committed(stalled, "Early Adult", 60);
@@ -345,7 +345,7 @@ test("AC:PI-CASE-020 each published run reports the alerts stored with it, with 
 	assert.deepEqual(alertRows(second, r2.runId), storedAlertRows(h2, r2.runId));
 });
 
-test("AC:PI-CASE-020 a run that raised nothing says so, and a run whose alerts were not recorded says that, never no alerts or today's alerts", async () => {
+test("INV-alerts: a run that raised nothing says so, and a run whose alerts were not recorded says that, never no alerts or today's alerts", async () => {
 	const legacy = await copy({ days: 30, plant: stalled.id, alerts: null }, stalledRuns[0]!);
 	const quiet = await copy({ days: 40, plant: stalled.id, alerts: "[]" }, stalledRuns[0]!);
 	const got = await read(readAssessmentHistory, stalledOwner);
