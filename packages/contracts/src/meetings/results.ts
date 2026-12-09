@@ -48,6 +48,7 @@ export const meetingSummary = z.strictObject({
 	id: meetingId,
 	revision,
 	type: meetingType,
+	subtype: meetingSubtype.nullable(),
 	team: z.strictObject({ id: recordId, name: z.string() }).nullable(),
 	status: meetingStatus,
 	displayTitle: z.string().min(1),
@@ -77,7 +78,6 @@ export const agendaResult = z.strictObject({
 });
 export const meetingDetail = z.strictObject({
 	...meetingSummary.shape,
-	subtype: meetingSubtype.nullable(),
 	notes: z.string().nullable(),
 	agenda: agendaResult,
 	kit: z.strictObject({ version: z.int().min(1), checked: z.int().min(0), total: z.int().min(0) }).nullable(),
@@ -109,6 +109,7 @@ export const guest = z.strictObject({
 	rsvp,
 	rsvpSource: rsvpSource.nullable(),
 	rsvpAt: instant.nullable(),
+	rsvpBy: z.string().min(1).nullable(),
 	presence,
 	hasCard: z.boolean(),
 	walkIn: z.boolean(),

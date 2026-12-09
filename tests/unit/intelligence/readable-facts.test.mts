@@ -14,7 +14,7 @@ const plant = c.plantFacts.parse({
 	vision: { ...facts.vision, nextScheduledOn: "2026-12-07" },
 	launch: { targetOn: "2027-01-17", daysToLaunch: 46 },
 });
-const catalog = c.factCatalog(plant);
+const catalog = c.factCatalog(plant, 1);
 const entry = (key: string) => catalog.find((f) => f.key === key);
 
 test("facts handed to the drafter carry readable dates and plain-word answers, never an ISO date or a snake_case key", () => {

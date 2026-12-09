@@ -171,7 +171,7 @@ test("AC:PI-CASE-012 every invalid draft is refused: an invented 31 against a sn
 	const p = await c0.harvest("Case 012 Church");
 	const good = await run(p, scriptedAssessmentDrafter());
 	assert.equal(good.outcome, "published");
-	const snapshot = c.factCatalog(good.facts);
+	const snapshot = c.factCatalog(good.facts, good.model_input!.phase);
 	assert.equal(snapshot.find((f) => f.key === "committedAdults.count")!.value, given(k, "snapshot_count"));
 	const prior = (await view(p)).current;
 	const before = await counts(p);
@@ -206,7 +206,7 @@ test("AC:PI-CASE-012 every invalid draft is refused: an invented 31 against a sn
 			const invented = r.drafts[0]!.violations.find((v) => v.rule === "invented_number")!;
 			assert.equal(Number(invented.detail), k.expected.result.invalid_cited_count);
 			assert.equal(
-				c.factCatalog(r.facts).find((f) => f.key === "committedAdults.count")!.value,
+				c.factCatalog(r.facts, r.model_input!.phase).find((f) => f.key === "committedAdults.count")!.value,
 				k.expected.result.truthful_count,
 			);
 		}

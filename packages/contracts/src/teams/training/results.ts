@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { localDate } from "../../common/time.ts";
+import { instant, localDate } from "../../common/time.ts";
 import { operationId, personId, recordId, revision } from "../../common/values.ts";
 import { creditKind, programName } from "./values.ts";
 
@@ -106,9 +106,18 @@ export const endedAssignment = z.strictObject({
 	assignedOn: localDate,
 	endedOn: localDate,
 });
+export const programChange = z.strictObject({
+	id: recordId,
+	kind: z.enum(["added", "corrected", "required_list", "retired"]),
+	programName: programName.nullable(),
+	actorName: z.string().nullable(),
+	occurredAt: instant,
+	reason: z.string().nullable(),
+});
 export const assignmentHistory = z.strictObject({
 	teamId: recordId,
 	assignments: z.array(endedAssignment).max(200),
+	changes: z.array(programChange).max(200),
 });
 export const teamFacts = z.strictObject({
 	teamId: recordId,

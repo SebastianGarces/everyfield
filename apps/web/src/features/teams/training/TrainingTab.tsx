@@ -37,16 +37,26 @@ import {
 	correctProgram,
 	createProgram,
 	recompleteTraining,
+	retireProgram,
 	revokeCompletion,
 	saveRoster,
 } from "./actions.ts";
 import { loadTraining } from "../fetch.ts";
-import { AssignDialog, checkRoster, CompletionDialog, CorrectDialog, CreateDialog, ServiceDialog } from "./dialogs.tsx";
+import {
+	AssignDialog,
+	checkRoster,
+	CompletionDialog,
+	CorrectDialog,
+	CreateDialog,
+	RetireDialog,
+	ServiceDialog,
+} from "./dialogs.tsx";
 import { PersonLookup } from "./PersonLookup.tsx";
 import {
 	applyCorrect,
 	applyCreate,
 	applyCredit,
+	applyRetire,
 	applyRoster,
 	assignForm,
 	canWriteProgram,
@@ -55,6 +65,7 @@ import {
 	personForm,
 	problemText,
 	progressText,
+	retireForm,
 	serviceForm,
 	toShown,
 	type Flow,
@@ -164,6 +175,19 @@ export function TrainingTab({
 					refused,
 				});
 				return;
+			case "retire":
+				void lane.save({
+					what: form.programName,
+					done: "retired",
+					form,
+					send: (key) => retireProgram(key, form.revision, { programId: form.programId }),
+					ok: (value) => {
+						setPrograms((rows) => applyRetire(rows, value));
+						tell("success", `Retired ${form.programName}. Its history stays.`);
+					},
+					refused,
+				});
+				return;
 			case "assign": {
 				const { rosterDigest } = form;
 				if (rosterDigest === null) return;
@@ -178,7 +202,7 @@ export function TrainingTab({
 							rosterDigest,
 						}),
 					ok: (value) => {
-						setPrograms((rows) => applyRoster(rows, value));
+						setPrograms((rows) => applyRoster(rows, value, form.names));
 						tell(
 							value.outcome === "noop" ? "info" : "success",
 							value.outcome === "noop"
@@ -421,14 +445,12 @@ function ProgramRow({
 						{program.required ? "Required" : "Optional"}
 					</StatusBadge>
 					{program.teamId === null ? <StatusBadge status="measured">Every ministry</StatusBadge> : null}
-					{program.archived ? <StatusBadge status="unknown">Archived</StatusBadge> : null}
 					<StatusBadge status="unknown" plain>
 						Version {program.version}
 					</StatusBadge>
 				</div>
 				<p className="text-sm text-text-2">{progressText(program)}</p>
-				{program.archived ? <p className="text-sm text-text-3">Archived. Its history stays.</p> : null}
-				{!writable && program.teamId === null && !program.archived ? (
+				{!writable && program.teamId === null ? (
 					<p className="text-sm text-text-3">An Owner or Admin records this program.</p>
 				) : null}
 			</div>
@@ -456,6 +478,7 @@ function ProgramRow({
 							{program.required ? (
 								<MenuItem onSelect={() => onOpen(assignForm(program))}>Choose who must finish</MenuItem>
 							) : null}
+							<MenuItem onSelect={() => onOpen(retireForm(program))}>Retire program</MenuItem>
 						</MenuContent>
 					</Menu>
 				</div>
@@ -507,6 +530,9 @@ function TrainingDialogs({
 				onSubmit={onSubmit}
 			/>
 		);
+	}
+	if (editing.kind === "retire") {
+		return <RetireDialog form={editing} problem={problem} wait={wait} onClose={onClose} onSubmit={onSubmit} />;
 	}
 	if (editing.kind === "service") {
 		return <ServiceDialog form={editing} problem={problem} wait={wait} onClose={onClose} onSubmit={onSubmit} />;

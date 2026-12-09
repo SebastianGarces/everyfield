@@ -3,7 +3,7 @@
 import { counted, dateText, lost } from "@everyfield/contracts/common";
 
 import { CheckListIcon, Clock01Icon, Edit02Icon, StarIcon } from "@hugeicons/core-free-icons";
-import { averageOf } from "@everyfield/contracts/meetings";
+import { averageOf, EVALUATION_REASON_LIMIT } from "@everyfield/contracts/meetings";
 import {
 	Alert,
 	Button,
@@ -879,6 +879,8 @@ function EvaluationForm({
 	const savedNow = reloaded !== undefined && reloaded === evaluation?.revision ? evaluation : null;
 	const first = useRef<HTMLDivElement>(null);
 	const reasonRef = useRef<HTMLTextAreaElement>(null);
+	const reasonLength = reason.trim().length;
+	const reasonTooLong = reasonLength > EVALUATION_REASON_LIMIT;
 	return (
 		<DialogContent size="lg">
 			<form
@@ -893,7 +895,7 @@ function EvaluationForm({
 					}
 					if (correcting && !changed)
 						return first.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
-					if (correcting && reason.trim() === "") return reasonRef.current?.focus();
+					if (correcting && (reason.trim() === "" || reasonTooLong)) return reasonRef.current?.focus();
 					onSubmit({ scores, notes: notes.trim(), reason: reason.trim() });
 				}}
 			>
@@ -965,22 +967,18 @@ function EvaluationForm({
 					{correcting ? (
 						<Field
 							label="Reason for the correction"
-							hint="It stays in the history with the earlier scores."
+							hint={`It stays in the history with the earlier scores. Up to ${EVALUATION_REASON_LIMIT} characters.`}
 							error={
-								touched && !changed
-									? "Change a score or the notes first."
-									: touched && reason.trim() === ""
-										? "Enter a reason."
-										: (named.reason ?? null)
+								reasonTooLong
+									? `Shorten the reason to ${EVALUATION_REASON_LIMIT} characters (now ${reasonLength.toLocaleString("en-US")}).`
+									: touched && !changed
+										? "Change a score or the notes first."
+										: touched && reason.trim() === ""
+											? "Enter a reason."
+											: (named.reason ?? null)
 							}
 						>
-							<Textarea
-								ref={reasonRef}
-								value={reason}
-								onChange={(e) => setReason(e.target.value)}
-								maxLength={500}
-								rows={2}
-							/>
+							<Textarea ref={reasonRef} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
 						</Field>
 					) : null}
 					<InlineAlert>

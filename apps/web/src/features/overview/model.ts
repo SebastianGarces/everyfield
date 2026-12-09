@@ -152,7 +152,10 @@ export function entryText(e: ActivityEntry): { title: string; href: string } {
 		case "person_added":
 			return { title: `${c.name} added to People`, href: `/people/${c.personId}` };
 		case "meeting_held":
-			return { title: `${c.title || TYPE_LABEL[c.meetingType]} held`, href: `/meetings/${c.meetingId}` };
+			return {
+				title: `Attendance finalized for ${c.title || TYPE_LABEL[c.meetingType]}`,
+				href: `/meetings/${c.meetingId}`,
+			};
 		case "attendance_corrected":
 			return {
 				title: `Attendance corrected for ${c.title || TYPE_LABEL[c.meetingType]}`,
