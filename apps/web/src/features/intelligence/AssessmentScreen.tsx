@@ -80,6 +80,9 @@ import type { ReadFailure } from "../../components/get-reads.ts";
 type Props = { view: AssessmentView; facts: PlantFacts; outOfDate: boolean };
 type Point = Assessment["focus"];
 
+const FRESHNESS_RULE =
+	"It goes out of date when a record it counts changes: commitments, held meetings and attendance, follow-ups, ministry roles, training or your answers.";
+
 const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
 	vision: ViewIcon,
 	ownership: UserMultipleIcon,
@@ -168,6 +171,7 @@ function Current({
 							{a.daysToLaunch !== null ? ` · ${launchDistanceText(a.daysToLaunch)}` : ""}
 						</span>
 					</p>
+					<p className="text-sm text-text-2 text-pretty">{FRESHNESS_RULE}</p>
 					{otherPhase !== null ? (
 						<Alert tone="warning" data-current-phase={otherPhase}>
 							Your church is now in <b>{phaseText(otherPhase)}</b>. This assessment was written for Phase {a.phase}, so

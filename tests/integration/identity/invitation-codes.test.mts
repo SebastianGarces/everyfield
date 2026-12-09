@@ -238,3 +238,32 @@ test("a replayed team invite shows its live code without keeping it in the audit
 	const after = await f.invitations.invite(await f.actor(s.sender.session), i.command);
 	assert.equal(after.invitation.code, null);
 });
+
+test("Wrong address frees the unconfirmed account's early-access use and hands back the code, and a confirmed account keeps its use", async () => {
+	const native = f.native("invite_only");
+	const { staff, early, made } = await staffMade(1);
+	const signIn = async (email: string) =>
+		(await native("sign-in/email", { email, password: PASSWORD })).headers
+			.getSetCookie()
+			.map((v) => v.split(";")[0])
+			.join("; ");
+	const uses = async () =>
+		(await early.list(staff)).items.find((i) => i.invitationId === made.invitationId)!.uses.map((u) => u.email);
+
+	const typo = await register(native, nextIp(), { code: made.code });
+	assert.equal(typo.status, 200);
+	assert.deepEqual(await uses(), [typo.email]);
+	const left = await native("start-over", {}, await signIn(typo.email));
+	assert.deepEqual([left.status, await left.json()], [200, { status: "signed_out", code: made.code }]);
+	assert.ok(left.headers.getSetCookie().some((c) => c.includes("Max-Age=0")));
+	assert.deepEqual(await uses(), []);
+	assert.equal(await f.admin.$count(t.auth_user, eq(t.auth_user.email, typo.email)), 1);
+
+	const fixed = await register(native, nextIp(), { code: made.code });
+	assert.deepEqual([fixed.status, fixed.answer, fixed.accounts], [200, { status: "continue_identity_proof" }, 1]);
+	await f.admin.update(t.auth_user).set({ email_verified: true }).where(eq(t.auth_user.email, fixed.email));
+	const confirmed = await native("start-over", {}, await signIn(fixed.email));
+	assert.deepEqual(await confirmed.json(), { status: "signed_out", code: null });
+	assert.deepEqual(await uses(), [fixed.email]);
+	assert.equal((await native("start-over", {})).status, 401);
+});

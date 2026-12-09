@@ -10,6 +10,7 @@ import {
 	safeError,
 	sessionId,
 } from "../common/values.ts";
+import { invitationCode } from "./codes.ts";
 import { accountKind } from "./requests.ts";
 
 export const identityError = z.discriminatedUnion("code", [
@@ -42,6 +43,7 @@ export const verificationLinkState = z.discriminatedUnion("status", [
 ]);
 export type VerificationLinkState = z.infer<typeof verificationLinkState>;
 export const signedOutResult = z.strictObject({ status: z.literal("signed_out") });
+export const startedOverResult = z.strictObject({ status: z.literal("signed_out"), code: invitationCode.nullable() });
 export const otherSessionsRevokedResult = z.strictObject({ status: z.literal("other_sessions_revoked") });
 export const registrationResult = z.discriminatedUnion("status", [
 	z.strictObject({ status: z.literal("continue_identity_proof") }),

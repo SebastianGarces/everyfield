@@ -139,6 +139,7 @@ export const discoverySteps = z.strictObject({
 				key: templateKey,
 				title: z.string().min(1),
 				description: z.string(),
+				articleSlug: z.string().min(1),
 				doneAt: instant.nullable(),
 			}),
 		)

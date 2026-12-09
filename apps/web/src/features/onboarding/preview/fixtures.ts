@@ -221,8 +221,10 @@ function entryOf(w: World): unknown {
 	if (w.persona === "member") return { kind: "elsewhere", reason: "member" };
 	if (w.persona === "organization") return { kind: "elsewhere", reason: "organization" };
 	if (w.persona === "unavailable") return { kind: "elsewhere", reason: "unavailable" };
-	if (w.persona === "email") return { kind: "confirm_email", email: "planter@example.test" };
-	if (w.persona === "email-delayed") return { kind: "confirm_email", email: "planter@example.test", mailDelayed: true };
+	const from = "hello@example.test";
+	if (w.persona === "email") return { kind: "confirm_email", email: "planter@example.test", from };
+	if (w.persona === "email-delayed")
+		return { kind: "confirm_email", email: "planter@example.test", from, mailDelayed: true };
 	if (w.resume) return { kind: "plant", plantName: w.plantName, resume: C.resumeResult.parse(w.resume) };
 	if (w.discovery) return { kind: "discovery", profile: w.discovery };
 	if (w.offer) return { kind: "start", offer: w.offer, accountRevision: w.accountRevision };

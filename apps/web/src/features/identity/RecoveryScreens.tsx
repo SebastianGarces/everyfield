@@ -7,7 +7,12 @@ import {
 	MailValidation01Icon,
 	UnlinkIcon,
 } from "@hugeicons/core-free-icons";
-import { nativePassword, normalizedEmail, type VerificationLinkState } from "@everyfield/contracts/identity";
+import {
+	LANDING_ROUTE,
+	nativePassword,
+	normalizedEmail,
+	type VerificationLinkState,
+} from "@everyfield/contracts/identity";
 import { Button, Field, Input } from "@everyfield/ui/controls";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { identityApi } from "./api";
@@ -294,7 +299,7 @@ function ExpiredLink({ email }: { email: string | null }) {
 	);
 }
 
-export function VerifyEmailScreen({ link }: { link: VerificationLinkState | null }) {
+export function VerifyEmailScreen({ link, signedIn }: { link: VerificationLinkState | null; signedIn: boolean }) {
 	const [state, setState] = useState<VerifyState>("ready");
 	const [refusal, setRefusal] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -305,7 +310,20 @@ export function VerifyEmailScreen({ link }: { link: VerificationLinkState | null
 	if (link.status === "unreadable" || state === "expired") return <ExpiredLink email={null} />;
 	if (state === "done")
 		return (
-			<Outcome icon={CheckmarkCircle02Icon} tone="green" title="Your email is confirmed" actions={<SignInButton />}>
+			<Outcome
+				icon={CheckmarkCircle02Icon}
+				tone="green"
+				title="Your email is confirmed"
+				actions={
+					signedIn ? (
+						<Button asChild variant="primary" className="w-full">
+							<a href={LANDING_ROUTE}>Continue</a>
+						</Button>
+					) : (
+						<SignInButton />
+					)
+				}
+			>
 				Thank you. Everyfield will use this address for sign-in and account email.
 			</Outcome>
 		);

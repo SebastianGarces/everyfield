@@ -168,12 +168,13 @@ A due or overdue task reminds each current assignee, and stops once the task is 
 
 #### tasks.list#discovery-steps
 
-A Discovery planter checks a starter step off or opens it again.
+A Discovery planter ticks, unticks or reads the article of a starter step.
 
 - Operations: discovery.setStep
 - Catalog: IDN-016, TSK-009
 - Cases: TARGET-IDN-016
 - Test: `tests/integration/onboarding/discovery-steps.test.mts`: `AC:TARGET-IDN-016 a step ticks and unticks; a retry, a stale revision and an unknown key change nothing`
+- Test: `tests/integration/onboarding/discovery-steps.test.mts`: `AC:TARGET-IDN-016 a Discovery planter reads the six Phase 0 steps, all open, with their catalog titles`
 
 ### tasks.panel
 
