@@ -838,6 +838,7 @@ test("a password-reset request reaches the capture outbox within one runner tick
 		async () => {
 			const delivery: (() => Promise<void>)[] = [];
 			const identity = createIdentityService({
+				signup: "open",
 				db: f.db,
 				authDb: f.admin,
 				admissionDb: f.db,

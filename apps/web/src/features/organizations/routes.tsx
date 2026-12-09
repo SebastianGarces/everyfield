@@ -1,7 +1,5 @@
 import { signIn } from "@/server/sign-in";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { viewerZone, ZONE_COOKIE } from "../../components/viewer-zone";
 import { Card } from "@everyfield/ui/controls";
 import { NotAvailable } from "../access/AccessStates";
 import {
@@ -43,7 +41,6 @@ export async function SharingPage() {
 	if (who.kind !== "viewer") return refused;
 	const { mount: m, viewer } = who;
 	const listed = viewer.kind !== "account";
-	const deviceZone = viewerZone((await cookies()).get(ZONE_COOKIE)?.value) ?? "UTC";
 	const [
 		residencies,
 		facts,
@@ -59,7 +56,7 @@ export async function SharingPage() {
 		prompts,
 	] = await Promise.all([
 		ownResidencyLinks(),
-		listed ? subjectFacts(m.db, viewer, deviceZone) : { revision: "0", zone: deviceZone },
+		listed ? subjectFacts(m.db, viewer, null) : { revision: "0", zone: null },
 		viewer.canManage ? targetsFor(m.db, viewer, new Set()) : Promise.resolve([]),
 		readPipelineConsents(m.db, who.authority),
 		viewer.kind === "sending_network" && viewer.selected.kind === "organization"

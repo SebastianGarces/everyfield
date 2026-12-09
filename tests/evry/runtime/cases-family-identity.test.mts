@@ -58,7 +58,7 @@ const deletion = deletionOperations({
 			},
 		]),
 });
-const proofIn = (letter: InvitationMail) => decodeURIComponent(/#proof=([^\s]+)/.exec(letter.text)![1]!);
+const proofIn = (letter: InvitationMail) => decodeURIComponent(/(?:#proof=|\/join\/)([^\s]+)/.exec(letter.text)![1]!);
 const accept = (who: Actor, letter: InvitationMail, requestKey: string = randomUUID()) =>
 	native.invitations(w.db).accept(who.session, {
 		requestKey,
@@ -97,7 +97,12 @@ test("AC:EVRY-FAMILY-IDENTITY-PLATFORM one invite gives one seat, Owner and Admi
 		rowsOf(await w.look(c.A, "seats.listInvitations", {})).map((r) => r.fields.role),
 		["Member"],
 	);
-	assert.notEqual(await code(accept(stranger, letter)), "accepted", "only the addressed account may claim it");
+	const guessed = native.invitations(w.db).accept(stranger.session, {
+		requestKey: randomUUID(),
+		expectedRevision: "1",
+		input: { invitationId: letter.invitationId, proof: proofIn(letter) === "ZZZZZZ" ? "YYYYYY" : "ZZZZZZ" },
+	});
+	assert.notEqual(await code(guessed), "accepted", "only someone holding the code may claim it");
 	const claims = await raced(
 		w.admin,
 		w.db,

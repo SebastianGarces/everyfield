@@ -563,6 +563,7 @@ const FIELD_LABEL: Record<string, string> = {
 	leadership: "Leadership role",
 	timeCommitment: "Time commitment",
 	desiredSkills: "Desired skills",
+	responsibilityKey: "Playbook responsibility",
 	retired: "Retired",
 	filledBy: "Filled by",
 	member: "Member",

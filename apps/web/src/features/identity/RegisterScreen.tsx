@@ -1,8 +1,19 @@
 "use client";
 
-import { LockKeyIcon, Mail01Icon, UserIcon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons";
-import { accountKind, nativePassword, normalizedEmail, registrationOptions } from "@everyfield/contracts/identity";
+import { Mail01Icon, Ticket02Icon, UserIcon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons";
+import {
+	accountKind,
+	INVALID_CODE_LINE,
+	invitationCode,
+	joinPath,
+	nativePassword,
+	normalizedEmail,
+	registrationOptions,
+	type InvitationCode,
+	type InvitationCodeContext,
+} from "@everyfield/contracts/identity";
 import { Button, Field, Input, Radio, RadioGroup, Skeleton } from "@everyfield/ui/controls";
+import { Icon } from "@everyfield/ui/foundations";
 import { useId, useRef, useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { createRead, useRead } from "../../components/read.tsx";
@@ -11,6 +22,7 @@ import { AuthFooter, AuthHeading, AuthLink } from "./AuthFrame";
 import { refusalMessage } from "./messages";
 import { FormMessage, Outcome, PasswordInput } from "./parts";
 import { AFTER_SIGN_IN, SignInForm } from "./SignInScreen";
+import { InvitationByCode } from "./invitation/InvitationScreen";
 import { lost, type Lost } from "@everyfield/contracts/common";
 
 type Kind = z.infer<typeof accountKind>;
@@ -48,7 +60,26 @@ const registration = createRead(
 	{ failed: (): Loaded => lost },
 );
 
-export function RegisterScreen() {
+export function RegisterScreen({ access, typed }: { access: InvitationCodeContext | null; typed: string }) {
+	if (access?.status === "seat")
+		return (
+			<>
+				<CodeShown code={access.code} />
+				<InvitationByCode code={access.code} />
+			</>
+		);
+	if (access?.status === "early_access")
+		return (
+			<>
+				<CodeShown code={access.code} />
+				<EarlyAccessNotice />
+				<RegisterFlow kinds={ORDER} code={access.code} />
+			</>
+		);
+	return <Gate access={access} typed={typed} />;
+}
+
+function Gate({ access, typed }: { access: InvitationCodeContext | null; typed: string }) {
 	const read = useRead(registration);
 	const loaded = read.value;
 
@@ -85,30 +116,105 @@ export function RegisterScreen() {
 			</div>
 		);
 	const { mode, kinds } = loaded.options;
-	if (mode !== "open" || kinds.length === 0)
-		return (
-			<Outcome
-				icon={LockKeyIcon}
-				tone="violet"
-				title={mode === "invitation_only" ? "Sign-up needs an invitation" : "Sign-up is closed"}
-				actions={
-					<Button asChild variant="primary" className="w-full">
-						<a href="/signin">Sign in</a>
-					</Button>
-				}
-			>
-				{mode === "invitation_only"
-					? "Ask your church or network for an invitation link. If you already have an account, sign in."
-					: "New accounts are paused for now. If you already have an account, sign in."}
-			</Outcome>
-		);
-	return <RegisterFlow kinds={ORDER.filter((k) => kinds.includes(k))} />;
+	if (mode === "open" && access === null && kinds.length)
+		return <RegisterFlow kinds={ORDER.filter((k) => kinds.includes(k))} code={null} />;
+	return (
+		<CodeEntry
+			typed={typed}
+			problem={
+				access?.status === "invalid"
+					? INVALID_CODE_LINE
+					: access?.status === "rate_limited"
+						? refusalMessage("register", { status: "refused", code: "rate_limited", retryAt: access.retryAt })
+						: null
+			}
+		/>
+	);
+}
+
+const CODE_INPUT = {
+	autoCapitalize: "characters",
+	autoComplete: "one-time-code",
+	autoCorrect: "off",
+	spellCheck: false,
+	inputMode: "text",
+} as const;
+
+function CodeEntry({ typed, problem }: { typed: string; problem: string | null }) {
+	const [error, setError] = useState(problem);
+	const [busy, setBusy] = useState(false);
+	const codeRef = useRef<HTMLInputElement>(null);
+
+	function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (busy) return;
+		const code = invitationCode.safeParse(new FormData(event.currentTarget).get("code") ?? "");
+		if (!code.success) {
+			setError(INVALID_CODE_LINE);
+			codeRef.current?.focus();
+			return;
+		}
+		setBusy(true);
+		loadPage(joinPath(code.data));
+	}
+
+	return (
+		<>
+			<AuthHeading title="Enter your invitation code">
+				Everyfield is open by invitation for now. Enter the 6-character code from your invitation.
+			</AuthHeading>
+			<form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-4">
+				<Field label="Invitation code" hint="Letters and numbers, like K7M2QX." error={error ?? undefined}>
+					<Input
+						ref={codeRef}
+						name="code"
+						defaultValue={typed}
+						maxLength={16}
+						enterKeyHint="go"
+						className="tabular-nums"
+						{...CODE_INPUT}
+					/>
+				</Field>
+				<Button type="submit" variant="primary" loading={busy} className="w-full">
+					Continue
+				</Button>
+			</form>
+			<AuthFooter>
+				No code yet? <AuthLink href="/access">Request early access</AuthLink>
+			</AuthFooter>
+			<p className="mt-2 text-center text-sm text-text-2">
+				Already use Everyfield? <AuthLink href="/signin">Sign in</AuthLink>
+			</p>
+		</>
+	);
+}
+
+function CodeShown({ code }: { code: InvitationCode }) {
+	return (
+		<div className="mb-6 flex items-end gap-3">
+			<Field label="Invitation code" className="min-w-0 flex-1">
+				<Input value={code} readOnly className="tabular-nums" {...CODE_INPUT} />
+			</Field>
+			<AuthLink href="/register" className="mb-2.5 shrink-0 text-sm">
+				Use a different code
+			</AuthLink>
+		</div>
+	);
+}
+
+function EarlyAccessNotice() {
+	return (
+		<div className="mb-7 flex items-center gap-3 rounded-md bg-blue-50 px-4 py-3.5 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]">
+			<Icon icon={Ticket02Icon} className="size-5 shrink-0 text-blue-700" />
+			<p className="min-w-0 text-sm font-semibold text-ink">You’re invited to Everyfield early access.</p>
+		</div>
+	);
 }
 
 type FieldName = "name" | "email" | "password" | "organizationName";
 type Step = { step: "form" } | { step: "busy" } | { step: "sign_in"; email: string; refusal: Refusal | null };
 
-function RegisterFlow({ kinds }: { kinds: Kind[] }) {
+function RegisterFlow({ kinds, code }: { kinds: Kind[]; code: InvitationCode | null }) {
 	const [kind, setKind] = useState<Kind>(kinds[0] ?? "plant_precreation");
 	const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
 	const [refusal, setRefusal] = useState<string | null>(null);
@@ -157,6 +263,7 @@ function RegisterFlow({ kinds }: { kinds: Kind[] }) {
 			password,
 			requestKey: requestKey.current,
 			...(organization ? { organizationName } : {}),
+			...(code ? { code } : {}),
 		});
 		if (registered.status !== "ok") {
 			setStep({ step: "form" });

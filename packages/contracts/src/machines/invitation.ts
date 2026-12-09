@@ -109,6 +109,7 @@ export const invitationMachine = machine({
 			to: "declined",
 			when: ["relationship", "withinThirtyDays"],
 		},
+		{ event: "seats.invite", from: "pending", to: "revoked", sweep: true, when: ["seat", "withinThirtyDays"] },
 		{
 			event: "seats.invite",
 			from: "pending",
