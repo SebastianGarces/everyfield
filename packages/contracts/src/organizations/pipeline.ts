@@ -168,6 +168,14 @@ export const pipelineHistoryEntry = z.discriminatedUnion("kind", [
 	z.strictObject({ ...historyBase, kind: z.literal("residency_revoked") }),
 	z.strictObject({ ...historyBase, kind: z.literal("residency_linked") }),
 	z.strictObject({ ...historyBase, kind: z.literal("residency_left") }),
+	z.strictObject({
+		...historyBase,
+		kind: z.literal("merged"),
+		mergeId: recordId,
+		merged: z.string(),
+		undone: z.boolean(),
+	}),
+	z.strictObject({ ...historyBase, kind: z.literal("unmerged"), merged: z.string() }),
 ]);
 export const pipelineNote = z.discriminatedUnion("state", [
 	z.strictObject({

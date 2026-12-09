@@ -278,6 +278,18 @@ test("AC:INH-EDGES-10 AC:INH-REGRESSION-CAPABILITIES AC:TARGET-IDN-031 AC:META-0
 	};
 	const memberText = (changes: string) =>
 		[
+			"Your church plant is in Phase 1, Core Group Development. Launch Sunday has no date yet.",
+			"",
+			"In Core Group Development, the church plant gathers its core group: hold [Vision Meetings](/wiki/core-group/vision-meetings/what-is-a-vision-meeting) and [follow up](/wiki/core-group/follow-up/the-importance-of-great-follow-up) with everyone who comes.",
+			"",
+			"Here is what you can do as a Member:",
+			"- Read the [Launch plan](/launch) to see the milestones on the way to Launch Sunday.",
+			"- See the [upcoming meetings](/meetings) and RSVP to them.",
+			"- Keep your own name and photo up to date in [Settings › Account](/settings/account).",
+			"- Work on the tasks assigned to you in [My tasks](/tasks?view=my).",
+			"",
+			"An Owner or Admin of this church assigns tasks, so new ones for you will show up in My tasks.",
+			"",
 			opening,
 			...areas,
 			"",

@@ -591,14 +591,23 @@
 			"behaviors": [
 				{
 					"id": "merge",
-					"says": "A suggested pair merges into one person and Unmerge restores both; the QA seed holds no pair, so the tests prove it.",
+					"says": "A suggested pair merges into one person and Unmerge restores both. Later, the kept person's History shows the merge with Review Unmerge, and the merged-away link points to the kept record. The QA seed holds no pair, so the tests prove it.",
 					"catalog": ["MUL-017"],
-					"operations": ["orgPeople.findDuplicates", "orgPeople.merge", "orgPeople.unmerge"],
+					"operations": [
+						"orgPeople.findDuplicates",
+						"orgPeople.merge",
+						"orgPeople.previewUnmerge",
+						"orgPeople.unmerge"
+					],
 					"proof": {
 						"tests": [
 							{
 								"file": "tests/integration/organizations/data.test.mts",
 								"name": "AC:ADR1-017 Casey Lee and Casey L. are suggested by email; collisions refuse; merge joins them and undo restores both"
+							},
+							{
+								"file": "tests/integration/organizations/data.test.mts",
+								"name": "AC:ADR1-017 after leaving the merge screen, the kept record's history offers a reviewed Unmerge that restores both people, converges on a retry and refuses after an edit"
 							}
 						],
 						"cases": ["ADR1-017"]

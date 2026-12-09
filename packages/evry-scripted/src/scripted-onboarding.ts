@@ -1,6 +1,6 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
-import { captured } from "@everyfield/evry";
+import { captured, DISCOVERY_START } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind?: string; id: string; label: string; fields: Record<string, unknown> };
@@ -32,6 +32,18 @@ function quote(prompt: Prompt, start: string, line = false) {
 	const rest = system.slice(at);
 	const quoted = line ? rest.split("\n")[0] : /^[^.]*\./.exec(rest)?.[0];
 	return quoted === undefined ? null : say(quoted.trim());
+}
+
+const START = /\bwhere (?:should|do|can) i (?:start|begin)\b|\bwhat (?:should|do) i do first\b/i;
+const CALLING_NOTE =
+	"Whether God is calling you to plant is something to weigh with people who know you, such as a coach, your sending church or your network. I can't judge anyone's calling, but here is a good next step.";
+export function discoveryStart(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
+	if (!START.test(text) || !systemText(options.prompt).includes(DISCOVERY_START)) return null;
+	const profile = turnOutputs(options.prompt).findLast((o) => o.operation === "discovery.getProfile");
+	if (!profile) return call("onboarding_read", { operation: "discovery.getProfile", input: {} });
+	const start = profile.facts?.startHere;
+	if (typeof start !== "string") return say("You have no Discovery space yet.");
+	return say(/\bcall(?:ing|ed)\b/i.test(text) ? `${CALLING_NOTE}\n\n${start}` : start);
 }
 
 const SETUP =

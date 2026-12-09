@@ -188,6 +188,7 @@ const recordRow = z.object({
 			category: z.string().nullable(),
 			kind: z.string(),
 			reviewer: z.string().nullable(),
+			merge: z.object({ id: z.string(), name: z.string(), undone: z.boolean() }).nullable(),
 		}),
 	),
 	notes: z.array(
@@ -256,10 +257,14 @@ SELECT g.allowed,(SELECT today::text FROM o) AS as_of,(SELECT revision::text FRO
    (m.id IS NOT NULL) AS moved,a.metadata->>'category' AS category,a.kind,
    (SELECT coalesce(i.display_name,'Staff') FROM answer_review r JOIN seat s ON s.id=r.reviewer_seat_id
     LEFT JOIN LATERAL seat_identity(s.account_id) i ON true
-    WHERE a.metadata->>'category'='answer_review' AND r.id=(a.metadata->>'reviewId')::uuid AND r.organization_id=a.tenant_id) AS reviewer
+    WHERE a.metadata->>'category'='answer_review' AND r.id=(a.metadata->>'reviewId')::uuid AND r.organization_id=a.tenant_id) AS reviewer,
+   (SELECT jsonb_build_object('id',pm.id,'name',sp.display_name,'undone',pm.unmerged_at IS NOT NULL) FROM person_merge pm
+    JOIN person sp ON sp.id=pm.source_id AND sp.tenant_id=pm.tenant_id
+    WHERE a.action IN ('people.merged','people.unmerged') AND pm.id=(a.metadata->>'recordId')::uuid AND pm.tenant_id=a.tenant_id) AS merge
   FROM x CROSS JOIN o JOIN audit_event a ON a.tenant_id=${org}::uuid AND a.subject_id IN (SELECT id FROM lin)
   LEFT JOIN pipeline_stage_move m ON m.id=a.id AND m.organization_id=a.tenant_id
-  WHERE a.action IN ('people.created','people.stage_changed','people.recorded','people.retired','people.restored','people.updated')
+  WHERE (a.action IN ('people.created','people.stage_changed','people.recorded','people.retired','people.restored','people.updated')
+   OR (a.action IN ('people.merged','people.unmerged') AND a.kind IN ('merge','unmerge') AND a.subject_id=x.person_id))
    AND coalesce(a.metadata->>'category','') NOT IN ('note','leadership_conversation')
    AND NOT (a.action='people.updated' AND EXISTS(SELECT FROM audit_event c WHERE c.tenant_id=a.tenant_id
     AND c.command_id=a.command_id AND c.action='invitation.claimed'))
@@ -267,14 +272,14 @@ SELECT g.allowed,(SELECT today::text FROM o) AS as_of,(SELECT revision::text FRO
   SELECT a.id,a.occurred_at,(a.occurred_at AT TIME ZONE o.timezone)::date::text,
    (SELECT i.display_name FROM seat_identity(a.actor_id) i),a.action,NULL,NULL,NULL,false,
    CASE WHEN a.kind='create' THEN 'residency_invited' WHEN a.kind='revoke' THEN 'residency_revoked' ELSE 'residency_linked' END,
-   a.kind,NULL
+   a.kind,NULL,NULL
   FROM x CROSS JOIN o JOIN invitation iv ON iv.tenant_id=${org}::uuid AND iv.purpose='residency_link'
    AND iv.resident_person_id IN (SELECT id FROM lin)
   JOIN audit_event a ON a.tenant_id=${org}::uuid AND a.subject_id=iv.id
    AND (a.kind IN ('create','revoke') OR a.action='invitation.claimed')
   UNION ALL
   SELECT a.id,a.occurred_at,(a.occurred_at AT TIME ZONE o.timezone)::date::text,
-   (SELECT i.display_name FROM seat_identity(a.actor_id) i),a.action,NULL,NULL,NULL,false,'residency_left',a.kind,NULL
+   (SELECT i.display_name FROM seat_identity(a.actor_id) i),a.action,NULL,NULL,NULL,false,'residency_left',a.kind,NULL,NULL
   FROM x CROSS JOIN o JOIN residency_link l ON l.organization_id=${org}::uuid AND l.person_id IN (SELECT id FROM lin)
   JOIN audit_event a ON a.subject_id=l.id AND a.kind='remove'
   ORDER BY 2 DESC,1 DESC LIMIT 200) h),'[]'::jsonb) AS history,
@@ -323,6 +328,10 @@ FROM g`);
 			assessment: p.assessedOn && p.assessor ? { on: p.assessedOn, by: p.assessor } : null,
 			history: row.history.map((h) => {
 				const base = { id: h.id, on: h.on, actor: h.actor };
+				if (h.merge)
+					return h.action === "people.merged"
+						? { ...base, kind: "merged", mergeId: h.merge.id, merged: h.merge.name, undone: h.merge.undone }
+						: { ...base, kind: "unmerged", merged: h.merge.name };
 				if (h.moved && h.from_label === null)
 					return { ...base, kind: h.category === "pipeline_import" ? "imported" : "placed", to: h.to_label };
 				if (h.moved) return { ...base, kind: "moved", from: h.from_label, to: h.to_label, reason: h.reason };

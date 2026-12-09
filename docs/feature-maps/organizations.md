@@ -360,12 +360,13 @@ agent-browser find role heading text --name "This page is not available" --exact
 
 #### organizations.duplicates#merge
 
-A suggested pair merges into one person and Unmerge restores both; the QA seed holds no pair, so the tests prove it.
+A suggested pair merges into one person and Unmerge restores both. Later, the kept person's History shows the merge with Review Unmerge, and the merged-away link points to the kept record. The QA seed holds no pair, so the tests prove it.
 
-- Operations: orgPeople.findDuplicates, orgPeople.merge, orgPeople.unmerge
+- Operations: orgPeople.findDuplicates, orgPeople.merge, orgPeople.previewUnmerge, orgPeople.unmerge
 - Catalog: MUL-017
 - Cases: ADR1-017
 - Test: `tests/integration/organizations/data.test.mts`: `AC:ADR1-017 Casey Lee and Casey L. are suggested by email; collisions refuse; merge joins them and undo restores both`
+- Test: `tests/integration/organizations/data.test.mts`: `AC:ADR1-017 after leaving the merge screen, the kept record's history offers a reviewed Unmerge that restores both people, converges on a retry and refuses after an edit`
 
 #### organizations.duplicates#compare-stage-staff
 
