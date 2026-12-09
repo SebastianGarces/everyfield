@@ -27,7 +27,7 @@ import { WikiSharingCard } from "../wiki/prompt-card.tsx";
 export type SharingPageData = {
 	kind: "plant" | "sending_church" | "sending_network" | "discovery" | "account";
 	canManage: boolean;
-	zone: string;
+	zone: string | null;
 	revision: string;
 	names: Record<string, string>;
 	targets: InviteTarget[];

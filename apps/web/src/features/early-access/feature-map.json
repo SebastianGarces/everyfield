@@ -1,0 +1,53 @@
+{
+	"$schema": "../../../feature-map.schema.json",
+	"feature": "early-access",
+	"catalog": ["IDN-002"],
+	"surfaces": [
+		{
+			"id": "early-access.invitations",
+			"says": "For Everyfield staff: create early-access invitation codes with a use limit and an expiry, copy each code and link, see who used each and when, and revoke one. Everyone else sees one closed page.",
+			"routes": ["/early-access"],
+			"catalog": ["IDN-002"],
+			"reach": [{ "link": "/early-access" }],
+			"personas": { "owner": "none", "visitor": "none" },
+			"states": [
+				{
+					"id": "closed",
+					"reach": { "persona": "owner", "open": "/early-access", "seed": "qa" },
+					"expect": [
+						{ "role": "heading", "name": "Early access" },
+						{ "role": "heading", "name": "Early access is for the Everyfield team" },
+						{ "noText": "Create invitation" }
+					]
+				},
+				{
+					"id": "staff",
+					"reach": {
+						"manual": "sign in as an account whose confirmed email is in EVERYFIELD_STAFF_EMAILS, then open /early-access"
+					},
+					"expect": [
+						{ "role": "heading", "name": "Create an invitation" },
+						{ "role": "button", "name": "Create invitation" }
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "create",
+					"says": "A staff account creates a code with its uses and days; the list shows each use's name, email and time.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "an early-access code admits sign-up up to its use limit, each new account still confirms its email, and staff see who used it"
+							}
+						]
+					},
+					"noOperation": "early-access invitations are staff tooling outside the operation catalog"
+				}
+			]
+		}
+	]
+}

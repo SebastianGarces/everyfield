@@ -31,6 +31,10 @@ never a value. To recover, set or correct the named keys and start it again
 - `CRON_SECRET`: the bearer secret both scheduled routes require, `/api/cron/access-retention` and `/api/cron/jobs`
   (see Scheduled routes). Set it in the Vercel Production environment: Vercel runs cron there only, not on previews
   (`docs/runbooks/qa-preview.md`).
+- `EVERYFIELD_SIGNUP`: unset (the default in every environment) keeps sign-up invite-only, so a new account needs an
+  invitation code. `open` reopens sign-up without a code.
+- `EVERYFIELD_STAFF_EMAILS`: comma-separated email addresses of the Everyfield staff accounts that may open
+  `/early-access` and create early-access invitation codes. An account counts only once its email is confirmed.
 - `PLATFORM_PROOF_SECRET`: outside production only, turns on proof mode for a request sending it in `x-platform-proof`.
 
 Set by the platform, read but never configured here: `VERCEL`, `VERCEL_ENV`, `NODE_ENV`, `NEXT_RUNTIME`, `PGOPTIONS`.

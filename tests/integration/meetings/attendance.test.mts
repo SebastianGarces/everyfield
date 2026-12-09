@@ -39,7 +39,12 @@ import { createNotificationService } from "../../../packages/domain/src/jobs/not
 import { taskReminders } from "../../../apps/web/src/features/tasks/reminders.ts";
 import { ok, raced, refused } from "../../support/fixture.mts";
 import { dashboardReader } from "../../../packages/domain/src/dashboard/index.ts";
-import { listRequest, parseQuery } from "../../../apps/web/src/features/meetings/model.ts";
+import { historyLines, listRequest, parseQuery } from "../../../apps/web/src/features/meetings/model.ts";
+import { cardView } from "../../../apps/web/src/features/evry/conversation/resultView.ts";
+import { evaluationHistory as evryHistory } from "../../../packages/evry/src/adapters/meetings/reads/index.ts";
+import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
+import { evryActor } from "../../../packages/evry/src/context/actor.ts";
+import { churchTime } from "../../../packages/contracts/src/common/index.ts";
 import { METRICS } from "../../../apps/web/src/features/overview/model.ts";
 
 let f: Fixture;
@@ -809,6 +814,104 @@ test("an evaluation correction reason at the limit saves whole and the History r
 			["corrected", reason],
 		],
 	);
+});
+
+test("a notes-only evaluation correction reads in the History with its notes, who made it and when", async () => {
+	const all = (n: number) =>
+		Object.fromEntries(
+			[
+				"attendanceScore",
+				"locationScore",
+				"logisticsScore",
+				"agendaScore",
+				"vibeScore",
+				"messageScore",
+				"closeScore",
+				"nextStepsScore",
+			].map((k) => [k, n]),
+		);
+	const v = await meeting("vision_meeting", "2026-10-21T23:00:00Z");
+	ok(await finalize(owner, v, [await person("Notes-only guest")]));
+	const correct = async (input: Record<string, unknown>) =>
+		ok(
+			await write(owner, writer.correctEvaluation, {
+				requestKey: key(),
+				expectedRevision: (await shownEvaluation(owner, v)).revision,
+				input: { meetingId: v, ...input },
+			}),
+		);
+	ok(await write(owner, writer.recordEvaluation, { requestKey: key(), input: { meetingId: v, scores: all(4) } }));
+	const reason = "Sign-in sheet recount 🙂\nSecond line. ".repeat(20).slice(0, 500);
+	await correct({ changes: { attendanceScore: 5 }, reason });
+	await correct({ changes: {}, notes: "Room was warm and full", reason: "Typo in notes." });
+	await correct({ changes: {}, notes: "Room was warm, full and loud", reason });
+
+	const history = ok(await read(owner, reads.evaluationHistory, { meetingId: v }));
+	assert.deepEqual(
+		history.entries.map((e) => [e.kind, e.average, e.notesChanged, e.reason]),
+		[
+			["recorded", { before: null, after: 4 }, false, null],
+			["corrected", { before: 4, after: 4.1 }, false, reason],
+			["corrected", null, true, "Typo in notes."],
+			["corrected", null, true, reason],
+		],
+	);
+	assert.equal(history.notes, "Room was warm, full and loud");
+	const audited = await rows<{ at: Date }>(
+		sql`SELECT occurred_at AS at FROM audit_event WHERE subject_id=${v} AND kind <> 'noop'
+			AND metadata->>'event' IN ('evaluation_recorded','evaluation_corrected') ORDER BY occurred_at, id`,
+	);
+	assert.deepEqual(
+		history.entries.map((e) => [e.at, e.actor]),
+		audited.map(({ at }) => [
+			new Date(at).toISOString(),
+			{ kind: "current_account", accountId: owner.id, name: "Synthetic person" },
+		]),
+	);
+
+	const zone = "America/Chicago";
+	const last = history.entries.at(-1)!;
+	assert.deepEqual(
+		historyLines(history, zone).map(({ title, average, changes, notes, by }) => [title, average, changes, notes, by]),
+		[
+			[`Recorded ${churchTime(history.entries[0]!.at, zone)}`, "Average 4.0", null, null, "By Synthetic person"],
+			[
+				`Corrected ${churchTime(history.entries[1]!.at, zone)}`,
+				"Average 4.0 → 4.1",
+				"Attendance 4 → 5",
+				null,
+				"By Synthetic person",
+			],
+			[
+				`Corrected ${churchTime(history.entries[2]!.at, zone)}`,
+				"Average unchanged",
+				"Scores unchanged · notes corrected",
+				null,
+				"By Synthetic person",
+			],
+			[
+				`Corrected ${churchTime(last.at, zone)}`,
+				"Average unchanged",
+				"Scores unchanged · notes corrected",
+				"Notes now read: Room was warm, full and loud",
+				"By Synthetic person",
+			],
+		],
+	);
+	const former = { ...history, entries: [{ ...last, actor: { kind: "former_account" as const } }] };
+	assert.equal(historyLines(former, zone)[0]!.by, "By someone who no longer has a seat");
+
+	const evry = await invokeRead(f.db, evryActor(owner.actor), evryHistory, { meetingId: v });
+	assert.deepEqual(
+		evry.rows.map((r) => [r.label, r.fields.averageBefore, r.fields.average]),
+		[
+			["Recorded", null, "4"],
+			["Corrected", "4", "4.1"],
+			["Corrected", null, "unchanged"],
+			["Corrected", null, "unchanged"],
+		],
+	);
+	assert.equal(cardView("meetings.evaluationHistory", evry, null).rows.length, 4);
 });
 
 test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as zero", async () => {
@@ -2565,7 +2668,7 @@ test("AC:GAP-MTG-015 AC:TARGET-MTG-015 a reviewed correction keeps the old ratin
 				every(3),
 				{ before: null, after: 3 },
 				null,
-				{ kind: "current_account", accountId: c.admin.id },
+				{ kind: "current_account", accountId: c.admin.id, name: "Synthetic person" },
 			],
 			[
 				"corrected",
@@ -2573,7 +2676,7 @@ test("AC:GAP-MTG-015 AC:TARGET-MTG-015 a reviewed correction keeps the old ratin
 				{ attendanceScore: 4 },
 				{ before: 3, after: 3.1 },
 				"Correct entered rating",
-				{ kind: "current_account", accountId: c.admin.id },
+				{ kind: "current_account", accountId: c.admin.id, name: "Synthetic person" },
 			],
 		],
 	);

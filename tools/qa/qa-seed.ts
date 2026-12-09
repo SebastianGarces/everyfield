@@ -192,6 +192,7 @@ async function fill(
 	const done: string[] = [];
 	let ip = 0;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,
@@ -1034,7 +1035,7 @@ async function multiplication(m: Multiplication): Promise<void> {
 		people: accountPersonProducer,
 		addressBlocked: () => sql`false`,
 		enqueueMail: async (_tx, mail) => {
-			const proof = /#proof=(\S+)/.exec(mail.text)?.[1];
+			const proof = /(?:#proof=|\/join\/)(\S+)/.exec(mail.text)?.[1];
 			if (proof) proofs.set(mail.invitationId, decodeURIComponent(proof));
 			return "";
 		},
