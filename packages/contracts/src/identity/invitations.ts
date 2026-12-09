@@ -6,6 +6,7 @@ import { accountId, defineSafeError, personId, recordId, revision, safeError, sa
 import { commandEnvelope } from "../common/writes.ts";
 import { relationshipPair, residentChoices } from "../organizations/subjects.ts";
 import { normalizedEmail } from "./requests.ts";
+import { invitationCode, invitationUse } from "./codes.ts";
 
 export const ordinarySeatRole = z.enum(["admin", "member"]);
 export const seatInvitationSubject = z.strictObject({
@@ -66,6 +67,19 @@ export const invitationDescriptionResult = z.union([
 		expiresAt: instant,
 	}),
 ]);
+export const invitationCodeContext = z.discriminatedUnion("status", [
+	z.strictObject({ status: z.literal("invalid") }),
+	z.strictObject({ status: z.literal("rate_limited"), retryAt: instant }),
+	z.strictObject({ status: z.literal("early_access"), code: invitationCode }),
+	z.strictObject({
+		status: z.literal("seat"),
+		code: invitationCode,
+		description: z.strictObject({ status: z.literal("pending"), ...description }),
+		zone: z.string(),
+	}),
+]);
+export type InvitationCodeContext = z.infer<typeof invitationCodeContext>;
+
 export const invitationViewerFit = z.discriminatedUnion("fit", [
 	z.strictObject({ fit: z.literal("recipient") }),
 	z.strictObject({ fit: z.literal("other_account"), recipientEmail: addressedEmail }),
@@ -77,6 +91,7 @@ const sent = {
 	recipientEmail: addressedEmail,
 	sentAt: instant,
 	resendAvailableAt: instant,
+	code: invitationCode.nullable(),
 };
 export const pendingInvitation = z.strictObject({ status: z.literal("pending"), ...sent });
 export const invitationDelivery = z.discriminatedUnion("state", [
@@ -90,10 +105,17 @@ export const listedInvitation = z.strictObject({
 	...sent,
 	delivery: invitationDelivery,
 });
+export const usedInvitation = z.strictObject({
+	invitationId: recordId,
+	role: ordinarySeatRole,
+	recipientEmail: addressedEmail,
+	joined: invitationUse,
+});
 export const invitationListResult = z
 	.strictObject({
 		workspace: tenantOwner,
 		items: z.array(listedInvitation).max(100),
+		used: z.array(usedInvitation).max(100),
 		next: recordId.nullable(),
 		completeness: z.enum(["complete", "partial"]),
 	})

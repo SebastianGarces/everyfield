@@ -1,6 +1,7 @@
 import "server-only";
 import { accountName } from "@everyfield/contracts/identity";
 import { invitationService } from "@/server/invitations";
+import { serverConfig } from "@/server/config";
 import { namesFor, subjectFacts, viewerOf } from "../../organizations/mount";
 import { answer } from "../server";
 
@@ -14,6 +15,7 @@ export type SeatsRead =
 			canManage: boolean;
 			revision: string;
 			zone: string;
+			origin: string;
 			roster: unknown;
 			invitations: unknown;
 	  };
@@ -53,6 +55,7 @@ export async function loadSeats(w: Workspace | null): Promise<SeatsRead> {
 		canManage: viewer.canManage && invitations?.status === "ok",
 		revision: facts.revision,
 		zone: facts.zone,
+		origin: serverConfig().IDENTITY_ORIGIN,
 		roster: roster.value,
 		invitations: invitations?.status === "ok" ? invitations.value : null,
 	};

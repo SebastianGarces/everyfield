@@ -11,6 +11,7 @@ let endEmailChangeProofOnSessionChange: (request: Request, response: Response) =
 before(async () => {
 	f = await fixture();
 	setServerEnv({ ...f.previewSettings, IDENTITY_ORIGIN: f.origin });
+	process.env.EVERYFIELD_SIGNUP = "open";
 	process.env.VERCEL = "1";
 	({ identityWrite } = await import("../../../apps/web/src/server/identity/index.ts"));
 	({ endEmailChangeProofOnSessionChange } = await import("../../../apps/web/src/server/email-change-proof.ts"));

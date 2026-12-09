@@ -32,7 +32,7 @@ export const INVITATION_OFFER = "/invitation/offer";
 
 export type PlantSetup = "complete" | "incomplete" | "organization" | "discovery" | "triage" | "invited" | "none";
 
-const BEFORE_SETUP = /^\/(?:invitation|confirm-email|connections\/respond|account-deletion)(?:[/?#]|$)/;
+const BEFORE_SETUP = /^\/(?:invitation|join|confirm-email|connections\/respond|account-deletion)(?:[/?#]|$)/;
 
 export function landingFor(input: {
 	returnTo?: string | null;

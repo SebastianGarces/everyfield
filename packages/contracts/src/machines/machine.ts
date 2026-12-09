@@ -273,6 +273,7 @@ function moves(m: MachineShape, sweep: boolean) {
 				const candidates = [...new Set(edges.map((t) => t.to))];
 				for (const from of states)
 					for (const to of candidates) {
+						if (sweep && leaves(from)) continue;
 						if (from === to && (m.unchangedIsNoop.includes(event) || held(from))) continue;
 						if (!edges.some((t) => t.from === from && t.to === to && applies(m.guards, t, subject)))
 							found.push({ subject: name, event, from, to });
