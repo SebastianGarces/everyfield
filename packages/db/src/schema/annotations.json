@@ -14569,25 +14569,15 @@
 				"purpose": "Codes with many uses that a sending church's or network's Owner or Admin creates: anyone who signs up with one gets past the invite-only front door, and the first church plant or Discovery account they set up is connected to that organization without a separate approval (T-920).",
 				"library_owned": false,
 				"jsonb_keys": {},
-				"capabilities": [
-					"CAP-A-009"
-				],
+				"capabilities": ["CAP-A-009"],
 				"replaces": [],
-				"producer_work_packages": [
-					"WP-007"
-				],
+				"producer_work_packages": ["WP-007"],
 				"producer_derivation": {
 					"old_target_tables": [],
-					"additional_producers": [
-						"WP-007"
-					],
+					"additional_producers": ["WP-007"],
 					"rule": "T-920 organization codes through Drizzle Kit."
 				},
-				"feature_ids": [
-					"IDN-020",
-					"IDN-021",
-					"IDN-027"
-				],
+				"feature_ids": ["IDN-020", "IDN-021", "IDN-027"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "tenancy",
@@ -14649,25 +14639,15 @@
 				"purpose": "One use of an organization code: the account that signed up with it, when, and the connection made when that account set up its first church plant or Discovery account (T-920).",
 				"library_owned": false,
 				"jsonb_keys": {},
-				"capabilities": [
-					"CAP-A-009"
-				],
+				"capabilities": ["CAP-A-009"],
 				"replaces": [],
-				"producer_work_packages": [
-					"WP-007"
-				],
+				"producer_work_packages": ["WP-007"],
 				"producer_derivation": {
 					"old_target_tables": [],
-					"additional_producers": [
-						"WP-007"
-					],
+					"additional_producers": ["WP-007"],
 					"rule": "T-920 organization codes through Drizzle Kit."
 				},
-				"feature_ids": [
-					"IDN-020",
-					"IDN-021",
-					"IDN-027"
-				],
+				"feature_ids": ["IDN-020", "IDN-021", "IDN-027"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "tenancy",
