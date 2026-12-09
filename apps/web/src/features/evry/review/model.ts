@@ -1015,19 +1015,11 @@ const DELAYED_VALUE: Record<string, string> = {
 	"sending church": "requested_church",
 	network: "requested_network",
 };
-const unsentAgain = (operation: string) => (operation === "seats.resendInvitation" ? "same_link" : "new_link");
-const delayedChange =
-	(operation: string) =>
-	(c: Change): Change => ({
-		...c,
-		field: c.field === "recipientEmail" ? "email" : c.field,
-		after:
-			c.field === "invitation" && c.after === "sent_again"
-				? unsentAgain(operation)
-				: c.field === "invitation" || c.field === "connection"
-					? (DELAYED_VALUE[String(c.after)] ?? c.after)
-					: c.after,
-	});
+const delayedChange = (c: Change): Change => ({
+	...c,
+	field: c.field === "recipientEmail" ? "email" : c.field,
+	after: c.field === "invitation" || c.field === "connection" ? (DELAYED_VALUE[String(c.after)] ?? c.after) : c.after,
+});
 
 export type DraftRow = {
 	field: string;
@@ -1234,15 +1226,18 @@ const handedBack = (changes: readonly Change[]) => Number(changes.find((c) => c.
 const newLinkUntilSent =
 	(operation: string) =>
 	(c: Change): Change =>
-		c.field === "invitation" && c.after === "sent_again" ? { ...c, after: unsentAgain(operation) } : c;
+		c.field === "invitation" && c.after === "sent_again"
+			? { ...c, after: operation === "seats.resendInvitation" ? "same_link" : "new_link" }
+			: c;
 export const shownChanges = (review: Review) => {
 	const delivery = delivered(review)?.state;
+	const unsent = review.review.changes.map(newLinkUntilSent(review.operation));
 	const changes =
 		delayedText(review) !== null || (delivery !== undefined && delivery !== "sent")
-			? review.review.changes.map(delayedChange(review.operation))
+			? unsent.map(delayedChange)
 			: delivery === "sent"
 				? review.review.changes
-				: review.review.changes.map(newLinkUntilSent(review.operation));
+				: unsent;
 	return changes.filter(
 		(c) =>
 			c.field !== HANDED_BACK &&
