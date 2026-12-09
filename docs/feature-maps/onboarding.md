@@ -147,7 +147,7 @@ agent-browser find role checkbox click --name "I’m setting up this church myse
 agent-browser wait --load networkidle
 agent-browser find role button click --name "Create church" --exact
 agent-browser wait --load networkidle
-agent-browser find role heading text --name "Church created" --exact
+agent-browser find role heading text --name "Where is"
 agent-browser open "$ORIGIN/onboarding?step=church"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Map Test Church"
@@ -271,7 +271,7 @@ agent-browser find role checkbox click --name "I’m setting up this church myse
 agent-browser wait --load networkidle
 agent-browser find role button click --name "Create church" --exact
 agent-browser wait --load networkidle
-agent-browser find role heading text --name "Church created" --exact
+agent-browser find role heading text --name "Where is"
 agent-browser open "$ORIGIN/onboarding?step=journey"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Where is"
@@ -279,19 +279,19 @@ agent-browser find role radio text --name "Launch team formation"
 agent-browser find role button text --name "Skip for now" --exact
 ```
 
-- **owner-finished**: URL `/onboarding?step=finish`; heading "Setup is finished"; link "Go to Overview". As `owner`, on the QA seed:
+- **owner-finished**: URL `/onboarding?step=finish`; heading containing "Welcome to"; link "Go to Overview". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/onboarding"
 agent-browser wait --load networkidle
 agent-browser wait --url "**/onboarding?step=finish"
-agent-browser find role heading text --name "Setup is finished" --exact
+agent-browser find role heading text --name "Welcome to"
 agent-browser find role link text --name "Go to Overview" --exact
 ```
 
 #### onboarding.steps#journey
 
-Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.
+Creating the church opens Where you are. Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.
 
 - Operations: onboarding.declareJourney
 - Catalog: IDN-015
@@ -299,6 +299,7 @@ Continue on Where you are saves that answer on its own and Launch date saves its
 - Test: `tests/integration/onboarding/onboarding.test.mts`: `AC:DC-022 AC:DC-032 explicit journey allows 0..6 once with fixed reason; launch and phase commit together`
 - Test: `tests/integration/onboarding/onboarding.test.mts`: `AC:TARGET-IDN-015 Where you are saves on its own and Launch date stays unanswered until the Owner answers it`
 - Test: `tests/integration/onboarding/onboarding.test.mts`: `AC:TARGET-IDN-015 AC:DC-030 unsure, discerning and skip preserve phase and launch; finish preserves real gaps`
+- Test: `tests/unit/onboarding/model.test.mjs`: `Creating the church goes straight to Where you are, with no church-is-set-up step between`
 - Browser, behavior proof (acts and checks the result), from state journey:
 
 ```bash
@@ -329,7 +330,7 @@ Yes, I lead it adds one lead role and gives it to the planter; No assigns nothin
 
 #### onboarding.steps#finish-and-resume
 
-Finish setup records completion and keeps real gaps; a returning Owner picks up at the first unanswered step.
+Finish setup records completion and keeps real gaps; the one closing screen is headed Welcome to the church, with the answers and Go to Overview; a returning Owner picks up at the first unanswered step.
 
 - Operations: onboarding.complete, onboarding.getResume
 - Catalog: IDN-015

@@ -7,6 +7,7 @@ import * as t from "@everyfield/db/tables";
 import { z } from "zod";
 import { liveAccess, liveRead } from "../access/session.ts";
 import { CATALOG } from "../tasks/index.ts";
+import { stepOf } from "../tasks/steps.ts";
 import {
 	actor,
 	begin,
@@ -43,6 +44,7 @@ function view(d: Discovery) {
 			key: i.key,
 			title: i.title,
 			description: i.description,
+			articleSlug: stepOf(i.key).slug,
 			doneAt: done.get(i.key)?.toISOString() ?? null,
 		})),
 	});

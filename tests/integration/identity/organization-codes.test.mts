@@ -350,3 +350,29 @@ test("an organization code makes only a church plant or Discovery account, and a
 	assert.deepEqual([r.status, r.answer.code, r.accounts], [422, "invalid_input", 0]);
 	assert.equal((await o.list())!.items.find((i) => i.codeId === made.codeId)?.uses.length, 0);
 });
+
+test("starting over from an unconfirmed account frees its organization code use, and a confirmed account keeps it", async () => {
+	const native = f.native("invite_only");
+	const o = await organization();
+	const made = await o.create(2, 30);
+	const used = async () => (await o.list())!.items.find((i) => i.codeId === made.codeId)!.uses.length;
+	const signIn = async (email: string) =>
+		(await native("sign-in/email", { email, password: PASSWORD })).headers
+			.getSetCookie()
+			.map((v) => v.split(";")[0])
+			.join("; ");
+	const typo = await register(native, { code: made.code });
+	assert.equal(typo.status, 200);
+	assert.equal(await used(), 1);
+	const left = await native("start-over", {}, await signIn(typo.email));
+	assert.deepEqual([left.status, await left.json()], [200, { status: "signed_out", code: made.code }]);
+	assert.equal(await used(), 0);
+
+	const fixed = await register(native, { code: made.code });
+	assert.equal(fixed.status, 200);
+	await setUp(native, fixed.email, "plant");
+	const confirmed = await native("start-over", {}, await signIn(fixed.email));
+	assert.deepEqual(await confirmed.json(), { status: "signed_out", code: null });
+	assert.equal(await used(), 1);
+	assert.equal((await links(o.w.id)).length, 1);
+});

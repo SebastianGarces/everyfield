@@ -227,6 +227,10 @@ const ROLE_OPTIONS = [
 	{ value: "member", label: "Member" },
 	{ value: "admin", label: "Admin" },
 ];
+const ROLE_HINT: Record<string, string> = {
+	member: "Reads what their seat allows and works on tasks assigned to them.",
+	admin: "Can also add and change people, meetings and tasks. The usual choice for a spouse or co-leader.",
+};
 
 function inviteRefused(code: string | null, retryAt: string | null, zone: string, place: string): string {
 	switch (code) {
@@ -340,6 +344,13 @@ function InviteCard({
 						options={ROLE_OPTIONS}
 						value={role}
 						disabled={locked}
+						renderValue={(o) => o.label}
+						renderOption={(o) => (
+							<span className="flex max-w-[280px] flex-col py-0.5">
+								<span>{o.label}</span>
+								<span className="text-sm text-text-2 text-pretty">{ROLE_HINT[o.value]}</span>
+							</span>
+						)}
 						onValueChange={(v) => setRole(v === "admin" ? "admin" : "member")}
 					/>
 				</Field>

@@ -8,6 +8,7 @@ import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import { readSharedFoundations } from "../../../packages/domain/src/organizations/index.ts";
 import { CATALOG, createTaskWriter, taskReader, withTaskWrite } from "../../../packages/domain/src/tasks/index.ts";
+import { stepOf } from "../../../packages/domain/src/tasks/steps.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import type { OnboardingContext, OnboardingProducer } from "../../../packages/contracts/src/onboarding/server.ts";
 import type { Tx } from "../../../packages/domain/src/onboarding/core.ts";
@@ -98,7 +99,13 @@ test("AC:TARGET-IDN-016 a Discovery planter reads the six Phase 0 steps, all ope
 	assert.equal(view.catalogVersion, CATALOG.version);
 	assert.deepEqual(
 		view.steps,
-		STARTER.items.map((i) => ({ key: i.key, title: i.title, description: i.description, doneAt: null })),
+		STARTER.items.map((i) => ({
+			key: i.key,
+			title: i.title,
+			description: i.description,
+			articleSlug: stepOf(i.key).slug,
+			doneAt: null,
+		})),
 	);
 	assert.equal(view.steps.length, 6);
 });

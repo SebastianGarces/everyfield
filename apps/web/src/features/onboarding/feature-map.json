@@ -215,7 +215,8 @@
 								{
 									"expect": {
 										"role": "heading",
-										"name": "Church created"
+										"name": "Where is",
+										"match": "contains"
 									}
 								},
 								{
@@ -482,7 +483,8 @@
 							{
 								"expect": {
 									"role": "heading",
-									"name": "Church created"
+									"name": "Where is",
+									"match": "contains"
 								}
 							}
 						],
@@ -518,7 +520,8 @@
 						},
 						{
 							"role": "heading",
-							"name": "Setup is finished"
+							"name": "Welcome to",
+							"match": "contains"
 						},
 						{
 							"role": "link",
@@ -530,7 +533,7 @@
 			"behaviors": [
 				{
 					"id": "journey",
-					"says": "Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.",
+					"says": "Creating the church opens Where you are. Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.",
 					"catalog": ["IDN-015"],
 					"operations": ["onboarding.declareJourney"],
 					"proof": {
@@ -546,6 +549,10 @@
 							{
 								"file": "tests/integration/onboarding/onboarding.test.mts",
 								"name": "AC:TARGET-IDN-015 AC:DC-030 unsure, discerning and skip preserve phase and launch; finish preserves real gaps"
+							},
+							{
+								"file": "tests/unit/onboarding/model.test.mjs",
+								"name": "Creating the church goes straight to Where you are, with no church-is-set-up step between"
 							}
 						],
 						"cases": ["DC-022", "TARGET-IDN-015"],
@@ -628,7 +635,7 @@
 				},
 				{
 					"id": "finish-and-resume",
-					"says": "Finish setup records completion and keeps real gaps; a returning Owner picks up at the first unanswered step.",
+					"says": "Finish setup records completion and keeps real gaps; the one closing screen is headed Welcome to the church, with the answers and Go to Overview; a returning Owner picks up at the first unanswered step.",
 					"catalog": ["IDN-015"],
 					"operations": ["onboarding.complete", "onboarding.getResume"],
 					"proof": {

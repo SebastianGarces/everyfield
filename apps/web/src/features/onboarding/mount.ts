@@ -106,7 +106,7 @@ export async function onboardingEntry(session: Awaited<ReturnType<typeof getView
 	const m = onboardingMount();
 	const entry = await readOnboardingEntry(m.db, m.producer, session, session.authority, session.verified);
 	if (entry.kind !== "confirm_email" || session.status === "unauthenticated") return entry;
-	return { ...entry, email: session.email, ...(await requestMailDelay()) };
+	return { ...entry, email: session.email, from: serverConfig().IDENTITY_MAIL_FROM, ...(await requestMailDelay()) };
 }
 
 export async function codeLinkFor(session: Awaited<ReturnType<typeof getViewer>>) {

@@ -34,6 +34,9 @@ flowchart LR
   s2 --- s2_b0["register<br/>tests + cases"]
   s2 --- s2_b1["confirmation-mail<br/>tests + cases"]
   s2 --- s2_b2["invite-only<br/>tests"]
+  s2 --- s2_b3["kinds<br/>tests"]
+  s2 --- s2_b4["pending<br/>tests"]
+  s2 --- s2_b5["confirm-help<br/>tests"]
   s3["identity.join<br/>/join/[code]"]
   s3_link0 --> s3
   s3 -.- s3_st0(("invalid"))
@@ -60,8 +63,9 @@ flowchart LR
   s6 -.- s6_st2(("expired-resend (manual)"))
   s6 -.- s6_st3(("unreadable (manual)"))
   s6 --- s6_b0["verify<br/>tests"]
-  s6 --- s6_b1["used-link<br/>tests"]
-  s6 --- s6_b2["expired-link<br/>tests"]
+  s6 --- s6_b1["next<br/>tests"]
+  s6 --- s6_b2["used-link<br/>tests"]
+  s6 --- s6_b3["expired-link<br/>tests"]
   s7["identity.invitation<br/>/invitation"]
   s7_link0 --> s7
   s7 -.- s7_st0(("no-proof"))
@@ -72,7 +76,8 @@ flowchart LR
   s7 -.- s7_st5(("linked (manual)"))
   s7 --- s7_b0["accept<br/>tests + cases"]
   s7 --- s7_b1["mail-delayed<br/>tests"]
-  s7 --- s7_b2["link-states<br/>tests"]
+  s7 --- s7_b2["join-address<br/>tests"]
+  s7 --- s7_b3["link-states<br/>tests"]
   s8["identity.invitation-offer<br/>/invitation/offer"]
   s8_link0 --> s8
   s8 -.- s8_st0(("offer (manual)"))
@@ -276,6 +281,33 @@ Without a valid code no path creates an account; a wrong, used-up, revoked or ex
 - Test: `tests/integration/identity/invitation-codes.test.mts`: `repeated wrong codes from one network are refused, even a valid one, until the hour passes, and another network is unaffected`
 - Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-003 invite-only sign-up admits only a live invitation code, and never says whether an account exists`
 
+#### identity.register#kinds
+
+Who is signing up? lists “I’m exploring (Discovery, free)” right after “I’m planting a church”.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/unit/identity/first-steps.test.mts`: `sign-up names the exploring option with Discovery and lists it right after planting a church`
+
+#### identity.register#pending
+
+Create account reads “Creating your account…” and stays disabled until the answer comes back; a second press sends nothing.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/unit/identity/first-steps.test.mts`: `a second Create account press while the first is pending sends no second request and the button says it is working`
+
+#### identity.register#confirm-help
+
+After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out, frees the invitation code the unconfirmed account used and opens Create your account with that code filled in.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/unit/onboarding/confirm-email.test.mts`: `Confirm your email first names the sender, the spam folder and the hour the link lasts`
+- Test: `tests/unit/onboarding/confirm-email.test.mts`: `Wrong address on Confirm your email first signs the account out and opens the sign-up form of the freed invitation code`
+- Test: `tests/unit/onboarding/confirm-email.test.mts`: `Wrong address on Confirm your email first signs the account out and opens Create your account when no code was used`
+- Test: `tests/integration/identity/invitation-codes.test.mts`: `Wrong address frees the unconfirmed account's early-access use and hands back the code, and a confirmed account keeps its use`
+
 ### identity.join
 
 An invitation link /join/CODE fills the code in: early access opens Create your account, a team code says who invited you to which church plant, and an organization code says which organization the new church plant or Discovery account joins.
@@ -438,6 +470,15 @@ Confirming the address records it with its security event and mail together.
 - Catalog: IDN-002
 - Test: `tests/integration/identity/identity.test.mts`: `AC:TARGET-IDN-030 INV-identity: interruption after credentials preserves authenticated resumption, email verification and successful reset append event and outbox together`
 
+#### identity.verify-email#next
+
+After Confirm email, a signed-in person continues straight to where they start (Discovery, church setup or their invitation, through /home); a signed-out person is offered Sign in, which lands in the same place.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/unit/identity/first-steps.test.mts`: `a person who confirms their email while signed in goes straight on to where they start`
+- Test: `tests/unit/identity/first-steps.test.mts`: `a person who confirms their email while signed out is offered Sign in`
+
 #### identity.verify-email#used-link
 
 A link used again answers already confirmed and writes no event, audit row or mail.
@@ -500,6 +541,15 @@ With email paused, Confirm your email to join says confirmation email is delayed
 - No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
 - Catalog: IDN-017
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a confirmation email with mail off says delayed for a known and an unknown address alike and queues the mail; back on it answers as before`
+
+#### identity.invitation#join-address
+
+Joining from an invitation shows the invited address read-only and registers with it.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-017
+- Test: `tests/unit/identity/first-steps.test.mts`: `the invitation join form shows the invited address read-only and creates the account with that address`
+- Test: `tests/integration/identity/invitations.test.mts`: `AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hides account resolution and persists hashed expiring proof`
 
 #### identity.invitation#link-states
 
@@ -592,7 +642,7 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Send invitation\")"
 
 #### identity.seats#invite
 
-Send invitation queues an email with a code and a link that work once for 30 days, shows both to copy, and lists it under Waiting for an answer as Sending until the mail job decides it.
+Send invitation queues an email with a code and link that work once for 30 days, shows both to copy, and lists it as Sending under Waiting for an answer until mail is decided. Roles show a hint.
 
 - Operations: seats.invite, seats.listInvitations
 - Catalog: IDN-017

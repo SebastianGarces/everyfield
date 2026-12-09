@@ -17,6 +17,7 @@ import {
 	selfSessionRequest,
 	sessionResult,
 	signInRequest,
+	startedOverResult,
 	verifyEmailRequest,
 	type InvitationCodeContext,
 } from "@everyfield/contracts/identity";
@@ -317,6 +318,7 @@ export function createIdentityService(config: IdentityConfig) {
 				"verify-email",
 				"send-verification-email",
 				"revoke-other-sessions",
+				"start-over",
 				"resume-registration",
 			];
 			if (!(request.method === "GET" ? gets : request.method === "POST" ? posts : []).includes(path))
@@ -584,6 +586,17 @@ export function createIdentityService(config: IdentityConfig) {
 				const response = await call(request, path, {});
 				if (!response.ok) deny("unauthenticated");
 				return cookies(json({ status: "other_sessions_revoked" }), s.response);
+			}
+			if (path === "start-over") {
+				selfSessionRequest.parse(input);
+				const [user] = await config.authDb
+					.select({ verified: tables.auth_user.email_verified })
+					.from(tables.auth_user)
+					.where(eq(tables.auth_user.id, z.uuid().parse(s.authUser)));
+				const code = user?.verified === false ? await earlyAccess.releaseAccount(s.value.accountId) : null;
+				const response = await call(request, "sign-out", {});
+				if (!response.ok) deny("unavailable");
+				return cookies(json({ status: "signed_out", code } satisfies z.input<typeof startedOverResult>), response);
 			}
 			const v = resumeRegistrationRequest.parse(input);
 			if (v.invitationProof) {

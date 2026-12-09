@@ -184,3 +184,34 @@ test("the code never reaches Evry's model: not its context, its tools or the rev
 		assert.doesNotMatch(sent, /\/join\//);
 	}
 });
+
+test("a completed resend card shows the invitation's unchanged code, and hides it once the invitation is revoked", async () => {
+	sentToModel.length = 0;
+	const email = address();
+	const invited = await run(`invite ${email} as a Member`);
+	const code = await codeOf(invited);
+	await admin.execute(
+		sql`UPDATE invitation SET created_at=created_at-interval '2 minutes' WHERE id=${invited.receipt?.receiptId}::uuid`,
+	);
+	const resent = await run(`resend the invitation to ${email}`);
+	assert.equal(resent.operation, "seats.resendInvitation");
+	assert.deepEqual(resent.review.notes, [
+		`Everyfield emails ${email} the invitation again. Its code and link stay the same.`,
+	]);
+	assert.equal(resent.receipt?.receiptId, invited.receipt?.receiptId);
+	assert.equal(await codeOf(resent), code, "the resend keeps the code Seats showed");
+	assert.deepEqual(resent.invitationShare, { code });
+	assert.deepEqual((await readConversation(db, owner, resent.conversationId)).reviews[resent.id]?.invitationShare, {
+		code,
+	});
+	assert.deepEqual(await shareOf(invited), { code }, "the earlier invite card still shows the same code");
+
+	const member = await actor("member");
+	await assert.rejects(readReview(db, member, resent.id));
+
+	const state = await conversationState(db, owner, resent.conversationId);
+	for (const sent of [...sentToModel, JSON.stringify(state)]) assert.doesNotMatch(sent, new RegExp(code));
+
+	await run(`revoke the invitation to ${email}`);
+	assert.equal(await shareOf(resent), undefined, "revoked");
+});

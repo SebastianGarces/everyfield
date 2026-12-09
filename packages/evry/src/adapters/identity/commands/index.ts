@@ -41,12 +41,12 @@ export const invite = nativeWrite({
 export const resendInvitation = nativeWrite({
 	operation: "seats.resendInvitation",
 	description:
-		"Propose emailing a pending seat invitation again with a new link; the old link stops working. Nothing is sent until the user approves the exact review.",
+		"Propose emailing a pending seat invitation again. Its code and link stay the same. Nothing is sent until the user approves the exact review.",
 	input: z.strictObject({ invitationId: z.uuid() }),
 	allowed: plantAdmin,
 	review(actor, value) {
 		return sql`SELECT jsonb_build_object('target',${invitationOf},'changes',jsonb_build_array(${change("invitation", sql`'"pending"'::jsonb`, "sent_again")}),
-				'notes',jsonb_build_array('Everyfield emails '||i.recipient_email||' a new link. The earlier link stops working.')) AS review,
+				'notes',jsonb_build_array('Everyfield emails '||i.recipient_email||' the invitation again. Its code and link stay the same.')) AS review,
 			jsonb_build_object('expectedRevision',i.revision::text,'input',jsonb_build_object('invitationId',i.id)) AS args
 			${invitation(actor, value.invitationId)}`;
 	},

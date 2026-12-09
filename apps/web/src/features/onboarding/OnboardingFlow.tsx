@@ -1,10 +1,10 @@
 "use client";
 
-import { LANDING_ROUTE } from "@everyfield/contracts/identity";
+import { joinPath, LANDING_ROUTE } from "@everyfield/contracts/identity";
 import { Button } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { identityApi } from "../identity/api";
+import { identityApi, loadPage } from "../identity/api";
 import { refusalMessage } from "../identity/messages";
 import { FormMessage } from "../identity/parts";
 import { stepStatus, type Entry, type StepKey } from "./model";
@@ -142,6 +142,13 @@ export function ConfirmEmail({
 }) {
 	const { email } = entry;
 	const [resend, setResend] = useState<Resend>({ status: "idle" });
+	const [leaving, setLeaving] = useState<"idle" | "busy" | "failed">("idle");
+	const startOver = async () => {
+		setLeaving("busy");
+		const out = await identityApi.startOver();
+		if (out.status === "ok") return loadPage(out.value.code ? joinPath(out.value.code) : "/register");
+		setLeaving("failed");
+	};
 	const send = async () => {
 		setResend({ status: "sending" });
 		const r = await identityApi.sendVerification(email);
@@ -158,6 +165,9 @@ export function ConfirmEmail({
 					? `Confirmation email is delayed. If a link arrives at ${email}, open it, then come back to this page. If none arrives within an hour, send the link again.`
 					: `We sent a confirmation link to ${email}. Open it, then come back to this page.`}
 			</StepHeading>
+			<p className="mx-auto mt-3 max-w-[520px] text-center text-sm text-text-2 text-pretty">
+				{`The email comes from ${entry.from}. If it isn’t in your inbox, check your spam folder. The link lasts 1 hour.`}
+			</p>
 			<div className="mx-auto mt-[30px] flex w-full max-w-[420px] flex-col items-stretch gap-3">
 				<FormMessage tone={resend.status === "delayed" ? "neutral" : "success"}>
 					{resend.status === "sent"
@@ -175,6 +185,20 @@ export function ConfirmEmail({
 				<Button variant="secondary" loading={resend.status === "sending"} onClick={() => void send()}>
 					Send the link again
 				</Button>
+				<p className="mt-1 text-center text-sm text-text-2">
+					Wrong address?{" "}
+					<button
+						type="button"
+						className="rounded-md font-semibold text-ink underline-offset-4 hover:underline disabled:opacity-60"
+						disabled={leaving === "busy"}
+						onClick={() => void startOver()}
+					>
+						Sign out and use another email
+					</button>
+				</p>
+				<FormMessage tone="error">
+					{leaving === "failed" ? "Unable to sign out. Check your connection and try again." : null}
+				</FormMessage>
 			</div>
 			<div className="mt-6 flex justify-center">{account}</div>
 		</section>
