@@ -16,6 +16,7 @@ export const feedSubject = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("residency_milestone"), id: z.uuid() }),
 	z.strictObject({ kind: z.literal("answer_review"), id: z.uuid() }),
 	z.strictObject({ kind: z.literal("up_next"), id: z.uuid() }),
+	z.strictObject({ kind: z.literal("church_plant"), id: z.uuid() }),
 ]);
 export const feedItem = z.strictObject({
 	id: z.uuid(),

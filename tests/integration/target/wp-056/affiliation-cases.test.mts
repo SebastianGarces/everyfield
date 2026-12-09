@@ -593,7 +593,7 @@ test("AC:AF-032 AC:AF-033 a notice queued before the end is checked again at dis
 		const { w, a } = await twoOrganizations();
 		await share(w, w.S1, a, "wiki", false);
 		if (planned) await service.plan();
-		assert.equal((await notices(a)).length, planned ? 4 : 0);
+		assert.equal((await notices(a)).length, planned ? 6 : 0, "the church's and the sending church's Owner and Admin");
 		await endOnce(w, w.S1, a, w.owner, [w.N1]);
 		await S.db.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${w.admin.account}`);
 		const from = told.length;
@@ -608,7 +608,7 @@ test("AC:AF-032 AC:AF-033 a notice queued before the end is checked again at dis
 		const states = await notices(a);
 		assert.deepEqual(
 			states.filter((n) => n.occurrence !== "ended").map((n) => n.mail),
-			planned ? ["cancelled", "cancelled", "cancelled", "cancelled"] : [],
+			planned ? Array(6).fill("cancelled") : [],
 			"no active relationship or sharing notice is sent",
 		);
 		assert.deepEqual(
@@ -625,10 +625,15 @@ test("AC:AF-032 AC:AF-033 a notice queued before the end is checked again at dis
 		assert.equal(
 			(
 				await rows(
-					sql`SELECT 1 FROM notice WHERE source_record_id=${a.id} AND recipient_id IN (${w.member.account},${w.S1.admin.account},${w.N1.admin.account})`,
+					sql`SELECT 1 FROM notice WHERE source_record_id=${a.id} AND recipient_id IN (${w.member.account},${w.N1.admin.account})`,
 				)
 			).length,
 			0,
+		);
+		assert.deepEqual(
+			(await notices(a)).filter((n) => n.recipient === w.S1.admin.account).map((n) => [n.occurrence, n.mail]),
+			planned ? [["sharing", "cancelled"]] : [],
+			"the sending church's Admin heard of the change only while the link held, and gets no mail after it ended",
 		);
 	}
 });
