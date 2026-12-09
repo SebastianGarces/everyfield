@@ -1598,6 +1598,87 @@ export const early_access_invitation_use = pgTable(
 		index("early_access_invitation_use_invitation").using("btree", table.invitation_id.asc().nullsLast()),
 	],
 );
+export const organization_code = pgTable(
+	"organization_code",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		organization_id: uuid("organization_id").notNull(),
+		code: text("code").notNull(),
+		max_uses: integer("max_uses").notNull(),
+		created_by: uuid("created_by"),
+		created_at: timestamp("created_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		expires_at: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+		revoked_at: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "organization_code_pkey", columns: [table.id] }),
+		unique("organization_code_code_key").on(table.code),
+		foreignKey({
+			name: "organization_code_organization_fk",
+			columns: [table.organization_id],
+			foreignColumns: [organization.id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "organization_code_created_by_fk",
+			columns: [table.created_by],
+			foreignColumns: [account.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		check("organization_code_code", sql`(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)`),
+		check("organization_code_uses", sql`((max_uses >= 2) AND (max_uses <= 500))`),
+		check("organization_code_expiry", sql`(expires_at > created_at)`),
+		check("organization_code_revoked", sql`((revoked_at IS NULL) OR (revoked_at >= created_at))`),
+		index("organization_code_organization").using("btree", table.organization_id.asc().nullsLast()),
+	],
+);
+export const organization_code_use = pgTable(
+	"organization_code_use",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		code_id: uuid("code_id").notNull(),
+		account_id: uuid("account_id"),
+		used_at: timestamp("used_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		affiliation_id: uuid("affiliation_id"),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "organization_code_use_pkey", columns: [table.id] }),
+		unique("organization_code_use_account_key").on(table.account_id),
+		foreignKey({
+			name: "organization_code_use_code_fk",
+			columns: [table.code_id],
+			foreignColumns: [organization_code.id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "organization_code_use_account_fk",
+			columns: [table.account_id],
+			foreignColumns: [account.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "organization_code_use_affiliation_fk",
+			columns: [table.affiliation_id],
+			foreignColumns: [affiliation.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		index("organization_code_use_code").using("btree", table.code_id.asc().nullsLast()),
+		index("organization_code_use_affiliation").using("btree", table.affiliation_id.asc().nullsLast()),
+	],
+);
 export const early_access_request = pgTable(
 	"early_access_request",
 	{

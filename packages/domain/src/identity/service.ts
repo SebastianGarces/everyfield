@@ -39,6 +39,12 @@ import { createEarlyAccess } from "./early-access.ts";
 import { invitationRefusals } from "./invitation-core.ts";
 import type { createInvitationService } from "./invitations.ts";
 import { provisionOrganization } from "./organization.ts";
+import {
+	attachOrganizationCode,
+	claimOrganizationCode,
+	describeOrganizationCode,
+	releaseOrganizationCode,
+} from "../organizations/codes.ts";
 import { lookupIdentityAccount, readIdentityAccount, readIdentitySession, userRow } from "./reads.ts";
 import { verificationLinkOf } from "./verification-link.ts";
 
@@ -102,14 +108,25 @@ export function createIdentityService(config: IdentityConfig) {
 		const seat = await config.invitations?.describeCode(code);
 		if (seat?.description.status === "pending" && seat.zone !== null)
 			return { status: "seat", code, description: seat.description, zone: seat.zone };
-		return (await earlyAccess.usableCode(code)) ? { status: "early_access", code } : null;
+		if (await earlyAccess.usableCode(code)) return { status: "early_access", code };
+		const organizationName = await describeOrganizationCode(config.db, code);
+		return organizationName ? { status: "organization", code, organizationName } : null;
 	}
 	async function seatOf(code: z.output<typeof invitationCode>) {
 		const seat = await config.invitations?.describeCode(code, { zone: false });
 		return seat?.description.status === "pending" ? seat.description : null;
 	}
-	async function earlyAccessOf(code: z.output<typeof invitationCode>) {
-		return (await earlyAccess.usableCode(code)) ? code : null;
+	const codeClaims = {
+		early_access: earlyAccess,
+		organization: {
+			claim: (code: z.output<typeof invitationCode>) => claimOrganizationCode(config.db, code),
+			attach: (claim: string, account: string) => attachOrganizationCode(config.db, claim, account),
+			release: (claim: string) => releaseOrganizationCode(config.db, claim),
+		},
+	};
+	async function admissionOf(code: z.output<typeof invitationCode>) {
+		if (await earlyAccess.usableCode(code)) return { kind: "early_access", code } as const;
+		return (await describeOrganizationCode(config.db, code)) ? ({ kind: "organization", code } as const) : null;
 	}
 	async function spendGuess<T>(
 		raw: string,
@@ -366,9 +383,12 @@ export function createIdentityService(config: IdentityConfig) {
 				)
 					return json({ status: "continue_identity_proof" });
 				const admitted =
-					v.kind !== "invitation" && config.signup === "invite_only"
-						? await admitCode(v.code ?? "", ip, earlyAccessOf)
+					v.kind !== "invitation" && (config.signup === "invite_only" || v.code !== undefined)
+						? await admitCode(v.code ?? "", ip, admissionOf)
 						: null;
+				if (admitted?.kind === "organization" && v.kind !== "plant_precreation" && v.kind !== "discovery")
+					deny("invalid_input");
+				const claims = admitted ? codeClaims[admitted.kind] : null;
 				const kind =
 					v.kind === "invitation"
 						? invitation?.status === "pending" && invitation.subject.purpose === "seat"
@@ -404,7 +424,7 @@ export function createIdentityService(config: IdentityConfig) {
 					if (registration) await budget.finish(registration, true);
 					return json({ status: "continue_identity_proof" });
 				}
-				const claim = admitted ? await earlyAccess.claim(admitted) : null;
+				const claim = admitted && claims ? await claims.claim(admitted.code) : null;
 				if (admitted && !claim) deny("invalid_code");
 				const result = await call(request, "sign-up/email", { email: v.email, name: v.name, password: v.password });
 				let used = false;
@@ -418,7 +438,7 @@ export function createIdentityService(config: IdentityConfig) {
 						try {
 							const account = await pending(z.uuid().parse(row[0].id), kind, intent, organizationName);
 							if (created.success && created.data.user.id === row[0].id) {
-								if (claim) await earlyAccess.attach(claim, account.id);
+								if (claim) await claims?.attach(claim, account.id);
 								used = true;
 								later("send-verification-email", v.email, correlationId);
 							}
@@ -427,7 +447,7 @@ export function createIdentityService(config: IdentityConfig) {
 						}
 					}
 				} else config.diagnostic({ correlationId, outcome: "unknown" });
-				if (claim && !used) await earlyAccess.release(claim);
+				if (claim && !used) await claims?.release(claim);
 				if (registration) await budget.finish(registration, true);
 				return json({ status: "continue_identity_proof" });
 			}

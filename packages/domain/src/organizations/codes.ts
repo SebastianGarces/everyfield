@@ -1,0 +1,226 @@
+import type { Owner, sessionId } from "@everyfield/contracts/common";
+import {
+	createOrganizationCodeRequest,
+	organizationCode,
+	organizationCodeList,
+	revokeOrganizationCodeRequest,
+	type InvitationCode,
+	type OrganizationCode,
+} from "@everyfield/contracts/identity";
+import type { Database, Transaction } from "@everyfield/db/client";
+import { sql, type SQL, type SQLWrapper } from "@everyfield/db/query";
+import { z } from "zod";
+import type { WriteTx } from "../access/session.ts";
+import { transaction } from "../identity/budget.ts";
+import { freshInvitationCode } from "../identity/codes.ts";
+import { auditSavepoint } from "../operations/writes.ts";
+import {
+	administrator,
+	beginCommand,
+	currentActor,
+	finishCommand,
+	refuse,
+	sameOwner,
+	writeActor,
+	type Actor,
+	type Reader,
+} from "./core.ts";
+import { associationNotices, organizationNotices, queueMilestoneJob } from "./notifications.ts";
+
+type Session = z.infer<typeof sessionId>;
+
+const row = z.object({
+	id: z.uuid(),
+	code: z.string(),
+	max_uses: z.number().int(),
+	created_at: z.coerce.date(),
+	expires_at: z.coerce.date(),
+	revoked_at: z.coerce.date().nullable(),
+	now: z.coerce.date(),
+	uses: z.array(
+		z.object({ display_name: z.string().nullable(), email: z.string().nullable(), used_at: z.coerce.date() }),
+	),
+});
+
+const organizationLive = (organization: SQL) => sql`NOT EXISTS(SELECT FROM lifecycle_witness w
+ WHERE w.kind='organization' AND w.opaque_subject_id=${organization} AND w.state <> 'cancelled')`;
+const usable = (i: SQL) => sql`${i}.revoked_at IS NULL AND ${i}.expires_at>clock_timestamp()
+ AND (SELECT count(*) FROM organization_code_use u WHERE u.code_id=${i}.id)<${i}.max_uses
+ AND ${organizationLive(sql`${i}.organization_id`)}`;
+
+function view(r: z.infer<typeof row>): OrganizationCode {
+	return organizationCode.parse({
+		codeId: r.id,
+		code: r.code,
+		maxUses: r.max_uses,
+		uses: r.uses
+			.map((u) => ({ displayName: u.display_name, email: u.email, at: u.used_at.toISOString() }))
+			.sort((a, b) => (a.at < b.at ? -1 : 1)),
+		createdAt: r.created_at.toISOString(),
+		expiresAt: r.expires_at.toISOString(),
+		revokedAt: r.revoked_at?.toISOString() ?? null,
+		state: r.revoked_at ? "revoked" : r.uses.length >= r.max_uses ? "used" : r.expires_at <= r.now ? "expired" : "open",
+	});
+}
+
+const select = (where: SQL) => sql`SELECT i.id, i.code, i.max_uses, i.created_at, i.expires_at, i.revoked_at,
+ clock_timestamp() AS now, coalesce((SELECT jsonb_agg(jsonb_build_object('display_name', n.display_name,
+ 'email', c.email, 'used_at', u.used_at) ORDER BY u.used_at) FROM organization_code_use u
+ LEFT JOIN LATERAL seat_identity(u.account_id) n ON u.account_id IS NOT NULL
+ LEFT JOIN LATERAL access_account_contact(u.account_id) c ON u.account_id IS NOT NULL
+ WHERE u.code_id=i.id), '[]'::jsonb) AS uses
+ FROM organization_code i WHERE ${where}`;
+
+async function readCode(tx: Reader, organization: string, id: string) {
+	const found = await tx.execute(select(sql`i.id=${id}::uuid AND i.organization_id=${organization}::uuid`));
+	return found.rows[0] ? view(row.parse(found.rows[0])) : refuse();
+}
+
+const manages = (actor: Actor, selected: Owner) =>
+	selected.kind === "organization" && sameOwner(actor.context.owner, selected) && administrator(actor);
+
+async function manager(tx: WriteTx, session: Session, selected: Owner) {
+	const actor = await writeActor(tx, session, selected);
+	if (actor.status !== "active" || !manages(actor, selected)) refuse();
+	return actor;
+}
+
+const written = z.object({ codeId: z.uuid() });
+
+export async function createOrganizationCode(tx: WriteTx, session: Session, selected: Owner, raw: unknown) {
+	return auditSavepoint(tx, async () => {
+		const q = createOrganizationCodeRequest.parse(raw);
+		const actor = await manager(tx, session, selected);
+		const c = await beginCommand(tx, actor, selected, "associations.createCode", q);
+		if (c.kind === "replay") return readCode(tx, selected.id, written.parse(c.result).codeId);
+		const code = await freshInvitationCode(tx);
+		const inserted = await tx.execute(sql`INSERT INTO organization_code(organization_id,code,max_uses,created_by,expires_at)
+ VALUES (${selected.id}::uuid,${code},${q.input.maxUses},${actor.accountId}::uuid,
+ clock_timestamp()+make_interval(days=>${q.input.days}::int)) RETURNING id`);
+		const codeId = z.object({ id: z.uuid() }).parse(inserted.rows[0]).id;
+		await finishCommand(tx, c, () => ({ status: "created", codeId }));
+		return readCode(tx, selected.id, codeId);
+	});
+}
+
+export async function revokeOrganizationCode(tx: WriteTx, session: Session, selected: Owner, raw: unknown) {
+	return auditSavepoint(tx, async () => {
+		const q = revokeOrganizationCodeRequest.parse(raw);
+		const actor = await manager(tx, session, selected);
+		const c = await beginCommand(tx, actor, selected, "associations.revokeCode", q);
+		if (c.kind === "replay") return readCode(tx, selected.id, written.parse(c.result).codeId);
+		const found = await tx.execute(sql`UPDATE organization_code SET revoked_at=coalesce(revoked_at,clock_timestamp())
+ WHERE id=${q.input.codeId}::uuid AND organization_id=${selected.id}::uuid RETURNING id`);
+		if (!found.rows[0]) refuse();
+		await finishCommand(tx, c, () => ({ status: "revoked", codeId: q.input.codeId }));
+		return readCode(tx, selected.id, q.input.codeId);
+	});
+}
+
+export async function readOrganizationCodes(tx: WriteTx, session: Session, selected: Owner) {
+	const actor = await currentActor(tx, session, selected);
+	if (actor.status !== "active" || !manages(actor, selected)) return null;
+	const found = await tx.execute(
+		sql`${select(sql`i.organization_id=${selected.id}::uuid`)} ORDER BY i.created_at DESC, i.id LIMIT 200`,
+	);
+	const zone = await tx.execute(sql`SELECT timezone AS zone FROM organization WHERE id=${selected.id}::uuid`);
+	return organizationCodeList.parse({
+		items: row.array().parse(found.rows).map(view),
+		zone: z.object({ zone: z.string() }).parse(zone.rows[0]).zone,
+	});
+}
+
+export async function describeOrganizationCode(db: Database, code: InvitationCode) {
+	const found = await db.execute(sql`SELECT o.name FROM organization_code i JOIN organization o ON o.id=i.organization_id
+ WHERE i.code=${code} AND ${usable(sql`i`)}`);
+	return z.object({ name: z.string() }).optional().parse(found.rows[0])?.name ?? null;
+}
+
+export async function claimOrganizationCode(db: Database, code: InvitationCode) {
+	return transaction(db, async (tx) => {
+		await tx.execute(sql`SELECT id FROM organization_code WHERE code=${code} FOR UPDATE`);
+		const claimed = await tx.execute(sql`INSERT INTO organization_code_use(code_id)
+ SELECT i.id FROM organization_code i WHERE i.code=${code} AND ${usable(sql`i`)} RETURNING id`);
+		return z.object({ id: z.uuid() }).optional().parse(claimed.rows[0])?.id ?? null;
+	});
+}
+
+export async function attachOrganizationCode(db: Database, claim: string, account: string) {
+	await db.execute(
+		sql`UPDATE organization_code_use SET account_id=${account}::uuid WHERE id=${claim}::uuid AND account_id IS NULL`,
+	);
+}
+
+export async function releaseOrganizationCode(db: Database, claim: string) {
+	await db.execute(sql`DELETE FROM organization_code_use WHERE id=${claim}::uuid AND account_id IS NULL`);
+}
+
+const pending = z.object({
+	use_id: z.uuid(),
+	organization_id: z.uuid(),
+	organization_kind: z.enum(["sending_church", "sending_network"]),
+	organization_name: z.string(),
+});
+export type CodeLink = {
+	useId: string;
+	organization: { kind: "organization"; id: string; organizationKind: "sending_church" | "sending_network" };
+	organizationName: string;
+};
+
+export async function pendingCodeLink(
+	tx: Pick<Transaction, "execute">,
+	accountId: string,
+	lock = false,
+): Promise<CodeLink | null> {
+	const found = await tx.execute(sql`SELECT u.id AS use_id, o.id AS organization_id, o.kind AS organization_kind,
+ o.name AS organization_name FROM organization_code_use u JOIN organization_code c ON c.id=u.code_id
+ JOIN organization o ON o.id=c.organization_id WHERE u.account_id=${accountId}::uuid AND u.affiliation_id IS NULL
+ AND ${organizationLive(sql`o.id`)}${lock ? sql` FOR UPDATE OF u` : sql``}`);
+	const r = pending.optional().parse(found.rows[0]);
+	return r
+		? {
+				useId: r.use_id,
+				organization: { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind },
+				organizationName: r.organization_name,
+			}
+		: null;
+}
+
+export function codeLinkWrites(
+	link: CodeLink,
+	subject: { kind: "plant"; id: string; name: string } | { kind: "discovery"; accountId: string; name: string },
+	affiliationId: string,
+	operationId: string,
+): SQLWrapper[] {
+	const organizationId = link.organization.id;
+	const notices =
+		subject.kind === "plant"
+			? [
+					queueMilestoneJob({ plantId: subject.id, affiliationId, occurrence: "approved", revision: "1" }),
+					organizationNotices({
+						organizationId,
+						key: `${organizationId}/relationship_milestone/${affiliationId}/1/approved`,
+						sourceId: affiliationId,
+						revision: "1",
+						title: `Connected: ${subject.name.slice(0, 150)}`,
+						text: `The church plant ${subject.name.slice(0, 150)} signed up with your code and is now connected with ${link.organizationName.slice(0, 150)}. Either side can end the connection at any time.`,
+					}),
+				]
+			: [
+					associationNotices({
+						occurrence: "approved",
+						organizationId,
+						organizationName: link.organizationName,
+						discoveryAccountId: subject.accountId,
+						discoveryName: subject.name,
+						sourceId: affiliationId,
+						revision: "1",
+						operationId,
+					}),
+				];
+	return [
+		sql`UPDATE organization_code_use SET affiliation_id=${affiliationId}::uuid WHERE id=${link.useId}::uuid`,
+		sql`UPDATE organization SET material_revision=material_revision+1 WHERE id=${organizationId}::uuid`,
+		...notices,
+	];
+}

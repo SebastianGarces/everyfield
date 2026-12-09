@@ -22,6 +22,7 @@ import {
 	pairOf,
 	type RelationshipNotice,
 } from "../organizations/core.ts";
+import { codeLinkWrites, pendingCodeLink, type CodeLink } from "../organizations/codes.ts";
 import { accountPersonProducer } from "../people/index.ts";
 import { creationEntry } from "../phases/creation-entry/index.ts";
 import { normalizeDescription } from "@everyfield/contracts/tasks";
@@ -192,6 +193,44 @@ async function provision(
 		creation,
 	};
 }
+async function connectByCode(
+	tx: Tx,
+	cx: NewCommand,
+	link: CodeLink,
+	subject: { kind: "plant"; id: string; name: string } | { kind: "discovery"; accountId: string; name: string },
+) {
+	const id = randomUUID(),
+		plant = subject.kind === "plant";
+	await tx.insert(t.affiliation).values({
+		id,
+		plant_id: plant ? subject.id : null,
+		account_id: plant ? null : subject.accountId,
+		organization_id: link.organization.id,
+		accepted_at: now,
+		recognition_operation_id: cx.id,
+		share_people: plant,
+		share_meetings: plant,
+		share_tasks: plant,
+		share_ministry_teams: plant,
+		share_wiki: plant,
+		share_activity: plant,
+		shared_findings: plant,
+	});
+	const pair = plant
+		? { kind: "plant", subject: { kind: "plant", id: subject.id }, organization: link.organization }
+		: { kind: "discovery", accountId: subject.accountId, organization: link.organization };
+	const approved = await event(
+		tx,
+		cx,
+		id,
+		"affiliation.approved",
+		"accept",
+		tenantId.parse(plant ? subject.id : subject.accountId),
+	);
+	setAuditDetails(cx, approved, { pair, sourceInvitationId: null }, null);
+	cx.writes.push(...codeLinkWrites(link, subject, id, cx.id));
+	return id;
+}
 async function currentCreation<
 	T extends { plant: { id: string }; currentPhase: number; revision: string; materialRevision: string },
 >(tx: Tx, ctx: WriteContext, value: T) {
@@ -229,6 +268,8 @@ export function creation(effects: OnboardingEffects) {
 				if (state.discovery) deny("association_resolution_required");
 				revision(q.expectedRevision, a.account.revision);
 				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name, false);
+				const link = await pendingCodeLink(tx, a.account.id, true);
+				if (link) await connectByCode(tx, cx, link, { kind: "plant", id: result.plant.id, name: q.input.name });
 				await effects.enqueue(
 					tx,
 					{
@@ -286,6 +327,14 @@ export function creation(effects: OnboardingEffects) {
 						.where(eq(t.account.id, a.account.id)),
 				);
 				await event(tx, cx, d.id, "identity.domain_accepted", "create");
+				const link = await pendingCodeLink(tx, a.account.id, true);
+				const linked = link
+					? await connectByCode(tx, cx, link, {
+							kind: "discovery",
+							accountId: a.account.id,
+							name: a.principal.display_name,
+						})
+					: null;
 				await effects.enqueue(
 					tx,
 					{
@@ -300,7 +349,18 @@ export function creation(effects: OnboardingEffects) {
 				const savedProfile = {
 					discoveryId: d.id,
 					revision: d.revision,
-					relationships: [],
+					relationships:
+						link && linked
+							? [
+									{
+										relationshipId: linked,
+										organization: organizationOwner.parse(link.organization),
+										revision: "1",
+										consentRevision: "1",
+										choices: off,
+									} satisfies z.input<typeof c.conversionRelationship>,
+								]
+							: [],
 					reading: await ownReading(tx, a.account.id),
 					documentProposals: [],
 				};

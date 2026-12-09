@@ -14562,6 +14562,163 @@
 			},
 			"foreignKeys": {}
 		},
+		"organization_code": {
+			"table": {
+				"name": "organization_code",
+				"domain": "tenancy",
+				"purpose": "Codes with many uses that a sending church's or network's Owner or Admin creates: anyone who signs up with one gets past the invite-only front door, and the first church plant or Discovery account they set up is connected to that organization without a separate approval (T-920).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": [
+					"CAP-A-009"
+				],
+				"replaces": [],
+				"producer_work_packages": [
+					"WP-007"
+				],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": [
+						"WP-007"
+					],
+					"rule": "T-920 organization codes through Drizzle Kit."
+				},
+				"feature_ids": [
+					"IDN-020",
+					"IDN-021",
+					"IDN-027"
+				],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tenancy",
+				"invariants": [
+					"code is unique and never reused by a seat or early-access invitation's code.",
+					"A code works while revoked_at is NULL, expires_at is in the future and it has fewer uses than max_uses."
+				],
+				"revision": "Created once; only revoked_at changes, once.",
+				"idempotency": "A create replays by its request key; a revoke of a revoked code changes nothing.",
+				"deletion": "Goes with its organization; the creating account is set to NULL when that account is deleted.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"organization_id": {
+					"note": "The sending church or network the new account is connected to."
+				},
+				"code": {
+					"note": "Six characters from capital letters and digits without O, 0, I, 1 or L."
+				},
+				"max_uses": {
+					"note": "How many accounts may sign up with the code; 25 unless the Owner or Admin set from 2 to 500."
+				},
+				"created_by": {
+					"note": "The Owner or Admin who created it."
+				},
+				"created_at": {
+					"note": ""
+				},
+				"expires_at": {
+					"note": "After this instant the code no longer works; 30 days after creation unless set from 1 to 365."
+				},
+				"revoked_at": {
+					"note": "When an Owner or Admin revoked it; the code stops working at once and connections made with it stay."
+				}
+			},
+			"foreignKeys": {
+				"organization_id->organization(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Codes go with their organization."
+					}
+				},
+				"created_by->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "The code outlives the account that made it."
+					},
+					"scope_exception": "The creator is the organization's Owner or Admin account, kept only for attribution."
+				}
+			}
+		},
+		"organization_code_use": {
+			"table": {
+				"name": "organization_code_use",
+				"domain": "tenancy",
+				"purpose": "One use of an organization code: the account that signed up with it, when, and the connection made when that account set up its first church plant or Discovery account (T-920).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": [
+					"CAP-A-009"
+				],
+				"replaces": [],
+				"producer_work_packages": [
+					"WP-007"
+				],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": [
+						"WP-007"
+					],
+					"rule": "T-920 organization codes through Drizzle Kit."
+				},
+				"feature_ids": [
+					"IDN-020",
+					"IDN-021",
+					"IDN-027"
+				],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tenancy",
+				"invariants": [
+					"A use is claimed under the code's row lock before the account exists, so uses never exceed max_uses.",
+					"An account uses at most one organization code, and its use links at most one connection."
+				],
+				"revision": "Inserted when a sign-up claims the code; account_id is set once the account exists and affiliation_id once setup connects it. A claim whose sign-up created no account is deleted.",
+				"idempotency": "A retried sign-up for an address that already has an account claims nothing; setup links a use only while affiliation_id is NULL.",
+				"deletion": "Goes with its code; account_id and affiliation_id become NULL when the account or connection is deleted, and the use still counts.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"code_id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": "The account created with the code: its pending connection until setup. NULL while the sign-up is in flight or after that account is deleted."
+				},
+				"used_at": {
+					"note": ""
+				},
+				"affiliation_id": {
+					"note": "The connection setup made with the organization; NULL until the account sets up its church plant or Discovery account."
+				}
+			},
+			"foreignKeys": {
+				"code_id->organization_code(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Uses go with their code."
+					}
+				},
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "A deleted account's use still counts toward the limit but no longer names anyone."
+					},
+					"scope_exception": "The joining account is not the organization's tenant; the organization sees its name and email only as the person who used its code."
+				},
+				"affiliation_id->affiliation(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "The use stays when its connection is purged."
+					}
+				}
+			}
+		},
 		"early_access_invitation": {
 			"table": {
 				"name": "early_access_invitation",

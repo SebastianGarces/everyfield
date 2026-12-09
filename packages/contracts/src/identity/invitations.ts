@@ -72,6 +72,11 @@ export const invitationCodeContext = z.discriminatedUnion("status", [
 	z.strictObject({ status: z.literal("rate_limited"), retryAt: instant }),
 	z.strictObject({ status: z.literal("early_access"), code: invitationCode }),
 	z.strictObject({
+		status: z.literal("organization"),
+		code: invitationCode,
+		organizationName: z.string().trim().min(1).max(200),
+	}),
+	z.strictObject({
 		status: z.literal("seat"),
 		code: invitationCode,
 		description: z.strictObject({ status: z.literal("pending"), ...description }),
