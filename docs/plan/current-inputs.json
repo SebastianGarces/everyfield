@@ -63,7 +63,6 @@
     "docs/dependencies.json",
     "docs/dependencies.md",
     "docs/explorer-ui.template.html",
-    "docs/lessons.md",
     "docs/package-context.py",
     "docs/plan/adapter-ownership.json",
     "docs/plan/build-plan.md",
@@ -117,7 +116,6 @@
     "docs/schema/capabilities/c-knowledge-intelligence-evry.json",
     "docs/schema/check.py",
     "docs/schema/design-rules.md",
-    "docs/schema/relations.md",
     "docs/schema/render-diagram.py",
     "docs/schema/render-docs.py",
     "docs/schema/target.json"

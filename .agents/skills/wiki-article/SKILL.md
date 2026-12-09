@@ -5,8 +5,8 @@ description: Research, draft, fact-check or revise an Everyfield Wiki article us
 
 # Writing a Wiki article
 
-Grok Build writes (Sol until Oct 24, 2026). Opus reviews. Readers act on these articles, so every factual claim needs evidence
-before human approval. Drafts are JSON rows with MDX in `content`, never separate MDX files.
+Readers act on these articles, so every factual claim needs evidence before human approval, and a fresh Opus session
+reviews it. Drafts are JSON rows with MDX in `content`, never separate MDX files.
 Read [the draft shape](../../../docs/reference/wiki/README.md) and the assigned item in
 `docs/reference/wiki/backlog.json`.
 
@@ -21,7 +21,7 @@ Read [the draft shape](../../../docs/reference/wiki/README.md) and the assigned 
 
 Never copy or closely paraphrase PlanterPlan, Passion for Planting or another product's text.
 PlanterPlan identifies missing topics; it is not a source. Never copy text from the NAMB reference
-books in `.intent/attachments/reference-books/`. Write original text and cite the source in the
+books. Write original text and cite the source in the
 research metadata. Keep source quotations short and within the publisher's permission limits.
 
 Do not decide theology, pastoral care or methodology. Record the question in `draft.rulings` and
@@ -58,34 +58,11 @@ background checks in the app (`docs/product/scope.md`); articles must not imply 
    ```
 
    The preview includes the full LSB copyright notice once at its foot. Keep that notice intact.
-6. Run the tools from the task worktree, writing HTML and screenshots outside the repository:
-
-   ```sh
-   bin/wiki lint docs/reference/wiki/drafts/<slug>.json
-   bin/wiki render docs/reference/wiki/drafts/<slug>.json --out /tmp/wiki-review
-   bin/wiki shot docs/reference/wiki/drafts/<slug>.json --out /tmp/wiki-review
-   bin/wiki shot docs/reference/wiki/drafts/<slug>.json --out /tmp/wiki-review --mobile
-   ```
-
-   Fix errors and explain remaining warnings in the task note. Never split an article to satisfy
-   a size limit. Open the article PR under the assigned workflow and post screenshots:
-
-   ```sh
-   bin/wiki pr-images <pr> /tmp/wiki-review/<image>.png --update-body
-   ```
-
-   This reuses one secret gist per PR and maintains the PR body markers:
-
-   ```html
-   <!-- wiki-screenshots-gist: gist-id -->
-   <!-- wiki-screenshots -->
-   <!-- Markdown images maintained by wiki pr-images -->
-   <!-- /wiki-screenshots -->
-   ```
-
-7. Hand the draft, sources and screenshots to the coordinator for an independent Opus review.
-   Report open rulings, contradictions, volatile facts with their as-of date, lint warnings and
-   anything omitted. The writer cannot approve their own claims or publication.
+6. Run `bin/wiki lint`, `render` and `shot` (desktop and `--mobile`) from the task worktree, writing HTML and screenshots
+   outside the repository, and post the screenshots with `bin/wiki pr-images <pr> <png>... --update-body`. Fix errors and
+   explain remaining warnings in the task note. Never split an article to satisfy a size limit.
+7. Hand the draft, sources and screenshots over for an independent Opus review. Report open rulings, contradictions,
+   volatile facts with their as-of date, lint warnings and anything omitted. The writer cannot approve their own claims or publication.
 
 ## House style
 
@@ -95,25 +72,15 @@ Address the reader as "you". Prefer short sentences. Use tables for comparisons 
 checklists for procedures. Include common mistakes where real failure modes warrant them.
 Related articles belong in `related_article_slugs`, without a duplicate body section.
 
-Only `<Callout type="tip|insight|warning|important|scripture">` is allowed. No imports, exports,
-JavaScript expressions, H1s or other components. At least one scripture callout is required.
-Volatile facts get an important callout asking the reader to confirm the current figure with
-the named agency. Keep external sources in `draft.sources`; body links warn rather than fail.
+Only `<Callout type="tip|insight|warning|important|scripture">` is allowed, and at least one scripture callout
+(`bin/wiki lint` enforces the MDX shape). Volatile facts get an important callout asking the reader to confirm the
+current figure with the named agency. Keep external sources in `draft.sources`.
 
 ## Diagrams
 
-Draw a diagram only as a fenced `diagram` block. The app, the PDF export and `bin/wiki render`
-draw it as cards with real text, in light and dark themes and on phones. Never draw ASCII art:
-box-drawing or block characters (U+2500 to U+259F) anywhere in the body are a lint error, and so
-is a plain code block with arrow glyphs, `->`, `-->`, `<-`, `=>` or a line of only `|`, `v` and
-`^`. Arrows in a prose sentence stay allowed. Use plain code blocks only for text a reader copies,
-such as a form, a script or an email.
-
-The info string is `diagram <type>`. The first line is `title: <text>`. An optional
-`loop: <text>` follows, for `flow` and `cycle` only. Then come 1 to 12 node lines
-`- label | detail | note`; detail and note are optional. Limits: title and loop 100 characters,
-label 60, detail 160, note 40. Blank lines are ignored. Any other key, a key after the first node,
-an empty label or a fourth field is an error. Fields are plain text, without links or formatting.
+Draw a diagram only as a fenced `diagram <type>` block, never ASCII art (`bin/wiki lint` refuses both a malformed block
+and ASCII art, naming each fault and line). The first line is `title: <text>`, an optional `loop: <text>` follows for
+`flow` and `cycle`, then 1 to 12 node lines `- label | detail | note`, plain text only.
 
 | Type | Use it for | Rules |
 |---|---|---|
@@ -131,47 +98,9 @@ loop: Each new guest starts again at the first visit
 - Connect card | A personal follow-up within 48 hours
 - Newcomers lunch
 ```
-
-```diagram stages
-title: From vision to launch
-- Discovery | Pray, study the community and write the vision
-- Core Group | Gather the first committed believers
-- Launch Sunday | The first public service
-```
-
-```diagram cycle
-title: The weekly ministry rhythm
-loop: Every week
-- Plan | Set the order of service
-- Invite | Each member invites one person
-- Gather | Sunday worship
-```
-
-```diagram hierarchy
-title: Leadership structure
-- Senior Pastor | Vision and preaching
-  - Ministry director | Sunday teams
-    - Team leader | Hospitality
-  - Small group coach
-```
-
-```diagram timeline
-title: The first year after launch
-- Launch Sunday | The first public service | Week 0
-- Membership class | | Month 2
-- Anniversary | Share the story of the year | Month 12
-```
 ````
 
-`bin/wiki lint` reports each fault of a malformed block with its article line. In the app a block
-that does not parse shows as a plain code block, so fix every diagram error before review.
-
-Lint errors cover only extremes: fewer than 500 or more than 2,500 words, fewer than three or
-more than 14 H2s, fewer than one or more than nine callouts, invalid MDX/row shape, placeholders,
-unknown internal article links, invalid or missing scripture, malformed diagram blocks and ASCII-art
-diagrams. Warnings cover words outside
-800–1,600, more than 11 H2s, callouts outside 2–7, AI phrases, external links and read time more
-than one minute away from rounded words divided by 200. These are editorial prompts.
+Lint errors cover only extremes; warnings are editorial prompts.
 
 Use the Wiki's terms: Core Group, Launch Team, Vision Meeting, Launch Sunday, Senior Pastor,
 the 4 Pillars, Worship/Walk/Work/Witness. Avoid PlanterPlan terms such as "Opening Day",
@@ -179,23 +108,20 @@ the 4 Pillars, Worship/Walk/Work/Witness. Avoid PlanterPlan terms such as "Openi
 
 ## Review
 
-The coordinator routes review to `verifier`, `claude-code`, `opus`, effort `medium`. Work in a
-fresh context. Read every source URL again, rather than trusting the writer's quoted excerpt.
+Work in a fresh context. Read every source URL again, rather than trusting the writer's quoted excerpt.
 Match every factual sentence against `draft.sources`; mark unsupported or changed claims and
 return them for correction. Verify every scripture quote word for word on lsbible.org, one
 verse at a time. Check the full desktop and mobile screenshots for missing content, broken
 rendering, unreadable tables or checklists, and the LSB notice. Re-run lint.
 
-Record `draft.claim_check` with `status` (`pending`, `passed` or `failed`), reviewer and notes.
-Post a verdict as a PR comment, identifying the reviewed commit and source/verse/rendering
-findings. A passed Opus review still needs Sebastian's approval for A/F, or Bryan's or
-Sebastian's approval for B, in chat or a PR comment. GitHub formal approvals are not required
-here because agents use Sebastian's account and an author cannot approve their own PR.
+Record the check with `bin/wiki claim-check`, and the verdict with the reviewed commit and the source, verse and
+rendering findings. A passed Opus review still needs Sebastian's approval for A/F, or Bryan's or Sebastian's approval
+for B, in chat or a PR comment.
 
 ## Promotion after approval
 
-The coordinator runs promotion only after the human approves the reviewed draft. Save the
-reviewed PR head SHA before promotion. The file must still match that commit byte for byte:
+Promote only after the human approves the reviewed draft, at the reviewed PR head, which the file must still match byte
+for byte:
 
 ```sh
 bin/wiki promote docs/reference/wiki/drafts/<slug>.json --approved-by Sebastian --pr <n> --reviewed-sha <full-sha>
@@ -203,8 +129,6 @@ bin/wiki check-seed
 node packages/reference/src/starter/manifest/pin.mjs --write   # the app installs the living seed through these pins
 ```
 
-Use Bryan for a tier B approval by Bryan. The command requires passing lint and a passed
-independent claim check, records approval metadata in `manifest.json` releases, updates the
-seed hashes and removes the draft. It edits version-controlled reference files only, never
-a database or a live release. Commit the generated changes in the same article PR. Changed
-draft bytes require another review and approval. Wiki PRs never merge automatically. The `wiki` owner class in `evf.toml` holds them for Sebastian. Report the PR and wait.
+Use Bryan for a tier B approval by Bryan. Commit the generated changes in the same article PR. Changed draft bytes
+require another review and approval. The `wiki` owner class in `evf.toml` holds the PR for Sebastian.
+Report the PR and wait.

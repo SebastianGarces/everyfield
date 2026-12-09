@@ -42,6 +42,6 @@ A changed fence marks the attempt superseded and leaves newer work eligible, wit
 
 Every current/history/export/cache/Evry read reauthorizes contributors. Revoked input withholds the affected whole result or permits a genuinely recomputed projection; removing a name from prose is not recomputation. Shared-findings OFF may retain independently allowed identity/link and Not shared. Ended identity/page reach removes the row. Reads call no model. At source plant purge, all affected mixed runs, facts, findings, contributors, linked feedback and copied artifacts purge; an organization's ownership cannot preserve the deleted source body or reset its copy expiry.
 
-## Future proof
+## Proof
 
-ASMT-001 through ASMT-012 retain quiet-day refresh, paused-wake-up correction, input-change races, stale-worker refusal, prior-result survival, atomic failure, reference activation/rollback, contributor revocation, consistent snapshots, bounded provider/output retries, complete second releases and private-care exclusion. WP-040 proves all-input freshness coverage alongside these behaviors. Driver, provider, model and persistence execution remain future acceptance; documentation checks prove none of them.
+ASMT-001 through ASMT-012 retain quiet-day refresh, paused-wake-up correction, input-change races, stale-worker refusal, prior-result survival, atomic failure, reference activation/rollback, contributor revocation, consistent snapshots, bounded provider/output retries, complete second releases and private-care exclusion. WP-040 proves all-input freshness coverage alongside these behaviors. The tests named for these cases prove them; documentation checks prove none of them.

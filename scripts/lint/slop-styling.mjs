@@ -79,6 +79,7 @@ const MESSAGES = {
 	counter: (t) =>
 		`${t}: zero-padded step counters are decoration. Use an ordered list, a plain number or the step's name.`,
 	orb: (t) => `${t}: blurred colored blobs and colored glows are decoration. Use the surface, edge and shadow tokens.`,
+	"em-dash": (t) => `${t}: UI copy uses no em dashes. Use a period, comma or colon.`,
 	gradient: (t) =>
 		`${t}: a gradient is allowed only through a named surface: ${Object.keys(APPROVED_SURFACES).join(", ")} (packages/ui/src/foundations/product.css and controls/controls.css).`,
 };
@@ -308,6 +309,9 @@ export function headingLike(name, classes) {
 		return m ? Number(m[1]) >= 20 : false;
 	});
 }
+
+export const EM_DASH = /\u2014/;
+export const emDashToken = (value) => JSON.stringify(value.trim().replace(/\s+/g, " ").slice(0, 60));
 
 export const COUNTER_TEXT = /^\s*0\d\.?\s*$/;
 export const TIME_NAME = /(?:day|month|year|hour|minute|second|min|sec|time|date|^hh$|^mm$|^ss$|^[hms]$)/i;
