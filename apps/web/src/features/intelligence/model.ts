@@ -70,7 +70,7 @@ export function savedTime(week: CareWeek): string | null {
 	return week.revisions.filter((r) => r.kind === "save").at(-1)?.recordedAt ?? week.answer.answeredAt;
 }
 
-export type HistoryEntry = { revision: number; title: string; who: "You"; when: string; changes: string[] };
+type HistoryEntry = { revision: number; title: string; who: "You"; when: string; changes: string[] };
 export function historyOf(week: CareWeek, zone: string): HistoryEntry[] {
 	if (!corrected(week)) return [];
 	const start = week.revisions.findLastIndex((r) => r.kind === "save");
