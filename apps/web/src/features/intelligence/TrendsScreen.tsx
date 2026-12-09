@@ -98,7 +98,7 @@ export function TrendsScreen({ history }: { history: AssessmentHistory }) {
 				) : null}
 			</Card>
 			{history.runs.length ? (
-				<Card as="section" aria-labelledby="alerts-heading">
+				<Card as="section" aria-labelledby="alerts-heading" className="mt-5">
 					<CardHeader>
 						<CardHeading>
 							<CardTitle id="alerts-heading">Alerts</CardTitle>
