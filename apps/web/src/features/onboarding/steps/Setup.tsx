@@ -367,7 +367,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-const welcomes = createRead(() => loadWelcome().catch(() => WELCOME_FAILED), { failed: () => WELCOME_FAILED });
+const welcomes = createRead(loadWelcome, { failed: () => WELCOME_FAILED });
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 
 function WelcomeStatus({ phase }: { phase: number }) {

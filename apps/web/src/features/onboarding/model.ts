@@ -391,13 +391,12 @@ export function missingFacts(r: Resume, articleCount: number): Missing[] {
 	return out;
 }
 
-export type WelcomePart<T> = { status: "ok"; value: T } | { status: "failed" };
+type WelcomePart<T> = { status: "ok"; value: T } | { status: "failed" };
 export type Welcome = {
 	steps: WelcomePart<{ key: string; title: string }[]>;
 	launch: WelcomePart<LaunchShown>;
 };
 export const WELCOME_FAILED: Welcome = { steps: { status: "failed" }, launch: { status: "failed" } };
-export const WELCOME_STEPS = 3;
 
 export function welcomeOf(upNext: Loaded<UpNext>, launch: Loaded<Plan>): Welcome {
 	return {
@@ -405,7 +404,7 @@ export function welcomeOf(upNext: Loaded<UpNext>, launch: Loaded<Plan>): Welcome
 			upNext.status === "ok"
 				? {
 						status: "ok",
-						value: upNext.value.steps.slice(0, WELCOME_STEPS).map((s) => ({ key: s.key, title: s.title })),
+						value: upNext.value.steps.slice(0, 3).map((s) => ({ key: s.key, title: s.title })),
 					}
 				: { status: "failed" },
 		launch: launch.status === "ok" ? { status: "ok", value: launchShown(launch.value) } : { status: "failed" },
