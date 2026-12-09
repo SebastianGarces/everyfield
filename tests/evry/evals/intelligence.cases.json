@@ -57,10 +57,7 @@
 			"ask": "turn the follow-up suggestion into tasks",
 			"calls": ["intelligence.readAssessment", "tasks.list"],
 			"answer": ["I prepared a review. Nothing changes until you approve it."],
-			"proposal": {
-				"operation": "tasks.create",
-				"target": "null"
-			},
+			"proposal": { "operation": "tasks.create", "target": "null" },
 			"approve": true
 		},
 		{
@@ -96,13 +93,7 @@
 			"proposal": {
 				"operation": "intelligence.submitFeedback",
 				"target": "Finish guest follow-up from the Vision meeting",
-				"changes": [
-					{
-						"field": "rating",
-						"before": null,
-						"after": "Not useful"
-					}
-				]
+				"changes": [{ "field": "rating", "before": null, "after": "Not useful" }]
 			},
 			"approve": true
 		},
