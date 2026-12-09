@@ -215,3 +215,115 @@ test("a completed resend card shows the invitation's unchanged code, and hides i
 	await run(`revoke the invitation to ${email}`);
 	assert.equal(await shareOf(resent), undefined, "revoked");
 });
+
+const pendingIds = async () => {
+	const { rows } = await admin.execute(
+		sql`SELECT id::text AS id, code FROM invitation WHERE tenant_id=${plant}::uuid AND purpose='seat' AND state='pending'`,
+	);
+	return new Map(rows.map((r) => [String(r.id), String(r.code)]));
+};
+async function listed(conversation?: string) {
+	const id = await turn("Who has access to this church?", conversation);
+	const page = await readConversation(db, owner, id);
+	const event = page.events.findLast(
+		(e) => e.kind === "tool_result" && (e.body as { operation?: string }).operation === "seats.listInvitations",
+	);
+	assert.ok(event, "Evry read the invitations list");
+	const rows = (event.body as { result: { rows: { id: string }[] } }).result.rows;
+	return { id, page, rows };
+}
+
+test("the Invitations card's page carries each pending seat invitation's code, read live beside the stored rows", async () => {
+	await run(`invite ${address()} as a Member`);
+	await run(`invite ${address()} as an Admin`);
+	const { id, page, rows } = await listed();
+	const pending = await pendingIds();
+	assert.ok(rows.length >= 2);
+	assert.deepEqual(page.invitationCodes, Object.fromEntries(rows.map((r) => [r.id, pending.get(r.id)])));
+	for (const code of Object.values(page.invitationCodes)) assert.match(code, /^[A-Z0-9]{6}$/);
+
+	const { rows: stored } = await admin.execute(
+		sql`SELECT body FROM conversation_event WHERE conversation_id=${id}::uuid AND kind='tool_result'`,
+	);
+	for (const code of Object.values(page.invitationCodes)) {
+		assert.doesNotMatch(JSON.stringify(stored), new RegExp(code), "the stored rows hold no code");
+		assert.doesNotMatch(JSON.stringify(page.events), new RegExp(code));
+	}
+});
+
+test("a row loses its code once its invitation is revoked, used, expired, replaced or has no code", async () => {
+	const [revoked, used, expired, replaced, codeless, kept] = Array.from({ length: 6 }, address);
+	const invited = new Map<string, Proposal>();
+	for (const email of [revoked, used, expired, replaced, codeless, kept])
+		invited.set(email, await run(`invite ${email} as a Member`));
+	const { id, page } = await listed();
+	const receipt = (email: string) => invited.get(email)!.receipt!.receiptId!;
+	for (const email of [revoked, used, expired, replaced, codeless, kept])
+		assert.ok(page.invitationCodes[receipt(email)], `${email} shows a code at first`);
+
+	await run(`revoke the invitation to ${revoked}`);
+	await admin.execute(sql`UPDATE invitation SET state='accepted' WHERE id=${receipt(used)}::uuid`);
+	await admin.execute(
+		sql`UPDATE invitation SET created_at=created_at-interval '31 days' WHERE id=${receipt(expired)}::uuid`,
+	);
+	await run(`invite ${replaced} as a Member`);
+	await admin.execute(sql`UPDATE invitation SET code=NULL WHERE id=${receipt(codeless)}::uuid`);
+
+	const reopened = (await readConversation(db, owner, id)).invitationCodes;
+	for (const [email, why] of [
+		[revoked, "revoked"],
+		[used, "used"],
+		[expired, "expired"],
+		[replaced, "replaced by a new invite to the same address"],
+		[codeless, "no code"],
+	] as const)
+		assert.equal(reopened[receipt(email)], undefined, why);
+	assert.equal(reopened[receipt(kept)], page.invitationCodes[receipt(kept)]);
+});
+
+test("only a live Owner or Admin of this church receives codes in the page; a demoted seat or another church reads none", async () => {
+	await run(`invite ${address()} as a Member`);
+	const { id, page } = await listed();
+	assert.ok(Object.keys(page.invitationCodes).length > 0);
+	await assert.rejects(readConversation(db, await actor("member"), id));
+	await assert.rejects(readConversation(db, await actor("foreign"), id));
+
+	await admin.execute(
+		sql`UPDATE seat SET role='member' WHERE account_id=${accounts.owner.id}::uuid AND plant_id=${plant}::uuid`,
+	);
+	try {
+		await assert.rejects(readConversation(db, owner, id), "a seat demoted since the session began reads no page");
+	} finally {
+		await admin.execute(
+			sql`UPDATE seat SET role='owner' WHERE account_id=${accounts.owner.id}::uuid AND plant_id=${plant}::uuid`,
+		);
+	}
+	await admin.execute(
+		sql`UPDATE seat SET role='admin' WHERE account_id=${accounts.owner.id}::uuid AND plant_id=${plant}::uuid`,
+	);
+	try {
+		const asAdmin = await readConversation(db, await actor("owner"), id);
+		assert.deepEqual(asAdmin.invitationCodes, page.invitationCodes, "an Admin reads the same codes");
+	} finally {
+		await admin.execute(
+			sql`UPDATE seat SET role='owner' WHERE account_id=${accounts.owner.id}::uuid AND plant_id=${plant}::uuid`,
+		);
+	}
+});
+
+test("the Invitations list's codes never reach Evry's model or its read description", async () => {
+	sentToModel.length = 0;
+	await run(`invite ${address()} as a Member`);
+	sentToModel.length = 0;
+	const { page } = await listed();
+	const codes = Object.values(page.invitationCodes);
+	assert.ok(codes.length > 0 && sentToModel.length > 0);
+	for (const sent of sentToModel) {
+		for (const code of codes) assert.doesNotMatch(sent, new RegExp(code));
+		assert.doesNotMatch(sent, /\/join\//);
+	}
+	assert.match(
+		sentToModel.join("\n"),
+		/The church's pending seat invitations: the invited address, the role and when the link expires/,
+	);
+});
