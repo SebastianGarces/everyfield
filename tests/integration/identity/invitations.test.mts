@@ -51,11 +51,13 @@ test("AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hide
 	assert.equal(row.token_hash, createHash("sha256").update(i.proof).digest("hex"));
 	assert.equal(new Date(i.result.invitation.expiresAt).getTime() - row.created_at.getTime(), 30 * 86400000);
 	assert.equal(JSON.stringify(i.result).includes("accountExists"), false);
-	assert.equal(JSON.stringify(i.result).includes(i.proof), false);
+	assert.equal(i.result.invitation.code, i.proof);
+	assert.match(i.proof, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
 	assert.deepEqual(await f.invitations.invite(await f.actor(s.sender.session), i.command), i.result);
 
-	const sent = f.effects.findLast((e) => e.text.includes(i.proof) || e.text.includes(encodeURIComponent(i.proof)))!;
-	assert.match(sent.text, /\/invitation#proof=\S+/);
+	const sent = f.effects.findLast((e) => e.text.includes(i.proof))!;
+	assert.ok(sent.text.includes(`http://invitation.example.test/join/${i.proof}\n`));
+	assert.ok(sent.text.includes(`Or enter this code when you sign up: ${i.proof}`));
 	assert.doesNotMatch(sent.text, /[?&]proof=/);
 });
 test("INV-invitations: opening a seat invitation with its live proof writes nothing and the proof still accepts it", async () => {
@@ -135,11 +137,9 @@ test("AC:TARGET-IDN-030 INV-atomicity: required outbox or receipt failure rolls 
 	const accepted = await f.invitations.accept(s.recipient.session, i.claim);
 	assert.equal(accepted.status, "accepted");
 });
-test("AC:TEN-005 AC:SEC-02 AC:TARGET-IDN-003 AC:TARGET-IDN-017 INV-claim: wrong mailbox unverified account and deletion witness cannot claim", async () => {
+test("AC:TEN-005 AC:SEC-02 AC:TARGET-IDN-003 AC:TARGET-IDN-017 INV-claim: an unverified account and a deletion witness cannot claim", async () => {
 	const s = await f.setup(),
-		i = await f.invitation(s),
-		other = await f.account();
-	await denied(f.invitations.accept(other.session, i.claim));
+		i = await f.invitation(s);
 	await f.admin.update(t.auth_user).set({ email_verified: false }).where(eq(t.auth_user.id, s.recipient.user));
 	await denied(f.invitations.accept(s.recipient.session, i.claim));
 	await f.admin.update(t.auth_user).set({ email_verified: true }).where(eq(t.auth_user.id, s.recipient.user));
@@ -277,10 +277,11 @@ test("AC:ROLE43-007 AC:TARGET-IDN-017 INV-token: revoke claim resend and expiry 
 	});
 	assert.ok("invitation" in sent);
 	assert.equal(sent.invitation.revision, "2");
-	assert.deepEqual(await f.invitations.describe({ proof: i2.proof }), { status: "unavailable" });
+	assert.equal(sent.invitation.code, i2.proof);
+	assert.equal((await f.invitations.describe({ proof: i2.proof })).status, "pending");
 	await denied(f.invitations.accept(s2.recipient.session, i2.claim));
 	const fresh = await f.proof(i2.result.invitation.invitationId);
-	assert.notEqual(fresh, i2.proof);
+	assert.equal(fresh, i2.proof);
 	await f.admin
 		.update(t.invitation)
 		.set({ created_at: sql`clock_timestamp()-interval '720 hours'-interval '1 second'` })
@@ -929,7 +930,7 @@ test("AC:TARGET-IDN-019 INV-removal-bound: 101 and 250 open duties are all revie
 test("AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native invitation signup, sign-in and exact resume never activate from email equality", async () => {
 	const s = await f.setup(),
 		i = await f.invitation(s),
-		native = f.native("invitation_only"),
+		native = f.native("invite_only"),
 		address = key() + "@example.test",
 		password = "Synthetic-native-password-1";
 	const send = (body: object) => native("register", body, undefined, { "x-test-ip": "127.0.0.21" });
@@ -952,7 +953,7 @@ test("AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native inv
 		requestKey: key(),
 	});
 	assert.deepEqual(await unrelated.json(), { status: "continue_identity_proof" });
-	assert.equal(await count(t.auth_user, eq(t.auth_user.email, address)), 0);
+	assert.equal(await count(t.auth_user, eq(t.auth_user.email, address)), 1);
 	const duplicate = await send({
 		kind: "invitation",
 		name: "Synthetic",
@@ -1075,13 +1076,16 @@ test("INV-invitations: a seat invite or invitation list naming another workspace
 	assert.deepEqual(await writes(), before);
 });
 
-test("INV-invite-revision: a stale workspace revision refuses as conflict, a duplicate pending invitation stays unavailable", async () => {
+test("INV-invite-revision: a stale workspace revision refuses as conflict, and inviting a pending address again replaces its invitation", async () => {
 	const s = await f.setup(),
 		i = await f.invitation(s);
-	await denied(
-		f.invitations.invite(await f.actor(s.sender.session), { ...i.command, requestKey: key() }),
-		"invitation_unavailable",
-	);
+	const again = await f.invitations.invite(await f.actor(s.sender.session), { ...i.command, requestKey: key() });
+	assert.notEqual(again.invitation.invitationId, i.result.invitation.invitationId);
+	assert.notEqual(again.invitation.code, i.proof);
+	assert.deepEqual(await f.invitations.describe({ proof: i.proof }), { status: "unavailable" });
+	assert.equal((await f.invitations.describe({ proof: again.invitation.code! })).status, "pending");
+	const old = await f.admin.select().from(t.invitation).where(eq(t.invitation.id, i.result.invitation.invitationId));
+	assert.deepEqual([old[0]!.state, old[0]!.revision], ["revoked", "2"]);
 	await f.admin.update(t.plant).set({ revision: "2" }).where(eq(t.plant.id, s.w.id));
 	const before = await count(t.invitation, eq(t.invitation.tenant_id, s.w.id));
 	await denied(
@@ -1350,7 +1354,7 @@ test("AC:TARGET-IDN-002 two concurrent registrations of one address make one acc
 
 test("AC:TARGET-IDN-002 success, duplicate, malformed and refused registrations share one trusted IP's three an hour, and a refused one creates nobody", async () => {
 	const open = f.native(),
-		gated = f.native("invitation_only");
+		gated = f.native("invite_only");
 	const email = key() + "@example.test",
 		late = key() + "@example.test";
 	assert.equal((await registerAt(open, "127.0.3.1", email, "discovery")).status, 200);
@@ -1359,15 +1363,17 @@ test("AC:TARGET-IDN-002 success, duplicate, malformed and refused registrations 
 	const limited = await registerAt(open, "127.0.3.1", late, "discovery");
 	assert.deepEqual([limited.status, (await limited.json()).code], [429, "rate_limited"]);
 	const refused = [key() + "@example.test", key() + "@example.test", key() + "@example.test"];
-	for (const address of refused) assert.equal((await registerAt(gated, "127.0.3.2", address, "discovery")).status, 200);
+	for (const address of refused) {
+		const response = await registerAt(gated, "127.0.3.2", address, "discovery");
+		assert.deepEqual([response.status, (await response.json()).code], [400, "invalid_code"]);
+	}
 	assert.equal((await registerAt(open, "127.0.3.2", late, "discovery")).status, 429);
 	assert.equal(await count(t.auth_user, inArray(t.auth_user.email, [late, ...refused])), 0);
 	await identityOf(email);
 });
 
-test("AC:TARGET-IDN-003 an enabled gate admits only the configured code or a live addressed invitation, and never says whether an account exists", async () => {
-	const gated = f.native("invitation_only"),
-		closed = f.native("closed"),
+test("AC:TARGET-IDN-003 invite-only sign-up admits only a live invitation code, and never says whether an account exists", async () => {
+	const gated = f.native("invite_only"),
 		open = f.native();
 	const s = await f.setup();
 	const options = async (native: ReturnType<Fixture["native"]>, query = "") => {
@@ -1376,31 +1382,29 @@ test("AC:TARGET-IDN-003 an enabled gate admits only the configured code or a liv
 		return response.json();
 	};
 	const before = await effects();
-	const refused = await options(gated, "?code=wrong-code");
-	assert.equal(refused.mode, "invitation_only");
+	const refused = await options(gated);
+	assert.equal(refused.mode, "invite_only");
 	assert.deepEqual(refused.invitation, { status: "unavailable" });
 	for (const email of [s.recipient.email, key() + "@example.test"])
-		assert.deepEqual(await options(gated, `?code=wrong-code&email=${encodeURIComponent(email)}`), refused);
-	assert.equal((await options(gated)).mode, "invitation_only");
-	assert.equal((await options(gated, "?code=approved-code")).mode, "open");
-	assert.equal((await options(open, "?code=wrong-code")).mode, "open");
-	assert.equal((await options(closed, "?code=approved-code")).mode, "closed");
-	assert.equal(JSON.stringify(refused).includes("approved-code"), false);
+		assert.deepEqual(await options(gated, `?email=${encodeURIComponent(email)}`), refused);
+	assert.equal((await options(open)).mode, "open");
 	assert.deepEqual(await effects(), before);
 
 	const register = async (native: ReturnType<Fixture["native"]>, ip: string, email: string, extra = {}) => {
 		const response = await registerAt(native, ip, email, "discovery", extra);
-		assert.deepEqual([response.status, await response.json()], [200, { status: "continue_identity_proof" }]);
+		const body = await response.json();
 		assert.equal(response.headers.get("set-cookie"), null);
-		return count(t.auth_user, eq(t.auth_user.email, email));
+		return [response.status, body, await count(t.auth_user, eq(t.auth_user.email, email))];
 	};
 	const mail = () => key() + "@example.test";
-	assert.equal(await register(gated, "127.0.4.1", mail(), { registrationCode: "wrong-code" }), 0);
-	assert.equal(await register(gated, "127.0.4.1", mail()), 0);
-	assert.equal(await register(gated, "127.0.4.1", s.recipient.email, { registrationCode: "wrong-code" }), 1);
-	assert.equal(await register(closed, "127.0.4.2", mail(), { registrationCode: "approved-code" }), 0);
-	assert.equal(await register(gated, "127.0.4.2", mail(), { registrationCode: "approved-code" }), 1);
-	assert.equal(await register(open, "127.0.4.2", mail()), 1);
+	const without = await register(gated, "127.0.4.1", mail());
+	assert.deepEqual([without[0], (without[1] as { code: string }).code, without[2]], [400, "invalid_code", 0]);
+	const wrong = await register(gated, "127.0.4.1", mail(), { code: "K7M2QX" });
+	assert.deepEqual([wrong[0], (wrong[1] as { code: string }).code, wrong[2]], [400, "invalid_code", 0]);
+	assert.deepEqual((await register(open, "127.0.4.2", mail())).slice(0, 2), [
+		200,
+		{ status: "continue_identity_proof" },
+	]);
 
 	let ip = 2;
 	for (const [workspace, kind, stored] of [
@@ -1411,20 +1415,14 @@ test("AC:TARGET-IDN-003 an enabled gate admits only the configured code or a liv
 		const live = await f.setup(workspace);
 		live.recipient.email = mail();
 		const i = await f.invitation(live);
-		const shown = await options(gated, "?code=wrong-code&invitationProof=" + encodeURIComponent(i.proof));
+		const shown = await options(gated, "?invitationProof=" + encodeURIComponent(i.proof));
 		assert.deepEqual(shown.kinds, [kind]);
 		assert.equal(shown.invitation.kind, kind);
 		assert.ok(shown.invitation.organizationName);
 		const invited = (email: string, proof = i.proof) =>
 			registerAt(gated, `127.0.4.${++ip}`, email, "invitation", { invitationProof: proof }).then((r) => r.json());
-		const wrong = mail();
-		for (const [email, proof] of [
-			[wrong, i.proof],
-			[live.recipient.email, "forged-proof"],
-		] as const) {
-			assert.deepEqual(await invited(email, proof), { status: "continue_identity_proof" });
-			assert.equal(await count(t.auth_user, eq(t.auth_user.email, email)), 0);
-		}
+		assert.deepEqual(await invited(live.recipient.email, "forged-proof"), { status: "continue_identity_proof" });
+		assert.equal(await count(t.auth_user, eq(t.auth_user.email, live.recipient.email)), 0);
 		const at = eq(t.invitation.id, i.result.invitation.invitationId);
 		const { created_at } = (await f.admin.select().from(t.invitation).where(at))[0]!;
 		for (const ended of [
@@ -1433,8 +1431,8 @@ test("AC:TARGET-IDN-003 an enabled gate admits only the configured code or a liv
 		]) {
 			await f.admin.update(t.invitation).set(ended).where(at);
 			const gone = await options(gated, "?invitationProof=" + encodeURIComponent(i.proof));
-			assert.deepEqual([gone.mode, gone.invitation], ["invitation_only", { status: "unavailable" }]);
-			assert.deepEqual(await invited(live.recipient.email), { status: "continue_identity_proof" });
+			assert.deepEqual([gone.mode, gone.invitation], ["invite_only", { status: "unavailable" }]);
+			assert.equal((await invited(live.recipient.email)).code, "invalid_code");
 			assert.equal(await count(t.auth_user, eq(t.auth_user.email, live.recipient.email)), 0);
 			await f.admin.update(t.invitation).set({ state: "pending", revision: "1", created_at }).where(at);
 		}
@@ -1451,9 +1449,9 @@ test("AC:TARGET-IDN-017 plant, sending-church and network invitations seat a new
 			const s = await f.setup(kind);
 			s.recipient = await f.account(state);
 			const i = await f.invitation(s);
-			const [stranger, seatedElsewhere] = [await f.account(), await f.account()];
+			const seatedElsewhere = await f.account();
 			await f.seat(seatedElsewhere, await f.workspace(), "member");
-			for (const a of [stranger, seatedElsewhere]) await denied(f.invitations.accept(a.session, i.claim));
+			await denied(f.invitations.accept(seatedElsewhere.session, i.claim), "already_seated");
 			for (const input of [
 				{ ...i.claim.input, proof: "forged" },
 				{ ...i.claim.input, invitationId: key() },
@@ -1472,7 +1470,7 @@ test("AC:TARGET-IDN-017 plant, sending-church and network invitations seat a new
 			assert.equal(await count(t.person, eq(t.person.linked_account_id, s.recipient.id)), linked);
 			assert.deepEqual(await f.invitations.accept(s.recipient.session, i.claim), first);
 			await denied(f.invitations.accept(s.recipient.session, { ...i.claim, requestKey: key() }));
-			await denied(f.invitations.accept(stranger.session, i.claim));
+			await denied(f.invitations.accept(seatedElsewhere.session, { ...i.claim, requestKey: key() }));
 			assert.deepEqual(await effects(), after);
 		}
 });
@@ -1506,7 +1504,7 @@ test("AC:TARGET-IDN-017 AC:TARGET-IDN-030 an accept, a revoke and a resend of on
 });
 
 test("AC:TARGET-IDN-030 AC:TARGET-IDN-002 a registration whose grant fails at any required write stays resumable with no seat, and neither a revoke nor another account turns it into one", async () => {
-	const native = f.native("invitation_only");
+	const native = f.native("invite_only");
 	const s = await f.setup(),
 		email = key() + "@example.test";
 	s.recipient.email = email;
@@ -1516,8 +1514,9 @@ test("AC:TARGET-IDN-030 AC:TARGET-IDN-002 a registration whose grant fails at an
 	await verify(a.user);
 	const cookie = await signedIn(native, email);
 	const intent = { requestKey: key(), invitationProof: i.proof };
+	let tries = 0;
 	const resume = async (jar = cookie, body: object = intent) => {
-		const response = await native("resume-registration", body, jar);
+		const response = await native("resume-registration", body, jar, { "x-test-ip": `127.0.6.${++tries}` });
 		return [response.status, await response.json()] as const;
 	};
 	const status = async () => (await native("registration-status", undefined, cookie)).json();
@@ -1554,7 +1553,6 @@ test("AC:TARGET-IDN-030 AC:TARGET-IDN-002 a registration whose grant fails at an
 	const unrelated = await registerAt(f.native(), "127.0.5.2", "unrelated-" + email, "discovery");
 	assert.equal(unrelated.status, 200);
 	const other = await identityOf("unrelated-" + email);
-	await verify(other.user);
 	const otherCookie = await signedIn(native, "unrelated-" + email);
 	assert.deepEqual((await resume(otherCookie))[1].code, "invitation_unavailable");
 	assert.equal(await liveSeats(other.id), 0);
@@ -1759,6 +1757,7 @@ test("AC:ROLE43-007 a separate operating lead becomes an Admin by accepting one 
 	const s = await f.setup(),
 		i = await adminInvitation(s),
 		stranger = await f.account("pending_domain");
+	await f.admin.update(t.auth_user).set({ email_verified: false }).where(eq(t.auth_user.id, stranger.user));
 	await denied(f.invitations.accept(stranger.session, { ...i.claim, requestKey: key() }));
 	await denied(
 		f.invitations.accept(s.recipient.session, {

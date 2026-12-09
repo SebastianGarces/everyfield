@@ -28,6 +28,8 @@ const linkUrls = [
 	`/unsubscribe/${token}/one-click`,
 	`/email-preferences/${token}`,
 	`/email-preferences/${token}/one-click`,
+	"/join/K7M2QX",
+	"/join/K7M2QX?_rsc=abc",
 	`/confirm-email?token=${token}`,
 	`/verify-email?token=${token}`,
 	`/reset-password?token=${token}&_rsc=abc`,
@@ -48,6 +50,7 @@ test("AC: every page a mailed link opens sends no Referer", () => {
 	for (const url of ["/people", "/settings/account", "/", "/signin-help", "/meetings"])
 		assert.equal(served(url, "Referrer-Policy"), "strict-origin-when-cross-origin", `${url} lost the default`);
 	assert.equal(served("/invitation", "X-Robots-Tag"), "noindex, nofollow");
+	assert.equal(served("/join/K7M2QX", "X-Robots-Tag"), "noindex, nofollow");
 });
 
 test("the dev request log skips every URL that carries a link token", () => {

@@ -124,7 +124,7 @@ const PLACES: Record<string, Place> = {
 	"sign up": {
 		screen: "register",
 		component: RegisterScreen,
-		props: {},
+		props: { access: null, typed: "" },
 		path: "register",
 		send: (at) => at.submit(ACCOUNT),
 	},
@@ -193,7 +193,7 @@ test("INV-account-privacy: a sign-up whose first sign-in is refused says nothing
 			register: () => Response.json({ status: "continue_identity_proof" }),
 			"sign-in/email": reply,
 		});
-		const at = await mount(RegisterScreen, {});
+		const at = await mount(RegisterScreen, { access: null, typed: "" });
 		await at.submit(ACCOUNT);
 		const quiet = ["invalid_credentials", "unauthenticated"].includes(codeOf(refusal) ?? "");
 		assert.deepEqual(

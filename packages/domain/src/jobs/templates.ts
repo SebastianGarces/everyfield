@@ -23,6 +23,7 @@ type EmailLayout = Readonly<{
 	title: string;
 	about?: string | null;
 	paragraphs: readonly string[];
+	code?: string | null;
 	action?: EmailLink | null;
 	note?: string | null;
 	reason: string;
@@ -57,6 +58,10 @@ export function emailHtml(m: EmailLayout): string {
 		m.paragraphs
 			.map((p) => `<p style="margin:0 0 14px 0;font-size:17px;line-height:1.6;color:${INK};">${lines(p)}</p>`)
 			.join("") +
+		(m.code
+			? `<p style="margin:0 0 4px 0;font-size:14px;line-height:1.6;color:${MUTED};">Your invitation code</p>` +
+				`<p style="margin:0 0 14px 0;font-family:Menlo,Consolas,'Courier New',monospace;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:0.12em;color:${INK};">${escapeHtml(m.code)}</p>`
+			: "") +
 		(action
 			? `<table class="ef-btn" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;"><tr>` +
 				`<td align="center" bgcolor="${INK}" style="background-color:${INK};">` +
@@ -78,6 +83,7 @@ export function emailText(m: EmailLayout): string {
 		m.about ? `${m.title}\n${m.about}` : m.title,
 		...m.paragraphs,
 		...(m.action ? [`${m.action.label}: ${m.action.url}`] : []),
+		...(m.code ? [`Or enter this code when you sign up: ${m.code}`] : []),
 		...(m.note ? [m.note] : []),
 		["--", m.reason, ...(m.links ?? []).map((l) => `${l.label}: ${l.url}`), FOOTER].join("\n"),
 	].join("\n\n");
@@ -91,6 +97,7 @@ export function invitationTemplate(m: {
 	workspace: string;
 	role: "admin" | "member" | null;
 	url: string;
+	code: string | null;
 	expiresAt: Date;
 	zone: string;
 }) {
@@ -101,7 +108,8 @@ export function invitationTemplate(m: {
 	return email({
 		title: "Your Everyfield invitation",
 		paragraphs: [lead],
-		action: { label: "Review invitation", url: m.url },
+		code: m.code,
+		action: { label: m.code ? "Accept invitation" : "Review invitation", url: m.url },
 		note: `This invitation expires ${churchTime(m.expiresAt, m.zone)}. If you did not expect it, you can ignore this email.`,
 		reason: `You get this email because ${m.inviter} invited this address on Everyfield.`,
 	});
