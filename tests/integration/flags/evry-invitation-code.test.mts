@@ -42,6 +42,7 @@ const sentToModel: string[] = [];
 
 const recorded = () => {
 	const qualified = scripted();
+	if (qualified.status !== "qualified") throw Error("the scripted model is always qualified");
 	const model = qualified.model;
 	const recording: LanguageModelV4 = {
 		...model,
