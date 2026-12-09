@@ -45,7 +45,7 @@ const copy = async (set: { days: number; outcome?: string; plant?: string; summa
 			'facts',jsonb_set(CASE WHEN ${set.days}>20 THEN r.facts-'training' ELSE r.facts END,'{today}',
 				to_jsonb(((r.as_of-make_interval(days=>${set.days})) AT TIME ZONE 'America/Chicago')::date::text)))
 		||CASE WHEN ${unpublished} THEN jsonb_build_object('outcome',${set.outcome ?? null}::text,'result',NULL,'available_at',NULL,
-			'delta',NULL,'reason',CASE ${set.outcome ?? null}::text WHEN 'failed' THEN 'invalid_drafts' WHEN 'superseded' THEN 'changed_input'
+			'delta',NULL,'alerts',NULL,'reason',CASE ${set.outcome ?? null}::text WHEN 'failed' THEN 'invalid_drafts' WHEN 'superseded' THEN 'changed_input'
 				WHEN 'degraded' THEN 'guidance_unavailable' WHEN 'deferred' THEN 'busy' END,
 			'retry_at',CASE WHEN ${set.outcome ?? null}::text='deferred' THEN clock_timestamp()+interval '1 hour' END,
 			'settled_at',CASE WHEN ${set.outcome ?? null}::text NOT IN ('pending','deferred') THEN r.captured_at END,
