@@ -53,9 +53,7 @@ function view(r: z.infer<typeof row>): OrganizationCode {
 		codeId: r.id,
 		code: r.code,
 		maxUses: r.max_uses,
-		uses: r.uses
-			.map((u) => ({ displayName: u.display_name, email: u.email, at: u.used_at.toISOString() }))
-			.sort((a, b) => (a.at < b.at ? -1 : 1)),
+		uses: r.uses.map((u) => ({ displayName: u.display_name, email: u.email, at: u.used_at.toISOString() })),
 		createdAt: r.created_at.toISOString(),
 		expiresAt: r.expires_at.toISOString(),
 		revokedAt: r.revoked_at?.toISOString() ?? null,
