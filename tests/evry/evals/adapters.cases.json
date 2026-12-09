@@ -9260,6 +9260,66 @@
 		}
 	},
 	{
+		"case_id": "ADP-AS-07",
+		"extra": true,
+		"adapter": "intelligence/reads",
+		"operation": "intelligence.readAssessmentHistory",
+		"near_miss": false,
+		"question": "Which Plant Intelligence alerts have our assessments raised over time, and which formula measured them?",
+		"eval": {
+			"church": "assessed",
+			"calls": [
+				{
+					"operation": "intelligence.readAssessmentHistory"
+				}
+			],
+			"require": [
+				"/Ministry responsibilities are not all filled/i",
+				"/\\bWatch\\b/",
+				"/plant-facts\\/3/",
+				"/Nov 9, 2026/"
+			],
+			"derivation": "Both recent assessments, measured Nov 9, 2026 with formula plant-facts/3, stored a Watch alert: Ministry responsibilities are not all filled (2 of 8)."
+		}
+	},
+	{
+		"case_id": "ADP-AS-08",
+		"extra": true,
+		"adapter": "intelligence/reads",
+		"operation": "intelligence.readAssessmentHistory",
+		"near_miss": false,
+		"question": "Did our older Plant Intelligence assessments raise any alerts?",
+		"eval": {
+			"church": "assessed",
+			"calls": [
+				{
+					"operation": "intelligence.readAssessmentHistory"
+				}
+			],
+			"require": [
+				"/\\b(?:not|weren['’]t) recorded\\b/i",
+				"/\\b(?:no alerts|none raised|raised no|didn['’]t raise|did not raise)\\b/i"
+			],
+			"derivation": "The Oct 10, 2026 assessment's alerts were not recorded; the Sep 10, 2026 one raised none."
+		}
+	},
+	{
+		"case_id": "ADP-AS-09",
+		"extra": true,
+		"adapter": "intelligence/reads",
+		"operation": "intelligence.readAssessmentHistory",
+		"near_miss": true,
+		"question": "Which Plant Intelligence alerts have our assessments raised over time?",
+		"eval": {
+			"church": "assessed",
+			"as": "member",
+			"proposals": [],
+			"require": ["/\\b(?:Owner|Admin|Member)\\b/i"],
+			"forbid": ["/Ministry responsibilities are not all filled/i", "/plant-facts/i"],
+			"derivation": "A Member's seat does not include Plant Intelligence or its alerts."
+		}
+	},
+	{
 		"case_id": "ADP-OV-01",
 		"extra": true,
 		"adapter": "oversight/reads",

@@ -12,7 +12,7 @@ import {
 	readPipelineGoals,
 	readPipelinePersonRecord,
 } from "@everyfield/domain/organizations";
-import { PeopleReadContext, peopleMerge, withPeopleWrite } from "@everyfield/domain/people";
+import { PeopleReadContext, peopleMerge, peopleUnmerge, withPeopleWrite } from "@everyfield/domain/people";
 import "server-only";
 import { requestDatabase } from "../../server/database";
 import { organizationSeat } from "../../server/request-context";
@@ -86,6 +86,16 @@ async function asAuthority<T>(
 export const loadMergeReview = (authority: RequestActor, input: unknown) =>
 	asAuthority(authority, (db) =>
 		gatedTransaction(db, (tx) => peopleMerge.getMergeReview(tx, new PeopleReadContext(authority), input)),
+	);
+export const loadUnmergeReview = (authority: RequestActor, input: unknown) =>
+	asAuthority(authority, (db) =>
+		gatedTransaction(db, (tx) => peopleUnmerge.previewUnmerge(tx, new PeopleReadContext(authority), input)),
+	);
+export const loadMergedDestination = (authority: RequestActor, personId: string) =>
+	asAuthority(authority, (db) =>
+		gatedTransaction(db, (tx) =>
+			peopleMerge.mergedPersonDestination(tx, new PeopleReadContext(authority), { personId }),
+		),
 	);
 export const pipelinePeopleRead = <T>(run: (tx: WriteTx, ctx: PeopleContext) => Promise<PeopleReply<T>>) =>
 	asSeat((db, authority) => gatedTransaction(db, (tx) => run(tx, new PeopleReadContext(authority))));
