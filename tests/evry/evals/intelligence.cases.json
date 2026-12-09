@@ -1,7 +1,7 @@
 {
 	"suite": "intelligence",
 	"model": "scripted",
-	"note": "T-331 (WP-073, WP-074): Plant Intelligence through Evry, asked on the scripted model with the real adapters, approvals and effect executor, on Cedar Creek Church (intelligence-church.mts), with the database clock pinned to Tue Oct 13, 2026 in America/Chicago. Owner and Admin read Plant Intelligence; a Member's seat does not include it. `criterion` is the T-331 Done criterion. Cases run in this order and each sees the earlier approved changes; `setup` names the fixture step that runs before a case. Actor `starter` is New Life Church, a Phase 1 church plant with no assessment; `prelaunch` is Cole Creek Church, a Phase 4 Pre-launch church plant with no assessment (T-814).",
+	"note": "T-331 (WP-073, WP-074): Plant Intelligence through Evry, asked on the scripted model with the real adapters, approvals and effect executor, on Cedar Creek Church (intelligence-church.mts), with the database clock pinned to Tue Oct 13, 2026 in America/Chicago. Owner and Admin read Plant Intelligence; a Member's seat does not include it. `criterion` is the T-331 Done criterion. Cases run in this order and each sees the earlier approved changes; `setup` names the fixture step that runs before a case. Actor `starter` is New Life Church, a Phase 1 church plant with no assessment; `prelaunch` is Cole Creek Church, a Phase 4 Pre-launch church plant with no assessment (T-814). INT-21 to INT-24 name T-921 Done criteria: trend alerts stored with each published assessment.",
 	"cases": [
 		{
 			"id": "INT-01",
@@ -252,6 +252,59 @@
 				"1. [Track follow-ups after meetings](/tasks/follow-ups): Follow-ups are measured once one is due and recorded."
 			],
 			"absent": ["Phase 1", "criterion", "Record commitments", "Vision meetings"]
+		},
+		{
+			"id": "INT-21",
+			"operation": "intelligence.readAssessmentHistory",
+			"criterion": [1, 2, 8],
+			"actor": "owner",
+			"ask": "how have our alerts changed over time?",
+			"calls": ["intelligence.readAssessmentHistory"],
+			"answer": [
+				"Your published assessments, newest first:",
+				"Required training completed Unknown, Alerts 1 raised",
+				"  - **Ministry responsibilities are not all filled** (Watch): Ministry responsibilities filled: 2; Ministry responsibilities: 8. Measured Oct 13, 2026, formula plant-facts/3, source revision "
+			],
+			"absent": ["Not recorded", "None raised"]
+		},
+		{
+			"id": "INT-22",
+			"operation": "intelligence.readAssessmentHistory",
+			"criterion": [3, 8],
+			"setup": "unrecorded",
+			"actor": "owner",
+			"ask": "how have our alerts changed over time?",
+			"calls": ["intelligence.readAssessmentHistory"],
+			"answer": [
+				"Your published assessments, newest first:",
+				"  - **Ministry responsibilities are not all filled** (Watch): Ministry responsibilities filled: 2; Ministry responsibilities: 8. Measured Oct 13, 2026, formula plant-facts/3, source revision ",
+				"- Sep 13, 2026 (Phase 1): Committed adults known 30",
+				"Alerts Not recorded: this assessment was published before Everyfield kept alerts\n- Aug 14, 2026 (Phase 1):",
+				"Alerts None raised\nSee [Trends](/intelligence/trends)."
+			]
+		},
+		{
+			"id": "INT-23",
+			"operation": "intelligence.readAssessmentHistory",
+			"criterion": [5, 8],
+			"actor": "member",
+			"ask": "how have our alerts changed over time?",
+			"calls": [],
+			"answer": ["Your Member seat does not include the church's Plant Intelligence."],
+			"absent": ["Attention", "Watch", "formula"]
+		},
+		{
+			"id": "INT-24",
+			"operation": "intelligence.readAssessmentHistory",
+			"criterion": [1, 2, 5, 8],
+			"actor": "admin",
+			"ask": "how have our alerts changed over time?",
+			"calls": ["intelligence.readAssessmentHistory"],
+			"answer": [
+				"Your published assessments, newest first:",
+				"Required training completed Unknown, Alerts 1 raised",
+				"  - **Ministry responsibilities are not all filled** (Watch): Ministry responsibilities filled: 2; Ministry responsibilities: 8. Measured Oct 13, 2026, formula plant-facts/3, source revision "
+			]
 		}
 	]
 }
