@@ -452,7 +452,11 @@ function Form({
 
 function InviteeField({ email }: { email: string }) {
 	return (
-		<Field label="Assigned to" hint="Waiting for them to join. Nobody else holds it until then.">
+		<Field
+			label="Assigned to"
+			hint="Waiting for them to join. Nobody else holds it until then."
+			className="col-span-2 max-app-sm:col-span-1"
+		>
 			<p className="m-0 flex min-h-10 min-w-0 items-center rounded-md border border-line bg-surface px-3 text-md text-ink">
 				<span className="min-w-0 break-all">{email}</span>
 			</p>

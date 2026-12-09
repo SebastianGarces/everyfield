@@ -30,7 +30,6 @@ import {
 	CATEGORY_LABEL,
 	isSettled,
 	ownerLabel,
-	inviteeText,
 	ownerText,
 	PRIORITY_LABEL,
 	problemText,
@@ -308,7 +307,10 @@ export function TaskSheet({
 										})}
 									</ul>
 								) : task.invitee ? (
-									<span className="break-all">{inviteeText(task.invitee.email)}</span>
+									<span className="block min-w-0 text-right">
+										<span className="block break-all">{task.invitee.email}</span>
+										<span className="mt-0.5 block text-sm text-text-2">Waiting for them to join</span>
+									</span>
 								) : (
 									<StatusBadge status="attention" size="sm">
 										Needs owner
