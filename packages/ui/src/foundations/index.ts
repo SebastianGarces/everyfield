@@ -2,6 +2,7 @@ export {
 	prefersReducedMotion,
 	useBrowserZone,
 	useDocumentHidden,
+	useEveryMinute,
 	useHydrated,
 	useMediaQuery,
 	useMinuteClock,
