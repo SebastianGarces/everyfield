@@ -41,6 +41,8 @@ import type { SourceResult } from "./model.ts";
 import { OwnPhoto } from "./OwnPhoto.tsx";
 import { cardView, type Glyph, type RowView } from "./resultView.ts";
 import { TemplatePreview } from "./TemplatePreview.tsx";
+import { ShareCode } from "@/components/ShareCode";
+import type { InvitationShare } from "../review/model.ts";
 
 const isStage = (value: string): value is keyof typeof STAGE_KEY => value in STAGE_KEY;
 const GLYPH: Record<Glyph, IconSvgElement> = {
@@ -104,12 +106,14 @@ export function ResultCard({
 	result,
 	originalTotal,
 	photos,
+	shares,
 }: {
 	operation: string;
 	input?: unknown;
 	result: SourceResult;
 	originalTotal: number | null;
 	photos: Readonly<Record<string, AppAssetPath>>;
+	shares: Readonly<Record<string, InvitationShare>>;
 }) {
 	const [all, setAll] = useState(false);
 	const { title, summary, icon, lead, rows, facts, links, whole, showAll } = cardView(
@@ -171,6 +175,7 @@ export function ResultCard({
 								))}
 							</dl>
 						) : null;
+						const share = view.invitation ? shares[view.invitation] : undefined;
 						return (
 							<li key={view.key}>
 								{view.href && view.download ? (
@@ -213,6 +218,7 @@ export function ResultCard({
 								)}
 								{view.ownPhoto ? <OwnPhoto name={view.name} /> : null}
 								{view.preview ? <TemplatePreview fill={view.preview} /> : null}
+								{share ? <ShareCode className="mx-2 mb-2" code={share.code} link={share.link} /> : null}
 								{full}
 								{view.quote ? (
 									<blockquote className="mx-2 mb-2 border-l-2 border-line-2 pl-3 text-sm whitespace-pre-line text-ink-2">
