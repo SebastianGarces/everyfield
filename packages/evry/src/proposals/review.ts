@@ -1,11 +1,12 @@
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
-import { liveRead } from "@everyfield/domain/access";
+import { liveAccess, liveRead } from "@everyfield/domain/access";
 import { invitationDeliveryOf, latestInvitationMail, latestInvitationMailOf } from "@everyfield/domain/identity";
 import { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
 import { discoveryRead, fromDiscovery } from "../context/authority.ts";
 import { liveJob } from "../runtime/job.ts";
 import { mailReport } from "@everyfield/contracts/communication";
+import { invitationCode } from "@everyfield/contracts/identity";
 import { COMMUNICATION_COMMANDS } from "../adapters/communication/commands/index.ts";
 import { MEETINGS_COMMANDS } from "../adapters/meetings/commands/index.ts";
 import { INVITATION_COMMANDS } from "../adapters/meetings/commands/invitation.ts";
@@ -233,11 +234,24 @@ export const proposalRow = z.strictObject({
 	now: z.coerce.date(),
 	closed: z.literal(true).optional(),
 	invitationDelivery: latestInvitationMail.transform(invitationDeliveryOf).optional(),
+	invitationShare: z.strictObject({ code: invitationCode }).optional(),
 });
 export type Proposal = z.infer<typeof proposalRow>;
 
+const seesInvitations = (actor: EvryActor) =>
+	actor.contextKind === "plant" && (actor.role === "owner" || actor.role === "admin");
+const invitationShareRow = (actor: EvryActor) =>
+	seesInvitations(actor)
+		? sql`CASE WHEN p.outcome='completed' AND p.operation='seats.invite' AND p.tenant_id=${actor.owner.id}::uuid
+			AND ${liveRead(liveAccess(actor.authority), true)}
+			THEN coalesce((SELECT jsonb_build_object('invitationShare',jsonb_build_object('code',i.code)) FROM invitation i
+				WHERE i.id=(p.receipt->>'receiptId')::uuid AND i.tenant_id=p.tenant_id AND i.purpose='seat' AND i.state='pending'
+					AND i.code IS NOT NULL AND i.created_at>clock_timestamp()-interval '720 hours'),'{}'::jsonb)
+			ELSE '{}'::jsonb END`
+		: sql`'{}'::jsonb`;
+
 export const currentReview = (actor: EvryActor, id: SQL) =>
-	sql`SELECT ${projection("p")} AS proposal FROM proposal p WHERE p.id=${id} AND ${readable(actor)}`;
+	sql`SELECT ${projection("p")}||${invitationShareRow(actor)} AS proposal FROM proposal p WHERE p.id=${id} AND ${readable(actor)}`;
 
 export const reviewsOf = (actor: EvryActor, ids: SQL) =>
 	sql`coalesce((SELECT jsonb_object_agg(x.id,(${currentReview(actor, sql`x.id`)})) FROM (${ids}) x(id)),'{}'::jsonb)`;
