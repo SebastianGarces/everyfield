@@ -51,6 +51,7 @@ export function UnmergeReview({
 	const names = { source: entry.merged, survivor };
 	const blocked = Boolean(preview && preview.state === "merged" && preview.conflicts.length);
 	const finished = done || preview?.state === "unmerged";
+	const listed = Boolean(preview && (preview.fields.length || preview.restores.length));
 
 	const close = () => {
 		reviews.forget(entry.mergeId);
@@ -121,21 +122,28 @@ export function UnmergeReview({
 						<>
 							<p className="text-pretty">
 								{blocked
-									? `An Unmerge would bring ${entry.merged} back as their own record and move these back:`
+									? `An Unmerge would bring ${entry.merged} back as their own record${listed ? " and move these back:" : ", with their own stage, responsible staff, stage history and conversations."}`
 									: `${entry.merged} comes back as their own record, with their own stage, responsible staff, stage history and conversations.`}
 							</p>
-							<KeyValueList>
-								{preview.fields.length ? (
-									<KeyValue
-										size="sm"
-										k={`${survivor}’s details`}
-										value={`${listText(preview.fields.map((f) => FIELD_LABEL[f].toLowerCase())).replace(/^./, (c) => c.toUpperCase())} go back to before the merge`}
-									/>
-								) : null}
-								{preview.restores.map((r) => (
-									<KeyValue key={r.kind} size="sm" k={kindTitle(r.kind)} value={`${r.count} back to ${entry.merged}`} />
-								))}
-							</KeyValueList>
+							{listed ? (
+								<KeyValueList>
+									{preview.fields.length ? (
+										<KeyValue
+											size="sm"
+											k={`${survivor}’s details`}
+											value={`${listText(preview.fields.map((f) => FIELD_LABEL[f].toLowerCase())).replace(/^./, (c) => c.toUpperCase())} go back to before the merge`}
+										/>
+									) : null}
+									{preview.restores.map((r) => (
+										<KeyValue
+											key={r.kind}
+											size="sm"
+											k={kindTitle(r.kind)}
+											value={`${r.count} back to ${entry.merged}`}
+										/>
+									))}
+								</KeyValueList>
+							) : null}
 							{blocked ? (
 								<div className="rounded-md bg-surface px-4 py-3.5">
 									<CalloutLabel tone="magenta" icon={Alert02Icon}>
