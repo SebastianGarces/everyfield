@@ -432,6 +432,57 @@ test("AC:TARGET-IDN-012 account preferences keep exact category/channel choices 
 	assert.equal(cadence.current.values.planterCadence, "daily");
 });
 
+test("AC:CASE-NTF-007 one Save of a Daily 7:00 PM church digest persists, its Owner and Admin inherit Daily, and a Member is not offered the church digest", async () => {
+	const f = await plant(),
+		adminActor = await seat(f.p),
+		member = await seat(f.p, "member");
+	const before = ok(await section(f.a, { section: "plant", plant: f.p }));
+	ok(
+		await call(
+			"saveChurch",
+			f.a,
+			command({ plant: f.p, changes: [{ kind: "digest", value: { cadence: "daily", hour: 19 } }] }, before.revision),
+			f.p,
+		),
+	);
+	assert.deepEqual(ok(await section(f.a, { section: "plant", plant: f.p })).values.digest, {
+		cadence: "daily",
+		hour: 19,
+	});
+	for (const who of [f.a, adminActor]) {
+		const prefs = ok(await section(who, { section: "notifications" }));
+		assert.equal(prefs.values.planterCadence, "daily");
+		assert.deepEqual(
+			prefs.values.choices.filter((c) => c.category === "planter_digest").map((c) => [c.channel, c.enabled]),
+			[
+				["email", true],
+				["in_app", false],
+			],
+		);
+	}
+	const adminPrefs = ok(await section(adminActor, { section: "notifications" }));
+	const own = ok(
+		await save(
+			adminActor,
+			command({ section: "notifications", patch: { kind: "planter_cadence", cadence: "weekly" } }, adminPrefs.revision),
+		),
+	);
+	assert.equal(own.current.values.planterCadence, "weekly");
+	assert.equal(ok(await section(f.a, { section: "notifications" })).values.planterCadence, "daily");
+	const memberPrefs = ok(await section(member, { section: "notifications" }));
+	assert.equal(memberPrefs.values.planterCadence, null);
+	assert.deepEqual(
+		memberPrefs.values.choices.filter((c) => c.category === "planter_digest"),
+		[],
+	);
+	denied(
+		await save(
+			member,
+			command({ section: "notifications", patch: { kind: "planter_cadence", cadence: "daily" } }, memberPrefs.revision),
+		),
+	);
+});
+
 test("AC:TARGET-IDN-031 AC:TARGET-IDN-032 AC:TARGET-TSK-018 personal zones canonicalize independently, require bound previews, and roll back required intents", async () => {
 	const a = await actor();
 	const p = ok(await call("previewPersonalTimezone", a, { timeZone: "US/Central" }));
@@ -2501,7 +2552,11 @@ test("BUG-3213d18: notifications read the account's saved choices and an organiz
 			["in_app", true],
 		],
 	);
-	assert.equal(read.values.planterCadence, "daily");
+	assert.equal(read.values.planterCadence, null);
+	assert.deepEqual(
+		read.values.choices.filter((c) => c.category === "planter_digest"),
+		[],
+	);
 	assert.equal(read.values.oversightCadence, "daily");
 	const patch = { kind: "channel", choice: { category: "task_due", channel: "email", enabled: true } };
 	ok(await save(org.a, command({ section: "notifications", patch }, read.revision)));
