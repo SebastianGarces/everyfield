@@ -395,6 +395,7 @@ function Chat({
 						}
 						retrying={retrying}
 						reviews={state.reviews}
+						shares={state.invitationShares}
 						photos={photos}
 						onRetry={() => {
 							actions.retry(turn.id);
@@ -469,6 +470,7 @@ function TurnView({
 	canRetry,
 	retrying,
 	reviews,
+	shares,
 	photos,
 	onRetry,
 }: {
@@ -478,6 +480,7 @@ function TurnView({
 	canRetry: boolean;
 	retrying: boolean;
 	reviews: State["reviews"];
+	shares: State["invitationShares"];
 	photos: Readonly<Record<string, AppAssetPath>>;
 	onRetry: () => void;
 }) {
@@ -531,6 +534,7 @@ function TurnView({
 									result={block.result}
 									originalTotal={block.originalTotal}
 									photos={photos}
+									shares={shares}
 								/>
 							) : (
 								<ReviewCard

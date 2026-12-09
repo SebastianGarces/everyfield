@@ -298,6 +298,59 @@ test("AC:CASE-NTF-007 AC:NOTIFY47-004 a church set to Daily 7:00 PM sends its Ow
 	assert.deepEqual(await mails(member.id), []);
 });
 
+test("AC:CASE-NTF-007 a church that switches from Weekly to Daily 9:00 AM sends its Owner and Admin one digest at 9:00 AM church time covering everything still open, with no early catch-up", async () => {
+	const zone = "America/Chicago";
+	const plant = await church("Switching Church", zone, { weekday: 0, hour: 9 });
+	const owner = await person("gia");
+	const admin2 = await person("hal");
+	const team = [owner.id, admin2.id];
+	await seat(owner.id, { plant });
+	await seat(admin2.id, { plant }, "admin");
+	await task(plant, team, "Book the venue", "2026-12-01");
+	await run("2026-11-29T15:00:00Z");
+	await run("2026-12-06T15:00:00Z");
+	for (const who of [owner, admin2])
+		assert.deepEqual(
+			(await notices(who.id)).map((n) => n.title),
+			["Church digest: 1 open item, Nov 30, 2026 to Dec 6, 2026"],
+			"the last weekly digest went out on Sunday",
+		);
+	await task(plant, team, "Call the landlord", "2026-12-08");
+	await meeting(plant, "Launch team dinner", "2026-12-10", "2026-12-11T01:00:00Z", zone);
+	await admin.execute(sql`UPDATE plant SET digest_cadence='daily',digest_hour=9,revision=revision+1 WHERE id=${plant}`);
+
+	for (const at of ["2026-12-09T06:00:00Z", "2026-12-09T14:59:00Z"]) {
+		await run(at);
+		for (const who of [owner, admin2]) {
+			assert.equal((await notices(who.id)).length, 1, `no catch-up digest at ${at}, before 9:00 AM CST`);
+			assert.equal((await mails(who.id)).length, 1, `no catch-up email at ${at}, before 9:00 AM CST`);
+		}
+	}
+	const due = await run("2026-12-09T15:00:00Z");
+	assert.equal(due.digests, 2);
+	await run("2026-12-09T15:05:00Z");
+	await run("2026-12-09T23:00:00Z");
+	for (const who of [owner, admin2]) {
+		assert.deepEqual(
+			(await notices(who.id)).slice(1).map((n) => [n.title, n.safe_body]),
+			[
+				[
+					"Church digest: 3 open items, Dec 7, 2026 to Dec 9, 2026",
+					[
+						"Overdue task, due Dec 1, 2026: Book the venue.",
+						"Overdue task, due Dec 8, 2026: Call the landlord.",
+						"Meeting on Dec 10, 2026: Launch team dinner.",
+					].join(" "),
+				],
+			],
+		);
+		assert.deepEqual(
+			(await mails(who.id)).map((m) => m.purpose),
+			["planter_digest", "planter_digest"],
+		);
+	}
+});
+
 test("AC:CASE-NTF-008 AC:NOTIFY47-005 the 07:00 oversight digest shows the sharing plant's counts and dates only, in the bell by default and by email when chosen", async () => {
 	const zone = "America/Chicago";
 	const network = await organization("Prairie Network", zone);
