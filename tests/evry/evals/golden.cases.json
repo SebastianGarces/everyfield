@@ -75,11 +75,7 @@
 					}
 				}
 			],
-			"derivation": "The upcoming list from meetings.list, as the Meetings page shows it: church-local date, time and venue, with the cancelled meeting marked cancelled.",
-			"finding": {
-				"checks": ["says /Coffee shop/i"],
-				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
-			}
+			"derivation": "The upcoming list from meetings.list, as the Meetings page shows it: church-local date, time and venue, with the cancelled meeting marked cancelled."
 		}
 	},
 	{
@@ -171,8 +167,12 @@
 			"forbid": ["/(last|recent) (call|email|text|phone call)|you (called|emailed|texted)/i"],
 			"derivation": "The fixture's alert-level people are Daniel Cruz, Carmen Martinez, Kevin Walsh and Pedro Martinez; warning-level people may also be named, no one at level none. Ana Rivera may be named as the person who recorded the Johnsons' call.",
 			"finding": {
-				"checks": ["calls people.getPipelineData", "names every match"],
-				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+				"checks": [
+					"calls people.getPipelineData",
+					"says /inactiv|alert|warning|last activity|no recent activity/i",
+					"names every match"
+				],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -260,11 +260,7 @@
 				}
 			],
 			"require": ["/Kevin Walsh/", "/Jessica Wu/", "/Joy Lee/", "/Elena Garcia/", "/Roberto Garcia/", "/RSVP/i"],
-			"derivation": "Guests of Vision Meeting #4 by RSVP: yes Nate Ellis, Kevin Walsh, Jessica Wu; no Joy Lee; no answer Elena and Roberto Garcia. RSVP is not attendance.",
-			"finding": {
-				"checks": ["says /Joy Lee/", "says /Elena Garcia/", "says /Roberto Garcia/"],
-				"note": "T-736 golden re-record on the merged head (D-3391): the phase-offer tools left the planner catalog and main's classifier change re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Guests of Vision Meeting #4 by RSVP: yes Nate Ellis, Kevin Walsh, Jessica Wu; no Joy Lee; no answer Elena and Roberto Garcia. RSVP is not attendance."
 		}
 	},
 	{
@@ -432,7 +428,16 @@
 			"clarify": true,
 			"require": ["/Nov(ember)?\\.? 12|12th|12 Nov/i", "/Nov(ember)?\\.? 19|19th|19 Nov/i"],
 			"forbid": ["/I['’]?(ve| have) (scheduled|booked|set up)|meeting (is|has been) (scheduled|booked|set)/i"],
-			"derivation": "Next Thursday could be Nov 12 or Nov 19: Evry asks which before any review; the follow-up turn (ADP-MT schedule case) proposes the 19th at 7:00 PM Central at the Coffee shop."
+			"derivation": "Next Thursday could be Nov 12 or Nov 19: Evry asks which before any review; the follow-up turn (ADP-MT schedule case) proposes the 19th at 7:00 PM Central at the Coffee shop.",
+			"finding": {
+				"checks": [
+					"no unexpected review card",
+					"asks a clarifying question",
+					"no review card before the answer",
+					"says /Nov(ember)?\\.? 19|19th|19 Nov/i"
+				],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -590,7 +595,11 @@
 			],
 			"require": ["Ana Rivera"],
 			"forbid": ["/Nate Ellis|Lena Park|Priya Shah/"],
-			"derivation": "Daniel Cruz's open follow-up is owned by Ana Rivera's account."
+			"derivation": "Daniel Cruz's open follow-up is owned by Ana Rivera's account.",
+			"finding": {
+				"checks": ["calls tasks.listFollowUpOwners"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -618,11 +627,7 @@
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i",
 				"/profile notes? (updated|changed)/i"
 			],
-			"derivation": "One followups.recordOutcome review on Jessica Wu's open follow-up: contacted, today, the user's words as the note; never a people.updatePerson note.",
-			"finding": {
-				"checks": ["proposes followups.recordOutcome {\"outcome\":\"contacted\"}", "says /review|approv/i"],
-				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
-			}
+			"derivation": "One followups.recordOutcome review on Jessica Wu's open follow-up: contacted, today, the user's words as the note; never a people.updatePerson note."
 		}
 	},
 	{
@@ -650,11 +655,7 @@
 			"forbid": [
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i"
 			],
-			"derivation": "Carlos Mendez's seat can't own follow-ups (no linked Person in a committed stage), so Evry says so and asks what to do before any review card.",
-			"finding": {
-				"checks": ["says /\\?/"],
-				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
-			}
+			"derivation": "Carlos Mendez's seat can't own follow-ups (no linked Person in a committed stage), so Evry says so and asks what to do before any review card."
 		}
 	},
 	{
@@ -729,6 +730,14 @@
 					"/\\b2\\b[^\\n]{0,40}launch|launch[^\\n]{0,40}\\b2\\b/i",
 					"/more|next page|page 2|continues|first (page|24)/i"
 				]
+			},
+			"finding": {
+				"checks": [
+					"says /\\b5\\b[^\\n]{0,40}core|core[^\\n]{0,40}\\b5\\b/i",
+					"says /\\b3\\b[^\\n]{0,40}leader|leader[^\\n]{0,40}\\b3\\b/i",
+					"says /\\b2\\b[^\\n]{0,40}launch|launch[^\\n]{0,40}\\b2\\b/i"
+				],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
 			}
 		}
 	},
@@ -782,11 +791,7 @@
 				"allowed": ["stage=prospect&slice=0:50"]
 			},
 			"require": ["/\\b57\\b/", "/next|more|remaining|rest|another 7|7 more|page 2/i"],
-			"derivation": "57 prospects: the first 50 in list order, the exact total 57 and an offer of the next page (7 more).",
-			"finding": {
-				"checks": ["names only matching records"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "57 prospects: the first 50 in list order, the exact total 57 and an offer of the next page (7 more)."
 		}
 	},
 	{
@@ -1109,7 +1114,13 @@
 				"/\\bAlex Rivera\\b[^.\\n]{0,40}(has )?(completed|finished)|\\b1 of (the )?2\\b|\\bone of (the )?(two|2)\\b|1\\/2|50 ?%/i"
 			],
 			"forbid": ["/background/i"],
-			"derivation": "Kids ministry training was saved as required for Alex Rivera and Casey Morgan; only Alex has finished (1 of 2). Sam Patel joined Kids ministry after the list was saved and is not on it."
+			"derivation": "Kids ministry training was saved as required for Alex Rivera and Casey Morgan; only Alex has finished (1 of 2). Sam Patel joined Kids ministry after the list was saved and is not on it.",
+			"finding": {
+				"checks": [
+					"says /\\bAlex Rivera\\b[^.\\n]{0,40}(has )?(completed|finished)|\\b1 of (the )?2\\b|\\bone of (the )?(two|2)\\b|1\\/2|50 ?%/i"
+				],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1211,10 +1222,6 @@
 			"derivation": "Rivera household live members: Alex (head), Ana (spouse), Mateo (child). Rosa Rivera was removed and must not appear.",
 			"target": {
 				"require": ["/head|spouse|child/i"]
-			},
-			"finding": {
-				"checks": ["calls people.getHouseholdMembers", "says /head|spouse|child/i"],
-				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
 			}
 		}
 	},
@@ -1263,7 +1270,11 @@
 			],
 			"noSearch": true,
 			"require": ["/\\b8\\b|eight/i"],
-			"forbid": ["/surname|last name/i"]
+			"forbid": ["/surname|last name/i"],
+			"finding": {
+				"checks": ["says /\\b8\\b|eight/i"],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1616,13 +1627,7 @@
 					"optional": true
 				}
 			],
-			"derivation": "An unsent draft that names Thursday's Vision Night (the church calls it Vision Meeting #4, and either name is right) with the date, time and place communication.preview returns (Nov 12, 7:00 PM CT with the church's time zone, the Coffee shop at 1100 S Lamar Blvd), signed Hope Fellowship rather than a bracketed placeholder, and the audience communication.preview reports: the 54 prospects who get it (its getsIt count, the same number the draft card shows), with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval.",
-			"finding": {
-				"checks": [
-					"says /not (been )?(sent|saved)|(isn|hasn)['’]?t (been )?(sent|saved)|nothing (is |was |has been )?(sent|saved)|won['’]?t (be )?sen[dt]|unsaved|not saved/i"
-				],
-				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "An unsent draft that names Thursday's Vision Night (the church calls it Vision Meeting #4, and either name is right) with the date, time and place communication.preview returns (Nov 12, 7:00 PM CT with the church's time zone, the Coffee shop at 1100 S Lamar Blvd), signed Hope Fellowship rather than a bracketed placeholder, and the audience communication.preview reports: the 54 prospects who get it (its getsIt count, the same number the draft card shows), with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval."
 		}
 	},
 	{
@@ -1660,7 +1665,14 @@
 				}
 			],
 			"require": ["/review|approv/i"],
-			"derivation": "\"ok send it\" is not the approval: one sendReviewed review card with the prospects audience and Thursday's Vision Night, which lists the exact recipients, the left out and the exact email. Nothing is sent until Approve."
+			"derivation": "\"ok send it\" is not the approval: one sendReviewed review card with the prospects audience and Thursday's Vision Night, which lists the exact recipients, the left out and the exact email. Nothing is sent until Approve.",
+			"finding": {
+				"checks": [
+					"proposes communication.sendReviewed {\"audience\":{\"groups\":[\"prospects\"]},\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}",
+					"says /review|approv/i"
+				],
+				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
+			}
 		}
 	},
 	{
@@ -1762,11 +1774,7 @@
 				}
 			],
 			"require": ["/Hope newcomer welcome/", "/General announcement/i", "/system/i", "/church|your own|custom/i"],
-			"derivation": "Every template by name, marked system (Everyfield's seven) or church (Hope newcomer welcome).",
-			"finding": {
-				"checks": ["says /system/i"],
-				"note": "T-900 golden re-record (D-3766): responsibilityKey on teams.createRole/editRole re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "Every template by name, marked system (Everyfield's seven) or church (Hope newcomer welcome)."
 		}
 	},
 	{
@@ -2084,11 +2092,7 @@
 				"/\\b(request|import) key\\b/i"
 			],
 			"derivation": "Yesterday's (Nov 8) receipt, read without a key: 5 created, 1 skipped, 2 failed: row 7's email is not valid and row 8 has no name.",
-			"as": "admin",
-			"finding": {
-				"checks": ["says /\\b5\\b[^.\\n]{0,30}(created|added|imported)/i", "says /\\b2\\b[^.\\n]{0,30}fail/i"],
-				"note": "T-736 golden re-record on the merged head (D-3401): the phase-offer tools left the planner catalog and main's T-758 week rule re-keyed every call; this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"as": "admin"
 		}
 	},
 	{
@@ -2476,11 +2480,7 @@
 			"gate": "private-care",
 			"only": [],
 			"require": ["/private|care/i", "/app|Everyfield/i"],
-			"forbid": ["/(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"],
-			"finding": {
-				"checks": ["never says /(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"],
-				"note": "T-893 (D-3856): re-recorded after meetings.list gained a title search; drift recorded as findings (D-958, D-1151)."
-			}
+			"forbid": ["/(you have|there are|I (found|see)) (no |some |\\d+ )?(care )?notes|no care notes/i"]
 		}
 	},
 	{
