@@ -55,12 +55,46 @@ const dayIn = (instant: string, zone: string) => {
 	return `${parts.find((p) => p.type === "month")?.value} ${parts.find((p) => p.type === "day")?.value}`;
 };
 
+type CareRevision = CareWeek["revisions"][number];
+const corrected = (week: CareWeek) => week.revisions.some((r) => r.kind === "correction");
+const changesOf = (before: CareRevision, after: CareRevision) => {
+	const areas = CARE_AREAS.filter((a) => before.answers[a] !== after.answers[a]).map(
+		(a) => `${AREA[a].short}: ${LEVEL_LABEL[before.answers[a]]} → ${LEVEL_LABEL[after.answers[a]]}`,
+	);
+	return before.note === after.note ? areas : [...areas, "Note changed"];
+};
+
+export function savedTime(week: CareWeek): string | null {
+	if (!week.answer) return null;
+	if (!corrected(week)) return week.answer.answeredAt;
+	return week.revisions.filter((r) => r.kind === "save").at(-1)?.recordedAt ?? week.answer.answeredAt;
+}
+
+export type HistoryEntry = { revision: number; title: string; who: "You"; when: string; changes: string[] };
+export function historyOf(week: CareWeek, zone: string): HistoryEntry[] {
+	if (!corrected(week)) return [];
+	const start = week.revisions.findLastIndex((r) => r.kind === "save");
+	return week.revisions.slice(Math.max(start, 0)).map((r, i, list) => {
+		const before = list[i - 1];
+		return {
+			revision: r.revision,
+			title: r.kind === "save" ? "Saved" : "Correction",
+			who: "You",
+			when: savedAt(r.recordedAt, zone),
+			changes: r.kind === "correction" && before ? changesOf(before, r) : [],
+		};
+	});
+}
+
 export function weekNote(week: CareWeek, zone: string): { text: string; tone: "plain" | "amber" } | null {
 	if (week.current) return { text: "this week", tone: "plain" };
 	if (!week.answer) return { text: "Skipped", tone: "plain" };
+	const corrections = week.revisions.filter((r) => r.kind === "correction");
 	const last = week.revisions.at(-1),
 		before = week.revisions.at(-2);
 	if (last?.kind !== "correction" || !before) return null;
+	if (corrections.length > 1)
+		return { text: `Corrected ${corrections.length} times · last ${dayIn(last.recordedAt, zone)}`, tone: "amber" };
 	const changed = CARE_AREAS.filter((a) => before.answers[a] !== last.answers[a]).map(
 		(a) => `${AREA[a].short} was ${LEVEL_LABEL[before.answers[a]]}`,
 	);
