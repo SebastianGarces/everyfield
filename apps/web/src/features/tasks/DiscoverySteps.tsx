@@ -1,7 +1,8 @@
 "use client";
 
 import { setDiscoveryStepRequest, type discoverySteps } from "@everyfield/contracts/onboarding";
-import { Card, Checkbox, InlineAlert, PageHeader } from "@everyfield/ui/controls";
+import { articlePath } from "@everyfield/contracts/wiki";
+import { Card, Checkbox, InlineAlert, IntentLink, PageHeader } from "@everyfield/ui/controls";
 import { useState } from "react";
 import type { z } from "zod";
 import { useIntent } from "../../components/intent.ts";
@@ -68,6 +69,15 @@ export function DiscoverySteps({ initial }: { initial: Steps }) {
 									className={saving ? "disabled:opacity-100" : undefined}
 									onCheckedChange={(value) => void toggle(step.key, value === true)}
 								/>
+								<p className="-mt-2 pb-3 pl-8">
+									<IntentLink
+										href={articlePath(step.articleSlug)}
+										aria-label={`Read the article for ${step.title}`}
+										className="text-sm text-text-2 underline decoration-green-500 decoration-2 underline-offset-[3px] hover:text-ink"
+									>
+										Read the article
+									</IntentLink>
+								</p>
 							</li>
 						);
 					})}

@@ -86,6 +86,19 @@ test("church seats and seatless accounts without a Discovery profile keep the ph
 	}
 });
 
+test("a Discovery planter's article list starts with the six foundations in foundations order, then the rest of the phase", async () => {
+	const listed = async (who: Actor) =>
+		ok(await w.api.navigation(w.db, await w.actor(who), { source: { kind: "current" } })).groups.flatMap((group) =>
+			group.articles.map((article) => article.articleId),
+		);
+	const ids = await listed(await planter());
+	assert.deepEqual(ids.slice(0, 6), six);
+	assert.deepEqual(
+		ids.filter((id) => phaseOne.includes(id)),
+		phaseOne,
+	);
+});
+
 test("a foundation the planter cannot read is never suggested", async () => {
 	const who = await planter();
 	await w.admin.execute(sql`UPDATE article_revision SET published_at=NULL WHERE article_id=${six[1]}`);

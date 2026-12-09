@@ -40,15 +40,17 @@ const invite = (delivery: unknown, over: object = {}) =>
 		...(delivery === undefined ? {} : { invitationDelivery: delivery }),
 		...over,
 	});
-const resend = (delivery: unknown) =>
+const resend = (delivery: unknown, over: object = {}) =>
 	invite(delivery, {
 		operation: "seats.resendInvitation",
 		review: {
 			target: { kind: "invitation", id: "00000000-0000-4000-8000-000000000002", label: "jordan@example.test" },
 			changes: [{ field: "invitation", before: "pending", after: "sent_again" }],
-			notes: ["Everyfield emails jordan@example.test a new link. The earlier link stops working."],
+			notes: ["Everyfield emails jordan@example.test the invitation again. Its code and link stay the same."],
 		},
+		...over,
 	});
+const oldLink = (text: string) => /new link|old link|earlier link|no longer works|stops working/i.test(text);
 
 const sending = { state: "sending", since: "2026-12-05T12:01:00.000Z" };
 const sent = { state: "sent", at: "2026-12-05T12:01:30.000Z" };
@@ -125,29 +127,34 @@ test("a delayed invite card says Delayed, not sent, with the Seats pointer, and 
 	assert.equal(emailUndecided(card), true);
 });
 
-test("a resend card shows the new email's delivery and says Sent again only once the provider accepted it", () => {
+test("a resend card shows the new email's delivery, keeps the code and link, and says Sent again only once the provider accepted it", () => {
 	for (const delivery of [sending, delayed, notSent("refused")]) {
 		const lines = said(resend(delivery));
-		assert.equal(lines[1], "Invitation: New link");
+		assert.equal(lines[1], "Invitation: Same code and link");
+		assert.equal(oldLink(JSON.stringify(lines)), false);
 		assert.equal(JSON.stringify(lines).includes("Sent again"), false, JSON.stringify(delivery));
 		assert.equal(JSON.stringify(lines).includes("Everyfield emails"), false);
 	}
 	assert.deepEqual(said(resend(sent)), [
-		"Saved. jordan@example.test has a new link. Its email was sent.",
+		"Saved. The invitation to jordan@example.test keeps its code and link. Its email was sent.",
 		"Invitation: Sent again",
 		{ status: "positive", label: "Sent", detail: "Email sent Dec 5, 6:01 AM CST.", state: "sent" },
 	]);
 });
 
-test("a resend review the Owner approves reads New link, and nothing on it says the invitation was sent", () => {
+test("a resend review the Owner approves says the code and link stay the same, and nothing on it says the invitation was sent", () => {
 	const pending = resend(undefined);
 	for (const card of [
 		{ ...pending, status: "pending", outcome: null, approvedAt: null },
 		{ ...pending, status: "approved", outcome: null, executing: true },
 	] as const) {
 		const lines = shownChanges(card).map((x) => `${fieldLabel(x.field)}: ${valueText(x.field, x.after)}`);
-		assert.deepEqual(lines, ["Invitation: New link"]);
+		assert.deepEqual(lines, ["Invitation: Same code and link"]);
+		assert.deepEqual(shownNotes(card), [
+			"Everyfield emails jordan@example.test the invitation again. Its code and link stay the same.",
+		]);
 		assert.equal(JSON.stringify([...lines, ...shownNotes(card)]).includes("Sent again"), false);
+		assert.equal(invitationShare(card), null);
 	}
 });
 
@@ -189,4 +196,21 @@ test("an invite card shows no code before approval or once the server stops send
 		null,
 	);
 	assert.throws(() => invite(sending, { invitationShare: { ...share, code: "not a code" } }));
+});
+
+test("a completed resend card offers the same code and link, and says to share them instead when its email did not go out", () => {
+	const also = "They can also join with this code or link.";
+	const instead = "Share the code or link with them instead. Either one works until the invitation expires.";
+	assert.deepEqual(invitationShare(resend(sending, { invitationShare: share })), { ...share, lead: also });
+	assert.deepEqual(invitationShare(resend(sent, { invitationShare: share })), { ...share, lead: also });
+	for (const delivery of [delayed, notSent("blocked")])
+		assert.deepEqual(invitationShare(resend(delivery, { invitationShare: share })), { ...share, lead: instead });
+	const paused = resend(sending, { invitationShare: share, mailDelayed: true });
+	assert.deepEqual(invitationShare(paused), { ...share, lead: instead });
+	assert.equal(
+		savedText(paused),
+		"The invitation to jordan@example.test is saved, but its email is delayed. Its code and link stay the same. You do not need to resend it unless it expires.",
+	);
+	assert.equal(oldLink(JSON.stringify(said(paused))), false);
+	assert.equal(invitationShare(resend(notSent("blocked"))), null);
 });

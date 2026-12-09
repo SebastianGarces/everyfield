@@ -35,6 +35,7 @@ const pending = invitationDescriptionResult.parse({
 	inviterDescription: "Ana Ruiz",
 	workspaceName: "Grace Church",
 	expiresAt: "2026-12-08T15:00:00.000Z",
+	recipientEmail: "uma@example.test",
 });
 const unavailable = invitationDescriptionResult.parse({ status: "unavailable" });
 const reads = [

@@ -347,6 +347,63 @@
 						]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "kinds",
+					"says": "Who is signing up? lists “I’m exploring (Discovery, free)” right after “I’m planting a church”.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "sign-up names the exploring option with Discovery and lists it right after planting a church"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "pending",
+					"says": "Create account reads “Creating your account…” and stays disabled until the answer comes back; a second press sends nothing.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a second Create account press while the first is pending sends no second request and the button says it is working"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "confirm-help",
+					"says": "After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out, frees the invitation code the unconfirmed account used and opens Create your account with that code filled in.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Confirm your email first names the sender, the spam folder and the hour the link lasts"
+							},
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Wrong address on Confirm your email first signs the account out and opens the sign-up form of the freed invitation code"
+							},
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Wrong address on Confirm your email first signs the account out and opens Create your account when no code was used"
+							},
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "Wrong address frees the unconfirmed account's early-access use and hands back the code, and a confirmed account keeps its use"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				}
 			]
 		},
@@ -691,6 +748,25 @@
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				},
 				{
+					"id": "next",
+					"says": "After Confirm email, a signed-in person continues straight to where they start (Discovery, church setup or their invitation, through /home); a signed-out person is offered Sign in, which lands in the same place.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a person who confirms their email while signed in goes straight on to where they start"
+							},
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a person who confirms their email while signed out is offered Sign in"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
 					"id": "used-link",
 					"says": "A link used again answers already confirmed and writes no event, audit row or mail.",
 					"catalog": ["IDN-002"],
@@ -859,6 +935,25 @@
 							{
 								"file": "tests/integration/flags/mail-delay.test.mts",
 								"name": "a confirmation email with mail off says delayed for a known and an unknown address alike and queues the mail; back on it answers as before"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "join-address",
+					"says": "Joining from an invitation shows the invited address read-only and registers with it.",
+					"catalog": ["IDN-017"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "the invitation join form shows the invited address read-only and creates the account with that address"
+							},
+							{
+								"file": "tests/integration/identity/invitations.test.mts",
+								"name": "AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hides account resolution and persists hashed expiring proof"
 							}
 						]
 					},
@@ -1126,7 +1221,7 @@
 			"behaviors": [
 				{
 					"id": "invite",
-					"says": "Send invitation queues an email with a code and a link that work once for 30 days, shows both to copy, and lists it under Waiting for an answer as Sending until the mail job decides it.",
+					"says": "Send invitation queues an email with a code and link that work once for 30 days, shows both to copy, and lists it as Sending under Waiting for an answer until mail is decided. Roles show a hint.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.invite", "seats.listInvitations"],
 					"proof": {

@@ -132,6 +132,7 @@ export function createInvitationService(config: InvitationConfig) {
 			inviterDescription: p.inviterDescription,
 			workspaceName: p.workspaceName,
 			expiresAt: p.expiresAt,
+			recipientEmail: p.recipientEmail,
 		});
 	}
 	async function mail(tx: WriteTx, i: d.Invitation, cmd: d.Command, proof: MintedProof<"invitation"> | null) {

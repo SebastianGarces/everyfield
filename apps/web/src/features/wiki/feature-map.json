@@ -202,6 +202,20 @@
 							}
 						]
 					}
+				},
+				{
+					"id": "foundations-first",
+					"says": "A Discovery planter's article list starts with the six Foundation articles in Foundation order, then the rest of the phase.",
+					"catalog": ["WIKI-002"],
+					"operations": ["wiki.navigation"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/discovery-suggestions.test.mts",
+								"name": "a Discovery planter's article list starts with the six foundations in foundations order, then the rest of the phase"
+							}
+						]
+					}
 				}
 			]
 		},
