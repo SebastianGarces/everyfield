@@ -542,6 +542,39 @@ test("AC:B03-026 a correction keeps the week, its zone and author and the earlie
 	);
 });
 
+test("C-PI-PI-040 two corrections to one week keep the save and both corrections with their own answers and times", async () => {
+	const w = await f.workspace();
+	const a = await seated(w);
+	const pace = (level: string) => ({ ...STEADY, pace: level });
+	const saved = await saveAt(a, "2026-11-26T01:00:00.000Z", pace("strained"));
+	now = "2026-12-03T22:10:00.000Z";
+	const first = ok(await correct(a, saved.week.id, pace("struggling"), await revisionOf(a)));
+	now = "2026-12-05T00:57:00.000Z";
+	const second = ok(
+		await correct(a, saved.week.id, { ...pace("struggling"), spiritual: "strained" }, first.revision, "Long week."),
+	);
+	const expected = [
+		[1, "save", "steady", "strained", null, "2026-11-26T01:00:00.000Z"],
+		[2, "correction", "steady", "struggling", null, "2026-12-03T22:10:00.000Z"],
+		[3, "correction", "strained", "struggling", "Long week.", "2026-12-05T00:57:00.000Z"],
+	];
+	const listed = (week: {
+		revisions: { revision: number; kind: string; answers: Answers; note: string | null; recordedAt: string }[];
+	}) => week.revisions.map((r) => [r.revision, r.kind, r.answers.spiritual, r.answers.pace, r.note, r.recordedAt]);
+	assert.deepEqual(listed(second.week), expected);
+	const fromHistory = ok(await history(a)).weeks.find((x) => x.id === saved.week.id)!;
+	const fromTrends = ok(await trends(a)).weeks.find((x) => x.id === saved.week.id)!;
+	assert.deepEqual(listed(fromHistory), expected);
+	assert.deepEqual(fromTrends, fromHistory);
+	assert.deepEqual(fromHistory.answer, {
+		answers: { ...pace("struggling"), spiritual: "strained" },
+		note: "Long week.",
+		revision: 3,
+		answeredAt: "2026-12-05T00:57:00.000Z",
+	});
+	assert.equal((await footprint(a)).revisions, 3);
+});
+
 test("AC:B03-035 the strip shows the latest twelve weeks, the thirteenth is on page two, unanswered weeks stay", async () => {
 	const k = careCase("B03-035");
 	const input = k.action.arguments as { weeks: string[]; page_size: number };

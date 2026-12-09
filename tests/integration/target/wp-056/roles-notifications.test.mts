@@ -24,13 +24,17 @@ const overdue = (title: string) => [
 	`Overdue since ${dateText(FUTURE)}. "${title}" is assigned to you.`,
 ];
 const RELATIONSHIP = [APPROVED, SHARING, SHARING, SHARING, SHARING];
+const OVERSEEN = (plant: string) => [
+	`Sharing changed: ${plant}`,
+	`The church plant ${plant} changed what it shares with Grace Austin.`,
+];
 
 const NOTICES: Record<Role, string[][]> = {
 	owner: RELATIONSHIP,
 	admin: RELATIONSHIP,
 	lead: [PLANNING, due("Set out chairs"), overdue("Set out chairs")],
 	member: [PLANNING, due("Print programs"), overdue("Print programs")],
-	director: [],
+	director: [...Array(4).fill(OVERSEEN("Harvest Point")), ...Array(7).fill(OVERSEEN("Hidden Hollow"))],
 };
 const CHURCH_DIGEST = "Church digest: 2 open items, Oct 20, 2026 to Oct 26, 2026";
 const DIGESTS: Record<Role, { title: string; lines: string[] } | null> = {
@@ -121,6 +125,7 @@ test("INV-roles: the mail rendered for each role holds exactly its own notices a
 	}
 	assert.deepEqual([...new Set(w.sentMail.map((m) => m.to))].sort(), [
 		"admin@example.test",
+		"director@example.test",
 		"hidden-owner@example.test",
 		"lead@example.test",
 		"member@example.test",

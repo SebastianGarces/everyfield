@@ -6964,6 +6964,7 @@ export const assessment_run = pgTable(
 		settled_at: timestamp("settled_at", { withTimezone: true, mode: "date" }),
 		available_at: timestamp("available_at", { withTimezone: true, mode: "date" }),
 		delta: jsonb("delta"),
+		alerts: jsonb("alerts"),
 	},
 	(t): PgTableExtraConfigValue[] => [
 		primaryKey({ name: "assessment_run_pkey", columns: [t.id] }),
@@ -6989,6 +6990,10 @@ export const assessment_run = pgTable(
 		check(
 			"assessment_run_published",
 			sql`(((outcome = 'published'::text) = (result IS NOT NULL)) AND ((outcome = 'published'::text) = (available_at IS NOT NULL)) AND ((grounding = 'degraded'::text) = (model_input IS NULL)) AND ((grounding = 'degraded'::text) = (outcome = 'degraded'::text)) AND ((reference_release IS NULL) = (reference_activation IS NULL)) AND ((outcome = 'deferred'::text) = (retry_at IS NOT NULL)) AND ((outcome = ANY (ARRAY['pending'::text, 'deferred'::text])) = (settled_at IS NULL)))`,
+		),
+		check(
+			"assessment_run_alerts",
+			sql`((alerts IS NULL) OR ((outcome = 'published'::text) AND (jsonb_typeof(alerts) = 'array'::text)))`,
 		),
 		check(
 			"assessment_run_budget",

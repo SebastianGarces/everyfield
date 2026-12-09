@@ -249,6 +249,21 @@
 						]
 					},
 					"noOperation": "intelligence.readAssessmentHistory is implemented under a shorter name (packages/domain/src/intelligence/assessment.ts:409), a name that differs from the catalog id"
+				},
+				{
+					"id": "alerts",
+					"says": "Each assessment lists the alerts it raised when published, with standing, value and source; one published before alerts were kept says they were not recorded.",
+					"catalog": ["PI-029"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/intelligence/history-alerts.test.mts",
+								"name": "AC:PI-CASE-020 INV-alerts: a published run stores the alerts its own facts raised with its snapshot, source and formula; a correction and a new run never rewrite them, and a run without stored alerts reads not recorded"
+							}
+						]
+					},
+					"noOperation": "intelligence.readAssessmentHistory is implemented under a shorter name (packages/domain/src/intelligence/assessment.ts:394), a name that differs from the catalog id"
 				}
 			]
 		},

@@ -125,19 +125,6 @@ export function people(members: readonly Member[]): Person[] {
 	return [...byId.values()];
 }
 
-export function stampText(at: string): string {
-	const date = new Date(at);
-	return Number.isNaN(date.valueOf())
-		? at
-		: date.toLocaleString("en-US", {
-				month: "short",
-				day: "numeric",
-				year: "numeric",
-				hour: "numeric",
-				minute: "2-digit",
-			});
-}
-
 export function problemText(code: string): string {
 	switch (code) {
 		case "conflict":

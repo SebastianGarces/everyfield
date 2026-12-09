@@ -4,6 +4,7 @@ import {
 	emailUndecided,
 	fieldLabel,
 	invitationEmail,
+	invitationShare,
 	review as reviewSchema,
 	savedText,
 	shownChanges,
@@ -165,4 +166,27 @@ test("paused mail keeps the delayed card text, and a card without delivery reads
 	const pending = invite(sending, { status: "pending", outcome: null, approvedAt: null });
 	assert.equal(invitationEmail(pending, zone), null);
 	assert.deepEqual(shownNotes(pending), pending.review.notes);
+});
+
+const share = { code: "K7M2QX", link: "https://everyfield.test/join/K7M2QX" };
+test("a completed invite card offers its code and link, and says to share them instead when the email did not go out", () => {
+	const also = "They can also join with this code or link.";
+	const instead = "Share the code or link with them instead. Either one works until the invitation expires.";
+	assert.deepEqual(invitationShare(invite(sending, { invitationShare: share })), { ...share, lead: also });
+	assert.deepEqual(invitationShare(invite(sent, { invitationShare: share })), { ...share, lead: also });
+	for (const delivery of [delayed, notSent("blocked")])
+		assert.deepEqual(invitationShare(invite(delivery, { invitationShare: share })), { ...share, lead: instead });
+	assert.deepEqual(invitationShare(invite(sending, { invitationShare: share, mailDelayed: true })), {
+		...share,
+		lead: instead,
+	});
+});
+
+test("an invite card shows no code before approval or once the server stops sending one", () => {
+	assert.equal(invitationShare(invite(sending)), null);
+	assert.equal(
+		invitationShare(invite(undefined, { status: "pending", outcome: null, approvedAt: null, invitationShare: share })),
+		null,
+	);
+	assert.throws(() => invite(sending, { invitationShare: { ...share, code: "not a code" } }));
 });
