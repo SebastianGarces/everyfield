@@ -35,7 +35,10 @@ const authority = async (session: string = ch.seats.owner.session) =>
 	(await RequestActor.resolve(ch.db, session as never)) as RequestActor;
 const read = (adapter: unknown, actor: EvryActor = owner, input: unknown = {}) =>
 	invokeRead(ch.db, actor, adapter as never, input);
-const copy = async (set: { days: number; outcome?: string; plant?: string; summary?: string }, source: string) => {
+const copy = async (
+	set: { days: number; outcome?: string; plant?: string; summary?: string; alerts?: string | null },
+	source: string,
+) => {
 	const id = randomUUID();
 	const unpublished = set.outcome !== undefined;
 	await ch.admin.execute(sql`INSERT INTO assessment_run SELECT (jsonb_populate_record(NULL::assessment_run,
@@ -53,7 +56,8 @@ const copy = async (set: { days: number; outcome?: string; plant?: string; summa
 			'model_input',CASE WHEN ${set.outcome ?? null}::text<>'degraded' THEN r.model_input END)
 		ELSE jsonb_build_object('available_at',r.available_at-make_interval(days=>${set.days}),
 			'result',CASE WHEN ${set.summary ?? null}::text IS NULL THEN r.result
-				ELSE jsonb_set(r.result,'{draft,summary}',to_jsonb(${set.summary ?? null}::text)) END) END)).*
+				ELSE jsonb_set(r.result,'{draft,summary}',to_jsonb(${set.summary ?? null}::text)) END) END
+		||CASE WHEN ${set.alerts !== undefined} THEN jsonb_build_object('alerts',${set.alerts ?? null}::jsonb) ELSE '{}' END)).*
 		FROM assessment_run r WHERE r.id=${source}::uuid`);
 	if (!unpublished)
 		await ch.admin.execute(sql`INSERT INTO assessment_insight SELECT (jsonb_populate_record(NULL::assessment_insight,
@@ -64,6 +68,13 @@ const copy = async (set: { days: number; outcome?: string; plant?: string; summa
 const current = async () => ok(await assessments.readAssessment(ch.db, await authority(), {})) as c.AssessmentView;
 const trendText = (v: c.TrendValue) =>
 	v.state === "measured" ? v.value : v.state === "unknown" ? "Unknown" : "Not measured";
+const NOT_RECORDED = "Not recorded: this assessment was published before Everyfield kept alerts";
+const raised = (a: c.RunAlerts) =>
+	a.state === "not_recorded" ? NOT_RECORDED : a.alerts.length ? `${a.alerts.length} raised` : "None raised";
+type Got = Awaited<ReturnType<typeof read>>;
+const assessmentRows = (got: Got) => got.rows.filter((r) => r.kind === "item");
+const alertRows = (got: Got, runId: string) =>
+	got.rows.filter((r) => r.kind === "signal" && r.fields.assessment === runId);
 const EARLIER = "This looks at an earlier month of launch progress in Phase 1.";
 let latest: string, earlier: string;
 
@@ -76,7 +87,7 @@ test("AC:PI-CASE-020 assessment history is the Trends screen's own runs, newest 
 	const got = await read(readAssessmentHistory);
 	assert.equal(screen.runs.length, 3);
 	assert.deepEqual(
-		got.rows.map((r) => [r.id, r.label, r.fields]),
+		assessmentRows(got).map((r) => [r.id, r.label, r.fields]),
 		screen.runs.map((r, n) => [
 			r.runId,
 			dayText(r.measuredOn),
@@ -84,14 +95,15 @@ test("AC:PI-CASE-020 assessment history is the Trends screen's own runs, newest 
 				latest: n === 0,
 				phase: `Phase ${r.phase}`,
 				...Object.fromEntries(c.TREND_FACTS.map((f, i) => [f.label, trendText(r.values[i]!)])),
+				Alerts: raised(r.alerts),
 			},
 		]),
 	);
-	assert.equal(got.rows[2]!.fields["Required training completed"], "Not measured");
+	assert.equal(assessmentRows(got)[2]!.fields["Required training completed"], "Not measured");
 	assert.equal(got.facts?.newer, null);
 	assert.equal(got.facts?.published, `The latest published assessment was measured ${got.rows[0]!.label}.`);
 	for (let n = 0; n < 12; n++) await copy({ days: 35 + n }, latest);
-	assert.equal((await read(readAssessmentHistory)).rows.length, 12, "up to twelve");
+	assert.equal(assessmentRows(await read(readAssessmentHistory)).length, 12, "up to twelve");
 });
 
 test("INV-privacy: one earlier assessment reads from its own snapshot; another plant's, an unpublished and an unknown run are not found", async () => {
@@ -251,6 +263,98 @@ test("AC:PI-CASE-025 cold-start guidance is the screen's own title, body and ste
 	);
 });
 
+const STANDING = { high: "Attention", medium: "Watch" } as const;
+const storedAlertRows = (history: c.AssessmentHistory, runId: string) => {
+	const run = history.runs.find((r) => r.runId === runId)!;
+	return (run.alerts.state === "recorded" ? run.alerts.alerts : []).map((a) => {
+		assert.equal(a.asOf, run.asOf, "the alert's stored as-of is its own run's");
+		return {
+			kind: "signal",
+			id: `${a.runId}:${a.family}`,
+			label: c.ALERT_LABEL[a.family][a.severity],
+			fields: {
+				assessment: a.runId,
+				standing: STANDING[a.severity],
+				value: a.evidence.map((e) => `${e.label}: ${String(e.value)}`).join("; "),
+				measuredOn: dayText(run.measuredOn),
+				sourceRevision: a.sourceRevision,
+				formulaVersion: a.formulaVersion,
+			},
+		};
+	});
+};
+let stalled: Awaited<ReturnType<IntelligenceChurch["plant"]>>;
+let stalledOwner: EvryActor;
+const stalledRuns: string[] = [];
+async function publishStalled() {
+	ok(await assessments.requestRefresh(ch.db, stalled.actor, { requestId: randomUUID() }));
+	const runId = (await ch.runJob(stalled)).current!.runId;
+	stalledRuns.push(runId);
+	return ch
+		.one<{ as_of: string; source_revision: string; formula_version: string }>(
+			sql`SELECT to_char(as_of AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS as_of,source_revision,formula_version
+			FROM assessment_run WHERE id=${runId}`,
+		)
+		.then((row) => ({ runId, ...row }));
+}
+
+test("AC:PI-CASE-020 each published run reports the alerts stored with it, with its snapshot, source and formula; a correction and a new run leave the earlier run's alerts as stored", async () => {
+	stalled = await ch.plant("Stalled Church");
+	stalledOwner = (await h.freshActor(stalled.owner.session))!;
+	await ch.committed(stalled, "Early Adult", 60);
+	const r1 = await publishStalled();
+	const first = await read(readAssessmentHistory, stalledOwner);
+	const h1 = ok(await assessments.readHistory(ch.db, stalled.actor, {})) as c.AssessmentHistory;
+	assert.deepEqual(alertRows(first, r1.runId), storedAlertRows(h1, r1.runId));
+	const run1 = h1.runs.find((r) => r.runId === r1.runId)!;
+	assert.equal(run1.asOf, r1.as_of, "the measured date comes from the run's stored as-of");
+	assert.deepEqual(
+		alertRows(first, r1.runId).map((r) => [r.label, r.fields.standing, r.fields.value]),
+		[
+			["Growth has stalled", "Attention", "Days since the newest committed adult: 60"],
+			[
+				"Ministry responsibilities are not all filled",
+				"Watch",
+				"Ministry responsibilities filled: 0; Ministry responsibilities: 8",
+			],
+		],
+	);
+	for (const r of alertRows(first, r1.runId))
+		assert.deepEqual(
+			[r.fields.assessment, r.fields.sourceRevision, r.fields.formulaVersion, r.fields.measuredOn],
+			[r1.runId, r1.source_revision, r1.formula_version, assessmentRows(first)[0]!.label],
+			"each alert carries the run's stored snapshot, source and formula",
+		);
+	assert.equal(assessmentRows(first)[0]!.fields.Alerts, "2 raised");
+
+	await ch.committed(stalled, "Corrected Adult", 2);
+	const r2 = await publishStalled();
+	assert.notEqual(r2.source_revision, r1.source_revision, "the correction changed the source");
+	const second = await read(readAssessmentHistory, stalledOwner);
+	assert.deepEqual(
+		assessmentRows(second).map((r) => r.id),
+		[r2.runId, r1.runId],
+	);
+	assert.deepEqual(alertRows(second, r1.runId), alertRows(first, r1.runId), "the earlier run reads as stored");
+	assert.deepEqual(
+		alertRows(second, r2.runId).map((r) => [r.label, r.fields.assessment, r.fields.sourceRevision]),
+		[["Ministry responsibilities are not all filled", r2.runId, r2.source_revision]],
+		"the new run reports its own",
+	);
+	const h2 = ok(await assessments.readHistory(ch.db, stalled.actor, {})) as c.AssessmentHistory;
+	assert.deepEqual(alertRows(second, r2.runId), storedAlertRows(h2, r2.runId));
+});
+
+test("AC:PI-CASE-020 a run that raised nothing says so, and a run whose alerts were not recorded says that, never no alerts or today's alerts", async () => {
+	const legacy = await copy({ days: 30, plant: stalled.id, alerts: null }, stalledRuns[0]!);
+	const quiet = await copy({ days: 40, plant: stalled.id, alerts: "[]" }, stalledRuns[0]!);
+	const got = await read(readAssessmentHistory, stalledOwner);
+	const said = (id: string) => assessmentRows(got).find((r) => r.id === id)?.fields.Alerts;
+	assert.deepEqual([said(legacy), said(quiet)], [NOT_RECORDED, "None raised"]);
+	assert.deepEqual([alertRows(got, legacy), alertRows(got, quiet)], [[], []]);
+	assert.equal(got.rows.filter((r) => r.kind === "signal").length, 3, "only the two published runs' stored alerts");
+});
+
 test("INV-privacy: a Member and an organization seat are offered none of the assessment reads", async () => {
 	const ops = [readAssessmentHistory, readAssessmentRun, readColdStartGuidance, readOwnFeedback];
 	const director = (await h.freshActor(ch.seats.director.session))!;
@@ -261,4 +365,8 @@ test("INV-privacy: a Member and an organization seat are offered none of the ass
 			await assert.rejects(read(op, actor, { runId: latest }), { code: "access_denied" });
 		}
 	}
+	const cedar = JSON.stringify(await read(readAssessmentHistory, owner));
+	assert.deepEqual((await read(readAssessmentHistory, admin)).rows, (await read(readAssessmentHistory, owner)).rows);
+	for (const runId of stalledRuns) assert.ok(!cedar.includes(runId), "another church's Owner gets none of its alerts");
+	assert.ok(!cedar.includes("Growth has stalled"));
 });
