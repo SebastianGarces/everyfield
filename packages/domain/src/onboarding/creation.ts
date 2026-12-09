@@ -22,7 +22,7 @@ import {
 	pairOf,
 	type RelationshipNotice,
 } from "../organizations/core.ts";
-import { codeLinkWrites, pendingCodeLink, type CodeLink } from "../organizations/codes.ts";
+import { codeLinkColumns, codeLinkOf, codeLinkWrites, withCodeLink, type CodeLink } from "../organizations/codes.ts";
 import { accountPersonProducer } from "../people/index.ts";
 import { creationEntry } from "../phases/creation-entry/index.ts";
 import { normalizeDescription } from "@everyfield/contracts/tasks";
@@ -257,18 +257,17 @@ export function creation(effects: OnboardingEffects) {
 				const cx = await begin(tx, ctx, a.account.id, "onboarding.createPlant", q);
 				if (cx.kind === "replay")
 					return c.createPlantResult.parse(await currentCreation(tx, ctx, c.createPlantResult.parse(cx.value)));
-				const state = startRow.parse(
-					(
-						await tx.execute(sql`SELECT (SELECT count(*) FROM (SELECT id FROM seat WHERE account_id=${a.account.id}::uuid
+				const started = (
+					await tx.execute(sql`SELECT (SELECT count(*) FROM (SELECT id FROM seat WHERE account_id=${a.account.id}::uuid
  AND ended_at IS NULL FOR UPDATE) s)::int AS seats, EXISTS(SELECT FROM onboarding_setup WHERE account_id=${a.account.id}::uuid) AS setup,
- EXISTS(SELECT FROM discovery WHERE account_id=${a.account.id}::uuid) AS discovery`)
-					).rows[0],
-				);
+ EXISTS(SELECT FROM discovery WHERE account_id=${a.account.id}::uuid) AS discovery, ${codeLinkColumns} ${withCodeLink(a.account.id)}`)
+				).rows[0];
+				const state = startRow.parse(started);
 				if (state.seats || state.setup) deny("active_seat_conflict");
 				if (state.discovery) deny("association_resolution_required");
 				revision(q.expectedRevision, a.account.revision);
 				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name, false);
-				const link = await pendingCodeLink(tx, a.account.id, true);
+				const link = codeLinkOf(started);
 				if (link) await connectByCode(tx, cx, link, { kind: "plant", id: result.plant.id, name: q.input.name });
 				await effects.enqueue(
 					tx,
@@ -301,7 +300,7 @@ export function creation(effects: OnboardingEffects) {
 					return c.createDiscoveryResult.parse(cx.value);
 				}
 				const state = await tx.execute(
-					sql`SELECT EXISTS(SELECT FROM seat WHERE account_id=${a.account.id}::uuid AND ended_at IS NULL) AS seated,EXISTS(SELECT FROM discovery WHERE account_id=${a.account.id}::uuid) AS discovery`,
+					sql`SELECT EXISTS(SELECT FROM seat WHERE account_id=${a.account.id}::uuid AND ended_at IS NULL) AS seated,EXISTS(SELECT FROM discovery WHERE account_id=${a.account.id}::uuid) AS discovery, ${codeLinkColumns} ${withCodeLink(a.account.id)}`,
 				);
 				if (z.boolean().parse(state.rows[0]?.seated)) deny("active_seat_conflict");
 				if (z.boolean().parse(state.rows[0]?.discovery)) deny("conflict");
@@ -327,7 +326,7 @@ export function creation(effects: OnboardingEffects) {
 						.where(eq(t.account.id, a.account.id)),
 				);
 				await event(tx, cx, d.id, "identity.domain_accepted", "create");
-				const link = await pendingCodeLink(tx, a.account.id, true);
+				const link = codeLinkOf(state.rows[0]);
 				const linked = link
 					? await connectByCode(tx, cx, link, {
 							kind: "discovery",

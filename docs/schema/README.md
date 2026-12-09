@@ -435,6 +435,8 @@ Each name identifies one exact FK. The checker requires this list whenever `targ
 - `onboarding_setup(creation_operation_id) -> audit_event(id)`: D70 command identity correlation; the producer validates the actual owner, exact source and current authority in its transaction. Retained evidence grants no access.
 - `organization_code(created_by) -> account(id)`: The creator is the organization's Owner or Admin account, kept only for attribution.
 - `organization_code_use(account_id) -> account(id)`: The joining account is not the organization's tenant; the organization sees its name and email only as the person who used its code.
+- `organization_code_use(affiliation_id) -> affiliation(id)`: The connection's owner is the new church plant or Discovery account; the use only records which connection the code made.
+- `organization_code_use(code_id) -> organization_code(id)`: The code belongs to the organization; the use is reached only through the code's organization Owner or Admin.
 - `phase_transition(operation_id) -> audit_event(id)`: D70 command identity correlation; the producer validates the actual owner, exact source and current authority in its transaction. Retained evidence grants no access.
 - `pipeline_person(responsible_seat_id) -> seat(id)`: Current eligible duty seat belongs to the exact organization. Serialized boundary checks seat tenant/kind and current authority; the relation grants no broader access.
 - `pipeline_sharing(relationship_id) -> affiliation(id)`: The affiliation must name this sending church and exact current sending network; no inherited or transitive sharing.

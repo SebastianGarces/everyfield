@@ -6,8 +6,8 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 ```mermaid
 flowchart LR
   rail(["rail"])
-  s8_link0(["email relationship_invitation"])
-  s9_link0(["link /design/organizations/{flow}"])
+  s10_link0(["link /design/organizations/{flow}"])
+  s9_link0(["email relationship_invitation"])
   s0["organizations.pipeline<br/>/organization/pipeline /organization/pipeline/export/denied"]
   rail -- "Pipeline" --> s0
   s0 -.- s0_st0(("board"))
@@ -68,16 +68,21 @@ flowchart LR
   s7 --- s7_b0["invite<br/>tests + browser behavior"]
   s7 --- s7_b1["pipeline-totals<br/>tests + cases + browser behavior"]
   s7 --- s7_b2["resident-foundations<br/>tests + cases + browser behavior"]
-  s8["organizations.respond<br/>/connections/respond"]
-  s8_link0 --> s8
-  s8 -.- s8_st0(("no-invitation"))
-  s8 -.- s8_st1(("request (manual)"))
-  s8 -.- s8_st2(("expired (manual)"))
-  s8 --- s8_b0["accept<br/>tests + cases"]
-  s9["organizations.design-preview<br/>/design/organizations/[flow]"]
+  s8["organizations.signup-codes<br/>no page"]
+  s7 -- "path" --> s8
+  s8 -.- s8_st0(("codes"))
+  s8 -.- s8_st1(("plant-owner"))
+  s8 --- s8_b0["signup-codes<br/>tests"]
+  s9["organizations.respond<br/>/connections/respond"]
   s9_link0 --> s9
-  s9 -.- s9_st0(("connections"))
-  s9 -.- s9_st1(("pipeline"))
+  s9 -.- s9_st0(("no-invitation"))
+  s9 -.- s9_st1(("request (manual)"))
+  s9 -.- s9_st2(("expired (manual)"))
+  s9 --- s9_b0["accept<br/>tests + cases"]
+  s10["organizations.design-preview<br/>/design/organizations/[flow]"]
+  s10_link0 --> s10
+  s10 -.- s10_st0(("connections"))
+  s10 -.- s10_st1(("pipeline"))
 ```
 
 ## Surfaces
@@ -803,6 +808,50 @@ agent-browser open "$ORIGIN/my-residency"
 agent-browser wait --load networkidle
 agent-browser wait --text "Not shared"
 ```
+
+### organizations.signup-codes
+
+Sign-up codes on Sharing and privacy: an organization's Owner or Admin hands out one code with many uses, and each new account's church plant or Discovery account is connected without an approval step.
+
+- Routes: none
+- Personas: `network` write, `graceOwner` write, `graceDirector` none, `owner` none
+- Catalog: IDN-020
+
+Reach:
+
+- From organizations.sharing as `network`:
+
+```bash
+agent-browser find role region text --name "Sign-up codes" --exact
+```
+
+States:
+
+- **codes**: region "Sign-up codes"; button "Create code". As `network`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/settings/sharing"
+agent-browser wait --load networkidle
+agent-browser find role region text --name "Sign-up codes" --exact
+agent-browser find role button text --name "Create code" --exact
+```
+
+- **plant-owner**: no text "Sign-up codes". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/settings/sharing"
+agent-browser wait --load networkidle
+agent-browser wait --fn "!document.body.innerText.includes(\"Sign-up codes\")"
+```
+
+#### organizations.signup-codes#signup-codes
+
+An organization Owner or Admin creates a sign-up code with its uses and expiry, copies its code and link, sees who joined with it and revokes it; a Member sees no codes.
+
+- Operations: associations.createCode, associations.revokeCode
+- Catalog: IDN-020
+- Test: `tests/integration/identity/organization-codes.test.mts`: `an organization Owner or Admin creates a code with many uses; a Member and a church plant Owner cannot`
+- Test: `tests/integration/identity/organization-codes.test.mts`: `a used-up, expired, revoked or wrong organization code gets the same answer as a wrong code, and revoking keeps earlier connections`
 
 ### organizations.respond
 

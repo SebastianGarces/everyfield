@@ -20,6 +20,7 @@ import {
 	withOnboardingWrite,
 } from "@everyfield/domain/onboarding";
 import { nameOrganization, provisionOrganization } from "@everyfield/domain/identity";
+import { pendingCodeLink } from "@everyfield/domain/organizations";
 import { requestMailDelay } from "../../server/switches.ts";
 import { getViewer, organizationSeatOf } from "../../server/request-context";
 import type { WriteTx } from "@everyfield/domain/access";
@@ -106,6 +107,11 @@ export async function onboardingEntry(session: Awaited<ReturnType<typeof getView
 	const entry = await readOnboardingEntry(m.db, m.producer, session, session.authority, session.verified);
 	if (entry.kind !== "confirm_email" || session.status === "unauthenticated") return entry;
 	return { ...entry, email: session.email, ...(await requestMailDelay()) };
+}
+
+export async function codeLinkFor(session: Awaited<ReturnType<typeof getViewer>>) {
+	if (session.status === "unauthenticated") return null;
+	return (await pendingCodeLink(onboardingMount().db, session.accountId))?.organizationName ?? null;
 }
 
 export async function provisionOrganizationFor(session: Awaited<ReturnType<typeof getViewer>>) {

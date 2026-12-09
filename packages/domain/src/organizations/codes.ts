@@ -94,7 +94,8 @@ export async function createOrganizationCode(tx: WriteTx, session: Session, sele
 		const c = await beginCommand(tx, actor, selected, "associations.createCode", q);
 		if (c.kind === "replay") return readCode(tx, selected.id, written.parse(c.result).codeId);
 		const code = await freshInvitationCode(tx);
-		const inserted = await tx.execute(sql`INSERT INTO organization_code(organization_id,code,max_uses,created_by,expires_at)
+		const inserted =
+			await tx.execute(sql`INSERT INTO organization_code(organization_id,code,max_uses,created_by,expires_at)
  VALUES (${selected.id}::uuid,${code},${q.input.maxUses},${actor.accountId}::uuid,
  clock_timestamp()+make_interval(days=>${q.input.days}::int)) RETURNING id`);
 		const codeId = z.object({ id: z.uuid() }).parse(inserted.rows[0]).id;
@@ -131,7 +132,8 @@ export async function readOrganizationCodes(tx: WriteTx, session: Session, selec
 }
 
 export async function describeOrganizationCode(db: Database, code: InvitationCode) {
-	const found = await db.execute(sql`SELECT o.name FROM organization_code i JOIN organization o ON o.id=i.organization_id
+	const found =
+		await db.execute(sql`SELECT o.name FROM organization_code i JOIN organization o ON o.id=i.organization_id
  WHERE i.code=${code} AND ${usable(sql`i`)}`);
 	return z.object({ name: z.string() }).optional().parse(found.rows[0])?.name ?? null;
 }
@@ -167,23 +169,28 @@ export type CodeLink = {
 	organizationName: string;
 };
 
-export async function pendingCodeLink(
-	tx: Pick<Transaction, "execute">,
-	accountId: string,
-	lock = false,
-): Promise<CodeLink | null> {
-	const found = await tx.execute(sql`SELECT u.id AS use_id, o.id AS organization_id, o.kind AS organization_kind,
- o.name AS organization_name FROM organization_code_use u JOIN organization_code c ON c.id=u.code_id
+const pendingQuery = (accountId: string, lock: boolean) => sql`SELECT u.id AS use_id, o.id AS organization_id,
+ o.kind AS organization_kind, o.name AS organization_name FROM organization_code_use u JOIN organization_code c ON c.id=u.code_id
  JOIN organization o ON o.id=c.organization_id WHERE u.account_id=${accountId}::uuid AND u.affiliation_id IS NULL
- AND ${organizationLive(sql`o.id`)}${lock ? sql` FOR UPDATE OF u` : sql``}`);
-	const r = pending.optional().parse(found.rows[0]);
-	return r
-		? {
-				useId: r.use_id,
-				organization: { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind },
-				organizationName: r.organization_name,
-			}
-		: null;
+ AND ${organizationLive(sql`o.id`)}${lock ? sql` FOR UPDATE OF u` : sql``}`;
+
+export const codeLinkColumns = sql`link.use_id, link.organization_id, link.organization_kind, link.organization_name`;
+
+export const withCodeLink = (accountId: string) =>
+	sql`FROM (VALUES (1)) one LEFT JOIN LATERAL (${pendingQuery(accountId, true)}) link ON true`;
+
+export function codeLinkOf(row: unknown): CodeLink | null {
+	if ((row as { use_id?: unknown } | undefined)?.use_id == null) return null;
+	const r = pending.parse(row);
+	return {
+		useId: r.use_id,
+		organization: { kind: "organization", id: r.organization_id, organizationKind: r.organization_kind },
+		organizationName: r.organization_name,
+	};
+}
+
+export async function pendingCodeLink(tx: Pick<Transaction, "execute">, accountId: string): Promise<CodeLink | null> {
+	return codeLinkOf((await tx.execute(pendingQuery(accountId, false))).rows[0]);
 }
 
 export function codeLinkWrites(

@@ -10,6 +10,7 @@ import {
 	readHistory,
 	readDiscoverySharing,
 	readPipelineConsents,
+	readOrganizationCodes,
 	readPlantSharing,
 	readSharedFoundations,
 	receivedFor,
@@ -54,6 +55,7 @@ export async function SharingPage() {
 		discovery,
 		foundations,
 		prompts,
+		codes,
 	] = await Promise.all([
 		ownResidencyLinks(),
 		listed ? subjectFacts(m.db, viewer, null) : { revision: "0", zone: null },
@@ -76,6 +78,9 @@ export async function SharingPage() {
 		listed ? readDiscoverySharing(m.db, who.authority) : {},
 		listed ? readSharedFoundations(m.db, who.authority) : {},
 		viewer.kind === "plant" ? sharingPrompts(who.authority) : [],
+		viewer.selected.kind === "organization" && viewer.canManage
+			? query(m, who.authority, viewer.selected, readOrganizationCodes)
+			: null,
 	]);
 	if (!listed && residencies.length === 0) return refused;
 	const { pending, withdrawn } = sent;
@@ -97,6 +102,7 @@ export async function SharingPage() {
 		residencies,
 		connections: history ? { history, pending, received, sharing, discovery, foundations, withdrawn } : null,
 		prompts,
+		codes: codes?.status === "ok" && codes.value ? { ...codes.value, origin: m.origin } : null,
 	};
 	return <RealSharing data={data} />;
 }

@@ -79,9 +79,15 @@ function decoded(value: string) {
 
 export const joinMetadata: Metadata = { title: "Your invitation", ...proofPage };
 export async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
-	const { code } = await params;
+	const [{ code }, viewer] = await Promise.all([params, getViewer()]);
 	const typed = decoded(code);
-	return <RegisterScreen access={await resolveInvitationCode(typed, { headers: await headers() })} typed={typed} />;
+	return (
+		<RegisterScreen
+			access={await resolveInvitationCode(typed, { headers: await headers() })}
+			typed={typed}
+			signedIn={viewer.status !== "unauthenticated"}
+		/>
+	);
 }
 
 export const recoverMetadata: Metadata = { title: "Reset your password" };

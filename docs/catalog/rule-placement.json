@@ -4848,11 +4848,26 @@
       "requirement": "REQ-IDN-026",
       "operation": "organizations.cancelDeletion",
       "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
-      },
-      {
+    },
+    {
       "requirement": "REQ-TEAM-008",
       "operation": "teams.retireProgram",
       "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
+    },
+    {
+      "requirement": "REQ-IDN-020",
+      "operation": "associations.createCode",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "requirement": "REQ-IDN-020",
+      "operation": "associations.listCodes",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "requirement": "REQ-IDN-020",
+      "operation": "associations.revokeCode",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
     }
   ],
   "rule_additions": [
@@ -4969,12 +4984,18 @@
       "operation": "organizations.requestDeletion",
       "rule": "Owner only, exact own organization; typed-name confirm, expected revision; seats lose access and connected plants stop seeing it for 30 days; purge keeps each connected plant's data.",
       "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
-      },
-      {
+    },
+    {
       "requirement": "REQ-TEAM-008",
       "operation": "teams.retireProgram",
       "rule": "Retire only a program with no active required person and no recorded completion; it leaves active lists and keeps its history.",
       "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
+    },
+    {
+      "requirement": "REQ-IDN-020",
+      "operation": "associations.revokeCode",
+      "rule": "A revoked, expired or used-up code gets the same invalid-code answer as a wrong code; connections made with it stay.",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
     }
   ],
   "operation_additions": [
@@ -5432,11 +5453,26 @@
       "id": "organizations.requestDeletion",
       "requirement": "REQ-IDN-026",
       "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
-      },
-      {
+    },
+    {
       "id": "teams.retireProgram",
       "requirement": "REQ-TEAM-008",
       "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
+    },
+    {
+      "id": "associations.createCode",
+      "requirement": "REQ-IDN-020",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "id": "associations.listCodes",
+      "requirement": "REQ-IDN-020",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "id": "associations.revokeCode",
+      "requirement": "REQ-IDN-020",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
     }
   ],
   "shared_rewrites": {

@@ -24,7 +24,7 @@ import type { z } from "zod";
 import { ShareCode } from "../../components/ShareCode.tsx";
 import { createEarlyAccessInvitation, revokeEarlyAccessInvitation, type EarlyAccessReply } from "./actions";
 import { formatStamp } from "../../components/time.ts";
-import { STATE, usesText, whole } from "./model.ts";
+import { STATE, usesText, whole } from "../../components/code-state.ts";
 
 type List = z.infer<typeof earlyAccessInvitationList>;
 

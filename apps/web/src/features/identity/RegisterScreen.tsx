@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail01Icon, Ticket02Icon, UserIcon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons";
+import { Link04Icon, Mail01Icon, Ticket02Icon, UserIcon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons";
 import {
 	accountKind,
 	INVALID_CODE_LINE,
@@ -14,7 +14,7 @@ import {
 } from "@everyfield/contracts/identity";
 import { Button, Field, Input, Radio, RadioGroup, Skeleton } from "@everyfield/ui/controls";
 import { Icon } from "@everyfield/ui/foundations";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
 import { createRead, useRead } from "../../components/read.tsx";
 import { identityApi, loadPage, type Refusal } from "./api";
@@ -49,6 +49,7 @@ const KINDS: Record<Kind, { label: string; description: string; organization?: s
 	},
 };
 const ORDER: Kind[] = ["plant_precreation", "sending_church", "sending_network", "discovery"];
+const CONNECTED: Kind[] = ["plant_precreation", "discovery"];
 
 type Loaded = Lost | { status: "ok"; options: Options };
 
@@ -60,7 +61,15 @@ const registration = createRead(
 	{ failed: (): Loaded => lost },
 );
 
-export function RegisterScreen({ access, typed }: { access: InvitationCodeContext | null; typed: string }) {
+export function RegisterScreen({
+	access,
+	typed,
+	signedIn = false,
+}: {
+	access: InvitationCodeContext | null;
+	typed: string;
+	signedIn?: boolean;
+}) {
 	if (access?.status === "seat")
 		return (
 			<>
@@ -72,8 +81,26 @@ export function RegisterScreen({ access, typed }: { access: InvitationCodeContex
 		return (
 			<>
 				<CodeShown code={access.code} />
-				<EarlyAccessNotice />
+				<InvitedNotice icon={Ticket02Icon}>You’re invited to Everyfield early access.</InvitedNotice>
 				<RegisterFlow kinds={ORDER} code={access.code} />
+			</>
+		);
+	if (access?.status === "organization" && signedIn)
+		return (
+			<AuthHeading title={`An invitation from ${access.organizationName}`}>
+				This code is for new accounts. To connect your church plant or Discovery account with {access.organizationName},
+				go to <AuthLink href="/settings/sharing">Sharing and privacy</AuthLink>.
+			</AuthHeading>
+		);
+	if (access?.status === "organization")
+		return (
+			<>
+				<CodeShown code={access.code} />
+				<InvitedNotice icon={Link04Icon}>
+					{access.organizationName} invited you to Everyfield. Your church plant or Discovery account will be connected
+					to {access.organizationName}.
+				</InvitedNotice>
+				<RegisterFlow kinds={CONNECTED} code={access.code} />
 			</>
 		);
 	return <Gate access={access} typed={typed} />;
@@ -202,11 +229,11 @@ function CodeShown({ code }: { code: InvitationCode }) {
 	);
 }
 
-function EarlyAccessNotice() {
+function InvitedNotice({ icon, children }: { icon: typeof Ticket02Icon; children: ReactNode }) {
 	return (
 		<div className="mb-7 flex items-center gap-3 rounded-md bg-blue-50 px-4 py-3.5 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]">
-			<Icon icon={Ticket02Icon} className="size-5 shrink-0 text-blue-700" />
-			<p className="min-w-0 text-sm font-semibold text-ink">You’re invited to Everyfield early access.</p>
+			<Icon icon={icon} className="size-5 shrink-0 text-blue-700" />
+			<p className="min-w-0 text-sm font-semibold text-pretty text-ink">{children}</p>
 		</div>
 	);
 }
@@ -298,7 +325,9 @@ function RegisterFlow({ kinds, code }: { kinds: Kind[]; code: InvitationCode | n
 	return (
 		<>
 			<AuthHeading title="Create your account">
-				Start your church, explore for free first, or join as a sending church or network.
+				{kinds.includes("sending_network")
+					? "Start your church, explore for free first, or join as a sending church or network."
+					: "Start your church, or explore for free first."}
 			</AuthHeading>
 			<form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-4">
 				<div className="min-w-0">

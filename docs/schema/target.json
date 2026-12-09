@@ -32253,6 +32253,7 @@
             "action": "set null",
             "policy": "The use stays when its connection is purged."
           },
+          "scope_exception": "The connection's owner is the new church plant or Discovery account; the use only records which connection the code made.",
           "columns": [
             "affiliation_id"
           ],
@@ -32269,6 +32270,7 @@
             "action": "cascade",
             "policy": "Uses go with their code."
           },
+          "scope_exception": "The code belongs to the organization; the use is reached only through the code's organization Owner or Admin.",
           "columns": [
             "code_id"
           ],

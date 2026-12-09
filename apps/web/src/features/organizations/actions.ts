@@ -2,7 +2,14 @@
 
 import { answerReceivedInvitationRequest } from "@everyfield/contracts/organizations";
 import { z } from "zod";
-import { command, sendCommand, residentOwner, type Reply } from "./mount";
+import {
+	command,
+	createOrganizationCode,
+	revokeOrganizationCode,
+	sendCommand,
+	residentOwner,
+	type Reply,
+} from "./mount";
 import {
 	loadDiscoverySharing,
 	loadHistoryPage,
@@ -40,6 +47,16 @@ export async function revokeAssociationInvitation(input: unknown) {
 	return command(w.mount, w.authority, w.viewer.selected, (tx, s, o) =>
 		w.mount.adapter["associations.revokeInvitation"](tx, s, o, input),
 	);
+}
+export async function createSignupCode(input: unknown) {
+	const w = await who();
+	if (!w) return refused;
+	return command(w.mount, w.authority, w.viewer.selected, (tx, s, o) => createOrganizationCode(tx, s, o, input));
+}
+export async function revokeSignupCode(input: unknown) {
+	const w = await who();
+	if (!w) return refused;
+	return command(w.mount, w.authority, w.viewer.selected, (tx, s, o) => revokeOrganizationCode(tx, s, o, input));
 }
 export async function answerReceivedInvitation(input: unknown) {
 	const w = await who();

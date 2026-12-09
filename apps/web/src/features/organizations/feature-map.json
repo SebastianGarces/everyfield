@@ -1566,6 +1566,85 @@
 			]
 		},
 		{
+			"id": "organizations.signup-codes",
+			"says": "Sign-up codes on Sharing and privacy: an organization's Owner or Admin hands out one code with many uses, and each new account's church plant or Discovery account is connected without an approval step.",
+			"routes": [],
+			"catalog": ["IDN-020"],
+			"reach": [
+				{
+					"from": "organizations.sharing",
+					"persona": "network",
+					"path": [
+						{
+							"expect": {
+								"role": "region",
+								"name": "Sign-up codes"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"network": "write",
+				"graceOwner": "write",
+				"graceDirector": "none",
+				"owner": "none"
+			},
+			"states": [
+				{
+					"id": "codes",
+					"reach": {
+						"persona": "network",
+						"open": "/settings/sharing",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "region",
+							"name": "Sign-up codes"
+						},
+						{
+							"role": "button",
+							"name": "Create code"
+						}
+					]
+				},
+				{
+					"id": "plant-owner",
+					"reach": {
+						"persona": "owner",
+						"open": "/settings/sharing",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"noText": "Sign-up codes"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "signup-codes",
+					"says": "An organization Owner or Admin creates a sign-up code with its uses and expiry, copies its code and link, sees who joined with it and revokes it; a Member sees no codes.",
+					"catalog": ["IDN-020"],
+					"operations": ["associations.createCode", "associations.revokeCode"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "an organization Owner or Admin creates a code with many uses; a Member and a church plant Owner cannot"
+							},
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "a used-up, expired, revoked or wrong organization code gets the same answer as a wrong code, and revoking keeps earlier connections"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
 			"id": "organizations.respond",
 			"says": "The page a connection invitation opens: the addressed Owner or Admin reads the request and accepts or declines it.",
 			"routes": ["/connections/respond"],

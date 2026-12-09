@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { fixture, key, type Fixture } from "./invitations-support.mts";
 import { and, eq, isNull, sql } from "../../../packages/db/src/query.ts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
-import { accountId, type Owner } from "../../../packages/contracts/src/common/index.ts";
+import { accountId, sessionId, type Owner } from "../../../packages/contracts/src/common/index.ts";
 import type { OrganizationCode } from "../../../packages/contracts/src/identity/index.ts";
 import {
 	createOrganizationCode,
@@ -101,8 +101,13 @@ async function setUp(native: ReturnType<Fixture["native"]>, email: string, kind:
 		.getSetCookie()
 		.map((v) => v.split(";")[0])
 		.join("; ");
-	const { sessionId } = (await (await native("get-session", undefined, cookie)).json()) as { sessionId: string };
-	const context = { session: sessionId, selected: { kind: "account" as const, id: accountId.parse(row!.id) } };
+	const { sessionId: session } = (await (await native("get-session", undefined, cookie)).json()) as {
+		sessionId: string;
+	};
+	const context = {
+		session: sessionId.parse(session),
+		selected: { kind: "account" as const, id: accountId.parse(row!.id) },
+	};
 	const command = {
 		requestKey: key(),
 		expectedRevision: "1",
@@ -212,10 +217,10 @@ test("a new account made with an organization code confirms its email, sets up a
 		.from(t.audit_event)
 		.where(and(eq(t.audit_event.subject_id, link.id), eq(t.audit_event.action, "affiliation.approved")));
 	assert.equal(history.length, 1);
-	assert.deepEqual([history[0]!.kind, (history[0]!.metadata as { pair: { kind: string } }).pair.kind], [
-		"accept",
-		"plant",
-	]);
+	assert.deepEqual(
+		[history[0]!.kind, (history[0]!.metadata as { pair: { kind: string } }).pair.kind],
+		["accept", "plant"],
+	);
 	const notices = await f.admin
 		.select()
 		.from(t.notice)

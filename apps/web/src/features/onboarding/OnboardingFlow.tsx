@@ -24,6 +24,7 @@ export function OnboardingFlow({
 	leave,
 	account,
 	linkNames = {},
+	connectsTo = null,
 }: {
 	port: OnboardingPort;
 	entry: Entry;
@@ -32,10 +33,11 @@ export function OnboardingFlow({
 	leave: Leave;
 	account?: ReactNode;
 	linkNames?: Record<string, string>;
+	connectsTo?: string | null;
 }) {
 	return (
 		<OnboardingProvider port={port} entry={entry} step={step} leave={leave}>
-			<Screens articles={articles} account={account} linkNames={linkNames} />
+			<Screens articles={articles} account={account} linkNames={linkNames} connectsTo={connectsTo} />
 		</OnboardingProvider>
 	);
 }
@@ -44,10 +46,12 @@ function Screens({
 	articles,
 	account,
 	linkNames,
+	connectsTo,
 }: {
 	articles: Article[];
 	account?: ReactNode;
 	linkNames: Record<string, string>;
+	connectsTo: string | null;
 }) {
 	const { state, actions } = useOnboarding();
 	const [paused, setPaused] = useState(false);
@@ -70,7 +74,7 @@ function Screens({
 	if (entry.kind === "start") {
 		const body =
 			entry.offer === "planter" ? (
-				<CreateChurch state={state} actions={actions} />
+				<CreateChurch state={state} actions={actions} connectsTo={connectsTo} />
 			) : entry.offer === "discovery" ? (
 				<StartDiscovery state={state} actions={actions} />
 			) : (

@@ -650,9 +650,9 @@
 		"limit": 4
 	},
 	"identity.handle:register": {
-		"limit": 23,
-		"retry": 23,
-		"reason": "Better Auth owns the user and its password account, so the registration is committed steps, each committing before the next so an auth failure leaves no half account: the attempt budget reserve; for a code (T-918), the code-guess budget reserve, the code's lookup and the reservation's release, so a wrong code is counted and a live one never is. An early-access code is one read of its uses, then its use is claimed in its own transaction (timeouts, the code row locked, one statement recording the use) so two sign-ups cannot spend its last use; a team code is one eligibility transaction (timeouts; one statement that finds the invitation by its code, locks it and its workspace root and reads the workspace and the clock; the workspace's lifecycle witness locked) followed by the invitation re-read by its code and address. Then the registration intent is remembered; Better Auth's session check and its own transaction (user lookup, user insert, password account insert); the user read back; the account transaction (timeouts, account insert, account read); for an early-access code the use attached to the new account; and the attempt's final state. An invitation registration whose account insert fails after Better Auth committed the user (AUTH-001) rolls back only that last transaction, so a retry sends no more than a first run: 23. Its largest first run: 6 transaction, 1 locked read, 6 read, 10 write.",
+		"limit": 24,
+		"retry": 24,
+		"reason": "Better Auth owns the user and its password account, so the registration is committed steps, each committing before the next so an auth failure leaves no half account: the attempt budget reserve; for a code (T-918), the code-guess budget reserve, the code's lookup and the reservation's release, so a wrong code is counted and a live one never is. An early-access code is one read of its uses and an organization code (T-920) one more read of its uses and its organization, then the code's use is claimed in its own transaction (timeouts, the code row locked, one statement recording the use) so two sign-ups cannot spend its last use; a team code is one eligibility transaction (timeouts; one statement that finds the invitation by its code, locks it and its workspace root and reads the workspace and the clock; the workspace's lifecycle witness locked) followed by the invitation re-read by its code and address. Then the registration intent is remembered; Better Auth's session check and its own transaction (user lookup, user insert, password account insert); the user read back; the account transaction (timeouts, account insert, account read); for an early-access or organization code the use attached to the new account; and the attempt's final state. An invitation registration whose account insert fails after Better Auth committed the user (AUTH-001) rolls back only that last transaction, so a retry sends no more than a first run: 24. Its largest first run: 6 transaction, 1 locked read, 7 read, 10 write.",
 		"reads": "The invitation, a residency invitation's organization and Person, and the workspace root are locked in one statement. The workspace's lifecycle witness is read in the next one because workspace deletion locks the root before it writes the witness, and a statement's snapshot predates its locks (C88): read in the same statement, a witness written while this one waited on the root would be missed."
 	},
 	"identity.handle:registration-options": {
@@ -1299,14 +1299,15 @@
 		"reason": "Provisions a church from a discovery profile: gate, request-key read, one locked statement for the seat lock, then the linked organizations with their owners and the discovery, then the links, in that order; one statement for the plant with its owner seat and creation entry, the account's first Person (one write), new links, the shared relationship notices (one owner-and-contact read, mail authorization and insert), the discovery retirement (its time is in the reply) and one final statement. RT-6a brought it from 27 and one locked read for its seat, discovery and links from 15; without relationships it sends 9, and the screen's entry reload after it is one statement. Its largest first run: 2 transaction, 3 locked read, 2 read, 6 write."
 	},
 	"onboarding.createDiscovery": {
-		"limit": 7,
+		"limit": 8,
 		"retry": 5,
-		"reason": "The producer's savepoint and its release; the write gate; the lifecycle read; the setup check (seated, open discovery); the account's wiki readings, which the discovery copies (a new discovery has no live relationship yet, so it reads none); the discovery insert. A replay of a stored request key answers after the gate and one read: 5 statements. Its largest first run: 2 transaction, 1 locked read, 3 read, 1 write."
+		"reason": "The producer's savepoint and its release; the write gate; the lifecycle read; the setup check (seated, open discovery) with an organization code's pending connection, its use locked (T-920); the account's wiki readings, which the discovery copies (a new discovery has no live relationship yet, so it reads none); the discovery insert; for an account made with an organization code, the connection inserted before its audit entry reads it. A replay of a stored request key answers after the gate and one read: 5 statements. Its largest first run: 2 transaction, 2 locked read, 2 read, 2 write.",
+		"reads": "The setup check locks an organization code's pending use, and the wiki readings are read next; the readings read only the account's live connections, which the code's connection is not yet, so the two cannot share one statement's snapshot and need not."
 	},
 	"onboarding.createPlant": {
-		"limit": 8,
-		"retry": 8,
-		"reason": "Provisions a church: gate, request-key read, one statement for the seat lock and the setup and discovery checks, one statement for the plant with its owner seat and creation entry (its recorded time is in the reply), the account's first Person (one write) and one final statement; the producer-level count adds the caller's savepoint. RT-6a brought it from 20; per HTTP request it is 9 (was 13), and the screen's entry reload after it is one statement. Its largest first run: 2 transaction, 2 locked read, 1 read, 3 write."
+		"limit": 9,
+		"retry": 9,
+		"reason": "Provisions a church: gate, request-key read, one statement for the seat lock, the setup and discovery checks and an organization code's pending connection (T-920, its use locked), one statement for the plant with its owner seat and creation entry (its recorded time is in the reply), the account's first Person (one write), for an account made with an organization code the connection inserted before its audit entry reads it (one write), and one final statement; the producer-level count adds the caller's savepoint. RT-6a brought it from 20; per HTTP request it is 9 (was 13), and the screen's entry reload after it is one statement. Its largest first run: 2 transaction, 2 locked read, 1 read, 4 write."
 	},
 	"onboarding.declareJourney": {
 		"limit": 10,
@@ -1319,7 +1320,7 @@
 	},
 	"onboarding/core.withOnboardingWrite": {
 		"limit": 7,
-		"reason": "BEGIN and COMMIT around onboarding.createDiscovery: the write gate, the lifecycle read, the setup check, the account's wiki readings, which the discovery copies, and the discovery insert. Its largest first run: 2 transaction, 1 locked read, 3 read, 1 write.",
+		"reason": "BEGIN and COMMIT around onboarding.createDiscovery: the write gate, the lifecycle read, the setup check with an organization code's pending connection locked (T-920), the account's wiki readings, which the discovery copies, and the discovery insert. Its largest first run: 2 transaction, 2 locked read, 2 read, 1 write.",
 		"retry": 3
 	},
 	"organizations.associations.acceptInvitation": {

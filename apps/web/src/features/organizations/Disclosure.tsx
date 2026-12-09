@@ -22,7 +22,7 @@ export function SharingDisclosure({
 	disclosure,
 	organizationName,
 }: {
-	disclosure: Disclosure;
+	disclosure: { kind: Disclosure["kind"]; choices: Choices };
 	organizationName: string;
 }) {
 	const { title, text } = HEADING[disclosure.kind](organizationName);
@@ -34,6 +34,11 @@ export function SharingDisclosure({
 			<PrivateLine>{NEVER_SHARED}</PrivateLine>
 		</section>
 	);
+}
+
+export function FirstInvitationDisclosure({ organizationName }: { organizationName: string }) {
+	const choices = Object.fromEntries(CATEGORIES.map((category) => [category, true] as const)) as Choices;
+	return <SharingDisclosure disclosure={{ kind: "first_invitation", choices }} organizationName={organizationName} />;
 }
 
 function ChoiceList({ choices }: { choices: Choices }) {
