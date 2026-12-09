@@ -307,7 +307,14 @@ export function merge(state: State, incoming: readonly ConversationEvent[]): Sta
 
 type Block =
 	| { kind: "text"; sequence: number; text: string; withheld: boolean }
-	| { kind: "result"; sequence: number; operation: string; result: SourceResult; originalTotal: number | null }
+	| {
+			kind: "result";
+			sequence: number;
+			operation: string;
+			input: unknown;
+			result: SourceResult;
+			originalTotal: number | null;
+	  }
 	| { kind: "review"; sequence: number; proposalId: string; target: string | null };
 
 export type TurnEnd = { state: "completed" | "stopped" | "failed"; reason: StopReason; error: ProjectedError | null };
@@ -390,6 +397,7 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 						kind: "result",
 						sequence: e.sequence,
 						operation: e.body.operation,
+						input: e.body.input,
 						result: e.body.result,
 						originalTotal: e.body.originalTotal ?? null,
 					});

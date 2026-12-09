@@ -47,7 +47,7 @@ const longDate = (iso: string) =>
 export function ChurchSummary({ actions, plantName }: Props) {
 	return (
 		<section data-onboarding-step="church">
-			<StepHeading title={`${plantName ?? "Your church"} is set up`} mood="happy">
+			<StepHeading title={plantName ?? "Your church"}>
 				You are its Owner. To rename it or change where it is, use Settings later.
 			</StepHeading>
 			<SavedCard title="Church created">It starts in Phase 1, Core group development, from today.</SavedCard>
@@ -374,7 +374,10 @@ export function FinishStep({
 	const phase = phaseLine(resume.journey.status === "saved" ? resume.journey.value : null, resume.currentPhase);
 	return (
 		<section data-onboarding-step="finish">
-			<StepHeading title={done ? "Setup is finished" : "Ready to start?"} mood={done ? "happy" : "idle"}>
+			<StepHeading
+				title={done ? `Welcome to ${plantName ?? "your church"}` : "Ready to start?"}
+				mood={done ? "happy" : "idle"}
+			>
 				{done
 					? "You can fill in what is still missing at any time."
 					: "Check your answers. Finishing saves where setup ended; nothing missing is filled in for you."}

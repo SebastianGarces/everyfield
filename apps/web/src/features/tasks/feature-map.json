@@ -332,7 +332,7 @@
 				},
 				{
 					"id": "discovery-steps",
-					"says": "A Discovery planter checks a starter step off or opens it again.",
+					"says": "A Discovery planter ticks, unticks or reads the article of a starter step.",
 					"catalog": ["IDN-016", "TSK-009"],
 					"operations": ["discovery.setStep"],
 					"proof": {
@@ -340,6 +340,10 @@
 							{
 								"file": "tests/integration/onboarding/discovery-steps.test.mts",
 								"name": "AC:TARGET-IDN-016 a step ticks and unticks; a retry, a stale revision and an unknown key change nothing"
+							},
+							{
+								"file": "tests/integration/onboarding/discovery-steps.test.mts",
+								"name": "AC:TARGET-IDN-016 a Discovery planter reads the six Phase 0 steps, all open, with their catalog titles"
 							}
 						],
 						"cases": ["TARGET-IDN-016"]

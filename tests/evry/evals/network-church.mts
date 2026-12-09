@@ -99,6 +99,7 @@ export async function assessedChurch() {
 	const ch = await intelligenceChurch("evrynet", undefined, NOW);
 	await ch.classify();
 	const { current } = await ch.publish();
+	await ch.olderRuns();
 	await ch.churchLinked();
 	const starter = await ch.plant("New Life Church");
 	const admin = (await RequestActor.resolve(ch.db, ch.seats.admin.session as never)) as RequestActor;

@@ -530,6 +530,7 @@ function TurnView({
 								<ResultCard
 									key={block.sequence}
 									operation={block.operation}
+									input={block.input}
 									result={block.result}
 									originalTotal={block.originalTotal}
 									photos={photos}
