@@ -38,7 +38,7 @@ import { evryNative } from "./native";
 import { parseJson } from "../platform/json.ts";
 import { privateNoStoreNoTransform } from "../platform/cache-control.ts";
 import { serverConfig } from "../config.ts";
-import { joinLink } from "@everyfield/contracts/identity";
+import { joinLink, type InvitationCode } from "@everyfield/contracts/identity";
 
 type IdParams = { params: Promise<{ id: string }> };
 
@@ -53,14 +53,22 @@ const linked = <P extends Proposal>(p: P) =>
 			}
 		: p;
 
-const shownPage = async <P extends { reviews: Record<string, Proposal | null> }>(
+const shownPage = async <
+	P extends { reviews: Record<string, Proposal | null>; invitationCodes: Record<string, InvitationCode> },
+>(
 	db: Database,
 	actor: EvryActor,
-	page: P,
+	{ invitationCodes, ...page }: P,
 ) => ({
 	...page,
 	reviews: Object.fromEntries(
 		Object.entries(await withMailDelays(db, actor, page.reviews)).map(([id, p]) => [id, p && linked(p)]),
+	),
+	invitationShares: Object.fromEntries(
+		Object.entries(invitationCodes).map(([id, code]) => [
+			id,
+			{ code, link: joinLink(serverConfig().IDENTITY_ORIGIN, code) },
+		]),
 	),
 });
 
