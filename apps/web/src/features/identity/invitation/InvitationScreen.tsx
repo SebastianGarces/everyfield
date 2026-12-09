@@ -418,7 +418,7 @@ const ONE_SEAT =
 function refusedText(code: string | null): string {
 	if (code === "temporary") return "Someone is changing this invitation right now. Try again in a moment.";
 	if (code === "already_seated") return `${ONE_SEAT} Nothing changed.`;
-	return "This invitation cannot be accepted with this account. Sign in with the account for the invited address, and confirm that address first.";
+	return "This invitation can't be accepted with this account. If you haven't confirmed your email yet, confirm it and try again. Otherwise, ask the person who invited you for a new invitation.";
 }
 
 async function sendSeat(command: SeatCommand) {
