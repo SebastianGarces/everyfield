@@ -836,6 +836,7 @@ const WORDS: Record<string, Record<string, string>> = {
 		pending: "Waiting",
 		sent_again: "Sent again",
 		new_link: "New link",
+		same_link: "Same code and link",
 		revoked: "Revoked",
 		declined: "Declined",
 	},
@@ -947,6 +948,7 @@ export function delayedText(review: Review): string | null {
 		case "seats.invite":
 			return `The invitation to ${String(review.review.changes.find((c) => c.field === "invitation")?.after ?? who)} is saved, but its email is delayed. You do not need to send it again unless it expires.`;
 		case "seats.resendInvitation":
+			return `The invitation to ${who} is saved, but its email is delayed. Its code and link stay the same. You do not need to resend it unless it expires.`;
 		case "associations.resendInvitation":
 			return `The invitation to ${who} is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`;
 		case "associations.invite":
@@ -1005,20 +1007,27 @@ function invitationSaved(review: Review): string | null {
 	const head =
 		review.operation === "seats.invite"
 			? `Saved. The invitation to ${String(review.review.changes.find((c) => c.field === "invitation")?.after ?? "them")} is created.`
-			: `Saved. ${review.review.target?.label ?? "The invitation"} has a new link.`;
+			: `Saved. The invitation to ${review.review.target?.label ?? "them"} keeps its code and link.`;
 	return `${head} ${EMAIL_SAID[delivery.state]}`;
 }
 
 const DELAYED_VALUE: Record<string, string> = {
-	sent_again: "new_link",
 	"sending church": "requested_church",
 	network: "requested_network",
 };
-const delayedChange = (c: Change): Change => ({
-	...c,
-	field: c.field === "recipientEmail" ? "email" : c.field,
-	after: c.field === "invitation" || c.field === "connection" ? (DELAYED_VALUE[String(c.after)] ?? c.after) : c.after,
-});
+const unsentAgain = (operation: string) => (operation === "seats.resendInvitation" ? "same_link" : "new_link");
+const delayedChange =
+	(operation: string) =>
+	(c: Change): Change => ({
+		...c,
+		field: c.field === "recipientEmail" ? "email" : c.field,
+		after:
+			c.field === "invitation" && c.after === "sent_again"
+				? unsentAgain(operation)
+				: c.field === "invitation" || c.field === "connection"
+					? (DELAYED_VALUE[String(c.after)] ?? c.after)
+					: c.after,
+	});
 
 export type DraftRow = {
 	field: string;
@@ -1222,16 +1231,18 @@ export const photoRef = (value: unknown) => String(value).slice(0, 8).toUpperCas
 
 const handedBack = (changes: readonly Change[]) => Number(changes.find((c) => c.field === HANDED_BACK)?.after ?? 0);
 
-const newLinkUntilSent = (c: Change): Change =>
-	c.field === "invitation" && c.after === "sent_again" ? { ...c, after: "new_link" } : c;
+const newLinkUntilSent =
+	(operation: string) =>
+	(c: Change): Change =>
+		c.field === "invitation" && c.after === "sent_again" ? { ...c, after: unsentAgain(operation) } : c;
 export const shownChanges = (review: Review) => {
 	const delivery = delivered(review)?.state;
 	const changes =
 		delayedText(review) !== null || (delivery !== undefined && delivery !== "sent")
-			? review.review.changes.map(delayedChange)
+			? review.review.changes.map(delayedChange(review.operation))
 			: delivery === "sent"
 				? review.review.changes
-				: review.review.changes.map(newLinkUntilSent);
+				: review.review.changes.map(newLinkUntilSent(review.operation));
 	return changes.filter(
 		(c) =>
 			c.field !== HANDED_BACK &&
