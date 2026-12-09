@@ -11,7 +11,7 @@ export type LaunchAnswer = z.input<typeof C.launchAnswer>;
 export type Relationship = DiscoveryProfile["relationships"][number];
 
 export type Entry =
-	| { kind: "confirm_email"; email: string; mailDelayed?: true | undefined }
+	| { kind: "confirm_email"; email: string; from: string; mailDelayed?: true | undefined }
 	| { kind: "start"; offer: "planter" | "discovery" | "either"; accountRevision: string }
 	| { kind: "plant"; plantName: string | null; resume: Resume }
 	| { kind: "discovery"; profile: DiscoveryProfile }
@@ -306,8 +306,7 @@ export function settle(state: State, s: Settled, fresh: Entry | null): State {
 		case "convertDiscovery": {
 			const entry = fresh ?? state.entry;
 			const next = { ...done, entry, drafts: { ...done.drafts, basics: EMPTY_BASICS, ending: [] } };
-			const isNew = s.reply.value.status === "created" || s.reply.value.status === "converted";
-			return { ...next, view: clampView(next, isNew ? "church" : null) };
+			return { ...next, view: clampView(next, null) };
 		}
 		case "createDiscovery":
 			return { ...done, entry: { kind: "discovery", profile: s.reply.value.profile } };

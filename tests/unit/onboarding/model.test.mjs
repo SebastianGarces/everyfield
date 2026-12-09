@@ -434,3 +434,20 @@ test("The setup summary's Phase line names the declared phase, and the current p
 	assert.deepEqual(phaseLine({ answer: "unsure" }, 6), { phase: 6, note: "You weren’t sure yet. Nothing declared." });
 	assert.deepEqual(phaseLine(null, 1), { phase: 1, note: "Where the church started. Nothing declared." });
 });
+
+test("Creating the church goes straight to Where you are, with no church-is-set-up step between", () => {
+	const start = initialState({ kind: "start", offer: "planter", accountRevision: "1" }, null);
+	const out = begin(
+		start,
+		"createPlant",
+		basicsInput({ ...start.drafts.basics, name: "Harvest Point", confirmed: true }),
+		() => "k",
+	);
+	const state = settle(
+		out.state,
+		{ op: "createPlant", reply: { status: "ok", value: { status: "created" } } },
+		plantEntry({}),
+	);
+	assert.equal(state.view, "journey");
+	assert.equal(addressStep(state), "journey");
+});

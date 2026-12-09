@@ -18,6 +18,7 @@ flowchart LR
   s0 -.- s0_st5(("no-church"))
   s0 --- s0_b0["search<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["progress<br/>tests"]
+  s0 --- s0_b2["foundations-first<br/>tests"]
   s1["wiki.article<br/>no page"]
   s0 -- "link containing #quot;Grace Fellowship (QA)#quot;" --> s1
   s1 -.- s1_st0(("article"))
@@ -123,6 +124,14 @@ Reading records progress; the home resumes it and marks an article changed since
 - Operations: wiki.reading.updateProgress, wiki.reading.recordView
 - Catalog: WIKI-004
 - Test: `tests/integration/wiki/wiki.test.mts`: `two tabs write progress and views from stale revisions without a conflict; bookmark still works`
+
+#### wiki.reader#foundations-first
+
+A Discovery planter's article list starts with the six Foundation articles in Foundation order, then the rest of the phase.
+
+- Operations: wiki.navigation
+- Catalog: WIKI-002
+- Test: `tests/integration/wiki/discovery-suggestions.test.mts`: `a Discovery planter's article list starts with the six foundations in foundations order, then the rest of the phase`
 
 ### wiki.article
 

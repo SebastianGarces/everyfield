@@ -7,6 +7,7 @@ import {
 	registrationOptions,
 	registrationResult,
 	signedOutResult,
+	startedOverResult,
 } from "@everyfield/contracts/identity";
 import { type Outcome as Shared, lost } from "@everyfield/contracts/common";
 import { z } from "zod";
@@ -58,6 +59,7 @@ export const identityApi = {
 		call("reset-password", recoveryCompletedResult, input),
 	verifyEmail: () => call("verify-email", emailVerifiedResult, {}),
 	signOut: () => call("sign-out", signedOutResult, {}),
+	startOver: () => call("start-over", startedOverResult, {}),
 	revokeOtherSessions: () => call("revoke-other-sessions", otherSessionsRevokedResult, {}),
 };
 

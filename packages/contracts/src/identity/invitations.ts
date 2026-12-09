@@ -55,6 +55,7 @@ const description = {
 	inviterDescription: z.string().trim().min(1).max(500),
 	workspaceName: z.string().trim().min(1).max(200),
 	expiresAt: instant,
+	recipientEmail: addressedEmail,
 };
 export const invitationDescriptionResult = z.union([
 	unavailable,
@@ -88,7 +89,6 @@ export const invitationViewerFit = z.discriminatedUnion("fit", [
 ]);
 const sent = {
 	...description,
-	recipientEmail: addressedEmail,
 	sentAt: instant,
 	resendAvailableAt: instant,
 	code: invitationCode.nullable(),
