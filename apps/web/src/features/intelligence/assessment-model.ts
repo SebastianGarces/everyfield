@@ -1,12 +1,15 @@
 import { counted, dayText, localDate, type Outcome } from "@everyfield/contracts/common";
 import {
+	ALERT_LABEL,
 	coldStartTitle,
+	type AlertFamily,
 	type AssessedCriterion,
 	type Assessment,
 	type AssessmentError,
 	type LensTile,
 	type NewestRun,
 	type OwnerFailure,
+	type TrendAlert,
 	type TrendValue,
 } from "@everyfield/contracts/intelligence";
 import { phaseText } from "../phases/model.ts";
@@ -123,6 +126,27 @@ export function refreshProblem(outcome: ActionOutcome<unknown>): string | null {
 			return "We couldn't request a new assessment. The assessment below is unchanged. Try again in a moment.";
 	}
 }
+
+type Reading = (n: (key: string) => string) => string;
+const ALERT_READING: Record<AlertFamily, Reading> = {
+	critical_mass: (n) => `${n("growth.daysSince")} days since the newest committed adult`,
+	vision: (n) => `${n("vision.daysSince")} days since the last Vision meeting`,
+	ownership: (n) => `${n("followUps.onTime")} of ${n("followUps.measured")} follow-ups done within 48 hours`,
+	cohesion: (n) =>
+		`${n("cohesion.disengaged")} of ${n("cohesion.committed")} committed people with no recent attendance`,
+	leadership: (n) => `${n("coverage.filled")} of ${n("coverage.slots")} ministry responsibilities filled`,
+	training: (n) => `${n("training.complete")} of ${n("training.total")} required trainings completed`,
+};
+export const ALERT_STANDING: Record<TrendAlert["severity"], { label: string; status: Status }> = {
+	high: STANDING.attention,
+	medium: STANDING.watch,
+};
+export function alertText(alert: TrendAlert) {
+	const value = (key: string) => factText(alert.evidence.find((e) => e.key === key)?.value ?? null);
+	return { label: ALERT_LABEL[alert.family][alert.severity], reading: ALERT_READING[alert.family](value) };
+}
+export const alertSourceText = (measuredOn: string, alert: TrendAlert) =>
+	`From the assessment measured ${dayText(measuredOn)}, formula ${alert.formulaVersion}.`;
 
 export const trendText = (v: TrendValue) =>
 	v.state === "measured" ? String(v.value) : v.state === "unknown" ? "Unknown" : "Not measured";

@@ -616,7 +616,7 @@ test("AC:PI-CASE-020 history reads the last 12 complete runs, 4 to 15, from thei
 		base.id,
 		randomUUID(),
 		sql`jsonb_build_object('outcome','failed','reason','invalid_drafts','result',null,'available_at',null,
-		'captured_at',clock_timestamp())`,
+		'alerts',null,'captured_at',clock_timestamp())`,
 	);
 	const before = calls;
 	const h = ok(await assessments.readHistory(c0.db, p.actor, {}));

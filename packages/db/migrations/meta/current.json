@@ -2079,6 +2079,12 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "alerts": {
+          "name": "alerts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2219,6 +2225,10 @@
         "assessment_run_published": {
           "name": "assessment_run_published",
           "value": "(((outcome = 'published'::text) = (result IS NOT NULL)) AND ((outcome = 'published'::text) = (available_at IS NOT NULL)) AND ((grounding = 'degraded'::text) = (model_input IS NULL)) AND ((grounding = 'degraded'::text) = (outcome = 'degraded'::text)) AND ((reference_release IS NULL) = (reference_activation IS NULL)) AND ((outcome = 'deferred'::text) = (retry_at IS NOT NULL)) AND ((outcome = ANY (ARRAY['pending'::text, 'deferred'::text])) = (settled_at IS NULL)))"
+        },
+        "assessment_run_alerts": {
+          "name": "assessment_run_alerts",
+          "value": "((alerts IS NULL) OR ((outcome = 'published'::text) AND (jsonb_typeof(alerts) = 'array'::text)))"
         },
         "assessment_run_budget": {
           "name": "assessment_run_budget",

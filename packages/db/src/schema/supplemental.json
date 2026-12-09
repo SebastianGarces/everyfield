@@ -2739,6 +2739,12 @@
 			"table_name": "team_tenure"
 		},
 		{
+			"definition": "CREATE TRIGGER published_alerts BEFORE UPDATE ON <schema>.assessment_run FOR EACH ROW WHEN ((old.outcome = 'published'::text)) EXECUTE FUNCTION freeze_fields('alerts')",
+			"enabled": "O",
+			"name": "published_alerts",
+			"table_name": "assessment_run"
+		},
+		{
 			"definition": "CREATE TRIGGER reference_activation_complete BEFORE INSERT ON <schema>.reference_activation FOR EACH ROW EXECUTE FUNCTION reference_activation_complete()",
 			"enabled": "O",
 			"name": "reference_activation_complete",
