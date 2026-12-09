@@ -248,36 +248,47 @@ export const attendanceReader = {
 			raw,
 			(plant, i) => sql`SELECT (SELECT coalesce(json_agg(json_build_object('event', a.metadata->>'event',
 					'at', a.occurred_at, 'actor', a.actor_id, 'before', a.before_value, 'after', a.after_value,
+					'actor_name', (SELECT nullif(btrim(s.display_name), '') FROM seat_identity(a.actor_id) s),
 					'reason', a.reason, 'notes_changed', coalesce((a.metadata->>'notesChanged')::boolean, false))
 					ORDER BY a.occurred_at, a.id), '[]') FROM audit_event a WHERE a.tenant_id = m.plant_id
 					AND a.subject_id = m.id AND a.kind <> 'noop'
-					AND a.metadata->>'event' IN ('evaluation_recorded', 'evaluation_corrected')) AS entries
+					AND a.metadata->>'event' IN ('evaluation_recorded', 'evaluation_corrected')) AS entries,
+				m.evaluation_notes AS notes
 				FROM meeting m WHERE ${meeting(plant, i.meetingId)}`,
-			(row, i) => {
+			(row, i, v) => {
 				const entries = z
 					.array(
 						z.object({
 							event: z.enum(["evaluation_recorded", "evaluation_corrected"]),
 							at: date,
 							actor: z.uuid().nullable(),
-							before: z.record(z.string(), z.unknown()).nullable(),
-							after: z.record(z.string(), z.unknown()),
+							actor_name: z.string().nullable(),
+							before: z.looseObject({ average: z.number().optional() }).nullable(),
+							after: z.looseObject({
+								average: z.number().optional(),
+								notes: z.boolean().optional(),
+								revision: z.string(),
+							}),
 							reason: z.string().nullable(),
 							notes_changed: z.boolean(),
 						}),
 					)
 					.parse(row.entries);
-				const factors = (v: Record<string, unknown> | null) =>
-					v ? Object.fromEntries(c.evaluationFactors.filter((k) => k in v).map((k) => [k, v[k]])) : null;
+				const factors = (x: Record<string, unknown> | null) =>
+					x ? Object.fromEntries(c.evaluationFactors.filter((k) => k in x).map((k) => [k, x[k]])) : null;
 				return c.evaluationHistory.parse({
 					meetingId: i.meetingId,
+					notes: v.admin ? z.string().nullable().parse(row.notes) : null,
 					entries: entries.map((e) => ({
 						kind: e.event === "evaluation_recorded" ? "recorded" : "corrected",
 						at: e.at.toISOString(),
-						actor: e.actor ? { kind: "current_account", accountId: e.actor } : { kind: "former_account" },
+						actor: e.actor
+							? { kind: "current_account", accountId: e.actor, name: e.actor_name }
+							: { kind: "former_account" },
 						before: factors(e.before),
 						after: factors(e.after),
-						average: { before: (e.before?.average as number | undefined) ?? null, after: e.after.average },
+						average:
+							e.after.average === undefined ? null : { before: e.before?.average ?? null, after: e.after.average },
 						notesChanged: e.event === "evaluation_recorded" ? e.after.notes === true : e.notes_changed,
 						reason: e.reason,
 						revision: e.after.revision,

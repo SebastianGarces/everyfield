@@ -214,15 +214,19 @@ export const evaluationMutationResult = z.strictObject({
 });
 export const evaluationHistory = z.strictObject({
 	meetingId,
+	notes: z.string().nullable(),
 	entries: z
 		.array(
 			z.strictObject({
 				kind: z.enum(["recorded", "corrected"]),
 				at: instant,
-				actor: attribution,
+				actor: z.discriminatedUnion("kind", [
+					z.strictObject({ kind: z.literal("current_account"), accountId, name: z.string().min(1).nullable() }),
+					z.strictObject({ kind: z.literal("former_account") }),
+				]),
 				before: scores.partial().nullable(),
 				after: scores.partial(),
-				average: z.strictObject({ before: z.number().nullable(), after: z.number() }),
+				average: z.strictObject({ before: z.number().nullable(), after: z.number() }).nullable(),
 				notesChanged: z.boolean(),
 				reason: z.string().nullable(),
 				revision,
