@@ -1056,7 +1056,7 @@ test("AC:ADR1-017 duplicates are only suggested, a merge keeps both ends and no 
 			);
 			assert.deepEqual(
 				ok(await w.record(s.A, s.P)).history.map((h) => h.kind),
-				["placed", "placed"],
+				["merged", "placed", "placed"],
 				"both people's placements stay in the history",
 			);
 			assert.deepEqual({ link: await s.link(), seats: await seats() }, before);
