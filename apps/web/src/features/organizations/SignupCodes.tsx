@@ -229,9 +229,15 @@ function CodeList({
 								{code.uses.length ? (
 									<ul className="flex flex-col gap-1.5 text-sm" aria-label={`People who joined with ${code.code}`}>
 										{code.uses.map((use, n) => (
-											<li key={n} className="min-w-0 break-all text-text-2">
+											<li key={n} className="min-w-0 text-pretty text-text-2">
 												<span className="font-medium text-ink">{use.displayName ?? "Removed account"}</span>
-												{use.email ? ` · ${use.email}` : ""} · joined {formatStamp(use.at, zone)}
+												{use.email ? (
+													<>
+														{" · "}
+														<span className="break-all">{use.email}</span>
+													</>
+												) : null}{" "}
+												· joined {formatStamp(use.at, zone)}
 											</li>
 										))}
 									</ul>
