@@ -210,7 +210,7 @@ After a seat moves church, Approve on the old church's change is refused and it 
 
 #### evry.review#approve-change
 
-A change Evry prepares shows as Review before saving with the exact old and new values; Approve runs it once and its page shows the new value. An invite or resend shows its email's delivery.
+Approve runs a prepared change once and its page shows the new value. An invite or resend shows its email's delivery; a completed invite still pending shows its code and link with copy.
 
 - Operations: evry.approveProposal, evry.executeProposal
 - Catalog: EVR-012, EVR-013, EVR-014
