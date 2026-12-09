@@ -48,6 +48,18 @@ test("AC:CASE-NTF-003 each subject opens its page", () => {
 	assert.equal(subjectHref(null), null);
 });
 
+test("AC:CASE-NTF-009 an organization's sharing or Launch Sunday entry opens that church plant in its workspace", () => {
+	assert.equal(subjectHref({ kind: "church_plant", id }), `/network/plants/${id}`);
+	const entry = html({
+		...base,
+		category: "launch_milestone",
+		title: "Launch Sunday set: Harvest",
+		body: "The church plant Harvest set Launch Sunday for Sunday, March 7, 2027.",
+		subject: { kind: "church_plant", id },
+	});
+	assert.match(entry, new RegExp(`^<li><a [^>]*href="/network/plants/${id}"`));
+});
+
 test("AC:CASE-NTF-003 a residency entry opens My residency at its milestone, which reads it", () => {
 	assert.equal(subjectHref({ kind: "residency_milestone", id }), `/my-residency?milestone=${id}#milestone-${id}`);
 	assert.equal(subjectHref({ kind: "answer_review", id }), `/organization/reviews/${id}`);

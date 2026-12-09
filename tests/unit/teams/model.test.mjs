@@ -105,3 +105,26 @@ test("BUG-PR551 (people/peo-43): a ministry's chosen icon reaches its chart node
 	assert.equal(iconKey(edited.nodes[0]), "tools");
 	assert.deepEqual(edited.nodes[1], other);
 });
+
+test("a role's Playbook responsibility change reads by its label in the history", () => {
+	const edited = {
+		id: "r",
+		kind: "edit",
+		subject: "role",
+		occurredAt: "",
+		reason: null,
+		actorName: null,
+		about: { personName: null, roleName: "Kids lead" },
+		before: { responsibilityKey: "children" },
+		after: { responsibilityKey: null },
+	};
+	assert.deepEqual(diffLines(edited), [{ label: "Playbook responsibility", from: "Children's", to: "None" }]);
+	assert.deepEqual(
+		diffLines({
+			...edited,
+			before: { responsibilityKey: null },
+			after: { responsibilityKey: "administration_finance" },
+		}),
+		[{ label: "Playbook responsibility", from: "None", to: "Administration/Finance" }],
+	);
+});

@@ -8,6 +8,7 @@ import {
 	trainingWriter,
 } from "@everyfield/domain/teams";
 import { scheduleMeetingRequest } from "@everyfield/contracts/meetings";
+import { MINISTRY_RESPONSIBILITIES } from "@everyfield/contracts/intelligence";
 import {
 	appointLeaderRequest,
 	archiveTeamRequest,
@@ -21,6 +22,7 @@ import {
 	editTeamRequest,
 	endMembershipRequest,
 	initializeRequest,
+	playbookResponsibility,
 	reactivateMembershipRequest,
 	recompleteTrainingRequest,
 	removeRoleRequest,
@@ -135,6 +137,16 @@ const roleFields = (value: Record<string, unknown>, before: (column: (typeof ROL
 	ROLE_COLUMNS.flatMap(([field, column]) =>
 		value[field] === undefined ? [] : [change(field, before(column), json(value[field]))],
 	);
+const PLAYBOOK = [...MINISTRY_RESPONSIBILITIES, { key: "prayer", label: "Prayer" }];
+const playbookLabel = (key: SQL) =>
+	sql`(CASE ${key} ${sql.join(
+		PLAYBOOK.map((r) => sql`WHEN ${r.key}::text THEN to_jsonb(${r.label}::text)`),
+		sql` `,
+	)} ELSE 'null'::jsonb END)`;
+const responsibilityField = (value: { responsibilityKey?: string | null }, before: SQL) =>
+	value.responsibilityKey === undefined
+		? []
+		: [change("responsibilityKey", before, playbookLabel(sql`${value.responsibilityKey}::text`))];
 const none = () => sql`NULL::jsonb`;
 const column =
 	<AliasName extends string>(alias: SqlLiteral<AliasName>) =>
@@ -150,6 +162,10 @@ const roleFacts = {
 	leadership: z.boolean().optional().describe("A leadership role: its holder becomes the fallback leader"),
 	timeCommitment: text.nullable().optional(),
 	desiredSkills: text.nullable().optional(),
+	responsibilityKey: playbookResponsibility
+		.nullable()
+		.optional()
+		.describe("The Playbook ministry responsibility the role's holder fills; null clears it"),
 };
 
 const create = reviewed({
@@ -204,7 +220,7 @@ const createRole = reviewed({
 	description: `Propose adding a role slot to a ministry.`,
 	input: z.strictObject({ teamId, name, ...roleFacts }),
 	review: (actor, value) => {
-		return sql`SELECT ${review(teamTarget, changes(...roleFields(value, none)))} AS review,
+		return sql`SELECT ${review(teamTarget, changes(...roleFields(value, none), ...responsibilityField(value, none())))} AS review,
 			${args(null, json(value))} AS args ${ministry(actor, value.teamId)} AND t.archived_at IS NULL`;
 	},
 	request: createRoleRequest,
@@ -213,12 +229,12 @@ const createRole = reviewed({
 
 const editRole = reviewed({
 	operation: "teams.editRole",
-	description: `Propose changing a role's name, description, leadership flag, time commitment or desired skills.`,
+	description: `Propose changing a role's name, description, leadership flag, time commitment, desired skills or Playbook responsibility.`,
 	input: z
 		.strictObject({ roleId, name: name.optional(), ...roleFacts })
 		.refine((v) => Object.keys(v).length > 1, "nothing to change"),
 	review: (actor, value) => {
-		return sql`SELECT ${review(roleTarget, changes(...roleFields(value, column("r"))))} AS review,
+		return sql`SELECT ${review(roleTarget, changes(...roleFields(value, column("r")), ...responsibilityField(value, playbookLabel(sql`r.responsibility_key`))))} AS review,
 			${args(sql`r.revision`, json(value))} AS args ${roleIn(actor, value.roleId)} AND r.retired_at IS NULL`;
 	},
 	request: editRoleRequest,

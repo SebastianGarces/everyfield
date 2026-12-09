@@ -20,6 +20,7 @@ test("INV-notification-rows: only categories with a producer are offered, in mat
 			"relationship_milestone",
 			"sharing_milestone",
 			"phase_milestone",
+			"launch_milestone",
 			"wiki_upstream_review",
 			"scheduled_email_unsubscribe",
 			"residency_confirmation",
@@ -45,7 +46,7 @@ test("INV-notification-rows: a linked resident's choices make the Milestone conf
 	);
 });
 
-test("INV-notification-rows: a stored choice for launch milestones makes no row, and a sent one keeps its pairs", () => {
+test("INV-notification-rows: each stored choice keeps its own pair, launch milestones included", () => {
 	const rows = preferenceRows([
 		{ category: "launch_milestone", channel: "email", enabled: true },
 		{ category: "relationship_milestone", channel: "in_app", enabled: true },
@@ -61,6 +62,7 @@ test("INV-notification-rows: a stored choice for launch milestones makes no row,
 			["relationship_milestone", true, undefined],
 			["sharing_milestone", undefined, true],
 			["phase_milestone", true, undefined],
+			["launch_milestone", undefined, true],
 			["wiki_upstream_review", false, undefined],
 		],
 	);
