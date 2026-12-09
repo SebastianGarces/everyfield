@@ -1,5 +1,6 @@
 import { reminderSlot } from "@everyfield/contracts/meetings";
 import type { Database, Transaction } from "@everyfield/db/client";
+import { launchJobOf, planLaunchNotice } from "@everyfield/domain/launch";
 import { meetingNotice, planNotifications } from "@everyfield/domain/meetings";
 import {
 	milestone,
@@ -57,6 +58,7 @@ export function createNotificationWorker(config: { mail: ReturnType<typeof creat
 		if (!(await lockClaim(tx, claim))) return "lost";
 		if (claim.producer_key.startsWith("residency/")) return deliverResidency(tx, claim);
 		if (claim.producer_key.startsWith("review/")) return deliverReview(tx, claim);
+		if (claim.producer_key.startsWith("launch/")) return deliverLaunch(tx, claim);
 		return claim.producer_key.startsWith("affiliation/") ? deliverMilestone(tx, claim) : deliverSlot(tx, claim, asOf);
 	}
 
@@ -118,6 +120,46 @@ export function createNotificationWorker(config: { mail: ReturnType<typeof creat
 				recipient,
 				category: milestoneCategory[occurrence],
 				occurrence,
+				eligibleAt,
+				title: plan.title,
+				text: plan.text,
+				operation: null,
+			})),
+		);
+		const org = plan.organization;
+		if (occurrence === "sharing")
+			await accounts.enqueueMany(
+				tx,
+				org.recipients.map((recipient) => ({
+					owner: { kind: "organization" as const, id: org.id, organizationKind: org.kind },
+					source: { kind: "affiliation" as const, id: affiliationId, revision },
+					recipient,
+					category: "sharing_milestone" as const,
+					occurrence,
+					eligibleAt,
+					title: org.title,
+					text: org.text,
+					operation: null,
+				})),
+			);
+		return "planned";
+	}
+
+	async function deliverLaunch(tx: Transaction, claim: Claim): Promise<Outcome> {
+		const plant = claim.tenant_id;
+		const job = launchJobOf(claim.producer_key);
+		const revision = z.string().parse(claim.source_revision);
+		const plan = await planLaunchNotice(tx, plant, job);
+		if (!plan) return "stale";
+		const eligibleAt = new Date().toISOString();
+		await accounts.enqueueMany(
+			tx,
+			plan.recipients.map((r) => ({
+				owner: { kind: "organization" as const, id: r.organizationId, organizationKind: r.organizationKind },
+				source: { kind: "plant" as const, id: plant, revision },
+				recipient: r.accountId,
+				category: "launch_milestone" as const,
+				occurrence: job.event,
 				eligibleAt,
 				title: plan.title,
 				text: plan.text,
