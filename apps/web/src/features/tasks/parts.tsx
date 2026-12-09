@@ -32,6 +32,7 @@ import {
 	assigneeSummary,
 	blockedText,
 	dueText,
+	inviteeText,
 	isSettled,
 	OPEN_STATUSES,
 	ownerText,
@@ -125,9 +126,21 @@ export function DueLine({ task, year }: { task: Pick<TaskItem, "due" | "overdue"
 	);
 }
 
-export function Assignee({ task, you }: { task: Pick<TaskItem, "assignees" | "followUpOwners">; you: string }) {
+export function Assignee({
+	task,
+	you,
+}: {
+	task: Pick<TaskItem, "assignees" | "followUpOwners" | "invitee">;
+	you: string;
+}) {
 	const names = assigneeNames(task.assignees);
 	const [firstName] = names;
+	if (firstName === undefined && task.invitee)
+		return (
+			<span className="max-w-[260px] min-w-0 truncate text-sm text-text-2 max-app-sm:hidden">
+				{inviteeText(task.invitee.email)}
+			</span>
+		);
 	if (firstName === undefined)
 		return (
 			<StatusBadge status="attention" size="sm" className="max-app-sm:hidden">
@@ -158,7 +171,13 @@ export function Assignee({ task, you }: { task: Pick<TaskItem, "assignees" | "fo
 
 export function MetaLine({ task, year }: { task: TaskItem; year: number }) {
 	const parts: ReactNode[] = [];
-	if (!task.assignees.length)
+	if (!task.assignees.length && task.invitee)
+		parts.push(
+			<span key="owner" className="break-all app-sm:hidden">
+				{inviteeText(task.invitee.email)}
+			</span>,
+		);
+	else if (!task.assignees.length)
 		parts.push(
 			<StatusBadge key="owner" status="attention" size="sm" className="app-sm:hidden">
 				Needs owner

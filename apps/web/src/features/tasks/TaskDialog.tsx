@@ -36,6 +36,7 @@ import {
 	type Category,
 	type Due,
 	type DueDraft,
+	type Invitee,
 	type Outcome,
 	type Priority,
 	type Saved,
@@ -59,6 +60,7 @@ type Draft = {
 	assigneeNames: Record<string, string>;
 	relation: Relation;
 	ineligible?: string;
+	invitee?: Invitee;
 };
 export type Commit = {
 	before: TaskDetail | null;
@@ -73,7 +75,7 @@ const relations = createRead((kind: RelationKind, search: string) => relationOpt
 	failed: () => lost,
 });
 
-function draftOf(task: TaskDetail | null, viewer: Viewer): Draft {
+function draftOf(task: TaskDetail | null, viewer: Viewer, invitee?: Invitee): Draft {
 	if (!task)
 		return {
 			title: "",
@@ -81,8 +83,9 @@ function draftOf(task: TaskDetail | null, viewer: Viewer): Draft {
 			priority: "medium",
 			category: "general",
 			due: { kind: "undated", date: "", time: "" },
-			assigneeIds: [viewer.accountId],
-			assigneeNames: { [viewer.accountId]: viewer.name ?? "" },
+			...(invitee
+				? { assigneeIds: [], assigneeNames: {}, invitee }
+				: { assigneeIds: [viewer.accountId], assigneeNames: { [viewer.accountId]: viewer.name ?? "" } }),
 			relation: null,
 		};
 	return {
@@ -124,6 +127,7 @@ export type EditForm = {
 	draft?: Draft;
 	choices?: Choices;
 	problem?: string;
+	invitee?: Invitee;
 };
 
 export function TaskDialog({
@@ -165,9 +169,10 @@ function Form({
 	onClose: () => void;
 	onCommit: (c: Commit) => void;
 }) {
-	const initial = draftOf(task, viewer);
+	const invitee = task ? undefined : (form.invitee ?? form.draft?.invitee);
+	const initial = draftOf(task, viewer, invitee);
 	const merged = useMergedDraft<Draft>({
-		base: draftOf(form.task, viewer),
+		base: draftOf(form.task, viewer, invitee),
 		latest: initial,
 		start: form.draft,
 		fields: FIELDS,
@@ -240,6 +245,7 @@ function Form({
 				due: due.due,
 				assigneeIds: draft.assigneeIds,
 				relation,
+				...(invitee ? { invitationId: invitee.invitationId } : {}),
 			};
 			send = (key) => createTask(key, payload);
 		} else {
@@ -260,7 +266,7 @@ function Form({
 			const revision = task.revision;
 			send = (key) => editTask(key, revision, task.id, patch);
 		}
-		const committed: Draft = { ...draft, ineligible: undefined };
+		const committed: Draft = { ...draft, ineligible: undefined, invitee };
 		send = noticingIneligible(send, reloadAssignees, (accountId) => (committed.ineligible = accountId));
 		const shownDue: Due =
 			due.due.kind === "undated"
@@ -306,6 +312,7 @@ function Form({
 			})),
 			followUpOwners: task ? task.followUpOwners.filter((o) => draft.assigneeIds.includes(o.accountId)) : [],
 			relation: draft.relation as TaskItem["relation"],
+			...(invitee ? { invitee: { email: invitee.email } } : {}),
 		};
 		onCommit({ before: task, preview, send, draft: committed });
 		return true;
@@ -316,7 +323,13 @@ function Form({
 			icon={task ? PencilEdit02Icon : Task01Icon}
 			tone="green"
 			title={task ? "Edit task" : "New task"}
-			description={task ? undefined : "Say what needs doing. Everything else is optional."}
+			description={
+				task
+					? undefined
+					: invitee
+						? `A first task for ${invitee.email}. It becomes theirs when they join.`
+						: "Say what needs doing. Everything else is optional."
+			}
 			action={task ? "Save changes" : "Add task"}
 			problem={problem ?? undefined}
 			conflict={
@@ -396,17 +409,21 @@ function Form({
 				</div>
 			) : null}
 			<div className="grid grid-cols-2 gap-4 max-app-sm:grid-cols-1">
-				<AssigneeField
-					value={draft.assigneeIds}
-					followUp={draft.category === "follow_up" && draft.relation?.kind === "person"}
-					names={draft.assigneeNames}
-					current={task?.assignees ?? []}
-					owners={task?.followUpOwners ?? []}
-					refused={draft.ineligible}
-					viewer={viewer}
-					replacesViewer={!task && !form.draft}
-					onChange={(assigneeIds, assigneeNames) => set({ assigneeIds, assigneeNames })}
-				/>
+				{invitee ? (
+					<InviteeField email={invitee.email} />
+				) : (
+					<AssigneeField
+						value={draft.assigneeIds}
+						followUp={draft.category === "follow_up" && draft.relation?.kind === "person"}
+						names={draft.assigneeNames}
+						current={task?.assignees ?? []}
+						owners={task?.followUpOwners ?? []}
+						refused={draft.ineligible}
+						viewer={viewer}
+						replacesViewer={!task && !form.draft}
+						onChange={(assigneeIds, assigneeNames) => set({ assigneeIds, assigneeNames })}
+					/>
+				)}
 				<Field label="Priority">
 					<Select
 						value={draft.priority}
@@ -430,6 +447,16 @@ function Form({
 				onChange={(relation) => set({ relation })}
 			/>
 		</RecordDialog>
+	);
+}
+
+function InviteeField({ email }: { email: string }) {
+	return (
+		<Field label="Assigned to" hint="Waiting for them to join. Nobody else holds it until then.">
+			<p className="m-0 flex min-h-10 min-w-0 items-center rounded-md border border-line bg-surface px-3 text-md text-ink">
+				<span className="min-w-0 break-all">{email}</span>
+			</p>
+		</Field>
 	);
 }
 

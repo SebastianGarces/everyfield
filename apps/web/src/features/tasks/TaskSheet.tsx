@@ -30,6 +30,7 @@ import {
 	CATEGORY_LABEL,
 	isSettled,
 	ownerLabel,
+	inviteeText,
 	ownerText,
 	PRIORITY_LABEL,
 	problemText,
@@ -306,6 +307,8 @@ export function TaskSheet({
 											);
 										})}
 									</ul>
+								) : task.invitee ? (
+									<span className="break-all">{inviteeText(task.invitee.email)}</span>
 								) : (
 									<StatusBadge status="attention" size="sm">
 										Needs owner
