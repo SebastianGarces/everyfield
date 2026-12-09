@@ -243,8 +243,8 @@ test("Wrong address frees the unconfirmed account's early-access use and hands b
 	const native = f.native("invite_only");
 	const { staff, early, made } = await staffMade(1);
 	const signIn = async (email: string) =>
-		(await native("sign-in/email", { email, password: PASSWORD }))
-			.headers.getSetCookie()
+		(await native("sign-in/email", { email, password: PASSWORD })).headers
+			.getSetCookie()
 			.map((v) => v.split(";")[0])
 			.join("; ");
 	const uses = async () =>
