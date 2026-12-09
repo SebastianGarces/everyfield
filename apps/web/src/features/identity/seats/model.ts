@@ -3,12 +3,14 @@ import { invitationListResult, seatListResult } from "@everyfield/contracts/iden
 import type { z } from "zod";
 import type { SeatsRead } from "./server";
 import { formatDay } from "../../../components/dates.ts";
+import { formatStamp } from "../../../components/time.ts";
 import { deliveryUndecided } from "./delivery.ts";
 
 export type Roster = z.infer<typeof seatListResult>;
 export type Seat = Roster["items"][number];
 export type Invitations = z.infer<typeof invitationListResult>;
 export type PendingInvitation = Invitations["items"][number];
+export type UsedInvitation = Invitations["used"][number];
 export type WorkspaceKind = "plant" | "sending_church" | "sending_network";
 
 export const ROLE_NAME: Record<Seat["role"], string> = { owner: "Owner", admin: "Admin", member: "Member" };
@@ -33,8 +35,12 @@ export function joinedText(seat: Seat, zone: string): string {
 export function invitationText(invitation: PendingInvitation, zone: string): string {
 	const what = invitation.subject.purpose === "seat" ? ROLE_NAME[invitation.subject.role] : "Residency link";
 	return invitation.status === "expired"
-		? `${what} · expired ${formatDay(invitation.expiresAt, zone)}`
-		: `${what} · sent ${formatMoment(invitation.sentAt, zone)} · expires ${formatDay(invitation.expiresAt, zone)}`;
+		? `${what} · expired ${formatStamp(invitation.expiresAt, zone)}`
+		: `${what} · sent ${formatMoment(invitation.sentAt, zone)} · expires ${formatStamp(invitation.expiresAt, zone)}`;
+}
+
+export function usedText(used: UsedInvitation, zone: string): string {
+	return `${ROLE_NAME[used.role]} · joined ${formatStamp(used.joined.at, zone)}`;
 }
 
 export const awaitingDelivery = (d: SeatsData) =>
@@ -72,6 +78,7 @@ export type SeatsData = {
 	canManage: boolean;
 	revision: string;
 	zone: string;
+	origin: string;
 	roster: Roster;
 	invitations: Invitations | null;
 };
@@ -84,6 +91,7 @@ export function parseSeats(read: Extract<SeatsRead, { status: "ready" }>): Seats
 		canManage: read.canManage,
 		revision: read.revision,
 		zone: read.zone,
+		origin: read.origin,
 		roster: seatListResult.parse(read.roster),
 		invitations: read.invitations === null ? null : invitationListResult.parse(read.invitations),
 	};
@@ -132,7 +140,12 @@ export function withRemoved(d: SeatsData, seatId: string, revision: Seat["revisi
 
 export function withInvitation(d: SeatsData, invitation: PendingInvitation): SeatsData {
 	if (!d.invitations) return d;
-	const items = d.invitations.items;
+	const replaced = (i: PendingInvitation) =>
+		i.invitationId !== invitation.invitationId &&
+		i.subject.purpose === "seat" &&
+		invitation.subject.purpose === "seat" &&
+		i.recipientEmail === invitation.recipientEmail;
+	const items = d.invitations.items.filter((i) => !replaced(i));
 	const known = items.some((i) => i.invitationId === invitation.invitationId);
 	return {
 		...d,

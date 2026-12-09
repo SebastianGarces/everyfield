@@ -6,7 +6,7 @@ import { createHmac } from "node:crypto";
 import { endEmailChangeProofOnSessionChange } from "../email-change-proof.ts";
 import { answerWithLinkProof } from "../link-proof.ts";
 import { database } from "../database";
-import { serverConfig, serverEnv, type ServerConfig } from "../config.ts";
+import { serverConfig, serverEnv, signupMode, type ServerConfig } from "../config.ts";
 import {
 	authorizeAccountMail,
 	createIdentityService,
@@ -76,6 +76,7 @@ function identityMount() {
 			enqueueMail: identityMailQueue(v),
 			diagnostic: (value) => logLine({ component: "identity", ...value, correlationId: asLogId(value.correlationId) }),
 			invitations: invitationService(),
+			signup: signupMode(),
 		});
 	}
 	return service;
@@ -84,6 +85,11 @@ function identityMount() {
 export const identityHandler = loggedRoute((request: Request): Promise<Response> => identityMount().handle(request));
 
 export const readVerificationLink = (proof: string) => identityMount().readVerificationLink(proof);
+
+export const resolveInvitationCode = (code: string, request: { headers: Pick<Headers, "get"> }) =>
+	identityMount().resolveCode(code, trustedIdentityIp(request, trustsVercelForwardedFor(serverEnv())));
+
+export const earlyAccessInvitations = () => identityMount().earlyAccess;
 
 export function requestAuth() {
 	return identityMount().auth;

@@ -25,7 +25,8 @@ flowchart LR
   s1 -.- s1_st2(("not-found"))
   s1 -.- s1_st3(("error (manual)"))
   s1 --- s1_b0["add-role<br/>tests + cases + browser behavior"]
-  s1 --- s1_b1["appoint-leader<br/>tests + cases + browser presence"]
+  s1 --- s1_b1["playbook-responsibility<br/>tests + browser presence"]
+  s1 --- s1_b2["appoint-leader<br/>tests + cases + browser presence"]
 ```
 
 ## Surfaces
@@ -206,6 +207,23 @@ agent-browser find role button click --name "Add role" --exact
 agent-browser wait --load networkidle
 agent-browser find role button text --name "Map greeter"
 ! agent-browser find role heading text --name "No roles yet" --exact
+```
+
+#### teams.ministry#playbook-responsibility
+
+A role's Playbook responsibility ties it to one of the eight Playbook ministry responsibilities, and the role row names it.
+
+- Operations: teams.createRole, teams.editRole
+- Catalog: TEAM-005
+- Test: `tests/integration/teams/role-responsibility.test.mts`: `a hand-made role stores, changes and clears its Playbook responsibility, and each change is audited`
+- Browser, presence proof only (the control is there; the tests prove the outcome), from state kids:
+
+```bash
+agent-browser find role button click --name "Add role" --exact
+agent-browser wait --load networkidle
+agent-browser find role menuitem click --name "New blank role" --exact
+agent-browser wait --load networkidle
+agent-browser find role combobox text --name "Playbook responsibility"
 ```
 
 #### teams.ministry#appoint-leader

@@ -1,6 +1,8 @@
 import {
 	identityError,
 	invalidSessionReturn,
+	invitationCode,
+	invitationCodeContext,
 	LANDING_ROUTE,
 	passwordRecoveryRequest,
 	passwordRecoveryResult,
@@ -16,6 +18,7 @@ import {
 	sessionResult,
 	signInRequest,
 	verifyEmailRequest,
+	type InvitationCodeContext,
 } from "@everyfield/contracts/identity";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { and, eq, gt, sql } from "@everyfield/db/query";
@@ -32,6 +35,7 @@ import { protectedTemplate } from "../jobs/templates.ts";
 import { readBoundedBody } from "../operations/body.ts";
 import { identityAuth } from "./auth.ts";
 import { attemptBudget, deny, identityRefusals, transaction } from "./budget.ts";
+import { createEarlyAccess } from "./early-access.ts";
 import { invitationRefusals } from "./invitation-core.ts";
 import type { createInvitationService } from "./invitations.ts";
 import { provisionOrganization } from "./organization.ts";
@@ -59,8 +63,7 @@ export type IdentityConfig = {
 	diagnostic: (value: { correlationId: string; outcome: "unknown" | "reporting_pending" | "delivery_failed" }) => void;
 	invitations?: ReturnType<typeof createInvitationService>;
 	plugins?: BetterAuthPlugin[];
-	registrationMode?: "open" | "invitation_only" | "closed";
-	registrationCode?: string;
+	signup: "invite_only" | "open";
 };
 
 const headers = {
@@ -82,6 +85,7 @@ const HTTP_STATUS = {
 	invalid_credentials: 401,
 	invalid_proof: 400,
 	rate_limited: 429,
+	invalid_code: 400,
 	admission_unavailable: 503,
 	idempotency_conflict: 409,
 } satisfies Record<z.output<typeof identityError>["code"], number>;
@@ -92,13 +96,80 @@ export function createIdentityService(config: IdentityConfig) {
 	const budget = attemptBudget(config.admissionDb, config.secret);
 	const auth = identityAuth({ db: config.authDb, origin, secret: config.secret, deliver, plugins: config.plugins });
 
-	const registrationMode = (code: string | null | undefined) =>
-		config.registrationMode === "invitation_only" &&
-		config.registrationCode &&
-		code &&
-		digest(code) === digest(config.registrationCode)
-			? "open"
-			: (config.registrationMode ?? "open");
+	const earlyAccess = createEarlyAccess(config.db);
+
+	async function lookupCode(code: z.output<typeof invitationCode>): Promise<InvitationCodeContext | null> {
+		const seat = await config.invitations?.describeCode(code);
+		if (seat?.description.status === "pending" && seat.zone !== null)
+			return { status: "seat", code, description: seat.description, zone: seat.zone };
+		return (await earlyAccess.usableCode(code)) ? { status: "early_access", code } : null;
+	}
+	async function seatOf(code: z.output<typeof invitationCode>) {
+		const seat = await config.invitations?.describeCode(code, { zone: false });
+		return seat?.description.status === "pending" ? seat.description : null;
+	}
+	async function earlyAccessOf(code: z.output<typeof invitationCode>) {
+		return (await earlyAccess.usableCode(code)) ? code : null;
+	}
+	async function spendGuess<T>(
+		raw: string,
+		ip: string | null,
+		find: (code: z.output<typeof invitationCode>) => Promise<T | null>,
+	): Promise<{ status: "rate_limited"; retryAt: string } | { status: "invalid" } | { status: "found"; value: T }> {
+		let reservation: Awaited<ReturnType<typeof budget.reserve>>;
+		try {
+			reservation = await budget.reserve("invitation_code", null, ip);
+		} catch (error) {
+			if (!(error instanceof identityRefusals.Refusal)) throw error;
+			const retryAt = z.object({ retryAt: z.string() }).safeParse(error.details);
+			return {
+				status: "rate_limited",
+				retryAt: retryAt.success ? retryAt.data.retryAt : new Date(Date.now() + 3600_000).toISOString(),
+			};
+		}
+		const code = invitationCode.safeParse(raw);
+		const value = code.success ? await find(code.data) : null;
+		if (value !== null) {
+			await budget.release(reservation);
+			return { status: "found", value };
+		}
+		await budget.finish(reservation, false);
+		return { status: "invalid" };
+	}
+	async function resolveCode(raw: string, ip: string | null): Promise<InvitationCodeContext> {
+		const found = await spendGuess(raw, ip, lookupCode);
+		return invitationCodeContext.parse(found.status === "found" ? found.value : found);
+	}
+	async function describeProof(proof: string, ip: string | null) {
+		if (!config.invitations) return null;
+		if (!invitationCode.safeParse(proof).success) return config.invitations.describe({ proof });
+		const found = await spendGuess(proof, ip, seatOf);
+		return found.status === "found" ? found.value : null;
+	}
+	async function guessed<T>(proof: string, ip: string | null, attempt: () => Promise<T>): Promise<T> {
+		const code = invitationCode.safeParse(proof);
+		if (!code.success) return attempt();
+		const reservation = await budget.reserve("invitation_code", null, ip);
+		try {
+			const result = await attempt();
+			await budget.release(reservation);
+			return result;
+		} catch (error) {
+			if (await config.invitations?.readLiveCode(code.data)) await budget.release(reservation);
+			else await budget.finish(reservation, false);
+			throw error;
+		}
+	}
+	async function admitCode<T>(
+		raw: string,
+		ip: string | null,
+		find: (code: z.output<typeof invitationCode>) => Promise<T | null>,
+	): Promise<T> {
+		const found = await spendGuess(raw, ip, find);
+		if (found.status === "rate_limited") deny("rate_limited", { retryAt: found.retryAt });
+		if (found.status !== "found") deny("invalid_code");
+		return found.value;
+	}
 
 	const account = (authUser: string) => readIdentityAccount(config.db, authUser);
 	const readVerificationLink = (proof: string) => verificationLinkOf(config.authDb, config.secret, proof);
@@ -236,7 +307,8 @@ export function createIdentityService(config: IdentityConfig) {
 			if (request.method === "GET") {
 				if (path === "registration-options") {
 					const proof = url.searchParams.get("invitationProof");
-					const invitation = proof && config.invitations ? await config.invitations.describe({ proof }) : null;
+					const supplied = config.trustedIp(request);
+					const invitation = proof ? await describeProof(proof, supplied && isIP(supplied) ? supplied : null) : null;
 					const subject = invitation?.status === "pending" ? invitation.subject : null;
 					const kind =
 						subject?.purpose === "seat"
@@ -247,7 +319,7 @@ export function createIdentityService(config: IdentityConfig) {
 									: "sending_church"
 							: "discovery";
 					return json({
-						mode: registrationMode(url.searchParams.get("code")),
+						mode: config.signup,
 						kinds:
 							invitation?.status === "pending"
 								? [kind]
@@ -282,17 +354,21 @@ export function createIdentityService(config: IdentityConfig) {
 			if (path === "register") {
 				const v = registrationRequest.parse(input);
 				const invitation =
-					v.kind === "invitation" && config.invitations
-						? await config.invitations.describe({ proof: v.invitationProof })
-						: null;
+					v.kind !== "invitation"
+						? null
+						: invitationCode.safeParse(v.invitationProof).success
+							? await admitCode(v.invitationProof, ip, seatOf)
+							: await describeProof(v.invitationProof, ip);
 				if (
 					v.kind === "invitation" &&
 					(invitation?.status !== "pending" ||
 						!(await config.invitations?.registrationEligible(v.invitationProof, v.email)))
 				)
 					return json({ status: "continue_identity_proof" });
-				if (registrationMode(v.registrationCode) !== "open" && invitation?.status !== "pending")
-					return json({ status: "continue_identity_proof" });
+				const admitted =
+					v.kind !== "invitation" && config.signup === "invite_only"
+						? await admitCode(v.code ?? "", ip, earlyAccessOf)
+						: null;
 				const kind =
 					v.kind === "invitation"
 						? invitation?.status === "pending" && invitation.subject.purpose === "seat"
@@ -328,7 +404,10 @@ export function createIdentityService(config: IdentityConfig) {
 					if (registration) await budget.finish(registration, true);
 					return json({ status: "continue_identity_proof" });
 				}
+				const claim = admitted ? await earlyAccess.claim(admitted) : null;
+				if (admitted && !claim) deny("invalid_code");
 				const result = await call(request, "sign-up/email", { email: v.email, name: v.name, password: v.password });
+				let used = false;
 				if (result.ok) {
 					const created = z.object({ user: z.object({ id: z.uuid() }) }).safeParse(await result.json());
 					const row = await config.authDb
@@ -337,14 +416,18 @@ export function createIdentityService(config: IdentityConfig) {
 						.where(eq(tables.auth_user.email, v.email));
 					if (row[0]) {
 						try {
-							await pending(z.uuid().parse(row[0].id), kind, intent, organizationName);
-							if (created.success && created.data.user.id === row[0].id)
+							const account = await pending(z.uuid().parse(row[0].id), kind, intent, organizationName);
+							if (created.success && created.data.user.id === row[0].id) {
+								if (claim) await earlyAccess.attach(claim, account.id);
+								used = true;
 								later("send-verification-email", v.email, correlationId);
+							}
 						} catch {
 							config.diagnostic({ correlationId, outcome: "reporting_pending" });
 						}
 					}
 				} else config.diagnostic({ correlationId, outcome: "unknown" });
+				if (claim && !used) await earlyAccess.release(claim);
 				if (registration) await budget.finish(registration, true);
 				return json({ status: "continue_identity_proof" });
 			}
@@ -484,9 +567,11 @@ export function createIdentityService(config: IdentityConfig) {
 			}
 			const v = resumeRegistrationRequest.parse(input);
 			if (v.invitationProof) {
-				if (!config.invitations) deny("unavailable");
+				const invitations = config.invitations ?? deny("unavailable");
+				const { sessionId } = s.value,
+					proof = v.invitationProof;
 				const accepted = seatInvitationAcceptedResult.parse(
-					await config.invitations.resume(s.value.sessionId, v.invitationProof, v.requestKey),
+					await guessed(proof, ip, () => invitations.resume(sessionId, proof, v.requestKey)),
 				);
 				return cookies(
 					json({
@@ -539,5 +624,5 @@ export function createIdentityService(config: IdentityConfig) {
 			.returning({ id: tables.audit_event.id });
 		return z.uuid().parse(result[0]?.id);
 	}
-	return { handle, auth, readVerificationLink };
+	return { handle, auth, readVerificationLink, resolveCode, earlyAccess };
 }
