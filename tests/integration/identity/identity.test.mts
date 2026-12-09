@@ -315,8 +315,7 @@ test("AC:TARGET-IDN-009 INV-nonenumeration INV-identity: recovery is nonenumerat
 
 test("AC:TARGET-IDN-001 INV-identity: real database session renews, expired/revoked/deleted identities deny; logout converges and revocation preserves only its own session", async () => {
 	f.setIp("127.0.0.16");
-	await register(f, "session@example.test");
-	const c1 = cookie(await signIn(f, "session@example.test")),
+	const c1 = cookie(await register(f, "session@example.test")),
 		c2 = cookie(await signIn(f, "session@example.test"));
 	const s = await (await f.req("get-session", undefined, c1)).json();
 	assert.equal(s.status, "pending_domain");
