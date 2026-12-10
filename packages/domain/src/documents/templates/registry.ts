@@ -1,3 +1,4 @@
+import type { DocumentProps } from "@formepdf/react";
 import type { ReactElement } from "react";
 import { ATTENDEE_CAP } from "../agenda-meeting.ts";
 import { agendaDocument } from "../layouts/agenda.tsx";
@@ -28,7 +29,7 @@ export type LibraryFacts = {
 	fields: string[];
 };
 type Base = LibraryFacts & { id: string };
-type PdfEntry = Base & { format: "pdf"; pageSize: PageSize; build: (ctx: Ctx) => ReactElement };
+type PdfEntry = Base & { format: "pdf"; pageSize: PageSize; build: (ctx: Ctx) => ReactElement<DocumentProps> };
 type XlsxEntry = Base & { format: "xlsx"; pageSize: null; fields: [] };
 type RegistryEntry = PdfEntry | XlsxEntry;
 

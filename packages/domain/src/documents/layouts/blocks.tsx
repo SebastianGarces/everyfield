@@ -3,10 +3,19 @@ import { Checkbox, Fixed, H1, H2, Image, Cell, Row, Svg, Table, Text, TextField,
 import type { Style } from "@formepdf/react";
 import type { AgendaMeeting } from "../agenda-meeting.ts";
 import { ContrastLog, MIN_BODY, MIN_NONTEXT } from "../contrast.ts";
-import { FONT, SIZE, SP, type RenderClass, type RenderTheme, type Palette, type ThemeImage } from "../theme.ts";
+import {
+	SIZE,
+	SP,
+	type Palette,
+	type RenderClass,
+	type RenderTheme,
+	type ThemeFonts,
+	type ThemeImage,
+} from "../theme.ts";
 
 export type Ctx = {
 	p: Palette;
+	fonts: ThemeFonts;
 	theme: RenderTheme;
 	documentClass: RenderClass;
 	church: string;
@@ -25,7 +34,7 @@ type TextOpts = {
 	color: string;
 	bg?: string;
 	use: string;
-	figures?: boolean;
+	figures?: "inlineFigures" | "columnFigures";
 	caps?: boolean;
 	style?: Style;
 	min?: number;
@@ -33,7 +42,7 @@ type TextOpts = {
 export const T = (ctx: Ctx, children: ReactNode, o: TextOpts) => (
 	<Text
 		style={{
-			fontFamily: o.figures ? FONT.figures : FONT.body,
+			fontFamily: ctx.fonts[o.figures ?? "body"],
 			fontSize: o.size ?? SIZE.base,
 			fontWeight: o.weight ?? 400,
 			color: ctx.log.pair(o.use, o.color, o.bg ?? ctx.p.white, o.min ?? MIN_BODY),
@@ -67,7 +76,7 @@ export const Title = (
 ) => (
 	<H1
 		style={{
-			fontFamily: FONT.display,
+			fontFamily: ctx.fonts.display,
 			fontWeight: 400,
 			fontSize: size,
 			lineHeight: 1.1,
@@ -85,7 +94,7 @@ const H = (ctx: Ctx, text: string, color: string, bg: string, use: string) => {
 	return (
 		<H2
 			style={{
-				fontFamily: FONT.body,
+				fontFamily: ctx.fonts.body,
 				fontWeight: 700,
 				fontSize: SIZE.lg,
 				lineHeight: 1.2,
@@ -153,7 +162,7 @@ export const LogoSlot = (
 		<View style={{ width: w, height: h, overflow: "hidden", justifyContent: "center", alignItems: align }}>
 			<Text
 				style={{
-					fontFamily: FONT.display,
+					fontFamily: ctx.fonts.display,
 					fontWeight: 400,
 					fontSize: +size.toFixed(1),
 					letterSpacing: -0.02 * size,
@@ -197,14 +206,14 @@ export const SectionHead = (ctx: Ctx, n: number, title: string, mode: "fill" | "
 						color: p.onAccent,
 						bg: p.accent,
 						use: "section number on accent tile",
-						figures: true,
+						figures: "inlineFigures",
 						style: { lineHeight: 1 },
 					})}
 				</View>
 			) : (
 				<Text
 					style={{
-						fontFamily: FONT.figures,
+						fontFamily: ctx.fonts.inlineFigures,
 						fontWeight: 700,
 						fontSize: SIZE.lg,
 						color: ctx.log.pair("section number (rule mode)", p.primaryText, p.white),
@@ -225,7 +234,7 @@ export const SectionHead = (ctx: Ctx, n: number, title: string, mode: "fill" | "
 				)}
 			</View>
 			{typeof note === "string"
-				? T(ctx, note, { size: SIZE.xs, color: p.mutedText, use: "section note", figures: true })
+				? T(ctx, note, { size: SIZE.xs, color: p.mutedText, use: "section note", figures: "inlineFigures" })
 				: note}
 		</View>
 	);
@@ -251,7 +260,7 @@ export const Field = (
 					paddingHorizontal: SP[2],
 				}}
 			>
-				{T(ctx, o.value, { size: SIZE.base, color: ctx.p.ink, use: "field value", figures: true })}
+				{T(ctx, o.value, { size: SIZE.base, color: ctx.p.ink, use: "field value", figures: "inlineFigures" })}
 			</View>
 		) : (
 			<TextField name={o.name} width={w} height={h} fontSize={SIZE.base} />
@@ -335,7 +344,6 @@ export const Cellt = (
 	text: string,
 	o: {
 		bold?: boolean;
-		figures?: boolean;
 		align?: "left" | "right" | "center";
 		muted?: boolean;
 		bg?: string;
@@ -345,7 +353,6 @@ export const Cellt = (
 	T(ctx, text, {
 		size: SIZE.sm,
 		weight: o.bold ? 700 : 400,
-		figures: o.figures,
 		color: o.muted ? ctx.p.mutedText : ctx.p.ink,
 		bg: o.bg ?? ctx.p.white,
 		use: o.use,
@@ -371,7 +378,7 @@ export const Footer = (ctx: Ctx, left: string, rule: string) => (
 					: null}
 			</View>
 			<View style={{ width: 90 }}>
-				<Text style={{ fontFamily: FONT.body, fontSize: SIZE.xs, color: ctx.p.mutedText, textAlign: "right" }}>
+				<Text style={{ fontFamily: ctx.fonts.body, fontSize: SIZE.xs, color: ctx.p.mutedText, textAlign: "right" }}>
 					{"Page {{pageNumber}} of {{totalPages}}"}
 				</Text>
 			</View>

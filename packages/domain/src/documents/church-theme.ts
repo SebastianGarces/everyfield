@@ -123,6 +123,8 @@ export async function exportTheme(
 			name: "church",
 			primary: theme.colors.primary,
 			accent: theme.colors.accent ?? theme.colors.primary,
+			headingFont: kit.headingFont,
+			bodyFont: kit.bodyFont,
 			images: own,
 		},
 	};

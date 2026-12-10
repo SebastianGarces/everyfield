@@ -208,7 +208,7 @@ describe("INV-doc-engine: api engine", () => {
 				assert.match(name, /^(DMSans|DMSerifDisplay|EFFigures)(-[A-Za-z]+)?$/, `${entry.id}: ${name}`);
 			assert.ok(names.size >= 2, entry.id);
 		}
-		assert.equal(fontDigests().length, 13);
+		assert.equal(fontDigests().length, 46);
 	});
 
 	test("AC:DOC-002 the same inputs give the same SHA-256 in two separate Node processes", () => {

@@ -23,7 +23,7 @@ import { Cell, Fixed, H1, H2, H3, Page, PageBreak, Row, Svg, Table, Text, View }
 import type { Style } from "@formepdf/react";
 import { MIN_BODY, MIN_NONTEXT, textOn } from "../contrast.ts";
 import { listValues, SLOT_BLANK_NOTE } from "../doc-values.ts";
-import { FONT, SIZE, SP, tokenColor, type Palette } from "../theme.ts";
+import { SIZE, SP, tokenColor, type Palette } from "../theme.ts";
 import { LEGAL_NOTICE } from "@everyfield/contracts/documents";
 import { Box, Cellfield, Field, LogoSlot, PhotoSlot, type Ctx } from "./blocks.tsx";
 import { Doc } from "./shell.tsx";
@@ -56,7 +56,13 @@ function lineColor(r: R, token: Token) {
 	return color;
 }
 
-type Base = { size: number; weight: 400 | 500 | 700; color: string; use: string; figures?: boolean };
+type Base = {
+	size: number;
+	weight: 400 | 500 | 700;
+	color: string;
+	use: string;
+	figures?: "inlineFigures" | "columnFigures";
+};
 
 function name(r: R, raw: string) {
 	let candidate = `${raw}${r.suffix}`;
@@ -112,7 +118,7 @@ function runs(r: R, content: readonly InlineNode[] | undefined, base: Base): Rea
 
 function textStyle(r: R, base: Base, extra: Style = {}): Style {
 	return {
-		fontFamily: base.figures ? FONT.figures : FONT.body,
+		fontFamily: r.fonts[base.figures ?? "body"],
 		fontSize: base.size,
 		fontWeight: base.weight,
 		color: r.log.pair(base.use, base.color, r.bg, MIN_BODY),
@@ -141,7 +147,7 @@ function tagTile(r: R, text: string, key: number) {
 		>
 			<Text
 				style={{
-					fontFamily: FONT.body,
+					fontFamily: r.fonts.body,
 					fontSize: SIZE.xs - 1,
 					fontWeight: 700,
 					color: r.log.pair("tag on accent fill", p.onAccent, p.accent, MIN_BODY),
@@ -232,7 +238,7 @@ function heading(r: R, node: HeadingNode, key: number) {
 				<H1
 					style={{
 						...reset,
-						fontFamily: FONT.display,
+						fontFamily: r.fonts.display,
 						fontWeight: 400,
 						fontSize: size,
 						lineHeight: 1.1,
@@ -259,7 +265,7 @@ function heading(r: R, node: HeadingNode, key: number) {
 		<Tag
 			style={{
 				...reset,
-				fontFamily: FONT.body,
+				fontFamily: r.fonts.body,
 				fontWeight: 700,
 				fontSize: size,
 				lineHeight: 1.2,
@@ -291,7 +297,7 @@ function heading(r: R, node: HeadingNode, key: number) {
 		>
 			<Text
 				style={{
-					fontFamily: FONT.figures,
+					fontFamily: r.fonts.inlineFigures,
 					fontWeight: 700,
 					fontSize: size,
 					lineHeight: 1.1,
@@ -320,7 +326,7 @@ function list(r: R, items: { content: ParagraphNode[] }[], ordered: boolean, key
 								weight: 400,
 								color: ink.strong,
 								use: "list marker",
-								figures: true,
+								figures: "inlineFigures",
 							})}
 						>
 							{ordered ? `${i + 1}.` : "•"}
@@ -623,7 +629,7 @@ function table(r: R, node: TableNode, key: number) {
 									weight: row.role === "item" ? 400 : 700,
 									color: p.ink,
 									use: `table ${row.role} cell`,
-									figures: c.type !== "text",
+									figures: c.type === "text" ? undefined : "columnFigures",
 								};
 								const label = (text: string) => <Text style={textStyle(cr, base, { textAlign: align })}>{text}</Text>;
 								let inner: ReactNode = null;

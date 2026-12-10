@@ -87,7 +87,7 @@ export function checklistsDocument(ctx: Ctx) {
 						size: SIZE.base,
 						color: p.mutedText,
 						use: "launch date line",
-						figures: true,
+						figures: "inlineFigures",
 					})
 				) : (
 					<View style={{ flexDirection: "row", alignItems: "flex-end", gap: SP[2] }}>

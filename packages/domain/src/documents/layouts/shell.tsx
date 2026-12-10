@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Document } from "@formepdf/react";
 import { documentFonts } from "../fonts.ts";
-import { FONT, SIZE } from "../theme.ts";
+import { SIZE } from "../theme.ts";
 import type { Ctx } from "./blocks.tsx";
 
 export const LETTER = { width: 612, height: 792 } as const;
@@ -19,8 +19,8 @@ export function Doc(ctx: Ctx, title: string, subject: string, pages: ReactNode) 
 			lang="en-US"
 			tagged
 			pdfUa
-			fonts={documentFonts()}
-			style={{ fontFamily: FONT.body, fontSize: SIZE.base, color: ctx.p.ink }}
+			fonts={documentFonts(ctx.fonts)}
+			style={{ fontFamily: ctx.fonts.body, fontSize: SIZE.base, color: ctx.p.ink }}
 		>
 			{pages}
 		</Document>

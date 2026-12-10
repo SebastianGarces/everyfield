@@ -89,7 +89,7 @@ export function cardDocument(ctx: Ctx, spec: CardSpec) {
 				size: SIZE.xs,
 				color: p.mutedText,
 				use: "card lead-in",
-				figures: true,
+				figures: "inlineFigures",
 				style: { marginTop: 2, marginBottom: SP[1] },
 			})}
 			<View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: p.ink }}>{rows}</View>
@@ -109,7 +109,12 @@ export function cardDocument(ctx: Ctx, spec: CardSpec) {
 			<Fixed position="footer">
 				<View style={{ borderTopWidth: 1, borderColor: p.primary, paddingTop: 3 }}>
 					{contact
-						? T(ctx, contact, { size: SIZE.xs - 1, color: p.mutedText, use: "card contact line", figures: true })
+						? T(ctx, contact, {
+								size: SIZE.xs - 1,
+								color: p.mutedText,
+								use: "card contact line",
+								figures: "inlineFigures",
+							})
 						: null}
 				</View>
 			</Fixed>
