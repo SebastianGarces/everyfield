@@ -151,6 +151,7 @@ test("a resent invitation keeps its first task, which is assigned when the resen
 		expectedRevision: "1",
 		input: { invitationId: invitationId(i) },
 	});
+	assert.ok("invitation" in resent);
 	assert.equal(resent.invitation.revision, "2");
 	assert.deepEqual((await read(s.sender.session, task.id)).invitee, { email: s.recipient.email });
 	const accepted = await accept(s, i, "2");
