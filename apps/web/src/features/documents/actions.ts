@@ -22,11 +22,13 @@ export async function generateDocument(
 	format: unknown,
 	overrides: unknown,
 	requestKey: string,
+	meetingId: string | null,
 ): Promise<DocumentOutcome<SavedFile>> {
 	const storage = privateStorage();
 	if (!storage) return storageMissing;
 	return run(async (db, actor) => {
-		const reply = await documentsWriter.generate(db, actor, { templateId, format, overrides, requestKey }, storage);
+		const input = { templateId, format, overrides, requestKey, ...(meetingId ? { meetingId } : {}) };
+		const reply = await documentsWriter.generate(db, actor, input, storage);
 		if (reply.status === "refused") return refused(reply.error);
 		return { status: "ok", value: presentSaved(reply.value) };
 	});

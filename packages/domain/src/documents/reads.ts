@@ -1,4 +1,4 @@
-import { dateText } from "@everyfield/contracts/common";
+import { dateText, meetingTitle } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/documents";
 import type { Database, Transaction } from "@everyfield/db/client";
 import type { PrivateStorage } from "@everyfield/db/schema";
@@ -17,8 +17,16 @@ import {
 	type Reader,
 } from "./access.ts";
 import { library, templateView, type CatalogTemplate, type LibraryTemplate } from "./catalog.ts";
-import { AGENDA_TEMPLATE, agendaKindOf, agendaMeetingOf, type AgendaKind } from "./agenda-meeting.ts";
-import { readAgendaKind, type MeetingRead } from "./meeting-read.ts";
+import {
+	AGENDA_TEMPLATE,
+	SIGN_IN_TEMPLATE,
+	agendaKindOf,
+	agendaMeetingOf,
+	meetingKindsFor,
+	meetingWhen,
+	type AgendaKind,
+} from "./agenda-meeting.ts";
+import { readAgendaKind, readMeetingChoices, type MeetingRead } from "./meeting-read.ts";
 import { cleanOverrides, resolveMerge, type ResolvedMerge } from "./merge.ts";
 import { renderPreview } from "./library-render.ts";
 import { RenderFailed, digestOf, renderEngineVersion } from "./render.ts";
@@ -116,10 +124,24 @@ export const documentsReader = {
 	async printAgenda(db: Reader, authority: RequestActor, raw: unknown) {
 		return settle(() => printAgenda(db, authority, raw));
 	},
+	async meetingChoices(db: Reader, authority: RequestActor, raw: unknown) {
+		return settle(() => meetingChoices(db, authority, raw));
+	},
 };
 
-const agendaTemplateKind = (id: string) =>
-	(Object.entries(AGENDA_TEMPLATE) as [AgendaKind, string][]).find(([, template]) => template === id)?.[0];
+async function meetingChoices(db: Reader, authority: RequestActor, raw: unknown) {
+	const input = parse(c.meetingChoicesRequest, raw);
+	const viewer = plantViewer(authority);
+	if (!viewer) deny("unavailable");
+	const kinds = meetingKindsFor(input.templateId);
+	if (kinds.length === 0) return { applies: false, noun: "", meetings: [] };
+	const found = await readMeetingChoices(db, viewer, kinds);
+	if (!found) deny("unavailable");
+	const thisYear = new Date().getUTCFullYear();
+	const meetings = found.map((m) => ({ id: m.id, title: meetingTitle(m), when: meetingWhen(m, thisYear) }));
+	const noun = kinds.map((kind) => `${kind} meetings`).join(" or ");
+	return { applies: true, noun, meetings };
+}
 
 type Artifact = { db: Database | Transaction; storage: PrivateStorage | null };
 async function contextOf(
@@ -175,8 +197,9 @@ export function forSubject(
 	row: OpenRead,
 	meetingId: string | undefined,
 ) {
-	const agendaFor = agendaTemplateKind(template.id);
-	if (agendaFor && meetingId && (!row.meeting || agendaKindOf(row.meeting) !== agendaFor)) deny("invalid_subject");
+	const kinds = meetingKindsFor(template.id);
+	const kind = row.meeting ? agendaKindOf(row.meeting) : null;
+	if (kinds.length > 0 && meetingId && (!kind || !kinds.includes(kind))) deny("invalid_subject");
 	const done = resolved(loaded, template, format, overrides, plantId, row);
 	return {
 		...done,
@@ -188,7 +211,7 @@ export function forSubject(
 				{ name: row.churchName ?? "", kit: row.kit },
 				template.facts.documentClass,
 			);
-			return rendered(template, format, done.merge, agendaFor ? row.meeting : null, row.statement, theme);
+			return rendered(template, format, done.merge, kinds.length > 0 ? row.meeting : null, row.statement, theme);
 		},
 	};
 }
@@ -201,10 +224,15 @@ function resolved(
 	plantId: string,
 	row: OpenRead,
 ) {
-	const meetingDate = row.meeting ? dateText(row.meeting.localDate, new Date().getUTCFullYear()) : undefined;
+	const thisYear = new Date().getUTCFullYear();
 	const merge = resolveMerge(
 		template,
-		{ churchName: row.churchName, pastorName: row.pastorName, launchDate: row.launchDate, meetingDate },
+		{
+			churchName: row.churchName,
+			pastorName: row.pastorName,
+			launchDate: row.launchDate ? dateText(row.launchDate, thisYear) : null,
+			meetingDate: row.meeting ? dateText(row.meeting.localDate, thisYear) : undefined,
+		},
 		overrides,
 	);
 	if (!merge.ok) rejectInput(merge.path, merge.problem);
@@ -248,7 +276,8 @@ async function printAgenda(db: Reader, authority: RequestActor, raw: unknown) {
 	const kind = row.meeting ? agendaKindOf(row.meeting) : null;
 	if (!row.meeting || !kind) deny("invalid_subject");
 	const loaded = await library();
-	const template = loaded.templates.find((item) => item.id === AGENDA_TEMPLATE[kind]);
+	const templateId = input.sheet === "sign-in" ? SIGN_IN_TEMPLATE : AGENDA_TEMPLATE[kind];
+	const template = loaded.templates.find((item) => item.id === templateId);
 	if (!template) deny("unavailable");
 	const done = resolved(loaded, template, "pdf", {}, viewer.plantId, row);
 	const bytes = await rendered(template, "pdf", done.merge, row.meeting);

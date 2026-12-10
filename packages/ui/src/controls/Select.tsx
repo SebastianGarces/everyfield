@@ -76,7 +76,7 @@ export function Select({
 					collisionPadding={12}
 					className={cn(
 						popSurface,
-						"max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden",
+						"max-h-[min(360px,var(--radix-select-content-available-height))] max-w-(--radix-select-content-available-width) min-w-[var(--radix-select-trigger-width)] overflow-hidden",
 					)}
 				>
 					<SelectPrimitive.Viewport>

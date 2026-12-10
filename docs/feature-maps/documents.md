@@ -6,8 +6,8 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 ```mermaid
 flowchart LR
   rail(["rail"])
-  s2_link1(["link /documents/church/{documentId}"])
-  s4_link0(["link /design/documents/templates"])
+  s3_link1(["link /documents/church/{documentId}"])
+  s5_link0(["link /design/documents/templates"])
   s0["documents.library<br/>/documents"]
   rail -- "Documents" --> s0
   s0 -.- s0_st0(("templates"))
@@ -18,41 +18,45 @@ flowchart LR
   s0 --- s0_b0["save-for-church<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["use-for-church<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["filter<br/>tests + cases + browser behavior"]
-  s1["documents.church-library<br/>/documents/church /documents/church/archived"]
-  s0 -- "link #quot;Church documents#quot;" --> s1
-  s1 -.- s1_st0(("library"))
-  s1 -.- s1_st1(("empty"))
-  s1 -.- s1_st2(("archived-empty"))
-  s1 -.- s1_st3(("member-archived"))
-  s1 -.- s1_st4(("no-seat"))
-  s1 -.- s1_st5(("archived (setup)"))
-  s1 -.- s1_st6(("loading (manual)"))
-  s1 -.- s1_st7(("loading-documents (manual)"))
-  s1 -.- s1_st8(("error (manual)"))
-  s1 --- s1_b0["new-from-template<br/>tests + cases + browser behavior"]
-  s1 --- s1_b1["restore<br/>tests + browser behavior"]
-  s2["documents.church-document<br/>/documents/church/[documentId]"]
-  s1 -- "link containing #quot;Bylaws#quot;" --> s2
-  s2_link1 --> s2
-  s2 -.- s2_st0(("bylaws (setup)"))
-  s2 -.- s2_st1(("loading (manual)"))
-  s2 -.- s2_st2(("loading-documents (manual)"))
-  s2 -.- s2_st3(("error (manual)"))
-  s2 --- s2_b0["save<br/>tests + browser presence"]
-  s2 --- s2_b1["archive<br/>tests + browser behavior"]
-  s2 --- s2_b2["export<br/>tests + cases + browser presence"]
-  s3["documents.written<br/>/documents/written/[documentId]"]
-  s0 -- "link #quot;New document#quot;" --> s3
-  s0 -- "link #quot;QA welcome letter#quot;" --> s3
-  s3 -.- s3_st0(("new"))
+  s1["documents.meeting-print<br/>no page"]
+  s0 -- "button #quot;Vision Meeting Agenda#quot;" --> s1
+  s1 -.- s1_st0(("picked"))
+  s1 --- s1_b0["meeting-picker<br/>tests + cases + browser presence"]
+  s2["documents.church-library<br/>/documents/church /documents/church/archived"]
+  s0 -- "link #quot;Church documents#quot;" --> s2
+  s2 -.- s2_st0(("library"))
+  s2 -.- s2_st1(("empty"))
+  s2 -.- s2_st2(("archived-empty"))
+  s2 -.- s2_st3(("member-archived"))
+  s2 -.- s2_st4(("no-seat"))
+  s2 -.- s2_st5(("archived (setup)"))
+  s2 -.- s2_st6(("loading (manual)"))
+  s2 -.- s2_st7(("loading-documents (manual)"))
+  s2 -.- s2_st8(("error (manual)"))
+  s2 --- s2_b0["new-from-template<br/>tests + cases + browser behavior"]
+  s2 --- s2_b1["restore<br/>tests + browser behavior"]
+  s3["documents.church-document<br/>/documents/church/[documentId]"]
+  s2 -- "link containing #quot;Bylaws#quot;" --> s3
+  s3_link1 --> s3
+  s3 -.- s3_st0(("bylaws (setup)"))
   s3 -.- s3_st1(("loading (manual)"))
   s3 -.- s3_st2(("loading-documents (manual)"))
   s3 -.- s3_st3(("error (manual)"))
-  s3 --- s3_b0["write-and-save<br/>tests + cases + browser behavior"]
-  s3 --- s3_b1["import<br/>tests + cases + browser presence"]
-  s4["documents.template-picker-preview<br/>/design/documents/templates"]
-  s4_link0 --> s4
-  s4 -.- s4_st0(("picker"))
+  s3 --- s3_b0["save<br/>tests + browser presence"]
+  s3 --- s3_b1["archive<br/>tests + browser behavior"]
+  s3 --- s3_b2["export<br/>tests + cases + browser presence"]
+  s4["documents.written<br/>/documents/written/[documentId]"]
+  s0 -- "link #quot;New document#quot;" --> s4
+  s0 -- "link #quot;QA welcome letter#quot;" --> s4
+  s4 -.- s4_st0(("new"))
+  s4 -.- s4_st1(("loading (manual)"))
+  s4 -.- s4_st2(("loading-documents (manual)"))
+  s4 -.- s4_st3(("error (manual)"))
+  s4 --- s4_b0["write-and-save<br/>tests + cases + browser behavior"]
+  s4 --- s4_b1["import<br/>tests + cases + browser presence"]
+  s5["documents.template-picker-preview<br/>/design/documents/templates"]
+  s5_link0 --> s5
+  s5 -.- s5_st0(("picker"))
 ```
 
 ## Surfaces
@@ -156,6 +160,48 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Vision Meeting Agen
 agent-browser wait --text "Budget Worksheet"
 agent-browser find role button text --name "Bylaws" --exact
 agent-browser find role button text --name "Budget Worksheet" --exact
+```
+
+### documents.meeting-print
+
+An agenda or guest sign-in sheet on Documents printed for one of the church's meetings, picked in its Meeting choice.
+
+- Routes: none
+- Personas: `owner` write, `admin` write, `member` read
+- Catalog: DOC-006, DOC-007, DOC-011
+
+Reach:
+
+- From documents.library as `owner`:
+
+```bash
+agent-browser find role button click --name "Vision Meeting Agenda" --exact
+agent-browser wait --load networkidle
+```
+
+States:
+
+- **picked**: combobox "Meeting". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/documents?template=vision-meeting-agenda"
+agent-browser wait --load networkidle
+agent-browser find role combobox text --name "Meeting" --exact
+```
+
+#### documents.meeting-print#meeting-picker
+
+The Meeting choice lists the church's meetings of that kind, the next upcoming one first, and a blank version. The preview and download print the picked meeting in church time with its zone. With no such meeting, one line says so and the blank version stays.
+
+- Operations: documents.preview
+- Catalog: DOC-006, DOC-007, DOC-011
+- Cases: CASE-DOC-006, CASE-DOC-007
+- Test: `tests/integration/documents/agenda.test.mts`: `AC:DOC-007 AC:DOC-011 AC:CASE-DOC-007 the agenda before and after the spring clock change prints CST, then CDT, at the planned clock time`
+- Test: `tests/integration/documents/agenda.test.mts`: `AC:DOC-006 AC:CASE-DOC-006 the guest sign-in sheet for a meeting fills its date, time with zone, number and name`
+- Browser, presence proof only (the control is there; the tests prove the outcome), from state picked:
+
+```bash
+agent-browser find role combobox text --name "Meeting" --exact
 ```
 
 ### documents.church-library

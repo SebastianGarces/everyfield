@@ -13,6 +13,7 @@ import {
 	offeredFormat,
 	type DocumentsQuery,
 	type Format,
+	type MeetingChoices,
 	type Resolved,
 	type OwnedView,
 	type Template,
@@ -28,6 +29,7 @@ export type DocumentsLoad =
 			templates: Template[];
 			version: string;
 			context: Resolved | null;
+			meetings: MeetingChoices | null;
 			canPreview: boolean;
 			mine: DocumentOutcome<OwnedView[]> | null;
 	  }
@@ -104,16 +106,30 @@ export async function loadDocuments(authority: RequestActor, query: DocumentsQue
 		const canPreview = hasPlantSeat(authority);
 		const mine = canPreview ? await mineOf(db, authority) : null;
 		const loaded = { status: "ok", templates, version: list.value.version, mine } as const;
-		if (!chosen || !canPreview) return { ...loaded, context: null, canPreview };
+		if (!chosen || !canPreview) return { ...loaded, context: null, meetings: null, canPreview };
 		const resolved = await documentsReader.resolveContext(db, authority, {
 			templateId: chosen.id,
 			format: offeredFormat(chosen, query.format),
 		});
-		if (resolved.status === "ok") return { ...loaded, context: present(resolved.value), canPreview };
-		if (resolved.error.code === "unavailable") return { ...loaded, context: null, canPreview: false };
+		if (resolved.status === "ok") {
+			const meetings = await meetingsOf(db, authority, chosen.id);
+			const choices = meetings.status === "ok" ? meetings.value : null;
+			return { ...loaded, context: present(resolved.value), meetings: choices, canPreview };
+		}
+		if (resolved.error.code === "unavailable") return { ...loaded, context: null, meetings: null, canPreview: false };
 		logLine({ component: "documents", outcome: "resolve_refused", code: resolved.error.code });
 		return lost;
 	});
+}
+
+export async function meetingsOf(
+	db: Database,
+	authority: RequestActor,
+	templateId: string,
+): Promise<DocumentOutcome<MeetingChoices>> {
+	const reply = await documentsReader.meetingChoices(db, authority, { templateId });
+	if (reply.status === "refused") return refused(reply.error);
+	return { status: "ok", value: reply.value };
 }
 
 export async function mineOf(db: Database, authority: RequestActor): Promise<DocumentOutcome<OwnedView[]>> {

@@ -9,7 +9,6 @@ import {
 	Delete02Icon,
 	Edit02Icon,
 	Note01Icon,
-	PrinterIcon,
 } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -23,7 +22,6 @@ import {
 	IconButton,
 	Input,
 } from "@everyfield/ui/controls";
-import { Icon } from "@everyfield/ui/foundations";
 import { startTransition, useState } from "react";
 import type { Wait } from "../../components/save/model.ts";
 import { conflictProblem, type ConflictField } from "../../components/save/conflict.ts";
@@ -82,28 +80,26 @@ export function AgendaCard({
 					<CardTitle id="agenda-title">Agenda</CardTitle>
 					<CardDescription>{sections.length ? durationText(totalMinutes) : "No sections yet"}</CardDescription>
 				</CardHeading>
-				{canWrite || printable ? (
+				{canWrite ? (
 					<CardActions>
-						{printable ? (
-							<Button asChild variant="secondary" size="sm">
-								<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
-									<Icon icon={PrinterIcon} size={16} />
-									Print agenda
-								</a>
-							</Button>
-						) : null}
-						{canWrite ? (
-							<IconButton
-								icon={Edit02Icon}
-								label="Edit agenda"
-								size="sm"
-								disabled={lane.wait !== null}
-								onClick={edit}
-							/>
-						) : null}
+						<IconButton icon={Edit02Icon} label="Edit agenda" size="sm" disabled={lane.wait !== null} onClick={edit} />
 					</CardActions>
 				) : null}
 			</CardHeader>
+			{printable ? (
+				<div className="mb-4 flex flex-wrap gap-2">
+					<Button asChild variant="secondary" size="sm">
+						<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
+							Print agenda
+						</a>
+					</Button>
+					<Button asChild variant="secondary" size="sm">
+						<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
+							Print sign-in sheet
+						</a>
+					</Button>
+				</div>
+			) : null}
 			<SaveNotice {...lane.noticeProps} dialogOpen={lane.editing !== null} />
 			{sections.length === 0 ? (
 				<EmptyState
