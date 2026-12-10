@@ -13,6 +13,8 @@ import {
 } from "../../../packages/domain/src/organizations/codes.ts";
 import { OrganizationRefusal } from "../../../packages/domain/src/organizations/core.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
+import { carriedChoices } from "../../../packages/contracts/src/onboarding/index.ts";
+import type { OnboardingContext } from "../../../packages/contracts/src/onboarding/server.ts";
 import type { WriteTx } from "../../../packages/domain/src/access/session.ts";
 import { auditTransaction, gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
@@ -119,7 +121,7 @@ async function setUp(native: ReturnType<Fixture["native"]>, email: string, kind:
 			: onboarding.createPlant(tx, context, command),
 	);
 	assert.equal(made.status, "ok", JSON.stringify(made));
-	return { accountId: row!.id, made };
+	return { accountId: row!.id, made, context };
 }
 
 const links = (organizationId: string) =>
@@ -375,4 +377,199 @@ test("starting over from an unconfirmed account frees its organization code use,
 	assert.deepEqual(await confirmed.json(), { status: "signed_out", code: null });
 	assert.equal(await used(), 1);
 	assert.equal((await links(o.w.id)).length, 1);
+});
+
+const EVERY = {
+	people: true,
+	meetings: true,
+	tasks: true,
+	ministry_teams: true,
+	wiki: true,
+	activity: true,
+	shared_findings: true,
+};
+const NONE = Object.fromEntries(Object.keys(EVERY).map((k) => [k, false]));
+const sharingOf = (l: typeof t.affiliation.$inferSelect) => ({
+	people: l.share_people,
+	meetings: l.share_meetings,
+	tasks: l.share_tasks,
+	ministry_teams: l.share_ministry_teams,
+	wiki: l.share_wiki,
+	activity: l.share_activity,
+	shared_findings: l.shared_findings,
+});
+
+async function codedDiscovery(native: ReturnType<Fixture["native"]>, o: Awaited<ReturnType<typeof organization>>) {
+	const made = await o.create(2, 30);
+	const r = await register(native, { kind: "discovery", code: made.code });
+	return { ...(await setUp(native, r.email, "discovery")), email: r.email, codeId: made.codeId };
+}
+
+async function invitedDiscoveryLink(account: string, organizationId: string) {
+	const [link] = await f.admin
+		.insert(t.affiliation)
+		.values({
+			account_id: account,
+			organization_id: organizationId,
+			accepted_at: sql`clock_timestamp()-interval '1 minute'`,
+			share_people: false,
+			share_meetings: false,
+			share_tasks: false,
+			share_ministry_teams: false,
+			share_wiki: false,
+			share_activity: false,
+			shared_findings: false,
+		})
+		.returning();
+	return link!;
+}
+
+async function profileOf(context: OnboardingContext) {
+	const read = await gatedTransaction(f.db, (tx) => onboarding.getDiscoveryProfile(tx, context, {}));
+	assert.ok(read.status === "ok" && read.value.status === "active", JSON.stringify(read));
+	return read.value.profile;
+}
+
+type Profile = Awaited<ReturnType<typeof profileOf>>;
+function conversion(
+	profile: Profile,
+	ending: string[] = [],
+	choicesOf: (r: Profile["relationships"][number]) => Record<string, boolean> = carriedChoices,
+) {
+	return {
+		requestKey: key(),
+		expectedRevision: profile.revision,
+		input: {
+			discoveryId: profile.discoveryId,
+			name: "Cedar Hill Church",
+			timeZone: "America/Chicago",
+			confirmed: true,
+			relationships: profile.relationships
+				.filter((r) => !ending.includes(r.organization.id))
+				.map((r) => ({
+					relationshipId: r.relationshipId,
+					organization: r.organization,
+					expectedRelationshipRevision: r.revision,
+					expectedConsentRevision: r.consentRevision,
+					choices: choicesOf(r),
+				})),
+			ended: profile.relationships
+				.filter((r) => ending.includes(r.organization.id))
+				.map((r) => ({
+					relationshipId: r.relationshipId,
+					organization: r.organization,
+					expectedRelationshipRevision: r.revision,
+				})),
+		},
+	};
+}
+const convert = (context: OnboardingContext, command: unknown) =>
+	gatedTransaction(f.db, (tx) => onboarding.convertDiscovery(tx, context, command));
+const plantLinks = (plantId: string) => f.admin.select().from(t.affiliation).where(eq(t.affiliation.plant_id, plantId));
+
+test("a Discovery account made with an organization code becomes a church plant connected to that organization with every category shared; an invited Discovery link carries over with nothing shared", async () => {
+	const native = f.native("invite_only");
+	const o = await organization("sending_network");
+	const invitedBy = await organization("sending_church");
+	const d = await codedDiscovery(native, o);
+	const invited = await invitedDiscoveryLink(d.accountId, invitedBy.w.id);
+	const [coded] = await links(o.w.id);
+
+	const profile = await profileOf(d.context);
+	assert.deepEqual(
+		profile.relationships.map((r) => [r.organization.id, r.fromCode, r.choices]).sort(),
+		[
+			[o.w.id, true, NONE],
+			[invitedBy.w.id, false, NONE],
+		].sort(),
+	);
+
+	const before = await f.admin.$count(t.plant);
+	const sharingInvited = conversion(profile, [], (r) =>
+		r.organization.id === invitedBy.w.id ? EVERY : carriedChoices(r),
+	);
+	const refused = await convert(d.context, sharingInvited);
+	assert.deepEqual([refused.status, refused.status === "refused" && refused.error.code], ["refused", "unavailable"]);
+	assert.equal(await f.admin.$count(t.plant), before, "a refused conversion makes no church");
+
+	const converted = await convert(d.context, conversion(profile));
+	assert.ok(converted.status === "ok" && converted.value.status === "converted", JSON.stringify(converted));
+	const plant = converted.value.plant.id;
+	assert.deepEqual(
+		converted.value.relationships.map((r) => [r.organization.id, r.choices]).sort(),
+		[
+			[o.w.id, EVERY],
+			[invitedBy.w.id, NONE],
+		].sort(),
+	);
+	const stored = await plantLinks(plant);
+	assert.deepEqual(
+		stored.map((l) => [l.organization_id, l.ended_at, sharingOf(l), l.share_foundations]).sort(),
+		[
+			[o.w.id, null, EVERY, false],
+			[invitedBy.w.id, null, NONE, false],
+		].sort(),
+	);
+	const discoveryLinks = await f.admin
+		.select({ id: t.affiliation.id, ended: t.affiliation.ended_at })
+		.from(t.affiliation)
+		.where(eq(t.affiliation.account_id, d.accountId));
+	assert.deepEqual(
+		discoveryLinks.map((l) => [l.id, l.ended !== null]).sort(),
+		[
+			[coded!.id, true],
+			[invited.id, true],
+		].sort(),
+	);
+
+	const kept = stored.find((l) => l.organization_id === o.w.id)!;
+	const history = await f.admin
+		.select()
+		.from(t.audit_event)
+		.where(and(eq(t.audit_event.subject_id, kept.id), eq(t.audit_event.action, "affiliation.approved")));
+	assert.deepEqual(
+		history.map((h) => [h.kind, (h.metadata as { pair: { kind: string } }).pair.kind]),
+		[["accept", "plant"]],
+	);
+	const listed = (await o.list())!.items.find((i) => i.codeId === d.codeId)!;
+	assert.deepEqual(
+		listed.uses.map((u) => [u.displayName, u.email]),
+		[["Coded planter", d.email]],
+	);
+});
+
+test("a Discovery planter who ends the organization-code connection at conversion gets a church with no connection to that organization", async () => {
+	const native = f.native("invite_only");
+	const o = await organization("sending_church");
+	const d = await codedDiscovery(native, o);
+	const profile = await profileOf(d.context);
+	const converted = await convert(d.context, conversion(profile, [o.w.id]));
+	assert.ok(converted.status === "ok" && converted.value.status === "converted", JSON.stringify(converted));
+	assert.deepEqual(converted.value.relationships, []);
+	assert.deepEqual(await plantLinks(converted.value.plant.id), []);
+	assert.deepEqual(await links(o.w.id), []);
+});
+
+test("a conversion that keeps an organization-code connection the organization ended after the profile read is refused as stale and makes no church; converting again keeps nothing", async () => {
+	const native = f.native("invite_only");
+	const o = await organization("sending_network");
+	const d = await codedDiscovery(native, o);
+	const profile = await profileOf(d.context);
+	const [coded] = await links(o.w.id);
+	await f.admin
+		.update(t.affiliation)
+		.set({ ended_at: sql`clock_timestamp()`, revision: sql`${t.affiliation.revision}+1` })
+		.where(eq(t.affiliation.id, coded!.id));
+
+	const plants = await f.admin.$count(t.plant);
+	const stale = await convert(d.context, conversion(profile));
+	assert.deepEqual([stale.status, stale.status === "refused" && stale.error.code], ["refused", "unavailable"]);
+	assert.equal(await f.admin.$count(t.plant), plants);
+	assert.equal(await f.admin.$count(t.affiliation, eq(t.affiliation.organization_id, o.w.id)), 1);
+
+	const fresh = await profileOf(d.context);
+	assert.deepEqual(fresh.relationships, []);
+	const converted = await convert(d.context, conversion(fresh));
+	assert.ok(converted.status === "ok" && converted.value.status === "converted", JSON.stringify(converted));
+	assert.deepEqual(await plantLinks(converted.value.plant.id), []);
 });
